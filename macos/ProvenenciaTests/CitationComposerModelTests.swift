@@ -929,6 +929,8 @@ struct CitationComposerModelTests {
         let call = try #require(store.draftMetadataBoardCalls.last)
         #expect(call.level == .citation)
         #expect(Set(call.parents) == [MetadataOwner(level: .graph, id: graphID), MetadataOwner(level: .artifact, id: "art-0")])
+        #expect(call.owner == nil)
+        #expect(call.metadata == nil)
 
         // During the first save the list does not hold the Citation yet: no error, no button.
         seedCitation(store, id: "cit-new")

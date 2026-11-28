@@ -1718,11 +1718,20 @@ protocol GenealogyStore: Sendable {
     /// order, an id that is no longer a Source adding no row. No ids reads every Source.
     func listSources(projectDir: String, sourceIDs: [String]) async throws -> [CatalogSource]
     func getSourceWorkspace(projectDir: String, sourceID: String) async throws -> CatalogSourceWorkspace
-    /// The board a new owner at `level` starts with under `parents` (a new Artifact's or graph's Source;
-    /// a new Citation's graph and Artifact): its type's suggestions, empty, then the fields the type's
-    /// citation formats head there. The engine's read (`GetDraftMetadataBoard`), so no caller builds the
-    /// rows itself.
-    func getDraftMetadataBoard(projectDir: String, parents: [MetadataOwner], level: Level) async throws
+    /// The board a sheet shows for an owner at `level`: its type's suggestions, then the fields the
+    /// type's citation formats head there. Add mode names the owners directly above a new owner in
+    /// `parents` (a new Artifact's or graph's Source; a new Citation's graph and Artifact) and no
+    /// `owner`; edit mode names the existing `owner` and no parents. `metadata` is the draft the sheet
+    /// holds: laid over what the owner stores and annotated as Apply would save it, nil leaving the
+    /// stored metadata as it is (none in add mode). The engine's read (`GetDraftMetadataBoard`), so no
+    /// caller builds the rows itself.
+    func getDraftMetadataBoard(
+        projectDir: String,
+        parents: [MetadataOwner],
+        level: Level,
+        owner: MetadataOwner?,
+        metadata: CatalogMetadataDraft?
+    ) async throws
         -> [CatalogMetadataEntry]
     /// Creates a Source in one audited write and returns it with the write's effects.
     /// A nil `date` is undated; `isPrivate` creates it not public.

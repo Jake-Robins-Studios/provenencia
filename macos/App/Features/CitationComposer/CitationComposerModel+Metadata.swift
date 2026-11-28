@@ -116,7 +116,9 @@ extension CitationComposerModel {
                         MetadataOwner(level: .graph, id: graphID),
                         MetadataOwner(level: .artifact, id: artifactID),
                     ],
-                    level: .citation
+                    level: .citation,
+                    owner: nil,
+                    metadata: nil
                 )
                 guard isCurrentDraftRead(readID, artifactID: artifactID) else { return }
                 draftMetadataRows = rows

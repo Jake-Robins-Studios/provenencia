@@ -2049,6 +2049,8 @@ struct SourcePageModelTests {
         #expect(sheet.board.entries.allSatisfy { $0.suggested && !$0.hasValue && $0.valueText.isEmpty })
         #expect(store.draftMetadataBoardCalls.map(\.level) == [.artifact])
         #expect(store.draftMetadataBoardCalls.map(\.parents) == [[MetadataOwner(level: .source, id: sourceID)]])
+        #expect(store.draftMetadataBoardCalls.map(\.owner) == [nil])
+        #expect(store.draftMetadataBoardCalls.map(\.metadata) == [nil])
         #expect(!sheet.canSave)
         #expect(sheet.subtitle == "SRC-AAAAA · Family album")
 

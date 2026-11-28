@@ -175,7 +175,11 @@ final class SourcePageContext {
         defer { isOpeningForm = false }
         do {
             let rows = try await store.getDraftMetadataBoard(
-                projectDir: projectDir, parents: [MetadataOwner(level: .source, id: sourceID)], level: level
+                projectDir: projectDir,
+                parents: [MetadataOwner(level: .source, id: sourceID)],
+                level: level,
+                owner: nil,
+                metadata: nil
             )
             return hasOpenOwnerForm() ? nil : rows
         } catch {

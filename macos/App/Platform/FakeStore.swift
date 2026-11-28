@@ -293,13 +293,16 @@ final class FakeStore: GenealogyStore, @unchecked Sendable {
     var removeTypeFieldError: Error?
     /// The type id of each `listTypeSuggestions` call, in order.
     var listTypeSuggestionsTypeIDs: [String] = []
-    /// What `getDraftMetadataBoard` answers, keyed `"<parent ids, sorted, joined by commas>/<level rawValue>"`
-    /// (one Source parent keys `"<sourceID>/<level rawValue>"`); absent is empty.
+    /// What `getDraftMetadataBoard` answers, keyed by `draftBoardKey`: `"<parent ids, sorted, joined by commas>/<level rawValue>"`
+    /// (one Source parent keys `"<sourceID>/<level rawValue>"`), or `"<owner id>/<level rawValue>"` for an
+    /// existing owner; absent is empty.
     var draftMetadataBoardEntries: [String: [CatalogMetadataEntry]] = [:]
     /// When set, `getDraftMetadataBoard` throws it.
     var draftMetadataBoardError: Error?
     /// The arguments of every `getDraftMetadataBoard` call, in order.
-    private(set) var draftMetadataBoardCalls: [(parents: [MetadataOwner], level: Level)] = []
+    private(set) var draftMetadataBoardCalls: [
+        (parents: [MetadataOwner], level: Level, owner: MetadataOwner?, metadata: CatalogMetadataDraft?)
+    ] = []
     /// Awaited first in `getDraftMetadataBoard`, so a test can act while an Add form's read is in flight.
     let draftMetadataBoardHold = FakeHold()
     /// When set, `listCitationsByArtifact` throws it.
@@ -651,15 +654,25 @@ final class FakeStore: GenealogyStore, @unchecked Sendable {
         }
     }
 
-    func getDraftMetadataBoard(projectDir _: String, parents: [MetadataOwner], level: Level) async throws
-        -> [CatalogMetadataEntry]
-    {
+    /// The `draftMetadataBoardEntries` key of a board read: the owner's id when editing, else the
+    /// parents' ids sorted, then the level.
+    private static func draftBoardKey(parents: [MetadataOwner], owner: MetadataOwner?, level: Level) -> String {
+        let ids = owner.map { $0.id } ?? parents.map(\.id).sorted().joined(separator: ",")
+        return "\(ids)/\(level.rawValue)"
+    }
+
+    func getDraftMetadataBoard(
+        projectDir _: String,
+        parents: [MetadataOwner],
+        level: Level,
+        owner: MetadataOwner?,
+        metadata: CatalogMetadataDraft?
+    ) async throws -> [CatalogMetadataEntry] {
         await draftMetadataBoardHold.wait()
         return try withState {
-            draftMetadataBoardCalls.append((parents: parents, level: level))
+            draftMetadataBoardCalls.append((parents: parents, level: level, owner: owner, metadata: metadata))
             if let draftMetadataBoardError { throw draftMetadataBoardError }
-            let key = parents.map(\.id).sorted().joined(separator: ",")
-            return draftMetadataBoardEntries["\(key)/\(level.rawValue)"] ?? []
+            return draftMetadataBoardEntries[Self.draftBoardKey(parents: parents, owner: owner, level: level)] ?? []
         }
     }
 
@@ -2888,7 +2901,11 @@ final class FakeStore: GenealogyStore, @unchecked Sendable {
             citationNotesByID[citation.id] = citationNotes
             // A new Citation holds no value of its own: its board is what it inherits.
             metadataByOwner[MetadataOwner(level: .citation, id: citation.id)] =
-                draftMetadataBoardEntries["\([artifactID, graphID].sorted().joined(separator: ","))/citation"] ?? []
+                draftMetadataBoardEntries[Self.draftBoardKey(
+                    parents: [MetadataOwner(level: .graph, id: graphID), MetadataOwner(level: .artifact, id: artifactID)],
+                    owner: nil,
+                    level: .citation
+                )] ?? []
             let created = try appendFakeObservations(
                 projectDir: projectDir,
                 citationID: citation.id,
