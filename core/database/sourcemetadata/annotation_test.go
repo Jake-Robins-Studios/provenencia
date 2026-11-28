@@ -380,11 +380,7 @@ func TestCitationPages(t *testing.T) {
 	world := func(t *testing.T) (c *database.Catalog, userID []byte, page metadatafields.Field, cit, graph Owner) {
 		t.Helper()
 		c, userID = seededWorld(t)
-		var err error
-		page, err = metadatafields.Lookup(c, vocabkey.FieldPage, vocabkey.OriginProvenencia)
-		if err != nil {
-			t.Fatal(err)
-		}
+		page = seededField(t, c, vocabkey.FieldPage)
 		src := sourcetypesLedger(t, c, userID)
 		cit = newLevelOwner(t, c, userID, src, vocabkey.LevelCitation)
 		graph = newLevelOwner(t, c, userID, src, vocabkey.LevelGraph)
