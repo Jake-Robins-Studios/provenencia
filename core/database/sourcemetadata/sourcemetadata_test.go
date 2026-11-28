@@ -1340,11 +1340,16 @@ func applyWorld(t *testing.T) (c *database.Catalog, userID []byte, src sources.S
 }
 
 func runApply(c *database.Catalog, userID, sourceID []byte, d Draft) ([]rowchange.Change, error) {
+	return runApplyOwner(c, userID, sourceOwner(sourceID), d)
+}
+
+// runApplyOwner runs Apply on any owner in its own transaction.
+func runApplyOwner(c *database.Catalog, userID []byte, owner Owner, d Draft) ([]rowchange.Change, error) {
 	var changes []rowchange.Change
 	_, err := writes.RunChanges(c, writes.Op{Action: "update_metadata", UserID: userID},
 		func(tx *database.Tx) ([]rowchange.Change, error) {
 			var err error
-			changes, err = Apply(tx, userID, sourceOwner(sourceID), d)
+			changes, err = Apply(tx, userID, owner, d)
 			return changes, err
 		})
 	return changes, err
@@ -3634,7 +3639,7 @@ func TestListDraftWorkspaceInherited(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, level := range []vocabkey.Level{vocabkey.LevelArtifact, vocabkey.LevelGraph} {
-		entries, err := ListDraftWorkspace(c, level, []Owner{sourceOwner(src.ID)})
+		entries, err := ListDraftWorkspace(c, DraftBoard{Level: level, Parents: []Owner{sourceOwner(src.ID)}})
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -3852,7 +3857,7 @@ func TestListDraftWorkspaceParents(t *testing.T) {
 	t.Run("AC-3.1 a Citation's draft equals the saved board of one holding nothing", func(t *testing.T) {
 		saved := boardOf(t, c, cit).Entries
 		for _, parents := range [][]Owner{{g, a}, {a, g}} {
-			got, err := ListDraftWorkspace(c, vocabkey.LevelCitation, parents)
+			got, err := ListDraftWorkspace(c, DraftBoard{Level: vocabkey.LevelCitation, Parents: parents})
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -3882,7 +3887,7 @@ func TestListDraftWorkspaceParents(t *testing.T) {
 			t.Fatal(err)
 		}
 		for _, level := range []vocabkey.Level{vocabkey.LevelArtifact, vocabkey.LevelGraph} {
-			got, err := ListDraftWorkspace(c, level, []Owner{srcOwner})
+			got, err := ListDraftWorkspace(c, DraftBoard{Level: level, Parents: []Owner{srcOwner}})
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -3912,7 +3917,7 @@ func TestListDraftWorkspaceParents(t *testing.T) {
 	}
 	for _, tc := range refusals {
 		t.Run(tc.name, func(t *testing.T) {
-			if _, err := ListDraftWorkspace(c, tc.level, tc.parents); !errors.Is(err, ErrInvalid) {
+			if _, err := ListDraftWorkspace(c, DraftBoard{Level: tc.level, Parents: tc.parents}); !errors.Is(err, ErrInvalid) {
 				t.Fatalf("err = %v, want ErrInvalid", err)
 			}
 		})
@@ -4025,4 +4030,270 @@ func TestOverlay(t *testing.T) {
 			t.Fatalf("values = %+v", got.Values)
 		}
 	})
+}
+
+// entryView is one board entry as two boards are compared: everything but the
+// row ids and owners, which differ between a stored row and a draft row by
+// design.
+type entryView struct {
+	FieldID           string
+	HasValue          bool
+	ValueText         string
+	Mark              valuemark.Mark
+	Suggested         bool
+	StaysWithoutValue bool
+	Need              citationformat.Need
+	MetElsewhere      bool
+	Alternatives      []string
+	InheritedText     string
+	InheritedLevel    vocabkey.Level
+}
+
+// boardView maps entries, in order, to what two boards are compared by.
+func boardView(entries []WorkspaceEntry) []entryView {
+	out := make([]entryView, len(entries))
+	for i, e := range entries {
+		v := entryView{
+			FieldID:           database.UUIDString(e.Field.ID),
+			HasValue:          e.Value != nil,
+			Suggested:         e.Suggested,
+			StaysWithoutValue: e.StaysWithoutValue,
+			Need:              e.Annotation.Need,
+			MetElsewhere:      e.Annotation.MetElsewhere,
+		}
+		if e.Value != nil {
+			v.ValueText, v.Mark = e.Value.ValueText, e.Value.Mark
+		}
+		if e.Inherited != nil {
+			v.InheritedText, v.InheritedLevel = e.Inherited.ValueText, e.Inherited.Owner.Level
+		}
+		for _, a := range e.Annotation.Alternatives {
+			name := "builtin:" + a.Builtin
+			if a.Field != nil {
+				name = "field:" + database.UUIDString(a.Field.ID)
+			}
+			v.Alternatives = append(v.Alternatives, string(a.Level)+"/"+name)
+		}
+		out[i] = v
+	}
+	return out
+}
+
+// seededField is a seeded metadata field by key.
+func seededField(t testing.TB, c *database.Catalog, key string) metadatafields.Field {
+	t.Helper()
+	f, err := metadatafields.Lookup(c, key, vocabkey.OriginProvenencia)
+	if err != nil {
+		t.Fatalf("field %s: %v", key, err)
+	}
+	return f
+}
+
+// courtReport is a Source of the seeded Court report type.
+func courtReport(t testing.TB, c *database.Catalog, userID []byte) sources.Source {
+	t.Helper()
+	ty, err := sourcetypes.Lookup(c, "court_report", vocabkey.OriginProvenencia)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return newSource(t, c, userID, ty.ID, "Marbury v. Madison")
+}
+
+func TestListDraftWorkspaceDraft(t *testing.T) {
+	c, userID := seededWorld(t)
+	src := courtReport(t, c, userID)
+	artifact, graph, citation := newCitationOwners(t, c, userID, src)
+	parents := []Owner{graph, artifact}
+	pages := seededField(t, c, "page_range")
+	volume := seededField(t, c, "volume")
+	page := seededField(t, c, "page")
+	read := func(t *testing.T, d *Draft) []WorkspaceEntry {
+		t.Helper()
+		got, err := ListDraftWorkspace(c, DraftBoard{Level: vocabkey.LevelCitation, Parents: parents, Draft: d})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return got
+	}
+
+	t.Run("AC-1.1 a typed Pages meets Page", func(t *testing.T) {
+		before := read(t, nil)
+		if e, ok := entryOf(before, "page"); !ok || e.Annotation.Need != citationformat.NeedNeeded || e.Annotation.MetElsewhere {
+			t.Fatalf("page without a draft = %+v, %v", e.Annotation, ok)
+		}
+		got := read(t, &Draft{Values: []Input{{FieldID: pages.ID, ValueText: "112–118"}}})
+		e, ok := entryOf(got, "page")
+		if !ok || e.Annotation.Need != citationformat.NeedNeeded || !e.Annotation.MetElsewhere {
+			t.Fatalf("page = %+v, %v", e.Annotation, ok)
+		}
+		p, ok := entryOf(got, "page_range")
+		if !ok || p.Value == nil || p.Value.ValueText != "112–118" {
+			t.Fatalf("pages = %+v, %v", p, ok)
+		}
+	})
+	t.Run("AC-1.4 a dismissed suggestion with no value goes", func(t *testing.T) {
+		if e, ok := entryOf(read(t, nil), "volume"); !ok || !e.Suggested {
+			t.Fatalf("volume without a draft = %+v, %v", e, ok)
+		}
+		got := read(t, &Draft{Layout: []LayoutRow{{FieldID: volume.ID, SortOrder: 0, Dismissed: true}}})
+		if _, ok := entryOf(got, "volume"); ok {
+			t.Fatal("volume still on the board")
+		}
+	})
+	t.Run("AC-1.5 a dismissed needed field stays", func(t *testing.T) {
+		got := read(t, &Draft{Layout: []LayoutRow{{FieldID: page.ID, SortOrder: 0, Dismissed: true}}})
+		e, ok := entryOf(got, "page")
+		if !ok || e.Annotation.Need != citationformat.NeedNeeded {
+			t.Fatalf("page = %+v, %v", e.Annotation, ok)
+		}
+	})
+	t.Run("refusals", func(t *testing.T) {
+		artifactOwner, citOwner := artifact, citation
+		missing := Owner{Level: vocabkey.LevelCitation, ID: bytes.Repeat([]byte{0xAB}, 16)}
+		dup := &Draft{Values: []Input{{FieldID: pages.ID, ValueText: "1"}, {FieldID: pages.ID, ValueText: "2"}}}
+		tests := []struct {
+			name  string
+			board DraftBoard
+		}{
+			{"owner with parents", DraftBoard{Level: vocabkey.LevelCitation, Owner: &citOwner, Parents: parents}},
+			{"owner level differs", DraftBoard{Level: vocabkey.LevelGraph, Owner: &citOwner}},
+			{"owner at source", DraftBoard{Level: vocabkey.LevelSource, Owner: &Owner{Level: vocabkey.LevelSource, ID: src.ID}}},
+			{"missing owner", DraftBoard{Level: vocabkey.LevelCitation, Owner: &missing}},
+			{"no owner and no parents", DraftBoard{Level: vocabkey.LevelCitation, Draft: &Draft{}}},
+			{"repeated value id", DraftBoard{Level: vocabkey.LevelCitation, Parents: parents, Draft: dup}},
+			{"a draft naming no field", DraftBoard{Level: vocabkey.LevelArtifact, Owner: &artifactOwner, Draft: &Draft{Values: []Input{{FieldID: bytes.Repeat([]byte{0xCD}, 16), ValueText: "x"}}}}},
+		}
+		for _, tc := range tests {
+			t.Run(tc.name, func(t *testing.T) {
+				if _, err := ListDraftWorkspace(c, tc.board); !errors.Is(err, ErrInvalid) {
+					t.Fatalf("err = %v, want ErrInvalid", err)
+				}
+			})
+		}
+	})
+}
+
+func TestListDraftWorkspaceOwner(t *testing.T) {
+	c, userID := seededWorld(t)
+	src := courtReport(t, c, userID)
+	pages := seededField(t, c, "page_range")
+	volume := seededField(t, c, "volume")
+	if _, err := runSet(c, userID, src.ID, Input{FieldID: volume.ID, ValueText: "4"}); err != nil {
+		t.Fatal(err)
+	}
+	owner := newLevelOwner(t, c, userID, src, vocabkey.LevelArtifact)
+	if _, _, err := runSetOwner(c, userID, owner, Input{FieldID: pages.ID, ValueText: "12–14"}); err != nil {
+		t.Fatal(err)
+	}
+	read := func(t *testing.T, d *Draft) []WorkspaceEntry {
+		t.Helper()
+		got, err := ListDraftWorkspace(c, DraftBoard{Level: owner.Level, Owner: &owner, Draft: d})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return got
+	}
+
+	t.Run("AC-1.2 no draft is the saved board", func(t *testing.T) {
+		saved, err := ListWorkspace(c, owner)
+		if err != nil {
+			t.Fatal(err)
+		}
+		got := read(t, nil)
+		if !reflect.DeepEqual(boardView(got), boardView(saved)) {
+			t.Fatalf("board = %+v, saved %+v", boardView(got), boardView(saved))
+		}
+		e, _ := entryOf(got, "page")
+		p, _ := entryOf(got, "page_range")
+		if e.Annotation.Need != citationformat.NeedNeeded || !e.Annotation.MetElsewhere || p.Value == nil || p.Value.ValueText != "12–14" {
+			t.Fatalf("page %+v, pages %+v", e.Annotation, p.Value)
+		}
+	})
+	t.Run("AC-1.3 an empty draft clears the values", func(t *testing.T) {
+		got := read(t, &Draft{})
+		e, _ := entryOf(got, "page")
+		p, ok := entryOf(got, "page_range")
+		if e.Annotation.Need != citationformat.NeedNeeded || e.Annotation.MetElsewhere || !ok || p.Value != nil {
+			t.Fatalf("page %+v, pages %+v, %v", e.Annotation, p.Value, ok)
+		}
+		v, _ := entryOf(got, "volume")
+		if v.Inherited == nil || v.Inherited.ValueText != "4" || v.Inherited.Owner.Level != vocabkey.LevelSource {
+			t.Fatalf("volume inherited = %+v", v.Inherited)
+		}
+	})
+	t.Run("AC-1.7 a draft of extras reads as the board after Apply", func(t *testing.T) {
+		x1, err := runFieldCreate(c, "Extra one", metadatafields.DataTypeText, "")
+		if err != nil {
+			t.Fatal(err)
+		}
+		x2, err := runFieldCreate(c, "Extra two", metadatafields.DataTypeText, "")
+		if err != nil {
+			t.Fatal(err)
+		}
+		draft := Draft{Values: []Input{{FieldID: x2.ID, ValueText: "two"}, {FieldID: x1.ID, ValueText: "one"}}}
+		got := read(t, &draft)
+		if _, err := runApplyOwner(c, userID, owner, draft); err != nil {
+			t.Fatal(err)
+		}
+		saved, err := ListWorkspace(c, owner)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !reflect.DeepEqual(boardView(got), boardView(saved)) {
+			t.Fatalf("draft board %+v\nsaved board %+v", boardView(got), boardView(saved))
+		}
+	})
+}
+
+func TestDraftBoardMatchesApply(t *testing.T) {
+	c, userID := seededWorld(t)
+	types, err := sourcetypes.List(c)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, ty := range types {
+		if ty.Origin != vocabkey.OriginProvenencia {
+			continue
+		}
+		t.Run(ty.Key, func(t *testing.T) {
+			src := newSource(t, c, userID, ty.ID, "A "+ty.Label)
+			_, _, cit := newCitationOwners(t, c, userID, src)
+			plain, err := ListDraftWorkspace(c, DraftBoard{Level: cit.Level, Owner: &cit})
+			if err != nil {
+				t.Fatal(err)
+			}
+			var draft Draft
+			seen := map[string]struct{}{}
+			for _, e := range plain {
+				for _, a := range e.Annotation.Alternatives {
+					if a.Field == nil {
+						continue
+					}
+					if _, dup := seen[string(a.Field.ID)]; dup {
+						continue
+					}
+					seen[string(a.Field.ID)] = struct{}{}
+					text := "x"
+					if a.Field.DataType == metadatafields.DataTypeURL {
+						text = "https://example.org/x"
+					}
+					draft.Values = append(draft.Values, Input{FieldID: a.Field.ID, ValueText: text})
+				}
+			}
+			got, err := ListDraftWorkspace(c, DraftBoard{Level: cit.Level, Owner: &cit, Draft: &draft})
+			if err != nil {
+				t.Fatal(err)
+			}
+			if _, err := runApplyOwner(c, userID, cit, draft); err != nil {
+				t.Fatal(err)
+			}
+			saved, err := ListWorkspace(c, cit)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if !reflect.DeepEqual(boardView(got), boardView(saved)) {
+				t.Fatalf("draft board %+v\nsaved board %+v", boardView(got), boardView(saved))
+			}
+		})
+	}
 }

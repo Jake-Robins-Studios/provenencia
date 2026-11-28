@@ -280,7 +280,7 @@ func GetDraftMetadataBoard(in []byte) ([]byte, error) {
 	}
 	var out *engine.GetDraftMetadataBoardResponse
 	err := withProjectCatalog(req.GetProjectDir(), func(c *database.Catalog) error {
-		entries, err := sourcemetadata.ListDraftWorkspace(c, vocabkey.Level(req.GetLevel()), parents)
+		entries, err := sourcemetadata.ListDraftWorkspace(c, sourcemetadata.DraftBoard{Level: vocabkey.Level(req.GetLevel()), Parents: parents})
 		if err != nil {
 			return err
 		}

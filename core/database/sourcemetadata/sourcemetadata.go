@@ -907,32 +907,64 @@ func ListWorkspaces(c *database.Catalog, owners []Owner) ([]Board, error) {
 	return out, nil
 }
 
-// ListDraftWorkspace is the board a new owner starts with at level under its
-// parents, the owners directly above it, one per level of its level's ups, in
-// any order: a new Artifact's or graph's Source; a new Citation's graph and
-// Artifact. It is the type's suggestions, empty, then the fields its formats
-// head there, each annotated against what the parents and the levels above
-// them hold and the Source's date, as a saved board of an owner with no values
-// is. A level that has no level above it, parents that do not match its ups,
-// a parent that does not exist, or parents of different Sources are
-// ErrInvalid.
-func ListDraftWorkspace(c *database.Catalog, level vocabkey.Level, parents []Owner) ([]WorkspaceEntry, error) {
-	st, ok := stores[level]
-	if !ok || len(st.ups) == 0 || len(parents) != len(st.ups) {
+// DraftBoard is what ListDraftWorkspace reads a board for: an owner at Level
+// that is new (Parents, the owners directly above it) or existing (Owner), and
+// the draft a sheet holds for it.
+type DraftBoard struct {
+	Level vocabkey.Level
+	// Parents are the owners directly above a new owner, one per level of its
+	// level's ups, in any order. Empty with Owner.
+	Parents []Owner
+	// Owner is an existing owner at Level, whose row names what is above it.
+	Owner *Owner
+	// Draft, when set, is laid over what the owner holds (Overlay): nothing for
+	// a new owner. Nil leaves the stored metadata as it is.
+	Draft *Draft
+}
+
+// ListDraftWorkspace is the board a sheet shows for an owner it is editing or
+// creating: the type's suggestions, then the fields its formats head there,
+// each annotated against the values the draft would leave (the owner's stored
+// ones with b.Draft laid over them by Overlay, normalized as Apply would) and
+// against what the owner's ancestors and the Source's date hold, as the saved
+// board is after Apply saves that draft. A new owner (Parents) holds nothing
+// until the draft; an existing owner (Owner) holds what is stored. The entries
+// carry the draft's values.
+//
+// A level that has no level above it, parents that do not match its ups, a
+// parent or an owner that does not exist, parents of different Sources, an
+// owner with parents, or an owner whose level is not Level is ErrInvalid. A
+// draft Apply would refuse is refused as Apply refuses it.
+func ListDraftWorkspace(c *database.Catalog, b DraftBoard) ([]WorkspaceEntry, error) {
+	st, ok := stores[b.Level]
+	if !ok || len(st.ups) == 0 {
 		return nil, ErrInvalid
 	}
-	seenLevel := make(map[vocabkey.Level]struct{}, len(parents))
-	for _, p := range parents {
-		if _, err := storeFor(p); err != nil {
+	parents := b.Parents
+	if b.Owner != nil {
+		if len(parents) != 0 || b.Owner.Level != b.Level {
+			return nil, ErrInvalid
+		}
+		if _, err := storeFor(*b.Owner); err != nil {
 			return nil, err
 		}
-		if !slices.Contains(st.ups, p.Level) {
+	} else {
+		if len(parents) != len(st.ups) {
 			return nil, ErrInvalid
 		}
-		if _, dup := seenLevel[p.Level]; dup {
-			return nil, ErrInvalid
+		seenLevel := make(map[vocabkey.Level]struct{}, len(parents))
+		for _, p := range parents {
+			if _, err := storeFor(p); err != nil {
+				return nil, err
+			}
+			if !slices.Contains(st.ups, p.Level) {
+				return nil, ErrInvalid
+			}
+			if _, dup := seenLevel[p.Level]; dup {
+				return nil, ErrInvalid
+			}
+			seenLevel[p.Level] = struct{}{}
 		}
-		seenLevel[p.Level] = struct{}{}
 	}
 	db, err := c.DB()
 	if err != nil {
@@ -944,25 +976,48 @@ func ListDraftWorkspace(c *database.Catalog, level vocabkey.Level, parents []Own
 	}
 	defer func() { _ = tx.Rollback() }()
 
-	read, err := readAbove(tx, parents)
-	if err != nil {
-		return nil, err
-	}
-	// The draft owner has no row: its up columns would name its parents.
-	draft := ownerAbove{
-		owner: Owner{Level: level},
-		upIDs: make(map[vocabkey.Level][]byte, len(parents)),
-	}
-	for i, p := range parents {
-		a := read[p.key()]
-		if i == 0 {
-			draft.typeID, draft.sourceID = a.typeID, a.sourceID
-		} else if !bytes.Equal(a.sourceID, draft.sourceID) {
-			return nil, ErrInvalid
+	var board ownerAbove
+	var held Draft
+	if b.Owner != nil {
+		read, err := readAbove(tx, []Owner{*b.Owner})
+		if err != nil {
+			return nil, err
 		}
-		draft.upIDs[p.Level] = p.ID
+		board = read[b.Owner.key()]
+		if held, err = ReadDraftTx(tx, *b.Owner); err != nil {
+			return nil, err
+		}
+	} else {
+		read, err := readAbove(tx, parents)
+		if err != nil {
+			return nil, err
+		}
+		// The new owner has no row: its up columns would name its parents.
+		board = ownerAbove{
+			owner: Owner{Level: b.Level},
+			upIDs: make(map[vocabkey.Level][]byte, len(parents)),
+		}
+		for i, p := range parents {
+			a := read[p.key()]
+			if i == 0 {
+				board.typeID, board.sourceID = a.typeID, a.sourceID
+			} else if !bytes.Equal(a.sourceID, board.sourceID) {
+				return nil, ErrInvalid
+			}
+			board.upIDs[p.Level] = p.ID
+		}
 	}
-	boards, err := buildBoards(tx, []ownerAbove{draft})
+	var over *Draft
+	if b.Draft != nil {
+		normalized, err := normalizeDraftTx(tx, *b.Draft)
+		if err != nil {
+			return nil, err
+		}
+		over = &normalized
+	}
+	laid := Overlay(held, over)
+	board.draft = &laid
+	boards, err := buildBoards(tx, []ownerAbove{board})
 	if err != nil {
 		return nil, err
 	}
@@ -1062,8 +1117,8 @@ func readAbove(tx *sql.Tx, owners []Owner) (map[string]ownerAbove, error) {
 // suggestions once per distinct type, the formats' requirements and their heads
 // once per distinct (type, level), the values of each owner and of every owner
 // above it (each once), the layout, each distinct Source, and every field a
-// board names in one read each. An owner with no id (a draft's) holds no values
-// or layout of its own.
+// board names in one read each. A board with a draft reads none of its own
+// owner's values or layout from the catalog: the draft's are its own.
 func buildBoards(tx *sql.Tx, boards []ownerAbove) ([]Board, error) {
 	var own []Owner
 	all := make([]Owner, 0, len(boards))
@@ -1077,7 +1132,7 @@ func buildBoards(tx *sql.Tx, boards []ownerAbove) ([]Board, error) {
 	keys := make([]typeLevel, 0, len(boards))
 	var sourceIDs [][]byte
 	for _, b := range boards {
-		if b.owner.ID != nil {
+		if b.draft == nil {
 			own = append(own, b.owner)
 			add(b.owner)
 		}
@@ -1112,6 +1167,12 @@ func buildBoards(tx *sql.Tx, boards []ownerAbove) ([]Board, error) {
 	if err != nil {
 		return nil, err
 	}
+	for _, b := range boards {
+		if b.draft != nil {
+			valuesOf[b.owner.key()] = draftRows(b.owner, *b.draft)
+			layoutOf[b.owner.key()] = b.draft.Layout
+		}
+	}
 
 	var extraIDs [][]byte
 	for _, b := range boards {
@@ -1141,10 +1202,7 @@ func buildBoards(tx *sql.Tx, boards []ownerAbove) ([]Board, error) {
 	for i, b := range boards {
 		k := typeLevel{string(b.typeID), b.owner.Level}
 		ln := needsOf[k]
-		in := b.ancestors()
-		if b.owner.ID != nil {
-			in = append([]Owner{b.owner}, in...)
-		}
+		in := append([]Owner{b.owner}, b.ancestors()...)
 		r := ValuesOf(valuesOf, in, fields)
 		r.Builtins[citationformat.SourceDate] = dateOf[string(b.sourceID)]
 		above := r.Without(b.owner.Level)
@@ -1162,6 +1220,23 @@ func buildBoards(tx *sql.Tx, boards []ownerAbove) ([]Board, error) {
 		}
 	}
 	return out, nil
+}
+
+// draftRows is a draft's values as the rows a board is built from: each owned by
+// owner, with no row id, its mark settled for its text as a read settles a stored
+// one (readByOwners), in field-id order, the order a stored owner's rows come in.
+func draftRows(owner Owner, d Draft) []Row {
+	rows := make([]Row, len(d.Values))
+	for i, in := range d.Values {
+		rows[i] = Row{
+			Owner:     owner,
+			FieldID:   in.FieldID,
+			ValueText: in.ValueText,
+			Mark:      valuemark.Settle(in.Mark, strings.TrimSpace(in.ValueText) != ""),
+		}
+	}
+	sort.SliceStable(rows, func(i, j int) bool { return bytes.Compare(rows[i].FieldID, rows[j].FieldID) < 0 })
+	return rows
 }
 
 // boardInput is what one owner's board is built from.
