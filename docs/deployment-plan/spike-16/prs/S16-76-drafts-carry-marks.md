@@ -9,12 +9,12 @@
 **Blocks:** S16-74, S16-77, S15-41, S15-42
 **Branch:** `s16-76-drafts-carry-marks`
 **Version bump:** patch, 0.53.1 → 0.53.2 — a bugfix: saving a sheet or a board no longer drops or refuses a stored mark; no wire change ([`docs/versioning.md`](../../../versioning.md))
-**Skills to load:** [`add-swift-test`](../../../../.agents/skills/add-swift-test/SKILL.md), [`add-ffi-handler`](../../../../.agents/skills/add-ffi-handler/SKILL.md) (its test section only: no handler is added)
-**Rules that bind:** `.cursor/rules/go-tests.mdc`, `.cursor/rules/swift-tests.mdc`
-**Context:** map scope entry [S16-76](../deployment-plan.md#s16-76--drafts-carry-the-marks-they-read); working rule "(Batch 8) Swift carries the marks it reads"; bar 47; Spike 15 rule "A value can be marked unknown or supplied" ([`../../spike-15/deployment-plan.md`](../../spike-15/deployment-plan.md)); [`docs/source-layer-data-model.md`](../../../source-layer-data-model.md) (metadata values, "Unknown and supplied")
-**Runs on:** macOS with Xcode for STEP-3 to STEP-5 and §10. STEP-1 and STEP-2 run anywhere with Go. No proto change, so nothing is regenerated
+**Skills to load:** [`add-swift-test`](../../../../.agents/skills/add-swift-test/SKILL.md), [`add-localized-string`](../../../../.agents/skills/add-localized-string/SKILL.md) (removing an FFI error key), [`add-ffi-handler`](../../../../.agents/skills/add-ffi-handler/SKILL.md) (its test section only: no handler is added)
+**Rules that bind:** `.cursor/rules/go-tests.mdc`, `.cursor/rules/swift-tests.mdc` (no `GoStore` or protobuf tests: the mapping has no Swift test, user 2026-11-28)
+**Context:** map scope entry [S16-76](../deployment-plan.md#s16-76--drafts-carry-the-marks-they-read); working rule "(Batch 8) Swift carries the marks it reads"; bar 47; Spike 15 rule "A value can be marked unknown or supplied" ([`../../spike-15/deployment-plan.md`](../../spike-15/deployment-plan.md)); [`docs/source-layer-data-model.md`](../../../source-layer-data-model.md) (the `sources` date marks; metadata values, "Unknown and supplied")
+**Runs on:** macOS with Xcode for STEP-4 to STEP-6 and §10. STEP-1 to STEP-3 run anywhere with Go, from the repo root. No proto change, so nothing is regenerated
 **Planned:** 2026-11-28 against `main` @ `fb859cf`
-**Review:** — (not reviewed yet)
+**Review:** [`S16-76-drafts-carry-marks.review.md`](S16-76-drafts-carry-marks.review.md) — round 1 answered; round 2 pending
 
 ### Implementer — read this first
 
@@ -31,101 +31,100 @@
 
 ## 1. Objective
 
-A metadata value can be stored as unknown (the record does not give it) or supplied (taken from elsewhere), and the Source date can be too (Spike 15). The engine sends each mark to Swift, but Swift drops it. Saving an Artifact, Evidence graph or Citation sheet whose board holds an unknown value fails: the row goes back with no text and no mark, and the engine refuses a blank value. A supplied value goes back unmarked. Editing a supplied value's text on the Source page clears Supplied for the same reason. After this PR, Swift holds each mark it reads and sends it back unchanged on every metadata write. The engine settles each mark against the text it is sent, so text typed into an unknown value stores a plain value.
+A metadata value can be stored as unknown (the record does not give it) or supplied (taken from elsewhere), and the Source date can be too (Spike 15). The engine sends each mark to Swift, but Swift drops it. Saving an Artifact, Evidence graph or Citation sheet whose board holds an unknown value fails: the row goes back with no text and no mark, and the engine refuses a blank value. A supplied value goes back unmarked, and editing a supplied value's text on the Source page clears Supplied. After this PR, Swift holds each mark it reads and sends it back unchanged on every metadata write. Every mark write in the engine, metadata and the Source date alike, settles the mark against what it is sent, so no write refuses a mark any more.
 
-**Why now.** Map review K8-1 (Batch 8, 2026-11-26). S16-74 sends the Copy sheet's date with its mark, S16-77 lays a draft over a Source's metadata, and S15-41 and S15-42 add the control that edits a mark. Each needs a field Swift already holds.
+**Why now.** Map review K8-1 (Batch 8, 2026-11-26). S16-74 sends the Copy sheet's date with its mark, S16-77 lays a draft over a Source's metadata, and S15-41 and S15-42 add the control that edits a mark. Each needs a field Swift already holds and a write that takes what it holds.
 
-**What stays.** Every view. The wire (`ValueMark` already rides on `MetadataWorkspaceEntry`, `MetadataValue`, `SetMetadataRequest` and `Source`). The Source date dialog's write, which still sends no mark (S15-42). Reads, which already settle. The audit, which records the pair it stores.
+**What stays.** Every view. The wire (`ValueMark` already rides on `MetadataWorkspaceEntry`, `InheritedMetadataValue`, `MetadataValue`, `SetMetadataRequest`, `SetSourceDateRequest` and `Source`). The Source date dialog, which still sends no mark (S15-42). Reads, which already settle. The tables' CHECK constraints. The audit, which records the pair it stores.
 
 ## 2. User stories
 
-**US-1.** As a researcher, when I save a sheet whose metadata holds a marked value, the mark stays.
+**US-1.** As a researcher, when I save a sheet or a board whose metadata holds a marked value, the mark stays.
 
 | AC | Given / when | Then |
 | --- | --- | --- |
 | AC-1.1 | An Artifact whose Provider is marked unknown; the Artifact sheet is opened, its label changed to "Front", Save | The save succeeds; Provider is still unknown, with no text |
 | AC-1.2 | An Artifact whose Provider is "Ancestry" marked supplied; the sheet's Roll set to "12", Save | Provider is still "Ancestry", supplied; Roll is "12", unmarked |
-| AC-1.3 | The same on an Evidence graph's sheet and a Citation's metadata sheet | As AC-1.1 and AC-1.2: each goes through the same draft |
+| AC-1.3 | A sheet's Provider is unknown; "FamilySearch" typed, Save; the sheet stays open (an Artifact add whose file was refused) | The sheet's row reads "FamilySearch" with no mark, as the engine stored it |
 | AC-1.4 | A Source's Publisher is "Topeka Press" marked supplied; on the Source page the text is edited to "Topeka Pub. Co." | Publisher is "Topeka Pub. Co.", still supplied |
 
-**US-2.** As the engine, I settle each mark against the text a write sends, so a client that keeps the mark it read never sends a refused pair.
+**US-2.** As the engine, I settle each mark against what a write sends, so a client that keeps the mark it read never sends a refused pair.
 
 | AC | Given / when | Then |
 | --- | --- | --- |
-| AC-2.1 | Draft or Set: Provider marked unknown, text "FamilySearch" | Stored "FamilySearch", no mark; no refusal |
-| AC-2.2 | Draft or Set: marked supplied, text "  " | Settles to no mark; the blank value is refused as `sourcemetadata.invalid` naming the field, as an unmarked blank is today |
-| AC-2.3 | Draft or Set: both marks, no text | Stored unknown |
-| AC-2.4 | Draft or Set: both marks, text "Topeka" | Stored "Topeka", supplied |
-| AC-2.5 | Draft or Set: marked unknown, no text | Stored unknown (unchanged) |
-
-**US-3.** As a contributor, the Source's date mark reaches Swift.
-
-| AC | Given / when | Then |
-| --- | --- | --- |
-| AC-3.1 | A wire `Source` with `date_mark { supplied: true }` | `GoStore.mapSource(_:).dateMark == .supplied`; no `date_mark` maps to nil |
+| AC-2.1 | Metadata, draft or Set: marked unknown, text "FamilySearch" | Stored "FamilySearch", no mark |
+| AC-2.2 | Metadata: marked supplied, text "  " | Settles to no mark; the blank value is refused as `sourcemetadata.invalid` naming the field, as an unmarked blank is today |
+| AC-2.3 | Metadata: both marks, no text | Stored unknown |
+| AC-2.4 | Metadata: both marks, text "Topeka" | Stored "Topeka", supplied |
+| AC-2.5 | Metadata: marked unknown, no text | Stored unknown (unchanged) |
+| AC-2.6 | `SetDate`: a date 1890 with Unknown | Stored 1890, no mark |
+| AC-2.7 | `SetDate`: no date with Supplied | Stored undated, no mark |
 
 ## 3. Scope
 
 | In | Covered by |
 | --- | --- |
-| `sourcemetadata.normalizeFor` settles the mark, and every metadata write (Set, Apply, CreateAll) stores the settled mark (D-1, D-2) | STEP-1, AC-2.1 – AC-2.5 |
-| Handler tests: a draft and a Set over marks | STEP-2, AC-1.1, AC-1.2, AC-2.1 |
-| Swift `CatalogValueMark` *(new)*; `CatalogMetadataEntry.mark`, `CatalogMetadataDraft.Value.mark`, `CatalogSource.dateMark`; `GoStore` maps them | STEP-3, AC-3.1 |
-| `GenealogyStore.setMetadata` sends the held mark; `SourcePageMetadataHost` passes it; `FakeStore` keeps marks | STEP-4, AC-1.4 |
-| `MetadataDraftHost` carries each row's mark in `draft`, `isChanged` and `clear` | STEP-5, AC-1.1 – AC-1.3 |
-| Docs: the `valuemark` and `sourcemetadata` doc comments (STEP-1), `source-layer-data-model.md`, `add-date-value` | STEP-1, STEP-6 |
+| `valuemark.Settle` is the one mark rule; `Validate` and `ErrInvalid` go (D-1, D-3) | STEP-1, STEP-2 |
+| `sources.SetDate` settles (D-1) | STEP-1, AC-2.6, AC-2.7 |
+| `sourcemetadata.normalizeFor` settles, and Set, Apply and CreateAll store the settled mark (D-2) | STEP-2, AC-2.1, AC-2.2, AC-2.3, AC-2.4, AC-2.5 |
+| Handler tests over marks | STEP-3, AC-1.1, AC-1.2 |
+| Swift `CatalogValueMark` *(new)*; the mark fields; `GoStore` maps them; the `valuemark.invalid` copy goes (D-4, D-5) | STEP-4 |
+| The board passes each row's held mark through `MetadataBoardHost.set`; `setMetadata` sends it (D-6, D-7, D-10) | STEP-5, AC-1.4 |
+| `MetadataDraftHost` carries marks and takes the engine's rows after a Save (D-8, D-9) | STEP-6, AC-1.1, AC-1.2, AC-1.3 |
+| Docs | STEP-7 |
 
 | Out | Home |
 | --- | --- |
 | Any control that shows or edits a mark, on a board or the date dialog | S15-41, S15-42 |
-| The Source date dialog sending the held date mark (`setSourceDate`); `sources.SetDate` settling | S15-42 |
+| The Source date dialog sending the held date mark | S15-42 |
 | The Copy request's `date_mark` | S16-74 |
 | `CreateSourceRequest`'s `date_mark` | S15-42 |
-| Rewording `error.valuemark.invalid` | S15-41 (its scope entry already says only the date write can still refuse a mark) |
-| Marks in `core/database/sourcemetadata/testdata/draft_board_scenarios.json` and `MetadataDraftHostParityTests` | not planned: the scenarios test the board's row rules, which marks do not change; T-1 to T-7 pin the marks |
-| `CatalogInheritedMetadataValue.isUnknown` becoming a `CatalogValueMark` | not planned: the inherited value is display only, and `displayText` already carries the brackets for supplied |
+| A Swift test of the `GoStore` mapping | not planned: `.cursor/rules/swift-tests.mdc` (user, 2026-11-28); T-4 and T-6 pin the marks through the engine and the store protocol |
+| Marks in `core/database/sourcemetadata/testdata/draft_board_scenarios.json` and `MetadataDraftHostParityTests` | not planned: the scenarios test the board's row rules, which marks do not change; T-7 pins the host's marks |
 
 ## 4. Current state
 
 | Area | Where | Today |
 | --- | --- | --- |
-| Mark rules | `core/valuemark/valuemark.go` `Validate`, `Settle` | `Settle`'s doc says "Writes and the audit keep the stored pair"; after this PR metadata writes settle |
-| Metadata check | `core/database/sourcemetadata/sourcemetadata.go` `normalizeFor` | Validates the mark as sent: unknown with text is `valuemark.ErrInvalid`. Returns only the text |
-| Live set | same file, `Set` | Passes `in.Mark` to `putValueTx` unsettled |
-| Draft write | same file, `apply` (behind `Apply` and `CreateAll`) | Same: `putValueTx(…, normalized[i], in.Mark)` |
-| Doc comments | same file, `Set`, `Apply`, `normalizeFor` | Say a refused mark is `valuemark.ErrInvalid` |
-| Draft wire | `api/ffi/handlers/metadata.go` `parseDraft`, `applyDraft` | Already read each value's mark; no change |
-| Go tests | `core/database/sourcemetadata/sourcemetadata_test.go` `TestValueMarks` (its `refused` table), `TestApply` case "a draft with a refused mark names its field and writes nothing" | Pin the refusals D-1 removes |
-| Handler test | `api/ffi/handlers/metadata_test.go` `TestMetadataValueMarks` step "unknown with text is refused, naming the field" | Same |
-| Swift types | `macos/App/Platform/GenealogyStore.swift` `CatalogMetadataEntry`, `CatalogMetadataDraft.Value`, `CatalogSource` | No mark field |
-| Store protocol | same file, `GenealogyStore.setMetadata(projectDir:userID:owner:fieldID:valueText:)` | No mark, so a live set clears a stored mark |
-| Mapping | `macos/App/Platform/GoStore.swift` `mapSource` (internal), `mapMetadataEntry` and `mapMetadataDraft` (both `private`), `setMetadata` | Drop `mark` / `date_mark` both ways |
-| Draft host | `macos/App/Features/MetadataBoard/MetadataDraftHost.swift` `draft`, `Shown`, `clear(fieldID:)` | `draft` sends `fieldID` and `valueText` only, so an unknown row goes back as a blank unmarked value and the save is refused |
-| Live host | `macos/App/Features/Sources/SourcePageMetadataHost.swift` `set(fieldID:valueText:)` | Calls `setMetadata` with no mark |
-| Fake | `macos/App/Platform/FakeStore.swift` `setMetadata`, `setSourceDate`, `copySource` | `setMetadata` ignores its arguments; `copySource`'s `copyDate` copies `date` and `dateSortKey` only |
-| Other conformer | `macos/ProvenenciaTests/OnboardingModelTests.swift` `ThrowingStore.setMetadata` | Must gain the parameter |
+| Mark rules | `core/valuemark/valuemark.go` `ErrInvalid`, `Validate`, `Settle` | Two rules: writes validate, reads settle |
+| Error code | `core/apperr/apperr.go` `CodeValueMarkInvalid` | Used only by `valuemark.ErrInvalid` |
+| Date write | `core/database/sources/sources.go` `SetDate` | Calls `valuemark.Validate(mark, date != nil)`; its doc names `valuemark.ErrInvalid`. `core/database/sourcecopy/sourcecopy.go` writes a copy's date through it |
+| Metadata check | `core/database/sourcemetadata/sourcemetadata.go` `normalizeFor` | Validates the mark as sent; returns only the text. Callers: `Set` and `apply` |
+| Metadata writes | same file, `Set`, `apply`, `putValueTx` | Pass the mark as sent; `putValueTx(tx, st, owner, prev, fieldID, normalized, mark)` |
+| Read settle | same file, `readByOwners` | `valuemark.Settle(…, strings.TrimSpace(text) != "")` inline |
+| Doc comments | same file, `Set`, `Apply`, `normalizeFor`; `api/ffi/handlers/value_mark.go` `parseValueMark` | Name `valuemark.ErrInvalid` / `valuemark.Validate` |
+| Go tests | `core/valuemark/valuemark_test.go` `TestValidate`, `TestSettle`; `sourcemetadata_test.go` `TestValueMarks` (`refused` table), `TestApply` case "a draft with a refused mark names its field and writes nothing"; `core/database/sources/sources_test.go` (the case near line 1483); `api/ffi/handlers/metadata_test.go` `TestMetadataValueMarks` step "unknown with text is refused, naming the field"; `api/ffi/handlers/sources_test.go` (the set near line 1428) | Pin the refusals that go |
+| Swift types | `macos/App/Platform/GenealogyStore.swift` `CatalogMetadataEntry`, `CatalogMetadataDraft.Value`, `CatalogSource`, `CatalogInheritedMetadataValue.isUnknown` | No mark; the inherited value maps the wire mark to one Bool |
+| Store protocol | same file, `GenealogyStore.setMetadata(projectDir:userID:owner:fieldID:valueText:)` | No mark, so a live set clears a stored one |
+| Mapping | `macos/App/Platform/GoStore.swift` `mapSource`, `mapMetadataEntry`, `mapInheritedMetadataValue`, `mapMetadataDraft`, `setMetadata` | Drop the marks, except `isUnknown: v.mark.unknown` |
+| Board host | `macos/App/Features/MetadataBoard/MetadataBoardHost.swift` `set(fieldID:valueText:)`; callers in `MetadataBoardModel.swift`: the save of an edited row (the `host.set` near line 181) and `add(fieldID:valueText:)` (near line 276) | No mark |
+| Draft host | `macos/App/Features/MetadataBoard/MetadataDraftHost.swift` `draft`, `Shown`, `set`, `clear`, `markSaved()` | `draft` sends no mark, so an unknown row goes back blank and is refused; `markSaved()` keeps the local rows, not what the engine stored |
+| Live host | `macos/App/Features/Sources/SourcePageMetadataHost.swift` `set` | Calls `setMetadata` with no mark |
+| Sheets | `macos/App/Features/Sources/ArtifactSheetModel.swift` `saveCreate`, `writeUpdate`; `macos/App/Features/Sources/SourceGraphFormModel.swift` save; `macos/App/Features/CitationComposer/CitationMetadataSheetModel.swift` save | Each calls `host.markSaved()` after its write; each write answers the owner's rows |
+| View | `macos/App/Features/MetadataBoard/MetadataBoardView.swift` `italic: inherited.isUnknown` | Reads the Bool |
+| Copy | `macos/App/Platform/L10n.swift` `L10n.Errors.valueMarkInvalid` and its `case "valuemark.invalid"`; `macos/App/Resources/Localizable.xcstrings` `error.valuemark.invalid`; `macos/ProvenenciaTests/L10nResolutionTests.swift` its row | No write can return it after D-1 |
+| Fake | `macos/App/Platform/FakeStore.swift` `setMetadata`, `setSourceDate`, `copySource` | `setMetadata` ignores its arguments; `copyDate` copies `date` and `dateSortKey` only |
+| Other conformers | `macos/ProvenenciaTests/OnboardingModelTests.swift` `ThrowingStore.setMetadata`; `macos/ProvenenciaTests/MetadataBoardModelTests.swift` its fake host's `set` | Must gain the parameter |
 | Fixture | `macos/ProvenenciaTests/CatalogFixtures.swift` `catalogMetadataEntry` | `hasValue: !value.isEmpty`, so it cannot build an unknown row |
-| Mapping tests | `macos/ProvenenciaTests/SourceMappingTests.swift` `mapsDateSortKey` | The suite to extend |
-| Draft host tests | `macos/ProvenenciaTests/MetadataDraftHostTests.swift` | No mark case |
 
-**Precedent.** S15-37 ([#879](https://github.com/Jake-Robins-Studios/provenencia/pull/879)) put `ValueMark` on the wire, and its reads settle in `readByOwners` with `valuemark.Settle(…, strings.TrimSpace(text) != "")`. Copy that call for the write. `SourceMappingTests.mapsDateSortKey` is the shape for a Swift mapping test: build a proto, call the static map, `#expect`.
+**Precedent.** S15-37 ([#879](https://github.com/Jake-Robins-Studios/provenencia/pull/879)) put `ValueMark` on the wire, and its reads settle in `readByOwners`; S15-43 ([#900](https://github.com/Jake-Robins-Studios/provenencia/pull/900)) settles the date's read in `settleDate`. The writes now make the same call. For the Swift enum, copy `extension CatalogDerivedRowKind { init?(wire:); var wire }` in `GoStore.swift`.
 
 ## 5. Decisions
 
 | ID | Decision | Why | Rejected |
 | --- | --- | --- | --- |
-| D-1 | `normalizeFor` settles the mark with `valuemark.Settle(mark, trimmed != "")` and returns the settled mark beside the text. It no longer calls `valuemark.Validate`: `Settle`'s result always passes it | One helper settles for every metadata write, Set and drafts alike (user, 2026-11-28) | Settling in `apply` only — the live Source board then drops Supplied on an edit, and two write paths would follow two rules |
-| D-2 | `Set` and `apply` pass the settled mark to `putValueTx`. The unchanged-value check (`prev.Mark == mark`) compares the settled mark with the stored pair | A stored damaged pair is then rewritten settled on its next save, which is what a read already shows | Comparing with the mark as sent — a sent pair that settles to the stored one would write a no-op change |
-| D-3 | No metadata write returns `valuemark.ErrInvalid` after this PR. The code stays in `apperr` and its copy stays in `L10n.Errors`: `sources.SetDate` still refuses a mark that does not fit its date | The date write is S15-42's | Settling the date write here — out of scope (§3) |
-| D-4 | Swift's mark is `enum CatalogValueMark: Sendable, Equatable { case unknown, supplied }`, held as `CatalogValueMark?` (nil is no mark). It lives in `GenealogyStore.swift` beside `CatalogMetadataEntry` | The three valid states and no others; reads never send both, because they settle | A struct of two Bools — it can hold the pair every store refuses |
-| D-5 | Wire to Swift: `unknown` → `.unknown`, else `supplied` → `.supplied`, else nil. Swift to wire: nil → no `mark` field set; `.unknown` → `ValueMark { unknown: true }`; `.supplied` → `ValueMark { supplied: true }`. One pair of static helpers in `GoStore` (Codebase fit) used by every mapping | One mapping, as `mapDateValue` is one | Inline per call site — four copies |
-| D-6 | `CatalogMetadataEntry.mark` is set only when `hasValue`, as the wire's `mark` is. `MetadataDraftHost.clear` sets `mark = nil` on a row it empties. `set` keeps the row's mark, and a row `set` appends has none. Swift never changes a mark otherwise | Swift never decides a mark (working rule); the engine settles typed text | Clearing Unknown in Swift when text is typed — Swift would decide a mark |
-| D-7 | `MetadataDraftHost.Shown.Saved` gains `mark`, so a changed mark is a change | S15-41's control edits a mark through this host, and the Save it enables must send it | Comparing text only — a mark-only edit would send no draft |
-| D-8 | `GenealogyStore.setMetadata` gains `mark: CatalogValueMark?` as its last parameter, with no default. `SourcePageMetadataHost.set` passes the mark of `entries`' row for the field (nil when there is none) | Every caller states the mark it sends, and the compiler finds them all | A default of nil — a later caller would silently clear marks again |
-| D-9 | `FakeStore.setMetadata` records each call's mark in `setMetadataMarks: [CatalogValueMark?]` *(new)*. `FakeStore.copySource` copies `dateMark` with `copyDate`, and `FakeStore.setSourceDate` sets `dateMark = nil` | The fake mirrors the wire: Copy carries the mark with the date, and a date set with no mark clears it | — |
-| D-10 | `GoStore.mapMetadataEntry` and `mapMetadataDraft` drop `private` (stay `static`), as `mapSource` is, so mapping tests call them | Precedent `mapSource` | A round trip through the dylib — the Swift tests have no such harness |
+| D-1 | `valuemark.Settle` is the one mark rule, for writes and reads. `sources.SetDate` replaces its `Validate` call with `mark = valuemark.Settle(mark, date != nil)`; `sourcemetadata` settles in `normalizeFor` | One rule for every mark write (user, 2026-11-28): S16-74 and S15-42 send a held mark with no refusal path | Settling metadata only — S16-74's copy of an unknown date with a date typed in would be refused |
+| D-2 | In `sourcemetadata`, one private `settledMark(text string, mark valuemark.Mark) valuemark.Mark` (`Settle`, blank text counting as none) serves `readByOwners` and `normalizeFor`. `normalizeFor` returns `(Input, error)`: the normalized text and settled mark. `putValueTx` takes that `Input`, and `apply` keeps a `[]Input`, never writing into the caller's `d.Values`. The unchanged check compares the settled mark with the stored pair | One place says what "has a value" means; a damaged stored pair is rewritten settled on its next save, as a read already shows it | Parallel `[]string` and `[]valuemark.Mark` slices |
+| D-3 | `valuemark.Validate`, `valuemark.ErrInvalid`, `apperr.CodeValueMarkInvalid` and the `valuemark.invalid` copy are deleted (Deletes). `TestSettle` asserts the invariants of each result itself: never both; Unknown only without a value; Supplied only with one | Nothing returns them after D-1 (user, 2026-11-28); the tables' CHECKs stay as the stored guarantee | Keeping `Validate` as a test oracle — code kept alive only by a test |
+| D-4 | Swift's mark is `enum CatalogValueMark: Sendable, Equatable { case unknown, supplied }`, held as `CatalogValueMark?` (nil is no mark), with `init?(wire:)` (unknown → `.unknown`, else supplied → `.supplied`, else nil) and `var wire`. Swift sets a wire `mark` only for a non-nil mark | The repo's wire-enum shape; the three valid states and no others | A struct of two Bools — it can hold the pair every store refuses |
+| D-5 | `CatalogInheritedMetadataValue.isUnknown` becomes `mark: CatalogValueMark?`; `MetadataBoardView` reads `inherited.mark == .unknown` | One wire-to-Swift mark mapping | Keeping the Bool — a second mapping of the same message |
+| D-6 | `MetadataBoardHost.set` becomes `set(fieldID:valueText:mark:)`. `MetadataBoardModel`'s save of an edited row passes the held row's mark (`host.entries.first { $0.field.id == fieldID }?.mark`); `add(fieldID:valueText:)` passes nil. `SourcePageMetadataHost` passes it to `setMetadata`; `MetadataDraftHost` puts it on the row | One place picks the mark sent; S15-41's control calls the same method with the edited mark | A lookup in each host — S15-41 would change the protocol anyway |
+| D-7 | `GenealogyStore.setMetadata` gains `mark: CatalogValueMark?` as its last parameter, with no default | The compiler finds every caller | A default of nil — a later caller would silently clear marks again |
+| D-8 | `MetadataDraftHost`: a row's `mark` is set only when `hasValue`, as on the wire. `draft` sends each row's mark; `Shown.Saved` gains `mark`, so a changed mark is a change; `clear` sets `mark = nil` on a row it empties. Swift never settles a mark | Swift never decides a mark (working rule) | Clearing Unknown in Swift when text is typed — a client copy of `Settle` |
+| D-9 | `markSaved()` becomes `didSave(_ rows: [CatalogMetadataEntry])`: `entries` and `opened` become the rows the owner's write answered, and `dismissed` empties. Each sheet passes its write's rows; `ArtifactSheetModel.writeUpdate` returns `(CatalogArtifact, [CatalogMetadataEntry])` so `saveCreate` has the rows of whichever write ran | The engine is the one truth for what was stored: a sheet that stays open shows the settled mark | Keeping the local rows — the host would show Unknown on a row the engine stored plain |
+| D-10 | `FakeStore.setMetadataCalls` records each call (Codebase fit). `copySource` copies `dateMark` with `copyDate`; `setSourceDate` sets `dateMark = nil` | The fake mirrors the wire: a date set with no mark clears it | — |
 
-**Rules this plan bends.** The working rule "(Batch 8) Swift carries the marks it reads" says "An owner's draft write settles each mark". D-1 widens it to every metadata write, the Source page's Set included → so the live board stops dropping a mark and one helper owns the rule → the user chose this (2026-11-28) → the rule was rewritten with this plan.
+**Rules this plan bends.** The working rule "(Batch 8) Swift carries the marks it reads" said "An owner's draft write settles each mark". D-1 widens it to every mark write: metadata drafts, the Source page's Set and the Source date → one rule, no refusal path → the user chose this (2026-11-28, two answers) → the rule was rewritten with this plan.
 
 ## 6. Design
 
@@ -133,98 +132,110 @@ A metadata value can be stored as unknown (the record does not give it) or suppl
 
 | New *(this PR adds)* | Kind | Closest existing | Why not reuse or extend it |
 | --- | --- | --- | --- |
-| `CatalogValueMark` *(new)* | type | `CatalogInheritedMetadataValue.isUnknown` (one Bool, display only) | It cannot say supplied, and is not a value sent back |
-| `CatalogMetadataEntry.mark`, `CatalogMetadataDraft.Value.mark`, `CatalogSource.dateMark` *(new)*, each `CatalogValueMark? = nil`, declared last (after `staysWithoutValue`, `valueText` and `createdAt`), so every memberwise call site keeps compiling | fields | — | The working rule names them |
-| `GoStore.mapValueMark(_:) -> CatalogValueMark?` and `GoStore.wireValueMark(_:) -> Provenencia_Engine_V1_ValueMark?` *(new)*, static | func | `mapDateValue`, `wireOwner` | Same shape, new type |
-| `FakeStore.setMetadataMarks` *(new)* | test hook | `createArtifactMetadata` | Same shape |
-| `catalogMetadataEntry(_:_:…, mark:)` parameter *(new)*, default nil; `hasValue` becomes `!value.isEmpty \|\| mark != nil` | helper | the fixture itself | Extended in place |
+| `macos/App/Platform/ValueMark.swift` *(new)*: `CatalogValueMark` with `init?(wire: Provenencia_Engine_V1_ValueMark)`, `var wire: Provenencia_Engine_V1_ValueMark` | type | `CatalogInheritedMetadataValue.isUnknown` (replaced, D-5); `CatalogDerivedRowKind`'s wire extension | Shape copied; its own file, as `Level.swift` is |
+| `CatalogMetadataEntry.mark`, `CatalogMetadataDraft.Value.mark`, `CatalogSource.dateMark` *(new)*, each `CatalogValueMark? = nil`, declared last (after `staysWithoutValue`, `valueText`, `createdAt`), so every memberwise call site compiles | fields | — | The working rule names them |
+| `sourcemetadata.settledMark` *(new)*, private | func | the inline `Settle` call in `readByOwners` | Becomes its one call |
+| `MetadataDraftHost.didSave(_:)` | func | `markSaved()` | Renamed: it now takes the engine's rows |
+| `FakeStore.setMetadataCalls: [(owner: MetadataOwner, fieldID: String, valueText: String, mark: CatalogValueMark?)]` *(new)* | test hook | `draftMetadataBoardCalls` | Same shape |
+| `catalogMetadataEntry(…, mark:)` *(new)* parameter, default nil; `hasValue` becomes `!value.isEmpty \|\| mark != nil` | helper | the fixture | Extended in place |
 
-Searched: `rg "ValueMark|isUnknown|mark" macos/App` (only `isUnknown` on the inherited value); `rg "valuemark\.(Validate|Settle)" --type go`.
+Searched: `rg "ValueMark|isUnknown" macos/App` (only the inherited Bool; `mark` elsewhere in Swift is a `PVMarkKey` glyph, which these fields sit apart from); `rg "valuemark\.(Validate|Settle|ErrInvalid)" --type go`; `rg "init\?\(wire:" macos/App`.
 
-**Builds on.** `valuemark.Settle`, already the read's rule; `normalizeFor`, the one check every metadata write calls; `GoStore`'s static map helpers.
-**Deletes.** The `valuemark.Validate` call in `normalizeFor`. The refusal cases D-1 removes become stored-value cases in `TestValueMarks`, `TestApply` and `TestMetadataValueMarks` (§8). No callee loses its last caller: `valuemark.Validate` keeps `sources.SetDate`.
-**Next adds.** S15-41 edits `CatalogMetadataEntry.mark` through the hosts' existing writes. S15-42 sends `CatalogSource.dateMark` through `setSourceDate`. S16-74 sends it in the copy request with `GoStore.wireValueMark`.
+**Builds on.** `valuemark.Settle`, the read's rule; `normalizeFor`, the one check every metadata write calls; the `init?(wire:)` / `var wire` shape; the `MetadataBoardHost` protocol.
+**Deletes.** `valuemark.Validate`, `valuemark.ErrInvalid` and `TestValidate`; `apperr.CodeValueMarkInvalid`; `L10n.Errors.valueMarkInvalid`, its `case "valuemark.invalid"`, the `error.valuemark.invalid` entry in `Localizable.xcstrings` and its `L10nResolutionTests` row; `CatalogInheritedMetadataValue.isUnknown`; `MetadataDraftHost.markSaved()`; the refused-mark test cases (§8 rewrites them as stored cases); S15-41's "reword `error.valuemark.invalid`" item (done in the map with this plan).
+**Next adds.** S15-41 calls `host.set(fieldID:valueText:mark:)` with the edited mark on live and draft boards. S15-42 sends `CatalogSource.dateMark?.wire` with `setSourceDate`. S16-74 sends it in the copy request.
 
 ### Reach
 
 | New path or state | Destination | Checked |
 | --- | --- | --- |
-| A draft row with no text and `.unknown` | `sourcemetadata.apply` → `normalizeFor` | Returns "" with Unknown before `normalizeValue` (today's code); T-1 |
-| A Set with text over a held `.unknown` | `Set` | Settles to no mark; T-1, T-3 |
+| A draft row with no text and Unknown | `sourcemetadata.apply` → `normalizeFor` | Returns "" with Unknown before `normalizeValue` (today's code); T-2 |
+| A write with a pair it used to refuse | `Set`, `apply`, `SetDate` | Settles; T-1, T-2, T-3 |
+| A draft sheet's rows replaced after Save | `MetadataDraftHost.didSave` | `isChanged` is false against the new baseline; T-7 |
 
 ### Scale
 
-At the map's Scale (a Source with 60 metadata values): a draft carries 60 marks, read once each; no new query, write or cache key. A settled mark that differs from a damaged stored pair writes one update for that row, as any edit does.
+At the map's Scale (a Source with 60 metadata values, 200 Artifacts): a draft carries 60 marks, read once each; `didSave` replaces 60 rows the write already answered. No new query, write or cache key.
 
 ### Edges
 
-- **Assumptions.** `putValueTx` writes nothing when text and mark equal the stored pair (D-2); `normalizeFor` treats blank as no text, and so does `Settle` here, with the same `trimmed` (T-1).
-- **Neighbors.** Unknown with no text stays unknown; unknown with text becomes plain; supplied with text stays; supplied with blank text is the blank-value refusal; both settle by text (AC-2.1 – AC-2.5, T-1). An unmarked value is unchanged.
-- **Removed inputs.** A field deleted between read and save: `loadFields` refuses it as today; the mark changes nothing.
+- **Assumptions.** `putValueTx` writes nothing when text and mark equal the stored pair (D-2); blank text is no value in both `normalizeFor` and `settledMark` (T-1); the tables' CHECKs accept every settled pair (T-1 and T-3 store them).
+- **Neighbors.** Unknown with no text stays unknown; unknown with text becomes plain; supplied with text stays; supplied with blank text is the blank-value refusal; both settle by text; an unmarked value is unchanged (AC-2.1 to AC-2.5). For the date: Unknown with a date becomes plain; Supplied without one becomes no mark; Supplied with a date and Unknown without one stay (AC-2.6, AC-2.7, T-3).
+- **Removed inputs.** A field deleted between read and save: `loadFields` refuses it as today.
 - **Real data.** None — no table or seed drives the rule.
-- **Untrusted size.** None — one mark per value, already bounded by the draft's field list.
+- **Untrusted size.** None — one mark per value, bounded by the draft's field list.
 
 ### Schema
 
-None — the mark columns exist (S15-37, S15-43).
+None — the mark columns and CHECKs exist (S15-37, S15-43).
 
 ### Go core
 
 | Package | Change |
 | --- | --- |
-| `core/database/sourcemetadata` | `func normalizeFor(field metadatafields.Field, text string, mark valuemark.Mark) (string, valuemark.Mark, error)`; `Set` and `apply` keep the settled marks (a local `[]valuemark.Mark` in `apply`; never write into the caller's `d.Values`). Doc comments on `Set`, `Apply` and `normalizeFor` say the mark is settled and drop "A refused mark is valuemark.ErrInvalid" |
-| `core/valuemark` | Doc only: the package doc says the metadata writes settle and the Source date write validates; `Settle`'s doc drops "Writes and the audit keep the stored pair" and says the metadata writes store the settled mark |
-
-Errors: none new; `valuemark.invalid` no longer comes from a metadata write (D-3).
+| `core/valuemark` | Only `Mark` and `Settle` remain. The package doc: "Every store that keeps a mark settles it before it writes (Settle), and every read settles what it found, so a stored or returned pair always holds: never both, Unknown without a value, Supplied with one." `Settle`'s doc drops "Writes and the audit keep the stored pair" |
+| `core/database/sources` | `SetDate` settles (D-1); its doc drops "a bad mark is valuemark.ErrInvalid" and says the mark is settled against the date |
+| `core/database/sourcemetadata` | D-2. The `Set`, `Apply` and `normalizeFor` docs drop "A refused mark is valuemark.ErrInvalid" |
+| `core/apperr` | `CodeValueMarkInvalid` deleted |
 
 ### FFI
 
-None — the handlers already read and send each mark; `api/ffi/handlers/value_mark.go`'s `parseValueMark` doc ("The stores check the mark (valuemark.Validate)") becomes "The stores settle or check the mark".
+None — the handlers already read and send each mark; `parseValueMark`'s doc becomes "The stores settle the mark (valuemark.Settle), not this."
 
 ### macOS
 
 | Building block | Component | Home | Notes |
 | --- | --- | --- | --- |
-| Mark type | `CatalogValueMark` | `macos/App/Platform/GenealogyStore.swift` | D-4 |
-| Mapping | `GoStore` statics | `macos/App/Platform/GoStore.swift` | `mapSource` sets `dateMark: s.hasDateMark ? mapValueMark(s.dateMark) : nil`; `mapMetadataEntry` sets `mark` from `e.hasMark`; `mapMetadataDraft` and `setMetadata` set `mark` when `wireValueMark` is non-nil |
-| Draft host | `MetadataDraftHost` | `macos/App/Features/MetadataBoard/MetadataDraftHost.swift` | D-6, D-7 |
-| Live host | `SourcePageMetadataHost` | `macos/App/Features/Sources/SourcePageMetadataHost.swift` | D-8 |
+| Mark type | `CatalogValueMark` | `macos/App/Platform/ValueMark.swift` *(new)* | D-4 |
+| Mapping | `GoStore` | `macos/App/Platform/GoStore.swift` | `mapSource`: `dateMark: s.hasDateMark ? CatalogValueMark(wire: s.dateMark) : nil`; `mapMetadataEntry` and `mapInheritedMetadataValue` the same from `hasMark`; `mapMetadataDraft` and `setMetadata` set `mark = m.wire` when the mark is non-nil |
+| Board | `MetadataBoardHost`, `MetadataBoardModel` | `macos/App/Features/MetadataBoard/` | D-6 |
+| Draft host | `MetadataDraftHost` | same folder | D-8, D-9 |
+| Live host | `SourcePageMetadataHost` | `macos/App/Features/Sources/` | D-6 |
+| Inherited | `MetadataBoardView` | `macos/App/Features/MetadataBoard/` | D-5 |
 
 States: no view changes. Accessibility: none.
 
 ### Strings
 
-None — no copy is added or removed; `error.valuemark.invalid` stays for the date write (D-3).
+Removed: `L10n.Errors.valueMarkInvalid` / `error.valuemark.invalid`. No key added.
 
 ## 7. Steps
 
-**STEP-1 — The engine settles every metadata write's mark**
-Files: `core/database/sourcemetadata/sourcemetadata.go`, `sourcemetadata_test.go`, `core/valuemark/valuemark.go`, `api/ffi/handlers/value_mark.go` (doc).
-Do: D-1, D-2 and the doc comments in §6 Go core. Turn the `refused` rows of `TestValueMarks` that settle into stored rows (T-1), and rewrite `TestApply`'s refused-mark case (T-2).
-Check: from the repo root, `CGO_ENABLED=1 go test -tags fts5 ./core/database/sourcemetadata/ ./core/valuemark/` passes.
+**STEP-1 — The date write settles**
+Files: `core/database/sources/sources.go`, `sources_test.go`, `api/ffi/handlers/sources_test.go`, `core/valuemark/valuemark_test.go` (`TestSettle`'s invariants).
+Do: D-1 for `SetDate`; T-3.
+Check: `CGO_ENABLED=1 go test -tags fts5 ./core/valuemark/ ./core/database/sources/ ./api/ffi/handlers/` passes.
 
-**STEP-2 — Handler tests for a draft and a Set over marks**
+**STEP-2 — Every metadata write settles; the refusal goes**
+Files: `core/database/sourcemetadata/sourcemetadata.go`, `sourcemetadata_test.go`, `core/valuemark/valuemark.go`, `valuemark_test.go` (`TestValidate` goes), `core/apperr/apperr.go`, `api/ffi/handlers/value_mark.go` (doc).
+Do: D-2, then D-3's Go deletes.
+Check: `CGO_ENABLED=1 go test -tags fts5 ./core/database/sourcemetadata/ ./core/valuemark/` passes (T-1, T-2); `rg "valuemark\.(Validate|ErrInvalid)|CodeValueMarkInvalid" core api` has no hit.
+
+**STEP-3 — Handler tests over marks**
 Files: `api/ffi/handlers/metadata_test.go`.
-Do: T-3 and T-4.
-Check: from the repo root, `CGO_ENABLED=1 go test -tags fts5 ./api/ffi/handlers/ -run 'TestMetadataValueMarks|TestMetadataDraftMarks'` passes, then the whole `./api/... ./core/...`.
+Do: T-4.
+Check: `CGO_ENABLED=1 go test -tags fts5 ./api/... ./core/...` passes.
 
-**STEP-3 — Swift reads and sends the marks**
-Files: `GenealogyStore.swift`, `GoStore.swift`, `macos/ProvenenciaTests/SourceMappingTests.swift`. Skill: `add-swift-test`.
-Do: D-4, D-5, D-10 and the three fields. Map `mark` in `mapMetadataEntry` and `mapMetadataDraft`, and `dateMark` in `mapSource`.
-Check: T-5 passes (`xcodebuild test -project macos/Provenencia.xcodeproj -scheme Provenencia -destination 'platform=macOS' -only-testing:ProvenenciaTests/SourceMappingTests`).
+**STEP-4 — Swift holds the marks; the error copy goes**
+Files: `macos/App/Platform/ValueMark.swift` *(new)*, `GenealogyStore.swift`, `GoStore.swift`, `MetadataBoardView.swift`, `L10n.swift`, `Localizable.xcstrings`, `macos/ProvenenciaTests/L10nResolutionTests.swift`, `CitationComposerModelTests.swift` and `MetadataDraftHostTests.swift` (their `isUnknown: false` arguments become `mark: nil`). Skills: `add-localized-string`, `add-swift-test`.
+Do: D-4, D-5 and the three fields; delete the copy.
+Check: the project builds; `xcodebuild test -project macos/Provenencia.xcodeproj -scheme Provenencia -destination 'platform=macOS' -only-testing:ProvenenciaTests/L10nResolutionTests` passes; `python3 scripts/check-localizable-xcstrings.py` passes.
 
-**STEP-4 — The live board sends the held mark**
-Files: `GenealogyStore.swift` (`setMetadata`), `GoStore.swift`, `FakeStore.swift`, `SourcePageMetadataHost.swift`, `OnboardingModelTests.swift` (`ThrowingStore`), `SourcePageModelTests.swift`, `SourceCopyModelTests.swift`.
-Do: D-8, D-9.
-Check: the project builds; T-6 and T-8 pass.
+**STEP-5 — The board sends each row's held mark**
+Files: `MetadataBoardHost.swift`, `MetadataBoardModel.swift`, `MetadataDraftHost.swift` (`set` only), `SourcePageMetadataHost.swift`, `GenealogyStore.swift` (`setMetadata`), `GoStore.swift`, `FakeStore.swift`, `OnboardingModelTests.swift`, `MetadataBoardModelTests.swift` (its fake host), `SourcePageModelTests.swift`, `SourceCopyModelTests.swift`.
+Do: D-6, D-7, D-10.
+Check: T-5, T-6 and T-8 pass; `MetadataBoardModelTests` stays green.
 
-**STEP-5 — The draft host carries each row's mark**
-Files: `MetadataDraftHost.swift`, `CatalogFixtures.swift`, `MetadataDraftHostTests.swift`.
-Do: D-6, D-7; the fixture's `mark:` parameter.
-Check: T-7 passes; `MetadataDraftHostTests`, `MetadataDraftHostParityTests`, `SourceGraphFormModelTests` and `CitationComposerModelTests` stay green.
+**STEP-6 — The draft host carries marks and takes the engine's rows**
+Files: `MetadataDraftHost.swift`, `ArtifactSheetModel.swift`, `SourceGraphFormModel.swift`, `CitationMetadataSheetModel.swift`, `CatalogFixtures.swift`, `MetadataDraftHostTests.swift`.
+Do: D-8, D-9; the fixture's `mark:` parameter.
+Check: T-7 passes; `MetadataDraftHostTests`, `MetadataDraftHostParityTests`, `SourceGraphFormModelTests`, `CitationComposerModelTests` and `SourcePageModelTests` stay green.
 
-**STEP-6 — Docs and version**
-Files: `docs/source-layer-data-model.md` (the "**Unknown and supplied.**" paragraph of metadata values: after "A write without a mark is a value with no mark" add "Every write settles the mark it is sent against its text (`valuemark.Settle` in `sourcemetadata.normalizeFor`): text with Unknown stores a plain value, blank text with Supplied is a blank value."), `.agents/skills/add-date-value/SKILL.md` (under "## Cross-layer use", one bullet: "The Source date's mark reaches Swift as `CatalogSource.dateMark` (`CatalogValueMark?`) and goes back unchanged; `sources.SetDate` validates it (`valuemark.Validate`)."), `../deployment-plan.md` (the S16-76 row status; the working rule and S15-41's entry were updated when this plan was written), `docs/deployment-plan/spike-16/completed.md`, this plan, `VERSION`, `core/version.go`, all four `MARKETING_VERSION` lines in `macos/Provenencia.xcodeproj/project.pbxproj`.
+**STEP-7 — Docs and version**
+Files:
+- `docs/source-layer-data-model.md`: in the `sources` date paragraph, replace "`sources.SetDate` writes the date and the pair in one statement, and a write with no mark clears the stored mark." with "`sources.SetDate` writes the date and the pair in one statement, settling the mark against the date (`valuemark.Settle`): Unknown with a date stores a plain date, Supplied with none stores no mark, and a write with no mark clears the stored mark."; in the metadata "**Unknown and supplied.**" paragraph, replace "The checks repeat `valuemark.Validate` so the table refuses what Go refuses." with "Every write settles the mark against its text (`valuemark.Settle` in `sourcemetadata.normalizeFor`), and the table's checks hold the settled pair."
+- `.agents/skills/add-date-value/SKILL.md`, under "## Cross-layer use", one bullet: "The Source date's mark reaches Swift as `CatalogSource.dateMark` (`CatalogValueMark?`) and goes back unchanged; `sources.SetDate` settles it (`valuemark.Settle`)."
+- `docs/deployment-plan/spike-16/deployment-plan.md` (the S16-76 row status), `docs/deployment-plan/spike-16/completed.md`, this plan, `VERSION`, `core/version.go`, all four `MARKETING_VERSION` lines in `macos/Provenencia.xcodeproj/project.pbxproj`.
 Do: per the Definition of done.
 Check: `python3 scripts/check-plan-docs.py docs/deployment-plan/spike-16/prs/S16-76-drafts-carry-marks.md`; `scripts/check-pr.sh` prints `check-pr: PASS`.
 
@@ -234,16 +245,16 @@ Commits: one per behavior. The subject is one full imperative sentence that says
 
 | ID | Layer | File · test | Case: input → expected | Covers |
 | --- | --- | --- | --- | --- |
-| T-1 | Go | `core/database/sourcemetadata/sourcemetadata_test.go` `TestValueMarks` | Per level, by `Set`: unknown + "Topeka" → "Topeka", no mark; both + none → unknown; both + "Topeka" → "Topeka", supplied; supplied + "  " → `ErrInvalid` (not `valuemark.ErrInvalid`) naming the field, nothing written; empty, no mark → `ErrInvalid` as today | AC-2.1, AC-2.2, AC-2.3, AC-2.4, AC-2.5, D-1 |
-| T-2 | Go | same file, `TestApply` case "a draft settles each mark against its text" (replaces the refused-mark case) | Draft {f1 "ok"; f2 "text" + unknown} → both stored, f2 unmarked; a draft {f1 unknown, no text; f2 "text"} over that → one change, f1's update, f1 unknown; the same draft again → no changes | AC-2.1, AC-2.5, D-2 |
-| T-3 | Go | `api/ffi/handlers/metadata_test.go` `TestMetadataValueMarks` step "unknown with text stores the text unmarked" (replaces the refused step) | `SetMetadata` "Topeka" + unknown → entry "Topeka", no mark | AC-2.1, AC-1.4 |
-| T-4 | Go | same file, `TestMetadataDraftMarks` *(new)* | Copy the `update(label, draft, links)` helper of `TestUpdateArtifactMetadata` (`api/ffi/handlers/artifacts_test.go`): `UpdateArtifactRequest{ProjectDir, UserId, ArtifactId: m.page1, Label, Metadata}`; the board is `UpdateArtifactResponse.metadata`, read with `metadataByField`. On `m.artifact`: Set provider unknown; `UpdateArtifact` with label "Front" and a draft {provider "", unknown} → the response board's provider has `has_value`, no text, mark unknown. Then Set provider "Ancestry" supplied; draft {provider "Ancestry", supplied; extra "12"} → provider supplied, extra unmarked. Then draft {provider "FamilySearch", unknown} → "FamilySearch", no mark | AC-1.1, AC-1.2, AC-2.1 |
-| T-5 | Swift | `macos/ProvenenciaTests/SourceMappingTests.swift` `mapsValueMarks` *(new)* | `mapSource` with `date_mark` supplied → `.supplied`, none → nil; `mapMetadataEntry` with mark unknown → `.unknown`, none → nil; `mapMetadataDraft` of values with `.unknown`, `.supplied`, nil → wire `mark.unknown`, `mark.supplied`, `hasMark == false` | AC-3.1, D-5 |
-| T-6 | Swift | `macos/ProvenenciaTests/SourcePageModelTests.swift` `liveSetSendsTheHeldMark` *(new)* | As the test near `store.setMetadataError = catalogMetadataRefusal()` drives a save: `makeStore(metadata:fields:)` with `catalogMetadataField("publisher", label: "Publisher")` and the raw `CatalogMetadataEntry(field:valueText: "Topeka Press", hasValue: true, suggested: false, sortOrder: 0, mark: .supplied)` (the fixture's `mark:` comes in STEP-5); `beginEdit`, draft "Topeka Pub. Co.", `save` → `FakeStore.setMetadataMarks == [.supplied]` | AC-1.4, D-8 |
-| T-7 | Swift | `macos/ProvenenciaTests/MetadataDraftHostTests.swift` `draftCarriesEachRowsMark` *(new)* | Host opened with provider unknown ("") and url "https://example.org/a" `.supplied`; reorder → `draft.values` = [provider "", `.unknown`; url …, `.supplied`]; `set(provider, "FamilySearch")` → provider's draft value "FamilySearch", `.unknown`; `clear(url)` → the url row's `mark == nil`; a fresh host whose url row's `mark` is set to nil by assigning `host.entries[1].mark` (the test stands in for S15-41's control) → `isChanged`, and `draft` sends the url value with no mark | AC-1.1, AC-1.2, AC-1.3, D-6, D-7 |
-| T-8 | Swift | `macos/ProvenenciaTests/SourceCopyModelTests.swift` `fakeCopyCarriesTheDateMark` *(new)* | FakeStore Source with a date and `dateMark: .supplied`; `copySource(… copyDate: true …)` → the copy's `dateMark == .supplied`; `copyDate: false` → nil; `setSourceDate` on the original → its `dateMark == nil` | D-9 |
+| T-1 | Go | `core/database/sourcemetadata/sourcemetadata_test.go` `TestValueMarks` | Per level, by `Set` (the `refused` table becomes a settled table): unknown + "Topeka" → "Topeka", no mark; both + none → unknown; both + "Topeka" → "Topeka", supplied; supplied + "  " → `ErrInvalid` naming the field, nothing written; empty, no mark → `ErrInvalid` as today | AC-2.1, AC-2.2, AC-2.3, AC-2.4, AC-2.5, D-2 |
+| T-2 | Go | same file, `TestApply` case "a draft settles each mark against its text" (replaces the refused-mark case) | Draft {f1 "ok"; f2 "text" + unknown} → both stored, f2 unmarked; then draft {f1 unknown, no text; f2 "text"} → one change, f1's update, f1 unknown; the same draft again → no changes | AC-2.1, AC-2.5, D-2 |
+| T-3 | Go | `core/database/sources/sources_test.go` (the case near line 1483), `api/ffi/handlers/sources_test.go` (near line 1428), `core/valuemark/valuemark_test.go` `TestSettle` | `SetDate` 1890 + Unknown → date 1890, no mark; nil + Supplied → undated, no mark; `TestSettle` asserts the invariants on every row | AC-2.6, AC-2.7, D-1, D-3 |
+| T-4 | Go | `api/ffi/handlers/metadata_test.go` `TestMetadataValueMarks` step "unknown with text stores the text unmarked" (replaces the refused step) and `TestMetadataDraftMarks` *(new)* | Step: `SetMetadata` "Topeka" + unknown → entry "Topeka", no mark. New test: copy the `update(label, draft, links)` helper of `TestUpdateArtifactMetadata` (`api/ffi/handlers/artifacts_test.go`): `UpdateArtifactRequest{ProjectDir, UserId, ArtifactId: m.page1, Label, Metadata}`, board `UpdateArtifactResponse.metadata` read with `metadataByField`. Set provider unknown; update label "Front", draft {provider "", unknown} → provider `has_value`, no text, mark unknown. Set provider "Ancestry" supplied; draft {provider "Ancestry", supplied; extra "12"} → provider supplied, extra unmarked. Draft {provider "FamilySearch", unknown} → "FamilySearch", no mark | AC-1.1, AC-1.2, AC-2.1 |
+| T-5 | Swift | `macos/ProvenenciaTests/MetadataBoardModelTests.swift` `saveSendsTheHeldMark` *(new)* | Fake host rows: provider "Ancestry", `.supplied`; edit to "Ancestors", save → the host's recorded call is `.set("provider", "Ancestors", .supplied)`; the add row's save of a new field → mark nil | D-6 |
+| T-6 | Swift | `macos/ProvenenciaTests/SourcePageModelTests.swift` `liveSetSendsTheHeldMark` *(new)* | As the test near `store.setMetadataError = catalogMetadataRefusal()` drives a save: `makeStore(metadata:fields:)` with `catalogMetadataField("publisher", label: "Publisher")` and `CatalogMetadataEntry(field:valueText: "Topeka Press", hasValue: true, suggested: false, sortOrder: 0, mark: .supplied)`; `beginEdit`, draft "Topeka Pub. Co.", `save` → `FakeStore.setMetadataCalls.last` is (source owner, "publisher", "Topeka Pub. Co.", `.supplied`) | AC-1.4, D-7 |
+| T-7 | Swift | `macos/ProvenenciaTests/MetadataDraftHostTests.swift` `draftCarriesEachRowsMark` *(new)* | Host opened with provider unknown ("") and url "https://example.org/a" `.supplied`; reorder → `draft.values` = [provider "", `.unknown`; url, `.supplied`]; `set(provider, "FamilySearch", .unknown)` → provider's draft value "FamilySearch", `.unknown`; `clear(url)` → the url row's `mark == nil`; a fresh host whose url row's `mark` is set to nil by assigning `host.entries[1].mark` (standing in for S15-41's control) → `isChanged`, and `draft` sends the url value with no mark; `didSave([provider "FamilySearch", no mark])` → `entries` are those rows, `isChanged` false | AC-1.1, AC-1.2, AC-1.3, D-8, D-9 |
+| T-8 | Swift | `macos/ProvenenciaTests/SourceCopyModelTests.swift` `fakeCopyCarriesTheDateMark` *(new)* | FakeStore Source with a date and `dateMark: .supplied`; `copySource(… copyDate: true …)` → the copy's `dateMark == .supplied`; `copyDate: false` → nil; `setSourceDate` on the original → its `dateMark == nil` | D-10 |
 
-Must stay green: everything `scripts/check-pr.sh` runs. Most likely to break: `TestValueMarkChanges` (its "text over unknown" row must still pass), `TestDraftBoardScenarios`, `MetadataDraftHostParityTests`.
+Must stay green: everything `scripts/check-pr.sh` runs. Most likely to break: `TestValueMarkChanges`, `TestDraftBoardScenarios`, `MetadataDraftHostParityTests`, the Artifact sheet's add-with-refused-file tests in `SourcePageModelTests`.
 
 ## 9. Definition of done
 
@@ -252,38 +263,40 @@ Must stay green: everything `scripts/check-pr.sh` runs. Most likely to break: `T
 - [ ] Every T-# in §8 exists and passes
 - [ ] scripts/check-pr.sh prints check-pr: PASS (gofmt, go vet, go test, Xcode tests with no Swift warning, catalog and plan-doc checks)
 - [ ] No Out line was implemented; no code outside §4 / §6 was refactored
-- [ ] New user-facing copy is in L10n + Localizable.xcstrings; no stale strings left (none added)
-- [ ] Sweep: `rg "keep the stored pair|A refused mark is valuemark.ErrInvalid|stores check the mark"` across `core/`, `api/`, `.agents/`, `.cursor/rules/` and `docs/*.md` has no hit left; `scripts/check-guidance-names.py` passes (check-pr runs it)
+- [ ] No user-facing copy added; error.valuemark.invalid removed from L10n and Localizable.xcstrings
+- [ ] Sweep: rg "valuemark\.Validate|valuemark\.ErrInvalid|CodeValueMarkInvalid|valueMarkInvalid|valuemark\.invalid|isUnknown|markSaved|keep the stored pair" across core/, api/, macos/, .agents/, .cursor/rules/ and docs/*.md has no hit left; scripts/check-guidance-names.py passes (check-pr runs it)
 - [ ] Every row of **Rules this plan bends** has the user's answer, and its rule is updated (done with the plan)
 - [ ] UI matches the brief inventory: no brief; no view changed
 - [ ] Version bump 0.53.1 → 0.53.2 (VERSION, core/version.go, all four MARKETING_VERSION lines together)
 - [ ] This plan: Status → Landed in #N (date); a Landed note lists every difference from the plan
 - [ ] deployment-plan.md: map row status; completed.md: one short paragraph of what shipped
 - [ ] Brief: none
-- [ ] Domain doc updated: docs/source-layer-data-model.md (metadata marks settle on write); add-date-value (CatalogSource.dateMark)
+- [ ] Domain doc updated: docs/source-layer-data-model.md (marks settle on write); add-date-value (CatalogSource.dateMark)
 - [ ] PR description: what shipped, AC evidence, deviations, manual check
 ```
 
 ## 10. Manual check
 
-No view sets a mark yet, so the marks themselves are evidenced by T-4 (AC-1.1, AC-1.2) and T-6 (AC-1.4). In the app:
+No view sets a mark yet, so the marks are evidenced by T-4 (AC-1.1, AC-1.2), T-6 (AC-1.4) and T-7 (AC-1.3). In the app:
 
 1. Open a project with a Source and an Artifact with metadata. Open the Artifact sheet, change a value and the label, Save: it saves and the board shows the new value, as before.
-2. On the Source page, edit a metadata value: it saves as before.
+2. Open an Evidence graph's sheet and a Citation's metadata sheet; change a value, Save: each saves as before.
+3. On the Source page, edit a metadata value and the Published date: each saves as before.
 
 ## 11. Risks and stop conditions
 
 | Risk | Mitigation |
 | --- | --- |
-| A test elsewhere relies on a metadata write refusing `valuemark.invalid` | `rg "valuemark.ErrInvalid\|valuemark.invalid" core api macos` before STEP-1; each hit is in §4 or in the date write |
-| A damaged stored pair now writes an update on an unrelated save | D-2: that update is the settled pair a read already shows; T-2's repeat draft writes nothing |
+| `didSave` with the write's rows changes what an open sheet shows | The rows are what the page already applies (`onSaved`, `applySavedMetadata`); T-7 and the sheets' tests |
+| A damaged stored pair writes an update on an unrelated save | D-2: the update is the settled pair a read already shows; T-2's repeat draft writes nothing |
 
 **Stop and report if:**
 
-- `normalizeFor` has a caller other than `Set` and `apply` at the planning base.
-- A hit of `rg "valuemark.ErrInvalid" core api` outside `sourcemetadata`, `sources` and `valuemark` expects a metadata write to refuse.
-- `MetadataBoardModel` writes an entry's `hasValue` or `valueText` without going through a host method (then D-6 does not hold).
-- `TestDraftBoardScenarios` or `MetadataDraftHostParityTests` fails after STEP-5.
+- `normalizeFor` or `putValueTx` has a caller other than `Set` and `apply` at the planning base.
+- `rg "valuemark\.Validate|valuemark\.ErrInvalid" core api` finds a caller outside `sourcemetadata`, `sources`, `valuemark` and the tests named in §4.
+- A sheet's write does not answer the owner's rows, so D-9 has nothing to pass.
+- `MetadataBoardModel` writes an entry's `hasValue` or `valueText` without a host method (then D-8 does not hold).
+- `TestDraftBoardScenarios` or `MetadataDraftHostParityTests` fails after STEP-6.
 
 ## 12. Open questions
 
