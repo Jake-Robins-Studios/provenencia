@@ -1,7 +1,7 @@
 # Review — S15-74 A draft board is annotated against its draft
 
-**Verdict:** round 1: Fits with changes — Ready with changes
-**Rounds:** 1 (round 2 running). **Reviewers:** maintainability (opus), executability (sonnet)
+**Verdict:** Fits with changes — Ready with changes
+**Rounds:** 2. **Reviewers:** maintainability (opus), executability (sonnet)
 
 ## To user
 - None.
@@ -66,9 +66,31 @@
 ### X-8 · nit · Paths and wording
 **Answer:** Fixed — STEP-7 says spike-15's `completed.md` and `deployment-plan.md`; D-7 says the fake answers without reading the draft.
 
+## Round 2
+
+Both reviewers checked every round-1 answer against the code; D-5's single `b.draft != nil` test holds (every saved board's owner comes from `readAbove` and has an id; an add-mode owner's key is unique and an empty row map resolves as a missing level).
+
+### M-9 · blocker · `apply` calls `Overlay` but still writes the "unlisted layout row stays" rule itself
+Walking `d.Layout` kept the rule in `apply`; `Overlay`'s base-first order was the only reason.
+**Answer:** Fixed — D-2: `Overlay`'s layout is over's rows in over's order, then base-only rows; `apply` diffs `target` alone (a base-only row equals what is stored and never writes, so change rows and order are today's); "have as a Draft" uses `inputsOf`, pulled out of `ReadDraftsTx`; T-2 asserts the order; **Deletes** lists `haveLayout` and the moved loop.
+
+### M-10 · blocker · Draft-valued extras come out in draft order, not field-id order
+`buildEntries` places extras in `in.values` order; a stored read gives field-id order.
+**Answer:** Fixed — D-5: `draftRows` returns field-id order; T-5 adds two extras in reverse field-id order with no layout, compared with the board after `Apply`.
+
+### X-9 · minor · The wire field is still called `draft` in two places
+**Answer:** Fixed — Scope and Codebase fit say `.metadata`.
+
+### X-10 · minor · T-7 and T-8 leave fixture choices open
+**Answer:** Fixed — T-7 names where the type id comes from and adds the present, empty draft over the wire; T-8 names `newField(..., "url")` and its parents.
+
+Round 2 was the last round; no blocker is open.
+
 ## Cost
 
 | Round | Reviewer | Model | Tokens |
 | --- | --- | --- | --- |
 | 1 | maintainability | opus | 138k |
 | 1 | executability | sonnet | 130k |
+| 2 | maintainability | opus | 110k |
+| 2 | executability | sonnet | 135k |
