@@ -3425,9 +3425,10 @@ public nonisolated struct Provenencia_Engine_V1_GetMetadataBoardResponse: Sendab
   fileprivate var _board: Provenencia_Engine_V1_MetadataBoard? = nil
 }
 
-/// GetDraftMetadataBoard is the board a new owner starts with: its Source type's
-/// suggestions, empty, then the fields its citation formats head at level, each
-/// with its requirement and the value it inherits from its parents and above.
+/// GetDraftMetadataBoard is the board a sheet shows for an owner it is creating
+/// or editing: its Source type's suggestions, then the fields its citation formats
+/// head at level, each with its requirement and the value it inherits from its
+/// parents and above, annotated against the values the sheet's draft would leave.
 public nonisolated struct Provenencia_Engine_V1_GetDraftMetadataBoardRequest: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
@@ -3438,13 +3439,38 @@ public nonisolated struct Provenencia_Engine_V1_GetDraftMetadataBoardRequest: Se
   /// "artifact", "graph" or "citation"
   public var level: String = String()
 
-  /// The owners directly above the new one, one per level above it: a new
-  /// Artifact's or graph's Source; a new Citation's graph and Artifact. Any order.
+  /// Add mode: the owners directly above the new one, one per level above it: a
+  /// new Artifact's or graph's Source; a new Citation's graph and Artifact. Any
+  /// order. Empty with owner.
   public var parents: [Provenencia_Engine_V1_MetadataOwner] = []
+
+  /// Edit mode: the existing owner at level; its row names what is above it.
+  public var owner: Provenencia_Engine_V1_MetadataOwner {
+    get {_owner ?? Provenencia_Engine_V1_MetadataOwner()}
+    set {_owner = newValue}
+  }
+  /// Returns true if `owner` has been explicitly set.
+  public var hasOwner: Bool {self._owner != nil}
+  /// Clears the value of `owner`. Subsequent reads from it will return its default value.
+  public mutating func clearOwner() {self._owner = nil}
+
+  /// Absent = the stored metadata as is (none in add mode); present = laid over
+  /// it as Apply would save it (an empty one clears every value).
+  public var metadata: Provenencia_Engine_V1_MetadataDraft {
+    get {_metadata ?? Provenencia_Engine_V1_MetadataDraft()}
+    set {_metadata = newValue}
+  }
+  /// Returns true if `metadata` has been explicitly set.
+  public var hasMetadata: Bool {self._metadata != nil}
+  /// Clears the value of `metadata`. Subsequent reads from it will return its default value.
+  public mutating func clearMetadata() {self._metadata = nil}
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
+
+  fileprivate var _owner: Provenencia_Engine_V1_MetadataOwner? = nil
+  fileprivate var _metadata: Provenencia_Engine_V1_MetadataDraft? = nil
 }
 
 public nonisolated struct Provenencia_Engine_V1_GetDraftMetadataBoardResponse: Sendable {
@@ -14219,7 +14245,7 @@ nonisolated extension Provenencia_Engine_V1_GetMetadataBoardResponse: SwiftProto
 
 nonisolated extension Provenencia_Engine_V1_GetDraftMetadataBoardRequest: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".GetDraftMetadataBoardRequest"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}project_dir\0\u{2}\u{2}level\0\u{1}parents\0\u{b}source_id\0\u{c}\u{2}\u{1}")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}project_dir\0\u{2}\u{2}level\0\u{1}parents\0\u{1}owner\0\u{1}metadata\0\u{b}source_id\0\u{c}\u{2}\u{1}")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -14230,12 +14256,18 @@ nonisolated extension Provenencia_Engine_V1_GetDraftMetadataBoardRequest: SwiftP
       case 1: try { try decoder.decodeSingularStringField(value: &self.projectDir) }()
       case 3: try { try decoder.decodeSingularStringField(value: &self.level) }()
       case 4: try { try decoder.decodeRepeatedMessageField(value: &self.parents) }()
+      case 5: try { try decoder.decodeSingularMessageField(value: &self._owner) }()
+      case 6: try { try decoder.decodeSingularMessageField(value: &self._metadata) }()
       default: break
       }
     }
   }
 
   public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    // The use of inline closures is to circumvent an issue where the compiler
+    // allocates stack space for every if/case branch local when no optimizations
+    // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
+    // https://github.com/apple/swift-protobuf/issues/1182
     if !self.projectDir.isEmpty {
       try visitor.visitSingularStringField(value: self.projectDir, fieldNumber: 1)
     }
@@ -14245,6 +14277,12 @@ nonisolated extension Provenencia_Engine_V1_GetDraftMetadataBoardRequest: SwiftP
     if !self.parents.isEmpty {
       try visitor.visitRepeatedMessageField(value: self.parents, fieldNumber: 4)
     }
+    try { if let v = self._owner {
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 5)
+    } }()
+    try { if let v = self._metadata {
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 6)
+    } }()
     try unknownFields.traverse(visitor: &visitor)
   }
 
@@ -14252,6 +14290,8 @@ nonisolated extension Provenencia_Engine_V1_GetDraftMetadataBoardRequest: SwiftP
     if lhs.projectDir != rhs.projectDir {return false}
     if lhs.level != rhs.level {return false}
     if lhs.parents != rhs.parents {return false}
+    if lhs._owner != rhs._owner {return false}
+    if lhs._metadata != rhs._metadata {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

@@ -896,17 +896,24 @@ message GetMetadataBoardResponse {
   MetadataBoard board = 1;
 }
 
-// GetDraftMetadataBoard is the board a new owner starts with: its Source type's
-// suggestions, empty, then the fields its citation formats head at level, each
-// with its requirement and the value it inherits from its parents and above.
+// GetDraftMetadataBoard is the board a sheet shows for an owner it is creating
+// or editing: its Source type's suggestions, then the fields its citation formats
+// head at level, each with its requirement and the value it inherits from its
+// parents and above, annotated against the values the sheet's draft would leave.
 message GetDraftMetadataBoardRequest {
   string project_dir = 1;
   reserved 2;
   reserved "source_id";
   string level = 3; // "artifact", "graph" or "citation"
-  // The owners directly above the new one, one per level above it: a new
-  // Artifact's or graph's Source; a new Citation's graph and Artifact. Any order.
+  // Add mode: the owners directly above the new one, one per level above it: a
+  // new Artifact's or graph's Source; a new Citation's graph and Artifact. Any
+  // order. Empty with owner.
   repeated MetadataOwner parents = 4;
+  // Edit mode: the existing owner at level; its row names what is above it.
+  MetadataOwner owner = 5;
+  // Absent = the stored metadata as is (none in add mode); present = laid over
+  // it as Apply would save it (an empty one clears every value).
+  MetadataDraft metadata = 6;
 }
 
 message GetDraftMetadataBoardResponse {
