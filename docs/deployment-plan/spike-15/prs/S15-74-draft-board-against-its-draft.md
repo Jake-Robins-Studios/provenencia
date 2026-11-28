@@ -1,6 +1,6 @@
 # S15-74 — A draft board is annotated against its draft
 
-**Status:** Planned
+**Status:** Landed in [#1031](https://github.com/Jake-Robins-Studios/provenencia/pull/1031) (2026-11-28)
 **Spike / slice:** Spike 15 · Slice 9 — Needed fields, unknown and supplied values
 **Map row:** [`../deployment-plan.md`](../deployment-plan.md#pr-map)
 **Brief:** — (no chrome change: the callers pass no owner and no draft, so every board reads as today; S15-39 draws the marks)
