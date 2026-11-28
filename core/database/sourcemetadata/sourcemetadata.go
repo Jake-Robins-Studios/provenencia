@@ -367,9 +367,83 @@ func checkFieldIDs(ids [][]byte) (map[string]struct{}, error) {
 	return seen, nil
 }
 
-// apply checks the whole draft before it writes anything, then writes the
-// value changes (deletes in field-id order, then inserts and updates in draft
-// order) and the layout changes (inserts and updates in draft order).
+// normalizeDraftTx is the one check of a draft, for the write (apply) and the
+// read (ListDraftWorkspace) alike: every value id and every layout id is 16
+// bytes and listed once, every field the draft names exists, and each value is
+// normalized for its field's type and mark (normalizeFor). It returns the draft
+// with each value's text normalized; the layout is as given. A refused mark is
+// valuemark.ErrInvalid and any other refused value is ErrInvalid, each naming
+// its field (the first in draft order); any other refusal is a bare ErrInvalid.
+func normalizeDraftTx(tx *sql.Tx, d Draft) (Draft, error) {
+	valueIDs := make([][]byte, len(d.Values))
+	for i, in := range d.Values {
+		valueIDs[i] = in.FieldID
+	}
+	if _, err := checkFieldIDs(valueIDs); err != nil {
+		return Draft{}, err
+	}
+	layoutIDs := make([][]byte, len(d.Layout))
+	for i, l := range d.Layout {
+		layoutIDs[i] = l.FieldID
+	}
+	if _, err := checkFieldIDs(layoutIDs); err != nil {
+		return Draft{}, err
+	}
+	ids := append(valueIDs, layoutIDs...)
+	var fields map[string]metadatafields.Field
+	if len(ids) > 0 {
+		var err error
+		if fields, err = loadFields(tx, ids); err != nil {
+			return Draft{}, err
+		}
+	}
+	out := Draft{Layout: d.Layout}
+	if len(d.Values) > 0 {
+		out.Values = make([]Input, len(d.Values))
+	}
+	for i, in := range d.Values {
+		n, err := normalizeFor(fields[string(in.FieldID)], in.ValueText, in.Mark)
+		if err != nil {
+			return Draft{}, err
+		}
+		out.Values[i] = Input{FieldID: in.FieldID, ValueText: n, Mark: in.Mark}
+	}
+	return out, nil
+}
+
+// Overlay is a draft laid over what an owner holds, the one rule for what a
+// draft leaves: the values are over.Values (an empty list clears every value),
+// and the layout is over.Layout in over's order, then the rows of base.Layout
+// that over does not list, in base order, so a draft never undoes a dismiss by
+// omission. A nil over is base as is. It is pure: no catalog, no normalization,
+// no check; normalizeDraftTx checks a draft first. Apply writes through it, and
+// the draft board reads through it.
+func Overlay(base Draft, over *Draft) Draft {
+	if over == nil {
+		return base
+	}
+	listed := make(map[string]struct{}, len(over.Layout))
+	layout := make([]LayoutRow, 0, len(over.Layout)+len(base.Layout))
+	for _, l := range over.Layout {
+		listed[string(l.FieldID)] = struct{}{}
+		layout = append(layout, l)
+	}
+	for _, l := range base.Layout {
+		if _, ok := listed[string(l.FieldID)]; !ok {
+			layout = append(layout, l)
+		}
+	}
+	if len(layout) == 0 {
+		layout = nil
+	}
+	return Draft{Values: slices.Clone(over.Values), Layout: layout}
+}
+
+// apply checks the whole draft before it writes anything (normalizeDraftTx),
+// then writes the difference between what the owner holds and Overlay of the
+// draft over it: the value changes (deletes in field-id order, then inserts and
+// updates in draft order) and the layout changes (inserts and updates in draft
+// order).
 func apply(tx *database.Tx, userID []byte, st *store, owner Owner, have stored, d Draft) ([]rowchange.Change, error) {
 	if tx == nil {
 		return nil, ErrInvalid
@@ -380,37 +454,11 @@ func apply(tx *database.Tx, userID []byte, st *store, owner Owner, have stored, 
 	if err := requireOwner(tx.Tx, st, owner); err != nil {
 		return nil, err
 	}
-
-	valueIDs := make([][]byte, len(d.Values))
-	for i, in := range d.Values {
-		valueIDs[i] = in.FieldID
-	}
-	inValues, err := checkFieldIDs(valueIDs)
+	normalized, err := normalizeDraftTx(tx.Tx, d)
 	if err != nil {
 		return nil, err
 	}
-	layoutIDs := make([][]byte, len(d.Layout))
-	for i, l := range d.Layout {
-		layoutIDs[i] = l.FieldID
-	}
-	if _, err := checkFieldIDs(layoutIDs); err != nil {
-		return nil, err
-	}
-	ids := append(valueIDs, layoutIDs...)
-	var fields map[string]metadatafields.Field
-	if len(ids) > 0 {
-		if fields, err = loadFields(tx.Tx, ids); err != nil {
-			return nil, err
-		}
-	}
-	normalized := make([]string, len(d.Values))
-	for i, in := range d.Values {
-		n, err := normalizeFor(fields[string(in.FieldID)], in.ValueText, in.Mark)
-		if err != nil {
-			return nil, err
-		}
-		normalized[i] = n
-	}
+	target := Overlay(Draft{Values: inputsOf(have.values), Layout: have.layout}, &normalized)
 
 	haveValue := make(map[string]Row, len(have.values))
 	for _, r := range have.values {
@@ -420,10 +468,14 @@ func apply(tx *database.Tx, userID []byte, st *store, owner Owner, have stored, 
 	for _, l := range have.layout {
 		haveLayout[string(l.FieldID)] = l
 	}
+	kept := make(map[string]struct{}, len(target.Values))
+	for _, in := range target.Values {
+		kept[string(in.FieldID)] = struct{}{}
+	}
 
 	var changes []rowchange.Change
 	for _, prev := range have.values {
-		if _, kept := inValues[string(prev.FieldID)]; kept {
+		if _, ok := kept[string(prev.FieldID)]; ok {
 			continue
 		}
 		change, err := deleteValueTx(tx.Tx, st, prev)
@@ -432,12 +484,12 @@ func apply(tx *database.Tx, userID []byte, st *store, owner Owner, have stored, 
 		}
 		changes = append(changes, change)
 	}
-	for i, in := range d.Values {
+	for _, in := range target.Values {
 		var prevRow *Row
 		if prev, ok := haveValue[string(in.FieldID)]; ok {
 			prevRow = &prev
 		}
-		_, change, err := putValueTx(tx.Tx, st, owner, prevRow, in.FieldID, normalized[i], in.Mark)
+		_, change, err := putValueTx(tx.Tx, st, owner, prevRow, in.FieldID, in.ValueText, in.Mark)
 		if err != nil {
 			return nil, err
 		}
@@ -445,7 +497,7 @@ func apply(tx *database.Tx, userID []byte, st *store, owner Owner, have stored, 
 			changes = append(changes, *change)
 		}
 	}
-	for _, l := range d.Layout {
+	for _, l := range target.Layout {
 		prev, ok := haveLayout[string(l.FieldID)]
 		switch {
 		case !ok:
@@ -674,15 +726,24 @@ func ReadDraftsTx(tx *sql.Tx, owners []Owner) ([]Draft, error) {
 	if err != nil {
 		return nil, err
 	}
-	held := make(map[string][]Input, len(owners))
-	for _, v := range values {
-		held[v.Owner.key()] = append(held[v.Owner.key()], Input{FieldID: v.FieldID, ValueText: v.ValueText, Mark: v.Mark})
-	}
+	held := GroupByOwner(values)
 	out := make([]Draft, len(owners))
 	for i, o := range owners {
-		out[i] = Draft{Values: held[o.key()], Layout: layout[o.key()]}
+		out[i] = Draft{Values: inputsOf(held[o.key()]), Layout: layout[o.key()]}
 	}
 	return out, nil
+}
+
+// inputsOf is rows as a Draft's values, in the order given; no rows is nil.
+func inputsOf(rows []Row) []Input {
+	if len(rows) == 0 {
+		return nil
+	}
+	out := make([]Input, len(rows))
+	for i, r := range rows {
+		out[i] = Input{FieldID: r.FieldID, ValueText: r.ValueText, Mark: r.Mark}
+	}
+	return out
 }
 
 // ListByOwnersTx returns the values of many owners on an open transaction,

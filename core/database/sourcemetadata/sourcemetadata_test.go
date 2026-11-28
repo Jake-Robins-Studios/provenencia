@@ -3918,3 +3918,111 @@ func TestListDraftWorkspaceParents(t *testing.T) {
 		})
 	}
 }
+
+// normalizeDraft runs normalizeDraftTx in a read transaction.
+func normalizeDraft(t *testing.T, c *database.Catalog, d Draft) (Draft, error) {
+	t.Helper()
+	db, err := c.DB()
+	if err != nil {
+		t.Fatal(err)
+	}
+	tx, err := db.Begin()
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer tx.Rollback()
+	return normalizeDraftTx(tx, d)
+}
+
+func TestNormalizeDraftTx(t *testing.T) {
+	c, _, _, doc, link, _, _ := applyWorld(t)
+	short := bytes.Repeat([]byte{1}, 15)
+	missing := bytes.Repeat([]byte{0xCD}, 16)
+	tests := []struct {
+		name       string
+		draft      Draft
+		want       Draft
+		wantErr    error
+		wantParams []string
+	}{
+		{
+			name:  "text is trimmed, a url is canonical",
+			draft: Draft{Values: []Input{{FieldID: doc.ID, ValueText: "  No. 7 "}, {FieldID: link.ID, ValueText: "https://Example.org"}}},
+			want:  Draft{Values: []Input{{FieldID: doc.ID, ValueText: "No. 7"}, {FieldID: link.ID, ValueText: "https://example.org"}}},
+		},
+		{name: "a repeated value id", draft: Draft{Values: []Input{{FieldID: doc.ID, ValueText: "a"}, {FieldID: doc.ID, ValueText: "b"}}}, wantErr: ErrInvalid},
+		{name: "a repeated layout id", draft: Draft{Layout: []LayoutRow{{FieldID: doc.ID}, {FieldID: doc.ID, SortOrder: 1}}}, wantErr: ErrInvalid},
+		{name: "a 15-byte id", draft: Draft{Values: []Input{{FieldID: short, ValueText: "a"}}}, wantErr: ErrInvalid},
+		{name: "an unknown field", draft: Draft{Layout: []LayoutRow{{FieldID: missing}}}, wantErr: ErrInvalid},
+		{
+			name:       "a bad url names its field",
+			draft:      Draft{Values: []Input{{FieldID: link.ID, ValueText: "not a url"}}},
+			wantErr:    ErrInvalid,
+			wantParams: []string{database.UUIDString(link.ID)},
+		},
+		{
+			name:       "unknown with text",
+			draft:      Draft{Values: []Input{{FieldID: doc.ID, ValueText: "x", Mark: valuemark.Mark{Unknown: true}}}},
+			wantErr:    valuemark.ErrInvalid,
+			wantParams: []string{database.UUIDString(doc.ID)},
+		},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			got, err := normalizeDraft(t, c, tc.draft)
+			if tc.wantErr != nil {
+				if !errors.Is(err, tc.wantErr) {
+					t.Fatalf("err = %v, want %v", err, tc.wantErr)
+				}
+				if tc.wantParams != nil && !slices.Equal(errParams(t, err), tc.wantParams) {
+					t.Fatalf("params = %v, want %v", errParams(t, err), tc.wantParams)
+				}
+				return
+			}
+			if err != nil {
+				t.Fatal(err)
+			}
+			if !reflect.DeepEqual(got.Values, tc.want.Values) {
+				t.Fatalf("values = %+v, want %+v", got.Values, tc.want.Values)
+			}
+		})
+	}
+}
+
+func TestOverlay(t *testing.T) {
+	id := func(b byte) []byte { return bytes.Repeat([]byte{b}, 16) }
+	base := Draft{
+		Values: []Input{{FieldID: id(1), ValueText: "base"}},
+		Layout: []LayoutRow{{FieldID: id(1), SortOrder: 0}, {FieldID: id(2), SortOrder: 1, Dismissed: true}, {FieldID: id(3), SortOrder: 2}},
+	}
+	t.Run("nil over is base", func(t *testing.T) {
+		if got := Overlay(base, nil); !reflect.DeepEqual(got, base) {
+			t.Fatalf("got %+v", got)
+		}
+	})
+	t.Run("an empty over clears every value and keeps the layout", func(t *testing.T) {
+		got := Overlay(base, &Draft{})
+		if len(got.Values) != 0 || !reflect.DeepEqual(got.Layout, base.Layout) {
+			t.Fatalf("got %+v", got)
+		}
+	})
+	t.Run("over's layout rows win, then base-only rows in base order", func(t *testing.T) {
+		over := Draft{
+			Values: []Input{{FieldID: id(4), ValueText: "new"}},
+			Layout: []LayoutRow{{FieldID: id(4), SortOrder: 0}, {FieldID: id(2), SortOrder: 5, Dismissed: false}, {FieldID: id(1), SortOrder: 9, Dismissed: true}},
+		}
+		got := Overlay(base, &over)
+		want := []LayoutRow{
+			{FieldID: id(4), SortOrder: 0},
+			{FieldID: id(2), SortOrder: 5},
+			{FieldID: id(1), SortOrder: 9, Dismissed: true},
+			{FieldID: id(3), SortOrder: 2},
+		}
+		if !reflect.DeepEqual(got.Layout, want) {
+			t.Fatalf("layout = %+v, want %+v", got.Layout, want)
+		}
+		if !reflect.DeepEqual(got.Values, over.Values) {
+			t.Fatalf("values = %+v", got.Values)
+		}
+	})
+}
