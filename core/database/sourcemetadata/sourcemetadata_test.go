@@ -45,14 +45,6 @@ import (
 func TestSourceMetadata(t *testing.T) {
 	userID := []byte{16, 15, 14, 13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1}
 
-	mustField := func(t *testing.T, c *database.Catalog, key string) metadatafields.Field {
-		t.Helper()
-		f, err := metadatafields.Lookup(c, key, vocabkey.OriginProvenencia)
-		if err != nil {
-			t.Fatal(err)
-		}
-		return f
-	}
 	latestAction := func(t *testing.T, c *database.Catalog) string {
 		t.Helper()
 		db, err := c.DB()
@@ -135,7 +127,7 @@ func TestSourceMetadata(t *testing.T) {
 			name: "set text metadata",
 			run: func(t *testing.T, c *database.Catalog) {
 				src := birthOfAlice(t, c, userID)
-				doc := mustField(t, c, "document_number")
+				doc := seededField(t, c, "document_number")
 				row, err := runSet(c, userID, src.ID, Input{
 					FieldID: doc.ID, ValueText: "12345",
 				})
@@ -197,7 +189,7 @@ func TestSourceMetadata(t *testing.T) {
 			name: "date-named fields are text",
 			run: func(t *testing.T, c *database.Catalog) {
 				src := birthOfAlice(t, c, userID)
-				rec := mustField(t, c, "record_date")
+				rec := seededField(t, c, "record_date")
 				if rec.DataType != metadatafields.DataTypeText {
 					t.Fatalf("record_date type %q", rec.DataType)
 				}
@@ -226,7 +218,7 @@ func TestSourceMetadata(t *testing.T) {
 			name: "clear and upsert same pair",
 			run: func(t *testing.T, c *database.Catalog) {
 				src := birthOfAlice(t, c, userID)
-				doc := mustField(t, c, "document_number")
+				doc := seededField(t, c, "document_number")
 				first, err := runSet(c, userID, src.ID, Input{FieldID: doc.ID, ValueText: "111"})
 				if err != nil {
 					t.Fatal(err)
@@ -261,7 +253,7 @@ func TestSourceMetadata(t *testing.T) {
 			name: "list workspace suggested and extras",
 			run: func(t *testing.T, c *database.Catalog) {
 				src := birthOfAlice(t, c, userID)
-				doc := mustField(t, c, "document_number")
+				doc := seededField(t, c, "document_number")
 				if _, err := runSet(c, userID, src.ID, Input{FieldID: doc.ID, ValueText: "12345"}); err != nil {
 					t.Fatal(err)
 				}
@@ -342,7 +334,7 @@ func TestSourceMetadata(t *testing.T) {
 			name: "source delete cascades metadata",
 			run: func(t *testing.T, c *database.Catalog) {
 				src := birthOfAlice(t, c, userID)
-				doc := mustField(t, c, "document_number")
+				doc := seededField(t, c, "document_number")
 				if _, err := runSet(c, userID, src.ID, Input{FieldID: doc.ID, ValueText: "x"}); err != nil {
 					t.Fatal(err)
 				}
@@ -403,7 +395,7 @@ func TestSourceMetadata(t *testing.T) {
 			name: "dismiss hides empty suggestion and persists",
 			run: func(t *testing.T, c *database.Catalog) {
 				src := birthOfAlice(t, c, userID)
-				issue := mustField(t, c, "issue_date")
+				issue := seededField(t, c, "issue_date")
 				if err := runDismissSuggestion(c, userID, src.ID, issue.ID); err != nil {
 					t.Fatal(err)
 				}
@@ -430,7 +422,7 @@ func TestSourceMetadata(t *testing.T) {
 			name: "dismiss with existing value keeps the value visible",
 			run: func(t *testing.T, c *database.Catalog) {
 				src := birthOfAlice(t, c, userID)
-				doc := mustField(t, c, "document_number")
+				doc := seededField(t, c, "document_number")
 				if _, err := runSet(c, userID, src.ID, Input{FieldID: doc.ID, ValueText: "12345"}); err != nil {
 					t.Fatal(err)
 				}
@@ -453,9 +445,9 @@ func TestSourceMetadata(t *testing.T) {
 			name: "reorder rewrites workspace order and keeps dismissals",
 			run: func(t *testing.T, c *database.Catalog) {
 				src := birthOfAlice(t, c, userID)
-				doc := mustField(t, c, "document_number")
-				rec := mustField(t, c, "record_date")
-				issue := mustField(t, c, "issue_date")
+				doc := seededField(t, c, "document_number")
+				rec := seededField(t, c, "record_date")
+				issue := seededField(t, c, "issue_date")
 				if err := runDismissSuggestion(c, userID, src.ID, issue.ID); err != nil {
 					t.Fatal(err)
 				}
@@ -490,7 +482,7 @@ func TestSourceMetadata(t *testing.T) {
 				if order, dismissed := layoutOf(t, c, src.ID, extraID); order != 0 || dismissed != 0 {
 					t.Fatalf("extra layout order=%d dismissed=%d", order, dismissed)
 				}
-				doc := mustField(t, c, "document_number")
+				doc := seededField(t, c, "document_number")
 				if _, err := runSet(c, userID, src.ID, Input{FieldID: doc.ID, ValueText: "12345"}); err != nil {
 					t.Fatal(err)
 				}
@@ -520,7 +512,7 @@ func TestSourceMetadata(t *testing.T) {
 			name: "reject bad layout arguments",
 			run: func(t *testing.T, c *database.Catalog) {
 				src := birthOfAlice(t, c, userID)
-				doc := mustField(t, c, "document_number")
+				doc := seededField(t, c, "document_number")
 				missing := make([]byte, 16)
 				missing[15] = 9
 				if err := runDismissSuggestion(c, userID, missing, doc.ID); !errors.Is(err, ErrInvalid) {
@@ -553,7 +545,7 @@ func TestSourceMetadata(t *testing.T) {
 			name: "source delete cascades layout",
 			run: func(t *testing.T, c *database.Catalog) {
 				src := birthOfAlice(t, c, userID)
-				doc := mustField(t, c, "document_number")
+				doc := seededField(t, c, "document_number")
 				if _, err := runSet(c, userID, src.ID, Input{FieldID: doc.ID, ValueText: "x"}); err != nil {
 					t.Fatal(err)
 				}
@@ -577,7 +569,7 @@ func TestSourceMetadata(t *testing.T) {
 			name: "reject bad ids and empty text set",
 			run: func(t *testing.T, c *database.Catalog) {
 				src := birthOfAlice(t, c, userID)
-				doc := mustField(t, c, "document_number")
+				doc := seededField(t, c, "document_number")
 				missing := make([]byte, 16)
 				missing[15] = 9
 				if _, err := runSet(c, userID, missing, Input{FieldID: doc.ID, ValueText: "x"}); !errors.Is(err, ErrInvalid) {
@@ -610,7 +602,7 @@ func TestSourceMetadata(t *testing.T) {
 			name: "list workspace reads several extras",
 			run: func(t *testing.T, c *database.Catalog) {
 				src := birthOfAlice(t, c, userID)
-				doc := mustField(t, c, "document_number")
+				doc := seededField(t, c, "document_number")
 				if _, err := runSet(c, userID, src.ID, Input{FieldID: doc.ID, ValueText: "12345"}); err != nil {
 					t.Fatal(err)
 				}
@@ -1149,10 +1141,7 @@ func TestSourcePathIn(t *testing.T) {
 func TestOwnerLevels(t *testing.T) {
 	c, userID := testWorld(t)
 	src := birthOfAlice(t, c, userID)
-	doc, err := metadatafields.Lookup(c, "document_number", vocabkey.OriginProvenencia)
-	if err != nil {
-		t.Fatal(err)
-	}
+	doc := seededField(t, c, "document_number")
 	owners := map[string]Owner{
 		"short id":          {Level: vocabkey.LevelSource, ID: src.ID[:15]},
 		"short artifact id": {Level: vocabkey.LevelArtifact, ID: src.ID[:15]},
@@ -1266,10 +1255,7 @@ func TestListWorkspaces(t *testing.T) {
 	}
 	a := newSource(t, c, userID, cert.ID, "Birth of Alice")
 	b := newSource(t, c, userID, other.ID, "Ledger 1")
-	doc, err := metadatafields.Lookup(c, "document_number", vocabkey.OriginProvenencia)
-	if err != nil {
-		t.Fatal(err)
-	}
+	doc := seededField(t, c, "document_number")
 	if _, err := runSet(c, userID, a.ID, Input{FieldID: doc.ID, ValueText: "No. 7", Mark: valuemark.Mark{Supplied: true}}); err != nil {
 		t.Fatal(err)
 	}
@@ -1324,9 +1310,7 @@ func applyWorld(t *testing.T) (c *database.Catalog, userID []byte, src sources.S
 	c, userID = testWorld(t)
 	src = birthOfAlice(t, c, userID)
 	var err error
-	if doc, err = metadatafields.Lookup(c, "document_number", vocabkey.OriginProvenencia); err != nil {
-		t.Fatal(err)
-	}
+	doc = seededField(t, c, "document_number")
 	if link, err = runFieldCreate(c, "Web page", metadatafields.DataTypeURL, ""); err != nil {
 		t.Fatal(err)
 	}
@@ -2343,11 +2327,7 @@ func TestDraftBoardScenarios(t *testing.T) {
 			t.Fatal(err)
 		}
 		for _, key := range file.Suggestions {
-			f, err := metadatafields.Lookup(c, key, vocabkey.OriginProvenencia)
-			if err != nil {
-				t.Fatal(err)
-			}
-			w.byKey[key] = f
+			w.byKey[key] = seededField(t, c, key)
 		}
 		for _, key := range file.Extras {
 			f, err := runFieldCreate(c, key, metadatafields.DataTypeText, "")
@@ -2895,14 +2875,20 @@ var vocabLabels = []string{
 	"Leaf", "Leaf range",
 }
 
-// vocabField is the vocabWorld field with the key.
-func vocabField(t testing.TB, c *database.Catalog, key string) metadatafields.Field {
+// lookupField is the metadata field with the key and origin.
+func lookupField(t testing.TB, c *database.Catalog, key, origin string) metadatafields.Field {
 	t.Helper()
-	f, err := metadatafields.Lookup(c, key, vocabkey.OriginUser)
+	f, err := metadatafields.Lookup(c, key, origin)
 	if err != nil {
 		t.Fatalf("field %s: %v", key, err)
 	}
 	return f
+}
+
+// vocabField is the vocabWorld field with the key.
+func vocabField(t testing.TB, c *database.Catalog, key string) metadatafields.Field {
+	t.Helper()
+	return lookupField(t, c, key, vocabkey.OriginUser)
 }
 
 // testType makes a researcher Source type with the formats, suggesting the
@@ -4082,11 +4068,7 @@ func boardView(entries []WorkspaceEntry) []entryView {
 // seededField is a seeded metadata field by key.
 func seededField(t testing.TB, c *database.Catalog, key string) metadatafields.Field {
 	t.Helper()
-	f, err := metadatafields.Lookup(c, key, vocabkey.OriginProvenencia)
-	if err != nil {
-		t.Fatalf("field %s: %v", key, err)
-	}
-	return f
+	return lookupField(t, c, key, vocabkey.OriginProvenencia)
 }
 
 // courtReport is a Source of the seeded Court report type.
@@ -4251,48 +4233,67 @@ func TestDraftBoardMatchesApply(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	// fullDraft puts the field of every board entry and of every alternative in
+	// the draft, one layout row per entry, every other one dismissed (flip
+	// swaps which), so each type's draft is never empty.
+	fullDraft := func(entries []WorkspaceEntry, text string, flip bool) Draft {
+		var d Draft
+		seen := map[string]struct{}{}
+		add := func(f metadatafields.Field) {
+			if _, dup := seen[string(f.ID)]; dup {
+				return
+			}
+			seen[string(f.ID)] = struct{}{}
+			v := text
+			if f.DataType == metadatafields.DataTypeURL {
+				v = "https://example.org/" + text
+			}
+			d.Values = append(d.Values, Input{FieldID: f.ID, ValueText: v})
+		}
+		for i, e := range entries {
+			add(e.Field)
+			for _, a := range e.Annotation.Alternatives {
+				if a.Field != nil {
+					add(*a.Field)
+				}
+			}
+			d.Layout = append(d.Layout, LayoutRow{FieldID: e.Field.ID, SortOrder: i, Dismissed: (i%2 == 1) != flip})
+		}
+		return d
+	}
 	for _, ty := range types {
 		if ty.Origin != vocabkey.OriginProvenencia {
 			continue
 		}
 		t.Run(ty.Key, func(t *testing.T) {
 			src := newSource(t, c, userID, ty.ID, "A "+ty.Label)
-			_, _, cit := newCitationOwners(t, c, userID, src)
-			plain, err := ListDraftWorkspace(c, DraftBoard{Level: cit.Level, Owner: &cit})
-			if err != nil {
-				t.Fatal(err)
-			}
-			var draft Draft
-			seen := map[string]struct{}{}
-			for _, e := range plain {
-				for _, a := range e.Annotation.Alternatives {
-					if a.Field == nil {
+			artifact, graph, cit := newCitationOwners(t, c, userID, src)
+			for _, owner := range []Owner{artifact, graph, cit} {
+				for pass, flip := range []bool{false, true} {
+					plain, err := ListDraftWorkspace(c, DraftBoard{Level: owner.Level, Owner: &owner})
+					if err != nil {
+						t.Fatal(err)
+					}
+					draft := fullDraft(plain, []string{"x", "y"}[pass], flip)
+					if len(draft.Values) == 0 || len(draft.Layout) == 0 {
+						t.Fatalf("%s pass %d: empty draft", owner.Level, pass)
+					}
+					got, gotErr := ListDraftWorkspace(c, DraftBoard{Level: owner.Level, Owner: &owner, Draft: &draft})
+					_, applyErr := runApplyOwner(c, userID, owner, draft)
+					if (gotErr == nil) != (applyErr == nil) {
+						t.Fatalf("%s pass %d: draft read error %v, apply error %v", owner.Level, pass, gotErr, applyErr)
+					}
+					if applyErr != nil {
 						continue
 					}
-					if _, dup := seen[string(a.Field.ID)]; dup {
-						continue
+					saved, err := ListWorkspace(c, owner)
+					if err != nil {
+						t.Fatal(err)
 					}
-					seen[string(a.Field.ID)] = struct{}{}
-					text := "x"
-					if a.Field.DataType == metadatafields.DataTypeURL {
-						text = "https://example.org/x"
+					if !reflect.DeepEqual(boardView(got), boardView(saved)) {
+						t.Fatalf("%s pass %d: draft board %+v\nsaved board %+v", owner.Level, pass, boardView(got), boardView(saved))
 					}
-					draft.Values = append(draft.Values, Input{FieldID: a.Field.ID, ValueText: text})
 				}
-			}
-			got, err := ListDraftWorkspace(c, DraftBoard{Level: cit.Level, Owner: &cit, Draft: &draft})
-			if err != nil {
-				t.Fatal(err)
-			}
-			if _, err := runApplyOwner(c, userID, cit, draft); err != nil {
-				t.Fatal(err)
-			}
-			saved, err := ListWorkspace(c, cit)
-			if err != nil {
-				t.Fatal(err)
-			}
-			if !reflect.DeepEqual(boardView(got), boardView(saved)) {
-				t.Fatalf("draft board %+v\nsaved board %+v", boardView(got), boardView(saved))
 			}
 		})
 	}
