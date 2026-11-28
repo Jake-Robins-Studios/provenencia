@@ -28,6 +28,14 @@
 
 ---
 
+## Landed
+
+- T-4 has one extra case, "a draft naming no field".
+- T-5's extra fields are made with `runFieldCreate`.
+- T-6 reads each seeded type at its Artifact, graph and Citation owners, with every board entry's own field and every alternative's field in the draft and one layout row per entry (every other one dismissed), then again on the same owner after the first `Apply`, so edit mode with stored values is covered. The first version used only the alternatives and left 19 of the first 20 types with an empty draft.
+- `haveLayout` stays in `apply`: it is needed to compare each draft layout row with the stored one, though the plan said it goes.
+- The sourcemetadata tests share one `lookupField(t, c, key, origin)`; `vocabField` and `seededField` call it, and the inline `metadatafields.Lookup` calls and `TestSourceMetadata`'s `mustField` moved onto it.
+
 ## 1. Objective
 
 A sheet's board (the Artifact sheet, the graph form, the composer's Citation metadata sheet) holds values no write has saved yet. Whether a needed chain is met depends on those values: a Pages typed into a Court report Citation's sheet meets Page before the sheet's Save, and clearing a stored Pages in the sheet unmeets it. The engine decides that, not Swift (user, 2026-11-28; S15-39's D-10). After this PR, `GetDraftMetadataBoard` takes an optional existing owner (edit mode) and an optional `MetadataDraft`. It lays the draft over the owner's stored metadata through one pure overlay in `sourcemetadata`, the same reading of a draft that `Apply` writes, and annotates every entry against the result.
