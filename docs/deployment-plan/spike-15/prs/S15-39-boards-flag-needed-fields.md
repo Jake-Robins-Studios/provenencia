@@ -1,10 +1,10 @@
 # S15-39 — Metadata boards flag needed fields
 
-**Status:** Blocked — on S15-74 and board S15-D20
+**Status:** Blocked — on S15-74
 **Spike / slice:** Spike 15 · Slice 9 — Needed fields, unknown and supplied values
 **Map row:** [`../deployment-plan.md`](../deployment-plan.md#pr-map)
-**Brief:** [S15-D20](../design/S15-D20-boards-flag-needed-fields.md), board not agreed yet
-**Board:** Claude Design links once agreed (user, 2026-11-28): [Source Detail](https://claude.ai/artifact/443NPNYmGErAmxgV1fBsFK) (Source page, Artifact sheet, graph form) and [Citation Composer](https://claude.ai/artifact/3GSFQZjqdQjL8v2rpgMiDc) (Citation metadata sheet), frames D20-1a – D20-10; the brief's **Board** line will name them
+**Brief:** [S15-D20](../design/S15-D20-boards-flag-needed-fields.md), board agreed 2026-11-28
+**Board:** agreed 2026-11-28 (user). The row is the design system's [MetadataBoard template](https://claude.ai/artifact/7AZ8cscWF3f5Wz7gQ39cMe) (its file templates/metadata-board/MetadataBoard.dc.html, presets `need-census`, `need-chain`, `need-sheet`, `need-cite`, spec note "Needed and used (S15-D20)"), drawn into [Source Detail](https://claude.ai/artifact/443NPNYmGErAmxgV1fBsFK) (page *Source page*, section "S15-D20 · Needed and used": `d20-1a`, `d20-1b`, `d20-2`, `d20-3`, `d20-4`, `d20-10`; page *Artifacts*: `d20-5`, `d20-6`, `d20-7`; page *Evidence graphs*: `d20-8a`, `d20-8b`) and [Citation Composer](https://claude.ai/artifact/3GSFQZjqdQjL8v2rpgMiDc) (frame `D20-9`). The implementer can open the links; § 6 macOS says what they draw
 **Depends on:** S15-38 (landed #910), S15-34 (landed [#819](https://github.com/Jake-Robins-Studios/provenencia/pull/819)), S15-11 (landed [#834](https://github.com/Jake-Robins-Studios/provenencia/pull/834)), S15-56 (landed #982), S16-61 (landed [#886](https://github.com/Jake-Robins-Studios/provenencia/pull/886)), S15-74 (a draft board read against the draft; not landed), S15-D20
 **Blocks:** S15-40, S15-41, S15-66
 **Branch:** `s15-39-boards-flag-needed-fields`
@@ -13,7 +13,7 @@
 **Rules that bind:** `.cursor/rules/macos-client.mdc` (the draft-board scenario file is the record of the rules `MetadataDraftHost` mirrors), `.cursor/rules/swift-tests.mdc`
 **Context:** working rules "A format's fields are needed or used", "Boards flag needed fields; the engine decides the rows", "One metadata board", "A board shows what its owner inherits"; [`evidence-explained-citation-map.md` § 6.10](../evidence-explained-citation-map.md); S15-38's plan [`S15-38-board-requirements.md`](S15-38-board-requirements.md) (D-8, D-12, D-17)
 **Planned:** 2026-11-28 against `main` @ `573612a`
-**Review:** [`S15-39-boards-flag-needed-fields.review.md`](S15-39-boards-flag-needed-fields.review.md) — round 1 answered; Reshape on the chain rule (M-1) answered by the user (2026-11-28): the engine re-annotates drafts in S15-74; round 2 when S15-74 lands
+**Review:** [`S15-39-boards-flag-needed-fields.review.md`](S15-39-boards-flag-needed-fields.review.md) — round 1 answered; Reshape on the chain rule (M-1) answered by the user (2026-11-28): the engine re-annotates drafts in S15-74; board agreed and copied in (2026-11-28); round 2 when S15-74 lands
 
 ### Implementer — read this first
 
@@ -30,7 +30,7 @@
 
 ## 1. Objective
 
-Every board entry already carries what its Source type's citation formats ask of it (S15-38: needed, used or none; met elsewhere; the chain's other options), and no board draws it. After this PR the shared board row draws it: an empty needed field that nothing answers is flagged and offers no dismiss, with a hint naming the chain's other fields; an empty used field, or a needed one met elsewhere, carries a quieter mark; a row with a value carries none. Every board gets it at once, because every board is `MetadataBoardView`: the Source page, the Artifact sheet (edit and add), the graph form (edit and add) and the composer's Citation metadata sheet. `MetadataDraftHost` learns the one rule it mirrors (a needed field cannot be dismissed), so the draft-board scenario file loses its `needed` divergence, and after each change it asks the engine for the board's requirements against its draft (S15-74), so a sheet's marks follow what is typed before its Save.
+Every board entry already carries what its Source type's citation formats ask of it (S15-38: needed, used or none; met elsewhere; the chain's other options), and no board draws it. After this PR the shared board row draws it: an empty needed field that nothing answers carries a status dot in the label gutter and offers no dismiss (a solid dot, or a ring when another field of its chain would also answer it); an empty used field, or a needed one met elsewhere, carries a small quiet dot; a row with a value carries none. Each dot explains itself on hover, and from the keyboard: Tab reaches it, Space opens the explanation (user, 2026-11-28). Every board gets it at once, because every board is `MetadataBoardView`: the Source page, the Artifact sheet (edit and add), the graph form (edit and add) and the composer's Citation metadata sheet. `MetadataDraftHost` learns the one rule it mirrors (a needed field cannot be dismissed), so the draft-board scenario file loses its `needed` divergence, and after each change it asks the engine for the board's requirements against its draft (S15-74), so a sheet's marks follow what is typed before its Save.
 
 **Why now.** S15-38 sends the annotation on every read and write reply and S15-56 made the Citation's printed page a board row, so one Swift change flags every board, the page included. Until it lands the ✕ on an empty needed suggestion fails with "This metadata change can't be saved." (accepted by the user until S15-39, 2026-11-19; S15-38 ship log CON-1).
 
@@ -42,29 +42,30 @@ Every board entry already carries what its Source type's citation formats ask of
 
 | AC | Given / when | Then |
 | --- | --- | --- |
-| AC-1.1 | A census Source with no Jurisdiction; open the Source page | The Jurisdiction row shows the Needed flag and no ✕ (NF-1) |
-| AC-1.2 | A Book Source with no Author | Author is flagged; Author for sorting is flagged with "Or fill in Author" (NF-1, NF-2) |
-| AC-1.3 | AC-1.2, then save Author "Ashby, Ruth" | Author is a saved row with no mark; Author for sorting shows Used and no ✕ (NF-3, NF-5) |
+| AC-1.1 | A census Source with no Jurisdiction; open the Source page | Jurisdiction shows the solid needed dot and no ✕; hovering it, or Tab to it and Space, shows "Needed for the citation." (NF-1) |
+| AC-1.2 | A Book Source with no Author | Author shows the solid dot; Author for sorting the ring dot, whose explanation reads "Needed for the citation. Or fill in Author." (NF-1, NF-2) |
+| AC-1.3 | AC-1.2, then save Author "Ashby, Ruth" | Author is a saved row with no dot; Author for sorting shows the quiet dot, explained "Needed for the citation. Another field already answers it.", and no ✕ (NF-3, NF-5) |
 | AC-1.4 | AC-1.1, then save "Calder County" in Jurisdiction | A saved row, no mark; trash it (confirm) → flagged again (NF-5) |
 | AC-1.5 | A census Source with no Jurisdiction; open an Artifact's sheet, Add an Artifact, open a graph's form | Jurisdiction flagged on each (NF-6) |
-| AC-1.6 | A Court report Citation with no Page; open its Citation metadata sheet | Page flagged with "Or fill in Pages"; type "112" in Pages and press its row's Save → Page shows Used, before the sheet's Save; trash Pages → Page flagged again (NF-2, NF-5, D-10) |
+| AC-1.6 | A Court report Citation with no Page; open its Citation metadata sheet | Page shows the ring dot ("… Or fill in Pages."); type "112" in Pages and press its row's ✓ → Page shows the quiet dot, before the sheet's Save; trash Pages → the ring again (NF-2, NF-5, D-10) |
 
 **US-2.** As a researcher, a field the citation only uses is marked quietly and can still be dismissed, so the flags I see are the ones that matter.
 
 | AC | Given / when | Then |
 | --- | --- | --- |
-| AC-2.1 | A census Artifact with no URL; open its sheet | URL shows Used, not flagged, with its ✕ (NF-3) |
+| AC-2.1 | A census Artifact with no URL; open its sheet | URL shows the quiet dot ("Used in the citation if filled.") with its ✕ (NF-3) |
 | AC-2.2 | AC-2.1; dismiss URL; Save | The row goes, the sheet saves, no error |
-| AC-2.3 | The census Source holds Jurisdiction "Calder County"; open an Artifact's sheet | Jurisdiction is the inherited row ("Calder County", "From Source") with Used and no ✕ (NF-4) |
-| AC-2.4 | AC-2.3; override Jurisdiction "Ottawa County", row Save | A saved row, no mark; its trash → the inherited row with Used again (NF-4) |
+| AC-2.3 | The census Source holds Jurisdiction "Calder County"; open an Artifact's sheet | Jurisdiction is the inherited row ("Calder County", "From Source") with the quiet dot ("Needed for the citation. The Source's value answers it.") and no ✕ (NF-4) |
+| AC-2.4 | AC-2.3; override Jurisdiction "Ottawa County", row Save | A saved row, no dot; its trash → the inherited row with the quiet dot again (NF-4) |
 | AC-2.5 | Any row with a value | No mark, whatever its field's need (NF-5) |
 
-**US-3.** As a VoiceOver user, a flagged row says so.
+**US-3.** As a keyboard or VoiceOver user, a marked row says so.
 
 | AC | Given / when | Then |
 | --- | --- | --- |
 | AC-3.1 | Focus AC-1.1's Jurisdiction input | Reads "Jurisdiction, needed for citation" (NF-7) |
 | AC-3.2 | Focus AC-1.2's Author for sorting input | Reads "Author for sorting, needed for citation", hint "Or fill in Author" (NF-7) |
+| AC-3.4 | AC-1.1, keyboard only: Tab from Creator's row | Focus lands on Jurisdiction's dot (focus ring); Space opens its card "Needed for the citation."; Space or Escape closes it, focus stays on the dot; the next Tab reaches the input. VoiceOver reads the dot as "Needed for citation", a button, with the card's text as its hint (D-11) |
 | AC-3.3 | Focus AC-2.3's inherited value | Reads "Jurisdiction, used in citation, Inherited from Source: Calder County" (NF-7) |
 
 ## 3. Scope
@@ -74,22 +75,23 @@ Every board entry already carries what its Source type's citation formats ask of
 | `entry.requirement` mapped into Swift on every board read and write reply | STEP-1, T-1 |
 | The mark rule: needed (flag), used (quiet), none; met elsewhere | STEP-2, T-2, AC-1.3 |
 | A draft board's requirements re-read against its draft after each change | STEP-4, T-6, T-7, AC-1.6 |
-| NF-1, NF-2, NF-3: flag, chain hint, used mark on the suggestion row | STEP-6, AC-1.1, AC-1.2, AC-2.1 |
-| NF-4: the mark on the inherited row; no ✕ on a needed one | STEP-6, AC-2.3, AC-2.4 |
-| No ✕ on any needed row; `MetadataDraftHost` refuses dismissing a needed field | STEP-3, STEP-6, T-3 |
-| NF-5: filling clears the mark; clearing brings it back | STEP-2, STEP-4, STEP-6, T-2, T-6, AC-1.4 |
-| NF-6: every board (Source page, Artifact sheet edit and add, graph form edit and add, Citation metadata sheet) | STEP-6, manual check |
-| NF-7: spoken names and the hint | STEP-5, STEP-6, T-5, AC-3.1 – AC-3.3 |
+| NF-1, NF-2, NF-3: the three dots and their explanations on the suggestion row | STEP-6, STEP-7, AC-1.1, AC-1.2, AC-2.1 |
+| NF-4: the dot on the inherited row; no ✕ on a needed one | STEP-7, AC-2.3, AC-2.4 |
+| No ✕ on any needed row; `MetadataDraftHost` refuses dismissing a needed field | STEP-3, STEP-7, T-3 |
+| NF-5: filling clears the mark; clearing brings it back | STEP-2, STEP-4, STEP-7, T-2, T-6, AC-1.4 |
+| NF-6: every board (Source page, Artifact sheet edit and add, graph form edit and add, Citation metadata sheet) | STEP-7, manual check |
+| NF-7: spoken names and the hint | STEP-5, STEP-7, T-5, AC-3.1 – AC-3.3 |
 | NF-W1: nothing moves at Wide | Manual check 8 |
 | The draft-board scenario file's `needed` divergence and the parity test's skip go | STEP-3, T-4 |
 | Copy | STEP-5 |
+| The status dot in the kit, opened from the keyboard through `PVHelpIcon` | STEP-6, T-8, AC-3.4 |
 
 | Out | Home |
 | --- | --- |
 | The Artifacts list's mark for a missing needed field | S15-40 |
 | The Unknown and Supplied control; an unknown row answering a needed field on screen | S15-41 |
 | The Source date's flag (`dateRequirement` in Swift) | S15-42 (maps it with this PR's `mapCitationRequirement` and draws it with `CatalogCitationRequirement.mark(hasValue:)`) |
-| The ⓘ and its board hint helper | S15-73 |
+| The ⓘ and its board hint helper | S15-73 (the rule "Board tooltips open from the keyboard" binds it: its ⓘ goes through `PVHelpIcon` too) |
 | The list-below hint and Move to Source | S15-66 |
 | The Copy Source sheet's board | S16-75 (it reaches this row through S16-77's requirements) |
 | A needed-rows heading or re-sorting | not planned (brief § 2.2) |
@@ -108,6 +110,8 @@ Every board entry already carries what its Source type's citation formats ask of
 | Draft host | `macos/App/Features/MetadataBoard/MetadataDraftHost.swift` `dismissSuggestion(fieldID:)` | Dismisses any empty suggestion or head, needed included |
 | Hosts | `SourcePageMetadataHost` (live); `MetadataDraftHost(entries:fields:)` in `ArtifactSheetModel`, `SourceGraphFormModel`, `CitationMetadataSheetModel` | All draw through `MetadataBoardView` (directly or `DraftMetadataBoardField`); add mode reads `getDraftMetadataBoard(projectDir:parents:level:)` (`SourcePageContext`, `CitationComposerModel+Metadata`), edit mode the owner's live rows. A draft host's entries keep the requirements of the read that opened them, whatever is typed since |
 | Draft read | `GenealogyStore.getDraftMetadataBoard(projectDir:parents:level:)`; `FakeStore.draftMetadataBoardCalls` | Takes no owner and no draft: S15-74 adds both. Redo this row when S15-74 lands |
+| Help icon | `macos/App/DesignSystem/Components/HelpIcon/PVHelpIcon.swift` `PVHelpIcon` | Tab reaches it; Space or a click opens its `help` in a card (`pvContextMenu`), Escape or a click outside closes it; hover shows the same text; VoiceOver reads it as a button with the text as hint. Draws only a `PVSymbol` |
+| Status dot | `macos/App/DesignSystem/Components/Tag/PVTag.swift` | Draws a leading `Circle()` inline; no kit dot exists |
 | Missing line copy | `macos/App/Platform/L10n.swift` `L10n.CitationFormats.missing(_:)` with an inner `name(_:)` | Names an option (field label or `builtinName`); the inner function is not reusable |
 | Scenario file | `core/database/sourcemetadata/testdata/draft_board_scenarios.json` | `"needed": ["document_number"]`; scenario "dismissing an empty needed suggestion is refused" carries `"known_divergence": "needed"`; `_note` names the divergence |
 | Tests | `macos/ProvenenciaTests/MetadataDraftHostParityTests.swift` `compared(_:divergence:)` `case "needed"`, `scenariosMatchTheEngine` (`divergence != "needed"` guard); `MetadataBoardModelTests.swift`; `MetadataDraftHostTests.swift` `dismissOnlyEmptySuggestions`; `CatalogFixtures.swift` `catalogMetadataEntry(...)` | The parity test skips the needed scenario's board and draft; the fixture has no requirement parameter |
@@ -123,7 +127,8 @@ Every board entry already carries what its Source type's citation formats ask of
 | D-2 | `mapMetadataEntry` sets `requirement` when `e.hasRequirement`; the preview's missing chains and the requirement map options through one `mapCitationOption`, which returns nil for a level this build does not know, as the closure does; `mapCitationRequirement` drops such an option with `compactMap` | Every board read and write reply already passes `mapMetadataEntry`, so one line reaches every board; one option mapper for the preview and the board | A second inline option mapping |
 | D-3 | The mark rule is one pure function in Platform, `CatalogCitationRequirement.mark(hasValue:) -> CitationMark?`, and `CatalogMetadataEntry.citationMark` calls it: a value → nil; `.needed` and not `metElsewhere` → `.needed`; otherwise `.used` (user, 2026-11-28: a needed field met elsewhere draws the used mark). No requirement → nil. Swift reads nothing else: not the alternatives, not `inherited`, not other rows | The engine owns whether a chain is met (one head can head several chains; the wire flattens their options), so Swift copies none of it; S15-40's list and S15-42's date call the same function | A rule on `MetadataBoardModel` (S15-40's list and S15-42's date have no board); counting an alternative's value in Swift (can say Used where the engine says Needed) |
 | D-4 | `CatalogMetadataEntry.isDismissible` (no value and not needed) is the one dismiss predicate: `MetadataBoardView`'s `ForEach(board.suggested)` passes `onDismiss: nil` when it is false, and each empty-row kind draws its ✕ only with a handler; `MetadataDraftHost.dismissSuggestion` returns its entries unchanged when it is false, as `sourcemetadata.DismissSuggestion` refuses a needed field (S15-38 D-8) | One rule on both sides; the scenario file pins it | Throwing from the draft host — nothing can reach it once the ✕ is gone, and the scenario's expected draft is null either way |
-| D-5 | The mark is a kit Badge in the label column and the chain hint a board caption, as § 6 macOS lays out; the hint is drawn for `.needed` from `entry.requirement?.alternatives` | The brief's inventory (NF-1 – NF-3) | A Callout for the hint (brief non-goal); a new kit mark |
+| D-5 | The mark is a status dot in a 24pt gutter left of the field name, as the board draws it (§ 6 macOS): `.needed` with no alternatives → a solid dot; `.needed` with alternatives (`entry.requirement?.alternatives` not empty) → a ring; `.used` → a small quiet dot. No Badge and no visible caption: the explanation is the dot's own help, rows stay one line tall (user, 2026-11-28: the meaning is learnt, hidden from view but always reachable) | The agreed board; the ring is read from the engine's alternatives, so Swift decides nothing (user, 2026-11-28: two needed looks accepted) | The brief's Badge and caption (taller rows) |
+| D-11 | **The dot is reachable from the keyboard** (user, 2026-11-28: tooltips always open from the keyboard). The dot is drawn by `PVStatusDot` *(new kit component)* and made interactive by `PVHelpIcon`, which gains `init(dot: PVStatusDot.Style, label:help:cardEdge:)` beside its icon init: Tab reaches it, Space or a click opens the card with the explanation, Escape closes it, hover shows the same text, VoiceOver reads the label as a button with the text as hint. A dot is a tab stop before its row's input | One keyboard-and-tooltip mechanism in the kit (rule "Icon affordances always go into the kit", user, 2026-11-26); `PVHelpIcon` already does exactly this for an icon | A second focusable tooltip control beside `PVHelpIcon`; a hover-only `.help` (unreachable from the keyboard) |
 | D-6 | The hint names each alternative by `L10n.CitationFormats.optionName(_:)` *(extracted from `missing`'s inner `name`)*, with no level, joined by `L10n.CitationFormats.missingJoin` (", or "), whose code comment and xcstrings comment widen to "joins a chain's options wherever they are listed". `optionName(_ option: CatalogCitationOption) -> String` is the field's label, else `builtinName`, else ""; `optionNames(_ chain: [CatalogCitationOption]) -> String` skips an empty name and a name already listed. `missing(_:)` calls `optionName`. The hint is drawn only when `optionNames` is not empty | A field option on a needed head is either read nearest-first (filled here, it answers) or a list-form Source field (shown only on the Source's own board), so a level adds nothing on the board; one naming function for the editor and the board | The editor's "on the Source" form — redundant on the Source page |
 | D-7 | Spoken name: `L10n.Sources.metadataRequirementName(field: String, mark: CitationMark?)` *(new)* gives "Jurisdiction, needed for citation" / "URL, used in citation", or the field label alone for nil (`CitationMark` is a Platform type). It replaces `entry.field.label` as the suggestion row input's `accessibilityLabel` and as the `field` argument of `metadataInheritedAccessibility` on the inherited row. The chain hint is the suggestion row input's `accessibilityHint`. The Badge is `accessibilityHidden` | NF-7; the existing inherited label already starts with the field | A second inherited-row string |
 | D-8 | The parity file keeps `"needed"` and loses the needed divergence (Deletes names the lines): from the `_note`, exactly the clause `'needed' (a needed field cannot be dismissed, … S15-39 removes this divergence)` with its joining comma. `MetadataDraftHostParityTests.File` gains `needed: [String]`, and each start row whose key is in it gets `requirement: CatalogCitationRequirement(need: .needed, metElsewhere: false, alternatives: [])`. The parity host has no re-read (`annotate` nil). Go's `TestDraftBoardScenarios` is unchanged | `.cursor/rules/macos-client.mdc`: the file is the record of the rules the draft host mirrors; S15-38 D-17 handed the divergence to this PR | A Swift-only test of the refusal — the engine and the host would drift with both green |
@@ -143,13 +148,15 @@ Every board entry already carries what its Source type's citation formats ask of
 | `CatalogMetadataEntry.requirement`, `isNeeded`, `isDismissible`, `citationMark` *(new)* | field, computed | `CatalogMetadataEntry.inherited` | Extends the entry |
 | `GoStore.mapCitationRequirement(_:)`, `GoStore.mapCitationOption(_:)` *(new)* | func | `mapInheritedMetadataValue`; the closure in `renderCitationPreview` | Extracts the closure |
 | `MetadataBoardHost.refreshRequirements()` *(new, no-op extension)*; `MetadataDraftHost` `annotate` parameter and generation *(new)* | protocol func, init parameter | `MetadataBoardHost.didWrite(_:)` (a post-write hook the model already calls) | `didWrite` is synchronous and takes effects; the re-read is async and takes the draft |
-| `L10n.Sources.metadataNeededBadge`, `metadataUsedBadge`, `metadataNeededAlternatives(_:)`, `metadataRequirementName(field:mark:)` *(new)* | key | `L10n.Sources.metadataInheritedFrom`, `metadataInheritedAccessibility` | New copy beside the board's |
+| `L10n.Sources.metadataNeededDot`, `metadataUsedDot`, the four tips, `metadataNeededAlternatives(_:)`, `metadataRequirementName(field:mark:)` *(new)* | key | `L10n.Sources.metadataInheritedFrom`, `metadataInheritedAccessibility` | New copy beside the board's |
 | `L10n.CitationFormats.optionName(_:)`, `optionNames(_:)` *(new, extracted)* | func | `L10n.CitationFormats.missing(_:)`'s inner `name` | Extracted so the editor and the board name options alike |
+| `PVStatusDot` *(new)*, `macos/App/DesignSystem/Components/StatusDot/PVStatusDot.swift`: `enum Style { case solid(PVBadgeTone), ring(PVBadgeTone), quiet }`, drawing the board's sizes (solid and ring 10pt, the ring's line 2pt; quiet 6pt) | component | `PVTag`'s inline `Circle()` | No kit dot exists; domain-neutral styles, so a later status reuses it |
+| `PVHelpIcon.init(dot:label:help:cardEdge:)` *(new)* | init | `PVHelpIcon.init(icon:label:help:cardEdge:)` | Extends the one focusable explainer; the body draws the dot in place of `PVIcon`, the rest unchanged |
 | `catalogMetadataEntry(..., requirement:)` parameter *(new)* in `CatalogFixtures.swift` | test helper | the same function's `inherited:` | Extends it |
 
-**Builds on.** `MetadataBoardView` as the one board (rule "One metadata board"); `mapMetadataEntry` as the one entry mapper; S15-74's draft read; the draft-board scenario file (`.cursor/rules/macos-client.mdc`); `PVBadge`; `MetadataBoardCaption`; S15-64's row shape.
+**Builds on.** `PVHelpIcon`'s keyboard and card; `MetadataBoardView` as the one board (rule "One metadata board"); `mapMetadataEntry` as the one entry mapper; S15-74's draft read; the draft-board scenario file (`.cursor/rules/macos-client.mdc`); S15-64's row shape.
 **Deletes.** The parity test's `case "needed"` and its `divergence != "needed"` guard; the scenario's `known_divergence: "needed"` and the `_note` sentence naming it; the inline option closure in `renderCitationPreview`; `missing(_:)`'s inner `name` function.
-**Next adds.** S15-40 filters an Artifact's entries by `citationMark == .needed`. S15-42 maps `date_requirement` with `mapCitationRequirement` and calls `mark(hasValue:)` for the header. S15-41's unknown value is a value, so it clears the mark with no change here. S15-66 adds its hint as one more caption under the same row. S15-73 joins the chain hint with the description through its board hint helper. S16-75's Copy board gets the marks through `getDraftMetadataBoard`.
+**Next adds.** S15-40 filters an Artifact's entries by `citationMark == .needed`. S15-42 maps `date_requirement` with `mapCitationRequirement` and calls `mark(hasValue:)` for the header. S15-41's unknown value is a value, so it clears the mark with no change here. S15-66 adds its hint as one more caption under the same row. S15-73's ⓘ is `PVHelpIcon(icon: .info, …)` in the same label column, and joins the chain hint with the description through its board hint helper. S16-75's Copy board gets the marks through `getDraftMetadataBoard`.
 
 ### Reach
 
@@ -188,18 +195,28 @@ None — no proto change here; `engine.pb.swift` already holds `requirement`, an
 
 ### macOS
 
-From the brief's inventory. The board is not agreed: when it is, the planner copies its decisions here and in D-5, and the plan moves to Planned.
+From the agreed board (S15-D20, the MetadataBoard template's `markCol`) and D-5, D-11.
 
 | Building block | Component | Home | Notes |
 | --- | --- | --- | --- |
-| Needed flag | `PVBadge(L10n.Sources.metadataNeededBadge, tone: .warning)` | `MetadataBoardLabel` | Under the field name; `accessibilityHidden(true)`; identifier `<prefix>.<fieldID>.needed` |
-| Used mark | `PVBadge(L10n.Sources.metadataUsedBadge, tone: .neutral, subtle: true)` | the same | Identifier `<prefix>.<fieldID>.used` |
-| Chain hint | `MetadataBoardCaption(…, lineLimit: 1)` | `MetadataBoardSuggestionRow`, under its `PVInput`, above its error | Drawn for `.needed` with alternatives only; identifier `<prefix>.<fieldID>.alternatives` |
-| No ✕ | — | `MetadataBoardSuggestionRow` and `MetadataBoardInheritedRow` take `onDismiss: (() -> Void)?` and draw `MetadataBoardSuggestionDismiss` only when it is set (D-4) | The inherited row's `restingTrailing` is `EmptyView` then |
-| Label | `MetadataBoardLabel(…, mark: CitationMark? = nil)` | `MetadataBoardView.swift` | A `VStack(alignment: .leading)` of the name then the Badge; nil (saved rows) draws today's label. The inherited row's label stays `accessibilityHidden`; the Badge shows at rest and in edit. Spacing and the input's alignment come from the agreed board |
-| Mark source | `entry.citationMark` | read by both empty-row kinds | Saved rows draw none |
+| Needed, nothing else answers | `PVHelpIcon(dot: .solid(.danger), label: L10n.Sources.metadataNeededDot, help: …needed tip)` | `MetadataBoardLabel` gutter | Board: solid red dot, 10pt |
+| Needed, a chain field would also answer | `PVHelpIcon(dot: .ring(.warning), …, help: …needed-with-alternatives tip)` | the same | Board: yellow ring, 10pt, 2pt line |
+| Used, or needed and answered | `PVHelpIcon(dot: .quiet, label: L10n.Sources.metadataUsedDot, help: …used or answered tip)` | the same | Board: small faded dot, 6pt. Colour `PVColor.textMuted` at full opacity, not the board's `text-faint` at 70% (about 2:1 in light mode; user, 2026-11-28: take the recommendation and check it at implementation) |
+| Label column | `MetadataBoardLabel(…, mark: CitationMark? = nil, requirement:)` | `MetadataBoardView.swift` | A 24pt gutter (centred dot, top-aligned with the name's first line) then the 132pt name, so the value starts where a saved row's does; a name that wraps keeps the dot on its first line (`d20-10`). nil (saved rows, unread fields) draws the empty gutter. The inherited row's name stays `accessibilityHidden`; its dot is its own element |
+| No ✕ | — | `MetadataBoardSuggestionRow` and `MetadataBoardInheritedRow` take `onDismiss: (() -> Void)?` and draw `MetadataBoardSuggestionDismiss` only when it is set (D-4); a 28pt spacer keeps the row's columns where they were | The inherited row's `restingTrailing` is the spacer then |
+| Mark source | `entry.citationMark`, `entry.requirement` | read by both empty-row kinds | Saved rows draw none |
 
-States: an empty board as today; a board with every row marked draws them all; a saved row never shows a mark. Accessibility per D-7.
+The explanation's text, chosen in the row from `citationMark` and `requirement` (display only; the engine decided which):
+
+| Row | `help` |
+| --- | --- |
+| `.needed`, no alternatives | `metadataNeededTip` |
+| `.needed`, alternatives | `metadataNeededTip` + " " + `metadataNeededAlternatives(optionNames(alternatives))` + "." |
+| `.used`, requirement needed, `inherited` set | `metadataAnsweredByLevelTip(level: levelName(inherited.level))` |
+| `.used`, requirement needed, no `inherited` | `metadataAnsweredTip` |
+| `.used`, requirement used | `metadataUsedTip` |
+
+States: an empty board as today; a board with every row marked draws them all; a saved row never shows a dot. Accessibility per D-7 and D-11: the dot is a button ("Needed for citation" / "Used in citation") with its explanation as hint, then the input with the spoken name. Identifiers `<prefix>.<fieldID>.needed` (solid and ring) and `<prefix>.<fieldID>.used`.
 
 ### Strings
 
@@ -207,13 +224,17 @@ L10n keys *(new)*, in `L10n.Sources` beside `metadataInheritedFrom`, each in `Lo
 
 | Key | English |
 | --- | --- |
-| `sources.page.metadataNeededBadge` | "Needed" |
-| `sources.page.metadataUsedBadge` | "Used" |
-| `sources.page.metadataNeededAlternatives` | "Or fill in %@" (argument: the names, joined with ", or ") |
+| `sources.page.metadataNeededDot` | "Needed for citation" (the dot's label) |
+| `sources.page.metadataUsedDot` | "Used in citation" (the dot's label) |
+| `sources.page.metadataNeededTip` | "Needed for the citation." |
+| `sources.page.metadataNeededAlternatives` | "Or fill in %@" (argument: the names, joined with ", or "); also the input's VoiceOver hint |
+| `sources.page.metadataAnsweredByLevelTip` | "Needed for the citation. The %@'s value answers it." (argument: the level's name) |
+| `sources.page.metadataAnsweredTip` | "Needed for the citation. Another field already answers it." |
+| `sources.page.metadataUsedTip` | "Used in the citation if filled." |
 | `sources.page.metadataRequirementNeeded` | "%@, needed for citation" |
 | `sources.page.metadataRequirementUsed` | "%@, used in citation" |
 
-`metadataRequirementName(field:mark:)` picks the last two. Changed: none. The board may refine the words; the plan copies the board's.
+`metadataRequirementName(field:mark:)` picks the last two. The board's tooltip wording ("required to display the citation properly") is replaced by these, so the dot and VoiceOver say "needed" alike (user, 2026-11-28). Changed: none.
 
 ## 7. Steps
 
@@ -242,17 +263,22 @@ Files: `macos/App/Platform/L10n.swift`, `macos/App/Resources/Localizable.xcstrin
 Do: § 6 Strings; D-6 (`optionName`, `optionNames`, `missing` calling them).
 Check: T-5 passes; `python3 scripts/check-localizable-xcstrings.py` passes; the format editor's missing line reads as before (its tests stay green).
 
-**STEP-6 — Draw the marks on every board**
-Files: `macos/App/Features/MetadataBoard/MetadataBoardView.swift`. Skill: `add-ui-component`.
-Do: § 6 macOS; D-4, D-5, D-7, D-9.
-Check: the app builds; manual check 1 – 6 on the board's frames.
+**STEP-6 — The status dot in the kit**
+Files: `macos/App/DesignSystem/Components/StatusDot/PVStatusDot.swift` *(new)*, `macos/App/DesignSystem/Components/HelpIcon/PVHelpIcon.swift`, `macos/ProvenenciaTests/PVHelpIconTests.swift` *(new)*, `docs/design-system-layers.md` (the kit list). Skill: `add-ui-component`.
+Do: D-11; `#Preview`s for the three styles and a dot help icon; add the file to the Xcode project as the other components are.
+Check: T-8 passes; the previews draw.
 
-**STEP-7 — Docs**
+**STEP-7 — Draw the marks on every board**
+Files: `macos/App/Features/MetadataBoard/MetadataBoardView.swift`. Skill: `add-ui-component`.
+Do: § 6 macOS; D-4, D-5, D-7, D-9, D-11.
+Check: the app builds; manual check 1 – 7 against the board's frames.
+
+**STEP-8 — Docs**
 Files: `docs/deployment-plan/spike-15/completed.md`, `deployment-plan.md` (map row status), this plan (status), `design/S15-D20-boards-flag-needed-fields.md` → `design/archive/`, `design/README.md`, `docs/macos-client-patterns.md` (a draft board re-reads its requirements after each change).
 Do: per the Definition of done.
 Check: `python3 scripts/check-plan-docs.py` on the changed docs passes; links resolve.
 
-**STEP-8 — Version**
+**STEP-9 — Version**
 Files: `VERSION`, `core/version.go`, `MARKETING_VERSION` in `macos/Provenencia.xcodeproj/project.pbxproj`.
 Do: the next minor.
 Check: `scripts/check-pr.sh` prints `check-pr: PASS`.
@@ -267,8 +293,9 @@ Commits: one per behavior. The subject is one full imperative sentence that says
 | T-2 | Swift | `MetadataRequirementMappingTests.swift` `markFollowsTheRequirement` *(new)*, a pure table | (needed, not met, no value) → `.needed`; (needed, met, no value) → `.used`; (needed, value) → nil; (used, no value) → `.used`; (used, value) → nil; nil requirement → nil; `isDismissible`: needed empty → false, used empty → true, a value → false | D-3, D-4, AC-1.3, AC-2.1, AC-2.3, AC-2.5 |
 | T-3 | Swift | `MetadataDraftHostTests.swift` `dismissingANeededFieldChangesNothing` *(new)* | Entries built with `catalogMetadataEntry(…, suggested: true, requirement:)`, so `isEmptyRow` holds. Needed empty suggestion: `board.dismissSuggestion` → entries unchanged, `draft` nil, `isChanged` false; needed with `metElsewhere` and inherited → the same; used empty suggestion → removed and listed dismissed (as `dismissOnlyEmptySuggestions`) | D-4, AC-2.2 |
 | T-4 | Swift | `MetadataDraftHostParityTests.swift` `scenariosMatchTheEngine` (changed) | Every scenario, "dismissing an empty needed suggestion is refused" included, compares board and draft with no needed skip | D-8 |
-| T-5 | Swift | `L10nResolutionTests.swift` `boardRequirementCopy` *(new)* | `metadataRequirementName(field: "Jurisdiction", mark: .needed)` → "Jurisdiction, needed for citation"; `.used` → "URL, used in citation"; nil → "URL"; `metadataNeededAlternatives(L10n.CitationFormats.optionNames([Folio, Pages]))` → "Or fill in Folio, or Pages"; `optionNames` over [Pages, Pages, an option with neither field nor built-in] → "Pages"; `L10n.CitationFormats.missing` over a two-option chain reads as before | D-6, D-7, AC-3.1, AC-3.2 |
+| T-5 | Swift | `L10nResolutionTests.swift` `boardRequirementCopy` *(new)* | `metadataAnsweredByLevelTip(level: "Source")` → "Needed for the citation. The Source's value answers it.";  `metadataRequirementName(field: "Jurisdiction", mark: .needed)` → "Jurisdiction, needed for citation"; `.used` → "URL, used in citation"; nil → "URL"; `metadataNeededAlternatives(L10n.CitationFormats.optionNames([Folio, Pages]))` → "Or fill in Folio, or Pages"; `optionNames` over [Pages, Pages, an option with neither field nor built-in] → "Pages"; `L10n.CitationFormats.missing` over a two-option chain reads as before | D-6, D-7, AC-3.1, AC-3.2 |
 | T-6 | Swift | `MetadataDraftHostTests.swift` `refreshTakesOnlyTheRequirements` *(new)* | Host with `annotate` returning Page `{.needed, metElsewhere: true}` after Pages is set: `board.save` Pages → Page's `requirement.metElsewhere` true, its row, order and `inherited` unchanged, `annotate` got the draft holding Pages; clear Pages → `annotate` again with the draft, Page not met; two overlapping calls (a held `annotate`) → the later reply wins; `annotate` throws → requirements unchanged, no failure shown; `annotate` nil → no call | D-10, AC-1.6 |
+| T-8 | Swift | `PVHelpIconTests.swift` `aDotOpensItsCardFromTheKeyboard` *(new)*, through the view's toggle as `PVContextMenu`'s tests drive it | A dot help icon: Space → card presented; Space again → dismissed; focus lost → dismissed; its accessibility label and hint are the label and help | D-11, AC-3.4 |
 | T-7 | Swift | `SourceGraphFormModelTests.swift`, `SourcePageModelTests.swift` (Artifact sheet), `CitationComposerModelTests.swift` `…ReReadsRequirementsWithTheDraft` *(new)* | A row Save in each sheet → one `FakeStore` draft read with the sheet's parents and level, its owner in edit mode, none in add mode, and the sheet's draft | D-10 |
 
 Must stay green: everything `scripts/check-pr.sh` runs. Most likely to break: `MetadataDraftHostParityTests`, the sheets' `draftMetadataBoardCalls` counts (a row Save now adds a call), `MetadataDraftHostTests` `dismissOnlyEmptySuggestions` and `anEmptyHeadTheReadReturnedClearsToEmptyAndDismisses` (their fixtures have no requirement, so they keep their behavior), the format editor's tests over `L10n.CitationFormats.missing`, `TestDraftBoardScenarios`.
@@ -283,7 +310,7 @@ Must stay green: everything `scripts/check-pr.sh` runs. Most likely to break: `M
 - [ ] New user-facing copy is in L10n + Localizable.xcstrings; no stale strings left
 - [ ] Sweep: each renamed or deleted name `rg`'d by its old, qualified name across `.agents/`, `.cursor/rules/`, `docs/*.md` and `L10n.swift` with no hit left; `scripts/check-guidance-names.py` passes (check-pr runs it); "hides it until S15-39" and "S15-39 removes this divergence" gone from the parity test and the scenario file
 - [ ] Every row of **Rules this plan bends** has the user's answer, and its rule is updated (none)
-- [ ] UI matches the brief inventory and the agreed board; no new kit primitive
+- [ ] UI matches the agreed board; the one new kit component is `PVStatusDot` (D-11), listed in `docs/design-system-layers.md`
 - [ ] Version bump as the header says (VERSION, core/version.go, MARKETING_VERSION together)
 - [ ] This plan: Status → Landed in #N (date); a Landed note lists every difference from the plan
 - [ ] deployment-plan.md: map row status; completed.md: one short paragraph of what shipped
@@ -301,20 +328,22 @@ Use a new project (the seed's census, Book and Court report types). Make: Source
 4. The census Artifact's sheet: Jurisdiction inherited with Used and no ✕; URL Used with ✕. Dismiss URL, Save: no error. Override Jurisdiction "Ottawa County", then trash it: Used again; Cancel (AC-2.1 – AC-2.4).
 5. Clear the census Source's Jurisdiction; open the Artifact sheet, Add an Artifact, the graph form and the Citation's metadata sheet: Jurisdiction flagged on each (AC-1.5).
 6. The Kansas Reports Citation's metadata sheet: Page flagged with "Or fill in Pages"; type "112" in Pages, row Save: Page shows Used; trash Pages: flagged again; Cancel (AC-1.6).
-7. VoiceOver on step 1's Jurisdiction input, step 3's Author for sorting input (before Author), and step 4's inherited Jurisdiction value (AC-3.1 – AC-3.3).
+7. Keyboard only on step 1's board: Tab to Jurisdiction's dot, Space opens "Needed for the citation.", Escape closes it, Tab moves on to the input (AC-3.4). Then VoiceOver on step 1's Jurisdiction input, step 3's Author for sorting input (before Author), and step 4's inherited Jurisdiction value (AC-3.1, AC-3.2, AC-3.3, AC-3.4).
 8. Repeat steps 1 and 4 with the window at 2560pt: nothing moves; a typed value survives the resize (NF-W1).
 
 ## 11. Risks and stop conditions
 
 | Risk | Mitigation |
 | --- | --- |
-| The used mark is loud: it sits on most empty rows | The brief asks the board to keep it as quiet as a caption (NF-3); the plan copies the board's tone |
-| A long field name and the Badge overflow the 132pt label column | Frame D20-10; the label wraps and the Badge sits under it |
+| The quiet dot is too faint to see (board: `text-faint` at 70%, about 2:1) | `textMuted` at full opacity; check it against the card in both themes at implementation (user, 2026-11-28) |
+| A long field name wraps in the 132pt column | Frame `d20-10`: the dot stays on the first line |
+| A dot per empty row adds up to 30 tab stops on a board | Accepted (user, 2026-11-28); the dot comes before its input, so Tab order follows the row |
 | Extracting `optionName` changes the format editor's missing line | T-5's `missing` case and the editor's tests |
 
 **Stop and report if:**
 
-- The agreed board draws the mark as something other than a kit Badge in the label column, puts the hint outside the row, adds a heading or a new row type, or needs a new kit primitive (then the planner refreshes D-5 and § 6 macOS).
+- `PVHelpIcon` cannot draw a `PVStatusDot` without changing its icon callers' look or keyboard behaviour.
+- A tab stop per marked row makes a board of 30 rows unusable from the keyboard in the manual check (then report; the user chose focusable dots).
 - S15-73 has landed (its map row reads Landed): the chain hint joins its board hint helper (map scope "Context"), which this plan does not name.
 - S15-41, S15-51 or S15-66 has landed and changed `MetadataBoardSuggestionRow`, `MetadataBoardInheritedRow` or `MetadataBoardLabel` so a § 4 row is untrue.
 - `mapMetadataEntry` is not the only place a `MetadataWorkspaceEntry` becomes a `CatalogMetadataEntry`.

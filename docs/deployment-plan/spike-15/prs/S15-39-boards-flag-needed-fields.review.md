@@ -38,3 +38,15 @@ Plan: [`S15-39-boards-flag-needed-fields.md`](S15-39-boards-flag-needed-fields.m
 ## Verdict
 
 Round 1 answered; no open blocker. Round 2 runs when S15-74 lands and the plan is refreshed against its store method (D-10's Current state), with the agreed board.
+
+## Board (agreed 2026-11-28)
+
+The board replaced the brief's Badge and caption with status dots in the label gutter. Writer's check against the brief, answered by the user (2026-11-28):
+
+| Point | User's answer | Where |
+| --- | --- | --- |
+| The dots explain themselves only on hover; the chain hint moved into the tooltip | Hidden from view is fine, but every tooltip must open from the keyboard: focusable, Space opens it | D-5, D-11 (`PVHelpIcon(dot:…)`), AC-3.4, T-8; new working rule "Board tooltips open from the keyboard", which also changes S15-73's ⓘ |
+| Two needed looks (solid red, yellow ring) | Accepted | D-5 |
+| The faded dot is about 2:1 | Use `textMuted` at full opacity; check at implementation | § 6 macOS, Risks |
+| The tooltips say "required", VoiceOver "needed" | Use the recommended copy | § 6 Strings |
+| The dots are drawn inline in the board | Put them in the kit | `PVStatusDot`, STEP-6 |
