@@ -32,19 +32,22 @@ struct DateValueEditorForm: View {
         static let kindGap: CGFloat = PVSpacing.space5
     }
 
+    /// Every host draws the form in its sunken value box (user, 2026-11-28).
     var body: some View {
-        VStack(alignment: .leading, spacing: PVSpacing.space5) {
-            kindRow
-            side(start: true)
-            if draft.isRange {
-                side(start: false)
+        PVValueBox {
+            VStack(alignment: .leading, spacing: PVSpacing.space5) {
+                kindRow
+                side(start: true)
+                if draft.isRange {
+                    side(start: false)
+                }
+                hintLine
+                if draft.showAdvanced {
+                    advancedSection
+                }
             }
-            hintLine
-            if draft.showAdvanced {
-                advancedSection
-            }
+            .environment(\.pvFieldLabel, nil)
         }
-        .environment(\.pvFieldLabel, nil)
     }
 
     // MARK: Kind and qualifier

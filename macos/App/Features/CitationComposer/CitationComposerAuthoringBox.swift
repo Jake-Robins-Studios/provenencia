@@ -413,13 +413,11 @@ struct CitationPropertyFields: View {
                     )
                 }
             case .date:
-                PVValueBox {
-                    DateValueEditorForm(
-                        draft: dateBinding,
-                        accessibilityIdentifierPrefix: "\(identifierPrefix).date",
-                        yearFocus: PVFieldFocus(focus, equals: .value)
-                    )
-                }
+                DateValueEditorForm(
+                    draft: dateBinding,
+                    accessibilityIdentifierPrefix: "\(identifierPrefix).date",
+                    yearFocus: PVFieldFocus(focus, equals: .value)
+                )
             case .depiction:
                 CitationDepictionValueArea(model: model, draft: values.valueFields.depictionDraft, focus: focus)
             case .boolean:

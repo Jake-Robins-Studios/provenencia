@@ -57,13 +57,11 @@ struct SourceFields: View {
                 hint: L10n.Sources.formPublishedDateHint,
                 error: draft.validation.dateError
             ) {
-                PVValueBox {
-                    SourceDateEditor(
-                        draft: $draft.date,
-                        accessibilityIdentifierPrefix: "\(accessibilityIdentifierPrefix).date",
-                        yearFocus: PVFieldFocus($focus, equals: .date, in: Self.order)
-                    )
-                }
+                SourceDateEditor(
+                    draft: $draft.date,
+                    accessibilityIdentifierPrefix: "\(accessibilityIdentifierPrefix).date",
+                    yearFocus: PVFieldFocus($focus, equals: .date, in: Self.order)
+                )
             }
         }
     }

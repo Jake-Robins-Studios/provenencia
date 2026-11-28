@@ -148,6 +148,9 @@ Head `5315ac60d`. Gate PASS (orchestrator run). F-10 done (`65213460f`): Kind re
 ## Manual check 4 — user request (2026-11-28)
 The user asked for the composer's sunken value box around Add Source's inline Published date, checked by hand with no review round. Done by the orchestrator at the user's request, as a small change: new kit recipe `Recipes/ValueBox/PVValueBox.swift` (a sunken `PVCard`, 14 pt sides, 12 pt top and bottom, full width); the composer's private `inlineValue` and the term box's hand-built copy of the same chrome both move onto it (same-pass cleanup); `SourceFields` wraps `SourceDateEditor` in it (the Source date dialog stays unboxed). README Recipes row added. Gate PASS.
 
+## Manual check 5 — user request (2026-11-28)
+The user: the sunken box is standard for every date value input. `DateValueEditorForm.body` now draws itself in `PVValueBox`, so the Source date dialog, Add Source and the composer all get it from the form; the wraps in `SourceFields` and the composer's `.date` case go. The form's width is now 452 pt in every host, the width `DateValueEditorFormLayoutTests` already checks. Feature doc and the recipe's README row updated. Done by the orchestrator at the user's request, no review round. Gate PASS.
+
 ## Result
 Gate PASS (head `2ccc5fe70`, origin/main unchanged at `6a6854119`) · CI see PR · open: none · follow-ups: MNT-3 → S16-84 on the Spike 16 map (user) · to user: §10 manual check before merge (the only proof of UX-1 in the running app, AC-1.1/1.2/1.6, AC-2.1/2.8/2.9, D-3/D-4/D-6/D-13; watch steps 1 and 4 for the `ViewThatFits` Kind/qualifier focus).
 

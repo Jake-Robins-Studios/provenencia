@@ -1,8 +1,8 @@
 import SwiftUI
 
 /// A structured value's form set inside a form: a sunken card, full width, with the inline
-/// value's padding. The Citation composer's date, name and term values and Add Source's Published date
-/// draw it, so a form embedded in another form looks the same in every host.
+/// value's padding. The date form draws it in every host (the Source date dialog, Add Source, the
+/// Citation composer), and the composer's name and term values draw it too.
 struct PVValueBox<Content: View>: View {
     @ViewBuilder var content: () -> Content
 
