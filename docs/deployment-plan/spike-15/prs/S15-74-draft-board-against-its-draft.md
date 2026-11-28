@@ -13,7 +13,7 @@
 **Rules that bind:** `.cursor/rules/go-tests.mdc` (table tests), `.cursor/rules/ffi-handlers.mdc`, `.cursor/rules/swift-tests.mdc`, `.cursor/rules/versioning.mdc`
 **Context:** map scope entry S15-74 ([`../deployment-plan.md`](../deployment-plan.md)); working rule "Boards flag needed fields; the engine decides the rows"; Spike 16 rule "(Batch 8) A copy's metadata is the original's, with the sheet's draft laid over it" and scope entry S16-77 ([`../../spike-16/deployment-plan.md`](../../spike-16/deployment-plan.md)); S15-39's plan D-10 ([`S15-39-boards-flag-needed-fields.md`](S15-39-boards-flag-needed-fields.md)); [`docs/source-layer-data-model.md`](../../../source-layer-data-model.md) § 5.4
 **Planned:** 2026-11-28 against `main` @ `fb859cf`
-**Review:** — (not reviewed yet)
+**Review:** [`S15-74-draft-board-against-its-draft.review.md`](S15-74-draft-board-against-its-draft.review.md) — round 1 answered; round 2 running
 
 ### Implementer — read this first
 
@@ -30,7 +30,7 @@
 
 ## 1. Objective
 
-A sheet's board (the Artifact sheet, the graph form, the composer's Citation metadata sheet) holds values no write has saved yet. Whether a needed chain is met depends on those values: a Pages typed into a Court report Citation's sheet meets Page before the sheet's Save, and clearing a stored Pages in the sheet unmeets it. The engine decides that, not Swift (user, 2026-11-28, S15-39 plan review M-1). After this PR, `GetDraftMetadataBoard` takes an optional existing owner (edit mode) and an optional `MetadataDraft`. It lays the draft over the owner's stored metadata through one pure overlay in `sourcemetadata`, the same reading of a draft that `Apply` writes, and annotates every entry against the result.
+A sheet's board (the Artifact sheet, the graph form, the composer's Citation metadata sheet) holds values no write has saved yet. Whether a needed chain is met depends on those values: a Pages typed into a Court report Citation's sheet meets Page before the sheet's Save, and clearing a stored Pages in the sheet unmeets it. The engine decides that, not Swift (user, 2026-11-28; S15-39's D-10). After this PR, `GetDraftMetadataBoard` takes an optional existing owner (edit mode) and an optional `MetadataDraft`. It lays the draft over the owner's stored metadata through one pure overlay in `sourcemetadata`, the same reading of a draft that `Apply` writes, and annotates every entry against the result.
 
 **Why now.** S15-39 re-reads a sheet's requirements after each row change (its D-10) and is blocked on this read. Spike 16's S16-77 reuses the overlay for the Copy Source sheet.
 
@@ -56,19 +56,19 @@ A sheet's board (the Artifact sheet, the graph form, the composer's Citation met
 
 | AC | Given / when | Then |
 | --- | --- | --- |
-| AC-2.1 | `GenealogyStore.getDraftMetadataBoard(projectDir:parents:level:owner:draft:)` | GoStore sends `owner` and `draft` when given and leaves them absent when nil |
-| AC-2.2 | The Add Artifact sheet, the Add graph form and a new Citation's composer read their board | Each call passes `owner: nil, draft: nil`; the boards are as today |
+| AC-2.1 | `GenealogyStore.getDraftMetadataBoard(projectDir:parents:level:owner:metadata:)` | GoStore sends `owner` and `metadata` when given and leaves them absent when nil |
+| AC-2.2 | The Add Artifact sheet, the Add graph form and a new Citation's composer read their board | Each call passes `owner: nil, metadata: nil`; the boards are as today |
 
 ## 3. Scope
 
 | In | Covered by |
 | --- | --- |
 | `normalizeDraftTx`: `apply`'s draft check and normalization as one function both the write and the read call | STEP-1, AC-1.8 |
-| `Overlay`: one pure function that lays a draft over a stored draft by `Apply`'s rules | STEP-2, AC-1.3, AC-1.7 |
+| `Overlay`: one pure function that lays a draft over a stored draft; `apply` writes the difference between what is stored and `Overlay`'s result | STEP-2, AC-1.3, AC-1.7 |
 | `ListDraftWorkspace` takes a `DraftBoard`: parents (add) or an owner (edit), and an optional draft | STEP-3, STEP-4, AC-1.1 – AC-1.7, AC-1.9 |
 | `GetDraftMetadataBoardRequest.owner` and `.draft`; the handler | STEP-5, AC-1.1 – AC-1.9 |
 | A handler test at the map's Scale, logged | STEP-5 |
-| Swift store method takes `owner` and `draft`; GoStore, FakeStore, the callers, the test stub | STEP-6, AC-2.1, AC-2.2 |
+| Swift store method takes `owner` and `metadata`; GoStore, FakeStore, the callers, the test stub | STEP-6, AC-2.1, AC-2.2 |
 | `docs/source-layer-data-model.md` § 5.4's draft board paragraph | STEP-7 |
 
 | Out | Home |
@@ -77,15 +77,14 @@ A sheet's board (the Artifact sheet, the graph form, the composer's Citation met
 | Level `source`, a `source_type_id`, a seed Source and the date the requirement reads | S16-77 (extends `DraftBoard` and reuses `Overlay`) |
 | `sourcecopy` using `Overlay` for the copy write | S16-77 |
 | Marks on the Swift draft (`CatalogMetadataDraft` sends none today) | S16-76 |
-| `Apply` computing its target through `Overlay` | not planned: `Apply` diffs row by row for its change rows; AC-1.7's parity test holds the two together |
 
 ## 4. Current state
 
 | Area | Where | Today |
 | --- | --- | --- |
 | Draft read | `core/database/sourcemetadata/sourcemetadata.go` `ListDraftWorkspace(c, level, parents)` | Takes no owner and no draft; the draft owner (`Owner{Level: level}`, no id) holds nothing |
-| Board build | `sourcemetadata.go` `buildBoards`, `ownerAbove` (`annotation.go`) | An owner with no id gets no values or layout of its own, and is left out of the resolver (`in` only takes `b.owner` when `b.owner.ID != nil`) |
-| Draft write | `sourcemetadata.go` `apply` | Checks the ids (`checkFieldIDs`), loads the fields (`loadFields`) and normalizes each value (`normalizeFor`) inline; nothing else can read a draft the same way |
+| Board build | `sourcemetadata.go` `buildBoards`, `ownerAbove` (`annotation.go`) | Whether an owner's rows are read and whether it joins the resolver both test `b.owner.ID != nil`; a draft owner (no id) holds nothing and is left out of the resolver. Edit mode makes a draft owner with an id, so that test no longer says "draft" |
+| Draft write | `sourcemetadata.go` `apply` | Checks the ids (`checkFieldIDs`), loads the fields (`loadFields`) and normalizes each value (`normalizeFor`) inline, then encodes the draft rule inline in its diff (values become the draft's, listed layout rows are written, unlisted ones stay); nothing else can read a draft the same way |
 | Stored as a draft | `sourcemetadata.go` `ReadDraftTx` | Reads an owner's values (marks settled) and layout as a `Draft`; used by copy |
 | Annotation | `annotation.go` `annotate`, `needsAt`, `CitationValues.Without` | Unchanged by this PR; reads `r` (owner and above) and `above` (owner's level left out) |
 | Wire | `api/proto/engine.proto` `GetDraftMetadataBoardRequest` | Fields 1, 3 (`level`), 4 (`parents`); 2 reserved; no owner, no draft |
@@ -103,13 +102,13 @@ A sheet's board (the Artifact sheet, the graph form, the composer's Citation met
 
 | ID | Decision | Why | Rejected |
 | --- | --- | --- | --- |
-| D-1 | **One check and normalization of a draft.** `apply`'s prelude (value ids and layout ids each 16 bytes and listed once, every named field loaded, each value through `normalizeFor`) moves into `normalizeDraftTx`, which returns the draft with each value's text normalized. `apply` calls it and builds its kept-value set from the result; the read calls it on the request's draft. Refusals keep `apply`'s errors and order | The rule says the read is "the same reading of a draft `Apply` writes"; one function makes that true by construction | Validating in the read separately (a second copy that drifts); reading the draft raw (a value Save refuses would meet a chain) |
-| D-2 | **`Overlay(base Draft, over *Draft) Draft` is the one overlay, exported.** A nil `over` is `base` as is. Otherwise the values are `over.Values` (an empty list clears every value), and the layout is `base.Layout` with each row `over.Layout` lists replacing the base row of the same field, then `over`'s rows the base lacks, in `over`'s order. Pure: no catalog, no normalization | The Spike 16 rule names one pure function in `sourcemetadata` used by the board read and the copy write; S16-77 calls it from `sourcecopy`, so it is exported now | Folding it into `ListDraftWorkspace` (S16-77 would extract it again) |
-| D-3 | **Add or edit, not both.** `DraftBoard` holds `Level`, `Parents`, `Owner *Owner` and `Draft *Draft`. With `Owner`, `Parents` is empty, `Level` equals `Owner.Level`, the level has a level above it, and the owner exists; its type, Source and ancestors come from its row (`readAbove`). Without `Owner`, today's parent rules hold. Anything else is `ErrInvalid` | An Artifact, graph or Citation never changes its parents in its sheet, so the owner's row is the only true answer; one rule per mode | Taking parents with an owner and checking they match (a second source of truth to compare) |
+| D-1 | **One check and normalization of a draft.** `apply`'s prelude (value ids and layout ids each 16 bytes and listed once, every named field loaded, each value through `normalizeFor`) moves into `normalizeDraftTx`, which returns the draft with each value's text normalized. `apply` calls it and builds its kept-value set from the result; the read calls it on the request's draft. Refusals keep `apply`'s errors and order | The rule says the read is "the same reading of a draft `Apply` writes"; one function makes that true by construction. S16-76 settles each draft mark against its text (`valuemark.Settle`) here, so read and write settle alike | Validating in the read separately (a second copy that drifts); reading the draft raw (a value Save refuses would meet a chain) |
+| D-2 | **`Overlay(base Draft, over *Draft) Draft` is the one overlay, exported.** A nil `over` is `base` as is. Otherwise the values are `over.Values` (an empty list clears every value), and the layout is `base.Layout` with each row `over.Layout` lists replacing the base row of the same field, then `over`'s rows the base lacks, in `over`'s order. Pure: no catalog, no normalization. **`apply` writes through it:** `target := Overlay(have as a Draft, &normalized)`; it deletes each stored value whose field `target.Values` lacks (field-id order, as today), puts `target.Values` in draft order, and for each row of `d.Layout`, in draft order, writes `target`'s row for that field when it differs from the stored one. The change rows and their order are today's | The Spike 16 rule names one pure function in `sourcemetadata` used by the board read and the copy write; with `apply` on it, the rule is written once for every write and read; S16-77 calls it from `sourcecopy`, so it is exported now | Leaving `apply`'s inline rule beside `Overlay` (two copies a test must keep in step); folding it into `ListDraftWorkspace` (S16-77 would extract it again) |
+| D-3 | **Add or edit, not both.** `DraftBoard` holds `Level`, `Parents`, `Owner *Owner` and `Draft *Draft`. With `Owner`, `Parents` is empty, `Level` equals `Owner.Level` (the wire `level` stays required, so every request names its board's level, and the Swift `level:` stays non-optional), the level has a level above it, and the owner exists; its type, Source and ancestors come from its row (`readAbove`). Without `Owner`, today's parent rules hold. Anything else is `ErrInvalid` | An Artifact, graph or Citation never changes its parents in its sheet, so the owner's row is the only true answer; one rule per mode | Taking parents with an owner and checking they match (a second source of truth to compare) |
 | D-4 | **The board's own values and layout are `Overlay(stored, normalized draft)`.** Edit mode: `stored` is `ReadDraftTx(owner)` in the read's transaction. Add mode: `stored` is the empty `Draft`. The result is set on `ownerAbove.draft` | One path for both modes and for "no draft" (an absent draft overlays to the stored metadata) | Merging the draft into the stored rows inside `buildBoards` |
-| D-5 | **`buildBoards` reads a board's own rows from `ownerAbove.draft` when it is set.** Three edits, all keyed on `b.draft != nil`, and nothing else in `buildBoards` changes: (1) the owner loop adds `b.owner` to `own` and `all` only when `b.owner.ID != nil && b.draft == nil`; (2) after `readByOwners` and `listLayoutByOwners`, each such board sets `valuesOf[b.owner.key()] = draftRows(b.owner, *b.draft)` and `layoutOf[b.owner.key()] = b.draft.Layout`, before the extras loop, so a draft-valued extra loads its field as a stored one does; (3) the resolver's `in` takes `b.owner` when `b.owner.ID != nil \|\| b.draft != nil`. `draftRows` gives each row `Owner: b.owner` (in add mode an owner with no id: its key is the level alone, unique in the call) and no row id. `above` (the owner's level left out) is unchanged. `listWorkspaces` never sets `draft`. These three are D-5 itself, not the Stop condition's extra branch | A saved board and a draft board stay one builder (rule "Boards flag needed fields; the engine decides the rows") | A second builder for drafts |
+| D-5 | **`b.draft != nil` is the one test for "this board's own rows are not read from the catalog".** It replaces both `b.owner.ID != nil` tests in `buildBoards` (every draft board sets `draft`, D-4; every saved board has an id): (1) the owner loop adds `b.owner` to `own` and `all` only when `b.draft == nil`; (2) after `readByOwners` and `listLayoutByOwners`, each board with a draft sets `valuesOf[b.owner.key()] = draftRows(b.owner, *b.draft)` and `layoutOf[b.owner.key()] = b.draft.Layout`, before the extras loop, so a draft-valued extra loads its field as a stored one does; (3) the resolver's `in` always starts with `b.owner`. The doc comments of `buildBoards` and `ownerAbove` say so instead of "an owner with no id". `draftRows` gives each row `Owner: b.owner` (in add mode an owner with no id: its key is the level alone, unique in the call) and no row id. `above` (the owner's level left out) is unchanged. `listWorkspaces` never sets `draft`. These are D-5 itself, not the Stop condition's extra branch | A saved board and a draft board stay one builder (rule "Boards flag needed fields; the engine decides the rows") | A second builder for drafts |
 | D-6 | **The reply's entries carry the overlaid values.** An entry the draft valued has `has_value`, `value_text`, `mark` and `open_href` from the draft (normalized). `inherited` is from above, as today | The board shows what the requirement was read against; S15-39 takes only `requirement` (its D-10) | Annotation only, no values (a reply whose rows disagree with its marks) |
-| D-7 | **Swift:** `getDraftMetadataBoard(projectDir:parents:level:owner:draft:)` with `owner: MetadataOwner?` and `draft: CatalogMetadataDraft?`, no default arguments; both callers and the stub pass `nil`. FakeStore keys an owner's read `"<owner id>/<level rawValue>"` and today's key otherwise, records `(parents, level, owner, draft)`, and answers without reading the draft | The protocol cannot carry defaults; explicit `nil` shows each caller is in add mode | A second store method for edit mode (two names for one read) |
+| D-7 | **Swift:** `getDraftMetadataBoard(projectDir:parents:level:owner:metadata:)` with `owner: MetadataOwner?` and `metadata: CatalogMetadataDraft?` (the name every store write gives a draft), no default arguments; both callers and the stub pass `nil`. FakeStore builds every draft-board key in one `private static func draftBoardKey(parents:owner:level:)`: `"<owner id>/<level rawValue>"` for an owner, today's `"<parent ids, sorted, comma-joined>/<level rawValue>"` otherwise; `getDraftMetadataBoard` and the create-Citation path use it. It records `(parents, level, owner, metadata)` and answers without reading the draft | The protocol cannot carry defaults; explicit `nil` shows each caller is in add mode; one key builder instead of three | A second store method for edit mode (two names for one read) |
 | D-8 | **No budget assertion; the Scale test logs its time** | `TestListCitationsByArtifactScale` is the precedent; S15-39 leans on the logged number | A timing assertion (flaky on CI) |
 | D-9 | **Boards are compared through `boardView` (test helper).** It maps entries, in order, to: field id, has value, value text, mark, suggested, stays without value, need, met elsewhere, alternatives (each as level plus field id or builtin), inherited text and inherited level. It leaves out row ids and owners, which differ between a stored row and a draft row by design | AC-1.2 and AC-1.7 need one definition of "the same board" | `reflect.DeepEqual` on `WorkspaceEntry` (fails on row ids) |
 
@@ -122,7 +121,8 @@ A sheet's board (the Artifact sheet, the graph form, the composer's Citation met
 | New *(this PR adds)* | Kind | Closest existing | Why not reuse or extend it |
 | --- | --- | --- | --- |
 | `sourcemetadata.normalizeDraftTx` *(new)* | func | the prelude of `apply` | It is that prelude, moved so the read calls it |
-| `sourcemetadata.Overlay` *(new)* | func | `apply` (writes the same result row by row) | `apply` writes and diffs; the read needs the result without a write |
+| `sourcemetadata.Overlay` *(new)* | func | `apply`'s inline draft rule | That rule, pulled out; `apply` now calls it (D-2) |
+| `FakeStore.draftBoardKey` *(new)* | helper | the two hand-built keys in `FakeStore` | Replaces both (D-7) |
 | `sourcemetadata.DraftBoard` *(new)* | type | `ListDraftWorkspace`'s `(level, parents)` arguments | S16-77 adds its type id, seed and date as fields instead of a fourth signature |
 | `ownerAbove.draft` *(new)* | field | `ownerAbove` | The board's own rows when not read from the catalog |
 | `draftRows(owner Owner, d Draft) []Row` *(new)* | func | `ReadDraftsTx` (rows → `Input`, the other way) | The inverse mapping; three lines |
@@ -134,8 +134,8 @@ A sheet's board (the Artifact sheet, the graph form, the composer's Citation met
 Searched for: another overlay or merge of a `sourcemetadata.Draft` (`rg "Draft\{" core/ api/`: `parseDraft` builds one from the wire, `sourcecopy` reads one with `ReadDraftTx` / `ReadDraftsTx` and copies it verbatim or empties it; none merges two), another caller of `ListDraftWorkspace` (the handler and two tests only).
 
 **Builds on.** `buildBoards` as the one board builder (S15-55); `ReadDraftTx`; `parseDraft` and `parseOwner`; `mapMetadataDraft` and `wireOwner` in GoStore; the S15-55 request shape.
-**Deletes.** None — `ListDraftWorkspace`'s old signature is replaced in place; no other mechanism retires.
-**Next adds.** S16-77 adds `TypeID`, a seed Source and the date to `DraftBoard` and serves level `source`, calling `Overlay(ReadDraftTx(original), draft)` for the seed; `sourcecopy` calls `Overlay` for the copy write. S15-39 calls the Swift method with its owner in edit mode and its host's `draft`. S16-76 adds marks to `CatalogMetadataDraft`; `mapMetadataDraft` then sends them and the read honours them with no change here.
+**Deletes.** `apply`'s inline draft rule (replaced by `Overlay`, D-2); both `b.owner.ID != nil` tests in `buildBoards` and the "an owner with no id (a draft's)" sentences in the `buildBoards` and `ownerAbove` doc comments (D-5); FakeStore's two hand-built draft-board keys (D-7). `ListDraftWorkspace`'s old signature is replaced in place.
+**Next adds.** S16-77 adds `TypeID`, a seed Source and the date to `DraftBoard` and serves level `source`, calling `Overlay(ReadDraftTx(original), metadata)` for the seed and the request's one `metadata` field (no second draft field); `sourcecopy` calls `Overlay` for the copy write. S15-39 calls the Swift method with its owner in edit mode and its host's `draft`. S16-76 adds marks to `CatalogMetadataDraft`; `mapMetadataDraft` then sends them, and S16-76 settles them in `normalizeDraftTx` (D-1), so the read and the write settle alike.
 
 ### Reach
 
@@ -186,17 +186,17 @@ message GetDraftMetadataBoardRequest {
   repeated MetadataOwner parents = 4;
   // Edit mode: the existing owner at level; its row names what is above it.
   MetadataOwner owner = 5;
-  // Laid over the owner's stored metadata (none in add mode) as Apply would
-  // save it; absent means the stored metadata as is.
-  MetadataDraft draft = 6;
+  // Absent = the stored metadata as is (none in add mode); present = laid
+  // over it as Apply would save it (an empty one clears every value).
+  MetadataDraft metadata = 6;
 }
 ```
 
-Handler `api/ffi/handlers/metadata.go` `GetDraftMetadataBoard`: parses `owner` with `parseOwner` only when present, `draft` with `parseDraft`, and calls `ListDraftWorkspace` with a `DraftBoard`. Its doc comment names both modes. Regenerate with `./scripts/generate-proto.sh`.
+Handler `api/ffi/handlers/metadata.go` `GetDraftMetadataBoard`: parses `owner` with `parseOwner` only when present, `metadata` with `parseDraft`, and calls `ListDraftWorkspace` with a `DraftBoard`. Its doc comment names both modes. Regenerate with `./scripts/generate-proto.sh`.
 
 ### macOS
 
-None — no view changes. The store layer only (D-7): `GenealogyStore.swift`, `GoStore.swift` (`req.owner = Self.wireOwner(owner)` and `req.draft = Self.mapMetadataDraft(draft)` when non-nil), `FakeStore.swift`, the two callers and the stub.
+None — no view changes. The store layer only (D-7): `GenealogyStore.swift`, `GoStore.swift` (`req.owner = Self.wireOwner(owner)` and `req.metadata = Self.mapMetadataDraft(metadata)` when non-nil), `FakeStore.swift`, the two callers and the stub.
 
 ### Strings
 
@@ -209,14 +209,14 @@ Files: `core/database/sourcemetadata/sourcemetadata.go`, `sourcemetadata_test.go
 Do: D-1. No behaviour change in `Apply` or `CreateAll`.
 Check: `CGO_ENABLED=1 go test -tags fts5 ./core/database/sourcemetadata/` passes, `TestApply` unchanged; T-1 passes.
 
-**STEP-2 — The overlay**
+**STEP-2 — The overlay, and `apply` on it**
 Files: `sourcemetadata.go`, `sourcemetadata_test.go`.
-Do: D-2.
-Check: T-2 passes.
+Do: D-2, `Overlay` and `apply`'s diff against its result.
+Check: T-2 passes; `TestApply` and every `CreateAll` test pass unchanged.
 
 **STEP-3 — The board builder reads a draft owner's rows**
 Files: `sourcemetadata.go`, `annotation.go` (`ownerAbove`).
-Do: D-5 and `draftRows`. Nothing sets `draft` yet.
+Do: D-5 and `draftRows`. Nothing sets `draft` yet, so `ListDraftWorkspace` sets today's empty draft on its owner in this step (D-4's add mode).
 Check: `CGO_ENABLED=1 go test -tags fts5 ./core/database/sourcemetadata/` passes unchanged.
 
 **STEP-4 — The draft read takes an owner and a draft**
@@ -231,7 +231,7 @@ Check: `./scripts/generate-proto.sh` leaves no diff after a second run; T-7 – 
 
 **STEP-6 — Swift store**
 Files: `GenealogyStore.swift`, `GoStore.swift`, `FakeStore.swift`, `SourcePageContext.swift`, `CitationComposerModel+Metadata.swift`, `OnboardingModelTests.swift`, `SourcePageModelTests.swift`, `CitationComposerModelTests.swift`. Skill: `add-swift-test`.
-Do: D-7. Update the `getDraftMetadataBoard` doc comment to name edit mode and the draft.
+Do: D-7. Update the `getDraftMetadataBoard` doc comment to name edit mode and the draft. Extend `draftMetadataBoardEntries`' doc to the owner key.
 Check: `scripts/check-pr.sh` xcode-test passes with no Swift warning; T-10, T-11 pass.
 
 **STEP-7 — Docs**
@@ -254,8 +254,8 @@ Commits: one per behavior. The subject is one full imperative sentence that says
 | T-7 | Go | `metadata_test.go` `TestGetDraftMetadataBoard` (extend) | its existing subtests, unchanged, send no owner and no draft → today's boards; `newMetadataOwners`, fields `newUserField` "Leaf" and "Leaves", and `setFormats` on the fixture's type with Full `{meta.leaf|meta.leaves}.` (Short and List empty); new Citation (parents `m.graph`, `m.artifact`) with a draft valuing Leaves → Leaf `met_elsewhere`; the Citation as owner with no draft equals `GetMetadataBoard`; refusals: owner with parents and owner level mismatch → `sourcemetadata.invalid`, a malformed owner id → `request.invalid_id` | AC-1.1, AC-1.2, AC-1.6, AC-1.9 |
 | T-8 | Go | same, `t.Run("a draft value Apply refuses")` | link field draft "not a url" → `sourcemetadata.invalid`, params[0] the field id | AC-1.8 |
 | T-9 | Go | `metadata_test.go` `TestGetDraftMetadataBoardScale` *(new)* | 30 `newUserField`s, a `researcherSource` whose type suggests them, each valued on the Source with `SetMetadata`; an Artifact made by `CreateArtifact` with a `MetadataDraft` of the 30; the Artifact as owner with a draft of 30 other values and 30 layout rows → 30 entries, each valued and inherited; logs the time | D-8 |
-| T-10 | Swift | `SourcePageModelTests.addArtifactStartsFromTheDraftBoard` (extend) | the call's `owner` and `draft` are nil | AC-2.2 |
-| T-11 | Swift | `CitationComposerModelTests.newCitationMetadataLine` (extend) | the call's `owner` and `draft` are nil | AC-2.2 |
+| T-10 | Swift | `SourcePageModelTests.addArtifactStartsFromTheDraftBoard` (extend) | the call's `owner` and `metadata` are nil | AC-2.2 |
+| T-11 | Swift | `CitationComposerModelTests.newCitationMetadataLine` (extend) | the call's `owner` and `metadata` are nil | AC-2.2 |
 
 AC-2.1 (GoStore's wire mapping) has no Swift test: GoStore is not unit tested (as in S15-55); T-7 covers the wire from Go, and STEP-6's build covers the Swift side.
 
@@ -291,12 +291,12 @@ No view changes. In the app, confirm nothing moved:
 
 | Risk | Mitigation |
 | --- | --- |
-| Moving `apply`'s prelude changes a refusal or its order | `TestApply` runs unchanged in STEP-1 before anything else changes; STEP-3 changes the builder alone, with every existing test unchanged |
+| Moving `apply`'s prelude or its rule changes a refusal, a change row or their order | `TestApply` runs unchanged in STEP-1 before anything else changes; STEP-3 changes the builder alone, with every existing test unchanged |
 | The draft owner's rows leak into another board of the same call | One board per draft call; T-5 compares against the saved board |
 
 **Stop and report if:**
 
-- `apply`'s prelude cannot move without changing a `TestApply` expectation.
+- `apply`'s prelude cannot move, or `apply` cannot write through `Overlay`, without changing a `TestApply` or `CreateAll` test expectation.
 - T-6 finds a seeded type whose draft read and post-`Apply` board differ: that is a second reading of a draft, which D-1 and D-5 rule out.
 - `buildBoards` needs a second builder or a branch on mode beyond `ownerAbove.draft` to pass T-3 – T-6.
 - S16-77 has landed with its own overlay (then this PR reuses it, and D-2 is refreshed).
