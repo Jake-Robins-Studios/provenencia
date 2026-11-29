@@ -1,14 +1,19 @@
 import SwiftUI
 
-/// A small muted icon that explains itself. Tab reaches it; Space or a click
+/// A small muted icon, or a `PVStatusDot`, that explains itself. Tab reaches it; Space or a click
 /// opens `help` in a small card below it, Escape or a click outside closes it;
 /// hover shows the same text as a tooltip; VoiceOver reads it as the hint.
 /// Beside a section heading or a control that needs a sentence of help. Call
 /// sites own `.accessibilityIdentifier`.
 struct PVHelpIcon: View {
-    private let icon: PVSymbol
+    private enum Glyph {
+        case icon(PVSymbol)
+        case dot(PVStatusDot.Style)
+    }
+
+    private let glyph: Glyph
     private let label: LocalizedStringResource
-    private let help: LocalizedStringResource
+    private let help: String
     private let cardEdge: HorizontalEdge
 
     @State private var card = PVContextMenuState()
@@ -20,6 +25,8 @@ struct PVHelpIcon: View {
     private static let ringPadding = PVSpacing.space2
     /// The padded icon's side, which the card hangs below.
     private static let iconFrame = iconSize + 2 * ringPadding
+    /// A dot's square: the dot centred, the focus ring around it.
+    private static let dotFrame: CGFloat = 20
     /// The board's tooltip width.
     private static let cardWidth: CGFloat = 260
 
@@ -32,15 +39,48 @@ struct PVHelpIcon: View {
         cardEdge: HorizontalEdge = .leading
     ) {
         self.cardEdge = cardEdge
-        self.icon = icon
+        glyph = .icon(icon)
+        self.label = label
+        self.help = L10n.string(help)
+    }
+
+    /// A status dot in place of the icon. `help` is a built string (a dot's explanation names fields),
+    /// shown as the card, the tooltip and the VoiceOver hint.
+    init(
+        dot: PVStatusDot.Style,
+        label: LocalizedStringResource,
+        help: String,
+        cardEdge: HorizontalEdge = .leading
+    ) {
+        self.cardEdge = cardEdge
+        glyph = .dot(dot)
         self.label = label
         self.help = help
     }
 
+    /// The glyph's frame: the padded icon, or the dot's square.
+    private var frameSide: CGFloat {
+        switch glyph {
+        case .icon: Self.iconFrame
+        case .dot: Self.dotFrame
+        }
+    }
+
+    @ViewBuilder
+    private var glyphView: some View {
+        switch glyph {
+        case .icon(let icon):
+            PVIcon(icon, size: Self.iconSize)
+                .foregroundStyle(PVColor.textMuted)
+                .padding(Self.ringPadding)
+        case .dot(let style):
+            PVStatusDot(style: style)
+                .frame(width: Self.dotFrame, height: Self.dotFrame)
+        }
+    }
+
     var body: some View {
-        PVIcon(icon, size: Self.iconSize)
-            .foregroundStyle(PVColor.textMuted)
-            .padding(Self.ringPadding)
+        glyphView
             .contentShape(Circle())
             .pvFocusRing(isFocused, cornerRadius: PVRadius.pill)
             .focusable()
@@ -54,10 +94,10 @@ struct PVHelpIcon: View {
             .onChange(of: isFocused) { _, focused in
                 if !focused { card.dismiss() }
             }
-            .help(card.isPresented ? "" : L10n.string(help))
+            .help(card.isPresented ? "" : help)
             .pvContextMenu($card) {
                 PVContextMenuPanel(width: Self.cardWidth) {
-                    Text(help)
+                    Text(verbatim: help)
                         .font(PVFont.body(size: PVTypeScale.bodySmall))
                         .foregroundStyle(PVColor.textSecondary)
                         .padding(PVSpacing.space4)
@@ -66,7 +106,7 @@ struct PVHelpIcon: View {
             }
             .accessibilityElement()
             .accessibilityLabel(L10n.string(label))
-            .accessibilityHint(L10n.string(help))
+            .accessibilityHint(help)
             .accessibilityAddTraits(.isButton)
             .accessibilityAction { toggle() }
             .pvExpandedState(card.isPresented)
@@ -76,8 +116,8 @@ struct PVHelpIcon: View {
         if card.isPresented {
             card.dismiss()
         } else {
-            let x = cardEdge == .leading ? 0 : Self.iconFrame - Self.cardWidth
-            card.present(at: CGPoint(x: x, y: Self.iconFrame + PVSpacing.space1))
+            let x = cardEdge == .leading ? 0 : frameSide - Self.cardWidth
+            card.present(at: CGPoint(x: x, y: frameSide + PVSpacing.space1))
         }
     }
 }
@@ -86,5 +126,14 @@ struct PVHelpIcon: View {
 #Preview("Help icon") {
     PVHelpIcon(icon: .info, label: LocalizedStringResource("Help"), help: LocalizedStringResource("Space, a click or hover shows this sentence."))
         .padding(PVSpacing.space8)
+}
+
+#Preview("Help dots") {
+    HStack(spacing: PVSpacing.space7) {
+        PVHelpIcon(dot: .solid(PVColor.danger), label: LocalizedStringResource("Help"), help: "Needed for the citation.")
+        PVHelpIcon(dot: .ring(PVColor.warning), label: LocalizedStringResource("Help"), help: "Needed for the citation. Or fill in Author.")
+        PVHelpIcon(dot: .quiet, label: LocalizedStringResource("Help"), help: "Used in the citation if filled.")
+    }
+    .padding(PVSpacing.space8)
 }
 #endif

@@ -137,7 +137,7 @@ Shared, **content-agnostic** controls in `DesignSystem/Components/`. They would 
 
 Composites are still design-system components in Frost’s sense: maximal reuse, no product entity types. Prefer flexible slots over forking a whole new root control for a slight variant.
 
-**Examples:** `PVButton`, `PVBadge`, `PVInput`, `PVField`, `PVPanel`, `PVConfirm` / `PVFormDialog` (composites on the panel primitive).
+**Examples:** `PVButton`, `PVBadge`, `PVStatusDot` (drawn through `PVHelpIcon(dot:)`), `PVInput`, `PVField`, `PVPanel`, `PVConfirm` / `PVFormDialog` (composites on the panel primitive).
 
 ## 2. Recipes
 
