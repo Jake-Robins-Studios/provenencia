@@ -34,6 +34,7 @@ import (
 	"github.com/Jake-Robins-Studios/provenencia/core/database/sourcevocab/sourcevocabtest"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/sqlbatch"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/users"
+	"github.com/Jake-Robins-Studios/provenencia/core/datevalue"
 	"github.com/Jake-Robins-Studios/provenencia/core/ref"
 	"github.com/Jake-Robins-Studios/provenencia/core/slug"
 	"github.com/Jake-Robins-Studios/provenencia/core/valuemark"
@@ -4388,4 +4389,195 @@ func TestDraftBoardMatchesApply(t *testing.T) {
 			}
 		})
 	}
+}
+
+func seededTypeOf(t testing.TB, c *database.Catalog, key string) sourcetypes.Type {
+	t.Helper()
+	ty, err := sourcetypes.Lookup(c, key, vocabkey.OriginProvenencia)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return ty
+}
+
+func TestListDraftWorkspaceNewSource(t *testing.T) {
+	c, userID := seededWorld(t)
+	newspaper, book := seededTypeOf(t, c, "newspaper_item"), seededTypeOf(t, c, "book")
+	publishedIn, page := seededField(t, c, "published_in"), seededField(t, c, "page")
+	place := seededField(t, c, "publication_place")
+	parish, err := runFieldCreate(c, "Parish", metadatafields.DataTypeText, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := runFieldCreate(c, "Leaf", metadatafields.DataTypeText, ""); err != nil {
+		t.Fatal(err)
+	}
+	original := newSource(t, c, userID, newspaper.ID, "Obituary")
+	for _, in := range []Input{
+		{FieldID: publishedIn.ID, ValueText: "Medicine Hat News"},
+		{FieldID: page.ID, ValueText: "3"},
+		{FieldID: parish.ID, ValueText: "St. John"},
+	} {
+		if _, err := runSet(c, userID, original.ID, in); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := runDismissOwner(c, userID, sourceOwner(original.ID), place.ID); err != nil {
+		t.Fatal(err)
+	}
+	read := func(t *testing.T, n NewSource, d *Draft) Board {
+		t.Helper()
+		got, err := ListDraftWorkspace(c, DraftBoard{Level: vocabkey.LevelSource, NewSource: &n, Draft: d})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return got
+	}
+	y := 1890
+	point := &datevalue.Value{Kind: datevalue.KindPoint, StartYear: &y}
+
+	t.Run("AC-1.1 a seeded Book", func(t *testing.T) {
+		got := read(t, NewSource{SourceTypeID: book.ID, SeedSourceID: original.ID}, nil)
+		if e, ok := entryOf(got.Entries, "page"); !ok || e.Value == nil || e.Value.ValueText != "3" {
+			t.Errorf("page = %+v, %v", e.Value, ok)
+		}
+		if e, ok := entryOf(got.Entries, "published_in"); !ok || e.Value == nil || e.Value.ValueText != "Medicine Hat News" || e.Suggested {
+			t.Errorf("published_in = %+v suggested %v, %v", e.Value, e.Suggested, ok)
+		}
+		for _, key := range []string{"author", "publisher"} {
+			if e, ok := entryOf(got.Entries, key); !ok || e.Value != nil || !e.Suggested {
+				t.Errorf("%s = %+v suggested %v, %v; want suggested and empty", key, e.Value, e.Suggested, ok)
+			}
+		}
+		if _, ok := entryOf(got.Entries, "publication_place"); ok {
+			t.Error("a dismissed suggestion is on the board")
+		}
+		rank := map[string]int{}
+		for _, l := range readOwnerDraft(t, c, sourceOwner(original.ID)).Layout {
+			rank[string(l.FieldID)] = l.SortOrder
+		}
+		last, unlisted := -1, false
+		for _, e := range got.Entries {
+			r, listed := rank[string(e.Field.ID)]
+			switch {
+			case listed && unlisted:
+				t.Errorf("%s has a layout row and follows an entry with none", e.Field.Key)
+			case listed && r < last:
+				t.Errorf("%s is out of the original's order", e.Field.Key)
+			case listed:
+				last = r
+			default:
+				unlisted = true
+			}
+		}
+	})
+	t.Run("AC-1.2 its own type is the original's saved board", func(t *testing.T) {
+		got := read(t, NewSource{SourceTypeID: newspaper.ID, SeedSourceID: original.ID}, nil)
+		saved := boardOf(t, c, sourceOwner(original.ID))
+		if !reflect.DeepEqual(boardView(got.Entries), boardView(saved.Entries)) {
+			t.Fatalf("board %+v\nsaved %+v", boardView(got.Entries), boardView(saved.Entries))
+		}
+		if !reflect.DeepEqual(got.Date, saved.Date) {
+			t.Fatalf("date %+v, saved %+v", got.Date, saved.Date)
+		}
+	})
+	t.Run("AC-1.3 a draft over the seed", func(t *testing.T) {
+		got := read(t, NewSource{SourceTypeID: book.ID, SeedSourceID: original.ID},
+			&Draft{Values: []Input{{FieldID: publishedIn.ID, ValueText: "Calgary Herald"}}})
+		if e, ok := entryOf(got.Entries, "published_in"); !ok || e.Value == nil || e.Value.ValueText != "Calgary Herald" {
+			t.Errorf("published_in = %+v, %v", e.Value, ok)
+		}
+		if e, ok := entryOf(got.Entries, "page"); !ok || e.Value != nil {
+			t.Errorf("page = %+v, %v; want empty", e.Value, ok)
+		}
+		if _, ok := entryOf(got.Entries, "publication_place"); ok {
+			t.Error("a draft undid a dismiss by omission")
+		}
+	})
+	t.Run("a blank new Source", func(t *testing.T) {
+		got := read(t, NewSource{SourceTypeID: book.ID}, nil)
+		saved := boardOf(t, c, sourceOwner(newSource(t, c, userID, book.ID, "A book").ID))
+		if !reflect.DeepEqual(boardView(got.Entries), boardView(saved.Entries)) {
+			t.Fatalf("board %+v\nsaved %+v", boardView(got.Entries), boardView(saved.Entries))
+		}
+	})
+	t.Run("an empty draft keeps the seed's layout", func(t *testing.T) {
+		got := read(t, NewSource{SourceTypeID: book.ID, SeedSourceID: original.ID}, &Draft{})
+		for _, e := range got.Entries {
+			if e.Value != nil {
+				t.Errorf("%s holds %+v, want nothing", e.Field.Key, e.Value)
+			}
+		}
+		if _, ok := entryOf(got.Entries, "publication_place"); ok {
+			t.Error("the seed's dismissed suggestion is on the board")
+		}
+	})
+	t.Run("an extra stays", func(t *testing.T) {
+		got := read(t, NewSource{SourceTypeID: book.ID, SeedSourceID: original.ID}, nil)
+		if e, ok := entryOf(got.Entries, "parish"); !ok || e.Suggested || e.Value == nil || e.Value.ValueText != "St. John" {
+			t.Errorf("parish = %+v suggested %v, %v", e.Value, e.Suggested, ok)
+		}
+	})
+	t.Run("a needed dismissed field shows", func(t *testing.T) {
+		got := read(t, NewSource{SourceTypeID: newspaper.ID},
+			&Draft{Layout: []LayoutRow{{FieldID: publishedIn.ID, SortOrder: 0, Dismissed: true}}})
+		if e, ok := entryOf(got.Entries, "published_in"); !ok || e.Annotation.Need != citationformat.NeedNeeded {
+			t.Errorf("published_in = %+v, %v", e.Annotation, ok)
+		}
+	})
+	t.Run("the date", func(t *testing.T) {
+		if got := read(t, NewSource{SourceTypeID: newspaper.ID}, nil); got.Date.Need != citationformat.NeedNeeded {
+			t.Errorf("AC-1.4 date = %+v, want needed", got.Date)
+		}
+		leafed := testType(t, c, userID, "Leafed", sourcetypes.Formats{Full: "{meta.leaf|source.date}."})
+		for _, tc := range []struct {
+			name string
+			n    NewSource
+			met  bool
+		}{
+			{"no date", NewSource{SourceTypeID: leafed.ID}, false},
+			{"a point", NewSource{SourceTypeID: leafed.ID, Date: point}, true},
+			{"unknown, no date", NewSource{SourceTypeID: leafed.ID, DateMark: valuemark.Mark{Unknown: true}}, true},
+			{"supplied, no date", NewSource{SourceTypeID: leafed.ID, DateMark: valuemark.Mark{Supplied: true}}, false},
+			{"a point with no year", NewSource{SourceTypeID: leafed.ID, Date: &datevalue.Value{Kind: datevalue.KindPoint}}, false},
+		} {
+			t.Run("AC-1.5 "+tc.name, func(t *testing.T) {
+				got := read(t, tc.n, nil)
+				e, ok := entryOf(got.Entries, "leaf")
+				if !ok || e.Annotation.Need != citationformat.NeedNeeded || e.Annotation.MetElsewhere != tc.met {
+					t.Fatalf("leaf = %+v, %v; want needed, met %v", e.Annotation, ok, tc.met)
+				}
+			})
+		}
+	})
+	t.Run("AC-1.6 refusals", func(t *testing.T) {
+		_, graph, _ := newCitationOwners(t, c, userID, original)
+		artifact, _, _ := newCitationOwners(t, c, userID, original)
+		missing := bytes.Repeat([]byte{0xEE}, 16)
+		src := Owner{Level: vocabkey.LevelSource, ID: original.ID}
+		tests := []struct {
+			name  string
+			board DraftBoard
+		}{
+			{"no type", DraftBoard{Level: vocabkey.LevelSource, NewSource: &NewSource{}}},
+			{"a short type id", DraftBoard{Level: vocabkey.LevelSource, NewSource: &NewSource{SourceTypeID: []byte{1, 2, 3}}}},
+			{"a missing type", DraftBoard{Level: vocabkey.LevelSource, NewSource: &NewSource{SourceTypeID: missing}}},
+			{"a seed with no type", DraftBoard{Level: vocabkey.LevelSource, NewSource: &NewSource{SeedSourceID: original.ID}}},
+			{"a date with no type", DraftBoard{Level: vocabkey.LevelSource, NewSource: &NewSource{Date: point}}},
+			{"at a level with one above", DraftBoard{Level: vocabkey.LevelArtifact, NewSource: &NewSource{SourceTypeID: book.ID}}},
+			{"with parents", DraftBoard{Level: vocabkey.LevelSource, NewSource: &NewSource{SourceTypeID: book.ID}, Parents: []Owner{src}}},
+			{"with an owner", DraftBoard{Level: vocabkey.LevelSource, NewSource: &NewSource{SourceTypeID: book.ID}, Owner: &src}},
+			{"a missing seed", DraftBoard{Level: vocabkey.LevelSource, NewSource: &NewSource{SourceTypeID: book.ID, SeedSourceID: missing}}},
+			{"an Artifact as the seed", DraftBoard{Level: vocabkey.LevelSource, NewSource: &NewSource{SourceTypeID: book.ID, SeedSourceID: artifact.ID}}},
+			{"a graph as the seed", DraftBoard{Level: vocabkey.LevelSource, NewSource: &NewSource{SourceTypeID: book.ID, SeedSourceID: graph.ID}}},
+			{"neither a new Source nor an owner", DraftBoard{Level: vocabkey.LevelSource}},
+		}
+		for _, tc := range tests {
+			t.Run(tc.name, func(t *testing.T) {
+				if _, err := ListDraftWorkspace(c, tc.board); !errors.Is(err, ErrInvalid) {
+					t.Fatalf("err = %v, want ErrInvalid", err)
+				}
+			})
+		}
+	})
 }

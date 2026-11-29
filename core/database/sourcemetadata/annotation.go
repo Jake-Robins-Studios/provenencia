@@ -407,6 +407,9 @@ type ownerAbove struct {
 	// draft, when set, is the owner's own values and layout (settled, in the
 	// order Overlay gives); buildBoards reads none of them from the catalog.
 	draft *Draft
+	// date, when set, is the Source date in place of the Source row's: the
+	// board's Source has no row yet.
+	date *citationformat.Value
 }
 
 // ancestors are the owners above this one, nearest first (OwnersAbove).
