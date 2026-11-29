@@ -1,7 +1,7 @@
 # Ship log — S15-39 Metadata boards flag needed fields
 
 **Plan:** [`S15-39-boards-flag-needed-fields.md`](S15-39-boards-flag-needed-fields.md) · **Branch:** `s15-39-boards-flag-needed-fields` · **PR:** #1035
-**State:** fixing 8
+**State:** ready (user to check the legend and marks)
 
 ## Round 0 — implement
 Base `04eb65e`. Head `f9b516c`. Gate PASS (orchestrator's run). Report deviations: `MetadataDraftHost.annotate` also a settable property (the Artifact sheet's owner closure reads its own `created`); `MetadataBoardLabel` takes a private `MetadataBoardMark`; `draftBoardAnnotator` is `@MainActor` (data-race warning); `SourcePageContext.draftParents` new; `dotTopOffset` -2pt unverified; `PVHelpIconTests` pins only the 20pt dot square; kit list in `macos/App/DesignSystem/README.md`. Manual check not run.
@@ -206,6 +206,9 @@ Do:
 - Delete `macos/ProvenenciaTests/PVHelpIconTests.swift`. This PR added it for the dot frames; its remaining test checks icon behavior that predates the PR.
 Check: `git grep -n "MetadataBoardMark\b\|nameHidden\|\.covered(\|PVHelpIconTests" macos` prints nothing; scripts/check-pr.sh PASS. Manual (user): the board looks the same as round 7; VoiceOver reads each suggestion row once, as the input's name.
 
+## Round 8 — fix
+Head `835a6eb`. Gate PASS (orchestrator's run). F-13 done: the layers guide, `completed.md`, the map row, the design README and the plan's Landed note describe the plain marks and the legend. The plan body's D-11 and § 6 table, and the map's dated "Changed (user, 2026-11-28)" entry, still name `PVHelpIcon(dot:)`, as the fix plan said to leave them. F-14 done: `MetadataBoardMark` and `nameHidden` deleted; `dotStyle`, `boardChainHint` and `metadataMarkName(_:)` are exhaustive over `MetadataBoardMarkKind`; the legend iterates `allCases`; `.checked` replaces `.covered`; `PVHelpIconTests` deleted. The orchestrator read the diff: it matches the plan. Manual (user): the board looks as in round 7; VoiceOver reads each suggestion row once.
+
 ## Cost
 Plan: 7,693 words (check-plan-docs info line).
 
@@ -227,4 +230,5 @@ Plan: 7,693 words (check-plan-docs info line).
 | 6 | implementer fix | sonnet | 73k |
 | 7 | implementer fix | sonnet | 116k |
 | 8 | MNT | opus | 79k |
-| | **Total** | | **1,495k** |
+| 8 | implementer fix | sonnet | 104k |
+| | **Total** | | **1,599k** |
