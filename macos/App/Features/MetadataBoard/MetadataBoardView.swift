@@ -56,7 +56,10 @@ struct MetadataBoardView: View {
                                 board.drafts[fieldID] = value
                                 Task { await board.save(fieldID: fieldID) }
                             }
-                            let onDismiss: () -> Void = { Task { await board.dismissSuggestion(fieldID: fieldID) } }
+                            // A needed field has no ✕: the engine refuses to dismiss it.
+                            let onDismiss: (() -> Void)? = entry.isDismissible
+                                ? { Task { await board.dismissSuggestion(fieldID: fieldID) } }
+                                : nil
                             if let inherited = entry.inherited {
                                 MetadataBoardInheritedRow(
                                     accessibilityIdentifierPrefix: accessibilityIdentifierPrefix,
@@ -270,6 +273,26 @@ private struct MetadataBoardSuggestionDismiss: View {
     }
 }
 
+/// The ✕ of a suggested row, or the space it takes when the row has none (a needed field), so the
+/// row's columns stay where they were.
+private struct MetadataBoardSuggestionTrailing: View {
+    let accessibilityIdentifierPrefix: String
+    let entry: CatalogMetadataEntry
+    let onDismiss: (() -> Void)?
+
+    var body: some View {
+        if let onDismiss {
+            MetadataBoardSuggestionDismiss(
+                accessibilityIdentifierPrefix: accessibilityIdentifierPrefix,
+                entry: entry,
+                onDismiss: onDismiss
+            )
+        } else {
+            Color.clear.frame(width: PVControlSize.sm.height, height: PVControlSize.sm.height)
+        }
+    }
+}
+
 /// Suggestion quick-add row with a local draft, for a field the owner inherits nothing for.
 private struct MetadataBoardSuggestionRow: View {
     let accessibilityIdentifierPrefix: String
@@ -278,7 +301,7 @@ private struct MetadataBoardSuggestionRow: View {
     var error: String? = nil
     let onTyped: (Bool) -> Void
     let onSave: (String) -> Void
-    let onDismiss: () -> Void
+    let onDismiss: (() -> Void)?
 
     @State private var draft = ""
     @FocusState private var isFocused: Bool
@@ -290,7 +313,9 @@ private struct MetadataBoardSuggestionRow: View {
                 HStack(spacing: PVSpacing.space5) {
                     MetadataBoardLabel(
                         text: entry.field.label,
-                        leadingInset: PVReorderHandle.width
+                        leadingInset: PVReorderHandle.width,
+                        mark: MetadataBoardMark(entry: entry),
+                        accessibilityIdentifier: "\(accessibilityIdentifierPrefix).\(fieldID)"
                     )
                     PVInput(
                         text: $draft,
@@ -301,7 +326,10 @@ private struct MetadataBoardSuggestionRow: View {
                         focused: $isFocused
                     )
                     .onSubmit { onSave(draft) }
-                    .accessibilityLabel(entry.field.label)
+                    .accessibilityLabel(
+                        L10n.Sources.metadataRequirementName(field: entry.field.label, mark: entry.citationMark)
+                    )
+                    .accessibilityHint(MetadataBoardMark(entry: entry)?.chainHint ?? "")
                     .accessibilityIdentifier("\(accessibilityIdentifierPrefix).\(fieldID).value")
 
                     PVButton(
@@ -315,7 +343,7 @@ private struct MetadataBoardSuggestionRow: View {
                     .disabled(draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                     .accessibilityIdentifier("\(accessibilityIdentifierPrefix).\(fieldID).save")
 
-                    MetadataBoardSuggestionDismiss(
+                    MetadataBoardSuggestionTrailing(
                         accessibilityIdentifierPrefix: accessibilityIdentifierPrefix,
                         entry: entry,
                         onDismiss: onDismiss
@@ -347,7 +375,7 @@ private struct MetadataBoardInheritedRow: View {
     let onBeginEdit: () -> Void
     let onCancel: () -> Void
     let onSave: (String) -> Void
-    let onDismiss: () -> Void
+    let onDismiss: (() -> Void)?
 
     var body: some View {
         let fieldID = entry.field.id
@@ -355,13 +383,15 @@ private struct MetadataBoardInheritedRow: View {
         let shown = inherited.shownText
         return MetadataBoardSuggestionCard {
             HStack(alignment: .top, spacing: PVSpacing.space5) {
-                // The spoken label of the value carries the field's name.
+                // The spoken label of the value carries the field's name; the dot is its own element.
                 MetadataBoardLabel(
                     text: entry.field.label,
                     leadingInset: PVReorderHandle.width,
-                    topPadding: 6
+                    topPadding: 6,
+                    mark: MetadataBoardMark(entry: entry),
+                    accessibilityIdentifier: "\(accessibilityIdentifierPrefix).\(fieldID)",
+                    nameHidden: true
                 )
-                .accessibilityHidden(true)
                 MetadataBoardTextEditor(
                     accessibilityIdentifierPrefix: accessibilityIdentifierPrefix,
                     entry: entry,
@@ -389,7 +419,10 @@ private struct MetadataBoardInheritedRow: View {
                             // A link is its own element and speaks the same label.
                             .accessibilityLabel(
                                 L10n.Sources.metadataInheritedAccessibility(
-                                    field: entry.field.label, level: level, value: shown
+                                    field: L10n.Sources.metadataRequirementName(
+                                        field: entry.field.label, mark: entry.citationMark
+                                    ),
+                                    level: level, value: shown
                                 )
                             )
                             // Both the label and the editor's caption say where the value comes from.
@@ -400,7 +433,7 @@ private struct MetadataBoardInheritedRow: View {
                         }
                     },
                     restingTrailing: {
-                        MetadataBoardSuggestionDismiss(
+                        MetadataBoardSuggestionTrailing(
                             accessibilityIdentifierPrefix: accessibilityIdentifierPrefix,
                             entry: entry,
                             onDismiss: onDismiss
@@ -621,9 +654,50 @@ private extension View {
     }
 }
 
+/// What a marked row's dot draws and says. Display only: the engine decided the mark
+/// (`CatalogMetadataEntry.citationMark`); this picks the look and the sentence.
+private struct MetadataBoardMark {
+    let style: PVStatusDot.Style
+    let label: LocalizedStringResource
+    let help: String
+    /// The dot's identifier after the row's: `needed` (solid and ring) or `used`.
+    let identifierSuffix: String
+    /// "Or fill in Author" for a flagged field a chain option would also answer; nil otherwise.
+    let chainHint: String?
+
+    init?(entry: CatalogMetadataEntry) {
+        guard let mark = entry.citationMark, let requirement = entry.requirement else { return nil }
+        let names = L10n.CitationFormats.optionNames(requirement.alternatives)
+        switch mark {
+        case .needed:
+            let hint = names.isEmpty ? nil : L10n.Sources.metadataNeededAlternatives(names)
+            let tip = L10n.string(L10n.Sources.metadataNeededTip)
+            style = requirement.alternatives.isEmpty ? .solid(PVColor.danger) : .ring(PVColor.warning)
+            label = L10n.Sources.metadataNeededDot
+            help = hint.map { "\(tip) \($0)." } ?? tip
+            identifierSuffix = "needed"
+            chainHint = hint
+        case .used:
+            style = .quiet
+            label = L10n.Sources.metadataUsedDot
+            if requirement.need == .used {
+                help = L10n.string(L10n.Sources.metadataUsedTip)
+            } else if let inherited = entry.inherited {
+                help = L10n.Sources.metadataAnsweredByLevelTip(level: L10n.CitationFormats.levelName(inherited.level))
+            } else {
+                help = L10n.string(L10n.Sources.metadataAnsweredTip)
+            }
+            identifierSuffix = "used"
+            chainHint = nil
+        }
+    }
+}
+
 /// Label column used by metadata saved / suggestion rows.
 private struct MetadataBoardLabel: View {
     static let width: CGFloat = 132
+    /// The dot rides the first line of the name; the 20pt dot's top sits this far above the line's top.
+    private static let dotTopOffset: CGFloat = -2
 
     let text: String
     /// Leading inset so suggestion labels align with saved-row labels.
@@ -631,6 +705,12 @@ private struct MetadataBoardLabel: View {
     var topPadding: CGFloat = 0
     /// Saved rows use a stronger field name; suggestions stay a muted caption.
     var emphasized: Bool = false
+    /// The status dot drawn in the leading inset; nil draws the inset empty.
+    var mark: MetadataBoardMark?
+    /// The row's identifier; the dot adds `.needed` or `.used`.
+    var accessibilityIdentifier = ""
+    /// The name is spoken elsewhere (an inherited row's value label carries it).
+    var nameHidden = false
 
     var body: some View {
         Text(verbatim: text)
@@ -644,6 +724,14 @@ private struct MetadataBoardLabel: View {
             .frame(width: Self.width, alignment: .leading)
             .padding(.leading, leadingInset)
             .padding(.top, topPadding)
+            .accessibilityHidden(nameHidden)
+            .overlay(alignment: .topLeading) {
+                if let mark {
+                    PVHelpIcon(dot: mark.style, label: mark.label, help: mark.help)
+                        .padding(.top, topPadding + Self.dotTopOffset)
+                        .accessibilityIdentifier("\(accessibilityIdentifier).\(mark.identifierSuffix)")
+                }
+            }
     }
 }
 
