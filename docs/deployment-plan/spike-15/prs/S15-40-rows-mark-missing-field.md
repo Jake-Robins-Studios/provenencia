@@ -1,9 +1,9 @@
 # S15-40 — Source page rows mark a missing citation field
 
-**Status:** Planned
+**Status:** Landed in [#1039](https://github.com/Jake-Robins-Studios/provenencia/pull/1039) (2026-11-29)
 **Spike / slice:** Spike 15 · Slice 9 — Needed fields, unknown and supplied values
 **Map row:** [`../deployment-plan.md`](../deployment-plan.md#pr-map)
-**Brief:** [S15-D21](../design/S15-D21-rows-mark-missing-field.md), board agreed 2026-11-29
+**Brief:** [S15-D21](../design/archive/S15-D21-rows-mark-missing-field.md), board agreed 2026-11-29
 **Board:** agreed 2026-11-29 (user). [Claude Design — Source Detail](https://claude.ai/artifact/443NPNYmGErAmxgV1fBsFK): page *Artifacts*, section "S15-D21 · The mark for a missing citation field" (`d21-1a`, `d21-1b`, `d21-2`, `d21-3`, `d21-4`, `d21-4b`, `d21-5`, `d21-7`); page *Evidence graphs*, same section (`d21-6a`, `d21-6b`). The frames are drawn by `missingMarkEl`, `missingFor` and `listNames` in the board's project/Source.dc.html (read it with the Artifact tool's `read`, `path` "project/Source.dc.html"). Board decision: the mark sits at the **foot of the row's text column** (under an Artifact's graph line; under a graph's ref, counts and description), the space a tall copy-details column leaves empty, not in the copy-details column; a row grows only when its text column is the taller one. A graph's hint is "Opens its metadata". § 6 macOS says what the frames draw
 **Depends on:** S15-39 (landed [#1035](https://github.com/Jake-Robins-Studios/provenencia/pull/1035)), S15-35 (landed [#824](https://github.com/Jake-Robins-Studios/provenencia/pull/824)), S15-11 (landed [#834](https://github.com/Jake-Robins-Studios/provenencia/pull/834)), S15-D21
 **Blocks:** —
@@ -27,6 +27,10 @@
 8. **Docs-only lines in the DoD are part of the PR.** Do not skip them.
 
 ---
+
+## Landed
+
+- The version bump is 0.57.0: `main`'s `VERSION` was already 0.56.0 when the branch was cut.
 
 ## 1. Objective
 
