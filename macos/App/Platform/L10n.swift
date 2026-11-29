@@ -6114,6 +6114,74 @@ enum L10n {
             comment: "VoiceOver hint on the pencil of a metadata row that shows an inherited value"
         )
 
+        static let metadataNeededDot = LocalizedStringResource(
+            "sources.page.metadataNeededDot",
+            defaultValue: "Needed for citation",
+            comment: "Accessibility label of the status dot on an empty metadata row its Source type's citation formats need"
+        )
+
+        static let metadataUsedDot = LocalizedStringResource(
+            "sources.page.metadataUsedDot",
+            defaultValue: "Used in citation",
+            comment: "Accessibility label of the quiet status dot on an empty metadata row its Source type's citation formats use if it is filled, or need and another field answers"
+        )
+
+        static let metadataNeededTip = LocalizedStringResource(
+            "sources.page.metadataNeededTip",
+            defaultValue: "Needed for the citation.",
+            comment: "Explanation of the status dot on an empty metadata row the citation needs and nothing answers"
+        )
+
+        /// The chain hint: "Or fill in Author". Argument is the names of the fields that would also answer, joined by `CitationFormats.missingJoin`.
+        static func metadataNeededAlternatives(_ names: String) -> String {
+            L10n.format(LocalizedStringResource(
+                "sources.page.metadataNeededAlternatives",
+                defaultValue: "Or fill in %@",
+                comment: "Sentence after \"Needed for the citation.\" on a metadata row, and the VoiceOver hint of its input, naming the other fields that would also answer it; the argument is their names joined by \", or \""
+            ), names)
+        }
+
+        /// Argument is the level that holds the value (Source, Artifact or Evidence graph).
+        static func metadataAnsweredByLevelTip(level: String) -> String {
+            L10n.format(LocalizedStringResource(
+                "sources.page.metadataAnsweredByLevelTip",
+                defaultValue: "Needed for the citation. The %@'s value answers it.",
+                comment: "Explanation of the quiet status dot on a metadata row that shows a value its owner inherits and the citation needs; the argument is the level that holds the value (Source, Artifact or Evidence graph)"
+            ), level)
+        }
+
+        static let metadataAnsweredTip = LocalizedStringResource(
+            "sources.page.metadataAnsweredTip",
+            defaultValue: "Needed for the citation. Another field already answers it.",
+            comment: "Explanation of the quiet status dot on an empty metadata row the citation needs and another field answers"
+        )
+
+        static let metadataUsedTip = LocalizedStringResource(
+            "sources.page.metadataUsedTip",
+            defaultValue: "Used in the citation if filled.",
+            comment: "Explanation of the quiet status dot on an empty metadata row the citation uses only if it has a value"
+        )
+
+        /// Spoken name of a metadata row's input: the field label, and what its citation mark says. Arguments are the field label and the mark.
+        static func metadataRequirementName(field: String, mark: CitationMark?) -> String {
+            switch mark {
+            case .needed:
+                L10n.format(LocalizedStringResource(
+                    "sources.page.metadataRequirementNeeded",
+                    defaultValue: "%@, needed for citation",
+                    comment: "VoiceOver label of the input of an empty metadata row the citation needs; the argument is the field label"
+                ), field)
+            case .used:
+                L10n.format(LocalizedStringResource(
+                    "sources.page.metadataRequirementUsed",
+                    defaultValue: "%@, used in citation",
+                    comment: "VoiceOver label of the input of an empty metadata row the citation uses; the argument is the field label"
+                ), field)
+            case nil:
+                field
+            }
+        }
+
         /// Caption under a value that overrides an inherited one. Arguments are the level and the value.
         static func metadataOverrides(level: String, value: String) -> String {
             L10n.format(LocalizedStringResource(
@@ -12972,7 +13040,7 @@ extension L10n {
         static let missingJoin = LocalizedStringResource(
             "citationFormats.missing.join",
             defaultValue: ", or ",
-            comment: "Joins the options of a missing line"
+            comment: "Joins a chain's options wherever they are listed: a missing line, and a metadata row's \"Or fill in\" hint"
         )
 
         static let diagGeneric = LocalizedStringResource(
@@ -13196,28 +13264,41 @@ extension L10n.CitationFormats {
         number.formatted(.number.locale(L10n.formattingLocale))
     }
 
+    /// The name of one option of a chain: its field's label, else its built-in's name, else "".
+    static func optionName(_ option: CatalogCitationOption) -> String {
+        if let field = option.field { return field.label }
+        return option.builtin.map { builtinName($0) } ?? ""
+    }
+
+    /// The names of a chain's options, joined as a missing line joins them, with no level: an
+    /// option with no name and a name already listed are skipped.
+    static func optionNames(_ chain: [CatalogCitationOption]) -> String {
+        var names: [String] = []
+        for option in chain {
+            let name = optionName(option)
+            if !name.isEmpty, !names.contains(name) { names.append(name) }
+        }
+        return names.joined(separator: L10n.string(missingJoin))
+    }
+
     /// The missing line for one needed chain: "Missing: Line on the Evidence graph, or on the Source". An
     /// option with no level (a field read from the nearest level that has it) reads its name alone; one with
     /// a level that has the name of an earlier option with a level reads "on the <level>" alone.
     static func missing(_ chain: [CatalogCitationOption]) -> String {
-        func name(_ option: CatalogCitationOption) -> String {
-            if let field = option.field { return field.label }
-            return option.builtin.map { builtinName($0) } ?? ""
-        }
         var parts: [String] = []
         var namesWithALevel: Set<String> = []
         for option in chain {
-            let optionName = name(option)
+            let name = optionName(option)
             guard let level = option.level else {
-                parts.append(optionName)
+                parts.append(name)
                 continue
             }
             parts.append(
-                namesWithALevel.contains(optionName)
+                namesWithALevel.contains(name)
                     ? missingOptionSameName(level: levelName(level))
-                    : missingOption(name: optionName, level: levelName(level))
+                    : missingOption(name: name, level: levelName(level))
             )
-            namesWithALevel.insert(optionName)
+            namesWithALevel.insert(name)
         }
         guard !parts.isEmpty else { return "" }
         return missingLine(options: parts.joined(separator: L10n.string(missingJoin)))

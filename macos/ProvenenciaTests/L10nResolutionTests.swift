@@ -149,4 +149,32 @@ struct L10nResolutionTests {
         #expect(image != unknown)
         #expect(invalid != unknown)
     }
+
+    @Test func boardRequirementCopy() {
+        let field = { (id: String, label: String) in
+            CatalogCitationOption(level: nil, field: catalogMetadataField(id, label: label), builtin: nil)
+        }
+        let folio = field("folio", "Folio")
+        let pages = field("pages", "Pages")
+        #expect(
+            L10n.Sources.metadataAnsweredByLevelTip(level: "Source")
+                == "Needed for the citation. The Source's value answers it."
+        )
+        #expect(L10n.Sources.metadataRequirementName(field: "Jurisdiction", mark: .needed) == "Jurisdiction, needed for citation")
+        #expect(L10n.Sources.metadataRequirementName(field: "URL", mark: .used) == "URL, used in citation")
+        #expect(L10n.Sources.metadataRequirementName(field: "URL", mark: nil) == "URL")
+        #expect(
+            L10n.Sources.metadataNeededAlternatives(L10n.CitationFormats.optionNames([folio, pages]))
+                == "Or fill in Folio, or Pages"
+        )
+        let neither = CatalogCitationOption(level: nil, field: nil, builtin: nil)
+        #expect(L10n.CitationFormats.optionNames([pages, pages, neither]) == "Pages")
+        #expect(L10n.CitationFormats.optionNames([neither]) == "")
+        #expect(L10n.CitationFormats.optionName(pages) == "Pages")
+        let chain = [
+            CatalogCitationOption(level: .graph, field: catalogMetadataField("line", label: "Line"), builtin: nil),
+            CatalogCitationOption(level: .source, field: catalogMetadataField("line", label: "Line"), builtin: nil),
+        ]
+        #expect(L10n.CitationFormats.missing(chain) == "Missing: Line on the Evidence graph, or on the Source")
+    }
 }
