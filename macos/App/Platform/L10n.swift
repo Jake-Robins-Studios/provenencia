@@ -6114,12 +6114,12 @@ enum L10n {
             comment: "VoiceOver hint on the pencil of a metadata row that shows an inherited value"
         )
 
-        /// The chain hint: "Or fill in Author". Argument is the names of the fields that would also answer, joined by `CitationFormats.missingJoin`.
+        /// VoiceOver hint of a possibly required metadata row's input, naming the other fields that would also answer it; "Or fill in Author". Argument is the names of the fields that would also answer, joined by `CitationFormats.missingJoin`.
         static func metadataNeededAlternatives(_ names: String) -> String {
             L10n.format(LocalizedStringResource(
                 "sources.page.metadataNeededAlternatives",
                 defaultValue: "Or fill in %@",
-                comment: "Sentence after \"Needed for the citation.\" on a metadata row, and the VoiceOver hint of its input, naming the other fields that would also answer it; the argument is their names joined by \", or \""
+                comment: "VoiceOver hint of a possibly required metadata row's input, naming the other fields that would also answer it; the argument is their names joined by \", or \""
             ), names)
         }
 
@@ -6146,6 +6146,16 @@ enum L10n {
             defaultValue: "Optional",
             comment: "Legend item under the type-suggested metadata fields: the small quiet dot on an empty field the citation uses only if it has a value"
         )
+
+        /// The legend's and the spoken name's word for a mark kind.
+        static func metadataMarkName(_ kind: MetadataBoardMarkKind) -> LocalizedStringResource {
+            switch kind {
+            case .required: metadataMarkRequired
+            case .possiblyRequired: metadataMarkPossiblyRequired
+            case .covered: metadataMarkCovered
+            case .optional: metadataMarkOptional
+            }
+        }
 
         /// Spoken label of the legend. Argument is the four item names, in order, joined by commas.
         static func metadataMarksLegend(_ names: String) -> String {

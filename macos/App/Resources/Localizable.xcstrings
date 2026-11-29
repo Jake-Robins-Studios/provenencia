@@ -26238,7 +26238,7 @@
       }
     },
     "sources.page.metadataNeededAlternatives": {
-      "comment": "Sentence after \"Needed for the citation.\" on a metadata row, and the VoiceOver hint of its input, naming the other fields that would also answer it; the argument is their names joined by \", or \"",
+      "comment": "VoiceOver hint of a possibly required metadata row's input, naming the other fields that would also answer it; the argument is their names joined by \", or \"",
       "extractionState": "manual",
       "localizations": {
         "en": {

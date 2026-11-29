@@ -11,7 +11,7 @@ struct PVStatusDot: View {
         /// A 10pt ring with a 2pt line.
         case ring(Color)
         /// A filled 10pt dot with a check in the page's colour, so it never reads as the solid dot without colour.
-        case covered(Color)
+        case checked(Color)
         /// A small 6pt dot in the muted ink.
         case quiet
     }
@@ -22,7 +22,7 @@ struct PVStatusDot: View {
     static let size: CGFloat = 10
     /// The ring's line.
     static let ringLine: CGFloat = 2
-    /// The covered dot's check.
+    /// The checked dot's check.
     static let checkSize: CGFloat = 7
     /// The quiet dot's diameter.
     static let quietSize: CGFloat = 6
@@ -35,7 +35,7 @@ struct PVStatusDot: View {
             Circle()
                 .strokeBorder(color, lineWidth: Self.ringLine)
                 .frame(width: Self.size, height: Self.size)
-        case .covered(let color):
+        case .checked(let color):
             Circle().fill(color)
                 .frame(width: Self.size, height: Self.size)
                 .overlay(PVIcon(.check, size: Self.checkSize).foregroundStyle(PVColor.surfacePage))
@@ -50,7 +50,7 @@ struct PVStatusDot: View {
     HStack(spacing: PVSpacing.space7) {
         PVStatusDot(style: .solid(PVColor.danger))
         PVStatusDot(style: .ring(PVColor.warning))
-        PVStatusDot(style: .covered(PVColor.success))
+        PVStatusDot(style: .checked(PVColor.success))
         PVStatusDot(style: .quiet)
     }
     .padding(PVSpacing.space8)

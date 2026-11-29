@@ -324,8 +324,9 @@ private struct MetadataBoardSuggestionRow: View {
                     MetadataBoardLabel(
                         text: entry.field.label,
                         leadingInset: PVReorderHandle.width,
-                        mark: MetadataBoardMark(entry: entry)
+                        markKind: entry.boardMarkKind
                     )
+                    .accessibilityHidden(true)
                     PVInput(
                         text: $draft,
                         size: .sm,
@@ -338,7 +339,7 @@ private struct MetadataBoardSuggestionRow: View {
                     .accessibilityLabel(
                         L10n.Sources.metadataRequirementName(field: entry.field.label, kind: entry.boardMarkKind)
                     )
-                    .accessibilityHint(MetadataBoardMark(entry: entry)?.chainHint ?? "")
+                    .accessibilityHint(entry.boardChainHint ?? "")
                     .accessibilityIdentifier("\(accessibilityIdentifierPrefix).\(fieldID).value")
 
                     PVButton(
@@ -397,9 +398,9 @@ private struct MetadataBoardInheritedRow: View {
                     text: entry.field.label,
                     leadingInset: PVReorderHandle.width,
                     topPadding: 6,
-                    mark: MetadataBoardMark(entry: entry),
-                    nameHidden: true
+                    markKind: entry.boardMarkKind
                 )
+                .accessibilityHidden(true)
                 MetadataBoardTextEditor(
                     accessibilityIdentifierPrefix: accessibilityIdentifierPrefix,
                     entry: entry,
@@ -662,32 +663,6 @@ private extension View {
     }
 }
 
-/// What a marked row's dot draws. Display only: the engine decided the mark
-/// (`CatalogMetadataEntry.boardMarkKind`); this picks the look and the chain hint.
-private struct MetadataBoardMark {
-    let style: PVStatusDot.Style
-    /// "Or fill in Author" for a flagged field a chain option would also answer; nil otherwise.
-    let chainHint: String?
-
-    init?(entry: CatalogMetadataEntry) {
-        guard let kind = entry.boardMarkKind, let requirement = entry.requirement else { return nil }
-        style = Self.style(of: kind)
-        let names = L10n.CitationFormats.optionNames(requirement.alternatives)
-        chainHint = kind == .possiblyRequired && !names.isEmpty
-            ? L10n.Sources.metadataNeededAlternatives(names) : nil
-    }
-
-    /// The dot a kind draws; the legend draws the same four.
-    static func style(of kind: MetadataBoardMarkKind) -> PVStatusDot.Style {
-        switch kind {
-        case .required: .solid(PVColor.danger)
-        case .possiblyRequired: .ring(PVColor.warning)
-        case .covered: .covered(PVColor.success)
-        case .optional: .quiet
-        }
-    }
-}
-
 /// Label column used by metadata saved / suggestion rows.
 private struct MetadataBoardLabel: View {
     static let width: CGFloat = 132
@@ -700,9 +675,7 @@ private struct MetadataBoardLabel: View {
     /// Saved rows use a stronger field name; suggestions stay a muted caption.
     var emphasized: Bool = false
     /// The status dot drawn in the leading inset; nil draws the inset empty.
-    var mark: MetadataBoardMark?
-    /// The name is spoken elsewhere (an inherited row's value label carries it).
-    var nameHidden = false
+    var markKind: MetadataBoardMarkKind?
 
     private var nameFont: (size: CGFloat, weight: CGFloat) {
         emphasized ? (PVTypeScale.bodySmall, PVFontWeight.semibold) : (PVTypeScale.caption, PVFontWeight.regular)
@@ -722,7 +695,6 @@ private struct MetadataBoardLabel: View {
                 .foregroundStyle(emphasized ? PVColor.textPrimary : PVColor.textMuted)
                 .fixedSize(horizontal: false, vertical: true)
                 .frame(width: Self.width, alignment: .leading)
-                .accessibilityHidden(nameHidden)
         }
         .padding(.top, topPadding)
     }
@@ -730,10 +702,10 @@ private struct MetadataBoardLabel: View {
     @ViewBuilder
     private func dot(xHeight: CGFloat) -> some View {
         Group {
-            if let mark {
+            if let markKind {
                 // A plain mark: no hover, click or focus. The legend under "Suggested by this
                 // type" says what it means, and the input's spoken name says it to VoiceOver.
-                PVStatusDot(style: mark.style)
+                PVStatusDot(style: markKind.dotStyle)
                     .frame(width: Self.dotSquare, height: Self.dotSquare)
                     .accessibilityHidden(true)
                     .padding(.leading, -MetadataBoardSuggestionCardMetrics.horizontalPadding / 2)
@@ -751,20 +723,16 @@ private struct MetadataBoardLabel: View {
 private struct MetadataBoardLegend: View {
     let accessibilityIdentifier: String
 
-    private static let kinds: [(MetadataBoardMarkKind, LocalizedStringResource)] = [
-        (.required, L10n.Sources.metadataMarkRequired),
-        (.possiblyRequired, L10n.Sources.metadataMarkPossiblyRequired),
-        (.covered, L10n.Sources.metadataMarkCovered),
-        (.optional, L10n.Sources.metadataMarkOptional),
-    ]
+    /// The legend dot's square.
+    private static let legendDotSquare: CGFloat = 12
 
     var body: some View {
         PVFlowLayout(spacing: PVSpacing.space7, lineSpacing: PVSpacing.space3) {
-            ForEach(Self.kinds, id: \.0) { kind, label in
+            ForEach(MetadataBoardMarkKind.allCases, id: \.self) { kind in
                 HStack(spacing: PVSpacing.space3) {
-                    PVStatusDot(style: MetadataBoardMark.style(of: kind))
-                        .frame(width: 12, height: 12)
-                    Text(label)
+                    PVStatusDot(style: kind.dotStyle)
+                        .frame(width: Self.legendDotSquare, height: Self.legendDotSquare)
+                    Text(L10n.Sources.metadataMarkName(kind))
                         .font(PVFont.body(size: PVTypeScale.caption, weight: PVFontWeight.regular))
                         .foregroundStyle(PVColor.textMuted)
                         .fixedSize()
@@ -774,7 +742,7 @@ private struct MetadataBoardLegend: View {
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(
             L10n.Sources.metadataMarksLegend(
-                Self.kinds.map { L10n.string($0.1) }.joined(separator: ", ")
+                MetadataBoardMarkKind.allCases.map { L10n.string(L10n.Sources.metadataMarkName($0)) }.joined(separator: ", ")
             )
         )
         .accessibilityIdentifier(accessibilityIdentifier)

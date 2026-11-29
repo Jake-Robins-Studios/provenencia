@@ -110,4 +110,25 @@ struct MetadataRequirementMappingTests {
         #expect(entry(.used, value: "x").boardMarkKind == nil)
         #expect(entry(nil).boardMarkKind == nil)
     }
+
+    @Test func boardChainHintNamesTheAlternativesOfAPossiblyRequiredEntry() {
+        let field = catalogMetadataField("jurisdiction", label: "Jurisdiction")
+        let pages = CatalogCitationOption(level: nil, field: catalogMetadataField("pages", label: "Pages"), builtin: nil)
+        func entry(
+            _ need: CitationNeed?, met: Bool = false, alternatives: [CatalogCitationOption] = [], value: String = ""
+        ) -> CatalogMetadataEntry {
+            catalogMetadataEntry(
+                field, value, suggested: true,
+                requirement: need.map {
+                    CatalogCitationRequirement(need: $0, metElsewhere: met, alternatives: alternatives)
+                }
+            )
+        }
+        #expect(entry(.needed, alternatives: [pages]).boardChainHint == "Or fill in Pages")
+        #expect(entry(.needed).boardChainHint == nil)
+        #expect(entry(.needed, met: true, alternatives: [pages]).boardChainHint == nil)
+        #expect(entry(.used).boardChainHint == nil)
+        #expect(entry(.needed, value: "x", alternatives: [pages]).boardChainHint == nil)
+        #expect(entry(nil).boardChainHint == nil)
+    }
 }
