@@ -35,11 +35,12 @@ struct SourceFields: View {
                 label: L10n.Sources.formDescription,
                 hint: L10n.Sources.formDescriptionHint
             ) {
-                PVInput(
+                PVTextArea(
                     text: $draft.description,
+                    lineLimit: 2...6,
                     focus: PVFieldFocus($focus, equals: .description, in: order)
                 )
-                    .accessibilityIdentifier("\(accessibilityIdentifierPrefix).description")
+                .accessibilityIdentifier("\(accessibilityIdentifierPrefix).description")
             }
             PVField(
                 label: L10n.Sources.formPublishedDate,
@@ -59,7 +60,7 @@ struct SourceFields: View {
 
     private func clearDate() {
         draft.date = .empty()
-        focus = .date
+        FocusClaim.claim($focus, .date)
     }
 
     private var titleField: some View {
