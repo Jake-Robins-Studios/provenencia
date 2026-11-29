@@ -8,7 +8,6 @@ struct SourcePageMissingMark: View {
     let rows: [CatalogMetadataEntry]
     let owner: MetadataOwner
     let ref: String
-    let hint: LocalizedStringResource
     let onOpen: () -> Void
 
     var body: some View {
@@ -30,7 +29,7 @@ struct SourcePageMissingMark: View {
             .truncationMode(.tail)
             .help(title)
             .accessibilityLabel(L10n.Sources.metadataMissingForCitationLabel(names: names, ref: ref))
-            .accessibilityHint(Text(hint))
+            .accessibilityHint(Text(L10n.Sources.metadataMissingForCitationHint))
             .accessibilityIdentifier("sources.page.\(owner.level.rawValue).\(owner.id).missing")
             .frame(maxWidth: .infinity, alignment: .leading)
         }
@@ -51,7 +50,7 @@ struct SourcePageMissingMark: View {
         SourcePageMissingMark(
             rows: [field("jurisdiction", "Jurisdiction")],
             owner: MetadataOwner(level: .artifact, id: "a1"), ref: "ART-7K2QD",
-            hint: L10n.Sources.metadataMissingForCitationHint, onOpen: {}
+            onOpen: {}
         )
         SourcePageMissingMark(
             rows: [
@@ -59,7 +58,7 @@ struct SourcePageMissingMark: View {
                 field("repository", "Repository"), field("page", "Page"),
             ],
             owner: MetadataOwner(level: .artifact, id: "a2"), ref: "ART-7K2QE",
-            hint: L10n.Sources.metadataMissingForCitationHint, onOpen: {}
+            onOpen: {}
         )
         .frame(width: 320)
     }

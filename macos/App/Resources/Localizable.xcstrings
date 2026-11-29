@@ -10269,19 +10269,7 @@
       }
     },
     "sources.page.metadataMissingForCitationHint": {
-      "comment": "VoiceOver hint of the missing-for-citation button on an Artifact row; it opens the Artifact's copy details",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Opens its copy details"
-          }
-        }
-      }
-    },
-    "sources.page.metadataMissingForCitationGraphHint": {
-      "comment": "VoiceOver hint of the missing-for-citation button on an Evidence graph row; it opens the graph's metadata",
+      "comment": "VoiceOver hint of the missing-for-citation button on an Artifact row and on an Evidence graph row; it opens the row's metadata",
       "extractionState": "manual",
       "localizations": {
         "en": {

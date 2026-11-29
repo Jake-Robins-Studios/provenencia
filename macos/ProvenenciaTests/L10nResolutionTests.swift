@@ -158,8 +158,7 @@ struct L10nResolutionTests {
             L10n.Sources.metadataMissingForCitationLabel(names: "Jurisdiction", ref: "ART-7K2QD")
                 == "Missing for citation in ART-7K2QD: Jurisdiction"
         )
-        #expect(L10n.string(L10n.Sources.metadataMissingForCitationHint) == "Opens its copy details")
-        #expect(L10n.string(L10n.Sources.metadataMissingForCitationGraphHint) == "Opens its metadata")
+        #expect(L10n.string(L10n.Sources.metadataMissingForCitationHint) == "Opens its metadata")
     }
 
     @Test func boardRequirementCopy() {

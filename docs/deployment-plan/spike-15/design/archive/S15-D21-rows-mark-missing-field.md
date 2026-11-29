@@ -112,7 +112,7 @@ The board may refine wording; the PR copies what the board shows. *(today)* mark
 | The mark, several fields | "Missing for citation: Jurisdiction, Election, and Repository" (the board's order, joined as the language lists names) |
 | The mark, spoken (Artifact) | "Missing for citation in ART-7K2QD: Jurisdiction" |
 | The mark, spoken (graph) | "Missing for citation in GPH-4M8TX: Jurisdiction" |
-| The mark's spoken hint | "Opens its copy details" (Artifact); "Opens its metadata" (graph) |
+| The mark's spoken hint | "Opens its metadata" (both rows) |
 | More values | "+2 more" *(today)* |
 
 ### 2.2 What this board is not
@@ -145,7 +145,7 @@ The board may refine wording; the PR copies what the board shows. *(today)* mark
 | MM-4 | **Filling clears it.** A row whose board flags nothing has no mark. Saving the field in the sheet removes that row's mark when the sheet saves. Saving a field on the Source's own Metadata section that answers the rows below (Jurisdiction on a census Source) removes the mark from every row it answers at once. Clearing the value brings the mark back. |
 | MM-5 | **Graph rows.** An Evidence graph row whose board flags a field shows the same mark at the foot of its text column, under its ref, counts and description, and it opens the graph form at its metadata. |
 | MM-6 | **The copy-details column is unchanged.** It shows the first four saved values and "+n more", or nothing, as today. The mark never moves the row's thumbnail, copy-details column or actions; a row grows only when its text column is the taller one. |
-| MM-7 | **VoiceOver and keyboard.** The mark is a button: "Missing for citation in ART-7K2QD: Jurisdiction", hint "Opens its copy details"; a graph's names its GPH- ref, hint "Opens its metadata". Tab reaches it after the row's text and before "+n more". The icon is not its own element; a graph row's name, ref, counts and description still read as one element. |
+| MM-7 | **VoiceOver and keyboard.** The mark is a button: "Missing for citation in ART-7K2QD: Jurisdiction", hint "Opens its metadata"; a graph's names its GPH- ref, same hint. Tab reaches it after the row's text and before "+n more". The icon is not its own element; a graph row's name, ref, counts and description still read as one element. |
 | MM-W1 | **Wide.** Nothing moves. The copy-details column is 440pt at Wide as today; the rows and the graph cards keep their Regular arrangement; a resize across 1600pt keeps the scroll. |
 
 ### 4.1 Wide layout

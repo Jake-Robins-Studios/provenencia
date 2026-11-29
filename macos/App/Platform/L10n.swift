@@ -7497,14 +7497,8 @@ enum L10n {
 
         static let metadataMissingForCitationHint = LocalizedStringResource(
             "sources.page.metadataMissingForCitationHint",
-            defaultValue: "Opens its copy details",
-            comment: "VoiceOver hint of the missing-for-citation button on an Artifact row; it opens the Artifact's copy details"
-        )
-
-        static let metadataMissingForCitationGraphHint = LocalizedStringResource(
-            "sources.page.metadataMissingForCitationGraphHint",
             defaultValue: "Opens its metadata",
-            comment: "VoiceOver hint of the missing-for-citation button on an Evidence graph row; it opens the graph's metadata"
+            comment: "VoiceOver hint of the missing-for-citation button on an Artifact row and on an Evidence graph row; it opens the row's metadata"
         )
 
         static let artifactFileNotAttachedTitle = LocalizedStringResource(
