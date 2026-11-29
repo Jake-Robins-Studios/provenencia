@@ -1,7 +1,7 @@
 # Ship log — S15-39 Metadata boards flag needed fields
 
 **Plan:** [`S15-39-boards-flag-needed-fields.md`](S15-39-boards-flag-needed-fields.md) · **Branch:** `s15-39-boards-flag-needed-fields` · **PR:** #1035
-**State:** fixing 4 (user)
+**State:** ready (user to recheck U-1, U-2)
 
 ## Round 0 — implement
 Base `04eb65e`. Head `f9b516c`. Gate PASS (orchestrator's run). Report deviations: `MetadataDraftHost.annotate` also a settable property (the Artifact sheet's owner closure reads its own `created`); `MetadataBoardLabel` takes a private `MetadataBoardMark`; `draftBoardAnnotator` is `@MainActor` (data-race warning); `SourcePageContext.draftParents` new; `dotTopOffset` -2pt unverified; `PVHelpIconTests` pins only the 20pt dot square; kit list in `macos/App/DesignSystem/README.md`. Manual check not run.
@@ -97,6 +97,18 @@ Files: `macos/App/DesignSystem/Components/HelpIcon/PVHelpIcon.swift`, `macos/App
 Do: `PVHelpIcon` stops using the system `.help`. Hovering it opens the same card the click and Space open, after `PVHelpIcon.hoverDelay` *(new, 0.3s)*, and the pointer leaving the icon closes a card that hover opened (a card opened by a click or Space stays until a click, Space or Escape, as today). Use `.onHover` with a cancellable `Task` that sleeps the delay. While a hover-opened card is up, the popup watches no keys (`pvContextMenu(…, options: PVPopupOptions(keysStayInField: true))`), so typing in a field is untouched; a click or Space opening the card keeps today's options. The hit area is a square `contentShape(Rectangle())` over the whole frame, and a dot's frame grows from 20pt to 24pt (`dotFrame`), so a ring's hollow centre and its corners answer too. VoiceOver is unchanged. The icon init gets the same hover behaviour (the Source page's Metadata header help and `SourceFields`), so every help icon reads alike.
 Check: `PVHelpIconTests` updated for the 24pt dot frame and green; scripts/check-pr.sh PASS; manual: hovering any dot, the ring included, opens its card in about a third of a second every time, and moving away closes it; typing in a field while a hover card is open types normally; Tab then Space still opens and closes it.
 
+## Round 3 — fix
+Head `020cdc9`. Gate PASS (orchestrator's run). F-7 and F-8 done. Deviations: the card's padding lives in a private `MetadataBoardSuggestionCardMetrics.horizontalPadding` (the card is generic); `hoverDelay` is a `Duration`; `dotFrame` is internal for its test.
+
+## Round 4 — user (2026-11-29)
+The user doubted F-8's premise (that the native tooltip is slow and inconsistent): it was a guess, not a diagnosis. User: implement it the most idiomatic way, start from SwiftUI's default `.help`, and come back with advice only if the default shows a real problem.
+
+**F-9 — The help icon's hover is SwiftUI's own `.help` again.** `git revert 9840f5a1e` (F-8), and its hover paragraph dropped from the Landed note. F-7 stays: the inline layout also removes the overlay that hung the dot outside its label's frame, a likelier cause of a missing tooltip than `.help` itself.
+
+## Round 4 — fix
+Head `48660b7`. Gate PASS (orchestrator's run). `7cd1929` reverts F-8; `48660b7` corrects the Landed note. `git diff 9840f5a1e~1 HEAD -- macos/App/DesignSystem` is empty. Manual (user): the hover on each dot style.
+
+## Cost
 Plan: 7,693 words (check-plan-docs info line).
 
 | Round | Agent | Model | Tokens |
@@ -112,4 +124,5 @@ Plan: 7,693 words (check-plan-docs info line).
 | 2 | UX | opus | 39k |
 | 2 | implementer fix | sonnet | 85k |
 | 3 | implementer fix | sonnet | 100k |
-| | **Total** | | **1,067k** |
+| 4 | implementer fix | sonnet | 77k |
+| | **Total** | | **1,144k** |
