@@ -250,9 +250,15 @@ private struct MetadataBoardSuggestionCard<Content: View>: View {
         PVCard(border: .dashed, cornerRadius: PVRadius.sm) {
             content()
                 .padding(.vertical, PVSpacing.space4)
-                .padding(.horizontal, PVSpacing.space5)
+                .padding(.horizontal, MetadataBoardSuggestionCardMetrics.horizontalPadding)
         }
     }
+}
+
+/// The suggestion card's side inset, which the label's dot reads to sit midway between the dashed
+/// edge and the name (a generic card's static is not reachable without its argument).
+private enum MetadataBoardSuggestionCardMetrics {
+    static let horizontalPadding: CGFloat = PVSpacing.space5
 }
 
 /// The ✕ that dismisses a suggested row, quick-add or inherited.
@@ -696,9 +702,6 @@ private struct MetadataBoardMark {
 /// Label column used by metadata saved / suggestion rows.
 private struct MetadataBoardLabel: View {
     static let width: CGFloat = 132
-    /// The dot rides the first line of the name; the 20pt dot's top sits this far above the line's top.
-    private static let dotTopOffset: CGFloat = -2
-
     let text: String
     /// Leading inset so suggestion labels align with saved-row labels.
     var leadingInset: CGFloat = 0
@@ -712,26 +715,42 @@ private struct MetadataBoardLabel: View {
     /// The name is spoken elsewhere (an inherited row's value label carries it).
     var nameHidden = false
 
+    private var nameFont: (size: CGFloat, weight: CGFloat) {
+        emphasized ? (PVTypeScale.bodySmall, PVFontWeight.semibold) : (PVTypeScale.caption, PVFontWeight.regular)
+    }
+
     var body: some View {
-        Text(verbatim: text)
-            .font(
-                emphasized
-                    ? PVFont.body(size: PVTypeScale.bodySmall, weight: PVFontWeight.semibold)
-                    : PVFont.body(size: PVTypeScale.caption)
-            )
-            .foregroundStyle(emphasized ? PVColor.textPrimary : PVColor.textMuted)
-            .fixedSize(horizontal: false, vertical: true)
-            .frame(width: Self.width, alignment: .leading)
-            .padding(.leading, leadingInset)
-            .padding(.top, topPadding)
-            .accessibilityHidden(nameHidden)
-            .overlay(alignment: .topLeading) {
-                if let mark {
-                    PVHelpIcon(dot: mark.style, label: mark.label, help: mark.help)
-                        .padding(.top, topPadding + Self.dotTopOffset)
-                        .accessibilityIdentifier("\(accessibilityIdentifier).\(mark.identifierSuffix)")
-                }
+        let font = nameFont
+        // The dot sits in the leading inset on the name's first line: its centre at the name's
+        // x-height middle, the place a bullet sits, so a wrapped name keeps it on line one. It is
+        // shifted left so its centre is as far from the card's dashed edge as from the name.
+        HStack(alignment: .firstTextBaseline, spacing: 0) {
+            if leadingInset > 0 {
+                dot(xHeight: PVFont.nsBody(size: font.size, weight: font.weight).xHeight)
             }
+            Text(verbatim: text)
+                .font(PVFont.body(size: font.size, weight: font.weight))
+                .foregroundStyle(emphasized ? PVColor.textPrimary : PVColor.textMuted)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(width: Self.width, alignment: .leading)
+                .accessibilityHidden(nameHidden)
+        }
+        .padding(.top, topPadding)
+    }
+
+    @ViewBuilder
+    private func dot(xHeight: CGFloat) -> some View {
+        Group {
+            if let mark {
+                PVHelpIcon(dot: mark.style, label: mark.label, help: mark.help)
+                    .offset(x: -MetadataBoardSuggestionCardMetrics.horizontalPadding / 2)
+                    .accessibilityIdentifier("\(accessibilityIdentifier).\(mark.identifierSuffix)")
+            } else {
+                Color.clear
+            }
+        }
+        .frame(width: leadingInset)
+        .alignmentGuide(.firstTextBaseline) { d in d[VerticalAlignment.center] + xHeight / 2 }
     }
 }
 
