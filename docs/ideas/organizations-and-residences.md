@@ -5,7 +5,8 @@
 ## The model in brief
 
 - **An organization is a Subject type**, beside `person`, `event` and `place`. A **household is a type of organization**: the people living under one roof. It is not a family. Family is kinship, which already exists.
-- **People belong to an organization through a membership**: a person-to-organization link with a role (head, wife, son, boarder, servant, member, soldier, …) and its own dates.
+- **People belong to an organization through a membership**: a person-to-organization link with a role (head, wife, son, boarder, member, private, employee, …) and its own dates. Clubs, lodges, the military, employers and legislatures all use it. Employment is a membership, not an event.
+- **Memberships are open-ended records.** Only households have rules; every other membership is evidence the app records and shows, nothing more.
 - **Organizations reach places only through typed events**, as people do. A household at a house is a `residence` event with the household as participant. There is no bare organization-to-place link.
 - **Places are physical.** A Place is a building, a farm, a town. A seeded **`place_type`** says which, and a seeded **`address`** holds a street address or lot.
 - **A person may also have their own residence events,** and often will: a phone book, an obituary, someone living alone. Several entry shapes are valid. One derived reader answers "where did this person live, and with whom", whichever shape the evidence came in.
@@ -17,7 +18,7 @@ Many records name a body a person belonged to, served or passed through: a paris
 
 **Shape:**
 
-- **Properties.** A name (text, multiple, like `toponym`), a period (`start_date` / `end_date`, as on a Place), an `organization_type` term (household, congregation, regiment, employer, school, lodge, …), and for a religious body a `religion` term from S11-48, so "all Catholics" still counts people recorded only through a congregation.
+- **Properties.** A name (text, multiple, like `toponym`), a period (`start_date` / `end_date`, as on a Place), an `organization_type` term (household, congregation, regiment, employer, school, lodge, …), and any Property the researcher adds.
 - **Structure like places.** Organizations have the same shape as places: a period, "part of" (parish → diocese → church; company → battalion → regiment) and "succeeded by" (Methodist Church of Canada → United Church of Canada, 1925). An `organization_relationship` bridge copies `place_relationship` and its `part_of` / `succeeded_by` terms.
 - **People link through a membership with a graded role.** The role says how strong the link is: `affiliated` (a census says so), `member`, `baptized`, `communicant`, `employee`, `student`, `soldier`, `clergy`, `officer`, and for a household `head`, `wife`, `husband`, `son`, `daughter`, `boarder`, `lodger`, `servant`. The Source decides the role, so "R.C." on a census never claims membership. Whether the person practised is a Conclusion the researcher argues. A membership carries `start_date`, `end_date` and `as_of`, as an event does.
 
@@ -29,7 +30,7 @@ This also answers the old "building or body" question: the congregation is the o
 
 ### Organizations participate in events (decided)
 
-An event's participant may be an organization as well as a person: the household resided, the regiment enlisted him, the congregation held the baptism. It's new infrastructure, but there's nothing semantically wrong with it. It's registry data in `connectrules`: either the participation bridge's person endpoint also accepts an organization, or organizations get a participation bridge of their own (open question 1).
+An event's participant may be an organization as well as a person: the household resided at a house, the regiment fought at Vimy, the company opened a mill, the congregation built a church. These are the organization's own events, at the organization's level. An individual's employment or enlistment is a membership, not an event with the organization as participant (decided, 2026-11-29). It's new infrastructure, but there's nothing semantically wrong with it. It's registry data in `connectrules`: either the participation bridge's person endpoint also accepts an organization, or organizations get a participation bridge of their own (open question 1).
 
 ### Participation passes to members only where the registry says so (decided)
 
@@ -39,9 +40,31 @@ If three people are members and the organization takes part in an event, did all
 - **Passed-through participations are derived and shown as implied,** like the spouses and parents `core/kinship` derives from marriages and births. They are never stored as if a record said them.
 - **Dates.** Pass the participation to every member, and show each member's own membership dates beside it. There's no overlap test, because most dates are single `as_of` days that never prove an overlap. When both the membership and the event have closed dates, narrow to where they meet; never widen. The life bounds below still apply.
 
+## Memberships are open-ended records (decided, 2026-11-29)
+
+Organizations are limitless, and so are the ways people relate to them. The model doesn't try to capture them all. It's an open system the researcher extends however they want: "here's evidence this person was affiliated with this organization, at this time, in this role." The app records it and shows it as a line on the person's and the organization's pages, and that's all.
+
+- **No inferred logic, except for households.** The household is the one organization type the app reasons about, to derive shared residence. For every other type, nothing is passed to members, rolled up or matched on.
+- **No membership up the `part_of` chain.** Membership in B Company doesn't imply membership in the regiment. Record what the evidence says. `part_of` and `succeeded_by` between organizations describe the organizations, not their members.
+- **Organization types and roles are open term vocabularies.** A small seed; researchers add their own. No rule keys on an organization type except `household`, so there's no type-driven role scoping to build. A picker may later order roles by what's been used with that type, but nothing restricts them.
+- **A membership carries a role and dates.** `start_date`, `end_date` and `as_of`, as an event does. Anything else a record gives (a Masonic degree, a service number, a constituency) is a Property the researcher adds.
+- **A change of role can be a new membership.** A private who became a sergeant can be two memberships, each with its own dates, since a record usually attests one role at one time. That's a convention for the user docs, not a rule.
+- **Little UI.** Memberships appear on the Person page and the Organization page. There are no dedicated views beyond the organization's own list and detail.
+
+### Employment is a membership (decided, 2026-11-29)
+
+An employment is a membership in the employer, in a role (`employee`, `clerk`, `foreman`, `owner`, `partner`). The `employment` event type isn't seeded and won't be: an employment event on its own adds nothing, and a trade or skill is already the person's `occupation` Property. An event with a company as participant is a company-level event (it opened a mill, it merged), never an individual's job.
+
+- **Drop the employment idea.** [`properties-and-terms.md`](properties-and-terms.md) "Seed an Employment event type" is withdrawn, and `employment` leaves the [`seeded-vocabulary.md`](../seeded-vocabulary.md) §3.4 horizon list when this ships.
+- **Reword `occupation`.** Its description (`subjectvocab` registry and [`seeded-vocabulary.md`](../seeded-vocabulary.md) §3.2) says "a job held at a place for a span is an employment event". It becomes "a job held for a span is a membership in the employer". The Properties page copy that steers employment to an event changes with it.
+
+### Elected office is a membership
+
+A member of parliament is a member of the House of Commons, in the role `member`, dated for the term served. Offices within a body (Speaker, minister, mayor, reeve, churchwarden, Worshipful Master) are roles in the organization that holds them. Party is a separate membership in the party, since seat and party change independently. The constituency, if the researcher wants it, is a Property they add to the membership. An election can be recorded as an event with the person as a `candidate`. Nothing here is seeded beyond the organization types and a few roles.
+
 ## Households
 
-A household is an `organization` with `organization_type` = `household`. Membership roles cover family members, boarders and servants alike. Whether "lived together" includes the boarders is a view's choice, made by role.
+A household is an `organization` with `organization_type` = `household`, the one organization type with rules attached. Membership roles cover family members, boarders and servants alike. Whether "lived together" includes the boarders is a view's choice, made by role.
 
 - **Boundaries are the researcher's judgment.** A household is a mushy idea, and the app doesn't prescribe it. Most often it's one chapter of a family: a couple marries and sets up house, the children arrive and leave, the empty nesters downsize and that's a new household. The tools: start a household, end a membership, start a new one, and optionally link the old and new households with `succeeded_by`.
 - **A household that moves stays one household.** It gets a new residence event at the new Place.
@@ -147,13 +170,12 @@ Each needs a Claude Design brief at planning ([`add-design-brief`](../../.agents
 1. **Organization participation's shape.** Whether the participation bridge's person endpoint also accepts an organization, or organizations get their own participation bridge. Both are `connectrules` registry data.
 2. **A person's residence beside their household's.** When a phone book says "John at 12 Mill Street" and the researcher has concluded John was in the Smith household living there: is John's residence evidence of the household's residence (an Identity Claim onto it), or a separate fact the derived view lines up?
 3. **Memberships and lifespan.** Whether a closed membership date counts toward a person's derived lifespan, as a closed `as_of` does.
-4. **The seeded term lists.** `organization_type`, household membership roles, and `place_type`. For `place_type`: country, state, province, region, county, township, city, town, village, parish, and a term for a house or farmstead (`dwelling`).
+4. **The seeded `place_type` list.** country, state, province, region, county, township, city, town, village, parish, and a term for a house or farmstead (`dwelling`).
 5. **Neighbouring place types in matching.** Whether town and city, or village and parish, conflict or compare as unknown.
 6. **`address` cardinality, structure and matching.** One value, or *multiple* (like `toponym`) for a renumbered house or a renamed street. Plain text, or parts (number, street, lot, concession). A knob beside `subject.Weights.place.toponym`.
-7. **Denominations: terms or organizations** (from 2026-10-25). S11-48 makes a denomination a term. If organizations land, is "Roman Catholic Church" also an organization at the top of a part-of chain, and does the `religion` term point at it, or stay a plain classification? Keeping both means two paths to "all Catholics".
-8. **Term hierarchy** (from 2026-10-25). Wesleyan, Primitive and Episcopal Methodist are all Methodist. A part-of chain of organizations answers that; so would a broader-than link between terms ([`properties-and-terms.md`](properties-and-terms.md)). Pick one.
-9. **A shared organization in matching** (from 2026-10-25). Whether the same congregation, employer or household counts as evidence in Promote, and how much ([`matching-model.md`](../matching-model.md)).
-10. **A gazetteer-style service for organizations** (from 2026-10-25). A lookup for well-known bodies (dioceses, regiments) as [`place-gazetteer-service.md`](place-gazetteer-service.md) proposes for places.
+7. **The seeded lists.** A small starting set of organization types (household, congregation, lodge, club, regiment, company, school, legislature, party) and roles. Researchers extend both.
+
+**Descoped** (2026-11-29, from the 2026-10-25 idea): denominations as organizations versus terms, term hierarchy (Wesleyan Methodist under Methodist), a shared organization as matching evidence, and a gazetteer-style service for organizations. They all assume the app reasons about organizations, which it won't, beyond households.
 
 ## Alternatives considered
 
@@ -166,12 +188,12 @@ Each needs a Claude Design brief at planning ([`add-design-brief`](../../.agents
 
 ## What it would touch
 
-- **Seed:** `subjectvocab` types, Properties, bindings and terms; `connectrules` for the membership, `organization_relationship` and organization participation; new ref prefixes ([`seeded-vocabulary.md`](../seeded-vocabulary.md) §3.1); drop `census`.
+- **Seed:** `subjectvocab` types, Properties, bindings and terms; `connectrules` for the membership, `organization_relationship` and organization participation; new ref prefixes ([`seeded-vocabulary.md`](../seeded-vocabulary.md) §3.1); drop `census`; reword `occupation`.
 - **Migrations:** the pass-to-members and may-follow-death term flags.
-- **Go:** the derived "where and with whom" reader and its cache entry; life bounds as a shared rule; matching knobs for `place_type` and organizations.
-- **Swift:** a `subject_organization` mark and asset, an Organizations list and detail as a workspace place, composer support, and entry shortcuts ([`add-workspace-place`](../../.agents/skills/add-workspace-place/SKILL.md), [`add-ui-component`](../../.agents/skills/add-ui-component/SKILL.md)), each behind a design brief.
+- **Go:** the derived "where and with whom" reader and its cache entry; life bounds as a shared rule; the `place_type` matching knob.
+- **Swift:** a `subject_organization` mark and asset, an Organizations list and detail as a workspace place, memberships on the Person page, composer support, and the household entry shortcuts ([`add-workspace-place`](../../.agents/skills/add-workspace-place/SKILL.md), [`add-ui-component`](../../.agents/skills/add-ui-component/SKILL.md)), each behind a design brief.
 - **Conclusions:** an Organization canonical entity and its reconciliation, like Place.
 
 ## Order
 
-`place_type` and `address` can land first, since nothing depends on households. Working labels ([`handle-labels.md`](handle-labels.md)) are independent. Organizations, memberships, organization participation and the derived reader ship together, with dropping the `census` term.
+`place_type` and `address` can land first, since nothing depends on households. Working labels ([`handle-labels.md`](handle-labels.md)) are independent. Organizations, memberships, organization participation and the derived reader ship together, with dropping the `census` term and rewording `occupation`.
