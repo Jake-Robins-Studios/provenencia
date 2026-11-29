@@ -82,7 +82,7 @@ final class CitationMetadataSheetModel {
                 transcriptionNote: citation.transcriptionNote,
                 metadata: draft
             )
-            host.markSaved(rows)
+            board.markSaved(rows, on: host)
             context.applyWrite(effects)
             onSaved()
             return true

@@ -190,7 +190,6 @@ final class SourceGraphFormModel {
         let description = draft.description.trimmingCharacters(in: .whitespacesAndNewlines)
         let metadata = host.draft
         do {
-            var storedRows: [CatalogMetadataEntry] = []
             switch mode {
             case .create:
                 let (graph, rows, effects) = try await context.store.createEvidenceGraph(
@@ -202,7 +201,7 @@ final class SourceGraphFormModel {
                     artifactIDs: checkedArtifactIDs,
                     metadata: metadata
                 )
-                storedRows = rows
+                if metadata != nil { board.markSaved(rows, on: host) }
                 context.applySavedMetadata(rows, owner: MetadataOwner(level: .graph, id: graph.id), effects: effects)
                 context.session.toasts.add(
                     tone: .success,
@@ -220,10 +219,9 @@ final class SourceGraphFormModel {
                     artifactIDs: checkedArtifactIDs,
                     metadata: metadata
                 )
-                storedRows = rows
+                if metadata != nil { board.markSaved(rows, on: host) }
                 context.applySavedMetadata(rows, owner: MetadataOwner(level: .graph, id: graph.id), effects: effects)
             }
-            if metadata != nil { host.markSaved(storedRows) }
             return true
         } catch {
             if board.showRefusal(error) { return false }

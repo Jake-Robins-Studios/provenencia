@@ -115,6 +115,14 @@ final class MetadataBoardModel {
         if old != new { resetDrafts() }
     }
 
+    /// A draft host's owner wrote `rows` (what the engine stored, with the marks it settled): the
+    /// host shows them, and the board's buffers read them. Every replacement of a draft host's rows
+    /// goes through here, so the buffers never keep the text a row held before the write.
+    func markSaved(_ rows: [CatalogMetadataEntry], on host: MetadataDraftHost) {
+        host.markSaved(rows)
+        syncDrafts()
+    }
+
     private func syncDrafts() {
         for e in entries where drafts[e.field.id] == nil || e.hasValue {
             drafts[e.field.id] = e.valueText

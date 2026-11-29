@@ -2814,8 +2814,8 @@ public nonisolated struct Provenencia_Engine_V1_SetSourceDateRequest: Sendable {
   /// Clears the value of `date`. Subsequent reads from it will return its default value.
   public mutating func clearDate() {self._date = nil}
 
-  /// Absent is no mark, and clears a stored one. Unknown needs no date;
-  /// supplied needs one.
+  /// Absent is no mark, and clears a stored one. The store settles it against
+  /// the date (valuemark.Settle).
   public var mark: Provenencia_Engine_V1_ValueMark {
     get {_mark ?? Provenencia_Engine_V1_ValueMark()}
     set {_mark = newValue}

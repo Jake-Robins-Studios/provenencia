@@ -41,6 +41,24 @@ struct MetadataBoardModelTests {
         #expect(host.calls.contains(.set("film", "7", nil)))
     }
 
+    /// A draft host's rows replaced after a write: the board's buffers read the stored text, not the old one.
+    @Test func markSavedRefreshesTheBuffers() {
+        let provider = catalogMetadataField("provider", label: "Provider")
+        let host = MetadataDraftHost(
+            entries: [catalogMetadataEntry(provider, "Ancestry", mark: .unknown)], fields: [provider]
+        )
+        let board = MetadataBoardModel(host: host)
+        board.resetDrafts()
+        board.drafts["provider"] = "Ancestors"
+        board.resetDrafts()
+        #expect(board.drafts["provider"] == "Ancestry")
+
+        board.markSaved([catalogMetadataEntry(provider, "FamilySearch")], on: host)
+
+        #expect(board.drafts["provider"] == "FamilySearch")
+        #expect(host.entries.first?.mark == nil)
+    }
+
     @Test func reorderFailureRevertsAndShowsFailure() async {
         let a = catalogMetadataEntry(catalogMetadataField("f-a", label: "A"), "1", order: 0)
         let b = catalogMetadataEntry(catalogMetadataField("f-b", label: "B"), "2", order: 1)
