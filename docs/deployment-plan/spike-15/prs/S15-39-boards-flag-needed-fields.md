@@ -36,11 +36,10 @@
 - `MetadataBoardLabel` takes one private `MetadataBoardMark` (the dot's style, label, help, identifier suffix and chain hint, built from the entry by `MetadataBoardMark(entry:)`) in place of `mark` and `requirement` as two parameters (§ 6 macOS).
 - `GenealogyStore.draftBoardAnnotator` is `@MainActor` (its closure captures the `@MainActor` owner closure).
 - `SourcePageContext.draftParents` (STEP-5) holds the `[source]` parents both Add forms and the sheets' re-reads share.
-- `PVHelpIconTests` checks only that a dot is a 24pt square (`PVHelpIcon.dotFrame`, 20pt until round 3) for each style and that the icon is square; the icon's absolute size is not pinned. The kit list entry is in `macos/App/DesignSystem/README.md` (the table), and `PVStatusDot` is named in `docs/design-system-layers.md`'s kit examples.
+- `PVHelpIconTests` checks only that a dot is a 20pt square for each style and that the icon is square; the icon's absolute size is not pinned. The kit list entry is in `macos/App/DesignSystem/README.md` (the table), and `PVStatusDot` is named in `docs/design-system-layers.md`'s kit examples.
 - The Artifact sheet's T-7 reaches "an Artifact create whose first Save failed later" through a refused file (the Artifact is made, the file refused).
 - The manual check (section 10) was not run by the implementer; the dot's placement against a wrapped name and the quiet dot's contrast in both themes were not seen.
 - The dot has no `dotTopOffset` and is not an overlay (round 3): `MetadataBoardLabel` is an `HStack(alignment: .firstTextBaseline, spacing: 0)` of a `leadingInset`-wide slot and the name, and the dot's `.firstTextBaseline` guide puts its centre at the name font's x-height middle, so it sits level with a one-line name and on a wrapped name's first line. The slot shifts the dot left by half the card's side inset (`MetadataBoardSuggestionCardMetrics.horizontalPadding`, 12pt, which the card now pads with), so its centre is 16pt from the dashed edge and 16pt from the name.
-- `PVHelpIcon` no longer uses the system `.help` (round 3): hovering opens its card after `PVHelpIcon.hoverDelay` (0.3s) and the pointer leaving closes a card that hover opened, which watches no keys (`keysStayInField`); a click or Space opens it as before. Its hit area is the whole square frame, and a dot's frame is 24pt.
 
 ## 1. Objective
 
