@@ -1,7 +1,7 @@
 # Ship log — S15-39 Metadata boards flag needed fields
 
 **Plan:** [`S15-39-boards-flag-needed-fields.md`](S15-39-boards-flag-needed-fields.md) · **Branch:** `s15-39-boards-flag-needed-fields` · **PR:** #1035
-**State:** ready (user to check the legend and marks)
+**State:** fixing 8
 
 ## Round 0 — implement
 Base `04eb65e`. Head `f9b516c`. Gate PASS (orchestrator's run). Report deviations: `MetadataDraftHost.annotate` also a settable property (the Artifact sheet's owner closure reads its own `created`); `MetadataBoardLabel` takes a private `MetadataBoardMark`; `draftBoardAnnotator` is `@MainActor` (data-race warning); `SourcePageContext.draftParents` new; `dotTopOffset` -2pt unverified; `PVHelpIconTests` pins only the 20pt dot square; kit list in `macos/App/DesignSystem/README.md`. Manual check not run.
@@ -161,6 +161,51 @@ Check: `git grep -n "metadataNeededTip\|metadataUsedDot\|metadataNeededDot\|\.he
 ## Round 7 — fix
 Head `878b557`. Gate PASS (orchestrator's run). F-12 done: the four kinds (`MetadataBoardMarkKind`), `PVStatusDot.covered`, plain hidden dots, `MetadataBoardLegend` under "Suggested by this type", and the new copy, with the old strings deleted; the map rule rewritten; the idea file deleted. The orchestrator read the diff against the fix plan: it matches. Deviation: `MetadataBoardLabel` lost its `accessibilityIdentifier` parameter, which only the dot's identifier read. Manual (user): the legend on marked boards only, the green check, no tooltip, Tab from input to input.
 
+## Round 8 — review (user-requested, 2026-11-29)
+The user asked for a step-back review after the course correction (rounds 3–7). Reviewers: MNT only (dead code and structure). Scope `bc31ee724...545f6804c`, with the whole PR read at head.
+
+| ID | Lens | Severity | Title | Decision | Evidence / reason |
+| --- | --- | --- | --- | --- | --- |
+| MNT-1 | MNT | major | Guides, map row, completed.md and the plan still describe the focusable tooltip dot and `PVHelpIcon(dot:)` | Fix now → F-13 | verified: `docs/design-system-layers.md:140`, `completed.md:5`, map row 158 |
+| MNT-2 | MNT | major | A kind is mapped in three places; the legend's hand list is not exhaustive and `allCases` is unused | Fix now → F-14 | verified: `MetadataBoardLegend.kinds`; no `allCases` reader |
+| MNT-3 | MNT | major | `MetadataBoardMark` is left over from the tooltip design | Fix now → F-14 | verified: two fields with different readers, built twice per row |
+| MNT-4 | MNT | minor | `nameHidden` now hides the whole label | Fix now → F-14 | verified: the base hid the whole label; the dot is always hidden |
+| UX-4 | UX | minor | The suggestion row's label Text reads before the input's spoken name (logged in round 1, routed from MNT's Outside my lens) | Fix now → F-14 | the input says the name and status; rides with MNT-4 |
+| MNT-5 | MNT | minor | `metadataNeededAlternatives`'s translator comment names a deleted sentence | Fix now → F-14 | verified: `metadataNeededTip` is gone |
+| MNT-6 | MNT | minor | Kit style `PVStatusDot.Style.covered` is named after the board's word | Fix now → F-14 | the other kit styles name their look |
+
+Nits (logged): `MNT-7 · PVHelpIconTests.swift:13 · the file came with this PR for the dot frames; its one test checks icon behavior from before the PR` (fixed in F-14) · `MNT-8 · MetadataBoardView.swift:766 · the legend's literal 12 frame` (fixed in F-14) · `MNT-9 · MetadataBoardMarkKind.swift:6 · CaseIterable unused until MNT-2` (fixed by F-14)
+
+### Fix plan 8
+
+**F-13 — Docs describe the plain marks and the legend** (from MNT-1)
+Files: `docs/design-system-layers.md` (line 140), `docs/deployment-plan/spike-15/completed.md` (the S15-39 paragraph), `docs/deployment-plan/spike-15/deployment-plan.md` (S15-39 map row, line 158), `docs/deployment-plan/spike-15/design/README.md` (line 34), the plan `S15-39-boards-flag-needed-fields.md`.
+Do:
+- Layers guide: drop "(drawn through `PVHelpIcon(dot:)`)".
+- `completed.md`: rewrite the S15-39 paragraph. Four plain marks: required (red dot), possibly required (yellow ring), covered (green dot with a check), optional (small grey dot). No hover, click or focus. A legend under "Suggested by this type" on boards with a mark. Inputs speak "required / possibly required / required … covered / optional" names. No `PVHelpIcon(dot:)`.
+- Map row and design README: wherever they say the status dots open from the keyboard, say they are plain marks with a legend.
+- Plan: correct the Landed bullets. `PVHelpIcon` has one init, taking `PVCopy`. `MetadataBoardMark` is gone (F-14). Extend the D-11/AC-3.4 bullet: the change (user, 2026-11-29) also replaces AC-3.1/3.2's spoken text, D-7's `mark: CitationMark?` (now `kind: MetadataBoardMarkKind?`), T-5's strings, and manual check 7's Tab-to-the-dot step. Leave the body's Decisions as written; the Landed note is where the change is recorded.
+Check: `git grep -n "PVHelpIcon(dot" docs macos` prints only ship-log and review-log lines; `python3 scripts/check-plan-docs.py docs/deployment-plan/spike-15/prs/S15-39-boards-flag-needed-fields.md` reports no errors.
+
+**F-14 — One kind, exhaustive mappings, no leftover types** (from MNT-2, MNT-3, MNT-4, UX-4, MNT-5, MNT-6, MNT-7, MNT-8)
+Files: `macos/App/Features/MetadataBoard/MetadataBoardMarkKind.swift`, `macos/App/Features/MetadataBoard/MetadataBoardView.swift`, `macos/App/DesignSystem/Components/StatusDot/PVStatusDot.swift`, `macos/App/DesignSystem/README.md` (StatusDot row), `macos/App/Platform/L10n.swift`, `macos/App/Resources/Localizable.xcstrings`, `macos/ProvenenciaTests/PVHelpIconTests.swift`, `macos/ProvenenciaTests/MetadataRequirementMappingTests.swift`, `macos/ProvenenciaTests/L10nResolutionTests.swift`. Skills: `add-localized-string`, `add-swift-test`.
+Failing test first: `MetadataRequirementMappingTests` — `entry.boardChainHint` is "Or fill in Pages" for a possibly required entry whose alternative is Pages, and nil for required, covered, optional and unmarked entries. `L10nResolutionTests` — `L10n.Sources.metadataMarkName(_:)` gives Required, Possibly required, Covered, Optional.
+Do:
+- Kit: rename `PVStatusDot.Style.covered(Color)` to `.checked(Color)`; update its doc comment, the preview and the DesignSystem README row.
+- In `MetadataBoardMarkKind.swift`:
+  - add `extension MetadataBoardMarkKind { var dotStyle: PVStatusDot.Style }`, an exhaustive switch: `.solid(PVColor.danger)`, `.ring(PVColor.warning)`, `.checked(PVColor.success)`, `.quiet`;
+  - add `extension CatalogMetadataEntry { var boardChainHint: String? }`: `L10n.Sources.metadataNeededAlternatives(names)` for `.possiblyRequired` with names, else nil;
+  - keep `CaseIterable`, which the legend now reads.
+- In `L10n.swift`: add `L10n.Sources.metadataMarkName(_ kind: MetadataBoardMarkKind) -> LocalizedStringResource`, an exhaustive switch returning the four existing `metadataMark*` resources, beside `metadataRequirementName(field:kind:)`. Fix `metadataNeededAlternatives`'s comment in both files: "VoiceOver hint of a possibly required metadata row's input, naming the other fields that would also answer it; …" (keep the argument's description).
+- In `MetadataBoardView.swift`:
+  - delete `MetadataBoardMark`;
+  - `MetadataBoardLabel.mark` becomes `markKind: MetadataBoardMarkKind?`, drawing `markKind.dotStyle`;
+  - the suggestion input's hint reads `entry.boardChainHint ?? ""`;
+  - `MetadataBoardLegend` iterates `MetadataBoardMarkKind.allCases` with `.dotStyle` and `metadataMarkName`, and builds its spoken label from the same; its 12pt square becomes a named constant `legendDotSquare`.
+  - Drop `MetadataBoardLabel.nameHidden`. Both the suggestion row and the inherited row put `.accessibilityHidden(true)` on their `MetadataBoardLabel`, because the input's or the value's spoken name already says the field and its status.
+- Delete `macos/ProvenenciaTests/PVHelpIconTests.swift`. This PR added it for the dot frames; its remaining test checks icon behavior that predates the PR.
+Check: `git grep -n "MetadataBoardMark\b\|nameHidden\|\.covered(\|PVHelpIconTests" macos` prints nothing; scripts/check-pr.sh PASS. Manual (user): the board looks the same as round 7; VoiceOver reads each suggestion row once, as the input's name.
+
 ## Cost
 Plan: 7,693 words (check-plan-docs info line).
 
@@ -181,4 +226,5 @@ Plan: 7,693 words (check-plan-docs info line).
 | 5 | implementer fix | sonnet | 83k |
 | 6 | implementer fix | sonnet | 73k |
 | 7 | implementer fix | sonnet | 116k |
-| | **Total** | | **1,416k** |
+| 8 | MNT | opus | 79k |
+| | **Total** | | **1,495k** |
