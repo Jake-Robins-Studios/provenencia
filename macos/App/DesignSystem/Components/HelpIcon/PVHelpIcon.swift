@@ -12,7 +12,7 @@ struct PVHelpIcon: View {
     }
 
     private let glyph: Glyph
-    private let label: LocalizedStringResource
+    private let label: String
     private let help: String
     private let cardEdge: HorizontalEdge
 
@@ -34,28 +34,28 @@ struct PVHelpIcon: View {
     /// `.leading` opens the card rightward, `.trailing` leftward.
     init(
         icon: PVSymbol,
-        label: LocalizedStringResource,
-        help: LocalizedStringResource,
+        label: some PVCopy,
+        help: some PVCopy,
         cardEdge: HorizontalEdge = .leading
     ) {
         self.cardEdge = cardEdge
         glyph = .icon(icon)
-        self.label = label
-        self.help = L10n.string(help)
+        self.label = label.pvString
+        self.help = help.pvString
     }
 
-    /// A status dot in place of the icon. `help` is a built string (a dot's explanation names fields),
-    /// shown as the card, the tooltip and the VoiceOver hint.
+    /// A status dot in place of the icon. `help` is shown as the card, the tooltip and the VoiceOver
+    /// hint; a dot's explanation names fields, so callers pass a built string.
     init(
         dot: PVStatusDot.Style,
-        label: LocalizedStringResource,
-        help: String,
+        label: some PVCopy,
+        help: some PVCopy,
         cardEdge: HorizontalEdge = .leading
     ) {
         self.cardEdge = cardEdge
         glyph = .dot(dot)
-        self.label = label
-        self.help = help
+        self.label = label.pvString
+        self.help = help.pvString
     }
 
     /// The glyph's frame: the padded icon, or the dot's square.
@@ -105,7 +105,7 @@ struct PVHelpIcon: View {
                 }
             }
             .accessibilityElement()
-            .accessibilityLabel(L10n.string(label))
+            .accessibilityLabel(label)
             .accessibilityHint(help)
             .accessibilityAddTraits(.isButton)
             .accessibilityAction { toggle() }
