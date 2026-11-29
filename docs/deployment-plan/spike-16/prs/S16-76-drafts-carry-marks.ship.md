@@ -79,4 +79,4 @@ Plan: 4,945 words (check-plan-docs info line).
 | 1 | CON | opus | 117k |
 | 1 | implementer (fix) | sonnet | 118k |
 | 2 | CON | opus | 39k |
-| | **Total** | | **789k** |
+| | **Total** | | **673k** |
