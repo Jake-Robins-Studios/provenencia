@@ -1,7 +1,7 @@
 # Ship log — S15-39 Metadata boards flag needed fields
 
 **Plan:** [`S15-39-boards-flag-needed-fields.md`](S15-39-boards-flag-needed-fields.md) · **Branch:** `s15-39-boards-flag-needed-fields` · **PR:** #1035
-**State:** ready
+**State:** ready (user to recheck U-1, U-2)
 
 ## Round 0 — implement
 Base `04eb65e`. Head `f9b516c`. Gate PASS (orchestrator's run). Report deviations: `MetadataDraftHost.annotate` also a settable property (the Artifact sheet's owner closure reads its own `created`); `MetadataBoardLabel` takes a private `MetadataBoardMark`; `draftBoardAnnotator` is `@MainActor` (data-race warning); `SourcePageContext.draftParents` new; `dotTopOffset` -2pt unverified; `PVHelpIconTests` pins only the 20pt dot square; kit list in `macos/App/DesignSystem/README.md`. Manual check not run.
@@ -78,7 +78,25 @@ Head `1888184`. Gate PASS (orchestrator's run; `origin/main` unmoved since `04eb
 ## Result
 Gate PASS · CI see PR · open: none · follow-ups: none · to user: MNT-1 answered (PVCopy, 2026-11-29) · manual check not run (user)
 
-## Cost
+## Round 3 — user's manual check (2026-11-29)
+User feedback on the running app, no reviewer round:
+- U-1: the dot sits higher than the name's middle, and closer to the name than to the card's left edge.
+- U-2: hovering a dot is slow and inconsistent; sometimes a yellow ring shows nothing; the target is small.
+
+Read in the code: the dot's 20pt frame hangs at the label's top-left with a guessed `dotTopOffset` of -2pt (the Landed note flags it as unseen), so its centre is about 8pt down a 13pt caption line whose lowercase middle is about 9pt down. Horizontally the label's 20pt inset centres it 10pt from the name and 22pt from the card's dashed edge (`MetadataBoardSuggestionCard` pads 12pt). The tooltip is the system `.help`, which shows only after macOS's own delay and only while the pointer rests on the 20pt circle (`contentShape(Circle())`).
+
+### Fix plan 3
+
+**F-7 — The dot sits on the name's first line, centred in the gutter** (from U-1)
+Files: `macos/App/Features/MetadataBoard/MetadataBoardView.swift` (`MetadataBoardLabel`, `MetadataBoardSuggestionCard`).
+Do: replace the overlay and `dotTopOffset` with an `HStack(alignment: .firstTextBaseline, spacing: 0)` of the dot slot and the name. The dot's `.alignmentGuide(.firstTextBaseline)` puts its centre at the name's x-height middle: `d[VerticalAlignment.center] + PVFont.nsBody(size: <the label's size>, weight: <its weight>).xHeight / 2`, the place a bullet sits on a line, so a one-line row's dot is level with its name and a wrapped name keeps the dot on its first line. Horizontally, the dot's centre is halfway between the card's inner edge and the name: the card's horizontal padding becomes `MetadataBoardSuggestionCard.horizontalPadding` (12pt, today's `PVSpacing.space5`), and the slot shifts the dot left by `horizontalPadding / 2`, so its centre is 16pt from the dashed edge and 16pt from the name. The name does not move. A row with no mark draws the inset empty, as today. Saved rows are unchanged.
+Check: the app builds; the previews draw; manual: on the census Source page the Jurisdiction dot is level with "Jurisdiction" and equally far from the card's edge and the name; a wrapped name (`d20-10`) keeps the dot on its first line.
+
+**F-8 — Hovering a help icon opens its card at once and reliably** (from U-2)
+Files: `macos/App/DesignSystem/Components/HelpIcon/PVHelpIcon.swift`, `macos/App/DesignSystem/README.md` (HelpIcon and Tooltip rows).
+Do: `PVHelpIcon` stops using the system `.help`. Hovering it opens the same card the click and Space open, after `PVHelpIcon.hoverDelay` *(new, 0.3s)*, and the pointer leaving the icon closes a card that hover opened (a card opened by a click or Space stays until a click, Space or Escape, as today). Use `.onHover` with a cancellable `Task` that sleeps the delay. While a hover-opened card is up, the popup watches no keys (`pvContextMenu(…, options: PVPopupOptions(keysStayInField: true))`), so typing in a field is untouched; a click or Space opening the card keeps today's options. The hit area is a square `contentShape(Rectangle())` over the whole frame, and a dot's frame grows from 20pt to 24pt (`dotFrame`), so a ring's hollow centre and its corners answer too. VoiceOver is unchanged. The icon init gets the same hover behaviour (the Source page's Metadata header help and `SourceFields`), so every help icon reads alike.
+Check: `PVHelpIconTests` updated for the 24pt dot frame and green; scripts/check-pr.sh PASS; manual: hovering any dot, the ring included, opens its card in about a third of a second every time, and moving away closes it; typing in a field while a hover card is open types normally; Tab then Space still opens and closes it.
+
 Plan: 7,693 words (check-plan-docs info line).
 
 | Round | Agent | Model | Tokens |
@@ -93,4 +111,5 @@ Plan: 7,693 words (check-plan-docs info line).
 | 2 | MNT | opus | 47k |
 | 2 | UX | opus | 39k |
 | 2 | implementer fix | sonnet | 85k |
-| | **Total** | | **967k** |
+| 3 | implementer fix | sonnet | 100k |
+| | **Total** | | **1,067k** |
