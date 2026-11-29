@@ -174,9 +174,9 @@ Notes use a typed table with a real foreign key rather than a polymorphic notes 
 
 ## 4.2 Copy Source
 
-Copy Source makes a new Source from an existing one so a researcher starts from a sibling's publication, issue, page and URL instead of retyping them. The copy has its own `SRC-` ref. Its title, Source type, description, date (with its mark) and Private are the sheet's values, filled from the original and changed there before the copy is made.
+Copy Source makes a new Source from an existing one so a researcher starts from a sibling's publication, issue, page and URL instead of retyping them. The copy has its own `SRC-` ref. Its title, Source type, description, date and Private are the sheet's values, filled from the original and changed there; the copy keeps the original's date mark, which the store settles against the date sent.
 
-**Taken from the sheet:** the title, the Source type, the description, Private, and the date, as a `date_values` row of the copy's own (the sheet shows the original's date and mark; no date sent is an undated copy).
+**Taken from the sheet:** the title, the Source type, the description, Private, and the date, as a `date_values` row of the copy's own (the sheet shows the original's date; its mark is sent unchanged; no date sent is an undated copy).
 
 **Copied, each only when chosen:**
 
