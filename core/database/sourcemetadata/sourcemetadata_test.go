@@ -4311,39 +4311,40 @@ func TestListDraftWorkspaceOwner(t *testing.T) {
 	})
 }
 
+// fullDraft puts the field of every board entry and of every alternative in
+// the draft, one layout row per entry, every other one dismissed (flip
+// swaps which), so each type's draft is never empty.
+func fullDraft(entries []WorkspaceEntry, text string, flip bool) Draft {
+	var d Draft
+	seen := map[string]struct{}{}
+	add := func(f metadatafields.Field) {
+		if _, dup := seen[string(f.ID)]; dup {
+			return
+		}
+		seen[string(f.ID)] = struct{}{}
+		v := text
+		if f.DataType == metadatafields.DataTypeURL {
+			v = "https://example.org/" + text
+		}
+		d.Values = append(d.Values, Input{FieldID: f.ID, ValueText: v})
+	}
+	for i, e := range entries {
+		add(e.Field)
+		for _, a := range e.Annotation.Alternatives {
+			if a.Field != nil {
+				add(*a.Field)
+			}
+		}
+		d.Layout = append(d.Layout, LayoutRow{FieldID: e.Field.ID, SortOrder: i, Dismissed: (i%2 == 1) != flip})
+	}
+	return d
+}
+
 func TestDraftBoardMatchesApply(t *testing.T) {
 	c, userID := seededWorld(t)
 	types, err := sourcetypes.List(c)
 	if err != nil {
 		t.Fatal(err)
-	}
-	// fullDraft puts the field of every board entry and of every alternative in
-	// the draft, one layout row per entry, every other one dismissed (flip
-	// swaps which), so each type's draft is never empty.
-	fullDraft := func(entries []WorkspaceEntry, text string, flip bool) Draft {
-		var d Draft
-		seen := map[string]struct{}{}
-		add := func(f metadatafields.Field) {
-			if _, dup := seen[string(f.ID)]; dup {
-				return
-			}
-			seen[string(f.ID)] = struct{}{}
-			v := text
-			if f.DataType == metadatafields.DataTypeURL {
-				v = "https://example.org/" + text
-			}
-			d.Values = append(d.Values, Input{FieldID: f.ID, ValueText: v})
-		}
-		for i, e := range entries {
-			add(e.Field)
-			for _, a := range e.Annotation.Alternatives {
-				if a.Field != nil {
-					add(*a.Field)
-				}
-			}
-			d.Layout = append(d.Layout, LayoutRow{FieldID: e.Field.ID, SortOrder: i, Dismissed: (i%2 == 1) != flip})
-		}
-		return d
 	}
 	for _, ty := range types {
 		if ty.Origin != vocabkey.OriginProvenencia {
@@ -4580,4 +4581,85 @@ func TestListDraftWorkspaceNewSource(t *testing.T) {
 			})
 		}
 	})
+}
+
+func TestSeededDraftBoardMatchesCreate(t *testing.T) {
+	c, userID := seededWorld(t)
+	types, err := sourcetypes.List(c)
+	if err != nil {
+		t.Fatal(err)
+	}
+	original := newSource(t, c, userID, seededTypeOf(t, c, "newspaper_item").ID, "Obituary")
+	for _, key := range []string{"published_in", "page", "column"} {
+		if _, err := runSet(c, userID, original.ID, Input{FieldID: seededField(t, c, key).ID, ValueText: "v " + key}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := runDismissOwner(c, userID, sourceOwner(original.ID), seededField(t, c, "publication_place").ID); err != nil {
+		t.Fatal(err)
+	}
+	y := 1890
+	point := &datevalue.Value{Kind: datevalue.KindPoint, StartYear: &y}
+	for _, ty := range types {
+		if ty.Origin != vocabkey.OriginProvenencia {
+			continue
+		}
+		t.Run(ty.Key, func(t *testing.T) {
+			n := NewSource{SourceTypeID: ty.ID, SeedSourceID: original.ID, Date: point}
+			plain, err := ListDraftWorkspace(c, DraftBoard{Level: vocabkey.LevelSource, NewSource: &n})
+			if err != nil {
+				t.Fatal(err)
+			}
+			for pass, flip := range []bool{false, true} {
+				draft := fullDraft(plain.Entries, []string{"x", "y"}[pass], flip)
+				if len(draft.Values) == 0 || len(draft.Layout) == 0 {
+					t.Fatalf("pass %d: empty draft", pass)
+				}
+				read, readErr := ListDraftWorkspace(c, DraftBoard{Level: vocabkey.LevelSource, NewSource: &n, Draft: &draft})
+
+				// What Copy writes: the original's metadata with the draft over it.
+				db, err := c.DB()
+				if err != nil {
+					t.Fatal(err)
+				}
+				tx, err := db.Begin()
+				if err != nil {
+					t.Fatal(err)
+				}
+				held, err := ReadDraftTx(tx, sourceOwner(original.ID))
+				if err != nil {
+					t.Fatal(err)
+				}
+				laid, overErr := OverlayTx(tx, held, &draft)
+				_ = tx.Rollback()
+				copied := newSource(t, c, userID, ty.ID, "A copy as "+ty.Label)
+				_, err = writes.RunChanges(c, writes.Op{Action: "update_source", UserID: userID}, func(tx *database.Tx) ([]rowchange.Change, error) {
+					_, changes, err := sources.SetDate(tx, userID, copied.ID, point, valuemark.Mark{})
+					return changes, err
+				})
+				if err != nil {
+					t.Fatal(err)
+				}
+				var writeErr error
+				if overErr == nil {
+					_, writeErr = runCreateAll(c, userID, copied.ID, laid)
+				} else {
+					writeErr = overErr
+				}
+				if (readErr == nil) != (writeErr == nil) {
+					t.Fatalf("pass %d: draft read error %v, write error %v", pass, readErr, writeErr)
+				}
+				if writeErr != nil {
+					continue
+				}
+				saved := boardOf(t, c, sourceOwner(copied.ID))
+				if !reflect.DeepEqual(boardView(read.Entries), boardView(saved.Entries)) {
+					t.Fatalf("pass %d: seeded board %+v\nsaved board %+v", pass, boardView(read.Entries), boardView(saved.Entries))
+				}
+				if !reflect.DeepEqual(read.Date, saved.Date) {
+					t.Fatalf("pass %d: seeded date %+v, saved %+v", pass, read.Date, saved.Date)
+				}
+			}
+		})
+	}
 }
