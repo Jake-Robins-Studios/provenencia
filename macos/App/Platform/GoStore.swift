@@ -135,13 +135,19 @@ struct GoStore: GenealogyStore {
         return resp.sources.map(Self.mapSource)
     }
 
-    func getDraftMetadataBoard(projectDir: String, parents: [MetadataOwner], level: Level) async throws
-        -> [CatalogMetadataEntry]
-    {
+    func getDraftMetadataBoard(
+        projectDir: String,
+        parents: [MetadataOwner],
+        level: Level,
+        owner: MetadataOwner?,
+        metadata: CatalogMetadataDraft?
+    ) async throws -> [CatalogMetadataEntry] {
         var req = Provenencia_Engine_V1_GetDraftMetadataBoardRequest()
         req.projectDir = projectDir
         req.parents = parents.map(Self.wireOwner)
         req.level = level.rawValue
+        if let owner { req.owner = Self.wireOwner(owner) }
+        if let metadata { req.metadata = Self.mapMetadataDraft(metadata) }
         let resp: Provenencia_Engine_V1_GetDraftMetadataBoardResponse = try await provenenciaCall(
             method: CoreMethod.getDraftMetadataBoard,
             request: req

@@ -3,8 +3,10 @@ package handlers
 import (
 	"errors"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/Jake-Robins-Studios/provenencia/api/proto/engine"
 	"github.com/Jake-Robins-Studios/provenencia/core/apperr"
@@ -561,6 +563,134 @@ func TestGetDraftMetadataBoard(t *testing.T) {
 			}
 		}
 	})
+
+	t.Run("a draft laid over its owner", func(t *testing.T) {
+		m := newMetadataOwners(t)
+		var ws engine.GetSourceWorkspaceResponse
+		mustRPC(t, GetSourceWorkspace, &engine.GetSourceWorkspaceRequest{ProjectDir: m.dir, SourceId: m.sourceID}, &ws)
+		leaf, leaves := newUserField(t, m.dir, m.userID, "Leaf"), newUserField(t, m.dir, m.userID, "Leaves")
+		if out := setFormats(t, m.dir, m.userID, ws.GetSource().GetSourceTypeId(), &engine.CitationFormats{Full: "{meta.leaf|meta.leaves}."}); len(out.GetDiagnostics()) != 0 {
+			t.Fatalf("diagnostics %+v", out.GetDiagnostics())
+		}
+		read := func(req *engine.GetDraftMetadataBoardRequest) ([]*engine.MetadataWorkspaceEntry, error) {
+			req.ProjectDir = m.dir
+			var out engine.GetDraftMetadataBoardResponse
+			err := rpc(t, GetDraftMetadataBoard, req, &out)
+			return out.GetEntries(), err
+		}
+		leafOf := func(entries []*engine.MetadataWorkspaceEntry) *engine.MetadataWorkspaceEntry {
+			t.Helper()
+			e := metadataByField(entries, leaf)
+			if e == nil {
+				t.Fatalf("no leaf entry in %+v", entries)
+			}
+			return e
+		}
+
+		// AC-1.1: a typed Leaves meets Leaf on a new Citation.
+		entries, err := read(&engine.GetDraftMetadataBoardRequest{
+			Level: "citation", Parents: []*engine.MetadataOwner{m.graph, m.artifact},
+			Metadata: &engine.MetadataDraft{Values: []*engine.MetadataValue{{FieldId: leaves, ValueText: "112"}}},
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if e := leafOf(entries); e.GetRequirement().GetNeed() != engine.CitationNeed_CITATION_NEED_NEEDED || !e.GetRequirement().GetMetElsewhere() {
+			t.Errorf("new Citation leaf = %+v, want needed, met elsewhere", e)
+		}
+		if e := metadataByField(entries, leaves); e == nil || !e.GetHasValue() || e.GetValueText() != "112" {
+			t.Errorf("new Citation leaves = %+v, want valued 112", e)
+		}
+
+		// AC-1.2, AC-1.3: an existing Citation, without a draft and with an empty one.
+		mustRPC(t, SetMetadata, &engine.SetMetadataRequest{
+			ProjectDir: m.dir, UserId: m.userID, Owner: m.citation, FieldId: leaves, ValueText: "9",
+		}, &engine.SetMetadataResponse{})
+		entries, err = read(&engine.GetDraftMetadataBoardRequest{Level: "citation", Owner: m.citation})
+		if err != nil {
+			t.Fatal(err)
+		}
+		assertReplyBoard(t, m.dir, m.citation, entries)
+		if e := leafOf(entries); !e.GetRequirement().GetMetElsewhere() {
+			t.Errorf("stored leaf = %+v, want met elsewhere", e)
+		}
+		entries, err = read(&engine.GetDraftMetadataBoardRequest{Level: "citation", Owner: m.citation, Metadata: &engine.MetadataDraft{}})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if e := leafOf(entries); e.GetRequirement().GetMetElsewhere() {
+			t.Errorf("leaf under an empty draft = %+v, want not met", e)
+		}
+
+		// AC-1.9: the owner rules.
+		for name, req := range map[string]*engine.GetDraftMetadataBoardRequest{
+			"owner with parents":   {Level: "citation", Owner: m.citation, Parents: []*engine.MetadataOwner{m.graph, m.artifact}},
+			"owner level mismatch": {Level: "graph", Owner: m.citation},
+		} {
+			if _, err := read(req); !errors.Is(err, sourcemetadata.ErrInvalid) {
+				t.Errorf("%s: %v, want sourcemetadata.invalid", name, err)
+			}
+		}
+		if _, err := read(&engine.GetDraftMetadataBoardRequest{Level: "citation", Owner: &engine.MetadataOwner{Level: "citation", Id: "not-an-id"}}); !errors.Is(err, errInvalidID) {
+			t.Errorf("malformed owner id: %v, want request.invalid_id", err)
+		}
+	})
+	t.Run("a draft value Apply refuses", func(t *testing.T) {
+		m := newMetadataOwners(t)
+		link := newField(t, m.dir, m.userID, "Link", "url")
+		var out engine.GetDraftMetadataBoardResponse
+		err := rpc(t, GetDraftMetadataBoard, &engine.GetDraftMetadataBoardRequest{
+			ProjectDir: m.dir, Level: "citation", Parents: []*engine.MetadataOwner{m.graph, m.artifact},
+			Metadata: &engine.MetadataDraft{Values: []*engine.MetadataValue{{FieldId: link, ValueText: "not a url"}}},
+		}, &out)
+		var ae *apperr.Error
+		if !errors.Is(err, sourcemetadata.ErrInvalid) || !errors.As(err, &ae) || !slices.Equal(ae.Params(), []string{link}) {
+			t.Fatalf("err = %v, want sourcemetadata.invalid naming the link field", err)
+		}
+	})
+}
+
+// TestGetDraftMetadataBoardScale reads an Artifact's draft board at the map's
+// Scale: 30 suggested fields, each valued on the Source and on the Artifact, and
+// a draft of 30 other values and 30 layout rows. It logs the read's time.
+func TestGetDraftMetadataBoardScale(t *testing.T) {
+	const n = 30
+	dir, userID, _ := sourceFixture(t)
+	fields := make([]string, n)
+	for i := range fields {
+		fields[i] = newUserField(t, dir, userID, "Scale field "+strconv.Itoa(i))
+	}
+	sourceID := researcherSource(t, dir, userID, "Scaled", nil, fields...)
+	var values, other []*engine.MetadataValue
+	var layout []*engine.MetadataLayoutRow
+	for i, f := range fields {
+		mustRPC(t, SetMetadata, &engine.SetMetadataRequest{
+			ProjectDir: dir, UserId: userID, Owner: sourceOwnerProto(sourceID), FieldId: f, ValueText: "source " + strconv.Itoa(i),
+		}, &engine.SetMetadataResponse{})
+		values = append(values, &engine.MetadataValue{FieldId: f, ValueText: "stored " + strconv.Itoa(i)})
+		other = append(other, &engine.MetadataValue{FieldId: f, ValueText: "typed " + strconv.Itoa(i)})
+		layout = append(layout, &engine.MetadataLayoutRow{FieldId: f, SortOrder: int32(n - i)})
+	}
+	var created engine.CreateArtifactResponse
+	mustRPC(t, CreateArtifact, &engine.CreateArtifactRequest{
+		ProjectDir: dir, UserId: userID, SourceId: sourceID, Label: "Page", Metadata: &engine.MetadataDraft{Values: values},
+	}, &created)
+	owner := &engine.MetadataOwner{Level: "artifact", Id: created.GetArtifact().GetId()}
+
+	start := time.Now()
+	var out engine.GetDraftMetadataBoardResponse
+	mustRPC(t, GetDraftMetadataBoard, &engine.GetDraftMetadataBoardRequest{
+		ProjectDir: dir, Level: "artifact", Owner: owner, Metadata: &engine.MetadataDraft{Values: other, Layout: layout},
+	}, &out)
+	t.Logf("read a draft board of %d suggested fields with their values in %v", n, time.Since(start))
+	if len(out.GetEntries()) != n {
+		t.Fatalf("%d entries, want %d", len(out.GetEntries()), n)
+	}
+	for _, e := range out.GetEntries() {
+		if !e.GetHasValue() || !strings.HasPrefix(e.GetValueText(), "typed ") || !strings.HasPrefix(e.GetInherited().GetDisplayText(), "source ") {
+			t.Fatalf("entry %+v, want the typed value and the Source's inherited", e)
+		}
+	}
 }
 
 // TestParseOwnerNil: a nil owner message is refused, as a nil parent is.

@@ -1,6 +1,6 @@
 # S15-74 — A draft board is annotated against its draft
 
-**Status:** Planned
+**Status:** Landed in [#1031](https://github.com/Jake-Robins-Studios/provenencia/pull/1031) (2026-11-28)
 **Spike / slice:** Spike 15 · Slice 9 — Needed fields, unknown and supplied values
 **Map row:** [`../deployment-plan.md`](../deployment-plan.md#pr-map)
 **Brief:** — (no chrome change: the callers pass no owner and no draft, so every board reads as today; S15-39 draws the marks)
@@ -27,6 +27,14 @@
 8. **Docs-only lines in the DoD are part of the PR.** Do not skip them.
 
 ---
+
+## Landed
+
+- T-4 has one extra case, "a draft naming no field".
+- T-5's extra fields are made with `runFieldCreate`.
+- T-6 reads each seeded type at its Artifact, graph and Citation owners, with every board entry's own field and every alternative's field in the draft and one layout row per entry (every other one dismissed), then again on the same owner after the first `Apply`, so edit mode with stored values is covered. The first version used only the alternatives and left 19 of the first 20 types with an empty draft.
+- `haveLayout` stays in `apply`: it is needed to compare each draft layout row with the stored one, though the plan said it goes.
+- The sourcemetadata tests share one `lookupField(t, c, key, origin)`; `vocabField` and `seededField` call it, and the inline `metadatafields.Lookup` calls and `TestSourceMetadata`'s `mustField` moved onto it.
 
 ## 1. Objective
 

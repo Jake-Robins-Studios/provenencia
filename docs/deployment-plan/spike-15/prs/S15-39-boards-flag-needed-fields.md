@@ -168,6 +168,7 @@ Every board entry already carries what its Source type's citation formats ask of
 | An entry whose wire need this build does not know | `mapCitationRequirement` | nil: no mark |
 | A re-read that returns after the sheet closed, or after a newer change | `MetadataDraftHost.refreshRequirements` | Dropped by the generation; a closed sheet's host is released with it |
 | A re-read whose owner was deleted meanwhile | the draft read (S15-74) | Its error keeps the previous requirements; the sheet's own Save reports the gone owner as today |
+| A draft holding a value `Apply` refuses (a url field's text that is no web address) | the draft read (S15-74) | S15-74 refuses the whole read (`sourcemetadata.invalid`, params[0] the field id), so every row's marks stay as they were until that row is fixed, and nothing says so; Save still reports the value. Round 2 of this plan's review decides whether D-10 stands or the refused row is marked inline as `MetadataBoardModel`'s value error does (`MetadataBoardModel.swift` inline error; S15-74 ship log UX-1) |
 
 ### Scale
 

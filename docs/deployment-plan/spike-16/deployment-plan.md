@@ -1347,7 +1347,7 @@ A user request (2026-11-26): the Add sheet takes the date and Private, and the C
 **Ships.** Preparatory, Go and Swift (working rule "Swift carries the marks it reads"). Swift: the three mark fields, mapped both ways in `GoStore` and kept by `FakeStore`; `MetadataDraftHost.draft` sends each row's mark. Go: every mark write (metadata drafts and Set, and `sources.SetDate`) settles each mark with `valuemark.Settle`, so an unknown row with no text saves and `valuemark.invalid` goes; the Source page's Set sends the held mark (user, 2026-11-28). No view changes.
 **Updates.** `add-date-value` and `docs/source-layer-data-model.md` on marks in drafts; the `valuemark` doc, which says writes keep the stored pair.
 **Not this PR.** Any control that shows or edits a mark (S15-41, S15-42).
-**Check.** Bar 47's Artifact half: a GoStore test saves an Artifact sheet draft over a marked value and reads the mark back; a handler test sends text typed into an unknown value and stores it unmarked.
+**Check.** Bar 47's Artifact half: a GoStore test saves an Artifact sheet draft over a marked value and reads the mark back; a handler test sends text typed into an unknown value and stores it unmarked. A board-read test carries a marked value, stored and from a draft, through `ListDraftWorkspace`: no sourcemetadata test does today, so replacing `draftRows`' `Mark: in.Mark` with an empty mark passes them all (S15-74 ship log, round 2).
 **Context.** `GenealogyStore.swift` (`CatalogMetadataEntry`, `CatalogMetadataDraft`, `CatalogSource`), `GoStore.swift`, `FakeStore.swift`, `MetadataDraftHost.swift`; `core/valuemark`, `core/database/sourcemetadata` (`Apply`, `putValueTx`, `normalizeValue`); map review K8-1.
 
 #### S16-74 — Copy Source edits the date, description and Private

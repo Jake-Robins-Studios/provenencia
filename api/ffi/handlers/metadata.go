@@ -259,28 +259,46 @@ func GetMetadataBoard(in []byte) ([]byte, error) {
 	return proto.Marshal(out)
 }
 
-// GetDraftMetadataBoard reads the board a new owner starts with under its
-// parents (a new Artifact's or graph's Source; a new Citation's graph and
-// Artifact): the Source type's suggestions, empty, then the fields its citation
-// formats head at the level, each with its requirement and what it inherits. A
-// parent that does not exist, parents that do not match the level's ups, or a
-// level with none above it is sourcemetadata.invalid.
+// GetDraftMetadataBoard reads the board a sheet shows for an owner it is
+// creating or editing, with the draft the sheet holds. Add mode names the owners
+// directly above a new owner (a new Artifact's or graph's Source; a new
+// Citation's graph and Artifact); edit mode names the existing owner, whose row
+// names what is above it. The Source type's suggestions, then the fields its
+// citation formats head at the level, each with its requirement and what it
+// inherits, annotated against the owner's stored values with the draft laid over
+// them as Apply would save it; an absent draft leaves them as they are. A parent
+// or owner that does not exist, parents that do not match the level's ups, an
+// owner with parents, an owner whose level is not level, a level with none above
+// it, or a draft Apply would refuse is sourcemetadata.invalid.
 func GetDraftMetadataBoard(in []byte) ([]byte, error) {
 	var req engine.GetDraftMetadataBoardRequest
 	if err := proto.Unmarshal(in, &req); err != nil {
 		return nil, unmarshalErr("get_draft_metadata_board", err)
 	}
-	parents := make([]sourcemetadata.Owner, len(req.GetParents()))
+	board := sourcemetadata.DraftBoard{Level: vocabkey.Level(req.GetLevel())}
+	board.Parents = make([]sourcemetadata.Owner, len(req.GetParents()))
 	for i, p := range req.GetParents() {
 		o, err := parseOwner(p)
 		if err != nil {
 			return nil, err
 		}
-		parents[i] = o
+		board.Parents[i] = o
 	}
+	if req.GetOwner() != nil {
+		o, err := parseOwner(req.GetOwner())
+		if err != nil {
+			return nil, err
+		}
+		board.Owner = &o
+	}
+	draft, err := parseDraft(req.GetMetadata())
+	if err != nil {
+		return nil, err
+	}
+	board.Draft = draft
 	var out *engine.GetDraftMetadataBoardResponse
-	err := withProjectCatalog(req.GetProjectDir(), func(c *database.Catalog) error {
-		entries, err := sourcemetadata.ListDraftWorkspace(c, vocabkey.Level(req.GetLevel()), parents)
+	err = withProjectCatalog(req.GetProjectDir(), func(c *database.Catalog) error {
+		entries, err := sourcemetadata.ListDraftWorkspace(c, board)
 		if err != nil {
 			return err
 		}

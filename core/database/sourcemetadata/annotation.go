@@ -397,12 +397,16 @@ func annotate(ln levelNeeds, head citationformat.Target, r, above citationformat
 
 // ownerAbove is one owner and what its type read names above it: its Source's
 // type id and id, and the ids its up columns name, by level. A draft board's
-// owner has no id: the ids above it are those its row would name.
+// owner holds draft instead of what the catalog stores for it: a new owner has
+// no id, and the ids above it are those its row would name.
 type ownerAbove struct {
 	owner    Owner
 	typeID   []byte
 	sourceID []byte
 	upIDs    map[vocabkey.Level][]byte
+	// draft, when set, is the owner's own values and layout (settled, in the
+	// order Overlay gives); buildBoards reads none of them from the catalog.
+	draft *Draft
 }
 
 // ancestors are the owners above this one, nearest first (OwnersAbove).
