@@ -8939,7 +8939,7 @@
       }
     },
     "sources.page.metadataInheritedAccessibility": {
-      "comment": "VoiceOver label of a metadata row's value that its owner inherits; arguments are the field label, the level that holds the value (Source, Artifact or Evidence graph) and the value",
+      "comment": "VoiceOver label of a metadata row's value that its owner inherits; arguments are the field's spoken name (its label, with its citation need when marked), the level that holds the value (Source, Artifact or Evidence graph) and the value",
       "extractionState": "manual",
       "localizations": {
         "en": {

@@ -6099,12 +6099,12 @@ enum L10n {
             ), level)
         }
 
-        /// Spoken label of an inherited row's value. Arguments are the field label, the level and the value.
+        /// Spoken label of an inherited row's value. Arguments are the field's spoken name (its label, with its citation need when marked), the level and the value.
         static func metadataInheritedAccessibility(field: String, level: String, value: String) -> String {
             L10n.format(LocalizedStringResource(
                 "sources.page.metadataInheritedAccessibility",
                 defaultValue: "%1$@, Inherited from %2$@: %3$@",
-                comment: "VoiceOver label of a metadata row's value that its owner inherits; arguments are the field label, the level that holds the value (Source, Artifact or Evidence graph) and the value"
+                comment: "VoiceOver label of a metadata row's value that its owner inherits; arguments are the field's spoken name (its label, with its citation need when marked), the level that holds the value (Source, Artifact or Evidence graph) and the value"
             ), field, level, value)
         }
 
