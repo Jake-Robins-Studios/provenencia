@@ -2,7 +2,8 @@ import SwiftUI
 
 /// A small muted icon, or a `PVStatusDot`, that explains itself. Tab reaches it; Space or a click
 /// opens `help` in a small card below it, Escape or a click outside closes it;
-/// hover shows the same text as a tooltip; VoiceOver reads it as the hint.
+/// hovering it opens the same card after `hoverDelay`, and the pointer leaving closes a card that
+/// hover opened; VoiceOver reads it as the hint.
 /// Beside a section heading or a control that needs a sentence of help. Call
 /// sites own `.accessibilityIdentifier`.
 struct PVHelpIcon: View {
@@ -18,15 +19,23 @@ struct PVHelpIcon: View {
 
     @State private var card = PVContextMenuState()
     @FocusState private var isFocused: Bool
+    /// The pending hover open, cancelled when the pointer leaves.
+    @State private var hoverTask: Task<Void, Never>?
+    /// The card is up because of hover: it closes when the pointer leaves, and it watches no keys,
+    /// so typing in a field is untouched.
+    @State private var openedByHover = false
 
+    /// How long the pointer rests on the icon before its card opens.
+    static let hoverDelay: Duration = .milliseconds(300)
     /// The icon's side (`PVIcon` size).
     private static let iconSize: CGFloat = 15
     /// Padding around the glyph so the focus ring circles it.
     private static let ringPadding = PVSpacing.space2
     /// The padded icon's side, which the card hangs below.
     private static let iconFrame = iconSize + 2 * ringPadding
-    /// A dot's square: the dot centred, the focus ring around it.
-    private static let dotFrame: CGFloat = 20
+    /// A dot's square: the dot centred, the focus ring around it; a ring's hollow centre and its
+    /// corners answer hover too.
+    static let dotFrame: CGFloat = 24
     /// The board's tooltip width.
     private static let cardWidth: CGFloat = 260
 
@@ -81,7 +90,7 @@ struct PVHelpIcon: View {
 
     var body: some View {
         glyphView
-            .contentShape(Circle())
+            .contentShape(Rectangle())
             .pvFocusRing(isFocused, cornerRadius: PVRadius.pill)
             .focusable()
             .focusEffectDisabled()
@@ -94,8 +103,12 @@ struct PVHelpIcon: View {
             .onChange(of: isFocused) { _, focused in
                 if !focused { card.dismiss() }
             }
-            .help(card.isPresented ? "" : help)
-            .pvContextMenu($card) {
+            .onChange(of: card.isPresented) { _, presented in
+                if !presented { openedByHover = false }
+            }
+            .onHover { inside in hover(inside) }
+            .onDisappear { hoverTask?.cancel() }
+            .pvContextMenu($card, options: PVPopupOptions(keysStayInField: openedByHover)) {
                 PVContextMenuPanel(width: Self.cardWidth) {
                     Text(verbatim: help)
                         .font(PVFont.body(size: PVTypeScale.bodySmall))
@@ -113,11 +126,33 @@ struct PVHelpIcon: View {
     }
 
     private func toggle() {
+        hoverTask?.cancel()
         if card.isPresented {
             card.dismiss()
         } else {
-            let x = cardEdge == .leading ? 0 : frameSide - Self.cardWidth
-            card.present(at: CGPoint(x: x, y: frameSide + PVSpacing.space1))
+            openedByHover = false
+            present()
+        }
+    }
+
+    private func present() {
+        let x = cardEdge == .leading ? 0 : frameSide - Self.cardWidth
+        card.present(at: CGPoint(x: x, y: frameSide + PVSpacing.space1))
+    }
+
+    /// Resting on the icon opens the card after `hoverDelay`; leaving closes a card hover opened.
+    private func hover(_ inside: Bool) {
+        hoverTask?.cancel()
+        if inside {
+            guard !card.isPresented else { return }
+            hoverTask = Task { @MainActor in
+                try? await Task.sleep(for: Self.hoverDelay)
+                guard !Task.isCancelled, !card.isPresented else { return }
+                openedByHover = true
+                present()
+            }
+        } else if openedByHover {
+            card.dismiss()
         }
     }
 }
