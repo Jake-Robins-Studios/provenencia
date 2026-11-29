@@ -275,7 +275,7 @@ func GetMetadataBoard(in []byte) ([]byte, error) {
 // or owner that does not exist, parents that do not match the level's ups, an
 // owner with parents, an owner whose level is not level, a new Source at a
 // level with one above it, a new Source with no type, a type or seed that does
-// not exist, no owner or new Source at a level with none above it, or a draft
+// not exist, a Source level with neither an owner nor a new Source, or a draft
 // Apply would refuse is sourcemetadata.invalid.
 func GetDraftMetadataBoard(in []byte) ([]byte, error) {
 	var req engine.GetDraftMetadataBoardRequest
