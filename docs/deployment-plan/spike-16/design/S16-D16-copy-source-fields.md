@@ -128,7 +128,7 @@ What stays: the dialog's title, subtitle, buttons and Callouts; Title and Type a
 | CS-3 | **The ticks that stay.** Under the fields, a divider (Divider), then the heading **Copy from the original** over two ticks, **Metadata** and **Credibility**, with today's hints and absent rule, and today's loading and failure states in their place. The Published date and Description ticks are gone. |
 | CS-4 | **Artifacts.** The Artifact checklist stays under the ticks, as today. |
 | CS-5 | **Width and scroll.** The dialog is 560 pt wide, as Add Source; Title, Type, Description and the date form take the same widths there. The body scrolls inside the window when it is taller (a range with More options open, a long Artifact checklist); the buttons stay in view. |
-| CS-6 | **Clear date** (user, 2026-11-29). A ghost small Button "Clear date" with the trash icon, as the Source date dialog has it, under the date form, shown only while the form holds anything (a year, month, day, time, phrase or zone). It empties the form; the button then hides and focus goes to Year. This is part of the shared fields, so Add Source shows it too once a date is typed: draw one Add Source frame with it (frame 7). |
+| CS-6 | **Clear date** (user, 2026-11-29). A ghost small Button "Clear date" with the trash icon, as the Source date dialog has it, under the date form, shown only while the form is not blank (a year, month, day, time or phrase typed; a kind, qualifier or zone alone is blank). It empties the form; the button then hides and focus goes to Year. This is part of the shared fields, so Add Source shows it too once a date is typed: draw one Add Source frame with it (frame 7). |
 | CS-7 | **A date that does not parse.** The form's own errors and the "This date isn't complete. Finish it or clear its fields." line show as on Add Source; Copy is disabled while the date does not parse. |
 | CS-8 | **Copy and dirty.** Copy writes the copy with what the fields show and what is ticked, closes the dialog and opens the copy's page, whose header shows the date and Private as set. Cancel asks before it closes when anything differs from the dialog as it opened (§ 2, Dirty); with nothing changed it closes at once. |
 | CS-W1 | **Wide.** The dialog is a modal over the Source page or the Sources list; at Wide it is the same 560 pt dialog, centered. Nothing moves between widths. |
@@ -167,7 +167,7 @@ Under each frame, note what the board changed from today's dialog.
 | Building block | Layer | Status | Home | Notes |
 | --- | --- | --- | --- | --- |
 | Copy Source dialog | Snowflake | Extend | `macos/App/Features/Sources/SourceCopyDialog.swift` `SourceCopyForm` | The FormDialog host: the save Callout, the shared Source fields, the divider, the two ticks, the Artifact checklist. Width 560, body scrolls (CS-5) |
-| Form dialog | Component | Ship | `macos/App/DesignSystem/Components/FormDialog/PVFormDialog.swift` | Width, dirty confirm, running state, scrolling body |
+| Form dialog | Component | Extend | `macos/App/DesignSystem/Components/FormDialog/PVFormDialog.swift` | Width, dirty confirm, running state, scrolling body. S16-74 adds `PVFormDialogScroll`: the body returns to its top after a refusal shown there, for every form dialog; no visual change |
 | Source fields | Snowflake | Extend | `macos/App/Features/Sources/SourceFields.swift` `SourceFields` | The shared fields, unchanged but for Clear date (CS-6); Copy passes the `sources.copy` prefix |
 | Title and Type fields | Snowflake | Ship | inside `SourceFields` (S16-74 folds `SourceTitleTypeFields.swift` into it) | Look and behave as today; unchanged on the board |
 | Date block | Snowflake | Extend | `macos/App/Features/Sources/SourceDateEditor.swift` (the form: `macos/App/Features/Dates/DateValueEditorForm.swift`) | The condensed form as S16-D20 drew it, filled from the original (CS-2), not redrawn; the block gains Clear date under the form |
@@ -178,7 +178,7 @@ Under each frame, note what the board changed from today's dialog.
 | Artifact checklist | Recipe | Ship | `macos/App/DesignSystem/Recipes/ArtifactChecklist/PVArtifactChecklist.swift` | Unchanged (CS-4) |
 | Copy | — | Extend | `macos/App/Platform/L10n.swift`, `macos/App/Resources/Localizable.xcstrings` | Removed: the Published date and Description tick labels and the Description tick's hint. Reused: every Source field's copy, "Clear date" from the Source date dialog. Nothing new |
 
-**Non-goals.** No new kit primitive, no new string, no second set of Source fields for Copy, no tick for the date or description, no mark control, no Callout for clearing the date (the Source date dialog's "Save will clear" caption belongs to a dialog that saves an existing date; here an empty form is simply undated).
+**Non-goals.** No new kit primitive beyond `PVFormDialogScroll` (a value the form dialog takes, drawing nothing), no new string, no second set of Source fields for Copy, no tick for the date or description, no mark control, no Callout for clearing the date (the Source date dialog's "Save will clear" caption belongs to a dialog that saves an existing date; here an empty form is simply undated).
 
 ---
 

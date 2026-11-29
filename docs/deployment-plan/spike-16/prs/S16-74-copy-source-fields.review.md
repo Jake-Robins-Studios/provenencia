@@ -1,15 +1,15 @@
 # Review — S16-74 Copy Source edits the date, description and Private
 
-**Verdict:** round 1: Fits with changes — Ready with changes. Round 2: pending
-**Rounds:** 1 so far. **Reviewers:** maintainability (opus), executability (sonnet)
+**Verdict:** Fits with changes — Ready with changes
+**Rounds:** 2. **Reviewers:** maintainability (opus), executability (sonnet)
 
 ## To user
 - M-2 — one Source fields value for `createSource` and `copySource`, with `date_mark` on `CreateSourceRequest` now. **Answered** (user, 2026-11-29): one type, both calls; `date_mark` moves from S15-42 into this PR.
 - M-3 — the kit owns scroll-to-top after a refusal. **Answered** (user, 2026-11-29): inside S16-74.
 - Clear date on both sheets, asked before the review. **Answered** (user, 2026-11-29): both sheets.
+- X-22 — D-3 fills the Copy sheet at open, against the Batch 8 rule's "once the original's workspace has loaded". **Answered** (user, 2026-11-29): fill at open; the rule is rewritten.
 
 ## Writer's own calls
-- D-3: the Copy sheet fills from the opener's `CatalogSource` at open, not at the first ready load (the scope entry said the latter; updated).
 - D-5: the date mark lives on `SourcesModel.Draft`.
 - D-10: the kit type keeps each model's choice of which refusals scroll, rather than scrolling on every failed confirm, because a board-row refusal must stay at its row.
 - D-6: Add's dirty is rewritten onto `Draft.sent` with the sole-type rule kept.
@@ -102,6 +102,59 @@ Four models and `SourcesModel` each count scroll requests.
 ### Brief notes (executability)
 Inventory row for Title and Type: Fixed (as M-8). Divider named: Fixed.
 
+## Round 2
+
+### X-18 · blocker · STEP-4 could not build: STEP-2's regenerated Swift removes fields GoStore still set
+**Answer:** Fixed — the kit scroll is STEP-1 (no proto); the engine, the proto and the Swift store change are one STEP-2, so both languages build at its end; STEP-2 and STEP-3 land as one commit.
+
+### X-19 / M-13 · major · `CitationComposerModelTests` reads the counters
+**Answer:** Fixed — STEP-1 Files, Do and Check; §4 Tests row.
+
+### X-20 · major · `copyFailureKeepsChoices` uses `==`
+**Answer:** Fixed — D-6 and §8.
+
+### X-21 / M-12 (brief) · major · The brief said no new kit primitive
+**Answer:** Fixed — the brief's Form dialog row is Extend with `PVFormDialogScroll`, and its Non-goals name it.
+
+### X-22 · major · D-3 bends the Batch 8 rule
+**Answer:** To user → answered (fill at open); **Rules this plan bends** records it; the rule was rewritten in this commit.
+
+### X-23 / M-12 · major · `DesignSystem/README.md` documents `scrollTarget`
+**Answer:** Fixed — STEP-1 Files, §6 docs list, DoD sweep.
+
+### X-24 · major · `sourcecopy_test.go` edits
+**Answer:** Fixed — STEP-2 says how `allParts` builds the head, that every `in.Date = true` goes, and the two `CopyInput{}` literals.
+
+### X-25 · minor · Helper always private
+**Answer:** Fixed — `notPublicDatedCopyRequest` takes `private`.
+
+### X-26 · minor · `CitationMetadataSheetModel.Section`
+**Answer:** Fixed — deleted in STEP-1; its scroll is `PVFormDialogScroll()`.
+
+### X-27 / M-14 · minor/major · The anchor and the scroll path
+**Answer:** Fixed — D-10 gives the anchor literal, the container and uses `pvScrollsRowIntoView`'s `restartsAt:whenChanged:`; `opensAt` is fixed; `asksForTop` is gone; the `#Preview` edit is named.
+
+### X-28 · minor · Red tests between steps; `makeSource` and the id
+**Answer:** Fixed — D-3's prefill moves into STEP-2; D-12 says `makeSource` returns the Source before insert.
+
+### X-29 · minor · `SourceCopyModel.scroll` and which refusals scroll
+**Answer:** Fixed — D-11.
+
+### X-30 · minor · Layout of the moved button
+**Answer:** Fixed — §6 macOS (the editor's `VStack`, `space3`, inside the host's field; the divider stays).
+
+### Header · Runs on
+**Answer:** Fixed — STEP-2 needs `protoc`, both plugins and Xcode.
+
+### M-11 · major · The request head still written twice in Go and GoStore
+**Answer:** Fixed — D-2: `sourceHeadFromProto` over an interface of the six getters; `GoStore.write(_:into:)` over a file-private protocol.
+
+### M-15 · minor · Brief and plan disagree on when Clear date shows
+**Answer:** Fixed — CS-6 says "while the form is not blank".
+
+### M-16 · nit · T-6 asserted a Source the engine cannot produce
+**Answer:** Fixed — `FakeStore.copySourceCalls`; T-4 and T-6 assert on what was sent.
+
 ## Cost
 Plan: 4,680 words at round 1, 5,784 after the answers (check-plan-docs info line); the growth is the two scope additions the user chose.
 
@@ -109,3 +162,5 @@ Plan: 4,680 words at round 1, 5,784 after the answers (check-plan-docs info line
 | --- | --- | --- | --- |
 | 1 | maintainability | opus | 174k |
 | 1 | executability | sonnet | 132k |
+| 2 | maintainability | opus | 172k |
+| 2 | executability | sonnet | 198k |
