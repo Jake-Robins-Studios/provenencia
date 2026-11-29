@@ -1,7 +1,7 @@
 # Review — S16-77 A draft board for a new Source
 
-**Verdict:** pending round 2
-**Rounds:** 1 so far. **Reviewers:** maintainability (opus), executability (sonnet)
+**Verdict:** Fits with changes — Ready with changes. Every blocker Fixed; nothing To user: Planned
+**Rounds:** 2. **Reviewers:** maintainability (opus), executability (sonnet)
 
 ## To user
 None.
@@ -60,10 +60,32 @@ None.
 ### X-8 · minor · Checks the reviewer could not run here
 **Answer:** Logged. The plan's **Runs on** line already says so; a Stop condition covers a different `protoc`.
 
+## Round 2
+
+Every round-1 answer was checked against the code and holds (M-5 in part: see M-8).
+
+### X-9 · blocker · STEP-1's check cannot pass: the "Source draft with none" refusal row breaks
+**Answer:** Fixed. STEP-1 keeps one refusal (`b.Owner == nil && len(st.ups) == 0` is `ErrInvalid`) until STEP-2 replaces it with D-1's rule.
+
+### M-8 · blocker (with X-10, major) · STEP-8 keeps the sentence the sweep says must be gone; one sweep phrase can never match
+**Answer:** Fixed. § 5.4's opening stays. **Deletes** and the sweep now name its replaced ending and "the one rule `Apply` writes through". The handler and proto comments are checked by name. The doc text names `OverlayTx`.
+
+### X-11 · minor · "any of the four is set" is ambiguous
+**Answer:** Fixed. D-9 gives the presence condition.
+
+### X-12 · minor · Test-world details
+**Answer:** Fixed. In T-1, `runFieldCreate` returns two values and one shared original carries `parish`. T-6 uses `seededSourceOfType`. T-7 reads the type id through `GetSourceWorkspace`. T-5 builds its `CopyInput`. The sweep's line-split phrase is replaced by a check by name.
+
+### Not raised (logged)
+- `Overlay` stays exported beside `OverlayTx`. It is S15-74's pure, tested API. Making it unexported is a refactor this plan does not need.
+- The name `NewSource` reads like a constructor. It is kept because it matches `DraftBoard`'s mode wording.
+
 ## Cost
-Plan: 5,584 words at round 1.
+Plan: 5,584 words at round 1, 6,132 at the verdict.
 
 | Round | Reviewer | Model | Tokens |
 | --- | --- | --- | --- |
 | 1 | maintainability | opus | 151k |
 | 1 | executability | sonnet | 181k |
+| 2 | maintainability | opus | 156k |
+| 2 | executability | sonnet | 158k |
