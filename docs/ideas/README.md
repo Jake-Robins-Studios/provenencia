@@ -36,10 +36,9 @@ Use this folder when something useful pops up mid-work and would otherwise get l
 - [`matching-test-suite.md`](matching-test-suite.md) — scenario goldens, invariants, simulated world, scoreboard, labeler; remember researcher decisions
 - [`international-names.md`](international-names.md) — other name patterns, transliteration, calendars, impossible dates, Daitch–Mokotoff
 - [`kinship-view.md`](kinship-view.md) — family trees reading every kinship shape as one fact, and patterns beyond spouse, parent and grandparent
-- [`organizations.md`](organizations.md) — Organization as a Subject type; descoped from S11-48
+- [`organizations-and-residences.md`](organizations-and-residences.md) — Organization as a Subject type, households as organizations, residence entry shapes, `place_type` and `address`, dropping the `census` event type; ship together
 - [`one-bridge-cardinality.md`](one-bridge-cardinality.md) — one declaration of "one per bridge" that matching and reconciliation both read, once matching knows place containment (from S16-80)
 - [`place-gazetteer-service.md`](place-gazetteer-service.md)
-- [`place-types-and-households.md`](place-types-and-households.md) — a `place_type` Property on places; residences at a Place typed household read as people who lived together
 - [`handle-labels.md`](handle-labels.md) — edit a Person's or Place's working label on its Conclusion page; prompt for one on Promote when a handle would be titled by its ref
 
 ### Conclusion pages and provenance

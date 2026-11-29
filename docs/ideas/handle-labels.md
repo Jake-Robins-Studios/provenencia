@@ -1,6 +1,6 @@
 # Working labels on Conclusion handles
 
-**Status:** idea, not scheduled (2026-11-28). From [`place-types-and-households.md`](place-types-and-households.md) (a household like "the Smith homestead" has no recorded name) and dogfood: a census names a subject's father or mother and says something about them, but not their name. Those people end up unnamed at the bottom of the Persons list.
+**Status:** idea, not scheduled (2026-11-28). From [`organizations-and-residences.md`](organizations-and-residences.md) (a household like "the Smith household" has no recorded name) and dogfood: a census names a subject's father or mother and says something about them, but not their name. Those people end up unnamed at the bottom of the Persons list.
 
 ## The problem
 
