@@ -124,7 +124,7 @@ Searched: "missing", "needed", "flagged", "citationMark" across `macos/App/Featu
 
 **Builds on.** `CatalogMetadataEntry.citationMark` (S15-39's one rule); `MetadataDetailsColumn` as the one column for both rows; the openers `openSheet(artifactID:at:)` and `openEdit(id:at:)`; the workspace's `inherited_values` revalidation.
 **Deletes.** None — nothing becomes dead; `onMore` is renamed, not removed.
-**Next adds.** S15-41's unknown value is a value, so it clears the mark with no change here. If S15-D23 draws the Source date's header flag as this same "Missing for citation: …" button, S15-42 extracts the mark into one feature view shared by the column and the header, rather than copying its `PVButton` configuration and spoken label.
+**Next adds.** S15-41's unknown value is a value, so it clears the mark with no change here. If S15-D23 draws the Source date's header flag as this same "Missing for citation" button, S15-42 extracts the mark into one feature view shared by the column and the header, rather than copying its `PVButton` configuration and spoken label.
 
 ### Reach
 
