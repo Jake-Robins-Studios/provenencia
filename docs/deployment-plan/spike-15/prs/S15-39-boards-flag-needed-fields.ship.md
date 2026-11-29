@@ -126,7 +126,7 @@ Check: `git grep -n "PVHelpIcon(dot" macos` prints nothing; `git grep -n "\.offs
 ## Round 5 — fix
 Head `56322bd`. Gate PASS (orchestrator's run). F-10 done: the dot is a `PVStatusDot` with `.contentShape(Rectangle())` and `.help` in a 20pt square, placed by layout padding; `PVHelpIcon` is icon-only again; the map rule carries the dots' exception. Manual (user): hover over the whole square; Tab skips the dots.
 
-Follow-up (to user): how a sighted keyboard user reads a status dot's sentence (the rule's open exception).
+Follow-up: how a sighted keyboard user reads a status dot's sentence → [`docs/ideas/board-status-dots-keyboard.md`](../../../ideas/board-status-dots-keyboard.md) (user, 2026-11-29).
 
 ## Cost
 Plan: 7,693 words (check-plan-docs info line).
