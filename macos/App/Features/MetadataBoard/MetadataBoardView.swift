@@ -384,7 +384,7 @@ private struct MetadataBoardInheritedRow: View {
                                 lineLimit: 1,
                                 chrome: true,
                                 secondary: true,
-                                italic: inherited.isUnknown
+                                italic: inherited.mark == .unknown
                             )
                             // A link is its own element and speaks the same label.
                             .accessibilityLabel(

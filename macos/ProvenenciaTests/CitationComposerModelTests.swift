@@ -838,8 +838,8 @@ struct CitationComposerModelTests {
     }
 
     private func inheritedBoard(own: [String: String] = [:]) -> [CatalogMetadataEntry] {
-        let fromGraph = CatalogInheritedMetadataValue(displayText: "2", isUnknown: false, level: .graph)
-        let fromSource = CatalogInheritedMetadataValue(displayText: "Calder Gazette", isUnknown: false, level: .source)
+        let fromGraph = CatalogInheritedMetadataValue(displayText: "2", mark: nil, level: .graph)
+        let fromSource = CatalogInheritedMetadataValue(displayText: "Calder Gazette", mark: nil, level: .source)
         return [pageField, columnField, publishedIn, provider].enumerated().map { index, field in
             catalogMetadataEntry(
                 field, own[field.id] ?? "", suggested: true, order: Int32(index),
@@ -868,7 +868,7 @@ struct CitationComposerModelTests {
         #expect(model.hasUnsavedDocumentWork)
 
         // The engine's rows after the write: two own values, the Source's two still inherited.
-        let fromSource = CatalogInheritedMetadataValue(displayText: "Calder Gazette", isUnknown: false, level: .source)
+        let fromSource = CatalogInheritedMetadataValue(displayText: "Calder Gazette", mark: nil, level: .source)
         store.metadataWriteResults[citationOwner] = [
             catalogMetadataEntry(pageField, "2"), catalogMetadataEntry(columnField, "4"),
             catalogMetadataEntry(publishedIn, suggested: true, inherited: fromSource, staysWithoutValue: true),

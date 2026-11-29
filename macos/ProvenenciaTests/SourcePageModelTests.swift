@@ -1361,6 +1361,30 @@ struct SourcePageModelTests {
         #expect(model.metadata.fieldError == nil)
     }
 
+    /// T-6: editing a marked value on the Source page sends the mark the row holds.
+    @Test func liveSetSendsTheHeldMark() async {
+        let field = catalogMetadataField("publisher", label: "Publisher")
+        let store = makeStore(
+            metadata: [
+                CatalogMetadataEntry(
+                    field: field, valueText: "Topeka Press", hasValue: true, suggested: false,
+                    sortOrder: 0, mark: .supplied
+                ),
+            ],
+            fields: [field]
+        )
+        let model = makeModel(store: store)
+        await model.warmFromSession()
+        model.metadata.beginEdit(fieldID: field.id)
+        model.metadata.drafts[field.id] = "Topeka Pub. Co."
+        await model.metadata.save(fieldID: field.id)
+        let call = store.setMetadataCalls.last
+        #expect(call?.owner == MetadataOwner(level: .source, id: sourceID))
+        #expect(call?.fieldID == "publisher")
+        #expect(call?.valueText == "Topeka Pub. Co.")
+        #expect(call?.mark == .supplied)
+    }
+
     @Test func invalidMetadataSetLandsOnFieldError() async {
         let field = urlField()
         let store = makeStore(
@@ -2167,6 +2191,36 @@ struct SourcePageModelTests {
         #expect(store.updateArtifactCalls == 1)
         #expect(store.updateArtifactGraphIDs == [nil])
         #expect(store.updateArtifactMetadata.last != nil)
+    }
+
+    /// D-9: the sheet shows the rows the engine stored, not the marks the researcher's draft carried.
+    @Test func aRefusedFileAddShowsTheRowsTheEngineStored() async throws {
+        let (model, store, _) = await makeSuggestingCensus()
+        store.draftMetadataBoardEntries["\(sourceID)/artifact"] = [
+            catalogMetadataEntry(artifactProviderField, suggested: true, order: 0, mark: .unknown),
+            catalogMetadataEntry(artifactURLField, suggested: true, order: 1),
+            catalogMetadataEntry(artifactAccessedField, suggested: true, order: 2),
+        ]
+        store.nextArtifactID = "a-new"
+        store.metadataWriteResults[MetadataOwner(level: .artifact, id: "a-new")] = newArtifactRows(["provider": "FamilySearch"])
+        store.ingestArtifactFileError = CoreInvokeError.coded(
+            status: 1, code: "ingest.invalid", kind: .user, params: []
+        )
+        let sheet = try await openAddSheet(model)
+        sheet.draft.label = "Sheet 26"
+        sheet.file.filePath = "/tmp/provenencia-missing-\(UUID().uuidString).bin"
+        sheet.board.drafts["provider"] = "FamilySearch"
+        await sheet.board.save(fieldID: "provider")
+        #expect(sheet.host.entries.first { $0.field.id == "provider" }?.mark == .unknown)
+
+        let saved = await sheet.save()
+
+        #expect(!saved)
+        let row = try #require(sheet.host.entries.first { $0.field.id == "provider" })
+        #expect(row.valueText == "FamilySearch")
+        #expect(row.mark == nil)
+        #expect(sheet.board.drafts["provider"] == "FamilySearch")
+        #expect(!sheet.isDirty)
     }
 
     @Test func aRetryWithNoChangeOnlyIngests() async throws {

@@ -40,7 +40,7 @@ struct MetadataDraftHostTests {
         #expect(fires { _ = $0.clear(fieldID: "roll") })
         #expect(fires { _ = $0.dismissSuggestion(fieldID: "provider") })
         #expect(fires { _ = $0.reorder(fieldIDs: ["roll", "url", "provider"]) })
-        #expect(fires { _ = $0.set(fieldID: "provider", valueText: "Ancestry") })
+        #expect(fires { _ = $0.set(fieldID: "provider", valueText: "Ancestry", mark: nil) })
     }
 
     /// T-13: after the owner's write the board's baseline moves to what it shows.
@@ -53,18 +53,63 @@ struct MetadataDraftHostTests {
             ],
             fields: [provider, url, roll, film]
         )
-        _ = host.set(fieldID: "provider", valueText: "Ancestry")
+        _ = host.set(fieldID: "provider", valueText: "Ancestry", mark: nil)
         _ = host.dismissSuggestion(fieldID: "url")
         #expect(host.draft != nil)
 
-        host.markSaved()
+        host.markSaved(host.entries)
         #expect(!host.isChanged)
         #expect(host.draft == nil)
 
-        _ = host.set(fieldID: "roll", valueText: "12")
+        _ = host.set(fieldID: "roll", valueText: "12", mark: nil)
         let draft = try #require(host.draft)
         #expect(draft.values.map(\.fieldID) == ["provider", "roll"])
         #expect(!draft.layout.contains { $0.dismissed })
+    }
+
+    /// T-7: each row's mark rides on the draft, a changed mark is a change, and a Save takes the engine's rows.
+    @Test func draftCarriesEachRowsMark() async throws {
+        func marked() -> MetadataDraftHost {
+            MetadataDraftHost(
+                entries: [
+                    catalogMetadataEntry(provider, order: 0, mark: .unknown),
+                    catalogMetadataEntry(url, "https://example.org/a", suggested: true, order: 1, mark: .supplied),
+                ],
+                fields: [provider, url, roll, film]
+            )
+        }
+
+        var host = marked()
+        _ = host.reorder(fieldIDs: ["url", "provider"])
+        let draft = try #require(host.draft)
+        #expect(draft.values == [
+            CatalogMetadataDraft.Value(fieldID: "url", valueText: "https://example.org/a", mark: .supplied),
+            CatalogMetadataDraft.Value(fieldID: "provider", valueText: "", mark: .unknown),
+        ])
+
+        host = marked()
+        _ = host.set(fieldID: "provider", valueText: "FamilySearch", mark: .unknown)
+        let set = try #require(host.draft?.values.first { $0.fieldID == "provider" })
+        #expect(set.valueText == "FamilySearch")
+        #expect(set.mark == .unknown)
+
+        host = marked()
+        _ = host.clear(fieldID: "url")
+        let cleared = try #require(host.entries.first { $0.field.id == "url" })
+        #expect(!cleared.hasValue)
+        #expect(cleared.mark == nil)
+
+        host = marked()
+        host.entries[1].mark = nil
+        #expect(host.isChanged)
+        let unmarked = try #require(host.draft?.values.first { $0.fieldID == "url" })
+        #expect(unmarked.mark == nil)
+
+        host = marked()
+        let stored = [catalogMetadataEntry(provider, "FamilySearch", order: 0)]
+        host.markSaved(stored)
+        #expect(host.entries == stored)
+        #expect(!host.isChanged)
     }
 
     @Test func boardActionsBuildTheDraft() async throws {
@@ -119,7 +164,7 @@ struct MetadataDraftHostTests {
     /// board as a saved row does, and the saved row keeps what it overrides; a suggestion that
     /// inherits nothing has no editor to open.
     @Test func inheritedEntryOpensCancelsAndSavesAnOverride() async throws {
-        let inherited = CatalogInheritedMetadataValue(displayText: "Ancestry", isUnknown: false, level: .source)
+        let inherited = CatalogInheritedMetadataValue(displayText: "Ancestry", mark: nil, level: .source)
         let host = MetadataDraftHost(
             entries: [
                 catalogMetadataEntry(provider, suggested: true, order: 0, inherited: inherited, staysWithoutValue: true),
@@ -191,7 +236,7 @@ struct MetadataDraftHostTests {
 
     /// T-8: an override and its fall back keep what the row inherits.
     @Test func setAndClearKeepTheInheritedValue() async throws {
-        let ancestry = CatalogInheritedMetadataValue(displayText: "Ancestry", isUnknown: false, level: .source)
+        let ancestry = CatalogInheritedMetadataValue(displayText: "Ancestry", mark: nil, level: .source)
         let host = MetadataDraftHost(
             entries: [catalogMetadataEntry(provider, suggested: true, inherited: ancestry, staysWithoutValue: true)],
             fields: [provider]
@@ -213,7 +258,7 @@ struct MetadataDraftHostTests {
 
     /// T-9: clearing keeps the rows the engine keeps and nothing else.
     @Test func clearKeepsOnlyRowsTheEngineKeeps() async throws {
-        let ancestry = CatalogInheritedMetadataValue(displayText: "Ancestry", isUnknown: false, level: .source)
+        let ancestry = CatalogInheritedMetadataValue(displayText: "Ancestry", mark: nil, level: .source)
         let host = MetadataDraftHost(
             entries: [
                 catalogMetadataEntry(roll, "12", order: 0, inherited: ancestry, staysWithoutValue: true),

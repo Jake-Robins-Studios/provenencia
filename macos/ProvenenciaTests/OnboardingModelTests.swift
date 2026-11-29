@@ -434,7 +434,8 @@ private struct ThrowingStore: GenealogyStore {
         userID _: String,
         owner _: MetadataOwner,
         fieldID _: String,
-        valueText _: String
+        valueText _: String,
+        mark _: CatalogValueMark?
     ) async throws -> ([CatalogMetadataEntry], CatalogWriteEffects) { throw StoreBoom.boom }
     func clearMetadata(projectDir _: String, userID _: String, owner _: MetadataOwner, fieldID _: String)
         async throws -> ([CatalogMetadataEntry], CatalogWriteEffects) { throw StoreBoom.boom }

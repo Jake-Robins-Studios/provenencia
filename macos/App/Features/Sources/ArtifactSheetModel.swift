@@ -320,7 +320,7 @@ final class ArtifactSheetModel {
     private func writeUpdate(
         id: String, label: String, description: String, graphIDs: [String]?,
         metadata: CatalogMetadataDraft?
-    ) async throws -> CatalogArtifact {
+    ) async throws -> (CatalogArtifact, [CatalogMetadataEntry]) {
         let (updated, rows, effects) = try await context.store.updateArtifact(
             projectDir: context.projectDir,
             userID: context.userID,
@@ -331,7 +331,7 @@ final class ArtifactSheetModel {
             metadata: metadata
         )
         onSaved(updated, metadata == nil ? nil : rows, effects)
-        return updated
+        return (updated, rows)
     }
 
     /// The add Save: create the Artifact (or update the one a refused file left), move the
@@ -343,9 +343,11 @@ final class ArtifactSheetModel {
         var heldEffects: CatalogWriteEffects?
         if let made = created {
             if textChanged || metadata != nil {
-                created = try await writeUpdate(
+                let (updated, rows) = try await writeUpdate(
                     id: made.id, label: label, description: description, graphIDs: nil, metadata: metadata
                 )
+                created = updated
+                if metadata != nil { board.markSaved(rows, on: host) }
             }
         } else {
             let (art, rows, effects) = try await context.store.createArtifact(
@@ -368,9 +370,10 @@ final class ArtifactSheetModel {
                 heldEffects = effects
             }
             created = art
+            // What the engine stored for the draft: the board shows it, though the file may be refused.
+            if metadata != nil { board.markSaved(rows, on: host) }
         }
         prefill = ArtifactSheetDraft(label: label, description: description)
-        host.markSaved()
         guard var art = created else { return }
         var refused: (thumbnail: Bool, filename: String)?
         if let path = file.filePath {

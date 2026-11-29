@@ -56,6 +56,16 @@ struct CatalogSource: Sendable, Equatable, Identifiable {
     var updated = CatalogActivity()
     /// When the Source was made (RFC3339 UTC, from its create audit transaction); empty when unknown.
     var createdAt: String = ""
+    /// The mark the engine settled for `date`; nil is no mark. Held as read and sent back unchanged.
+    var dateMark: CatalogValueMark? = nil
+}
+
+/// A value's mark beside its text (the wire `ValueMark`): the record does not give it, or it was
+/// taken from elsewhere. Held as `CatalogValueMark?`; nil is no mark. Swift never settles a mark:
+/// it holds what the engine sent and sends it back.
+enum CatalogValueMark: Sendable, Equatable {
+    case unknown
+    case supplied
 }
 
 struct CatalogSourceNote: Sendable, Equatable {
@@ -1540,6 +1550,8 @@ struct CatalogMetadataEntry: Sendable, Equatable, Identifiable {
     /// The board keeps this entry with no value of its own (the type suggests the
     /// field, or its citation formats head it): clearing the value leaves the row.
     var staysWithoutValue: Bool = false
+    /// The mark the engine settled for this value; nil is no mark.
+    var mark: CatalogValueMark? = nil
 
     /// `openHref` as a URL, or nil when Go computed no link.
     var openURL: URL? {
@@ -1553,7 +1565,7 @@ struct CatalogInheritedMetadataValue: Sendable, Equatable {
     /// marked unknown (empty when the field has none), the text in square
     /// brackets when supplied.
     var displayText: String
-    var isUnknown: Bool
+    var mark: CatalogValueMark?
     /// The level that holds it.
     var level: Level
     /// The web link Go computed for a url-typed value; empty when it is not one.
@@ -1581,6 +1593,7 @@ struct CatalogMetadataDraft: Sendable, Equatable {
     struct Value: Sendable, Equatable {
         var fieldID: String
         var valueText: String
+        var mark: CatalogValueMark? = nil
     }
 
     struct LayoutRow: Sendable, Equatable {
@@ -1803,7 +1816,8 @@ protocol GenealogyStore: Sendable {
         userID: String,
         owner: MetadataOwner,
         fieldID: String,
-        valueText: String
+        valueText: String,
+        mark: CatalogValueMark?
     ) async throws -> ([CatalogMetadataEntry], CatalogWriteEffects)
     /// Clear the owner's value for a field: a suggested field stays as an empty suggestion, any other leaves.
     /// Returns the owner's whole board in display order.

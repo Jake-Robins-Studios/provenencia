@@ -5612,8 +5612,8 @@ type SetSourceDateRequest struct {
 	UserId     string                 `protobuf:"bytes,2,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
 	SourceId   string                 `protobuf:"bytes,3,opt,name=source_id,json=sourceId,proto3" json:"source_id,omitempty"`
 	Date       *DateValueInput        `protobuf:"bytes,4,opt,name=date,proto3" json:"date,omitempty"` // absent or blank kind clears
-	// Absent is no mark, and clears a stored one. Unknown needs no date;
-	// supplied needs one.
+	// Absent is no mark, and clears a stored one. The store settles it against
+	// the date (valuemark.Settle).
 	Mark          *ValueMark `protobuf:"bytes,5,opt,name=mark,proto3" json:"mark,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache

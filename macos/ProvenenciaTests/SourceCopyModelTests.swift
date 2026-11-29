@@ -145,6 +145,30 @@ struct SourceCopyModelTests {
         #expect(model.copyError == nil)
     }
 
+    /// T-8: the fake mirrors the wire: a copy carries the date's mark with the date, and a date set with no mark clears it.
+    @Test func fakeCopyCarriesTheDateMark() async throws {
+        var source = original(date: fourthOfJuly1881)
+        source.dateMark = .supplied
+        let store = makeStore(original: source)
+
+        let (withDate, _) = try await store.copySource(
+            projectDir: projectDir, userID: userID, sourceID: "s1", title: "Copy", sourceTypeID: "t1",
+            copyDescription: false, copyMetadata: false, copyCredibility: false, copyDate: true, artifactIDs: []
+        )
+        #expect(withDate.dateMark == .supplied)
+
+        let (withoutDate, _) = try await store.copySource(
+            projectDir: projectDir, userID: userID, sourceID: "s1", title: "Copy", sourceTypeID: "t1",
+            copyDescription: false, copyMetadata: false, copyCredibility: false, copyDate: false, artifactIDs: []
+        )
+        #expect(withoutDate.dateMark == nil)
+
+        let (reset, _) = try await store.setSourceDate(
+            projectDir: projectDir, userID: userID, sourceID: "s1", date: fourthOfJuly1881
+        )
+        #expect(reset.dateMark == nil)
+    }
+
     @Test func uncheckedPartsAreNotCopied() async {
         let store = makeStore()
         let (model, _) = await loaded(store)

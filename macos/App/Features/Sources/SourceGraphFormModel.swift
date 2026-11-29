@@ -201,6 +201,7 @@ final class SourceGraphFormModel {
                     artifactIDs: checkedArtifactIDs,
                     metadata: metadata
                 )
+                if metadata != nil { board.markSaved(rows, on: host) }
                 context.applySavedMetadata(rows, owner: MetadataOwner(level: .graph, id: graph.id), effects: effects)
                 context.session.toasts.add(
                     tone: .success,
@@ -218,9 +219,9 @@ final class SourceGraphFormModel {
                     artifactIDs: checkedArtifactIDs,
                     metadata: metadata
                 )
+                if metadata != nil { board.markSaved(rows, on: host) }
                 context.applySavedMetadata(rows, owner: MetadataOwner(level: .graph, id: graph.id), effects: effects)
             }
-            host.markSaved()
             return true
         } catch {
             if board.showRefusal(error) { return false }

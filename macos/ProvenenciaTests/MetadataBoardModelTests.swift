@@ -19,12 +19,44 @@ struct MetadataBoardModelTests {
 
         await board.save(fieldID: "f-author")
 
-        #expect(host.calls == [.clearFailure, .set("f-author", "Mary Robins"), .didWrite])
+        #expect(host.calls == [.clearFailure, .set("f-author", "Mary Robins", nil), .didWrite])
         #expect(host.entries == [saved])
         #expect(host.entriesAtDidWrite == [saved])
         #expect(board.drafts["f-author"] == "Mary Robins")
         #expect(board.suggested.isEmpty)
         #expect(board.saved == [saved])
+    }
+
+    /// T-5: saving an edited row sends the mark the row holds; the add row sends none.
+    @Test func saveSendsTheHeldMark() async {
+        let provider = catalogMetadataField("provider", label: "Provider")
+        let host = TestMetadataBoardHost(entries: [catalogMetadataEntry(provider, "Ancestry", mark: .supplied)])
+        let board = MetadataBoardModel(host: host)
+        board.drafts["provider"] = "Ancestors"
+
+        await board.save(fieldID: "provider")
+        #expect(host.calls.contains(.set("provider", "Ancestors", .supplied)))
+
+        _ = await board.add(fieldID: "film", valueText: "7")
+        #expect(host.calls.contains(.set("film", "7", nil)))
+    }
+
+    /// A draft host's rows replaced after a write: the board's buffers read the stored text, not the old one.
+    @Test func markSavedRefreshesTheBuffers() {
+        let provider = catalogMetadataField("provider", label: "Provider")
+        let host = MetadataDraftHost(
+            entries: [catalogMetadataEntry(provider, "Ancestry", mark: .unknown)], fields: [provider]
+        )
+        let board = MetadataBoardModel(host: host)
+        board.resetDrafts()
+        board.drafts["provider"] = "Ancestors"
+        board.resetDrafts()
+        #expect(board.drafts["provider"] == "Ancestry")
+
+        board.markSaved([catalogMetadataEntry(provider, "FamilySearch")], on: host)
+
+        #expect(board.drafts["provider"] == "FamilySearch")
+        #expect(host.entries.first?.mark == nil)
     }
 
     @Test func reorderFailureRevertsAndShowsFailure() async {
@@ -285,7 +317,7 @@ struct MetadataBoardModelTests {
 private final class TestMetadataBoardHost: MetadataBoardHost {
     enum Call: Equatable {
         case clearFailure
-        case set(String, String)
+        case set(String, String, CatalogValueMark?)
         case clear(String)
         case dismiss(String)
         case reorder([String])
@@ -312,8 +344,8 @@ private final class TestMetadataBoardHost: MetadataBoardHost {
         self.entries = entries
     }
 
-    func set(fieldID: String, valueText: String) async throws -> ([CatalogMetadataEntry], CatalogWriteEffects) {
-        calls.append(.set(fieldID, valueText))
+    func set(fieldID: String, valueText: String, mark: CatalogValueMark?) async throws -> ([CatalogMetadataEntry], CatalogWriteEffects) {
+        calls.append(.set(fieldID, valueText, mark))
         if let setError { throw setError }
         return (setResult, CatalogWriteEffects())
     }

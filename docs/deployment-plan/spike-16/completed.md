@@ -2,6 +2,10 @@
 
 One short paragraph per landed PR, newest first. Written by the PR that lands it.
 
+## S16-76 — Drafts carry the marks they read
+
+**Landed 2026-11-28** in [#1032](https://github.com/Jake-Robins-Studios/provenencia/pull/1032). Swift holds the unknown and supplied marks it reads (`CatalogValueMark?` on `CatalogMetadataEntry.mark`, `CatalogMetadataDraft.Value.mark` and `CatalogSource.dateMark`, mapped both ways in `GoStore`) and sends each back unchanged: the board's `MetadataBoardHost.set` and `GenealogyStore.setMetadata` take the row's held mark, and `MetadataDraftHost` puts every row's mark on its draft and takes the engine's rows after a Save (`markSaved(_:)`). So the Artifact, Evidence graph and Citation sheets no longer drop or refuse a stored mark, and editing a supplied value on the Source page keeps Supplied. In the engine `valuemark.Settle` is the one mark rule for every write (`sourcemetadata.normalizeFor`, `sources.SetDate`): Unknown with text stores the text, Supplied with none stores no mark, so `valuemark.Validate`, `ErrInvalid` and the `valuemark.invalid` copy are gone. No view changed. Version 0.54.1.
+
 ## S16-83 — The date form is smaller and keyboard-first
 
 **Landed 2026-11-28** in [#1027](https://github.com/Jake-Robins-Studios/provenencia/pull/1027). The shared date form takes less height in every host: Kind and the qualifier are two segmented controls on one row, Year / Month / Day and the time fields (always shown, on both sides) are two rows, and a range labels its sides "Earliest, not before" and "Latest, not after"; Calendar and phrase… is a link button on the hint line, the Reads as card is gone, and the Source date dialog is 520 pt. The form's Tab loop starts at Year, with Kind and the qualifier one Shift-Tab behind it, and Add Source's Description Tabs into Year, through `PVFieldFocus.replacingNeighbours`, one `FocusClaim` core, `PVFieldTabClaim` (now also on `PVSegmentedControl` and `PVButton`) and `PVButton(focus:)`. In any kit select, menu or table a repeated letter walks the options that start with it. Version 0.53.1.

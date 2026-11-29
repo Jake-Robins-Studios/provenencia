@@ -115,8 +115,8 @@ type LayoutRow struct {
 
 // Set upserts a metadata value for (owner, field). The caller records the
 // returned changes. An unchanged value returns the existing row and no changes.
-// A refused mark is valuemark.ErrInvalid and any other refused value is
-// ErrInvalid, each naming its field.
+// The mark is settled against the text (normalizeFor); a refused value is
+// ErrInvalid naming its field.
 func Set(tx *database.Tx, userID []byte, owner Owner, in Input) (Row, []rowchange.Change, error) {
 	st, err := storeFor(owner)
 	if err != nil {
@@ -153,7 +153,7 @@ func Set(tx *database.Tx, userID []byte, owner Owner, in Input) (Row, []rowchang
 		prevRow = &prev
 	}
 
-	row, change, err := putValueTx(tx.Tx, st, owner, prevRow, field.ID, normalized, in.Mark)
+	row, change, err := putValueTx(tx.Tx, st, owner, prevRow, normalized)
 	if err != nil {
 		return Row{}, nil, err
 	}
@@ -170,22 +170,23 @@ func Set(tx *database.Tx, userID []byte, owner Owner, in Input) (Row, []rowchang
 	return row, []rowchange.Change{*change}, nil
 }
 
-// putValueTx writes the already normalized text and mark as the owner's value
-// for the field: an insert when prev is nil, nothing (prev and a nil change)
-// when the text and mark are equal, an update otherwise. It writes no layout
-// row; Set appends one and CreateAll writes the caller's.
-func putValueTx(tx *sql.Tx, st *store, owner Owner, prev *Row, fieldID []byte, normalized string, mark valuemark.Mark) (Row, *rowchange.Change, error) {
+// putValueTx writes the already normalized and settled value (normalizeFor) as
+// the owner's value for its field: an insert when prev is nil, nothing (prev
+// and a nil change) when the text and mark equal the stored pair, an update
+// otherwise. It writes no layout row; Set appends one and CreateAll writes the
+// caller's.
+func putValueTx(tx *sql.Tx, st *store, owner Owner, prev *Row, in Input) (Row, *rowchange.Change, error) {
 	if prev == nil {
-		row, change, err := insertValueTx(tx, st, owner, fieldID, normalized, mark)
+		row, change, err := insertValueTx(tx, st, owner, in.FieldID, in.ValueText, in.Mark)
 		if err != nil {
 			return Row{}, nil, err
 		}
 		return row, &change, nil
 	}
-	if prev.ValueText == normalized && prev.Mark == mark {
+	if prev.ValueText == in.ValueText && prev.Mark == in.Mark {
 		return *prev, nil, nil
 	}
-	return updateValueTx(tx, st, *prev, normalized, mark)
+	return updateValueTx(tx, st, *prev, in.ValueText, in.Mark)
 }
 
 // auditFields is a value row as change columns: every column, so a create, a
@@ -333,9 +334,8 @@ func CreateAll(tx *database.Tx, userID []byte, owner Owner, d Draft) ([]rowchang
 // the draft leaves out stays, so a draft never undoes a dismiss by omission.
 // Apply appends no layout row for a new value: a caller with a board sends the
 // whole order as d.Layout. Only differing rows are written. The caller records
-// the returned changes. A refused mark is valuemark.ErrInvalid and any other
-// refused value is ErrInvalid, each naming its field (the first in draft
-// order); any other refusal is a bare ErrInvalid.
+// the returned changes. A refused value is ErrInvalid naming its field (the
+// first in draft order); any other refusal is a bare ErrInvalid.
 func Apply(tx *database.Tx, userID []byte, owner Owner, d Draft) ([]rowchange.Change, error) {
 	st, err := storeFor(owner)
 	if err != nil {
@@ -370,10 +370,10 @@ func checkFieldIDs(ids [][]byte) (map[string]struct{}, error) {
 // normalizeDraftTx is the one check of a draft, for the write (apply) and the
 // read (ListDraftWorkspace) alike: every value id and every layout id is 16
 // bytes and listed once, every field the draft names exists, and each value is
-// normalized for its field's type and mark (normalizeFor). It returns the draft
-// with each value's text normalized; the layout is as given. A refused mark is
-// valuemark.ErrInvalid and any other refused value is ErrInvalid, each naming
-// its field (the first in draft order); any other refusal is a bare ErrInvalid.
+// normalized for its field's type and its mark settled (normalizeFor). It
+// returns the draft with each value's text normalized and mark settled; the
+// layout is as given. A refused value is ErrInvalid naming its field (the first
+// in draft order); any other refusal is a bare ErrInvalid.
 func normalizeDraftTx(tx *sql.Tx, d Draft) (Draft, error) {
 	valueIDs := make([][]byte, len(d.Values))
 	for i, in := range d.Values {
@@ -406,7 +406,7 @@ func normalizeDraftTx(tx *sql.Tx, d Draft) (Draft, error) {
 		if err != nil {
 			return Draft{}, err
 		}
-		out.Values[i] = Input{FieldID: in.FieldID, ValueText: n, Mark: in.Mark}
+		out.Values[i] = n
 	}
 	return out, nil
 }
@@ -489,7 +489,7 @@ func apply(tx *database.Tx, userID []byte, st *store, owner Owner, have stored, 
 		if prev, ok := haveValue[string(in.FieldID)]; ok {
 			prevRow = &prev
 		}
-		_, change, err := putValueTx(tx.Tx, st, owner, prevRow, in.FieldID, in.ValueText, in.Mark)
+		_, change, err := putValueTx(tx.Tx, st, owner, prevRow, in)
 		if err != nil {
 			return nil, err
 		}
@@ -768,13 +768,12 @@ func ListByOwnersTx(tx *sql.Tx, owners []Owner) ([]Row, error) {
 }
 
 // readByOwners is listByOwners as a read returns it: each row's mark settled
-// for its text (valuemark.Settle), blank text counting as none, as normalizeFor
-// counts it. The writes read listByOwners, so their changes diff against the
-// stored pair.
+// for its text (settledMark), as normalizeFor settles a write's. The writes
+// read listByOwners, so their changes diff against the stored pair.
 func readByOwners(q database.Querier, owners []Owner) ([]Row, error) {
 	rows, err := listByOwners(q, owners)
 	for i := range rows {
-		rows[i].Mark = valuemark.Settle(rows[i].Mark, strings.TrimSpace(rows[i].ValueText) != "")
+		rows[i].Mark = settledMark(rows[i].ValueText, rows[i].Mark)
 	}
 	return rows, err
 }
@@ -1224,7 +1223,7 @@ func buildBoards(tx *sql.Tx, boards []ownerAbove) ([]Board, error) {
 
 // draftRows is a draft's values as the rows a board is built from: each owned by
 // owner, with no row id, its mark as it is (already settled: by ReadDraftTx
-// through readByOwners, or validated by normalizeDraftTx), in field-id order, the
+// through readByOwners, or settled by normalizeDraftTx), in field-id order, the
 // order a stored owner's rows come in.
 func draftRows(owner Owner, d Draft) []Row {
 	rows := make([]Row, len(d.Values))
@@ -1351,24 +1350,27 @@ func buildEntries(in boardInput) []WorkspaceEntry {
 	return entries
 }
 
-// normalizeFor trims text, checks it against the mark, and normalizes it for
-// the field's type. An unknown value has no text, so it returns "". A bad mark
-// is valuemark.ErrInvalid and any other refused value is ErrInvalid, each with
-// the field's wire id as its param.
-func normalizeFor(field metadatafields.Field, text string, mark valuemark.Mark) (string, error) {
+// settledMark is mark settled against text (valuemark.Settle), blank text
+// counting as none. Reads and writes settle through it.
+func settledMark(text string, mark valuemark.Mark) valuemark.Mark {
+	return valuemark.Settle(mark, strings.TrimSpace(text) != "")
+}
+
+// normalizeFor trims text, settles the mark against it (settledMark), and
+// normalizes the text for the field's type. It returns the field's Input: an
+// unknown value has no text, so its text is "". A refused value is ErrInvalid
+// with the field's wire id as its param.
+func normalizeFor(field metadatafields.Field, text string, mark valuemark.Mark) (Input, error) {
 	trimmed := strings.TrimSpace(text)
-	id := database.UUIDString(field.ID)
-	if err := valuemark.Validate(mark, trimmed != ""); err != nil {
-		return "", valuemark.ErrInvalid.WithParams(id)
-	}
+	mark = settledMark(trimmed, mark)
 	if mark.Unknown {
-		return "", nil
+		return Input{FieldID: field.ID, Mark: mark}, nil
 	}
 	n, err := normalizeValue(field.DataType, trimmed)
 	if err != nil {
-		return "", ErrInvalid.WithParams(id)
+		return Input{}, ErrInvalid.WithParams(database.UUIDString(field.ID))
 	}
-	return n, nil
+	return Input{FieldID: field.ID, ValueText: n, Mark: mark}, nil
 }
 
 func normalizeValue(dataType, valueText string) (string, error) {

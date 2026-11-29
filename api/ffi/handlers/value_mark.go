@@ -15,7 +15,7 @@ func valueMarkProto(m valuemark.Mark) *engine.ValueMark {
 }
 
 // parseValueMark reads a mark off the wire. An absent message is the zero mark.
-// The stores check the mark (valuemark.Validate), not this.
+// The stores settle the mark (valuemark.Settle), not this.
 func parseValueMark(m *engine.ValueMark) valuemark.Mark {
 	return valuemark.Mark{Unknown: m.GetUnknown(), Supplied: m.GetSupplied()}
 }
