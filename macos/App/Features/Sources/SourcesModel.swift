@@ -80,8 +80,8 @@ final class SourcesModel {
     var titleError: String?
     /// FFI / store failure on Create Source (not field validation).
     var createError: String?
-    /// Changes each time a failed create asks the Add Source body to scroll back up to `createError`.
-    private(set) var createErrorScrollRequest = 0
+    /// The Add Source body's return to the top when a failed create shows `createError` there.
+    private(set) var scroll = PVFormDialogScroll()
     private(set) var isSaving = false
 
     var pageProjectDir: String { session.projectKey.projectDir }
@@ -439,6 +439,7 @@ final class SourcesModel {
         typeError = nil
         titleError = nil
         createError = nil
+        scroll = PVFormDialogScroll()
         draft = Draft(
             sourceTypeID: types.count == 1 ? (types.first?.id ?? "") : "",
             title: ""
@@ -495,7 +496,7 @@ final class SourcesModel {
             return created
         } catch {
             createError = L10n.Errors.message(for: error)
-            createErrorScrollRequest += 1
+            scroll.toTop()
             return nil
         }
     }

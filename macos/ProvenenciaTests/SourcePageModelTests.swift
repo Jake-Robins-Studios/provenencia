@@ -2344,18 +2344,16 @@ struct SourcePageModelTests {
     @Test func sheetSaveErrorAsksToScrollToTop() async {
         let (model, _, _) = await makeCensus()
         let sheet = await openSheet(model, "P3", at: .copyDetails)
-        #expect(sheet.scrollTarget == .copyDetails)
-        let opened = sheet.scrollRequest
+        #expect(sheet.scroll.opensAt == AnyHashable(ArtifactSheetModel.Section.copyDetails))
+        let opened = sheet.scroll.request
         sheet.board.setTyped(true, fieldID: "image")
         #expect(await sheet.save() == false)
-        #expect(sheet.scrollTarget == .top)
-        #expect(sheet.scrollRequest != opened)
-        let afterUnconfirmed = sheet.scrollRequest
+        #expect(sheet.scroll.request != opened)
+        let afterUnconfirmed = sheet.scroll.request
         sheet.board.setTyped(false, fieldID: "image")
         sheet.draft.label = "   "
         #expect(await sheet.save() == false)
-        #expect(sheet.scrollTarget == .top)
-        #expect(sheet.scrollRequest != afterUnconfirmed)
+        #expect(sheet.scroll.request != afterUnconfirmed)
     }
 
     @Test func sheetSaveWithNothingChangedWritesNothing() async {

@@ -91,11 +91,8 @@ struct PVFormDialogContent<Form: View>: View {
     /// The body scrolls between the fixed title and footer, up to
     /// ``maxScrollingBodyHeight``.
     let scrollsBody: Bool
-    /// The `.id` of the section the scrolling body opens at the top of.
-    let scrollTarget: AnyHashable?
-    /// A token the caller changes to scroll the body to `scrollTarget` again
-    /// (a refusal that sits at the top, say).
-    let scrollRequest: AnyHashable?
+    /// Where the scrolling body opens, and its return to the top after a refusal shown there.
+    let scroll: PVFormDialogScroll?
 
     /// Tallest the scrolling body grows before it scrolls.
     static var maxScrollingBodyHeight: CGFloat { 560 }
@@ -111,15 +108,13 @@ struct PVFormDialogContent<Form: View>: View {
         confirmDisabled: Bool = false,
         accessibilityIdentifierPrefix: String? = nil,
         scrollsBody: Bool = false,
-        scrollTarget: AnyHashable? = nil,
-        scrollRequest: AnyHashable? = nil,
+        scroll: PVFormDialogScroll? = nil,
         onConfirm: @escaping () -> Void,
         onCancel: @escaping () -> Void,
         @ViewBuilder form: @escaping () -> Form
     ) {
         self.scrollsBody = scrollsBody
-        self.scrollTarget = scrollTarget
-        self.scrollRequest = scrollRequest
+        self.scroll = scroll
         self.copy = copy
         self.width = width
         self.isRunning = isRunning
@@ -173,7 +168,26 @@ struct PVFormDialogContent<Form: View>: View {
     }
 }
 
-/// What asks the scrolling body to scroll: its first measured height, or the caller's token.
+/// Where a form dialog's scrolling body goes: the section it opens at, and its top after a refusal shown there.
+struct PVFormDialogScroll: Equatable {
+    /// The kit's own anchor id, at the top of the scrolling body.
+    static let topAnchor = "pv.formDialog.top"
+    /// The `.id` of the section the body opens at the top of; nil opens at the top.
+    let opensAt: AnyHashable?
+    /// Each change scrolls the body to ``topAnchor``.
+    private(set) var request = 0
+
+    init(opensAt section: AnyHashable? = nil) {
+        opensAt = section
+    }
+
+    /// Asks the body to scroll back to its top (a refusal shown there).
+    mutating func toTop() {
+        request += 1
+    }
+}
+
+/// What asks the scrolling body to scroll to where it opens: its first measured height.
 private struct BodyScrollRequest: Hashable {
     let measured: Bool
     let caller: AnyHashable?
@@ -184,16 +198,22 @@ extension PVFormDialogContent {
     fileprivate var formBody: some View {
         if scrollsBody {
             PVFittedScrollView(maxHeight: Self.maxScrollingBodyHeight, onContentHeight: { bodyHeight = $0 }) {
-                form()
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                VStack(alignment: .leading, spacing: 0) {
+                    Color.clear.frame(height: 0).id(PVFormDialogScroll.topAnchor)
+                    form()
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
             // The first scroll waits for the body's first measured height: before
-            // it the scroll view is 0pt tall and a scroll lands nowhere.
+            // it the scroll view is 0pt tall and a scroll lands nowhere. A refusal
+            // shown at the top is the kit's restart path.
             .pvScrollsRowIntoView(
-                scrollTarget,
+                scroll?.opensAt,
                 anchor: .top,
                 animated: false,
-                whenRequested: AnyHashable(BodyScrollRequest(measured: bodyHeight > 0, caller: scrollRequest))
+                restartsAt: AnyHashable(PVFormDialogScroll.topAnchor),
+                whenChanged: scroll.map { AnyHashable($0.request) },
+                whenRequested: AnyHashable(BodyScrollRequest(measured: bodyHeight > 0, caller: nil))
             )
         } else {
             form()
@@ -247,8 +267,7 @@ extension View {
         confirmDisabled: Bool = false,
         accessibilityIdentifierPrefix: String? = nil,
         scrollsBody: Bool = false,
-        scrollTarget: AnyHashable? = nil,
-        scrollRequest: AnyHashable? = nil,
+        scroll: PVFormDialogScroll? = nil,
         onConfirm: @escaping () -> Void,
         @ViewBuilder form: @escaping () -> Form
     ) -> some View {
@@ -265,8 +284,7 @@ extension View {
                 confirmDisabled: confirmDisabled,
                 accessibilityIdentifierPrefix: accessibilityIdentifierPrefix,
                 scrollsBody: scrollsBody,
-                scrollTarget: scrollTarget,
-                scrollRequest: scrollRequest,
+                scroll: scroll,
                 onConfirm: onConfirm,
                 onCancel: { isPresented.wrappedValue = false },
                 form: form
@@ -291,8 +309,7 @@ extension View {
         confirmDisabled: Bool = false,
         accessibilityIdentifierPrefix: String? = nil,
         scrollsBody: Bool = false,
-        scrollTarget: AnyHashable? = nil,
-        scrollRequest: AnyHashable? = nil,
+        scroll: PVFormDialogScroll? = nil,
         onConfirm: @escaping @MainActor (Model) async -> Bool,
         @ViewBuilder form: @escaping (Model) -> Form
     ) -> some View {
@@ -310,8 +327,7 @@ extension View {
             confirmDisabled: confirmDisabled,
             accessibilityIdentifierPrefix: accessibilityIdentifierPrefix,
             scrollsBody: scrollsBody,
-            scrollTarget: scrollTarget,
-            scrollRequest: scrollRequest,
+            scroll: scroll,
             onConfirm: {
                 guard let current = item.wrappedValue else { return }
                 Task { @MainActor in
@@ -360,7 +376,7 @@ extension View {
         ),
         width: 560,
         scrollsBody: true,
-        scrollTarget: 3,
+        scroll: PVFormDialogScroll(opensAt: 3),
         onConfirm: {},
         onCancel: {}
     ) {
