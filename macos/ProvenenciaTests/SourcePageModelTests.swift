@@ -1361,6 +1361,30 @@ struct SourcePageModelTests {
         #expect(model.metadata.fieldError == nil)
     }
 
+    /// T-6: editing a marked value on the Source page sends the mark the row holds.
+    @Test func liveSetSendsTheHeldMark() async {
+        let field = catalogMetadataField("publisher", label: "Publisher")
+        let store = makeStore(
+            metadata: [
+                CatalogMetadataEntry(
+                    field: field, valueText: "Topeka Press", hasValue: true, suggested: false,
+                    sortOrder: 0, mark: .supplied
+                ),
+            ],
+            fields: [field]
+        )
+        let model = makeModel(store: store)
+        await model.warmFromSession()
+        model.metadata.beginEdit(fieldID: field.id)
+        model.metadata.drafts[field.id] = "Topeka Pub. Co."
+        await model.metadata.save(fieldID: field.id)
+        let call = store.setMetadataCalls.last
+        #expect(call?.owner == MetadataOwner(level: .source, id: sourceID))
+        #expect(call?.fieldID == "publisher")
+        #expect(call?.valueText == "Topeka Pub. Co.")
+        #expect(call?.mark == .supplied)
+    }
+
     @Test func invalidMetadataSetLandsOnFieldError() async {
         let field = urlField()
         let store = makeStore(

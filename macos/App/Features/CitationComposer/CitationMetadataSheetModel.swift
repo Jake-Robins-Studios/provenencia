@@ -71,7 +71,7 @@ final class CitationMetadataSheetModel {
         isSaving = true
         defer { isSaving = false }
         do {
-            let (_, _, effects) = try await context.store.updateCitation(
+            let (_, rows, effects) = try await context.store.updateCitation(
                 projectDir: context.projectDir,
                 userID: context.userID,
                 citationID: citation.id,
@@ -82,7 +82,7 @@ final class CitationMetadataSheetModel {
                 transcriptionNote: citation.transcriptionNote,
                 metadata: draft
             )
-            host.markSaved()
+            host.markSaved(rows)
             context.applyWrite(effects)
             onSaved()
             return true

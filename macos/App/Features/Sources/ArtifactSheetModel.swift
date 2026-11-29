@@ -320,7 +320,7 @@ final class ArtifactSheetModel {
     private func writeUpdate(
         id: String, label: String, description: String, graphIDs: [String]?,
         metadata: CatalogMetadataDraft?
-    ) async throws -> CatalogArtifact {
+    ) async throws -> (CatalogArtifact, [CatalogMetadataEntry]) {
         let (updated, rows, effects) = try await context.store.updateArtifact(
             projectDir: context.projectDir,
             userID: context.userID,
@@ -331,7 +331,7 @@ final class ArtifactSheetModel {
             metadata: metadata
         )
         onSaved(updated, metadata == nil ? nil : rows, effects)
-        return updated
+        return (updated, rows)
     }
 
     /// The add Save: create the Artifact (or update the one a refused file left), move the
@@ -341,11 +341,15 @@ final class ArtifactSheetModel {
         // The create's effects, held while a file follows: the create and the ingest each report
         // `source_holdings`, and applying both would read the Source page twice.
         var heldEffects: CatalogWriteEffects?
+        // The rows the owner's write answered: what the engine stored for the draft.
+        var storedRows: [CatalogMetadataEntry] = []
         if let made = created {
             if textChanged || metadata != nil {
-                created = try await writeUpdate(
+                let (updated, rows) = try await writeUpdate(
                     id: made.id, label: label, description: description, graphIDs: nil, metadata: metadata
                 )
+                created = updated
+                storedRows = rows
             }
         } else {
             let (art, rows, effects) = try await context.store.createArtifact(
@@ -368,9 +372,10 @@ final class ArtifactSheetModel {
                 heldEffects = effects
             }
             created = art
+            storedRows = rows
         }
         prefill = ArtifactSheetDraft(label: label, description: description)
-        host.markSaved()
+        if metadata != nil { host.markSaved(storedRows) }
         guard var art = created else { return }
         var refused: (thumbnail: Bool, filename: String)?
         if let path = file.filePath {

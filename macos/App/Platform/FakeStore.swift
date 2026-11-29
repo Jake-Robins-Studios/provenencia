@@ -299,6 +299,10 @@ final class FakeStore: GenealogyStore, @unchecked Sendable {
     var draftMetadataBoardEntries: [String: [CatalogMetadataEntry]] = [:]
     /// When set, `getDraftMetadataBoard` throws it.
     var draftMetadataBoardError: Error?
+    /// The arguments of every `setMetadata` call, in order.
+    private(set) var setMetadataCalls: [
+        (owner: MetadataOwner, fieldID: String, valueText: String, mark: CatalogValueMark?)
+    ] = []
     /// The arguments of every `getDraftMetadataBoard` call, in order.
     private(set) var draftMetadataBoardCalls: [
         (parents: [MetadataOwner], level: Level, owner: MetadataOwner?, metadata: CatalogMetadataDraft?)
@@ -757,6 +761,7 @@ final class FakeStore: GenealogyStore, @unchecked Sendable {
             if copyDate {
                 copy.date = original.date
                 copy.dateSortKey = original.dateSortKey
+                copy.dateMark = original.dateMark
             }
             if copyMetadata {
                 // Entries copy as they are; a `suggested` flag can be stale under
@@ -838,6 +843,7 @@ final class FakeStore: GenealogyStore, @unchecked Sendable {
             if let setSourceDateError { throw setSourceDateError }
             return try mutateSource(projectDir: projectDir, sourceID: sourceID) {
                 $0.date = date
+                $0.dateMark = nil
                 $0.dateSortKey = nextSourceDateSortKey
             }
         }
@@ -975,10 +981,12 @@ final class FakeStore: GenealogyStore, @unchecked Sendable {
         projectDir _: String,
         userID _: String,
         owner: MetadataOwner,
-        fieldID _: String,
-        valueText _: String
+        fieldID: String,
+        valueText: String,
+        mark: CatalogValueMark?
     ) async throws -> ([CatalogMetadataEntry], CatalogWriteEffects) {
         return try withState {
+            setMetadataCalls.append((owner: owner, fieldID: fieldID, valueText: valueText, mark: mark))
             if let setMetadataError { throw setMetadataError }
             return scriptedMetadataWrite(owner)
         }

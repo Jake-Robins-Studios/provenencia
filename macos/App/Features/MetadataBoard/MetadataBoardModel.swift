@@ -178,7 +178,7 @@ final class MetadataBoardModel {
         fieldError = nil
         fieldErrorID = nil
         do {
-            let (updated, effects) = try await host.set(fieldID: fieldID, valueText: value)
+            let (updated, effects) = try await host.set(fieldID: fieldID, valueText: value, mark: entry.mark)
             applySet(updated, fieldID: fieldID, effects: effects)
             if editingFieldID == fieldID {
                 editingFieldID = nil
@@ -273,7 +273,7 @@ final class MetadataBoardModel {
     func add(fieldID: String, valueText: String) async -> MetadataBoardAddResult {
         host.clearFailure()
         do {
-            let (updated, effects) = try await host.set(fieldID: fieldID, valueText: valueText)
+            let (updated, effects) = try await host.set(fieldID: fieldID, valueText: valueText, mark: nil)
             applySet(updated, fieldID: fieldID, effects: effects)
             return .saved
         } catch {

@@ -21,12 +21,14 @@ final class MetadataDraftHost: MetadataBoardHost {
         self.opened = entries
     }
 
-    /// The owner's write stored what the board shows: later changes are measured from here. A
+    /// The owner's write stored `rows` (the rows that write answered, with the marks the engine
+    /// settled): the board shows them, and later changes are measured from here. A
     /// later `draft` carries only changes since, and no longer lists a suggestion dismissed before
     /// the mark; that is safe because `sourcemetadata.apply` writes layout inserts and updates only,
     /// never deletes, so the dismissed layout row the write stored stays.
-    func markSaved() {
-        opened = entries
+    func markSaved(_ rows: [CatalogMetadataEntry]) {
+        entries = rows
+        opened = rows
         dismissed = []
     }
 
@@ -46,7 +48,7 @@ final class MetadataDraftHost: MetadataBoardHost {
         guard isChanged else { return nil }
         var draft = CatalogMetadataDraft()
         draft.values = entries.filter(\.hasValue).map {
-            CatalogMetadataDraft.Value(fieldID: $0.field.id, valueText: $0.valueText)
+            CatalogMetadataDraft.Value(fieldID: $0.field.id, valueText: $0.valueText, mark: $0.mark)
         }
         draft.layout = entries.enumerated().map { index, row in
             CatalogMetadataDraft.LayoutRow(fieldID: row.field.id, sortOrder: Int32(index), dismissed: false)
@@ -67,6 +69,7 @@ final class MetadataDraftHost: MetadataBoardHost {
         struct Saved: Equatable {
             var fieldID: String
             var valueText: String
+            var mark: CatalogValueMark?
         }
     }
 
@@ -74,24 +77,25 @@ final class MetadataDraftHost: MetadataBoardHost {
     /// rebuilds the rows that way, so the two groups are compared apart.
     private static func shown(_ rows: [CatalogMetadataEntry]) -> Shown {
         Shown(
-            saved: rows.filter(\.hasValue).map { Shown.Saved(fieldID: $0.field.id, valueText: $0.valueText) },
+            saved: rows.filter(\.hasValue).map { Shown.Saved(fieldID: $0.field.id, valueText: $0.valueText, mark: $0.mark) },
             suggestions: rows.filter { !$0.hasValue }.map(\.field.id)
         )
     }
 
     // MARK: MetadataBoardHost
 
-    func set(fieldID: String, valueText: String) -> ([CatalogMetadataEntry], CatalogWriteEffects) {
+    func set(fieldID: String, valueText: String, mark: CatalogValueMark?) -> ([CatalogMetadataEntry], CatalogWriteEffects) {
         if let index = entries.firstIndex(where: { $0.field.id == fieldID }) {
             let held = opened.first { $0.field.id == fieldID }
             entries[index].valueText = valueText
             entries[index].hasValue = true
+            entries[index].mark = mark
             entries[index].openHref = (held?.hasValue == true && held?.valueText == valueText) ? held?.openHref ?? "" : ""
         } else if let field = fields.first(where: { $0.id == fieldID }) {
             entries.append(
                 CatalogMetadataEntry(
                     field: field, valueText: valueText, hasValue: true, suggested: false,
-                    sortOrder: Int32(entries.count)
+                    sortOrder: Int32(entries.count), mark: mark
                 )
             )
         } else {
@@ -106,6 +110,7 @@ final class MetadataDraftHost: MetadataBoardHost {
         if isEmptyRow(entries[index]) {
             entries[index].valueText = ""
             entries[index].hasValue = false
+            entries[index].mark = nil
             entries[index].openHref = ""
         } else {
             entries.remove(at: index)

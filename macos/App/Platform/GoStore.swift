@@ -371,7 +371,8 @@ struct GoStore: GenealogyStore {
         userID: String,
         owner: MetadataOwner,
         fieldID: String,
-        valueText: String
+        valueText: String,
+        mark: CatalogValueMark?
     ) async throws -> ([CatalogMetadataEntry], CatalogWriteEffects) {
         var req = Provenencia_Engine_V1_SetMetadataRequest()
         req.projectDir = projectDir
@@ -379,6 +380,7 @@ struct GoStore: GenealogyStore {
         req.owner = Self.wireOwner(owner)
         req.fieldID = fieldID
         req.valueText = valueText
+        if let mark { req.mark = mark.wire }
         let resp: Provenencia_Engine_V1_SetMetadataResponse = try await provenenciaCall(
             method: CoreMethod.setMetadata,
             request: req
@@ -2527,7 +2529,8 @@ struct GoStore: GenealogyStore {
             dateSortKey: s.hasDateSortKey ? s.dateSortKey : nil,
             isPublic: s.isPublic,
             updated: CatalogActivity(revision: s.updatedRevision, at: s.updatedAt),
-            createdAt: s.createdAt
+            createdAt: s.createdAt,
+            dateMark: s.hasDateMark ? CatalogValueMark(wire: s.dateMark) : nil
         )
     }
 
@@ -2933,7 +2936,8 @@ struct GoStore: GenealogyStore {
             sortOrder: e.sortOrder,
             openHref: e.openHref,
             inherited: e.hasInherited ? Self.mapInheritedMetadataValue(e.inherited) : nil,
-            staysWithoutValue: e.staysWithoutValue
+            staysWithoutValue: e.staysWithoutValue,
+            mark: e.hasMark ? CatalogValueMark(wire: e.mark) : nil
         )
     }
 
@@ -2943,7 +2947,7 @@ struct GoStore: GenealogyStore {
         guard let level = Level(rawValue: v.owner.level) else { return nil }
         return CatalogInheritedMetadataValue(
             displayText: v.displayText,
-            isUnknown: v.mark.unknown,
+            mark: v.hasMark ? CatalogValueMark(wire: v.mark) : nil,
             level: level,
             openHref: v.openHref
         )
@@ -2955,6 +2959,7 @@ struct GoStore: GenealogyStore {
                 Provenencia_Engine_V1_MetadataValue.with {
                     $0.fieldID = v.fieldID
                     $0.valueText = v.valueText
+                    if let mark = v.mark { $0.mark = mark.wire }
                 }
             }
             $0.layout = d.layout.map { r in
@@ -2990,6 +2995,27 @@ struct GoStore: GenealogyStore {
             endTZ: d.endTz,
             phrase: d.phrase
         )
+    }
+}
+
+extension CatalogValueMark {
+    /// The mark a wire `ValueMark` carries; nil when it sets neither fact.
+    init?(wire: Provenencia_Engine_V1_ValueMark) {
+        if wire.unknown {
+            self = .unknown
+        } else if wire.supplied {
+            self = .supplied
+        } else {
+            return nil
+        }
+    }
+
+    /// The wire mark of this one.
+    var wire: Provenencia_Engine_V1_ValueMark {
+        switch self {
+        case .unknown: return .with { $0.unknown = true }
+        case .supplied: return .with { $0.supplied = true }
+        }
     }
 }
 

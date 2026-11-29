@@ -94,14 +94,15 @@ func catalogMetadataRefusal(params: [String] = []) -> CoreInvokeError {
     .coded(status: 1, code: "sourcemetadata.invalid", kind: .user, params: params)
 }
 
-/// A metadata row for tests; it holds a value exactly when `value` is not empty.
+/// A metadata row for tests; it holds a value when `value` is not empty or `mark` is set.
 func catalogMetadataEntry(
     _ field: CatalogMetadataField, _ value: String = "", suggested: Bool = false, order: Int32 = 0,
-    inherited: CatalogInheritedMetadataValue? = nil, staysWithoutValue: Bool = false
+    inherited: CatalogInheritedMetadataValue? = nil, staysWithoutValue: Bool = false,
+    mark: CatalogValueMark? = nil
 ) -> CatalogMetadataEntry {
     CatalogMetadataEntry(
-        field: field, valueText: value, hasValue: !value.isEmpty, suggested: suggested, sortOrder: order,
-        inherited: inherited, staysWithoutValue: staysWithoutValue
+        field: field, valueText: value, hasValue: !value.isEmpty || mark != nil, suggested: suggested, sortOrder: order,
+        inherited: inherited, staysWithoutValue: staysWithoutValue, mark: mark
     )
 }
 

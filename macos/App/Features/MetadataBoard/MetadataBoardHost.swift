@@ -14,8 +14,8 @@ protocol MetadataBoardHost: AnyObject {
     /// True when the rows differ from what the host opened with. A live board writes at once, so it is never changed.
     var isChanged: Bool { get }
 
-    /// Saves a value; answers the owner's whole board.
-    func set(fieldID: String, valueText: String) async throws -> ([CatalogMetadataEntry], CatalogWriteEffects)
+    /// Saves a value with the mark the row holds (nil is no mark); answers the owner's whole board.
+    func set(fieldID: String, valueText: String, mark: CatalogValueMark?) async throws -> ([CatalogMetadataEntry], CatalogWriteEffects)
     /// Clears a value; answers the owner's whole board.
     func clear(fieldID: String) async throws -> ([CatalogMetadataEntry], CatalogWriteEffects)
     /// Permanently hides an unfilled suggestion; answers the owner's whole board.

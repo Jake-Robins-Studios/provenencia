@@ -26,10 +26,10 @@ final class SourcePageMetadataHost: MetadataBoardHost {
     var confirmsClear: Bool { true }
     var isChanged: Bool { false }
 
-    func set(fieldID: String, valueText: String) async throws -> ([CatalogMetadataEntry], CatalogWriteEffects) {
+    func set(fieldID: String, valueText: String, mark: CatalogValueMark?) async throws -> ([CatalogMetadataEntry], CatalogWriteEffects) {
         try await context.store.setMetadata(
             projectDir: context.projectDir, userID: context.userID, owner: owner,
-            fieldID: fieldID, valueText: valueText
+            fieldID: fieldID, valueText: valueText, mark: mark
         )
     }
 
