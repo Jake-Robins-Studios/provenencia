@@ -79,15 +79,15 @@ This brief is an **enhancement**: draw on the board rows S15-D20 left on the Sou
 
 A citation sometimes needs a fact the record does not give: a book with no place of publication cites "n.p.", a page with no number cites "unpaginated". Other times the researcher knows a fact from elsewhere and the citation prints it in square brackets: "[Topeka]". The engine stores both facts on every metadata value and prints them, but no board lets a researcher set them, so a needed field the record does not give stays flagged forever.
 
-After this board, **every board row has one control** that marks its value **Unknown** or **Supplied**, or neither. A row marked unknown reads as what the citation prints for it and is no longer flagged. A row marked supplied reads its text and says it is supplied.
+After this board, **every board row has one control** that marks its value **Unknown** or **Supplied**, or neither. A marked row reads as the citation prints it: an unknown row "n.p." and no longer flagged, a supplied row "[Topeka]".
 
 **What changes.**
 
-- **The control.** One small control on every row: saved, empty (suggested) and inherited. It offers Unknown and Supplied on every row, and Remove mark on a marked one (user, 2026-11-29).
+- **The control.** One small control on every row at rest: saved, empty (suggested) and inherited. It offers Unknown and Supplied on every row, and Remove mark on a marked one (user, 2026-11-29).
 - **Unknown.** Marking a row unknown saves it with no text. On a row that holds text, the text goes; on the Source page that asks first.
 - **Supplied.** Marking a row with text supplied saves the mark. On a row with no text yet, the mark waits for the row's text and is saved with it.
-- **A marked row reads its mark.** An unknown row reads its field's unknown text ("n.p."), or "Unknown" when the field has none. A supplied row reads its text and its mark.
-- **The Source page's Artifact and graph rows read it too.** Their read-only details (the first four values beside each row) draw an unknown or supplied value the way the board does, where today an unknown value would draw nothing.
+- **A marked row reads as the citation prints it.** An unknown row reads its field's unknown text ("n.p."), or "Unknown" when the field has none. A supplied row reads its text in square brackets ("[Topeka]"), as an inherited supplied value already does. No Badge: one reading per mark, on every board.
+- **The Source page's Artifact and graph rows read it too.** Their read-only details (the first four values beside each row) draw a marked value the same way, where today an unknown value would draw nothing.
 
 **What stays.** Which rows a board holds and their order, the Artifact and graph rows' layout and their "+n more", the status dots and the legend (S15-D20), the saved rows' reorder handle, inline edit and trash, the empty row's input and Save, the inherited row ("From Source", its override pencil), the Add field row, the sheets' widths and columns, the Source page's sections.
 
@@ -97,16 +97,18 @@ After this board, **every board row has one control** that marks its value **Unk
 
 | Fact | What it means on this board |
 | --- | --- |
-| Unknown | The record does not give the value. It has no text. The citation prints the field's unknown text: "n.p." for Place of publication and Publisher, "unpaginated" for Page; a field with no unknown text prints nothing in that place. Unknown answers the field: an unknown row is a saved row and carries no status dot |
+| Unknown | The record does not give the value. It has no text. The citation prints the field's unknown text: "n.p." for Place of publication and Publisher, "unpaginated" for Page; a field with no unknown text prints nothing in that place, and the board reads "Unknown". Unknown answers the field: an unknown row is a saved row and carries no status dot |
 | Supplied | The value is not on the record: the researcher took it from elsewhere. It has text, and the citation prints it in square brackets ("[Topeka]") |
 | Never both | A value is unknown, supplied or neither. The engine settles the pair against the text when it saves: unknown with text is a plain value; supplied with no text is no mark |
 | Every row | Every board row can be marked: a saved value, an empty suggested row, and an inherited row (marking it gives this owner its own value, overriding the Source's, as typing does today) |
+| At rest only | A row in inline edit shows its Save and Cancel, as today, and no control. The control comes back when the edit ends |
 | Unknown over text | Marking a row that holds text unknown removes the text. On the Source page, which writes at once, a confirm asks first, as the trash does. In a sheet, which saves with its owner's Save, it happens at once: the sheet's Cancel puts it back |
-| Supplied with no text | Supplied needs text. Chosen on a row with no text (empty, inherited, or unknown), the mark waits on the row, the row's text input opens, and the mark is saved with the text. Cancel or Escape drops it |
+| Supplied with no text | Supplied needs text. Chosen on a row with no text (empty, inherited, or unknown), the mark waits: the empty row's input takes focus, an inherited or unknown row opens its inline edit, and "Supplied when saved" shows under it. The row's Save saves the text with the mark. Cancel or Escape drops it, and so does Unknown chosen on a waiting empty row |
 | Remove mark | On an unknown row, removing the mark removes the value: the row is empty again (or leaves the board, as a cleared value does). Nothing typed is lost, so it does not ask. On a supplied row, removing the mark keeps the text |
 | Editing an unknown row | Typing text into an unknown row and saving it makes a plain value: the engine drops Unknown. In a sheet, the row reads the same once the sheet's next engine read answers |
-| Inherited value | An inherited value can be marked at the Source ("From Source" already reads "n.p." in italic for an unknown one); this board does not change how an inherited value reads |
-| Sizes | A board of up to 30 rows, every one with the control. Field names up to about 30 characters in the 132pt label column. The sheets' board column is about 400pt wide; the Citation metadata sheet is 600pt |
+| Inherited value | An inherited value marked at the Source already reads as printed ("n.p." italic, "[Topeka]"), with "From Source"; this board does not change it |
+| Sizes | A board of up to 30 rows, every one with the control. Field names up to about 30 characters in the 132pt label column. The sheets' board column is about 400pt wide; the Citation metadata sheet is 600pt; the Source page's Artifact and graph details are a 320pt column (440pt at Wide) with a 96pt label |
+| Width budget | In the 400pt board column a row holds the reorder handle, the 132pt label, the value, the control, and the pencil or trash or ✕. The control may be icon-only there (its spoken label stays "Mark Place of publication"); the label column never shrinks; the value wraps on the board. In the details column the value truncates at the tail on one line, as today, with the whole value on hover |
 
 ### 2.1 Copy
 
@@ -114,7 +116,7 @@ The board may refine wording; the PR copies what the board shows. *(today)* mark
 
 | Where | Text |
 | --- | --- |
-| The control (its button) | "Mark" |
+| The control (its button) | "Mark" (or icon-only, with this as its spoken label) |
 | The control, spoken | "Mark Place of publication" |
 | Menu: Unknown | "Unknown" |
 | Menu: Supplied | "Supplied" |
@@ -122,12 +124,12 @@ The board may refine wording; the PR copies what the board shows. *(today)* mark
 | Unknown row, field with unknown text | "n.p." (the field's unknown text, italic) |
 | Unknown row, field with none | "Unknown" *(today, on an inherited unknown value)* |
 | Unknown row, spoken | "Place of publication, unknown: n.p." |
-| Supplied row, its mark | "Supplied" |
-| Supplied row, spoken | "Place of publication, supplied: Topeka" |
+| Supplied row | "[Topeka]" |
+| Supplied row, spoken | "Place of publication, supplied: [Topeka]" |
 | A Supplied mark waiting for text | "Supplied when saved" (under the input, in the board's caption style) |
 | Confirm title (Source page, row with text) | "Mark Place of publication unknown?" |
 | Confirm message | "Its value “Wichita” is removed." |
-| Confirm buttons | "Mark unknown" · "Keep value" |
+| Confirm buttons | "Mark unknown" · "Keep value" *(today, the trash confirm's Keep value)* |
 
 ### 2.2 What this board is not
 
@@ -136,6 +138,7 @@ The board may refine wording; the PR copies what the board shows. *(today)* mark
 - The ⓘ beside a described field's name (S15-D40 → S15-73); the list-below hint and Move to Source (S15-D35 → S15-66).
 - The Copy Source sheet's board (Spike 16, S16-75).
 - A mark on the Add field row: a value added there is a saved row, which has the control.
+- The control on a row in inline edit.
 - A citation preview (refused in this spike).
 
 ---
@@ -144,7 +147,7 @@ The board may refine wording; the PR copies what the board shows. *(today)* mark
 
 | PR | Ships | Not that PR |
 | --- | --- | --- |
-| **S15-41** | VM-1 – VM-10, VM-W1 on the Source page, the Artifact sheet (edit and add), the graph form (edit and add) and the Citation metadata sheet | The date's control (S15-42); the unknown text's editor (S15-46); the ⓘ (S15-73); the list-below hint (S15-66) |
+| **S15-41** | VM-1 – VM-10, VM-W1 on the Source page, the Artifact sheet (edit and add), the graph form (edit and add), the Citation metadata sheet, and the Source page's Artifact and graph rows | The date's control (S15-42); the unknown text's editor (S15-46); the ⓘ (S15-73); the list-below hint (S15-66) |
 
 ---
 
@@ -152,17 +155,17 @@ The board may refine wording; the PR copies what the board shows. *(today)* mark
 
 | ID | Requirement |
 | --- | --- |
-| VM-1 | **The control.** Every board row has one ghost **Mark** button (small), at the row's trailing end beside the trash or the ✕, opening a menu: **Unknown**, **Supplied**, and on a marked row **Remove mark**. The item for the row's own mark is disabled. The button is reachable by Tab and opens with Space or Return; the menu takes ↑ ↓ Return Escape as every action menu does. Choosing does not move focus off the row's button. |
+| VM-1 | **The control.** Every board row at rest has one ghost small **Mark** button (icon-only where the width budget needs it), just before the row's trash or ✕, opening an action menu below it: **Unknown**, **Supplied**, and on a marked row **Remove mark**. The item for the row's own mark is disabled, drawn as the kit's disabled menu row. The button is reachable by Tab and opens with Space or Return; the menu takes ↑ ↓ Return Escape as every action menu does. After a choice, focus is on that row's button again, also when the row moved from the suggestions to the saved list. A row in inline edit has no control. |
 | VM-2 | **Unknown on a row with no text.** On an empty suggested row (with or without typed text) or an inherited row, Unknown saves at once on the Source page, into the draft in a sheet. The row becomes a saved row reading VM-4; its status dot goes. Text typed and not saved in the row is dropped, as Escape drops it. |
 | VM-3 | **Unknown on a row with text.** On the Source page, Unknown on a saved row with text opens the confirm (§ 2.1); Mark unknown saves it with no text, Keep value changes nothing. In a sheet, it happens at once with no confirm. |
-| VM-4 | **An unknown row reads.** The value place shows the field's unknown text in italic secondary ("n.p."), or "Unknown" in italic when the field has none, where the text would be. It keeps the reorder handle, the inline edit (opening empty) and the trash. A mark the board decides on (a **Unknown** Badge, neutral subtle, after the value) may stand beside it. |
-| VM-5 | **Supplied on a row with text.** Supplied saves the mark at once on the Source page, into the draft in a sheet. The row reads its text and a **Supplied** Badge (neutral, subtle) after it. The board may draw the text in square brackets instead of the Badge; it picks one and draws it the same on every board. |
-| VM-6 | **Supplied on a row with no text.** On an empty, inherited or unknown row, Supplied opens the row's text input (the empty row's input takes focus; an inherited or unknown row opens its inline edit), shows "Supplied when saved" under it, and the row's Save saves the text with the mark. Cancel, Escape, or Unknown chosen meanwhile drops the waiting mark. |
+| VM-4 | **An unknown row reads.** The value place shows the field's unknown text in italic secondary ("n.p."), or "Unknown" in italic when the field has none, where the text would be. It keeps the reorder handle, the inline edit (opening empty) and the trash. No Badge. |
+| VM-5 | **A supplied row reads.** Supplied on a row with text saves the mark at once on the Source page, into the draft in a sheet. The row reads its text in square brackets, "[Topeka]", in the value's normal style, as an inherited supplied value does. No Badge. |
+| VM-6 | **Supplied on a row with no text.** On an empty row, Supplied focuses its input and shows "Supplied when saved" under it. On an inherited or unknown row, it opens the row's inline edit, empty, with the caption under the text area. The row's Save saves the text with the mark. Cancel, Escape, or (on the empty row) Unknown chosen meanwhile drops the waiting mark. |
 | VM-7 | **Remove mark.** On a supplied row it keeps the text and drops the mark. On an unknown row it removes the value with no confirm: the row is empty again, with its status dot back (or it leaves the board, as a cleared value does). |
-| VM-8 | **Where.** The same control and the same marked rows on the Source page's Metadata section, the Artifact sheet in edit and add, the Evidence graph form in edit and add, and the Citation metadata sheet, whose Page row marked unknown reads "unpaginated". |
-| VM-9 | **VoiceOver.** The button reads "Mark Place of publication". An unknown row's value reads "Place of publication, unknown: n.p."; a supplied one "Place of publication, supplied: Topeka". The Badge is not its own element. A choice that saves is announced by the row's new value, as a save is today. |
-| VM-10 | **The Source page's rows.** An Artifact row's and an Evidence graph row's read-only details draw an unknown value as VM-4 does ("n.p." italic, or "Unknown") and a supplied value as VM-5 does, at the details' caption size, in one line. They have no control: the row's sheet or form has it. VoiceOver reads "Place of publication, unknown: n.p." as on the board. |
-| VM-W1 | **Wide.** Nothing moves. The Source page's Metadata section keeps its place and width at Wide, and the sheets are the same fixed width at both widths, centred over the pane. An open menu, a waiting Supplied mark, a typed value and the scroll survive a resize across 1600pt. |
+| VM-8 | **Where.** The same control and the same marked rows on the Source page's Metadata section, the Artifact sheet in edit and add, the Evidence graph form in edit and add, and the Citation metadata sheet, whose Page row marked unknown reads "unpaginated". The Add sheet and Add form draw the rows as their edit frames do. |
+| VM-9 | **VoiceOver.** The button reads "Mark Place of publication". An unknown row's value reads "Place of publication, unknown: n.p."; a supplied one "Place of publication, supplied: [Topeka]". A choice that saves is announced by the row's new value, as a save is today. |
+| VM-10 | **The Source page's rows.** An Artifact row's and an Evidence graph row's read-only details draw an unknown value as VM-4 does and a supplied value as VM-5 does, at the details' caption size, on one line, the value truncating first. They have no control: the row's sheet or form has it. VoiceOver reads them as VM-9. |
+| VM-W1 | **Wide.** Nothing moves. The Source page's Metadata section keeps its place and width at Wide, the details column takes its 440pt Wide width as today, and the sheets are the same fixed width at both widths, centred over the pane. An open menu, a waiting Supplied mark, a typed value and the scroll survive a resize across 1600pt. |
 
 ### 4.1 Wide layout
 
@@ -178,23 +181,28 @@ The board may refine wording; the PR copies what the board shows. *(today)* mark
 
 ## 5. Suggested frames
 
-Draw from the existing frames. Frames with an a / b pair are drawn at **Regular** (pane 1102 × 900) and **Wide** (pane 2296 × 1440); the others at Regular.
+Draw from the existing frames. Frames with an a / b pair are drawn at **Regular** (pane 1102 × 900) and **Wide** (pane 2296 × 1440); the others at Regular. Each fixed-width sheet gets one Wide frame (it is the same sheet, centred); the other sheet frames are drawn at Regular only. The Add sheet and Add form are drawn once each; their rows are the edit frames' rows.
 
 **Data** (invent every record). Source **History of Calder County** of type **Book**: Author "Ashby, Ruth" and Author for sorting saved; Place of publication and Publisher needed (their unknown text is "n.p."); Edition, Format, Provider, URL and Accessed used. Source **1880 census, Calder County** of type **Census**, as S15-D20's frames: Jurisdiction needed, holding "Calder County" where a frame says so. Its Artifact **Page 12, image 1**, Line "14". Source **Kansas Reports, vol. 12** of type **Court report**, its Citations needing Page (unknown text "unpaginated").
 
 | Frame | Requirement | Draw |
 | --- | --- | --- |
 | D22-1a / 1b | VM-1, VM-4, VM-W1 | The Book Source page with Place of publication marked unknown ("n.p." italic, no dot) and Publisher empty and flagged; every row's Mark button. 1b at Wide |
-| D22-2 | VM-1 | D22-1 with the Mark menu open on the empty Publisher row: Unknown, Supplied |
-| D22-3 | VM-5 | Place of publication "Topeka" marked supplied: its Badge (or brackets, the board's pick) |
+| D22-2 | VM-1 | D22-1a with the menu open on the empty Publisher row: Unknown, Supplied |
+| D22-3 | VM-5 | Place of publication "Topeka" marked supplied: "[Topeka]" |
 | D22-4 | VM-1, VM-7 | The menu open on the supplied row: Unknown, Supplied (disabled), Remove mark |
 | D22-5 | VM-3 | The confirm over the Source page: Place of publication holds "Wichita", Unknown chosen |
 | D22-6 | VM-6 | Supplied chosen on the empty Publisher row: its input focused, "Supplied when saved" under it |
-| D22-7 | VM-2, VM-8 | Artifact sheet, edit, census: Jurisdiction inherited ("Calder County", "From Source"); Line saved; URL marked unknown (no unknown text: "Unknown" italic) |
-| D22-8a / 8b | VM-8, VM-W1 | Evidence graph form, edit: one row marked supplied, one unknown. 8b at Wide |
-| D22-9 | VM-2, VM-8 | Citation metadata sheet of a Kansas Reports Citation: Page marked unknown, reading "unpaginated", no dot |
-| D22-11a / 11b | VM-10, VM-W1 | The census Source page's Artifacts: Page 12, image 1's details with Line "14", URL unknown ("Unknown" italic) and Provider "Ancestry" supplied. 11b at Wide |
-| D22-10 | VM-1 | A row whose field name wraps ("Enumeration district"), saved and marked supplied: the button aligned to the first line |
+| D22-7 | VM-6 | Supplied chosen on the unknown Place of publication row: its inline edit open, empty, the caption under the text area, Save and Cancel, no control |
+| D22-8 | VM-1 | A row whose field name wraps ("Enumeration district"), saved and marked supplied: the button aligned to the first line |
+| D22-9a / 9b | VM-2, VM-8, VM-W1 | Artifact sheet, edit, census: Jurisdiction inherited ("Calder County", "From Source"); Line saved; URL marked unknown ("Unknown" italic); the controls icon-only if the column needs it. 9b at Wide |
+| D22-10 | VM-2, VM-8 | The same sheet after Unknown on the inherited Jurisdiction: a saved row, "Unknown" italic, "Overrides Source: Calder County" |
+| D22-11 | VM-6 | The same sheet, Supplied chosen on the inherited Jurisdiction: its override edit open with "Supplied when saved" |
+| D22-12 | VM-8 | Add an Artifact: the draft board as D22-9a, before anything is typed |
+| D22-13a / 13b | VM-8, VM-W1 | Evidence graph form, edit: one row marked supplied, one unknown. 13b at Wide |
+| D22-14 | VM-8 | Add an Evidence graph: the draft board as D22-13a |
+| D22-15 | VM-2, VM-8 | Citation metadata sheet of a Kansas Reports Citation: Page marked unknown, reading "unpaginated", no dot |
+| D22-16a / 16b | VM-10, VM-W1 | The census Source page's Artifacts: Page 12, image 1's details with Line "14", URL unknown ("Unknown" italic) and Provider "[Ancestry]". 16b at Wide |
 
 ---
 
@@ -203,22 +211,22 @@ Draw from the existing frames. Frames with an a / b pair are drawn at **Regular*
 | Building block | Layer | Status | Home | Notes |
 | --- | --- | --- | --- | --- |
 | Metadata board | Snowflake | Extend | `macos/App/Features/MetadataBoard/MetadataBoardView.swift` `MetadataBoardView` | One board on every owner (rule "One metadata board"): the control is on its rows, not a second board or a per-host row |
-| Unknown and Supplied control | Recipe | New | `macos/App/DesignSystem/Recipes/ValueMark/PVValueMarkMenu.swift` *(new)* | A ghost small Button opening an action menu (kit: Button + ContextMenu). A recipe because its second call site is known (second call site: S15-42's date dialog reuses it). Not a Segmented control (← → would write a mark per keypress on the Source page, and three segments on 30 rows are louder than the row) nor a Select (a value field on every row, where the mark is rarely set) |
-| Saved row | Snowflake | Extend | `MetadataBoardView.savedRow` | Gains the control and VM-4 / VM-5's reading |
+| Menu button | Component | New | `macos/App/DesignSystem/Components/ContextMenu/PVMenuButton.swift` *(new)* | A Button that opens the kit's action menu (ContextMenu's action menu) below itself. Second call site: the citation composer's Clear menu (`CitationComposerViewerPane.clearMenuButton`), which today hand-writes the same trigger |
+| Unknown and Supplied control | Recipe | New | `macos/App/DesignSystem/Recipes/ValueMark/PVValueMarkMenu.swift` *(new)* | A ghost small Menu button with the three items. Second call site: S15-42's date dialog. Not a Segmented control (← → would write a mark per keypress on the Source page, and three segments on 30 rows are louder than the row) nor a Select (a value field on every row, where the mark is rarely set) |
+| Saved row | Snowflake | Extend | `MetadataBoardView.savedRow` | Gains the control at rest and VM-4 / VM-5's reading |
 | Empty suggestion row | Snowflake | Extend | `MetadataBoardView.swift` `MetadataBoardSuggestionRow` | Gains the control and VM-6's waiting caption |
-| Inherited row | Snowflake | Extend | `MetadataBoardView.swift` `MetadataBoardInheritedRow` | Gains the control; its inherited reading is unchanged |
-| Value text | Snowflake | Ship | `MetadataBoardView.swift` `MetadataValueText` (`italic`, `secondary`) | Draws the unknown reading, as the inherited unknown value does today |
-| Mark Badge | Component | Ship | `macos/App/DesignSystem/Components/Badge/PVBadge.swift` `PVBadge` | `tone: .neutral, subtle: true`, if the board keeps the Badge |
+| Inherited row | Snowflake | Extend | `MetadataBoardView.swift` `MetadataBoardInheritedRow` | Gains the control at rest; its inherited reading is unchanged |
+| Value text | Snowflake | Extend | `MetadataBoardView.swift` `MetadataValueText` (`italic`, `secondary`) | Draws a marked value as printed (the engine's text), as the inherited value does today |
 | Waiting caption | Snowflake | Ship | `MetadataBoardView.swift` `MetadataBoardCaption` | "Supplied when saved": the board's one caption, as "From Source" uses it |
-| Unknown confirm | Component | Ship | `pvConfirm(item:)` on `SourcePageView`, over `MetadataBoardDialogs` | The page's one metadata confirm, as the trash's clear confirm; not drawn in a sheet |
+| Unknown confirm | Component | Ship | `pvConfirm(item:)` on `SourcePageView`, over `MetadataBoardDialogs` | The page's one metadata confirm, shared with the trash's clear confirm; not drawn in a sheet |
 | Read-only details | Snowflake | Extend | `macos/App/Features/Sources/MetadataDetailsColumn.swift` `MetadataDetailsColumn` | Draws its values through `MetadataValueText` as today, which now reads the mark; no control |
 | Status dots and legend | Snowflake | Ship | `MetadataBoardLabel`, `MetadataBoardLegend` | Unchanged; an unknown row has a value and so no dot |
 | Sheets and the page | Component | Ship | `PVFormDialog`, `PVFormColumns`; `ArtifactSheet.swift`, `SourceGraphFormDialog.swift`, `CitationMetadataSheet.swift`, `SourcePageMetadataView.swift` | Unchanged widths and columns |
 
-**Non-goals.** No new kit component (the control is a recipe of Button and ContextMenu). No new row type. No mark on the Add field row. No change to the status dots, the legend or reorder; the Artifact and graph rows change only in VM-10's reading. No citation preview.
+**Non-goals.** No new kit component but the Menu button. No Badge for a mark. No new row type. No mark on the Add field row, and no control on a row in edit. No change to the status dots, the legend or reorder; the Artifact and graph rows change only in VM-10's reading. No citation preview.
 
 ---
 
 ## 7. Handoff
 
-When the board is agreed: record the frames and the board's decisions (the control's place in the row, Badge or brackets for supplied, any copy change) on the **Board** line here and in [`README.md`](README.md). S15-41's plan copies VM-1 – VM-10, VM-W1, the copy and the inventory, fills its macOS and Strings sections from the board, and moves from `Blocked — on board S15-D22` to `Planned`. When S15-41 lands, this brief moves to the spike's design archive.
+When the board is agreed: record the frames and the board's decisions (the control's place and weight in the row, any copy change) on the **Board** line here and in [`README.md`](README.md). S15-41's plan copies VM-1 – VM-10, VM-W1, the copy and the inventory, fills its macOS and Strings sections from the board, and moves from `Blocked — on board S15-D22` to `Planned`. When S15-41 lands, this brief moves to the spike's design archive.
