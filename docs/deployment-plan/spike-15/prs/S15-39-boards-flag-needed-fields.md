@@ -26,6 +26,8 @@
 7. **Done is the Definition of done.** Report each box with its evidence: the command and its result, the test name, or the manual check you ran.
 8. **Docs-only lines in the DoD are part of the PR.** Do not skip them.
 
+---
+
 ## Landed
 
 - `MetadataDraftHost.annotate` is a settable property as well as an init parameter (D-10): the Artifact sheet's owner closure reads the sheet's own `created`, which cannot be captured before the sheet is built, so the sheet assigns it once built. The graph form and the Citation sheet pass it through the init.
@@ -35,8 +37,6 @@
 - `PVHelpIconTests` checks only that a dot is a 20pt square for each style and that the icon is square; the icon's absolute size is not pinned. The kit list entry is in `macos/App/DesignSystem/README.md` (the table), and `PVStatusDot` is named in `docs/design-system-layers.md`'s kit examples.
 - The Artifact sheet's T-7 reaches "an Artifact create whose first Save failed later" through a refused file (the Artifact is made, the file refused).
 - The manual check (section 10) was not run by the implementer; the dot's vertical placement against a wrapped name (`dotTopOffset`, -2pt against the caption's first line) and the quiet dot's contrast in both themes were not seen.
-
----
 
 ## 1. Objective
 
