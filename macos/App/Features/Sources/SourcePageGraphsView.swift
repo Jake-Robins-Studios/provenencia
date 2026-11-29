@@ -71,6 +71,9 @@ private struct SourcePageGraphRow: View {
         let location = model.graphs.location(for: graph)
         let reason = model.graphs.blockedReason(for: graph)
         let description = graph.description.trimmingCharacters(in: .whitespacesAndNewlines)
+        let owner = MetadataOwner(level: .graph, id: graph.id)
+        let rows = model.metadataRows(for: owner)
+        let openMetadata = { model.graphs.openEdit(id: graph.id, at: .metadata) }
         PVCard(elevated: false) {
             HStack(alignment: .top, spacing: PVSpacing.space6) {
                 VStack(alignment: .leading, spacing: PVSpacing.space2) {
@@ -97,19 +100,18 @@ private struct SourcePageGraphRow: View {
                     }
                     .accessibilityElement(children: .combine)
                     SourcePageMissingMark(
-                        rows: model.metadataRows(for: MetadataOwner(level: .graph, id: graph.id)),
-                        owner: MetadataOwner(level: .graph, id: graph.id),
+                        rows: rows,
+                        owner: owner,
                         ref: graph.ref,
-                        hint: L10n.Sources.metadataMissingForCitationGraphHint,
-                        onOpen: { model.graphs.openEdit(id: graph.id, at: .metadata) }
+                        onOpen: openMetadata
                     )
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 MetadataDetailsColumn(
-                    rows: model.metadataRows(for: MetadataOwner(level: .graph, id: graph.id)),
-                    owner: MetadataOwner(level: .graph, id: graph.id),
+                    rows: rows,
+                    owner: owner,
                     ref: graph.ref,
-                    onMore: { model.graphs.openEdit(id: graph.id, at: .metadata) }
+                    onMore: openMetadata
                 )
                 HStack(spacing: PVSpacing.space4) {
                     PVButton(L10n.Sources.openEvidenceGraph, variant: .secondary, size: .sm, icon: .gitBranch) {
