@@ -90,6 +90,13 @@ struct SourcePageArtifactRow: View {
             .accessibilityElement(children: .combine)
             descriptionLine
             graphLineView
+            SourcePageMissingMark(
+                rows: model.metadataRows(for: owner),
+                owner: owner,
+                ref: art.ref,
+                hint: L10n.Sources.metadataMissingForCitationHint,
+                onOpen: { model.artifacts.openSheet(artifactID: art.id, at: .copyDetails) }
+            )
         }
     }
 

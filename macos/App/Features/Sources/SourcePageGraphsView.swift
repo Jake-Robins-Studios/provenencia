@@ -74,28 +74,37 @@ private struct SourcePageGraphRow: View {
         PVCard(elevated: false) {
             HStack(alignment: .top, spacing: PVSpacing.space6) {
                 VStack(alignment: .leading, spacing: PVSpacing.space2) {
-                    Text(verbatim: graph.name)
-                        .font(PVFont.body(size: PVTypeScale.body, weight: PVFontWeight.semibold))
-                        .foregroundStyle(PVColor.textPrimary)
-                        .lineLimit(2)
-                        .help(graph.name)
-                    Text(verbatim: graph.ref)
-                        .font(PVFont.mono(size: PVTypeScale.caption))
-                        .foregroundStyle(PVColor.textMuted)
-                    SourcesGraphCountLine(
-                        counts: model.graphs.counts(for: graph),
-                        style: .card
-                    )
-                    if !description.isEmpty {
-                        Text(verbatim: description)
-                            .font(PVFont.body(size: PVTypeScale.bodySmall))
+                    VStack(alignment: .leading, spacing: PVSpacing.space2) {
+                        Text(verbatim: graph.name)
+                            .font(PVFont.body(size: PVTypeScale.body, weight: PVFontWeight.semibold))
+                            .foregroundStyle(PVColor.textPrimary)
+                            .lineLimit(2)
+                            .help(graph.name)
+                        Text(verbatim: graph.ref)
+                            .font(PVFont.mono(size: PVTypeScale.caption))
                             .foregroundStyle(PVColor.textMuted)
-                            .lineLimit(3)
-                            .help(description)
+                        SourcesGraphCountLine(
+                            counts: model.graphs.counts(for: graph),
+                            style: .card
+                        )
+                        if !description.isEmpty {
+                            Text(verbatim: description)
+                                .font(PVFont.body(size: PVTypeScale.bodySmall))
+                                .foregroundStyle(PVColor.textMuted)
+                                .lineLimit(3)
+                                .help(description)
+                        }
                     }
+                    .accessibilityElement(children: .combine)
+                    SourcePageMissingMark(
+                        rows: model.metadataRows(for: MetadataOwner(level: .graph, id: graph.id)),
+                        owner: MetadataOwner(level: .graph, id: graph.id),
+                        ref: graph.ref,
+                        hint: L10n.Sources.metadataMissingForCitationGraphHint,
+                        onOpen: { model.graphs.openEdit(id: graph.id, at: .metadata) }
+                    )
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .accessibilityElement(children: .combine)
                 MetadataDetailsColumn(
                     rows: model.metadataRows(for: MetadataOwner(level: .graph, id: graph.id)),
                     owner: MetadataOwner(level: .graph, id: graph.id),
