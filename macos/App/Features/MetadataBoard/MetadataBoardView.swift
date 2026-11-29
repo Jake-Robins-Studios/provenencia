@@ -746,14 +746,16 @@ private struct MetadataBoardLabel: View {
             if let mark {
                 // An informational mark: a native tooltip over the whole square, no Tab stop, no
                 // card. The inset is layout padding, so the tooltip's frame is the drawn dot's.
+                // `.help` is outermost of the accessibility modifiers so it sits on the element
+                // they build, not on the dot beneath it.
                 PVStatusDot(style: mark.style)
                     .frame(width: Self.dotSquare, height: Self.dotSquare)
                     .contentShape(Rectangle())
-                    .help(mark.help)
                     .accessibilityElement()
                     .accessibilityLabel(mark.label)
                     .accessibilityAddTraits(.isImage)
                     .accessibilityIdentifier("\(accessibilityIdentifier).\(mark.identifierSuffix)")
+                    .help(mark.help)
                     .padding(.leading, -MetadataBoardSuggestionCardMetrics.horizontalPadding / 2)
             } else {
                 Color.clear
