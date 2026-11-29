@@ -170,8 +170,8 @@ Under each frame, note what the board changed from today's dialog.
 | Form dialog | Component | Ship | `macos/App/DesignSystem/Components/FormDialog/PVFormDialog.swift` | Width, dirty confirm, running state, scrolling body |
 | Source fields | Snowflake | Extend | `macos/App/Features/Sources/SourceFields.swift` `SourceFields` | The shared fields, unchanged but for Clear date (CS-6); Copy passes the `sources.copy` prefix |
 | Title and Type fields | Snowflake | Ship | inside `SourceFields` (S16-74 folds `SourceTitleTypeFields.swift` into it) | Look and behave as today; unchanged on the board |
-| Date form | Snowflake | Ship | `macos/App/Features/Sources/SourceDateEditor.swift`, `macos/App/Features/Dates/DateValueEditorForm.swift` | The condensed form as S16-D20 drew it, filled from the original (CS-2); not redrawn |
-| Clear date | Component | Ship | `macos/App/DesignSystem/Components/Button/PVButton.swift` `PVButton` | Ghost, small, trash icon, "Clear date", as the Source date dialog's; a Button, not an IconButton or an ink link (CS-6) |
+| Date block | Snowflake | Extend | `macos/App/Features/Sources/SourceDateEditor.swift` (the form: `macos/App/Features/Dates/DateValueEditorForm.swift`) | The condensed form as S16-D20 drew it, filled from the original (CS-2), not redrawn; the block gains Clear date under the form |
+| Clear date | Component | Ship | `PVButton`, drawn by the date block (`macos/App/Features/Sources/SourceDateEditor.swift`) | Ghost, small, trash icon, "Clear date": the Source date dialog's own button, moved into the shared date block so every host draws the same one; a Button, not an IconButton or an ink link (CS-6). The Source date dialog looks the same |
 | Private checkbox and its help | Component | Ship | `PVCheckbox`, `PVHelpIcon` | As Add Source draws them, beside Type |
 | Part tick | Component | Ship | `macos/App/DesignSystem/Components/CopyPartTick/PVCopyPartTick.swift` | Metadata and Credibility only (CS-3) |
 | Loading and failure of the parts | Component | Ship | `PVFormLoadArea` | Unchanged, around the two ticks |
