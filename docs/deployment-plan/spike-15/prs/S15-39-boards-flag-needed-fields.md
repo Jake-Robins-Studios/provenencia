@@ -1,9 +1,9 @@
 # S15-39 — Metadata boards flag needed fields
 
-**Status:** Planned
+**Status:** Landed in [#1035](https://github.com/Jake-Robins-Studios/provenencia/pull/1035) (2026-11-29)
 **Spike / slice:** Spike 15 · Slice 9 — Needed fields, unknown and supplied values
 **Map row:** [`../deployment-plan.md`](../deployment-plan.md#pr-map)
-**Brief:** [S15-D20](../design/S15-D20-boards-flag-needed-fields.md), board agreed 2026-11-28
+**Brief:** [S15-D20](../design/archive/S15-D20-boards-flag-needed-fields.md), board agreed 2026-11-28
 **Board:** agreed 2026-11-28 (user). The row is the design system's [MetadataBoard template](https://claude.ai/artifact/7AZ8cscWF3f5Wz7gQ39cMe) (its file templates/metadata-board/MetadataBoard.dc.html, presets `need-census`, `need-chain`, `need-sheet`, `need-cite`, spec note "Needed and used (S15-D20)"), drawn into [Source Detail](https://claude.ai/artifact/443NPNYmGErAmxgV1fBsFK) (page *Source page*, section "S15-D20 · Needed and used": `d20-1a`, `d20-1b`, `d20-2`, `d20-3`, `d20-4`, `d20-10`; page *Artifacts*: `d20-5`, `d20-6`, `d20-7`; page *Evidence graphs*: `d20-8a`, `d20-8b`) and [Citation Composer](https://claude.ai/artifact/3GSFQZjqdQjL8v2rpgMiDc) (frame `D20-9`). The implementer can open the links; § 6 macOS says what they draw
 **Depends on:** S15-38 (landed #910), S15-34 (landed [#819](https://github.com/Jake-Robins-Studios/provenencia/pull/819)), S15-11 (landed [#834](https://github.com/Jake-Robins-Studios/provenencia/pull/834)), S15-56 (landed #982), S16-61 (landed [#886](https://github.com/Jake-Robins-Studios/provenencia/pull/886)), S15-74 (landed [#1031](https://github.com/Jake-Robins-Studios/provenencia/pull/1031)), S15-D20
 **Blocks:** S15-40, S15-41, S15-66
@@ -27,6 +27,20 @@
 8. **Docs-only lines in the DoD are part of the PR.** Do not skip them.
 
 ---
+
+## Landed
+
+- `MetadataDraftHost.annotate` is a settable property, not an init parameter (D-10): the Artifact sheet's owner closure reads the sheet's own `created`, which cannot be captured before the sheet is built, so every sheet and test assigns it once after building the host (round 1).
+- `PVHelpIcon` takes `label` and `help` as `PVCopy` (user, 2026-11-29, round 1), as `PVIconButton` does, not D-11's `help: String`; it has one init, the icon's, because the dot no longer goes through it.
+- A draft board's `set` builds the change on copies and assigns it once the read returns (round 1), so a suggestion row keeps its typed text while it is read, a refusal of its value rethrows whatever wrote meanwhile, and a `set` that another write overlapped ends with one read of the current draft; `CoreInvokeError.refusedMetadataFieldID` and `isMetadataRefusal` are the one reading of a `sourcemetadata.invalid` refusal.
+- `MetadataBoardLabel` takes one `markKind: MetadataBoardMarkKind?` in place of `mark` and `requirement` as two parameters (§ 6 macOS); `MetadataBoardMark` is gone. `MetadataBoardMarkKind.dotStyle` picks the dot, `L10n.Sources.metadataMarkName(_:)` the name, and `CatalogMetadataEntry.boardChainHint` the possibly required input's hint.
+- `GenealogyStore.draftBoardAnnotator` is `@MainActor` (its closure captures the `@MainActor` owner closure).
+- `SourcePageContext.draftParents` (STEP-5) holds the `[source]` parents both Add forms and the sheets' re-reads share.
+- `PVHelpIconTests` is deleted (round 8): it was added for the dot's frames and its one remaining test checks icon behavior that predates the PR. The kit list entry is in `macos/App/DesignSystem/README.md` (the table), and `PVStatusDot` is named in `docs/design-system-layers.md`'s kit examples.
+- The Artifact sheet's T-7 reaches "an Artifact create whose first Save failed later" through a refused file (the Artifact is made, the file refused).
+- D-11 and AC-3.4 changed (user, 2026-11-29): four plain marks (required, possibly required, covered, optional) with no tooltip, hover, click or focus, and a legend under "Suggested by this type" that says what each means; the dot is hidden from VoiceOver, and the input's spoken name and chain hint say the kind. The same change replaces AC-3.1 and AC-3.2's spoken text, D-7's `mark: CitationMark?` (now `kind: MetadataBoardMarkKind?`), T-5's strings and manual check 7's Tab-to-the-dot step.
+- The manual check (section 10) was not run by the implementer; the dot's placement against a wrapped name and the quiet dot's contrast in both themes were not seen.
+- The dot has no `dotTopOffset` and is not an overlay (round 3): `MetadataBoardLabel` is an `HStack(alignment: .firstTextBaseline, spacing: 0)` of a `leadingInset`-wide slot and the name, and the dot's `.firstTextBaseline` guide puts its centre at the name font's x-height middle, so it sits level with a one-line name and on a wrapped name's first line. The slot shifts the dot left by half the card's side inset (`MetadataBoardSuggestionCardMetrics.horizontalPadding`, 12pt, which the card now pads with), so its centre is 16pt from the dashed edge and 16pt from the name.
 
 ## 1. Objective
 

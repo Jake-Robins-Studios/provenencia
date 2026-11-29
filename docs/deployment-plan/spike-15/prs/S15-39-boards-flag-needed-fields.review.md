@@ -1,6 +1,6 @@
 # Review — S15-39 Metadata boards flag needed fields
 
-Plan: [`S15-39-boards-flag-needed-fields.md`](S15-39-boards-flag-needed-fields.md) · Brief: [S15-D20](../design/S15-D20-boards-flag-needed-fields.md)
+Plan: [`S15-39-boards-flag-needed-fields.md`](S15-39-boards-flag-needed-fields.md) · Brief: [S15-D20](../design/archive/S15-D20-boards-flag-needed-fields.md)
 
 ## Planning answers (user, 2026-11-28)
 

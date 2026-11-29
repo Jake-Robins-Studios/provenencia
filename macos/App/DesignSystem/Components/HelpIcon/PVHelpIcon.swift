@@ -7,8 +7,8 @@ import SwiftUI
 /// sites own `.accessibilityIdentifier`.
 struct PVHelpIcon: View {
     private let icon: PVSymbol
-    private let label: LocalizedStringResource
-    private let help: LocalizedStringResource
+    private let label: String
+    private let help: String
     private let cardEdge: HorizontalEdge
 
     @State private var card = PVContextMenuState()
@@ -27,14 +27,14 @@ struct PVHelpIcon: View {
     /// `.leading` opens the card rightward, `.trailing` leftward.
     init(
         icon: PVSymbol,
-        label: LocalizedStringResource,
-        help: LocalizedStringResource,
+        label: some PVCopy,
+        help: some PVCopy,
         cardEdge: HorizontalEdge = .leading
     ) {
         self.cardEdge = cardEdge
         self.icon = icon
-        self.label = label
-        self.help = help
+        self.label = label.pvString
+        self.help = help.pvString
     }
 
     var body: some View {
@@ -54,10 +54,10 @@ struct PVHelpIcon: View {
             .onChange(of: isFocused) { _, focused in
                 if !focused { card.dismiss() }
             }
-            .help(card.isPresented ? "" : L10n.string(help))
+            .help(card.isPresented ? "" : help)
             .pvContextMenu($card) {
                 PVContextMenuPanel(width: Self.cardWidth) {
-                    Text(help)
+                    Text(verbatim: help)
                         .font(PVFont.body(size: PVTypeScale.bodySmall))
                         .foregroundStyle(PVColor.textSecondary)
                         .padding(PVSpacing.space4)
@@ -65,8 +65,8 @@ struct PVHelpIcon: View {
                 }
             }
             .accessibilityElement()
-            .accessibilityLabel(L10n.string(label))
-            .accessibilityHint(L10n.string(help))
+            .accessibilityLabel(label)
+            .accessibilityHint(help)
             .accessibilityAddTraits(.isButton)
             .accessibilityAction { toggle() }
             .pvExpandedState(card.isPresented)

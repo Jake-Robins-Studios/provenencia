@@ -13,6 +13,18 @@ final class MetadataDraftHost: MetadataBoardHost {
     /// Suggestions the researcher dismissed, in order; each is sent as a dismissed layout row.
     private var dismissed: [String] = []
 
+    /// Reads the engine's board for the owner with this draft laid over what it stores
+    /// (`nil` when nothing changed), so the rows carry the requirements Save would produce.
+    typealias Annotate = @MainActor (CatalogMetadataDraft?) async throws -> [CatalogMetadataEntry]
+
+    /// Set by the owner of a sheet once it is built, so the closure can read the sheet's own state (a
+    /// created Artifact's id); nil re-reads nothing.
+    @ObservationIgnored var annotate: Annotate?
+    /// Bumped by every write and by `markSaved`: a re-read that returns after either is dropped.
+    @ObservationIgnored private var generation = 0
+    /// Bumped by `markSaved` alone: a `set` that returns after it drops its change, as the owner's write stored it.
+    @ObservationIgnored private var saves = 0
+
     @ObservationIgnored var confirmsClear: Bool { false }
 
     init(entries: [CatalogMetadataEntry], fields: [CatalogMetadataField]) {
@@ -27,6 +39,8 @@ final class MetadataDraftHost: MetadataBoardHost {
     /// the mark; that is safe because `sourcemetadata.apply` writes layout inserts and updates only,
     /// never deletes, so the dismissed layout row the write stored stays.
     func markSaved(_ rows: [CatalogMetadataEntry]) {
+        generation += 1
+        saves += 1
         entries = rows
         opened = rows
         dismissed = []
@@ -44,8 +58,13 @@ final class MetadataDraftHost: MetadataBoardHost {
     /// What the owner's Save sends, or nil when nothing changed (a never-touched owner keeps no layout).
     /// `values` are the rows with a value, in row order; `layout` lists every row in row order and then
     /// each dismissed suggestion, because `Apply` appends no layout row for a new value.
-    var draft: CatalogMetadataDraft? {
-        guard isChanged else { return nil }
+    var draft: CatalogMetadataDraft? { Self.draft(entries: entries, dismissed: dismissed, opened: opened) }
+
+    /// The draft `entries` and `dismissed` would send, measured against `opened`.
+    private static func draft(
+        entries: [CatalogMetadataEntry], dismissed: [String], opened: [CatalogMetadataEntry]
+    ) -> CatalogMetadataDraft? {
+        guard shown(entries) != shown(opened) || !dismissed.isEmpty else { return nil }
         var draft = CatalogMetadataDraft()
         draft.values = entries.filter(\.hasValue).map {
             CatalogMetadataDraft.Value(fieldID: $0.field.id, valueText: $0.valueText, mark: $0.mark)
@@ -84,7 +103,66 @@ final class MetadataDraftHost: MetadataBoardHost {
 
     // MARK: MetadataBoardHost
 
-    func set(fieldID: String, valueText: String, mark: CatalogValueMark?) -> ([CatalogMetadataEntry], CatalogWriteEffects) {
+    /// The row stays as it was (suggestion and typed text) until the engine has read the change: the
+    /// change is built on copies, read, and assigned once. A value the engine refuses never enters.
+    func set(fieldID: String, valueText: String, mark: CatalogValueMark?) async throws -> ([CatalogMetadataEntry], CatalogWriteEffects) {
+        var rows = entries
+        var dismissedRows = dismissed
+        guard applySet(&rows, &dismissedRows, fieldID: fieldID, valueText: valueText, mark: mark) else { return (entries, .empty) }
+        let token = bumpGeneration()
+        let epoch = saves
+        var reply: [CatalogMetadataEntry]?
+        do {
+            reply = try await currentReply(token, Self.draft(entries: rows, dismissed: dismissedRows, opened: opened))
+        } catch {
+            // A refusal of this value rethrows whatever wrote meanwhile, so a refused value never enters.
+            if epoch == saves, Self.refusesValue(error, fieldID: fieldID) { throw error }
+        }
+        guard epoch == saves else { return (entries, .empty) }
+        // Entries may have changed during the read (a reorder, a stale write): lay the change over them.
+        _ = applySet(&entries, &dismissed, fieldID: fieldID, valueText: valueText, mark: mark)
+        if let reply {
+            copyRequirements(reply)
+        } else if token != generation {
+            // Another write ran during the read: the final requirements come from a read of what the board shows.
+            try? await reread(bumpGeneration(), draft)
+        }
+        return (entries, .empty)
+    }
+
+    func clear(fieldID: String) async throws -> ([CatalogMetadataEntry], CatalogWriteEffects) {
+        guard let index = entries.firstIndex(where: { $0.field.id == fieldID }) else { return (entries, .empty) }
+        if isEmptyRow(entries[index]) {
+            entries[index].valueText = ""
+            entries[index].hasValue = false
+            entries[index].mark = nil
+            entries[index].openHref = ""
+        } else {
+            entries.remove(at: index)
+        }
+        let token = bumpGeneration()
+        try? await reread(token, draft)
+        return (entries, .empty)
+    }
+
+    func dismissSuggestion(fieldID: String) async throws -> ([CatalogMetadataEntry], CatalogWriteEffects) {
+        // The engine refuses to dismiss a needed field (`sourcemetadata.DismissSuggestion`).
+        guard let index = entries.firstIndex(where: { $0.field.id == fieldID }),
+              isEmptyRow(entries[index]), entries[index].isDismissible
+        else { return (entries, .empty) }
+        entries.remove(at: index)
+        dismissed.append(fieldID)
+        let token = bumpGeneration()
+        try? await reread(token, draft)
+        return (entries, .empty)
+    }
+
+    /// Puts the value on its row, or appends a row for a field added through Add field. False for an
+    /// unknown field.
+    private func applySet(
+        _ entries: inout [CatalogMetadataEntry], _ dismissed: inout [String],
+        fieldID: String, valueText: String, mark: CatalogValueMark?
+    ) -> Bool {
         if let index = entries.firstIndex(where: { $0.field.id == fieldID }) {
             let held = opened.first { $0.field.id == fieldID }
             entries[index].valueText = valueText
@@ -99,32 +177,42 @@ final class MetadataDraftHost: MetadataBoardHost {
                 )
             )
         } else {
-            return (entries, .empty)
+            return false
         }
         dismissed.removeAll { $0 == fieldID }
-        return (entries, .empty)
+        return true
     }
 
-    func clear(fieldID: String) -> ([CatalogMetadataEntry], CatalogWriteEffects) {
-        guard let index = entries.firstIndex(where: { $0.field.id == fieldID }) else { return (entries, .empty) }
-        if isEmptyRow(entries[index]) {
-            entries[index].valueText = ""
-            entries[index].hasValue = false
-            entries[index].mark = nil
-            entries[index].openHref = ""
-        } else {
-            entries.remove(at: index)
+    private func bumpGeneration() -> Int {
+        generation += 1
+        return generation
+    }
+
+    /// Re-reads the requirements against `draft` and copies each onto the row of the same field.
+    /// Rows, order, values and `inherited` stay the draft's. A reply that returns after a newer write or
+    /// a `markSaved` is dropped. Throws the read's failure for a current read.
+    private func reread(_ token: Int, _ draft: CatalogMetadataDraft?) async throws {
+        if let reply = try await currentReply(token, draft) { copyRequirements(reply) }
+    }
+
+    /// The engine's board for `draft`, or nil when there is nothing to read or a newer write or a
+    /// `markSaved` came first.
+    private func currentReply(_ token: Int, _ draft: CatalogMetadataDraft?) async throws -> [CatalogMetadataEntry]? {
+        guard let annotate else { return nil }
+        let reply = try await annotate(draft)
+        return token == generation ? reply : nil
+    }
+
+    private func copyRequirements(_ reply: [CatalogMetadataEntry]) {
+        let byID = Dictionary(reply.map { ($0.field.id, $0.requirement) }, uniquingKeysWith: { first, _ in first })
+        for index in entries.indices {
+            if let requirement = byID[entries[index].field.id] { entries[index].requirement = requirement }
         }
-        return (entries, .empty)
     }
 
-    func dismissSuggestion(fieldID: String) -> ([CatalogMetadataEntry], CatalogWriteEffects) {
-        guard let index = entries.firstIndex(where: { $0.field.id == fieldID }),
-              isEmptyRow(entries[index]), !entries[index].hasValue
-        else { return (entries, .empty) }
-        entries.remove(at: index)
-        dismissed.append(fieldID)
-        return (entries, .empty)
+    /// True for the engine's refusal of the value being set: `sourcemetadata.invalid` naming its field.
+    private static func refusesValue(_ error: Error, fieldID: String) -> Bool {
+        (error as? CoreInvokeError)?.refusedMetadataFieldID == fieldID
     }
 
     /// True for a row that stays on the board without a value: a suggestion, or a head a format
@@ -142,4 +230,29 @@ final class MetadataDraftHost: MetadataBoardHost {
     func clearFailure() {}
     func failureMessage(for error: Error) -> String? { L10n.Errors.message(for: error) }
     func showFailure(_: String) {}
+}
+
+extension GenealogyStore {
+    /// The re-read a draft board makes after each change: the engine's draft board for the owner at
+    /// `level` with the host's draft laid over it. `owner` is read at each call (an Artifact the first
+    /// Save created is an owner from then on); `parents` go only when there is no owner, as the engine
+    /// refuses both.
+    @MainActor
+    func draftBoardAnnotator(
+        projectDir: String,
+        level: Level,
+        owner: @escaping @MainActor () -> MetadataOwner?,
+        parents: [MetadataOwner]
+    ) -> MetadataDraftHost.Annotate {
+        { draft in
+            let current = owner()
+            return try await self.getDraftMetadataBoard(
+                projectDir: projectDir,
+                parents: current == nil ? parents : [],
+                level: level,
+                owner: current,
+                metadata: draft
+            )
+        }
+    }
 }

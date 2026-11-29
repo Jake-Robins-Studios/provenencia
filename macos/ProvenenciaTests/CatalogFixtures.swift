@@ -98,11 +98,11 @@ func catalogMetadataRefusal(params: [String] = []) -> CoreInvokeError {
 func catalogMetadataEntry(
     _ field: CatalogMetadataField, _ value: String = "", suggested: Bool = false, order: Int32 = 0,
     inherited: CatalogInheritedMetadataValue? = nil, staysWithoutValue: Bool = false,
-    mark: CatalogValueMark? = nil
+    mark: CatalogValueMark? = nil, requirement: CatalogCitationRequirement? = nil
 ) -> CatalogMetadataEntry {
     CatalogMetadataEntry(
         field: field, valueText: value, hasValue: !value.isEmpty || mark != nil, suggested: suggested, sortOrder: order,
-        inherited: inherited, staysWithoutValue: staysWithoutValue, mark: mark
+        inherited: inherited, staysWithoutValue: staysWithoutValue, mark: mark, requirement: requirement
     )
 }
 

@@ -3182,4 +3182,37 @@ struct SourcePageModelTests {
         model.sync(from: workspaceHandle(session))
         #expect(model.artifacts.items.map(\.label) == ["Scan"])
     }
+
+    /// T-7: each row Save in the Artifact sheet re-reads the board against its draft: add mode reads
+    /// under the Source, and once a first Save made the Artifact (its file refused) it reads that owner.
+    @Test func artifactSheetReReadsRequirementsWithTheDraft() async throws {
+        let (model, store, _) = await makeSuggestingCensus()
+        store.nextArtifactID = "a-new"
+        store.metadataWriteResults[MetadataOwner(level: .artifact, id: "a-new")] = newArtifactRows(["provider": "FamilySearch"])
+        store.ingestArtifactFileError = CoreInvokeError.coded(
+            status: 1, code: "ingest.invalid", kind: .user, params: []
+        )
+        let sheet = try await openAddSheet(model)
+        sheet.board.drafts["provider"] = "FamilySearch"
+        await sheet.board.save(fieldID: "provider")
+
+        #expect(store.draftMetadataBoardCalls.map(\.level) == [.artifact, .artifact])
+        var call = try #require(store.draftMetadataBoardCalls.last)
+        #expect(call.parents == [MetadataOwner(level: .source, id: sourceID)])
+        #expect(call.owner == nil)
+        #expect(call.metadata == sheet.host.draft)
+        #expect(call.metadata != nil)
+
+        sheet.draft.label = "Scan"
+        sheet.file.filePath = "/tmp/provenencia-missing-\(UUID().uuidString).bin"
+        #expect(await sheet.save() == false)
+        #expect(sheet.artifactID == "a-new")
+
+        sheet.board.drafts["url"] = "https://example.org/ark/1"
+        await sheet.board.save(fieldID: "url")
+        call = try #require(store.draftMetadataBoardCalls.last)
+        #expect(call.owner == MetadataOwner(level: .artifact, id: "a-new"))
+        #expect(call.parents.isEmpty)
+        #expect(call.metadata == sheet.host.draft)
+    }
 }

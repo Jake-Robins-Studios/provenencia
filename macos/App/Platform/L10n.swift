@@ -6099,12 +6099,12 @@ enum L10n {
             ), level)
         }
 
-        /// Spoken label of an inherited row's value. Arguments are the field label, the level and the value.
+        /// Spoken label of an inherited row's value. Arguments are the field's spoken name (its label, with its citation need when marked), the level and the value.
         static func metadataInheritedAccessibility(field: String, level: String, value: String) -> String {
             L10n.format(LocalizedStringResource(
                 "sources.page.metadataInheritedAccessibility",
                 defaultValue: "%1$@, Inherited from %2$@: %3$@",
-                comment: "VoiceOver label of a metadata row's value that its owner inherits; arguments are the field label, the level that holds the value (Source, Artifact or Evidence graph) and the value"
+                comment: "VoiceOver label of a metadata row's value that its owner inherits; arguments are the field's spoken name (its label, with its citation need when marked), the level that holds the value (Source, Artifact or Evidence graph) and the value"
             ), field, level, value)
         }
 
@@ -6113,6 +6113,90 @@ enum L10n {
             defaultValue: "Opens a field to type a value that overrides it",
             comment: "VoiceOver hint on the pencil of a metadata row that shows an inherited value"
         )
+
+        /// VoiceOver hint of a possibly required metadata row's input, naming the other fields that would also answer it; "Or fill in Author". Argument is the names of the fields that would also answer, joined by `CitationFormats.missingJoin`.
+        static func metadataNeededAlternatives(_ names: String) -> String {
+            L10n.format(LocalizedStringResource(
+                "sources.page.metadataNeededAlternatives",
+                defaultValue: "Or fill in %@",
+                comment: "VoiceOver hint of a possibly required metadata row's input, naming the other fields that would also answer it; the argument is their names joined by \", or \""
+            ), names)
+        }
+
+        static let metadataMarkRequired = LocalizedStringResource(
+            "sources.page.metadataMarkRequired",
+            defaultValue: "Required",
+            comment: "Legend item under the type-suggested metadata fields: the solid dot on an empty field the citation needs and nothing answers"
+        )
+
+        static let metadataMarkPossiblyRequired = LocalizedStringResource(
+            "sources.page.metadataMarkPossiblyRequired",
+            defaultValue: "Possibly required",
+            comment: "Legend item under the type-suggested metadata fields: the ring on an empty field the citation needs unless another field of its chain is filled"
+        )
+
+        static let metadataMarkCovered = LocalizedStringResource(
+            "sources.page.metadataMarkCovered",
+            defaultValue: "Covered",
+            comment: "Legend item under the type-suggested metadata fields: the dot with a check on an empty field the citation needs and another field or an inherited value already answers"
+        )
+
+        static let metadataMarkOptional = LocalizedStringResource(
+            "sources.page.metadataMarkOptional",
+            defaultValue: "Optional",
+            comment: "Legend item under the type-suggested metadata fields: the small quiet dot on an empty field the citation uses only if it has a value"
+        )
+
+        /// The legend's and the spoken name's word for a mark kind.
+        static func metadataMarkName(_ kind: MetadataBoardMarkKind) -> LocalizedStringResource {
+            switch kind {
+            case .required: metadataMarkRequired
+            case .possiblyRequired: metadataMarkPossiblyRequired
+            case .covered: metadataMarkCovered
+            case .optional: metadataMarkOptional
+            }
+        }
+
+        /// Spoken label of the legend. Argument is the four item names, in order, joined by commas.
+        static func metadataMarksLegend(_ names: String) -> String {
+            L10n.format(LocalizedStringResource(
+                "sources.page.metadataMarksLegend",
+                defaultValue: "Marks: %@",
+                comment: "VoiceOver label of the legend under the type-suggested metadata fields; the argument is the four mark names (Required, Possibly required, Covered, Optional) joined by commas"
+            ), names)
+        }
+
+        /// Spoken name of a metadata row's input: the field label, and what its mark kind says. Arguments are the field label and the kind.
+        static func metadataRequirementName(field: String, kind: MetadataBoardMarkKind?) -> String {
+            switch kind {
+            case .required:
+                L10n.format(LocalizedStringResource(
+                    "sources.page.metadataRequirementRequired",
+                    defaultValue: "%@, required for citation",
+                    comment: "VoiceOver label of the input of an empty metadata row the citation needs and nothing answers; the argument is the field label"
+                ), field)
+            case .possiblyRequired:
+                L10n.format(LocalizedStringResource(
+                    "sources.page.metadataRequirementPossiblyRequired",
+                    defaultValue: "%@, possibly required for citation",
+                    comment: "VoiceOver label of the input of an empty metadata row the citation needs unless another field of its chain is filled; the argument is the field label"
+                ), field)
+            case .covered:
+                L10n.format(LocalizedStringResource(
+                    "sources.page.metadataRequirementCovered",
+                    defaultValue: "%@, required for citation, covered",
+                    comment: "VoiceOver label of the input of an empty metadata row the citation needs and another field or an inherited value already answers; the argument is the field label"
+                ), field)
+            case .optional:
+                L10n.format(LocalizedStringResource(
+                    "sources.page.metadataRequirementOptional",
+                    defaultValue: "%@, optional, used in citation",
+                    comment: "VoiceOver label of the input of an empty metadata row the citation uses only if it has a value; the argument is the field label"
+                ), field)
+            case nil:
+                field
+            }
+        }
 
         /// Caption under a value that overrides an inherited one. Arguments are the level and the value.
         static func metadataOverrides(level: String, value: String) -> String {
@@ -12972,7 +13056,7 @@ extension L10n {
         static let missingJoin = LocalizedStringResource(
             "citationFormats.missing.join",
             defaultValue: ", or ",
-            comment: "Joins the options of a missing line"
+            comment: "Joins a chain's options wherever they are listed: a missing line, and a metadata row's \"Or fill in\" hint"
         )
 
         static let diagGeneric = LocalizedStringResource(
@@ -13196,28 +13280,41 @@ extension L10n.CitationFormats {
         number.formatted(.number.locale(L10n.formattingLocale))
     }
 
+    /// The name of one option of a chain: its field's label, else its built-in's name, else "".
+    static func optionName(_ option: CatalogCitationOption) -> String {
+        if let field = option.field { return field.label }
+        return option.builtin.map { builtinName($0) } ?? ""
+    }
+
+    /// The names of a chain's options, joined as a missing line joins them, with no level: an
+    /// option with no name and a name already listed are skipped.
+    static func optionNames(_ chain: [CatalogCitationOption]) -> String {
+        var names: [String] = []
+        for option in chain {
+            let name = optionName(option)
+            if !name.isEmpty, !names.contains(name) { names.append(name) }
+        }
+        return names.joined(separator: L10n.string(missingJoin))
+    }
+
     /// The missing line for one needed chain: "Missing: Line on the Evidence graph, or on the Source". An
     /// option with no level (a field read from the nearest level that has it) reads its name alone; one with
     /// a level that has the name of an earlier option with a level reads "on the <level>" alone.
     static func missing(_ chain: [CatalogCitationOption]) -> String {
-        func name(_ option: CatalogCitationOption) -> String {
-            if let field = option.field { return field.label }
-            return option.builtin.map { builtinName($0) } ?? ""
-        }
         var parts: [String] = []
         var namesWithALevel: Set<String> = []
         for option in chain {
-            let optionName = name(option)
+            let name = optionName(option)
             guard let level = option.level else {
-                parts.append(optionName)
+                parts.append(name)
                 continue
             }
             parts.append(
-                namesWithALevel.contains(optionName)
+                namesWithALevel.contains(name)
                     ? missingOptionSameName(level: levelName(level))
-                    : missingOption(name: optionName, level: levelName(level))
+                    : missingOption(name: name, level: levelName(level))
             )
-            namesWithALevel.insert(optionName)
+            namesWithALevel.insert(name)
         }
         guard !parts.isEmpty else { return "" }
         return missingLine(options: parts.joined(separator: L10n.string(missingJoin)))

@@ -101,6 +101,12 @@ final class ArtifactSheetModel {
         prefill = initial
         draft = initial
         board = MetadataBoardModel(host: host)
+        host.annotate = context.store.draftBoardAnnotator(
+            projectDir: context.projectDir,
+            level: .artifact,
+            owner: { [weak self] in self?.artifactID.map { MetadataOwner(level: .artifact, id: $0) } },
+            parents: context.draftParents
+        )
         if visibleGraphs != nil { graphsChanged() }
     }
 

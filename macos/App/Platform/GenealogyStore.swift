@@ -1464,6 +1464,24 @@ struct CatalogCitationOption: Sendable, Equatable {
     var builtin: CitationBuiltin?
 }
 
+/// What a Source type's citation formats ask of one field on a board (the wire `CitationRequirement`).
+/// The engine decides every part; Swift only reads them.
+struct CatalogCitationRequirement: Sendable, Equatable {
+    var need: CitationNeed
+    /// Another option of every needed chain the field heads already has a value. Set only on a needed field.
+    var metElsewhere: Bool
+    /// The later options of those chains, in chain order. Set only on a needed field.
+    var alternatives: [CatalogCitationOption]
+
+    /// The mark a row draws. A value has none; a needed field nothing else answers is `.needed`; a
+    /// needed field met elsewhere, and a used one, is `.used`. The one rule every board, list and
+    /// header calls.
+    func mark(hasValue: Bool) -> CitationMark? {
+        if hasValue { return nil }
+        return need == .needed && !metElsewhere ? .needed : .used
+    }
+}
+
 /// One form rendered for one Source, with what it lacks (one chain per needed
 /// placeholder no option answers) and what is wrong with unsaved text.
 struct CatalogCitationPreview: Sendable, Equatable {
@@ -1552,11 +1570,23 @@ struct CatalogMetadataEntry: Sendable, Equatable, Identifiable {
     var staysWithoutValue: Bool = false
     /// The mark the engine settled for this value; nil is no mark.
     var mark: CatalogValueMark? = nil
+    /// What the citation formats ask of this field; nil when none reads it.
+    var requirement: CatalogCitationRequirement? = nil
 
     /// `openHref` as a URL, or nil when Go computed no link.
     var openURL: URL? {
         openHref.isEmpty ? nil : URL(string: openHref)
     }
+
+    /// True when the field is needed for the citation, whatever the entry holds.
+    var isNeeded: Bool { requirement?.need == .needed }
+
+    /// An empty row the researcher may dismiss: no value and not needed. The engine refuses
+    /// dismissing a needed field (`sourcemetadata.DismissSuggestion`).
+    var isDismissible: Bool { !hasValue && !isNeeded }
+
+    /// The mark the row draws; nil for a row with a value or a field no format reads.
+    var citationMark: CitationMark? { requirement?.mark(hasValue: hasValue) }
 }
 
 /// The value a board entry's owner inherits (the wire `InheritedMetadataValue`).

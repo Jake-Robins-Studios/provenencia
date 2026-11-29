@@ -628,4 +628,32 @@ struct SourceGraphFormModelTests {
         model.graphs.form = nil
         #expect(store.updateEvidenceGraphCalls == 0)
     }
+
+    /// T-7: each row Save in the graph form re-reads the board against its draft: an add reads under
+    /// the Source, an edit reads the graph.
+    @Test func graphFormReReadsRequirementsWithTheDraft() async throws {
+        let (model, store, _) = await makeSuggestingModel(graphs: [smith()])
+        let form = try #require(await model.graphs.openAdd())
+        form.board.drafts["line"] = "15"
+        await form.board.save(fieldID: "line")
+        var call = try #require(store.draftMetadataBoardCalls.last)
+        #expect(store.draftMetadataBoardCalls.count == 2)
+        #expect(call.level == .graph)
+        #expect(call.parents == [MetadataOwner(level: .source, id: sourceID)])
+        #expect(call.owner == nil)
+        #expect(call.metadata == form.host.draft)
+        #expect(call.metadata != nil)
+
+        model.graphs.form = nil
+        model.graphs.openEdit(id: "g-smith")
+        let edit = try #require(model.graphs.form)
+        let before = store.draftMetadataBoardCalls.count
+        _ = await edit.board.add(fieldID: "line", valueText: "15")
+        #expect(store.draftMetadataBoardCalls.count == before + 1)
+        call = try #require(store.draftMetadataBoardCalls.last)
+        #expect(call.level == .graph)
+        #expect(call.owner == MetadataOwner(level: .graph, id: "g-smith"))
+        #expect(call.parents.isEmpty)
+        #expect(call.metadata == edit.host.draft)
+    }
 }

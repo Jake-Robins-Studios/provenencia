@@ -49,6 +49,10 @@ struct MetadataBoardView: View {
                             .foregroundStyle(PVColor.textFaint)
                             .padding(.top, board.saved.isEmpty ? 0 : PVSpacing.space7)
 
+                        if board.suggested.contains(where: { $0.boardMarkKind != nil }) {
+                            MetadataBoardLegend(accessibilityIdentifier: "\(accessibilityIdentifierPrefix).legend")
+                        }
+
                         ForEach(board.suggested) { entry in
                             let fieldID = entry.field.id
                             let error = board.fieldErrorID == fieldID ? board.fieldError : nil
@@ -56,7 +60,10 @@ struct MetadataBoardView: View {
                                 board.drafts[fieldID] = value
                                 Task { await board.save(fieldID: fieldID) }
                             }
-                            let onDismiss: () -> Void = { Task { await board.dismissSuggestion(fieldID: fieldID) } }
+                            // A needed field has no ✕: the engine refuses to dismiss it.
+                            let onDismiss: (() -> Void)? = entry.isDismissible
+                                ? { Task { await board.dismissSuggestion(fieldID: fieldID) } }
+                                : nil
                             if let inherited = entry.inherited {
                                 MetadataBoardInheritedRow(
                                     accessibilityIdentifierPrefix: accessibilityIdentifierPrefix,
@@ -247,9 +254,15 @@ private struct MetadataBoardSuggestionCard<Content: View>: View {
         PVCard(border: .dashed, cornerRadius: PVRadius.sm) {
             content()
                 .padding(.vertical, PVSpacing.space4)
-                .padding(.horizontal, PVSpacing.space5)
+                .padding(.horizontal, MetadataBoardSuggestionCardMetrics.horizontalPadding)
         }
     }
+}
+
+/// The suggestion card's side inset, which the label's dot reads to sit midway between the dashed
+/// edge and the name (a generic card's static is not reachable without its argument).
+private enum MetadataBoardSuggestionCardMetrics {
+    static let horizontalPadding: CGFloat = PVSpacing.space5
 }
 
 /// The ✕ that dismisses a suggested row, quick-add or inherited.
@@ -270,6 +283,26 @@ private struct MetadataBoardSuggestionDismiss: View {
     }
 }
 
+/// The ✕ of a suggested row, or the space it takes when the row has none (a needed field), so the
+/// row's columns stay where they were.
+private struct MetadataBoardSuggestionTrailing: View {
+    let accessibilityIdentifierPrefix: String
+    let entry: CatalogMetadataEntry
+    let onDismiss: (() -> Void)?
+
+    var body: some View {
+        if let onDismiss {
+            MetadataBoardSuggestionDismiss(
+                accessibilityIdentifierPrefix: accessibilityIdentifierPrefix,
+                entry: entry,
+                onDismiss: onDismiss
+            )
+        } else {
+            Color.clear.frame(width: PVControlSize.sm.height, height: PVControlSize.sm.height)
+        }
+    }
+}
+
 /// Suggestion quick-add row with a local draft, for a field the owner inherits nothing for.
 private struct MetadataBoardSuggestionRow: View {
     let accessibilityIdentifierPrefix: String
@@ -278,7 +311,7 @@ private struct MetadataBoardSuggestionRow: View {
     var error: String? = nil
     let onTyped: (Bool) -> Void
     let onSave: (String) -> Void
-    let onDismiss: () -> Void
+    let onDismiss: (() -> Void)?
 
     @State private var draft = ""
     @FocusState private var isFocused: Bool
@@ -290,8 +323,10 @@ private struct MetadataBoardSuggestionRow: View {
                 HStack(spacing: PVSpacing.space5) {
                     MetadataBoardLabel(
                         text: entry.field.label,
-                        leadingInset: PVReorderHandle.width
+                        leadingInset: PVReorderHandle.width,
+                        markKind: entry.boardMarkKind
                     )
+                    .accessibilityHidden(true)
                     PVInput(
                         text: $draft,
                         size: .sm,
@@ -301,7 +336,10 @@ private struct MetadataBoardSuggestionRow: View {
                         focused: $isFocused
                     )
                     .onSubmit { onSave(draft) }
-                    .accessibilityLabel(entry.field.label)
+                    .accessibilityLabel(
+                        L10n.Sources.metadataRequirementName(field: entry.field.label, kind: entry.boardMarkKind)
+                    )
+                    .accessibilityHint(entry.boardChainHint ?? "")
                     .accessibilityIdentifier("\(accessibilityIdentifierPrefix).\(fieldID).value")
 
                     PVButton(
@@ -315,7 +353,7 @@ private struct MetadataBoardSuggestionRow: View {
                     .disabled(draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                     .accessibilityIdentifier("\(accessibilityIdentifierPrefix).\(fieldID).save")
 
-                    MetadataBoardSuggestionDismiss(
+                    MetadataBoardSuggestionTrailing(
                         accessibilityIdentifierPrefix: accessibilityIdentifierPrefix,
                         entry: entry,
                         onDismiss: onDismiss
@@ -347,7 +385,7 @@ private struct MetadataBoardInheritedRow: View {
     let onBeginEdit: () -> Void
     let onCancel: () -> Void
     let onSave: (String) -> Void
-    let onDismiss: () -> Void
+    let onDismiss: (() -> Void)?
 
     var body: some View {
         let fieldID = entry.field.id
@@ -359,7 +397,8 @@ private struct MetadataBoardInheritedRow: View {
                 MetadataBoardLabel(
                     text: entry.field.label,
                     leadingInset: PVReorderHandle.width,
-                    topPadding: 6
+                    topPadding: 6,
+                    markKind: entry.boardMarkKind
                 )
                 .accessibilityHidden(true)
                 MetadataBoardTextEditor(
@@ -389,7 +428,10 @@ private struct MetadataBoardInheritedRow: View {
                             // A link is its own element and speaks the same label.
                             .accessibilityLabel(
                                 L10n.Sources.metadataInheritedAccessibility(
-                                    field: entry.field.label, level: level, value: shown
+                                    field: L10n.Sources.metadataRequirementName(
+                                        field: entry.field.label, kind: entry.boardMarkKind
+                                    ),
+                                    level: level, value: shown
                                 )
                             )
                             // Both the label and the editor's caption say where the value comes from.
@@ -400,7 +442,7 @@ private struct MetadataBoardInheritedRow: View {
                         }
                     },
                     restingTrailing: {
-                        MetadataBoardSuggestionDismiss(
+                        MetadataBoardSuggestionTrailing(
                             accessibilityIdentifierPrefix: accessibilityIdentifierPrefix,
                             entry: entry,
                             onDismiss: onDismiss
@@ -624,26 +666,86 @@ private extension View {
 /// Label column used by metadata saved / suggestion rows.
 private struct MetadataBoardLabel: View {
     static let width: CGFloat = 132
-
+    /// The status dot's square.
+    private static let dotSquare: CGFloat = 20
     let text: String
     /// Leading inset so suggestion labels align with saved-row labels.
     var leadingInset: CGFloat = 0
     var topPadding: CGFloat = 0
     /// Saved rows use a stronger field name; suggestions stay a muted caption.
     var emphasized: Bool = false
+    /// The status dot drawn in the leading inset; nil draws the inset empty.
+    var markKind: MetadataBoardMarkKind?
+
+    private var nameFont: (size: CGFloat, weight: CGFloat) {
+        emphasized ? (PVTypeScale.bodySmall, PVFontWeight.semibold) : (PVTypeScale.caption, PVFontWeight.regular)
+    }
 
     var body: some View {
-        Text(verbatim: text)
-            .font(
-                emphasized
-                    ? PVFont.body(size: PVTypeScale.bodySmall, weight: PVFontWeight.semibold)
-                    : PVFont.body(size: PVTypeScale.caption)
+        let font = nameFont
+        // The dot sits in the leading inset on the name's first line: its centre at the name's
+        // x-height middle, the place a bullet sits, so a wrapped name keeps it on line one. It is
+        // shifted left so its centre is as far from the card's dashed edge as from the name.
+        HStack(alignment: .firstTextBaseline, spacing: 0) {
+            if leadingInset > 0 {
+                dot(xHeight: PVFont.nsBody(size: font.size, weight: font.weight).xHeight)
+            }
+            Text(verbatim: text)
+                .font(PVFont.body(size: font.size, weight: font.weight))
+                .foregroundStyle(emphasized ? PVColor.textPrimary : PVColor.textMuted)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(width: Self.width, alignment: .leading)
+        }
+        .padding(.top, topPadding)
+    }
+
+    @ViewBuilder
+    private func dot(xHeight: CGFloat) -> some View {
+        Group {
+            if let markKind {
+                // A plain mark: no hover, click or focus. The legend under "Suggested by this
+                // type" says what it means, and the input's spoken name says it to VoiceOver.
+                PVStatusDot(style: markKind.dotStyle)
+                    .frame(width: Self.dotSquare, height: Self.dotSquare)
+                    .accessibilityHidden(true)
+                    .padding(.leading, -MetadataBoardSuggestionCardMetrics.horizontalPadding / 2)
+            } else {
+                Color.clear
+            }
+        }
+        .frame(width: leadingInset, alignment: .leading)
+        .alignmentGuide(.firstTextBaseline) { d in d[VerticalAlignment.center] + xHeight / 2 }
+    }
+}
+
+/// The key to the board's status marks, drawn under "Suggested by this type": the four dots and
+/// their names, always all four. VoiceOver reads it as one element; its items are hidden.
+private struct MetadataBoardLegend: View {
+    let accessibilityIdentifier: String
+
+    /// The legend dot's square.
+    private static let legendDotSquare: CGFloat = 12
+
+    var body: some View {
+        PVFlowLayout(spacing: PVSpacing.space7, lineSpacing: PVSpacing.space3) {
+            ForEach(MetadataBoardMarkKind.allCases, id: \.self) { kind in
+                HStack(spacing: PVSpacing.space3) {
+                    PVStatusDot(style: kind.dotStyle)
+                        .frame(width: Self.legendDotSquare, height: Self.legendDotSquare)
+                    Text(L10n.Sources.metadataMarkName(kind))
+                        .font(PVFont.body(size: PVTypeScale.caption, weight: PVFontWeight.regular))
+                        .foregroundStyle(PVColor.textMuted)
+                        .fixedSize()
+                }
+            }
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(
+            L10n.Sources.metadataMarksLegend(
+                MetadataBoardMarkKind.allCases.map { L10n.string(L10n.Sources.metadataMarkName($0)) }.joined(separator: ", ")
             )
-            .foregroundStyle(emphasized ? PVColor.textPrimary : PVColor.textMuted)
-            .fixedSize(horizontal: false, vertical: true)
-            .frame(width: Self.width, alignment: .leading)
-            .padding(.leading, leadingInset)
-            .padding(.top, topPadding)
+        )
+        .accessibilityIdentifier(accessibilityIdentifier)
     }
 }
 

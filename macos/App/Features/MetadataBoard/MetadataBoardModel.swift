@@ -312,7 +312,7 @@ final class MetadataBoardModel {
     }
 
     private func isRowRefusal(_ error: Error) -> Bool {
-        (error as? CoreInvokeError)?.engineCode == .sourceMetadataInvalid
+        (error as? CoreInvokeError)?.isMetadataRefusal == true
     }
 
     private func placeRowError(_ message: String, fieldID: String) {
@@ -327,7 +327,7 @@ final class MetadataBoardModel {
     /// discarded: the row's own open edit keeps its buffer; otherwise the refused row opens for
     /// edit, where `PVInlineEdit` draws its error.
     func showRefusal(_ error: Error) -> Bool {
-        guard let fieldID = (error as? CoreInvokeError)?.params.first,
+        guard let fieldID = (error as? CoreInvokeError)?.refusedMetadataFieldID,
               savedEntry(fieldID: fieldID) != nil,
               let message = rowRefusalMessage(error)
         else { return false }

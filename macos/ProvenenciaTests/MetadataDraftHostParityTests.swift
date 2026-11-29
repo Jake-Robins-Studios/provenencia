@@ -11,6 +11,7 @@ import Testing
 struct MetadataDraftHostParityTests {
     private struct File: Decodable {
         var suggestions: [String]
+        var needed: [String]
         var extras: [String]
         var scenarios: [Scenario]
     }
@@ -95,8 +96,6 @@ struct MetadataDraftHostParityTests {
         switch divergence {
         case "order": board.saved.sort { $0.field < $1.field }
         case "suggested": board.saved = board.saved.map { Saved(field: $0.field, value: $0.value, suggested: false) }
-        // The engine refuses to dismiss a needed field; the draft host, with no formats, hides it until S15-39.
-        case "needed": board = Board(saved: [], empty: [])
         default: break
         }
         return board
@@ -108,15 +107,22 @@ struct MetadataDraftHostParityTests {
         let fields = (file.suggestions + file.extras).map { catalogMetadataField($0, label: $0) }
         for scenario in file.scenarios {
             var rows: [CatalogMetadataEntry] = []
+            // The engine annotates a needed field; the host mirrors only what the annotation says.
+            func requirement(_ id: String) -> CatalogCitationRequirement? {
+                file.needed.contains(id)
+                    ? CatalogCitationRequirement(need: .needed, metElsewhere: false, alternatives: [])
+                    : nil
+            }
             for saved in scenario.start.saved {
                 rows.append(catalogMetadataEntry(
                     catalogMetadataField(saved.field, label: saved.field), saved.value,
-                    suggested: saved.suggested, order: Int32(rows.count)
+                    suggested: saved.suggested, order: Int32(rows.count), requirement: requirement(saved.field)
                 ))
             }
             for id in scenario.start.empty {
                 rows.append(catalogMetadataEntry(
-                    catalogMetadataField(id, label: id), suggested: true, order: Int32(rows.count)
+                    catalogMetadataField(id, label: id), suggested: true, order: Int32(rows.count),
+                    requirement: requirement(id)
                 ))
             }
             let host = MetadataDraftHost(entries: rows, fields: fields)
@@ -151,9 +157,7 @@ struct MetadataDraftHostParityTests {
                     == Self.compared(scenario.board, divergence: divergence),
                 "\(scenario.name): board"
             )
-            if divergence != "needed" {
-                #expect(Self.draft(of: host) == scenario.draft, "\(scenario.name): draft")
-            }
+            #expect(Self.draft(of: host) == scenario.draft, "\(scenario.name): draft")
         }
     }
 }

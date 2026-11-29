@@ -29,18 +29,18 @@ struct MetadataDraftHostTests {
     private func ids(_ rows: [CatalogMetadataEntry]) -> [String] { rows.map(\.field.id) }
 
     /// T-9: a view over a draft board redraws after each kind of change.
-    @Test func draftHostIsObservable() async {
-        func fires(_ change: (MetadataDraftHost) -> Void) -> Bool {
+    @Test func draftHostIsObservable() async throws {
+        func fires(_ change: (MetadataDraftHost) async throws -> Void) async throws -> Bool {
             let host = makeHost()
             let fired = OSAllocatedUnfairLock(initialState: false)
             withObservationTracking { _ = host.entries } onChange: { fired.withLock { $0 = true } }
-            change(host)
+            try await change(host)
             return fired.withLock { $0 }
         }
-        #expect(fires { _ = $0.clear(fieldID: "roll") })
-        #expect(fires { _ = $0.dismissSuggestion(fieldID: "provider") })
-        #expect(fires { _ = $0.reorder(fieldIDs: ["roll", "url", "provider"]) })
-        #expect(fires { _ = $0.set(fieldID: "provider", valueText: "Ancestry", mark: nil) })
+        #expect(try await fires { _ = try await $0.clear(fieldID: "roll") })
+        #expect(try await fires { _ = try await $0.dismissSuggestion(fieldID: "provider") })
+        #expect(try await fires { _ = $0.reorder(fieldIDs: ["roll", "url", "provider"]) })
+        #expect(try await fires { _ = try await $0.set(fieldID: "provider", valueText: "Ancestry", mark: nil) })
     }
 
     /// T-13: after the owner's write the board's baseline moves to what it shows.
@@ -53,15 +53,15 @@ struct MetadataDraftHostTests {
             ],
             fields: [provider, url, roll, film]
         )
-        _ = host.set(fieldID: "provider", valueText: "Ancestry", mark: nil)
-        _ = host.dismissSuggestion(fieldID: "url")
+        _ = try await host.set(fieldID: "provider", valueText: "Ancestry", mark: nil)
+        _ = try await host.dismissSuggestion(fieldID: "url")
         #expect(host.draft != nil)
 
         host.markSaved(host.entries)
         #expect(!host.isChanged)
         #expect(host.draft == nil)
 
-        _ = host.set(fieldID: "roll", valueText: "12", mark: nil)
+        _ = try await host.set(fieldID: "roll", valueText: "12", mark: nil)
         let draft = try #require(host.draft)
         #expect(draft.values.map(\.fieldID) == ["provider", "roll"])
         #expect(!draft.layout.contains { $0.dismissed })
@@ -88,13 +88,13 @@ struct MetadataDraftHostTests {
         ])
 
         host = marked()
-        _ = host.set(fieldID: "provider", valueText: "FamilySearch", mark: .unknown)
+        _ = try await host.set(fieldID: "provider", valueText: "FamilySearch", mark: .unknown)
         let set = try #require(host.draft?.values.first { $0.fieldID == "provider" })
         #expect(set.valueText == "FamilySearch")
         #expect(set.mark == .unknown)
 
         host = marked()
-        _ = host.clear(fieldID: "url")
+        _ = try await host.clear(fieldID: "url")
         let cleared = try #require(host.entries.first { $0.field.id == "url" })
         #expect(!cleared.hasValue)
         #expect(cleared.mark == nil)
@@ -400,5 +400,303 @@ struct MetadataDraftHostTests {
             #expect(!fresh.showRefusal(refused))
         }
         #expect(fresh.editingFieldID == nil && fresh.fieldError == nil && fresh.fieldErrorID == nil)
+    }
+
+    // MARK: Needed fields and the requirements re-read
+
+    private func requirement(
+        _ need: CitationNeed, met: Bool = false, alternatives: [CatalogCitationOption] = []
+    ) -> CatalogCitationRequirement {
+        CatalogCitationRequirement(need: need, metElsewhere: met, alternatives: alternatives)
+    }
+
+    /// T-3: a needed field cannot be dismissed, as the engine refuses; a used one can.
+    @Test func dismissingANeededFieldChangesNothing() async throws {
+        let ancestry = CatalogInheritedMetadataValue(displayText: "Ancestry", mark: nil, level: .source)
+        let host = MetadataDraftHost(
+            entries: [
+                catalogMetadataEntry(provider, suggested: true, order: 0, requirement: requirement(.needed)),
+                catalogMetadataEntry(
+                    url, suggested: true, order: 1, inherited: ancestry, staysWithoutValue: true,
+                    requirement: requirement(.needed, met: true)
+                ),
+                catalogMetadataEntry(roll, suggested: true, order: 2, requirement: requirement(.used)),
+            ],
+            fields: [provider, url, roll]
+        )
+        let board = MetadataBoardModel(host: host)
+        let before = host.entries
+
+        await board.dismissSuggestion(fieldID: "provider")
+        await board.dismissSuggestion(fieldID: "url")
+        #expect(host.entries == before)
+        #expect(host.draft == nil)
+        #expect(!host.isChanged)
+
+        await board.dismissSuggestion(fieldID: "roll")
+        #expect(!ids(host.entries).contains("roll"))
+        let last = try #require(host.draft?.layout.last)
+        #expect(last == .init(fieldID: "roll", sortOrder: 2, dismissed: true))
+    }
+
+    /// Stands in for `getDraftMetadataBoard` behind a host: answers `reply` with the call's number
+    /// (from 1) and the draft, and can hold a call open.
+    @MainActor
+    private final class AnnotateProbe {
+        private(set) var drafts: [CatalogMetadataDraft?] = []
+        let hold = FakeHold()
+        var reply: (Int, CatalogMetadataDraft?) throws -> [CatalogMetadataEntry]
+
+        init(reply: @escaping (Int, CatalogMetadataDraft?) throws -> [CatalogMetadataEntry]) {
+            self.reply = reply
+        }
+
+        func annotate(_ draft: CatalogMetadataDraft?) async throws -> [CatalogMetadataEntry] {
+            drafts.append(draft)
+            let call = drafts.count
+            let answer = Result { try reply(call, draft) }
+            await hold.wait()
+            return try answer.get()
+        }
+    }
+
+    private let pagesOption = CatalogCitationOption(level: nil, field: catalogMetadataField("pages", label: "Pages"), builtin: nil)
+
+    /// A host over Page (needed, Pages would answer it) and Pages (used), with a probe that answers
+    /// Page met once the draft holds Pages.
+    private func pageHost(
+        reply: ((Int, CatalogMetadataDraft?) throws -> [CatalogMetadataEntry])? = nil
+    ) -> (MetadataDraftHost, AnnotateProbe) {
+        let page = catalogMetadataField("page", label: "Page")
+        let pages = catalogMetadataField("pages", label: "Pages")
+        let film = film
+        let option = pagesOption
+        let probe = AnnotateProbe(reply: reply ?? { _, draft in
+            let met = draft?.values.contains { $0.fieldID == "pages" } ?? false
+            return [catalogMetadataEntry(
+                page, suggested: true, requirement: CatalogCitationRequirement(
+                    need: .needed, metElsewhere: met, alternatives: [option]
+                )
+            )]
+        })
+        let host = MetadataDraftHost(
+            entries: [
+                catalogMetadataEntry(
+                    page, suggested: true, order: 0,
+                    inherited: CatalogInheritedMetadataValue(displayText: "7", mark: nil, level: .source),
+                    requirement: requirement(.needed, alternatives: [option])
+                ),
+                catalogMetadataEntry(pages, suggested: true, order: 1, requirement: requirement(.used)),
+            ],
+            fields: [page, pages, film]
+        )
+        host.annotate = { try await probe.annotate($0) }
+        return (host, probe)
+    }
+
+    /// T-6: a write re-reads the requirements against the draft and copies them onto the rows.
+    @Test func writesReReadTheRequirements() async throws {
+        let (host, probe) = pageHost()
+        let board = MetadataBoardModel(host: host)
+        let before = host.entries
+
+        board.drafts["pages"] = "112"
+        await board.save(fieldID: "pages")
+        #expect(probe.drafts.count == 1)
+        #expect(probe.drafts[0]?.values.map(\.fieldID) == ["pages"])
+        let page = try #require(host.entries.first { $0.field.id == "page" })
+        #expect(page.requirement?.metElsewhere == true)
+        #expect(page.inherited == before[0].inherited)
+        #expect(ids(host.entries) == ["page", "pages"])
+        // Pages is absent from the reply: it keeps its own.
+        #expect(host.entries.first { $0.field.id == "pages" }?.requirement == requirement(.used))
+
+        _ = await board.clear(fieldID: "pages")
+        #expect(probe.drafts.count == 2)
+        #expect(probe.drafts[1] == nil)
+        #expect(host.entries.first { $0.field.id == "page" }?.requirement?.metElsewhere == false)
+
+        // A reply entry with no requirement clears it.
+        probe.reply = { _, _ in [catalogMetadataEntry(catalogMetadataField("page", label: "Page"), suggested: true)] }
+        board.drafts["pages"] = "112"
+        await board.save(fieldID: "pages")
+        #expect(host.entries.first { $0.field.id == "page" }?.requirement == nil)
+
+        // Reorder re-reads nothing.
+        let calls = probe.drafts.count
+        _ = host.reorder(fieldIDs: ["pages", "page"])
+        #expect(probe.drafts.count == calls)
+    }
+
+    @Test func theLaterOfTwoOverlappingWritesWins() async throws {
+        let (host, probe) = pageHost(reply: { _, draft in
+            let met = draft?.values.contains { $0.fieldID == "pages" } ?? false
+            return [catalogMetadataEntry(
+                catalogMetadataField("page", label: "Page"), suggested: true,
+                requirement: CatalogCitationRequirement(need: .needed, metElsewhere: met, alternatives: [])
+            )]
+        })
+        let board = MetadataBoardModel(host: host)
+
+        probe.hold.isOn = true
+        board.drafts["pages"] = "112"
+        let first = Task { await board.save(fieldID: "pages") }
+        await probe.hold.untilSuspended(1)
+        probe.hold.isOn = false
+        _ = await board.add(fieldID: "film", valueText: "7")
+        #expect(host.entries.first { $0.field.id == "page" }?.requirement?.metElsewhere == false)
+
+        // The earlier read's reply is dropped, and the last read covers both values.
+        probe.hold.release()
+        await first.value
+        #expect(host.entries.first { $0.field.id == "page" }?.requirement?.metElsewhere == true)
+    }
+
+    @Test func anOverlappingWriteReadsTheEarlierValue() async throws {
+        let (host, probe) = pageHost()
+        let board = MetadataBoardModel(host: host)
+        probe.hold.isOn = true
+        board.drafts["pages"] = "112"
+        let first = Task { await board.save(fieldID: "pages") }
+        await probe.hold.untilSuspended(1)
+        probe.hold.isOn = false
+        _ = await board.add(fieldID: "film", valueText: "7")
+        probe.hold.release()
+        await first.value
+        #expect(host.entries.first { $0.field.id == "pages" }?.valueText == "112")
+        #expect(host.entries.first { $0.field.id == "page" }?.requirement?.metElsewhere == true)
+
+        // A refused value never enters, whatever wrote while it was read.
+        let (refusing, refusingProbe) = pageHost(reply: { _, draft in
+            if draft?.values.contains(where: { $0.fieldID == "url" }) == true {
+                throw catalogMetadataRefusal(params: ["url"])
+            }
+            return []
+        })
+        refusing.entries.append(catalogMetadataEntry(url, suggested: true, order: 2))
+        refusing.markSaved(refusing.entries)
+        let refusedBoard = MetadataBoardModel(host: refusing)
+        refusingProbe.hold.isOn = true
+        refusedBoard.drafts["url"] = "not a link"
+        let refused = Task { await refusedBoard.save(fieldID: "url") }
+        await refusingProbe.hold.untilSuspended(1)
+        refusingProbe.hold.isOn = false
+        _ = await refusedBoard.add(fieldID: "film", valueText: "7")
+        refusingProbe.hold.release()
+        await refused.value
+        #expect(refusing.draft?.values.contains { $0.fieldID == "url" } == false)
+        #expect(refusedBoard.suggested.contains { $0.field.id == "url" })
+    }
+
+    @Test func aSuggestionStaysOnTheBoardWhileItsValueIsReRead() async throws {
+        let (host, probe) = pageHost()
+        let board = MetadataBoardModel(host: host)
+        probe.hold.isOn = true
+        board.drafts["pages"] = "112"
+        let save = Task { await board.save(fieldID: "pages") }
+        await probe.hold.untilSuspended(1)
+        #expect(board.suggested.contains { $0.field.id == "pages" })
+        #expect(host.draft == nil)
+
+        probe.hold.release()
+        await save.value
+        #expect(host.entries.first { $0.field.id == "pages" }?.hasValue == true)
+        #expect(!board.suggested.contains { $0.field.id == "pages" })
+
+        // A refused value on an empty suggestion row never leaves it.
+        let (refusing, refusingProbe) = pageHost(reply: { _, draft in
+            if draft?.values.contains(where: { $0.fieldID == "url" }) == true {
+                throw catalogMetadataRefusal(params: ["url"])
+            }
+            return []
+        })
+        refusing.entries.append(catalogMetadataEntry(url, suggested: true, order: 2))
+        refusing.markSaved(refusing.entries)
+        let refusedBoard = MetadataBoardModel(host: refusing)
+        refusingProbe.hold.isOn = true
+        refusedBoard.drafts["url"] = "not a link"
+        let refused = Task { await refusedBoard.save(fieldID: "url") }
+        await refusingProbe.hold.untilSuspended(1)
+        #expect(refusedBoard.suggested.contains { $0.field.id == "url" })
+        refusingProbe.hold.release()
+        await refused.value
+        #expect(refusedBoard.suggested.contains { $0.field.id == "url" })
+        #expect(refusedBoard.fieldErrorID == "url")
+        #expect(refusing.draft == nil)
+    }
+
+    @Test func aReplyAfterMarkSavedIsDropped() async throws {
+        let (host, probe) = pageHost()
+        let board = MetadataBoardModel(host: host)
+        probe.hold.isOn = true
+        board.drafts["pages"] = "112"
+        let save = Task { await board.save(fieldID: "pages") }
+        await probe.hold.untilSuspended(1)
+
+        let stored = [catalogMetadataEntry(
+            catalogMetadataField("page", label: "Page"), suggested: true, requirement: requirement(.used)
+        )]
+        host.markSaved(stored)
+        probe.hold.release()
+        await save.value
+        #expect(host.entries == stored)
+    }
+
+    @Test func aFailedReReadKeepsTheChangeAndTheRequirements() async throws {
+        struct Unreachable: Error {}
+        let (host, probe) = pageHost(reply: { _, _ in throw Unreachable() })
+        let board = MetadataBoardModel(host: host)
+        let before = host.entries.first { $0.field.id == "page" }?.requirement
+
+        board.drafts["pages"] = "112"
+        await board.save(fieldID: "pages")
+        #expect(probe.drafts.count == 1)
+        #expect(host.draft?.values.map(\.fieldID) == ["pages"])
+        #expect(host.entries.first { $0.field.id == "page" }?.requirement == before)
+        #expect(board.fieldError == nil)
+
+        // A refusal that names another field (a gone owner) is no refusal of this value.
+        probe.reply = { _, _ in throw catalogMetadataRefusal(params: ["owner"]) }
+        _ = await board.add(fieldID: "film", valueText: "7")
+        #expect(host.entries.contains { $0.field.id == "film" && $0.hasValue })
+    }
+
+    @Test func aRefusedValueStaysOnItsRowAndOutOfTheDraft() async throws {
+        let (host, probe) = pageHost()
+        let urlRow = catalogMetadataEntry(url, "https://example.org/a", order: 2)
+        host.entries.append(urlRow)
+        host.markSaved(host.entries)
+        let board = MetadataBoardModel(host: host)
+        probe.reply = { _, draft in
+            if draft?.values.contains(where: { $0.fieldID == "url" && $0.valueText == "not a link" }) == true {
+                throw catalogMetadataRefusal(params: ["url"])
+            }
+            return []
+        }
+
+        board.beginEdit(fieldID: "url")
+        board.drafts["url"] = "not a link"
+        await board.save(fieldID: "url")
+        #expect(board.fieldErrorID == "url")
+        #expect(board.fieldError != nil)
+        #expect(board.editingFieldID == "url")
+        #expect(host.entries.first { $0.field.id == "url" }?.valueText == "https://example.org/a")
+        #expect(host.draft == nil)
+
+        board.beginEdit(fieldID: "url")
+        board.drafts["url"] = "https://example.org/x"
+        await board.save(fieldID: "url")
+        #expect(board.fieldError == nil)
+        #expect(host.entries.first { $0.field.id == "url" }?.valueText == "https://example.org/x")
+
+        // The Add row.
+        probe.reply = { _, _ in throw catalogMetadataRefusal(params: ["film"]) }
+        board.openAddRow()
+        board.pickAddRowField("film")
+        board.setAddRowValue("not a number")
+        await board.confirmAddRow()
+        #expect(board.addRow?.error != nil)
+        #expect(board.addRow != nil)
+        #expect(!ids(host.entries).contains("film"))
     }
 }
