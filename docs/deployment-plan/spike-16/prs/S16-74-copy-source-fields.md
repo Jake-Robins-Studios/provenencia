@@ -12,7 +12,7 @@
 **Skills to load:** [`add-ffi-handler`](../../../../.agents/skills/add-ffi-handler/SKILL.md), [`add-date-value`](../../../../.agents/skills/add-date-value/SKILL.md), [`add-localized-string`](../../../../.agents/skills/add-localized-string/SKILL.md), [`add-ui-component`](../../../../.agents/skills/add-ui-component/SKILL.md), [`add-swift-test`](../../../../.agents/skills/add-swift-test/SKILL.md)
 **Rules that bind:** `.cursor/rules/go-tests.mdc`, `.cursor/rules/swift-tests.mdc` (no `GoStore` or protobuf tests)
 **Context:** map scope entry [S16-74](../deployment-plan.md#s16-74--copy-source-edits-the-date-description-and-private); working rules "(Batch 8) The Add and Copy sheets share one set of Source fields", "(Batch 8) The Copy request carries values, not ticks", "(Batch 8) A copy carries Private", "(Batch 8) Swift carries the marks it reads", "(Batch 9) One date form, every host"; bar 45, bar 47's date half, bar 52's Copy half; [`docs/source-layer-data-model.md` § 4.2](../../../source-layer-data-model.md#42-copy-source); the S16-73 plan's **Landed** note (the field order)
-**Runs on:** macOS with Xcode for STEP-4 to STEP-8 and §10. STEP-1 to STEP-3 run anywhere with Go, from the repo root
+**Runs on:** macOS with Xcode for STEP-4 to STEP-6 and §10. STEP-1 and STEP-3 run anywhere with Go, from the repo root; STEP-2 also needs `protoc-gen-swift`
 **Planned:** 2026-11-29 against `main` @ `0678ce7`
 **Review:** — (not reviewed yet)
 
@@ -77,13 +77,13 @@ Copy Source shows the same Source fields as Add Source, filled with the original
 
 | In | Covered by |
 | --- | --- |
-| CS-1, CS-2: the shared fields on Copy, filled from the original on open | STEP-5, STEP-6, STEP-7, AC-1.1, AC-1.4, AC-1.6 |
-| CS-3, CS-4: only Metadata and Credibility ticks; the checklist stays | STEP-7, AC-1.1 |
-| CS-5: 560 pt, scrolling body | STEP-7 |
+| CS-1, CS-2: the shared fields on Copy, filled from the original on open | STEP-4, STEP-5, AC-1.1, AC-1.4, AC-1.6 |
+| CS-3, CS-4: only Metadata and Credibility ticks; the checklist stays | STEP-4, STEP-5, AC-1.1 |
+| CS-5: 560 pt, scrolling body | STEP-5 |
 | CS-6: Clear date in `SourceFields`, both sheets | STEP-5, AC-1.3, AC-4.1 |
-| CS-7: a date that does not parse disables Copy | STEP-6, AC-1.5 |
-| CS-8: Copy writes the sheet's values; dirty against the opened values | STEP-1 – STEP-6, AC-1.2, AC-3.1 – AC-3.3 |
-| CS-W1: same dialog at Wide | STEP-7 |
+| CS-7: a date that does not parse disables Copy | STEP-4, AC-1.5 |
+| CS-8: Copy writes the sheet's values; dirty against the opened values | STEP-1 – STEP-5, AC-1.2, AC-3.1 – AC-3.3 |
+| CS-W1: same dialog at Wide | STEP-5 |
 | `CopySourceRequest` carries description, date, `date_mark`, `is_private`; `copy_description` and `copy_date` reserved | STEP-2, AC-2.1 – AC-2.4 |
 | `SourceTitleTypeFields` folds into `SourceFields` | STEP-5 |
 
@@ -129,13 +129,13 @@ Copy Source shows the same Source fields as Add Source, filled with the original
 | D-2 | Proto: `reserved 6, 10; reserved "copy_description", "copy_date";` then `string description = 11; DateValueInput date = 12; ValueMark date_mark = 13; bool is_private = 14;`. The handler reads them as `CreateSource` and `SetSourceDate` do | Working rule; field numbers never reused | Renumbering |
 | D-3 | The sheet fills from `original` (the `CatalogSource` its opener passes) in `SourceCopyModel.init`; `prefill` stays a `let`. The workspace read still gates Copy, the ticks and the checklist | `original` comes from the same `sourceProto` as the workspace's Source, with description, date, `isPublic` and `dateMark`; filling at init needs no one-shot flag and lets the fields be edited while the parts load (CS-2) | Filling at the first ready load — a one-shot flag, a race with early typing, and blank fields while loading |
 | D-4 | `SourcesModel.Draft` gains `dateMark: CatalogValueMark? = nil`. Copy fills it from `original.dateMark` and sends it unchanged; Swift never edits it. Add Source leaves it nil and `createSource` does not send it | Working rule "Swift carries the marks it reads"; gives S15-42 its slot on the Draft (Spike 15's S15-42 context names the Draft) | A mark on `SourceCopyModel` — S15-42 would move it |
-| D-5 | Dirty compares values: `SourcesModel.Draft.hasSameValues(as:)` compares title, type, description, `date.value`, `isPrivate`, `dateMark`; `SourceCopyChoices.hasSameChoices(as:)` uses it plus the ticks and excluded Artifacts; `isDirty` is `!choices.hasSameChoices(as: prefill)` | S16-73 D-9: a date edit is a change of `value`; AC-3.1, AC-3.3 | Synthesized `==` — opening More options would ask to discard |
+| D-5 | Dirty compares values: `SourcesModel.Draft.hasSameValues(as:)` compares `title`, `sourceTypeID`, `description`, `date.value`, `isPrivate`, `dateMark`; `SourceCopyChoices.hasSameChoices(as:)` is `draft.hasSameValues(as:)` and equal `includeMetadata`, `includeCredibility`, `excludedArtifactIDs`; `isDirty` is `!choices.hasSameChoices(as: prefill)`. `SourceCopyChoices` keeps `Equatable`. `DateValueDraft.value` is nil whenever `isBlank`, which ignores kind, qualifier and zone | S16-73 D-9: a date edit is a change of `value`; AC-3.1, AC-3.3 | Synthesized `==` — opening More options would ask to discard |
 | D-6 | `SourceTitleTypeFields` folds into `SourceFields`: its Title and Type rows, display rule (`showErrors`) and doc move in; the file, the `TypeTrailing` generic and the `EmptyView` init go | Scope entry; Copy was its last other caller | Keeping the sibling — one caller, a generic slot for one view |
-| D-7 | Clear date lives in `SourceFields`, under the date `PVField`, shown while `!draft.date.isBlank`: `PVButton(L10n.Sources.sourceDateClear, variant: .ghost, size: .sm, icon: .trash, focus: …)`; its action sets `draft.date = .empty()` and `focus = .date`. Identifier `<prefix>.date.clear`. The focus `Field` gains `.clearDate`; `order` is computed: `[.description, .date]`, plus `.clearDate` when shown | CS-6 (user, 2026-11-29); one rule in the shared view; S16-83 rule "A kit button takes the field focus handle" | A flag to show it on Copy only — the user chose both sheets |
+| D-7 | Clear date lives in `SourceFields`, under the date `PVField`, shown while `!draft.date.isBlank`: `PVButton(L10n.Sources.sourceDateClear, variant: .ghost, size: .sm, icon: .trash, focus: …)`; its action sets `draft.date = .empty()` and `focus = .date`. Identifier `<prefix>.dateClear` (outside `<prefix>.date.`, the form's own prefix). The focus `Field` gains `.clearDate`; the `static let order` becomes an instance `var order`: `[.description, .date]`, plus `.clearDate` when shown, and both existing `PVFieldFocus(…, in:)` calls take it. Tab out of the form's last field reaches Clear date; Shift-Tab from Clear date returns to the form through the `.date` handle, which is Year | CS-6 (user, 2026-11-29); one rule in the shared view; S16-83 rule "A kit button takes the field focus handle" | A flag to show it on Copy only — the user chose both sheets |
 | D-8 | Clearing does not touch `dateMark`; the engine settles it against the empty date (supplied drops, unknown stays) | Working rule: Swift never decides a mark; AC-2.2 | Dropping the mark in Swift |
 | D-9 | The Copy sheet takes `SourceFields.dialogWidth`, `scrollsBody: true`, and the Add sheet's scroll-to-error: `SourceCopyModel.copyErrorScrollRequest` *(new)*, bumped on a failed copy, with a top id in `SourceCopyForm` | CS-5; the same pattern as `SourcesAddDialog` | A fixed height for the checklist — not in the brief |
 | D-10 | `copy()` sends `description` trimmed (as `create()` does), `date: draft.date.value`, `dateMark: draft.dateMark`, `isPrivate: draft.isPrivate` | AS parity with Add | — |
-| D-11 | `FakeStore.copySource` builds the copy from the sent values as sent: description, date (with `nextSourceDateSortKey` when dated, as `createSource`), `dateMark`, `isPublic = !isPrivate`. It does not settle the mark; Swift tests assert what the model sends, Go tests the settle (T-1) | `.cursor/rules/swift-tests.mdc`: FakeStore does not re-implement engine rules | Settling in the fake — a second copy of `valuemark.Settle` |
+| D-11 | `FakeStore.copySource` builds the copy from the sent values as sent: `description`, `date` (the sent `CatalogDateValueInput`, `dateSortKey = date == nil ? nil : nextSourceDateSortKey` as `createSource`), `dateMark` (stored whether or not a date is sent), `isPublic = !isPrivate`. It does not settle the mark; Swift tests assert what the model sends, Go tests the settle (T-1) | `.cursor/rules/swift-tests.mdc`: FakeStore does not re-implement engine rules | Settling in the fake — a second copy of `valuemark.Settle` |
 
 **Rules this plan bends.** None. (D-3 changed the scope entry's wording, not a working rule; the entry was updated with this plan.)
 
@@ -202,7 +202,7 @@ func copySource(
 ) async throws -> (CatalogSource, CatalogWriteEffects)
 ```
 
-GoStore: `if let date { req.date = Self.mapDateValueToProto(date) }`, `if let dateMark { req.dateMark = dateMark.wire }`.
+GoStore: `req.description_p = description` (SwiftProtobuf renames `description`), `if let date { req.date = Self.mapDateValueToProto(date) }`, `if let dateMark { req.dateMark = dateMark.wire }`, `req.isPrivate = isPrivate`.
 
 Prefill (D-3): `SourcesModel.Draft(sourceTypeID: original.sourceTypeID, title: L10n.Sources.copySourceTitlePrefill(original.title), description: original.description, date: original.date.map(DateValueDraft.init(from:)) ?? .empty(), isPrivate: !original.isPublic, dateMark: original.dateMark)`.
 
@@ -227,45 +227,40 @@ Removed: `L10n.Sources.copySourceDate` ("Published date" tick), `.copySourceDesc
 **STEP-1 — The copy write takes values**
 Files: `core/database/sourcecopy/sourcecopy.go`, `sourcecopy_test.go`. Skill: `add-date-value`.
 Do: D-1; package doc. Rewrite `TestCopy`'s `allParts` to send the original's values and the date cases as T-1.
-Check: `CGO_ENABLED=1 go test -tags fts5 ./core/database/sourcecopy/` passes.
+Check: `CGO_ENABLED=1 go test -tags fts5 ./core/database/sourcecopy/` passes (the handler does not compile until STEP-2; run only this package).
 
 **STEP-2 — The request carries values**
-Files: `api/proto/engine.proto`, generated files, `api/ffi/handlers/sources.go`, `sources_test.go`. Skill: `add-ffi-handler`.
-Do: D-2; `./scripts/generate-proto.sh`; the handler read; `notPublicDatedCopyRequest` takes the date to send; T-2.
+Files: `api/proto/engine.proto`, the Go and Swift generated files the script writes (`macos/App/Platform/Generated/engine.pb.swift` among them), `api/ffi/handlers/sources.go`, `sources_test.go`. Skill: `add-ffi-handler`.
+Do: D-2; `./scripts/generate-proto.sh` (needs `protoc`, `protoc-gen-go` and `protoc-gen-swift`; where `protoc-gen-swift` is missing, run this step on the Mac); the handler read. In `sources_test.go`: the "copies a source with its Artifact" case drops `CopyDescription: true`; `notPublicDatedCopyRequest(t, date *engine.DateValueInput)` sends `Date: date`, `IsPrivate: true`, `CopyMetadata: true, CopyCredibility: true` and no description; T-2.
 Check: `CGO_ENABLED=1 go test -tags fts5 ./api/ffi/handlers/ -run 'TestCopySource'` passes.
 
 **STEP-3 — Go suite**
-Check: `CGO_ENABLED=1 go test -tags fts5 ./...` passes; `rg "CopyDescription|CopyDate|copy_description|copy_date" --glob '!*.pb.*'` finds only the `reserved` line.
+Check: `CGO_ENABLED=1 go test -tags fts5 ./...` passes; `rg "GetCopyDescription|GetCopyDate|CopyDate:|CopyDescription:" api/ffi/handlers/sources.go api/ffi/handlers/sources_test.go core/database/sourcecopy` finds nothing (`CopySourceTypeRequest` keeps its own `copy_description`).
 
-**STEP-4 — The store takes values**
-Files: `GenealogyStore.swift`, `GoStore.swift`, `FakeStore.swift`, `macos/ProvenenciaTests/OnboardingModelTests.swift`, `EvidenceGraphStoreTests.swift`, `SourceCopyModelTests.swift` (`fakeCopyCarriesTheDateMark`, replaced in STEP-6).
-Do: the signature in §6 macOS; D-11; update every caller.
-Check: the app and tests build.
+**STEP-4 — The store and the Copy model take values**
+Files: `GenealogyStore.swift`, `GoStore.swift`, `FakeStore.swift`, `SourcesModel.swift` (`Draft.dateMark`, `hasSameValues(as:)`), `SourceCopyModel.swift`, `SourceCopyDialog.swift` (the date and description ticks go), `macos/ProvenenciaTests/OnboardingModelTests.swift` (stub), `EvidenceGraphStoreTests.swift` (three calls pass `description: "", date: nil, dateMark: nil, isPrivate: false`), `SourceCopyModelTests.swift`. Skill: `add-swift-test`.
+Do: the signature in §6 macOS; D-3, D-4, D-5, D-9 (the request counter), D-10, D-11; the model deletes in §6; the §8 test changes. One step, so the tree builds at its end.
+Check: T-3 to T-6 pass; the app builds.
 
-**STEP-5 — One Source fields view with Clear date**
-Files: `SourceFields.swift`, delete `SourceTitleTypeFields.swift`, `SourceTypeDraft.swift` (comment). Skill: `add-ui-component`.
-Do: D-6, D-7; doc comments per §6 macOS.
-Check: Add Source looks as before with a blank date; typing a year shows Clear date (AC-4.1).
+**STEP-5 — One Source fields view with Clear date, on both sheets**
+Files: `SourceFields.swift`, delete `SourceTitleTypeFields.swift`, `SourceCopyDialog.swift`, `SourceTypeDraft.swift:32` (the comment names `SourceFields`). Skill: `add-ui-component`.
+Do: D-6, D-7; doc comments per §6 macOS; `SourceCopyForm` draws `SourceFields` with `sources.copy`; D-9 width, scroll and top id.
+Check: the app builds; §10 steps 1–5.
 
-**STEP-6 — The Copy model holds the original's values**
-Files: `SourcesModel.swift` (`Draft.dateMark`, `hasSameValues(as:)`), `SourceCopyModel.swift`. Skill: `add-swift-test`.
-Do: D-3, D-4, D-5, D-9 (the request counter), D-10; the deletes in §6.
-Check: T-3 to T-6 pass.
-
-**STEP-7 — The Copy sheet draws the shared fields**
-Files: `SourceCopyDialog.swift`. Skill: `add-ui-component`.
-Do: `SourceFields` in place of `SourceTitleTypeFields`; two ticks; D-9 width and scroll.
-Check: the app builds; §10 steps 1–3.
-
-**STEP-8 — Strings**
-Files: `L10n.swift`, `Localizable.xcstrings`. Skill: `add-localized-string`.
+**STEP-6 — Strings**
+Files: `macos/App/Platform/L10n.swift` (the keys with ids `sources.copy.date`, `sources.copy.description`, `sources.copy.descriptionHint`), `macos/App/Resources/Localizable.xcstrings` (the same three ids). Skill: `add-localized-string`.
 Do: remove the three keys.
-Check: `rg "copySourceDate\b|copySourceDescription" macos` finds nothing.
+Check: `rg 'copySourceDate\b|copySourceDescription|"sources\.copy\.(date|description|descriptionHint)"' macos/App` finds nothing; `python3 scripts/check-localizable-xcstrings.py` passes.
 
-**STEP-9 — Docs**
-Files: `docs/source-layer-data-model.md` § 4.2 and its line on the date mark ("Copy Source carries the mark with the Published date tick" → "with the date the Copy sheet sends"); `deployment-plan.md` (map row status, Batch 9 rule "The date form shows no Reads as": `SourceDateText` stays for the Source page header and the published-date recipe; drop "and the Copy sheet's line"); `completed.md`; this plan; `design/S16-D16-copy-source-fields.md` → `design/archive/`, `design/README.md`.
-Do: per the Definition of done. § 4.2: description, date (with its mark) and Private are the sheet's values, filled from the original; drop "the not-public flag" from **Never copied**.
-Check: `python3 scripts/check-plan-docs.py docs/deployment-plan/spike-16/deployment-plan.md` passes.
+**STEP-7 — Version**
+Files: `VERSION`, `core/version.go`, `macos/Provenencia.xcodeproj/project.pbxproj` (every `MARKETING_VERSION`).
+Do: the header's bump.
+Check: `rg -c "0\.55\.0" VERSION core/version.go macos/Provenencia.xcodeproj/project.pbxproj` counts every place.
+
+**STEP-8 — Docs**
+Files: `docs/source-layer-data-model.md` § 4.2 and its date-mark line ("Copy Source carries the mark with the Published date tick" → "Copy Source carries the mark with the date the Copy sheet sends"); `docs/deployment-plan/spike-16/deployment-plan.md` (map row status; in the Batch 9 rule "The date form shows no Reads as", ", the published-date recipe and the Copy sheet's line" → " and the published-date recipe", nothing else); `docs/deployment-plan/spike-16/completed.md` (one paragraph); this plan (Status and Landed note, written once the PR number exists); `design/S16-D16-copy-source-fields.md` → `design/archive/` with its relative links one level deeper, and its row moved to **Archived** in `design/README.md`.
+Do: § 4.2: description, date (with its mark) and Private are the sheet's values, filled from the original; drop "the not-public flag" from **Never copied**.
+Check: `python3 scripts/check-plan-docs.py docs/deployment-plan/spike-16/design/archive/S16-D16-copy-source-fields.md` passes.
 
 Commits: one per behavior. The subject is one full imperative sentence that says what changed for the researcher, ending in a period ("Let Copy Source edit the date, description and Private."). No WIP commits.
 
@@ -280,7 +275,7 @@ Commits: one per behavior. The subject is one full imperative sentence that says
 | T-5 | Swift | same · `dirtyComparesValues` *(replaces `isDirtyTracksChanges`)* | `showAdvanced = true` → not dirty; kind range with no year → not dirty; year 1881 → dirty; back to 1881's original → not dirty; untick Credibility → dirty | AC-3.1, AC-3.2, AC-3.3, D-5 |
 | T-6 | Swift | same · `copySendsTheHeldMark` *(replaces `fakeCopyCarriesTheDateMark`)*, `unparsedDateBlocksCopy` *(new)* | original marked supplied, Clear date, copy → the FakeStore copy has `dateMark == .supplied` and no date (the model sent the held mark); month 13 → `!canCopy` | AC-1.5, D-8, D-11 |
 
-Remove `dateTickIsOnWhenDatedAndCarried`, `untickedDateIsNotCarried`; drop the date and description lines from `allPartsOnWhenLoaded`, `uncheckedPartsAreNotCopied`, `absentPartsAreUnavailableAndNotSent`. AC-4.1, CS-5 and the focus after Clear date are §10's.
+Remove `dateTickIsOnWhenDatedAndCarried`, `untickedDateIsNotCarried`; drop the `descriptionAvailable`, `dateAvailable`, `dateLine`, `includeDescription` and `includeDate` lines from `allPartsOnWhenLoaded`, `uncheckedPartsAreNotCopied`, `absentPartsAreUnavailableAndNotSent`. T-3 to T-6 build their original with the file's `original(date:)` helper, given `isPublic: Bool = true` and `dateMark: CatalogValueMark? = nil` parameters (the defaults keep every other test as it is); its description "From the Herald" is already there. AC-4.1, CS-5 and the focus after Clear date are §10's.
 
 Must stay green: everything `scripts/check-pr.sh` runs. Most likely to break: `SourcesModelTests` (the Add draft), `EvidenceGraphStoreTests`, `SourceCopyModelTests`.
 
@@ -292,12 +287,12 @@ Must stay green: everything `scripts/check-pr.sh` runs. Most likely to break: `S
 - [ ] scripts/check-pr.sh prints check-pr: PASS (gofmt, go vet, go test, Xcode tests with no Swift warning, catalog and plan-doc checks)
 - [ ] No Out line was implemented; no code outside §4 / §6 was refactored
 - [ ] New user-facing copy is in L10n + Localizable.xcstrings; no stale strings left
-- [ ] Sweep: each renamed or deleted name `rg`'d by its old, qualified name across `.agents/`, `.cursor/rules/`, `docs/*.md` and `L10n.swift` with no hit left (`SourceTitleTypeFields`, `copySourceDate`, `copySourceDescription`, `includeDate`, `copy_date`, `copy_description`); `scripts/check-guidance-names.py` passes (check-pr runs it)
+- [ ] Sweep: each renamed or deleted name `rg`'d by its old, qualified name across `.agents/`, `.cursor/rules/`, `docs/*.md` (not `docs/deployment-plan/`, whose landed plans keep old names as a record) and `L10n.swift` with no hit left (`SourceTitleTypeFields`, `copySourceDate`, `copySourceDescription`, `CopySourceRequest.copy_date`, `CopySourceRequest.copy_description`); `scripts/check-guidance-names.py` passes (check-pr runs it)
 - [ ] Every row of **Rules this plan bends** has the user's answer, and its rule is updated
 - [ ] UI matches the brief inventory; no new kit primitive unless the brief marks it New
 - [ ] Version bump as the header says (VERSION, core/version.go, MARKETING_VERSION together)
 - [ ] This plan: Status → Landed in #N (date); a Landed note lists every difference from the plan
-- [ ] deployment-plan.md: map row status and the Batch 9 rule line (STEP-9); completed.md: one short paragraph of what shipped
+- [ ] deployment-plan.md: map row status and the Batch 9 rule line (STEP-8); completed.md: one short paragraph of what shipped
 - [ ] Brief moved to design/archive/ and design/README.md updated
 - [ ] Domain doc updated: docs/source-layer-data-model.md § 4.2 and the date-mark line
 - [ ] PR description: what shipped, AC evidence, deviations, manual check
@@ -318,6 +313,7 @@ Must stay green: everything `scripts/check-pr.sh` runs. Most likely to break: `S
 | --- | --- |
 | A list row's `CatalogSource` lacks a value the page's has | Both come from `sourceProto`; §10 step 6 checks the list path |
 | The computed focus order breaks the date form's Tab loop | §10 step 5; `PVFieldFocus` neighbours come from the order passed in |
+| A stored date does not round-trip through `DateValueDraft(from:)` (a zone, a phrase with parts) | AC-1.6; the Source date dialog already opens stored dates this way |
 
 **Stop and report if:**
 
