@@ -550,6 +550,43 @@ struct MetadataDraftHostTests {
         #expect(host.entries.first { $0.field.id == "page" }?.requirement?.metElsewhere == false)
     }
 
+    @Test func aSuggestionStaysOnTheBoardWhileItsValueIsReRead() async throws {
+        let (host, probe) = pageHost()
+        let board = MetadataBoardModel(host: host)
+        probe.hold.isOn = true
+        board.drafts["pages"] = "112"
+        let save = Task { await board.save(fieldID: "pages") }
+        await probe.hold.untilSuspended(1)
+        #expect(board.suggested.contains { $0.field.id == "pages" })
+        #expect(host.draft == nil)
+
+        probe.hold.release()
+        await save.value
+        #expect(host.entries.first { $0.field.id == "pages" }?.hasValue == true)
+        #expect(!board.suggested.contains { $0.field.id == "pages" })
+
+        // A refused value on an empty suggestion row never leaves it.
+        let (refusing, refusingProbe) = pageHost(reply: { _, draft in
+            if draft?.values.contains(where: { $0.fieldID == "url" }) == true {
+                throw catalogMetadataRefusal(params: ["url"])
+            }
+            return []
+        })
+        refusing.entries.append(catalogMetadataEntry(url, suggested: true, order: 2))
+        refusing.markSaved(refusing.entries)
+        let refusedBoard = MetadataBoardModel(host: refusing)
+        refusingProbe.hold.isOn = true
+        refusedBoard.drafts["url"] = "not a link"
+        let refused = Task { await refusedBoard.save(fieldID: "url") }
+        await refusingProbe.hold.untilSuspended(1)
+        #expect(refusedBoard.suggested.contains { $0.field.id == "url" })
+        refusingProbe.hold.release()
+        await refused.value
+        #expect(refusedBoard.suggested.contains { $0.field.id == "url" })
+        #expect(refusedBoard.fieldErrorID == "url")
+        #expect(refusing.draft == nil)
+    }
+
     @Test func aReplyAfterMarkSavedIsDropped() async throws {
         let (host, probe) = pageHost()
         let board = MetadataBoardModel(host: host)

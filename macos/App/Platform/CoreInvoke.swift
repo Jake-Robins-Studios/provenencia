@@ -50,6 +50,13 @@ extension CoreInvokeError {
     var engineCode: EngineErrorCode? {
         code.flatMap(EngineErrorCode.init(wire:))
     }
+
+    /// True for `sourcemetadata.invalid`, the engine's refusal of a metadata value.
+    var isMetadataRefusal: Bool { engineCode == .sourceMetadataInvalid }
+
+    /// The field a `sourcemetadata.invalid` refusal names (its first param), or nil for any other
+    /// error or a refusal that names none.
+    var refusedMetadataFieldID: String? { isMetadataRefusal ? params.first : nil }
 }
 
 extension CoreInvokeError: LocalizedError {

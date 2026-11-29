@@ -17,19 +17,20 @@ final class MetadataDraftHost: MetadataBoardHost {
     /// (`nil` when nothing changed), so the rows carry the requirements Save would produce.
     typealias Annotate = @MainActor (CatalogMetadataDraft?) async throws -> [CatalogMetadataEntry]
 
-    /// Set by the owner of a sheet whose own state the re-read needs (a created Artifact's id), so the
-    /// closure can capture the sheet after it is built; nil re-reads nothing.
+    /// Set by the owner of a sheet once it is built, so the closure can read the sheet's own state (a
+    /// created Artifact's id); nil re-reads nothing.
     @ObservationIgnored var annotate: Annotate?
     /// Bumped by every write and by `markSaved`: a re-read that returns after either is dropped.
     @ObservationIgnored private var generation = 0
+    /// Bumped by `markSaved` alone: a `set` that returns after it drops its change, as the owner's write stored it.
+    @ObservationIgnored private var saves = 0
 
     @ObservationIgnored var confirmsClear: Bool { false }
 
-    init(entries: [CatalogMetadataEntry], fields: [CatalogMetadataField], annotate: Annotate? = nil) {
+    init(entries: [CatalogMetadataEntry], fields: [CatalogMetadataField]) {
         self.entries = entries
         self.fields = fields
         self.opened = entries
-        self.annotate = annotate
     }
 
     /// The owner's write stored `rows` (the rows that write answered, with the marks the engine
@@ -39,6 +40,7 @@ final class MetadataDraftHost: MetadataBoardHost {
     /// never deletes, so the dismissed layout row the write stored stays.
     func markSaved(_ rows: [CatalogMetadataEntry]) {
         generation += 1
+        saves += 1
         entries = rows
         opened = rows
         dismissed = []
@@ -56,8 +58,13 @@ final class MetadataDraftHost: MetadataBoardHost {
     /// What the owner's Save sends, or nil when nothing changed (a never-touched owner keeps no layout).
     /// `values` are the rows with a value, in row order; `layout` lists every row in row order and then
     /// each dismissed suggestion, because `Apply` appends no layout row for a new value.
-    var draft: CatalogMetadataDraft? {
-        guard isChanged else { return nil }
+    var draft: CatalogMetadataDraft? { Self.draft(entries: entries, dismissed: dismissed, opened: opened) }
+
+    /// The draft `entries` and `dismissed` would send, measured against `opened`.
+    private static func draft(
+        entries: [CatalogMetadataEntry], dismissed: [String], opened: [CatalogMetadataEntry]
+    ) -> CatalogMetadataDraft? {
+        guard shown(entries) != shown(opened) || !dismissed.isEmpty else { return nil }
         var draft = CatalogMetadataDraft()
         draft.values = entries.filter(\.hasValue).map {
             CatalogMetadataDraft.Value(fieldID: $0.field.id, valueText: $0.valueText, mark: $0.mark)
@@ -96,19 +103,24 @@ final class MetadataDraftHost: MetadataBoardHost {
 
     // MARK: MetadataBoardHost
 
+    /// The row stays as it was (suggestion and typed text) until the engine has read the change: the
+    /// change is built on copies, read, and assigned once. A value the engine refuses never enters.
     func set(fieldID: String, valueText: String, mark: CatalogValueMark?) async throws -> ([CatalogMetadataEntry], CatalogWriteEffects) {
-        let before = (entries: entries, dismissed: dismissed)
-        guard applySet(fieldID: fieldID, valueText: valueText, mark: mark) else { return (entries, .empty) }
+        var rows = entries
+        var dismissedRows = dismissed
+        guard applySet(&rows, &dismissedRows, fieldID: fieldID, valueText: valueText, mark: mark) else { return (entries, .empty) }
         let token = bumpGeneration()
+        let epoch = saves
+        var reply: [CatalogMetadataEntry]?
         do {
-            try await reread(token)
+            reply = try await annotate?(Self.draft(entries: rows, dismissed: dismissedRows, opened: opened))
         } catch {
-            // A value the engine refuses never enters the draft: the row stays open with the message.
-            guard token == generation, Self.refusesValue(error, fieldID: fieldID) else { return (entries, .empty) }
-            entries = before.entries
-            dismissed = before.dismissed
-            throw error
+            if epoch == saves, token == generation, Self.refusesValue(error, fieldID: fieldID) { throw error }
         }
+        guard epoch == saves else { return (entries, .empty) }
+        // Entries may have changed during the read (a reorder, a stale write): lay the change over them.
+        _ = applySet(&entries, &dismissed, fieldID: fieldID, valueText: valueText, mark: mark)
+        if token == generation, let reply { copyRequirements(reply) }
         return (entries, .empty)
     }
 
@@ -141,7 +153,10 @@ final class MetadataDraftHost: MetadataBoardHost {
 
     /// Puts the value on its row, or appends a row for a field added through Add field. False for an
     /// unknown field.
-    private func applySet(fieldID: String, valueText: String, mark: CatalogValueMark?) -> Bool {
+    private func applySet(
+        _ entries: inout [CatalogMetadataEntry], _ dismissed: inout [String],
+        fieldID: String, valueText: String, mark: CatalogValueMark?
+    ) -> Bool {
         if let index = entries.firstIndex(where: { $0.field.id == fieldID }) {
             let held = opened.first { $0.field.id == fieldID }
             entries[index].valueText = valueText
@@ -174,6 +189,10 @@ final class MetadataDraftHost: MetadataBoardHost {
         guard let annotate else { return }
         let reply = try await annotate(draft)
         guard token == generation else { return }
+        copyRequirements(reply)
+    }
+
+    private func copyRequirements(_ reply: [CatalogMetadataEntry]) {
         let byID = Dictionary(reply.map { ($0.field.id, $0.requirement) }, uniquingKeysWith: { first, _ in first })
         for index in entries.indices {
             if let requirement = byID[entries[index].field.id] { entries[index].requirement = requirement }
@@ -182,8 +201,7 @@ final class MetadataDraftHost: MetadataBoardHost {
 
     /// True for the engine's refusal of the value being set: `sourcemetadata.invalid` naming its field.
     private static func refusesValue(_ error: Error, fieldID: String) -> Bool {
-        guard let error = error as? CoreInvokeError else { return false }
-        return error.engineCode == .sourceMetadataInvalid && error.params.first == fieldID
+        (error as? CoreInvokeError)?.refusedMetadataFieldID == fieldID
     }
 
     /// True for a row that stays on the board without a value: a suggestion, or a head a format

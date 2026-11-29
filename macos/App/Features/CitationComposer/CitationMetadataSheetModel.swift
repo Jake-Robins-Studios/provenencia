@@ -41,13 +41,13 @@ final class CitationMetadataSheetModel {
         let owner = MetadataOwner(level: .citation, id: citation.id)
         host = MetadataDraftHost(
             entries: rows,
-            fields: fields,
-            annotate: context.store.draftBoardAnnotator(
-                projectDir: context.session.projectKey.projectDir,
-                level: .citation,
-                owner: { owner },
-                parents: []
-            )
+            fields: fields
+        )
+        host.annotate = context.store.draftBoardAnnotator(
+            projectDir: context.session.projectKey.projectDir,
+            level: .citation,
+            owner: { owner },
+            parents: []
         )
         board = MetadataBoardModel(host: host)
     }
