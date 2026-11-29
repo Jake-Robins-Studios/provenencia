@@ -4,7 +4,7 @@
 **Spike:** Provenencia Spike 16 (odds and ends), batch 8, slice 8a
 **View:** the Copy Source dialog, opened by **Copy…** on a Source page or a Sources list row's menu. One change lands in the shared Source fields and so also shows on Add Source (CS-6)
 **Implements later as:** PR **S16-74** (Copy Source edits the date, description and Private)
-**Board:** — (not drawn yet)
+**Board:** agreed 2026-11-29 — [Claude Design — Source Detail](https://claude.ai/artifact/443NPNYmGErAmxgV1fBsFK), page *Dialogs*, section "S16-D16 · Copy Source": frames `cs-0`, `cs-1a`, `cs-1b`, `cs-2` – `cs-9`, drawn by `Source.dc.html` near `S16-D16`. Frame `cs-6` uses Day 32 (the month is a menu). After the board (user, 2026-11-29): no Reads as strip (Batch 9 rule), so Clear date sits alone, trailing, under the form; the discard confirm is the kit's; no "Source copied" toast
 **Depends on:** S16-D15 as agreed and shipped in S16-73 (#1019): the shared Source fields in the order Title, Type | Private, Description, Published date; S16-D20 as agreed and shipped in S16-83 (#1027): the condensed date form. Nothing open
 **Related:** working rules "(Batch 8) The Add and Copy sheets share one set of Source fields", "(Batch 8) The Copy request carries values, not ticks", "(Batch 8) A copy carries Private", "(Batch 8) Swift carries the marks it reads" and "(Batch 9) One date form, every host" in [`../deployment-plan.md`](../deployment-plan.md#working-rules); scope entry [S16-74](../deployment-plan.md#s16-74--copy-source-edits-the-date-description-and-private); bar 45 and bar 52's Copy half; board S16-D17 (the Copy sheet's metadata board, S16-75), written after this one; [`macos-client-patterns.md` § 9](../../../macos-client-patterns.md#9-window-widths-regular-and-wide)
 **Design system layers:** [`docs/design-system-layers.md`](../../../design-system-layers.md)
@@ -129,7 +129,7 @@ What stays: the dialog's title, subtitle, buttons and Callouts; Title and Type a
 | CS-4 | **Artifacts.** The Artifact checklist stays under the ticks, as today. |
 | CS-5 | **Width and scroll.** The dialog is 560 pt wide, as Add Source; Title, Type, Description and the date form take the same widths there. The body scrolls inside the window when it is taller (a range with More options open, a long Artifact checklist); the buttons stay in view. |
 | CS-6 | **Clear date** (user, 2026-11-29). A ghost small Button "Clear date" with the trash icon, as the Source date dialog has it, under the date form, shown only while the form is not blank (a year, month, day, time or phrase typed; a kind, qualifier or zone alone is blank). It empties the form; the button then hides and focus goes to Year. This is part of the shared fields, so Add Source shows it too once a date is typed: draw one Add Source frame with it (frame 7). |
-| CS-7 | **A date that does not parse.** The form's own errors and the "This date isn't complete. Finish it or clear its fields." line show as on Add Source; Copy is disabled while the date does not parse. |
+| CS-7 | **A date that does not parse.** The form's own errors (Day 32) and, where no field is to blame, the can't-be-saved line show as on Add Source; Copy is disabled while the date does not parse. |
 | CS-8 | **Copy and dirty.** Copy writes the copy with what the fields show and what is ticked, closes the dialog and opens the copy's page, whose header shows the date and Private as set. Cancel asks before it closes when anything differs from the dialog as it opened (§ 2, Dirty); with nothing changed it closes at once. |
 | CS-W1 | **Wide.** The dialog is a modal over the Source page or the Sources list; at Wide it is the same 560 pt dialog, centered. Nothing moves between widths. |
 
@@ -153,7 +153,7 @@ Draw over the Source page at Regular (pane 1102 × 900), the page dimmed behind 
 | 3 | CS-2, CS-3 | An original with no date, no description, no credibility, not private: Description and the date form empty with no Clear date, Private unticked, Credibility disabled with "None on this Source" |
 | 4 | CS-2 | An original dated by a range, 1879 to 1880 |
 | 5 | CS-2, CS-6, CS-8 | Edited: the year changed to 1881, the description changed, Private unticked; then Clear date pressed: the form empty, the button gone, focus on Year |
-| 6 | CS-7 | Month 13 typed: the form's own error, Copy disabled |
+| 6 | CS-7 | Day 32 typed (the month is a menu): the form's own error, Copy disabled |
 | 7 | CS-6 | Add Source with 1880 typed in the date form: Clear date shown under it |
 | 8 | CS-8 | Cancel after frame 5's edits: the kit's discard confirm |
 | 9 | CS-5 | More options open on a range, with the Artifact checklist below: the body scrolling inside the window |

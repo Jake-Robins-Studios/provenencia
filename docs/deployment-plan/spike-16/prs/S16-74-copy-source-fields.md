@@ -1,11 +1,11 @@
 # S16-74 — Copy Source edits the date, description and Private
 
-**Status:** Blocked — on board S16-D16
+**Status:** Planned
 **Spike / slice:** Spike 16 · Slice 8a — The Add and Copy Source sheets
 **Map row:** [`../deployment-plan.md`](../deployment-plan.md#pr-map)
-**Brief:** [S16-D16](../design/S16-D16-copy-source-fields.md), board not drawn yet
-**Board:** — (when agreed: the Source Detail board, page *Dialogs*, section "S16-D16 · Copy Source"; §6 macOS then describes each frame in words)
-**Depends on:** S16-73 (landed [#1019](https://github.com/Jake-Robins-Studios/provenencia/pull/1019)), S16-76 (landed [#1032](https://github.com/Jake-Robins-Studios/provenencia/pull/1032)), S16-83 (landed [#1027](https://github.com/Jake-Robins-Studios/provenencia/pull/1027)), S16-D16
+**Brief:** [S16-D16](../design/S16-D16-copy-source-fields.md), board agreed 2026-11-29
+**Board:** [Claude Design — Source Detail](https://claude.ai/artifact/443NPNYmGErAmxgV1fBsFK), page *Dialogs*, section "S16-D16 · Copy Source" (frames `cs-0` today, `cs-1a` / `cs-1b` on open Regular / Wide, `cs-2` still reading, `cs-3` an original with less, `cs-4` a range, `cs-5` edited then Clear date, `cs-6` a date that does not parse, `cs-7` Add Source with a date, `cs-8` Cancel after edits, `cs-9` range with More open, scrolled), drawn by the board's Source.dc.html page script near "S16-D16"; read it with the Artifact tool's `read` and a `path`. §6 macOS describes each frame in words, so the implementer does not need to open it. Where the board and this plan differ, the plan wins (user, 2026-11-29): the board still draws the dropped Reads as strip, with Clear date on its row (here Clear date sits alone under the form, trailing, as drawn); frame `cs-8`'s discard text is the board's (here the kit's shared discard confirm); the board shows a "Source copied" toast after Copy (here none: not in scope)
+**Depends on:** S16-73 (landed [#1019](https://github.com/Jake-Robins-Studios/provenencia/pull/1019)), S16-76 (landed [#1032](https://github.com/Jake-Robins-Studios/provenencia/pull/1032)), S16-83 (landed [#1027](https://github.com/Jake-Robins-Studios/provenencia/pull/1027)), S16-D16 (agreed 2026-11-29)
 **Blocks:** S16-75, S15-42 (which now only edits the mark this PR carries)
 **Branch:** `s16-74-copy-source-fields`
 **Version bump:** minor, 0.54.1 → 0.55.0 — the Copy sheet edits three more parts; `CopySourceRequest` replaces two fields with four and `CreateSourceRequest` gains one, which old clients can leave out ([`docs/versioning.md`](../../../versioning.md)); if `main` has moved, the next minor from it
@@ -49,7 +49,7 @@ Two shared pieces move to where they belong on the way (user, 2026-11-29): Add a
 | AC-1.2 | AC-1.1, change Year to 1881, Description to "District 13", untick Private; Copy | The copy's page header shows 1 Jun 1881 and Private off; its Description reads "District 13"; the original still reads 1 Jun 1880, private, "Enumeration district 12" |
 | AC-1.3 | AC-1.1, press Clear date; Copy | The form is empty, Clear date hides, focus is on Year; the copy is undated |
 | AC-1.4 | An undated, undescribed, public original; open Copy | Description and the date form empty, no Clear date, Private unticked; Copy makes an undated, public copy with no description |
-| AC-1.5 | AC-1.1, type Month 13 | The form's month error shows; Copy is disabled |
+| AC-1.5 | AC-1.1, type Day 32 (Month is a menu) | The form's day error shows under its side; Copy is disabled |
 | AC-1.6 | Original dated by a range 1879–1880, or a phrase "Spring 1880" | The form opens on that range or phrase; Copy unchanged makes a copy with the same date |
 | AC-1.7 | A copy refused by the engine while the body is scrolled to the Artifacts | The body scrolls to the save Callout at the top |
 
@@ -234,14 +234,27 @@ Copy prefill (D-3): `SourcesModel.Draft(sourceTypeID: original.sourceTypeID, tit
 | --- | --- | --- | --- |
 | Copy sheet | `pvFormDialog(item:)` | `SourceCopyDialog.swift` | D-11; `SourceCopyForm` keeps `PVDivider()` between the fields and the ticks |
 | Source fields | `SourceFields` | `SourceFields.swift` | `sources.copy` prefix on Copy; Title, Type \| Private, Description, Published date |
-| Date block with Clear date | `SourceDateEditor` + `PVButton` | `SourceDateEditor.swift` | D-7; the editor's body becomes `VStack(alignment: .leading, spacing: PVSpacing.space3) { DateValueEditorForm(…); clear button }`, inside the host's `PVField` content as the form is today; `SourceFields` passes `accessibilityIdentifierPrefix: "<prefix>.date"`, so Clear is `sources.copy.date.clear` / `sources.add.date.clear`; the dialog's stays `sources.page.sourceDate.clear` |
+| Date block with Clear date | `SourceDateEditor` + `PVButton` | `SourceDateEditor.swift` | D-7; the editor's body becomes `VStack(alignment: .leading, spacing: PVSpacing.space3) { DateValueEditorForm(…); HStack { Spacer(minLength: 0); clear button } }` (Clear date trailing, as the board draws it), inside the host's `PVField` content as the form is today; `SourceFields` passes `accessibilityIdentifierPrefix: "<prefix>.date"`, so Clear is `sources.copy.date.clear` / `sources.add.date.clear`; the dialog's stays `sources.page.sourceDate.clear` |
 | Ticks | `PVCopyPartTick` ×2 | `SourceCopyDialog.swift` | Metadata, Credibility, in `PVFormLoadArea` under "Copy from the original" |
 | Artifacts | `PVArtifactChecklist` | unchanged | |
 | Scroll | `PVFormDialogScroll` | `PVFormDialog.swift` | D-10; Artifact, graph, Citation metadata, Add and Copy sheets |
 
 Docs that change: `macos/App/DesignSystem/README.md` FormDialog row (`scroll: PVFormDialogScroll` opens at its section and returns to the top when a model calls `toTop()` after a refusal shown there), `SourceFields` (the Source fields of the Add and Copy sheets), `SourceFields.dialogWidth` (both sheets), `SourceDateEditor` (draws Clear date when the host passes one), `SourceCopyChoices` and `SourceCopyModel` (no "one comparison", no "later"), `GenealogyStore.copySource` (the sheet's head, and the chosen metadata, credibility and Artifacts). States: loading — the fields filled, the ticks' place loading, Copy disabled; read failure — the fields kept, the Callout with Read again; save failure — the Callout at the top, scrolled to.
 
-**Frames.** Once the board is agreed, this section describes each S16-D16 frame in words.
+**Frames** (board S16-D16; the original is "1880 census, Ward 4, Altona", Census, private, 1 Jun 1880, "Enumeration district 12", two metadata values, a credibility grade, three Artifacts):
+
+| Frame | What it shows |
+| --- | --- |
+| `cs-0` | Today's sheet, the starting point only |
+| `cs-1a` / `cs-1b` | 560 pt over the Source page. The save Callout's place, then the shared fields as Add Source draws them: Title "Copy of 1880 census, Ward 4, Altona" focused; Type Census with Private ticked beside it and its info icon; Description "Enumeration district 12"; Published date, the condensed form holding 1 Jun 1880 (Single, As stated), Clear date (ghost, small, trash) trailing under it. A `PVDivider`, then the micro-caps "Copy from the original", the Metadata and Credibility ticks with today's hints, then "Artifacts" with its count, the All Artifacts checkbox and three ticked rows with thumbnails. Buttons Cancel and Copy. Wide: the same dialog, centered |
+| `cs-2` | As `cs-1a` with the fields filled and editable; the ticks' place shows the loading lines and "Reading the original's parts and Artifacts"; no checklist; Copy disabled |
+| `cs-3` | No date, no description, no credibility, public: Description and the date form empty, no Clear date, Private unticked; Credibility disabled with "None on this Source" |
+| `cs-4` | The form on Bounded with 1879 and 1880 filled, Clear date under it |
+| `cs-5` | After editing (year 1881, description changed, Private unticked) and pressing Clear date: the form empty, Clear date gone, focus ring on Year |
+| `cs-6` | Day 32 typed: the form's own error under its side; Copy disabled; no other line |
+| `cs-7` | Add Source with 1880 typed: Clear date trailing under the form, as on Copy |
+| `cs-8` | Cancel after `cs-5`'s edits: the kit's discard confirm |
+| `cs-9` | A range with Calendar and Phrase open, the checklist below: the body scrolls; title and buttons stay in view |
 
 ### Strings
 
@@ -290,7 +303,7 @@ Commits: one per behavior. The subject is one full imperative sentence that says
 | T-3 | Swift | `macos/ProvenenciaTests/SourceCopyModelTests.swift` `prefillsFromTheOriginal` *(new)* | private original dated 4 Jul 1881, mark supplied, before the load → draft description "From the Herald", `date.value` the date, `isPrivate`, `dateMark == .supplied`; `!isDirty` | AC-1.1, D-3, D-5 |
 | T-4 | Swift | same · `copySendsTheSheetsValues` *(new)* | change year, description, untick Private, copy → `store.copySourceCalls.last` has them; clear the date → sent `date == nil` | AC-1.2, AC-1.3, D-4 |
 | T-5 | Swift | same · `dirtyComparesWhatIsSent` *(replaces `isDirtyTracksChanges`)* | `showAdvanced = true` → not dirty; kind range with no year → not dirty; description + " " → not dirty; year 1882 → dirty; back to 1881 → not dirty; untick Credibility → dirty | AC-3.1, AC-3.2, AC-3.3, D-6 |
-| T-6 | Swift | same · `copySendsTheHeldMark` *(replaces `fakeCopyCarriesTheDateMark`)*, `unparsedDateBlocksCopy` *(new)* | original marked supplied, Clear date, copy → `store.copySourceCalls.last` has `dateMark == .supplied` and `date == nil` (the engine settles it, T-1/T-2); month 13 → `!canCopy` | AC-1.5, D-9, D-12 |
+| T-6 | Swift | same · `copySendsTheHeldMark` *(replaces `fakeCopyCarriesTheDateMark`)*, `unparsedDateBlocksCopy` *(new)* | original marked supplied, Clear date, copy → `store.copySourceCalls.last` has `dateMark == .supplied` and `date == nil` (the engine settles it, T-1/T-2); `startDay = 32` → `!canCopy` | AC-1.5, D-9, D-12 |
 | T-7 | Swift | same · `refusedCopyScrollsToTop` *(new)*; `SourcePageModelTests.swift` `dateFormMoreOptionsIsNotDirty` *(new)* | `copySourceError` set, copy → `scroll.request` changed; a title cleared, copy → `scroll.request` unchanged; the date dialog on a dated Source, `showAdvanced = true` → `!isDirty` | AC-1.7, AC-3.4, D-6, D-10 |
 
 Remove `dateTickIsOnWhenDatedAndCarried`, `untickedDateIsNotCarried`; drop the `descriptionAvailable`, `dateAvailable`, `dateLine`, `includeDescription` and `includeDate` lines from `allPartsOnWhenLoaded`, `uncheckedPartsAreNotCopied`, `absentPartsAreUnavailableAndNotSent`; `copyFailureKeepsChoices` asserts `model.choices.hasSameChoices(as: before)`. T-3 to T-7 build their original with the file's `original(date:)` helper, given `isPublic: Bool = true` and `dateMark: CatalogValueMark? = nil` parameters (the defaults keep every other test as it is); its description "From the Herald" is already there. AC-4.1, CS-5 and the focus after Clear date are §10's.
@@ -339,12 +352,11 @@ Must stay green: everything `scripts/check-pr.sh` runs. Most likely to break: `S
 - `sourceProto` (`api/ffi/handlers/sources.go`) no longer sends description, date, `is_public` or `date_mark` on list rows.
 - `SourceFields`' focus order cannot include a button that appears and disappears without breaking `DateValueEditorForm`'s `.hostNext`.
 - A sheet in STEP-1 scrolls to its top for a refusal it did not scroll for before, or `pvScrollsRowIntoView`'s `restartsAt:whenChanged:` does not scroll a `PVFittedScrollView` body to the anchor.
-- The agreed board draws something CS-1 – CS-8 do not say (a tick for the date, a mark control, a different order).
 - `SourcesModel.Draft`, `CopySourceRequest` or `CreateSourceRequest` has changed since the planning base (S16-75 or S15-42 landed first).
 
 ## 12. Open questions
 
-None. The board is the only block.
+None.
 
 ## 13. PR
 
