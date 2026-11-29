@@ -412,14 +412,13 @@ func normalizeDraftTx(tx *sql.Tx, d Draft) (Draft, error) {
 	return out, nil
 }
 
-// Overlay is a draft laid over what an owner holds, the one rule for what a
+// overlay is OverlayTx's pure step: a draft laid over what an owner holds, the rule for what a
 // draft leaves: the values are over.Values (an empty list clears every value),
 // and the layout is over.Layout in over's order, then the rows of base.Layout
 // that over does not list, in base order, so a draft never undoes a dismiss by
 // omission. A nil over is base as is. It is pure: no catalog, no normalization,
-// no check; normalizeDraftTx checks a draft first (OverlayTx does). Apply writes
-// through it, and the draft board reads through it.
-func Overlay(base Draft, over *Draft) Draft {
+// no check; normalizeDraftTx checks a draft first (OverlayTx does).
+func overlay(base Draft, over *Draft) Draft {
 	if over == nil {
 		return base
 	}
@@ -441,7 +440,7 @@ func Overlay(base Draft, over *Draft) Draft {
 }
 
 // OverlayTx is the one "lay a draft over a base": over checked and normalized
-// as Apply would (normalizeDraftTx), then laid over base (Overlay). A nil over
+// as Apply would (normalizeDraftTx), then laid over base (overlay). A nil over
 // is base. Apply writes through it, the draft board reads through it, and Copy
 // Source lays the sheet's draft over the original's metadata through it, so the
 // read, the save and the copy compose alike.
@@ -453,11 +452,11 @@ func OverlayTx(tx *sql.Tx, base Draft, over *Draft) (Draft, error) {
 	if err != nil {
 		return Draft{}, err
 	}
-	return Overlay(base, &normalized), nil
+	return overlay(base, &normalized), nil
 }
 
 // apply checks the whole draft before it writes anything (normalizeDraftTx),
-// then writes the difference between what the owner holds and Overlay of the
+// then writes the difference between what the owner holds and overlay of the
 // draft over it: the value changes (deletes in field-id order, then inserts and
 // updates in draft order) and the layout changes (inserts and updates in draft
 // order).
@@ -948,7 +947,7 @@ type DraftBoard struct {
 	Parents []Owner
 	// Owner is an existing owner at Level, whose row names what is above it.
 	Owner *Owner
-	// Draft, when set, is laid over what the owner holds (Overlay): nothing for
+	// Draft, when set, is laid over what the owner holds (OverlayTx): nothing for
 	// a new owner. Nil leaves the stored metadata as it is.
 	Draft *Draft
 }

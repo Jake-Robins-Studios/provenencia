@@ -1,7 +1,7 @@
 # S16-77 — A draft board for a new Source
 
 **Status:** Landed in [#1042](https://github.com/Jake-Robins-Studios/provenencia/pull/1042) (2026-11-29)
-**Landed:** As planned, except: T-5 counts `SELECT COUNT(*) FROM sources WHERE id != ?` (the original) as 0 where the plan says the count is still 1, because `countFor` takes an id; T-6 drops its Artifact-board check (T-8 covers it); the handler's doc comment names the Source-level refusal as "a Source level with neither an owner nor a new Source".
+**Landed:** As planned, except: T-5 counts `SELECT COUNT(*) FROM sources WHERE id != ?` (the original) as 0 where the plan says the count is still 1, because `countFor` takes an id; T-6 drops its Artifact-board check (T-8 covers it); the handler's doc comment names the Source-level refusal as "a Source level with neither an owner nor a new Source". `Overlay` is unexported (review MNT-1).
 **Spike / slice:** Spike 16 · Slice 8a — The Add and Copy Source sheets
 **Map row:** [`../deployment-plan.md`](../deployment-plan.md#pr-map)
 **Brief:** — (no chrome change: no caller reads the new board until S16-75, and the Artifact, graph and Citation boards read as today)

@@ -4036,12 +4036,12 @@ func TestOverlay(t *testing.T) {
 		Layout: []LayoutRow{{FieldID: id(1), SortOrder: 0}, {FieldID: id(2), SortOrder: 1, Dismissed: true}, {FieldID: id(3), SortOrder: 2}},
 	}
 	t.Run("nil over is base", func(t *testing.T) {
-		if got := Overlay(base, nil); !reflect.DeepEqual(got, base) {
+		if got := overlay(base, nil); !reflect.DeepEqual(got, base) {
 			t.Fatalf("got %+v", got)
 		}
 	})
 	t.Run("an empty over clears every value and keeps the layout", func(t *testing.T) {
-		got := Overlay(base, &Draft{})
+		got := overlay(base, &Draft{})
 		if len(got.Values) != 0 || !reflect.DeepEqual(got.Layout, base.Layout) {
 			t.Fatalf("got %+v", got)
 		}
@@ -4051,7 +4051,7 @@ func TestOverlay(t *testing.T) {
 			Values: []Input{{FieldID: id(4), ValueText: "new"}},
 			Layout: []LayoutRow{{FieldID: id(4), SortOrder: 0}, {FieldID: id(2), SortOrder: 5, Dismissed: false}, {FieldID: id(1), SortOrder: 9, Dismissed: true}},
 		}
-		got := Overlay(base, &over)
+		got := overlay(base, &over)
 		want := []LayoutRow{
 			{FieldID: id(4), SortOrder: 0},
 			{FieldID: id(2), SortOrder: 5},
