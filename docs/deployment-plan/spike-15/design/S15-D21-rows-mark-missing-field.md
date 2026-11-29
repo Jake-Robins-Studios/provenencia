@@ -4,7 +4,7 @@
 **Spike:** Provenencia Spike 15, slice 9
 **View:** the Source page: its Artifacts section (the rows) and its Evidence graphs section (the graph rows)
 **Implements later as:** PR **S15-40**
-**Board:** not drawn yet. Draw on [Claude Design — Source Detail](https://claude.ai/artifact/443NPNYmGErAmxgV1fBsFK): page *Source page*, row "Artifacts" (`art-list`, `art-list-wide`) and page *Evidence graphs* (the graph rows, `g-values`)
+**Board:** agreed 2026-11-29 (user). [Claude Design — Source Detail](https://claude.ai/artifact/443NPNYmGErAmxgV1fBsFK): page *Artifacts*, section "S15-D21 · The mark for a missing citation field" (`d21-1a`, `d21-1b`, `d21-2`, `d21-3`, `d21-4`, `d21-4b`, `d21-5`, `d21-7`); page *Evidence graphs*, same section (`d21-6a`, `d21-6b`). Board decisions: the mark sits at the **foot of the row's text column** (under an Artifact's graph line; under a graph's ref, counts and description), the space a tall copy-details column leaves empty, and the copy-details column is unchanged; a row grows only when its text column is the taller one; a graph's spoken hint is "Opens its metadata"; the mark is the same for Required and Possibly required; the three names fit one line at Regular, so `d21-4b` draws a fourth to show the truncation
 **Review:** with the plan, in [`../prs/S15-40-rows-mark-missing-field.review.md`](../prs/S15-40-rows-mark-missing-field.review.md)
 **Depends on:** S15-39 (landed [#1035](https://github.com/Jake-Robins-Studios/provenencia/pull/1035)) and [S15-D20](archive/S15-D20-boards-flag-needed-fields.md): every board flags an empty field its citation needs; S15-35 (landed [#824](https://github.com/Jake-Robins-Studios/provenencia/pull/824)) and [S15-D14](archive/S15-D14-source-page-artifacts.md): the Artifact rows and their copy-details column; S15-11 (landed [#834](https://github.com/Jake-Robins-Studios/provenencia/pull/834)) and [S15-D5](archive/S15-D5-evidence-graph-form.md): the graph rows' values column
 **Related:** working rules "Boards flag needed fields; the engine decides the rows", "A format's fields are needed or used", "One metadata board" in [`../deployment-plan.md`](../deployment-plan.md#working-rules); [`evidence-explained-citation-map.md` § 6.10](../evidence-explained-citation-map.md); [`macos-client-patterns.md` § 9](../../../macos-client-patterns.md#9-window-widths-regular-and-wide)
@@ -79,11 +79,11 @@ This brief is an **enhancement**: draw on the Artifact rows S15-D14 left on the 
 
 Every metadata board now flags an empty field its Source type's citation needs (S15-D20): a solid red dot when nothing answers it, a yellow ring when another field of its chain would also answer it. But a board is only seen when its sheet is open. On a Source page with twelve Artifacts, a researcher cannot tell which of them would print a citation with a hole without opening each one.
 
-After this board, an Artifact row whose own board flags at least one field carries **one mark** in its copy-details column. The mark names the flagged fields, in the board's order, and opens the Artifact sheet scrolled to Copy details. An Evidence graph row does the same and opens the graph form at its metadata. A row whose board flags nothing carries no mark.
+After this board, an Artifact row whose own board flags at least one field carries **one mark** in its text column. The mark names the flagged fields, in the board's order, and opens the Artifact sheet scrolled to Copy details. An Evidence graph row does the same and opens the graph form at its metadata. A row whose board flags nothing carries no mark.
 
 **What changes.**
 
-- **The mark.** One control at the top of a row's copy-details column: "Missing for citation: Jurisdiction".
+- **The mark.** One control at the foot of a row's text column: "Missing for citation: Jurisdiction".
 - **It opens the sheet there.** As the column's "+n more" does today.
 - **Filling clears it.** Saving the field in the sheet, or on the Source when the Source's value answers it, removes the mark from every row it answers at once.
 
@@ -112,7 +112,7 @@ The board may refine wording; the PR copies what the board shows. *(today)* mark
 | The mark, several fields | "Missing for citation: Jurisdiction, Election, and Repository" (the board's order, joined as the language lists names) |
 | The mark, spoken (Artifact) | "Missing for citation in ART-7K2QD: Jurisdiction" |
 | The mark, spoken (graph) | "Missing for citation in GPH-4M8TX: Jurisdiction" |
-| The mark's spoken hint | "Opens its copy details" |
+| The mark's spoken hint | "Opens its copy details" (Artifact); "Opens its metadata" (graph) |
 | More values | "+2 more" *(today)* |
 
 ### 2.2 What this board is not
@@ -139,21 +139,21 @@ The board may refine wording; the PR copies what the board shows. *(today)* mark
 
 | ID | Requirement |
 | --- | --- |
-| MM-1 | **The mark.** An Artifact row whose board flags at least one field shows one mark at the top of its copy-details column, above the saved values: the kit Button, ghost, small, flush with the column's leading edge, with the alert-circle icon in the danger colour and the text "Missing for citation: " and the flagged fields' names. One mark per row, however many fields. |
+| MM-1 | **The mark.** An Artifact row whose board flags at least one field shows one mark at the foot of its text column, under the graph line: the kit Button, ghost, small, flush with the text column's leading edge, with the alert-circle icon in the danger colour and the text "Missing for citation: " and the flagged fields' names. One mark per row, however many fields. |
 | MM-2 | **Names.** The names are the flagged fields' labels in the board's order, joined as the language lists names ("Jurisdiction, Election, and Repository"). The mark is one line (the kit Button's height): it truncates at the end, with the whole text on hover as the row's graph line does, and the spoken label always holds every name. |
 | MM-3 | **It opens the sheet there.** Clicking the mark, or Space or Return on it, opens the Artifact sheet scrolled to Copy details, exactly as the column's "+n more" does. While a sheet is open the mark does nothing, as "+n more". |
 | MM-4 | **Filling clears it.** A row whose board flags nothing has no mark. Saving the field in the sheet removes that row's mark when the sheet saves. Saving a field on the Source's own Metadata section that answers the rows below (Jurisdiction on a census Source) removes the mark from every row it answers at once. Clearing the value brings the mark back. |
-| MM-5 | **Graph rows.** An Evidence graph row whose board flags a field shows the same mark at the top of its values column, and it opens the graph form at its metadata. |
-| MM-6 | **With and without values.** A row with no saved values shows the mark alone in the column. A row with values shows the mark, then the values, then "+n more"; the mark does not take a value's place (the column still shows four). The mark never moves the row's thumbnail, text column or actions. |
-| MM-7 | **VoiceOver and keyboard.** The mark is a button: "Missing for citation in ART-7K2QD: Jurisdiction", hint "Opens its copy details" (a graph's names its GPH- ref). Tab reaches it after the row's text and before "+n more". The icon is not its own element. |
-| MM-W1 | **Wide.** Nothing moves. The column is 440pt at Wide, so a long list of names that truncates at Regular can fit. The rows and the graph cards keep their Regular arrangement; a resize across 1600pt keeps the scroll. |
+| MM-5 | **Graph rows.** An Evidence graph row whose board flags a field shows the same mark at the foot of its text column, under its ref, counts and description, and it opens the graph form at its metadata. |
+| MM-6 | **The copy-details column is unchanged.** It shows the first four saved values and "+n more", or nothing, as today. The mark never moves the row's thumbnail, copy-details column or actions; a row grows only when its text column is the taller one. |
+| MM-7 | **VoiceOver and keyboard.** The mark is a button: "Missing for citation in ART-7K2QD: Jurisdiction", hint "Opens its copy details"; a graph's names its GPH- ref, hint "Opens its metadata". Tab reaches it after the row's text and before "+n more". The icon is not its own element; a graph row's name, ref, counts and description still read as one element. |
+| MM-W1 | **Wide.** Nothing moves. The copy-details column is 440pt at Wide as today; the rows and the graph cards keep their Regular arrangement; a resize across 1600pt keeps the scroll. |
 
 ### 4.1 Wide layout
 
 | View | Regular (pane below 1600 pt) | Wide (pane 1600 pt and up) | What moves where |
 | --- | --- | --- | --- |
-| Source page, Artifacts section | Rows; the copy-details column 320pt; the mark at its top | The same rows; the column 440pt (S15-D14) | Nothing |
-| Source page, Evidence graphs section | Graph cards; the values column 320pt; the mark at its top | The same cards; the column 440pt | Nothing |
+| Source page, Artifacts section | Rows; the mark at the foot of the text column | The same rows; the copy-details column 440pt (S15-D14) | Nothing |
+| Source page, Evidence graphs section | Graph cards; the mark at the foot of the text column | The same cards; the values column 440pt | Nothing |
 
 ---
 
@@ -165,12 +165,12 @@ Draw from the existing frames. Frames with an a / b pair are drawn at **Regular*
 
 | Frame | Requirement | Draw |
 | --- | --- | --- |
-| D21-1a / 1b | MM-1, MM-6, MM-W1 | The census Source page with no Jurisdiction: all three Artifact rows marked "Missing for citation: Jurisdiction". Image 1: the mark, four values, "+1 more"; image 2: the mark, one value; Page 13: the mark alone. 1b at Wide |
+| D21-1a / 1b | MM-1, MM-6, MM-W1 | The census Source page with no Jurisdiction: all three Artifact rows marked "Missing for citation: Jurisdiction" under their graph lines. Copy details unchanged: image 1 four values and "+1 more"; image 2 one value; Page 13 none. 1b at Wide |
 | D21-2 | MM-4 | The same page after "Calder County" is saved in the Source's Jurisdiction: no mark on any row |
 | D21-3 | MM-1, MM-4 | The Kansas Reports page: Smith v. Calder unmarked (Pages answers Page); Doe v. Ashby marked "Missing for citation: Page" |
 | D21-4 | MM-2 | The voters list page at Regular: Ward 3 marked "Missing for citation: Jurisdiction, Election, and Repository" at Regular. If it fits the 320pt column, also draw the same row for a researcher's own type that flags "Jurisdiction, Election, Repository, and Enumeration district", truncated with "…" at the column's end |
 | D21-5 | MM-3 | Doe v. Ashby's mark clicked: the Artifact sheet open, scrolled to Copy details. Copy the sheet from S15-D20's frame `d20-6` on page *Artifacts* unchanged; only its data differs: Page shows the board's ring dot and "Or fill in Pages" |
-| D21-6a / 6b | MM-5, MM-W1 | The census page's Evidence graphs section with no Jurisdiction: the Household of Ada Robins card marked, then its one value. 6b at Wide |
+| D21-6a / 6b | MM-5, MM-W1 | The census page's Evidence graphs section with no Jurisdiction: the Household of Ada Robins card marked under its ref and description; its values column unchanged. 6b at Wide |
 | D21-7 | MM-7 | D21-1a with keyboard focus on image 1's mark (focus ring) |
 
 Frames without a / b are Regular only: nothing moves at Wide (MM-W1). Hover and pressed are the kit Button's own states; draw none. The mark looks the same whether a field is Required or Possibly required on its board (MM-1: one mark per row).
@@ -181,14 +181,15 @@ Frames without a / b are Regular only: nothing moves at Wide (MM-W1). Hover and 
 
 | Building block | Layer | Status | Home | Notes |
 | --- | --- | --- | --- | --- |
-| Copy-details column | Snowflake | Extend | `macos/App/Features/Sources/MetadataDetailsColumn.swift` `MetadataDetailsColumn` | One view for an Artifact row and a graph row; the mark goes here once, so both rows get it. Not a second column or an overlay on the row |
+| Copy-details column | Snowflake | Ship | `macos/App/Features/Sources/MetadataDetailsColumn.swift` `MetadataDetailsColumn` | Unchanged: the mark is not in it |
+| The mark's view | Snowflake | New | `macos/App/Features/Sources/SourcePageMissingMark.swift` *(new)* `SourcePageMissingMark` | One view both rows place, so they cannot drift: its two call sites are the Artifact row and the graph row. A Source page snowflake, not kit |
 | The mark | Component | Ship | `macos/App/DesignSystem/Components/Button/PVButton.swift` `PVButton` | `variant: .ghost, size: .sm, icon: .circleAlert, flushLeading: true, iconTint: PVColor.danger`. An action that opens a sheet is a Button; no local pill, no Badge-as-button, no new kit control |
 | "+n more" | Component | Ship | `PVButton` link sm in `MetadataDetailsColumn` | Unchanged; the mark opens the same place |
-| Artifact row | Snowflake | Ship | `SourcePageArtifactRow.swift` `SourcePageArtifactRow` | Unchanged; it passes the column the same opener it passes today |
-| Graph row | Snowflake | Ship | `SourcePageGraphsView.swift` `SourcePageGraphRow` | Unchanged; as the Artifact row |
+| Artifact row | Snowflake | Extend | `SourcePageArtifactRow.swift` `SourcePageArtifactRow` | Places the mark as its text column's last child |
+| Graph row | Snowflake | Extend | `SourcePageGraphsView.swift` `SourcePageGraphRow` | Places the mark under its text column, outside the column's combined VoiceOver element |
 | Artifact sheet, graph form | Snowflake | Ship | `ArtifactSheet.swift`, `SourceGraphFormDialog.swift` | Unchanged; they open at Copy details / metadata today |
 
-**Non-goals.** No new kit primitive. No new row type. No mark on a saved value and no per-field marks on the list. No status dot (`PVStatusDot`) on the list: the board's dots each mean one field and the board's legend explains them; the list has no legend, so its mark carries words. No count in the section header. No change to the sheets, the boards, or the Source page's own Metadata section.
+**Non-goals.** No new kit primitive. No new row type; one Source page view for the mark. No mark on a saved value and no per-field marks on the list. No status dot (`PVStatusDot`) on the list: the board's dots each mean one field and the board's legend explains them; the list has no legend, so its mark carries words. No count in the section header. No change to the sheets, the boards, or the Source page's own Metadata section.
 
 ---
 

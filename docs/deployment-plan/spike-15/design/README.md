@@ -12,7 +12,7 @@ Briefs are written one at a time, just before the PR they gate. Design track and
 | S15-D15 | Person page Sources section: Citations grouped under one citation | Descoped 2026-11-21 with S15-22 | — |
 | S15-D18 | Provenance sheet: records loading on open, and their failure | Descoped 2026-11-28: S15-29 changes only the load area's two strings | — |
 | S15-D19 | Source page: Copy source-list entry | — | S15-23 |
-| [S15-D21](S15-D21-rows-mark-missing-field.md) | Source page Artifacts and Evidence graphs: the rows' mark for a missing citation field; written 2026-11-29 | — | S15-40 |
+| [S15-D21](S15-D21-rows-mark-missing-field.md) | Source page Artifacts and Evidence graphs: the rows' mark for a missing citation field; written 2026-11-29 | [agreed 2026-11-29](https://claude.ai/artifact/443NPNYmGErAmxgV1fBsFK): section "S15-D21 · The mark for a missing citation field" on pages *Artifacts* (`d21-1a` – `d21-7`) and *Evidence graphs* (`d21-6a`, `d21-6b`); the mark at the foot of each row's text column | S15-40 |
 | S15-D22 | Metadata board row: the Unknown and Supplied control, reused by S15-42; the composer's Citation board has it as a row | — | S15-41 |
 | S15-D23 | Source date dialog and header: No date, Supplied, the empty-date flag | — | S15-42 |
 | S15-D24 | Citation composer: Unknown, Supplied and the needed flag on the printed page | Descoped 2026-11-22 with S15-45: the page is a Citation board row (S15-D20, S15-D22) | — |

@@ -1,10 +1,10 @@
 # Review — S15-40 Source page rows mark a missing citation field
 
-**Verdict:** Fits with changes — Not ready (blocked on board S15-D21; Ready with changes once it is agreed)
+**Verdict:** Fits with changes — Ready with changes
 **Rounds:** 1. **Reviewers:** maintainability (opus), executability (sonnet). Reviewed the plan and its brief S15-D21 together.
 
 ## To user
-- Agree the S15-D21 board (X-1). The plan then refreshes § 6 macOS and Strings from it and moves to Planned. Recommendation: draw it on the Source Detail board, as S15-D14 and S15-D20 were, and give the implementer that link.
+- None. The board was agreed on 2026-11-29 (X-1).
 
 ## Writer's own calls
 - One mark per row naming every flagged field, not one per field.
@@ -31,7 +31,7 @@
 **Answer:** Fixed — kept in D-1; the Out row, the risk row and **Rules this plan bends** point to it.
 
 ### X-1 · blocker · Board not drawn
-**Answer:** To user — status stays `Blocked — on board S15-D21`.
+**Answer:** Answered — the user agreed the board on 2026-11-29; see Board refresh.
 
 ### X-2 · major · Who joins the names, and nil
 **Answer:** Fixed — D-6 computes `names` once in `body`; `L10n.list` returns a String, so there is no nil.
@@ -73,6 +73,17 @@
 **Answer:** Fixed — the brief says so under the frames table.
 
 **Current state.** The executability reviewer confirmed every § 4 row at `0325db6`; the Rows row now names the optional and its unwrapping caller.
+
+## Board refresh (2026-11-29)
+
+The agreed board moved the mark from the copy-details column to the foot of each row's text column, and gave the graph row the hint "Opens its metadata" (plan stop condition on the mark's place). The writer refreshed the plan from it:
+- D-2: one Source page view, `SourcePageMissingMark`, that both rows place; `MetadataDetailsColumn` is unchanged, so the `onMore` rename, the `content` restructure and T-3 are gone.
+- D-3: each row passes its own opener and hint; § 6 Strings gains `metadataMissingForCitationGraphHint`.
+- D-7: where each row places it; the graph row's combined VoiceOver `VStack` is wrapped so the mark stays its own element.
+- Brief: Board line, MM-1, MM-5 – MM-7, MM-W1, the Wide table, frames and inventory now match the board.
+- The executability findings X-3 (the column's `content`) and X-8 (the column's identifier) are moot after the move; their answers now apply to `SourcePageMissingMark` (D-4's modifier order, its own identifier).
+
+No second review round: the refresh changes where one view is placed, not its rule or data; every other finding stands as answered.
 
 ## Cost
 Plan: 3,993 words at round 1, about 4,400 at the verdict (check-plan-docs info line).
