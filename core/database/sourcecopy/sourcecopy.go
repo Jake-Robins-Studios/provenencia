@@ -9,8 +9,10 @@
 // never calls writes.Run itself.
 //
 // A copy takes the sheet's head (title, type, description, Private, and the
-// date with its mark), and the chosen metadata with its layout, credibility and
-// any subset of the original's Artifacts, each chosen Artifact with its own
+// date with its mark), and the chosen metadata (the original's with the sheet's
+// draft laid over it, through sourcemetadata.OverlayTx, the rule the sheet's
+// board reads through) with its layout, credibility and any subset of the
+// original's Artifacts, each chosen Artifact with its own
 // metadata whatever the metadata choice says (the Artifact's metadata is part
 // of the Artifact). Nothing of the original's head reaches the copy unless it
 // is sent.
@@ -56,13 +58,17 @@ type DraftArtifact struct {
 // CopyInput is what the researcher chose on the Copy form: the head the sheet
 // shows, as a Draft carries it, and which parts of the original to keep.
 type CopyInput struct {
-	SourceID    []byte
-	Source      sources.CreateInput
-	Date        *datevalue.Value // nil: the copy is undated; its ID is always nil
-	DateMark    valuemark.Mark   // settled against Date by sources.SetDate
-	Metadata    bool
-	Credibility bool
-	ArtifactIDs [][]byte
+	SourceID []byte
+	Source   sources.CreateInput
+	Date     *datevalue.Value // nil: the copy is undated; its ID is always nil
+	DateMark valuemark.Mark   // settled against Date by sources.SetDate
+	Metadata bool
+	// MetadataDraft, when set with Metadata, is the sheet's draft laid over the
+	// original's metadata (sourcemetadata.OverlayTx). Set with Metadata false it
+	// is sources.ErrInvalid.
+	MetadataDraft *sourcemetadata.Draft
+	Credibility   bool
+	ArtifactIDs   [][]byte
 }
 
 // ReadDraft reads the parts a copy can take from a Source on tx (metadata,
@@ -164,7 +170,8 @@ func CreateFromDraft(tx *database.Tx, userID []byte, d Draft) (sources.Source, [
 // Copy reads the original, keeps only the parts in, and creates the copy.
 // The head always comes from in; sources.Create trims and validates it.
 // A missing original, or an Artifact id that is not among the original's or is
-// repeated, is sources.ErrInvalid before anything is written. The caller
+// repeated, or a MetadataDraft with Metadata false, is sources.ErrInvalid before
+// anything is written; a draft that sourcemetadata refuses is its ErrInvalid. The caller
 // records the changes.
 func Copy(tx *database.Tx, userID []byte, in CopyInput) (sources.Source, []rowchange.Change, error) {
 	if tx == nil {
@@ -180,6 +187,11 @@ func Copy(tx *database.Tx, userID []byte, in CopyInput) (sources.Source, []rowch
 	if d, err = apply(d, in); err != nil {
 		return sources.Source{}, nil, err
 	}
+	if in.Metadata {
+		if d.Metadata, err = sourcemetadata.OverlayTx(tx.Tx, d.Metadata, in.MetadataDraft); err != nil {
+			return sources.Source{}, nil, err
+		}
+	}
 	return CreateFromDraft(tx, userID, d)
 }
 
@@ -189,6 +201,9 @@ func apply(d Draft, in CopyInput) (Draft, error) {
 	d.Date = in.Date
 	d.DateMark = in.DateMark
 	if !in.Metadata {
+		if in.MetadataDraft != nil {
+			return Draft{}, sources.ErrInvalid
+		}
 		d.Metadata = sourcemetadata.Draft{}
 	}
 	if !in.Credibility {
