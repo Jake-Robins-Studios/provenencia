@@ -1,7 +1,7 @@
 # Ship log — S15-39 Metadata boards flag needed fields
 
 **Plan:** [`S15-39-boards-flag-needed-fields.md`](S15-39-boards-flag-needed-fields.md) · **Branch:** `s15-39-boards-flag-needed-fields` · **PR:** #1035
-**State:** ready (user to recheck U-1, U-2)
+**State:** fixing 5 (user)
 
 ## Round 0 — implement
 Base `04eb65e`. Head `f9b516c`. Gate PASS (orchestrator's run). Report deviations: `MetadataDraftHost.annotate` also a settable property (the Artifact sheet's owner closure reads its own `created`); `MetadataBoardLabel` takes a private `MetadataBoardMark`; `draftBoardAnnotator` is `@MainActor` (data-race warning); `SourcePageContext.draftParents` new; `dotTopOffset` -2pt unverified; `PVHelpIconTests` pins only the 20pt dot square; kit list in `macos/App/DesignSystem/README.md`. Manual check not run.
@@ -107,6 +107,21 @@ The user doubted F-8's premise (that the native tooltip is slow and inconsistent
 
 ## Round 4 — fix
 Head `48660b7`. Gate PASS (orchestrator's run). `7cd1929` reverts F-8; `48660b7` corrects the Landed note. `git diff 9840f5a1e~1 HEAD -- macos/App/DesignSystem` is empty. Manual (user): the hover on each dot style.
+
+## Round 5 — user (2026-11-29)
+User's on-screen check of round 4: the native tooltip's timing (about 1s first, then instant for neighbours) is standard AppKit behaviour (user checked Xcode: accepted). The hover area is still only the drawn dot: F-7 places the dot with `.offset(x: -6)`, which moves its drawing but not its layout frame, where the tooltip answers. The user ruled the dot's explanation essential. For now (user, 2026-11-29) a status dot is informational: a plain view with `.help`, a VoiceOver label, no Tab stop and no card; sighted keyboard users cannot read the sentence, and the user will plan how to close that gap. The ⓘ (S15-73) keeps the keyboard rule.
+
+### Fix plan 5
+
+**F-10 — A status dot is an informational mark with a native tooltip over its whole frame** (user, 2026-11-29)
+Files: `macos/App/Features/MetadataBoard/MetadataBoardView.swift` (`MetadataBoardLabel.dot(xHeight:)`), `macos/App/DesignSystem/Components/HelpIcon/PVHelpIcon.swift`, `macos/App/DesignSystem/Components/StatusDot/PVStatusDot.swift`, `macos/ProvenenciaTests/PVHelpIconTests.swift`, `macos/App/DesignSystem/README.md` (HelpIcon and StatusDot rows), `docs/deployment-plan/spike-15/deployment-plan.md` (working rule, line 107), the plan's Landed note.
+Do:
+- The row draws `PVStatusDot(style:)` in a 20pt square frame with `.contentShape(Rectangle())`, `.help(mark.help)`, `.accessibilityElement()`, `.accessibilityLabel(mark.label)` (`.isImage` trait), and its identifier. Not focusable, no tap, no card.
+- Place it with layout, not `.offset`: `.padding(.leading, -MetadataBoardSuggestionCardMetrics.horizontalPadding / 2)` inside the `leadingInset`-wide slot (`alignment: .leading`), so the drawn dot and its tooltip area are the same 20pt square, centred 16pt from the card's edge and 16pt from the name. The baseline guide (F-7) stays.
+- `PVHelpIcon` goes back to icons only: `init(dot:…)`, its `Glyph` enum and `dotFrame` go; it keeps `label`/`help` as `some PVCopy` (MNT-1, for S15-73). `PVHelpIconTests` keeps only the icon's square case.
+- The map's rule "Board tooltips open from the keyboard" (line 107) becomes: "**Board tooltips open from the keyboard.** Every explanation a board shows only on hover is also reachable without a pointer: its mark is a tab stop, Space or a click opens the text in a small card, Escape closes it, and VoiceOver reads it as the hint. One kit control does this, `PVHelpIcon`; no board draws a hover-only `.help` on a mark (user, 2026-11-28). Except, for now, S15-39's status dots: a dot is an informational `PVStatusDot` with a native `.help` and a VoiceOver label, and is no tab stop, so a sighted keyboard user cannot read its sentence; the user is planning how to close that gap (user, 2026-11-29). Binds S15-39, S15-73."
+- Landed note: D-11 and AC-3.4 changed (user, 2026-11-29): the dot is no Tab stop and opens no card; VoiceOver reads it as "Needed for citation" or "Used in citation" with its help; the input's spoken name and chain hint are unchanged.
+Check: `git grep -n "PVHelpIcon(dot" macos` prints nothing; `git grep -n "\.offset" macos/App/Features/MetadataBoard/MetadataBoardView.swift` prints nothing new; scripts/check-pr.sh PASS. Manual (user): hovering anywhere on a dot's 20pt square shows its tooltip; Tab skips the dots and goes from input to input.
 
 ## Cost
 Plan: 7,693 words (check-plan-docs info line).
