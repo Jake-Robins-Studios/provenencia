@@ -187,11 +187,6 @@ struct PVFormDialogScroll: Equatable {
     }
 }
 
-/// What asks the scrolling body to scroll to where it opens: its first measured height.
-private struct BodyScrollRequest: Hashable {
-    let measured: Bool
-    let caller: AnyHashable?
-}
 
 extension PVFormDialogContent {
     @ViewBuilder
@@ -213,7 +208,7 @@ extension PVFormDialogContent {
                 animated: false,
                 restartsAt: AnyHashable(PVFormDialogScroll.topAnchor),
                 whenChanged: scroll.map { AnyHashable($0.request) },
-                whenRequested: AnyHashable(BodyScrollRequest(measured: bodyHeight > 0, caller: nil))
+                whenRequested: AnyHashable(bodyHeight > 0)
             )
         } else {
             form()
