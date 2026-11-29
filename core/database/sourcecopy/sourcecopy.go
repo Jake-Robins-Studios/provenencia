@@ -65,25 +65,15 @@ type CopyInput struct {
 	ArtifactIDs [][]byte
 }
 
-// ReadDraft reads everything a copy can carry from a Source on tx. A missing
-// Source is sources.ErrNotFound.
+// ReadDraft reads the parts a copy can take from a Source on tx (metadata,
+// credibility, Artifacts); the head comes from the request. A missing Source is
+// sources.ErrNotFound.
 func ReadDraft(tx *sql.Tx, sourceID []byte) (Draft, error) {
-	src, err := sources.Lookup(tx, sourceID)
-	if err != nil {
+	if _, err := sources.Lookup(tx, sourceID); err != nil {
 		return Draft{}, err
 	}
-	d := Draft{Source: sources.CreateInput{
-		SourceTypeID: src.SourceTypeID,
-		Title:        src.Title,
-		Description:  src.Description,
-	}}
-
-	if src.Date != nil {
-		date := *src.Date
-		date.ID = nil
-		d.Date = &date
-	}
-	d.DateMark = src.DateMark
+	var d Draft
+	var err error
 
 	if d.Metadata, err = sourcemetadata.ReadDraftTx(tx, sourcemetadata.Owner{Level: vocabkey.LevelSource, ID: sourceID}); err != nil {
 		return Draft{}, err
