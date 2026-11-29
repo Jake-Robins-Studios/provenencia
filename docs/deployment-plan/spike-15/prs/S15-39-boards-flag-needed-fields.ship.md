@@ -1,0 +1,96 @@
+# Ship log — S15-39 Metadata boards flag needed fields
+
+**Plan:** [`S15-39-boards-flag-needed-fields.md`](S15-39-boards-flag-needed-fields.md) · **Branch:** `s15-39-boards-flag-needed-fields` · **PR:** #1035
+**State:** ready
+
+## Round 0 — implement
+Base `04eb65e`. Head `f9b516c`. Gate PASS (orchestrator's run). Report deviations: `MetadataDraftHost.annotate` also a settable property (the Artifact sheet's owner closure reads its own `created`); `MetadataBoardLabel` takes a private `MetadataBoardMark`; `draftBoardAnnotator` is `@MainActor` (data-race warning); `SourcePageContext.draftParents` new; `dotTopOffset` -2pt unverified; `PVHelpIconTests` pins only the 20pt dot square; kit list in `macos/App/DesignSystem/README.md`. Manual check not run.
+
+## Round 1 — review
+Reviewers: CON, MNT, UX, SEC+PRF (route-reviewers.py, 35 files). Skipped: none.
+
+| ID | Lens | Severity | Title | Decision | Evidence / reason |
+| --- | --- | --- | --- | --- | --- |
+| CON-1, UX-1 | CON, UX | major | A refused value on an empty suggestion or inherited row loses its typed text: `set` writes `entries` before awaiting the re-read | Fix now → F-1 | verified: `MetadataDraftHost.set` calls `applySet` then `await reread`; the row leaves `board.suggested` meanwhile and is rebuilt with `@State draft = ""`; T-6 tests only a saved row in edit |
+| MNT-1 | MNT | major | `PVHelpIcon` takes `help` as a resource in one init and a `String` in the other; the kit rule is `PVCopy` | Fix now → F-2 (user, 2026-11-29: use PVCopy, overriding D-11's `String`) | `.cursor/rules/macos-l10n.mdc` "Design-system labels take `PVCopy`"; `PVIconButton` takes `some PVCopy` |
+| MNT-2 | MNT | major | Two classifiers for "`sourcemetadata.invalid` names this field" (`MetadataDraftHost.refusesValue`, `MetadataBoardModel.isRowRefusal`/`showRefusal`) | Fix now → F-3 (same-pass cleanup: this PR adds the second copy) | verified both read `engineCode == .sourceMetadataInvalid` and `params.first` |
+| MNT-3 | MNT | minor | `annotate` set by init and by property; Landed note wrong about the graph form | Fix now → F-4 | `host.annotate =` in `ArtifactSheetModel` and `SourceGraphFormModel`; `annotate:` only in `CitationMetadataSheetModel` |
+| MNT-4 | MNT | minor | `macos-client-patterns.md` says the scenario file pins the refused value; it does not | Fix now → F-5 | no refused-value scenario among the file's 14 |
+| UX-3 | UX | nit→minor | `metadataInheritedAccessibility`'s translator comment still says "the field label" | Fix now → F-5 (stale comment in a file this PR changes) | its first argument is now `metadataRequirementName` |
+| UX-2 | UX | minor | A failed re-read after a clear or dismiss leaves a stale mark silently | Rejected | D-12: any other re-read failure keeps the change and the previous requirements and shows nothing; the user's 2026-11-29 answer covered refused values only; Save reports a real failure |
+| SEC/PRF | SEC+PRF | — | No findings | — | re-read off the main actor, one owner's board, no cache change |
+
+Nits (logged): `UX-4 · MetadataBoardView.swift:313 · a marked suggestion row reads its label Text, then the dot, then the input's spoken name; hide the label Text as the inherited row's nameHidden does` · `MNT-5 · MetadataBoardView.swift:305 · bind MetadataBoardMark once per body` · `MNT-6 · MetadataDraftHost.swift:205 · draftBoardAnnotator extends GenealogyStore from a feature file` · `MNT-7 · GenealogyStore.swift:1580 · isNeeded has one reader` · `MNT-8 · PVTag.swift:16 · PVTag draws its own dot beside PVStatusDot` · `CON-2 · MetadataDraftHostTests · cover an empty suggestion row in the refusal test (done by F-1)`
+
+### Fix plan 1
+
+**F-1 — A refused value never leaves its row, typed text included** (from CON-1, UX-1)
+Files: `macos/App/Features/MetadataBoard/MetadataDraftHost.swift`, `macos/ProvenenciaTests/MetadataDraftHostTests.swift`.
+Failing test first: `MetadataDraftHostTests/aSuggestionStaysOnTheBoardWhileItsValueIsReRead` — with `probe.hold.isOn = true`, `board.drafts["pages"] = "112"`, start `board.save(fieldID: "pages")`, `await probe.hold.untilSuspended(1)`: `board.suggested` still holds `pages` and `host.draft == nil`; release → `pages` is saved. Add the same refused case for an empty URL suggestion (the refusal leaves `url` in `board.suggested` and `fieldErrorID == "url"`, `host.draft` without it).
+Do: in `set`, build the changed rows and dismissed list in local copies (factor `applySet` to work on a copy), compute the draft those copies give (factor `draft` over given rows and dismissed), call `annotate` with it, and assign `entries`/`dismissed` once: after success (with the reply's requirements copied), after a non-refusal failure, or when the reply is stale (assign the change, drop the reply). On a refusal for this field, throw with `entries` untouched; the before/after restore goes. `clear` and `dismissSuggestion` stay as they are.
+Check: the test passes; T-6's other cases stay green; scripts/check-pr.sh PASS.
+
+**F-2 — `PVHelpIcon` takes `PVCopy`** (from MNT-1; user, 2026-11-29)
+Files: `macos/App/DesignSystem/Components/HelpIcon/PVHelpIcon.swift`, `macos/App/DesignSystem/README.md` (HelpIcon row), callers only if they stop compiling, the plan's Landed note.
+Do: both inits take `label: some PVCopy, help: some PVCopy`; store `help.pvString` and the label's `pvString`, as `PVIconButton` does; drop `L10n.string(help)` in the icon init. Record in the Landed note that D-11's `help: String` became `PVCopy` (user, 2026-11-29).
+Check: `PVHelpIconTests` green; scripts/check-pr.sh PASS with no Swift warning.
+
+**F-3 — One classifier for a row refusal** (from MNT-2)
+Files: `macos/App/Platform/CoreInvoke.swift` (or where `CoreInvokeError` lives), `MetadataDraftHost.swift`, `MetadataBoardModel.swift`.
+Do: `extension CoreInvokeError { var refusedMetadataFieldID: String? }` — nil unless `engineCode == .sourceMetadataInvalid`, else `params.first`. `MetadataDraftHost.refusesValue` compares it to the field id; `MetadataBoardModel.isRowRefusal` and `showRefusal` read it. `CitationComposerModel+Metadata.swift:127` (a code check, no param) stays.
+Check: `git grep -n "sourceMetadataInvalid" macos/App` prints only the extension and `CitationComposerModel+Metadata.swift`; `git grep -n "params.first" macos/App/Features/MetadataBoard` prints nothing; tests green.
+
+**F-4 — `annotate` set one way** (from MNT-3)
+Files: `MetadataDraftHost.swift`, `SourceGraphFormModel.swift`, `CitationMetadataSheetModel.swift`, `ArtifactSheetModel.swift`, the tests that set it, the plan's Landed note.
+Do: drop the init parameter; every sheet and test assigns `host.annotate` once after building the host (the Artifact sheet needs that for `created`). Correct Landed note 1.
+Check: `git grep -n "annotate:" macos` prints no init call; tests green.
+
+**F-5 — Docs and copy comments say what is true** (from MNT-4, UX-3)
+Files: `docs/macos-client-patterns.md`, `macos/App/Platform/L10n.swift`, `macos/App/Resources/Localizable.xcstrings`.
+Do: the patterns paragraph says the scenario file pins the needed dismiss and names `MetadataDraftHostTests` for the refused value. Widen `metadataInheritedAccessibility`'s comment (code and xcstrings) to "the field's spoken name (its label, with its citation need when marked)".
+Check: `python3 scripts/check-localizable-xcstrings.py` passes; scripts/check-pr.sh PASS.
+
+## Round 1 — fix
+Head `7af4c85`. Gate PASS (orchestrator's run). F-1 – F-5 done. Deviations: `CoreInvokeError.isMetadataRefusal` beside `refusedMetadataFieldID` (a refusal naming no field stays a refusal for `isRowRefusal`); `set` keeps a `saves` counter bumped by `markSaved` and lays its change over the live `entries` after the read, so a reorder or newer write made meanwhile is kept.
+
+## Round 2 — review
+Reviewers: CON (CON-1), UX (UX-1), MNT (MNT-1, MNT-2). Scope `f9b516c...7af4c85`. SEC+PRF not sent (no findings). Minors read by the orchestrator: MNT-3, MNT-4, UX-3 Resolved (round-2 MNT and UX confirm).
+
+| ID | Lens | Severity | Title | Decision | Evidence / reason |
+| --- | --- | --- | --- | --- | --- |
+| CON-1, UX-1 | CON, UX | — | Round 1 | Resolved | `aSuggestionStaysOnTheBoardWhileItsValueIsReRead` |
+| MNT-1, MNT-2 | MNT | — | Round 1 | Resolved | both inits take `PVCopy`; `CoreInvokeError.refusedMetadataFieldID` is the one reading |
+| CON-3 (MNT outside-lens, UX noted) | CON | blocker | Since F-1, the later of two overlapping writes reads a draft without the earlier `set`'s value, so the final requirements were never computed against what the board shows; a stale-token refusal still lays the refused value over `entries` | Fix now → F-6 | verified: `MetadataDraftHost.set` lines 108–125 hold the change in `rows` during the read and apply it after with `copyRequirements` only when `token == generation`; reviewer's trace and failing test |
+
+Nits (logged): `MNT-9 · CitationComposerModel+Metadata.swift:127 · read isMetadataRefusal there too` · `MNT-10 · MetadataDraftHost.swift:115 · set repeats reread's steps inline` · `MNT-11 · MetadataDraftHost.swift:23 · document how generation and saves combine`
+
+### Fix plan 2
+
+**F-6 — The last read covers what the board shows** (from CON-3)
+Files: `macos/App/Features/MetadataBoard/MetadataDraftHost.swift`, `macos/ProvenenciaTests/MetadataDraftHostTests.swift`.
+Failing test first: `MetadataDraftHostTests/anOverlappingWriteReadsTheEarlierValue` — the reviewer's: hold `save("pages")`'s read, run `board.add(fieldID: "film", valueText: "7")` unheld, release; expect `pages` saved and `page.requirement?.metElsewhere == true`. Also: hold a `save("url")` whose read is refused, let a second write bump the generation, release → `url` not in the draft and still in `board.suggested`.
+Do: keep F-1's copies. A refusal for this field rethrows whatever the token (with `epoch == saves`), so a refused value never enters `entries`. When `set` lays its change over `entries` with a stale token (another write ran during its read), follow with one `try? await reread(bumpGeneration())` against the current draft, so the final requirements come from a read of what the board shows. Let `set`'s own read go through `reread`, taking the draft, so there is one re-read path (MNT-10). Tighten `theLaterOfTwoOverlappingWritesWins` so its reply depends on the draft it receives, as `pageHost`'s default does.
+Check: the new tests pass; T-6's cases stay green; scripts/check-pr.sh PASS.
+
+## Round 2 — fix
+Head `1888184`. Gate PASS (orchestrator's run; `origin/main` unmoved since `04eb65e`). F-6 done: `anOverlappingWriteReadsTheEarlierValue` failed first, passes; `theLaterOfTwoOverlappingWritesWins` now replies from its draft. A refusal of the value being set rethrows whatever wrote meanwhile; an overlapped `set` ends with one read of the current draft; one read path (`currentReply`, `reread(_:_:)`).
+
+## Result
+Gate PASS · CI see PR · open: none · follow-ups: none · to user: MNT-1 answered (PVCopy, 2026-11-29) · manual check not run (user)
+
+## Cost
+Plan: 7,693 words (check-plan-docs info line).
+
+| Round | Agent | Model | Tokens |
+| --- | --- | --- | --- |
+| 0 | implementer | sonnet | 269k |
+| 1 | CON | opus | 101k |
+| 1 | MNT | opus | 103k |
+| 1 | UX | opus | 83k |
+| 1 | SEC+PRF | opus | 72k |
+| 1 | implementer fix | sonnet | 110k |
+| 2 | CON | opus | 58k |
+| 2 | MNT | opus | 47k |
+| 2 | UX | opus | 39k |
+| 2 | implementer fix | sonnet | 85k |
+| | **Total** | | **1,047k** |
