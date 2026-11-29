@@ -12,7 +12,6 @@ Briefs are written one at a time, just before the PR they gate. Design track and
 | S15-D15 | Person page Sources section: Citations grouped under one citation | Descoped 2026-11-21 with S15-22 | — |
 | S15-D18 | Provenance sheet: records loading on open, and their failure | Descoped 2026-11-28: S15-29 changes only the load area's two strings | — |
 | S15-D19 | Source page: Copy source-list entry | — | S15-23 |
-| [S15-D20](S15-D20-boards-flag-needed-fields.md) | Metadata board row: a needed and a used entry on every board, no dismiss; the composer's Citation board included; written 2026-11-28 | [agreed 2026-11-28](https://claude.ai/artifact/7AZ8cscWF3f5Wz7gQ39cMe): the MetadataBoard template's S15-D20 presets, drawn into Source Detail (`d20-*`) and Citation Composer (`D20-9`); status dots in the label gutter, each opened from the keyboard | S15-39 |
 | S15-D21 | Source page Artifacts: the list entry's mark for a missing citation field | — | S15-40 |
 | S15-D22 | Metadata board row: the Unknown and Supplied control, reused by S15-42; the composer's Citation board has it as a row | — | S15-41 |
 | S15-D23 | Source date dialog and header: No date, Supplied, the empty-date flag | — | S15-42 |
@@ -32,6 +31,7 @@ Briefs are written one at a time, just before the PR they gate. Design track and
 
 | Brief | View | Board | Built by |
 | --- | --- | --- | --- |
+| [S15-D20](archive/S15-D20-boards-flag-needed-fields.md) | Metadata board row: a needed and a used entry on every board, no dismiss; the composer's Citation board included; written 2026-11-28 | [agreed 2026-11-28](https://claude.ai/artifact/7AZ8cscWF3f5Wz7gQ39cMe): the MetadataBoard template's S15-D20 presets, drawn into Source Detail (`d20-*`) and Citation Composer (`D20-9`); status dots in the label gutter, each opened from the keyboard | S15-39 |
 | [S15-D11](archive/S15-D11-event-page-provenance-sheet.md) | Event page: value rows open the provenance sheet; the Why accordion removed; written 2026-11-27 | [agreed 2026-11-27](https://claude.ai/artifact/5ciAxv86fYtrUvuCHPuuJ5): turn "S15-D11 · Value rows open the provenance sheet", frames 1a – 6 | S15-31 (#1010) |
 | [S15-D12](archive/S15-D12-place-page-provenance-sheet.md) | Place page: value rows open the provenance sheet; the Why accordion removed; written 2026-11-27 | [agreed 2026-11-27](https://claude.ai/artifact/WTfDyrGRH2PEtXyhY2KJtt): turn "S15-D12 · Place page", frames 1a – 5 | S15-31 (#1010) |
 | [S15-D17](archive/S15-D17-provenance-table-fold.md) | Provenance sheet: the record table's fold (50 records, the kit's Show more row); written 2026-11-26 | [agreed 2026-11-26](https://claude.ai/artifact/N9V52ewQjxeNvh3Az3YkXQ): page *Vitals*, turn 21, frames 21a – 21g, 21i, 21j | S15-27 (#1006) |

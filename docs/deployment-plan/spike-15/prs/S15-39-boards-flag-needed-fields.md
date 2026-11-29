@@ -1,9 +1,9 @@
 # S15-39 — Metadata boards flag needed fields
 
-**Status:** Planned
+**Status:** Landed in [#1035](https://github.com/Jake-Robins-Studios/provenencia/pull/1035) (2026-11-29)
 **Spike / slice:** Spike 15 · Slice 9 — Needed fields, unknown and supplied values
 **Map row:** [`../deployment-plan.md`](../deployment-plan.md#pr-map)
-**Brief:** [S15-D20](../design/S15-D20-boards-flag-needed-fields.md), board agreed 2026-11-28
+**Brief:** [S15-D20](../design/archive/S15-D20-boards-flag-needed-fields.md), board agreed 2026-11-28
 **Board:** agreed 2026-11-28 (user). The row is the design system's [MetadataBoard template](https://claude.ai/artifact/7AZ8cscWF3f5Wz7gQ39cMe) (its file templates/metadata-board/MetadataBoard.dc.html, presets `need-census`, `need-chain`, `need-sheet`, `need-cite`, spec note "Needed and used (S15-D20)"), drawn into [Source Detail](https://claude.ai/artifact/443NPNYmGErAmxgV1fBsFK) (page *Source page*, section "S15-D20 · Needed and used": `d20-1a`, `d20-1b`, `d20-2`, `d20-3`, `d20-4`, `d20-10`; page *Artifacts*: `d20-5`, `d20-6`, `d20-7`; page *Evidence graphs*: `d20-8a`, `d20-8b`) and [Citation Composer](https://claude.ai/artifact/3GSFQZjqdQjL8v2rpgMiDc) (frame `D20-9`). The implementer can open the links; § 6 macOS says what they draw
 **Depends on:** S15-38 (landed #910), S15-34 (landed [#819](https://github.com/Jake-Robins-Studios/provenencia/pull/819)), S15-11 (landed [#834](https://github.com/Jake-Robins-Studios/provenencia/pull/834)), S15-56 (landed #982), S16-61 (landed [#886](https://github.com/Jake-Robins-Studios/provenencia/pull/886)), S15-74 (landed [#1031](https://github.com/Jake-Robins-Studios/provenencia/pull/1031)), S15-D20
 **Blocks:** S15-40, S15-41, S15-66
@@ -25,6 +25,16 @@
 6. **Hit a Stop condition → stop.** Report it. Do not work around it.
 7. **Done is the Definition of done.** Report each box with its evidence: the command and its result, the test name, or the manual check you ran.
 8. **Docs-only lines in the DoD are part of the PR.** Do not skip them.
+
+## Landed
+
+- `MetadataDraftHost.annotate` is a settable property as well as an init parameter (D-10): the Artifact sheet's owner closure reads the sheet's own `created`, which cannot be captured before the sheet is built, so the sheet assigns it once built. The graph form and the Citation sheet pass it through the init.
+- `MetadataBoardLabel` takes one private `MetadataBoardMark` (the dot's style, label, help, identifier suffix and chain hint, built from the entry by `MetadataBoardMark(entry:)`) in place of `mark` and `requirement` as two parameters (§ 6 macOS).
+- `GenealogyStore.draftBoardAnnotator` is `@MainActor` (its closure captures the `@MainActor` owner closure).
+- `SourcePageContext.draftParents` (STEP-5) holds the `[source]` parents both Add forms and the sheets' re-reads share.
+- `PVHelpIconTests` checks only that a dot is a 20pt square for each style and that the icon is square; the icon's absolute size is not pinned. The kit list entry is in `macos/App/DesignSystem/README.md` (the table), and `PVStatusDot` is named in `docs/design-system-layers.md`'s kit examples.
+- The Artifact sheet's T-7 reaches "an Artifact create whose first Save failed later" through a refused file (the Artifact is made, the file refused).
+- The manual check (section 10) was not run by the implementer; the dot's vertical placement against a wrapped name (`dotTopOffset`, -2pt against the caption's first line) and the quiet dot's contrast in both themes were not seen.
 
 ---
 
