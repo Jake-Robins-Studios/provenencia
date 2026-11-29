@@ -1,7 +1,7 @@
 # Ship log — S15-39 Metadata boards flag needed fields
 
 **Plan:** [`S15-39-boards-flag-needed-fields.md`](S15-39-boards-flag-needed-fields.md) · **Branch:** `s15-39-boards-flag-needed-fields` · **PR:** #1035
-**State:** ready (user to recheck the dot's hover and Tab)
+**State:** fixing 6
 
 ## Round 0 — implement
 Base `04eb65e`. Head `f9b516c`. Gate PASS (orchestrator's run). Report deviations: `MetadataDraftHost.annotate` also a settable property (the Artifact sheet's owner closure reads its own `created`); `MetadataBoardLabel` takes a private `MetadataBoardMark`; `draftBoardAnnotator` is `@MainActor` (data-race warning); `SourcePageContext.draftParents` new; `dotTopOffset` -2pt unverified; `PVHelpIconTests` pins only the 20pt dot square; kit list in `macos/App/DesignSystem/README.md`. Manual check not run.
@@ -127,6 +127,16 @@ Check: `git grep -n "PVHelpIcon(dot" macos` prints nothing; `git grep -n "\.offs
 Head `56322bd`. Gate PASS (orchestrator's run). F-10 done: the dot is a `PVStatusDot` with `.contentShape(Rectangle())` and `.help` in a 20pt square, placed by layout padding; `PVHelpIcon` is icon-only again; the map rule carries the dots' exception. Manual (user): hover over the whole square; Tab skips the dots.
 
 Follow-up: how a sighted keyboard user reads a status dot's sentence → [`docs/ideas/board-status-dots-keyboard.md`](../../../ideas/board-status-dots-keyboard.md) (user, 2026-11-29).
+
+## Round 6 — user (2026-11-29)
+User's on-screen check of round 5: no tooltip at all, on the dot or its square, for any dot. Cause (read from the code, not seen on screen): `.help` is applied inside `.accessibilityElement()`, which makes a new element that ignores its children, so the macOS tooltip, read from the element under the pointer, has no help text. The focusable `PVHelpIcon` dot had the same order and worked, likely because focusability gave it its own interactive region. The user chose the reorder (2026-11-29).
+
+### Fix plan 6
+
+**F-11 — The dot's `.help` sits on its accessibility element** (user, 2026-11-29)
+Files: `macos/App/Features/MetadataBoard/MetadataBoardView.swift` (`MetadataBoardLabel.dot(xHeight:)`).
+Do: move `.help(mark.help)` from before `.accessibilityElement()` to after `.accessibilityIdentifier(…)` and before `.padding(.leading, …)`, so the modifiers read: `PVStatusDot` → `.frame(20×20)` → `.contentShape(Rectangle())` → `.accessibilityElement()` → `.accessibilityLabel` → `.accessibilityAddTraits(.isImage)` → `.accessibilityIdentifier` → `.help(mark.help)` → `.padding(.leading, -…/2)`. Update the comment above it to say why `.help` is outermost. Nothing else changes: no focusable, no tap, no card, frame and placement as F-10.
+Check: scripts/check-pr.sh PASS. Manual (user): hovering anywhere on a dot's 20pt square shows its tooltip; Tab skips the dots.
 
 ## Cost
 Plan: 7,693 words (check-plan-docs info line).
