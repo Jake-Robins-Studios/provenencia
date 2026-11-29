@@ -13,7 +13,7 @@
 **Rules that bind:** `.cursor/rules/macos-client.mdc`, `.cursor/rules/macos-l10n.mdc`, `.cursor/rules/swift-tests.mdc`, `.cursor/rules/design-system-layers.mdc`, `.cursor/rules/versioning.mdc`
 **Context:** working rules "Boards flag needed fields; the engine decides the rows" (its 2026-11-29 answer on Source page rows), "A format's fields are needed or used" ([`../deployment-plan.md`](../deployment-plan.md#working-rules)); S15-39's plan [`S15-39-boards-flag-needed-fields.md`](S15-39-boards-flag-needed-fields.md) (D-3, its **Landed** note on `MetadataBoardMarkKind`, **Next adds**); S15-35's plan [`S15-35-artifact-list-rows.md`](S15-35-artifact-list-rows.md) (the row and its copy-details column)
 **Planned:** 2026-11-29 against `main` @ `0325db6`
-**Review:** [`S15-40-rows-mark-missing-field.review.md`](S15-40-rows-mark-missing-field.review.md) — in progress
+**Review:** [`S15-40-rows-mark-missing-field.review.md`](S15-40-rows-mark-missing-field.review.md) — Fits with changes — Not ready until the board is agreed; one round; every other finding Fixed
 
 ### Implementer — read this first
 
@@ -47,7 +47,7 @@ Every metadata board flags an empty field its citation needs (S15-39), but a boa
 | AC-1.3 | Court report Source "Kansas Reports, vol. 12" with Published in "Kansas Reports"; Artifact "Smith v. Calder" holds Pages "112–118", "Doe v. Ashby" holds nothing | Smith v. Calder: no mark. Doe v. Ashby: "Missing for citation: Page" (MM-1, MM-4) |
 | AC-1.4 | AC-1.3; click Doe v. Ashby's mark | The Artifact sheet opens scrolled to Copy details; type "112" in Page, row ✓, Save → the row has no mark (MM-3, MM-4) |
 | AC-1.5 | AC-1.1; click the graph row's mark | The graph form opens at its metadata (MM-5) |
-| AC-1.6 | Voters list Source holding nothing, Artifact "Ward 3" | "Missing for citation: Jurisdiction, Election, Repository" on one line; narrow the window until the column cuts it: it ends in "…" and hover shows the whole text (MM-2, MM-W1) |
+| AC-1.6 | Voters list Source holding nothing, Artifact "Ward 3" | "Missing for citation: Jurisdiction, Election, and Repository" on one line; narrow the window until the column cuts it: it ends in "…" and hover shows the whole text (MM-2, MM-W1) |
 | AC-1.7 | A Source of type Photograph (needs nothing) with Artifacts | No mark on any row |
 
 **US-2.** As a keyboard or VoiceOver user, the mark says what is missing and where it goes.
@@ -77,7 +77,7 @@ Every metadata board flags an empty field its citation needs (S15-39), but a boa
 | A mark on the Sources list, the Person page's Sources section or the composer | not planned (brief § 2.2) |
 | Focusing the flagged field when the sheet opens; a "marked only" filter; a count in the section header | not planned (brief § 2.2) |
 | A UI test of the mark; a different mark for Possibly required | not planned (one mark per row, MM-1) |
-| Skipping a field the Source's own board also flags | not planned (user, 2026-11-29: every flagged board marks its row) |
+| Skipping a field the Source's own board also flags | not planned (D-1) |
 
 ## 4. Current state
 
@@ -91,24 +91,24 @@ Every metadata board flags an empty field its citation needs (S15-39), but a boa
 | Rows | `macos/App/Platform/GenealogyStore.swift` `CatalogSourceWorkspace.metadataRows(for:)` (optional; the rows call `SourcePageModel.metadataRows(for:)`, which unwraps it to `[]`); `api/ffi/handlers/sources.go` `GetSourceWorkspace` | Each Artifact's and graph's whole board (suggested empty entries included), every entry mapped with its `requirement` by `GoStore.mapMetadataEntry` |
 | Refresh | `core/database/effects/registry.go` `source_metadata` → `ReadInheritedValues`; `docs/catalog-caches.md` (the Source page's workspace revalidates on `inherited_values`); `SourcePageContext.applySavedMetadata` (`.wroteMetadataBoard`) | A Source value write re-reads the workspace, so every Artifact's and graph's annotation follows; a sheet's Save replaces its owner's rows with the reply's |
 | Openers | `macos/App/Features/Sources/SourceArtifactsSection.swift` `openSheet(artifactID:at:)`; `SourceGraphsSection.swift` `openEdit(id:at:)` | Open the sheet at `.copyDetails` / `.metadata`; do nothing while a sheet is open |
-| Copy | `macos/App/Platform/L10n.swift` `L10n.Sources.metadataDetailsMore`, `metadataDetailsMoreLabel`; `L10n.DesignSystem.spokenJoin(_:)` | No missing-field copy. `spokenJoin` joins parts with "%1$@, %2$@"; its comment says VoiceOver only |
+| Copy | `macos/App/Platform/L10n.swift` `L10n.Sources.metadataDetailsMore`, `metadataDetailsMoreLabel`; `L10n.list(_:locale:)` | No missing-field copy. `L10n.list` joins names as the locale lists them |
 | Tests | `macos/ProvenenciaTests/SourcePageModelTests.swift` `copyDetailsShowFourThenMore`; `macos/ProvenenciaTests/L10nResolutionTests.swift` `boardRequirementCopy`; `macos/ProvenenciaTests/CatalogFixtures.swift` `catalogMetadataEntry(…, requirement:)` | `shown` is tested as a pure function; the fixture already takes a requirement |
 
-**Precedent.** S15-35 ([#824](https://github.com/Jake-Robins-Studios/provenencia/pull/824)) added `MetadataDetailsColumn.shown(_:)` as a static pure function tested in `copyDetailsShowFourThenMore`, and "+n more" as a kit `PVButton` that opens the sheet at Copy details. Copy that shape for `missing(_:)` and the mark. The truncated one-line text with its whole text in `.help` is `SourcePageArtifactRow.graphLineView`'s.
+**Precedent.** S15-35 ([#824](https://github.com/Jake-Robins-Studios/provenencia/pull/824)) added `MetadataDetailsColumn.shown(_:)` as a static pure function tested in `copyDetailsShowFourThenMore`, and "+n more" as a kit `PVButton` that opens the sheet at Copy details. Copy its pure-function test shape for `flaggedForCitation`, and "+n more" for the mark. The truncated one-line text with its whole text in `.help` is `SourcePageArtifactRow.graphLineView`'s.
 
 ## 5. Decisions
 
 | ID | Decision | Why | Rejected |
 | --- | --- | --- | --- |
 | D-1 | A row's flagged fields are its entries whose `citationMark == .needed`, in the rows' order. Swift reads nothing else: not `boardMarkKind`, alternatives, `inherited` or the Source's rows. A field the Source's board also flags marks every row below it (user, 2026-11-29) | The engine decides the need (rule "Boards flag needed fields; the engine decides the rows"); S15-39 D-3 named this filter for S15-40 | Skipping a field the Source also flags (a cross-board rule in Swift) |
-| D-2 | The rule is `MetadataDetailsColumn.missing(_:)` and the mark is drawn by `MetadataDetailsColumn`, so the Artifact row and the graph row get it with no change of their own | One view for both rows already; `shown` is the precedent | A predicate and a control in each row |
+| D-2 | The filter is `[CatalogMetadataEntry].flaggedForCitation` in Platform beside `citationMark`; the mark is drawn by `MetadataDetailsColumn`, so the Artifact row and the graph row get it with no change of their own | The "which fields does the board flag" fact sits beside the one mark rule; the column is already one view for both rows | `MetadataDetailsColumn.missing(_:)` on the view ("missing" already names the composer's unanswered chains, `CatalogCitationPreview.missing`); a predicate and a control in each row |
 | D-3 | The mark calls the column's existing opener. `onMore` is renamed `onOpenDetails` (two controls now call it); both callers pass the closure they pass today | One way into the sheet for both controls; the openers already guard an open sheet | A second closure parameter |
 | D-4 | The mark is the kit `PVButton` with the parameters in § 6 macOS, one line, its whole visible text as `.help`, as the graph line does. Modifiers on the `PVButton`, in this order: `.lineLimit(1)`, `.truncationMode(.tail)` (both reach its title through the environment), `.help(…)`, `.accessibilityLabel(…)`, `.accessibilityHint(…)`, `.accessibilityIdentifier(…)` | Brief inventory; the button's fixed height holds one line | A wrapping two-line control (the kit button has a fixed height); a Badge (not an action); `PVStatusDot` (the list has no legend) |
 | D-5 | The mark reads the workspace's cached rows and nothing else: no new read, mutation or invalidation | A Source value write already revalidates the workspace through `inherited_values`, and a sheet Save patches its owner's rows (§ 4 Refresh) | A Swift-side refresh after a Source write |
-| D-6 | Names are `field.label`, joined once in `body` as `names = L10n.DesignSystem.spokenJoin(missing.map(\.field.label)) ?? ""` (as `graphLineView` does); the title, `.help` and the spoken label all use that one string. `spokenJoin`'s comments widen to the text in § 6 Strings | One localized list join for the visible and spoken text | A hard-coded `", "` in the column; a new join key |
-| D-7 | `body` calls `content(shown:more:missing:)` when `shown` or `missing` is not empty. `content` is one `VStack(alignment: .leading, spacing: PVSpacing.space2)` holding, in order, the mark (when `missing` is not empty), the `Grid` (only when `shown` is not empty) and "+n more" (when `more > 0`); its `.accessibilityElement(children: .contain)` and `.accessibilityIdentifier(idPrefix)` stay on that `VStack`. The mark does not count against `shownCount` | Brief MM-6 | Replacing a value with the mark |
+| D-6 | Names are `field.label`, joined once in `body` as `names = L10n.list(flagged.map(\.field.label), locale: L10n.formattingLocale)` (`add-localized-string`: names a sentence lists go through `L10n.list`); the title, `.help` and the spoken label all use that one string. English reads "Jurisdiction, Election, and Repository" | The one list join the skill and `scripts/check-patterns.py` teach, with the locale's list grammar | `L10n.DesignSystem.spokenJoin(_:)` (joins unlike spoken parts, not a list of names); a hard-coded `", "` |
+| D-7 | `body` calls `content(shown:more:flagged:)` when `shown` or `flagged` is not empty. `content` is one `VStack(alignment: .leading, spacing: PVSpacing.space2)` holding, in order, the mark (when `flagged` is not empty), the `Grid` (only when `shown` is not empty) and "+n more" (when `more > 0`); its `.accessibilityElement(children: .contain)` and `.accessibilityIdentifier(idPrefix)` stay on that `VStack`. The mark does not count against `shownCount` | Brief MM-6 | Replacing a value with the mark |
 
-**Rules this plan bends.** None. The user's 2026-11-29 answer (every flagged board marks its row, the Source's own missing field included) is written into the rule "Boards flag needed fields; the engine decides the rows" and the S15-40 scope entry at planning; the implementer edits neither.
+**Rules this plan bends.** None. The user's 2026-11-29 answer (D-1) is in the rule "Boards flag needed fields; the engine decides the rows" and the S15-40 scope entry.
 
 ## 6. Design
 
@@ -116,15 +116,15 @@ Every metadata board flags an empty field its citation needs (S15-39), but a boa
 
 | New *(this PR adds)* | Kind | Closest existing | Why not reuse or extend it |
 | --- | --- | --- | --- |
-| `MetadataDetailsColumn.missing(_ rows: [CatalogMetadataEntry]) -> [CatalogMetadataEntry]` *(new)* | func | `MetadataDetailsColumn.shown(_:)`; `CatalogMetadataEntry.citationMark` | Beside `shown`; calls `citationMark`, adds no rule |
+| `extension [CatalogMetadataEntry] { var flaggedForCitation: [CatalogMetadataEntry] }` *(new)*, in `GenealogyStore.swift` beside `CatalogMetadataEntry` | computed | `CatalogMetadataEntry.citationMark`; `MetadataDetailsColumn.shown(_:)` | Calls `citationMark`, adds no rule; on the entries so any later list reads the same filter |
 | `MetadataDetailsColumn.onOpenDetails` *(renamed from `onMore`)* | property | `onMore` | Renamed; same closure |
 | `L10n.Sources.metadataMissingForCitation(names:)`, `metadataMissingForCitationLabel(names:ref:)`, `metadataMissingForCitationHint` *(new)* | key | `L10n.Sources.metadataDetailsMore`, `metadataDetailsMoreLabel` | New copy beside the column's |
 
-Searched: "missing", "needed", "citationMark" across `macos/App/Features/Sources/` and `Platform/` (no list-side reader); `formatted(.list`, `joined(separator:` and the `*Join` functions in `L10n.swift` (`spokenJoin`, `summaryJoin`, `lineJoin`: only `spokenJoin` is a plain list join).
+Searched: "missing", "needed", "flagged", "citationMark" across `macos/App/Features/Sources/` and `Platform/` (no list-side reader; "missing" is taken by `CatalogCitationPreview.missing` and `L10n.CitationFormats.missing`); list joins in `L10n.swift` (`L10n.list(_:locale:)` is the one for names; `spokenJoin`, `summaryJoin`, `lineJoin` join unlike parts).
 
 **Builds on.** `CatalogMetadataEntry.citationMark` (S15-39's one rule); `MetadataDetailsColumn` as the one column for both rows; the openers `openSheet(artifactID:at:)` and `openEdit(id:at:)`; the workspace's `inherited_values` revalidation.
 **Deletes.** None — nothing becomes dead; `onMore` is renamed, not removed.
-**Next adds.** S15-41's unknown value is a value, so it clears the mark with no change here. A mark elsewhere (the Sources list) would call `missing(_:)` on that owner's rows.
+**Next adds.** S15-41's unknown value is a value, so it clears the mark with no change here. If S15-D23 draws the Source date's header flag as this same "Missing for citation: …" button, S15-42 extracts the mark into one feature view shared by the column and the header, rather than copying its `PVButton` configuration and spoken label.
 
 ### Reach
 
@@ -137,7 +137,7 @@ Searched: "missing", "needed", "citationMark" across `macos/App/Features/Sources
 
 ### Scale
 
-At the map's Scale (60 Artifacts, boards of up to 30 entries): `missing` is one pass over a row's entries per render, about 1,800 entry checks for the page. No read, write or cache key changes (D-5).
+At the map's Scale (60 Artifacts and 60 household graphs, boards of up to 30 entries): `flaggedForCitation` is one pass over a row's entries per render, about 3,600 entry checks for the page, and each marked row builds one list string. No read, write or cache key changes (D-5).
 
 ### Edges
 
@@ -181,13 +181,13 @@ L10n keys *(new)*, in `L10n.Sources` beside `metadataDetailsMore`, each in `Loca
 | `sources.page.metadataMissingForCitationLabel` | "Missing for citation in %2$@: %1$@" (arguments: the names, the ART- or GPH- ref) |
 | `sources.page.metadataMissingForCitationHint` | "Opens its copy details" |
 
-Changed, no copy change (D-6): the `comment:` of `spokenJoin(_:_:)` in `L10n.swift` and the `comment` of `designSystem.spokenJoin` in `Localizable.xcstrings` both become "Joins two listed parts, shown or spoken (a label and its detail, a title and its message, a list of names)"; the doc comment of `spokenJoin(_ parts:)` becomes "The non-empty parts as one line, shown or spoken, joined two at a time through the catalog; nil when none is left."
+Changed: none.
 
 ## 7. Steps
 
 **STEP-1 — The rule**
-Files: `macos/App/Features/Sources/MetadataDetailsColumn.swift`, `macos/ProvenenciaTests/SourcePageModelTests.swift`. Skill: `add-swift-test`.
-Do: D-1, D-2: `missing(_:)` beside `shown(_:)`.
+Files: `macos/App/Platform/GenealogyStore.swift`, `macos/ProvenenciaTests/MetadataRequirementMappingTests.swift`. Skill: `add-swift-test`.
+Do: D-1, D-2: `flaggedForCitation`.
 Check: T-1 passes.
 
 **STEP-2 — Copy**
@@ -196,9 +196,9 @@ Do: § 6 Strings; D-6.
 Check: T-2 passes; `python3 scripts/check-localizable-xcstrings.py` passes.
 
 **STEP-3 — Draw the mark**
-Files: `macos/App/Features/Sources/MetadataDetailsColumn.swift`, `SourcePageArtifactRow.swift`, `SourcePageGraphsView.swift`. Skill: `add-ui-component`.
+Files: `macos/App/Features/Sources/MetadataDetailsColumn.swift`, `SourcePageArtifactRow.swift`, `SourcePageGraphsView.swift`, `macos/ProvenenciaTests/SourcePageModelTests.swift`. Skill: `add-ui-component`.
 Do: § 6 macOS; D-3, D-4, D-6, D-7. The label's `ref` is the column's `ref`.
-Check: the app builds with no warning; manual check 1 – 6. The one-line truncation (stop condition 1) is checked by manual check 4 only.
+Check: T-3 passes; the app builds with no warning; manual check 1 – 6. The one-line truncation (stop condition 1) is checked by manual check 4 only.
 
 **STEP-4 — Docs**
 Files: `docs/deployment-plan/spike-15/completed.md`, `deployment-plan.md` (map row status), this plan (status), `design/S15-D21-rows-mark-missing-field.md` → `design/archive/`, `design/README.md`.
@@ -216,12 +216,13 @@ Commits: one per behavior. The subject is one full imperative sentence that says
 
 | ID | Layer | File · test | Case: input → expected | Covers |
 | --- | --- | --- | --- | --- |
-| T-1 | Swift | `SourcePageModelTests.swift` `copyDetailsListMissingFields` *(new)*, a pure table beside `copyDetailsShowFourThenMore` | Entries built with `catalogMetadataEntry(…, suggested: true, requirement:)`: needed, not met, empty → listed; needed with alternatives, not met, empty → listed; needed, `metElsewhere`, empty → not; used, empty → not; needed with a value → not; no requirement, empty → not; three flagged in rows order [jurisdiction, election, repository] → that order; `shown` over the same rows plus five values → four shown, `more` 1 (the mark takes no value's place) | D-1, D-2, D-7, AC-1.1, AC-1.3, AC-1.7 |
-| T-2 | Swift | `L10nResolutionTests.swift` `missingForCitationCopy` *(new)* | `metadataMissingForCitation(names: "Jurisdiction")` → "Missing for citation: Jurisdiction"; with `spokenJoin(["Jurisdiction", "Election", "Repository"])` → "Missing for citation: Jurisdiction, Election, Repository"; `metadataMissingForCitationLabel(names: "Jurisdiction", ref: "ART-7K2QD")` → "Missing for citation in ART-7K2QD: Jurisdiction"; the hint → "Opens its copy details" | D-6, AC-1.6, AC-2.2 |
+| T-1 | Swift | `MetadataRequirementMappingTests.swift` `flaggedForCitationFollowsTheMark` *(new)*, a pure table | Entries built with `catalogMetadataEntry(…, suggested: true, requirement:)`: needed, not met, empty → listed; needed with alternatives, not met, empty → listed; needed, `metElsewhere`, empty → not; used, empty → not; needed with a value → not; no requirement, empty → not; three flagged in rows order [jurisdiction, election, repository] → that order | D-1, D-2, AC-1.1, AC-1.3, AC-1.7 |
+| T-2 | Swift | `L10nResolutionTests.swift` `missingForCitationCopy` *(new)* | `metadataMissingForCitation(names: "Jurisdiction")` → "Missing for citation: Jurisdiction"; with `L10n.list(["Jurisdiction", "Election", "Repository"], locale: Locale(identifier: "en"))` → "Missing for citation: " + that list; `metadataMissingForCitationLabel(names: "Jurisdiction", ref: "ART-7K2QD")` → "Missing for citation in ART-7K2QD: Jurisdiction"; the hint → "Opens its copy details" | D-6, AC-1.6, AC-2.2 |
+| T-3 | Swift | `SourcePageModelTests.swift` `copyDetailsShowFourThenMore` (changed) | Five values plus two flagged empty suggestions → `shown` four, `more` 1: the mark takes no value's place | D-7, AC-1.1 |
 
 No unit test reaches the view: the mark opening its sheet (AC-1.4, AC-1.5, AC-2.1) is manual checks 2, 3 and 5, over the openers `SourcePageModelTests` and `SourceGraphFormModelTests` already test with `at: .copyDetails` and `at: .metadata`; a Source value write reloading the page's workspace (AC-1.2, D-5) is `SourcePageModelTests`' existing `inherited_values` cases ("T-11: a Source's value write reports `inherited_values`…"), and the marks following it is manual check 2; the spoken text (AC-2.2) is T-2 plus manual check 5. No UI test is added.
 
-Must stay green: everything `scripts/check-pr.sh` runs. Most likely to break: `SourcePageModelTests` `copyDetailsShowFourThenMore` and the sheet-opening tests (they call the openers, not the column, so the rename does not reach them), `L10nResolutionTests`.
+Must stay green: everything `scripts/check-pr.sh` runs. Most likely to break: the sheet-opening tests (they call the openers, not the column, so the rename does not reach them), `L10nResolutionTests`.
 
 ## 9. Definition of done
 
@@ -256,7 +257,7 @@ Use a new project (the seed's types). Make: Source "1880 census, Calder County" 
 
 | Risk | Mitigation |
 | --- | --- |
-| Every row of a Source with a missing field is marked, which repeats the Source's own flag | The user's call (2026-11-29); the Source's Metadata section flags the same field, and filling it there clears them all |
+| Every row of a Source with a missing field is marked, which repeats the Source's own flag | D-1; filling the field on the Source clears them all |
 | The mark's danger icon on many rows reads loud | The board decides its tone (S15-D21 § 6); this section is refreshed from it |
 | A long name list truncates | One line by design (D-4); `.help` and the spoken label hold every name; Wide's 440pt column fits more |
 

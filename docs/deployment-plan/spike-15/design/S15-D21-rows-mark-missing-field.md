@@ -109,7 +109,7 @@ The board may refine wording; the PR copies what the board shows. *(today)* mark
 | Where | Text |
 | --- | --- |
 | The mark | "Missing for citation: Jurisdiction" |
-| The mark, several fields | "Missing for citation: Jurisdiction, Election, Repository" (the board's order, joined with ", ") |
+| The mark, several fields | "Missing for citation: Jurisdiction, Election, and Repository" (the board's order, joined as the language lists names) |
 | The mark, spoken (Artifact) | "Missing for citation in ART-7K2QD: Jurisdiction" |
 | The mark, spoken (graph) | "Missing for citation in GPH-4M8TX: Jurisdiction" |
 | The mark's spoken hint | "Opens its copy details" |
@@ -140,7 +140,7 @@ The board may refine wording; the PR copies what the board shows. *(today)* mark
 | ID | Requirement |
 | --- | --- |
 | MM-1 | **The mark.** An Artifact row whose board flags at least one field shows one mark at the top of its copy-details column, above the saved values: the kit Button, ghost, small, flush with the column's leading edge, with the alert-circle icon in the danger colour and the text "Missing for citation: " and the flagged fields' names. One mark per row, however many fields. |
-| MM-2 | **Names.** The names are the flagged fields' labels in the board's order, joined with ", ". The mark is one line (the kit Button's height): it truncates at the end, with the whole text on hover as the row's graph line does, and the spoken label always holds every name. |
+| MM-2 | **Names.** The names are the flagged fields' labels in the board's order, joined as the language lists names ("Jurisdiction, Election, and Repository"). The mark is one line (the kit Button's height): it truncates at the end, with the whole text on hover as the row's graph line does, and the spoken label always holds every name. |
 | MM-3 | **It opens the sheet there.** Clicking the mark, or Space or Return on it, opens the Artifact sheet scrolled to Copy details, exactly as the column's "+n more" does. While a sheet is open the mark does nothing, as "+n more". |
 | MM-4 | **Filling clears it.** A row whose board flags nothing has no mark. Saving the field in the sheet removes that row's mark when the sheet saves. Saving a field on the Source's own Metadata section that answers the rows below (Jurisdiction on a census Source) removes the mark from every row it answers at once. Clearing the value brings the mark back. |
 | MM-5 | **Graph rows.** An Evidence graph row whose board flags a field shows the same mark at the top of its values column, and it opens the graph form at its metadata. |
@@ -168,7 +168,7 @@ Draw from the existing frames. Frames with an a / b pair are drawn at **Regular*
 | D21-1a / 1b | MM-1, MM-6, MM-W1 | The census Source page with no Jurisdiction: all three Artifact rows marked "Missing for citation: Jurisdiction". Image 1: the mark, four values, "+1 more"; image 2: the mark, one value; Page 13: the mark alone. 1b at Wide |
 | D21-2 | MM-4 | The same page after "Calder County" is saved in the Source's Jurisdiction: no mark on any row |
 | D21-3 | MM-1, MM-4 | The Kansas Reports page: Smith v. Calder unmarked (Pages answers Page); Doe v. Ashby marked "Missing for citation: Page" |
-| D21-4 | MM-2 | The voters list page at Regular: Ward 3 marked "Missing for citation: Jurisdiction, Election, Repository" at Regular. If it fits the 320pt column, also draw the same row for a researcher's own type that flags "Jurisdiction, Election, Repository, Enumeration district", truncated with "…" at the column's end |
+| D21-4 | MM-2 | The voters list page at Regular: Ward 3 marked "Missing for citation: Jurisdiction, Election, and Repository" at Regular. If it fits the 320pt column, also draw the same row for a researcher's own type that flags "Jurisdiction, Election, Repository, and Enumeration district", truncated with "…" at the column's end |
 | D21-5 | MM-3 | Doe v. Ashby's mark clicked: the Artifact sheet open, scrolled to Copy details. Copy the sheet from S15-D20's frame `d20-6` on page *Artifacts* unchanged; only its data differs: Page shows the board's ring dot and "Or fill in Pages" |
 | D21-6a / 6b | MM-5, MM-W1 | The census page's Evidence graphs section with no Jurisdiction: the Household of Ada Robins card marked, then its one value. 6b at Wide |
 | D21-7 | MM-7 | D21-1a with keyboard focus on image 1's mark (focus ring) |
