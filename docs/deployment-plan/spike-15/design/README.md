@@ -13,7 +13,7 @@ Briefs are written one at a time, just before the PR they gate. Design track and
 | S15-D18 | Provenance sheet: records loading on open, and their failure | Descoped 2026-11-28: S15-29 changes only the load area's two strings | — |
 | S15-D19 | Source page: Copy source-list entry | — | S15-23 |
 | S15-D21 | Source page Artifacts and Evidence graphs: the rows' mark for a missing citation field | Descoped 2026-11-29 with S15-40: the boards' flags are enough | — |
-| S15-D22 | Metadata board row: the Unknown and Supplied control, reused by S15-42; the composer's Citation board has it as a row | — | S15-41 |
+| [S15-D22](S15-D22-value-mark-control.md) | Metadata board row: the Unknown and Supplied control, reused by S15-42; the composer's Citation board has it as a row; the Source page's Artifact and graph rows read a marked value; written 2026-11-29 | — (not drawn yet) | S15-41 |
 | S15-D23 | Source date dialog and header: No date, Supplied, the empty-date flag | — | S15-42 |
 | S15-D24 | Citation composer: Unknown, Supplied and the needed flag on the printed page | Descoped 2026-11-22 with S15-45: the page is a Citation board row (S15-D20, S15-D22) | — |
 | S15-D25 | Metadata page: a field's unknown text | — | S15-46 |
