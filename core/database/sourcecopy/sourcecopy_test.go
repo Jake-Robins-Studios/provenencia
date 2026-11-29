@@ -942,6 +942,38 @@ func TestCopy(t *testing.T) {
 			},
 		},
 		{
+			name: "a held supplied mark with no date is dropped",
+			run: func(t *testing.T) {
+				c, userID, orig, arts := seedObituary(t)
+				orig = setDate(t, c, userID, orig.ID, datevaluetest.YMD(1880, 0, 0), valuemark.Mark{Supplied: true})
+				in := allParts(orig, arts)
+				in.Date = nil
+				cp, err := runCopy(c, userID, in)
+				if err != nil {
+					t.Fatal(err)
+				}
+				if cp.Date != nil || cp.DateMark != (valuemark.Mark{}) {
+					t.Fatalf("copy %+v mark %+v", cp.Date, cp.DateMark)
+				}
+			},
+		},
+		{
+			name: "a held unknown mark with a date is dropped",
+			run: func(t *testing.T) {
+				c, userID, orig, arts := seedObituary(t)
+				orig = setDate(t, c, userID, orig.ID, nil, valuemark.Mark{Unknown: true})
+				in := allParts(orig, arts)
+				in.Date = datevaluetest.YMD(1880, 0, 0)
+				cp, err := runCopy(c, userID, in)
+				if err != nil {
+					t.Fatal(err)
+				}
+				if cp.Date == nil || *cp.Date.StartYear != 1880 || cp.DateMark != (valuemark.Mark{}) {
+					t.Fatalf("copy %+v mark %+v", cp.Date, cp.DateMark)
+				}
+			},
+		},
+		{
 			name: "invalid input writes nothing",
 			run: func(t *testing.T) {
 				c, userID, orig, arts := seedObituary(t)
