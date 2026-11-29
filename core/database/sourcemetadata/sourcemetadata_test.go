@@ -4366,6 +4366,11 @@ func TestDraftBoardMatchesApply(t *testing.T) {
 					if !reflect.DeepEqual(boardView(plain.Entries), boardView(saved)) {
 						t.Fatalf("%s pass %d: draft board without a draft %+v\nsaved board %+v", owner.Level, pass, boardView(plain.Entries), boardView(saved))
 					}
+					if owner.Level == vocabkey.LevelSource {
+						if savedBoard := boardOf(t, c, owner); !reflect.DeepEqual(plain.Date, savedBoard.Date) {
+							t.Fatalf("%s pass %d: draft board date %+v, saved %+v", owner.Level, pass, plain.Date, savedBoard.Date)
+						}
+					}
 					draft := fullDraft(plain.Entries, []string{"x", "y"}[pass], flip)
 					if len(draft.Values) == 0 || len(draft.Layout) == 0 {
 						t.Fatalf("%s pass %d: empty draft", owner.Level, pass)
