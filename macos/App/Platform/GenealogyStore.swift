@@ -1589,6 +1589,14 @@ struct CatalogMetadataEntry: Sendable, Equatable, Identifiable {
     var citationMark: CitationMark? { requirement?.mark(hasValue: hasValue) }
 }
 
+extension [CatalogMetadataEntry] {
+    /// The entries a board flags as missing for the citation, in the board's order: the ones whose
+    /// `citationMark` is `.needed`. A Source page row's mark lists these (S15-40).
+    var flaggedForCitation: [CatalogMetadataEntry] {
+        filter { $0.citationMark == .needed }
+    }
+}
+
 /// The value a board entry's owner inherits (the wire `InheritedMetadataValue`).
 struct CatalogInheritedMetadataValue: Sendable, Equatable {
     /// The value as a citation prints it: the field's unknown text for a value

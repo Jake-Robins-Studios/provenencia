@@ -131,4 +131,30 @@ struct MetadataRequirementMappingTests {
         #expect(entry(.needed, alternatives: [pages], value: "x").boardChainHint == nil)
         #expect(entry(nil).boardChainHint == nil)
     }
+
+    @Test func flaggedForCitationFollowsTheMark() {
+        func entry(
+            _ id: String, _ need: CitationNeed?, met: Bool = false,
+            alternatives: [CatalogCitationOption] = [], value: String = ""
+        ) -> CatalogMetadataEntry {
+            catalogMetadataEntry(
+                catalogMetadataField(id, label: id.capitalized), value, suggested: true,
+                requirement: need.map {
+                    CatalogCitationRequirement(need: $0, metElsewhere: met, alternatives: alternatives)
+                }
+            )
+        }
+        let option = CatalogCitationOption(level: nil, field: catalogMetadataField("pages", label: "Pages"), builtin: nil)
+        #expect([entry("jurisdiction", .needed)].flaggedForCitation.map(\.field.id) == ["jurisdiction"])
+        #expect([entry("page", .needed, alternatives: [option])].flaggedForCitation.map(\.field.id) == ["page"])
+        #expect([entry("jurisdiction", .needed, met: true)].flaggedForCitation.isEmpty)
+        #expect([entry("url", .used)].flaggedForCitation.isEmpty)
+        #expect([entry("jurisdiction", .needed, value: "Calder County")].flaggedForCitation.isEmpty)
+        #expect([entry("note", nil)].flaggedForCitation.isEmpty)
+        let board = [
+            entry("jurisdiction", .needed), entry("url", .used), entry("election", .needed),
+            entry("repository", .needed), entry("page", .needed, value: "1"),
+        ]
+        #expect(board.flaggedForCitation.map(\.field.id) == ["jurisdiction", "election", "repository"])
+    }
 }
