@@ -31,8 +31,8 @@ private struct SourceDateDialogModifier: ViewModifier {
     }
 }
 
-/// The dialog body: the refused-date Callout, the shared date form, and Clear date (only for a
-/// Source that has a date).
+/// The dialog body: the refused-date Callout and the shared date block, whose Clear date shows only for
+/// a Source that has a date.
 private struct SourceDateForm: View {
     /// The date dialog is narrower than the Add Source sheet: the form fits it.
     static let dialogWidth: CGFloat = 520
@@ -47,33 +47,30 @@ private struct SourceDateForm: View {
                 PVCallout(tone: .danger, message: saveError, announces: true)
                     .accessibilityIdentifier("sources.page.sourceDate.error")
             }
-            SourceDateEditor(
-                draft: $model.draft,
-                accessibilityIdentifierPrefix: "sources.page.sourceDate",
-                yearFocus: PVFieldFocus($focus, equals: .year)
-            )
-            if model.initial != nil {
-                clearControls
+            VStack(alignment: .leading, spacing: PVSpacing.space3) {
+                SourceDateEditor(
+                    draft: $model.draft,
+                    accessibilityIdentifierPrefix: "sources.page.sourceDate",
+                    yearFocus: PVFieldFocus($focus, equals: .year),
+                    onClear: clearAction
+                )
+                if model.clears {
+                    // Announced: Clear date changes the form without moving focus.
+                    PVCallout(
+                        message: L10n.string(L10n.Sources.sourceDateClearsCaption),
+                        compact: true,
+                        announces: true
+                    )
+                    .accessibilityIdentifier("sources.page.sourceDate.clearsCaption")
+                }
             }
         }
         .onAppear { FocusClaim.claim($focus, .year) }
     }
 
-    private var clearControls: some View {
-        VStack(alignment: .leading, spacing: PVSpacing.space3) {
-            PVButton(L10n.Sources.sourceDateClear, variant: .ghost, size: .sm, icon: .trash) {
-                model.clear()
-            }
-            .accessibilityIdentifier("sources.page.sourceDate.clear")
-            if model.clears {
-                // Announced: Clear date changes the form without moving focus.
-                PVCallout(
-                    message: L10n.string(L10n.Sources.sourceDateClearsCaption),
-                    compact: true,
-                    announces: true
-                )
-                .accessibilityIdentifier("sources.page.sourceDate.clearsCaption")
-            }
-        }
+    /// Clear date, for a Source that has a date.
+    private var clearAction: (@MainActor () -> Void)? {
+        guard model.initial != nil else { return nil }
+        return { model.clear() }
     }
 }

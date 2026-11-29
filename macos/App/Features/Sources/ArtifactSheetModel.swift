@@ -38,11 +38,8 @@ final class ArtifactSheetModel {
     /// Why the last Save stopped, shown at the top of the sheet; nil otherwise.
     var saveError: String?
     private(set) var isSaving = false
-    /// The section the scrolling body is asked to scroll to: where the sheet
-    /// opened (nil at the top), then the top when a Save stops with a message.
-    private(set) var scrollTarget: Section?
-    /// Changes each time a Save asks the body to scroll to `scrollTarget` again.
-    private(set) var scrollRequest = 0
+    /// Where the scrolling body opened, and its return to the top when a Save stops with a message.
+    private(set) var scroll: PVFormDialogScroll
 
     // MARK: File (add mode)
 
@@ -83,7 +80,7 @@ final class ArtifactSheetModel {
         self.context = context
         self.mode = mode
         self.opensAt = opensAt
-        scrollTarget = opensAt == .top ? nil : opensAt
+        scroll = PVFormDialogScroll(opensAt: opensAt == .top ? nil : AnyHashable(opensAt))
         self.onSaved = onSaved
         let initial: ArtifactSheetDraft
         switch mode {
@@ -262,14 +259,14 @@ final class ArtifactSheetModel {
         labelError = nil
         if let message = board.unconfirmedInputMessage {
             saveError = message
-            scrollToTop()
+            scroll.toTop()
             return false
         }
         let label = draft.label.trimmingCharacters(in: .whitespacesAndNewlines)
         let description = draft.description.trimmingCharacters(in: .whitespacesAndNewlines)
         if label.isEmpty {
             labelError = L10n.string(L10n.Sources.artifactLabelRequired)
-            scrollToTop()
+            scroll.toTop()
             return false
         }
         switch mode {
@@ -297,14 +294,14 @@ final class ArtifactSheetModel {
             return true
         } catch {
             if isCreate, file.refuse(ifIngestRefusal: error) {
-                scrollToTop()
+                scroll.toTop()
                 return false
             }
             if let unattached = error as? FileNotAttached {
                 // The Artifact exists and the page shows it; only the file is missing.
                 guard let message = context.fail(unattached.underlying) else { return true }
                 file.failAfterCreate(message: message)
-                scrollToTop()
+                scroll.toTop()
                 return false
             }
             guard let message = context.fail(error) else { return true }
@@ -312,7 +309,7 @@ final class ArtifactSheetModel {
             // Read the locks again: the engine's refusal says which graph keeps the Artifact.
             if !isCreate, editGraphIDs != nil { await loadLinkLocks() }
             saveError = saveErrorBody(message)
-            scrollToTop()
+            scroll.toTop()
             return false
         }
     }
@@ -416,12 +413,6 @@ final class ArtifactSheetModel {
                 : L10n.Sources.toastArtifactCreatedWithFile
         )
         if let refused { context.noteThumbnailRefused(refused.thumbnail, filename: refused.filename) }
-    }
-
-    /// A message sits at the top of the body (the save error, the label's error): ask for it.
-    private func scrollToTop() {
-        scrollTarget = .top
-        scrollRequest += 1
     }
 
     /// The save-error body. Nothing was written, so it never speaks of a partial

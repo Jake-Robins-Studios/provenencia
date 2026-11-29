@@ -15,14 +15,8 @@ final class CitationMetadataSheetModel {
     /// Why the last Save stopped, shown at the top of the sheet; nil otherwise.
     var saveError: String?
     private(set) var isSaving = false
-    /// Which part of the body a Save asks to scroll to; the save error sits at the top.
-    private(set) var scrollTarget: Section?
-    /// Changes each time a Save asks the body to scroll to `scrollTarget` again.
-    private(set) var scrollRequest = 0
-
-    enum Section: Hashable {
-        case top
-    }
+    /// The body opens at the top; a refusal shown there scrolls back to it.
+    private(set) var scroll = PVFormDialogScroll()
 
     @ObservationIgnored private let context: CitationComposerContext
     @ObservationIgnored private let onSaved: @MainActor () -> Void
@@ -74,7 +68,7 @@ final class CitationMetadataSheetModel {
         saveError = nil
         if let message = board.unconfirmedInputMessage {
             saveError = message
-            scrollToTop()
+            scroll.toTop()
             return false
         }
         guard let draft = host.draft else { return true }
@@ -99,16 +93,11 @@ final class CitationMetadataSheetModel {
         } catch {
             if board.showRefusal(error) { return false }
             saveError = L10n.Errors.message(for: error)
-            scrollToTop()
+            scroll.toTop()
             return false
         }
     }
 
-    /// The save error sits at the top of the body: ask for it.
-    private func scrollToTop() {
-        scrollTarget = .top
-        scrollRequest += 1
-    }
 }
 
 extension CitationMetadataSheetModel: Equatable {

@@ -150,7 +150,7 @@ CREATE TABLE sources (
 
 `date_value_id` is the Source's own date: the original publication, or when the record was made. It is one optional shared DateValue ([`structured-date-model.md`](structured-date-model.md)), unique to its Source, owned as an Observation owns its value: set and edited in place by `sources.SetDate`, cleared by releasing the row, and released when the Source is deleted. It is not a `source_metadata` value, which stays text. Sources are ordered by it with `date_sort_key`, the integer `valuecompare.DateKeyOf` gives (absent when undated or when the date has no year).
 
-`date_unknown` and `date_supplied` are the date's two facts ([`core/valuemark`](../core/valuemark/valuemark.go)). **Unknown** means the record gives no date: the Source holds no `date_value_id` (the check refuses both), a citation prints "n.d.", and an unknown Source sorts with the undated ones. **Supplied** means the date is not on the record: it needs a date, and a citation prints it in square brackets. Never both. `sources.SetDate` writes the date and the pair in one statement, settling the mark against the date (`valuemark.Settle`): Unknown with a date stores a plain date, Supplied with none stores no mark, and a write with no mark clears the stored mark. A supplied Source whose date row is gone reads undated with no mark. Copy Source carries the mark with the Published date tick; the audit records `date_unknown` and `date_supplied` on the `source` change.
+`date_unknown` and `date_supplied` are the date's two facts ([`core/valuemark`](../core/valuemark/valuemark.go)). **Unknown** means the record gives no date: the Source holds no `date_value_id` (the check refuses both), a citation prints "n.d.", and an unknown Source sorts with the undated ones. **Supplied** means the date is not on the record: it needs a date, and a citation prints it in square brackets. Never both. `sources.SetDate` writes the date and the pair in one statement, settling the mark against the date (`valuemark.Settle`): Unknown with a date stores a plain date, Supplied with none stores no mark, and a write with no mark clears the stored mark. A supplied Source whose date row is gone reads undated with no mark. Add and Copy Source send the mark with the date; the audit records `date_unknown` and `date_supplied` on the `source` change.
 
 `is_public` is the researcher's not-public switch (`0` = not public), shown on the Source page as a switch labeled "Private" that is off by default; it defaults to public, so every Source that existed before it is public. It is stored and read back and nothing else in the engine acts on it: no filter, hide or cascade. Add Source sets the date and the switch in its one `create_source` write, through `sourcecopy.CreateFromDraft` (the audit's `source` create holds `is_public` 0 only when the Source starts private); a request with neither creates a public, undated Source.
 
@@ -174,17 +174,17 @@ Notes use a typed table with a real foreign key rather than a polymorphic notes 
 
 ## 4.2 Copy Source
 
-Copy Source makes a new Source from an existing one so a researcher starts from a sibling's publication, issue, page and URL instead of retyping them. The copy has its own `SRC-` ref, and the researcher chooses its title and Source type.
+Copy Source makes a new Source from an existing one so a researcher starts from a sibling's publication, issue, page and URL instead of retyping them. The copy has its own `SRC-` ref. Its title, Source type, description, date and Private are the sheet's values, filled from the original and changed there; the copy keeps the original's date mark, which the store settles against the date sent.
+
+**Taken from the sheet:** the title, the Source type, the description, Private, and the date, as a `date_values` row of the copy's own (the sheet shows the original's date; its mark is sent unchanged; no date sent is an undated copy).
 
 **Copied, each only when chosen:**
 
-- the description;
-- the date, as a `date_values` row of the copy's own;
 - the metadata values and their layout rows, verbatim (order and dismissed suggestions included), whatever type the copy has;
 - the credibility assessment (grade and argument);
 - each chosen Artifact, as a new row with its own `ART-` ref and the same label, description and File, and with its own metadata (values and layout, verbatim) whatever the metadata choice says: an Artifact's metadata is part of the Artifact, and the metadata choice covers the Source's own fields.
 
-**Never copied:** the not-public flag (the copy always starts public), notes, Subjects, Citations, Observations and graphs. Those are the researcher's work on the original, not facts about the document.
+**Never copied:** notes, Subjects, Citations, Observations and graphs. Those are the researcher's work on the original, not facts about the document.
 
 **Cover.** The copy's cover is reset to the Source type icon (`primary_artifact_id` is empty), even when the original's cover was one of the Artifacts the copy carries.
 

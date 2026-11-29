@@ -48,8 +48,7 @@ private struct ArtifactSheetModifier: ViewModifier {
             confirmDisabled: !(model?.canSave ?? false),
             accessibilityIdentifierPrefix: "sources.page.artifactSheet",
             scrollsBody: true,
-            scrollTarget: model?.scrollTarget.map { AnyHashable($0) },
-            scrollRequest: model.map { AnyHashable($0.scrollRequest) },
+            scroll: model?.scroll,
             onConfirm: { await $0.save() },
             form: { current in ArtifactSheetForm(model: current) }
         )
@@ -87,7 +86,6 @@ private struct ArtifactSheetForm: View {
             )
             .id(ArtifactSheetModel.Section.copyDetails)
         }
-        .id(ArtifactSheetModel.Section.top)
     }
 
     private var fileField: some View {

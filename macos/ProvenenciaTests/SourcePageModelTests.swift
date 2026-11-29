@@ -2344,18 +2344,16 @@ struct SourcePageModelTests {
     @Test func sheetSaveErrorAsksToScrollToTop() async {
         let (model, _, _) = await makeCensus()
         let sheet = await openSheet(model, "P3", at: .copyDetails)
-        #expect(sheet.scrollTarget == .copyDetails)
-        let opened = sheet.scrollRequest
+        #expect(sheet.scroll.opensAt == AnyHashable(ArtifactSheetModel.Section.copyDetails))
+        let opened = sheet.scroll.request
         sheet.board.setTyped(true, fieldID: "image")
         #expect(await sheet.save() == false)
-        #expect(sheet.scrollTarget == .top)
-        #expect(sheet.scrollRequest != opened)
-        let afterUnconfirmed = sheet.scrollRequest
+        #expect(sheet.scroll.request != opened)
+        let afterUnconfirmed = sheet.scroll.request
         sheet.board.setTyped(false, fieldID: "image")
         sheet.draft.label = "   "
         #expect(await sheet.save() == false)
-        #expect(sheet.scrollTarget == .top)
-        #expect(sheet.scrollRequest != afterUnconfirmed)
+        #expect(sheet.scroll.request != afterUnconfirmed)
     }
 
     @Test func sheetSaveWithNothingChangedWritesNothing() async {
@@ -2931,6 +2929,26 @@ struct SourcePageModelTests {
         edit.clear()
         #expect(await edit.save())
         #expect(model.source?.date == nil)
+    }
+
+    /// T-7: More options opens a panel, not a change.
+    @Test func dateFormMoreOptionsIsNotDirty() async throws {
+        let store = makeStore()
+        let model = makeModel(store: store)
+        await model.warmFromSession()
+
+        model.identity.openDate()
+        let blank = try #require(model.identity.dateForm)
+        pointDraft(year: 1880, in: blank)
+        #expect(await blank.save())
+
+        model.identity.openDate()
+        let edit = try #require(model.identity.dateForm)
+        #expect(!edit.isDirty)
+        edit.draft.showAdvanced = true
+        #expect(!edit.isDirty)
+        edit.draft.startYear = 1881
+        #expect(edit.isDirty)
     }
 
     @Test func refusedDateKeepsTheDialog() async throws {

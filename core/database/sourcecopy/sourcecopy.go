@@ -8,10 +8,12 @@
 // It composes the owner packages inside the caller's writes.Run transaction and
 // never calls writes.Run itself.
 //
-// A copy takes the chosen description, date (with its mark), metadata with its
-// layout, credibility and any subset of the original's Artifacts, each chosen
-// Artifact with its own metadata whatever the metadata choice says (the
-// Artifact's metadata is part of the Artifact). A copy is public.
+// A copy takes the sheet's head (title, type, description, Private, and the
+// date with its mark), and the chosen metadata with its layout, credibility and
+// any subset of the original's Artifacts, each chosen Artifact with its own
+// metadata whatever the metadata choice says (the Artifact's metadata is part
+// of the Artifact). Nothing of the original's head reaches the copy unless it
+// is sent.
 //
 // Notes, Subjects, Citations, Observations, graphs and the cover are never
 // copied.
@@ -51,37 +53,27 @@ type DraftArtifact struct {
 	Metadata sourcemetadata.Draft // the Artifact's own, kept whatever CopyInput.Metadata says
 }
 
-// CopyInput is what the researcher chose on the Copy form.
+// CopyInput is what the researcher chose on the Copy form: the head the sheet
+// shows, as a Draft carries it, and which parts of the original to keep.
 type CopyInput struct {
-	SourceID     []byte
-	Title        string
-	SourceTypeID []byte
-	Description  bool
-	Date         bool
-	Metadata     bool
-	Credibility  bool
-	ArtifactIDs  [][]byte
+	SourceID    []byte
+	Source      sources.CreateInput
+	Date        *datevalue.Value // nil: the copy is undated; its ID is always nil
+	DateMark    valuemark.Mark   // settled against Date by sources.SetDate
+	Metadata    bool
+	Credibility bool
+	ArtifactIDs [][]byte
 }
 
-// ReadDraft reads everything a copy can carry from a Source on tx. A missing
-// Source is sources.ErrNotFound.
+// ReadDraft reads the parts a copy can take from a Source on tx (metadata,
+// credibility, Artifacts); the head comes from the request. A missing Source is
+// sources.ErrNotFound.
 func ReadDraft(tx *sql.Tx, sourceID []byte) (Draft, error) {
-	src, err := sources.Lookup(tx, sourceID)
-	if err != nil {
+	if _, err := sources.Lookup(tx, sourceID); err != nil {
 		return Draft{}, err
 	}
-	d := Draft{Source: sources.CreateInput{
-		SourceTypeID: src.SourceTypeID,
-		Title:        src.Title,
-		Description:  src.Description,
-	}}
-
-	if src.Date != nil {
-		date := *src.Date
-		date.ID = nil
-		d.Date = &date
-	}
-	d.DateMark = src.DateMark
+	var d Draft
+	var err error
 
 	if d.Metadata, err = sourcemetadata.ReadDraftTx(tx, sourcemetadata.Owner{Level: vocabkey.LevelSource, ID: sourceID}); err != nil {
 		return Draft{}, err
@@ -170,7 +162,7 @@ func CreateFromDraft(tx *database.Tx, userID []byte, d Draft) (sources.Source, [
 }
 
 // Copy reads the original, keeps only the parts in, and creates the copy.
-// Title and type always come from in; sources.Create trims and validates them.
+// The head always comes from in; sources.Create trims and validates it.
 // A missing original, or an Artifact id that is not among the original's or is
 // repeated, is sources.ErrInvalid before anything is written. The caller
 // records the changes.
@@ -191,17 +183,11 @@ func Copy(tx *database.Tx, userID []byte, in CopyInput) (sources.Source, []rowch
 	return CreateFromDraft(tx, userID, d)
 }
 
-// apply narrows the draft to what in chose.
+// apply sets the head to what in sent and narrows the rest to what in chose.
 func apply(d Draft, in CopyInput) (Draft, error) {
-	d.Source.Title = in.Title
-	d.Source.SourceTypeID = in.SourceTypeID
-	if !in.Description {
-		d.Source.Description = ""
-	}
-	if !in.Date {
-		d.Date = nil
-		d.DateMark = valuemark.Mark{}
-	}
+	d.Source = in.Source
+	d.Date = in.Date
+	d.DateMark = in.DateMark
 	if !in.Metadata {
 		d.Metadata = sourcemetadata.Draft{}
 	}

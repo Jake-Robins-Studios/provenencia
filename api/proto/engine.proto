@@ -521,6 +521,7 @@ message CreateSourceRequest {
   string description = 5;
   DateValueInput date = 6; // absent or blank kind: undated
   bool is_private = 7; // unset: public
+  ValueMark date_mark = 8; // absent: no mark; the store settles it against date (valuemark.Settle)
 }
 
 message CreateSourceResponse {
@@ -537,11 +538,16 @@ message CopySourceRequest {
   string source_id = 3; // the Source to copy
   string title = 4; // required (non-empty after trim)
   string source_type_id = 5;
-  bool copy_description = 6;
+  reserved 6, 10;
+  reserved "copy_description", "copy_date";
   bool copy_metadata = 7; // values and their layout
   bool copy_credibility = 8;
   repeated string artifact_ids = 9; // the original's Artifacts to copy
-  bool copy_date = 10; // the original's date, as the copy's own
+  // The copy's own head, as the sheet shows it; nothing of the original's head is read.
+  string description = 11;
+  DateValueInput date = 12; // absent or blank kind: undated
+  ValueMark date_mark = 13; // absent: no mark; the store settles it against date (valuemark.Settle)
+  bool is_private = 14; // unset: public
 }
 
 message CopySourceResponse {

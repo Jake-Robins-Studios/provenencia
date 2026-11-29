@@ -31,8 +31,7 @@ private struct CitationMetadataSheetModifier: ViewModifier {
             confirmDisabled: !(model?.canSave ?? false),
             accessibilityIdentifierPrefix: "citationComposer.metadataSheet",
             scrollsBody: true,
-            scrollTarget: model?.scrollTarget.map { AnyHashable($0) },
-            scrollRequest: model.map { AnyHashable($0.scrollRequest) },
+            scroll: model?.scroll,
             onConfirm: { await $0.save() },
             form: { current in CitationMetadataSheetForm(model: current) }
         )
@@ -56,6 +55,5 @@ private struct CitationMetadataSheetForm: View {
                 accessibilityIdentifierPrefix: "citationComposer.metadata"
             )
         }
-        .id(CitationMetadataSheetModel.Section.top)
     }
 }

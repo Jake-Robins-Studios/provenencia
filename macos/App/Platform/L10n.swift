@@ -5889,18 +5889,6 @@ enum L10n {
             comment: "Heading above the Copy Source part checkboxes"
         )
 
-        static let copySourceDate = LocalizedStringResource(
-            "sources.copy.date",
-            defaultValue: "Published date",
-            comment: "Copy Source checkbox: give the copy the original's published date"
-        )
-
-        static let copySourceDescription = LocalizedStringResource(
-            "sources.copy.description",
-            defaultValue: "Description",
-            comment: "Copy Source checkbox: copy the original's description"
-        )
-
         static let copySourceMetadata = LocalizedStringResource(
             "sources.copy.metadata",
             defaultValue: "Metadata",
@@ -5931,12 +5919,6 @@ enum L10n {
             comment: "Hint under a Copy Source checkbox when the original has none of that part"
         )
 
-        static let copySourceDescriptionHint = LocalizedStringResource(
-            "sources.copy.descriptionHint",
-            defaultValue: "The original's description, as written",
-            comment: "Hint under the Copy Source Description checkbox"
-        )
-
         static let copySourceLoading = LocalizedStringResource(
             "sources.copy.loading",
             defaultValue: "Reading the original's parts and Artifacts",
@@ -5952,8 +5934,8 @@ enum L10n {
         static func copySourceLoadErrorMessage(_ error: String) -> String {
             return L10n.format(LocalizedStringResource(
                 "sources.copy.loadErrorMessage",
-                defaultValue: "Title and type are kept. Try reading them again. %@",
-                comment: "Copy Source load error message; argument is the error text"
+                defaultValue: "Your entries are kept. Try reading them again. %@",
+                comment: "Copy Source load error message; the sheet's fields survive a failed read of the parts; argument is the error text"
             ), error)
         }
 

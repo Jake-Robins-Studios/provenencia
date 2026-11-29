@@ -160,8 +160,10 @@ struct CatalogCountsTests {
         await store.workspaceNavCountsHold.untilSuspended(1)
         store.workspaceNavCountsHold.isOn = false
         _ = try await store.createSource(
-            projectDir: projectDir, userID: "u", sourceTypeID: "t1", title: "New", description: "",
-            date: nil, isPrivate: false
+            projectDir: projectDir, userID: "u",
+            fields: CatalogSourceFieldsInput(
+                sourceTypeID: "t1", title: "New", description: "", date: nil, dateMark: nil, isPrivate: false
+            )
         )
 
         await counts.refreshAll()

@@ -377,7 +377,7 @@ struct SourceGraphFormModelTests {
         #expect(form.board.entries.allSatisfy { $0.suggested && !$0.hasValue })
         #expect(store.draftMetadataBoardCalls.map(\.level) == [.graph])
         #expect(store.draftMetadataBoardCalls.map(\.parents) == [[MetadataOwner(level: .source, id: sourceID)]])
-        #expect(form.scrollTarget == nil)
+        #expect(form.scroll.opensAt == nil)
         #expect(!form.isDirty)
     }
 
@@ -544,14 +544,13 @@ struct SourceGraphFormModelTests {
         form.board.openAddRow()
         form.board.pickAddRowField("folio")
         form.board.setAddRowValue("236")
-        let opened = form.scrollRequest
+        let opened = form.scroll.request
         #expect(form.isDirty)
 
         #expect(await form.save() == false)
 
         #expect(form.saveError == L10n.string(L10n.Sources.metadataFinishOpenField))
-        #expect(form.scrollTarget == .top)
-        #expect(form.scrollRequest != opened)
+        #expect(form.scroll.request != opened)
         #expect(store.updateEvidenceGraphCalls == 0)
     }
 
@@ -602,10 +601,10 @@ struct SourceGraphFormModelTests {
         model.graphs.openEdit(id: "g-smith", at: .metadata)
         let form = try #require(model.graphs.form)
         #expect(form.opensAt == .metadata)
-        #expect(form.scrollTarget == .metadata)
+        #expect(form.scroll.opensAt == AnyHashable(SourceGraphFormModel.Section.metadata))
         model.graphs.form = nil
         model.graphs.openEdit(id: "g-smith")
-        #expect(model.graphs.form?.scrollTarget == nil)
+        #expect(model.graphs.form?.scroll.opensAt == nil)
         // A graph gone since the row drew opens nothing.
         model.graphs.form = nil
         model.graphs.openEdit(id: "g-gone", at: .metadata)

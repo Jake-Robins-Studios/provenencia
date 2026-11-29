@@ -183,20 +183,12 @@ struct GoStore: GenealogyStore {
     func createSource(
         projectDir: String,
         userID: String,
-        sourceTypeID: String,
-        title: String,
-        description: String,
-        date: CatalogDateValueInput?,
-        isPrivate: Bool
+        fields: CatalogSourceFieldsInput
     ) async throws -> (CatalogSource, CatalogWriteEffects) {
         var req = Provenencia_Engine_V1_CreateSourceRequest()
         req.projectDir = projectDir
         req.userID = userID
-        req.sourceTypeID = sourceTypeID
-        req.title = title
-        req.description_p = description
-        if let date { req.date = Self.mapDateValueToProto(date) }
-        req.isPrivate = isPrivate
+        Self.write(fields, into: &req)
         let resp: Provenencia_Engine_V1_CreateSourceResponse = try await provenenciaCall(
             method: CoreMethod.createSource,
             request: req
@@ -208,30 +200,34 @@ struct GoStore: GenealogyStore {
         projectDir: String,
         userID: String,
         sourceID: String,
-        title: String,
-        sourceTypeID: String,
-        copyDescription: Bool,
+        fields: CatalogSourceFieldsInput,
         copyMetadata: Bool,
         copyCredibility: Bool,
-        copyDate: Bool,
         artifactIDs: [String]
     ) async throws -> (CatalogSource, CatalogWriteEffects) {
         var req = Provenencia_Engine_V1_CopySourceRequest()
         req.projectDir = projectDir
         req.userID = userID
         req.sourceID = sourceID
-        req.title = title
-        req.sourceTypeID = sourceTypeID
-        req.copyDescription = copyDescription
+        Self.write(fields, into: &req)
         req.copyMetadata = copyMetadata
         req.copyCredibility = copyCredibility
-        req.copyDate = copyDate
         req.artifactIds = artifactIDs
         let resp: Provenencia_Engine_V1_CopySourceResponse = try await provenenciaCall(
             method: CoreMethod.copySource,
             request: req
         )
         return (Self.mapSource(resp.source), Self.mapWriteEffects(resp.effects))
+    }
+
+    /// Writes a Source's head into either request that carries one.
+    private static func write(_ fields: CatalogSourceFieldsInput, into req: inout some SourceHeadRequest) {
+        req.sourceTypeID = fields.sourceTypeID
+        req.title = fields.title
+        req.description_p = fields.description
+        if let date = fields.date { req.date = Self.mapDateValueToProto(date) }
+        if let mark = fields.dateMark { req.dateMark = mark.wire }
+        req.isPrivate = fields.isPrivate
     }
 
     func updateSource(
@@ -3061,3 +3057,16 @@ extension CatalogDerivedRowKind {
         }
     }
 }
+
+/// The six settable properties `CreateSourceRequest` and `CopySourceRequest` share: the head of a new Source.
+private protocol SourceHeadRequest {
+    var sourceTypeID: String { get set }
+    var title: String { get set }
+    var description_p: String { get set }
+    var date: Provenencia_Engine_V1_DateValueInput { get set }
+    var dateMark: Provenencia_Engine_V1_ValueMark { get set }
+    var isPrivate: Bool { get set }
+}
+
+extension Provenencia_Engine_V1_CreateSourceRequest: SourceHeadRequest {}
+extension Provenencia_Engine_V1_CopySourceRequest: SourceHeadRequest {}

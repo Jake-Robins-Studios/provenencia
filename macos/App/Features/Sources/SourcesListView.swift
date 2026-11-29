@@ -358,9 +358,6 @@ private struct SourcesAddDialog: ViewModifier {
     @Bindable var model: SourcesModel
     let typesHandle: QueryHandle<[CatalogSourceType]>
 
-    /// The `.id` the body scrolls to when a failed create puts its error at the top.
-    private static let topID = "sources.add.top"
-
     func body(content: Content) -> some View {
         content
             .pvFormDialog(
@@ -377,8 +374,7 @@ private struct SourcesAddDialog: ViewModifier {
                 confirmDisabled: !model.canSubmitAdd,
                 accessibilityIdentifierPrefix: "sources.add",
                 scrollsBody: true,
-                scrollTarget: AnyHashable(Self.topID),
-                scrollRequest: AnyHashable(model.createErrorScrollRequest),
+                scroll: model.scroll,
                 onConfirm: {
                     Task {
                         if let created = await model.create() {
@@ -432,6 +428,5 @@ private struct SourcesAddDialog: ViewModifier {
                 accessibilityIdentifierPrefix: "sources.add"
             )
         }
-        .id(Self.topID)
     }
 }

@@ -1115,11 +1115,10 @@ struct CitationComposerModelTests {
         #expect(sheet.canSave)
         #expect(model.metadataSheetIsChanged)
 
-        let opened = sheet.scrollRequest
+        let opened = sheet.scroll.request
         #expect(!(await sheet.save()))
         #expect(sheet.saveError == sheet.board.unconfirmedInputMessage)
-        #expect(sheet.scrollTarget == .top)
-        #expect(sheet.scrollRequest != opened)
+        #expect(sheet.scroll.request != opened)
         #expect(store.updateCitationMetadata.isEmpty)
     }
 

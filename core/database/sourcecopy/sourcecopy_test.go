@@ -340,11 +340,29 @@ func graphLinks(t *testing.T, c *database.Catalog, sourceID []byte) ([]byte, []s
 	return graph, linked
 }
 
+// dateOf is a Source's date as a copy sends it: its own row's value, with no ID.
+func dateOf(src sources.Source) *datevalue.Value {
+	if src.Date == nil {
+		return nil
+	}
+	date := *src.Date
+	date.ID = nil
+	return &date
+}
+
 func TestCopy(t *testing.T) {
+	// allParts sends the original's head as the sheet shows it, and every part.
 	allParts := func(orig sources.Source, arts []artifacts.Artifact) CopyInput {
 		return CopyInput{
-			SourceID: orig.ID, Title: "Copy of Obituary of Ann Smith", SourceTypeID: orig.SourceTypeID,
-			Description: true, Metadata: true, Credibility: true,
+			SourceID: orig.ID,
+			Source: sources.CreateInput{
+				SourceTypeID: orig.SourceTypeID,
+				Title:        "Copy of Obituary of Ann Smith",
+				Description:  orig.Description,
+				Private:      !orig.IsPublic,
+			},
+			Date: dateOf(orig), DateMark: orig.DateMark,
+			Metadata: true, Credibility: true,
 			ArtifactIDs: [][]byte{arts[0].ID, arts[1].ID},
 		}
 	}
@@ -561,7 +579,7 @@ func TestCopy(t *testing.T) {
 			name: "nothing chosen",
 			run: func(t *testing.T) {
 				c, userID, orig, _ := seedObituary(t)
-				cp, err := runCopy(c, userID, CopyInput{SourceID: orig.ID, Title: "Bare", SourceTypeID: orig.SourceTypeID})
+				cp, err := runCopy(c, userID, CopyInput{SourceID: orig.ID, Source: sources.CreateInput{Title: "Bare", SourceTypeID: orig.SourceTypeID}})
 				if err != nil {
 					t.Fatal(err)
 				}
@@ -624,7 +642,7 @@ func TestCopy(t *testing.T) {
 					t.Fatal(err)
 				}
 				in := allParts(orig, arts)
-				in.SourceTypeID = newspaper.ID
+				in.Source.SourceTypeID = newspaper.ID
 				cp, err := runCopy(c, userID, in)
 				if err != nil {
 					t.Fatal(err)
@@ -677,7 +695,6 @@ func TestCopy(t *testing.T) {
 						c, userID, orig, arts := seedObituary(t)
 						orig = setDate(t, c, userID, orig.ID, tc.date, valuemark.Mark{})
 						in := allParts(orig, arts)
-						in.Date = true
 						cp, err := runCopy(c, userID, in)
 						if err != nil {
 							t.Fatal(err)
@@ -735,12 +752,11 @@ func TestCopy(t *testing.T) {
 					{"unknown", nil, unknown},
 					{"supplied", datevaluetest.About(1880, 0, 0), supplied},
 				} {
-					t.Run(tc.name+" with the tick on", func(t *testing.T) {
+					t.Run(tc.name+" sent with the date", func(t *testing.T) {
 						c, userID, orig, arts := seedObituary(t)
 						orig = setDate(t, c, userID, orig.ID, tc.date, tc.mark)
 						before := dbtest.Count(t, dbtest.MustDB(t, c), `SELECT COUNT(*) FROM date_values`)
 						in := allParts(orig, arts)
-						in.Date = true
 						cp, err := runCopy(c, userID, in)
 						if err != nil {
 							t.Fatal(err)
@@ -768,10 +784,12 @@ func TestCopy(t *testing.T) {
 							t.Fatalf("date\nwant %+v\nhave %+v", want, have)
 						}
 					})
-					t.Run(tc.name+" with the tick off", func(t *testing.T) {
+					t.Run(tc.name+" not sent", func(t *testing.T) {
 						c, userID, orig, arts := seedObituary(t)
 						orig = setDate(t, c, userID, orig.ID, tc.date, tc.mark)
-						cp, err := runCopy(c, userID, allParts(orig, arts))
+						in := allParts(orig, arts)
+						in.Date, in.DateMark = nil, valuemark.Mark{}
+						cp, err := runCopy(c, userID, in)
 						if err != nil {
 							t.Fatal(err)
 						}
@@ -784,12 +802,11 @@ func TestCopy(t *testing.T) {
 			},
 		},
 		{
-			name: "date chosen on an undated original",
+			name: "an undated original sends no date",
 			run: func(t *testing.T) {
 				t.Run("undated", func(t *testing.T) {
 					c, userID, orig, arts := seedObituary(t)
 					in := allParts(orig, arts)
-					in.Date = true
 					cp, err := runCopy(c, userID, in)
 					if err != nil {
 						t.Fatal(err)
@@ -809,8 +826,11 @@ func TestCopy(t *testing.T) {
 					c, userID, orig, arts := seedObituary(t)
 					orig = setDate(t, c, userID, orig.ID, datevaluetest.YMD(1880, 0, 0), valuemark.Mark{Supplied: true})
 					dbtest.Damage(t, dbtest.MustDB(t, c), `UPDATE sources SET date_unknown = 1 WHERE id = ?`, orig.ID)
+					orig, err := sources.Get(c, orig.ID)
+					if err != nil {
+						t.Fatal(err)
+					}
 					in := allParts(orig, arts)
-					in.Date = true
 					cp, err := runCopy(c, userID, in)
 					if err != nil {
 						t.Fatal(err)
@@ -824,8 +844,11 @@ func TestCopy(t *testing.T) {
 					orig = setDate(t, c, userID, orig.ID, datevaluetest.YMD(1880, 0, 0), valuemark.Mark{})
 					db := dbtest.MustDB(t, c)
 					dbtest.Damage(t, db, `DELETE FROM date_values WHERE id = ?`, orig.DateValueID)
+					orig, err := sources.Get(c, orig.ID)
+					if err != nil {
+						t.Fatal(err)
+					}
 					in := allParts(orig, arts)
-					in.Date = true
 					cp, err := runCopy(c, userID, in)
 					if err != nil {
 						t.Fatal(err)
@@ -843,18 +866,13 @@ func TestCopy(t *testing.T) {
 			},
 		},
 		{
-			name: "a stored phrase over the cap is refused",
+			name: "a sent phrase over the cap is refused",
 			run: func(t *testing.T) {
 				c, userID, orig, arts := seedObituary(t)
-				orig = setDate(t, c, userID, orig.ID, datevaluetest.YMD(1880, 0, 0), valuemark.Mark{})
 				db := dbtest.MustDB(t, c)
-				if _, err := db.Exec(`UPDATE date_values SET phrase = ? WHERE id = ?`,
-					strings.Repeat("a", datevalue.MaxPhraseBytes+1), orig.DateValueID); err != nil {
-					t.Fatal(err)
-				}
 				before := dbtest.Count(t, db, `SELECT COUNT(*) FROM sources`)
 				in := allParts(orig, arts)
-				in.Date = true
+				in.Date = datevaluetest.Phrase(strings.Repeat("a", datevalue.MaxPhraseBytes+1))
 				if _, err := runCopy(c, userID, in); !errors.Is(err, datevalue.ErrInvalid) {
 					t.Fatalf("err %v", err)
 				}
@@ -864,18 +882,94 @@ func TestCopy(t *testing.T) {
 			},
 		},
 		{
-			name: "date not chosen",
+			name: "no date sent is undated",
 			run: func(t *testing.T) {
 				c, userID, orig, arts := seedObituary(t)
 				orig = setDate(t, c, userID, orig.ID, datevaluetest.YMD(1880, 7, 4), valuemark.Mark{})
 				db := dbtest.MustDB(t, c)
 				before := dbtest.Count(t, db, `SELECT COUNT(*) FROM date_values`)
-				cp, err := runCopy(c, userID, allParts(orig, arts))
+				in := allParts(orig, arts)
+				in.Date = nil
+				cp, err := runCopy(c, userID, in)
 				if err != nil {
 					t.Fatal(err)
 				}
 				if rows := dbtest.Count(t, db, `SELECT COUNT(*) FROM date_values`); cp.Date != nil || cp.DateValueID != nil || rows != before {
 					t.Fatalf("copy %+v, date rows %d -> %d", cp.Date, before, rows)
+				}
+			},
+		},
+		{
+			name: "the sent head wins",
+			run: func(t *testing.T) {
+				c, userID, orig, arts := seedObituary(t)
+				orig = setDate(t, c, userID, orig.ID, datevaluetest.YMD(1880, 7, 4), valuemark.Mark{})
+				before := snap(t, c, orig.ID)
+				in := allParts(orig, arts)
+				in.Source.Description = "District 13"
+				in.Source.Private = true
+				in.Date = datevaluetest.YMD(1881, 0, 0)
+				cp, err := runCopy(c, userID, in)
+				if err != nil {
+					t.Fatal(err)
+				}
+				got, err := sources.Get(c, cp.ID)
+				if err != nil {
+					t.Fatal(err)
+				}
+				if got.Description != "District 13" || got.IsPublic || got.Date == nil || *got.Date.StartYear != 1881 {
+					t.Fatalf("copy %+v", got)
+				}
+				if after := snap(t, c, orig.ID); !reflect.DeepEqual(before, after) {
+					t.Fatalf("original changed\nbefore %+v\nafter  %+v", before, after)
+				}
+			},
+		},
+		{
+			name: "the sent mark reaches the date",
+			run: func(t *testing.T) {
+				c, userID, orig, arts := seedObituary(t)
+				in := allParts(orig, arts)
+				in.Date = datevaluetest.YMD(1880, 0, 0)
+				in.DateMark = valuemark.Mark{Supplied: true}
+				cp, err := runCopy(c, userID, in)
+				if err != nil {
+					t.Fatal(err)
+				}
+				if cp.Date == nil || *cp.Date.StartYear != 1880 || cp.DateMark != (valuemark.Mark{Supplied: true}) {
+					t.Fatalf("copy %+v mark %+v", cp.Date, cp.DateMark)
+				}
+			},
+		},
+		{
+			name: "a held supplied mark with no date is dropped",
+			run: func(t *testing.T) {
+				c, userID, orig, arts := seedObituary(t)
+				orig = setDate(t, c, userID, orig.ID, datevaluetest.YMD(1880, 0, 0), valuemark.Mark{Supplied: true})
+				in := allParts(orig, arts)
+				in.Date = nil
+				cp, err := runCopy(c, userID, in)
+				if err != nil {
+					t.Fatal(err)
+				}
+				if cp.Date != nil || cp.DateMark != (valuemark.Mark{}) {
+					t.Fatalf("copy %+v mark %+v", cp.Date, cp.DateMark)
+				}
+			},
+		},
+		{
+			name: "a held unknown mark with a date is dropped",
+			run: func(t *testing.T) {
+				c, userID, orig, arts := seedObituary(t)
+				orig = setDate(t, c, userID, orig.ID, nil, valuemark.Mark{Unknown: true})
+				in := allParts(orig, arts)
+				in.Date = datevaluetest.YMD(1880, 0, 0)
+				cp, err := runCopy(c, userID, in)
+				if err != nil {
+					t.Fatal(err)
+				}
+				if cp.Date == nil || *cp.Date.StartYear != 1880 || cp.DateMark != (valuemark.Mark{}) {
+					t.Fatalf("copy %+v mark %+v", cp.Date, cp.DateMark)
 				}
 			},
 		},
@@ -903,11 +997,11 @@ func TestCopy(t *testing.T) {
 					mutate func(in *CopyInput)
 					want   error
 				}{
-					{"blank title", func(in *CopyInput) { in.Title = "   " }, sources.ErrInvalid},
+					{"blank title", func(in *CopyInput) { in.Source.Title = "   " }, sources.ErrInvalid},
 					{"unknown source", func(in *CopyInput) { in.SourceID = missing }, sources.ErrNotFound},
 					{"foreign Artifact", func(in *CopyInput) { in.ArtifactIDs = [][]byte{arts[0].ID, foreign.ID} }, sources.ErrInvalid},
 					{"repeated Artifact", func(in *CopyInput) { in.ArtifactIDs = [][]byte{arts[0].ID, arts[0].ID} }, sources.ErrInvalid},
-					{"unknown type", func(in *CopyInput) { in.SourceTypeID = missing }, sources.ErrInvalid},
+					{"unknown type", func(in *CopyInput) { in.Source.SourceTypeID = missing }, sources.ErrInvalid},
 				}
 				for _, tc := range cases {
 					t.Run(tc.name, func(t *testing.T) {
@@ -1006,7 +1100,7 @@ func copyArtifactMetadata(t *testing.T, metadataTick bool) {
 
 	var changes []rowchange.Change
 	in := CopyInput{
-		SourceID: orig.ID, Title: "Copy", SourceTypeID: orig.SourceTypeID,
+		SourceID: orig.ID, Source: sources.CreateInput{Title: "Copy", SourceTypeID: orig.SourceTypeID},
 		Metadata: metadataTick, ArtifactIDs: [][]byte{arts[0].ID},
 	}
 	cp, _, err := writes.Run(c, writes.Op{Action: "copy_source", UserID: userID},

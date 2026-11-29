@@ -39,8 +39,7 @@ private struct SourceGraphFormDialogModifier: ViewModifier {
             confirmDisabled: !(model?.canSave ?? false),
             accessibilityIdentifierPrefix: "sources.graphForm",
             scrollsBody: true,
-            scrollTarget: model?.scrollTarget.map { AnyHashable($0) },
-            scrollRequest: model.map { AnyHashable($0.scrollRequest) },
+            scroll: model?.scroll,
             onConfirm: { await $0.save() },
             form: { current in
                 SourceGraphForm(model: current)
@@ -80,7 +79,6 @@ private struct SourceGraphForm: View {
         } right: {
             metadata
         }
-        .id(SourceGraphFormModel.Section.top)
     }
 
     private var metadata: some View {

@@ -36,11 +36,8 @@ final class SourceGraphFormModel {
     var nameError: String?
     var saveError: String?
     private(set) var isSaving = false
-    /// The section the scrolling body is asked to scroll to: where the form
-    /// opened (nil at the top), then the top when a Save stops with a message.
-    private(set) var scrollTarget: Section?
-    /// Changes each time a Save asks the body to scroll to `scrollTarget` again.
-    private(set) var scrollRequest = 0
+    /// Where the scrolling body opened, and its return to the top when a Save stops with a message.
+    private(set) var scroll: PVFormDialogScroll
     /// The graph's metadata draft and the board that edits it.
     let host: MetadataDraftHost
     let board: MetadataBoardModel
@@ -55,7 +52,7 @@ final class SourceGraphFormModel {
         self.context = context
         self.mode = mode
         self.opensAt = opensAt
-        scrollTarget = opensAt == .top ? nil : opensAt
+        scroll = PVFormDialogScroll(opensAt: opensAt == .top ? nil : AnyHashable(opensAt))
         let artifactIDs = (context.workspace?.artifacts ?? []).map(\.id)
         switch mode {
         case .create(let entries):
@@ -164,12 +161,6 @@ final class SourceGraphFormModel {
         )
     }
 
-    /// A message sits at the top of the body (the save error, the name's error): ask for it.
-    private func scrollToTop() {
-        scrollTarget = .top
-        scrollRequest += 1
-    }
-
     /// One write: the name, description, links and the metadata draft together. On success
     /// returns true for the host to close the form; on failure the form keeps every choice.
     func save() async -> Bool {
@@ -178,13 +169,13 @@ final class SourceGraphFormModel {
         nameError = nil
         if let message = board.unconfirmedInputMessage {
             saveError = message
-            scrollToTop()
+            scroll.toTop()
             return false
         }
         let name = draft.name.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !name.isEmpty else {
             nameError = L10n.string(L10n.Sources.graphFormNameRequired)
-            scrollToTop()
+            scroll.toTop()
             return false
         }
         guard canSave else { return false }
@@ -231,7 +222,7 @@ final class SourceGraphFormModel {
             if board.showRefusal(error) { return false }
             let message = L10n.Sources.graphFormSaveErrorMessage(L10n.Errors.message(for: error))
             saveError = message
-            scrollToTop()
+            scroll.toTop()
             // Any refusal of an edit: read the engine's locks again and keep the refusal in view.
             if let graph, graph.hasArtifact {
                 await loadKeptLinks()

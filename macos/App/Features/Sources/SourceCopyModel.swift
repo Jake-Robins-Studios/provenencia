@@ -1,21 +1,27 @@
 import Foundation
 import Observation
 
-/// What the Copy Source form lets the researcher choose. One value, so "did
-/// anything change" is one comparison against the prefill.
-struct SourceCopyChoices: Equatable {
+/// What the Copy Source form lets the researcher choose: the Source fields, which of the original's
+/// metadata and credibility come over, and which Artifacts are left out.
+struct SourceCopyChoices {
     var draft: SourcesModel.Draft
-    var includeDate = true
-    var includeDescription = true
     var includeMetadata = true
     var includeCredibility = true
     var excludedArtifactIDs: Set<String> = []
+
+    /// The same choices when the same head would be sent (so More options, or a trailing space, is no
+    /// change) and the same parts are kept.
+    func hasSameChoices(as other: SourceCopyChoices) -> Bool {
+        draft.sent == other.draft.sent
+            && includeMetadata == other.includeMetadata
+            && includeCredibility == other.includeCredibility
+            && excludedArtifactIDs == other.excludedArtifactIDs
+    }
 }
 
-/// State of the Copy Source form: prefill from the original, which parts the
-/// original has, what the researcher kept, and the copy itself. Both hosts (the
-/// Source page and, later, the Sources list) present the same model through
-/// `View.sourceCopyDialog`.
+/// State of the Copy Source form: the Source fields filled from the original when it opens, which parts
+/// the original has, what the researcher kept, and the copy itself. Both hosts (the Source page and the
+/// Sources list) present the same model through `View.sourceCopyDialog`.
 @MainActor
 @Observable
 final class SourceCopyModel {
@@ -26,6 +32,8 @@ final class SourceCopyModel {
     var typeError: String?
     var copyError: String?
     private(set) var isSaving = false
+    /// The body's return to the top when a refused copy shows its Callout there.
+    private(set) var scroll = PVFormDialogScroll()
 
     private let session: WorkspaceSession
     private let userID: String
@@ -52,7 +60,10 @@ final class SourceCopyModel {
             draft: SourcesModel.Draft(
                 sourceTypeID: original.sourceTypeID,
                 title: L10n.Sources.copySourceTitlePrefill(original.title),
-                description: ""
+                description: original.description,
+                date: original.date.map(DateValueDraft.init(from:)) ?? .empty(),
+                isPrivate: !original.isPublic,
+                dateMark: original.dateMark
             )
         )
         self.prefill = prefill
@@ -76,16 +87,6 @@ final class SourceCopyModel {
     /// A value wins: a failed refetch keeps the stale parts and stays `.ready`.
     var loadState: PVFormLoadState { workspaceHandle.read.formLoadState }
 
-    /// The original's date as a row says it; nil when undated.
-    var dateLine: String? { SourceDateText.line(workspace?.source.date) }
-
-    var dateAvailable: Bool { dateLine != nil }
-
-    var descriptionAvailable: Bool {
-        guard let workspace else { return false }
-        return !workspace.source.description.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-    }
-
     var metadataAvailable: Bool {
         guard let workspace else { return false }
         return !workspace.metadata.isEmpty
@@ -106,7 +107,7 @@ final class SourceCopyModel {
         loadState == .ready && !isSaving && choices.draft.validation.isValid
     }
 
-    var isDirty: Bool { choices != prefill }
+    var isDirty: Bool { !choices.hasSameChoices(as: prefill) }
 
     // MARK: Actions
 
@@ -132,18 +133,16 @@ final class SourceCopyModel {
                 projectDir: session.projectKey.projectDir,
                 userID: userID,
                 sourceID: original.id,
-                title: choices.draft.trimmedTitle,
-                sourceTypeID: choices.draft.sourceTypeID,
-                copyDescription: choices.includeDescription && descriptionAvailable,
+                fields: choices.draft.sent,
                 copyMetadata: choices.includeMetadata && metadataAvailable,
                 copyCredibility: choices.includeCredibility && credibilityAvailable,
-                copyDate: choices.includeDate && dateAvailable,
                 artifactIDs: artifactIDsToCopy
             )
             session.apply(effects, .createdSource(copy))
             return copy
         } catch {
             copyError = L10n.Errors.message(for: error)
+            scroll.toTop()
             return nil
         }
     }
