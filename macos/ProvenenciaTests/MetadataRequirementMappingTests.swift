@@ -128,7 +128,7 @@ struct MetadataRequirementMappingTests {
         #expect(entry(.needed).boardChainHint == nil)
         #expect(entry(.needed, met: true, alternatives: [pages]).boardChainHint == nil)
         #expect(entry(.used).boardChainHint == nil)
-        #expect(entry(.needed, value: "x", alternatives: [pages]).boardChainHint == nil)
+        #expect(entry(.needed, alternatives: [pages], value: "x").boardChainHint == nil)
         #expect(entry(nil).boardChainHint == nil)
     }
 }
