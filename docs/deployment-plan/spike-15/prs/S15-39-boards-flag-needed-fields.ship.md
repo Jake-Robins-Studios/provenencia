@@ -1,7 +1,7 @@
 # Ship log — S15-39 Metadata boards flag needed fields
 
 **Plan:** [`S15-39-boards-flag-needed-fields.md`](S15-39-boards-flag-needed-fields.md) · **Branch:** `s15-39-boards-flag-needed-fields` · **PR:** #1035
-**State:** fixing 7
+**State:** ready (user to check the legend and marks)
 
 ## Round 0 — implement
 Base `04eb65e`. Head `f9b516c`. Gate PASS (orchestrator's run). Report deviations: `MetadataDraftHost.annotate` also a settable property (the Artifact sheet's owner closure reads its own `created`); `MetadataBoardLabel` takes a private `MetadataBoardMark`; `draftBoardAnnotator` is `@MainActor` (data-race warning); `SourcePageContext.draftParents` new; `dotTopOffset` -2pt unverified; `PVHelpIconTests` pins only the 20pt dot square; kit list in `macos/App/DesignSystem/README.md`. Manual check not run.
@@ -158,6 +158,9 @@ Do:
 - **Docs.** The map rule at line 107 ends: "… no board draws a hover-only `.help` on a mark (user, 2026-11-28). S15-39's status dots are plain marks with no hover, click or focus; a legend under "Suggested by this type" says what each means (user, 2026-11-29). Binds S15-39, S15-73." Delete `docs/ideas/board-status-dots-keyboard.md` and its `docs/ideas/README.md` entry: nothing on the dots is hover-only now. The plan's Landed note says D-11 and AC-3.4 changed (user, 2026-11-29): four plain marks (required, possibly required, covered, optional) with no tooltip, and the legend. The DesignSystem README's StatusDot row lists the four styles.
 Check: `git grep -n "metadataNeededTip\|metadataUsedDot\|metadataNeededDot\|\.help(mark" macos` prints nothing; `git grep -n "board-status-dots-keyboard" docs` prints only this ship log; scripts/check-pr.sh PASS. Manual (user): every board with a marked suggestion shows the one-line legend under "Suggested by this type", and a board with none shows no legend; a needed field the Source answers shows the green dot with its check; the dots show no tooltip; Tab goes from input to input.
 
+## Round 7 — fix
+Head `878b557`. Gate PASS (orchestrator's run). F-12 done: the four kinds (`MetadataBoardMarkKind`), `PVStatusDot.covered`, plain hidden dots, `MetadataBoardLegend` under "Suggested by this type", and the new copy, with the old strings deleted; the map rule rewritten; the idea file deleted. The orchestrator read the diff against the fix plan: it matches. Deviation: `MetadataBoardLabel` lost its `accessibilityIdentifier` parameter, which only the dot's identifier read. Manual (user): the legend on marked boards only, the green check, no tooltip, Tab from input to input.
+
 ## Cost
 Plan: 7,693 words (check-plan-docs info line).
 
@@ -177,4 +180,5 @@ Plan: 7,693 words (check-plan-docs info line).
 | 4 | implementer fix | sonnet | 77k |
 | 5 | implementer fix | sonnet | 83k |
 | 6 | implementer fix | sonnet | 73k |
-| | **Total** | | **1,300k** |
+| 7 | implementer fix | sonnet | 116k |
+| | **Total** | | **1,416k** |
