@@ -416,8 +416,8 @@ func normalizeDraftTx(tx *sql.Tx, d Draft) (Draft, error) {
 // and the layout is over.Layout in over's order, then the rows of base.Layout
 // that over does not list, in base order, so a draft never undoes a dismiss by
 // omission. A nil over is base as is. It is pure: no catalog, no normalization,
-// no check; normalizeDraftTx checks a draft first. Apply writes through it, and
-// the draft board reads through it.
+// no check; normalizeDraftTx checks a draft first (OverlayTx does). Apply writes
+// through it, and the draft board reads through it.
 func Overlay(base Draft, over *Draft) Draft {
 	if over == nil {
 		return base
@@ -439,6 +439,22 @@ func Overlay(base Draft, over *Draft) Draft {
 	return Draft{Values: slices.Clone(over.Values), Layout: layout}
 }
 
+// OverlayTx is the one "lay a draft over a base": over checked and normalized
+// as Apply would (normalizeDraftTx), then laid over base (Overlay). A nil over
+// is base. Apply writes through it, the draft board reads through it, and Copy
+// Source lays the sheet's draft over the original's metadata through it, so the
+// read, the save and the copy compose alike.
+func OverlayTx(tx *sql.Tx, base Draft, over *Draft) (Draft, error) {
+	if over == nil {
+		return base, nil
+	}
+	normalized, err := normalizeDraftTx(tx, *over)
+	if err != nil {
+		return Draft{}, err
+	}
+	return Overlay(base, &normalized), nil
+}
+
 // apply checks the whole draft before it writes anything (normalizeDraftTx),
 // then writes the difference between what the owner holds and Overlay of the
 // draft over it: the value changes (deletes in field-id order, then inserts and
@@ -454,11 +470,10 @@ func apply(tx *database.Tx, userID []byte, st *store, owner Owner, have stored, 
 	if err := requireOwner(tx.Tx, st, owner); err != nil {
 		return nil, err
 	}
-	normalized, err := normalizeDraftTx(tx.Tx, d)
+	target, err := OverlayTx(tx.Tx, Draft{Values: inputsOf(have.values), Layout: have.layout}, &d)
 	if err != nil {
 		return nil, err
 	}
-	target := Overlay(Draft{Values: inputsOf(have.values), Layout: have.layout}, &normalized)
 
 	haveValue := make(map[string]Row, len(have.values))
 	for _, r := range have.values {
@@ -924,54 +939,55 @@ type DraftBoard struct {
 // ListDraftWorkspace is the board a sheet shows for an owner it is editing or
 // creating: the type's suggestions, then the fields its formats head there,
 // each annotated against the values the draft would leave (the owner's stored
-// ones with b.Draft laid over them by Overlay, normalized as Apply would) and
+// ones with b.Draft laid over them by OverlayTx, normalized as Apply would) and
 // against what the owner's ancestors and the Source's date hold, as the saved
 // board is after Apply saves that draft. A new owner (Parents) holds nothing
 // until the draft; an existing owner (Owner) holds what is stored. The entries
-// carry the draft's values.
+// carry the draft's values. It returns the Board, not only its entries, because
+// a Source's board carries the date's annotation.
 //
 // A level that has no level above it, parents that do not match its ups, a
 // parent or an owner that does not exist, parents of different Sources, an
 // owner with parents, or an owner whose level is not Level is ErrInvalid. A
 // draft Apply would refuse is refused as Apply refuses it.
-func ListDraftWorkspace(c *database.Catalog, b DraftBoard) ([]WorkspaceEntry, error) {
+func ListDraftWorkspace(c *database.Catalog, b DraftBoard) (Board, error) {
 	st, ok := stores[b.Level]
-	if !ok || len(st.ups) == 0 {
-		return nil, ErrInvalid
+	if !ok || (b.Owner == nil && len(st.ups) == 0) {
+		return Board{}, ErrInvalid
 	}
 	parents := b.Parents
 	if b.Owner != nil {
 		if len(parents) != 0 || b.Owner.Level != b.Level {
-			return nil, ErrInvalid
+			return Board{}, ErrInvalid
 		}
 		if _, err := storeFor(*b.Owner); err != nil {
-			return nil, err
+			return Board{}, err
 		}
 	} else {
 		if len(parents) != len(st.ups) {
-			return nil, ErrInvalid
+			return Board{}, ErrInvalid
 		}
 		seenLevel := make(map[vocabkey.Level]struct{}, len(parents))
 		for _, p := range parents {
 			if _, err := storeFor(p); err != nil {
-				return nil, err
+				return Board{}, err
 			}
 			if !slices.Contains(st.ups, p.Level) {
-				return nil, ErrInvalid
+				return Board{}, ErrInvalid
 			}
 			if _, dup := seenLevel[p.Level]; dup {
-				return nil, ErrInvalid
+				return Board{}, ErrInvalid
 			}
 			seenLevel[p.Level] = struct{}{}
 		}
 	}
 	db, err := c.DB()
 	if err != nil {
-		return nil, err
+		return Board{}, err
 	}
 	tx, err := db.Begin()
 	if err != nil {
-		return nil, err
+		return Board{}, err
 	}
 	defer func() { _ = tx.Rollback() }()
 
@@ -980,16 +996,16 @@ func ListDraftWorkspace(c *database.Catalog, b DraftBoard) ([]WorkspaceEntry, er
 	if b.Owner != nil {
 		read, err := readAbove(tx, []Owner{*b.Owner})
 		if err != nil {
-			return nil, err
+			return Board{}, err
 		}
 		board = read[b.Owner.key()]
 		if held, err = ReadDraftTx(tx, *b.Owner); err != nil {
-			return nil, err
+			return Board{}, err
 		}
 	} else {
 		read, err := readAbove(tx, parents)
 		if err != nil {
-			return nil, err
+			return Board{}, err
 		}
 		// The new owner has no row: its up columns would name its parents.
 		board = ownerAbove{
@@ -1001,26 +1017,21 @@ func ListDraftWorkspace(c *database.Catalog, b DraftBoard) ([]WorkspaceEntry, er
 			if i == 0 {
 				board.typeID, board.sourceID = a.typeID, a.sourceID
 			} else if !bytes.Equal(a.sourceID, board.sourceID) {
-				return nil, ErrInvalid
+				return Board{}, ErrInvalid
 			}
 			board.upIDs[p.Level] = p.ID
 		}
 	}
-	var over *Draft
-	if b.Draft != nil {
-		normalized, err := normalizeDraftTx(tx, *b.Draft)
-		if err != nil {
-			return nil, err
-		}
-		over = &normalized
+	laid, err := OverlayTx(tx, held, b.Draft)
+	if err != nil {
+		return Board{}, err
 	}
-	laid := Overlay(held, over)
 	board.draft = &laid
 	boards, err := buildBoards(tx, []ownerAbove{board})
 	if err != nil {
-		return nil, err
+		return Board{}, err
 	}
-	return boards[0].Entries, nil
+	return boards[0], nil
 }
 
 // typeLevel keys what is read once per Source type and level.

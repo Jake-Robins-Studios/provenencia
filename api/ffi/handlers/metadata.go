@@ -298,11 +298,11 @@ func GetDraftMetadataBoard(in []byte) ([]byte, error) {
 	board.Draft = draft
 	var out *engine.GetDraftMetadataBoardResponse
 	err = withProjectCatalog(req.GetProjectDir(), func(c *database.Catalog) error {
-		entries, err := sourcemetadata.ListDraftWorkspace(c, board)
+		got, err := sourcemetadata.ListDraftWorkspace(c, board)
 		if err != nil {
 			return err
 		}
-		out = &engine.GetDraftMetadataBoardResponse{Entries: metadataEntriesProto(entries)}
+		out = &engine.GetDraftMetadataBoardResponse{Entries: metadataEntriesProto(got.Entries)}
 		return nil
 	})
 	if err != nil {

@@ -3672,11 +3672,11 @@ func TestListDraftWorkspaceInherited(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, level := range []vocabkey.Level{vocabkey.LevelArtifact, vocabkey.LevelGraph} {
-		entries, err := ListDraftWorkspace(c, DraftBoard{Level: level, Parents: []Owner{sourceOwner(src.ID)}})
+		board, err := ListDraftWorkspace(c, DraftBoard{Level: level, Parents: []Owner{sourceOwner(src.ID)}})
 		if err != nil {
 			t.Fatal(err)
 		}
-		e, ok := entryOf(entries, "provider")
+		e, ok := entryOf(board.Entries, "provider")
 		if !ok || e.Value != nil || e.Inherited == nil || e.Inherited.ValueText != "Ancestry" || !e.StaysWithoutValue {
 			t.Fatalf("%s draft provider = %+v, %v", level, e, ok)
 		}
@@ -3890,10 +3890,11 @@ func TestListDraftWorkspaceParents(t *testing.T) {
 	t.Run("AC-3.1 a Citation's draft equals the saved board of one holding nothing", func(t *testing.T) {
 		saved := boardOf(t, c, cit).Entries
 		for _, parents := range [][]Owner{{g, a}, {a, g}} {
-			got, err := ListDraftWorkspace(c, DraftBoard{Level: vocabkey.LevelCitation, Parents: parents})
+			board, err := ListDraftWorkspace(c, DraftBoard{Level: vocabkey.LevelCitation, Parents: parents})
 			if err != nil {
 				t.Fatal(err)
 			}
+			got := board.Entries
 			if len(got) != len(saved) {
 				t.Fatalf("%d draft entries, want %d", len(got), len(saved))
 			}
@@ -3920,10 +3921,11 @@ func TestListDraftWorkspaceParents(t *testing.T) {
 			t.Fatal(err)
 		}
 		for _, level := range []vocabkey.Level{vocabkey.LevelArtifact, vocabkey.LevelGraph} {
-			got, err := ListDraftWorkspace(c, DraftBoard{Level: level, Parents: []Owner{srcOwner}})
+			board, err := ListDraftWorkspace(c, DraftBoard{Level: level, Parents: []Owner{srcOwner}})
 			if err != nil {
 				t.Fatal(err)
 			}
+			got := board.Entries
 			if e, ok := entryOf(got, "line-number"); !ok || (e.Inherited == nil || e.Inherited.ValueText != "14" || e.Inherited.Owner.Level != vocabkey.LevelSource) {
 				t.Errorf("%s draft line-number inherited %+v, want 14 from the Source", level, e.Inherited)
 			}
@@ -4137,11 +4139,11 @@ func TestListDraftWorkspaceDraft(t *testing.T) {
 	page := seededField(t, c, "page")
 	read := func(t *testing.T, d *Draft) []WorkspaceEntry {
 		t.Helper()
-		got, err := ListDraftWorkspace(c, DraftBoard{Level: vocabkey.LevelCitation, Parents: parents, Draft: d})
+		board, err := ListDraftWorkspace(c, DraftBoard{Level: vocabkey.LevelCitation, Parents: parents, Draft: d})
 		if err != nil {
 			t.Fatal(err)
 		}
-		return got
+		return board.Entries
 	}
 
 	t.Run("AC-1.1 a typed Pages meets Page", func(t *testing.T) {
@@ -4199,7 +4201,6 @@ func TestListDraftWorkspaceDraft(t *testing.T) {
 		}{
 			{"owner with parents", DraftBoard{Level: vocabkey.LevelCitation, Owner: &citOwner, Parents: parents}},
 			{"owner level differs", DraftBoard{Level: vocabkey.LevelGraph, Owner: &citOwner}},
-			{"owner at source", DraftBoard{Level: vocabkey.LevelSource, Owner: &Owner{Level: vocabkey.LevelSource, ID: src.ID}}},
 			{"missing owner", DraftBoard{Level: vocabkey.LevelCitation, Owner: &missing}},
 			{"no owner and no parents", DraftBoard{Level: vocabkey.LevelCitation, Draft: &Draft{}}},
 			{"repeated value id", DraftBoard{Level: vocabkey.LevelCitation, Parents: parents, Draft: dup}},
@@ -4229,11 +4230,11 @@ func TestListDraftWorkspaceOwner(t *testing.T) {
 	}
 	read := func(t *testing.T, d *Draft) []WorkspaceEntry {
 		t.Helper()
-		got, err := ListDraftWorkspace(c, DraftBoard{Level: owner.Level, Owner: &owner, Draft: d})
+		board, err := ListDraftWorkspace(c, DraftBoard{Level: owner.Level, Owner: &owner, Draft: d})
 		if err != nil {
 			t.Fatal(err)
 		}
-		return got
+		return board.Entries
 	}
 
 	t.Run("AC-1.2 no draft is the saved board", func(t *testing.T) {
@@ -4259,10 +4260,11 @@ func TestListDraftWorkspaceOwner(t *testing.T) {
 		if _, _, err := runSetOwner(c, userID, marked, Input{FieldID: pages.ID, ValueText: "3", Mark: valuemark.Mark{Supplied: true}}); err != nil {
 			t.Fatal(err)
 		}
-		got, err := ListDraftWorkspace(c, DraftBoard{Level: marked.Level, Owner: &marked})
+		board, err := ListDraftWorkspace(c, DraftBoard{Level: marked.Level, Owner: &marked})
 		if err != nil {
 			t.Fatal(err)
 		}
+		got := board.Entries
 		v, ok := entryOf(got, "volume")
 		if !ok || v.Value == nil || v.Value.Mark != (valuemark.Mark{Unknown: true}) {
 			t.Fatalf("volume = %+v, %v", v.Value, ok)
@@ -4349,17 +4351,25 @@ func TestDraftBoardMatchesApply(t *testing.T) {
 		t.Run(ty.Key, func(t *testing.T) {
 			src := newSource(t, c, userID, ty.ID, "A "+ty.Label)
 			artifact, graph, cit := newCitationOwners(t, c, userID, src)
-			for _, owner := range []Owner{artifact, graph, cit} {
+			for _, owner := range []Owner{sourceOwner(src.ID), artifact, graph, cit} {
 				for pass, flip := range []bool{false, true} {
 					plain, err := ListDraftWorkspace(c, DraftBoard{Level: owner.Level, Owner: &owner})
 					if err != nil {
 						t.Fatal(err)
 					}
-					draft := fullDraft(plain, []string{"x", "y"}[pass], flip)
+					saved, err := ListWorkspace(c, owner)
+					if err != nil {
+						t.Fatal(err)
+					}
+					if !reflect.DeepEqual(boardView(plain.Entries), boardView(saved)) {
+						t.Fatalf("%s pass %d: draft board without a draft %+v\nsaved board %+v", owner.Level, pass, boardView(plain.Entries), boardView(saved))
+					}
+					draft := fullDraft(plain.Entries, []string{"x", "y"}[pass], flip)
 					if len(draft.Values) == 0 || len(draft.Layout) == 0 {
 						t.Fatalf("%s pass %d: empty draft", owner.Level, pass)
 					}
-					got, gotErr := ListDraftWorkspace(c, DraftBoard{Level: owner.Level, Owner: &owner, Draft: &draft})
+					board, gotErr := ListDraftWorkspace(c, DraftBoard{Level: owner.Level, Owner: &owner, Draft: &draft})
+					got := board.Entries
 					_, applyErr := runApplyOwner(c, userID, owner, draft)
 					if (gotErr == nil) != (applyErr == nil) {
 						t.Fatalf("%s pass %d: draft read error %v, apply error %v", owner.Level, pass, gotErr, applyErr)
@@ -4367,7 +4377,7 @@ func TestDraftBoardMatchesApply(t *testing.T) {
 					if applyErr != nil {
 						continue
 					}
-					saved, err := ListWorkspace(c, owner)
+					saved, err = ListWorkspace(c, owner)
 					if err != nil {
 						t.Fatal(err)
 					}
