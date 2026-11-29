@@ -1,0 +1,89 @@
+import Foundation
+import Testing
+@testable import Provenencia
+
+/// What a board entry's citation requirement maps to, and the mark and dismiss rules over it.
+@Suite
+struct MetadataRequirementMappingTests {
+    private func wireEntry(_ requirement: Provenencia_Engine_V1_CitationRequirement?) -> Provenencia_Engine_V1_MetadataWorkspaceEntry {
+        Provenencia_Engine_V1_MetadataWorkspaceEntry.with {
+            $0.field = Provenencia_Engine_V1_MetadataField.with {
+                $0.id = "jurisdiction"
+                $0.key = "jurisdiction"
+                $0.label = "Jurisdiction"
+                $0.dataType = "text"
+            }
+            if let requirement { $0.requirement = requirement }
+        }
+    }
+
+    @Test func mapsTheRequirement() throws {
+        let alternatives = [
+            Provenencia_Engine_V1_CitationRequirementOption.with {
+                $0.level = "source"
+                $0.field = Provenencia_Engine_V1_MetadataField.with {
+                    $0.id = "author"
+                    $0.key = "author"
+                    $0.label = "Author"
+                    $0.dataType = "text"
+                }
+            },
+            Provenencia_Engine_V1_CitationRequirementOption.with {
+                $0.level = "source"
+                $0.builtin = "date"
+            },
+        ]
+        let needed = GoStore.mapMetadataEntry(wireEntry(.with {
+            $0.need = .needed
+            $0.metElsewhere = true
+            $0.alternatives = alternatives
+        }))
+        let requirement = try #require(needed.requirement)
+        #expect(requirement.need == .needed)
+        #expect(requirement.metElsewhere)
+        #expect(requirement.alternatives.count == 2)
+        #expect(requirement.alternatives[0].field?.id == "author")
+        #expect(requirement.alternatives[0].level == .source)
+        #expect(requirement.alternatives[0].builtin == nil)
+        #expect(requirement.alternatives[1].field == nil)
+        #expect(requirement.alternatives[1].builtin == .sourceDate)
+        #expect(requirement.alternatives[1].level == .source)
+
+        let used = GoStore.mapMetadataEntry(wireEntry(.with { $0.need = .used }))
+        #expect(used.requirement == CatalogCitationRequirement(need: .used, metElsewhere: false, alternatives: []))
+
+        #expect(GoStore.mapMetadataEntry(wireEntry(nil)).requirement == nil)
+        #expect(GoStore.mapMetadataEntry(wireEntry(.with { $0.need = .unspecified })).requirement == nil)
+        #expect(GoStore.mapMetadataEntry(wireEntry(.with { $0.need = .UNRECOGNIZED(9) })).requirement == nil)
+
+        // The preview's missing chains map their options through the same function.
+        let option = GoStore.mapCitationOption(alternatives[0])
+        #expect(option == requirement.alternatives[0])
+        #expect(GoStore.mapCitationOption(.with { $0.level = "nowhere"; $0.builtin = "date" }) == nil)
+        #expect(requirement.alternatives == alternatives.compactMap(GoStore.mapCitationOption))
+    }
+
+    @Test func markFollowsTheRequirement() {
+        func requirement(_ need: CitationNeed, met: Bool = false) -> CatalogCitationRequirement {
+            CatalogCitationRequirement(need: need, metElsewhere: met, alternatives: [])
+        }
+        let field = catalogMetadataField("jurisdiction", label: "Jurisdiction")
+        func entry(_ need: CitationNeed?, met: Bool = false, value: String = "") -> CatalogMetadataEntry {
+            catalogMetadataEntry(
+                field, value, suggested: true, requirement: need.map { requirement($0, met: met) }
+            )
+        }
+        #expect(entry(.needed).citationMark == .needed)
+        #expect(entry(.needed, met: true).citationMark == .used)
+        #expect(entry(.needed, value: "Calder County").citationMark == nil)
+        #expect(entry(.used).citationMark == .used)
+        #expect(entry(.used, value: "x").citationMark == nil)
+        #expect(entry(nil).citationMark == nil)
+
+        #expect(!entry(.needed).isDismissible)
+        #expect(!entry(.needed, met: true).isDismissible)
+        #expect(entry(.used).isDismissible)
+        #expect(!entry(.used, value: "x").isDismissible)
+        #expect(entry(nil).isDismissible)
+    }
+}

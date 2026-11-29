@@ -884,18 +884,7 @@ struct GoStore: GenealogyStore {
         return CatalogCitationPreview(
             render: Self.mapCitationRender(resp.render),
             missing: resp.missing.map { chain in
-                chain.options.compactMap { opt -> CatalogCitationOption? in
-                    var level: Level?
-                    if !opt.level.isEmpty {
-                        guard let known = Level(rawValue: opt.level) else { return nil }
-                        level = known
-                    }
-                    return CatalogCitationOption(
-                        level: level,
-                        field: opt.hasField ? Self.mapMetadataField(opt.field) : nil,
-                        builtin: CitationBuiltin(rawValue: "\(opt.level).\(opt.builtin)")
-                    )
-                }
+                chain.options.compactMap(Self.mapCitationOption)
             },
             diagnostics: Self.mapCitationDiagnostics(resp.diagnostics)
         )
@@ -2927,7 +2916,7 @@ struct GoStore: GenealogyStore {
         return wire
     }
 
-    private static func mapMetadataEntry(_ e: Provenencia_Engine_V1_MetadataWorkspaceEntry) -> CatalogMetadataEntry {
+    static func mapMetadataEntry(_ e: Provenencia_Engine_V1_MetadataWorkspaceEntry) -> CatalogMetadataEntry {
         CatalogMetadataEntry(
             field: Self.mapMetadataField(e.field),
             valueText: e.valueText,
@@ -2937,7 +2926,38 @@ struct GoStore: GenealogyStore {
             openHref: e.openHref,
             inherited: e.hasInherited ? Self.mapInheritedMetadataValue(e.inherited) : nil,
             staysWithoutValue: e.staysWithoutValue,
-            mark: e.hasMark ? CatalogValueMark(wire: e.mark) : nil
+            mark: e.hasMark ? CatalogValueMark(wire: e.mark) : nil,
+            requirement: e.hasRequirement ? Self.mapCitationRequirement(e.requirement) : nil
+        )
+    }
+
+    /// The wire requirement; nil for a need of none or one this build does not know. An alternative at a
+    /// level this build does not know is dropped.
+    static func mapCitationRequirement(_ r: Provenencia_Engine_V1_CitationRequirement) -> CatalogCitationRequirement? {
+        let need: CitationNeed
+        switch r.need {
+        case .needed: need = .needed
+        case .used: need = .used
+        case .unspecified, .UNRECOGNIZED: return nil
+        }
+        return CatalogCitationRequirement(
+            need: need,
+            metElsewhere: r.metElsewhere,
+            alternatives: r.alternatives.compactMap(Self.mapCitationOption)
+        )
+    }
+
+    /// One option of a chain: a field, or a built-in at a level. Nil for a level this build does not know.
+    static func mapCitationOption(_ opt: Provenencia_Engine_V1_CitationRequirementOption) -> CatalogCitationOption? {
+        var level: Level?
+        if !opt.level.isEmpty {
+            guard let known = Level(rawValue: opt.level) else { return nil }
+            level = known
+        }
+        return CatalogCitationOption(
+            level: level,
+            field: opt.hasField ? Self.mapMetadataField(opt.field) : nil,
+            builtin: CitationBuiltin(rawValue: "\(opt.level).\(opt.builtin)")
         )
     }
 

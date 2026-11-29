@@ -56,6 +56,22 @@ enum CitationBuiltin: String, CaseIterable, Sendable {
     case citationLabel = "citation.label"
 }
 
+/// How much a citation format wants a field's value. Mirrors the wire `CitationNeed`
+/// (`UNSPECIFIED`, an unknown case, is no requirement), mapped by `switch`.
+enum CitationNeed: Sendable, Equatable {
+    /// Outside every group: an empty value leaves a hole in the citation.
+    case needed
+    /// Inside a group, or in a chain that always has a value.
+    case used
+}
+
+/// What a board row says about its field's need: `.needed` flags it, `.used` marks it quietly.
+/// A row with a value, or a field no format reads, has none (`CatalogCitationRequirement.mark`).
+enum CitationMark: Sendable, Equatable {
+    case needed
+    case used
+}
+
 /// How long a format the editor accepts, as the researcher counts it: Unicode
 /// scalars, which `String.unicodeScalars.count` gives and Go counts as code
 /// points. Mirrors `citationformat.MaxFormatChars`; `TestSwiftVocabularyMatchesGo`
