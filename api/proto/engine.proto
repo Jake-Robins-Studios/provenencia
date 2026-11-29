@@ -719,8 +719,8 @@ message SetSourceDateRequest {
   string user_id = 2;
   string source_id = 3;
   DateValueInput date = 4; // absent or blank kind clears
-  // Absent is no mark, and clears a stored one. Unknown needs no date;
-  // supplied needs one.
+  // Absent is no mark, and clears a stored one. The store settles it against
+  // the date (valuemark.Settle).
   ValueMark mark = 5;
 }
 
