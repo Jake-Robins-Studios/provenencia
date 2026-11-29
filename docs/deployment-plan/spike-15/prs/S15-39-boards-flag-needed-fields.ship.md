@@ -1,7 +1,7 @@
 # Ship log — S15-39 Metadata boards flag needed fields
 
 **Plan:** [`S15-39-boards-flag-needed-fields.md`](S15-39-boards-flag-needed-fields.md) · **Branch:** `s15-39-boards-flag-needed-fields` · **PR:** #1035
-**State:** fixing 6
+**State:** ready (user to recheck the dot's hover and Tab)
 
 ## Round 0 — implement
 Base `04eb65e`. Head `f9b516c`. Gate PASS (orchestrator's run). Report deviations: `MetadataDraftHost.annotate` also a settable property (the Artifact sheet's owner closure reads its own `created`); `MetadataBoardLabel` takes a private `MetadataBoardMark`; `draftBoardAnnotator` is `@MainActor` (data-race warning); `SourcePageContext.draftParents` new; `dotTopOffset` -2pt unverified; `PVHelpIconTests` pins only the 20pt dot square; kit list in `macos/App/DesignSystem/README.md`. Manual check not run.
@@ -138,6 +138,9 @@ Files: `macos/App/Features/MetadataBoard/MetadataBoardView.swift` (`MetadataBoar
 Do: move `.help(mark.help)` from before `.accessibilityElement()` to after `.accessibilityIdentifier(…)` and before `.padding(.leading, …)`, so the modifiers read: `PVStatusDot` → `.frame(20×20)` → `.contentShape(Rectangle())` → `.accessibilityElement()` → `.accessibilityLabel` → `.accessibilityAddTraits(.isImage)` → `.accessibilityIdentifier` → `.help(mark.help)` → `.padding(.leading, -…/2)`. Update the comment above it to say why `.help` is outermost. Nothing else changes: no focusable, no tap, no card, frame and placement as F-10.
 Check: scripts/check-pr.sh PASS. Manual (user): hovering anywhere on a dot's 20pt square shows its tooltip; Tab skips the dots.
 
+## Round 6 — fix
+Head `1e117d2`. Gate PASS (orchestrator's run). F-11 done: `.help(mark.help)` now follows `.accessibilityIdentifier(…)`, before the leading padding. Manual (user): hover anywhere on the dot's square shows its tooltip; Tab skips the dots.
+
 ## Cost
 Plan: 7,693 words (check-plan-docs info line).
 
@@ -156,4 +159,5 @@ Plan: 7,693 words (check-plan-docs info line).
 | 3 | implementer fix | sonnet | 100k |
 | 4 | implementer fix | sonnet | 77k |
 | 5 | implementer fix | sonnet | 83k |
-| | **Total** | | **1,227k** |
+| 6 | implementer fix | sonnet | 73k |
+| | **Total** | | **1,300k** |
