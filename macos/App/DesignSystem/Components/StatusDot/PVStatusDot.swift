@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// A small status mark: a solid dot, a ring, or a quiet dot. Says nothing by itself; wrap it in
-/// `PVHelpIcon(dot:label:help:)` so it explains itself from the keyboard and on hover. The colours
+/// A small status mark: a solid dot, a ring, or a quiet dot. Says nothing by itself; the caller
+/// gives it a `.help`, a VoiceOver label and a frame, and it is no Tab stop (S15-39). The colours
 /// are a caller's tokens, so a later status reuses it.
 struct PVStatusDot: View {
     enum Style: Equatable {

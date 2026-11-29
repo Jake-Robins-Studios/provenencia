@@ -702,6 +702,8 @@ private struct MetadataBoardMark {
 /// Label column used by metadata saved / suggestion rows.
 private struct MetadataBoardLabel: View {
     static let width: CGFloat = 132
+    /// The status dot's square: the drawn dot and its tooltip's area.
+    private static let dotSquare: CGFloat = 20
     let text: String
     /// Leading inset so suggestion labels align with saved-row labels.
     var leadingInset: CGFloat = 0
@@ -742,14 +744,22 @@ private struct MetadataBoardLabel: View {
     private func dot(xHeight: CGFloat) -> some View {
         Group {
             if let mark {
-                PVHelpIcon(dot: mark.style, label: mark.label, help: mark.help)
-                    .offset(x: -MetadataBoardSuggestionCardMetrics.horizontalPadding / 2)
+                // An informational mark: a native tooltip over the whole square, no Tab stop, no
+                // card. The inset is layout padding, so the tooltip's frame is the drawn dot's.
+                PVStatusDot(style: mark.style)
+                    .frame(width: Self.dotSquare, height: Self.dotSquare)
+                    .contentShape(Rectangle())
+                    .help(mark.help)
+                    .accessibilityElement()
+                    .accessibilityLabel(mark.label)
+                    .accessibilityAddTraits(.isImage)
                     .accessibilityIdentifier("\(accessibilityIdentifier).\(mark.identifierSuffix)")
+                    .padding(.leading, -MetadataBoardSuggestionCardMetrics.horizontalPadding / 2)
             } else {
                 Color.clear
             }
         }
-        .frame(width: leadingInset)
+        .frame(width: leadingInset, alignment: .leading)
         .alignmentGuide(.firstTextBaseline) { d in d[VerticalAlignment.center] + xHeight / 2 }
     }
 }
