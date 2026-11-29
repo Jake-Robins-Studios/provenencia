@@ -14,7 +14,6 @@ import (
 	"github.com/Jake-Robins-Studios/provenencia/core/database/sourcemetadata"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/sources"
 	"github.com/Jake-Robins-Studios/provenencia/core/datevalue"
-	"github.com/Jake-Robins-Studios/provenencia/core/valuemark"
 	"github.com/Jake-Robins-Studios/provenencia/core/vocabkey"
 	"github.com/google/uuid"
 	"google.golang.org/protobuf/proto"
@@ -1425,11 +1424,15 @@ func TestSetSourceDate(t *testing.T) {
 			t.Fatalf("repeat err=%v effects %+v", err, resp.Effects)
 		}
 
-		if _, err = set(t, dir, userID, id, pointDate(1890, 0, 0), unknown); !errors.Is(err, valuemark.ErrInvalid) {
+		// A date with unknown settles to a plain date.
+		if resp, err = set(t, dir, userID, id, pointDate(1890, 0, 0), unknown); err != nil {
 			t.Fatalf("date with unknown: %v", err)
 		}
-		if ws, _ := read(t); ws.GetDate().GetStartYear() != 1880 || !ws.GetDateMark().GetSupplied() {
-			t.Fatalf("stored changed: %+v", ws)
+		if resp.Source.GetDate().GetStartYear() != 1890 || resp.Source.GetDateMark() != nil {
+			t.Fatalf("date with unknown settled to %+v", resp.Source)
+		}
+		if resp, err = set(t, dir, userID, id, pointDate(1880, 0, 0), supplied); err != nil || !resp.Source.GetDateMark().GetSupplied() {
+			t.Fatalf("supplied again: %v, %+v", err, resp.Source)
 		}
 
 		// No mark over a supplied date clears the mark and keeps the date.

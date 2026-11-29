@@ -1717,21 +1717,51 @@ func TestApply(t *testing.T) {
 			},
 		},
 		{
-			name: "a draft with a refused mark names its field and writes nothing",
+			name: "a draft settles each mark against its text",
 			run: func(t *testing.T) {
 				c, userID, src, _, _, f1, f2 := applyWorld(t)
-				_, err := runApply(c, userID, src.ID, Draft{Values: []Input{
+				o := newLevelOwner(t, c, userID, src, vocabkey.LevelArtifact)
+				apply := func(d Draft) ([]rowchange.Change, error) {
+					var changes []rowchange.Change
+					_, err := writes.RunChanges(c, writes.Op{Action: "update_metadata", UserID: userID},
+						func(tx *database.Tx) ([]rowchange.Change, error) {
+							var err error
+							changes, err = Apply(tx, userID, o, d)
+							return changes, err
+						})
+					return changes, err
+				}
+				if _, err := apply(Draft{Values: []Input{
 					{FieldID: f1.ID, ValueText: "ok"},
 					{FieldID: f2.ID, ValueText: "text", Mark: valuemark.Mark{Unknown: true}},
-				}})
-				if !errors.Is(err, valuemark.ErrInvalid) {
-					t.Fatalf("got %v", err)
+				}}); err != nil {
+					t.Fatal(err)
 				}
-				if got := errParams(t, err); !slices.Equal(got, []string{database.UUIDString(f2.ID)}) {
-					t.Fatalf("params %v", got)
+				got := readOwnerDraft(t, c, o)
+				if len(got.Values) != 2 {
+					t.Fatalf("draft %+v", got.Values)
 				}
-				if n := countRows(t, c, "source_metadata"); n != 0 {
-					t.Fatalf("wrote %d rows", n)
+				for _, v := range got.Values {
+					if v.Mark != (valuemark.Mark{}) || v.ValueText == "" {
+						t.Fatalf("stored %+v, want text and no mark", v)
+					}
+				}
+				d := Draft{Values: []Input{
+					{FieldID: f1.ID, Mark: valuemark.Mark{Unknown: true}},
+					{FieldID: f2.ID, ValueText: "text"},
+				}}
+				changes, err := apply(d)
+				if err != nil {
+					t.Fatal(err)
+				}
+				if len(changes) != 1 || changes[0].Action != rowchange.ActionUpdate {
+					t.Fatalf("changes %+v", changes)
+				}
+				if got := readOwnerDraft(t, c, o); got.Values[0].Mark != (valuemark.Mark{Unknown: true}) || got.Values[0].ValueText != "" {
+					t.Fatalf("f1 %+v, want unknown", got.Values[0])
+				}
+				if changes, err := apply(d); err != nil || len(changes) != 0 {
+					t.Fatalf("repeat = %v, %d changes", err, len(changes))
 				}
 			},
 		},
@@ -2565,30 +2595,47 @@ func TestValueMarks(t *testing.T) {
 				}
 			})
 
-			// Refused marks name the field and write nothing; an empty value
-			// with no mark is still the old refusal.
-			refused := []struct {
+			// Each mark settles against its text; an empty value with no mark is
+			// still refused, and so is supplied with blank text (it settles to
+			// no mark, then the blank value is refused).
+			settled := []struct {
 				name     string
 				in       Input
-				wantMark bool
+				wantText string
+				wantMark valuemark.Mark
 			}{
-				{"unknown with text", Input{FieldID: f2.ID, ValueText: "Topeka", Mark: unknown}, true},
-				{"both marks", Input{FieldID: f2.ID, Mark: valuemark.Mark{Unknown: true, Supplied: true}}, true},
-				{"supplied with blank text", Input{FieldID: f2.ID, ValueText: "  ", Mark: supplied}, true},
-				{"empty with no mark", Input{FieldID: f2.ID}, false},
+				{"unknown with text", Input{FieldID: f2.ID, ValueText: "Topeka", Mark: unknown}, "Topeka", valuemark.Mark{}},
+				{"both marks, no text", Input{FieldID: f2.ID, Mark: valuemark.Mark{Unknown: true, Supplied: true}}, "", unknown},
+				{"both marks, text", Input{FieldID: f2.ID, ValueText: "Topeka", Mark: valuemark.Mark{Unknown: true, Supplied: true}}, "Topeka", supplied},
+			}
+			for _, tt := range settled {
+				t.Run("settled: "+tt.name, func(t *testing.T) {
+					row, _, err := o.set(tt.in)
+					if err != nil || row.ValueText != tt.wantText || row.Mark != tt.wantMark {
+						t.Fatalf("set %+v = %+v, %v", tt.in, row, err)
+					}
+					textNull, u, sp, n := o.stored(f2.ID)
+					if n != 1 || textNull != (tt.wantText == "") || (u == 1) != tt.wantMark.Unknown || (sp == 1) != tt.wantMark.Supplied {
+						t.Fatalf("stored null=%v %d %d (%d rows)", textNull, u, sp, n)
+					}
+					o.clear(f2.ID)
+				})
+			}
+			refused := []struct {
+				name string
+				in   Input
+			}{
+				{"supplied with blank text", Input{FieldID: f2.ID, ValueText: "  ", Mark: supplied}},
+				{"empty with no mark", Input{FieldID: f2.ID}},
 			}
 			for _, tt := range refused {
 				t.Run("refused: "+tt.name, func(t *testing.T) {
 					_, changes, err := o.set(tt.in)
-					if tt.wantMark {
-						if !errors.Is(err, valuemark.ErrInvalid) || len(changes) != 0 {
-							t.Fatalf("set %+v = %v", tt.in, err)
-						}
-						if got := errParams(t, err); !slices.Equal(got, []string{database.UUIDString(f2.ID)}) {
-							t.Fatalf("params %v", got)
-						}
-					} else if !errors.Is(err, ErrInvalid) || errors.Is(err, valuemark.ErrInvalid) {
+					if !errors.Is(err, ErrInvalid) || len(changes) != 0 {
 						t.Fatalf("set %+v = %v, want ErrInvalid", tt.in, err)
+					}
+					if got := errParams(t, err); !slices.Equal(got, []string{database.UUIDString(f2.ID)}) {
+						t.Fatalf("params %v", got)
 					}
 					if _, _, _, n := o.stored(f2.ID); n != 0 {
 						t.Fatalf("refused set wrote a row")
@@ -3952,10 +3999,9 @@ func TestNormalizeDraftTx(t *testing.T) {
 			wantParams: []string{database.UUIDString(link.ID)},
 		},
 		{
-			name:       "unknown with text",
-			draft:      Draft{Values: []Input{{FieldID: doc.ID, ValueText: "x", Mark: valuemark.Mark{Unknown: true}}}},
-			wantErr:    valuemark.ErrInvalid,
-			wantParams: []string{database.UUIDString(doc.ID)},
+			name:  "unknown with text settles to the text, unmarked",
+			draft: Draft{Values: []Input{{FieldID: doc.ID, ValueText: "x", Mark: valuemark.Mark{Unknown: true}}}},
+			want:  Draft{Values: []Input{{FieldID: doc.ID, ValueText: "x"}}},
 		},
 	}
 	for _, tc := range tests {

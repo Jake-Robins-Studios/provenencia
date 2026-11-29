@@ -285,18 +285,17 @@ func SetCover(tx *database.Tx, userID, sourceID []byte, mode string, primaryArti
 // SetDate gives the Source a date, edits the one it has in place (its id stays),
 // or clears it when date is nil, releasing the date_values row. mark is the
 // date's unknown or supplied fact: unknown goes with no date, supplied with a
-// date, and no mark is a date typed as the record gives it. A write without a
-// mark clears the stored one. The same date and mark return the Source and no
-// changes. An invalid date is datevalue.ErrInvalid and a bad mark is
-// valuemark.ErrInvalid; nothing is written.
+// date, and no mark is a date typed as the record gives it. The mark is settled
+// against the date (valuemark.Settle): unknown with a date is a plain date, and
+// supplied with none is no mark. A write without a mark clears the stored one.
+// The same date and mark return the Source and no changes. An invalid date is
+// datevalue.ErrInvalid; nothing is written.
 func SetDate(tx *database.Tx, userID, sourceID []byte, date *datevalue.Value, mark valuemark.Mark) (Source, []rowchange.Change, error) {
 	prev, err := loadForWrite(tx, userID, sourceID)
 	if err != nil {
 		return Source{}, nil, err
 	}
-	if err := valuemark.Validate(mark, date != nil); err != nil {
-		return Source{}, nil, err
-	}
+	mark = valuemark.Settle(mark, date != nil)
 	// held is the date row the Source owns; a stored id with no row is none.
 	var held []byte
 	if prev.Date != nil {

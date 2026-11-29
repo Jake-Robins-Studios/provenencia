@@ -1465,30 +1465,31 @@ func TestSourceDateMarks(t *testing.T) {
 			t.Fatalf("a %+v b %+v err=%v", a, b, err)
 		}
 	})
-	t.Run("a bad mark is refused and writes nothing", func(t *testing.T) {
-		s := mkSource(t, "Refused")
-		if _, err := runSetDate(c, userID, s.ID, datevaluetest.YMD(1880, 0, 0), supplied); err != nil {
-			t.Fatal(err)
-		}
+	t.Run("a mark is settled against the date", func(t *testing.T) {
 		for name, tc := range map[string]struct {
 			date *datevalue.Value
 			mark valuemark.Mark
+			want valuemark.Mark
+			year bool
 		}{
-			"date with unknown":     {datevaluetest.YMD(1890, 0, 0), unknown},
-			"no date with supplied": {nil, supplied},
-			"both facts":            {nil, valuemark.Mark{Unknown: true, Supplied: true}},
+			"date with unknown":     {datevaluetest.YMD(1890, 0, 0), unknown, valuemark.Mark{}, true},
+			"no date with supplied": {nil, supplied, valuemark.Mark{}, false},
+			"no date with both":     {nil, valuemark.Mark{Unknown: true, Supplied: true}, unknown, false},
 		} {
+			s := mkSource(t, "Settled "+name)
+			if _, err := runSetDate(c, userID, s.ID, datevaluetest.YMD(1880, 0, 0), supplied); err != nil {
+				t.Fatal(err)
+			}
 			rev := dbtest.Count(t, dbtest.MustDB(t, c), `SELECT COALESCE(MAX(revision), 0) FROM audit_transactions`)
-			_, err := runSetDate(c, userID, s.ID, tc.date, tc.mark)
-			if !errors.Is(err, valuemark.ErrInvalid) {
+			if _, err := runSetDate(c, userID, s.ID, tc.date, tc.mark); err != nil {
 				t.Fatalf("%s: err %v", name, err)
 			}
 			read, err := Get(c, s.ID)
-			if err != nil || read.Date == nil || *read.Date.StartYear != 1880 || read.DateMark != supplied {
+			if err != nil || read.DateMark != tc.want || (read.Date != nil) != tc.year || (tc.year && *read.Date.StartYear != 1890) {
 				t.Fatalf("%s: stored %+v err=%v", name, read, err)
 			}
-			if dbtest.Count(t, dbtest.MustDB(t, c), `SELECT COALESCE(MAX(revision), 0) FROM audit_transactions`) != rev {
-				t.Fatalf("%s: wrote a revision", name)
+			if dbtest.Count(t, dbtest.MustDB(t, c), `SELECT COALESCE(MAX(revision), 0) FROM audit_transactions`) != rev+1 {
+				t.Fatalf("%s: want one revision", name)
 			}
 		}
 	})

@@ -15,7 +15,6 @@ import (
 	"github.com/Jake-Robins-Studios/provenencia/core/database"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/dbtest"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/sourcemetadata"
-	"github.com/Jake-Robins-Studios/provenencia/core/valuemark"
 	"google.golang.org/protobuf/proto"
 )
 
@@ -183,10 +182,10 @@ func TestMetadataValueMarks(t *testing.T) {
 					t.Fatalf("supplied = %+v, %v", got, err)
 				}
 			}},
-		{"unknown with text is refused, naming the field", &engine.SetMetadataRequest{ValueText: "Topeka", Mark: &engine.ValueMark{Unknown: true}},
+		{"unknown with text stores the text unmarked", &engine.SetMetadataRequest{ValueText: "Topeka", Mark: &engine.ValueMark{Unknown: true}},
 			func(t *testing.T, got *engine.MetadataWorkspaceEntry, err error) {
-				if !errors.Is(err, valuemark.ErrInvalid) || !slices.Equal(errParams(t, err), []string{m.suggested}) {
-					t.Fatalf("unknown with text = %v, params %v", err, errParams(t, err))
+				if err != nil || got.GetValueText() != "Topeka" || got.GetMark() != nil {
+					t.Fatalf("unknown with text = %+v, %v", got, err)
 				}
 			}},
 	}
@@ -848,4 +847,58 @@ func TestSetMetadataReportsInheritedValues(t *testing.T) {
 	if got := reads(m.artifact); len(got) != 0 {
 		t.Fatalf("an Artifact write reports %v, want no inherited_values", got)
 	}
+}
+
+// TestMetadataDraftMarks saves an Artifact sheet's draft over stored marks, as
+// Swift does once it sends back each mark it read.
+func TestMetadataDraftMarks(t *testing.T) {
+	m := newMetadataOwners(t)
+	provider := m.suggested
+	setMetadata := func(text string, mark *engine.ValueMark) {
+		t.Helper()
+		mustRPC(t, SetMetadata, &engine.SetMetadataRequest{
+			ProjectDir: m.dir, UserId: m.userID, Owner: m.artifact, FieldId: provider, ValueText: text, Mark: mark,
+		}, &engine.SetMetadataResponse{})
+	}
+	update := func(label string, draft *engine.MetadataDraft) []*engine.MetadataWorkspaceEntry {
+		t.Helper()
+		var out engine.UpdateArtifactResponse
+		mustRPC(t, UpdateArtifact, &engine.UpdateArtifactRequest{
+			ProjectDir: m.dir, UserId: m.userID, ArtifactId: m.page1, Label: label, Metadata: draft,
+		}, &out)
+		return out.GetMetadata()
+	}
+
+	t.Run("an unknown value saved back with its mark stays unknown", func(t *testing.T) {
+		setMetadata("", &engine.ValueMark{Unknown: true})
+		got := metadataByField(update("Front", &engine.MetadataDraft{
+			Values: []*engine.MetadataValue{{FieldId: provider, Mark: &engine.ValueMark{Unknown: true}}},
+		}), provider)
+		if !got.GetHasValue() || got.GetValueText() != "" || !got.GetMark().GetUnknown() {
+			t.Fatalf("provider = %+v", got)
+		}
+	})
+
+	t.Run("a supplied value stays supplied beside a plain one", func(t *testing.T) {
+		setMetadata("Ancestry", &engine.ValueMark{Supplied: true})
+		entries := update("Front", &engine.MetadataDraft{
+			Values: []*engine.MetadataValue{
+				{FieldId: provider, ValueText: "Ancestry", Mark: &engine.ValueMark{Supplied: true}},
+				{FieldId: m.extra, ValueText: "12"},
+			},
+		})
+		p, roll := metadataByField(entries, provider), metadataByField(entries, m.extra)
+		if p.GetValueText() != "Ancestry" || !p.GetMark().GetSupplied() || roll.GetValueText() != "12" || roll.GetMark() != nil {
+			t.Fatalf("provider = %+v, line = %+v", p, roll)
+		}
+	})
+
+	t.Run("an unknown mark with text settles to the text, unmarked", func(t *testing.T) {
+		got := metadataByField(update("Front", &engine.MetadataDraft{
+			Values: []*engine.MetadataValue{{FieldId: provider, ValueText: "FamilySearch", Mark: &engine.ValueMark{Unknown: true}}},
+		}), provider)
+		if got.GetValueText() != "FamilySearch" || got.GetMark() != nil {
+			t.Fatalf("provider = %+v", got)
+		}
+	})
 }
