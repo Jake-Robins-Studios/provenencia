@@ -5934,8 +5934,8 @@ enum L10n {
         static func copySourceLoadErrorMessage(_ error: String) -> String {
             return L10n.format(LocalizedStringResource(
                 "sources.copy.loadErrorMessage",
-                defaultValue: "Title and type are kept. Try reading them again. %@",
-                comment: "Copy Source load error message; argument is the error text"
+                defaultValue: "Your entries are kept. Try reading them again. %@",
+                comment: "Copy Source load error message; the sheet's fields survive a failed read of the parts; argument is the error text"
             ), error)
         }
 

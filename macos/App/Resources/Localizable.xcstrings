@@ -6489,13 +6489,13 @@
       }
     },
     "sources.copy.loadErrorMessage": {
-      "comment": "Copy Source load error message; argument is the error text",
+      "comment": "Copy Source load error message; the sheet's fields survive a failed read of the parts; argument is the error text",
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Title and type are kept. Try reading them again. %@"
+            "value": "Your entries are kept. Try reading them again. %@"
           }
         }
       }
