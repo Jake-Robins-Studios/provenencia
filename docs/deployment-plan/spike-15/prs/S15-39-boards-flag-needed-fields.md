@@ -32,7 +32,7 @@
 
 - `MetadataDraftHost.annotate` is a settable property, not an init parameter (D-10): the Artifact sheet's owner closure reads the sheet's own `created`, which cannot be captured before the sheet is built, so every sheet and test assigns it once after building the host (round 1).
 - `PVHelpIcon` takes `label` and `help` as `PVCopy` in both inits, not D-11's `help: String` (user, 2026-11-29, round 1), as `PVIconButton` does.
-- A draft board's `set` builds the change on copies and assigns it once the read returns (round 1), so a suggestion row keeps its typed text while it is read; `CoreInvokeError.refusedMetadataFieldID` and `isMetadataRefusal` are the one reading of a `sourcemetadata.invalid` refusal.
+- A draft board's `set` builds the change on copies and assigns it once the read returns (round 1), so a suggestion row keeps its typed text while it is read, a refusal of its value rethrows whatever wrote meanwhile, and a `set` that another write overlapped ends with one read of the current draft; `CoreInvokeError.refusedMetadataFieldID` and `isMetadataRefusal` are the one reading of a `sourcemetadata.invalid` refusal.
 - `MetadataBoardLabel` takes one private `MetadataBoardMark` (the dot's style, label, help, identifier suffix and chain hint, built from the entry by `MetadataBoardMark(entry:)`) in place of `mark` and `requirement` as two parameters (§ 6 macOS).
 - `GenealogyStore.draftBoardAnnotator` is `@MainActor` (its closure captures the `@MainActor` owner closure).
 - `SourcePageContext.draftParents` (STEP-5) holds the `[source]` parents both Add forms and the sheets' re-reads share.

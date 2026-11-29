@@ -113,14 +113,20 @@ final class MetadataDraftHost: MetadataBoardHost {
         let epoch = saves
         var reply: [CatalogMetadataEntry]?
         do {
-            reply = try await annotate?(Self.draft(entries: rows, dismissed: dismissedRows, opened: opened))
+            reply = try await currentReply(token, Self.draft(entries: rows, dismissed: dismissedRows, opened: opened))
         } catch {
-            if epoch == saves, token == generation, Self.refusesValue(error, fieldID: fieldID) { throw error }
+            // A refusal of this value rethrows whatever wrote meanwhile, so a refused value never enters.
+            if epoch == saves, Self.refusesValue(error, fieldID: fieldID) { throw error }
         }
         guard epoch == saves else { return (entries, .empty) }
         // Entries may have changed during the read (a reorder, a stale write): lay the change over them.
         _ = applySet(&entries, &dismissed, fieldID: fieldID, valueText: valueText, mark: mark)
-        if token == generation, let reply { copyRequirements(reply) }
+        if let reply {
+            copyRequirements(reply)
+        } else if token != generation {
+            // Another write ran during the read: the final requirements come from a read of what the board shows.
+            try? await reread(bumpGeneration(), draft)
+        }
         return (entries, .empty)
     }
 
@@ -135,7 +141,7 @@ final class MetadataDraftHost: MetadataBoardHost {
             entries.remove(at: index)
         }
         let token = bumpGeneration()
-        try? await reread(token)
+        try? await reread(token, draft)
         return (entries, .empty)
     }
 
@@ -147,7 +153,7 @@ final class MetadataDraftHost: MetadataBoardHost {
         entries.remove(at: index)
         dismissed.append(fieldID)
         let token = bumpGeneration()
-        try? await reread(token)
+        try? await reread(token, draft)
         return (entries, .empty)
     }
 
@@ -182,14 +188,19 @@ final class MetadataDraftHost: MetadataBoardHost {
         return generation
     }
 
-    /// Re-reads the requirements against the draft and copies each onto the row of the same field.
+    /// Re-reads the requirements against `draft` and copies each onto the row of the same field.
     /// Rows, order, values and `inherited` stay the draft's. A reply that returns after a newer write or
     /// a `markSaved` is dropped. Throws the read's failure for a current read.
-    private func reread(_ token: Int) async throws {
-        guard let annotate else { return }
+    private func reread(_ token: Int, _ draft: CatalogMetadataDraft?) async throws {
+        if let reply = try await currentReply(token, draft) { copyRequirements(reply) }
+    }
+
+    /// The engine's board for `draft`, or nil when there is nothing to read or a newer write or a
+    /// `markSaved` came first.
+    private func currentReply(_ token: Int, _ draft: CatalogMetadataDraft?) async throws -> [CatalogMetadataEntry]? {
+        guard let annotate else { return nil }
         let reply = try await annotate(draft)
-        guard token == generation else { return }
-        copyRequirements(reply)
+        return token == generation ? reply : nil
     }
 
     private func copyRequirements(_ reply: [CatalogMetadataEntry]) {

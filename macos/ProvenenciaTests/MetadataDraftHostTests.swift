@@ -529,10 +529,11 @@ struct MetadataDraftHostTests {
     }
 
     @Test func theLaterOfTwoOverlappingWritesWins() async throws {
-        let (host, probe) = pageHost(reply: { call, _ in
-            [catalogMetadataEntry(
+        let (host, probe) = pageHost(reply: { _, draft in
+            let met = draft?.values.contains { $0.fieldID == "pages" } ?? false
+            return [catalogMetadataEntry(
                 catalogMetadataField("page", label: "Page"), suggested: true,
-                requirement: CatalogCitationRequirement(need: .needed, metElsewhere: call == 1, alternatives: [])
+                requirement: CatalogCitationRequirement(need: .needed, metElsewhere: met, alternatives: [])
             )]
         })
         let board = MetadataBoardModel(host: host)
@@ -545,9 +546,46 @@ struct MetadataDraftHostTests {
         _ = await board.add(fieldID: "film", valueText: "7")
         #expect(host.entries.first { $0.field.id == "page" }?.requirement?.metElsewhere == false)
 
+        // The earlier read's reply is dropped, and the last read covers both values.
         probe.hold.release()
         await first.value
-        #expect(host.entries.first { $0.field.id == "page" }?.requirement?.metElsewhere == false)
+        #expect(host.entries.first { $0.field.id == "page" }?.requirement?.metElsewhere == true)
+    }
+
+    @Test func anOverlappingWriteReadsTheEarlierValue() async throws {
+        let (host, probe) = pageHost()
+        let board = MetadataBoardModel(host: host)
+        probe.hold.isOn = true
+        board.drafts["pages"] = "112"
+        let first = Task { await board.save(fieldID: "pages") }
+        await probe.hold.untilSuspended(1)
+        probe.hold.isOn = false
+        _ = await board.add(fieldID: "film", valueText: "7")
+        probe.hold.release()
+        await first.value
+        #expect(host.entries.first { $0.field.id == "pages" }?.valueText == "112")
+        #expect(host.entries.first { $0.field.id == "page" }?.requirement?.metElsewhere == true)
+
+        // A refused value never enters, whatever wrote while it was read.
+        let (refusing, refusingProbe) = pageHost(reply: { _, draft in
+            if draft?.values.contains(where: { $0.fieldID == "url" }) == true {
+                throw catalogMetadataRefusal(params: ["url"])
+            }
+            return []
+        })
+        refusing.entries.append(catalogMetadataEntry(url, suggested: true, order: 2))
+        refusing.markSaved(refusing.entries)
+        let refusedBoard = MetadataBoardModel(host: refusing)
+        refusingProbe.hold.isOn = true
+        refusedBoard.drafts["url"] = "not a link"
+        let refused = Task { await refusedBoard.save(fieldID: "url") }
+        await refusingProbe.hold.untilSuspended(1)
+        refusingProbe.hold.isOn = false
+        _ = await refusedBoard.add(fieldID: "film", valueText: "7")
+        refusingProbe.hold.release()
+        await refused.value
+        #expect(refusing.draft?.values.contains { $0.fieldID == "url" } == false)
+        #expect(refusedBoard.suggested.contains { $0.field.id == "url" })
     }
 
     @Test func aSuggestionStaysOnTheBoardWhileItsValueIsReRead() async throws {
