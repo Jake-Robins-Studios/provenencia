@@ -168,10 +168,12 @@ Draw from the existing frames. Frames with an a / b pair are drawn at **Regular*
 | D21-1a / 1b | MM-1, MM-6, MM-W1 | The census Source page with no Jurisdiction: all three Artifact rows marked "Missing for citation: Jurisdiction". Image 1: the mark, four values, "+1 more"; image 2: the mark, one value; Page 13: the mark alone. 1b at Wide |
 | D21-2 | MM-4 | The same page after "Calder County" is saved in the Source's Jurisdiction: no mark on any row |
 | D21-3 | MM-1, MM-4 | The Kansas Reports page: Smith v. Calder unmarked (Pages answers Page); Doe v. Ashby marked "Missing for citation: Page" |
-| D21-4 | MM-2 | The voters list page at Regular: Ward 3 marked "Missing for citation: Jurisdiction, Election, Repository", truncated at the column's end; the same row at Wide, whole |
-| D21-5 | MM-3 | Doe v. Ashby's mark clicked: the Artifact sheet open, scrolled to Copy details, Page flagged with "Or fill in Pages" (S15-D20) |
+| D21-4 | MM-2 | The voters list page at Regular: Ward 3 marked "Missing for citation: Jurisdiction, Election, Repository" at Regular. If it fits the 320pt column, also draw the same row for a researcher's own type that flags "Jurisdiction, Election, Repository, Enumeration district", truncated with "…" at the column's end |
+| D21-5 | MM-3 | Doe v. Ashby's mark clicked: the Artifact sheet open, scrolled to Copy details. Copy the sheet from S15-D20's frame `d20-6` on page *Artifacts* unchanged; only its data differs: Page shows the board's ring dot and "Or fill in Pages" |
 | D21-6a / 6b | MM-5, MM-W1 | The census page's Evidence graphs section with no Jurisdiction: the Household of Ada Robins card marked, then its one value. 6b at Wide |
 | D21-7 | MM-7 | D21-1a with keyboard focus on image 1's mark (focus ring) |
+
+Frames without a / b are Regular only: nothing moves at Wide (MM-W1). Hover and pressed are the kit Button's own states; draw none. The mark looks the same whether a field is Required or Possibly required on its board (MM-1: one mark per row).
 
 ---
 

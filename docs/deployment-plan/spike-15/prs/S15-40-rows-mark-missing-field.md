@@ -47,7 +47,7 @@ Every metadata board flags an empty field its citation needs (S15-39), but a boa
 | AC-1.3 | Court report Source "Kansas Reports, vol. 12" with Published in "Kansas Reports"; Artifact "Smith v. Calder" holds Pages "112–118", "Doe v. Ashby" holds nothing | Smith v. Calder: no mark. Doe v. Ashby: "Missing for citation: Page" (MM-1, MM-4) |
 | AC-1.4 | AC-1.3; click Doe v. Ashby's mark | The Artifact sheet opens scrolled to Copy details; type "112" in Page, row ✓, Save → the row has no mark (MM-3, MM-4) |
 | AC-1.5 | AC-1.1; click the graph row's mark | The graph form opens at its metadata (MM-5) |
-| AC-1.6 | Voters list Source holding nothing, Artifact "Ward 3" | "Missing for citation: Jurisdiction, Election, Repository", one line, truncated at Regular with the whole text on hover; whole at Wide (MM-2, MM-W1) |
+| AC-1.6 | Voters list Source holding nothing, Artifact "Ward 3" | "Missing for citation: Jurisdiction, Election, Repository" on one line; narrow the window until the column cuts it: it ends in "…" and hover shows the whole text (MM-2, MM-W1) |
 | AC-1.7 | A Source of type Photograph (needs nothing) with Artifacts | No mark on any row |
 
 **US-2.** As a keyboard or VoiceOver user, the mark says what is missing and where it goes.
@@ -76,6 +76,7 @@ Every metadata board flags an empty field its citation needs (S15-39), but a boa
 | The list-below hint and Move to Source | S15-66 |
 | A mark on the Sources list, the Person page's Sources section or the composer | not planned (brief § 2.2) |
 | Focusing the flagged field when the sheet opens; a "marked only" filter; a count in the section header | not planned (brief § 2.2) |
+| A UI test of the mark; a different mark for Possibly required | not planned (one mark per row, MM-1) |
 | Skipping a field the Source's own board also flags | not planned (user, 2026-11-29: every flagged board marks its row) |
 
 ## 4. Current state
@@ -87,7 +88,7 @@ Every metadata board flags an empty field its citation needs (S15-39), but a boa
 | Column | `macos/App/Features/Sources/MetadataDetailsColumn.swift` `MetadataDetailsColumn`, `shown(_:)`, `onMore` | One view for an Artifact row and a graph row: the first four rows with a value and "+n more", which calls `onMore`. Draws nothing inside its fixed-width frame when no row has a value. Reads no requirement |
 | Artifact row | `macos/App/Features/Sources/SourcePageArtifactRow.swift` `SourcePageArtifactRow` | Passes `model.metadataRows(for: owner)` and `onMore: { model.artifacts.openSheet(artifactID:at: .copyDetails) }` |
 | Graph row | `macos/App/Features/Sources/SourcePageGraphsView.swift` `SourcePageGraphRow` | Passes the graph's rows and `onMore: { model.graphs.openEdit(id:at: .metadata) }` |
-| Rows | `macos/App/Platform/GenealogyStore.swift` `CatalogSourceWorkspace.metadataRows(for:)`; `api/ffi/handlers/sources.go` `GetSourceWorkspace` | Each Artifact's and graph's whole board (suggested empty entries included), every entry mapped with its `requirement` by `GoStore.mapMetadataEntry` |
+| Rows | `macos/App/Platform/GenealogyStore.swift` `CatalogSourceWorkspace.metadataRows(for:)` (optional; the rows call `SourcePageModel.metadataRows(for:)`, which unwraps it to `[]`); `api/ffi/handlers/sources.go` `GetSourceWorkspace` | Each Artifact's and graph's whole board (suggested empty entries included), every entry mapped with its `requirement` by `GoStore.mapMetadataEntry` |
 | Refresh | `core/database/effects/registry.go` `source_metadata` → `ReadInheritedValues`; `docs/catalog-caches.md` (the Source page's workspace revalidates on `inherited_values`); `SourcePageContext.applySavedMetadata` (`.wroteMetadataBoard`) | A Source value write re-reads the workspace, so every Artifact's and graph's annotation follows; a sheet's Save replaces its owner's rows with the reply's |
 | Openers | `macos/App/Features/Sources/SourceArtifactsSection.swift` `openSheet(artifactID:at:)`; `SourceGraphsSection.swift` `openEdit(id:at:)` | Open the sheet at `.copyDetails` / `.metadata`; do nothing while a sheet is open |
 | Copy | `macos/App/Platform/L10n.swift` `L10n.Sources.metadataDetailsMore`, `metadataDetailsMoreLabel`; `L10n.DesignSystem.spokenJoin(_:)` | No missing-field copy. `spokenJoin` joins parts with "%1$@, %2$@"; its comment says VoiceOver only |
@@ -102,10 +103,10 @@ Every metadata board flags an empty field its citation needs (S15-39), but a boa
 | D-1 | A row's flagged fields are its entries whose `citationMark == .needed`, in the rows' order. Swift reads nothing else: not `boardMarkKind`, alternatives, `inherited` or the Source's rows. A field the Source's board also flags marks every row below it (user, 2026-11-29) | The engine decides the need (rule "Boards flag needed fields; the engine decides the rows"); S15-39 D-3 named this filter for S15-40 | Skipping a field the Source also flags (a cross-board rule in Swift) |
 | D-2 | The rule is `MetadataDetailsColumn.missing(_:)` and the mark is drawn by `MetadataDetailsColumn`, so the Artifact row and the graph row get it with no change of their own | One view for both rows already; `shown` is the precedent | A predicate and a control in each row |
 | D-3 | The mark calls the column's existing opener. `onMore` is renamed `onOpenDetails` (two controls now call it); both callers pass the closure they pass today | One way into the sheet for both controls; the openers already guard an open sheet | A second closure parameter |
-| D-4 | The mark is the kit `PVButton` with the parameters in § 6 macOS, one line (`lineLimit(1)`, tail truncation), its whole visible text as `.help`, as the graph line does | Brief inventory; the button's fixed height holds one line | A wrapping two-line control (the kit button has a fixed height); a Badge (not an action); `PVStatusDot` (the list has no legend) |
+| D-4 | The mark is the kit `PVButton` with the parameters in § 6 macOS, one line, its whole visible text as `.help`, as the graph line does. Modifiers on the `PVButton`, in this order: `.lineLimit(1)`, `.truncationMode(.tail)` (both reach its title through the environment), `.help(…)`, `.accessibilityLabel(…)`, `.accessibilityHint(…)`, `.accessibilityIdentifier(…)` | Brief inventory; the button's fixed height holds one line | A wrapping two-line control (the kit button has a fixed height); a Badge (not an action); `PVStatusDot` (the list has no legend) |
 | D-5 | The mark reads the workspace's cached rows and nothing else: no new read, mutation or invalidation | A Source value write already revalidates the workspace through `inherited_values`, and a sheet Save patches its owner's rows (§ 4 Refresh) | A Swift-side refresh after a Source write |
-| D-6 | Names are `field.label`, joined by `L10n.DesignSystem.spokenJoin(_:)`, whose doc comment and xcstrings comment widen to "joins listed parts, read or spoken" | One localized list join for the visible and spoken text | A hard-coded `", "` in the column; a new join key |
-| D-7 | The column draws its content when `shown` or `missing` is not empty; the mark sits above the value grid and does not count against `shownCount` | Brief MM-6 | Replacing a value with the mark |
+| D-6 | Names are `field.label`, joined once in `body` as `names = L10n.DesignSystem.spokenJoin(missing.map(\.field.label)) ?? ""` (as `graphLineView` does); the title, `.help` and the spoken label all use that one string. `spokenJoin`'s comments widen to the text in § 6 Strings | One localized list join for the visible and spoken text | A hard-coded `", "` in the column; a new join key |
+| D-7 | `body` calls `content(shown:more:missing:)` when `shown` or `missing` is not empty. `content` is one `VStack(alignment: .leading, spacing: PVSpacing.space2)` holding, in order, the mark (when `missing` is not empty), the `Grid` (only when `shown` is not empty) and "+n more" (when `more > 0`); its `.accessibilityElement(children: .contain)` and `.accessibilityIdentifier(idPrefix)` stay on that `VStack`. The mark does not count against `shownCount` | Brief MM-6 | Replacing a value with the mark |
 
 **Rules this plan bends.** None. The user's 2026-11-29 answer (every flagged board marks its row, the Source's own missing field included) is written into the rule "Boards flag needed fields; the engine decides the rows" and the S15-40 scope entry at planning; the implementer edits neither.
 
@@ -143,7 +144,7 @@ At the map's Scale (60 Artifacts, boards of up to 30 entries): `missing` is one 
 - **Assumptions.** `citationMark` is nil for a value and for a field no format reads (S15-39 T-2), so a saved value never lists. A board holds one entry per field, so a name lists once.
 - **Neighbors.** Required (needed, empty, not met) → listed. Possibly required (needed, empty, alternatives, not met) → listed. Covered (needed, met by the Source or a chain option) → not listed. Optional (used, empty) → not listed. Needed with a value → not listed. No requirement → not listed (T-1).
 - **Removed inputs.** A Source value cleared → the workspace revalidates and the rows below list the field again (AC-1.2). An Artifact's own value cleared in its sheet → its Save's reply lists it again.
-- **Real data.** A temporary dump at the planning base (a seeded catalog, one Source and one Artifact per type, both holding nothing, through `sourcemetadata.ListWorkspaces`): 22 of the 29 seeded types flag 1 – 3 fields on the Artifact, and every one is a field the Source's own board also flags (Jurisdiction on census, the certificates, Case file, Record book and Statute; Author on Book; Published in on Newspaper item; Jurisdiction, Election and Repository on Voters list); Court report also flags Page, which Pages answers. 7 flag none (Border crossing, Family Bible, GEDCOM file, Map, Passenger list, Photograph, Private papers). So with the Source's needed fields filled, only Court report's Page can still mark a seeded Artifact.
+- **Real data.** Planning evidence, not a step: a temporary internal test at the planning base, not committed (in `core/database/sourcemetadata`, `seededWorld`, then per `sourcetypes.List` type `newSource` and `newLevelOwner(…, vocabkey.LevelArtifact)`, then `ListWorkspaces` over both, printing each entry with `Annotation.Need == "needed"`): 22 of the 29 seeded types flag 1 – 3 fields on the Artifact, and every one is a field the Source's own board also flags (Jurisdiction on census, the certificates, Case file, Record book and Statute; Author on Book; Published in on Newspaper item; Jurisdiction, Election and Repository on Voters list); Court report also flags Page, which Pages answers. 7 flag none (Border crossing, Family Bible, GEDCOM file, Map, Passenger list, Photograph, Private papers). So with the Source's needed fields filled, only Court report's Page can still mark a seeded Artifact.
 - **Untrusted size.** None — the rows are the engine's board read, bounded by the board.
 
 ### Schema
@@ -180,7 +181,7 @@ L10n keys *(new)*, in `L10n.Sources` beside `metadataDetailsMore`, each in `Loca
 | `sources.page.metadataMissingForCitationLabel` | "Missing for citation in %2$@: %1$@" (arguments: the names, the ART- or GPH- ref) |
 | `sources.page.metadataMissingForCitationHint` | "Opens its copy details" |
 
-Changed: `designSystem.spokenJoin`'s comment (D-6), no copy change.
+Changed, no copy change (D-6): the `comment:` of `spokenJoin(_:_:)` in `L10n.swift` and the `comment` of `designSystem.spokenJoin` in `Localizable.xcstrings` both become "Joins two listed parts, shown or spoken (a label and its detail, a title and its message, a list of names)"; the doc comment of `spokenJoin(_ parts:)` becomes "The non-empty parts as one line, shown or spoken, joined two at a time through the catalog; nil when none is left."
 
 ## 7. Steps
 
@@ -196,13 +197,13 @@ Check: T-2 passes; `python3 scripts/check-localizable-xcstrings.py` passes.
 
 **STEP-3 — Draw the mark**
 Files: `macos/App/Features/Sources/MetadataDetailsColumn.swift`, `SourcePageArtifactRow.swift`, `SourcePageGraphsView.swift`. Skill: `add-ui-component`.
-Do: § 6 macOS; D-3, D-4, D-7.
-Check: the app builds with no warning; manual check 1 – 6.
+Do: § 6 macOS; D-3, D-4, D-6, D-7. The label's `ref` is the column's `ref`.
+Check: the app builds with no warning; manual check 1 – 6. The one-line truncation (stop condition 1) is checked by manual check 4 only.
 
 **STEP-4 — Docs**
 Files: `docs/deployment-plan/spike-15/completed.md`, `deployment-plan.md` (map row status), this plan (status), `design/S15-D21-rows-mark-missing-field.md` → `design/archive/`, `design/README.md`.
-Do: per the Definition of done.
-Check: `python3 scripts/check-plan-docs.py` on the changed docs passes; links resolve.
+Do: per the Definition of done. `git mv` the brief to `design/archive/`, then repoint every link to `design/S15-D21-rows-mark-missing-field.md`: the map row and the Design track row in `deployment-plan.md`, this plan's **Brief:** line, and `design/README.md` (the row moves from Scheduled to Archived, with the Board line's text, as S15-D20's row). `completed.md`: one paragraph in the shape of S15-39's.
+Check: `python3 scripts/check-plan-docs.py` on the changed docs passes; `rg -n 'design/S15-D21' docs/` finds only `design/archive/` links.
 
 **STEP-5 — Version**
 Files: `VERSION`, `core/version.go`, `MARKETING_VERSION` in `macos/Provenencia.xcodeproj/project.pbxproj`.
@@ -217,6 +218,8 @@ Commits: one per behavior. The subject is one full imperative sentence that says
 | --- | --- | --- | --- | --- |
 | T-1 | Swift | `SourcePageModelTests.swift` `copyDetailsListMissingFields` *(new)*, a pure table beside `copyDetailsShowFourThenMore` | Entries built with `catalogMetadataEntry(…, suggested: true, requirement:)`: needed, not met, empty → listed; needed with alternatives, not met, empty → listed; needed, `metElsewhere`, empty → not; used, empty → not; needed with a value → not; no requirement, empty → not; three flagged in rows order [jurisdiction, election, repository] → that order; `shown` over the same rows plus five values → four shown, `more` 1 (the mark takes no value's place) | D-1, D-2, D-7, AC-1.1, AC-1.3, AC-1.7 |
 | T-2 | Swift | `L10nResolutionTests.swift` `missingForCitationCopy` *(new)* | `metadataMissingForCitation(names: "Jurisdiction")` → "Missing for citation: Jurisdiction"; with `spokenJoin(["Jurisdiction", "Election", "Repository"])` → "Missing for citation: Jurisdiction, Election, Repository"; `metadataMissingForCitationLabel(names: "Jurisdiction", ref: "ART-7K2QD")` → "Missing for citation in ART-7K2QD: Jurisdiction"; the hint → "Opens its copy details" | D-6, AC-1.6, AC-2.2 |
+
+No unit test reaches the view: the mark opening its sheet (AC-1.4, AC-1.5, AC-2.1) is manual checks 2, 3 and 5, over the openers `SourcePageModelTests` and `SourceGraphFormModelTests` already test with `at: .copyDetails` and `at: .metadata`; a Source value write reloading the page's workspace (AC-1.2, D-5) is `SourcePageModelTests`' existing `inherited_values` cases ("T-11: a Source's value write reports `inherited_values`…"), and the marks following it is manual check 2; the spoken text (AC-2.2) is T-2 plus manual check 5. No UI test is added.
 
 Must stay green: everything `scripts/check-pr.sh` runs. Most likely to break: `SourcePageModelTests` `copyDetailsShowFourThenMore` and the sheet-opening tests (they call the openers, not the column, so the rename does not reach them), `L10nResolutionTests`.
 
@@ -245,9 +248,9 @@ Use a new project (the seed's types). Make: Source "1880 census, Calder County" 
 1. The census Source page: every Artifact row and the graph row shows "Missing for citation: Jurisdiction"; image 1 shows four values and "+1 more"; Page 13 the mark alone (AC-1.1).
 2. Save "Calder County" in the Source's Jurisdiction: every mark goes. Trash it, confirm: every mark is back. Click the graph row's mark: the graph form opens at its metadata; Cancel (AC-1.2, AC-1.5).
 3. The Kansas Reports page: Smith v. Calder unmarked; Doe v. Ashby marked "Missing for citation: Page". Click it: the sheet opens at Copy details; type "112" in Page, row ✓, Save: no mark (AC-1.3, AC-1.4).
-4. The voters list page: Ward 3's mark truncates on one line; hover shows the whole text. The Photograph page: no mark (AC-1.6, AC-1.7).
+4. The voters list page: Ward 3's mark is one line; at the narrowest window it ends in "…" and hover shows the whole text. The Photograph page: no mark (AC-1.6, AC-1.7).
 5. Keyboard only on step 1's page: Tab to image 1's mark (focus ring), Space opens the sheet at Copy details; Escape. VoiceOver on Page 13's mark (AC-2.1, AC-2.2).
-6. Repeat steps 1 and 4 with the window at 2560pt: nothing moves; Ward 3's mark reads whole; the scroll survives a resize across 1600pt (MM-W1).
+6. Repeat steps 1 and 4 with the window at 2560pt: nothing moves; Ward 3's mark reads whole in the 440pt column; the scroll survives a resize across 1600pt (MM-W1).
 
 ## 11. Risks and stop conditions
 
