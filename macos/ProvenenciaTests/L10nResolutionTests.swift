@@ -156,13 +156,22 @@ struct L10nResolutionTests {
         }
         let folio = field("folio", "Folio")
         let pages = field("pages", "Pages")
+        #expect(L10n.Sources.metadataRequirementName(field: "Jurisdiction", kind: .required) == "Jurisdiction, required for citation")
         #expect(
-            L10n.Sources.metadataAnsweredByLevelTip(level: "Source")
-                == "Needed for the citation. The Source's value answers it."
+            L10n.Sources.metadataRequirementName(field: "Author", kind: .possiblyRequired)
+                == "Author, possibly required for citation"
         )
-        #expect(L10n.Sources.metadataRequirementName(field: "Jurisdiction", mark: .needed) == "Jurisdiction, needed for citation")
-        #expect(L10n.Sources.metadataRequirementName(field: "URL", mark: .used) == "URL, used in citation")
-        #expect(L10n.Sources.metadataRequirementName(field: "URL", mark: nil) == "URL")
+        #expect(
+            L10n.Sources.metadataRequirementName(field: "Jurisdiction", kind: .covered)
+                == "Jurisdiction, required for citation, covered"
+        )
+        #expect(L10n.Sources.metadataRequirementName(field: "URL", kind: .optional) == "URL, optional, used in citation")
+        #expect(L10n.Sources.metadataRequirementName(field: "URL", kind: nil) == "URL")
+        #expect(L10n.string(L10n.Sources.metadataMarkRequired) == "Required")
+        #expect(L10n.string(L10n.Sources.metadataMarkPossiblyRequired) == "Possibly required")
+        #expect(L10n.string(L10n.Sources.metadataMarkCovered) == "Covered")
+        #expect(L10n.string(L10n.Sources.metadataMarkOptional) == "Optional")
+        #expect(L10n.Sources.metadataMarksLegend("Required, Optional") == "Marks: Required, Optional")
         #expect(
             L10n.Sources.metadataNeededAlternatives(L10n.CitationFormats.optionNames([folio, pages]))
                 == "Or fill in Folio, or Pages"

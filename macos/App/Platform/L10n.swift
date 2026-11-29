@@ -6114,24 +6114,6 @@ enum L10n {
             comment: "VoiceOver hint on the pencil of a metadata row that shows an inherited value"
         )
 
-        static let metadataNeededDot = LocalizedStringResource(
-            "sources.page.metadataNeededDot",
-            defaultValue: "Needed for citation",
-            comment: "Accessibility label of the status dot on an empty metadata row its Source type's citation formats need"
-        )
-
-        static let metadataUsedDot = LocalizedStringResource(
-            "sources.page.metadataUsedDot",
-            defaultValue: "Used in citation",
-            comment: "Accessibility label of the quiet status dot on an empty metadata row its Source type's citation formats use if it is filled, or need and another field answers"
-        )
-
-        static let metadataNeededTip = LocalizedStringResource(
-            "sources.page.metadataNeededTip",
-            defaultValue: "Needed for the citation.",
-            comment: "Explanation of the status dot on an empty metadata row the citation needs and nothing answers"
-        )
-
         /// The chain hint: "Or fill in Author". Argument is the names of the fields that would also answer, joined by `CitationFormats.missingJoin`.
         static func metadataNeededAlternatives(_ names: String) -> String {
             L10n.format(LocalizedStringResource(
@@ -6141,41 +6123,65 @@ enum L10n {
             ), names)
         }
 
-        /// Argument is the level that holds the value (Source, Artifact or Evidence graph).
-        static func metadataAnsweredByLevelTip(level: String) -> String {
+        static let metadataMarkRequired = LocalizedStringResource(
+            "sources.page.metadataMarkRequired",
+            defaultValue: "Required",
+            comment: "Legend item under the type-suggested metadata fields: the solid dot on an empty field the citation needs and nothing answers"
+        )
+
+        static let metadataMarkPossiblyRequired = LocalizedStringResource(
+            "sources.page.metadataMarkPossiblyRequired",
+            defaultValue: "Possibly required",
+            comment: "Legend item under the type-suggested metadata fields: the ring on an empty field the citation needs unless another field of its chain is filled"
+        )
+
+        static let metadataMarkCovered = LocalizedStringResource(
+            "sources.page.metadataMarkCovered",
+            defaultValue: "Covered",
+            comment: "Legend item under the type-suggested metadata fields: the dot with a check on an empty field the citation needs and another field or an inherited value already answers"
+        )
+
+        static let metadataMarkOptional = LocalizedStringResource(
+            "sources.page.metadataMarkOptional",
+            defaultValue: "Optional",
+            comment: "Legend item under the type-suggested metadata fields: the small quiet dot on an empty field the citation uses only if it has a value"
+        )
+
+        /// Spoken label of the legend. Argument is the four item names, in order, joined by commas.
+        static func metadataMarksLegend(_ names: String) -> String {
             L10n.format(LocalizedStringResource(
-                "sources.page.metadataAnsweredByLevelTip",
-                defaultValue: "Needed for the citation. The %@'s value answers it.",
-                comment: "Explanation of the quiet status dot on a metadata row that shows a value its owner inherits and the citation needs; the argument is the level that holds the value (Source, Artifact or Evidence graph)"
-            ), level)
+                "sources.page.metadataMarksLegend",
+                defaultValue: "Marks: %@",
+                comment: "VoiceOver label of the legend under the type-suggested metadata fields; the argument is the four mark names (Required, Possibly required, Covered, Optional) joined by commas"
+            ), names)
         }
 
-        static let metadataAnsweredTip = LocalizedStringResource(
-            "sources.page.metadataAnsweredTip",
-            defaultValue: "Needed for the citation. Another field already answers it.",
-            comment: "Explanation of the quiet status dot on an empty metadata row the citation needs and another field answers"
-        )
-
-        static let metadataUsedTip = LocalizedStringResource(
-            "sources.page.metadataUsedTip",
-            defaultValue: "Used in the citation if filled.",
-            comment: "Explanation of the quiet status dot on an empty metadata row the citation uses only if it has a value"
-        )
-
-        /// Spoken name of a metadata row's input: the field label, and what its citation mark says. Arguments are the field label and the mark.
-        static func metadataRequirementName(field: String, mark: CitationMark?) -> String {
-            switch mark {
-            case .needed:
+        /// Spoken name of a metadata row's input: the field label, and what its mark kind says. Arguments are the field label and the kind.
+        static func metadataRequirementName(field: String, kind: MetadataBoardMarkKind?) -> String {
+            switch kind {
+            case .required:
                 L10n.format(LocalizedStringResource(
-                    "sources.page.metadataRequirementNeeded",
-                    defaultValue: "%@, needed for citation",
-                    comment: "VoiceOver label of the input of an empty metadata row the citation needs; the argument is the field label"
+                    "sources.page.metadataRequirementRequired",
+                    defaultValue: "%@, required for citation",
+                    comment: "VoiceOver label of the input of an empty metadata row the citation needs and nothing answers; the argument is the field label"
                 ), field)
-            case .used:
+            case .possiblyRequired:
                 L10n.format(LocalizedStringResource(
-                    "sources.page.metadataRequirementUsed",
-                    defaultValue: "%@, used in citation",
-                    comment: "VoiceOver label of the input of an empty metadata row the citation uses; the argument is the field label"
+                    "sources.page.metadataRequirementPossiblyRequired",
+                    defaultValue: "%@, possibly required for citation",
+                    comment: "VoiceOver label of the input of an empty metadata row the citation needs unless another field of its chain is filled; the argument is the field label"
+                ), field)
+            case .covered:
+                L10n.format(LocalizedStringResource(
+                    "sources.page.metadataRequirementCovered",
+                    defaultValue: "%@, required for citation, covered",
+                    comment: "VoiceOver label of the input of an empty metadata row the citation needs and another field or an inherited value already answers; the argument is the field label"
+                ), field)
+            case .optional:
+                L10n.format(LocalizedStringResource(
+                    "sources.page.metadataRequirementOptional",
+                    defaultValue: "%@, optional, used in citation",
+                    comment: "VoiceOver label of the input of an empty metadata row the citation uses only if it has a value; the argument is the field label"
                 ), field)
             case nil:
                 field

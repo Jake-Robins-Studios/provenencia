@@ -86,4 +86,28 @@ struct MetadataRequirementMappingTests {
         #expect(!entry(.used, value: "x").isDismissible)
         #expect(entry(nil).isDismissible)
     }
+
+    @Test func boardMarkKindFollowsTheRequirement() {
+        let field = catalogMetadataField("jurisdiction", label: "Jurisdiction")
+        let other = catalogMetadataField("author", label: "Author")
+        let option = CatalogCitationOption(level: nil, field: other, builtin: nil)
+        func entry(
+            _ need: CitationNeed?, met: Bool = false, alternatives: [CatalogCitationOption] = [], value: String = ""
+        ) -> CatalogMetadataEntry {
+            catalogMetadataEntry(
+                field, value, suggested: true,
+                requirement: need.map {
+                    CatalogCitationRequirement(need: $0, metElsewhere: met, alternatives: alternatives)
+                }
+            )
+        }
+        #expect(entry(.needed).boardMarkKind == .required)
+        #expect(entry(.needed, alternatives: [option]).boardMarkKind == .possiblyRequired)
+        #expect(entry(.needed, met: true).boardMarkKind == .covered)
+        #expect(entry(.needed, met: true, alternatives: [option]).boardMarkKind == .covered)
+        #expect(entry(.used).boardMarkKind == .optional)
+        #expect(entry(.needed, value: "x").boardMarkKind == nil)
+        #expect(entry(.used, value: "x").boardMarkKind == nil)
+        #expect(entry(nil).boardMarkKind == nil)
+    }
 }

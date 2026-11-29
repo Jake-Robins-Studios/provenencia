@@ -26129,38 +26129,110 @@
         }
       }
     },
-    "sources.page.metadataNeededDot": {
-      "comment": "Accessibility label of the status dot on an empty metadata row its Source type's citation formats need",
+    "sources.page.metadataMarkRequired": {
+      "comment": "Legend item under the type-suggested metadata fields: the solid dot on an empty field the citation needs and nothing answers",
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Needed for citation"
+            "value": "Required"
           }
         }
       }
     },
-    "sources.page.metadataUsedDot": {
-      "comment": "Accessibility label of the quiet status dot on an empty metadata row its Source type's citation formats use if it is filled, or need and another field answers",
+    "sources.page.metadataMarkPossiblyRequired": {
+      "comment": "Legend item under the type-suggested metadata fields: the ring on an empty field the citation needs unless another field of its chain is filled",
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Used in citation"
+            "value": "Possibly required"
           }
         }
       }
     },
-    "sources.page.metadataNeededTip": {
-      "comment": "Explanation of the status dot on an empty metadata row the citation needs and nothing answers",
+    "sources.page.metadataMarkCovered": {
+      "comment": "Legend item under the type-suggested metadata fields: the dot with a check on an empty field the citation needs and another field or an inherited value already answers",
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Needed for the citation."
+            "value": "Covered"
+          }
+        }
+      }
+    },
+    "sources.page.metadataMarkOptional": {
+      "comment": "Legend item under the type-suggested metadata fields: the small quiet dot on an empty field the citation uses only if it has a value",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Optional"
+          }
+        }
+      }
+    },
+    "sources.page.metadataMarksLegend": {
+      "comment": "VoiceOver label of the legend under the type-suggested metadata fields; the argument is the four mark names (Required, Possibly required, Covered, Optional) joined by commas",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Marks: %@"
+          }
+        }
+      }
+    },
+    "sources.page.metadataRequirementRequired": {
+      "comment": "VoiceOver label of the input of an empty metadata row the citation needs and nothing answers; the argument is the field label",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@, required for citation"
+          }
+        }
+      }
+    },
+    "sources.page.metadataRequirementPossiblyRequired": {
+      "comment": "VoiceOver label of the input of an empty metadata row the citation needs unless another field of its chain is filled; the argument is the field label",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@, possibly required for citation"
+          }
+        }
+      }
+    },
+    "sources.page.metadataRequirementCovered": {
+      "comment": "VoiceOver label of the input of an empty metadata row the citation needs and another field or an inherited value already answers; the argument is the field label",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@, required for citation, covered"
+          }
+        }
+      }
+    },
+    "sources.page.metadataRequirementOptional": {
+      "comment": "VoiceOver label of the input of an empty metadata row the citation uses only if it has a value; the argument is the field label",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@, optional, used in citation"
           }
         }
       }
@@ -26173,66 +26245,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Or fill in %@"
-          }
-        }
-      }
-    },
-    "sources.page.metadataAnsweredByLevelTip": {
-      "comment": "Explanation of the quiet status dot on a metadata row that shows a value its owner inherits and the citation needs; the argument is the level that holds the value (Source, Artifact or Evidence graph)",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Needed for the citation. The %@'s value answers it."
-          }
-        }
-      }
-    },
-    "sources.page.metadataAnsweredTip": {
-      "comment": "Explanation of the quiet status dot on an empty metadata row the citation needs and another field answers",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Needed for the citation. Another field already answers it."
-          }
-        }
-      }
-    },
-    "sources.page.metadataUsedTip": {
-      "comment": "Explanation of the quiet status dot on an empty metadata row the citation uses only if it has a value",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Used in the citation if filled."
-          }
-        }
-      }
-    },
-    "sources.page.metadataRequirementNeeded": {
-      "comment": "VoiceOver label of the input of an empty metadata row the citation needs; the argument is the field label",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@, needed for citation"
-          }
-        }
-      }
-    },
-    "sources.page.metadataRequirementUsed": {
-      "comment": "VoiceOver label of the input of an empty metadata row the citation uses; the argument is the field label",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@, used in citation"
           }
         }
       }

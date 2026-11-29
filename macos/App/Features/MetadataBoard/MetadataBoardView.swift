@@ -49,6 +49,10 @@ struct MetadataBoardView: View {
                             .foregroundStyle(PVColor.textFaint)
                             .padding(.top, board.saved.isEmpty ? 0 : PVSpacing.space7)
 
+                        if board.suggested.contains(where: { $0.boardMarkKind != nil }) {
+                            MetadataBoardLegend(accessibilityIdentifier: "\(accessibilityIdentifierPrefix).legend")
+                        }
+
                         ForEach(board.suggested) { entry in
                             let fieldID = entry.field.id
                             let error = board.fieldErrorID == fieldID ? board.fieldError : nil
@@ -320,8 +324,7 @@ private struct MetadataBoardSuggestionRow: View {
                     MetadataBoardLabel(
                         text: entry.field.label,
                         leadingInset: PVReorderHandle.width,
-                        mark: MetadataBoardMark(entry: entry),
-                        accessibilityIdentifier: "\(accessibilityIdentifierPrefix).\(fieldID)"
+                        mark: MetadataBoardMark(entry: entry)
                     )
                     PVInput(
                         text: $draft,
@@ -333,7 +336,7 @@ private struct MetadataBoardSuggestionRow: View {
                     )
                     .onSubmit { onSave(draft) }
                     .accessibilityLabel(
-                        L10n.Sources.metadataRequirementName(field: entry.field.label, mark: entry.citationMark)
+                        L10n.Sources.metadataRequirementName(field: entry.field.label, kind: entry.boardMarkKind)
                     )
                     .accessibilityHint(MetadataBoardMark(entry: entry)?.chainHint ?? "")
                     .accessibilityIdentifier("\(accessibilityIdentifierPrefix).\(fieldID).value")
@@ -389,13 +392,12 @@ private struct MetadataBoardInheritedRow: View {
         let shown = inherited.shownText
         return MetadataBoardSuggestionCard {
             HStack(alignment: .top, spacing: PVSpacing.space5) {
-                // The spoken label of the value carries the field's name; the dot is its own element.
+                // The spoken label of the value carries the field's name.
                 MetadataBoardLabel(
                     text: entry.field.label,
                     leadingInset: PVReorderHandle.width,
                     topPadding: 6,
                     mark: MetadataBoardMark(entry: entry),
-                    accessibilityIdentifier: "\(accessibilityIdentifierPrefix).\(fieldID)",
                     nameHidden: true
                 )
                 MetadataBoardTextEditor(
@@ -426,7 +428,7 @@ private struct MetadataBoardInheritedRow: View {
                             .accessibilityLabel(
                                 L10n.Sources.metadataInheritedAccessibility(
                                     field: L10n.Sources.metadataRequirementName(
-                                        field: entry.field.label, mark: entry.citationMark
+                                        field: entry.field.label, kind: entry.boardMarkKind
                                     ),
                                     level: level, value: shown
                                 )
@@ -660,41 +662,28 @@ private extension View {
     }
 }
 
-/// What a marked row's dot draws and says. Display only: the engine decided the mark
-/// (`CatalogMetadataEntry.citationMark`); this picks the look and the sentence.
+/// What a marked row's dot draws. Display only: the engine decided the mark
+/// (`CatalogMetadataEntry.boardMarkKind`); this picks the look and the chain hint.
 private struct MetadataBoardMark {
     let style: PVStatusDot.Style
-    let label: LocalizedStringResource
-    let help: String
-    /// The dot's identifier after the row's: `needed` (solid and ring) or `used`.
-    let identifierSuffix: String
     /// "Or fill in Author" for a flagged field a chain option would also answer; nil otherwise.
     let chainHint: String?
 
     init?(entry: CatalogMetadataEntry) {
-        guard let mark = entry.citationMark, let requirement = entry.requirement else { return nil }
+        guard let kind = entry.boardMarkKind, let requirement = entry.requirement else { return nil }
+        style = Self.style(of: kind)
         let names = L10n.CitationFormats.optionNames(requirement.alternatives)
-        switch mark {
-        case .needed:
-            let hint = names.isEmpty ? nil : L10n.Sources.metadataNeededAlternatives(names)
-            let tip = L10n.string(L10n.Sources.metadataNeededTip)
-            style = requirement.alternatives.isEmpty ? .solid(PVColor.danger) : .ring(PVColor.warning)
-            label = L10n.Sources.metadataNeededDot
-            help = hint.map { "\(tip) \($0)." } ?? tip
-            identifierSuffix = "needed"
-            chainHint = hint
-        case .used:
-            style = .quiet
-            label = L10n.Sources.metadataUsedDot
-            if requirement.need == .used {
-                help = L10n.string(L10n.Sources.metadataUsedTip)
-            } else if let inherited = entry.inherited {
-                help = L10n.Sources.metadataAnsweredByLevelTip(level: L10n.CitationFormats.levelName(inherited.level))
-            } else {
-                help = L10n.string(L10n.Sources.metadataAnsweredTip)
-            }
-            identifierSuffix = "used"
-            chainHint = nil
+        chainHint = kind == .possiblyRequired && !names.isEmpty
+            ? L10n.Sources.metadataNeededAlternatives(names) : nil
+    }
+
+    /// The dot a kind draws; the legend draws the same four.
+    static func style(of kind: MetadataBoardMarkKind) -> PVStatusDot.Style {
+        switch kind {
+        case .required: .solid(PVColor.danger)
+        case .possiblyRequired: .ring(PVColor.warning)
+        case .covered: .covered(PVColor.success)
+        case .optional: .quiet
         }
     }
 }
@@ -702,7 +691,7 @@ private struct MetadataBoardMark {
 /// Label column used by metadata saved / suggestion rows.
 private struct MetadataBoardLabel: View {
     static let width: CGFloat = 132
-    /// The status dot's square: the drawn dot and its tooltip's area.
+    /// The status dot's square.
     private static let dotSquare: CGFloat = 20
     let text: String
     /// Leading inset so suggestion labels align with saved-row labels.
@@ -712,8 +701,6 @@ private struct MetadataBoardLabel: View {
     var emphasized: Bool = false
     /// The status dot drawn in the leading inset; nil draws the inset empty.
     var mark: MetadataBoardMark?
-    /// The row's identifier; the dot adds `.needed` or `.used`.
-    var accessibilityIdentifier = ""
     /// The name is spoken elsewhere (an inherited row's value label carries it).
     var nameHidden = false
 
@@ -744,18 +731,11 @@ private struct MetadataBoardLabel: View {
     private func dot(xHeight: CGFloat) -> some View {
         Group {
             if let mark {
-                // An informational mark: a native tooltip over the whole square, no Tab stop, no
-                // card. The inset is layout padding, so the tooltip's frame is the drawn dot's.
-                // `.help` is outermost of the accessibility modifiers so it sits on the element
-                // they build, not on the dot beneath it.
+                // A plain mark: no hover, click or focus. The legend under "Suggested by this
+                // type" says what it means, and the input's spoken name says it to VoiceOver.
                 PVStatusDot(style: mark.style)
                     .frame(width: Self.dotSquare, height: Self.dotSquare)
-                    .contentShape(Rectangle())
-                    .accessibilityElement()
-                    .accessibilityLabel(mark.label)
-                    .accessibilityAddTraits(.isImage)
-                    .accessibilityIdentifier("\(accessibilityIdentifier).\(mark.identifierSuffix)")
-                    .help(mark.help)
+                    .accessibilityHidden(true)
                     .padding(.leading, -MetadataBoardSuggestionCardMetrics.horizontalPadding / 2)
             } else {
                 Color.clear
@@ -763,6 +743,41 @@ private struct MetadataBoardLabel: View {
         }
         .frame(width: leadingInset, alignment: .leading)
         .alignmentGuide(.firstTextBaseline) { d in d[VerticalAlignment.center] + xHeight / 2 }
+    }
+}
+
+/// The key to the board's status marks, drawn under "Suggested by this type": the four dots and
+/// their names, always all four. VoiceOver reads it as one element; its items are hidden.
+private struct MetadataBoardLegend: View {
+    let accessibilityIdentifier: String
+
+    private static let kinds: [(MetadataBoardMarkKind, LocalizedStringResource)] = [
+        (.required, L10n.Sources.metadataMarkRequired),
+        (.possiblyRequired, L10n.Sources.metadataMarkPossiblyRequired),
+        (.covered, L10n.Sources.metadataMarkCovered),
+        (.optional, L10n.Sources.metadataMarkOptional),
+    ]
+
+    var body: some View {
+        PVFlowLayout(spacing: PVSpacing.space7, lineSpacing: PVSpacing.space3) {
+            ForEach(Self.kinds, id: \.0) { kind, label in
+                HStack(spacing: PVSpacing.space3) {
+                    PVStatusDot(style: MetadataBoardMark.style(of: kind))
+                        .frame(width: 12, height: 12)
+                    Text(label)
+                        .font(PVFont.body(size: PVTypeScale.caption, weight: PVFontWeight.regular))
+                        .foregroundStyle(PVColor.textMuted)
+                        .fixedSize()
+                }
+            }
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(
+            L10n.Sources.metadataMarksLegend(
+                Self.kinds.map { L10n.string($0.1) }.joined(separator: ", ")
+            )
+        )
+        .accessibilityIdentifier(accessibilityIdentifier)
     }
 }
 
