@@ -1223,7 +1223,7 @@ func buildBoards(tx *sql.Tx, boards []ownerAbove) ([]Board, error) {
 
 // draftRows is a draft's values as the rows a board is built from: each owned by
 // owner, with no row id, its mark as it is (already settled: by ReadDraftTx
-// through readByOwners, or validated by normalizeDraftTx), in field-id order, the
+// through readByOwners, or settled by normalizeDraftTx), in field-id order, the
 // order a stored owner's rows come in.
 func draftRows(owner Owner, d Draft) []Row {
 	rows := make([]Row, len(d.Values))

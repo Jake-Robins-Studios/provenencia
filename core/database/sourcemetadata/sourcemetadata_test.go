@@ -4159,6 +4159,20 @@ func TestListDraftWorkspaceDraft(t *testing.T) {
 			t.Fatalf("pages = %+v, %v", p, ok)
 		}
 	})
+	t.Run("a draft's marks reach the board", func(t *testing.T) {
+		got := read(t, &Draft{Values: []Input{
+			{FieldID: volume.ID, Mark: valuemark.Mark{Unknown: true}},
+			{FieldID: pages.ID, ValueText: "112–118", Mark: valuemark.Mark{Supplied: true}},
+		}})
+		v, ok := entryOf(got, "volume")
+		if !ok || v.Value == nil || v.Value.Mark != (valuemark.Mark{Unknown: true}) {
+			t.Fatalf("volume = %+v, %v", v.Value, ok)
+		}
+		p, ok := entryOf(got, "page_range")
+		if !ok || p.Value == nil || p.Value.ValueText != "112–118" || p.Value.Mark != (valuemark.Mark{Supplied: true}) {
+			t.Fatalf("pages = %+v, %v", p.Value, ok)
+		}
+	})
 	t.Run("AC-1.4 a dismissed suggestion with no value goes", func(t *testing.T) {
 		if e, ok := entryOf(read(t, nil), "volume"); !ok || !e.Suggested {
 			t.Fatalf("volume without a draft = %+v, %v", e, ok)
@@ -4235,6 +4249,27 @@ func TestListDraftWorkspaceOwner(t *testing.T) {
 		p, _ := entryOf(got, "page_range")
 		if e.Annotation.Need != citationformat.NeedNeeded || !e.Annotation.MetElsewhere || p.Value == nil || p.Value.ValueText != "12–14" {
 			t.Fatalf("page %+v, pages %+v", e.Annotation, p.Value)
+		}
+	})
+	t.Run("a stored owner's marks reach the board", func(t *testing.T) {
+		marked := newLevelOwner(t, c, userID, src, vocabkey.LevelArtifact)
+		if _, _, err := runSetOwner(c, userID, marked, Input{FieldID: volume.ID, Mark: valuemark.Mark{Unknown: true}}); err != nil {
+			t.Fatal(err)
+		}
+		if _, _, err := runSetOwner(c, userID, marked, Input{FieldID: pages.ID, ValueText: "3", Mark: valuemark.Mark{Supplied: true}}); err != nil {
+			t.Fatal(err)
+		}
+		got, err := ListDraftWorkspace(c, DraftBoard{Level: marked.Level, Owner: &marked})
+		if err != nil {
+			t.Fatal(err)
+		}
+		v, ok := entryOf(got, "volume")
+		if !ok || v.Value == nil || v.Value.Mark != (valuemark.Mark{Unknown: true}) {
+			t.Fatalf("volume = %+v, %v", v.Value, ok)
+		}
+		p, ok := entryOf(got, "page_range")
+		if !ok || p.Value == nil || p.Value.Mark != (valuemark.Mark{Supplied: true}) {
+			t.Fatalf("pages = %+v, %v", p.Value, ok)
 		}
 	})
 	t.Run("AC-1.3 an empty draft clears the values", func(t *testing.T) {
