@@ -1,6 +1,7 @@
 # S16-76 — Drafts carry the marks they read
 
-**Status:** Planned
+**Status:** Landed in [#1032](https://github.com/Jake-Robins-Studios/provenencia/pull/1032) (2026-11-28)
+**Landed:** As planned, except: the version is 0.54.1 (main was 0.54.0, not 0.53.1); `MetadataBoardModel`'s save of an edited row passes the `entry.mark` it already looked up (the same row as `host.entries.first { … }?.mark`); the Artifact sheet's edit-mode save does not call `markSaved(_:)` (it never called `markSaved()`, and the sheet closes), only `saveCreate` does; Swift tests T-5, T-6, T-7 and T-8 are named `saveSendsTheHeldMark`, `liveSetSendsTheHeldMark`, `draftCarriesEachRowsMark` and `fakeCopyCarriesTheDateMark`.
 **Spike / slice:** Spike 16 · Slice 8a — The Add and Copy Source sheets
 **Map row:** [`../deployment-plan.md`](../deployment-plan.md#pr-map)
 **Brief:** — (no chrome change: no view draws a mark yet; every sheet and board looks the same before and after)
