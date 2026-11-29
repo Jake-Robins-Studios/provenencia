@@ -164,6 +164,10 @@ final class SourcePageContext {
     /// read at a time, and no edit or drop opens a form meanwhile.
     private(set) var isOpeningForm = false
 
+    /// The owners directly above a new Artifact or graph: this Source. What an Add form's draft board
+    /// reads and re-reads against.
+    var draftParents: [MetadataOwner] { [MetadataOwner(level: .source, id: sourceID)] }
+
     /// The read-first half of every owner's Add: the engine's draft board the new owner starts with
     /// (`GetDraftMetadataBoard`), read once when the form opens, so it is not a cached query (a
     /// form's rows live as long as the form). Nil when another form is already opening or any owner's form is open, before the
@@ -176,7 +180,7 @@ final class SourcePageContext {
         do {
             let rows = try await store.getDraftMetadataBoard(
                 projectDir: projectDir,
-                parents: [MetadataOwner(level: .source, id: sourceID)],
+                parents: draftParents,
                 level: level,
                 owner: nil,
                 metadata: nil

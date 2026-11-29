@@ -38,7 +38,17 @@ final class CitationMetadataSheetModel {
         self.context = context
         self.citation = citation
         self.onSaved = onSaved
-        host = MetadataDraftHost(entries: rows, fields: fields)
+        let owner = MetadataOwner(level: .citation, id: citation.id)
+        host = MetadataDraftHost(
+            entries: rows,
+            fields: fields,
+            annotate: context.store.draftBoardAnnotator(
+                projectDir: context.session.projectKey.projectDir,
+                level: .citation,
+                owner: { owner },
+                parents: []
+            )
+        )
         board = MetadataBoardModel(host: host)
     }
 

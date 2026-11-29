@@ -894,6 +894,24 @@ struct CitationComposerModelTests {
         #expect(model.hasUnsavedDocumentWork)  // the Label is still unsaved
     }
 
+    /// T-7: each row Save in the Citation metadata sheet re-reads the board against its draft.
+    @Test func citationMetadataSheetReReadsRequirementsWithTheDraft() async throws {
+        let store = metadataStore()
+        let model = makeModel(store: store, citationID: "cit-1")
+        await model.prepare()
+        model.requestEditMetadata()
+        let sheet = try #require(model.metadataSheet)
+        let before = store.draftMetadataBoardCalls.count
+        _ = await sheet.board.add(fieldID: pageField.id, valueText: "2")
+        #expect(store.draftMetadataBoardCalls.count == before + 1)
+        let call = try #require(store.draftMetadataBoardCalls.last)
+        #expect(call.level == .citation)
+        #expect(call.owner == citationOwner)
+        #expect(call.parents.isEmpty)
+        #expect(call.metadata == sheet.host.draft)
+        #expect(call.metadata != nil)
+    }
+
     /// AC-1.5: a leave confirm over the changed sheet returns to it.
     @Test func leaveConfirmOverTheSheetReturnsToIt() async throws {
         let store = metadataStore()

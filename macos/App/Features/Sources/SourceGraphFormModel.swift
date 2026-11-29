@@ -85,6 +85,10 @@ final class SourceGraphFormModel {
         }
         draft = prefill
         board = MetadataBoardModel(host: host)
+        let edited = graph.map { MetadataOwner(level: .graph, id: $0.id) }
+        host.annotate = context.store.draftBoardAnnotator(
+            projectDir: context.projectDir, level: .graph, owner: { edited }, parents: context.draftParents
+        )
     }
 
     // MARK: Reads
