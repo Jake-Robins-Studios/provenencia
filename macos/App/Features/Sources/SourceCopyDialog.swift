@@ -22,11 +22,13 @@ private struct SourceCopyDialogModifier: ViewModifier {
                 confirm: L10n.Sources.copySourceConfirm,
                 cancel: L10n.Sources.cancelAction
             ),
-            width: 520,
+            width: SourceFields.dialogWidth,
             isRunning: model?.isSaving ?? false,
             isDirty: model?.isDirty ?? false,
             confirmDisabled: !(model?.canCopy ?? false),
             accessibilityIdentifierPrefix: "sources.copy",
+            scrollsBody: true,
+            scroll: model?.scroll,
             onConfirm: { current in
                 guard let copy = await current.copy() else { return false }
                 navigation.go(to: SourcesListNavigation.pageLocation(for: copy))
@@ -37,8 +39,8 @@ private struct SourceCopyDialogModifier: ViewModifier {
     }
 }
 
-/// The form body: save error, shared title and type fields, then the parts
-/// the researcher can bring over from the original.
+/// The form body: save error, the Source fields filled from the original, then the parts the researcher
+/// can bring over from it.
 private struct SourceCopyForm: View {
     @Bindable var model: SourceCopyModel
 
@@ -53,7 +55,7 @@ private struct SourceCopyForm: View {
                 )
                 .accessibilityIdentifier("sources.copy.error")
             }
-            SourceTitleTypeFields(
+            SourceFields(
                 draft: $model.choices.draft,
                 titleError: $model.titleError,
                 typeError: $model.typeError,
@@ -97,22 +99,6 @@ private struct SourceCopyForm: View {
 
     private var partCheckboxes: some View {
         VStack(alignment: .leading, spacing: PVSpacing.space5) {
-            PVCopyPartTick(
-                label: L10n.Sources.copySourceDate,
-                hint: model.dateLine ?? "",
-                absentHint: absentHint,
-                isChecked: $model.choices.includeDate,
-                isAvailable: model.dateAvailable
-            )
-            .accessibilityIdentifier("sources.copy.date")
-            PVCopyPartTick(
-                label: L10n.Sources.copySourceDescription,
-                hint: L10n.string(L10n.Sources.copySourceDescriptionHint),
-                absentHint: absentHint,
-                isChecked: $model.choices.includeDescription,
-                isAvailable: model.descriptionAvailable
-            )
-            .accessibilityIdentifier("sources.copy.description")
             PVCopyPartTick(
                 label: L10n.Sources.copySourceMetadata,
                 hint: L10n.string(L10n.Sources.copySourceMetadataHint),

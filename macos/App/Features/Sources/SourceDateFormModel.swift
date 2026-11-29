@@ -34,7 +34,8 @@ final class SourceDateFormModel {
         }
     }
 
-    var isDirty: Bool { clears || storedDraft != prefill }
+    /// Compares the date by value: opening More options, or a kind, qualifier or zone with no date, is no change.
+    var isDirty: Bool { clears || storedDraft.value != prefill.value }
 
     var canSave: Bool {
         !isSaving && (clears || (!storedDraft.isBlank && storedDraft.isValid))

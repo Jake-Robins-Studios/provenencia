@@ -374,22 +374,15 @@ private struct ThrowingStore: GenealogyStore {
     func createSource(
         projectDir _: String,
         userID _: String,
-        sourceTypeID _: String,
-        title _: String,
-        description _: String,
-        date _: CatalogDateValueInput?,
-        isPrivate _: Bool
+        fields _: CatalogSourceFieldsInput
     ) async throws -> (CatalogSource, CatalogWriteEffects) { throw StoreBoom.boom }
     func copySource(
         projectDir _: String,
         userID _: String,
         sourceID _: String,
-        title _: String,
-        sourceTypeID _: String,
-        copyDescription _: Bool,
+        fields _: CatalogSourceFieldsInput,
         copyMetadata _: Bool,
         copyCredibility _: Bool,
-        copyDate _: Bool,
         artifactIDs _: [String]
     ) async throws -> (CatalogSource, CatalogWriteEffects) { throw StoreBoom.boom }
     func updateSource(

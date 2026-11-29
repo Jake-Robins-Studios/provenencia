@@ -1,11 +1,15 @@
 import SwiftUI
 
-/// The Source fields of the Add Source sheet (Copy takes them in S16-74), in order: Title, Type with Private
-/// beside it (its help behind an info icon), Description, Published date. The sheet owns the draft, the two field errors and the save; this
-/// view draws them. Identifiers are `<prefix>.title`, `.type`, `.date`,
-/// `.description`, `.private` and `.privateHelp`. The sheet disables it while it saves (`PVFormDialog` does).
+/// The Source fields of the Add Source and Copy Source sheets, in order: Title, Type with Private beside
+/// it (its help behind an info icon), Description, Published date with Clear date under its form once
+/// there is a date. The sheet owns the draft, the two field errors and the save; this view draws them and
+/// owns the one display rule for the errors: nothing shows on open; after the first edit by the
+/// researcher to Title or Type, both follow `draft.validation`. The app's own changes to the draft (a sole
+/// type filled in, the Copy prefill) change no error. Identifiers are `<prefix>.title`, `.type`,
+/// `.date`, `.date.clear`, `.description`, `.private` and `.privateHelp`. The sheet disables it while it
+/// saves (`PVFormDialog` does).
 struct SourceFields: View {
-    /// The width of the Add Source sheet.
+    /// The width of the Add Source and Copy Source sheets.
     static let dialogWidth: CGFloat = 560
 
     @Binding var draft: SourcesModel.Draft
@@ -14,41 +18,26 @@ struct SourceFields: View {
     let types: [CatalogSourceType]
     let accessibilityIdentifierPrefix: String
 
-    /// The fields Tab moves between here: Description, then the date's Year. Title and Type stay
-    /// outside this order.
-    private enum Field: Hashable { case description, date }
-    private static let order: [Field] = [.description, .date]
+    /// The fields Tab moves between here: Description, then the date's Year, then Clear date while there
+    /// is a date to clear. Title and Type stay outside this order.
+    private enum Field: Hashable { case description, date, clearDate }
     @FocusState private var focus: Field?
+
+    private var order: [Field] {
+        draft.date.isBlank ? [.description, .date] : [.description, .date, .clearDate]
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: PVSpacing.space6) {
-            SourceTitleTypeFields(
-                draft: $draft,
-                titleError: $titleError,
-                typeError: $typeError,
-                types: types,
-                accessibilityIdentifierPrefix: accessibilityIdentifierPrefix
-            ) {
-                HStack(spacing: PVSpacing.space3) {
-                    PVCheckbox(L10n.Sources.privateSwitch, isChecked: $draft.isPrivate)
-                        .accessibilityIdentifier("\(accessibilityIdentifierPrefix).private")
-                    PVHelpIcon(
-                        icon: .info,
-                        label: L10n.Sources.privateHelpLabel,
-                        help: L10n.Sources.privateSwitchHelp,
-                        cardEdge: .trailing
-                    )
-                    .accessibilityIdentifier("\(accessibilityIdentifierPrefix).privateHelp")
-                }
-                .alignmentGuide(.pvFieldControl) { $0[VerticalAlignment.center] }
-            }
+            titleField
+            typeRow
             PVField(
                 label: L10n.Sources.formDescription,
                 hint: L10n.Sources.formDescriptionHint
             ) {
                 PVInput(
                     text: $draft.description,
-                    focus: PVFieldFocus($focus, equals: .description, in: Self.order)
+                    focus: PVFieldFocus($focus, equals: .description, in: order)
                 )
                     .accessibilityIdentifier("\(accessibilityIdentifierPrefix).description")
             }
@@ -60,10 +49,93 @@ struct SourceFields: View {
                 SourceDateEditor(
                     draft: $draft.date,
                     accessibilityIdentifierPrefix: "\(accessibilityIdentifierPrefix).date",
-                    yearFocus: PVFieldFocus($focus, equals: .date, in: Self.order)
+                    yearFocus: PVFieldFocus($focus, equals: .date, in: order),
+                    onClear: draft.date.isBlank ? nil : clearDate,
+                    clearFocus: PVFieldFocus($focus, equals: .clearDate, in: order)
                 )
             }
         }
+    }
+
+    private func clearDate() {
+        draft.date = .empty()
+        focus = .date
+    }
+
+    private var titleField: some View {
+        PVField(
+            label: L10n.Sources.formTitle,
+            error: titleError,
+            marker: .required
+        ) {
+            PVInput(
+                text: Binding(
+                    get: { draft.title },
+                    set: { new in
+                        guard new != draft.title else { return }
+                        draft.title = new
+                        showErrors()
+                    }
+                ),
+                isInvalid: titleError != nil,
+                activateOnAppear: true
+            )
+            .accessibilityIdentifier("\(accessibilityIdentifierPrefix).title")
+        }
+    }
+
+    private var typeRow: some View {
+        let options = SourceTypeComboRow.options(for: types)
+        return HStack(alignment: .pvFieldControl, spacing: PVSpacing.space7) {
+            PVField(
+                label: L10n.Sources.formType,
+                error: typeError,
+                marker: .required
+            ) {
+                PVComboBox(
+                    selection: Binding(
+                        get: { draft.sourceTypeID },
+                        set: { new in
+                            guard new != draft.sourceTypeID else { return }
+                            draft.sourceTypeID = new
+                            showErrors()
+                        }
+                    ),
+                    options: options,
+                    placeholder: L10n.Sources.typePlaceholder,
+                    emptyLabel: options.isEmpty
+                        ? L10n.Sources.typePoolEmpty
+                        : L10n.Sources.typeNoMatch,
+                    isInvalid: typeError != nil,
+                    label: L10n.Sources.formType,
+                    accessibilityIdentifierPrefix: "\(accessibilityIdentifierPrefix).type"
+                ) { option, query in
+                    SourceTypeComboRow(
+                        type: types.first { $0.id == option.value },
+                        option: option,
+                        query: query
+                    )
+                }
+            }
+            .frame(maxWidth: .infinity)
+            HStack(spacing: PVSpacing.space3) {
+                PVCheckbox(L10n.Sources.privateSwitch, isChecked: $draft.isPrivate)
+                    .accessibilityIdentifier("\(accessibilityIdentifierPrefix).private")
+                PVHelpIcon(
+                    icon: .info,
+                    label: L10n.Sources.privateHelpLabel,
+                    help: L10n.Sources.privateSwitchHelp,
+                    cardEdge: .trailing
+                )
+                .accessibilityIdentifier("\(accessibilityIdentifierPrefix).privateHelp")
+            }
+            .alignmentGuide(.pvFieldControl) { $0[VerticalAlignment.center] }
+        }
+    }
+
+    private func showErrors() {
+        titleError = draft.validation.titleError
+        typeError = draft.validation.typeError
     }
 }
 

@@ -76,22 +76,27 @@ struct EvidenceGraphStoreTests {
         #expect(listed[0].artifactIDs == ["a1", "a2"])
     }
 
+    /// A Source head of type "t": untitled-by-default fields the store tests need no more of.
+    private static func head(title: String) -> CatalogSourceFieldsInput {
+        CatalogSourceFieldsInput(
+            sourceTypeID: "t", title: title, description: "", date: nil, dateMark: nil, isPrivate: false
+        )
+    }
+
     @Test func copySourceErrorIsScripted() async throws {
         let store = seededStore()
         struct Boom: Error {}
         store.copySourceError = Boom()
         await #expect(throws: (any Error).self) {
             _ = try await store.copySource(
-                projectDir: projectDir, userID: userID, sourceID: sourceID, title: "Copy",
-                sourceTypeID: "t", copyDescription: false, copyMetadata: false,
-                copyCredibility: false, copyDate: false, artifactIDs: []
+                projectDir: projectDir, userID: userID, sourceID: sourceID,
+                fields: Self.head(title: "Copy"), copyMetadata: false, copyCredibility: false, artifactIDs: []
             )
         }
         store.copySourceError = nil
         let (copy, _) = try await store.copySource(
-            projectDir: projectDir, userID: userID, sourceID: sourceID, title: "",
-            sourceTypeID: "t", copyDescription: false, copyMetadata: false,
-            copyCredibility: false, copyDate: false, artifactIDs: []
+            projectDir: projectDir, userID: userID, sourceID: sourceID,
+            fields: Self.head(title: ""), copyMetadata: false, copyCredibility: false, artifactIDs: []
         )
         #expect(copy.title == "")
         #expect(copy.id != sourceID)
@@ -153,8 +158,7 @@ struct EvidenceGraphStoreTests {
     @Test func createSourceMakesADefaultGraph() async throws {
         let store = FakeStore()
         let (created, _) = try await store.createSource(
-            projectDir: projectDir, userID: userID, sourceTypeID: "t", title: "Deed", description: "",
-            date: nil, isPrivate: false
+            projectDir: projectDir, userID: userID, fields: Self.head(title: "Deed")
         )
         let graphs = try await store.listEvidenceGraphs(projectDir: projectDir, sourceID: nil)
         #expect(graphs.map(\.name) == ["Default"])
@@ -171,8 +175,8 @@ struct EvidenceGraphStoreTests {
         #expect(linked.first?.artifactIDs == [])
 
         let (copy, _) = try await store.copySource(
-            projectDir: projectDir, userID: userID, sourceID: created.id, title: "Deed copy", sourceTypeID: "t",
-            copyDescription: false, copyMetadata: false, copyCredibility: false, copyDate: false, artifactIDs: [artifact.id]
+            projectDir: projectDir, userID: userID, sourceID: created.id,
+            fields: Self.head(title: "Deed copy"), copyMetadata: false, copyCredibility: false, artifactIDs: [artifact.id]
         )
         let all = try await store.listEvidenceGraphs(projectDir: projectDir, sourceID: nil)
         let copied = try #require(all.first { $0.sourceID == copy.id })

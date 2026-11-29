@@ -2931,6 +2931,26 @@ struct SourcePageModelTests {
         #expect(model.source?.date == nil)
     }
 
+    /// T-7: More options opens a panel, not a change.
+    @Test func dateFormMoreOptionsIsNotDirty() async throws {
+        let store = makeStore()
+        let model = makeModel(store: store)
+        await model.warmFromSession()
+
+        model.identity.openDate()
+        let blank = try #require(model.identity.dateForm)
+        pointDraft(year: 1880, in: blank)
+        #expect(await blank.save())
+
+        model.identity.openDate()
+        let edit = try #require(model.identity.dateForm)
+        #expect(!edit.isDirty)
+        edit.draft.showAdvanced = true
+        #expect(!edit.isDirty)
+        edit.draft.startYear = 1881
+        #expect(edit.isDirty)
+    }
+
     @Test func refusedDateKeepsTheDialog() async throws {
         let store = makeStore()
         let model = makeModel(store: store)

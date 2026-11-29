@@ -29,7 +29,7 @@ struct SourceTypeLabelCheck: Equatable {
     private(set) var announces = false
 
     /// Sets the label and shows or clears its error as the researcher types, as
-    /// `SourceTitleTypeFields` does. Does nothing when the label is unchanged.
+    /// `SourceFields` does. Does nothing when the label is unchanged.
     mutating func edit(_ new: String, in draft: inout SourceTypeDraft) {
         guard new != draft.label else { return }
         draft.label = new

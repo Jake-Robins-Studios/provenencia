@@ -2152,11 +2152,22 @@ public nonisolated struct Provenencia_Engine_V1_CreateSourceRequest: Sendable {
   /// unset: public
   public var isPrivate: Bool = false
 
+  /// absent: no mark; the store settles it against date (valuemark.Settle)
+  public var dateMark: Provenencia_Engine_V1_ValueMark {
+    get {_dateMark ?? Provenencia_Engine_V1_ValueMark()}
+    set {_dateMark = newValue}
+  }
+  /// Returns true if `dateMark` has been explicitly set.
+  public var hasDateMark: Bool {self._dateMark != nil}
+  /// Clears the value of `dateMark`. Subsequent reads from it will return its default value.
+  public mutating func clearDateMark() {self._dateMark = nil}
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
 
   fileprivate var _date: Provenencia_Engine_V1_DateValueInput? = nil
+  fileprivate var _dateMark: Provenencia_Engine_V1_ValueMark? = nil
 }
 
 public nonisolated struct Provenencia_Engine_V1_CreateSourceResponse: Sendable {
@@ -2210,8 +2221,6 @@ public nonisolated struct Provenencia_Engine_V1_CopySourceRequest: Sendable {
 
   public var sourceTypeID: String = String()
 
-  public var copyDescription: Bool = false
-
   /// values and their layout
   public var copyMetadata: Bool = false
 
@@ -2220,12 +2229,38 @@ public nonisolated struct Provenencia_Engine_V1_CopySourceRequest: Sendable {
   /// the original's Artifacts to copy
   public var artifactIds: [String] = []
 
-  /// the original's date, as the copy's own
-  public var copyDate: Bool = false
+  /// The copy's own head, as the sheet shows it; nothing of the original's head is read.
+  public var description_p: String = String()
+
+  /// absent or blank kind: undated
+  public var date: Provenencia_Engine_V1_DateValueInput {
+    get {_date ?? Provenencia_Engine_V1_DateValueInput()}
+    set {_date = newValue}
+  }
+  /// Returns true if `date` has been explicitly set.
+  public var hasDate: Bool {self._date != nil}
+  /// Clears the value of `date`. Subsequent reads from it will return its default value.
+  public mutating func clearDate() {self._date = nil}
+
+  /// absent: no mark; the store settles it against date (valuemark.Settle)
+  public var dateMark: Provenencia_Engine_V1_ValueMark {
+    get {_dateMark ?? Provenencia_Engine_V1_ValueMark()}
+    set {_dateMark = newValue}
+  }
+  /// Returns true if `dateMark` has been explicitly set.
+  public var hasDateMark: Bool {self._dateMark != nil}
+  /// Clears the value of `dateMark`. Subsequent reads from it will return its default value.
+  public mutating func clearDateMark() {self._dateMark = nil}
+
+  /// unset: public
+  public var isPrivate: Bool = false
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
+
+  fileprivate var _date: Provenencia_Engine_V1_DateValueInput? = nil
+  fileprivate var _dateMark: Provenencia_Engine_V1_ValueMark? = nil
 }
 
 public nonisolated struct Provenencia_Engine_V1_CopySourceResponse: Sendable {
@@ -11874,7 +11909,7 @@ nonisolated extension Provenencia_Engine_V1_GetSourceWorkspaceResponse: SwiftPro
 
 nonisolated extension Provenencia_Engine_V1_CreateSourceRequest: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".CreateSourceRequest"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}project_dir\0\u{3}user_id\0\u{3}source_type_id\0\u{1}title\0\u{1}description\0\u{1}date\0\u{3}is_private\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}project_dir\0\u{3}user_id\0\u{3}source_type_id\0\u{1}title\0\u{1}description\0\u{1}date\0\u{3}is_private\0\u{3}date_mark\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -11889,6 +11924,7 @@ nonisolated extension Provenencia_Engine_V1_CreateSourceRequest: SwiftProtobuf.M
       case 5: try { try decoder.decodeSingularStringField(value: &self.description_p) }()
       case 6: try { try decoder.decodeSingularMessageField(value: &self._date) }()
       case 7: try { try decoder.decodeSingularBoolField(value: &self.isPrivate) }()
+      case 8: try { try decoder.decodeSingularMessageField(value: &self._dateMark) }()
       default: break
       }
     }
@@ -11920,6 +11956,9 @@ nonisolated extension Provenencia_Engine_V1_CreateSourceRequest: SwiftProtobuf.M
     if self.isPrivate != false {
       try visitor.visitSingularBoolField(value: self.isPrivate, fieldNumber: 7)
     }
+    try { if let v = self._dateMark {
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 8)
+    } }()
     try unknownFields.traverse(visitor: &visitor)
   }
 
@@ -11931,6 +11970,7 @@ nonisolated extension Provenencia_Engine_V1_CreateSourceRequest: SwiftProtobuf.M
     if lhs.description_p != rhs.description_p {return false}
     if lhs._date != rhs._date {return false}
     if lhs.isPrivate != rhs.isPrivate {return false}
+    if lhs._dateMark != rhs._dateMark {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }
@@ -11977,7 +12017,7 @@ nonisolated extension Provenencia_Engine_V1_CreateSourceResponse: SwiftProtobuf.
 
 nonisolated extension Provenencia_Engine_V1_CopySourceRequest: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".CopySourceRequest"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}project_dir\0\u{3}user_id\0\u{3}source_id\0\u{1}title\0\u{3}source_type_id\0\u{3}copy_description\0\u{3}copy_metadata\0\u{3}copy_credibility\0\u{3}artifact_ids\0\u{3}copy_date\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}project_dir\0\u{3}user_id\0\u{3}source_id\0\u{1}title\0\u{3}source_type_id\0\u{4}\u{2}copy_metadata\0\u{3}copy_credibility\0\u{3}artifact_ids\0\u{2}\u{2}description\0\u{1}date\0\u{3}date_mark\0\u{3}is_private\0\u{b}copy_description\0\u{b}copy_date\0\u{c}\u{6}\u{1}\u{c}\u{a}\u{1}")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -11990,17 +12030,23 @@ nonisolated extension Provenencia_Engine_V1_CopySourceRequest: SwiftProtobuf.Mes
       case 3: try { try decoder.decodeSingularStringField(value: &self.sourceID) }()
       case 4: try { try decoder.decodeSingularStringField(value: &self.title) }()
       case 5: try { try decoder.decodeSingularStringField(value: &self.sourceTypeID) }()
-      case 6: try { try decoder.decodeSingularBoolField(value: &self.copyDescription) }()
       case 7: try { try decoder.decodeSingularBoolField(value: &self.copyMetadata) }()
       case 8: try { try decoder.decodeSingularBoolField(value: &self.copyCredibility) }()
       case 9: try { try decoder.decodeRepeatedStringField(value: &self.artifactIds) }()
-      case 10: try { try decoder.decodeSingularBoolField(value: &self.copyDate) }()
+      case 11: try { try decoder.decodeSingularStringField(value: &self.description_p) }()
+      case 12: try { try decoder.decodeSingularMessageField(value: &self._date) }()
+      case 13: try { try decoder.decodeSingularMessageField(value: &self._dateMark) }()
+      case 14: try { try decoder.decodeSingularBoolField(value: &self.isPrivate) }()
       default: break
       }
     }
   }
 
   public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    // The use of inline closures is to circumvent an issue where the compiler
+    // allocates stack space for every if/case branch local when no optimizations
+    // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
+    // https://github.com/apple/swift-protobuf/issues/1182
     if !self.projectDir.isEmpty {
       try visitor.visitSingularStringField(value: self.projectDir, fieldNumber: 1)
     }
@@ -12016,9 +12062,6 @@ nonisolated extension Provenencia_Engine_V1_CopySourceRequest: SwiftProtobuf.Mes
     if !self.sourceTypeID.isEmpty {
       try visitor.visitSingularStringField(value: self.sourceTypeID, fieldNumber: 5)
     }
-    if self.copyDescription != false {
-      try visitor.visitSingularBoolField(value: self.copyDescription, fieldNumber: 6)
-    }
     if self.copyMetadata != false {
       try visitor.visitSingularBoolField(value: self.copyMetadata, fieldNumber: 7)
     }
@@ -12028,8 +12071,17 @@ nonisolated extension Provenencia_Engine_V1_CopySourceRequest: SwiftProtobuf.Mes
     if !self.artifactIds.isEmpty {
       try visitor.visitRepeatedStringField(value: self.artifactIds, fieldNumber: 9)
     }
-    if self.copyDate != false {
-      try visitor.visitSingularBoolField(value: self.copyDate, fieldNumber: 10)
+    if !self.description_p.isEmpty {
+      try visitor.visitSingularStringField(value: self.description_p, fieldNumber: 11)
+    }
+    try { if let v = self._date {
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 12)
+    } }()
+    try { if let v = self._dateMark {
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 13)
+    } }()
+    if self.isPrivate != false {
+      try visitor.visitSingularBoolField(value: self.isPrivate, fieldNumber: 14)
     }
     try unknownFields.traverse(visitor: &visitor)
   }
@@ -12040,11 +12092,13 @@ nonisolated extension Provenencia_Engine_V1_CopySourceRequest: SwiftProtobuf.Mes
     if lhs.sourceID != rhs.sourceID {return false}
     if lhs.title != rhs.title {return false}
     if lhs.sourceTypeID != rhs.sourceTypeID {return false}
-    if lhs.copyDescription != rhs.copyDescription {return false}
     if lhs.copyMetadata != rhs.copyMetadata {return false}
     if lhs.copyCredibility != rhs.copyCredibility {return false}
     if lhs.artifactIds != rhs.artifactIds {return false}
-    if lhs.copyDate != rhs.copyDate {return false}
+    if lhs.description_p != rhs.description_p {return false}
+    if lhs._date != rhs._date {return false}
+    if lhs._dateMark != rhs._dateMark {return false}
+    if lhs.isPrivate != rhs.isPrivate {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

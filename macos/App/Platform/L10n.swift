@@ -5889,18 +5889,6 @@ enum L10n {
             comment: "Heading above the Copy Source part checkboxes"
         )
 
-        static let copySourceDate = LocalizedStringResource(
-            "sources.copy.date",
-            defaultValue: "Published date",
-            comment: "Copy Source checkbox: give the copy the original's published date"
-        )
-
-        static let copySourceDescription = LocalizedStringResource(
-            "sources.copy.description",
-            defaultValue: "Description",
-            comment: "Copy Source checkbox: copy the original's description"
-        )
-
         static let copySourceMetadata = LocalizedStringResource(
             "sources.copy.metadata",
             defaultValue: "Metadata",
@@ -5929,12 +5917,6 @@ enum L10n {
             "sources.copy.partAbsent",
             defaultValue: "None on this Source",
             comment: "Hint under a Copy Source checkbox when the original has none of that part"
-        )
-
-        static let copySourceDescriptionHint = LocalizedStringResource(
-            "sources.copy.descriptionHint",
-            defaultValue: "The original's description, as written",
-            comment: "Hint under the Copy Source Description checkbox"
         )
 
         static let copySourceLoading = LocalizedStringResource(

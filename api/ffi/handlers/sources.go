@@ -10,8 +10,10 @@ import (
 	"github.com/Jake-Robins-Studios/provenencia/core/database/sourcemetadata"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/sources"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/users"
+	"github.com/Jake-Robins-Studios/provenencia/core/datevalue"
 	"github.com/Jake-Robins-Studios/provenencia/core/ingest/mediatypes"
 	"github.com/Jake-Robins-Studios/provenencia/core/valuecodec"
+	"github.com/Jake-Robins-Studios/provenencia/core/valuemark"
 	"github.com/Jake-Robins-Studios/provenencia/core/vocabkey"
 	"github.com/Jake-Robins-Studios/provenencia/core/writes"
 	"google.golang.org/protobuf/proto"
@@ -132,6 +134,33 @@ func GetSourceWorkspace(in []byte) ([]byte, error) {
 	return proto.Marshal(out)
 }
 
+// sourceHeadRequest is what CreateSourceRequest and CopySourceRequest share: the
+// head of a new Source, read once by sourceHeadFromProto.
+type sourceHeadRequest interface {
+	GetSourceTypeId() string
+	GetTitle() string
+	GetDescription() string
+	GetIsPrivate() bool
+	GetDate() *engine.DateValueInput
+	GetDateMark() *engine.ValueMark
+}
+
+// sourceHeadFromProto reads a request's type, title, description, Private, date
+// and date mark. An absent or blank date is nil; the mark is settled against it
+// by sources.SetDate.
+func sourceHeadFromProto(r sourceHeadRequest) (sources.CreateInput, *datevalue.Value, valuemark.Mark, error) {
+	typeID, err := parseID(r.GetSourceTypeId())
+	if err != nil {
+		return sources.CreateInput{}, nil, valuemark.Mark{}, err
+	}
+	return sources.CreateInput{
+		SourceTypeID: typeID,
+		Title:        r.GetTitle(),
+		Description:  r.GetDescription(),
+		Private:      r.GetIsPrivate(),
+	}, valuecodec.OptionalDateFromProto(r.GetDate()), parseValueMark(r.GetDateMark()), nil
+}
+
 func CreateSource(in []byte) ([]byte, error) {
 	var req engine.CreateSourceRequest
 	if err := proto.Unmarshal(in, &req); err != nil {
@@ -141,19 +170,11 @@ func CreateSource(in []byte) ([]byte, error) {
 	if err != nil {
 		return nil, err
 	}
-	typeID, err := parseID(req.GetSourceTypeId())
+	head, date, mark, err := sourceHeadFromProto(&req)
 	if err != nil {
 		return nil, err
 	}
-	draft := sourcecopy.Draft{
-		Source: sources.CreateInput{
-			SourceTypeID: typeID,
-			Title:        req.GetTitle(),
-			Description:  req.GetDescription(),
-			Private:      req.GetIsPrivate(),
-		},
-		Date: valuecodec.OptionalDateFromProto(req.GetDate()),
-	}
+	draft := sourcecopy.Draft{Source: head, Date: date, DateMark: mark}
 	var out *engine.CreateSourceResponse
 	err = withProjectCatalog(req.GetProjectDir(), func(c *database.Catalog) error {
 		s, res, err := writes.Run(c, writes.Op{Action: "create_source", UserID: userID},
@@ -189,7 +210,7 @@ func CopySource(in []byte) ([]byte, error) {
 	if err != nil {
 		return nil, err
 	}
-	typeID, err := parseID(req.GetSourceTypeId())
+	head, date, mark, err := sourceHeadFromProto(&req)
 	if err != nil {
 		return nil, err
 	}
@@ -202,14 +223,13 @@ func CopySource(in []byte) ([]byte, error) {
 		s, res, err := writes.Run(c, writes.Op{Action: "copy_source", UserID: userID},
 			func(tx *database.Tx) (sources.Source, []rowchange.Change, error) {
 				return sourcecopy.Copy(tx, userID, sourcecopy.CopyInput{
-					SourceID:     sourceID,
-					Title:        req.GetTitle(),
-					SourceTypeID: typeID,
-					Description:  req.GetCopyDescription(),
-					Date:         req.GetCopyDate(),
-					Metadata:     req.GetCopyMetadata(),
-					Credibility:  req.GetCopyCredibility(),
-					ArtifactIDs:  artifactIDs,
+					SourceID:    sourceID,
+					Source:      head,
+					Date:        date,
+					DateMark:    mark,
+					Metadata:    req.GetCopyMetadata(),
+					Credibility: req.GetCopyCredibility(),
+					ArtifactIDs: artifactIDs,
 				})
 			})
 		if err != nil {

@@ -353,6 +353,8 @@ final class FakeStore: GenealogyStore, @unchecked Sendable {
     var nextWriteEffects: CatalogWriteEffects = .empty
     /// When set, `copySource` throws instead of copying.
     var copySourceError: Error?
+    /// The head `copySource` was sent, in call order (a refused copy is recorded too).
+    private(set) var copySourceCalls: [CatalogSourceFieldsInput] = []
     var updateEvidenceGraphError: Error?
     var getEvidenceGraphUnlinkImpactError: Error?
     var getEvidenceGraphProgressError: Error?
@@ -712,57 +714,47 @@ final class FakeStore: GenealogyStore, @unchecked Sendable {
     func createSource(
         projectDir: String,
         userID _: String,
-        sourceTypeID: String,
-        title: String,
-        description: String,
-        date: CatalogDateValueInput?,
-        isPrivate: Bool
+        fields: CatalogSourceFieldsInput
     ) async throws -> (CatalogSource, CatalogWriteEffects) {
         return withState {
-            var source = CatalogSource(
-                id: UUID().uuidString.lowercased(),
-                ref: "SRC-FAKE1",
-                sourceTypeID: sourceTypeID,
-                title: title,
-                description: description
-            )
-            source.date = date
-            source.dateSortKey = date == nil ? nil : nextSourceDateSortKey
-            source.isPublic = !isPrivate
-            return insertSource(source, projectDir: projectDir)
+            insertSource(makeSource(fields: fields), projectDir: projectDir)
         }
+    }
+
+    /// A new Source as `fields` send it, not yet saved. The engine settles the mark against the date;
+    /// the fake keeps it as sent.
+    private func makeSource(fields: CatalogSourceFieldsInput) -> CatalogSource {
+        var source = CatalogSource(
+            id: UUID().uuidString.lowercased(),
+            ref: "SRC-FAKE1",
+            sourceTypeID: fields.sourceTypeID,
+            title: fields.title,
+            description: fields.description
+        )
+        source.date = fields.date
+        source.dateSortKey = fields.date == nil ? nil : nextSourceDateSortKey
+        source.dateMark = fields.dateMark
+        source.isPublic = !fields.isPrivate
+        return source
     }
 
     func copySource(
         projectDir: String,
         userID _: String,
         sourceID: String,
-        title: String,
-        sourceTypeID: String,
-        copyDescription: Bool,
+        fields: CatalogSourceFieldsInput,
         copyMetadata: Bool,
         copyCredibility: Bool,
-        copyDate: Bool,
         artifactIDs: [String]
     ) async throws -> (CatalogSource, CatalogWriteEffects) {
         return try withState {
+            copySourceCalls.append(fields)
             if let copySourceError { throw copySourceError }
-            guard let original = sourcesByProject[projectDir]?.first(where: { $0.id == sourceID }) else {
+            guard sourcesByProject[projectDir]?.contains(where: { $0.id == sourceID }) == true else {
                 throw StoreBoom.boom
             }
-            let copyID = UUID().uuidString.lowercased()
-            var copy = CatalogSource(
-                id: copyID,
-                ref: "SRC-FAKE1",
-                sourceTypeID: sourceTypeID,
-                title: title,
-                description: copyDescription ? original.description : ""
-            )
-            if copyDate {
-                copy.date = original.date
-                copy.dateSortKey = original.dateSortKey
-                copy.dateMark = original.dateMark
-            }
+            var copy = makeSource(fields: fields)
+            let copyID = copy.id
             if copyMetadata {
                 // Entries copy as they are; a `suggested` flag can be stale under
                 // another type in the fake.

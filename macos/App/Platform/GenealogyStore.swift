@@ -1777,30 +1777,25 @@ protocol GenealogyStore: Sendable {
     ) async throws
         -> [CatalogMetadataEntry]
     /// Creates a Source in one audited write and returns it with the write's effects.
-    /// A nil `date` is undated; `isPrivate` creates it not public.
+    /// `fields` is the whole head: a nil date is undated, `isPrivate` creates it not public, and the
+    /// engine settles `dateMark` against the date.
     func createSource(
         projectDir: String,
         userID: String,
-        sourceTypeID: String,
-        title: String,
-        description: String,
-        date: CatalogDateValueInput?,
-        isPrivate: Bool
+        fields: CatalogSourceFieldsInput
     ) async throws -> (CatalogSource, CatalogWriteEffects)
-    /// Copies a Source in one audited write: a new Source with `title` and
-    /// `sourceTypeID`, plus, each only when chosen, the original's description,
-    /// date, metadata with its layout, credibility, and the listed Artifacts. Notes,
-    /// Subjects, Citations, Observations, graphs and the cover are never copied.
+    /// Copies a Source in one audited write: a new Source whose head is `fields` (the sheet's title,
+    /// type, description, Private, and date with its mark; nothing of the original's head is read),
+    /// plus, each only when chosen, the original's metadata with its layout, credibility, and the
+    /// listed Artifacts. Notes, Subjects, Citations, Observations, graphs and the cover are never
+    /// copied.
     func copySource(
         projectDir: String,
         userID: String,
         sourceID: String,
-        title: String,
-        sourceTypeID: String,
-        copyDescription: Bool,
+        fields: CatalogSourceFieldsInput,
         copyMetadata: Bool,
         copyCredibility: Bool,
-        copyDate: Bool,
         artifactIDs: [String]
     ) async throws -> (CatalogSource, CatalogWriteEffects)
     func deleteSource(projectDir: String, userID: String, sourceID: String) async throws -> CatalogWriteEffects
@@ -2318,6 +2313,17 @@ struct EvidenceGraphProgress: Sendable, Equatable, Identifiable {
     var isZero: Bool {
         subjectCount == 0 && observationCount == 0
     }
+}
+
+/// What a Source draft sends for its head, on Add and on Copy: the trimmed title and description, and
+/// the date with the mark the sheet holds (the engine settles the mark against the date).
+struct CatalogSourceFieldsInput: Sendable, Equatable {
+    var sourceTypeID: String
+    var title: String
+    var description: String
+    var date: CatalogDateValueInput?
+    var dateMark: CatalogValueMark?
+    var isPrivate: Bool
 }
 
 /// Draft payload for one Observation insert (FFI ObservationDraft).

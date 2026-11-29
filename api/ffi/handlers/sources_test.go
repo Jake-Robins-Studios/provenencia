@@ -241,11 +241,11 @@ func TestCreateSourceAndWorkspace(t *testing.T) {
 		},
 	})
 
-	create := func(t *testing.T, dir, userID, typeID string, date *engine.DateValueInput, private bool) (*engine.CreateSourceResponse, error) {
+	create := func(t *testing.T, dir, userID, typeID string, date *engine.DateValueInput, private bool, mark *engine.ValueMark) (*engine.CreateSourceResponse, error) {
 		t.Helper()
 		var resp engine.CreateSourceResponse
 		err := rpc(t, CreateSource, &engine.CreateSourceRequest{
-			ProjectDir: dir, UserId: userID, SourceTypeId: typeID, Title: "Register", Date: date, IsPrivate: private,
+			ProjectDir: dir, UserId: userID, SourceTypeId: typeID, Title: "Register", Date: date, IsPrivate: private, DateMark: mark,
 		}, &resp)
 		return &resp, err
 	}
@@ -258,7 +258,7 @@ func TestCreateSourceAndWorkspace(t *testing.T) {
 	t.Run("undated and public", func(t *testing.T) {
 		t.Cleanup(func() { _ = catalogsession.CloseAll() })
 		dir, userID, typeID := sourceFixture(t)
-		resp, err := create(t, dir, userID, typeID, nil, false)
+		resp, err := create(t, dir, userID, typeID, nil, false, nil)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -275,7 +275,7 @@ func TestCreateSourceAndWorkspace(t *testing.T) {
 	t.Run("dated and private", func(t *testing.T) {
 		t.Cleanup(func() { _ = catalogsession.CloseAll() })
 		dir, userID, typeID := sourceFixture(t)
-		resp, err := create(t, dir, userID, typeID, pointDate(1880, 0, 0), true)
+		resp, err := create(t, dir, userID, typeID, pointDate(1880, 0, 0), true, nil)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -308,7 +308,7 @@ func TestCreateSourceAndWorkspace(t *testing.T) {
 		t.Cleanup(func() { _ = catalogsession.CloseAll() })
 		dir, userID, typeID := sourceFixture(t)
 		start, end := int32(1879), int32(1880)
-		resp, err := create(t, dir, userID, typeID, &engine.DateValueInput{Kind: datevalue.KindRange, StartYear: &start, EndYear: &end}, false)
+		resp, err := create(t, dir, userID, typeID, &engine.DateValueInput{Kind: datevalue.KindRange, StartYear: &start, EndYear: &end}, false, nil)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -317,10 +317,21 @@ func TestCreateSourceAndWorkspace(t *testing.T) {
 			t.Fatalf("date %+v", d)
 		}
 	})
+	t.Run("a sent date mark is stored", func(t *testing.T) {
+		t.Cleanup(func() { _ = catalogsession.CloseAll() })
+		dir, userID, typeID := sourceFixture(t)
+		resp, err := create(t, dir, userID, typeID, pointDate(1880, 0, 0), false, &engine.ValueMark{Supplied: true})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !resp.Source.GetDateMark().GetSupplied() || !workspace(t, dir, resp.Source.Id).GetDateMark().GetSupplied() {
+			t.Fatalf("response source %+v", resp.Source)
+		}
+	})
 	t.Run("blank kind is undated", func(t *testing.T) {
 		t.Cleanup(func() { _ = catalogsession.CloseAll() })
 		dir, userID, typeID := sourceFixture(t)
-		resp, err := create(t, dir, userID, typeID, &engine.DateValueInput{}, false)
+		resp, err := create(t, dir, userID, typeID, &engine.DateValueInput{}, false, nil)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -334,7 +345,7 @@ func TestCreateSourceAndWorkspace(t *testing.T) {
 		rev := latestRevision(t, dir)
 		var before engine.ListSourcesResponse
 		mustRPC(t, ListSources, &engine.ListSourcesRequest{ProjectDir: dir}, &before)
-		_, err := create(t, dir, userID, typeID, pointDate(1880, 13, 0), false)
+		_, err := create(t, dir, userID, typeID, pointDate(1880, 13, 0), false, nil)
 		if !errors.Is(err, datevalue.ErrInvalid) {
 			t.Fatalf("err = %v want datevalue.ErrInvalid", err)
 		}
@@ -1151,7 +1162,7 @@ func TestCopySource(t *testing.T) {
 				dir, userID, typeID, sourceA, artifactA, _ := copySourceFixture(t)
 				return &engine.CopySourceRequest{
 					ProjectDir: dir, UserId: userID, SourceId: sourceA, Title: "Copy of Obituary A",
-					SourceTypeId: typeID, CopyDescription: true, CopyMetadata: true, CopyCredibility: true,
+					SourceTypeId: typeID, CopyMetadata: true, CopyCredibility: true,
 					ArtifactIds: []string{artifactA},
 				}
 			},
@@ -1185,9 +1196,12 @@ func TestCopySource(t *testing.T) {
 			},
 		},
 		{
-			name: "copy carries the date when chosen and stays public",
+			name: "copy carries the sent date, description and Private",
 			reqFn: func(t *testing.T) proto.Message {
-				return notPublicDatedCopyRequest(t, true)
+				req := notPublicDatedCopyRequest(t, pointDate(1880, 3, 12), true)
+				req.Description = "District 13"
+				req.DateMark = &engine.ValueMark{Supplied: true}
+				return req
 			},
 			after: func(t *testing.T, out []byte, req proto.Message) {
 				var resp engine.CopySourceResponse
@@ -1196,16 +1210,17 @@ func TestCopySource(t *testing.T) {
 				}
 				d := resp.Source.GetDate()
 				if d == nil || d.GetStartYear() != 1880 || d.GetStartMonth() != 3 || d.GetStartDay() != 12 ||
-					resp.Source.DateSortKey == nil || !resp.Source.GetIsPublic() {
+					resp.Source.DateSortKey == nil || resp.Source.GetIsPublic() ||
+					!resp.Source.GetDateMark().GetSupplied() || resp.Source.GetDescription() != "District 13" {
 					t.Fatalf("copy %+v", resp.Source)
 				}
 				assertLatestAuditAction(t, req.(*engine.CopySourceRequest).ProjectDir, "copy_source")
 			},
 		},
 		{
-			name: "copy without the date is undated",
+			name: "copy with no date is undated and public",
 			reqFn: func(t *testing.T) proto.Message {
-				return notPublicDatedCopyRequest(t, false)
+				return notPublicDatedCopyRequest(t, nil, false)
 			},
 			after: func(t *testing.T, out []byte, _ proto.Message) {
 				var resp engine.CopySourceResponse
@@ -1245,8 +1260,9 @@ func TestCopySource(t *testing.T) {
 }
 
 // notPublicDatedCopyRequest dates `12 Mar 1880` and hides the original, then
-// asks to copy it with every part ticked and the date as given.
-func notPublicDatedCopyRequest(t *testing.T, copyDate bool) *engine.CopySourceRequest {
+// asks to copy it with the metadata and credibility and the date and Private as
+// given, and no description.
+func notPublicDatedCopyRequest(t *testing.T, date *engine.DateValueInput, private bool) *engine.CopySourceRequest {
 	t.Helper()
 	dir, userID, typeID, sourceA, _, _ := copySourceFixture(t)
 	mustRPC(t, SetSourceDate, &engine.SetSourceDateRequest{
@@ -1257,7 +1273,7 @@ func notPublicDatedCopyRequest(t *testing.T, copyDate bool) *engine.CopySourceRe
 	}, &engine.SetSourcePublicResponse{})
 	return &engine.CopySourceRequest{
 		ProjectDir: dir, UserId: userID, SourceId: sourceA, Title: "Copy", SourceTypeId: typeID,
-		CopyDescription: true, CopyMetadata: true, CopyCredibility: true, CopyDate: copyDate,
+		CopyMetadata: true, CopyCredibility: true, Date: date, IsPrivate: private,
 	}
 }
 

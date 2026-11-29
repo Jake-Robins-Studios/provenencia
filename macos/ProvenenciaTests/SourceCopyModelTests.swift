@@ -14,11 +14,18 @@ struct SourceCopyModelTests {
         )
     }
 
-    private func original(date: CatalogDateValueInput? = nil) -> CatalogSource {
-        CatalogSource(
+    private func original(
+        date: CatalogDateValueInput? = nil,
+        isPublic: Bool = true,
+        dateMark: CatalogValueMark? = nil
+    ) -> CatalogSource {
+        var source = CatalogSource(
             id: "s1", ref: "SRC-AAAAA", sourceTypeID: "t1", title: "Obit",
             description: "From the Herald", date: date
         )
+        source.isPublic = isPublic
+        source.dateMark = dateMark
+        return source
     }
 
     private let fourthOfJuly1881 = CatalogDateValueInput(kind: "point", startYear: 1881, startMonth: 7, startDay: 4)
@@ -98,12 +105,23 @@ struct SourceCopyModelTests {
         #expect(!model.isDirty)
     }
 
+    /// T-3: the fields hold the original's values before its parts load.
+    @Test func prefillsFromTheOriginal() {
+        let dated = original(date: fourthOfJuly1881, isPublic: false, dateMark: .supplied)
+        let (model, _) = makeModel(store: makeStore(original: dated), original: dated)
+        let draft = model.choices.draft
+        #expect(model.loadState == .loading)
+        #expect(draft.description == "From the Herald")
+        #expect(draft.date.value == fourthOfJuly1881)
+        #expect(draft.isPrivate)
+        #expect(draft.dateMark == .supplied)
+        #expect(!model.isDirty)
+    }
+
     @Test func allPartsOnWhenLoaded() async {
         let (model, _) = await loaded(makeStore())
-        #expect(model.descriptionAvailable)
         #expect(model.metadataAvailable)
         #expect(model.credibilityAvailable)
-        #expect(model.choices.includeDescription)
         #expect(model.choices.includeMetadata)
         #expect(model.choices.includeCredibility)
         #expect(model.artifactIDsToCopy == ["a1", "a2"])
@@ -145,28 +163,65 @@ struct SourceCopyModelTests {
         #expect(model.copyError == nil)
     }
 
-    /// T-8: the fake mirrors the wire: a copy carries the date's mark with the date, and a date set with no mark clears it.
-    @Test func fakeCopyCarriesTheDateMark() async throws {
-        var source = original(date: fourthOfJuly1881)
-        source.dateMark = .supplied
-        let store = makeStore(original: source)
+    /// T-4: the copy takes what the sheet shows.
+    @Test func copySendsTheSheetsValues() async throws {
+        let dated = original(date: fourthOfJuly1881, isPublic: false)
+        let store = makeStore(original: dated)
+        let (model, _) = await loaded(store, original: dated)
+        model.choices.draft.date.startYear = 1882
+        model.choices.draft.description = "District 13"
+        model.choices.draft.isPrivate = false
+        let copy = await model.copy()
 
-        let (withDate, _) = try await store.copySource(
-            projectDir: projectDir, userID: userID, sourceID: "s1", title: "Copy", sourceTypeID: "t1",
-            copyDescription: false, copyMetadata: false, copyCredibility: false, copyDate: true, artifactIDs: []
-        )
-        #expect(withDate.dateMark == .supplied)
+        let sent = try #require(store.copySourceCalls.last)
+        #expect(sent.date?.startYear == 1882)
+        #expect(sent.description == "District 13")
+        #expect(!sent.isPrivate)
+        #expect(sent.title == "Copy of Obit")
+        #expect(copy?.isPublic == true)
+        #expect(copy?.description == "District 13")
 
-        let (withoutDate, _) = try await store.copySource(
-            projectDir: projectDir, userID: userID, sourceID: "s1", title: "Copy", sourceTypeID: "t1",
-            copyDescription: false, copyMetadata: false, copyCredibility: false, copyDate: false, artifactIDs: []
-        )
-        #expect(withoutDate.dateMark == nil)
+        model.choices.draft.date = .empty()
+        _ = await model.copy()
+        #expect(store.copySourceCalls.last?.date == nil)
+    }
 
-        let (reset, _) = try await store.setSourceDate(
-            projectDir: projectDir, userID: userID, sourceID: "s1", date: fourthOfJuly1881
-        )
-        #expect(reset.dateMark == nil)
+    /// T-6: Swift sends the mark it read; the engine settles it against the date.
+    @Test func copySendsTheHeldMark() async throws {
+        let marked = original(date: fourthOfJuly1881, dateMark: .supplied)
+        let store = makeStore(original: marked)
+        let (model, _) = await loaded(store, original: marked)
+        model.choices.draft.date = .empty()
+        _ = await model.copy()
+
+        let sent = try #require(store.copySourceCalls.last)
+        #expect(sent.dateMark == .supplied)
+        #expect(sent.date == nil)
+    }
+
+    @Test func unparsedDateBlocksCopy() async {
+        let (model, _) = await loaded(makeStore())
+        #expect(model.canCopy)
+        model.choices.draft.date.startYear = 1880
+        model.choices.draft.date.startDay = 32
+        #expect(!model.canCopy)
+    }
+
+    /// T-7: a refusal shown at the top scrolls there; a field's own error does not.
+    @Test func refusedCopyScrollsToTop() async {
+        let store = makeStore()
+        let (model, _) = await loaded(store)
+        let opened = model.scroll.request
+        struct Boom: Error {}
+        store.copySourceError = Boom()
+        #expect(await model.copy() == nil)
+        #expect(model.scroll.request != opened)
+
+        let afterRefusal = model.scroll.request
+        store.copySourceError = nil
+        model.choices.draft.title = " "
+        #expect(await model.copy() == nil)
+        #expect(model.scroll.request == afterRefusal)
     }
 
     @Test func uncheckedPartsAreNotCopied() async {
@@ -193,7 +248,7 @@ struct SourceCopyModelTests {
 
         #expect(copy == nil)
         #expect(model.copyError != nil)
-        #expect(model.choices == before)
+        #expect(model.choices.hasSameChoices(as: before))
         #expect(!model.isSaving)
     }
 
@@ -203,10 +258,7 @@ struct SourceCopyModelTests {
         let store = makeStore(original: bare, metadata: false, credibility: false, artifacts: false)
         let (model, _) = await loaded(store, original: bare)
 
-        #expect(!model.descriptionAvailable)
         #expect(!model.credibilityAvailable)
-        #expect(!model.dateAvailable)
-        #expect(model.dateLine == nil)
         #expect(model.artifactIDsToCopy.isEmpty)
         let copy = await model.copy()
         let id = copy?.id ?? ""
@@ -242,39 +294,35 @@ struct SourceCopyModelTests {
         #expect(store.sourcesByProject[projectDir]?.count == 1)
     }
 
-    @Test func isDirtyTracksChanges() async {
-        let (model, _) = await loaded(makeStore())
+    /// T-5: dirty compares what is sent.
+    @Test func dirtyComparesWhatIsSent() async {
+        let dated = original(date: fourthOfJuly1881)
+        let (model, _) = await loaded(makeStore(original: dated), original: dated)
         #expect(!model.isDirty)
+        model.choices.draft.date.showAdvanced = true
+        #expect(!model.isDirty)
+        model.choices.draft.description += " "
+        #expect(!model.isDirty)
+        model.choices.draft.date.startYear = 1882
+        #expect(model.isDirty)
+        model.choices.draft.date.startYear = 1881
+        #expect(!model.isDirty)
+        model.choices.includeCredibility = false
+        #expect(model.isDirty)
+        model.choices.includeCredibility = true
         model.choices.includeMetadata = false
         #expect(model.isDirty)
         model.choices.includeMetadata = true
         #expect(!model.isDirty)
-        model.choices.includeDate = false
+        model.choices.draft.isPrivate = true
         #expect(model.isDirty)
-        model.choices.includeDate = true
+    }
+
+    /// A kind or zone with no date in it is no date: not a change.
+    @Test func dateKindWithNoYearIsNotDirty() async {
+        let (model, _) = await loaded(makeStore())
+        model.choices.draft.date.kind = "range"
         #expect(!model.isDirty)
-    }
-
-    /// T-6: a dated original starts with the date tick on, and the copy carries it.
-    @Test func dateTickIsOnWhenDatedAndCarried() async {
-        let dated = original(date: fourthOfJuly1881)
-        let (model, _) = await loaded(makeStore(original: dated), original: dated)
-
-        #expect(model.dateAvailable)
-        #expect(model.dateLine == SourceDateText.line(fourthOfJuly1881))
-        #expect(model.choices.includeDate)
-        let copy = await model.copy()
-        #expect(copy?.date == fourthOfJuly1881)
-    }
-
-    /// T-7: an unticked date is not sent.
-    @Test func untickedDateIsNotCarried() async {
-        let dated = original(date: fourthOfJuly1881)
-        let (model, _) = await loaded(makeStore(original: dated), original: dated)
-        model.choices.includeDate = false
-        let copy = await model.copy()
-        #expect(copy != nil)
-        #expect(copy?.date == nil)
     }
 
     @Test func readAgainReloadsWorkspace() async {

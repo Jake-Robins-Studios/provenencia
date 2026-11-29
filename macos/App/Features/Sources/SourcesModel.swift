@@ -39,8 +39,23 @@ final class SourcesModel {
         var description: String = ""
         var date: DateValueDraft = .empty()
         var isPrivate = false
+        /// The date's mark as the original holds it: Copy fills it, Swift never edits it, Add leaves it nil.
+        /// The engine settles it against the date sent.
+        var dateMark: CatalogValueMark? = nil
 
         var trimmedTitle: String { title.trimmingCharacters(in: .whitespacesAndNewlines) }
+
+        /// What Add and Copy send for the head: trimmed text, the date as a value, the held mark.
+        var sent: CatalogSourceFieldsInput {
+            CatalogSourceFieldsInput(
+                sourceTypeID: sourceTypeID,
+                title: trimmedTitle,
+                description: description.trimmingCharacters(in: .whitespacesAndNewlines),
+                date: date.value,
+                dateMark: dateMark,
+                isPrivate: isPrivate
+            )
+        }
 
         /// The shared title, type and date rule for Add Source and Copy Source.
         var validation: SourceDraftValidation {
@@ -412,15 +427,10 @@ final class SourcesModel {
         !isSaving && draft.validation.isValid
     }
 
-    /// The sole auto-selected type is a seed, not an edit. A typed name,
-    /// description, or a type the researcher picked counts.
+    /// Dirty compares what would be sent against a fresh draft. The sole auto-selected type is a seed,
+    /// not an edit; a typed name, description or date, Private, or a type the researcher picked counts.
     var addSheetIsDirty: Bool {
-        let title = draft.title.trimmingCharacters(in: .whitespacesAndNewlines)
-        let description = draft.description.trimmingCharacters(in: .whitespacesAndNewlines)
-        if !title.isEmpty || !description.isEmpty { return true }
-        if draft.date.value != nil || draft.isPrivate { return true }
-        if types.count == 1 { return false }
-        return !draft.sourceTypeID.isEmpty
+        draft.sent != Draft(sourceTypeID: types.count == 1 ? draft.sourceTypeID : "", title: "").sent
     }
 
     // MARK: Actions
@@ -477,11 +487,7 @@ final class SourcesModel {
             let (created, effects) = try await store.createSource(
                 projectDir: session.projectKey.projectDir,
                 userID: userID,
-                sourceTypeID: draft.sourceTypeID,
-                title: draft.trimmedTitle,
-                description: draft.description.trimmingCharacters(in: .whitespacesAndNewlines),
-                date: draft.date.value,
-                isPrivate: draft.isPrivate
+                fields: draft.sent
             )
             session.apply(effects, .createdSource(created))
             isAdding = false
