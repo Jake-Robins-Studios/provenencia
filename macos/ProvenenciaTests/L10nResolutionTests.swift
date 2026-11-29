@@ -150,6 +150,18 @@ struct L10nResolutionTests {
         #expect(invalid != unknown)
     }
 
+    @Test func missingForCitationCopy() {
+        #expect(L10n.Sources.metadataMissingForCitation(names: "Jurisdiction") == "Missing for citation: Jurisdiction")
+        let names = L10n.list(["Jurisdiction", "Election", "Repository"], locale: Locale(identifier: "en"))
+        #expect(L10n.Sources.metadataMissingForCitation(names: names) == "Missing for citation: " + names)
+        #expect(
+            L10n.Sources.metadataMissingForCitationLabel(names: "Jurisdiction", ref: "ART-7K2QD")
+                == "Missing for citation in ART-7K2QD: Jurisdiction"
+        )
+        #expect(L10n.string(L10n.Sources.metadataMissingForCitationHint) == "Opens its copy details")
+        #expect(L10n.string(L10n.Sources.metadataMissingForCitationGraphHint) == "Opens its metadata")
+    }
+
     @Test func boardRequirementCopy() {
         let field = { (id: String, label: String) in
             CatalogCitationOption(level: nil, field: catalogMetadataField(id, label: label), builtin: nil)

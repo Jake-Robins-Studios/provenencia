@@ -7479,6 +7479,34 @@ enum L10n {
             ), count, ref)
         }
 
+        static func metadataMissingForCitation(names: String) -> String {
+            L10n.format(LocalizedStringResource(
+                "sources.page.metadataMissingForCitation",
+                defaultValue: "Missing for citation: %@",
+                comment: "Button on an Artifact or Evidence graph row whose board flags fields the citation needs; argument is those field names, joined as a list"
+            ), names)
+        }
+
+        static func metadataMissingForCitationLabel(names: String, ref: String) -> String {
+            L10n.format(LocalizedStringResource(
+                "sources.page.metadataMissingForCitationLabel",
+                defaultValue: "Missing for citation in %2$@: %1$@",
+                comment: "VoiceOver label of the missing-for-citation button on an Artifact or Evidence graph row; %1$@ is the field names, joined as a list, %2$@ is the ART- or GPH- ref"
+            ), names, ref)
+        }
+
+        static let metadataMissingForCitationHint = LocalizedStringResource(
+            "sources.page.metadataMissingForCitationHint",
+            defaultValue: "Opens its copy details",
+            comment: "VoiceOver hint of the missing-for-citation button on an Artifact row; it opens the Artifact's copy details"
+        )
+
+        static let metadataMissingForCitationGraphHint = LocalizedStringResource(
+            "sources.page.metadataMissingForCitationGraphHint",
+            defaultValue: "Opens its metadata",
+            comment: "VoiceOver hint of the missing-for-citation button on an Evidence graph row; it opens the graph's metadata"
+        )
+
         static let artifactFileNotAttachedTitle = LocalizedStringResource(
             "sources.page.artifactSheet.fileNotAttachedTitle",
             defaultValue: "The file wasn\u{2019}t attached",

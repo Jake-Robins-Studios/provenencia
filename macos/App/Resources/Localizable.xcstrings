@@ -10244,6 +10244,54 @@
         }
       }
     },
+    "sources.page.metadataMissingForCitation": {
+      "comment": "Button on an Artifact or Evidence graph row whose board flags fields the citation needs; argument is those field names, joined as a list",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Missing for citation: %@"
+          }
+        }
+      }
+    },
+    "sources.page.metadataMissingForCitationLabel": {
+      "comment": "VoiceOver label of the missing-for-citation button on an Artifact or Evidence graph row; %1$@ is the field names, joined as a list, %2$@ is the ART- or GPH- ref",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Missing for citation in %2$@: %1$@"
+          }
+        }
+      }
+    },
+    "sources.page.metadataMissingForCitationHint": {
+      "comment": "VoiceOver hint of the missing-for-citation button on an Artifact row; it opens the Artifact's copy details",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Opens its copy details"
+          }
+        }
+      }
+    },
+    "sources.page.metadataMissingForCitationGraphHint": {
+      "comment": "VoiceOver hint of the missing-for-citation button on an Evidence graph row; it opens the graph's metadata",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Opens its metadata"
+          }
+        }
+      }
+    },
     "sources.page.artifactSheet.fileNotAttachedTitle": {
       "comment": "Callout title on the Artifact sheet when the artifact was made but its file failed to attach for a reason other than the file being refused",
       "extractionState": "manual",
