@@ -1,7 +1,7 @@
 # Ship log — S16-76 Drafts carry the marks they read
 
 **Plan:** [`S16-76-drafts-carry-marks.md`](S16-76-drafts-carry-marks.md) · **Branch:** `s16-76-drafts-carry-marks` · **PR:** #1032
-**State:** fixing 1
+**State:** ready
 
 ## Round 0 — implement
 Head `5b412859d`. Gate PASS (orchestrator run). Report deviations:
@@ -49,6 +49,24 @@ Files: `api/proto/engine.proto` and its generated Go and Swift files.
 Do: replace "Absent is no mark, and clears a stored one. Unknown needs no date; supplied needs one." with "Absent is no mark, and clears a stored one. The store settles it against the date (valuemark.Settle)." Regenerate with the repo's proto script (comment-only; no wire change). This supersedes the plan header's "No proto change, so nothing is regenerated"; note it in the plan's Landed note.
 Check: `git diff` of generated files shows comment lines only; scripts/check-pr.sh PASS.
 
+## Round 1 — fix
+Head `6bf188bf2`. Gate PASS (orchestrator run). F-1 to F-4 done; each new test shown red under its mutation (F-3's test written after the change, then confirmed red by removing `syncDrafts()`). The F-2 graph test asserts `!form.host.isChanged` (a create form's name is dirty against its baseline). The plan's Landed note records the proto comment and the board's `markSaved(_:on:)`.
+- MNT-1 **Resolved**: `engine.proto:722-723` now says the store settles it; `engine.pb.go` / `engine.pb.swift` diff is comment-only.
+- MNT-2 **Resolved**: `MetadataBoardModel.markSaved(_:on:)` calls `host.markSaved` then `syncDrafts()`; `rg "host\.markSaved" macos/App` prints only `MetadataBoardModel.swift:122`. MNT-4 rode along (placeholders gone).
+
+## Round 2 — review
+Reviewers: CON (round-1 majors CON-1, CON-2). MNT, UX, SEC+PRF not re-sent (minors only, read by the orchestrator above).
+
+| ID | Lens | Severity | Title | Decision | Evidence / reason |
+| --- | --- | --- | --- | --- | --- |
+| CON-1 | CON | — | (round 1) draft board read marks | Resolved | both subtests fail under `go test -overlay` dropping `Mark: in.Mark` in `draftRows`; the stored-owner path also runs through `draftRows` |
+| CON-2 | CON | — | (round 1) sheet shows engine rows | Resolved | both sheet tests assert `.unknown` before Save and `mark == nil` after |
+
+Nits (logged): `CON-3 · macos/ProvenenciaTests/MetadataBoardModelTests.swift:45 · markSavedRefreshesTheBuffers skips the begin-an-edit step, so it checks only the refresh path`
+
+## Result
+Gate PASS at `6bf188bf2` (`main` unmoved since the branch was cut) · CI see PR · open: none · follow-ups: none (UX-1 written into S15-41's map entry) · to user: —
+
 ## Cost
 Plan: 4,945 words (check-plan-docs info line).
 
@@ -59,3 +77,6 @@ Plan: 4,945 words (check-plan-docs info line).
 | 1 | UX | opus | 64k |
 | 1 | MNT | opus | 81k |
 | 1 | CON | opus | 117k |
+| 1 | implementer (fix) | sonnet | 118k |
+| 2 | CON | opus | 39k |
+| | **Total** | | **789k** |
