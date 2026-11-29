@@ -222,6 +222,11 @@ func workspaceKeys(t *testing.T, c *database.Catalog, sourceID []byte) []wsKey {
 	if err != nil {
 		t.Fatal(err)
 	}
+	return keysOf(ws)
+}
+
+// keysOf is the one entries-to-keys step: what a board shows, field by field.
+func keysOf(ws []sourcemetadata.WorkspaceEntry) []wsKey {
 	out := make([]wsKey, 0, len(ws))
 	for _, e := range ws {
 		k := wsKey{FieldID: string(e.Field.ID), SortOrder: e.SortOrder, Suggested: e.Suggested}
@@ -1259,22 +1264,7 @@ func TestCopyMetadataDraft(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		type key struct {
-			FieldID, Text string
-			HasValue      bool
-		}
-		var want, got []key
-		for _, e := range read.Entries {
-			k := key{FieldID: string(e.Field.ID)}
-			if e.Value != nil {
-				k.HasValue, k.Text = true, e.Value.ValueText
-			}
-			want = append(want, k)
-		}
-		for _, w := range workspaceKeys(t, c, cp.ID) {
-			got = append(got, key{w.FieldID, w.ValueText, w.HasValue})
-		}
-		if !reflect.DeepEqual(got, want) {
+		if got, want := workspaceKeys(t, c, cp.ID), keysOf(read.Entries); !reflect.DeepEqual(got, want) {
 			t.Fatalf("copy's board %+v, the sheet's %+v", got, want)
 		}
 	})
