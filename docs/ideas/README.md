@@ -36,10 +36,9 @@ Use this folder when something useful pops up mid-work and would otherwise get l
 - [`matching-test-suite.md`](matching-test-suite.md) — scenario goldens, invariants, simulated world, scoreboard, labeler; remember researcher decisions
 - [`international-names.md`](international-names.md) — other name patterns, transliteration, calendars, impossible dates, Daitch–Mokotoff
 - [`kinship-view.md`](kinship-view.md) — family trees reading every kinship shape as one fact, and patterns beyond spouse, parent and grandparent
-- [`organizations.md`](organizations.md) — Organization as a Subject type; descoped from S11-48
+- [`organizations-and-residences.md`](organizations-and-residences.md) — Organization as a Subject type, households as organizations, residence entry shapes, `place_type` and `address`, dropping the `census` event type; ship together
 - [`one-bridge-cardinality.md`](one-bridge-cardinality.md) — one declaration of "one per bridge" that matching and reconciliation both read, once matching knows place containment (from S16-80)
 - [`place-gazetteer-service.md`](place-gazetteer-service.md)
-- [`place-types-and-households.md`](place-types-and-households.md) — a `place_type` Property on places; residences at a Place typed household read as people who lived together
 - [`handle-labels.md`](handle-labels.md) — edit a Person's or Place's working label on its Conclusion page; prompt for one on Promote when a handle would be titled by its ref
 
 ### Conclusion pages and provenance
@@ -54,7 +53,7 @@ Use this folder when something useful pops up mid-work and would otherwise get l
 - [`source-type-packages.md`](source-type-packages.md) — citation styles as installable packages of types, fields and formats; raised in Spike 15, which seeds the *Evidence Explained*-style set as the product default
 - [`citation-formats-apart-from-types.md`](citation-formats-apart-from-types.md) — formats as their own vocabulary: shared formats, a type's default, a Source's own choice (Spike 15 slice 12, descoped 2026-11-26)
 - [`event-as-of-followups.md`](event-as-of-followups.md) — Spike 16 Batch 5 leftovers: as-of on a Place, hide as-of on instantaneous event types
-- [`properties-and-terms.md`](properties-and-terms.md) — binding order, event-type-scoped properties, Employment seed, term management (direction / inverses), failed bind after create
+- [`properties-and-terms.md`](properties-and-terms.md) — binding order, event-type-scoped properties, term management (direction / inverses), failed bind after create
 - [`source-to-source-relationships.md`](source-to-source-relationships.md)
 - [`registry-source-import.md`](registry-source-import.md) — paste a record URL from Ancestry, FamilySearch and similar; access unproven
 - [`share-packages.md`](share-packages.md) — also holds the crafted-project hardening parked when Spike 12 closed

@@ -461,7 +461,7 @@ British variant: "1851 census of England, Yorkshire, York, St Michael le Belfrey
 
 | Element | Forms | Source | Status |
 | --- | --- | --- | --- |
-| Church or congregation (creator) | L F S | `M.creator` | Seed; an `organization` Subject later ([`organizations.md`](../../ideas/organizations.md)) |
+| Church or congregation (creator) | L F S | `M.creator` | Seed; an `organization` Subject later ([`organizations-and-residences.md`](../../ideas/organizations-and-residences.md)) |
 | Church's place | L F | `M.jurisdiction` | Seed |
 | Register title or description, and its span | L F S | `S.title` + `M.coverage` | Have / Seed |
 | Volume, page, entry number | F S | `M.volume`, `C.page_label`, `M.entry_number` | Partial |
