@@ -455,6 +455,33 @@ struct SourceGraphFormModelTests {
         #expect(store.getSourceWorkspaceCalls == getBefore)
     }
 
+    /// D-9: the form shows the rows the engine stored, not the marks the researcher's draft carried.
+    @Test func createShowsTheRowsTheEngineStored() async throws {
+        let (model, store, _) = await makeSuggestingModel()
+        store.draftMetadataBoardEntries["\(sourceID)/graph"] = [
+            catalogMetadataEntry(itemField, suggested: true, order: 0),
+            catalogMetadataEntry(lineField, suggested: true, order: 1, mark: .unknown),
+        ]
+        store.nextEvidenceGraphID = "g-made"
+        store.metadataWriteResults[MetadataOwner(level: .graph, id: "g-made")] = [
+            catalogMetadataEntry(itemField, suggested: true, order: 0),
+            catalogMetadataEntry(lineField, "14", suggested: true, order: 1),
+        ]
+        let form = try #require(await model.graphs.openAdd())
+        form.draft.name = "Jones household"
+        form.board.drafts["line"] = "14"
+        await form.board.save(fieldID: "line")
+        #expect(form.host.entries.first { $0.field.id == "line" }?.mark == .unknown)
+
+        #expect(await form.save())
+
+        let row = try #require(form.host.entries.first { $0.field.id == "line" })
+        #expect(row.valueText == "14")
+        #expect(row.mark == nil)
+        #expect(form.board.drafts["line"] == "14")
+        #expect(!form.host.isChanged)
+    }
+
     @Test func editSavesTheDraft() async throws {
         let smith = smith()
         let (model, store, _) = await makeSuggestingModel(graphs: [smith])
