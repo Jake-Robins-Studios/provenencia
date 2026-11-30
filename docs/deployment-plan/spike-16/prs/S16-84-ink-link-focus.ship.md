@@ -43,7 +43,16 @@ Head `af7289348`. Implementer gate PASS. F-1 + F-2 in one commit (same lines), F
 Reviewers: MNT (the only lens with a Fix-now major). Scope `df7424fbf...af7289348`. MNT-1 **Resolved** (each field's modifier confirmed in code; `PVFieldFocusModifier` doc added). No new findings. Orchestrator gate PASS at `af7289348`. `origin/main` unmoved since branch cut (`d49f96ce2`); no merge needed.
 
 ## Result
-Gate PASS · CI see PR · open: none · follow-ups: none · to user: possible flake `SourcesOutlineHostedTests.everyRowTakesItsOwnHeightAsSourcesOpenAndClose` (hung once in round 0, untouched code).
+Gate PASS · CI see PR · open: none · follow-ups: none · to user: possible flake `SourcesOutlineHostedTests.everyRowTakesItsOwnHeightAsSourcesOpenAndClose` (hung once in round 0) — user: delete it (User round 1).
+
+## User round 1 — quick fix
+Batch: USR-1 (user, 2026-11-30). Path chosen by the user: quick fix, on this PR.
+
+| ID | Note | Decision |
+| --- | --- | --- |
+| USR-1 | Delete the flaky `everyRowTakesItsOwnHeightAsSourcesOpenAndClose` test | Fixed in `4cf055c42` (test and doc comment removed; helpers kept, other tests use them) |
+
+Gate PASS at `4cf055c42`.
 
 ## Cost
 Plan: 3,477 words (check-plan-docs info line).
@@ -56,4 +65,5 @@ Plan: 3,477 words (check-plan-docs info line).
 | 1 | UX | opus | 50k |
 | 1 | implementer (fix) | sonnet | 77k |
 | 2 | MNT | opus | 36k |
+| U1 | orchestrator (quick fix) | — | — |
 | | **Total** | | **431k** |
