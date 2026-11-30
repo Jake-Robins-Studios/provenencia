@@ -104,10 +104,10 @@ Spike 16 is finished: every row of its map has landed or been descoped. This PR 
 | Spike folder | `docs/deployment-plan/spike-16/` | `README.md`, `deployment-plan.md`, `deployment-plan.review.md`, `completed.md`, `person-page-audit.md`, six design docs (`cache-architecture.md`, `catalog-query-layer.md`, `date-value-form.md`, `event-as-of.md`, `graph-delete-leaves-no-graph.md`, `stacked-toasts.md`), `design/` (`README.md`, `S16-D11-web-kit-popup-list.md`, `archive/` with the other briefs and their review logs), `prs/` (64 plans besides this one, with their review and ship logs) |
 | Graduated designs | the six design docs | Their rules live in `docs/catalog-caches.md`, `docs/structured-date-model.md`, `docs/matching-model.md`, `docs/macos-client-patterns.md`, `docs/seeded-vocabulary.md`, `macos/App/DesignSystem/README.md` and the code |
 | Audit | `person-page-audit.md` | Its unscheduled items are already in `docs/ideas/person-page-performance.md` and `person-page-followups.md`. § Close the loop lists eight classes "not yet added" to the lenses |
-| Inbound links | `rg -n -o '\[[^]]*\]\([^)]*spike-16/[^)]*\)' --glob '!docs/deployment-plan/spike-16/**' .` | 20 links in 14 files, each in §6 Retarget |
+| Inbound links | `rg -n -o '\[[^]]*\]\([^)]*spike-16/[^)]*\)' --glob '!docs/deployment-plan/spike-16/**' .` | 20 links in 15 files, each in §6 Retarget |
 | Index | `docs/deployment-plan/README.md:53-55` | § Current: the Spike 15 paragraph, then the Spike 16 paragraph (line 55, four links into `spike-16/`). § Completed starts at Spike 14 |
 | Lenses | `.agents/skills/review-pr/lenses/{conformance,ux,security,performance,maintainability}.md` § Known traps | None names the audit's classes. In `conformance.md` the "A Debug-only type in the Release build" bullet (lines 188 – 192) sits after `## Good finding shape` |
-| Bar pass | `.agents/skills/plan-spike/map-template.md:97` (S#-99 row "Dogfood close / docs", "Bar pass, the ship logs' follow-ups triaged, …"); `.agents/skills/plan-spike/SKILL.md:225` ("`S{N}-99` is spike close (dogfood pass, `archive-docs`).") | Asks every close for a pass the user does at each PR (user, 2026-11-30) |
+| Bar pass | `.agents/skills/plan-spike/map-template.md:97` (S#-99 row "Dogfood close / docs", "Bar pass, the ship logs' follow-ups triaged, …") and `:121` ("S#-99 — Dogfood close / docs" in the slice tree); `.agents/skills/plan-spike/SKILL.md:225` ("`S{N}-99` is spike close (dogfood pass, `archive-docs`).") | Asks every close for a pass the user does at each PR (user, 2026-11-30) |
 | Close skill | `.agents/skills/archive-docs/SKILL.md:44` checklist "Spike is actually done…" | Says nothing about a bar pass |
 | Ideas | `docs/ideas/README.md` lines 47, 52, 63 – 67, 69 | Summarize the §6 Re-home files |
 
@@ -251,9 +251,9 @@ The Leftovers table, columns `| Item | Home |`, these rows in this order (links 
 | S16-51 MNT-7 | `docs/ideas/kit-layering.md` § The table writes its own movement keys | Append | `PVContextMenuKeyboard.handle` (`PVContextMenu.swift`) also lists the movement keys `moveIndex` owns. (S16-51 review) | `PVContextMenuKeyboard.handle` |
 | S16-51 MNT-10, S16-59, S16-35, S16-44 MNT-10 | `docs/ideas/swift-test-fixtures.md` | Section `## Copied helpers and loose checks` | `PVPopupListTests` copies `PVComboBoxTests`' `option(...)` helper, and `EventDetailTests`' `year` and `day` copy `DateRowDisplayTests.point`. `savingABridgeAddsItsToastToTheWindowList` reads its expected message from the card, so the bridge toast's words are never checked. `WorkspaceNavigationTests.attachedNavigation()` and `tempNavigationFile()` leave their `nav-history-<UUID>` temp folders behind. | `Copied helpers and loose checks` |
 
-`docs/ideas/README.md`: append to the summary line of each file, after its last item, the text given:
+`docs/ideas/README.md`: in the summary line of each file, add the text given at the end of the line, except on the `catalog-query-layer.md` line, where it goes just before `; the rest went to Spike 16 slice 6g`:
 
-| File line | Append |
+| File line | Add |
 | --- | --- |
 | `catalog-query-layer.md` | `; Evidence graph keys that live for the window` |
 | `performance-possibilities.md` | `; a depiction's locator parsed per Observation` |
@@ -313,7 +313,9 @@ STEP-6. Text in fences is final.
 - [ ] No bar pass: a merged PR is checked, its manual check met its bar outcomes (user, 2026-11-30)
 ```
 
-Keys for T-8: `Spike close / docs`, `It runs no bar pass`, `No bar pass: a merged PR is checked`.
+**Change 4** — `.agents/skills/plan-spike/map-template.md:121` becomes `S#-99 — Spike close / docs`.
+
+Keys for T-8: `S#-99 — Spike close / docs`, `| S#-99 | Spike close / docs`, `It runs no bar pass`, `No bar pass: a merged PR is checked`.
 
 ### Retarget
 
@@ -323,20 +325,20 @@ Keys for T-8: `Spike close / docs`, `It runs no bar pass`, `No bar pass: a merge
 | --- | --- | --- |
 | `docs/ideas/catalog-query-layer.md:3` | "design" → `../deployment-plan/spike-16/catalog-query-layer.md` | Link "decisions" → `../deployment-plan/archive/spike-16/README.md#decisions` |
 | `docs/ideas/promote-ranking.md:3` | "S16-20, S16-22" → `…/spike-16/cache-architecture.md` | Plain "S16-20, S16-22, " then link "decisions" → `../deployment-plan/archive/spike-16/README.md#decisions` |
-| `docs/ideas/organizations-and-residences.md:100` | "`event-as-of.md`" → `…/spike-16/event-as-of.md` | Link "`structured-date-model.md`" → `../structured-date-model.md` |
+| `docs/ideas/organizations-and-residences.md:100` | "`event-as-of.md`" → `…/spike-16/event-as-of.md` | Link "`structured-date-model.md`" → `../structured-date-model.md`; the sentence's claim stays (as-ofs never conflict: `matching-model.md`'s period row) |
 | `docs/ideas/event-as-of-followups.md:3` | "event as-of dates" → `…/spike-16/event-as-of.md` | Link "event as-of dates" → `../structured-date-model.md` |
 | `docs/ideas/person-page-performance.md:3` | "2026-11-08 audit" → `…/spike-16/person-page-audit.md` | Plain "2026-11-08 audit (at `4f111efd9`; deleted when Spike 16 closed, in git history)" |
 | `docs/ideas/person-page-followups.md:3` | same | same plain text |
 | `docs/deployment-plan/README.md:55` | Spike 16 paragraph, four links | Removed; STEP-4 |
 | `docs/deployment-plan/spike-15/deployment-plan.md:677` | "Spike 16's map" → `../spike-16/deployment-plan.md` | Link "Spike 16's decisions" → `../archive/spike-16/README.md#decisions` |
-| `docs/deployment-plan/spike-15/prs/S15-74-draft-board-against-its-draft.md:14` | "`../../spike-16/deployment-plan.md`" → same | Link "Spike 16's decisions" → `../../archive/spike-16/README.md#decisions` |
+| `docs/deployment-plan/spike-15/prs/S15-74-draft-board-against-its-draft.md:14` | "scope entry S16-77 ([`../../spike-16/deployment-plan.md`](…))" | "scope entry S16-77 (in git with #1042; " + link "Spike 16's decisions" → `../../archive/spike-16/README.md#decisions` + ")" |
 | `docs/deployment-plan/spike-15/design/archive/S15-D11-event-page-provenance-sheet.md:8` | "S16-D6" → `…/S16-D6-event-date-row.md` | Plain "S16-D6 (brief, in git with #881)" |
-| `docs/deployment-plan/spike-15/prs/S15-30-show-more-row-kit.md:14` | "`../../spike-16/prs/S16-07-paged-fold-focus.ship.md`" | Plain "the S16-07 ship log (in git with #761)" |
-| `docs/deployment-plan/spike-15/prs/S15-41-metadata-row-marks.md:14` | "`S16-76-drafts-carry-marks.md`" | Plain "the S16-76 plan (in git with #1032)" |
-| `docs/deployment-plan/spike-15/prs/S15-05-person-sources-date.md:15` | "plan" → `…/S16-12-source-records.md` | Plain "plan (in git with #800)" |
-| `docs/deployment-plan/spike-15/prs/S15-24-move-bundle.md:14` | "`S16-12-source-records.md`", "`S16-15-graph-catalog.md`" | Plain "the S16-12 plan (in git with #800)", "the S16-15 plan (in git with #805)" |
-| `docs/deployment-plan/spike-15/prs/S15-24-move-bundle.md:382` | "`S16-15-graph-catalog.md`" | Plain "the S16-15 plan (in git with #805)" |
-| `docs/deployment-plan/spike-15/prs/S15-28-records-load-on-their-own.md:123` | "plan" → `…/S16-24-reads-report-inputs.md` | Plain "plan (in git with #839)" |
+| `docs/deployment-plan/spike-15/prs/S15-30-show-more-row-kit.md:14` | "S16-07 ship log [`../../spike-16/prs/S16-07-paged-fold-focus.ship.md`](…)" | Plain "S16-07 ship log (in git with #761)" |
+| `docs/deployment-plan/spike-15/prs/S15-41-metadata-row-marks.md:14` | "and [`S16-76-drafts-carry-marks.md`](…)" | Plain "and the S16-76 plan (in git with #1032)" |
+| `docs/deployment-plan/spike-15/prs/S15-05-person-sources-date.md:15` | "S16-12's [plan](…)" | Plain "S16-12's plan (in git with #800)" |
+| `docs/deployment-plan/spike-15/prs/S15-24-move-bundle.md:14` | "the landed plans [`S16-12-source-records.md`](…)" and the "[`S16-15-graph-catalog.md`](…)" after it | Plain "the landed plans of S16-12 (in git with #800)" and "S16-15 (in git with #805)" |
+| `docs/deployment-plan/spike-15/prs/S15-24-move-bundle.md:382` | "as in [`S16-15-graph-catalog.md`](…)" | Plain "as in the S16-15 plan (in git with #805)" |
+| `docs/deployment-plan/spike-15/prs/S15-28-records-load-on-their-own.md:123` | "S16-24 ([plan](…))" | Plain "S16-24 (its plan is in git with #839)" |
 
 ### Index text
 
@@ -381,7 +383,7 @@ Check: T-7.
 
 **STEP-6 — No bar pass**
 Files: `.agents/skills/plan-spike/map-template.md`, `.agents/skills/plan-spike/SKILL.md`, `.agents/skills/archive-docs/SKILL.md`.
-Do: §6 Skill changes 1 – 3.
+Do: §6 Skill changes 1 – 4.
 Check: T-8; `python3 scripts/check-guidance-names.py` passes.
 
 **STEP-7 — Delete the spike folder's contents**
