@@ -19,6 +19,9 @@ struct MetadataBoardView: View {
     /// Asks the page to confirm a removal the board needs confirmed (`confirmsClear`): the board has
     /// written nothing. A host that never confirms (a draft) passes a closure that does not run.
     let onConfirm: (MetadataBoardConfirmItem.Action, _ fieldID: String) -> Void
+    /// The page's Add field button, outside the board in the section header: where focus goes
+    /// when no row is left. A form board draws its own and leaves this nil.
+    var addFieldFocus: PVFieldFocus? = nil
 
     @FocusState private var focus: MetadataBoardFocus?
     /// What VoiceOver is told a write came to; set after the write, so the same words speak again.
@@ -59,11 +62,18 @@ struct MetadataBoardView: View {
         DispatchQueue.main.async { focus = target }
     }
 
-    /// Focus goes where the model says after a write on `fieldID`; the form's Add field button when
-    /// no row is left.
+    /// Focus goes where the model says after a write on `fieldID`; the Add field button when no row
+    /// is left: the form's own, or the page's through `addFieldFocus`.
     private func moveFocus(afterWriteOn fieldID: String, in order: [String]) {
-        let next = board.focusFieldID(after: fieldID, in: order)
-        moveFocus(next.map { .valueMark($0) } ?? (placement == .form ? .addField : nil))
+        if let next = board.focusFieldID(after: fieldID, in: order) {
+            moveFocus(.valueMark(next))
+        } else if placement == .form {
+            moveFocus(.addField)
+        } else if let addFieldFocus {
+            DispatchQueue.main.async { addFieldFocus.focus() }
+        } else {
+            moveFocus(nil)
+        }
     }
 
     /// Tells VoiceOver the row's value after a mark was written: as the row speaks it, the plain
