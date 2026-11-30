@@ -406,7 +406,7 @@ private struct SourceTypeFormatPreview: View {
                 note(L10n.SourceTypes.Formats.notShown)
             } else if !hasFormat {
                 note(L10n.SourceTypes.Formats.noFormat)
-            } else if let render, !render.runs.isEmpty {
+            } else if let render, !render.isEmpty {
                 Text(PVTitleText.italicizingEmphasis(render.styled, font: PVFont.body(size: PVTypeScale.bodySmall)))
                     .accessibilityLabel(
                         L10n.SourceTypes.Formats.previewSpoken(form: L10n.CitationFormats.formTitle(form), text: render.plain)
