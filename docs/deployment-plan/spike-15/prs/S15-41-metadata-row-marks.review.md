@@ -5,7 +5,8 @@
 
 ## To user
 
-- None. The user answered the product calls before the review (2026-11-29): both marks on every row; a draft row shows the engine's settled mark; the board reaches the implementer through Claude Design links.
+- None.
+- Ship round 0 stopped on § 11: SF Symbols has no `ellipsis.vertical`. User (2026-11-30): use the existing `PVSymbol.ellipsis`. D-1, § 5 and § 6 amended; the stop condition removed. `MetadataBoardRowMenu` made internal with a static `items(...)` so T-10 can read it. The user answered the product calls before the review (2026-11-29): both marks on every row; a draft row shows the engine's settled mark; the board reaches the implementer through Claude Design links.
 
 ## Writer's own calls
 
