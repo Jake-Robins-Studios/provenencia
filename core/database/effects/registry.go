@@ -260,6 +260,15 @@ const (
 		WHERE ic.status IN ('accepted', 'provisional') AND o.value_term_id = ?`
 )
 
+// sqlGraphsForUnknownFieldValues is a metadata field to the Evidence graphs of
+// the Observations of the Citations that hold an Unknown value of it: the walk
+// of citationObservationGraphs in one query. Only an Unknown value prints the
+// field's unknown text, and graphfill reads only Citation values.
+const sqlGraphsForUnknownFieldValues = `SELECT DISTINCT s.graph_id FROM citation_metadata cm
+	JOIN observations o ON o.citation_id = cm.citation_id
+	JOIN subjects s ON s.id = o.subject_id
+	WHERE cm.field_id = ? AND cm.is_unknown = 1`
+
 // membersOf is a subject to its accepted and provisional handles.
 var membersOf = across("identity_claims", "subject_id", "entity_id", "accepted", "provisional")
 
@@ -402,7 +411,7 @@ var registry = map[string]Effect{
 		Entity:      "source_credibility_assessment",
 		Reads:       []ReadPath{{ReadSourceRecords, field("source_id")}},
 		SourceScope: field("source_id"),
-		Handles:     onField("credibility_grade_id", from("source_id", sqlPath(sqlHandlesForSource))),
+		Handles:     onField("credibility_grade_id", from("source_id", sqlPath("canonical_entities", sqlHandlesForSource))),
 		Search:      []SearchDoc{{Kind: DocSource, Path: field("source_id")}},
 	},
 	"source_metadata_layout": {
@@ -434,7 +443,7 @@ var registry = map[string]Effect{
 		// A Citation belongs to the one graph it was made in.
 		Reads:       []ReadPath{{ReadCitations, field("graph_id")}},
 		SourceScope: up("artifact_id", "source_id"),
-		Handles:     onField("transcription_uncertain", sqlPath(sqlHandlesForCitation)),
+		Handles:     onField("transcription_uncertain", sqlPath("canonical_entities", sqlHandlesForCitation)),
 	},
 	"citation_notes": {Entity: "citation_note", SourceScope: up("citation_id", "artifact_id", "source_id")},
 	"observations": {
@@ -510,12 +519,14 @@ var registry = map[string]Effect{
 		Entity: "metadata_field",
 		Lists:  []List{ListSourceVocabulary},
 		Search: []SearchDoc{{Kind: DocMetadataField, Path: self()}},
+		// Only an Unknown Citation value prints the unknown text, in a loaded graph.
+		EvidenceGraph: onField("unknown_text", sqlPath("evidence_graphs", sqlGraphsForUnknownFieldValues)),
 	},
 	"subject_types": {Entity: "subject_type", Lists: []List{ListPropertyVocabulary}},
 	"properties": {
 		Entity:  "property",
 		Lists:   []List{ListPropertyVocabulary},
-		Handles: onField("cardinality", sqlPath(sqlHandlesForProperty)),
+		Handles: onField("cardinality", sqlPath("canonical_entities", sqlHandlesForProperty)),
 	},
 	"property_terms": {
 		Entity: "property_term",
@@ -523,7 +534,7 @@ var registry = map[string]Effect{
 		Reads:  []ReadPath{{ReadPropertyTerms, field("property_id")}},
 		// A neutral term reconciles differently, so the handles that observe
 		// it are recomputed.
-		Handles: onField("neutral", sqlPath(sqlHandlesForTerm)),
+		Handles: onField("neutral", sqlPath("canonical_entities", sqlHandlesForTerm)),
 		Structure: union(
 			onField("directed", self()),
 			onField("inverse_key", self()),
@@ -672,7 +683,7 @@ func (e Effect) validate(table string) error {
 		if r.Path.zero() {
 			return errf("%s: read %q has no path", table, r.Read)
 		}
-		if end, err := r.Path.check(table); err == nil && end != "" && end != r.Read.KeyTable() {
+		if end, err := r.Path.check(table); err == nil && end != r.Read.KeyTable() {
 			return errf("%s: read %q ends at %s, want %s", table, r.Read, end, r.Read.KeyTable())
 		}
 	}

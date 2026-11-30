@@ -69,6 +69,18 @@ struct VocabularyLabeledSection<Content: View>: View {
                 .foregroundStyle(PVColor.textMuted)
             content
         }
+        .accessibilityElement(children: .combine)
+    }
+}
+
+extension VocabularyLabeledSection where Content == Text {
+    /// A section whose body is `text` in body-small secondary, or a dash when `text` is empty.
+    init(label: LocalizedStringResource, text: String) {
+        self.init(label: label) {
+            Text(verbatim: text.isEmpty ? "—" : text)
+                .font(PVFont.body(size: PVTypeScale.bodySmall))
+                .foregroundStyle(PVColor.textSecondary)
+        }
     }
 }
 

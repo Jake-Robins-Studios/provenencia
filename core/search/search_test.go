@@ -819,7 +819,7 @@ func runSourceTypeCreate(c *database.Catalog, label, description, iconKey string
 func runFieldCreate(c *database.Catalog, label, dataType, description string) (metadatafields.Field, error) {
 	got, _, err := writes.Run(c, writes.Op{Action: "create_metadata_field"},
 		func(tx *database.Tx) (metadatafields.Field, []rowchange.Change, error) {
-			return metadatafields.Create(tx, label, dataType, description)
+			return metadatafields.Create(tx, label, dataType, description, "")
 		})
 	return got, err
 }

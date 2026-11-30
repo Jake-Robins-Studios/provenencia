@@ -25,6 +25,7 @@ import (
 	"github.com/Jake-Robins-Studios/provenencia/core/depictionvalue/depictionvaluetest"
 	"github.com/Jake-Robins-Studios/provenencia/core/namevalue"
 	"github.com/Jake-Robins-Studios/provenencia/core/ref"
+	"github.com/Jake-Robins-Studios/provenencia/core/valuemark"
 	"github.com/Jake-Robins-Studios/provenencia/core/vocabkey"
 	"github.com/Jake-Robins-Studios/provenencia/core/writes"
 )
@@ -218,7 +219,7 @@ func TestEvidenceGraphsResolve(t *testing.T) {
 	sameIDs("citation", resolve("citation", only(citChanges, "citation")).EvidenceGraphs, jones.ID)
 	// A Citation's value names the graphs of its Observations, and none for a
 	// Citation with no Observation.
-	provider, _, err := metadatafields.Create(tx, "Provider", metadatafields.DataTypeText, "")
+	provider, _, err := metadatafields.Create(tx, "Provider", metadatafields.DataTypeText, "", "")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -229,6 +230,32 @@ func TestEvidenceGraphsResolve(t *testing.T) {
 		t.Fatal(err)
 	}
 	sameIDs("citation value", resolve("citation value", only(valueChanges, "citation_metadata")).EvidenceGraphs, jones.ID)
+	// A field's unknown text names the graphs whose Citations hold an Unknown
+	// value of it, and no other edit or field does.
+	page, _, err := metadatafields.Create(tx, "Page", metadatafields.DataTypeText, "", "unpaginated")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, _, err := sourcemetadata.Set(tx, userID,
+		sourcemetadata.Owner{Level: vocabkey.LevelCitation, ID: only(citChanges, "citation")[0].EntityID},
+		sourcemetadata.Input{FieldID: page.ID, Mark: valuemark.Mark{Unknown: true}}); err != nil {
+		t.Fatal(err)
+	}
+	_, textChanges, err := metadatafields.Update(tx, page.ID, "Page", metadatafields.DataTypeText, "", "n.pag.")
+	if err != nil {
+		t.Fatal(err)
+	}
+	sameIDs("unknown text of a field with an Unknown value", resolve("unknown text", only(textChanges, "metadata_field")).EvidenceGraphs, jones.ID)
+	_, fieldLabelChanges, err := metadatafields.Update(tx, page.ID, "Page no.", metadatafields.DataTypeText, "", "n.pag.")
+	if err != nil {
+		t.Fatal(err)
+	}
+	sameIDs("label of a field", resolve("label", only(fieldLabelChanges, "metadata_field")).EvidenceGraphs)
+	_, knownChanges, err := metadatafields.Update(tx, provider.ID, "Provider", metadatafields.DataTypeText, "", "n.a.")
+	if err != nil {
+		t.Fatal(err)
+	}
+	sameIDs("unknown text of a field with known values", resolve("known values", only(knownChanges, "metadata_field")).EvidenceGraphs)
 
 	citSet := resolve("citation create", citChanges)
 	sameIDs("citation create reads", citSet.IDsOf(effects.ReadCitations), jones.ID)

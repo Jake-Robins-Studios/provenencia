@@ -1007,7 +1007,8 @@ struct GoStore: GenealogyStore {
         userID: String,
         label: String,
         dataType: String,
-        description: String
+        description: String,
+        unknownText: String
     ) async throws -> (CatalogMetadataField, CatalogWriteEffects) {
         var req = Provenencia_Engine_V1_CreateMetadataFieldRequest()
         req.projectDir = projectDir
@@ -1015,6 +1016,7 @@ struct GoStore: GenealogyStore {
         req.label = label
         req.dataType = dataType
         req.description_p = description
+        req.unknownText = unknownText
         let resp: Provenencia_Engine_V1_CreateMetadataFieldResponse = try await provenenciaCall(
             method: CoreMethod.createMetadataField,
             request: req
@@ -1028,7 +1030,8 @@ struct GoStore: GenealogyStore {
         fieldID: String,
         label: String,
         dataType: String,
-        description: String
+        description: String,
+        unknownText: String
     ) async throws -> (CatalogMetadataField, CatalogWriteEffects) {
         var req = Provenencia_Engine_V1_UpdateMetadataFieldRequest()
         req.projectDir = projectDir
@@ -1037,6 +1040,7 @@ struct GoStore: GenealogyStore {
         req.label = label
         req.dataType = dataType
         req.description_p = description
+        req.unknownText = unknownText
         let resp: Provenencia_Engine_V1_UpdateMetadataFieldResponse = try await provenenciaCall(
             method: CoreMethod.updateMetadataField,
             request: req
@@ -2912,6 +2916,7 @@ struct GoStore: GenealogyStore {
             label: f.label,
             dataType: f.dataType,
             description: f.description_p,
+            unknownText: f.unknownText,
             usedBy: Int(f.usedBy)
         )
     }

@@ -146,11 +146,12 @@ func UpsertTx(tx *database.Tx, f Field) ([]byte, []rowchange.Change, error) {
 }
 
 // Create mints a kebab-case key from label (see core/slug.Kebab) and
-// inserts a new user-origin field on tx. Returns ErrInvalid if the label cannot
-// form a key or the data type is unknown, or ErrDuplicateKey (params: the
-// colliding key) if a user-origin field with that key already exists.
-// The caller records the returned changes.
-func Create(tx *database.Tx, label, dataType, description string) (Field, []rowchange.Change, error) {
+// inserts a new user-origin field on tx through UpsertTx, with its description
+// and unknown text ("" is NULL). Returns ErrInvalid if the label cannot form a
+// key or the data type is unknown, or ErrDuplicateKey (params: the colliding
+// key) if a user-origin field with that key already exists. The caller records
+// the returned changes.
+func Create(tx *database.Tx, label, dataType, description, unknownText string) (Field, []rowchange.Change, error) {
 	if tx == nil {
 		return Field{}, nil, ErrInvalid
 	}
@@ -163,36 +164,28 @@ func Create(tx *database.Tx, label, dataType, description string) (Field, []rowc
 	} else if !errors.Is(err, sql.ErrNoRows) {
 		return Field{}, nil, err
 	}
-	label = strings.TrimSpace(label)
-	dataType = strings.TrimSpace(dataType)
-	description = strings.TrimSpace(description)
-	if label == "" || !dataTypeOK(dataType) {
-		return Field{}, nil, ErrInvalid
-	}
-	uid, err := uuid.NewV7()
+	id, changes, err := UpsertTx(tx, Field{
+		Key: key, Origin: vocabkey.OriginUser, Label: label, DataType: dataType,
+		Description: description, UnknownText: unknownText,
+	})
 	if err != nil {
 		return Field{}, nil, err
 	}
-	id := uid[:]
-	if _, err := tx.Exec(sqlInsert, id, key, vocabkey.OriginUser, label, dataType, database.NullString(description), nil); err != nil {
-		return Field{}, nil, err
-	}
-	created := Field{ID: id, Key: key, Origin: vocabkey.OriginUser, Label: label, DataType: dataType, Description: description}
 	got, err := getByID(tx.Tx, id)
 	if err != nil {
 		return Field{}, nil, err
 	}
-	return got, []rowchange.Change{rowchange.Created("metadata_field", created.ID, rowFields(created))}, nil
+	return got, changes, nil
 }
 
 // Update patches label, description and unknown text for a project field (user
 // or provenencia) by id. Key, origin, and data_type are immutable after create.
 // dataType must match the existing value (callers still pass it for clarity).
-// A nil unknownText keeps the stored one; otherwise it is trimmed and "" clears
-// it. Returns ErrLocked for plugin-origin fields. An unchanged label,
-// description and unknown text returns the existing field and no changes. The
-// caller records the returned changes.
-func Update(tx *database.Tx, id []byte, label, dataType, description string, unknownText *string) (Field, []rowchange.Change, error) {
+// The unknown text is trimmed and "" clears it. Returns ErrLocked for
+// plugin-origin fields. An unchanged label, description and unknown text
+// returns the existing field and no changes. The caller records the returned
+// changes. The write goes through UpsertTx.
+func Update(tx *database.Tx, id []byte, label, dataType, description, unknownText string) (Field, []rowchange.Change, error) {
 	if tx == nil {
 		return Field{}, nil, ErrInvalid
 	}
@@ -212,24 +205,21 @@ func Update(tx *database.Tx, id []byte, label, dataType, description string, unk
 	if dataType != existing.DataType {
 		return Field{}, nil, ErrInvalid
 	}
-	unknown := existing.UnknownText
-	if unknownText != nil {
-		unknown = strings.TrimSpace(*unknownText)
-	}
-	next := existing
-	next.Label, next.Description, next.UnknownText = label, description, unknown
-	change := rowchange.Updated("metadata_field", existing.ID, rowFields(existing), rowFields(next), "id", "key", "origin")
-	if change == nil {
-		return existing, nil, nil
-	}
-	if _, err := tx.Exec(sqlUpdate, label, existing.DataType, database.NullString(description), database.NullString(unknown), id); err != nil {
+	_, changes, err := UpsertTx(tx, Field{
+		Key: existing.Key, Origin: existing.Origin, Label: label, DataType: existing.DataType,
+		Description: description, UnknownText: unknownText,
+	})
+	if err != nil {
 		return Field{}, nil, err
+	}
+	if len(changes) == 0 {
+		return existing, nil, nil
 	}
 	got, err := getByID(tx.Tx, id)
 	if err != nil {
 		return Field{}, nil, err
 	}
-	return got, []rowchange.Change{*change}, nil
+	return got, changes, nil
 }
 
 // GetByID returns the field with the given id, or sql.ErrNoRows.

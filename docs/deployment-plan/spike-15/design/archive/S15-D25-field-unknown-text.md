@@ -5,11 +5,11 @@
 **View:** the Metadata page (the field list and its 380pt detail pane)
 **Implements later as:** PR **S15-46**
 **Board:** agreed 2026-11-30 (user). [Metadata](https://claude.ai/artifact/PN85bP5Lhy2RZVQgUa8Gug): page *Source Fields Pane* (the board's entry page; its component *Metadata page* draws the pane), frames `ut-1a` (Regular), `ut-1b` (Wide), `ut-2`, `ut-3`, `ut-4`. The board follows the brief: no change to copy or placement
-**Review:** with the plan, in [`../prs/S15-46-field-unknown-text.review.md`](../prs/S15-46-field-unknown-text.review.md)
+**Review:** with the plan, in [`../prs/S15-46-field-unknown-text.review.md`](../../prs/S15-46-field-unknown-text.review.md)
 **Depends on:** S15-37 (landed #879): `source_metadata_fields.unknown_text` and its update write; S15-41 (landed #1045) and [S15-D22](archive/S15-D22-value-mark-control.md): the Unknown mark on a board row, whose printed text this field sets
-**Related:** working rule "A value can be marked unknown or supplied" in [`../deployment-plan.md`](../deployment-plan.md#working-rules); [`evidence-explained-citation-map.md` § 6.10](../evidence-explained-citation-map.md); [`macos-client-patterns.md` § 9](../../../macos-client-patterns.md#9-window-widths-regular-and-wide); [wide-layout idea](../../../ideas/wide-layout.md) (Properties, Metadata row)
-**Design system layers:** [`docs/design-system-layers.md`](../../../design-system-layers.md)
-**Skill:** [`add-design-brief`](../../../../.agents/skills/add-design-brief/SKILL.md); [`add-ui-component`](../../../../.agents/skills/add-ui-component/SKILL.md)
+**Related:** working rule "A value can be marked unknown or supplied" in [`../deployment-plan.md`](../../deployment-plan.md#working-rules); [`evidence-explained-citation-map.md` § 6.10](../../evidence-explained-citation-map.md); [`macos-client-patterns.md` § 9](../../../../macos-client-patterns.md#9-window-widths-regular-and-wide); [wide-layout idea](../../../../ideas/wide-layout.md) (Properties, Metadata row)
+**Design system layers:** [`docs/design-system-layers.md`](../../../../design-system-layers.md)
+**Skill:** [`add-design-brief`](../../../../../.agents/skills/add-design-brief/SKILL.md); [`add-ui-component`](../../../../../.agents/skills/add-ui-component/SKILL.md)
 
 Paste this entire document into Claude Design as the requirements for one board. This file is the whole prompt.
 
@@ -162,7 +162,7 @@ A metadata value can be marked **Unknown** on any board (S15-D22). A citation th
 
 ## 7. Handoff
 
-When the board is agreed: record the frames and any board decision (copy, placement) on the **Board** line here and in [`README.md`](README.md). S15-46's plan copies UT-1 – UT-5, UT-W1, the copy and the inventory, and moves from `Blocked — on board S15-D25` to `Planned`. When S15-46 lands, this brief moves to the spike's design archive.
+When the board is agreed: record the frames and any board decision (copy, placement) on the **Board** line here and in [`README.md`](../README.md). S15-46's plan copies UT-1 – UT-5, UT-W1, the copy and the inventory, and moves from `Blocked — on board S15-D25` to `Planned`. When S15-46 lands, this brief moves to the spike's design archive.
 
 ### Claude Design — when you are done: distill the board
 

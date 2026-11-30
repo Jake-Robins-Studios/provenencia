@@ -1688,7 +1688,8 @@ final class FakeStore: GenealogyStore, @unchecked Sendable {
         userID _: String,
         label: String,
         dataType: String,
-        description: String
+        description: String,
+        unknownText: String
     ) async throws -> (CatalogMetadataField, CatalogWriteEffects) {
         return try withState {
             let key = FieldSlug.kebab(label)
@@ -1709,7 +1710,8 @@ final class FakeStore: GenealogyStore, @unchecked Sendable {
                 origin: "user",
                 label: label,
                 dataType: dataType,
-                description: description
+                description: description,
+                unknownText: unknownText
             )
             fieldsByProject[projectDir, default: []].append(field)
             return (field, nextWriteEffects)
@@ -1722,7 +1724,8 @@ final class FakeStore: GenealogyStore, @unchecked Sendable {
         fieldID: String,
         label: String,
         dataType: String,
-        description: String
+        description: String,
+        unknownText: String
     ) async throws -> (CatalogMetadataField, CatalogWriteEffects) {
         return try withState {
             var list = fieldsByProject[projectDir] ?? []
@@ -1737,6 +1740,7 @@ final class FakeStore: GenealogyStore, @unchecked Sendable {
             }
             list[idx].label = label
             list[idx].description = description
+            list[idx].unknownText = unknownText
             fieldsByProject[projectDir] = list
             return (list[idx], nextWriteEffects)
         }

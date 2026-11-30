@@ -163,7 +163,7 @@ func TestEvidenceGraphPathsEndAtGraphs(t *testing.T) {
 	want := []string{
 		"citations", "observations", "subjects", "citation_metadata",
 		"evidence_graphs", "identity_claims",
-		"date_values", "name_values", "depiction_values",
+		"date_values", "name_values", "depiction_values", "source_metadata_fields",
 	}
 	var got []string
 	for table, eff := range registry {

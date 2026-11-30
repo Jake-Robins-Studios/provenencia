@@ -428,7 +428,7 @@ func TestCitationPages(t *testing.T) {
 				func(tx *database.Tx) ([]rowchange.Change, error) {
 					var ch []rowchange.Change
 					var err error
-					mine, ch, err = metadatafields.Create(tx, "Page", metadatafields.DataTypeText, "")
+					mine, ch, err = metadatafields.Create(tx, "Page", metadatafields.DataTypeText, "", "")
 					return ch, err
 				})
 			if err != nil {

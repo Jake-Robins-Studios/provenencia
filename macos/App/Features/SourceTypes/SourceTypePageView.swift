@@ -170,13 +170,7 @@ private struct SourceTypePageContent: View {
                     message: L10n.SourceTypes.lockedNotePlugin(pluginID: CatalogOrigin.pluginID(from: type.origin)),
                     compact: true
                 )
-                VocabularyLabeledSection(label: L10n.SourceTypes.descriptionSectionLabel) {
-                    Text(type.description.isEmpty
-                        ? L10n.string(L10n.SourceTypes.descriptionEmptyPlaceholder)
-                        : type.description)
-                        .font(PVFont.body(size: PVTypeScale.bodySmall))
-                        .foregroundStyle(PVColor.textSecondary)
-                }
+                VocabularyLabeledSection(label: L10n.SourceTypes.descriptionSectionLabel, text: type.description)
             }
         }
     }

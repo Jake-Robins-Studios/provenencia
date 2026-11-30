@@ -698,13 +698,31 @@ func TestCreateUpdateGetByID(t *testing.T) {
 			},
 		},
 		{
-			name: "update takes the unknown text: absent keeps it, empty clears it",
+			name: "create stores the unknown text",
+			run: func(t *testing.T, c *database.Catalog) {
+				got, changes, err := runCreateUnknown(c, "Census district", metadatafields.DataTypeText, "", "  not stated ")
+				if err != nil || got.UnknownText != "not stated" {
+					t.Fatalf("create = %+v, %v", got, err)
+				}
+				if len(changes) != 1 || changes[0].Fields["unknown_text"].New != "not stated" {
+					t.Fatalf("created change %+v", changes)
+				}
+				bare, changes, err := runCreateUnknown(c, "Census ward", metadatafields.DataTypeText, "", "")
+				if err != nil || bare.UnknownText != "" {
+					t.Fatalf("bare create = %+v, %v", bare, err)
+				}
+				if _, ok := changes[0].Fields["unknown_text"]; ok {
+					t.Fatalf("created change holds unknown_text: %+v", changes[0].Fields)
+				}
+			},
+		},
+		{
+			name: "update takes the unknown text: empty clears it",
 			run: func(t *testing.T, c *database.Catalog) {
 				created, err := runCreate(c, "Place", metadatafields.DataTypeText, "")
 				if err != nil {
 					t.Fatal(err)
 				}
-				ptr := func(s string) *string { return &s }
 				diff := func(changes []rowchange.Change) (old, new any) {
 					t.Helper()
 					if len(changes) != 1 || len(changes[0].Fields) != 1 {
@@ -717,7 +735,7 @@ func TestCreateUpdateGetByID(t *testing.T) {
 					return d.Old, d.New
 				}
 
-				got, changes, err := runUpdateUnknown(c, created.ID, "Place", metadatafields.DataTypeText, "", ptr("  not stated "))
+				got, changes, err := runUpdateUnknown(c, created.ID, "Place", metadatafields.DataTypeText, "", "  not stated ")
 				if err != nil || got.UnknownText != "not stated" {
 					t.Fatalf("set = %+v, %v", got, err)
 				}
@@ -754,17 +772,12 @@ func TestCreateUpdateGetByID(t *testing.T) {
 					t.Fatalf("ListByIDsTx = %+v, %v", byIDs, err)
 				}
 
-				// Absent keeps it.
-				got, changes, err = runUpdateUnknown(c, created.ID, "Place", metadatafields.DataTypeText, "", nil)
-				if err != nil || got.UnknownText != "not stated" || len(changes) != 0 {
-					t.Fatalf("absent = %+v, %v, %+v", got, err, changes)
-				}
 				// Everything equal is no change.
-				if _, changes, err = runUpdateUnknown(c, created.ID, "Place", metadatafields.DataTypeText, "", ptr("not stated")); err != nil || len(changes) != 0 {
+				if _, changes, err = runUpdateUnknown(c, created.ID, "Place", metadatafields.DataTypeText, "", "not stated"); err != nil || len(changes) != 0 {
 					t.Fatalf("equal = %v, %+v", err, changes)
 				}
 				// Empty clears it.
-				got, changes, err = runUpdateUnknown(c, created.ID, "Place", metadatafields.DataTypeText, "", ptr(""))
+				got, changes, err = runUpdateUnknown(c, created.ID, "Place", metadatafields.DataTypeText, "", "")
 				if err != nil || got.UnknownText != "" {
 					t.Fatalf("clear = %+v, %v", got, err)
 				}
@@ -773,7 +786,7 @@ func TestCreateUpdateGetByID(t *testing.T) {
 				}
 
 				// A delete records the unknown text it held.
-				if _, _, err := runUpdateUnknown(c, created.ID, "Place", metadatafields.DataTypeText, "", ptr("n.p.")); err != nil {
+				if _, _, err := runUpdateUnknown(c, created.ID, "Place", metadatafields.DataTypeText, "", "n.p."); err != nil {
 					t.Fatal(err)
 				}
 				var deleted []rowchange.Change
@@ -882,20 +895,29 @@ func TestListByIDsTx(t *testing.T) {
 }
 
 func runCreate(c *database.Catalog, label, dataType, description string) (metadatafields.Field, error) {
-	got, _, err := writes.Run(c, writes.Op{Action: "create_metadata_field"},
-		func(tx *database.Tx) (metadatafields.Field, []rowchange.Change, error) {
-			return metadatafields.Create(tx, label, dataType, description)
-		})
+	got, _, err := runCreateUnknown(c, label, dataType, description, "")
 	return got, err
 }
 
+// runCreateUnknown is Create with its unknown text, returning the changes it recorded.
+func runCreateUnknown(c *database.Catalog, label, dataType, description, unknownText string) (metadatafields.Field, []rowchange.Change, error) {
+	var changes []rowchange.Change
+	got, _, err := writes.Run(c, writes.Op{Action: "create_metadata_field"},
+		func(tx *database.Tx) (metadatafields.Field, []rowchange.Change, error) {
+			f, ch, err := metadatafields.Create(tx, label, dataType, description, unknownText)
+			changes = ch
+			return f, ch, err
+		})
+	return got, changes, err
+}
+
 func runUpdate(c *database.Catalog, id []byte, label, dataType, description string) (metadatafields.Field, error) {
-	got, _, err := runUpdateUnknown(c, id, label, dataType, description, nil)
+	got, _, err := runUpdateUnknown(c, id, label, dataType, description, "")
 	return got, err
 }
 
 // runUpdateUnknown is Update with its unknown text, returning the changes it recorded.
-func runUpdateUnknown(c *database.Catalog, id []byte, label, dataType, description string, unknownText *string) (metadatafields.Field, []rowchange.Change, error) {
+func runUpdateUnknown(c *database.Catalog, id []byte, label, dataType, description string, unknownText string) (metadatafields.Field, []rowchange.Change, error) {
 	var changes []rowchange.Change
 	got, _, err := writes.Run(c, writes.Op{Action: "update_metadata_field"},
 		func(tx *database.Tx) (metadatafields.Field, []rowchange.Change, error) {

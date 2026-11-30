@@ -1166,6 +1166,7 @@ message CreateMetadataFieldRequest {
   string label = 4;
   string data_type = 5;
   string description = 6;
+  string unknown_text = 7;
 }
 
 message CreateMetadataFieldResponse {
@@ -1180,7 +1181,7 @@ message UpdateMetadataFieldRequest {
   string label = 4;
   string data_type = 5;
   string description = 6;
-  optional string unknown_text = 7; // absent keeps the stored text; "" clears it
+  string unknown_text = 7; // "" clears it
 }
 
 message UpdateMetadataFieldResponse {

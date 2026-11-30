@@ -8,8 +8,11 @@ struct MetadataModelTests {
     private let projectDir = "/tmp/fields.provenencia"
     private let userID = "00000000-0000-7000-8000-000000000001"
 
-    private func seededField(id: String = "1", label: String = "Author") -> CatalogMetadataField {
-        CatalogMetadataField(id: id, key: "author", origin: "provenencia", label: label, dataType: "text", description: "Seeded.")
+    private func seededField(id: String = "1", label: String = "Author", unknownText: String = "") -> CatalogMetadataField {
+        CatalogMetadataField(
+            id: id, key: "author", origin: "provenencia", label: label, dataType: "text",
+            description: "Seeded.", unknownText: unknownText
+        )
     }
 
     private func userField(id: String = "2", label: String = "Grandma's album code", usedBy: Int = 0) -> CatalogMetadataField {
@@ -134,7 +137,7 @@ struct MetadataModelTests {
         model.select("2")
         model.openAdd()
         #expect(model.selectedField == nil)
-        #expect(model.draft == MetadataModel.Draft(label: "", dataType: "text", description: ""))
+        #expect(model.draft == MetadataModel.Draft(label: "", dataType: "text", description: "", unknownText: ""))
     }
 
     @Test func cancelAddResumesPriorSelection() async {
@@ -298,6 +301,61 @@ struct MetadataModelTests {
         model.draft?.label = "New field"
         #expect(model.canSubmit)
     }
+    /// T-5 (AC-1.1, AC-1.2): the unknown text opens on the saved text, dirties the form, and Revert restores it.
+    @Test func editingUnknownTextIsDirtyAndRevertRestoresIt() async {
+        let (model, session) = makeModel(fields: [seededField(label: "Publisher", unknownText: "n.p.")])
+        await warm(model, session: session)
+        model.select("1")
+        #expect(model.draft?.unknownText == "n.p.")
+        #expect(!model.isDirty)
+        #expect(!model.canSubmit)
+        model.draft?.unknownText = "s.n."
+        #expect(model.isDirty)
+        #expect(model.canSubmit)
+        model.revertEdit()
+        #expect(model.draft?.unknownText == "n.p.")
+        #expect(!model.isDirty)
+    }
+
+    /// T-6 (AC-1.3, AC-1.5, D-5): the edit sends the unknown text and stales the cached Source pages.
+    @Test func submitEditSendsUnknownTextAndStalesSourcePages() async throws {
+        let store = FakeStore()
+        let (model, session) = makeModel(store: store, fields: [seededField(label: "Publisher", unknownText: "n.p.")])
+        let workspaceKey = CatalogQueryKey.sourceWorkspace(project: session.projectKey, sourceId: "s1")
+        session.setQueryValue(workspaceKey, value: CatalogSourceWorkspace(
+            source: CatalogSource(id: "s1", ref: "SRC-1", sourceTypeID: "t1", title: "Alpha", description: ""),
+            notes: [], metadata: [], artifacts: [], credibility: nil
+        ))
+        await warm(model, session: session)
+        model.select("1")
+        model.draft?.unknownText = "s.n."
+        await model.submit()
+        await settle(session)
+        await session.settleWrites()
+
+        #expect(model.formError == nil)
+        #expect(store.fieldsByProject[projectDir]?.first?.unknownText == "s.n.")
+        #expect(model.draft?.unknownText == "s.n.")
+        #expect(session.toasts.cards.map(\.title) == [L10n.string(L10n.Metadata.toastUpdatedTitle)])
+        let page: QueryHandle<CatalogSourceWorkspace> = try #require(session.queryHandle(workspaceKey))
+        #expect(page.isStale)
+    }
+
+    /// T-7 (AC-2.1, AC-2.2): the add form starts empty and Add field creates with the text.
+    @Test func submitAddCreatesFieldWithUnknownText() async {
+        let store = FakeStore()
+        let (model, session) = makeModel(store: store, fields: [])
+        await warm(model, session: session)
+        model.openAdd()
+        #expect(model.draft?.unknownText == "")
+        model.draft?.label = "Census district"
+        model.draft?.unknownText = "not stated"
+        await model.submit()
+        #expect(model.formError == nil)
+        #expect(store.fieldsByProject[projectDir]?.first?.unknownText == "not stated")
+        #expect(model.draft?.unknownText == "not stated")
+    }
+
     // MARK: Delete
 
     @Test func deleteIsOfferedForSavedFieldsOnly() async {

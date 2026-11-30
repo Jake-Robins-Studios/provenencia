@@ -490,7 +490,7 @@ func TestGetFormats(t *testing.T) {
 		}
 		_, _, err := writes.Run(f.c, writes.Op{Action: "update_metadata_field", UserID: f.userID},
 			func(tx *database.Tx) (metadatafields.Field, []rowchange.Change, error) {
-				return metadatafields.Update(tx, f.line, "Line no.", metadatafields.DataTypeText, "", nil)
+				return metadatafields.Update(tx, f.line, "Line no.", metadatafields.DataTypeText, "", "")
 			})
 		if err != nil {
 			t.Fatal(err)

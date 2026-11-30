@@ -361,12 +361,14 @@ func onDelete(inner Path) Path {
 	}
 }
 
-func sqlPath(query string) Path {
+// sqlPath runs query for each id and ends at table, the one table the query
+// selects ids of.
+func sqlPath(table, query string) Path {
 	return Path{
 		run: func(w *walk, in [][]byte, fromChange bool) ([][]byte, error) {
 			return w.lookup(query, in, fromChange)
 		},
-		check: func(string) (string, error) { return "", nil },
+		check: func(string) (string, error) { return table, nil },
 	}
 }
 

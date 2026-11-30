@@ -62,7 +62,7 @@ func setMark(t *testing.T, dir, userID, fieldID, level, id, text string, mark *e
 func setUnknownText(t *testing.T, dir, userID, fieldID, label, unknown string) {
 	t.Helper()
 	mustRPC(t, UpdateMetadataField, &engine.UpdateMetadataFieldRequest{
-		ProjectDir: dir, UserId: userID, FieldId: fieldID, Label: label, DataType: "text", UnknownText: &unknown,
+		ProjectDir: dir, UserId: userID, FieldId: fieldID, Label: label, DataType: "text", UnknownText: unknown,
 	}, &engine.UpdateMetadataFieldResponse{})
 }
 

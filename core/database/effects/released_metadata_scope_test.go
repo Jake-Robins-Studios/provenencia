@@ -126,7 +126,7 @@ func indicesOf(changes []rowchange.Change, entity string) []int {
 
 func setProviderValue(t *testing.T, tx *database.Tx, userID []byte, owner sourcemetadata.Owner) {
 	t.Helper()
-	field, _, err := metadatafields.Create(tx, "Provider", metadatafields.DataTypeText, "")
+	field, _, err := metadatafields.Create(tx, "Provider", metadatafields.DataTypeText, "", "")
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -558,7 +558,7 @@ func TestAppendSuggestion(t *testing.T) {
 						unknownText := "n.p."
 						if _, _, err := writes.Run(c, writes.Op{Action: "update_metadata_field"},
 							func(tx *database.Tx) (metadatafields.Field, []rowchange.Change, error) {
-								return metadatafields.Update(tx, f.ID, f.Label, f.DataType, "", &unknownText)
+								return metadatafields.Update(tx, f.ID, f.Label, f.DataType, "", unknownText)
 							}); err != nil {
 							t.Fatal(err)
 						}
@@ -664,7 +664,7 @@ func runSourceTypeDelete(c *database.Catalog, userID, id []byte) error {
 func runFieldCreate(c *database.Catalog, label, dataType, description string) (metadatafields.Field, error) {
 	got, _, err := writes.Run(c, writes.Op{Action: "create_metadata_field"},
 		func(tx *database.Tx) (metadatafields.Field, []rowchange.Change, error) {
-			return metadatafields.Create(tx, label, dataType, description)
+			return metadatafields.Create(tx, label, dataType, description, "")
 		})
 	return got, err
 }

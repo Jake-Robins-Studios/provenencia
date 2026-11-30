@@ -1,6 +1,6 @@
 # S15-46 — review log
 
-Plan: [`S15-46-field-unknown-text.md`](S15-46-field-unknown-text.md). Brief: [`../design/S15-D25-field-unknown-text.md`](../design/S15-D25-field-unknown-text.md).
+Plan: [`S15-46-field-unknown-text.md`](S15-46-field-unknown-text.md). Brief: [`../design/archive/S15-D25-field-unknown-text.md`](../design/archive/S15-D25-field-unknown-text.md).
 
 ## Round 1 (2026-11-30)
 
