@@ -225,15 +225,33 @@ extension View {
         onConfirm: @escaping () -> Void,
         @ViewBuilder detail: @escaping (Item) -> Detail
     ) -> some View {
+        pvConfirm(
+            item: item, copy: copy, tone: { _ in tone }, isRunning: isRunning,
+            accessibilityIdentifierPrefix: { _ in accessibilityIdentifierPrefix },
+            onConfirm: onConfirm, detail: detail
+        )
+    }
+
+    /// The same sheet whose `tone` and identifier prefix follow the record it names, read from the
+    /// presented snapshot, so they hold while the sheet slides out.
+    func pvConfirm<Item: Identifiable, Detail: View>(
+        item: Binding<Item?>,
+        copy: @escaping (Item) -> PVConfirmCopy,
+        tone: @escaping (Item) -> PVConfirmTone,
+        isRunning: Bool = false,
+        accessibilityIdentifierPrefix: @escaping (Item) -> String?,
+        onConfirm: @escaping () -> Void,
+        @ViewBuilder detail: @escaping (Item) -> Detail
+    ) -> some View {
         pvSheet(
             item: item,
             isRunning: isRunning
         ) { value in
             PVConfirmContent(
                 copy: copy(value),
-                tone: tone,
+                tone: tone(value),
                 isRunning: isRunning,
-                accessibilityIdentifierPrefix: accessibilityIdentifierPrefix,
+                accessibilityIdentifierPrefix: accessibilityIdentifierPrefix(value),
                 onConfirm: onConfirm,
                 onCancel: { item.wrappedValue = nil },
                 detail: { detail(value) }

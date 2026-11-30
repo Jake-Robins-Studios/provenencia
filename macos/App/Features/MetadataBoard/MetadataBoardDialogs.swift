@@ -10,6 +10,22 @@ struct MetadataBoardConfirmItem: Identifiable, Equatable {
         case clear
         /// Marking a value that has text unknown, which removes the text.
         case markUnknown
+
+        /// The confirm's chrome: a clear is danger, marking a value unknown only removes its text.
+        var tone: PVConfirmTone {
+            switch self {
+            case .clear: .danger
+            case .markUnknown: .removesText
+            }
+        }
+
+        /// The prefix of the confirm's accessibility identifiers.
+        var accessibilityIdentifierPrefix: String {
+            switch self {
+            case .clear: "sources.page.metadata.delete"
+            case .markUnknown: "sources.page.metadata.markUnknown"
+            }
+        }
     }
 
     var id: String { fieldID }

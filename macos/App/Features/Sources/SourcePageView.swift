@@ -170,9 +170,9 @@ private struct SourcePageContent: View {
                     )
                 }
             },
-            tone: metadataConfirmTone,
+            tone: { $0.action.tone },
             isRunning: model.metadataDialogs.isRunning,
-            accessibilityIdentifierPrefix: metadataConfirmPrefix,
+            accessibilityIdentifierPrefix: { $0.action.accessibilityIdentifierPrefix },
             onConfirm: { Task { await model.metadataDialogs.confirm() } }
         ) { _ in
             EmptyView()
@@ -221,17 +221,6 @@ private struct SourcePageContent: View {
             model.sync(from: workspaceHandle)
         }
         .accessibilityIdentifier("sources.page")
-    }
-
-    /// The metadata confirm's chrome follows what it asks: a clear is danger, marking a value
-    /// unknown only removes its text.
-    private var metadataConfirmTone: PVConfirmTone {
-        model.metadataDialogs.pending?.action == .markUnknown ? .removesText : .danger
-    }
-
-    private var metadataConfirmPrefix: String {
-        model.metadataDialogs.pending?.action == .markUnknown
-            ? "sources.page.metadata.markUnknown" : "sources.page.metadata.delete"
     }
 
     private var showPageDropHighlight: Bool {
