@@ -66,7 +66,7 @@ struct SourceListEntryTests {
         #expect(writes.payloads.count == 1)
         #expect(written.plain == bookLine.plain)
         let emphasized = try #require(written.rich).runs.filter {
-            $0.inlinePresentationIntent == .emphasized
+            $0[AttributeScopes.FoundationAttributes.InlinePresentationIntentAttribute.self] == .emphasized
         }
         #expect(emphasized.count == 1)
         #expect(session.toasts.cards == [ToastCard(.success, "Source-list entry copied", bookLine.plain)])
