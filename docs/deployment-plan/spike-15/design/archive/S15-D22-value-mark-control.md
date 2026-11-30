@@ -231,3 +231,14 @@ Draw from the existing frames. Frames with an a / b pair are drawn at **Regular*
 ## 7. Handoff
 
 When the board is agreed: record the frames and the board's decisions (the control's place and weight in the row, any copy change) on the **Board** line here and in [`README.md`](README.md). S15-41's plan copies VM-1 – VM-10, VM-W1, the copy and the inventory, fills its macOS and Strings sections from the board, and moves from `Blocked — on board S15-D22` to `Planned`. When S15-41 lands, this brief moves to the spike's design archive.
+
+### Claude Design — when you are done: distill the board
+
+After this brief's frames are drawn, tidy the **whole board** before you hand it back. The board shows the current design, not how it got there. Aim for the smallest board that still shows every view, state and message a builder needs.
+
+1. **One current frame per view and state.** Where an earlier brief's frame and this brief's frame show the same view in the same state, keep the current one and delete the older. Do not keep before/after pairs or one copy per brief.
+2. **Delete repeats.** Delete a frame that differs from another only in sample data, or in a detail another frame already shows.
+3. **Draw a variant at the size of what changes.** When several states differ in one piece (a toast, a callout, a badge, a row, a field's error), keep **one** full frame that shows where that piece sits, and draw the variants as that piece alone in a small labeled section, e.g. "Error messages" listing each toast once. Do not repeat the whole page, sheet and toast once per message.
+4. **Keep both widths, not every state twice.** Each view keeps one Regular and one Wide frame. Draw a state at Wide only when Wide arranges it differently.
+5. **Keep what nothing else shows.** Do not delete a view, state or message that no other frame on the board still shows, even if no brief mentions it any more.
+6. **Label what is left.** Each frame and section names its view and state. Order the board by view, then by state.

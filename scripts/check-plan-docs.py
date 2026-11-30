@@ -29,6 +29,7 @@ add-design-brief:
   - header fields present
   - **Implements later as** names exactly one PR (one brief, one PR)
   - the Paste block matches add-design-brief word for word
+  - the Distill block matches add-design-brief word for word and closes the brief
   - the UI building-block inventory exists, its Status words are known,
     and its Home paths exist
 
@@ -52,6 +53,9 @@ PLAN_TEMPLATE = ROOT / ".agents" / "skills" / "plan-pr" / "template.md"
 BRIEF_SKILL = ROOT / ".agents" / "skills" / "add-design-brief" / "SKILL.md"
 DEPLOYMENT_PLAN = ROOT / "docs" / "deployment-plan"
 
+# plan-pr "Write it once": the implementer's tokens track the plan's length.
+PLAN_WORD_BUDGET = 4500
+PLAN_WORD_WARN = 5500
 PLAN_NAME_RE = re.compile(r"^S\d+-\d+-[a-z0-9-]+\.md$")
 BRIEF_NAME_RE = re.compile(r"^S\d+-D\d+-[a-z0-9-]+\.md$")
 
@@ -312,6 +316,15 @@ def check_brief(report: Report, text: str, path: Path) -> None:
     if m and normalize(m.group(1)) not in normalize(text):
         report.error(0, "Paste block differs from .agents/skills/add-design-brief/SKILL.md; copy it verbatim")
 
+    m = re.search(r"## Distill block.*?```markdown\n(.*?)\n```", skill, re.DOTALL)
+    if m:
+        block = normalize(m.group(1))
+        body = normalize(text)
+        if block not in body:
+            report.error(0, "Distill block missing or differs from .agents/skills/add-design-brief/SKILL.md; copy it verbatim as the brief's last section")
+        elif body[body.index(block) + len(block):].strip(" -"):
+            report.error(0, "Distill block is not the brief's last section (add-design-brief, Brief shape)")
+
     inv = next((i for i, l in enumerate(lines) if "UI building-block inventory" in l and l.startswith("#")), None)
     if inv is None:
         report.error(0, "missing the UI building-block inventory section")
@@ -334,9 +347,14 @@ def check_brief(report: Report, text: str, path: Path) -> None:
     check_links(report, lines)
 
 
+def plan_words(text: str) -> int:
+    """Words outside ## headings, as plan_stats counts them."""
+    return sum(len(l.split()) for l in text.splitlines() if not re.match(r"^##\s", l))
+
+
 def plan_stats(text: str) -> str:
-    """Words per plan and its largest sections. Informs, never fails: plan-pr
-    "Write it once" asks for less repetition, not a length limit."""
+    """Words per plan and its largest sections. Informs, never fails; main()
+    warns above PLAN_WORD_WARN (plan-pr "Write it once", word budget)."""
     sizes: dict[str, int] = {}
     current = "header"
     for line in text.splitlines():
@@ -380,6 +398,9 @@ def main(argv: list[str]) -> int:
             check_plan(report, text)
             if explicit:
                 print(f"{display(path)}: info: {plan_stats(text)}")
+                words = plan_words(text)
+                if words > PLAN_WORD_WARN:
+                    report.warn(0, f"plan is {words:,} words; the budget is about {PLAN_WORD_BUDGET:,} (plan-pr, Write it once): trim before splitting")
         elif BRIEF_NAME_RE.match(path.name):
             check_brief(report, path.read_text(encoding="utf-8"), path)
         else:

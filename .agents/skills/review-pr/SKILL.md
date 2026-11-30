@@ -80,6 +80,10 @@ at the end under **Outside my lens**, one line each. The orchestrator routes it.
 **Confidence:** high | medium | low
 ```
 
+Return only the findings, the nits and the verdict: no preamble, no summary
+of what you read, no restating the plan. A lens with nothing to raise returns
+"No findings." and the verdict.
+
 **Nits do not use this format.** List them last, under **Nits**, one line
 each: `MNT-5 · path/to/file.go:42 · what to change`. Do not write Evidence,
 Fix, or Fit for a nit. A nit that needs evidence to be believed is a minor.
