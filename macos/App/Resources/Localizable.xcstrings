@@ -7699,7 +7699,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Optional — leave blank for an undated Source"
+            "value": "Optional. If the source gives no date, tick Published date unknown."
           }
         }
       }

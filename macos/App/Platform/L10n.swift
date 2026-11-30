@@ -5805,7 +5805,7 @@ enum L10n {
 
         static let formPublishedDateHint = LocalizedStringResource(
             "sources.add.formPublishedDateHint",
-            defaultValue: "Optional — leave blank for an undated Source",
+            defaultValue: "Optional. If the source gives no date, tick Published date unknown.",
             comment: "Hint under the optional published date on Add Source"
         )
 
