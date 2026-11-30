@@ -9,7 +9,7 @@ Briefs are written one at a time, just before the PR they gate. Design track and
 | Brief | View | Board | Gates |
 | --- | --- | --- | --- |
 | [S16-D11](S16-D11-web-kit-popup-list.md) | The web kit: a PopupList component (card, row, line, searching line), the ComboBox's open list composed from it, the Omnibar Hit Row as the SearchHitRow component | [agreed 2026-11-21](https://claude.ai/artifact/7AZ8cscWF3f5Wz7gQ39cMe), PopupList, ComboBox, SearchHitRow | — (kit only; S16-D9's board instances it) |
-| [S16-D17](S16-D17-copy-source-metadata.md) | Copy Source sheet: the original's metadata as an editable board in place of the Metadata tick; a type change; the board's load and failure | [agreed 2026-11-30](https://claude.ai/artifact/443NPNYmGErAmxgV1fBsFK), page "Dialogs", section "S16-D17 · Copy Source metadata" | **S16-75** |
+| [S16-D17](S16-D17-copy-source-metadata.md) | Copy Source sheet: the original's metadata as an editable board in place of the Metadata tick; a type change; the board's load and failure | [agreed 2026-11-30](https://claude.ai/artifact/443NPNYmGErAmxgV1fBsFK), page "Dialogs", section "Copy Source"; two columns, 880 pt (user, revised 2026-11-30) | **S16-75** |
 
 ## Archived
 

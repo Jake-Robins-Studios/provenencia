@@ -4,7 +4,7 @@
 **Spike / slice:** Spike 16 · Slice 8a — The Add and Copy Source sheets
 **Map row:** [`../deployment-plan.md`](../deployment-plan.md#pr-map)
 **Brief:** [S16-D17](../design/S16-D17-copy-source-metadata.md), board agreed 2026-11-30
-**Board:** [Claude Design — Source Detail](https://claude.ai/artifact/443NPNYmGErAmxgV1fBsFK), page *Dialogs*, section "S16-D17 · Copy Source metadata" (frames `cm-1a` / `cm-1b` on open Regular / Wide, `cm-2` reading the board, `cm-3` editing Page, `cm-4` after edits, `cm-5` type changed to Book, `cm-6` reading for Book, `cm-7` the read failed, `cm-8` Copy with text open, `cm-9` nothing to copy), drawn by the board's `Source.dc.html` near "S16-D17"; read it with the Artifact tool's `read` and a `path`. §6 macOS describes each frame in words, so the implementer does not need to open it. Where the board and this plan differ, the plan wins: frame `cm-3` draws the row edit as a one-line input; the app's row edit is `MetadataBoardView`'s own, unchanged
+**Board:** [Claude Design — Source Detail](https://claude.ai/artifact/443NPNYmGErAmxgV1fBsFK), page *Dialogs*, section "Copy Source" (frames `cm-1a` / `cm-1b` on open Regular / Wide, `cm-2` reading the board, `cm-3` editing a value, `cm-4` after edits, `cm-5` type changed to Book (and dimmed while it reads), `cm-7` the read failed, `cm-8` Copy with text open, `cm-cancel` Cancel after edits, `cs-3` an original with less, `cm-9` nothing to copy), drawn by the board's `Source.dc.html` near "S16-D17"; read it with the Artifact tool's `read` and a `path`. §6 macOS describes each frame in words, so the implementer does not need to open it. Where the board and this plan differ, the plan wins: frame `cm-3` draws the row edit as a one-line input; the app's row edit is `MetadataBoardView`'s own, unchanged
 **Depends on:** S16-74 (landed [#1038](https://github.com/Jake-Robins-Studios/provenencia/pull/1038)), S16-77 (landed [#1042](https://github.com/Jake-Robins-Studios/provenencia/pull/1042)), S16-D17
 **Blocks:** —
 **Branch:** `s16-75-copy-source-metadata`
@@ -124,6 +124,7 @@ Copy Source shows the original's metadata as a board, each value editable, in pl
 | D-9 | **Copy sends `host.draft`**; `isDirty` is `!choices.hasSameChoices(as: prefill) \|\| (board?.hasUnsavedChanges ?? false)`. Before the write, `board.unconfirmedInputMessage` stops it into `copyError` with `scroll.toTop()`; after a failure, `board.showRefusal(error)` true leaves `copyError` nil | The Artifact sheet's add Save, the precedent | — |
 | D-10 | **The board's label is `L10n.Sources.copySourceMetadata`** (Strings) and its accessibility prefix `sources.copy.metadata`, the tick's old id. `DraftMetadataBoardField` takes `board: MetadataBoardModel?` and gains `loadState: PVFormLoadState = .ready`, its loading text, error title, error message and `onReadAgain` (defaults empty and `{}` for the other sheets); it draws the board only when `board` is non-nil and the state `.ready`; the load area is not `compact` and takes the field's own `accessibilityIdentifierPrefix` (ids `.loading`, `.loadError`, `.readAgain`); it draws `PVField { PVFormLoadArea { MetadataBoardView } }`, as the Artifact sheet's graph links do (`ArtifactSheet.swift`); the Artifact sheet and graph form keep the default | One labelled draft board for every sheet; the label shows in every state | Building `MetadataBoardView` in the Copy form (a third board host) |
 | D-11 | **FakeStore records, it does not lay out.** A new-Source read answers `draftMetadataBoardEntries["new:<seedSourceID>:<sourceTypeID>/source"]`, a branch at the top of `draftBoardKey`; tests hold a read with the existing `draftMetadataBoardHold`; `copySource` records a `CopySourceCall` and copies the original's rows as today | `.cursor/rules/swift-tests.mdc`; the engine's overlay is pinned by Go tests | A fake overlay |
+| D-13 | **The Copy sheet is two equal columns** (user, 2026-11-30): `PVFormColumns` with no `rightWidth`, at `SourceOwnerForm.dialogWidth` (880 pt), the Source fields left and the board, Credibility and the Artifact checklist right; the save Callout is `PVFormColumns`' own, across the top. `SourceFields.dialogWidth` stays Add Source's | The Artifact sheet and Evidence graph form shape; the board needs a column of its own | A 560 pt single column (the first agreed frames) |
 
 **Rules this plan bends.** None.
 
@@ -144,8 +145,8 @@ Copy Source shows the original's metadata as a board, each value editable, in pl
 | `L10n.Sources.copySourceMetadataLoading`, `copySourceMetadataLoadErrorTitle`, `copySourceMetadataLoadErrorMessage` *(new)* | key | `copySourceLoading`, `copySourceLoadErrorTitle`, `copySourceLoadErrorMessage(_:)` | Those name the parts and Artifacts read; the message takes no mapped error (D-8) |
 | `FakeStore.CopySourceCall` *(new)* {`fields`, `metadata`, `copyCredibility`, `artifactIDs`}; `copySourceCalls: [CopySourceCall]` | test helper | `FakeStore.CopySourceTypeCall` | The recorded-call shape; its three readers (the `copySourceCalls.last` reads in `SourceCopyModelTests.swift`) move to `.fields` in STEP-2 |
 
-**Builds on.** S16-77's `NewSource` read and `OverlayTx`; S15-74's annotator and draft host; the Artifact sheet's add mode; `PVFormLoadArea`; `DraftMetadataBoardField`.
-**Deletes.** `CopyInput.Metadata` and `apply`'s metadata branch with its `ErrInvalid`; every `Metadata: true` / `in.Metadata = true` in `sourcecopy_test.go`; `TestCopyMetadataDraft` "metadata off" and "metadata off with a draft"; `copyArtifactMetadata`'s `metadataTick` parameter and its second case ("artifact metadata travels without the Metadata tick"); `copy_metadata` and Swift's `copyMetadata:` (store, GoStore, FakeStore, `ThrowingStore`, `EvidenceGraphStoreTests`); `SourceCopyChoices.includeMetadata`, `SourceCopyModel.metadataAvailable`, the Metadata `PVCopyPartTick`; `L10n.Sources.copySourceMetadataHint` and `sources.copy.metadataHint` in `Localizable.xcstrings`; the `SourceCopyModelTests` lines that read `includeMetadata` or `metadataAvailable`.
+**Builds on.** S16-77's `NewSource` read and `OverlayTx`; S15-74's annotator and draft host; the Artifact sheet's add mode and its `PVFormColumns` at `SourceOwnerForm.dialogWidth`; `PVFormLoadArea`; `DraftMetadataBoardField`.
+**Deletes.** `CopyInput.Metadata` and `apply`'s metadata branch with its `ErrInvalid`; every `Metadata: true` / `in.Metadata = true` in `sourcecopy_test.go`; `TestCopyMetadataDraft` "metadata off" and "metadata off with a draft"; `copyArtifactMetadata`'s `metadataTick` parameter and its second case ("artifact metadata travels without the Metadata tick"); `copy_metadata` and Swift's `copyMetadata:` (store, GoStore, FakeStore, `ThrowingStore`, `EvidenceGraphStoreTests`); `SourceCopyChoices.includeMetadata`, `SourceCopyModel.metadataAvailable`, the Metadata `PVCopyPartTick`; `SourceCopyForm`'s own save `PVCallout` (`PVFormColumns` draws it); `L10n.Sources.copySourceMetadataHint` and `sources.copy.metadataHint` in `Localizable.xcstrings`; the `SourceCopyModelTests` lines that read `includeMetadata` or `metadataAvailable`.
 **Next adds.** S15-41's marks control reaches this board with the others; its `copySettled` is the one apply step `rowsState` rides, in either landing order. A sheet whose owner type changes elsewhere calls `board.rereadRows(on:)`.
 
 ### Reach
@@ -165,6 +166,7 @@ At the map's Scale (60 values on the original): one `GetDraftMetadataBoard` on o
 
 - **Assumptions.** `MetadataDraftHost.draft` compares `entries` with `opened` by saved values and suggestion ids only, so a re-read of rows under another type gives a non-nil draft and one back gives nil (T-6, T-10). While `rowsState` is `due`, the current reply's rows are the board; otherwise requirements copy by field id as today (T-6, and the existing host tests unchanged). No Swift rule mirrors the engine here (the rows are the reply), so `draft_board_scenarios.json` gains no scenario.
 - **Neighbors.** A value whose field the new type does not suggest stays a saved row; an empty row of the old type the new type does not suggest leaves; a dismissed suggestion stays out under every type, since the draft lists it (T-6). A cleared value of a suggested field stays as an empty suggestion (`isEmptyRow`), as on every draft board.
+- **Narrow column.** The Source fields move from a 560 pt sheet to a column of about 400 pt; the date form's Kind and Qualifier wrap onto two rows below about 440 pt (S16-D20's composer note), as the condensed form already does in narrow hosts. Add Source is unchanged.
 - **Removed inputs.** Clearing every value sends a draft with no values: the copy holds none, and the original's dismissed layout rows still come (T-2). A text typed in a row being edited when the type changes is dropped by `resetDrafts()`, as on the Source page.
 - **Concurrency.** A write during `rereadRows` makes its read stale; the write's own current reply brings the rows (T-7); a second type change makes the first stale (T-8, T-13); a type change during the opening read cancels it and opens again (T-12).
 - **Real data.** None — no seeded rule changes; T-5 runs the seeded Newspaper item and Book types.
@@ -200,25 +202,26 @@ Handler `api/ffi/handlers/sources.go` `CopySource`: `draft, err := parseDraft(re
 
 | Building block | Component | Home | Notes |
 | --- | --- | --- | --- |
-| Copy Source dialog | snowflake | `macos/App/Features/Sources/SourceCopyDialog.swift` `SourceCopyForm` | Order: save Callout, `SourceFields`, the Metadata field, `PVDivider`, "Copy from the original" with Credibility, the Artifact checklist (CM-1) |
+| Copy Source dialog | snowflake | `macos/App/Features/Sources/SourceCopyDialog.swift` `SourceCopyForm` | D-13. `PVFormColumns(saveError: model.copyError.map(L10n.Sources.copySourceSaveErrorMessage), saveErrorTitle: copySourceSaveErrorTitle, saveErrorIdentifier: "sources.copy.error")`; left: `SourceFields`; right: the Metadata field, `PVDivider`, "Copy from the original" with Credibility, the Artifact checklist (CM-1). The modifier's `width:` becomes `SourceOwnerForm.dialogWidth` |
 | Metadata field | `DraftMetadataBoardField` with a load state | `macos/App/Features/MetadataBoard/DraftMetadataBoardField.swift` | `DraftMetadataBoardField(label: copySourceMetadata, board: model.board, loadState: model.boardLoadState, loadingText: copySourceMetadataLoading, errorTitle: copySourceMetadataLoadErrorTitle, errorMessage: { _ in L10n.string(copySourceMetadataLoadErrorMessage) }, onReadAgain: model.readBoardAgain, accessibilityIdentifierPrefix: "sources.copy.metadata")` with `.disabled(model.isReadingBoard \|\| model.isSaving)` on the board; `board` is optional while loading or failed with none. The label shows in every state; the board's needed and used marks come with it |
 | Credibility tick | `PVCopyPartTick` | as today | Alone under the heading |
 | Clear confirm | — | — | None: `DraftMetadataBoardField` clears with no confirm |
 
-States: loading (AC-1.4), failed (AC-1.5, AC-2.6), re-reading (board disabled, CM-5), an empty board (only Add field, frame 9). Wide: the same 560 pt dialog, centered (CM-W1). Keyboard and VoiceOver: the board's, unchanged.
+States: loading (AC-1.4), failed (AC-1.5, AC-2.6), re-reading (board disabled, CM-5), an empty board (only Add field, `cm-9`). Wide: the same 880 pt sheet, centered (CM-W1). Keyboard and VoiceOver: the board's, unchanged; Tab runs the left column, then the right.
 
 Frames, in words (the board as agreed 2026-11-30):
 
 | Frame | What it shows |
 | --- | --- |
-| `cm-1a` / `cm-1b` | S16-D16's dialog at 560 pt (the board fits; the dialog keeps its width), centred at Wide. Under the Source fields, the Field "Metadata" holds the board: Published in (saved, needed), Page "3", Column "2", in the original's order; then Newspaper item's other empty suggestions, Place of publication not among them; then Add field. Under the divider, "Copy from the original" holds Credibility alone; the two Artifacts are ticked |
+| `cm-1a` / `cm-1b` | An 880 pt sheet in two equal columns, centred at Wide; the subtitle and buttons as S16-D16. Left: the Source fields filled from the original. Right: the Field "Metadata" with the board: Published in (saved, needed), Page "3", Column "2", in the original's order; then Newspaper item's other empty suggestions, Place of publication not among them; then Add field; under it a divider, "Copy from the original", Credibility ticked, the Artifact checklist with both Artifacts ticked |
 | `cm-2` | Under the Metadata label, the kit's form loading state, "Reading the original's metadata"; the Source fields filled and editable; Copy disabled |
 | `cm-3` | Page in edit with "7" typed, as the board edits a row |
 | `cm-4` | Page "7"; Column cleared with no confirm, back as an empty suggestion; Edition "Evening" added through Add field, the last saved row |
-| `cm-5` | Type Book: Published in, Page and Edition stay saved in order, Published in with no needed mark; Book's empty suggestions, Author needed (no dismiss); Column gone; Place of publication stays dismissed |
-| `cm-6` | During the read for Book: the board as it was, dimmed and not editable; no progress control; Copy disabled |
+| `cm-5` | Type Book: Published in, Page and Edition stay saved in order, Published in with no needed mark; Book's empty suggestions, Author needed (no dismiss); Column gone; Place of publication stays dismissed. While it reads: the board as it was, dimmed and not editable; no progress control; Copy disabled |
 | `cm-7` | Under the Metadata label, the retry Callout "The metadata could not be read." · "The original or the chosen type may have changed. Your entries are kept. Try reading it again." · Read again; Copy disabled |
-| `cm-8` | "Ev" typed in Author and not confirmed, Copy pressed: the danger Callout at the top, "Finish the open field first: save its value or clear it.", the body scrolled to it |
+| `cm-8` | "Ev" typed in Author and not confirmed, Copy pressed: the danger Callout across the top over both columns, "Finish the open field first: save its value or clear it.", the body scrolled to it |
+| `cm-cancel` | Cancel after board edits: the kit's discard confirm, "Your changes are not kept. No copy has been made."; with nothing changed, Cancel closes at once |
+| `cs-3` | An original with no date, no description, no credibility, not private: the date form empty with no Clear date; Credibility disabled with "None on this Source" (the right column) |
 | `cm-9` | An original with no metadata, of a type with no suggestions: the Metadata field holds only Add field |
 
 ### Strings
@@ -326,7 +329,7 @@ Must stay green: everything `scripts/check-pr.sh` runs. Most likely to break: `S
 2. Edit Page to "7", clear Column, Copy. The copy's page shows Page "7", Column empty, Place of publication absent; the original still shows Page "3" and Column "2" (bar 46).
 3. Copy… again from the Sources list's row menu. Clear Column, then change Type to Book: Published in and Page stay; Author and Publisher are empty, Author marked needed; Column is gone. Change back to Newspaper item: Column is back as an empty suggestion (bar 46).
 4. Delete the type you would pick in another window while the sheet is open, then pick it: the board's failure reads "The metadata could not be read."; Read again after picking another type shows the board.
-5. Widen the window past a 1600 pt pane: the dialog is the same, centered.
+5. Widen the window past a 1600 pt pane: the two-column sheet is the same, centered.
 
 ## 11. Risks and stop conditions
 
@@ -340,7 +343,7 @@ Must stay green: everything `scripts/check-pr.sh` runs. Most likely to break: `S
 
 - `GetDraftMetadataBoard` refuses a new-Source read with a seed, a type and no draft (S16-77 changed).
 - `.disabled` on the board inside `DraftMetadataBoardField` does not stop its rows' edits.
-- The agreed board moves the Metadata field out of the dialog's one column, or asks for a control this plan does not name.
+- The Source fields do not fit the left column at 880 pt (a control clipped or a row that does not wrap), or the board asks for a control this plan does not name.
 - Any test outside §8's "most likely to break" list fails because a copy without a draft now carries metadata.
 
 ## 12. Open questions

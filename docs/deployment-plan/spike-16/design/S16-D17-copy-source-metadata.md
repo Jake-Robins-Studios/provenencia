@@ -4,7 +4,7 @@
 **Spike:** Provenencia Spike 16 (odds and ends), batch 8, slice 8a
 **View:** the Copy Source dialog, opened by **Copy…** on a Source page or a Sources list row's menu
 **Implements later as:** PR **S16-75** (Copy Source edits each metadata value)
-**Board:** agreed 2026-11-30 — [Claude Design — Source Detail](https://claude.ai/artifact/443NPNYmGErAmxgV1fBsFK), page *Dialogs*, section "S16-D17 · Copy Source metadata": frames `cm-1a` / `cm-1b` on open Regular / Wide, `cm-2` reading the board, `cm-3` editing Page, `cm-4` after edits, `cm-5` type changed to Book, `cm-6` reading for Book, `cm-7` the read failed, `cm-8` Copy with text open, `cm-9` nothing to copy, drawn by `Source.dc.html` near `S16-D17`. The dialog keeps 560 pt. Frame `cm-3` draws the row edit as a one-line input; the app's row edit is the shared board's own, unchanged (user's board, plan wins)
+**Board:** agreed 2026-11-30, revised the same day (two columns, frames distilled) — [Claude Design — Source Detail](https://claude.ai/artifact/443NPNYmGErAmxgV1fBsFK), page *Dialogs*, section "Copy Source": frames `cm-1a` / `cm-1b` on open Regular / Wide, `cm-2` reading the board, `cm-3` editing a value, `cm-4` after edits, `cm-5` type changed to Book (and dimmed while it reads), `cm-7` the read failed, `cm-8` Copy with text open, `cm-cancel` Cancel after edits, `cs-3` an original with less, `cm-9` nothing to copy, drawn by `Source.dc.html` near `S16-D17`. Frame `cm-3` draws the row edit as a one-line input; the app's row edit is the shared board's own, unchanged (plan wins)
 **Depends on:** S16-D16 as agreed and shipped in S16-74 (#1038): the Copy dialog's frames `cs-0` – `cs-9` on the *Source Detail* board, page *Dialogs*, section "S16-D16 · Copy Source". The board rows as the Artifact sheet's copy details draw them (S15-D20's needed and used marks, shipped in S15-39 #1035). Nothing open
 **Related:** working rules "(Batch 8) The Copy request carries values, not ticks", "(Batch 8) A copy's metadata is the original's, with the sheet's draft laid over it" and "(Batch 8) The engine lays out the Copy sheet's board" in [`../deployment-plan.md`](../deployment-plan.md#working-rules); Spike 15 rule "Boards flag needed fields; the engine decides the rows"; scope entry [S16-75](../deployment-plan.md#s16-75--copy-source-edits-each-metadata-value); bar 46; [`macos-client-patterns.md` § 9](../../../macos-client-patterns.md#9-window-widths-regular-and-wide)
 **Design system layers:** [`docs/design-system-layers.md`](../../../design-system-layers.md)
@@ -72,7 +72,7 @@ Draw the **Regular** and **Wide** frame of each view side by side, using the sam
 
 ### This brief is an enhancement
 
-Work on the *Source Detail* board, page *Dialogs*: add a section "S16-D17 · Copy Source metadata" beside the section "S16-D16 · Copy Source". Start from the S16-D16 frames as agreed (frame `cs-1a` is today's dialog). Put the metadata board into the Copy dialog **exactly as the Artifact sheet draws its copy details board** (the board under its field label, its saved rows, its empty suggestions, its needed and used marks, its Add field row). **Do not redesign the board, the Source fields, the date form, the Credibility tick or the Artifact checklist.** Keep the dialog's title, subtitle, buttons, the save-error Callout, and the loading and failure states of the "Copy from the original" group.
+Work on the *Source Detail* board, page *Dialogs*: add a section "S16-D17 · Copy Source metadata" beside the section "S16-D16 · Copy Source". Start from the S16-D16 frames as agreed (frame `cs-1a` is today's dialog). Make the Copy dialog two columns like the Artifact sheet, and put the metadata board into it **exactly as the Artifact sheet draws its copy details board** (the board under its field label, its saved rows, its empty suggestions, its needed and used marks, its Add field row). **Do not redesign the board, the Source fields, the date form, the Credibility tick or the Artifact checklist.** Keep the dialog's title, subtitle, buttons, the save-error Callout, and the loading and failure states of the "Copy from the original" group.
 
 ---
 
@@ -124,7 +124,7 @@ What stays: the Source fields and Clear date; the Credibility tick and its absen
 
 | ID | Requirement |
 | --- | --- |
-| CM-1 | **Placement.** Under the Source fields and above the divider, a Field labelled **Metadata** holds the board, at the Source fields' width. Under the divider, **Copy from the original** keeps one tick, **Credibility**, with its hint and absent rule. The Metadata tick and its hint are gone. |
+| CM-1 | **Placement** (user, 2026-11-30). The dialog is an 880 pt sheet in two equal columns, as the Artifact sheet and the Evidence graph form. Left: the Source fields. Right: a Field labelled **Metadata** holding the board; under it a divider, then **Copy from the original** with one tick, **Credibility** (its hint and absent rule), and the Artifact checklist. A save Callout runs across the top over both columns. The Metadata tick and its hint are gone. |
 | CM-2 | **On open.** The board shows the original's metadata under the original's type: its saved values in the original's order, then the type's empty suggestions the original did not dismiss, then Add field. Annotate it "Copy details board (shared with the Artifact sheet)". |
 | CM-3 | **Edit a value.** A saved row edits in place, as every board edits a row (the shared board's own editor, unchanged): Return puts the new value on the board, Escape puts the old one back. Draw Page changed from "3" to "7". |
 | CM-4 | **Clear, fill, dismiss, add.** A saved row's clear removes it at once, with no confirm. An empty suggestion takes a value typed and Return. An empty suggestion that is not needed can be dismissed. Add field picks any field not on the board and takes its value. |
@@ -132,13 +132,13 @@ What stays: the Source fields and Clear date; the Credibility tick and its absen
 | CM-6 | **Reading the board.** On open, before the board is read, the Metadata field shows the kit's form loading state under its label: "Reading the original's metadata". The Source fields are filled and editable meanwhile; Copy is disabled until the board is read. |
 | CM-7 | **A failed read.** A read that fails (on open or after a type change) shows the kit's retry Callout under the Metadata label, in the board's place: title "The metadata could not be read.", message "The original or the chosen type may have changed. Your entries are kept. Try reading it again.", and **Read again**. Copy is disabled until a read succeeds. The board's edits survive the failure and come back with the next read. |
 | CM-8 | **Copy and dirty.** Copy writes the copy with the values the board shows; the copy's page shows them in the board's order. Text typed in a row and not confirmed stops Copy with the danger Callout at the top of the dialog ("Finish the open field first: save its value or clear it.") and the body scrolls to it. A value the engine refuses at Copy (a URL that is not a link) opens its row with the error under it. Cancel after a board edit asks before it closes, with the kit's discard confirm. |
-| CM-W1 | **Wide.** The dialog is a modal over the Source page or the Sources list; at Wide it is the same dialog, centered. Nothing moves between widths. |
+| CM-W1 | **Wide.** The sheet is a modal over the Source page or the Sources list; at Wide it is the same 880 pt sheet, centered. Nothing moves between widths. |
 
 ### 4.1 Wide layout
 
 | View | Regular (pane below 1600 pt) | Wide (pane 1600 pt and up) | What moves where |
 | --- | --- | --- | --- |
-| Copy Source dialog | A 560 pt FormDialog centered over the page; the Source fields, the Metadata board, the Credibility tick and the Artifact checklist in one column; the body scrolls when taller than the window allows | The same dialog, centered | Nothing (CM-W1): a form keeps its measure (rule 2). If the board's label column and value need more than 560 pt, say so on frame 1 and draw the width it needs; do not move the board into a second column |
+| Copy Source dialog | An 880 pt FormDialog centered over the page, two equal columns: the Source fields left; the Metadata board, Credibility and the Artifact checklist right; the body scrolls when taller than the window allows | The same sheet, centered | Nothing (CM-W1): a form keeps its measure (rule 2) |
 
 ---
 
@@ -166,7 +166,7 @@ Under each frame, note what the board changed from S16-D16's frame `cs-1a`.
 
 | Building block | Layer | Status | Home | Notes |
 | --- | --- | --- | --- | --- |
-| Copy Source dialog | Snowflake | Extend | `macos/App/Features/Sources/SourceCopyDialog.swift` `SourceCopyForm` | Gains the Metadata field between the Source fields and the divider; loses the Metadata tick (CM-1) |
+| Copy Source dialog | Snowflake | Extend | `macos/App/Features/Sources/SourceCopyDialog.swift` `SourceCopyForm` | Becomes two columns through `PVFormColumns` at `SourceOwnerForm.dialogWidth` (880 pt), as `ArtifactSheet` (CM-1); loses the Metadata tick |
 | Draft metadata board in a field | Snowflake | Extend | `macos/App/Features/MetadataBoard/DraftMetadataBoardField.swift` `DraftMetadataBoardField` | The Artifact sheet's and the graph form's labelled board; label "Metadata". It gains its read's loading and failure states under the label (CM-6, CM-7); the other sheets look the same |
 | Metadata board | Recipe | Ship | `macos/App/Features/MetadataBoard/MetadataBoardView.swift` (`placement: .form`) | Rows, suggestions, needed and used marks, Add field, as every board draws them. No Copy-only variant |
 | Loading and failure of the board | Component | Ship | `PVFormLoadArea` (`macos/App/DesignSystem/Components/FormLoadArea/PVFormLoadArea.swift`) | Inside the labelled board field, with its own loading text and retry copy (CM-6, CM-7); the same component the ticks use |
