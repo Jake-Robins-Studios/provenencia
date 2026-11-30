@@ -31,7 +31,7 @@ final class MetadataDraftHost: MetadataBoardHost {
     enum RowsState: Equatable {
         case idle
         case due
-        case failed(String)
+        case failed
     }
 
     private(set) var rowsState: RowsState = .idle
@@ -238,7 +238,7 @@ final class MetadataDraftHost: MetadataBoardHost {
         do {
             reply = try await annotate(draft)
         } catch {
-            if token == generation, rowsState == .due { rowsState = .failed(failureMessage(for: error) ?? "") }
+            if token == generation, rowsState == .due { rowsState = .failed }
             throw error
         }
         return token == generation ? reply : nil

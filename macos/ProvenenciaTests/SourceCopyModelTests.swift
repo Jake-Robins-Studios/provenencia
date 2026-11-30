@@ -434,7 +434,7 @@ struct SourceCopyModelTests {
         let store = boardStore()
         store.draftMetadataBoardError = catalogMetadataRefusal()
         let (model, _) = await loaded(store)
-        if case .failed = model.boardLoadState {} else { Issue.record("state \(model.boardLoadState), want failed") }
+        #expect(model.boardLoadState == .failed(L10n.string(L10n.Sources.copySourceMetadataLoadErrorMessage)))
         #expect(!model.canCopy)
         store.draftMetadataBoardError = nil
         model.readBoardAgain()
@@ -447,7 +447,7 @@ struct SourceCopyModelTests {
         store.draftMetadataBoardError = catalogMetadataRefusal()
         model.choices.draft.sourceTypeID = "t2"
         await model.rereadTask?.value
-        if case .failed = model.boardLoadState {} else { Issue.record("state \(model.boardLoadState), want failed") }
+        #expect(model.boardLoadState == .failed(L10n.string(L10n.Sources.copySourceMetadataLoadErrorMessage)))
         #expect(model.board?.entries.first { $0.field.id == "page" }?.valueText == "7")
         #expect(!model.canCopy)
 

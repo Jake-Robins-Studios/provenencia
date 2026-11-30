@@ -65,7 +65,6 @@ private struct SourceCopyForm: View {
                 loadState: model.boardLoadState,
                 loadingText: L10n.Sources.copySourceMetadataLoading,
                 errorTitle: L10n.Sources.copySourceMetadataLoadErrorTitle,
-                errorMessage: { _ in L10n.string(L10n.Sources.copySourceMetadataLoadErrorMessage) },
                 onReadAgain: model.readBoardAgain,
                 accessibilityIdentifierPrefix: "sources.copy.metadata"
             )

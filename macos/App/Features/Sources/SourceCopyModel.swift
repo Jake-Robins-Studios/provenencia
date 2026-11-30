@@ -29,7 +29,7 @@ final class SourceCopyModel {
     enum BoardPhase {
         case opening
         case ready(MetadataBoardModel)
-        case failed(String)
+        case failed
     }
 
     let original: CatalogSource
@@ -140,11 +140,16 @@ final class SourceCopyModel {
     var boardLoadState: PVFormLoadState {
         switch phase {
         case .opening: return .loading
-        case .failed(let message): return .failed(message)
+        case .failed: return .failed(Self.loadFailureMessage)
         case .ready:
-            if case .failed(let message) = draftHost?.rowsState { return .failed(message) }
+            if case .failed = draftHost?.rowsState { return .failed(Self.loadFailureMessage) }
             return .ready
         }
+    }
+
+    /// What the board's place shows when it cannot be read, whatever the cause.
+    private static var loadFailureMessage: String {
+        L10n.string(L10n.Sources.copySourceMetadataLoadErrorMessage)
     }
 
     /// A re-read of the rows is running: the board shows as it was, not editable.
@@ -205,7 +210,7 @@ final class SourceCopyModel {
                 let fields: [CatalogMetadataField]? = await session.readyValue(fieldsKey)
                 if Task.isCancelled { return }
                 guard let fields else {
-                    phase = .failed("")
+                    phase = .failed
                     return
                 }
                 let host = MetadataDraftHost(entries: rows, fields: fields)
@@ -214,7 +219,7 @@ final class SourceCopyModel {
                 phase = .ready(MetadataBoardModel(host: host))
             } catch {
                 if Task.isCancelled { return }
-                self?.phase = .failed(L10n.Errors.message(for: error))
+                self?.phase = .failed
             }
         }
     }
