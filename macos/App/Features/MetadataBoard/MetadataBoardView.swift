@@ -10,13 +10,61 @@ enum MetadataBoardPlacement {
 
 /// One owner's metadata board: saved reorderable rows, type suggestions, the
 /// empty state and the inline Add field row. The page draws the section header
-/// around it, and owns the clear confirm (`MetadataBoardDialogs`) the board asks for.
+/// around it, and owns the confirm (`MetadataBoardDialogs`) the board asks for.
 struct MetadataBoardView: View {
     @Bindable var board: MetadataBoardModel
     let placement: MetadataBoardPlacement
     /// Prefix of every accessibility identifier the board draws (`<prefix>.list`, `<prefix>.<fieldID>.value`, …).
     let accessibilityIdentifierPrefix: String
-    let onClear: (String) -> Void
+    /// Asks the page to confirm a removal the board needs confirmed (`confirmsClear`): the board has
+    /// written nothing. A host that never confirms (a draft) passes a closure that does not run.
+    let onConfirm: (MetadataBoardConfirmItem.Action, _ fieldID: String) -> Void
+
+    @FocusState private var focus: MetadataBoardFocus?
+
+    /// A row menu's choice. A write or a failure leaves focus on that field's control again, also
+    /// after the row moved between the suggestions and the saved list; a Supplied that waits puts
+    /// it in the row's input.
+    private func choose(_ mark: CatalogValueMark?, fieldID: String) {
+        Task {
+            switch await board.requestValueMark(mark, fieldID: fieldID) {
+            case .confirm:
+                onConfirm(.markUnknown, fieldID)
+            case .wrote, .unchanged, .failed:
+                moveFocus(.valueMark(fieldID))
+            case .waits:
+                // An inherited or unknown row's edit opens with its text area active.
+                if board.editingFieldID != fieldID { moveFocus(.value(fieldID)) }
+            }
+        }
+    }
+
+    /// Dismisses a suggestion, then focuses the control of the suggestion that followed it.
+    private func dismiss(fieldID: String) {
+        let ids = board.suggested.map(\.field.id)
+        let next = ids.firstIndex(of: fieldID).flatMap { ids.indices.contains($0 + 1) ? ids[$0 + 1] : nil }
+        Task {
+            await board.dismissSuggestion(fieldID: fieldID)
+            moveFocus(next.map { .valueMark($0) })
+        }
+    }
+
+    /// Focus lands after the row's rebuilt views exist.
+    private func moveFocus(_ target: MetadataBoardFocus?) {
+        DispatchQueue.main.async { focus = target }
+    }
+
+    private func rowMenu(_ entry: CatalogMetadataEntry) -> MetadataBoardRowMenu {
+        let fieldID = entry.field.id
+        return MetadataBoardRowMenu(
+            accessibilityIdentifierPrefix: accessibilityIdentifierPrefix,
+            entry: entry,
+            shown: board.shownValueMark(fieldID: fieldID),
+            focus: PVFieldFocus($focus, equals: .valueMark(fieldID)),
+            onChoose: { choose($0, fieldID: fieldID) },
+            onDismiss: { dismiss(fieldID: fieldID) }
+        )
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: PVSpacing.space6) {
@@ -60,10 +108,6 @@ struct MetadataBoardView: View {
                                 board.drafts[fieldID] = value
                                 Task { await board.save(fieldID: fieldID) }
                             }
-                            // A needed field has no ✕: the engine refuses to dismiss it.
-                            let onDismiss: (() -> Void)? = entry.isDismissible
-                                ? { Task { await board.dismissSuggestion(fieldID: fieldID) } }
-                                : nil
                             if let inherited = entry.inherited {
                                 MetadataBoardInheritedRow(
                                     accessibilityIdentifierPrefix: accessibilityIdentifierPrefix,
@@ -76,7 +120,8 @@ struct MetadataBoardView: View {
                                     onBeginEdit: { board.beginEdit(fieldID: fieldID) },
                                     onCancel: { board.cancelEdit() },
                                     onSave: onSave,
-                                    onDismiss: onDismiss
+                                    isWaiting: board.markDrafts[fieldID] != nil,
+                                    menu: rowMenu(entry)
                                 )
                             } else {
                                 MetadataBoardSuggestionRow(
@@ -86,7 +131,10 @@ struct MetadataBoardView: View {
                                     error: error,
                                     onTyped: { board.setTyped($0, fieldID: fieldID) },
                                     onSave: onSave,
-                                    onDismiss: onDismiss
+                                    isWaiting: board.markDrafts[fieldID] != nil,
+                                    valueFocus: PVFieldFocus($focus, equals: .value(fieldID)),
+                                    onEscape: { board.dropValueMarkDraft(fieldID: fieldID) },
+                                    menu: rowMenu(entry)
                                 )
                             }
                         }
@@ -113,6 +161,11 @@ struct MetadataBoardView: View {
         }
     }
 
+    /// "Supplied when saved", under a row's edit while its Supplied waits for the text.
+    private func waitingCaption(_ fieldID: String) -> String? {
+        board.markDrafts[fieldID] == .supplied ? L10n.string(L10n.Sources.metadataSuppliedWaiting) : nil
+    }
+
     private func savedRow(_ entry: CatalogMetadataEntry) -> some View {
         HStack(alignment: .top, spacing: PVSpacing.space5) {
             PVReorderHandle()
@@ -122,12 +175,15 @@ struct MetadataBoardView: View {
                 topPadding: 6,
                 emphasized: true
             )
+            // A marked value speaks its field's name with its mark.
+            .accessibilityHidden(entry.mark != nil)
 
             MetadataBoardTextEditor(
                 accessibilityIdentifierPrefix: accessibilityIdentifierPrefix,
                 entry: entry,
                 editLabel: L10n.Sources.editMetadataValueLabel(field: entry.field.label),
                 startText: entry.valueText,
+                caption: waitingCaption(entry.field.id),
                 isEditing: board.editingFieldID == entry.field.id,
                 isSaving: board.savingFieldID == entry.field.id,
                 error: board.fieldErrorID == entry.field.id
@@ -146,7 +202,8 @@ struct MetadataBoardView: View {
                             entry: entry,
                             accessibilityIdentifier: "\(accessibilityIdentifierPrefix).\(entry.field.id).value",
                             lineLimit: nil,
-                            chrome: true
+                            chrome: true,
+                            spokenField: entry.field.label
                         )
                         MetadataBoardOverridesCaption(
                             accessibilityIdentifierPrefix: accessibilityIdentifierPrefix, entry: entry
@@ -159,9 +216,14 @@ struct MetadataBoardView: View {
                         label: L10n.Sources.deleteMetadataValueLabel(field: entry.field.label),
                         size: .sm,
                         tone: .danger,
-                        action: { onClear(entry.field.id) }
+                        action: {
+                            Task {
+                                if await board.requestClear(fieldID: entry.field.id) { onConfirm(.clear, entry.field.id) }
+                            }
+                        }
                     )
                     .accessibilityIdentifier("\(accessibilityIdentifierPrefix).\(entry.field.id).delete")
+                    rowMenu(entry)
                 }
             )
         }
@@ -265,41 +327,46 @@ private enum MetadataBoardSuggestionCardMetrics {
     static let horizontalPadding: CGFloat = PVSpacing.space5
 }
 
-/// The ✕ that dismisses a suggested row, quick-add or inherited.
-private struct MetadataBoardSuggestionDismiss: View {
+/// A row's "⋯" menu, the last control on the row at rest: Mark unknown, Mark supplied and Remove
+/// mark (`PVValueMarkMenu`), then Dismiss suggestion on an empty row a type suggests. Icon-only,
+/// on the button's trailing edge.
+struct MetadataBoardRowMenu: View {
     let accessibilityIdentifierPrefix: String
     let entry: CatalogMetadataEntry
+    /// The mark the row shows: its waiting Supplied, else its own value's mark.
+    let shown: CatalogValueMark?
+    let focus: PVFieldFocus
+    let onChoose: (CatalogValueMark?) -> Void
     let onDismiss: () -> Void
 
-    var body: some View {
-        PVIconButton(
-            .dismiss,
-            label: L10n.Sources.dismissMetadataSuggestionLabel(field: entry.field.label),
-            size: .sm
-        ) {
-            onDismiss()
+    /// The menu's items: the mark items, then Dismiss suggestion when the row is dismissible.
+    static func items(
+        accessibilityIdentifierPrefix: String,
+        entry: CatalogMetadataEntry,
+        shown: CatalogValueMark?,
+        onChoose: @escaping (CatalogValueMark?) -> Void,
+        onDismiss: @escaping () -> Void
+    ) -> [PVActionMenuItem] {
+        let prefix = "\(accessibilityIdentifierPrefix).\(entry.field.id)"
+        var items = PVValueMarkMenu.items(shown: shown, identifierPrefix: prefix, onChoose: onChoose)
+        if entry.isDismissible {
+            items.append(PVActionMenuItem(
+                title: L10n.Sources.dismissMetadataSuggestion, accessibilityIdentifier: "\(prefix).dismiss", action: onDismiss
+            ))
         }
-        .accessibilityIdentifier("\(accessibilityIdentifierPrefix).\(entry.field.id).dismiss")
+        return items
     }
-}
-
-/// The ✕ of a suggested row, or the space it takes when the row has none (a needed field), so the
-/// row's columns stay where they were.
-private struct MetadataBoardSuggestionTrailing: View {
-    let accessibilityIdentifierPrefix: String
-    let entry: CatalogMetadataEntry
-    let onDismiss: (() -> Void)?
 
     var body: some View {
-        if let onDismiss {
-            MetadataBoardSuggestionDismiss(
-                accessibilityIdentifierPrefix: accessibilityIdentifierPrefix,
-                entry: entry,
-                onDismiss: onDismiss
+        PVMenuButton(
+            L10n.Sources.metadataRowMenuLabel(field: entry.field.label),
+            variant: .ghost, size: .sm, icon: .ellipsis, iconOnly: true, focus: focus, menuEdge: .trailing,
+            accessibilityIdentifier: "\(accessibilityIdentifierPrefix).\(entry.field.id).valueMark",
+            items: Self.items(
+                accessibilityIdentifierPrefix: accessibilityIdentifierPrefix, entry: entry, shown: shown,
+                onChoose: onChoose, onDismiss: onDismiss
             )
-        } else {
-            Color.clear.frame(width: PVControlSize.sm.height, height: PVControlSize.sm.height)
-        }
+        )
     }
 }
 
@@ -311,36 +378,47 @@ private struct MetadataBoardSuggestionRow: View {
     var error: String? = nil
     let onTyped: (Bool) -> Void
     let onSave: (String) -> Void
-    let onDismiss: (() -> Void)?
+    /// A Supplied waits for this row's text.
+    let isWaiting: Bool
+    let valueFocus: PVFieldFocus
+    /// Escape drops a waiting Supplied beside the typed text.
+    let onEscape: () -> Void
+    let menu: MetadataBoardRowMenu
 
     @State private var draft = ""
-    @FocusState private var isFocused: Bool
 
     var body: some View {
         let fieldID = entry.field.id
         return MetadataBoardSuggestionCard {
             VStack(alignment: .leading, spacing: PVSpacing.space2) {
-                HStack(spacing: PVSpacing.space5) {
+                HStack(alignment: .top, spacing: PVSpacing.space5) {
                     MetadataBoardLabel(
                         text: entry.field.label,
                         leadingInset: PVReorderHandle.width,
+                        topPadding: 6,
                         markKind: entry.boardMarkKind
                     )
                     .accessibilityHidden(true)
-                    PVInput(
-                        text: $draft,
-                        size: .sm,
-                        mono: true,
-                        prompt: L10n.Sources.metadataSuggestionPlaceholder,
-                        isInvalid: error != nil,
-                        focused: $isFocused
-                    )
-                    .onSubmit { onSave(draft) }
-                    .accessibilityLabel(
-                        L10n.Sources.metadataRequirementName(field: entry.field.label, kind: entry.boardMarkKind)
-                    )
-                    .accessibilityHint(entry.boardChainHint ?? "")
-                    .accessibilityIdentifier("\(accessibilityIdentifierPrefix).\(fieldID).value")
+                    VStack(alignment: .leading, spacing: PVSpacing.space1) {
+                        PVInput(
+                            text: $draft,
+                            size: .sm,
+                            mono: true,
+                            prompt: L10n.Sources.metadataSuggestionPlaceholder,
+                            isInvalid: error != nil,
+                            focus: valueFocus
+                        )
+                        .onSubmit { onSave(draft) }
+                        .accessibilityLabel(
+                            L10n.Sources.metadataRequirementName(field: entry.field.label, kind: entry.boardMarkKind)
+                        )
+                        .accessibilityHint(entry.boardChainHint ?? "")
+                        .accessibilityIdentifier("\(accessibilityIdentifierPrefix).\(fieldID).value")
+                        if isWaiting {
+                            MetadataBoardCaption(L10n.string(L10n.Sources.metadataSuppliedWaiting))
+                                .padding(.horizontal, PVInputChrome.horizontalInset)
+                        }
+                    }
 
                     PVButton(
                         L10n.Sources.saveMetadataSuggestion,
@@ -353,20 +431,20 @@ private struct MetadataBoardSuggestionRow: View {
                     .disabled(draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                     .accessibilityIdentifier("\(accessibilityIdentifierPrefix).\(fieldID).save")
 
-                    MetadataBoardSuggestionTrailing(
-                        accessibilityIdentifierPrefix: accessibilityIdentifierPrefix,
-                        entry: entry,
-                        onDismiss: onDismiss
-                    )
+                    menu
                 }
                 if let error, !error.isEmpty {
                     PVErrorText(error, size: .caption)
                 }
             }
         }
-        // Typed text in the focused input is an inner edit: Escape clears it before the sheet reacts.
-        .pvSheetInnerEdit(isFocused && !draft.isEmpty)
-        .onExitCommand { draft = "" }
+        // Typed text or a waiting Supplied in the focused input is an inner edit: Escape drops it
+        // before the sheet reacts.
+        .pvSheetInnerEdit(valueFocus.isActive() && (!draft.isEmpty || isWaiting))
+        .onExitCommand {
+            draft = ""
+            onEscape()
+        }
         .onChange(of: draft) { _, text in onTyped(!text.isEmpty) }
     }
 }
@@ -385,7 +463,9 @@ private struct MetadataBoardInheritedRow: View {
     let onBeginEdit: () -> Void
     let onCancel: () -> Void
     let onSave: (String) -> Void
-    let onDismiss: (() -> Void)?
+    /// A Supplied waits for the row's override text.
+    let isWaiting: Bool
+    let menu: MetadataBoardRowMenu
 
     var body: some View {
         let fieldID = entry.field.id
@@ -407,6 +487,7 @@ private struct MetadataBoardInheritedRow: View {
                     editLabel: L10n.Sources.overrideMetadataValueLabel(field: entry.field.label),
                     editHint: L10n.Sources.metadataInheritedHint,
                     startText: "",
+                    caption: isWaiting ? L10n.string(L10n.Sources.metadataSuppliedWaiting) : nil,
                     isEditing: isEditing,
                     isSaving: isSaving,
                     error: error,
@@ -441,13 +522,7 @@ private struct MetadataBoardInheritedRow: View {
                                 .accessibilityIdentifier("\(accessibilityIdentifierPrefix).\(fieldID).inheritedFrom")
                         }
                     },
-                    restingTrailing: {
-                        MetadataBoardSuggestionTrailing(
-                            accessibilityIdentifierPrefix: accessibilityIdentifierPrefix,
-                            entry: entry,
-                            onDismiss: onDismiss
-                        )
-                    }
+                    restingTrailing: { menu }
                 )
             }
         }
@@ -458,7 +533,7 @@ private extension CatalogInheritedMetadataValue {
     /// The text a row draws: the engine's printed value, or "Unknown" for an unknown value that
     /// prints nothing.
     var shownText: String {
-        displayText.isEmpty ? L10n.string(L10n.Sources.metadataInheritedUnknown) : displayText
+        MetadataDisplayText.shown(displayText: displayText, valueText: "", mark: mark)
     }
 }
 
@@ -494,6 +569,8 @@ private struct MetadataBoardTextEditor<Display: View, RestingTrailing: View>: Vi
     var editHint: LocalizedStringResource? = nil
     /// What an edit opens with and Cancel restores: the saved value, or nothing for an inherited one.
     let startText: String
+    /// Under the text area in edit, above the overrides caption ("Supplied when saved").
+    var caption: String? = nil
     let isEditing: Bool
     let isSaving: Bool
     var error: String? = nil
@@ -544,6 +621,10 @@ private struct MetadataBoardTextEditor<Display: View, RestingTrailing: View>: Vi
                     .disabled(isSaving)
                     .accessibilityLabel(entry.field.label)
                     .accessibilityIdentifier("\(accessibilityIdentifierPrefix).\(fieldID).value")
+                    if let caption {
+                        MetadataBoardCaption(caption)
+                            .padding(.horizontal, PVInputChrome.horizontalInset)
+                    }
                     MetadataBoardOverridesCaption(
                         accessibilityIdentifierPrefix: accessibilityIdentifierPrefix, entry: entry
                     )
@@ -576,6 +657,8 @@ struct MetadataValueText: View {
     /// Quieter colour, for a value the row only inherits.
     var secondary = false
     var italic = false
+    /// What VoiceOver reads for a marked value; nil leaves the text as it is.
+    private(set) var spokenLabel: String?
 
     @Environment(\.openURL) private var openURLAction
 
@@ -592,14 +675,35 @@ struct MetadataValueText: View {
         self.italic = italic
     }
 
-    init(entry: CatalogMetadataEntry, accessibilityIdentifier: String, lineLimit: Int?, chrome: Bool) {
+    /// A value as the citation prints it (`MetadataDisplayText`): a marked own value reads its
+    /// printed form, an unknown one in italic. With `spokenField`, a marked value speaks as
+    /// "<field>, unknown: n.p.".
+    init(
+        entry: CatalogMetadataEntry, accessibilityIdentifier: String, lineLimit: Int?, chrome: Bool,
+        spokenField: String? = nil
+    ) {
+        let shown = MetadataDisplayText.shown(displayText: entry.displayText, valueText: entry.valueText, mark: entry.mark)
         self.init(
-            text: entry.valueText, openURL: entry.openURL,
-            accessibilityIdentifier: accessibilityIdentifier, lineLimit: lineLimit, chrome: chrome
+            text: shown, openURL: entry.openURL,
+            accessibilityIdentifier: accessibilityIdentifier, lineLimit: lineLimit, chrome: chrome,
+            italic: entry.mark == .unknown && entry.valueText.isEmpty
         )
+        if let spokenField, let mark = entry.mark {
+            spokenLabel = L10n.Sources.metadataMarkedValueAccessibility(field: spokenField, mark: mark, value: shown)
+        }
     }
 
     var body: some View {
+        labelled(content)
+    }
+
+    @ViewBuilder
+    private func labelled(_ content: some View) -> some View {
+        if let spokenLabel { content.accessibilityLabel(spokenLabel) } else { content }
+    }
+
+    @ViewBuilder
+    private var content: some View {
         if let url = openURL {
             Button {
                 openURLAction(url)

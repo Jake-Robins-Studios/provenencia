@@ -120,20 +120,190 @@ struct MetadataBoardModelTests {
         _ = MetadataBoardModel(host: hostB)
         let dialogs = MetadataBoardDialogs()
 
-        dialogs.askClear(on: boardA, fieldID: "f-author")
-        #expect(dialogs.pendingDelete?.label == "Author")
-        await dialogs.confirmClear()
+        dialogs.ask(.clear, on: boardA, fieldID: "f-author")
+        #expect(dialogs.pending?.label == "Author")
+        await dialogs.confirm()
 
         #expect(hostA.calls.contains(.clear("f-author")))
         #expect(hostB.calls.isEmpty)
-        #expect(dialogs.pendingDelete == nil)
+        #expect(dialogs.pending == nil)
 
         hostA.entries = [saved]
         hostA.clearError = boom
         hostA.failureText = "Boom"
-        dialogs.askClear(on: boardA, fieldID: "f-author")
-        await dialogs.confirmClear()
-        #expect(dialogs.pendingDelete != nil)
+        dialogs.ask(.clear, on: boardA, fieldID: "f-author")
+        await dialogs.confirm()
+        #expect(dialogs.pending != nil)
+    }
+
+    /// T-7: the page's confirm marks a value unknown on the board that asked.
+    @Test func markUnknownConfirmWritesOnConfirm() async {
+        let place = catalogMetadataField("publication_place", label: "Place of publication")
+        let saved = catalogMetadataEntry(place, "Wichita")
+        let host = TestMetadataBoardHost(entries: [saved])
+        host.setResult = [catalogMetadataEntry(place, "", mark: .unknown)]
+        let board = MetadataBoardModel(host: host)
+        let dialogs = MetadataBoardDialogs()
+
+        dialogs.ask(.markUnknown, on: board, fieldID: place.id)
+        #expect(dialogs.pending?.action == .markUnknown)
+        #expect(dialogs.pending?.valueText == "Wichita")
+        await dialogs.confirm()
+        #expect(host.calls.contains(.set(place.id, "", .unknown)))
+        #expect(dialogs.pending == nil)
+
+        host.entries = [saved]
+        host.setError = boom
+        dialogs.ask(.markUnknown, on: board, fieldID: place.id)
+        await dialogs.confirm()
+        #expect(dialogs.pending != nil)
+
+        dialogs.pending = nil
+        dialogs.ask(.markUnknown, on: board, fieldID: "missing")
+        #expect(dialogs.pending == nil)
+    }
+
+    /// T-4: Unknown writes an empty value with the mark; over saved text a live host asks first.
+    @Test func unknownWritesAnEmptyValue() async {
+        let place = catalogMetadataField("publication_place", label: "Place of publication")
+        let unknown = catalogMetadataEntry(place, "", mark: .unknown)
+
+        // An empty row with typed text: the text is dropped and the mark written, with no ask.
+        let empty = TestMetadataBoardHost(entries: [catalogMetadataEntry(place, suggested: true)])
+        empty.setResult = [unknown]
+        let emptyBoard = MetadataBoardModel(host: empty)
+        emptyBoard.drafts[place.id] = "Topek"
+        emptyBoard.setTyped(true, fieldID: place.id)
+        #expect(await emptyBoard.requestValueMark(.unknown, fieldID: place.id) == .wrote)
+        #expect(empty.calls == [.clearFailure, .set(place.id, "", .unknown), .didWrite])
+        #expect(!emptyBoard.typedFieldIDs.contains(place.id))
+
+        // Saved text on a live host asks; the write waits for the confirm.
+        let live = TestMetadataBoardHost(entries: [catalogMetadataEntry(place, "Wichita")])
+        live.setResult = [unknown]
+        let liveBoard = MetadataBoardModel(host: live)
+        #expect(await liveBoard.requestValueMark(.unknown, fieldID: place.id) == .confirm)
+        #expect(live.calls.isEmpty)
+        #expect(await liveBoard.markUnknown(fieldID: place.id))
+        #expect(live.calls.contains(.set(place.id, "", .unknown)))
+
+        // A draft host writes at once.
+        let draft = TestMetadataBoardHost(entries: [catalogMetadataEntry(place, "Wichita")])
+        draft.confirmsClear = false
+        draft.setResult = [unknown]
+        let draftBoard = MetadataBoardModel(host: draft)
+        #expect(await draftBoard.requestValueMark(.unknown, fieldID: place.id) == .wrote)
+        #expect(draft.calls.contains(.set(place.id, "", .unknown)))
+
+        // A failed write keeps the typed flag.
+        let failing = TestMetadataBoardHost(entries: [catalogMetadataEntry(place, suggested: true)])
+        failing.setError = boom
+        let failingBoard = MetadataBoardModel(host: failing)
+        failingBoard.setTyped(true, fieldID: place.id)
+        #expect(await failingBoard.requestValueMark(.unknown, fieldID: place.id) == .failed)
+        #expect(failingBoard.typedFieldIDs.contains(place.id))
+    }
+
+    /// T-5: Supplied waits for the text it marks.
+    @Test func suppliedWaitsForText() async {
+        let publisher = catalogMetadataField("publisher", label: "Publisher")
+        let host = TestMetadataBoardHost(entries: [catalogMetadataEntry(publisher, suggested: true)])
+        host.setResult = [catalogMetadataEntry(publisher, "Ashby Press", mark: .supplied)]
+        let board = MetadataBoardModel(host: host)
+
+        #expect(await board.requestValueMark(.supplied, fieldID: publisher.id) == .waits)
+        #expect(host.calls.isEmpty)
+        #expect(board.shownValueMark(fieldID: publisher.id) == .supplied)
+        #expect(!board.hasUnconfirmedInput)
+        board.drafts[publisher.id] = "Ashby Press"
+        await board.save(fieldID: publisher.id)
+        #expect(host.calls.contains(.set(publisher.id, "Ashby Press", .supplied)))
+        #expect(board.markDrafts.isEmpty)
+
+        // Escape drops the wait.
+        let again = TestMetadataBoardHost(entries: [catalogMetadataEntry(publisher, suggested: true)])
+        let againBoard = MetadataBoardModel(host: again)
+        _ = await againBoard.requestValueMark(.supplied, fieldID: publisher.id)
+        againBoard.dropValueMarkDraft(fieldID: publisher.id)
+        #expect(againBoard.shownValueMark(fieldID: publisher.id) == nil)
+
+        // An inherited row and an unknown row open their edit and wait.
+        let calder = CatalogInheritedMetadataValue(displayText: "Calder County", mark: nil, level: .source)
+        let jurisdiction = catalogMetadataField("jurisdiction", label: "Jurisdiction")
+        let place = catalogMetadataField("publication_place", label: "Place of publication")
+        let rows = TestMetadataBoardHost(entries: [
+            catalogMetadataEntry(jurisdiction, suggested: true, inherited: calder),
+            catalogMetadataEntry(place, "", mark: .unknown),
+        ])
+        let rowsBoard = MetadataBoardModel(host: rows)
+        #expect(await rowsBoard.requestValueMark(.supplied, fieldID: jurisdiction.id) == .waits)
+        #expect(rowsBoard.editingFieldID == jurisdiction.id)
+        rowsBoard.cancelEdit()
+        #expect(rowsBoard.markDrafts[jurisdiction.id] == nil)
+        #expect(await rowsBoard.requestValueMark(.supplied, fieldID: place.id) == .waits)
+        #expect(rowsBoard.editingFieldID == place.id)
+        rowsBoard.cancelEdit()
+        #expect(rowsBoard.markDrafts.isEmpty)
+        #expect(rows.calls.isEmpty)
+
+        // A wait goes when its field leaves the board.
+        _ = await rowsBoard.requestValueMark(.supplied, fieldID: place.id)
+        rows.entries = [catalogMetadataEntry(jurisdiction, suggested: true)]
+        rowsBoard.resetDrafts()
+        #expect(rowsBoard.markDrafts.isEmpty)
+    }
+
+    /// T-6: Supplied over text and Remove mark write; a choice equal to the shown mark does nothing.
+    @Test func suppliedAndRemoveMarkWrite() async {
+        let place = catalogMetadataField("publication_place", label: "Place of publication")
+        let host = TestMetadataBoardHost(entries: [catalogMetadataEntry(place, "Topeka")])
+        host.setResult = [catalogMetadataEntry(place, "Topeka", mark: .supplied)]
+        let board = MetadataBoardModel(host: host)
+        #expect(await board.requestValueMark(.supplied, fieldID: place.id) == .wrote)
+        #expect(host.calls.contains(.set(place.id, "Topeka", .supplied)))
+        #expect(await board.requestValueMark(.supplied, fieldID: place.id) == .unchanged)
+
+        host.setResult = [catalogMetadataEntry(place, "Topeka")]
+        #expect(await board.requestValueMark(nil, fieldID: place.id) == .wrote)
+        #expect(host.calls.contains(.set(place.id, "Topeka", nil)))
+
+        // Remove mark on an unknown row clears it, with no confirm, and an unknown row is saved.
+        let unknown = TestMetadataBoardHost(entries: [catalogMetadataEntry(place, "", mark: .unknown)])
+        let unknownBoard = MetadataBoardModel(host: unknown)
+        #expect(unknownBoard.saved.map(\.field.id) == [place.id])
+        #expect(unknownBoard.suggested.isEmpty)
+        #expect(await unknownBoard.requestValueMark(nil, fieldID: place.id) == .wrote)
+        #expect(unknown.calls.contains(.clear(place.id)))
+        #expect(await unknownBoard.requestValueMark(.unknown, fieldID: place.id) == .unchanged)
+    }
+
+    /// T-10: Dismiss suggestion is the row menu's last item on a dismissible row only.
+    @Test func rowMenuDismissFollowsTheRow() {
+        let edition = catalogMetadataField("edition", label: "Edition")
+        let used = catalogMetadataEntry(edition, suggested: true)
+        var dismissed: [String] = []
+        let items = MetadataBoardRowMenu.items(
+            accessibilityIdentifierPrefix: "p", entry: used, shown: nil, onChoose: { _ in },
+            onDismiss: { dismissed.append(edition.id) }
+        )
+        #expect(items.last?.accessibilityIdentifier == "p.edition.dismiss")
+        #expect(L10n.string(items.last!.title) == L10n.string(L10n.Sources.dismissMetadataSuggestion))
+        items.last?.action()
+        #expect(dismissed == ["edition"])
+
+        func hasDismiss(_ entry: CatalogMetadataEntry) -> Bool {
+            MetadataBoardRowMenu.items(
+                accessibilityIdentifierPrefix: "p", entry: entry, shown: nil, onChoose: { _ in }, onDismiss: {}
+            ).contains { $0.accessibilityIdentifier?.hasSuffix(".dismiss") == true }
+        }
+        let publisher = catalogMetadataField("publisher", label: "Publisher")
+        var needed = catalogMetadataEntry(publisher, suggested: true)
+        needed.requirement = CatalogCitationRequirement(need: .needed, metElsewhere: false, alternatives: [])
+        #expect(!hasDismiss(needed))
+        let calder = CatalogInheritedMetadataValue(displayText: "Calder County", mark: nil, level: .source)
+        var inheritedNeeded = needed
+        inheritedNeeded.inherited = calder
+        #expect(!hasDismiss(inheritedNeeded))
     }
 
     @Test func liveBoardAsksBeforeClearing() async {
