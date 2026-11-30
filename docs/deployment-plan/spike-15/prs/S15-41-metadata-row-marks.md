@@ -1,9 +1,9 @@
 # S15-41 — A metadata row can be marked unknown or supplied
 
-**Status:** Planned
+**Status:** Landed in [#1045](https://github.com/Jake-Robins-Studios/provenencia/pull/1045) (2026-11-30)
 **Spike / slice:** Spike 15 · Slice 9 — Needed fields, unknown and supplied values
 **Map row:** [`../deployment-plan.md`](../deployment-plan.md#pr-map)
-**Brief:** [S15-D22](../design/S15-D22-value-mark-control.md), board agreed 2026-11-30
+**Brief:** [S15-D22](../design/archive/S15-D22-value-mark-control.md), board agreed 2026-11-30
 **Board:** agreed 2026-11-30 (user). The [design system](https://claude.ai/artifact/7AZ8cscWF3f5Wz7gQ39cMe) holds `PVMenuButton` and `PVValueMarkMenu` (their READMEs and `.d.ts`); [Source Detail](https://claude.ai/artifact/443NPNYmGErAmxgV1fBsFK) draws page *Source page* section "S15-D22 · Unknown and supplied" (`d22-1a`, `d22-1b`, `d22-2` – `d22-8`), page *Artifacts* (`d22-9a`, `d22-9b`, `d22-10`, `d22-11`, `d22-12`, `d22-16a`, `d22-16b`) and page *Evidence graphs* (`d22-13a`, `d22-13b`, `d22-14`); [Citation Composer](https://claude.ai/artifact/3GSFQZjqdQjL8v2rpgMiDc) draws `D22-15`. The implementer opens the links; § 6 macOS says what they draw
 **Depends on:** S15-37 (landed #879), S15-39 (landed [#1035](https://github.com/Jake-Robins-Studios/provenencia/pull/1035)), S15-56 (landed #982), S16-61 (landed [#886](https://github.com/Jake-Robins-Studios/provenencia/pull/886)), S16-76 (landed #1032), S15-D22
 **Blocks:** S15-42
@@ -27,6 +27,14 @@
 8. **Docs-only lines in the DoD are part of the PR.** Do not skip them.
 
 ---
+
+## Landed
+
+- The row menu is `MetadataBoardRowMenu` with a static `items(accessibilityIdentifierPrefix:entry:shown:onChoose:onDismiss:)`; T-10 passes its own `onDismiss` closure, so it checks the item's presence, order and identifier and that it calls the closure, not `dismissSuggestion` itself.
+- `PVContextMenuPanel.defaultWidth` is a static on a generic type, so `PVMenuButton` reads it as `PVContextMenuPanel<EmptyView>.defaultWidth`.
+- `MetadataValueText(entry:)` draws an unknown value in italic only when it has no text of its own; a marked saved row hides its field label from VoiceOver, since the value speaks the field.
+- The suggestion row's HStack aligns top (its label gains `topPadding: 6`) so the "Supplied when saved" caption under the input does not move the Save button and menu.
+- The board moves focus after a write on the next main-queue turn, so the rebuilt control exists when it is focused.
 
 ## 1. Objective
 
