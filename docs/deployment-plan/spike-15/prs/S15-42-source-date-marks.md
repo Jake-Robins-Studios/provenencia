@@ -35,6 +35,7 @@
 - The dialog's Clear date claims the Year field, since the button now goes away when the form empties.
 - Supersedes § 6 "Dialog focus" (review round 1, brief DM-1): the dialog's two boxes take focus handles as in the sheets, so Tab reaches them without Full Keyboard Access; an unknown Source's dialog opens with focus on the Unknown box.
 - `SourceDateFormModel.init(context:initial:initialMark:)` gives `initialMark` a nil default, which only `openDate()` and the tests call.
+- `pvFieldFocus` takes `alwaysFocusable` (default true) for S16-84's links.
 - Version: 0.59.1 → 0.60.0 (`main` had moved to 0.59.1).
 - T-8 awaits the workspace reload after `saveType()` (`followWorkspace`), so AC-3.4 has a test and manual check 5 only confirms it in the app.
 

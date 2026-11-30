@@ -160,10 +160,17 @@ extension View {
     /// `.focused` binding, and its Tab neighbours (`PVFieldTabClaim`). With a `returnAction`, Return
     /// runs it while the control is focused and, inside a kit sheet, is taken from Confirm and Done
     /// (`pvActivatesOnReturn`, `pvSheetTakesReturn`); without one Return stays the sheet's. With no
-    /// handle the control is as it was.
-    func pvFieldFocus(_ focus: PVFieldFocus?, returnAction: (() -> Void)? = nil) -> AnyView {
+    /// handle the control is as it was. `alwaysFocusable: false` leaves focusability to the key loop
+    /// (a Tab stop only with Full Keyboard Access), for a link whose neighbours are not Tab stops of
+    /// their own.
+    func pvFieldFocus(
+        _ focus: PVFieldFocus?,
+        returnAction: (() -> Void)? = nil,
+        alwaysFocusable: Bool = true
+    ) -> AnyView {
         guard let focus else { return AnyView(self) }
-        let control = AnyView(focusable().modifier(PVFieldTabClaim(focus: focus)))
+        let base = alwaysFocusable ? AnyView(focusable()) : AnyView(self)
+        let control = AnyView(base.modifier(PVFieldTabClaim(focus: focus)))
         guard let returnAction else { return focus.apply(control) }
         return focus.apply(AnyView(
             control
