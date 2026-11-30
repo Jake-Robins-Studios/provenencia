@@ -1,9 +1,9 @@
 # S15-23 — The Source page copies its source-list entry
 
-**Status:** Planned
+**Status:** Landed in [#1060](https://github.com/Jake-Robins-Studios/provenencia/pull/1060) (2026-11-30)
 **Spike / slice:** Spike 15 · Slice 9 — Needed fields, unknown and supplied values
 **Map row:** [`../deployment-plan.md`](../deployment-plan.md#pr-map)
-**Brief:** [S15-D19](../design/S15-D19-copy-source-list-entry.md), board agreed 2026-11-30
+**Brief:** [S15-D19](../design/archive/S15-D19-copy-source-list-entry.md), board agreed 2026-11-30
 **Board:** [Source page board](https://claude.ai/artifact/443NPNYmGErAmxgV1fBsFK), page *Source page*, section "Source menu": `d19-2` (the menu open), `d19-3` (no list format), `d19-4` (the toasts); `page`, `page-wide` show the ⋮ in the header. Read with the Artifact tool's `read`. The board moved the copy into a ⋮ Source menu (user, 2026-11-30). Not binding: its web copy writes `text/html`; the app writes RTF
 **Depends on:** S15-16 (landed [#914](https://github.com/Jake-Robins-Studios/provenencia/pull/914)), S15-21 (landed [#930](https://github.com/Jake-Robins-Studios/provenencia/pull/930)), S15-03 (landed [#766](https://github.com/Jake-Robins-Studios/provenencia/pull/766)), S15-D19
 **Blocks:** —
@@ -14,6 +14,11 @@
 **Context:** [`evidence-explained-citation-map.md` § 6.10](../evidence-explained-citation-map.md); [`docs/macos-client-patterns.md`](../../../macos-client-patterns.md) "Cache contract"; working rules "Boards flag needed fields; the engine decides the rows", "One render request for previews and the list entry", "Citations render on demand, from SQL", "One engine, in Go"
 **Planned:** 2026-11-30 against `main` @ `0988172`
 **Review:** [`S15-23-copy-source-list-entry.review.md`](S15-23-copy-source-list-entry.review.md) — Fits with changes, Ready with changes; 3 rounds (round 3 after the board moved the copy into a ⋮ menu); no open blocker
+
+**Landed.** Differences from the plan:
+- The version was 0.61.0 at implementation, so the bump is 0.61.0 → 0.62.0.
+- Swift names the generated field `hasListFormat_p` (the `has` prefix collides with protobuf's presence accessor), so `mapSourceType` reads that; `CatalogSourceType.hasListFormat` is as planned.
+- The two suites moved onto `SourcePageFixtures` keep their own extras (notes, artifacts, grades, graphs) after calling `makeSourcePageStore`; `SourceGraphFormModelTests` lost its unused `userID`.
 
 ### Implementer — read this first
 
