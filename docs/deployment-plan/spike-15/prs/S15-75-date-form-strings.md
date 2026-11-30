@@ -1,6 +1,6 @@
 # S15-75 — The shared date form's copy moves to `L10n.Dates`
 
-**Status:** Draft
+**Status:** Planned
 **Spike / slice:** Spike 15 · Slice 9 — Needed fields, unknown and supplied values
 **Map row:** [`../deployment-plan.md`](../deployment-plan.md#pr-map)
 **Brief:** — (no chrome change: every string keeps its English value, so every view looks the same)
@@ -13,7 +13,7 @@
 **Rules that bind:** `.cursor/rules/macos-client.mdc`, `.cursor/rules/swift-tests.mdc`
 **Context:** map scope entry [S15-75](../deployment-plan.md#s15-75--the-shared-date-forms-copy-moves-to-l10ndates); [`docs/macos-client-patterns.md`](../../../macos-client-patterns.md) § Localization; the S15-42 plan's Out row ([`S15-42-source-date-marks.md`](S15-42-source-date-marks.md))
 **Planned:** 2026-11-30 against `main` @ `d49f96c`
-**Review:** [`S15-75-date-form-strings.review.md`](S15-75-date-form-strings.review.md) — round 1 answered; round 2 pending
+**Review:** [`S15-75-date-form-strings.review.md`](S15-75-date-form-strings.review.md) — Fits with changes — Ready with changes, two rounds; nothing open
 
 ### Implementer — read this first
 
@@ -67,7 +67,7 @@ The shared date form (`DateValueEditorForm`, drawn in the Source date dialog, th
 | 51 `L10n.Sources.date*` members move to `L10n.Dates` as `form*` (D-1, D-2); the 12 month resources are deleted | STEP-1, AC-2.2 |
 | The 51 catalog entries are renamed in place to `dates.form.…` (D-3); the 12 month entries are deleted | STEP-2, AC-1.1 |
 | Every call site and test moves to the new names | STEP-3, AC-2.1 |
-| `DateValueSelectOptions.months` takes its month names from the Gregorian calendar (D-5) | STEP-4, AC-3.1, AC-3.2 |
+| One month-name lookup, `DateValueDisplay.monthNames`, used by the picker, the date rows and the transcription match (D-5) | STEP-4, AC-3.1, AC-3.2, T-7 |
 | `DateValueEditorForm.accessibilityIdentifierPrefix` defaults to `"dates.form"` (D-6) | STEP-3 |
 | `add-date-value` says where the form's copy lives | STEP-5 |
 
@@ -75,7 +75,7 @@ The shared date form (`DateValueEditorForm`, drawn in the Source date dialog, th
 | --- | --- |
 | Any change to a kept string's English value or translator comment | not planned (map scope entry: "Any copy change") |
 | The calendar names (Gregorian, Julian, French Republican, Hebrew) | stay catalog strings: Foundation has no name for the French Republican calendar |
-| One shared helper for the three `Calendar(identifier: .gregorian)` month lookups (`DateRowDisplay`, `DateValueTranscriptionMatch`, the picker) | not planned: each is two lines on Foundation's own API |
+| `DateValueDisplay.formatSide`'s `DateFormatter` month pattern (`"MMMM"`) | not planned: it formats a whole date by pattern, not a list of names |
 | The Source date dialog's `sourceDate*` copy | stays in `L10n.Sources` (map scope entry) |
 | Older plans and ship logs under `docs/deployment-plan/` that name `L10n.Sources.date*` | not planned: they record what was true when written |
 
@@ -104,8 +104,8 @@ Every reference to the 63 members is qualified `L10n.Sources.<name>`: no implici
 | D-1 | Swift names swap the `date` prefix for `form`: `dateKindLabel` → `formKindLabel`, `dateMonthNone` → `formMonthNone`, `dateUnsavableZone` → `formUnsavableZone` | As `L10n.NameValue.form*`; `L10n.Dates` names each area by prefix (`display*`, `row*`) | Keeping `date*` (`L10n.Dates.dateYear` stutters); a nested `enum Form` (no other `L10n` area nests) |
 | D-2 | The 51 members go at the end of `enum L10n.Dates`, after `rowWithPhrase`, in today's order, with today's `defaultValue` and `comment` | No copy change; one block reads as one area | Interleaving by topic — a reorder nobody asked for |
 | D-3 | Keys: `sources.page.date` is replaced with `dates.form.` and the next letter lowercased: `sources.page.dateKindLabel` → `dates.form.kindLabel`, `sources.page.dateMonth.none` → `dates.form.month.none`. Catalog entries are renamed in place (same position, same entry), and the 12 month entries deleted, by a throwaway script that is not committed | One mechanical rule, so the review checks the rule, not 51 rows; in-place keeps the catalog diff to the key lines | Editing 51 entries by hand; sorting the catalog |
-| D-4 | No new test for the move. The existing tests move to the new names; AC-1.1 is checked by the STEP-2 script against the planning base | Tests compare through `L10n.string` ([`add-localized-string`](../../../../.agents/skills/add-localized-string/SKILL.md)), so a test cannot tell a moved key from a lost one; the catalog comparison can | A test pinning English values — the skill forbids it |
-| D-5 | `DateValueSelectOptions.months` becomes `static func months(locale: Locale = .autoupdatingCurrent) -> [PVSelectOption]`: option `""` labelled `L10n.Dates.formMonthNone`, then `"1"` to `"12"` labelled from `Calendar(identifier: .gregorian)` with `calendar.locale = locale`, `standaloneMonthSymbols`. The form calls `months()` (user, 2026-11-30) | One source of month names, the one `DateRowDisplay.civil` uses, with its default locale; the standalone form is the one a list item takes | 12 catalog keys translators redo; `L10n.formattingLocale` — the date rows do not use it, and the picker must match them |
+| D-4 | No new test for the move. The existing tests move to the new names; AC-1.1 is checked by the STEP-2 script against the planning base | Tests compare through `L10n.string` ([`add-localized-string`](../../../../.agents/skills/add-localized-string/SKILL.md)), so a test cannot tell a moved key from a lost one; the catalog comparison can | A test pinning a catalog string's English value — the skill compares through `L10n.string`. The month labels of T-3 and T-6 come from the calendar, not the catalog, so they are pinned |
+| D-5 | One month-name lookup, `DateValueDisplay.monthNames(_:locale:)` (Codebase fit), owns the Gregorian calendar and the default locale `.autoupdatingCurrent`. `DateValueSelectOptions.months` becomes `static func months(locale: Locale = .autoupdatingCurrent)`: `""` labelled `L10n.Dates.formMonthNone`, then `"1"` to `"12"` from `.standalone`. `DateRowDisplay.civil` (`.short`) and `DateValueTranscriptionMatch.monthAlternation` / `monthNumber` (`.full`, `.short`) call it in place of their own `Calendar` (user, 2026-11-30, for the picker) | One place says which calendar and which locale, so the picker matches the rows by construction; the standalone form is the one a list item takes | 12 catalog keys translators redo; a fourth inline `Calendar` copy; `L10n.formattingLocale` — the rows do not use it |
 | D-6 | `DateValueEditorForm.accessibilityIdentifierPrefix` defaults to `"dates.form"` | The shared form's own area, as `NameValueEditorForm`'s `"nameValue"`; no host and no test reads the default | Keeping the Source-page id |
 
 **Rules this plan bends.** None.
@@ -118,10 +118,11 @@ Every reference to the 63 members is qualified `L10n.Sources.<name>`: no implici
 | --- | --- | --- | --- |
 | `L10n.Dates.form*` *(new)*, 51 members | key | `L10n.Sources.date*` (moved, not copied) | It is the same set less the months, renamed per D-1 |
 | `dates.form.*` *(new)*, 51 catalog keys | key | `sources.page.date*` (renamed in place) | D-3 |
+| `DateValueDisplay.MonthNameWidth` *(new)*: `.full`, `.short`, `.standalone`; `static func monthNames(_ width: MonthNameWidth, locale: Locale = .autoupdatingCurrent) -> [String]` *(new)*: 12 names from `Calendar(identifier: .gregorian)` with that locale's `monthSymbols`, `shortMonthSymbols` or `standaloneMonthSymbols` | type + func | The inline lookups in `DateRowDisplay.civil` and `DateValueTranscriptionMatch` | They are copies of one job; this replaces them (D-5) |
 | `DateValueSelectOptions.months(locale:)` | func | `static var months` (replaced) | D-5 |
 
-**Builds on.** `L10n.Dates` and its area-prefix naming; the `L10n.NameValue.form*` precedent; `DateRowDisplay.civil`'s locale-aware month symbols; `add-localized-string`.
-**Deletes.** The 63 `L10n.Sources.date*` members (51 renamed, 12 month resources `dateMonthJanuary` to `dateMonthDecember` removed), their 63 `sources.page.date*` catalog keys likewise, and `static var months`.
+**Builds on.** `L10n.Dates` and its area-prefix naming; the `L10n.NameValue.form*` precedent; `DateValueDisplay`, the source of truth for user-visible date text ([`add-date-value`](../../../../.agents/skills/add-date-value/SKILL.md) § Display); `add-localized-string`.
+**Deletes.** The 63 `L10n.Sources.date*` members (51 renamed, 12 month resources `dateMonthJanuary` to `dateMonthDecember` removed), their 63 `sources.page.date*` catalog keys likewise, `static var months`, and the inline `Calendar(identifier: .gregorian)` month lookups in `DateRowDisplay.civil`, `DateValueTranscriptionMatch.monthAlternation` and `monthNumber(_:)`.
 **Next adds.** A new date-form string goes in `L10n.Dates` as `form*` with a `dates.form.*` key (STEP-5 writes it in `add-date-value`). S16-84 touches no date-form string.
 
 ### Reach
@@ -162,7 +163,7 @@ Moved per D-1 and D-3. Added: none. Removed: the 12 month resources and keys (D-
 
 **STEP-1 — Move the members**
 Files: `macos/App/Platform/L10n.swift`. Skill: `add-localized-string`.
-Do: delete the 12 resources `dateMonthJanuary` to `dateMonthDecember` (lines 6649–6708, with the blank lines between them). Then cut the remaining block, lines 6529–6894 at the base (the blank lines between members included), out of `enum L10n.Sources` and paste it at the end of `enum L10n.Dates`, after `rowWithPhrase`'s closing brace (line 2984). Leave exactly one blank line at each seam: between `sourceDeletedNotice` and `artifactsCount`, between `dateMonthNone` and `dateDay` before the rename, and between `rowWithPhrase` and `formKindLabel`. In the pasted block only: rename each member per D-1 and each key per D-3. Leave every `defaultValue` and `comment` as it is.
+Do: delete the 12 resources `dateMonthJanuary` to `dateMonthDecember` (lines 6649–6708, with the blank lines between them). Then cut the remaining block, lines 6529–6894 at the base (the blank lines between members included), out of `enum L10n.Sources` and paste it at the end of `enum L10n.Dates`, after `rowWithPhrase`'s closing brace (line 2984). Leave exactly one blank line at each seam: between `sourceDeletedNotice` and `artifactsCount`, between `dateMonthNone` and `dateDay` before the rename, and between `rowWithPhrase` and `formKindLabel`. In the pasted block only: rename each member per D-1 and each key per D-3, by hand or by `perl` scoped to the block; STEP-2's check and `check-localizable-xcstrings.py` (STEP-4) confirm the keys match. Leave every `defaultValue` and `comment` as it is.
 Check: `awk '/^    enum Dates \{/,/^    enum NameValue \{/' macos/App/Platform/L10n.swift | grep -c 'static let form'` prints 51 (0 at the base); `awk '/^    enum Sources \{/,/^    enum Metadata \{/' macos/App/Platform/L10n.swift | grep -c 'static let date[A-Z]'` prints 0 (63 at the base); `rg '"sources\.page\.date' macos/App/Platform/L10n.swift` has no hit; `rg 'static let sourceDate' macos/App/Platform/L10n.swift` still lists the 14 `sourceDate*` resources. The build does not pass until STEP-4.
 
 **STEP-2 — Rename and delete the catalog keys**
@@ -220,14 +221,14 @@ Then set `accessibilityIdentifierPrefix`'s default and its doc comment in `DateV
 Check: `rg 'L10n\.Sources\.date[A-Z]' macos` has no hit.
 
 **STEP-4 — Month names from the calendar**
-Files: `macos/App/Features/Dates/DateValueEditorForm.swift` (`DateValueSelectOptions`, `monthSelect(start:)`), `macos/ProvenenciaTests/DateValueSelectTests.swift`. Skills: `add-date-value`, `add-swift-test`.
-Do: replace `static var months` with D-5's `static func months(locale:)`; `monthSelect(start:)` passes `DateValueSelectOptions.months()`. In `DateValueSelectTests`, `monthOptionsAreEmptyPlusOneThroughTwelve` reads `months(locale: Locale(identifier: "en_US"))` and checks the T-3 labels; add T-6.
-Check: `rg 'formMonth[A-Z][a-z]+(uary|ch|il|ay|ne|ly|ust|ber)\b' macos` has no hit; `python3 scripts/check-localizable-xcstrings.py` passes; `scripts/check-pr.sh` prints `check-pr: PASS`.
+Files: `macos/App/Platform/DateValueDisplay.swift`, `macos/App/Platform/DateRowDisplay.swift` (`civil`), `macos/App/Features/Dates/DateValueTranscriptionMatch.swift` (`monthAlternation`, `monthNumber(_:)`), `macos/App/Features/Dates/DateValueEditorForm.swift` (`DateValueSelectOptions`, `monthSelect(start:)`), `macos/ProvenenciaTests/DateValueDisplayTests.swift`, `macos/ProvenenciaTests/DateValueSelectTests.swift`. Skills: `add-date-value`, `add-swift-test`.
+Do: add `DateValueDisplay.MonthNameWidth` and `monthNames(_:locale:)` (Codebase fit). Move `DateRowDisplay.civil` onto `monthNames(.short, locale: locale)` and `DateValueTranscriptionMatch` onto `monthNames(.full, locale: locale) + monthNames(.short, locale: locale)` (`monthAlternation`) and the two lists (`monthNumber`), same order as today. Replace `static var months` with D-5's `static func months(locale:)`; `monthSelect(start:)` passes `DateValueSelectOptions.months()`. In `DateValueSelectTests`, `monthOptionsAreEmptyPlusOneThroughTwelve` reads `months(locale: Locale(identifier: "en_US"))` and checks the T-3 labels; add T-6 and T-7.
+Check: `rg 'formMonth(January|February|March|April|May|June|July|August|September|October|November|December)\b' macos` has no hit; `python3 scripts/check-localizable-xcstrings.py` passes; `scripts/check-pr.sh` prints `check-pr: PASS`.; `rg 'Calendar\(identifier: \.gregorian\)' macos/App/Platform/DateRowDisplay.swift macos/App/Features/Dates/DateValueTranscriptionMatch.swift macos/App/Features/Dates/DateValueEditorForm.swift` has no hit; `DateRowDisplayTests` and `DateValueTranscriptionMatchTests` pass unchanged.
 
 **STEP-5 — Docs and version**
 Files: `.agents/skills/add-date-value/SKILL.md`, `VERSION`, `core/version.go`, `macos/Provenencia.xcodeproj/project.pbxproj`, `docs/deployment-plan/spike-15/completed.md`, `docs/deployment-plan/spike-15/deployment-plan.md` (map row), this plan (status).
-Do: in `add-date-value` § Display (macOS), after "Qualifier/range templates live under `L10n.Dates`", add: "The shared form's copy is `L10n.Dates.form*` (`dates.form.*`); its Month picker names months from the Gregorian `Calendar`'s `standaloneMonthSymbols`, never catalog keys." Bump the version per the header. The map row's Status cell (`deployment-plan.md` line 162, last cell) becomes `Landed #N`. `completed.md` gets a paragraph at the top (newest first): "**S15-75 — The shared date form's copy moves to `L10n.Dates`** ([#N](https://github.com/Jake-Robins-Studios/provenencia/pull/N)). The date form's strings moved from `L10n.Sources.date*` (`sources.page.date…`) to `L10n.Dates.form*` (`dates.form.…`) with no copy change, and the Month picker names the months from the system calendar in the Mac's language, as the date rows do, so 12 month strings went. Product 0.60.1." This plan: Status `Landed in #N (date)` and a Landed note.
-Check: `python3 scripts/check-plan-docs.py docs/deployment-plan/spike-15/prs/S15-75-date-form-strings.md` prints `0 error(s), 0 warning(s)`; `cat VERSION` matches `core/version.go` and both `MARKETING_VERSION` lines.
+Do: in `add-date-value` § Display (macOS), after "Qualifier/range templates live under `L10n.Dates`", add: "The shared form's copy is `L10n.Dates.form*` (`dates.form.*`); month names come from `DateValueDisplay.monthNames(_:locale:)`, never from catalog keys or a `Calendar` of the caller's own." Bump the version per the header. The map row's Status cell (`deployment-plan.md` line 162, last cell) becomes `Landed #N`. `completed.md` gets a paragraph at the top (newest first): "**S15-75 — The shared date form's copy moves to `L10n.Dates`** ([#N](https://github.com/Jake-Robins-Studios/provenencia/pull/N)). The date form's strings moved from `L10n.Sources.date*` (`sources.page.date…`) to `L10n.Dates.form*` (`dates.form.…`) with no copy change, and the Month picker names the months from the system calendar in the Mac's language, as the date rows do, so 12 month strings went. Product 0.60.1." This plan: Status `Landed in #N (date)` and a Landed note.
+Check: `python3 scripts/check-plan-docs.py docs/deployment-plan/spike-15/prs/S15-75-date-form-strings.md` prints `0 error(s), 0 warning(s)`; `cat VERSION` matches `core/version.go` and all four `MARKETING_VERSION` lines.
 
 Commits: STEP-1 to STEP-4 build only together, so they are one commit, subject "Move the date form's copy to the dates' strings and name the months from the calendar."; one for the version and docs. No WIP commits.
 
@@ -241,6 +242,7 @@ Commits: STEP-1 to STEP-4 build only together, so they are one commit, subject "
 | T-4 | Swift | `macos/ProvenenciaTests/SourcesModelTests.swift` (line 350) | The incomplete date's error through `L10n.Dates.formUnsavableZone` → pass | AC-2.1 |
 | T-5 | Script | `scripts/check-localizable-xcstrings.py` | Every app key is in the catalog → pass | AC-1.1, AC-2.2 |
 | T-6 | Swift | `macos/ProvenenciaTests/DateValueSelectTests.swift` `monthOptionsFollowTheLocale` *(new)* | `months(locale: fr_FR)`: label 1 "janvier", label 12 "décembre", label 0 `L10n.string(L10n.Dates.formMonthNone)` | AC-3.2, D-5 |
+| T-7 | Swift | `macos/ProvenenciaTests/DateValueDisplayTests.swift` `monthNamesFollowTheWidthAndLocale` *(new)* | `en_US`: `.full` [0] "January", `.short` [0] "Jan", `.standalone` [11] "December"; `fr_FR` `.standalone` [0] "janvier"; each list has 12 | D-5 |
 
 Must stay green: everything `scripts/check-pr.sh` runs. Most likely to break: the Xcode build (a missed call site), `check-localizable-xcstrings.py` (a key renamed in one file only) and `DateValueSelectTests`; `PVFloatingMenuSelectionTests` uses its own month titles and is unaffected.
 

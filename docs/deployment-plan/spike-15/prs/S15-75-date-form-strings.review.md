@@ -1,7 +1,7 @@
 # Review — S15-75 The shared date form's copy moves to `L10n.Dates`
 
-**Verdict:** pending round 2
-**Rounds:** 1. **Reviewers:** maintainability (opus), executability (sonnet)
+**Verdict:** Fits with changes — Ready with changes. No blocker open.
+**Rounds:** 2. **Reviewers:** maintainability (opus), executability (sonnet)
 
 ## To user
 - M-1: should the Month picker take its names from the calendar in this PR? Recommended a separate PR to keep S15-75 a pure move. **Answered (user, 2026-11-30): do it in S15-75.** The plan's D-5 and STEP-4 carry it; the map row and scope entry say so.
@@ -11,6 +11,7 @@
 - D-3: keys `dates.form.<x>`; catalog entries renamed in place by a throwaway script.
 - D-5: month labels from `standaloneMonthSymbols` with `locale: .autoupdatingCurrent`, matching `DateRowDisplay`, not `L10n.formattingLocale`.
 - D-6: the form's identifier prefix defaults to `"dates.form"`.
+- M-6's fix: one `DateValueDisplay.monthNames(_:locale:)` replaces the inline lookups in `DateRowDisplay` and `DateValueTranscriptionMatch` too, so the PR touches those two files (no change in output).
 - Version: patch 0.60.1, since a non-English Mac now sees localized month names in the picker.
 
 ## Round 1
@@ -51,9 +52,29 @@
 **Answer:** Fixed — §1 "What stays" points at §3 Out; §6 Strings points at D-1, D-3, D-5.
 
 ## Cost
-Plan: 2,562 words at round 1, 3,671 after round 1's answers (the month change is new scope, not repetition).
+Plan: 2,562 words at round 1, 3,885 at the verdict; the growth is the month-name scope the user added and M-6's helper, not repetition.
 
 | Round | Reviewer | Model | Tokens |
 | --- | --- | --- | --- |
 | 1 | maintainability | opus | 139k |
 | 1 | executability | sonnet | 97k |
+| 2 | maintainability | opus | 119k |
+| 2 | executability | sonnet | 110k |
+
+## Round 2
+
+### M-6 · blocker · The picker becomes a fourth "month number → name in a locale" lookup, and an Out row defers the shared helper
+`DateRowDisplay.civil` and `DateValueTranscriptionMatch.monthAlternation` / `monthNumber` each build a Gregorian `Calendar` with a locale; D-5 added a third inline copy for the picker, and an Out row deferred the helper.
+**Answer:** Fixed — D-5 and Codebase fit add `DateValueDisplay.monthNames(_:locale:)` with `MonthNameWidth`; STEP-4 moves the picker, `DateRowDisplay.civil` and the transcription match onto it; T-7 tests it; the Out row now names only `formatSide`'s `DateFormatter` pattern (a format, not a name list); STEP-5's skill sentence names the function.
+
+### X-7 · major · STEP-4's check regex matches `formMonthNone` and misses `formMonthMay`
+**Answer:** Fixed — the check lists the twelve month names.
+
+### X-8 · minor · Four `MARKETING_VERSION` lines, not two
+**Answer:** Fixed — STEP-5 says all four.
+
+### X-9 · minor · STEP-1 gives no method for the Swift renames
+**Answer:** Fixed — by hand or `perl` scoped to the block, confirmed by STEP-2's check and the catalog lint.
+
+### X-10 · minor · D-4 rejects pinning English while T-3 and T-6 pin month names
+**Answer:** Fixed — D-4 says the skill's rule is for catalog strings; the calendar's labels are pinned.
