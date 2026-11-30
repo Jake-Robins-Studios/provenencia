@@ -4,7 +4,7 @@ One short paragraph per landed PR, newest first. Written by the PR that lands it
 
 ## S16-84 — A kit link takes the field focus handle
 
-**Landed 2026-11-30** in [#1053](https://github.com/Jake-Robins-Studios/provenencia/pull/1053). A researcher sees no change. `PVInkLink` takes the field focus handle (`focus:`), and `pvFieldFocus(_:returnAction:alwaysFocusable:)` plus the new `pvFieldFocus(_:own:)` are the one way a kit control takes it: `PVInput` uses the second, and `PVFieldFocus.apply` is private. The provenance row's citation link, the Person page's Source title, graph link and Unpromote button, and the record links diagram's node pass their handle through it, each a Tab stop only with Full Keyboard Access as before.
+**Landed 2026-11-30** in [#1053](https://github.com/Jake-Robins-Studios/provenencia/pull/1053). A researcher sees no change. `PVInkLink` takes the field focus handle (`focus:`), and `pvFieldFocus(_:returnAction:alwaysFocusable:)` plus the new `pvFieldFocus(_:own:)` are the way a kit control with no key handler of its own takes it: `PVInput` uses the second, and `PVFieldFocus.apply` is fileprivate. The provenance row's citation link, the Person page's Source title, graph link and Unpromote button, and the record links diagram's node pass their handle through it, each a Tab stop only with Full Keyboard Access as before.
 
 ## S16-75 — Copy Source edits each metadata value
 
