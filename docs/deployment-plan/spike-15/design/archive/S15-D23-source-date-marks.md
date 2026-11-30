@@ -5,11 +5,11 @@
 **View:** the Source page header's date; the Source date dialog; the Published date field on the Add Source and Copy Source sheets
 **Implements later as:** PR **S15-42**
 **Board:** agreed 2026-11-30 (user). [Source Detail](https://claude.ai/artifact/443NPNYmGErAmxgV1fBsFK): page *Source page*, section "Published date" (`d23-1a`, `d23-11`, `d23-10`, `d23-2`, `d23-3a`); page *Dialogs*, section "Source date" (`d23-4` – `d23-7`), "Add Source" (`d23-12`), "Copy Source" (`d23-9`). Board decisions: the control is two checkboxes above the date form, not a menu: "Publication date unknown" (written "Published date unknown", user 2026-11-30), which disables the form and the second box and keeps the typed date dimmed, and "Date from outside the source"; each box's description says what citations print, so there is no caption under the form; the header's flag sits in a 14 × 20pt slot before Add published date. No Wide frame of the header (nothing moves). The working rule "A value can be marked unknown or supplied" was amended for it (user, 2026-11-30). The *Dialogs* frame `add-open` still mentions "the Mark button": a stale note. § 1 – § 6 are written to the board
-**Review:** with the plan, in [`../prs/S15-42-source-date-marks.review.md`](../prs/S15-42-source-date-marks.review.md)
-**Depends on:** S15-43 (landed #900): the date's unknown and supplied columns and the wire; S15-38 (landed #910): the workspace read's `date_requirement`; S15-41 (landed #1045) and [S15-D22](archive/S15-D22-value-mark-control.md): the marked-value reading and spoken forms the header reuses; S16-73 (landed #1019) and S16-74 (landed #1038): the date field on the Add and Copy sheets, which carry the date's mark (S16-76, landed #1032)
-**Related:** working rules "A value can be marked unknown or supplied", "Boards flag needed fields; the engine decides the rows" in [`../deployment-plan.md`](../deployment-plan.md#working-rules); [`../source-provenance-date.md`](../source-provenance-date.md); [`evidence-explained-citation-map.md` § 6.10](../evidence-explained-citation-map.md); [`macos-client-patterns.md` § 9](../../../macos-client-patterns.md#9-window-widths-regular-and-wide)
-**Design system layers:** [`docs/design-system-layers.md`](../../../design-system-layers.md)
-**Skill:** [`add-design-brief`](../../../../.agents/skills/add-design-brief/SKILL.md); [`add-ui-component`](../../../../.agents/skills/add-ui-component/SKILL.md)
+**Review:** with the plan, in [`../prs/S15-42-source-date-marks.review.md`](../../prs/S15-42-source-date-marks.review.md)
+**Depends on:** S15-43 (landed #900): the date's unknown and supplied columns and the wire; S15-38 (landed #910): the workspace read's `date_requirement`; S15-41 (landed #1045) and [S15-D22](S15-D22-value-mark-control.md): the marked-value reading and spoken forms the header reuses; S16-73 (landed #1019) and S16-74 (landed #1038): the date field on the Add and Copy sheets, which carry the date's mark (S16-76, landed #1032)
+**Related:** working rules "A value can be marked unknown or supplied", "Boards flag needed fields; the engine decides the rows" in [`../deployment-plan.md`](../../deployment-plan.md#working-rules); [`../source-provenance-date.md`](../../source-provenance-date.md); [`evidence-explained-citation-map.md` § 6.10](../../evidence-explained-citation-map.md); [`macos-client-patterns.md` § 9](../../../../macos-client-patterns.md#9-window-widths-regular-and-wide)
+**Design system layers:** [`docs/design-system-layers.md`](../../../../design-system-layers.md)
+**Skill:** [`add-design-brief`](../../../../../.agents/skills/add-design-brief/SKILL.md); [`add-ui-component`](../../../../../.agents/skills/add-ui-component/SKILL.md)
 
 Paste this entire document into Claude Design as the requirements for one board. This file is the whole prompt.
 
@@ -122,7 +122,7 @@ The board may refine wording; the PR copies what the board shows. *(today)* mark
 ### 2.2 What this board is not
 
 - The shared date form's layout or fields (S16-D20, unchanged).
-- A flag on the Add or Copy sheet's date field: the sheets do not read the type's requirements for the date yet ([`source-page-followups.md`](../../../ideas/source-page-followups.md)).
+- A flag on the Add or Copy sheet's date field: the sheets do not read the type's requirements for the date yet ([`source-page-followups.md`](../../../../ideas/source-page-followups.md)).
 - The Sources list's and the Person page's Published column: an unknown date reads "Undated" there, as today.
 - A citation preview (refused in this spike).
 - The metadata boards' control (S15-D22, built).
@@ -201,7 +201,7 @@ The agreed board's frames, by id (Regular; nothing moves at Wide, so the header 
 
 ## 7. Handoff
 
-When the board is agreed: record the frames and the board's decisions (the control's weight and place, any copy change) on the **Board** line here and in [`README.md`](README.md). S15-42's plan copies DM-1 – DM-9, DM-W1, the copy and the inventory, fills its macOS and Strings sections from the board, and moves from `Blocked — on board S15-D23` to `Planned`. When S15-42 lands, this brief moves to the spike's design archive.
+When the board is agreed: record the frames and the board's decisions (the control's weight and place, any copy change) on the **Board** line here and in [`README.md`](../README.md). S15-42's plan copies DM-1 – DM-9, DM-W1, the copy and the inventory, fills its macOS and Strings sections from the board, and moves from `Blocked — on board S15-D23` to `Planned`. When S15-42 lands, this brief moves to the spike's design archive.
 
 ### Claude Design — when you are done: distill the board
 

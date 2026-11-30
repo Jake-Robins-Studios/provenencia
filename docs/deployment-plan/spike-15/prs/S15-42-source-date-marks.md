@@ -1,9 +1,9 @@
 # S15-42 — The Source date can be unknown, supplied or flagged
 
-**Status:** Planned
+**Status:** Landed in [#1052](https://github.com/Jake-Robins-Studios/provenencia/pull/1052) (2026-11-30)
 **Spike / slice:** Spike 15 · Slice 9 — Needed fields, unknown and supplied values
 **Map row:** [`../deployment-plan.md`](../deployment-plan.md#pr-map)
-**Brief:** [S15-D23](../design/S15-D23-source-date-marks.md), board agreed 2026-11-30
+**Brief:** [S15-D23](../design/archive/S15-D23-source-date-marks.md), board agreed 2026-11-30
 **Board:** agreed 2026-11-30 (user). [Source Detail](https://claude.ai/artifact/443NPNYmGErAmxgV1fBsFK): page *Source page*, section "Published date" (`d23-1a`, `d23-11`, `d23-10`, `d23-2`, `d23-3a`); page *Dialogs*, section "Source date" (`d23-4` – `d23-7`), "Add Source" (`d23-12`), "Copy Source" (`d23-9`). The implementer opens the link; § 6 macOS says what the frames draw. The *Dialogs* frame `add-open` still says "the Mark button under it": a stale note; `d23-12` is the design
 **Depends on:** S15-43 (landed #900), S15-38 (landed #910), S15-41 (landed [#1045](https://github.com/Jake-Robins-Studios/provenencia/pull/1045)), S16-76 (landed #1032), S16-73 (landed #1019), S16-74 (landed #1038), S15-D23
 **Blocks:** —
@@ -27,6 +27,15 @@
 8. **Docs-only lines in the DoD are part of the PR.** Do not skip them.
 
 ---
+
+## Landed
+
+- The moved kind rule's file is `macos/App/Platform/CitationRequirementMarkKind.swift`, not `Platform/MetadataBoardMarkKind.swift`: two files named `MetadataBoardMarkKind.swift` in one target fail the Xcode build ("Multiple commands produce ... MetadataBoardMarkKind.stringsdata"). The enum and `CatalogCitationRequirement.markKind(hasValue:)` are in it.
+- `pvFieldFocus(_:returnAction:)`'s `returnAction` is a plain `() -> Void`, and `PVSegmentedControl` applies its Space and arrow key handlers outside the modifier, so the handle's `.focused` sits inside them (a key press reaches an ancestor's handler); behavior is the same.
+- The dialog's Clear date claims the Year field, since the button now goes away when the form empties.
+- `SourceDateFormModel.init(context:initial:initialMark:)` gives `initialMark` a nil default, which only `openDate()` and the tests call.
+- Version: 0.59.1 → 0.60.0 (`main` had moved to 0.59.1).
+- T-8 awaits the workspace reload after `saveType()` (`followWorkspace`), so AC-3.4 has a test and manual check 5 only confirms it in the app.
 
 ## 1. Objective
 
