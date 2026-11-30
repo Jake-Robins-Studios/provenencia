@@ -1,9 +1,9 @@
 # S15-42 — The Source date can be unknown, supplied or flagged
 
-**Status:** Planned
+**Status:** Landed in [#1052](https://github.com/Jake-Robins-Studios/provenencia/pull/1052) (2026-11-30)
 **Spike / slice:** Spike 15 · Slice 9 — Needed fields, unknown and supplied values
 **Map row:** [`../deployment-plan.md`](../deployment-plan.md#pr-map)
-**Brief:** [S15-D23](../design/S15-D23-source-date-marks.md), board agreed 2026-11-30
+**Brief:** [S15-D23](../design/archive/S15-D23-source-date-marks.md), board agreed 2026-11-30
 **Board:** agreed 2026-11-30 (user). [Source Detail](https://claude.ai/artifact/443NPNYmGErAmxgV1fBsFK): page *Source page*, section "Published date" (`d23-1a`, `d23-11`, `d23-10`, `d23-2`, `d23-3a`); page *Dialogs*, section "Source date" (`d23-4` – `d23-7`), "Add Source" (`d23-12`), "Copy Source" (`d23-9`). The implementer opens the link; § 6 macOS says what the frames draw. The *Dialogs* frame `add-open` still says "the Mark button under it": a stale note; `d23-12` is the design
 **Depends on:** S15-43 (landed #900), S15-38 (landed #910), S15-41 (landed [#1045](https://github.com/Jake-Robins-Studios/provenencia/pull/1045)), S16-76 (landed #1032), S16-73 (landed #1019), S16-74 (landed #1038), S15-D23
 **Blocks:** —
@@ -27,6 +27,17 @@
 8. **Docs-only lines in the DoD are part of the PR.** Do not skip them.
 
 ---
+
+## Landed
+
+- The moved kind rule's file is `macos/App/Platform/MetadataBoardMarkKind.swift`; the board's extensions (dot style, chain hint) are in `Features/MetadataBoard/MetadataBoardMarkKind+Board.swift`, since two files named `MetadataBoardMarkKind.swift` in one target fail the Xcode build ("Multiple commands produce ... MetadataBoardMarkKind.stringsdata"). The enum and `CatalogCitationRequirement.markKind(hasValue:)` are in the Platform file.
+- `pvFieldFocus(_:returnAction:)`'s `returnAction` is a plain `() -> Void`, and `PVSegmentedControl` applies its Space and arrow key handlers outside the modifier, so the handle's `.focused` sits inside them (a key press reaches an ancestor's handler); behavior is the same.
+- The dialog's Clear date claims the Year field, since the button now goes away when the form empties.
+- Supersedes § 6 "Dialog focus" (review round 1, brief DM-1): the dialog's two boxes take focus handles as in the sheets, so Tab reaches them without Full Keyboard Access; an unknown Source's dialog opens with focus on the Unknown box.
+- `SourceDateFormModel.init(context:initial:initialMark:)` gives `initialMark` a nil default, which only `openDate()` and the tests call.
+- `pvFieldFocus` takes `alwaysFocusable` (default true) for S16-84's links.
+- Version: 0.59.1 → 0.60.0 (`main` had moved to 0.59.1).
+- T-8 awaits the workspace reload after `saveType()` (`followWorkspace`), so AC-3.4 has a test and manual check 5 only confirms it in the app.
 
 ## 1. Objective
 
@@ -321,7 +332,7 @@ Must stay green: everything `scripts/check-pr.sh` runs. Most likely to break: `M
 3. Reopen, tick Published date unknown: the form dims with the date in it. Save: the header reads "n.d." in italic, no dot; the citation prints "n.d.". (AC-1.1, AC-1.2)
 4. Reopen, untick, Save: the dot is back. (AC-1.4)
 5. Change the type to Book: the dot goes. (AC-3.3, AC-3.4)
-6. Add Source with a date and the outside box ticked, Create; Copy Source of the unknown Source: its box is ticked and the form disabled, and Tab from Description stops on that box. Untick it: Tab goes through both boxes into Year. (AC-4.1, AC-4.3, AC-4.4)
+6. Add Source with a date and the outside box ticked, Create; Copy Source of the unknown Source: its box is ticked and the form disabled, and Tab from Description stops on that box. Untick it: Tab goes through both boxes into Year. In the Source date dialog, Tab reaches both boxes, and on an unknown Source focus starts on the first box. (AC-4.1, AC-4.3, AC-4.4)
 7. Widen the window past 1600pt with the dialog open and a box ticked: nothing moves. (DM-W1)
 
 ## 11. Risks and stop conditions

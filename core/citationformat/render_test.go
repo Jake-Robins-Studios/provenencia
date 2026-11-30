@@ -194,6 +194,26 @@ func TestRenderMarks(t *testing.T) {
 	})
 }
 
+func TestDisplayBuiltin(t *testing.T) {
+	tests := []struct {
+		name   string
+		target citationformat.Target
+		v      citationformat.Value
+		want   string
+	}{
+		{"supplied date", citationformat.SourceDate, citationformat.Value{Date: datevaluetest.YMD(1880, 3, 12), Mark: valuemark.Mark{Supplied: true}}, "[12 March 1880]"},
+		{"unknown date", citationformat.SourceDate, citationformat.Value{Mark: valuemark.Mark{Unknown: true}}, "n.d."},
+		{"unknown title has no unknown text", citationformat.SourceTitle, citationformat.Value{Mark: valuemark.Mark{Unknown: true}}, ""},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := citationformat.DisplayBuiltin(tt.target, tt.v); got != tt.want {
+				t.Fatalf("DisplayBuiltin = %q, want %q", got, tt.want)
+			}
+		})
+	}
+}
+
 func TestDisplay(t *testing.T) {
 	supplied := valuemark.Mark{Supplied: true}
 	unknown := valuemark.Mark{Unknown: true}
@@ -228,6 +248,15 @@ func TestDisplay(t *testing.T) {
 		got := citationformat.Display(citationformat.Value{Mark: unknown, UnknownText: strings.Repeat("b", limit+10)})
 		if got != strings.Repeat("b", limit) {
 			t.Fatalf("len = %d, want %d of b", len(got), limit)
+		}
+	})
+	t.Run("a long date phrase is cut to the board limit", func(t *testing.T) {
+		phrase := strings.Repeat("c", datevalue.MaxPhraseBytes)
+		for _, m := range []valuemark.Mark{{}, supplied} {
+			got := citationformat.Display(citationformat.Value{Date: datevaluetest.Phrase(phrase), Mark: m})
+			if len(got) > limit || !utf8.ValidString(got) {
+				t.Fatalf("mark %+v: len = %d, want <= %d", m, len(got), limit)
+			}
 		}
 	})
 	t.Run("long supplied text keeps its brackets and its characters", func(t *testing.T) {

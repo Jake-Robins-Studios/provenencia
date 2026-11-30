@@ -69,7 +69,7 @@ An Observation (`value_date_id`) and a Source (`sources.date_value_id`) each own
 
 Referencing tables use `date_value_id BLOB REFERENCES date_values(id)` (a Source's own date included; its catalog `source_metadata` dates are still text). Observation / Claim callers may keep as-written wording on the domain row and attach structured `date_value_id`. **Do not** add `date_value_id` to `source_metadata` — catalog metadata dates are `value_text` only ([`docs/source-layer-data-model.md`](../../../docs/source-layer-data-model.md) §5).
 
-- The Source date's mark reaches Swift as `CatalogSource.dateMark` (`CatalogValueMark?`) and goes back unchanged; `sources.SetDate` settles it (`valuemark.Settle`).
+- The Source date's mark reaches Swift as `CatalogSource.dateMark` (`CatalogValueMark?`). The date dialog and the Add and Copy Source sheets edit it with two `PVCheckbox`es in `SourceDateEditor` (Published date unknown, Date from outside the source) and send the ticked mark with the date, none under Unknown (`SourceDateMarks`); `sources.SetDate` settles it (`valuemark.Settle`). The Source read carries the date as a citation prints it when marked (`Source.date_display_text`, `citationformat.DisplayBuiltin`): Swift never adds the brackets or "n.d.".
 
 DateValues are value objects (UUID for persistence only). Concluded/refined zones or dates later should usually be **new** DateValue rows (or later-layer assertions), not silent mutation of Source evidence.
 

@@ -183,7 +183,8 @@ struct GoStore: GenealogyStore {
             graphMetadata: Dictionary(
                 resp.graphMetadata.map { ($0.ownerID, $0.entries.map(Self.mapMetadataEntry)) },
                 uniquingKeysWith: { _, last in last }
-            )
+            ),
+            dateRequirement: resp.hasDateRequirement ? Self.mapCitationRequirement(resp.dateRequirement) : nil
         )
     }
 
@@ -283,13 +284,15 @@ struct GoStore: GenealogyStore {
         projectDir: String,
         userID: String,
         sourceID: String,
-        date: CatalogDateValueInput?
+        date: CatalogDateValueInput?,
+        mark: CatalogValueMark?
     ) async throws -> (CatalogSource, CatalogWriteEffects) {
         var req = Provenencia_Engine_V1_SetSourceDateRequest()
         req.projectDir = projectDir
         req.userID = userID
         req.sourceID = sourceID
         if let date { req.date = Self.mapDateValueToProto(date) }
+        if let mark { req.mark = mark.wire }
         let resp: Provenencia_Engine_V1_SetSourceDateResponse = try await provenenciaCall(
             method: CoreMethod.setSourceDate,
             request: req
@@ -2522,7 +2525,8 @@ struct GoStore: GenealogyStore {
             isPublic: s.isPublic,
             updated: CatalogActivity(revision: s.updatedRevision, at: s.updatedAt),
             createdAt: s.createdAt,
-            dateMark: s.hasDateMark ? CatalogValueMark(wire: s.dateMark) : nil
+            dateMark: s.hasDateMark ? CatalogValueMark(wire: s.dateMark) : nil,
+            dateDisplayText: s.dateDisplayText
         )
     }
 

@@ -3,7 +3,7 @@
 **Verdict:** Fits with changes — Ready with changes; every blocker of both rounds Fixed; nothing open
 **Rounds:** 2 (round 2 after the board, 2026-11-30). **Reviewers:** maintainability (opus), executability (sonnet)
 
-Reviewed with the brief [S15-D23](../design/S15-D23-source-date-marks.md).
+Reviewed with the brief [S15-D23](../design/archive/S15-D23-source-date-marks.md).
 
 ## To user
 - None open. Product calls answered before review (user, 2026-11-30): the date form's strings move to their own PR, S15-75; the sheets get the control but not the flag (idea file); the header reads a marked date as the engine prints it.

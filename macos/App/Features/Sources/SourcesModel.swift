@@ -39,8 +39,8 @@ final class SourcesModel {
         var description: String = ""
         var date: DateValueDraft = .empty()
         var isPrivate = false
-        /// The date's mark as the original holds it: Copy fills it, Swift never edits it, Add leaves it nil.
-        /// The engine settles it against the date sent.
+        /// The date's ticked mark: Copy fills it from the original, the sheets' two boxes edit it, Add starts
+        /// with none. The engine settles it against the date sent (`SourceDateMarks`).
         var dateMark: CatalogValueMark? = nil
 
         var trimmedTitle: String { title.trimmingCharacters(in: .whitespacesAndNewlines) }
@@ -51,7 +51,7 @@ final class SourcesModel {
                 sourceTypeID: sourceTypeID,
                 title: trimmedTitle,
                 description: description.trimmingCharacters(in: .whitespacesAndNewlines),
-                date: date.value,
+                date: SourceDateMarks.sentDate(date, mark: dateMark),
                 dateMark: dateMark,
                 isPrivate: isPrivate
             )
@@ -62,9 +62,17 @@ final class SourcesModel {
             SourceDraftValidation(
                 titleError: trimmedTitle.isEmpty ? L10n.string(L10n.Sources.titleRequired) : nil,
                 typeError: sourceTypeID.isEmpty ? L10n.string(L10n.Sources.typeRequired) : nil,
-                dateError: date.unsavableError,
-                dateParses: date.isBlank || date.isValid
+                dateError: dateIsOff ? nil : date.unsavableError,
+                dateParses: dateIsOff || date.isBlank || date.isValid
             )
+        }
+
+        /// Published date unknown: the typed date stays in the form but is neither sent nor validated.
+        private var dateIsOff: Bool { SourceDateMarks.formIsOff(dateMark) }
+
+        /// Clear date: the date empties and both boxes untick.
+        mutating func clearDate() {
+            SourceDateMarks.clear(date: &date, mark: &dateMark)
         }
     }
 

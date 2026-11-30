@@ -186,7 +186,7 @@ struct SourcePageIdentityHeader: View {
         }
         .onChange(of: model.identity.dateForm != nil) { was, now in
             if was, !now {
-                FocusClaim.claim($metaFocused, model.source?.date == nil ? .dateAdd : .dateEdit)
+                FocusClaim.claim($metaFocused, model.source.map { SourceDateText.answered($0) } == true ? .dateEdit : .dateAdd)
             }
         }
     }
@@ -204,12 +204,13 @@ struct SourcePageIdentityHeader: View {
 
     @ViewBuilder
     private var sourceDate: some View {
-        if let line = SourceDateText.line(model.source?.date) {
+        if let source = model.source, let line = SourceDateText.shown(source) {
             HStack(spacing: PVSpacing.space3) {
                 PVIcon(.calendar, size: 14)
                     .foregroundStyle(PVColor.textMuted)
                 Text(verbatim: line)
                     .font(PVFont.body(size: PVTypeScale.bodySmall))
+                    .italic(source.dateMark == .unknown)
                     .foregroundStyle(PVColor.textSecondary)
                     // A long phrase date ("between ... and ...") truncates instead of pushing
                     // the Private switch past the header; the full text is the tooltip.
@@ -218,7 +219,7 @@ struct SourcePageIdentityHeader: View {
                     .layoutPriority(-1)
                     .frame(maxWidth: PVSpacing.widthInspector, alignment: .leading)
                     .help(line)
-                    .accessibilityLabel(L10n.Sources.sourceDateAccessibility(date: line))
+                    .accessibilityLabel(SourceDateText.spokenHeader(source) ?? L10n.Sources.sourceDateAccessibility(date: line))
                     .accessibilityIdentifier("sources.page.sourceDate")
                 PVIconButton(.penLine, label: L10n.Sources.sourceDateEdit, size: .sm) {
                     model.identity.openDate()
@@ -227,11 +228,25 @@ struct SourcePageIdentityHeader: View {
                 .accessibilityIdentifier("sources.page.sourceDate.edit")
             }
         } else {
-            PVButton(L10n.Sources.sourceDateAdd, variant: .ghost, size: .sm, icon: .calendar) {
-                model.identity.openDate()
+            let flag = model.identity.dateFlag
+            HStack(spacing: PVSpacing.space2) {
+                if let flag {
+                    PVStatusDot(style: flag.dotStyle)
+                        .frame(width: 14, height: 20)
+                        .padding(.trailing, -2)
+                        .help(L10n.Sources.sourceDateNeededHelp)
+                        .accessibilityHidden(true)
+                        .accessibilityIdentifier("sources.page.sourceDate.flag")
+                }
+                PVButton(L10n.Sources.sourceDateAdd, variant: .ghost, size: .sm, icon: .calendar) {
+                    model.identity.openDate()
+                }
+                .focused($metaFocused, equals: .dateAdd)
+                .accessibilityLabel(L10n.Sources.metadataRequirementName(
+                    field: L10n.string(L10n.Sources.sourceDateAdd), kind: flag
+                ))
+                .accessibilityIdentifier("sources.page.sourceDate.add")
             }
-            .focused($metaFocused, equals: .dateAdd)
-            .accessibilityIdentifier("sources.page.sourceDate.add")
         }
     }
 
