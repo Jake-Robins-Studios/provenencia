@@ -71,6 +71,11 @@ struct MetadataBoardModelTests {
         single.cancelEdit()
         #expect(single.showsListBelowLegend)
 
+        let onlyB = [catalogMetadataEntry(a, "1"), catalogMetadataEntry(b, "2", listBelow: true)]
+        let second = MetadataBoardModel(host: TestMetadataBoardHost(entries: onlyB))
+        second.beginEdit(fieldID: "b")
+        #expect(!second.showsListBelowLegend)
+
         let none = MetadataBoardModel(host: TestMetadataBoardHost(entries: [catalogMetadataEntry(c, "3")]))
         #expect(!none.showsListBelowLegend)
     }
