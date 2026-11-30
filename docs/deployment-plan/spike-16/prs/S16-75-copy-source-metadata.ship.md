@@ -57,6 +57,15 @@ CON: CON-1 and CON-2 **Resolved**; no new findings. UX: UX-1 **Resolved**; no ne
 ## Result
 Gate PASS at `a53a9dddd` (`origin/main` unmoved at `b2aadc7`) · CI see PR · open: none · follow-ups: none · to user: —
 
+## User round 1 — quick fix
+Batch: USR-1 (user, 2026-11-30). Path chosen by the user: quick fix ("Can you quickly adjust…").
+
+| ID | Note | Decision |
+| --- | --- | --- |
+| USR-1 | A form dialog's scrolling body should grow with its content up to the parent window's height less a margin top and bottom, not a fixed 560 pt | Fixed in `2c0014bca`: `PVFormDialogBodyCap` (40 pt margin each side, title and footer subtracted, 200 pt floor, 560 pt before the parent is known) and `pvSheetParentHeight` (reads `sheetParent.contentLayoutRect`, follows its resizes). Applies to every `scrollsBody` dialog: Copy Source, Artifact, Source graph |
+
+Gate PASS at `2c0014bca`. Not verified in the running app.
+
 ## Cost
 Plan: 7,000 words (check-plan-docs info line).
 
@@ -70,4 +79,5 @@ Plan: 7,000 words (check-plan-docs info line).
 | 1 | implementer (fix) | sonnet | 93k |
 | 2 | CON | opus | 31k |
 | 2 | UX | opus | 30k |
+| U1 | orchestrator (quick fix) | — | — |
 | | **Total** | | **821k** |
