@@ -236,7 +236,7 @@ CREATE TABLE source_metadata_fields (
 
 Same `origin` / `UNIQUE (key, origin)` rules as `source_types` ([`seeded-vocabulary.md`](seeded-vocabulary.md) §1.1). `source_metadata.field_id` and `source_type_metadata_fields.field_id` reference the UUID `id`. **`data_type` is immutable after create** so existing `source_metadata` values stay consistent with validation.
 
-`unknown_text` is what a value of this field marked unknown prints in a citation (§5.3). It is edited through the field's update (absent keeps it, empty clears it); seeding it is the seed's job.
+`unknown_text` is what a value of this field marked unknown prints in a citation (§5.3). It is set when the field is added and edited on the Metadata page; empty clears it; seeding it is the seed's job.
 
 Possible seeded fields include `author`, `publisher`, `publication_date`, and similar. Date-named keys are still `data_type = 'text'`. The authoritative list is in [`seeded-vocabulary.md`](seeded-vocabulary.md).
 
