@@ -83,4 +83,4 @@ Sweep note: the DoD's `rg` excludes review logs and earlier `completed.md` entri
 
 ## Verdict
 
-Fits — Ready with changes, two rounds; every blocker Fixed, M-3 and X-1 Declined with evidence, nothing To user. The plan stays **Blocked — on board S15-D25** until the board is agreed. Cost: 4,268 → about 4,330 words.
+Fits — Ready with changes, two rounds; every blocker Fixed, M-3 and X-1 Declined with evidence, nothing To user. The board was agreed on 2026-11-30, so the plan is **Planned**. Cost: 4,268 → about 4,330 words.

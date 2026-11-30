@@ -1,10 +1,10 @@
 # S15-46 — A field's unknown text is editable
 
-**Status:** Blocked — on board S15-D25
+**Status:** Planned
 **Spike / slice:** Spike 15 · Slice 9 — Needed fields, unknown and supplied values
 **Map row:** [`../deployment-plan.md`](../deployment-plan.md#pr-map)
-**Brief:** [S15-D25](../design/S15-D25-field-unknown-text.md), board not agreed yet
-**Board:** — (recorded here and in [`../design/README.md`](../design/README.md) when agreed). § 6 macOS describes each frame in words
+**Brief:** [S15-D25](../design/S15-D25-field-unknown-text.md), board agreed 2026-11-30
+**Board:** agreed 2026-11-30 (user). [Metadata](https://claude.ai/artifact/PN85bP5Lhy2RZVQgUa8Gug): page *Source Fields Pane* (the board's entry page; its component *Metadata page* draws the pane), frames `ut-1a` (Regular), `ut-1b` (Wide), `ut-2`, `ut-3`, `ut-4`. The board follows the brief: no change to copy or placement. The implementer opens the link; § 6 macOS also describes each frame in words
 **Depends on:** S15-37 (landed [#879](https://github.com/Jake-Robins-Studios/provenencia/pull/879)), S15-41 (landed [#1045](https://github.com/Jake-Robins-Studios/provenencia/pull/1045)), S15-D25
 **Blocks:** —
 **Branch:** `s15-46-field-unknown-text`
@@ -13,7 +13,7 @@
 **Rules that bind:** `.cursor/rules/macos-client.mdc`, `.cursor/rules/swift-tests.mdc`, `.cursor/rules/go-tests.mdc`
 **Context:** map scope entry [S15-46](../deployment-plan.md#s15-46--a-fields-unknown-text-is-editable); working rule "A value can be marked unknown or supplied"; S15-37 plan D-9 ([`S15-37-metadata-value-marks.md`](S15-37-metadata-value-marks.md)); S15-56 plan's Out line "A field's unknown-text edit refreshing loaded graphs" ([`S15-56-composer-citation-metadata.md`](S15-56-composer-citation-metadata.md)); [`evidence-explained-citation-map.md` § 6.10](../evidence-explained-citation-map.md)
 **Planned:** 2026-11-30 against `main` @ `e5732e5`
-**Review:** [`S15-46-field-unknown-text.review.md`](S15-46-field-unknown-text.review.md) — Fits — Ready with changes, two rounds (2026-11-30); every blocker Fixed; nothing open
+**Review:** [`S15-46-field-unknown-text.review.md`](S15-46-field-unknown-text.review.md) — Fits — Ready with changes, two rounds (2026-11-30); every blocker Fixed; nothing open; board agreed after review
 
 ### Implementer — read this first
 

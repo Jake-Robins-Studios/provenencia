@@ -4,7 +4,7 @@
 **Spike:** Provenencia Spike 15, slice 9
 **View:** the Metadata page (the field list and its 380pt detail pane)
 **Implements later as:** PR **S15-46**
-**Board:** — (not drawn yet)
+**Board:** agreed 2026-11-30 (user). [Metadata](https://claude.ai/artifact/PN85bP5Lhy2RZVQgUa8Gug): page *Source Fields Pane* (the board's entry page; its component *Metadata page* draws the pane), frames `ut-1a` (Regular), `ut-1b` (Wide), `ut-2`, `ut-3`, `ut-4`. The board follows the brief: no change to copy or placement
 **Review:** with the plan, in [`../prs/S15-46-field-unknown-text.review.md`](../prs/S15-46-field-unknown-text.review.md)
 **Depends on:** S15-37 (landed #879): `source_metadata_fields.unknown_text` and its update write; S15-41 (landed #1045) and [S15-D22](archive/S15-D22-value-mark-control.md): the Unknown mark on a board row, whose printed text this field sets
 **Related:** working rule "A value can be marked unknown or supplied" in [`../deployment-plan.md`](../deployment-plan.md#working-rules); [`evidence-explained-citation-map.md` § 6.10](../evidence-explained-citation-map.md); [`macos-client-patterns.md` § 9](../../../macos-client-patterns.md#9-window-widths-regular-and-wide); [wide-layout idea](../../../ideas/wide-layout.md) (Properties, Metadata row)
