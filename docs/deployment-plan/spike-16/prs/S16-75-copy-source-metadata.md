@@ -14,7 +14,7 @@
 **Context:** map scope entry [S16-75](../deployment-plan.md#s16-75--copy-source-edits-each-metadata-value); working rules "(Batch 8) The Copy request carries values, not ticks", "(Batch 8) Swift carries the marks it reads", "(Batch 8) A copy's metadata is the original's, with the sheet's draft laid over it", "(Batch 8) The engine lays out the Copy sheet's board"; Spike 15 rule "Boards flag needed fields; the engine decides the rows"; bar 46; the S16-74 and S16-77 plans' **Landed** notes; [`docs/source-layer-data-model.md` § 4.2](../../../source-layer-data-model.md#42-copy-source)
 **Runs on:** macOS with Xcode, `protoc`, `protoc-gen-go` and `protoc-gen-swift` (STEP-2 regenerates both languages, and its Swift half must build in the same step). STEP-1 runs anywhere with Go
 **Planned:** 2026-11-30 against `main` @ `93de409`
-**Review:** — (not reviewed yet)
+**Review:** [`S16-75-copy-source-metadata.review.md`](S16-75-copy-source-metadata.review.md) — round 1 Fits with changes — Not ready (board not agreed); every blocker but the board Fixed
 
 ### Implementer — read this first
 
@@ -96,16 +96,18 @@ Copy Source shows the original's metadata as a board, each value editable, in pl
 | Swift store | `macos/App/Platform/GenealogyStore.swift` `getDraftMetadataBoard(projectDir:parents:level:owner:metadata:)`, `copySource(projectDir:userID:sourceID:fields:copyMetadata:copyCredibility:artifactIDs:)` | The board read cannot send fields 7 – 10; the copy sends a bool |
 | Store conformers | `macos/App/Platform/GoStore.swift`, `macos/App/Platform/FakeStore.swift` (`draftBoardKey`, `draftMetadataBoardCalls`, `copySource`), `macos/ProvenenciaTests/OnboardingModelTests.swift` `ThrowingStore` | Same two signatures |
 | Annotator | `macos/App/Features/MetadataBoard/MetadataDraftHost.swift` `GenealogyStore.draftBoardAnnotator(projectDir:level:owner:parents:)` | No new-Source mode |
-| Draft host | `macos/App/Features/MetadataBoard/MetadataDraftHost.swift` `MetadataDraftHost` | A re-read copies requirements only (`copyRequirements`); nothing replaces the rows while keeping `opened` |
-| Board model | `macos/App/Features/MetadataBoard/MetadataBoardModel.swift` `markSaved(_:on:)`, `resetDrafts()` | Every row replacement goes through `markSaved`, which moves the baseline |
+| Draft host | `macos/App/Features/MetadataBoard/MetadataDraftHost.swift` `MetadataDraftHost` `reread(_:_:)`, `currentReply(_:_:)`, `copyRequirements(_:)` | Every current reply copies requirements only (S15-41, Planned, renames that copy `copySettled`); nothing replaces the rows while keeping `opened` |
+| Board model | `macos/App/Features/MetadataBoard/MetadataBoardModel.swift` `markSaved(_:on:)`, `resetDrafts()` | `markSaved`'s comment says every replacement of a draft host's rows goes through it, and it moves the baseline |
 | Copy sheet model | `macos/App/Features/Sources/SourceCopyModel.swift` `SourceCopyChoices.includeMetadata`, `SourceCopyModel.metadataAvailable`, `copy()` | Metadata is a tick; no board, no fields list |
 | Copy sheet view | `macos/App/Features/Sources/SourceCopyDialog.swift` `SourceCopyForm.partCheckboxes` | Draws the Metadata `PVCopyPartTick` |
+| Labelled draft board | `macos/App/Features/MetadataBoard/DraftMetadataBoardField.swift` `DraftMetadataBoardField` | Draws `PVField(label:) { MetadataBoardView }` with no load state |
+| Guidance | `docs/macos-client-patterns.md` "A draft board re-reads its requirements"; `.cursor/rules/macos-client.mdc` (draft host parity through `draft_board_scenarios.json`) | Say a re-read copies requirements only |
 | Openers | `macos/App/Features/Sources/SourcesModel.swift` `openCopy(_:)`, `SourcePageModel.swift` `openCopy()` | Right as is: both build `SourceCopyModel(original:session:userID:store:)` |
-| Fields list | `macos/App/Features/Workspace/Session/PlaceRegistry.swift` | The Sources list place does not warm `.metadataFieldsList`; the Source page does |
+| Fields list | `macos/App/Features/Workspace/Session/PlaceRegistry.swift`; `WorkspaceSession.readyValue(_:)` | The Sources list place does not warm `.metadataFieldsList`; the Source page does; `readyValue` awaits a warmed key and is nil on failure |
 | Strings | `macos/App/Platform/L10n.swift` `L10n.Sources.copySourceMetadata`, `copySourceMetadataHint` | The tick's label and hint |
 | Tests | `core/database/sourcecopy/sourcecopy_test.go` `TestCopy` (`allParts` sets `Metadata: true`; "nothing chosen" asserts no `source_metadata` and no `source_metadata_layout` rows; the two `copyArtifactMetadata` cases), `TestCopyMetadataDraft` (`in.Metadata = true` in "no draft", "a repeated layout row", "the board the sheet read" and the draft subtests; "metadata off", "metadata off with a draft"); `api/ffi/handlers/sources_test.go` `TestCopySource` and `notPublicDatedCopyRequest` (`CopyMetadata: true`); `macos/ProvenenciaTests/SourceCopyModelTests.swift`; `MetadataDraftHostTests.swift`; `EvidenceGraphStoreTests.swift` (three `copyMetadata: false` calls) | Pin the tick |
 
-**Precedent.** The Artifact sheet's add mode (`ArtifactSheetModel` `.create(entries:)`, S15-74 [#1031](https://github.com/Jake-Robins-Studios/provenencia/pull/1031)): a `MetadataDraftHost` and `MetadataBoardModel` owned by the sheet's model, `host.annotate = store.draftBoardAnnotator(…)`, the form drawing `DraftMetadataBoardField`, Save sending `host.draft`, `board.unconfirmedInputMessage` and `board.showRefusal(error)` before the save Callout. Copy all of that. Do not copy its `SourcePageContext` reads: the Sources list has no page context. `ArtifactSheetModel.graphsChanged()` (called from `ArtifactSheet`'s `.onChange`) is the precedent for a model method the form calls when a session list arrives. S16-77's `CopyInput.MetadataDraft` and `TestCopyMetadataDraft` are the engine half this PR finishes.
+**Precedent.** The Artifact sheet's add mode (`ArtifactSheetModel` `.create(entries:)`, S15-74 [#1031](https://github.com/Jake-Robins-Studios/provenencia/pull/1031)): a `MetadataDraftHost` and `MetadataBoardModel` owned by the sheet's model, `host.annotate = store.draftBoardAnnotator(…)`, the form drawing `DraftMetadataBoardField`, and its Save (D-9). Do not copy its `SourcePageContext` reads: the Sources list has no page context. `CitationComposerModel.warmCatalogHandles()` is the precedent for warming `.metadataFieldsList` and awaiting it with `session.readyValue(_:)`. S16-77's `CopyInput.MetadataDraft` and `TestCopyMetadataDraft` are the engine half this PR finishes.
 
 ## 5. Decisions
 
@@ -113,16 +115,15 @@ Copy Source shows the original's metadata as a board, each value editable, in pl
 | --- | --- | --- | --- |
 | D-1 | **`CopySourceRequest` gains `MetadataDraft metadata = 15`; field 7 and `"copy_metadata"` are reserved.** Absent: the original's metadata as stored. Present: laid over it (an empty draft clears every value) | Working rule "The Copy request carries values, not ticks" | Keeping the bool beside the draft — two ways to say "no metadata" |
 | D-2 | **A copy always carries the original's metadata, with the draft over it.** `CopyInput.Metadata` goes; `Copy` calls `OverlayTx` every time; `apply` no longer touches metadata | Working rule "A copy's metadata is the original's, with the sheet's draft laid over it"; the tick is gone, and clearing values is how a researcher leaves them out | Metadata-off as an empty draft sent by Swift — Swift would decide what the original's layout does |
-| D-3 | **The Swift store's `getDraftMetadataBoard` takes `newSource: CatalogNewSourceBoard?` *(new parameter)*; `draftBoardAnnotator` takes `newSource: @escaping @MainActor () -> CatalogNewSourceBoard? = { nil }`**, read at each call like `owner` | One RPC, one store method, one annotator builder (the S15-39 plan names the Copy board's one call) | A second store method for level `source` — two Swift paths onto one RPC |
-| D-4 | **The Copy sheet's board reads go through its annotator**: the opening read is `annotate(nil)`, a type change is `host.relayout()`, and every board edit re-reads through `host.annotate` as on the Artifact sheet. `newSourceBoard` sends the sheet's current type, the original as seed, and `choices.draft.sent`'s date and mark | One closure decides what the sheet sends; the engine lays out every row (Spike 15 rule) | The model calling `store.getDraftMetadataBoard` itself beside the annotator |
-| D-5 | **`MetadataDraftHost.relayout()` *(new)* replaces the rows with the engine's board for the current draft, keeping `opened` and `dismissed`.** It bumps the generation, reads, and assigns only a current reply; when a write ran during the read it reads again with the new draft; it stops on task cancellation. `MetadataBoardModel.relayout(on:)` *(new)* calls it, then `resetDrafts()`, as the Source page's type change resets its board | Working rule: "the host gains a way to replace its rows after a re-read while keeping the original's board as what 'changed' is measured from"; an edit made during the read must survive (AC-2.4) | `markSaved` for a re-read — it moves the baseline, so an edited copy would send no draft |
-| D-6 | **The type change is seen in `SourceCopyModel.choices`' `didSet`**: when `draft.sourceTypeID` differs from the old value and is not empty, the model cancels `boardTask` and starts a new one — `relayout` when the board exists, else the opening read again | The model owns the rule and a test drives it without the view; cancelling keeps two type changes from reading in turn forever (AC-2.3) | The form's `.onChange(of:)` — the rule would live in the view |
-| D-7 | **The board is built when both its opening rows and the session's fields list are in.** `SourceCopyModel` holds an owning `session.query(.metadataFieldsList(project:))` handle; `fieldsArrived()` *(new)* builds the host when the rows came first, and `SourceCopyForm` calls it from `.onChange(of: model.hasFields)`; the opening read's completion calls it too | `MetadataDraftHost.fields` is fixed at init, and the Sources list does not warm the list; `ArtifactSheetModel.graphsChanged()` is the precedent | Building the host with an empty field list (Add field would offer nothing) |
-| D-8 | **Board load state** (`boardLoadState`, *new*): `.failed` with the sheet's own message when the last board read failed or the fields list failed, else `.loading` until the board exists, else `.ready`. While `relayout` runs, `isReadingBoard` *(new)* is true and the board is `.disabled`. `canCopy` also needs `.ready` and not `isReadingBoard`. Read again re-reads the fields list when it failed and repeats the read that failed (opening read or `relayout`) | CM-5 – CM-7; a board read that fails is `sourcemetadata.invalid`, whose mapped copy is a save refusal (S16-77 review UX) | Showing `L10n.Errors.message(for:)` for the board's failure |
+| D-3 | **The Swift store's `getDraftMetadataBoard` takes `newSource: CatalogNewSource?` *(new parameter)*; `draftBoardAnnotator` takes `newSource: @escaping @MainActor () -> CatalogNewSource? = { nil }`**, read at each call like `owner` | One RPC, one store method, one annotator builder (the S15-39 plan names the Copy board's one call) | A second store method for level `source` — two Swift paths onto one RPC |
+| D-4 | **Every Copy board read goes through one annotator**, built once in `init` from `store.draftBoardAnnotator(projectDir:level: .source, owner: { nil }, parents: [], newSource: { [weak self] in self?.newSource })`: the opening read calls it with nil; the host's re-reads (each edit, and a type change's `rereadRows`) call it with the draft. `newSource` sends the sheet's current type, the original as seed, and `choices.draft.sent`'s date and mark | One closure decides what the sheet sends; the engine lays out every row (Spike 15 rule) | The model calling `store.getDraftMetadataBoard` itself beside the annotator |
+| D-5 | **A draft host has one reply path, and a re-read can be told to bring rows.** `MetadataDraftHost.rereadRows()` *(new)* sets a private `rowsDue` flag and calls the existing `reread(bumpGeneration(), draft)`. The one place a current reply is applied (`copyRequirements`, `copySettled` after S15-41) replaces `entries` with the reply and clears the flag while it is set, else copies as today; `opened` and `dismissed` stay. A write during the read makes that read stale and its own current reply brings the rows, since its draft holds the write; a second type change makes the first stale the same way. `MetadataBoardModel.rereadRows(on:)` *(new)* awaits it, then `resetDrafts()`, as the Source page's type change resets its board | Working rule: "the host gains a way to replace its rows after a re-read while keeping the original's board as what 'changed' is measured from"; one function decides what a reply changes | A second read loop beside `reread` (two places S15-41 must change); `markSaved` (moves the baseline, so an edited copy would send no draft) |
+| D-6 | **The type change is seen in `SourceCopyModel.choices`' `didSet`**: when `draft.sourceTypeID` differs from the old value and is not empty, the model re-reads: `board.rereadRows(on:)` when the phase holds a board, else it cancels `boardTask` and opens again. `didSet` does not run in `init`; the opening read reads the prefill's type | The model owns the rule and a test drives it without the view | The form's `.onChange(of:)` — the rule would live in the view |
+| D-7 | **The board opens in one task.** `init` warms `session.query(.metadataFieldsList(project:))` and starts `boardTask`: the opening read, then `await session.readyValue(.metadataFieldsList(project:))`; with both, it builds the host (`annotate` set) and the board. A nil fields value fails like a failed read | `MetadataDraftHost.fields` is fixed at init and the Sources list does not warm the list; `CitationComposerModel.warmCatalogHandles()` is the precedent | A view `.onChange` that tells the model the list arrived; a host built with no fields |
+| D-8 | **One board phase.** `SourceCopyModel.BoardPhase` *(new)*: `opening`, `ready(MetadataBoardModel)`, `rereading(MetadataBoardModel)`, `failed(MetadataBoardModel?)`. `boardLoadState` (`.loading`, `.ready` for `ready` and `rereading`, `.failed` with `copySourceMetadataLoadErrorMessage`), `board` and `isReadingBoard` are computed from it. `canCopy` also needs `ready`. `readBoardAgain()` opens again from `failed(nil)` and calls `rereadRows` from `failed(board)` | CM-5 – CM-7; a board read that fails is `sourcemetadata.invalid`, whose mapped copy says a change can't be saved, which the researcher did not try | Loose flags (impossible combinations); `L10n.Errors.message(for:)` for the board's failure |
 | D-9 | **Copy sends `host.draft`** and is dirty with `board.hasUnsavedChanges`. Before the write, `board.unconfirmedInputMessage` stops it into `copyError` with `scroll.toTop()`; after a failure, `board.showRefusal(error)` true leaves `copyError` nil | The Artifact sheet's add Save, the precedent | — |
-| D-10 | **The board's field label reuses `L10n.Sources.copySourceMetadata` ("Metadata")**, its comment rewritten; its accessibility prefix is `sources.copy.metadata`, the tick's old id | Same text, same place in the sheet | A new key with the same text |
-| D-11 | **FakeStore records, it does not lay out.** `getDraftMetadataBoard` with `newSource` answers `draftMetadataBoardEntries["new:<seedSourceID>:<sourceTypeID>/source"]`, a branch at the top of `draftBoardKey(parents:owner:level:newSource:)`; tests hold a read with the existing `draftMetadataBoardHold`; `copySource` records the draft in `copySourceMetadataDrafts` *(new)* and copies the original's rows as today | `.cursor/rules/swift-tests.mdc`; the engine's overlay is pinned by Go tests | A fake overlay |
-| D-12 | **The sheet's board state lives in the model.** `init` builds `boardRead: MetadataDraftHost.Annotate` (a `let`, from `store.draftBoardAnnotator(projectDir:level: .source, owner: { nil }, parents: [], newSource: { [weak self] in self?.newSourceBoard })`) and starts `boardTask` with the opening read. The opening reply waits in `openingRows` until `fieldsArrived()` builds the host (`host.annotate = boardRead`) and the board, then clears it. `boardFailure: (message: String, kind: opening \| relayout)?` records the failed read; `readBoardAgain()` reruns that kind. A type change while no host exists (no reply yet, or a reply waiting for fields) drops `openingRows` and reruns the opening read with the new type. `didSet` does not run in `init`, so the prefill's type is read by the first opening read | Every rule in one place a test drives; `ArtifactSheetModel` keeps its board state the same way | Building the host in the view |
+| D-10 | **The board's label is `L10n.Sources.copySourceMetadata`** (Strings) and its accessibility prefix `sources.copy.metadata`, the tick's old id. `DraftMetadataBoardField` gains `loadState: PVFormLoadState = .ready`, its loading text, error title, error message and `onReadAgain`, and draws `PVField { PVFormLoadArea { MetadataBoardView } }`, as the Artifact sheet's graph links do (`ArtifactSheet.swift`); the Artifact sheet and graph form keep the default | One labelled draft board for every sheet; the label shows in every state | Building `MetadataBoardView` in the Copy form (a third board host) |
+| D-11 | **FakeStore records, it does not lay out.** A new-Source read answers `draftMetadataBoardEntries["new:<seedSourceID>:<sourceTypeID>/source"]`, a branch at the top of `draftBoardKey`; tests hold a read with the existing `draftMetadataBoardHold`; `copySource` records a `CopySourceCall` and copies the original's rows as today | `.cursor/rules/swift-tests.mdc`; the engine's overlay is pinned by Go tests | A fake overlay |
 
 **Rules this plan bends.** None.
 
@@ -133,25 +134,26 @@ Copy Source shows the original's metadata as a board, each value editable, in pl
 | New *(this PR adds)* | Kind | Closest existing | Why not reuse or extend it |
 | --- | --- | --- | --- |
 | `CopySourceRequest.metadata` *(new field 15)* | proto field | `CreateArtifactRequest.metadata` (field 9) | Same type and absent rule; reused as the shape |
-| `CatalogNewSourceBoard` *(new)*: `sourceTypeID: String`, `seedSourceID: String`, `date: CatalogDateValueInput?`, `dateMark: CatalogValueMark?`, `Sendable, Equatable`, in `GenealogyStore.swift` beside `CatalogMetadataDraft` | type | `CatalogSourceFieldsInput` | That is a create's whole head (title, Private); this mirrors `sourcemetadata.NewSource` |
+| `CatalogNewSource` *(new)*: `sourceTypeID: String`, `seedSourceID: String`, `date: CatalogDateValueInput?`, `dateMark: CatalogValueMark?`, `Sendable, Equatable`, in `GenealogyStore.swift` beside `CatalogMetadataDraft` | type | `CatalogSourceFieldsInput` | That is a create's whole head (title, Private); this mirrors `sourcemetadata.NewSource` |
 | `getDraftMetadataBoard(projectDir:parents:level:owner:newSource:metadata:)` | store parameter | the same method | Extended, not added (D-3) |
 | `draftBoardAnnotator(projectDir:level:owner:parents:newSource:)` | func parameter | the same builder | Extended (D-3) |
-| `MetadataDraftHost.relayout()` *(new)* | func | `markSaved(_:)`, `reread(_:_:)` | One moves the baseline, the other copies requirements only (D-5) |
-| `MetadataBoardModel.relayout(on:)` *(new)* | func | `markSaved(_:on:)` | The board's one path for a host's replaced rows; buffers reset as `resetDrafts` does |
-| `SourceCopyModel` `board`, `boardLoadState`, `isReadingBoard`, `boardTask`, `hasFields`, `fieldsArrived()`, `readBoardAgain()`, `newSourceBoard` *(new members)* | members | `ArtifactSheetModel` `host`, `board`, `linkLoadTask`, `graphsChanged()` | The sheet owns its board as the Artifact sheet does |
+| `MetadataDraftHost.rereadRows()` *(new)* and its `rowsDue` flag | func | `reread(_:_:)`, `markSaved(_:)` | Rides `reread`; only the reply's apply step learns the flag (D-5) |
+| `MetadataBoardModel.rereadRows(on:)` *(new)* | func | `markSaved(_:on:)` | `markSaved` moves the baseline; this keeps it and resets buffers as `resetDrafts` does |
+| `SourceCopyModel.BoardPhase` and `phase`, `board`, `boardLoadState`, `isReadingBoard`, `boardTask`, `readBoardAgain()`, `newSource` *(new members)* | members | `ArtifactSheetModel` `host`, `board`, `linkLoadTask`; `CitationComposerModel.Phase` | One phase enum, as the composer keeps its phase |
+| `DraftMetadataBoardField` `loadState`, its copy and `onReadAgain` *(new parameters)* | component parameters | `PVField` › `PVFormLoadArea` in `ArtifactSheet` graph links | Extended so the one labelled board shows its read (D-10) |
 | `L10n.Sources.copySourceMetadataLoading`, `copySourceMetadataLoadErrorTitle`, `copySourceMetadataLoadErrorMessage` *(new)* | key | `copySourceLoading`, `copySourceLoadErrorTitle`, `copySourceLoadErrorMessage(_:)` | Those name the parts and Artifacts read; the message takes no mapped error (D-8) |
-| `FakeStore.copySourceMetadataDrafts` *(new)* | test helper | `copySourceCalls` | A second list keeps `copySourceCalls`' element type, which many tests read |
+| `FakeStore.CopySourceCall` *(new)* {`fields`, `metadata`, `copyCredibility`, `artifactIDs`}; `copySourceCalls: [CopySourceCall]` | test helper | `FakeStore.CopySourceTypeCall` | The recorded-call shape; its three readers in `ProvenenciaTests` read `.fields` |
 
 **Builds on.** S16-77's `NewSource` read and `OverlayTx`; S15-74's annotator and draft host; the Artifact sheet's add mode; `PVFormLoadArea`; `DraftMetadataBoardField`.
 **Deletes.** `CopyInput.Metadata` and `apply`'s metadata branch with its `ErrInvalid`; every `Metadata: true` / `in.Metadata = true` in `sourcecopy_test.go`; `TestCopyMetadataDraft` "metadata off" and "metadata off with a draft"; `copyArtifactMetadata`'s `metadataTick` parameter and its second case ("artifact metadata travels without the Metadata tick"); `copy_metadata` and Swift's `copyMetadata:` (store, GoStore, FakeStore, `ThrowingStore`, `EvidenceGraphStoreTests`); `SourceCopyChoices.includeMetadata`, `SourceCopyModel.metadataAvailable`, the Metadata `PVCopyPartTick`; `L10n.Sources.copySourceMetadataHint` and `sources.copy.metadataHint` in `Localizable.xcstrings`; the `SourceCopyModelTests` lines that read `includeMetadata` or `metadataAvailable`.
-**Next adds.** S15-41's marks control reaches this board with the others (`MetadataBoardView`). A sheet whose owner type changes elsewhere calls `board.relayout(on:)`.
+**Next adds.** S15-41's marks control reaches this board with the others; its `copySettled` is the one apply step `rowsDue` rides, in either landing order. A sheet whose owner type changes elsewhere calls `board.rereadRows(on:)`.
 
 ### Reach
 
 | New path or state | Destination | Checked: resets on the new id · handles a missing referent · shows the state |
 | --- | --- | --- |
 | First Swift caller of level `source` new-Source mode | `GetDraftMetadataBoard` | A deleted original or type → `sourcemetadata.invalid` → the board's own failure (AC-1.5) |
-| The Sources list opens a board with no `SourcePageContext` | `SourceCopyModel` | Fields come from its own query handle (D-7); the board shows loading until they arrive |
+| The Sources list opens a board with no `SourcePageContext` | `SourceCopyModel` | Fields warmed and awaited by the board task (D-7); the board shows loading until both are in |
 | A draft host's rows replaced mid-session | `MetadataBoardModel` buffers, the add row | `resetDrafts()` drops buffers of rows gone and frees a picked field the rows now hold (`takenFieldLabel`), as on a Source page type change |
 | A copy with no draft now carries metadata | `sourcecopy.Copy` | Old clients sending `copy_metadata = false` get the original's metadata; no shipped client sends it after this PR |
 
@@ -161,10 +163,10 @@ At the map's Scale (60 values on the original): one `GetDraftMetadataBoard` on o
 
 ### Edges
 
-- **Assumptions.** `MetadataDraftHost.draft` compares `entries` with `opened` by saved values and suggestion ids only, so a relayout to another type gives a non-nil draft and a relayout back gives nil (T-6, T-10). `copyRequirements` copies by field id; after `relayout`, rows and requirements are the reply's.
+- **Assumptions.** `MetadataDraftHost.draft` compares `entries` with `opened` by saved values and suggestion ids only, so a re-read of rows under another type gives a non-nil draft and one back gives nil (T-6, T-10). While `rowsDue` is set, the current reply's rows are the board; otherwise requirements copy by field id as today (T-6, and the existing host tests unchanged). No Swift rule mirrors the engine here (the rows are the reply), so `draft_board_scenarios.json` gains no scenario.
 - **Neighbors.** A value whose field the new type does not suggest stays a saved row; an empty row of the old type the new type does not suggest leaves; a dismissed suggestion stays out under every type, since the draft lists it (T-6). A cleared value of a suggested field stays as an empty suggestion (`isEmptyRow`), as on every draft board.
 - **Removed inputs.** Clearing every value sends a draft with no values: the copy holds none, and the original's dismissed layout rows still come (T-2). A text typed in a row being edited when the type changes is dropped by `resetDrafts()`, as on the Source page.
-- **Concurrency.** A write during `relayout` reads again (T-7); a cancelled `relayout` assigns nothing (T-8); a type change during the opening read restarts it (T-12).
+- **Concurrency.** A write during `rereadRows` makes its read stale; the write's own current reply brings the rows (T-7); a second type change makes the first stale (T-8, T-13); a type change during the opening read cancels it and opens again (T-12).
 - **Real data.** None — no seeded rule changes; T-5 runs the seeded Newspaper item and Book types.
 - **Untrusted size.** None — the board is the engine's reply for the app's own catalog.
 
@@ -199,7 +201,7 @@ Handler `api/ffi/handlers/sources.go` `CopySource`: `draft, err := parseDraft(re
 | Building block | Component | Home | Notes |
 | --- | --- | --- | --- |
 | Copy Source dialog | snowflake | `macos/App/Features/Sources/SourceCopyDialog.swift` `SourceCopyForm` | Order: save Callout, `SourceFields`, the Metadata field, `PVDivider`, "Copy from the original" with Credibility, the Artifact checklist (CM-1) |
-| Metadata field | `PVField` › `PVFormLoadArea` › `MetadataBoardView` | `macos/App/Features/MetadataBoard/DraftMetadataBoardField.swift` | `PVFormLoadArea(state: model.boardLoadState, loadingText: copySourceMetadataLoading, errorTitle: copySourceMetadataLoadErrorTitle, errorMessage: { _ in L10n.string(copySourceMetadataLoadErrorMessage) }, onReadAgain: model.readBoardAgain, accessibilityIdentifierPrefix: "sources.copy.metadata")`; ready content `MetadataBoardView(board:, placement: .form, accessibilityIdentifierPrefix: "sources.copy.metadata", onClear:)` with `.disabled(model.isReadingBoard \|\| model.isSaving)`. The board's needed and used marks come with it. The label shows over every state: `SourceCopyForm` wraps the load area in `PVField(label: copySourceMetadata)` and the ready content is `MetadataBoardView` (`placement: .form`, `onClear` as `DraftMetadataBoardField`'s), not a second labelled field; if the agreed board shows otherwise, stop and report |
+| Metadata field | `DraftMetadataBoardField` with a load state | `macos/App/Features/MetadataBoard/DraftMetadataBoardField.swift` | `DraftMetadataBoardField(label: copySourceMetadata, board: model.board, loadState: model.boardLoadState, loadingText: copySourceMetadataLoading, errorTitle: copySourceMetadataLoadErrorTitle, errorMessage: { _ in L10n.string(copySourceMetadataLoadErrorMessage) }, onReadAgain: model.readBoardAgain, accessibilityIdentifierPrefix: "sources.copy.metadata")` with `.disabled(model.isReadingBoard \|\| model.isSaving)` on the board; `board` is optional while loading or failed with none. The label shows in every state; the board's needed and used marks come with it |
 | Credibility tick | `PVCopyPartTick` | as today | Alone under the heading |
 | Clear confirm | — | — | None: `DraftMetadataBoardField` clears with no confirm |
 
@@ -236,19 +238,19 @@ Files: `GenealogyStore.swift`, `GoStore.swift`, `FakeStore.swift`, `OnboardingMo
 Do: D-3, D-11's board half. GoStore sets `sourceTypeID`, `seedSourceID`, `date` (`mapDateValueToProto`) and `dateMark` (`.wire`) from `newSource`. The two direct callers pass `newSource: nil`. `draftMetadataBoardCalls` gains `newSource`.
 Check: `xcodebuild test -only-testing:ProvenenciaTests/MetadataDraftHostTests` and T-4 pass.
 
-**STEP-4 — A draft host's rows follow a re-read**
-Files: `MetadataDraftHost.swift`, `MetadataBoardModel.swift`, `MetadataDraftHostTests.swift`, `MetadataBoardModelTests.swift`. Skill: `add-swift-test`.
-Do: D-5. Doc comments name the Copy sheet's type change as the caller.
+**STEP-4 — A draft host's re-read can bring rows; the labelled board shows a read**
+Files: `MetadataDraftHost.swift`, `MetadataBoardModel.swift`, `DraftMetadataBoardField.swift`, `MetadataDraftHostTests.swift`, `MetadataBoardModelTests.swift`. Skills: `add-swift-test`, `add-ui-component`.
+Do: D-5, D-10's field half. `markSaved(_:on:)`'s comment says it is the path for rows a write stored, and `rereadRows(on:)` for rows a re-read brings.
 Check: T-6 – T-9 pass.
 
 **STEP-5 — The Copy sheet holds the board**
 Files: `SourceCopyModel.swift`, `SourceCopyModelTests.swift`.
-Do: D-4, D-6 – D-9; the Deletes' model lines. `copy()` sends `host.draft`.
+Do: D-4, D-6 – D-9; the Deletes' model lines.
 Check: T-10 – T-17 pass; the existing `SourceCopyModelTests` pass with the tick lines removed.
 
 **STEP-6 — The Copy sheet draws the board**
 Files: `SourceCopyDialog.swift`, `L10n.swift`, `Localizable.xcstrings`. Skills: `add-ui-component`, `add-localized-string`.
-Do: §6 macOS and Strings; `.onChange(of: model.hasFields) { model.fieldsArrived() }`; the Metadata tick goes.
+Do: §6 macOS and Strings; the Metadata tick goes.
 Check: the app builds; §10 steps 1 – 4 on a dev build.
 
 **STEP-7 — Version**
@@ -257,8 +259,8 @@ Do: the header's bump.
 Check: `scripts/check-pr.sh` prints `check-pr: PASS`.
 
 **STEP-8 — Docs**
-Files: `docs/source-layer-data-model.md` § 4.2, the `sourcecopy` package doc (STEP-1), `completed.md`, `deployment-plan.md` (map row), this plan, `design/` (brief → `design/archive/`, `design/README.md`).
-Do: § 4.2 moves metadata from "Copied, each only when chosen" to its own line: the original's values and layout with the sheet's draft laid over them by `OverlayTx` (no draft: verbatim). Then the Definition of done.
+Files: `docs/source-layer-data-model.md` § 4.2, `docs/macos-client-patterns.md` ("A draft board re-reads its requirements"), the `sourcecopy` package doc (STEP-1), `completed.md`, `deployment-plan.md` (map row), this plan, `design/` (brief → `design/archive/`, `design/README.md`).
+Do: § 4.2 moves metadata from "Copied, each only when chosen" to its own line: the original's values and layout with the sheet's draft laid over them by `OverlayTx` (no draft: verbatim). The patterns paragraph adds: a re-read asked for rows (`rereadRows`, a type change on the Copy sheet) takes the engine's rows and keeps the baseline and dismissals. Then the Definition of done.
 Check: `python3 scripts/check-plan-docs.py` on the moved brief and this plan reports no errors.
 
 Commits: one per behavior. The subject is one full imperative sentence that says what changed for the researcher, ending in a period, like the rest of `git log`. No WIP commits.
@@ -272,15 +274,15 @@ Commits: one per behavior. The subject is one full imperative sentence that says
 | T-3 | Go | `api/ffi/handlers/sources_test.go` `TestCopySource` "lays the draft over the original" *(new case)* | `metadata` {Page "7"} over an original with Page "3" and another value → the copy holds Page "7" and no other value; the original unchanged; a draft value the engine refuses → `sourcemetadata.invalid` | AC-1.2, AC-1.7, D-1 |
 | T-4 | Swift | `macos/ProvenenciaTests/MetadataDraftHostTests.swift` `annotatorSendsNewSource` *(new)* | `draftBoardAnnotator(projectDir:level:owner:parents:newSource:)` with `newSource: { board }` → `FakeStore.draftMetadataBoardCalls.last` has that `newSource`, parents `[]`, owner nil; the default sends nil | D-3 |
 | T-5 | Go | `api/ffi/handlers/metadata_test.go` `TestGetDraftMetadataBoardNewSource` subtest "a type change keeps the draft's values" *(new)* | Its own fixture: a Newspaper item with `published_in` "Medicine Hat News", `page` "3", `column` "2", `publication_place` dismissed; request type Book, seed that Source, draft values [`published_in` "Medicine Hat News", `page` "7"], layout [`published_in` 0, `page` 1] → entries with a value are exactly `published_in`, `page` "7" in that order; `author` and `publisher` present with no value, `author` needed; no `column` entry; no `publication_place` entry | AC-2.1, D-4 |
-| T-6 | Swift | `MetadataDraftHostTests.swift` `relayoutKeepsBaselineAndDismissals` *(new)* | Opened rows A,B,C; dismiss C; relayout returns A,B,D → entries A,B,D; `draft` lists C dismissed and is non-nil; a relayout back to A,B with no value changed → `draft` lists only C dismissed (`dismissed` is kept), and with no dismissal `draft == nil` | D-5, AC-2.2 |
-| T-7 | Swift | same, `relayoutReadsAgainAfterAWrite` *(new)* | Annotate held; `set` a value during the read → a second read is sent with the value; entries carry the value and the reply's rows | D-5, AC-2.4 |
-| T-8 | Swift | same, `cancelledRelayoutAssignsNothing` *(new)* | Cancel the task during the read → entries unchanged | D-5, AC-2.3 |
-| T-9 | Swift | `MetadataBoardModelTests.swift` `relayoutResetsDrafts` *(new)* | A row in edit and an add row with a picked field the reply now holds → `editingFieldID` nil; the add row's `takenFieldLabel` set | D-5 |
-| T-10 | Swift | `macos/ProvenenciaTests/SourceCopyModelTests.swift` `opensTheOriginalsBoard` *(new)* | Model opened → one `getDraftMetadataBoard` with level `.source`, `newSource` seed = original id, type = original's, `metadata` nil; after the fields arrive, `board.entries` are the reply's; `boardLoadState == .ready` | AC-1.1, D-4, D-7 |
+| T-6 | Swift | `MetadataDraftHostTests.swift` `rereadRowsKeepsBaselineAndDismissals` *(new)* | Opened rows A,B,C; dismiss C; `rereadRows` returns A,B,D → entries A,B,D; `draft` lists C dismissed and is non-nil; a later edit's re-read copies requirements only (rows unchanged); a `rereadRows` back to A,B with no value changed → `draft` lists only C dismissed | D-5, AC-2.2 |
+| T-7 | Swift | same, `writeDuringRereadRowsBringsTheRows` *(new)* | Annotate held; `rereadRows`, then `set` a value during the read → the first reply is dropped; one current reply (the set's) replaces the rows and holds the value | D-5, AC-2.4 |
+| T-8 | Swift | same, `secondRereadRowsWins` *(new)* | Two `rereadRows` with the first reply held → only the second reply's rows show | D-5, AC-2.3 |
+| T-9 | Swift | `MetadataBoardModelTests.swift` `rereadRowsResetsDrafts` *(new)* | A row in edit and an add row with a picked field the reply now holds → `editingFieldID` nil; the add row's `takenFieldLabel` set | D-5 |
+| T-10 | Swift | `macos/ProvenenciaTests/SourceCopyModelTests.swift` `opensTheOriginalsBoard` *(new)* | Model opened, `boardTask` awaited → one `getDraftMetadataBoard` with level `.source`, `newSource` seed = original id, type = original's, `metadata` nil; `board.entries` are the reply's; phase `ready`; with the fields list failing → phase `failed(nil)` | AC-1.1, D-4, D-7 |
 | T-11 | Swift | same, `boardLoadingAndFailureBlockCopy` *(new)* | Held read → `.loading`, `canCopy` false; `draftMetadataBoardError` = `sourcemetadata.invalid` → `.failed` with `copySourceMetadataLoadErrorMessage`'s text; `readBoardAgain()` with the error cleared → `.ready`; the same error on a type change's read → `.failed`, the host keeps Page "7", and `readBoardAgain()` reads with the new type and the draft holding Page "7" | AC-1.4, AC-1.5, AC-2.6, D-8 |
 | T-12 | Swift | same, `typeChangeReadsTheBoardAgain` *(new)* | Board ready, Page set to "7", type → Book → a call with type Book and the host's draft; entries are the Book reply with Page "7"; type changed during the opening read → only the second read builds the board | AC-2.1, AC-2.5, D-6 |
 | T-13 | Swift | same, `twoTypeChangesKeepTheLast` *(new)* | Type → Book, then → Website before the first returns → entries are Website's reply | AC-2.3 |
-| T-14 | Swift | same, `copySendsTheBoardsDraft` *(new)* | Untouched → `copySourceMetadataDrafts.last == nil`; Page "7" → a draft with Page "7"; every value cleared → a draft with no values | AC-1.2, AC-1.3, D-9 |
+| T-14 | Swift | same, `copySendsTheBoardsDraft` *(new)* | Untouched → `copySourceCalls.last?.metadata == nil`; Page "7" → a draft with Page "7"; every value cleared → a draft with no values | AC-1.2, AC-1.3, D-9 |
 | T-15 | Swift | same, `unconfirmedTextStopsCopy` *(new)* | `board.setTyped(true, fieldID: page)` then `copy()` → nil, no `copySource` call, `copyError` = `metadataFinishOpenField`'s text | AC-1.6 |
 | T-16 | Swift | same, `refusedValueOpensItsRow` *(new)* | `copySourceError` = `sourcemetadata.invalid` naming Page → `copyError` nil; `board.editingFieldID` = Page | AC-1.7 |
 | T-17 | Swift | same, `boardEditIsDirty` *(new)* | Page "7" → `isDirty`; put back to "3" → not dirty | AC-1.8 |
@@ -302,7 +304,7 @@ Must stay green: everything `scripts/check-pr.sh` runs. Most likely to break: `S
 - [ ] This plan: Status → Landed in #N (date); a Landed note lists every difference from the plan
 - [ ] deployment-plan.md: map row status; completed.md: one short paragraph of what shipped
 - [ ] Brief moved to design/archive/ and design/README.md updated
-- [ ] Domain doc updated: docs/source-layer-data-model.md § 4.2 (metadata is the original's with the sheet's draft)
+- [ ] Domain doc updated: docs/source-layer-data-model.md § 4.2 (metadata is the original's with the sheet's draft); docs/macos-client-patterns.md "A draft board re-reads its requirements" (a re-read asked for rows)
 - [ ] PR description: what shipped, AC evidence, deviations, manual check
 ```
 
@@ -318,21 +320,20 @@ Must stay green: everything `scripts/check-pr.sh` runs. Most likely to break: `S
 
 | Risk | Mitigation |
 | --- | --- |
-| S15-41 or S15-73 (Planned) land first and change `MetadataBoardModel` or `MetadataDraftHost` | Rebase; `relayout` is additive |
+| S15-41 or S15-73 (Planned) land first and change `MetadataBoardModel`, `MetadataDraftHost` or `DraftMetadataBoardField` | Either order works: `rowsDue` lives in the one reply apply step, whatever it is named; S15-41's `onClear` → `onConfirm` is passed through `DraftMetadataBoardField` unchanged |
 | `didSet` on an `@Observable` stored property does not fire for nested writes through a binding | T-12 drives it through `model.choices.draft.sourceTypeID = …`, as the binding writes |
 | Old clients send `copy_metadata = false` | None ship after this PR (minor bump) |
 
 **Stop and report if:**
 
 - `GetDraftMetadataBoard` refuses a new-Source read with a seed, a type and no draft (S16-77 changed).
-- `relayout`'s read-again loop needs more than the host's `generation` to converge in T-7 (a second counter, a lock).
-- `.disabled` on `DraftMetadataBoardField` does not stop its rows' edits.
+- `.disabled` on the board inside `DraftMetadataBoardField` does not stop its rows' edits.
 - The agreed board moves the Metadata field out of the dialog's one column, or asks for a control this plan does not name.
 - Any test outside §8's "most likely to break" list fails because a copy without a draft now carries metadata.
 
 ## 12. Open questions
 
-- The agreed S16-D17 board: its frames, its copy for CM-6 and CM-7, and its choice for CM-5 (dimmed or an inline progress) go into §6 macOS and Strings. Recommended: as the brief says.
+- The agreed S16-D17 board: its frames and its copy for CM-6 and CM-7 go into §6 macOS and Strings. Recommended: as the brief says.
 - How the agreed board reaches the implementer (the Artifact link with frame names, as S16-74's **Board** line did, or exported frames in the repo). Recommended: the link with frame names, and §6 describing each frame in words.
 
 ## 13. PR
