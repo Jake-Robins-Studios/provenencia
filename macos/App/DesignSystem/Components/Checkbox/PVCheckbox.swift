@@ -10,6 +10,10 @@ import SwiftUI
 /// binding the researcher cannot clear: a filled square with a lock, not a check;
 /// its description (the reason) carries a small lock too.
 /// The row carries the accessibility; the mark is decoration.
+///
+/// `focus` takes the kit's field focus handle (the labeled initializer): the box is then
+/// focusable without Full Keyboard Access and takes the handle's Tab neighbours. Space toggles
+/// it; Return stays the sheet's.
 struct PVCheckbox: View {
     private let label: Text?
     private let description: Text?
@@ -18,6 +22,7 @@ struct PVCheckbox: View {
     private let isDisabled: Bool
     private let isLocked: Bool
     private let accessibilityLabelText: Text?
+    private let focus: PVFieldFocus?
     /// A `.disabled(_:)` container dims the box as the `isDisabled` parameter does.
     @Environment(\.isEnabled) private var isEnabled
 
@@ -26,7 +31,8 @@ struct PVCheckbox: View {
         description: LocalizedStringResource? = nil,
         isChecked: Binding<Bool>,
         isIndeterminate: Bool = false,
-        isDisabled: Bool = false
+        isDisabled: Bool = false,
+        focus: PVFieldFocus? = nil
     ) {
         self.label = Text(label)
         self.description = description.map { Text($0) }
@@ -35,6 +41,7 @@ struct PVCheckbox: View {
         self.isDisabled = isDisabled
         self.isLocked = false
         self.accessibilityLabelText = nil
+        self.focus = focus
     }
 
     init(
@@ -52,6 +59,7 @@ struct PVCheckbox: View {
         self.isDisabled = isDisabled
         self.isLocked = isLocked
         self.accessibilityLabelText = nil
+        self.focus = nil
     }
 
     /// Box only. Pass what VoiceOver should say; the column header is not enough.
@@ -68,6 +76,7 @@ struct PVCheckbox: View {
         self.isDisabled = isDisabled
         self.isLocked = false
         self.accessibilityLabelText = Text(accessibilityLabel)
+        self.focus = nil
     }
 
     /// Box only, with spoken copy the caller composed (an `L10n` format
@@ -85,6 +94,7 @@ struct PVCheckbox: View {
         self.isDisabled = isDisabled
         self.isLocked = false
         self.accessibilityLabelText = Text(verbatim: accessibilitySpokenLabel)
+        self.focus = nil
     }
 
     private func descriptionText(_ text: Text) -> some View {
@@ -127,6 +137,7 @@ struct PVCheckbox: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .pvFieldFocus(focus)
         // A locked box cannot be toggled, but it keeps full strength: it is a
         // binding the researcher reads, not a control that is off.
         .disabled(isDisabled || isLocked)

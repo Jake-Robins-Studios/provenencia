@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// The one focus handle every kit field takes (`PVInput`, `PVTextArea`,
-/// `PVComboBox`, `PVSelect`, `PVSegmentedControl`, `PVButton`). The field applies `.focused($binding, equals:)`
+/// `PVComboBox`, `PVSelect`, `PVSegmentedControl`, `PVButton`, `PVCheckbox`). The field applies `.focused($binding, equals:)`
 /// itself, so a write to the host's `FocusState` lands in the field. A handle
 /// may also carry a Tab neighbour: the field to move to on Tab (`next`) and on
 /// Shift-Tab (`previous`). With no neighbour a field leaves Tab to the key loop.
@@ -152,6 +152,24 @@ struct PVFieldTabClaim: ViewModifier {
         } else {
             content
         }
+    }
+}
+
+extension View {
+    /// Gives a control the host's focus handle: focusable without Full Keyboard Access, the handle's
+    /// `.focused` binding, and its Tab neighbours (`PVFieldTabClaim`). With a `returnAction`, Return
+    /// runs it while the control is focused and, inside a kit sheet, is taken from Confirm and Done
+    /// (`pvActivatesOnReturn`, `pvSheetTakesReturn`); without one Return stays the sheet's. With no
+    /// handle the control is as it was.
+    func pvFieldFocus(_ focus: PVFieldFocus?, returnAction: (() -> Void)? = nil) -> AnyView {
+        guard let focus else { return AnyView(self) }
+        let control = AnyView(focusable().modifier(PVFieldTabClaim(focus: focus)))
+        guard let returnAction else { return focus.apply(control) }
+        return focus.apply(AnyView(
+            control
+                .pvActivatesOnReturn(when: focus.isActive(), returnAction)
+                .pvSheetTakesReturn(focus.isActive())
+        ))
     }
 }
 

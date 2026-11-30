@@ -231,14 +231,7 @@ struct PVButton: View {
     /// The button with the host's focus handle, Tab claim and Return rule; the
     /// button itself when it has no handle.
     private func focused(_ button: some View) -> AnyView {
-        guard let focus else { return AnyView(button) }
-        return focus.apply(AnyView(
-            button
-                .focusable()
-                .modifier(PVFieldTabClaim(focus: focus))
-                .pvActivatesOnReturn(when: focus.isActive(), action)
-                .pvSheetTakesReturn(focus.isActive())
-        ))
+        button.pvFieldFocus(focus, returnAction: action)
     }
 }
 

@@ -144,17 +144,14 @@ struct PVSegmentedControl<Value: Hashable>: View {
     @ViewBuilder
     private func segment(_ item: Item) -> some View {
         if let focus, !item.isDisabled, item.id == Self.focusTarget(items: items, selection: selection) {
-            focus.apply(AnyView(
-                chip(item)
-                    .focusable()
-                    .modifier(PVFieldTabClaim(focus: focus))
-                    .onKeyPress(.space) {
-                        select(item.value)
-                        return .handled
-                    }
-                    .onKeyPress(.leftArrow) { arrow(forward: false) }
-                    .onKeyPress(.rightArrow) { arrow(forward: true) }
-            ))
+            chip(item)
+                .pvFieldFocus(focus)
+                .onKeyPress(.space) {
+                    select(item.value)
+                    return .handled
+                }
+                .onKeyPress(.leftArrow) { arrow(forward: false) }
+                .onKeyPress(.rightArrow) { arrow(forward: true) }
         } else if focus != nil {
             chip(item).focusable(false)
         } else {
