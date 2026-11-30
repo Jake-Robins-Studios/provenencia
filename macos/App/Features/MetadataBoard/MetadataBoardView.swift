@@ -21,17 +21,23 @@ struct MetadataBoardView: View {
     let onConfirm: (MetadataBoardConfirmItem.Action, _ fieldID: String) -> Void
 
     @FocusState private var focus: MetadataBoardFocus?
+    /// What VoiceOver is told a write came to; set after the write, so the same words speak again.
+    @State private var announcement: String?
 
     /// A row menu's choice. A write or a failure leaves focus on that field's control again, also
-    /// after the row moved between the suggestions and the saved list; a Supplied that waits puts
-    /// it in the row's input.
+    /// after the row moved between the suggestions and the saved list, and the next row's when it
+    /// left the board; a Supplied that waits puts it in the row's input.
     private func choose(_ mark: CatalogValueMark?, fieldID: String) {
+        let order = board.rowOrder
         Task {
             switch await board.requestValueMark(mark, fieldID: fieldID) {
             case .confirm:
                 onConfirm(.markUnknown, fieldID)
-            case .wrote, .unchanged, .failed:
-                moveFocus(.valueMark(fieldID))
+            case .wrote:
+                moveFocus(afterWriteOn: fieldID, in: order)
+                announceValue(of: fieldID)
+            case .unchanged, .failed:
+                moveFocus(afterWriteOn: fieldID, in: order)
             case .waits:
                 // An inherited or unknown row's edit opens with its text area active.
                 if board.editingFieldID != fieldID { moveFocus(.value(fieldID)) }
@@ -39,19 +45,34 @@ struct MetadataBoardView: View {
         }
     }
 
-    /// Dismisses a suggestion, then focuses the control of the suggestion that followed it.
+    /// Dismisses a suggestion, then focuses the control the model names (its own after a failure).
     private func dismiss(fieldID: String) {
-        let ids = board.suggested.map(\.field.id)
-        let next = ids.firstIndex(of: fieldID).flatMap { ids.indices.contains($0 + 1) ? ids[$0 + 1] : nil }
+        let order = board.rowOrder
         Task {
             await board.dismissSuggestion(fieldID: fieldID)
-            moveFocus(next.map { .valueMark($0) })
+            moveFocus(afterWriteOn: fieldID, in: order)
         }
     }
 
     /// Focus lands after the row's rebuilt views exist.
     private func moveFocus(_ target: MetadataBoardFocus?) {
         DispatchQueue.main.async { focus = target }
+    }
+
+    /// Focus goes where the model says after a write on `fieldID`; the form's Add field button when
+    /// no row is left.
+    private func moveFocus(afterWriteOn fieldID: String, in order: [String]) {
+        let next = board.focusFieldID(after: fieldID, in: order)
+        moveFocus(next.map { .valueMark($0) } ?? (placement == .form ? .addField : nil))
+    }
+
+    /// Tells VoiceOver the row's value after a mark was written: as the row speaks it, the plain
+    /// value after Remove mark.
+    private func announceValue(of fieldID: String) {
+        guard let entry = board.entries.first(where: { $0.field.id == fieldID }) else { return }
+        announcement = nil
+        let spoken = MetadataDisplayText.spoken(field: entry.field.label, entry: entry) ?? entry.valueText
+        DispatchQueue.main.async { announcement = spoken }
     }
 
     private func rowMenu(_ entry: CatalogMetadataEntry) -> MetadataBoardRowMenu {
@@ -120,7 +141,7 @@ struct MetadataBoardView: View {
                                     onBeginEdit: { board.beginEdit(fieldID: fieldID) },
                                     onCancel: { board.cancelEdit() },
                                     onSave: onSave,
-                                    isWaiting: board.markDrafts[fieldID] != nil,
+                                    caption: waitingCaption(fieldID),
                                     menu: rowMenu(entry)
                                 )
                             } else {
@@ -131,7 +152,7 @@ struct MetadataBoardView: View {
                                     error: error,
                                     onTyped: { board.setTyped($0, fieldID: fieldID) },
                                     onSave: onSave,
-                                    isWaiting: board.markDrafts[fieldID] != nil,
+                                    caption: waitingCaption(fieldID),
                                     valueFocus: PVFieldFocus($focus, equals: .value(fieldID)),
                                     onEscape: { board.dropValueMarkDraft(fieldID: fieldID) },
                                     menu: rowMenu(entry)
@@ -151,7 +172,10 @@ struct MetadataBoardView: View {
                 )
             } else if placement == .form {
                 HStack {
-                    PVButton(L10n.Sources.addMetadata, variant: .ghost, size: .sm, icon: .plus) {
+                    PVButton(
+                        L10n.Sources.addMetadata, variant: .ghost, size: .sm, icon: .plus,
+                        focus: PVFieldFocus($focus, equals: .addField)
+                    ) {
                         board.openAddRow()
                     }
                     .accessibilityIdentifier("\(accessibilityIdentifierPrefix).add")
@@ -159,11 +183,12 @@ struct MetadataBoardView: View {
                 }
             }
         }
+        .pvAnnounce(announcement)
     }
 
     /// "Supplied when saved", under a row's edit while its Supplied waits for the text.
     private func waitingCaption(_ fieldID: String) -> String? {
-        board.markDrafts[fieldID] == .supplied ? L10n.string(L10n.Sources.metadataSuppliedWaiting) : nil
+        board.isWaitingForText(fieldID: fieldID) ? L10n.string(L10n.Sources.metadataSuppliedWaiting) : nil
     }
 
     private func savedRow(_ entry: CatalogMetadataEntry) -> some View {
@@ -202,8 +227,7 @@ struct MetadataBoardView: View {
                             entry: entry,
                             accessibilityIdentifier: "\(accessibilityIdentifierPrefix).\(entry.field.id).value",
                             lineLimit: nil,
-                            chrome: true,
-                            spokenField: entry.field.label
+                            chrome: true
                         )
                         MetadataBoardOverridesCaption(
                             accessibilityIdentifierPrefix: accessibilityIdentifierPrefix, entry: entry
@@ -378,8 +402,8 @@ private struct MetadataBoardSuggestionRow: View {
     var error: String? = nil
     let onTyped: (Bool) -> Void
     let onSave: (String) -> Void
-    /// A Supplied waits for this row's text.
-    let isWaiting: Bool
+    /// "Supplied when saved" while a Supplied waits for this row's text, else nil.
+    let caption: String?
     let valueFocus: PVFieldFocus
     /// Escape drops a waiting Supplied beside the typed text.
     let onEscape: () -> Void
@@ -412,11 +436,12 @@ private struct MetadataBoardSuggestionRow: View {
                         .accessibilityLabel(
                             L10n.Sources.metadataRequirementName(field: entry.field.label, kind: entry.boardMarkKind)
                         )
-                        .accessibilityHint(entry.boardChainHint ?? "")
+                        .accessibilityHint([entry.boardChainHint, caption].compactMap { $0 }.joined(separator: " "))
                         .accessibilityIdentifier("\(accessibilityIdentifierPrefix).\(fieldID).value")
-                        if isWaiting {
-                            MetadataBoardCaption(L10n.string(L10n.Sources.metadataSuppliedWaiting))
+                        if let caption {
+                            MetadataBoardCaption(caption)
                                 .padding(.horizontal, PVInputChrome.horizontalInset)
+                                .accessibilityHidden(true)
                         }
                     }
 
@@ -440,7 +465,7 @@ private struct MetadataBoardSuggestionRow: View {
         }
         // Typed text or a waiting Supplied in the focused input is an inner edit: Escape drops it
         // before the sheet reacts.
-        .pvSheetInnerEdit(valueFocus.isActive() && (!draft.isEmpty || isWaiting))
+        .pvSheetInnerEdit(valueFocus.isActive() && (!draft.isEmpty || caption != nil))
         .onExitCommand {
             draft = ""
             onEscape()
@@ -463,8 +488,8 @@ private struct MetadataBoardInheritedRow: View {
     let onBeginEdit: () -> Void
     let onCancel: () -> Void
     let onSave: (String) -> Void
-    /// A Supplied waits for the row's override text.
-    let isWaiting: Bool
+    /// "Supplied when saved" while a Supplied waits for the row's override text, else nil.
+    let caption: String?
     let menu: MetadataBoardRowMenu
 
     var body: some View {
@@ -487,7 +512,7 @@ private struct MetadataBoardInheritedRow: View {
                     editLabel: L10n.Sources.overrideMetadataValueLabel(field: entry.field.label),
                     editHint: L10n.Sources.metadataInheritedHint,
                     startText: "",
-                    caption: isWaiting ? L10n.string(L10n.Sources.metadataSuppliedWaiting) : nil,
+                    caption: caption,
                     isEditing: isEditing,
                     isSaving: isSaving,
                     error: error,
@@ -620,10 +645,12 @@ private struct MetadataBoardTextEditor<Display: View, RestingTrailing: View>: Vi
                     )
                     .disabled(isSaving)
                     .accessibilityLabel(entry.field.label)
+                    .accessibilityHint(caption ?? "")
                     .accessibilityIdentifier("\(accessibilityIdentifierPrefix).\(fieldID).value")
                     if let caption {
                         MetadataBoardCaption(caption)
                             .padding(.horizontal, PVInputChrome.horizontalInset)
+                            .accessibilityHidden(true)
                     }
                     MetadataBoardOverridesCaption(
                         accessibilityIdentifierPrefix: accessibilityIdentifierPrefix, entry: entry
@@ -657,7 +684,7 @@ struct MetadataValueText: View {
     /// Quieter colour, for a value the row only inherits.
     var secondary = false
     var italic = false
-    /// What VoiceOver reads for a marked value; nil leaves the text as it is.
+    /// What VoiceOver reads for a marked own value (`MetadataDisplayText.spoken`); nil leaves the text as it is.
     private(set) var spokenLabel: String?
 
     @Environment(\.openURL) private var openURLAction
@@ -676,21 +703,17 @@ struct MetadataValueText: View {
     }
 
     /// A value as the citation prints it (`MetadataDisplayText`): a marked own value reads its
-    /// printed form, an unknown one in italic. With `spokenField`, a marked value speaks as
-    /// "<field>, unknown: n.p.".
-    init(
-        entry: CatalogMetadataEntry, accessibilityIdentifier: String, lineLimit: Int?, chrome: Bool,
-        spokenField: String? = nil
-    ) {
+    /// printed form and speaks as "<field>, unknown: n.p."; an unknown one with no text of its own
+    /// draws in italic secondary ink.
+    init(entry: CatalogMetadataEntry, accessibilityIdentifier: String, lineLimit: Int?, chrome: Bool) {
         let shown = MetadataDisplayText.shown(displayText: entry.displayText, valueText: entry.valueText, mark: entry.mark)
+        let unknownWithoutText = entry.mark == .unknown && entry.valueText.isEmpty
         self.init(
             text: shown, openURL: entry.openURL,
             accessibilityIdentifier: accessibilityIdentifier, lineLimit: lineLimit, chrome: chrome,
-            italic: entry.mark == .unknown && entry.valueText.isEmpty
+            secondary: unknownWithoutText, italic: unknownWithoutText
         )
-        if let spokenField, let mark = entry.mark {
-            spokenLabel = L10n.Sources.metadataMarkedValueAccessibility(field: spokenField, mark: mark, value: shown)
-        }
+        spokenLabel = MetadataDisplayText.spoken(field: entry.field.label, entry: entry)
     }
 
     var body: some View {

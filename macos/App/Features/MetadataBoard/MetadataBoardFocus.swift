@@ -5,4 +5,6 @@ enum MetadataBoardFocus: Hashable {
     case value(String)
     /// A row's "⋯" menu button.
     case valueMark(String)
+    /// The form board's Add field button, where focus lands when a write leaves no row.
+    case addField
 }

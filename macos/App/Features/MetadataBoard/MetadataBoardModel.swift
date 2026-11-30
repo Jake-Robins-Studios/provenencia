@@ -201,22 +201,7 @@ final class MetadataBoardModel {
             }
             return
         }
-        savingFieldID = fieldID
-        defer { savingFieldID = nil }
-        host.clearFailure()
-        fieldError = nil
-        fieldErrorID = nil
-        do {
-            let (updated, effects) = try await host.set(fieldID: fieldID, valueText: value, mark: markDrafts[fieldID] ?? entry.mark)
-            applySet(updated, fieldID: fieldID, effects: effects)
-            if editingFieldID == fieldID {
-                editingFieldID = nil
-            }
-        } catch {
-            if case .invalid(let message) = classifySetFailure(error) {
-                placeRowError(message, fieldID: fieldID)
-            }
-        }
+        _ = await write(fieldID: fieldID, valueText: value, mark: markDrafts[fieldID] ?? entry.mark)
     }
 
     /// Asks a clear of a value: with no value for `fieldID`, false; on a host that confirms, true and
@@ -230,6 +215,9 @@ final class MetadataBoardModel {
 
     /// Clears a saved value. True when it was cleared.
     func clear(fieldID: String) async -> Bool {
+        guard savingFieldID == nil else { return false }
+        savingFieldID = fieldID
+        defer { savingFieldID = nil }
         host.clearFailure()
         do {
             let (updated, effects) = try await host.clear(fieldID: fieldID)
@@ -257,6 +245,11 @@ final class MetadataBoardModel {
         markDrafts[fieldID] ?? entries.first { $0.field.id == fieldID }?.mark
     }
 
+    /// True while a Supplied waits for the row's text.
+    func isWaitingForText(fieldID: String) -> Bool {
+        markDrafts[fieldID] == .supplied
+    }
+
     /// Drops a Supplied that waits for text (Escape in the row's input).
     func dropValueMarkDraft(fieldID: String) {
         markDrafts[fieldID] = nil
@@ -275,7 +268,7 @@ final class MetadataBoardModel {
             return await markUnknown(fieldID: fieldID) ? .wrote : .failed
         case .supplied:
             if entry.hasValue, entry.mark != .unknown {
-                return await writeMark(fieldID: fieldID, valueText: entry.valueText, mark: .supplied) ? .wrote : .failed
+                return await write(fieldID: fieldID, valueText: entry.valueText, mark: .supplied) ? .wrote : .failed
             }
             // An empty, inherited or unknown row has no text to mark: the mark waits for the Save.
             markDrafts[fieldID] = .supplied
@@ -287,17 +280,20 @@ final class MetadataBoardModel {
                 return .unchanged
             }
             if entry.mark == .unknown { return await clear(fieldID: fieldID) ? .wrote : .failed }
-            return await writeMark(fieldID: fieldID, valueText: entry.valueText, mark: nil) ? .wrote : .failed
+            return await write(fieldID: fieldID, valueText: entry.valueText, mark: nil) ? .wrote : .failed
         }
     }
 
     /// Marks a field unknown: writes an empty value with the mark. The row's typed text and waiting
     /// Supplied go, and an edit of it ends. True when written.
     func markUnknown(fieldID: String) async -> Bool {
-        await writeMark(fieldID: fieldID, valueText: "", mark: .unknown)
+        await write(fieldID: fieldID, valueText: "", mark: .unknown)
     }
 
-    private func writeMark(fieldID: String, valueText: String, mark: CatalogValueMark?) async -> Bool {
+    /// The one guarded write of a row's value and mark: nothing while another write is in flight; a
+    /// stored value ends the row's edit; a refusal lands on the row, any other failure where the host
+    /// shows failures. True when written.
+    private func write(fieldID: String, valueText: String, mark: CatalogValueMark?) async -> Bool {
         guard savingFieldID == nil else { return false }
         savingFieldID = fieldID
         defer { savingFieldID = nil }
@@ -310,7 +306,9 @@ final class MetadataBoardModel {
             if editingFieldID == fieldID { editingFieldID = nil }
             return true
         } catch {
-            report(error)
+            if case .invalid(let message) = classifySetFailure(error) {
+                placeRowError(message, fieldID: fieldID)
+            }
             return false
         }
     }
@@ -425,7 +423,9 @@ final class MetadataBoardModel {
         return true
     }
 
-    func dismissSuggestion(fieldID: String) async {
+    /// Dismisses a type's suggestion. True when the host took it.
+    @discardableResult
+    func dismissSuggestion(fieldID: String) async -> Bool {
         host.clearFailure()
         do {
             let (updated, effects) = try await host.dismissSuggestion(fieldID: fieldID)
@@ -434,9 +434,28 @@ final class MetadataBoardModel {
             host.entries = updated
             host.didWrite(effects)
             syncDrafts()
+            return true
         } catch {
             report(error)
+            return false
         }
+    }
+
+    /// The field ids in the order the board draws them: saved rows, then suggestions. A caller notes
+    /// it before a write and hands it to `focusFieldID(after:in:)` after.
+    var rowOrder: [String] {
+        saved.map(\.field.id) + suggested.map(\.field.id)
+    }
+
+    /// The field whose "⋯" takes focus after a write on `fieldID`: its own while it is still on the
+    /// board (a choice, or a write that failed), else the row after it in `order`, else the one
+    /// before; nil when the board holds no row (focus goes to the Add field control).
+    func focusFieldID(after fieldID: String, in order: [String]) -> String? {
+        let onBoard = Set(entries.map(\.field.id))
+        if onBoard.contains(fieldID) { return fieldID }
+        guard let index = order.firstIndex(of: fieldID) else { return nil }
+        return order[(index + 1)...].first(where: onBoard.contains)
+            ?? order[..<index].last(where: onBoard.contains)
     }
 
     /// Reorders saved fields only; suggestions stay below in their current

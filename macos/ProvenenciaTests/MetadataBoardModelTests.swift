@@ -277,6 +277,93 @@ struct MetadataBoardModelTests {
         #expect(await unknownBoard.requestValueMark(.unknown, fieldID: place.id) == .unchanged)
     }
 
+    /// A mark choice's refusal lands on the row, as the row's own Save does (D-3).
+    @Test func aMarkChoiceRefusalLandsOnTheRow() async {
+        let place = catalogMetadataField("publication_place", label: "Place of publication")
+        let host = TestMetadataBoardHost(entries: [catalogMetadataEntry(place, "Topeka")])
+        host.setError = invalid
+        host.failureText = "Bad"
+        let board = MetadataBoardModel(host: host)
+
+        #expect(await board.requestValueMark(.supplied, fieldID: place.id) == .failed)
+        #expect(board.fieldError == "Bad")
+        #expect(board.fieldErrorID == place.id)
+        #expect(!host.calls.contains(.showFailure("Bad")))
+    }
+
+    /// T-4: a choice while another write is in flight changes nothing, for a set and for a clear.
+    @Test func aChoiceDuringAWriteIsUnchanged() async {
+        let place = catalogMetadataField("publication_place", label: "Place of publication")
+        let saved = TestMetadataBoardHost(entries: [catalogMetadataEntry(place, "Topeka")])
+        saved.holds = true
+        saved.setResult = [catalogMetadataEntry(place, "Topeka", mark: .supplied)]
+        let savedBoard = MetadataBoardModel(host: saved)
+        let first = Task { await savedBoard.requestValueMark(.supplied, fieldID: place.id) }
+        while !saved.isHeld { await Task.yield() }
+        #expect(await savedBoard.requestValueMark(.unknown, fieldID: place.id) == .unchanged)
+        #expect(saved.calls.filter { if case .set = $0 { true } else { false } }.count == 1)
+        saved.release()
+        #expect(await first.value == .wrote)
+
+        let unknown = TestMetadataBoardHost(entries: [catalogMetadataEntry(place, "", mark: .unknown)])
+        unknown.holds = true
+        let unknownBoard = MetadataBoardModel(host: unknown)
+        let removing = Task { await unknownBoard.requestValueMark(nil, fieldID: place.id) }
+        while !unknown.isHeld { await Task.yield() }
+        #expect(await unknownBoard.requestValueMark(nil, fieldID: place.id) == .unchanged)
+        #expect(unknown.calls.filter { $0 == .clear(place.id) }.count == 1)
+        unknown.release()
+        #expect(await removing.value == .wrote)
+    }
+
+    /// D-3: focus goes to the field whose "⋯" is nearest the row a write took off the board.
+    @Test func focusFollowsARowOffTheBoard() async {
+        let a = catalogMetadataEntry(catalogMetadataField("a", label: "A"), "1", order: 0)
+        let extra = catalogMetadataEntry(catalogMetadataField("extra", label: "Extra"), "", order: 1, mark: .unknown)
+        let b = catalogMetadataEntry(catalogMetadataField("b", label: "B"), "2", order: 2)
+        let host = TestMetadataBoardHost(entries: [a, extra, b])
+        host.clearResult = [a, b]
+        let board = MetadataBoardModel(host: host)
+        let order = board.rowOrder
+        #expect(order == ["a", "extra", "b"])
+        #expect(board.focusFieldID(after: "extra", in: order) == "extra")
+
+        #expect(await board.requestValueMark(nil, fieldID: "extra") == .wrote)
+        #expect(board.focusFieldID(after: "extra", in: order) == "b")
+
+        // The last row takes the previous one; an emptied board takes none (the Add field control).
+        #expect(board.focusFieldID(after: "b", in: ["a", "b"]) == "b")
+        host.entries = [a]
+        #expect(board.focusFieldID(after: "b", in: ["a", "b"]) == "a")
+        host.entries = []
+        #expect(board.focusFieldID(after: "a", in: ["a"]) == nil)
+    }
+
+    /// D-3: a failed dismiss leaves the row and its focus; the last suggestion's dismiss falls back.
+    @Test func dismissFocusFallsBackAndAFailureStays() async {
+        let saved = catalogMetadataEntry(catalogMetadataField("saved", label: "Saved"), "1", order: 0)
+        let first = catalogMetadataEntry(catalogMetadataField("first", label: "First"), suggested: true, order: 1)
+        let last = catalogMetadataEntry(catalogMetadataField("last", label: "Last"), suggested: true, order: 2)
+        let host = TestMetadataBoardHost(entries: [saved, first, last])
+        host.dismissError = boom
+        let board = MetadataBoardModel(host: host)
+        var order = board.rowOrder
+
+        #expect(await board.dismissSuggestion(fieldID: "last") == false)
+        #expect(board.suggested.map(\.field.id) == ["first", "last"])
+        #expect(board.focusFieldID(after: "last", in: order) == "last")
+
+        host.dismissError = nil
+        host.dismissResult = [saved, first]
+        #expect(await board.dismissSuggestion(fieldID: "last"))
+        #expect(board.focusFieldID(after: "last", in: order) == "first")
+
+        order = board.rowOrder
+        host.dismissResult = [saved]
+        #expect(await board.dismissSuggestion(fieldID: "first"))
+        #expect(board.focusFieldID(after: "first", in: order) == "saved")
+    }
+
     /// T-10: Dismiss suggestion is the row menu's last item on a dismissible row only.
     @Test func rowMenuDismissFollowsTheRow() {
         let edition = catalogMetadataField("edition", label: "Edition")
@@ -508,7 +595,23 @@ private final class TestMetadataBoardHost: MetadataBoardHost {
     var setError: Error?
     var clearError: Error?
     var reorderError: Error?
+    var dismissError: Error?
     var failureText: String? = "Boom"
+    /// While on, the next `set` or `clear` suspends after recording its call, until `release()`.
+    var holds = false
+    private var held: CheckedContinuation<Void, Never>?
+    var isHeld: Bool { held != nil }
+
+    func release() {
+        held?.resume()
+        held = nil
+    }
+
+    private func holdIfAsked() async {
+        guard holds else { return }
+        holds = false
+        await withCheckedContinuation { held = $0 }
+    }
 
     init(entries: [CatalogMetadataEntry]) {
         self.entries = entries
@@ -516,18 +619,21 @@ private final class TestMetadataBoardHost: MetadataBoardHost {
 
     func set(fieldID: String, valueText: String, mark: CatalogValueMark?) async throws -> ([CatalogMetadataEntry], CatalogWriteEffects) {
         calls.append(.set(fieldID, valueText, mark))
+        await holdIfAsked()
         if let setError { throw setError }
         return (setResult, CatalogWriteEffects())
     }
 
     func clear(fieldID: String) async throws -> ([CatalogMetadataEntry], CatalogWriteEffects) {
         calls.append(.clear(fieldID))
+        await holdIfAsked()
         if let clearError { throw clearError }
         return (clearResult, CatalogWriteEffects())
     }
 
     func dismissSuggestion(fieldID: String) async throws -> ([CatalogMetadataEntry], CatalogWriteEffects) {
         calls.append(.dismiss(fieldID))
+        if let dismissError { throw dismissError }
         return (dismissResult, CatalogWriteEffects())
     }
 
