@@ -322,3 +322,21 @@ struct PVContextMenuOriginTests {
         #expect(help == CGPoint(x: 25 - 260, y: 25 + PVSpacing.space1))
     }
 }
+
+@Suite
+@MainActor
+struct PVMenuButtonPlacementTests {
+    /// A link button has no fixed height (its text is 16 pt tall), but the menu hangs where a
+    /// small button's would: 22 pt below the top, so the composer's Clear menu keeps its anchor.
+    @Test func originUsesTheControlHeightNotTheMeasuredOne() {
+        let link = PVMenuButton.menuOrigin(
+            buttonSize: CGSize(width: 40, height: 16), controlSize: .sm, edge: .leading
+        )
+        #expect(link.y == PVSpacing.controlHeightSmall)
+        let ghost = PVMenuButton.menuOrigin(
+            buttonSize: CGSize(width: 22, height: 22), controlSize: .sm, edge: .trailing
+        )
+        #expect(ghost.y == PVSpacing.controlHeightSmall)
+        #expect(ghost.x == 22 - PVContextMenuPanel<EmptyView>.defaultWidth)
+    }
+}

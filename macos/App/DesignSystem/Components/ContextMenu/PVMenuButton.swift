@@ -62,10 +62,16 @@ struct PVMenuButton: View {
             menu.dismiss()
             return
         }
-        menu.present(at: PVContextMenuPlacement.origin(
-            belowTriggerWidth: buttonSize.width, height: buttonSize.height, edge: menuEdge,
+        menu.present(at: Self.menuOrigin(buttonSize: buttonSize, controlSize: size, edge: menuEdge))
+    }
+
+    /// Where the menu hangs: below the button's control height (`PVButton` frames every variant but
+    /// `link` to it; a link is as tall as its text), on `edge`.
+    static func menuOrigin(buttonSize: CGSize, controlSize: PVControlSize, edge: HorizontalEdge) -> CGPoint {
+        PVContextMenuPlacement.origin(
+            belowTriggerWidth: buttonSize.width, height: max(buttonSize.height, controlSize.height), edge: edge,
             panelWidth: PVContextMenuPanel<EmptyView>.defaultWidth, gap: 0
-        ))
+        )
     }
 }
 
