@@ -10,7 +10,8 @@ extension View {
 
     /// Return activates this view while `isFocused` is true, for a caller that
     /// owns its own focus binding (an enum `@FocusState`) and applies
-    /// `.focused` itself.
+    /// `.focused` itself, with no `PVFieldFocus`. A control that takes a handle
+    /// gets Return through `pvFieldFocus(_:returnAction:)`.
     func pvActivatesOnReturn(when isFocused: Bool, _ action: @escaping () -> Void) -> some View {
         onKeyPress(.return) {
             guard isFocused else { return .ignored }

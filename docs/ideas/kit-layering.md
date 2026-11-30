@@ -44,4 +44,4 @@ The combo box's row padding and `PVSearchHitRow`'s own both apply, so a hit row 
 
 ## Feature controls that hand-build the field focus handle
 
-`PersonTimelineSection.swift`, `PlaceRelationshipRow.swift`, `ReconciledValueRow.swift` and `ConclusionGallerySection.swift` each put `.focused(binding, equals: …)` beside `.pvActivatesOnReturn(when: binding.wrappedValue == …)` on a control by hand. After S16-84 each is one `.pvFieldFocus(PVFieldFocus(binding, equals: …), returnAction:)` call, with no Tab order change (the modifier adds no `.focusable()`). (S16-84 review M-2)
+`PersonTimelineSection.swift`, `PlaceRelationshipRow.swift`, `ReconciledValueRow.swift` and `ConclusionGallerySection.swift` each put `.focused(binding, equals: …)` beside `.pvActivatesOnReturn(when: binding.wrappedValue == …)` on a control by hand. After S16-84 each is one `.pvFieldFocus(PVFieldFocus(binding, equals: …), returnAction:, alwaysFocusable: false)` call, with no Tab order change. (S16-84 review M-2)

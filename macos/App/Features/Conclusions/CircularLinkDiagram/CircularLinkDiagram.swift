@@ -179,8 +179,7 @@ private struct CircularLinkNodeButton<ID: Hashable>: View {
             ))
             .fixedSize()
             .onGeometryChange(for: CGSize.self) { $0.size } action: { size = $0 }
-        let placed = focus.map { $0.apply(AnyView(button)) } ?? AnyView(button)
-        placed
+        button.pvFieldFocus(focus, alwaysFocusable: false)
             .position(x: point.x - dotCenter.x + size.width / 2, y: point.y - dotCenter.y + size.height / 2)
     }
 

@@ -84,18 +84,14 @@ struct PVProvenanceRecordRow: View {
     }
 
     /// The citation link, with the host's focus handle when it has one.
-    @ViewBuilder
     private var citationLink: some View {
-        let link = PVInkLink(ink: record.counted ? .primary : .secondary, action: { open(record, .citation) }) {
+        PVInkLink(
+            ink: record.counted ? .primary : .secondary, focus: citationFocus, action: { open(record, .citation) }
+        ) {
             citationText
         }
         .accessibilityLabel(Text(verbatim: record.citationText))
         .accessibilityIdentifier("\(idPrefix).\(record.id).citation")
-        if let citationFocus {
-            citationFocus.apply(AnyView(link))
-        } else {
-            link
-        }
     }
 
     private var citation: some View {

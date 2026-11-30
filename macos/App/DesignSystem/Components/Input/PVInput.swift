@@ -129,8 +129,7 @@ struct PVInput: View {
             } else {
                 TextField(text: $text, prompt: prompt.map { Text($0) }) { EmptyView() }
                     .textFieldStyle(.plain)
-                    .modifier(PVFieldTabClaim(focus: equalsFocus))
-                    .modifier(PVFieldFocusModifier(host: equalsFocus, own: ownBinding))
+                    .pvFieldFocus(equalsFocus, own: ownBinding)
                     .modifier(chrome(isFocused: equalsFocus.isActive(own: ownBinding.wrappedValue)))
             }
         }

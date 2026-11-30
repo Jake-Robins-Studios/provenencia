@@ -1,6 +1,7 @@
 # S16-84 — A kit link takes the field focus handle
 
-**Status:** Planned
+**Status:** Landed in [#1053](https://github.com/Jake-Robins-Studios/provenencia/pull/1053) (2026-11-30)
+**Landed:** As planned, except: `PVFieldFocus.apply` became `fileprivate` in the STEP-3 commit rather than STEP-1, so each commit builds.
 **Spike / slice:** Spike 16 · Slice 9a — The date form
 **Map row:** [`../deployment-plan.md`](../deployment-plan.md#pr-map)
 **Brief:** — (no chrome change: every view draws the same; only how a host hands a link its focus changes)
