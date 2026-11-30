@@ -4,7 +4,7 @@
 **Spike:** Provenencia Spike 15, slice 9
 **View:** the metadata board row on every board: the Source page's Metadata section, the Artifact sheet (edit and add), the Evidence graph form (edit and add), and the citation composer's Citation metadata sheet; and the read-only metadata details on the Source page's Artifact rows and Evidence graph rows, which draw a marked value the way the board does
 **Implements later as:** PR **S15-41**
-**Board:** agreed 2026-11-30 (user). The kit gains `PVMenuButton` and the recipe `PVValueMarkMenu` in the [design system](https://claude.ai/artifact/7AZ8cscWF3f5Wz7gQ39cMe) (their READMEs and `.d.ts`); [Source Detail](https://claude.ai/artifact/443NPNYmGErAmxgV1fBsFK) page *Source page*, section "S15-D22 · Unknown and supplied" (`d22-1a`, `d22-1b`, `d22-2` – `d22-8`), page *Artifacts* (`d22-9a`, `d22-9b`, `d22-10`, `d22-11`, `d22-12`, `d22-16a`, `d22-16b`), page *Evidence graphs* (`d22-13a`, `d22-13b`, `d22-14`); [Citation Composer](https://claude.ai/artifact/3GSFQZjqdQjL8v2rpgMiDc) frame `D22-15`. Board decisions: the control is one icon-only "⋮" row menu (`ellipsis-vertical`, spoken "More for Place of publication"), the last control on every row at rest, after the pencil and trash, its menu lined up with the button's trailing edge; its items are Mark unknown, Mark supplied, Remove mark on a marked value, and Dismiss suggestion where the row can be dismissed, which replaces the row's ✕; Mark supplied is disabled while a Supplied waits; the Unknown confirm's button has no trash icon. These supersede the "Mark" button and the ✕ in VM-1 and § 2.1
+**Board:** agreed 2026-11-30 (user). The kit gains `PVMenuButton` and the recipe `PVValueMarkMenu` in the [design system](https://claude.ai/artifact/7AZ8cscWF3f5Wz7gQ39cMe) (their READMEs and `.d.ts`); [Source Detail](https://claude.ai/artifact/443NPNYmGErAmxgV1fBsFK) page *Source page*, section "S15-D22 · Unknown and supplied" (`d22-1a`, `d22-1b`, `d22-2` – `d22-8`), page *Artifacts* (`d22-9a`, `d22-9b`, `d22-10`, `d22-11`, `d22-12`, `d22-16a`, `d22-16b`), page *Evidence graphs* (`d22-13a`, `d22-13b`, `d22-14`); [Citation Composer](https://claude.ai/artifact/3GSFQZjqdQjL8v2rpgMiDc) frame `D22-15`. Board decisions: the control is one icon-only "⋮" row menu (`ellipsis-vertical`, spoken "More for Place of publication"), the last control on every row at rest, after the pencil and trash, its menu lined up with the button's trailing edge; its items are Mark unknown, Mark supplied, Remove mark on a marked value, and Dismiss suggestion where the row can be dismissed, which replaces the row's ✕; Mark supplied is disabled while a Supplied waits; the Unknown confirm's button has no trash icon. VM-1, § 2.1 and the inventory below are written to them
 **Review:** with the plan, in [`../prs/S15-41-metadata-row-marks.review.md`](../prs/S15-41-metadata-row-marks.review.md)
 **Depends on:** S15-37 (landed #879): the two facts on every metadata value and each field's unknown text; S16-76 (landed #1032): every board carries and sends each row's mark, and every write settles it; S15-39 (landed [#1035](https://github.com/Jake-Robins-Studios/provenencia/pull/1035)) and [S15-D20](archive/S15-D20-boards-flag-needed-fields.md): the status dots and legend; S15-56 (landed #982) and [S15-D29](archive/S15-D29-citation-composer-metadata.md): the Citation metadata sheet and its Page row; [S15-D33](archive/S15-D33-inherited-values.md): the inherited row
 **Related:** working rules "A value can be marked unknown or supplied", "Boards flag needed fields; the engine decides the rows", "One metadata board", "A board shows what its owner inherits" in [`../deployment-plan.md`](../deployment-plan.md#working-rules); [`evidence-explained-citation-map.md` § 6.10](../evidence-explained-citation-map.md); [`macos-client-patterns.md` § 9](../../../macos-client-patterns.md#9-window-widths-regular-and-wide)
@@ -116,11 +116,12 @@ The board may refine wording; the PR copies what the board shows. *(today)* mark
 
 | Where | Text |
 | --- | --- |
-| The control (its button) | "Mark" (or icon-only, with this as its spoken label) |
-| The control, spoken | "Mark Place of publication" |
-| Menu: Unknown | "Unknown" |
-| Menu: Supplied | "Supplied" |
+| The control (its button) | "⋮", icon-only |
+| The control, spoken | "More for Place of publication" |
+| Menu: Unknown | "Mark unknown" |
+| Menu: Supplied | "Mark supplied" |
 | Menu: no mark (on a marked row) | "Remove mark" |
+| Menu: dismiss (a row that can be dismissed) | "Dismiss suggestion" |
 | Unknown row, field with unknown text | "n.p." (the field's unknown text, italic) |
 | Unknown row, field with none | "Unknown" *(today, on an inherited unknown value)* |
 | Unknown row, spoken | "Place of publication, unknown: n.p." |
@@ -155,7 +156,7 @@ The board may refine wording; the PR copies what the board shows. *(today)* mark
 
 | ID | Requirement |
 | --- | --- |
-| VM-1 | **The control.** Every board row at rest has one ghost small **Mark** button (icon-only where the width budget needs it), just before the row's trash or ✕, opening an action menu below it: **Unknown**, **Supplied**, and on a marked row **Remove mark**. The item for the row's own mark is disabled, drawn as the kit's disabled menu row. The button is reachable by Tab and opens with Space or Return; the menu takes ↑ ↓ Return Escape as every action menu does. After a choice, focus is on that row's button again, also when the row moved from the suggestions to the saved list. A row in inline edit has no control. |
+| VM-1 | **The control.** Every board row at rest ends in one icon-only "⋮" row menu (spoken "More for Place of publication"), after the pencil and trash, replacing the ✕, opening an action menu below it on its trailing edge: **Mark unknown**, **Mark supplied**, on a marked row **Remove mark**, and **Dismiss suggestion** where the row can be dismissed. The item for the row's own mark is disabled, drawn as the kit's disabled menu row. The button is reachable by Tab and opens with Space or Return; the menu takes ↑ ↓ Return Escape as every action menu does. After a choice, focus is on that row's button again, also when the row moved from the suggestions to the saved list. A row in inline edit has no control. |
 | VM-2 | **Unknown on a row with no text.** On an empty suggested row (with or without typed text) or an inherited row, Unknown saves at once on the Source page, into the draft in a sheet. The row becomes a saved row reading VM-4; its status dot goes. Text typed and not saved in the row is dropped, as Escape drops it. |
 | VM-3 | **Unknown on a row with text.** On the Source page, Unknown on a saved row with text opens the confirm (§ 2.1); Mark unknown saves it with no text, Keep value changes nothing. In a sheet, it happens at once with no confirm. |
 | VM-4 | **An unknown row reads.** The value place shows the field's unknown text in italic secondary ("n.p."), or "Unknown" in italic when the field has none, where the text would be. It keeps the reorder handle, the inline edit (opening empty) and the trash. No Badge. |
@@ -163,7 +164,7 @@ The board may refine wording; the PR copies what the board shows. *(today)* mark
 | VM-6 | **Supplied on a row with no text.** On an empty row, Supplied focuses its input and shows "Supplied when saved" under it. On an inherited or unknown row, it opens the row's inline edit, empty, with the caption under the text area. The row's Save saves the text with the mark. Cancel, Escape, or (on the empty row) Unknown chosen meanwhile drops the waiting mark. |
 | VM-7 | **Remove mark.** On a supplied row it keeps the text and drops the mark. On an unknown row it removes the value with no confirm: the row is empty again, with its status dot back (or it leaves the board, as a cleared value does). |
 | VM-8 | **Where.** The same control and the same marked rows on the Source page's Metadata section, the Artifact sheet in edit and add, the Evidence graph form in edit and add, and the Citation metadata sheet, whose Page row marked unknown reads "unpaginated". The Add sheet and Add form draw the rows as their edit frames do. |
-| VM-9 | **VoiceOver.** The button reads "Mark Place of publication". An unknown row's value reads "Place of publication, unknown: n.p."; a supplied one "Place of publication, supplied: [Topeka]". A choice that saves is announced by the row's new value, as a save is today. |
+| VM-9 | **VoiceOver.** The button reads "More for Place of publication". An unknown row's value reads "Place of publication, unknown: n.p."; a supplied one "Place of publication, supplied: [Topeka]". A choice that saves is announced by the row's new value, as a save is today. |
 | VM-10 | **The Source page's rows.** An Artifact row's and an Evidence graph row's read-only details draw an unknown value as VM-4 does and a supplied value as VM-5 does, at the details' caption size, on one line, the value truncating first. They have no control: the row's sheet or form has it. VoiceOver reads them as VM-9. |
 | VM-W1 | **Wide.** Nothing moves. The Source page's Metadata section keeps its place and width at Wide, the details column takes its 440pt Wide width as today, and the sheets are the same fixed width at both widths, centred over the pane. An open menu, a waiting Supplied mark, a typed value and the scroll survive a resize across 1600pt. |
 
@@ -187,7 +188,7 @@ Draw from the existing frames. Frames with an a / b pair are drawn at **Regular*
 
 | Frame | Requirement | Draw |
 | --- | --- | --- |
-| D22-1a / 1b | VM-1, VM-4, VM-W1 | The Book Source page with Place of publication marked unknown ("n.p." italic, no dot) and Publisher empty and flagged; every row's Mark button. 1b at Wide |
+| D22-1a / 1b | VM-1, VM-4, VM-W1 | The Book Source page with Place of publication marked unknown ("n.p." italic, no dot) and Publisher empty and flagged; every row's "⋮". 1b at Wide |
 | D22-2 | VM-1 | D22-1a with the menu open on the empty Publisher row: Unknown, Supplied |
 | D22-3 | VM-5 | Place of publication "Topeka" marked supplied: "[Topeka]" |
 | D22-4 | VM-1, VM-7 | The menu open on the supplied row: Unknown, Supplied (disabled), Remove mark |
@@ -212,7 +213,7 @@ Draw from the existing frames. Frames with an a / b pair are drawn at **Regular*
 | --- | --- | --- | --- | --- |
 | Metadata board | Snowflake | Extend | `macos/App/Features/MetadataBoard/MetadataBoardView.swift` `MetadataBoardView` | One board on every owner (rule "One metadata board"): the control is on its rows, not a second board or a per-host row |
 | Menu button | Component | New | `macos/App/DesignSystem/Components/ContextMenu/PVMenuButton.swift` *(new)* | A Button that opens the kit's action menu (ContextMenu's action menu) below itself. Second call site: the citation composer's Clear menu (`CitationComposerViewerPane.clearMenuButton`), which today hand-writes the same trigger |
-| Unknown and Supplied control | Recipe | New | `macos/App/DesignSystem/Recipes/ValueMark/PVValueMarkMenu.swift` *(new)* | A ghost small Menu button with the three items. Second call site: S15-42's date dialog. Not a Segmented control (← → would write a mark per keypress on the Source page, and three segments on 30 rows are louder than the row) nor a Select (a value field on every row, where the mark is rarely set) |
+| Unknown and Supplied control | Recipe | New | `macos/App/DesignSystem/Recipes/ValueMark/PVValueMarkMenu.swift` *(new)* | The mark items (Mark unknown, Mark supplied, Remove mark), which the board's "⋮" row menu (a board-private Menu button) shows beside Dismiss suggestion. Second call site: S15-42's date dialog. Not a Segmented control (← → would write a mark per keypress on the Source page, and three segments on 30 rows are louder than the row) nor a Select (a value field on every row, where the mark is rarely set) |
 | Saved row | Snowflake | Extend | `MetadataBoardView.savedRow` | Gains the control at rest and VM-4 / VM-5's reading |
 | Empty suggestion row | Snowflake | Extend | `MetadataBoardView.swift` `MetadataBoardSuggestionRow` | Gains the control and VM-6's waiting caption |
 | Inherited row | Snowflake | Extend | `MetadataBoardView.swift` `MetadataBoardInheritedRow` | Gains the control at rest; its inherited reading is unchanged |
