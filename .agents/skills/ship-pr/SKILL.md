@@ -86,7 +86,7 @@ the details go in the ship log, not the chat:
 - [ ] 4. Triage: dedupe, verify, decide each finding; write Fix plan 1
 - [ ] 5. Implement Fix plan 1; gate
 - [ ] 6. Review round 2: reviewers with a Fix-now blocker or major, fix commits only
-- [ ] 7. Triage round 2; Fix plan 2 only for blockers; implement; gate
+- [ ] 7. Triage round 2; Fix plan 2 for blockers and small fixes; implement; gate
 - [ ] 8. Finish: PR body, ready for review, CI, report to the user
 - [ ] 9. After hand-off: collect the user's notes; ask quick fix or agents; one batch per answer
 ```
@@ -201,12 +201,35 @@ Every finding gets exactly one decision, written in the ship log.
 
 | Decision | When |
 | --- | --- |
-| **Fix now** | Verified blocker or major whose Fit is this PR. A defect in code this PR adds or changes, whatever later PR would first reach it. A **same-pass cleanup** (below), whatever its severity and whatever Fit the reviewer wrote. A minor or a stale comment in a file this PR adds or changes |
+| **Fix now** | Verified blocker or major whose Fit is this PR. A defect in code this PR adds or changes, whatever later PR would first reach it. A **same-pass cleanup** (below), whatever its severity and whatever Fit the reviewer wrote. A minor or a stale comment in a file this PR adds or changes. Any finding that is a **small, agreed, reversible fix** (below), whatever Fit the reviewer wrote |
 | **Later PR** | The finding belongs to a PR already on the map (copy for a code that S#-NN surfaces, a check S#-NN's DoD needs). Write it into that PR's plan now (its Scope, Strings or DoD), or into its map scope entry when it has no plan yet, and name where in the ship log. No user approval needed |
-| **Follow-up** | Fit is an idea, for code this PR does not add, change, or make worse; a Reshape. Goes to the PR body's follow-up list and the ship log's. Ask the user where each one goes before you finish (step 8); nothing lands in `docs/ideas/` or the map until they say. Never `docs/dogfood/`, which holds feedback from people using the app. Spike close (S#-99) triages every ship log's list, so none is lost with the logs |
+| **Follow-up** | Only the big stuff: a significant product decision, a new feature, work past the small-fix limits (below), a change that needs its own brief or a schema change, or a Reshape. Goes to the PR body's follow-up list and the ship log's. Ask the user where each one goes before you finish (step 8); nothing lands in `docs/ideas/` or the map until they say. Never `docs/dogfood/`, which holds feedback from people using the app. Spike close (S#-99) triages every ship log's list, so none is lost with the logs |
 | **Rejected** | Refuted, out of the plan's scope with no harm, or contradicted by a Decision or working rule. One line of evidence. A rejection that rests on a premise (how users will behave, how rare a case is, "inside budget") needs evidence for the premise: a test, a count, or a measurement at the map's **Scale**. Without it the finding is **To user**, not Rejected |
 | **To user** | Contradicts a plan Decision, an AC, or a working rule but looks right; a product call; two lenses that disagree and the code cannot settle it. Pauses the loop |
 | **Logged** | Nits. Copy each reviewer's one-line **Nits** list into the ship log under the round's table, as is: no row each, no evidence |
+
+**Small, agreed, reversible fixes are done, not handed off.** A follow-up is
+work the user has to schedule, so it is kept for the big stuff. A finding is
+**Fix now** when all of these hold, even in code this PR does not otherwise
+touch, as long as it is in the views or packages this PR works on:
+
+- **Small:** about 40 changed lines of non-test code, as the
+  [`quick-pr`](../quick-pr/SKILL.md#fits-a-quick-pr) fit list counts them.
+- **Agreed:** the right result is already settled by the plan, a working
+  rule, a skill, the board, or plain correctness. No product decision is open.
+- **Reversible:** easy to undo in a later commit. No migration, catalog
+  table or column, FFI or proto change, no change to stored data, and no
+  layout the board did not draw.
+
+A choice between two reasonable small options that is easy to undo (a copy
+wording, which of two kit controls) is not a product decision: take the
+better one, Fix now, and list it in the PR body under **Calls made in
+review**, so the user can reverse it. It goes **To user** only when it
+contradicts a Decision, an AC or a working rule.
+
+These ride whichever fix plan is open: round 1's, or round 2's. A small fix
+raised in round 2 goes into Fix plan 2 beside its blockers, or makes one if
+there are none; it needs no third review round.
 
 **Same-pass cleanups.** A maintainability finding of the shape "extract the
 shared helper, registry, or fixture and move the copies onto it" is **Fix now**
@@ -219,7 +242,7 @@ review exists to catch these and close them in the same pass. Note the Out
 line or Decision it supersedes in the fix plan and the plan's Landed note. Take
 it **To user** only when the refactor changes behavior a researcher can see or
 needs a product call. A cleanup whose copies this PR does not touch at all is
-a Follow-up.
+a Follow-up, unless it passes the small-fix rule above.
 
 Find the copies by **body, not name**. A reviewer names the copies it saw;
 others hide under different names (`nullStr`, `nullJSON`, `emptyAsNil` were
@@ -255,8 +278,8 @@ when it contradicts a Decision), never Follow-up.
    Check: the test passes; scripts/check-pr.sh PASS.
    ```
 
-   Order: blockers first, then majors, then the minors riding along. Keep it to
-   what the findings need; this is not a second plan.
+   Order: blockers first, then majors, then the small fixes and minors riding
+   along. Keep it to what the findings need; this is not a second plan.
 
 ### 5–7. Fix rounds
 
@@ -268,7 +291,8 @@ test output as evidence.
 
 **Caps.** Two review rounds. Round 2 can only add **blockers**. After round 2,
 the PR goes to the user with whatever is open; there is no round 3 without the
-user. A Fix plan 2 exists only for round-2 blockers.
+user. A Fix plan 2 exists only for round-2 blockers and small, agreed,
+reversible fixes ([Triage](#4-triage)); it is gated, not reviewed again.
 
 ### 8. Finish
 
@@ -283,7 +307,8 @@ the user).
    side, and a field this PR removed can still be used by code that landed
    there meanwhile.
 1. Update the PR body: what shipped against each user story, AC evidence,
-   review summary by lens, follow-ups, deviations, the plan's **Manual check**,
+   review summary by lens, **Calls made in review** (each small choice made
+   for the user, one line, easy to reverse), follow-ups, deviations, the plan's **Manual check**,
    and links to the plan, its review log, and the ship log (for a spike close, S#-99, the plan path and "deleted in this PR").
 2. Commit the final ship log on the branch ("Record the S#-NN ship log.") and push. A spike close (S#-99) removes the spike folder in that same commit, `git rm -r docs/deployment-plan/spike-N`, subject "Record the S#-99 ship log and remove the Spike N folder." ([`archive-docs`](../archive-docs/SKILL.md)). Then run the link comparison in `archive-docs` "Retarget"; a new broken link is fixed in its own commit before step 3.
 3. `gh pr ready <n>`. CI runs on non-draft PRs. `gh pr checks <n> --watch`.
