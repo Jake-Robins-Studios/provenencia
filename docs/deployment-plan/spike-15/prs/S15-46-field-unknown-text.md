@@ -1,9 +1,9 @@
 # S15-46 — A field's unknown text is editable
 
-**Status:** Planned
+**Status:** Landed in [#1057](https://github.com/Jake-Robins-Studios/provenencia/pull/1057) (2026-11-30)
 **Spike / slice:** Spike 15 · Slice 9 — Needed fields, unknown and supplied values
 **Map row:** [`../deployment-plan.md`](../deployment-plan.md#pr-map)
-**Brief:** [S15-D25](../design/S15-D25-field-unknown-text.md), board agreed 2026-11-30
+**Brief:** [S15-D25](../design/archive/S15-D25-field-unknown-text.md), board agreed 2026-11-30
 **Board:** agreed 2026-11-30 (user). [Metadata](https://claude.ai/artifact/PN85bP5Lhy2RZVQgUa8Gug): page *Source Fields Pane* (the board's entry page; its component *Metadata page* draws the pane), frames `ut-1a` (Regular), `ut-1b` (Wide), `ut-2`, `ut-3`, `ut-4`. The board follows the brief: no change to copy or placement. The implementer opens the link; § 6 macOS also describes each frame in words
 **Depends on:** S15-37 (landed [#879](https://github.com/Jake-Robins-Studios/provenencia/pull/879)), S15-41 (landed [#1045](https://github.com/Jake-Robins-Studios/provenencia/pull/1045)), S15-D25
 **Blocks:** —
@@ -14,6 +14,12 @@
 **Context:** map scope entry [S15-46](../deployment-plan.md#s15-46--a-fields-unknown-text-is-editable); working rule "A value can be marked unknown or supplied"; S15-37 plan D-9 ([`S15-37-metadata-value-marks.md`](S15-37-metadata-value-marks.md)); S15-56 plan's Out line "A field's unknown-text edit refreshing loaded graphs" ([`S15-56-composer-citation-metadata.md`](S15-56-composer-citation-metadata.md)); [`evidence-explained-citation-map.md` § 6.10](../evidence-explained-citation-map.md)
 **Planned:** 2026-11-30 against `main` @ `e5732e5`
 **Review:** [`S15-46-field-unknown-text.review.md`](S15-46-field-unknown-text.review.md) — Fits — Ready with changes, two rounds (2026-11-30); every blocker Fixed; nothing open; board agreed after review
+
+**Landed.** Differences from the plan:
+- `FakeStore` trims the unknown text on create and update, as the engine does (the plan said it stores it); the model still does not trim.
+- The version was 0.60.1 at implementation, so the bump is 0.60.1 → 0.61.0.
+- The Swift stores' unknown-text parameter is declared after `description` on both protocol methods, as STEP-4 says; the locked-section rows read `field.unknownText` and `field.description` through `VocabularyLabeledSection(label:text:)` as an extension on `Content == Text`.
+- `scripts/check-pr.sh` failed once on `core/database/promotealign` `TestLargeSourceBudgets` (a warm-ratio timing budget, 50.9 ms against 36.6 ms), which the change does not touch; the package passes alone.
 
 ### Implementer — read this first
 
