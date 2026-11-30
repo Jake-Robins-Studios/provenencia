@@ -8,9 +8,12 @@ description: >-
   performance reviewer, when their paths are touched), dedupes and verifies
   their findings,
   writes one fix plan, and loops at most two review rounds before handing the
-  PR to the user. Keeps the ship log. Use when the user asks to ship,
+  PR to the user. After hand-off, batches the user's manual-check notes and
+  asks before each fix whether to fix them directly or through the agents.
+  Keeps the ship log. Use when the user asks to ship,
   implement, build, or run the implementation workflow for a planned PR
-  (S#-NN), or to resume one.
+  (S#-NN), to resume one, or when the user reports manual-check findings on
+  a PR it handed over.
 ---
 
 # Ship a PR
@@ -18,7 +21,8 @@ description: >-
 This session is the **orchestrator**. It owns the loop, the ship log, and every
 call that is not code. It does not write product code, and it does not review
 code itself: the implementer builds, fresh reviewers judge, and this session
-decides what happens to each finding.
+decides what happens to each finding. The one exception is a **quick fix** the
+user chooses after hand-off ([9. After hand-off](#9-after-hand-off-the-users-manual-check)).
 
 ```
 orchestrator ──plan──▶ implementer ──report──▶ orchestrator ── runs scripts/check-pr.sh
@@ -69,6 +73,7 @@ reviewer into round 2; a reviewer that saw round 1 defends it.
 - [ ] 6. Review round 2: reviewers with a Fix-now blocker or major, fix commits only
 - [ ] 7. Triage round 2; Fix plan 2 only for blockers; implement; gate
 - [ ] 8. Finish: PR body, ready for review, CI, report to the user
+- [ ] 9. After hand-off: collect the user's notes; ask quick fix or agents; one batch per answer
 ```
 
 ### 1. Implement
@@ -271,6 +276,47 @@ the user).
    it stays red.
 4. Report to the user (below). The user does the manual check, reviews, and merges.
 
+### 9. After hand-off: the user's manual check
+
+Once the PR is handed over, the user tests it by hand and sends what they find.
+Across Spikes 15–16 this stage was about a quarter of every ship log's tokens:
+each note started its own implementer (80–100k, mostly re-reading the plan and
+the diff) and often a reviewer after it. S15-39 ran five such rounds in one day.
+
+**Agents are opt-in here.** No implementer or reviewer runs after hand-off
+unless the user picks it for that batch.
+
+1. **Collect.** When a note arrives, log it as `USR-#` and say what you have
+   so far ("USR-1, USR-2 logged"). Do not fix anything yet. Ask whether there is
+   more, unless the user said that is everything.
+2. **Ask, every batch.** Once the user says the batch is complete, list the
+   notes, give your recommendation, and ask:
+   - **Quick fix.** You fix the batch yourself in this session, with no
+     implementer or reviewer.
+   - **Implementer + review.** One Fix plan for the whole batch, one
+     `pr-implementer` round, then one review through the quick lens
+     ([`review-pr`](../review-pr/SKILL.md)), or the lenses the user names.
+
+   Recommend quick fix when every note is a small local change (the
+   [`quick-pr`](../quick-pr/SKILL.md#fits-a-quick-pr) fit list). Recommend the
+   agents when a note needs schema, FFI, a new package, a second view, or a
+   diagnosis you cannot see the end of. Recommendation only: the user decides,
+   and with no answer, nothing runs.
+3. **Quick fix: the `quick-pr` discipline.** A failing test first where a test
+   reaches the behavior, the smallest change, `scripts/check-pr.sh`, one commit
+   per note, push. If a note turns out bigger than the fit list, stop on that
+   note and ask again; do not switch to the agents on your own.
+4. **Implementer + review: one round per batch.** One Fix plan holding every
+   note, one implementer, one gate, one review. A finding that review raises
+   goes back to the user under step 2, not straight into another round.
+5. **A test that fails only sometimes** (passes on re-run, or fails only in a
+   fresh process) gets one try at its cause. If it is still flaky, take it to
+   the user with what you saw; do not start fix agent after fix agent. The same
+   holds for a red CI check after hand-off.
+
+Log each batch in the ship log as `## User round N` (template below), with the
+path the user chose, and add its rows to **Cost**.
+
 ## Ship log
 
 Path: beside the plan, `prs/S#-NN-<slug>.ship.md`. Committed on the PR branch.
@@ -309,6 +355,16 @@ Head `<sha>`. Gate PASS. F-1 done; F-2 not reproduced (dropped CON-3).
 ## Result
 Gate PASS · CI <green> · open: none · follow-ups: MNT-3, UX-5 · to user: —
 
+## User round 1 — quick fix | implementer + review
+Batch: USR-1, USR-2 (user, <date>). Path chosen by the user: quick fix.
+
+| ID | Note | Decision |
+| --- | --- | --- |
+| USR-1 | … | Fixed in `<sha>` |
+| USR-2 | … | Fixed in `<sha>` |
+
+Gate PASS at `<sha>`.
+
 ## Cost
 Plan: 6,912 words (check-plan-docs info line).
 
@@ -317,6 +373,7 @@ Plan: 6,912 words (check-plan-docs info line).
 | 0 | implementer | sonnet | 182k |
 | 1 | CON | opus | 96k |
 | 1 | verifier SEC-2 | opus | 31k |
+| U1 | orchestrator (quick fix) | — | — |
 | | **Total** | | **…** |
 ```
 
@@ -336,7 +393,7 @@ these rows across PRs, not guessed.
 - Cost: total tokens and the largest row, from the ship log's **Cost** table.
 - Needs you: To user items, each with your recommendation. "Nothing."
 - Follow-ups: one line each, with a suggested home (an idea file, a row on the map, or dropped; never `docs/dogfood/`). Ask the user where each goes, and write it there only once they answer.
-- Manual check: the plan's §10 steps.
+- Manual check: the plan's §10 steps. Send me everything you find; once you say that's all, I'll ask whether to quick-fix it here or run an implementer and a review.
 - Build: open this checkout's Xcode project, then ⌘R:
 ```
 
@@ -354,7 +411,8 @@ If the loop stopped early, say where, why, and what you need.
 
 ## Never
 
-- Write or edit product code. The implementer does; you write the ship log and the PR body.
+- Write or edit product code. The implementer does; you write the ship log and the PR body. The exception is a quick fix the user chose after hand-off (step 9).
+- Start an implementer or a reviewer after hand-off without the user choosing it for that batch.
 - Let a reviewer see the implementer's report or reasoning.
 - Fix a finding by changing the plan's Decisions, Scope, or ACs.
 - Run a third review round, mark the PR ready with a blocker open, or merge.
