@@ -2,6 +2,7 @@ package handlers
 
 import (
 	"github.com/Jake-Robins-Studios/provenencia/api/proto/engine"
+	"github.com/Jake-Robins-Studios/provenencia/core/citationformat"
 	"github.com/Jake-Robins-Studios/provenencia/core/database"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/evidencegraphs"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/files"
@@ -598,6 +599,9 @@ func sourceProto(s sources.Source) *engine.Source {
 	}
 	if key, ok := sources.DateSortKey(s); ok {
 		out.DateSortKey = &key
+	}
+	if s.DateMark != (valuemark.Mark{}) {
+		out.DateDisplayText = citationformat.DisplayBuiltin(citationformat.SourceDate, sources.CitationDate(s))
 	}
 	return out
 }

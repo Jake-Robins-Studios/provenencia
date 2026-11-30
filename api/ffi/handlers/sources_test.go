@@ -1516,6 +1516,30 @@ func TestSetSourceDate(t *testing.T) {
 			t.Fatalf("no mark %+v", resp.Source)
 		}
 	})
+	t.Run("a marked date comes back as a citation prints it", func(t *testing.T) {
+		t.Cleanup(func() { _ = catalogsession.CloseAll() })
+		dir, userID, id := newSource(t)
+		cases := []struct {
+			name string
+			date *engine.DateValueInput
+			mark *engine.ValueMark
+			want string
+		}{
+			{"supplied", pointDate(1880, 3, 12), &engine.ValueMark{Supplied: true}, "[12 March 1880]"},
+			{"unknown", nil, &engine.ValueMark{Unknown: true}, "n.d."},
+			{"plain date", pointDate(1880, 3, 12), nil, ""},
+			{"supplied with no date", nil, &engine.ValueMark{Supplied: true}, ""},
+		}
+		for _, c := range cases {
+			resp, err := set(t, dir, userID, id, c.date, c.mark)
+			if err != nil {
+				t.Fatalf("%s: %v", c.name, err)
+			}
+			if got := resp.Source.GetDateDisplayText(); got != c.want {
+				t.Fatalf("%s: DateDisplayText = %q, want %q", c.name, got, c.want)
+			}
+		}
+	})
 	t.Run("unknown source", func(t *testing.T) {
 		t.Cleanup(func() { _ = catalogsession.CloseAll() })
 		dir, userID, _ := newSource(t)

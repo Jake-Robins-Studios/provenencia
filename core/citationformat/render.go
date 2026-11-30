@@ -224,6 +224,16 @@ func Display(v Value) string {
 	return shown(v, v.UnknownText, v.Date != nil, datevalue.CitationLong, limit)
 }
 
+// DisplayBuiltin is Display for a built-in target: the unknown text comes from
+// the built-in's row ("n.d." for the Source date), so a caller sets none. A
+// target that is no built-in prints as Display does with v as given.
+func DisplayBuiltin(t Target, v Value) string {
+	if i, ok := builtinRow(t.Level, t.Builtin); ok && t.Builtin != "" {
+		v.UnknownText = builtins[i].UnknownText
+	}
+	return Display(v)
+}
+
 func dateStyle(o Option, form Form) datevalue.CitationStyle {
 	switch {
 	case o == OptionYear:

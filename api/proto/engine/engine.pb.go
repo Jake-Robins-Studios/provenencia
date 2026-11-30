@@ -2154,9 +2154,12 @@ type Source struct {
 	DateMark *ValueMark `protobuf:"bytes,17,opt,name=date_mark,json=dateMark,proto3" json:"date_mark,omitempty"`
 	// When the Source was made (RFC3339 UTC, from its create audit transaction);
 	// empty when unknown.
-	CreatedAt     string `protobuf:"bytes,18,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	CreatedAt string `protobuf:"bytes,18,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
+	// The date as a citation prints it when it has a mark ("n.d.",
+	// "[12 March 1880]"); empty for no mark.
+	DateDisplayText string `protobuf:"bytes,19,opt,name=date_display_text,json=dateDisplayText,proto3" json:"date_display_text,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
 }
 
 func (x *Source) Reset() {
@@ -2311,6 +2314,13 @@ func (x *Source) GetDateMark() *ValueMark {
 func (x *Source) GetCreatedAt() string {
 	if x != nil {
 		return x.CreatedAt
+	}
+	return ""
+}
+
+func (x *Source) GetDateDisplayText() string {
+	if x != nil {
+		return x.DateDisplayText
 	}
 	return ""
 }
@@ -23527,7 +23537,7 @@ const file_engine_proto_rawDesc = "" +
 	"\x0eupdated_by_ref\x18\a \x01(\tR\fupdatedByRef\x12\x12\n" +
 	"\x04uuid\x18\b \x01(\tR\x04uuid\"V\n" +
 	"\x16GetProjectInfoResponse\x12<\n" +
-	"\aproject\x18\x01 \x01(\v2\".provenencia.engine.v1.ProjectInfoR\aproject\"\xd5\x05\n" +
+	"\aproject\x18\x01 \x01(\v2\".provenencia.engine.v1.ProjectInfoR\aproject\"\x81\x06\n" +
 	"\x06Source\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x10\n" +
 	"\x03ref\x18\x02 \x01(\tR\x03ref\x12$\n" +
@@ -23550,7 +23560,8 @@ const file_engine_proto_rawDesc = "" +
 	"\tis_public\x18\x10 \x01(\bR\bisPublic\x12=\n" +
 	"\tdate_mark\x18\x11 \x01(\v2 .provenencia.engine.v1.ValueMarkR\bdateMark\x12\x1d\n" +
 	"\n" +
-	"created_at\x18\x12 \x01(\tR\tcreatedAtB\x10\n" +
+	"created_at\x18\x12 \x01(\tR\tcreatedAt\x12*\n" +
+	"\x11date_display_text\x18\x13 \x01(\tR\x0fdateDisplayTextB\x10\n" +
 	"\x0e_date_sort_key\"\x9c\x01\n" +
 	"\n" +
 	"SourceNote\x12\x0e\n" +
