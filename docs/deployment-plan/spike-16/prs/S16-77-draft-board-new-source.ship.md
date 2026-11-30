@@ -16,7 +16,7 @@ Reviewers: CON, MNT, UX, SEC+PRF. Skipped: none. (UX routed by the regenerated `
 | MNT-1 | MNT | minor | `Overlay` stays exported beside the one entry point `OverlayTx` | Fix now → F-2 | verified: `rg "Overlay\(" core api` finds only `OverlayTx` (`sourcemetadata.go:456`) outside tests; supersedes the plan's Current-state "Reused as is" for the name only |
 | MNT-2 | MNT | minor | "the board the sheet read" subtest hand-rolls a weaker copy of `workspaceKeys` | Fix now → F-3 | same-pass cleanup; the local `key` drops `SortOrder` and `Suggested` |
 | UX-note | UX | — | S16-75's board-load failure would show the save-refusal text for `sourcemetadata.invalid` | Later PR | written into the S16-75 map scope entry (**Ships**, load-failure copy) |
-| SEC-note | SEC | — | `datevalue.CitationDisplay` has no fuzz target; this PR is its first unvalidated-date path | Follow-up | random probe 6M inputs, 0 panics; dispatch recovers; ask the user where it goes |
+| SEC-note | SEC | — | `datevalue.CitationDisplay` has no fuzz target; this PR is its first unvalidated-date path | Follow-up → dropped (user, 2026-11-29) | random probe 6M inputs, 0 panics; `printedParts` drops a month outside 1–12 before the only index; dispatch recovers; the form checks dates and the copy write validates, so only an out-of-app caller sends an odd one (rule from S15-05) |
 
 UX: no findings. SEC+PRF: no findings (new-Source read measured 0.86 ms at 60 values; linear in the board).
 
@@ -51,7 +51,7 @@ Orchestrator read of the fix commits (no round 2: minors only):
 - MNT-2 **Resolved**: `keysOf` split out; the subtest compares full `wsKey` (sort order, suggested); local `key` struct gone.
 
 ## Result
-Gate PASS · CI pending at ready · open: none · follow-ups: SEC-note (fuzz target for `datevalue.CitationDisplay`, home asked of the user) · later PR: UX-note → S16-75 map scope entry · to user: —
+Gate PASS · CI green · open: none · follow-ups: none (SEC-note dropped by the user) · later PR: UX-note → S16-75 map scope entry · to user: —
 
 ## Cost
 Plan: 6,132 words (check-plan-docs info line).
