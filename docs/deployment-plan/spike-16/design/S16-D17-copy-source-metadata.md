@@ -144,7 +144,7 @@ What stays: the Source fields and Clear date; the Credibility tick and its absen
 
 ## 5. Suggested frames
 
-Draw over the Source page at Regular (pane 1102 × 900), the page dimmed behind the dialog; frame 1 also at Wide (pane 2296 × 1440). The original is "Medicine Hat News, 4 Jun 1912, p. 3", type Newspaper item, dated 4 Jun 1912, with Published in "Medicine Hat News", Page "3" and Column "2" saved, Publication place dismissed, a credibility grade and two Artifacts. Newspaper item suggests Published in (needed), Publication place, Page and Column; Book suggests Author and Publisher (both needed), Editor, Edition, Volume, Series, Publication place and Page.
+Draw over the Source page at Regular (pane 1102 × 900), the page dimmed behind the dialog; frame 1 also at Wide (pane 2296 × 1440). The original is "Medicine Hat News, 4 Jun 1912, p. 3", type Newspaper item, dated 4 Jun 1912, with Published in "Medicine Hat News", Page "3" and Column "2" saved, Publication place dismissed, a credibility grade and two Artifacts. Newspaper item suggests Published in (needed), Publication place, Page and Column; Book suggests Author (needed), Publisher, Editor, Edition, Volume, Series, Publication place and Page.
 
 | Frame | Requirement | What it shows |
 | --- | --- | --- |
@@ -152,7 +152,7 @@ Draw over the Source page at Regular (pane 1102 × 900), the page dimmed behind 
 | 2 | CM-6 | On open, the board still reading: the fields filled, the Metadata field showing "Reading the original's metadata", Copy disabled |
 | 3 | CM-3 | Page in edit, "7" typed |
 | 4 | CM-4 | After frame 3's Return: Page "7"; Column cleared (back to an empty suggestion); Add field used to add Edition "Evening" |
-| 5 | CM-5 | Type changed to Book: Published in, Page and Edition stay as saved rows in their order (Published in no longer marked needed); the empty suggestions are Book's, Author and Publisher marked needed; Column is gone (Book does not suggest it and it holds no value); Publication place stays dismissed |
+| 5 | CM-5 | Type changed to Book: Published in, Page and Edition stay as saved rows in their order (Published in no longer marked needed); the empty suggestions are Book's, Author marked needed; Column is gone (Book does not suggest it and it holds no value); Publication place stays dismissed |
 | 6 | CM-5 | The moment of frame 5's read: the old rows shown, not editable |
 | 7 | CM-7 | The read after a type change failed: the retry Callout in the board's place, Copy disabled |
 | 8 | CM-8 | Copy with "Ev" typed in Author and not confirmed: the danger Callout at the top, the body scrolled to it |
