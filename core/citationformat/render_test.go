@@ -250,6 +250,15 @@ func TestDisplay(t *testing.T) {
 			t.Fatalf("len = %d, want %d of b", len(got), limit)
 		}
 	})
+	t.Run("a long date phrase is cut to the board limit", func(t *testing.T) {
+		phrase := strings.Repeat("c", datevalue.MaxPhraseBytes)
+		for _, m := range []valuemark.Mark{{}, supplied} {
+			got := citationformat.Display(citationformat.Value{Date: datevaluetest.Phrase(phrase), Mark: m})
+			if len(got) > limit || !utf8.ValidString(got) {
+				t.Fatalf("mark %+v: len = %d, want <= %d", m, len(got), limit)
+			}
+		}
+	})
 	t.Run("long supplied text keeps its brackets and its characters", func(t *testing.T) {
 		got := citationformat.Display(citationformat.Value{Text: strings.Repeat("é", limit), Mark: supplied})
 		if len(got) > limit || !utf8.ValidString(got) || !strings.HasPrefix(got, "[é") || !strings.HasSuffix(got, "é]") {
