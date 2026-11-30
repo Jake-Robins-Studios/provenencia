@@ -39,7 +39,7 @@ docs/deployment-plan/spike-N/
 
 | Status | Means |
 | --- | --- |
-| `Scoped` | In the map with a scope entry. No plan yet. A row whose **Plan** column says `quick-pr` needs none: it goes straight to [`quick-pr`](../../.agents/skills/quick-pr/SKILL.md) |
+| `Scoped` | In the map with a scope entry. No plan yet. A row whose **Plan** column says `quick-pr` needs none: it goes straight to [`quick-pr`](../../.agents/skills/quick-pr/SKILL.md), and its ID ends in `Q` (`S17-01Q`) |
 | `Blocked — on …` | A dependency, a board, or a re-plan is outstanding |
 | `Planned` | The plan passed the `plan-pr` gate and `review-plan`. An agent can implement it |
 | `In progress` | `ship-pr` is running: a branch or draft PR is open |

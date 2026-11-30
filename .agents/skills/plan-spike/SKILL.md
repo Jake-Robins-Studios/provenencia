@@ -137,10 +137,18 @@ that lets a reviewer see it work, so the reviewer can open the app and check it
 by hand. This is a preference, not a law: backend-only PRs are fine when they
 are the natural shape of the work.
 
+**Cut by feature, not by stack.** There is no rule that a PR holds only Go or
+only Swift, and no PR is split along that line for its own sake. Each PR should
+leave a small unit of value the user can test and use in the app. The bias is
+strong but it is a bias: when a piece truly cannot be shown yet, it ships
+without a view and says why.
+
 The shape to avoid is a feature cut **horizontally**: several prep PRs that
 build the engine, then one large brief and one large UI PR that shows
 everything at once. The prep PRs land untested by eye, their mistakes show up
-only in the last PR, and the last brief is too big to review well.
+only in the last PR, and the last brief is too big to review well. By then the
+user has to trace a mistake back through PRs that landed ten PRs ago (user,
+2026-11-30).
 
 - **Thin the feature, not the stack.** When a vertical PR is too big, split it
   into thinner features, each still end to end: read before edit, one field
@@ -193,7 +201,8 @@ Split rules:
   map also changes names it in **Depends on**, in both maps.
 - **Mark the quick ones.** A PR that passes the fit list in [`quick-pr`](../quick-pr/SKILL.md#fits-a-quick-pr)
   (one behavior, about 40 lines of non-test code, no schema, FFI, new package
-  or chrome) gets `quick-pr` in its **Plan** column. It skips `plan-pr` and
+  or chrome) gets `quick-pr` in its **Plan** column and a `Q` on its ID
+  (`S17-01Q`, IDs below). It skips `plan-pr` and
   `ship-pr`; its scope entry is still written, and states the wrong result and
   where it comes from. Do not merge a quick fix into a planned PR to save a
   row: it then pays for a plan it did not need. A PR you are unsure about is
@@ -206,6 +215,12 @@ IDs:
 
 - PRs are `S{N}-NN`, numbered in the order they were cut, never reused. Gaps are
   fine. A later PR does not renumber earlier ones.
+- A quick PR (`quick-pr` in its **Plan** column) adds `Q`: `S17-01Q`. The `Q`
+  is a mark on the same number sequence, not a second one: `S17-01` and
+  `S17-01Q` are never both used. It tells the reader at a glance that the PR has
+  no plan and ships through `quick-pr`. When a quick PR escalates to `plan-pr`,
+  drop the `Q` (`S17-01Q` becomes `S17-01`) everywhere the map names it; when
+  `plan-pr` turns a planned row quick, add one.
 - Briefs are `S{N}-D{n}`, the same way.
 - `S{N}-99` is spike close (dogfood pass, `archive-docs`).
 
@@ -245,6 +260,7 @@ spike.
 - [ ] Every PR has a one-line scope, a Check, Depends on, and a brief or "—"
 - [ ] Every PR that adds chrome names a brief for each view it touches
 - [ ] Feature work is cut vertically where it can be: no run of prep PRs ending in one large brief and UI PR that shows the whole feature at once
+- [ ] PRs are cut by feature, not by stack: no Go-only run followed by a Swift-only run for the same feature; each PR that can leave something to test in the app does
 - [ ] No PR fails the split rules; the largest PR could be planned in about 10 steps
 - [ ] Every Not-this-PR line and every refused idea has a home
 - [ ] Working rules hold every decision a scope entry relies on; no open question is written as a rule
@@ -253,7 +269,7 @@ spike.
 - [ ] The map has a **Scale** line, and each scope entry that adds a write or a list says its fan-out at that scale
 - [ ] Each PR that renames, re-keys or retires a pattern names the docs and skills it updates
 - [ ] No PR leaves a multi-write action or a rule the other layer owns in the client
-- [ ] Every PR that passes the quick-pr fit list says `quick-pr` in its Plan column, and no `quick-pr` row fails it
+- [ ] Every PR that passes the quick-pr fit list says `quick-pr` in its Plan column and has a `Q` ID (`S#-NNQ`), and no `quick-pr` row fails it
 ```
 
 Then run the **map review** in [`review-plan`](../review-plan/SKILL.md): a

@@ -29,6 +29,7 @@ add-design-brief:
   - header fields present
   - **Implements later as** names exactly one PR (one brief, one PR)
   - the Paste block matches add-design-brief word for word
+  - the Distill block matches add-design-brief word for word and closes the brief
   - the UI building-block inventory exists, its Status words are known,
     and its Home paths exist
 
@@ -311,6 +312,15 @@ def check_brief(report: Report, text: str, path: Path) -> None:
     m = re.search(r"## Paste block\s*```markdown\n(.*?)\n```", skill, re.DOTALL)
     if m and normalize(m.group(1)) not in normalize(text):
         report.error(0, "Paste block differs from .agents/skills/add-design-brief/SKILL.md; copy it verbatim")
+
+    m = re.search(r"## Distill block.*?```markdown\n(.*?)\n```", skill, re.DOTALL)
+    if m:
+        block = normalize(m.group(1))
+        body = normalize(text)
+        if block not in body:
+            report.error(0, "Distill block missing or differs from .agents/skills/add-design-brief/SKILL.md; copy it verbatim as the brief's last section")
+        elif body[body.index(block) + len(block):].strip(" -"):
+            report.error(0, "Distill block is not the brief's last section (add-design-brief, Brief shape)")
 
     inv = next((i for i, l in enumerate(lines) if "UI building-block inventory" in l and l.startswith("#")), None)
     if inv is None:

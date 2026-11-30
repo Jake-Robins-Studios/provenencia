@@ -78,7 +78,9 @@ Stop and tell the user instead of planning when:
 
 - The PR passes the fit list in [`quick-pr`](../quick-pr/SKILL.md#fits-a-quick-pr). A plan, its review and
   the full ship loop cost more than the fix. Recommend `quick-pr`, and when the
-  PR has a map row, set its **Plan** column to `quick-pr` once the user agrees.
+  PR has a map row, set its **Plan** column to `quick-pr` and add `Q` to its ID
+  (`S17-04` becomes `S17-04Q`, [`plan-spike`](../plan-spike/SKILL.md) IDs) once
+  the user agrees.
   Check this before step 4, not after: the research that would show it is
   quick is the start of the fix itself.
 - A **Depends on** PR has not landed. Planning against code that does not exist

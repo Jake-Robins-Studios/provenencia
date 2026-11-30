@@ -97,7 +97,7 @@ table-driven Go tests, `add-swift-test` for Swift tests).
 
 `git fetch origin main`, then `git switch -c quick/<slug> origin/main`. When the
 session names a branch, use that one instead. If a map row named this PR, the
-slug is the row's (`s16-41-<slug>`).
+slug is the row's, `Q` included (`s17-01q-<slug>`).
 
 ### 3. Red
 
@@ -190,7 +190,7 @@ Each finding gets one decision. Write the table in the PR body.
 | **Follow-up** | A problem in code this PR does not add, change, or make worse. A cleanup of copies this PR does not touch. Listed in the PR body; ask the user where each goes before you finish |
 | **Rejected** | Refuted by the code or a test. One line of evidence |
 | **To user** | A product call, or a finding that contradicts a working rule but looks right |
-| **Escalate** | The right fix breaks the fit list: a shared helper across packages, a migration, an FFI change, a second view. Stop; take the finding and the failing test to the user and recommend `plan-pr` |
+| **Escalate** | The right fix breaks the fit list: a shared helper across packages, a migration, an FFI change, a second view. Stop; take the finding and the failing test to the user and recommend `plan-pr`. A map row that escalates drops its `Q` (`S17-01Q` becomes `S17-01`) |
 
 Nits are listed in one line each and not fixed.
 
@@ -211,7 +211,7 @@ Not fixed after one more try → stop and take it to the user.
 1. `git fetch origin`; if `origin/main` moved, merge it and run the gate again.
 2. Update the PR body (template below). Push.
 3. If a map row named this PR, set its Status to `Landed #N` and add the
-   `completed.md` paragraph in one commit, "Record S#-NN as landed in pull
+   `completed.md` paragraph in one commit, "Record S#-NNQ as landed in pull
    request N.", as `implement-pr` step 8 does. An ad-hoc quick PR (no map row)
    changes no planning docs.
 4. Mark the PR ready (`gh pr ready <n>`), so CI runs, and watch the checks. A red
