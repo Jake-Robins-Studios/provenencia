@@ -1,7 +1,7 @@
 # Review — S16-75 Copy Source edits each metadata value
 
-**Verdict:** round 1: Fits with changes — Not ready (the board is not agreed). Round 2: see below
-**Rounds:** 1 so far. **Reviewers:** maintainability (opus), executability (sonnet). Documents: the plan and the S16-D17 brief
+**Verdict:** Fits with changes — Ready with changes; every blocker Fixed except the undrawn board (To user). Two rounds, the cap
+**Rounds:** 2. **Reviewers:** maintainability (opus), executability (sonnet). Documents: the plan and the S16-D17 brief
 
 ## To user
 - Agree the S16-D17 board, and say how it reaches the implementer. Recommendation: the Artifact link with frame names, as S16-74's **Board** line, and §6 describing each frame in words.
@@ -74,10 +74,44 @@ Book's full and list formats put `{meta.publisher}` inside an optional group (`c
 ### M-10 · minor · Written twice; a review ID
 **Answer:** Fixed — Precedent points at D-9; D-10 points at Strings; D-11 no longer repeats Codebase fit; D-8 states the rule instead of the review ID.
 
+## Round 2
+
+### X-1 · blocker · STEP-2 breaks the test build
+**Answer:** Fixed — STEP-2's Files include `SourceCopyModelTests.swift`; its `copySourceCalls.last` readers go through `.fields`; Codebase fit corrected.
+
+### X-2 · major · No rule for a failed row re-read
+**Answer:** Fixed by M-11's shape — D-5's `rowsState` goes `failed` when a current read throws while `due`; T-7 and T-11 pin it.
+
+### X-3 · major · T-3 fixture and refused value open
+**Answer:** Fixed — T-3 names the fixture (`copySourceFixture` + `SetMetadata` of `page` and `url`), the draft, and the refused value (`url` "not a link" → `sourcemetadata.ErrInvalid`, `normalizeValue`). Brief CM-8's example changed to a URL (no date data type exists).
+
+### X-4 · major · `DraftMetadataBoardField` shape half specified
+**Answer:** Fixed — D-10: `board: MetadataBoardModel?`, defaults for the other sheets, not `compact`, the field's own prefix and ids.
+
+### X-5 · minor · Two loose paths
+**Answer:** Fixed — full paths for `Localizable.xcstrings` and `completed.md`.
+
+### X-6 · minor · Cancelled opening task unguarded
+**Answer:** Fixed — D-6: the task returns without touching `phase` when cancelled.
+
+### X-7 · minor · `isDirty` composition
+**Answer:** Fixed — D-9 states the expression.
+
+### M-11 · blocker · `rereadRows` can finish before its rows arrive
+**Answer:** Fixed — D-5: `rowsState` (`idle`, `due`, `failed`) set in the apply step, `currentReply`'s failure, `set`'s re-read condition and refusal path, and `markSaved`; `onRowsReplaced` resets the buffers when the rows land; D-8 reads the host's rows state for `isReadingBoard` and the failure, and `BoardPhase` drops `rereading`. T-7, T-8 and T-12 add the held-save, refusal and failure cases.
+
+### M-12 · blocker · AC-2.1, AC-2.2 and manual check 3 contradict the engine
+A valued field stays a saved row under any type (`sourcemetadata.buildEntries`).
+**Answer:** Fixed — AC-2.1 starts from AC-1.2's edits (Column cleared) and states the valued case; AC-2.2 puts Column back too; manual check 3 clears Column first.
+
+Round 2 is the cap; the writer's fixes to M-11 and M-12 are not re-reviewed. The implementer's first check is T-7.
+
 ## Cost
-Plan: 5,594 words at round 1, 6,090 after the answers (check-plan-docs info line).
+Plan: 5,594 words at round 1, 6,090 after round 1's answers, 6,417 at the verdict (check-plan-docs info line).
 
 | Round | Reviewer | Model | Tokens |
 | --- | --- | --- | --- |
 | 1 | maintainability | opus | 200k |
 | 1 | executability | sonnet | 129k |
+| 2 | maintainability | opus | 117k |
+| 2 | executability | sonnet | 121k |
