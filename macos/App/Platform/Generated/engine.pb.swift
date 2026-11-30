@@ -1770,6 +1770,12 @@ public nonisolated struct Provenencia_Engine_V1_MetadataWorkspaceEntry: @uncheck
     set {_uniqueStorage()._displayText = newValue}
   }
 
+  /// the source list reads this field from the Source, which has no value, and this owner has one
+  public var listBelow: Bool {
+    get {_storage._listBelow}
+    set {_uniqueStorage()._listBelow = newValue}
+  }
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
@@ -11345,7 +11351,7 @@ nonisolated extension Provenencia_Engine_V1_MetadataField: SwiftProtobuf.Message
 
 nonisolated extension Provenencia_Engine_V1_MetadataWorkspaceEntry: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".MetadataWorkspaceEntry"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}field\0\u{3}value_text\0\u{4}\u{2}has_value\0\u{1}suggested\0\u{3}sort_order\0\u{4}\u{3}open_href\0\u{1}mark\0\u{1}requirement\0\u{1}inherited\0\u{3}stays_without_value\0\u{3}display_text\0\u{b}date_value_id\0\u{b}date\0\u{b}date_summary\0\u{c}\u{3}\u{1}\u{c}\u{8}\u{1}\u{c}\u{7}\u{1}")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}field\0\u{3}value_text\0\u{4}\u{2}has_value\0\u{1}suggested\0\u{3}sort_order\0\u{4}\u{3}open_href\0\u{1}mark\0\u{1}requirement\0\u{1}inherited\0\u{3}stays_without_value\0\u{3}display_text\0\u{3}list_below\0\u{b}date_value_id\0\u{b}date\0\u{b}date_summary\0\u{c}\u{3}\u{1}\u{c}\u{8}\u{1}\u{c}\u{7}\u{1}")
 
   fileprivate class _StorageClass {
     var _field: Provenencia_Engine_V1_MetadataField? = nil
@@ -11359,6 +11365,7 @@ nonisolated extension Provenencia_Engine_V1_MetadataWorkspaceEntry: SwiftProtobu
     var _inherited: Provenencia_Engine_V1_InheritedMetadataValue? = nil
     var _staysWithoutValue: Bool = false
     var _displayText: String = String()
+    var _listBelow: Bool = false
 
       // This property is used as the initial default value for new instances of the type.
       // The type itself is protecting the reference to its storage via CoW semantics.
@@ -11380,6 +11387,7 @@ nonisolated extension Provenencia_Engine_V1_MetadataWorkspaceEntry: SwiftProtobu
       _inherited = source._inherited
       _staysWithoutValue = source._staysWithoutValue
       _displayText = source._displayText
+      _listBelow = source._listBelow
     }
   }
 
@@ -11409,6 +11417,7 @@ nonisolated extension Provenencia_Engine_V1_MetadataWorkspaceEntry: SwiftProtobu
         case 12: try { try decoder.decodeSingularMessageField(value: &_storage._inherited) }()
         case 13: try { try decoder.decodeSingularBoolField(value: &_storage._staysWithoutValue) }()
         case 14: try { try decoder.decodeSingularStringField(value: &_storage._displayText) }()
+        case 15: try { try decoder.decodeSingularBoolField(value: &_storage._listBelow) }()
         default: break
         }
       }
@@ -11454,6 +11463,9 @@ nonisolated extension Provenencia_Engine_V1_MetadataWorkspaceEntry: SwiftProtobu
       if !_storage._displayText.isEmpty {
         try visitor.visitSingularStringField(value: _storage._displayText, fieldNumber: 14)
       }
+      if _storage._listBelow != false {
+        try visitor.visitSingularBoolField(value: _storage._listBelow, fieldNumber: 15)
+      }
     }
     try unknownFields.traverse(visitor: &visitor)
   }
@@ -11474,6 +11486,7 @@ nonisolated extension Provenencia_Engine_V1_MetadataWorkspaceEntry: SwiftProtobu
         if _storage._inherited != rhs_storage._inherited {return false}
         if _storage._staysWithoutValue != rhs_storage._staysWithoutValue {return false}
         if _storage._displayText != rhs_storage._displayText {return false}
+        if _storage._listBelow != rhs_storage._listBelow {return false}
         return true
       }
       if !storagesAreEqual {return false}

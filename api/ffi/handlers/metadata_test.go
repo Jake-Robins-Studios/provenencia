@@ -803,6 +803,27 @@ func TestMetadataBoardAncestors(t *testing.T) {
 // TestMetadataBoardInherited: the boards below a Source carry the Source's values
 // as inherited, printed as a citation prints them; the Source's own board
 // carries none.
+func TestMetadataBoardListBelow(t *testing.T) {
+	m := newMetadataOwners(t)
+	var ws engine.GetSourceWorkspaceResponse
+	mustRPC(t, GetSourceWorkspace, &engine.GetSourceWorkspaceRequest{ProjectDir: m.dir, SourceId: m.sourceID}, &ws)
+	setFormats(t, m.dir, m.userID, ws.GetSource().GetSourceTypeId(), &engine.CitationFormats{List: "{meta.line}."})
+	set := func(owner *engine.MetadataOwner) {
+		t.Helper()
+		mustRPC(t, SetMetadata, &engine.SetMetadataRequest{
+			ProjectDir: m.dir, UserId: m.userID, Owner: owner, FieldId: m.extra, ValueText: "14",
+		}, &engine.SetMetadataResponse{})
+	}
+	set(m.artifact)
+	if e := metadataByField(boardEntries(t, m.dir, m.artifact), m.extra); !e.GetListBelow() {
+		t.Fatalf("Artifact Line = %+v, want list_below", e)
+	}
+	set(sourceOwnerProto(m.sourceID))
+	if e := metadataByField(boardEntries(t, m.dir, m.artifact), m.extra); e.GetListBelow() {
+		t.Fatalf("Artifact Line = %+v, want no list_below once the Source holds it", e)
+	}
+}
+
 func TestMetadataBoardInherited(t *testing.T) {
 	m := newMetadataOwners(t)
 	source := sourceOwnerProto(m.sourceID)
