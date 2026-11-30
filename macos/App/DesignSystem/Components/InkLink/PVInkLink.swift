@@ -2,8 +2,10 @@ import SwiftUI
 
 /// A link that keeps the page's ink: body-sm type in primary (or secondary) ink,
 /// underlined at 35%, link ink on hover and press. It wraps, never truncates, and
-/// Return activates it as Space does; its caller names it for VoiceOver and tests. A record's citation line and a Source's title
-/// are its callers. Its label sets no ink of its own: a plain `Text`, or a
+/// Return activates it as Space does. A host hands it focus through `focus:` (Tab claim, Return,
+/// and inside a kit sheet Return taken from Confirm and Done); it stays a Tab stop only with Full
+/// Keyboard Access. Its caller names it for VoiceOver and tests and sets identifiers. A record's
+/// citation line and a Source's title are its callers. Its label sets no ink of its own: a plain `Text`, or a
 /// `PVTitleText` in `.rowLink`, takes the link's ink and font. Content-agnostic.
 struct PVInkLink<Label: View>: View {
     enum Ink {
@@ -19,18 +21,23 @@ struct PVInkLink<Label: View>: View {
     }
 
     let ink: Ink
+    var focus: PVFieldFocus?
     let action: () -> Void
     @ViewBuilder var label: () -> Label
 
     var body: some View {
-        Button(action: action) {
+        let link = Button(action: action) {
             label()
                 .multilineTextAlignment(.leading)
                 .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: .infinity, alignment: .leading)
         }
         .buttonStyle(PVInkLinkStyle(ink: ink.color))
-        .pvActivatesOnReturn(when: true, action)
+        if let focus {
+            link.pvFieldFocus(focus, returnAction: action, alwaysFocusable: false)
+        } else {
+            link.pvActivatesOnReturn(when: true, action)
+        }
     }
 }
 
