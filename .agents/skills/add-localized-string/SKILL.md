@@ -157,6 +157,7 @@ A format's argument is **data** (a name, a title, a count) or a **complete noun 
 - Put user-facing string literals in views/models (except non-copy data: names, paths, IDs)
 - Use bare `Text("—")` / `Text("/")` / `Text("\(n)")` for glyphs, brand, **or numbers** — always `Text(verbatim:)` so String Catalog extraction does not rewrite `Localizable.xcstrings` on every build
 - Use `TextField("", …)` or `Picker("", …)` for unlabeled controls — use the `label: { EmptyView() }` / title-less `TextField(text:prompt:)` forms instead (empty string extracts as catalog key `""`)
+- Give a `LocalizedStringResource` or `LocalizedStringKey` parameter or property an empty-string default (`= ""`) — it extracts as catalog key `""` on every build, like `TextField("")`; make it optional (`= nil`) or group the copy in an optional value the view draws only when set
 - Pass string interpolations into `Text` / `accessibilityValue` as `LocalizedStringKey` (extracts `%@` / `%lld`) — use `Text(verbatim: "\(…)")`
 - Commit a dirty `Localizable.xcstrings` after a local build without running `python3 scripts/check-localizable-xcstrings.py`
 - Add SwiftGen or a localization Run Script

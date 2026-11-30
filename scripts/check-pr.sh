@@ -28,6 +28,9 @@
 #                 incremental build recompiles them and prints their warnings.
 #   swift-warnings  no Swift compiler warning in xcode-test's build output. main
 #                 builds with none, so any warning here is the branch's.
+#   localizable-built  the strings lint again, after xcode-test's build: Xcode's
+#                 string extraction rewrites Localizable.xcstrings while it builds,
+#                 so a key it adds (an empty "" from a `= ""` default) shows only now.
 #
 # Exit 0 only when every check passes. Logs for a failed check are printed;
 # all logs stay in the directory named on the last line.
@@ -125,6 +128,7 @@ run patterns    python3 scripts/check-patterns.py --base "$base"
 if [[ "$(uname -s)" == "Darwin" ]]; then
   run xcode-test xcode_test
   run swift-warnings swift_warnings
+  run localizable-built python3 scripts/check-localizable-xcstrings.py
 else
   skip xcode-test "not macOS"
   skip swift-warnings "not macOS"
