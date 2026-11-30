@@ -244,21 +244,33 @@ implementer needs stays, however long.
   public, and what a test asserts. A local detail that follows from a named
   precedent is "as `NameDisplay { text, styled }` does", not a re-description
   of it.
+- **A Decision is about 30 words.** The choice and the constraint that binds
+  it, in a sentence or two. Where the choice is a spike working rule, a
+  skill's rule or a named precedent in the code, the cell is a link to it
+  ("Working rule (Batch 8) one write", "as `SourceMoveDialog` does"), not a
+  restatement. Across Spikes 15–16 the median Decision cell was 51 words and
+  Decisions were the largest section of every plan.
 - **Why and Rejected are one clause each.** Rejected is "—" when there was no
   real alternative.
 - **Current state is `path` + symbol + what is wrong for this PR.** Do not
   paraphrase what the code does line by line; the implementer reads it.
 - **Tables over paragraphs** where rows share a shape.
 
-`python3 scripts/check-plan-docs.py <plan>` prints an info line with the
-plan's word count and largest sections. It is not a limit. A section far
-larger than its neighbors is where to look for a second copy.
+**Word budget: about 4,500 words.** `python3 scripts/check-plan-docs.py <plan>`
+prints an info line with the plan's word count and largest sections, and warns
+above 5,500. Over the budget, trim first: a section far larger than its
+neighbors is where to look for a second copy, and Decisions and Design are
+where most of the words go. Split the PR ([Size](#size)) only if it is still
+over once trimmed. The budget is a cost: the implementer's tokens track the
+plan's length (across Spikes 15–16, about 150k under 5,000 words and 270–500k
+over 6,400), and every reviewer and both plan-review rounds read it again.
 
 ### Size
 
 One PR is one behavior a reviewer can check. A plan has reached the limit when:
 
 - Steps go past about **10**, or
+- it is still over the word budget once trimmed, or
 - it changes **more than one view** plus that view's engine path, or
 - it needs **two migrations**.
 
@@ -294,6 +306,7 @@ Do not mark a plan `Planned` until each line is true. Fix the plan, not the gate
 - [ ] A budget the PR sets or leans on is measured at the map's Scale, not only on a smaller fixture
 - [ ] The DoD carries the sweep line; a PR that changes what an action covers lists its old-scope copy under Strings
 - [ ] Write it once: no fact stated in two sections, no review IDs or draft history
+- [ ] Within the word budget (about 4,500; check-plan-docs warns above 5,500), or the user agreed to the overage
 - [ ] python3 scripts/check-plan-docs.py <plan> reports no errors
 ```
 

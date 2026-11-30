@@ -79,6 +79,17 @@ keeps the loop from running until it agrees with itself.
 The writer does not give in to a finding it can refute, and does not refute one
 it cannot. A product question is never settled between agents.
 
+**An answer replaces text; it does not add it.** Fixing a finding rewrites the
+passage the finding is about, so the plan says the right thing once. The
+reasoning, the reviewer's question and what changed stay in the review log,
+not in the plan. Do not add a Decision, a note or a Risks row to show that a
+finding was heard. A finding that needs new content (a missing path, a
+missing test) adds only that, within [`plan-pr`](../plan-pr/SKILL.md) "Write
+it once". Across Spikes 15–16 the answers grew plans by 10–20% a review (one
+went from 7,710 to 9,085 words). If the plan has grown by more than 10% since
+round 1 when the verdict is due, trim it back before marking it `Planned`, and
+say so in the Cost line.
+
 **Floors.** These keep a real finding from being answered away. That is the
 most common reason an app-health audit later finds what a plan review already
 saw: S12-13's review rated a Swift copy of an engine rule minor and logged it,
