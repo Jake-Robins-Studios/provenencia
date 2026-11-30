@@ -1,6 +1,6 @@
 # S15-66 — review log
 
-Plan: [`S15-66-list-below-hint.md`](S15-66-list-below-hint.md). Brief: [`../design/S15-D35-list-below-hint.md`](../design/S15-D35-list-below-hint.md).
+Plan: [`S15-66-list-below-hint.md`](S15-66-list-below-hint.md). Brief: [`../design/archive/S15-D35-list-below-hint.md`](../design/archive/S15-D35-list-below-hint.md).
 
 Product calls before review (user, 2026-11-30): no Move to Source, a hint only; the hint covers every field the list form reads, needed or used.
 
