@@ -1584,6 +1584,9 @@ struct CatalogMetadataEntry: Sendable, Equatable, Identifiable {
     var displayText: String = ""
     /// What the citation formats ask of this field; nil when none reads it.
     var requirement: CatalogCitationRequirement? = nil
+    /// The source list citation format reads this field from the Source, which has no value for it,
+    /// and this owner has one (`sourcemetadata.WorkspaceEntry.ListBelow`). Never set on a Source's board.
+    var listBelow: Bool = false
 
     /// `openHref` as a URL, or nil when Go computed no link.
     var openURL: URL? {

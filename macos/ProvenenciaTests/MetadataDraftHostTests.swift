@@ -529,6 +529,20 @@ struct MetadataDraftHostTests {
     }
 
     /// T-3: a re-read brings the engine's settled mark, printed form and link onto the draft's row.
+    @Test func aReReadCopiesTheListFlag() async throws {
+        let probe = AnnotateProbe(reply: { _, _ in [] })
+        let host = MetadataDraftHost(entries: [catalogMetadataEntry(provider, suggested: true, order: 0)], fields: [provider])
+        host.annotate = { try await probe.annotate($0) }
+
+        probe.reply = { _, _ in [catalogMetadataEntry(self.provider, "Kansas", suggested: true, listBelow: true)] }
+        _ = try await host.set(fieldID: "provider", valueText: "Kansas", mark: nil)
+        #expect(host.entries.first { $0.field.id == "provider" }?.listBelow == true)
+
+        probe.reply = { _, _ in [catalogMetadataEntry(self.provider, suggested: true, listBelow: false)] }
+        _ = try await host.clear(fieldID: "provider")
+        #expect(host.entries.first { $0.field.id == "provider" }?.listBelow == false)
+    }
+
     @Test func aReReadCopiesWhatTheEngineSettles() async throws {
         let ownRow = { (value: String, mark: CatalogValueMark?, display: String, href: String) -> CatalogMetadataEntry in
             var row = catalogMetadataEntry(self.provider, value, suggested: true, mark: mark, displayText: display)

@@ -6507,6 +6507,12 @@ enum L10n {
             ), level, value)
         }
 
+        static let metadataListBelow = LocalizedStringResource(
+            "sources.page.metadataListBelow",
+            defaultValue: "This field cannot be read in the source list citation format. It probably belongs at the source level.",
+            comment: "Legend above the saved metadata rows below the Source, and the spoken hint of each row it marks: the source list never prints a value set below the Source, because it reads the field from the Source alone"
+        )
+
         static let metadataUnknownValue = LocalizedStringResource(
             "sources.page.metadataUnknownValue",
             defaultValue: "Unknown",
