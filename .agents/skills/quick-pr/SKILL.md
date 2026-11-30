@@ -247,11 +247,11 @@ Nits: …
 ```markdown
 **Quick PR ready for review:** <PR link>
 - ⚠️ Off a Mac only: **Run `scripts/check-pr.sh` on your Mac before merging.** CI does not run the Xcode tests, so they have not run on this PR.
-- Fixed: one sentence.
-- Test: the test name, red then green.
-- Review: findings fixed / follow-up / rejected; verdict.
-- Needs you: To user items and follow-ups with a suggested home. "Nothing."
-- Build: on your Mac, when the fix touches `macos/` or the gate ran off a Mac.
+- Fixed: one plain sentence on what the researcher sees now. No IDs.
+- Manual check: one or two bullets, plain language; the build command when the fix touches `macos/`.
+- Needs you: only when there is something (To user items, follow-ups with a suggested home).
+
+The test, the review's findings and the verdict are in the PR body; leave them out of the report.
 ```
 
 ## Never

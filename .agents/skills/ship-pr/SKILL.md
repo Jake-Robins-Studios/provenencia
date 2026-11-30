@@ -46,6 +46,21 @@ Skills the other roles load: [`implement-pr`](../implement-pr/SKILL.md),
 Start each implementer and reviewer as a new agent. Do not continue an earlier
 reviewer into round 2; a reviewer that saw round 1 defends it.
 
+## Quiet in chat
+
+The user does not read the loop as it runs; they read the hand-off report. So
+the details go in the ship log, not the chat:
+
+- **Between steps, one line in chat**, e.g. "Round 1 review: 4 reviewers, 7
+  findings, 5 to fix." No findings, triage tables, fix plans or reports pasted
+  into the chat; they are written once, in the ship log.
+- **Write the ship log in few edits**: one per round entry, not one per row.
+  Every edit shows in the chat.
+- **Keep dispatch messages to pointers.** An agent gets the paths and the
+  round (as the steps below give them), not a restatement of the plan or the
+  findings: it reads those from the files.
+- The chat carries more only when you stop or need the user's answer.
+
 ## Before you start
 
 - The change is not a quick fix. A map row whose **Plan** column says
@@ -386,26 +401,32 @@ these rows across PRs, not guessed.
 
 ## Report to the user
 
-```markdown
-**S#-NN ready for review:** #<n>
-- Shipped: one line per user story.
-- Review: round count; per lens, findings fixed / follow-up / rejected.
-- Cost: total tokens and the largest row, from the ship log's **Cost** table.
-- Needs you: To user items, each with your recommendation. "Nothing."
-- Follow-ups: one line each, with a suggested home (an idea file, a row on the map, or dropped; never `docs/dogfood/`). Ask the user where each goes, and write it there only once they answer.
-- Manual check: the plan's §10 steps. Send me everything you find; once you say that's all, I'll ask whether to quick-fix it here or run an implementer and a review.
-- Build: open this checkout's Xcode project, then ⌘R:
-```
-
-End the report with the build command for the checkout the branch is in
-(a worktree's own path when you worked in one), in its own `bash` block so
-the user can run it:
+Short and plain. The user wants three things: what it does, how to check it,
+and the link. Review rounds, findings, cost and requirement IDs are in the ship
+log and the PR body; leave them out.
 
 ````markdown
-```bash
-open /absolute/path/to/checkout/macos/Provenencia.xcodeproj
-```
+**S#-NN is ready for review:** [#<n>](<PR URL>)
+
+**What it does**
+- 2–5 bullets in plain language: what the researcher can now do or see, and what changed in behavior. No AC, D, F or finding IDs, and no type or file names unless the user would recognize them.
+
+**Manual check**
+- Open the project and run it (⌘R):
+  ```bash
+  open /absolute/path/to/checkout/macos/Provenencia.xcodeproj
+  ```
+- The plan's §10 steps, one bullet each, in plain language: what to do, and what you should see.
+- Send me everything you find. Once you say that's all, I'll ask whether to quick-fix it here or run an implementer and a review.
+
+**Needs you** (only when there is something)
+- A To user item, or a follow-up needing a home, one line each with your recommendation.
 ````
+
+Use the path of the checkout the branch is in (a worktree's own path when you
+worked in one). Ask where each follow-up goes (an idea file, a row on the map,
+or dropped; never `docs/dogfood/`), and write it there only once the user
+answers.
 
 If the loop stopped early, say where, why, and what you need.
 
