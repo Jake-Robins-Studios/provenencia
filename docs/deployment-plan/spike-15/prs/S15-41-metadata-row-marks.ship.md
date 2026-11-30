@@ -1,7 +1,7 @@
 # Ship log — S15-41 A metadata row can be marked unknown or supplied
 
 **Plan:** [`S15-41-metadata-row-marks.md`](S15-41-metadata-row-marks.md) · **Branch:** `s15-41-metadata-row-marks` · **PR:** #1045
-**State:** fixing 1
+**State:** ready
 
 ## Round 0 — implement
 Base `origin/main` @ `93de409`. Head `3478abe` (one commit: "Send a marked metadata value's printed form with its board entry."), plus uncommitted STEP-2 – STEP-5 and part of STEP-7 in the working tree (does not compile yet). Gate not run.
@@ -89,6 +89,34 @@ Check: scripts/check-pr.sh PASS.
 
 Also: update the plan's Landed note for D-3's amendment and the deviations these fixes change (T-10's closure note stays).
 
+## Round 1 — fix
+Head `902e474`. Gate PASS (orchestrator; xcode-test 103s). F-1 – F-7 done. F-1 red first (`aMarkChoiceRefusalLandsOnTheRow`); F-2(b) red first, F-2(a) locks an existing guard; F-3 `PVMenuButtonPlacementTests`; F-4 `focusFollowsARowOffTheBoard`, `dismissFocusFallsBackAndAFailureStays`; F-5 `MetadataDisplayTextTests`; F-6, F-7 no unit test (F-7 is § 10 manual).
+Deviations: `MetadataBoardFocus.addField` added (form board only; Source page's Add field is in the section header, focus nil there); a `pvConfirm` overload whose tone and prefix are functions of the presented item; `add(fieldID:valueText:)` not routed through `write` (no `savingFieldID` guard, answers the add row a result rather than placing a row error; Landed note says so).
+
+## Round 2 — review
+Reviewers: CON, MNT, UX (each had a Fix-now blocker or major). Scope `04cc28d...902e474`. SEC+PRF not sent (clean in round 1).
+
+| ID | Lens | Severity | Title | Decision | Evidence / reason |
+| --- | --- | --- | --- | --- | --- |
+| MNT-1, MNT-2 | MNT | — | round-1 findings | Resolved | `write(fieldID:valueText:mark:)` is the one guarded write; `MetadataDisplayText.spoken` is the one rule |
+| MNT-3, MNT-4 (minors) | MNT | — | round-1 findings | Resolved | read by MNT r2 and the orchestrator: `isWaitingForText`, `Action.tone` / `.accessibilityIdentifierPrefix` from the presented item |
+| CON-1, CON-2 (test part), CON-3, CON-4 | CON | — | round-1 findings | Resolved | `PVMenuButtonPlacementTests`, `MetadataDisplayTextTests`, `aChoiceDuringAWriteIsUnchanged` |
+| CON-5 (minor) | CON | — | round-1 finding | Resolved | `MetadataValueText(entry:)` italic secondary for unknown with no own text |
+| UX-1a, UX-1b, UX-1c | UX | — | round-1 findings | Resolved | `focusFieldID(after:in:)`; `focusFollowsARowOffTheBoard`, `dismissFocusFallsBackAndAFailureStays` |
+| UX-2, UX-3 (minors) | UX | — | round-1 findings | Resolved | hint while waiting, caption hidden from VoiceOver; `.pvAnnounce` on `.wrote` |
+| UX-6 | UX | minor | A refused mark choice on a resting saved or inherited row lands in `fieldError` but nothing draws it (only `PVInlineEdit`'s edit body shows the error); introduced by F-1 | Follow-up | below the round-2 bar (round 2 adds only blockers); reached only by a crafted stored value or an owner deleted under the open page (`owner.go:207-213`). Fix shape: reuse `showRefusal` to open the row's edit |
+| UX-7 | UX | minor | On the Source page, focus goes nil when the board's last row leaves (the Add field button is in the section header, outside the board); D-3 says "else the Add field control" | Follow-up | recorded in the Landed note; needs a Source with no suggestions and one unknown extra field |
+
+Nits (logged): `MNT-7 · MetadataDisplayText.swift:16 · spoken(field:entry:) could be spoken(_ entry:)` · `MNT outside-lens · MetadataDetailsColumn.swift:62 · inner spoken label under a combined element; § 10 VoiceOver step confirms` · `UX r2 · page-confirm Unknown is not announced (does not go through choose)`
+
+Verdicts: CON clean, MNT clean, UX clean. No round-2 blockers; no Fix plan 2.
+
+## Finish
+Merged `origin/main` @ `e56a70d` (docs and skills only; `VERSION` there 0.57.0, branch 0.58.0). Gate PASS after the merge (xcode-test 105s).
+
+## Result
+Gate PASS · CI <pending> · open: none · follow-ups: UX-6, UX-7 · to user: § 10 manual check (AC-1.6, AC-3.3, AC-3.4, VM-W1 rest on it)
+
 ## Cost
 Plan: 7,154 words (check-plan-docs info line).
 
@@ -100,4 +128,8 @@ Plan: 7,154 words (check-plan-docs info line).
 | 1 | MNT | opus | 101k |
 | 1 | CON | opus | 119k |
 | 1 | UX | opus | 121k |
-| | **Total** | | **900k** |
+| 1 | implementer (fix) | sonnet | 168k |
+| 2 | MNT | opus | 53k |
+| 2 | CON | opus | 59k |
+| 2 | UX | opus | 61k |
+| | **Total** | | **1,241k** |
