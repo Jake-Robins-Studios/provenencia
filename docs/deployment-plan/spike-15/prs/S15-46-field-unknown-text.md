@@ -16,7 +16,6 @@
 **Review:** [`S15-46-field-unknown-text.review.md`](S15-46-field-unknown-text.review.md) — Fits — Ready with changes, two rounds (2026-11-30); every blocker Fixed; nothing open; board agreed after review
 
 **Landed.** Differences from the plan:
-- `FakeStore` trims the unknown text on create and update, as the engine does (the plan said it stores it); the model still does not trim.
 - The version was 0.60.1 at implementation, so the bump is 0.60.1 → 0.61.0.
 - The Swift stores' unknown-text parameter is declared after `description` on both protocol methods, as STEP-4 says; the locked-section rows read `field.unknownText` and `field.description` through `VocabularyLabeledSection(label:text:)` as an extension on `Content == Text`.
 - `scripts/check-pr.sh` failed once on `core/database/promotealign` `TestLargeSourceBudgets` (a warm-ratio timing budget, 50.9 ms against 36.6 ms), which the change does not touch; the package passes alone.

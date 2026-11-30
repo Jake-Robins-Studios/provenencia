@@ -1711,7 +1711,7 @@ final class FakeStore: GenealogyStore, @unchecked Sendable {
                 label: label,
                 dataType: dataType,
                 description: description,
-                unknownText: unknownText.trimmingCharacters(in: .whitespacesAndNewlines)
+                unknownText: unknownText
             )
             fieldsByProject[projectDir, default: []].append(field)
             return (field, nextWriteEffects)
@@ -1740,7 +1740,7 @@ final class FakeStore: GenealogyStore, @unchecked Sendable {
             }
             list[idx].label = label
             list[idx].description = description
-            list[idx].unknownText = unknownText.trimmingCharacters(in: .whitespacesAndNewlines)
+            list[idx].unknownText = unknownText
             fieldsByProject[projectDir] = list
             return (list[idx], nextWriteEffects)
         }
