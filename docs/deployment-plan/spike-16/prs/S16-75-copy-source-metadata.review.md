@@ -1,13 +1,13 @@
 # Review — S16-75 Copy Source edits each metadata value
 
-**Verdict:** Fits with changes — Ready with changes; every blocker Fixed except the undrawn board (To user). Two rounds, the cap
+**Verdict:** Fits with changes — Ready with changes; every blocker Fixed; the board agreed 2026-11-30. Two rounds, the cap
 **Rounds:** 2. **Reviewers:** maintainability (opus), executability (sonnet). Documents: the plan and the S16-D17 brief
 
 ## To user
-- Agree the S16-D17 board, and say how it reaches the implementer. Recommendation: the Artifact link with frame names, as S16-74's **Board** line, and §6 describing each frame in words.
-- M-7 (declined below): one `DraftBoardTarget` enum for the three exclusive board modes instead of a third optional parameter. Recommendation: log it, not this PR.
+- Answered 2026-11-30: the S16-D17 board is agreed (the user's link); it reaches the implementer as the link with frame names, and §6 describes each frame in words.
 
 ## Writer's own calls
+- M-7 declined (minor): no `DraftBoardTarget` enum in this PR.
 - The Metadata tick goes with no replacement: every copy carries the original's metadata and layout (dismissals included), with the board's edits over it; clearing values is how to leave them out (D-2).
 - No board re-read when the date changes; requirements reflect the date at the last read (Out, not planned).
 - The board's failure uses its own copy, never the mapped `sourcemetadata.invalid` text (D-8).
@@ -17,7 +17,7 @@
 ## Round 1
 
 ### X-1 · blocker · Board not agreed
-**Answer:** To user — the plan stays `Blocked — on board S16-D17` by design (plan-pr step 3).
+**Answer:** To user — answered 2026-11-30: the board is agreed; the plan is Planned.
 
 ### X-2 · blocker · Publisher is not needed for Book
 Book's full and list formats put `{meta.publisher}` inside an optional group (`core/database/sourcevocab/registry.go`); only `{meta.author}` is outside one.
@@ -63,7 +63,7 @@ Book's full and list formats put `{meta.publisher}` inside an optional group (`c
 **Answer:** Fixed — §4 and Risks name `copySettled`; either landing order works because `rowsDue` rides the one apply step; the map's S16-75 scope entry says so.
 
 ### M-7 · minor · Third optional mode parameter
-**Answer:** Declined for this PR — the enum would change every `draftMetadataBoardCalls` reader in `ProvenenciaTests` (31 references read `.parents` and `.owner`) and both existing callers for no behaviour; the struct is renamed `CatalogNewSource` as suggested. To user as a log item.
+**Answer:** Declined (minor) — the enum would change every `draftMetadataBoardCalls` reader in `ProvenenciaTests` (31 references read `.parents` and `.owner`) and both existing callers for no behaviour; the struct is renamed `CatalogNewSource` as suggested.
 
 ### M-8 · minor · Parallel FakeStore list
 **Answer:** Fixed — `FakeStore.CopySourceCall`, as `CopySourceTypeCall`; `copySourceCalls` holds it.

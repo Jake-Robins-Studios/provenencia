@@ -1,10 +1,10 @@
 # S16-75 — Copy Source edits each metadata value
 
-**Status:** Blocked — on board S16-D17
+**Status:** Planned
 **Spike / slice:** Spike 16 · Slice 8a — The Add and Copy Source sheets
 **Map row:** [`../deployment-plan.md`](../deployment-plan.md#pr-map)
-**Brief:** [S16-D17](../design/S16-D17-copy-source-metadata.md), board not drawn yet
-**Board:** — (filled in when S16-D17 is agreed)
+**Brief:** [S16-D17](../design/S16-D17-copy-source-metadata.md), board agreed 2026-11-30
+**Board:** [Claude Design — Source Detail](https://claude.ai/artifact/443NPNYmGErAmxgV1fBsFK), page *Dialogs*, section "S16-D17 · Copy Source metadata" (frames `cm-1a` / `cm-1b` on open Regular / Wide, `cm-2` reading the board, `cm-3` editing Page, `cm-4` after edits, `cm-5` type changed to Book, `cm-6` reading for Book, `cm-7` the read failed, `cm-8` Copy with text open, `cm-9` nothing to copy), drawn by the board's `Source.dc.html` near "S16-D17"; read it with the Artifact tool's `read` and a `path`. §6 macOS describes each frame in words, so the implementer does not need to open it. Where the board and this plan differ, the plan wins: frame `cm-3` draws the row edit as a one-line input; the app's row edit is `MetadataBoardView`'s own, unchanged
 **Depends on:** S16-74 (landed [#1038](https://github.com/Jake-Robins-Studios/provenencia/pull/1038)), S16-77 (landed [#1042](https://github.com/Jake-Robins-Studios/provenencia/pull/1042)), S16-D17
 **Blocks:** —
 **Branch:** `s16-75-copy-source-metadata`
@@ -14,7 +14,7 @@
 **Context:** map scope entry [S16-75](../deployment-plan.md#s16-75--copy-source-edits-each-metadata-value); working rules "(Batch 8) The Copy request carries values, not ticks", "(Batch 8) Swift carries the marks it reads", "(Batch 8) A copy's metadata is the original's, with the sheet's draft laid over it", "(Batch 8) The engine lays out the Copy sheet's board"; Spike 15 rule "Boards flag needed fields; the engine decides the rows"; bar 46; the S16-74 and S16-77 plans' **Landed** notes; [`docs/source-layer-data-model.md` § 4.2](../../../source-layer-data-model.md#42-copy-source)
 **Runs on:** macOS with Xcode, `protoc`, `protoc-gen-go` and `protoc-gen-swift` (STEP-2 regenerates both languages, and its Swift half must build in the same step). STEP-1 runs anywhere with Go
 **Planned:** 2026-11-30 against `main` @ `93de409`
-**Review:** [`S16-75-copy-source-metadata.review.md`](S16-75-copy-source-metadata.review.md) — Fits with changes — Ready with changes, two rounds; every blocker Fixed but the undrawn board (To user)
+**Review:** [`S16-75-copy-source-metadata.review.md`](S16-75-copy-source-metadata.review.md) — Fits with changes — Ready with changes, two rounds; every blocker Fixed; the board agreed 2026-11-30
 
 ### Implementer — read this first
 
@@ -43,8 +43,8 @@ Copy Source shows the original's metadata as a board, each value editable, in pl
 
 | AC | Given / when | Then |
 | --- | --- | --- |
-| AC-1.1 | Copy… on a Newspaper item with Published in "Medicine Hat News", Page "3", Column "2", Publication place dismissed | The Metadata field shows Published in, Page and Column in that order, then Newspaper item's other empty suggestions; Publication place is not on it; Credibility is the only tick |
-| AC-1.2 | AC-1.1, Page edited to "7", Column cleared, Copy | The copy's board shows Page "7", Column as an empty suggestion and no Column value, Published in "Medicine Hat News"; Publication place stays dismissed; the original still holds Page "3" and Column "2" |
+| AC-1.1 | Copy… on a Newspaper item with Published in "Medicine Hat News", Page "3", Column "2", Place of publication dismissed | The Metadata field shows Published in, Page and Column in that order, then Newspaper item's other empty suggestions; Place of publication is not on it; Credibility is the only tick |
+| AC-1.2 | AC-1.1, Page edited to "7", Column cleared, Copy | The copy's board shows Page "7", Column as an empty suggestion and no Column value, Published in "Medicine Hat News"; Place of publication stays dismissed; the original still holds Page "3" and Column "2" |
 | AC-1.3 | AC-1.1, nothing on the board touched, Copy | The request carries no draft; the copy's board equals the original's |
 | AC-1.4 | Board read still running | The Metadata field shows "Reading the original's metadata"; the Source fields are editable; Copy is disabled |
 | AC-1.5 | Board read fails (the original deleted meanwhile → `sourcemetadata.invalid`) | The board's place shows "The metadata could not be read." with the brief's message, not "This metadata change can't be saved."; Copy is disabled; Read again reads it again |
@@ -56,7 +56,7 @@ Copy Source shows the original's metadata as a board, each value editable, in pl
 
 | AC | Given / when | Then |
 | --- | --- | --- |
-| AC-2.1 | AC-1.1 with Page "7" and Column cleared (AC-1.2's edits), Type → Book | The board is read again with type Book, the original as seed and the board's current draft; Published in, Page "7" stay as saved rows in their order; Book's suggestions are the empty rows, Author marked needed (Publisher sits in an optional group of Book's formats, so it is suggested, not needed); Column (no value, not suggested by Book) is gone; Publication place stays dismissed. A value whose field Book does not suggest (Column "2" left in place) stays a saved row |
+| AC-2.1 | AC-1.1 with Page "7" and Column cleared (AC-1.2's edits), Type → Book | The board is read again with type Book, the original as seed and the board's current draft; Published in, Page "7" stay as saved rows in their order; Book's suggestions are the empty rows, Author marked needed (Publisher sits in an optional group of Book's formats, so it is suggested, not needed); Column (no value, not suggested by Book) is gone; Place of publication stays dismissed. A value whose field Book does not suggest (Column "2" left in place) stays a saved row |
 | AC-2.2 | AC-2.1, Type → Newspaper item again, Page put back to "3" and Column to "2" | The board equals the opening board; Copy sends no draft |
 | AC-2.3 | Type changed twice before the first read returns | Only the second read's rows show |
 | AC-2.4 | A value set on the board while a type change's read runs | The value is on the board after the read; the rows are the new type's |
@@ -207,7 +207,19 @@ Handler `api/ffi/handlers/sources.go` `CopySource`: `draft, err := parseDraft(re
 
 States: loading (AC-1.4), failed (AC-1.5, AC-2.6), re-reading (board disabled, CM-5), an empty board (only Add field, frame 9). Wide: the same 560 pt dialog, centered (CM-W1). Keyboard and VoiceOver: the board's, unchanged.
 
-The board's frames, once S16-D17 is agreed, are described here in words; until then this section is the brief's requirements.
+Frames, in words (the board as agreed 2026-11-30):
+
+| Frame | What it shows |
+| --- | --- |
+| `cm-1a` / `cm-1b` | S16-D16's dialog at 560 pt (the board fits; the dialog keeps its width), centred at Wide. Under the Source fields, the Field "Metadata" holds the board: Published in (saved, needed), Page "3", Column "2", in the original's order; then Newspaper item's other empty suggestions, Place of publication not among them; then Add field. Under the divider, "Copy from the original" holds Credibility alone; the two Artifacts are ticked |
+| `cm-2` | Under the Metadata label, the kit's form loading state, "Reading the original's metadata"; the Source fields filled and editable; Copy disabled |
+| `cm-3` | Page in edit with "7" typed, as the board edits a row |
+| `cm-4` | Page "7"; Column cleared with no confirm, back as an empty suggestion; Edition "Evening" added through Add field, the last saved row |
+| `cm-5` | Type Book: Published in, Page and Edition stay saved in order, Published in with no needed mark; Book's empty suggestions, Author needed (no dismiss); Column gone; Place of publication stays dismissed |
+| `cm-6` | During the read for Book: the board as it was, dimmed and not editable; no progress control; Copy disabled |
+| `cm-7` | Under the Metadata label, the retry Callout "The metadata could not be read." · "The original or the chosen type may have changed. Your entries are kept. Try reading it again." · Read again; Copy disabled |
+| `cm-8` | "Ev" typed in Author and not confirmed, Copy pressed: the danger Callout at the top, "Finish the open field first: save its value or clear it.", the body scrolled to it |
+| `cm-9` | An original with no metadata, of a type with no suggestions: the Metadata field holds only Add field |
 
 ### Strings
 
@@ -310,8 +322,8 @@ Must stay green: everything `scripts/check-pr.sh` runs. Most likely to break: `S
 
 ## 10. Manual check
 
-1. Open a project with a Newspaper item Source "Medicine Hat News, 4 Jun 1912, p. 3": Published in "Medicine Hat News", Page "3", Column "2", Publication place dismissed. Copy… from its page. See the Metadata field with those three values, Publication place absent, and Credibility as the only tick (bar 46).
-2. Edit Page to "7", clear Column, Copy. The copy's page shows Page "7", Column empty, Publication place absent; the original still shows Page "3" and Column "2" (bar 46).
+1. Open a project with a Newspaper item Source "Medicine Hat News, 4 Jun 1912, p. 3": Published in "Medicine Hat News", Page "3", Column "2", Place of publication dismissed. Copy… from its page. See the Metadata field with those three values, Place of publication absent, and Credibility as the only tick (bar 46).
+2. Edit Page to "7", clear Column, Copy. The copy's page shows Page "7", Column empty, Place of publication absent; the original still shows Page "3" and Column "2" (bar 46).
 3. Copy… again from the Sources list's row menu. Clear Column, then change Type to Book: Published in and Page stay; Author and Publisher are empty, Author marked needed; Column is gone. Change back to Newspaper item: Column is back as an empty suggestion (bar 46).
 4. Delete the type you would pick in another window while the sheet is open, then pick it: the board's failure reads "The metadata could not be read."; Read again after picking another type shows the board.
 5. Widen the window past a 1600 pt pane: the dialog is the same, centered.
@@ -333,8 +345,7 @@ Must stay green: everything `scripts/check-pr.sh` runs. Most likely to break: `S
 
 ## 12. Open questions
 
-- The agreed S16-D17 board: its frames and its copy for CM-6 and CM-7 go into §6 macOS and Strings. Recommended: as the brief says.
-- How the agreed board reaches the implementer (the Artifact link with frame names, as S16-74's **Board** line did, or exported frames in the repo). Recommended: the link with frame names, and §6 describing each frame in words.
+None.
 
 ## 13. PR
 

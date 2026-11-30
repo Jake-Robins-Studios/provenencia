@@ -4,7 +4,7 @@
 **Spike:** Provenencia Spike 16 (odds and ends), batch 8, slice 8a
 **View:** the Copy Source dialog, opened by **Copy…** on a Source page or a Sources list row's menu
 **Implements later as:** PR **S16-75** (Copy Source edits each metadata value)
-**Board:** — (not drawn yet)
+**Board:** agreed 2026-11-30 — [Claude Design — Source Detail](https://claude.ai/artifact/443NPNYmGErAmxgV1fBsFK), page *Dialogs*, section "S16-D17 · Copy Source metadata": frames `cm-1a` / `cm-1b` on open Regular / Wide, `cm-2` reading the board, `cm-3` editing Page, `cm-4` after edits, `cm-5` type changed to Book, `cm-6` reading for Book, `cm-7` the read failed, `cm-8` Copy with text open, `cm-9` nothing to copy, drawn by `Source.dc.html` near `S16-D17`. The dialog keeps 560 pt. Frame `cm-3` draws the row edit as a one-line input; the app's row edit is the shared board's own, unchanged (user's board, plan wins)
 **Depends on:** S16-D16 as agreed and shipped in S16-74 (#1038): the Copy dialog's frames `cs-0` – `cs-9` on the *Source Detail* board, page *Dialogs*, section "S16-D16 · Copy Source". The board rows as the Artifact sheet's copy details draw them (S15-D20's needed and used marks, shipped in S15-39 #1035). Nothing open
 **Related:** working rules "(Batch 8) The Copy request carries values, not ticks", "(Batch 8) A copy's metadata is the original's, with the sheet's draft laid over it" and "(Batch 8) The engine lays out the Copy sheet's board" in [`../deployment-plan.md`](../deployment-plan.md#working-rules); Spike 15 rule "Boards flag needed fields; the engine decides the rows"; scope entry [S16-75](../deployment-plan.md#s16-75--copy-source-edits-each-metadata-value); bar 46; [`macos-client-patterns.md` § 9](../../../macos-client-patterns.md#9-window-widths-regular-and-wide)
 **Design system layers:** [`docs/design-system-layers.md`](../../../design-system-layers.md)
@@ -126,7 +126,7 @@ What stays: the Source fields and Clear date; the Credibility tick and its absen
 | --- | --- |
 | CM-1 | **Placement.** Under the Source fields and above the divider, a Field labelled **Metadata** holds the board, at the Source fields' width. Under the divider, **Copy from the original** keeps one tick, **Credibility**, with its hint and absent rule. The Metadata tick and its hint are gone. |
 | CM-2 | **On open.** The board shows the original's metadata under the original's type: its saved values in the original's order, then the type's empty suggestions the original did not dismiss, then Add field. Annotate it "Copy details board (shared with the Artifact sheet)". |
-| CM-3 | **Edit a value.** A saved row edits in place, as on the Artifact sheet: the row's value becomes a text area, Return puts the new value on the board (⌥Return types a line break), Escape puts the old one back. Draw Page changed from "3" to "7". |
+| CM-3 | **Edit a value.** A saved row edits in place, as every board edits a row (the shared board's own editor, unchanged): Return puts the new value on the board, Escape puts the old one back. Draw Page changed from "3" to "7". |
 | CM-4 | **Clear, fill, dismiss, add.** A saved row's clear removes it at once, with no confirm. An empty suggestion takes a value typed and Return. An empty suggestion that is not needed can be dismissed. Add field picks any field not on the board and takes its value. |
 | CM-5 | **A type change.** After picking another Type: every saved value stays, in its order; the empty suggestions are the new type's; a value the new type does not suggest stays a saved row; the needed and used marks are the new type's. While the board is read again it stays visible, dimmed and not editable (the kit's disabled look; no progress control, no skeleton over rows that are still right). |
 | CM-6 | **Reading the board.** On open, before the board is read, the Metadata field shows the kit's form loading state under its label: "Reading the original's metadata". The Source fields are filled and editable meanwhile; Copy is disabled until the board is read. |
@@ -144,15 +144,15 @@ What stays: the Source fields and Clear date; the Credibility tick and its absen
 
 ## 5. Suggested frames
 
-Draw over the Source page at Regular (pane 1102 × 900), the page dimmed behind the dialog; frame 1 also at Wide (pane 2296 × 1440). The original is "Medicine Hat News, 4 Jun 1912, p. 3", type Newspaper item, dated 4 Jun 1912, with Published in "Medicine Hat News", Page "3" and Column "2" saved, Publication place dismissed, a credibility grade and two Artifacts. Newspaper item suggests Published in (needed), Publication place, Page and Column; Book suggests Author (needed), Publisher, Editor, Edition, Volume, Series, Publication place and Page.
+Draw over the Source page at Regular (pane 1102 × 900), the page dimmed behind the dialog; frame 1 also at Wide (pane 2296 × 1440). The original is "Medicine Hat News, 4 Jun 1912, p. 3", type Newspaper item, dated 4 Jun 1912, with Published in "Medicine Hat News", Page "3" and Column "2" saved, Place of publication dismissed, a credibility grade and two Artifacts. Newspaper item suggests Published in (needed), Place of publication, Page and Column; Book suggests Author (needed), Publisher, Editor, Edition, Volume, Series, Place of publication and Page.
 
 | Frame | Requirement | What it shows |
 | --- | --- | --- |
-| 1a / 1b | CM-1, CM-2, CM-W1 | On open, read: the Source fields; Metadata with Published in (needed), Page and Column saved, then the type's other empty suggestions, Publication place not among them; the divider; Credibility ticked; the two Artifacts ticked. Regular and Wide |
+| 1a / 1b | CM-1, CM-2, CM-W1 | On open, read: the Source fields; Metadata with Published in (needed), Page and Column saved, then the type's other empty suggestions, Place of publication not among them; the divider; Credibility ticked; the two Artifacts ticked. Regular and Wide |
 | 2 | CM-6 | On open, the board still reading: the fields filled, the Metadata field showing "Reading the original's metadata", Copy disabled |
 | 3 | CM-3 | Page in edit, "7" typed |
 | 4 | CM-4 | After frame 3's Return: Page "7"; Column cleared (back to an empty suggestion); Add field used to add Edition "Evening" |
-| 5 | CM-5 | Type changed to Book: Published in, Page and Edition stay as saved rows in their order (Published in no longer marked needed); the empty suggestions are Book's, Author marked needed; Column is gone (Book does not suggest it and it holds no value); Publication place stays dismissed |
+| 5 | CM-5 | Type changed to Book: Published in, Page and Edition stay as saved rows in their order (Published in no longer marked needed); the empty suggestions are Book's, Author marked needed; Column is gone (Book does not suggest it and it holds no value); Place of publication stays dismissed |
 | 6 | CM-5 | The moment of frame 5's read: the old rows shown dimmed, not editable |
 | 7 | CM-7 | The read after a type change failed: the retry Callout in the board's place, Copy disabled |
 | 8 | CM-8 | Copy with "Ev" typed in Author and not confirmed: the danger Callout at the top, the body scrolled to it |
