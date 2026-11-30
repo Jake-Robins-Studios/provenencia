@@ -28,7 +28,7 @@ final class SourceCopyModel {
     /// readable (the opening read or the fields list failed).
     enum BoardPhase {
         case opening
-        case ready(MetadataBoardModel)
+        case ready(MetadataBoardModel, MetadataDraftHost)
         case failed
     }
 
@@ -64,7 +64,6 @@ final class SourceCopyModel {
     /// The one annotator every board read goes through: the opening read (no draft) and the host's
     /// re-reads. Built at the end of `init`.
     @ObservationIgnored private var annotator: MetadataDraftHost.Annotate?
-    @ObservationIgnored private var draftHost: MetadataDraftHost?
 
     init(
         original: CatalogSource,
@@ -131,7 +130,13 @@ final class SourceCopyModel {
 
     /// The metadata board once it is read; kept while a later read fails or runs.
     var board: MetadataBoardModel? {
-        if case .ready(let board) = phase { return board }
+        if case .ready(let board, _) = phase { return board }
+        return nil
+    }
+
+    /// The host the board's draft and re-reads go through, once the board is read.
+    private var draftHost: MetadataDraftHost? {
+        if case .ready(_, let host) = phase { return host }
         return nil
     }
 
@@ -188,9 +193,9 @@ final class SourceCopyModel {
             return
         case .failed:
             openBoard()
-        case .ready(let board):
-            guard let draftHost, case .failed = draftHost.rowsState else { return }
-            rereadTask = Task { @MainActor in await board.rereadRows(on: draftHost) }
+        case .ready(let board, let host):
+            guard case .failed = host.rowsState else { return }
+            rereadTask = Task { @MainActor in await board.rereadRows(on: host) }
         }
     }
 
@@ -215,8 +220,7 @@ final class SourceCopyModel {
                 }
                 let host = MetadataDraftHost(entries: rows, fields: fields)
                 host.annotate = annotator
-                draftHost = host
-                phase = .ready(MetadataBoardModel(host: host))
+                phase = .ready(MetadataBoardModel(host: host), host)
             } catch {
                 if Task.isCancelled { return }
                 self?.phase = .failed
@@ -225,8 +229,8 @@ final class SourceCopyModel {
     }
 
     private func typeChanged() {
-        if case .ready(let board) = phase, let draftHost {
-            rereadTask = Task { @MainActor in await board.rereadRows(on: draftHost) }
+        if case .ready(let board, let host) = phase {
+            rereadTask = Task { @MainActor in await board.rereadRows(on: host) }
         } else {
             openBoard()
         }

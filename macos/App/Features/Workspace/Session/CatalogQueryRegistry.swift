@@ -199,8 +199,9 @@ extension CatalogQueryKey.Kind {
             // citation format, and it gates Delete: a value created or released
             // on any of them reports `metadata_field_usage`, as does a Source type
             // delete; a format write reports `source_vocabulary`. Only the
-            // Metadata and Source type pages and the Source page read it, so a
-            // hidden list is marked stale and reloads when next shown.
+            // Metadata and Source type pages, the Source page and the Copy Source
+            // sheet read it, so a hidden list is marked stale and reloads when
+            // next shown.
             return .make(
                 kind: self,
                 whenHidden: .markStale,

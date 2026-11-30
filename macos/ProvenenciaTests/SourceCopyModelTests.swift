@@ -521,6 +521,9 @@ struct SourceCopyModelTests {
         await model2.boardTask?.value
         #expect(model2.board?.entries == bookRows)
         #expect(opening.draftMetadataBoardCalls.compactMap(\.newSource?.sourceTypeID).sorted() == ["t1", "t2"])
+        #expect(model2.board?.hasUnsavedChanges == false)
+        _ = await model2.copy()
+        #expect(opening.copySourceCalls.last?.metadata == nil)
     }
 
     /// T-13: two type changes before the first read returns show only the last one's rows.
