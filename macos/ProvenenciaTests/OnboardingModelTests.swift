@@ -594,7 +594,8 @@ private struct ThrowingStore: GenealogyStore {
         userID _: String,
         label _: String,
         dataType _: String,
-        description _: String
+        description _: String,
+        unknownText _: String
     ) async throws -> (CatalogMetadataField, CatalogWriteEffects) { throw StoreBoom.boom }
     func updateMetadataField(
         projectDir _: String,
@@ -602,7 +603,8 @@ private struct ThrowingStore: GenealogyStore {
         fieldID _: String,
         label _: String,
         dataType _: String,
-        description _: String
+        description _: String,
+        unknownText _: String
     ) async throws -> (CatalogMetadataField, CatalogWriteEffects) { throw StoreBoom.boom }
     func deleteMetadataField(
         projectDir _: String,

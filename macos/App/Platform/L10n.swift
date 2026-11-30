@@ -7995,10 +7995,10 @@ enum L10n {
             comment: "Section label above the read-only description on a locked field's detail"
         )
 
-        static let descriptionEmptyPlaceholder = LocalizedStringResource(
-            "metadata.detail.descriptionEmptyPlaceholder",
-            defaultValue: "—",
-            comment: "Shown in place of a locked field's description when it has none"
+        static let unknownTextSectionLabel = LocalizedStringResource(
+            "metadata.detail.unknownTextSectionLabel",
+            defaultValue: "Unknown text",
+            comment: "Section label above the read-only unknown text on a locked field's detail"
         )
 
         static let panelEmptyTitle = LocalizedStringResource(
@@ -8059,6 +8059,24 @@ enum L10n {
             "metadata.form.descriptionPlaceholder",
             defaultValue: "Pencil code on the back of prints from the album",
             comment: "Placeholder text for the add-field description input"
+        )
+
+        static let formUnknownText = LocalizedStringResource(
+            "metadata.form.unknownText",
+            defaultValue: "Unknown text",
+            comment: "Add/edit form field: the text a citation prints for a value marked unknown"
+        )
+
+        static let formUnknownTextHint = LocalizedStringResource(
+            "metadata.form.unknownTextHint",
+            defaultValue: "What a citation prints when a value is marked unknown, like n.p. Empty prints nothing.",
+            comment: "Hint under the unknown text field"
+        )
+
+        static let formUnknownTextPlaceholder = LocalizedStringResource(
+            "metadata.form.unknownTextPlaceholder",
+            defaultValue: "not stated",
+            comment: "Placeholder text for the add-field unknown text input"
         )
 
         static let errorLabelRequired = LocalizedStringResource(
@@ -8865,12 +8883,6 @@ enum L10n {
             "sourceTypes.detail.descriptionSectionLabel",
             defaultValue: "Description",
             comment: "Section label above the read-only description on a locked type's detail"
-        )
-
-        static let descriptionEmptyPlaceholder = LocalizedStringResource(
-            "sourceTypes.detail.descriptionEmptyPlaceholder",
-            defaultValue: "—",
-            comment: "Shown in place of a locked type's description when it has none"
         )
 
         static let formLabel = LocalizedStringResource(

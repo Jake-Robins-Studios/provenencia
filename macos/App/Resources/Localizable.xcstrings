@@ -5196,6 +5196,54 @@
         }
       }
     },
+    "metadata.detail.unknownTextSectionLabel": {
+      "comment": "Section label above the read-only unknown text on a locked field's detail",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unknown text"
+          }
+        }
+      }
+    },
+    "metadata.form.unknownText": {
+      "comment": "Add/edit form field: the text a citation prints for a value marked unknown",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unknown text"
+          }
+        }
+      }
+    },
+    "metadata.form.unknownTextHint": {
+      "comment": "Hint under the unknown text field",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What a citation prints when a value is marked unknown, like n.p. Empty prints nothing."
+          }
+        }
+      }
+    },
+    "metadata.form.unknownTextPlaceholder": {
+      "comment": "Placeholder text for the add-field unknown text input",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "not stated"
+          }
+        }
+      }
+    },
     "onboarding.chooseFile.bodyChoose": {
       "comment": "Onboarding choose-file body when researcher is not locked",
       "extractionState": "manual",
@@ -5816,18 +5864,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Data type"
-          }
-        }
-      }
-    },
-    "metadata.detail.descriptionEmptyPlaceholder": {
-      "comment": "Shown in place of a locked field's description when it has none",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "—"
           }
         }
       }
@@ -6664,18 +6700,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Delete type %@"
-          }
-        }
-      }
-    },
-    "sourceTypes.detail.descriptionEmptyPlaceholder": {
-      "comment": "Shown in place of a locked type's description when it has none",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "—"
           }
         }
       }

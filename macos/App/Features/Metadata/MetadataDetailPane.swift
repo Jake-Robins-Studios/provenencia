@@ -107,11 +107,9 @@ struct MetadataDetailPane: View {
                         .font(PVFont.body(size: PVTypeScale.bodySmall))
                         .foregroundStyle(PVColor.textPrimary)
                 }
-                VocabularyLabeledSection(label: L10n.Metadata.descriptionSectionLabel) {
-                    Text(field.description.isEmpty ? L10n.string(L10n.Metadata.descriptionEmptyPlaceholder) : field.description)
-                        .font(PVFont.body(size: PVTypeScale.bodySmall))
-                        .foregroundStyle(PVColor.textSecondary)
-                }
+                VocabularyLabeledSection(label: L10n.Metadata.descriptionSectionLabel, text: field.description)
+                VocabularyLabeledSection(label: L10n.Metadata.unknownTextSectionLabel, text: field.unknownText)
+                    .accessibilityIdentifier("metadata.detail.unknownText")
             }
             .padding(.top, PVSpacing.space7)
             .overlay(alignment: .top) {
@@ -162,6 +160,10 @@ struct MetadataDetailPane: View {
                 PVField(label: L10n.Metadata.formDescription, hint: L10n.Metadata.formDescriptionHint) {
                     PVInput(text: draft.description, prompt: model.isAdding ? L10n.Metadata.formDescriptionPlaceholder : nil)
                         .accessibilityIdentifier("metadata.form.description")
+                }
+                PVField(label: L10n.Metadata.formUnknownText, hint: L10n.Metadata.formUnknownTextHint) {
+                    PVInput(text: draft.unknownText, prompt: model.isAdding ? L10n.Metadata.formUnknownTextPlaceholder : nil)
+                        .accessibilityIdentifier("metadata.form.unknownText")
                 }
                 VocabularyFormActions(
                     primaryLabel: primaryLabel,

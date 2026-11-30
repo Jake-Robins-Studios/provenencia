@@ -1548,6 +1548,8 @@ struct CatalogMetadataField: Sendable, Equatable, Identifiable {
     var label: String
     var dataType: String
     var description: String
+    /// What a value of this field marked unknown prints ("n.p."); empty when none.
+    var unknownText: String = ""
     /// How many Sources, Artifacts, Evidence graphs and Citations already carry a value for this field. Deleting is
     /// only allowed at 0 — the engine refuses otherwise
     /// (`metadatafields.in_use`). Only `listMetadataFields` and
@@ -2071,17 +2073,19 @@ protocol GenealogyStore: Sendable {
         userID: String,
         label: String,
         dataType: String,
-        description: String
+        description: String,
+        unknownText: String
     ) async throws -> (CatalogMetadataField, CatalogWriteEffects)
-    /// Patches label, data type, and description for a `user`-origin field.
-    /// The key never changes here. Fails for `provenencia`/`plugin:…` rows.
+    /// Patches label, description and unknown text for a `user` or `provenencia` field ("" clears the unknown text).
+    /// The key and data type never change here. Fails for `plugin:…` rows.
     func updateMetadataField(
         projectDir: String,
         userID: String,
         fieldID: String,
         label: String,
         dataType: String,
-        description: String
+        description: String,
+        unknownText: String
     ) async throws -> (CatalogMetadataField, CatalogWriteEffects)
 
     func deleteMetadataField(

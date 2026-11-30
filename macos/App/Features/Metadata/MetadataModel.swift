@@ -28,6 +28,21 @@ final class MetadataModel {
         var label: String
         var dataType: String
         var description: String
+        var unknownText: String
+
+        init(label: String, dataType: String, description: String, unknownText: String) {
+            self.label = label
+            self.dataType = dataType
+            self.description = description
+            self.unknownText = unknownText
+        }
+
+        init(field: CatalogMetadataField) {
+            self.init(
+                label: field.label, dataType: field.dataType,
+                description: field.description, unknownText: field.unknownText
+            )
+        }
     }
 
     private(set) var sortAscending = true
@@ -121,7 +136,7 @@ final class MetadataModel {
 
     var isDirty: Bool {
         guard case .editing = mode, let field = selectedField, let draft else { return false }
-        return draft.label != field.label || draft.description != field.description
+        return draft != Draft(field: field)
     }
 
     var canSubmit: Bool {
@@ -193,7 +208,7 @@ final class MetadataModel {
     private func applySelection(_ id: String) -> Bool {
         guard let field = fields.first(where: { $0.id == id }) else { return false }
         formError = nil
-        draft = Draft(label: field.label, dataType: field.dataType, description: field.description)
+        draft = Draft(field: field)
         mode = CatalogOrigin.isPlugin(field.origin) ? .viewing(id: id) : .editing(id: id)
         return true
     }
@@ -210,7 +225,7 @@ final class MetadataModel {
         }
         formError = nil
         mode = .adding(resumeID: resumeID)
-        draft = Draft(label: "", dataType: CatalogFieldDataType.text, description: "")
+        draft = Draft(label: "", dataType: CatalogFieldDataType.text, description: "", unknownText: "")
     }
 
     func cancelAdd() {
@@ -225,7 +240,7 @@ final class MetadataModel {
 
     func revertEdit() {
         guard case .editing(let id) = mode, let field = fields.first(where: { $0.id == id }) else { return }
-        draft = Draft(label: field.label, dataType: field.dataType, description: field.description)
+        draft = Draft(field: field)
         formError = nil
     }
 
@@ -290,12 +305,13 @@ final class MetadataModel {
             case .adding:
                 let (created, effects) = try await store.createMetadataField(
                     projectDir: session.projectKey.projectDir, userID: userID,
-                    label: label, dataType: draft.dataType, description: draft.description
+                    label: label, dataType: draft.dataType, description: draft.description,
+                    unknownText: draft.unknownText
                 )
                 session.apply(effects)
                 patchFieldsList { rows in rows.append(created) }
                 mode = .editing(id: created.id)
-                self.draft = Draft(label: created.label, dataType: created.dataType, description: created.description)
+                self.draft = Draft(field: created)
                 session.toasts.add(
                     tone: .success,
                     title: L10n.string(L10n.Metadata.toastAddedTitle),
@@ -309,7 +325,8 @@ final class MetadataModel {
             case .editing(let id):
                 let (updated, effects) = try await store.updateMetadataField(
                     projectDir: session.projectKey.projectDir, userID: userID, fieldID: id,
-                    label: label, dataType: draft.dataType, description: draft.description
+                    label: label, dataType: draft.dataType, description: draft.description,
+                    unknownText: draft.unknownText
                 )
                 session.apply(effects, .updatedMetadataField(id: updated.id))
                 patchFieldsList { rows in
@@ -318,7 +335,7 @@ final class MetadataModel {
                     }
                 }
                 mode = .editing(id: updated.id)
-                self.draft = Draft(label: updated.label, dataType: updated.dataType, description: updated.description)
+                self.draft = Draft(field: updated)
                 session.toasts.add(
                     tone: .success,
                     title: L10n.string(L10n.Metadata.toastUpdatedTitle),
