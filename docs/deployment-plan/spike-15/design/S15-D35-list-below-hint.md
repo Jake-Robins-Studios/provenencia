@@ -1,7 +1,7 @@
 # S15-D35 — Metadata board row: the list-below hint
 
 **Kind:** Claude Design board (**enhancement** of the board rows S15-D20, S15-D33 and S15-D22 left: a saved row on an Artifact, graph or Citation board gains one hint under its value. Extend the existing frames; nothing else on the sheets changes)
-**Spike:** Provenencia Spike 15, slice 11
+**Spike:** Provenencia Spike 15, slice 9
 **View:** the metadata board's saved row on the Artifact sheet (edit and add), the Evidence graph form (edit and add), and the citation composer's Citation metadata sheet
 **Implements later as:** PR **S15-66**
 **Board:** — (not drawn yet)
@@ -101,7 +101,7 @@ After this board, such a **saved row says so** with a short hint under its value
 | In a sheet | The hint follows what the sheet holds: typing a value onto a row shows the hint once the board's re-read answers; it is not saved until the sheet's Save |
 | A hint, never a refusal | The value saves as today. The row offers nothing new: no button, no menu item |
 | At rest only | A row in inline edit shows its editor, Save and Cancel, as today, without the hint; it comes back when the edit ends |
-| Sizes | The sheets' board column is about 400pt wide (the Citation metadata sheet is 600pt). Field names up to about 30 characters in the 132pt label column. The hint wraps under the value, at most two lines, then truncates with the whole text on hover |
+| Sizes | The sheets' board column is about 400pt wide (the Citation metadata sheet is 600pt). Field names up to about 30 characters in the 132pt label column. The hint wraps under the value and never truncates |
 
 ### 2.1 Copy
 
@@ -134,7 +134,7 @@ The board may refine wording; the PR copies what the board shows.
 
 | ID | Requirement |
 | --- | --- |
-| LB-1 | **The hint.** Under a saved row's value, the board's muted caption (the one "Overrides Source: …" uses), led by the kit's small warning icon at caption size in the warning colour: "Not in the source list: it reads this field from the Source." It wraps to at most two lines and truncates, with the whole text on hover. It is not a Callout and not a Badge: one line of text under the value, like the row's other captions |
+| LB-1 | **The hint.** Under a saved row's value, the board's muted caption (the one "Overrides Source: …" uses), led by the kit's small warning icon at caption size in the warning colour: "Not in the source list: it reads this field from the Source." It wraps under the value; it never truncates. It is not a Callout and not a Badge: a line of text under the value, like the row's other captions |
 | LB-2 | **When.** Only on an Artifact, graph or Citation board, only on a saved row, and only when the type's source list reads the field and the Source has no value for it. A row in inline edit draws its editor without the hint |
 | LB-3 | **Where.** The same hint on the Artifact sheet in edit and add, the Evidence graph form in edit and add, and the Citation metadata sheet |
 | LB-4 | **VoiceOver.** The hint is read after the row's value, as the "Overrides Source" caption is. The warning icon is not read |
@@ -173,8 +173,8 @@ Draw from the existing frames. Frames with an a / b pair are drawn at **Regular*
 | --- | --- | --- | --- | --- |
 | Metadata board | Snowflake | Extend | `macos/App/Features/MetadataBoard/MetadataBoardView.swift` `MetadataBoardView` | One board on every owner (rule "One metadata board"): the hint is on its saved row, not a per-sheet addition |
 | Saved row | Snowflake | Extend | `MetadataBoardView.savedRow` | Gains the hint under its value at rest, where `MetadataBoardOverridesCaption` sits |
-| Row caption | Snowflake | Extend | `MetadataBoardView.swift` `MetadataBoardCaption` | The hint is this caption with `lineLimit: 2`, as the overrides caption uses it, and a leading icon: the caption gains an optional icon drawn before its text. No new row view |
-| Warning icon | Component | Ship | `macos/App/DesignSystem/Components/Icon/PVIcon.swift` `PVIcon(.warning)` | At caption size, warning colour, hidden from VoiceOver, as `SourceTypeFormatsSection`'s warning line places it |
+| Row caption | Snowflake | Extend | `MetadataBoardView.swift` `MetadataBoardCaption` | The hint is this caption with a warning switch: on, it draws the warning icon before its muted text. No new row view |
+| Warning icon | Component | Ship | `macos/App/DesignSystem/Components/Icon/PVIcon.swift` `PVIcon(.warning)` | At caption size (13pt), warning colour, hidden from VoiceOver, placed as `SourceTypeFormatsSection`'s warning line places its icon |
 | Sheets | Component | Ship | `PVFormDialog`, `PVFormColumns`; `ArtifactSheet.swift`, `SourceGraphFormDialog.swift`, `CitationMetadataSheet.swift` | Unchanged widths and columns |
 
 **Non-goals.** No new kit component and no new row view. Not a Callout (too heavy for a per-row hint on a board of up to 30 rows) and not a Badge (the hint is a sentence, not a status). No action, button or menu item. No change to the status dots, the legend, the "⋮" menu or reorder. No hint on the Source page.

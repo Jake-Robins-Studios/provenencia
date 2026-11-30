@@ -13,7 +13,7 @@
 **Rules that bind:** `.cursor/rules/go-tests.mdc`, `.cursor/rules/swift-tests.mdc`, `.cursor/rules/macos-client.mdc`
 **Context:** working rules "The list entry reads the Source; a board flags a list field set below it", "A format reads a field from the nearest level that holds it", "Boards flag needed fields; the engine decides the rows", "One metadata board", "A board shows what its owner inherits" ([`../deployment-plan.md`](../deployment-plan.md#working-rules)); [`docs/citation-formats.md`](../../../citation-formats.md)
 **Planned:** 2026-11-30 against `main` @ `e399712`
-**Review:** [`S15-66-list-below-hint.review.md`](S15-66-list-below-hint.review.md)
+**Review:** [`S15-66-list-below-hint.review.md`](S15-66-list-below-hint.review.md) — round 1: Fits with changes / Not ready; every finding Fixed or Declined with evidence
 
 ### Implementer — read this first
 
@@ -80,7 +80,7 @@ A Source's source list entry reads every field from the Source alone, while its 
 | Board build | `sourcemetadata.go` `buildBoards`, `boardInput`, `buildEntries` (its `place` closure) | `place` sets `Inherited` and `StaysWithoutValue` on every emitted entry from `in.above` and `in.needs` |
 | Needs per level | `core/database/sourcemetadata/annotation.go` `levelNeeds`, `needsAt`, `fieldAt` | `fieldAt` drops a field target whose `Level` is not `""` or the board's level, so below the Source a list-form target (`Level` `ListFormLevel`) is never seen |
 | List form's level | `core/citationformat/builtins.go` `ListFormLevel` | The one declaration; the parser sets it on every field target of the list form |
-| "Answers above" | `annotation.go` `annotate` (`first := citationformat.Missing(…, above)`) | The precedent for asking whether a target answers in the levels above the owner; an unknown value answers |
+| "Answers" | `annotation.go` `annotate` (`first` and `unmet`); `core/citationformat/requirements.go` `Missing` | `annotate` builds a one-chain requirement forced to `NeedNeeded` twice, because `Missing` skips every requirement that is not needed; an unknown value answers |
 | Draft boards | `sourcemetadata.go` `ListDraftWorkspace` → `buildBoards` | Draft values are the owner's own rows (`draftRows`); no change needed for the flag to follow a draft |
 | Wire | `api/proto/engine.proto` `MetadataWorkspaceEntry` (fields 1–14) | No list flag |
 | Handler | `api/ffi/handlers/metadata.go` `metadataEntryProto` | Maps every entry field |
@@ -88,6 +88,7 @@ A Source's source list entry reads every field from the Source alone, while its 
 | Draft host | `macos/App/Features/MetadataBoard/MetadataDraftHost.swift` `copySettled` | Copies `requirement` on every row, and `mark`, `displayText`, `openHref` on rows with a value in both; would drop a new flag |
 | Saved row | `macos/App/Features/MetadataBoard/MetadataBoardView.swift` `savedRow` (its `display:` closure), `MetadataBoardOverridesCaption`, `MetadataBoardCaption` | At rest: value, then the overrides caption. `MetadataBoardCaption` draws text only |
 | Hosts | `MetadataDraftHost` (Artifact sheet, graph form, Citation metadata sheet, Copy Source); `macos/App/Features/Sources/SourcePageMetadataHost.swift` | Every board below the Source is a draft host in a sheet |
+| Read signals | `core/database/effects/registry.go` `ReadInheritedValues`; `macos/App/Features/Workspace/Session/CatalogQueryRegistry.swift` (the `inherited_values` comment in the Source workspace key); `macos/App/Features/Sources/SourcePageContext.swift` `applySavedMetadata` doc | A Source value write reports `inherited_values` (and `citation_boards`), which reloads the boards below it; the comments say only "what the boards below a Source inherit" |
 | Copy | `macos/App/Platform/L10n.swift` `L10n.Sources.metadataOverrides` (`sources.page.metadataOverrides`) | The caption precedent |
 | Tests | `sourcemetadata_test.go` `TestListWorkspacesInherited`, `TestListDraftWorkspaceInherited`; `api/ffi/handlers/metadata_test.go` `TestMetadataBoardInherited`; `macos/ProvenenciaTests/MetadataRequirementMappingTests.swift`; `MetadataDraftHostTests.swift` `aReReadCopiesWhatTheEngineSettles` | Cover `Inherited` end to end; the shapes to copy |
 
@@ -99,12 +100,12 @@ A Source's source list entry reads every field from the Source alone, while its 
 | --- | --- | --- | --- |
 | D-1 | A hint only: no Move to Source write, button or menu item (user, 2026-11-30) | The boards below the Source are sheets that save with their owner; a cross-owner write there needs its own design | An immediate RPC; a write drafted into every owner's Save |
 | D-2 | The flag covers every field the list form reads, needed or used, at any chain position (user, 2026-11-30) | A value below the Source never prints in the list either way | Needed fields only |
-| D-3 | `ListBelow` is set when the board's level is not `ListFormLevel`, the entry has its own value (`Value != nil`, any mark), the field is a list-form target, and that target is missing in `in.above` by `citationformat.Missing`, as `annotate` asks of `first` | The engine decides the rows (rule); an unknown Source value answers, as it does in a render | Reading `Rows[LevelSource]` directly — `Nearest` and `Resolve` are the only readers of rows by level |
-| D-4 | `needsAt` collects the list-form targets into `levelNeeds.listTargets` only when `level != citationformat.ListFormLevel`; `fieldAt` is unchanged | One pass over the chains it already walks; no read is added | A second parse of the formats; widening `fieldAt`, which would put list fields' needs on lower boards |
-| D-5 | The flag rides `WorkspaceEntry` beside `Inherited`, set in `place`; not on `Annotation` | It is about where the value sits, not what a format asks; `Annotation` is shared with the Source date | A field on `Annotation` |
-| D-6 | Swift draws `entry.listBelow` and decides nothing; `MetadataDraftHost.copySettled` copies it with `mark` and `displayText` (rows with a value in both) | One engine rule (rule "No client-side copy of an engine rule"); a draft's re-read is where it changes | Computing it in Swift from `requirement` |
-| D-7 | The hint shows at rest only, under the overrides caption, through `MetadataBoardCaption(…, lineLimit: 2, isWarning: true)`; the editor draws none | LB-1, LB-2; one caption view on the board | A new row view; a `PVCallout` (brief non-goals) |
-| D-8 | The copy is the board's; until it is agreed, the brief's § 2.1 sentence | One string for the visible hint and its spoken form | — |
+| D-3 | `ListBelow` is set when the entry has its own value (`Value != nil`, any mark), the field is in `in.needs.listTargets`, and `!citationformat.Met([]citationformat.Target{t}, in.above)`. `place` checks no level: `listTargets` is empty at the Source level (D-4) | The engine decides the rows (rule); an unknown Source value answers, as in a render | Reading `Rows[LevelSource]` directly — `Nearest` and `Resolve` are the only readers of rows by level; a level field on `boardInput` |
+| D-4 | `listFieldAt(t) (uuid.UUID, bool)` *(new)* beside `fieldAt` classifies a list-form field target (by id, `t.Level == citationformat.ListFormLevel`). `needsAt` fills `listTargets` before its `switch`, for every target position, only when `level != citationformat.ListFormLevel`; the `switch` and `fieldAt` are unchanged | One pass over the chains it already walks; one comment says how targets are classified by level | Widening `fieldAt`, which would put list fields' needs and dots on lower boards |
+| D-5 | `citationformat.Met(targets []Target, r Resolver) bool` *(new)*: true when any target answers; `Missing`'s per-requirement test calls it, and `annotate`'s two one-chain `Missing` calls become `!Met(…)` | Three callers ask one question; `Met` has no need to force | A third hand-built `Requirement{…, Need: NeedNeeded}` |
+| D-6 | The flag rides `WorkspaceEntry` beside `Inherited`, not `Annotation`; Swift draws `entry.listBelow` and decides nothing. `CatalogMetadataEntry.listBelow` is declared last (after `requirement`, default `false`); `MetadataDraftHost.copySettled` copies it on every row, as `requirement` | It is about where the value sits, not what a format asks; an engine rule has no client copy (rule); a row cleared or retyped takes the engine's answer with its requirement | A field on `Annotation`; copying only on rows with a value in both (a cleared row would keep a stale flag) |
+| D-7 | The hint shows at rest only, after the overrides caption, through `MetadataBoardCaption(L10n.string(L10n.Sources.metadataListBelow), isWarning: true)`, padded as the overrides caption, identifier `"\(prefix).\(fieldID).listBelow"`. `isWarning` draws `PVIcon(.warning, size: PVTypeScale.caption)` in `PVColor.warning`, hidden from VoiceOver, in an `HStack(alignment: .firstTextBaseline, spacing: PVSpacing.space2)` before the `textMuted` text; no line limit (the sentence wraps) | LB-1, LB-2, LB-4; one caption view on the board; placement as `SourceTypeFormatWarning` (`macos/App/Features/SourceTypes/SourceTypeFormatsSection.swift`), not its colour | A new row view; a `PVCallout`; an arbitrary icon parameter (one caller) |
+| D-8 | The copy is the board's; until it is agreed, the brief's § 2.1 sentence. `metadataListBelow` is a `static let` `LocalizedStringResource`, as `metadataUnknownValue` | One string for the hint and its spoken form | — |
 
 **Rules this plan bends.** None. The rule "The list entry reads the Source; a board flags a list field set below it" was rewritten to D-1 and D-2 with this plan (user, 2026-11-30).
 
@@ -115,15 +116,17 @@ A Source's source list entry reads every field from the Source alone, while its 
 | New *(this PR adds)* | Kind | Closest existing | Why not reuse or extend it |
 | --- | --- | --- | --- |
 | `WorkspaceEntry.ListBelow` *(new)* | field | `WorkspaceEntry.Inherited` | A separate fact on the same struct, set in the same `place` |
+| `citationformat.Met` *(new)* | func | `citationformat.Missing` | Its per-requirement test, exported once for three callers |
+| `listFieldAt` *(new)* | func | `annotation.go` `fieldAt` | Its sibling for the list form's level |
 | `levelNeeds.listTargets map[uuid.UUID]citationformat.Target` *(new)* | field | `levelNeeds.heads` | Extends the per-level needs read once per (type, level) |
 | `MetadataWorkspaceEntry.list_below = 15` *(new)* | proto field | `stays_without_value = 13` | Wire for the new fact |
 | `CatalogMetadataEntry.listBelow: Bool = false` *(new)* | Swift property | `staysWithoutValue` | Same mapping path |
-| `MetadataBoardCaption.isWarning: Bool = false` *(new)* | parameter | `MetadataBoardCaption` | Extends the board's one caption: a leading `PVIcon(.warning, size: 11)` in `PVColor.warning`, hidden from VoiceOver |
+| `MetadataBoardCaption.isWarning: Bool = false` *(new)* | parameter | `MetadataBoardCaption` | Extends the board's one caption (D-7) |
 | `L10n.Sources.metadataListBelow` *(new)* | key | `L10n.Sources.metadataOverrides` | New sentence |
 
-**Builds on.** S15-64's `place` and `above`; `citationformat.Missing` as `annotate` uses it; `ListFormLevel` as the one declaration of the list form's level.
-**Deletes.** None — nothing becomes dead.
-**Next adds.** A later Move to Source (if ever wanted) reads `listBelow` to offer itself, from the row's "⋮" menu (`MetadataBoardRowMenu`).
+**Builds on.** S15-64's `place` and `above`; `Missing`'s answer test; `ListFormLevel` as the one declaration of the list form's level; the `inherited_values` and `citation_boards` reads.
+**Deletes.** `annotate`'s two hand-built one-chain `Missing` calls (D-5).
+**Next adds.** None named.
 
 ### Reach
 
@@ -135,9 +138,9 @@ At the map's Scale (a Source of 60 Artifacts and 60 graphs, each board up to 30 
 
 ### Edges
 
-- **Assumptions.** `fieldAt` keeps list-form targets off lower boards' needs: D-4 leaves it alone, so no list field gains a dot or a refusal to dismiss below the Source (T-1 "no need below"). `above` lacks the owner's own level, so a Citation's own value never answers its own check; a list-form target names the Source level, so only the Source answers (T-1).
+- **Assumptions.** `fieldAt` keeps list-form targets off lower boards' needs: D-4 leaves it and the `switch` alone, so no list field gains a dot or a refusal to dismiss below the Source (T-1 "no need below"). `above` lacks the owner's own level, so a Citation's own value never answers its own check; a list-form target names the Source level, so only the Source answers (T-1).
 - **Neighbors.** Source holds the field → no flag (AC-1.2). Source marked unknown → no flag (AC-1.3). Field read only by the full or short form → no flag (AC-1.4). Read inside a list group → flag (AC-1.5). Chain `{meta.author_sort|meta.author}`: the Source holds Author, the Artifact holds Author for sorting → Author for sorting is flagged (the list prints the Source's Author, not this value) and Author is not (T-1).
-- **Removed inputs.** A Source value cleared → the next board read flags the lower rows; a Source value typed → the flags go. Boards are re-read on every write and reopen (no cache holds the flag beyond the board's own read).
+- **Removed inputs.** A Source value cleared → the lower rows flag; typed → the flags go. The Source page's cached Artifact and graph boards and the composer's Citation boards refresh through the `inherited_values` and `citation_boards` reads a Source value write already reports, even when an entry's `Inherited` does not change (a Citation inheriting the Artifact's value); STEP-1 and STEP-4 add that the reads move this flag to their comments. Whitespace-only text never reaches the Source: `normalizeFor` trims it.
 - **Real data.** The seeded list forms read 28 distinct fields. Those commonly typed below the Source: Jurisdiction (census, certificates, court and land records), Schedule (census), Repository, Coverage; and `url` in the website type's list form, where a website Source's list entry prints the page's URL, so a URL on its Artifact is flagged by design.
 - **Untrusted size.** None — the targets come from the type's parsed formats, already bounded by the format parse.
 
@@ -149,53 +152,48 @@ None — no catalog change.
 
 | Package | Change |
 | --- | --- |
-| `core/database/sourcemetadata` `annotation.go` | `levelNeeds.listTargets` *(new)*; `needsAt` fills it for every field target (by id) with `t.Level == citationformat.ListFormLevel`, any position, only when `level != citationformat.ListFormLevel` |
-| `core/database/sourcemetadata` `sourcemetadata.go` | `WorkspaceEntry.ListBelow bool` *(new)*; `place` in `buildEntries` sets it per D-3 |
+| `core/citationformat` `requirements.go` | `Met` (D-5) |
+| `core/database/sourcemetadata` `annotation.go` | `listFieldAt`, `levelNeeds.listTargets`, `needsAt` (D-4); `annotate` calls `Met` (D-5) |
+| `core/database/sourcemetadata` `sourcemetadata.go` | `WorkspaceEntry.ListBelow`; `place` (D-3) |
 
 ### FFI
 
-`api/proto/engine.proto` `MetadataWorkspaceEntry`: `bool list_below = 15; // the source list reads this field from the Source, which has no value, and this owner has one`. `metadataEntryProto` sets it. Regenerate with `./scripts/generate-proto.sh`.
+`api/proto/engine.proto` `MetadataWorkspaceEntry`: `bool list_below = 15; // the source list reads this field from the Source, which has no value, and this owner has one`. `metadataEntryProto` sets it. Regenerate with `./scripts/generate-proto.sh` (needs `protoc`, `protoc-gen-go`, `protoc-gen-swift`); it rewrites `api/proto/engine/engine.pb.go` and `macos/App/Platform/Generated/engine.pb.swift`.
 
 ### macOS
 
-Board: S15-D35 (LB-1 – LB-4, LB-W1). The inventory below is the brief's.
+Board: S15-D35 (LB-1 – LB-4, LB-W1). The inventory is the brief's § 6; the saved row and the caption are D-7.
 
-| Building block | Component | Home | Notes |
-| --- | --- | --- | --- |
-| Saved row | snowflake | `MetadataBoardView.savedRow` `display:` | After `MetadataBoardOverridesCaption`, `if entry.listBelow` draws the caption, padded as the overrides caption, identifier `"\(prefix).\(fieldID).listBelow"` |
-| Row caption | snowflake | `MetadataBoardCaption` | Gains `isWarning`: `HStack(alignment: .firstTextBaseline)` of the icon and the text |
-| Warning icon | component | `PVIcon(.warning)` | As `SourceTypeFormatsSection`'s warning line places it |
-
-States: no hint on the Source page's board (its entries are never flagged), on empty or inherited rows, or in edit. Accessibility: the caption is read as text after the value, the icon hidden (LB-4).
+States: no hint on the Source page's board, on empty or inherited rows, or in edit. Accessibility: the caption is its own text element after the value, the icon hidden (LB-4).
 
 ### Strings
 
-L10n keys *(new)*: `L10n.Sources.metadataListBelow` = the board's hint (brief: "Not in the source list: it reads this field from the Source."), key `sources.page.metadataListBelow`, comment naming the board row.
+L10n keys *(new)*: `L10n.Sources.metadataListBelow` = the board's hint (brief: "Not in the source list: it reads this field from the Source."), key `sources.page.metadataListBelow`, comment "Hint under a saved metadata value below the Source that the source list never prints, because the list reads the field from the Source alone".
 
 ## 7. Steps
 
 **STEP-1 — The engine flags the entry**
-Files: `core/database/sourcemetadata/annotation.go`, `sourcemetadata.go`, `sourcemetadata_test.go`.
+Files: `core/citationformat/requirements.go`, `core/database/sourcemetadata/annotation.go`, `sourcemetadata.go`, `sourcemetadata_test.go`, `core/database/effects/registry.go` (`ReadInheritedValues` comment becomes "what the boards below a Source inherit, and which of their values the source list misses: moved when the Source's metadata values change").
 Do: D-3, D-4, D-5; T-1, T-2.
-Check: `CGO_ENABLED=1 go test -tags fts5 ./core/database/sourcemetadata/...` passes.
+Check: `CGO_ENABLED=1 go test -tags fts5 ./core/citationformat/... ./core/database/...` passes, `TestDraftBoardScenarios` included (it compares only saved and empty rows, so a new entry field does not change it).
 
 **STEP-2 — The wire carries it**
 Files: `api/proto/engine.proto`, generated code, `api/ffi/handlers/metadata.go`, `metadata_test.go`. Skill: `add-ffi-handler`.
-Do: § 6 FFI; `./scripts/generate-proto.sh`; T-3.
+Do: § 6 FFI; T-3.
 Check: `CGO_ENABLED=1 go test -tags fts5 ./api/...` passes.
 
 **STEP-3 — Swift reads and keeps it**
-Files: `GenealogyStore.swift`, `GoStore.swift`, `MetadataDraftHost.swift`, `macos/ProvenenciaTests/CatalogFixtures.swift` (`catalogMetadataEntry` gains `listBelow: Bool = false`), `MetadataRequirementMappingTests.swift`, `MetadataDraftHostTests.swift`. Skill: `add-swift-test`.
+Files: `GenealogyStore.swift`, `GoStore.swift` (`mapMetadataEntry` passes `listBelow` last), `MetadataDraftHost.swift` (`copySettled` and its doc comment's list of what it copies), `macos/ProvenenciaTests/CatalogFixtures.swift` (`catalogMetadataEntry` gains a trailing `listBelow: Bool = false`), `MetadataRequirementMappingTests.swift`, `MetadataDraftHostTests.swift`. Skill: `add-swift-test`.
 Do: D-6; T-4, T-5.
 Check: `xcodebuild test` (as `scripts/check-pr.sh` runs it) passes the two suites.
 
 **STEP-4 — The row shows the hint**
-Files: `MetadataBoardView.swift`, `L10n.swift`, `Localizable.xcstrings`. Skills: `add-ui-component`, `add-localized-string`.
-Do: D-7, D-8, § 6 macOS, § 6 Strings.
+Files: `MetadataBoardView.swift`, `L10n.swift`, `Localizable.xcstrings`, `CatalogQueryRegistry.swift` and `SourcePageContext.swift` (the `inherited_values` comments: the read also moves the list-below hint). Skills: `add-ui-component`, `add-localized-string`.
+Do: D-7, D-8, § 6 Strings.
 Check: the app builds; manual check 1–4.
 
 **STEP-5 — Docs**
-Files: `../deployment-plan.md` (map row status), `completed.md`, this plan (status, Landed note), `../design/S15-D35-list-below-hint.md` → `../design/archive/`, `../design/README.md`, `docs/citation-formats.md` (one sentence where the list form reads the Source: lower boards flag a list field set below it).
+Files: `../deployment-plan.md` (map row status), `completed.md`, this plan (status, Landed note), `../design/S15-D35-list-below-hint.md` → `../design/archive/`, `../design/README.md`, `docs/citation-formats.md` (after the sentence that begins "The list form describes the Source as a whole" under Forms: "A board below the Source flags a value of a field the list form reads when the Source has none (`list_below`)."). Status strings: this plan's **Status** and the map row's Status column read `Landed in [#<number>](<PR URL>) (<YYYY-MM-DD>)` with this PR's number, link and merge date.
 Do: per the Definition of done.
 Check: `python3 scripts/check-plan-docs.py docs/deployment-plan/spike-15/prs/S15-66-list-below-hint.md` reports no errors.
 
@@ -205,13 +203,14 @@ Commits: one per behavior. The subject is one full imperative sentence that says
 
 | ID | Layer | File · test | Case: input → expected | Covers |
 | --- | --- | --- | --- | --- |
-| T-1 | Go | `core/database/sourcemetadata/sourcemetadata_test.go` `TestListWorkspacesListBelow` *(new)*, table-driven over `vocabWorld`; type list form `{meta.jurisdiction}[, {meta.schedule}]. {meta.author-sort\|meta.author}.`, full form `{meta.line-number}` | Artifact own Jurisdiction, Source none → true; Source "Kansas" → false; Source unknown → false; Artifact own Line number → false; graph own Schedule → true; Citation and Artifact own Jurisdiction → true on both; Artifact inherits only → false; Source board → false everywhere; Source Author + Artifact Author sort → Author sort true, Author false; Artifact's Jurisdiction entry has no need (Annotation zero) | AC-1.1, AC-1.2, AC-1.3, AC-1.4, AC-1.5, AC-1.6, AC-1.7, AC-1.8, D-3, D-4 |
-| T-2 | Go | same file, `TestListDraftWorkspaceListBelow` *(new)* | Draft board for a new Artifact (Parents: the Source) with draft Jurisdiction → true; a `NewSource` board with draft Jurisdiction → false | AC-1.9, AC-1.8 |
-| T-3 | Go | `api/ffi/handlers/metadata_test.go` `TestMetadataBoardListBelow` *(new)* | `GetSourceWorkspace` over a type whose list form reads a field the Artifact holds and the Source does not → that Artifact board entry's `GetListBelow()` true; the Source board's false | AC-1.1 |
+| T-1 | Go | `core/database/sourcemetadata/sourcemetadata_test.go` `TestListWorkspacesListBelow` *(new)*, table-driven over `vocabWorld`, owners from `newSource`, `newCitationOwners`, values by `runSet` and `runSetOwner`; `testType(…, sourcetypes.Formats{List: "{meta.jurisdiction}[, {meta.schedule}]. {meta.author-sort\|meta.author}.", Full: "{meta.line-number}."})` | Artifact own Jurisdiction, Source none → true; Source "Kansas" → false; Source unknown → false; Artifact own Line number → false; graph own Schedule → true; Citation and Artifact own Jurisdiction → true on both; Artifact inherits only → false; Source board → false everywhere; Source Author + Artifact Author sort → Author sort true, Author false; Artifact's Jurisdiction entry has no need (Annotation zero) | AC-1.1, AC-1.2, AC-1.3, AC-1.4, AC-1.5, AC-1.6, AC-1.7, AC-1.8, D-3, D-4 |
+| T-2 | Go | same file, `TestListDraftWorkspaceListBelow` *(new)* | `ListDraftWorkspace(c, DraftBoard{Level: vocabkey.LevelArtifact, Parents: []Owner{sourceOwner(src.ID)}, Draft: &Draft{Values: []Input{{FieldID: jurisdiction.ID, ValueText: "Kansas"}}}})` → Jurisdiction true; `DraftBoard{Level: vocabkey.LevelSource, NewSource: &NewSource{SourceTypeID: typ.ID}, Draft: <same>}` → false | AC-1.9, AC-1.8 |
+| T-2b | Go | `core/citationformat/requirements_test.go` `TestMet` *(new)*, table-driven | No target answers → false; a later target answers → true; an unknown-marked value answers → true | D-5 |
+| T-3 | Go | `api/ffi/handlers/metadata_test.go` `TestMetadataBoardListBelow` *(new)* | `newMetadataOwners`; `setFormats(t, m.dir, m.userID, typeID, &engine.CitationFormats{List: "{meta.line}."})` (the `extra` field "Line"); `SetMetadata` Line "14" on `m.artifact`; `GetSourceWorkspace` → the Artifact board's Line entry `GetListBelow()` true; after `SetMetadata` Line on the Source, false | AC-1.1, AC-1.2 |
 | T-4 | Swift | `macos/ProvenenciaTests/MetadataRequirementMappingTests.swift` `mapsListBelow` *(new)* | Wire entry with `listBelow` true → `CatalogMetadataEntry.listBelow` true; unset → false | AC-1.1, D-6 |
-| T-5 | Swift | `macos/ProvenenciaTests/MetadataDraftHostTests.swift` `aReReadCopiesTheListFlag` *(new)* | `set` with a reply whose row has a value and `listBelow` true → the row's `listBelow` true; a reply without the row → unchanged | AC-1.9, D-6 |
+| T-5 | Swift | `macos/ProvenenciaTests/MetadataDraftHostTests.swift` `aReReadCopiesTheListFlag` *(new)*, with `AnnotateProbe` as `aReReadCopiesWhatTheEngineSettles` | `set` with a reply whose row has a value and `listBelow` true → the row's `listBelow` true; then `clear` with a reply whose row is empty and `listBelow` false → false | AC-1.9, D-6 |
 
-Must stay green: everything `scripts/check-pr.sh` runs. Most likely to break: `TestDraftBoardScenarios` and `MetadataDraftHostParityTests` (the scenario file compares whole boards).
+Must stay green: everything `scripts/check-pr.sh` runs. Most likely to break: `annotation_test.go` (D-5 changes `annotate`'s calls). AC-1.10 and AC-1.11 have manual evidence only (§ 10).
 
 ## 9. Definition of done
 
@@ -246,13 +245,14 @@ On a project with the seeded Census type:
 | Risk | Mitigation |
 | --- | --- |
 | The hint is read before the value or twice | LB-4; checked in manual check 2 |
-| A draft row keeps a stale flag after its value changes | It refreshes with the re-read, as `displayText` does (T-5) |
+| A draft row keeps a stale flag after its value changes | It refreshes with the re-read, as `requirement` does (T-5) |
 
 **Stop and report if:**
 
 - `fieldAt` or `needsAt` no longer drops list-form targets below the Source (§ 4 row "Needs per level" untrue).
 - `citationformat.Missing` treats an unknown value as missing.
-- `TestDraftBoardScenarios` or `MetadataDraftHostParityTests` fails because the scenario file's boards need `list_below`: report rather than editing the file's format.
+- `TestDraftBoardScenarios` or `MetadataDraftHostParityTests` fails after STEP-1 or STEP-3.
+- `./scripts/generate-proto.sh` cannot run (a missing tool): do not hand-edit the generated files.
 - The agreed board draws the hint anywhere § 3 lists as Out, or adds an action.
 
 ## 12. Open questions
