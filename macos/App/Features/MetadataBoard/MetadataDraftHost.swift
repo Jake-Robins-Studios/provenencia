@@ -25,6 +25,19 @@ final class MetadataDraftHost: MetadataBoardHost {
     /// Bumped by `markSaved` alone: a `set` that returns after it drops its change, as the owner's write stored it.
     @ObservationIgnored private var saves = 0
 
+    /// Where a re-read asked for rows stands (`rereadRows`): `idle` (none asked, or it landed),
+    /// `due` (asked, the current reply not in), `failed` (the current read threw; the rows are as
+    /// they were).
+    enum RowsState: Equatable {
+        case idle
+        case due
+        case failed
+    }
+
+    private(set) var rowsState: RowsState = .idle
+    /// Run when a re-read's rows replace the host's (`copySettled` while `due`); the board resets its buffers.
+    @ObservationIgnored var onRowsReplaced: (() -> Void)?
+
     @ObservationIgnored var confirmsClear: Bool { false }
 
     init(entries: [CatalogMetadataEntry], fields: [CatalogMetadataField]) {
@@ -44,6 +57,18 @@ final class MetadataDraftHost: MetadataBoardHost {
         entries = rows
         opened = rows
         dismissed = []
+        rowsState = .idle
+    }
+
+    /// Asks for the engine's rows for the host's draft in place of its own: a type change on a sheet
+    /// whose board follows the type. `opened` (what `isChanged` measures from) and the dismissals stay,
+    /// so the rows of the new type still count as changed against what the board opened with. Returns
+    /// when the read has settled: its rows landed (`idle`), it failed (`failed`), or a newer write made
+    /// it stale (`due` until that write's reply).
+    func rereadRows() async {
+        guard annotate != nil else { return }
+        rowsState = .due
+        try? await reread(bumpGeneration(), draft)
     }
 
     // MARK: What the board shows against what it opened with
@@ -111,19 +136,27 @@ final class MetadataDraftHost: MetadataBoardHost {
         guard applySet(&rows, &dismissedRows, fieldID: fieldID, valueText: valueText, mark: mark) else { return (entries, .empty) }
         let token = bumpGeneration()
         let epoch = saves
+        let owedRows = rowsState == .due
         var reply: [CatalogMetadataEntry]?
         do {
             reply = try await currentReply(token, Self.draft(entries: rows, dismissed: dismissedRows, opened: opened))
         } catch {
             // A refusal of this value rethrows whatever wrote meanwhile, so a refused value never enters.
-            if epoch == saves, Self.refusesValue(error, fieldID: fieldID) { throw error }
+            if epoch == saves, Self.refusesValue(error, fieldID: fieldID) {
+                // The rows a re-read was owed still come, read without the refused value.
+                if owedRows, rowsState != .idle {
+                    rowsState = .due
+                    try? await reread(bumpGeneration(), draft)
+                }
+                throw error
+            }
         }
         guard epoch == saves else { return (entries, .empty) }
         // Entries may have changed during the read (a reorder, a stale write): lay the change over them.
         _ = applySet(&entries, &dismissed, fieldID: fieldID, valueText: valueText, mark: mark)
         if let reply {
             copySettled(reply)
-        } else if token != generation {
+        } else if token != generation || rowsState == .due {
             // Another write ran during the read: the final requirements come from a read of what the board shows.
             try? await reread(bumpGeneration(), draft)
         }
@@ -201,7 +234,13 @@ final class MetadataDraftHost: MetadataBoardHost {
     /// `markSaved` came first.
     private func currentReply(_ token: Int, _ draft: CatalogMetadataDraft?) async throws -> [CatalogMetadataEntry]? {
         guard let annotate else { return nil }
-        let reply = try await annotate(draft)
+        let reply: [CatalogMetadataEntry]
+        do {
+            reply = try await annotate(draft)
+        } catch {
+            if token == generation, rowsState == .due { rowsState = .failed }
+            throw error
+        }
         return token == generation ? reply : nil
     }
 
@@ -209,7 +248,16 @@ final class MetadataDraftHost: MetadataBoardHost {
     /// host holds: the requirement of every row, and the mark, printed form and link of every row
     /// that has a value in both. The engine settles every mark (`valuemark.Settle`) and prints every
     /// value (`citationformat.Display`); Swift does neither.
+    ///
+    /// While a re-read asked for rows is `due`, the reply's rows are the board: they replace the host's
+    /// (`opened` and the dismissals stay) and `onRowsReplaced` runs.
     private func copySettled(_ reply: [CatalogMetadataEntry]) {
+        if rowsState == .due {
+            entries = reply
+            rowsState = .idle
+            onRowsReplaced?()
+            return
+        }
         let byID = Dictionary(reply.map { ($0.field.id, $0) }, uniquingKeysWith: { first, _ in first })
         for index in entries.indices {
             guard let settled = byID[entries[index].field.id] else { continue }
@@ -247,21 +295,25 @@ extension GenealogyStore {
     /// The re-read a draft board makes after each change: the engine's draft board for the owner at
     /// `level` with the host's draft laid over it. `owner` is read at each call (an Artifact the first
     /// Save created is an owner from then on); `parents` go only when there is no owner, as the engine
-    /// refuses both.
+    /// refuses both. `newSource` is read at each call too: a new Source's board (Copy Source), which
+    /// goes in place of `owner` and `parents`.
     @MainActor
     func draftBoardAnnotator(
         projectDir: String,
         level: Level,
         owner: @escaping @MainActor () -> MetadataOwner?,
-        parents: [MetadataOwner]
+        parents: [MetadataOwner],
+        newSource: @escaping @MainActor () -> CatalogNewSource? = { nil }
     ) -> MetadataDraftHost.Annotate {
         { draft in
             let current = owner()
+            let newSource = newSource()
             return try await self.getDraftMetadataBoard(
                 projectDir: projectDir,
-                parents: current == nil ? parents : [],
+                parents: current == nil && newSource == nil ? parents : [],
                 level: level,
                 owner: current,
+                newSource: newSource,
                 metadata: draft
             )
         }

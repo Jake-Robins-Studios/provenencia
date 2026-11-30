@@ -9,12 +9,12 @@ Briefs are written one at a time, just before the PR they gate. Design track and
 | Brief | View | Board | Gates |
 | --- | --- | --- | --- |
 | [S16-D11](S16-D11-web-kit-popup-list.md) | The web kit: a PopupList component (card, row, line, searching line), the ComboBox's open list composed from it, the Omnibar Hit Row as the SearchHitRow component | [agreed 2026-11-21](https://claude.ai/artifact/7AZ8cscWF3f5Wz7gQ39cMe), PopupList, ComboBox, SearchHitRow | — (kit only; S16-D9's board instances it) |
-| [S16-D17](S16-D17-copy-source-metadata.md) | Copy Source sheet: the original's metadata as an editable board in place of the Metadata tick; a type change; the board's load and failure | [agreed 2026-11-30](https://claude.ai/artifact/443NPNYmGErAmxgV1fBsFK), page "Dialogs", section "Copy Source"; two columns, 880 pt (user, revised 2026-11-30) | **S16-75** |
 
 ## Archived
 
 | Brief | View | Board | Built by |
 | --- | --- | --- | --- |
+| [S16-D17](archive/S16-D17-copy-source-metadata.md) | Copy Source sheet: the original's metadata as an editable board in place of the Metadata tick; a type change; the board's load and failure | [agreed 2026-11-30](https://claude.ai/artifact/443NPNYmGErAmxgV1fBsFK), page "Dialogs", section "Copy Source"; two columns, 880 pt (user, revised 2026-11-30) | S16-75 |
 | [S16-D16](archive/S16-D16-copy-source-fields.md) | Copy Source sheet: the shared Source fields filled from the original, above the Metadata and Credibility ticks and the Artifact checklist; Clear date on both sheets | [agreed 2026-11-29](https://claude.ai/artifact/443NPNYmGErAmxgV1fBsFK), page "Dialogs", section "S16-D16 · Copy Source"; no Reads as, the kit's discard confirm, no toast (user, after the board) | S16-74 |
 | [S16-D20](archive/S16-D20-date-form-condensed.md) | The date form, condensed: in its own dialog and inline in Add Source | [agreed 2026-11-28](https://claude.ai/artifact/7AZ8cscWF3f5Wz7gQ39cMe), template "DateValue editor" | S16-83 |
 | [S16-D15](archive/S16-D15-add-source-fields.md) | Add Source sheet: the shared Source fields (Title, Type, Published date, Description, Private) | [agreed 2026-11-28](https://claude.ai/artifact/443NPNYmGErAmxgV1fBsFK), page "Dialogs", section "Add Source"; Private is a Checkbox (user, after the board) | S16-73 |

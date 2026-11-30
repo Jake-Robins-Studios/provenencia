@@ -140,6 +140,7 @@ struct GoStore: GenealogyStore {
         parents: [MetadataOwner],
         level: Level,
         owner: MetadataOwner?,
+        newSource: CatalogNewSource?,
         metadata: CatalogMetadataDraft?
     ) async throws -> [CatalogMetadataEntry] {
         var req = Provenencia_Engine_V1_GetDraftMetadataBoardRequest()
@@ -147,6 +148,12 @@ struct GoStore: GenealogyStore {
         req.parents = parents.map(Self.wireOwner)
         req.level = level.rawValue
         if let owner { req.owner = Self.wireOwner(owner) }
+        if let newSource {
+            req.sourceTypeID = newSource.sourceTypeID
+            req.seedSourceID = newSource.seedSourceID
+            if let date = newSource.date { req.date = Self.mapDateValueToProto(date) }
+            if let mark = newSource.dateMark { req.dateMark = mark.wire }
+        }
         if let metadata { req.metadata = Self.mapMetadataDraft(metadata) }
         let resp: Provenencia_Engine_V1_GetDraftMetadataBoardResponse = try await provenenciaCall(
             method: CoreMethod.getDraftMetadataBoard,
@@ -201,7 +208,7 @@ struct GoStore: GenealogyStore {
         userID: String,
         sourceID: String,
         fields: CatalogSourceFieldsInput,
-        copyMetadata: Bool,
+        metadata: CatalogMetadataDraft?,
         copyCredibility: Bool,
         artifactIDs: [String]
     ) async throws -> (CatalogSource, CatalogWriteEffects) {
@@ -210,7 +217,7 @@ struct GoStore: GenealogyStore {
         req.userID = userID
         req.sourceID = sourceID
         Self.write(fields, into: &req)
-        req.copyMetadata = copyMetadata
+        if let metadata { req.metadata = Self.mapMetadataDraft(metadata) }
         req.copyCredibility = copyCredibility
         req.artifactIds = artifactIDs
         let resp: Provenencia_Engine_V1_CopySourceResponse = try await provenenciaCall(

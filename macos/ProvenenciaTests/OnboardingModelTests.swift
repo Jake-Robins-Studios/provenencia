@@ -366,7 +366,7 @@ private struct ThrowingStore: GenealogyStore {
     }
     func getDraftMetadataBoard(
         projectDir _: String, parents _: [MetadataOwner], level _: Level, owner _: MetadataOwner?,
-        metadata _: CatalogMetadataDraft?
+        newSource _: CatalogNewSource?, metadata _: CatalogMetadataDraft?
     ) async throws -> [CatalogMetadataEntry] { throw StoreBoom.boom }
     func getSourceWorkspace(projectDir _: String, sourceID _: String) async throws -> CatalogSourceWorkspace {
         throw StoreBoom.boom
@@ -381,7 +381,7 @@ private struct ThrowingStore: GenealogyStore {
         userID _: String,
         sourceID _: String,
         fields _: CatalogSourceFieldsInput,
-        copyMetadata _: Bool,
+        metadata _: CatalogMetadataDraft?,
         copyCredibility _: Bool,
         artifactIDs _: [String]
     ) async throws -> (CatalogSource, CatalogWriteEffects) { throw StoreBoom.boom }

@@ -22,7 +22,7 @@ private struct SourceCopyDialogModifier: ViewModifier {
                 confirm: L10n.Sources.copySourceConfirm,
                 cancel: L10n.Sources.cancelAction
             ),
-            width: SourceFields.dialogWidth,
+            width: SourceOwnerForm.dialogWidth,
             isRunning: model?.isSaving ?? false,
             isDirty: model?.isDirty ?? false,
             confirmDisabled: !(model?.canCopy ?? false),
@@ -39,22 +39,18 @@ private struct SourceCopyDialogModifier: ViewModifier {
     }
 }
 
-/// The form body: save error, the Source fields filled from the original, then the parts the researcher
-/// can bring over from it.
+/// The form body, in `PVFormColumns`: the save error across the top, then two columns. Left: the
+/// Source fields filled from the original. Right: the original's metadata as a board, then the parts
+/// the researcher can bring over from it.
 private struct SourceCopyForm: View {
     @Bindable var model: SourceCopyModel
 
     var body: some View {
-        VStack(alignment: .leading, spacing: PVSpacing.space6) {
-            if let copyError = model.copyError {
-                PVCallout(
-                    tone: .danger,
-                    title: L10n.Sources.copySourceSaveErrorTitle,
-                    message: L10n.Sources.copySourceSaveErrorMessage(copyError),
-                    announces: true
-                )
-                .accessibilityIdentifier("sources.copy.error")
-            }
+        PVFormColumns(
+            saveError: model.copyError.map(L10n.Sources.copySourceSaveErrorMessage),
+            saveErrorTitle: L10n.Sources.copySourceSaveErrorTitle,
+            saveErrorIdentifier: "sources.copy.error"
+        ) {
             SourceFields(
                 draft: $model.choices.draft,
                 titleError: $model.titleError,
@@ -62,6 +58,17 @@ private struct SourceCopyForm: View {
                 types: model.types,
                 accessibilityIdentifierPrefix: "sources.copy"
             )
+        } right: {
+            DraftMetadataBoardField(
+                label: L10n.Sources.copySourceMetadata,
+                board: model.board,
+                loadState: model.boardLoadState,
+                loadingText: L10n.Sources.copySourceMetadataLoading,
+                errorTitle: L10n.Sources.copySourceMetadataLoadErrorTitle,
+                onReadAgain: model.readBoardAgain,
+                accessibilityIdentifierPrefix: "sources.copy.metadata"
+            )
+            .disabled(model.isReadingBoard || model.isSaving)
             PVDivider()
             parts
         }
@@ -99,14 +106,6 @@ private struct SourceCopyForm: View {
 
     private var partCheckboxes: some View {
         VStack(alignment: .leading, spacing: PVSpacing.space5) {
-            PVCopyPartTick(
-                label: L10n.Sources.copySourceMetadata,
-                hint: L10n.string(L10n.Sources.copySourceMetadataHint),
-                absentHint: absentHint,
-                isChecked: $model.choices.includeMetadata,
-                isAvailable: model.metadataAvailable
-            )
-            .accessibilityIdentifier("sources.copy.metadata")
             PVCopyPartTick(
                 label: L10n.Sources.copySourceCredibility,
                 hint: L10n.string(L10n.Sources.copySourceCredibilityHint),

@@ -27,6 +27,29 @@ struct MetadataBoardModelTests {
         #expect(board.saved == [saved])
     }
 
+    /// T-9: rows a re-read brings reset the board's edit and add-row state, as a type change does.
+    @Test func rereadRowsResetsDrafts() async throws {
+        let a = catalogMetadataField("a", label: "A")
+        let b = catalogMetadataField("b", label: "B")
+        let host = MetadataDraftHost(entries: [catalogMetadataEntry(a, "1")], fields: [a, b])
+        host.annotate = { _ in
+            [catalogMetadataEntry(a, "1"), catalogMetadataEntry(b, suggested: true, order: 1)]
+        }
+        let board = MetadataBoardModel(host: host)
+        board.beginEdit(fieldID: "a")
+        #expect(board.editingFieldID == "a")
+        await board.rereadRows(on: host)
+        #expect(board.editingFieldID == nil)
+
+        host.entries = [catalogMetadataEntry(a, "1")]
+        board.openAddRow()
+        board.pickAddRowField("b")
+        await board.rereadRows(on: host)
+        #expect(board.addRow?.fieldID == "")
+        #expect(board.addRow?.takenFieldLabel == "B")
+        #expect(host.rowsState == .idle)
+    }
+
     /// T-5: saving an edited row sends the mark the row holds; the add row sends none.
     @Test func saveSendsTheHeldMark() async {
         let provider = catalogMetadataField("provider", label: "Provider")

@@ -367,7 +367,7 @@ func TestCopy(t *testing.T) {
 				Private:      !orig.IsPublic,
 			},
 			Date: dateOf(orig), DateMark: orig.DateMark,
-			Metadata: true, Credibility: true,
+			Credibility: true,
 			ArtifactIDs: [][]byte{arts[0].ID, arts[1].ID},
 		}
 	}
@@ -595,9 +595,19 @@ func TestCopy(t *testing.T) {
 				if got.Description != "" {
 					t.Fatalf("description %q", got.Description)
 				}
-				for _, table := range []string{"source_metadata", "source_metadata_layout", "source_credibility_assessments", "artifacts"} {
+				for _, table := range []string{"source_credibility_assessments", "artifacts"} {
 					if n := countFor(t, c, `SELECT COUNT(*) FROM `+table+` WHERE source_id = ?`, cp.ID); n != 0 {
 						t.Fatalf("%s rows %d", table, n)
+					}
+				}
+				// A copy always carries the original's metadata and layout.
+				for _, table := range []string{"source_metadata", "source_metadata_layout"} {
+					want := countFor(t, c, `SELECT COUNT(*) FROM `+table+` WHERE source_id = ?`, orig.ID)
+					if want == 0 {
+						t.Fatalf("the original holds no %s rows", table)
+					}
+					if n := countFor(t, c, `SELECT COUNT(*) FROM `+table+` WHERE source_id = ?`, cp.ID); n != want {
+						t.Fatalf("%s rows %d, want the original's %d", table, n, want)
 					}
 				}
 			},
@@ -1032,11 +1042,7 @@ func TestCopy(t *testing.T) {
 		},
 		{
 			name: "artifact metadata travels with its Artifact",
-			run:  func(t *testing.T) { copyArtifactMetadata(t, true) },
-		},
-		{
-			name: "artifact metadata travels without the Metadata tick",
-			run:  func(t *testing.T) { copyArtifactMetadata(t, false) },
+			run:  copyArtifactMetadata,
 		},
 	}
 	for _, tt := range tests {
@@ -1061,9 +1067,9 @@ func TestReadDraftMissingSourceIsNotFound(t *testing.T) {
 
 // copyArtifactMetadata copies the obituary choosing its first Artifact only,
 // which holds a provider value and a dismissed suggestion. The copy's Artifact
-// carries both, and the Source's own metadata follows the Metadata tick; the
+// carries both, and the Source's own metadata is the original's; the
 // original's rows stay as they were.
-func copyArtifactMetadata(t *testing.T, metadataTick bool) {
+func copyArtifactMetadata(t *testing.T) {
 	c, userID, orig, arts := seedObituary(t)
 	provider, err := metadatafieldstest.Upsert(c, metadatafields.Field{Key: "provider", Origin: vocabkey.OriginUser, Label: "Provider", DataType: metadatafields.DataTypeText})
 	if err != nil {
@@ -1106,7 +1112,7 @@ func copyArtifactMetadata(t *testing.T, metadataTick bool) {
 	var changes []rowchange.Change
 	in := CopyInput{
 		SourceID: orig.ID, Source: sources.CreateInput{Title: "Copy", SourceTypeID: orig.SourceTypeID},
-		Metadata: metadataTick, ArtifactIDs: [][]byte{arts[0].ID},
+		ArtifactIDs: [][]byte{arts[0].ID},
 	}
 	cp, _, err := writes.Run(c, writes.Op{Action: "copy_source", UserID: userID},
 		func(tx *database.Tx) (sources.Source, []rowchange.Change, error) {
@@ -1127,12 +1133,8 @@ func copyArtifactMetadata(t *testing.T, metadataTick bool) {
 		t.Fatalf("copied Artifact draft\nwant %+v\nhave %+v", before, got)
 	}
 	gotSource := readDraft(sourcemetadata.Owner{Level: vocabkey.LevelSource, ID: cp.ID})
-	if metadataTick {
-		if !reflect.DeepEqual(gotSource, sourceBefore) {
-			t.Fatalf("copied Source draft %+v, want %+v", gotSource, sourceBefore)
-		}
-	} else if len(gotSource.Values) != 0 || len(gotSource.Layout) != 0 {
-		t.Fatalf("Source metadata copied without the tick: %+v", gotSource)
+	if !reflect.DeepEqual(gotSource, sourceBefore) {
+		t.Fatalf("copied Source draft %+v, want %+v", gotSource, sourceBefore)
 	}
 	if after := readDraft(a1); !reflect.DeepEqual(after, before) {
 		t.Fatalf("original Artifact changed: %+v", after)
@@ -1162,7 +1164,6 @@ func TestCopyMetadataDraft(t *testing.T) {
 		link, _ := metadatafields.Lookup(c, "url", vocabkey.OriginUser)
 		page, _ := metadatafields.Lookup(c, "page", vocabkey.OriginUser)
 		in := head(orig)
-		in.Metadata = true
 		in.MetadataDraft = &sourcemetadata.Draft{
 			Values: []sourcemetadata.Input{{FieldID: publication.ID, ValueText: "Calgary Herald"}},
 			Layout: []sourcemetadata.LayoutRow{{FieldID: link.ID, SortOrder: 0}},
@@ -1194,7 +1195,6 @@ func TestCopyMetadataDraft(t *testing.T) {
 	t.Run("no draft", func(t *testing.T) {
 		c, userID, orig, _ := seedObituary(t)
 		in := head(orig)
-		in.Metadata = true
 		cp, err := runCopy(c, userID, in)
 		if err != nil {
 			t.Fatal(err)
@@ -1206,9 +1206,11 @@ func TestCopyMetadataDraft(t *testing.T) {
 			t.Fatalf("layout %+v, want the original's %+v", got, want)
 		}
 	})
-	t.Run("metadata off", func(t *testing.T) {
+	t.Run("an empty draft", func(t *testing.T) {
 		c, userID, orig, _ := seedObituary(t)
-		cp, err := runCopy(c, userID, head(orig))
+		in := head(orig)
+		in.MetadataDraft = &sourcemetadata.Draft{}
+		cp, err := runCopy(c, userID, in)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -1217,26 +1219,17 @@ func TestCopyMetadataDraft(t *testing.T) {
 				t.Errorf("%+v holds a value", k)
 			}
 		}
-		if layout := layoutOf(t, c, cp.ID); len(layout) != 0 {
-			t.Fatalf("layout = %+v, want none", layout)
+		if got, want := layoutOf(t, c, cp.ID), layoutOf(t, c, orig.ID); !reflect.DeepEqual(got, want) {
+			t.Fatalf("layout %+v, want the original's %+v", got, want)
 		}
-	})
-	t.Run("metadata off with a draft", func(t *testing.T) {
-		c, userID, orig, _ := seedObituary(t)
-		in := head(orig)
-		in.MetadataDraft = &sourcemetadata.Draft{}
-		if _, err := runCopy(c, userID, in); !errors.Is(err, sources.ErrInvalid) {
-			t.Fatalf("err = %v, want sources.ErrInvalid", err)
-		}
-		if n := countFor(t, c, `SELECT COUNT(*) FROM sources WHERE id != ?`, orig.ID); n != 0 {
-			t.Fatalf("%d Sources besides the original, want 0", n)
+		if n := countFor(t, c, `SELECT COUNT(*) FROM source_metadata_layout WHERE source_id = ? AND dismissed = 1`, cp.ID); n == 0 {
+			t.Fatal("the original's dismissed layout row is not on the copy")
 		}
 	})
 	t.Run("a repeated layout row", func(t *testing.T) {
 		c, userID, orig, _ := seedObituary(t)
 		link, _ := metadatafields.Lookup(c, "url", vocabkey.OriginUser)
 		in := head(orig)
-		in.Metadata = true
 		in.MetadataDraft = &sourcemetadata.Draft{Layout: []sourcemetadata.LayoutRow{{FieldID: link.ID}, {FieldID: link.ID, SortOrder: 1}}}
 		if _, err := runCopy(c, userID, in); !errors.Is(err, sourcemetadata.ErrInvalid) {
 			t.Fatalf("err = %v, want sourcemetadata.ErrInvalid", err)
@@ -1258,7 +1251,6 @@ func TestCopyMetadataDraft(t *testing.T) {
 			t.Fatal(err)
 		}
 		in := head(orig)
-		in.Metadata = true
 		in.MetadataDraft = draft
 		cp, err := runCopy(c, userID, in)
 		if err != nil {

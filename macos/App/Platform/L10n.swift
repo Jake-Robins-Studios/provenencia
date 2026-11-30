@@ -5892,13 +5892,25 @@ enum L10n {
         static let copySourceMetadata = LocalizedStringResource(
             "sources.copy.metadata",
             defaultValue: "Metadata",
-            comment: "Copy Source checkbox: copy the original's metadata"
+            comment: "Label of the Copy Source metadata board"
         )
 
-        static let copySourceMetadataHint = LocalizedStringResource(
-            "sources.copy.metadataHint",
-            defaultValue: "This Source's values and field layout. Artifacts keep their own.",
-            comment: "Hint under the Copy Source Metadata checkbox"
+        static let copySourceMetadataLoading = LocalizedStringResource(
+            "sources.copy.metadataLoading",
+            defaultValue: "Reading the original's metadata",
+            comment: "Copy Source metadata board's loading state while the original's metadata is read"
+        )
+
+        static let copySourceMetadataLoadErrorTitle = LocalizedStringResource(
+            "sources.copy.metadataLoadErrorTitle",
+            defaultValue: "The metadata could not be read.",
+            comment: "Copy Source metadata board's callout title when the board's read fails"
+        )
+
+        static let copySourceMetadataLoadErrorMessage = LocalizedStringResource(
+            "sources.copy.metadataLoadErrorMessage",
+            defaultValue: "The original or the chosen type may have changed. Your entries are kept. Try reading it again.",
+            comment: "Copy Source metadata board's load error message; the board's edits survive a failed read"
         )
 
         static let copySourceCredibility = LocalizedStringResource(

@@ -2227,9 +2227,6 @@ public nonisolated struct Provenencia_Engine_V1_CopySourceRequest: Sendable {
 
   public var sourceTypeID: String = String()
 
-  /// values and their layout
-  public var copyMetadata: Bool = false
-
   public var copyCredibility: Bool = false
 
   /// the original's Artifacts to copy
@@ -2261,12 +2258,24 @@ public nonisolated struct Provenencia_Engine_V1_CopySourceRequest: Sendable {
   /// unset: public
   public var isPrivate: Bool = false
 
+  /// Laid over the original's metadata (absent: the original's as stored; an
+  /// empty one clears every value).
+  public var metadata: Provenencia_Engine_V1_MetadataDraft {
+    get {_metadata ?? Provenencia_Engine_V1_MetadataDraft()}
+    set {_metadata = newValue}
+  }
+  /// Returns true if `metadata` has been explicitly set.
+  public var hasMetadata: Bool {self._metadata != nil}
+  /// Clears the value of `metadata`. Subsequent reads from it will return its default value.
+  public mutating func clearMetadata() {self._metadata = nil}
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
 
   fileprivate var _date: Provenencia_Engine_V1_DateValueInput? = nil
   fileprivate var _dateMark: Provenencia_Engine_V1_ValueMark? = nil
+  fileprivate var _metadata: Provenencia_Engine_V1_MetadataDraft? = nil
 }
 
 public nonisolated struct Provenencia_Engine_V1_CopySourceResponse: Sendable {
@@ -12074,7 +12083,7 @@ nonisolated extension Provenencia_Engine_V1_CreateSourceResponse: SwiftProtobuf.
 
 nonisolated extension Provenencia_Engine_V1_CopySourceRequest: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".CopySourceRequest"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}project_dir\0\u{3}user_id\0\u{3}source_id\0\u{1}title\0\u{3}source_type_id\0\u{4}\u{2}copy_metadata\0\u{3}copy_credibility\0\u{3}artifact_ids\0\u{2}\u{2}description\0\u{1}date\0\u{3}date_mark\0\u{3}is_private\0\u{b}copy_description\0\u{b}copy_date\0\u{c}\u{6}\u{1}\u{c}\u{a}\u{1}")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}project_dir\0\u{3}user_id\0\u{3}source_id\0\u{1}title\0\u{3}source_type_id\0\u{4}\u{3}copy_credibility\0\u{3}artifact_ids\0\u{2}\u{2}description\0\u{1}date\0\u{3}date_mark\0\u{3}is_private\0\u{1}metadata\0\u{b}copy_description\0\u{b}copy_date\0\u{b}copy_metadata\0\u{c}\u{6}\u{1}\u{c}\u{7}\u{1}\u{c}\u{a}\u{1}")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -12087,13 +12096,13 @@ nonisolated extension Provenencia_Engine_V1_CopySourceRequest: SwiftProtobuf.Mes
       case 3: try { try decoder.decodeSingularStringField(value: &self.sourceID) }()
       case 4: try { try decoder.decodeSingularStringField(value: &self.title) }()
       case 5: try { try decoder.decodeSingularStringField(value: &self.sourceTypeID) }()
-      case 7: try { try decoder.decodeSingularBoolField(value: &self.copyMetadata) }()
       case 8: try { try decoder.decodeSingularBoolField(value: &self.copyCredibility) }()
       case 9: try { try decoder.decodeRepeatedStringField(value: &self.artifactIds) }()
       case 11: try { try decoder.decodeSingularStringField(value: &self.description_p) }()
       case 12: try { try decoder.decodeSingularMessageField(value: &self._date) }()
       case 13: try { try decoder.decodeSingularMessageField(value: &self._dateMark) }()
       case 14: try { try decoder.decodeSingularBoolField(value: &self.isPrivate) }()
+      case 15: try { try decoder.decodeSingularMessageField(value: &self._metadata) }()
       default: break
       }
     }
@@ -12119,9 +12128,6 @@ nonisolated extension Provenencia_Engine_V1_CopySourceRequest: SwiftProtobuf.Mes
     if !self.sourceTypeID.isEmpty {
       try visitor.visitSingularStringField(value: self.sourceTypeID, fieldNumber: 5)
     }
-    if self.copyMetadata != false {
-      try visitor.visitSingularBoolField(value: self.copyMetadata, fieldNumber: 7)
-    }
     if self.copyCredibility != false {
       try visitor.visitSingularBoolField(value: self.copyCredibility, fieldNumber: 8)
     }
@@ -12140,6 +12146,9 @@ nonisolated extension Provenencia_Engine_V1_CopySourceRequest: SwiftProtobuf.Mes
     if self.isPrivate != false {
       try visitor.visitSingularBoolField(value: self.isPrivate, fieldNumber: 14)
     }
+    try { if let v = self._metadata {
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 15)
+    } }()
     try unknownFields.traverse(visitor: &visitor)
   }
 
@@ -12149,13 +12158,13 @@ nonisolated extension Provenencia_Engine_V1_CopySourceRequest: SwiftProtobuf.Mes
     if lhs.sourceID != rhs.sourceID {return false}
     if lhs.title != rhs.title {return false}
     if lhs.sourceTypeID != rhs.sourceTypeID {return false}
-    if lhs.copyMetadata != rhs.copyMetadata {return false}
     if lhs.copyCredibility != rhs.copyCredibility {return false}
     if lhs.artifactIds != rhs.artifactIds {return false}
     if lhs.description_p != rhs.description_p {return false}
     if lhs._date != rhs._date {return false}
     if lhs._dateMark != rhs._dateMark {return false}
     if lhs.isPrivate != rhs.isPrivate {return false}
+    if lhs._metadata != rhs._metadata {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

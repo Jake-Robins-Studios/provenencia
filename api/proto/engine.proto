@@ -539,9 +539,8 @@ message CopySourceRequest {
   string source_id = 3; // the Source to copy
   string title = 4; // required (non-empty after trim)
   string source_type_id = 5;
-  reserved 6, 10;
-  reserved "copy_description", "copy_date";
-  bool copy_metadata = 7; // values and their layout
+  reserved 6, 7, 10;
+  reserved "copy_description", "copy_date", "copy_metadata";
   bool copy_credibility = 8;
   repeated string artifact_ids = 9; // the original's Artifacts to copy
   // The copy's own head, as the sheet shows it; nothing of the original's head is read.
@@ -549,6 +548,9 @@ message CopySourceRequest {
   DateValueInput date = 12; // absent or blank kind: undated
   ValueMark date_mark = 13; // absent: no mark; the store settles it against date (valuemark.Settle)
   bool is_private = 14; // unset: public
+  // Laid over the original's metadata (absent: the original's as stored; an
+  // empty one clears every value).
+  MetadataDraft metadata = 15;
 }
 
 message CopySourceResponse {

@@ -178,11 +178,12 @@ Copy Source makes a new Source from an existing one so a researcher starts from 
 
 **Taken from the sheet:** the title, the Source type, the description, Private, and the date, as a `date_values` row of the copy's own (the sheet shows the original's date; its mark is sent unchanged; no date sent is an undated copy).
 
+**Always copied:** the original's metadata values and layout rows (order and dismissed suggestions included), whatever type the copy has, with the sheet's draft laid over them by `OverlayTx`, the rule the Copy sheet's board reads through. No draft: the original's values and layout verbatim; an empty draft clears every value and keeps the layout.
+
 **Copied, each only when chosen:**
 
-- the metadata values and their layout rows, verbatim (order and dismissed suggestions included), whatever type the copy has, or, when the copy sends a draft, the original's values and layout with the draft laid over them by `OverlayTx`, the rule the Copy sheet's board reads through;
 - the credibility assessment (grade and argument);
-- each chosen Artifact, as a new row with its own `ART-` ref and the same label, description and File, and with its own metadata (values and layout, verbatim) whatever the metadata choice says: an Artifact's metadata is part of the Artifact, and the metadata choice covers the Source's own fields.
+- each chosen Artifact, as a new row with its own `ART-` ref and the same label, description and File, and with its own metadata (values and layout, verbatim): an Artifact's metadata is part of the Artifact.
 
 **Never copied:** notes, Subjects, Citations, Observations and graphs. Those are the researcher's work on the original, not facts about the document.
 

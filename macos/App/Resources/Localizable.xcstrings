@@ -6525,7 +6525,7 @@
       }
     },
     "sources.copy.metadata": {
-      "comment": "Copy Source checkbox: copy the original's metadata",
+      "comment": "Label of the Copy Source metadata board",
       "extractionState": "manual",
       "localizations": {
         "en": {
@@ -6536,14 +6536,38 @@
         }
       }
     },
-    "sources.copy.metadataHint": {
-      "comment": "Hint under the Copy Source Metadata checkbox",
+    "sources.copy.metadataLoadErrorMessage": {
+      "comment": "Copy Source metadata board's load error message; the board's edits survive a failed read",
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "This Source's values and field layout. Artifacts keep their own."
+            "value": "The original or the chosen type may have changed. Your entries are kept. Try reading it again."
+          }
+        }
+      }
+    },
+    "sources.copy.metadataLoadErrorTitle": {
+      "comment": "Copy Source metadata board's callout title when the board's read fails",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The metadata could not be read."
+          }
+        }
+      }
+    },
+    "sources.copy.metadataLoading": {
+      "comment": "Copy Source metadata board's loading state while the original's metadata is read",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reading the original's metadata"
           }
         }
       }

@@ -88,17 +88,21 @@ struct PVFormDialogContent<Form: View>: View {
     let onCancel: () -> Void
     @ViewBuilder let form: () -> Form
 
-    /// The body scrolls between the fixed title and footer, up to
-    /// ``maxScrollingBodyHeight``.
+    /// The body scrolls between the fixed title and footer, growing with its content up to
+    /// ``PVFormDialogBodyCap``: the parent window's height less a margin and the title and footer.
     let scrollsBody: Bool
     /// Where the scrolling body opens, and its return to the top after a refusal shown there.
     let scroll: PVFormDialogScroll?
 
-    /// Tallest the scrolling body grows before it scrolls.
-    static var maxScrollingBodyHeight: CGFloat { 560 }
 
     @FocusState private var cancelFocused: Bool
     @State private var bodyHeight: CGFloat = 0
+    /// The content height of the window the sheet hangs from; nil until it is attached.
+    @State private var parentHeight: CGFloat?
+    /// The whole panel's height, title and footer included.
+    @State private var panelHeight: CGFloat = 0
+    /// The scrolling body's own height on screen.
+    @State private var shownBodyHeight: CGFloat = 0
     @Environment(\.pvSheetReturnTaken) private var returnTaken
 
     init(
@@ -165,6 +169,14 @@ struct PVFormDialogContent<Form: View>: View {
                     }
             }
         }
+        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { panelHeight = $0 }
+        .pvSheetParentHeight { parentHeight = $0 }
+    }
+
+    /// Tallest the scrolling body grows before it scrolls: the parent window's height less the
+    /// margins and the title and footer (the panel's height less the body's shown height).
+    private var bodyCap: CGFloat {
+        PVFormDialogBodyCap.height(parentHeight: parentHeight, chrome: panelHeight - shownBodyHeight)
     }
 }
 
@@ -192,13 +204,14 @@ extension PVFormDialogContent {
     @ViewBuilder
     fileprivate var formBody: some View {
         if scrollsBody {
-            PVFittedScrollView(maxHeight: Self.maxScrollingBodyHeight, onContentHeight: { bodyHeight = $0 }) {
+            PVFittedScrollView(maxHeight: bodyCap, onContentHeight: { bodyHeight = $0 }) {
                 VStack(alignment: .leading, spacing: 0) {
                     Color.clear.frame(height: 0).id(PVFormDialogScroll.topAnchor)
                     form()
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
+            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { shownBodyHeight = $0 }
             // The first scroll waits for the body's first measured height: before
             // it the scroll view is 0pt tall and a scroll lands nowhere. A refusal
             // shown at the top is the kit's restart path.

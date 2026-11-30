@@ -994,6 +994,51 @@ func TestGetDraftMetadataBoardNewSource(t *testing.T) {
 			t.Fatalf("date requirement = %+v, want needed", out.GetDateRequirement())
 		}
 	})
+	t.Run("a type change keeps the draft's values", func(t *testing.T) {
+		dir, userID, _ := sourceFixture(t)
+		id := seededSourceOfType(t, dir, userID, "newspaper_item")
+		owner := sourceOwnerProto(id)
+		entries := boardEntries(t, dir, owner)
+		for key, text := range map[string]string{"published_in": "Medicine Hat News", "page": "3", "column": "2"} {
+			mustRPC(t, SetMetadata, &engine.SetMetadataRequest{
+				ProjectDir: dir, UserId: userID, Owner: owner, FieldId: metadataByKey(entries, key).GetField().GetId(), ValueText: text,
+			}, &engine.SetMetadataResponse{})
+		}
+		mustRPC(t, DismissMetadataSuggestion, &engine.DismissMetadataSuggestionRequest{
+			ProjectDir: dir, UserId: userID, Owner: owner, FieldId: metadataByKey(entries, "publication_place").GetField().GetId(),
+		}, &engine.DismissMetadataSuggestionResponse{})
+		publishedIn, page := metadataByKey(entries, "published_in").GetField().GetId(), metadataByKey(entries, "page").GetField().GetId()
+		var out engine.GetDraftMetadataBoardResponse
+		mustRPC(t, GetDraftMetadataBoard, &engine.GetDraftMetadataBoardRequest{
+			ProjectDir: dir, Level: "source", SourceTypeId: seededTypeID(t, dir, "book"), SeedSourceId: id,
+			Metadata: &engine.MetadataDraft{
+				Values: []*engine.MetadataValue{{FieldId: publishedIn, ValueText: "Medicine Hat News"}, {FieldId: page, ValueText: "7"}},
+				Layout: []*engine.MetadataLayoutRow{{FieldId: publishedIn, SortOrder: 0}, {FieldId: page, SortOrder: 1}},
+			},
+		}, &out)
+		var valued []string
+		for _, e := range out.GetEntries() {
+			if e.GetHasValue() {
+				valued = append(valued, e.GetField().GetKey()+"="+e.GetValueText())
+			}
+		}
+		if want := []string{"published_in=Medicine Hat News", "page=7"}; !slices.Equal(valued, want) {
+			t.Errorf("entries with a value = %v, want %v", valued, want)
+		}
+		for _, key := range []string{"author", "publisher"} {
+			if e := metadataByKey(out.GetEntries(), key); e == nil || e.GetHasValue() {
+				t.Errorf("%s = %+v, want present with no value", key, e)
+			}
+		}
+		if e := metadataByKey(out.GetEntries(), "author"); e.GetRequirement().GetNeed() != engine.CitationNeed_CITATION_NEED_NEEDED {
+			t.Errorf("author requirement = %+v, want needed", e.GetRequirement())
+		}
+		for _, key := range []string{"column", "publication_place"} {
+			if e := metadataByKey(out.GetEntries(), key); e != nil {
+				t.Errorf("%s is on the board: %+v", key, e)
+			}
+		}
+	})
 	t.Run("AC-1.6 refusals", func(t *testing.T) {
 		for name, tt := range map[string]struct {
 			req  *engine.GetDraftMetadataBoardRequest
