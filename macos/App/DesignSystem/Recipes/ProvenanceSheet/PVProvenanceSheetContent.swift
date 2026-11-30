@@ -87,7 +87,7 @@ struct PVProvenanceSheetContent: Equatable {
         var rendered: CatalogRenderedCitation? = nil
 
         /// The record's citation has a full format, so the row shows its render.
-        var isFormatted: Bool { rendered?.full.runs.isEmpty == false }
+        var isFormatted: Bool { rendered?.full.isEmpty == false }
 
         /// The citation as plain text: the full render when formatted, else today's line.
         var citationText: String {

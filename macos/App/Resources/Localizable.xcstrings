@@ -6513,7 +6513,7 @@
       }
     },
     "sources.copy.entry": {
-      "comment": "Source page action and Sources list row menu entry that open the Copy Source form",
+      "comment": "Sources list row menu entry that opens the Copy Source form",
       "extractionState": "manual",
       "localizations": {
         "en": {
@@ -16414,18 +16414,6 @@
         }
       }
     },
-    "sources.page.deleteSource": {
-      "comment": "Accessibility label for deleting the Source",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Delete source"
-          }
-        }
-      }
-    },
     "sources.page.deleteArtifact": {
       "comment": "Accessibility label for deleting an Artifact",
       "extractionState": "manual",
@@ -26209,6 +26197,102 @@
           "stringUnit": {
             "state": "translated",
             "value": "More for %@"
+          }
+        }
+      }
+    },
+    "sources.page.sourceMenuLabel": {
+      "comment": "Tooltip and VoiceOver label of the Source page header's ⋮ menu; the Source's ref and title",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "More for %1$@, %2$@"
+          }
+        }
+      }
+    },
+    "sources.page.sourceMenu.copySourceListEntry": {
+      "comment": "Source menu row that copies the Source's bibliography entry",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copy source-list entry"
+          }
+        }
+      }
+    },
+    "sources.page.sourceMenu.buildingSourceListEntry": {
+      "comment": "The same row, disabled, while the entry is built",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Building source-list entry…"
+          }
+        }
+      }
+    },
+    "sources.page.sourceMenu.copySource": {
+      "comment": "Source menu row that opens the Copy Source form",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copy Source…"
+          }
+        }
+      }
+    },
+    "sources.page.sourceMenu.deleteSource": {
+      "comment": "Source menu row that opens the delete confirm",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete Source…"
+          }
+        }
+      }
+    },
+    "sources.toast.sourceListEntryCopied.title": {
+      "comment": "Success toast title; its message is the entry",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Source-list entry copied"
+          }
+        }
+      }
+    },
+    "sources.toast.sourceListEntryFailed.title": {
+      "comment": "Danger toast title",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn't build the source-list entry"
+          }
+        }
+      }
+    },
+    "sources.toast.sourceListEntryEmpty.title": {
+      "comment": "Info toast title",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nothing to copy: the source-list entry is empty."
           }
         }
       }

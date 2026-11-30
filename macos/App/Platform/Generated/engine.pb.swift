@@ -1620,6 +1620,9 @@ public nonisolated struct Provenencia_Engine_V1_SourceType: Sendable {
   /// Closed design-system type_* key for evidence representation.
   public var iconKey: String = String()
 
+  /// True when the type's stored list format is not blank.
+  public var hasListFormat_p: Bool = false
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
@@ -11168,7 +11171,7 @@ nonisolated extension Provenencia_Engine_V1_SourceCredibilityAssessment: SwiftPr
 
 nonisolated extension Provenencia_Engine_V1_SourceType: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".SourceType"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}id\0\u{1}key\0\u{1}origin\0\u{1}label\0\u{1}description\0\u{3}used_by\0\u{3}suggested_field_count\0\u{3}icon_key\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}id\0\u{1}key\0\u{1}origin\0\u{1}label\0\u{1}description\0\u{3}used_by\0\u{3}suggested_field_count\0\u{3}icon_key\0\u{3}has_list_format\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -11184,6 +11187,7 @@ nonisolated extension Provenencia_Engine_V1_SourceType: SwiftProtobuf.Message, S
       case 6: try { try decoder.decodeSingularInt32Field(value: &self.usedBy) }()
       case 7: try { try decoder.decodeSingularInt32Field(value: &self.suggestedFieldCount) }()
       case 8: try { try decoder.decodeSingularStringField(value: &self.iconKey) }()
+      case 9: try { try decoder.decodeSingularBoolField(value: &self.hasListFormat_p) }()
       default: break
       }
     }
@@ -11214,6 +11218,9 @@ nonisolated extension Provenencia_Engine_V1_SourceType: SwiftProtobuf.Message, S
     if !self.iconKey.isEmpty {
       try visitor.visitSingularStringField(value: self.iconKey, fieldNumber: 8)
     }
+    if self.hasListFormat_p != false {
+      try visitor.visitSingularBoolField(value: self.hasListFormat_p, fieldNumber: 9)
+    }
     try unknownFields.traverse(visitor: &visitor)
   }
 
@@ -11226,6 +11233,7 @@ nonisolated extension Provenencia_Engine_V1_SourceType: SwiftProtobuf.Message, S
     if lhs.usedBy != rhs.usedBy {return false}
     if lhs.suggestedFieldCount != rhs.suggestedFieldCount {return false}
     if lhs.iconKey != rhs.iconKey {return false}
+    if lhs.hasListFormat_p != rhs.hasListFormat_p {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

@@ -5,8 +5,10 @@ import (
 	"database/sql"
 	"errors"
 	"reflect"
+	"strings"
 	"testing"
 
+	"github.com/Jake-Robins-Studios/provenencia/core/citationformat"
 	"github.com/Jake-Robins-Studios/provenencia/core/database"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/catalogmodel"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/deleteimpact"
@@ -913,4 +915,80 @@ func TestGetManyTx(t *testing.T) {
 	if err != nil || none == nil || len(none) != 0 {
 		t.Fatalf("nil ids = %+v, %v", none, err)
 	}
+}
+
+func TestHasListFormat(t *testing.T) {
+	tests := []struct {
+		name string
+		list string
+		want bool
+	}{
+		{name: "empty", list: "", want: false},
+		{name: "spaces", list: "   ", want: false},
+		{name: "tab and newline", list: "\t\n", want: false},
+		{name: "text", list: "{source.title}.", want: true},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			f := newFormatFixture(t)
+			f.setRaw(t, "citation_list", tt.list, f.typeID)
+			if blankFormat(tt.list) == tt.want {
+				t.Fatalf("blankFormat(%q) = %v, want %v", tt.list, !tt.want, tt.want)
+			}
+			if templates, _ := (Formats{List: tt.list}).Parse(); (len(templates) == 1) != tt.want {
+				t.Fatalf("Parse(%q) parsed %d forms; a non-blank list parses and a blank one is skipped", tt.list, len(templates))
+			}
+			got, err := GetByID(f.c, f.typeID)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if got.HasListFormat != tt.want {
+				t.Fatalf("GetByID.HasListFormat = %v, want %v", got.HasListFormat, tt.want)
+			}
+			all, err := List(f.c)
+			if err != nil {
+				t.Fatal(err)
+			}
+			for _, ty := range all {
+				if bytes.Equal(ty.ID, f.typeID) && ty.HasListFormat != tt.want {
+					t.Fatalf("List.HasListFormat = %v, want %v", ty.HasListFormat, tt.want)
+				}
+			}
+			got, err = updateWithFormatsRun(f, Formats{List: tt.list})
+			if err != nil {
+				t.Fatal(err)
+			}
+			if got.HasListFormat != tt.want {
+				t.Fatalf("UpdateWithFormats.HasListFormat = %v, want %v", got.HasListFormat, tt.want)
+			}
+		})
+	}
+}
+
+// TestHasListFormatTooLong: a stored list format longer than the format limit
+// is read as nothing, so it never counts as a list format.
+func TestHasListFormatTooLong(t *testing.T) {
+	f := newFormatFixture(t)
+	f.setRaw(t, "citation_list", strings.Repeat("a", citationformat.MaxFormatBytes+1), f.typeID)
+	got, err := GetByID(f.c, f.typeID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got.HasListFormat {
+		t.Fatal("GetByID.HasListFormat = true for a list format past MaxFormatBytes, want false")
+	}
+}
+
+// updateWithFormatsRun saves formats on the fixture's user type and returns
+// what UpdateWithFormats returns.
+func updateWithFormatsRun(f *formatFixture, in Formats) (Type, error) {
+	var typ Type
+	_, _, err := writes.Run(f.c, writes.Op{Action: "update_source_type", UserID: f.userID},
+		func(tx *database.Tx) (struct{}, []rowchange.Change, error) {
+			var changes []rowchange.Change
+			var err error
+			typ, _, changes, err = UpdateWithFormats(tx, f.typeID, "census", "", "", in, nil)
+			return struct{}{}, changes, err
+		})
+	return typ, err
 }

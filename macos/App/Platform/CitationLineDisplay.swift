@@ -1,6 +1,9 @@
 import Foundation
 
 extension CatalogCitationRender {
+    /// True when the format rendered nothing: no runs. The one test of an empty render.
+    var isEmpty: Bool { runs.isEmpty }
+
     /// The runs joined, each italic run marked `.emphasized` (as `NameDisplay.styled` marks a word),
     /// for `PVTitleText.italicizingEmphasis` to draw and the clipboard to write as rich text.
     var styled: AttributedString {

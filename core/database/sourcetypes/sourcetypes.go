@@ -9,6 +9,7 @@ import (
 	"strings"
 
 	"github.com/Jake-Robins-Studios/provenencia/core/apperr"
+	"github.com/Jake-Robins-Studios/provenencia/core/citationformat"
 	"github.com/Jake-Robins-Studios/provenencia/core/database"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/catalogmodel"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/deleteimpact"
@@ -47,19 +48,24 @@ var (
 	sqlGetIn = `SELECT ` + columns("") + ` FROM source_types WHERE id IN (`
 )
 
-// columns is the six source_types columns scanType reads, each prefixed with
-// alias and a dot when alias is not empty.
+// columns is the seven source_types columns scanType reads, each prefixed with
+// alias and a dot when alias is not empty. The last is the stored list format,
+// which scanType turns into Type.HasListFormat; a list format longer than
+// citationformat.MaxFormatBytes reads as blank, so a crafted catalog cannot make
+// every type read load it.
 func columns(alias string) string {
-	return database.Columns(alias, "id", "key", "origin", "label", "description|COALESCE(%s, '')", "icon_key")
+	return database.Columns(alias, "id", "key", "origin", "label", "description|COALESCE(%s, '')", "icon_key", "citation_list|COALESCE("+database.BoundedText("%s", citationformat.MaxFormatBytes)+", '')")
 }
 
 // scanType scans the columns list, then extra destinations.
 func scanType(row database.Scanner, extra ...any) (Type, error) {
 	var t Type
-	dest := append([]any{&t.ID, &t.Key, &t.Origin, &t.Label, &t.Description, &t.IconKey}, extra...)
+	var list string
+	dest := append([]any{&t.ID, &t.Key, &t.Origin, &t.Label, &t.Description, &t.IconKey, &list}, extra...)
 	if err := row.Scan(dest...); err != nil {
 		return Type{}, err
 	}
+	t.HasListFormat = !blankFormat(list)
 	return t, nil
 }
 
@@ -83,6 +89,9 @@ type Type struct {
 	Description string
 	// IconKey references the closed design-system type_* set.
 	IconKey string
+	// HasListFormat is true when the stored list format is not blank
+	// (blankFormat). Every reader sets it.
+	HasListFormat bool
 	// UsedBy is how many sources reference this type. Only List and
 	// Update populate it; the other readers leave it 0.
 	UsedBy int

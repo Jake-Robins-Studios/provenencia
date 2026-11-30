@@ -1362,6 +1362,9 @@ struct CatalogSourceType: Sendable, Equatable, Identifiable {
     /// third column, so browsing never fetches every type's join rows. Only
     /// `listSourceTypes` and `updateSourceType` populate it.
     var suggestedFieldCount: Int = 0
+    /// True when the type's stored list format is not blank, so a Source of it can
+    /// copy its source-list entry. Every type read sets it.
+    var hasListFormat: Bool = false
 }
 
 /// A Source type's three citation formats, each as the engine stores it with

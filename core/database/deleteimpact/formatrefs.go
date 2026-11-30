@@ -19,7 +19,7 @@ const ViaCitationFormats = "source_types.citation_formats"
 // citationformat.MaxFormatBytes: such a text never parses (D-6), so it names no
 // field, and a crafted catalog cannot make the scan read it.
 func formatText(column string) string {
-	return "CASE WHEN length(CAST(" + column + " AS BLOB)) <= ? THEN " + column + " END"
+	return database.BoundedText(column, citationformat.MaxFormatBytes)
 }
 
 var (
@@ -53,7 +53,7 @@ func citationFormatEdge() inboundEdge {
 		if len(ids) == 0 {
 			return out, nil
 		}
-		rows, err := tx.Query(sqlFormatTexts, citationformat.MaxFormatBytes, citationformat.MaxFormatBytes, citationformat.MaxFormatBytes)
+		rows, err := tx.Query(sqlFormatTexts)
 		if err != nil {
 			return nil, err
 		}
@@ -89,8 +89,7 @@ func citationFormatEdge() inboundEdge {
 			if err != nil {
 				return nil, err
 			}
-			rows, err := tx.Query(sqlFormatTypesNaming,
-				citationformat.MaxFormatBytes, token, citationformat.MaxFormatBytes, token, citationformat.MaxFormatBytes, token, limit)
+			rows, err := tx.Query(sqlFormatTypesNaming, token, token, token, limit)
 			if err != nil {
 				return nil, err
 			}

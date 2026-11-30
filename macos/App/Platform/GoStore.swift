@@ -2642,7 +2642,8 @@ struct GoStore: GenealogyStore {
             description: t.description_p,
             iconKey: t.iconKey.isEmpty ? PVMarkKey.defaultTypeMark.rawValue : t.iconKey,
             usedBy: Int(t.usedBy),
-            suggestedFieldCount: Int(t.suggestedFieldCount)
+            suggestedFieldCount: Int(t.suggestedFieldCount),
+            hasListFormat: t.hasListFormat_p
         )
     }
 

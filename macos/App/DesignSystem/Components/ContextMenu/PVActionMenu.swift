@@ -7,7 +7,7 @@ import SwiftUI
 // gives the menu keyboard its titles and which rows are disabled.
 //
 // Menu: `.pvActionMenu` is the one recipe for an action menu on any view: its
-// keyboard state, its seed on open, its panel and rows. The keys skip disabled
+// keyboard state, its seed on open and when its rows change while open, its panel and rows. The keys skip disabled
 // rows, and it closes through `.pvPopup`. A menu opened from a button is one
 // `PVMenuButton`, which owns the state and hangs the menu below itself; `.pvActionMenu` on a
 // button is for a trigger that `PVMenuButton` does not draw.
@@ -34,6 +34,16 @@ struct PVActionMenuItem {
             titles: items.map { L10n.string($0.title) },
             disabledRows: IndexSet(items.indices.filter { !items[$0].isEnabled })
         )
+    }
+
+    /// The keyboard for `items` when their rows change while the menu is open: `current`'s highlight
+    /// stays when it is in range of the new rows and not on a disabled one, else nothing is highlighted.
+    static func keyboard(_ items: [PVActionMenuItem], keeping current: PVContextMenuKeyboard?) -> PVContextMenuKeyboard? {
+        guard var next = keyboard(items) else { return nil }
+        if let index = current?.activeIndex, next.itemTitles.indices.contains(index), !next.disabledRows.contains(index) {
+            next.activeIndex = index
+        }
+        return next
     }
 }
 
@@ -92,12 +102,14 @@ private struct PVRightClickMenuModifier: ViewModifier {
     }
 }
 
-/// Holds an action menu's keyboard and seeds it each time the menu opens.
+/// Holds an action menu's keyboard, seeds it each time the menu opens, and re-seeds it when the rows
+/// change while the menu is open (a row whose title or enabled state changes stays reachable).
 private struct PVActionMenuModifier: ViewModifier {
     @Binding var state: PVContextMenuState
     let heading: Text?
     let accessibilityIdentifier: String?
     let items: [PVActionMenuItem]
+    let width: CGFloat
 
     @State private var keyboard = PVContextMenuKeyboard.inactive
 
@@ -106,9 +118,12 @@ private struct PVActionMenuModifier: ViewModifier {
             .onChange(of: state.isPresented) { _, open in
                 if open { keyboard = PVActionMenuItem.keyboard(items) ?? .inactive }
             }
+            .onChange(of: PVActionMenuItem.keyboard(items)) { _, _ in
+                if state.isPresented { keyboard = PVActionMenuItem.keyboard(items, keeping: keyboard) ?? .inactive }
+            }
             // A menu with no enabled item gets no keyboard: only Escape is taken.
             .pvContextMenu($state, keyboard: items.contains(where: \.isEnabled) ? $keyboard : nil) {
-                PVContextMenuPanel(heading: heading, accessibilityIdentifier: accessibilityIdentifier) {
+                PVContextMenuPanel(heading: heading, width: width, accessibilityIdentifier: accessibilityIdentifier) {
                     PVActionMenuRows(items: items)
                 }
             }
@@ -123,11 +138,12 @@ extension View {
     func pvActionMenu(
         _ state: Binding<PVContextMenuState>,
         heading: Text? = nil,
+        width: CGFloat = PVContextMenuPanel<EmptyView>.defaultWidth,
         accessibilityIdentifier: String?,
         items: [PVActionMenuItem]
     ) -> some View {
         modifier(PVActionMenuModifier(
-            state: state, heading: heading, accessibilityIdentifier: accessibilityIdentifier, items: items
+            state: state, heading: heading, accessibilityIdentifier: accessibilityIdentifier, items: items, width: width
         ))
     }
 }

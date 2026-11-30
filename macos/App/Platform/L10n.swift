@@ -6166,7 +6166,7 @@ enum L10n {
         static let copySourceEntry = LocalizedStringResource(
             "sources.copy.entry",
             defaultValue: "Copy…",
-            comment: "Source page action and Sources list row menu entry that open the Copy Source form"
+            comment: "Sources list row menu entry that opens the Copy Source form"
         )
 
         static let copySourceDialogTitle = LocalizedStringResource(
@@ -6528,6 +6528,57 @@ enum L10n {
             ), field)
         }
 
+        /// Tooltip and VoiceOver label of the Source page header's menu button.
+        static func sourceMenuLabel(ref: String, title: String) -> String {
+            L10n.format(LocalizedStringResource(
+                "sources.page.sourceMenuLabel",
+                defaultValue: "More for %1$@, %2$@",
+                comment: "Tooltip and VoiceOver label of the Source page header's ⋮ menu; the Source's ref and title"
+            ), ref, title)
+        }
+
+        static let copySourceListEntry = LocalizedStringResource(
+            "sources.page.sourceMenu.copySourceListEntry",
+            defaultValue: "Copy source-list entry",
+            comment: "Source menu row that copies the Source's bibliography entry"
+        )
+
+        static let buildingSourceListEntry = LocalizedStringResource(
+            "sources.page.sourceMenu.buildingSourceListEntry",
+            defaultValue: "Building source-list entry…",
+            comment: "The same row, disabled, while the entry is built"
+        )
+
+        static let sourceMenuCopy = LocalizedStringResource(
+            "sources.page.sourceMenu.copySource",
+            defaultValue: "Copy Source…",
+            comment: "Source menu row that opens the Copy Source form"
+        )
+
+        static let sourceMenuDelete = LocalizedStringResource(
+            "sources.page.sourceMenu.deleteSource",
+            defaultValue: "Delete Source…",
+            comment: "Source menu row that opens the delete confirm"
+        )
+
+        static let toastSourceListEntryCopiedTitle = LocalizedStringResource(
+            "sources.toast.sourceListEntryCopied.title",
+            defaultValue: "Source-list entry copied",
+            comment: "Success toast title; its message is the entry"
+        )
+
+        static let toastSourceListEntryFailedTitle = LocalizedStringResource(
+            "sources.toast.sourceListEntryFailed.title",
+            defaultValue: "Couldn't build the source-list entry",
+            comment: "Danger toast title"
+        )
+
+        static let toastSourceListEntryEmptyTitle = LocalizedStringResource(
+            "sources.toast.sourceListEntryEmpty.title",
+            defaultValue: "Nothing to copy: the source-list entry is empty.",
+            comment: "Info toast title"
+        )
+
         static let dismissMetadataSuggestion = LocalizedStringResource(
             "sources.page.dismissMetadataSuggestion",
             defaultValue: "Dismiss suggestion",
@@ -6604,12 +6655,6 @@ enum L10n {
             "sources.page.deleteMetadataKeep",
             defaultValue: "Keep value",
             comment: "Cancel button on the metadata-value delete confirm"
-        )
-
-        static let deleteSource = LocalizedStringResource(
-            "sources.page.deleteSource",
-            defaultValue: "Delete source",
-            comment: "Accessibility label for deleting the Source"
         )
 
         static let deleteArtifact = LocalizedStringResource(

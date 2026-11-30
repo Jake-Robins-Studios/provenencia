@@ -674,3 +674,26 @@ func suggestedKeysOf(t *testing.T, typeKey string) []string {
 	t.Helper()
 	return suggestedKeys(findSeedType(t, typeKey).Formats)
 }
+
+func TestSeededTypesHaveListFormat(t *testing.T) {
+	c, err := database.Create(t.TempDir(), "t.provenencia")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = c.Close() })
+	if err := install(c); err != nil {
+		t.Fatal(err)
+	}
+	types, err := sourcetypes.List(c)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(types) != len(seedTypes) {
+		t.Fatalf("types = %d, want %d", len(types), len(seedTypes))
+	}
+	for _, ty := range types {
+		if !ty.HasListFormat {
+			t.Errorf("seeded type %s has no list format", ty.Key)
+		}
+	}
+}

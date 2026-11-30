@@ -79,7 +79,7 @@ struct PVProvenanceRecordRow: View {
             return [Copy(kind: .citation, text: record.citation.line)]
         }
         let full = Copy(kind: .full, text: rendered.full.plain, rich: rendered.full.styled)
-        guard !rendered.short.runs.isEmpty else { return [full] }
+        guard !rendered.short.isEmpty else { return [full] }
         return [full, Copy(kind: .short, text: rendered.short.plain, rich: rendered.short.styled)]
     }
 

@@ -35,7 +35,12 @@ final class SourcePageModel {
     /// Session contributor name for the note composer byline.
     let sessionDisplayName: String
 
+    /// True while `copySourceListEntry` renders; the menu row is disabled meanwhile.
+    private(set) var isBuildingSourceListEntry = false
+
     private let context: SourcePageContext
+    /// Where the source-list entry is written; the general pasteboard unless a test says otherwise.
+    private let writeClipboard: (PVClipboardPayload) -> Void
     /// Last workspace applied to section drafts. Slice-equal fields keep in-progress edits.
     private var appliedWorkspace: CatalogSourceWorkspace?
 
@@ -44,8 +49,10 @@ final class SourcePageModel {
         session: WorkspaceSession,
         userID: String,
         sessionDisplayName: String = "",
-        store: any GenealogyStore
+        store: any GenealogyStore,
+        writeClipboard: @escaping (PVClipboardPayload) -> Void = PVClipboardCopyState.writeToGeneralPasteboard
     ) {
+        self.writeClipboard = writeClipboard
         let context = SourcePageContext(
             sourceID: sourceID,
             projectDir: session.projectKey.projectDir,
@@ -165,6 +172,53 @@ final class SourcePageModel {
             notes.reset()
         }
         appliedWorkspace = workspace
+    }
+
+    /// Whether the menu offers Copy source-list entry: the Source's type has a list format. False
+    /// while the types list is unloaded or lacks the type.
+    var offersSourceListEntry: Bool {
+        guard let source else { return false }
+        return context.session.sourceType(id: source.sourceTypeID)?.hasListFormat == true
+    }
+
+    /// Renders the Source's list form and copies it as rich text and plain text, then says so in a
+    /// toast. Renders on each call and holds nothing. An empty render and a failure say so in a toast
+    /// and copy nothing; a Source deleted meanwhile leaves the page through `context.fail`.
+    func copySourceListEntry() async {
+        isBuildingSourceListEntry = true
+        defer { isBuildingSourceListEntry = false }
+        let toasts = context.session.toasts
+        do {
+            let preview = try await context.store.renderCitationPreview(
+                projectDir: context.projectDir,
+                form: .list,
+                format: nil,
+                fieldChoices: [:],
+                sourceID: context.sourceID
+            )
+            let render = preview.render
+            if render.isEmpty {
+                toasts.add(
+                    tone: .info,
+                    title: L10n.string(L10n.Sources.toastSourceListEntryEmptyTitle),
+                    message: nil
+                )
+                return
+            }
+            writeClipboard(PVClipboardPayload(plain: render.plain, rich: render.styled))
+            toasts.add(
+                tone: .success,
+                title: L10n.string(L10n.Sources.toastSourceListEntryCopiedTitle),
+                message: render.plain
+            )
+        } catch {
+            guard let message = context.fail(error) else { return }
+            toasts.add(
+                tone: .danger,
+                title: L10n.string(L10n.Sources.toastSourceListEntryFailedTitle),
+                message: message
+            )
+        }
     }
 
     /// Opens the Copy Source form for this page's Source.
