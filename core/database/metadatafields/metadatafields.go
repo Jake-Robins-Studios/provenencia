@@ -184,7 +184,7 @@ func Create(tx *database.Tx, label, dataType, description, unknownText string) (
 // The unknown text is trimmed and "" clears it. Returns ErrLocked for
 // plugin-origin fields. An unchanged label, description and unknown text
 // returns the existing field and no changes. The caller records the returned
-// changes.
+// changes. The write goes through UpsertTx.
 func Update(tx *database.Tx, id []byte, label, dataType, description, unknownText string) (Field, []rowchange.Change, error) {
 	if tx == nil {
 		return Field{}, nil, ErrInvalid
@@ -192,7 +192,6 @@ func Update(tx *database.Tx, id []byte, label, dataType, description, unknownTex
 	label = strings.TrimSpace(label)
 	dataType = strings.TrimSpace(dataType)
 	description = strings.TrimSpace(description)
-	unknown := strings.TrimSpace(unknownText)
 	if len(id) != 16 || label == "" || !dataTypeOK(dataType) {
 		return Field{}, nil, ErrInvalid
 	}
@@ -206,20 +205,21 @@ func Update(tx *database.Tx, id []byte, label, dataType, description, unknownTex
 	if dataType != existing.DataType {
 		return Field{}, nil, ErrInvalid
 	}
-	next := existing
-	next.Label, next.Description, next.UnknownText = label, description, unknown
-	change := rowchange.Updated("metadata_field", existing.ID, rowFields(existing), rowFields(next), "id", "key", "origin")
-	if change == nil {
-		return existing, nil, nil
-	}
-	if _, err := tx.Exec(sqlUpdate, label, existing.DataType, database.NullString(description), database.NullString(unknown), id); err != nil {
+	_, changes, err := UpsertTx(tx, Field{
+		Key: existing.Key, Origin: existing.Origin, Label: label, DataType: existing.DataType,
+		Description: description, UnknownText: unknownText,
+	})
+	if err != nil {
 		return Field{}, nil, err
+	}
+	if len(changes) == 0 {
+		return existing, nil, nil
 	}
 	got, err := getByID(tx.Tx, id)
 	if err != nil {
 		return Field{}, nil, err
 	}
-	return got, []rowchange.Change{*change}, nil
+	return got, changes, nil
 }
 
 // GetByID returns the field with the given id, or sql.ErrNoRows.
