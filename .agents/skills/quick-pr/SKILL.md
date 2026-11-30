@@ -187,7 +187,7 @@ Each finding gets one decision. Write the table in the PR body.
 | Decision | When |
 | --- | --- |
 | **Fix now** | A blocker or major in code this PR adds or changes, confirmed by reading the code. A minor in a line this PR already touches. A finding that the fix adds a private copy of existing code: switch to the existing code |
-| **Follow-up** | A problem in code this PR does not add, change, or make worse. A cleanup of copies this PR does not touch. Listed in the PR body; ask the user where each goes before you finish |
+| **Follow-up** | The big stuff only: a product decision, a new feature, or a fix that would take the PR past the fit list. A small, agreed, reversible fix ([`ship-pr`](../ship-pr/SKILL.md#4-triage)) that keeps the PR inside the fit list is fixed now instead. Listed in the PR body; ask the user where each goes before you finish |
 | **Rejected** | Refuted by the code or a test. One line of evidence |
 | **To user** | A product call, or a finding that contradicts a working rule but looks right |
 | **Escalate** | The right fix breaks the fit list: a shared helper across packages, a migration, an FFI change, a second view. Stop; take the finding and the failing test to the user and recommend `plan-pr`. A map row that escalates drops its `Q` (`S17-01Q` becomes `S17-01`) |

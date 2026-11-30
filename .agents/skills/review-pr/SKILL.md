@@ -92,7 +92,7 @@ Fix, or Fit for a nit. A nit that needs evidence to be believed is a minor.
 | --- | --- | --- |
 | **blocker** | Must not merge: an AC not met, a regression, data loss, a security hole, a hang, debt expensive to undo, a defect in code this PR adds that a later PR in the map will reach | Fixed before the PR is done |
 | **major** | Should be fixed in this PR: a real problem on a real path, cheap enough here | Fixed this PR, or explicitly deferred by the orchestrator |
-| **minor** | Worth doing; not worth a round | Fixed only if the fix plan already touches the file; else follow-up |
+| **minor** | Worth doing; not worth a round | Fixed in the open fix plan when it is small, agreed and reversible ([`ship-pr`](../ship-pr/SKILL.md#4-triage)) or the fix plan already touches the file; else follow-up |
 | **nit** | Taste | One line under **Nits**; logged, never fixed in the loop |
 
 Each rubric has its own severity table; use it.
@@ -114,8 +114,13 @@ something calls it. Three framings never lower a severity:
 - **"It is small."** A ten-line private copy of an existing mechanism is still
   a second mechanism.
 
-`Fit: follow-up` is for problems in code this PR does not add, change, or
-make worse.
+`Fit: follow-up` is for the big stuff in code this PR does not add, change,
+or make worse: a product decision, a new feature, or work past about 40
+lines, a schema change or a new brief. A small fix whose right result is
+already settled, and that is easy to undo, is `Fit: this PR`, even in a file
+the PR did not touch, when it is in the views or packages the PR works on
+([`ship-pr`](../ship-pr/SKILL.md#4-triage) "Small, agreed, reversible
+fixes").
 
 **Evidence rules.** A finding with no evidence is not a finding. Conformance and
 regression findings carry the failing test (see the conformance rubric). A
