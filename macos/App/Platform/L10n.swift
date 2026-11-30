@@ -6189,10 +6189,71 @@ enum L10n {
             ), level, value)
         }
 
-        static let metadataInheritedUnknown = LocalizedStringResource(
-            "sources.page.metadataInheritedUnknown",
+        static let metadataUnknownValue = LocalizedStringResource(
+            "sources.page.metadataUnknownValue",
             defaultValue: "Unknown",
-            comment: "Shown for an inherited metadata value marked unknown whose field prints no unknown text"
+            comment: "Shown for a metadata value, its own or an inherited one, marked unknown whose field prints no unknown text"
+        )
+
+        static let metadataSuppliedWaiting = LocalizedStringResource(
+            "sources.page.metadataSuppliedWaiting",
+            defaultValue: "Supplied when saved",
+            comment: "Caption under a metadata value input after Mark supplied is chosen on a row with no text: the mark is saved with the text"
+        )
+
+        /// VoiceOver label of the row menu button. Argument is the field label.
+        static func metadataRowMenuLabel(field: String) -> String {
+            L10n.format(LocalizedStringResource(
+                "sources.page.metadataRowMenuLabel",
+                defaultValue: "More for %@",
+                comment: "VoiceOver label and tooltip of the ellipsis button that opens a metadata row's menu (mark unknown or supplied, dismiss); argument is the field label"
+            ), field)
+        }
+
+        static let dismissMetadataSuggestion = LocalizedStringResource(
+            "sources.page.dismissMetadataSuggestion",
+            defaultValue: "Dismiss suggestion",
+            comment: "Metadata row menu item that permanently hides a type's empty suggestion"
+        )
+
+        /// Spoken label of a metadata value marked unknown or supplied. Arguments are the field's spoken name and the value as the citation prints it.
+        static func metadataMarkedValueAccessibility(field: String, mark: CatalogValueMark, value: String) -> String {
+            switch mark {
+            case .unknown:
+                L10n.format(LocalizedStringResource(
+                    "sources.page.metadataUnknownAccessibility",
+                    defaultValue: "%1$@, unknown: %2$@",
+                    comment: "VoiceOver label of a metadata value marked unknown; arguments are the field's spoken name and the value as the citation prints it (its unknown text)"
+                ), field, value)
+            case .supplied:
+                L10n.format(LocalizedStringResource(
+                    "sources.page.metadataSuppliedAccessibility",
+                    defaultValue: "%1$@, supplied: %2$@",
+                    comment: "VoiceOver label of a metadata value marked supplied; arguments are the field's spoken name and the value as the citation prints it (in square brackets)"
+                ), field, value)
+            }
+        }
+
+        static func markMetadataUnknownConfirmTitle(label: String) -> String {
+            L10n.format(LocalizedStringResource(
+                "sources.page.markMetadataUnknownConfirmTitle",
+                defaultValue: "Mark %@ unknown?",
+                comment: "Confirm title when marking a metadata value that has text unknown; argument is the field label"
+            ), label)
+        }
+
+        static func markMetadataUnknownConfirmMessage(value: String) -> String {
+            L10n.format(LocalizedStringResource(
+                "sources.page.markMetadataUnknownConfirmMessage",
+                defaultValue: "Its value “%@” is removed.",
+                comment: "Confirm message when marking a metadata value unknown removes its text; argument is the value"
+            ), value)
+        }
+
+        static let markMetadataUnknownConfirm = LocalizedStringResource(
+            "sources.page.markMetadataUnknownConfirm",
+            defaultValue: "Mark unknown",
+            comment: "Confirm button that marks a metadata value unknown and removes its text"
         )
 
         static let openMetadataURL = LocalizedStringResource(
@@ -7109,15 +7170,6 @@ enum L10n {
             defaultValue: "Accept a type suggestion or add a field from the vocabulary.",
             comment: "Empty-state body when a Source has no metadata rows"
         )
-
-        /// Dismiss on a type suggestion. Argument is the field label.
-        static func dismissMetadataSuggestionLabel(field: String) -> String {
-            L10n.format(LocalizedStringResource(
-                "sources.page.dismissMetadataSuggestionLabel",
-                defaultValue: "Dismiss the suggestion for %@",
-                comment: "VoiceOver label for dismissing a type metadata suggestion; argument is the field label"
-            ), field)
-        }
 
         static let metadataField = LocalizedStringResource(
             "sources.page.metadataField",
@@ -11550,6 +11602,27 @@ enum L10n {
                 comment: "Artifact checklist count; arguments are the checked count and the total"
             ), selected, total)
         }
+    }
+
+    /// The mark choice on a value: unknown or supplied (`PVValueMarkMenu`).
+    enum ValueMark {
+        static let unknown = LocalizedStringResource(
+            "valueMark.unknown",
+            defaultValue: "Mark unknown",
+            comment: "Menu item that marks a value unknown: the record does not give it"
+        )
+
+        static let supplied = LocalizedStringResource(
+            "valueMark.supplied",
+            defaultValue: "Mark supplied",
+            comment: "Menu item that marks a value supplied: taken from elsewhere than the record"
+        )
+
+        static let remove = LocalizedStringResource(
+            "valueMark.remove",
+            defaultValue: "Remove mark",
+            comment: "Menu item that removes a value's unknown or supplied mark"
+        )
     }
 
     /// A Source's published date on a Sources list row and in the Person page's

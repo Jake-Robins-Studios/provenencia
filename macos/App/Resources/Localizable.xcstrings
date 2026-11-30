@@ -8854,18 +8854,6 @@
         }
       }
     },
-    "sources.page.dismissMetadataSuggestionLabel": {
-      "comment": "VoiceOver label for dismissing a type metadata suggestion; argument is the field label",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Dismiss the suggestion for %@"
-          }
-        }
-      }
-    },
     "sources.page.editMetadataValueLabel": {
       "comment": "VoiceOver label for the pencil on a saved metadata row; argument is the field label",
       "extractionState": "manual",
@@ -8934,18 +8922,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Overrides %1$@: %2$@"
-          }
-        }
-      }
-    },
-    "sources.page.metadataInheritedUnknown": {
-      "comment": "Shown for an inherited metadata value marked unknown whose field prints no unknown text",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Unknown"
           }
         }
       }
@@ -26209,6 +26185,150 @@
           "stringUnit": {
             "state": "translated",
             "value": "Or fill in %@"
+          }
+        }
+      }
+    },
+    "sources.page.metadataUnknownValue": {
+      "comment": "Shown for a metadata value, its own or an inherited one, marked unknown whose field prints no unknown text",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unknown"
+          }
+        }
+      }
+    },
+    "sources.page.metadataSuppliedWaiting": {
+      "comment": "Caption under a metadata value input after Mark supplied is chosen on a row with no text: the mark is saved with the text",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Supplied when saved"
+          }
+        }
+      }
+    },
+    "sources.page.metadataRowMenuLabel": {
+      "comment": "VoiceOver label and tooltip of the ellipsis button that opens a metadata row's menu (mark unknown or supplied, dismiss); argument is the field label",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "More for %@"
+          }
+        }
+      }
+    },
+    "sources.page.dismissMetadataSuggestion": {
+      "comment": "Metadata row menu item that permanently hides a type's empty suggestion",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dismiss suggestion"
+          }
+        }
+      }
+    },
+    "sources.page.metadataUnknownAccessibility": {
+      "comment": "VoiceOver label of a metadata value marked unknown; arguments are the field's spoken name and the value as the citation prints it (its unknown text)",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@, unknown: %2$@"
+          }
+        }
+      }
+    },
+    "sources.page.metadataSuppliedAccessibility": {
+      "comment": "VoiceOver label of a metadata value marked supplied; arguments are the field's spoken name and the value as the citation prints it (in square brackets)",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@, supplied: %2$@"
+          }
+        }
+      }
+    },
+    "sources.page.markMetadataUnknownConfirmTitle": {
+      "comment": "Confirm title when marking a metadata value that has text unknown; argument is the field label",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mark %@ unknown?"
+          }
+        }
+      }
+    },
+    "sources.page.markMetadataUnknownConfirmMessage": {
+      "comment": "Confirm message when marking a metadata value unknown removes its text; argument is the value",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Its value “%@” is removed."
+          }
+        }
+      }
+    },
+    "sources.page.markMetadataUnknownConfirm": {
+      "comment": "Confirm button that marks a metadata value unknown and removes its text",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mark unknown"
+          }
+        }
+      }
+    },
+    "valueMark.unknown": {
+      "comment": "Menu item that marks a value unknown: the record does not give it",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mark unknown"
+          }
+        }
+      }
+    },
+    "valueMark.supplied": {
+      "comment": "Menu item that marks a value supplied: taken from elsewhere than the record",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mark supplied"
+          }
+        }
+      }
+    },
+    "valueMark.remove": {
+      "comment": "Menu item that removes a value's unknown or supplied mark",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remove mark"
           }
         }
       }

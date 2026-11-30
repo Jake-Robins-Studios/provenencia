@@ -9,7 +9,8 @@ import SwiftUI
 // Menu: `.pvActionMenu` is the one recipe for an action menu on any view: its
 // keyboard state, its seed on open, its panel and rows. The keys skip disabled
 // rows, and it closes through `.pvPopup`. A menu opened from a button is one
-// `.pvActionMenu` on that button.
+// `PVMenuButton`, which owns the state and hangs the menu below itself; `.pvActionMenu` on a
+// button is for a trigger that `PVMenuButton` does not draw.
 //
 // Right-click: `.pvRightClickMenu` adds the menu's state, the right-click
 // trigger and one VoiceOver action per enabled item on top of `.pvActionMenu`.

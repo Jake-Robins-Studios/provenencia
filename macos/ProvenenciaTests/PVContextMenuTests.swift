@@ -302,3 +302,41 @@ struct PVActionMenuItemTests {
         #expect(PVActionMenuItem.keyboard([]) == nil)
     }
 }
+
+@Suite
+struct PVContextMenuOriginTests {
+    /// T-9
+    @Test func originBelowATriggerOnEachEdge() {
+        let leading = PVContextMenuPlacement.origin(
+            belowTriggerWidth: 22, height: 22, edge: .leading, panelWidth: 180, gap: 0
+        )
+        #expect(leading == CGPoint(x: 0, y: 22))
+        let trailing = PVContextMenuPlacement.origin(
+            belowTriggerWidth: 22, height: 22, edge: .trailing, panelWidth: 180, gap: 0
+        )
+        #expect(trailing == CGPoint(x: -158, y: 22))
+        // The help icon's 25-point frame and 260-point card, as `toggle` placed them before.
+        let help = PVContextMenuPlacement.origin(
+            belowTriggerWidth: 25, height: 25, edge: .trailing, panelWidth: 260, gap: PVSpacing.space1
+        )
+        #expect(help == CGPoint(x: 25 - 260, y: 25 + PVSpacing.space1))
+    }
+}
+
+@Suite
+@MainActor
+struct PVMenuButtonPlacementTests {
+    /// A link button has no fixed height (its text is 16 pt tall), but the menu hangs where a
+    /// small button's would: 22 pt below the top, so the composer's Clear menu keeps its anchor.
+    @Test func originUsesTheControlHeightNotTheMeasuredOne() {
+        let link = PVMenuButton.menuOrigin(
+            buttonSize: CGSize(width: 40, height: 16), controlSize: .sm, edge: .leading
+        )
+        #expect(link.y == PVSpacing.controlHeightSmall)
+        let ghost = PVMenuButton.menuOrigin(
+            buttonSize: CGSize(width: 22, height: 22), controlSize: .sm, edge: .trailing
+        )
+        #expect(ghost.y == PVSpacing.controlHeightSmall)
+        #expect(ghost.x == 22 - PVContextMenuPanel<EmptyView>.defaultWidth)
+    }
+}

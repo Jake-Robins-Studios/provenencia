@@ -528,6 +528,57 @@ struct MetadataDraftHostTests {
         #expect(probe.drafts.count == calls)
     }
 
+    /// T-3: a re-read brings the engine's settled mark, printed form and link onto the draft's row.
+    @Test func aReReadCopiesWhatTheEngineSettles() async throws {
+        let ownRow = { (value: String, mark: CatalogValueMark?, display: String, href: String) -> CatalogMetadataEntry in
+            var row = catalogMetadataEntry(self.provider, value, suggested: true, mark: mark, displayText: display)
+            row.openHref = href
+            return row
+        }
+        let probe = AnnotateProbe(reply: { _, _ in [] })
+        let host = MetadataDraftHost(
+            entries: [catalogMetadataEntry(provider, suggested: true, order: 0), catalogMetadataEntry(roll, suggested: true, order: 1)],
+            fields: [provider, roll]
+        )
+        host.annotate = { try await probe.annotate($0) }
+
+        // An unknown row edited to text: the engine settles it unmarked, and the draft sends no mark.
+        _ = try await host.set(fieldID: "provider", valueText: "", mark: .unknown)
+        probe.reply = { _, _ in [ownRow("FamilySearch", nil, "", "https://familysearch.org")] }
+        _ = try await host.set(fieldID: "provider", valueText: "FamilySearch", mark: .unknown)
+        let settled = try #require(host.entries.first { $0.field.id == "provider" })
+        #expect(settled.mark == nil)
+        #expect(settled.openHref == "https://familysearch.org")
+        #expect(host.draft?.values.first { $0.fieldID == "provider" }?.mark == nil)
+
+        // A supplied reply's printed form is copied.
+        probe.reply = { _, _ in [ownRow("Topeka", .supplied, "[Topeka]", "")] }
+        _ = try await host.set(fieldID: "provider", valueText: "Topeka", mark: .supplied)
+        #expect(host.entries.first { $0.field.id == "provider" }?.displayText == "[Topeka]")
+
+        // A local set blanks the printed form until a reply brings one; a reply without the row changes nothing.
+        probe.reply = { _, _ in [] }
+        _ = try await host.set(fieldID: "provider", valueText: "Wichita", mark: .supplied)
+        let blanked = try #require(host.entries.first { $0.field.id == "provider" })
+        #expect(blanked.displayText == "")
+        #expect(blanked.mark == .supplied)
+
+        // A reply that returns after the owner's write is dropped.
+        let (staleHost, staleProbe) = pageHost(reply: { _, _ in
+            [catalogMetadataEntry(catalogMetadataField("page", label: "Page"), "9", suggested: true, mark: .supplied, displayText: "[9]")]
+        })
+        staleHost.entries[0].valueText = "9"
+        staleHost.entries[0].hasValue = true
+        staleHost.entries[0].mark = .supplied
+        staleProbe.hold.isOn = true
+        let write = Task { try await staleHost.set(fieldID: "page", valueText: "9", mark: .supplied) }
+        await staleProbe.hold.untilSuspended(1)
+        staleHost.markSaved(staleHost.entries)
+        staleProbe.hold.release()
+        _ = try await write.value
+        #expect(staleHost.entries.first { $0.field.id == "page" }?.displayText == "")
+    }
+
     @Test func theLaterOfTwoOverlappingWritesWins() async throws {
         let (host, probe) = pageHost(reply: { _, draft in
             let met = draft?.values.contains { $0.fieldID == "pages" } ?? false

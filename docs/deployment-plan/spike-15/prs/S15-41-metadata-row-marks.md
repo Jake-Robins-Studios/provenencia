@@ -1,9 +1,9 @@
 # S15-41 — A metadata row can be marked unknown or supplied
 
-**Status:** Planned
+**Status:** Landed in [#1045](https://github.com/Jake-Robins-Studios/provenencia/pull/1045) (2026-11-30)
 **Spike / slice:** Spike 15 · Slice 9 — Needed fields, unknown and supplied values
 **Map row:** [`../deployment-plan.md`](../deployment-plan.md#pr-map)
-**Brief:** [S15-D22](../design/S15-D22-value-mark-control.md), board agreed 2026-11-30
+**Brief:** [S15-D22](../design/archive/S15-D22-value-mark-control.md), board agreed 2026-11-30
 **Board:** agreed 2026-11-30 (user). The [design system](https://claude.ai/artifact/7AZ8cscWF3f5Wz7gQ39cMe) holds `PVMenuButton` and `PVValueMarkMenu` (their READMEs and `.d.ts`); [Source Detail](https://claude.ai/artifact/443NPNYmGErAmxgV1fBsFK) draws page *Source page* section "S15-D22 · Unknown and supplied" (`d22-1a`, `d22-1b`, `d22-2` – `d22-8`), page *Artifacts* (`d22-9a`, `d22-9b`, `d22-10`, `d22-11`, `d22-12`, `d22-16a`, `d22-16b`) and page *Evidence graphs* (`d22-13a`, `d22-13b`, `d22-14`); [Citation Composer](https://claude.ai/artifact/3GSFQZjqdQjL8v2rpgMiDc) draws `D22-15`. The implementer opens the links; § 6 macOS says what they draw
 **Depends on:** S15-37 (landed #879), S15-39 (landed [#1035](https://github.com/Jake-Robins-Studios/provenencia/pull/1035)), S15-56 (landed #982), S16-61 (landed [#886](https://github.com/Jake-Robins-Studios/provenencia/pull/886)), S16-76 (landed #1032), S15-D22
 **Blocks:** S15-42
@@ -28,6 +28,18 @@
 
 ---
 
+## Landed
+
+- The row menu is `MetadataBoardRowMenu` with a static `items(accessibilityIdentifierPrefix:entry:shown:onChoose:onDismiss:)`; T-10 passes its own `onDismiss` closure, so it checks the item's presence, order and identifier and that it calls the closure, not `dismissSuggestion` itself.
+- `PVContextMenuPanel.defaultWidth` is a static on a generic type, so `PVMenuButton` reads it as `PVContextMenuPanel<EmptyView>.defaultWidth`.
+- `MetadataValueText(entry:)` draws an unknown value in italic only when it has no text of its own; a marked saved row hides its field label from VoiceOver, since the value speaks the field.
+- The suggestion row's HStack aligns top (its label gains `topPadding: 6`) so the "Supplied when saved" caption under the input does not move the Save button and menu.
+- The board moves focus after a write on the next main-queue turn, so the rebuilt control exists when it is focused.
+- D-3's follow-ups live in the model: `rowOrder` (noted before a write) and `focusFieldID(after:in:)` name the field whose "⋯" takes focus (its own while it is on the board, else the next row, else the previous, else nil); nil focuses the new `MetadataBoardFocus.addField`, the form board's Add field button; on the page, whose Add field button is in the section header outside the board, it focuses that button through the board's `addFieldFocus` handle (user's manual-check round, 2026-11-30). `dismissSuggestion` returns whether the host took it.
+- `MetadataBoardModel.write` is the one guarded write for `save`, `markUnknown` and the Supplied and Remove-mark choices (a refusal lands on the row); `clear` takes `savingFieldID` too. `add` keeps its own tail: the add row guards itself and answers its result to the row.
+- `pvConfirm` gains an overload whose `tone` and identifier prefix are functions of the presented item; `MetadataBoardConfirmItem.Action` carries both.
+- `MetadataDisplayText.spoken(field:entry:)` is the one spoken label of a marked own value; `MetadataValueText(entry:)` speaks it. A waiting Supplied is in the input's spoken hint (its caption is hidden from VoiceOver), and a mark write announces the row's new spoken value. `PVMenuButton` hangs its menu below the control's height, so a link trigger keeps the 22 pt anchor.
+
 ## 1. Objective
 
 A researcher can mark any metadata value **Unknown** (the record does not give it) or **Supplied** (taken from elsewhere), on every board: the Source page, the Artifact sheet, the graph form and the Citation metadata sheet. An unknown value answers its field, so a needed field the record lacks stops being flagged, and it reads as the citation prints it ("n.p.", "unpaginated"); a supplied value reads "[Topeka]". The engine has stored, settled and printed both marks since S15-37 and S16-76; this PR gives them a control, and has the engine send a marked own value's printed form as it already sends an inherited one's.
@@ -42,24 +54,24 @@ A researcher can mark any metadata value **Unknown** (the record does not give i
 
 | AC | Given / when | Then |
 | --- | --- | --- |
-| AC-1.1 | Source page of a Book Source, Place of publication empty and flagged; ⋮ → Mark unknown | One `set(fieldID: "publication_place", valueText: "", mark: .unknown)`; the row is a saved row reading "n.p." in italic; no status dot |
-| AC-1.2 | The same row holds "Wichita"; ⋮ → Mark unknown | The confirm opens ("Mark Place of publication unknown?"); Keep value writes nothing; Mark unknown writes `set("", .unknown)` |
-| AC-1.3 | An Artifact sheet (draft board), URL holds "https://x.test"; ⋮ → Mark unknown | No confirm; the draft holds URL with `valueText: ""`, `mark: .unknown`; the row reads "Unknown" in italic (URL has no unknown text) |
-| AC-1.4 | An empty suggested row with "Topek" typed and not saved; ⋮ → Mark unknown | The typed text is dropped; one `set("", .unknown)`; nothing asks |
-| AC-1.5 | An unknown row; ⋮ → Remove mark | One `clear(fieldID:)`, no confirm; the row is an empty suggestion with its dot back |
+| AC-1.1 | Source page of a Book Source, Place of publication empty and flagged; ⋯ → Mark unknown | One `set(fieldID: "publication_place", valueText: "", mark: .unknown)`; the row is a saved row reading "n.p." in italic; no status dot |
+| AC-1.2 | The same row holds "Wichita"; ⋯ → Mark unknown | The confirm opens ("Mark Place of publication unknown?"); Keep value writes nothing; Mark unknown writes `set("", .unknown)` |
+| AC-1.3 | An Artifact sheet (draft board), URL holds "https://x.test"; ⋯ → Mark unknown | No confirm; the draft holds URL with `valueText: ""`, `mark: .unknown`; the row reads "Unknown" in italic (URL has no unknown text) |
+| AC-1.4 | An empty suggested row with "Topek" typed and not saved; ⋯ → Mark unknown | The typed text is dropped; one `set("", .unknown)`; nothing asks |
+| AC-1.5 | An unknown row; ⋯ → Remove mark | One `clear(fieldID:)`, no confirm; the row is an empty suggestion with its dot back |
 | AC-1.6 | A Kansas Reports Citation's metadata sheet; Page → Unknown | Page reads "unpaginated", no dot |
-| AC-1.7 | An inherited row ("Calder County", From Source) on an Artifact sheet; ⋮ → Mark unknown | The draft holds the Artifact's own Jurisdiction, unknown; the row is a saved row with "Overrides Source: Calder County" |
+| AC-1.7 | An inherited row ("Calder County", From Source) on an Artifact sheet; ⋯ → Mark unknown | The draft holds the Artifact's own Jurisdiction, unknown; the row is a saved row with "Overrides Source: Calder County" |
 | AC-1.8 | The Book Source page: Edition (used, empty) and Publisher (needed, empty) | Edition's menu ends in Dismiss suggestion, which writes one `dismissSuggestion(fieldID: "edition")`; Publisher's menu has no Dismiss suggestion; no row draws a ✕ |
 
 **US-2.** As a researcher, when I took a value from elsewhere, I mark it supplied, so its citation prints it in square brackets.
 
 | AC | Given / when | Then |
 | --- | --- | --- |
-| AC-2.1 | Source page, Place of publication holds "Topeka"; ⋮ → Mark supplied | One `set("Topeka", .supplied)`; the row reads "[Topeka]" |
-| AC-2.2 | A supplied row; ⋮ → Remove mark | One `set("Topeka", nil)`; the row reads "Topeka" |
-| AC-2.3 | An empty suggested Publisher row; ⋮ → Mark supplied, type "Ashby Press", Save | Nothing is written until Save; the input has focus and "Supplied when saved" is under it; the menu's Mark supplied is disabled while it waits; Save writes `set("Ashby Press", .supplied)` |
-| AC-2.4 | AC-2.3's wait; Escape, or ⋮ → Mark unknown | Escape drops the wait; Unknown writes `set("", .unknown)`; no Supplied is sent |
-| AC-2.5 | An unknown row; ⋮ → Mark supplied | The row's inline edit opens, empty, with "Supplied when saved" under it; Save with "Topeka" writes `set("Topeka", .supplied)`; Cancel writes nothing and the row stays unknown |
+| AC-2.1 | Source page, Place of publication holds "Topeka"; ⋯ → Mark supplied | One `set("Topeka", .supplied)`; the row reads "[Topeka]" |
+| AC-2.2 | A supplied row; ⋯ → Remove mark | One `set("Topeka", nil)`; the row reads "Topeka" |
+| AC-2.3 | An empty suggested Publisher row; ⋯ → Mark supplied, type "Ashby Press", Save | Nothing is written until Save; the input has focus and "Supplied when saved" is under it; the menu's Mark supplied is disabled while it waits; Save writes `set("Ashby Press", .supplied)` |
+| AC-2.4 | AC-2.3's wait; Escape, or ⋯ → Mark unknown | Escape drops the wait; Unknown writes `set("", .unknown)`; no Supplied is sent |
+| AC-2.5 | An unknown row; ⋯ → Mark supplied | The row's inline edit opens, empty, with "Supplied when saved" under it; Save with "Topeka" writes `set("Topeka", .supplied)`; Cancel writes nothing and the row stays unknown |
 
 **US-3.** As a researcher, a marked value reads the same wherever it is shown, and the board never shows a mark the engine would drop.
 
@@ -74,7 +86,7 @@ A researcher can mark any metadata value **Unknown** (the record does not give i
 
 | In | Covered by |
 | --- | --- |
-| VM-1: the "⋮" row menu on every row at rest (saved, empty, inherited), its items and enablement; Dismiss suggestion moves into it from the ✕ | STEP-7, STEP-9, D-1, D-2, AC-1.8, AC-3.4 |
+| VM-1: the "⋯" row menu on every row at rest (saved, empty, inherited), its items and enablement; Dismiss suggestion moves into it from the ✕ | STEP-7, STEP-9, D-1, D-2, AC-1.8, AC-3.4 |
 | VM-2, VM-3: Unknown on a row with no text; over text, with the page's confirm | STEP-5, STEP-6, AC-1.1 – AC-1.4, AC-1.7 |
 | VM-4, VM-5: how an unknown and a supplied value read | STEP-1, STEP-2, STEP-8, D-8, AC-1.1, AC-2.1 |
 | VM-6: a Supplied that waits for text | STEP-5, STEP-9, D-4, AC-2.3 – AC-2.5 |
@@ -121,9 +133,9 @@ A researcher can mark any metadata value **Unknown** (the record does not give i
 
 | ID | Decision | Why | Rejected |
 | --- | --- | --- | --- |
-| D-1 | The board's row menu is `MetadataBoardRowMenu` *(new, board-private)*: an icon-only "⋮" `PVMenuButton` *(new kit component)* (`PVSymbol.ellipsisVertical` *(new)*, `"ellipsis.vertical"`), spoken "More for <field>", its menu on the button's trailing edge, whose items are the recipe `PVValueMarkMenu.items` followed by the board's Dismiss suggestion. `PVValueMarkMenu` *(new recipe)* builds only the mark items. `PVMenuButton` is a `PVButton` that opens an action menu below itself on a `menuEdge: HorizontalEdge`, and owns the menu's state; `clearMenuButton` moves onto it with `.leading`, and it and `PVHelpIcon` place their panels through one `PVContextMenuPlacement` function (board, 2026-11-30) | One mark choice for the board and S15-42 (rule "One control"); dismiss and S15-66's Move to Source are board row actions, so they live in the board's menu, not the recipe; one trigger and one edge placement in the kit | A segmented control (← → writes a mark per keypress on the Source page); `PVSelect` (a value field on 30 rows); `onDismiss` on the recipe; an `Align` enum beside `PVHelpIcon`'s `HorizontalEdge` |
+| D-1 | The board's row menu is `MetadataBoardRowMenu` *(new, board-private, internal so T-10 can read its items)*: an icon-only "⋯" `PVMenuButton` *(new kit component)* (the existing `PVSymbol.ellipsis`; SF Symbols has no `ellipsis.vertical`, so the board's vertical "⋮" is drawn horizontal — user, 2026-11-30), spoken "More for <field>", its menu on the button's trailing edge, whose items are the recipe `PVValueMarkMenu.items` followed by the board's Dismiss suggestion. `PVValueMarkMenu` *(new recipe)* builds only the mark items. `PVMenuButton` is a `PVButton` that opens an action menu below itself on a `menuEdge: HorizontalEdge`, and owns the menu's state; `clearMenuButton` moves onto it with `.leading`, and it and `PVHelpIcon` place their panels through one `PVContextMenuPlacement` function (board, 2026-11-30) | One mark choice for the board and S15-42 (rule "One control"); dismiss and S15-66's Move to Source are board row actions, so they live in the board's menu, not the recipe; one trigger and one edge placement in the kit | A segmented control (← → writes a mark per keypress on the Source page); `PVSelect` (a value field on 30 rows); `onDismiss` on the recipe; an `Align` enum beside `PVHelpIcon`'s `HorizontalEdge` |
 | D-2 | The mark items are **Mark unknown** and **Mark supplied** on every row and **Remove mark** when the shown mark is not nil; the item for the shown mark is disabled, so a waiting Supplied disables Mark supplied. The board's menu adds **Dismiss suggestion** last when the row is `isDismissible` (user, 2026-11-29; board, 2026-11-30) | The user chose both always; the board folds the row's ✕ into the one menu | Offering only the mark that fits the row's text; a ✕ beside the menu |
-| D-3 | `MetadataBoardModel` owns what a choice does, per § 6 macOS's table: `requestValueMark(_ mark: CatalogValueMark?, fieldID: String) async -> MetadataBoardValueMarkOutcome` (nil is Remove mark) and `markUnknown(fieldID:) async -> Bool`. Both answer `.unchanged` and write nothing while `savingFieldID` is set, and set it during their own write, as `save` does. The view acts on the outcome: `.confirm` → `onConfirm(.markUnknown, fieldID)`; `.wrote`, `.unchanged`, `.failed` → `focus = .valueMark(fieldID)`; `.waits` → `focus = .value(fieldID)` on an empty row (an inherited or unknown row's edit opens with its text area active). Dismiss suggestion notes the next suggested field id before the write and focuses its `.valueMark` after it, or nothing after the last. After the page confirm, focus is restored by the sheet to the "⋮" that opened it, which stays on its row | The model owns every write and the clear's request-then-confirm | Writes in the view or the recipe; a Bool that hides which follow-up applies |
+| D-3 | `MetadataBoardModel` owns what a choice does, per § 6 macOS's table: `requestValueMark(_ mark: CatalogValueMark?, fieldID: String) async -> MetadataBoardValueMarkOutcome` (nil is Remove mark) and `markUnknown(fieldID:) async -> Bool`. Both answer `.unchanged` and write nothing while `savingFieldID` is set, and set it during their own write, as `save` does. The view acts on the outcome: `.confirm` → `onConfirm(.markUnknown, fieldID)`; `.wrote`, `.unchanged`, `.failed` → `focus = .valueMark(fieldID)`; `.waits` → `focus = .value(fieldID)` on an empty row (an inherited or unknown row's edit opens with its text area active). Dismiss suggestion notes the next suggested field id before the write and focuses its `.valueMark` after it; after the last, the previous suggestion's `.valueMark`, else the last saved row's (user, 2026-11-30, ship review UX-1c). A write that takes its row off the board (Remove mark on an extra field) focuses the next row's `.valueMark`, else the previous, else the Add field control; a failed dismiss keeps focus on its own `.valueMark`. After the page confirm, focus is restored by the sheet to the "⋯" that opened it, which stays on its row | The model owns every write and the clear's request-then-confirm | Writes in the view or the recipe; a Bool that hides which follow-up applies |
 | D-4 | A Supplied waiting for text is `MetadataBoardModel.markDrafts: [String: CatalogValueMark]`, beside `drafts`; `save` sends `markDrafts[id] ?? entry.mark`. An entry goes when the field's text is saved (`applySet`), its edit ends (`cancelEdit`, `resetDrafts`), it is cleared or dismissed, Unknown or Remove mark is chosen, or Escape is pressed in the empty row; `syncDrafts` drops entries for fields no longer on the board. A wait alone is not unconfirmed input, so a sheet's Save drops it | The user chose "nothing until text is saved"; the mark rides the row's own Save, in the buffer that already holds what Save sends | Writing a supplied mark with no text (the engine drops it) |
 | D-5 | Unknown over saved text on a host whose `confirmsClear` is true answers `.confirm`; on a draft host it writes at once. Text typed and not saved is dropped with no confirm, as Escape drops it. A failed write changes nothing but the failure the host shows: the typed flag and the wait stay | The trash's rule: a live write that removes text asks; a sheet's Cancel undoes a draft change | A confirm for unsaved typing |
 | D-6 | The page's one metadata confirm covers both removals: `MetadataBoardConfirmItem` with an `action` (`.clear`, `.markUnknown`), and `MetadataBoardView` takes `onConfirm: (MetadataBoardConfirmItem.Action, _ fieldID: String) -> Void`, non-optional, in place of `onClear`. The board calls `requestClear` and `requestValueMark` itself and `onConfirm` when they answer that a confirm is needed, so `confirmsClear` is the one signal. `DraftMetadataBoardField` passes a closure that calls `assertionFailure`, as its host never confirms. The `.pvConfirm(item:)` call passes `tone:` and `accessibilityIdentifierPrefix:` from the pending item's action: `.clear` → `.danger`, `sources.page.metadata.delete`; `.markUnknown` → `PVConfirmTone.removesText` *(new)*, `sources.page.metadata.markUnknown`. `.removesText` is the danger chrome and Return-cancels of `.danger` without the trash glyph | One confirm per page; the board's confirm keeps the record, so no trash (`d22-5`), and a reflex Return keeps the text | A second confirm beside the clear's; an optional hook; `.irreversible` (Return would confirm a text loss); the trash glyph |
@@ -149,9 +161,8 @@ A researcher can mark any metadata value **Unknown** (the record does not give i
 | `macos/App/DesignSystem/Components/ContextMenu/PVMenuButton.swift` `PVMenuButton` *(new)* | component | `CitationComposerViewerPane.clearMenuButton`, `PVRightClickMenuModifier`, `PVHelpIcon` | Turns the hand-written trigger into one kit piece; two call sites |
 | `PVContextMenuPlacement.origin(belowTriggerWidth:height:edge:panelWidth:gap:)` *(new)*, `PVContextMenuPanel.defaultWidth` *(new, 180)* | func, constant | `PVHelpIcon.toggle` (`cardEdge`), `PVContextMenuPlacement.panelFrame`, the panel's literal 180 | One edge placement for a panel hung off its trigger; `PVHelpIcon` and `PVMenuButton` both call it |
 | `PVConfirmTone.removesText` *(new)* | enum case | `PVConfirmTone.danger`, `.irreversible` | Danger chrome and Return-cancels without the trash glyph (D-6) |
-| `MetadataBoardRowMenu` *(new, private in `MetadataBoardView.swift`)* | snowflake | `MetadataBoardSuggestionDismiss` (the ✕ it replaces) | The board's row actions: the mark items and Dismiss suggestion; S15-66 adds Move to Source here |
+| `MetadataBoardRowMenu` *(new, internal in `MetadataBoardView.swift`, with a static `items(...)` that T-10 reads)* | snowflake | `MetadataBoardSuggestionDismiss` (the ✕ it replaces) | The board's row actions: the mark items and Dismiss suggestion; S15-66 adds Move to Source here |
 | `macos/App/DesignSystem/Recipes/ValueMark/PVValueMarkMenu.swift` `enum PVValueMarkMenu` *(new)*, with `static func items(shown: CatalogValueMark?, identifierPrefix: String, onChoose: @escaping (CatalogValueMark?) -> Void) -> [PVActionMenuItem]` | recipe | — | The Provenencia mark choice; S15-42 is its second call site |
-| `PVSymbol.ellipsisVertical` *(new)* | icon case | `PVSymbol.ellipsis` | The board's vertical "⋮" |
 | `L10n.ValueMark` *(new)*: the mark items only | key namespace | `L10n.PublishedDate` for `PVPublishedDate` | A recipe's copy in its own namespace |
 | `macos/App/Features/MetadataBoard/MetadataBoardFocus.swift` `MetadataBoardFocus` *(new)* | type | the map rule's `MetadataBoardFocus` (S15-73) | This PR is first to need it |
 | `MetadataBoardModel.markDrafts`, `shownValueMark(fieldID:)`, `requestValueMark(_:fieldID:)`, `markUnknown(fieldID:)`, `dropValueMarkDraft(fieldID:)`; `MetadataBoardValueMarkOutcome` (`confirm`, `wrote`, `waits`, `unchanged`, `failed`) *(new)* | model members, enum | `drafts`, `requestClear`, `clear` | Extends the model that owns every write |
@@ -204,7 +215,7 @@ None — `citationformat.Display` and `sourcemetadata.CitationValue` are used as
 | --- | --- | --- | --- |
 | Button that opens a menu | `PVMenuButton` *(new)*: `PVButton` args (title, variant, size, icon, `iconOnly`, `focus`), `menuEdge: HorizontalEdge` (`.leading` default), `accessibilityIdentifier`, `items: [PVActionMenuItem]` | `Components/ContextMenu/PVMenuButton.swift` | Owns `@State PVContextMenuState`; its action toggles; it reads its own width with `onGeometryChange` and presents at `PVContextMenuPlacement.origin(belowTriggerWidth:height:edge:panelWidth: PVContextMenuPanel.defaultWidth, gap: 0)`; keys and dismissal are `.pvActionMenu`'s |
 | Mark items | `PVValueMarkMenu.items(shown:identifierPrefix:onChoose:)` *(new)* | `Recipes/ValueMark/PVValueMarkMenu.swift` | D-2's order |
-| Row menu | `MetadataBoardRowMenu` *(new, private)*: `PVMenuButton(L10n.Sources.metadataRowMenuLabel(field:), variant: .ghost, size: .sm, icon: .ellipsisVertical, iconOnly: true, focus:, menuEdge: .trailing, items:)` | `MetadataBoardView.swift` | Items: the mark items, then Dismiss suggestion when `isDismissible` |
+| Row menu | `MetadataBoardRowMenu` *(new, internal; static `items(...)`)*: `PVMenuButton(L10n.Sources.metadataRowMenuLabel(field:), variant: .ghost, size: .sm, icon: .ellipsis, iconOnly: true, focus:, menuEdge: .trailing, items:)` | `MetadataBoardView.swift` | Items: the mark items, then Dismiss suggestion when `isDismissible` |
 | Saved row | `MetadataBoardView.savedRow` | `MetadataBoardView.swift` | The control after the trash, in `restingTrailing` (`d22-1a`, `d22-8`) |
 | Empty row | `MetadataBoardSuggestionRow` | same | The control after Save, in place of the ✕ (its Dismiss suggestion when `isDismissible`); "Supplied when saved" under the input while waiting (`d22-6`); Escape calls `dropValueMarkDraft` beside clearing its text |
 | Inherited row | `MetadataBoardInheritedRow` | same | The control after the pencil at rest, in place of the ✕; a wait opens its override edit with the caption (`d22-11`) |
@@ -278,7 +289,7 @@ Do: D-6 and the renames in Deletes. Add T-7.
 Check: the two suites pass; `rg -n 'metadataDialogs\.pendingDelete|\.confirmClear\(|\.askClear\(|isClearing|MetadataBoardDeleteItem' macos` finds nothing, and `rg -n 'MetadataBoardView\(' -A6 macos/App` shows `onConfirm:` at both call sites.
 
 **STEP-7 — The menu button, the edge placement, the mark items**
-Files: `PVMenuButton.swift` *(new)*, `PVContextMenu.swift` (`PVContextMenuPlacement.origin`, `PVContextMenuPanel.defaultWidth`), `PVHelpIcon.swift`, `PVConfirm.swift` (`PVConfirmTone.removesText`), `PVIcon.swift` (`ellipsisVertical`), `CitationComposerViewerPane.swift`, `PVValueMarkMenu.swift` *(new)*, `macos/App/DesignSystem/README.md`, `.agents/skills/add-ui-component/SKILL.md`, `PVActionMenu.swift` (header comment), `macos/ProvenenciaTests/PVValueMarkMenuTests.swift` *(new)*, `macos/ProvenenciaTests/PVContextMenuTests.swift`. Skill: `add-ui-component`.
+Files: `PVMenuButton.swift` *(new)*, `PVContextMenu.swift` (`PVContextMenuPlacement.origin`, `PVContextMenuPanel.defaultWidth`), `PVHelpIcon.swift`, `PVConfirm.swift` (`PVConfirmTone.removesText`), `CitationComposerViewerPane.swift`, `PVValueMarkMenu.swift` *(new)*, `macos/App/DesignSystem/README.md`, `.agents/skills/add-ui-component/SKILL.md`, `PVActionMenu.swift` (header comment), `macos/ProvenenciaTests/PVValueMarkMenuTests.swift` *(new)*, `macos/ProvenenciaTests/PVContextMenuTests.swift`. Skill: `add-ui-component`.
 Do: D-1, D-2, D-11, the kit guidance row, with a `#Preview` of `PVMenuButton` at both edges. `clearMenuButton` becomes one `PVMenuButton`; `PVHelpIcon.toggle` calls the shared origin. Add T-8, T-9.
 Check: the project builds; T-8 and T-9 pass; `scripts/check-guidance-names.py` passes; the composer's Clear menu and a help icon's card open where they did.
 
@@ -337,14 +348,14 @@ Must stay green: everything `scripts/check-pr.sh` runs. Most likely to break: `M
 
 ## 10. Manual check
 
-1. Open a project with a Source **History of Calder County** of type Book (Author "Ashby, Ruth"; Place of publication and Publisher empty and flagged). On its page, ⋮ → Mark unknown on Place of publication: it reads "n.p." in italic, its dot goes (AC-1.1).
-2. Edit Place of publication to "Wichita" and save; ⋮ → Mark unknown: the confirm opens; Keep value; again, Mark unknown: "n.p." (AC-1.2). ⋮ → Mark supplied: the edit opens with "Supplied when saved"; save "Topeka": the row reads "[Topeka]" (AC-2.5, AC-2.1). Remove mark: "Topeka" (AC-2.2).
+1. Open a project with a Source **History of Calder County** of type Book (Author "Ashby, Ruth"; Place of publication and Publisher empty and flagged). On its page, ⋯ → Mark unknown on Place of publication: it reads "n.p." in italic, its dot goes (AC-1.1).
+2. Edit Place of publication to "Wichita" and save; ⋯ → Mark unknown: the confirm opens; Keep value; again, Mark unknown: "n.p." (AC-1.2). ⋯ → Mark supplied: the edit opens with "Supplied when saved"; save "Topeka": the row reads "[Topeka]" (AC-2.5, AC-2.1). Remove mark: "Topeka" (AC-2.2).
 3. Open the Book type's page, Preview against History of Calder County: the long form reads "Topeka"; mark it supplied: "[Topeka]"; mark it unknown: "n.p.".
-4. Open an Artifact of a census Source (Line "14"), Edit: ⋮ → Mark unknown on URL (no confirm): "Unknown" italic (AC-1.3); Cancel the sheet: nothing saved. Again, and Save: the Source page's Artifact row reads URL "Unknown" (AC-3.2). With the Source holding Jurisdiction "Calder County", ⋮ → Mark unknown on the Artifact's inherited Jurisdiction: a saved row with "Overrides Source: Calder County" (AC-1.7).
+4. Open an Artifact of a census Source (Line "14"), Edit: ⋯ → Mark unknown on URL (no confirm): "Unknown" italic (AC-1.3); Cancel the sheet: nothing saved. Again, and Save: the Source page's Artifact row reads URL "Unknown" (AC-3.2). With the Source holding Jurisdiction "Calder County", ⋯ → Mark unknown on the Artifact's inherited Jurisdiction: a saved row with "Overrides Source: Calder County" (AC-1.7).
 5. In an Artifact sheet, mark Provider unknown, edit it to "FamilySearch" and save the row: it reads "FamilySearch" with no mark before the sheet's Save (AC-3.1).
 6. In the citation composer of a Kansas Reports Citation, open its metadata sheet: Page → Unknown reads "unpaginated", no dot; Save; the provenance sheet's citation reads "unpaginated" (AC-1.6).
-7. On Edition, ⋮ → Dismiss suggestion: the row goes; Publisher's ⋮ has no Dismiss suggestion (AC-1.8). Keyboard and VoiceOver on step 1: Tab to the "⋮", Space, ↓, Return; focus stays on the control after the row moves to the saved list; VoiceOver reads "Place of publication, unknown: n.p." and the control "More for Place of publication" (AC-3.3, AC-3.4).
-8. On Publisher, ⋮ → Mark supplied: the input has focus with "Supplied when saved" (AC-2.3); Escape drops it (AC-2.4). Widen the window across 1600pt with a menu open and a wait held: both survive.
+7. On Edition, ⋯ → Dismiss suggestion: the row goes; Publisher's ⋯ has no Dismiss suggestion (AC-1.8). Keyboard and VoiceOver on step 1: Tab to the "⋯", Space, ↓, Return; focus stays on the control after the row moves to the saved list; VoiceOver reads "Place of publication, unknown: n.p." and the control "More for Place of publication" (AC-3.3, AC-3.4).
+8. On Publisher, ⋯ → Mark supplied: the input has focus with "Supplied when saved" (AC-2.3); Escape drops it (AC-2.4). Widen the window across 1600pt with a menu open and a wait held: both survive.
 9. In the composer, the Clear menu opens below its button with its two items, as before.
 
 ## 11. Risks and stop conditions
@@ -358,7 +369,6 @@ Must stay green: everything `scripts/check-pr.sh` runs. Most likely to break: `M
 **Stop and report if:**
 
 - T-1 shows `GetDraftMetadataBoard` answering an unknown mark beside text, or no display text for a marked draft value (D-7 then needs a store change, which is Out).
-- SF Symbols on macOS 14 has no `ellipsis.vertical`.
 - `PVMenuButton` cannot keep `clearMenuButton`'s anchor and keyboard behaviour.
 - The `focus:` handle cannot hold focus on the control after its row moves between the suggestions and the saved list.
 - S15-73, S15-51 or S15-66 has landed and changed `MetadataBoardSuggestionRow`, `MetadataBoardInheritedRow`, `savedRow` or `MetadataBoardView`'s parameters so a § 4 row is untrue.

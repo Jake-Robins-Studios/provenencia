@@ -3,7 +3,6 @@ import SwiftUI
 /// File viewer: tool strip, a one-line locator, then the canvas.
 struct CitationComposerViewerPane: View {
     @Bindable var model: CitationComposerModel
-    @State private var clearMenu = PVContextMenuState()
     @FocusState private var findFieldFocused: Bool
     /// Set when the drawing band appears so Cancel holds keyboard focus.
     @FocusState private var drawingCancelFocused: Bool
@@ -215,16 +214,11 @@ struct CitationComposerViewerPane: View {
     }
 
     private var clearMenuButton: some View {
-        PVButton(L10n.CitationComposer.clearMenu, variant: .link, size: .sm) {
-            toggleClearMenu()
-        }
-        .disabled(model.isLocatorArtifactOnly || model.isDrawingRegion)
-        .accessibilityIdentifier("citationComposer.clearMenu")
-        .pvActionMenu(
-            $clearMenu,
-            accessibilityIdentifier: "citationComposer.clearMenu.menu",
-            items: clearMenuItems
+        PVMenuButton(
+            L10n.CitationComposer.clearMenu, variant: .link, size: .sm, menuEdge: .leading,
+            accessibilityIdentifier: "citationComposer.clearMenu", items: clearMenuItems
         )
+        .disabled(model.isLocatorArtifactOnly || model.isDrawingRegion)
     }
 
     private var clearMenuItems: [PVActionMenuItem] {
@@ -243,14 +237,6 @@ struct CitationComposerViewerPane: View {
                 model.resetToEntireArtifact()
             },
         ]
-    }
-
-    private func toggleClearMenu() {
-        if clearMenu.isPresented {
-            clearMenu.dismiss()
-            return
-        }
-        clearMenu.present(at: CGPoint(x: 0, y: PVSpacing.controlHeightSmall))
     }
 
     private var locatorStrip: some View {

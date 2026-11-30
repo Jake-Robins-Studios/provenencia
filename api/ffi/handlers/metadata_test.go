@@ -196,6 +196,35 @@ func TestMetadataValueMarks(t *testing.T) {
 		})
 	}
 
+	t.Run("a marked value carries its printed form", func(t *testing.T) {
+		put := func(fieldID, text string, mark *engine.ValueMark) *engine.MetadataWorkspaceEntry {
+			t.Helper()
+			var out engine.SetMetadataResponse
+			mustRPC(t, SetMetadata, &engine.SetMetadataRequest{
+				ProjectDir: m.dir, UserId: m.userID, Owner: m.artifact, FieldId: fieldID, ValueText: text, Mark: mark,
+			}, &out)
+			return metadataByField(out.GetMetadata(), fieldID)
+		}
+		if got := put(m.extra, "", &engine.ValueMark{Unknown: true}); got.GetDisplayText() != "" {
+			t.Errorf("unknown with no unknown text: display_text = %q, want empty", got.GetDisplayText())
+		}
+		entry := metadataByField(boardEntries(t, m.dir, m.artifact), m.suggested)
+		mustRPC(t, UpdateMetadataField, &engine.UpdateMetadataFieldRequest{
+			ProjectDir: m.dir, UserId: m.userID, FieldId: m.suggested,
+			Label: entry.GetField().GetLabel(), DataType: entry.GetField().GetDataType(),
+			UnknownText: proto.String("n.p."),
+		}, &engine.UpdateMetadataFieldResponse{})
+		if got := put(m.suggested, "", &engine.ValueMark{Unknown: true}); got.GetDisplayText() != "n.p." {
+			t.Errorf("unknown: display_text = %q, want n.p.", got.GetDisplayText())
+		}
+		if got := put(m.suggested, "Topeka", &engine.ValueMark{Supplied: true}); got.GetDisplayText() != "[Topeka]" {
+			t.Errorf("supplied: display_text = %q, want [Topeka]", got.GetDisplayText())
+		}
+		if got := put(m.suggested, "Topeka", nil); got.GetDisplayText() != "" || got.GetValueText() != "Topeka" {
+			t.Errorf("plain: %+v, want no display_text", got)
+		}
+	})
+
 	t.Run("a board entry's field carries the field's unknown text", func(t *testing.T) {
 		entry := metadataByField(boardEntries(t, m.dir, m.artifact), m.suggested)
 		mustRPC(t, UpdateMetadataField, &engine.UpdateMetadataFieldRequest{
@@ -528,6 +557,27 @@ func TestGetDraftMetadataBoard(t *testing.T) {
 		}
 		if link := metadataByKey(entries, "link"); link.GetRequirement().GetNeed() != engine.CitationNeed_CITATION_NEED_USED {
 			t.Errorf("link = %+v, want used", link)
+		}
+	})
+	t.Run("a draft value settles and prints", func(t *testing.T) {
+		m := newMetadataOwners(t)
+		board := func(v *engine.MetadataValue) *engine.MetadataWorkspaceEntry {
+			t.Helper()
+			var out engine.GetDraftMetadataBoardResponse
+			mustRPC(t, GetDraftMetadataBoard, &engine.GetDraftMetadataBoardRequest{
+				ProjectDir: m.dir, Level: "artifact", Owner: m.artifact,
+				Metadata: &engine.MetadataDraft{Values: []*engine.MetadataValue{v}},
+			}, &out)
+			return metadataByField(out.GetEntries(), m.suggested)
+		}
+		if got := board(&engine.MetadataValue{FieldId: m.suggested, ValueText: "FamilySearch", Mark: &engine.ValueMark{Unknown: true}}); got.GetMark() != nil || got.GetDisplayText() != "" {
+			t.Errorf("text with unknown: %+v, want no mark and no display_text", got)
+		}
+		if got := board(&engine.MetadataValue{FieldId: m.suggested, Mark: &engine.ValueMark{Unknown: true}}); !got.GetMark().GetUnknown() || !got.GetHasValue() {
+			t.Errorf("no text with unknown: %+v, want unknown", got)
+		}
+		if got := board(&engine.MetadataValue{FieldId: m.suggested, ValueText: "Topeka", Mark: &engine.ValueMark{Supplied: true}}); !got.GetMark().GetSupplied() || got.GetDisplayText() != "[Topeka]" {
+			t.Errorf("supplied: %+v, want supplied, [Topeka]", got)
 		}
 	})
 	t.Run("the Source answers a graph's needed field", func(t *testing.T) {

@@ -3020,6 +3020,7 @@ type MetadataWorkspaceEntry struct {
 	Requirement       *CitationRequirement    `protobuf:"bytes,11,opt,name=requirement,proto3" json:"requirement,omitempty"`
 	Inherited         *InheritedMetadataValue `protobuf:"bytes,12,opt,name=inherited,proto3" json:"inherited,omitempty"`                                             // absent when nothing above the owner holds the field
 	StaysWithoutValue bool                    `protobuf:"varint,13,opt,name=stays_without_value,json=staysWithoutValue,proto3" json:"stays_without_value,omitempty"` // the board keeps this entry with no value of its own (suggested, or a head its formats read)
+	DisplayText       string                  `protobuf:"bytes,14,opt,name=display_text,json=displayText,proto3" json:"display_text,omitempty"`                      // citationformat.Display of the value when it has a mark; empty for no mark or no value
 	unknownFields     protoimpl.UnknownFields
 	sizeCache         protoimpl.SizeCache
 }
@@ -3122,6 +3123,13 @@ func (x *MetadataWorkspaceEntry) GetStaysWithoutValue() bool {
 		return x.StaysWithoutValue
 	}
 	return false
+}
+
+func (x *MetadataWorkspaceEntry) GetDisplayText() string {
+	if x != nil {
+		return x.DisplayText
+	}
+	return ""
 }
 
 // InheritedMetadataValue is the value a board entry's owner inherits: the
@@ -23604,7 +23612,7 @@ const file_engine_proto_rawDesc = "" +
 	"\tdata_type\x18\x05 \x01(\tR\bdataType\x12 \n" +
 	"\vdescription\x18\x06 \x01(\tR\vdescription\x12\x17\n" +
 	"\aused_by\x18\a \x01(\x05R\x06usedBy\x12!\n" +
-	"\funknown_text\x18\b \x01(\tR\vunknownText\"\xa0\x04\n" +
+	"\funknown_text\x18\b \x01(\tR\vunknownText\"\xc3\x04\n" +
 	"\x16MetadataWorkspaceEntry\x12:\n" +
 	"\x05field\x18\x01 \x01(\v2$.provenencia.engine.v1.MetadataFieldR\x05field\x12\x1d\n" +
 	"\n" +
@@ -23618,7 +23626,8 @@ const file_engine_proto_rawDesc = "" +
 	" \x01(\v2 .provenencia.engine.v1.ValueMarkR\x04mark\x12L\n" +
 	"\vrequirement\x18\v \x01(\v2*.provenencia.engine.v1.CitationRequirementR\vrequirement\x12K\n" +
 	"\tinherited\x18\f \x01(\v2-.provenencia.engine.v1.InheritedMetadataValueR\tinherited\x12.\n" +
-	"\x13stays_without_value\x18\r \x01(\bR\x11staysWithoutValueJ\x04\b\x03\x10\x04J\x04\b\b\x10\tJ\x04\b\a\x10\bR\rdate_value_idR\x04dateR\fdate_summary\"\xca\x01\n" +
+	"\x13stays_without_value\x18\r \x01(\bR\x11staysWithoutValue\x12!\n" +
+	"\fdisplay_text\x18\x0e \x01(\tR\vdisplayTextJ\x04\b\x03\x10\x04J\x04\b\b\x10\tJ\x04\b\a\x10\bR\rdate_value_idR\x04dateR\fdate_summary\"\xca\x01\n" +
 	"\x16InheritedMetadataValue\x12!\n" +
 	"\fdisplay_text\x18\x01 \x01(\tR\vdisplayText\x124\n" +
 	"\x04mark\x18\x02 \x01(\v2 .provenencia.engine.v1.ValueMarkR\x04mark\x12:\n" +

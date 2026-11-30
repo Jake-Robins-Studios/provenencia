@@ -131,4 +131,20 @@ struct MetadataRequirementMappingTests {
         #expect(entry(.needed, alternatives: [pages], value: "x").boardChainHint == nil)
         #expect(entry(nil).boardChainHint == nil)
     }
+
+    @Test func aBoardEntryCarriesItsDisplayText() {
+        var wire = wireEntry(nil)
+        wire.displayText = "[Topeka]"
+        #expect(GoStore.mapMetadataEntry(wire).displayText == "[Topeka]")
+        #expect(GoStore.mapMetadataEntry(wireEntry(nil)).displayText == "")
+    }
+
+    @Test func aValueReadsAsTheCitationPrintsIt() {
+        let unknownText = L10n.string(L10n.Sources.metadataUnknownValue)
+        #expect(MetadataDisplayText.shown(displayText: "", valueText: "", mark: .unknown) == unknownText)
+        #expect(MetadataDisplayText.shown(displayText: "n.p.", valueText: "", mark: .unknown) == "n.p.")
+        #expect(MetadataDisplayText.shown(displayText: "", valueText: "Topeka", mark: .supplied) == "Topeka")
+        #expect(MetadataDisplayText.shown(displayText: "", valueText: "FamilySearch", mark: .unknown) == "FamilySearch")
+        #expect(MetadataDisplayText.shown(displayText: "[Topeka]", valueText: "Topeka", mark: .supplied) == "[Topeka]")
+    }
 }

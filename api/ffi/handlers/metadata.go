@@ -7,6 +7,7 @@ import (
 	"github.com/Jake-Robins-Studios/provenencia/core/database/rowchange"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/sourcemetadata"
 	"github.com/Jake-Robins-Studios/provenencia/core/valuecodec"
+	"github.com/Jake-Robins-Studios/provenencia/core/valuemark"
 	"github.com/Jake-Robins-Studios/provenencia/core/vocabkey"
 	"github.com/Jake-Robins-Studios/provenencia/core/writes"
 	"google.golang.org/protobuf/proto"
@@ -370,6 +371,9 @@ func metadataEntryProto(e sourcemetadata.WorkspaceEntry) *engine.MetadataWorkspa
 		out.HasValue = true
 		out.ValueText = e.Value.ValueText
 		out.Mark = valueMarkProto(e.Value.Mark)
+		if e.Value.Mark != (valuemark.Mark{}) {
+			out.DisplayText = citationformat.Display(sourcemetadata.CitationValue(*e.Value, e.Field))
+		}
 	}
 	return out
 }

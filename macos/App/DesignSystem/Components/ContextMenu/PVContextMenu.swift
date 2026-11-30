@@ -100,6 +100,19 @@ enum PVContextMenuPlacement {
         let y = top - height
         return CGRect(x: x, y: y, width: width, height: height)
     }
+
+    /// The origin (in the trigger's coordinates) of a panel hung below its trigger: `edge` is the
+    /// trigger edge the panel's matching edge lines up with, so `.leading` opens the panel rightward
+    /// and `.trailing` leftward.
+    static func origin(
+        belowTriggerWidth triggerWidth: CGFloat,
+        height: CGFloat,
+        edge: HorizontalEdge,
+        panelWidth: CGFloat,
+        gap: CGFloat
+    ) -> CGPoint {
+        CGPoint(x: edge == .leading ? 0 : triggerWidth - panelWidth, y: height + gap)
+    }
 }
 
 // MARK: - Panel + items
@@ -107,6 +120,9 @@ enum PVContextMenuPlacement {
 /// Floating menu chrome: card surface, subtle border, overlay shadow.
 /// Optional caps section title matches Source-thumbnail / filter-style menus.
 struct PVContextMenuPanel<Content: View>: View {
+    /// The width of a menu panel unless its host gives one.
+    static var defaultWidth: CGFloat { 180 }
+
     private let heading: Text?
     var width: CGFloat
     var maxHeight: CGFloat?
@@ -115,7 +131,7 @@ struct PVContextMenuPanel<Content: View>: View {
 
     init(
         title: LocalizedStringResource? = nil,
-        width: CGFloat = 180,
+        width: CGFloat = PVContextMenuPanel.defaultWidth,
         maxHeight: CGFloat? = nil,
         accessibilityIdentifier: String? = nil,
         @ViewBuilder content: @escaping () -> Content
@@ -129,7 +145,7 @@ struct PVContextMenuPanel<Content: View>: View {
     /// For a host that already built its heading (`pvRightClickMenu`).
     init(
         heading: Text?,
-        width: CGFloat = 180,
+        width: CGFloat = PVContextMenuPanel.defaultWidth,
         maxHeight: CGFloat? = nil,
         accessibilityIdentifier: String? = nil,
         @ViewBuilder content: @escaping () -> Content
