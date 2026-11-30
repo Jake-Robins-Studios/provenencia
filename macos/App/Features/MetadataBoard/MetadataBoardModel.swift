@@ -20,6 +20,21 @@ enum MetadataBoardAddResult {
     case failed
 }
 
+/// What a row menu's mark choice did, so the view can place focus and open the confirm.
+enum MetadataBoardValueMarkOutcome: Equatable {
+    /// Marking the value unknown removes text on a host that asks first: nothing was written.
+    case confirm
+    /// The host took the write.
+    case wrote
+    /// Supplied waits for the text it marks: on an empty row, its input; on an inherited or an
+    /// unknown row, the row's edit, now open.
+    case waits
+    /// Nothing to do: the choice is the row's shown mark, or a write is in flight.
+    case unchanged
+    /// The write failed, and the host showed why.
+    case failed
+}
+
 /// One owner's metadata rows (saved values + type suggestions), over the host
 /// that holds the rows and runs the writes.
 @MainActor
@@ -40,6 +55,9 @@ final class MetadataBoardModel {
     /// Fields whose open buffer (a row in edit, a suggestion's text) differs from its starting
     /// text. The views report each flip through `setTyped`; the buffers stay view-local.
     private(set) var typedFieldIDs: Set<String> = []
+    /// A Supplied mark waiting for the text it marks, keyed by field id. Nothing is written until
+    /// the row's Save, which sends the mark with the text. A wait alone is not unconfirmed input.
+    private(set) var markDrafts: [String: CatalogValueMark] = [:]
 
     /// The rows and the owner's writes; `MetadataBoardDialogs` reads it for the clear confirm.
     let host: any MetadataBoardHost
@@ -72,6 +90,7 @@ final class MetadataBoardModel {
     /// longer exist (dismissed suggestions). Also exits any open edit mode. An open add row stays;
     /// a field it picked that the rows now hold is cleared from it, and its value stays.
     func resetDrafts() {
+        if let editing = editingFieldID { markDrafts[editing] = nil }
         editingFieldID = nil
         fieldError = nil
         fieldErrorID = nil
@@ -129,6 +148,7 @@ final class MetadataBoardModel {
         }
         let ids = Set(entries.map(\.field.id))
         drafts = drafts.filter { ids.contains($0.key) }
+        markDrafts = markDrafts.filter { ids.contains($0.key) }
     }
 
     /// The row holding a saved value for `fieldID`; nil for an empty suggestion or no row.
@@ -162,6 +182,7 @@ final class MetadataBoardModel {
             drafts[fieldID] = entry.valueText
         }
         typedFieldIDs.remove(fieldID)
+        markDrafts[fieldID] = nil
         editingFieldID = nil
         if fieldErrorID == fieldID {
             fieldError = nil
@@ -186,7 +207,7 @@ final class MetadataBoardModel {
         fieldError = nil
         fieldErrorID = nil
         do {
-            let (updated, effects) = try await host.set(fieldID: fieldID, valueText: value, mark: entry.mark)
+            let (updated, effects) = try await host.set(fieldID: fieldID, valueText: value, mark: markDrafts[fieldID] ?? entry.mark)
             applySet(updated, fieldID: fieldID, effects: effects)
             if editingFieldID == fieldID {
                 editingFieldID = nil
@@ -215,11 +236,78 @@ final class MetadataBoardModel {
             host.entries = updated
             drafts[fieldID] = ""
             typedFieldIDs.remove(fieldID)
+            markDrafts[fieldID] = nil
             if editingFieldID == fieldID {
                 editingFieldID = nil
             }
             host.didWrite(effects)
             syncDrafts()
+            return true
+        } catch {
+            report(error)
+            return false
+        }
+    }
+
+    // MARK: Value marks
+
+    /// The mark a row shows: its waiting Supplied, else its own value's mark. An inherited value's
+    /// mark is the Source's and reads in the row's text; this row's own value has none.
+    func shownValueMark(fieldID: String) -> CatalogValueMark? {
+        markDrafts[fieldID] ?? entries.first { $0.field.id == fieldID }?.mark
+    }
+
+    /// Drops a Supplied that waits for text (Escape in the row's input).
+    func dropValueMarkDraft(fieldID: String) {
+        markDrafts[fieldID] = nil
+    }
+
+    /// A row menu's choice: `mark` is Unknown, Supplied, or nil for Remove mark. What each does by the
+    /// row's state is the table in the plan; a write answers `.wrote` or `.failed`. Nothing happens
+    /// while a write is in flight or when the choice is the row's shown mark.
+    func requestValueMark(_ mark: CatalogValueMark?, fieldID: String) async -> MetadataBoardValueMarkOutcome {
+        guard savingFieldID == nil, let entry = entries.first(where: { $0.field.id == fieldID }),
+              mark != shownValueMark(fieldID: fieldID)
+        else { return .unchanged }
+        switch mark {
+        case .unknown:
+            if entry.hasValue, entry.mark != .unknown, host.confirmsClear { return .confirm }
+            return await markUnknown(fieldID: fieldID) ? .wrote : .failed
+        case .supplied:
+            if entry.hasValue, entry.mark != .unknown {
+                return await writeMark(fieldID: fieldID, valueText: entry.valueText, mark: .supplied) ? .wrote : .failed
+            }
+            // An empty, inherited or unknown row has no text to mark: the mark waits for the Save.
+            markDrafts[fieldID] = .supplied
+            if entry.hasValue || entry.inherited != nil { beginEdit(fieldID: fieldID) }
+            return .waits
+        case nil:
+            if markDrafts[fieldID] != nil {
+                markDrafts[fieldID] = nil
+                return .unchanged
+            }
+            if entry.mark == .unknown { return await clear(fieldID: fieldID) ? .wrote : .failed }
+            return await writeMark(fieldID: fieldID, valueText: entry.valueText, mark: nil) ? .wrote : .failed
+        }
+    }
+
+    /// Marks a field unknown: writes an empty value with the mark. The row's typed text and waiting
+    /// Supplied go, and an edit of it ends. True when written.
+    func markUnknown(fieldID: String) async -> Bool {
+        await writeMark(fieldID: fieldID, valueText: "", mark: .unknown)
+    }
+
+    private func writeMark(fieldID: String, valueText: String, mark: CatalogValueMark?) async -> Bool {
+        guard savingFieldID == nil else { return false }
+        savingFieldID = fieldID
+        defer { savingFieldID = nil }
+        host.clearFailure()
+        fieldError = nil
+        fieldErrorID = nil
+        do {
+            let (updated, effects) = try await host.set(fieldID: fieldID, valueText: valueText, mark: mark)
+            applySet(updated, fieldID: fieldID, effects: effects)
+            if editingFieldID == fieldID { editingFieldID = nil }
             return true
         } catch {
             report(error)
@@ -342,6 +430,7 @@ final class MetadataBoardModel {
         do {
             let (updated, effects) = try await host.dismissSuggestion(fieldID: fieldID)
             typedFieldIDs.remove(fieldID)
+            markDrafts[fieldID] = nil
             host.entries = updated
             host.didWrite(effects)
             syncDrafts()
@@ -374,6 +463,7 @@ final class MetadataBoardModel {
     private func applySet(_ updated: [CatalogMetadataEntry], fieldID: String, effects: CatalogWriteEffects) {
         host.entries = updated
         typedFieldIDs.remove(fieldID)
+        markDrafts[fieldID] = nil
         drafts[fieldID] = updated.first { $0.field.id == fieldID }?.valueText ?? ""
         host.didWrite(effects)
     }

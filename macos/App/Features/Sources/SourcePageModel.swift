@@ -99,7 +99,7 @@ final class SourcePageModel {
         !context.isOpeningForm
             && !context.hasOpenOwnerForm()
             && !artifacts.isAttaching
-            && metadataDialogs.pendingDelete == nil
+            && metadataDialogs.pending == nil
             && notes.pendingDelete == nil
             && pendingImpact == nil
     }

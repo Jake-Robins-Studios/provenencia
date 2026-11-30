@@ -1286,9 +1286,9 @@ struct SourcePageModelTests {
                 hasValue: false, suggested: true, sortOrder: 0
             ),
         ]
-        model.metadataDialogs.askClear(on: model.metadata, fieldID: author.id)
-        await model.metadataDialogs.confirmClear()
-        #expect(model.metadataDialogs.pendingDelete == nil)
+        model.metadataDialogs.ask(.clear, on: model.metadata, fieldID: author.id)
+        await model.metadataDialogs.confirm()
+        #expect(model.metadataDialogs.pending == nil)
         #expect(model.metadata.saved.isEmpty)
         #expect(model.metadata.suggested.map(\.field.id) == [author.id])
         #expect(store.metadataByOwner[MetadataOwner(level: .source, id: sourceID)]?.first?.hasValue == false)
@@ -1327,9 +1327,9 @@ struct SourcePageModelTests {
         let model = makeModel(store: store)
         await model.warmFromSession()
         store.metadataWriteResults[MetadataOwner(level: .source, id: sourceID)] = []
-        model.metadataDialogs.askClear(on: model.metadata, fieldID: repo.id)
-        await model.metadataDialogs.confirmClear()
-        #expect(model.metadataDialogs.pendingDelete == nil)
+        model.metadataDialogs.ask(.clear, on: model.metadata, fieldID: repo.id)
+        await model.metadataDialogs.confirm()
+        #expect(model.metadataDialogs.pending == nil)
         #expect(model.metadata.entries.isEmpty)
         #expect(store.metadataByOwner[MetadataOwner(level: .source, id: sourceID)]?.isEmpty == true)
     }

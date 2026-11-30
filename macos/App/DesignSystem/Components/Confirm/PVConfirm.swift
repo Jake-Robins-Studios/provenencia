@@ -66,19 +66,22 @@ struct PVConfirmCopy {
 enum PVConfirmTone {
     /// Actual loss. Confirm uses the danger button chrome and a trash glyph.
     case danger
+    /// A removal that keeps the record: only its text goes (marking a value unknown). Confirm uses
+    /// the danger button chrome with no trash glyph, and Return cancels as for `danger`.
+    case removesText
     /// Irreversible but non-destructive — merging two people, publishing a tree.
     case irreversible
 
-    var buttonRole: ButtonRole? { self == .danger ? .destructive : nil }
+    var buttonRole: ButtonRole? { self == .irreversible ? nil : .destructive }
 
     /// Confirm-button chrome — design-system styling inside the panel footer.
-    var buttonVariant: PVButtonVariant { self == .danger ? .danger : .primary }
+    var buttonVariant: PVButtonVariant { self == .irreversible ? .primary : .danger }
 
     /// Leading glyph on the confirm control (`PVConfirmDialog`'s `confirmIcon`).
     var confirmIcon: PVSymbol? { self == .danger ? .trash : nil }
 
-    /// Whether Return presses the confirm button. A danger confirm's default
-    /// action is Cancel, so a reflex Return keeps the record; an irreversible
+    /// Whether Return presses the confirm button. A danger or text-removing confirm's default
+    /// action is Cancel, so a reflex Return keeps the record or its text; an irreversible
     /// confirm keeps Return on its confirm button.
     var returnConfirms: Bool { self == .irreversible }
 }

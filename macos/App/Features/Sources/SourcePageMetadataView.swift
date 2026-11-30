@@ -29,12 +29,8 @@ struct SourcePageMetadataView: View {
                 board: model.metadata,
                 placement: .page,
                 accessibilityIdentifierPrefix: "sources.page.metadata",
-                onClear: { id in
-                    Task {
-                        if await model.metadata.requestClear(fieldID: id) {
-                            model.metadataDialogs.askClear(on: model.metadata, fieldID: id)
-                        }
-                    }
+                onConfirm: { action, id in
+                    model.metadataDialogs.ask(action, on: model.metadata, fieldID: id)
                 }
             )
         }

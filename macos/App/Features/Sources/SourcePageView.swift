@@ -149,20 +149,31 @@ private struct SourcePageContent: View {
         .sourceDateDialog($model.identity.dateForm)
         .pvConfirm(
             item: Binding(
-                get: { model.metadataDialogs.pendingDelete },
-                set: { model.metadataDialogs.pendingDelete = $0 }
+                get: { model.metadataDialogs.pending },
+                set: { model.metadataDialogs.pending = $0 }
             ),
             copy: { item in
-                PVConfirmCopy(
-                    title: L10n.Sources.deleteMetadataConfirmTitle(label: item.label),
-                    message: L10n.string(L10n.Sources.deleteMetadataConfirmMessage),
-                    confirm: L10n.Sources.deleteMetadataConfirm,
-                    cancel: L10n.Sources.deleteMetadataKeep
-                )
+                switch item.action {
+                case .clear:
+                    PVConfirmCopy(
+                        title: L10n.Sources.deleteMetadataConfirmTitle(label: item.label),
+                        message: L10n.string(L10n.Sources.deleteMetadataConfirmMessage),
+                        confirm: L10n.Sources.deleteMetadataConfirm,
+                        cancel: L10n.Sources.deleteMetadataKeep
+                    )
+                case .markUnknown:
+                    PVConfirmCopy(
+                        title: L10n.Sources.markMetadataUnknownConfirmTitle(label: item.label),
+                        message: L10n.Sources.markMetadataUnknownConfirmMessage(value: item.valueText),
+                        confirm: L10n.Sources.markMetadataUnknownConfirm,
+                        cancel: L10n.Sources.deleteMetadataKeep
+                    )
+                }
             },
-            isRunning: model.metadataDialogs.isClearing,
-            accessibilityIdentifierPrefix: "sources.page.metadata.delete",
-            onConfirm: { Task { await model.metadataDialogs.confirmClear() } }
+            tone: metadataConfirmTone,
+            isRunning: model.metadataDialogs.isRunning,
+            accessibilityIdentifierPrefix: metadataConfirmPrefix,
+            onConfirm: { Task { await model.metadataDialogs.confirm() } }
         ) { _ in
             EmptyView()
         }
@@ -210,6 +221,17 @@ private struct SourcePageContent: View {
             model.sync(from: workspaceHandle)
         }
         .accessibilityIdentifier("sources.page")
+    }
+
+    /// The metadata confirm's chrome follows what it asks: a clear is danger, marking a value
+    /// unknown only removes its text.
+    private var metadataConfirmTone: PVConfirmTone {
+        model.metadataDialogs.pending?.action == .markUnknown ? .removesText : .danger
+    }
+
+    private var metadataConfirmPrefix: String {
+        model.metadataDialogs.pending?.action == .markUnknown
+            ? "sources.page.metadata.markUnknown" : "sources.page.metadata.delete"
     }
 
     private var showPageDropHighlight: Bool {

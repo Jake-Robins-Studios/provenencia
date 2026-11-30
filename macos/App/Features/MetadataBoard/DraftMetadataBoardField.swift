@@ -12,9 +12,9 @@ struct DraftMetadataBoardField: View {
                 board: board,
                 placement: .form,
                 accessibilityIdentifierPrefix: accessibilityIdentifierPrefix,
-                onClear: { id in
-                    // A draft board clears with no confirm.
-                    Task { _ = await board.requestClear(fieldID: id) }
+                onConfirm: { _, _ in
+                    // A draft host never confirms: a sheet's Cancel undoes the change.
+                    assertionFailure("A draft metadata board asked for a confirm")
                 }
             )
         }
