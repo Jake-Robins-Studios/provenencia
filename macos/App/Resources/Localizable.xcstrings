@@ -16414,18 +16414,6 @@
         }
       }
     },
-    "sources.page.deleteSource": {
-      "comment": "Accessibility label for deleting the Source",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Delete source"
-          }
-        }
-      }
-    },
     "sources.page.deleteArtifact": {
       "comment": "Accessibility label for deleting an Artifact",
       "extractionState": "manual",

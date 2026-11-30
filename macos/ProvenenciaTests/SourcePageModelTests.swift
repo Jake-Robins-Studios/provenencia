@@ -32,34 +32,25 @@ struct SourcePageModelTests {
         metadata: [CatalogMetadataEntry] = [],
         fields: [CatalogMetadataField] = []
     ) -> FakeStore {
-        let store = FakeStore()
         let src = source ?? CatalogSource(
             id: sourceID, ref: "SRC-AAAAA", sourceTypeID: "t1",
             title: "Family album", description: "Held by Mary"
         )
-        store.sourcesByProject[projectDir] = [src]
-        store.sourceTypesByProject[projectDir] = [photoType()]
+        let store = makeSourcePageStore(
+            projectDir: projectDir, sourceID: sourceID, source: src, types: [photoType()], metadata: metadata
+        )
         store.notesBySource[sourceID] = notes
         store.artifactsBySource[sourceID] = artifacts
-        store.metadataByOwner[MetadataOwner(level: .source, id: sourceID)] = metadata
         store.fieldsByProject[projectDir] = fields
         store.credibilityGradesByProject[projectDir] = seededGrades()
         if let credibility {
             store.credibilityBySource[sourceID] = credibility
         }
-        store.nextWriteEffects = CatalogWriteEffects(reads: [CatalogWriteEffectsRead(read: .evidenceGraphs, ids: [sourceID])])
         return store
     }
 
     private func makeModel(store: FakeStore, session: WorkspaceSession? = nil) -> SourcePageModel {
-        let session = session ?? WorkspaceSession(projectKey: ProjectKey(projectDir: projectDir), store: store)
-        return SourcePageModel(
-            sourceID: sourceID,
-            session: session,
-            userID: userID,
-            sessionDisplayName: "Jake Robins",
-            store: store
-        )
+        makeSourcePageModel(store: store, projectDir: projectDir, sourceID: sourceID, session: session)
     }
 
     /// What the page's view does when a reload lands: it syncs the model from the cached workspace.

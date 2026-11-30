@@ -296,6 +296,22 @@ struct PVActionMenuItemTests {
         #expect(keyboard?.activeIndex == -1)
     }
 
+    @Test func actionMenuKeyboardFollowsRowChanges() {
+        let building = [
+            PVActionMenuItem(title: "Building…", isEnabled: false),
+            PVActionMenuItem(title: "A"),
+            PVActionMenuItem(title: "B"),
+        ]
+        let ready = [
+            PVActionMenuItem(title: "Copy…"),
+            PVActionMenuItem(title: "A"),
+            PVActionMenuItem(title: "B"),
+        ]
+        #expect(PVActionMenuItem.keyboard(building) != PVActionMenuItem.keyboard(ready))
+        #expect(PVActionMenuItem.keyboard(building)?.disabledRows == [0])
+        #expect(PVActionMenuItem.keyboard(ready)?.disabledRows.isEmpty == true)
+    }
+
     @Test func keyboardIsNilWhenNothingIsEnabled() {
         let items = [PVActionMenuItem(title: "Default icon is in use", isEnabled: false)]
         #expect(PVActionMenuItem.keyboard(items) == nil)

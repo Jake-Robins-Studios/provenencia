@@ -6,7 +6,6 @@ import Testing
 @MainActor
 struct SourceGraphFormModelTests {
     private let projectDir = "/tmp/source-graph-form.provenencia"
-    private let userID = "00000000-0000-7000-8000-000000000001"
     private let sourceID = "src-1"
 
     private struct Boom: Error {}
@@ -17,21 +16,21 @@ struct SourceGraphFormModelTests {
     }
 
     private func makeStore(artifactCount: Int, graphs: [CatalogEvidenceGraph]) -> FakeStore {
-        let store = FakeStore()
-        store.sourcesByProject[projectDir] = [
-            CatalogSource(
+        let store = makeSourcePageStore(
+            projectDir: projectDir,
+            sourceID: sourceID,
+            source: CatalogSource(
                 id: sourceID, ref: "SRC-AAAAA", sourceTypeID: "t1",
                 title: "1851 census", description: ""
             ),
-        ]
-        store.sourceTypesByProject[projectDir] = [
-            CatalogSourceType(
-                id: "t1", key: "census", origin: "provenencia", label: "Census", description: ""
-            ),
-        ]
+            types: [
+                CatalogSourceType(
+                    id: "t1", key: "census", origin: "provenencia", label: "Census", description: ""
+                ),
+            ]
+        )
         store.artifactsBySource[sourceID] = artifacts(artifactCount)
         store.evidenceGraphsByProject[projectDir] = graphs
-        store.nextWriteEffects = CatalogWriteEffects(reads: [CatalogWriteEffectsRead(read: .evidenceGraphs, ids: [sourceID])])
         return store
     }
 
@@ -43,10 +42,7 @@ struct SourceGraphFormModelTests {
     ) async -> (model: SourcePageModel, store: FakeStore, session: WorkspaceSession) {
         let store = makeStore(artifactCount: artifactCount, graphs: graphs)
         let session = WorkspaceSession(projectKey: ProjectKey(projectDir: projectDir), store: store)
-        let model = SourcePageModel(
-            sourceID: sourceID, session: session, userID: userID,
-            sessionDisplayName: "Jake Robins", store: store
-        )
+        let model = makeSourcePageModel(store: store, projectDir: projectDir, sourceID: sourceID, session: session)
         session.apply(location: WorkspaceLocation.sourcePage(sourceId: sourceID))
         await model.warmFromSession()
         await waitForQuery(session.evidenceGraphsHandle!)
@@ -349,10 +345,7 @@ struct SourceGraphFormModelTests {
         store.draftMetadataBoardEntries["\(sourceID)/graph"] = [itemField, lineField, dwellingField, familyField]
             .enumerated().map { catalogMetadataEntry($1, suggested: true, order: Int32($0)) }
         let session = WorkspaceSession(projectKey: ProjectKey(projectDir: projectDir), store: store)
-        let model = SourcePageModel(
-            sourceID: sourceID, session: session, userID: userID,
-            sessionDisplayName: "Jake Robins", store: store
-        )
+        let model = makeSourcePageModel(store: store, projectDir: projectDir, sourceID: sourceID, session: session)
         session.apply(location: WorkspaceLocation.sourcePage(sourceId: sourceID))
         await model.warmFromSession()
         await waitForQuery(session.evidenceGraphsHandle!)

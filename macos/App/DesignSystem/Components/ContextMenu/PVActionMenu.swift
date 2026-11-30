@@ -92,7 +92,8 @@ private struct PVRightClickMenuModifier: ViewModifier {
     }
 }
 
-/// Holds an action menu's keyboard and seeds it each time the menu opens.
+/// Holds an action menu's keyboard, seeds it each time the menu opens, and re-seeds it when the rows
+/// change while the menu is open (a row whose title or enabled state changes stays reachable).
 private struct PVActionMenuModifier: ViewModifier {
     @Binding var state: PVContextMenuState
     let heading: Text?
@@ -105,6 +106,9 @@ private struct PVActionMenuModifier: ViewModifier {
         content
             .onChange(of: state.isPresented) { _, open in
                 if open { keyboard = PVActionMenuItem.keyboard(items) ?? .inactive }
+            }
+            .onChange(of: PVActionMenuItem.keyboard(items)) { _, now in
+                if state.isPresented { keyboard = now ?? .inactive }
             }
             // A menu with no enabled item gets no keyboard: only Escape is taken.
             .pvContextMenu($state, keyboard: items.contains(where: \.isEnabled) ? $keyboard : nil) {

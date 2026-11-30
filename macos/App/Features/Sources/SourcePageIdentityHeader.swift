@@ -17,10 +17,7 @@ struct SourcePageIdentityHeader: View {
                 coverThumbnail
                 titleCluster
                     .frame(maxWidth: .infinity, alignment: .leading)
-                HStack(alignment: .top, spacing: PVSpacing.space4) {
-                    copySourceButton
-                    deleteSourceButton
-                }
+                sourceMenu
             }
             .padding(.top, PVSpacing.space5)
             .padding(.bottom, PVSpacing.space6)
@@ -147,29 +144,24 @@ struct SourcePageIdentityHeader: View {
         }
     }
 
-    private var copySourceButton: some View {
-        PVIconButton(
-            .duplicate,
-            label: L10n.Sources.copySourceEntry,
-            size: .sm
-        ) {
-            model.openCopy()
-        }
+    /// The Source's actions: Copy source-list entry (only where the type has a list format), Copy Source…
+    /// and Delete Source….
+    private var sourceMenu: some View {
+        PVMenuButton(
+            L10n.Sources.sourceMenuLabel(ref: model.source?.ref ?? "", title: model.source?.title ?? ""),
+            variant: .ghost, size: .md, icon: .ellipsis, iconOnly: true, menuEdge: .trailing,
+            accessibilityIdentifier: "sources.page.sourceMenu",
+            items: SourcePageMenu.items(
+                offersListEntry: model.offersSourceListEntry,
+                isBuilding: model.isBuildingSourceListEntry,
+                actions: SourcePageMenu.Actions(
+                    copyListEntry: { Task { await model.copySourceListEntry() } },
+                    copySource: { model.openCopy() },
+                    deleteSource: { Task { await model.askDeleteSource() } }
+                )
+            )
+        )
         .disabled(model.source == nil)
-        .accessibilityIdentifier("sources.page.copySource")
-    }
-
-    private var deleteSourceButton: some View {
-        PVIconButton(
-            .trash,
-            label: L10n.Sources.deleteSource,
-            size: .sm,
-            tone: .danger
-        ) {
-            Task { await model.askDeleteSource() }
-        }
-        .disabled(model.source == nil)
-        .accessibilityIdentifier("sources.page.deleteSource")
     }
 
     /// Two groups in a wrapping row, so a narrow header breaks after the type and the ref stays
@@ -328,5 +320,40 @@ struct SourcePageIdentityHeader: View {
                 }
             }
         }
+    }
+}
+
+/// The rows of the Source page's ⋮ menu, built per render like `SourcesRowMenu`'s.
+enum SourcePageMenu {
+    /// What a row does; each runs after the menu closes.
+    struct Actions {
+        var copyListEntry: () -> Void
+        var copySource: () -> Void
+        var deleteSource: () -> Void
+    }
+
+    /// Copy source-list entry (when `offersListEntry`; disabled and reading "Building…" while
+    /// `isBuilding`), Copy Source…, Delete Source…. Delete is a plain row: its confirm carries the danger.
+    static func items(offersListEntry: Bool, isBuilding: Bool, actions: Actions) -> [PVActionMenuItem] {
+        var items: [PVActionMenuItem] = []
+        if offersListEntry {
+            items.append(PVActionMenuItem(
+                title: isBuilding ? L10n.Sources.buildingSourceListEntry : L10n.Sources.copySourceListEntry,
+                isEnabled: !isBuilding,
+                accessibilityIdentifier: "sources.page.sourceMenu.copySourceListEntry",
+                action: actions.copyListEntry
+            ))
+        }
+        items.append(PVActionMenuItem(
+            title: L10n.Sources.sourceMenuCopy,
+            accessibilityIdentifier: "sources.page.sourceMenu.copySource",
+            action: actions.copySource
+        ))
+        items.append(PVActionMenuItem(
+            title: L10n.Sources.sourceMenuDelete,
+            accessibilityIdentifier: "sources.page.sourceMenu.deleteSource",
+            action: actions.deleteSource
+        ))
+        return items
     }
 }

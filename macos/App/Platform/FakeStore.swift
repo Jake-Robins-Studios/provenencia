@@ -467,6 +467,8 @@ final class FakeStore: GenealogyStore, @unchecked Sendable {
     private(set) var previewCalls: [RenderCitationPreviewCall] = []
     /// When set, `renderCitationPreview` throws.
     var previewError: Error?
+    /// Awaited before a `renderCitationPreview` reply.
+    let previewHold = FakeHold()
 
     /// Forgets the calls so far, so a test counts what its next step asks for.
     func resetPreviewCalls() { withState { previewCalls = [] } }
@@ -1541,6 +1543,7 @@ final class FakeStore: GenealogyStore, @unchecked Sendable {
         fieldChoices: [String: String],
         sourceID: String?
     ) async throws -> CatalogCitationPreview {
+        await previewHold.wait()
         return try withState {
             previewCalls.append(RenderCitationPreviewCall(
                 form: form, format: format, fieldChoices: fieldChoices, sourceID: sourceID))

@@ -6657,12 +6657,6 @@ enum L10n {
             comment: "Cancel button on the metadata-value delete confirm"
         )
 
-        static let deleteSource = LocalizedStringResource(
-            "sources.page.deleteSource",
-            defaultValue: "Delete source",
-            comment: "Accessibility label for deleting the Source"
-        )
-
         static let deleteArtifact = LocalizedStringResource(
             "sources.page.deleteArtifact",
             defaultValue: "Delete artifact",
