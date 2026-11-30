@@ -312,6 +312,31 @@ struct PVActionMenuItemTests {
         #expect(PVActionMenuItem.keyboard(ready)?.disabledRows.isEmpty == true)
     }
 
+    @Test func rowChangeKeepsTheHighlightOnAnEnabledRow() {
+        let building = [
+            PVActionMenuItem(title: "Building…", isEnabled: false),
+            PVActionMenuItem(title: "A"),
+            PVActionMenuItem(title: "B"),
+        ]
+        let ready = [
+            PVActionMenuItem(title: "Copy…"),
+            PVActionMenuItem(title: "A"),
+            PVActionMenuItem(title: "B"),
+        ]
+        var current = PVActionMenuItem.keyboard(building)
+        current?.activeIndex = 1
+        #expect(PVActionMenuItem.keyboard(ready, keeping: current)?.activeIndex == 1)
+
+        // Row 0 is disabled in the new rows: the highlight cannot stay there.
+        current?.activeIndex = 0
+        #expect(PVActionMenuItem.keyboard(building, keeping: current)?.activeIndex == -1)
+        // Out of range of the new rows.
+        current?.activeIndex = 5
+        #expect(PVActionMenuItem.keyboard(ready, keeping: current)?.activeIndex == -1)
+        // Nothing was highlighted.
+        #expect(PVActionMenuItem.keyboard(ready, keeping: PVActionMenuItem.keyboard(building))?.activeIndex == -1)
+    }
+
     @Test func keyboardIsNilWhenNothingIsEnabled() {
         let items = [PVActionMenuItem(title: "Default icon is in use", isEnabled: false)]
         #expect(PVActionMenuItem.keyboard(items) == nil)

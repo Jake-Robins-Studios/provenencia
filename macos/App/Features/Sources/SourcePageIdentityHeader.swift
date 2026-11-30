@@ -149,7 +149,7 @@ struct SourcePageIdentityHeader: View {
     private var sourceMenu: some View {
         PVMenuButton(
             L10n.Sources.sourceMenuLabel(ref: model.source?.ref ?? "", title: model.source?.title ?? ""),
-            variant: .ghost, size: .md, icon: .ellipsis, iconOnly: true, menuEdge: .trailing,
+            variant: .ghost, size: .md, icon: .ellipsis, iconOnly: true, menuEdge: .trailing, width: 220,
             accessibilityIdentifier: "sources.page.sourceMenu",
             items: SourcePageMenu.items(
                 offersListEntry: model.offersSourceListEntry,
