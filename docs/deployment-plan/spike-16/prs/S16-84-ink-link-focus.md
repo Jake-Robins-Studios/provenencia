@@ -1,18 +1,18 @@
 # S16-84 — A kit link takes the field focus handle
 
-**Status:** Blocked — on S15-42 ([#1052](https://github.com/Jake-Robins-Studios/provenencia/pull/1052), open)
+**Status:** Planned
 **Spike / slice:** Spike 16 · Slice 9a — The date form
 **Map row:** [`../deployment-plan.md`](../deployment-plan.md#pr-map)
 **Brief:** — (no chrome change: every view draws the same; only how a host hands a link its focus changes)
 **Board:** —
-**Depends on:** S16-83 (landed [#1027](https://github.com/Jake-Robins-Studios/provenencia/pull/1027)), S15-42 ([#1052](https://github.com/Jake-Robins-Studios/provenencia/pull/1052), open: it adds `pvFieldFocus`)
+**Depends on:** S16-83 (landed [#1027](https://github.com/Jake-Robins-Studios/provenencia/pull/1027)), S15-42 (landed [#1052](https://github.com/Jake-Robins-Studios/provenencia/pull/1052): `pvFieldFocus` with `alwaysFocusable`)
 **Blocks:** —
 **Branch:** `s16-84-ink-link-focus`
 **Version bump:** none — a kit refactor with no change a researcher can see, no wire and no catalog change ([`docs/versioning.md`](../../../versioning.md))
 **Skills to load:** [`add-ui-component`](../../../../.agents/skills/add-ui-component/SKILL.md), [`add-swift-test`](../../../../.agents/skills/add-swift-test/SKILL.md)
 **Rules that bind:** `docs/design-system-layers.md`; `macos/App/DesignSystem/README.md` (Field focus, InkLink, Button, SegmentedControl rows)
 **Context:** working rule "(Batch 9) A kit button takes the field focus handle"; S16-83 ship log MNT-3 ([`S16-83-date-form-condensed.ship.md`](S16-83-date-form-condensed.ship.md)); S15-42 plan D-7 ([`../../spike-15/prs/S15-42-source-date-marks.md`](../../spike-15/prs/S15-42-source-date-marks.md)), which adds the shared modifier
-**Planned:** 2026-11-30 against `main` @ `679f845` plus the S15-42 branch `s15-42-source-date-marks` @ `08d78cc` (#1052, not merged). Rebase on `main` once #1052 merges
+**Planned:** 2026-11-30 against `main` @ `449e91f`
 **Review:** [`S16-84-ink-link-focus.review.md`](S16-84-ink-link-focus.review.md) — Fits with changes / Ready with changes, 1 round, every finding fixed
 
 ### Implementer — read this first
@@ -30,7 +30,7 @@
 
 ## 1. Objective
 
-The kit has one way to put a host's focus handle on a control. S15-42 adds that way, `pvFieldFocus(_:returnAction:)`, and moves `PVButton`, `PVSegmentedControl` and `PVCheckbox` onto it; it always makes the control focusable without Full Keyboard Access. `PVInput` still pairs `PVFieldTabClaim` and `PVFieldFocusModifier` by hand, and `PVInkLink` takes no handle, so its two hosts focus it from outside: the provenance row through `citationFocus.apply(AnyView(link))`, the Person page's Sources section through a bare `.focused(…)`, as it does for its graph and Unpromote buttons, and the record links diagram's node through `apply`. This PR lets the modifier leave focusability to the key loop, adds its own-focus form for `PVInput`, gives `PVInkLink` a `focus:` parameter, and moves every host onto it. It is the S16-83 review's MNT-3 follow-up.
+The kit has one way to put a host's focus handle on a control. S15-42 added that way, `pvFieldFocus(_:returnAction:alwaysFocusable:)`, and moved `PVButton`, `PVSegmentedControl` and `PVCheckbox` onto it; `alwaysFocusable: false` is there for links and has no caller yet. `PVInput` still pairs `PVFieldTabClaim` and `PVFieldFocusModifier` by hand, and `PVInkLink` takes no handle, so its two hosts focus it from outside: the provenance row through `citationFocus.apply(AnyView(link))`, the Person page's Sources section through a bare `.focused(…)`, as it does for its graph and Unpromote buttons, and the record links diagram's node through `apply`. This PR adds the modifier's own-focus form for `PVInput`, gives `PVInkLink` a `focus:` parameter, and moves every host onto it. It is the S16-83 review's MNT-3 follow-up.
 
 **Why now.** With S15-42's modifier in, every remaining hand-built copy is one call.
 
@@ -66,7 +66,7 @@ The kit has one way to put a host's focus handle on a control. S15-42 adds that 
 
 | In | Covered by |
 | --- | --- |
-| `pvFieldFocus(_:returnAction:)` gains `alwaysFocusable:`; `View.pvFieldFocus(_:own:)` in `PVFieldFocus.swift`; `PVFieldFocus.apply` becomes `fileprivate` | STEP-1, AC-3.1 |
+| `View.pvFieldFocus(_:own:)` in `PVFieldFocus.swift`; `PVFieldFocus.apply` becomes `fileprivate` | STEP-1, AC-3.1 |
 | `PVInput` moves onto `pvFieldFocus(_:own:)` | STEP-1, AC-3.2, AC-3.3 |
 | `PVInkLink(ink:focus:action:label:)` | STEP-2 |
 | `PVProvenanceRecordRow` passes `citationFocus` to the link; the `apply(AnyView…)` branch goes | STEP-3, AC-1.1 – AC-1.3 |
@@ -86,7 +86,7 @@ The kit has one way to put a host's focus handle on a control. S15-42 adds that 
 
 | Area | Where | Today |
 | --- | --- | --- |
-| Focus modifier (S15-42) | `macos/App/DesignSystem/Components/Input/PVFieldFocus.swift` `extension View` `pvFieldFocus(_ focus: PVFieldFocus?, returnAction:) -> AnyView` | nil passes through; a handle applies `focusable()`, `PVFieldTabClaim`, `focus.apply`, and with `returnAction` `pvActivatesOnReturn(when:)` and `pvSheetTakesReturn`. The unconditional `.focusable()` makes a link a Tab stop without Full Keyboard Access |
+| Focus modifier (S15-42) | `macos/App/DesignSystem/Components/Input/PVFieldFocus.swift` `extension View` `pvFieldFocus(_ focus: PVFieldFocus?, returnAction:, alwaysFocusable: Bool = true) -> AnyView` | nil passes through; a handle applies `.focusable()` (only when `alwaysFocusable`), `PVFieldTabClaim`, `focus.apply`, and with `returnAction` `pvActivatesOnReturn(when:)` and `pvSheetTakesReturn`. No caller passes `false` yet |
 | Its callers (S15-42) | `PVButton.focused(_:)` (`button.pvFieldFocus(focus, returnAction: action)`), `PVSegmentedControl.segment` (`chip(item).pvFieldFocus(focus).onKeyPress(…)`), `PVCheckbox` (`.pvFieldFocus(focus)`) | Want `.focusable()`; this PR leaves them unchanged |
 | Input | `macos/App/DesignSystem/Components/Input/PVInput.swift` `TextField` branch | Hand-builds `.modifier(PVFieldTabClaim(focus: equalsFocus)).modifier(PVFieldFocusModifier(host: equalsFocus, own: ownBinding))`; `PVTextArea`, `PVSelect`, `PVComboBox` use `PVFieldFocusModifier` alone (they claim Tab in their own key handlers) |
 | Link | `macos/App/DesignSystem/Components/InkLink/PVInkLink.swift` `PVInkLink` | No `focus:`; always `.pvActivatesOnReturn(when: true, action)` |
@@ -106,7 +106,7 @@ The kit has one way to put a host's focus handle on a control. S15-42 adds that 
 | ID | Decision | Why | Rejected |
 | --- | --- | --- | --- |
 | D-1 | One modifier family (Codebase fit): S15-42's `pvFieldFocus(_:returnAction:)` and a new `pvFieldFocus(_:own:)`, the Tab claim plus `PVFieldFocusModifier` for a field with its own focus. `PVFieldFocus.apply` becomes `fileprivate`, so the compiler keeps it one way | One composition for every kit control | A second copy in `PVInkLink`, as the scope entry forbids |
-| D-2 | `pvFieldFocus(_:returnAction:)` gains `alwaysFocusable: Bool = true`; `false` skips its `.focusable()`, so the control is a Tab stop only with Full Keyboard Access. `PVInkLink`, `PersonSourcesSection`'s graph and Unpromote, and the diagram node pass `false`; S15-42's callers keep the default | The provenance sheet's Tab order stays as today (scope entry Check); its Show more, Copy and Source links are FKA-only too | Moving `.focusable()` out to S15-42's three callers: each would branch on a nil handle again |
+| D-2 | `PVInkLink`, `PersonSourcesSection`'s graph and Unpromote, and the diagram node pass `alwaysFocusable: false`, so each stays a Tab stop only with Full Keyboard Access | The provenance sheet's Tab order stays as today (scope entry Check); its Show more, Copy and Source links are FKA-only too | The default: every citation link would become a stop without FKA while its neighbours are not |
 | D-3 | `PVInkLink` gains `var focus: PVFieldFocus? = nil` between `ink` and `action`, so the memberwise init is `PVInkLink(ink:focus:action:label:)` and every caller compiles. With a handle the link calls `pvFieldFocus(focus, returnAction: action)` instead of its own `pvActivatesOnReturn(when: true, …)`; with none it is unchanged | One Return rule per link, not two stacked | Keeping both Return handlers (the inner one shadows the outer) |
 | D-4 | `PVButton`, `PVSegmentedControl` and `PVCheckbox` are not touched | S15-42 moved them; the default keeps their behaviour | — |
 | D-5 | `PVProvenanceRecordTable` keeps `.pvSheetTakesReturn(focus != nil)`; its comment says it is for Show more, which reports nothing of its own | The preference reduces with `||`, so the link's report and the table's agree; Show more still needs the table's | Dropping it: Return on Show more would also fire Done |
@@ -122,7 +122,6 @@ The kit has one way to put a host's focus handle on a control. S15-42 adds that 
 
 | New *(this PR adds)* | Kind | Closest existing | Why not reuse or extend it |
 | --- | --- | --- | --- |
-| `alwaysFocusable: Bool = true` *(new param)* on `pvFieldFocus(_:returnAction:)` | param | S15-42's unconditional `.focusable()` | Links need the key loop's focusability (D-2) |
 | `View.pvFieldFocus(_ host: PVFieldFocus?, own: FocusState<Bool>.Binding) -> some View` *(new)*, `PVFieldFocus.swift` | modifier | `PVInput`'s `PVFieldTabClaim` + `PVFieldFocusModifier` pair | The copy it replaces; `PVFieldFocusModifier` stays for `PVTextArea`, `PVSelect`, `PVComboBox`, which claim Tab themselves |
 | `PVInkLink.focus` *(new property)* | param | `PVButton(focus:)` | Extends the kit's one handle to links |
 
@@ -132,12 +131,6 @@ Sketch:
 
 ```swift
 extension View {
-    /// S15-42's doc, plus: `alwaysFocusable: false` leaves focusability to the
-    /// key loop (a Tab stop only with Full Keyboard Access), for links.
-    func pvFieldFocus(
-        _ focus: PVFieldFocus?, returnAction: (() -> Void)? = nil, alwaysFocusable: Bool = true
-    ) -> AnyView
-
     /// A field's focus: the host's handle with its Tab claim, else `own`.
     func pvFieldFocus(_ host: PVFieldFocus?, own: FocusState<Bool>.Binding) -> some View
 }
@@ -179,7 +172,7 @@ None —
 
 | Building block | Component | Home | Notes |
 | --- | --- | --- | --- |
-| Focus composition | `pvFieldFocus` (S15-42) + `alwaysFocusable`, `pvFieldFocus(_:own:)` *(new)* | `macos/App/DesignSystem/Components/Input/PVFieldFocus.swift` | D-1, D-2 |
+| Focus composition | `pvFieldFocus` (S15-42), `pvFieldFocus(_:own:)` *(new)* | `macos/App/DesignSystem/Components/Input/PVFieldFocus.swift` | D-1, D-2 |
 | Link with a handle | `PVInkLink(ink:focus:action:label:)` | `…/Components/InkLink/PVInkLink.swift` | D-3. `body` builds the styled `Button` once as `let link`, then `if let focus { link.pvFieldFocus(focus, returnAction: action, alwaysFocusable: false) } else { link.pvActivatesOnReturn(when: true, action) }`; `#Preview` unchanged |
 | Input | `PVInput` `TextField` branch | `…/Components/Input/PVInput.swift` | `.pvFieldFocus(equalsFocus, own: ownBinding)` in place of the two `.modifier` lines, before `chrome` |
 | Citation link | `PVProvenanceRecordRow.citationLink` | `…/Recipes/ProvenanceSheet/PVProvenanceRecordRow.swift` | `PVInkLink(ink: …, focus: citationFocus, action: …)`; the accessibility label and identifier stay after it; `citationLink` may stop being `@ViewBuilder` |
@@ -194,7 +187,7 @@ None — no copy.
 
 ## 7. Steps
 
-**STEP-1 — The modifier can leave focusability to the key loop; the input uses it.**
+**STEP-1 — The modifier's own-focus form; the input uses it.**
 Files: `PVFieldFocus.swift`, `PVInput.swift`. Skill: `add-ui-component`.
 Do: D-1, D-2 and the Focus composition and Input rows of macOS. Update `PVFieldFocus`'s and `PVFieldTabClaim`'s doc comments to name `pvFieldFocus` as the way a control takes a handle.
 Check: the app builds (so nothing outside `PVFieldFocus.swift` reads `apply`); `PVFieldFocusTests`, and `PVSegmentedControlTests` pass (`xcodebuild test` as `scripts/check-pr.sh` runs it).
@@ -214,7 +207,7 @@ Files: `macos/App/DesignSystem/README.md` (Field focus row: `PVInkLink` among th
 Do: per the Definition of done.
 Check: links resolve.
 
-Commits: one per step. Subjects: "Let a kit control take a focus handle without becoming a Tab stop of its own.", "Let a kit link take the field focus handle.", "Hand the provenance and Person page controls their focus through the kit modifier.", "Record S16-84 in the kit docs and the plans."
+Commits: one per step. Subjects: "Give a kit field with its own focus the shared focus modifier.", "Let a kit link take the field focus handle.", "Hand the provenance and Person page controls their focus through the kit modifier.", "Record S16-84 in the kit docs and the plans."
 
 ## 8. Tests
 
@@ -253,12 +246,11 @@ The implementer cannot run this from a Linux or agent session; it reports the AC
 | Risk | Mitigation |
 | --- | --- |
 | `PVInput` loses its own-focus fallback or Tab claim after the move | The overload keeps today's order (claim, then focus); the date form's Tab loop in §10 step 5 crosses `PVInput`s |
-| A button, segmented control or checkbox stops being a Tab stop without Full Keyboard Access | `alwaysFocusable` defaults to `true`; §10 step 5 |
 | `pvFieldFocus` returns `AnyView` and costs the provenance table at scale | `apply` already wrapped each handled link in `AnyView`; no new wrap |
 
 **Stop and report if:**
 
-- #1052 is not merged, or `main`'s `pvFieldFocus` differs from §4 (its signature, or where it calls `.focusable()`): this plan needs a refresh.
+- `main`'s `pvFieldFocus` differs from §4 (its signature, or where it calls `.focusable()`).
 - On `main`, `PVInput`'s `TextField` branch is not the composition §4 quotes.
 - §10 steps 1–6 differ between `main` and the branch, or a key does nothing on the branch that worked on `main`.
 - Return on a focused citation link fires Done on the branch.

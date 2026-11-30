@@ -10,13 +10,17 @@ None.
 ## Writer's own calls
 
 - D-2: a link with a handle does not become `.focusable()`, so citation links stay Tab stops only with Full Keyboard Access, like the rest of the provenance table. The working rule "A kit button takes the field focus handle" is not extended to links.
-- D-2 after the refresh: S15-42's `pvFieldFocus` always calls `.focusable()`; this PR adds `alwaysFocusable: Bool = true`, and links pass `false`, rather than moving `.focusable()` out to S15-42's three callers.
+- D-2: links pass `alwaysFocusable: false`. At the user's request, S15-42 added that parameter before merging, instead of S16-84 adding it.
 - Scope widened past the map entry: `PersonSourcesSection` (Source title, graph, Unpromote), `CircularLinkDiagram`'s node and `PVInput` move onto the modifier too, so no hand-built handle wiring is left in the kit or that file. The map's scope entry says so.
 - `PVFieldFocus.apply` becomes `fileprivate`, so the compiler keeps the one way.
 
 ## Refresh (2026-11-30)
 
 The user reported S15-42 in implementation. Its branch (#1052 @ `08d78cc`) adds `pvFieldFocus(_ focus: PVFieldFocus?, returnAction:) -> AnyView` with `.focusable()` inside and moves `PVButton`, `PVSegmentedControl` and `PVCheckbox` onto it. The plan now depends on S15-42 and is Blocked on #1052: it no longer adds the modifier or touches those three controls (D-4), and no longer edits S15-42's plan. D-2 became the `alwaysFocusable` parameter. M-5's `some View` return was dropped to keep S15-42's `AnyView` signature. Every other answer below stands.
+
+## Refresh (2026-11-30, after #1052 merged)
+
+#1052 merged with `alwaysFocusable: Bool = true` already on `pvFieldFocus` (added at the user's request). Planning base `main` @ `449e91f`. Every Current state row and both AC commands were checked again against it and hold. The plan no longer adds the parameter, so it only lost work: Scope, Codebase fit, STEP-1 and one Risks row got shorter. No Decision changed, so no new review round was run. Status: Planned.
 
 ## Round 1
 
