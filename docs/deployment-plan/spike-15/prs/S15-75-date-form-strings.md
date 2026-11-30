@@ -73,7 +73,7 @@ The shared date form (`DateValueEditorForm`, drawn in the Source date dialog, th
 | Area | Where | Today |
 | --- | --- | --- |
 | Form copy | `macos/App/Platform/L10n.swift` `enum L10n.Sources`, lines 6529–6894, `dateKindLabel` … `dateMillisecondOutOfRange` | 63 `static let` resources, all `LocalizedStringResource`, none a function; keys `sources.page.<name>` except the 17 month and calendar options, keyed `sources.page.dateMonth.<x>` and `sources.page.dateCalendar.<x>`. They belong to the shared form, not the Source page |
-| Dates nest | `macos/App/Platform/L10n.swift` `enum L10n.Dates`, lines 2802–2986 | `display*` (`dates.display.*`) and `row*` (`dates.row.*`) members; ends with `rowWithPhrase` |
+| Dates nest | `macos/App/Platform/L10n.swift` `enum L10n.Dates`, lines 2802–2985 | `display*` (`dates.display.*`) and `row*` (`dates.row.*`) members; ends with `rowWithPhrase` |
 | Catalog | `macos/App/Resources/Localizable.xcstrings` | English only; the 63 entries sit together, keys not sorted; the file is exactly `json.dumps(data, indent=2, ensure_ascii=False) + "\n"` |
 | Form | `macos/App/Features/Dates/DateValueEditorForm.swift` `DateValueEditorForm`, `DateValueSelectOptions` | Reads the form's labels, options, prompts and hints from `L10n.Sources.date*` |
 | Draft | `macos/App/Platform/DateValueDraft.swift` `DateValueDraft` | Range-order, out-of-range and unsavable messages from `L10n.Sources.date*` (15 uses) |
@@ -144,12 +144,27 @@ Moved, values unchanged: the 63 members in `L10n.swift` lines 6529–6894, by D-
 
 **STEP-1 — Move the members**
 Files: `macos/App/Platform/L10n.swift`. Skill: `add-localized-string`.
-Do: cut lines 6529–6894 (the blank lines between the 63 members included) out of `enum L10n.Sources` and paste them at the end of `enum L10n.Dates`, after `rowWithPhrase`. In the pasted block only: rename each member per D-1 and each key per D-3. Leave every `defaultValue` and `comment` as it is.
-Check: `rg -c 'static let form' macos/App/Platform/L10n.swift` counts 63; `rg '"sources\.page\.date' macos/App/Platform/L10n.swift` has no hit; `rg 'static let sourceDate' macos/App/Platform/L10n.swift` still lists the 14 `sourceDate*` resources.
+Do: cut lines 6529–6894 (the blank lines between the 63 members included) out of `enum L10n.Sources` and paste them at the end of `enum L10n.Dates`, after `rowWithPhrase`'s closing brace (line 2984). Leave exactly one blank line at each seam: between `sourceDeletedNotice` and `artifactsCount`, and between `rowWithPhrase` and `formKindLabel`. In the pasted block only: rename each member per D-1 and each key per D-3. Leave every `defaultValue` and `comment` as it is.
+Check: `awk '/^    enum Dates \{/,/^    enum NameValue \{/' macos/App/Platform/L10n.swift | grep -c 'static let form'` prints 63 (0 at the base); `awk '/^    enum Sources \{/,/^    enum Metadata \{/' macos/App/Platform/L10n.swift | grep -c 'static let date[A-Z]'` prints 0 (63 at the base); `rg '"sources\.page\.date' macos/App/Platform/L10n.swift` has no hit; `rg 'static let sourceDate' macos/App/Platform/L10n.swift` still lists the 14 `sourceDate*` resources.
 
 **STEP-2 — Rename the catalog keys**
 Files: `macos/App/Resources/Localizable.xcstrings`.
-Do: with a throwaway Python script in your scratch directory (not committed), load the catalog, rebuild `strings` in the same order with each `sources.page.date<X>` key renamed per D-3, and write it back as `json.dumps(data, indent=2, ensure_ascii=False) + "\n"`.
+Do: run this once (not committed); it renames each key per D-3 and keeps every entry in place:
+
+```bash
+python3 - <<'EOF'
+import json
+path = "macos/App/Resources/Localizable.xcstrings"
+data = json.load(open(path))
+def new_key(k):
+    if not k.startswith("sources.page.date"):
+        return k
+    rest = k[len("sources.page.date"):]
+    return "dates.form." + rest[0].lower() + rest[1:]
+data["strings"] = {new_key(k): v for k, v in data["strings"].items()}
+open(path, "w").write(json.dumps(data, indent=2, ensure_ascii=False) + "\n")
+EOF
+```
 Check: `git diff --stat` shows only key lines changed (126 lines in the catalog); this prints `ok 63`:
 
 ```bash
@@ -170,13 +185,19 @@ EOF
 
 **STEP-3 — Move the call sites and tests**
 Files: `macos/App/Features/Dates/DateValueEditorForm.swift`, `macos/App/Platform/DateValueDraft.swift`, `macos/ProvenenciaTests/DateValueDraftTests.swift`, `macos/ProvenenciaTests/DateValueSelectTests.swift`, `macos/ProvenenciaTests/SourcesModelTests.swift`.
-Do: replace `L10n.Sources.date<X>` with `L10n.Dates.form<X>` in these five files (`sed -E -i 's/L10n\.Sources\.date([A-Z])/L10n.Dates.form\1/g'`). Nothing else in them changes.
+Do: replace `L10n.Sources.date<X>` with `L10n.Dates.form<X>` in these five files, with one command that runs on macOS and Linux alike:
+
+```bash
+perl -pi -e 's/L10n\.Sources\.date(?=[A-Z])/L10n.Dates.form/g' macos/App/Features/Dates/DateValueEditorForm.swift macos/App/Platform/DateValueDraft.swift macos/ProvenenciaTests/DateValueDraftTests.swift macos/ProvenenciaTests/DateValueSelectTests.swift macos/ProvenenciaTests/SourcesModelTests.swift
+```
+
+Nothing else in them changes.
 Check: `rg 'L10n\.Sources\.date[A-Z]' macos` has no hit; `python3 scripts/check-localizable-xcstrings.py` passes; `scripts/check-pr.sh` prints `check-pr: PASS`.
 
 **STEP-4 — Docs**
 Files: `docs/deployment-plan/spike-15/completed.md`, `docs/deployment-plan/spike-15/deployment-plan.md` (map row), this plan (status).
-Do: per the Definition of done.
-Check: links resolve; `python3 scripts/check-plan-docs.py docs/deployment-plan/spike-15/prs/S15-75-date-form-strings.md` passes.
+Do: the map row's Status cell (`deployment-plan.md` line 162, last cell) becomes `Landed #N`; its Plan cell already links this plan. `completed.md` gets a paragraph at the top (newest first): "**S15-75 — The shared date form's copy moves to `L10n.Dates`** ([#N](https://github.com/Jake-Robins-Studios/provenencia/pull/N)). Nothing changes in the app. The date form's 63 strings moved from `L10n.Sources.date*` (`sources.page.date…`) to `L10n.Dates.form*` (`dates.form.…`), with no copy change." This plan: Status `Landed in #N (date)` and a Landed note.
+Check: `python3 scripts/check-plan-docs.py docs/deployment-plan/spike-15/prs/S15-75-date-form-strings.md` prints `0 error(s), 0 warning(s)`.
 
 Commits: one for the move (STEP-1 to STEP-3, which only builds together), subject "Move the date form's copy from the Source page's strings to the dates' strings."; one for the docs. No WIP commits.
 
