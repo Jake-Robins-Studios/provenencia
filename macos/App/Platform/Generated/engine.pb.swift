@@ -3471,7 +3471,7 @@ public nonisolated struct Provenencia_Engine_V1_GetDraftMetadataBoardRequest: Se
 
   public var projectDir: String = String()
 
-  /// "artifact", "graph" or "citation"
+  /// "source", "artifact", "graph" or "citation"
   public var level: String = String()
 
   /// Add mode: the owners directly above the new one, one per level above it: a
@@ -3500,12 +3500,43 @@ public nonisolated struct Provenencia_Engine_V1_GetDraftMetadataBoardRequest: Se
   /// Clears the value of `metadata`. Subsequent reads from it will return its default value.
   public mutating func clearMetadata() {self._metadata = nil}
 
+  /// New-Source mode (a level with none above it): the new Source's type, in
+  /// place of parents. Required there; empty otherwise.
+  public var sourceTypeID: String = String()
+
+  /// New-Source mode: the Source whose metadata the new one starts from (Copy
+  /// Source's original); metadata is laid over it. Empty: it holds nothing.
+  public var seedSourceID: String = String()
+
+  /// New-Source mode: the date the sheet holds, which the type's citation
+  /// formats read. Absent or blank kind: undated.
+  public var date: Provenencia_Engine_V1_DateValueInput {
+    get {_date ?? Provenencia_Engine_V1_DateValueInput()}
+    set {_date = newValue}
+  }
+  /// Returns true if `date` has been explicitly set.
+  public var hasDate: Bool {self._date != nil}
+  /// Clears the value of `date`. Subsequent reads from it will return its default value.
+  public mutating func clearDate() {self._date = nil}
+
+  /// absent: no mark; settled against date (valuemark.Settle)
+  public var dateMark: Provenencia_Engine_V1_ValueMark {
+    get {_dateMark ?? Provenencia_Engine_V1_ValueMark()}
+    set {_dateMark = newValue}
+  }
+  /// Returns true if `dateMark` has been explicitly set.
+  public var hasDateMark: Bool {self._dateMark != nil}
+  /// Clears the value of `dateMark`. Subsequent reads from it will return its default value.
+  public mutating func clearDateMark() {self._dateMark = nil}
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
 
   fileprivate var _owner: Provenencia_Engine_V1_MetadataOwner? = nil
   fileprivate var _metadata: Provenencia_Engine_V1_MetadataDraft? = nil
+  fileprivate var _date: Provenencia_Engine_V1_DateValueInput? = nil
+  fileprivate var _dateMark: Provenencia_Engine_V1_ValueMark? = nil
 }
 
 public nonisolated struct Provenencia_Engine_V1_GetDraftMetadataBoardResponse: Sendable {
@@ -3515,9 +3546,22 @@ public nonisolated struct Provenencia_Engine_V1_GetDraftMetadataBoardResponse: S
 
   public var entries: [Provenencia_Engine_V1_MetadataWorkspaceEntry] = []
 
+  /// What the type asks of the Source date at level source; absent at every
+  /// other level, or when its citation formats do not read it.
+  public var dateRequirement: Provenencia_Engine_V1_CitationRequirement {
+    get {_dateRequirement ?? Provenencia_Engine_V1_CitationRequirement()}
+    set {_dateRequirement = newValue}
+  }
+  /// Returns true if `dateRequirement` has been explicitly set.
+  public var hasDateRequirement: Bool {self._dateRequirement != nil}
+  /// Clears the value of `dateRequirement`. Subsequent reads from it will return its default value.
+  public mutating func clearDateRequirement() {self._dateRequirement = nil}
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
+
+  fileprivate var _dateRequirement: Provenencia_Engine_V1_CitationRequirement? = nil
 }
 
 public nonisolated struct Provenencia_Engine_V1_CreateArtifactRequest: Sendable {
@@ -14299,7 +14343,7 @@ nonisolated extension Provenencia_Engine_V1_GetMetadataBoardResponse: SwiftProto
 
 nonisolated extension Provenencia_Engine_V1_GetDraftMetadataBoardRequest: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".GetDraftMetadataBoardRequest"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}project_dir\0\u{2}\u{2}level\0\u{1}parents\0\u{1}owner\0\u{1}metadata\0\u{b}source_id\0\u{c}\u{2}\u{1}")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}project_dir\0\u{2}\u{2}level\0\u{1}parents\0\u{1}owner\0\u{1}metadata\0\u{3}source_type_id\0\u{3}seed_source_id\0\u{1}date\0\u{3}date_mark\0\u{b}source_id\0\u{c}\u{2}\u{1}")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -14312,6 +14356,10 @@ nonisolated extension Provenencia_Engine_V1_GetDraftMetadataBoardRequest: SwiftP
       case 4: try { try decoder.decodeRepeatedMessageField(value: &self.parents) }()
       case 5: try { try decoder.decodeSingularMessageField(value: &self._owner) }()
       case 6: try { try decoder.decodeSingularMessageField(value: &self._metadata) }()
+      case 7: try { try decoder.decodeSingularStringField(value: &self.sourceTypeID) }()
+      case 8: try { try decoder.decodeSingularStringField(value: &self.seedSourceID) }()
+      case 9: try { try decoder.decodeSingularMessageField(value: &self._date) }()
+      case 10: try { try decoder.decodeSingularMessageField(value: &self._dateMark) }()
       default: break
       }
     }
@@ -14337,6 +14385,18 @@ nonisolated extension Provenencia_Engine_V1_GetDraftMetadataBoardRequest: SwiftP
     try { if let v = self._metadata {
       try visitor.visitSingularMessageField(value: v, fieldNumber: 6)
     } }()
+    if !self.sourceTypeID.isEmpty {
+      try visitor.visitSingularStringField(value: self.sourceTypeID, fieldNumber: 7)
+    }
+    if !self.seedSourceID.isEmpty {
+      try visitor.visitSingularStringField(value: self.seedSourceID, fieldNumber: 8)
+    }
+    try { if let v = self._date {
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 9)
+    } }()
+    try { if let v = self._dateMark {
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 10)
+    } }()
     try unknownFields.traverse(visitor: &visitor)
   }
 
@@ -14346,6 +14406,10 @@ nonisolated extension Provenencia_Engine_V1_GetDraftMetadataBoardRequest: SwiftP
     if lhs.parents != rhs.parents {return false}
     if lhs._owner != rhs._owner {return false}
     if lhs._metadata != rhs._metadata {return false}
+    if lhs.sourceTypeID != rhs.sourceTypeID {return false}
+    if lhs.seedSourceID != rhs.seedSourceID {return false}
+    if lhs._date != rhs._date {return false}
+    if lhs._dateMark != rhs._dateMark {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }
@@ -14353,7 +14417,7 @@ nonisolated extension Provenencia_Engine_V1_GetDraftMetadataBoardRequest: SwiftP
 
 nonisolated extension Provenencia_Engine_V1_GetDraftMetadataBoardResponse: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".GetDraftMetadataBoardResponse"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}entries\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}entries\0\u{3}date_requirement\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -14362,20 +14426,29 @@ nonisolated extension Provenencia_Engine_V1_GetDraftMetadataBoardResponse: Swift
       // enabled. https://github.com/apple/swift-protobuf/issues/1034
       switch fieldNumber {
       case 1: try { try decoder.decodeRepeatedMessageField(value: &self.entries) }()
+      case 2: try { try decoder.decodeSingularMessageField(value: &self._dateRequirement) }()
       default: break
       }
     }
   }
 
   public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    // The use of inline closures is to circumvent an issue where the compiler
+    // allocates stack space for every if/case branch local when no optimizations
+    // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
+    // https://github.com/apple/swift-protobuf/issues/1182
     if !self.entries.isEmpty {
       try visitor.visitRepeatedMessageField(value: self.entries, fieldNumber: 1)
     }
+    try { if let v = self._dateRequirement {
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 2)
+    } }()
     try unknownFields.traverse(visitor: &visitor)
   }
 
   public static func ==(lhs: Provenencia_Engine_V1_GetDraftMetadataBoardResponse, rhs: Provenencia_Engine_V1_GetDraftMetadataBoardResponse) -> Bool {
     if lhs.entries != rhs.entries {return false}
+    if lhs._dateRequirement != rhs._dateRequirement {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

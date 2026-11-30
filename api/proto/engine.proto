@@ -910,7 +910,7 @@ message GetDraftMetadataBoardRequest {
   string project_dir = 1;
   reserved 2;
   reserved "source_id";
-  string level = 3; // "artifact", "graph" or "citation"
+  string level = 3; // "source", "artifact", "graph" or "citation"
   // Add mode: the owners directly above the new one, one per level above it: a
   // new Artifact's or graph's Source; a new Citation's graph and Artifact. Any
   // order. Empty with owner.
@@ -920,10 +920,23 @@ message GetDraftMetadataBoardRequest {
   // Absent = the stored metadata as is (none in add mode); present = laid over
   // it as Apply would save it (an empty one clears every value).
   MetadataDraft metadata = 6;
+  // New-Source mode (a level with none above it): the new Source's type, in
+  // place of parents. Required there; empty otherwise.
+  string source_type_id = 7;
+  // New-Source mode: the Source whose metadata the new one starts from (Copy
+  // Source's original); metadata is laid over it. Empty: it holds nothing.
+  string seed_source_id = 8;
+  // New-Source mode: the date the sheet holds, which the type's citation
+  // formats read. Absent or blank kind: undated.
+  DateValueInput date = 9;
+  ValueMark date_mark = 10; // absent: no mark; settled against date (valuemark.Settle)
 }
 
 message GetDraftMetadataBoardResponse {
   repeated MetadataWorkspaceEntry entries = 1;
+  // What the type asks of the Source date at level source; absent at every
+  // other level, or when its citation formats do not read it.
+  CitationRequirement date_requirement = 2;
 }
 
 message CreateArtifactRequest {

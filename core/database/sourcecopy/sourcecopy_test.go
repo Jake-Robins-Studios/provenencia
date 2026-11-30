@@ -222,6 +222,11 @@ func workspaceKeys(t *testing.T, c *database.Catalog, sourceID []byte) []wsKey {
 	if err != nil {
 		t.Fatal(err)
 	}
+	return keysOf(ws)
+}
+
+// keysOf is the one entries-to-keys step: what a board shows, field by field.
+func keysOf(ws []sourcemetadata.WorkspaceEntry) []wsKey {
 	out := make([]wsKey, 0, len(ws))
 	for _, e := range ws {
 		k := wsKey{FieldID: string(e.Field.ID), SortOrder: e.SortOrder, Suggested: e.Suggested}
@@ -1145,4 +1150,122 @@ func copyArtifactMetadata(t *testing.T, metadataTick bool) {
 	if !reflect.DeepEqual(seq, want) {
 		t.Fatalf("change order %v, want %v", seq, want)
 	}
+}
+
+func TestCopyMetadataDraft(t *testing.T) {
+	head := func(orig sources.Source) CopyInput {
+		return CopyInput{SourceID: orig.ID, Source: sources.CreateInput{SourceTypeID: orig.SourceTypeID, Title: "Copy"}}
+	}
+	t.Run("a draft over the original", func(t *testing.T) {
+		c, userID, orig, _ := seedObituary(t)
+		publication, _ := metadatafields.Lookup(c, "publication", vocabkey.OriginUser)
+		link, _ := metadatafields.Lookup(c, "url", vocabkey.OriginUser)
+		page, _ := metadatafields.Lookup(c, "page", vocabkey.OriginUser)
+		in := head(orig)
+		in.Metadata = true
+		in.MetadataDraft = &sourcemetadata.Draft{
+			Values: []sourcemetadata.Input{{FieldID: publication.ID, ValueText: "Calgary Herald"}},
+			Layout: []sourcemetadata.LayoutRow{{FieldID: link.ID, SortOrder: 0}},
+		}
+		cp, err := runCopy(c, userID, in)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, k := range workspaceKeys(t, c, cp.ID) {
+			switch k.FieldID {
+			case string(publication.ID):
+				if !k.HasValue || k.ValueText != "Calgary Herald" {
+					t.Errorf("publication = %+v", k)
+				}
+			case string(link.ID):
+				if k.HasValue {
+					t.Errorf("url kept its value: %+v", k)
+				}
+			case string(page.ID):
+				t.Errorf("the dismissed page is on the board: %+v", k)
+			}
+		}
+		layout := layoutOf(t, c, cp.ID)
+		if len(layout) != 3 || !bytes.Equal(layout[0].FieldID, link.ID) || !bytes.Equal(layout[1].FieldID, publication.ID) ||
+			!bytes.Equal(layout[2].FieldID, page.ID) || !layout[2].Dismissed {
+			t.Fatalf("layout = %+v, want url, publication, then page dismissed", layout)
+		}
+	})
+	t.Run("no draft", func(t *testing.T) {
+		c, userID, orig, _ := seedObituary(t)
+		in := head(orig)
+		in.Metadata = true
+		cp, err := runCopy(c, userID, in)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got, want := workspaceKeys(t, c, cp.ID), workspaceKeys(t, c, orig.ID); !reflect.DeepEqual(got, want) {
+			t.Fatalf("workspace %+v, want the original's %+v", got, want)
+		}
+		if got, want := layoutOf(t, c, cp.ID), layoutOf(t, c, orig.ID); !reflect.DeepEqual(got, want) {
+			t.Fatalf("layout %+v, want the original's %+v", got, want)
+		}
+	})
+	t.Run("metadata off", func(t *testing.T) {
+		c, userID, orig, _ := seedObituary(t)
+		cp, err := runCopy(c, userID, head(orig))
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, k := range workspaceKeys(t, c, cp.ID) {
+			if k.HasValue {
+				t.Errorf("%+v holds a value", k)
+			}
+		}
+		if layout := layoutOf(t, c, cp.ID); len(layout) != 0 {
+			t.Fatalf("layout = %+v, want none", layout)
+		}
+	})
+	t.Run("metadata off with a draft", func(t *testing.T) {
+		c, userID, orig, _ := seedObituary(t)
+		in := head(orig)
+		in.MetadataDraft = &sourcemetadata.Draft{}
+		if _, err := runCopy(c, userID, in); !errors.Is(err, sources.ErrInvalid) {
+			t.Fatalf("err = %v, want sources.ErrInvalid", err)
+		}
+		if n := countFor(t, c, `SELECT COUNT(*) FROM sources WHERE id != ?`, orig.ID); n != 0 {
+			t.Fatalf("%d Sources besides the original, want 0", n)
+		}
+	})
+	t.Run("a repeated layout row", func(t *testing.T) {
+		c, userID, orig, _ := seedObituary(t)
+		link, _ := metadatafields.Lookup(c, "url", vocabkey.OriginUser)
+		in := head(orig)
+		in.Metadata = true
+		in.MetadataDraft = &sourcemetadata.Draft{Layout: []sourcemetadata.LayoutRow{{FieldID: link.ID}, {FieldID: link.ID, SortOrder: 1}}}
+		if _, err := runCopy(c, userID, in); !errors.Is(err, sourcemetadata.ErrInvalid) {
+			t.Fatalf("err = %v, want sourcemetadata.ErrInvalid", err)
+		}
+		if n := countFor(t, c, `SELECT COUNT(*) FROM sources WHERE id != ?`, orig.ID); n != 0 {
+			t.Fatalf("%d Sources besides the original, want 0", n)
+		}
+	})
+	t.Run("the board the sheet read", func(t *testing.T) {
+		c, userID, orig, _ := seedObituary(t)
+		publication, _ := metadatafields.Lookup(c, "publication", vocabkey.OriginUser)
+		draft := &sourcemetadata.Draft{Values: []sourcemetadata.Input{{FieldID: publication.ID, ValueText: "Calgary Herald"}}}
+		read, err := sourcemetadata.ListDraftWorkspace(c, sourcemetadata.DraftBoard{
+			Level:     vocabkey.LevelSource,
+			NewSource: &sourcemetadata.NewSource{SourceTypeID: orig.SourceTypeID, SeedSourceID: orig.ID},
+			Draft:     draft,
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+		in := head(orig)
+		in.Metadata = true
+		in.MetadataDraft = draft
+		cp, err := runCopy(c, userID, in)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got, want := workspaceKeys(t, c, cp.ID), keysOf(read.Entries); !reflect.DeepEqual(got, want) {
+			t.Fatalf("copy's board %+v, the sheet's %+v", got, want)
+		}
+	})
 }

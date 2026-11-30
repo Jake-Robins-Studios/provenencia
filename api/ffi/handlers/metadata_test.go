@@ -902,3 +902,104 @@ func TestMetadataDraftMarks(t *testing.T) {
 		}
 	})
 }
+
+// TestGetDraftMetadataBoardNewSource: a new Source's board is laid out against
+// the type the request names, starting from a seed Source's metadata, with the
+// date requirement of the type's formats.
+func TestGetDraftMetadataBoardNewSource(t *testing.T) {
+	dir, userID, _ := sourceFixture(t)
+	id := seededSourceOfType(t, dir, userID, "newspaper_item")
+	owner := sourceOwnerProto(id)
+	publishedIn := metadataByKey(boardEntries(t, dir, owner), "published_in").GetField().GetId()
+	place := metadataByKey(boardEntries(t, dir, owner), "publication_place").GetField().GetId()
+	mustRPC(t, SetMetadata, &engine.SetMetadataRequest{
+		ProjectDir: dir, UserId: userID, Owner: owner, FieldId: publishedIn, ValueText: "Medicine Hat News",
+	}, &engine.SetMetadataResponse{})
+	mustRPC(t, DismissMetadataSuggestion, &engine.DismissMetadataSuggestionRequest{
+		ProjectDir: dir, UserId: userID, Owner: owner, FieldId: place,
+	}, &engine.DismissMetadataSuggestionResponse{})
+	newspaper, book := seededTypeID(t, dir, "newspaper_item"), seededTypeID(t, dir, "book")
+
+	t.Run("AC-1.1 a seeded Book", func(t *testing.T) {
+		var out engine.GetDraftMetadataBoardResponse
+		mustRPC(t, GetDraftMetadataBoard, &engine.GetDraftMetadataBoardRequest{
+			ProjectDir: dir, Level: "source", SourceTypeId: book, SeedSourceId: id,
+		}, &out)
+		if e := metadataByKey(out.GetEntries(), "published_in"); e == nil || !e.GetHasValue() || e.GetValueText() != "Medicine Hat News" {
+			t.Errorf("published_in = %+v", e)
+		}
+		if e := metadataByKey(out.GetEntries(), "author"); e == nil || e.GetHasValue() || !e.GetSuggested() {
+			t.Errorf("author = %+v, want suggested and empty", e)
+		}
+		if e := metadataByKey(out.GetEntries(), "publication_place"); e != nil {
+			t.Errorf("the dismissed publication_place is on the board: %+v", e)
+		}
+	})
+	t.Run("AC-1.4 the date requirement", func(t *testing.T) {
+		var out engine.GetDraftMetadataBoardResponse
+		mustRPC(t, GetDraftMetadataBoard, &engine.GetDraftMetadataBoardRequest{
+			ProjectDir: dir, Level: "source", SourceTypeId: newspaper,
+		}, &out)
+		if out.GetDateRequirement().GetNeed() != engine.CitationNeed_CITATION_NEED_NEEDED {
+			t.Fatalf("date requirement = %+v, want needed", out.GetDateRequirement())
+		}
+	})
+	t.Run("AC-1.6 refusals", func(t *testing.T) {
+		for name, tt := range map[string]struct {
+			req  *engine.GetDraftMetadataBoardRequest
+			want error
+		}{
+			"a seed with no type":            {&engine.GetDraftMetadataBoardRequest{Level: "source", SeedSourceId: id}, sourcemetadata.ErrInvalid},
+			"a date with no type":            {&engine.GetDraftMetadataBoardRequest{Level: "source", Date: &engine.DateValueInput{Kind: "point", StartYear: proto.Int32(1890)}}, sourcemetadata.ErrInvalid},
+			"a malformed type id":            {&engine.GetDraftMetadataBoardRequest{Level: "source", SourceTypeId: "not-an-id"}, errInvalidID},
+			"a new Source at artifact":       {&engine.GetDraftMetadataBoardRequest{Level: "artifact", SourceTypeId: book, Parents: []*engine.MetadataOwner{owner}}, sourcemetadata.ErrInvalid},
+			"a missing type":                 {&engine.GetDraftMetadataBoardRequest{Level: "source", SourceTypeId: "01890000-0000-7000-8000-000000000001"}, sourcemetadata.ErrInvalid},
+			"a missing seed":                 {&engine.GetDraftMetadataBoardRequest{Level: "source", SourceTypeId: book, SeedSourceId: "01890000-0000-7000-8000-000000000001"}, sourcemetadata.ErrInvalid},
+			"neither a new Source nor owner": {&engine.GetDraftMetadataBoardRequest{Level: "source"}, sourcemetadata.ErrInvalid},
+		} {
+			tt.req.ProjectDir = dir
+			if _, err := GetDraftMetadataBoard(marshalProto(t, tt.req)); !errors.Is(err, tt.want) {
+				t.Errorf("%s: err = %v, want %v", name, err, tt.want)
+			}
+		}
+	})
+}
+
+// TestGetDraftMetadataBoardSeedScale: a new Source's board over a seed Source of
+// 60 valued fields and a draft of 60 others is one read.
+func TestGetDraftMetadataBoardSeedScale(t *testing.T) {
+	const n = 60
+	dir, userID, _ := sourceFixture(t)
+	fields := make([]string, n)
+	for i := range fields {
+		fields[i] = newUserField(t, dir, userID, "Scale field "+strconv.Itoa(i))
+	}
+	sourceID := researcherSource(t, dir, userID, "Scaled", nil, fields...)
+	var typed []*engine.MetadataValue
+	var layout []*engine.MetadataLayoutRow
+	for i, f := range fields {
+		mustRPC(t, SetMetadata, &engine.SetMetadataRequest{
+			ProjectDir: dir, UserId: userID, Owner: sourceOwnerProto(sourceID), FieldId: f, ValueText: "source " + strconv.Itoa(i),
+		}, &engine.SetMetadataResponse{})
+		typed = append(typed, &engine.MetadataValue{FieldId: f, ValueText: "typed " + strconv.Itoa(i)})
+		layout = append(layout, &engine.MetadataLayoutRow{FieldId: f, SortOrder: int32(n - i)})
+	}
+	var ws engine.GetSourceWorkspaceResponse
+	mustRPC(t, GetSourceWorkspace, &engine.GetSourceWorkspaceRequest{ProjectDir: dir, SourceId: sourceID}, &ws)
+
+	start := time.Now()
+	var out engine.GetDraftMetadataBoardResponse
+	mustRPC(t, GetDraftMetadataBoard, &engine.GetDraftMetadataBoardRequest{
+		ProjectDir: dir, Level: "source", SourceTypeId: ws.GetSource().GetSourceTypeId(), SeedSourceId: sourceID,
+		Metadata: &engine.MetadataDraft{Values: typed, Layout: layout},
+	}, &out)
+	t.Logf("read a new Source's board of %d suggested fields over a seed in %v", n, time.Since(start))
+	if len(out.GetEntries()) != n {
+		t.Fatalf("%d entries, want %d", len(out.GetEntries()), n)
+	}
+	for _, e := range out.GetEntries() {
+		if !e.GetHasValue() || !strings.HasPrefix(e.GetValueText(), "typed ") {
+			t.Fatalf("entry %+v, want the draft's value", e)
+		}
+	}
+}
