@@ -1,20 +1,22 @@
 # Review — S15-23 The Source page copies its source-list entry
 
-**Verdict:** Fits with changes — Ready with changes (every round-2 finding Fixed; no open blocker). The plan stays `Blocked — on board S15-D19`
-**Rounds:** 2. **Reviewers:** maintainability (opus), executability (sonnet)
+**Verdict:** Fits with changes — Ready with changes (round 3; every finding Fixed or logged; no open blocker). Plan status Planned
+**Rounds:** 3 (round 3 after the board moved the copy into a ⋮ Source menu). **Reviewers:** maintainability (opus), executability (sonnet)
 
 ## To user
 
-- Round 1 maintainability returned **Reshape** (M-1: the held render was a cache outside the query registry). Put to the user, who answered (2026-11-30): render on demand at the click, hold nothing. Asked next how to hide the button for a type with no list format; the user chose a `has_list_format` flag on the Source types list (a small Go and proto addition), so the map row is no longer Swift-only. Both answers are in the plan (D-1, D-2) and the map row.
+- Round 1 Reshape (M-1): answered by the user (2026-11-30): render on demand, hold nothing; then a `has_list_format` flag on Source types to hide the copy for a type with no list format.
+- The agreed board (2026-11-30) moved the copy from the Metadata header into a new ⋮ Source menu at the header's top right, which also takes the Copy… and Delete icon buttons. The brief, the plan and the map row follow the board.
 
 ## Writer's own calls
 
-- An empty render on click shows an info toast "Nothing to copy: the source-list entry is empty." (D-5, brief SL-6): with the button shown only for a type with a list format, this is the rare format that renders nothing for one Source.
-- `PVClipboardButton` gains a loading form (D-3) instead of a page-local button: the one copy control in the kit.
-- `has_list_format` is computed in `sourcetypes.columns`, so every type reader carries it, including the re-read that patches the types list after a format save (D-2).
-- `CatalogCitationRender.isEmpty` replaces three inline checks (D-6, from M-5).
-- `has_list_format` is false while the types list is unloaded or lacks the Source's type (no button rather than a guess).
-- The map's Check named italics on a census entry; the seeded census list format has none. The Check now uses a book Source for the italics (planning, 2026-11-30).
+- An empty render shows an info toast "Nothing to copy: the source-list entry is empty." (plan D-4; drawn on the board, `d19-4`).
+- `has_list_format` goes through `blankFormat`, the one blank test `Formats.Parse` also calls, in `sourcetypes.columns`, so every type read carries it (D-2).
+- The row is absent while the types list is unloaded or lacks the Source's type.
+- `CatalogCitationRender.isEmpty` replaces three inline checks (D-6).
+- The action-menu keyboard re-seeds when its rows change while open (D-8): a kit change every action menu gains.
+- Delete Source… is a plain row, as drawn; the DeleteImpact confirm carries the danger (D-7).
+- The map's Check named italics on a census entry; the seeded census list format has none. It now uses a book Source.
 
 ## Round 1
 
@@ -113,9 +115,33 @@ SQLite `TRIM` strips only spaces; `Formats.Parse` uses `strings.TrimSpace`, so a
 ### X2-10 · minor · Header layout at 480pt
 **Answer:** Declined — `PVSectionHeader`'s actions HStack with `.fixedSize` holds both labelled buttons (the provenance sheet uses the same button in a 72pt track); the board draws the 480pt side column (`d19-1b`) and manual check 5 verifies it.
 
+## Round 3 (after the board)
+
+Both reviewers confirmed the earlier answers still hold against the refreshed plan. Round-2 answers about the clipboard button's loading form, the DesignSystem README row and the Metadata header layout (X2-3, X2-10) no longer apply: the board removed that button.
+
+### M3-1 · major · Menu rows built in `SourcePageModel`; existing menus build them on a menu type
+**Answer:** Fixed — D-7 and Codebase fit: `enum SourcePageMenu` beside the header, shaped as `SourcesRowMenu` (`Actions`, `items(offersListEntry:isBuilding:actions:)`); the model keeps only interaction state; T-7 calls `SourcePageMenu.items`.
+
+### M3-2 · major · A third copy of the page-model test helpers
+**Answer:** Fixed — `SourcePageFixtures.swift` (new); `SourcePageModelTests` and `SourceGraphFormModelTests` move onto it in STEP-5; toasts compared through `ToastFixtures`.
+
+### X3-1 · major · Rows redraw while the menu is open, but its keyboard is seeded only at open
+**Answer:** Fixed — D-8: `PVActionMenuModifier` re-seeds the keyboard when `PVActionMenuItem.keyboard(items)` changes while open; T-8; manual check 6; the stop condition is rewritten.
+
+### X3-2 · major · Delete Source… loses its danger styling
+**Answer:** Fixed — D-7: a plain row, as board `d19-2` draws it; the DeleteImpact confirm carries the danger.
+
+### X3-3 · minor · Fixtures must warm the types list
+**Answer:** Fixed — T-7 names `sourceTypesByProject` and `warmFromSession`.
+
+### Below the bar
+- `copySourceEntry`'s comment: Fixed (§ 6 Strings).
+- `SourceTypeFormatsSection.swift:395` trims the draft in Swift, a copy of the blank rule older than this PR: logged, not in this PR.
+- The map links `docs/ideas/copy-source-list-entries.md`, which does not exist: logged for the spike's docs, not in this PR.
+
 ## Cost
 
-Plan: 3,274 words at round 1, 4,006 at the verdict (+22%): the reshape added the Go and proto layer and the loading button's contract; within the 4,500 budget, not trimmed further.
+Plan: 3,274 words at round 1, 4,006 after round 2, 4,538 after round 3: the reshape added the Go and proto layer, the board the menu, the kit keyboard fix and the shared fixture; about the 4,500 budget.
 
 | Round | Reviewer | Model | Tokens |
 | --- | --- | --- | --- |
@@ -123,3 +149,5 @@ Plan: 3,274 words at round 1, 4,006 at the verdict (+22%): the reshape added the
 | 1 | executability | sonnet | 133k |
 | 2 | maintainability | opus | 167k |
 | 2 | executability | sonnet | 152k |
+| 3 | maintainability | opus | 165k |
+| 3 | executability | sonnet | 136k |

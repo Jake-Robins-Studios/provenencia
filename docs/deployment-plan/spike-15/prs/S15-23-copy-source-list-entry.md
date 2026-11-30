@@ -4,7 +4,7 @@
 **Spike / slice:** Spike 15 · Slice 9 — Needed fields, unknown and supplied values
 **Map row:** [`../deployment-plan.md`](../deployment-plan.md#pr-map)
 **Brief:** [S15-D19](../design/S15-D19-copy-source-list-entry.md), board agreed 2026-11-30
-**Board:** [Source page board](https://claude.ai/artifact/443NPNYmGErAmxgV1fBsFK), page *Source page*, section "Source menu": frames `d19-2` (the menu open), `d19-3` (a type with no list format), `d19-4` (the toasts); frames `page` and `page-wide` show the ⋮ in the header. The implementer reads it with the Artifact tool's `read` (`path` `project/Source page.dc.html`; the frames are drawn by `project/Source.dc.html`, `srcMenuEl` and `copySourceList`). **Board decision that changes the brief (user, 2026-11-30):** the copy is a row of a new ⋮ Source menu at the header's top right, which also takes the Copy… and Delete icon buttons; the brief now says so. **Not binding from the board:** its copy writes `text/html` (a web board); the app writes RTF through S15-21's pasteboard write
+**Board:** [Source page board](https://claude.ai/artifact/443NPNYmGErAmxgV1fBsFK), page *Source page*, section "Source menu": `d19-2` (the menu open), `d19-3` (no list format), `d19-4` (the toasts); `page`, `page-wide` show the ⋮ in the header. Read with the Artifact tool's `read`. The board moved the copy into a ⋮ Source menu (user, 2026-11-30). Not binding: its web copy writes `text/html`; the app writes RTF
 **Depends on:** S15-16 (landed [#914](https://github.com/Jake-Robins-Studios/provenencia/pull/914)), S15-21 (landed [#930](https://github.com/Jake-Robins-Studios/provenencia/pull/930)), S15-03 (landed [#766](https://github.com/Jake-Robins-Studios/provenencia/pull/766)), S15-D19
 **Blocks:** —
 **Branch:** `s15-23-copy-source-list-entry`
@@ -13,7 +13,7 @@
 **Rules that bind:** `.cursor/rules/go-tests.mdc`
 **Context:** [`evidence-explained-citation-map.md` § 6.10](../evidence-explained-citation-map.md); [`docs/macos-client-patterns.md`](../../../macos-client-patterns.md) "Cache contract"; working rules "Boards flag needed fields; the engine decides the rows", "One render request for previews and the list entry", "Citations render on demand, from SQL", "One engine, in Go"
 **Planned:** 2026-11-30 against `main` @ `0988172`
-**Review:** [`S15-23-copy-source-list-entry.review.md`](S15-23-copy-source-list-entry.review.md) — 3 rounds; round 3 after the board moved the copy into a ⋮ menu; no open blocker
+**Review:** [`S15-23-copy-source-list-entry.review.md`](S15-23-copy-source-list-entry.review.md) — Fits with changes, Ready with changes; 3 rounds (round 3 after the board moved the copy into a ⋮ menu); no open blocker
 
 ### Implementer — read this first
 
@@ -97,7 +97,7 @@ A researcher on a Source page opens the header's new ⋮ Source menu and chooses
 | Render value | `CatalogCitationRender` (`GenealogyStore.swift`); its `styled` extension in `macos/App/Platform/CitationLineDisplay.swift` | "Renders nothing" is tested on `runs` in three places: `PVProvenanceSheetContent.isFormatted`, `PVProvenanceRecordRow.copies`, `SourceTypeFormatsSection.swift:409` |
 | Pasteboard write | `macos/App/DesignSystem/Components/ClipboardButton/PVClipboardButton.swift` `PVClipboardPayload`, `PVClipboardCopyState.writeToGeneralPasteboard(_:)` (static) | Writes RTF with italics and plain text |
 | Header | `macos/App/Features/Sources/SourcePageIdentityHeader.swift` `copySourceButton`, `deleteSourceButton` | Two icon buttons at the top right (`sources.page.copySource`, `sources.page.deleteSource`) calling `model.openCopy()` and `model.askDeleteSource()` |
-| Menu precedent | `macos/App/Features/MetadataBoard/MetadataBoardView.swift` row menu: `PVMenuButton(…, variant: .ghost, size: .sm, icon: .ellipsis, iconOnly: true, menuEdge: .trailing, …)`; `PVActionMenuItem` (`DesignSystem/Components/ContextMenu/PVActionMenu.swift`) | Items are built per render; each action runs after the menu closes |
+| Menu precedent | `macos/App/Features/Sources/SourcesOutline.swift` `SourcesRowMenu` (`Actions`, `items(for:graphs:actions:)`, tested in `SourcesOutlineTests`); `macos/App/Features/MetadataBoard/MetadataBoardView.swift` row menu: `PVMenuButton(…, variant: .ghost, size: .sm, icon: .ellipsis, iconOnly: true, menuEdge: .trailing, …)`; `PVActionMenuItem` (`DesignSystem/Components/ContextMenu/PVActionMenu.swift`) | Items are built per render; each action runs after the menu closes |
 | Failure door | `macos/App/Features/Sources/SourcePageContext.swift` `fail(_:)` | `sources.not_found` → sets `gone`, returns nil; anything else → its message |
 | Fake | `macos/App/Platform/FakeStore.swift` `previewReplies`, `previewCalls`, `previewError`, `sourceNotFound`, `sourceTypesByProject` | Ready for tests |
 | Tests | `core/database/sourcetypes/sourcetypes_test.go`; `api/ffi/handlers/source_defs_test.go` `TestUpdateSourceType`; `macos/ProvenenciaTests/SourcePageModelTests.swift` (`makeStore`, `makeModel`) | — |
@@ -114,7 +114,8 @@ A researcher on a Source page opens the header's new ⋮ Source menu and chooses
 | D-4 | Outcomes: not `isEmpty` → write `PVClipboardPayload(plain: render.plain, rich: render.styled)`, then a success toast (title `toastSourceListEntryCopiedTitle`, message `render.plain`); empty → info toast, nothing written; error → `context.fail(error)`, and when it returns a message a danger toast with it, nothing written | Board `d19-4`; `fail` is the page's one door for a deleted Source; the toast announces itself, so no separate announcement | A second not-found check beside `fail`; the kit button's check glyph (the menu has closed) |
 | D-5 | The model writes through an injected `writeClipboard: (PVClipboardPayload) -> Void`, defaulting to `PVClipboardCopyState.writeToGeneralPasteboard` | Tests read the payload without the real pasteboard, as `PVClipboardCopyState` does | — |
 | D-6 | "Renders nothing" is `CatalogCitationRender.isEmpty` (`runs.isEmpty`); the three existing checks move onto it | One definition of an empty render | `plain.isEmpty` beside `runs.isEmpty` |
-| D-7 | The menu is `PVMenuButton` as the Metadata row's ⋮, at size `.md`, `variant: .ghost`, `menuEdge: .trailing`; its rows are `SourcePageModel.sourceMenuItems` *(new)*, built per render | Board `d19-2`; one menu control | A local menu; a menu per action |
+| D-7 | The menu is `PVMenuButton` as the Metadata row's ⋮, at size `.md`, `variant: .ghost`, `menuEdge: .trailing`; its rows come from `SourcePageMenu.items` *(new)*, shaped as `SourcesRowMenu`; Delete Source… is a plain row (board `d19-2`), the DeleteImpact confirm carries the danger | Board `d19-2`; every menu builds its rows on a menu type beside its view; models keep interaction state only | Rows built in `SourcePageModel`; a danger tone on `PVActionMenuItem` |
+| D-8 | `PVActionMenuModifier` re-seeds its keyboard when `PVActionMenuItem.keyboard(items)` changes while the menu is open, so a row whose title or enabled state changes ("Building…" → enabled) is reachable by ↑/↓ and type-select | The rows already redraw while open; the keyboard was seeded only at open. The fix is in the kit, so every action menu gains it | Accepting a keyboard that skips an enabled row |
 
 **Rules this plan bends.** None.
 
@@ -130,16 +131,18 @@ A researcher on a Source page opens the header's new ⋮ Source menu and chooses
 | `CatalogCitationRender.isEmpty` *(new)*, in `CitationLineDisplay.swift` beside `styled` | property | the three `runs.isEmpty` checks in § 4 | Replaces them (D-6) |
 | `SourcePageModel.offersSourceListEntry: Bool` *(new)*: `context.session.sourceType(id: source.sourceTypeID)?.hasListFormat == true` (false while the types list is unloaded or lacks the id) | property | `[CatalogSourceType].iconKey(forTypeID:)` | `sourceType(id:)` already reads the session's list |
 | `SourcePageModel.isBuildingSourceListEntry` *(new, `private(set)`)* and `copySourceListEntry() async` *(new)* | property, func | `SourceTypeFormatsModel.applyPreview` (`macos/App/Features/SourceTypes/SourceTypeFormatsModel.swift`) | The format editor previews unsaved text with debounce and diagnostics; this renders saved text once |
-| `SourcePageModel.sourceMenuItems: [PVActionMenuItem]` *(new)* | property | `MetadataBoardRowMenu.items` | The page's own actions |
+| `enum SourcePageMenu` *(new)*, beside the header in `SourcePageIdentityHeader.swift`: `struct Actions { copyListEntry, copySource, deleteSource: () -> Void }` and `static func items(offersListEntry: Bool, isBuilding: Bool, actions: Actions) -> [PVActionMenuItem]` | type | `SourcesRowMenu` (`SourcesOutline.swift`), `MetadataBoardRowMenu.items` | Same shape; the page's own rows |
+| `PVActionMenuModifier` `.onChange(of: PVActionMenuItem.keyboard(items))` *(new)*: while `state.isPresented`, `keyboard = now ?? .inactive` | modifier change | the open-time seed in the same modifier | D-8 |
+| `macos/ProvenenciaTests/SourcePageFixtures.swift` *(new)*: `makeSourcePageStore(projectDir:sourceID:source:types:metadata:)` and `makeSourcePageModel(store:projectDir:sourceID:session:writeClipboard:)` | test helper | `SourcePageModelTests` and `SourceGraphFormModelTests` private `makeStore`/`makeModel` | A third copy is extracted; both suites move onto it |
 | `SourcePageModel.init(…, writeClipboard:)` *(new parameter, defaulted)* | param | `PVClipboardCopyState.init(write:)` | D-5 |
 | L10n keys in § 6 Strings *(new)* | key | `L10n.Sources.metadataRowMenuLabel(field:)`; `copySourceEntry` | Board copy; `copySourceEntry` ("Copy…") stays for the Sources list's row menu |
-| `macos/ProvenenciaTests/SourceListEntryTests.swift` *(new)* | test file | `SourcePageModelTests` | Its helpers are private; copy `makeStore`/`makeModel` as that suite builds them |
+| `macos/ProvenenciaTests/SourceListEntryTests.swift` *(new)* | test file | `SourcePageModelTests` | Uses `SourcePageFixtures`; toasts compared through `ToastFixtures` (`cards`) |
 
 Searched and not reused: `ProvenanceSheetHost` with `CatalogQueryKey.provenanceSheet` and `LatestCall` (both hold or sequence results; D-1 holds none, and `isBuildingSourceListEntry` disables the row while one render runs); `PVClipboardButton` (its check glyph confirms a click on itself; a menu row closes first, so the toast confirms).
 
 **Builds on.** The types list key and its `.updatedSourceType` patch; `PVMenuButton` and `PVActionMenuItem`; `PVClipboardCopyState.writeToGeneralPasteboard`; `SourcePageContext.fail`; `FakeStore.previewReplies`.
 **Deletes.** `SourcePageIdentityHeader.copySourceButton`, `deleteSourceButton` and their identifiers; `L10n.Sources.deleteSource` and its `Localizable.xcstrings` entry (`sources.page.deleteSource`, the icon button its only caller); the three inline `runs.isEmpty` checks.
-**Next adds.** Another Source action (Move Source, Export) is one `PVActionMenuItem` in `sourceMenuItems`. If [`docs/ideas/citation-formats-apart-from-types.md`](../../../ideas/citation-formats-apart-from-types.md) lets a Source choose its own format, the flag moves from the type to the Source's read.
+**Next adds.** Another Source action (Move Source, Export) is one row in `SourcePageMenu.items` and one closure in `Actions`. If [`docs/ideas/citation-formats-apart-from-types.md`](../../../ideas/citation-formats-apart-from-types.md) lets a Source choose its own format, the flag moves from the type to the Source's read.
 
 ### Reach
 
@@ -179,7 +182,7 @@ None — `citation_list` exists; no migration.
 | Building block | Component | Home | Notes |
 | --- | --- | --- | --- |
 | ⋮ Source menu | `PVMenuButton(L10n.Sources.sourceMenuLabel(ref: source.ref, title: source.title), variant: .ghost, size: .md, icon: .ellipsis, iconOnly: true, menuEdge: .trailing, accessibilityIdentifier: "sources.page.sourceMenu", items: model.sourceMenuItems)` | `SourcePageIdentityHeader`, in place of the two icon buttons | `d19-2` |
-| Rows | `PVActionMenuItem`s, in order: `copySourceListEntry` (only when `offersSourceListEntry`; title `buildingSourceListEntry` and `isEnabled: false` while `isBuildingSourceListEntry`; action `Task { await copySourceListEntry() }`), `sourceMenuCopy` (`openCopy()`), `sourceMenuDelete` (`Task { await askDeleteSource() }`); identifiers `sources.page.sourceMenu.copySourceListEntry`, `.copySource`, `.deleteSource` | `SourcePageModel.sourceMenuItems` | `d19-2`, `d19-3` |
+| Rows | `SourcePageMenu.items`, in order: `copySourceListEntry` (only when `offersListEntry`; title `buildingSourceListEntry` and `isEnabled: false` while `isBuilding`), `sourceMenuCopy`, `sourceMenuDelete`; identifiers `sources.page.sourceMenu.copySourceListEntry`, `.copySource`, `.deleteSource`. The header passes `model.offersSourceListEntry`, `model.isBuildingSourceListEntry` and `Actions(copyListEntry: { Task { await model.copySourceListEntry() } }, copySource: { model.openCopy() }, deleteSource: { Task { await model.askDeleteSource() } })` | `SourcePageIdentityHeader.swift` | `d19-2`, `d19-3` |
 | Toasts | `context.session.toasts.add(tone:title:message:)` | `copySourceListEntry` | D-4, `d19-4` |
 
 Wide: the ⋮ sits at the header band's top right, as the buttons did. Accessibility: the menu button's label names the Source; the toast announces itself.
@@ -199,7 +202,7 @@ L10n keys in `L10n.Sources`, with `macos/App/Resources/Localizable.xcstrings` en
 | `toastSourceListEntryFailedTitle` | `sources.toast.sourceListEntryFailed.title` | Couldn't build the source-list entry | Danger toast title |
 | `toastSourceListEntryEmptyTitle` | `sources.toast.sourceListEntryEmpty.title` | Nothing to copy: the source-list entry is empty. | Info toast title |
 
-Removed: `L10n.Sources.deleteSource` (`sources.page.deleteSource`, "Delete source").
+Removed: `L10n.Sources.deleteSource` (`sources.page.deleteSource`, "Delete source"). Changed: `copySourceEntry`'s comment becomes "Sources list row menu entry that opens the Copy Source form" (the Source page no longer uses it).
 
 ## 7. Steps
 
@@ -214,7 +217,7 @@ Do: § 6 FFI (the script needs `protoc`, `protoc-gen-go` and `protoc-gen-swift`)
 Check: `CGO_ENABLED=1 go test -tags fts5 ./api/...` passes with T-2; the app builds.
 
 **STEP-3 — One empty-render rule**
-Files: `CitationLineDisplay.swift`, `PVProvenanceSheetContent.swift`, `PVProvenanceRecordRow.swift`, `SourceTypeFormatsSection.swift`.
+Files: `CitationLineDisplay.swift`, `macos/App/DesignSystem/Recipes/ProvenanceSheet/PVProvenanceSheetContent.swift`, `macos/App/DesignSystem/Recipes/ProvenanceSheet/PVProvenanceRecordRow.swift`, `macos/App/Features/SourceTypes/SourceTypeFormatsSection.swift`.
 Do: D-6.
 Check: the app builds; the provenance sheet and format editor tests stay green.
 
@@ -224,14 +227,15 @@ Do: § 6 Strings, the new keys; `deleteSource` goes in STEP-6 with its caller.
 Check: the app builds.
 
 **STEP-5 — The page copies its entry**
-Files: `SourcePageModel.swift`, `macos/App/Platform/FakeStore.swift` (`previewHold`), `macos/ProvenenciaTests/SourceListEntryTests.swift` *(new)*. Skill: `add-swift-test`.
+Files: `SourcePageModel.swift`, `macos/App/Platform/FakeStore.swift` (`previewHold`), `macos/ProvenenciaTests/SourcePageFixtures.swift` *(new)*, `SourcePageModelTests.swift`, `SourceGraphFormModelTests.swift`, `macos/ProvenenciaTests/SourceListEntryTests.swift` *(new)*. Skill: `add-swift-test`.
+Do first: move both suites onto `SourcePageFixtures` with no behavior change; their tests stay green.
 Do: `offersSourceListEntry`, `isBuildingSourceListEntry`, `copySourceListEntry()` (sets building, renders, applies D-4, clears building on every path) and `writeClipboard` per D-3 – D-5.
 Check: T-3 – T-6 pass.
 
 **STEP-6 — The ⋮ Source menu**
-Files: `SourcePageModel.swift`, `SourcePageIdentityHeader.swift`, `L10n.swift`, `Localizable.xcstrings`, `SourceListEntryTests.swift`. Skill: `add-ui-component`.
-Do: `sourceMenuItems` and the menu per § 6 macOS; delete what **Deletes** names in the header and strings.
-Check: T-7 passes; manual check 1 – 5.
+Files: `SourcePageIdentityHeader.swift`, `macos/App/DesignSystem/Components/ContextMenu/PVActionMenu.swift`, `L10n.swift`, `Localizable.xcstrings`, `SourceListEntryTests.swift`. Skill: `add-ui-component`.
+Do: `SourcePageMenu` and the menu per § 6 macOS; D-8; delete what **Deletes** names in the header and strings.
+Check: T-7 passes; manual check 1 – 6.
 
 **STEP-7 — Docs**
 Files: `../completed.md`, `../deployment-plan.md` (map row; the S15-D19 links), this plan (status), `../design/S15-D19-copy-source-list-entry.md` → `../design/archive/` with every link to it updated (`rg S15-D19-copy-source-list-entry docs`), `../design/README.md`.
@@ -252,8 +256,9 @@ Swift errors: `CoreInvokeError.coded(status: 1, code: "citations.invalid", kind:
 | T-3 | Swift | `SourceListEntryTests` `copiesTheRenderedEntry` *(new)* | a Book type with `hasListFormat`, `previewReplies[.list]` = runs "Andreas, Alfred Theodore. " + italic "History of the State of Kansas" + ". Chicago: A. T. Andreas, 1883." → no call before `copySourceListEntry()`; then one call per D-3; one write whose `plain` is the whole line and `rich` has one `.emphasized` run; one success toast with that line as message | AC-1.1, AC-1.4, D-3 – D-5 |
 | T-4 | Swift | `failureAndEmptyToasts` *(new)* | `previewError` `citations.invalid` → no write, one danger toast "Couldn't build the source-list entry"; empty reply → no write, one info toast "Nothing to copy: the source-list entry is empty." | AC-3.1, AC-3.3, D-4 |
 | T-5 | Swift | `notFoundLeavesWithoutAToast` *(new)* | `previewError = FakeStore.sourceNotFound` → no write, no toast, `model.gone` set | AC-3.2 |
-| T-6 | Swift | `buildingDisablesTheRow` *(new)* | while the render is held by `FakeStore.previewHold` *(new: a `FakeHold` awaited in `renderCitationPreview`, as `provenanceRecordsHold` is in `getProvenanceRecords`)* → `isBuildingSourceListEntry`, the first item titled "Building source-list entry…" and disabled; after → false | AC-1.5 |
-| T-7 | Swift | `menuRowsFollowTheType` *(new)* | type `hasListFormat` true → item identifiers `…copySourceListEntry`, `…copySource`, `…deleteSource`; false or the types list empty → `…copySource`, `…deleteSource` | AC-2.2, AC-2.3 |
+| T-6 | Swift | `buildingWhileTheRenderRuns` *(new)* | while the render is held by `FakeStore.previewHold` *(new: a `FakeHold` awaited in `renderCitationPreview`, as `provenanceRecordsHold` is in `getProvenanceRecords`)* → `isBuildingSourceListEntry` true; after → false, on success, empty and failure | AC-1.5 |
+| T-8 | Swift | `PVContextMenuTests` `actionMenuKeyboardFollowsRowChanges` *(new)* | `PVActionMenuItem.keyboard` for rows [disabled "Building…", A, B] differs from [enabled "Copy…", A, B] (the value D-8's `onChange` watches); the second's `disabledRows` is empty | D-8 |
+| T-7 | Swift | `menuRowsFollowTheType` *(new)* | `SourcePageMenu.items(offersListEntry: true, isBuilding: false, …)` → identifiers `…copySourceListEntry`, `…copySource`, `…deleteSource`; `offersListEntry: false` → `…copySource`, `…deleteSource`; `isBuilding: true` → first row titled "Building source-list entry…", disabled. And `offersSourceListEntry` on a model whose store's `sourceTypesByProject` holds the Source's type with `hasListFormat` → true after `warmFromSession`; without warming (types list empty) → false | AC-1.5, AC-2.2, AC-2.3, D-7 |
 
 AC-1.2, AC-1.3, AC-2.1 and AC-2.4 are the manual check.
 
@@ -287,6 +292,7 @@ Use the seeded Book and Census types and a type you add with no formats.
 3. Census Source per AC-1.2, then AC-1.3.
 4. Change the Census Source's type to the one with no formats: the menu has Copy Source… and Delete Source… only. On that type's page add the list format `{source.title}.`; back on the Source page the row returns and copies the title with a period.
 5. Widen the window past a 1600pt pane: the ⋮ sits at the header band's top right.
+6. The render is quick, so check D-8 in a debug build with a breakpoint in `copySourceListEntry` after the render starts: reopen ⋮, the row reads "Building source-list entry…"; continue; ↓ now lands on Copy source-list entry.
 
 ## 11. Risks and stop conditions
 
@@ -297,7 +303,7 @@ Use the seeded Book and Census types and a type you add with no formats.
 **Stop and report if:**
 
 - `UpdateWithFormats` returns the type without re-reading it when only the formats changed (the patched row would keep the old flag).
-- `PVMenuButton` cannot rebuild its rows while open, so the "Building…" row never shows (AC-1.5).
+- Re-seeding the keyboard while open (D-8) breaks an existing `PVContextMenuTests` case.
 - A test or guidance file other than those in § 4 names `sources.page.copySource` or `sources.page.deleteSource`.
 
 ## 12. Open questions
