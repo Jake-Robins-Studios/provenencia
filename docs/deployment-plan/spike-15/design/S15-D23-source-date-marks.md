@@ -4,7 +4,7 @@
 **Spike:** Provenencia Spike 15, slice 9
 **View:** the Source page header's date; the Source date dialog; the Published date field on the Add Source and Copy Source sheets
 **Implements later as:** PR **S15-42**
-**Board:** not drawn yet
+**Board:** agreed 2026-11-30 (user). [Source Detail](https://claude.ai/artifact/443NPNYmGErAmxgV1fBsFK): page *Source page*, section "Published date" (`d23-1a`, `d23-11`, `d23-10`, `d23-2`, `d23-3a`); page *Dialogs*, section "Source date" (`d23-4` – `d23-7`), "Add Source" (`d23-12`), "Copy Source" (`d23-9`). Board decisions: the control is two checkboxes above the date form, not a menu: "Publication date unknown" (written "Published date unknown", user 2026-11-30), which disables the form and the second box and keeps the typed date dimmed, and "Date from outside the source"; each box's description says what citations print, so there is no caption under the form; the header's flag sits in a 14 × 20pt slot before Add published date. No Wide frame of the header (nothing moves). The working rule "A value can be marked unknown or supplied" was amended for it (user, 2026-11-30). The *Dialogs* frame `add-open` still mentions "the Mark button": a stale note. § 1 – § 6 are written to the board
 **Review:** with the plan, in [`../prs/S15-42-source-date-marks.review.md`](../prs/S15-42-source-date-marks.review.md)
 **Depends on:** S15-43 (landed #900): the date's unknown and supplied columns and the wire; S15-38 (landed #910): the workspace read's `date_requirement`; S15-41 (landed #1045) and [S15-D22](archive/S15-D22-value-mark-control.md): the kit's Menu button and the Unknown and Supplied recipe; S16-73 (landed #1019) and S16-74 (landed #1038): the date field on the Add and Copy sheets, which carry the date's mark (S16-76, landed #1032)
 **Related:** working rules "A value can be marked unknown or supplied", "Boards flag needed fields; the engine decides the rows" in [`../deployment-plan.md`](../deployment-plan.md#working-rules); [`../source-provenance-date.md`](../source-provenance-date.md); [`evidence-explained-citation-map.md` § 6.10](../evidence-explained-citation-map.md); [`macos-client-patterns.md` § 9](../../../macos-client-patterns.md#9-window-widths-regular-and-wide)
@@ -81,11 +81,11 @@ A Source's date is the date its citations print. Some records give none: a lette
 
 After this board:
 
-- **The date's control.** The Source date dialog and the Published date field on the Add and Copy Source sheets offer **No date** (the record gives none) and **Supplied** (the date is not on the record), and Remove mark on a marked date. It is the boards' Unknown and Supplied choice (S15-D22), with "No date" as the date's name for Unknown.
+- **The date's control.** The Source date dialog and the Published date field on the Add and Copy Source sheets show two checkboxes above the date form: **Published date unknown** (the record gives none) and **Date from outside the source** (the date is not on the record).
 - **The header reads the mark.** An unknown date reads "n.d." in italics; a supplied date reads "[12 March 1880]", as the citation prints it.
 - **The header flags an empty date the type needs.** An undated Source whose type's citations need its date shows the boards' red status dot before "Add published date".
 
-**What stays.** The shared date form (Kind, qualifier, Year, Month, Day, More options), Clear date and its caption, the dialog's title, subtitle, width, Save and Cancel, its refused-date Callout and discard confirm; the header's ref, type, Private switch, thumbnail, Copy and Delete; the sheets' other fields and their order; the Sources list's and the Person page's Published column (an unknown date still reads "Undated" there).
+**What stays.** The shared date form (Kind, qualifier, Year, Month, Day, More options), Clear date, the dialog's title, subtitle, width, Save and Cancel, its refused-date Callout and discard confirm; the header's ref, type, Private switch, thumbnail, Copy and Delete; the sheets' other fields and their order; the Sources list's and the Person page's Published column (an unknown date still reads "Undated" there).
 
 ---
 
@@ -108,14 +108,10 @@ The board may refine wording; the PR copies what the board shows. *(today)* mark
 
 | Where | Text |
 | --- | --- |
-| The control (button under the form, leading) | "Mark" |
-| The control, spoken | "Mark published date" |
-| Menu: Unknown | "No date" |
-| Menu: Supplied | "Mark supplied" *(today, the boards' item)* |
-| Menu: no mark (on a marked date) | "Remove mark" *(today)* |
-| Caption, No date chosen | "Marked no date: the record gives none." |
-| Caption, Supplied with a date | "Marked supplied: the date is not on the record." |
-| Caption, Supplied with no date yet | "Supplied when saved" *(today, the boards' caption)* |
+| The boxes' group, spoken | "About this date" |
+| First box | "Published date unknown" · "The source gives no date. Citations print n.d." |
+| Second box | "Date from outside the source" · "You found it elsewhere. Citations print it in [brackets]." |
+| Second box, ticked with no date yet | "Enter the date below. Citations print it in [brackets]." |
 | Header, unknown date | "n.d." (italic, secondary) |
 | Header, supplied date | "[12 March 1880]" |
 | Header, unknown, spoken | "Published date, unknown: n.d." *(the boards' spoken form)* |
@@ -145,16 +141,16 @@ The board may refine wording; the PR copies what the board shows. *(today)* mark
 
 | ID | Requirement |
 | --- | --- |
-| DM-1 | **The control.** Under the shared date form, at the leading end of the row that holds Clear date (Clear date stays trailing), a small ghost Menu button "Mark" opens an action menu below it on its leading edge: **No date**, **Mark supplied**, and on a marked date **Remove mark**. The item for the date's own mark is disabled, drawn as the kit's disabled menu row. The button is reachable by Tab after the form's fields and before Clear date, and opens with Space or Return; the menu takes ↑ ↓ Return Escape. After a choice, focus is on the button again. The same control in the dialog and on both sheets. |
-| DM-2 | **No date.** Choosing No date empties the form and shows "Marked no date: the record gives none." under it, where Clear date's caption shows. Clear date is not offered (there is no date to clear). Save saves the Source with no date and the mark. Typing a date afterwards takes No date back: the caption goes, as typing takes Clear date back. |
-| DM-3 | **Supplied with a date.** Mark supplied on a form holding a date shows "Marked supplied: the date is not on the record." under the form. Save saves the date with the mark. |
-| DM-4 | **Supplied with no date.** Mark supplied on an empty form puts focus in Year and shows "Supplied when saved" under the form. Save stays disabled in the dialog until the form holds a valid date; a sheet that creates the Source with the form still empty saves it undated and unmarked. Clear date or No date drops the waiting mark. |
-| DM-5 | **Remove mark.** Removes the mark and its caption. On an unknown date the form stays empty: Save then saves the Source undated (flagged again if needed). A supplied date keeps its date. |
-| DM-6 | **The dialog opens on the saved mark.** Opening the dialog on an unknown Source shows the empty form with DM-2's caption; on a supplied Source, the date with DM-3's caption. The Copy sheet opens on the original's mark. The Add sheet opens with none. |
+| DM-1 | **The control.** Above the date form, two checkboxes in a group: **Published date unknown** and **Date from outside the source**, each with its description (§ 2.1). Ticking one sets the mark; unticking removes it. They come before the form in Tab order. The same in the dialog and both sheets. |
+| DM-2 | **Published date unknown.** Ticking it disables the date form and the second box; what was typed stays, dimmed, and comes back on unticking. Save writes no date, with the mark. |
+| DM-3 | **Date from outside the source with a date.** Save saves the date with the mark. Clear date stays on its row. |
+| DM-4 | **Date from outside the source with no date.** Its description reads "Enter the date below. Citations print it in [brackets]." Save stays disabled in the dialog until the form holds a valid date; a sheet that creates the Source with the form still empty creates it undated and unmarked. |
+| DM-5 | **Unticking and Clear date.** Unticking Published date unknown on an unknown Source and saving leaves it undated (flagged again if needed). Clear date empties the form and unticks both boxes. |
+| DM-6 | **The dialog opens on the saved mark.** On an unknown Source, the first box ticked and the form disabled; on a supplied Source, the second box ticked and the date editable. The Copy sheet opens on the original's mark. The Add sheet opens with neither. |
 | DM-7 | **The header reads the mark.** An unknown date shows the calendar icon, "n.d." in italic secondary, and the pencil "Edit published date" (not "Add published date"). A supplied date shows the calendar icon, "[12 March 1880]" in the header date's secondary ink, upright, and the pencil. No Badge. VoiceOver reads § 2.1's spoken lines. |
 | DM-8 | **The header flags an empty needed date.** An undated, unmarked Source whose type needs its date shows the boards' status dot (red, solid; the amber ring when the format offers another field in its place) immediately before "Add published date", with § 2.1's hover text. It is a plain mark: no click or focus. A date or No date removes it; a type that does not need the date, or uses it inside a group, shows none. The button's spoken name says the mark. |
 | DM-9 | **The header follows.** Saving the dialog redraws the header from the saved Source: a mark, a removed mark, the flag gained or lost. Changing the Source's type redraws the flag for the new type. |
-| DM-W1 | **Wide.** Nothing moves. The header's meta row keeps its place in the band at Wide, and the dialog and sheets are the same fixed width at both widths, centred over the pane. An open menu, a chosen mark and a typed date survive a resize across 1600pt. |
+| DM-W1 | **Wide.** Nothing moves. The header's meta row keeps its place in the band at Wide, and the dialog and sheets are the same fixed width at both widths, centred over the pane. A ticked box and a typed date survive a resize across 1600pt. |
 
 ### 4.1 Wide layout
 
@@ -168,24 +164,23 @@ The board may refine wording; the PR copies what the board shows. *(today)* mark
 
 ## 5. Suggested frames
 
-Draw from the existing frames. Frames with an a / b pair are drawn at **Regular** (pane 1102 × 900) and **Wide** (pane 2296 × 1440); the others at Regular. A dialog or sheet frame is drawn once at Regular; it is the same at Wide.
+The agreed board's frames, by id (Regular; nothing moves at Wide, so the header has no Wide frame).
 
 **Data** (invent every record). Source **Letter from Ruth Ashby to her sister** of type **Correspondence**, whose citations need the date. Source **History of Calder County** of type **Book**, whose formats use the date inside a group.
 
 | Frame | Requirement | Draw |
 | --- | --- | --- |
-| D23-1a / 1b | DM-8, DM-W1 | The Correspondence Source page, undated: the red dot before "Add published date". 1b at Wide |
-| D23-2 | DM-7 | The same header, the date marked unknown: "n.d." italic and the pencil, no dot |
-| D23-3a / 3b | DM-7, DM-W1 | The same header, dated "12 Mar 1880" marked supplied: "[12 March 1880]" and the pencil. 3b at Wide |
-| D23-4 | DM-1 | The date dialog on that Source with a date, the Mark menu open: No date, Mark supplied |
-| D23-5 | DM-2 | The dialog after No date: the empty form, its caption, no Clear date |
-| D23-6 | DM-3, DM-6 | The dialog opened on the supplied Source: the date, its caption, Clear date, the menu open with Mark supplied disabled and Remove mark |
-| D23-7 | DM-4 | The dialog on an undated Source after Mark supplied: Year focused, "Supplied when saved", Save disabled |
-| D23-8 | DM-1, DM-6 | Add Source sheet: the Published date field, empty, with the Mark button under the form and no Clear date |
-| D23-9 | DM-2, DM-6 | Copy Source sheet of an original marked unknown: the field's empty form with the No date caption |
-| D23-10 | DM-8 | The Book Source page, undated: no dot |
-| D23-11 | DM-8 | The header with the amber ring (a researcher's format offers another field in the date's place) |
-| D23-12 | DM-1, DM-3 | Add Source sheet with a date marked supplied: Mark leading and Clear date trailing in one row, the caption under them |
+| `d23-1a` | DM-8 | Correspondence, undated: the red dot before "Add published date" |
+| `d23-11` | DM-8 | The amber ring: a researcher's format offers another field in the date's place |
+| `d23-10` | DM-8 | The Book Source, undated: no dot |
+| `d23-2` | DM-7 | Unknown: calendar, "n.d." italic secondary, the pencil |
+| `d23-3a` | DM-7 | Supplied: "[12 March 1880]" upright, the pencil |
+| `d23-4` | DM-1 | The dialog: both boxes above the form, neither ticked |
+| `d23-5` | DM-2 | Published date unknown ticked: the form and the second box disabled, the date dimmed |
+| `d23-6` | DM-3, DM-6 | Opened on a supplied Source: the second box ticked, the date editable, Clear date |
+| `d23-7` | DM-4 | The second box ticked on an empty form: "Enter the date below…", Save disabled |
+| `d23-9` | DM-6 | Copy Source of an unknown original: the first box ticked, the form disabled |
+| `d23-12` | DM-1, DM-4 | Add Source: the boxes above the form; a ticked box waiting for its date blocks nothing |
 
 ---
 
@@ -193,10 +188,8 @@ Draw from the existing frames. Frames with an a / b pair are drawn at **Regular*
 
 | Building block | Layer | Status | Home | Notes |
 | --- | --- | --- | --- | --- |
-| Source date block | Snowflake | Extend | `macos/App/Features/Sources/SourceDateEditor.swift` `SourceDateEditor` | The one date block the dialog and both sheets draw: the control and its caption join it, so all three get them from one change |
-| Menu button | Component | Ship | `macos/App/DesignSystem/Components/ContextMenu/PVMenuButton.swift` `PVMenuButton` | The "Mark" button: ghost, small, labelled, menu on its leading edge. Not the boards' icon-only "⋮": the date has one control, room for a word, and no row actions beside it |
-| Unknown and Supplied choice | Recipe | Extend | `macos/App/DesignSystem/Recipes/ValueMark/PVValueMarkMenu.swift` `PVValueMarkMenu` | The same items as the boards, with the Unknown item named "No date" for the date. Not a Segmented control or Select (one rarely set fact beside a form) |
-| Mark caption | Component | Ship | `PVCallout(compact: true)` | Under the form, where Clear date's caption already shows; one caption at a time |
+| Source date block | Snowflake | Extend | `macos/App/Features/Sources/SourceDateEditor.swift` `SourceDateEditor` | The one date block the dialog and both sheets draw: the two boxes join it above the form |
+| Checkbox | Component | Extend | `macos/App/DesignSystem/Components/Checkbox/PVCheckbox.swift` `PVCheckbox` | The two boxes, with descriptions; gains the field focus handle so a form's Tab order lists them. Not the boards' Mark menu: one fact beside a whole form |
 | Header date | Snowflake | Extend | `macos/App/Features/Sources/SourcePageIdentityHeader.swift` `sourceDate` | Reads the engine's printed text for a marked date in today's secondary ink; italic for unknown, as the boards' unknown value |
 | Status dot | Component | Ship | `macos/App/DesignSystem/Components/StatusDot/PVStatusDot.swift` `PVStatusDot` | The header's flag: the boards' dot and colours for Required and Possibly required. No legend in the header: the hover text and the spoken name say what it means. Not a Badge (the boards flag with the dot) |
 | Date dialog | Component | Extend | `PVFormDialog`, `SourceDateDialog.swift` | Unchanged width, copy and buttons; Clear date shows while the form holds a date, as on the sheets |

@@ -13,7 +13,7 @@ Briefs are written one at a time, just before the PR they gate. Design track and
 | S15-D18 | Provenance sheet: records loading on open, and their failure | Descoped 2026-11-28: S15-29 changes only the load area's two strings | — |
 | S15-D19 | Source page: Copy source-list entry | — | S15-23 |
 | S15-D21 | Source page Artifacts and Evidence graphs: the rows' mark for a missing citation field | Descoped 2026-11-29 with S15-40: the boards' flags are enough | — |
-| [S15-D23](S15-D23-source-date-marks.md) | Source date dialog and header, the Add and Copy sheets' date field: No date, Supplied, the header's empty-date flag; written 2026-11-30 | — | S15-42 |
+| [S15-D23](S15-D23-source-date-marks.md) | Source date dialog and header, the Add and Copy sheets' date field: No date, Supplied, the header's empty-date flag; written 2026-11-30 | [agreed 2026-11-30](https://claude.ai/artifact/443NPNYmGErAmxgV1fBsFK): page *Source page* "Published date" (`d23-*`), page *Dialogs* "Source date", `d23-9`, `d23-12`; two checkboxes above the form in place of a menu; "Published date unknown" (user) | S15-42 |
 | S15-D24 | Citation composer: Unknown, Supplied and the needed flag on the printed page | Descoped 2026-11-22 with S15-45: the page is a Citation board row (S15-D20, S15-D22) | — |
 | S15-D25 | Metadata page: a field's unknown text | — | S15-46 |
 | S15-D30 | Source type page: a fourth suggestion list (Citation), Copy type's fourth tick, the format editor's completion with the Citation's fields | Descoped 2026-11-22: suggestions lose their level (S15-63) | — |
