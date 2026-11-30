@@ -1,6 +1,6 @@
 # S15-75 — The shared date form's copy moves to `L10n.Dates`
 
-**Status:** Planned
+**Status:** Landed in #1055 (2026-11-30)
 **Spike / slice:** Spike 15 · Slice 9 — Needed fields, unknown and supplied values
 **Map row:** [`../deployment-plan.md`](../deployment-plan.md#pr-map)
 **Brief:** — (no chrome change: every string keeps its English value, so every view looks the same)
@@ -27,6 +27,8 @@
 8. **Docs-only lines in the DoD are part of the PR.** Do not skip them.
 
 ---
+
+**Landed.** One difference from the plan: `DateValueTranscriptionMatch.validated(year:month:day:)` keeps its own Gregorian `Calendar` (it validates a date; it is not a month lookup), so the STEP-4 `rg` for `Calendar(identifier: .gregorian)` has that one hit.
 
 ## 1. Objective
 

@@ -6,8 +6,8 @@ import SwiftUI
 /// host shows any other line.
 struct DateValueEditorForm: View {
     @Binding var draft: DateValueDraft
-    /// Prefix for control identifiers (default matches the Source page date dialog).
-    var accessibilityIdentifierPrefix: String = "sources.page.date"
+    /// Prefix for control identifiers; hosts pass their own.
+    var accessibilityIdentifierPrefix: String = "dates.form"
     /// The host's handle on the earliest Year, where Tab from the host's last field lands. The
     /// form's Tab loop (`Field`) takes its place: Shift-Tab from Kind and Tab from the last
     /// field go on to the handle's own neighbours. The form does not take focus on its own.
@@ -65,7 +65,7 @@ struct DateValueEditorForm: View {
                 }
             }
             if draft.isRange {
-                Text(L10n.Sources.dateKindRangeHint)
+                Text(L10n.Dates.formKindRangeHint)
                     .font(PVFont.body(size: PVTypeScale.micro, italic: true))
                     .foregroundStyle(PVColor.textMuted)
             }
@@ -74,15 +74,15 @@ struct DateValueEditorForm: View {
 
     var kindControl: some View {
         PVSegmentedControl(
-            L10n.Sources.dateKindLabel,
+            L10n.Dates.formKindLabel,
             items: [
                 .init(
-                    L10n.Sources.dateKindPoint,
+                    L10n.Dates.formKindPoint,
                     value: "point",
                     accessibilityIdentifier: "\(accessibilityIdentifierPrefix).kind.point"
                 ),
                 .init(
-                    L10n.Sources.dateKindRange,
+                    L10n.Dates.formKindRange,
                     value: "range",
                     accessibilityIdentifier: "\(accessibilityIdentifierPrefix).kind.range"
                 ),
@@ -100,25 +100,25 @@ struct DateValueEditorForm: View {
 
     var qualifierControl: some View {
         PVSegmentedControl(
-            L10n.Sources.dateQualifierLabel,
+            L10n.Dates.formQualifierLabel,
             items: [
                 .init(
-                    L10n.Sources.dateQualifierAsStated,
+                    L10n.Dates.formQualifierAsStated,
                     value: "",
                     accessibilityIdentifier: "\(accessibilityIdentifierPrefix).qualifier.exact"
                 ),
                 .init(
-                    L10n.Sources.dateQualifierAbout,
+                    L10n.Dates.formQualifierAbout,
                     value: DateQualifier.about,
                     accessibilityIdentifier: "\(accessibilityIdentifierPrefix).qualifier.abt"
                 ),
                 .init(
-                    L10n.Sources.dateQualifierBefore,
+                    L10n.Dates.formQualifierBefore,
                     value: DateQualifier.before,
                     accessibilityIdentifier: "\(accessibilityIdentifierPrefix).qualifier.bef"
                 ),
                 .init(
-                    L10n.Sources.dateQualifierAfter,
+                    L10n.Dates.formQualifierAfter,
                     value: DateQualifier.after,
                     accessibilityIdentifier: "\(accessibilityIdentifierPrefix).qualifier.aft"
                 ),
@@ -156,16 +156,16 @@ struct DateValueEditorForm: View {
             }
         }
         .modifier(DateSideGroup(heading: draft.isRange
-            ? (start ? L10n.Sources.dateEarliestHeading : L10n.Sources.dateLatestHeading)
+            ? (start ? L10n.Dates.formEarliestHeading : L10n.Dates.formLatestHeading)
             : nil))
     }
 
     private func sideLabel(start: Bool) -> some View {
         VStack(alignment: .leading, spacing: PVSpacing.space1) {
-            Text(start ? L10n.Sources.dateEarliestShort : L10n.Sources.dateLatestShort)
+            Text(start ? L10n.Dates.formEarliestShort : L10n.Dates.formLatestShort)
                 .font(PVFont.body(size: PVTypeScale.caption, weight: PVFontWeight.medium))
                 .foregroundStyle(PVColor.textSecondary)
-            Text(start ? L10n.Sources.dateEarliestNote : L10n.Sources.dateLatestNote)
+            Text(start ? L10n.Dates.formEarliestNote : L10n.Dates.formLatestNote)
                 .font(PVFont.body(size: PVTypeScale.micro, italic: true))
                 .foregroundStyle(PVColor.textMuted)
         }
@@ -217,14 +217,14 @@ struct DateValueEditorForm: View {
 
     private func zoneField(start: Bool) -> some View {
         VStack(alignment: .leading, spacing: PVSpacing.space1) {
-            fieldCaption(L10n.Sources.dateTimeZone, isInvalid: false)
+            fieldCaption(L10n.Dates.formTimeZone, isInvalid: false)
             PVInput(
                 text: start ? $draft.startTZ : $draft.endTZ,
                 size: .sm,
-                prompt: L10n.Sources.dateTimeZonePrompt,
+                prompt: L10n.Dates.formTimeZonePrompt,
                 focus: handle(.zone(start: start))
             )
-            .environment(\.pvFieldLabel, L10n.Sources.dateTimeZone)
+            .environment(\.pvFieldLabel, L10n.Dates.formTimeZone)
             .accessibilityIdentifier("\(accessibilityIdentifierPrefix).\(start ? "start" : "end").timezone")
         }
         .frame(minWidth: 0, maxWidth: Layout.zoneMax, alignment: .leading)
@@ -233,17 +233,17 @@ struct DateValueEditorForm: View {
     private func monthSelect(start: Bool) -> some View {
         VStack(alignment: .leading, spacing: PVSpacing.space1) {
             fieldCaption(
-                L10n.Sources.dateMonth,
+                L10n.Dates.formMonth,
                 isInvalid: draft.isFieldInvalid(.month, start: start)
             )
             PVSelect(
                 selection: partBinding(.month, start: start),
-                options: DateValueSelectOptions.months,
+                options: DateValueSelectOptions.months(),
                 size: .sm,
                 menuWidth: 160,
                 fillsWidth: true,
                 isInvalid: draft.isFieldInvalid(.month, start: start),
-                accessibilityLabel: L10n.Sources.dateMonth,
+                accessibilityLabel: L10n.Dates.formMonth,
                 accessibilityIdentifier: "\(accessibilityIdentifierPrefix).\(start ? "start" : "end").month",
                 focus: handle(.part(.month, start: start))
             )
@@ -261,12 +261,12 @@ struct DateValueEditorForm: View {
 
     private var hintLine: some View {
         HStack(alignment: .firstTextBaseline) {
-            Text(L10n.Sources.dateLeaveEmptyHint)
+            Text(L10n.Dates.formLeaveEmptyHint)
                 .font(PVFont.body(size: PVTypeScale.micro, italic: true))
                 .foregroundStyle(PVColor.textFaint)
             Spacer()
             PVButton(
-                draft.showAdvanced ? L10n.Sources.dateHideAdvanced : L10n.Sources.dateShowAdvanced,
+                draft.showAdvanced ? L10n.Dates.formHideAdvanced : L10n.Dates.formShowAdvanced,
                 variant: .link,
                 size: .sm,
                 focus: handle(.advancedToggle)
@@ -280,24 +280,24 @@ struct DateValueEditorForm: View {
 
     private var advancedSection: some View {
         HStack(alignment: .top, spacing: Layout.gap) {
-            PVField(label: L10n.Sources.dateCalendar) {
+            PVField(label: L10n.Dates.formCalendar) {
                 PVSelect(
                     selection: $draft.calendar,
                     options: DateValueSelectOptions.calendars,
                     size: .sm,
                     menuWidth: 220,
                     fillsWidth: true,
-                    accessibilityLabel: L10n.Sources.dateCalendar,
+                    accessibilityLabel: L10n.Dates.formCalendar,
                     accessibilityIdentifier: "\(accessibilityIdentifierPrefix).calendar",
                     focus: handle(.calendar)
                 )
             }
             .frame(width: Layout.calendar)
-            PVField(label: L10n.Sources.datePhrase, hint: L10n.Sources.datePhraseHint) {
+            PVField(label: L10n.Dates.formPhrase, hint: L10n.Dates.formPhraseHint) {
                 PVInput(
                     text: $draft.phrase,
                     size: .sm,
-                    prompt: L10n.Sources.datePhrasePrompt,
+                    prompt: L10n.Dates.formPhrasePrompt,
                     focus: handle(.phrase)
                 )
                 .accessibilityIdentifier("\(accessibilityIdentifierPrefix).phrase")
@@ -434,13 +434,13 @@ extension DateValueEditorForm {
 private extension DateValueDraft.Part {
     var label: LocalizedStringResource {
         switch self {
-        case .year: L10n.Sources.dateYear
-        case .month: L10n.Sources.dateMonth
-        case .day: L10n.Sources.dateDay
-        case .hour: L10n.Sources.dateHour
-        case .minute: L10n.Sources.dateMinute
-        case .second: L10n.Sources.dateSecond
-        case .millisecond: L10n.Sources.dateMillisecond
+        case .year: L10n.Dates.formYear
+        case .month: L10n.Dates.formMonth
+        case .day: L10n.Dates.formDay
+        case .hour: L10n.Dates.formHour
+        case .minute: L10n.Dates.formMinute
+        case .second: L10n.Dates.formSecond
+        case .millisecond: L10n.Dates.formMillisecond
         }
     }
 
@@ -478,31 +478,20 @@ private struct DateSideGroup: ViewModifier {
 enum DateValueSelectOptions {
     static var calendars: [PVSelectOption] {
         [
-            PVSelectOption(value: "gregorian", label: L10n.string(L10n.Sources.dateCalendarGregorian)),
-            PVSelectOption(value: "julian", label: L10n.string(L10n.Sources.dateCalendarJulian)),
+            PVSelectOption(value: "gregorian", label: L10n.string(L10n.Dates.formCalendarGregorian)),
+            PVSelectOption(value: "julian", label: L10n.string(L10n.Dates.formCalendarJulian)),
             PVSelectOption(
                 value: "french-republican",
-                label: L10n.string(L10n.Sources.dateCalendarFrenchRepublican)
+                label: L10n.string(L10n.Dates.formCalendarFrenchRepublican)
             ),
-            PVSelectOption(value: "hebrew", label: L10n.string(L10n.Sources.dateCalendarHebrew)),
+            PVSelectOption(value: "hebrew", label: L10n.string(L10n.Dates.formCalendarHebrew)),
         ]
     }
 
-    static var months: [PVSelectOption] {
-        [
-            ("", L10n.Sources.dateMonthNone),
-            ("1", L10n.Sources.dateMonthJanuary),
-            ("2", L10n.Sources.dateMonthFebruary),
-            ("3", L10n.Sources.dateMonthMarch),
-            ("4", L10n.Sources.dateMonthApril),
-            ("5", L10n.Sources.dateMonthMay),
-            ("6", L10n.Sources.dateMonthJune),
-            ("7", L10n.Sources.dateMonthJuly),
-            ("8", L10n.Sources.dateMonthAugust),
-            ("9", L10n.Sources.dateMonthSeptember),
-            ("10", L10n.Sources.dateMonthOctober),
-            ("11", L10n.Sources.dateMonthNovember),
-            ("12", L10n.Sources.dateMonthDecember),
-        ].map { PVSelectOption(value: $0.0, label: L10n.string($0.1)) }
+    /// "—", then the 12 month names in the locale's standalone form, valued `"1"` to `"12"`.
+    static func months(locale: Locale = .autoupdatingCurrent) -> [PVSelectOption] {
+        let names = DateValueDisplay.monthNames(.standalone, locale: locale)
+        return [PVSelectOption(value: "", label: L10n.string(L10n.Dates.formMonthNone))]
+            + names.enumerated().map { PVSelectOption(value: String($0.offset + 1), label: $0.element) }
     }
 }

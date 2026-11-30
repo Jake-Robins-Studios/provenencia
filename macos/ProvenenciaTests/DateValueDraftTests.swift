@@ -124,14 +124,14 @@ struct DateValueDraftTests {
         phraseAndZone.startTZ = "America/Chicago"
         #expect(phraseAndZone.shownError(start: true) == nil)
         #expect(phraseAndZone.shownError(start: false) == nil)
-        #expect(phraseAndZone.unsavableError == L10n.string(L10n.Sources.dateUnsavableZone))
+        #expect(phraseAndZone.unsavableError == L10n.string(L10n.Dates.formUnsavableZone))
 
         var endOnly = DateValueDraft.empty()
         endOnly.setKind("range")
         endOnly.endYear = 1880
         #expect(endOnly.shownError(start: true) == nil)
         #expect(endOnly.shownError(start: false) == nil)
-        #expect(endOnly.unsavableError == L10n.string(L10n.Sources.dateUnsavableRangeStart))
+        #expect(endOnly.unsavableError == L10n.string(L10n.Dates.formUnsavableRangeStart))
 
         var blank = DateValueDraft.empty()
         #expect(blank.shownError(start: true) == nil)
@@ -150,43 +150,43 @@ struct DateValueDraftTests {
         var both = DateValueDraft.empty()
         both.setKind("range")
         both.phrase = "Spring 1880"
-        #expect(both.unsavableError == L10n.string(L10n.Sources.dateUnsavableRangeBoth))
+        #expect(both.unsavableError == L10n.string(L10n.Dates.formUnsavableRangeBoth))
 
         var startMissing = DateValueDraft.empty()
         startMissing.setKind("range")
         startMissing.endYear = 1880
-        #expect(startMissing.unsavableError == L10n.string(L10n.Sources.dateUnsavableRangeStart))
+        #expect(startMissing.unsavableError == L10n.string(L10n.Dates.formUnsavableRangeStart))
 
         var endMissing = DateValueDraft.empty()
         endMissing.setKind("range")
         endMissing.startYear = 1880
-        #expect(endMissing.unsavableError == L10n.string(L10n.Sources.dateUnsavableRangeEnd))
+        #expect(endMissing.unsavableError == L10n.string(L10n.Dates.formUnsavableRangeEnd))
 
         var zone = DateValueDraft.empty()
         zone.startTZ = "America/Chicago"
         zone.phrase = "Spring 1880"
-        #expect(zone.unsavableError == L10n.string(L10n.Sources.dateUnsavableZone))
+        #expect(zone.unsavableError == L10n.string(L10n.Dates.formUnsavableZone))
 
         var millisecond = DateValueDraft.empty()
         millisecond.startMillisecond = 5
-        #expect(millisecond.unsavableError == L10n.string(L10n.Sources.dateUnsavableMillisecond))
+        #expect(millisecond.unsavableError == L10n.string(L10n.Dates.formUnsavableMillisecond))
 
         var both2 = DateValueDraft.empty()
         both2.startMillisecond = 5
         both2.startTZ = "America/Chicago"
-        #expect(both2.unsavableError == L10n.string(L10n.Sources.dateUnsavableZoneAndMillisecond))
+        #expect(both2.unsavableError == L10n.string(L10n.Dates.formUnsavableZoneAndMillisecond))
 
         var other = DateValueDraft.empty()
         other.startYear = 1880
         other.qualifier = "nonsense"
-        #expect(other.unsavableError == L10n.string(L10n.Sources.dateUnsavableOther))
+        #expect(other.unsavableError == L10n.string(L10n.Dates.formUnsavableOther))
     }
 
     @Test func latestOnlyMessageKeepsTheBound() {
         var d = DateValueDraft.empty()
         d.setKind("range")
         d.endYear = 1880
-        #expect(d.unsavableError == L10n.string(L10n.Sources.dateUnsavableRangeStart))
+        #expect(d.unsavableError == L10n.string(L10n.Dates.formUnsavableRangeStart))
         #expect(d.unsavableError?.contains("Single") == false)
     }
 
@@ -208,7 +208,7 @@ struct DateValueDraftTests {
         #expect(d.endMonth == 5)
 
         d.endDay = 32
-        #expect(d.fieldError(.day, start: false) == L10n.string(L10n.Sources.dateDayOutOfRange))
+        #expect(d.fieldError(.day, start: false) == L10n.string(L10n.Dates.formDayOutOfRange))
 
         d.endYear = 1881
         d.endHour = 9

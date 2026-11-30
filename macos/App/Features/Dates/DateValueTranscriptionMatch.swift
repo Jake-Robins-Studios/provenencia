@@ -143,9 +143,8 @@ private struct DateValueTranscriptionScanner {
     }
 
     private var monthAlternation: String {
-        var calendar = Calendar(identifier: .gregorian)
-        calendar.locale = locale
-        let symbols = calendar.monthSymbols + calendar.shortMonthSymbols
+        let symbols = DateValueDisplay.monthNames(.full, locale: locale)
+            + DateValueDisplay.monthNames(.short, locale: locale)
         let names = Set(
             symbols.map {
                 $0.trimmingCharacters(in: .whitespaces)
@@ -159,10 +158,11 @@ private struct DateValueTranscriptionScanner {
     }
 
     private func monthNumber(_ name: String) -> Int? {
-        var calendar = Calendar(identifier: .gregorian)
-        calendar.locale = locale
         let folded = TextMatch.key(name, locale: locale)
-        let lists = [calendar.monthSymbols, calendar.shortMonthSymbols]
+        let lists = [
+            DateValueDisplay.monthNames(.full, locale: locale),
+            DateValueDisplay.monthNames(.short, locale: locale),
+        ]
         for symbols in lists {
             if let index = symbols.firstIndex(where: { symbol in
                 TextMatch.key(symbol, locale: locale) == folded
