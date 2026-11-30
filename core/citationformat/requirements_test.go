@@ -125,6 +125,28 @@ func TestMissing(t *testing.T) {
 	}
 }
 
+func TestMet(t *testing.T) {
+	a, b := meta("edition"), meta("volume")
+	unknown := values{a: {Mark: valuemark.Mark{Unknown: true}}}
+	for _, tt := range []struct {
+		name    string
+		targets []citationformat.Target
+		r       citationformat.Resolver
+		want    bool
+	}{
+		{"no target answers", []citationformat.Target{a, b}, values{}, false},
+		{"a later target answers", []citationformat.Target{a, b}, values{b: {Text: "2"}}, true},
+		{"an unknown-marked value answers", []citationformat.Target{a}, unknown, true},
+		{"no targets", nil, values{}, false},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := citationformat.Met(tt.targets, tt.r); got != tt.want {
+				t.Fatalf("Met = %v, want %v", got, tt.want)
+			}
+		})
+	}
+}
+
 func TestNeedMax(t *testing.T) {
 	const none citationformat.Need = ""
 	needs := []citationformat.Need{none, citationformat.NeedUsed, citationformat.NeedNeeded}

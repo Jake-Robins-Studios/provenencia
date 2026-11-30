@@ -38,7 +38,7 @@ const (
 	// graph.
 	ReadCitations Read = "citations"
 	// ReadCitationBoards: the Citation boards of a graph's Citations: their own
-	// and inherited metadata values.
+	// and inherited metadata values, and which of them the source list misses.
 	ReadCitationBoards Read = "citation_boards"
 	// ReadEvidenceGraphProgress: the Subject, filed and Observation counts of
 	// a graph.
@@ -46,8 +46,9 @@ const (
 	// ReadEvidenceGraphs: the graphs of a Source, with their linked Artifacts
 	// (the graph list).
 	ReadEvidenceGraphs Read = "evidence_graphs"
-	// ReadInheritedValues: what the boards below a Source inherit: moved when
-	// the Source's metadata values change.
+	// ReadInheritedValues: what the boards below a Source inherit, and which
+	// of their values the source list misses: moved when the Source's metadata
+	// values change.
 	ReadInheritedValues Read = "inherited_values"
 	// ReadPropertyTerms: the terms of a Property (the term list).
 	ReadPropertyTerms Read = "property_terms"

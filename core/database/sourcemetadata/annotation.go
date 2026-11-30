@@ -284,6 +284,11 @@ type levelNeeds struct {
 	// keyed by that head: the Source date is its one key. It is filled only
 	// for the source level.
 	builtinHeads map[citationformat.Target][]citationformat.Requirement
+	// listTargets holds the field targets the list form reads, by field id,
+	// at any chain position. It is filled only below the Source: the list
+	// entry reads the Source alone, so a value set below it is never printed
+	// there (the board flags it; see WorkspaceEntry.ListBelow).
+	listTargets map[uuid.UUID]citationformat.Target
 }
 
 // fieldAt is the id of t when it is a field, named by id, at level: one read
@@ -296,10 +301,22 @@ func fieldAt(t citationformat.Target, level vocabkey.Level) (uuid.UUID, bool) {
 	return t.Field.ID, true
 }
 
+// listFieldAt is the id of t when it is a field, named by id, that the list
+// form reads (its Level is citationformat.ListFormLevel). fieldAt keeps such a
+// target off every board but the Source's; listFieldAt is how a lower board
+// still sees it.
+func listFieldAt(t citationformat.Target) (uuid.UUID, bool) {
+	if t.Builtin != "" || t.Level != citationformat.ListFormLevel || !t.Field.ByID() {
+		return uuid.Nil, false
+	}
+	return t.Field.ID, true
+}
+
 // needsAt reads the chains of one type at one level. The first option of a chain
 // is its head and takes the chain's need; every later option that is a field at
 // level is used. A field's need is the strongest over its chains. At the source
-// level it also keeps the chains headed by the Source date.
+// level it also keeps the chains headed by the Source date. Below the Source it
+// also keeps every list-form field target, whatever its chain position.
 func needsAt(chains []citationformat.Requirement, level vocabkey.Level) levelNeeds {
 	ln := levelNeeds{
 		need:  map[uuid.UUID]citationformat.Need{},
@@ -308,8 +325,14 @@ func needsAt(chains []citationformat.Requirement, level vocabkey.Level) levelNee
 	if level == vocabkey.LevelSource {
 		ln.builtinHeads = map[citationformat.Target][]citationformat.Requirement{}
 	}
+	if level != citationformat.ListFormLevel {
+		ln.listTargets = map[uuid.UUID]citationformat.Target{}
+	}
 	for _, ch := range chains {
 		for i, t := range ch.Targets {
+			if id, ok := listFieldAt(t); ok && ln.listTargets != nil {
+				ln.listTargets[id] = t
+			}
 			id, isField := fieldAt(t, level)
 			switch {
 			case i > 0 && isField:
@@ -358,8 +381,8 @@ func (ln levelNeeds) fieldIDs() [][]byte {
 // level) reads its need from the board's level; a built-in head from the chains
 // it heads. A needed head is met elsewhere when every needed chain it heads is
 // met: its own first option answers in above (the owner's levels left out), or
-// it has a later option that answers in r (citationformat.Missing on the
-// chain's tail, built needed because Missing skips the others). The head's own
+// it has a later option that answers in r (citationformat.Met on the chain's
+// tail). The head's own
 // value at the owner is not elsewhere. The alternatives are the tails' options,
 // a field only when its row loaded.
 func annotate(ln levelNeeds, head citationformat.Target, r, above citationformat.Resolver, fields map[string]metadatafields.Field) Annotation {
@@ -385,9 +408,7 @@ func annotate(ln levelNeeds, head citationformat.Target, r, above citationformat
 			continue
 		}
 		tail := ch.Targets[1:]
-		first := citationformat.Missing([]citationformat.Requirement{{Targets: ch.Targets[:1], Need: citationformat.NeedNeeded}}, above)
-		unmet := citationformat.Missing([]citationformat.Requirement{{Targets: tail, Need: citationformat.NeedNeeded}}, r)
-		if len(first) > 0 && (len(tail) == 0 || len(unmet) > 0) {
+		if !citationformat.Met(ch.Targets[:1], above) && (len(tail) == 0 || !citationformat.Met(tail, r)) {
 			a.MetElsewhere = false
 		}
 		a.Alternatives = AppendOptions(a.Alternatives, seen, tail, fields)
