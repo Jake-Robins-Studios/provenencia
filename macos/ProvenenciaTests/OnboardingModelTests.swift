@@ -407,7 +407,8 @@ private struct ThrowingStore: GenealogyStore {
         projectDir _: String,
         userID _: String,
         sourceID _: String,
-        date _: CatalogDateValueInput?
+        date _: CatalogDateValueInput?,
+        mark _: CatalogValueMark?
     ) async throws -> (CatalogSource, CatalogWriteEffects) { throw StoreBoom.boom }
     func setSourcePublic(
         projectDir _: String,

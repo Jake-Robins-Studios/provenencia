@@ -161,6 +161,8 @@ final class FakeStore: GenealogyStore, @unchecked Sendable {
     /// `sourceScopes` and `source_holdings`. A test of a move the default does not describe scripts them.
     var moveToSourceEffects: CatalogWriteEffects?
     var credibilityBySource: [String: CatalogCredibilityAssessment] = [:]
+    /// What `getSourceWorkspace` reports as each Source's date requirement.
+    var dateRequirementBySource: [String: CatalogCitationRequirement] = [:]
     var credibilityGradesByProject: [String: [CatalogCredibilityGrade]] = [:]
     var sourceTypesByProject: [String: [CatalogSourceType]] = [:]
     var subjectTypesByProject: [String: [CatalogSubjectType]] = [:]
@@ -724,7 +726,8 @@ final class FakeStore: GenealogyStore, @unchecked Sendable {
                         ($0.id, metadataByOwner[MetadataOwner(level: .graph, id: $0.id)] ?? [])
                     },
                     uniquingKeysWith: { _, last in last }
-                )
+                ),
+                dateRequirement: dateRequirementBySource[sourceID]
             )
         }
     }
@@ -847,13 +850,14 @@ final class FakeStore: GenealogyStore, @unchecked Sendable {
         projectDir: String,
         userID _: String,
         sourceID: String,
-        date: CatalogDateValueInput?
+        date: CatalogDateValueInput?,
+        mark: CatalogValueMark?
     ) async throws -> (CatalogSource, CatalogWriteEffects) {
         return try withState {
             if let setSourceDateError { throw setSourceDateError }
             return try mutateSource(projectDir: projectDir, sourceID: sourceID) {
                 $0.date = date
-                $0.dateMark = nil
+                $0.dateMark = mark
                 $0.dateSortKey = nextSourceDateSortKey
             }
         }

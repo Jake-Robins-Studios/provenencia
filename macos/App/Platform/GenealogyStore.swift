@@ -58,6 +58,9 @@ struct CatalogSource: Sendable, Equatable, Identifiable {
     var createdAt: String = ""
     /// The mark the engine settled for `date`; nil is no mark. Held as read and sent back unchanged.
     var dateMark: CatalogValueMark? = nil
+    /// The date as a citation prints it when it has a mark ("n.d.", "[12 March 1880]"), from the engine;
+    /// empty for no mark.
+    var dateDisplayText: String = ""
 }
 
 /// A value's mark beside its text (the wire `ValueMark`): the record does not give it, or it was
@@ -1677,6 +1680,8 @@ struct CatalogSourceWorkspace: Sendable, Equatable {
     var artifactMetadata: [String: [CatalogMetadataEntry]] = [:]
     /// Each Evidence graph's metadata, keyed by graph id.
     var graphMetadata: [String: [CatalogMetadataEntry]] = [:]
+    /// What the Source's type's citations need of the date; nil for none.
+    var dateRequirement: CatalogCitationRequirement? = nil
 
     /// The rows an owner's board shows from this workspace, or nil when the
     /// workspace holds no board for that owner (another Source, an Artifact not
@@ -1832,12 +1837,14 @@ protocol GenealogyStore: Sendable {
         coverMode: String,
         primaryArtifactID: String
     ) async throws -> (CatalogSource, CatalogWriteEffects)
-    /// Set the Source's own date, or clear it with nil.
+    /// Set the Source's own date and its mark, or clear the date with nil. The engine settles `mark`
+    /// against the date; a nil mark clears a stored one.
     func setSourceDate(
         projectDir: String,
         userID: String,
         sourceID: String,
-        date: CatalogDateValueInput?
+        date: CatalogDateValueInput?,
+        mark: CatalogValueMark?
     ) async throws -> (CatalogSource, CatalogWriteEffects)
     /// Mark the Source public (`true`) or Private (`false`).
     func setSourcePublic(
