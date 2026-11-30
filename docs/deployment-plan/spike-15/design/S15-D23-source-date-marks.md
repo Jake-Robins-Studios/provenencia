@@ -118,10 +118,10 @@ The board may refine wording; the PR copies what the board shows. *(today)* mark
 | Caption, Supplied with no date yet | "Supplied when saved" *(today, the boards' caption)* |
 | Header, unknown date | "n.d." (italic, secondary) |
 | Header, supplied date | "[12 March 1880]" |
-| Header, unknown, spoken | "Published, unknown: n.d." |
-| Header, supplied, spoken | "Published, supplied: [12 March 1880]" |
+| Header, unknown, spoken | "Published date, unknown: n.d." *(the boards' spoken form)* |
+| Header, supplied, spoken | "Published date, supplied: [12 March 1880]" |
 | Header flag, hover | "Needed for this type's citations" |
-| Header "Add published date" with the flag, spoken | "Add published date, Required" |
+| Header "Add published date" with the flag, spoken | "Add published date, required for citation" *(the boards' spoken form)* |
 
 ### 2.2 What this board is not
 

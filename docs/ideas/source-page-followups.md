@@ -21,3 +21,7 @@ The Sources table reports a document shorter than its rows until they are drawn,
 ## The Add and Copy sheets flag an empty needed date
 
 The Source page header flags an undated Source whose type's citations need the date (S15-42), but the Add and Copy Source sheets' date field does not: neither sheet reads the date's requirement. `GetDraftMetadataBoardResponse.date_requirement` already answers it for a type at level `source`; the Copy sheet reads that board from S16-75, the Add sheet reads none. A sheet that reads it on open and on a type change draws `MetadataBoardMarkKind(requirement:hasValue:)` before the field, as the header does. Left out of S15-42 (user, 2026-11-30).
+
+## The Sources list and Person page read a marked date as printed
+
+After S15-42 the Source page header reads a marked date as the citation prints it ("n.d.", "[12 March 1880]"), while the Sources list and the Person page's Sources section still read an unknown date "Undated" and a supplied one without brackets (`PVPublishedDate`, `SourceDateText.line`). Every Source read already carries `Source.date_display_text`, so the rows can draw `SourceDateText.shown`. Left out of S15-42 (S15-42 review, 2026-11-30).

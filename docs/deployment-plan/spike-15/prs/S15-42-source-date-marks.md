@@ -13,7 +13,7 @@
 **Rules that bind:** `.cursor/rules/macos-client.mdc`, `.cursor/rules/swift-tests.mdc` (fixtures set `dateDisplayText`; Swift never computes it), `.cursor/rules/go-tests.mdc`
 **Context:** map scope entry [S15-42](../deployment-plan.md#s15-42--the-source-date-can-be-unknown-supplied-or-flagged); working rules "A value can be marked unknown or supplied", "Boards flag needed fields; the engine decides the rows"; the S15-41 plan's D-1 and D-8 ([`S15-41-metadata-row-marks.md`](S15-41-metadata-row-marks.md)); [`../source-provenance-date.md`](../source-provenance-date.md); [`evidence-explained-citation-map.md` § 6.10](../evidence-explained-citation-map.md)
 **Planned:** 2026-11-30 against `main` @ `b2aadc7`
-**Review:** [`S15-42-source-date-marks.review.md`](S15-42-source-date-marks.review.md)
+**Review:** [`S15-42-source-date-marks.review.md`](S15-42-source-date-marks.review.md) — Fits with changes — Not ready (blocked on the board), one round; every finding Fixed; round 2 after the board
 
 ### Implementer — read this first
 
@@ -44,14 +44,14 @@ A researcher can say that a Source's record gives no date (**No date**, cited "n
 | --- | --- | --- |
 | AC-1.1 | The date dialog on an undated Correspondence Source; Mark → No date; Save | The Source is saved with no date and `dateMark == .unknown`; the header reads "n.d." in italic with the pencil; no flag |
 | AC-1.2 | The dialog on a Source dated 1880; No date | The form empties; caption "Marked no date: the record gives none."; Clear date gone; Save sends no date and `.unknown` |
-| AC-1.3 | After No date, type Year 1881 | The caption goes and the mark is nil; Save sends 1881 with no mark |
+| AC-1.3 | After No date, type Year 1881 | The caption goes and the menu shows no mark; Save sends 1881 with the held `.unknown`, which the engine settles to a plain date |
 | AC-1.4 | The dialog opened on an unknown Source; Mark → Remove mark; Save | The Source is undated and unmarked; the header shows the flag again when the type needs the date |
 
 **US-2.** As a researcher, when I date a record from its postmark, I mark the date Supplied so that its citations print it in brackets.
 
 | AC | Given / when | Then |
 | --- | --- | --- |
-| AC-2.1 | The dialog on a Source dated 12 Mar 1880; Mark supplied; Save | Saved with `.supplied`; the header reads "[12 March 1880]" (the engine's text); VoiceOver "Published, supplied: [12 March 1880]" |
+| AC-2.1 | The dialog on a Source dated 12 Mar 1880; Mark supplied; Save | Saved with `.supplied`; the header reads "[12 March 1880]" (the engine's text); VoiceOver "Published date, supplied: [12 March 1880]" |
 | AC-2.2 | The dialog on an undated Source; Mark supplied | Year focused; caption "Supplied when saved"; Save disabled until the form holds a valid date; then Save sends the date with `.supplied` |
 | AC-2.3 | The dialog opened on a supplied Source | The date, caption "Marked supplied: the date is not on the record.", the menu's Mark supplied disabled, Remove mark offered |
 | AC-2.4 | Supplied chosen, then Clear date | The mark is nil; the clears caption alone shows |
@@ -60,8 +60,8 @@ A researcher can say that a Source's record gives no date (**No date**, cited "n
 
 | AC | Given / when | Then |
 | --- | --- | --- |
-| AC-3.1 | An undated, unmarked Source whose workspace `dateRequirement` is needed with no alternatives | A solid red `PVStatusDot` before "Add published date"; hover "Needed for this type's citations"; the button speaks "Add published date, Required" |
-| AC-3.2 | Needed with one alternative | The amber ring; spoken "…, Possibly required" |
+| AC-3.1 | An undated, unmarked Source whose workspace `dateRequirement` is needed with no alternatives | A solid red `PVStatusDot` before "Add published date"; hover "Needed for this type's citations"; the button speaks "Add published date, required for citation" |
+| AC-3.2 | Needed with one alternative | The amber ring; spoken "…, possibly required for citation" |
 | AC-3.3 | Needed and `metElsewhere`; or used; or no requirement; or dated; or unknown | No dot |
 | AC-3.4 | Change the Source's type from Book to Correspondence on the page | The workspace re-reads and the dot appears without reopening the page |
 
@@ -87,7 +87,7 @@ A researcher can say that a Source's record gives no date (**No date**, cited "n
 | --- | --- |
 | The shared date form's strings moving to `L10n.Dates` (the map's "Also") | S15-75 (user, 2026-11-30) |
 | The empty-date flag on the Add and Copy sheets' date field | [`source-page-followups.md`](../../../ideas/source-page-followups.md) (user, 2026-11-30) |
-| A marked date in the Sources list, the Person page's Sources section, or the Copy form's other reads of `SourceDateText.line` | not planned: they read "Undated" for an unknown date |
+| A marked date in the Sources list, the Person page's Sources section, or the Copy form's other reads of `SourceDateText.line` | [`source-page-followups.md`](../../../ideas/source-page-followups.md): `date_display_text` is already on every Source read |
 | A header flag refreshed by a board edit to the date's alternative field | not planned: no seeded format offers one (Edges) |
 | A citation preview | not planned (refused in this spike) |
 
@@ -105,7 +105,7 @@ A researcher can say that a Source's record gives no date (**No date**, cited "n
 | Swift workspace | `GenealogyStore.swift` `CatalogSourceWorkspace` | No `dateRequirement` |
 | Store write | `GenealogyStore.swift` `setSourceDate(projectDir:userID:sourceID:date:)`; `GoStore.setSourceDate`; `FakeStore.setSourceDate` (sets `dateMark = nil`) | Sends no mark, so every date save clears a stored mark (S15-43 D-6) |
 | Mapping | `macos/App/Platform/GoStore.swift` `mapSource`, `getSourceWorkspace`, `mapCitationRequirement` | `mapCitationRequirement` exists (S15-39) |
-| Mark kinds | `macos/App/Features/MetadataBoard/MetadataBoardMarkKind.swift` `MetadataBoardMarkKind`, `CatalogMetadataEntry.boardMarkKind` | The kind rule lives on the entry only |
+| Mark kinds | `macos/App/Features/MetadataBoard/MetadataBoardMarkKind.swift` `MetadataBoardMarkKind`, `CatalogMetadataEntry.boardMarkKind`, `dotStyle`; `L10n.Sources.metadataMarkName`, `metadataRequirementName(field:kind:)` | The kind rule lives on the entry, in a feature folder that `Platform/L10n.swift` already reaches into |
 | Requirement rule | `GenealogyStore.swift` `CatalogCitationRequirement.mark(hasValue:)` | The one mark rule |
 | Printed-text rule | `macos/App/Platform/MetadataDisplayText.swift` `MetadataDisplayText.shown(displayText:valueText:mark:)` | Engine text, else "Unknown", else the value |
 | Date text | `macos/App/Platform/SourceDateText.swift` `SourceDateText.line` | Unmarked only; an unknown Source reads as undated |
@@ -125,16 +125,16 @@ A researcher can say that a Source's record gives no date (**No date**, cited "n
 | ID | Decision | Why | Rejected |
 | --- | --- | --- | --- |
 | D-1 | The header reads a marked date from the engine: `Source.date_display_text` (19) is `citationformat.DisplayBuiltin(SourceDate, sources.CitationDate(s))` when `s.DateMark` is set, else empty (user, 2026-11-30) | S15-41 D-8: one printing rule, in Go; Swift never adds brackets | Swift brackets around `SourceDateText.line`; the header's line plus a word |
-| D-2 | `DisplayBuiltin(t Target, v Value) string` sets `v.UnknownText` from the built-in's row and calls `Display`; a target that is not a built-in calls `Display(v)` | The built-in table owns "n.d." | `UnknownText` set in `CitationDateOf` (a second home for "n.d."); "n.d." in the handler |
+| D-2 | `DisplayBuiltin(t Target, v Value) string` takes a built-in target, sets `v.UnknownText` from its row and calls `Display` | The built-in table owns "n.d." | `UnknownText` set in `CitationDateOf` (a second home for "n.d."); a fallback for field targets (no caller) |
 | D-3 | `setSourceDate` gains `mark: CatalogValueMark?` with no default; every caller passes one | One write for date and mark (S15-43 D-4); no caller can forget it | A second store method for the mark |
-| D-4 | The draft rules live in one pure Platform namespace, `SourceDateMarks` (Codebase fit); the dialog model and `SourcesModel.Draft` call it; `SourceDateEditor` draws its caption | Two hosts, one rule | The rule in the editor's `onChange` (hosts' models would not see it); a new draft type replacing `Draft.date` (churns every `draft.date` call site) |
-| D-5 | No date empties the date draft; typing a date afterwards drops `.unknown` (as `clears` drops today); Clear date sets the mark nil and shows, in the dialog as in the sheets, only while the draft is not blank; Supplied on a blank date waits and focuses Year; a sheet's Create is not disabled by a waiting Supplied (DM-4) | DM-2 – DM-4; Swift settles nothing it stores, the engine settles the save | Disabling the form while unknown |
-| D-6 | Dialog `canSave` = not saving and either a non-blank valid date, or a blank draft whose mark is not `.supplied` and that differs from the opening (`clears`, or mark ≠ `initialMark`); `isDirty` also compares the mark with `initialMark`; Save sends date nil whenever the draft is blank, and `mark` as held | A waiting Supplied cannot save an empty date in the dialog | Saving an empty supplied date (the engine drops the mark silently) |
+| D-4 | Every date-draft rule is a pure function in `SourceDateMarks` (Codebase fit): choosing a mark, clearing, the mark the draft shows, and the one caption; the dialog model and `SourcesModel.Draft` call it; `SourceDateEditor` draws the caption the host passes | Two hosts, one rule, one caption slot | The rule in the editor's `onChange`; a draft type replacing `Draft.date` (churns every `draft.date` call site) |
+| D-5 | The draft holds the mark the researcher chose and sends it; the engine settles it (working rule "(Batch 8) Swift carries the marks it reads"). No date empties the date; Clear date empties the date and drops the mark (both are the researcher's choices). A No date held under a typed date shows as no mark (`shown`), display only. Clear date shows while the draft is not blank, in the dialog as in the sheets. Supplied on a blank date focuses Year; a sheet's Create is not disabled by it (DM-4) | DM-2 – DM-4; Swift decides no mark from typed text | Dropping `.unknown` from the draft when a date is typed (a Swift copy of `valuemark.Settle`) |
+| D-6 | Dialog: `canSave` = not saving and either a non-blank valid date, or a blank draft whose `shown` mark is not `.supplied` and that differs from the opening (`clears`, or `shown` ≠ `initialMark`); `isDirty` also compares `shown` with `initialMark`; Save sends date nil whenever the draft is blank, and the held mark | A waiting Supplied cannot save an empty date in the dialog | Saving an empty supplied date (the engine drops the mark silently) |
 | D-7 | The control is `PVMenuButton` ghost `.sm`, title "Mark", `menuEdge: .leading`, leading in the Clear date row; items `PVValueMarkMenu.items(…, unknownTitle: L10n.Sources.sourceDateMarkUnknown)` | Brief inventory; S15-41 named the `unknownTitle` slot | The boards' icon-only "⋮" |
-| D-8 | The header flag is `MetadataBoardMarkKind(requirement:hasValue:)` (new init, which `boardMarkKind` then calls), drawn only for `.required` and `.possiblyRequired` | One kind rule for boards and header; the header has no legend for quiet marks | A header-only rule; Badge |
-| D-9 | "Has a value" for the date is `SourceDateText.line(date) != nil || dateMark == .unknown` (`SourceDateText.answered`); the header branches on `shown(s) != nil`, which agrees with it | Unknown answers the need (working rule) | `date != nil` |
+| D-8 | The kind rule moves to Platform: `MetadataBoardMarkKind` and `CatalogCitationRequirement.markKind(hasValue:)` *(new)* in `macos/App/Platform/MetadataBoardMarkKind.swift`; `boardMarkKind` calls it; `dotStyle` and `boardChainHint` stay in the feature file. The header draws only `.required` and `.possiblyRequired` | One kind rule for boards, header and the sheets' later flag, beside `mark(hasValue:)` | A header-only rule; Badge; renaming the kind now (churn) |
+| D-9 | "Has a value" for the date is `SourceDateText.line(date) != nil || dateMark == .unknown` (`SourceDateText.answered`), reading the stored, settled Source as boards read `has_value`; the header branches on `shown(s) != nil`, which agrees with it | Unknown answers the need (working rule) | `date != nil`; a proto bool for one Swift expression |
 | D-10 | The header's pencil shows for an answered date; the focus hand-back after the dialog uses `answered` too | An unknown date is a value to edit | — |
-| D-11 | `FakeStore.setSourceDate` stores the mark as sent; tests set `dateDisplayText` (without it an unknown date reads "Unknown", as on the boards) and `sourceDateRequirements` (keyed by Source id, read by `getSourceWorkspace`) as fixtures | `.cursor/rules/swift-tests.mdc` | Settling in the fake |
+| D-11 | `FakeStore.setSourceDate` stores the mark as sent; tests set `dateDisplayText` (without it an unknown date reads "Unknown", as on the boards) and `dateRequirementBySource` (read by `getSourceWorkspace`) as fixtures | `.cursor/rules/swift-tests.mdc` | Settling in the fake |
 
 **Rules this plan bends.** None.
 
@@ -144,24 +144,24 @@ A researcher can say that a Source's record gives no date (**No date**, cited "n
 
 | New *(this PR adds)* | Kind | Closest existing | Why not reuse or extend it |
 | --- | --- | --- | --- |
-| `citationformat.DisplayBuiltin(t Target, v Value) string` *(new)*, `render.go` | func | `Display` | Extends it: reads the row, then calls it |
+| `citationformat.DisplayBuiltin(t Target, v Value) string` *(new)*, `render.go` | func | `Display` | Extends it: reads the built-in's row, then calls it |
 | `Source.date_display_text = 19` *(new)*, `engine.proto` | proto field | `MetadataWorkspaceEntry.display_text` | Same meaning on the Source |
 | `CatalogSource.dateDisplayText: String = ""` *(new)* | field | `CatalogMetadataEntry.displayText` | — |
 | `CatalogSourceWorkspace.dateRequirement: CatalogCitationRequirement? = nil` *(new)* | field | `CatalogMetadataEntry.requirement` | — |
-| `MetadataBoardMarkKind.init?(requirement: CatalogCitationRequirement?, hasValue: Bool)` *(new)* | init | `CatalogMetadataEntry.boardMarkKind` | Its body moves here; `boardMarkKind` calls it |
-| `SourceDateMarks` *(new)*, `macos/App/Platform/SourceDateMarks.swift`: `enum Caption { case unknown, supplied, suppliedWaiting }`; `static func chosen(_ mark: CatalogValueMark?, date: DateValueDraft) -> DateValueDraft` (empty for `.unknown`, else `date`); `static func kept(_ mark: CatalogValueMark?, after date: DateValueDraft) -> CatalogValueMark?` (nil for `.unknown` with a non-blank date); `static func caption(mark: CatalogValueMark?, date: DateValueDraft) -> Caption?` | enum | `SourceDateText` (read-only text) | Draft rules, not display |
-| `SourceDateText.answered(_ s: CatalogSource) -> Bool`, `shown(_ s: CatalogSource) -> String?` (`MetadataDisplayText.shown` over `dateDisplayText`, `line(s.date) ?? ""`, `dateMark`; nil when empty), `spokenHeader(_ s: CatalogSource) -> String?` *(new)* | funcs | `SourceDateText.line`, `MetadataDisplayText` | Extends the one date-text home |
+| `macos/App/Platform/MetadataBoardMarkKind.swift` *(new)*: the enum moved, and `CatalogCitationRequirement.markKind(hasValue:) -> MetadataBoardMarkKind?` *(new)* | func | `CatalogMetadataEntry.boardMarkKind` | Its body moves here; `boardMarkKind` calls it |
+| `SourceDateMarks` *(new)*, `macos/App/Platform/SourceDateMarks.swift`: `enum Caption { case clears, unknown, supplied, suppliedWaiting }`; `static func choose(_ chosen: CatalogValueMark?, date: inout DateValueDraft, mark: inout CatalogValueMark?)` (`.unknown` also empties the date); `static func clear(date: inout DateValueDraft, mark: inout CatalogValueMark?)`; `static func shown(mark: CatalogValueMark?, date: DateValueDraft) -> CatalogValueMark?` (nil for `.unknown` over a non-blank date); `static func caption(mark: CatalogValueMark?, date: DateValueDraft, clears: Bool) -> Caption?` | enum | `SourceDateText` (read-only text) | Draft rules, not display |
+| `SourceDateText.answered(_ s: CatalogSource) -> Bool`, `shown(_ s: CatalogSource) -> String?` (`MetadataDisplayText.shown` over `dateDisplayText`, `line(s.date) ?? ""`, `dateMark`; nil when empty), `spokenHeader(_ s: CatalogSource) -> String?` *(new)*; `MetadataDisplayText.spoken(field:displayText:valueText:mark:)` *(new overload; the entry form calls it)* | funcs | `SourceDateText.line`, `MetadataDisplayText.spoken(field:entry:)` | Extends the one date-text home and the one spoken rule |
 | `PVValueMarkMenu.items(…, unknownTitle: LocalizedStringResource = L10n.ValueMark.unknown, …)` *(new param)* | param | — | S15-41's named slot |
 | `SourceDateEditor` params `mark: CatalogValueMark?`, `onChooseMark: (@MainActor (CatalogValueMark?) -> Void)?`, `markFocus: PVFieldFocus?` *(new)* | params | `onClear`, `clearFocus` | Same shape |
 | `SourceDateFormModel.mark`, `initialMark`, `chooseMark(_:)` *(new)*; `init(context:initial:initialMark:)` | members | `clears`, `clear()` | — |
-| `SourcesModel.Draft.chooseDateMark(_:)` *(new)*; `date` gains `didSet` calling `SourceDateMarks.kept` | members | — | — |
+| `SourcesModel.Draft.chooseDateMark(_:)`, `clearDate()` *(new)*, each calling `SourceDateMarks` | members | `SourceFields.clearDate()` | The rule leaves the view; the view only claims focus |
 | `SourceIdentitySection.dateFlag: MetadataBoardMarkKind?` *(new)* | computed | `typeLabel` | Reads workspace and source |
-| `FakeStore.sourceDateRequirements: [String: CatalogCitationRequirement]` *(new)* | test seam | `setSourceDateError` | — |
+| `FakeStore.dateRequirementBySource: [String: CatalogCitationRequirement]` *(new)* | test seam | `notesBySource`, `credibilityBySource` | Same pattern |
 | `macos/ProvenenciaTests/SourceDateMarksTests.swift` *(new)* | tests | `MetadataDisplayTextTests.swift` | New type |
 
-**Builds on.** S15-41's `PVValueMarkMenu` and `PVMenuButton`; S15-39's `mapCitationRequirement`, `PVStatusDot` and `MetadataBoardMarkKind`; `MetadataDisplayText.shown`.
-**Deletes.** `SourcesModel.Draft.dateMark`'s comment "Swift never edits it" (rewritten). `CatalogMetadataEntry.boardMarkKind`'s switch body (moved to the init). Nothing else becomes dead.
-**Next adds.** The sheets' flag reads `GetDraftMetadataBoardResponse.date_requirement` and calls `MetadataBoardMarkKind(requirement:hasValue:)`; S15-44's locator page marks can reuse `SourceDateMarks`' shape; S15-75 moves the form's strings without touching this PR's `sourceDate*` keys.
+**Builds on.** S15-41's `PVValueMarkMenu` and `PVMenuButton`; S15-39's `mapCitationRequirement`, `PVStatusDot`, `MetadataBoardMarkKind` and `metadataRequirementName`; `MetadataDisplayText` and `metadataMarkedValueAccessibility`.
+**Deletes.** `SourcesModel.Draft.dateMark`'s comment "Swift never edits it" (rewritten). `CatalogMetadataEntry.boardMarkKind`'s switch body (moved). The body of `SourceFields.clearDate()` but its focus claim. The dialog's own clears `PVCallout` in `SourceDateForm` (the editor draws `Caption.clears`). Nothing else becomes dead.
+**Next adds.** The sheets' flag reads `GetDraftMetadataBoardResponse.date_requirement` and calls `markKind(hasValue:)`; the Sources list can read `SourceDateText.shown`; S15-75 moves the form's strings without touching this PR's `sourceDate*` keys.
 
 ### Reach
 
@@ -203,11 +203,11 @@ None — S15-43 added the columns.
 | --- | --- | --- | --- |
 | Mark control | `PVMenuButton` | `SourceDateEditor` | D-7; identifier `<prefix>.mark` on the editor's prefix (`sources.page.sourceDate.mark`, `sources.add.date.mark`); no focus handle in the dialog (the key loop reaches it); after a choice focus returns to it as `PVMenuButton` does; items `<prefix>.valueMark.unknown`, `.supplied`, `.remove`; spoken label `L10n.Sources.sourceDateMarkLabel` via `.accessibilityLabel` |
 | Clear date row | `HStack` | `SourceDateEditor` | Drawn while `onChooseMark` or `onClear` is set: Mark leading, `Spacer`, Clear date trailing |
-| Mark caption | `PVCallout(compact: true, announces: true)` | `SourceDateEditor`, under the row | From `SourceDateMarks.caption`; identifier `<prefix>.markCaption`. The dialog's clears caption stays in `SourceDateForm`; `clears` makes the mark nil, so one shows |
+| Mark caption | `PVCallout(compact: true, announces: true)` | `SourceDateEditor`, under the row | `caption:` *(new param)* the host passes from `SourceDateMarks.caption` (the dialog with `clears`, the sheets with `false`); identifier `<prefix>.caption`; the dialog's `sources.page.sourceDate.clearsCaption` identifier is kept for `.clears` |
 | Waiting focus | `yearFocus?.focus()` | `SourceDateEditor` | After Supplied on a blank date |
-| Header date | `Text` | `SourcePageIdentityHeader.sourceDate` | `SourceDateText.shown`; `PVColor.textSecondary` as today, italic for `.unknown`; the label `spokenHeader` |
-| Header flag | `PVStatusDot` 20pt square | before the Add button | `.help(sourceDateNeededHelp)`, `accessibilityHidden`; the button's label `sourceDateAddFlagged(mark:)` with `L10n.Sources.metadataMarkName(kind)` |
-| Sheets | `SourceFields` | Tab `order`: `.description, .date, .dateMark` then `.clearDate` when there is a date | `onChooseMark: { draft.chooseDateMark($0) }`; `clearDate()` sets `draft.dateMark = nil` |
+| Header date | `Text` | `SourcePageIdentityHeader.sourceDate` | `SourceDateText.shown`; `PVColor.textSecondary` as today, italic for `.unknown`; the label `spokenHeader` = `metadataMarkedValueAccessibility(field: L10n.string(sourceDateDialogTitle), …)` ("Published date, unknown: n.d.") for a marked date, else today's |
+| Header flag | `PVStatusDot` 20pt square | before the Add button | `.help(sourceDateNeededHelp)`, `accessibilityHidden`; the button's label `metadataRequirementName(field: L10n.string(sourceDateAdd), kind:)` ("Add published date, required for citation") |
+| Sheets | `SourceFields` | Tab `order`: `.description, .date, .dateMark` then `.clearDate` when there is a date | `onChooseMark: { draft.chooseDateMark($0) }`; `clearDate()` calls `draft.clearDate()` and claims `.date` |
 
 States: the dialog's refused save keeps the mark; a deleted Source closes it as today. Accessibility: § 2.1 of the brief.
 
@@ -223,10 +223,8 @@ New, in `L10n.Sources` (the date's own copy), `Localizable.xcstrings` too:
 | `sources.page.sourceDate.unknownCaption` | `sourceDateUnknownCaption` | "Marked no date: the record gives none." |
 | `sources.page.sourceDate.suppliedCaption` | `sourceDateSuppliedCaption` | "Marked supplied: the date is not on the record." |
 | `sources.page.sourceDate.neededHelp` | `sourceDateNeededHelp` | "Needed for this type's citations" |
-| `sources.page.sourceDate.addFlagged` | `sourceDateAddFlagged(mark:)` | "Add published date, %@" |
-| `sources.page.sourceDate.unknownAccessibility`, `.suppliedAccessibility` | `sourceDateMarkedAccessibility(mark:value:)` | "Published, unknown: %@", "Published, supplied: %@" |
 
-Reused: `L10n.ValueMark.supplied`, `.remove`; `L10n.Sources.metadataSuppliedWaiting` ("Supplied when saved"); `metadataMarkName`. The board's copy wins where it differs.
+Reused: `L10n.ValueMark.supplied`, `.remove`; `L10n.Sources.metadataSuppliedWaiting` ("Supplied when saved"); `metadataMarkedValueAccessibility(field:mark:value:)`; `metadataRequirementName(field:kind:)`; `sourceDateDialogTitle`, `sourceDateAdd`, `sourceDateClearsCaption`. The board's copy wins where it differs.
 
 ## 7. Steps
 
@@ -241,7 +239,7 @@ Do: D-3, D-11.
 Check: `xcodebuild test -project macos/Provenencia.xcodeproj -scheme Provenencia -destination 'platform=macOS' -only-testing:ProvenenciaTests/SourcePageModelTests` passes.
 
 **STEP-3 — The rules and their copy.**
-Files: `L10n.swift`, `Localizable.xcstrings` (Strings), `Platform/SourceDateMarks.swift` *(new)*, `Platform/SourceDateText.swift`, `Features/MetadataBoard/MetadataBoardMarkKind.swift`, `ProvenenciaTests/SourceDateMarksTests.swift` *(new)*, `MetadataRequirementMappingTests.swift`.
+Files: `L10n.swift`, `Localizable.xcstrings` (Strings), `Platform/SourceDateMarks.swift` *(new)*, `Platform/SourceDateText.swift`, `Platform/MetadataDisplayText.swift`, `Platform/MetadataBoardMarkKind.swift` *(new)*, `Features/MetadataBoard/MetadataBoardMarkKind.swift`, `ProvenenciaTests/SourceDateMarksTests.swift` *(new)*, `MetadataRequirementMappingTests.swift`.
 Do: Strings; D-4, D-8, D-9; T-3, T-4, T-5. Skill: `add-localized-string`.
 Check: those suites pass.
 
@@ -275,7 +273,7 @@ Files: `VERSION`, `core/version.go`, `MARKETING_VERSION` in `macos/Provenencia.x
 Check: `scripts/check-pr.sh` prints `check-pr: PASS`.
 
 **STEP-10 — Docs**
-Files: `docs/deployment-plan/spike-15/completed.md`, `deployment-plan.md` (map row), this plan (status), `design/S15-D23-source-date-marks.md` → `design/archive/`, `design/README.md`.
+Files: `docs/deployment-plan/spike-15/completed.md`, `deployment-plan.md` (map row), this plan (status), `design/S15-D23-source-date-marks.md` → `design/archive/`, `design/README.md`, `.agents/skills/add-date-value/SKILL.md` (the dialog and sheets set the mark), `macos/App/DesignSystem/README.md` (ValueMark row: `unknownTitle`).
 Do: per the Definition of done.
 Check: `python3 scripts/check-plan-docs.py` on the changed docs reports no errors.
 
@@ -285,14 +283,14 @@ Commits: one per behavior. The subject is one full imperative sentence that says
 
 | ID | Layer | File · test | Case: input → expected | Covers |
 | --- | --- | --- | --- | --- |
-| T-1 | Go | `core/citationformat/render_test.go` `TestDisplayBuiltin` *(new)* | `SourceDate` + 12 Mar 1880 supplied → "[12 March 1880]"; `SourceDate` unknown → "n.d."; `SourceTitle` unknown → ""; a field target unknown with `UnknownText` "n.p." → "n.p." | D-2 |
+| T-1 | Go | `core/citationformat/render_test.go` `TestDisplayBuiltin` *(new)* | `SourceDate` + 12 Mar 1880 supplied → "[12 March 1880]"; `SourceDate` unknown → "n.d."; `SourceTitle` unknown → "" | D-2 |
 | T-2 | Go | `api/ffi/handlers/sources_test.go` `TestSetSourceDate` subtests *(new)* | supplied 1880-03-12 → `DateDisplayText` "[12 March 1880]"; unknown, no date → "n.d."; plain date → ""; supplied with no date → no mark, "" | D-1, AC-1.1, AC-2.1 |
-| T-3 | Swift | `SourceDateMarksTests` `chosenAndKept` *(new)* | `chosen(.unknown, 1880)` → blank; `chosen(.supplied, 1880)` → 1880; `kept(.unknown, after: 1881)` → nil; `kept(.supplied, after: blank)` → `.supplied` | D-4, D-5, AC-1.3 |
-| T-4 | Swift | `SourceDateMarksTests` `captions` *(new)* | unknown/blank → `.unknown`; supplied/1880 → `.supplied`; supplied/blank → `.suppliedWaiting`; nil → nil | D-5, AC-1.2 |
-| T-5 | Swift | `SourceDateMarksTests` `headerText` *(new)*; `MetadataRequirementMappingTests` | `shown` with `dateDisplayText` "n.d." and `.unknown` → "n.d."; `answered` for unknown → true; `spokenHeader` supplied → "Published, supplied: [12 March 1880]"; `MetadataBoardMarkKind(requirement:hasValue:)` equals `boardMarkKind` for every existing case | D-8, D-9, AC-2.1 |
+| T-3 | Swift | `SourceDateMarksTests` `chooseClearShown` *(new)* | `choose(.unknown)` on 1880 → blank, `.unknown`; `choose(.supplied)` on 1880 → 1880, `.supplied`; `clear` → blank, nil; `shown(.unknown, 1881)` → nil, `shown(.supplied, blank)` → `.supplied` | D-4, D-5, AC-1.3 |
+| T-4 | Swift | `SourceDateMarksTests` `captions` *(new)* | clears → `.clears`; unknown/blank → `.unknown`; supplied/1880 → `.supplied`; supplied/blank → `.suppliedWaiting`; unknown/1881 → nil; nil → nil | D-5, AC-1.2 |
+| T-5 | Swift | `SourceDateMarksTests` `headerText` *(new)*; `MetadataRequirementMappingTests` | `shown` with `dateDisplayText` "n.d." and `.unknown` → "n.d."; `answered` for unknown → true; `spokenHeader` supplied → "Published date, supplied: [12 March 1880]"; `markKind(hasValue:)` equals `boardMarkKind` for every existing case | D-8, D-9, AC-2.1 |
 | T-6 | Swift | `PVValueMarkMenuTests` `unknownTitleNamesTheItem` *(new)* | `unknownTitle: sourceDateMarkUnknown` → first title "No date" | D-7 |
 | T-7 | Swift | `SourcePageModelTests` `dateFormMarks` *(new)* | AC-1.1, AC-1.2, AC-1.3, AC-1.4, AC-2.2, AC-2.3, AC-2.4 on the fake: the store's Source after each save; `canSave`/`isDirty` per D-6 | AC-1.1, AC-1.2, AC-1.4, AC-2.2, AC-2.3, AC-2.4, D-6 |
-| T-8 | Swift | `SourcesModelTests` `draftDateMark` *(new)* | `chooseDateMark(.unknown)` on 1880 → blank, `.unknown`; then Year 1881 → nil; `sent.dateMark` | AC-4.1 |
+| T-8 | Swift | `SourcesModelTests` `draftDateMark` *(new)* | `chooseDateMark(.unknown)` on 1880 → blank, `.unknown`; then Year 1881 → `sent.dateMark == .unknown` (held; the engine settles); `clearDate()` → nil | AC-4.1, D-5 |
 | T-9 | Swift | `SourceCopyModelTests` `copyKeepsUnknownDate` *(new)* | original `.unknown` → draft blank, `.unknown`; copy sends it | AC-4.2 |
 | T-10 | Swift | `SourcePageModelTests` `dateFlagFollowsRequirement` *(new)* | needed/no alternatives/undated → `.required`; one alternative → `.possiblyRequired`; `metElsewhere`, used, nil, dated, unknown → nil; the fake's requirement changed, then `saveType()` to another type → the re-read workspace's flag | AC-3.1, AC-3.2, AC-3.3, AC-3.4 |
 
@@ -313,13 +311,13 @@ Must stay green: everything `scripts/check-pr.sh` runs. Most likely to break: `M
 - [ ] This plan: Status → Landed in #N (date); a Landed note lists every difference from the plan
 - [ ] deployment-plan.md: map row status; completed.md: one short paragraph of what shipped
 - [ ] Brief moved to design/archive/ and design/README.md updated
-- [ ] Domain doc: `docs/deployment-plan/spike-15/source-provenance-date.md` says the date can be marked in the dialog and both sheets
+- [ ] Domain doc: `docs/deployment-plan/spike-15/source-provenance-date.md` says the date can be marked in the dialog and both sheets; `add-date-value` and `macos/App/DesignSystem/README.md` updated; `rg "goes back unchanged|never edits it"` across `.agents/`, `.cursor/rules/`, `docs/` finds no stale Source-date line
 - [ ] PR description: what shipped, AC evidence, deviations, manual check
 ```
 
 ## 10. Manual check
 
-1. A Correspondence Source, undated: the header shows the red dot before "Add published date"; hover reads "Needed for this type's citations". (AC-3.1)
+1. A Correspondence Source, undated: the header shows the red dot before "Add published date"; hover reads "Needed for this type's citations"; VoiceOver reads "Add published date, required for citation". (AC-3.1)
 2. Open the dialog, type 12 Mar 1880, Mark → Mark supplied, Save: the header reads "[12 March 1880]". Make a Citation on it and open the provenance sheet: it cites "[12 March 1880]". (AC-2.1, bar 11)
 3. Reopen, Mark → No date, Save: the header reads "n.d." in italic, no dot; the citation prints "n.d.". (AC-1.1, AC-1.2)
 4. Reopen, Remove mark, Save: the dot is back. (AC-1.4)
