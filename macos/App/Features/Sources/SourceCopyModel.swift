@@ -93,7 +93,6 @@ final class SourceCopyModel {
         self.prefill = prefill
         choices = prefill
         fieldsKey = .metadataFieldsList(project: session.projectKey)
-        let _: QueryHandle<[CatalogMetadataField]> = session.query(fieldsKey)
         annotator = store.draftBoardAnnotator(
             projectDir: session.projectKey.projectDir,
             level: .source,
@@ -196,6 +195,8 @@ final class SourceCopyModel {
         boardTask?.cancel()
         phase = .opening
         guard let annotator else { return }
+        // Warmed on every opening: `readyValue` starts no load, and a failed list is read again here.
+        let _: QueryHandle<[CatalogMetadataField]> = session.query(fieldsKey)
         boardTask = Task { @MainActor [weak self] in
             do {
                 let rows = try await annotator(nil)

@@ -411,6 +411,12 @@ struct SourceCopyModelTests {
         let (failed, _) = makeModel(store: failing)
         await failed.boardTask?.value
         if case .failed = failed.phase {} else { Issue.record("phase \(failed.phase), want failed") }
+
+        // Read again after the fields list failed warms the list again.
+        failing.listMetadataFieldsError = nil
+        failed.readBoardAgain()
+        await failed.boardTask?.value
+        #expect(failed.boardLoadState == .ready)
     }
 
     /// T-11: loading and failure show in the board's place and block Copy; Read again reads again.
