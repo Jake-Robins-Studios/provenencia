@@ -1384,7 +1384,7 @@ func TestDelete(t *testing.T) {
 			t.Fatal(err)
 		}
 		line, _, err := writes.Run(f.c, writes.Op{Action: "create_metadata_field", UserID: userID}, func(tx *database.Tx) (metadatafields.Field, []rowchange.Change, error) {
-			return metadatafields.Create(tx, "Line", metadatafields.DataTypeText, "")
+			return metadatafields.Create(tx, "Line", metadatafields.DataTypeText, "", "")
 		})
 		if err != nil {
 			t.Fatal(err)

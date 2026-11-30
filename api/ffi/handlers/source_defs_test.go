@@ -142,6 +142,24 @@ func TestCreateMetadataFieldMintsKeyFromLabel(t *testing.T) {
 			},
 		},
 		{
+			name: "stores the unknown text",
+			reqFn: func(t *testing.T) proto.Message {
+				dir, userID, _ := sourceFixture(t)
+				return &engine.CreateMetadataFieldRequest{
+					ProjectDir: dir, UserId: userID, Label: "Census district", DataType: "text", UnknownText: "not stated",
+				}
+			},
+			after: func(t *testing.T, out []byte, _ proto.Message) {
+				var resp engine.CreateMetadataFieldResponse
+				if err := proto.Unmarshal(out, &resp); err != nil {
+					t.Fatal(err)
+				}
+				if resp.Field.GetUnknownText() != "not stated" {
+					t.Fatalf("unknown_text %q, want not stated", resp.Field.GetUnknownText())
+				}
+			},
+		},
+		{
 			name: "rejects unslugifiable label",
 			reqFn: func(t *testing.T) proto.Message {
 				dir, userID, _ := sourceFixture(t)
@@ -196,14 +214,14 @@ func TestUpdateMetadataField(t *testing.T) {
 			},
 		},
 		{
-			name: "the unknown text is set, kept when absent, and cleared when empty",
+			name: "the unknown text is set and cleared when empty",
 			reqFn: func(t *testing.T) proto.Message {
 				dir, userID, _ := sourceFixture(t)
 				var created engine.CreateMetadataFieldResponse
 				mustRPC(t, CreateMetadataField, &engine.CreateMetadataFieldRequest{
 					ProjectDir: dir, UserId: userID, Label: "Place", DataType: "text",
 				}, &created)
-				update := func(unknownText *string) *engine.MetadataField {
+				update := func(unknownText string) *engine.MetadataField {
 					t.Helper()
 					var out engine.UpdateMetadataFieldResponse
 					mustRPC(t, UpdateMetadataField, &engine.UpdateMetadataFieldRequest{
@@ -212,15 +230,12 @@ func TestUpdateMetadataField(t *testing.T) {
 					}, &out)
 					return out.GetField()
 				}
-				if got := update(proto.String("n.p.")).GetUnknownText(); got != "n.p." {
+				if got := update("n.p.").GetUnknownText(); got != "n.p." {
 					t.Fatalf("set: unknown_text %q", got)
-				}
-				if got := update(nil).GetUnknownText(); got != "n.p." {
-					t.Fatalf("absent: unknown_text %q, want it kept", got)
 				}
 				return &engine.UpdateMetadataFieldRequest{
 					ProjectDir: dir, UserId: userID, FieldId: created.Field.GetId(),
-					Label: "Place", DataType: "text", UnknownText: proto.String(""),
+					Label: "Place", DataType: "text", UnknownText: "",
 				}
 			},
 			after: func(t *testing.T, out []byte, _ proto.Message) {

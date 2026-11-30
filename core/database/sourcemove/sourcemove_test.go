@@ -366,7 +366,7 @@ func (w *world) cited() citedBundle {
 	w.Cite(b.a1, b.subjects[0], observations.Input{PropertyID: w.Prop("name").ID, Name: namevaluetest.Western("Ada")})
 	evidencelayertest.Must(w.T, dbtest.MustDB(w.T, w.C).QueryRow(`SELECT id FROM citations WHERE artifact_id = ?`, b.a1.ID).Scan(&b.cit))
 	line, _, err := writes.Run(w.C, writes.Op{Action: "create_metadata_field", UserID: userID}, func(tx *database.Tx) (metadatafields.Field, []rowchange.Change, error) {
-		return metadatafields.Create(tx, "Line", metadatafields.DataTypeText, "")
+		return metadatafields.Create(tx, "Line", metadatafields.DataTypeText, "", "")
 	})
 	evidencelayertest.Must(w.T, err)
 	w.Run("set_metadata", func(tx *database.Tx) ([]rowchange.Change, error) {

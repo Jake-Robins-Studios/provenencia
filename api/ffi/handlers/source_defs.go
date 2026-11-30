@@ -387,7 +387,7 @@ func CreateMetadataField(in []byte) ([]byte, error) {
 	err := withProjectCatalog(req.GetProjectDir(), func(c *database.Catalog) error {
 		got, wrote, err := writes.Run(c, writes.Op{Action: "create_metadata_field"},
 			func(tx *database.Tx) (metadatafields.Field, []rowchange.Change, error) {
-				return metadatafields.Create(tx, req.GetLabel(), req.GetDataType(), req.GetDescription())
+				return metadatafields.Create(tx, req.GetLabel(), req.GetDataType(), req.GetDescription(), req.GetUnknownText())
 			})
 		if err != nil {
 			return err
@@ -417,7 +417,7 @@ func UpdateMetadataField(in []byte) ([]byte, error) {
 	err = withProjectCatalog(req.GetProjectDir(), func(c *database.Catalog) error {
 		got, wrote, err := writes.Run(c, writes.Op{Action: "update_metadata_field"},
 			func(tx *database.Tx) (metadatafields.Field, []rowchange.Change, error) {
-				return metadatafields.Update(tx, fieldID, req.GetLabel(), req.GetDataType(), req.GetDescription(), req.UnknownText)
+				return metadatafields.Update(tx, fieldID, req.GetLabel(), req.GetDataType(), req.GetDescription(), req.GetUnknownText())
 			})
 		if err != nil {
 			return err

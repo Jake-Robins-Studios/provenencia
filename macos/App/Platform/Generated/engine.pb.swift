@@ -4261,6 +4261,8 @@ public nonisolated struct Provenencia_Engine_V1_CreateMetadataFieldRequest: Send
 
   public var description_p: String = String()
 
+  public var unknownText: String = String()
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
@@ -4313,21 +4315,12 @@ public nonisolated struct Provenencia_Engine_V1_UpdateMetadataFieldRequest: Send
 
   public var description_p: String = String()
 
-  /// absent keeps the stored text; "" clears it
-  public var unknownText: String {
-    get {_unknownText ?? String()}
-    set {_unknownText = newValue}
-  }
-  /// Returns true if `unknownText` has been explicitly set.
-  public var hasUnknownText: Bool {self._unknownText != nil}
-  /// Clears the value of `unknownText`. Subsequent reads from it will return its default value.
-  public mutating func clearUnknownText() {self._unknownText = nil}
+  /// "" clears it
+  public var unknownText: String = String()
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
-
-  fileprivate var _unknownText: String? = nil
 }
 
 public nonisolated struct Provenencia_Engine_V1_UpdateMetadataFieldResponse: @unchecked Sendable {
@@ -15890,7 +15883,7 @@ nonisolated extension Provenencia_Engine_V1_ListMetadataFieldsResponse: SwiftPro
 
 nonisolated extension Provenencia_Engine_V1_CreateMetadataFieldRequest: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".CreateMetadataFieldRequest"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}project_dir\0\u{3}user_id\0\u{2}\u{2}label\0\u{3}data_type\0\u{1}description\0\u{b}key\0\u{c}\u{3}\u{1}")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}project_dir\0\u{3}user_id\0\u{2}\u{2}label\0\u{3}data_type\0\u{1}description\0\u{3}unknown_text\0\u{b}key\0\u{c}\u{3}\u{1}")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -15903,6 +15896,7 @@ nonisolated extension Provenencia_Engine_V1_CreateMetadataFieldRequest: SwiftPro
       case 4: try { try decoder.decodeSingularStringField(value: &self.label) }()
       case 5: try { try decoder.decodeSingularStringField(value: &self.dataType) }()
       case 6: try { try decoder.decodeSingularStringField(value: &self.description_p) }()
+      case 7: try { try decoder.decodeSingularStringField(value: &self.unknownText) }()
       default: break
       }
     }
@@ -15924,6 +15918,9 @@ nonisolated extension Provenencia_Engine_V1_CreateMetadataFieldRequest: SwiftPro
     if !self.description_p.isEmpty {
       try visitor.visitSingularStringField(value: self.description_p, fieldNumber: 6)
     }
+    if !self.unknownText.isEmpty {
+      try visitor.visitSingularStringField(value: self.unknownText, fieldNumber: 7)
+    }
     try unknownFields.traverse(visitor: &visitor)
   }
 
@@ -15933,6 +15930,7 @@ nonisolated extension Provenencia_Engine_V1_CreateMetadataFieldRequest: SwiftPro
     if lhs.label != rhs.label {return false}
     if lhs.dataType != rhs.dataType {return false}
     if lhs.description_p != rhs.description_p {return false}
+    if lhs.unknownText != rhs.unknownText {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }
@@ -16031,17 +16029,13 @@ nonisolated extension Provenencia_Engine_V1_UpdateMetadataFieldRequest: SwiftPro
       case 4: try { try decoder.decodeSingularStringField(value: &self.label) }()
       case 5: try { try decoder.decodeSingularStringField(value: &self.dataType) }()
       case 6: try { try decoder.decodeSingularStringField(value: &self.description_p) }()
-      case 7: try { try decoder.decodeSingularStringField(value: &self._unknownText) }()
+      case 7: try { try decoder.decodeSingularStringField(value: &self.unknownText) }()
       default: break
       }
     }
   }
 
   public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
-    // The use of inline closures is to circumvent an issue where the compiler
-    // allocates stack space for every if/case branch local when no optimizations
-    // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
-    // https://github.com/apple/swift-protobuf/issues/1182
     if !self.projectDir.isEmpty {
       try visitor.visitSingularStringField(value: self.projectDir, fieldNumber: 1)
     }
@@ -16060,9 +16054,9 @@ nonisolated extension Provenencia_Engine_V1_UpdateMetadataFieldRequest: SwiftPro
     if !self.description_p.isEmpty {
       try visitor.visitSingularStringField(value: self.description_p, fieldNumber: 6)
     }
-    try { if let v = self._unknownText {
-      try visitor.visitSingularStringField(value: v, fieldNumber: 7)
-    } }()
+    if !self.unknownText.isEmpty {
+      try visitor.visitSingularStringField(value: self.unknownText, fieldNumber: 7)
+    }
     try unknownFields.traverse(visitor: &visitor)
   }
 
@@ -16073,7 +16067,7 @@ nonisolated extension Provenencia_Engine_V1_UpdateMetadataFieldRequest: SwiftPro
     if lhs.label != rhs.label {return false}
     if lhs.dataType != rhs.dataType {return false}
     if lhs.description_p != rhs.description_p {return false}
-    if lhs._unknownText != rhs._unknownText {return false}
+    if lhs.unknownText != rhs.unknownText {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

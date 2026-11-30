@@ -193,7 +193,7 @@ func TestMetadataValuesNameCitationGraphs(t *testing.T) {
 		t.Fatal(err)
 	}
 	citationID := only(changes, "citation")[0].EntityID
-	field, _, err := metadatafields.Create(tx, "Page", metadatafields.DataTypeText, "")
+	field, _, err := metadatafields.Create(tx, "Page", metadatafields.DataTypeText, "", "")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -257,7 +257,7 @@ func TestCitationLayoutNamesCitationGraph(t *testing.T) {
 		t.Fatal(err)
 	}
 	citationID := only(changes, "citation")[0].EntityID
-	field, _, err := metadatafields.Create(tx, "Page", metadatafields.DataTypeText, "")
+	field, _, err := metadatafields.Create(tx, "Page", metadatafields.DataTypeText, "", "")
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -218,7 +218,7 @@ func TestEvidenceGraphsResolve(t *testing.T) {
 	sameIDs("citation", resolve("citation", only(citChanges, "citation")).EvidenceGraphs, jones.ID)
 	// A Citation's value names the graphs of its Observations, and none for a
 	// Citation with no Observation.
-	provider, _, err := metadatafields.Create(tx, "Provider", metadatafields.DataTypeText, "")
+	provider, _, err := metadatafields.Create(tx, "Provider", metadatafields.DataTypeText, "", "")
 	if err != nil {
 		t.Fatal(err)
 	}

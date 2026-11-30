@@ -212,7 +212,7 @@ func TestMetadataValueMarks(t *testing.T) {
 		mustRPC(t, UpdateMetadataField, &engine.UpdateMetadataFieldRequest{
 			ProjectDir: m.dir, UserId: m.userID, FieldId: m.suggested,
 			Label: entry.GetField().GetLabel(), DataType: entry.GetField().GetDataType(),
-			UnknownText: proto.String("n.p."),
+			UnknownText: "n.p.",
 		}, &engine.UpdateMetadataFieldResponse{})
 		if got := put(m.suggested, "", &engine.ValueMark{Unknown: true}); got.GetDisplayText() != "n.p." {
 			t.Errorf("unknown: display_text = %q, want n.p.", got.GetDisplayText())
@@ -230,7 +230,7 @@ func TestMetadataValueMarks(t *testing.T) {
 		mustRPC(t, UpdateMetadataField, &engine.UpdateMetadataFieldRequest{
 			ProjectDir: m.dir, UserId: m.userID, FieldId: m.suggested,
 			Label: entry.GetField().GetLabel(), DataType: entry.GetField().GetDataType(),
-			UnknownText: proto.String("n.p."),
+			UnknownText: "n.p.",
 		}, &engine.UpdateMetadataFieldResponse{})
 		got, err := set(&engine.SetMetadataRequest{Mark: &engine.ValueMark{Unknown: true}})
 		if err != nil || got.GetField().GetUnknownText() != "n.p." {

@@ -255,7 +255,7 @@ func (s scopeSeed) handleRevision(t *testing.T, id []byte) int64 {
 func (s scopeSeed) setMetadata(t *testing.T, owner sourcemetadata.Owner) {
 	t.Helper()
 	field, err := writes.Call(s.c, writes.Op{Action: "create_metadata_field", UserID: scopeUserID}, func(tx *database.Tx) (metadatafields.Field, []rowchange.Change, error) {
-		return metadatafields.Create(tx, "Shelf mark", metadatafields.DataTypeText, "")
+		return metadatafields.Create(tx, "Shelf mark", metadatafields.DataTypeText, "", "")
 	})
 	if err != nil {
 		t.Fatal(err)

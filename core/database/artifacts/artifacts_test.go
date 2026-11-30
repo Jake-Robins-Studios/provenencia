@@ -575,13 +575,13 @@ func TestArtifactDelete(t *testing.T) {
 			t.Fatal(err)
 		}
 		provider, _, err := writes.Run(c, writes.Op{Action: "create_metadata_field", UserID: userID}, func(tx *database.Tx) (metadatafields.Field, []rowchange.Change, error) {
-			return metadatafields.Create(tx, "Provider", metadatafields.DataTypeText, "")
+			return metadatafields.Create(tx, "Provider", metadatafields.DataTypeText, "", "")
 		})
 		if err != nil {
 			t.Fatal(err)
 		}
 		dismissed, _, err := writes.Run(c, writes.Op{Action: "create_metadata_field", UserID: userID}, func(tx *database.Tx) (metadatafields.Field, []rowchange.Change, error) {
-			return metadatafields.Create(tx, "Film", metadatafields.DataTypeText, "")
+			return metadatafields.Create(tx, "Film", metadatafields.DataTypeText, "", "")
 		})
 		if err != nil {
 			t.Fatal(err)

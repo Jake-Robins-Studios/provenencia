@@ -9085,6 +9085,7 @@ type CreateMetadataFieldRequest struct {
 	Label         string                 `protobuf:"bytes,4,opt,name=label,proto3" json:"label,omitempty"`
 	DataType      string                 `protobuf:"bytes,5,opt,name=data_type,json=dataType,proto3" json:"data_type,omitempty"`
 	Description   string                 `protobuf:"bytes,6,opt,name=description,proto3" json:"description,omitempty"`
+	UnknownText   string                 `protobuf:"bytes,7,opt,name=unknown_text,json=unknownText,proto3" json:"unknown_text,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -9154,6 +9155,13 @@ func (x *CreateMetadataFieldRequest) GetDescription() string {
 	return ""
 }
 
+func (x *CreateMetadataFieldRequest) GetUnknownText() string {
+	if x != nil {
+		return x.UnknownText
+	}
+	return ""
+}
+
 type CreateMetadataFieldResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Field         *MetadataField         `protobuf:"bytes,1,opt,name=field,proto3" json:"field,omitempty"`
@@ -9214,7 +9222,7 @@ type UpdateMetadataFieldRequest struct {
 	Label         string                 `protobuf:"bytes,4,opt,name=label,proto3" json:"label,omitempty"`
 	DataType      string                 `protobuf:"bytes,5,opt,name=data_type,json=dataType,proto3" json:"data_type,omitempty"`
 	Description   string                 `protobuf:"bytes,6,opt,name=description,proto3" json:"description,omitempty"`
-	UnknownText   *string                `protobuf:"bytes,7,opt,name=unknown_text,json=unknownText,proto3,oneof" json:"unknown_text,omitempty"` // absent keeps the stored text; "" clears it
+	UnknownText   string                 `protobuf:"bytes,7,opt,name=unknown_text,json=unknownText,proto3" json:"unknown_text,omitempty"` // "" clears it
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -9292,8 +9300,8 @@ func (x *UpdateMetadataFieldRequest) GetDescription() string {
 }
 
 func (x *UpdateMetadataFieldRequest) GetUnknownText() string {
-	if x != nil && x.UnknownText != nil {
-		return *x.UnknownText
+	if x != nil {
+		return x.UnknownText
 	}
 	return ""
 }
@@ -24142,17 +24150,18 @@ const file_engine_proto_rawDesc = "" +
 	"\vproject_dir\x18\x01 \x01(\tR\n" +
 	"projectDir\"Z\n" +
 	"\x1aListMetadataFieldsResponse\x12<\n" +
-	"\x06fields\x18\x01 \x03(\v2$.provenencia.engine.v1.MetadataFieldR\x06fields\"\xb6\x01\n" +
+	"\x06fields\x18\x01 \x03(\v2$.provenencia.engine.v1.MetadataFieldR\x06fields\"\xd9\x01\n" +
 	"\x1aCreateMetadataFieldRequest\x12\x1f\n" +
 	"\vproject_dir\x18\x01 \x01(\tR\n" +
 	"projectDir\x12\x17\n" +
 	"\auser_id\x18\x02 \x01(\tR\x06userId\x12\x14\n" +
 	"\x05label\x18\x04 \x01(\tR\x05label\x12\x1b\n" +
 	"\tdata_type\x18\x05 \x01(\tR\bdataType\x12 \n" +
-	"\vdescription\x18\x06 \x01(\tR\vdescriptionJ\x04\b\x03\x10\x04R\x03key\"\x98\x01\n" +
+	"\vdescription\x18\x06 \x01(\tR\vdescription\x12!\n" +
+	"\funknown_text\x18\a \x01(\tR\vunknownTextJ\x04\b\x03\x10\x04R\x03key\"\x98\x01\n" +
 	"\x1bCreateMetadataFieldResponse\x12:\n" +
 	"\x05field\x18\x01 \x01(\v2$.provenencia.engine.v1.MetadataFieldR\x05field\x12=\n" +
-	"\aeffects\x18\x02 \x01(\v2#.provenencia.engine.v1.WriteEffectsR\aeffects\"\xff\x01\n" +
+	"\aeffects\x18\x02 \x01(\v2#.provenencia.engine.v1.WriteEffectsR\aeffects\"\xe9\x01\n" +
 	"\x1aUpdateMetadataFieldRequest\x12\x1f\n" +
 	"\vproject_dir\x18\x01 \x01(\tR\n" +
 	"projectDir\x12\x17\n" +
@@ -24160,9 +24169,8 @@ const file_engine_proto_rawDesc = "" +
 	"\bfield_id\x18\x03 \x01(\tR\afieldId\x12\x14\n" +
 	"\x05label\x18\x04 \x01(\tR\x05label\x12\x1b\n" +
 	"\tdata_type\x18\x05 \x01(\tR\bdataType\x12 \n" +
-	"\vdescription\x18\x06 \x01(\tR\vdescription\x12&\n" +
-	"\funknown_text\x18\a \x01(\tH\x00R\vunknownText\x88\x01\x01B\x0f\n" +
-	"\r_unknown_text\"\x98\x01\n" +
+	"\vdescription\x18\x06 \x01(\tR\vdescription\x12!\n" +
+	"\funknown_text\x18\a \x01(\tR\vunknownText\"\x98\x01\n" +
 	"\x1bUpdateMetadataFieldResponse\x12:\n" +
 	"\x05field\x18\x01 \x01(\v2$.provenencia.engine.v1.MetadataFieldR\x05field\x12=\n" +
 	"\aeffects\x18\x02 \x01(\v2#.provenencia.engine.v1.WriteEffectsR\aeffects\"\x92\x02\n" +
@@ -26244,7 +26252,6 @@ func file_engine_proto_init() {
 	}
 	file_engine_proto_msgTypes[22].OneofWrappers = []any{}
 	file_engine_proto_msgTypes[35].OneofWrappers = []any{}
-	file_engine_proto_msgTypes[124].OneofWrappers = []any{}
 	file_engine_proto_msgTypes[126].OneofWrappers = []any{}
 	file_engine_proto_msgTypes[190].OneofWrappers = []any{
 		(*ConclusionSummary_Person)(nil),
