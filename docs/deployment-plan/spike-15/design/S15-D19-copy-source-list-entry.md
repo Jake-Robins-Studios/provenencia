@@ -87,7 +87,7 @@ A Source type can have a **source-list entry** format: the line a bibliography p
 | Metadata header | A Section header "Metadata" with a help icon, and one trailing ghost button "Add field" (plus glyph) |
 | The entry | Rendered by the engine from the type's list format and the Source's own values: title, date, the Source's metadata. Artifact, graph and Citation values never appear in it |
 | No format | A type with no list format has no entry. Most seeded types have one; a researcher's own type may not |
-| When it changes | Each edit on the page (title, date, a Metadata value, its Unknown or Supplied mark, the type) changes the entry. The button always copies the entry as the page shows the Source now |
+| When it is built | When the button is clicked, from the Source as it is saved at that moment; nothing is shown or held before the click (user, 2026-11-30) |
 | Missing fields | Not shown here. The Metadata board flags each field the entry needs (S15-D20) |
 
 ### 2.1 Copy
@@ -99,6 +99,7 @@ A Source type can have a **source-list entry** format: the line a bibliography p
 | VoiceOver announcement after a copy | Source-list entry copied |
 | Failure toast (danger), title | Couldn't build the source-list entry |
 | Failure toast, message | The engine's error message, as other failed actions show it |
+| Empty toast (info), title | Nothing to copy: the source-list entry is empty. |
 
 ### 2.2 What this board is not
 
@@ -111,7 +112,7 @@ A Source type can have a **source-list entry** format: the line a bibliography p
 
 | PR | Ships | Not that PR |
 | --- | --- | --- |
-| **S15-23** | SL-1 – SL-5, SL-W1 on the Source page | Anything in § 2.2 |
+| **S15-23** | SL-1 – SL-6, SL-W1 on the Source page | Anything in § 2.2 |
 
 ---
 
@@ -120,11 +121,12 @@ A Source type can have a **source-list entry** format: the line a bibliography p
 | ID | Requirement |
 | --- | --- |
 | SL-1 | **The button.** The Metadata section header's actions hold a ghost button with the copy glyph and the word **Source list**, before **Add field**, the same size as Add field. Its tooltip and spoken label are **Copy source-list entry**. It is the kit's ClipboardButton in its labelled form, as the provenance sheet's Full and Short buttons are. Tab order: Source list, then Add field. |
-| SL-2 | **Copied.** A click copies the entry as rich text (italics kept) and as plain text. The glyph turns to a green check for 1.6 seconds, then back; VoiceOver hears "Source-list entry copied". A second click during the check copies again. |
-| SL-3 | **No entry, no button.** The button is absent when the Source's type has no list format, when the format renders nothing for this Source, and while the page is still loading the entry. Add field keeps its place at the right end of the header; nothing else moves. |
-| SL-4 | **It follows the page.** After an edit on the page that changes the entry (a Metadata value, the title, the date, the type), the next click copies the new entry. Changing the type to one with no list format removes the button; changing it to one with a format brings it back. |
-| SL-5 | **Failure.** When the entry cannot be built, a danger toast says **Couldn't build the source-list entry** with the error's message, and the button is absent. The page and its boards are unaffected. |
-| SL-W1 | **Wide.** The Metadata section sits in the 480pt side column, as today; the button rides in its header, unchanged. No other arrangement changes. Crossing 1600pt keeps the copied check. |
+| SL-2 | **Copied.** A click builds the entry, then copies the entry as rich text (italics kept) and as plain text. The glyph turns to a green check for 1.6 seconds, then back; VoiceOver hears "Source-list entry copied". The button is disabled for the moment the entry is being built; a second click during the check copies again. |
+| SL-3 | **No format, no button.** The button is absent when the Source's type has no list format. Add field keeps its place at the right end of the header; nothing else moves. |
+| SL-4 | **It follows the page.** Each click builds the entry afresh, so after any edit the next click copies the new entry. Changing the type to one with no list format removes the button; changing it to one with a format brings it back. |
+| SL-5 | **Failure.** When the entry cannot be built, a danger toast says **Couldn't build the source-list entry** with the error's message; nothing is copied and the glyph does not turn to a check. The button stays. |
+| SL-6 | **Empty.** When the format renders nothing for this Source, an info toast says **Nothing to copy: the source-list entry is empty.**; nothing is copied. |
+| SL-W1 | **Wide.** The Metadata section sits in the 480pt side column, as today; the button rides in its header, unchanged. No other arrangement changes. Crossing 1600pt changes nothing. |
 
 ### 4.1 Wide layout
 
@@ -144,7 +146,7 @@ A Source type can have a **source-list entry** format: the line a bibliography p
 | `d19-1b` | SL-W1 | Wide pane 2296 × 1440: the same Source; Metadata in the side column with the button in its header |
 | `d19-2` | SL-2 | The Metadata header alone: Source list in its copied state (green check) |
 | `d19-3` | SL-3 | The Metadata header alone for the letter: Add field only |
-| `d19-4` | SL-5 | The failure toast alone, in the page's toast position |
+| `d19-4` | SL-5, SL-6 | The failure toast and the empty toast alone, in the page's toast position |
 
 ---
 
@@ -154,9 +156,9 @@ A Source type can have a **source-list entry** format: the line a bibliography p
 | --- | --- | --- | --- | --- |
 | Metadata section | Snowflake | Extend | `macos/App/Features/Sources/SourcePageMetadataView.swift` `SourcePageMetadataView` | Its header's actions gain the button before Add field |
 | Section header | Component | Ship | `PVSectionHeader` | Unchanged; holds both actions |
-| Copy button | Component | Ship | `PVClipboardButton` with `word:` and `rich:` | The labelled ghost form the provenance sheet uses. Not a local copy button, not an icon-only one |
+| Copy button | Component | Extend | `PVClipboardButton` with `word:` | The labelled ghost form the provenance sheet uses, extended to build its text when clicked (disabled meanwhile). Not a local copy button, not an icon-only one |
 | Add field | Component | Ship | `PVButton` (ghost, small) | Unchanged |
-| Toast | Component | Ship | `PVToast` through `session.toasts` | The failure, danger tone |
+| Toast | Component | Ship | `PVToast` through `session.toasts` | The failure (danger) and the empty entry (info) |
 
 **Non-goals.** No new kit component. No rendered entry on the page. No Callout for missing fields. No menu item.
 
@@ -164,7 +166,7 @@ A Source type can have a **source-list entry** format: the line a bibliography p
 
 ## 7. Handoff
 
-When the board is agreed: record the frames and any board decision (copy, placement) on the **Board** line here and in [`README.md`](README.md). S15-23's plan copies SL-1 – SL-5, SL-W1, the copy and the inventory, and moves from `Blocked — on board S15-D19` to `Planned`. When S15-23 lands, this brief moves to the spike's design archive.
+When the board is agreed: record the frames and any board decision (copy, placement) on the **Board** line here and in [`README.md`](README.md). S15-23's plan copies SL-1 – SL-6, SL-W1, the copy and the inventory, and moves from `Blocked — on board S15-D19` to `Planned`. When S15-23 lands, this brief moves to the spike's design archive.
 
 ### Claude Design — when you are done: distill the board
 
