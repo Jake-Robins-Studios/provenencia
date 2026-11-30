@@ -69,6 +69,7 @@ struct VocabularyLabeledSection<Content: View>: View {
                 .foregroundStyle(PVColor.textMuted)
             content
         }
+        .accessibilityElement(children: .combine)
     }
 }
 
