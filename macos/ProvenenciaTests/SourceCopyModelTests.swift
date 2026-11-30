@@ -493,9 +493,10 @@ struct SourceCopyModelTests {
         racing.choices.draft.sourceTypeID = "t2"
         await racingStore.draftMetadataBoardHold.untilSuspended(2)
         racingStore.draftMetadataBoardHold.isOn = false
-        racingStore.draftMetadataBoardHold.release()
+        // The save's read returns first and is stale; it re-reads the rows it is owed, which land.
         racingStore.draftMetadataBoardHold.release()
         await saving.value
+        racingStore.draftMetadataBoardHold.release()
         await racing.rereadTask?.value
         #expect(!racing.isReadingBoard)
         #expect(racing.boardLoadState == .ready)
