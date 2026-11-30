@@ -112,7 +112,14 @@ func StoredFormatsTx(tx *sql.Tx, typeIDs [][]byte) (map[string]Formats, error) {
 	return out, nil
 }
 
-// Parse parses every form that is not blank (strings.TrimSpace), in
+// blankFormat reports whether a stored format has no text to parse or render:
+// empty or only whitespace. It is the one blank rule, shared by Parse and
+// Type.HasListFormat.
+func blankFormat(text string) bool {
+	return strings.TrimSpace(text) == ""
+}
+
+// Parse parses every form that is not blank (blankFormat), in
 // citationformat.Forms order. It returns the templates that parsed and every
 // form's diagnostics in form order, each form's sorted by position. A form that
 // does not parse has no template. It is the one parse of a type's three
@@ -122,7 +129,7 @@ func (f Formats) Parse() (map[citationformat.Form]*citationformat.Template, []ci
 	var diags []citationformat.FormDiagnostic
 	for _, form := range citationformat.Forms() {
 		text := f.Text(form)
-		if strings.TrimSpace(text) == "" {
+		if blankFormat(text) {
 			continue
 		}
 		tpl, ds := citationformat.Parse(text, form)
