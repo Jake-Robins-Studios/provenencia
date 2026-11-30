@@ -50,6 +50,31 @@ struct MetadataBoardModelTests {
         #expect(host.rowsState == .idle)
     }
 
+    /// T-6: a saved row draws the list-below mark at rest only, and the legend shows while any row at rest carries it.
+    @Test func listBelowShowsAtRest() {
+        let a = catalogMetadataField("a", label: "A")
+        let b = catalogMetadataField("b", label: "B")
+        let c = catalogMetadataField("c", label: "C")
+        let marked = [catalogMetadataEntry(a, "1", listBelow: true), catalogMetadataEntry(b, "2", listBelow: true), catalogMetadataEntry(c, "3")]
+        let board = MetadataBoardModel(host: TestMetadataBoardHost(entries: marked))
+        #expect(board.showsListBelow(marked[0]) && board.showsListBelow(marked[1]) && !board.showsListBelow(marked[2]))
+        #expect(board.showsListBelowLegend)
+
+        board.beginEdit(fieldID: "a")
+        #expect(!board.showsListBelow(marked[0]))
+        #expect(board.showsListBelowLegend)
+
+        let only = [catalogMetadataEntry(a, "1", listBelow: true), catalogMetadataEntry(c, "3")]
+        let single = MetadataBoardModel(host: TestMetadataBoardHost(entries: only))
+        single.beginEdit(fieldID: "a")
+        #expect(!single.showsListBelowLegend)
+        single.cancelEdit()
+        #expect(single.showsListBelowLegend)
+
+        let none = MetadataBoardModel(host: TestMetadataBoardHost(entries: [catalogMetadataEntry(c, "3")]))
+        #expect(!none.showsListBelowLegend)
+    }
+
     /// T-5: saving an edited row sends the mark the row holds; the add row sends none.
     @Test func saveSendsTheHeldMark() async {
         let provider = catalogMetadataField("provider", label: "Provider")

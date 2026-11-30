@@ -151,7 +151,7 @@ final class SourcePageContext {
     /// patch that carries the same rows, so no reload follows for the owner's own rows: the one
     /// apply every owner's metadata write uses (the Artifact sheet, the graph form, the Source's
     /// live board). A Source's value write also reports `inherited_values`, which reloads the
-    /// page, since the boards below it show that value.
+    /// page, since the boards below it show that value and flag a list field it now holds or lacks.
     func applySavedMetadata(_ rows: [CatalogMetadataEntry], owner: MetadataOwner, effects: CatalogWriteEffects) {
         workspace?.setMetadataRows(rows, for: owner)
         session.apply(effects, .wroteMetadataBoard(sourceId: sourceID, owner: owner, entries: rows))

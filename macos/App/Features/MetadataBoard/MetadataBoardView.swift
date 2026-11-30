@@ -109,16 +109,24 @@ struct MetadataBoardView: View {
                 .accessibilityIdentifier("\(accessibilityIdentifierPrefix).empty")
             } else {
                 if !board.saved.isEmpty {
-                    PVReorderableList(
-                        items: board.saved,
-                        freezesHeight: board.editingFieldID != nil,
-                        onMove: { source, destination in
-                            Task { await board.moveSaved(from: source, to: destination) }
+                    VStack(alignment: .leading, spacing: PVSpacing.space3) {
+                        if board.showsListBelowLegend {
+                            MetadataBoardCaption(L10n.string(L10n.Sources.metadataListBelow), isWarning: true)
+                                .padding(.horizontal, PVSpacing.space4)
+                                .accessibilityHidden(true)
+                                .accessibilityIdentifier("\(accessibilityIdentifierPrefix).listBelowLegend")
                         }
-                    ) { entry in
-                        savedRow(entry)
+                        PVReorderableList(
+                            items: board.saved,
+                            freezesHeight: board.editingFieldID != nil,
+                            onMove: { source, destination in
+                                Task { await board.moveSaved(from: source, to: destination) }
+                            }
+                        ) { entry in
+                            savedRow(entry)
+                        }
+                        .accessibilityIdentifier("\(accessibilityIdentifierPrefix).list")
                     }
-                    .accessibilityIdentifier("\(accessibilityIdentifierPrefix).list")
                 }
 
                 if !board.suggested.isEmpty {
@@ -208,7 +216,8 @@ struct MetadataBoardView: View {
             MetadataBoardLabel(
                 text: entry.field.label,
                 topPadding: 6,
-                emphasized: true
+                emphasized: true,
+                listBelow: board.showsListBelow(entry)
             )
             // A marked value speaks its field's name with its mark.
             .accessibilityHidden(entry.mark != nil)
@@ -239,6 +248,8 @@ struct MetadataBoardView: View {
                             lineLimit: nil,
                             chrome: true
                         )
+                        // A marked row speaks the sentence after its value; the icon and the legend are not read.
+                        .accessibilityHint(board.showsListBelow(entry) ? L10n.string(L10n.Sources.metadataListBelow) : "")
                         MetadataBoardOverridesCaption(
                             accessibilityIdentifierPrefix: accessibilityIdentifierPrefix, entry: entry
                         )
@@ -813,6 +824,9 @@ private struct MetadataBoardLabel: View {
     var emphasized: Bool = false
     /// The status dot drawn in the leading inset; nil draws the inset empty.
     var markKind: MetadataBoardMarkKind?
+    /// The warning icon after the name: the source list never prints this row's value
+    /// (`CatalogMetadataEntry.listBelow`). The icon wraps with the name's last word and is not read.
+    var listBelow: Bool = false
 
     private var nameFont: (size: CGFloat, weight: CGFloat) {
         emphasized ? (PVTypeScale.bodySmall, PVFontWeight.semibold) : (PVTypeScale.caption, PVFontWeight.regular)
@@ -827,13 +841,23 @@ private struct MetadataBoardLabel: View {
             if leadingInset > 0 {
                 dot(xHeight: PVFont.nsBody(size: font.size, weight: font.weight).xHeight)
             }
-            Text(verbatim: text)
+            nameText
                 .font(PVFont.body(size: font.size, weight: font.weight))
                 .foregroundStyle(emphasized ? PVColor.textPrimary : PVColor.textMuted)
                 .fixedSize(horizontal: false, vertical: true)
                 .frame(width: Self.width, alignment: .leading)
+                .accessibilityLabel(Text(verbatim: text))
         }
         .padding(.top, topPadding)
+    }
+
+    /// The name, then the warning icon when `listBelow`, as one run of text so the icon wraps with the last word.
+    private var nameText: Text {
+        guard listBelow else { return Text(verbatim: text) }
+        let icon = Text(Image(systemName: PVSymbol.warning.rawValue))
+            .font(PVFont.body(size: PVTypeScale.caption))
+            .foregroundStyle(PVColor.warning)
+        return Text(verbatim: text) + Text(verbatim: " ") + icon
     }
 
     @ViewBuilder
@@ -892,13 +916,28 @@ private struct MetadataBoardLegend: View {
 private struct MetadataBoardCaption: View {
     let text: String
     let lineLimit: Int?
+    /// Draws the warning icon before the text: the board's list-below legend.
+    let isWarning: Bool
 
-    init(_ text: String, lineLimit: Int? = nil) {
+    init(_ text: String, lineLimit: Int? = nil, isWarning: Bool = false) {
         self.text = text
         self.lineLimit = lineLimit
+        self.isWarning = isWarning
     }
 
     var body: some View {
+        if isWarning {
+            HStack(alignment: .firstTextBaseline, spacing: PVSpacing.space3) {
+                PVIcon(.warning, size: PVTypeScale.caption)
+                    .foregroundStyle(PVColor.warning)
+                caption
+            }
+        } else {
+            caption
+        }
+    }
+
+    private var caption: some View {
         Text(verbatim: text)
             .font(PVFont.body(size: PVTypeScale.caption))
             .foregroundStyle(PVColor.textMuted)
