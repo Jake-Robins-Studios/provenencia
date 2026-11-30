@@ -76,8 +76,10 @@ struct PVHelpIcon: View {
         if card.isPresented {
             card.dismiss()
         } else {
-            let x = cardEdge == .leading ? 0 : Self.iconFrame - Self.cardWidth
-            card.present(at: CGPoint(x: x, y: Self.iconFrame + PVSpacing.space1))
+            card.present(at: PVContextMenuPlacement.origin(
+                belowTriggerWidth: Self.iconFrame, height: Self.iconFrame, edge: cardEdge,
+                panelWidth: Self.cardWidth, gap: PVSpacing.space1
+            ))
         }
     }
 }
