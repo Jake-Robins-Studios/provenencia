@@ -607,10 +607,7 @@ struct SourcePageModelTests {
             ),
         ]
         let session = WorkspaceSession(projectKey: ProjectKey(projectDir: projectDir), store: store)
-        let model = SourcePageModel(
-            sourceID: sourceID, session: session, userID: userID,
-            sessionDisplayName: "Jake Robins", store: store
-        )
+        let model = makeModel(store: store, session: session)
         await model.warmFromSession()
         await waitForQuery(session.query(session.evidenceGraphsKey) as QueryHandle<[CatalogEvidenceGraph]>)
         #expect(entryGraphLocation(model) == nil)
@@ -707,10 +704,7 @@ struct SourcePageModelTests {
             status: 1, code: "ingest.invalid", kind: .user, params: []
         )
         let session = WorkspaceSession(projectKey: ProjectKey(projectDir: projectDir), store: store)
-        let model = SourcePageModel(
-            sourceID: sourceID, session: session, userID: userID,
-            sessionDisplayName: "Jake Robins", store: store
-        )
+        let model = makeModel(store: store, session: session)
         await model.warmFromSession()
         await waitForQuery(session.query(session.evidenceGraphsKey) as QueryHandle<[CatalogEvidenceGraph]>)
         let sheet = try await openAddSheet(model)
@@ -1172,9 +1166,7 @@ struct SourcePageModelTests {
     @Test func addRowPickerSeesFieldCreatedElsewhere() async throws {
         let store = makeStore(fields: [authorField()])
         let session = WorkspaceSession(projectKey: ProjectKey(projectDir: projectDir), store: store)
-        let model = SourcePageModel(
-            sourceID: sourceID, session: session, userID: userID, store: store
-        )
+        let model = makeModel(store: store, session: session)
         await model.warmFromSession()
         #expect(model.metadata.fieldComboOptions.map(\.label) == ["Author"])
 
@@ -1788,10 +1780,7 @@ struct SourcePageModelTests {
         row.hasArtifact = true
         let listKey = CatalogQueryKey.sourcesList(project: session.projectKey)
         session.setQueryValue(listKey, value: [row])
-        let model = SourcePageModel(
-            sourceID: sourceID, session: session, userID: userID,
-            sessionDisplayName: "Jake Robins", store: store
-        )
+        let model = makeModel(store: store, session: session)
         await model.warmFromSession()
         session.apply(location: .sourcePage(sourceId: sourceID))
         await session.settleWrites()
@@ -1910,13 +1899,7 @@ struct SourcePageModelTests {
         let session = WorkspaceSession(projectKey: ProjectKey(projectDir: projectDir), store: store)
         let counts = CatalogCounts(projectDir: projectDir, store: store, toasts: PVToastList())
         session.onNavCountsMoved = { await counts.refreshAll() }
-        let model = SourcePageModel(
-            sourceID: sourceID,
-            session: session,
-            userID: userID,
-            sessionDisplayName: "Jake Robins",
-            store: store
-        )
+        let model = makeModel(store: store, session: session)
         await model.warmFromSession()
         await model.askDeleteSource()
         let left = await model.confirmResourceDelete(leaving: {})
@@ -1950,10 +1933,7 @@ struct SourcePageModelTests {
             graph("g-s", "Smith household", ["P3", "P6"]),
         ]
         let session = WorkspaceSession(projectKey: ProjectKey(projectDir: projectDir), store: store)
-        let model = SourcePageModel(
-            sourceID: sourceID, session: session, userID: userID,
-            sessionDisplayName: "Jake Robins", store: store
-        )
+        let model = makeModel(store: store, session: session)
         session.apply(location: WorkspaceLocation.sourcePage(sourceId: sourceID))
         await model.warmFromSession()
         await waitForQuery(session.evidenceGraphsHandle!)

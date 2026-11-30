@@ -88,9 +88,7 @@ struct SourceMoveModelTests {
 
     private func pageModel(store: FakeStore) async -> (SourcePageModel, WorkspaceSession) {
         let session = WorkspaceSession(projectKey: ProjectKey(projectDir: projectDir), store: store)
-        let page = SourcePageModel(
-            sourceID: "s1", session: session, userID: userID, sessionDisplayName: "Jake", store: store
-        )
+        let page = makeSourcePageModel(store: store, projectDir: projectDir, sourceID: "s1", session: session)
         return (page, session)
     }
 
