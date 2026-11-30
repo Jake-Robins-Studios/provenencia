@@ -13,7 +13,7 @@
 **Rules that bind:** `.cursor/rules/go-tests.mdc`, `.cursor/rules/swift-tests.mdc`, `.cursor/rules/macos-client.mdc`
 **Context:** working rules "The list entry reads the Source; a board flags a list field set below it", "A format reads a field from the nearest level that holds it", "Boards flag needed fields; the engine decides the rows", "One metadata board", "A board shows what its owner inherits" ([`../deployment-plan.md`](../deployment-plan.md#working-rules)); [`docs/citation-formats.md`](../../../citation-formats.md)
 **Planned:** 2026-11-30 against `main` @ `e399712`
-**Review:** [`S15-66-list-below-hint.review.md`](S15-66-list-below-hint.review.md) — round 1: Fits with changes / Not ready; every finding Fixed or Declined with evidence
+**Review:** [`S15-66-list-below-hint.review.md`](S15-66-list-below-hint.review.md) — round 2: Fits / Ready with changes; every finding Fixed or Declined with evidence, nothing open
 
 ### Implementer — read this first
 
@@ -104,7 +104,7 @@ A Source's source list entry reads every field from the Source alone, while its 
 | D-4 | `listFieldAt(t) (uuid.UUID, bool)` *(new)* beside `fieldAt` classifies a list-form field target (by id, `t.Level == citationformat.ListFormLevel`). `needsAt` fills `listTargets` before its `switch`, for every target position, only when `level != citationformat.ListFormLevel`; the `switch` and `fieldAt` are unchanged | One pass over the chains it already walks; one comment says how targets are classified by level | Widening `fieldAt`, which would put list fields' needs and dots on lower boards |
 | D-5 | `citationformat.Met(targets []Target, r Resolver) bool` *(new)*: true when any target answers; `Missing`'s per-requirement test calls it, and `annotate`'s two one-chain `Missing` calls become `!Met(…)` | Three callers ask one question; `Met` has no need to force | A third hand-built `Requirement{…, Need: NeedNeeded}` |
 | D-6 | The flag rides `WorkspaceEntry` beside `Inherited`, not `Annotation`; Swift draws `entry.listBelow` and decides nothing. `CatalogMetadataEntry.listBelow` is declared last (after `requirement`, default `false`); `MetadataDraftHost.copySettled` copies it on every row, as `requirement` | It is about where the value sits, not what a format asks; an engine rule has no client copy (rule); a row cleared or retyped takes the engine's answer with its requirement | A field on `Annotation`; copying only on rows with a value in both (a cleared row would keep a stale flag) |
-| D-7 | The hint shows at rest only, after the overrides caption, through `MetadataBoardCaption(L10n.string(L10n.Sources.metadataListBelow), isWarning: true)`, padded as the overrides caption, identifier `"\(prefix).\(fieldID).listBelow"`. `isWarning` draws `PVIcon(.warning, size: PVTypeScale.caption)` in `PVColor.warning`, hidden from VoiceOver, in an `HStack(alignment: .firstTextBaseline, spacing: PVSpacing.space2)` before the `textMuted` text; no line limit (the sentence wraps) | LB-1, LB-2, LB-4; one caption view on the board; placement as `SourceTypeFormatWarning` (`macos/App/Features/SourceTypes/SourceTypeFormatsSection.swift`), not its colour | A new row view; a `PVCallout`; an arbitrary icon parameter (one caller) |
+| D-7 | The hint shows at rest only, after the overrides caption, through `MetadataBoardCaption(L10n.string(L10n.Sources.metadataListBelow), isWarning: true)`, padded as the overrides caption, identifier `"\(prefix).\(fieldID).listBelow"`. `isWarning` draws `PVIcon(.warning, size: PVTypeScale.caption)` in `PVColor.warning`, hidden from VoiceOver, in an `HStack(alignment: .firstTextBaseline, spacing: PVSpacing.space3)` before the `textMuted` text; no line limit (the sentence wraps) | LB-1, LB-2, LB-4; one caption view on the board; placement as `SourceTypeFormatWarning` (`macos/App/Features/SourceTypes/SourceTypeFormatsSection.swift`), not its colour | A new row view; a `PVCallout`; an arbitrary icon parameter (one caller) |
 | D-8 | The copy is the board's; until it is agreed, the brief's § 2.1 sentence. `metadataListBelow` is a `static let` `LocalizedStringResource`, as `metadataUnknownValue` | One string for the hint and its spoken form | — |
 
 **Rules this plan bends.** None. The rule "The list entry reads the Source; a board flags a list field set below it" was rewritten to D-1 and D-2 with this plan (user, 2026-11-30).
@@ -134,7 +134,7 @@ None — no new path into existing code; the hint appears on rows the sheets alr
 
 ### Scale
 
-At the map's Scale (a Source of 60 Artifacts and 60 graphs, each board up to 30 entries; a Citation board in the composer): no new read or write. `needsAt` runs once per (type, level) as today and adds one map. Per own-valued entry, one `Missing` call on a one-target requirement: at most 30 per board, 3,600 for a Source workspace read of 120 boards, against `above`'s in-memory maps. A draft board's re-read is unchanged in count.
+At the map's Scale (a Source of 60 Artifacts and 60 graphs, each board up to 30 entries; a Citation board in the composer): no new read or write. `needsAt` runs once per (type, level) as today and adds one map. Per own-valued entry, one `Met` call on one target: at most 30 per board, 3,600 for a Source workspace read of 120 boards, against `above`'s in-memory maps. A draft board's re-read is unchanged in count.
 
 ### Edges
 
@@ -173,8 +173,8 @@ L10n keys *(new)*: `L10n.Sources.metadataListBelow` = the board's hint (brief: "
 ## 7. Steps
 
 **STEP-1 — The engine flags the entry**
-Files: `core/citationformat/requirements.go`, `core/database/sourcemetadata/annotation.go`, `sourcemetadata.go`, `sourcemetadata_test.go`, `core/database/effects/registry.go` (`ReadInheritedValues` comment becomes "what the boards below a Source inherit, and which of their values the source list misses: moved when the Source's metadata values change").
-Do: D-3, D-4, D-5; T-1, T-2.
+Files: `core/citationformat/requirements.go`, `core/database/sourcemetadata/annotation.go`, `sourcemetadata.go`, `sourcemetadata_test.go`, `core/database/effects/registry.go` (`ReadCitationBoards` comment adds "and which of them the source list misses"; `ReadInheritedValues` comment becomes "what the boards below a Source inherit, and which of their values the source list misses: moved when the Source's metadata values change").
+Do: D-3, D-4, D-5; rewrite `annotate`'s doc comment, which says it builds needed requirements for `Missing`, to say it asks `Met`; T-1, T-2, T-2b.
 Check: `CGO_ENABLED=1 go test -tags fts5 ./core/citationformat/... ./core/database/...` passes, `TestDraftBoardScenarios` included (it compares only saved and empty rows, so a new entry field does not change it).
 
 **STEP-2 — The wire carries it**

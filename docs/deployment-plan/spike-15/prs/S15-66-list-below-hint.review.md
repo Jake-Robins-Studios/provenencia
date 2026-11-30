@@ -30,4 +30,17 @@ Maintainability: **Fits with changes.** Executability: **Not ready** (one blocke
 | — | outside lens | The two-line truncation hides text on hover only | **Fixed.** The hint wraps and never truncates (brief LB-1, plan D-7) |
 | — | outside lens | Brief said slice 11 | **Fixed.** Slice 9 |
 
+## Round 2
+
+Maintainability: **Fits** (round-1 answers hold; no new finding of rank). Executability: **Ready with changes**.
+
+| ID | Severity | Finding | Answer |
+| --- | --- | --- | --- |
+| X-12 | minor | T-2's fixture | **Fixed.** T-2 runs on T-1's type and a fresh Source of it |
+| X-13 | minor | T-3's type id and board | **Fixed.** T-3 names `ws.GetSource().GetSourceTypeId()` and `boardEntries` |
+| X-14 | nit | Needed and used both covered | No change |
+| — | stale text | Scale said `Missing`; `annotate`'s doc comment; D-7 spacing against its precedent; the `ReadCitationBoards` comment | **Fixed.** Scale says `Met`; STEP-1 rewrites the doc comment and both read comments; D-7 uses `PVSpacing.space3`, as `SourceTypeFormatWarning` |
+
+**Verdict:** Fits / Ready with changes, nothing open. The plan stays **Blocked — on board S15-D35** until the board is agreed.
+
 Cost: the plan grew from 3,775 to 4,126 words (9%).
