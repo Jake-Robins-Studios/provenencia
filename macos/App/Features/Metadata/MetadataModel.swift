@@ -29,20 +29,6 @@ final class MetadataModel {
         var dataType: String
         var description: String
         var unknownText: String
-
-        init(label: String, dataType: String, description: String, unknownText: String) {
-            self.label = label
-            self.dataType = dataType
-            self.description = description
-            self.unknownText = unknownText
-        }
-
-        init(field: CatalogMetadataField) {
-            self.init(
-                label: field.label, dataType: field.dataType,
-                description: field.description, unknownText: field.unknownText
-            )
-        }
     }
 
     private(set) var sortAscending = true
@@ -357,5 +343,14 @@ final class MetadataModel {
         var rows = handle.value ?? []
         mutate(&rows)
         session.setQueryValue(key, value: rows)
+    }
+}
+
+extension MetadataModel.Draft {
+    init(field: CatalogMetadataField) {
+        self.init(
+            label: field.label, dataType: field.dataType,
+            description: field.description, unknownText: field.unknownText
+        )
     }
 }
