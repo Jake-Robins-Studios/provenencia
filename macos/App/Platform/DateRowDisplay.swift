@@ -183,9 +183,7 @@ enum DateRowDisplay {
     private static func civil(year: Int32?, month: Int32?, day: Int32?, locale: Locale) -> String? {
         let monthName: String? = {
             guard let month, (1...12).contains(month) else { return nil }
-            var calendar = Calendar(identifier: .gregorian)
-            calendar.locale = locale
-            let symbols = calendar.shortMonthSymbols
+            let symbols = DateValueDisplay.monthNames(.short, locale: locale)
             let index = Int(month) - 1
             guard symbols.indices.contains(index) else { return nil }
             return symbols[index]

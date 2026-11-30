@@ -2982,6 +2982,312 @@ enum L10n {
             )
             return L10n.format(resource, locale: locale, date, phrase)
         }
+
+        static let formKindLabel = LocalizedStringResource(
+            "dates.form.kindLabel",
+            defaultValue: "Kind",
+            comment: "Label above DateValue kind segmented control"
+        )
+
+        static let formKindPoint = LocalizedStringResource(
+            "dates.form.kindPoint",
+            defaultValue: "Single",
+            comment: "DateValue kind: point"
+        )
+
+        static let formKindRange = LocalizedStringResource(
+            "dates.form.kindRange",
+            defaultValue: "Bounded",
+            comment: "DateValue kind: range"
+        )
+
+        static let formKindRangeHint = LocalizedStringResource(
+            "dates.form.kindRangeHint",
+            defaultValue: "A single date somewhere in this window — not how long something lasted",
+            comment: "Hint under Between kind"
+        )
+
+        static let formQualifierLabel = LocalizedStringResource(
+            "dates.form.qualifierLabel",
+            defaultValue: "Qualifier",
+            comment: "Label above DateValue qualifier chips"
+        )
+
+        static let formQualifierAsStated = LocalizedStringResource(
+            "dates.form.qualifierAsStated",
+            defaultValue: "As stated",
+            comment: "DateValue qualifier empty"
+        )
+
+        static let formQualifierAbout = LocalizedStringResource(
+            "dates.form.qualifierAbout",
+            defaultValue: "About",
+            comment: "DateValue qualifier ABT"
+        )
+
+        static let formQualifierBefore = LocalizedStringResource(
+            "dates.form.qualifierBefore",
+            defaultValue: "Before",
+            comment: "DateValue qualifier BEF"
+        )
+
+        static let formQualifierAfter = LocalizedStringResource(
+            "dates.form.qualifierAfter",
+            defaultValue: "After",
+            comment: "DateValue qualifier AFT"
+        )
+
+        static let formEarliestHeading = LocalizedStringResource(
+            "dates.form.earliestHeading",
+            defaultValue: "Earliest — not before",
+            comment: "Spoken name of the earliest side's group on a range; not drawn"
+        )
+
+        static let formLatestHeading = LocalizedStringResource(
+            "dates.form.latestHeading",
+            defaultValue: "Latest — not after",
+            comment: "Spoken name of the latest side's group on a range; not drawn"
+        )
+
+        static let formEarliestShort = LocalizedStringResource(
+            "dates.form.earliestShort",
+            defaultValue: "Earliest",
+            comment: "Label for a range's start side, over its note"
+        )
+
+        static let formEarliestNote = LocalizedStringResource(
+            "dates.form.earliestNote",
+            defaultValue: "not before",
+            comment: "Note under the Earliest label on a range's start side"
+        )
+
+        static let formLatestShort = LocalizedStringResource(
+            "dates.form.latestShort",
+            defaultValue: "Latest",
+            comment: "Label for a range's end side, over its note"
+        )
+
+        static let formLatestNote = LocalizedStringResource(
+            "dates.form.latestNote",
+            defaultValue: "not after",
+            comment: "Note under the Latest label on a range's end side"
+        )
+
+        static let formTimeZonePrompt = LocalizedStringResource(
+            "dates.form.timeZonePrompt",
+            defaultValue: "Europe/London, +01:00…",
+            comment: "Placeholder for the DateValue time zone field"
+        )
+
+        static let formLeaveEmptyHint = LocalizedStringResource(
+            "dates.form.leaveEmptyHint",
+            defaultValue: "Leave a part empty when the record does not say",
+            comment: "Hint on the Calendar and phrase link's line"
+        )
+
+        static let formYear = LocalizedStringResource(
+            "dates.form.year",
+            defaultValue: "Year",
+            comment: "DateValue year field label"
+        )
+
+        static let formMonth = LocalizedStringResource(
+            "dates.form.month",
+            defaultValue: "Month",
+            comment: "DateValue month field label"
+        )
+
+        static let formMonthNone = LocalizedStringResource(
+            "dates.form.month.none",
+            defaultValue: "—",
+            comment: "DateValue month option for no month"
+        )
+
+        static let formDay = LocalizedStringResource(
+            "dates.form.day",
+            defaultValue: "Day",
+            comment: "DateValue day field label"
+        )
+
+        static let formHour = LocalizedStringResource(
+            "dates.form.hour",
+            defaultValue: "Hour",
+            comment: "DateValue hour field label"
+        )
+
+        static let formMinute = LocalizedStringResource(
+            "dates.form.minute",
+            defaultValue: "Min",
+            comment: "DateValue minute field label"
+        )
+
+        static let formSecond = LocalizedStringResource(
+            "dates.form.second",
+            defaultValue: "Sec",
+            comment: "DateValue second field label"
+        )
+
+        static let formMillisecond = LocalizedStringResource(
+            "dates.form.millisecond",
+            defaultValue: "Ms",
+            comment: "DateValue millisecond field label"
+        )
+
+        static let formTimeZone = LocalizedStringResource(
+            "dates.form.timeZone",
+            defaultValue: "Time zone",
+            comment: "DateValue free-text timezone label"
+        )
+
+        static let formShowAdvanced = LocalizedStringResource(
+            "dates.form.showAdvanced",
+            defaultValue: "Calendar and phrase…",
+            comment: "Link to reveal calendar and phrase"
+        )
+
+        static let formHideAdvanced = LocalizedStringResource(
+            "dates.form.hideAdvanced",
+            defaultValue: "Hide calendar and phrase",
+            comment: "Link to hide calendar and phrase"
+        )
+
+        static let formCalendar = LocalizedStringResource(
+            "dates.form.calendar",
+            defaultValue: "Calendar",
+            comment: "DateValue calendar picker label"
+        )
+
+        static let formCalendarGregorian = LocalizedStringResource(
+            "dates.form.calendar.gregorian",
+            defaultValue: "Gregorian",
+            comment: "DateValue calendar picker option: Gregorian"
+        )
+
+        static let formCalendarJulian = LocalizedStringResource(
+            "dates.form.calendar.julian",
+            defaultValue: "Julian",
+            comment: "DateValue calendar picker option: Julian"
+        )
+
+        static let formCalendarFrenchRepublican = LocalizedStringResource(
+            "dates.form.calendar.frenchRepublican",
+            defaultValue: "French Republican",
+            comment: "DateValue calendar picker option: French Republican"
+        )
+
+        static let formCalendarHebrew = LocalizedStringResource(
+            "dates.form.calendar.hebrew",
+            defaultValue: "Hebrew",
+            comment: "DateValue calendar picker option: Hebrew"
+        )
+
+        static let formPhrase = LocalizedStringResource(
+            "dates.form.phrase",
+            defaultValue: "Phrase",
+            comment: "DateValue phrase field label"
+        )
+
+        static let formPhrasePrompt = LocalizedStringResource(
+            "dates.form.phrasePrompt",
+            defaultValue: "Michaelmas term",
+            comment: "Placeholder for DateValue phrase"
+        )
+
+        static let formPhraseHint = LocalizedStringResource(
+            "dates.form.phraseHint",
+            defaultValue: "A short gloss carried on the date itself — not the source's wording",
+            comment: "Hint under DateValue phrase"
+        )
+
+        static let formRangeOrderError = LocalizedStringResource(
+            "dates.form.rangeOrderError",
+            defaultValue: "The latest bound falls before the earliest bound. The date has to sit inside the window.",
+            comment: "Inline error when range end precedes start"
+        )
+
+        static let formUnsavableRangeBoth = LocalizedStringResource(
+            "dates.form.unsavableRangeBoth",
+            defaultValue: "A bounded date needs an earliest and a latest bound. Add both, or choose Single.",
+            comment: "Line under the date form when a Between date has no date or time on either bound"
+        )
+
+        static let formUnsavableRangeStart = LocalizedStringResource(
+            "dates.form.unsavableRangeStart",
+            defaultValue: "Add the earliest bound.",
+            comment: "Line under the date form when a Between date has no date or time on its earliest bound"
+        )
+
+        static let formUnsavableRangeEnd = LocalizedStringResource(
+            "dates.form.unsavableRangeEnd",
+            defaultValue: "Add the latest bound, or choose Single.",
+            comment: "Line under the date form when a Between date has no date or time on its latest bound"
+        )
+
+        static let formUnsavableZone = LocalizedStringResource(
+            "dates.form.unsavableZone",
+            defaultValue: "A time zone needs a date or a time. Add one, or clear the time zone.",
+            comment: "Line under the date form when a single date has a time zone but no date or time"
+        )
+
+        static let formUnsavableZoneAndMillisecond = LocalizedStringResource(
+            "dates.form.unsavableZoneAndMillisecond",
+            defaultValue: "A time zone and a millisecond need a date or a time. Add one, or clear them.",
+            comment: "Line under the date form when a single date has a time zone and a millisecond but no date or time"
+        )
+
+        static let formUnsavableMillisecond = LocalizedStringResource(
+            "dates.form.unsavableMillisecond",
+            defaultValue: "A millisecond needs a date or a time. Add one, or clear the millisecond.",
+            comment: "Line under the date form when a single date has a millisecond but no date or time"
+        )
+
+        static let formUnsavableOther = LocalizedStringResource(
+            "dates.form.unsavableOther",
+            defaultValue: "This date can't be saved as typed. Check its fields, or clear them.",
+            comment: "Line under the date form when a typed date cannot be saved and no other line applies"
+        )
+
+        static let formYearOutOfRange = LocalizedStringResource(
+            "dates.form.yearOutOfRange",
+            defaultValue: "Enter a year between 1 and 9999.",
+            comment: "Inline error when DateValue year is out of range"
+        )
+
+        static let formMonthOutOfRange = LocalizedStringResource(
+            "dates.form.monthOutOfRange",
+            defaultValue: "Month must be between 1 and 12.",
+            comment: "Inline error when DateValue month is out of range"
+        )
+
+        static let formDayOutOfRange = LocalizedStringResource(
+            "dates.form.dayOutOfRange",
+            defaultValue: "Day must be between 1 and 31.",
+            comment: "Inline error when DateValue day is out of range"
+        )
+
+        static let formHourOutOfRange = LocalizedStringResource(
+            "dates.form.hourOutOfRange",
+            defaultValue: "Hour must be between 0 and 23.",
+            comment: "Inline error when DateValue hour is out of range"
+        )
+
+        static let formMinuteOutOfRange = LocalizedStringResource(
+            "dates.form.minuteOutOfRange",
+            defaultValue: "Minute must be between 0 and 59.",
+            comment: "Inline error when DateValue minute is out of range"
+        )
+
+        static let formSecondOutOfRange = LocalizedStringResource(
+            "dates.form.secondOutOfRange",
+            defaultValue: "Second must be between 0 and 59.",
+            comment: "Inline error when DateValue second is out of range"
+        )
+
+        static let formMillisecondOutOfRange = LocalizedStringResource(
+            "dates.form.millisecondOutOfRange",
+            defaultValue: "Millisecond must be between 0 and 999.",
+            comment: "Inline error when DateValue millisecond is out of range"
+        )
     }
 
     /// Shared genealogical NameValue editor (S7-02b / S7-D5). Not composer-owned.
@@ -6525,373 +6831,6 @@ enum L10n {
                 comment: "Notice after leaving a Source page whose Source was deleted (Back to it, or a write on its cached page); argument is the Source title"
             ), title)
         }
-
-        static let dateKindLabel = LocalizedStringResource(
-            "sources.page.dateKindLabel",
-            defaultValue: "Kind",
-            comment: "Label above DateValue kind segmented control"
-        )
-
-        static let dateKindPoint = LocalizedStringResource(
-            "sources.page.dateKindPoint",
-            defaultValue: "Single",
-            comment: "DateValue kind: point"
-        )
-
-        static let dateKindRange = LocalizedStringResource(
-            "sources.page.dateKindRange",
-            defaultValue: "Bounded",
-            comment: "DateValue kind: range"
-        )
-
-        static let dateKindRangeHint = LocalizedStringResource(
-            "sources.page.dateKindRangeHint",
-            defaultValue: "A single date somewhere in this window — not how long something lasted",
-            comment: "Hint under Between kind"
-        )
-
-        static let dateQualifierLabel = LocalizedStringResource(
-            "sources.page.dateQualifierLabel",
-            defaultValue: "Qualifier",
-            comment: "Label above DateValue qualifier chips"
-        )
-
-        static let dateQualifierAsStated = LocalizedStringResource(
-            "sources.page.dateQualifierAsStated",
-            defaultValue: "As stated",
-            comment: "DateValue qualifier empty"
-        )
-
-        static let dateQualifierAbout = LocalizedStringResource(
-            "sources.page.dateQualifierAbout",
-            defaultValue: "About",
-            comment: "DateValue qualifier ABT"
-        )
-
-        static let dateQualifierBefore = LocalizedStringResource(
-            "sources.page.dateQualifierBefore",
-            defaultValue: "Before",
-            comment: "DateValue qualifier BEF"
-        )
-
-        static let dateQualifierAfter = LocalizedStringResource(
-            "sources.page.dateQualifierAfter",
-            defaultValue: "After",
-            comment: "DateValue qualifier AFT"
-        )
-
-        static let dateEarliestHeading = LocalizedStringResource(
-            "sources.page.dateEarliestHeading",
-            defaultValue: "Earliest — not before",
-            comment: "Spoken name of the earliest side's group on a range; not drawn"
-        )
-
-        static let dateLatestHeading = LocalizedStringResource(
-            "sources.page.dateLatestHeading",
-            defaultValue: "Latest — not after",
-            comment: "Spoken name of the latest side's group on a range; not drawn"
-        )
-
-        static let dateEarliestShort = LocalizedStringResource(
-            "sources.page.dateEarliestShort",
-            defaultValue: "Earliest",
-            comment: "Label for a range's start side, over its note"
-        )
-
-        static let dateEarliestNote = LocalizedStringResource(
-            "sources.page.dateEarliestNote",
-            defaultValue: "not before",
-            comment: "Note under the Earliest label on a range's start side"
-        )
-
-        static let dateLatestShort = LocalizedStringResource(
-            "sources.page.dateLatestShort",
-            defaultValue: "Latest",
-            comment: "Label for a range's end side, over its note"
-        )
-
-        static let dateLatestNote = LocalizedStringResource(
-            "sources.page.dateLatestNote",
-            defaultValue: "not after",
-            comment: "Note under the Latest label on a range's end side"
-        )
-
-        static let dateTimeZonePrompt = LocalizedStringResource(
-            "sources.page.dateTimeZonePrompt",
-            defaultValue: "Europe/London, +01:00…",
-            comment: "Placeholder for the DateValue time zone field"
-        )
-
-        static let dateLeaveEmptyHint = LocalizedStringResource(
-            "sources.page.dateLeaveEmptyHint",
-            defaultValue: "Leave a part empty when the record does not say",
-            comment: "Hint on the Calendar and phrase link's line"
-        )
-
-        static let dateYear = LocalizedStringResource(
-            "sources.page.dateYear",
-            defaultValue: "Year",
-            comment: "DateValue year field label"
-        )
-
-        static let dateMonth = LocalizedStringResource(
-            "sources.page.dateMonth",
-            defaultValue: "Month",
-            comment: "DateValue month field label"
-        )
-
-        static let dateMonthNone = LocalizedStringResource(
-            "sources.page.dateMonth.none",
-            defaultValue: "—",
-            comment: "DateValue month option for no month"
-        )
-
-        static let dateMonthJanuary = LocalizedStringResource(
-            "sources.page.dateMonth.january",
-            defaultValue: "January",
-            comment: "DateValue January option"
-        )
-        static let dateMonthFebruary = LocalizedStringResource(
-            "sources.page.dateMonth.february",
-            defaultValue: "February",
-            comment: "DateValue February option"
-        )
-        static let dateMonthMarch = LocalizedStringResource(
-            "sources.page.dateMonth.march",
-            defaultValue: "March",
-            comment: "DateValue March option"
-        )
-        static let dateMonthApril = LocalizedStringResource(
-            "sources.page.dateMonth.april",
-            defaultValue: "April",
-            comment: "DateValue April option"
-        )
-        static let dateMonthMay = LocalizedStringResource(
-            "sources.page.dateMonth.may",
-            defaultValue: "May",
-            comment: "DateValue May option"
-        )
-        static let dateMonthJune = LocalizedStringResource(
-            "sources.page.dateMonth.june",
-            defaultValue: "June",
-            comment: "DateValue June option"
-        )
-        static let dateMonthJuly = LocalizedStringResource(
-            "sources.page.dateMonth.july",
-            defaultValue: "July",
-            comment: "DateValue July option"
-        )
-        static let dateMonthAugust = LocalizedStringResource(
-            "sources.page.dateMonth.august",
-            defaultValue: "August",
-            comment: "DateValue August option"
-        )
-        static let dateMonthSeptember = LocalizedStringResource(
-            "sources.page.dateMonth.september",
-            defaultValue: "September",
-            comment: "DateValue September option"
-        )
-        static let dateMonthOctober = LocalizedStringResource(
-            "sources.page.dateMonth.october",
-            defaultValue: "October",
-            comment: "DateValue October option"
-        )
-        static let dateMonthNovember = LocalizedStringResource(
-            "sources.page.dateMonth.november",
-            defaultValue: "November",
-            comment: "DateValue November option"
-        )
-        static let dateMonthDecember = LocalizedStringResource(
-            "sources.page.dateMonth.december",
-            defaultValue: "December",
-            comment: "DateValue December option"
-        )
-
-        static let dateDay = LocalizedStringResource(
-            "sources.page.dateDay",
-            defaultValue: "Day",
-            comment: "DateValue day field label"
-        )
-
-        static let dateHour = LocalizedStringResource(
-            "sources.page.dateHour",
-            defaultValue: "Hour",
-            comment: "DateValue hour field label"
-        )
-
-        static let dateMinute = LocalizedStringResource(
-            "sources.page.dateMinute",
-            defaultValue: "Min",
-            comment: "DateValue minute field label"
-        )
-
-        static let dateSecond = LocalizedStringResource(
-            "sources.page.dateSecond",
-            defaultValue: "Sec",
-            comment: "DateValue second field label"
-        )
-
-        static let dateMillisecond = LocalizedStringResource(
-            "sources.page.dateMillisecond",
-            defaultValue: "Ms",
-            comment: "DateValue millisecond field label"
-        )
-
-        static let dateTimeZone = LocalizedStringResource(
-            "sources.page.dateTimeZone",
-            defaultValue: "Time zone",
-            comment: "DateValue free-text timezone label"
-        )
-
-        static let dateShowAdvanced = LocalizedStringResource(
-            "sources.page.dateShowAdvanced",
-            defaultValue: "Calendar and phrase…",
-            comment: "Link to reveal calendar and phrase"
-        )
-
-        static let dateHideAdvanced = LocalizedStringResource(
-            "sources.page.dateHideAdvanced",
-            defaultValue: "Hide calendar and phrase",
-            comment: "Link to hide calendar and phrase"
-        )
-
-        static let dateCalendar = LocalizedStringResource(
-            "sources.page.dateCalendar",
-            defaultValue: "Calendar",
-            comment: "DateValue calendar picker label"
-        )
-
-        static let dateCalendarGregorian = LocalizedStringResource(
-            "sources.page.dateCalendar.gregorian",
-            defaultValue: "Gregorian",
-            comment: "DateValue calendar picker option: Gregorian"
-        )
-
-        static let dateCalendarJulian = LocalizedStringResource(
-            "sources.page.dateCalendar.julian",
-            defaultValue: "Julian",
-            comment: "DateValue calendar picker option: Julian"
-        )
-
-        static let dateCalendarFrenchRepublican = LocalizedStringResource(
-            "sources.page.dateCalendar.frenchRepublican",
-            defaultValue: "French Republican",
-            comment: "DateValue calendar picker option: French Republican"
-        )
-
-        static let dateCalendarHebrew = LocalizedStringResource(
-            "sources.page.dateCalendar.hebrew",
-            defaultValue: "Hebrew",
-            comment: "DateValue calendar picker option: Hebrew"
-        )
-
-        static let datePhrase = LocalizedStringResource(
-            "sources.page.datePhrase",
-            defaultValue: "Phrase",
-            comment: "DateValue phrase field label"
-        )
-
-        static let datePhrasePrompt = LocalizedStringResource(
-            "sources.page.datePhrasePrompt",
-            defaultValue: "Michaelmas term",
-            comment: "Placeholder for DateValue phrase"
-        )
-
-        static let datePhraseHint = LocalizedStringResource(
-            "sources.page.datePhraseHint",
-            defaultValue: "A short gloss carried on the date itself — not the source's wording",
-            comment: "Hint under DateValue phrase"
-        )
-
-        static let dateRangeOrderError = LocalizedStringResource(
-            "sources.page.dateRangeOrderError",
-            defaultValue: "The latest bound falls before the earliest bound. The date has to sit inside the window.",
-            comment: "Inline error when range end precedes start"
-        )
-
-        static let dateUnsavableRangeBoth = LocalizedStringResource(
-            "sources.page.dateUnsavableRangeBoth",
-            defaultValue: "A bounded date needs an earliest and a latest bound. Add both, or choose Single.",
-            comment: "Line under the date form when a Between date has no date or time on either bound"
-        )
-
-        static let dateUnsavableRangeStart = LocalizedStringResource(
-            "sources.page.dateUnsavableRangeStart",
-            defaultValue: "Add the earliest bound.",
-            comment: "Line under the date form when a Between date has no date or time on its earliest bound"
-        )
-
-        static let dateUnsavableRangeEnd = LocalizedStringResource(
-            "sources.page.dateUnsavableRangeEnd",
-            defaultValue: "Add the latest bound, or choose Single.",
-            comment: "Line under the date form when a Between date has no date or time on its latest bound"
-        )
-
-        static let dateUnsavableZone = LocalizedStringResource(
-            "sources.page.dateUnsavableZone",
-            defaultValue: "A time zone needs a date or a time. Add one, or clear the time zone.",
-            comment: "Line under the date form when a single date has a time zone but no date or time"
-        )
-
-        static let dateUnsavableZoneAndMillisecond = LocalizedStringResource(
-            "sources.page.dateUnsavableZoneAndMillisecond",
-            defaultValue: "A time zone and a millisecond need a date or a time. Add one, or clear them.",
-            comment: "Line under the date form when a single date has a time zone and a millisecond but no date or time"
-        )
-
-        static let dateUnsavableMillisecond = LocalizedStringResource(
-            "sources.page.dateUnsavableMillisecond",
-            defaultValue: "A millisecond needs a date or a time. Add one, or clear the millisecond.",
-            comment: "Line under the date form when a single date has a millisecond but no date or time"
-        )
-
-        static let dateUnsavableOther = LocalizedStringResource(
-            "sources.page.dateUnsavableOther",
-            defaultValue: "This date can't be saved as typed. Check its fields, or clear them.",
-            comment: "Line under the date form when a typed date cannot be saved and no other line applies"
-        )
-
-        static let dateYearOutOfRange = LocalizedStringResource(
-            "sources.page.dateYearOutOfRange",
-            defaultValue: "Enter a year between 1 and 9999.",
-            comment: "Inline error when DateValue year is out of range"
-        )
-
-        static let dateMonthOutOfRange = LocalizedStringResource(
-            "sources.page.dateMonthOutOfRange",
-            defaultValue: "Month must be between 1 and 12.",
-            comment: "Inline error when DateValue month is out of range"
-        )
-
-        static let dateDayOutOfRange = LocalizedStringResource(
-            "sources.page.dateDayOutOfRange",
-            defaultValue: "Day must be between 1 and 31.",
-            comment: "Inline error when DateValue day is out of range"
-        )
-
-        static let dateHourOutOfRange = LocalizedStringResource(
-            "sources.page.dateHourOutOfRange",
-            defaultValue: "Hour must be between 0 and 23.",
-            comment: "Inline error when DateValue hour is out of range"
-        )
-
-        static let dateMinuteOutOfRange = LocalizedStringResource(
-            "sources.page.dateMinuteOutOfRange",
-            defaultValue: "Minute must be between 0 and 59.",
-            comment: "Inline error when DateValue minute is out of range"
-        )
-
-        static let dateSecondOutOfRange = LocalizedStringResource(
-            "sources.page.dateSecondOutOfRange",
-            defaultValue: "Second must be between 0 and 59.",
-            comment: "Inline error when DateValue second is out of range"
-        )
-
-        static let dateMillisecondOutOfRange = LocalizedStringResource(
-            "sources.page.dateMillisecondOutOfRange",
-            defaultValue: "Millisecond must be between 0 and 999.",
-            comment: "Inline error when DateValue millisecond is out of range"
-        )
 
         static func artifactsCount(_ count: Int) -> String {
             return L10n.format(LocalizedStringResource(

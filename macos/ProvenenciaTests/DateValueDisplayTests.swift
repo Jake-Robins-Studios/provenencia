@@ -104,4 +104,16 @@ struct DateValueDisplayTests {
         let input = d.toInput()
         #expect(DateValueDisplay.string(for: input, locale: enUS) == "About 1900")
     }
+
+    @Test func monthNamesFollowTheWidthAndLocale() {
+        let enUS = Locale(identifier: "en_US")
+        let frFR = Locale(identifier: "fr_FR")
+        #expect(DateValueDisplay.monthNames(.full, locale: enUS)[0] == "January")
+        #expect(DateValueDisplay.monthNames(.short, locale: enUS)[0] == "Jan")
+        #expect(DateValueDisplay.monthNames(.standalone, locale: enUS)[11] == "December")
+        #expect(DateValueDisplay.monthNames(.standalone, locale: frFR)[0] == "janvier")
+        for width in [DateValueDisplay.MonthNameWidth.full, .short, .standalone] {
+            #expect(DateValueDisplay.monthNames(width, locale: enUS).count == 12)
+        }
+    }
 }

@@ -94,7 +94,7 @@ struct DateValueDraft: Equatable, Sendable {
         guard kind == "range" else { return nil }
         guard startSideHasYear, endSideHasYear else { return nil }
         guard !Self.sideLessOrEqual(startSide, endSide) else { return nil }
-        return L10n.string(L10n.Sources.dateRangeOrderError)
+        return L10n.string(L10n.Dates.formRangeOrderError)
     }
 
     /// The one mapping from a part of a side to its stored field.
@@ -122,19 +122,19 @@ struct DateValueDraft: Equatable, Sendable {
         guard let value = self[keyPath: Self.part(component, start: start)].map(Int.init) else { return nil }
         switch component {
         case .year:
-            return (1...9999).contains(value) ? nil : L10n.string(L10n.Sources.dateYearOutOfRange)
+            return (1...9999).contains(value) ? nil : L10n.string(L10n.Dates.formYearOutOfRange)
         case .month:
-            return (1...12).contains(value) ? nil : L10n.string(L10n.Sources.dateMonthOutOfRange)
+            return (1...12).contains(value) ? nil : L10n.string(L10n.Dates.formMonthOutOfRange)
         case .day:
-            return (1...31).contains(value) ? nil : L10n.string(L10n.Sources.dateDayOutOfRange)
+            return (1...31).contains(value) ? nil : L10n.string(L10n.Dates.formDayOutOfRange)
         case .hour:
-            return (0...23).contains(value) ? nil : L10n.string(L10n.Sources.dateHourOutOfRange)
+            return (0...23).contains(value) ? nil : L10n.string(L10n.Dates.formHourOutOfRange)
         case .minute:
-            return (0...59).contains(value) ? nil : L10n.string(L10n.Sources.dateMinuteOutOfRange)
+            return (0...59).contains(value) ? nil : L10n.string(L10n.Dates.formMinuteOutOfRange)
         case .second:
-            return (0...59).contains(value) ? nil : L10n.string(L10n.Sources.dateSecondOutOfRange)
+            return (0...59).contains(value) ? nil : L10n.string(L10n.Dates.formSecondOutOfRange)
         case .millisecond:
-            return (0...999).contains(value) ? nil : L10n.string(L10n.Sources.dateMillisecondOutOfRange)
+            return (0...999).contains(value) ? nil : L10n.string(L10n.Dates.formMillisecondOutOfRange)
         }
     }
 
@@ -165,19 +165,19 @@ struct DateValueDraft: Equatable, Sendable {
         guard !isBlank, !isValid, shownError(start: true) == nil, shownError(start: false) == nil else { return nil }
         let key: LocalizedStringResource
         if isRange, !startSide.hasCivil, !endSide.hasCivil {
-            key = L10n.Sources.dateUnsavableRangeBoth
+            key = L10n.Dates.formUnsavableRangeBoth
         } else if isRange, !startSide.hasCivil {
-            key = L10n.Sources.dateUnsavableRangeStart
+            key = L10n.Dates.formUnsavableRangeStart
         } else if isRange, !endSide.hasCivil {
-            key = L10n.Sources.dateUnsavableRangeEnd
+            key = L10n.Dates.formUnsavableRangeEnd
         } else if isPoint, !startSide.hasCivil, hasZone, startMillisecond != nil {
-            key = L10n.Sources.dateUnsavableZoneAndMillisecond
+            key = L10n.Dates.formUnsavableZoneAndMillisecond
         } else if isPoint, !startSide.hasCivil, hasZone {
-            key = L10n.Sources.dateUnsavableZone
+            key = L10n.Dates.formUnsavableZone
         } else if isPoint, !startSide.hasCivil, startMillisecond != nil {
-            key = L10n.Sources.dateUnsavableMillisecond
+            key = L10n.Dates.formUnsavableMillisecond
         } else {
-            key = L10n.Sources.dateUnsavableOther
+            key = L10n.Dates.formUnsavableOther
         }
         return L10n.string(key)
     }

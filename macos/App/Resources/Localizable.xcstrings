@@ -8590,7 +8590,7 @@
         }
       }
     },
-    "sources.page.dateCalendar": {
+    "dates.form.calendar": {
       "comment": "DateValue calendar picker label",
       "extractionState": "manual",
       "localizations": {
@@ -8602,7 +8602,7 @@
         }
       }
     },
-    "sources.page.dateCalendar.frenchRepublican": {
+    "dates.form.calendar.frenchRepublican": {
       "comment": "DateValue calendar picker option: French Republican",
       "extractionState": "manual",
       "localizations": {
@@ -8614,7 +8614,7 @@
         }
       }
     },
-    "sources.page.dateCalendar.gregorian": {
+    "dates.form.calendar.gregorian": {
       "comment": "DateValue calendar picker option: Gregorian",
       "extractionState": "manual",
       "localizations": {
@@ -8626,7 +8626,7 @@
         }
       }
     },
-    "sources.page.dateCalendar.hebrew": {
+    "dates.form.calendar.hebrew": {
       "comment": "DateValue calendar picker option: Hebrew",
       "extractionState": "manual",
       "localizations": {
@@ -8638,7 +8638,7 @@
         }
       }
     },
-    "sources.page.dateCalendar.julian": {
+    "dates.form.calendar.julian": {
       "comment": "DateValue calendar picker option: Julian",
       "extractionState": "manual",
       "localizations": {
@@ -8650,7 +8650,7 @@
         }
       }
     },
-    "sources.page.dateDay": {
+    "dates.form.day": {
       "comment": "DateValue day field label",
       "extractionState": "manual",
       "localizations": {
@@ -8662,7 +8662,7 @@
         }
       }
     },
-    "sources.page.dateDayOutOfRange": {
+    "dates.form.dayOutOfRange": {
       "comment": "Inline error when DateValue day is out of range",
       "extractionState": "manual",
       "localizations": {
@@ -8674,7 +8674,7 @@
         }
       }
     },
-    "sources.page.dateEarliestHeading": {
+    "dates.form.earliestHeading": {
       "comment": "Spoken name of the earliest side's group on a range; not drawn",
       "extractionState": "manual",
       "localizations": {
@@ -8686,7 +8686,7 @@
         }
       }
     },
-    "sources.page.dateEarliestNote": {
+    "dates.form.earliestNote": {
       "comment": "Note under the Earliest label on a range's start side",
       "extractionState": "manual",
       "localizations": {
@@ -8698,7 +8698,7 @@
         }
       }
     },
-    "sources.page.dateEarliestShort": {
+    "dates.form.earliestShort": {
       "comment": "Label for a range's start side, over its note",
       "extractionState": "manual",
       "localizations": {
@@ -8710,7 +8710,7 @@
         }
       }
     },
-    "sources.page.dateHideAdvanced": {
+    "dates.form.hideAdvanced": {
       "comment": "Link to hide calendar and phrase",
       "extractionState": "manual",
       "localizations": {
@@ -8722,7 +8722,7 @@
         }
       }
     },
-    "sources.page.dateHour": {
+    "dates.form.hour": {
       "comment": "DateValue hour field label",
       "extractionState": "manual",
       "localizations": {
@@ -8734,7 +8734,7 @@
         }
       }
     },
-    "sources.page.dateHourOutOfRange": {
+    "dates.form.hourOutOfRange": {
       "comment": "Inline error when DateValue hour is out of range",
       "extractionState": "manual",
       "localizations": {
@@ -8746,7 +8746,7 @@
         }
       }
     },
-    "sources.page.dateLatestNote": {
+    "dates.form.latestNote": {
       "comment": "Note under the Latest label on a range's end side",
       "extractionState": "manual",
       "localizations": {
@@ -8758,7 +8758,7 @@
         }
       }
     },
-    "sources.page.dateLatestShort": {
+    "dates.form.latestShort": {
       "comment": "Label for a range's end side, over its note",
       "extractionState": "manual",
       "localizations": {
@@ -8770,7 +8770,7 @@
         }
       }
     },
-    "sources.page.dateTimeZonePrompt": {
+    "dates.form.timeZonePrompt": {
       "comment": "Placeholder for the DateValue time zone field",
       "extractionState": "manual",
       "localizations": {
@@ -8782,7 +8782,7 @@
         }
       }
     },
-    "sources.page.dateUnsavableRangeBoth": {
+    "dates.form.unsavableRangeBoth": {
       "comment": "Line under the date form when a Between date has no date or time on either bound",
       "extractionState": "manual",
       "localizations": {
@@ -8794,7 +8794,7 @@
         }
       }
     },
-    "sources.page.dateUnsavableRangeStart": {
+    "dates.form.unsavableRangeStart": {
       "comment": "Line under the date form when a Between date has no date or time on its earliest bound",
       "extractionState": "manual",
       "localizations": {
@@ -8806,7 +8806,7 @@
         }
       }
     },
-    "sources.page.dateUnsavableRangeEnd": {
+    "dates.form.unsavableRangeEnd": {
       "comment": "Line under the date form when a Between date has no date or time on its latest bound",
       "extractionState": "manual",
       "localizations": {
@@ -8818,7 +8818,7 @@
         }
       }
     },
-    "sources.page.dateUnsavableZone": {
+    "dates.form.unsavableZone": {
       "comment": "Line under the date form when a single date has a time zone but no date or time",
       "extractionState": "manual",
       "localizations": {
@@ -8830,7 +8830,7 @@
         }
       }
     },
-    "sources.page.dateUnsavableZoneAndMillisecond": {
+    "dates.form.unsavableZoneAndMillisecond": {
       "comment": "Line under the date form when a single date has a time zone and a millisecond but no date or time",
       "extractionState": "manual",
       "localizations": {
@@ -8842,7 +8842,7 @@
         }
       }
     },
-    "sources.page.dateUnsavableMillisecond": {
+    "dates.form.unsavableMillisecond": {
       "comment": "Line under the date form when a single date has a millisecond but no date or time",
       "extractionState": "manual",
       "localizations": {
@@ -8854,7 +8854,7 @@
         }
       }
     },
-    "sources.page.dateUnsavableOther": {
+    "dates.form.unsavableOther": {
       "comment": "Line under the date form when a typed date cannot be saved and no other line applies",
       "extractionState": "manual",
       "localizations": {
@@ -9238,7 +9238,7 @@
         }
       }
     },
-    "sources.page.dateKindLabel": {
+    "dates.form.kindLabel": {
       "comment": "Label above DateValue kind segmented control",
       "extractionState": "manual",
       "localizations": {
@@ -9250,7 +9250,7 @@
         }
       }
     },
-    "sources.page.dateKindPoint": {
+    "dates.form.kindPoint": {
       "comment": "DateValue kind: point",
       "extractionState": "manual",
       "localizations": {
@@ -9262,7 +9262,7 @@
         }
       }
     },
-    "sources.page.dateKindRange": {
+    "dates.form.kindRange": {
       "comment": "DateValue kind: range",
       "extractionState": "manual",
       "localizations": {
@@ -9274,7 +9274,7 @@
         }
       }
     },
-    "sources.page.dateKindRangeHint": {
+    "dates.form.kindRangeHint": {
       "comment": "Hint under Between kind",
       "extractionState": "manual",
       "localizations": {
@@ -9286,7 +9286,7 @@
         }
       }
     },
-    "sources.page.dateLatestHeading": {
+    "dates.form.latestHeading": {
       "comment": "Spoken name of the latest side's group on a range; not drawn",
       "extractionState": "manual",
       "localizations": {
@@ -9298,7 +9298,7 @@
         }
       }
     },
-    "sources.page.dateLeaveEmptyHint": {
+    "dates.form.leaveEmptyHint": {
       "comment": "Hint on the Calendar and phrase link's line",
       "extractionState": "manual",
       "localizations": {
@@ -9310,7 +9310,7 @@
         }
       }
     },
-    "sources.page.dateMillisecond": {
+    "dates.form.millisecond": {
       "comment": "DateValue millisecond field label",
       "extractionState": "manual",
       "localizations": {
@@ -9322,7 +9322,7 @@
         }
       }
     },
-    "sources.page.dateMillisecondOutOfRange": {
+    "dates.form.millisecondOutOfRange": {
       "comment": "Inline error when DateValue millisecond is out of range",
       "extractionState": "manual",
       "localizations": {
@@ -9334,7 +9334,7 @@
         }
       }
     },
-    "sources.page.dateMinute": {
+    "dates.form.minute": {
       "comment": "DateValue minute field label",
       "extractionState": "manual",
       "localizations": {
@@ -9346,7 +9346,7 @@
         }
       }
     },
-    "sources.page.dateMinuteOutOfRange": {
+    "dates.form.minuteOutOfRange": {
       "comment": "Inline error when DateValue minute is out of range",
       "extractionState": "manual",
       "localizations": {
@@ -9358,7 +9358,7 @@
         }
       }
     },
-    "sources.page.dateMonth": {
+    "dates.form.month": {
       "comment": "DateValue month field label",
       "extractionState": "manual",
       "localizations": {
@@ -9370,115 +9370,7 @@
         }
       }
     },
-    "sources.page.dateMonth.april": {
-      "comment": "DateValue April option",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "April"
-          }
-        }
-      }
-    },
-    "sources.page.dateMonth.august": {
-      "comment": "DateValue August option",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "August"
-          }
-        }
-      }
-    },
-    "sources.page.dateMonth.december": {
-      "comment": "DateValue December option",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "December"
-          }
-        }
-      }
-    },
-    "sources.page.dateMonth.february": {
-      "comment": "DateValue February option",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "February"
-          }
-        }
-      }
-    },
-    "sources.page.dateMonth.january": {
-      "comment": "DateValue January option",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "January"
-          }
-        }
-      }
-    },
-    "sources.page.dateMonth.july": {
-      "comment": "DateValue July option",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "July"
-          }
-        }
-      }
-    },
-    "sources.page.dateMonth.june": {
-      "comment": "DateValue June option",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "June"
-          }
-        }
-      }
-    },
-    "sources.page.dateMonth.march": {
-      "comment": "DateValue March option",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "March"
-          }
-        }
-      }
-    },
-    "sources.page.dateMonth.may": {
-      "comment": "DateValue May option",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "May"
-          }
-        }
-      }
-    },
-    "sources.page.dateMonth.none": {
+    "dates.form.month.none": {
       "comment": "DateValue month option for no month",
       "extractionState": "manual",
       "localizations": {
@@ -9490,43 +9382,7 @@
         }
       }
     },
-    "sources.page.dateMonth.november": {
-      "comment": "DateValue November option",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "November"
-          }
-        }
-      }
-    },
-    "sources.page.dateMonth.october": {
-      "comment": "DateValue October option",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "October"
-          }
-        }
-      }
-    },
-    "sources.page.dateMonth.september": {
-      "comment": "DateValue September option",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "September"
-          }
-        }
-      }
-    },
-    "sources.page.dateMonthOutOfRange": {
+    "dates.form.monthOutOfRange": {
       "comment": "Inline error when DateValue month is out of range",
       "extractionState": "manual",
       "localizations": {
@@ -9538,7 +9394,7 @@
         }
       }
     },
-    "sources.page.datePhrase": {
+    "dates.form.phrase": {
       "comment": "DateValue phrase field label",
       "extractionState": "manual",
       "localizations": {
@@ -9550,7 +9406,7 @@
         }
       }
     },
-    "sources.page.datePhraseHint": {
+    "dates.form.phraseHint": {
       "comment": "Hint under DateValue phrase",
       "extractionState": "manual",
       "localizations": {
@@ -9562,7 +9418,7 @@
         }
       }
     },
-    "sources.page.datePhrasePrompt": {
+    "dates.form.phrasePrompt": {
       "comment": "Placeholder for DateValue phrase",
       "extractionState": "manual",
       "localizations": {
@@ -9574,7 +9430,7 @@
         }
       }
     },
-    "sources.page.dateQualifierAbout": {
+    "dates.form.qualifierAbout": {
       "comment": "DateValue qualifier ABT",
       "extractionState": "manual",
       "localizations": {
@@ -9586,7 +9442,7 @@
         }
       }
     },
-    "sources.page.dateQualifierAfter": {
+    "dates.form.qualifierAfter": {
       "comment": "DateValue qualifier AFT",
       "extractionState": "manual",
       "localizations": {
@@ -9598,7 +9454,7 @@
         }
       }
     },
-    "sources.page.dateQualifierAsStated": {
+    "dates.form.qualifierAsStated": {
       "comment": "DateValue qualifier empty",
       "extractionState": "manual",
       "localizations": {
@@ -9610,7 +9466,7 @@
         }
       }
     },
-    "sources.page.dateQualifierBefore": {
+    "dates.form.qualifierBefore": {
       "comment": "DateValue qualifier BEF",
       "extractionState": "manual",
       "localizations": {
@@ -9622,7 +9478,7 @@
         }
       }
     },
-    "sources.page.dateQualifierLabel": {
+    "dates.form.qualifierLabel": {
       "comment": "Label above DateValue qualifier chips",
       "extractionState": "manual",
       "localizations": {
@@ -9634,7 +9490,7 @@
         }
       }
     },
-    "sources.page.dateRangeOrderError": {
+    "dates.form.rangeOrderError": {
       "comment": "Inline error when range end precedes start",
       "extractionState": "manual",
       "localizations": {
@@ -9646,7 +9502,7 @@
         }
       }
     },
-    "sources.page.dateSecond": {
+    "dates.form.second": {
       "comment": "DateValue second field label",
       "extractionState": "manual",
       "localizations": {
@@ -9658,7 +9514,7 @@
         }
       }
     },
-    "sources.page.dateSecondOutOfRange": {
+    "dates.form.secondOutOfRange": {
       "comment": "Inline error when DateValue second is out of range",
       "extractionState": "manual",
       "localizations": {
@@ -9670,7 +9526,7 @@
         }
       }
     },
-    "sources.page.dateShowAdvanced": {
+    "dates.form.showAdvanced": {
       "comment": "Link to reveal calendar and phrase",
       "extractionState": "manual",
       "localizations": {
@@ -9682,7 +9538,7 @@
         }
       }
     },
-    "sources.page.dateTimeZone": {
+    "dates.form.timeZone": {
       "comment": "DateValue free-text timezone label",
       "extractionState": "manual",
       "localizations": {
@@ -9694,7 +9550,7 @@
         }
       }
     },
-    "sources.page.dateYear": {
+    "dates.form.year": {
       "comment": "DateValue year field label",
       "extractionState": "manual",
       "localizations": {
@@ -9706,7 +9562,7 @@
         }
       }
     },
-    "sources.page.dateYearOutOfRange": {
+    "dates.form.yearOutOfRange": {
       "comment": "Inline error when DateValue year is out of range",
       "extractionState": "manual",
       "localizations": {

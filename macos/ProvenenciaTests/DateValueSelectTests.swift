@@ -10,20 +10,27 @@ struct DateValueSelectTests {
         #expect(
             DateValueSelectOptions.calendars.map(\.label)
                 == [
-                    L10n.string(L10n.Sources.dateCalendarGregorian),
-                    L10n.string(L10n.Sources.dateCalendarJulian),
-                    L10n.string(L10n.Sources.dateCalendarFrenchRepublican),
-                    L10n.string(L10n.Sources.dateCalendarHebrew),
+                    L10n.string(L10n.Dates.formCalendarGregorian),
+                    L10n.string(L10n.Dates.formCalendarJulian),
+                    L10n.string(L10n.Dates.formCalendarFrenchRepublican),
+                    L10n.string(L10n.Dates.formCalendarHebrew),
                 ]
         )
     }
 
     @Test func monthOptionsAreEmptyPlusOneThroughTwelve() {
-        let values = DateValueSelectOptions.months.map(\.id)
-        #expect(values == ["", "1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12"])
-        #expect(DateValueSelectOptions.months[0].label == L10n.string(L10n.Sources.dateMonthNone))
-        #expect(DateValueSelectOptions.months[1].label == L10n.string(L10n.Sources.dateMonthJanuary))
-        #expect(DateValueSelectOptions.months[12].label == L10n.string(L10n.Sources.dateMonthDecember))
+        let months = DateValueSelectOptions.months(locale: Locale(identifier: "en_US"))
+        #expect(months.map(\.id) == ["", "1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12"])
+        #expect(months[0].label == L10n.string(L10n.Dates.formMonthNone))
+        #expect(months[1].label == "January")
+        #expect(months[12].label == "December")
+    }
+
+    @Test func monthOptionsFollowTheLocale() {
+        let months = DateValueSelectOptions.months(locale: Locale(identifier: "fr_FR"))
+        #expect(months[0].label == L10n.string(L10n.Dates.formMonthNone))
+        #expect(months[1].label == "janvier")
+        #expect(months[12].label == "décembre")
     }
 
     @Test func applyingAMonthOptionKeepsTheDraftValid() {

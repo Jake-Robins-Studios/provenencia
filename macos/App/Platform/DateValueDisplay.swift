@@ -3,6 +3,28 @@ import Foundation
 /// Locale-aware compact summary strings for genealogical DateValues (list rows, previews).
 /// Source of truth for user-visible DateValue text on macOS — not Source-page-owned.
 enum DateValueDisplay {
+    /// Which of the Gregorian calendar's month-name lists `monthNames` returns.
+    enum MonthNameWidth {
+        /// "January": the name inside a sentence or a date.
+        case full
+        /// "Jan": the abbreviation.
+        case short
+        /// "January" as a list item, for a picker.
+        case standalone
+    }
+
+    /// The 12 Gregorian month names in `locale`, January first. The one month-name lookup:
+    /// the Month picker, the date rows and the transcription match all call it.
+    static func monthNames(_ width: MonthNameWidth, locale: Locale = .autoupdatingCurrent) -> [String] {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.locale = locale
+        switch width {
+        case .full: return calendar.monthSymbols
+        case .short: return calendar.shortMonthSymbols
+        case .standalone: return calendar.standaloneMonthSymbols
+        }
+    }
+
     static func string(for draft: DateValueDraft, locale: Locale = .autoupdatingCurrent) -> String {
         guard draft.isValid else { return "" }
 
