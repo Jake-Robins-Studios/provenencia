@@ -18,7 +18,7 @@ Nits (logged): `MNT-1 · macos/App/Platform/DateValueDisplay.swift:7 · MonthNam
 No fix plan; no round 2.
 
 ## Result
-Gate PASS at `3dc2ec507` · `main` unchanged since `e5732e5ce` · CI pending at ready · open: none · follow-ups: none · to user: —
+Gate PASS at `3dc2ec507` · `main` unchanged since `e5732e5ce` · CI green (test, localizable) · open: none · follow-ups: none · to user: —
 
 ## Cost
 Plan: 3,897 words (check-plan-docs info line).
