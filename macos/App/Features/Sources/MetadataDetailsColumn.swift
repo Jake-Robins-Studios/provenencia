@@ -30,9 +30,7 @@ struct MetadataDetailsColumn: View {
 
     /// A row's spoken label: the field and its value, a marked value as the citation prints it.
     static func spokenLabel(_ entry: CatalogMetadataEntry) -> String {
-        guard let mark = entry.mark else { return "\(entry.field.label), \(entry.valueText)" }
-        let shown = MetadataDisplayText.shown(displayText: entry.displayText, valueText: entry.valueText, mark: mark)
-        return L10n.Sources.metadataMarkedValueAccessibility(field: entry.field.label, mark: mark, value: shown)
+        MetadataDisplayText.spoken(field: entry.field.label, entry: entry) ?? "\(entry.field.label), \(entry.valueText)"
     }
 
     @Environment(\.pvWidthClass) private var widthClass

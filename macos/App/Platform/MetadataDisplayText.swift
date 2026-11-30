@@ -11,4 +11,12 @@ enum MetadataDisplayText {
         if mark == .unknown, valueText.isEmpty { return L10n.string(L10n.Sources.metadataUnknownValue) }
         return valueText
     }
+
+    /// What VoiceOver reads for a marked own value: its field and the printed form with the mark
+    /// ("Place of publication, unknown: n.p."); nil for an unmarked one, which reads as it draws.
+    static func spoken(field: String, entry: CatalogMetadataEntry) -> String? {
+        guard let mark = entry.mark else { return nil }
+        let value = shown(displayText: entry.displayText, valueText: entry.valueText, mark: mark)
+        return L10n.Sources.metadataMarkedValueAccessibility(field: field, mark: mark, value: value)
+    }
 }
