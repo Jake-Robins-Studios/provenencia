@@ -699,9 +699,16 @@ func fillDates(q database.Querier, out []Source) error {
 // CitationDate is what the Source's date gives a citation: its date and its
 // unknown or supplied mark, as the built-in {source.date} reads them. Every
 // resolver of a citation's values (the boards' and the renderer's) builds the
-// Source date from this one function.
+// Source date from CitationDateOf.
 func CitationDate(s Source) citationformat.Value {
-	return citationformat.Value{Date: s.Date, Mark: s.DateMark}
+	return CitationDateOf(s.Date, s.DateMark)
+}
+
+// CitationDateOf is CitationDate for a date and mark not yet stored (the Copy
+// sheet's): the mark settled against whether there is a date
+// (valuemark.Settle), as a stored Source's is.
+func CitationDateOf(date *datevalue.Value, mark valuemark.Mark) citationformat.Value {
+	return citationformat.Value{Date: date, Mark: valuemark.Settle(mark, date != nil)}
 }
 
 // GetManyTx returns the Sources with the given ids with their settled dates,

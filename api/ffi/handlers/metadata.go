@@ -6,6 +6,7 @@ import (
 	"github.com/Jake-Robins-Studios/provenencia/core/database"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/rowchange"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/sourcemetadata"
+	"github.com/Jake-Robins-Studios/provenencia/core/valuecodec"
 	"github.com/Jake-Robins-Studios/provenencia/core/vocabkey"
 	"github.com/Jake-Robins-Studios/provenencia/core/writes"
 	"google.golang.org/protobuf/proto"
@@ -263,13 +264,19 @@ func GetMetadataBoard(in []byte) ([]byte, error) {
 // creating or editing, with the draft the sheet holds. Add mode names the owners
 // directly above a new owner (a new Artifact's or graph's Source; a new
 // Citation's graph and Artifact); edit mode names the existing owner, whose row
-// names what is above it. The Source type's suggestions, then the fields its
+// names what is above it. A level with none above it (Source) is either an
+// existing owner or a new Source, for which the request names its type, the
+// Source whose metadata it starts from, if any, and the date the sheet holds;
+// the draft is laid over that Source's metadata and the reply carries what the
+// type asks of the date. The Source type's suggestions, then the fields its
 // citation formats head at the level, each with its requirement and what it
 // inherits, annotated against the owner's stored values with the draft laid over
 // them as Apply would save it; an absent draft leaves them as they are. A parent
 // or owner that does not exist, parents that do not match the level's ups, an
-// owner with parents, an owner whose level is not level, a level with none above
-// it, or a draft Apply would refuse is sourcemetadata.invalid.
+// owner with parents, an owner whose level is not level, a new Source at a
+// level with one above it, a new Source with no type, a type or seed that does
+// not exist, a Source level with neither an owner nor a new Source, or a draft
+// Apply would refuse is sourcemetadata.invalid.
 func GetDraftMetadataBoard(in []byte) ([]byte, error) {
 	var req engine.GetDraftMetadataBoardRequest
 	if err := proto.Unmarshal(in, &req); err != nil {
@@ -291,6 +298,22 @@ func GetDraftMetadataBoard(in []byte) ([]byte, error) {
 		}
 		board.Owner = &o
 	}
+	if req.GetSourceTypeId() != "" || req.GetSeedSourceId() != "" || req.GetDate() != nil || req.GetDateMark() != nil {
+		typeID, err := optionalID(req.GetSourceTypeId())
+		if err != nil {
+			return nil, err
+		}
+		seedID, err := optionalID(req.GetSeedSourceId())
+		if err != nil {
+			return nil, err
+		}
+		board.NewSource = &sourcemetadata.NewSource{
+			SourceTypeID: typeID,
+			SeedSourceID: seedID,
+			Date:         valuecodec.OptionalDateFromProto(req.GetDate()),
+			DateMark:     parseValueMark(req.GetDateMark()),
+		}
+	}
 	draft, err := parseDraft(req.GetMetadata())
 	if err != nil {
 		return nil, err
@@ -298,11 +321,14 @@ func GetDraftMetadataBoard(in []byte) ([]byte, error) {
 	board.Draft = draft
 	var out *engine.GetDraftMetadataBoardResponse
 	err = withProjectCatalog(req.GetProjectDir(), func(c *database.Catalog) error {
-		entries, err := sourcemetadata.ListDraftWorkspace(c, board)
+		got, err := sourcemetadata.ListDraftWorkspace(c, board)
 		if err != nil {
 			return err
 		}
-		out = &engine.GetDraftMetadataBoardResponse{Entries: metadataEntriesProto(entries)}
+		out = &engine.GetDraftMetadataBoardResponse{
+			Entries:         metadataEntriesProto(got.Entries),
+			DateRequirement: requirementProto(got.Date),
+		}
 		return nil
 	})
 	if err != nil {
