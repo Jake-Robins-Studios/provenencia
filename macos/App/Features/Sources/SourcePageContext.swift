@@ -183,6 +183,7 @@ final class SourcePageContext {
                 parents: draftParents,
                 level: level,
                 owner: nil,
+                newSource: nil,
                 metadata: nil
             )
             return hasOpenOwnerForm() ? nil : rows

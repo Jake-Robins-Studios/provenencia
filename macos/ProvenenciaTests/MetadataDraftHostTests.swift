@@ -750,4 +750,188 @@ struct MetadataDraftHostTests {
         #expect(board.addRow != nil)
         #expect(!ids(host.entries).contains("film"))
     }
+
+    // MARK: Re-reading the rows
+
+    private func rowsHost(
+        _ reply: @escaping (Int, CatalogMetadataDraft?) throws -> [CatalogMetadataEntry]
+    ) -> (MetadataDraftHost, AnnotateProbe) {
+        let a = catalogMetadataField("a", label: "A")
+        let b = catalogMetadataField("b", label: "B")
+        let c = catalogMetadataField("c", label: "C")
+        let d = catalogMetadataField("d", label: "D")
+        let probe = AnnotateProbe(reply: reply)
+        let host = MetadataDraftHost(
+            entries: [
+                catalogMetadataEntry(a, "1", order: 0),
+                catalogMetadataEntry(b, "2", order: 1),
+                catalogMetadataEntry(c, suggested: true, order: 2),
+            ],
+            fields: [a, b, c, d]
+        )
+        host.annotate = { try await probe.annotate($0) }
+        return (host, probe)
+    }
+
+    private func rowsAB(extra: [CatalogMetadataEntry] = []) -> [CatalogMetadataEntry] {
+        [
+            catalogMetadataEntry(catalogMetadataField("a", label: "A"), "1", order: 0),
+            catalogMetadataEntry(catalogMetadataField("b", label: "B"), "2", order: 1),
+        ] + extra
+    }
+
+    private func suggestion(_ id: String, order: Int32 = 2) -> CatalogMetadataEntry {
+        catalogMetadataEntry(catalogMetadataField(id, label: id.uppercased()), suggested: true, order: order)
+    }
+
+    /// T-4: the annotator sends a new Source's board in place of the owner and parents.
+    @Test func annotatorSendsNewSource() async throws {
+        let store = FakeStore()
+        let newSource = CatalogNewSource(sourceTypeID: "t1", seedSourceID: "s1", date: nil, dateMark: nil)
+        let annotate = store.draftBoardAnnotator(
+            projectDir: "/tmp/p", level: .source, owner: { nil }, parents: [], newSource: { newSource }
+        )
+        _ = try await annotate(nil)
+        var call = try #require(store.draftMetadataBoardCalls.last)
+        #expect(call.newSource == newSource)
+        #expect(call.parents.isEmpty)
+        #expect(call.owner == nil)
+
+        let plain = store.draftBoardAnnotator(
+            projectDir: "/tmp/p", level: .artifact, owner: { nil }, parents: [MetadataOwner(level: .source, id: "s1")]
+        )
+        _ = try await plain(nil)
+        call = try #require(store.draftMetadataBoardCalls.last)
+        #expect(call.newSource == nil)
+        #expect(call.parents == [MetadataOwner(level: .source, id: "s1")])
+    }
+
+    /// T-6: rows a re-read brings replace the host's; the baseline and the dismissals stay.
+    @Test func rereadRowsKeepsBaselineAndDismissals() async throws {
+        let (host, probe) = rowsHost { _, _ in [] }
+        _ = try await host.dismissSuggestion(fieldID: "c")
+        probe.reply = { _, _ in rowsAB(extra: [suggestion("d")]) }
+        await host.rereadRows()
+        #expect(ids(host.entries) == ["a", "b", "d"])
+        #expect(host.rowsState == .idle)
+        let draft = try #require(host.draft)
+        #expect(draft.layout.filter(\.dismissed).map(\.fieldID) == ["c"])
+
+        // A later edit's re-read copies requirements only: the rows stay.
+        probe.reply = { _, _ in [suggestion("e")] }
+        _ = try await host.set(fieldID: "d", valueText: "x", mark: nil)
+        #expect(ids(host.entries) == ["a", "b", "d"])
+
+        // Rows back to what the board opened with, no value changed: only the dismissal is a change.
+        let (back, backProbe) = rowsHost { _, _ in [] }
+        _ = try await back.dismissSuggestion(fieldID: "c")
+        backProbe.reply = { _, _ in rowsAB() }
+        await back.rereadRows()
+        let backDraft = try #require(back.draft)
+        #expect(backDraft.values.map(\.fieldID) == ["a", "b"])
+        #expect(backDraft.layout.filter(\.dismissed).map(\.fieldID) == ["c"])
+        #expect(backDraft.layout.filter { !$0.dismissed }.map(\.fieldID) == ["a", "b"])
+
+        // With nothing dismissed and the opening rows back, there is no draft.
+        let (same, sameProbe) = rowsHost { _, _ in [] }
+        sameProbe.reply = { _, _ in
+            rowsAB(extra: [suggestion("c")])
+        }
+        await same.rereadRows()
+        #expect(same.draft == nil)
+    }
+
+    /// T-7: a write during a re-read of rows brings the rows with its own reply.
+    @Test func writeDuringRereadRowsBringsTheRows() async throws {
+        let replaced = OSAllocatedUnfairLock(initialState: 0)
+        let (host, probe) = rowsHost { call, draft in
+            let d = draft?.values.first { $0.fieldID == "d" }?.valueText
+            return call == 1
+                ? self.rowsAB(extra: [self.suggestion("x")])
+                : self.rowsAB(extra: [catalogMetadataEntry(catalogMetadataField("d", label: "D"), d ?? "", order: 2)])
+        }
+        host.onRowsReplaced = { replaced.withLock { $0 += 1 } }
+        probe.hold.isOn = true
+        let reread = Task { await host.rereadRows() }
+        await probe.hold.untilSuspended(1)
+        probe.hold.isOn = false
+        _ = try await host.set(fieldID: "d", valueText: "9", mark: nil)
+        #expect(host.rowsState == .idle)
+        #expect(host.entries.first { $0.field.id == "d" }?.valueText == "9")
+        probe.hold.release()
+        await reread.value
+        #expect(ids(host.entries) == ["a", "b", "d"])
+        #expect(replaced.withLock { $0 } == 1)
+
+        // A value the engine refuses: it throws, and the rows still come.
+        let refusedReplaced = OSAllocatedUnfairLock(initialState: 0)
+        let (refusing, refusingProbe) = rowsHost { call, draft in
+            if draft?.values.contains(where: { $0.fieldID == "d" }) == true {
+                throw catalogMetadataRefusal(params: ["d"])
+            }
+            return call == 1 ? self.rowsAB() : self.rowsAB(extra: [self.suggestion("x")])
+        }
+        refusing.onRowsReplaced = { refusedReplaced.withLock { $0 += 1 } }
+        refusingProbe.hold.isOn = true
+        let held = Task { await refusing.rereadRows() }
+        await refusingProbe.hold.untilSuspended(1)
+        refusingProbe.hold.isOn = false
+        do {
+            _ = try await refusing.set(fieldID: "d", valueText: "no", mark: nil)
+            Issue.record("the refused value did not throw")
+        } catch {}
+        #expect(ids(refusing.entries) == ["a", "b", "x"])
+        #expect(refusing.rowsState == .idle)
+        #expect(refusedReplaced.withLock { $0 } == 1)
+        refusingProbe.hold.release()
+        await held.value
+
+        // A write whose own read fails leaves the rows failed.
+        struct Unreachable: Error {}
+        let (failing, failingProbe) = rowsHost { call, _ in
+            if call == 2 { throw Unreachable() }
+            return self.rowsAB()
+        }
+        failingProbe.hold.isOn = true
+        let pending = Task { await failing.rereadRows() }
+        await failingProbe.hold.untilSuspended(1)
+        failingProbe.hold.isOn = false
+        _ = try await failing.set(fieldID: "d", valueText: "9", mark: nil)
+        if case .failed = failing.rowsState {} else { Issue.record("rows state \(failing.rowsState), want failed") }
+        failingProbe.hold.release()
+        await pending.value
+    }
+
+    /// T-8: a second re-read of rows makes the first stale; a save while one is due ends it.
+    @Test func secondRereadRowsWins() async throws {
+        let replaced = OSAllocatedUnfairLock(initialState: 0)
+        let (host, probe) = rowsHost { call, _ in
+            call == 1 ? self.rowsAB(extra: [self.suggestion("x")]) : self.rowsAB(extra: [self.suggestion("d")])
+        }
+        host.onRowsReplaced = { replaced.withLock { $0 += 1 } }
+        probe.hold.isOn = true
+        let first = Task { await host.rereadRows() }
+        await probe.hold.untilSuspended(1)
+        let second = Task { await host.rereadRows() }
+        await probe.hold.untilSuspended(2)
+        probe.hold.releaseNewest()
+        await second.value
+        #expect(ids(host.entries) == ["a", "b", "d"])
+        probe.hold.release()
+        await first.value
+        #expect(ids(host.entries) == ["a", "b", "d"])
+        #expect(replaced.withLock { $0 } == 1)
+
+        let (saved, savedProbe) = rowsHost { _, _ in self.rowsAB(extra: [self.suggestion("x")]) }
+        savedProbe.hold.isOn = true
+        let pending = Task { await saved.rereadRows() }
+        await savedProbe.hold.untilSuspended(1)
+        #expect(saved.rowsState == .due)
+        let before = saved.entries
+        saved.markSaved(saved.entries)
+        #expect(saved.rowsState == .idle)
+        savedProbe.hold.release()
+        await pending.value
+        #expect(saved.entries == before)
+    }
 }

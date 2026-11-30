@@ -93,6 +93,7 @@ struct SourceCopyModelTests {
         let id = original?.id ?? "s1"
         let handle: QueryHandle<CatalogSourceWorkspace> = session.query(workspaceKey(session, id))
         await waitForQuery(handle)
+        await model.boardTask?.value
         return (model, session)
     }
 
@@ -120,9 +121,7 @@ struct SourceCopyModelTests {
 
     @Test func allPartsOnWhenLoaded() async {
         let (model, _) = await loaded(makeStore())
-        #expect(model.metadataAvailable)
         #expect(model.credibilityAvailable)
-        #expect(model.choices.includeMetadata)
         #expect(model.choices.includeCredibility)
         #expect(model.artifactIDsToCopy == ["a1", "a2"])
         #expect(model.loadState == .ready)
@@ -173,7 +172,7 @@ struct SourceCopyModelTests {
         model.choices.draft.isPrivate = false
         let copy = await model.copy()
 
-        let sent = try #require(store.copySourceCalls.last)
+        let sent = try #require(store.copySourceCalls.last).fields
         #expect(sent.date?.startYear == 1882)
         #expect(sent.description == "District 13")
         #expect(!sent.isPrivate)
@@ -183,7 +182,7 @@ struct SourceCopyModelTests {
 
         model.choices.draft.date = .empty()
         _ = await model.copy()
-        #expect(store.copySourceCalls.last?.date == nil)
+        #expect(store.copySourceCalls.last?.fields.date == nil)
     }
 
     /// T-6: Swift sends the mark it read; the engine settles it against the date.
@@ -194,7 +193,7 @@ struct SourceCopyModelTests {
         model.choices.draft.date = .empty()
         _ = await model.copy()
 
-        let sent = try #require(store.copySourceCalls.last)
+        let sent = try #require(store.copySourceCalls.last).fields
         #expect(sent.dateMark == .supplied)
         #expect(sent.date == nil)
     }
@@ -242,7 +241,6 @@ struct SourceCopyModelTests {
         )
         let store = makeStore()
         let (model, _) = await loaded(store, original: missing)
-        model.choices.includeMetadata = false
         let before = model.choices
         let copy = await model.copy()
 
@@ -310,9 +308,6 @@ struct SourceCopyModelTests {
         model.choices.includeCredibility = false
         #expect(model.isDirty)
         model.choices.includeCredibility = true
-        model.choices.includeMetadata = false
-        #expect(model.isDirty)
-        model.choices.includeMetadata = true
         #expect(!model.isDirty)
         model.choices.draft.isPrivate = true
         #expect(model.isDirty)
@@ -351,5 +346,245 @@ struct SourceCopyModelTests {
         session.onNavCountsMoved = { await counts.refreshAll() }
         _ = await model.copy()
         #expect(await waitUntil { counts.sources == 2 })
+    }
+
+    // MARK: The metadata board
+
+    private let publication = catalogMetadataField("publication", label: "Published in")
+    private let page = catalogMetadataField("page", label: "Page")
+    private let column = catalogMetadataField("column", label: "Column")
+    private let author = catalogMetadataField("author", label: "Author")
+    private let edition = catalogMetadataField("edition", label: "Edition")
+
+    /// The engine's board for the original under its own type: Published in, Page, Column.
+    private var newspaperRows: [CatalogMetadataEntry] {
+        [
+            catalogMetadataEntry(publication, "Medicine Hat News", suggested: true, order: 0),
+            catalogMetadataEntry(page, "3", suggested: true, order: 1),
+            catalogMetadataEntry(column, "2", order: 2),
+        ]
+    }
+
+    /// The same values under Book: Page carries the draft's "7", Column is gone, Author is suggested.
+    private var bookRows: [CatalogMetadataEntry] {
+        [
+            catalogMetadataEntry(publication, "Medicine Hat News", suggested: true, order: 0),
+            catalogMetadataEntry(page, "7", suggested: true, order: 1),
+            catalogMetadataEntry(author, suggested: true, order: 2),
+        ]
+    }
+
+    private func boardKey(_ typeID: String) -> String { "new:s1:\(typeID)/source" }
+
+    private func boardStore() -> FakeStore {
+        let store = makeStore()
+        store.fieldsByProject[projectDir] = [publication, page, column, author, edition]
+        store.draftMetadataBoardEntries[boardKey("t1")] = newspaperRows
+        store.draftMetadataBoardEntries[boardKey("t2")] = bookRows
+        return store
+    }
+
+    private func setPage(_ model: SourceCopyModel, _ text: String) async throws {
+        let board = try #require(model.board)
+        board.beginEdit(fieldID: "page")
+        board.drafts["page"] = text
+        await board.save(fieldID: "page")
+    }
+
+    /// T-10: the sheet opens the original's board through the one annotator.
+    @Test func opensTheOriginalsBoard() async throws {
+        let store = boardStore()
+        let (model, _) = makeModel(store: store)
+        await model.boardTask?.value
+
+        #expect(store.draftMetadataBoardCalls.count == 1)
+        let call = try #require(store.draftMetadataBoardCalls.last)
+        #expect(call.level == .source)
+        #expect(call.newSource == CatalogNewSource(sourceTypeID: "t1", seedSourceID: "s1", date: nil, dateMark: nil))
+        #expect(call.metadata == nil)
+        #expect(call.parents.isEmpty && call.owner == nil)
+        #expect(model.board?.entries == newspaperRows)
+        if case .ready = model.phase {} else { Issue.record("phase \(model.phase), want ready") }
+
+        let failing = boardStore()
+        failing.listMetadataFieldsError = catalogMetadataRefusal()
+        let (failed, _) = makeModel(store: failing)
+        await failed.boardTask?.value
+        if case .failed = failed.phase {} else { Issue.record("phase \(failed.phase), want failed") }
+    }
+
+    /// T-11: loading and failure show in the board's place and block Copy; Read again reads again.
+    @Test func boardLoadingAndFailureBlockCopy() async throws {
+        let held = boardStore()
+        held.draftMetadataBoardHold.isOn = true
+        let (opening, _) = makeModel(store: held)
+        await held.draftMetadataBoardHold.untilSuspended(1)
+        #expect(opening.boardLoadState == .loading)
+        #expect(!opening.canCopy)
+        held.draftMetadataBoardHold.isOn = false
+        held.draftMetadataBoardHold.release()
+        await opening.boardTask?.value
+
+        let store = boardStore()
+        store.draftMetadataBoardError = catalogMetadataRefusal()
+        let (model, _) = await loaded(store)
+        if case .failed = model.boardLoadState {} else { Issue.record("state \(model.boardLoadState), want failed") }
+        #expect(!model.canCopy)
+        store.draftMetadataBoardError = nil
+        model.readBoardAgain()
+        await model.boardTask?.value
+        #expect(model.boardLoadState == .ready)
+        #expect(model.canCopy)
+
+        // The read after a type change fails: the board is kept, and Read again reads with the new type.
+        try await setPage(model, "7")
+        store.draftMetadataBoardError = catalogMetadataRefusal()
+        model.choices.draft.sourceTypeID = "t2"
+        await model.rereadTask?.value
+        if case .failed = model.boardLoadState {} else { Issue.record("state \(model.boardLoadState), want failed") }
+        #expect(model.board?.entries.first { $0.field.id == "page" }?.valueText == "7")
+        #expect(!model.canCopy)
+
+        // With no Read again, an edit's re-read copies requirements only.
+        store.draftMetadataBoardError = nil
+        try await setPage(model, "8")
+        #expect(model.board?.entries.map(\.field.id) == ["publication", "page", "column"])
+        try await setPage(model, "7")
+
+        model.readBoardAgain()
+        await model.rereadTask?.value
+        #expect(model.boardLoadState == .ready)
+        let call = try #require(store.draftMetadataBoardCalls.last)
+        #expect(call.newSource?.sourceTypeID == "t2")
+        #expect(call.metadata?.values.contains { $0.fieldID == "page" && $0.valueText == "7" } == true)
+        #expect(model.board?.entries.map(\.field.id) == ["publication", "page", "author"])
+    }
+
+    /// T-12: a type change reads the board again with the board's draft.
+    @Test func typeChangeReadsTheBoardAgain() async throws {
+        let store = boardStore()
+        let (model, _) = await loaded(store)
+        try await setPage(model, "7")
+
+        store.draftMetadataBoardHold.isOn = true
+        model.choices.draft.sourceTypeID = "t2"
+        await store.draftMetadataBoardHold.untilSuspended(1)
+        #expect(model.isReadingBoard)
+        #expect(!model.canCopy)
+        store.draftMetadataBoardHold.isOn = false
+        store.draftMetadataBoardHold.release()
+        await model.rereadTask?.value
+
+        let call = try #require(store.draftMetadataBoardCalls.last)
+        #expect(call.newSource?.sourceTypeID == "t2")
+        #expect(call.metadata?.values.contains { $0.fieldID == "page" && $0.valueText == "7" } == true)
+        #expect(!model.isReadingBoard)
+        #expect(model.board?.entries == bookRows)
+
+        // A value saved while the type changes: the rows still land and the read ends.
+        let racingStore = boardStore()
+        let (racing, _) = await loaded(racingStore)
+        let board = try #require(racing.board)
+        racingStore.draftMetadataBoardHold.isOn = true
+        board.beginEdit(fieldID: "column")
+        board.drafts["column"] = "5"
+        let saving = Task { await board.save(fieldID: "column") }
+        await racingStore.draftMetadataBoardHold.untilSuspended(1)
+        racing.choices.draft.sourceTypeID = "t2"
+        await racingStore.draftMetadataBoardHold.untilSuspended(2)
+        racingStore.draftMetadataBoardHold.isOn = false
+        racingStore.draftMetadataBoardHold.release()
+        racingStore.draftMetadataBoardHold.release()
+        await saving.value
+        await racing.rereadTask?.value
+        #expect(!racing.isReadingBoard)
+        #expect(racing.boardLoadState == .ready)
+        #expect(racing.board?.entries == bookRows)
+
+        // A type change during the opening read: only the second read builds the board.
+        let opening = boardStore()
+        opening.draftMetadataBoardHold.isOn = true
+        let (model2, _) = makeModel(store: opening)
+        await opening.draftMetadataBoardHold.untilSuspended(1)
+        model2.choices.draft.sourceTypeID = "t2"
+        await opening.draftMetadataBoardHold.untilSuspended(2)
+        opening.draftMetadataBoardHold.isOn = false
+        opening.draftMetadataBoardHold.release()
+        opening.draftMetadataBoardHold.release()
+        await model2.boardTask?.value
+        #expect(model2.board?.entries == bookRows)
+        #expect(opening.draftMetadataBoardCalls.compactMap(\.newSource?.sourceTypeID).sorted() == ["t1", "t2"])
+    }
+
+    /// T-13: two type changes before the first read returns show only the last one's rows.
+    @Test func twoTypeChangesKeepTheLast() async throws {
+        let store = boardStore()
+        store.draftMetadataBoardEntries[boardKey("t3")] = [catalogMetadataEntry(edition, suggested: true)]
+        let (model, _) = await loaded(store)
+        store.draftMetadataBoardHold.isOn = true
+        model.choices.draft.sourceTypeID = "t2"
+        let first = model.rereadTask
+        await store.draftMetadataBoardHold.untilSuspended(1)
+        model.choices.draft.sourceTypeID = "t3"
+        await store.draftMetadataBoardHold.untilSuspended(2)
+        store.draftMetadataBoardHold.isOn = false
+        store.draftMetadataBoardHold.release()
+        store.draftMetadataBoardHold.release()
+        await first?.value
+        await model.rereadTask?.value
+        #expect(model.board?.entries.map(\.field.id) == ["edition"])
+        #expect(!model.isReadingBoard)
+    }
+
+    /// T-14: Copy sends the board's draft, none when nothing changed.
+    @Test func copySendsTheBoardsDraft() async throws {
+        let store = boardStore()
+        let (model, _) = await loaded(store)
+        _ = await model.copy()
+        #expect(store.copySourceCalls.last?.metadata == nil)
+
+        try await setPage(model, "7")
+        _ = await model.copy()
+        let sent = try #require(store.copySourceCalls.last?.metadata)
+        #expect(sent.values.first { $0.fieldID == "page" }?.valueText == "7")
+
+        let board = try #require(model.board)
+        for id in ["publication", "page", "column"] { _ = await board.clear(fieldID: id) }
+        _ = await model.copy()
+        let cleared = try #require(store.copySourceCalls.last?.metadata)
+        #expect(cleared.values.isEmpty)
+    }
+
+    /// T-15: text typed and not confirmed stops the copy.
+    @Test func unconfirmedTextStopsCopy() async throws {
+        let store = boardStore()
+        let (model, _) = await loaded(store)
+        model.board?.setTyped(true, fieldID: "page")
+        let copy = await model.copy()
+        #expect(copy == nil)
+        #expect(store.copySourceCalls.isEmpty)
+        #expect(model.copyError == L10n.string(L10n.Sources.metadataFinishOpenField))
+    }
+
+    /// T-16: a value the engine refuses opens its row with the error; no Callout.
+    @Test func refusedValueOpensItsRow() async throws {
+        let store = boardStore()
+        let (model, _) = await loaded(store)
+        try await setPage(model, "7")
+        store.copySourceError = catalogMetadataRefusal(params: ["page"])
+        let copy = await model.copy()
+        #expect(copy == nil)
+        #expect(model.copyError == nil)
+        #expect(model.board?.editingFieldID == "page")
+    }
+
+    /// T-17: a board edit is a change to discard; putting it back is not.
+    @Test func boardEditIsDirty() async throws {
+        let (model, _) = await loaded(boardStore())
+        #expect(!model.isDirty)
+        try await setPage(model, "7")
+        #expect(model.isDirty)
+        try await setPage(model, "3")
+        #expect(!model.isDirty)
     }
 }

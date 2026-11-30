@@ -1618,6 +1618,15 @@ struct MetadataOwner: Sendable, Hashable {
     var id: String
 }
 
+/// A new Source's board read: the type the sheet shows, the Source whose metadata it starts from,
+/// and the date and its mark the type's citation formats read. Mirrors `sourcemetadata.NewSource`.
+struct CatalogNewSource: Sendable, Equatable {
+    var sourceTypeID: String
+    var seedSourceID: String
+    var date: CatalogDateValueInput?
+    var dateMark: CatalogValueMark?
+}
+
 /// What a form holds for an owner's metadata until its one Save: one value per field, and
 /// layout rows written as given. Mirrors the wire `MetadataDraft` (`sourcemetadata.Draft`).
 struct CatalogMetadataDraft: Sendable, Equatable {
@@ -1770,13 +1779,16 @@ protocol GenealogyStore: Sendable {
     /// `parents` (a new Artifact's or graph's Source; a new Citation's graph and Artifact) and no
     /// `owner`; edit mode names the existing `owner` and no parents. `metadata` is the draft the sheet
     /// holds: laid over what the owner stores and annotated as Apply would save it, nil leaving the
-    /// stored metadata as it is (none in add mode). The engine's read (`GetDraftMetadataBoard`), so no
-    /// caller builds the rows itself.
+    /// stored metadata as it is (none in add mode). `newSource` is a new Source's board at level `source`
+    /// (Copy Source), in place of `parents` and `owner`: laid out against its type, starting from the
+    /// seed Source's metadata. The engine's read (`GetDraftMetadataBoard`), so no caller builds the
+    /// rows itself.
     func getDraftMetadataBoard(
         projectDir: String,
         parents: [MetadataOwner],
         level: Level,
         owner: MetadataOwner?,
+        newSource: CatalogNewSource?,
         metadata: CatalogMetadataDraft?
     ) async throws
         -> [CatalogMetadataEntry]
@@ -1790,15 +1802,15 @@ protocol GenealogyStore: Sendable {
     ) async throws -> (CatalogSource, CatalogWriteEffects)
     /// Copies a Source in one audited write: a new Source whose head is `fields` (the sheet's title,
     /// type, description, Private, and date with its mark; nothing of the original's head is read),
-    /// plus, each only when chosen, the original's metadata with its layout, credibility, and the
-    /// listed Artifacts. Notes, Subjects, Citations, Observations, graphs and the cover are never
-    /// copied.
+    /// plus the original's metadata with its layout (always), `metadata` laid over it (nil: the
+    /// original's as stored), and, each only when chosen, its credibility and the listed Artifacts.
+    /// Notes, Subjects, Citations, Observations, graphs and the cover are never copied.
     func copySource(
         projectDir: String,
         userID: String,
         sourceID: String,
         fields: CatalogSourceFieldsInput,
-        copyMetadata: Bool,
+        metadata: CatalogMetadataDraft?,
         copyCredibility: Bool,
         artifactIDs: [String]
     ) async throws -> (CatalogSource, CatalogWriteEffects)

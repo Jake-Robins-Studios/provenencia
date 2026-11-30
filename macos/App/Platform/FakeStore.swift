@@ -85,6 +85,14 @@ final class FakeHold: @unchecked Sendable {
     }
 }
 
+/// One `FakeStore.copySource` call's arguments, for tests to assert on.
+struct CopySourceCall: Equatable, Sendable {
+    var fields: CatalogSourceFieldsInput
+    var metadata: CatalogMetadataDraft?
+    var copyCredibility: Bool
+    var artifactIDs: [String]
+}
+
 /// One `FakeStore.copySourceType` call's arguments, for tests to assert on.
 struct CopySourceTypeCall: Equatable, Sendable {
     var projectDir: String
@@ -295,8 +303,11 @@ final class FakeStore: GenealogyStore, @unchecked Sendable {
     var listTypeSuggestionsTypeIDs: [String] = []
     /// What `getDraftMetadataBoard` answers, keyed by `draftBoardKey`: `"<parent ids, sorted, joined by commas>/<level rawValue>"`
     /// (one Source parent keys `"<sourceID>/<level rawValue>"`), or `"<owner id>/<level rawValue>"` for an
-    /// existing owner; absent is empty.
+    /// existing owner, or `"new:<seed Source id>:<source type id>/source"` for a new Source's board (`newSource`);
+    /// absent is empty.
     var draftMetadataBoardEntries: [String: [CatalogMetadataEntry]] = [:]
+    /// When set, `listMetadataFields` throws it.
+    var listMetadataFieldsError: Error?
     /// When set, `getDraftMetadataBoard` throws it.
     var draftMetadataBoardError: Error?
     /// The arguments of every `setMetadata` call, in order.
@@ -305,7 +316,7 @@ final class FakeStore: GenealogyStore, @unchecked Sendable {
     ] = []
     /// The arguments of every `getDraftMetadataBoard` call, in order.
     private(set) var draftMetadataBoardCalls: [
-        (parents: [MetadataOwner], level: Level, owner: MetadataOwner?, metadata: CatalogMetadataDraft?)
+        (parents: [MetadataOwner], level: Level, owner: MetadataOwner?, newSource: CatalogNewSource?, metadata: CatalogMetadataDraft?)
     ] = []
     /// Awaited first in `getDraftMetadataBoard`, so a test can act while an Add form's read is in flight.
     let draftMetadataBoardHold = FakeHold()
@@ -353,8 +364,8 @@ final class FakeStore: GenealogyStore, @unchecked Sendable {
     var nextWriteEffects: CatalogWriteEffects = .empty
     /// When set, `copySource` throws instead of copying.
     var copySourceError: Error?
-    /// The head `copySource` was sent, in call order (a refused copy is recorded too).
-    private(set) var copySourceCalls: [CatalogSourceFieldsInput] = []
+    /// What `copySource` was sent, in call order (a refused copy is recorded too).
+    private(set) var copySourceCalls: [CopySourceCall] = []
     var updateEvidenceGraphError: Error?
     var getEvidenceGraphUnlinkImpactError: Error?
     var getEvidenceGraphProgressError: Error?
@@ -662,7 +673,13 @@ final class FakeStore: GenealogyStore, @unchecked Sendable {
 
     /// The `draftMetadataBoardEntries` key of a board read: the owner's id when editing, else the
     /// parents' ids sorted, then the level.
-    private static func draftBoardKey(parents: [MetadataOwner], owner: MetadataOwner?, level: Level) -> String {
+    private static func draftBoardKey(
+        parents: [MetadataOwner],
+        owner: MetadataOwner?,
+        newSource: CatalogNewSource? = nil,
+        level: Level
+    ) -> String {
+        if let newSource { return "new:\(newSource.seedSourceID):\(newSource.sourceTypeID)/\(level.rawValue)" }
         let ids = owner.map { $0.id } ?? parents.map(\.id).sorted().joined(separator: ",")
         return "\(ids)/\(level.rawValue)"
     }
@@ -672,13 +689,14 @@ final class FakeStore: GenealogyStore, @unchecked Sendable {
         parents: [MetadataOwner],
         level: Level,
         owner: MetadataOwner?,
+        newSource: CatalogNewSource?,
         metadata: CatalogMetadataDraft?
     ) async throws -> [CatalogMetadataEntry] {
         await draftMetadataBoardHold.wait()
         return try withState {
-            draftMetadataBoardCalls.append((parents: parents, level: level, owner: owner, metadata: metadata))
+            draftMetadataBoardCalls.append((parents: parents, level: level, owner: owner, newSource: newSource, metadata: metadata))
             if let draftMetadataBoardError { throw draftMetadataBoardError }
-            return draftMetadataBoardEntries[Self.draftBoardKey(parents: parents, owner: owner, level: level)] ?? []
+            return draftMetadataBoardEntries[Self.draftBoardKey(parents: parents, owner: owner, newSource: newSource, level: level)] ?? []
         }
     }
 
@@ -743,23 +761,23 @@ final class FakeStore: GenealogyStore, @unchecked Sendable {
         userID _: String,
         sourceID: String,
         fields: CatalogSourceFieldsInput,
-        copyMetadata: Bool,
+        metadata: CatalogMetadataDraft?,
         copyCredibility: Bool,
         artifactIDs: [String]
     ) async throws -> (CatalogSource, CatalogWriteEffects) {
         return try withState {
-            copySourceCalls.append(fields)
+            copySourceCalls.append(CopySourceCall(
+                fields: fields, metadata: metadata, copyCredibility: copyCredibility, artifactIDs: artifactIDs
+            ))
             if let copySourceError { throw copySourceError }
             guard sourcesByProject[projectDir]?.contains(where: { $0.id == sourceID }) == true else {
                 throw StoreBoom.boom
             }
             var copy = makeSource(fields: fields)
             let copyID = copy.id
-            if copyMetadata {
-                // Entries copy as they are; a `suggested` flag can be stale under
-                // another type in the fake.
-                metadataByOwner[MetadataOwner(level: .source, id: copyID)] = metadataByOwner[MetadataOwner(level: .source, id: sourceID)]
-            }
+            // Entries copy as they are; a `suggested` flag can be stale under another type in the fake,
+            // and the draft is recorded, not laid over them (the engine's tests pin the overlay).
+            metadataByOwner[MetadataOwner(level: .source, id: copyID)] = metadataByOwner[MetadataOwner(level: .source, id: sourceID)]
             if copyCredibility, var assessment = credibilityBySource[sourceID] {
                 assessment.id = UUID().uuidString.lowercased()
                 assessment.sourceID = copyID
@@ -1654,8 +1672,9 @@ final class FakeStore: GenealogyStore, @unchecked Sendable {
     }
 
     func listMetadataFields(projectDir: String) async throws -> [CatalogMetadataField] {
-        return withState {
+        return try withState {
             markCatalogSessionHeld(projectDir)
+            if let listMetadataFieldsError { throw listMetadataFieldsError }
             return fieldsByProject[projectDir] ?? []
         }
     }

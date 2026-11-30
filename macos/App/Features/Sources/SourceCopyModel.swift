@@ -1,11 +1,10 @@
 import Foundation
 import Observation
 
-/// What the Copy Source form lets the researcher choose: the Source fields, which of the original's
-/// metadata and credibility come over, and which Artifacts are left out.
+/// What the Copy Source form lets the researcher choose: the Source fields, whether the original's
+/// credibility comes over, and which Artifacts are left out. The metadata board is the model's.
 struct SourceCopyChoices {
     var draft: SourcesModel.Draft
-    var includeMetadata = true
     var includeCredibility = true
     var excludedArtifactIDs: Set<String> = []
 
@@ -13,20 +12,35 @@ struct SourceCopyChoices {
     /// change) and the same parts are kept.
     func hasSameChoices(as other: SourceCopyChoices) -> Bool {
         draft.sent == other.draft.sent
-            && includeMetadata == other.includeMetadata
             && includeCredibility == other.includeCredibility
             && excludedArtifactIDs == other.excludedArtifactIDs
     }
 }
 
-/// State of the Copy Source form: the Source fields filled from the original when it opens, which parts
-/// the original has, what the researcher kept, and the copy itself. Both hosts (the Source page and the
-/// Sources list) present the same model through `View.sourceCopyDialog`.
+/// State of the Copy Source form: the Source fields filled from the original when it opens, the
+/// original's metadata as a board the researcher edits, which parts the original has, what the
+/// researcher kept, and the copy itself. Both hosts (the Source page and the Sources list) present the
+/// same model through `View.sourceCopyDialog`.
 @MainActor
 @Observable
 final class SourceCopyModel {
+    /// Where the metadata board stands: being read for the first time, held (and edited), or not
+    /// readable (the opening read or the fields list failed).
+    enum BoardPhase {
+        case opening
+        case ready(MetadataBoardModel)
+        case failed(String)
+    }
+
     let original: CatalogSource
-    var choices: SourceCopyChoices
+    /// A changed Type reads the board again (`typeChanged`): every value stays, the empty suggestions
+    /// are the new type's.
+    var choices: SourceCopyChoices {
+        didSet {
+            let type = choices.draft.sourceTypeID
+            if type != oldValue.draft.sourceTypeID, !type.isEmpty { typeChanged() }
+        }
+    }
     let prefill: SourceCopyChoices
     var titleError: String?
     var typeError: String?
@@ -34,6 +48,11 @@ final class SourceCopyModel {
     private(set) var isSaving = false
     /// The body's return to the top when a refused copy shows its Callout there.
     private(set) var scroll = PVFormDialogScroll()
+    private(set) var phase: BoardPhase = .opening
+    /// The opening read, then the fields list; tests await it.
+    @ObservationIgnored private(set) var boardTask: Task<Void, Never>?
+    /// A type change's, or Read again's, re-read of the rows; tests await it.
+    @ObservationIgnored private(set) var rereadTask: Task<Void, Never>?
 
     private let session: WorkspaceSession
     private let userID: String
@@ -41,6 +60,11 @@ final class SourceCopyModel {
     private let workspaceKey: CatalogQueryKey
     private let workspaceHandle: QueryHandle<CatalogSourceWorkspace>
     private let typesHandle: QueryHandle<[CatalogSourceType]>
+    private let fieldsKey: CatalogQueryKey
+    /// The one annotator every board read goes through: the opening read (no draft) and the host's
+    /// re-reads. Built at the end of `init`.
+    @ObservationIgnored private var annotator: MetadataDraftHost.Annotate?
+    @ObservationIgnored private var draftHost: MetadataDraftHost?
 
     init(
         original: CatalogSource,
@@ -68,6 +92,25 @@ final class SourceCopyModel {
         )
         self.prefill = prefill
         choices = prefill
+        fieldsKey = .metadataFieldsList(project: session.projectKey)
+        let _: QueryHandle<[CatalogMetadataField]> = session.query(fieldsKey)
+        annotator = store.draftBoardAnnotator(
+            projectDir: session.projectKey.projectDir,
+            level: .source,
+            owner: { nil },
+            parents: [],
+            newSource: { [weak self] in self?.newSource }
+        )
+        openBoard()
+    }
+
+    /// What the board reads send: the type the sheet shows, the original as the seed, and the date
+    /// and mark the sheet holds.
+    private var newSource: CatalogNewSource {
+        let sent = choices.draft.sent
+        return CatalogNewSource(
+            sourceTypeID: sent.sourceTypeID, seedSourceID: original.id, date: sent.date, dateMark: sent.dateMark
+        )
     }
 
     // MARK: Reads
@@ -87,10 +130,26 @@ final class SourceCopyModel {
     /// A value wins: a failed refetch keeps the stale parts and stays `.ready`.
     var loadState: PVFormLoadState { workspaceHandle.read.formLoadState }
 
-    var metadataAvailable: Bool {
-        guard let workspace else { return false }
-        return !workspace.metadata.isEmpty
+    /// The metadata board once it is read; kept while a later read fails or runs.
+    var board: MetadataBoardModel? {
+        if case .ready(let board) = phase { return board }
+        return nil
     }
+
+    /// What the Metadata field shows: loading until the first read and the fields list are in; a
+    /// failure in the board's place (the opening read, or a re-read that failed); else the board.
+    var boardLoadState: PVFormLoadState {
+        switch phase {
+        case .opening: return .loading
+        case .failed(let message): return .failed(message)
+        case .ready:
+            if case .failed(let message) = draftHost?.rowsState { return .failed(message) }
+            return .ready
+        }
+    }
+
+    /// A re-read of the rows is running: the board shows as it was, not editable.
+    var isReadingBoard: Bool { draftHost?.rowsState == .due }
 
     var credibilityAvailable: Bool { workspace?.credibility != nil }
 
@@ -104,10 +163,11 @@ final class SourceCopyModel {
     }
 
     var canCopy: Bool {
-        loadState == .ready && !isSaving && choices.draft.validation.isValid
+        loadState == .ready && boardLoadState == .ready && !isReadingBoard && !isSaving
+            && choices.draft.validation.isValid
     }
 
-    var isDirty: Bool { !choices.hasSameChoices(as: prefill) }
+    var isDirty: Bool { !choices.hasSameChoices(as: prefill) || (board?.hasUnsavedChanges ?? false) }
 
     // MARK: Actions
 
@@ -116,10 +176,66 @@ final class SourceCopyModel {
         let _: QueryHandle<CatalogSourceWorkspace> = session.reread(workspaceKey)
     }
 
+    /// Reads the metadata board again after a failure: the opening read from the start, or a type
+    /// change's rows with every edit kept.
+    func readBoardAgain() {
+        switch phase {
+        case .opening:
+            return
+        case .failed:
+            openBoard()
+        case .ready(let board):
+            guard let draftHost, case .failed = draftHost.rowsState else { return }
+            rereadTask = Task { @MainActor in await board.rereadRows(on: draftHost) }
+        }
+    }
+
+    /// The opening read, then the fields list; with both, the host and its board. A newer opening
+    /// (a type change before the board was built) makes this one return without touching `phase`.
+    private func openBoard() {
+        boardTask?.cancel()
+        phase = .opening
+        guard let annotator else { return }
+        boardTask = Task { @MainActor [weak self] in
+            do {
+                let rows = try await annotator(nil)
+                if Task.isCancelled { return }
+                guard let self else { return }
+                let fields: [CatalogMetadataField]? = await session.readyValue(fieldsKey)
+                if Task.isCancelled { return }
+                guard let fields else {
+                    phase = .failed("")
+                    return
+                }
+                let host = MetadataDraftHost(entries: rows, fields: fields)
+                host.annotate = annotator
+                draftHost = host
+                phase = .ready(MetadataBoardModel(host: host))
+            } catch {
+                if Task.isCancelled { return }
+                self?.phase = .failed(L10n.Errors.message(for: error))
+            }
+        }
+    }
+
+    private func typeChanged() {
+        if case .ready(let board) = phase, let draftHost {
+            rereadTask = Task { @MainActor in await board.rereadRows(on: draftHost) }
+        } else {
+            openBoard()
+        }
+    }
+
     /// On success returns the copy for the host to open. On failure the form
     /// keeps every choice.
     func copy() async -> CatalogSource? {
         guard !isSaving else { return nil }
+        copyError = nil
+        if let message = board?.unconfirmedInputMessage {
+            copyError = message
+            scroll.toTop()
+            return nil
+        }
         let validation = choices.draft.validation
         titleError = validation.titleError
         typeError = validation.typeError
@@ -134,13 +250,14 @@ final class SourceCopyModel {
                 userID: userID,
                 sourceID: original.id,
                 fields: choices.draft.sent,
-                copyMetadata: choices.includeMetadata && metadataAvailable,
+                metadata: draftHost?.draft,
                 copyCredibility: choices.includeCredibility && credibilityAvailable,
                 artifactIDs: artifactIDsToCopy
             )
             session.apply(effects, .createdSource(copy))
             return copy
         } catch {
+            if board?.showRefusal(error) == true { return nil }
             copyError = L10n.Errors.message(for: error)
             scroll.toTop()
             return nil

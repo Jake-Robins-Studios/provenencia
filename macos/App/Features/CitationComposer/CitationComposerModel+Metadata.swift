@@ -118,6 +118,7 @@ extension CitationComposerModel {
                     ],
                     level: .citation,
                     owner: nil,
+                    newSource: nil,
                     metadata: nil
                 )
                 guard isCurrentDraftRead(readID, artifactID: artifactID) else { return }

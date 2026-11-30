@@ -135,11 +135,19 @@ final class MetadataBoardModel {
     }
 
     /// A draft host's owner wrote `rows` (what the engine stored, with the marks it settled): the
-    /// host shows them, and the board's buffers read them. Every replacement of a draft host's rows
-    /// goes through here, so the buffers never keep the text a row held before the write.
+    /// host shows them, and the board's buffers read them. The path for rows a write stored, which
+    /// move the baseline the host measures changes from; `rereadRows(on:)` is the path for rows a
+    /// re-read brings. Either way the buffers never keep the text a row held before.
     func markSaved(_ rows: [CatalogMetadataEntry], on host: MetadataDraftHost) {
         host.markSaved(rows)
         syncDrafts()
+    }
+
+    /// Asks the draft host for the engine's rows for its draft (a type change the board follows) and
+    /// resets the buffers when they land, as a Source page's type change does. The baseline stays.
+    func rereadRows(on host: MetadataDraftHost) async {
+        host.onRowsReplaced = { [weak self] in self?.resetDrafts() }
+        await host.rereadRows()
     }
 
     private func syncDrafts() {

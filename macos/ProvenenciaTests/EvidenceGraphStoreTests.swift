@@ -90,13 +90,13 @@ struct EvidenceGraphStoreTests {
         await #expect(throws: (any Error).self) {
             _ = try await store.copySource(
                 projectDir: projectDir, userID: userID, sourceID: sourceID,
-                fields: Self.head(title: "Copy"), copyMetadata: false, copyCredibility: false, artifactIDs: []
+                fields: Self.head(title: "Copy"), metadata: nil, copyCredibility: false, artifactIDs: []
             )
         }
         store.copySourceError = nil
         let (copy, _) = try await store.copySource(
             projectDir: projectDir, userID: userID, sourceID: sourceID,
-            fields: Self.head(title: ""), copyMetadata: false, copyCredibility: false, artifactIDs: []
+            fields: Self.head(title: ""), metadata: nil, copyCredibility: false, artifactIDs: []
         )
         #expect(copy.title == "")
         #expect(copy.id != sourceID)
@@ -176,7 +176,7 @@ struct EvidenceGraphStoreTests {
 
         let (copy, _) = try await store.copySource(
             projectDir: projectDir, userID: userID, sourceID: created.id,
-            fields: Self.head(title: "Deed copy"), copyMetadata: false, copyCredibility: false, artifactIDs: [artifact.id]
+            fields: Self.head(title: "Deed copy"), metadata: nil, copyCredibility: false, artifactIDs: [artifact.id]
         )
         let all = try await store.listEvidenceGraphs(projectDir: projectDir, sourceID: nil)
         let copied = try #require(all.first { $0.sourceID == copy.id })
