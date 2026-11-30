@@ -386,12 +386,11 @@ private struct PersonSourcesRowView: View {
     }
 
     private var title: some View {
-        PVInkLink(ink: .primary, action: {
+        PVInkLink(ink: .primary, focus: PVFieldFocus(focused, equals: .title(sourceID: row.id)), action: {
             open(row.location, ConclusionSectionAnchor(part: .sourceTitle, id: row.id))
         }) {
             PVTitleText(row.title, style: .rowLink, lineLimit: 2)
         }
-        .focused(focused, equals: .title(sourceID: row.id))
         .accessibilityLabel(Text(verbatim: L10n.Conclusions.sourcesOpenSource(row.helpTitle)))
         .accessibilityIdentifier("\(accessibilityIdentifierRoot).title.\(row.id)")
         .help(row.helpTitle)
@@ -463,8 +462,11 @@ private struct PersonSourcesLineView: View {
                 .lineLimit(1)
                 .truncationMode(.tail)
                 .help(line.graphTitle)
-                .focused(focused, equals: .graph(claimID: line.id))
-                .pvActivatesOnReturn(when: focused.wrappedValue == .graph(claimID: line.id)) { openGraph() }
+                .pvFieldFocus(
+                    PVFieldFocus(focused, equals: .graph(claimID: line.id)),
+                    returnAction: { openGraph() },
+                    alwaysFocusable: false
+                )
                 .accessibilityLabel(line.accessibilityLabel)
                 .accessibilityIdentifier("\(accessibilityIdentifierRoot).graph.\(line.id)")
             Group {
@@ -492,10 +494,11 @@ private struct PersonSourcesLineView: View {
             .fixedSize()
             .padding(.leading, PVSpacing.space3)
             .disabled(unpromoteDisabled)
-            .focused(focused, equals: .unpromote(claimID: line.id))
-            .pvActivatesOnReturn(
-                when: focused.wrappedValue == .unpromote(claimID: line.id) && !unpromoteDisabled
-            ) { beginUnpromote(line) }
+            .pvFieldFocus(
+                PVFieldFocus(focused, equals: .unpromote(claimID: line.id)),
+                returnAction: { if !unpromoteDisabled { beginUnpromote(line) } },
+                alwaysFocusable: false
+            )
             .accessibilityLabel(line.unpromoteAccessibilityLabel)
             .accessibilityIdentifier("\(accessibilityIdentifierRoot).unpromote.\(line.id)")
         }

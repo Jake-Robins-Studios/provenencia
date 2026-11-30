@@ -77,7 +77,8 @@ struct PVProvenanceRecordTable: View {
                 .padding(.vertical, PVSpacing.space3)
             }
         }
-        // While any stop has focus Return goes to Show more or the focused citation link, not Done.
+        // While any stop has focus Return goes to Show more, which reports nothing of its own, not Done;
+        // a focused citation link reports its own.
         .pvSheetTakesReturn(focus != nil)
     }
 }

@@ -10,7 +10,7 @@ struct PVFieldFocus {
     let isActive: () -> Bool
     let focus: () -> Void
     let resign: () -> Void
-    let apply: (AnyView) -> AnyView
+    fileprivate let apply: (AnyView) -> AnyView
     let next: (@MainActor () -> Void)?
     let previous: (@MainActor () -> Void)?
 
