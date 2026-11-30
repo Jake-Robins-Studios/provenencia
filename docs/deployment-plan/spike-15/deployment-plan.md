@@ -216,7 +216,7 @@ These are the calls for this spike. PR plans treat them as binding.
 | S15-D19 | Source page | **S15-23** | Where Copy source-list entry sits |
 | S15-D20 | Metadata board row | **S15-39** | A needed and a used entry on every board, the composer's Citation board included, its hint for a chain, no dismiss |
 | S15-D21 | Source page Artifacts and Evidence graphs | — | **Descoped (2026-11-29)** with S15-40 |
-| [S15-D22](design/archive/S15-D22-value-mark-control.md) | Metadata board row; the Source page's Artifact and graph rows' details | **S15-41** | The Unknown and Supplied control (reused by S15-42; the composer's Citation board has it as a row), how a marked row reads, on the board and in the rows' read-only details |
+| [S15-D22](design/archive/S15-D22-value-mark-control.md) | Metadata board row; the Source page's Artifact and graph rows' details | **S15-41** | The Unknown and Supplied control (the composer's Citation board has it as a row), how a marked row reads, on the board and in the rows' read-only details |
 | [S15-D23](design/archive/S15-D23-source-date-marks.md) | Source date dialog and header; the Add and Copy sheets' date field | **S15-42** | No date and Supplied; how the header shows them; the header's flag on an empty date |
 | S15-D24 | Citation composer | — | **Descoped (2026-11-22)** with S15-45: the printed page is a Citation board row, flagged and marked by S15-D20 and S15-D22 |
 | S15-D25 | Metadata page | **S15-46** | A field's unknown text |

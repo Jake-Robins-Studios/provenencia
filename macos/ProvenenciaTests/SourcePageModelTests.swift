@@ -2973,10 +2973,27 @@ struct SourcePageModelTests {
         form.mark = .unknown
         #expect(form.draft.startYear == 1880 && SourceDateMarks.formIsOff(form.mark) && form.canSave)
         form.mark = nil
-        #expect(form.draft.startYear == 1880 && !form.isDirty)
+        #expect(form.draft.startYear == 1880 && !form.isDirty && form.canSave)
         form.mark = .unknown
         #expect(await form.save())
         #expect(model.source?.date == nil && model.source?.dateMark == .unknown)
+
+        // AC-1.3: on a fresh form over the dated Source, tick Unknown, untick, change the day, save: the new
+        // date goes with no mark.
+        store = makeStore(source: CatalogSource(
+            id: sourceID, ref: "SRC-AAAAA", sourceTypeID: "t1", title: "Letter", description: "", date: march
+        ))
+        model = makeModel(store: store)
+        await model.warmFromSession()
+        model.identity.openDate()
+        form = try #require(model.identity.dateForm)
+        form.mark = .unknown
+        form.mark = nil
+        var edited = form.draft
+        edited.startDay = 13
+        form.draft = edited
+        #expect(await form.save())
+        #expect(model.source?.date?.startDay == 13 && model.source?.dateMark == nil)
 
         // AC-2.1: Supplied over a dated Source.
         store = makeStore(source: CatalogSource(

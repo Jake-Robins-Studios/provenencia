@@ -1,8 +1,8 @@
 import Foundation
 
 /// The text a row says about a Source's published date, in one place: a date
-/// whose line is empty counts as undated. `PVPublishedDate` draws it; the Source
-/// page header and the Copy Source form read the line.
+/// whose line is empty counts as undated. `PVPublishedDate` and the Copy Source
+/// form read `line`; the Source page header reads `shown(_:)`.
 enum SourceDateText {
     static func line(_ date: CatalogDateValueInput?, locale: Locale = .autoupdatingCurrent) -> String? {
         guard let date else { return nil }

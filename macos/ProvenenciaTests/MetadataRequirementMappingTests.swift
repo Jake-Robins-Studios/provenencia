@@ -111,24 +111,20 @@ struct MetadataRequirementMappingTests {
         #expect(entry(nil).boardMarkKind == nil)
     }
 
-    @Test func markKindOfARequirementAgreesWithTheBoardRows() {
+    @Test func markKindOfARequirementFollowsNeedAndValue() {
         let other = catalogMetadataField("author", label: "Author")
         let option = CatalogCitationOption(level: nil, field: other, builtin: nil)
-        let field = catalogMetadataField("jurisdiction", label: "Jurisdiction")
-        for need in [CitationNeed.needed, .used] {
-            for met in [false, true] {
-                for alternatives in [[], [option]] {
-                    for value in ["", "x"] {
-                        let requirement = CatalogCitationRequirement(need: need, metElsewhere: met, alternatives: alternatives)
-                        let entry = catalogMetadataEntry(field, value, suggested: true, requirement: requirement)
-                        #expect(requirement.markKind(hasValue: !value.isEmpty) == entry.boardMarkKind)
-                    }
-                }
-            }
+        func requirement(
+            _ need: CitationNeed, met: Bool = false, alternatives: [CatalogCitationOption] = []
+        ) -> CatalogCitationRequirement {
+            CatalogCitationRequirement(need: need, metElsewhere: met, alternatives: alternatives)
         }
-        let needed = CatalogCitationRequirement(need: .needed, metElsewhere: false, alternatives: [])
-        #expect(needed.markKind(hasValue: false) == .required)
-        #expect(needed.markKind(hasValue: true) == nil)
+        #expect(requirement(.needed).markKind(hasValue: false) == .required)
+        #expect(requirement(.needed, alternatives: [option]).markKind(hasValue: false) == .possiblyRequired)
+        #expect(requirement(.needed, met: true).markKind(hasValue: false) == .covered)
+        #expect(requirement(.used).markKind(hasValue: false) == .optional)
+        #expect(requirement(.needed).markKind(hasValue: true) == nil)
+        #expect(requirement(.used).markKind(hasValue: true) == nil)
     }
 
     @Test func boardChainHintNamesTheAlternativesOfAPossiblyRequiredEntry() {

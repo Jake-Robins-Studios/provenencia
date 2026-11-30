@@ -30,9 +30,10 @@
 
 ## Landed
 
-- The moved kind rule's file is `macos/App/Platform/CitationRequirementMarkKind.swift`, not `Platform/MetadataBoardMarkKind.swift`: two files named `MetadataBoardMarkKind.swift` in one target fail the Xcode build ("Multiple commands produce ... MetadataBoardMarkKind.stringsdata"). The enum and `CatalogCitationRequirement.markKind(hasValue:)` are in it.
+- The moved kind rule's file is `macos/App/Platform/MetadataBoardMarkKind.swift`; the board's extensions (dot style, chain hint) are in `Features/MetadataBoard/MetadataBoardMarkKind+Board.swift`, since two files named `MetadataBoardMarkKind.swift` in one target fail the Xcode build ("Multiple commands produce ... MetadataBoardMarkKind.stringsdata"). The enum and `CatalogCitationRequirement.markKind(hasValue:)` are in the Platform file.
 - `pvFieldFocus(_:returnAction:)`'s `returnAction` is a plain `() -> Void`, and `PVSegmentedControl` applies its Space and arrow key handlers outside the modifier, so the handle's `.focused` sits inside them (a key press reaches an ancestor's handler); behavior is the same.
 - The dialog's Clear date claims the Year field, since the button now goes away when the form empties.
+- Supersedes § 6 "Dialog focus" (review round 1, brief DM-1): the dialog's two boxes take focus handles as in the sheets, so Tab reaches them without Full Keyboard Access; an unknown Source's dialog opens with focus on the Unknown box.
 - `SourceDateFormModel.init(context:initial:initialMark:)` gives `initialMark` a nil default, which only `openDate()` and the tests call.
 - Version: 0.59.1 → 0.60.0 (`main` had moved to 0.59.1).
 - T-8 awaits the workspace reload after `saveType()` (`followWorkspace`), so AC-3.4 has a test and manual check 5 only confirms it in the app.
@@ -330,7 +331,7 @@ Must stay green: everything `scripts/check-pr.sh` runs. Most likely to break: `M
 3. Reopen, tick Published date unknown: the form dims with the date in it. Save: the header reads "n.d." in italic, no dot; the citation prints "n.d.". (AC-1.1, AC-1.2)
 4. Reopen, untick, Save: the dot is back. (AC-1.4)
 5. Change the type to Book: the dot goes. (AC-3.3, AC-3.4)
-6. Add Source with a date and the outside box ticked, Create; Copy Source of the unknown Source: its box is ticked and the form disabled, and Tab from Description stops on that box. Untick it: Tab goes through both boxes into Year. (AC-4.1, AC-4.3, AC-4.4)
+6. Add Source with a date and the outside box ticked, Create; Copy Source of the unknown Source: its box is ticked and the form disabled, and Tab from Description stops on that box. Untick it: Tab goes through both boxes into Year. In the Source date dialog, Tab reaches both boxes, and on an unknown Source focus starts on the first box. (AC-4.1, AC-4.3, AC-4.4)
 7. Widen the window past 1600pt with the dialog open and a box ticked: nothing moves. (DM-W1)
 
 ## 11. Risks and stop conditions

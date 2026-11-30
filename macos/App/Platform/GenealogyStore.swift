@@ -56,7 +56,7 @@ struct CatalogSource: Sendable, Equatable, Identifiable {
     var updated = CatalogActivity()
     /// When the Source was made (RFC3339 UTC, from its create audit transaction); empty when unknown.
     var createdAt: String = ""
-    /// The mark the engine settled for `date`; nil is no mark. Held as read and sent back unchanged.
+    /// The mark the engine settled for `date`; nil is no mark. The date dialog and the Add and Copy sheets edit it (`SourceDateMarks`).
     var dateMark: CatalogValueMark? = nil
     /// The date as a citation prints it when it has a mark ("n.d.", "[12 March 1880]"), from the engine;
     /// empty for no mark.
