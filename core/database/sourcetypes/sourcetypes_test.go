@@ -5,8 +5,10 @@ import (
 	"database/sql"
 	"errors"
 	"reflect"
+	"strings"
 	"testing"
 
+	"github.com/Jake-Robins-Studios/provenencia/core/citationformat"
 	"github.com/Jake-Robins-Studios/provenencia/core/database"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/catalogmodel"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/deleteimpact"
@@ -960,6 +962,20 @@ func TestHasListFormat(t *testing.T) {
 				t.Fatalf("UpdateWithFormats.HasListFormat = %v, want %v", got.HasListFormat, tt.want)
 			}
 		})
+	}
+}
+
+// TestHasListFormatTooLong: a stored list format longer than the format limit
+// is read as nothing, so it never counts as a list format.
+func TestHasListFormatTooLong(t *testing.T) {
+	f := newFormatFixture(t)
+	f.setRaw(t, "citation_list", strings.Repeat("a", citationformat.MaxFormatBytes+1), f.typeID)
+	got, err := GetByID(f.c, f.typeID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got.HasListFormat {
+		t.Fatal("GetByID.HasListFormat = true for a list format past MaxFormatBytes, want false")
 	}
 }
 
