@@ -9,13 +9,12 @@
 // never calls writes.Run itself.
 //
 // A copy takes the sheet's head (title, type, description, Private, and the
-// date with its mark), and the chosen metadata (the original's with the sheet's
-// draft laid over it, through sourcemetadata.OverlayTx, the rule the sheet's
-// board reads through) with its layout, credibility and any subset of the
-// original's Artifacts, each chosen Artifact with its own
-// metadata whatever the metadata choice says (the Artifact's metadata is part
-// of the Artifact). Nothing of the original's head reaches the copy unless it
-// is sent.
+// date with its mark), the original's metadata with its layout and the sheet's
+// draft laid over it (sourcemetadata.OverlayTx, the rule the sheet's board
+// reads through; no draft: the original's as stored), credibility when chosen,
+// and any subset of the original's Artifacts, each chosen Artifact with its own
+// metadata (the Artifact's metadata is part of the Artifact). Nothing of the
+// original's head reaches the copy unless it is sent.
 //
 // Notes, Subjects, Citations, Observations, graphs and the cover are never
 // copied.
@@ -52,7 +51,7 @@ type Draft struct {
 type DraftArtifact struct {
 	FromID   []byte
 	In       artifacts.CreateInput
-	Metadata sourcemetadata.Draft // the Artifact's own, kept whatever CopyInput.Metadata says
+	Metadata sourcemetadata.Draft // the Artifact's own
 }
 
 // CopyInput is what the researcher chose on the Copy form: the head the sheet
@@ -62,10 +61,8 @@ type CopyInput struct {
 	Source   sources.CreateInput
 	Date     *datevalue.Value // nil: the copy is undated; its ID is always nil
 	DateMark valuemark.Mark   // settled against Date by sources.SetDate
-	Metadata bool
-	// MetadataDraft, when set with Metadata, is the sheet's draft laid over the
-	// original's metadata (sourcemetadata.OverlayTx). Set with Metadata false it
-	// is sources.ErrInvalid.
+	// MetadataDraft is the sheet's draft laid over the original's metadata
+	// (sourcemetadata.OverlayTx); nil: the original's as stored.
 	MetadataDraft *sourcemetadata.Draft
 	Credibility   bool
 	ArtifactIDs   [][]byte
@@ -168,11 +165,11 @@ func CreateFromDraft(tx *database.Tx, userID []byte, d Draft) (sources.Source, [
 }
 
 // Copy reads the original, keeps only the parts in, and creates the copy.
-// The head always comes from in; sources.Create trims and validates it.
+// The head always comes from in; sources.Create trims and validates it. The
+// copy's metadata is the original's with in.MetadataDraft laid over it.
 // A missing original, or an Artifact id that is not among the original's or is
-// repeated, or a MetadataDraft with Metadata false, is sources.ErrInvalid before
-// anything is written; a draft that sourcemetadata refuses is its ErrInvalid. The caller
-// records the changes.
+// repeated, is sources.ErrInvalid before anything is written; a draft that
+// sourcemetadata refuses is its ErrInvalid. The caller records the changes.
 func Copy(tx *database.Tx, userID []byte, in CopyInput) (sources.Source, []rowchange.Change, error) {
 	if tx == nil {
 		return sources.Source{}, nil, sources.ErrInvalid
@@ -187,25 +184,18 @@ func Copy(tx *database.Tx, userID []byte, in CopyInput) (sources.Source, []rowch
 	if d, err = apply(d, in); err != nil {
 		return sources.Source{}, nil, err
 	}
-	if in.Metadata {
-		if d.Metadata, err = sourcemetadata.OverlayTx(tx.Tx, d.Metadata, in.MetadataDraft); err != nil {
-			return sources.Source{}, nil, err
-		}
+	if d.Metadata, err = sourcemetadata.OverlayTx(tx.Tx, d.Metadata, in.MetadataDraft); err != nil {
+		return sources.Source{}, nil, err
 	}
 	return CreateFromDraft(tx, userID, d)
 }
 
-// apply sets the head to what in sent and narrows the rest to what in chose.
+// apply sets the head to what in sent and narrows credibility and Artifacts to
+// what in chose.
 func apply(d Draft, in CopyInput) (Draft, error) {
 	d.Source = in.Source
 	d.Date = in.Date
 	d.DateMark = in.DateMark
-	if !in.Metadata {
-		if in.MetadataDraft != nil {
-			return Draft{}, sources.ErrInvalid
-		}
-		d.Metadata = sourcemetadata.Draft{}
-	}
 	if !in.Credibility {
 		d.Credibility = nil
 	}

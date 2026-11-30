@@ -227,7 +227,6 @@ func CopySource(in []byte) ([]byte, error) {
 					Source:      head,
 					Date:        date,
 					DateMark:    mark,
-					Metadata:    req.GetCopyMetadata(),
 					Credibility: req.GetCopyCredibility(),
 					ArtifactIDs: artifactIDs,
 				})
