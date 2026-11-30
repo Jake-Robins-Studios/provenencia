@@ -1162,7 +1162,7 @@ func TestCopySource(t *testing.T) {
 				dir, userID, typeID, sourceA, artifactA, _ := copySourceFixture(t)
 				return &engine.CopySourceRequest{
 					ProjectDir: dir, UserId: userID, SourceId: sourceA, Title: "Copy of Obituary A",
-					SourceTypeId: typeID, CopyMetadata: true, CopyCredibility: true,
+					SourceTypeId: typeID, CopyCredibility: true,
 					ArtifactIds: []string{artifactA},
 				}
 			},
@@ -1233,6 +1233,45 @@ func TestCopySource(t *testing.T) {
 			},
 		},
 		{
+			name: "lays the draft over the original",
+			reqFn: func(t *testing.T) proto.Message {
+				req, pageID, _ := copyMetadataRequest(t)
+				req.Metadata = &engine.MetadataDraft{Values: []*engine.MetadataValue{{FieldId: pageID, ValueText: "7"}}}
+				return req
+			},
+			after: func(t *testing.T, out []byte, req proto.Message) {
+				var resp engine.CopySourceResponse
+				if err := proto.Unmarshal(out, &resp); err != nil {
+					t.Fatal(err)
+				}
+				cr := req.(*engine.CopySourceRequest)
+				copied := boardEntries(t, cr.ProjectDir, sourceOwnerProto(resp.Source.GetId()))
+				if e := metadataByKey(copied, "page"); e == nil || !e.GetHasValue() || e.GetValueText() != "7" {
+					t.Errorf("the copy's page = %+v, want 7", e)
+				}
+				if e := metadataByKey(copied, "link"); e != nil && e.GetHasValue() {
+					t.Errorf("the copy's link kept its value: %+v", e)
+				}
+				original := boardEntries(t, cr.ProjectDir, sourceOwnerProto(cr.SourceId))
+				if e := metadataByKey(original, "page"); e == nil || e.GetValueText() != "3" {
+					t.Errorf("the original's page = %+v, want 3", e)
+				}
+				if e := metadataByKey(original, "link"); e == nil || e.GetValueText() != "https://example.org/a" {
+					t.Errorf("the original's link = %+v", e)
+				}
+			},
+		},
+		{
+			name: "refuses a draft value",
+			reqFn: func(t *testing.T) proto.Message {
+				req, _, linkID := copyMetadataRequest(t)
+				req.Metadata = &engine.MetadataDraft{Values: []*engine.MetadataValue{{FieldId: linkID, ValueText: "not a link"}}}
+				return req
+			},
+			wantErr:   true,
+			wantErrIs: sourcemetadata.ErrInvalid,
+		},
+		{
 			name: "rejects a malformed artifact id",
 			reqFn: func(t *testing.T) proto.Message {
 				dir, userID, typeID, sourceA, artifactA, _ := copySourceFixture(t)
@@ -1259,8 +1298,26 @@ func TestCopySource(t *testing.T) {
 	})
 }
 
+// copyMetadataRequest is a copy of the fixture's first Source, whose own
+// metadata holds a Page "3" and a Link "https://example.org/a" (both fields
+// keyed by their lowercased label), with no draft. It returns the two field ids.
+func copyMetadataRequest(t *testing.T) (req *engine.CopySourceRequest, pageID, linkID string) {
+	t.Helper()
+	dir, userID, typeID, sourceA, _, _ := copySourceFixture(t)
+	pageID = newUserField(t, dir, userID, "Page")
+	linkID = newField(t, dir, userID, "Link", "url")
+	for id, text := range map[string]string{pageID: "3", linkID: "https://example.org/a"} {
+		mustRPC(t, SetMetadata, &engine.SetMetadataRequest{
+			ProjectDir: dir, UserId: userID, Owner: sourceOwnerProto(sourceA), FieldId: id, ValueText: text,
+		}, &engine.SetMetadataResponse{})
+	}
+	return &engine.CopySourceRequest{
+		ProjectDir: dir, UserId: userID, SourceId: sourceA, Title: "Copy", SourceTypeId: typeID,
+	}, pageID, linkID
+}
+
 // notPublicDatedCopyRequest dates `12 Mar 1880` and hides the original, then
-// asks to copy it with the metadata and credibility and the date and Private as
+// asks to copy it with the credibility and the date and Private as
 // given, and no description.
 func notPublicDatedCopyRequest(t *testing.T, date *engine.DateValueInput, private bool) *engine.CopySourceRequest {
 	t.Helper()
@@ -1273,7 +1330,7 @@ func notPublicDatedCopyRequest(t *testing.T, date *engine.DateValueInput, privat
 	}, &engine.SetSourcePublicResponse{})
 	return &engine.CopySourceRequest{
 		ProjectDir: dir, UserId: userID, SourceId: sourceA, Title: "Copy", SourceTypeId: typeID,
-		CopyMetadata: true, CopyCredibility: true, Date: date, IsPrivate: private,
+		CopyCredibility: true, Date: date, IsPrivate: private,
 	}
 }
 

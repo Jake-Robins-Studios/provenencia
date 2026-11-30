@@ -218,17 +218,22 @@ func CopySource(in []byte) ([]byte, error) {
 	if err != nil {
 		return nil, err
 	}
+	draft, err := parseDraft(req.GetMetadata())
+	if err != nil {
+		return nil, err
+	}
 	var out *engine.CopySourceResponse
 	err = withProjectCatalog(req.GetProjectDir(), func(c *database.Catalog) error {
 		s, res, err := writes.Run(c, writes.Op{Action: "copy_source", UserID: userID},
 			func(tx *database.Tx) (sources.Source, []rowchange.Change, error) {
 				return sourcecopy.Copy(tx, userID, sourcecopy.CopyInput{
-					SourceID:    sourceID,
-					Source:      head,
-					Date:        date,
-					DateMark:    mark,
-					Credibility: req.GetCopyCredibility(),
-					ArtifactIDs: artifactIDs,
+					SourceID:      sourceID,
+					Source:        head,
+					Date:          date,
+					DateMark:      mark,
+					MetadataDraft: draft,
+					Credibility:   req.GetCopyCredibility(),
+					ArtifactIDs:   artifactIDs,
 				})
 			})
 		if err != nil {
