@@ -2,6 +2,10 @@
 
 One short paragraph per landed PR, newest first. Written by the PR that lands it.
 
+## S16-84 — A kit link takes the field focus handle
+
+**Landed 2026-11-30** in [#1053](https://github.com/Jake-Robins-Studios/provenencia/pull/1053). A researcher sees no change. `PVInkLink` takes the field focus handle (`focus:`), and `pvFieldFocus(_:returnAction:alwaysFocusable:)` plus the new `pvFieldFocus(_:own:)` are the one way a kit control takes it: `PVInput` uses the second, and `PVFieldFocus.apply` is private. The provenance row's citation link, the Person page's Source title, graph link and Unpromote button, and the record links diagram's node pass their handle through it, each a Tab stop only with Full Keyboard Access as before.
+
 ## S16-75 — Copy Source edits each metadata value
 
 **Landed 2026-11-30** in [#1049](https://github.com/Jake-Robins-Studios/provenencia/pull/1049). The Copy sheet shows the original's metadata as a board in place of the Metadata tick, in two equal columns at 880 pt (the Source fields left; the board, Credibility and the Artifact checklist right), and the copy takes the original's metadata with the sheet's edits laid over it. `CopySourceRequest.metadata` (a `MetadataDraft`) replaces `copy_metadata` (reserved), and a copy with no draft always carries the original's metadata and layout (`sourcecopy.CopyInput.Metadata` is gone; `Copy` always lays the draft over the original through `OverlayTx`). The board reads through the one draft-board annotator in new-Source mode (`CatalogNewSource`), and a changed Type reads it again with the board's draft, keeping every value and swapping the empty suggestions for the new type's (`MetadataDraftHost.rereadRows`, which keeps the baseline and the dismissals). The board shows loading and its own failure with Read again, stops Copy on unconfirmed text, opens the row the engine refuses, and the discard confirm covers board edits. Version 0.59.0.
