@@ -13,7 +13,7 @@
 **Rules that bind:** `.cursor/rules/macos-client.mdc`, `.cursor/rules/swift-tests.mdc`, `.cursor/rules/go-tests.mdc`
 **Context:** map scope entry [S15-46](../deployment-plan.md#s15-46--a-fields-unknown-text-is-editable); working rule "A value can be marked unknown or supplied"; S15-37 plan D-9 ([`S15-37-metadata-value-marks.md`](S15-37-metadata-value-marks.md)); S15-56 plan's Out line "A field's unknown-text edit refreshing loaded graphs" ([`S15-56-composer-citation-metadata.md`](S15-56-composer-citation-metadata.md)); [`evidence-explained-citation-map.md` § 6.10](../evidence-explained-citation-map.md)
 **Planned:** 2026-11-30 against `main` @ `e5732e5`
-**Review:** [`S15-46-field-unknown-text.review.md`](S15-46-field-unknown-text.review.md)
+**Review:** [`S15-46-field-unknown-text.review.md`](S15-46-field-unknown-text.review.md) — Fits — Ready with changes, two rounds (2026-11-30); every blocker Fixed; nothing open
 
 ### Implementer — read this first
 
@@ -74,12 +74,12 @@ A metadata value marked Unknown prints its field's unknown text in a citation ("
 
 | In | Covered by |
 | --- | --- |
-| UT-1: the Unknown text input on the add and edit forms | STEP-6, AC-1.1, AC-2.1 |
-| UT-2: Add field creates with the text | STEP-1, STEP-2, STEP-4, STEP-5, AC-2.2, AC-2.3 |
-| UT-3: edit opens on the saved text | STEP-4, STEP-5, AC-1.1 |
-| UT-4: Save and Revert follow it; empty clears; trimmed | STEP-1, STEP-2, STEP-5, AC-1.2 – AC-1.4 |
-| UT-5: the plugin detail's section | STEP-6, AC-3.1 |
-| UT-W1: Wide unchanged | STEP-6, manual check |
+| UT-1: the Unknown text input on the add and edit forms | STEP-5, AC-1.1, AC-2.1 |
+| UT-2: Add field creates with the text | STEP-1, STEP-2, STEP-4, AC-2.2, AC-2.3 |
+| UT-3: edit opens on the saved text | STEP-4, AC-1.1 |
+| UT-4: Save and Revert follow it; empty clears; trimmed | STEP-1, STEP-2, STEP-4, AC-1.2 – AC-1.4 |
+| UT-5: the plugin detail's section | STEP-5, AC-3.1 |
+| UT-W1: Wide unchanged | STEP-5, manual check |
 | The update request sends the text on every save; `optional` and `*string` go (map scope entry) | STEP-1, STEP-2 |
 | A field's unknown-text edit refreshes loaded graphs (S15-56 Out) | STEP-3, AC-4.1 – AC-4.3 |
 
@@ -117,7 +117,7 @@ A metadata value marked Unknown prints its field's unknown text in a citation ("
 | D-3 | `"source_metadata_fields"` gains `EvidenceGraph: onField("unknown_text", sqlPath("evidence_graphs", sqlGraphsForUnknownFieldValues))`: the graphs whose Citations' Observations hold an Unknown value of this field. The const's comment names `citationObservationGraphs` as the walk it repeats in SQL, as `sqlHandlesForCitation` joins `observations` | One indexed query; only an Unknown value prints the text, and `graphfill` reads only Citation values | `chain(sqlPath("citations", …), citationObservationGraphs)`: about 6,600 lookups inside the write at the map's Scale (600 Citations × 10 Observations); `chain(inbound("citation_metadata","field_id"), …)`: every graph with any value |
 | D-4 | `sqlPath` names its end table: `sqlPath(table, query string)`, its `check` returns `table`. The four `Handles` callers pass `"canonical_entities"`; `Effect.validate`'s Reads check drops its `end != ""` escape | One SQL step, every path end-checked | A second constructor beside `sqlPath`; a test exemption |
 | D-5 | No Swift cache change and no effects `Reads` entry: Source pages and Citation lists already stale on `.updatedMetadataField` (`boardVocabulary`); graphs and Person pages follow the D-3 effect (`.evidenceGraph`, `followsInputs`). A create stales nothing new | A new field has no values | A new `CatalogMutation` case; a `ReadCitationBoards` path |
-| D-6 | `CatalogMetadataField.unknownText: String = ""`, declared after `description`, before `usedBy`. `MetadataModel.Draft` gains `unknownText` and `init(field: CatalogMetadataField)`; every draft built from a field uses it, and `isDirty` is `draft != Draft(field: field)`. Swift does not trim (the engine does; the draft resets from the reply) | The next column touches one init | Six hand-kept copies |
+| D-6 | `CatalogMetadataField.unknownText: String = ""`, declared after `description`, before `usedBy`. `MetadataModel.Draft` gains `unknownText` and `init(field: CatalogMetadataField)`; the four drafts built from a field use it, `openAdd`'s blank draft passes `unknownText: ""`, and `isDirty` is `draft != Draft(field: field)`. Swift does not trim (the engine does; the draft resets from the reply) | The next column touches one init | Six hand-kept copies |
 | D-7 | Copy (user, 2026-11-30): label "Unknown text"; hint "What a citation prints when a value is marked unknown, like n.p. Empty prints nothing."; add placeholder "not stated"; locked section "Unknown text" | Brief § 2.1 | "Printed when unknown", "Cite unknown as" |
 | D-8 | `VocabularyLabeledSection` gains `init(label: LocalizedStringResource, text: String)`: the text in body-small secondary, or `Text(verbatim: "—")` when empty. The Metadata Description, the Metadata Unknown text and the Source type Description use it | `add-localized-string`: punctuation is verbatim; one body for three sections | A third localized "—" key |
 | D-9 | No length limit in the form or the engine | `citationformat` cuts printed text at `MaxRenderedBytes`; Description has none | A cap |
@@ -216,27 +216,22 @@ Files: `core/database/effects/path.go`, `registry.go`, `evidence_graphs_test.go`
 Do: D-4 first (the four callers, `validate`), then D-3; T-3, T-4.
 Check: `CGO_ENABLED=1 go test -tags fts5 ./core/database/effects/...` passes.
 
-**STEP-4 — Swift stores carry the text**
-Files: `GenealogyStore.swift`, `GoStore.swift`, `FakeStore.swift`, `OnboardingModelTests.swift`. Skill: `add-swift-test`.
-Do: `CatalogMetadataField.unknownText` (D-6); both protocol methods, and their GoStore, FakeStore and `OnboardingModelTests` stub copies, gain `unknownText: String` after `description`; GoStore sets `req.unknownText` and maps `f.unknownText`; FakeStore stores it on create and update; the protocol doc of § 6 Deletes.
-Check: the app and tests build.
-
-**STEP-5 — The page model edits it**
-Files: `MetadataModel.swift`, `MetadataModelTests.swift`.
-Do: D-6; T-5 – T-7.
+**STEP-4 — Swift stores and the page model carry the text**
+Files: `GenealogyStore.swift`, `GoStore.swift`, `FakeStore.swift`, `OnboardingModelTests.swift`, `MetadataModel.swift`, `MetadataModelTests.swift`. Skill: `add-swift-test`.
+Do: `CatalogMetadataField.unknownText` (D-6); both protocol methods, and their GoStore, FakeStore and `OnboardingModelTests` stub copies, gain `unknownText: String` after `description`; GoStore sets `req.unknownText` and maps `f.unknownText`; FakeStore stores it on create and update; the protocol doc of § 6 Deletes. Then `MetadataModel` (D-6), whose `submit` passes `unknownText: draft.unknownText` to both writes; T-5 – T-7.
 Check: `xcodebuild test` for `MetadataModelTests` passes.
 
-**STEP-6 — The form and the plugin detail**
+**STEP-5 — The form and the plugin detail**
 Files: `VocabularyChrome.swift`, `MetadataDetailPane.swift`, `SourceTypePageView.swift`, `L10n.swift`, `Localizable.xcstrings`. Skills: `add-ui-component`, `add-localized-string`.
 Do: D-8, then § 6 macOS and Strings, against the board.
 Check: `scripts/check-pr.sh` passes; the manual check's steps 1 – 4 at Regular and Wide.
 
-**STEP-7 — Docs**
-Files: `completed.md`, `deployment-plan.md` (map row), this plan, `design/S15-D25-field-unknown-text.md` → `design/archive/`, `design/README.md`, `core/database/effects/README.md` (its list of path steps says `sql` names its end table), `docs/source-layer-data-model.md` (the `unknown_text` paragraph: "It is set when the field is added and edited on the Metadata page; empty clears it; seeding it is the seed's job."). `completed.md`'s earlier entries stay as written.
+**STEP-6 — Docs**
+Files: `completed.md`, `deployment-plan.md` (map row), this plan, `design/S15-D25-field-unknown-text.md` → `design/archive/`, `design/README.md`, `core/database/effects/README.md` (its list of path steps says `sql` names its end table; line 17's "or a metadata write other than a Citation's value, moves activity and drops no cached Evidence graph" becomes "or a metadata write other than a Citation's value or a field's unknown text, moves activity and drops no cached Evidence graph"), `docs/source-layer-data-model.md` (the `unknown_text` paragraph: "It is set when the field is added and edited on the Metadata page; empty clears it; seeding it is the seed's job."). `completed.md`'s earlier entries stay as written.
 Do: per the Definition of done.
 Check: `python3 scripts/check-plan-docs.py` passes.
 
-Commits: one per behavior: STEP-1 and STEP-2 together, STEP-3, STEP-4 to STEP-6 together, STEP-7. The subject is one full imperative sentence that says what changed for the researcher, ending in a period, like the rest of `git log` ("Restore list scroll after the sort is applied."). No WIP commits.
+Commits: one per behavior: STEP-1 and STEP-2 together, STEP-3, STEP-4 and STEP-5 together, STEP-6. The subject is one full imperative sentence that says what changed for the researcher, ending in a period, like the rest of `git log` ("Restore list scroll after the sort is applied."). No WIP commits.
 
 ## 8. Tests
 
@@ -244,7 +239,7 @@ Commits: one per behavior: STEP-1 and STEP-2 together, STEP-3, STEP-4 to STEP-6 
 | --- | --- | --- | --- | --- |
 | T-1 | Go | `metadatafields_test.go` `TestCreateUpdateGetByID` | New case "create stores the unknown text": Create "Census district" with "  not stated " → `UnknownText` "not stated", the created change holds `unknown_text`; with "" → none. The update case becomes "update takes the unknown text: empty clears it": "  not stated " → "not stated"; same text → no change; "" → cleared | AC-1.3, AC-1.4, AC-2.2, AC-2.3, D-1, D-2 |
 | T-2 | Go | `source_defs_test.go` `TestCreateMetadataFieldMintsKeyFromLabel` (new case "stores the unknown text"), `TestUpdateMetadataField` (case renamed "the unknown text is set and cleared when empty", no absent step); `metadata_test.go` `TestMetadataValueMarks` unchanged but for the string | Create with `UnknownText: "not stated"` → reply's field "not stated"; update "n.p." → "n.p."; "" → ""; a board's Unknown value then reads the updated text | AC-2.2, AC-1.4, AC-1.5 |
-| T-3 | Go | `evidence_graphs_test.go` `TestEvidenceGraphsResolve`, after the "citation value" check, in the same `tx` | `page := metadatafields.Create(tx, "Page", DataTypeText, "", "unpaginated")`; `sourcemetadata.Set` on the Jones Citation with `Input{FieldID: page.ID, Mark: valuemark.Mark{Unknown: true}}`; then `resolve(only(changes, "metadata_field"))` for: `Update` of Page's unknown text to "n.pag." → EvidenceGraphs = Jones; `Update` of Page's label only → none; `Update` of Provider's unknown text to "n.a." (its value "Ancestry" is known) → none | AC-4.1, AC-4.2, AC-4.3, D-3 |
+| T-3 | Go | `evidence_graphs_test.go` `TestEvidenceGraphsResolve`, after the "citation value" check, in the same `tx` | `page := metadatafields.Create(tx, "Page", DataTypeText, "", "unpaginated")`; `sourcemetadata.Set` on the Jones Citation with `Input{FieldID: page.ID, Mark: valuemark.Mark{Unknown: true}}`; then `resolve("<case>", only(changes, "metadata_field"))` for: `Update` of Page's unknown text to "n.pag." → EvidenceGraphs = Jones; `Update` of Page's label to "Page no." with unknown text "n.pag." → none; `Update` of Provider's unknown text to "n.a." (its value "Ancestry" is known) → none | AC-4.1, AC-4.2, AC-4.3, D-3 |
 | T-4 | Go | `registry_completeness_test.go` `TestEvidenceGraphPathsEndAtGraphs` | `want` gains `source_metadata_fields`; its path ends at `evidence_graphs` | D-4 |
 | T-5 | Swift | `MetadataModelTests.swift` `editingUnknownTextIsDirtyAndRevertRestoresIt` *(new)* | Field with "n.p." selected → draft "n.p.", not dirty; "s.n." → dirty, canSubmit; revert → "n.p." | AC-1.1, AC-1.2 |
 | T-6 | Swift | `submitEditSendsUnknownTextAndStalesSourcePages` *(new)* | Edit "s.n.", submit → store field "s.n.", draft "s.n.", toast; a cached `sourceWorkspace` key is stale | AC-1.3, AC-1.5, D-5 |
@@ -267,7 +262,7 @@ Must stay green: everything `scripts/check-pr.sh` runs. Most likely to break: `c
 - [ ] This plan: Status → Landed in #N (date); a Landed note lists every difference from the plan
 - [ ] deployment-plan.md: map row status; completed.md: one short paragraph of what shipped
 - [ ] Brief moved to design/archive/ and design/README.md updated
-- [ ] Domain doc: `rg "absent keeps|keep-on-absent|not shown until S15-46"` across `docs/` and `.agents/` finds no live statement of the old update rule outside landed plans
+- [ ] Domain doc: `rg "absent keeps|keep-on-absent|not shown until S15-46"` across `docs/` and `.agents/` finds no live statement of the old update rule outside landed plans, review logs and earlier `completed.md` entries
 - [ ] PR description: what shipped, AC evidence, deviations, manual check
 ```
 
@@ -291,6 +286,8 @@ Project with the seed (Book type reads Publisher).
 | The effects walker rejects a path whose check names a table it did not walk | T-4; stop condition below |
 
 **Stop and report if:**
+
+- `protoc`, `protoc-gen-go`, `protoc-gen-swift` or `xcodebuild` is missing where you work. Never hand-edit `api/proto/engine/engine.pb.go` or `engine.pb.swift`.
 
 - `rg -l 'metadatafields\.(Create|Update)\('` names a non-test caller § 4 does not.
 - `chain`'s run-time `step.check(w.table)` or `Effect.validate` refuses `sqlPath("evidence_graphs", …)` for `source_metadata_fields`, or a `Handles` path once it names `canonical_entities`.

@@ -59,3 +59,28 @@ Maintainability verdict: **Fits with changes**. Executability verdict: **Not rea
 
 ### X-10 · minor · Dead review link, L10n placement, commit grouping
 **Answer:** Fixed. This log exists, Strings names the enum, and Commits gives the grouping.
+
+## Round 2 (2026-11-30)
+
+Maintainability verdict: **Fits** (every round-1 answer verified against the code, M-3's decline included; no new finding). Executability verdict: **Ready with changes**.
+
+### X-11 · major · STEP-4's build check fails before STEP-5
+**Answer:** Fixed. STEP-4 and STEP-5 merge into one step (stores and page model), which has one check. The steps after it are renumbered.
+
+### X-12 · minor · `openAdd`'s blank draft
+**Answer:** Fixed. D-6 now has `openAdd` pass `unknownText: ""`.
+
+### X-13 · minor · Missing proto or Xcode tools
+**Answer:** Fixed with a Stop condition: never hand-edit the generated files.
+
+### X-14 · minor · The effects README's "drops no cached Evidence graph" sentence
+**Answer:** Fixed. STEP-6 (Docs) gives the new wording.
+
+### X-15 · nit · `resolve` takes a label
+**Answer:** Fixed in T-3, which also gives the label-only update's arguments.
+
+Sweep note: the DoD's `rg` excludes review logs and earlier `completed.md` entries as well as landed plans.
+
+## Verdict
+
+Fits — Ready with changes, two rounds; every blocker Fixed, M-3 and X-1 Declined with evidence, nothing To user. The plan stays **Blocked — on board S15-D25** until the board is agreed. Cost: 4,268 → about 4,330 words.
