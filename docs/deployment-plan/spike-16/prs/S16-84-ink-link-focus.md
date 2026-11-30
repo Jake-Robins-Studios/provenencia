@@ -152,7 +152,7 @@ None — no write, list or loop changes. The provenance table builds one handle 
 ### Edges
 
 - **Assumptions.** `onKeyPress` reaches a handler only when the view it is on, or a descendant, has focus; the modifier sits outside `.focusable()` and the `Button`, as `PVButton`'s does today. `PVSheetReturnTakenKey` reduces with `||`, so a link reporting `false` never clears the table's `true` (D-5).
-- **Neighbors.** A link with no handle (`nil`): body unchanged, Return through its own `pvActivatesOnReturn(when: true…)`; after this PR only the `#Preview` takes this path. A handle with no neighbours (both hosts): the Tab claim adds nothing, so Tab stays the key loop's (AC-1.1). A handle with neighbours: Tab claims as `PVButton` does (no caller yet).
+- **Neighbors.** A link with no handle (`nil`): body unchanged, Return through its own `pvActivatesOnReturn(when: true…)`. After this PR that path is `ConclusionPictureViewer.record`'s `PVProvenanceRecordRow` (no `citationFocus`, unchanged: §10 step 6) and the `#Preview`s. A handle with no neighbours (both hosts): the Tab claim adds nothing, so Tab stays the key loop's (AC-1.1). A handle with neighbours: Tab claims as `PVButton` does (no caller yet).
 - **Removed inputs.** None — no data.
 - **Real data.** None — no table, seed or configuration.
 - **Untrusted size.** None — no data read.
@@ -174,7 +174,7 @@ None —
 | Building block | Component | Home | Notes |
 | --- | --- | --- | --- |
 | Focus composition | `pvFieldFocus` *(new)* | `macos/App/DesignSystem/Components/Input/PVFieldFocus.swift` | D-1, D-2 |
-| Link with a handle | `PVInkLink(ink:focus:action:label:)` | `…/Components/InkLink/PVInkLink.swift` | D-3; `#Preview` unchanged |
+| Link with a handle | `PVInkLink(ink:focus:action:label:)` | `…/Components/InkLink/PVInkLink.swift` | D-3. `body` builds the styled `Button` once as `let link`, then `if let focus { link.pvFieldFocus(focus, returnAction: action) } else { link.pvActivatesOnReturn(when: true, action) }`; `#Preview` unchanged |
 | Button | `PVButton` | `…/Components/Button/PVButton.swift` | `let control = if let focus { button.focusable().pvFieldFocus(focus, returnAction: action) } else { AnyView(button) }`; the `iconOnly` / `flushLeading` branch after it is unchanged |
 | Segmented focus target | `PVSegmentedControl.segment` | `…/Components/Chip/PVSegmentedControl.swift` | D-4 |
 | Citation link | `PVProvenanceRecordRow.citationLink` | `…/Recipes/ProvenanceSheet/PVProvenanceRecordRow.swift` | `PVInkLink(ink: …, focus: citationFocus, action: …)`; the accessibility label and identifier stay after it; `citationLink` may stop being `@ViewBuilder` |
@@ -205,7 +205,7 @@ Do: macOS rows Citation link, Source title link and Diagram node; D-5, D-6, D-8.
 Check: AC-3.1 and AC-3.2 commands; `ProvenanceSheetTests` pass.
 
 **STEP-4 — Docs**
-Files: `macos/App/DesignSystem/README.md` (Field focus row: `PVInkLink` among the takers and `pvFieldFocus` as the one composition; InkLink row: takes the handle, drop "leaves `.focused`"; Button and SegmentedControl rows if they describe the hand-built wrap), `.agents/skills/add-ui-component/SKILL.md` (the "When Tab must move from a field that claims Tab" line lists `PVInkLink`, and says a new control takes a handle through `pvFieldFocus`), `docs/deployment-plan/spike-15/prs/S15-42-source-date-marks.md` (D-7, Codebase fit, Deletes, STEP-4: `pvFieldFocus` landed in S16-84; only `PVCheckbox` is left), `completed.md`, `deployment-plan.md` (map row), this plan (status).
+Files: `macos/App/DesignSystem/README.md` (Field focus row: `PVInkLink` among the takers and `pvFieldFocus` as the one composition; InkLink row: takes the handle, drop "leaves `.focused`"; Button and SegmentedControl rows if they describe the hand-built wrap), `.agents/skills/add-ui-component/SKILL.md` (the "When Tab must move from a field that claims Tab" line lists `PVInkLink`, and says a new control takes a handle through `pvFieldFocus`), `docs/deployment-plan/spike-15/prs/S15-42-source-date-marks.md` (D-7, Codebase fit, Deletes, STEP-4: `pvFieldFocus` landed in S16-84; only `PVCheckbox` is left), `docs/deployment-plan/spike-16/completed.md`, `docs/deployment-plan/spike-16/deployment-plan.md` (S16-84 map row), this plan (status).
 Do: per the Definition of done.
 Check: `python3 scripts/check-plan-docs.py docs/deployment-plan/spike-15/prs/S15-42-source-date-marks.md` reports no errors; links resolve.
 
@@ -224,7 +224,7 @@ Must stay green: everything `scripts/check-pr.sh` runs; most at risk: `PVFieldFo
 - [ ] scripts/check-pr.sh prints check-pr: PASS (gofmt, go vet, go test, Xcode tests with no Swift warning, catalog and plan-doc checks)
 - [ ] No Out line was implemented; no code outside §4 / §6 was refactored
 - [ ] No new user-facing copy
-- [ ] Sweep: `rg -n 'PVButton\.focused|leaves `\.focused`' .agents .cursor/rules docs/*.md macos/App/DesignSystem/README.md` has no hit; `scripts/check-guidance-names.py` passes (check-pr runs it)
+- [ ] Sweep: rg -n 'PVButton\.focused|leaves .\.focused' .agents .cursor/rules docs/*.md macos/App/DesignSystem/README.md docs/deployment-plan/spike-15/prs/S15-42-source-date-marks.md has no hit; `scripts/check-guidance-names.py` passes (check-pr runs it)
 - [ ] UI unchanged: no new kit primitive beyond the modifier
 - [ ] Version: none
 - [ ] This plan: Status → Landed in #N (date); a Landed note lists every difference from the plan
@@ -235,20 +235,21 @@ Must stay green: everything `scripts/check-pr.sh` runs; most at risk: `PVFieldFo
 
 ## 10. Manual check
 
-Turn on Full Keyboard Access (System Settings → Keyboard → Keyboard navigation). Run once on `main` and once on the branch, and compare.
+The implementer cannot run this from a Linux or agent session; it reports the AC-3.1 and AC-3.2 command output and the green suites, and the user runs §10 before merge, as for S16-83. Turn on Full Keyboard Access (System Settings → Keyboard → Keyboard navigation). Run once on `main` and once on the branch, and compare.
 
 1. Open a Person with a value backed by more than 50 records (the S11-21 large fixture, or any value whose provenance sheet shows Show more). Open its provenance sheet. Tab through the first records: note the order (AC-1.1).
 2. Tab to a citation link; press Return. The Citation opens and the sheet does not close through Done (AC-1.2).
 3. Reopen the sheet; Tab to Show more; press Return. The next page shows and the first new citation link has the focus ring; press Return: its Citation opens (AC-1.3).
 4. On the Person page, Tab to a Source title in the Sources section; press Return. The Source opens (AC-2.1). Tab to a node of the record links diagram; press Return. Its Evidence graph opens (AC-2.2).
 5. Open a Source's date dialog. Tab from Kind lands on Year; Shift-Tab from Year lands on the qualifier; Tab to Calendar and phrase…, press Return: it toggles and the dialog stays open (AC-3.3).
+6. Open a picture in the Person page's picture viewer; Tab to its record's citation link; press Return. The Citation opens, as on `main`.
 
 ## 11. Risks and stop conditions
 
 | Risk | Mitigation |
 | --- | --- |
 | The segmented control's Space or arrows stop working after the reorder (D-4) | `PVSegmentedControlTests`; §10 step 5 |
-| `pvFieldFocus` returns `AnyView` and costs the provenance table at scale | It already wraps each row in `AnyView` through `apply`; no new wrap |
+| `pvFieldFocus` returns `AnyView` and costs the provenance table at scale | `apply` already wrapped each handled control in `AnyView`; only a link with a handle now returns one |
 
 **Stop and report if:**
 
