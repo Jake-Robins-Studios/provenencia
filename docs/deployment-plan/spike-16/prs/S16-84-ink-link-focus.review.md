@@ -10,9 +10,13 @@ None.
 ## Writer's own calls
 
 - D-2: a link with a handle does not become `.focusable()`, so citation links stay Tab stops only with Full Keyboard Access, like the rest of the provenance table. The working rule "A kit button takes the field focus handle" is not extended to links.
-- This PR does the `pvFieldFocus` extraction that S15-42's plan (D-7) planned, because S16-84 is smaller and likely lands first. STEP-4 updates S15-42's plan; a Stop condition covers S15-42 landing first.
+- D-2 after the refresh: S15-42's `pvFieldFocus` always calls `.focusable()`; this PR adds `alwaysFocusable: Bool = true`, and links pass `false`, rather than moving `.focusable()` out to S15-42's three callers.
 - Scope widened past the map entry: `PersonSourcesSection` (Source title, graph, Unpromote), `CircularLinkDiagram`'s node and `PVInput` move onto the modifier too, so no hand-built handle wiring is left in the kit or that file. The map's scope entry says so.
 - `PVFieldFocus.apply` becomes `fileprivate`, so the compiler keeps the one way.
+
+## Refresh (2026-11-30)
+
+The user reported S15-42 in implementation. Its branch (#1052 @ `08d78cc`) adds `pvFieldFocus(_ focus: PVFieldFocus?, returnAction:) -> AnyView` with `.focusable()` inside and moves `PVButton`, `PVSegmentedControl` and `PVCheckbox` onto it. The plan now depends on S15-42 and is Blocked on #1052: it no longer adds the modifier or touches those three controls (D-4), and no longer edits S15-42's plan. D-2 became the `alwaysFocusable` parameter. M-5's `some View` return was dropped to keep S15-42's `AnyView` signature. Every other answer below stands.
 
 ## Round 1
 
