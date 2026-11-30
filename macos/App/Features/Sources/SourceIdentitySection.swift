@@ -82,10 +82,19 @@ final class SourceIdentitySection {
 
     // MARK: Date and Private
 
-    /// Opens the Source date dialog on the Source's saved date.
+    /// The flag before Add published date: the Source has no answer for a date its type's citations need
+    /// (`.required`, or `.possiblyRequired` with an alternative); nil otherwise. Reads the workspace, so a
+    /// save or a type change that re-reads it moves the flag.
+    var dateFlag: MetadataBoardMarkKind? {
+        guard let workspace = context.workspace else { return nil }
+        let kind = workspace.dateRequirement?.markKind(hasValue: SourceDateText.answered(workspace.source))
+        return kind == .required || kind == .possiblyRequired ? kind : nil
+    }
+
+    /// Opens the Source date dialog on the Source's saved date and mark.
     func openDate() {
         guard let source = context.source else { return }
-        dateForm = SourceDateFormModel(context: context, initial: source.date)
+        dateForm = SourceDateFormModel(context: context, initial: source.date, initialMark: source.dateMark)
     }
 
     /// Flips Private. The switch shows `isPrivate` and is disabled while the write runs; a

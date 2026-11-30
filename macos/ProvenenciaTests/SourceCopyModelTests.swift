@@ -198,6 +198,20 @@ struct SourceCopyModelTests {
         #expect(sent.date == nil)
     }
 
+    /// A Copy of an unknown original opens with the box ticked and sends no date, with the mark.
+    @Test func copyKeepsUnknownDate() async throws {
+        var marked = original(dateMark: .unknown)
+        marked.dateDisplayText = "n.d."
+        let store = makeStore(original: marked)
+        let (model, _) = await loaded(store, original: marked)
+        #expect(model.choices.draft.dateMark == .unknown)
+        _ = await model.copy()
+
+        let sent = try #require(store.copySourceCalls.last).fields
+        #expect(sent.dateMark == .unknown)
+        #expect(sent.date == nil)
+    }
+
     @Test func unparsedDateBlocksCopy() async {
         let (model, _) = await loaded(makeStore())
         #expect(model.canCopy)

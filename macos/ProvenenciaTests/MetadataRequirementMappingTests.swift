@@ -111,6 +111,26 @@ struct MetadataRequirementMappingTests {
         #expect(entry(nil).boardMarkKind == nil)
     }
 
+    @Test func markKindOfARequirementAgreesWithTheBoardRows() {
+        let other = catalogMetadataField("author", label: "Author")
+        let option = CatalogCitationOption(level: nil, field: other, builtin: nil)
+        let field = catalogMetadataField("jurisdiction", label: "Jurisdiction")
+        for need in [CitationNeed.needed, .used] {
+            for met in [false, true] {
+                for alternatives in [[], [option]] {
+                    for value in ["", "x"] {
+                        let requirement = CatalogCitationRequirement(need: need, metElsewhere: met, alternatives: alternatives)
+                        let entry = catalogMetadataEntry(field, value, suggested: true, requirement: requirement)
+                        #expect(requirement.markKind(hasValue: !value.isEmpty) == entry.boardMarkKind)
+                    }
+                }
+            }
+        }
+        let needed = CatalogCitationRequirement(need: .needed, metElsewhere: false, alternatives: [])
+        #expect(needed.markKind(hasValue: false) == .required)
+        #expect(needed.markKind(hasValue: true) == nil)
+    }
+
     @Test func boardChainHintNamesTheAlternativesOfAPossiblyRequiredEntry() {
         let field = catalogMetadataField("jurisdiction", label: "Jurisdiction")
         let pages = CatalogCitationOption(level: nil, field: catalogMetadataField("pages", label: "Pages"), builtin: nil)

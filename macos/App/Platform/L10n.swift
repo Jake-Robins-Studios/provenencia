@@ -6444,6 +6444,48 @@ enum L10n {
             comment: "Caption under Clear date in the published date dialog once the form is emptied"
         )
 
+        static let sourceDateMarksGroup = LocalizedStringResource(
+            "sources.page.sourceDate.marksGroup",
+            defaultValue: "About this date",
+            comment: "VoiceOver label of the group of two checkboxes above the published date form: Published date unknown and Date from outside the source"
+        )
+
+        static let sourceDateUnknownLabel = LocalizedStringResource(
+            "sources.page.sourceDate.unknownLabel",
+            defaultValue: "Published date unknown",
+            comment: "Checkbox label: the record gives no date, so its citations print n.d."
+        )
+
+        static let sourceDateUnknownDescription = LocalizedStringResource(
+            "sources.page.sourceDate.unknownDescription",
+            defaultValue: "The source gives no date. Citations print n.d.",
+            comment: "Description under the Published date unknown checkbox"
+        )
+
+        static let sourceDateSuppliedLabel = LocalizedStringResource(
+            "sources.page.sourceDate.suppliedLabel",
+            defaultValue: "Date from outside the source",
+            comment: "Checkbox label: the date was found elsewhere, so its citations print it in square brackets"
+        )
+
+        static let sourceDateSuppliedDescription = LocalizedStringResource(
+            "sources.page.sourceDate.suppliedDescription",
+            defaultValue: "You found it elsewhere. Citations print it in [brackets].",
+            comment: "Description under the Date from outside the source checkbox when a date is entered"
+        )
+
+        static let sourceDateSuppliedWaiting = LocalizedStringResource(
+            "sources.page.sourceDate.suppliedWaiting",
+            defaultValue: "Enter the date below. Citations print it in [brackets].",
+            comment: "Description under the Date from outside the source checkbox while the date form is still empty"
+        )
+
+        static let sourceDateNeededHelp = LocalizedStringResource(
+            "sources.page.sourceDate.neededHelp",
+            defaultValue: "Needed for this type's citations",
+            comment: "Help text of the red or amber dot before Add published date in the Source page header"
+        )
+
         static let privateSwitch = LocalizedStringResource(
             "sources.page.private.switch",
             defaultValue: "Private",

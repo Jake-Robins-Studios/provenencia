@@ -2885,7 +2885,7 @@ struct SourcePageModelTests {
         let store = makeStore()
         let date = CatalogDateValueInput(kind: "point", startYear: 1880)
         let (dated, _) = try await store.setSourceDate(
-            projectDir: projectDir, userID: userID, sourceID: sourceID, date: date
+            projectDir: projectDir, userID: userID, sourceID: sourceID, date: date, mark: nil
         )
         #expect(dated.date == date)
         let (flipped, _) = try await store.setSourcePublic(
@@ -2895,12 +2895,12 @@ struct SourcePageModelTests {
         let ws = try await store.getSourceWorkspace(projectDir: projectDir, sourceID: sourceID)
         #expect(ws.source.date == date && ws.source.isPublic == false)
         let (cleared, _) = try await store.setSourceDate(
-            projectDir: projectDir, userID: userID, sourceID: sourceID, date: nil
+            projectDir: projectDir, userID: userID, sourceID: sourceID, date: nil, mark: nil
         )
         #expect(cleared.date == nil)
         await #expect(throws: CoreInvokeError.self) {
             _ = try await store.setSourceDate(
-                projectDir: projectDir, userID: userID, sourceID: "nope", date: nil
+                projectDir: projectDir, userID: userID, sourceID: "nope", date: nil, mark: nil
             )
         }
     }
@@ -2929,6 +2929,141 @@ struct SourcePageModelTests {
         edit.clear()
         #expect(await edit.save())
         #expect(model.source?.date == nil)
+    }
+
+    /// The dialog's two marks: Unknown disables the form but keeps what was typed, Supplied waits for a
+    /// date, and Save sends the date and mark the boxes leave (the fake stores the mark as sent).
+    @Test func dateFormMarks() async throws {
+        let march = CatalogDateValueInput(kind: "point", startYear: 1880, startMonth: 3, startDay: 12)
+        let undated = makeStore(source: CatalogSource(
+            id: sourceID, ref: "SRC-AAAAA", sourceTypeID: "t1", title: "Letter", description: ""
+        ))
+
+        // AC-1.1: tick Unknown on an undated Source and save.
+        var store = undated
+        var model = makeModel(store: store)
+        await model.warmFromSession()
+        model.identity.openDate()
+        var form = try #require(model.identity.dateForm)
+        #expect(!form.canSave && !form.isDirty)
+        form.mark = .unknown
+        #expect(form.canSave && form.isDirty)
+        #expect(await form.save())
+        #expect(model.source?.date == nil && model.source?.dateMark == .unknown)
+        #expect(store.sourcesByProject[projectDir]?.first?.dateMark == .unknown)
+
+        // AC-1.4: reopened on the unknown Source, untick and save: undated and unmarked.
+        model.identity.openDate()
+        form = try #require(model.identity.dateForm)
+        #expect(form.mark == .unknown && form.initial == nil && form.canSave && !form.isDirty)
+        form.mark = nil
+        #expect(form.canSave && form.isDirty)
+        #expect(await form.save())
+        #expect(model.source?.date == nil && model.source?.dateMark == nil)
+
+        // AC-1.2, AC-1.3: over a dated Source, Unknown keeps the typed date and sends none; unticking brings
+        // the form back and sends the date with no mark.
+        store = makeStore(source: CatalogSource(
+            id: sourceID, ref: "SRC-AAAAA", sourceTypeID: "t1", title: "Letter", description: "", date: march
+        ))
+        model = makeModel(store: store)
+        await model.warmFromSession()
+        model.identity.openDate()
+        form = try #require(model.identity.dateForm)
+        form.mark = .unknown
+        #expect(form.draft.startYear == 1880 && SourceDateMarks.formIsOff(form.mark) && form.canSave)
+        form.mark = nil
+        #expect(form.draft.startYear == 1880 && !form.isDirty)
+        form.mark = .unknown
+        #expect(await form.save())
+        #expect(model.source?.date == nil && model.source?.dateMark == .unknown)
+
+        // AC-2.1: Supplied over a dated Source.
+        store = makeStore(source: CatalogSource(
+            id: sourceID, ref: "SRC-AAAAA", sourceTypeID: "t1", title: "Letter", description: "", date: march
+        ))
+        model = makeModel(store: store)
+        await model.warmFromSession()
+        model.identity.openDate()
+        form = try #require(model.identity.dateForm)
+        form.mark = .supplied
+        #expect(form.canSave && form.isDirty)
+        #expect(await form.save())
+        #expect(model.source?.date == march && model.source?.dateMark == .supplied)
+
+        // AC-2.3, AC-2.4: opened on a supplied Source; Clear date unticks the box and saves neither.
+        model.identity.openDate()
+        form = try #require(model.identity.dateForm)
+        #expect(form.mark == .supplied && form.draft.startYear == 1880 && !form.isDirty)
+        form.clear()
+        #expect(form.mark == nil && form.draft.isBlank && form.canSave)
+        #expect(await form.save())
+        #expect(model.source?.date == nil && model.source?.dateMark == nil)
+
+        // AC-2.2: Supplied over an undated Source waits for a date.
+        store = undated
+        model = makeModel(store: store)
+        await model.warmFromSession()
+        model.identity.openDate()
+        form = try #require(model.identity.dateForm)
+        form.mark = .supplied
+        #expect(!form.canSave && SourceDateMarks.waitsForDate(form.draft, mark: form.mark))
+        pointDraft(year: 1880, in: form)
+        #expect(form.canSave)
+        #expect(await form.save())
+        #expect(model.source?.date?.startYear == 1880 && model.source?.dateMark == .supplied)
+    }
+
+    /// The header's flag: an unanswered date the type's citations need, nothing once answered or met.
+    @Test func dateFlagFollowsRequirement() async throws {
+        func requirement(
+            _ need: CitationNeed, met: Bool = false, alternatives: [CatalogCitationOption] = []
+        ) -> CatalogCitationRequirement {
+            CatalogCitationRequirement(need: need, metElsewhere: met, alternatives: alternatives)
+        }
+        let alternative = CatalogCitationOption(
+            level: nil, field: catalogMetadataField("author", label: "Author"), builtin: nil
+        )
+        func flag(
+            _ requirement: CatalogCitationRequirement?, date: CatalogDateValueInput? = nil,
+            mark: CatalogValueMark? = nil
+        ) async -> MetadataBoardMarkKind? {
+            let store = makeStore(source: CatalogSource(
+                id: sourceID, ref: "SRC-AAAAA", sourceTypeID: "t1", title: "Letter", description: "",
+                date: date, dateMark: mark
+            ))
+            if let requirement { store.dateRequirementBySource[sourceID] = requirement }
+            let model = makeModel(store: store)
+            await model.warmFromSession()
+            return model.identity.dateFlag
+        }
+        let day = CatalogDateValueInput(kind: "point", startYear: 1880)
+        #expect(await flag(requirement(.needed)) == .required)
+        #expect(await flag(requirement(.needed, alternatives: [alternative])) == .possiblyRequired)
+        #expect(await flag(requirement(.needed, met: true)) == nil)
+        #expect(await flag(requirement(.used)) == nil)
+        #expect(await flag(nil) == nil)
+        #expect(await flag(requirement(.needed), date: day) == nil)
+        #expect(await flag(requirement(.needed), mark: .unknown) == nil)
+
+        // AC-3.4: a type change re-reads the workspace, and the flag follows it.
+        let store = makeStore()
+        store.sourceTypesByProject[projectDir] = [
+            photoType(),
+            CatalogSourceType(id: "t2", key: "book", origin: "provenencia", label: "Book", description: ""),
+        ]
+        store.dateRequirementBySource[sourceID] = requirement(.needed)
+        let session = WorkspaceSession(projectKey: ProjectKey(projectDir: projectDir), store: store)
+        session.apply(location: WorkspaceLocation.sourcePage(sourceId: sourceID))
+        let model = makeModel(store: store, session: session)
+        await model.warmFromSession()
+        #expect(model.identity.dateFlag == .required)
+        store.dateRequirementBySource[sourceID] = nil
+        model.identity.beginEditType()
+        model.identity.typeDraftID = "t2"
+        await model.identity.saveType()
+        await followWorkspace(model, session)
+        #expect(model.identity.dateFlag == nil)
     }
 
     /// T-7: More options opens a panel, not a change.

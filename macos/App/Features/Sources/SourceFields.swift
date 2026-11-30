@@ -1,12 +1,12 @@
 import SwiftUI
 
 /// The Source fields of the Add Source and Copy Source sheets, in order: Title, Type with Private beside
-/// it (its help behind an info icon), Description, Published date with Clear date under its form once
-/// there is a date. The sheet owns the draft, the two field errors and the save; this view draws them and
+/// it (its help behind an info icon), Description, Published date with its two marks above the form and
+/// Clear date under it once there is a date. The sheet owns the draft, the two field errors and the save; this view draws them and
 /// owns the one display rule for the errors: nothing shows on open; after the first edit by the
 /// researcher to Title or Type, both follow `draft.validation`. The app's own changes to the draft (a sole
 /// type filled in, the Copy prefill) change no error. Identifiers are `<prefix>.title`, `.type`,
-/// `.date`, `.date.clear`, `.description`, `.private` and `.privateHelp`. The sheet disables it while it
+/// `.date`, `.date.unknown`, `.date.supplied`, `.date.clear`, `.description`, `.private` and `.privateHelp`. The sheet disables it while it
 /// saves (`PVFormDialog` does).
 struct SourceFields: View {
     /// The width of the Add Source and Copy Source sheets.
@@ -18,13 +18,16 @@ struct SourceFields: View {
     let types: [CatalogSourceType]
     let accessibilityIdentifierPrefix: String
 
-    /// The fields Tab moves between here: Description, then the date's Year, then Clear date while there
-    /// is a date to clear. Title and Type stay outside this order.
-    private enum Field: Hashable { case description, date, clearDate }
+    /// The fields Tab moves between here: Description, the date's two boxes, its Year, then Clear date while
+    /// there is a date to clear. Under Published date unknown only the first box follows Description (the
+    /// form and the second box are off). Title and Type stay outside this order.
+    private enum Field: Hashable { case description, dateUnknown, dateSupplied, date, clearDate }
     @FocusState private var focus: Field?
 
     private var order: [Field] {
-        draft.date.isBlank ? [.description, .date] : [.description, .date, .clearDate]
+        if SourceDateMarks.formIsOff(draft.dateMark) { return [.description, .dateUnknown] }
+        let fields: [Field] = [.description, .dateUnknown, .dateSupplied, .date]
+        return draft.date.isBlank ? fields : fields + [.clearDate]
     }
 
     var body: some View {
@@ -49,8 +52,11 @@ struct SourceFields: View {
             ) {
                 SourceDateEditor(
                     draft: $draft.date,
+                    mark: $draft.dateMark,
                     accessibilityIdentifierPrefix: "\(accessibilityIdentifierPrefix).date",
                     yearFocus: PVFieldFocus($focus, equals: .date, in: order),
+                    unknownFocus: PVFieldFocus($focus, equals: .dateUnknown, in: order),
+                    suppliedFocus: PVFieldFocus($focus, equals: .dateSupplied, in: order),
                     onClear: draft.date.isBlank ? nil : clearDate,
                     clearFocus: PVFieldFocus($focus, equals: .clearDate, in: order)
                 )
@@ -59,7 +65,7 @@ struct SourceFields: View {
     }
 
     private func clearDate() {
-        draft.date = .empty()
+        draft.clearDate()
         FocusClaim.claim($focus, .date)
     }
 
@@ -187,6 +193,15 @@ private func previewDraft(_ edit: (inout SourcesModel.Draft) -> Void = { _ in })
         $0.date.startYear = 1880
         $0.date.startMonth = 6
         $0.date.startDay = 1
+    })
+}
+
+#Preview("Date unknown: the box ticked over a typed date") {
+    SourceFieldsPreview(previewDraft {
+        $0.title = "Letter to Anna"
+        $0.sourceTypeID = "census"
+        $0.date.startYear = 1880
+        $0.dateMark = .unknown
     })
 }
 

@@ -31,8 +31,8 @@ private struct SourceDateDialogModifier: ViewModifier {
     }
 }
 
-/// The dialog body: the refused-date Callout and the shared date block, whose Clear date shows only for
-/// a Source that has a date.
+/// The dialog body: the refused-date Callout and the shared date block, whose Clear date shows while the
+/// form holds a date.
 private struct SourceDateForm: View {
     /// The date dialog is narrower than the Add Source sheet: the form fits it.
     static let dialogWidth: CGFloat = 520
@@ -50,6 +50,7 @@ private struct SourceDateForm: View {
             VStack(alignment: .leading, spacing: PVSpacing.space3) {
                 SourceDateEditor(
                     draft: $model.draft,
+                    mark: $model.mark,
                     accessibilityIdentifierPrefix: "sources.page.sourceDate",
                     yearFocus: PVFieldFocus($focus, equals: .year),
                     onClear: clearAction
@@ -65,12 +66,18 @@ private struct SourceDateForm: View {
                 }
             }
         }
-        .onAppear { FocusClaim.claim($focus, .year) }
+        // Opened on an unknown date the form is off, so nothing is claimed.
+        .onAppear {
+            if !SourceDateMarks.formIsOff(model.mark) { FocusClaim.claim($focus, .year) }
+        }
     }
 
-    /// Clear date, for a Source that has a date.
+    /// Clear date, while the form holds a date.
     private var clearAction: (@MainActor () -> Void)? {
-        guard model.initial != nil else { return nil }
-        return { model.clear() }
+        guard !model.draft.isBlank else { return nil }
+        return {
+            model.clear()
+            FocusClaim.claim($focus, .year)
+        }
     }
 }

@@ -15,8 +15,13 @@ enum MetadataDisplayText {
     /// What VoiceOver reads for a marked own value: its field and the printed form with the mark
     /// ("Place of publication, unknown: n.p."); nil for an unmarked one, which reads as it draws.
     static func spoken(field: String, entry: CatalogMetadataEntry) -> String? {
-        guard let mark = entry.mark else { return nil }
-        let value = shown(displayText: entry.displayText, valueText: entry.valueText, mark: mark)
+        spoken(field: field, displayText: entry.displayText, valueText: entry.valueText, mark: entry.mark)
+    }
+
+    /// `spoken(field:entry:)` for a value that is not a board entry (the Source's date).
+    static func spoken(field: String, displayText: String, valueText: String, mark: CatalogValueMark?) -> String? {
+        guard let mark else { return nil }
+        let value = shown(displayText: displayText, valueText: valueText, mark: mark)
         return L10n.Sources.metadataMarkedValueAccessibility(field: field, mark: mark, value: value)
     }
 }
