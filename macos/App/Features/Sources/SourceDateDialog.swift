@@ -38,8 +38,13 @@ private struct SourceDateForm: View {
     static let dialogWidth: CGFloat = 520
 
     @Bindable var model: SourceDateFormModel
-    private enum Field: Hashable { case year }
+    private enum Field: Hashable { case unknown, supplied, year }
     @FocusState private var focus: Field?
+
+    /// The key loop: off, only the Unknown box; otherwise both boxes and the Year.
+    private var order: [Field] {
+        SourceDateMarks.formIsOff(model.mark) ? [.unknown] : [.unknown, .supplied, .year]
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: PVSpacing.space6) {
@@ -52,7 +57,9 @@ private struct SourceDateForm: View {
                     draft: $model.draft,
                     mark: $model.mark,
                     accessibilityIdentifierPrefix: "sources.page.sourceDate",
-                    yearFocus: PVFieldFocus($focus, equals: .year),
+                    yearFocus: PVFieldFocus($focus, equals: .year, in: order),
+                    unknownFocus: PVFieldFocus($focus, equals: .unknown, in: order),
+                    suppliedFocus: PVFieldFocus($focus, equals: .supplied, in: order),
                     onClear: clearAction
                 )
                 if model.clears {
@@ -66,9 +73,9 @@ private struct SourceDateForm: View {
                 }
             }
         }
-        // Opened on an unknown date the form is off, so nothing is claimed.
+        // Opened on an unknown date the form is off, so the first box takes focus.
         .onAppear {
-            if !SourceDateMarks.formIsOff(model.mark) { FocusClaim.claim($focus, .year) }
+            FocusClaim.claim($focus, SourceDateMarks.formIsOff(model.mark) ? .unknown : .year)
         }
     }
 
