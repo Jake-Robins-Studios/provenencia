@@ -1,6 +1,6 @@
 # S16-99 — Close Spike 16 as a decisions note
 
-**Status:** Draft
+**Status:** Planned
 **Spike / slice:** Spike 16 · Spike close
 **Map row:** [`../deployment-plan.md`](../deployment-plan.md#pr-map)
 **Brief:** — (no chrome change: docs and skills only; no view changes)
@@ -13,7 +13,7 @@
 **Rules that bind:** —
 **Context:** [`archive-docs`](../../../../.agents/skills/archive-docs/SKILL.md) "Spike close — checklist" and "Retarget"; [`ship-pr`](../../../../.agents/skills/ship-pr/SKILL.md) § 8 "Finish" step 2 (the close's last commit); precedent commit `baa25e76a` "Close Spike 14 as a decisions note."; [`archive/spike-14/README.md`](../../archive/spike-14/README.md) (shape to match); the person page audit's [Close the loop](../person-page-audit.md#close-the-loop)
 **Planned:** 2026-11-30 against `main` @ `55f67210b`
-**Review:** — (not reviewed yet)
+**Review:** [`S16-99-close-spike-16.review.md`](S16-99-close-spike-16.review.md) — Fits with changes / Ready with changes, one round, no blocker open
 
 ### Implementer — read this first
 
@@ -72,7 +72,7 @@ Spike 16 is finished: every row of its map has landed or been descoped. This PR 
 
 | AC | Given / when | Then |
 | --- | --- | --- |
-| AC-5.1 | `rg -n -i "bar pass|dogfood pass|dogfood close" .agents docs/deployment-plan/README.md` | No hit |
+| AC-5.1 | `rg -n -i "dogfood pass|dogfood close|Bar pass, the ship" .agents docs/deployment-plan/README.md` | No hit |
 | AC-5.2 | Each Key of §6 Skill changes | Found once in its file |
 
 ## 3. Scope
@@ -102,14 +102,15 @@ Spike 16 is finished: every row of its map has landed or been descoped. This PR 
 | --- | --- | --- |
 | Map | `docs/deployment-plan/spike-16/deployment-plan.md` | Every PR row Landed or Descoped except S16-99 (`Scoped`, "Bar pass; the ship logs' follow-ups triaged; the audit's Close the loop classes added to the lenses' Known traps; `archive-docs`"). Its Working rules are the source of the note's Decisions |
 | Spike folder | `docs/deployment-plan/spike-16/` | `README.md`, `deployment-plan.md`, `deployment-plan.review.md`, `completed.md`, `person-page-audit.md`, six design docs (`cache-architecture.md`, `catalog-query-layer.md`, `date-value-form.md`, `event-as-of.md`, `graph-delete-leaves-no-graph.md`, `stacked-toasts.md`), `design/` (`README.md`, `S16-D11-web-kit-popup-list.md`, `archive/` with the other briefs and their review logs), `prs/` (64 plans besides this one, with their review and ship logs) |
-| Graduated designs | the six design docs | Their rules live in `docs/catalog-caches.md`, `docs/structured-date-model.md`, `docs/matching-model.md`, `docs/macos-client-patterns.md`, `docs/seeded-vocabulary.md`, `macos/App/DesignSystem/README.md` and the code |
+| Graduated designs | the six design docs | Their rules live in `docs/catalog-caches.md`, `docs/structured-date-model.md`, `docs/matching-model.md`, `docs/macos-client-patterns.md`, `docs/seeded-vocabulary.md`, `macos/App/DesignSystem/README.md` and the code; the date form's rules (no Reads as, Tab starts at Year) are only in the code and the note |
 | Audit | `person-page-audit.md` | Its unscheduled items are already in `docs/ideas/person-page-performance.md` and `person-page-followups.md`. § Close the loop lists eight classes "not yet added" to the lenses |
-| Inbound links | `rg -n -o '\[[^]]*\]\([^)]*spike-16/[^)]*\)' --glob '!docs/deployment-plan/spike-16/**' .` | 20 links in 15 files, each in §6 Retarget |
+| Inbound links | `rg -n -o '\[[^]]*\]\([^)]*spike-16/[^)]*\)' --glob '!docs/deployment-plan/spike-16/**' .` | 20 links in 15 files, each in §6 Retarget, and one plain-text pointer (`spike-15/deployment-plan.md:69`) |
 | Index | `docs/deployment-plan/README.md:53-55` | § Current: the Spike 15 paragraph, then the Spike 16 paragraph (line 55, four links into `spike-16/`). § Completed starts at Spike 14 |
 | Lenses | `.agents/skills/review-pr/lenses/{conformance,ux,security,performance,maintainability}.md` § Known traps | None names the audit's classes. In `conformance.md` the "A Debug-only type in the Release build" bullet (lines 188 – 192) sits after `## Good finding shape` |
 | Bar pass | `.agents/skills/plan-spike/map-template.md:97` (S#-99 row "Dogfood close / docs", "Bar pass, the ship logs' follow-ups triaged, …") and `:121` ("S#-99 — Dogfood close / docs" in the slice tree); `.agents/skills/plan-spike/SKILL.md:225` ("`S{N}-99` is spike close (dogfood pass, `archive-docs`).") | Asks every close for a pass the user does at each PR (user, 2026-11-30) |
 | Close skill | `.agents/skills/archive-docs/SKILL.md:44` checklist "Spike is actually done…" | Says nothing about a bar pass |
 | Ideas | `docs/ideas/README.md` lines 47, 52, 63 – 67, 69 | Summarize the §6 Re-home files |
+| Ideas sweep | `docs/ideas/*.md` (17 files name a Spike 16 PR) | No idea file is finished by Spike 16. One line names a landed PR in the future tense: `history-menu-labels.md:29` |
 
 **Precedent.** `baa25e76a` "Close Spike 14 as a decisions note." Copy its shape: one `archive/spike-N/README.md` with Decisions, Refused, Leftovers; ideas re-homes; retargets; one Completed row; the folder emptied but for this plan and its review log. Do not copy its kept design doc or its skill rewrites.
 
@@ -118,7 +119,7 @@ Spike 16 is finished: every row of its map has landed or been descoped. This PR 
 | ID | Decision | Why | Rejected |
 | --- | --- | --- | --- |
 | D-1 | The archive holds `README.md` only; every design doc and the audit are deleted. | User, 2026-11-30; their rules have graduated (§4). | Keeping `cache-architecture.md` stripped of ids |
-| D-2 | The note is §6 Decisions note, copied as written; `YYYY-MM-DD` is the date the file is written. | The decisions are the map's Working rules; the implementer transcribes. | Distilling from the map during the PR |
+| D-2 | The note is §6 Decisions note, copied as written; `YYYY-MM-DD` is the date the file is written. | Distilled from the map's Working rules and bars; the implementer transcribes. | Distilling from the map during the PR |
 | D-3 | Follow-ups are re-homed and dropped exactly as §6 Leftovers says. | Triaged against the code at the planning base. | Re-triaging during the PR |
 | D-4 | No bar pass, and the skills stop asking for one (§6 Skill changes). | User, 2026-11-30: "If I've merged a PR, then it's good." | Walking bars 1 – 54 |
 | D-5 | § Current gets the Spike 18 line of §6 Index text, with no link. | User, 2026-11-30; no `spike-18/` folder exists. | Opening a Spike 18 skeleton here |
@@ -180,12 +181,13 @@ Write `docs/deployment-plan/archive/spike-16/README.md` *(new)* with this text, 
 ```markdown
 # Spike 16 — Odds and ends
 
-**Done** (closed YYYY-MM-DD). The second odds-and-ends spike: nine batches of audit fixes, cache work, small features and dogfood UX, each landing on its own. Its largest batch made the catalog's caches entities and results per key, updated exactly on commit, so readers compose answers instead of rebuilding them. Live models: [`catalog-caches.md`](../../../catalog-caches.md), [`structured-date-model.md`](../../../structured-date-model.md), [`matching-model.md`](../../../matching-model.md), [`macos-client-patterns.md`](../../../macos-client-patterns.md), [`seeded-vocabulary.md`](../../../seeded-vocabulary.md), [`design-system-layers.md`](../../../design-system-layers.md).
+**Done** (closed YYYY-MM-DD). The second odds-and-ends spike: nine batches of audit fixes, cache work, small features and dogfood UX, each landing on its own. Its largest batch made the catalog's caches entities and results per key, updated exactly on commit, so readers compose answers instead of rebuilding them. Live models: [`catalog-caches.md`](../../../catalog-caches.md), [`structured-date-model.md`](../../../structured-date-model.md), [`matching-model.md`](../../../matching-model.md), [`macos-client-patterns.md`](../../../macos-client-patterns.md), [`seeded-vocabulary.md`](../../../seeded-vocabulary.md), [`design-system-layers.md`](../../../design-system-layers.md), the kit's [`README.md`](../../../../macos/App/DesignSystem/README.md).
 
 ## Decisions
 
 - **Crafted fan-out is capped, not engineered.** A cost only a crafted project reaches gets a fixed cap checked before the work: an event's places, a life row's owners, kin per role, a couple's marriages, records per Evidence graph. The record links read is bounded and says when it is partial.
 - **A refresh failure is read beside its value.** A section that fails to reload keeps its rows and shows Try again above them; every outcome on a page is spoken.
+- **A life marker's position is one value.** It sits after or before one row; a placeholder death sits before the person's own first dated burial or funeral.
 - **One paged fold.** Show more reveals a page of 50 and moves focus to the first item it reveals; the Timeline builds only what it shows.
 - **The point of a cache is simpler code.** The catalog caches entities and results per key in Go memory and composes answers at read time. More code in the cache layer is welcome when it moves construction out of the readers.
 - **One cache registry, two ways to fill.** Every Go cache is a keyed or whole entry in `graphcache`; each names the signal that updates it and updates exactly; none empties itself on any write; Verify checks every cache; memory is budgeted and growth is measured.
@@ -193,10 +195,10 @@ Write `docs/deployment-plan/archive/spike-16/README.md` *(new)* with this text, 
 - **Swift caches one value per view, follows the inputs it reports and shows it stale while refreshing.** A derived value is built once per change of its inputs.
 - **A link with one record at both ends is crafted data,** refused where links are read.
 - **A test run shows no window and touches no install.**
-- **As of is a fourth event date Property,** not a new DateValue kind, on every event, any qualifier, new catalogs only. An as-of reads as "under way at x"; it counts toward a lifespan and never dates a birth or a death.
+- **As of is a fourth event date Property,** not a new DateValue kind, on every event, any qualifier, new catalogs only. An as-of reads as "under way at x"; a closed as-of counts toward a lifespan, and none dates a birth or a death.
 - **One dating per event, derived in Go and sent on the wire.** As-ofs alone make a span open on both sides; the Timeline, lists and order read the same dating.
 - **One window, and closing it quits.** Nothing is built for a second window.
-- **The kit owns popups and lists.** One popup presenter with shared closing rules; one popup list under the combo box and the omnibar; one toast stack per window; the Conclusion lists are native lists and the Sources list a native table; a repeated letter walks a select's matches.
+- **The kit owns popups and lists.** One popup presenter with shared closing rules; one popup list under the combo box and the omnibar; one toast stack per window; the Conclusion lists are native lists and the Sources list a native table; a repeated letter walks a select's matches; a section count is a localized plural, hidden at zero.
 - **History restores a scroll offset, not a row.** Back restores a section's scroll and focus, not its folds.
 - **One read querier and one write querier,** in a leaf package; every seed writes through `writes.Run`; one change builder.
 - **A Source or Source type delete is learned from the engine only.** The effects memo lives for one change.
@@ -204,11 +206,10 @@ Write `docs/deployment-plan/archive/spike-16/README.md` *(new)* with this text, 
 - **Family groups siblings by their parents** and shows a couple's marriage from its events.
 - **The Add and Copy sheets share one set of Source fields.** A new Source and its parts are one write; the Copy request carries values, not ticks; a copy's metadata is the original's with the sheet's draft over it; the engine lays out the board; Swift carries the marks it reads.
 - **One date form in every host.** No Reads as, the time fields always show, the latest bound is typed and never filled in, and Tab starts at Year.
-- **A merged PR is checked.** A spike close runs no bar pass (user, 2026-11-30).
 
 ## Refused
 
-Memoising and re-shaping the Person page for speed before real data shows the cost. A prefetch of a person's other sections. Persisted projections (stored summary rows, a canonical links table, stored shortlist keys). A catalog-wide kinship index. Several workspace windows.
+Memoising and re-shaping the Person page for speed before real data shows the cost. Persisted projections (stored summary rows, a canonical links table, stored shortlist keys). A catalog-wide kinship index.
 
 ## Leftovers
 
@@ -221,12 +222,14 @@ The Leftovers table, columns `| Item | Home |`, these rows in this order (links 
 | --- | --- |
 | Evidence graph keys that live for the window | [`catalog-query-layer.md`](../../../ideas/catalog-query-layer.md) |
 | A depiction's Citation locator parsed per Observation | [`performance-possibilities.md`](../../../ideas/performance-possibilities.md) |
-| The graph index's shared progress slice | [`graph-cache-followups.md`](../../../ideas/graph-cache-followups.md) |
+| The graph index's read-only rule and progress | [`graph-cache-followups.md`](../../../ideas/graph-cache-followups.md) |
 | The sheets' unannounced date line; the Copy sheet's board stops | [`source-page-followups.md`](../../../ideas/source-page-followups.md) |
 | The Family content's inline sibling groups; a value row's unnamed Show more | [`person-page-followups.md`](../../../ideas/person-page-followups.md) |
 | A Platform formatter importing SwiftUI | [`value-formatting.md`](../../../ideas/value-formatting.md) |
 | Pressed dim on focus-ring buttons; the context menu's key list | [`kit-layering.md`](../../../ideas/kit-layering.md) |
-| Copied test helpers and loose checks | [`swift-test-fixtures.md`](../../../ideas/swift-test-fixtures.md) |
+| Copied test helpers; unchecked bridge toast words; navigation temp folders | [`swift-test-fixtures.md`](../../../ideas/swift-test-fixtures.md) |
+| A prefetch of a person's other sections (descoped, not refused) | [`person-page-performance.md`](../../../ideas/person-page-performance.md) |
+| Several workspace windows and sync (parked, not refused) | [`multiple-windows-and-sync.md`](../../../ideas/multiple-windows-and-sync.md) |
 | The Person page audit's unscheduled items | Already in [`person-page-performance.md`](../../../ideas/person-page-performance.md) and [`person-page-followups.md`](../../../ideas/person-page-followups.md) |
 | Dropped by the user: notices failing together, focus after Try again (2026-11-10); a one-shot graph loading a city's links (2026-11-12); a held-error test hook (2026-11-15); a fuzz target for `CitationDisplay` (2026-11-29); `TestLargeSourceBudgets` wall-clock misses (2026-11-27); late rows taking the omnibar caret, a second Home/End handler, scroll to the top (2026-11-23); an AppKit table for exact heights, a height estimate (2026-11-25); focus restore after a failed save, a popup screen clamp, the early unsavable line (2026-11-28); flaky tests deleted | Dropped (user, dates given) |
 | Dropped: the scroll memory's accepted simplifications (an AXPress, a remount, a late fit); the header band's notice gap on Event and Place; a visible list copying once on its first remove; two CI flakes on a 2 s `waitUntil`; `TestLifelineOrderLargeBudget` over 2 ms under load; code, comment and test nits | Not worth a PR; no measured cost (2026-11-30) |
@@ -239,17 +242,19 @@ The Leftovers table, columns `| Item | Home |`, these rows in this order (links 
 
 | From | File · place | Form | Text | Key |
 | --- | --- | --- | --- | --- |
-| S16-27 PRF-1 | `docs/ideas/catalog-query-layer.md` | Section `## Evidence graph keys live for the window` | `.evidenceGraph` keys (`CatalogQueryRegistry.swift`) have no `deletedWith` and no cap, so a visited graph's rows, snapshot, card text and composer vocabulary stay until the window closes, even after its Source is deleted. Evict them on Source delete and cap the hidden graphs. (S16-27 review) | `Evidence graph keys live for the window` |
-| S16-30 SEC-1 | `docs/ideas/performance-possibilities.md` | Section `## A depiction's Citation locator is parsed per Observation` | `depictionvalues.FromJoin` calls `depictionvalue.Readable`, which validates the Citation's locator JSON once for every depiction Observation (locator bytes × depictions), from `graphfill`, `observations` and `autoreconciler`. Parse it once per Citation, as the records read does since S16-30. | `Citation locator is parsed per Observation` |
-| S16-15 CON-2 | `docs/ideas/graph-cache-followups.md` | Section `## The graph index hands out its held progress` | `evidencegraphs.GraphIndex.Progress` (`index.go`) returns the held `Progress`, whose `GraphID` slice the cache still owns, so a caller that changes it changes the index. Return a copy. | `hands out its held progress` |
-| S16-73 UX-4 | `docs/ideas/source-page-followups.md` | Section `## The sheets' date line is not announced` | `SourceFields` passes `draft.validation.dateError` to `PVField(error:)` without `announcesError: true`, so VoiceOver does not hear the date line on Add or Copy Source. | `date line is not announced` |
-| S16-75 UX-2, UX-3 | `docs/ideas/source-page-followups.md` | Section `## The Copy sheet's board stops` | `SourceCopyModel.copy()` puts the board's "finish the open field" stop (`unconfirmedInputMessage`) under the save-failure prefix (`copySourceSaveErrorMessage`), which the Artifact sheet does not do, and the type-change re-read dims the board (`SourceCopyDialog`, `.disabled(model.isReadingBoard …)`) with nothing for VoiceOver. | `The Copy sheet's board stops` |
+| S16-27 PRF-1 | `docs/ideas/catalog-query-layer.md` | Section `## Evidence graph keys live for the window` | `.evidenceGraph` keys (`CatalogQueryRegistry.swift`) declare no `deletedWith` and are not counted by the hidden-entity cap (`isEntityPage` reads `deletedWith == .handle`), so a visited graph's rows, snapshot, card text and composer vocabulary stay until the window closes, even after the graph or its Source is deleted. The slot is S16-70's: `evidence_graphs` declares `Deleted: onDelete(self())` in `effects/registry.go`, `CatalogDeletedEntity` gains `evidenceGraph`, the key declares `deletedWith: .evidenceGraph`, and the hidden cap counts graph keys. (S16-27 review) | `Evidence graph keys live for the window` |
+| S16-30 SEC-1 | `docs/ideas/performance-possibilities.md` | Section `## A depiction's Citation locator is parsed per Observation` | `depictionvalues.FromJoin` calls `depictionvalue.Readable`, which validates the Citation's locator JSON once for every depiction Observation (locator bytes × depictions), from `graphfill`, `observations`, `autoreconciler` and `api/ffi/handlers/source_read.go`. `graphfill/load.go` already parses each Citation's locator once (`locator.ArtifactPage`, the `citationWords` cache); the depiction read can take its region from there. | `Citation locator is parsed per Observation` |
+| S16-15 CON-2 | `docs/ideas/graph-cache-followups.md` | Section `## The graph index's read-only rule misses progress` | `evidencegraphs.GraphIndex`'s doc says a reader treats it and its graphs' `ArtifactIDs` as read-only, but `Progress` and `AllProgress` (`index.go`) hand out held `Progress` values whose `GraphID` slice the rule does not name. Extend the doc sentence to cover them, as `Graph`, `OfSource` and `All` rely on it. | `read-only rule misses progress` |
+| S16-73 UX-4 | `docs/ideas/source-page-followups.md` | Section `## The sheets' date line is not announced` | `SourceFields` passes `draft.validation.dateError` to `PVField(error:)` without `announcesError`, so VoiceOver does not hear the date line on Add or Copy Source. `SourceTypeLabelKeyFields` shows the pattern: `announcesError: check.announces`. | `date line is not announced` |
+| S16-75 UX-2, UX-3 | `docs/ideas/source-page-followups.md` | Section `## The Copy sheet's board stops` | Four sheet models copy the board's pre-save guard (`unconfirmedInputMessage` → error, scroll to top, return): `ArtifactSheetModel.save`, `SourceGraphFormModel`, `CitationMetadataSheetModel` and `SourceCopyModel.copy()`; only the Copy sheet puts the stop under the save-failure prefix (`copySourceSaveErrorMessage`). One shared board guard would fix it for all. The Copy sheet's type-change re-read also dims the board (`SourceCopyDialog`, `.disabled(model.isReadingBoard …)`) with nothing for VoiceOver. | `The Copy sheet's board stops` |
 | S16-81 MNT-6 | `docs/ideas/person-page-followups.md` | Section `## The Family content builds sibling groups inline` | `PersonFamilyContent.init` is about 230 lines; a sibling-groups builder beside it would leave the init to place the groups. | `builds sibling groups inline` |
 | S16-44 UX-4 | `docs/ideas/person-page-followups.md` | Section `## A value row's Show more names no row` | `ReconciledValueRow` folds with `PVShowMoreRow`, whose label is only the count (`L10n.DesignSystem.showMoreRowLabel`), so VoiceOver hears "Show 20 more" with no field name. | `Show more names no row` |
 | S16-81 MNT-7 | `docs/ideas/value-formatting.md` | Section `## A Platform formatter imports SwiftUI` | `macos/App/Platform/PersonLifeDisplay.swift` imports SwiftUI, though a Platform formatter needs Foundation only. | `A Platform formatter imports SwiftUI` |
-| S16-46 UX-4 | `docs/ideas/kit-layering.md` | Section `## The focus-ring button style drops the pressed dim` | `PVFocusRingButtonStyle` never reads `configuration.isPressed`, so `PlaceRelationshipRow` loses the pressed dimming `.plain` gave it. | `drops the pressed dim` |
+| S16-46 UX-4 | `docs/ideas/kit-layering.md` § Hovering focus rings built by hand | Append | `PVFocusRingButtonStyle` also never reads `configuration.isPressed`, so its six callers (`PersonTimelineSection`, `ConclusionGallerySection`, `PlaceRelationshipRow`, `SourceTypeFormatsSection`, `SourcePageArtifactRow`, `PVTileCard`) lose the pressed dimming `.plain` gave them. (S16-46 review) | `never reads \`configuration.isPressed\`` |
 | S16-51 MNT-7 | `docs/ideas/kit-layering.md` § The table writes its own movement keys | Append | `PVContextMenuKeyboard.handle` (`PVContextMenu.swift`) also lists the movement keys `moveIndex` owns. (S16-51 review) | `PVContextMenuKeyboard.handle` |
-| S16-51 MNT-10, S16-59, S16-35, S16-44 MNT-10 | `docs/ideas/swift-test-fixtures.md` | Section `## Copied helpers and loose checks` | `PVPopupListTests` copies `PVComboBoxTests`' `option(...)` helper, and `EventDetailTests`' `year` and `day` copy `DateRowDisplayTests.point`. `savingABridgeAddsItsToastToTheWindowList` reads its expected message from the card, so the bridge toast's words are never checked. `WorkspaceNavigationTests.attachedNavigation()` and `tempNavigationFile()` leave their `nav-history-<UUID>` temp folders behind. | `Copied helpers and loose checks` |
+| S16-51 MNT-10, S16-44 MNT-10 | `docs/ideas/swift-test-fixtures.md` | Section `## Copied test helpers` | `PVPopupListTests` copies `PVComboBoxTests`' `option(...)` helper, and `EventDetailTests`' `year` and `day` copy `DateRowDisplayTests.point`. | `## Copied test helpers` |
+| S16-59 | `docs/ideas/swift-test-fixtures.md` | Section `## The bridge toast's words go unchecked` | `savingABridgeAddsItsToastToTheWindowList` reads its expected message from the card, so the bridge toast's words are never checked. | `The bridge toast's words go unchecked` |
+| S16-35 | `docs/ideas/swift-test-fixtures.md` | Section `## Navigation tests leave temp folders` | `WorkspaceNavigationTests.attachedNavigation()` and `tempNavigationFile()` leave their `nav-history-<UUID>` temp folders behind; one test cleans up. | `Navigation tests leave temp folders` |
 
 `docs/ideas/README.md`: in the summary line of each file, add the text given at the end of the line, except on the `catalog-query-layer.md` line, where it goes just before `; the rest went to Spike 16 slice 6g`:
 
@@ -257,12 +262,14 @@ The Leftovers table, columns `| Item | Home |`, these rows in this order (links 
 | --- | --- |
 | `catalog-query-layer.md` | `; Evidence graph keys that live for the window` |
 | `performance-possibilities.md` | `; a depiction's locator parsed per Observation` |
-| `graph-cache-followups.md` | `, the graph index's shared progress` |
+| `graph-cache-followups.md` | `, the graph index's read-only rule` |
 | `source-page-followups.md` | `, the sheets' unannounced date line, the Copy sheet's board stops` |
 | `person-page-followups.md` | `, the Family content's inline groups, a value row's unnamed Show more` |
 | `value-formatting.md` | `, a Platform formatter importing SwiftUI` |
 | `kit-layering.md` | `, the focus-ring button's pressed dim` |
-| `swift-test-fixtures.md` | `, copied helpers and loose checks` |
+| `swift-test-fixtures.md` | `, copied test helpers, unchecked bridge toast words, leftover navigation temp folders` |
+
+**Made stale** (STEP-2): `docs/ideas/history-menu-labels.md:29`, "It is easiest after S16-53, which gives the menu a kit row to change." becomes "S16-53 gave the menu a kit row to change."
 
 **Already homed** (no action): S16-13 PRF-2 (`person-page-performance.md` "A person past 64 graphs"), S16-16's composed-kinship memo (`promote-ranking.md`), S16-18 MNT-1 (`graph-cache-followups.md` "The kinship pivots walk cached neighbours"), S16-19 PRF-1 and CON-5 (`person-page-performance.md`), S16-71 QCK-3 and S16-72's far position (`source-page-followups.md` "A far Sources position opens at the top").
 
@@ -270,7 +277,7 @@ The Leftovers table, columns `| Item | Home |`, these rows in this order (links 
 
 ### Known traps
 
-STEP-5. Each bullet is added as the last bullet of the lens's `## Known traps` list, wrapped at about 80 columns like its neighbours. The Key is what T-7 greps.
+STEP-5. A bullet row adds its bullet as the last of the lens's `## Known traps` list, wrapped at about 80 columns like its neighbours; an Append row adds its text to the named bullet. The Key is what T-7 greps.
 
 | Lens file | Bullet | Key |
 | --- | --- | --- |
@@ -278,15 +285,13 @@ STEP-5. Each bullet is added as the last bullet of the lens's `## Known traps` l
 | `conformance.md` | **A value that grew, a key that did not follow.** The detail page's records gained Source titles and Citation labels while its key still followed only its own handle, so a Source rename never reached Vitals. For each field a PR adds to a cached value, name the write that changes it and check that its effects reach the key. | `a key that did not follow` |
 | `ux.md` | **A read that hides a refresh failure.** A view that switches on `QueryHandle.read` sees the stale value and never the failure beside it. Check that it reads `failure` too. | `A read that hides a refresh failure` |
 | `ux.md` | **A shortcut that swaps content.** ⌘1–⌘5 replaced the section and focus fell to the window's first key view with nothing spoken. Name where focus lands and what VoiceOver hears. | `A shortcut that swaps content` |
-| `ux.md` | **No Toast is a visual choice.** A Remove that kept the person posted nothing, so VoiceOver read the next button and the write sounded undone. Every write outcome is still spoken. | `No Toast is a visual choice` |
+| `ux.md` | Append to the "Silent results" bullet: ` No Toast is a visual choice only: a Remove that kept the person posted nothing, and VoiceOver read the next button.` | `No Toast is a visual choice only` |
 | `security.md` | **Few queries is not little work.** The Family read ran few queries, but each relative's walk re-read the person's whole link list: children × links. Count a per-item step that walks a shared node's list as items × that list. | `Few queries is not little work` |
 | `performance.md` | **A fold bounds rows, not the work beside them.** The Timeline drew 50 rows but built every row and card for every event. Count each view and value built per item, not only the rows drawn. | `A fold bounds rows, not the work` |
-| `maintainability.md` | The fence below (its link is relative to the lens file) | `A slot per read role` |
-
-The `maintainability.md` line, in that file's one-line form:
+| `maintainability.md` | Append the fence below to the "One more entry in hand-kept parallel lists" bullet, before " — Q2." (links relative to the lens) | `seven \`ConclusionPageSection\` switches` |
 
 ```markdown
-- A slot per read role: seven `ConclusionPageSection` switches and three ways to find the open section, so a first section's own key missed `visibleKeys` — one read list per section and one resolved open section, [`add-workspace-place`](../../add-workspace-place/SKILL.md).
+; seven `ConclusionPageSection` switches and three ways to find the open section ([`add-workspace-place`](../../add-workspace-place/SKILL.md), [`add-workspace-location`](../../add-workspace-location/SKILL.md) `openPageSection`)
 ```
 
 Also in `conformance.md`: move the "A Debug-only type in the Release build" bullet (five lines, after the `## Good finding shape` paragraph) unchanged to the end of the Known traps list, before the new bullets.
@@ -304,18 +309,18 @@ STEP-6. Text in fences is final.
 **Change 2** — `.agents/skills/plan-spike/SKILL.md:225` becomes:
 
 ```markdown
-- `S{N}-99` is spike close (ship-log follow-ups triaged, `archive-docs`). It runs no bar pass: a merged PR's manual check met its bar outcomes.
+- `S{N}-99` is spike close (ship-log follow-ups triaged, `archive-docs`). It runs no bar pass: each PR's manual check made its slice's Check true ([`plan-pr`](../plan-pr/SKILL.md)), so a merged PR is checked (user, 2026-11-30).
 ```
 
 **Change 3** — `.agents/skills/archive-docs/SKILL.md`, after the checklist line "Spike is actually done (or explicitly stopped). Honesty in the README.", a new line:
 
 ```markdown
-- [ ] No bar pass: a merged PR is checked, its manual check met its bar outcomes (user, 2026-11-30)
+- [ ] No bar pass ([`plan-spike`](../plan-spike/SKILL.md) "`S{N}-99`")
 ```
 
 **Change 4** — `.agents/skills/plan-spike/map-template.md:121` becomes `S#-99 — Spike close / docs`.
 
-Keys for T-8: `S#-99 — Spike close / docs`, `| S#-99 | Spike close / docs`, `It runs no bar pass`, `No bar pass: a merged PR is checked`.
+Keys for T-8: `S#-99 — Spike close / docs`, `| S#-99 | Spike close / docs`, `It runs no bar pass`, `No bar pass ([`.
 
 ### Retarget
 
@@ -330,6 +335,7 @@ Keys for T-8: `S#-99 — Spike close / docs`, `| S#-99 | Spike close / docs`, `I
 | `docs/ideas/person-page-performance.md:3` | "2026-11-08 audit" → `…/spike-16/person-page-audit.md` | Plain "2026-11-08 audit (at `4f111efd9`; deleted when Spike 16 closed, in git history)" |
 | `docs/ideas/person-page-followups.md:3` | same | same plain text |
 | `docs/deployment-plan/README.md:55` | Spike 16 paragraph, four links | Removed; STEP-4 |
+| `docs/deployment-plan/spike-15/deployment-plan.md:69` | Plain "Spike 16's rule "(Batch 7) Nothing is built for a second window" holds the details." | "Spike 16's " + link "decisions" → `../archive/spike-16/README.md#decisions` + " hold the rule "Nothing is built for a second window"." |
 | `docs/deployment-plan/spike-15/deployment-plan.md:677` | "Spike 16's map" → `../spike-16/deployment-plan.md` | Link "Spike 16's decisions" → `../archive/spike-16/README.md#decisions` |
 | `docs/deployment-plan/spike-15/prs/S15-74-draft-board-against-its-draft.md:14` | "scope entry S16-77 ([`../../spike-16/deployment-plan.md`](…))" | "scope entry S16-77 (in git with #1042; " + link "Spike 16's decisions" → `../../archive/spike-16/README.md#decisions` + ")" |
 | `docs/deployment-plan/spike-15/design/archive/S15-D11-event-page-provenance-sheet.md:8` | "S16-D6" → `…/S16-D6-event-date-row.md` | Plain "S16-D6 (brief, in git with #881)" |
@@ -363,7 +369,7 @@ Check: T-4; `python3 scripts/check-plan-docs.py --links docs/deployment-plan/arc
 
 **STEP-2 — Ideas files**
 Files: `docs/ideas/catalog-query-layer.md`, `performance-possibilities.md`, `graph-cache-followups.md`, `source-page-followups.md`, `person-page-followups.md`, `value-formatting.md`, `kit-layering.md`, `swift-test-fixtures.md`, `README.md`.
-Do: §6 Leftovers Re-home rows and the README appends.
+Do: §6 Leftovers Re-home rows, the README additions and Made stale.
 Check: T-5.
 
 **STEP-3 — Retarget inbound links**
@@ -409,7 +415,7 @@ Commits: one per behavior. The subject is one full imperative sentence ending in
 | T-5 | Script | `rg -F -c` each Key of §6 Re-home in its file | 1 each | AC-3.1, D-3 |
 | T-6 | Script | `rg -F` each §6 Drop phrase in the note | Each found | AC-3.2, D-3 |
 | T-7 | Script | For each §6 Known traps row, `awk '/^## Known traps/,/^## Good finding shape/' <lens> \| rg -F -c '<Key>'`; the same with `A Debug-only type in the Release build` on `conformance.md` | 1 each | AC-4.1, AC-4.2, D-7 |
-| T-8 | Script | `rg -n -i "bar pass\|dogfood pass\|dogfood close" .agents docs/deployment-plan/README.md`; `rg -F -c` each §6 Skill changes Key in its file | No hit; 1 each | AC-5.1, AC-5.2, D-4 |
+| T-8 | Script | `rg -n -i "dogfood pass\|dogfood close\|Bar pass, the ship" .agents docs/deployment-plan/README.md`; `rg -F -c` each §6 Skill changes Key in its file | No hit; 1 each | AC-5.1, AC-5.2, D-4 |
 | T-9 | Script | `scripts/check-pr.sh` | D-9 | D-9 |
 
 Must stay green: everything `scripts/check-pr.sh` runs (D-9). Most likely to break: guidance-names on the skill edits.
