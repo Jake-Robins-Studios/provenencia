@@ -800,9 +800,7 @@ func TestMetadataBoardAncestors(t *testing.T) {
 	}
 }
 
-// TestMetadataBoardInherited: the boards below a Source carry the Source's values
-// as inherited, printed as a citation prints them; the Source's own board
-// carries none.
+// TestMetadataBoardListBelow: an Artifact's own value of a field the list form reads is flagged until the Source holds it.
 func TestMetadataBoardListBelow(t *testing.T) {
 	m := newMetadataOwners(t)
 	var ws engine.GetSourceWorkspaceResponse
@@ -824,6 +822,9 @@ func TestMetadataBoardListBelow(t *testing.T) {
 	}
 }
 
+// TestMetadataBoardInherited: the boards below a Source carry the Source's values
+// as inherited, printed as a citation prints them; the Source's own board
+// carries none.
 func TestMetadataBoardInherited(t *testing.T) {
 	m := newMetadataOwners(t)
 	source := sourceOwnerProto(m.sourceID)
