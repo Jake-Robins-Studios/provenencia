@@ -506,6 +506,7 @@ func sourceTypeProto(t sourcetypes.Type) *engine.SourceType {
 		UsedBy:              int32(t.UsedBy),
 		SuggestedFieldCount: int32(t.SuggestedFields),
 		IconKey:             t.IconKey,
+		HasListFormat:       t.HasListFormat,
 	}
 }
 

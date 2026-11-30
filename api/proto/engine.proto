@@ -365,6 +365,8 @@ message SourceType {
   int32 suggested_field_count = 7;
   // Closed design-system type_* key for evidence representation.
   string icon_key = 8;
+  // True when the type's stored list format is not blank.
+  bool has_list_format = 9;
 }
 
 // TypeSuggestion is one source_type_metadata_fields join row: a field this

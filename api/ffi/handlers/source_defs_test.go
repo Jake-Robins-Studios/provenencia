@@ -612,6 +612,44 @@ func TestUpdateSourceType(t *testing.T) {
 			},
 		},
 		{
+			name: "reports a list format when only the list is set",
+			reqFn: func(t *testing.T) proto.Message {
+				dir, userID, _ := sourceFixture(t)
+				return &engine.UpdateSourceTypeRequest{
+					ProjectDir: dir, UserId: userID, TypeId: newUserType(t, dir, userID, "Letter"),
+					Label: "Letter", Formats: &engine.CitationFormats{List: "{source.title}."},
+				}
+			},
+			after: func(t *testing.T, out []byte, _ proto.Message) {
+				var resp engine.UpdateSourceTypeResponse
+				if err := proto.Unmarshal(out, &resp); err != nil {
+					t.Fatal(err)
+				}
+				if resp.Type.GetHasListFormat() != true {
+					t.Fatalf("has_list_format = %v, want true", resp.Type.GetHasListFormat())
+				}
+			},
+		},
+		{
+			name: "reports no list format when only the full format is set",
+			reqFn: func(t *testing.T) proto.Message {
+				dir, userID, _ := sourceFixture(t)
+				return &engine.UpdateSourceTypeRequest{
+					ProjectDir: dir, UserId: userID, TypeId: newUserType(t, dir, userID, "Letter"),
+					Label: "Letter", Formats: &engine.CitationFormats{Full: "{source.title}."},
+				}
+			},
+			after: func(t *testing.T, out []byte, _ proto.Message) {
+				var resp engine.UpdateSourceTypeResponse
+				if err := proto.Unmarshal(out, &resp); err != nil {
+					t.Fatal(err)
+				}
+				if resp.Type.GetHasListFormat() != false {
+					t.Fatalf("has_list_format = %v, want false", resp.Type.GetHasListFormat())
+				}
+			},
+		},
+		{
 			name: "rejects editing a plugin type",
 			reqFn: func(t *testing.T) proto.Message {
 				dir, userID, _ := sourceFixture(t)

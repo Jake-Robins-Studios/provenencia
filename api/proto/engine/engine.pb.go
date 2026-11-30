@@ -2764,7 +2764,9 @@ type SourceType struct {
 	// column, so browsing does not have to fetch every type's join rows.
 	SuggestedFieldCount int32 `protobuf:"varint,7,opt,name=suggested_field_count,json=suggestedFieldCount,proto3" json:"suggested_field_count,omitempty"`
 	// Closed design-system type_* key for evidence representation.
-	IconKey       string `protobuf:"bytes,8,opt,name=icon_key,json=iconKey,proto3" json:"icon_key,omitempty"`
+	IconKey string `protobuf:"bytes,8,opt,name=icon_key,json=iconKey,proto3" json:"icon_key,omitempty"`
+	// True when the type's stored list format is not blank.
+	HasListFormat bool `protobuf:"varint,9,opt,name=has_list_format,json=hasListFormat,proto3" json:"has_list_format,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -2853,6 +2855,13 @@ func (x *SourceType) GetIconKey() string {
 		return x.IconKey
 	}
 	return ""
+}
+
+func (x *SourceType) GetHasListFormat() bool {
+	if x != nil {
+		return x.HasListFormat
+	}
+	return false
 }
 
 // TypeSuggestion is one source_type_metadata_fields join row: a field this
@@ -23610,7 +23619,7 @@ const file_engine_proto_rawDesc = "" +
 	"\tgrade_key\x18\x04 \x01(\tR\bgradeKey\x12\x1f\n" +
 	"\vgrade_label\x18\x05 \x01(\tR\n" +
 	"gradeLabel\x12\x1a\n" +
-	"\bargument\x18\x06 \x01(\tR\bargument\"\xe6\x01\n" +
+	"\bargument\x18\x06 \x01(\tR\bargument\"\x8e\x02\n" +
 	"\n" +
 	"SourceType\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x10\n" +
@@ -23620,7 +23629,8 @@ const file_engine_proto_rawDesc = "" +
 	"\vdescription\x18\x05 \x01(\tR\vdescription\x12\x17\n" +
 	"\aused_by\x18\x06 \x01(\x05R\x06usedBy\x122\n" +
 	"\x15suggested_field_count\x18\a \x01(\x05R\x13suggestedFieldCount\x12\x19\n" +
-	"\bicon_key\x18\b \x01(\tR\aiconKey\"k\n" +
+	"\bicon_key\x18\b \x01(\tR\aiconKey\x12&\n" +
+	"\x0fhas_list_format\x18\t \x01(\bR\rhasListFormat\"k\n" +
 	"\x0eTypeSuggestion\x12:\n" +
 	"\x05field\x18\x01 \x01(\v2$.provenencia.engine.v1.MetadataFieldR\x05field\x12\x1d\n" +
 	"\n" +
