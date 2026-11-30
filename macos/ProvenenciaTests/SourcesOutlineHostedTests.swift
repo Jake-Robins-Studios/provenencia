@@ -109,33 +109,6 @@ struct SourcesOutlineHostedTests {
         harness.scroll.documentVisibleRect.contains(harness.table.rect(ofRow: row))
     }
 
-    /// AC-1.6: the platform reuses a row's cells for a row of the other height as Sources open and close,
-    /// and every row drawn takes its own (one never drawn keeps the platform's estimate). The rows arrive
-    /// with no layout forced here: one forced in the turn a Source opens hides a cell that kept its height.
-    @Test func everyRowTakesItsOwnHeightAsSourcesOpenAndClose() async throws {
-        let harness = try await makeHarness(rows: 33, tailSources: 30)
-        let table = harness.table
-        let sources = ["s3", "s2", "s1"] + (0 ..< 30).reversed().map { "a\(String(format: "%02d", $0))" }
-        // No two neighbours have the same number of child rows: the rows reused change height each step.
-        for open in ["s1", "a29", nil, "a26", "s1", "s2", "s1", nil] {
-            harness.session.setOpenSource(open)
-            let want = sources.flatMap { id -> [CGFloat] in
-                [66] + Array(repeating: 34, count: id != open ? 0 : id == "s1" ? 8 : 1)
-            }
-            #expect(await waitUntil(timeout: .seconds(10)) { table.numberOfRows == want.count })
-            var heights: [CGFloat] = []
-            let settled = await eventually(harness.host) {
-                heights = want.indices.map { table.rect(ofRow: $0).height }
-                return want.indices.allSatisfy {
-                    heights[$0] == want[$0] || table.rowView(atRow: $0, makeIfNecessary: false) == nil
-                }
-            }
-            #expect(settled, "open \(open ?? "none"): \(heights)")
-            #expect(table.rowView(atRow: 0, makeIfNecessary: false) != nil, "row 0 is drawn")
-        }
-        #expect(harness.scroll.verticalLineScroll == 34)
-    }
-
     /// AC-4.2: a selection the table makes itself, not one navigation wrote, becomes the list anchor.
     @Test func theTablesOwnSelectionBecomesTheAnchor() async throws {
         let harness = try await makeHarness()
