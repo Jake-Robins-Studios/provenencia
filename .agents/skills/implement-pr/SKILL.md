@@ -83,7 +83,8 @@ You do not decide product or architecture; the plan did.
 
 ## Report
 
-Return this to the orchestrator, and nothing longer:
+Return this to the orchestrator, and nothing longer. No narrative of what you
+read or did: the commits and the gate show that.
 
 ```markdown
 ## Implementer report — S#-NN, round <n>
@@ -91,10 +92,14 @@ Return this to the orchestrator, and nothing longer:
 **Branch / PR:** `<branch>` · #<n> (draft) · head `<sha>`
 **Gate:** check-pr: PASS (paste the PASS/FAIL lines)
 
+**Done:** every AC and F-# not listed below (their tests pass in the gate).
+
 | Item | Status | Evidence |
 | --- | --- | --- |
-| AC-1.1 / F-2 | Done | `TestX/case` passes; commit `<sha>` |
 | F-3 | Not reproduced | failing test passed before the fix: <output> |
+| AC-2.3 | Not done | <why> |
+
+List only items that are not plainly Done. With none, write "None." in place of the table.
 
 **Deviations:** where the code differs from the plan or fix plan, and why. "None."
 **Stopped on:** the stop condition or Decision and the evidence, or "—".

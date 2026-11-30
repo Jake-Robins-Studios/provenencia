@@ -46,6 +46,7 @@ PR in this brief ships is a sign it belongs in a later brief.
 - [ ] Header: Kind, Spike, Implements later as (**one** PR), Depends on, Related, layers, skills
 - [ ] Every requirement ships in that one PR; nothing drawn for a later PR
 - [ ] Paste line + **working-rules Paste block** (verbatim from this skill)
+- [ ] **Distill block** as the brief's last section (verbatim from this skill)
 - [ ] In-place note: rethink (replace frames) vs enhancement (extend frames)
 - [ ] Objective, domain facts, what this board is not
 - [ ] Implementation gate table (what the PR ships)
@@ -71,7 +72,8 @@ Claude Design often keeps a **stale design-system pack**. Every brief tells it t
 Work **in place**. Do not fork a parallel surface. Do not preserve an old design
 when the brief is a rethink.
 
-Copy the Paste block below — do not paraphrase it.
+Copy the Paste block below — do not paraphrase it. The brief **ends** with the
+[Distill block](#distill-block), also copied word for word.
 
 ## Paste block
 
@@ -134,6 +136,35 @@ Rules for Wide:
 
 Draw the **Regular** and **Wide** frame of each view side by side, using the same kit pieces in both.
 ```
+
+## Distill block
+
+A board keeps every frame each brief asked for, so by the end of a spike it
+holds the same view three times (one per brief) and the same page fifteen times
+with a different toast on top. That makes it slow to read and easy to build the
+wrong frame from. **The board is the current design, not its history**: the
+brief's history is in git and in `design/archive/`.
+
+So every brief ends with this block. Claude Design runs it after it draws the
+brief's frames, over the **whole board**, not only this brief's frames. It
+deletes only what another frame still on the board already shows; a view no
+other frame covers stays. Copy it verbatim as the last section of the brief:
+
+```markdown
+### Claude Design — when you are done: distill the board
+
+After this brief's frames are drawn, tidy the **whole board** before you hand it back. The board shows the current design, not how it got there. Aim for the smallest board that still shows every view, state and message a builder needs.
+
+1. **One current frame per view and state.** Where an earlier brief's frame and this brief's frame show the same view in the same state, keep the current one and delete the older. Do not keep before/after pairs or one copy per brief.
+2. **Delete repeats.** Delete a frame that differs from another only in sample data, or in a detail another frame already shows.
+3. **Draw a variant at the size of what changes.** When several states differ in one piece (a toast, a callout, a badge, a row, a field's error), keep **one** full frame that shows where that piece sits, and draw the variants as that piece alone in a small labeled section, e.g. "Error messages" listing each toast once. Do not repeat the whole page, sheet and toast once per message.
+4. **Keep both widths, not every state twice.** Each view keeps one Regular and one Wide frame. Draw a state at Wide only when Wide arranges it differently.
+5. **Keep what nothing else shows.** Do not delete a view, state or message that no other frame on the board still shows, even if no brief mentions it any more.
+6. **Label what is left.** Each frame and section names its view and state. Order the board by view, then by state.
+```
+
+When the brief is a rethink, rule 1 already deletes the old frames; the
+in-place note at the top still says so.
 
 ## Inventory (binding)
 
@@ -200,6 +231,7 @@ Match an open spike brief (rethink vs enhancement):
 9. Suggested frames (Regular and Wide for each view)
 10. Inventory + non-goals
 11. Handoff (archive under `design/archive/`, `completed.md`, then the PR)
+12. Distill block (verbatim, always last)
 
 ## After the board
 
