@@ -115,7 +115,7 @@ Verdicts: CON clean, MNT clean, UX clean. No round-2 blockers; no Fix plan 2.
 Merged `origin/main` @ `e56a70d` (docs and skills only; `VERSION` there 0.57.0, branch 0.58.0). Gate PASS after the merge (xcode-test 105s).
 
 ## Result
-Gate PASS · CI <pending> · open: none · follow-ups: UX-6, UX-7 · to user: § 10 manual check (AC-1.6, AC-3.3, AC-3.4, VM-W1 rest on it)
+Gate PASS · CI green (test, localizable) · open: none · follow-ups: UX-6, UX-7 · to user: § 10 manual check (AC-1.6, AC-3.3, AC-3.4, VM-W1 rest on it)
 
 ## Cost
 Plan: 7,154 words (check-plan-docs info line).
