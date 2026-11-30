@@ -66,7 +66,7 @@ Reviewers: MNT (MNT-1 major), SEC+PRF (SEC-1 major). Scope `291a6aa45...bf7c3bb6
 No new findings from either reviewer.
 
 ## Result
-Gate PASS at `bf7c3bb69` · `main` unmoved since base · CI <pending> · open: none · follow-ups: none · to user: —
+Gate PASS at `bf7c3bb69` · `main` unmoved since base · CI green (test, localizable) · open: none · follow-ups: none · to user: —
 
 ## Cost
 Plan: 4,538 words (check-plan-docs info line).
