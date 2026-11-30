@@ -17,3 +17,7 @@ Delete from the Source page after the Source was deleted in another window: `Del
 ## A far Sources position opens at the top
 
 The Sources table reports a document shorter than its rows until they are drawn, so a far position opens at the top on Back (S16-72; accepted by the user to try in practice, 2026-11-25). Two ways out: keep the page alive while another place is shown, or give the table its row heights so it reports its full height.
+
+## The Add and Copy sheets flag an empty needed date
+
+The Source page header flags an undated Source whose type's citations need the date (S15-42), but the Add and Copy Source sheets' date field does not: neither sheet reads the date's requirement. `GetDraftMetadataBoardResponse.date_requirement` already answers it for a type at level `source`; the Copy sheet reads that board from S16-75, the Add sheet reads none. A sheet that reads it on open and on a type change draws `MetadataBoardMarkKind(requirement:hasValue:)` before the field, as the header does. Left out of S15-42 (user, 2026-11-30).

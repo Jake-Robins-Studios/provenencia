@@ -158,7 +158,8 @@ These are the calls for this spike. PR plans treat them as binding.
 | S15-39 | Metadata boards flag needed fields | 9 | Swift: every board (Source page, Artifact sheet in both modes, graph form, the composer's Citation board) draws needed and used entries as plain status marks with a legend; a needed row offers no dismiss | [S15-D20](design/archive/S15-D20-boards-flag-needed-fields.md) | S15-38, S15-34, S15-11, S15-56, S15-74, S15-D20, S16-61 | [plan](prs/S15-39-boards-flag-needed-fields.md) | Landed #1035 |
 | S15-40 | Source page rows mark a missing citation field | 9 | Not built (user, 2026-11-29, after seeing #1039 in the app): a row's mark repeated the flag the Source's own board already shows, and pointed at rows where the field cannot be filled; the boards' flags are enough | — | — | — | Descoped (2026-11-29) |
 | S15-41 | A metadata row can be marked unknown or supplied | 9 | Go and Swift: a marked value's printed form on every board entry; the Unknown and Supplied control, built once; on every board's row, the composer's Citation board (and so the printed page) included | [S15-D22](design/archive/S15-D22-value-mark-control.md) | S15-37, S15-39, S15-56, S15-D22, S16-61, S16-76 (Spike 16) | [plan](prs/S15-41-metadata-row-marks.md) | Landed #1045 |
-| S15-42 | The Source date can be unknown, supplied or flagged | 9 | Swift: the date dialog's No date and Supplied (S15-41's control); the header shows them and flags an empty date the type needs | S15-D23 | S15-43, S15-38, S15-41, S15-D23, S16-76 (Spike 16) | — | Scoped |
+| S15-42 | The Source date can be unknown, supplied or flagged | 9 | Go and Swift: `Source.date_display_text`, the date printed when marked; the date block's Mark control (S15-41's recipe, Unknown named "No date") in the date dialog and the Add and Copy sheets; the header reads a marked date as printed and flags an empty date the type needs | [S15-D23](design/S15-D23-source-date-marks.md) | S15-43, S15-38, S15-41, S15-D23, S16-73, S16-74, S16-76 (Spike 16) | [plan](prs/S15-42-source-date-marks.md) | Blocked — on board S15-D23 |
+| S15-75 | The shared date form's copy moves to `L10n.Dates` | 9 | Swift: the date form's `L10n.Sources.date*` strings (`sources.page.date…`, 63 keys) move to `L10n.Dates` with no copy change; the Source date dialog's own `sourceDate*` copy stays | — | — | — | Scoped |
 | S15-43 | The Source date can be marked unknown or supplied | 4 | Go: one migration (`date_unknown`, `date_supplied` on `sources`); the Source read and date write; Copy Source with its date tick; audit | — | S15-02, S15-14 | [plan](prs/S15-43-source-date-marks.md) | Landed #900 |
 | S15-44 | The printed page can be marked unknown or supplied | 4 | Go: `page_unknown` and `page_supplied` in the locator's page selector; `Validate` refuses a bad pair; `locator.Page` returns the settled mark | — | S15-14 | [plan](prs/S15-44-page-marks.md) | Landed #905 |
 | S15-45 | The composer marks and flags the printed page | 9 | The printed page is a Citation board row from S15-56, so S15-39 flags it and S15-41 marks it | — | — | — | Descoped (2026-11-22) → S15-39, S15-41 |
@@ -216,7 +217,7 @@ These are the calls for this spike. PR plans treat them as binding.
 | S15-D20 | Metadata board row | **S15-39** | A needed and a used entry on every board, the composer's Citation board included, its hint for a chain, no dismiss |
 | S15-D21 | Source page Artifacts and Evidence graphs | — | **Descoped (2026-11-29)** with S15-40 |
 | [S15-D22](design/archive/S15-D22-value-mark-control.md) | Metadata board row; the Source page's Artifact and graph rows' details | **S15-41** | The Unknown and Supplied control (reused by S15-42; the composer's Citation board has it as a row), how a marked row reads, on the board and in the rows' read-only details |
-| S15-D23 | Source date dialog and header | **S15-42** | No date and Supplied; how the header shows them; the header's flag on an empty date |
+| [S15-D23](design/S15-D23-source-date-marks.md) | Source date dialog and header; the Add and Copy sheets' date field | **S15-42** | No date and Supplied; how the header shows them; the header's flag on an empty date |
 | S15-D24 | Citation composer | — | **Descoped (2026-11-22)** with S15-45: the printed page is a Citation board row, flagged and marked by S15-D20 and S15-D22 |
 | S15-D25 | Metadata page | **S15-46** | A field's unknown text |
 | S15-D29 | Citation composer | **S15-56** | The composer's final shape: a Metadata line under Label opening the Citation's metadata board in a sheet that saves on its own (board agreed 2026-11-26), its suggestions and Add field, and no Printed page input, at Regular and Wide (S15-D31 merged in) |
@@ -327,6 +328,7 @@ SLICE 9 — Needed fields, unknown and supplied values   (after slices 2, 3, 4 a
   ✎ S15-D20 ──▶ S15-39  Metadata boards flag needed fields
   ✎ S15-D22 ──▶ S15-41  A metadata row can be marked unknown or supplied
   ✎ S15-D23 ──▶ S15-42  The Source date can be unknown, supplied or flagged
+  S15-75  The shared date form's copy moves to L10n.Dates
   ✎ S15-D25 ──▶ S15-46  A field's unknown text is editable
   ✎ S15-D19 ──▶ S15-23  The Source page copies its source-list entry
   ✎ S15-D35 ──▶ S15-66  Boards flag a list field set below the Source
@@ -873,11 +875,17 @@ Runs after slice 7, before slice 8 (user, 2026-11-22). Re-cut later the same day
 
 #### S15-42 — The Source date can be unknown, supplied or flagged
 
-**Ships.** The date dialog offers **No date** and **Supplied** (S15-41's control) beside the shared date form; the header shows them, and flags an empty date when the type needs `{source.date}`.
-**Also (structural debt, 2026-11-17).** The shared date form's strings move from `L10n.Sources` (`date*`, the `sources.page.date…` keys) to `L10n.Dates`, with no copy change; the Source date dialog's own `sourceDate*` copy stays. S16-83 adds five keys there to move too: `dateEarliestShort`, `dateEarliestNote`, `dateLatestShort`, `dateLatestNote`, `dateTimeZonePrompt`. (`SourcesRowDate`'s rename is done by S15-05: `SourceDateText` in `Platform/`, drawn by the recipe `PVPublishedDate`.)
-**Not this PR.** The shared date form itself, unchanged.
+**Ships.** The date dialog and the Add and Copy Source sheets offer **No date** and **Supplied** (S15-41's control) under the shared date form; the header reads a marked date as the citation prints it ("n.d.", "[12 March 1880]", sent by the engine), and flags an empty date when the type needs `{source.date}`.
+**Not this PR.** The shared date form itself, unchanged; its strings' move to `L10n.Dates` (S15-75, split out by the user 2026-11-30); the empty-date flag on the Add and Copy sheets, which do not read the date's requirement ([idea](../../ideas/source-page-followups.md), user 2026-11-30). (`SourcesRowDate`'s rename is done by S15-05: `SourceDateText` in `Platform/`, drawn by the recipe `PVPublishedDate`.)
 **Check.** Bar 11's date half: an undated letter dated from its postmark, marked supplied, cites "[12 March 1880]"; one marked no date cites "n.d." and is not flagged.
-**Context.** S15-D23; rule "A value can be marked unknown or supplied"; S15-43, S15-38, S15-41; `add-date-value`. **Shared with Spike 16:** builds on S16-76 (`CatalogSource.dateMark`) and S16-74 (the copy request's `date_mark`). For the Add sheet, S16-74 already adds `ValueMark date_mark` to `CreateSourceRequest` (read into `sourcecopy.Draft.DateMark`), the mark to `SourcesModel.Draft` and `CatalogSourceFieldsInput`, which `createSource` takes; Add sends none until this PR sets it (user, 2026-11-29; was this PR's, 2026-11-28). If S16-73 or S16-74 has landed, the Add and Copy Source sheets show the shared date form inline and get the control, and the empty-date flag, there too.
+**Context.** S15-D23; rule "A value can be marked unknown or supplied"; S15-43, S15-38, S15-41; `add-date-value`. **Shared with Spike 16:** builds on S16-76 (`CatalogSource.dateMark`) and S16-74 (the copy request's `date_mark`). For the Add sheet, S16-74 already adds `ValueMark date_mark` to `CreateSourceRequest` (read into `sourcecopy.Draft.DateMark`), the mark to `SourcesModel.Draft` and `CatalogSourceFieldsInput`, which `createSource` takes; Add sends none until this PR sets it (user, 2026-11-29; was this PR's, 2026-11-28). S16-73 and S16-74 have landed, so the Add and Copy Source sheets get the control through the shared date block. The header reads a marked date as the engine prints it, from a new `Source.date_display_text` (user, 2026-11-30).
+
+#### S15-75 — The shared date form's copy moves to `L10n.Dates`
+
+**Ships.** Structural debt (2026-11-17), split out of S15-42 (user, 2026-11-30). The shared date form's strings move from `L10n.Sources` (`date*`, the `sources.page.date…` keys) to `L10n.Dates`, with no copy change, in `L10n.swift`, `Localizable.xcstrings`, `DateValueEditorForm`, `DateValueDraft` and their tests. S16-83's five keys move too: `dateEarliestShort`, `dateEarliestNote`, `dateLatestShort`, `dateLatestNote`, `dateTimeZonePrompt`. The Source date dialog's own `sourceDate*` copy stays in `L10n.Sources`.
+**Not this PR.** Any copy change.
+**Check.** No visible change; the date form reads as before in the dialog and both sheets.
+**Context.** `add-localized-string`.
 
 #### S15-45 — The composer marks and flags the printed page
 
