@@ -97,7 +97,6 @@ A metadata value can be marked **Unknown** on any board (S15-D22). A citation th
 | Hint under the input | What a citation prints when a value is marked unknown, like n.p. Empty prints nothing. |
 | Placeholder (add form only) | not stated |
 | Plugin detail: section label | Unknown text |
-| Plugin detail: no text | — |
 
 ### 2.2 What this board is not
 
@@ -122,7 +121,7 @@ A metadata value can be marked **Unknown** on any board (S15-D22). A citation th
 | UT-2 | **Add.** The add form's field is empty with the placeholder "not stated". **Add field** creates the field with the text typed there; an empty field creates it with none. |
 | UT-3 | **Edit opens on the saved text.** Publisher shows "n.p.", Page "unpaginated", a field with none an empty input with no placeholder (as Description on edit). |
 | UT-4 | **Save and Revert follow it.** Changing only the unknown text enables Save changes and Revert. Revert puts back the saved text. Saving an emptied field stores none. Leading and trailing spaces are not kept. The "Field updated" toast is unchanged. |
-| UT-5 | **A plugin field.** The read-only detail gains an **Unknown text** section below Description: the text in secondary ink, or "—" when there is none. |
+| UT-5 | **A plugin field.** The read-only detail gains an **Unknown text** section below Description: the text in secondary ink, or an em dash when there is none, drawn as the Description section is. |
 | UT-W1 | **Wide.** The arrangement is today's: the list takes the extra width and the detail pane stays 380pt on the right, so the form keeps its measure (this brief decides that the list, not the pane, takes the width). Typed text survives a resize across 1600pt. |
 
 ### 4.1 Wide layout
@@ -153,8 +152,8 @@ A metadata value can be marked **Unknown** on any board (S15-D22). A citation th
 | --- | --- | --- | --- | --- |
 | Detail pane | Snowflake | Extend | `macos/App/Features/Metadata/MetadataDetailPane.swift` `MetadataDetailPane` | The form and the read-only detail each gain one row |
 | Field + Input | Component | Ship | `PVField`, `PVInput` | The Unknown text input with its hint, as Description is drawn. Not a TextArea: one short line |
-| Read-only section | Snowflake | Ship | `macos/App/Features/CatalogVocabulary/VocabularyChrome.swift` `VocabularyLabeledSection` | The plugin field's Unknown text, as its Description |
-| Action row | Snowflake | Ship | `VocabularyFormActions` | Unchanged; its enabled state follows UT-4 |
+| Read-only section | Snowflake (the shared vocabulary shell, `Features/CatalogVocabulary/`) | Extend | `macos/App/Features/CatalogVocabulary/VocabularyChrome.swift` `VocabularyLabeledSection` | The plugin field's Unknown text and its Description: one label-and-text section, an em dash when empty. Not a local copy per section |
+| Action row | Snowflake (the shared vocabulary shell) | Ship | `VocabularyFormActions` | Unchanged; its enabled state follows UT-4 |
 | Toast | Component | Ship | `PVToast` through `session.toasts` | Unchanged "Field added" and "Field updated" |
 
 **Non-goals.** No new kit component. No list column. No preview. No Badge or icon for the unknown text.
