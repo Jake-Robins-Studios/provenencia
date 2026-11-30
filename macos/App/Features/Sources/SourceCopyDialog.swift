@@ -62,10 +62,12 @@ private struct SourceCopyForm: View {
             DraftMetadataBoardField(
                 label: L10n.Sources.copySourceMetadata,
                 board: model.board,
-                loadState: model.boardLoadState,
-                loadingText: L10n.Sources.copySourceMetadataLoading,
-                errorTitle: L10n.Sources.copySourceMetadataLoadErrorTitle,
-                onReadAgain: model.readBoardAgain,
+                load: .init(
+                    state: model.boardLoadState,
+                    loadingText: L10n.Sources.copySourceMetadataLoading,
+                    errorTitle: L10n.Sources.copySourceMetadataLoadErrorTitle,
+                    onReadAgain: model.readBoardAgain
+                ),
                 accessibilityIdentifierPrefix: "sources.copy.metadata"
             )
             .disabled(model.isReadingBoard || model.isSaving)

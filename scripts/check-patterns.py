@@ -108,6 +108,13 @@ RULES = [
         before_preview=True,
     ),
     Rule(
+        "swift-empty-string-default",
+        ("macos/App/*.swift",),
+        re.compile(r'\b(LocalizedStringResource|LocalizedStringKey)\??\s*=\s*""'),
+        "an empty-string default for localized copy extracts catalog key \"\" on every build; make it optional (`= nil`) or group it in an optional value",
+        "add-localized-string",
+    ),
+    Rule(
         "swift-optional-text",
         ("macos/App/*.swift",),
         re.compile(r'\bText\((verbatim:\s*)?[\w.]+\s*\?\?\s*""\s*\)'),
