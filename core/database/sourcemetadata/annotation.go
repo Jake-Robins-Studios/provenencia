@@ -382,9 +382,8 @@ func (ln levelNeeds) fieldIDs() [][]byte {
 // it heads. A needed head is met elsewhere when every needed chain it heads is
 // met: its own first option answers in above (the owner's levels left out), or
 // it has a later option that answers in r (citationformat.Met on the chain's
-// tail). The head's own
-// value at the owner is not elsewhere. The alternatives are the tails' options,
-// a field only when its row loaded.
+// tail). The head's own value at the owner is not elsewhere. The alternatives
+// are the tails' options, a field only when its row loaded.
 func annotate(ln levelNeeds, head citationformat.Target, r, above citationformat.Resolver, fields map[string]metadatafields.Field) Annotation {
 	var need citationformat.Need
 	var chains []citationformat.Requirement
