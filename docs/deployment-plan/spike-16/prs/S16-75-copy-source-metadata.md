@@ -1,9 +1,10 @@
 # S16-75 — Copy Source edits each metadata value
 
-**Status:** Planned
+**Status:** Landed in [#1049](https://github.com/Jake-Robins-Studios/provenencia/pull/1049) (2026-11-30)
+**Landed:** As planned, except: the version is 0.59.0 (`main` was already at 0.58.0); S15-41 had landed, so the one reply apply step `rowsState` rides is its `copySettled`; `MetadataDraftHost.rereadRows` returns at once when the host has no `annotate`; `set`'s refused-value path re-reads the owed rows when the state is still not `idle` (the refusal itself marks `failed` first); `FakeStore.listMetadataFieldsError` was added so a test can fail the fields list.
 **Spike / slice:** Spike 16 · Slice 8a — The Add and Copy Source sheets
 **Map row:** [`../deployment-plan.md`](../deployment-plan.md#pr-map)
-**Brief:** [S16-D17](../design/S16-D17-copy-source-metadata.md), board agreed 2026-11-30
+**Brief:** [S16-D17](../design/archive/S16-D17-copy-source-metadata.md), board agreed 2026-11-30
 **Board:** [Claude Design — Source Detail](https://claude.ai/artifact/443NPNYmGErAmxgV1fBsFK), page *Dialogs*, section "Copy Source" (frames `cm-1a` / `cm-1b` on open Regular / Wide, `cm-2` reading the board, `cm-3` editing a value, `cm-4` after edits, `cm-5` type changed to Book (and dimmed while it reads), `cm-7` the read failed, `cm-8` Copy with text open, `cm-cancel` Cancel after edits, `cs-3` an original with less, `cm-9` nothing to copy), drawn by the board's `Source.dc.html` near "S16-D17"; read it with the Artifact tool's `read` and a `path`. §6 macOS describes each frame in words, so the implementer does not need to open it. Where the board and this plan differ, the plan wins: frame `cm-3` draws the row edit as a one-line input; the app's row edit is `MetadataBoardView`'s own, unchanged
 **Depends on:** S16-74 (landed [#1038](https://github.com/Jake-Robins-Studios/provenencia/pull/1038)), S16-77 (landed [#1042](https://github.com/Jake-Robins-Studios/provenencia/pull/1042)), S16-D17
 **Blocks:** —
