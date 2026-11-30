@@ -41,6 +41,10 @@ Maintainability: **Fits** (round-1 answers hold; no new finding of rank). Execut
 | X-14 | nit | Needed and used both covered | No change |
 | — | stale text | Scale said `Missing`; `annotate`'s doc comment; D-7 spacing against its precedent; the `ReadCitationBoards` comment | **Fixed.** Scale says `Met`; STEP-1 rewrites the doc comment and both read comments; D-7 uses `PVSpacing.space3`, as `SourceTypeFormatWarning` |
 
-**Verdict:** Fits / Ready with changes, nothing open. The plan stays **Blocked — on board S15-D35** until the board is agreed.
+**Verdict:** Fits / Ready with changes, nothing open.
+
+## Board (2026-11-30)
+
+The agreed board moved the mark: the warning icon after the field name and one legend above the saved rows, with new copy, in place of a caption under each value. The writer rewrote D-7, D-8, the ACs, § 6 macOS and Strings, the manual check and the brief to the board, added T-6 (`MetadataBoardModel.showsListBelow`, `showsListBelowLegend`) so the view decides nothing, and set the plan **Planned**. No third review round (the loop's cap); the change is chrome only and follows the board.
 
 Cost: the plan grew from 3,775 to 4,126 words (9%).

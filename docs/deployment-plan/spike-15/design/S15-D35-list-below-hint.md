@@ -4,7 +4,7 @@
 **Spike:** Provenencia Spike 15, slice 9
 **View:** the metadata board's saved row on the Artifact sheet (edit and add), the Evidence graph form (edit and add), and the citation composer's Citation metadata sheet
 **Implements later as:** PR **S15-66**
-**Board:** — (not drawn yet)
+**Board:** agreed 2026-11-30 (user). [Source Detail](https://claude.ai/artifact/443NPNYmGErAmxgV1fBsFK) page *Artifacts* (`d35-1a`, `d35-1b`, `d35-2`, `d35-3`, `d35-4`) and page *Evidence graphs* (`d35-5`); [Citation Composer](https://claude.ai/artifact/3GSFQZjqdQjL8v2rpgMiDc) frame `D35-6`. Board decisions: the mark is the kit's warning icon (13pt, warning colour) after the field name, so the value keeps its width, not a caption under the value; the sentence, reworded, shows once as a legend above the saved rows while any row at rest carries the mark; VoiceOver reads it after each marked row's value and does not read the legend. LB-1 – LB-5, § 2.1 and the inventory are written to them
 **Review:** with the plan, in [`../prs/S15-66-list-below-hint.review.md`](../prs/S15-66-list-below-hint.review.md)
 **Depends on:** S15-39 (landed [#1035](https://github.com/Jake-Robins-Studios/provenencia/pull/1035)) and [S15-D20](archive/S15-D20-boards-flag-needed-fields.md): the status dots; S15-64 (landed #959) and [S15-D33](archive/S15-D33-inherited-values.md): the "Overrides Source" caption under a saved value; S15-41 (landed [#1045](https://github.com/Jake-Robins-Studios/provenencia/pull/1045)) and [S15-D22](archive/S15-D22-value-mark-control.md): the row's "⋮" menu
 **Related:** working rule "The list entry reads the Source; a board flags a list field set below it" in [`../deployment-plan.md`](../deployment-plan.md#working-rules); [`macos-client-patterns.md` § 9](../../../macos-client-patterns.md#9-window-widths-regular-and-wide)
@@ -109,8 +109,8 @@ The board may refine wording; the PR copies what the board shows.
 
 | Where | Text |
 | --- | --- |
-| The hint, under the value | "Not in the source list: it reads this field from the Source." |
-| The hint, spoken | the same sentence, read after the row's value |
+| The legend, above the saved rows | "This field cannot be read in the source list citation format. It probably belongs at the source level." |
+| A marked row, spoken | the same sentence, read after the row's value |
 
 ### 2.2 What this board is not
 
@@ -126,7 +126,7 @@ The board may refine wording; the PR copies what the board shows.
 
 | PR | Ships | Not that PR |
 | --- | --- | --- |
-| **S15-66** | LB-1 – LB-4, LB-W1 on the Artifact sheet (edit and add), the Evidence graph form (edit and add) and the Citation metadata sheet | A Move to Source action; the hint anywhere but a saved board row below the Source |
+| **S15-66** | LB-1 – LB-5, LB-W1 on the Artifact sheet (edit and add), the Evidence graph form (edit and add) and the Citation metadata sheet | A Move to Source action; the hint anywhere but a saved board row below the Source |
 
 ---
 
@@ -134,10 +134,11 @@ The board may refine wording; the PR copies what the board shows.
 
 | ID | Requirement |
 | --- | --- |
-| LB-1 | **The hint.** Under a saved row's value, the board's muted caption (the one "Overrides Source: …" uses), led by the kit's small warning icon at caption size in the warning colour: "Not in the source list: it reads this field from the Source." It wraps under the value; it never truncates. It is not a Callout and not a Badge: a line of text under the value, like the row's other captions |
-| LB-2 | **When.** Only on an Artifact, graph or Citation board, only on a saved row, and only when the type's source list reads the field and the Source has no value for it. A row in inline edit draws its editor without the hint |
+| LB-1 | **The mark.** A marked saved row's field name ends in the kit's warning icon at caption size (13pt) in the warning colour, inline after the last word, so it wraps with the name and the value keeps its full column. No caption under the value, no Callout, no Badge |
+| LB-2 | **When.** Only on an Artifact, graph or Citation board, only on a saved row, and only when the type's source list reads the field and the Source has no value for it. A row in inline edit draws its editor and no mark |
 | LB-3 | **Where.** The same hint on the Artifact sheet in edit and add, the Evidence graph form in edit and add, and the Citation metadata sheet |
-| LB-4 | **VoiceOver.** The hint is read after the row's value, as the "Overrides Source" caption is. The warning icon is not read |
+| LB-4 | **VoiceOver.** The sentence (§ 2.1) is read after a marked row's value. The icon and the legend are not read |
+| LB-5 | **The legend.** While any saved row at rest carries the mark, the sentence shows once above the saved rows: the warning icon, then the sentence in the board's muted caption style. With no row at rest marked (none, or the only one in inline edit), no legend |
 | LB-W1 | **Wide.** Nothing moves. The sheets are the same fixed width at both widths, centred over the pane. A typed value and the scroll survive a resize across 1600pt |
 
 ### 4.1 Wide layout
@@ -172,8 +173,9 @@ Draw from the existing frames. Frames with an a / b pair are drawn at **Regular*
 | Building block | Layer | Status | Home | Notes |
 | --- | --- | --- | --- | --- |
 | Metadata board | Snowflake | Extend | `macos/App/Features/MetadataBoard/MetadataBoardView.swift` `MetadataBoardView` | One board on every owner (rule "One metadata board"): the hint is on its saved row, not a per-sheet addition |
-| Saved row | Snowflake | Extend | `MetadataBoardView.savedRow` | Gains the hint under its value at rest, where `MetadataBoardOverridesCaption` sits |
-| Row caption | Snowflake | Extend | `MetadataBoardView.swift` `MetadataBoardCaption` | The hint is this caption with a warning switch: on, it draws the warning icon before its muted text. No new row view |
+| Saved row | Snowflake | Extend | `MetadataBoardView.savedRow` | Its label carries the mark at rest; its value speaks the sentence as a hint |
+| Field name | Snowflake | Extend | `MetadataBoardView.swift` `MetadataBoardLabel` | Gains the mark after the name, as it carries the status dot before it |
+| Row caption | Snowflake | Extend | `MetadataBoardView.swift` `MetadataBoardCaption` | The legend is this caption with a warning switch: on, it draws the warning icon before its muted text. No new legend view |
 | Warning icon | Component | Ship | `macos/App/DesignSystem/Components/Icon/PVIcon.swift` `PVIcon(.warning)` | At caption size (13pt), warning colour, hidden from VoiceOver, placed as `SourceTypeFormatsSection`'s warning line places its icon |
 | Sheets | Component | Ship | `PVFormDialog`, `PVFormColumns`; `ArtifactSheet.swift`, `SourceGraphFormDialog.swift`, `CitationMetadataSheet.swift` | Unchanged widths and columns |
 

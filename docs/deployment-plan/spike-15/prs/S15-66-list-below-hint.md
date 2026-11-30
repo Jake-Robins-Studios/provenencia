@@ -1,10 +1,10 @@
 # S15-66 — Boards flag a list field set below the Source
 
-**Status:** Blocked — on board S15-D35
+**Status:** Planned
 **Spike / slice:** Spike 15 · Slice 9 — Needed fields, unknown and supplied values
 **Map row:** [`../deployment-plan.md`](../deployment-plan.md#pr-map)
-**Brief:** [S15-D35](../design/S15-D35-list-below-hint.md), board not drawn yet
-**Board:** — (record the agreed frames here when the board is agreed)
+**Brief:** [S15-D35](../design/S15-D35-list-below-hint.md), board agreed 2026-11-30
+**Board:** agreed 2026-11-30 (user). [Source Detail](https://claude.ai/artifact/443NPNYmGErAmxgV1fBsFK) page *Artifacts* (`d35-1a`, `d35-1b`, `d35-2`, `d35-3`, `d35-4`) and page *Evidence graphs* (`d35-5`); [Citation Composer](https://claude.ai/artifact/3GSFQZjqdQjL8v2rpgMiDc) frame `D35-6`. Board decisions: the mark is the warning icon after the field name, not a caption under the value; the sentence shows once, as a legend above the saved rows while any row at rest carries the mark; VoiceOver reads it after each marked row's value. The implementer can open the links; D-7 says what they draw
 **Depends on:** S15-39 (landed [#1035](https://github.com/Jake-Robins-Studios/provenencia/pull/1035)), S15-64 (landed [#959](https://github.com/Jake-Robins-Studios/provenencia/pull/959)), S15-41 (landed [#1045](https://github.com/Jake-Robins-Studios/provenencia/pull/1045)), S15-D35
 **Blocks:** —
 **Branch:** `s15-66-list-below-hint`
@@ -38,21 +38,21 @@ A Source's source list entry reads every field from the Source alone, while its 
 
 ## 2. User stories
 
-**US-1.** As a researcher, when I type a field the source list reads on an Artifact, graph or Citation and the Source has none, I see on that row that the source list will not print it, so I can type it on the Source.
+**US-1.** As a researcher, when I type a field the source list reads on an Artifact, graph or Citation and the Source has none, I see that row marked, and the board says what the mark means,, so I can type it on the Source.
 
 | AC | Given / when | Then |
 | --- | --- | --- |
-| AC-1.1 | Census type, list form `{meta.jurisdiction}. {source.date:year} census[, {meta.schedule}].`; the Source holds no Jurisdiction; an Artifact holds Jurisdiction "Kansas. Calder County" | The Artifact board's Jurisdiction entry has `ListBelow` true; the row draws the hint under its value |
-| AC-1.2 | AC-1.1, and the Source holds Jurisdiction "Kansas" | `ListBelow` false; no hint |
+| AC-1.1 | Census type, list form `{meta.jurisdiction}. {source.date:year} census[, {meta.schedule}].`; the Source holds no Jurisdiction; an Artifact holds Jurisdiction "Kansas. Calder County" | The Artifact board's Jurisdiction entry has `ListBelow` true; the row's name carries the warning icon, and the legend shows above the saved rows |
+| AC-1.2 | AC-1.1, and the Source holds Jurisdiction "Kansas" | `ListBelow` false; no icon, no legend |
 | AC-1.3 | AC-1.1, and the Source's Jurisdiction is marked unknown | `ListBelow` false |
 | AC-1.4 | The Artifact holds Line number "14", which the list form does not read | `ListBelow` false |
 | AC-1.5 | A graph holds Schedule "Population" (read inside a group in the list form); the Source holds none | The graph board's Schedule entry has `ListBelow` true |
-| AC-1.6 | A Citation and its Artifact both hold Jurisdiction; the Source holds none | `ListBelow` true on both boards; the Citation's row shows "Overrides Artifact: …" and then the hint |
+| AC-1.6 | A Citation and its Artifact both hold Jurisdiction; the Source holds none | `ListBelow` true on both boards; the Citation's row carries the icon and "Overrides Artifact: …" under its value |
 | AC-1.7 | The Artifact has no Jurisdiction of its own (it only inherits, or is empty) | `ListBelow` false |
 | AC-1.8 | The Source's own board, with Jurisdiction set | `ListBelow` false on every Source entry |
-| AC-1.9 | The Artifact sheet in add mode: Jurisdiction typed and saved onto the draft board | The engine's draft re-read sets `listBelow`; the row shows the hint before the sheet's Save |
-| AC-1.10 | A row with the hint, in inline edit | The editor shows no hint; it returns when the edit ends |
-| AC-1.11 | VoiceOver on a row with the hint | The hint is read after the value; the warning icon is not read |
+| AC-1.9 | The Artifact sheet in add mode: Jurisdiction typed and saved onto the draft board | The engine's draft re-read sets `listBelow`; the row shows the icon and the legend before the sheet's Save |
+| AC-1.10 | The only marked row, in inline edit | Neither icon nor legend; both return when the edit ends. With a second marked row at rest, the legend stays |
+| AC-1.11 | VoiceOver on a marked row | The sentence is read after the value; the icon and the legend are not read |
 
 ## 3. Scope
 
@@ -61,14 +61,14 @@ A Source's source list entry reads every field from the Source alone, while its 
 | Engine: `ListBelow` on a board entry (LB-2) | STEP-1, AC-1.1 – AC-1.9 |
 | Wire: `list_below` on `MetadataWorkspaceEntry` | STEP-2, AC-1.1 |
 | Swift: `listBelow` on `CatalogMetadataEntry`, mapped; a draft board's re-read copies it | STEP-3, AC-1.9 |
-| The hint on a saved row at rest, on every board below the Source (LB-1, LB-3, LB-4, LB-W1) | STEP-4, AC-1.1, AC-1.6, AC-1.10, AC-1.11 |
+| The mark on a saved row's name at rest and the board's legend, on every board below the Source (LB-1 – LB-5, LB-W1) | STEP-4, AC-1.1, AC-1.6, AC-1.10, AC-1.11 |
 | `docs/citation-formats.md` says lower boards flag a list field set below the Source | STEP-5 |
 
 | Out | Home |
 | --- | --- |
 | A **Move to Source** button or menu item | not planned (user, 2026-11-30: the researcher moves the value) |
-| The hint on the Source page's Artifact and graph rows, the Artifacts list, the Source's own board | not planned (rule "Boards flag needed fields": only the boards flag; the Source page's details draw no mark) |
-| The hint on an empty or inherited row | not planned (rule: "this owner has one") |
+| The mark on the Source page's Artifact and graph rows, the Artifacts list, the Source's own board | not planned (rule "Boards flag needed fields": only the boards flag; the Source page's details draw no mark) |
+| The mark on an empty or inherited row | not planned (rule: "this owner has one") |
 | Refusing such a value | not planned (rule: a hint, never a refusal) |
 | The Copy Source sheet's board | not planned (a Source board: never flagged) |
 
@@ -104,8 +104,8 @@ A Source's source list entry reads every field from the Source alone, while its 
 | D-4 | `listFieldAt(t) (uuid.UUID, bool)` *(new)* beside `fieldAt` classifies a list-form field target (by id, `t.Level == citationformat.ListFormLevel`). `needsAt` fills `listTargets` before its `switch`, for every target position, only when `level != citationformat.ListFormLevel`; the `switch` and `fieldAt` are unchanged | One pass over the chains it already walks; one comment says how targets are classified by level | Widening `fieldAt`, which would put list fields' needs and dots on lower boards |
 | D-5 | `citationformat.Met(targets []Target, r Resolver) bool` *(new)*: true when any target answers; `Missing`'s per-requirement test calls it, and `annotate`'s two one-chain `Missing` calls become `!Met(…)` | Three callers ask one question; `Met` has no need to force | A third hand-built `Requirement{…, Need: NeedNeeded}` |
 | D-6 | The flag rides `WorkspaceEntry` beside `Inherited`, not `Annotation`; Swift draws `entry.listBelow` and decides nothing. `CatalogMetadataEntry.listBelow` is declared last (after `requirement`, default `false`); `MetadataDraftHost.copySettled` copies it on every row, as `requirement` | It is about where the value sits, not what a format asks; an engine rule has no client copy (rule); a row cleared or retyped takes the engine's answer with its requirement | A field on `Annotation`; copying only on rows with a value in both (a cleared row would keep a stale flag) |
-| D-7 | The hint shows at rest only, after the overrides caption, through `MetadataBoardCaption(L10n.string(L10n.Sources.metadataListBelow), isWarning: true)`, padded as the overrides caption, identifier `"\(prefix).\(fieldID).listBelow"`. `isWarning` draws `PVIcon(.warning, size: PVTypeScale.caption)` in `PVColor.warning`, hidden from VoiceOver, in an `HStack(alignment: .firstTextBaseline, spacing: PVSpacing.space3)` before the `textMuted` text; no line limit (the sentence wraps) | LB-1, LB-2, LB-4; one caption view on the board; placement as `SourceTypeFormatWarning` (`macos/App/Features/SourceTypes/SourceTypeFormatsSection.swift`), not its colour | A new row view; a `PVCallout`; an arbitrary icon parameter (one caller) |
-| D-8 | The copy is the board's; until it is agreed, the brief's § 2.1 sentence. `metadataListBelow` is a `static let` `LocalizedStringResource`, as `metadataUnknownValue` | One string for the hint and its spoken form | — |
+| D-7 | The mark: `MetadataBoardLabel` gains `listBelow: Bool = false`, which appends the warning symbol to the name as `Text(Image(systemName: PVSymbol.warning.rawValue))` at `PVTypeScale.caption` in `PVColor.warning`, so it wraps with the last word; the label's accessibility label stays the name. The legend: above the saved `PVReorderableList`, in a `VStack(spacing: PVSpacing.space3)` with it, `MetadataBoardCaption(L10n.string(L10n.Sources.metadataListBelow), isWarning: true)` padded `PVSpacing.space4` horizontally, hidden from VoiceOver, identifier `"\(prefix).listBelowLegend"`. `isWarning` draws `PVIcon(.warning, size: PVTypeScale.caption)` in `PVColor.warning` before the `textMuted` text, `HStack(alignment: .firstTextBaseline, spacing: PVSpacing.space3)`. The spoken sentence: `savedRow`'s `MetadataValueText` takes `.accessibilityHint` of it when marked. Whether a row is marked, and whether the legend shows, are `MetadataBoardModel.showsListBelow(_:)` and `showsListBelowLegend` *(new)*: `entry.listBelow && entry.field.id != editingFieldID`, and any saved row so | LB-1 – LB-5; the value keeps its width; one caption view; the view decides nothing | A caption under each value (the brief's first shape); a new legend view; a `PVCallout` |
+| D-8 | The copy is the board's, word for word: the legend text in the brief's § 2.1 (two sentences, ending "belongs at the source level."). `metadataListBelow` is a `static let` `LocalizedStringResource`, as `metadataUnknownValue` | One string for the legend and the spoken hint | — |
 
 **Rules this plan bends.** None. The rule "The list entry reads the Source; a board flags a list field set below it" was rewritten to D-1 and D-2 with this plan (user, 2026-11-30).
 
@@ -121,7 +121,9 @@ A Source's source list entry reads every field from the Source alone, while its 
 | `levelNeeds.listTargets map[uuid.UUID]citationformat.Target` *(new)* | field | `levelNeeds.heads` | Extends the per-level needs read once per (type, level) |
 | `MetadataWorkspaceEntry.list_below = 15` *(new)* | proto field | `stays_without_value = 13` | Wire for the new fact |
 | `CatalogMetadataEntry.listBelow: Bool = false` *(new)* | Swift property | `staysWithoutValue` | Same mapping path |
-| `MetadataBoardCaption.isWarning: Bool = false` *(new)* | parameter | `MetadataBoardCaption` | Extends the board's one caption (D-7) |
+| `MetadataBoardCaption.isWarning: Bool = false` *(new)* | parameter | `MetadataBoardCaption` | Extends the board's one caption for the legend (D-7) |
+| `MetadataBoardLabel.listBelow: Bool = false` *(new)* | parameter | `MetadataBoardLabel` `markKind` | The row's name carries the mark, as it carries the status dot |
+| `MetadataBoardModel.showsListBelow(_:)`, `showsListBelowLegend` *(new)* | func, property | `MetadataBoardModel.saved`, `isWaitingForText(fieldID:)` | The model answers what the rows show, so it is tested without a view |
 | `L10n.Sources.metadataListBelow` *(new)* | key | `L10n.Sources.metadataOverrides` | New sentence |
 
 **Builds on.** S15-64's `place` and `above`; `Missing`'s answer test; `ListFormLevel` as the one declaration of the list form's level; the `inherited_values` and `citation_boards` reads.
@@ -130,7 +132,7 @@ A Source's source list entry reads every field from the Source alone, while its 
 
 ### Reach
 
-None — no new path into existing code; the hint appears on rows the sheets already draw.
+None — no new path into existing code; the mark appears on rows the sheets already draw.
 
 ### Scale
 
@@ -164,11 +166,11 @@ None — no catalog change.
 
 Board: S15-D35 (LB-1 – LB-4, LB-W1). The inventory is the brief's § 6; the saved row and the caption are D-7.
 
-States: no hint on the Source page's board, on empty or inherited rows, or in edit. Accessibility: the caption is its own text element after the value, the icon hidden (LB-4).
+States: no mark on the Source page's board, on empty or inherited rows, or in edit; no legend when no row at rest is marked. Accessibility: the sentence is the marked value's hint; the icon and the legend are not read (LB-4).
 
 ### Strings
 
-L10n keys *(new)*: `L10n.Sources.metadataListBelow` = the board's hint (brief: "Not in the source list: it reads this field from the Source."), key `sources.page.metadataListBelow`, comment "Hint under a saved metadata value below the Source that the source list never prints, because the list reads the field from the Source alone".
+L10n keys *(new)*: `L10n.Sources.metadataListBelow` = the brief's § 2.1 legend text (D-8), key `sources.page.metadataListBelow`, comment "Legend above the saved metadata rows below the Source, and the spoken hint of each row it marks: the source list never prints a value set below the Source, because it reads the field from the Source alone".
 
 ## 7. Steps
 
@@ -187,9 +189,9 @@ Files: `GenealogyStore.swift`, `GoStore.swift` (`mapMetadataEntry` passes `listB
 Do: D-6; T-4, T-5.
 Check: `xcodebuild test` (as `scripts/check-pr.sh` runs it) passes the two suites.
 
-**STEP-4 — The row shows the hint**
-Files: `MetadataBoardView.swift`, `L10n.swift`, `Localizable.xcstrings`, `CatalogQueryRegistry.swift` and `SourcePageContext.swift` (the `inherited_values` comments: the read also moves the list-below hint). Skills: `add-ui-component`, `add-localized-string`.
-Do: D-7, D-8, § 6 Strings.
+**STEP-4 — The row carries the mark and the board its legend**
+Files: `MetadataBoardView.swift`, `MetadataBoardModel.swift`, `MetadataBoardModelTests.swift`, `L10n.swift`, `Localizable.xcstrings`, `CatalogQueryRegistry.swift` and `SourcePageContext.swift` (the `inherited_values` comments: the read also moves the list-below hint). Skills: `add-ui-component`, `add-localized-string`.
+Do: D-7, D-8, § 6 Strings; T-6.
 Check: the app builds; manual check 1–4.
 
 **STEP-5 — Docs**
@@ -209,8 +211,9 @@ Commits: one per behavior. The subject is one full imperative sentence that says
 | T-3 | Go | `api/ffi/handlers/metadata_test.go` `TestMetadataBoardListBelow` *(new)* | `newMetadataOwners`; `setFormats(t, m.dir, m.userID, typeID, &engine.CitationFormats{List: "{meta.line}."})` (the `extra` field "Line"); `SetMetadata` Line "14" on `m.artifact`; `GetSourceWorkspace` (type id from `ws.GetSource().GetSourceTypeId()`) → `boardEntries(t, m.dir, m.artifact)`'s Line entry `GetListBelow()` true; after `SetMetadata` Line on the Source, false | AC-1.1, AC-1.2 |
 | T-4 | Swift | `macos/ProvenenciaTests/MetadataRequirementMappingTests.swift` `mapsListBelow` *(new)* | Wire entry with `listBelow` true → `CatalogMetadataEntry.listBelow` true; unset → false | AC-1.1, D-6 |
 | T-5 | Swift | `macos/ProvenenciaTests/MetadataDraftHostTests.swift` `aReReadCopiesTheListFlag` *(new)*, with `AnnotateProbe` as `aReReadCopiesWhatTheEngineSettles` | `set` with a reply whose row has a value and `listBelow` true → the row's `listBelow` true; then `clear` with a reply whose row is empty and `listBelow` false → false | AC-1.9, D-6 |
+| T-6 | Swift | `macos/ProvenenciaTests/MetadataBoardModelTests.swift` `listBelowShowsAtRest` *(new)* | Saved rows A and B with `listBelow` true, C false: `showsListBelow` A, B true, C false, `showsListBelowLegend` true; A in edit → A false, legend true; A and B in turn the only marked row, A in edit → legend false; no marked row → legend false | AC-1.10, D-7 |
 
-Must stay green: everything `scripts/check-pr.sh` runs. Most likely to break: `annotation_test.go` (D-5 changes `annotate`'s calls). AC-1.10 and AC-1.11 have manual evidence only (§ 10).
+Must stay green: everything `scripts/check-pr.sh` runs. Most likely to break: `annotation_test.go` (D-5 changes `annotate`'s calls). AC-1.11 has manual evidence only (§ 10).
 
 ## 9. Definition of done
 
@@ -235,16 +238,16 @@ Must stay green: everything `scripts/check-pr.sh` runs. Most likely to break: `a
 
 On a project with the seeded Census type:
 
-1. Make Source "1880 census, Calder County" with no Jurisdiction. Add Artifact "Page 12, image 1"; on its sheet type Jurisdiction "Kansas. Calder County" and Line "14", and save each row. Jurisdiction shows the hint under its value; Line does not. Save the sheet, reopen it: the hint is still there.
-2. On the same sheet, edit Jurisdiction inline: no hint while editing; Cancel brings it back (AC-1.10). With VoiceOver, the row reads the value, then the hint, and not the icon (AC-1.11).
-3. Type Schedule "Population" on an Evidence graph: its row shows the hint. In the composer, open a Citation's metadata sheet, type Jurisdiction: "Overrides Artifact: Kansas. Calder County" and then the hint (AC-1.6).
-4. On the Source page type Jurisdiction "Kansas. Calder County". Reopen the Artifact sheet: no hint. **Copy source-list entry** includes it. The Source page's own Metadata section never shows the hint. Resize the window across 1600pt with a sheet open: nothing moves.
+1. Make Source "1880 census, Calder County" with no Jurisdiction. Add Artifact "Page 12, image 1"; on its sheet type Jurisdiction "Kansas. Calder County" and Line "14", and save each row. Jurisdiction's name carries the warning icon and the legend shows above the saved rows; Line has no icon. Save the sheet, reopen it: both are still there.
+2. On the same sheet, edit Jurisdiction inline: no icon and no legend while editing; Cancel brings both back (AC-1.10). With VoiceOver, the row reads its value, then the sentence; neither the icon nor the legend is read (AC-1.11).
+3. Type Schedule "Population" on an Evidence graph: its name carries the icon. In the composer, open a Citation's metadata sheet, type Jurisdiction: the icon, and "Overrides Artifact: Kansas. Calder County" under the value (AC-1.6).
+4. On the Source page type Jurisdiction "Kansas. Calder County". Reopen the Artifact sheet: no icon, no legend. **Copy source-list entry** includes it. The Source page's own Metadata section never shows either. Resize the window across 1600pt with a sheet open: nothing moves.
 
 ## 11. Risks and stop conditions
 
 | Risk | Mitigation |
 | --- | --- |
-| The hint is read before the value or twice | LB-4; checked in manual check 2 |
+| The sentence is read twice (hint and legend) | The legend is hidden from VoiceOver (D-7); manual check 2 |
 | A draft row keeps a stale flag after its value changes | It refreshes with the re-read, as `requirement` does (T-5) |
 
 **Stop and report if:**
@@ -253,11 +256,11 @@ On a project with the seeded Census type:
 - `citationformat.Missing` treats an unknown value as missing.
 - `TestDraftBoardScenarios` or `MetadataDraftHostParityTests` fails after STEP-1 or STEP-3.
 - `./scripts/generate-proto.sh` cannot run (a missing tool): do not hand-edit the generated files.
-- The agreed board draws the hint anywhere § 3 lists as Out, or adds an action.
+- `Text(Image(systemName:))` concatenation does not wrap the icon with the name in `MetadataBoardLabel`'s fixed-width frame: report with a screenshot rather than moving the icon.
 
 ## 12. Open questions
 
-- The S15-D35 board is not drawn. Draw it from the brief; when agreed, record it on **Board**, copy its wording into D-8 and § 6 Strings, and set status **Planned**.
+None.
 
 ## 13. PR
 
