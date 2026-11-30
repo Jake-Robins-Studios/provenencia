@@ -1,8 +1,9 @@
 import SwiftUI
 
 /// The one focus handle every kit field takes (`PVInput`, `PVTextArea`,
-/// `PVComboBox`, `PVSelect`, `PVSegmentedControl`, `PVButton`, `PVCheckbox`). The field applies `.focused($binding, equals:)`
-/// itself, so a write to the host's `FocusState` lands in the field. A handle
+/// `PVComboBox`, `PVSelect`, `PVSegmentedControl`, `PVButton`, `PVCheckbox`, `PVInkLink`). A control
+/// takes it through `pvFieldFocus`, which applies `.focused($binding, equals:)`, so a write to the
+/// host's `FocusState` lands in the field. A handle
 /// may also carry a Tab neighbour: the field to move to on Tab (`next`) and on
 /// Shift-Tab (`previous`). With no neighbour a field leaves Tab to the key loop.
 struct PVFieldFocus {
@@ -138,7 +139,7 @@ extension KeyEquivalent {
 
 /// Claims Tab and Shift-Tab for the neighbour a field's handle names: the claim
 /// for kit fields with no key handler of their own (`PVInput`,
-/// `PVSegmentedControl`, `PVButton`). With no neighbour the field adds nothing,
+/// `PVSegmentedControl`, `PVButton`). A control takes it through `pvFieldFocus`. With no neighbour the field adds nothing,
 /// so the key loop keeps the key.
 struct PVFieldTabClaim: ViewModifier {
     let focus: PVFieldFocus?
@@ -177,6 +178,12 @@ extension View {
                 .pvActivatesOnReturn(when: focus.isActive(), returnAction)
                 .pvSheetTakesReturn(focus.isActive())
         ))
+    }
+
+    /// A field's focus: the host's handle with its Tab claim, else `own`.
+    func pvFieldFocus(_ host: PVFieldFocus?, own: FocusState<Bool>.Binding) -> some View {
+        modifier(PVFieldTabClaim(focus: host))
+            .modifier(PVFieldFocusModifier(host: host, own: own))
     }
 }
 
