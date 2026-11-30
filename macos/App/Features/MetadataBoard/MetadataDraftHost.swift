@@ -122,7 +122,7 @@ final class MetadataDraftHost: MetadataBoardHost {
         // Entries may have changed during the read (a reorder, a stale write): lay the change over them.
         _ = applySet(&entries, &dismissed, fieldID: fieldID, valueText: valueText, mark: mark)
         if let reply {
-            copyRequirements(reply)
+            copySettled(reply)
         } else if token != generation {
             // Another write ran during the read: the final requirements come from a read of what the board shows.
             try? await reread(bumpGeneration(), draft)
@@ -169,6 +169,8 @@ final class MetadataDraftHost: MetadataBoardHost {
             entries[index].hasValue = true
             entries[index].mark = mark
             entries[index].openHref = (held?.hasValue == true && held?.valueText == valueText) ? held?.openHref ?? "" : ""
+            // The row reads its own text until the engine's re-read brings its printed form.
+            entries[index].displayText = ""
         } else if let field = fields.first(where: { $0.id == fieldID }) {
             entries.append(
                 CatalogMetadataEntry(
@@ -188,11 +190,11 @@ final class MetadataDraftHost: MetadataBoardHost {
         return generation
     }
 
-    /// Re-reads the requirements against `draft` and copies each onto the row of the same field.
-    /// Rows, order, values and `inherited` stay the draft's. A reply that returns after a newer write or
+    /// Re-reads the board against `draft` and copies what the engine settles and derives onto the row
+    /// of the same field (`copySettled`). Rows, order, values and `inherited` stay the draft's. A reply that returns after a newer write or
     /// a `markSaved` is dropped. Throws the read's failure for a current read.
     private func reread(_ token: Int, _ draft: CatalogMetadataDraft?) async throws {
-        if let reply = try await currentReply(token, draft) { copyRequirements(reply) }
+        if let reply = try await currentReply(token, draft) { copySettled(reply) }
     }
 
     /// The engine's board for `draft`, or nil when there is nothing to read or a newer write or a
@@ -203,10 +205,19 @@ final class MetadataDraftHost: MetadataBoardHost {
         return token == generation ? reply : nil
     }
 
-    private func copyRequirements(_ reply: [CatalogMetadataEntry]) {
-        let byID = Dictionary(reply.map { ($0.field.id, $0.requirement) }, uniquingKeysWith: { first, _ in first })
+    /// What the engine settles and derives for a draft, copied from its re-read onto the rows the
+    /// host holds: the requirement of every row, and the mark, printed form and link of every row
+    /// that has a value in both. The engine settles every mark (`valuemark.Settle`) and prints every
+    /// value (`citationformat.Display`); Swift does neither.
+    private func copySettled(_ reply: [CatalogMetadataEntry]) {
+        let byID = Dictionary(reply.map { ($0.field.id, $0) }, uniquingKeysWith: { first, _ in first })
         for index in entries.indices {
-            if let requirement = byID[entries[index].field.id] { entries[index].requirement = requirement }
+            guard let settled = byID[entries[index].field.id] else { continue }
+            entries[index].requirement = settled.requirement
+            guard entries[index].hasValue, settled.hasValue else { continue }
+            entries[index].mark = settled.mark
+            entries[index].displayText = settled.displayText
+            entries[index].openHref = settled.openHref
         }
     }
 

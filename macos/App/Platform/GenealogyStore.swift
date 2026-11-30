@@ -1570,6 +1570,10 @@ struct CatalogMetadataEntry: Sendable, Equatable, Identifiable {
     var staysWithoutValue: Bool = false
     /// The mark the engine settled for this value; nil is no mark.
     var mark: CatalogValueMark? = nil
+    /// The value as a citation prints it (the field's unknown text, or the text in square brackets),
+    /// set by the engine for a marked value; empty for an unmarked one or an unknown value whose
+    /// field prints no unknown text.
+    var displayText: String = ""
     /// What the citation formats ask of this field; nil when none reads it.
     var requirement: CatalogCitationRequirement? = nil
 

@@ -28,6 +28,13 @@ struct MetadataDetailsColumn: View {
         return (Array(valued.prefix(shownCount)), max(0, valued.count - shownCount))
     }
 
+    /// A row's spoken label: the field and its value, a marked value as the citation prints it.
+    static func spokenLabel(_ entry: CatalogMetadataEntry) -> String {
+        guard let mark = entry.mark else { return "\(entry.field.label), \(entry.valueText)" }
+        let shown = MetadataDisplayText.shown(displayText: entry.displayText, valueText: entry.valueText, mark: mark)
+        return L10n.Sources.metadataMarkedValueAccessibility(field: entry.field.label, mark: mark, value: shown)
+    }
+
     @Environment(\.pvWidthClass) private var widthClass
 
     private var idPrefix: String { "sources.page.\(owner.level.rawValue).\(owner.id).details" }
@@ -63,7 +70,7 @@ struct MetadataDetailsColumn: View {
                             .frame(maxWidth: .infinity, alignment: .leading)
                         }
                         .accessibilityElement(children: .combine)
-                        .accessibilityLabel(Text(verbatim: "\(entry.field.label), \(entry.valueText)"))
+                        .accessibilityLabel(Text(verbatim: Self.spokenLabel(entry)))
                     }
                 }
                 if more > 0 {
