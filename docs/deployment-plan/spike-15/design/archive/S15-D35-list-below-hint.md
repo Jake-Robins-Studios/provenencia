@@ -5,11 +5,11 @@
 **View:** the metadata board's saved row on the Artifact sheet (edit and add), the Evidence graph form (edit and add), and the citation composer's Citation metadata sheet
 **Implements later as:** PR **S15-66**
 **Board:** agreed 2026-11-30 (user). [Source Detail](https://claude.ai/artifact/443NPNYmGErAmxgV1fBsFK) page *Artifacts* (`d35-1a`, `d35-1b`, `d35-2`, `d35-3`, `d35-4`) and page *Evidence graphs* (`d35-5`); [Citation Composer](https://claude.ai/artifact/3GSFQZjqdQjL8v2rpgMiDc) frame `D35-6`. Board decisions: the mark is the kit's warning icon (13pt, warning colour) after the field name, so the value keeps its width, not a caption under the value; the sentence, reworded, shows once as a legend above the saved rows while any row at rest carries the mark; VoiceOver reads it after each marked row's value and does not read the legend. LB-1 – LB-5, § 2.1 and the inventory are written to them
-**Review:** with the plan, in [`../prs/S15-66-list-below-hint.review.md`](../prs/S15-66-list-below-hint.review.md)
-**Depends on:** S15-39 (landed [#1035](https://github.com/Jake-Robins-Studios/provenencia/pull/1035)) and [S15-D20](archive/S15-D20-boards-flag-needed-fields.md): the status dots; S15-64 (landed #959) and [S15-D33](archive/S15-D33-inherited-values.md): the "Overrides Source" caption under a saved value; S15-41 (landed [#1045](https://github.com/Jake-Robins-Studios/provenencia/pull/1045)) and [S15-D22](archive/S15-D22-value-mark-control.md): the row's "⋮" menu
-**Related:** working rule "The list entry reads the Source; a board flags a list field set below it" in [`../deployment-plan.md`](../deployment-plan.md#working-rules); [`macos-client-patterns.md` § 9](../../../macos-client-patterns.md#9-window-widths-regular-and-wide)
-**Design system layers:** [`docs/design-system-layers.md`](../../../design-system-layers.md)
-**Skill:** [`add-design-brief`](../../../../.agents/skills/add-design-brief/SKILL.md); [`add-ui-component`](../../../../.agents/skills/add-ui-component/SKILL.md)
+**Review:** with the plan, in [`../prs/S15-66-list-below-hint.review.md`](../../prs/S15-66-list-below-hint.review.md)
+**Depends on:** S15-39 (landed [#1035](https://github.com/Jake-Robins-Studios/provenencia/pull/1035)) and [S15-D20](S15-D20-boards-flag-needed-fields.md): the status dots; S15-64 (landed #959) and [S15-D33](S15-D33-inherited-values.md): the "Overrides Source" caption under a saved value; S15-41 (landed [#1045](https://github.com/Jake-Robins-Studios/provenencia/pull/1045)) and [S15-D22](S15-D22-value-mark-control.md): the row's "⋮" menu
+**Related:** working rule "The list entry reads the Source; a board flags a list field set below it" in [`../deployment-plan.md`](../../deployment-plan.md#working-rules); [`macos-client-patterns.md` § 9](../../../../macos-client-patterns.md#9-window-widths-regular-and-wide)
+**Design system layers:** [`docs/design-system-layers.md`](../../../../design-system-layers.md)
+**Skill:** [`add-design-brief`](../../../../../.agents/skills/add-design-brief/SKILL.md); [`add-ui-component`](../../../../../.agents/skills/add-ui-component/SKILL.md)
 
 Paste this entire document into Claude Design as the requirements for one board. This file is the whole prompt.
 
@@ -185,7 +185,7 @@ Draw from the existing frames. Frames with an a / b pair are drawn at **Regular*
 
 ## 7. Handoff
 
-When the board is agreed: record the frames and the board's decisions (the hint's wording, its icon) on the **Board** line here and in [`README.md`](README.md). S15-66's plan copies LB-1 – LB-4, LB-W1, the copy and the inventory, fills its macOS and Strings sections from the board, and moves from `Blocked — on board S15-D35` to `Planned`. When S15-66 lands, this brief moves to the spike's design archive.
+When the board is agreed: record the frames and the board's decisions (the hint's wording, its icon) on the **Board** line here and in [`README.md`](../README.md). S15-66's plan copies LB-1 – LB-4, LB-W1, the copy and the inventory, fills its macOS and Strings sections from the board, and moves from `Blocked — on board S15-D35` to `Planned`. When S15-66 lands, this brief moves to the spike's design archive.
 
 ### Claude Design — when you are done: distill the board
 
