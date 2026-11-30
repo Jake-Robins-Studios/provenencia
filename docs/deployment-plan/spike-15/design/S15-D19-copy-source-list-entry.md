@@ -86,7 +86,7 @@ A Source type can have a **source-list entry** format: the line a bibliography p
 | The page | A pinned header (cover, title, the ref · type · date · Private row, Copy… and Delete icon buttons), then Description and Credibility, Metadata, Evidence graphs, Artifacts, Notes. Regular: one column, Description and Credibility beside Metadata. Wide: a main column (graphs, Artifacts, Notes) and a 480pt side column (Description, Credibility, Metadata) |
 | Metadata header | A Section header "Metadata" with a help icon, and one trailing ghost button "Add field" (plus glyph) |
 | The entry | Rendered by the engine from the type's list format and the Source's own values: title, date, the Source's metadata. Artifact, graph and Citation values never appear in it |
-| No format | A type with no list format has no entry. Most seeded types have one; a researcher's own type may not |
+| No format | A type with no list format has no entry. Every seeded type has one; a researcher's own type may not |
 | When it is built | When the button is clicked, from the Source as it is saved at that moment; nothing is shown or held before the click (user, 2026-11-30) |
 | Missing fields | Not shown here. The Metadata board flags each field the entry needs (S15-D20) |
 

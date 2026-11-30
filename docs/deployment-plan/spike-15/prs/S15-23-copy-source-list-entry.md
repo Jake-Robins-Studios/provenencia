@@ -13,7 +13,7 @@
 **Rules that bind:** `.cursor/rules/go-tests.mdc`
 **Context:** [`evidence-explained-citation-map.md` § 6.10](../evidence-explained-citation-map.md); [`docs/macos-client-patterns.md`](../../../macos-client-patterns.md) "Cache contract"; working rules "Boards flag needed fields; the engine decides the rows", "One render request for previews and the list entry", "Citations render on demand, from SQL", "One engine, in Go"
 **Planned:** 2026-11-30 against `main` @ `0988172`
-**Review:** [`S15-23-copy-source-list-entry.review.md`](S15-23-copy-source-list-entry.review.md) — round 1 Reshape, reshaped on the user's answer (2026-11-30); round 2 pending
+**Review:** [`S15-23-copy-source-list-entry.review.md`](S15-23-copy-source-list-entry.review.md) — Fits with changes, Ready with changes; 2 rounds (round 1 Reshape, reshaped on the user's answer 2026-11-30); no open blocker
 
 ### Implementer — read this first
 
@@ -94,7 +94,7 @@ A researcher on a Source page copies the Source's source-list entry (the bibliog
 | Type in Swift | `macos/App/Platform/GenealogyStore.swift` `CatalogSourceType`; `GoStore.swift` `mapSourceType`; `SourcePageContext.types` (the session's `sourceTypesHandle`) | The page has every type's row, warmed by `SourcePageModel.warmFromSession` |
 | Types row after a format save | `macos/App/Features/SourceTypes/SourceTypePageModel.swift` save: `session.apply(effects, .updatedSourceType(updated))` | Patches the types list with the row `UpdateWithFormats` re-read |
 | Render call | `GenealogyStore.renderCitationPreview(projectDir:form:format:fieldChoices:sourceID:)` → `CatalogCitationPreview` (`render`, `missing`, `diagnostics`); `core/database/citationrender/preview.go` `RenderPreview` | Renders `.list` against a Source; a blank format answers an empty render. Only the format editor calls it |
-| Render value | `macos/App/Platform/CitationLineDisplay.swift` `CatalogCitationRender.styled` | Italics marked `.emphasized` for the clipboard. "Renders nothing" is tested on `runs` in three places: `PVProvenanceSheetContent.isFormatted`, `PVProvenanceRecordRow.copies`, `SourceTypeFormatsSection.swift:409` |
+| Render value | `CatalogCitationRender` (`GenealogyStore.swift`); its `styled` extension in `macos/App/Platform/CitationLineDisplay.swift` | Italics marked `.emphasized` for the clipboard. "Renders nothing" is tested on `runs` in three places: `PVProvenanceSheetContent.isFormatted`, `PVProvenanceRecordRow.copies`, `SourceTypeFormatsSection.swift:409` |
 | Copy button | `macos/App/DesignSystem/Components/ClipboardButton/PVClipboardButton.swift` `PVClipboardButton`, `PVClipboardCopyState.copy(_:rich:)` | Copies the text it was built with; no way to load the payload on click |
 | Metadata header | `macos/App/Features/Sources/SourcePageMetadataView.swift` `SourcePageMetadataView` | `PVSectionHeader` actions hold only Add field |
 | Failure door | `macos/App/Features/Sources/SourcePageContext.swift` `fail(_:)` | `sources.not_found` → sets `gone`, returns nil; anything else → its message |
@@ -108,10 +108,10 @@ A researcher on a Source page copies the Source's source-list entry (the bibliog
 | ID | Decision | Why | Rejected |
 | --- | --- | --- | --- |
 | D-1 | A click renders the list form and copies the result; nothing holds it | User, 2026-11-30; every click is fresh, so no refresh signal | A query key or section model holding the render: a cache for a rare action |
-| D-2 | Whether the button shows comes from `SourceType.has_list_format`, true when the stored `citation_list` is not blank after trimming, computed in the type's one column list so every type read carries it | User, 2026-11-30; the page already holds the types list, and a format save patches its row | A `citationFormats` read per page: a second read for one bit |
-| D-3 | `PVClipboardButton` gains a loading form: an async `load` that returns the payload or nil; nil copies nothing and shows no check; the button is disabled while it loads | The copy is the kit's; the async source is the caller's | A page-local copy button: a second copy control |
+| D-2 | Whether the button shows comes from `SourceType.has_list_format`: `columns` reads `citation_list` and `scanType` sets the flag through `blankFormat` *(new)*, the one blank test `Formats.Parse` also calls, so every type read carries it and it agrees with the render | User, 2026-11-30; the page already holds the types list, and a format save patches its row | A `citationFormats` read per page: a second read for one bit |
+| D-3 | `PVClipboardButton` gains a loading form: an async `load` returns the payload or nil; nil copies nothing, shows no check and announces nothing; the button is disabled while it loads (contract in § 6 macOS) | The copy is the kit's; the async source is the caller's | A page-local copy button: a second copy control |
 | D-4 | The call is `form: .list, format: nil, fieldChoices: [:], sourceID: context.sourceID` | Working rule "One render request for previews and the list entry" | — |
-| D-5 | Outcomes: a render with runs → the payload (`plain`, `styled`); an empty render → info toast `L10n.Sources.sourceListEntryEmpty`, nil; an error → `context.fail(error)`, and when it returns a message a danger toast titled `L10n.Sources.sourceListEntryFailed` with that message, nil | User, 2026-11-30: a toast; `fail` is the page's one door for a deleted Source | Its own not-found check: a second rule beside `fail` |
+| D-5 | Outcomes: a render that is not `isEmpty` → `PVClipboardPayload(plain: render.plain, rich: render.styled)`; an empty render → info toast `toastSourceListEntryEmptyTitle`, nil; an error → `context.fail(error)`, and when it returns a message a danger toast titled `toastSourceListEntryFailedTitle` with that message, nil | User, 2026-11-30: a toast; `fail` is the page's one door for a deleted Source | Its own not-found check: a second rule beside `fail` |
 | D-6 | "Renders nothing" is `CatalogCitationRender.isEmpty` (`runs.isEmpty`); the three existing checks move onto it | One definition of an empty render | `plain.isEmpty` beside `runs.isEmpty` |
 | D-7 | Placement and look are SL-1 (user, 2026-11-30) | — | Page header; icon only |
 
@@ -123,11 +123,11 @@ A researcher on a Source page copies the Source's source-list entry (the bibliog
 
 | New *(this PR adds)* | Kind | Closest existing | Why not reuse or extend it |
 | --- | --- | --- | --- |
-| `sourcetypes.Type.HasListFormat` *(new)*, a column `citation_list|(TRIM(COALESCE(%s, '')) <> '')` in `columns` | field | `Type.SuggestedFields` (a subquery on `List` only) | Every reader needs it, including `updateTx`'s re-read that patches the list row |
+| `sourcetypes.Type.HasListFormat` *(new)*; `citation_list|COALESCE(%s, '')` the seventh column of `columns`, scanned into a local; `func blankFormat(text string) bool` *(new, `formats.go`)*, `strings.TrimSpace(text) == ""`, which `Formats.Parse` calls in place of its inline test | field, func | `Type.SuggestedFields` (a subquery on `List` only); `Formats.Parse`'s inline blank test | Every reader needs it, including `updateTx`'s re-read that patches the list row; one blank rule for the flag and the render |
 | `SourceType.has_list_format = 9` *(new)* | proto field | `suggested_field_count` | — |
 | `CatalogSourceType.hasListFormat: Bool = false` *(new)* | field | `suggestedFieldCount` | — |
 | `PVClipboardButton.init(load:word:label:copiedAnnouncement:size:)` *(new)*, `load: @MainActor () async -> PVClipboardPayload?`; `PVClipboardCopyState.copy(loading:) async` *(new)* and `private(set) var isLoading` *(new)* | component init, func | `PVClipboardButton(text:rich:word:…)`, `PVClipboardCopyState.copy(_:rich:)` | Extends the one copy control (D-3) |
-| `SourcePageModel.offersSourceListEntry: Bool` *(new)* and `sourceListEntry() async -> PVClipboardPayload?` *(new)* | property, func | `SourceTypeFormatsModel.applyPreview` (`macos/App/Features/SourceTypes/SourceTypeFormatsModel.swift`) | The format editor previews unsaved text with debounce and diagnostics; this renders saved text once |
+| `SourcePageModel.offersSourceListEntry: Bool` *(new)*, `context.session.sourceType(id: source.sourceTypeID)?.hasListFormat == true` (false while the types list is unloaded or lacks the id), and `sourceListEntry() async -> PVClipboardPayload?` *(new)* | property, func | `SourceTypeFormatsModel.applyPreview` (`macos/App/Features/SourceTypes/SourceTypeFormatsModel.swift`) | The format editor previews unsaved text with debounce and diagnostics; this renders saved text once |
 | `CatalogCitationRender.isEmpty` *(new)* | property | the three `runs.isEmpty` checks in § 4 | Replaces them (D-6) |
 | L10n keys in § 6 Strings *(new)* | key | `L10n.ProvenanceSheet.copyWordFull`, `copyFullCitation`, `fullCitationCopied` | Named the same way |
 | `macos/ProvenenciaTests/SourceListEntryTests.swift` *(new)* | test file | `SourcePageModelTests` | Its helpers are private; copy `makeStore`/`makeModel` into the new suite as `SourcePageModelTests` builds them |
@@ -136,7 +136,7 @@ Searched and not reused: `ProvenanceSheetHost` with `CatalogQueryKey.provenanceS
 
 **Builds on.** The types list key and its `.updatedSourceType` patch; `PVClipboardButton`'s rich, labelled form; `SourcePageContext.fail`; `FakeStore.previewReplies`.
 **Deletes.** The three inline `runs.isEmpty` checks in § 4 (moved onto `isEmpty`).
-**Next adds.** A copy anywhere else whose text needs a read (a Citation's note from a list) uses `PVClipboardButton(load:)`. S15-66's Move to Source needs nothing: the next click renders the moved value.
+**Next adds.** A copy anywhere else whose text needs a read uses `PVClipboardButton(load:)`. S15-66's Move to Source needs nothing: the next click renders the moved value. If [`docs/ideas/citation-formats-apart-from-types.md`](../../../ideas/citation-formats-apart-from-types.md) lets a Source choose its own format, the flag moves from the type to the Source's read.
 
 ### Reach
 
@@ -150,10 +150,10 @@ None — no write, list or loop changes: one small read per click; the types lis
 
 ### Edges
 
-- **Assumptions.** `has_list_format` and `RenderPreview` agree on "blank": both trim the stored text (T-1). A stored list format that does not parse is offered and renders nothing → AC-3.3's toast (format saves refuse text with diagnostics, so this needs a hand-edited catalog).
+- **Assumptions.** `has_list_format` and `RenderPreview` agree on "blank" through `blankFormat` (T-1's `"\t\n"` row). A stored list format that does not parse is offered and renders nothing → AC-3.3's toast (format saves refuse text with diagnostics, so this needs a hand-edited catalog). AC-3.1 is defensive: with D-4's arguments the engine returns `citations.invalid` for no reachable input; the fake drives it.
 - **Neighbors.** A list format of only whitespace → not offered (T-1). A format whose required placeholders have no value still renders its literal text ("1880 census.") and copies it; the board flags the missing fields.
 - **Removed inputs.** The type changed on the page → `identity` saves `.changedSourceType`, the button follows the new type's row (AC-2.3). A format removed elsewhere while this page is open → the button stays until the types row is patched; a click renders empty → AC-3.3.
-- **Real data.** Of the 26 seeded types, those with a `List:` in `core/database/sourcevocab/registry.go` read true; T-1 also runs against the seed (`TestUpsertLookupList` reads the seeded types).
+- **Real data.** All 26 seeded types define a `List:` in `core/database/sourcevocab/registry.go`, so every seeded type offers the button and only a researcher's own type can hide it; T-1b pins it over the installed seed.
 - **Untrusted size.** None — one Source's values; the engine bounds the render.
 
 ### Schema
@@ -175,7 +175,7 @@ None — `citation_list` exists; no migration.
 | Building block | Component | Home | Notes |
 | --- | --- | --- | --- |
 | Source list button | `PVClipboardButton(load: { await model.sourceListEntry() }, word: L10n.Sources.copyWordSourceList, label: L10n.Sources.copySourceListEntry, copiedAnnouncement: L10n.string(L10n.Sources.sourceListEntryCopied))`, `.fixedSize(horizontal: true, vertical: false)`, identifier `sources.page.copySourceListEntry` | `SourcePageMetadataView` header actions, before Add field | Only when `model.offersSourceListEntry` (the Source's type row has `hasListFormat`) |
-| Loading | the button disabled while `isLoading` | `PVClipboardButton` | No spinner: the render is one small read |
+| Loading form | `PVClipboardButton` stores `private enum Payload { case fixed(PVClipboardPayload), load(@MainActor () async -> PVClipboardPayload?) }`; the text init stores `.fixed` and copies synchronously as today; `.load` makes `copy()` call `state.start(loading:)` *(new)*, which runs `copy(loading:) async -> Bool` in a task the state holds and `cancel()` cancels; `isLoading` is true from the start until the load returns or is cancelled; the view posts the announcement only when it returns true; `control` gets `.disabled(state.isLoading)` | `PVClipboardButton.swift` | No spinner: the render is one small read |
 | Toasts | `PVToast` via `context.session.toasts.add` | `SourcePageModel.sourceListEntry` | D-5 |
 
 Wide: unchanged (Metadata sits in the side column). Accessibility: the kit's label, tooltip and announcement.
@@ -186,24 +186,24 @@ L10n keys *(new)* in `L10n.Sources`, with `macos/App/Resources/Localizable.xcstr
 - `copyWordSourceList` (`sources.copyWordSourceList`) = "Source list" — the word on the Metadata header's copy button
 - `copySourceListEntry` (`sources.copySourceListEntry`) = "Copy source-list entry" — its tooltip and spoken label
 - `sourceListEntryCopied` (`sources.sourceListEntryCopied`) = "Source-list entry copied" — VoiceOver after a copy
-- `sourceListEntryFailed` (`sources.sourceListEntryFailed`) = "Couldn't build the source-list entry" — danger toast title
-- `sourceListEntryEmpty` (`sources.sourceListEntryEmpty`) = "Nothing to copy: the source-list entry is empty." — info toast title
+- `toastSourceListEntryFailedTitle` (`sources.toast.sourceListEntryFailed.title`) = "Couldn't build the source-list entry" — danger toast title
+- `toastSourceListEntryEmptyTitle` (`sources.toast.sourceListEntryEmpty.title`) = "Nothing to copy: the source-list entry is empty." — info toast title
 
 ## 7. Steps
 
 **STEP-1 — The type says whether it has a list format**
-Files: `core/database/sourcetypes/sourcetypes.go`, `sourcetypes_test.go`. Skill: `add-catalog-query`; rule `go-tests.mdc`.
-Do: D-2 per § 6 Go core.
-Check: `CGO_ENABLED=1 go test -tags fts5 ./core/database/sourcetypes/...` passes with T-1.
+Files: `core/database/sourcetypes/sourcetypes.go`, `formats.go`, `sourcetypes_test.go`, `core/database/sourcevocab/sourcevocab_test.go`. Skill: `add-catalog-query`; rule `go-tests.mdc`.
+Do: D-2 per § 6 Go core and Codebase fit.
+Check: `CGO_ENABLED=1 go test -tags fts5 ./core/database/sourcetypes/... ./core/database/sourcevocab/... ./core/database/citationrender/...` passes with T-1, T-1b.
 
 **STEP-2 — The flag crosses FFI**
 Files: `api/proto/engine.proto`, generated code, `api/ffi/handlers/source_defs.go`, `source_defs_test.go`, `GenealogyStore.swift`, `GoStore.swift`. Skill: `add-ffi-handler`.
-Do: § 6 FFI; `CatalogSourceType.hasListFormat`, mapped in `mapSourceType`.
-Check: `./scripts/generate-proto.sh`; `CGO_ENABLED=1 go test -tags fts5 ./api/...` passes with T-2.
+Do: § 6 FFI (regenerates `api/proto/engine/engine.pb.go` and `macos/App/Platform/Generated/engine.pb.swift`; the script needs `protoc`, `protoc-gen-go` and `protoc-gen-swift`); `CatalogSourceType.hasListFormat`, mapped in `mapSourceType`.
+Check: `CGO_ENABLED=1 go test -tags fts5 ./api/...` passes with T-2; the app builds.
 
 **STEP-3 — The copy button loads on click**
-Files: `PVClipboardButton.swift`, `macos/ProvenenciaTests/PVClipboardButtonTests.swift`. Skill: `add-ui-component`, `add-swift-test`.
-Do: D-3 per Codebase fit; the doc comment names the loading form.
+Files: `PVClipboardButton.swift`, `macos/App/DesignSystem/README.md` (the ClipboardButton row), `macos/ProvenenciaTests/PVClipboardButtonTests.swift`. Skill: `add-ui-component`, `add-swift-test`.
+Do: D-3 per § 6 macOS; the doc comment and the README row name the loading form.
 Check: T-3 passes.
 
 **STEP-4 — One empty-render rule**
@@ -234,13 +234,14 @@ Swift errors are `CoreInvokeError.coded(status: 1, code: "<code>", kind: .user, 
 
 | ID | Layer | File · test | Case: input → expected | Covers |
 | --- | --- | --- | --- | --- |
-| T-1 | Go | `sourcetypes_test.go` `TestHasListFormat` *(new)*, table | stored list "" → false; "   " → false; `{source.title}.` → true; through `List`, `GetByID` and `UpdateWithFormats`'s returned type; seeded Census and Book → true | AC-2.1, AC-2.2, D-2 |
-| T-2 | Go | `source_defs_test.go` `TestUpdateSourceType` (extend) | a list format saved → the reply's `SourceType.has_list_format` true; cleared → false | AC-2.2 |
-| T-3 | Swift | `PVClipboardButtonTests` `copyLoadingWritesThePayload`, `copyLoadingNilWritesNothing` *(new)* | `copy(loading:)` with a payload → one write, `copied`; with nil → no write, not `copied`; `isLoading` true while the load is held | AC-1.4, AC-3.4, D-3 |
+| T-1 | Go | `sourcetypes_test.go` `TestHasListFormat` *(new)*, table | stored list "" → false; "   " → false; "\t\n" → false; `{source.title}.` → true; through `List`, `GetByID` and `UpdateWithFormats`'s returned type | AC-2.1, AC-2.2, D-2 |
+| T-1b | Go | `core/database/sourcevocab/sourcevocab_test.go` `TestSeededTypesHaveListFormat` *(new)* | after `Install`, `sourcetypes.List` → all 26 seeded types `HasListFormat` | D-2, Real data |
+| T-2 | Go | `source_defs_test.go` `TestUpdateSourceType` (extend), two cases on a type the case creates with no formats | send `formats` with `list` = `{source.title}.` (full, short blank) → the reply's `SourceType.has_list_format` true; send `formats` with full = `{source.title}.` and list blank → false | AC-2.2 |
+| T-3 | Swift | `PVClipboardButtonTests` `copyLoadingWritesThePayload`, `copyLoadingNilWritesNothing` *(new)* | `copy(loading:)` with a payload → returns true, one write, `copied`; with nil → returns false, no write, not `copied`; `isLoading` true while the load awaits a continuation the test resumes, false after | AC-1.4, AC-3.4, D-3 |
 | T-4 | Swift | `SourceListEntryTests` `rendersTheListFormOnClick` *(new)* | a Book type with `hasListFormat`, `previewReplies[.list]` = runs "Andreas, Alfred Theodore. " + italic "History of the State of Kansas" + ". Chicago: A. T. Andreas, 1883." → no call before `sourceListEntry()`; then one call per D-4; payload `plain` the whole line, `rich` with one `.emphasized` run | AC-1.1, AC-1.5, D-4 |
 | T-5 | Swift | `offersOnlyForATypeWithAListFormat` *(new)* | type `hasListFormat` false → `offersSourceListEntry` false; true → true | AC-2.1, AC-2.3 |
 | T-6 | Swift | `failureAndEmptyToasts` *(new)* | `previewError` `citations.invalid` → nil, one danger toast titled "Couldn't build the source-list entry"; empty reply → nil, one info toast "Nothing to copy: the source-list entry is empty." | AC-3.1, AC-3.3, D-5 |
-| T-7 | Swift | `notFoundLeavesWithoutAToast` *(new)* | `previewError` `sources.not_found` → nil, no toast, the page's `gone` is set | AC-3.2 |
+| T-7 | Swift | `notFoundLeavesWithoutAToast` *(new)* | `previewError = FakeStore.sourceNotFound` → nil, no toast, the page's `gone` is set | AC-3.2 |
 
 AC-1.2 and AC-1.3 are the manual check (the census render is S15-16's Go tests).
 

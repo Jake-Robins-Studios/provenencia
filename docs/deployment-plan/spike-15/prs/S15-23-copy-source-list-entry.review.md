@@ -1,7 +1,7 @@
 # Review — S15-23 The Source page copies its source-list entry
 
-**Verdict:** pending round 2
-**Rounds:** 1 (round 2 pending). **Reviewers:** maintainability (opus), executability (sonnet)
+**Verdict:** Fits with changes — Ready with changes (every round-2 finding Fixed; no open blocker). The plan stays `Blocked — on board S15-D19`
+**Rounds:** 2. **Reviewers:** maintainability (opus), executability (sonnet)
 
 ## To user
 
@@ -13,6 +13,7 @@
 - `PVClipboardButton` gains a loading form (D-3) instead of a page-local button: the one copy control in the kit.
 - `has_list_format` is computed in `sourcetypes.columns`, so every type reader carries it, including the re-read that patches the types list after a format save (D-2).
 - `CatalogCitationRender.isEmpty` replaces three inline checks (D-6, from M-5).
+- `has_list_format` is false while the types list is unloaded or lacks the Source's type (no button rather than a guess).
 - The map's Check named italics on a census entry; the seeded census list format has none. The Check now uses a book Source for the italics (planning, 2026-11-30).
 
 ## Round 1
@@ -67,11 +68,58 @@ The section model held `renderCitationPreview`'s result and re-rendered through 
 ### X-8 · minor · Docs and version bump are loose
 **Answer:** Fixed — STEP-7 updates every link to the brief when it moves; the version line names the next minor at PR time.
 
+## Round 2
+
+Both reviewers confirmed every round-1 answer; M-7 was partial (the toast keys) and is fixed below.
+
+### M2-1 · blocker · `has_list_format` adds a second "blank format" rule in SQL beside `Formats.Parse`
+SQLite `TRIM` strips only spaces; `Formats.Parse` uses `strings.TrimSpace`, so a stored "\n" would be offered and render nothing.
+**Answer:** Fixed — D-2 and Codebase fit: `columns` reads `citation_list`, `scanType` sets the flag through `blankFormat` (new, `formats.go`), which `Formats.Parse` also calls; T-1 gains a "\t\n" row.
+
+### M-7 (partial) · minor · Toast keys do not follow `L10n.Sources`' `toast…Title`
+**Answer:** Fixed — `toastSourceListEntryFailedTitle`, `toastSourceListEntryEmptyTitle`.
+
+### Below the bar (maintainability)
+**Answer:** Fixed — Real data now says all 26 seeded types have a list format (T-1b pins it; brief § 2 says "Every seeded type"); STEP-3 updates the DesignSystem README's ClipboardButton row; Next adds names `docs/ideas/citation-formats-apart-from-types.md`; the payload mapping is stated once in D-5.
+
+### X2-1 · blocker · T-1's seeded case cannot live in `sourcetypes`
+`sourcevocab` imports `sourcetypes`, and `TestUpsertLookupList` reads no seed.
+**Answer:** Fixed — T-1b `TestSeededTypesHaveListFormat` in `core/database/sourcevocab/sourcevocab_test.go`; the Edges line corrected.
+
+### X2-2 · major · "Blank after trimming" differs between SQL and Go
+**Answer:** Fixed with M2-1.
+
+### X2-3 · major · `PVClipboardButton(load:)` leaves design choices open
+**Answer:** Fixed — § 6 macOS "Loading form": a `Payload` enum, `.fixed` stays synchronous, `.load` runs through `state.start(loading:)` in a task the state holds and `cancel()` cancels, `copy(loading:) async -> Bool` gates the announcement, `.disabled(state.isLoading)` on `control`; T-3 names the held continuation.
+
+### X2-4 · major · `offersSourceListEntry` edges unspecified
+**Answer:** Fixed — Codebase fit: `context.session.sourceType(id:)`; false while unloaded or missing.
+
+### X2-5 · major · STEP-2's check cannot tell the Swift half is right
+**Answer:** Fixed — STEP-2 adds "the app builds", names both generated files and the protoc plugins.
+
+### X2-6 · minor · T-2 is not writable from its row
+**Answer:** Fixed — two cases on a type the case creates with no formats, with the formats sent.
+
+### X2-7 · minor · The payload mapping is unspecified
+**Answer:** Fixed — D-5.
+
+### X2-8 · minor · T-7 error construction
+**Answer:** Fixed — `FakeStore.sourceNotFound`.
+
+### X2-9 · minor · AC-3.1 is unreachable in the engine
+**Answer:** Fixed — Edges says the path is defensive and the fake drives it.
+
+### X2-10 · minor · Header layout at 480pt
+**Answer:** Declined — `PVSectionHeader`'s actions HStack with `.fixedSize` holds both labelled buttons (the provenance sheet uses the same button in a 72pt track); the board draws the 480pt side column (`d19-1b`) and manual check 5 verifies it.
+
 ## Cost
 
-Plan: 3,274 words at round 1, 3,746 after the reshape (the Go and proto layer added).
+Plan: 3,274 words at round 1, 4,006 at the verdict (+22%): the reshape added the Go and proto layer and the loading button's contract; within the 4,500 budget, not trimmed further.
 
 | Round | Reviewer | Model | Tokens |
 | --- | --- | --- | --- |
 | 1 | maintainability | opus | 159k |
 | 1 | executability | sonnet | 133k |
+| 2 | maintainability | opus | 167k |
+| 2 | executability | sonnet | 152k |
