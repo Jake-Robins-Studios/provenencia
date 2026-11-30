@@ -245,7 +245,7 @@ struct SourcesModelTests {
 
         store.nextSourceDateSortKey = nil
         let (cleared, _) = try await store.setSourceDate(
-            projectDir: projectDir, userID: userID, sourceID: "s1", date: nil
+            projectDir: projectDir, userID: userID, sourceID: "s1", date: nil, mark: nil
         )
         session.apply(.updatedSource(cleared))
         #expect(model.visibleSources.map(\.id) == ["s2", "s3", "s4", "s6", "s5", "s1"])
@@ -253,7 +253,7 @@ struct SourcesModelTests {
         store.nextSourceDateSortKey = 450
         let (dated, _) = try await store.setSourceDate(
             projectDir: projectDir, userID: userID, sourceID: "s5",
-            date: CatalogDateValueInput(kind: "point", startYear: 1880, startMonth: 6, startDay: 1)
+            date: CatalogDateValueInput(kind: "point", startYear: 1880, startMonth: 6, startDay: 1), mark: nil
         )
         session.apply(.updatedSource(dated))
         #expect(model.visibleSources.map(\.id) == ["s2", "s3", "s4", "s5", "s6", "s1"])
@@ -294,6 +294,33 @@ struct SourcesModelTests {
         #expect(model.typeError != nil)
         #expect(model.titleError != nil)
         #expect(model.isAdding)
+    }
+
+    /// What Add and Copy send follows the date's mark: Unknown sends no date and skips its validation.
+    @Test func draftDateMark() {
+        func draft(year: Int32?, month: Int32? = nil, mark: CatalogValueMark?) -> SourcesModel.Draft {
+            var draft = SourcesModel.Draft(sourceTypeID: "t1", title: "Album")
+            draft.date.startYear = year
+            draft.date.startMonth = month
+            draft.dateMark = mark
+            return draft
+        }
+        let unknown = draft(year: 1880, mark: .unknown)
+        #expect(unknown.sent.date == nil && unknown.sent.dateMark == .unknown)
+
+        let supplied = draft(year: 1880, mark: .supplied)
+        #expect(supplied.sent.date?.startYear == 1880 && supplied.sent.dateMark == .supplied)
+
+        let waiting = draft(year: nil, mark: .supplied)
+        #expect(waiting.sent.date == nil && waiting.sent.dateMark == .supplied)
+        #expect(waiting.validation.isValid)
+
+        #expect(!draft(year: 1880, month: 13, mark: nil).validation.isValid)
+        #expect(draft(year: 1880, month: 13, mark: .unknown).validation.isValid)
+
+        var cleared = draft(year: 1880, mark: .supplied)
+        cleared.clearDate()
+        #expect(cleared.date.isBlank && cleared.dateMark == nil)
     }
 
     @Test func draftValidation() {

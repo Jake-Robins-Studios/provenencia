@@ -296,6 +296,9 @@ message Source {
   // When the Source was made (RFC3339 UTC, from its create audit transaction);
   // empty when unknown.
   string created_at = 18;
+  // The date as a citation prints it when it has a mark ("n.d.",
+  // "[12 March 1880]"); empty for no mark.
+  string date_display_text = 19;
 }
 
 message SourceNote {

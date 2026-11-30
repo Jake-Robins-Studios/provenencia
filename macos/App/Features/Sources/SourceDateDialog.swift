@@ -31,15 +31,20 @@ private struct SourceDateDialogModifier: ViewModifier {
     }
 }
 
-/// The dialog body: the refused-date Callout and the shared date block, whose Clear date shows only for
-/// a Source that has a date.
+/// The dialog body: the refused-date Callout and the shared date block, whose Clear date shows while the
+/// form holds a date.
 private struct SourceDateForm: View {
     /// The date dialog is narrower than the Add Source sheet: the form fits it.
     static let dialogWidth: CGFloat = 520
 
     @Bindable var model: SourceDateFormModel
-    private enum Field: Hashable { case year }
+    private enum Field: Hashable { case unknown, supplied, year }
     @FocusState private var focus: Field?
+
+    /// The key loop: off, only the Unknown box; otherwise both boxes and the Year.
+    private var order: [Field] {
+        SourceDateMarks.formIsOff(model.mark) ? [.unknown] : [.unknown, .supplied, .year]
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: PVSpacing.space6) {
@@ -50,8 +55,11 @@ private struct SourceDateForm: View {
             VStack(alignment: .leading, spacing: PVSpacing.space3) {
                 SourceDateEditor(
                     draft: $model.draft,
+                    mark: $model.mark,
                     accessibilityIdentifierPrefix: "sources.page.sourceDate",
-                    yearFocus: PVFieldFocus($focus, equals: .year),
+                    yearFocus: PVFieldFocus($focus, equals: .year, in: order),
+                    unknownFocus: PVFieldFocus($focus, equals: .unknown, in: order),
+                    suppliedFocus: PVFieldFocus($focus, equals: .supplied, in: order),
                     onClear: clearAction
                 )
                 if model.clears {
@@ -65,12 +73,18 @@ private struct SourceDateForm: View {
                 }
             }
         }
-        .onAppear { FocusClaim.claim($focus, .year) }
+        // Opened on an unknown date the form is off, so the first box takes focus.
+        .onAppear {
+            FocusClaim.claim($focus, SourceDateMarks.formIsOff(model.mark) ? .unknown : .year)
+        }
     }
 
-    /// Clear date, for a Source that has a date.
+    /// Clear date, while the form holds a date.
     private var clearAction: (@MainActor () -> Void)? {
-        guard model.initial != nil else { return nil }
-        return { model.clear() }
+        guard !model.draft.isBlank else { return nil }
+        return {
+            model.clear()
+            FocusClaim.claim($focus, .year)
+        }
     }
 }

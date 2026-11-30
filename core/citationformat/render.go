@@ -171,17 +171,21 @@ func printed(r Ref, v Value, form Form) (text string, answered bool) {
 	}
 	unknown := v.UnknownText
 	if isBuiltin {
-		unknown = builtins[r.row].UnknownText
+		unknown = builtinUnknownText(r.row)
 	}
 	useDate := isBuiltin && builtins[r.row].Date
 	text = shown(v, unknown, useDate, dateStyle(r.Option, form), MaxRenderedBytes)
 	return text, v.Mark.Unknown || text != ""
 }
 
+// builtinUnknownText is the unknown text of built-in row i ("n.d." for the
+// Source date).
+func builtinUnknownText(i int) string { return builtins[i].UnknownText }
+
 // shown is the one step that prints a value: the unknown text of a value marked
 // unknown (empty when the field has none), else its date in style when useDate,
 // else its text, in square brackets when supplied, and "" when the text is only
-// space. The unknown text and the text are cut to limit bytes without splitting
+// space. The unknown text, the date and the text are cut to limit bytes without splitting
 // a character; a supplied value's brackets come on top of its text.
 func shown(v Value, unknown string, useDate bool, style datevalue.CitationStyle, limit int) string {
 	if v.Mark.Unknown {
@@ -190,7 +194,7 @@ func shown(v Value, unknown string, useDate bool, style datevalue.CitationStyle,
 	text := ""
 	if useDate {
 		if v.Date != nil {
-			text = datevalue.CitationDisplay(*v.Date, style)
+			text = truncate(datevalue.CitationDisplay(*v.Date, style), limit)
 		}
 	} else {
 		text = truncate(v.Text, limit)
@@ -222,6 +226,15 @@ func Display(v Value) string {
 		limit -= len("[]")
 	}
 	return shown(v, v.UnknownText, v.Date != nil, datevalue.CitationLong, limit)
+}
+
+// DisplayBuiltin is Display for a built-in target: the unknown text comes from
+// the built-in's row ("n.d." for the Source date), so a caller sets none.
+func DisplayBuiltin(t Target, v Value) string {
+	if i, ok := builtinRow(t.Level, t.Builtin); ok {
+		v.UnknownText = builtinUnknownText(i)
+	}
+	return Display(v)
 }
 
 func dateStyle(o Option, form Form) datevalue.CitationStyle {

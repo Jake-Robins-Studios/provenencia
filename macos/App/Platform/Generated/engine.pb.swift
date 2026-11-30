@@ -1451,6 +1451,13 @@ public nonisolated struct Provenencia_Engine_V1_Source: @unchecked Sendable {
     set {_uniqueStorage()._createdAt = newValue}
   }
 
+  /// The date as a citation prints it when it has a mark ("n.d.",
+  /// "[12 March 1880]"); empty for no mark.
+  public var dateDisplayText: String {
+    get {_storage._dateDisplayText}
+    set {_uniqueStorage()._dateDisplayText = newValue}
+  }
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
@@ -10693,7 +10700,7 @@ nonisolated extension Provenencia_Engine_V1_GetProjectInfoResponse: SwiftProtobu
 
 nonisolated extension Provenencia_Engine_V1_Source: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".Source"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}id\0\u{1}ref\0\u{3}source_type_id\0\u{1}title\0\u{1}description\0\u{3}thumbnail_rel_path\0\u{3}thumbnail_media_type\0\u{3}thumbnail_original_filename\0\u{3}cover_mode\0\u{3}primary_artifact_id\0\u{3}has_artifact\0\u{3}updated_revision\0\u{3}updated_at\0\u{1}date\0\u{3}date_sort_key\0\u{3}is_public\0\u{3}date_mark\0\u{3}created_at\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}id\0\u{1}ref\0\u{3}source_type_id\0\u{1}title\0\u{1}description\0\u{3}thumbnail_rel_path\0\u{3}thumbnail_media_type\0\u{3}thumbnail_original_filename\0\u{3}cover_mode\0\u{3}primary_artifact_id\0\u{3}has_artifact\0\u{3}updated_revision\0\u{3}updated_at\0\u{1}date\0\u{3}date_sort_key\0\u{3}is_public\0\u{3}date_mark\0\u{3}created_at\0\u{3}date_display_text\0")
 
   fileprivate class _StorageClass {
     var _id: String = String()
@@ -10714,6 +10721,7 @@ nonisolated extension Provenencia_Engine_V1_Source: SwiftProtobuf.Message, Swift
     var _isPublic: Bool = false
     var _dateMark: Provenencia_Engine_V1_ValueMark? = nil
     var _createdAt: String = String()
+    var _dateDisplayText: String = String()
 
       // This property is used as the initial default value for new instances of the type.
       // The type itself is protecting the reference to its storage via CoW semantics.
@@ -10742,6 +10750,7 @@ nonisolated extension Provenencia_Engine_V1_Source: SwiftProtobuf.Message, Swift
       _isPublic = source._isPublic
       _dateMark = source._dateMark
       _createdAt = source._createdAt
+      _dateDisplayText = source._dateDisplayText
     }
   }
 
@@ -10778,6 +10787,7 @@ nonisolated extension Provenencia_Engine_V1_Source: SwiftProtobuf.Message, Swift
         case 16: try { try decoder.decodeSingularBoolField(value: &_storage._isPublic) }()
         case 17: try { try decoder.decodeSingularMessageField(value: &_storage._dateMark) }()
         case 18: try { try decoder.decodeSingularStringField(value: &_storage._createdAt) }()
+        case 19: try { try decoder.decodeSingularStringField(value: &_storage._dateDisplayText) }()
         default: break
         }
       }
@@ -10844,6 +10854,9 @@ nonisolated extension Provenencia_Engine_V1_Source: SwiftProtobuf.Message, Swift
       if !_storage._createdAt.isEmpty {
         try visitor.visitSingularStringField(value: _storage._createdAt, fieldNumber: 18)
       }
+      if !_storage._dateDisplayText.isEmpty {
+        try visitor.visitSingularStringField(value: _storage._dateDisplayText, fieldNumber: 19)
+      }
     }
     try unknownFields.traverse(visitor: &visitor)
   }
@@ -10871,6 +10884,7 @@ nonisolated extension Provenencia_Engine_V1_Source: SwiftProtobuf.Message, Swift
         if _storage._isPublic != rhs_storage._isPublic {return false}
         if _storage._dateMark != rhs_storage._dateMark {return false}
         if _storage._createdAt != rhs_storage._createdAt {return false}
+        if _storage._dateDisplayText != rhs_storage._dateDisplayText {return false}
         return true
       }
       if !storagesAreEqual {return false}

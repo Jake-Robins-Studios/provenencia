@@ -7699,7 +7699,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Optional — leave blank for an undated Source"
+            "value": "Optional. If the source gives no date, tick Published date unknown."
           }
         }
       }
@@ -9042,6 +9042,90 @@
           "stringUnit": {
             "state": "translated",
             "value": "Saving removes this Source's published date."
+          }
+        }
+      }
+    },
+    "sources.page.sourceDate.marksGroup": {
+      "comment": "VoiceOver label of the group of two checkboxes above the published date form: Published date unknown and Date from outside the source",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "About this date"
+          }
+        }
+      }
+    },
+    "sources.page.sourceDate.unknownLabel": {
+      "comment": "Checkbox label: the record gives no date, so its citations print n.d.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Published date unknown"
+          }
+        }
+      }
+    },
+    "sources.page.sourceDate.unknownDescription": {
+      "comment": "Description under the Published date unknown checkbox",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The source gives no date. Citations print n.d."
+          }
+        }
+      }
+    },
+    "sources.page.sourceDate.suppliedLabel": {
+      "comment": "Checkbox label: the date was found elsewhere, so its citations print it in square brackets",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Date from outside the source"
+          }
+        }
+      }
+    },
+    "sources.page.sourceDate.suppliedDescription": {
+      "comment": "Description under the Date from outside the source checkbox when a date is entered",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You found it elsewhere. Citations print it in [brackets]."
+          }
+        }
+      }
+    },
+    "sources.page.sourceDate.suppliedWaiting": {
+      "comment": "Description under the Date from outside the source checkbox while the date form is still empty",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter the date below. Citations print it in [brackets]."
+          }
+        }
+      }
+    },
+    "sources.page.sourceDate.neededHelp": {
+      "comment": "Help text of the red or amber dot before Add published date in the Source page header",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Needed for this type's citations"
           }
         }
       }
