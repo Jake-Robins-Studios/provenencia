@@ -115,7 +115,17 @@ Verdicts: CON clean, MNT clean, UX clean. No round-2 blockers; no Fix plan 2.
 Merged `origin/main` @ `e56a70d` (docs and skills only; `VERSION` there 0.57.0, branch 0.58.0). Gate PASS after the merge (xcode-test 105s).
 
 ## Result
-Gate PASS · CI green (test, localizable) · open: none · follow-ups: UX-6, UX-7 · to user: § 10 manual check (AC-1.6, AC-3.3, AC-3.4, VM-W1 rest on it)
+Gate PASS · CI green (test, localizable) · open: none · follow-ups: none (UX-6 dropped, UX-7 fixed in user round 1) · to user: § 10 manual check (AC-1.6, AC-3.3, AC-3.4, VM-W1 rest on it)
+
+## User round 1 — quick fix
+Batch: USR-1, USR-2 (user, 2026-11-30, from the hand-off's Needs you). Path chosen by the user: quick fix ("fix that right here").
+
+| ID | Note | Decision |
+| --- | --- | --- |
+| USR-1 | UX-6: a refused mark choice on a resting row is not drawn | Dropped (user) |
+| USR-2 | UX-7: on the Source page, focus goes nowhere when the board's last row leaves | Fixed in `eea2e4681`: `MetadataBoardView.addFieldFocus`, bound by `SourcePageMetadataView` to its header Add field button; the board focuses it when no row is left. No unit test reaches view focus; the model's `focusFieldID` nil case is tested |
+
+Gate PASS at `eea2e4681` (xcode-test 181s).
 
 ## Cost
 Plan: 7,154 words (check-plan-docs info line).
