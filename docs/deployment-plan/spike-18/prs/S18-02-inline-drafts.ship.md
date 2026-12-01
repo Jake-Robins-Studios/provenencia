@@ -83,7 +83,7 @@ Check: `rg -n "refusedEditAnnouncement" macos` prints nothing; tests pass; scrip
 Head `b9311b4a3`. F-7 done: `pvAnnounce(_:trigger:priority:)` in the kit; `refusedEditCount` replaces `refusedEditAnnouncement`; `Features/MetadataBoard` untouched. Not red first (new property; test could not compile before). Implementer pushed from a detached HEAD; orchestrator reset the local branch to the pushed tip. Gate (orchestrator) at `b9311b4a3`: PASS. `origin/main` unmoved since the branch was cut.
 
 ## Result
-Gate PASS · CI pending · open: none · follow-ups: none · to user: UX-1 (dropped by the user)
+Gate PASS · CI green · open: none · follow-ups: none · to user: UX-1 (dropped by the user)
 
 ## User round 1 — quick fix
 Batch: USR-1 (user, 2026-12-01). Path chosen by the user: quick fix.
@@ -93,6 +93,8 @@ Batch: USR-1 (user, 2026-12-01). Path chosen by the user: quick fix.
 | USR-1 | With the description open, saving the title flickers the Save description button. Cause: the title, type and description editors read the section's shared `identity.isSaving`; notes and credibility read their own draft | Fixed in `b918a11a4`: each editor reads its own draft's `isSaving`; the section's guard against overlapping identity saves stays. No test: the cause is view wiring that no model test reaches |
 
 Gate PASS at `b918a11a4`.
+
+CI at `3e8c4a4a9`: Go tests red on `TestLargeSourceBudgets` (one-place warm 3.23 s vs 3 s; compose every summary 968 ms vs 900 ms), with no Go change since the green run on `51652ee8f`. Re-run once by the user's choice (2026-12-01): green.
 
 ## Cost
 Plan: 5,486 words (check-plan-docs info line).
