@@ -1,9 +1,11 @@
+import AppKit
 import Foundation
 import Observation
 
-/// The window's one leave check. Every way of leaving a place (`go(to:)`, Back, Forward, the
-/// history menu) asks it before the move runs. It holds the one held leave and asks each entry of
-/// the window's list of unsaved work (`PVUnsavedWork`):
+/// The window's one leave check. Every way of leaving asks it before anything is lost: a move
+/// to another place (`go(to:)`, Back, Forward, the history menu) through `hold`, and Quit, the
+/// window's close and Sign out through `leave(step:onKeepEditing:)`. It holds the one held leave
+/// and asks each entry of the window's list of unsaved work (`PVUnsavedWork`):
 ///
 /// 1. An entry that asks itself (the Citation composer; later a sheet) is asked in turn, newest
 ///    added first, each once per leave. One that returns true holds the leave until it answers
@@ -11,9 +13,10 @@ import Observation
 /// 2. Then one confirm names every dirty entry that is asked (`ask`). Discard drops them and runs
 ///    the step; Keep editing runs the Keep editing half and shows the first dirty entry.
 ///
-/// A `.saving` entry is not asked (a leave lets it through). The check is held at the Scene and
-/// handed to the workspace, so Quit, the window's close and Sign out can ask it too; the
-/// workspace leaving drops what it holds (`reset()`).
+/// A `.saving` entry is not asked (a leave lets it through). `WindowCoordinators` owns the check
+/// and hands it to the workspace, so the app delegate (Quit) and the Scene can ask it too. Keep
+/// editing is the one way a held leave ends without its step: a leave replaced by another, and
+/// the workspace leaving (`reset()`), end that way.
 @MainActor
 @Observable
 final class WorkspaceLeaveCheck {
@@ -35,22 +38,54 @@ final class WorkspaceLeaveCheck {
     /// Which question the check is on. Each ask, each answer and each `clear()` moves it on, so a
     /// reply from an earlier turn answers nothing.
     @ObservationIgnored private var turn = 0
+    /// Whether a sheet is up over the window; a leave that is not a navigation is refused then.
+    @ObservationIgnored private let windowShowsSheet: @MainActor () -> Bool
+
+    /// What a leave that is not a navigation came to.
+    enum Outcome: Equatable {
+        /// Nothing is unsaved: the caller runs the step.
+        case leaves
+        /// A question holds the leave: the step runs on Discard.
+        case held
+        /// A sheet is open: nothing was asked and nothing is held.
+        case refused
+    }
 
     var isHolding: Bool { held != nil }
 
-    init(work: PVUnsavedWork = PVUnsavedWork()) {
+    init(
+        work: PVUnsavedWork = PVUnsavedWork(),
+        windowShowsSheet: @escaping @MainActor () -> Bool = { NSApp.windows.contains { $0.attachedSheet != nil } }
+    ) {
         self.work = work
+        self.windowShowsSheet = windowShowsSheet
+    }
+
+    /// Asks about leaving the workspace (Quit, the window's close, Sign out). `.refused` with a
+    /// system beep when a sheet is open, since a question could not be answered behind it; `.held`
+    /// when a question holds the leave (`step` runs on Discard, `onKeepEditing` on Keep editing);
+    /// `.leaves` when nothing is unsaved, and the caller runs the step itself.
+    func leave(
+        step: @escaping @MainActor () -> Void,
+        onKeepEditing: (@MainActor () -> Void)? = nil
+    ) -> Outcome {
+        if windowShowsSheet() {
+            NSSound.beep()
+            return .refused
+        }
+        return hold(.leaveWorkspace, step: step, onKeepEditing: onKeepEditing) ? .held : .leaves
     }
 
     /// Asks the entries about `pending`. True when a question holds it: the caller runs nothing,
     /// and `step` runs on Discard (or once an entry lets the leave go on). False when nothing is
     /// unsaved: the caller runs the step itself. A leave asked while one is held replaces it and
-    /// the walk starts again.
+    /// the walk starts again, and the replaced leave ends as Keep editing (its half runs).
     func hold(
         _ pending: PendingNavigation,
         step: @escaping @MainActor () -> Void,
         onKeepEditing: (@MainActor () -> Void)? = nil
     ) -> Bool {
+        if isHolding { keepEditing(showing: false) }
         held = pending
         ask = nil
         turn += 1
@@ -99,9 +134,10 @@ final class WorkspaceLeaveCheck {
         if showing { first?.show() }
     }
 
-    /// The workspace is leaving: drops the held leave and its half, run neither.
+    /// The workspace is leaving: a held leave ends as Keep editing with nothing shown, so a held
+    /// Quit is answered.
     func reset() {
-        clear()
+        keepEditing(showing: false)
     }
 
     private func clear() {

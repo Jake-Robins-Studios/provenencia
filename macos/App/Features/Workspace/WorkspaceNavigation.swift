@@ -7,6 +7,8 @@ enum PendingNavigation: Equatable, Sendable {
     case back
     case forward
     case index(Int)
+    /// Quit, the window's close and Sign out: the workspace is left, not moved within.
+    case leaveWorkspace
 }
 
 /// How a commit came.
@@ -51,7 +53,7 @@ final class WorkspaceNavigation {
     /// Fired synchronously whenever a location is committed (including history restore), with how it came.
     var onLocationCommit: ((WorkspaceLocation, WorkspaceArrivalKind) -> Void)?
     /// The window's leave check. Every move that leaves the place asks it first; it holds the one
-    /// held leave. The Scene owns it and hands it in.
+    /// held leave. `WindowCoordinators` owns it and the workspace is handed it.
     let leaveCheck: WorkspaceLeaveCheck
 
     private var history: NavigationHistoryStore?
@@ -179,7 +181,11 @@ final class WorkspaceNavigation {
             performGo(to: location)
             return
         }
-        if hold(.location(location), onKeepEditing: onKeepEditing) { return }
+        if leaveCheck.hold(
+            .location(location),
+            step: { [weak self] in self?.performGo(to: location) },
+            onKeepEditing: onKeepEditing
+        ) { return }
         performGo(to: location)
     }
 
@@ -195,19 +201,19 @@ final class WorkspaceNavigation {
 
     func goBack() {
         guard history != nil, canGoBack else { return }
-        if hold(.back) { return }
+        if leaveCheck.hold(.back, step: { [weak self] in self?.performBack() }) { return }
         performBack()
     }
 
     func goForward() {
         guard history != nil, canGoForward else { return }
-        if hold(.forward) { return }
+        if leaveCheck.hold(.forward, step: { [weak self] in self?.performForward() }) { return }
         performForward()
     }
 
     func go(toIndex index: Int) {
         guard history != nil else { return }
-        if hold(.index(index)) { return }
+        if leaveCheck.hold(.index(index), step: { [weak self] in self?.performIndex(index) }) { return }
         performIndex(index)
     }
 
@@ -247,21 +253,6 @@ final class WorkspaceNavigation {
         }
         apply(history.replaceCurrent(with: location), kind: .push)
         refreshHistoryIssue()
-    }
-
-    private func hold(_ pending: PendingNavigation, onKeepEditing: (@MainActor () -> Void)? = nil) -> Bool {
-        let step: @MainActor () -> Void
-        switch pending {
-        case .location(let location):
-            step = { [weak self] in self?.performGo(to: location) }
-        case .back:
-            step = { [weak self] in self?.performBack() }
-        case .forward:
-            step = { [weak self] in self?.performForward() }
-        case .index(let index):
-            step = { [weak self] in self?.performIndex(index) }
-        }
-        return leaveCheck.hold(pending, step: step, onKeepEditing: onKeepEditing)
     }
 
     private func performGo(to location: WorkspaceLocation) {

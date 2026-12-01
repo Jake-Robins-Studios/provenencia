@@ -49,6 +49,12 @@ private final class Steps {
     var half = 0
 }
 
+/// Whether a sheet is up, set by the test.
+@MainActor
+private final class Sheet {
+    var shown = false
+}
+
 @MainActor
 struct WorkspaceLeaveCheckTests {
     private func hold(_ check: WorkspaceLeaveCheck, _ steps: Steps, _ pending: PendingNavigation = .back) -> Bool {
@@ -122,7 +128,7 @@ struct WorkspaceLeaveCheckTests {
         #expect(hold(check, steps))
         check.reset()
         #expect(!check.isHolding)
-        #expect(steps.step == 2 && steps.half == 1)
+        #expect(steps.step == 2 && steps.half == 2)
         check.discard()
         #expect(steps.step == 2)
     }
@@ -168,13 +174,15 @@ struct WorkspaceLeaveCheckTests {
         #expect(x.asks == 1 && y.asks == 1)
         #expect(check.ask?.labels == ["z"])
 
-        // A reply's Keep editing drops the step and shows nothing.
+        // A leave asked over the held one ends it as Keep editing (its half runs).
         y.holds = true
         #expect(hold(check, steps))
+        #expect(steps.step == 0 && steps.half == 1)
+        // A reply's Keep editing drops the step and shows nothing.
         y.reply?.keepEditing()
         #expect(!check.isHolding)
         #expect(z.shows == 0)
-        #expect(steps.step == 0 && steps.half == 1)
+        #expect(steps.step == 0 && steps.half == 2)
 
         // A second leave while one is held replaces it and the walk starts again.
         #expect(hold(check, steps, .back))
@@ -187,5 +195,65 @@ struct WorkspaceLeaveCheckTests {
         y.reply?.proceed()
         check.discard()
         #expect(second.step == 1 && steps.step == 0)
+        // The replaced leave's half ran.
+        #expect(steps.half == 3)
+    }
+
+    /// T-1 (D-1, D-2, AC-1.7, AC-2.1).
+    @Test func leaveRunsHoldsOrRefuses() {
+        let sheet = Sheet()
+        let check = WorkspaceLeaveCheck(windowShowsSheet: { sheet.shown })
+        let steps = Steps()
+        func leave() -> WorkspaceLeaveCheck.Outcome {
+            check.leave(step: { steps.step += 1 }, onKeepEditing: { steps.half += 1 })
+        }
+
+        #expect(leave() == .leaves)
+        #expect(steps.step == 0 && !check.isHolding)
+
+        let saving = check.work.add(Draft("a save", state: .saving).kind)
+        #expect(leave() == .leaves)
+        #expect(!check.isHolding)
+        check.work.remove(saving)
+
+        let dirty = Draft("a draft")
+        check.work.add(dirty.kind)
+        #expect(leave() == .held)
+        #expect(check.held == .leaveWorkspace)
+        #expect(check.ask?.labels == ["a draft"])
+        check.discard()
+        #expect(steps.step == 1 && steps.half == 0)
+
+        sheet.shown = true
+        let asker = SelfAsker(holds: true)
+        check.work.add(asker.kind)
+        #expect(leave() == .refused)
+        #expect(!check.isHolding)
+        #expect(asker.asks == 0)
+        #expect(steps.step == 1 && steps.half == 0)
+
+        let empty = WorkspaceLeaveCheck(windowShowsSheet: { sheet.shown })
+        #expect(empty.leave(step: {}) == .refused)
+    }
+
+    /// T-2 (D-3, AC-2.2).
+    @Test func aReplacedLeaveEndsAsKeepEditing() {
+        let check = WorkspaceLeaveCheck()
+        let dirty = Draft("a draft")
+        check.work.add(dirty.kind)
+        var a = 0
+        var stepA = 0
+        var stepB = 0
+        #expect(check.hold(.back, step: { stepA += 1 }, onKeepEditing: { a += 1 }))
+        #expect(check.hold(.forward, step: { stepB += 1 }))
+        #expect(a == 1 && stepA == 0)
+        #expect(check.held == .forward)
+        check.discard()
+        #expect(stepB == 1 && stepA == 0)
+
+        #expect(check.hold(.back, step: { stepA += 1 }, onKeepEditing: { a += 1 }))
+        check.reset()
+        #expect(a == 2 && stepA == 0)
+        #expect(!check.isHolding)
     }
 }
