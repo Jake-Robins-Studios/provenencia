@@ -165,7 +165,7 @@ sync apply from history after list is ready; `fallbackToSectionRoot()` if deep i
 A page whose read reports its entity gone applies `.leavesForSectionRoot(when:notice:)`, with `notice:` for the toast that says why; a write that deletes the shown entity applies its effects with `session.apply(_:_:leavingPage:)`. That is for a page the deleted entity is the whole of (the Person page, the Source page, the Source type page, whose gone read is `CatalogRowPresence` through `sourceTypePresence(id:)`); a master–detail page keeps its list on screen and applies as usual.
 
 **Source-style detail:** `SourcePageView` pattern — the host remounts it per Source through `viewIdentity`; a plain `.task` warms the workspace key;
-`@Bindable workspaceHandle` syncs into section models; fingerprint skips redundant section resets.
+`@Bindable workspaceHandle` syncs the workspace into `context.workspace`. Inline drafts are `PVInlineDraft`s a reload does not touch; only the metadata board keeps `resetIfChanged`.
 
 ### 6. Mutations from section models
 
