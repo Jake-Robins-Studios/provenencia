@@ -76,12 +76,20 @@ struct PVUnsavedWorkTests {
         #expect(ask(reply) == false)
     }
 
-    @Test func noListInTheEnvironmentAddsNothing() {
+    /// With no list in the environment (a preview), a page that installs an entry still lays out.
+    @Test func aPageWithNoListInTheEnvironmentStillLaysOut() {
         let shown = UnsavedPageShown()
         let (_, host) = hostInBorderlessWindow(
             UnsavedPages(shown: shown, work: nil), windowSize: CGSize(width: 200, height: 100)
         )
         host.layoutSubtreeIfNeeded()
-        #expect(PVUnsavedWork().entries.isEmpty)
+        #expect(!shown.secondGone)
+    }
+
+    @Test func savingWinsOverDirty() {
+        #expect(PVUnsavedState.of(saving: true, dirty: true) == .saving)
+        #expect(PVUnsavedState.of(saving: true, dirty: false) == .saving)
+        #expect(PVUnsavedState.of(saving: false, dirty: true) == .dirty)
+        #expect(PVUnsavedState.of(saving: false, dirty: false) == nil)
     }
 }
