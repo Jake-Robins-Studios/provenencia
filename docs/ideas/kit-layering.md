@@ -26,10 +26,6 @@ The Sources list graph button and its ring are gone (S16-66). S13-28 added a bar
 
 The combo box's row padding and `PVSearchHitRow`'s own both apply, so a hit row in Promote's picker sits further in than in the omnibar's list. (S16-52 review M-3)
 
-## A remote combo box highlights nothing when its results arrive
-
-`PVComboBox.resetActiveRow` lands before the remote options exist, so the first hit is not highlighted; the omnibar lands on arrival through `CatalogSearchModel.scheduleSearch(onResults:)`. (S16-52 review M-9)
-
 ## The other toggles do not dim under `.disabled(_:)`
 
 `PVFormDialog` disables its form body while it runs, and `PVCheckbox` dims then (S16-73). `PVSwitch`, `PVRadio` and `PVArtifactChecklist` still dim only on their own parameter, so inside a running form they refuse clicks and keep full strength; their disabled opacity is 0.5 where `PVHoverEffect`'s is 0.45. Read `\.isEnabled` in each, and pick one disabled opacity. (S16-73)

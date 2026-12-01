@@ -10,10 +10,6 @@ A Source deleted elsewhere reaches the Source page as `sources.not_found` throug
 
 Delete from the Source page after the Source was deleted in another window: `DeleteImpactFlow` reports `sources.not_found` as its own error, not through `SourcePageContext.fail`, so the page does not leave with the "was deleted" notice. Route it through `fail` when `DeleteImpactFlow` is next touched. (S15-03 plan)
 
-## The fake answers a missing Source with a blank one
-
-`FakeStore.getSourceWorkspace` returns a blank `SRC-XXXXX` Source for an unknown id where the engine answers `sources.not_found`. `CatalogSessionStoreTests.getSourceWorkspaceMarksSessionHeld` reads the missing id `"missing"` and relies on the blank read; seed a Source in that test, then throw `sourceNotFound` from the fake. (S15-03 review MNT-6)
-
 ## A far Sources position opens at the top
 
 The Sources table reports a document shorter than its rows until they are drawn, so a far position opens at the top on Back (S16-72; accepted by the user to try in practice, 2026-11-25). Two ways out: keep the page alive while another place is shown, or give the table its row heights so it reports its full height.
@@ -25,10 +21,6 @@ The Source page header flags an undated Source whose type's citations need the d
 ## The Sources list and Person page read a marked date as printed
 
 After S15-42 the Source page header reads a marked date as the citation prints it ("n.d.", "[12 March 1880]"), while the Sources list and the Person page's Sources section still read an unknown date "Undated" and a supplied one without brackets (`PVPublishedDate`, `SourceDateText.line`). Every Source read already carries `Source.date_display_text`, so the rows can draw `SourceDateText.shown`. Left out of S15-42 (S15-42 review, 2026-11-30).
-
-## The sheets' date line is not announced
-
-`SourceFields` passes `draft.validation.dateError` to `PVField(error:)` without `announcesError`, so VoiceOver does not hear the date line on Add or Copy Source. `SourceTypeLabelKeyFields` shows the pattern: `announcesError: check.announces`.
 
 ## The Copy sheet's board stops
 
