@@ -1,6 +1,6 @@
 # S17-02 — App kind colors from the engine
 
-**Status:** Draft
+**Status:** Planned
 **Spike / slice:** Spike 17 · Slice 1 — Kinds as data
 **Map row:** [`../deployment-plan.md`](../deployment-plan.md#pr-map)
 **Brief:** — (no chrome change: every card, edge, strip, palette tool and Promote tile draws the same colors from the same `PVColor` values; only where the choice of colors comes from changes)
@@ -13,7 +13,7 @@
 **Rules that bind:** `.cursor/rules/go-tests.mdc`, `.cursor/rules/macos-client.mdc`, `.cursor/rules/swift-tests.mdc`, `.cursor/rules/design-system-layers.mdc`
 **Context:** working rules "Organization is a fourth primary kind, and kinds are data" and "Four kind colors are drawn as a set" ([map](../deployment-plan.md#kinds-and-vocabulary)); [`seeded-vocabulary.md`](../../../seeded-vocabulary.md) (presentation is compiled, not stored); [`design-system-layers.md`](../../../design-system-layers.md)
 **Planned:** 2026-12-01 against `main` @ `4dd5dd8`
-**Review:** [`S17-02-app-kind-colors.review.md`](S17-02-app-kind-colors.review.md) — round 1 answered, round 2 pending
+**Review:** [`S17-02-app-kind-colors.review.md`](S17-02-app-kind-colors.review.md) — Fits / Ready with changes, answered; 2 rounds
 
 ### Implementer — read this first
 
@@ -106,7 +106,7 @@ The engine names each kind's color set ("person", "event", "place"); Swift's des
 | Strip callers | `PropertiesView.swift` lines 170, 581, 933 | `ink(typeKey:presentation:)` |
 | Tests | `api/ffi/swift_vocabulary_test.go` `TestSwiftVocabularyMatchesGo` ("subject marks" row); `subjectvocab_test.go` "registry presentation and connect rules"; `subject_defs_test.go` `TestGetPropertiesWorkspace`; `PropertiesModelTests.swift` private `presentation(_:role:sort:)` (line 129) | No color check |
 
-**Precedent.** The icon: the registry sends one name (`icon_symbol`) and Swift resolves it (`PVMarkKey(subjectTypeKey:)` in `DesignSystem/Recipes/Marks/PVMark.swift`), pinned by the "subject marks" parity row. Copy that: one name on the wire, one design-system enum, one row. The declared Go list beside the seed copies `vocabkey.PrimaryKinds` (declared list, seed checked against it).
+**Precedent.** The "subject marks" parity row pins a design-system enum (`PVMarkKey`) to a registry list; copy its row shape. Unlike the mark (built from the type key in `PVMarkKey(subjectTypeKey:)`), the color set is read from the name the engine sends. The declared Go list beside the seed copies `vocabkey.PrimaryKinds` (declared list, seed checked against it).
 
 ## 5. Decisions
 
@@ -145,7 +145,7 @@ The engine names each kind's color set ("person", "event", "place"); Swift's des
 | `PropertiesSnapshot.placeableTypesInPaletteOrder` *(new)* | property | composer's inline filter | Moved, not copied |
 | `EvidenceGraphModel.paletteKinds` *(new)* | property | `placeableTypes` | That one includes bridges for type ids |
 | `PromoteModel.presentation(for:)` *(new)* | func | `EvidenceGraphModel.presentation(for:)` | Different model; both call D-8's lookup |
-| `CatalogSubjectTypePresentation.fixture(_ key: String, role: String, sort: Int, colorSet: String = "")` *(new)* in `macos/ProvenenciaTests/CatalogFixtures.swift` | test helper | private `PropertiesModelTests.presentation(_:role:sort:)` | Replaces it, with the same values for the other fields (`l10nKey: "subjectType.<key>"`, `iconSymbol: key`, `placeable: role == "root"`, `requiresCitationAtCreate: role == "bridge"`, `label: key`); three test files need it |
+| `catalogSubjectTypePresentation(_ key: String, role: String, sort: Int, colorSet: String = "")` *(new)*, a free function in `macos/ProvenenciaTests/CatalogFixtures.swift` like `catalogArtifact(...)` | test helper | private `PropertiesModelTests.presentation(_:role:sort:)` | Replaces it, with the same values for the other fields (`l10nKey: "subjectType.<key>"`, `iconSymbol: key`, `placeable: role == "root"`, `requiresCitationAtCreate: role == "bridge"`, `label: key`); three test files need it |
 | `macos/ProvenenciaTests/KindColorsTests.swift` *(new)* | test file | `PropertiesModelTests.swift` | Design-system type, not Properties |
 
 **Builds on.** `subjectvocab` presentation (S7-09), `PVMarkKey`'s one-name precedent, `TestSwiftVocabularyMatchesGo` rows, `add-seeded-vocabulary` (compiled presentation: no migration, no dogfood script).
@@ -241,7 +241,7 @@ Commits: one per behavior. The subject is one full imperative sentence that says
 | ID | Layer | File · test | Case: input → expected | Covers |
 | --- | --- | --- | --- | --- |
 | T-1 | Go | `api/ffi/swift_vocabulary_test.go` `TestSwiftVocabularyMatchesGo/subject_color_sets` *(new row)* | `ColorSets()` vs `PVKindColorSet` cases → equal (`event, person, place`) | AC-2.2, D-13 |
-| T-2 | Go | `subjectvocab_test.go` "registry presentation and connect rules" | Every `AllTypes()` entry's `ColorSet` is non-empty and in `ColorSets()`; `ColorSets()` has no duplicate | AC-2.3, D-2 |
+| T-2 | Go | `subjectvocab_test.go` "registry presentation and connect rules" | Every `AllTypes()` entry's `ColorSet` is non-empty and in `ColorSets()`; `ColorSets()` has no duplicate; each `vocabkey.PrimaryKinds()` kind's seed type names its own key as its set (organization can never ship drawn as person) | AC-2.3, D-2 |
 | T-3 | Go | `api/ffi/handlers/subject_defs_test.go` `TestGetPropertiesWorkspace` | Person group presentation → `GetColorSet() == "person"`; participation → `"event"` | AC-2.5, D-3 |
 | T-4 | Swift | `KindColorsTests.swift` *(new)* `eachSetResolvesItsStatics`, `unknownSetIsNeutral`, `bridgeAndSourceReadTheirOwnSet` | `.person.colors` → the five `subjectPerson*` statics (likewise event, place); fixture `colorSet: "organization"` and nil → `.neutral`; relationship and source fixtures with `person` → person colors. Compare through `PVPainter.color(_:in:)` in aqua and darkAqua, as `PropertiesModelTests` does (~line 603) | AC-1.1, AC-1.2, AC-2.1, D-4, D-5 |
 | T-5 | Swift | `PropertiesModelTests.swift` `typeInkReadsTheColorSet` *(new)* | Bridge with `person` → `textMuted`; place → `subjectPlaceInk`; nil → `textPrimary` | AC-1.2, D-5 |

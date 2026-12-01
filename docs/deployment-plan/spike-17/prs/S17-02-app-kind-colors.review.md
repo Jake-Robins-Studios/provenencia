@@ -1,7 +1,7 @@
 # Review — S17-02 App kind colors from the engine
 
-**Verdict:** Reshape (answered) — Ready with changes; round 2 pending
-**Rounds:** 1. **Reviewers:** maintainability (opus), executability (sonnet)
+**Verdict:** Fits — Ready with changes (round 1: Reshape, answered by the user)
+**Rounds:** 2. **Reviewers:** maintainability (opus), executability (sonnet)
 
 ## To user
 - **M-2 (Reshape): one color set name per kind instead of five role tokens.** Answered (user, 2026-12-01): the engine names the entity's set; the overall color and its five variations belong to Swift. The test of the boundary: a theme picked in the app changes Swift only. Working rules "kinds are data" and "Four kind colors are drawn as a set" reworded in the map.
@@ -86,11 +86,19 @@ S17-03 declares organization's colors before S17-04 seeds a type that uses them;
 ### X-7 · nit · Documentation anchors
 **Answer:** Fixed — STEP-6 points at the `DesignSystem/Tokens/` table row (line ~113 of `design-system-layers.md`).
 
+### Maintainability round 2 · verdict Fits, no new blocker
+Notes below blocker, answered:
+- Each primary kind's own set is unguarded. **Fixed** — T-2 checks every `vocabkey.PrimaryKinds()` kind's seed type names its own key as its set.
+- "Placeable" means two things in `EvidenceGraphModel` (private `placeableTypes`). **Declined** — a rename of code this PR does not otherwise change; S17-17 reshapes that model.
+- Fixture shape differs from `CatalogFixtures.swift`'s free functions. **Fixed** — `catalogSubjectTypePresentation(...)`.
+- The icon precedent is weaker than stated (`PVMarkKey(subjectTypeKey:)` ignores `iconSymbol`). **Fixed** — §4 Precedent reworded. The icon itself is older debt outside this PR.
+
 ## Cost
-Plan: 3,671 words at round 1, 3,900 after the reshape (check-plan-docs info line).
+Plan: 3,671 words at round 1, about 4,000 at the verdict (check-plan-docs info line).
 
 | Round | Reviewer | Model | Tokens |
 | --- | --- | --- | --- |
 | 1 | maintainability | opus | 140k |
 | 1 | executability | sonnet | 119k |
+| 2 | maintainability | opus | 161k |
 | 2 | executability | sonnet | 130k |
