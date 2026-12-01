@@ -1191,6 +1191,8 @@ struct WorkspaceNavigationTests {
     @Test func fallbackDoesNotAsk() throws {
         let (navigation, _) = try TempFolders.attachedNavigation(uuid: projectUuid)
         navigation.go(to: .sectionRoot(.metadata))
+        navigation.go(to: WorkspaceLocation(section: .metadata, fieldId: "fld-1", title: "Author"))
+        #expect(navigation.currentLocation != .sectionRoot(.metadata))
         navigation.leaveCheck.work.add(.asked(PVUnsavedAsked(
             state: { .dirty }, label: { "a draft" }, discard: {}, show: {}
         )))
