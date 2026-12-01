@@ -61,7 +61,7 @@ Property value types: `text` \| `integer` \| `date` \| `name` \| `subject` \| **
 Kind/edge Properties (`event_type`, `role`, `relationship_type`) use `term` + `property_terms` (S7-01b) — not free-text Observation strings.
 **`value_type = term` and `depiction` Properties are Install/registry only** (`origin=provenencia` or `plugin:<id>`). Researcher Create Property accepts only the types `propertymeta.Types` marks creatable (text, integer, date, name, subject, boolean).
 Researchers may still add `origin=user` **term rows** under those Properties via the composer picker.
-Capabilities and presentation tokens stay in the compiled `subjectvocab`
+Capabilities and presentation (icon, color set) stay in the compiled `subjectvocab`
 registry (not SQL columns). A type's presentation names a color set from
 `colorSets`; a new set needs a `PVKindColorSet` case in the same PR
 (`TestSwiftVocabularyMatchesGo` fails otherwise). Non-bridge locked bindings stay in `seedBindings`.

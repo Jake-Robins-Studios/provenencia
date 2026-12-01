@@ -4,7 +4,7 @@
 // Install writes the shipped Subject types, Properties, terms and bindings once
 // at catalog create, on the caller's transaction, which onboarding.createCatalog
 // opens with writes.Call. Call it only from there — not on open.
-// Capabilities (type-level), presentation tokens, and non-bridge locked bindings
+// Capabilities (type-level), presentation (icon, color set), and non-bridge locked bindings
 // live in this compiled registry. The connect matrix lives in core/connectrules;
 // Connect / ListConnectRules / EdgeEndpoint / Install bridge bindings loop All()
 // / BridgeBindings(). Term capabilities (birthday / tree-edge) are deferred.
