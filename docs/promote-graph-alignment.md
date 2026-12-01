@@ -53,7 +53,7 @@ Promote is one workspace page; the choose-target screen and the separate claim s
 - **Bridges aren't rows** (participation, location, relationship, place relationship). Each shows as a subrow under every end that is a row on the page (a connection between two rows shows under both). A subrow says whether it promotes on Done, waits for a named end, has both ends on one record, or would close a loop; when the other end is not a row, a note says it is already filed or not on the page. The footer counts the connections that file. Filing rules: §9.1.
 - **Possible duplicates:** two rows landing on the same existing handle, or two rows that would both be new records (unplaced or decided New) whose properties clear the accept bar, get a warning ("these may be the same record; combine them on the Evidence graph"). A link key both rows have neighbors for suppresses the warning when none of those neighbors are the same subject or a match; a directed key compares only neighbors on the same end (a son with a son, not with a father). A row whose best record another row took starts with no target and the warning, whatever its band, so Done can't promote both on one handle without a choice. There is no row-to-row option.
 - **Done** writes the whole batch in one transaction (§9).
-- **Leaving:** the leave guard covers accidental navigation. Drafts aren't persisted: re-opening re-proposes everything, and only manual changes are lost.
+- **Leaving:** the window's leave check covers accidental navigation: Promote adds an entry to the list of unsaved work, and the check asks "Discard changes?" naming the decisions made. Drafts aren't persisted: re-opening re-proposes everything, and only manual changes are lost.
 
 ## 3.1 Suggested and decided rows
 

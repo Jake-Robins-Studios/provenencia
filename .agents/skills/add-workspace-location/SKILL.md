@@ -141,6 +141,6 @@ Inject a temp navigation file URL via `attachProject(uuid:fileURL:)`.
 
 - Persist/API: `NavigationHistoryStore`, `WorkspaceNavigation.attachProject`
 - Keyboard: `NavigationCoordinator` + `ProvenenciaApp` (`⌘[` / `⌘]`)
-- Unsaved work: `WorkspaceLeaveGuard` on `WorkspaceNavigation.leaveGuard` — `go(to:)` / back / forward / index ask the guard; `fallbackToSectionRoot()` and `attachProject` do not. A page installs its guard with `.workspaceLeaveGuard(model)` (the citation composer, Promote and the Source type page do).
+- Unsaved work: the window's list (`PVUnsavedWork`) and leave check (`WorkspaceNavigation.leaveCheck`) — `go(to:)` / back / forward / index ask the check; `fallbackToSectionRoot()` and `attachProject` do not. A page with something to lose adds an entry with `.pvUnsavedWork(.asked(model.unsavedEntry))` (Promote and the Source type page do), and the check raises one "Discard changes?" over every dirty entry. `.workspaceLeaveGuard(model)` is only the bridge for a page that asks its own question (the citation composer).
 - Catalog session for destination loads: [`use-catalog-session`](../use-catalog-session/SKILL.md)
 - Place registry + query cache: [`add-workspace-place`](../add-workspace-place/SKILL.md)
