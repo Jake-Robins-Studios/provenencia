@@ -236,6 +236,32 @@ struct WorkspaceLeaveCheckTests {
         #expect(empty.leave(step: {}) == .refused)
     }
 
+    /// F-1: a held leave brings the window forward so its confirm is seen; nothing else does.
+    @Test func aHeldLeaveBringsTheWindowForward() {
+        let sheet = Sheet()
+        var raised = 0
+        let check = WorkspaceLeaveCheck(
+            windowShowsSheet: { sheet.shown },
+            bringWindowForward: { raised += 1 }
+        )
+
+        #expect(check.leave(step: {}) == .leaves)
+        #expect(raised == 0)
+
+        check.work.add(Draft("a draft").kind)
+        #expect(check.leave(step: {}) == .held)
+        #expect(raised == 1)
+        check.keepEditing(showing: false)
+
+        #expect(hold(check, Steps()))
+        #expect(raised == 1)
+        check.keepEditing(showing: false)
+
+        sheet.shown = true
+        #expect(check.leave(step: {}) == .refused)
+        #expect(raised == 1)
+    }
+
     /// T-2 (D-3, AC-2.2).
     @Test func aReplacedLeaveEndsAsKeepEditing() {
         let check = WorkspaceLeaveCheck()

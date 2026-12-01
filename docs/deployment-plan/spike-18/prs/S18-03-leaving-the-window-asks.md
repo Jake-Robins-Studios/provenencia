@@ -14,7 +14,7 @@
 **Context:** [unsaved-work.md §1–2](../unsaved-work.md#2-one-leave-check); working rules (Batch 1): "One list of unsaved work for the window", "Every way of leaving asks one check, which holds one step", "The composer and the metadata board are bridged, not changed", "A leave that is not a navigation is refused while a sheet is open"; spike-wide "The Citation composer is frozen"; S18-01's [Landed note](S18-01-unsaved-work-list.md)
 **Planned:** 2026-12-01 against `main` @ `5a50138`
 **Review:** [`S18-03-leaving-the-window-asks.review.md`](S18-03-leaving-the-window-asks.review.md) — Ready, 1 round
-**Landed:** `ProvenenciaAppDelegate` is `@MainActor` (D-5 amended): without it the `lazy var coordinators` default warned. The window's close wrapper forwards the window's other delegate messages to the delegate it replaced, written so it raises no main actor warning.
+**Landed:** `ProvenenciaAppDelegate` is `@MainActor` (D-5 amended): without it the `lazy var coordinators` default warned. The window's close wrapper forwards the window's other delegate messages to the delegate it replaced, written so it raises no main actor warning. A held leave brings the window forward (`WorkspaceLeaveCheck.leave` calls its `bringWindowForward`), so a Quit from the Dock with the window hidden or minimized shows its confirm.
 
 ### Implementer — read this first
 
@@ -278,7 +278,8 @@ Run from Xcode on a project with an Evidence graph that has a Promote proposal.
 5. With nothing unsaved: ⌘W quits at once. Relaunch: Sign Out leaves at once; on choose-file, ⌘Q quits at once. (AC-1.7)
 6. Source page: open Add Source. ⌘Q: a beep, the sheet stays. Sign Out: a beep. Promote with a decision: ⌘Q, then ⌘Q again while the confirm is up: a beep, the confirm stays; Discard: the app quits. (AC-2.1)
 7. Promote with a decision: ⌘Q; with the confirm up, Go ▸ Back (⌘[). Record in the ship log whether the menu item ran; if it ran, ⌘Q afterwards asks again, which shows the first Quit was answered. (AC-2.2, with T-3)
-8. Once S18-02 has landed: a Source page description edit, then ⌘Q asks (Bar 2).
+8. Promote with a decision, then ⌘M; Dock ▸ Quit: the window returns with the confirm. (US-2)
+9. Once S18-02 has landed: a Source page description edit, then ⌘Q asks (Bar 2).
 
 ## 11. Risks and stop conditions
 

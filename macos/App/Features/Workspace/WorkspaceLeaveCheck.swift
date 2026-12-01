@@ -40,6 +40,9 @@ final class WorkspaceLeaveCheck {
     @ObservationIgnored private var turn = 0
     /// Whether a sheet is up over the window; a leave that is not a navigation is refused then.
     @ObservationIgnored private let windowShowsSheet: @MainActor () -> Bool
+    /// Brings the window to the front, so a held leave's confirm is seen: Quit can arrive with the
+    /// window hidden, minimized or behind another app.
+    @ObservationIgnored private let bringWindowForward: @MainActor () -> Void
 
     /// What a leave that is not a navigation came to.
     enum Outcome: Equatable {
@@ -55,10 +58,23 @@ final class WorkspaceLeaveCheck {
 
     init(
         work: PVUnsavedWork = PVUnsavedWork(),
-        windowShowsSheet: @escaping @MainActor () -> Bool = { NSApp.windows.contains { $0.attachedSheet != nil } }
+        windowShowsSheet: @escaping @MainActor () -> Bool = { NSApp.windows.contains { $0.attachedSheet != nil } },
+        bringWindowForward: @escaping @MainActor () -> Void = WorkspaceLeaveCheck.raiseWindows
     ) {
         self.work = work
         self.windowShowsSheet = windowShowsSheet
+        self.bringWindowForward = bringWindowForward
+    }
+
+    /// Unhides the app, activates it and brings each main-capable window forward, restoring a
+    /// minimized one.
+    static func raiseWindows() {
+        NSApp.unhide(nil)
+        NSApp.activate()
+        for window in NSApp.windows where window.canBecomeMain {
+            if window.isMiniaturized { window.deminiaturize(nil) }
+            window.makeKeyAndOrderFront(nil)
+        }
     }
 
     /// Asks about leaving the workspace (Quit, the window's close, Sign out). `.refused` with a
@@ -73,7 +89,9 @@ final class WorkspaceLeaveCheck {
             NSSound.beep()
             return .refused
         }
-        return hold(.leaveWorkspace, step: step, onKeepEditing: onKeepEditing) ? .held : .leaves
+        guard hold(.leaveWorkspace, step: step, onKeepEditing: onKeepEditing) else { return .leaves }
+        bringWindowForward()
+        return .held
     }
 
     /// Asks the entries about `pending`. True when a question holds it: the caller runs nothing,
