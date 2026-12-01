@@ -28,6 +28,6 @@ PDF Artifact thumbnails, `text_quote` locators, Source-page Find, Change type, a
 | Extract structure from transcription | [`evidence-graph-structure-shortcuts.md`](../../../ideas/evidence-graph-structure-shortcuts.md) |
 | `text_quote` locators | [`text-quote-locators.md`](../../../ideas/text-quote-locators.md) |
 | PDF Artifact thumbnails | [`depictions-and-likenesses.md`](../../../ideas/depictions-and-likenesses.md) |
-| First-class Source provenance date | [`source-provenance-date.md`](../../spike-15/source-provenance-date.md) |
+| First-class Source provenance date | [Spike 15's decisions](../spike-15/README.md#decisions) |
 | Source-to-source commentary | [`source-to-source-relationships.md`](../../../ideas/source-to-source-relationships.md) |
 | Audio / video Sources | [`audio-video-sources.md`](../../../ideas/audio-video-sources.md) |

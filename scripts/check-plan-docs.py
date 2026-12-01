@@ -303,9 +303,7 @@ def check_brief(report: Report, text: str, path: Path) -> None:
         if name not in fields:
             report.error(0, f"missing header field **{name}:**")
 
-    # Written before "One brief, one PR" (2026-11-13) and kept as written.
-    multi_pr_ok = {"S15-D1-source-page.md", "S15-D14-source-page-artifacts.md"}
-    if "Implements later as" in fields and path.name not in multi_pr_ok:
+    if "Implements later as" in fields:
         line, value = fields["Implements later as"]
         prs = sorted(set(re.findall(r"\bS\d+-\d+\b", value)))
         if len(prs) != 1:

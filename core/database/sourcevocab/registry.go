@@ -5,9 +5,9 @@ import (
 )
 
 // Declarative provenencia seed registry (create-time starter for new catalogs).
-// It began as the citation vocabulary of the Spike 15 map, section 6.8. The
-// types and their formats live here; the fields are in registry_fields.go, and
-// Install derives the suggestions from the formats (registry_suggestions.go).
+// It began as the citation vocabulary Spike 15 planned. The types and their
+// formats live here; the fields are in registry_fields.go, and Install derives
+// the suggestions from the formats (registry_suggestions.go).
 
 // seedType is one Source type. Formats name fields by key; Install stores them
 // by id through sourcetypes.ToStored.

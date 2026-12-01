@@ -50,8 +50,6 @@ Spike 10 and earlier cut each PR as an In / Out / Testable table inside `deploym
 
 ## Current
 
-[Spike 15 — Sources and citations](spike-15/) is open. Plan: [`spike-15/deployment-plan.md`](spike-15/deployment-plan.md). Sources gain a date, a not-public switch and metadata on the Artifact and Evidence graph; citation formats become editable data on Source types, seeded with *Evidence Explained*-style formats; Artifacts move between Sources with their graphs. Slices 1 to 4 run alongside Spike 16; the rest build on Spike 16's caches (S16-12, S16-13, S16-15, S16-30).
-
 Spike 18 — Odds and ends is being planned. Until its map is open, a one-off PR goes through [`quick-pr`](../../.agents/skills/quick-pr/SKILL.md) or waits for it.
 
 Ideas: [`ideas/`](../ideas/). Claude Design briefs: [`add-design-brief`](../../.agents/skills/add-design-brief/SKILL.md).
@@ -60,6 +58,7 @@ Ideas: [`ideas/`](../ideas/). Claude Design briefs: [`add-design-brief`](../../.
 
 | Spike | What we decided |
 | --- | --- |
+| [Spike 15](archive/spike-15/) | Sources carry a date and metadata at four levels; citation formats are data on Source types, read nearest-first and seeded in the *Evidence Explained* style; unknown and supplied values; Artifacts move between Sources; provenance records load when the sheet opens. |
 | [Spike 16](archive/spike-16/) | Odds and ends in batches: Person page audit fixes, caches updated exactly on commit, an event's As of date, one window, native lists, the Add and Copy Source sheets, a smaller date form. |
 | [Spike 14](archive/spike-14/) | Odds and ends in batches: Event and Place pictures, effects on every write, a boolean value type. Summary rows record their inputs. |
 | [Spike 13](archive/spike-13/) | The Person page is one sectioned Conclusion page: provenance sheet, family, timeline, gallery, sources. Identity Claims are membership only. A person's records connect by a computed count. |

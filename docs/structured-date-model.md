@@ -181,7 +181,7 @@ Tables in any domain layer may reference a structured date:
 date_value_id BLOB REFERENCES date_values(id)
 ```
 
-Source catalog **metadata** dates do **not** use this column. A book’s publication wording or a certificate’s issue date lives on `source_metadata.value_text` only. A Source's own date, the project-wide “when was this evidence created or published” that the Sources list sorts by, is a first-class Source attribute and does use it: `sources.date_value_id`, at most one per Source, owned by the Source as an Observation owns its value (`datevalues.PutTx` writes it, edits it in place, and `deleteimpact.ReleaseReplaced` releases it on clear; `sources.Delete` releases it too). It is never a DateValue hanging off an EAV key ([`spike-15/source-provenance-date.md`](deployment-plan/spike-15/source-provenance-date.md)).
+Source catalog **metadata** dates do **not** use this column. A book’s publication wording or a certificate’s issue date lives on `source_metadata.value_text` only. A Source's own date, the project-wide “when was this evidence created or published” that the Sources list sorts by, is a first-class Source attribute and does use it: `sources.date_value_id`, at most one per Source, owned by the Source as an Observation owns its value (`datevalues.PutTx` writes it, edits it in place, and `deleteimpact.ReleaseReplaced` releases it on clear; `sources.Delete` releases it too). It is never a DateValue hanging off an EAV key ([Spike 15's decisions](deployment-plan/archive/spike-15/README.md#decisions)).
 
 Interpretation Observations (and later Claims) attach `date_value_id` when the property is a genealogical date:
 

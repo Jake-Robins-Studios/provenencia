@@ -21,7 +21,7 @@ extension CatalogCitationRender {
 
 /// A record's citation line: "Source, Artifact, Citation, page" (S13-11). Today's line: the fallback for a
 /// Source type with no full citation format, and the line its other callers draw
-/// (rule "Today's line stays the fallback, in Swift", `docs/deployment-plan/spike-15/citation-formats.md`).
+/// (`docs/citation-formats.md` § Rendering, "No full format, no text").
 enum CitationLineDisplay {
     /// A citation line in its two caption halves (S13-14 D-3).
     struct Parts: Equatable {
