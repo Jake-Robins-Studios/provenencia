@@ -14,6 +14,8 @@
 
 ## Round 1
 
+The executability answers (X-#) cite the plan before the M-2 reshape; IDs and the band, token-family and per-role items in them are superseded by the reshaped D-1 to D-13 and T-1 to T-8.
+
 ### X-1 · blocker · T-6 "no presentations" expectation contradicts D-8's source
 `typesInPaletteOrder` sorts loaded types with no presentation by key (event, person, place); only a missing snapshot gives the `allCases` order. How the test injects presentations is unsaid.
 **Answer:** Fixed — T-6 names `FakeStore.subjectTypesByProject` and `subjectTypePresentations`, expects `[.place, .person, .event]` after `prepare()` and `[.person, .event, .place]` before it (no snapshot).
