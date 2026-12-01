@@ -141,7 +141,7 @@ enum PersonTimelinePreviewData {
             eventTypeKey: type,
             eventTypeOrigin: CatalogOrigin.provenencia,
             title: title,
-            titleSource: title.rule == .ref ? .ref : title.rule == .label ? .label : .name
+            titleSource: .name
         )
         if let dating { summary.dating = dating }
         if let place {

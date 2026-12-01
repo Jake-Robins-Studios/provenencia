@@ -101,11 +101,11 @@ struct EventDetailTests {
         #expect(content(detail(summary: event)).secondaryDate == "as of 10 Jan 1990–10 Feb 2015")
     }
 
-    private func summary(_ title: CatalogEventTitle) -> CatalogEventSummary {
+    private func summary(_ title: CatalogEventTitle, titleSource: CatalogTitleSource = .name) -> CatalogEventSummary {
         CatalogEventSummary(
             entity: CatalogCanonicalEntity(id: "e1", ref: "EVT-8PL22", subjectTypeID: "t", label: ""),
             title: title,
-            titleSource: title.rule == .ref ? .ref : .name
+            titleSource: titleSource
         )
     }
 
