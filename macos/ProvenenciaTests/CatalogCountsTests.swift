@@ -29,9 +29,6 @@ struct CatalogCountsTests {
         await counts.refreshAll()
 
         #expect(counts.sources == 2)
-        #expect(counts.persons == 0)
-        #expect(counts.events == 0)
-        #expect(counts.places == 0)
         #expect(counts.badge(for: .sources) == 2)
         #expect(counts.badge(for: .persons) == 0)
         #expect(counts.badge(for: .events) == 0)
@@ -58,8 +55,15 @@ struct CatalogCountsTests {
         _ = store.seedPromotion(projectDir: projectDir, subjectID: "sub-2")
         let counts = makeCounts(store: store)
         await counts.refreshAll()
-        #expect(counts.persons == 2)
         #expect(counts.badge(for: .persons) == 2)
+        #expect(counts.badge(for: .events) == 0)
+        #expect(counts.badge(for: .properties) == nil)
+
+        // A section the reply leaves out has no badge.
+        store.workspaceNavSectionsDropped = [.places]
+        await counts.refreshAll()
+        #expect(counts.badge(for: .persons) == 2)
+        #expect(counts.badge(for: .places) == nil)
     }
 
     @Test func refreshAllOnEmptyProjectYieldsZero() async {
@@ -67,9 +71,9 @@ struct CatalogCountsTests {
         let counts = makeCounts(toasts: toasts)
         await counts.refreshAll()
         #expect(counts.sources == 0)
-        #expect(counts.persons == 0)
-        #expect(counts.events == 0)
-        #expect(counts.places == 0)
+        #expect(counts.badge(for: .persons) == 0)
+        #expect(counts.badge(for: .events) == 0)
+        #expect(counts.badge(for: .places) == 0)
         #expect(toasts.entries.isEmpty)
     }
 

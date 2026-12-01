@@ -172,3 +172,14 @@ func unmarshalDate(b []byte) (*datevalue.Value, error) {
 	}
 	return &v, nil
 }
+
+// PrimaryKind is vocabkey.Event.
+func (t EventSummary) PrimaryKind() string { return vocabkey.Event }
+
+// LeadPicture is the image File of the picture the Event leads with.
+func (t EventSummary) LeadPicture() []byte { return t.PictureImageFileID }
+
+// EntityID is the raw id of the entity the row summarizes.
+func (t EventSummary) EntityID() []byte { return t.Entity.ID }
+
+func (t EventSummary) isRow() {}

@@ -168,12 +168,12 @@ func TestRetiredFieldsStayReserved(t *testing.T) {
 		}
 	}
 	navDesc := (&engine.GetWorkspaceNavCountsResponse{}).ProtoReflect().Descriptor()
-	for _, n := range []protoreflect.Name{"source_types", "metadata_fields"} {
+	for _, n := range []protoreflect.Name{"source_types", "metadata_fields", "persons", "events", "places"} {
 		if !navDesc.ReservedNames().Has(n) || navDesc.Fields().ByName(n) != nil {
 			t.Errorf("GetWorkspaceNavCountsResponse.%s is not reserved", n)
 		}
 	}
-	for _, n := range []protoreflect.FieldNumber{2, 3} {
+	for _, n := range []protoreflect.FieldNumber{2, 3, 5, 6, 7} {
 		if !navDesc.ReservedRanges().Has(n) || navDesc.Fields().ByNumber(n) != nil {
 			t.Errorf("GetWorkspaceNavCountsResponse field %d is not reserved", n)
 		}

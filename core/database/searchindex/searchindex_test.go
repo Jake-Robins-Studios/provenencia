@@ -1,7 +1,9 @@
 package searchindex
 
 import (
+	"maps"
 	"reflect"
+	"slices"
 	"testing"
 
 	"github.com/Jake-Robins-Studios/provenencia/core/database"
@@ -13,6 +15,7 @@ import (
 	"github.com/Jake-Robins-Studios/provenencia/core/namevalue/namevaluetest"
 	"github.com/Jake-Robins-Studios/provenencia/core/valuecompare"
 	"github.com/Jake-Robins-Studios/provenencia/core/vocabkey"
+	"github.com/Jake-Robins-Studios/provenencia/core/vocabkey/vocabkeytest"
 )
 
 func TestMigrationCreatesSearchTables(t *testing.T) {
@@ -245,5 +248,15 @@ func TestEventSecondaryIndexesDating(t *testing.T) {
 	}
 	if ProjectionVersion != 13 {
 		t.Errorf("ProjectionVersion = %d, want 13", ProjectionVersion)
+	}
+}
+
+// TestMatcherByKindIsBuilt holds matcherByKind to the primary kinds that have
+// a search layer.
+func TestMatcherByKindIsBuilt(t *testing.T) {
+	got := slices.Sorted(maps.Keys(matcherByKind))
+	want := slices.Sorted(slices.Values(vocabkeytest.Built(vocabkeytest.LayerSearch)))
+	if !slices.Equal(got, want) {
+		t.Fatalf("matcherByKind kinds = %v, want Built(LayerSearch) = %v", got, want)
 	}
 }

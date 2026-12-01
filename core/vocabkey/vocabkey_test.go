@@ -50,6 +50,9 @@ func TestPrimaryKinds(t *testing.T) {
 	if IsPrimaryKind("location") {
 		t.Error("IsPrimaryKind(location) = true")
 	}
+	if IsPrimaryKind("organization") {
+		t.Error("IsPrimaryKind(organization) = true")
+	}
 }
 
 func TestValidOrigin(t *testing.T) {

@@ -141,6 +141,9 @@ func reprojectHandleBatch(q database.Execer, g *graphcache.Graph, ids [][]byte) 
 			}
 			continue
 		}
+		if _, ok := matcherByKind[h.kind]; !ok {
+			continue
+		}
 		if err := Upsert(q, handleDocument(h, id, values[string(id)], summaries)); err != nil {
 			return err
 		}
@@ -219,11 +222,11 @@ func handleDocument(h handleHead, id []byte, v handleValues, summaries conclusio
 	}
 }
 
-func matchText(h handleHead, id []byte, v handleValues, summaries conclusionsummaries.Summaries) (string, []string) {
-	var title string
-	var secondary, alts, names, parents []string
-	switch h.kind {
-	case vocabkey.Person:
+// matcherByKind is each primary kind's match text: its title, its secondary
+// lines, and the alternate spellings the shared label step reads. A kind with
+// no entry gets no document.
+var matcherByKind = map[string]func(id []byte, v handleValues, summaries conclusionsummaries.Summaries) (title string, secondary, alts []string){
+	vocabkey.Person: func(id []byte, v handleValues, summaries conclusionsummaries.Summaries) (title string, secondary, alts []string) {
 		var folds []string
 		if p, ok := summaries.Person(id); ok {
 			if p.Name != nil {
@@ -237,12 +240,17 @@ func matchText(h handleHead, id []byte, v handleValues, summaries conclusionsumm
 		// The names that fold into the shown name: the reconciler hid them
 		// behind it, so search restores them (not read back as a match line).
 		secondary = append(secondary, tagged(folds, SecondaryTagAlias)...)
-	case vocabkey.Event:
+		return title, secondary, alts
+	},
+	vocabkey.Event: func(id []byte, v handleValues, summaries conclusionsummaries.Summaries) (title string, secondary, alts []string) {
 		if e, ok := summaries.Event(id); ok {
 			title = eventMatchTitle(e)
 			secondary = append(secondary, eventMatchSecondary(e)...)
 		}
-	case vocabkey.Place:
+		return title, secondary, nil
+	},
+	vocabkey.Place: func(id []byte, v handleValues, summaries conclusionsummaries.Summaries) (title string, secondary, alts []string) {
+		var names, parents []string
 		if p, ok := summaries.Place(id); ok {
 			if len(p.Names) > 0 {
 				title = p.Names[0]
@@ -255,6 +263,15 @@ func matchText(h handleHead, id []byte, v handleValues, summaries conclusionsumm
 		alts = distinctAlternates(title, names, v[vocabkey.PropertyToponym])
 		secondary = append(secondary, tagged(alts, SecondaryTagToponym)...)
 		secondary = append(secondary, parents...)
+		return title, secondary, alts
+	},
+}
+
+func matchText(h handleHead, id []byte, v handleValues, summaries conclusionsummaries.Summaries) (string, []string) {
+	var title string
+	var secondary, alts []string
+	if match, ok := matcherByKind[h.kind]; ok {
+		title, secondary, alts = match(id, v, summaries)
 	}
 	if h.label != "" {
 		if title == "" {

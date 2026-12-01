@@ -310,11 +310,69 @@ func handleActivity(c *database.Catalog, id []byte) (effects.Activity, error) {
 	return c.Graph().Activity(effects.ScopeCanonicalEntity, id)
 }
 
-// Summaries is the summaries ByIDs read, found by the entity's raw id.
+// Row is one kind's summary: a PersonSummary, EventSummary or PlaceSummary.
+// Summaries holds rows by kind so a caller that does not care which kind it
+// has reads it without a type switch.
+type Row interface {
+	// PrimaryKind is the primary kind the row summarizes. (PlaceSummary already
+	// has a Kind field, so the method cannot be called Kind.)
+	PrimaryKind() string
+	// LeadPicture is the image File of the picture the row leads with, or nil.
+	LeadPicture() []byte
+	// EntityID is the raw id of the entity the row summarizes.
+	EntityID() []byte
+	isRow()
+}
+
+// kindReader is a kind's read of its summaries, and its check that a stored row
+// still matches a fresh one.
+type kindReader struct {
+	// read composes the rows of the wanted unmerged entities of the kind, in
+	// list order, with the inputs each was composed from.
+	read func(g *graphcache.Graph, ids [][]byte, store bool, rec *inputBudget) ([]Row, map[string][]graphcache.InputKey, error)
+	// check returns an error when stored, a row of the kind, does not match a
+	// fresh row for id.
+	check func(g *graphcache.Graph, v vocab, id []byte, row Row) error
+}
+
+// readerByKind holds the summary reader of each primary kind. TestReaderByKindIsBuilt
+// holds its keys to the kinds with a summaries layer.
+var readerByKind = map[string]kindReader{
+	vocabkey.Person: {
+		read: func(g *graphcache.Graph, ids [][]byte, store bool, rec *inputBudget) ([]Row, map[string][]graphcache.InputKey, error) {
+			out, inputs, err := persons(g, ids, false, store, rec)
+			return rowsOf(out), inputs, err
+		},
+		check: checkPerson,
+	},
+	vocabkey.Event: {
+		read: func(g *graphcache.Graph, ids [][]byte, store bool, rec *inputBudget) ([]Row, map[string][]graphcache.InputKey, error) {
+			out, inputs, err := events(g, ids, false, store, rec)
+			return rowsOf(out), inputs, err
+		},
+		check: checkEvent,
+	},
+	vocabkey.Place: {
+		read: func(g *graphcache.Graph, ids [][]byte, store bool, rec *inputBudget) ([]Row, map[string][]graphcache.InputKey, error) {
+			out, inputs, err := places(g, ids, false, store, rec)
+			return rowsOf(out), inputs, err
+		},
+		check: checkPlace,
+	},
+}
+
+func rowsOf[H Row](rows []H) []Row {
+	out := make([]Row, len(rows))
+	for i, r := range rows {
+		out[i] = r
+	}
+	return out
+}
+
+// Summaries is the summaries ByIDs read: each kind's rows, found by the
+// entity's raw id.
 type Summaries struct {
-	persons map[string]PersonSummary
-	events  map[string]EventSummary
-	places  map[string]PlaceSummary
+	rows map[string]map[string]Row
 	// inputs are the keys each composed row was read from, by the entity's
 	// raw id. Only RowsForSearch fills them.
 	inputs map[string][]graphcache.InputKey
@@ -326,107 +384,143 @@ func (h Summaries) Inputs(id []byte) []graphcache.InputKey {
 	return h.inputs[string(id)]
 }
 
+// Row is the summary of the entity of kind with id, or false when it was not
+// read. An id is looked up under the kind the caller names.
+func (h Summaries) Row(kind string, id []byte) (Row, bool) {
+	r, ok := h.rows[kind][string(id)]
+	return r, ok
+}
+
 // Person is the summary of the Person with id, or false when it was not read.
 func (h Summaries) Person(id []byte) (PersonSummary, bool) {
-	v, ok := h.persons[string(id)]
+	r, ok := h.Row(vocabkey.Person, id)
+	if !ok {
+		return PersonSummary{}, false
+	}
+	v, ok := r.(PersonSummary)
 	return v, ok
 }
 
 // Event is the summary of the Event with id, or false when it was not read.
-func (h Summaries) Event(id []byte) (EventSummary, bool) { v, ok := h.events[string(id)]; return v, ok }
+func (h Summaries) Event(id []byte) (EventSummary, bool) {
+	r, ok := h.Row(vocabkey.Event, id)
+	if !ok {
+		return EventSummary{}, false
+	}
+	v, ok := r.(EventSummary)
+	return v, ok
+}
 
 // Place is the summary of the Place with id, or false when it was not read.
-func (h Summaries) Place(id []byte) (PlaceSummary, bool) { v, ok := h.places[string(id)]; return v, ok }
+func (h Summaries) Place(id []byte) (PlaceSummary, bool) {
+	r, ok := h.Row(vocabkey.Place, id)
+	if !ok {
+		return PlaceSummary{}, false
+	}
+	v, ok := r.(PlaceSummary)
+	return v, ok
+}
 
 // PictureImageFileIDs is the image File of every summary that leads with a
 // picture, for one files.RelPaths call.
 func (h Summaries) PictureImageFileIDs() [][]byte {
 	var out [][]byte
-	for _, p := range h.persons {
-		if len(p.PictureImageFileID) > 0 {
-			out = append(out, p.PictureImageFileID)
-		}
-	}
-	for _, e := range h.events {
-		if len(e.PictureImageFileID) > 0 {
-			out = append(out, e.PictureImageFileID)
-		}
-	}
-	for _, p := range h.places {
-		if len(p.PictureImageFileID) > 0 {
-			out = append(out, p.PictureImageFileID)
+	for _, kind := range vocabkey.PrimaryKinds() {
+		for _, r := range h.rows[kind] {
+			if pic := r.LeadPicture(); len(pic) > 0 {
+				out = append(out, pic)
+			}
 		}
 	}
 	return out
 }
 
-// Want is the Persons, Events and Places a read asks for, split by kind.
+// Want is the entities a read asks for, by kind.
 type Want struct {
-	Persons, Events, Places [][]byte
+	ids map[string][][]byte
 }
 
-// Add keeps a 16-byte id of kind vocabkey.Person, Event or Place and ignores
-// any other kind or id.
+// Add keeps a 16-byte id of a kind that has a summary reader and ignores any
+// other kind or id.
 func (w *Want) Add(kind string, id []byte) {
 	if len(id) != 16 {
 		return
 	}
-	switch kind {
-	case vocabkey.Person:
-		w.Persons = append(w.Persons, id)
-	case vocabkey.Event:
-		w.Events = append(w.Events, id)
-	case vocabkey.Place:
-		w.Places = append(w.Places, id)
+	if _, ok := readerByKind[kind]; !ok {
+		return
 	}
+	if w.ids == nil {
+		w.ids = map[string][][]byte{}
+	}
+	w.ids[kind] = append(w.ids[kind], id)
 }
+
+// IDs returns the ids asked for of kind, in the order they were added.
+func (w Want) IDs(kind string) [][]byte { return w.ids[kind] }
 
 // NewSummaries indexes the given rows by the entity's raw id.
 func NewSummaries(ps []PersonSummary, es []EventSummary, pl []PlaceSummary) Summaries {
-	out := Summaries{
-		persons: make(map[string]PersonSummary, len(ps)),
-		events:  make(map[string]EventSummary, len(es)),
-		places:  make(map[string]PlaceSummary, len(pl)),
-	}
-	for _, h := range ps {
-		out.persons[string(h.Entity.ID)] = h
-	}
-	for _, h := range es {
-		out.events[string(h.Entity.ID)] = h
-	}
-	for _, h := range pl {
-		out.places[string(h.Entity.ID)] = h
-	}
+	out := Summaries{rows: map[string]map[string]Row{}}
+	out.add(rowsOf(ps))
+	out.add(rowsOf(es))
+	out.add(rowsOf(pl))
 	return out
 }
 
-// ByIDs reads the summaries of the wanted unmerged Persons, Events and Places,
-// each kind in one call. A kind with no ids is not read. An id that is unknown,
-// merged, or of another kind is absent from its kind's summaries.
+// ByIDs reads the summaries of the wanted unmerged entities, each kind in one
+// call. A kind with no ids is not read. An id that is unknown, merged, or of
+// another kind is absent from its kind's summaries.
 func ByIDs(c *database.Catalog, w Want) (Summaries, error) {
-	ps, err := PersonsByIDs(c, w.Persons)
-	if err != nil {
-		return Summaries{}, err
+	out := Summaries{rows: map[string]map[string]Row{}}
+	for _, kind := range vocabkey.PrimaryKinds() {
+		rows, err := readByIDs(c, kind, w.IDs(kind))
+		if err != nil {
+			return Summaries{}, err
+		}
+		out.add(rows)
 	}
-	es, err := EventsByIDs(c, w.Events)
-	if err != nil {
-		return Summaries{}, err
+	return out, nil
+}
+
+// readByIDs reads the summaries of the unmerged entities of kind among ids, in
+// list order, and stores them. No ids, or a kind with no reader, reads nothing.
+func readByIDs(c *database.Catalog, kind string, ids [][]byte) ([]Row, error) {
+	reader, ok := readerByKind[kind]
+	if !ok || len(database.UniqueBlobIDs(ids)) == 0 {
+		return nil, nil
 	}
-	pl, err := PlacesByIDs(c, w.Places)
-	if err != nil {
-		return Summaries{}, err
+	rows, _, err := reader.read(c.Graph(), ids, true, nil)
+	return rows, err
+}
+
+// typedRows converts rows read for one kind back to that kind's summary type.
+func typedRows[H Row](rows []Row, err error) ([]H, error) {
+	if err != nil || rows == nil {
+		return nil, err
 	}
-	return NewSummaries(ps, es, pl), nil
+	out := make([]H, len(rows))
+	for i, r := range rows {
+		out[i] = r.(H)
+	}
+	return out, nil
+}
+
+// add indexes rows by kind and the entity's raw id.
+func (h *Summaries) add(rows []Row) {
+	for _, r := range rows {
+		m := h.rows[r.PrimaryKind()]
+		if m == nil {
+			m = make(map[string]Row, len(rows))
+			h.rows[r.PrimaryKind()] = m
+		}
+		m[string(r.EntityID())] = r
+	}
 }
 
 // PersonsByIDs returns the summaries of the given unmerged Persons in list
 // order. Unknown, merged, and non-Person ids are absent.
 func PersonsByIDs(c *database.Catalog, ids [][]byte) ([]PersonSummary, error) {
-	if len(database.UniqueBlobIDs(ids)) == 0 {
-		return nil, nil
-	}
-	out, _, err := persons(c.Graph(), ids, false, true, nil)
-	return out, err
+	return typedRows[PersonSummary](readByIDs(c, vocabkey.Person, ids))
 }
 
 func persons(g *graphcache.Graph, ids [][]byte, all, store bool, rec *inputBudget) ([]PersonSummary, map[string][]graphcache.InputKey, error) {
@@ -486,46 +580,32 @@ func finishEventList(c *database.Catalog, rows []EventSummary) error {
 
 // EventsByIDs returns the summaries of the given unmerged Events in list order.
 func EventsByIDs(c *database.Catalog, ids [][]byte) ([]EventSummary, error) {
-	if len(database.UniqueBlobIDs(ids)) == 0 {
-		return nil, nil
-	}
-	out, _, err := events(c.Graph(), ids, false, true, nil)
-	return out, err
+	return typedRows[EventSummary](readByIDs(c, vocabkey.Event, ids))
 }
 
-// RowsForSearch composes the three summary kinds on one graph. Search
-// reprojection calls this so a mixed batch does not open three graphs.
+// RowsForSearch composes the wanted summaries on one graph. Search
+// reprojection calls this so a mixed batch does not open a graph per kind.
 func RowsForSearch(g *graphcache.Graph, w Want) (Summaries, error) {
-	var ps []PersonSummary
-	var es []EventSummary
-	var pl []PlaceSummary
+	out := Summaries{rows: map[string]map[string]Row{}}
 	inputs := map[string][]graphcache.InputKey{}
 	rec := &inputBudget{}
-	var err error
-	var more map[string][]graphcache.InputKey
-	if len(w.Persons) > 0 {
-		if ps, more, err = persons(g, w.Persons, false, false, rec); err != nil {
+	for _, kind := range vocabkey.PrimaryKinds() {
+		reader, ok := readerByKind[kind]
+		ids := w.IDs(kind)
+		if !ok || len(ids) == 0 {
+			continue
+		}
+		rows, more, err := reader.read(g, ids, false, rec)
+		if err != nil {
 			return Summaries{}, err
 		}
+		out.add(rows)
 		maps.Copy(inputs, more)
 	}
-	if len(w.Events) > 0 {
-		if es, more, err = events(g, w.Events, false, false, rec); err != nil {
-			return Summaries{}, err
-		}
-		maps.Copy(inputs, more)
-	}
-	if len(w.Places) > 0 {
-		if pl, more, err = places(g, w.Places, false, false, rec); err != nil {
-			return Summaries{}, err
-		}
-		maps.Copy(inputs, more)
-	}
-	s := NewSummaries(ps, es, pl)
 	if !rec.over {
-		s.inputs = inputs
+		out.inputs = inputs
 	}
-	return s, nil
+	return out, nil
 }
 
 func events(g *graphcache.Graph, ids [][]byte, all, store bool, rec *inputBudget) ([]EventSummary, map[string][]graphcache.InputKey, error) {
@@ -581,11 +661,7 @@ func finishPlaceList(c *database.Catalog, rows []PlaceSummary) error {
 
 // PlacesByIDs returns the summaries of the given unmerged Places in list order.
 func PlacesByIDs(c *database.Catalog, ids [][]byte) ([]PlaceSummary, error) {
-	if len(database.UniqueBlobIDs(ids)) == 0 {
-		return nil, nil
-	}
-	out, _, err := places(c.Graph(), ids, false, true, nil)
-	return out, err
+	return typedRows[PlaceSummary](readByIDs(c, vocabkey.Place, ids))
 }
 
 func places(g *graphcache.Graph, ids [][]byte, all, store bool, rec *inputBudget) ([]PlaceSummary, map[string][]graphcache.InputKey, error) {

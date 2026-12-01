@@ -238,7 +238,7 @@ func PersonFamily(c *database.Catalog, entityID []byte, in *graphcache.PageInput
 		add(g.Parents)
 		add(g.Children)
 	}
-	persons, err := conclusionsummaries.PersonsByIDs(c, want.Persons)
+	persons, err := conclusionsummaries.PersonsByIDs(c, want.IDs(vocabkey.Person))
 	if err != nil {
 		return Family{}, conclusionsummaries.Summaries{}, err
 	}

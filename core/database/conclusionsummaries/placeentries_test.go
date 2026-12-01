@@ -10,6 +10,7 @@ import (
 
 	"github.com/Jake-Robins-Studios/provenencia/core/database"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/conclusionsummaries"
+	"github.com/Jake-Robins-Studios/provenencia/core/database/conclusionsummaries/conclusionsummariestest"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/databasetest"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/graphcache"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/graphcache/graphcachetest"
@@ -100,7 +101,7 @@ func TestChainsSkipLocationLinks(t *testing.T) {
 	db, err := f.C.DB()
 	must(t, err)
 	over := graphcache.Over(db)
-	rows, err := conclusionsummaries.RowsForSearch(over, conclusionsummaries.Want{Events: [][]byte{w.events[3]}})
+	rows, err := conclusionsummaries.RowsForSearch(over, conclusionsummariestest.Want(map[string][][]byte{vocabkey.Event: {w.events[3]}}))
 	must(t, err)
 	row, ok := rows.Event(w.events[3])
 	if !ok || len(row.Places) != 1 || !slices.Equal(row.Places[0].Names, []string{"Town"}) ||
@@ -619,7 +620,7 @@ func BenchmarkPlaceMesh(b *testing.B) {
 		if err != nil {
 			b.Fatal(err)
 		}
-		want := conclusionsummaries.Want{Events: [][]byte{w.partEvent}, Places: [][]byte{w.part}}
+		want := conclusionsummariestest.Want(map[string][][]byte{vocabkey.Event: {w.partEvent}, vocabkey.Place: {w.part}})
 		b.ReportMetric(ms(databasetest.Since(func() {
 			if _, err := conclusionsummaries.RowsForSearch(graphcache.Over(db), want); err != nil {
 				b.Fatal(err)

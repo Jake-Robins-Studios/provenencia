@@ -19,6 +19,7 @@ import (
 	"github.com/Jake-Robins-Studios/provenencia/core/database/canonicalentities"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/conclusiondetails"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/conclusionsummaries"
+	"github.com/Jake-Robins-Studios/provenencia/core/database/conclusionsummaries/conclusionsummariestest"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/effects"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/evidencegraphs/evidencegraphstest"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/evidencelayer/evidencelayertest"
@@ -1124,7 +1125,7 @@ func TestByIDs(t *testing.T) {
 	f := newFixture(t)
 	_, _, person := f.person("Ada Lovelace")
 	event := f.event()
-	h, err := conclusionsummaries.ByIDs(f.C, conclusionsummaries.Want{Persons: [][]byte{person, event}, Events: [][]byte{event, person}})
+	h, err := conclusionsummaries.ByIDs(f.C, conclusionsummariestest.Want(map[string][][]byte{vocabkey.Person: {person, event}, vocabkey.Event: {event, person}}))
 	must(t, err)
 	if p, ok := h.Person(person); !ok || p.Name.Form != "Ada Lovelace" {
 		t.Errorf("Person(person) = %+v, %v", p, ok)

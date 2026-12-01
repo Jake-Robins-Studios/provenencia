@@ -1,6 +1,6 @@
 # S17-01 — Engine kind registry
 
-**Status:** Planned
+**Status:** Landed in [#1073](https://github.com/Jake-Robins-Studios/provenencia/pull/1073) (2026-12-01)
 **Spike / slice:** Spike 17 · Slice 1 — Kinds as data
 **Map row:** [`../deployment-plan.md`](../deployment-plan.md#pr-map)
 **Brief:** — (no chrome change: every list, badge, page and search hit looks the same)
@@ -13,6 +13,7 @@
 **Rules that bind:** `.cursor/rules/go-tests.mdc`
 **Context:** working rule "Organization is a fourth primary kind, and kinds are data" ([map](../deployment-plan.md#kinds-and-vocabulary)); [`conclusion-reconciliation.md`](../../../conclusion-reconciliation.md) (the summary-on-the-wire row)
 **Planned:** 2026-12-01 against `main` @ `26cc145`
+**Landed:** `conclusionsummaries.Row`'s method is `PrimaryKind()`, not `Kind()`, because `PlaceSummary` has a `Kind` field. `TestWorkspaceNavCountsConclusionHandles` and the reserved-field checks in `write_effects_test.go` moved to the new nav counts reply. The "workspace sections" parity row reads raw values with a new `sectionCase` regexp, since `rawCase` skips `case sourceTypes = "source-types"`.
 **Review:** [`S17-01-engine-kind-registry.review.md`](S17-01-engine-kind-registry.review.md) — Fits with changes / Ready with changes, answered; 1 round
 
 ### Implementer — read this first
@@ -104,9 +105,9 @@ Every Go place that switches on person, event and place reads a table keyed by k
 | D-1 | One table per layer, keyed by `vocabkey` kind and named `…ByKind` (Codebase fit), each with a guard. There is no central Go registry type. Plain facts about a kind join a declared list in `vocabkey` when the first one arrives (S17-16). | A layer's entries hold its own functions; a central type would import the packages that import it | One registry struct now — it has no plain fact to hold yet |
 | D-2 | `PrimaryKinds` stays the declared list; `IsPrimaryKind` is `slices.Contains(PrimaryKinds(), kind)`. | The seed imports `vocabkey`, not the reverse | Reading the seed's `RoleRoot` — an import cycle |
 | D-3 | A kind may be primary before every layer supports it. `vocabkeytest.Unbuilt` lists, by kind, the layers that lack it; each guard compares its keys to `Built(layer)`. In production, a kind with no entry is left out of that layer (AC-1.3). Loops run in `PrimaryKinds()` order and skip kinds with no entry. | S17-04 makes organization primary; its location, summaries, search and wire land in S17-08 to S17-10 | Equality with `PrimaryKinds()` — S17-04 would carry three later PRs |
-| D-4 | `Summaries` holds rows by kind, then by entity id, as the sealed interface `Row` (`Kind()`, `LeadPicture()`). The typed accessors read their own kind's map. `Row(kind, id)` reads any. | An id is looked up under the kind the caller names, as today | One map by id — two kinds with one id (a test fixture) overwrite each other |
+| D-4 | `Summaries` holds rows by kind, then by entity id, as the sealed interface `Row` (`PrimaryKind()`, `LeadPicture()`, `EntityID()`). The typed accessors read their own kind's map. `Row(kind, id)` reads any. | An id is looked up under the kind the caller names, as today | One map by id — two kinds with one id (a test fixture) overwrite each other |
 | D-5 | `Want` holds ids by kind, unexported. `Add` keeps a 16-byte id whose kind has a reader and ignores the rest; the zero `Want` stays usable. `IDs(kind)` reads one kind's ids. The tests build a `Want` from a map with `conclusionsummariestest.Want` (exported), which `Rows` and `want` reuse. | Production keeps only `Add` and `IDs` | A production `WantOf` used only by tests |
-| D-6 | `readerByKind`'s entry has `read` (STEP-2) and `check` (STEP-4). `checkDisplay` looks up `row.Kind()`. Each kind's comparison moves unchanged, the place's parent reset included. | One lookup replaces the type switch | — |
+| D-6 | `readerByKind`'s entry has `read` (STEP-2) and `check` (STEP-4). `checkDisplay` looks up `row.PrimaryKind()`. Each kind's comparison moves unchanged, the place's parent reset included. | One lookup replaces the type switch | — |
 | D-7 | `matcherByKind` entries return title, secondary lines and the alternates the shared label step reads. In `reprojectHandleBatch`, a primary kind with no matcher gets no document, as an association kind gets none today. | The label rule is the same for every kind | — |
 | D-8 | `locationFor`'s default branch returns `workspacelocation.Conclusion(d.kind, …)` when it is `ok`. There is no `kindSpec` lookup. | `sectionByKind` alone decides whether a kind has a location | Reading the `Handle` flag — a second owner |
 | D-9 | `summaryByKind`'s entry has `wire(row, paths)` and an optional `prepare(c, d, out, row, inputs)` for a kind's detail extras: Person `PersonDerivedRows`, Place `AttachPlaceRelationships`. | One read and one wire for every kind | Each kind's own read and wrap — repeated three times |
@@ -193,7 +194,7 @@ None — no catalog change.
 | `core/vocabkey` | `IsPrimaryKind` per D-2 |
 | `core/vocabkey/vocabkeytest` *(new)* | Per Codebase fit. `Built(layer)` is `PrimaryKinds()` minus each kind whose `Unbuilt` entry names `layer`. `Unbuilt` is empty in this PR |
 | `core/workspacelocation` | `sectionByKind map[string]string`; `ConclusionSection`; `Conclusion` reads the table |
-| `core/database/conclusionsummaries` | `type Row interface { Kind() string; LeadPicture() []byte; isRow() }`, implemented by the three summary types. `type kindReader struct { read func(g *graphcache.Graph, ids [][]byte, store bool, rec *inputBudget) ([]Row, map[string][]graphcache.InputKey, error); check func(g *graphcache.Graph, v vocab, id []byte, stored any) error }`. `Summaries { rows map[string]map[string]Row; inputs … }`. `ByIDs` (store true, no recorder) and `RowsForSearch` (store false, a recorder) run `read` per wanted kind. `PictureImageFileIDs` walks kinds in `PrimaryKinds()` order. `NewSummaries` fills the person, event and place maps |
+| `core/database/conclusionsummaries` | `type Row interface { PrimaryKind() string; LeadPicture() []byte; EntityID() []byte; isRow() }`, implemented by the three summary types. `type kindReader struct { read func(g *graphcache.Graph, ids [][]byte, store bool, rec *inputBudget) ([]Row, map[string][]graphcache.InputKey, error); check func(g *graphcache.Graph, v vocab, id []byte, row Row) error }`. `Summaries { rows map[string]map[string]Row; inputs … }`. `ByIDs` (store true, no recorder) and `RowsForSearch` (store false, a recorder) run `read` per wanted kind. `PictureImageFileIDs` walks kinds in `PrimaryKinds()` order. `NewSummaries` fills the person, event and place maps |
 | `core/database/searchindex` | `matcherByKind map[string]func(id []byte, v handleValues, s conclusionsummaries.Summaries) (title string, secondary, alts []string)` |
 | `core/search` | `locationFor` per D-8 |
 

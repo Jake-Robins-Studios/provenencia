@@ -1,8 +1,8 @@
 import Foundation
 import Observation
 
-/// The sidebar's Research badges: Sources and the unmerged Person, Event and
-/// Place handles. Owned by `WorkspaceView`; a write whose `WriteEffects.lists`
+/// The sidebar's Research badges: Sources and the unmerged handles of each
+/// primary kind. Owned by `WorkspaceView`; a write whose `WriteEffects.lists`
 /// has `counts` recounts through `refreshAll`. Configure rows draw no badge.
 @MainActor
 @Observable
@@ -10,10 +10,10 @@ final class CatalogCounts {
     /// Absent until a refresh succeeds for that section —
     /// the sidebar treats absence as "no badge" rather than `0`.
     private(set) var sources: Int?
-    /// Unmerged Person, Event, and Place handles.
-    private(set) var persons: Int?
-    private(set) var events: Int?
-    private(set) var places: Int?
+    /// Unmerged handles of each primary kind, by the section that lists them.
+    /// Empty until a refresh succeeds; a section the engine does not send stays
+    /// absent.
+    private(set) var conclusions: [WorkspaceSection: Int] = [:]
 
     private let projectDir: String
     private let store: any GenealogyStore
@@ -33,13 +33,7 @@ final class CatalogCounts {
 
     /// Sidebar badge for a nav destination.
     func badge(for section: WorkspaceSection) -> Int? {
-        switch section {
-        case .sources: sources
-        case .persons: persons
-        case .events: events
-        case .places: places
-        default: nil
-        }
+        section == .sources ? sources : conclusions[section]
     }
 
     /// Full badge refresh via `GetWorkspaceNavCounts`. Safe to overlap with
@@ -61,9 +55,7 @@ final class CatalogCounts {
                 switch result {
                 case .success(let nav):
                     sources = nav.sources
-                    persons = nav.persons
-                    events = nav.events
-                    places = nav.places
+                    conclusions = nav.conclusions
                 case .failure(let error):
                     failureToastID = toasts.add(
                         tone: .danger,

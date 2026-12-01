@@ -1,6 +1,8 @@
 package handlers
 
 import (
+	"maps"
+	"slices"
 	"strings"
 	"testing"
 
@@ -30,6 +32,7 @@ import (
 	"github.com/Jake-Robins-Studios/provenencia/core/propertymeta"
 	"github.com/Jake-Robins-Studios/provenencia/core/valuecompare"
 	"github.com/Jake-Robins-Studios/provenencia/core/vocabkey"
+	"github.com/Jake-Robins-Studios/provenencia/core/vocabkey/vocabkeytest"
 	"github.com/Jake-Robins-Studios/provenencia/core/writes"
 	"github.com/google/uuid"
 	"google.golang.org/protobuf/proto"
@@ -465,8 +468,8 @@ func TestWorkspaceNavCountsConclusionHandles(t *testing.T) {
 	if err := proto.Unmarshal(out, &resp); err != nil {
 		t.Fatal(err)
 	}
-	if resp.GetPersons() != 1 || resp.GetEvents() != 1 || resp.GetPlaces() != 2 {
-		t.Fatalf("persons %d events %d places %d", resp.GetPersons(), resp.GetEvents(), resp.GetPlaces())
+	if want := conclusionCounts(1, 1, 2); !slices.EqualFunc(resp.GetConclusions(), want, func(a, b *engine.ConclusionCount) bool { return proto.Equal(a, b) }) {
+		t.Fatalf("conclusions %v, want %v", resp.GetConclusions(), want)
 	}
 }
 
@@ -749,5 +752,34 @@ func TestEventDatingProto(t *testing.T) {
 	as := eventDatingProto(valuecompare.DatingOf(nil, nil, nil, []datevalue.Value{*ymd(1990, 1, 10), *ymd(2015, 2, 10)}))
 	if as.GetLow().GetStartYear() != 1990 || as.GetHigh().GetStartYear() != 2015 || !as.GetOpenLow() || !as.GetOpenHigh() {
 		t.Fatalf("as-of dating %v", as)
+	}
+}
+
+// TestSummaryByKindIsBuilt holds summaryByKind to the primary kinds that have a
+// wire layer.
+func TestSummaryByKindIsBuilt(t *testing.T) {
+	got := slices.Sorted(maps.Keys(summaryByKind))
+	want := slices.Sorted(slices.Values(vocabkeytest.Built(vocabkeytest.LayerWire)))
+	if !slices.Equal(got, want) {
+		t.Fatalf("summaryByKind kinds = %v, want Built(LayerWire) = %v", got, want)
+	}
+	for kind, entry := range summaryByKind {
+		if entry.wire == nil {
+			t.Errorf("summaryByKind[%q] has no wire", kind)
+		}
+	}
+}
+
+func TestConclusionSummaryProtoMisses(t *testing.T) {
+	id := mustUUIDBytes(t)
+	place := conclusionsummaries.PlaceSummary{Entity: canonicalentities.Entity{ID: id}}
+	s := conclusionsummaries.NewSummaries(nil, nil, []conclusionsummaries.PlaceSummary{place})
+	if got := conclusionSummaryProto(s, vocabkey.Place, id, nil); got.GetPlace() == nil {
+		t.Fatalf("a place id asked as place = %v, want the place", got)
+	}
+	for _, kind := range []string{vocabkey.BridgeParticipation, vocabkey.Person} {
+		if got := conclusionSummaryProto(s, kind, id, nil); got != nil {
+			t.Errorf("a place id asked as %q = %v, want nil", kind, got)
+		}
 	}
 }

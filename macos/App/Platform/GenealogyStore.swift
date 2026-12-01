@@ -1755,10 +1755,10 @@ struct CatalogDateValueInput: Sendable, Equatable {
 /// Aggregate workspace chrome counts from one catalog open.
 struct WorkspaceNavCounts: Sendable, Equatable {
     var sources: Int
-    /// Unmerged Person, Event, and Place handles.
-    var persons: Int = 0
-    var events: Int = 0
-    var places: Int = 0
+    /// Unmerged handles of each primary kind, by the sidebar section that lists
+    /// them. A section the engine does not send, or this app does not know, is
+    /// absent.
+    var conclusions: [WorkspaceSection: Int] = [:]
 }
 
 protocol GenealogyStore: Sendable {

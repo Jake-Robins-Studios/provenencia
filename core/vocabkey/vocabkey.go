@@ -205,11 +205,7 @@ func PrimaryKinds() []string {
 // IsPrimaryKind reports whether kind is a primary kind. Use it for keys whose
 // origin is already known to be provenencia.
 func IsPrimaryKind(kind string) bool {
-	switch kind {
-	case Person, Event, Place:
-		return true
-	}
-	return false
+	return slices.Contains(PrimaryKinds(), kind)
 }
 
 // IsPrimaryType reports whether a catalog type row is a primary kind.
