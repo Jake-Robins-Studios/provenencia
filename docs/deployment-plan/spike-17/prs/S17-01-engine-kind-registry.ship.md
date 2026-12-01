@@ -71,7 +71,7 @@ Nits (logged): `CON-6 · S17-01 plan D-6 · still said row.Kind()` — fixed by 
 Merged `origin/main` (S18-01 planning docs, `4846f334f`) at `2b1208283`. Gate PASS.
 
 ## Result
-Gate PASS · CI <pending> · open: none · follow-ups: none · to user: —
+Gate PASS · CI green · open: none · follow-ups: none · to user: —
 
 ## Cost
 Plan: 4,334 words (check-plan-docs info line).
