@@ -256,7 +256,7 @@ These are the calls for this spike. PR plans treat them as binding.
 | S18-35 | The highlighted option is spoken in Find and combo boxes | 10 | Swift kit: the shared popup list speaks the highlighted row, its position and the result count; a remote combo box highlights its first hit when results arrive | — | — | — | Scoped |
 | S18-36 | An invalid field says so | 10 | Swift kit: a text control in a `PVField` exposes its error to VoiceOver and shows a mark that is not colour | S18-D2 | S18-D2, S18-34 | — | Scoped |
 | S18-37 | A board and its citation fill built-ins from one place | 11 | Go: one `sourcemetadata` helper fills the built-ins for boards and renders; a Citation's owners come from `catalogmodel` | — | — | — | Scoped |
-| S18-38 | The fake seeds what Go composes | 11 | Swift tests: `FakeStore`'s name reconciliation, record counts, list order and composed move effects go; tests seed values or read a Go-written fixture; one seeded read and the typed not-found code | — | S17-02, S17-16 | — | Scoped |
+| S18-38 | The fake seeds what Go composes | 11 | Swift tests: `FakeStore`'s name reconciliation, title choice (S17-16), record counts, list order and composed move effects go; tests seed values or read a Go-written fixture; one seeded read and the typed not-found code | — | S17-02, S17-16 | — | Scoped |
 | S18-39 | One scripting hook for the fake | 11 | Preparatory, Swift tests: an error, hold and call hook keyed by `CoreMethod`; `add-swift-test` names it | — | — | — | Scoped |
 | S18-99 | Spike close / docs | — | The ship logs' follow-ups triaged, [`archive-docs`](../../../.agents/skills/archive-docs/SKILL.md) | — | all | — | Scoped |
 
