@@ -41,7 +41,7 @@ Add one more armed state beside the existing tools: **the armed Citation**. It i
 - **It collapses.** Expanded, each Citation shows its label, its ref (`CIT-…`) and the start of its transcription. Collapsed, the list is still there, in a condensed button shape that takes less room. Either way, every Citation can be clicked.
 - **One Citation is highlighted: the armed one.** Clicking a Citation moves the highlight. Nothing else happens; there is no dialog and no navigation.
 - **An Add button** opens the simplified composer to make a new Citation ([section 6](#6-what-the-composer-keeps-and-what-goes)). Save brings the researcher back to the graph, with the new Citation in the list, highlighted and ready to use.
-- **A context menu on each Citation:** Edit (opens the composer on that Citation), Hide and Delete (with its Impact). **Double-click** also opens it in the composer.
+- **Edit and Delete live in a context menu,** so the sidebar carries no Edit or Delete buttons. Right-click a Citation for Edit (opens the composer on that Citation) and Delete (with its Impact). **Double-click** also opens it in the composer.
 - **When there is only one Citation, it is armed automatically.** In the common case the researcher never touches the list.
 - **When there are none,** the sidebar shows only Add. Add property on a card says a Citation is needed first, and points at Add.
 - **Arming is sticky** for the graph's visit and is remembered on Back, like other workspace state (`WorkspaceRevisit`). Coming back from the composer's Save arms the Citation just made.
@@ -148,9 +148,8 @@ One check: the composer's authoring path may depend on composer-only model state
 6. **Census-scale graphs.** With many cards and one Citation, does arming still read well, or does the researcher want "only cards on this Citation"?
 7. **Keyboard between cards.** After the last row on one Subject, is there a key that moves to the next card (reading order, or the next card by position)?
 8. **VoiceOver.** The live card has to read as a form, and the painted cards as buttons, and the swap between the two must be clear when announced.
-9. **What Hide means.** In the sidebar's context menu: hide the Citation from the sidebar only (a long list of old Citations), or also hide its rows on the cards? Is the hiding remembered, and where (per graph, per researcher)? A hidden Citation needs a way back, such as "Show hidden".
-10. **A description on a Citation.** The user listed label and description for the composer form. Citations have a `label`, a `transcription` and a `transcription_note`, but no `description` column (`citations`, [`interpretation-layer-data-model.md`](../interpretation-layer-data-model.md) §3). Is the label enough, or is this a schema change? Researcher commentary already goes in `citation_notes`.
-11. **Sidebar order.** By creation, by place in the Artifact (page, then region), or reorderable?
+9. **A description on a Citation.** The user listed label and description for the composer form. Citations have a `label`, a `transcription` and a `transcription_note`, but no `description` column (`citations`, [`interpretation-layer-data-model.md`](../interpretation-layer-data-model.md) §3). Is the label enough, or is this a schema change? Researcher commentary already goes in `citation_notes`.
+10. **Sidebar order.** By creation, by place in the Artifact (page, then region), or reorderable?
 
 ## Possible order of work
 
@@ -165,6 +164,6 @@ A rough cut for when this is pulled into a spike. It is not a PR map.
 7. The docked viewer of the armed Citation.
 8. Connect writing straight onto the armed Citation, with the term picked inline.
 9. Shrinking the composer to the Citation editor, with Add and Save going to and from the sidebar, and removing the observations column, the authoring dialog and the `addProperty` / `connect` entries.
-10. Then reconsider the structure shortcuts on top of the armed Citation.
+9. Then reconsider the structure shortcuts on top of the armed Citation.
 
 Steps 5, 6 and 8 build cards from the step 1 brief and need no card brief of their own. Besides the card brief, the reduced composer needs a brief. The Citations sidebar needs one too, with the viewer of the armed Citation in it if the two become one.
