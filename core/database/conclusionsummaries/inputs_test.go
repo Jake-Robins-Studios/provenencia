@@ -253,7 +253,7 @@ func TestInputsCapCountsNothing(t *testing.T) {
 	defer conclusionsummaries.SetInputKeyCapForTest(20)()
 	capped, err := conclusionsummaries.RowsForSearch(graphcache.Over(db), w)
 	must(t, err)
-	for _, id := range append(append([][]byte(nil), eventIDs...), w.Places...) {
+	for _, id := range append(append([][]byte(nil), eventIDs...), w.IDs(vocabkey.Place)...) {
 		if got := capped.Inputs(id); len(got) != 0 {
 			t.Errorf("row %x has %d inputs over the cap, want none", id, len(got))
 		}

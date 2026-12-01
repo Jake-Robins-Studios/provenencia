@@ -15,8 +15,8 @@ import (
 	"github.com/Jake-Robins-Studios/provenencia/core/vocabkey"
 )
 
-// Kinds are the handle kinds that have summary rows.
-var Kinds = []string{vocabkey.Person, vocabkey.Event, vocabkey.Place}
+// Kinds are the handle kinds that have summary rows: the primary kinds.
+var Kinds = vocabkey.PrimaryKinds()
 
 // HandleIDs returns the ids of every unmerged canonical entity of a subject
 // type key, in id order.
@@ -43,10 +43,14 @@ func HandleIDs(t testing.TB, q database.Querier, kind string) [][]byte {
 	return out
 }
 
-func want(kind string, ids [][]byte) conclusionsummaries.Want {
+// Want builds a Want from ids by kind. An id of a kind with no summary reader,
+// or not 16 bytes, is dropped, as Want.Add drops it.
+func Want(byKind map[string][][]byte) conclusionsummaries.Want {
 	var w conclusionsummaries.Want
-	for _, id := range ids {
-		w.Add(kind, id)
+	for _, kind := range vocabkey.PrimaryKinds() {
+		for _, id := range byKind[kind] {
+			w.Add(kind, id)
+		}
 	}
 	return w
 }
@@ -79,7 +83,7 @@ func newIsolator(t testing.TB, q database.Querier) *isolator {
 func (iso *isolator) row(kind string, id []byte) []graphcache.InputKey {
 	iso.t.Helper()
 	iso.id, iso.seen = id, nil
-	if _, err := conclusionsummaries.RowsForSearch(iso.g, want(kind, [][]byte{id})); err != nil {
+	if _, err := conclusionsummaries.RowsForSearch(iso.g, Want(map[string][][]byte{kind: {id}})); err != nil {
 		iso.t.Fatal(err)
 	}
 	return graphcache.UniqueInputKeys(iso.seen)
@@ -105,13 +109,7 @@ func (s Stats) Median() int {
 // returns the summaries, whose Inputs the checks read.
 func Rows(t testing.TB, q database.Querier, ids map[string][][]byte) conclusionsummaries.Summaries {
 	t.Helper()
-	var w conclusionsummaries.Want
-	for kind, list := range ids {
-		for _, id := range list {
-			w.Add(kind, id)
-		}
-	}
-	s, err := conclusionsummaries.RowsForSearch(graphcache.Over(q), w)
+	s, err := conclusionsummaries.RowsForSearch(graphcache.Over(q), Want(ids))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -154,7 +152,7 @@ func LargestBatch(t testing.TB, q database.Querier, ids map[string][][]byte, siz
 		list := ids[kind]
 		for start := 0; start < len(list); start += size {
 			chunk := list[start:min(start+size, len(list))]
-			rows, err := conclusionsummaries.RowsForSearch(graphcache.Over(q), want(kind, chunk))
+			rows, err := conclusionsummaries.RowsForSearch(graphcache.Over(q), Want(map[string][][]byte{kind: chunk}))
 			if err != nil {
 				t.Fatal(err)
 			}

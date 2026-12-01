@@ -478,10 +478,10 @@ func TestLargeSourceBudgets(t *testing.T) {
 		g := f.c.Graph()
 		db, err := f.c.DB()
 		must(t, err)
-		w := conclusionsummaries.Want{
-			Persons: conclusionsummariestest.HandleIDs(t, db, vocabkey.Person),
-			Events:  conclusionsummariestest.HandleIDs(t, db, vocabkey.Event),
-		}
+		w := conclusionsummariestest.Want(map[string][][]byte{
+			vocabkey.Person: conclusionsummariestest.HandleIDs(t, db, vocabkey.Person),
+			vocabkey.Event:  conclusionsummariestest.HandleIDs(t, db, vocabkey.Event),
+		})
 		_, err = conclusionsummaries.RowsForSearch(g, w)
 		must(t, err)
 		d := databasetest.Fastest(3, func() time.Duration {

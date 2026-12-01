@@ -720,7 +720,7 @@ func BenchmarkListPlaces(b *testing.B) {
 			b.ReportMetric(ms(list()), "warm-ms")
 			places := conclusionsummariestest.HandleIDs(b, db, vocabkey.Place)
 			b.ReportMetric(ms(databasetest.Since(func() {
-				_, err := conclusionsummaries.RowsForSearch(graphcache.Over(db), conclusionsummaries.Want{Places: places})
+				_, err := conclusionsummaries.RowsForSearch(graphcache.Over(db), conclusionsummariestest.Want(map[string][][]byte{vocabkey.Place: places}))
 				must(b, err)
 			})), "write-ms")
 		})
