@@ -13,7 +13,7 @@
 **Rules that bind:** `.cursor/rules/swift-tests.mdc`, `.cursor/rules/macos-client.mdc`
 **Context:** working rules "Board tooltips open from the keyboard", "A field's description is behind an ⓘ", "The Add field row explains its picked field", "Return on a suggestion moves to the next suggestion", "Return saves an inline value edit", "One metadata board" ([`../deployment-plan.md`](../deployment-plan.md#working-rules))
 **Planned:** 2026-12-01 against `main` @ `9f5160d`
-**Review:** [`S15-73-board-field-help-and-return.review.md`](S15-73-board-field-help-and-return.review.md)
+**Review:** [`S15-73-board-field-help-and-return.review.md`](S15-73-board-field-help-and-return.review.md) — round 1: maintainability Fits with changes, executability Ready with changes; two answers from the user (2026-12-01)
 
 ### Implementer — read this first
 
@@ -55,7 +55,7 @@ A researcher filling a board does not know what every field means, and types val
 | --- | --- | --- |
 | AC-2.1 | Suggestions Schedule, Repository (inherited), Line, Page; type "Population" in Schedule, Return | Schedule saves; focus is in Line's input |
 | AC-2.2 | In Page (the last), type "12", Return | Saves; no input takes focus |
-| AC-2.3 | Return on a value the engine refuses, or a failed write, or an empty input | Focus stays in the row; a refusal shows its error |
+| AC-2.3 | Return on a value the engine refuses, or a failed write, or an empty input | Focus stays in the row; a refusal shows its error; in a sheet, an empty input's Return does not confirm the sheet (user, 2026-12-01) |
 | AC-2.4 | Type in Schedule, click **Save** | Saves; focus does not move to Line |
 | AC-2.5 | Same on a draft board (Artifact sheet in add mode) | Same as AC-2.1 |
 | AC-2.6 | Type in a suggestion inside a sheet, Escape | Text clears; the sheet stays open |
@@ -66,7 +66,7 @@ A researcher filling a board does not know what every field means, and types val
 | --- | --- | --- |
 | AC-3.1 | Edit saved Provider "Ancestors" → "Ancestors.com", Return | Saves; the edit closes |
 | AC-3.2 | In the edit, ⌥Return | A line break is typed |
-| AC-3.3 | Return with the text unchanged; with the text emptied | Unchanged: the edit closes, nothing written. Empty: nothing |
+| AC-3.3 | Return with the text unchanged; with the text emptied | Both close the edit and write nothing; emptied puts the saved text back, as Cancel (the kit's inline-edit rule, user 2026-12-01) |
 | AC-3.4 | Inherited Repository's override edit, type, Return | The override saves |
 | AC-3.5 | The Source description area, Return | A newline, as today |
 
@@ -104,8 +104,12 @@ A researcher filling a board does not know what every field means, and types val
 | Focus enum | `macos/App/Features/MetadataBoard/MetadataBoardFocus.swift` | `.value`, `.valueMark`, `.addField`: enough, unchanged |
 | Chain hint | `macos/App/Features/MetadataBoard/MetadataBoardMarkKind+Board.swift` `CatalogMetadataEntry.boardChainHint` | One of the parts the new helper joins |
 | Model | `macos/App/Features/MetadataBoard/MetadataBoardModel.swift` `save(fieldID:) async` | Answers nothing; the private `write` answers `Bool`. No `saveSuggestion` |
-| Text area | `macos/App/DesignSystem/Components/TextArea/PVTextArea.swift` `PVTextArea`, `PVTextEditorInsetClearer`, `PVTextAreaTabRouter.textView(_:doCommandBy:)` | Completion session first, then Tab routing; `insertNewline:` goes to the wrapped delegate (a newline). No `onReturn` |
-| Help icon | `macos/App/DesignSystem/Components/HelpIcon/PVHelpIcon.swift` `PVHelpIcon(icon:label:help:cardEdge:)` | The kit ⓘ; used by `SourcePageMetadataView` (`.circleHelp`), unchanged here |
+| Text area | `macos/App/DesignSystem/Components/TextArea/PVTextArea.swift` `PVTextArea`, `PVTextEditorInsetClearer`, `PVTextEditorInsetView.setTabCallbacks`, `PVTextAreaTabRouting`, `PVTextAreaTabRouter.textView(_:doCommandBy:)` | Completion session first, then Tab routing; `insertNewline:` goes to the wrapped delegate (a newline). No `onReturn` |
+| Help icon | `macos/App/DesignSystem/Components/HelpIcon/PVHelpIcon.swift` `PVHelpIcon(icon:label:help:cardEdge:)` | The kit ⓘ; used by `SourcePageMetadataView` and `SourceFields`, unchanged here |
+| Inline edit | `macos/App/DesignSystem/Components/InlineEdit/PVInlineEdit.swift` `submitFromKeyboard` (private), `.pvSheetInnerEdit(isEditing)` | The kit's Return rule (Save, or Cancel when Save is disabled) reaches only a single-line editor's `.onSubmit`; a `PVTextArea` editor never submits. Its open edit already makes the sheet's default button give up Return |
+| Next row after a write | `MetadataBoardModel.rowOrder`, `focusFieldID(after:in:)` | The scan to share (D-3) |
+| Blank text | `macos/App/Features/Workspace/WorkspaceLocationLabels.swift` `String.trimmedNonEmpty` | The app's blank-text rule |
+| Fixture | `macos/ProvenenciaTests/CatalogFixtures.swift` `catalogMetadataField` | Hard-codes `description: ""` |
 | Field | `macos/App/Platform/GenealogyStore.swift` `CatalogMetadataField.description` | On every entry and in `host.fields` |
 | Tests | `macos/ProvenenciaTests/MetadataBoardModelTests.swift` (`TestMetadataBoardHost`, `saveFillsSuggestionThenReportsWrite`, `rereadRowsResetsDrafts` for a `MetadataDraftHost`); `PVTextAreaTests.swift` (`RouterFixture`, `routerMovesForTabAndForwardsEverythingElse`) | Patterns to copy |
 
@@ -115,17 +119,17 @@ A researcher filling a board does not know what every field means, and types val
 
 | ID | Decision | Why | Rejected |
 | --- | --- | --- | --- |
-| D-1 | `PVTextArea` takes `onReturn: (() -> Void)? = nil`, carried to `PVTextAreaTabRouter.onReturn`; `doCommandBy` calls it for `insertNewline:` only, after the completion session, and answers true. `insertNewlineIgnoringFieldEditor:` (⌥Return) still reaches the wrapped delegate | Working rule "Return saves an inline value edit"; the kit owns the key | A board-side key monitor |
-| D-2 | `MetadataBoardTextEditor` passes `onReturn` that calls `onSave(draft)` unless the trimmed draft is empty | The rule: Return does what Save does; an empty value does nothing | `PVInlineEdit`'s `submitFromKeyboard` (cancels on empty) |
-| D-3 | `save(fieldID:)` becomes `@discardableResult … -> Bool` (true only when a write stored it). `saveSuggestion(fieldID:) async -> String?` notes the `suggested` ids after `fieldID`, calls `save`, and on true answers the first noted id still in `suggested` with `inherited == nil` | The rule names the signature; noting before the write survives the row leaving | Answering from `rowOrder` after the write |
-| D-4 | The suggestion row takes `onReturn: (String) -> Void` beside `onSave`: `.onSubmit` calls it, the Save button calls `onSave`. The view's `onReturn` sets the draft, awaits `saveSuggestion`, and calls `moveFocus(.value(next))` when non-nil; nil moves nothing | Only Return moves focus (rule) | One closure with a flag |
-| D-5 | `MetadataBoardLabel` takes `help: String?` (the field's description) and `nameHidden: Bool`. It draws `PVHelpIcon(icon: .info, label: L10n.Sources.metadataFieldHelpLabel(field:), help:)` where the board puts it, and hides only the name from VoiceOver; callers drop their `.accessibilityHidden` on the label and pass `nameHidden` | One place draws every row's ⓘ; an ⓘ inside a hidden label is unreachable | An ⓘ per row view |
-| D-6 | A description is shown when its trimmed text is not empty: `CatalogMetadataField.boardHelp: String?` *(new)* answers it or nil. Every ⓘ and hint reads it | AC-1.2 | Checking `isEmpty` at each site |
-| D-7 | `MetadataBoardHint.joined(_ parts: String?...) -> String` *(new)* drops nil and empty parts and joins with a space. Order: description, chain hint, caption. Used by the suggestion input, `MetadataBoardTextEditor`'s text area and the Add row's value input. The inherited row's pencil keeps `metadataInheritedHint` alone | The rule's one hint helper; the pencil opens the input that speaks it | Hints joined at each call site |
-| D-8 | The Add row reads `MetadataBoardModel.addRowField: CatalogMetadataField?` *(new)*: the picked field from `host.fields`, nil before a pick. Its `boardHelp` drives the ⓘ and the value hint | Lookup in the model, testable | A lookup in the view |
-| D-9 | The ⓘ's place, the gap to the name and marks, and a wrapped name's flow come from the agreed board (§ 6 macOS); the icon, size and colour are `PVHelpIcon`'s own | Gated by S15-D40 | — |
+| D-1 | `PVTextArea` takes `onReturn: (@MainActor () -> Void)? = nil`, carried with the Tab claims through `setTabCallbacks`, renamed `setKeyCallbacks(onTab:onBacktab:onReturn:)`, to `PVTextAreaTabRouter.onReturn`. The selector rule is `PVTextAreaTabRouting.returnsToCaller(_:)` *(new)*: true for `insertNewline:` only. `doCommandBy` asks the completion session first, then calls `onReturn` and answers true; ⌥Return (`insertNewlineIgnoringFieldEditor:`) still reaches the wrapped delegate. The router's doc comment says so | Working rule "Return saves an inline value edit"; key rules stay pure beside `movesFocus` | A board-side key monitor |
+| D-2 | `PVInlineEdit`'s keyboard rule moves into `PVInlineEditKeyboard.submit(isSaving:saveDisabled:save:cancel:)` *(new, internal static)*, which `submitFromKeyboard` calls. `MetadataBoardTextEditor` passes `onReturn` that calls it with its own `isSaving`, `saveDisabled`, Save and Cancel closures | One Return rule for every inline edit; empty Return closes as Cancel (user, 2026-12-01) | A board rule that ignores an empty Return |
+| D-3 | `save(fieldID:)` becomes `@discardableResult … -> Bool` (true only when a write stored it). `saveSuggestion(fieldID:) async -> String?` notes `rowOrder`, calls `save`, and on true answers the first id after `fieldID` in the noted order that is in `suggested` with `inherited == nil`; nil otherwise, also when `fieldID` is no suggestion. The scan is a private `firstFieldID(after:in:where:)` *(new)* that `focusFieldID(after:in:)` also calls for its "row after" step | The map rule's signature; one "noted order, first still present" scan | A second scan in `saveSuggestion` |
+| D-4 | The suggestion row takes `onReturn: (String) -> Void` beside `onSave`: `.onSubmit` calls it, the Save button calls `onSave`. The view's `onReturn` sets the draft, awaits `saveSuggestion`, and calls `moveFocus(.value(next))` when non-nil. The row raises `.pvSheetTakesReturn(valueFocus.isActive())` beside its inner-edit signal, so an empty focused input never confirms a sheet | Only Return moves focus (rule); a focused suggestion takes Return (user, 2026-12-01) | One closure with a flag; Return reaching Confirm |
+| D-5 | `MetadataBoardLabel` takes `field: CatalogMetadataField` in place of `text:`, `nameHidden: Bool = false` and `helpIdentifier: String` (the caller's `<prefix>.<fieldID>.help`). It draws `field.label` and, when `field.boardHelp` is non-nil, `PVHelpIcon(icon: .info, label: L10n.Sources.metadataFieldHelpLabel(field:), help:)` with that identifier; it hides only the name. `savedRow` passes `nameHidden: entry.mark != nil`; the suggestion and inherited rows pass `true`; each drops its own `.accessibilityHidden` on the label | One place draws every row's ⓘ; an ⓘ inside a hidden label is unreachable | `text:` plus `help:`; an ⓘ per row view |
+| D-6 | `CatalogMetadataField.boardHelp: String?` *(new)* is `description.trimmedNonEmpty` | AC-1.2; the app's blank-text rule | A new trim check |
+| D-7 | `CatalogMetadataEntry.boardInputHint(caption: String?) -> String` *(new)*, beside `boardChainHint`, joins `field.boardHelp`, `boardChainHint` and `caption` with a space, skipping nil. The suggestion input and `MetadataBoardTextEditor`'s area speak it; the Add row's value input speaks `addRowField?.boardHelp ?? ""`; the inherited row's pencil keeps `metadataInheritedHint` alone | The rule's one hint helper with its order fixed; the pencil opens the input that speaks it | A free-form joiner each caller orders |
+| D-8 | The Add row reads `MetadataBoardModel.addRowField: CatalogMetadataField?` *(new)*: the picked field from `host.fields`, nil before a pick or for an id not there. Its ⓘ is the same `PVHelpIcon` with identifier `<prefix>.addRow.help` | Lookup in the model, testable | A lookup in the view |
+| D-9 | The ⓘ's place, the gap to the name and marks, a wrapped name's flow, and the Add row ⓘ's `cardEdge` come from the agreed board (§ 6 macOS); the icon, size and colour are `PVHelpIcon`'s own | Gated by S15-D40 | — |
 
-**Rules this plan bends.** None. Rule "The field picker shows each field's description" is replaced by "The Add field row explains its picked field" in the map (user, 2026-12-01), before this plan.
+**Rules this plan bends.** None. The map's rules were changed before this plan (user, 2026-12-01): "The Add field row explains its picked field" replaces the picker's descriptions; "Return saves an inline value edit" follows the kit's empty-Return rule; "Return on a suggestion moves to the next suggestion" says a focused suggestion takes Return.
 
 ## 6. Design
 
@@ -133,30 +137,32 @@ A researcher filling a board does not know what every field means, and types val
 
 | New *(this PR adds)* | Kind | Closest existing | Why not reuse or extend it |
 | --- | --- | --- | --- |
-| `PVTextArea(onReturn:)`, `PVTextAreaTabRouter.onReturn` *(new)* | parameter | `onTab` / `onBacktab` on the same router | Extends it, same path |
-| `MetadataBoardModel.saveSuggestion(fieldID:)` *(new)* | func | `focusFieldID(after:in:)` | That one picks a "⋯" after any write, any row kind; this answers an input, after a save, skipping inherited rows |
+| `PVTextArea(onReturn:)`, `PVTextAreaTabRouter.onReturn`, `PVTextAreaTabRouting.returnsToCaller` *(new)* | parameter, func | `onTab` / `onBacktab`, `movesFocus` | Extends them, same path |
+| `PVInlineEditKeyboard.submit` *(new)* | func | `PVInlineEdit.submitFromKeyboard` (private) | The same rule, made callable |
+| `MetadataBoardModel.saveSuggestion(fieldID:)`, `firstFieldID(after:in:where:)` *(new)* | func | `focusFieldID(after:in:)` | Shares its scan |
 | `MetadataBoardModel.addRowField` *(new)* | property | `fieldComboOptions` | Reads the same `host.fields` |
-| `CatalogMetadataField.boardHelp` *(new)* | property | `CatalogMetadataEntry.boardChainHint` | Sits beside it in `MetadataBoardMarkKind+Board.swift` |
-| `MetadataBoardHint` *(new)* | enum, in `MetadataBoardMarkKind+Board.swift` | — (searched `joined(separator: " ")` in MetadataBoard: one inline site, the one it replaces) | — |
-| `MetadataBoardLabel(help:nameHidden:)` *(new params)* | view params | `MetadataBoardLabel(listBelow:)` | Extends it |
+| `CatalogMetadataField.boardHelp`, `CatalogMetadataEntry.boardInputHint(caption:)` *(new)* | property, func | `CatalogMetadataEntry.boardChainHint`, `String.trimmedNonEmpty` | Beside the first, built on the second |
+| `MetadataBoardLabel(field:nameHidden:helpIdentifier:)` | view params | `MetadataBoardLabel(text:…)` | Extends it |
 | `L10n.Sources.metadataFieldHelpLabel(field:)` *(new)* | key | `L10n.Sources.metadataHelpLabel` ("About metadata") | That one names no field |
-| T-1 – T-8 | tests | `MetadataBoardModelTests`, `PVTextAreaTests` | Added to them |
+| `catalogMetadataField(…, description:)` | test fixture param | itself | Defaults to `""` |
 
 **Builds on.** `PVHelpIcon` (rule "Board tooltips open from the keyboard"); the board's `MetadataBoardFocus` and `moveFocus` (S15-41); `PVTextAreaTabRouter`.
-**Deletes.** The suggestion row's inline hint join (replaced by `MetadataBoardHint.joined`); the label callers' `.accessibilityHidden` modifiers (moved into `nameHidden`); `MetadataBoardTextEditor`'s "Return is a newline" comment.
-**Next adds.** Any other row control that needs a sentence of help passes it through `MetadataBoardHint`; another text area that saves on Return passes `onReturn`.
+**Deletes.** The suggestion row's inline hint join (replaced by `boardInputHint`); the label callers' `.accessibilityHidden` modifiers (moved into `nameHidden`); `MetadataBoardLabel`'s `text:`; `focusFieldID`'s own forward scan (now `firstFieldID`); `MetadataBoardTextEditor`'s "Return is a newline" comment; `PVInlineEdit.editingBody`'s "A multiline editor inserts a newline and does not submit" comment (it now names `onReturn`).
+**Next adds.** Another row control's hint reads `boardInputHint`; another inline edit on a `PVTextArea` (the Source title) passes `onReturn` with `PVInlineEditKeyboard.submit`; another focus-after-write case passes a predicate to `firstFieldID`.
 
 ### Reach
 
 | New path or state | Destination | Checked |
 | --- | --- | --- |
 | Focus put into the next suggestion's input from code | `MetadataBoardSuggestionRow` | Its inner-edit signal reads `valueFocus.isActive()`, so Escape in a sheet still clears text first (AC-2.6) |
-| Return saving an inline edit | `MetadataBoardModel.save` | The same call as Save; while saving the area is disabled |
+| Return saving an inline edit | `PVInlineEditKeyboard.submit` → `MetadataBoardModel.save` | The same call as Save; while saving the area is disabled; the open edit already raises `.pvSheetInnerEdit`, so a sheet's default button gives up Return |
+| A focused, empty suggestion input in a sheet | the sheet's default button | D-4 raises `.pvSheetTakesReturn`: Return does nothing there |
+| The Add row's ⓘ | the Add row's Tab path | A new Tab stop between the picker and the value input once a described field is picked (rule "Board tooltips open from the keyboard") |
 | A Tab stop per described row | the board's Tab path | Rule "Board tooltips open from the keyboard"; up to about 34 rows on a census board |
 
 ### Scale
 
-At the map's Scale (30 suggestions, 69 seeded fields plus the researcher's): one write per Return, as today; `saveSuggestion` scans at most 30 ids; `addRowField` one linear lookup per draw of the Add row.
+At the map's Scale (30 suggestions, 72 seeded fields plus the researcher's): one write per Return, as today; `saveSuggestion` scans at most 30 ids; `addRowField` one linear lookup per draw of the Add row.
 
 ### Edges
 
@@ -199,23 +205,23 @@ L10n key *(new)*: `L10n.Sources.metadataFieldHelpLabel(field:)` = "About %@" (`s
 
 **STEP-1 — `PVTextArea` takes `onReturn`**
 Files: `PVTextArea.swift`, `PVTextAreaTests.swift`. Skill: `add-ui-component`, `add-swift-test`.
-Do: D-1. Add T-1, T-2.
+Do: D-1. Add T-1.
 Check: `xcodebuild test -project macos/Provenencia.xcodeproj -scheme Provenencia -destination 'platform=macOS' -only-testing:ProvenenciaTests/PVTextAreaTests` passes.
 
 **STEP-2 — Return saves an inline edit**
-Files: `MetadataBoardView.swift` (`MetadataBoardTextEditor`).
-Do: D-2; replace the doc comment's last sentence with "Return saves, ⌥Return types a line break."
-Check: builds; AC-3.1 – AC-3.4 in the app.
+Files: `PVInlineEdit.swift`, `MetadataBoardView.swift` (`MetadataBoardTextEditor`), `PVInlineEditKeyboardTests.swift` *(new)*.
+Do: D-2; the editor's doc comment's last sentence becomes "Return saves as Save does, or closes as Cancel when Save is disabled; ⌥Return types a line break." Add T-2.
+Check: the STEP-1 command with `-only-testing:ProvenenciaTests/PVInlineEditKeyboardTests` passes; AC-3.1 – AC-3.4 in the app.
 
 **STEP-3 — The model answers the next suggestion**
-Files: `MetadataBoardModel.swift`, `MetadataBoardModelTests.swift`.
+Files: `MetadataBoardModel.swift`, `MetadataBoardModelTests.swift`, `CatalogFixtures.swift` (`description:` parameter).
 Do: D-3. Add T-3 – T-6.
 Check: the same command with `-only-testing:ProvenenciaTests/MetadataBoardModelTests` passes.
 
 **STEP-4 — Return moves to the next suggestion**
 Files: `MetadataBoardView.swift` (`MetadataBoardView`, `MetadataBoardSuggestionRow`).
 Do: D-4.
-Check: AC-2.1 – AC-2.6 in the app.
+Check: AC-2.1 – AC-2.6 in the app (the view wiring has no unit seam; the manual check is its evidence).
 
 **STEP-5 — One hint helper**
 Files: `MetadataBoardMarkKind+Board.swift`, `MetadataBoardView.swift`, `MetadataBoardModelTests.swift`.
@@ -229,12 +235,12 @@ Check: AC-1.1 – AC-1.3 at Regular and Wide on every board.
 
 **STEP-7 — The Add row explains its picked field**
 Files: `MetadataBoardModel.swift`, `MetadataBoardView.swift` (`MetadataBoardAddRowView`), `MetadataBoardModelTests.swift`.
-Do: D-8; the ⓘ per the board; the value input's hint is `MetadataBoardHint.joined(addRowField?.boardHelp)`. Add T-8.
+Do: D-8; the ⓘ per the board; the value input's hint per D-7. Add T-8.
 Check: tests pass; AC-1.5.
 
 **STEP-8 — Guidance**
-Files: `.agents/skills/add-ui-component/SKILL.md`, `macos/App/DesignSystem/README.md`.
-Do: README TextArea row gains "`onReturn:` takes Return for the caller (default off, a newline); ⌥Return still types a line break; an open completion list takes Return first". In the skill, after the inner-edit paragraph, add: "A list whose Return moves to the next row holds one `FocusState` keyed by row, and its model answers the next row after the write succeeds (`MetadataBoardModel.saveSuggestion`)."
+Files: `.agents/skills/add-ui-component/SKILL.md`, `macos/App/DesignSystem/README.md`, `PVInlineEdit.swift` (the `editingBody` comment).
+Do: README TextArea row gains "`onReturn:` takes Return for the caller (default off, a newline); ⌥Return still types a line break; an open completion list takes Return first". In the skill, after the inner-edit paragraph, add: "A list whose Return moves to the next row holds one `FocusState` keyed by row, and its model answers the next row after the write succeeds, from the order the view noted before it (`MetadataBoardModel.firstFieldID`, used by `saveSuggestion` and `focusFieldID`)." README InlineEdit row: "a `PVTextArea` editor submits through `onReturn` with `PVInlineEditKeyboard.submit`".
 Check: `python3 scripts/check-guidance-names.py` passes.
 
 **STEP-9 — Docs**
@@ -248,14 +254,14 @@ Commits: one per behavior. The subject is one full imperative sentence that says
 
 | ID | Layer | File · test | Case: input → expected | Covers |
 | --- | --- | --- | --- | --- |
-| T-1 | Swift | `PVTextAreaTests` `returnCallsOnReturnWhenSet` *(new)* | `onReturn` set; send `insertNewline:` → true, called once, spy saw nothing; send `insertNewlineIgnoringFieldEditor:` → false, forwarded | D-1, AC-3.2 |
-| T-2 | Swift | `PVTextAreaTests` `routerMovesForTabAndForwardsEverythingElse` (kept) | No `onReturn` → `insertNewline:` forwarded | AC-3.5 |
+| T-1 | Swift | `PVTextAreaTests` `returnCallsOnReturnWhenSet` *(new)* | `onReturn` set; send `insertNewline:` → true, called once, spy saw nothing; `insertNewlineIgnoringFieldEditor:` → false, forwarded. Without `onReturn`, `routerMovesForTabAndForwardsEverythingElse` still forwards `insertNewline:` | D-1, AC-3.2, AC-3.5 |
+| T-2 | Swift | `PVInlineEditKeyboardTests` `returnSavesOrCancels` *(new)* | Save enabled → save; disabled → cancel; saving → neither | D-2, AC-3.1, AC-3.3 |
 | T-3 | Swift | `MetadataBoardModelTests` `saveSuggestionAnswersTheNextSuggestion` *(new)* | Suggestions a, b (inherited), c, d; save a → "c" | D-3, AC-2.1 |
-| T-4 | Swift | `… saveSuggestionAnswersNilAfterTheLast` *(new)* | Save d → nil, the write happened | AC-2.2 |
+| T-4 | Swift | `… saveSuggestionAnswersNilAfterTheLast` *(new)* | Save d → nil, the write happened; a saved row's id → nil, its save still runs | AC-2.2, D-3 |
 | T-5 | Swift | `… saveSuggestionAnswersNilWhenNothingSaved` *(new)* | Refusal (error on the row), `boom` failure, empty draft, write held in flight → nil each | AC-2.3 |
-| T-6 | Swift | `… saveSuggestionOnADraftBoardSkipsARowThatLeft` *(new)* | `MetadataDraftHost` as `rereadRowsResetsDrafts` builds it; a, c, d; reply drops c → "d" | AC-2.5, D-3 |
-| T-7 | Swift | `… boardHintJoinsDescriptionChainAndCaption` *(new)* | ("Desc", nil, "Supplied when saved") → "Desc Supplied when saved"; description "  " → `boardHelp` nil; all nil → "" | D-6, D-7, AC-1.2, AC-1.4 |
-| T-8 | Swift | `… addRowFieldIsThePickedField` *(new)* | No pick → nil; pick "f-jur" → that field; unknown id → nil | D-8, AC-1.5 |
+| T-6 | Swift | `… saveSuggestionOnADraftBoardSkipsARowThatLeft` *(new)* | `MetadataDraftHost` as `rereadRowsResetsDrafts` builds it; a, c, d, e; the reply saves c and drops d → "e" | AC-2.5, D-3 |
+| T-7 | Swift | `… boardInputHintJoinsDescriptionChainAndCaption` *(new)* | Field description " Desc " with caption "Supplied when saved" → "Desc Supplied when saved"; description "  " → `boardHelp` nil and hint ""; `focusFieldID` cases in `focusFollowsARowOffTheBoard` still pass | D-6, D-7, AC-1.2, AC-1.4 |
+| T-8 | Swift | `… addRowFieldIsThePickedField` *(new)* | No pick → nil; pick "f-jur" (in `host.fields`) → that field; an id not in `host.fields` → nil | D-8, AC-1.5 |
 
 Must stay green: everything `scripts/check-pr.sh` runs; most at risk: `MetadataBoardModelTests`, `PVTextAreaTests`, `PVTextAreaCompletionTests`.
 
@@ -293,12 +299,14 @@ Must stay green: everything `scripts/check-pr.sh` runs; most at risk: `MetadataB
 | --- | --- |
 | S15-51 (Planned) edits `savedRow`'s handle | Whichever lands second rebases |
 | `.onSubmit` fires on the Save button's own Return path | D-4 splits the closures |
+| The implementer works on Linux | Every Xcode and in-app check needs a Mac; `check-pr.sh` runs the Xcode tests only there |
 
 **Stop and report if:**
 
 - `PVHelpIcon` cannot sit where the agreed board draws it without a change to `PVHelpIcon` (Out).
 - `doCommandBy` never sees `insertNewline:` from the board's `TextEditor`, so Return cannot be caught there.
 - A `MetadataDraftHost` built as in `rereadRowsResetsDrafts` cannot answer a `set` in a test.
+- With `.pvSheetTakesReturn` raised, Return in a focused suggestion still reaches the sheet's default button.
 - The board's frames draw a description as text on the page or change the picker's list.
 
 ## 12. Open questions
