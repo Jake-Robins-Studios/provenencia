@@ -28,6 +28,7 @@ Authoritative behavior: [`docs/deployment-plan/archive/spike-3/omnibar-search.md
 - [ ] FTS projector in core/database/searchindex (Upsert/Delete/Rebuild; unicode61 **and** trigram indexes)
 - [ ] A `fieldValuesForKind` case (`core/search/fts.go`) mapping the document's columns onto every registry field the kind declares.
 - [ ] Write-path reproject on domain mutators (same tx when practical)
+- [ ] A handle kind's match text is a `matcherByKind` entry (`core/database/searchindex/handles.go`); its location comes from `workspacelocation.sectionByKind`, which `locationFor` reads. `TestMatcherByKindIsBuilt` and `TestHandleKindsArePrimaryKinds` hold both to `vocabkeytest.Built(vocabkeytest.LayerSearch)`.
 - [ ] A handle kind's composer records its inputs through `graphcache.InputScope` ([design](../../../docs/deployment-plan/archive/spike-14/summary-inputs.md)).
 - [ ] Tagged Source body rollup when contributing child text (`note:` / `metadata:` / `filename:`)
 - [ ] Swift `CatalogSearchKind` case (`TestSwiftVocabularyMatchesGo` fails without it); the compiler then asks for its `kindLabel` and `leadThumbnail`

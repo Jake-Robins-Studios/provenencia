@@ -137,6 +137,19 @@ When adding another seed domain’s create-time install, call it from
 open-time policy of its own. Mirror an existing domain (`subjectvocab` or
 `sourcecredibilitygrades`) rather than inventing a generic multi-domain framework.
 
+## Adding a primary kind
+
+A primary kind is a key in `vocabkey.PrimaryKinds`; `IsPrimaryKind` reads that list, so adding the key there is the one change that makes a kind primary. Each layer that varies by kind reads one table keyed by kind, never a `switch` on kind:
+
+| Layer (`vocabkeytest` name) | Table |
+| --- | --- |
+| `LayerLocation` | `workspacelocation.sectionByKind` (nav counts read it too) |
+| `LayerSummaries` | `conclusionsummaries.readerByKind` |
+| `LayerSearch` | `searchindex.matcherByKind`, and the `handle(…)` entry in `core/search` |
+| `LayerWire` | `handlers.summaryByKind`, with the `ConclusionSummary` `oneof` case |
+
+A kind may be primary before every layer is built for it: list the layers it lacks in `vocabkeytest.Unbuilt[kind]`. A layer with no entry for a kind leaves that kind out (no count, location, summary, search document or wire summary). The PR that builds a layer adds its table entry and removes the layer from `Unbuilt`. Each table has a guard test that compares its keys to `vocabkeytest.Built(layer)`, so a missing or extra entry fails and names the table.
+
 ## Future vocabulary domains
 
 Mirror Source / Subject types — do **not** build a generic multi-domain seed framework:
