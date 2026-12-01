@@ -230,8 +230,18 @@ struct PVButton: View {
 
     /// The button with the host's focus handle, Tab claim and Return rule; the
     /// button itself when it has no handle.
+    ///
+    /// With a handle the `Button` itself leaves the key loop and the handle's focusable wrapper is the
+    /// one stop, with or without Full Keyboard Access (a `Button` is a stop of its own with it, which
+    /// made two). The wrapper has the focus, so it takes Space too, as the `Button` would.
     private func focused(_ button: some View) -> AnyView {
-        button.pvFieldFocus(focus, returnAction: action)
+        guard focus != nil else { return AnyView(button) }
+        let stop = button.focusable(false).pvFieldFocus(focus, returnAction: action)
+        return AnyView(stop.onKeyPress(.space) {
+            guard !loading, focus?.isActive() == true else { return .ignored }
+            action()
+            return .handled
+        })
     }
 }
 
