@@ -63,6 +63,29 @@ S17-03 declares organization's colors before S17-04 seeds a type that uses them;
 ### M-7 · nit · `warmSourceKeys()` would also wait for properties
 **Answer:** Fixed — D-9 renames it `warmPageKeys()`.
 
+## Round 2
+
+### X-1 · major · The Promote tile has no stated way to read the vocabulary
+**Answer:** Fixed — D-8 names `session.queryHandle(propertiesKey)?.value`, as `EvidenceGraphModel.fieldsSnapshot`; nil draws neutral.
+
+### X-2 · major · Palette with an empty or bare snapshot is unspecified
+**Answer:** Fixed — D-10: no snapshot, or one with no placeable type, gives `allCases`; T-8 adds the `PropertiesSnapshot.empty` case.
+
+### X-3 · minor · Fixture's other fields
+**Answer:** Fixed — Codebase fit row lists them, copied from the helper it replaces.
+
+### X-4 · minor · STEP-4 is large
+**Answer:** Fixed — STEP-4 orders the work resolver, graph callers, Promote. The single build check stays: the model change and its readers cannot build apart.
+
+### X-5 · minor · Edge and rubber-band signatures
+**Answer:** Fixed — D-7: `let`, no default.
+
+### X-6 · minor · Map row scope is stale
+**Answer:** Fixed — the map row now reads the color-set design, in the planning commit.
+
+### X-7 · nit · Documentation anchors
+**Answer:** Fixed — STEP-6 points at the `DesignSystem/Tokens/` table row (line ~113 of `design-system-layers.md`).
+
 ## Cost
 Plan: 3,671 words at round 1, 3,900 after the reshape (check-plan-docs info line).
 
@@ -70,3 +93,4 @@ Plan: 3,671 words at round 1, 3,900 after the reshape (check-plan-docs info line
 | --- | --- | --- | --- |
 | 1 | maintainability | opus | 140k |
 | 1 | executability | sonnet | 119k |
+| 2 | executability | sonnet | 130k |
