@@ -185,6 +185,7 @@ These are the calls for this spike. PR plans treat them as binding.
 | S15-71 | A Source chooses its format | 12 | Not built for now (user, 2026-11-26): slice 12 parked in [`ideas/citation-formats-apart-from-types.md`](../../ideas/citation-formats-apart-from-types.md) | — | — | — | Descoped (2026-11-26) → idea |
 | S15-72 | The seed shares formats | 12 | Not built for now (user, 2026-11-26): slice 12 parked in [`ideas/citation-formats-apart-from-types.md`](../../ideas/citation-formats-apart-from-types.md) | — | — | — | Descoped (2026-11-26) → idea |
 | S15-50 | Forms list their tab order | 3 | Preparatory, Swift: a form holds its focus and lists its fields' Tab order, any number, on the kit's handle (`PVFieldFocus(_:equals:in:)`); `PVTabPair` goes from every caller; skill and README; no chrome change | — | — | [plan](prs/S15-50-forms-list-their-tab-order.md) | Landed [#862](https://github.com/Jake-Robins-Studios/provenencia/pull/862) |
+| S15-99 | Close Spike 15 as a decisions note | — | Docs: the decisions note; the *Evidence Explained* rule to `docs/citation-formats.md`; `source-structure-later.md` to `ideas/`; ship-log follow-ups triaged; inbound links retargeted; [`archive-docs`](../../../.agents/skills/archive-docs/SKILL.md) | — | all | [plan](prs/S15-99-close-spike-15.md) | Planned |
 
 ## Design track
 
@@ -332,7 +333,7 @@ SLICE 9 — Needed fields, unknown and supplied values   (after slices 2, 3, 4 a
 SLICE 10 — Board keyboard and field help             (descoped 2026-12-01)
   S15-51, S15-73 → ideas/metadata-board-redesign.md
 
-S15-99 — Dogfood close / docs
+S15-99 — Spike close / docs
 ```
 
 **In parallel with Spike 16:** slices 1 to 4 need nothing from it. Within them, S15-01, S15-02, S15-06 and S15-26 have no dependencies and can start at once, with S15-07 and S15-14 right after S15-06; slice 1's UI waits on S15-D1 and S15-D2. In slice 5, S15-17 needs only slice 4; S15-05 waits for S16-12 and S16-13 (and S16-03, S16-06 and S16-07, which edit the same Sources section files); slice 6 when S16-30 lands, slice 7 when S16-15 lands as well. Slice 9 needs slices 2, 3 and 4, and S15-23 also S15-21's rich copy. Slice 11 runs after slice 7 and before slice 8 (user, 2026-11-22); it needs S15-24 only so that the move exists when Citation values arrive. S15-61 has landed; S15-62 can start at once. S15-56 and S15-63 edit files Spike 16's S16-58 and S16-59 also change (the composer model, the Source type page model and its toasts); whichever lands second rebases. Slice 9's S15-39 and S15-41 wait for S15-56, so the composer's board gets their flags and marks. S15-54 edits files Spike 16's slice 6g also changes (`effects/registry.go` and `path.go`; `CatalogQueryRegistry.swift`, `CatalogMutation.swift` and the query-cache types S16-68 moves into their own files); whichever lands second rebases.
