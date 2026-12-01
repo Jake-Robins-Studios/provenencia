@@ -300,3 +300,13 @@ func TestMatchTextLabelFollowsTitleSource(t *testing.T) {
 		})
 	}
 }
+
+// A handle with no summary row is titled the way a handle with no name is: by
+// its label when it has one.
+func TestMatchTextLabelTitlesWhenSummaryMissing(t *testing.T) {
+	summaries := conclusionsummaries.NewSummaries(nil, nil, nil)
+	title, _ := matchText(handleHead{id: "p", kind: vocabkey.Place, label: "the mill"}, []byte("p"), handleValues{}, summaries)
+	if title != "the mill" {
+		t.Fatalf("title %q, want the mill", title)
+	}
+}

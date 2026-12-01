@@ -225,12 +225,13 @@ func handleDocument(h handleHead, id []byte, v handleValues, summaries conclusio
 
 // matcherByKind is each primary kind's match text: its title, its secondary
 // lines, the alternate spellings the shared label step reads, and the title
-// source of its summary row (matchText gives the label to a handle that source
-// says the label titles). A kind with no entry gets no document.
+// source of its summary row, empty when the handle has no summary row
+// (matchText then titles it by its label, else its ref, and gives the label to
+// a handle that source says the label titles). A kind with no entry gets no
+// document.
 var matcherByKind = map[string]func(id []byte, v handleValues, summaries conclusionsummaries.Summaries) (title string, secondary, alts []string, source conclusiontitle.Source){
 	vocabkey.Person: func(id []byte, v handleValues, summaries conclusionsummaries.Summaries) (title string, secondary, alts []string, source conclusiontitle.Source) {
 		var folds []string
-		source = conclusiontitle.SourceRef
 		if p, ok := summaries.Person(id); ok {
 			source = p.TitleSource()
 			if p.Name != nil {
@@ -247,7 +248,6 @@ var matcherByKind = map[string]func(id []byte, v handleValues, summaries conclus
 		return title, secondary, alts, source
 	},
 	vocabkey.Event: func(id []byte, v handleValues, summaries conclusionsummaries.Summaries) (title string, secondary, alts []string, source conclusiontitle.Source) {
-		source = conclusiontitle.SourceRef
 		if e, ok := summaries.Event(id); ok {
 			source = e.TitleSource()
 			title = eventMatchTitle(e)
@@ -257,7 +257,6 @@ var matcherByKind = map[string]func(id []byte, v handleValues, summaries conclus
 	},
 	vocabkey.Place: func(id []byte, v handleValues, summaries conclusionsummaries.Summaries) (title string, secondary, alts []string, source conclusiontitle.Source) {
 		var names, parents []string
-		source = conclusiontitle.SourceRef
 		if p, ok := summaries.Place(id); ok {
 			source = p.TitleSource()
 			if len(p.Names) > 0 {
@@ -281,6 +280,9 @@ func matchText(h handleHead, id []byte, v handleValues, summaries conclusionsumm
 	source := conclusiontitle.Choose(false, h.label)
 	if match, ok := matcherByKind[h.kind]; ok {
 		title, secondary, alts, source = match(id, v, summaries)
+		if source == "" {
+			source = conclusiontitle.Choose(false, h.label)
+		}
 	}
 	if label := conclusiontitle.Label(h.label); label != "" {
 		if title == "" && source == conclusiontitle.SourceLabel {
