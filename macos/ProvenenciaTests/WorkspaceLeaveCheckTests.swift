@@ -127,6 +127,27 @@ struct WorkspaceLeaveCheckTests {
         #expect(steps.step == 2)
     }
 
+    /// A reply answers for its own turn: once the walk has moved past it, it does nothing.
+    @Test func aLateReplyDoesNotDropTheNextQuestion() {
+        let check = WorkspaceLeaveCheck()
+        let steps = Steps()
+        let x = SelfAsker(holds: true)
+        let z = Draft("z")
+        check.work.add(x.kind)
+        check.work.add(z.kind)
+        #expect(hold(check, steps))
+        let reply = x.reply
+
+        reply?.proceed()
+        #expect(check.ask?.labels == ["z"])
+        reply?.keepEditing()
+        #expect(check.isHolding)
+        #expect(check.ask?.labels == ["z"])
+        reply?.proceed()
+        #expect(check.ask?.labels == ["z"])
+        #expect(steps.step == 0 && steps.half == 0)
+    }
+
     /// T-5 (D-6, D-7).
     @Test func asksItselfFirstNewestFirst() {
         let check = WorkspaceLeaveCheck()

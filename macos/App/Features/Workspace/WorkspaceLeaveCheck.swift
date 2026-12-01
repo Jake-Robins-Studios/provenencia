@@ -32,6 +32,9 @@ final class WorkspaceLeaveCheck {
 
     @ObservationIgnored private var gate = PVDiscardGate()
     @ObservationIgnored private var queue: [PVUnsavedEntry.ID] = []
+    /// Which question the check is on. Each ask, each answer and each `clear()` moves it on, so a
+    /// reply from an earlier turn answers nothing.
+    @ObservationIgnored private var turn = 0
 
     var isHolding: Bool { held != nil }
 
@@ -50,6 +53,7 @@ final class WorkspaceLeaveCheck {
     ) -> Bool {
         held = pending
         ask = nil
+        turn += 1
         gate.hold(step, onKeepEditing: onKeepEditing)
         queue = work.entries.reversed().compactMap { entry -> PVUnsavedEntry.ID? in
             if case .asksItself = entry.kind { return entry.id }
@@ -64,6 +68,7 @@ final class WorkspaceLeaveCheck {
     /// entry is left to ask. With nothing held, nothing.
     func proceed() {
         guard isHolding else { return }
+        turn += 1
         if !walk() {
             let step = gate.discard()
             clear()
@@ -96,7 +101,6 @@ final class WorkspaceLeaveCheck {
 
     /// The workspace is leaving: drops the held leave and its half, run neither.
     func reset() {
-        _ = gate.keepEditingStep()
         clear()
     }
 
@@ -105,26 +109,42 @@ final class WorkspaceLeaveCheck {
         ask = nil
         queue = []
         gate = PVDiscardGate()
+        turn += 1
     }
 
     /// Asks the next self-asking entry, then raises the confirm over the dirty asked ones.
     /// True while waiting on an entry or the confirm.
     private func walk() -> Bool {
-        let reply = PVUnsavedReply(
-            proceed: { [weak self] in self?.proceed() },
-            keepEditing: { [weak self] in self?.keepEditing(showing: false) }
-        )
         while !queue.isEmpty {
             let id = queue.removeFirst()
             guard let entry = work.entries.first(where: { $0.id == id }),
                   case .asksItself(let askItself) = entry.kind
             else { continue }
-            if askItself(reply) { return true }
+            turn += 1
+            if askItself(reply(for: turn)) { return true }
         }
         let labels = dirtyAsked().map { $0.label() }
         guard !labels.isEmpty else { return false }
         ask = Ask(labels: labels)
         return true
+    }
+
+    /// The reply handed to the entry asked on `token`'s turn: it answers once, and only while the
+    /// check is still on that turn.
+    private func reply(for token: Int) -> PVUnsavedReply {
+        var answered = false
+        return PVUnsavedReply(
+            proceed: { [weak self] in
+                guard let self, !answered, self.turn == token else { return }
+                answered = true
+                self.proceed()
+            },
+            keepEditing: { [weak self] in
+                guard let self, !answered, self.turn == token else { return }
+                answered = true
+                self.keepEditing(showing: false)
+            }
+        )
     }
 
     /// The asked entries whose state is dirty now, in the order added.
