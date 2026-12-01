@@ -86,16 +86,12 @@ type TypeInfo struct {
 	Presentation             Presentation
 }
 
-// Presentation holds design-system token names for Evidence graph chrome.
+// Presentation holds design-system names (icon, color set) for kind chrome.
 type Presentation struct {
-	L10nKey       string
-	IconSymbol    string
-	InkToken      string
-	TintToken     string
-	ChipToken     string
-	LineToken     string
-	EdgeFromToken string
-	EdgeToToken   string
+	L10nKey    string
+	IconSymbol string
+	// ColorSet names the color set the design system draws this kind in.
+	ColorSet string
 }
 
 // ConnectEdge is one cited edge on a bridge: property key binds an endpoint type.
@@ -562,14 +558,9 @@ func typeInfoFromSeed(t seedType) TypeInfo {
 		PaletteSort:              t.PaletteSort,
 		RequiresCitationAtCreate: t.RequiresCitationAtCreate,
 		Presentation: Presentation{
-			L10nKey:       t.Presentation.L10nKey,
-			IconSymbol:    t.Presentation.IconSymbol,
-			InkToken:      t.Presentation.InkToken,
-			TintToken:     t.Presentation.TintToken,
-			ChipToken:     t.Presentation.ChipToken,
-			LineToken:     t.Presentation.LineToken,
-			EdgeFromToken: t.Presentation.EdgeFromToken,
-			EdgeToToken:   t.Presentation.EdgeToToken,
+			L10nKey:    t.Presentation.L10nKey,
+			IconSymbol: t.Presentation.IconSymbol,
+			ColorSet:   t.Presentation.ColorSet,
 		},
 	}
 }

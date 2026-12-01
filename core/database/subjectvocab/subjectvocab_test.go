@@ -94,6 +94,25 @@ func TestSubjectVocab(t *testing.T) {
 						t.Fatalf("%s IconSymbol %q, want subject_%s (Swift maps marks by this rule)", info.Key, info.Presentation.IconSymbol, info.Key)
 					}
 				}
+				declared := map[string]bool{}
+				for _, set := range ColorSets() {
+					if declared[set] {
+						t.Fatalf("color set %q declared twice", set)
+					}
+					declared[set] = true
+				}
+				for _, info := range AllTypes() {
+					if !declared[info.Presentation.ColorSet] {
+						t.Fatalf("%s color set %q is not in ColorSets() %v", info.Key, info.Presentation.ColorSet, ColorSets())
+					}
+				}
+				for _, kind := range vocabkey.PrimaryKinds() {
+					for _, info := range AllTypes() {
+						if info.Key == kind && info.Presentation.ColorSet != kind {
+							t.Fatalf("primary kind %s draws color set %q, want its own", kind, info.Presentation.ColorSet)
+						}
+					}
+				}
 				rule := Connect("person", "event")
 				if rule.Refuse || rule.BridgeTypeKey != "participation" || rule.Disambiguation != DisambiguationRole {
 					t.Fatalf("%+v", rule)
