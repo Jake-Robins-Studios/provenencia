@@ -77,7 +77,7 @@ struct SourcePageIdentityHeader: View {
         VStack(alignment: .leading, spacing: PVSpacing.space4) {
             PVInlineEdit(
                 isEditing: model.identity.titleDraft.isOpen,
-                isSaving: model.identity.isSaving,
+                isSaving: model.identity.titleDraft.isSaving,
                 error: model.identity.titleDraft.error,
                 saveLabel: L10n.Sources.saveAction,
                 cancelLabel: L10n.Sources.cancelEdit,
@@ -122,7 +122,7 @@ struct SourcePageIdentityHeader: View {
                     focus: PVFieldFocus($metaFocused, equals: .title)
                 )
                 .onSubmit { Task { await model.identity.saveTitle() } }
-                .disabled(model.identity.isSaving)
+                .disabled(model.identity.titleDraft.isSaving)
                 .frame(minWidth: 240, maxWidth: 720, alignment: .leading)
             }
 
@@ -274,7 +274,7 @@ struct SourcePageIdentityHeader: View {
                             )
                         }
                         .frame(width: 210)
-                        .disabled(model.identity.isSaving)
+                        .disabled(model.identity.typeDraft.isSaving)
                         .onAppear { FocusClaim.claim($metaFocused, .combo) }
                         .pvShowsOnRequest(
                             model.identity.typeDraft.showRequest,
@@ -288,7 +288,7 @@ struct SourcePageIdentityHeader: View {
                         PVIconButton(.dismiss, label: L10n.Sources.cancelEdit, size: .sm) {
                             model.identity.cancelEditType()
                         }
-                        .disabled(model.identity.isSaving)
+                        .disabled(model.identity.typeDraft.isSaving)
                         .accessibilityIdentifier("sources.page.type.cancel")
                     }
 

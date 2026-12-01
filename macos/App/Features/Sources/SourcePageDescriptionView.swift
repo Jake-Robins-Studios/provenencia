@@ -30,7 +30,7 @@ struct SourcePageDescriptionView: View {
             {
                 PVInlineEdit(
                     isEditing: model.identity.descriptionDraft.isOpen,
-                    isSaving: model.identity.isSaving,
+                    isSaving: model.identity.descriptionDraft.isSaving,
                     error: model.identity.descriptionDraft.error,
                     saveLabel: L10n.Sources.saveDescription,
                     cancelLabel: L10n.Sources.cancelEdit,
@@ -62,7 +62,7 @@ struct SourcePageDescriptionView: View {
                         model.identity.descriptionDraft.showRequest,
                         focus: PVFieldFocus($focus, equals: .editor)
                     )
-                    .disabled(model.identity.isSaving)
+                    .disabled(model.identity.descriptionDraft.isSaving)
                 }
             } else {
                 PVEmptyState(
