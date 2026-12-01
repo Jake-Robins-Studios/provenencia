@@ -120,11 +120,95 @@ struct MetadataBoardModelTests {
         host.failureText = "Boom"
         let board = MetadataBoardModel(host: host)
 
-        await board.moveSaved(from: IndexSet(integer: 0), to: 2)
+        board.moveSaved(from: IndexSet(integer: 0), to: 2)
+        await board.settleReorders()
 
         #expect(host.entries == [a, b])
         #expect(host.calls.filter { $0 == .showFailure("Boom") }.count == 1)
         #expect(!host.calls.contains(.didWrite))
+    }
+
+    private func fourRows() -> [CatalogMetadataEntry] {
+        ["A", "B", "C", "D"].enumerated().map { index, name in
+            catalogMetadataEntry(catalogMetadataField("f-\(name)", label: name), "\(index)", order: Int32(index))
+        }
+    }
+
+    private func ids(_ rows: [CatalogMetadataEntry]) -> [String] { rows.map(\.field.id) }
+
+    @Test func quickMovesWriteInOrder() async {
+        let host = TestMetadataBoardHost(entries: fourRows())
+        host.holdsReorders = true
+        let board = MetadataBoardModel(host: host)
+
+        board.moveSaved(from: IndexSet(integer: 0), to: 2)
+        board.moveSaved(from: IndexSet(integer: 1), to: 3)
+        board.moveSaved(from: IndexSet(integer: 2), to: 4)
+        #expect(ids(host.entries) == ["f-B", "f-C", "f-D", "f-A"])
+
+        for _ in 0..<3 {
+            await host.heldReorder()
+            #expect(ids(host.entries) == ["f-B", "f-C", "f-D", "f-A"])
+            host.releaseReorder()
+            await Task.yield()
+        }
+        await board.settleReorders()
+
+        #expect(host.calls.compactMap { call -> [String]? in
+            if case .reorder(let order) = call { order } else { nil }
+        } == [["f-B", "f-A", "f-C", "f-D"], ["f-B", "f-C", "f-A", "f-D"], ["f-B", "f-C", "f-D", "f-A"]])
+        #expect(ids(host.entries) == ["f-B", "f-C", "f-D", "f-A"])
+        #expect(host.calls.filter { $0 == .didWrite }.count == 1)
+        #expect(ids(host.entriesAtDidWrite) == ["f-B", "f-C", "f-D", "f-A"])
+    }
+
+    @Test func failedMoveRevertsToTheLastReply() async {
+        let host = TestMetadataBoardHost(entries: fourRows())
+        host.reorderFailsOnCall = 2
+        host.failureText = "Boom"
+        let board = MetadataBoardModel(host: host)
+
+        board.moveSaved(from: IndexSet(integer: 0), to: 2)
+        board.moveSaved(from: IndexSet(integer: 1), to: 3)
+        board.moveSaved(from: IndexSet(integer: 2), to: 4)
+        await board.settleReorders()
+
+        #expect(ids(host.entries) == ["f-B", "f-A", "f-C", "f-D"])
+        #expect(host.calls.filter { if case .reorder = $0 { true } else { false } }.count == 2)
+        #expect(host.calls.filter { $0 == .didWrite }.count == 1)
+        #expect(ids(host.entriesAtDidWrite) == ["f-B", "f-A", "f-C", "f-D"])
+        #expect(host.calls.filter { $0 == .showFailure("Boom") }.count == 1)
+    }
+
+    @Test func firstFailureRevertsToTheBase() async {
+        let host = TestMetadataBoardHost(entries: Array(fourRows().prefix(3)))
+        host.reorderFailsOnCall = 1
+        let board = MetadataBoardModel(host: host)
+        let before = host.entries
+
+        board.moveSaved(from: IndexSet(integer: 0), to: 2)
+        board.moveSaved(from: IndexSet(integer: 1), to: 3)
+        await board.settleReorders()
+
+        #expect(host.entries == before)
+        #expect(host.calls.filter { if case .reorder = $0 { true } else { false } }.count == 1)
+        #expect(!host.calls.contains(.didWrite))
+    }
+
+    @Test func aMoveAfterAFailureStartsAgain() async {
+        let host = TestMetadataBoardHost(entries: fourRows())
+        host.reorderFailsOnCall = 2
+        let board = MetadataBoardModel(host: host)
+
+        board.moveSaved(from: IndexSet(integer: 0), to: 2)
+        board.moveSaved(from: IndexSet(integer: 1), to: 3)
+        await board.settleReorders()
+        #expect(ids(host.entries) == ["f-B", "f-A", "f-C", "f-D"])
+
+        board.moveSaved(from: IndexSet(integer: 3), to: 2)
+        await board.settleReorders()
+        #expect(host.calls.last { if case .reorder = $0 { true } else { false } } == .reorder(["f-B", "f-A", "f-D", "f-C"]))
+        #expect(ids(host.entries) == ["f-B", "f-A", "f-D", "f-C"])
     }
 
     @Test func goneOwnerWritesNoState() async {
@@ -144,7 +228,8 @@ struct MetadataBoardModelTests {
         #expect(await board.clear(fieldID: "f-repo") == false)
 
         host.reorderError = boom
-        await board.moveSaved(from: IndexSet(integer: 0), to: 1)
+        board.moveSaved(from: IndexSet(integer: 0), to: 1)
+        await board.settleReorders()
         #expect(host.entries == [author, repo])
         #expect(!host.calls.contains { if case .showFailure = $0 { true } else { false } })
         #expect(!host.calls.contains(.didWrite))
@@ -580,7 +665,8 @@ struct MetadataBoardModelTests {
         let host = TestMetadataBoardHost(entries: [a, b, head])
         let board = MetadataBoardModel(host: host)
 
-        await board.moveSaved(from: IndexSet(integer: 0), to: 2)
+        board.moveSaved(from: IndexSet(integer: 0), to: 2)
+        await board.settleReorders()
 
         #expect(host.calls.contains(.reorder(["f-b", "f-a", "provider"])))
     }
@@ -692,8 +778,38 @@ private final class TestMetadataBoardHost: MetadataBoardHost {
 
     func reorder(fieldIDs: [String]) async throws -> ([CatalogMetadataEntry], CatalogWriteEffects) {
         calls.append(.reorder(fieldIDs))
+        let rows = entries.reordered(by: fieldIDs)
+        reorderCalls += 1
+        if holdsReorders {
+            await withCheckedContinuation { continuation in
+                parkedReorder = continuation
+                reorderWaiter?.resume()
+                reorderWaiter = nil
+            }
+        }
         if let reorderError { throw reorderError }
-        return (entries, CatalogWriteEffects())
+        if reorderFailsOnCall == reorderCalls { throw CoreInvokeError.failed(status: 2) }
+        return (rows, CatalogWriteEffects())
+    }
+
+    /// While on, each `reorder` suspends after recording its call, until `releaseReorder()`.
+    var holdsReorders = false
+    /// The nth `reorder` call throws.
+    var reorderFailsOnCall: Int?
+    private var reorderCalls = 0
+    private var parkedReorder: CheckedContinuation<Void, Never>?
+    private var reorderWaiter: CheckedContinuation<Void, Never>?
+
+    /// Returns once a `reorder` is parked, at once if one is.
+    func heldReorder() async {
+        if parkedReorder != nil { return }
+        await withCheckedContinuation { reorderWaiter = $0 }
+    }
+
+    func releaseReorder() {
+        let parked = parkedReorder
+        parkedReorder = nil
+        parked?.resume()
     }
 
     func didWrite(_: CatalogWriteEffects) {

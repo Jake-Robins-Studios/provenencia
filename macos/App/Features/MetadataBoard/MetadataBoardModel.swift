@@ -62,6 +62,12 @@ final class MetadataBoardModel {
     /// The rows and the owner's writes; `MetadataBoardDialogs` reads it for the clear confirm.
     let host: any MetadataBoardHost
 
+    /// The reorder writes in flight, with the rows before the first of them and the order the
+    /// newest move shows.
+    @ObservationIgnored private let reorders = OrderedWrites<([CatalogMetadataEntry], CatalogWriteEffects)>()
+    @ObservationIgnored private var reorderBase: [CatalogMetadataEntry] = []
+    @ObservationIgnored private var newestOrder: [CatalogMetadataEntry] = []
+
     init(host: any MetadataBoardHost) {
         self.host = host
     }
@@ -477,24 +483,50 @@ final class MetadataBoardModel {
             ?? order[..<index].last(where: onBoard.contains)
     }
 
-    /// Reorders saved fields only; suggestions stay below in their current
-    /// order. On failure the optimistic move is reverted.
-    func moveSaved(from source: IndexSet, to destination: Int) async {
-        let previous = entries
+    /// Reorders saved fields only; suggestions stay below in their current order. The move shows at
+    /// once, so the next move counts from it, and its write queues behind the ones before it: each
+    /// sends the whole order its move produced, one after another, so a reply or a revert never
+    /// undoes a later move. Only the newest reply patches the owner's cache; a failure shows what
+    /// the store holds (the last reply, else the rows before the first move) and drops the writes
+    /// queued behind it.
+    func moveSaved(from source: IndexSet, to destination: Int) {
+        if reorders.isIdle { reorderBase = host.entries }
         var savedRows = saved
         savedRows.move(fromOffsets: source, toOffset: destination)
         let ordered = savedRows + suggested
+        newestOrder = ordered
         host.entries = ordered
         host.clearFailure()
-        do {
-            let (updated, effects) = try await host.reorder(fieldIDs: ordered.map(\.field.id))
-            host.entries = updated
-            host.didWrite(effects)
-            syncDrafts()
-        } catch {
-            report(error)
-            host.entries = previous
-        }
+        let fieldIDs = ordered.map(\.field.id)
+        reorders.enqueue(
+            { [host] in try await host.reorder(fieldIDs: fieldIDs) },
+            onReply: { [weak self] reply, isNewest in
+                guard let self else { return }
+                if isNewest {
+                    host.entries = reply.0
+                    syncDrafts()
+                    host.didWrite(reply.1)
+                } else {
+                    host.entries = newestOrder
+                }
+            },
+            onFailure: { [weak self] error, lastSuccess in
+                guard let self else { return }
+                if let lastSuccess {
+                    host.entries = lastSuccess.0
+                    host.didWrite(lastSuccess.1)
+                } else {
+                    host.entries = reorderBase
+                }
+                reorderBase = host.entries
+                report(error)
+            }
+        )
+    }
+
+    /// Returns once every queued reorder write has ended. Tests await this after `moveSaved`.
+    func settleReorders() async {
+        await reorders.settle()
     }
 
     /// Takes the owner's rows from a `set` answer: the rows, the field's draft, then the effects.

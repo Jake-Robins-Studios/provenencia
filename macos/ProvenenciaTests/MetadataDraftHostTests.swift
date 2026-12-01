@@ -300,6 +300,26 @@ struct MetadataDraftHostTests {
         #expect(!ids(host.entries).contains("roll"))
     }
 
+    @Test func draftMovesNeverShowAnOlderOrder() async {
+        let host = MetadataDraftHost(
+            entries: [
+                catalogMetadataEntry(provider, "1", order: 0),
+                catalogMetadataEntry(url, "2", order: 1),
+                catalogMetadataEntry(roll, "3", order: 2),
+            ],
+            fields: [provider, url, roll]
+        )
+        let board = MetadataBoardModel(host: host)
+
+        board.moveSaved(from: IndexSet(integer: 0), to: 2)
+        board.moveSaved(from: IndexSet(integer: 1), to: 3)
+        #expect(ids(host.entries) == ["url", "roll", "provider"])
+        await board.settleReorders()
+
+        #expect(ids(host.entries) == ["url", "roll", "provider"])
+        #expect(host.isChanged)
+    }
+
     @Test func revertedDraftIsUnchanged() async throws {
         let host = makeHost()
         let board = MetadataBoardModel(host: host)
@@ -320,10 +340,12 @@ struct MetadataDraftHostTests {
         #expect(!host.isChanged)
         #expect(host.entries.first { $0.field.id == "url" }?.openHref == "https://example.org/a")
 
-        await board.moveSaved(from: IndexSet(integer: 1), to: 0)
+        board.moveSaved(from: IndexSet(integer: 1), to: 0)
+        await board.settleReorders()
         #expect(ids(host.entries) == ["roll", "url", "provider"])
         #expect(try #require(host.draft).layout.map(\.sortOrder) == [0, 1, 2])
-        await board.moveSaved(from: IndexSet(integer: 1), to: 0)
+        board.moveSaved(from: IndexSet(integer: 1), to: 0)
+        await board.settleReorders()
         #expect(ids(host.entries) == ["url", "roll", "provider"])
         #expect(!host.isChanged)
         #expect(host.draft == nil)

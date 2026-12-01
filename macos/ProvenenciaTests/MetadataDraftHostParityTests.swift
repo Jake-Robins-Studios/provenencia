@@ -145,7 +145,8 @@ struct MetadataDraftHostParityTests {
                     let saved = board.saved.map(\.field.id)
                     let from = try #require(saved.firstIndex(of: action.field))
                     let to = action.before.flatMap { saved.firstIndex(of: $0) } ?? saved.count
-                    await board.moveSaved(from: IndexSet(integer: from), to: to)
+                    board.moveSaved(from: IndexSet(integer: from), to: to)
+                    await board.settleReorders()
                 default:
                     Issue.record("\(scenario.name): unknown op \(action.op)")
                 }
