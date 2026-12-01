@@ -1401,7 +1401,7 @@ struct WorkspaceLeaveGuardInstallTests {
 
     /// T-5 (D-1, AC-1.6): the composer is asked about a leave that is not a navigation.
     @Test func installAsksTheGuardAboutALeave() async {
-        let navigation = WorkspaceNavigation()
+        let navigation = WorkspaceNavigation(leaveCheck: .testing())
         let leaveGuard = HoldGuard()
         let shown = PageShown()
         _ = host(leaveGuard, shown: shown, navigation: navigation)

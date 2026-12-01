@@ -2,29 +2,6 @@ import Foundation
 import Testing
 @testable import Provenencia
 
-/// An asked entry whose state and calls the test sets and counts.
-@MainActor
-private final class Draft {
-    var state: PVUnsavedState?
-    let label: String
-    var discards = 0
-    var shows = 0
-
-    init(_ label: String, state: PVUnsavedState? = .dirty) {
-        self.label = label
-        self.state = state
-    }
-
-    var kind: PVUnsavedEntry.Kind {
-        .asked(PVUnsavedAsked(
-            state: { self.state },
-            label: { self.label },
-            discard: { self.discards += 1 },
-            show: { self.shows += 1 }
-        ))
-    }
-}
-
 /// An entry that asks itself: holds while `holds`, counts its asks and keeps the reply.
 @MainActor
 private final class SelfAsker {
@@ -49,12 +26,6 @@ private final class Steps {
     var half = 0
 }
 
-/// Whether a sheet is up, set by the test.
-@MainActor
-private final class Sheet {
-    var shown = false
-}
-
 @MainActor
 struct WorkspaceLeaveCheckTests {
     private func hold(_ check: WorkspaceLeaveCheck, _ steps: Steps, _ pending: PendingNavigation = .back) -> Bool {
@@ -63,7 +34,7 @@ struct WorkspaceLeaveCheckTests {
 
     /// T-3 (D-6, D-12, AC-1.5, AC-1.7).
     @Test func nothingDirtyRunsAtOnce() {
-        let check = WorkspaceLeaveCheck()
+        let check = WorkspaceLeaveCheck.testing()
         let steps = Steps()
         #expect(!hold(check, steps))
         #expect(!check.isHolding)
@@ -95,7 +66,7 @@ struct WorkspaceLeaveCheckTests {
 
     /// T-4 (D-5, D-8, AC-1.2, AC-1.3).
     @Test func discardKeepEditingAndReset() {
-        let check = WorkspaceLeaveCheck()
+        let check = WorkspaceLeaveCheck.testing()
         let steps = Steps()
         let a = Draft("a")
         let b = Draft("b")
@@ -135,7 +106,7 @@ struct WorkspaceLeaveCheckTests {
 
     /// A reply answers for its own turn: once the walk has moved past it, it does nothing.
     @Test func aLateReplyDoesNotDropTheNextQuestion() {
-        let check = WorkspaceLeaveCheck()
+        let check = WorkspaceLeaveCheck.testing()
         let steps = Steps()
         let x = SelfAsker(holds: true)
         let z = Draft("z")
@@ -156,7 +127,7 @@ struct WorkspaceLeaveCheckTests {
 
     /// T-5 (D-6, D-7).
     @Test func asksItselfFirstNewestFirst() {
-        let check = WorkspaceLeaveCheck()
+        let check = WorkspaceLeaveCheck.testing()
         let steps = Steps()
         let x = SelfAsker(holds: false)
         let y = SelfAsker(holds: true)
@@ -201,8 +172,8 @@ struct WorkspaceLeaveCheckTests {
 
     /// T-1 (D-1, D-2, AC-1.7, AC-2.1).
     @Test func leaveRunsHoldsOrRefuses() {
-        let sheet = Sheet()
-        let check = WorkspaceLeaveCheck(windowShowsSheet: { sheet.shown })
+        let sheet = SheetShown()
+        let check = WorkspaceLeaveCheck.testing(sheet: sheet)
         let steps = Steps()
         func leave() -> WorkspaceLeaveCheck.Outcome {
             check.leave(step: { steps.step += 1 }, onKeepEditing: { steps.half += 1 })
@@ -232,18 +203,15 @@ struct WorkspaceLeaveCheckTests {
         #expect(asker.asks == 0)
         #expect(steps.step == 1 && steps.half == 0)
 
-        let empty = WorkspaceLeaveCheck(windowShowsSheet: { sheet.shown })
+        let empty = WorkspaceLeaveCheck.testing(sheet: sheet)
         #expect(empty.leave(step: {}) == .refused)
     }
 
     /// F-1: a held leave brings the window forward so its confirm is seen; nothing else does.
     @Test func aHeldLeaveBringsTheWindowForward() {
-        let sheet = Sheet()
+        let sheet = SheetShown()
         var raised = 0
-        let check = WorkspaceLeaveCheck(
-            windowShowsSheet: { sheet.shown },
-            bringWindowForward: { raised += 1 }
-        )
+        let check = WorkspaceLeaveCheck.testing(sheet: sheet, bringForward: { raised += 1 })
 
         #expect(check.leave(step: {}) == .leaves)
         #expect(raised == 0)
@@ -264,7 +232,7 @@ struct WorkspaceLeaveCheckTests {
 
     /// T-2 (D-3, AC-2.2).
     @Test func aReplacedLeaveEndsAsKeepEditing() {
-        let check = WorkspaceLeaveCheck()
+        let check = WorkspaceLeaveCheck.testing()
         let dirty = Draft("a draft")
         check.work.add(dirty.kind)
         var a = 0

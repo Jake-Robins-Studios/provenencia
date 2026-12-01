@@ -2,11 +2,10 @@ import AppKit
 import Testing
 @testable import Provenencia
 
-/// A delegate SwiftUI might have set: counts resizes and answers the close as told.
+/// A delegate SwiftUI might have set: counts resizes.
 @MainActor
 private final class StubDelegate: NSObject, NSWindowDelegate {
     var resizes = 0
-    var answer: Bool?
 
     func windowDidResize(_ notification: Notification) {
         resizes += 1
