@@ -50,7 +50,7 @@ Spike 10 and earlier cut each PR as an In / Out / Testable table inside `deploym
 
 ## Current
 
-Spike 18 — Odds and ends is being planned. Until its map is open, a one-off PR goes through [`quick-pr`](../../.agents/skills/quick-pr/SKILL.md) or waits for it.
+[Spike 18 — Odds and ends](spike-18/) is open: [PR map](spike-18/deployment-plan.md). Batches 1 to 11 take what the user kept from the 2026-12-01 [app-wide audit](spike-18/app-audit.md). A one-off PR goes to it as a new batch or into an open one; a small fix that passes the [`quick-pr`](../../.agents/skills/quick-pr/SKILL.md#fits-a-quick-pr) fit list needs no map row.
 
 Ideas: [`ideas/`](../ideas/). Claude Design briefs: [`add-design-brief`](../../.agents/skills/add-design-brief/SKILL.md).
 

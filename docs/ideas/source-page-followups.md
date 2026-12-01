@@ -26,10 +26,6 @@ The Source page header flags an undated Source whose type's citations need the d
 
 After S15-42 the Source page header reads a marked date as the citation prints it ("n.d.", "[12 March 1880]"), while the Sources list and the Person page's Sources section still read an unknown date "Undated" and a supplied one without brackets (`PVPublishedDate`, `SourceDateText.line`). Every Source read already carries `Source.date_display_text`, so the rows can draw `SourceDateText.shown`. Left out of S15-42 (S15-42 review, 2026-11-30).
 
-## The sheets' date line is not announced
-
-`SourceFields` passes `draft.validation.dateError` to `PVField(error:)` without `announcesError`, so VoiceOver does not hear the date line on Add or Copy Source. `SourceTypeLabelKeyFields` shows the pattern: `announcesError: check.announces`.
-
 ## The Copy sheet's board stops
 
 Four sheet models copy the board's pre-save guard (`unconfirmedInputMessage` → error, scroll to top, return): `ArtifactSheetModel.save`, `SourceGraphFormModel`, `CitationMetadataSheetModel` and `SourceCopyModel.copy()`; only the Copy sheet puts the stop under the save-failure prefix (`copySourceSaveErrorMessage`). One shared board guard would fix it for all. The Copy sheet's type-change re-read also dims the board (`SourceCopyDialog`, `.disabled(model.isReadingBoard …)`) with nothing for VoiceOver.
