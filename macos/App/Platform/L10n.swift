@@ -211,11 +211,33 @@ enum L10n {
             return spoken.dropFirst().reduce(first) { spokenJoin($0, $1) }
         }
 
-        static let reorderHandle = LocalizedStringResource(
-            "designSystem.reorder.handle",
-            defaultValue: "Drag to reorder",
-            comment: "Accessibility label for a PVReorderHandle drag affordance"
+        static func reorderHandleNamed(label: String) -> String {
+            L10n.format(LocalizedStringResource(
+                "designSystem.reorder.handleNamed",
+                defaultValue: "Reorder %@",
+                comment: "Accessibility label for a reorderable row's grip; the argument is the row's name"
+            ), label)
+        }
+
+        static let reorderMoveUp = LocalizedStringResource(
+            "designSystem.reorder.moveUp",
+            defaultValue: "Move up",
+            comment: "VoiceOver action on a reorderable row's grip that moves the row up one place"
         )
+
+        static let reorderMoveDown = LocalizedStringResource(
+            "designSystem.reorder.moveDown",
+            defaultValue: "Move down",
+            comment: "VoiceOver action on a reorderable row's grip that moves the row down one place"
+        )
+
+        static func reorderMoved(label: String, position: Int, count: Int) -> String {
+            L10n.format(LocalizedStringResource(
+                "designSystem.reorder.moved",
+                defaultValue: "%1$@, %2$lld of %3$lld",
+                comment: "Announcement after a reorderable row moves; arguments are the row's name, its new place and the row count"
+            ), label, position, count)
+        }
 
         static let tableSortNone = LocalizedStringResource(
             "designSystem.table.sortNone",

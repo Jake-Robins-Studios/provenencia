@@ -73,6 +73,7 @@ Prefer extending a composite with slots over a new root `PV*` for a slight varia
 - [ ] Second call site? Snowflake → Recipes/<Name>/ (or Components/<Name>/ if agnostic)
 - [ ] When Tab must move from a field that claims Tab (`PVInput`, `PVComboBox`, `PVSelect`, `PVSegmentedControl`, `PVButton`, `PVCheckbox`, `PVInkLink`) to a `PVTextArea`, the form holds its `@FocusState` and lists the fields in order: `PVFieldFocus($focus, equals: field, in: order)`; a host's handle joins a form's loop through `replacingNeighbours`. Every kit field takes a `PVFieldFocus` (README Input, Field focus and TextArea rows); a new control takes it through `pvFieldFocus`
 - [ ] A form that submits on Return from a `PVComboBox` (`.onSubmit`, a sheet's default button) relies on the box's rule: Return reaches the form only when the field shows its pick (`PVComboBoxMatch.returnAction`, README ComboBox row). The form never re-checks the field's text
+- [ ] A reorderable list is `PVReorderableList` with `label:`; its rows get ⌥↑ / ⌥↓, Move up and Move down and the announcement; no row draws its own move keys
 - [ ] Each behavior the README promises for it (Return, Escape, dismissal, focus, VoiceOver announcement) is in its code and held by a test. `PVConfirm` promised that Return could not confirm a delete while its Delete button kept the default-action shortcut
 ```
 

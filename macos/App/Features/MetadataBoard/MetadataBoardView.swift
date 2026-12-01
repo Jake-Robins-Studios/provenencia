@@ -118,6 +118,7 @@ struct MetadataBoardView: View {
                         }
                         PVReorderableList(
                             items: board.saved,
+                            label: { $0.field.label },
                             freezesHeight: board.editingFieldID != nil,
                             onMove: { source, destination in
                                 Task { await board.moveSaved(from: source, to: destination) }

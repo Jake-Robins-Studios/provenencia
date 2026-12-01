@@ -281,6 +281,30 @@ enum PVListKeyboard {
         }
     }
 
+    /// The row move a key press asks of a reorderable list: -1 for ↑, +1 for ↓, when ⌥ is held
+    /// and none of ⇧, ⌃ or ⌘ is (the numeric-pad and function bits do not block); nil otherwise.
+    static func reorderDelta(for key: KeyEquivalent, modifiers: EventModifiers) -> Int? {
+        guard modifiers.contains(.option),
+              modifiers.isDisjoint(with: [.shift, .control, .command])
+        else { return nil }
+        switch key {
+        case .upArrow: return -1
+        case .downArrow: return 1
+        default: return nil
+        }
+    }
+
+    /// `onMove`'s arguments for moving the row at `index` one place by `delta` (-1 up, +1 down)
+    /// among `count` rows: the destination counts before the row is removed, so a move down is
+    /// `index + 2`. Nil at an end, where there is nowhere to go.
+    static func reorderOffsets(index: Int, delta: Int, count: Int) -> (IndexSet, Int)? {
+        switch delta {
+        case -1 where index > 0: return (IndexSet(integer: index), index - 1)
+        case 1 where index < count - 1: return (IndexSet(integer: index), index + 2)
+        default: return nil
+        }
+    }
+
     static func action(
         for key: KeyEquivalent,
         option: Bool,

@@ -1478,14 +1478,50 @@
         }
       }
     },
-    "designSystem.reorder.handle": {
-      "comment": "Accessibility label for a PVReorderHandle drag affordance",
+    "designSystem.reorder.handleNamed": {
+      "comment": "Accessibility label for a reorderable row's grip; the argument is the row's name",
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Drag to reorder"
+            "value": "Reorder %@"
+          }
+        }
+      }
+    },
+    "designSystem.reorder.moveUp": {
+      "comment": "VoiceOver action on a reorderable row's grip that moves the row up one place",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Move up"
+          }
+        }
+      }
+    },
+    "designSystem.reorder.moveDown": {
+      "comment": "VoiceOver action on a reorderable row's grip that moves the row down one place",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Move down"
+          }
+        }
+      }
+    },
+    "designSystem.reorder.moved": {
+      "comment": "Announcement after a reorderable row moves; arguments are the row's name, its new place and the row count",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@, %2$lld of %3$lld"
           }
         }
       }

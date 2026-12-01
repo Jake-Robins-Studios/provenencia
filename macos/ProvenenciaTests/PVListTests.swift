@@ -25,6 +25,23 @@ struct PVListTests {
         #expect(PVListKeyboard.moveIndex(for: .end, option: false, index: 0, count: 16_000) == 15_999)
     }
 
+    @Test func optionArrowsGiveReorderMoves() {
+        #expect(PVListKeyboard.reorderDelta(for: .downArrow, modifiers: .option) == 1)
+        #expect(PVListKeyboard.reorderDelta(for: .upArrow, modifiers: .option) == -1)
+        #expect(PVListKeyboard.reorderDelta(for: .downArrow, modifiers: []) == nil)
+        #expect(PVListKeyboard.reorderDelta(for: .downArrow, modifiers: [.option, .shift]) == nil)
+        #expect(PVListKeyboard.reorderDelta(for: .downArrow, modifiers: [.option, .numericPad]) == 1)
+        #expect(PVListKeyboard.reorderDelta(for: .leftArrow, modifiers: .option) == nil)
+
+        let down = PVListKeyboard.reorderOffsets(index: 0, delta: 1, count: 3)
+        #expect(down?.0 == IndexSet(integer: 0) && down?.1 == 2)
+        let up = PVListKeyboard.reorderOffsets(index: 2, delta: -1, count: 3)
+        #expect(up?.0 == IndexSet(integer: 2) && up?.1 == 1)
+        #expect(PVListKeyboard.reorderOffsets(index: 0, delta: -1, count: 3) == nil)
+        #expect(PVListKeyboard.reorderOffsets(index: 2, delta: 1, count: 3) == nil)
+        #expect(PVListKeyboard.reorderOffsets(index: 0, delta: 1, count: 1) == nil)
+    }
+
     /// The color as drawn under `scheme`, as sRGB components.
     @MainActor
     private func drawn(_ color: Color, in scheme: ColorScheme) -> [CGFloat] {

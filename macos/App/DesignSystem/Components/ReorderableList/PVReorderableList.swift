@@ -19,20 +19,45 @@ private struct PVReorderGrip: View {
     }
 }
 
-/// Drag handle glyph for reorderable rows (Metadata order, later lists).
+/// What a reorderable row hands its grip: the row's name, the focus handle the list holds for
+/// it, and the one-place moves it has (nil at an end). The list builds it for each row.
+struct PVReorderRowMoves {
+    let label: String
+    let focus: PVFieldFocus
+    let moveUp: (@MainActor () -> Void)?
+    let moveDown: (@MainActor () -> Void)?
+}
+
+private struct PVReorderRowMovesKey: EnvironmentKey {
+    // The moves hold non-Sendable closures; environment storage is main-actor UI only.
+    nonisolated(unsafe) static let defaultValue: PVReorderRowMoves? = nil
+}
+
+extension EnvironmentValues {
+    /// The moves of the nearest enclosing ``PVReorderableList`` row, which its ``PVReorderHandle`` reads.
+    var pvReorderRowMoves: PVReorderRowMoves? {
+        get { self[PVReorderRowMovesKey.self] }
+        set { self[PVReorderRowMovesKey.self] = newValue }
+    }
+}
+
+/// Grip for reorderable rows (Metadata order, later lists). In a ``PVReorderableList`` row it is a
+/// Tab stop that names its row: ⌥↑ / ⌥↓ on the focused grip move the row one place, and VoiceOver
+/// gets Move up and Move down actions. A drag from it moves the row through the `List`.
 ///
-/// Cursor only — do not attach a local `DragGesture` here; it steals the
-/// `List` / `onMove` reorder gesture that actually changes order.
+/// Do not attach a local `DragGesture` here; it steals the `List` / `onMove` reorder gesture that
+/// actually changes order. Outside a list row the grip is a hidden glyph.
 struct PVReorderHandle: View {
     /// The handle's frame width; a row that lines up with it reads this.
     static let width: CGFloat = 20
 
+    @Environment(\.pvReorderRowMoves) private var moves
+
     var body: some View {
-        PVReorderGrip()
+        let glyph = PVReorderGrip()
             .foregroundStyle(PVColor.textFaint)
             .frame(width: Self.width, height: Self.width)
             .contentShape(Rectangle())
-            .accessibilityLabel(L10n.string(L10n.DesignSystem.reorderHandle))
             .onHover { hovering in
                 if hovering {
                     NSCursor.openHand.set()
@@ -40,6 +65,30 @@ struct PVReorderHandle: View {
                     NSCursor.arrow.set()
                 }
             }
+        if let moves {
+            glyph
+                .pvFocusRing(moves.focus.isActive(), cornerRadius: PVRadius.sm)
+                .pvFieldFocus(moves.focus)
+                .focusEffectDisabled()
+                .onKeyPress(keys: [.upArrow, .downArrow], phases: .down) { press in
+                    guard let delta = PVListKeyboard.reorderDelta(for: press.key, modifiers: press.modifiers)
+                    else { return .ignored }
+                    if let move = delta < 0 ? moves.moveUp : moves.moveDown { move() }
+                    return .handled
+                }
+                .accessibilityElement()
+                .accessibilityLabel(L10n.DesignSystem.reorderHandleNamed(label: moves.label))
+                .accessibilityActions {
+                    if let moveUp = moves.moveUp {
+                        Button(action: moveUp) { Text(L10n.DesignSystem.reorderMoveUp) }
+                    }
+                    if let moveDown = moves.moveDown {
+                        Button(action: moveDown) { Text(L10n.DesignSystem.reorderMoveDown) }
+                    }
+                }
+        } else {
+            glyph.accessibilityHidden(true)
+        }
     }
 }
 
@@ -55,12 +104,15 @@ private struct PVReorderRowHeightsKey: PreferenceKey {
     }
 }
 
-/// A plain vertical list whose rows can be reordered via drag.
+/// A plain vertical list whose rows can be reordered by drag, by ⌥↑ / ⌥↓ on a row's
+/// ``PVReorderHandle``, and by VoiceOver's Move up and Move down.
 ///
-/// Feature screens own the row chrome; this only supplies List + `onMove`
-/// plumbing so Metadata (and later ordered collections) do not invent a
-/// one-off drag stack. Prefer composing rows here over a monolithic
-/// metadata editor component.
+/// Feature screens own the row chrome and place the handle; this supplies the List, `onMove`
+/// plumbing, each row's moves (`label` names the row for VoiceOver and the announcement) and the
+/// handle's focus, which stays on a row after it moves. Every move, whatever its source, goes
+/// through `onMove`, whose destination counts before the row is removed. A keyboard or VoiceOver
+/// move announces "<label>, n of m"; a drag says nothing. Prefer composing rows here over a
+/// monolithic metadata editor component.
 ///
 /// Heights are measured from the rows so multi-line values and narrow
 /// windows grow the list instead of clipping with a guessed frame.
@@ -68,20 +120,24 @@ private struct PVReorderRowHeightsKey: PreferenceKey {
 /// ignored so the List does not rebuild and steal TextField focus.
 struct PVReorderableList<Item: Identifiable, Row: View>: View {
     private let items: [Item]
+    private let label: (Item) -> String
     private let onMove: (IndexSet, Int) -> Void
     private let freezesHeight: Bool
     private let row: (Item) -> Row
 
     @State private var rowHeights: [AnyHashable: CGFloat] = [:]
     @State private var lockedHeight: CGFloat?
+    @FocusState private var focusedHandle: Item.ID?
 
     init(
         items: [Item],
+        label: @escaping (Item) -> String,
         freezesHeight: Bool = false,
         onMove: @escaping (IndexSet, Int) -> Void,
         @ViewBuilder row: @escaping (Item) -> Row
     ) {
         self.items = items
+        self.label = label
         self.freezesHeight = freezesHeight
         self.onMove = onMove
         self.row = row
@@ -98,10 +154,38 @@ struct PVReorderableList<Item: Identifiable, Row: View>: View {
         lockedHeight ?? measuredHeight
     }
 
+    /// The one-place moves of `item`'s row; nil for an item the list no longer holds. A move runs
+    /// `onMove`, announces the new place, and puts focus back on the row's handle once the row has
+    /// been rebuilt.
+    private func moves(for item: Item) -> PVReorderRowMoves? {
+        guard let index = items.firstIndex(where: { $0.id == item.id }) else { return nil }
+        let name = label(item)
+        let count = items.count
+        let id = item.id
+        func move(_ delta: Int) -> (@MainActor () -> Void)? {
+            guard let (source, destination) = PVListKeyboard.reorderOffsets(index: index, delta: delta, count: count)
+            else { return nil }
+            return {
+                onMove(source, destination)
+                AccessibilityAnnouncement.post(
+                    L10n.DesignSystem.reorderMoved(label: name, position: index + delta + 1, count: count)
+                )
+                DispatchQueue.main.async { focusedHandle = id }
+            }
+        }
+        return PVReorderRowMoves(
+            label: name,
+            focus: PVFieldFocus($focusedHandle, equals: id),
+            moveUp: move(-1),
+            moveDown: move(1)
+        )
+    }
+
     var body: some View {
         List {
             ForEach(items) { item in
                 row(item)
+                    .environment(\.pvReorderRowMoves, moves(for: item))
                     .listRowInsets(EdgeInsets())
                     .listRowSeparator(.hidden)
                     .listRowBackground(Color.clear)
