@@ -116,7 +116,7 @@ Every Go place that switches on person, event and place reads a table keyed by k
 | D-13 | Swift parses each section with `WorkspaceSection(id:)` and skips an id it does not know. A "workspace sections" parity row holds the Go section constants to the enum. | The type's own doc says `init(id:)`; the parity row catches a rename | `init(rawValue:)` |
 | D-14 | `CatalogCounts` stores `[WorkspaceSection: Int]` for the Conclusion rows. `badge(for:)` reads `sources`, else that map. `FakeStore` keeps its own kind → section pairs as fixture data. | One property per kind goes; the fake holds data | — |
 
-**Rules this plan bends.** None. The map's "kinds are data" rule is reworded in STEP-9 to name this mechanism: one declared kind list, one table per layer with a guard, and plain facts in the declared list from S17-16.
+**Rules this plan bends.** None. The map's "kinds are data" rule already names this mechanism: one declared kind list, one table per layer with a guard, and plain facts in the declared list from S17-16.
 
 ## 6. Design
 
@@ -286,7 +286,6 @@ Files:
 - [`add-searchable-kind`](../../../../.agents/skills/add-searchable-kind/SKILL.md): a handle kind's match text is a `matcherByKind` entry; its location comes from `sectionByKind`.
 - [`add-workspace-place`](../../../../.agents/skills/add-workspace-place/SKILL.md), the "Sidebar badges" line: Conclusion badges come from the recount's sections.
 - [`conclusion-reconciliation.md`](../../../conclusion-reconciliation.md), the summary-on-the-wire row: `readerByKind`, `summaryByKind`.
-- [`deployment-plan.md`](../deployment-plan.md), working rule "kinds are data": per **Rules this plan bends**.
 - `completed.md`, the map row, this plan.
 
 Check: `python3 scripts/check-plan-docs.py --links` on the changed docs reports no errors; `scripts/check-guidance-names.py` passes.
