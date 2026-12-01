@@ -327,9 +327,7 @@ enum EvidenceSubjectCard {
         orders: NameFormatOrders = NameFormatOrders()
     ) -> PVTitleSource? {
         guard let summary = membership.summary else { return nil }
-        let title = ConclusionSummaryDisplay.titleSource(summary, orders: orders)
-        if case .ref = title { return nil }
-        return title
+        return ConclusionSummaryDisplay.namedTitle(summary, orders: orders)
     }
 }
 

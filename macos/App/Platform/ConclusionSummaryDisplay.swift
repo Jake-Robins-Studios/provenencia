@@ -41,6 +41,17 @@ enum ConclusionSummaryDisplay {
         }
     }
 
+    /// The summary's title when the engine titled it by a name or a label, nil when it is titled
+    /// by its ref (the ref is then shown alone).
+    static func namedTitle(
+        _ summary: CatalogConclusionSummary,
+        orders: NameFormatOrders = NameFormatOrders()
+    ) -> PVTitleSource? {
+        let title = titleSource(summary, orders: orders)
+        if case .ref = title { return nil }
+        return title
+    }
+
     static func title(
         _ summary: CatalogConclusionSummary,
         style: NameDisplayStyle = .natural,

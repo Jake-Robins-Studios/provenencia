@@ -107,8 +107,7 @@ enum PVDeleteImpactCopy {
     /// it by a name or a label, else its ref alone ("John Smith (PER-7KD45)", "PER-7KD45").
     static func handleName(_ listed: CatalogDeleteImpactListed, orders: NameFormatOrders = NameFormatOrders()) -> String {
         guard let summary = listed.summary else { return listed.ref }
-        let title = ConclusionSummaryDisplay.titleSource(summary, orders: orders)
-        if case .ref = title { return listed.ref }
+        guard let title = ConclusionSummaryDisplay.namedTitle(summary, orders: orders) else { return listed.ref }
         return L10n.DeleteImpact.titledHandle(title: title.text, ref: listed.ref)
     }
 
