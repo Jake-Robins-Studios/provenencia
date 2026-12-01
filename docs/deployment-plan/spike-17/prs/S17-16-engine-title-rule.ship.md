@@ -99,7 +99,7 @@ Reviewers: CON, MNT (Fix-now majors MNT-1/CON-1, MNT-2). Scope `24ec6d614...6f94
 Both reviewers: MNT-1/CON-1 Resolved, MNT-2 Resolved; MNT also confirms MNT-3, MNT-4, MNT-6 Resolved. No new findings.
 
 ## Result
-`origin/main` merged (`14e8d1d9d`, docs only). Gate PASS · CI see PR · open: none · follow-ups: UX-2 (home to be chosen by the user) · to user: —
+`origin/main` merged (`14e8d1d9d`, docs only). Gate PASS · CI see PR · open: none · follow-ups: UX-2 → `docs/ideas/evidence-entry-on-cards.md` §3b Footer (user, 2026-12-01) · to user: —
 
 ## Cost
 Plan: 5,275 words (check-plan-docs info line).

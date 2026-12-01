@@ -121,7 +121,7 @@ The card brief should cover every state and part of the card that this idea touc
 - **A row's context menu:** Move to Citation… and the other row actions.
 - **Conflicts:** today's conflict bracket and negated marks, redrawn for the new row.
 - **Empty and uncited states:** a new card with no rows, and a card when no Citation is armed.
-- **Footer:** Promote and the promoted membership row, and what happens to them while the card is live.
+- **Footer:** Promote and the promoted membership row, and what happens to them while the card is live. Since S17-16 the membership row shows the handle's title for every kind, painted on one line, so a long event title ("Marriage of John Smith and Mary Jones at …") or place name is cut off. The canvas has no hover tooltip, so a mouse user can read the full title only by opening the page (VoiceOver already reads it). The brief decides how a long title fits: wrapping, a tooltip on the canvas, or another layout.
 - **Bridge cards:** the cited sentence, the term picked inline on a new bridge, and extra properties on a bridge.
 - **Selection, focus and hover:** the selected card, the live card's focus ring, and how a card shows keyboard focus when arrows will move it ([section 7](#7-keyboard-and-voiceover)).
 - **Width and growth:** the card's width (fixed or not), and how it grows downward while edges follow it.
