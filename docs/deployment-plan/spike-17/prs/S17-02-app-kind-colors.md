@@ -13,7 +13,7 @@
 **Rules that bind:** `.cursor/rules/go-tests.mdc`, `.cursor/rules/macos-client.mdc`, `.cursor/rules/swift-tests.mdc`, `.cursor/rules/design-system-layers.mdc`
 **Context:** working rules "Organization is a fourth primary kind, and kinds are data" and "Four kind colors are drawn as a set" ([map](../deployment-plan.md#kinds-and-vocabulary)); [`seeded-vocabulary.md`](../../../seeded-vocabulary.md) (presentation is compiled, not stored); [`design-system-layers.md`](../../../design-system-layers.md)
 **Planned:** 2026-12-01 against `main` @ `4dd5dd8`
-**Review:** — (not reviewed yet)
+**Review:** [`S17-02-app-kind-colors.review.md`](S17-02-app-kind-colors.review.md) — round 1 in progress
 
 ### Implementer — read this first
 
@@ -43,7 +43,7 @@ Kind colors reach the app as data. The engine's subject type presentation names 
 | AC | Given / when | Then |
 | --- | --- | --- |
 | AC-1.1 | Person, event and place presentations from the seed | Ink, tint, line, chip and band equal `PVColor.subjectPerson*`, `subjectEvent*`, `subjectPlace*` as before |
-| AC-1.2 | Relationship and source presentations (person tokens in the seed) | Drawn in the person colors, read from their own tokens |
+| AC-1.2 | Relationship (role bridge) and source (role reification) presentations, person tokens in the seed | Relationship: tint, line, chip and band are the person colors, ink `textMuted` as today. Source: all five are the person colors |
 | AC-1.3 | Graph palette with the seeded `PaletteSort` (person 0, event 1, place 2) | Tools read Person, Event, Place, as today |
 | AC-1.4 | A graph opens while the subject vocabulary is still loading | The graph shows its progress view, then cards in their kind colors; no card is drawn uncolored first |
 
@@ -115,9 +115,9 @@ Kind colors reach the app as data. The engine's subject type presentation names 
 | D-2 | The band is a presentation token: `BandToken` in Go, `band_token = 15` on the wire, `bandToken` in Swift. Seed: each type's band is its chip family's band (`subjectPersonChip` → `subjectPersonBand`) | Working rule "Four kind colors": a Band token of its own | Keep deriving band from the chip token — a switch on token names |
 | D-3 | Delete `EdgeFromToken`/`EdgeToToken` everywhere; `reserved 8, 9; reserved "edge_from_token", "edge_to_token";` in `SubjectTypePresentation` | Never seeded or read; the token contract is exactly what `PVKindColorToken` resolves | Keep them — dead fields S17-03 would have to explain |
 | D-4 | A missing presentation or an unknown token draws neutral, per role: ink `textPrimary`, tint `surfaceSunken`, line `borderDefault`, chip `surfaceCard`, band `surfaceSunken` | Working rule: an unknown kind is never drawn as a person; `textPrimary` is today's unknown-type ink | A kind fallback by type key — the switch this PR removes |
-| D-5 | `EvidenceSubjectKindStyle.resolve(_ presentation: CatalogSubjectTypePresentation?)` is the one entry; `forKind` and the `typeKey:` parameter go. `PropertiesTypeChrome.ink(presentation:)` keeps its bridge rule (`textMuted`) and drops `typeKey:` | A type key no longer decides a color | — |
-| D-6 | `EvidenceGraphEdgeLayer`, `EvidenceGraphEdgesHost` and `EvidenceGraphConnectRubberBand` take `presentations: [String: CatalogSubjectTypePresentation]`, passed `model.presentationByKind` | The graph model already holds them | Putting presentations on `EvidenceGraphSnapshot` — a graph read does not own vocabulary |
-| D-7 | `PromoteModel.presentation(for typeKey: String)` reads `PropertiesSnapshot` through `session.queryHandle(propertiesKey)`, as `EvidenceGraphModel.presentation(for:)` does. `PromoteKindTile` takes `presentation:`. `warmSourceKeys()` also awaits `propertiesKey` | Rows exist only after `load()`, so tiles never draw without tokens | — |
+| D-5 | `EvidenceSubjectKindStyle.resolve(_ presentation: CatalogSubjectTypePresentation?)` is the one entry; `forKind` and the `typeKey:` parameter go. `PropertiesTypeChrome.ink(presentation:)` drops `typeKey:`: bridge → `textMuted`, else the ink token, else `textPrimary` (nil included); `resolve` takes ink from it | A type key no longer decides a color | — |
+| D-6 | `EvidenceGraphEdgeLayer`, `EvidenceGraphEdgesHost` and `EvidenceGraphConnectRubberBand` take `presentations: [String: CatalogSubjectTypePresentation]`, passed `model.presentationByKind`; each looks up `presentations[kind.rawValue]` | The graph model already holds them | Putting presentations on `EvidenceGraphSnapshot` — a graph read does not own vocabulary |
+| D-7 | `PromoteModel.presentation(for typeKey: String)` reads `PropertiesSnapshot` through `session.queryHandle(propertiesKey)`, as `EvidenceGraphModel.presentation(for:)` does. `PromoteKindTile` takes `presentation:`; `PromoteAlignmentRow.kindMark` passes `model.presentation(for: row.kind.rawValue)`. `warmSourceKeys()` also awaits `propertiesKey` | Rows exist only after `load()`, so tiles never draw without tokens | — |
 | D-8 | `EvidenceGraphModel.paletteKinds: [EvidencePrimaryKind]` is `fieldsSnapshot.typesInPaletteOrder` mapped through `EvidencePrimaryKind(rawValue:)`, then any `allCases` not yet listed, in enum order. The palette iterates it | Reuses the existing sort; the palette never loses a tool before the vocabulary loads | Sorting `allCases` with its own comparator — a second copy of `typesInPaletteOrder` |
 | D-9 | `EvidenceGraphView.body` shows its `ProgressView` while `fieldsHandle.read.isLoading`. A failed fields read shows the graph, with neutral kind colors (D-4) | No card draws neutral during a normal load (AC-1.4); a failed read never spins forever | Gating each card — edges and cards would load out of step |
 | D-10 | `FakeStore.syntheticPresentation` groups type keys by the seed's families (person, relationship, source → Person; event, participation → Event; place, location, place_relationship → Place) and gives any other key empty color tokens. It sets `bandToken` | The fake matches the seed and draws an unknown key neutral, as the app does | A Go-written fixture — S18-38's scope |
@@ -133,7 +133,7 @@ Kind colors reach the app as data. The engine's subject type presentation names 
 | --- | --- | --- | --- |
 | `PVKindColorToken` *(new)* | type | `PVColor.subjectPerson*` statics; the switches in `EvidenceSubjectKindStyle` | It is the extension: names the statics without copying values |
 | `PVColor.subjectKind(_:)` *(new)* | func | `PVColor.onSelection` (a `PVColor` func) | — |
-| `EvidenceSubjectKindStyle.neutral` *(new)* | static | `PropertiesTypeChrome.ink`'s `textPrimary` default | Extends that default to all five roles |
+| `static let neutral: EvidenceSubjectKindStyle` *(new)* | static | `PropertiesTypeChrome.ink`'s `textPrimary` default | Extends that default to all five roles |
 | `presentation.BandToken`, `Presentation.BandToken` *(new)* | field | `ChipToken` | — |
 | `SubjectTypePresentation.band_token = 15` *(new)* | proto field | `chip_token = 6` | — |
 | `CatalogSubjectTypePresentation.bandToken` *(new)* | field | `chipToken` | — |
@@ -141,6 +141,7 @@ Kind colors reach the app as data. The engine's subject type presentation names 
 | `PromoteModel.presentation(for:)` *(new)* | func | `EvidenceGraphModel.presentation(for:)` | Different model; same two lines |
 | `subjectColorTokens()` *(new)* | test helper | `subjectMarkSymbols()` | Different registry field |
 | `macos/ProvenenciaTests/EvidenceSubjectKindStyleTests.swift` *(new)* | test file | `PropertiesModelTests.swift` | Style lives in EvidenceGraph, not Properties |
+| `CatalogSubjectTypePresentation.fixture(_ key: String, role: String, sort: Int, family: String = "")` *(new)* in `macos/ProvenenciaTests/CatalogFixtures.swift` | test helper | private `PropertiesModelTests.presentation(_:role:sort:)` | Two test files need it; it replaces the private helper. A non-empty `family` (`"Person"`) sets all five tokens to `subject<family><Role>`; empty sets all five to `""` |
 
 **Builds on.** `subjectvocab` presentation tokens (S7-09), `PropertiesSnapshot.presentationsByKey`, `TestSwiftVocabularyMatchesGo` rows, `add-seeded-vocabulary` (presentation is compiled, no migration, no dogfood script).
 **Deletes.** `EvidenceSubjectKindStyle.forKind`, `TokenRole`, `band(chipToken:fallbackTypeKey:)`, `color(token:fallbackTypeKey:role:)`; the token and type-key switches in `PropertiesTypeChrome.ink`; `EdgeFromToken`/`EdgeToToken` in `registry.go`, `subjectvocab.go`, `subject_defs.go`, `engine.proto`, `CatalogSubjectTypePresentation`, `GoStore`, `FakeStore` and the `PropertiesModelTests` helper; the person default in `FakeStore.syntheticPresentation`.
@@ -205,14 +206,14 @@ Do: D-2, D-3 in Go. Extend the "registry presentation and connect rules" case pe
 Check: `CGO_ENABLED=1 go test -tags fts5 ./core/database/subjectvocab/` passes.
 
 **STEP-2 — Wire and Swift model**
-Files: `api/proto/engine.proto`, `api/ffi/handlers/subject_defs.go`, `subject_defs_test.go`, generated `engine.pb.go` and `engine.pb.swift`, `GenealogyStore.swift`, `GoStore.swift`, `FakeStore.swift`, `PropertiesModelTests.swift` (helper). Skill: `add-ffi-handler`.
+Files: `api/proto/engine.proto`, `api/ffi/handlers/subject_defs.go`, `subject_defs_test.go`, generated `engine.pb.go` and `engine.pb.swift`, `GenealogyStore.swift`, `GoStore.swift`, `FakeStore.swift`, `CatalogFixtures.swift` and `PropertiesModelTests.swift` (the fixture helper replaces the private one). Skill: `add-ffi-handler`.
 Do: §6 FFI; `bandToken` on `CatalogSubjectTypePresentation`, mapped in `GoStore`; D-10.
-Check: `./scripts/generate-proto.sh` clean; `CGO_ENABLED=1 go test -tags fts5 ./api/...` passes (T-3).
+Check: `./scripts/generate-proto.sh` clean; `CGO_ENABLED=1 go test -tags fts5 ./api/...` passes (T-3); `xcodebuild build-for-testing -project macos/Provenencia.xcodeproj -scheme Provenencia -destination 'platform=macOS' CODE_SIGNING_ALLOWED=NO` succeeds.
 
 **STEP-3 — Token resolver and parity row**
 Files: `PVColor.swift`, `api/ffi/swift_vocabulary_test.go`. Skill: `add-ui-component`.
 Do: D-1, D-11. Add `swiftColors = "../../macos/App/DesignSystem/Tokens/PVColor.swift"` and the row `name: "subject color tokens", enum: "PVKindColorToken", re: rawCase`.
-Check: `go test -tags fts5 ./api/ffi/ -run TestSwiftVocabularyMatchesGo` passes; misspelling one seed token locally fails it (AC-2.2), then revert.
+Check: `go test -tags fts5 ./api/ffi/ -run TestSwiftVocabularyMatchesGo` passes; misspelling one seed token locally fails it (AC-2.2), then revert; `xcodebuild build-for-testing -project macos/Provenencia.xcodeproj -scheme Provenencia -destination 'platform=macOS' CODE_SIGNING_ALLOWED=NO` succeeds.
 
 **STEP-4 — Styles read tokens only; every caller passes a presentation**
 Files: `EvidenceSubjectKindStyle.swift`, `SubjectTypeChrome.swift`, `PropertiesView.swift`, `EvidenceCardView.swift`, `EvidenceGraphView.swift` (create form, edges host), `EvidenceGraphPalette.swift`, `EvidenceGraphEdgeLayer.swift`, `PromoteView.swift`, `PromoteModel.swift`, `EvidenceSubjectKindStyleTests.swift` *(new)*, `PropertiesModelTests.swift`, `PromoteModelTests.swift`. Skill: `add-swift-test`.
@@ -225,7 +226,7 @@ Do: D-8, D-9.
 Check: T-6 passes; `xcodebuild test` passes.
 
 **STEP-6 — Docs**
-Files: `macos/App/DesignSystem/README.md` (token file map row for `PVColor.swift`: `PVKindColorToken` resolves the engine's kind color token names), `docs/design-system-layers.md` (one sentence at the `DesignSystem/Tokens/` row: kind colors are tokens named by the engine, resolved by `PVKindColorToken`), `.cursor/rules/macos-client.mdc` (add `PVKindColorToken` to the enums pinned beside their owner), `.agents/skills/add-seeded-vocabulary/SKILL.md` (after "Capabilities and presentation tokens stay in the compiled `subjectvocab`": a new color token name needs a `PVKindColorToken` case and a `PVColor` static; the parity row fails otherwise), `completed.md`, `deployment-plan.md` (map row), this plan.
+Files: `macos/App/DesignSystem/README.md` (token file map row for `PVColor.swift`: `PVKindColorToken` resolves the engine's kind color token names), `docs/design-system-layers.md` (one sentence at the `DesignSystem/Tokens/` row: kind colors are tokens named by the engine, resolved by `PVKindColorToken`), `.cursor/rules/macos-client.mdc` (add `PVKindColorToken` to the enums pinned beside their owner), `.agents/skills/add-seeded-vocabulary/SKILL.md` (after "Capabilities and presentation tokens stay in the compiled `subjectvocab`": a new color token name needs a `PVKindColorToken` case and a `PVColor` static; the parity row fails otherwise), `docs/deployment-plan/spike-17/completed.md`, `deployment-plan.md` (map row), this plan.
 Do: per the Definition of done.
 Check: links resolve; `scripts/check-pr.sh` prints `check-pr: PASS`.
 
@@ -236,12 +237,12 @@ Commits: one per behavior. The subject is one full imperative sentence that says
 | ID | Layer | File · test | Case: input → expected | Covers |
 | --- | --- | --- | --- | --- |
 | T-1 | Go | `api/ffi/swift_vocabulary_test.go` `TestSwiftVocabularyMatchesGo/subject_color_tokens` *(new row)* | Seed tokens vs `PVKindColorToken` cases → equal sets (15) | AC-2.2, D-11 |
-| T-2 | Go | `core/database/subjectvocab/subjectvocab_test.go` "registry presentation and connect rules" | Every `AllTypes()` entry → ink, tint, chip, line, band non-empty, and all five share the chip's family prefix (`subjectPerson`, …) | D-2 |
+| T-2 | Go | `core/database/subjectvocab/subjectvocab_test.go` "registry presentation and connect rules" | Every `AllTypes()` entry → ink, tint, chip, line, band non-empty, and all five start with the chip token minus its `Chip` suffix (`subjectPerson`) | D-2 |
 | T-3 | Go | `api/ffi/handlers/subject_defs_test.go` `TestGetPropertiesWorkspace` | Person group presentation → `GetBandToken() == "subjectPersonBand"` | AC-2.4 |
-| T-4 | Swift | `EvidenceSubjectKindStyleTests.swift` *(new)* `seededTokensResolve`, `relationshipReadsItsOwnPersonTokens`, `missingPresentationIsNeutral`, `unknownTokenIsNeutralForThatRoleOnly` | Person tokens → `PVColor.subjectPerson*` (band included); relationship presentation with person tokens → person colors; nil → `neutral`; tint `subjectOrganizationTint` → `surfaceSunken`, other roles resolved | AC-1.1, AC-1.2, AC-2.1, D-4 |
+| T-4 | Swift | `EvidenceSubjectKindStyleTests.swift` *(new)* `seededTokensResolve`, `relationshipReadsItsOwnPersonTokens`, `missingPresentationIsNeutral`, `unknownTokenIsNeutralForThatRoleOnly` | Fixture person tokens → `PVColor.subjectPerson*` (band included); relationship fixture (role bridge, family Person) → person tint, line, chip, band and ink `textMuted`; source (reification, Person) → all five person; nil → `neutral`; tint `subjectOrganizationTint` → `surfaceSunken`, other roles resolved. Colors compare through `PVPainter.color(_:in:)` in aqua and darkAqua, as `PropertiesModelTests` does at line ~603 | AC-1.1, AC-1.2, AC-2.1, D-4 |
 | T-5 | Swift | `PropertiesModelTests.swift` `typeInkReadsTokensOnly` *(new)* | Bridge → `textMuted`; place ink token → `subjectPlaceInk`; nil → `textPrimary` | AC-2.1, D-5 |
-| T-6 | Swift | `EvidenceGraphModelTests.swift` `paletteKindsFollowPaletteSort` *(new)* | Fake presentations place 0, person 1, event 2 → `[.place, .person, .event]`; no presentations → `[.person, .event, .place]` | AC-1.3, AC-2.3, D-8 |
-| T-7 | Swift | `PromoteModelTests.swift` `presentationReadsTheVocabulary` *(new)* | After `load()`, `presentation(for: "event")?.bandToken == "subjectEventBand"` (FakeStore synthetic) | D-7, D-10 |
+| T-6 | Swift | `EvidenceGraphModelTests.swift` `paletteKindsFollowPaletteSort` *(new)* | `FakeStore.subjectTypesByProject` person, event, place and `subjectTypePresentations` fixtures place 0, person 1, event 2, after `prepare()` → `[.place, .person, .event]`; before `prepare()` (no fields snapshot) → `[.person, .event, .place]` | AC-1.3, AC-2.3, D-8 |
+| T-7 | Swift | `PromoteModelTests.swift` `presentationReadsTheVocabulary` *(new)* | Fake event type seeded; the test queries `propertiesKey` as it queries the sources keys (the view's `.task` does this in the app), then `load()` → `presentation(for: "event")?.bandToken == "subjectEventBand"` (FakeStore synthetic) | D-7, D-10 |
 
 Must stay green: everything `scripts/check-pr.sh` runs. Most likely to break: `EvidenceGraphModelTests`, `PropertiesModelTests`, `PromoteModelTests`, `TestSwiftVocabularyMatchesGo`.
 
@@ -283,6 +284,7 @@ Must stay green: everything `scripts/check-pr.sh` runs. Most likely to break: `E
 - `rg -n "subject(Person|Event|Place)(Ink|Tint|Line|Chip|Band)" macos/App` finds a use outside `PVColor.swift`, `PVKindColorToken` and `FakeStore` that §4 does not list.
 - `PVPainter` resolves a `PVKindColorToken` color differently from the `PVColor` static it names (T-4 compares them).
 - A screenshot in manual check 1–5 differs from `main`.
+- `./scripts/generate-proto.sh` cannot run (protoc or a plugin missing). Do not hand-edit `engine.pb.go` or `engine.pb.swift`.
 - `fieldsHandle.read` cannot tell loading from failed for `PropertiesSnapshot`, so D-9 would spin on a failed read.
 
 ## 12. Open questions
