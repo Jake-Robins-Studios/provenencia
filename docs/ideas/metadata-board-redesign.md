@@ -1,6 +1,6 @@
 # Metadata board redesign
 
-**Status:** idea, not scheduled. A redesign of the metadata board (`MetadataBoardView`, `MetadataBoardModel`, the kit's `PVReorderableList`). Started 2026-12-01 when S15-51 (keyboard reorder, [#1065](https://github.com/Jake-Robins-Studios/provenencia/pull/1065)) was closed unmerged; its ship log is on the closed branch `s15-51-keyboard-reorder`. S15-73 (field help and Return) was moved out of Spike 15 into this file the same day ([Parked scope](#parked-scope-s15-73)).
+**Status:** idea, not scheduled. A redesign of the metadata board (`MetadataBoardView`, `MetadataBoardModel`, the kit's `PVReorderableList`). Started 2026-12-01 when S15-51 (keyboard reorder, [#1065](https://github.com/Jake-Robins-Studios/provenencia/pull/1065)) was closed unmerged; its ship log is on the closed branch `s15-51-keyboard-reorder`. The same day the user descoped Spike 15's slice 10, S15-51 and S15-73, and moved their scope here ([Parked scope: S15-51](#parked-scope-s15-51), [Parked scope: S15-73](#parked-scope-s15-73)). Neither had a written brief (S15-D40 was not drawn).
 
 The first sections are observations about why the board keeps producing focus, height and keyboard bugs. The parked scope is the requirements a redesign has to meet.
 
@@ -55,6 +55,34 @@ The state behind those four (`drafts`, `typedFieldIDs`, `markDrafts`, `editingFi
 - Would a plain stack with its own drag and drop (`.draggable` / `.dropDestination`, an insertion line) remove the table workarounds, and what would drag feel like?
 - Should the four ways to enter a value become fewer, and which ones?
 - Does a saved row's order need dragging at all, or would move commands (a row menu, keys) be enough?
+
+## Parked scope: S15-51
+
+Moved out of Spike 15 on 2026-12-01 (user). Earlier it was `ideas/keyboard-reorder.md` (from the S15-09 review, UX-4), then `spike-15/keyboard-reorder.md`, then a plan (deleted with this move; it is in git and on the closed branch). These are the requirements and the user's decisions. "The handle takes focus" is the look that failed in the app (see above), so a redesign should meet the requirement another way.
+
+**Bar** (was Spike 15 bar 12). On any metadata board (the Source's Metadata section, the Artifact sheet, the graph form):
+
+- A keyboard user can move a saved row up or down, and focus stays on the moved row.
+- With VoiceOver, "Move down" on the first saved row makes it second and announces "Provider, 2 of 3".
+- The order survives a reload.
+
+**Decisions as they stood:**
+
+- **One mechanism in the kit.** Every board gets keyboard and VoiceOver moves from the kit's list, and every move goes through one path (`onMove` today), so the board model keeps one move path.
+- **Keyboard: ⌥↑ / ⌥↓** (user, 2026-11-17).
+  - It is the name editor's part-row shortcut (`NameValueEditorForm`), so the app has one reorder shortcut.
+  - It is bound to the focused row, not window-wide. Nothing happens at the ends.
+- **VoiceOver.** Each saved row offers Move up and Move down, hidden at the ends. A move announces "<label>, n of m" through `AccessibilityAnnouncement`, with `L10n.DesignSystem` strings. A drag announces nothing.
+- **No highlight** (user, 2026-11-17). Focus staying on the moved row, plus the announcement, is the confirmation.
+- **One write per move, in order** (user, 2026-12-01).
+  - The row moves on screen at once.
+  - Its write waits for the board's previous reorder write, so a reply or a revert never undoes a later move.
+  - A failure shows what the store holds and drops the writes queued behind it.
+  - Held arrows are not batched into one write.
+  - The closed branch has this as `OrderedWrites` (`macos/App/Platform/OrderedWrites.swift`, with tests). The queue stays alive until it drains, so writes still land after the researcher leaves the page.
+- **On the closed branch and still sound:** a `PVButton` with a focus handle is one Tab stop, not two (`14ee5fd44`; the user confirmed Add Field). The quick review found the doubling comes from `pvFieldFocus(alwaysFocusable: true)` wrapping a `Button`, so `PVCheckbox` and `PVSegmentedControl`'s chip likely still take two stops.
+
+**Not in that scope:** a highlight on the moved row; batching held arrows; moving the name editor's part rows onto the kit list; reordering suggestions.
 
 ## Parked scope: S15-73
 
