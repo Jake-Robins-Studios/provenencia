@@ -5,6 +5,13 @@ import SwiftUI
 enum PVUnsavedState: Equatable {
     case dirty
     case saving
+
+    /// The one order every entry reports in: `.saving` while its save runs, else `.dirty` while
+    /// its draft differs from what is saved, else nil.
+    static func of(saving: Bool, dirty: Bool) -> PVUnsavedState? {
+        if saving { return .saving }
+        return dirty ? .dirty : nil
+    }
 }
 
 /// How an entry that asks itself answers the leave check once its own question is settled: let the

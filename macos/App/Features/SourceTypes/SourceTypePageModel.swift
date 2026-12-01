@@ -432,8 +432,7 @@ extension SourceTypePageModel {
         PVUnsavedAsked(
             state: { [weak self] in
                 guard let self else { return nil }
-                if isSaving { return .saving }
-                return isDirty ? .dirty : nil
+                return .of(saving: isSaving, dirty: isDirty)
             },
             label: { L10n.string(L10n.SourceTypes.unsavedChanges) },
             discard: { [weak self] in self?.revertEdit() },
