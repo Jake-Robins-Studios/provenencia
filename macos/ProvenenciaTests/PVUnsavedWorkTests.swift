@@ -30,6 +30,31 @@ private struct UnsavedPages: View {
     }
 }
 
+@MainActor
+@Observable
+private final class UnsavedListShown {
+    var list = true
+}
+
+private struct UnsavedListPages: View {
+    let shown: UnsavedListShown
+    let work: PVUnsavedWork
+
+    private func entry(_ label: String) -> PVUnsavedEntry.Kind {
+        .asked(PVUnsavedAsked(state: { .dirty }, label: { label }, discard: {}, show: {}))
+    }
+
+    var body: some View {
+        VStack {
+            if shown.list {
+                Text(verbatim: "list").pvUnsavedWork([entry("a"), entry("b"), entry("c")])
+            }
+            Text(verbatim: "other").pvUnsavedWork(entry("other"))
+        }
+        .environment(\.pvUnsavedWork, work)
+    }
+}
+
 @Suite(.hostedWindows)
 @MainActor
 struct PVUnsavedWorkTests {
@@ -74,6 +99,31 @@ struct PVUnsavedWorkTests {
             return
         }
         #expect(ask(reply) == false)
+    }
+
+    /// T-2 (D-10).
+    @Test func listModifierAddsInOrderAndRemovesItsOwn() async {
+        let work = PVUnsavedWork()
+        let shown = UnsavedListShown()
+        let (_, host) = hostInBorderlessWindow(
+            UnsavedListPages(shown: shown, work: work), windowSize: CGSize(width: 200, height: 100)
+        )
+        host.layoutSubtreeIfNeeded()
+        func labels() -> [String] {
+            work.entries.compactMap { entry in
+                if case .asked(let asked) = entry.kind { return asked.label() }
+                return nil
+            }
+        }
+        #expect(labels().filter { $0 != "other" } == ["a", "b", "c"])
+        #expect(labels().count == 4)
+
+        shown.list = false
+        _ = await waitUntil(timeout: .seconds(10)) {
+            host.layoutSubtreeIfNeeded()
+            return work.entries.count == 1
+        }
+        #expect(labels() == ["other"])
     }
 
     /// With no list in the environment (a preview), a page that installs an entry still lays out.
