@@ -80,8 +80,7 @@ enum TrafficLights {
     }
 }
 
-/// Bridges to the hosting `NSWindow` (this app has no `NSWindowDelegate`
-/// or app delegate to hook otherwise) to call `TrafficLights.align` once
+/// Bridges to the hosting `NSWindow` to call `TrafficLights.align` once
 /// the view lands in a window, and again on every resize.
 private struct TrafficLightAligner: NSViewRepresentable {
     @MainActor

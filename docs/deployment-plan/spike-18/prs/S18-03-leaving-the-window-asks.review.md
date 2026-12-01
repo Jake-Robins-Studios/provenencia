@@ -43,3 +43,7 @@
 | X-7 | minor | ⌘[ may not reach the menu while the confirm is up | Fixed — AC-2.2 states the model rule (T-3); manual check 7 records whether the menu ran |
 | X-8 | minor | `lazy` rationale and the stop with no way forward | Fixed — D-5 names the reason (a stored default runs in `NSObject`'s nonisolated `init`); the stop stays, since an isolation warning means the shape is wrong |
 | X-9 | nit | `leave(step:)` default | Fixed — Codebase fit gives the signature with `onKeepEditing` defaulting to nil |
+
+## Amendment — 2026-12-01 (ship round 0 stop)
+
+The implementer stopped on "`lazy var coordinators` produces a Swift concurrency warning": `WindowCoordinators` is `@MainActor` and the delegate was not, so the `lazy` default still ran in a nonisolated context (X-8's rationale did not hold). User approved amending D-5: `ProvenenciaAppDelegate` is `@MainActor`; `lazy var` stays; the stop condition now fires only if the warning survives that. No other Decision, Scope or AC changed, so no re-review round.

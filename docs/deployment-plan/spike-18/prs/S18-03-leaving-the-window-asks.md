@@ -1,6 +1,6 @@
 # S18-03 — Quit, close-window and Sign out ask before discarding
 
-**Status:** Planned
+**Status:** Landed in [#1083](https://github.com/Jake-Robins-Studios/provenencia/pull/1083) (2026-12-01)
 **Spike / slice:** Spike 18 · Batch 1 — Unsaved work
 **Map row:** [`../deployment-plan.md`](../deployment-plan.md#pr-map)
 **Brief:** — (no chrome change: Quit, the window's close and Sign out raise the window's existing "Discard changes?" or the composer's own confirm; the map's Design track marks the leave confirm copy only)
@@ -14,6 +14,7 @@
 **Context:** [unsaved-work.md §1–2](../unsaved-work.md#2-one-leave-check); working rules (Batch 1): "One list of unsaved work for the window", "Every way of leaving asks one check, which holds one step", "The composer and the metadata board are bridged, not changed", "A leave that is not a navigation is refused while a sheet is open"; spike-wide "The Citation composer is frozen"; S18-01's [Landed note](S18-01-unsaved-work-list.md)
 **Planned:** 2026-12-01 against `main` @ `5a50138`
 **Review:** [`S18-03-leaving-the-window-asks.review.md`](S18-03-leaving-the-window-asks.review.md) — Ready, 1 round
+**Landed:** `ProvenenciaAppDelegate` is `@MainActor` (D-5 amended): without it the `lazy var coordinators` default warned. The window's close wrapper forwards the window's other delegate messages to the delegate it replaced, written so it raises no main actor warning. A held leave brings the window forward (`WorkspaceLeaveCheck.leave` calls its `bringWindowForward`), so a Quit from the Dock with the window hidden or minimized shows its confirm.
 
 ### Implementer — read this first
 
@@ -102,7 +103,7 @@
 | D-2 | `leave(step:onKeepEditing:)` asks about `.leaveWorkspace`: `.refused` when `windowShowsSheet()` (beep, nothing held), `.held` when `hold` holds, else `.leaves`, and the caller runs the step. | Working rule "A leave that is not a navigation is refused while a sheet is open" (user, 2026-12-01). | Holding behind the sheet — an unanswerable Quit |
 | D-3 | Keep editing is the one way a held leave ends without its step: `hold` starts with `if isHolding { keepEditing(showing: false) }`, and `reset()` is `keepEditing(showing: false)`. A replaced `go(to:onKeepEditing:)` now runs its half. | A held Quit must be answered; one path for the rules S18-04 adds to cancelling. | Copies of the half's three lines |
 | D-4 | Each `WorkspaceNavigation` move passes its own `perform…` step to `leaveCheck.hold`; the private `hold(_:onKeepEditing:)` goes. | Its switch has no step for `.leaveWorkspace`. | A trapping branch |
-| D-5 | `WindowCoordinators` holds the four app-wide objects; `ProvenenciaAppDelegate` owns one as `lazy var coordinators`; `ProvenenciaApp` reads and injects each from it and keeps no `@State` of its own. | One owner both AppKit's Quit and the Scene reach (user, 2026-12-01); the set ideas item 4 moves per-window. `lazy` because a stored default runs in `NSObject`'s nonisolated `init`. | The check alone on the delegate — two owners; a hand-off in `onAppear` — late binding |
+| D-5 | `WindowCoordinators` holds the four app-wide objects; `ProvenenciaAppDelegate`, marked `@MainActor`, owns one as `lazy var coordinators`; `ProvenenciaApp` reads and injects each from it and keeps no `@State` of its own. | One owner both AppKit's Quit and the Scene reach (user, 2026-12-01); the set ideas item 4 moves per-window. `@MainActor` on the delegate because `WindowCoordinators` is main-actor isolated and AppKit calls the delegate on the main thread; without it even the `lazy` default warns (round 0, 2026-12-01). `lazy` so the default does not run in `NSObject`'s `init`. | The check alone on the delegate — two owners; a hand-off in `onAppear` — late binding |
 | D-6 | `applicationShouldTerminate` maps `.leaves` → `.terminateNow`, `.held` → `.terminateLater`, `.refused` → `.terminateCancel`; the step replies true, the half false, through `replyToTerminate`. | Map: Quit answers `.terminateLater` and replies through the gate's half. | — |
 | D-7 | The window's close asks as Quit: `WindowCloseQuits` answers `windowShouldClose` false and calls `quit`; a wrapped delegate answering false wins and nothing is asked. A private representable owns it, attaches on `viewDidMoveToWindow` and once more on the next main-actor turn. | Closing the one window quits already; the button, ⌘W and Window ▸ Close all reach `windowShouldClose`. | A close step — the quit after it asks again; retargeting the button — misses ⌘W; folding into `TrafficLightAligner` — one job per window representable, as `WindowDragRegion` |
 | D-8 | `SignOutCoordinator.signOut()` asks `leaveCheck.leave(step: action)` and runs `action` on `.leaves`; `WorkspaceView` keeps publishing the bare step. | One place the menu (and S18-14's footer and Close project) asks, as the delegate does for Quit. | The ask inside `WorkspaceView`'s closure — the footer never reaches it |
@@ -120,7 +121,7 @@
 | `WorkspaceLeaveCheck.Outcome` *(new)* `{ leaves, held, refused }`; `leave(step: @escaping @MainActor () -> Void, onKeepEditing: (@MainActor () -> Void)? = nil) -> Outcome` *(new)*; `init(work: PVUnsavedWork = PVUnsavedWork(), windowShowsSheet: @escaping @MainActor () -> Bool = { NSApp.windows.contains { $0.attachedSheet != nil } })` | type / func | `hold(_:step:onKeepEditing:) -> Bool` | `hold` stays for navigation; `leave` adds the refusal and the case |
 | `WindowCoordinators` *(new)* `macos/App/App/WindowCoordinators.swift`: `@MainActor final class`, `let leaveCheck`, `let signOut: SignOutCoordinator`, `let navigation: NavigationCoordinator`, `let omnibarFocus: OmnibarFocusCoordinator`; `init(leaveCheck: WorkspaceLeaveCheck = WorkspaceLeaveCheck())` | type | `ProvenenciaApp`'s four `@State` | One owner (D-5) |
 | `SignOutCoordinator.init(leaveCheck:)`, `leaveCheck` *(new)* | init / property | `SignOutCoordinator()` | `signOut()` asks (D-8) |
-| `ProvenenciaAppDelegate.coordinators` (`lazy var`), `replyToTerminate: @MainActor (Bool) -> Void = { NSApp.reply(toApplicationShouldTerminate: $0) }`, `applicationShouldTerminate(_:)` *(new)* | property / func | — | AppKit's Quit entry point |
+| `ProvenenciaAppDelegate` becomes `@MainActor`; `ProvenenciaAppDelegate.coordinators` (`lazy var`), `replyToTerminate: @MainActor (Bool) -> Void = { NSApp.reply(toApplicationShouldTerminate: $0) }`, `applicationShouldTerminate(_:)` *(new)* | property / func | — | AppKit's Quit entry point |
 | `WindowCloseQuits` *(new)* `macos/App/Platform/WindowCloseQuits.swift`: `@MainActor final class: NSObject, NSWindowDelegate`, `init(quit: @escaping @MainActor () -> Void = { Task { @MainActor in NSApp.terminate(nil) } })`, `attach(to: NSWindow)`, `windowShouldClose(_:)`, `responds(to:)`, `forwardingTarget(for:)`; a private representable; `View.pvWindowCloseQuits()` *(new)* | type / modifier | `PVTextAreaTabRouter`; `TrafficLightAligner` | Same shapes for `NSWindowDelegate`; a text view router cannot wrap a window |
 | `WindowCloseQuitsTests`, `SignOutCoordinatorTests` *(new)* | tests | `TrafficLightsTests`, `AppLaunchTests` | New types |
 
@@ -277,7 +278,8 @@ Run from Xcode on a project with an Evidence graph that has a Promote proposal.
 5. With nothing unsaved: ⌘W quits at once. Relaunch: Sign Out leaves at once; on choose-file, ⌘Q quits at once. (AC-1.7)
 6. Source page: open Add Source. ⌘Q: a beep, the sheet stays. Sign Out: a beep. Promote with a decision: ⌘Q, then ⌘Q again while the confirm is up: a beep, the confirm stays; Discard: the app quits. (AC-2.1)
 7. Promote with a decision: ⌘Q; with the confirm up, Go ▸ Back (⌘[). Record in the ship log whether the menu item ran; if it ran, ⌘Q afterwards asks again, which shows the first Quit was answered. (AC-2.2, with T-3)
-8. Once S18-02 has landed: a Source page description edit, then ⌘Q asks (Bar 2).
+8. Promote with a decision, then ⌘M; Dock ▸ Quit: the window returns with the confirm. (US-2)
+9. Once S18-02 has landed: a Source page description edit, then ⌘Q asks (Bar 2).
 
 ## 11. Risks and stop conditions
 
@@ -290,7 +292,7 @@ Run from Xcode on a project with an Evidence graph that has a Promote proposal.
 
 - Manual check 1 shows no confirm, or an answer leaves the app neither quit nor able to quit later.
 - After manual check 3's resize and refocus, ⌘W or the close button closes the window without asking.
-- `lazy var coordinators` on `ProvenenciaAppDelegate` produces a Swift concurrency warning or error.
+- `lazy var coordinators` on the `@MainActor` `ProvenenciaAppDelegate` still produces a Swift concurrency warning or error.
 - A file under `macos/App/Features/CitationComposer` would have to change.
 - Manual check 5 beeps (a window reports an `attachedSheet` with no sheet open).
 

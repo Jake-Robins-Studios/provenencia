@@ -29,4 +29,67 @@ struct AppLaunchTests {
         )
         #expect(!NSWindow.allowsAutomaticWindowTabbing)
     }
+
+    /// A delegate whose coordinators hold a leave check that reads `sheet` and records replies.
+    private func quittingDelegate(sheet: SheetShown) -> (ProvenenciaAppDelegate, WorkspaceLeaveCheck, Replies) {
+        let delegate = ProvenenciaAppDelegate()
+        let check = WorkspaceLeaveCheck.testing(sheet: sheet)
+        delegate.coordinators = WindowCoordinators(leaveCheck: check)
+        let replies = Replies()
+        delegate.replyToTerminate = { replies.values.append($0) }
+        return (delegate, check, replies)
+    }
+
+    private func addDraft(to check: WorkspaceLeaveCheck) {
+        check.work.add(Draft().kind)
+    }
+
+    /// T-3 (D-5, D-6, AC-1.7).
+    @Test func quitWithNothingUnsavedTerminatesNow() {
+        let (delegate, _, replies) = quittingDelegate(sheet: SheetShown())
+        #expect(delegate.applicationShouldTerminate(NSApplication.shared) == .terminateNow)
+        #expect(replies.values.isEmpty)
+    }
+
+    /// T-3 (D-6, AC-1.1, AC-1.2, AC-1.3).
+    @Test func quitAsksAndRepliesOnce() {
+        let (delegate, check, replies) = quittingDelegate(sheet: SheetShown())
+        addDraft(to: check)
+        #expect(delegate.applicationShouldTerminate(NSApplication.shared) == .terminateLater)
+        #expect(check.ask?.labels == ["a draft"])
+        #expect(replies.values.isEmpty)
+        check.discard()
+        #expect(replies.values == [true])
+
+        #expect(delegate.applicationShouldTerminate(NSApplication.shared) == .terminateLater)
+        check.keepEditing(showing: true)
+        #expect(replies.values == [true, false])
+        #expect(!check.isHolding)
+    }
+
+    /// T-3 (D-2, AC-2.1).
+    @Test func quitWithASheetOpenIsCancelled() {
+        let sheet = SheetShown()
+        sheet.shown = true
+        let (delegate, check, replies) = quittingDelegate(sheet: sheet)
+        addDraft(to: check)
+        #expect(delegate.applicationShouldTerminate(NSApplication.shared) == .terminateCancel)
+        #expect(replies.values.isEmpty)
+        #expect(!check.isHolding)
+    }
+
+    /// T-3 (D-3, AC-2.2).
+    @Test func aLeaveOverAHeldQuitRepliesNo() {
+        let (delegate, check, replies) = quittingDelegate(sheet: SheetShown())
+        addDraft(to: check)
+        #expect(delegate.applicationShouldTerminate(NSApplication.shared) == .terminateLater)
+        #expect(check.hold(.back, step: {}))
+        #expect(replies.values == [false])
+    }
+}
+
+/// The replies a held Quit was answered with.
+@MainActor
+private final class Replies {
+    var values: [Bool] = []
 }

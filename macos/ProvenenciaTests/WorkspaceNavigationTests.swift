@@ -1399,6 +1399,28 @@ struct WorkspaceLeaveGuardInstallTests {
         #expect(navigation.leaveCheck.work.entries.isEmpty)
     }
 
+    /// T-5 (D-1, AC-1.6): the composer is asked about a leave that is not a navigation.
+    @Test func installAsksTheGuardAboutALeave() async {
+        let navigation = WorkspaceNavigation(leaveCheck: .testing())
+        let leaveGuard = HoldGuard()
+        let shown = PageShown()
+        _ = host(leaveGuard, shown: shown, navigation: navigation)
+        var steps = 0
+        var halves = 0
+
+        let held = navigation.leaveCheck.leave(
+            step: { steps += 1 }, onKeepEditing: { halves += 1 }
+        )
+        #expect(held == .held)
+        #expect(leaveGuard.asked == [.leaveWorkspace])
+        navigation.resumeHeldNavigation()
+        #expect(steps == 1 && halves == 0)
+
+        _ = navigation.leaveCheck.leave(step: { steps += 1 }, onKeepEditing: { halves += 1 })
+        navigation.cancelHeldNavigation()
+        #expect(steps == 1 && halves == 1)
+    }
+
     @Test func installLeavesAnotherEntryInPlace() async {
         let navigation = WorkspaceNavigation()
         let leaveGuard = HoldGuard()
