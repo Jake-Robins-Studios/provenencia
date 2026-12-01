@@ -50,7 +50,7 @@ Use this folder when something useful pops up mid-work and would otherwise get l
 ### Properties, vocabulary, Sources
 
 - [`metadata-board-redesign.md`](metadata-board-redesign.md) — redesigning the board: why it keeps hitting focus, height and keyboard bugs (the saved rows' `List`, four ways to enter a value; from closed S15-51), and S15-73's parked field help and Return scope
-- [`source-page-followups.md`](source-page-followups.md) — missing-Source errors outside the page context, delete after a delete elsewhere, the fake's blank Source for a missing id, the Copy sheet's board stops
+- [`source-page-followups.md`](source-page-followups.md) — missing-Source errors outside the page context, delete after a delete elsewhere, the Copy sheet's board stops
 - [`source-type-packages.md`](source-type-packages.md) — citation styles as installable packages of types, fields and formats; raised in Spike 15, which seeds the *Evidence Explained*-style set as the product default
 - [`citation-formats-apart-from-types.md`](citation-formats-apart-from-types.md) — formats as their own vocabulary: shared formats, a type's default, a Source's own choice (Spike 15 slice 12, descoped 2026-11-26)
 - [`event-as-of-followups.md`](event-as-of-followups.md) — Spike 16 Batch 5 leftovers: as-of on a Place, hide as-of on instantaneous event types
@@ -65,10 +65,10 @@ Use this folder when something useful pops up mid-work and would otherwise get l
 - [`performance-possibilities.md`](performance-possibilities.md) — small speed-ups reviews found in untouched code: the formats preview picker's options rebuilt on every redraw; a depiction's locator parsed per Observation
 - [`kit-layering.md`](kit-layering.md) — the kit's delete impact taking a Features type, hand-built hover focus rings, page-column metrics and diagram options with one caller, the focus-ring button's pressed dim
 - [`value-formatting.md`](value-formatting.md) — two date formatters, editor flags in the date draft, integer text, event formatting in Features, a Platform formatter importing SwiftUI
-- [`catalog-query-layer.md`](catalog-query-layer.md) — Swift mutations still sent beside a write's effects (Source create and retype, field relabel and delete); Evidence graph keys that live for the window; the rest went to Spike 16 slice 6g
+- [`catalog-query-layer.md`](catalog-query-layer.md) — Swift mutations still sent beside a write's effects (Source create and retype, field relabel and delete); the rest went to Spike 16 slice 6g and Spike 18
 - [`graph-cache-followups.md`](graph-cache-followups.md) — kinship pivots on `deps`, value columns repeated across readers, two toponym readers, filed-link reads, the graph index's read-only rule
-- [`search-index-followups.md`](search-index-followups.md) — search kinds owning their columns; a term rename leaving handle documents stale
-- [`swift-test-fixtures.md`](swift-test-fixtures.md) — Artifact file fixtures, per-key registry tests and fake reads, the fake's saved observations, copied test helpers, unchecked bridge toast words, leftover navigation temp folders
+- [`search-index-followups.md`](search-index-followups.md) — search kinds owning their columns
+- [`swift-test-fixtures.md`](swift-test-fixtures.md) — Artifact file fixtures, the fake's saved observations, a copied test helper, unchecked bridge toast words
 - [`plan-docs-tooling.md`](plan-docs-tooling.md) — the spike-close link comparison as a script; anchors and a gate over every doc
 - [`workflow-token-reduction.md`](workflow-token-reduction.md) — per-lens plan slices, a middle review tier, more of the plan gate and the ship log as scripts
 - [`history-menu-labels.md`](history-menu-labels.md) — the Back/Forward history menu's rows: a long name loses its section, graph rows do not name their Source

@@ -23,11 +23,11 @@ Spike 18 is an odds-and-ends spike ([odd and even spikes](../README.md#odd-and-e
 **Batch 2 — Source page cache writes** (user, 2026-12-01; [design](unsaved-work.md#4-a-pages-own-save-changes-its-rows-in-the-cache)):
 
 4. **A small save does not reload the page.** On a Source with 500 Artifacts, adding, editing or deleting a note, saving the credibility assessment, or renaming an Artifact shows at once and issues no read of the whole page. Adding a metadata field reads the field list at most once.
-5. **A failed read says so and stays said.** A Source page whose read fails for a reason other than "not found" stays on the page with the error and Try again. A list whose reload failed keeps its Try again after another write patches one of its rows.
+5. **A failed read says so and stays owed.** A Source page whose read fails for a reason other than "not found" stays on the page with the error and Try again. A list whose reload failed is still owed that reload after another write patches one of its rows: its next visit reloads it.
 
 **Batch 3 — Evidence graph snapshot** (user, 2026-12-01):
 
-6. **A move or a new line costs one rebuild.** Dropping a card rebuilds no card text. Saving a Citation that adds an Observation rebuilds the graph's snapshot once. The Properties page's "used by" counts still move.
+6. **A move or a new line costs one rebuild.** Dropping a card rebuilds no card text. Saving a Citation that adds an Observation rebuilds the graph's snapshot once. The Properties page's "used by" counts still move. Deleting an Evidence graph, or its Source, leaves none of the graph's rows, positions or card text in the cache.
 
 **Batch 4 — Opening and closing a project** (user, 2026-12-01):
 
@@ -122,8 +122,18 @@ Labels are the audit's ([`app-audit.md`](app-audit.md)).
 | L40 The guidance check skips paths and the client docs | S18-33 | — |
 | The audit's review classes | S18-32 | — |
 | The sheets' date line is not announced (from [`ideas/source-page-followups.md`](../../ideas/source-page-followups.md), 2026-12-01) | S18-34 | — |
+| A term rename leaves handle documents on the old label (from [`ideas/search-index-followups.md`](../../ideas/search-index-followups.md), 2026-12-01; the same finding as M10's term half) | S18-25 | — |
+| Evidence graph keys live for the window (from [`ideas/catalog-query-layer.md`](../../ideas/catalog-query-layer.md), 2026-12-01) | S18-10 | — |
+| A remote combo box highlights nothing when its results arrive (from [`ideas/kit-layering.md`](../../ideas/kit-layering.md), 2026-12-01) | S18-35 | — |
+| The popup list tests' copied `option` helper (from [`ideas/swift-test-fixtures.md`](../../ideas/swift-test-fixtures.md), 2026-12-01) | S18-35 | — |
+| The large fixture cannot show participation inputs (from [`ideas/person-page-performance.md`](../../ideas/person-page-performance.md), 2026-12-01) | S18-27 | — |
+| The fake answers a missing Source with a blank one (from [`ideas/source-page-followups.md`](../../ideas/source-page-followups.md), 2026-12-01) | S18-08 | — |
+| Person key tests and fake reads (from [`ideas/swift-test-fixtures.md`](../../ideas/swift-test-fixtures.md), 2026-12-01) | S18-38 | — |
+| Navigation tests leave temp folders (from [`ideas/swift-test-fixtures.md`](../../ideas/swift-test-fixtures.md), 2026-12-01) | S18-01 | — |
 
 **Dropped** (user, 2026-12-01) — every Citation composer item (H1, H2, M11, M12, M13, M27, L35), the medium items not picked (M8, M15, M17, M18, M19, M21, M22, M23, M29, M30) and the low items no kept PR overlaps. They are listed in [the audit](app-audit.md#dropped) and are not parked in idea files.
+
+**Left in the ideas folder** (user, 2026-12-01: an idea note moves in only when an existing PR carries it; no new PRs) — notes that overlap a PR here but need more than it carries: search kinds owning their columns ([`search-index-followups.md`](../../ideas/search-index-followups.md), beside S18-25); the Conclusion lists' hidden refresh failure, which needs a brief for three list pages ([`person-page-followups.md`](../../ideas/person-page-followups.md), beside S18-07); the client mutations sent beside a write's effects ([`catalog-query-layer.md`](../../ideas/catalog-query-layer.md), beside S18-09); the invariant rules past input order ([`matching-test-suite.md`](../../ideas/matching-test-suite.md), beside S18-23); alike pairs on the graph's memo ([`promote-ranking.md`](../../ideas/promote-ranking.md), beside S18-22); missing-Source errors outside the page context ([`source-page-followups.md`](../../ideas/source-page-followups.md), beside S18-06 and S18-08); a Property rename reaching a visited canvas ([`evidence-graph-followups.md`](../../ideas/evidence-graph-followups.md), beside S18-10 and S18-11); the value row owner check and the hardening caps ([`value-row-owner-check.md`](../../ideas/value-row-owner-check.md), [`share-packages.md`](../../ideas/share-packages.md), beside S18-29 and S18-30); anchors and a link gate over every doc ([`plan-docs-tooling.md`](../../ideas/plan-docs-tooling.md), beside S18-33); more trap shapes in `check-patterns.py` ([`workflow-token-reduction.md`](../../ideas/workflow-token-reduction.md), beside S18-32); a refused image's glyph ([`depictions-and-likenesses.md`](../../ideas/depictions-and-likenesses.md), beside S18-18).
 
 ## Working rules
 
@@ -158,6 +168,7 @@ These are the calls for this spike. PR plans treat them as binding.
 ### Batch 3 — Evidence graph snapshot
 
 - **(Batch 3) A derived value's inputs are the keys whose change it shows.** Card positions are a cached value apart from a graph's content, read by the snapshot as its own input, so a move changes placement and nothing else. The Properties page's "used by" counts are a key apart from the vocabulary, `.markStale` when hidden; `.propertiesWorkspace` no longer follows `property_usage`. Binds S18-10, S18-11.
+- **(Batch 3) A graph's cached values leave with the graph.** `evidence_graphs` reports its delete in the write's effects (`Deleted`, as a Source and a Source type do), `CatalogDeletedEntity` gains the Evidence graph, the graph's keys and its positions declare `deletedWith` for it, and the hidden-entity cap counts graph keys as it counts handle pages. Binds S18-10.
 
 ### Batch 4 — Opening and closing a project
 
@@ -217,7 +228,7 @@ These are the calls for this spike. PR plans treat them as binding.
 | S18-07 | A patch does not hide a failed reload | 2 | Swift: `QueryHandle` clears an error only on a whole value; a failed reload behind a value marks the key stale | — | — | — | Scoped |
 | S18-08 | A failed Source page read shows its error and Try again | 2 | Swift: the page leaves only when the Source is gone; any other failure shows the retry callout of brief S18-D3 | S18-D3 | S18-06, S18-34, S18-D3 | — | Scoped |
 | S18-09 | The Metadata fields list uses the declared row patch | 2 | Swift: `.metadataFieldsList` gains the row and deleted-row slots; `patchFieldsList` goes | — | — | — | Scoped |
-| S18-10 | Card positions are their own cached value | 3 | Swift: positions leave `EvidenceGraphRows` for their own cached value; a move rebuilds no card text | — | — | — | Scoped |
+| S18-10 | Card positions are their own cached value | 3 | Go and Swift: positions leave `EvidenceGraphRows` for their own cached value, so a move rebuilds no card text; a deleted graph's cached values leave with it, and hidden graph keys count toward the cap | — | — | — | Scoped |
 | S18-11 | Property usage counts are their own key | 3 | Go and Swift: the Properties page's "used by" counts get their own read and key; `.propertiesWorkspace` stops following `property_usage` | — | — | — | Scoped |
 | S18-12 | An unreadable identity file reads as no identity | 4 | Go: `identity.Load` moves an unreadable file aside and answers not found; both identity files are written atomically | — | — | — | Scoped |
 | S18-13 | A project that fails to open stays on choose-file | 4 | Swift: relaunch enters the workspace only on an opened project; the failure is an inline message naming the folder; the copy says "project" | S18-D1 | S18-34, S18-39, S18-D1 | — | Scoped |
@@ -234,7 +245,7 @@ These are the calls for this spike. PR plans treat them as binding.
 | S18-24Q | A move reports the Citation boards it changes | 7 | After a move, the composer's cached Citation lists keep the old Source's inherited values, because `evidence_graphs` and `artifacts` report no `citation_boards` read on a change of Source; add the read to both entries | — | — | `quick-pr` | Scoped |
 | S18-25 | Search follows a renamed field or event type | 7 | Go: search paths from a metadata field's label and a term's label to the documents that copy them; a registry test | — | — | — | Scoped |
 | S18-26Q | A credibility change reaches every member | 7 | A grade change leaves the old credibility on a handle whose Subject has no Observations, because the signal follows Observations and the stored value follows `subjects.source_id`; follow the Subject | — | — | `quick-pr` | Scoped |
-| S18-27 | The cache verify run is a gate | 8 | Go and scripts: the list-merge fixture valid under Verify and compared after a drop; Verify covers the vocabulary, labels and activity; the gate runs verify mode; the caches doc test holds Lifetime and Cap | — | — | — | Scoped |
+| S18-27 | The cache verify run is a gate | 8 | Go and scripts: the list-merge fixture valid under Verify and compared after a drop; Verify covers the vocabulary, labels and activity; the gate runs verify mode; the caches doc test holds Lifetime and Cap; the fixture files non-subject roles, with new baselines | — | — | — | Scoped |
 | S18-28 | A cache read inside a write fails instead of hanging | 8 | Go: a read on the catalog's graph or `Catalog.DB()` while a write is open returns an error | — | — | — | Scoped |
 | S18-29 | Skills name the audited write path | 9 | Docs and Go: the value skills name `PutTx` in `writes.Run`; the unused `Insert` and `UpdateTx` go; the `Begin` test's exemption narrows; five stale skill and README lines corrected | — | — | — | Scoped |
 | S18-30 | Name formats and aliases update from a signal | 9 | Go and docs: an effect for the name tables that both entries drop on; `Invalidate` and `AddProductNicknames` go; `use-catalog-session` and the caches doc corrected | — | — | — | Scoped |
@@ -242,10 +253,10 @@ These are the calls for this spike. PR plans treat them as binding.
 | S18-32 | Reviewer routing and the lenses learn from the audit | 9 | Scripts and skills: routes for the session cache, the Swift decoders and `core/citationformat`; an unrouted folder is a finding; the audit's review classes added to the lenses' Known traps | — | — | — | Scoped |
 | S18-33 | The guidance check resolves paths and reads the client docs | 9 | Scripts: `check-guidance-names.py` resolves backticked repo paths and reads the patterns doc, the layers doc and the kit README | — | — | — | Scoped |
 | S18-34 | Errors are spoken by default | 10 | Preparatory, Swift kit: danger callouts, error text and a field's error announce unless told not to; the per-site opt-ins go | — | — | — | Scoped |
-| S18-35 | The highlighted option is spoken in Find and combo boxes | 10 | Swift kit: the shared popup list speaks the highlighted row, its position and the result count | — | — | — | Scoped |
+| S18-35 | The highlighted option is spoken in Find and combo boxes | 10 | Swift kit: the shared popup list speaks the highlighted row, its position and the result count; a remote combo box highlights its first hit when results arrive | — | — | — | Scoped |
 | S18-36 | An invalid field says so | 10 | Swift kit: a text control in a `PVField` exposes its error to VoiceOver and shows a mark that is not colour | S18-D2 | S18-D2, S18-34 | — | Scoped |
 | S18-37 | A board and its citation fill built-ins from one place | 11 | Go: one `sourcemetadata` helper fills the built-ins for boards and renders; a Citation's owners come from `catalogmodel` | — | — | — | Scoped |
-| S18-38 | The fake seeds what Go composes | 11 | Swift tests: `FakeStore`'s name reconciliation, record counts, list order and composed move effects go; tests seed values or read a Go-written fixture | — | — | — | Scoped |
+| S18-38 | The fake seeds what Go composes | 11 | Swift tests: `FakeStore`'s name reconciliation, record counts, list order and composed move effects go; tests seed values or read a Go-written fixture; one seeded read and the typed not-found code | — | — | — | Scoped |
 | S18-39 | One scripting hook for the fake | 11 | Preparatory, Swift tests: an error, hold and call hook keyed by `CoreMethod`; `add-swift-test` names it | — | — | — | Scoped |
 | S18-99 | Spike close / docs | — | The ship logs' follow-ups triaged, [`archive-docs`](../../../.agents/skills/archive-docs/SKILL.md) | — | all | — | Scoped |
 
@@ -375,7 +386,7 @@ Design: [`unsaved-work.md`](unsaved-work.md).
 
 #### S18-01 — One list of unsaved work behind navigation
 
-**Ships.** The entry type and the list of unsaved work in the kit, beside `PVDiscardGate`, and the leave check in `Features/Workspace`, which holds the one held leave as a `PVDiscardGate` step; the gate gains its optional Keep editing half. `WorkspaceNavigation.hold` asks the check; `heldNavigation` goes, and `resumeHeldNavigation()` and `cancelHeldNavigation()` forward to it. `PromoteModel` and `SourceTypePageModel` add entries the check asks (the Source type page's reads its `isSaving`), and the check presents one confirm. `CitationComposerModel` joins as an entry that asks itself, through `WorkspaceLeaveGuardInstall`. Deleted: `WorkspaceLeaveAsk`, `PromoteModel.PendingLeave`, `PromoteFlow.pendingLeave`, `requestLeave` and `cancelLeave`, `L10n.Promote.leaveTitle`, `leaveDetail`, `leaveConfirm` and `leaveCancel`, and the test `leaveDetailCountsRows`. Navigation behaves as it does today; Promote's confirm takes the shared wording.
+**Ships.** The entry type and the list of unsaved work in the kit, beside `PVDiscardGate`, and the leave check in `Features/Workspace`, which holds the one held leave as a `PVDiscardGate` step; the gate gains its optional Keep editing half. `WorkspaceNavigation.hold` asks the check; `heldNavigation` goes, and `resumeHeldNavigation()` and `cancelHeldNavigation()` forward to it. `PromoteModel` and `SourceTypePageModel` add entries the check asks (the Source type page's reads its `isSaving`), and the check presents one confirm. `CitationComposerModel` joins as an entry that asks itself, through `WorkspaceLeaveGuardInstall`. Deleted: `WorkspaceLeaveAsk`, `PromoteModel.PendingLeave`, `PromoteFlow.pendingLeave`, `requestLeave` and `cancelLeave`, `L10n.Promote.leaveTitle`, `leaveDetail`, `leaveConfirm` and `leaveCancel`, and the test `leaveDetailCountsRows`. Navigation behaves as it does today; Promote's confirm takes the shared wording. `WorkspaceNavigationTests`' helpers remove the temp folders they make.
 **Not this PR.** Quit, the window's close and Sign out (S18-03); holding a leave for a save in flight (S18-04); inline edits (S18-02); sheets (S18-05).
 **Check.** With Promote decisions, a Source type draft or a Citation draft open, a sidebar click still asks, and each answer does what it did.
 **Context.** Audit H6; rules "One list of unsaved work for the window", "An entry is asked by the check, or asks itself", "Every way of leaving asks one check, which holds one step", "The composer and the metadata board are bridged, not changed"; `macos/App/Features/Workspace/WorkspaceNavigation.swift`, `macos/App/DesignSystem/Components/Confirm/PVDiscardGate.swift`, `macos/App/DesignSystem/Components/Toast/PVToastList.swift` (the shape), `macos/App/App/ProvenenciaApp.swift`, `PromoteModel.swift`, `PromoteFlow.swift`, `SourceTypePageModel.swift`; [`add-ui-component`](../../../.agents/skills/add-ui-component/SKILL.md), [`add-workspace-location`](../../../.agents/skills/add-workspace-location/SKILL.md). Lines this makes false, updated here: [`macos-client-patterns.md`](../../macos-client-patterns.md) "Leave guard and row commits"; `add-workspace-location` on the leave guard; [`promote-graph-alignment.md`](../../promote-graph-alignment.md) on Promote's guard; the kit README's sheet dismissal section ("A place's `WorkspaceLeaveGuard` still holds the navigation that follows"); item 4 of [`ideas/multiple-windows-and-sync.md`](../../ideas/multiple-windows-and-sync.md), which lists the app-wide coordinators.
@@ -415,8 +426,8 @@ Design: [`unsaved-work.md`](unsaved-work.md#4-a-pages-own-save-changes-its-rows-
 #### S18-07 — A patch does not hide a failed reload
 
 **Ships.** `QueryHandle.modifyValue` bumps `revision` and leaves `status` and `error`; only a whole value clears them. A reload that fails behind a value marks the key stale, so the next `query` reloads.
-**Not this PR.** New patches (S18-06).
-**Check.** The audit's `aPatchKeepsAFailedReloadOwed` passes; a list whose reload failed still shows Try again after a row of it is patched.
+**Not this PR.** New patches (S18-06); showing a refresh failure on the Persons, Events and Places lists, which hide one today and need a brief ([idea](../../ideas/person-page-followups.md)).
+**Check.** The audit's `aPatchKeepsAFailedReloadOwed` passes: a key whose reload failed is still failed and stale after one of its rows is patched, and its next visit reloads it.
 **Context.** Audit M6; rule "Only a whole reload clears a failure"; `macos/App/Features/Workspace/Session/QueryHandle.swift`, `WorkspaceSession.swift`. Updated here: the `QueryHandle` row in `macos-client-patterns.md`.
 
 #### S18-06 — A Source page save changes only its rows in the cache
@@ -428,7 +439,7 @@ Design: [`unsaved-work.md`](unsaved-work.md#4-a-pages-own-save-changes-its-rows-
 
 #### S18-08 — A failed Source page read shows its error and Try again
 
-**Ships.** The page leaves for the Sources list only when `goneNotice(read:)` or `model.gone` is set. Any other failed read shows `PVRetryCallout`, placed as brief S18-D3 draws it, whose Try again re-reads the page key.
+**Ships.** The page leaves for the Sources list only when `goneNotice(read:)` or `model.gone` is set. Any other failed read shows `PVRetryCallout`, placed as brief S18-D3 draws it, whose Try again re-reads the page key. `FakeStore.getSourceWorkspace` answers an id it does not hold with `sources.not_found`, as the engine does, in place of a blank Source; the session test that relied on the blank one seeds a Source.
 **Not this PR.** Missing-Source errors raised outside the page context ([idea](../../ideas/source-page-followups.md)).
 **Check.** Bar 5's first sentence, by a model test that a failed read with `internal.unknown` does not leave.
 **Context.** Audit M9; rule "A page leaves only when its entity is gone"; `macos/App/Features/Sources/SourcePageView.swift`, `SourcePageModel.swift`.
@@ -436,7 +447,7 @@ Design: [`unsaved-work.md`](unsaved-work.md#4-a-pages-own-save-changes-its-rows-
 #### S18-09 — The Metadata fields list uses the declared row patch
 
 **Ships.** `.metadataFieldsList` gains a row patch for a created or updated field and the deleted-rows slot, as `.sourceTypesList` has; `MetadataModel.patchFieldsList` goes. One write issues at most one list read.
-**Not this PR.** Whether the page's own write still needs the `source_vocabulary` reload: the plan decides after counting.
+**Not this PR.** Whether the page's own write still needs the `source_vocabulary` reload: the plan decides after counting. Turning `.updatedMetadataField` and `.deletedMetadataField` into registry lines, which needs the engine to report the Source pages they name ([idea](../../ideas/catalog-query-layer.md)).
 **Check.** A `MetadataModel` test counts `listMetadataFields` calls for a create, an edit and a delete.
 **Context.** Audit M31; rule "A list's own write uses a declared patch"; `macos/App/Features/Metadata/MetadataModel.swift`, `CatalogQueryRegistry.swift`.
 
@@ -444,10 +455,10 @@ Design: [`unsaved-work.md`](unsaved-work.md#4-a-pages-own-save-changes-its-rows-
 
 #### S18-10 — Card positions are their own cached value
 
-**Ships.** Positions leave `EvidenceGraphRows` for a cached value of their own, which `evidenceGraphSnapshot` reads as a separate input. A move changes placement only; `evidenceGraphText` and the composer vocabulary keep their value. The confirming patch after a position write is skipped when the cell already matches. A drop of k cards issues k position writes, as today, and rebuilds no card text.
-**Not this PR.** Drag performance inside `GraphCanvas`; a keyboard model for the canvas (dropped).
-**Check.** The audit's build-count test reads 1; dragging a card on a large graph draws as before.
-**Context.** Audit M14; rule "A derived value's inputs are the keys whose change it shows"; `macos/App/Features/EvidenceGraph/EvidenceGraphModel.swift`, `macos/App/Features/Workspace/Session/EvidenceGraphSnapshot.swift`, `WorkspaceSession+EvidenceGraphs.swift`. Updated here: cache contract rule 5 in `macos-client-patterns.md`; `catalog-caches.md`.
+**Ships.** Positions leave `EvidenceGraphRows` for a cached value of their own, which `evidenceGraphSnapshot` reads as a separate input. A move changes placement only; `evidenceGraphText` and the composer vocabulary keep their value. The confirming patch after a position write is skipped when the cell already matches. A drop of k cards issues k position writes, as today, and rebuilds no card text. A graph's cached values leave with it: `evidence_graphs` reports its delete, the graph's keys and positions declare `deletedWith` for it, and the hidden-entity cap counts graph keys, so a visited graph's rows, snapshot and card text no longer stay until the window closes. A Source delete names each of its graphs: 60 for a census Source.
+**Not this PR.** Drag performance inside `GraphCanvas`; a keyboard model for the canvas (dropped); a Property rename reaching a visited canvas ([idea](../../ideas/evidence-graph-followups.md)).
+**Check.** The audit's build-count test reads 1; dragging a card on a large graph draws as before; a session test that deleting a graph, or its Source, evicts the graph's hidden keys.
+**Context.** Audit M14; the note "Evidence graph keys live for the window" (S16-27 review); rules "A derived value's inputs are the keys whose change it shows", "A graph's cached values leave with the graph"; `core/database/effects/registry.go`, `macos/App/Features/Workspace/Session/CatalogQueryRegistry.swift`, `CatalogMutation.swift`, `WorkspaceSession.swift`; `macos/App/Features/EvidenceGraph/EvidenceGraphModel.swift`, `macos/App/Features/Workspace/Session/EvidenceGraphSnapshot.swift`, `WorkspaceSession+EvidenceGraphs.swift`. Updated here: cache contract rule 5 in `macos-client-patterns.md`; `catalog-caches.md`.
 
 #### S18-11 — Property usage counts are their own key
 
@@ -542,7 +553,7 @@ Design: [`unsaved-work.md`](unsaved-work.md#4-a-pages-own-save-changes-its-rows-
 **Ships.** `graphalign.place` gathers every link's nominations before it rescores an unplaced neighbour, and `seed` queues a listed candidate it already holds. `TestAlignInvariants` shuffles each input list on its own with a seeded generator and includes pairs joined by several bridges.
 **Not this PR.** Editing a filed bridge's type (dropped).
 **Check.** Bar 14; the audit's `TestSecondBridgeNominationIsQueued` passes.
-**Context.** Audit M16; rule "Alignment does not depend on the order of its inputs"; `core/graphalign/align.go`, `invariants_test.go`; [`add-match-rule`](../../../.agents/skills/add-match-rule/SKILL.md); [`promote-graph-alignment.md`](../../promote-graph-alignment.md) §5.
+**Context.** Audit M16; rule "Alignment does not depend on the order of its inputs"; `core/graphalign/align.go`, `invariants_test.go`; [`add-match-rule`](../../../.agents/skills/add-match-rule/SKILL.md); [`promote-graph-alignment.md`](../../promote-graph-alignment.md) §5. The seeded generator is the first rule of [`ideas/matching-test-suite.md`](../../ideas/matching-test-suite.md) §2; its other rules stay there.
 
 ### Batch 7 — Effects registry rows
 
@@ -556,9 +567,9 @@ Design: [`unsaved-work.md`](unsaved-work.md#4-a-pages-own-save-changes-its-rows-
 #### S18-25 — Search follows a renamed field or event type
 
 **Ships.** A Source document path from a metadata field's label to the Sources that hold a value of it, and a path from a term's label to the handles that read the term. A registry test holds that every column a projector copies from a vocabulary table has a path. A rename of a field held by every Source reprojects up to 3,000 Source documents in its transaction; the plan measures that and the term case at the Scale.
-**Not this PR.** Drift detection in `NeedsRebuild` (the audit raised no fix for it; dropped).
+**Not this PR.** Drift detection in `NeedsRebuild` (the audit raised no fix for it; dropped). Search kinds owning their columns ([idea](../../ideas/search-index-followups.md)): the registry test here lists the copied vocabulary columns by hand.
 **Check.** Bar 15's second sentence; the audit's two rename tests pass against `RebuildAll`.
-**Context.** Audit M10; rule as S18-24Q; `core/database/effects/registry.go`, `core/database/searchindex/searchindex.go`, `handles.go`; [`add-searchable-kind`](../../../.agents/skills/add-searchable-kind/SKILL.md).
+**Context.** Audit M10, which is also the parked term-rename note (Spike 14 map review K-12); rule as S18-24Q; `core/database/effects/registry.go`, `core/database/searchindex/searchindex.go`, `handles.go`; [`add-searchable-kind`](../../../.agents/skills/add-searchable-kind/SKILL.md).
 
 #### S18-26Q — A credibility change reaches every member
 
@@ -570,10 +581,10 @@ Design: [`unsaved-work.md`](unsaved-work.md#4-a-pages-own-save-changes-its-rows-
 
 #### S18-27 — The cache verify run is a gate
 
-**Ships.** `bulkCanon`'s rows are valid under Verify; `TestListMergeMatchesReload` compares against a reload after `Graph().Drop()`. `Verify` compares the vocabulary, the label map and each loaded activity map with a fresh read. The gate runs the Go suite in verify mode, in the way the plan measures as cheapest. `TestCacheDocListsEveryEntry` also holds each row's Lifetime and Cap.
+**Ships.** `bulkCanon`'s rows are valid under Verify, and it files a share of non-subject roles (a witness, an informant), so `catalog_search_inputs` and the event key count show a participation's input; the benchmark baselines in `catalog-caches.md` are taken again, once, in this PR. `TestListMergeMatchesReload` compares against a reload after `Graph().Drop()`. `Verify` compares the vocabulary, the label map and each loaded activity map with a fresh read. The gate runs the Go suite in verify mode, in the way the plan measures as cheapest. `TestCacheDocListsEveryEntry` also holds each row's Lifetime and Cap.
 **Not this PR.** A clean build in the gate.
 **Check.** Bar 16's first two clauses.
-**Context.** Audit M3, L2; rule "Verify covers every cache and is a gate"; `core/database/graphcache/verify.go`, `core/database/promotealign/listmerge_test.go`, `bench_test.go`, `core/catalogsession/cache_doc_test.go`, `scripts/check-pr.sh`. Updated here: `catalog-caches.md`.
+**Context.** Audit M3, L2; the fixture note from S16-19 (CON-5); rule "Verify covers every cache and is a gate"; `core/database/graphcache/verify.go`, `core/database/promotealign/listmerge_test.go`, `bench_test.go`, `core/catalogsession/cache_doc_test.go`, `scripts/check-pr.sh`. Updated here: `catalog-caches.md`.
 
 #### S18-28 — A cache read inside a write fails instead of hanging
 
@@ -627,10 +638,10 @@ Design: [`unsaved-work.md`](unsaved-work.md#4-a-pages-own-save-changes-its-rows-
 
 #### S18-35 — The highlighted option is spoken in Find and combo boxes
 
-**Ships.** The shared popup list speaks the highlighted row's label with its position when the highlight moves, and the result count or "No matches" when results land. The omnibar and every `PVComboBox` get it from the kit.
+**Ships.** The shared popup list speaks the highlighted row's label with its position when the highlight moves, and the result count or "No matches" when results land. The omnibar and every `PVComboBox` get it from the kit. A remote combo box highlights its first hit when its results arrive, as the omnibar does, so there is a row to speak; today `PVComboBox.resetActiveRow` runs before the options exist. `PVPopupListTests` uses `PVComboBoxTests`' `option` helper in place of its copy.
 **Not this PR.** Reopening the omnibar's results with ↓ after Escape (dropped).
-**Check.** Bar 18's second clause.
-**Context.** Audit M25; rule as S18-34; `macos/App/DesignSystem/Components/PopupList/PVPopupList.swift`, `ComboBox/PVComboBox.swift`, `macos/App/Features/Workspace/OmnibarResultsModel.swift`.
+**Check.** Bar 18's second clause; Promote's record picker lands on its first hit when its results arrive.
+**Context.** Audit M25; the kit note on a remote combo box (S16-52 review M-9); rule as S18-34; `macos/App/DesignSystem/Components/PopupList/PVPopupList.swift`, `ComboBox/PVComboBox.swift`, `macos/App/Features/Workspace/OmnibarResultsModel.swift`.
 
 #### S18-36 — An invalid field says so
 
@@ -650,10 +661,10 @@ Design: [`unsaved-work.md`](unsaved-work.md#4-a-pages-own-save-changes-its-rows-
 
 #### S18-38 — The fake seeds what Go composes
 
-**Ships.** `FakeStore.nameField`, `nameKey`, `recordCounts(of:)` and the derived Persons order go, and so do the default effects `moveToSource` composes; a test that needs effects sets `moveToSourceEffects`. Tests seed `seededConclusionDetails`, `seededPersonSummaries` and the provenance replies; `ReconciledValueDisplayTests` feeds the counts it means, or reads a Go-written fixture where it needs the rule.
-**Not this PR.** The per-key registry tests and seeded-read stubs ([idea](../../ideas/swift-test-fixtures.md)); coded not-found errors in the fake (dropped).
+**Ships.** `FakeStore.nameField`, `nameKey`, `recordCounts(of:)` and the derived Persons order go, and so do the default effects `moveToSource` composes; a test that needs effects sets `moveToSourceEffects`. Tests seed `seededConclusionDetails`, `seededPersonSummaries` and the provenance replies; `ReconciledValueDisplayTests` feeds the counts it means, or reads a Go-written fixture where it needs the rule. The four seeded-read stubs become one `FakeStore.seededRead(_:entityID:)`, the thirteen raw `"conclusiondetails.not_found"` strings become `EngineErrorCode.conclusionNotFound`, and the per-key tests in `CatalogQueryRegistryTests` become one test over (key, value).
+**Not this PR.** Coded not-found errors across the rest of the fake (dropped).
 **Check.** Bar 20's first clause; the Swift suite passes.
-**Context.** Audit M28, H13; rule "The fake holds data, not rules"; `macos/App/Platform/FakeStore.swift`, `macos/ProvenenciaTests/ReconciledValueDisplayTests.swift`, `.cursor/rules/swift-tests.mdc`; [`add-swift-test`](../../../.agents/skills/add-swift-test/SKILL.md).
+**Context.** Audit M28, H13; the note "Person key tests and fake reads" (P-27, Person page audit); rule "The fake holds data, not rules"; `macos/App/Platform/FakeStore.swift`, `macos/ProvenenciaTests/ReconciledValueDisplayTests.swift`, `macos/ProvenenciaTests/CatalogQueryRegistryTests.swift`, `macos/ProvenenciaTests/PersonDetailTests.swift`, `.cursor/rules/swift-tests.mdc`; [`add-swift-test`](../../../.agents/skills/add-swift-test/SKILL.md).
 
 #### S18-39 — One scripting hook for the fake
 

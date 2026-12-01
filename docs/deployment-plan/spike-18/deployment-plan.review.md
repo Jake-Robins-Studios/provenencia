@@ -136,6 +136,10 @@ A fresh reviewer checked each round-1 answer against the map, the design and the
 **Better shape:** The gate holds both halves, the second optional; existing callers pass none. No separate pending reply beside the gate.
 **Answer:** Fixed — rule "Every way of leaving asks one check, which holds one step"; `unsaved-work.md` "One held leave"; S18-01 adds the half to the kit type and S18-03 replies false through it.
 
+## After the verdict (2026-12-01)
+
+The user asked for every idea note that fits an existing PR to move into the map, with no new PRs. Eight notes or part-notes moved, each into the PR that already edits the same code ([Where the notes went](deployment-plan.md#where-the-notes-went)); S18-10 gained a working rule and became Go and Swift. The notes that overlap a PR but need more than it carries stayed in the ideas folder and are named there too. Two map lines were corrected with it: bar 5 and S18-07's Check said a list keeps its Try again, but the Persons, Events and Places lists show no refresh failure today; both now say the reload stays owed. These changes were not sent through another review round.
+
 ## Cost
 
 Map: 10,856 words at round 1, about 11,900 at the verdict (two more Batch 1 rules, two more briefs, the deletes S18-01 lists).
