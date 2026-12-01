@@ -243,7 +243,7 @@ These are the calls for this spike. PR plans treat them as binding.
 | S18-22 | Promote keeps each Subject's ranking across a save | 6 | Go: the candidates memo keeps each ranking with the values it ranked and no longer drops per graph; a same-graph budget test | — | — | — | Scoped |
 | S18-23 | Promote queues every nomination | 6 | Go: `graphalign.place` queues a second bridge's nominations; the invariant test shuffles each list | — | — | — | Scoped |
 | S18-24Q | A move reports the Citation boards it changes | 7 | After a move, the composer's cached Citation lists keep the old Source's inherited values, because `evidence_graphs` and `artifacts` report no `citation_boards` read on a change of Source; add the read to both entries | — | — | `quick-pr` | Scoped |
-| S18-25 | Search follows a renamed field or event type | 7 | Go: search paths from a metadata field's label and a term's label to the documents that copy them; a registry test | — | — | — | Scoped |
+| S18-25 | Search follows a renamed field or event type | 7 | Go: search paths from a metadata field's label and a term's label to the documents that copy them; a registry test | — | S17-01 | — | Scoped |
 | S18-26Q | A credibility change reaches every member | 7 | A grade change leaves the old credibility on a handle whose Subject has no Observations, because the signal follows Observations and the stored value follows `subjects.source_id`; follow the Subject | — | — | `quick-pr` | Scoped |
 | S18-27 | The cache verify run is a gate | 8 | Go and scripts: the list-merge fixture valid under Verify and compared after a drop; Verify covers the vocabulary, labels and activity; the gate runs verify mode; the caches doc test holds Lifetime and Cap; the fixture files non-subject roles, with new baselines | — | — | — | Scoped |
 | S18-28 | A cache read inside a write fails instead of hanging | 8 | Go: a read on the catalog's graph or `Catalog.DB()` while a write is open returns an error | — | — | — | Scoped |
@@ -256,7 +256,7 @@ These are the calls for this spike. PR plans treat them as binding.
 | S18-35 | The highlighted option is spoken in Find and combo boxes | 10 | Swift kit: the shared popup list speaks the highlighted row, its position and the result count; a remote combo box highlights its first hit when results arrive | — | — | — | Scoped |
 | S18-36 | An invalid field says so | 10 | Swift kit: a text control in a `PVField` exposes its error to VoiceOver and shows a mark that is not colour | S18-D2 | S18-D2, S18-34 | — | Scoped |
 | S18-37 | A board and its citation fill built-ins from one place | 11 | Go: one `sourcemetadata` helper fills the built-ins for boards and renders; a Citation's owners come from `catalogmodel` | — | — | — | Scoped |
-| S18-38 | The fake seeds what Go composes | 11 | Swift tests: `FakeStore`'s name reconciliation, record counts, list order and composed move effects go; tests seed values or read a Go-written fixture; one seeded read and the typed not-found code | — | — | — | Scoped |
+| S18-38 | The fake seeds what Go composes | 11 | Swift tests: `FakeStore`'s name reconciliation, record counts, list order and composed move effects go; tests seed values or read a Go-written fixture; one seeded read and the typed not-found code | — | S17-02, S17-16 | — | Scoped |
 | S18-39 | One scripting hook for the fake | 11 | Preparatory, Swift tests: an error, hold and call hook keyed by `CoreMethod`; `add-swift-test` names it | — | — | — | Scoped |
 | S18-99 | Spike close / docs | — | The ship logs' follow-ups triaged, [`archive-docs`](../../../.agents/skills/archive-docs/SKILL.md) | — | all | — | Scoped |
 
@@ -352,6 +352,11 @@ S18-99 — Spike close / docs
 ```
 
 Which PRs can run in parallel: the batches are independent of each other except for these links. S18-06 waits on S18-02, since the page's resets must be gone before its saves patch the cache. S18-14 waits on S18-01 and S18-03, whose check and non-navigation leave it uses. S18-04, S18-08 and S18-13 wait on S18-34, so none adds an announce opt-in that S18-34 then deletes. S18-13 waits on S18-39, so its fake error uses the hook. S18-34 and S18-39 are small and land first. Inside Batch 1, S18-03 and S18-04 can run side by side once S18-01 lands. The four quick PRs (S18-20Q, S18-21Q, S18-24Q, S18-26Q) can ship at once. Files two PRs edit, where whichever lands second rebases: `core/database/effects/registry.go` (S18-24Q, S18-25, S18-26Q), `docs/catalog-caches.md` (S18-29, S18-30), `WorkspaceView`'s close path (S18-14, S18-15), `MetadataModel.swift` (S18-05, S18-09).
+
+**Spike 17 is open beside this one** ([map](../spike-17/deployment-plan.md)). Overlapping PRs, ordered in both maps:
+- S18-25 after S17-01, because both change `searchindex` `handles.go`.
+- S18-38 after S17-02 and S17-16, because both change what `FakeStore` composes.
+- S17-17, S17-07 and S17-15 wait for S18-01, S18-22 and S18-04, because both spikes change Promote.
 
 ### Dependencies at a glance
 

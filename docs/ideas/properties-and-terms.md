@@ -28,7 +28,7 @@ Today a Property bound to `event` is offered on every event, whatever its `event
 
 ## Seed an Employment event type (withdrawn)
 
-Withdrawn 2026-11-29: an employment is a membership in the employer, not an event. See [`organizations-and-residences.md`](organizations-and-residences.md#employment-is-a-membership-decided-2026-11-29).
+Withdrawn 2026-11-29: an employment is a membership in the employer, not an event. See [`spike-17/organizations.md`](../deployment-plan/spike-17/organizations.md#vocabulary-changes-that-ride-along).
 
 ## A place to manage terms
 
