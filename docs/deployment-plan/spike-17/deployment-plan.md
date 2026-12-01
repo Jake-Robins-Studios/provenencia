@@ -143,12 +143,12 @@ These are the calls for this spike. PR plans treat them as binding. The design b
 | S17-01 | Engine kind registry | 1 | One kind registry for summaries, search, location, counts and the FFI summary and detail handlers. No visible change | — | — | — | Scoped |
 | S17-16 | Engine-owned title rule | 1 | Kind registry declares each kind's title Property; the engine sends title source and Promote's titled-by-ref flag; Swift title displays read it. No visible change | — | S17-01 | — | Scoped |
 | S17-02 | App kind colors from the engine | 1 | Colors by token through `PVColor` with a parity test; palette by `PaletteSort`; no person fallback. No visible change | — | — | — | Scoped |
-| S17-17 | App kind descriptors | 1 | One Swift descriptor per kind for copy, Promote sections and search presentation, replacing the `EvidencePrimaryKind` switches. No visible change | — | — | — | Scoped |
+| S17-17 | App kind descriptors | 1 | One Swift descriptor per kind for copy, Promote sections and search presentation, replacing the `EvidencePrimaryKind` switches. No visible change | — | S18-01 | — | Scoped |
 | S17-03 | Four kind colors | 2 | New person, event, place and organization color sets, colorblind-safe, as design-system tokens | S17-D1 | S17-02, S17-D1 | — | Scoped |
 | S17-04 | Organizations on the Evidence graph | 3 | Seed organization, membership and organization participation; create and connect them on a graph | S17-D2 | S17-01, S17-03, S17-16, S17-17, S17-D2 | — | Scoped |
 | S17-05Q | Occupation reworded as a membership | 3 | `occupation`'s description steers a job to a membership in the employer, not an employment event | — | — | `quick-pr` | Scoped |
 | S17-06 | Drop the census event type | 3 | `census` leaves the event-type seed, its Swift constant and label; fixtures move | — | — | — | Scoped |
-| S17-07 | Promote organizations | 4 | Organizations promote and match on name and type; households merge across records | S17-D3 | S17-04, S17-D3 | — | Scoped |
+| S17-07 | Promote organizations | 4 | Organizations promote and match on name and type; households merge across records | S17-D3 | S17-04, S17-D3, S18-22 | — | Scoped |
 | S17-08 | Organization page | 4 | Placeholder Conclusion page: Properties and the provenance sheet; opened from the graph and Promote | S17-D4 | S17-07, S17-D4 | — | Scoped |
 | S17-09 | Organizations list | 4 | Sidebar section, count and list of organizations, rows open the page | S17-D5 | S17-08, S17-D5 | — | Scoped |
 | S17-10 | Organizations in search | 4 | Organizations are a searchable kind; a hit opens the Organization page | — | S17-08 | — | Scoped |
@@ -156,7 +156,7 @@ These are the calls for this spike. PR plans treat them as binding. The design b
 | S17-12 | Organization events on the Timeline | 5 | Events reached through memberships by the window rule, marked via the organization | S17-D7 | S17-11, S17-D7 | — | Scoped |
 | S17-13 | Also in this household | 5 | A household row lists the other members whose windows overlap | S17-D8 | S17-12, S17-D8 | — | Scoped |
 | S17-14 | Working label editor | 6 | Edit a handle's label on every Conclusion page; one audited write | S17-D9 | S17-D9 | — | Scoped |
-| S17-15 | Working label on Promote | 6 | A row that would be titled by its ref offers a label field, written at Done | S17-D10 | S17-14, S17-16, S17-D10 | — | Scoped |
+| S17-15 | Working label on Promote | 6 | A row that would be titled by its ref offers a label field, written at Done | S17-D10 | S17-14, S17-16, S17-D10, S18-04 | — | Scoped |
 | S17-99 | Spike close / docs | — | The ship logs' follow-ups triaged, [`archive-docs`](../../../.agents/skills/archive-docs/SKILL.md) | — | all | — | Scoped |
 
 ## Design track
@@ -223,6 +223,13 @@ S17-99 — Spike close / docs
 - S17-05Q and S17-06 can ship at any time.
 - S17-01 → S17-16 and S17-02, S17-17 are two parallel tracks.
 - S17-10 can run beside S17-09.
+
+**Spike 18 is open beside this one.** These PRs change the same code as a Spike 18 PR, and the map names the order in both maps:
+- S17-17 after S18-01, because both reshape `PromoteModel` and `PromoteView`.
+- S17-07 after S18-22, because both change `promotealign`'s candidates.
+- S17-15 after S18-04, because both change Promote's Done.
+- S18-25 after S17-01, because both change `searchindex` `handles.go` and `add-searchable-kind`.
+- S18-38 after S17-02 and S17-16, because both change what `FakeStore` composes: kind presentation and titles.
 
 ### Dependencies at a glance
 
