@@ -13,7 +13,7 @@
 **Rules that bind:** `.cursor/rules/swift-tests.mdc`
 **Context:** [unsaved-work.md §1 and §3](../unsaved-work.md#3-inline-drafts), [audit H5](../app-audit.md#h5--saving-one-field-on-the-source-page-closes-other-open-edits), [`design-system-layers.md`](../../../design-system-layers.md), working rules (Batch 1): "An inline draft outlives a reload", "An entry is asked by the check, or asks itself", "Saving is reported where the state already is", "The composer and the metadata board are bridged, not changed"
 **Planned:** 2026-12-01 against `main` @ `12898e0`
-**Review:** — (not reviewed yet)
+**Review:** [`S18-02-inline-drafts.review.md`](S18-02-inline-drafts.review.md) — round 2 pending
 
 ### Implementer — read this first
 
@@ -30,7 +30,7 @@
 
 ## 1. Objective
 
-On a Source page, an open edit stays open, with its text, until its own Save or Cancel. Saving the title no longer closes the description editor, and adding a note no longer closes a note being edited. Each editor on the page (title, type, description, a note's edit, the new-note box, the credibility assessment) and the live metadata board puts an entry on S18-01's list of unsaved work, so leaving the page with unsaved text asks first and Keep editing brings the editor back into view with focus.
+On a Source page, an open edit stays open, with its text, until its own Save or Cancel: a title save no longer closes the description editor, and adding a note no longer closes a note being edited. Each editor and the live metadata board puts an entry on S18-01's list of unsaved work, so leaving with unsaved text asks first, and Keep editing brings the editor back into view with focus.
 
 **Why now.** Audit H5, reproduced by the user: `SourcePageModel.apply` resets editors whenever the cached page changes, and three drafts live in view `@State`, where nothing outside the view can see them. S18-01 gave the window a list those drafts can join.
 
@@ -98,23 +98,23 @@ On a Source page, an open edit stays open, with its text, until its own Save or 
 | Board | `macos/App/Features/MetadataBoard/MetadataBoardModel.swift` `hasUnsavedChanges`, `savingFieldID`, `isSavingAddRow` | Read only by forms today; no entry |
 | Kit list | `macos/App/DesignSystem/Components/Confirm/PVUnsavedWork.swift` `PVUnsavedAsked`, `PVUnsavedState.of(saving:dirty:)`, `PVUnsavedWorkInstall`, `View.pvUnsavedWork(_:)` | One entry per modifier call |
 | Kit control | `macos/App/DesignSystem/Components/InlineEdit/PVInlineEdit.swift` `PVInlineEdit` | Takes `isEditing`; holds no draft |
-| Show helpers | `PVScrollRowIntoView.swift` `pvScrollsRowIntoView(_:whenRequested:)`; `macos/App/Platform/FocusClaim.swift` `FocusClaim.claim(_ handle: PVFieldFocus)`; `PVFieldFocus.swift` `init(_:equals:in:)` | Exist; unused by entries (Promote's and the Source type page's `show` do nothing) |
+| Show helpers | `PVScrollRowIntoView.swift` `pvScrollsRowIntoView(_:whenRequested:)`; `macos/App/Platform/FocusClaim.swift` `FocusClaim.claim(_ handle: PVFieldFocus)`; `PVFieldFocus.swift` `init(_:equals:in:)` | Unused by entries |
 | Page root | `SourcePageView.swift` `SourcePageView.body`, `SourcePageOverview`; `SourcePageMetadataView.swift` | Mounted for the page's life; no entry |
-| Tests | `macos/ProvenenciaTests/SourcePageModelTests.swift` (identity, credibility and notes tests from `saveTitleUpdatesCommittedTitle` to `emptyNoteBodyDraftSetsValidationError`); `PVUnsavedWorkTests.swift`; `WorkspaceLeaveCheckTests.swift` | Use the loose fields this PR removes |
+| Tests | `macos/ProvenenciaTests/SourcePageModelTests.swift` (§8 lists those updated) | Use the loose fields this PR removes |
 
-**Precedent.** S18-01 ([#1075](https://github.com/Jake-Robins-Studios/provenencia/pull/1075)): `SourceTypePageModel.unsavedEntry` builds a `PVUnsavedAsked` with weak captures and `.of(saving:dirty:)`; `SourceTypePageView` installs it with `.pvUnsavedWork(.asked(model.unsavedEntry))`; its tests add the entry to a `WorkspaceLeaveCheck` by hand. Copy that shape. `SourcePageModel.init` setting `context.hasOpenOwnerForm` with an `[unowned self]` closure after the sections exist is the pattern for a closure that needs `self` (D-3).
+**Precedent.** S18-01 ([#1075](https://github.com/Jake-Robins-Studios/provenencia/pull/1075)): `SourceTypePageModel.unsavedEntry` builds a `PVUnsavedAsked` with weak captures and `.of(saving:dirty:)`; `SourceTypePageView` installs it with `.pvUnsavedWork(.asked(model.unsavedEntry))`; its tests add the entry to a `WorkspaceLeaveCheck` by hand. Copy that shape.
 
 ## 5. Decisions
 
 | ID | Decision | Why | Rejected |
 | --- | --- | --- | --- |
 | D-1 | One kit type, `PVInlineDraft<Value: Equatable>`, holds an open draft or none, reads the saved value live, and reports saving and dirty; API in §6 macOS. It knows values and closures only. | Rule "An inline draft outlives a reload"; S18-05 reuses it for `MetadataModel.Draft`. | One type per editor — seven copies |
-| D-2 | A closed draft shows the saved value; nothing re-seeds a draft. A saved value that changes under an open draft leaves it. A draft whose `saved` returns nil reads as closed and not dirty. | Removes every reset; a deleted note needs no call. | Reconciling in `apply` — a reset by another name |
-| D-3 | `saved` is a property the owner sets once in its `init`: from `context` in the identity and credibility sections; with `[unowned self]` after the stored properties for the note edit. | The note's saved body depends on `editingNoteID`. | A draft object per Begin — two shapes for one concept |
-| D-4 | Identity's `isSaving` is any of its three drafts saving; each identity save is refused while it is true, and the editors stay disabled while it is true, as today. Notes' `isSaving` is the edit's or the new note's. | `save` sends all three fields; two at once would undo one. | A disabled-state change — draws differently |
-| D-5 | The new-note box is a draft that is always open: saved is "", dirty while its trimmed text is not empty, closed on a successful add. Credibility is the same shape over `SourceCredibilityDraft`: opened by the first chip or keystroke, closed by Save, Cancel or the no-write path. | Both are view drafts the map moves; a half-typed note is lost work. | Leaving the new-note box out — loses typed text on leave |
-| D-6 | `SourcePageModel.unsavedEntries` builds the page's seven asked entries in page order (title, type, description, credibility, metadata, note edit, new note); `SourcePageView` installs them once at its root with the list form of `pvUnsavedWork`. | The root lives for the page; a section can unmount at Wide (it does not today) without dropping its entry. | Seven modifier calls in five views |
-| D-7 | Each draft entry: state from the draft, discard closes it, show bumps its `showRequest`. The board's: state `.of(saving: savingFieldID != nil \|\| isSavingAddRow, dirty: hasUnsavedChanges)`, discard does nothing, show bumps `SourcePageModel.metadataShowRequest`. | Rule "The composer and the metadata board are bridged, not changed": every leave unmounts the board. | — |
+| D-2 | A closed draft shows the saved value; nothing re-seeds a draft. A saved value that changes under an open draft leaves it. A draft whose row is gone (`saved` returns nil for it) reads as closed and not dirty. | Removes every reset; a deleted note needs no call. | Reconciling in `apply` — a reset by another name |
+| D-3 | `saved` is an `init` argument, a `let`, given the open value (nil while closed): a row draft's value carries its row id and `saved` looks the row up by it, capturing `context`, never `self`. The open note is `edit.value?.id`; no second record. | One fact for which row is open; S18-05's `.editing(id:)` fits the same slot. | A settable `saved` with `[unowned self]` — init-order trap |
+| D-4 | Identity's `isSaving` is any of its three drafts saving; each identity save is refused while it is true, and the editors stay disabled while it is true, as today. Notes' `isSaving` is the edit's or the new note's. | Edges, Assumptions. | A disabled-state change — draws differently |
+| D-5 | The new-note box and credibility are drafts whose saved value always exists (§6 table), so they need no Begin. | Both are view drafts the map moves; a half-typed note is lost work. | Leaving the new-note box out — loses typed text on leave |
+| D-6 | Each section exposes `unsavedEntries: [PVUnsavedAsked]` for its own drafts with its own labels; `SourcePageModel.unsavedEntries` is `identity + credibility + [board] + notes`, page order; `SourcePageView` installs them once at its root with the list form of `pvUnsavedWork`. | A draft added to a section changes one file; the root lives for the page. | Seven modifier calls in five views |
+| D-7 | Each draft entry: state from the draft, discard closes it, show bumps its `showRequest`. The board's: state `.of(saving: savingFieldID != nil \|\| isSavingAddRow, dirty: hasUnsavedChanges)`, discard does nothing, show bumps `SourcePageModel.metadataShowRequest`, a page token that exists only because the board is bridged. | Rule "The composer and the metadata board are bridged, not changed": every leave unmounts the board. | — |
 | D-8 | Show is `pvShowsOnRequest(_:focus:)`: the view tags itself, scrolls into view through `pvScrollsRowIntoView(_:whenRequested:)` and claims focus through `FocusClaim.claim(_:)` when the request changes. Text editors pass a `PVFieldFocus`; the board passes none. | Working rule names both; one modifier for every editor and S18-05. | Focus by `activateOnAppear` — does not re-fire on a mounted editor |
 | D-9 | Labels read mid-sentence after "This discards", lower case, keys under `sources.unsaved.*` (§6 Strings). | S18-01 D-12; `sourceTypes.unsaved.changes` is the precedent. | "the title" — reads as if the title is deleted |
 | D-10 | `pvUnsavedWork(_ kinds: [PVUnsavedEntry.Kind])` adds every kind on appear in order and removes its own ids on disappear; the one-kind form calls it with one. | Seven entries from one place; one install path (S18-01 D-3). | Chaining seven modifiers through `AnyView` |
@@ -128,20 +128,18 @@ On a Source page, an open edit stays open, with its text, until its own Save or 
 | New *(this PR adds)* | Kind | Closest existing | Why not reuse or extend it |
 | --- | --- | --- | --- |
 | `PVInlineDraft<Value>` *(new)* `macos/App/DesignSystem/Components/InlineEdit/PVInlineDraft.swift` | type | `PVInlineEdit` (control, no state); `MetadataBoardModel.drafts` (board-only dictionary) | The rule puts the draft beside the control; the board's buffers are frozen |
-| `View.pvShowsOnRequest(_ request: Int, focus: PVFieldFocus? = nil)` *(new)*, same file | modifier | `pvScrollsRowIntoView(_:whenRequested:)`, `PVScrollsShowMoreReveals` | Composes them with an id and `FocusClaim`; no existing modifier claims focus too |
+| `View.pvShowsOnRequest(_ request: Int, focus: PVFieldFocus? = nil)` *(new)* `macos/App/DesignSystem/Components/ScrollRowIntoView/PVShowsOnRequest.swift` | modifier | `pvScrollsRowIntoView(_:whenRequested:)`, `PVScrollsShowMoreReveals` | Composes them with an id and `FocusClaim`; no existing modifier claims focus too |
 | `View.pvUnsavedWork(_ kinds: [PVUnsavedEntry.Kind])` *(new overload)* | modifier | `View.pvUnsavedWork(_:)` | Extends it: `PVUnsavedWorkInstall` changes from one `kind` and `entryID` to `[Kind]` and `[ID]`; the one-kind form calls the list form |
 | `SourceCredibilityDraft` *(new)* `{ key: String; argument: String }` in `SourceCredibilitySection.swift` | type | `draftKey` + `argumentDraft` | Replaces them |
-| `SourceIdentitySection.titleDraft`, `typeDraft`, `descriptionDraft: PVInlineDraft<String>` (`let`) | properties | the loose fields of the same names | Same names, new type |
-| `SourceNotesSection.edit`, `composer: PVInlineDraft<String>` (`let`) | properties | `bodyDraft`, `draft` | Replace them |
-| `SourceCredibilitySection.draft: PVInlineDraft<SourceCredibilityDraft>` (`let`) | property | `draftKey`, `argumentDraft` | Replaces them |
-| `SourcePageModel.unsavedEntries: [PVUnsavedAsked]`, `private(set) var metadataShowRequest = 0` *(new)* | properties | `SourceTypePageModel.unsavedEntry` | Seven entries, one page |
+| Section drafts (`let`): identity `titleDraft`, `typeDraft`, `descriptionDraft` (`String`); notes `edit` (`SourceNoteEdit` *(new)* `{ id; body }`), `composer` (`String`), `editBody` accessor; credibility `draft` (`SourceCredibilityDraft`), `selectedKey`, `argument` accessors. `editingNoteID` becomes `edit.isOpen ? edit.value?.id : nil` | properties, type | the loose fields in Deletes | Replace them |
+| `unsavedEntries: [PVUnsavedAsked]` *(new)* on `SourceIdentitySection`, `SourceCredibilitySection`, `SourceNotesSection` and `SourcePageModel`; `SourcePageModel.metadataShowRequest` *(new)* | properties | `SourceTypePageModel.unsavedEntry` | Same shape, one per holder |
 | `SourcePageNoteComposer` *(new, private)* in `SourcePageNotesView.swift` | view | the composer `HStack` in `SourcePageNotesView.body` | Moved, so a keystroke re-evaluates the box, not the note list |
 | `L10n.Sources.unsavedTitle`, `unsavedType`, `unsavedDescription`, `unsavedNote`, `unsavedNewNote`, `unsavedCredibility`, `unsavedMetadata` *(new)* | keys | `L10n.SourceTypes.unsavedChanges` | Same pattern |
 | `FakeStore.updateSourceHold: FakeHold` *(new)* `macos/App/Platform/FakeStore.swift`; `updateSource` awaits it first | test hook | `updateSourceTypeHold` | Same hook, the identity write |
 | `PVInlineDraftTests.swift` *(new)* | tests | `PVUnsavedWorkTests` | New type |
 
 **Builds on.** S18-01's `PVUnsavedAsked`, `PVUnsavedState.of`, `pvUnsavedWork` and `WorkspaceLeaveCheck`; `pvScrollsRowIntoView`; `FocusClaim`; `PVFieldFocus`.
-**Deletes.** `SourceIdentitySection`: `editingTitle`, `titleError`, `editingType`, `typeDraftID`, `typeError`, `editingDescription`, `descriptionError`, `resetIfChanged(from:to:)`, `reset()`, the stored `isSaving` (now computed), the line `typeDraftID = updated.sourceTypeID` in `save`. `SourceNotesSection`: `draft`, `bodyDraft`, `bodyError`, `reset()`, the stored `isSaving`. `SourceCredibilitySection`: `draftKey`, `argumentDraft`, `isDirty`, `isDirty(argument:)`, `resetDrafts()`. `SourcePageModel`: `appliedWorkspace` and the three resets in `apply`. Views: `SourcePageIdentityHeader` `@State titleDraft`; `SourcePageDescriptionView` `@State descriptionDraft` and `beginEdit()`; `SourcePageNotesView` `@State composerDraft`; `SourcePageNoteRow` `@State draft`, its `onChange(of: isEditing)`, `onClearError`, and `onSave`'s `String` argument; `SourcePageCredibilityView` `@State argumentLocal`, `.onAppear`, `.onChange(of:)`. The `appliedWorkspace` mention in `unsaved-work.md` §4.
+**Deletes.** `SourceIdentitySection`: `editingTitle`, `titleError`, `editingType`, `typeDraftID`, `typeError`, `editingDescription`, `descriptionError`, `resetIfChanged(from:to:)`, `reset()`, the stored `isSaving` (now computed), the line `typeDraftID = updated.sourceTypeID` in `save`. `SourceNotesSection`: `draft`, the stored `editingNoteID` (now computed), `bodyDraft`, `bodyError`, `reset()`, the stored `isSaving`. `SourceCredibilitySection`: `draftKey`, `argumentDraft`, `isDirty`, `isDirty(argument:)`, `resetDrafts()`. `SourcePageModel`: `appliedWorkspace` and the three resets in `apply`. Views: `SourcePageIdentityHeader` `@State titleDraft`; `SourcePageDescriptionView` `@State descriptionDraft` and `beginEdit()`; `SourcePageNotesView` `@State composerDraft`; `SourcePageNoteRow` `@State draft`, its `onChange(of: isEditing)`, `onClearError`, and `onSave`'s `String` argument; `SourcePageCredibilityView` `@State argumentLocal`, `.onAppear`, `.onChange(of:)`. The `appliedWorkspace` mention in `unsaved-work.md` §4.
 **Next adds.** S18-05: `MetadataModel.draft` becomes `PVInlineDraft<MetadataModel.Draft>` and its page installs the entry; S18-04: these entries already report `.saving`; S18-06: the page's cache patches no longer have editor resets to work around.
 
 ### Reach
@@ -160,7 +158,7 @@ At the map's Scale (a Source page with 500 Artifacts): a keystroke writes one `P
 
 ### Edges
 
-- **Assumptions.** One identity write sends all three fields, so identity saves never overlap (D-4, T-3 `identitySavesDoNotOverlap`). Note ids are never reused, so a stale `editingNoteID` cannot match a new note (D-2). `PVUnsavedWorkInstall` adds once per appear (S18-01 T-2), so a list install adds seven, once.
+- **Assumptions.** One identity write sends all three fields, so identity saves never overlap (D-4, T-3 `identitySavesDoNotOverlap`). `PVUnsavedWorkInstall` adds once per appear (S18-01 T-2), so a list install adds seven, once.
 - **Neighbors.** An editor open and unchanged: not dirty, no confirm (AC-2.5, T-1). Whitespace-only change to a text draft: not dirty, as Save today treats it (T-1). Type editor open with the picker blank: not dirty (custom `differs`, T-3). The board's own reset after a type change still runs (`typeChangeClearsTheAddRowsTakenField` stays green).
 - **Removed inputs.** A deleted note's draft reads closed and leaves the list (AC-1.5). Discard closes every dirty draft; a saving one is not asked (S18-01 D-6).
 - **Real data.** None — no table or seed.
@@ -188,16 +186,17 @@ final class PVInlineDraft<Value: Equatable> {
     private(set) var isSaving = false
     var error: String?
     private(set) var showRequest = 0
-    /// The saved value, read live; nil when there is none (its row is gone). Set once by the owner.
-    @ObservationIgnored var saved: @MainActor () -> Value? = { nil }
+    /// The saved value for the open draft (nil while closed), read live; nil when its row is gone.
+    @ObservationIgnored private let saved: @MainActor (_ open: Value?) -> Value?
     @ObservationIgnored private let differs: @MainActor (Value, Value) -> Bool
-    init(differs: @escaping @MainActor (Value, Value) -> Bool = { $0 != $1 })
-    var isOpen: Bool                           // value != nil && saved() != nil
+    init(saved: @escaping @MainActor (_ open: Value?) -> Value?,
+         differs: @escaping @MainActor (Value, Value) -> Bool = { $0 != $1 })
+    var isOpen: Bool                           // value != nil && saved(value) != nil
     var isDirty: Bool                          // open and differs(value, saved)
     /// What the editor shows: the draft while open, else the saved value. Setting opens it and clears `error`.
     var current: Value? { get set }
     func binding(else fallback: Value) -> Binding<Value>   // over `current`
-    func begin(with start: Value? = nil)       // opens on `start`, else on saved(); clears error
+    func begin(with start: Value? = nil)       // opens on `start`, else on saved(nil); clears error
     func cancel()                              // nothing while saving; else close()
     func close()                               // value = nil, error = nil
     enum Outcome { case saved, kept(error: String?) }
@@ -207,8 +206,9 @@ final class PVInlineDraft<Value: Equatable> {
     func unsavedEntry(label: @escaping @MainActor () -> String) -> PVUnsavedAsked   // weak self
 }
 extension PVInlineDraft where Value == String {
-    static func text() -> PVInlineDraft<String>   // differs on trimmed text
+    static func text(saved: @escaping @MainActor () -> String?) -> PVInlineDraft<String>   // trimmed differs
 }
+// PVShowsOnRequest.swift (new)
 extension View {
     func pvShowsOnRequest(_ request: Int, focus: PVFieldFocus? = nil) -> some View
     // @State id = UUID(); .id(id).pvScrollsRowIntoView(id, whenRequested: request)
@@ -216,20 +216,22 @@ extension View {
 }
 ```
 
+Text drafts are built with `.text { … }` over `context`; `edit` and `draft` with `init(saved:differs:)`.
+
 | Draft | Owner, `saved` | `differs` | Save, Cancel |
 | --- | --- | --- | --- |
 | `titleDraft` | identity, `context.workspace?.source.title` | trimmed | `saveTitle()`: empty → `.kept(error: pageTitleRequired)`, no write; else writes. `cancelEditTitle()` |
 | `typeDraft` | identity, `context.workspace?.source.sourceTypeID` | `!a.isEmpty && a != b` | `beginEditType()` is `begin(with: "")`; `saveType()` writes the draft, or the saved type when the draft is blank, as today. Header: `if model.identity.typeDraft.isOpen` replaces `editingType` (line 272); `.onChange(of: typeDraft.isOpen)` hands focus to `.edit` as `editingType` did (line 176); the combo binds `typeDraft.binding(else: "")` (line 276); its `onChange(of: typeDraft.value)` saves when the value is non-nil, non-empty and not the saved type; the error line reads `typeDraft.error` |
 | `descriptionDraft` | identity, `context.workspace?.source.description` | trimmed | `saveDescription()`, `cancelEditDescription()` |
-| `edit` | notes, `items.first { $0.id == editingNoteID }?.body` | trimmed | `beginEdit(id:)` sets `editingNoteID`, then `begin()`; `saveEdit()` validates empty, unchanged closes without a write; `delete(id:)` of the edited note closes it |
+| `edit` | notes, `open` → the note with `open.id` as a `SourceNoteEdit` | trimmed body | `beginEdit(id:)` is `begin(with: SourceNoteEdit(id:, body: note.body))`; `saveEdit()` validates empty, unchanged closes without a write; `delete(id:)` of the edited note closes it |
 | `composer` | notes, `""` | trimmed | `add()` trims; empty → `.kept(error: nil)`, no write; success closes it |
 | `draft` | credibility, `SourceCredibilityDraft(key: savedKey, argument: savedArgument)` | key, or trimmed argument | New section accessors `selectedKey: String` (get) and `argument: String` (get/set), both over `draft.current`; `selectDraft(key:)` is `draft.current?.key = key`, and the `argument` setter is `draft.current?.argument = newValue` (closed, `current` is the saved value, so the first chip or keystroke opens the draft). `save()`: the no-write path → `.saved`; `cancel()`; `displayedGrade` and `isDashedUnset(draftKey:)` read `selectedKey`; the view binds `$model.credibility.argument` and reads `draft.isDirty` |
 
 **Failure.** A failed write keeps the draft open. `saveTitle()`, `saveType()`, `saveDescription()` and `saveEdit()` return `.kept(error: context.fail(error))`, the field error as today. `add()` and credibility `save()` call `context.showFailure(error)`, the page banner as today, and return `.kept(error: nil)`. When `fail` returns nil (the Source is gone and the page leaves), the draft stays open with no error.
 
-**Note edit.** A row edits when `editingNoteID == note.id && edit.isOpen`; `editingNoteID` is set only by `beginEdit(id:)` and never cleared (a closed draft makes it inert). `beginEdit(id:)` on another note while `edit.isDirty` opens nothing and calls `edit.show()`: a draft ends only by its own Save or Cancel (working rule "An inline draft outlives a reload"). While `edit` is open and not dirty, it switches as today.
+**Note edit.** A row edits when `editingNoteID == note.id`. `beginEdit(id:)` on another note while `edit.isDirty` opens nothing and calls `edit.show()`: a draft ends only by its own Save or Cancel (working rule "An inline draft outlives a reload"). While `edit` is open and not dirty, it switches as today.
 
-Each section keeps its public method names (`saveTitle()`, `cancelEditTitle()`, `beginEditDescription()`, `beginEdit(id:)`, `add()`, `selectDraft(key:)`, `save()`, `cancel()` and the rest); their bodies call the draft. Views bind `draft.binding(else: "")` (or the credibility value's fields) and read `draft.isOpen`, `draft.error`, `draft.isDirty` where they read the loose fields. `SourcePageNoteRow` takes the `edit` draft and `isEditing`; it binds `edit.binding(else: note.body)`.
+Each section keeps its public method names (`saveTitle()`, `cancelEditTitle()`, `beginEditDescription()`, `beginEdit(id:)`, `add()`, `selectDraft(key:)`, `save()`, `cancel()` and the rest); their bodies call the draft. Views bind `draft.binding(else: "")` (or the credibility value's fields) and read `draft.isOpen`, `draft.error`, `draft.isDirty` where they read the loose fields. `SourcePageNoteRow` takes the section and `isEditing`; it binds a section accessor `editBody: String` (get/set over `edit.current?.body`), as credibility's `argument` does.
 
 | Building block | Component | Home | Notes |
 | --- | --- | --- | --- |
@@ -256,8 +258,8 @@ Removed: none. Old scope copy: none.
 ## 7. Steps
 
 **STEP-1 — The inline draft and the list install**
-Files: `PVInlineDraft.swift` *(new)*, `PVUnsavedWork.swift`, `PVInlineDraftTests.swift` *(new)*, `PVUnsavedWorkTests.swift`. Skill: `add-ui-component`, `add-swift-test`.
-Do: §6 macOS sketch; D-10 for the list overload. Add the `InlineEdit` row's mention of `PVInlineDraft` and `pvShowsOnRequest` to `macos/App/DesignSystem/README.md`.
+Files: `PVInlineDraft.swift` *(new)*, `PVShowsOnRequest.swift` *(new)*, `PVUnsavedWork.swift`, `PVInlineDraftTests.swift` *(new)*, `PVUnsavedWorkTests.swift`. Skill: `add-ui-component`, `add-swift-test`.
+Do: §6 macOS sketch; D-10 for the list overload. In `macos/App/DesignSystem/README.md`, the `InlineEdit` row names `PVInlineDraft` and the `ScrollRowIntoView` row names `pvShowsOnRequest`.
 Check: T-1, T-2 pass.
 
 **STEP-2 — Labels**
@@ -286,7 +288,7 @@ Do: `unsavedEntries` (D-6, D-7) with the §6 Strings labels; `metadataShowReques
 Check: T-6, T-7 pass; `rg -n "resetIfChanged|resetDrafts|appliedWorkspace" macos/App/Features/Sources` → only `metadata.resetIfChanged`.
 
 **STEP-7 — Docs**
-Files: `docs/macos-client-patterns.md` ("Unsaved work and row commits": an inline draft is a `PVInlineDraft` in its section model, never view state; a reload does not end it; it adds an asked entry; Keep editing shows it through `pvShowsOnRequest`), `docs/deployment-plan/spike-18/unsaved-work.md` §4 and `deployment-plan.md`'s Batch 2 working rule and S18-06 scope entry (drop `appliedWorkspace` from what S18-06 removes), `completed.md`, `deployment-plan.md` (map row), this plan (status); the patch bump in `VERSION`, `core/version.go` and the three `MARKETING_VERSION` lines in `macos/Provenencia.xcodeproj/project.pbxproj`.
+Files: `docs/macos-client-patterns.md` ("Unsaved work and row commits": an inline draft is a `PVInlineDraft` in its section model, never view state; a reload does not end it; it adds an asked entry; Keep editing shows it through `pvShowsOnRequest`; the Properties identity editor still keeps view state, not planned), `.agents/skills/add-workspace-place/SKILL.md` "Source-style detail" (the workspace syncs into `context.workspace`; inline drafts are `PVInlineDraft`s a reload does not touch; only the metadata board keeps `resetIfChanged`), `docs/deployment-plan/spike-18/unsaved-work.md` §4 and `deployment-plan.md`'s Batch 2 working rule and S18-06 scope entry (drop `appliedWorkspace` from what S18-06 removes), `completed.md`, `deployment-plan.md` (map row), this plan (status); the patch bump in `VERSION`, `core/version.go` and the three `MARKETING_VERSION` lines in `macos/Provenencia.xcodeproj/project.pbxproj`.
 Do: per the Definition of done.
 Check: links resolve; `scripts/check-pr.sh` passes.
 
@@ -296,7 +298,7 @@ Commits: one per behavior. The subject is one full imperative sentence that says
 
 | ID | Layer | File · test | Case: input → expected | Covers |
 | --- | --- | --- | --- | --- |
-| T-1 | Swift | `PVInlineDraftTests.swift` `closedShowsSavedAndIsClean`, `beginEditAndCancel`, `savedChangeLeavesTheDraft`, `goneSavedReadsClosed`, `saveClosesOnNilAndKeepsOnMessage`, `cancelWhileSavingDoesNothing`, `trimmedTextIsNotDirty`, `entryReportsAndDiscards` *(new)* | saved "a": closed → `current` "a", not dirty, entry state nil. `begin()`, `current` = "b" → dirty, `error` cleared. saved becomes "c" → `current` "b". saved nil → `isOpen` false, not dirty. `save { _ in nil }` → closed, `isSaving` true inside the write; `save { _ in "bad" }` → open, `error` "bad". Cancel while saving → open. "a " vs "a" → not dirty. Entry: `.dirty`, `.saving` inside a save, nil closed; `discard()` closes; `show()` → `showRequest` + 1 | D-1, D-2, AC-2.5 |
+| T-1 | Swift | `PVInlineDraftTests.swift` `closedShowsSavedAndIsClean`, `beginEditAndCancel`, `savedChangeLeavesTheDraft`, `goneRowReadsClosed`, `saveClosesOrKeeps`, `cancelWhileSavingDoesNothing`, `trimmedTextIsNotDirty`, `entryReportsAndDiscards` *(new)* | saved "a": closed → `current` "a", not dirty, entry state nil. `begin()`, `current` = "b" → dirty, `error` cleared. saved becomes "c" → `current` "b". a row draft whose `saved` returns nil for its id → `isOpen` false, not dirty. `save { _ in .saved }` → closed, `isSaving` true inside the write; `save { _ in .kept(error: "bad") }` → open, `error` "bad". Cancel while saving → open. "a " vs "a" → not dirty. Entry: `.dirty`, `.saving` inside a save, nil closed; `discard()` closes; `show()` → `showRequest` + 1 | D-1, D-2, AC-2.5 |
 | T-2 | Swift | `PVUnsavedWorkTests.swift` `listModifierAddsInOrderAndRemovesItsOwn` *(new, `.hostedWindows`)* | a hosted view with `pvUnsavedWork([a, b, c])` → entries in that order; another view's entry beside it; hide the first → only the other stays | D-10 |
 | T-3 | Swift | `SourcePageModelTests.swift` `titleSaveKeepsAnOpenDescriptionEdit`, `identitySavesDoNotOverlap`, `openTypePickerIsNotDirty` *(new)* | Audit H5's test with `descriptionDraft.isOpen` and `current == "Held by Mary, 1920s"` after `followWorkspace`. `store.updateSourceHold.isOn = true`, description open and changed, a `Task` runs `saveTitle()`, `store.updateSourceHold.untilSuspended(1)`: `titleDraft.isSaving`, `identity.isSaving`, the title entry `.saving`; `await saveDescription()` returns with `updateSourceHold.count == 1` and the description still open; `release()` → title saved, description still open. `beginEditType()` → `typeDraft.isDirty` false | AC-1.1, D-4 |
 | T-4 | Swift | same, `noteAddKeepsAnOpenNoteEdit`, `deletedNoteReadsClosed` *(new)* | note A open with "Changed", `composer.current = "Second"`, `add()`, `followWorkspace` → `edit.current == "Changed"`, `composer.isDirty` false. A open, A removed from `store.notesBySource`, `let _: QueryHandle<CatalogSourceWorkspace> = session.reread(.sourceWorkspace(project: session.projectKey, sourceId: sourceID))`, `followWorkspace` → `edit.isOpen` false, the note entry's state nil. A open with "Changed", `beginEdit(id: B)` → `editingNoteID` A, `edit.current` "Changed", `edit.showRequest` + 1; A unchanged, `beginEdit(id: B)` → B open | AC-1.2, AC-1.5, AC-1.6 |
@@ -341,7 +343,6 @@ Must stay green: everything `scripts/check-pr.sh` runs. Most likely to break: `S
 | Risk | Mitigation |
 | --- | --- |
 | A keystroke re-evaluates more of the page than the view `@State` did | Drafts are their own observable objects read only by their editor (Scale); manual check 1 on a Source with 500 Artifacts, typing stays smooth |
-| `@ObservationIgnored var saved` set after `init` reads the old `{ nil }` in a test that skips the owner's init | Only owners create drafts; T-1 sets `saved` itself |
 
 **Stop and report if:**
 
