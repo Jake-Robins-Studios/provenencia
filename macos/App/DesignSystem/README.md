@@ -31,7 +31,7 @@ components directly.
 
 | CSS file | Swift file | Holds |
 |---|---|---|
-| `tokens/colors.css` | `Tokens/PVColor.swift` | Palette ramps (`PVPalette`) + semantic aliases (`PVColor`), light/dark aware |
+| `tokens/colors.css` | `Tokens/PVColor.swift` | Palette ramps (`PVPalette`) + semantic aliases (`PVColor`), light/dark aware; `PVKindColorSet` (a set of colors the engine names for a kind) and `PVKindColors` (its five roles) |
 | `tokens/fonts.css` + `tokens/typography.css` | `Tokens/PVTypography.swift` | Font families, type scale, weights, tracking, line-heights, `PVFont` factories, `PVMicroCaps` (the micro-caps font and tracking, and column titles as `Text`) |
 | `tokens/spacing.css` | `Tokens/PVSpacing.swift` | Space scale, gutters, measures, layout widths, control heights |
 | `tokens/radii.css` | `Tokens/PVRadius.swift` | Corner radii |
