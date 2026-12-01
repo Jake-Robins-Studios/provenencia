@@ -24,9 +24,8 @@ final class SourceNotesSection {
     /// The new-note box. Its saved value is always empty, so it needs no Begin.
     let composer: PVInlineDraft<String>
     var pendingDelete: SourceNoteDeleteItem?
-    /// What to speak after a refused Edit; the notes view announces it and then clears it, so the
-    /// next refusal speaks again.
-    var refusedEditAnnouncement: String?
+    /// Counts refused Edits; the notes view speaks the refusal each time it rises.
+    private(set) var refusedEditCount = 0
 
     private let context: SourcePageContext
 
@@ -103,7 +102,7 @@ final class SourceNotesSection {
             if editingNoteID == id { return }
             if edit.isDirty || edit.isSaving {
                 edit.show()
-                refusedEditAnnouncement = L10n.string(L10n.Sources.noteEditRefused)
+                refusedEditCount += 1
                 return
             }
         }

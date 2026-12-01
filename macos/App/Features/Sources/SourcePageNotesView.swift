@@ -38,10 +38,7 @@ struct SourcePageNotesView: View {
             SourcePageNoteComposer(notes: model.notes, displayName: model.sessionDisplayName)
         }
         .sourcePageSectionTopPadding()
-        .pvAnnounce(model.notes.refusedEditAnnouncement)
-        .onChange(of: model.notes.refusedEditAnnouncement) { _, new in
-            if new != nil { model.notes.refusedEditAnnouncement = nil }
-        }
+        .pvAnnounce(L10n.string(L10n.Sources.noteEditRefused), trigger: model.notes.refusedEditCount)
     }
 }
 
