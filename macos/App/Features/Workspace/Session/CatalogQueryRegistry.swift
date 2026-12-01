@@ -271,7 +271,7 @@ extension CatalogQueryKey.Kind {
                 whenHidden: .markStale,
                 refreshes: [
                     .applyHiddenPolicy(followsOwnId: .evidenceGraphs),
-                    .applyHiddenPolicy(followsValue: .touchedHandles) { (value: EvidenceGraphRows) in value.inputs.handles },
+                    .followsInputHandles(EvidenceGraphRows.self),
                 ],
                 load: { key, store in
                     async let subjects = store.listSubjects(
