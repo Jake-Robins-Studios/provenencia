@@ -32,7 +32,7 @@ A handle with no recorded name is titled by its ref.
 
 ## One rule, not one per kind
 
-The prompt's condition is "this handle's title would fall back to its ref", which is the title rule itself: name, else label, else ref. It is not a check for `name` on persons and `toponym` on places. The engine owns that rule (S17-16): its kind registry names each kind's title Property and it flags a Promote row titled by its ref, so a new kind gets the prompt without a new branch. The copy names the missing thing per kind ("no name", "no toponym", "no organization name"), so each kind's title Property needs a label to show.
+The prompt's condition is "this handle's title would fall back to its ref", which is the title rule itself: name, else label, else ref. It is not a check for `name` on persons and `toponym` on places. The engine owns that rule (S17-16): its kind registry names each kind's title Property, and it flags a Promote row titled by its ref (S17-15), so a new kind gets the prompt without a new branch. The copy names the missing thing per kind ("no name", "no toponym", "no organization name"), so each kind's title Property needs a label to show.
 
 ## Decided
 
