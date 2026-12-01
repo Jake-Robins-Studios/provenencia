@@ -17143,7 +17143,7 @@
       }
     },
     "evidenceGraph.subject.openHandlePage.person": {
-      "comment": "Membership row text beside the handle ref until the auto-reconciled name lands (S9-09)",
+      "comment": "Membership row text beside the handle ref when the handle is titled by its ref",
       "extractionState": "manual",
       "localizations": {
         "en": {
@@ -17155,7 +17155,7 @@
       }
     },
     "evidenceGraph.subject.openHandlePage.event": {
-      "comment": "Membership row text beside the handle ref until the auto-reconciled name lands (S9-09)",
+      "comment": "Membership row text beside the handle ref when the handle is titled by its ref",
       "extractionState": "manual",
       "localizations": {
         "en": {
@@ -17167,7 +17167,7 @@
       }
     },
     "evidenceGraph.subject.openHandlePage.place": {
-      "comment": "Membership row text beside the handle ref until the auto-reconciled name lands (S9-09)",
+      "comment": "Membership row text beside the handle ref when the handle is titled by its ref",
       "extractionState": "manual",
       "localizations": {
         "en": {
@@ -17179,7 +17179,7 @@
       }
     },
     "evidenceGraph.subject.openHandleAccessibility.person": {
-      "comment": "VoiceOver action on a promoted card that opens its handle page; argument is the handle ref",
+      "comment": "VoiceOver action on a promoted card that opens its handle page; argument is the handle's title and ref (e.g. John Smith, PER-7KD45), or the ref alone",
       "extractionState": "manual",
       "localizations": {
         "en": {
@@ -17191,7 +17191,7 @@
       }
     },
     "evidenceGraph.subject.openHandleAccessibility.event": {
-      "comment": "VoiceOver action on a promoted card that opens its handle page; argument is the handle ref",
+      "comment": "VoiceOver action on a promoted card that opens its handle page; argument is the handle's title and ref (e.g. John Smith, PER-7KD45), or the ref alone",
       "extractionState": "manual",
       "localizations": {
         "en": {
@@ -17203,7 +17203,7 @@
       }
     },
     "evidenceGraph.subject.openHandleAccessibility.place": {
-      "comment": "VoiceOver action on a promoted card that opens its handle page; argument is the handle ref",
+      "comment": "VoiceOver action on a promoted card that opens its handle page; argument is the handle's title and ref (e.g. John Smith, PER-7KD45), or the ref alone",
       "extractionState": "manual",
       "localizations": {
         "en": {

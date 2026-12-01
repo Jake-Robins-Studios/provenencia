@@ -1811,19 +1811,19 @@ enum L10n {
                 LocalizedStringResource(
                     "evidenceGraph.subject.openHandlePage.person",
                     defaultValue: "Open person page",
-                    comment: "Membership row text beside the handle ref until the auto-reconciled name lands (S9-09)"
+                    comment: "Membership row text beside the handle ref when the handle is titled by its ref"
                 )
             case .event:
                 LocalizedStringResource(
                     "evidenceGraph.subject.openHandlePage.event",
                     defaultValue: "Open event page",
-                    comment: "Membership row text beside the handle ref until the auto-reconciled name lands (S9-09)"
+                    comment: "Membership row text beside the handle ref when the handle is titled by its ref"
                 )
             case .place:
                 LocalizedStringResource(
                     "evidenceGraph.subject.openHandlePage.place",
                     defaultValue: "Open place page",
-                    comment: "Membership row text beside the handle ref until the auto-reconciled name lands (S9-09)"
+                    comment: "Membership row text beside the handle ref when the handle is titled by its ref"
                 )
             }
         }
@@ -1834,19 +1834,19 @@ enum L10n {
                 LocalizedStringResource(
                     "evidenceGraph.subject.openHandleAccessibility.person",
                     defaultValue: "Open person %@",
-                    comment: "VoiceOver action on a promoted card that opens its handle page; argument is the handle ref"
+                    comment: "VoiceOver action on a promoted card that opens its handle page; argument is the handle's title and ref (e.g. John Smith, PER-7KD45), or the ref alone"
                 )
             case .event:
                 LocalizedStringResource(
                     "evidenceGraph.subject.openHandleAccessibility.event",
                     defaultValue: "Open event %@",
-                    comment: "VoiceOver action on a promoted card that opens its handle page; argument is the handle ref"
+                    comment: "VoiceOver action on a promoted card that opens its handle page; argument is the handle's title and ref (e.g. John Smith, PER-7KD45), or the ref alone"
                 )
             case .place:
                 LocalizedStringResource(
                     "evidenceGraph.subject.openHandleAccessibility.place",
                     defaultValue: "Open place %@",
-                    comment: "VoiceOver action on a promoted card that opens its handle page; argument is the handle ref"
+                    comment: "VoiceOver action on a promoted card that opens its handle page; argument is the handle's title and ref (e.g. John Smith, PER-7KD45), or the ref alone"
                 )
             }
             return L10n.format(resource, ref)
