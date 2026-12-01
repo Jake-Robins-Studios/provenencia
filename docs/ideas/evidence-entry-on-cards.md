@@ -251,6 +251,17 @@ Both layers use the kit's tokens (`PVColor`, `PVSpacing`, type styles) and paint
 - Views: hosted in an offscreen window (`hostInBorderlessWindow` in `HostedWindow.swift`), sent real key events (`NSEvent.keyEvent`, as `SourcesOutlineHostedTests` and `PVPopupTests` do), and checked for first responder, Tab order and what was saved. This is the check the metadata board never had: there, Tab order and focus were only found broken in the manual check.
 - A debug-only gallery window that shows each component on its own, in each state, for checking by eye in light and dark. It could also be what the design brief's frames are checked against.
 
+**Existing code is in scope.** Decided 2026-12-01. Where today's Evidence graph code doesn't meet these standards, refactoring it is part of this work, not a later cleanup. The new card must not sit on top of code that mixes the concerns this section separates. What stands out now:
+
+- **Layout and paint are one function.** `EvidenceCardView.subject(…)` and `.bridge(…)` measure a card by running the paint code with an optional `PVPainter` (`painter?.text(…)`, `painter?.fill(…)`); with no painter they only measure. `EvidenceCardLayout` is the result, not a pure layout of its own. Splitting these into a layout value and a painter that reads it is what lets the live card share the painted card's layout.
+- **Geometry is spread across constants and measurement.** `EvidenceSubjectCard` holds fixed heights (row 46, header 28, footer 36, and so on) beside the measured layout, with comments keeping the two in step. One layout type should own them.
+- **The graph model does many jobs.** `EvidenceGraphModel` (about 1,460 lines) holds the files row, armed tools, create and edit sheets, Promote and Unpromote, composer locations and the graph read. The armed Citation and the focus model need a clear home, not more in this file. Split it by concern first.
+- **Tool and sheet state are loose flags** (`armedKind`, `armedConnect`, `armedSelect`, `isCreating`, `editingSubjectID`). One tool enum and one sheet enum, already parked in [`evidence-graph-followups.md`](evidence-graph-followups.md), become needed here: the armed Citation, keyboard placement and the Connect picker all join that state.
+- **`EvidenceGraphView`** (about 1,220 lines) holds the header, files row, callouts, palette and sheets together. The Citations sidebar and the Graph menu shouldn't be added to it as is.
+- **Paint bugs the new card would inherit:** shadows that fall upward, and cached images in untagged device RGB on wide-gamut screens ([`evidence-graph-followups.md`](evidence-graph-followups.md)). Fix them in the new painter rather than carry them over.
+
+The plan for each refactor names what it moves, and the tests that show behavior didn't change, before the new work builds on it.
+
 **Documented like `GraphCanvas`.** The canvas kit gets a README with a table of its types and a reuse contract (what a host supplies, what the kit supplies), like [`GraphCanvas/README.md`](../../macos/App/Features/GraphCanvas/README.md). When the spike is planned, [`add-ui-component`](../../.agents/skills/add-ui-component/SKILL.md) and `design-system-layers.md` need a line on where AppKit canvas components go, so later work finds the kit instead of adding a one-off.
 
 ## What this would make moot
@@ -275,19 +286,20 @@ A rough cut for when this is pulled into a spike. It is not a PR map.
 
 1. The one card brief ([3b](#3b-one-brief-for-the-whole-card)): every card change in the spike, drawn together, starting from entry rather than from today's card.
 2. An AppKit spike: one live card with one hand-built field, proving key handling, Tab, focus, the swap from image to live and back, and edges that follow as the card grows. Do this before building anything on top of it. Its lessons shape the component library; its code may not survive.
-3. The focus model in `GraphCanvas`: regions, items and parts, and the key rules, with unit tests. Built before the card form, so the form plugs into it from the start.
-4. The canvas kit ([section 8](#8-an-appkit-component-library-for-the-canvas)): the field, the type-ahead picker, the toggle, the focus ring and the live-item host, each with its layout, state, view and tests, plus the gallery and the README. Give this a slice of its own in the spike, and the time it needs.
-5. A shared Observation entry model, pulled out of `CitationComposerModel+Authoring`, with tests.
-6. The armed Citation on the graph: the Citations sidebar (expanded and collapsed, the highlight, the context menu, double-click), the default when there is one Citation, and remembering it on Back.
-7. The new card and its live form, for text, integer, term and boolean, with the polarity toggle and Return-to-next-row.
-8. Sheets from a row for names, dates and other structured values.
-9. The tight picture sheet with its draw tool, for depiction values.
-10. Move to Citation… on a row's context menu: the new move write and RPC, then the menu item and its sheet.
-11. The Citation window, opened from the sidebar.
-12. Connect writing straight onto the armed Citation, with the term picked inline.
-13. Shrinking the composer to the Citation editor, with Add and Save going to and from the sidebar, and removing the observations column, the authoring dialog, depiction drawing and the `addProperty` / `connect` entries.
-14. Keyboard navigation for keyboard users: regions and Control-Tab, Tab between cards, arrows moving a card, the keyboard ghost for placing, and the Graph menu shortcuts.
-15. VoiceOver groups from the focus model, checked on the running app.
-16. Then reconsider the structure shortcuts on top of the armed Citation.
+3. Refactor today's Evidence graph to the section 8 standards: layout apart from paint, one layout type for card geometry, `EvidenceGraphModel` and `EvidenceGraphView` split by concern, one tool enum and one sheet enum, and the shadow and color-space fixes. No visible change; tests show behavior held.
+4. The focus model in `GraphCanvas`: regions, items and parts, and the key rules, with unit tests. Built before the card form, so the form plugs into it from the start.
+5. The canvas kit ([section 8](#8-an-appkit-component-library-for-the-canvas)): the field, the type-ahead picker, the toggle, the focus ring and the live-item host, each with its layout, state, view and tests, plus the gallery and the README. Give this a slice of its own in the spike, and the time it needs.
+6. A shared Observation entry model, pulled out of `CitationComposerModel+Authoring`, with tests.
+7. The armed Citation on the graph: the Citations sidebar (expanded and collapsed, the highlight, the context menu, double-click), the default when there is one Citation, and remembering it on Back.
+8. The new card and its live form, for text, integer, term and boolean, with the polarity toggle and Return-to-next-row.
+9. Sheets from a row for names, dates and other structured values.
+10. The tight picture sheet with its draw tool, for depiction values.
+11. Move to Citation… on a row's context menu: the new move write and RPC, then the menu item and its sheet.
+12. The Citation window, opened from the sidebar.
+13. Connect writing straight onto the armed Citation, with the term picked inline.
+14. Shrinking the composer to the Citation editor, with Add and Save going to and from the sidebar, and removing the observations column, the authoring dialog, depiction drawing and the `addProperty` / `connect` entries.
+15. Keyboard navigation for keyboard users: regions and Control-Tab, Tab between cards, arrows moving a card, the keyboard ghost for placing, and the Graph menu shortcuts.
+16. VoiceOver groups from the focus model, checked on the running app.
+17. Then reconsider the structure shortcuts on top of the armed Citation.
 
-Steps 7, 10 and 12 build cards from the step 1 brief and need no card brief of their own. The other views need their own briefs: the Citations sidebar, the Citation window, the picture sheet and the reduced composer. The name and date sheets reuse today's editors and may need none.
+Steps 8, 11 and 13 build cards from the step 1 brief and need no card brief of their own. The other views need their own briefs: the Citations sidebar, the Citation window, the picture sheet and the reduced composer. The name and date sheets reuse today's editors and may need none.
