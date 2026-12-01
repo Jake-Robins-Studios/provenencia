@@ -1,0 +1,24 @@
+# Spike 17 — Claude Design briefs
+
+**UI in this spike is designed in Claude Design before it is implemented.** Workflow: [`add-design-brief`](../../../../.agents/skills/add-design-brief/SKILL.md).
+
+Briefs are written one at a time, just before the PR they gate. Design track and gating: [`../deployment-plan.md`](../deployment-plan.md#design-track). A brief covers one view.
+
+## Scheduled
+
+| Brief | View | Board | Gates |
+| --- | --- | --- | --- |
+| S17-D1 | Evidence graph cards and edges, Properties strips, Promote kind tile: four kind color sets | — | S17-03 |
+| S17-D2 | Evidence graph: organization card, marks for organization and both bridges, connect sentences | — | S17-04 |
+| S17-D3 | Promote page: the organizations section | — | S17-07 |
+| S17-D4 | Organization page (placeholder) | — | S17-08 |
+| S17-D5 | Organizations list and sidebar entry | — | S17-09 |
+| S17-D6 | Person page: Affiliations section | — | S17-11 |
+| S17-D7 | Person page Timeline: a row reached through an organization | — | S17-12 |
+| S17-D8 | Person page Affiliations: the household line | — | S17-13 |
+| S17-D9 | Conclusion page header: working label editor | — | S17-14 |
+| S17-D10 | Promote page: the label field on a row | — | S17-15 |
+
+## Archived
+
+None yet.

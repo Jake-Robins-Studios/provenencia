@@ -1,0 +1,399 @@
+# Deployment plan — Spike 17
+
+Spike 17 adds organizations as a fourth Conclusion kind, households as the one organization type with a rule, and working labels on Conclusion handles. It pulls in the organizations-and-residences and handle-labels ideas, moved here and rewritten with the user on 2026-12-01 as [`organizations.md`](organizations.md) and [`working-labels.md`](working-labels.md). Their leftovers went to [`ideas/organizations-later.md`](../../ideas/organizations-later.md). One note, one PR, unless two edit the same part of one view or the same comparer. Feature PRs are vertical slices with something to see in the app.
+
+**A brief covers one view.** A PR that adds, changes or removes chrome waits on a brief for each view it touches; a removal is gated too. Briefs and PR plans are written just before the PR ([`add-design-brief`](../../../.agents/skills/add-design-brief/SKILL.md), [`plan-pr`](../../../.agents/skills/plan-pr/SKILL.md)). Only a PR whose views look the same before and after is not gated.
+
+## Status
+
+**Open.** Per-PR status is the [PR map](#pr-map).
+
+> **Goal of this spike:** a researcher records the organizations people belonged to, households first, and sees them on the Person page and the Timeline. Every Conclusion handle can carry a working label.
+
+## Goal (dogfood bar)
+
+**By spike close**, each of these is true on the dogfood project:
+
+1. **The four kinds read apart.** Person, event, place and organization cards on an Evidence graph each have their own color. The colors stay distinct under protanopia, deuteranopia and tritanopia; person and place no longer read as the same blue-green. The colors are design-system tokens, not feature-code exceptions.
+2. **A census household goes in as a household.** On a 1901 census graph, the researcher adds "the Smith household" (type household), connects four people to it by Membership (role member, as of the census day), and connects it by Organization participation to a residence event at the dwelling's Place.
+3. **Organizations are Conclusions.** The household promotes like a place. The 1911 census's Smith household is offered as the same household and merges at Promote. It appears in the Organizations list and in omnibar search, and opens on a placeholder Organization page with its Properties and the provenance sheet.
+4. **The Person page shows affiliations.** Under Vitals, Affiliations lists each organization the person belongs to, with role and dates. A household's row says who else was in it: "Also in this household: Mary (as of 1901), John (as of 1911)".
+5. **The Timeline shows an organization's events.** A child born in 1905 who is a household member as of 1911 shows the household's 1911 residence, marked via the household, and not its 1901 residence. John, a member of the Air Force with no dates, born 1895 and died 1970, shows WWI and WWII.
+6. **Unnamed things have working labels.** A researcher types "the Smith household" or "Mother of James" as a working label on any Conclusion page, and the italic label titles it in lists and search. Promote offers the field on a row whose handle would otherwise be titled by its ref.
+7. **New catalogs seed the new vocabulary.** A new catalog has `organization`, both bridges, the seeded organization types and membership roles, no `census` event type, and the reworded `occupation`. The dogfood project got the same from the one-off scripts.
+
+**Scale.**
+
+- A census Source with 60 household graphs of about 6 members each.
+- A household of 12 members across 60 years, with 10 residence events.
+- A person with 20 memberships.
+- One organization with 500 members and 300 events (the Air Force case; rare).
+
+The Timeline's organization rows compare at most 20 windows × 300 events per person. The household line reads one household's members, at most 12.
+
+## Where the notes went
+
+| Dogfood note or idea | PR | Brief |
+| --- | --- | --- |
+| Organizations: the type, its name and type Properties | S17-04 | S17-D2 |
+| Membership and organization participation bridges | S17-04 | S17-D2 |
+| Four kind colors, colorblind-safe, in the design system (user, 2026-12-01) | S17-02, S17-03 | S17-D1 |
+| Organizations promote; households merge | S17-07 | S17-D3 |
+| Organization page placeholder | S17-08 | S17-D4 |
+| Organizations list | S17-09 | S17-D5 |
+| Organizations in search | S17-10 | — |
+| Affiliations on the Person page (user, 2026-12-01) | S17-11 | S17-D6 |
+| Organization events on the Timeline (user, 2026-12-01) | S17-12 | S17-D7 |
+| Where and with whom: the household line | S17-13 | S17-D8 |
+| Dropping the `census` event type | S17-06 | — |
+| Rewording `occupation`; employment is a membership | S17-05Q | — |
+| Working label editor | S17-14 | S17-D9 |
+| Working label prompt on Promote | S17-15 | S17-D10 |
+
+**Back in the ideas folder** — [`ideas/organizations-later.md`](../../ideas/organizations-later.md):
+
+- organization period, `part_of` and `succeeded_by`
+- members on the Organization page
+- graded roles and elected office
+- institutions
+- household entry shortcuts
+- the Reconciliation Claim entry screen
+- life bounds beyond the window
+- same-source date guidance
+- `place_type` and `address`
+
+## Working rules
+
+These are the calls for this spike. PR plans treat them as binding. The design behind them is in [`organizations.md`](organizations.md) and [`working-labels.md`](working-labels.md).
+
+### Kinds and vocabulary
+
+- **Organization is a fourth primary kind, and kinds are data.** No PR adds a fourth case to a person/event/place switch.
+  - In Go, the primary kinds come from the seeded types' `RoleRoot` (S17-01). Each place that varies by kind reads one kind registry: summaries, search text, workspace location, nav counts, the FFI summary.
+  - In Swift, kind presentation comes from the engine's `CatalogSubjectTypePresentation` (S17-02). This covers the color tokens, the mark and the palette order (`PaletteSort`). An unknown kind is never silently drawn as a person.
+  - Per-kind content stays per kind where it really differs: a kind's summary fields, its page body, its title rule. Every list of kinds is the registry.
+  - Binds S17-01, S17-02, then every organization PR.
+- **Seed changes reach new catalogs only, with a dogfood script.** Install seeds the new types, Properties, bindings and terms; no migration inserts seed rows ([`seeded-vocabulary.md`](../../seeded-vocabulary.md)). Every PR that changes the seed hands the user a one-off script that brings the one dogfood project up to date (standing rule, user, 2026-12-01). Binds S17-04, S17-05Q, S17-06.
+- **The organization has two Properties.**
+  - `organization_name`: text, multiple, locked.
+  - `organization_type`: term, locked. Seeded `military`, `household`, `company`, `government`, `religious`, `club`, `school`; researchers add their own. Labels are settled in S17-04's plan.
+  - There is no period, no `part_of` and no `succeeded_by` (refused for this spike, user, 2026-12-01; [later](../../ideas/organizations-later.md)). Binds S17-04.
+- **Membership is `organization_membership`, person to organization.**
+  - Its role is `membership_role`, a term property of its own. The seed is generic: `member` plus a few broad roles settled at S17-04's plan. No census household roles: a household member is a `member` (user, 2026-12-01).
+  - It binds `date`, `start_date`, `end_date` and `as_of`, locked.
+  - The role is on the association key. A change of role is a new membership, and the same role merges at Promote (user, 2026-12-01).
+  - The label is "Membership". The key avoids the bare word, which already means a Subject's place in a Conclusion handle. Binds S17-04.
+- **Organization participation is `organization_participation`, organization to event, with no Properties.** It is a bridge of its own, not person participation with a second endpoint kind. `connectrules` refuses organization ↔ place. Binds S17-04.
+- **Bridges borrow a kind's color.** Membership draws in the organization's color; organization participation draws in the event's, as participation does. Binds S17-03, S17-04.
+- **Four kind colors are drawn as a set.** The brief may replace all three current pigments.
+  - Each pair must stay apart under the three common color-vision deficiencies. The brief gives the designer the simulation check, and the PR records the pair distances.
+  - The tokens live in `PVColor`, including a Band token of its own. The feature-code string switches in `EvidenceSubjectKindStyle` and `SubjectTypeChrome` go, and so does the person fallback.
+  - Binds S17-02, S17-03.
+- **The `census` event type is dropped from the seed, and `occupation` is reworded.**
+  - Existing catalogs keep the census term and its events.
+  - The new `occupation` wording is "a job held for a span is a membership in the employer".
+  - `employment` leaves [`seeded-vocabulary.md`](../../seeded-vocabulary.md) §3.4's horizon list.
+  - Binds S17-05Q, S17-06.
+
+### Conclusions and pages
+
+- **Organizations promote like places.** Identity Claims file the handle, and the bridges file onto association handles through the existing generic path. Matching gets the smallest `matchregistry` entry that works: name and type. Merging two households is an ordinary Promote. Binds S17-07.
+- **The Organization page is a placeholder.** It shows its Properties and the provenance sheet, like the Place and Event pages, and nothing else. There is no members list (user, 2026-12-01). Binds S17-08.
+- **Affiliations is a Person page section under Vitals.** One row per membership: the organization's title, the role, and the membership's dating, sent by the engine. Binds S17-11.
+
+### The Timeline and households
+
+- **An organization's event reaches a member's Timeline through the membership window.** The full rule is in [organizations.md § The membership window](organizations.md#the-membership-window).
+  - The window is `valuecompare.DatingOf` of the membership, unchanged. A side it leaves open is closed by the person's birth, else death, else stays open.
+  - The event passes when its dating, read at its widest, overlaps the window. An undated event passes and goes to the undated group.
+  - The person's own participation in the same event wins, and the event shows once.
+  - The row names the organization it came through. It is derived on read and never stored.
+  - The rule is the same for every organization type, with no flag.
+  - Households are the case this is built for. Other organizations get exactly this and nothing more: the easiest behavior (user, 2026-12-01).
+  - Binds S17-12.
+- **The household line reads the same windows.** For a membership in a household, the engine lists the household's other members whose windows overlap this person's, each with their own membership dating. The wording says what the evidence says ("Also in this household"), never "lived with". A person's own residence events stay theirs: they are not claimed onto the household's residence. Binds S17-13.
+
+### Working labels
+
+- **A working label is one audited write for every kind.** One `canonicalentities` update, one FFI handler and one editor in the shared Conclusion page header. The write's effects reach the graph cache and the search index. Binds S17-14.
+- **Promote's label prompt reads the title rule.** A row shows the field when its handle's title would fall back to the ref. That is the title rule itself, not a per-kind check for `name` or `toponym`. The label is written in the Promote batch at Done. Binds S17-15.
+
+### Refused and parked
+
+- **No Reconciliation Claim entry screen.** Entering a concluded value with an argument is a separate feature ([later](../../ideas/organizations-later.md#concluded-values-entering-reconciliation-claims)). The working-label editor is the only Conclusion-page writer this spike adds (user, 2026-12-01).
+- **No "passes to members" flag, and no census household roles.** Both refused (user, 2026-12-01).
+- **No `place_type`, `address`, household entry shortcuts, institutions, or "may follow death" flag.** Parked in [`organizations-later.md`](../../ideas/organizations-later.md).
+
+## PR map
+
+| PR | Title | Slice | Scope | Brief | Depends on | Plan | Status |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| S17-01 | Engine kinds from the registry | 1 | Primary kinds from seeded roles; one kind registry for summaries, search, location, counts and the FFI summary. No visible change | — | — | — | Scoped |
+| S17-02 | App kinds and colors from the engine | 1 | Kind presentation from the engine's type rows; colors by token through `PVColor`; no person fallback. No visible change | — | — | — | Scoped |
+| S17-03 | Four kind colors | 2 | New person, event, place and organization color sets, colorblind-safe, as design-system tokens | S17-D1 | S17-02, S17-D1 | — | Scoped |
+| S17-04 | Organizations on the Evidence graph | 3 | Seed organization, membership and organization participation; create and connect them on a graph | S17-D2 | S17-01, S17-03, S17-D2 | — | Scoped |
+| S17-05Q | Occupation reworded as a membership | 3 | `occupation`'s description steers a job to a membership in the employer, not an employment event | — | — | `quick-pr` | Scoped |
+| S17-06 | Drop the census event type | 3 | `census` leaves the event-type seed, its Swift constant and label; fixtures move | — | — | — | Scoped |
+| S17-07 | Promote organizations | 4 | Organizations promote and match on name and type; households merge across records | S17-D3 | S17-04, S17-D3 | — | Scoped |
+| S17-08 | Organization page | 4 | Placeholder Conclusion page: Properties and the provenance sheet; opened from the graph and Promote | S17-D4 | S17-07, S17-D4 | — | Scoped |
+| S17-09 | Organizations list | 4 | Sidebar section, count and list of organizations, rows open the page | S17-D5 | S17-08, S17-D5 | — | Scoped |
+| S17-10 | Organizations in search | 4 | Organizations are a searchable kind; a hit opens the Organization page | — | S17-08 | — | Scoped |
+| S17-11 | Affiliations on the Person page | 5 | Section under Vitals: each membership's organization, role and dates | S17-D6 | S17-08, S17-D6 | — | Scoped |
+| S17-12 | Organization events on the Timeline | 5 | Events reached through memberships by the window rule, marked via the organization | S17-D7 | S17-11, S17-D7 | — | Scoped |
+| S17-13 | Also in this household | 5 | A household row lists the other members whose windows overlap | S17-D8 | S17-12, S17-D8 | — | Scoped |
+| S17-14 | Working label editor | 6 | Edit a handle's label on every Conclusion page; one audited write | S17-D9 | S17-D9 | — | Scoped |
+| S17-15 | Working label on Promote | 6 | A row that would be titled by its ref offers a label field, written at Done | S17-D10 | S17-14, S17-D10 | — | Scoped |
+| S17-99 | Spike close / docs | — | The ship logs' follow-ups triaged, [`archive-docs`](../../../.agents/skills/archive-docs/SKILL.md) | — | all | — | Scoped |
+
+## Design track
+
+| Brief | View | Gates | Notes |
+| --- | --- | --- | --- |
+| S17-D1 | Evidence graph cards and edges, Properties strips, Promote kind tile | **S17-03** | Four kind color sets drawn together; colorblind simulation; light and dark |
+| S17-D2 | Evidence graph: organization card, marks for organization and both bridges, connect sentences | **S17-04** | The card names its type; bridges borrow colors per the rule |
+| S17-D3 | Promote page: the organizations section | **S17-07** | The existing row anatomy |
+| S17-D4 | Organization page | **S17-08** | Copies the Place page's placeholder shape |
+| S17-D5 | Organizations list and sidebar entry | **S17-09** | Copies the Places list |
+| S17-D6 | Person page: Affiliations section | **S17-11** | Under Vitals |
+| S17-D7 | Person page Timeline: a row reached through an organization | **S17-12** | The "via" mark |
+| S17-D8 | Person page Affiliations: the household line | **S17-13** | Iterates on S17-D6's board |
+| S17-D9 | Conclusion page header: working label editor | **S17-14** | How a label reads as not a recorded name |
+| S17-D10 | Promote page: the label field on a row | **S17-15** | Iterates on S17-D3's board |
+
+## Slices
+
+**✎ = design brief**, just before the PR it gates. **Check** = what you can verify in the app when the slice lands.
+
+```text
+SLICE 1 — Kinds as data
+  S17-01  Engine kinds from the registry
+  S17-02  App kinds and colors from the engine
+  Check: the app looks and behaves as before; the kind lists in Go and Swift are each one registry
+
+SLICE 2 — Kind colors
+  ✎ S17-D1 ──▶ S17-03  Four kind colors
+  Check: person, event and place cards read apart, also in a colorblind simulation
+
+SLICE 3 — Organizations on the Evidence graph
+  ✎ S17-D2 ──▶ S17-04  Organizations on the Evidence graph
+  S17-05Q  Occupation reworded as a membership
+  S17-06   Drop the census event type
+  Check: a 1901 census graph holds a household, four memberships and its residence; new catalogs have no census event type
+
+SLICE 4 — Organizations as Conclusions
+  ✎ S17-D3 ──▶ S17-07  Promote organizations
+  ✎ S17-D4 ──▶ S17-08  Organization page
+  ✎ S17-D5 ──▶ S17-09  Organizations list
+  S17-10  Organizations in search
+  Check: the 1901 and 1911 households merge at Promote, list, search and open on their page
+
+SLICE 5 — Organizations on the Person page
+  ✎ S17-D6 ──▶ S17-11  Affiliations on the Person page
+  ✎ S17-D7 ──▶ S17-12  Organization events on the Timeline
+  ✎ S17-D8 ──▶ S17-13  Also in this household
+  Check: bar outcomes 4 and 5 on the Smith household and an Air Force membership
+
+SLICE 6 — Working labels
+  ✎ S17-D9  ──▶ S17-14  Working label editor
+  ✎ S17-D10 ──▶ S17-15  Working label on Promote
+  Check: bar outcome 6
+
+S17-99 — Spike close / docs
+```
+
+**What can run in parallel:**
+
+- Slice 6 can run beside slices 2–5. If S17-14 lands before S17-08, the Organization page gets the editor from the shared header.
+- S17-05Q and S17-06 can ship at any time.
+- S17-10 can run beside S17-09.
+
+### Dependencies at a glance
+
+```text
+S17-01 ─────────────────┐
+S17-02 ──▶ S17-03 ──▶ S17-04 ──▶ S17-07 ──▶ S17-08 ──▶ S17-09
+                                              ├──▶ S17-10
+                                              └──▶ S17-11 ──▶ S17-12 ──▶ S17-13
+S17-14 ──▶ S17-15
+S17-05Q, S17-06: none
+```
+
+---
+
+## PR scopes
+
+Input to [`plan-pr`](../../../.agents/skills/plan-pr/SKILL.md).
+
+### Slice 1 — Kinds as data
+
+#### S17-01 — Engine kinds from the registry
+
+**Ships.**
+- `vocabkey.PrimaryKinds` and `IsPrimaryKind` read the seeded types' `RoleRoot` instead of a hard-coded trio.
+- Each place that switches on person/event/place reads one kind registry, so a fourth kind is one registration:
+  - `conclusionsummaries` (`Want`, `Add`, the display check, list order)
+  - search (`searchindex` `matchText`, `core/search` kinds, `locationFor`)
+  - `workspacelocation`
+  - the nav counts response, as a list by kind
+  - the FFI summary handlers
+
+**Not this PR.** Any organization (S17-04). Swift (S17-02).
+**Check.** Backend-only: the Go suite and the Swift suite pass unchanged. Every list, count, search hit and page opens as before. A test registers a fake fourth kind and sees it counted, searched and located.
+**Context.** Working rule "Organization is a fourth primary kind, and kinds are data".
+- Updates [`conclusion-layer-data-model.md`](../../conclusion-layer-data-model.md) §5.3 and §6, whose prose lists the kinds.
+- Updates [`add-searchable-kind`](../../../.agents/skills/add-searchable-kind/SKILL.md) and [`add-workspace-place`](../../../.agents/skills/add-workspace-place/SKILL.md) where they say to add a case.
+- If the plan runs past about 10 steps, split summaries and FFI from search and location.
+
+#### S17-02 — App kinds and colors from the engine
+
+**Ships.**
+- Swift reads kind presentation from `CatalogSubjectTypePresentation`. The closed `EvidencePrimaryKind` and `EvidenceBridgeKind` no longer hide a type the engine sends.
+- `PVColor` resolves the engine's color token names. That includes a Band token of its own, today derived from the chip token.
+- The string switches in `EvidenceSubjectKindStyle` and `SubjectTypeChrome` go, and so does their person fallback.
+- The graph palette follows `PaletteSort`.
+- `FakeStore`'s `syntheticPresentation` and `CatalogConnectRule.productMatrix` follow.
+
+**Not this PR.** New colors (S17-03). Workspace sections and lists (S17-09).
+**Check.** No visible change: every graph, Properties strip and Promote tile looks as before. A Swift test with an unknown kind's presentation draws it with its own tokens.
+**Context.** Working rules "kinds are data" and "Four kind colors are drawn as a set". Updates [`design-system-layers.md`](../../design-system-layers.md) and the kit [`README.md`](../../../macos/App/DesignSystem/README.md) on where kind colors live.
+
+### Slice 2 — Kind colors
+
+#### S17-03 — Four kind colors
+
+**Ships.**
+- Person, event, place and organization color sets from S17-D1 (ink, tint, line, chip, band; light and dark) as `PVColor` tokens.
+- The registry's presentation rows point at them. Organization's set is ready for S17-04.
+
+**Not this PR.** The organization type itself (S17-04).
+**Check.** On a graph with a person, an event and a place, the three cards and their edges read apart, also in macOS's color filters for protanopia, deuteranopia and tritanopia. The PR body lists the pair distances.
+**Context.** Working rule "Four kind colors are drawn as a set"; S17-D1. The design project's `tokens/colors.css` is the source, per the kit README.
+
+### Slice 3 — Organizations on the Evidence graph
+
+#### S17-04 — Organizations on the Evidence graph
+
+**Ships.**
+- The seed gains:
+  - the `organization` type (with prefixes, presentation and mark)
+  - `organization_name`, `organization_type` and their terms
+  - the `organization` endpoint property
+  - `organization_membership`, with `membership_role` and its terms and the four dates
+  - `organization_participation`
+- `connectrules` gains both bridges and refuses organization ↔ place.
+- `hops` gains `OrganizationsOfPerson` and `EventsOfOrganization`.
+- On a graph, a researcher creates an organization card and connects a person by Membership and an event by Organization participation. The card is named by `organization_name`, else its label.
+- The dogfood script ships with the PR.
+
+**Not this PR.** Promote (S17-07). Household-specific behavior (S17-13).
+**Check.** On a 1901 census graph, add "Smith" (type household). Connect four people by Membership (role member, as of the census day). Connect the household by Organization participation to a residence event at a Place. Connecting the household straight to a Place is refused.
+**Context.** Working rules on the organization, Membership and Organization participation; [organizations.md § Data model](organizations.md#data-model).
+- Updates [`seeded-vocabulary.md`](../../seeded-vocabulary.md) §3.1–3.4 and [`catalog-refs.md`](../../catalog-refs.md).
+- Uses [`add-seeded-vocabulary`](../../../.agents/skills/add-seeded-vocabulary/SKILL.md).
+
+#### S17-05Q — Occupation reworded as a membership
+
+**Ships.** `occupation`'s description in the `subjectvocab` registry and [`seeded-vocabulary.md`](../../seeded-vocabulary.md) §3.2 says a job held for a span is a membership in the employer. Today it says "an employment event", which steers researchers to a type that will never be seeded. `employment` leaves §3.4's horizon list. A one-line dogfood script updates the description.
+**Check.** In a new catalog, the Properties page's description of Occupation reads the new wording.
+**Context.** Working rule "The `census` event type is dropped from the seed, and `occupation` is reworded".
+
+#### S17-06 — Drop the census event type
+
+**Ships.**
+- `census` leaves the event-type seed, `SeededEventTypeTerm.census` in `ConclusionVocabulary.swift`, and its `L10n` entry.
+- Census fixtures in Swift tests (`PersonTimelineLifelineTests`) move to another event type.
+- §3.4 drops the row.
+- Existing catalogs keep the term, so the dogfood project needs no script.
+
+**Check.** A new catalog offers no Census event type. The dogfood project's census events still show as before.
+**Context.** Same working rule; [organizations.md § Households](organizations.md#households) on what a census becomes.
+
+### Slice 4 — Organizations as Conclusions
+
+#### S17-07 — Promote organizations
+
+**Ships.**
+- Organizations promote: Identity Claims onto a new or an existing organization handle, with both bridges filed onto association handles.
+- `matchregistry` gains organization entries for name and type, so `evidencelayer` and `promotealign` rank organization candidates.
+- The Promote page has an organizations section.
+
+**Not this PR.** The Organization page (S17-08). The label field on a row (S17-15).
+**Check.** Promote the 1901 Smith household. On the 1911 census graph, Promote offers the existing household for its Smith household; choosing it merges them, and the memberships file. Promote with up to 60 household graphs on one Source stays as fast as with people.
+**Context.** Working rule "Organizations promote like places".
+- [`conclusion-layer-data-model.md`](../../conclusion-layer-data-model.md) §5.3–5.4.
+- [`add-match-rule`](../../../.agents/skills/add-match-rule/SKILL.md) and the [`matching-model.md`](../../matching-model.md) knob inventory.
+
+#### S17-08 — Organization page
+
+**Ships.**
+- A placeholder Organization Conclusion page on the shared detail shell: its Properties and the provenance sheet.
+- A title rule (organization name, else label, else ref).
+- A workspace location, opened from a promoted card on the graph and from Promote's promoted row.
+
+**Not this PR.** The list (S17-09). Members (later).
+**Check.** Open the promoted Smith household from its graph card. The page shows its name, type and each value's provenance sheet. Back returns to the graph.
+**Context.** Working rule "The Organization page is a placeholder"; [`add-workspace-location`](../../../.agents/skills/add-workspace-location/SKILL.md). The Place page is the model.
+
+#### S17-09 — Organizations list
+
+**Ships.**
+- An Organizations section in the sidebar's Conclude group, with its count.
+- A native list of organization summaries (title, type) on the shared list page. Rows open the Organization page.
+
+**Not this PR.** Search (S17-10).
+**Check.** The sidebar shows Organizations with a count. The list shows the Smith household and the Air Force, and a row opens its page. A new organization promoted elsewhere appears without a reload.
+**Context.** Working rule "kinds are data" (S17-01 left the summary slot); [`add-workspace-place`](../../../.agents/skills/add-workspace-place/SKILL.md).
+
+#### S17-10 — Organizations in search
+
+**Ships.** Organizations are a searchable kind: their names and labels are indexed, and a hit opens the Organization page. The hit row is the existing anatomy with S17-D2's mark.
+**Check.** Typing "Smith" in the omnibar lists the household with its mark; Return opens its page.
+**Context.** [`add-searchable-kind`](../../../.agents/skills/add-searchable-kind/SKILL.md), as S17-01 leaves it.
+
+### Slice 5 — Organizations on the Person page
+
+#### S17-11 — Affiliations on the Person page
+
+**Ships.**
+- An Affiliations section under Vitals.
+- One row per membership: the organization's title and mark, the role, and the membership's dating, sent by the engine (`persondetail`). A row opens the organization.
+
+**Not this PR.** The household line (S17-13). Timeline rows (S17-12).
+**Check.** Each of the Smith children shows "Smith household · member · as of 1901". A person with 20 memberships shows 20 rows in date order.
+**Context.** Working rule "Affiliations is a Person page section under Vitals"; `ConclusionPageSection`.
+
+#### S17-12 — Organization events on the Timeline
+
+**Ships.**
+- `persondetail`'s Timeline adds events reached through memberships by the window rule.
+- Undated events go to the undated group. A person's own participation wins.
+- A row reached this way names its organization.
+
+**Not this PR.** Life bounds beyond the window ([later](../../ideas/organizations-later.md#life-bounds-beyond-the-membership-window)).
+**Check.** Bar outcome 5. A person with 20 memberships in an organization with 300 events opens no slower than today.
+**Context.** Working rule "An organization's event reaches a member's Timeline through the membership window"; [organizations.md § The membership window](organizations.md#the-membership-window); [`structured-date-model.md`](../../structured-date-model.md) on dating.
+
+#### S17-13 — Also in this household
+
+**Ships.** A household's Affiliations row lists the household's other members whose windows overlap this person's, each with their own dating. The engine computes it. Whether it needs a registered cache entry is the plan's call, against "no Go cache for a view that is one query".
+**Check.** Bar outcome 4: the 1905 child's household row lists the members whose windows reach theirs.
+**Context.** Working rule "The household line reads the same windows"; [organizations.md § Households](organizations.md#households); [`catalog-caches.md`](../../catalog-caches.md) if it caches.
+
+### Slice 6 — Working labels
+
+#### S17-14 — Working label editor
+
+**Ships.**
+- An audited update of `canonical_entities.label` in `canonicalentities`, with its effects reaching the graph cache and the search index.
+- One FFI handler.
+- An editor in the shared Conclusion page header, so every kind gets it.
+
+**Not this PR.** The Promote prompt (S17-15). Merge's label choice (later).
+**Check.** Type "Mother of James" on a nameless Person page. The page, the Persons list and the omnibar show it in italic. Clearing it brings the ref back.
+**Context.** Working rule "A working label is one audited write for every kind"; [`working-labels.md`](working-labels.md); [`add-audit-scope`](../../../.agents/skills/add-audit-scope/SKILL.md), [`add-ffi-handler`](../../../.agents/skills/add-ffi-handler/SKILL.md).
+
+#### S17-15 — Working label on Promote
+
+**Ships.** A Promote row whose handle would be titled by its ref shows a label field. Its copy names the missing title Property. The label rides in the Promote batch and is written at Done, in the same revision. Cancel writes nothing.
+**Check.** Promote a new household with no recorded name. Type "the Smith household" and press Done. The new handle is titled by the label. A named person's row shows no field.
+**Context.** Working rule "Promote's label prompt reads the title rule"; [working-labels.md § One rule](working-labels.md#one-rule-not-one-per-kind).

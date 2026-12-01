@@ -50,7 +50,7 @@ Spike 10 and earlier cut each PR as an In / Out / Testable table inside `deploym
 
 ## Current
 
-Spike 18 — Odds and ends is being planned. Until its map is open, a one-off PR goes through [`quick-pr`](../../.agents/skills/quick-pr/SKILL.md) or waits for it.
+[Spike 17 — Organizations and households](spike-17/) is open: [PR map](spike-17/deployment-plan.md). Spike 18 — Odds and ends is being planned; until its map is open, a one-off PR goes through [`quick-pr`](../../.agents/skills/quick-pr/SKILL.md) or waits for it.
 
 Ideas: [`ideas/`](../ideas/). Claude Design briefs: [`add-design-brief`](../../.agents/skills/add-design-brief/SKILL.md).
 
