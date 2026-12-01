@@ -3,8 +3,10 @@ package handlers
 import (
 	"github.com/Jake-Robins-Studios/provenencia/api/proto/engine"
 	"github.com/Jake-Robins-Studios/provenencia/core/database"
+	"github.com/Jake-Robins-Studios/provenencia/core/database/conclusiondetails"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/conclusionsummaries"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/files"
+	"github.com/Jake-Robins-Studios/provenencia/core/database/graphcache"
 	"github.com/Jake-Robins-Studios/provenencia/core/valuecodec"
 	"github.com/Jake-Robins-Studios/provenencia/core/valuecompare"
 	"github.com/Jake-Robins-Studios/provenencia/core/vocabkey"
@@ -61,25 +63,80 @@ func picturePaths[S any](c *database.Catalog, rows []S, image func(S) []byte) (m
 	return files.RelPaths(c, ids)
 }
 
-// conclusionSummaryProto wraps the summary of the handle id of the given kind,
-// nil when that id was not read. paths maps a lead picture's image File to its
-// objects/… path (files.RelPaths); a nil map leaves the path empty.
-func conclusionSummaryProto(s conclusionsummaries.Summaries, kind string, id []byte, paths map[string]string) *engine.ConclusionSummary {
-	switch kind {
-	case vocabkey.Person:
-		if p, ok := s.Person(id); ok {
+// conclusionKind is what the wire does for one primary kind's summary.
+type conclusionKind struct {
+	// wire maps the kind's row, with paths from files.RelPaths, to its case of
+	// the ConclusionSummary oneof. It returns nil when row is another kind's.
+	wire func(row conclusionsummaries.Row, paths map[string]string) *engine.ConclusionSummary
+	// prepare adds the kind's detail extras to out and returns the row to wire;
+	// nil when the kind has none.
+	prepare func(c *database.Catalog, d conclusiondetails.Detail, out *engine.ConclusionDetail, row conclusionsummaries.Row, inputs *graphcache.PageInputs) (conclusionsummaries.Row, error)
+}
+
+// summaryByKind holds each primary kind's wire entry. TestSummaryByKindIsBuilt
+// holds its keys to the kinds with a wire layer.
+var summaryByKind = map[string]conclusionKind{
+	vocabkey.Person: {
+		wire: func(row conclusionsummaries.Row, paths map[string]string) *engine.ConclusionSummary {
+			p, ok := row.(conclusionsummaries.PersonSummary)
+			if !ok {
+				return nil
+			}
 			return &engine.ConclusionSummary{Kind: &engine.ConclusionSummary_Person{Person: personSummaryProto(p, paths)}}
-		}
-	case vocabkey.Event:
-		if e, ok := s.Event(id); ok {
+		},
+		prepare: func(c *database.Catalog, d conclusiondetails.Detail, out *engine.ConclusionDetail, row conclusionsummaries.Row, inputs *graphcache.PageInputs) (conclusionsummaries.Row, error) {
+			rows, err := conclusiondetails.PersonDerivedRows(c, d.Entity.ID, inputs)
+			if err != nil {
+				return nil, err
+			}
+			out.DerivedRows = derivedRowsProto(rows)
+			return row, nil
+		},
+	},
+	vocabkey.Event: {
+		wire: func(row conclusionsummaries.Row, paths map[string]string) *engine.ConclusionSummary {
+			e, ok := row.(conclusionsummaries.EventSummary)
+			if !ok {
+				return nil
+			}
 			return &engine.ConclusionSummary{Kind: &engine.ConclusionSummary_Event{Event: eventSummaryProto(e, paths)}}
-		}
-	case vocabkey.Place:
-		if p, ok := s.Place(id); ok {
+		},
+	},
+	vocabkey.Place: {
+		wire: func(row conclusionsummaries.Row, paths map[string]string) *engine.ConclusionSummary {
+			p, ok := row.(conclusionsummaries.PlaceSummary)
+			if !ok {
+				return nil
+			}
 			return &engine.ConclusionSummary{Kind: &engine.ConclusionSummary_Place{Place: placeSummaryProto(p, paths)}}
-		}
+		},
+		prepare: func(c *database.Catalog, d conclusiondetails.Detail, out *engine.ConclusionDetail, row conclusionsummaries.Row, inputs *graphcache.PageInputs) (conclusionsummaries.Row, error) {
+			p, ok := row.(conclusionsummaries.PlaceSummary)
+			if !ok {
+				return nil, nil
+			}
+			if err := conclusionsummaries.AttachPlaceRelationships(c, &p, inputs); err != nil {
+				return nil, err
+			}
+			return p, nil
+		},
+	},
+}
+
+// conclusionSummaryProto wraps the summary of the handle id of the given kind,
+// nil when the kind has no wire entry or that id was not read. paths maps a
+// lead picture's image File to its objects/… path (files.RelPaths); a nil map
+// leaves the path empty.
+func conclusionSummaryProto(s conclusionsummaries.Summaries, kind string, id []byte, paths map[string]string) *engine.ConclusionSummary {
+	entry, ok := summaryByKind[kind]
+	if !ok {
+		return nil
 	}
-	return nil
+	row, ok := s.Row(kind, id)
+	if !ok {
+		return nil
+	}
+	return entry.wire(row, paths)
 }
 
 // personSummaryProto maps h to the wire; paths gives its lead picture's objects/…

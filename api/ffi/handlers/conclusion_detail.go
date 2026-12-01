@@ -10,7 +10,6 @@ import (
 	"github.com/Jake-Robins-Studios/provenencia/core/database/graphcache"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/rowchange"
 	"github.com/Jake-Robins-Studios/provenencia/core/valuecodec"
-	"github.com/Jake-Robins-Studios/provenencia/core/vocabkey"
 	"github.com/Jake-Robins-Studios/provenencia/core/writes"
 	"google.golang.org/protobuf/proto"
 )
@@ -32,11 +31,11 @@ func GetConclusionDetail(in []byte) ([]byte, error) {
 			return err
 		}
 		out = conclusionDetailProto(d)
-		lead, err := attachSummary(c, d, out, inputs)
+		row, err := attachSummary(c, d, out, inputs)
 		if err != nil {
 			return err
 		}
-		if err := attachPictures(c, d, lead, out); err != nil {
+		if err := attachPictures(c, d, row, out); err != nil {
 			return err
 		}
 		out.Inputs = pageInputsProto(inputs)
@@ -215,56 +214,46 @@ func conclusionValueProto(v conclusiondetails.Value, depiction *engine.Depiction
 	return &engine.ConclusionValue{}
 }
 
-// attachSummary reads the handle's summary for its kind beside the detail. It
-// returns the summary's picture lead File id (nil when none).
-func attachSummary(c *database.Catalog, d conclusiondetails.Detail, out *engine.ConclusionDetail, inputs *graphcache.PageInputs) ([]byte, error) {
+// attachSummary reads the handle's summary for its kind, adds the kind's detail
+// extras to out, and returns the row (nil when the handle has none). The wire
+// summary is set by attachPictures, with its lead picture's path.
+func attachSummary(c *database.Catalog, d conclusiondetails.Detail, out *engine.ConclusionDetail, inputs *graphcache.PageInputs) (conclusionsummaries.Row, error) {
 	vocab, err := c.Graph().Vocabulary()
 	if err != nil {
 		return nil, err
 	}
 	// Only a provenencia subject type has a key; any other has no summary.
-	ids := [][]byte{d.Entity.ID}
-	switch vocab.TypeKeysByID()[string(d.Entity.SubjectTypeID)] {
-	case vocabkey.Person:
-		h, err := conclusionsummaries.PersonsByIDs(c, ids)
-		if err != nil || len(h) != 1 {
-			return nil, err
-		}
-		out.Summary = &engine.ConclusionSummary{Kind: &engine.ConclusionSummary_Person{Person: personSummaryProto(h[0], nil)}}
-		rows, err := conclusiondetails.PersonDerivedRows(c, d.Entity.ID, inputs)
-		if err != nil {
-			return nil, err
-		}
-		out.DerivedRows = derivedRowsProto(rows)
-		return h[0].PictureImageFileID, nil
-	case vocabkey.Event:
-		h, err := conclusionsummaries.EventsByIDs(c, ids)
-		if err != nil || len(h) != 1 {
-			return nil, err
-		}
-		out.Summary = &engine.ConclusionSummary{Kind: &engine.ConclusionSummary_Event{Event: eventSummaryProto(h[0], nil)}}
-		return h[0].PictureImageFileID, nil
-	case vocabkey.Place:
-		h, err := conclusionsummaries.PlacesByIDs(c, ids)
-		if err != nil || len(h) != 1 {
-			return nil, err
-		}
-		if err := conclusionsummaries.AttachPlaceRelationships(c, &h[0], inputs); err != nil {
-			return nil, err
-		}
-		out.Summary = &engine.ConclusionSummary{Kind: &engine.ConclusionSummary_Place{Place: placeSummaryProto(h[0], nil)}}
-		return h[0].PictureImageFileID, nil
+	kind := vocab.TypeKeysByID()[string(d.Entity.SubjectTypeID)]
+	entry, ok := summaryByKind[kind]
+	if !ok {
+		return nil, nil
 	}
-	return nil, nil
+	var want conclusionsummaries.Want
+	want.Add(kind, d.Entity.ID)
+	rows, err := conclusionsummaries.ByIDs(c, want)
+	if err != nil {
+		return nil, err
+	}
+	row, ok := rows.Row(kind, d.Entity.ID)
+	if !ok {
+		return nil, nil
+	}
+	if entry.prepare == nil {
+		return row, nil
+	}
+	return entry.prepare(c, d, out, row, inputs)
 }
 
 // attachPictures lists the detail's pictures with their image paths, and sets
-// the summary's lead path, in one RelPaths call. A picture whose path cannot
-// be derived is still listed, with an empty path.
-func attachPictures(c *database.Catalog, d conclusiondetails.Detail, lead []byte, out *engine.ConclusionDetail) error {
+// the summary, with its lead path, in one RelPaths call. A picture whose path
+// cannot be derived is still listed, with an empty path. A nil row leaves the
+// summary nil.
+func attachPictures(c *database.Catalog, d conclusiondetails.Detail, row conclusionsummaries.Row, out *engine.ConclusionDetail) error {
 	var imageIDs [][]byte
-	if len(lead) > 0 {
-		imageIDs = append(imageIDs, lead)
+	if row != nil {
+		if lead := row.LeadPicture(); len(lead) > 0 {
+			imageIDs = append(imageIDs, lead)
+		}
 	}
 	for _, l := range d.Pictures {
 		imageIDs = append(imageIDs, l.ImageFileID)
@@ -273,15 +262,8 @@ func attachPictures(c *database.Catalog, d conclusiondetails.Detail, lead []byte
 	if err != nil {
 		return err
 	}
-	path := paths[string(lead)]
-	if person := out.GetSummary().GetPerson(); person != nil {
-		person.PictureImageRelPath = path
-	}
-	if event := out.GetSummary().GetEvent(); event != nil {
-		event.PictureImageRelPath = path
-	}
-	if place := out.GetSummary().GetPlace(); place != nil {
-		place.PictureImageRelPath = path
+	if row != nil {
+		out.Summary = summaryByKind[row.PrimaryKind()].wire(row, paths)
 	}
 	for _, l := range d.Pictures {
 		out.Pictures = append(out.Pictures, &engine.PictureDetail{
