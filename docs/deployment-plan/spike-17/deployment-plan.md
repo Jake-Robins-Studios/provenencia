@@ -116,6 +116,13 @@ These are the calls for this spike. PR plans treat them as binding. The design b
   - The rule is the same for every organization type, with no flag.
   - Households are the case this is built for. Other organizations get exactly this and nothing more: the easiest behavior (user, 2026-12-01).
   - Binds S17-12.
+- **Every organization obeys the simple rule; households are a registry exception.** Membership rows, the window and the Timeline are one code path for every organization type, and none of them names a type.
+  - Type-specific behavior lives in one registry keyed by the `organization_type` term (`vocabkey` constants), the way `persondetail`'s `lifelineTypes` keys event types and `eventtitle` keys the couple rule.
+  - A type with no entry, including every researcher-added type, gets the default: nothing extra. Spike 17 registers one entry, `household`, with one capability: list co-members.
+  - Nothing outside the registry compares a type to `household`.
+  - **The app never decides an exception.** The engine sends the capability's result as optional data on the Affiliations row, and Swift draws the household line whenever that data is present. No Swift view switches on an organization type, in the same way kinds reach Swift as descriptors and the engine sends title sources.
+  - A test registers a fake type with the capability and sees its line, and a researcher-added type sees none.
+  - Binds S17-11 (the row has the slot), S17-13 (the registry and its household entry).
 - **The household line reads the same windows.** For a membership in a household, the engine lists the household's other members whose windows overlap this person's, each with their own membership dating. The wording says what the evidence says ("Also in this household"), never "lived with". A person's own residence events stay theirs: they are not claimed onto the household's residence. Binds S17-13.
 
 ### Working labels
@@ -418,9 +425,9 @@ Input to [`plan-pr`](../../../.agents/skills/plan-pr/SKILL.md).
 
 #### S17-13 — Also in this household
 
-**Ships.** A household's Affiliations row lists the household's other members whose windows overlap this person's, each with their own dating. The engine computes it with S17-12's window function, through `MembersOfOrganization`, on the person detail read. Whether it needs a registered cache entry is the plan's call, against "no Go cache for a view that is one query".
+**Ships.** The organization type registry, keyed by `organization_type`, with an empty default and one `household` entry whose capability is co-members. For a row whose type has it, the engine lists the organization's other members whose windows overlap this person's, each with their own dating. It uses S17-12's window function, through `MembersOfOrganization`, on the person detail read, and fills the row's optional co-members data. Swift draws the line when the data is present and checks no type. Whether it needs a registered cache entry is the plan's call, against "no Go cache for a view that is one query".
 **Check.** Bar outcome 4: the 1905 child's household row lists the members whose windows reach theirs.
-**Context.** Working rule "The household line reads the same windows"; [organizations.md § Households](organizations.md#households); [`catalog-caches.md`](../../catalog-caches.md) if it caches.
+**Context.** Working rules "Every organization obeys the simple rule; households are a registry exception" and "The household line reads the same windows"; `core/database/persondetail/lifeline.go` `lifelineTypes` as the pattern; [organizations.md § Households](organizations.md#households); [`catalog-caches.md`](../../catalog-caches.md) if it caches.
 
 ### Slice 6 — Working labels
 

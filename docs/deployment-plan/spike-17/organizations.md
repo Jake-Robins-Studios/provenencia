@@ -82,6 +82,12 @@ The life dates follow the existing rule: a birth or a death is dated by its kept
 
 A household is the one organization type with a rule of its own: the Person page says who else lived in it.
 
+**How the exception is built.**
+- Every organization type gets the simple rule: membership rows, the window and the Timeline, with no type named anywhere in them.
+- Behavior that belongs to a type is an entry in one registry keyed by the `organization_type` term, like `lifelineTypes` for event types. `household` is the only entry and has one capability, co-members. Any other type, including one a researcher adds, gets the default.
+- The engine sends the capability's result as optional data on the row, and Swift draws it when present. No view checks for `household`.
+- A later exception, say institutions, is another entry, not another branch.
+
 - **"Also in this household".** On the Person page, the household line lists the other members whose windows overlap this person's, each with their own membership dates. The wording says what the evidence says: "Also in this household: Mary (as of 1901), John (as of 1911)", not "Lived with Mary". The engine computes it; Swift only shows it.
 - **Boundaries are the researcher's call.** Start a household, end a membership, start another. A household that moves stays one household and gets a new residence event.
 - **Living alone needs no household.** A person's own residence event covers it.
