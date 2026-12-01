@@ -166,7 +166,7 @@ struct WorkspaceView: View {
         userID: PreviewFixture.identity.userID,
         leaveCheck: WorkspaceLeaveCheck()
     )
-    .environment(SignOutCoordinator())
+    .environment(SignOutCoordinator(leaveCheck: WorkspaceLeaveCheck()))
     .environment(NavigationCoordinator())
     .environment(OmnibarFocusCoordinator())
     .frame(width: PVSpacing.widthWorkspaceDefault, height: PVSpacing.heightWorkspaceDefault)

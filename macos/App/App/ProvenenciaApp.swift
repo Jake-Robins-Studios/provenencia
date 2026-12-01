@@ -1,8 +1,15 @@
 import AppKit
 import SwiftUI
 
-/// The app has one workspace window: closing it quits, and it never becomes a tab.
+/// The app has one workspace window: closing it quits, and it never becomes a tab. The delegate
+/// owns the window's coordinators and leave check, so Quit (AppKit's, here) and the Scene reach
+/// the same ones.
 final class ProvenenciaAppDelegate: NSObject, NSApplicationDelegate {
+    /// `lazy` because a stored default would run in `NSObject`'s nonisolated `init`.
+    lazy var coordinators = WindowCoordinators()
+    /// Answers a held Quit; replaced by tests.
+    var replyToTerminate: @MainActor (Bool) -> Void = { NSApp.reply(toApplicationShouldTerminate: $0) }
+
     func applicationWillFinishLaunching(_ notification: Notification) {
         NSWindow.allowsAutomaticWindowTabbing = false
     }
@@ -10,20 +17,28 @@ final class ProvenenciaAppDelegate: NSObject, NSApplicationDelegate {
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
         true
     }
+
+    /// Quit asks the window's leave check. Nothing unsaved quits at once; unsaved work holds the
+    /// Quit (`.terminateLater`) until Discard (reply true) or Keep editing (reply false); a sheet
+    /// open cancels it.
+    func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+        switch coordinators.leaveCheck.leave(
+            step: { [weak self] in self?.replyToTerminate(true) },
+            onKeepEditing: { [weak self] in self?.replyToTerminate(false) }
+        ) {
+        case .leaves: .terminateNow
+        case .held: .terminateLater
+        case .refused: .terminateCancel
+        }
+    }
 }
 
 struct ProvenenciaApp: App {
     @NSApplicationDelegateAdaptor(ProvenenciaAppDelegate.self) private var appDelegate
-    // Owned here (not inside the view hierarchy) because `.commands` builds
-    // the app menu at the Scene level, outside the views that hold
-    // `OnboardingModel` / `WorkspaceModel` — see `SignOutCoordinator` and
-    // `NavigationCoordinator`.
-    @State private var signOutCoordinator = SignOutCoordinator()
-    @State private var navigationCoordinator = NavigationCoordinator()
-    @State private var omnibarFocusCoordinator = OmnibarFocusCoordinator()
-    // The window's leave check, held here so the Scene's own entry points (Quit, the window's
-    // close, Sign out) can ask it too; the workspace is handed it and the unsaved work lists it.
-    @State private var leaveCheck = WorkspaceLeaveCheck()
+    // The window's coordinators and leave check are owned by the app delegate (`WindowCoordinators`),
+    // not inside the view hierarchy: `.commands` builds the app menu at the Scene level and Quit
+    // is answered by the delegate, both outside the views that hold `OnboardingModel` /
+    // `WorkspaceModel`. The Scene reads them from it.
 
     init() {
         PVFontRegistration.registerBundledFontsIfNeeded()
@@ -35,10 +50,10 @@ struct ProvenenciaApp: App {
     var body: some Scene {
         Window(Text(verbatim: "Provenencia"), id: "workspace") {
             OnboardingView()
-                .environment(signOutCoordinator)
-                .environment(navigationCoordinator)
-                .environment(omnibarFocusCoordinator)
-                .environment(leaveCheck)
+                .environment(appDelegate.coordinators.signOut)
+                .environment(appDelegate.coordinators.navigation)
+                .environment(appDelegate.coordinators.omnibarFocus)
+                .environment(appDelegate.coordinators.leaveCheck)
                 // `.hiddenTitleBar` alone still reserves the title bar's
                 // height as a top safe area, leaving a blank strip above
                 // our content instead of letting the stoplights float over
@@ -46,6 +61,7 @@ struct ProvenenciaApp: App {
                 // row the stoplights sit in front of (S2-01 Frame 7).
                 .ignoresSafeArea(.container, edges: .top)
                 .pvAlignsTrafficLights()
+                .pvWindowCloseQuits()
         }
         // `contentMinSize` keeps the hard floor from the root view's
         // min frame, but lets `.defaultSize` open larger than content
@@ -57,32 +73,32 @@ struct ProvenenciaApp: App {
         .commands {
             CommandGroup(after: .appInfo) {
                 Button {
-                    signOutCoordinator.signOut()
+                    appDelegate.coordinators.signOut.signOut()
                 } label: {
                     Text(L10n.Onboarding.signOut)
                 }
-                .disabled(!signOutCoordinator.isAvailable)
+                .disabled(!appDelegate.coordinators.signOut.isAvailable)
             }
             CommandGroup(after: .sidebar) {
                 // Never `.disabled` these: Scene `.commands` often keeps the
                 // first enabled state, so ⌘] stayed inert after Back created
                 // a forward entry. `goBack` / `goForward` already no-op at ends.
                 Button {
-                    navigationCoordinator.goBack()
+                    appDelegate.coordinators.navigation.goBack()
                 } label: {
                     Text(L10n.Workspace.goBack)
                 }
                 .keyboardShortcut("[", modifiers: .command)
 
                 Button {
-                    navigationCoordinator.goForward()
+                    appDelegate.coordinators.navigation.goForward()
                 } label: {
                     Text(L10n.Workspace.goForward)
                 }
                 .keyboardShortcut("]", modifiers: .command)
 
                 Button {
-                    omnibarFocusCoordinator.focusOmnibar()
+                    appDelegate.coordinators.omnibarFocus.focusOmnibar()
                 } label: {
                     Text(L10n.Workspace.focusOmnibar)
                 }

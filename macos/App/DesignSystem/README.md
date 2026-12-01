@@ -272,7 +272,7 @@ with `.pvSheet`; do not add a raw `.sheet`, `.pvOutsideClick` or
 Content closes its sheet through `@Environment(\.pvSheetClose)`: a dirty sheet
 asks first, then runs the step it was given. The window's leave check
 (`WorkspaceLeaveCheck`, over the list of unsaved work in
-`Components/Confirm/PVUnsavedWork.swift`) asks before the navigation that
+`Components/Confirm/PVUnsavedWork.swift`) asks before the leave that
 follows. The step waits in a `PVDiscardGate`
 (`Components/Confirm/PVDiscardGate.swift`), the one held-step type for every
 "ask, then do": the owner keeps its own question on screen, the gate hands the
