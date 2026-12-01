@@ -1,6 +1,6 @@
 # S15-51 — Board rows reorder by keyboard and VoiceOver
 
-**Status:** Planned
+**Status:** Landed in [#1065](https://github.com/Jake-Robins-Studios/provenencia/pull/1065) (2026-11-30)
 **Spike / slice:** Spike 15 · Slice 10 — Board keyboard and field help
 **Map row:** [`../deployment-plan.md`](../deployment-plan.md#pr-map)
 **Brief:** — (no chrome change: the only new pixels are the kit's focus ring on a focused handle, and there is no highlight; user, 2026-11-17)
@@ -27,6 +27,11 @@
 8. **Docs-only lines in the DoD are part of the PR.** Do not skip them.
 
 ---
+
+## Landed
+
+- The handle's focus ring wraps its own 20-point frame; D-3's `.padding` is left out, because it would change the row layout the board places the grip in.
+- The PR's manual-check steps 1 to 6 (Tab reaching the grip inside the `List`, Option-arrows reaching the handle before the `List`, focus kept after a move, VoiceOver) were not run by the implementer; the stop conditions in section 11 rest on them.
 
 ## 1. Objective
 

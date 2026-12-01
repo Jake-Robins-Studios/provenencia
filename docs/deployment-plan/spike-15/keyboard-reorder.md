@@ -1,6 +1,6 @@
 # Keyboard reorder
 
-**Status:** pulled into Spike 15 as S15-51 (2026-11-17). Parked 2026-11-12 from the S15-09 review (UX-4, a nit).
+**Status:** landed in [#1065](https://github.com/Jake-Robins-Studios/provenencia/pull/1065) as S15-51 (2026-11-30); pulled into Spike 15 2026-11-17. Parked 2026-11-12 from the S15-09 review (UX-4, a nit).
 
 ## Problem
 
