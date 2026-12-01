@@ -34,13 +34,14 @@ final class WindowCloseQuits: NSObject, NSWindowDelegate {
         return false
     }
 
-    override func responds(to aSelector: Selector!) -> Bool {
+    nonisolated override func responds(to aSelector: Selector!) -> Bool {
         if super.responds(to: aSelector) { return true }
-        return wrapped?.responds(to: aSelector) ?? false
+        return MainActor.assumeIsolated { wrapped?.responds(to: aSelector) ?? false }
     }
 
-    override func forwardingTarget(for aSelector: Selector!) -> Any? {
-        if let wrapped, wrapped.responds(to: aSelector) { return wrapped }
+    nonisolated override func forwardingTarget(for aSelector: Selector!) -> Any? {
+        let target = MainActor.assumeIsolated { wrapped }
+        if let target, target.responds(to: aSelector) { return target }
         return super.forwardingTarget(for: aSelector)
     }
 }

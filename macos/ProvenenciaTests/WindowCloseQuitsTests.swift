@@ -45,14 +45,14 @@ struct WindowCloseQuitsTests {
         var quits = 0
         let router = WindowCloseQuits(quit: { quits += 1 })
         let window = closableWindow()
-        window.delegate = RefusingDelegate()
-        let refusing = window.delegate
+        let refusing = RefusingDelegate()
+        window.delegate = refusing
 
         router.attach(to: window)
         #expect(window.delegate === router)
         #expect(!router.windowShouldClose(window))
         #expect(quits == 0)
-        _ = refusing
+        withExtendedLifetime(refusing) {}
     }
 
     @Test func attachIsIdempotent() {
