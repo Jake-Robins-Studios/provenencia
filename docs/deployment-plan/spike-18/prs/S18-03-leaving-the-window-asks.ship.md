@@ -78,4 +78,4 @@ Plan: 4,110 words (check-plan-docs info line).
 | 1 | implementer (fix) | sonnet | 107k |
 | 2 | MNT | opus | 48k |
 | 2 | UX | opus | 40k |
-| | **Total** | | **724k** |
+| | **Total** | | **667k** |
