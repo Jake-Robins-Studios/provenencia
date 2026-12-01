@@ -1,6 +1,6 @@
 # Person page performance
 
-**Status:** idea only — not roadmapped. Speed work on Spike 13's Person page found by the [2026-11-08 audit](../deployment-plan/spike-16/person-page-audit.md) and descoped by the user the same day: real data has not shown the cost yet. Spike 16 caps the crafted cases instead (working rule "Crafted fan-out is capped, not engineered") and gives the Timeline a render cap (S16-02). Every figure below is an estimate from reading the code; **measure before pulling any of these in.**
+**Status:** idea only — not roadmapped. Speed work on Spike 13's Person page found by the 2026-11-08 audit (at `4f111efd9`; deleted when Spike 16 closed, in git history) and descoped by the user the same day: real data has not shown the cost yet. Spike 16 caps the crafted cases instead (working rule "Crafted fan-out is capped, not engineered") and gives the Timeline a render cap (S16-02). Every figure below is an estimate from reading the code; **measure before pulling any of these in.**
 
 Related: [`spike-15/provenance-loading.md`](../deployment-plan/spike-15/provenance-loading.md) (now Spike 15, S15-27 – S15-29) (records drawn in a provenance table).
 

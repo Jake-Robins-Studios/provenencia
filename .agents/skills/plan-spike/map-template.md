@@ -94,7 +94,7 @@ These are the calls for this spike. PR plans treat them as binding.
 | S#-03 | … | 2 | … | — | — | [plan](prs/S#-03-slug.md) | Landed [#N](https://github.com/Jake-Robins-Studios/provenencia/pull/N) |
 | S#-04 | … | 2 | … | — | — | — | Descoped (date) → [idea](../../ideas/….md) |
 | S#-05Q | … | 2 | One line: the wrong result and the fix | — | — | `quick-pr` | Scoped |
-| S#-99 | Dogfood close / docs | — | Bar pass, the ship logs' follow-ups triaged, [`archive-docs`](../../../.agents/skills/archive-docs/SKILL.md) | — | all | — | Scoped |
+| S#-99 | Spike close / docs | — | The ship logs' follow-ups triaged, [`archive-docs`](../../../.agents/skills/archive-docs/SKILL.md) | — | all | — | Scoped |
 
 <!-- Plan column: — until plan-pr writes the plan; `quick-pr` for a PR that passes the quick-pr fit list and needs no plan. A quick-pr row's ID ends in Q (S#-05Q). -->
 <!-- Status words: Scoped, Blocked — on …, Planned, In progress, Landed #N, Descoped (date). See docs/deployment-plan/README.md. -->
@@ -118,7 +118,7 @@ SLICE 1 — Name
 SLICE 2 — Name
   …
 
-S#-99 — Dogfood close / docs
+S#-99 — Spike close / docs
 ```
 
 Which PRs can run in parallel: ….

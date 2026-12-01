@@ -26,7 +26,7 @@ Dogfood 2026-10-29:
 - **Leaf first.** Put the record's name before the sidebar section, and drop the section prefix when the leaf already carries it.
 - **Two-line rows.** Let long composer and entity labels wrap to two lines, trading height for scan speed. Only if the first two are not enough.
 
-Any of these changes how rows look, so it needs a Claude Design brief. It is easiest after S16-53, which gives the menu a kit row to change.
+Any of these changes how rows look, so it needs a Claude Design brief. S16-53 gave the menu a kit row to change.
 
 ## Open questions
 

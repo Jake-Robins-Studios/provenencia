@@ -181,6 +181,9 @@ lens ([`review-pr`](../SKILL.md) "Close the loop").
   evicted the page's own data.
 - **A plan's "most rows are cheap" never counted.** A pairwise check was
   widened on the claim that few rows reach it; on the fixture most did.
+- **A fold bounds rows, not the work beside them.** The Timeline drew 50 rows
+  but built every row and card for every event. Count each view and value built
+  per item, not only the rows drawn.
 
 ## Good finding shape
 

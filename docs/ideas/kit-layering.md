@@ -8,7 +8,7 @@
 
 ## Hovering focus rings built by hand
 
-The Sources list graph button and its ring are gone (S16-66). S13-28 added a bare-button ring, `CircularLinkNodeStyle` / `CircularLinkNodeStyleBody` (`CircularLinkDiagram.swift` 306–336), with the same `PVHoverEffect`, `isFocused` and `.pvFocusRing` (Person page audit P-25): give `PVFocusRingButtonStyle` a hover variant (`hoverFill:`, `onHoverChange:`) and move both onto it. (A-41, S13-35)
+The Sources list graph button and its ring are gone (S16-66). S13-28 added a bare-button ring, `CircularLinkNodeStyle` / `CircularLinkNodeStyleBody` (`CircularLinkDiagram.swift` 306–336), with the same `PVHoverEffect`, `isFocused` and `.pvFocusRing` (Person page audit P-25): give `PVFocusRingButtonStyle` a hover variant (`hoverFill:`, `onHoverChange:`) and move both onto it. (A-41, S13-35) `PVFocusRingButtonStyle` also never reads `configuration.isPressed`, so its six callers (`PersonTimelineSection`, `ConclusionGallerySection`, `PlaceRelationshipRow`, `SourceTypeFormatsSection`, `SourcePageArtifactRow`, `PVTileCard`) lose the pressed dimming `.plain` gave them. (S16-46 review)
 
 ## The bound-list overflow repeats the badge's count
 
@@ -36,7 +36,7 @@ The combo box's row padding and `PVSearchHitRow`'s own both apply, so a hit row 
 
 ## The table writes its own movement keys
 
-`PVTable.handleKey` writes out ⌥↑/↓, Home/End and Page Up/Down itself, with a literal `10` for `PVListKeyboard.pageStep`, and `PVTableSelection.moveIndex` is the no-edge branch of `PVFloatingMenuSelection.moveIndex`. Move the movement cases onto one `PVListKeyboard.moveIndex` call and delete `PVTableSelection.moveIndex` and its tests in `PVTableTests.swift`; no behaviour change. The table keeps its selection, type-to-select and Escape. (S16-65 review M-3)
+`PVTable.handleKey` writes out ⌥↑/↓, Home/End and Page Up/Down itself, with a literal `10` for `PVListKeyboard.pageStep`, and `PVTableSelection.moveIndex` is the no-edge branch of `PVFloatingMenuSelection.moveIndex`. Move the movement cases onto one `PVListKeyboard.moveIndex` call and delete `PVTableSelection.moveIndex` and its tests in `PVTableTests.swift`; no behaviour change. The table keeps its selection, type-to-select and Escape. (S16-65 review M-3) `PVContextMenuKeyboard.handle` (`PVContextMenu.swift`) also lists the movement keys `moveIndex` owns. (S16-51 review)
 
 ## Whether `PVTable` follows the native list
 

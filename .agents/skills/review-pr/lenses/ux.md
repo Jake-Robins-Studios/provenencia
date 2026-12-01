@@ -135,6 +135,8 @@ lens ([`review-pr`](../SKILL.md) "Close the loop").
   that a failure is silent (S12-D3 GF-8). Raise it against the brief.
 - **Silent results.** Toasts and inline error callouts reach VoiceOver only
   if the kit announces them. A write's success or failure must be heard.
+  No Toast is a visual choice only: a Remove that kept the person posted
+  nothing, and VoiceOver read the next button.
 - **`try?` on a load path.** A swallowed load error that leaves a valid-looking
   empty state (a blank new Citation) invites a duplicate. Check each `try?` the
   diff adds or moves.
@@ -151,6 +153,12 @@ lens ([`review-pr`](../SKILL.md) "Close the loop").
 - **A deleted item that blocks the page.** After Back to an item that had been
   deleted, every request failed with an error naming nothing, and only Cancel,
   losing every decision, got out.
+- **A read that hides a refresh failure.** A view that switches on
+  `QueryHandle.read` sees the stale value and never the failure beside it. Check
+  that it reads `failure` too.
+- **A shortcut that swaps content.** ⌘1–⌘5 replaced the section and focus fell
+  to the window's first key view with nothing spoken. Name where focus lands and
+  what VoiceOver hears.
 
 ## Good finding shape
 

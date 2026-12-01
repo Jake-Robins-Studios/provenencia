@@ -42,6 +42,7 @@ Do **not** run this on an **open** spike (Spike 8 while it still has a plan).
 
 ```
 - [ ] Spike is actually done (or explicitly stopped). Honesty in the README.
+- [ ] No bar pass ([`plan-spike`](../plan-spike/SKILL.md) "`S{N}-99`")
 - [ ] Write/replace archive/spike-N/README.md as a **decisions** note (below)
 - [ ] Keep a file only if it is a live contract or the design reasoning a domain doc links ([Keep](#keep)); not “how we shipped”
 - [ ] Delete: completed.md, deployment-plan.md, design/ (briefs + indexes), prs/ (PR plans), *.review.md (review-plan logs), *.ship.md (ship-pr logs),
