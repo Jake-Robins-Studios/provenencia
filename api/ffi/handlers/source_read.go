@@ -11,9 +11,7 @@ import (
 	"github.com/Jake-Robins-Studios/provenencia/core/database/identityclaims"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/observations"
 	"github.com/Jake-Robins-Studios/provenencia/core/depictionvalue"
-	"github.com/Jake-Robins-Studios/provenencia/core/namevalue"
 	"github.com/Jake-Robins-Studios/provenencia/core/valuecodec"
-	"github.com/Jake-Robins-Studios/provenencia/core/vocabkey"
 )
 
 type propertyInfo struct {
@@ -148,7 +146,7 @@ func listedFromSource(o graphcache.EvidenceObservation, props map[string]propert
 	return l, nil
 }
 
-func membershipsFromGraph(g *graphcache.Graph, eg graphcache.EvidenceGraph, nameProperty []byte) ([]identityclaims.Membership, error) {
+func membershipsFromGraph(g *graphcache.Graph, eg graphcache.EvidenceGraph) ([]identityclaims.Membership, error) {
 	ids := make([][]byte, 0, len(eg.Members))
 	for _, m := range eg.Members {
 		ids = append(ids, m.EntityID)
@@ -170,33 +168,7 @@ func membershipsFromGraph(g *graphcache.Graph, eg graphcache.EvidenceGraph, name
 			ClaimID:   m.ClaimID,
 			Kind:      m.Kind,
 			Entity:    canonicalentities.FromNode(n),
-			Name:      keptName(n, nameProperty),
 		})
 	}
 	return out, nil
-}
-
-func keptName(n *graphcache.Node, propertyID []byte) *namevalue.Value {
-	if n == nil || len(propertyID) != 16 {
-		return nil
-	}
-	for _, v := range n.Values[string(propertyID)] {
-		if v.Rank == 1 && v.Reason == "kept" && len(v.Name) > 0 {
-			decoded, err := valuecodec.UnmarshalName(v.Name)
-			if err != nil {
-				return nil
-			}
-			return &decoded
-		}
-	}
-	return nil
-}
-
-func namePropertyID(props map[string]propertyInfo) []byte {
-	for id, info := range props {
-		if info.Key == vocabkey.PropertyName && info.Origin == vocabkey.OriginProvenencia {
-			return []byte(id)
-		}
-	}
-	return nil
 }

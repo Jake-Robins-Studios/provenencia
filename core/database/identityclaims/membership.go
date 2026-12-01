@@ -2,7 +2,6 @@ package identityclaims
 
 import (
 	"github.com/Jake-Robins-Studios/provenencia/core/database/canonicalentities"
-	"github.com/Jake-Robins-Studios/provenencia/core/namevalue"
 )
 
 // Membership is a read-only view of one Subject's accepted Identity Claim:
@@ -15,7 +14,4 @@ type Membership struct {
 	ClaimID   []byte
 	Entity    canonicalentities.Entity
 	Kind      string
-	// Name is the handle's displayed auto-reconciled name; nil when it has
-	// none (unnamed, or not a person).
-	Name *namevalue.Value
 }

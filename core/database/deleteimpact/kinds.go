@@ -51,4 +51,7 @@ type Listed struct {
 	Ref      string
 	Title    string
 	Location workspacelocation.Location
+	// PrimaryKind is the primary kind of a handle row, "" for any other row.
+	// The handlers read the handle's summary by it.
+	PrimaryKind string
 }

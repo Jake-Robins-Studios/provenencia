@@ -3,6 +3,7 @@ package handlers
 import (
 	"github.com/Jake-Robins-Studios/provenencia/api/proto/engine"
 	"github.com/Jake-Robins-Studios/provenencia/core/database"
+	"github.com/Jake-Robins-Studios/provenencia/core/database/conclusionsummaries"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/deleteimpact"
 	"google.golang.org/protobuf/proto"
 )
@@ -30,7 +31,11 @@ func GetDeleteImpact(in []byte) ([]byte, error) {
 		if err != nil {
 			return err
 		}
-		out = reportToProto(report)
+		summaries, err := listedSummaries(c, report.Groups, report.Cascades)
+		if err != nil {
+			return err
+		}
+		out = reportToProto(report, summaries)
 		return nil
 	})
 	if err != nil {
@@ -39,25 +44,41 @@ func GetDeleteImpact(in []byte) ([]byte, error) {
 	return proto.Marshal(out)
 }
 
-func reportToProto(r deleteimpact.Report) *engine.GetDeleteImpactResponse {
+// listedSummaries reads the summary of every handle row the groups list, in one
+// ByIDs. A row with no PrimaryKind is not a handle and is not read.
+func listedSummaries(c *database.Catalog, groups ...[]deleteimpact.Group) (conclusionsummaries.Summaries, error) {
+	var w conclusionsummaries.Want
+	for _, gs := range groups {
+		for _, g := range gs {
+			for _, item := range g.Listed {
+				if item.PrimaryKind != "" {
+					w.Add(item.PrimaryKind, item.ID)
+				}
+			}
+		}
+	}
+	return conclusionsummaries.ByIDs(c, w)
+}
+
+func reportToProto(r deleteimpact.Report, s conclusionsummaries.Summaries) *engine.GetDeleteImpactResponse {
 	out := &engine.GetDeleteImpactResponse{
 		Allowed: r.Allowed,
 		Gate:    gateToProto(r.Gate),
 	}
-	out.Groups = groupsToProto(r.Groups)
-	out.Cascades = groupsToProto(r.Cascades)
+	out.Groups = groupsToProto(r.Groups, s)
+	out.Cascades = groupsToProto(r.Cascades, s)
 	return out
 }
 
-func groupsToProto(groups []deleteimpact.Group) []*engine.DeleteImpactGroup {
+func groupsToProto(groups []deleteimpact.Group, s conclusionsummaries.Summaries) []*engine.DeleteImpactGroup {
 	var out []*engine.DeleteImpactGroup
 	for _, g := range groups {
-		out = append(out, groupToProto(g))
+		out = append(out, groupToProto(g, s))
 	}
 	return out
 }
 
-func groupToProto(g deleteimpact.Group) *engine.DeleteImpactGroup {
+func groupToProto(g deleteimpact.Group, s conclusionsummaries.Summaries) *engine.DeleteImpactGroup {
 	pg := &engine.DeleteImpactGroup{
 		Via:   g.Via,
 		Kind:  string(g.Kind),
@@ -69,6 +90,7 @@ func groupToProto(g deleteimpact.Group) *engine.DeleteImpactGroup {
 			Ref:      item.Ref,
 			Title:    item.Title,
 			Location: locationToProto(item.Location),
+			Summary:  conclusionSummaryProto(s, item.PrimaryKind, item.ID, nil),
 		})
 	}
 	return pg

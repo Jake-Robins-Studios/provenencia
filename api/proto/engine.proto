@@ -1539,7 +1539,22 @@ message SubjectMembership {
   CanonicalEntity entity = 2;
   string kind = 3;
   string claim_id = 4;
-  NameValueInput name = 5; // handle's displayed auto-reconciled name; absent when none
+  reserved 5;
+  reserved "name"; // the handle's name is on its summary now
+  // summary is the handle's summary, from which the app titles it. Absent for a
+  // kind with no summary or a merged handle.
+  ConclusionSummary summary = 6;
+}
+
+// ConclusionTitleSource is where a Conclusion handle's title comes from: the
+// engine chooses (core/conclusiontitle), the app draws. NAME is the kind's title
+// Property (for an Event, any naming-matrix row but label and ref); LABEL is the
+// working label; REF is the handle's ref. UNSPECIFIED draws as the ref.
+enum ConclusionTitleSource {
+  CONCLUSION_TITLE_SOURCE_UNSPECIFIED = 0;
+  CONCLUSION_TITLE_SOURCE_NAME = 1;
+  CONCLUSION_TITLE_SOURCE_LABEL = 2;
+  CONCLUSION_TITLE_SOURCE_REF = 3;
 }
 
 // EventTitleRule is one row of the Event naming matrix (Spike 9 R4), in
@@ -1620,6 +1635,7 @@ message ChainedPlace {
   // parents_are_candidates is true when several parents hold at once.
   repeated string parents = 4;
   bool parents_are_candidates = 5;
+  ConclusionTitleSource title_source = 6;
 }
 
 // LifeFacts is a birth or a death: the event's date, else its start date,
@@ -1689,6 +1705,7 @@ message PersonSummary {
   TermFacts sex_at_birth = 10;
   // The key the row's list sorts by. Filled on the List*Summaries responses only.
   ListKey list_key = 11;
+  ConclusionTitleSource title_source = 12;
 }
 
 // ListPersonSummaries returns every unmerged Person in list order: by the name
@@ -1743,6 +1760,9 @@ message EventSummary {
   // dating_properties are the Properties whose values stand behind dating, each
   // with its role, in the order the Date row shows them.
   repeated EventDatingProperty dating_properties = 20;
+  // title_source is derived from title.rule: label for the label rule, ref for
+  // the ref rule, name for every other row.
+  ConclusionTitleSource title_source = 21;
 }
 
 // EventDatingRole is the part a Property plays in an event's dating.
@@ -1837,6 +1857,7 @@ message PlaceSummary {
   string picture_image_rel_path = 14;
   // The key the row's list sorts by. Filled on the List*Summaries responses only.
   ListKey list_key = 15;
+  ConclusionTitleSource title_source = 16;
 }
 
 // ConclusionSummary is one handle's summary, by kind. A message that carries a
@@ -2987,6 +3008,9 @@ message DeleteImpactListed {
   string ref = 2;
   string title = 3;
   WorkspaceLocation location = 4;
+  // summary is the summary of a listed handle of a primary kind, from which the
+  // app titles it; absent for any other row.
+  ConclusionSummary summary = 5;
 }
 
 // One stretch of a rendered citation in one style.

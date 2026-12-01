@@ -530,6 +530,52 @@ public nonisolated enum Provenencia_Engine_V1_CitationNeed: SwiftProtobuf.Enum, 
 
 }
 
+/// ConclusionTitleSource is where a Conclusion handle's title comes from: the
+/// engine chooses (core/conclusiontitle), the app draws. NAME is the kind's title
+/// Property (for an Event, any naming-matrix row but label and ref); LABEL is the
+/// working label; REF is the handle's ref. UNSPECIFIED draws as the ref.
+public nonisolated enum Provenencia_Engine_V1_ConclusionTitleSource: SwiftProtobuf.Enum, Swift.CaseIterable {
+  public typealias RawValue = Int
+  case unspecified // = 0
+  case name // = 1
+  case label // = 2
+  case ref // = 3
+  case UNRECOGNIZED(Int)
+
+  public init() {
+    self = .unspecified
+  }
+
+  public init?(rawValue: Int) {
+    switch rawValue {
+    case 0: self = .unspecified
+    case 1: self = .name
+    case 2: self = .label
+    case 3: self = .ref
+    default: self = .UNRECOGNIZED(rawValue)
+    }
+  }
+
+  public var rawValue: Int {
+    switch self {
+    case .unspecified: return 0
+    case .name: return 1
+    case .label: return 2
+    case .ref: return 3
+    case .UNRECOGNIZED(let i): return i
+    }
+  }
+
+  // The compiler won't synthesize support with the UNRECOGNIZED case.
+  public static let allCases: [Provenencia_Engine_V1_ConclusionTitleSource] = [
+    .unspecified,
+    .name,
+    .label,
+    .ref,
+  ]
+
+}
+
 /// EventTitleRule is one row of the Event naming matrix (Spike 9 R4), in
 /// precedence order. Go chooses the rule; the app fills its L10n template.
 public nonisolated enum Provenencia_Engine_V1_EventTitleRule: SwiftProtobuf.Enum, Swift.CaseIterable {
@@ -5380,22 +5426,23 @@ public nonisolated struct Provenencia_Engine_V1_SubjectMembership: Sendable {
 
   public var claimID: String = String()
 
-  /// handle's displayed auto-reconciled name; absent when none
-  public var name: Provenencia_Engine_V1_NameValueInput {
-    get {_name ?? Provenencia_Engine_V1_NameValueInput()}
-    set {_name = newValue}
+  /// summary is the handle's summary, from which the app titles it. Absent for a
+  /// kind with no summary or a merged handle.
+  public var summary: Provenencia_Engine_V1_ConclusionSummary {
+    get {_summary ?? Provenencia_Engine_V1_ConclusionSummary()}
+    set {_summary = newValue}
   }
-  /// Returns true if `name` has been explicitly set.
-  public var hasName: Bool {self._name != nil}
-  /// Clears the value of `name`. Subsequent reads from it will return its default value.
-  public mutating func clearName() {self._name = nil}
+  /// Returns true if `summary` has been explicitly set.
+  public var hasSummary: Bool {self._summary != nil}
+  /// Clears the value of `summary`. Subsequent reads from it will return its default value.
+  public mutating func clearSummary() {self._summary = nil}
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
 
   fileprivate var _entity: Provenencia_Engine_V1_CanonicalEntity? = nil
-  fileprivate var _name: Provenencia_Engine_V1_NameValueInput? = nil
+  fileprivate var _summary: Provenencia_Engine_V1_ConclusionSummary? = nil
 }
 
 /// EventTitleSubject is one subject-role person; no name reads "unnamed person".
@@ -5565,6 +5612,8 @@ public nonisolated struct Provenencia_Engine_V1_ChainedPlace: Sendable {
   public var parents: [String] = []
 
   public var parentsAreCandidates: Bool = false
+
+  public var titleSource: Provenencia_Engine_V1_ConclusionTitleSource = .unspecified
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
@@ -5801,6 +5850,11 @@ public nonisolated struct Provenencia_Engine_V1_PersonSummary: @unchecked Sendab
   /// Clears the value of `listKey`. Subsequent reads from it will return its default value.
   public mutating func clearListKey() {_uniqueStorage()._listKey = nil}
 
+  public var titleSource: Provenencia_Engine_V1_ConclusionTitleSource {
+    get {_storage._titleSource}
+    set {_uniqueStorage()._titleSource = newValue}
+  }
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
@@ -5953,6 +6007,13 @@ public nonisolated struct Provenencia_Engine_V1_EventSummary: @unchecked Sendabl
   public var datingProperties: [Provenencia_Engine_V1_EventDatingProperty] {
     get {_storage._datingProperties}
     set {_uniqueStorage()._datingProperties = newValue}
+  }
+
+  /// title_source is derived from title.rule: label for the label rule, ref for
+  /// the ref rule, name for every other row.
+  public var titleSource: Provenencia_Engine_V1_ConclusionTitleSource {
+    get {_storage._titleSource}
+    set {_uniqueStorage()._titleSource = newValue}
   }
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()
@@ -6205,6 +6266,11 @@ public nonisolated struct Provenencia_Engine_V1_PlaceSummary: @unchecked Sendabl
   public var hasListKey: Bool {_storage._listKey != nil}
   /// Clears the value of `listKey`. Subsequent reads from it will return its default value.
   public mutating func clearListKey() {_uniqueStorage()._listKey = nil}
+
+  public var titleSource: Provenencia_Engine_V1_ConclusionTitleSource {
+    get {_storage._titleSource}
+    set {_uniqueStorage()._titleSource = newValue}
+  }
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
@@ -9489,11 +9555,23 @@ public nonisolated struct Provenencia_Engine_V1_DeleteImpactListed: Sendable {
   /// Clears the value of `location`. Subsequent reads from it will return its default value.
   public mutating func clearLocation() {self._location = nil}
 
+  /// summary is the summary of a listed handle of a primary kind, from which the
+  /// app titles it; absent for any other row.
+  public var summary: Provenencia_Engine_V1_ConclusionSummary {
+    get {_summary ?? Provenencia_Engine_V1_ConclusionSummary()}
+    set {_summary = newValue}
+  }
+  /// Returns true if `summary` has been explicitly set.
+  public var hasSummary: Bool {self._summary != nil}
+  /// Clears the value of `summary`. Subsequent reads from it will return its default value.
+  public mutating func clearSummary() {self._summary = nil}
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
 
   fileprivate var _location: Provenencia_Engine_V1_WorkspaceLocation? = nil
+  fileprivate var _summary: Provenencia_Engine_V1_ConclusionSummary? = nil
 }
 
 /// One stretch of a rendered citation in one style.
@@ -9898,6 +9976,10 @@ nonisolated extension Provenencia_Engine_V1_Method: SwiftProtobuf._ProtoNameProv
 
 nonisolated extension Provenencia_Engine_V1_CitationNeed: SwiftProtobuf._ProtoNameProviding {
   public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0CITATION_NEED_UNSPECIFIED\0\u{1}CITATION_NEED_NEEDED\0\u{1}CITATION_NEED_USED\0")
+}
+
+nonisolated extension Provenencia_Engine_V1_ConclusionTitleSource: SwiftProtobuf._ProtoNameProviding {
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0CONCLUSION_TITLE_SOURCE_UNSPECIFIED\0\u{1}CONCLUSION_TITLE_SOURCE_NAME\0\u{1}CONCLUSION_TITLE_SOURCE_LABEL\0\u{1}CONCLUSION_TITLE_SOURCE_REF\0")
 }
 
 nonisolated extension Provenencia_Engine_V1_EventTitleRule: SwiftProtobuf._ProtoNameProviding {
@@ -18189,7 +18271,7 @@ nonisolated extension Provenencia_Engine_V1_SetPreferredLikenessResponse: SwiftP
 
 nonisolated extension Provenencia_Engine_V1_SubjectMembership: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".SubjectMembership"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}subject_id\0\u{1}entity\0\u{1}kind\0\u{3}claim_id\0\u{1}name\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}subject_id\0\u{1}entity\0\u{1}kind\0\u{3}claim_id\0\u{2}\u{2}summary\0\u{b}name\0\u{c}\u{5}\u{1}")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -18201,7 +18283,7 @@ nonisolated extension Provenencia_Engine_V1_SubjectMembership: SwiftProtobuf.Mes
       case 2: try { try decoder.decodeSingularMessageField(value: &self._entity) }()
       case 3: try { try decoder.decodeSingularStringField(value: &self.kind) }()
       case 4: try { try decoder.decodeSingularStringField(value: &self.claimID) }()
-      case 5: try { try decoder.decodeSingularMessageField(value: &self._name) }()
+      case 6: try { try decoder.decodeSingularMessageField(value: &self._summary) }()
       default: break
       }
     }
@@ -18224,8 +18306,8 @@ nonisolated extension Provenencia_Engine_V1_SubjectMembership: SwiftProtobuf.Mes
     if !self.claimID.isEmpty {
       try visitor.visitSingularStringField(value: self.claimID, fieldNumber: 4)
     }
-    try { if let v = self._name {
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 5)
+    try { if let v = self._summary {
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 6)
     } }()
     try unknownFields.traverse(visitor: &visitor)
   }
@@ -18235,7 +18317,7 @@ nonisolated extension Provenencia_Engine_V1_SubjectMembership: SwiftProtobuf.Mes
     if lhs._entity != rhs._entity {return false}
     if lhs.kind != rhs.kind {return false}
     if lhs.claimID != rhs.claimID {return false}
-    if lhs._name != rhs._name {return false}
+    if lhs._summary != rhs._summary {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }
@@ -18521,7 +18603,7 @@ nonisolated extension Provenencia_Engine_V1_ListSubjectMembershipsResponse: Swif
 
 nonisolated extension Provenencia_Engine_V1_ChainedPlace: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".ChainedPlace"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}names\0\u{2}\u{2}entity\0\u{1}parents\0\u{3}parents_are_candidates\0\u{b}name_count\0\u{c}\u{2}\u{1}")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}names\0\u{2}\u{2}entity\0\u{1}parents\0\u{3}parents_are_candidates\0\u{3}title_source\0\u{b}name_count\0\u{c}\u{2}\u{1}")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -18533,6 +18615,7 @@ nonisolated extension Provenencia_Engine_V1_ChainedPlace: SwiftProtobuf.Message,
       case 3: try { try decoder.decodeSingularMessageField(value: &self._entity) }()
       case 4: try { try decoder.decodeRepeatedStringField(value: &self.parents) }()
       case 5: try { try decoder.decodeSingularBoolField(value: &self.parentsAreCandidates) }()
+      case 6: try { try decoder.decodeSingularEnumField(value: &self.titleSource) }()
       default: break
       }
     }
@@ -18555,6 +18638,9 @@ nonisolated extension Provenencia_Engine_V1_ChainedPlace: SwiftProtobuf.Message,
     if self.parentsAreCandidates != false {
       try visitor.visitSingularBoolField(value: self.parentsAreCandidates, fieldNumber: 5)
     }
+    if self.titleSource != .unspecified {
+      try visitor.visitSingularEnumField(value: self.titleSource, fieldNumber: 6)
+    }
     try unknownFields.traverse(visitor: &visitor)
   }
 
@@ -18563,6 +18649,7 @@ nonisolated extension Provenencia_Engine_V1_ChainedPlace: SwiftProtobuf.Message,
     if lhs._entity != rhs._entity {return false}
     if lhs.parents != rhs.parents {return false}
     if lhs.parentsAreCandidates != rhs.parentsAreCandidates {return false}
+    if lhs.titleSource != rhs.titleSource {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }
@@ -18752,7 +18839,7 @@ nonisolated extension Provenencia_Engine_V1_ListKey: SwiftProtobuf.Message, Swif
 
 nonisolated extension Provenencia_Engine_V1_PersonSummary: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".PersonSummary"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}entity\0\u{1}name\0\u{3}name_value_count\0\u{1}birth\0\u{1}death\0\u{3}updated_revision\0\u{3}updated_at\0\u{3}picture_image_rel_path\0\u{1}gender\0\u{3}sex_at_birth\0\u{3}list_key\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}entity\0\u{1}name\0\u{3}name_value_count\0\u{1}birth\0\u{1}death\0\u{3}updated_revision\0\u{3}updated_at\0\u{3}picture_image_rel_path\0\u{1}gender\0\u{3}sex_at_birth\0\u{3}list_key\0\u{3}title_source\0")
 
   fileprivate class _StorageClass {
     var _entity: Provenencia_Engine_V1_CanonicalEntity? = nil
@@ -18766,6 +18853,7 @@ nonisolated extension Provenencia_Engine_V1_PersonSummary: SwiftProtobuf.Message
     var _gender: Provenencia_Engine_V1_TermFacts? = nil
     var _sexAtBirth: Provenencia_Engine_V1_TermFacts? = nil
     var _listKey: Provenencia_Engine_V1_ListKey? = nil
+    var _titleSource: Provenencia_Engine_V1_ConclusionTitleSource = .unspecified
 
       // This property is used as the initial default value for new instances of the type.
       // The type itself is protecting the reference to its storage via CoW semantics.
@@ -18787,6 +18875,7 @@ nonisolated extension Provenencia_Engine_V1_PersonSummary: SwiftProtobuf.Message
       _gender = source._gender
       _sexAtBirth = source._sexAtBirth
       _listKey = source._listKey
+      _titleSource = source._titleSource
     }
   }
 
@@ -18816,6 +18905,7 @@ nonisolated extension Provenencia_Engine_V1_PersonSummary: SwiftProtobuf.Message
         case 9: try { try decoder.decodeSingularMessageField(value: &_storage._gender) }()
         case 10: try { try decoder.decodeSingularMessageField(value: &_storage._sexAtBirth) }()
         case 11: try { try decoder.decodeSingularMessageField(value: &_storage._listKey) }()
+        case 12: try { try decoder.decodeSingularEnumField(value: &_storage._titleSource) }()
         default: break
         }
       }
@@ -18861,6 +18951,9 @@ nonisolated extension Provenencia_Engine_V1_PersonSummary: SwiftProtobuf.Message
       try { if let v = _storage._listKey {
         try visitor.visitSingularMessageField(value: v, fieldNumber: 11)
       } }()
+      if _storage._titleSource != .unspecified {
+        try visitor.visitSingularEnumField(value: _storage._titleSource, fieldNumber: 12)
+      }
     }
     try unknownFields.traverse(visitor: &visitor)
   }
@@ -18881,6 +18974,7 @@ nonisolated extension Provenencia_Engine_V1_PersonSummary: SwiftProtobuf.Message
         if _storage._gender != rhs_storage._gender {return false}
         if _storage._sexAtBirth != rhs_storage._sexAtBirth {return false}
         if _storage._listKey != rhs_storage._listKey {return false}
+        if _storage._titleSource != rhs_storage._titleSource {return false}
         return true
       }
       if !storagesAreEqual {return false}
@@ -18957,7 +19051,7 @@ nonisolated extension Provenencia_Engine_V1_ListPersonSummariesResponse: SwiftPr
 
 nonisolated extension Provenencia_Engine_V1_EventSummary: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".EventSummary"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}entity\0\u{3}event_name\0\u{3}event_name_count\0\u{3}event_type\0\u{3}event_type_count\0\u{2}\u{7}subjects\0\u{1}places\0\u{1}title\0\u{3}updated_revision\0\u{3}updated_at\0\u{3}picture_image_rel_path\0\u{3}list_key\0\u{1}dating\0\u{3}dating_properties\0\u{b}date\0\u{b}date_count\0\u{b}start_date\0\u{b}start_date_count\0\u{b}end_date\0\u{b}end_date_count\0\u{c}\u{6}\u{1}\u{c}\u{7}\u{1}\u{c}\u{8}\u{1}\u{c}\u{9}\u{1}\u{c}\u{a}\u{1}\u{c}\u{b}\u{1}")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}entity\0\u{3}event_name\0\u{3}event_name_count\0\u{3}event_type\0\u{3}event_type_count\0\u{2}\u{7}subjects\0\u{1}places\0\u{1}title\0\u{3}updated_revision\0\u{3}updated_at\0\u{3}picture_image_rel_path\0\u{3}list_key\0\u{1}dating\0\u{3}dating_properties\0\u{3}title_source\0\u{b}date\0\u{b}date_count\0\u{b}start_date\0\u{b}start_date_count\0\u{b}end_date\0\u{b}end_date_count\0\u{c}\u{6}\u{1}\u{c}\u{7}\u{1}\u{c}\u{8}\u{1}\u{c}\u{9}\u{1}\u{c}\u{a}\u{1}\u{c}\u{b}\u{1}")
 
   fileprivate class _StorageClass {
     var _entity: Provenencia_Engine_V1_CanonicalEntity? = nil
@@ -18974,6 +19068,7 @@ nonisolated extension Provenencia_Engine_V1_EventSummary: SwiftProtobuf.Message,
     var _listKey: Provenencia_Engine_V1_ListKey? = nil
     var _dating: Provenencia_Engine_V1_EventDating? = nil
     var _datingProperties: [Provenencia_Engine_V1_EventDatingProperty] = []
+    var _titleSource: Provenencia_Engine_V1_ConclusionTitleSource = .unspecified
 
       // This property is used as the initial default value for new instances of the type.
       // The type itself is protecting the reference to its storage via CoW semantics.
@@ -18998,6 +19093,7 @@ nonisolated extension Provenencia_Engine_V1_EventSummary: SwiftProtobuf.Message,
       _listKey = source._listKey
       _dating = source._dating
       _datingProperties = source._datingProperties
+      _titleSource = source._titleSource
     }
   }
 
@@ -19030,6 +19126,7 @@ nonisolated extension Provenencia_Engine_V1_EventSummary: SwiftProtobuf.Message,
         case 18: try { try decoder.decodeSingularMessageField(value: &_storage._listKey) }()
         case 19: try { try decoder.decodeSingularMessageField(value: &_storage._dating) }()
         case 20: try { try decoder.decodeRepeatedMessageField(value: &_storage._datingProperties) }()
+        case 21: try { try decoder.decodeSingularEnumField(value: &_storage._titleSource) }()
         default: break
         }
       }
@@ -19084,6 +19181,9 @@ nonisolated extension Provenencia_Engine_V1_EventSummary: SwiftProtobuf.Message,
       if !_storage._datingProperties.isEmpty {
         try visitor.visitRepeatedMessageField(value: _storage._datingProperties, fieldNumber: 20)
       }
+      if _storage._titleSource != .unspecified {
+        try visitor.visitSingularEnumField(value: _storage._titleSource, fieldNumber: 21)
+      }
     }
     try unknownFields.traverse(visitor: &visitor)
   }
@@ -19107,6 +19207,7 @@ nonisolated extension Provenencia_Engine_V1_EventSummary: SwiftProtobuf.Message,
         if _storage._listKey != rhs_storage._listKey {return false}
         if _storage._dating != rhs_storage._dating {return false}
         if _storage._datingProperties != rhs_storage._datingProperties {return false}
+        if _storage._titleSource != rhs_storage._titleSource {return false}
         return true
       }
       if !storagesAreEqual {return false}
@@ -19326,7 +19427,7 @@ nonisolated extension Provenencia_Engine_V1_PlaceRelationship: SwiftProtobuf.Mes
 
 nonisolated extension Provenencia_Engine_V1_PlaceSummary: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".PlaceSummary"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}entity\0\u{1}names\0\u{3}start_date\0\u{3}end_date\0\u{1}kind\0\u{1}parents\0\u{3}parents_are_candidates\0\u{3}part_of\0\u{1}contains\0\u{1}predecessors\0\u{1}successors\0\u{3}updated_revision\0\u{3}updated_at\0\u{3}picture_image_rel_path\0\u{3}list_key\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}entity\0\u{1}names\0\u{3}start_date\0\u{3}end_date\0\u{1}kind\0\u{1}parents\0\u{3}parents_are_candidates\0\u{3}part_of\0\u{1}contains\0\u{1}predecessors\0\u{1}successors\0\u{3}updated_revision\0\u{3}updated_at\0\u{3}picture_image_rel_path\0\u{3}list_key\0\u{3}title_source\0")
 
   fileprivate class _StorageClass {
     var _entity: Provenencia_Engine_V1_CanonicalEntity? = nil
@@ -19344,6 +19445,7 @@ nonisolated extension Provenencia_Engine_V1_PlaceSummary: SwiftProtobuf.Message,
     var _updatedAt: String = String()
     var _pictureImageRelPath: String = String()
     var _listKey: Provenencia_Engine_V1_ListKey? = nil
+    var _titleSource: Provenencia_Engine_V1_ConclusionTitleSource = .unspecified
 
       // This property is used as the initial default value for new instances of the type.
       // The type itself is protecting the reference to its storage via CoW semantics.
@@ -19369,6 +19471,7 @@ nonisolated extension Provenencia_Engine_V1_PlaceSummary: SwiftProtobuf.Message,
       _updatedAt = source._updatedAt
       _pictureImageRelPath = source._pictureImageRelPath
       _listKey = source._listKey
+      _titleSource = source._titleSource
     }
   }
 
@@ -19402,6 +19505,7 @@ nonisolated extension Provenencia_Engine_V1_PlaceSummary: SwiftProtobuf.Message,
         case 13: try { try decoder.decodeSingularStringField(value: &_storage._updatedAt) }()
         case 14: try { try decoder.decodeSingularStringField(value: &_storage._pictureImageRelPath) }()
         case 15: try { try decoder.decodeSingularMessageField(value: &_storage._listKey) }()
+        case 16: try { try decoder.decodeSingularEnumField(value: &_storage._titleSource) }()
         default: break
         }
       }
@@ -19459,6 +19563,9 @@ nonisolated extension Provenencia_Engine_V1_PlaceSummary: SwiftProtobuf.Message,
       try { if let v = _storage._listKey {
         try visitor.visitSingularMessageField(value: v, fieldNumber: 15)
       } }()
+      if _storage._titleSource != .unspecified {
+        try visitor.visitSingularEnumField(value: _storage._titleSource, fieldNumber: 16)
+      }
     }
     try unknownFields.traverse(visitor: &visitor)
   }
@@ -19483,6 +19590,7 @@ nonisolated extension Provenencia_Engine_V1_PlaceSummary: SwiftProtobuf.Message,
         if _storage._updatedAt != rhs_storage._updatedAt {return false}
         if _storage._pictureImageRelPath != rhs_storage._pictureImageRelPath {return false}
         if _storage._listKey != rhs_storage._listKey {return false}
+        if _storage._titleSource != rhs_storage._titleSource {return false}
         return true
       }
       if !storagesAreEqual {return false}
@@ -25717,7 +25825,7 @@ nonisolated extension Provenencia_Engine_V1_DeleteImpactGroup: SwiftProtobuf.Mes
 
 nonisolated extension Provenencia_Engine_V1_DeleteImpactListed: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".DeleteImpactListed"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}id\0\u{1}ref\0\u{1}title\0\u{1}location\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}id\0\u{1}ref\0\u{1}title\0\u{1}location\0\u{1}summary\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -25729,6 +25837,7 @@ nonisolated extension Provenencia_Engine_V1_DeleteImpactListed: SwiftProtobuf.Me
       case 2: try { try decoder.decodeSingularStringField(value: &self.ref) }()
       case 3: try { try decoder.decodeSingularStringField(value: &self.title) }()
       case 4: try { try decoder.decodeSingularMessageField(value: &self._location) }()
+      case 5: try { try decoder.decodeSingularMessageField(value: &self._summary) }()
       default: break
       }
     }
@@ -25751,6 +25860,9 @@ nonisolated extension Provenencia_Engine_V1_DeleteImpactListed: SwiftProtobuf.Me
     try { if let v = self._location {
       try visitor.visitSingularMessageField(value: v, fieldNumber: 4)
     } }()
+    try { if let v = self._summary {
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 5)
+    } }()
     try unknownFields.traverse(visitor: &visitor)
   }
 
@@ -25759,6 +25871,7 @@ nonisolated extension Provenencia_Engine_V1_DeleteImpactListed: SwiftProtobuf.Me
     if lhs.ref != rhs.ref {return false}
     if lhs.title != rhs.title {return false}
     if lhs._location != rhs._location {return false}
+    if lhs._summary != rhs._summary {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }
