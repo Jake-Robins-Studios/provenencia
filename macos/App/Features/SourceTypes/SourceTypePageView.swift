@@ -41,15 +41,9 @@ struct SourceTypePageView: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             .background(PVColor.surfacePage)
             .sourceTypeCopyDialog($model.copying) { model.open(copy: $0) }
-            .workspaceLeaveGuard(model)
+            .onAppear { model.navigation = navigation }
+            .pvUnsavedWork(.asked(model.unsavedEntry))
             .leavesForSectionRoot(when: model.isGone, notice: model.goneNotice)
-            .workspaceLeaveConfirm(
-                pending: { model.pendingLeave },
-                copy: { _ in .discardChanges },
-                accessibilityIdentifierPrefix: "sourceTypes.page.leave",
-                onDiscard: { model.discardAndLeave() },
-                onKeepEditing: { model.keepEditing() }
-            )
             .pvDeleteImpact(
                 flow: model.deleteImpact,
                 accessibilityIdentifierPrefix: "sourceTypes.deleteImpact",

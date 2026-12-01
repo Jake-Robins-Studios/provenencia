@@ -3,6 +3,7 @@ import SwiftUI
 struct OnboardingView: View {
     @State private var model: OnboardingModel
     @State private var toasts = PVToastList()
+    @Environment(WorkspaceLeaveCheck.self) private var leaveCheck
 
     init(store: any GenealogyStore = GoStore(), folders: OnboardingFolders? = nil) {
         _model = State(initialValue: OnboardingModel(store: store, folders: folders))
@@ -29,7 +30,7 @@ struct OnboardingView: View {
             case .identify:
                 OnboardingIdentifyView(model: model)
             case .home(let projectDir, let userID):
-                WorkspaceView(model: model, projectDir: projectDir, userID: userID)
+                WorkspaceView(model: model, projectDir: projectDir, userID: userID, leaveCheck: leaveCheck)
             }
         }
         // Hard resize floor only. Preferred opening size is
@@ -69,6 +70,7 @@ struct OnboardingView: View {
         .environment(SignOutCoordinator())
         .environment(NavigationCoordinator())
         .environment(OmnibarFocusCoordinator())
+        .environment(WorkspaceLeaveCheck())
 }
 
 #Preview("Identity, no active") {
@@ -79,6 +81,7 @@ struct OnboardingView: View {
     .environment(SignOutCoordinator())
     .environment(NavigationCoordinator())
     .environment(OmnibarFocusCoordinator())
+    .environment(WorkspaceLeaveCheck())
 }
 
 #Preview("Open picker") {
@@ -89,6 +92,7 @@ struct OnboardingView: View {
     .environment(SignOutCoordinator())
     .environment(NavigationCoordinator())
     .environment(OmnibarFocusCoordinator())
+    .environment(WorkspaceLeaveCheck())
 }
 
 #Preview("Returning") {
@@ -104,5 +108,6 @@ struct OnboardingView: View {
     .environment(SignOutCoordinator())
     .environment(NavigationCoordinator())
     .environment(OmnibarFocusCoordinator())
+    .environment(WorkspaceLeaveCheck())
 }
 #endif

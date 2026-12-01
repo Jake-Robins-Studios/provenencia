@@ -6,6 +6,7 @@ struct PromoteView: View {
     @State private var model: PromoteModel
     @FocusState private var loadRetryFocused: Bool
     @Environment(\.pvWidthClass) private var widthClass
+    @Environment(WorkspaceNavigation.self) private var navigation
 
     init(
         entry: PromoteEntry,
@@ -49,7 +50,8 @@ struct PromoteView: View {
             footer
         }
         .background(PVColor.surfacePage)
-        .workspaceLeaveGuard(model)
+        .onAppear { model.navigation = navigation }
+        .pvUnsavedWork(.asked(model.unsavedEntry))
         .task {
             let _: QueryHandle<EvidenceGraphRows> = model.session.query(model.graphKey)
             let _: QueryHandle<PropertiesSnapshot> = model.session.query(model.propertiesKey)
@@ -58,20 +60,6 @@ struct PromoteView: View {
             let _: QueryHandle<[CatalogSourceType]> = model.session.query(model.session.sourceTypesKey)
             await model.load()
         }
-        .workspaceLeaveConfirm(
-            pending: { model.pendingLeave },
-            copy: { _ in
-                PVConfirmCopy(
-                    title: L10n.string(L10n.Promote.leaveTitle),
-                    message: L10n.Promote.leaveDetail(rows: model.flow.rows.filter(\.decided).count),
-                    confirm: L10n.Promote.leaveConfirm,
-                    cancel: L10n.Promote.leaveCancel
-                )
-            },
-            accessibilityIdentifierPrefix: "promote.leave",
-            onDiscard: { model.leave() },
-            onKeepEditing: { model.keepPromoting() }
-        )
     }
 
     private var notices: some View {

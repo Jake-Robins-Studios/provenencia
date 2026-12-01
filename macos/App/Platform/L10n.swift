@@ -178,6 +178,13 @@ enum L10n {
             defaultValue: "Your changes will be lost.",
             comment: "Body of the confirm shown when a form sheet with unsaved edits is about to drop them (outside click, Escape, a row that navigates)"
         )
+        static func discardNamedMessage(_ list: String) -> String {
+            L10n.format(LocalizedStringResource(
+                "designSystem.discard.namedMessage",
+                defaultValue: "This discards %@.",
+                comment: "Body of the Discard changes confirm when the window leaves work unsaved; the argument names what is lost, such as 3 Promote decisions"
+            ), list)
+        }
         static let formDialogDiscardConfirm = LocalizedStringResource(
             "designSystem.formDialog.discardConfirm",
             defaultValue: "Discard",
@@ -1494,9 +1501,8 @@ enum L10n {
         static func promotedBody(skipped: Int) -> String {
             L10n.format(LocalizedStringResource("promote.toast.promotedBody", defaultValue: "%lld subjects are still on the graph, not promoted yet", comment: "Toast body after Done; skipped subjects are not a rejection"), skipped)
         }
-        static let leaveTitle = LocalizedStringResource("promote.leave.pageTitle", defaultValue: "Discard your changes to this mapping?", comment: "Leave guard title when the Promote page has manual changes")
-        static func leaveDetail(rows: Int) -> String {
-            L10n.format(LocalizedStringResource("promote.leave.pageMessage", defaultValue: "You chose targets on %lld rows. Nothing has been promoted; opening Promote again proposes the graph afresh.", comment: "Leave guard body; argument is how many rows changed"), rows)
+        static func unsavedDecisions(count: Int) -> String {
+            L10n.format(LocalizedStringResource("promote.unsaved.decisions", defaultValue: "%#@decisions@", comment: "Names the Promote decisions a leave would discard, mid-sentence; argument is how many rows were decided"), count)
         }
         static func openedFrom(name: String) -> String {
             L10n.format(LocalizedStringResource("promote.page.openedFrom", defaultValue: "Opened from %@", comment: "Shown once the rest of the graph is mapped; argument is the subject the page opened on"), name)
@@ -1571,8 +1577,6 @@ enum L10n {
             }
             return L10n.format(resource, query)
         }
-        static let leaveConfirm = LocalizedStringResource("promote.leave.confirm", defaultValue: "Discard changes", comment: "Promote leave guard: leave and drop the mapping")
-        static let leaveCancel = LocalizedStringResource("promote.leave.cancel", defaultValue: "Keep mapping", comment: "Promote leave guard: stay on the page")
         static func breadcrumb(ref: String) -> String {
             L10n.format(LocalizedStringResource("promote.breadcrumb", defaultValue: "Promote %@", comment: "Toolbar breadcrumb for the Promote place; argument is the subject ref"), ref)
         }
@@ -9163,6 +9167,12 @@ enum L10n {
                 comment: "Subtitle of the Copy source type sheet; argument is the original type's label"
             ), label)
         }
+
+        static let unsavedChanges = LocalizedStringResource(
+            "sourceTypes.unsaved.changes",
+            defaultValue: "the changes to this Source type",
+            comment: "Names the unsaved edits of a Source type's page, mid-sentence, in the Discard changes confirm"
+        )
 
         static func copyMadeKeptEditing(_ label: String) -> String {
             L10n.format(LocalizedStringResource(

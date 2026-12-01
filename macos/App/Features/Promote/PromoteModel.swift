@@ -77,15 +77,11 @@ extension WorkspaceLocation {
 @MainActor
 @Observable
 final class PromoteModel {
-    struct PendingLeave: Identifiable, Equatable {
-        let navigation: PendingNavigation
-        var id: String { String(describing: navigation) }
-    }
-
     let entry: PromoteEntry
     let session: WorkspaceSession
     let store: any GenealogyStore
     let userID: String
+    /// Set by `PromoteView` while the page is on screen.
     weak var navigation: WorkspaceNavigation?
 
     private(set) var flow: PromoteFlow
@@ -123,8 +119,6 @@ final class PromoteModel {
         )
     }
 
-    var hasUnsavedWork: Bool { flow.manual }
-    var pendingLeave: PendingLeave? { flow.pendingLeave.map(PendingLeave.init(navigation:)) }
     var isSaving: Bool { flow.saving }
     var canFinish: Bool { !flow.saving && !isProposing && loadError == nil && flow.targetsChosen }
 
@@ -322,15 +316,31 @@ final class PromoteModel {
         Task { await promote() }
     }
 
+    /// Cancel: back to the Evidence graph. The window's leave check asks first when decisions
+    /// would be lost.
     func leave() {
         closeRecordSearch()
-        let pending = flow.pendingLeave
-        flow.cancelLeave()
-        navigation?.resumeHeldNavigation()
-        if pending == nil { navigation?.go(to: entry.graphLocation) }
+        navigation?.go(to: entry.graphLocation)
     }
 
-    func keepPromoting() { flow.cancelLeave() }
+    /// The page's entry on the window's list of unsaved work: the decisions made by hand, until
+    /// Done saves them. A decision whose row left the proposal is nothing to lose.
+    var unsavedEntry: PVUnsavedAsked {
+        PVUnsavedAsked(
+            state: { [weak self] in
+                guard let self else { return nil }
+                if isSaving { return .saving }
+                return flow.manual && decidedCount > 0 ? .dirty : nil
+            },
+            label: { [weak self] in
+                L10n.Promote.unsavedDecisions(count: self?.decidedCount ?? 0)
+            },
+            discard: { [weak self] in self?.flow.manual = false },
+            show: {}
+        )
+    }
+
+    private var decidedCount: Int { flow.rows.filter(\.decided).count }
 
     /// The page row a connected Subject is, or nil when it is not on the page.
     func neighbor(_ subjectID: String) -> PromoteFlow.Row? {
@@ -440,12 +450,6 @@ final class PromoteModel {
     private func warmSourceKeys() async {
         let _: [CatalogSource]? = await session.readyValue(sourcesKey)
         let _: [CatalogSourceType]? = await session.readyValue(session.sourceTypesKey)
-    }
-}
-
-extension PromoteModel: WorkspaceLeaveGuard {
-    func shouldHoldNavigation(_ pending: PendingNavigation) -> Bool {
-        flow.requestLeave(pending)
     }
 }
 

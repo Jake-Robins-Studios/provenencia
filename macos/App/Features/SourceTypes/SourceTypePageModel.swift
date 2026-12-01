@@ -20,8 +20,6 @@ final class SourceTypePageModel {
     private(set) var saveError: String?
     /// The Copy type sheet, while it is open (`View.sourceTypeCopyDialog`).
     var copying: SourceTypeCopyModel?
-    /// The label of a copy whose move to its page the leave guard is holding; nil otherwise.
-    private var heldCopyLabel: String?
 
     /// The one suggestion write in flight.
     enum SuggestionWrite: Equatable {
@@ -43,9 +41,7 @@ final class SourceTypePageModel {
     var isDeleting: Bool { deleteImpact.isRunning }
     var deleteError: String? { deleteImpact.error }
 
-    /// Set while a leave waits on the discard confirm.
-    var pendingLeave: WorkspaceLeaveAsk?
-    /// The navigation this page guards (`.workspaceLeaveGuard(_:)` sets it).
+    /// The navigation the page moves through (`SourceTypePageView` sets it while it is on screen).
     @ObservationIgnored
     weak var navigation: WorkspaceNavigation?
 
@@ -263,11 +259,19 @@ final class SourceTypePageModel {
     }
 
     /// Opens the page of a copy just made. When unsaved Details hold the move, the copy is not
-    /// lost to the researcher: Keep editing says it was made (`keepEditing()`). A move that goes
-    /// through says nothing, as Add type does.
+    /// lost to the researcher: Keep editing says it was made. A move that goes through says
+    /// nothing, as Add type does.
     func open(copy created: CatalogSourceType) {
-        navigation?.go(to: .sourceTypePage(typeId: created.id, title: created.label))
-        heldCopyLabel = navigation?.heldNavigation == nil ? nil : created.label
+        navigation?.go(
+            to: .sourceTypePage(typeId: created.id, title: created.label),
+            onKeepEditing: { [weak self] in
+                self?.session.toasts.add(
+                    tone: .info,
+                    title: L10n.SourceTypes.copyMadeKeptEditing(created.label),
+                    message: nil
+                )
+            }
+        )
     }
 
     // MARK: Suggested fields
@@ -421,34 +425,19 @@ final class SourceTypePageModel {
     }
 }
 
-extension SourceTypePageModel: WorkspaceLeaveGuard {
-    /// Holds a move away while Details hold unsaved edits, unless a Save is in flight.
-    func shouldHoldNavigation(_: PendingNavigation) -> Bool {
-        guard isDirty, !isSaving else { return false }
-        pendingLeave = WorkspaceLeaveAsk()
-        return true
-    }
-
-    /// Discard: the saved values come back, and the held move runs.
-    func discardAndLeave() {
-        revertEdit()
-        pendingLeave = nil
-        heldCopyLabel = nil
-        navigation?.resumeHeldNavigation()
-    }
-
-    /// Keep editing: the page stays and the held move is dropped. If the held move was to a copy
-    /// just made, a toast says the copy exists.
-    func keepEditing() {
-        pendingLeave = nil
-        if let label = heldCopyLabel {
-            heldCopyLabel = nil
-            session.toasts.add(
-                tone: .info,
-                title: L10n.SourceTypes.copyMadeKeptEditing(label),
-                message: nil
-            )
-        }
-        navigation?.cancelHeldNavigation()
+extension SourceTypePageModel {
+    /// The page's entry on the window's list of unsaved work: the Details and formats draft, while
+    /// it differs from the saved type; a Save in flight is let through.
+    var unsavedEntry: PVUnsavedAsked {
+        PVUnsavedAsked(
+            state: { [weak self] in
+                guard let self else { return nil }
+                if isSaving { return .saving }
+                return isDirty ? .dirty : nil
+            },
+            label: { L10n.string(L10n.SourceTypes.unsavedChanges) },
+            discard: { [weak self] in self?.revertEdit() },
+            show: {}
+        )
     }
 }

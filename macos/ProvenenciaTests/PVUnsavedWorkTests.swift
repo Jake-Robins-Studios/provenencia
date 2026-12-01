@@ -1,0 +1,82 @@
+import AppKit
+import SwiftUI
+import Testing
+@testable import Provenencia
+
+@MainActor
+@Observable
+private final class UnsavedPageShown {
+    var first = true
+    var second = true
+    var secondGone = false
+}
+
+private struct UnsavedPages: View {
+    let shown: UnsavedPageShown
+    let work: PVUnsavedWork?
+
+    var body: some View {
+        VStack {
+            if shown.first {
+                Text(verbatim: "first").pvUnsavedWork(.asksItself(ask: { _ in false }))
+            }
+            if shown.second {
+                Text(verbatim: "second")
+                    .pvUnsavedWork(.asksItself(ask: { _ in true }))
+                    .onDisappear { shown.secondGone = true }
+            }
+        }
+        .environment(\.pvUnsavedWork, work)
+    }
+}
+
+@Suite(.hostedWindows)
+@MainActor
+struct PVUnsavedWorkTests {
+    private func asked() -> PVUnsavedEntry.Kind {
+        .asked(PVUnsavedAsked(state: { .dirty }, label: { "x" }, discard: {}, show: {}))
+    }
+
+    /// T-2 (D-3).
+    @Test func addAndRemoveKeepOrder() {
+        let work = PVUnsavedWork()
+        let a = work.add(asked())
+        let b = work.add(asked())
+        let c = work.add(asked())
+        #expect(work.entries.map(\.id) == [a, b, c])
+
+        work.remove(b)
+        #expect(work.entries.map(\.id) == [a, c])
+
+        work.remove(UUID())
+        #expect(work.entries.map(\.id) == [a, c])
+    }
+
+    @Test func modifierAddsOnAppearAndRemovesItsOwn() async {
+        let work = PVUnsavedWork()
+        let shown = UnsavedPageShown()
+        let (_, host) = hostInBorderlessWindow(
+            UnsavedPages(shown: shown, work: work), windowSize: CGSize(width: 200, height: 100)
+        )
+        host.layoutSubtreeIfNeeded()
+        #expect(work.entries.count == 2)
+        let ids = work.entries.map(\.id)
+
+        shown.second = false
+        _ = await waitUntil(timeout: .seconds(10)) {
+            host.layoutSubtreeIfNeeded()
+            return shown.secondGone && work.entries.count == 1
+        }
+        #expect(shown.secondGone)
+        #expect(work.entries.map(\.id) == [ids[0]])
+    }
+
+    @Test func noListInTheEnvironmentAddsNothing() {
+        let shown = UnsavedPageShown()
+        let (_, host) = hostInBorderlessWindow(
+            UnsavedPages(shown: shown, work: nil), windowSize: CGSize(width: 200, height: 100)
+        )
+        host.layoutSubtreeIfNeeded()
+        #expect(PVUnsavedWork().entries.isEmpty)
+    }
+}

@@ -4,7 +4,7 @@ import Testing
 
 private enum PageBoom: Error { case boom }
 
-@Suite
+@Suite(.tempFolders)
 @MainActor
 struct SourceTypePageModelTests {
     private let projectDir = "/tmp/type-page.provenencia"
@@ -607,7 +607,6 @@ struct SourceTypePageModelTests {
             #expect(left == 1)
             #expect(session.sourceTypesHandle?.value?.map(\.id) == ["t1"])
             #expect(session.toasts.cards.isEmpty)
-            #expect(model.pendingLeave == nil)
             #expect(model.pendingDeleteType == nil)
             // The suggestion join cascades; the field vocabulary row does not.
             #expect(store.fieldsByProject[projectDir]?.map(\.id) == ["f1"])
@@ -616,15 +615,9 @@ struct SourceTypePageModelTests {
 
     // MARK: Leaving
 
-    /// T-9 (AC-4.1 – AC-4.5): leaving asks only while Details are dirty and no Save runs.
+    /// T-9 (AC-1.4, AC-1.5): leaving asks only while Details are dirty and no Save runs.
     @Test func leavingAsksOnlyWhileDirty() async throws {
-        let dir = FileManager.default.temporaryDirectory
-            .appendingPathComponent("type-page-nav-\(UUID().uuidString)", isDirectory: true)
-        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-        let navigation = WorkspaceNavigation()
-        navigation.attachProject(
-            uuid: "00000000-0000-7000-8000-0000000000cc", fileURL: dir.appendingPathComponent("history.json")
-        )
+        let (navigation, _) = try TempFolders.attachedNavigation(uuid: "00000000-0000-7000-8000-0000000000cc")
         navigation.go(to: .sectionRoot(.sourceTypes))
         navigation.go(to: .sourceTypePage(typeId: "t1", title: "Book"))
 
@@ -633,13 +626,12 @@ struct SourceTypePageModelTests {
             typeID: "t1", types: [seededSourceType()], fields: [author]
         )
         model.navigation = navigation
-        navigation.leaveGuard = model
+        navigation.leaveCheck.work.add(.asked(model.unsavedEntry))
 
-        // Clean: not held (AC-4.4).
-        #expect(!model.shouldHoldNavigation(.back))
-        #expect(model.pendingLeave == nil)
+        // Clean: not held.
+        #expect(model.unsavedEntry.state() == nil)
 
-        // A suggestion write keeps a clean draft clean (AC-4.5).
+        // A suggestion write keeps a clean draft clean.
         model.assignPick = "f1"
         await model.assignPickedField()
         #expect(!model.isDirty)
@@ -648,41 +640,35 @@ struct SourceTypePageModelTests {
         navigation.goForward()
         #expect(navigation.currentLocation.typeId == "t1")
 
-        // Dirty: held, place unchanged (AC-4.1); Keep editing keeps the edit (AC-4.3).
+        // Dirty: held, place unchanged; the confirm names the changes; Keep editing keeps the edit.
         model.draft?.description = "Changed"
         navigation.goBack()
-        #expect(model.pendingLeave != nil)
+        #expect(navigation.leaveCheck.ask?.labels == [L10n.string(L10n.SourceTypes.unsavedChanges)])
         #expect(navigation.currentLocation.typeId == "t1")
-        model.keepEditing()
-        #expect(model.pendingLeave == nil)
+        navigation.leaveCheck.keepEditing(showing: true)
+        #expect(navigation.leaveCheck.ask == nil)
         #expect(model.draft?.description == "Changed")
         #expect(navigation.currentLocation.typeId == "t1")
-        #expect(navigation.heldNavigation == nil)
+        #expect(!navigation.leaveCheck.isHolding)
 
-        // Discard: reverted, and Back runs (AC-4.2).
+        // Discard: reverted, and Back runs.
         navigation.goBack()
-        #expect(model.pendingLeave != nil)
-        model.discardAndLeave()
-        #expect(model.pendingLeave == nil)
+        #expect(navigation.leaveCheck.ask != nil)
+        navigation.leaveCheck.discard()
+        #expect(navigation.leaveCheck.ask == nil)
         #expect(model.draft?.description == "A published monograph.")
         #expect(navigation.currentLocation == .sectionRoot(.sourceTypes))
         _ = session
     }
 
     /// A copy whose move to the new page is held says it was made once the researcher keeps
-    /// editing; a move that goes through (not held, or held then Discard) says nothing.
+    /// editing; a move that goes through (not held, or held then Discard) says nothing (AC-1.8).
     @Test func copyMadeWhileMoveHeldIsToastedOnKeepEditing() async throws {
-        let dir = FileManager.default.temporaryDirectory
-            .appendingPathComponent("type-page-copy-\(UUID().uuidString)", isDirectory: true)
-        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-        let navigation = WorkspaceNavigation()
-        navigation.attachProject(
-            uuid: "00000000-0000-7000-8000-0000000000cd", fileURL: dir.appendingPathComponent("history.json")
-        )
+        let (navigation, _) = try TempFolders.attachedNavigation(uuid: "00000000-0000-7000-8000-0000000000cd")
         navigation.go(to: .sourceTypePage(typeId: "t1", title: "Book"))
         let (model, session) = await makePageModel(typeID: "t1", types: [seededSourceType()])
         model.navigation = navigation
-        navigation.leaveGuard = model
+        navigation.leaveCheck.work.add(.asked(model.unsavedEntry))
         let copy = userSourceType(id: "t9", label: "State census")
 
         // Not held: the new page opens and there is no toast.
@@ -696,14 +682,14 @@ struct SourceTypePageModelTests {
         model.open(copy: copy)
         #expect(navigation.currentLocation.typeId == "t1")
         #expect(session.toasts.cards.isEmpty)
-        model.keepEditing()
+        navigation.leaveCheck.keepEditing(showing: true)
         #expect(session.toasts.cards.count == 1)
         #expect(session.toasts.cards.first?.title?.contains("State census") == true)
 
         // Held, then Discard: the move goes through and adds no card.
         let cardsBefore = session.toasts.entries.count
         model.open(copy: copy)
-        model.discardAndLeave()
+        navigation.leaveCheck.discard()
         #expect(navigation.currentLocation.typeId == "t9")
         #expect(session.toasts.entries.count == cardsBefore)
 
@@ -711,29 +697,34 @@ struct SourceTypePageModelTests {
         navigation.go(to: .sourceTypePage(typeId: "t1", title: "Book"))
         model.draft?.description = "Changed again"
         navigation.goBack()
-        model.keepEditing()
+        navigation.leaveCheck.keepEditing(showing: true)
         #expect(session.toasts.entries.count == cardsBefore)
     }
 
-    /// T-9: a move is not held while a Save runs, since the draft is about to be the saved row.
+    /// T-9 (AC-1.7): a move is not held while a Save runs, since the draft is about to be the saved row.
     @Test func aSaveInFlightIsNotHeld() async {
         let store = FakeStore()
         let (model, _) = await makePageModel(typeID: "t1", store: store, types: [seededSourceType()])
+        let check = WorkspaceLeaveCheck()
+        check.work.add(.asked(model.unsavedEntry))
         model.draft?.label = "Changed"
-        #expect(model.shouldHoldNavigation(.back))
-        model.pendingLeave = nil
+        #expect(model.unsavedEntry.state() == .dirty)
+        #expect(check.hold(.back, step: {}, onKeepEditing: nil))
+        check.keepEditing(showing: true)
 
         store.updateSourceTypeHold.isOn = true
         let save = Task { await model.submit() }
         await store.updateSourceTypeHold.untilSuspended(1)
         #expect(model.isSaving)
-        #expect(!model.shouldHoldNavigation(.back))
-        #expect(model.pendingLeave == nil)
+        #expect(model.unsavedEntry.state() == .saving)
+        #expect(!check.hold(.back, step: {}, onKeepEditing: nil))
+        #expect(check.ask == nil)
 
         store.updateSourceTypeHold.release()
         await save.value
         #expect(!model.isSaving)
-        #expect(!model.shouldHoldNavigation(.back))
+        #expect(model.unsavedEntry.state() == nil)
+        #expect(!check.hold(.back, step: {}, onKeepEditing: nil))
     }
 
     // MARK: One Save, Details and formats (T-10)

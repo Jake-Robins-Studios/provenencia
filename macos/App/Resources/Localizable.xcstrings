@@ -477,6 +477,18 @@
         }
       }
     },
+    "designSystem.discard.namedMessage": {
+      "comment": "Body of the Discard changes confirm when the window leaves work unsaved; the argument names what is lost, such as 3 Promote decisions",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This discards %@."
+          }
+        }
+      }
+    },
     "designSystem.formDialog.discardMessage": {
       "comment": "Body of the confirm shown when a form sheet with unsaved edits is about to drop them (outside click, Escape, a row that navigates)",
       "extractionState": "manual",
@@ -17238,30 +17250,6 @@
         }
       }
     },
-    "promote.leave.confirm": {
-      "comment": "Promote leave guard: leave and drop the mapping",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Discard changes"
-          }
-        }
-      }
-    },
-    "promote.leave.cancel": {
-      "comment": "Promote leave guard: stay on the page",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Keep mapping"
-          }
-        }
-      }
-    },
     "promote.breadcrumb": {
       "comment": "Toolbar breadcrumb for the Promote place; argument is the subject ref",
       "extractionState": "manual",
@@ -20797,35 +20785,33 @@
         }
       }
     },
-    "promote.leave.pageTitle": {
-      "comment": "Leave guard title when the Promote page has manual changes",
+    "promote.unsaved.decisions": {
+      "comment": "Names the Promote decisions a leave would discard, mid-sentence; argument is how many rows were decided",
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Discard your changes to this mapping?"
-          }
-        }
-      }
-    },
-    "promote.leave.pageMessage": {
-      "comment": "Leave guard body; argument is how many rows changed",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "variations": {
-            "plural": {
-              "one": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "You chose a target on %lld row. Nothing has been promoted; opening Promote again proposes the graph afresh."
-                }
-              },
-              "other": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "You chose targets on %lld rows. Nothing has been promoted; opening Promote again proposes the graph afresh."
+            "value": "%#@decisions@"
+          },
+          "substitutions": {
+            "decisions": {
+              "argNum": 1,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg Promote decision"
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg Promote decisions"
+                    }
+                  }
                 }
               }
             }
@@ -24031,6 +24017,18 @@
           "stringUnit": {
             "state": "translated",
             "value": "Copied as “%@”."
+          }
+        }
+      }
+    },
+    "sourceTypes.unsaved.changes": {
+      "comment": "Names the unsaved edits of a Source type's page, mid-sentence, in the Discard changes confirm",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "the changes to this Source type"
           }
         }
       }

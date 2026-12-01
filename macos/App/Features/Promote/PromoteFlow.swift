@@ -211,7 +211,6 @@ struct PromoteFlow: Equatable, Sendable {
     var saving = false
     var staleNote: String?
     var manual = false
-    var pendingLeave: PendingNavigation?
 
     var visibleRows: [Row] {
         guard mappedRest else { return rows.filter { $0.subjectID == entryID } }
@@ -431,14 +430,6 @@ struct PromoteFlow: Equatable, Sendable {
     private var promotedRows: [Row] {
         scope.filter { !$0.anchor && $0.target != .unset }
     }
-
-    mutating func requestLeave(_ pending: PendingNavigation) -> Bool {
-        guard manual, !saving else { return false }
-        pendingLeave = pending
-        return true
-    }
-
-    mutating func cancelLeave() { pendingLeave = nil }
 
     /// Rows that would land on one handle, or that the proposal says may be
     /// the same entity, name each other.
