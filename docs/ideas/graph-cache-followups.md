@@ -21,3 +21,7 @@ A `part_of` connect reads every filed link of the term (`filedLinks`): 2.97 ms a
 ## A two-term bridge may miss a loaded filed-link set
 
 A two-term bridge filed mid-Done can be missing from an already-loaded filed-link set for its other term (not reproduced). (S14-22 ship log)
+
+## The graph index's read-only rule misses progress
+
+`evidencegraphs.GraphIndex`'s doc says a reader treats it and its graphs' `ArtifactIDs` as read-only, but `Progress` and `AllProgress` (`index.go`) hand out held `Progress` values whose `GraphID` slice the rule does not name. Extend the doc sentence to cover them, as `Graph`, `OfSource` and `All` rely on it.

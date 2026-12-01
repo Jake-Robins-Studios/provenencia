@@ -144,6 +144,9 @@ lens ([`review-pr`](../SKILL.md) "Close the loop").
 - **A separator in the value.** A name that contained the key's own
   delimiters keyed the same as a different name; the compare then indexed one
   side's list with the other's length and panicked.
+- **Few queries is not little work.** The Family read ran few queries, but each
+  relative's walk re-read the person's whole link list: children × links. Count
+  a per-item step that walks a shared node's list as items × that list.
 
 ## Good finding shape
 

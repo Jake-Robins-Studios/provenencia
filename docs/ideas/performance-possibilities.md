@@ -9,3 +9,7 @@ The "Preview with" picker in a Source type's formats editor (`SourceTypeFormatsS
 The list is only the Sources of one type (`SourceTypeFormatsModel.previewSources`, from the cached `.sourcesOfType` derived value), so it is usually short; the cost shows only when one type holds thousands of Sources.
 
 Fix shape: the one S15-25 used for the Move dialog's target picker (PRF-1). Build the options once per list change through `session.derived`, with `.sourcesOfType(typeID:)` as its input, and have `body` read the cached array. (S15-25 review PRF-1, 2026-11-22)
+
+## A depiction's Citation locator is parsed per Observation
+
+`depictionvalues.FromJoin` calls `depictionvalue.Readable`, which validates the Citation's locator JSON once for every depiction Observation (locator bytes × depictions), from `graphfill`, `observations`, `autoreconciler` and `api/ffi/handlers/source_read.go`. `graphfill/load.go` already parses each Citation's locator once (`locator.ArtifactPage`, the `citationWords` cache); the depiction read can take its region from there.

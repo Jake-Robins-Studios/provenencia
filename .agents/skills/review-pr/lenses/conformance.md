@@ -176,6 +176,20 @@ lens ([`review-pr`](../SKILL.md) "Close the loop").
 - **A table nobody read.** A rule took its direction from a third-party list
   and was reviewed from its examples; run over the whole list it reversed
   hundreds of entries.
+- **A Debug-only type in the Release build.** `FakeStore` and the preview
+  fixtures are declared under `#if DEBUG`; a `#Preview` or fixture that names
+  one outside a guard compiles in Debug, so the gate passes, and breaks the
+  Release build (#1003). `scripts/check-patterns.py` rule
+  `swift-debug-only-in-release` checks it.
+- **An empty with two meanings.** A lifeline marker's empty "beside" meant both
+  "nothing is dated" and "every dated row is a burial", and Swift read both as
+  the first, so a death went after the burial. List each reason a returned empty
+  can be empty, and check the consumer's fallback for each.
+- **A value that grew, a key that did not follow.** The detail page's records
+  gained Source titles and Citation labels while its key still followed only its
+  own handle, so a Source rename never reached Vitals. For each field a PR adds
+  to a cached value, name the write that changes it and check that its effects
+  reach the key.
 
 ## Good finding shape
 
@@ -185,8 +199,3 @@ The shape to copy. Names in the example are illustrative.
 `evidencegraphs.ListProgress` counts a primary as filed when *any* claim
 is accepted, not when every primary has one. Failing test:
 `TestEvidenceStatus/one_of_two_primaries_filed` → want In progress, got Filed."
-- **A Debug-only type in the Release build.** `FakeStore` and the preview
-  fixtures are declared under `#if DEBUG`; a `#Preview` or fixture that names
-  one outside a guard compiles in Debug, so the gate passes, and breaks the
-  Release build (#1003). `scripts/check-patterns.py` rule
-  `swift-debug-only-in-release` checks it.

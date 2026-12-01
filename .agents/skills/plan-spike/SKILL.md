@@ -222,7 +222,7 @@ IDs:
   drop the `Q` (`S17-01Q` becomes `S17-01`) everywhere the map names it; when
   `plan-pr` turns a planned row quick, add one.
 - Briefs are `S{N}-D{n}`, the same way.
-- `S{N}-99` is spike close (dogfood pass, `archive-docs`).
+- `S{N}-99` is spike close (ship-log follow-ups triaged, `archive-docs`). It runs no bar pass: each PR's manual check made its slice's Check true ([`plan-pr`](../plan-pr/SKILL.md)), so a merged PR is checked (user, 2026-11-30).
 
 ## 5. Sequence
 

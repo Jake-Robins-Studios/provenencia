@@ -310,7 +310,7 @@ the rule; do not restate it.
 - A PR scoped to one layer that leaves a multi-write user action or a domain rule in the client: S12-13 saved a card's graph links as several transactions with a Swift copy of the engine's last-link rule — Q3, [`plan-spike`](../../plan-spike/SKILL.md) "No client-side copy of an engine rule".
 - FakeStore re-implementing an engine rule (order, membership, effects, refusals) — `.cursor/rules/swift-tests.mdc`.
 - A Source-keyed field kept beside its graph-keyed replacement (S12-10's citation effects, S12-14's progress Source id) against the spike's "replace, not beside" rule — Q14.
-- One more entry in hand-kept parallel lists (eight for a cache key, four switches for a search kind): the registry is due before the next entry — Q2.
+- One more entry in hand-kept parallel lists (eight for a cache key, four switches for a search kind): the registry is due before the next entry; seven `ConclusionPageSection` switches and three ways to find the open section ([`add-workspace-place`](../../add-workspace-place/SKILL.md), [`add-workspace-location`](../../add-workspace-location/SKILL.md) `openPageSection`) — Q2.
 - An audited write that returns no effects, with a hand-written mutation in Swift beside the effects path — Q14.
 - A preflight and its write that each derive the same rule, or a second "stage, then write" beside `ingest.Staged` (`withStaged` in `api/ffi/handlers/catalog.go`) — Q14.
 - A step that moves an interface into a package that already imports the caller's package (`core/database` imports `effects`) — Q3; check the import graph.
