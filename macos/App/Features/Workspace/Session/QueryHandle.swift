@@ -165,16 +165,16 @@ final class QueryHandle<Value> {
 
     /// Changes the cached value where it sits. The handle lets go of its reference first, so the
     /// local is the only one and `change` can mutate without copying a large value. Returns what
-    /// `change` returned; only `true` counts as a replace (status, error and `revision`) and tells
-    /// observers of `value`, and `false` puts the value back as it was, unobserved. No reader runs
-    /// between: this is one main-actor turn.
+    /// `change` returned; only `true` bumps `revision` and tells observers of `value`, and `false`
+    /// puts the value back as it was, unobserved. `status` and `error` stay: only a whole value
+    /// clears a failed reload. No reader runs between: this is one main-actor turn.
     func modifyValue(_ change: (inout Value) -> Bool) -> Bool {
         guard var value = storedValue else { return false }
         storedValue = nil
         let changed = change(&value)
         if changed {
             withMutation(keyPath: \.value) { storedValue = value }
-            markReplaced()
+            revision += 1
         } else {
             storedValue = value
         }
@@ -188,6 +188,7 @@ final class QueryHandle<Value> {
         revision += 1
     }
 
+    /// A failed load. Behind a kept value the key is marked stale, so the reload stays owed.
     func applyFailure(_ error: Error, clearValue: Bool) {
         self.error = error
         status = .error
@@ -196,6 +197,8 @@ final class QueryHandle<Value> {
         if clearValue {
             value = nil
             revision += 1
+        } else {
+            markStale()
         }
     }
 
