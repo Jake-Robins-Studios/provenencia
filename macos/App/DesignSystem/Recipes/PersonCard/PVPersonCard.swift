@@ -154,7 +154,8 @@ private enum PVPersonCardPreviewData {
     static func place(_ name: String) -> CatalogChainedPlace {
         CatalogChainedPlace(
             entity: CatalogCanonicalEntity(id: "pl-\(name)", ref: "PLC-\(name)", subjectTypeID: "t", label: ""),
-            names: [name]
+            names: [name],
+            titleSource: .name
         )
     }
 
@@ -163,6 +164,7 @@ private enum PVPersonCardPreviewData {
             entity: CatalogCanonicalEntity(id: "anna", ref: "PER-7KD45", subjectTypeID: "t", label: ""),
             name: CatalogNameValue(form: "Anna Weber"),
             nameValueCount: 1,
+            titleSource: .name,
             birth: CatalogLifeFacts(
                 date: CatalogDateValueInput(kind: "point", startYear: 1790, startMonth: 5, startDay: 3),
                 dateCount: 1,

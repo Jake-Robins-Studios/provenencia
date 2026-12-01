@@ -153,7 +153,7 @@ struct ProvenanceSheetTests {
     ) -> CatalogOwnerField {
         CatalogOwnerField(
             entity: CatalogCanonicalEntity(id: link, ref: "LOC-\(link)", subjectTypeID: "t", label: ""),
-            event: nil, place: CatalogChainedPlace(entity: place, names: [name]),
+            event: nil, place: CatalogChainedPlace(entity: place, names: [name], titleSource: .name),
             field: D.field(
                 "single", key: "place", label: "place", valueType: "subject",
                 [D.value(1, "kept", pooledSupport: pooledSupport, .text(name))],

@@ -65,7 +65,8 @@ enum PersonTimelinePreviewData {
 
     static let bremen = CatalogChainedPlace(
         entity: CatalogCanonicalEntity(id: "pl-bremen", ref: "PLC-BREMEN", subjectTypeID: "t", label: ""),
-        names: ["Bremen"]
+        names: ["Bremen"],
+        titleSource: .name
     )
 
     /// Born 3 May 1790 at Bremen, died 1851.
@@ -73,7 +74,8 @@ enum PersonTimelinePreviewData {
         var summary = CatalogPersonSummary(
             entity: CatalogCanonicalEntity(id: "anna", ref: "PER-ANNA", subjectTypeID: "t", label: ""),
             name: CatalogNameValue(form: "Anna Weber"),
-            nameValueCount: 1
+            nameValueCount: 1,
+            titleSource: .name
         )
         summary.birth = CatalogLifeFacts(
             date: CatalogDateValueInput(kind: "point", startYear: 1790, startMonth: 5, startDay: 3),
@@ -138,13 +140,15 @@ enum PersonTimelinePreviewData {
             entity: CatalogCanonicalEntity(id: id, ref: "EVT-\(id.uppercased())", subjectTypeID: "t", label: ""),
             eventTypeKey: type,
             eventTypeOrigin: CatalogOrigin.provenencia,
-            title: title
+            title: title,
+            titleSource: title.rule == .ref ? .ref : title.rule == .label ? .label : .name
         )
         if let dating { summary.dating = dating }
         if let place {
             summary.places = [CatalogChainedPlace(
                 entity: CatalogCanonicalEntity(id: "pl-\(place)", ref: "PLC-\(place)", subjectTypeID: "t", label: ""),
-                names: [place]
+                names: [place],
+                titleSource: .name
             )]
         }
         if picture { summary.pictureImageRelPath = "objects/\(id).jpg" }

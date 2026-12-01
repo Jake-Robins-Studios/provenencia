@@ -24,7 +24,7 @@ struct CatalogSearchModelTests {
         ])
         let summary = CatalogPersonSummary(
             entity: CatalogCanonicalEntity(id: "e1", ref: "PER-1", subjectTypeID: "t", label: ""),
-            name: name, nameValueCount: 1
+            name: name, nameValueCount: 1, titleSource: .name
         )
         let hit = CatalogSearchHit.fixture(
             kind: "person", id: "e1", ref: "PER-1", title: "John Henry Smith", subtitle: "", matchReason: "title",
