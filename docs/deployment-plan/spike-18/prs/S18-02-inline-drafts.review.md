@@ -1,8 +1,8 @@
 # Review — S18-02 An inline edit keeps its draft through a reload
 
-**Verdict:** pending round 2.
-**Rounds:** 1 so far. **Reviewers:** maintainability (opus), executability (sonnet), fresh context.
-**Cost:** 4,994 words at round 1, 5,384 after the answers (+8%). The new text is the failure rule (X-2), the note-edit rule (X-3), the type and credibility view wiring (X-4, X-5) and two ACs.
+**Verdict:** Ready. Round 2 raised one blocker (M-9), fixed in the kit type; no blocker is open and nothing is with the user.
+**Rounds:** 2. **Reviewers:** maintainability (opus), executability (sonnet), fresh context.
+**Cost:** 4,994 words at round 1, 5,486 at the verdict (+10%), within the warning line. The new text is the failure rule (X-2), the note-edit rule (X-3), the type and credibility view wiring (X-4, X-5) and two ACs.
 
 ## To user
 
@@ -60,3 +60,12 @@ Decisions no source dictated, so the user can veto them.
 | X-14 | major | The identity helper cannot tell success from a gone Source | Fixed — §6 Failure: the helper returns `Outcome`, with the one empty-title check |
 | X-15 | minor | Credibility `isSaving`; a clean open draft that goes stale | Fixed — `isSaving` is `draft.isSaving` (Deletes); Edges "Clean open draft" accepts the edge |
 | X-16 | minor | `isDashedUnset` is a static; check 4 at Wide | Fixed — table wording; manual check 6 |
+
+### Maintainability
+
+Round-1 answers M-1 to M-8 checked and hold.
+
+| ID | Severity | Finding | Answer |
+| --- | --- | --- | --- |
+| M-9 | blocker | `editingNoteID` read `edit.value`, so a note keystroke re-evaluated the whole notes list, against §6 Scale | Fixed — `PVInlineDraft.opened`, written only by `begin` and `close`; `isOpen` and `saved` read it; `editingNoteID` is `edit.opened?.id`; T-1 `openedIsStableWhileTyping` |
+| — | minor | The credibility `saved` captured `self` through `savedKey` / `savedArgument` | Fixed — reads `context.workspace?.credibility` |
