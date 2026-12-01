@@ -1,7 +1,7 @@
 # Review — S17-16 Engine-owned title rule
 
-**Verdict:** pending round 2
-**Rounds:** 1 of 2 so far. **Reviewers:** maintainability (opus), executability (sonnet)
+**Verdict:** Fits with changes — Ready with changes; every finding answered, no blocker open
+**Rounds:** 2. **Reviewers:** maintainability (opus), executability (sonnet)
 
 ## To user
 
@@ -65,7 +65,7 @@
 **Answer:** Fixed. D-7 moves `ConclusionSummaryDisplay` to Platform and adds the drawing there. There is no new type.
 
 ### M-5 · major · Label trims in several places
-**Answer:** Fixed. In D-2, `conclusiontitle.Label` is the one normalizer: `InsertTx` calls it, the S17-14 working rule points at it, and Swift draws the label untrimmed. `deleteimpact` reads `Choose`.
+**Answer:** Fixed. In D-2, `conclusiontitle.Label` is the one normalizer: `InsertTx` calls it, the S17-14 working rule points at it, and Swift draws the label untrimmed. Round 2 completed the fix (see M-5 below).
 
 ### M-6 · minor · `PlaceTitleParts` passes through
 **Answer:** Fixed. Deletes removes it.
@@ -82,11 +82,33 @@
 ### M-10, M-11, M-12 · nits
 **Answer:** All three taken. `kindFact` is unexported, `titleSourceWire` sits beside `eventTitleRules`, and the proto comment says the Event source is derived.
 
+## Round 2
+
+### X-1 · blocker · The Unpromote own-handle confirm never reaches `cascadeLines`
+**Answer:** Fixed. In D-15, `PVDeleteImpactCopy.handleName(_:orders:)` words one handle for both `cascadeLines` and `confirmMessageDeletes`. `UnpromoteConfirmItem` stores `orders`. Strings and T-11 cover it. The leave toast stays ref-only (an Out row).
+
+### X-2 · major · `matchText` truth table for Events
+**Answer:** Fixed. D-5 says the label is the title only when the source is `label` and the matcher's title is empty; otherwise a non-blank, distinct label is secondary. T-4 adds a labelled Event.
+
+### X-3 · major · T-6 and T-7 fixtures per kind
+**Answer:** Fixed. T-6 composes one handle per kind through the catalog and fails when a built kind has no case.
+
+### X-4 · minor · `PrimaryKind` for non-primary types and missing rows
+**Answer:** Fixed. D-13 says it is `""` unless `IsPrimaryType`, and `""` on `ErrNoRows`.
+
+### X-5 · minor · `EvidenceGraphRows.inputs` shape
+**Answer:** Fixed. D-12 makes it a computed property.
+
+### M-5 · major · `Label` is not yet the one normalizer
+**Answer:** Fixed. `conclusiontitle` is a leaf. `eventtitle.Rule.TitleSource()` replaces `OfEvent`. `eventtitle.Choose`, `matchText` and the delete-impact handle row all use `conclusiontitle.Label`. `titleOrRef` stays for vocabulary rows (D-2, D-5, D-13, Go core, Deletes).
+
 ## Cost
 
-Plan: 4,621 words at round 1, 5,079 after the answers (+9.9%). The added words come from the cascade copy and the graph-key refresh the reviewers found.
+Plan: 4,621 words at round 1, 5,276 at the verdict (+14%). That is over the 10% growth guideline, for the user to accept or ask for a trim. The added words come from the reviewers' finds: the cascade and Unpromote copy, the graph-key refresh, and the single label normalizer.
 
 | Round | Reviewer | Model | Tokens |
 | --- | --- | --- | --- |
 | 1 | maintainability | opus | 148k |
 | 1 | executability | sonnet | 71k |
+| 2 | maintainability | opus | 136k |
+| 2 | executability | sonnet | 63k |

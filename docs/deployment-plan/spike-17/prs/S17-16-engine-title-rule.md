@@ -1,6 +1,6 @@
 # S17-16 — Engine-owned title rule
 
-**Status:** Draft
+**Status:** Planned
 **Spike / slice:** Spike 17 · Slice 1 — Kinds as data
 **Map row:** [`../deployment-plan.md`](../deployment-plan.md#pr-map)
 **Brief:** — (no chrome change: every title slot keeps its component and styling; three slots that showed less than the rule now show the title the lists show, user 2026-12-01)
@@ -13,7 +13,7 @@
 **Rules that bind:** `.cursor/rules/go-tests.mdc`, `.cursor/rules/macos-client.mdc`, `.cursor/rules/swift-tests.mdc` (bent once, §5)
 **Context:** working rules "Organization is a fourth primary kind, and kinds are data" and "The engine owns the title rule" ([map](../deployment-plan.md#kinds-and-vocabulary)); [`working-labels.md` § One rule](../working-labels.md#one-rule-not-one-per-kind); [`macos-client-patterns.md`](../../../macos-client-patterns.md) ("Go returns structures; Swift makes text"); [`conclusion-layer-data-model.md`](../../../conclusion-layer-data-model.md) §6 (the label)
 **Planned:** 2026-12-01 against `main` @ `6eafdc8`
-**Review:** [`S17-16-engine-title-rule.review.md`](S17-16-engine-title-rule.review.md) — round 2 pending
+**Review:** [`S17-16-engine-title-rule.review.md`](S17-16-engine-title-rule.review.md) — Fits with changes / Ready with changes, answered; 2 rounds
 
 ### Implementer — read this first
 
@@ -117,10 +117,10 @@ The engine decides what titles a Conclusion handle: its recorded name, else its 
 | ID | Decision | Why | Rejected |
 | --- | --- | --- | --- |
 | D-1 | `vocabkey`'s declared kind table holds each kind's title Property (Codebase fit). Event's is `event_name`, the matrix's first row, as the new constant `PropertyEventName`. | Working rule: plain kind facts join the declared list | A second map beside `PrimaryKinds` — two lists to keep in step |
-| D-2 | The rule is the pure package `core/conclusiontitle` (Codebase fit). `Label` is the one label normalizer: `InsertTx` calls it instead of `strings.TrimSpace`, and S17-14's `SetLabel` will. `OfEvent` maps the matrix rows `label` → label, `ref` → ref, the rest → name. | One owner every reader and the write import | `vocabkey` — keys only; `conclusionsummaries` — search would import a composer |
-| D-3 | `TitleSource()` is computed from the row, not stored. Person: named when `Name != nil`. Place and `ChainedPlace`: a non-blank `Names` entry. Event: `OfEvent(Title.Rule)`. | A stored field would need cache invalidation; the inputs are on the row | A field filled at compose — a label write would have to reach it |
+| D-2 | The rule is the pure package `core/conclusiontitle` (Codebase fit). `conclusiontitle` imports nothing. `Label` is the one label normalizer: `InsertTx`, `eventtitle.Choose`, `matchText` and `projectCanonicalEntity` call it instead of `strings.TrimSpace` or the raw label, and S17-14's `SetLabel` will. `eventtitle.Rule.TitleSource()` maps `label` → label, `ref` → ref, the rest → name. | One owner every reader and the write import; `eventtitle` depends on it, not the reverse | `vocabkey` — keys only; `conclusionsummaries` — search would import a composer |
+| D-3 | `TitleSource()` is computed from the row, not stored. Person: named when `Name != nil`. Place and `ChainedPlace`: a non-blank `Names` entry. Event: `Title.Rule.TitleSource()`. | A stored field would need cache invalidation; the inputs are on the row | A field filled at compose — a label write would have to reach it |
 | D-4 | A stored NameValue always has text: `namevalue.Validate` refuses an empty `Form`, and `NameValueDisplay` falls back to the form. So `Name != nil` is "named". | Engine and Swift agree with no new helper | A `namevalue` text check — no case needs it |
-| D-5 | `placeTitle` reads `TitleSource()`. `personSortKey` uses `conclusiontitle.Label`. In `searchindex`, each `matcherByKind` entry also returns its row's `TitleSource()` (`conclusiontitle.Choose(false, h.label)` when the summary is missing); `matchText` makes the label the title when that source is `label` and the matcher's title is empty; otherwise a non-blank, distinct label is secondary, as today. (A labelled Event's matcher already returns the label.) | One rule; order and hits unchanged (AC-2.2, AC-2.3) | Re-reading `summaries` in `matchText` — a second lookup per handle |
+| D-5 | `placeTitle` reads `TitleSource()`. `personSortKey` uses `conclusiontitle.Label`. In `searchindex`, each `matcherByKind` entry also returns its row's `TitleSource()` (`conclusiontitle.Choose(false, h.label)` when the summary is missing); `matchText` makes `conclusiontitle.Label(h.label)` the title when that source is `label` and the matcher's title is empty; otherwise a non-blank, distinct label is secondary, as today. (A labelled Event's matcher already returns the label.) | One rule; order and hits unchanged (AC-2.2, AC-2.3) | Re-reading `summaries` in `matchText` — a second lookup per handle |
 | D-6 | Swift decodes `UNSPECIFIED` as `.ref`. The wire map is a table with a guard, as `eventTitleRules` is. `EventSummary.title_source`'s proto comment says it is derived from `title.rule`. | An unset field shows the ref, never a guessed name | A string on the wire — no exhaustive Swift switch |
 | D-7 | `ConclusionSummaryDisplay` moves to `macos/App/Platform/` and becomes the one Swift drawing of a title source (Codebase fit): `.name` draws the kind's name, the ref if there is none; `.label` and `.ref` draw what was sent, untrimmed. Person, Place and Event displays call it. | Recipes read Platform; one type for S17-09's organization case | A new `ConclusionTitleDisplay` — two kind switches |
 | D-8 | With no summary sent, the title is `ConclusionSummaryDisplay.unsummarized(entity)`: the label, else the ref. It replaces `EventTitleDisplay.untitled` and is the only Swift fallback. | With no name sent, label and ref are all there is | The ref alone — a labelled handle would flicker to its ref |
@@ -128,7 +128,7 @@ The engine decides what titles a Conclusion handle: its recorded name, else its 
 | D-10 | `SubjectMembership` carries the handle's summary; `name` (5) is reserved. `ListSubjectMemberships` reads summaries as `promote_align.go` does. | The search-hit precedent | A title source beside the name — places and events still have no name |
 | D-11 | The card footer draws the membership's title when its source is `name` (plain) or `label` (italic), else the open-page copy in italic, as today. Promote's anchor title is the membership summary's title text, natural order; with no summary, the ref. | AC-3.1, AC-3.2 (user, 2026-12-01) | — |
 | D-12 | The `evidenceGraph` key follows its member handles: `EvidenceGraphRows` reports its memberships' entity ids as `inputs.handles` (a computed property), and the key adds `followsInputs`' `.touchedHandles` refresh. | `catalog-caches.md`: every cache names its signal; S17-14 makes labels editable | Reloading every graph on any handle write |
-| D-13 | `projectListed` calls `projectCanonicalEntity` itself for `KindCanonicalEntity`, which returns the type key as a fourth value into `Listed.PrimaryKind` when `vocabkey.IsPrimaryType`, else `""` (`""` on `ErrNoRows` too); `projectKind`'s arm drops it. The row's `title` stays `titleOrRef`. | `projectKind` keeps one signature for its other arms and `pragma_test.go` | A second query in `projectListed` |
+| D-13 | `projectListed` calls `projectCanonicalEntity` itself for `KindCanonicalEntity`, which returns the type key as a fourth value into `Listed.PrimaryKind` when `vocabkey.IsPrimaryType`, else `""` (`""` on `ErrNoRows` too); `projectKind`'s arm drops it. The row's `title` is `conclusiontitle.Label(label)` when `Choose(false, label)` is `label`, else the ref; `titleOrRef` stays for vocabulary rows. | `projectKind` keeps one signature for its other arms and `pragma_test.go` | A second query in `projectListed` |
 | D-14 | The handlers read summaries inside their existing `withProjectCatalog` callback with `listedSummaries(c, groups...)` and pass them to `reportToProto(r, s)`, `groupsToProto(gs, s)`, `groupToProto(g, s)`. A listed row with `PrimaryKind` set and a summary in `s` gets it; any other row gets none. `Want.Add` already ignores a kind with no reader. | One read for both impact handlers | Composing inside `deleteimpact` — it would import the composer |
 | D-15 | A handle cascade line names each handle with `titledHandle(title:ref:)` when its source is `name` or `label`, else its ref. `cascadeLines`, `confirmCopy` and `DeleteImpactFlow.ask` take `orders:` defaulting to `NameFormatOrders()`, carried on `PVDeleteImpactRequest`; only `EvidenceGraphModel`'s Subject delete passes `session.nameFormat`. `PVDeleteImpactCopy.handleName(_:orders:)` *(new)* words one listed handle; `cascadeLines` and `UnpromoteConfirmItem.message`'s own-handle branch (`confirmMessageDeletes(kind:ref:)`) both use it. `UnpromoteConfirmItem` stores `orders`, set from `session.nameFormat` where `UnpromoteFlow` builds it. | Only those two list handles (user, 2026-12-01) | Orders through all six `ask` callers |
 | D-16 | `FakeStore.personSummaries()` sets `titleSource` with one private helper (name, else label, else ref). Tests that build summaries directly set it as data. | Tests need composed person summaries until S18-38 (user, 2026-12-01) | Seeding every fake summary now — S18-38's work |
@@ -142,7 +142,7 @@ The engine decides what titles a Conclusion handle: its recorded name, else its 
 | New *(this PR adds)* | Kind | Closest existing | Why not reuse or extend it |
 | --- | --- | --- | --- |
 | `vocabkey`: `kindFact` *(new, unexported)* `{kind string; titleProperty PropertyKey}`, `kindFacts` *(new table)*; `TitleProperty(kind string) (PropertyKey, bool)` *(new)*; `PropertyEventName` *(new const)* | type, table, func | `PrimaryKinds` literal | `PrimaryKinds()` now reads the table |
-| `core/conclusiontitle` *(new)*: `Source` (`SourceName`, `SourceLabel`, `SourceRef`), `Sources()`, `Choose(named bool, label string) Source`, `Label(label string) string`, `OfEvent(r eventtitle.Rule) Source` | package | `eventtitle` | The matrix is Event-only; this is the rule every kind shares |
+| `core/conclusiontitle` *(new, a leaf)*: `Source` (`SourceName`, `SourceLabel`, `SourceRef`), `Sources()`, `Choose(named bool, label string) Source`, `Label(label string) string`; `eventtitle.Rule.TitleSource() conclusiontitle.Source` *(new)* | package, method | `eventtitle` | The matrix is Event-only; this is the rule every kind shares |
 | `Row.TitleSource()` on the three summary types; `ChainedPlace.TitleSource()` *(new)* | method | `Row.LeadPicture` | Same interface |
 | `deleteimpact.Listed.PrimaryKind` *(new field)* | field | `Listed.Location.Section` | A section is not a kind; the summary read takes one |
 | `handlers.titleSourceWire` *(new)*, beside `eventTitleRules` in `event_titles.go`; `listedSummaries(c *database.Catalog, groups ...[]deleteimpact.Group) (conclusionsummaries.Summaries, error)` *(new)* | table, func | `eventTitleRules`; `promote_align.go`'s `Want` loop | — |
@@ -156,7 +156,7 @@ The engine decides what titles a Conclusion handle: its recorded name, else its 
 **Deletes.**
 - `SubjectMembership.name` (reserve 5), `identityclaims.Membership.Name`, `keptName`, `namePropertyID`, and the `loadPropertyInfo` call in `ListSubjectMemberships` (the function stays for its other callers); `CatalogSubjectMembership.name`; both `membershipName` overloads.
 - `PersonTitleDisplay.titleSource(name:entity:style:orders:)`; `PlaceTitleParts` and the `titleParts` extensions (the Place displays read the summary or `CatalogChainedPlace` directly; `extraNameCount` stays on `CatalogPlaceSummary`); `EventTitleDisplay.untitled` and its test `untitledIsLabelThenRef` (moved into T-8).
-- The name → label → ref branches in `PersonTitleDisplay` and `PlaceTitleDisplay`; `deleteimpact` `titleOrRef`'s use for the handle row (it stays for vocabulary rows).
+- The name → label → ref branches in `PersonTitleDisplay` and `PlaceTitleDisplay`; `deleteimpact` `titleOrRef`'s use for the handle row (it stays for vocabulary rows); the `strings.TrimSpace` label trims in `InsertTx` and `eventtitle.Choose`.
 
 **Next adds.** S17-04 adds `{organization, organization_name}` to `kindFacts`; S17-09 gives the organization row `TitleSource()` through `Choose` and one `ConclusionSummaryDisplay` case; S17-14's `SetLabel` calls `conclusiontitle.Label`; S17-15 computes its flag with `conclusiontitle` and names the missing Property through `TitleProperty`.
 
@@ -190,6 +190,7 @@ None — no catalog change.
 | --- | --- |
 | `core/vocabkey` | D-1 |
 | `core/conclusiontitle` *(new)* | D-2 |
+| `core/eventtitle` | `Rule.TitleSource()`; `Choose` trims the label with `conclusiontitle.Label` |
 | `core/database/canonicalentities` | `InsertTx` trims with `conclusiontitle.Label` |
 | `core/database/conclusionsummaries` | `Row.TitleSource()`, `ChainedPlace.TitleSource()`; `placeTitle`, `personSortKey` (D-5) |
 | `core/database/searchindex` | `matcherByKind` entries return a fourth value, the source; `matchText` (D-5) |
@@ -220,9 +221,9 @@ L10n key *(new)*: `L10n.DeleteImpact.titledHandle(title:ref:)` = `deleteImpact.t
 Swift checks run `xcodebuild test -project macos/Provenencia.xcodeproj -scheme Provenencia -destination 'platform=macOS' -only-testing:ProvenenciaTests CODE_SIGNING_ALLOWED=NO` (`scripts/check-pr.sh` runs the same). Where the implementer's machine has no Xcode, the Swift steps' checks run in `scripts/check-pr.sh` on the user's Mac, and the report says so.
 
 **STEP-1 — Kind facts and the rule**
-Files: `core/vocabkey/vocabkey.go`, `vocabkey_test.go`, `core/conclusiontitle/conclusiontitle.go` *(new)*, `conclusiontitle_test.go` *(new)*, `core/database/subjectvocab/vocabkey_test.go`, `core/database/canonicalentities/canonicalentities.go`.
+Files: `core/vocabkey/vocabkey.go`, `vocabkey_test.go`, `core/conclusiontitle/conclusiontitle.go` *(new)*, `conclusiontitle_test.go` *(new)*, `core/eventtitle/eventtitle.go`, `eventtitle_test.go`, `core/database/subjectvocab/vocabkey_test.go`, `core/database/canonicalentities/canonicalentities.go`.
 Do: D-1, D-2.
-Check: `CGO_ENABLED=1 go test -tags fts5 ./core/vocabkey/... ./core/conclusiontitle/... ./core/database/subjectvocab/... ./core/database/canonicalentities/...` passes (T-1, T-3).
+Check: `CGO_ENABLED=1 go test -tags fts5 ./core/vocabkey/... ./core/conclusiontitle/... ./core/eventtitle/... ./core/database/subjectvocab/... ./core/database/canonicalentities/...` passes (T-1, T-3).
 
 **STEP-2 — Summary rows report their source**
 Files: `core/database/conclusionsummaries/compose.go`, `conclusionsummaries.go`, `events.go`, `places.go`, `order.go`, `conclusionsummaries_test.go`.
@@ -270,7 +271,7 @@ Commits: one per behavior. The subject is one full imperative sentence that says
 
 | ID | Layer | File · test | Case: input → expected | Covers |
 | --- | --- | --- | --- | --- |
-| T-1 | Go | `core/conclusiontitle/conclusiontitle_test.go` `TestChoose`, `TestOfEvent` *(new)* | `(true, "x")` → name; `(false, "  Mother of James ")` → label, `Label` → "Mother of James"; `(false, " ")` → ref; every `eventtitle.Rule` → its source | AC-1.3 to AC-1.5, D-2 |
+| T-1 | Go | `core/conclusiontitle/conclusiontitle_test.go` `TestChoose`; `core/eventtitle/eventtitle_test.go` `TestRuleTitleSource` *(new)* | `(true, "x")` → name; `(false, "  Mother of James ")` → label, `Label` → "Mother of James"; `(false, " ")` → ref; every `eventtitle.Rule` → its source | AC-1.3 to AC-1.5, D-2 |
 | T-2 | Go | `core/database/conclusionsummaries/conclusionsummaries_test.go` `TestRowsReportTitleSource` *(new)* | For each kind in `vocabkeytest.Built(LayerSummaries)`, a handle with a value of `vocabkey.TitleProperty(kind)` → name; none and a label → label; neither → ref. Place names `["  ", "Leeds"]` → name, `placeTitle` "Leeds" | AC-1.2 to AC-1.4, D-3 |
 | T-3 | Go | `core/vocabkey/vocabkey_test.go` `TestKindFactsArePrimaryKinds` *(new)*; `core/database/subjectvocab/vocabkey_test.go` `TestTitlePropertiesAreBound` *(new)* | Every primary kind has a title Property; each is a seeded binding of its kind | AC-1.1, D-1 |
 | T-4 | Go | `core/database/searchindex/searchindex_test.go` `TestMatchTextLabelFollowsTitleSource` *(new)* | A labelled nameless Place → title is the label; a named Place with a label → the name, label secondary; a labelled Event (rule `label`) → title the label, no duplicate secondary; a blank label → not the title | AC-2.3, D-5 |
