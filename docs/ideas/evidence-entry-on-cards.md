@@ -166,16 +166,16 @@ Today none of this exists. The canvas turns down keyboard focus (`GraphCanvasDoc
 
 **Placing a card by keyboard.** Arm a tool (Tab to the toolbar and press Space, or its shortcut). A ghost card appears on the graph, beside the focused card or in the middle of the view. Arrows move the ghost a grid cell at a time, Return places it, Escape cancels. The canvas's placement preview already draws a ghost for the mouse; the keyboard moves the same one.
 
-**Connecting by keyboard.** Decided 2026-12-01. The Connect tool is armed from its toolbar button or its shortcut. What arming does depends on the keyboard navigation setting:
+**Connecting by keyboard.** Decided 2026-12-01. What arming Connect does depends on how it was armed:
 
-- **Setting off:** today's behavior. A free line follows the pointer, and a click on the second card makes the connection.
-- **Setting on:** a picker opens. The focused card is the first end; the picker lists the cards it can be connected to (the connect matrix already says which kinds pair), and Return makes the connection on the armed Citation. With no card focused, the picker asks for both ends.
+- **By a mouse click** on the toolbar button: today's behavior, whatever the setting. A free line follows the pointer, and a click on the second card makes the connection.
+- **By keyboard** (the shortcut, or Space on the focused toolbar button), with keyboard navigation on: a picker opens. The focused card is the first end; the picker lists the cards it can be connected to (the connect matrix already says which kinds pair), and Return makes the connection on the armed Citation. With no card focused, the picker asks for both ends.
 
-**Moving a card by keyboard.** With a card focused, arrows move it one grid cell, and **Shift-arrow** moves it a larger step (decided 2026-12-01). A run of presses should be one move, written once the keys stop or focus leaves, not one write per press. Edges follow as the card moves, as they do during a drag.
+**Moving a card by keyboard.** With a card focused, arrows move it one grid cell, and **Shift-arrow** moves it one card's width (decided 2026-12-01; tune it when building). A run of presses should be one move, written once the keys stop or focus leaves, not one write per press. Edges follow as the card moves, as they do during a drag.
 
 **Shortcuts and the menu bar.** Every shortcut is a menu item first. A **Graph** menu in the menu bar (between View and Window) holds the graph's commands with their shortcuts, so they can be found, VoiceOver reads them, and a mouse user can learn them. The same items, with the same shortcuts shown, appear in the toolbar's tooltips and the context menus. The menu's items are enabled only while an Evidence graph is on screen. That should come from the graph view publishing its model to the menu (SwiftUI's focused scene values), not from a shared coordinator. Watch for the known issue noted on Back / Forward in `ProvenenciaApp`: a Scene command kept its first enabled state.
 
-Proposed keys (2026-12-01), chosen to avoid the system's reserved shortcuts and the app's own:
+Proposed keys (2026-12-01, accepted for now; reviewed again when the spike is planned), chosen to avoid the system's reserved shortcuts and the app's own:
 
 | Command | Proposed | Why this key |
 | --- | --- | --- |
@@ -226,9 +226,6 @@ One check: the composer's authoring path may depend on composer-only model state
 
 1. **The Citation window and arming.** Does an open Citation window follow the armed Citation, or stay on the one it was opened for ([section 4](#4-see-the-citation-while-typing))?
 2. **Move to Citation as a write.** One write that changes an Observation's Citation, or a delete and re-add? Either way it is one audited change.
-3. **The proposed shortcuts.** The table in [section 7](#7-keyboard-and-voiceover) is a proposal, waiting on the user's review.
-4. **How Connect is armed, or the setting?** With keyboard navigation on, a researcher who clicks the Connect button with the mouse would get the picker, not the line. Deciding by how the tool was armed (a click gives the line; a shortcut or Space gives the picker) might suit both. Or keep the setting as the rule.
-5. **How big Shift-arrow's step is.** Five grid cells? One card's width?
 
 ## Possible order of work
 
