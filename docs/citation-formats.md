@@ -12,7 +12,7 @@ A type has up to three formats, one per form:
 | `short` | A later note |
 | `list` | The entry in a source list |
 
-The list form describes the Source as a whole, so it reads Source values only: a built-in at any other level is a diagnostic there, and a field is read from the Source alone.
+The list form describes the Source as a whole, so it reads Source values only: a built-in at any other level is a diagnostic there, and a field is read from the Source alone. A board below the Source flags a value of a field the list form reads when the Source has none (`list_below`).
 
 ## Syntax
 

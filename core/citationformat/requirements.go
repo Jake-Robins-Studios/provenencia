@@ -78,28 +78,33 @@ func add(out *[]Requirement, targets []Target, need Need) {
 	*out = append(*out, Requirement{Targets: targets, Need: need})
 }
 
+// Met is true when any target answers in r. Each target is tested at the full
+// form with no option, the most a date can print, so the answer does not depend
+// on which template came first. A value marked unknown answers.
+func Met(targets []Target, r Resolver) bool {
+	return slices.ContainsFunc(targets, func(t Target) bool {
+		ref := Ref{Target: t}
+		if t.Builtin != "" {
+			row, ok := builtinRow(t.Level, t.Builtin)
+			if !ok {
+				return false
+			}
+			ref.row = row
+		}
+		_, answered := resolve(ref, FormFull, r)
+		return answered
+	})
+}
+
 // Missing returns the needed requirements with no answered target, in input
-// order. Each target is tested at the full form with no option, the most a date
-// can print, so the answer does not depend on which template came first.
+// order (Met is the answer test).
 func Missing(reqs []Requirement, r Resolver) []Requirement {
 	var out []Requirement
 	for _, req := range reqs {
 		if req.Need != NeedNeeded {
 			continue
 		}
-		met := slices.ContainsFunc(req.Targets, func(t Target) bool {
-			ref := Ref{Target: t}
-			if t.Builtin != "" {
-				row, ok := builtinRow(t.Level, t.Builtin)
-				if !ok {
-					return false
-				}
-				ref.row = row
-			}
-			_, answered := resolve(ref, FormFull, r)
-			return answered
-		})
-		if !met {
+		if !Met(req.Targets, r) {
 			out = append(out, req)
 		}
 	}

@@ -17,6 +17,13 @@ struct MetadataRequirementMappingTests {
         }
     }
 
+    @Test func mapsListBelow() {
+        var wire = wireEntry(nil)
+        #expect(!GoStore.mapMetadataEntry(wire).listBelow)
+        wire.listBelow = true
+        #expect(GoStore.mapMetadataEntry(wire).listBelow)
+    }
+
     @Test func mapsTheRequirement() throws {
         let alternatives = [
             Provenencia_Engine_V1_CitationRequirementOption.with {

@@ -3684,6 +3684,147 @@ func TestListDraftWorkspaceInherited(t *testing.T) {
 	}
 }
 
+// TestListWorkspacesListBelow: an entry with a value of its own is flagged when
+// the list form reads its field and the Source gives it no answer.
+func TestListWorkspacesListBelow(t *testing.T) {
+	c, userID := vocabWorld(t)
+	typ := testType(t, c, userID, "Tally", sourcetypes.Formats{
+		List: "{meta.jurisdiction}[, {meta.schedule}]. {meta.author-sort|meta.author}.",
+		Full: "{meta.line-number}.",
+	}, "jurisdiction", "schedule", "line-number", "author", "author-sort")
+	n := 0
+	// fixture is a fresh Source of the type with its Artifact, graph and Citation.
+	fixture := func() (src sources.Source, a, g, cit Owner) {
+		n++
+		src = newSource(t, c, userID, typ.ID, "Tally "+strconv.Itoa(n))
+		a, g, cit = newCitationOwners(t, c, userID, src)
+		return src, a, g, cit
+	}
+	set := func(o Owner, key, text string, mark valuemark.Mark) {
+		t.Helper()
+		if _, _, err := runSetOwner(c, userID, o, Input{FieldID: vocabField(t, c, key).ID, ValueText: text, Mark: mark}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	below := func(o Owner, key string) bool {
+		t.Helper()
+		e, ok := entryOf(boardOf(t, c, o).Entries, key)
+		if !ok {
+			t.Fatalf("%s board has no %s entry", o.Level, key)
+		}
+		return e.ListBelow
+	}
+	none := valuemark.Mark{}
+
+	t.Run("the Source holds none", func(t *testing.T) {
+		_, a, _, _ := fixture()
+		set(a, "jurisdiction", "Kansas. Calder County", none)
+		if !below(a, "jurisdiction") {
+			t.Fatal("not flagged")
+		}
+	})
+	t.Run("the Source holds a value", func(t *testing.T) {
+		src, a, _, _ := fixture()
+		set(a, "jurisdiction", "Kansas. Calder County", none)
+		set(sourceOwner(src.ID), "jurisdiction", "Kansas", none)
+		if below(a, "jurisdiction") {
+			t.Fatal("flagged")
+		}
+	})
+	t.Run("the Source's value is marked unknown", func(t *testing.T) {
+		src, a, _, _ := fixture()
+		set(a, "jurisdiction", "Kansas. Calder County", none)
+		set(sourceOwner(src.ID), "jurisdiction", "", valuemark.Mark{Unknown: true})
+		if below(a, "jurisdiction") {
+			t.Fatal("flagged")
+		}
+	})
+	t.Run("a field the list form does not read", func(t *testing.T) {
+		_, a, _, _ := fixture()
+		set(a, "line-number", "14", none)
+		if below(a, "line-number") {
+			t.Fatal("flagged")
+		}
+	})
+	t.Run("read inside a group, on a graph", func(t *testing.T) {
+		_, _, g, _ := fixture()
+		set(g, "schedule", "Population", none)
+		if !below(g, "schedule") {
+			t.Fatal("not flagged")
+		}
+	})
+	t.Run("a Citation and its Artifact", func(t *testing.T) {
+		_, a, _, cit := fixture()
+		set(a, "jurisdiction", "Kansas. Calder County", none)
+		set(cit, "jurisdiction", "Kansas", none)
+		if !below(a, "jurisdiction") || !below(cit, "jurisdiction") {
+			t.Fatal("not flagged on both")
+		}
+	})
+	t.Run("an entry that only inherits", func(t *testing.T) {
+		_, a, _, cit := fixture()
+		set(a, "jurisdiction", "Kansas. Calder County", none)
+		if below(cit, "jurisdiction") {
+			t.Fatal("Citation flagged for an inherited value")
+		}
+		_, empty, _, _ := fixture()
+		if below(empty, "jurisdiction") {
+			t.Fatal("empty entry flagged")
+		}
+	})
+	t.Run("the Source's board", func(t *testing.T) {
+		src, _, _, _ := fixture()
+		set(sourceOwner(src.ID), "jurisdiction", "Kansas", none)
+		set(sourceOwner(src.ID), "schedule", "Population", none)
+		for _, e := range boardOf(t, c, sourceOwner(src.ID)).Entries {
+			if e.ListBelow {
+				t.Fatalf("Source entry %s flagged", e.Field.Key)
+			}
+		}
+	})
+	t.Run("a chain: the Source's first option stands, the later option is flagged", func(t *testing.T) {
+		src, a, _, _ := fixture()
+		set(sourceOwner(src.ID), "author", "Ashby", none)
+		set(a, "author", "Ashby Press", none)
+		set(a, "author-sort", "Ashby", none)
+		if !below(a, "author-sort") || below(a, "author") {
+			t.Fatalf("author-sort %v, author %v", below(a, "author-sort"), below(a, "author"))
+		}
+	})
+	t.Run("the flag adds no need below the Source", func(t *testing.T) {
+		_, a, _, _ := fixture()
+		set(a, "jurisdiction", "Kansas. Calder County", none)
+		e, _ := entryOf(boardOf(t, c, a).Entries, "jurisdiction")
+		if e.Annotation.Need != "" {
+			t.Fatalf("annotation = %+v", e.Annotation)
+		}
+	})
+}
+
+// TestListDraftWorkspaceListBelow: a draft board's flag follows its draft.
+func TestListDraftWorkspaceListBelow(t *testing.T) {
+	c, userID := vocabWorld(t)
+	typ := testType(t, c, userID, "Tally", sourcetypes.Formats{List: "{meta.jurisdiction}."}, "jurisdiction")
+	src := newSource(t, c, userID, typ.ID, "Tally")
+	jurisdiction := vocabField(t, c, "jurisdiction")
+	draft := &Draft{Values: []Input{{FieldID: jurisdiction.ID, ValueText: "Kansas"}}}
+
+	board, err := ListDraftWorkspace(c, DraftBoard{Level: vocabkey.LevelArtifact, Parents: []Owner{sourceOwner(src.ID)}, Draft: draft})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if e, ok := entryOf(board.Entries, "jurisdiction"); !ok || !e.ListBelow {
+		t.Fatalf("Artifact draft jurisdiction = %+v, %v", e, ok)
+	}
+	board, err = ListDraftWorkspace(c, DraftBoard{Level: vocabkey.LevelSource, NewSource: &NewSource{SourceTypeID: typ.ID}, Draft: draft})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if e, ok := entryOf(board.Entries, "jurisdiction"); !ok || e.ListBelow {
+		t.Fatalf("Source draft jurisdiction = %+v, %v", e, ok)
+	}
+}
+
 // newCitationOwners makes an Artifact on the Source, a graph linked to it and a
 // Citation on both.
 func newCitationOwners(t testing.TB, c *database.Catalog, userID []byte, src sources.Source) (artifact, graph, citation Owner) {

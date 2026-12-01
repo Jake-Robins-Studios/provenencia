@@ -233,7 +233,8 @@ extension CatalogQueryKey.Kind {
             // joining or leaving the Source, or an Artifact's file changing, reports
             // `source_holdings` for it: the page on screen reloads, a hidden one goes stale.
             // A Source's metadata value write reports `inherited_values` for it, so the
-            // cached Artifact and graph boards below it inherit the new value the same way.
+            // cached Artifact and graph boards below it inherit the new value, and flag or unflag
+            // a list field it now holds or lacks, the same way.
             return .make(
                 kind: self,
                 invalidateOn: CatalogMutationKind.boardVocabulary.union([.mutatedSourceWorkspace]),

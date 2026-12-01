@@ -1,9 +1,9 @@
 # S15-66 — Boards flag a list field set below the Source
 
-**Status:** Planned
+**Status:** Landed in [#1062](https://github.com/Jake-Robins-Studios/provenencia/pull/1062) (2026-11-30)
 **Spike / slice:** Spike 15 · Slice 9 — Needed fields, unknown and supplied values
 **Map row:** [`../deployment-plan.md`](../deployment-plan.md#pr-map)
-**Brief:** [S15-D35](../design/S15-D35-list-below-hint.md), board agreed 2026-11-30
+**Brief:** [S15-D35](../design/archive/S15-D35-list-below-hint.md), board agreed 2026-11-30
 **Board:** agreed 2026-11-30 (user). [Source Detail](https://claude.ai/artifact/443NPNYmGErAmxgV1fBsFK) page *Artifacts* (`d35-1a`, `d35-1b`, `d35-2`, `d35-3`, `d35-4`) and page *Evidence graphs* (`d35-5`); [Citation Composer](https://claude.ai/artifact/3GSFQZjqdQjL8v2rpgMiDc) frame `D35-6`. Board decisions: the mark is the warning icon after the field name, not a caption under the value; the sentence shows once, as a legend above the saved rows while any row at rest carries the mark; VoiceOver reads it after each marked row's value. The implementer can open the links; D-7 says what they draw
 **Depends on:** S15-39 (landed [#1035](https://github.com/Jake-Robins-Studios/provenencia/pull/1035)), S15-64 (landed [#959](https://github.com/Jake-Robins-Studios/provenencia/pull/959)), S15-41 (landed [#1045](https://github.com/Jake-Robins-Studios/provenencia/pull/1045)), S15-D35
 **Blocks:** —
@@ -14,6 +14,9 @@
 **Context:** working rules "The list entry reads the Source; a board flags a list field set below it", "A format reads a field from the nearest level that holds it", "Boards flag needed fields; the engine decides the rows", "One metadata board", "A board shows what its owner inherits" ([`../deployment-plan.md`](../deployment-plan.md#working-rules)); [`docs/citation-formats.md`](../../../citation-formats.md)
 **Planned:** 2026-11-30 against `main` @ `e399712`
 **Review:** [`S15-66-list-below-hint.review.md`](S15-66-list-below-hint.review.md) — round 2: Fits / Ready with changes; every finding Fixed or Declined with evidence, nothing open
+
+**Landed.** Differences from the plan:
+- The version was 0.62.0 at implementation (`main` moved), so the bump is 0.62.0 → 0.63.0.
 
 ### Implementer — read this first
 

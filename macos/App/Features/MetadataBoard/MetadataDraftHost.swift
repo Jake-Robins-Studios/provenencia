@@ -245,7 +245,7 @@ final class MetadataDraftHost: MetadataBoardHost {
     }
 
     /// What the engine settles and derives for a draft, copied from its re-read onto the rows the
-    /// host holds: the requirement of every row, and the mark, printed form and link of every row
+    /// host holds: the requirement and the list-below flag of every row, and the mark, printed form and link of every row
     /// that has a value in both. The engine settles every mark (`valuemark.Settle`) and prints every
     /// value (`citationformat.Display`); Swift does neither.
     ///
@@ -262,6 +262,7 @@ final class MetadataDraftHost: MetadataBoardHost {
         for index in entries.indices {
             guard let settled = byID[entries[index].field.id] else { continue }
             entries[index].requirement = settled.requirement
+            entries[index].listBelow = settled.listBelow
             guard entries[index].hasValue, settled.hasValue else { continue }
             entries[index].mark = settled.mark
             entries[index].displayText = settled.displayText

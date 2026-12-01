@@ -253,6 +253,17 @@ final class MetadataBoardModel {
         markDrafts[fieldID] ?? entries.first { $0.field.id == fieldID }?.mark
     }
 
+    /// True when the saved row draws the list-below mark: the engine flagged it
+    /// (`listBelow`) and it is not being edited.
+    func showsListBelow(_ entry: CatalogMetadataEntry) -> Bool {
+        entry.listBelow && entry.field.id != editingFieldID
+    }
+
+    /// True when any saved row at rest draws the list-below mark: the legend shows above the saved rows.
+    var showsListBelowLegend: Bool {
+        saved.contains(where: showsListBelow)
+    }
+
     /// True while a Supplied waits for the row's text.
     func isWaitingForText(fieldID: String) -> Bool {
         markDrafts[fieldID] == .supplied

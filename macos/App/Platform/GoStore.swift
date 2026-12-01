@@ -2941,7 +2941,8 @@ struct GoStore: GenealogyStore {
             staysWithoutValue: e.staysWithoutValue,
             mark: e.hasMark ? CatalogValueMark(wire: e.mark) : nil,
             displayText: e.displayText,
-            requirement: e.hasRequirement ? Self.mapCitationRequirement(e.requirement) : nil
+            requirement: e.hasRequirement ? Self.mapCitationRequirement(e.requirement) : nil,
+            listBelow: e.listBelow
         )
     }
 

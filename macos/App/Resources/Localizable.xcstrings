@@ -26165,6 +26165,18 @@
         }
       }
     },
+    "sources.page.metadataListBelow": {
+      "comment": "Legend above the saved metadata rows below the Source, and the spoken hint of each row it marks: the source list never prints a value set below the Source, because it reads the field from the Source alone",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This field cannot be read in the source list citation format. It probably belongs at the source level."
+          }
+        }
+      }
+    },
     "sources.page.metadataUnknownValue": {
       "comment": "Shown for a metadata value, its own or an inherited one, marked unknown whose field prints no unknown text",
       "extractionState": "manual",

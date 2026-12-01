@@ -366,6 +366,7 @@ func metadataEntryProto(e sourcemetadata.WorkspaceEntry) *engine.MetadataWorkspa
 		Requirement:       requirementProto(e.Annotation),
 		Inherited:         inheritedProto(e),
 		StaysWithoutValue: e.StaysWithoutValue,
+		ListBelow:         e.ListBelow,
 	}
 	if e.Value != nil {
 		out.HasValue = true

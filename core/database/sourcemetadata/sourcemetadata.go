@@ -81,6 +81,11 @@ type WorkspaceEntry struct {
 	// StaysWithoutValue is true when the board keeps the entry with no value of
 	// its own: the type suggests the field, or its formats head it.
 	StaysWithoutValue bool
+	// ListBelow is true when the entry has a value of its own (any mark), the
+	// source list citation format reads the field, and the Source gives it no
+	// answer: the list entry reads the Source alone, so this value never
+	// prints there. It is false on a Source board.
+	ListBelow bool
 }
 
 // OpenHref is the web link to open for this entry's own value: the
@@ -1365,6 +1370,10 @@ func buildEntries(in boardInput) []WorkspaceEntry {
 		}
 		_, head := in.needs.heads[id]
 		e.StaysWithoutValue = e.Suggested || head
+		// listTargets is empty on a Source board, so no entry there is flagged.
+		if t, listed := in.needs.listTargets[id]; listed && e.Value != nil {
+			e.ListBelow = !citationformat.Met([]citationformat.Target{t}, in.above)
+		}
 		return e
 	}
 	hidden := func(key string, note Annotation) bool {
