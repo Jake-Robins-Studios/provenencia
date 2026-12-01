@@ -29,7 +29,7 @@ The composer does two things today:
 
 The cards can do the second job better. The composer keeps the first and becomes a **Citation editor**. Because Citations are few, a heavier and more deliberate place for them is fine. Observations are where speed matters.
 
-The simplified composer is two parts: the existing document viewer, and the Citation's form (label, transcription, locator, citation metadata). It is reached from the Citations sidebar ([section 2](#2-arm-a-citation-on-the-graph)): Add for a new Citation, and Edit or a double-click for an existing one. Save goes back to the graph with that Citation armed.
+The simplified composer is two parts: the existing document viewer, and the Citation's form: every field a Citation has today (label, locator, transcription, uncertain transcription and its note, notes, citation metadata). No new field. It is reached from the Citations sidebar ([section 2](#2-arm-a-citation-on-the-graph)): Add for a new Citation, and Edit or a double-click for an existing one. Save goes back to the graph with that Citation armed.
 
 ### 2. Arm a Citation on the graph
 
@@ -38,6 +38,7 @@ Add one more armed state beside the existing tools: **the armed Citation**. It i
 **The Citations sidebar.** Described by the user 2026-12-01. A sidebar on the right edge of the Evidence graph lists every Citation on this graph. The rhythm is: click a Citation, edit the graph; click another Citation, edit the graph.
 
 - **It blends into the graph.** The sidebar is transparent, and its Citations float over the canvas as buttons, the way the Connect controls do today. It doesn't read as a separate panel bolted onto the side.
+- **Listed in the order they were made.** Oldest first, so a new Citation lands at the bottom. Citation IDs are UUIDv7, so `ORDER BY id` gives that order with no new column (`sqlFirstOfSource` in `core/database/citations` already relies on it). Today's per-Artifact list sorts by ref instead.
 - **It collapses.** Expanded, each Citation shows its label, its ref (`CIT-…`) and the start of its transcription. Collapsed, the list is still there, in a condensed button shape that takes less room. Either way, every Citation can be clicked.
 - **One Citation is highlighted: the armed one.** Clicking a Citation moves the highlight. Nothing else happens; there is no dialog and no navigation.
 - **An Add button** opens the simplified composer to make a new Citation ([section 6](#6-what-the-composer-keeps-and-what-goes)). Save brings the researcher back to the graph, with the new Citation in the list, highlighted and ready to use.
@@ -148,8 +149,6 @@ One check: the composer's authoring path may depend on composer-only model state
 6. **Census-scale graphs.** With many cards and one Citation, does arming still read well, or does the researcher want "only cards on this Citation"?
 7. **Keyboard between cards.** After the last row on one Subject, is there a key that moves to the next card (reading order, or the next card by position)?
 8. **VoiceOver.** The live card has to read as a form, and the painted cards as buttons, and the swap between the two must be clear when announced.
-9. **A description on a Citation.** The user listed label and description for the composer form. Citations have a `label`, a `transcription` and a `transcription_note`, but no `description` column (`citations`, [`interpretation-layer-data-model.md`](../interpretation-layer-data-model.md) §3). Is the label enough, or is this a schema change? Researcher commentary already goes in `citation_notes`.
-10. **Sidebar order.** By creation, by place in the Artifact (page, then region), or reorderable?
 
 ## Possible order of work
 
