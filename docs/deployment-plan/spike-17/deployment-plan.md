@@ -140,7 +140,7 @@ These are the calls for this spike. PR plans treat them as binding. The design b
 
 | PR | Title | Slice | Scope | Brief | Depends on | Plan | Status |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| S17-01 | Engine kind registry | 1 | One kind registry for summaries, search, location, counts and the FFI summary and detail handlers. No visible change | — | — | — | Scoped |
+| S17-01 | Engine kind registry | 1 | One kind registry for summaries, search, location, counts and the FFI summary and detail handlers. No visible change | — | — | [plan](prs/S17-01-engine-kind-registry.md) | Scoped |
 | S17-16 | Engine-owned title rule | 1 | Kind registry declares each kind's title Property; the engine sends title source and Promote's titled-by-ref flag; Swift title displays read it. No visible change | — | S17-01 | — | Scoped |
 | S17-02 | App kind colors from the engine | 1 | Colors by token through `PVColor` with a parity test; palette by `PaletteSort`; no person fallback. No visible change | — | — | — | Scoped |
 | S17-17 | App kind descriptors | 1 | One Swift descriptor per kind for copy, Promote sections and search presentation, replacing the `EvidencePrimaryKind` switches. No visible change | — | S18-01 | — | Scoped |
@@ -263,9 +263,8 @@ Input to [`plan-pr`](../../../.agents/skills/plan-pr/SKILL.md).
   - the FFI handlers `conclusionSummaryProto` and `attachSummary`
 
 **Not this PR.** Any organization (S17-04). The title rule (S17-16). Swift (S17-02, S17-17).
-**Check.** Backend-only: the Go suite and the Swift suite pass unchanged. Every list, count, search hit and page opens as before. A test registers a fake fourth kind and sees it counted, searched and located.
+**Check.** Backend-only: the Go suite and the Swift suite pass unchanged. Every list, count, search hit and page opens as before. Each kind table has a guard test holding its keys to `vocabkey.PrimaryKinds()`, so adding a kind there names every table that still lacks it.
 **Context.** Working rule "Organization is a fourth primary kind, and kinds are data".
-- Updates [`conclusion-layer-data-model.md`](../../conclusion-layer-data-model.md) §5.3 and §6, whose prose lists the kinds.
 - Updates [`add-searchable-kind`](../../../.agents/skills/add-searchable-kind/SKILL.md) and [`add-workspace-place`](../../../.agents/skills/add-workspace-place/SKILL.md) where they say to add a case.
 - If the plan runs past about 10 steps, split summaries and FFI from search and location.
 
@@ -342,7 +341,7 @@ Input to [`plan-pr`](../../../.agents/skills/plan-pr/SKILL.md).
 **Not this PR.** Promote (S17-07). Household-specific behavior (S17-13).
 **Check.** On a 1901 census graph, add "Smith" (type household). Connect four people by Membership (role member, as of the census day). Connect the household by Organization participation to a residence event at a Place. Connecting the household straight to a Place is refused.
 **Context.** Working rules on the organization, Membership and Organization participation; [organizations.md § Data model](organizations.md#data-model).
-- Updates [`seeded-vocabulary.md`](../../seeded-vocabulary.md) §3.1–3.4 and [`catalog-refs.md`](../../catalog-refs.md).
+- Updates [`seeded-vocabulary.md`](../../seeded-vocabulary.md) §3.1–3.4, [`catalog-refs.md`](../../catalog-refs.md), and the prose kind lists in [`conclusion-layer-data-model.md`](../../conclusion-layer-data-model.md) §5.3 and §6.
 - Uses [`add-seeded-vocabulary`](../../../.agents/skills/add-seeded-vocabulary/SKILL.md).
 
 #### S17-05Q — Occupation reworded as a membership
