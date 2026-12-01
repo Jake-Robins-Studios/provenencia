@@ -21,7 +21,7 @@ import (
 	"github.com/Jake-Robins-Studios/provenencia/core/datevalue/datevaluetest"
 	"github.com/Jake-Robins-Studios/provenencia/core/namevalue/namevaluetest"
 	"github.com/Jake-Robins-Studios/provenencia/core/propertymeta"
-	"github.com/Jake-Robins-Studios/provenencia/core/vocabkey"
+	"github.com/Jake-Robins-Studios/provenencia/core/vocabkey/vocabkeytest"
 	"github.com/Jake-Robins-Studios/provenencia/core/workspacelocation"
 	"github.com/Jake-Robins-Studios/provenencia/core/writes"
 )
@@ -491,11 +491,11 @@ func TestHandleKindsArePrimaryKinds(t *testing.T) {
 			got = append(got, s.Kind)
 		}
 	}
-	want := vocabkey.PrimaryKinds()
+	want := vocabkeytest.Built(vocabkeytest.LayerSearch)
 	sort.Strings(got)
 	sort.Strings(want)
 	if fmt.Sprint(got) != fmt.Sprint(want) {
-		t.Fatalf("Handle kinds = %v, want vocabkey.PrimaryKinds() = %v", got, want)
+		t.Fatalf("Handle kinds = %v, want Built(LayerSearch) = %v", got, want)
 	}
 }
 

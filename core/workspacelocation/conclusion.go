@@ -2,17 +2,27 @@ package workspacelocation
 
 import "github.com/Jake-Robins-Studios/provenencia/core/vocabkey"
 
-// Conclusion maps a primary conclusion type key to a Person, Event or Place
-// workspace location. Association types return false.
+// sectionByKind is the workspace section each primary kind opens in. A kind
+// with no entry has no location.
+var sectionByKind = map[string]string{
+	vocabkey.Person: Persons,
+	vocabkey.Event:  Events,
+	vocabkey.Place:  Places,
+}
+
+// ConclusionSection returns the workspace section a primary conclusion kind
+// opens in. Association types return false.
+func ConclusionSection(kind string) (string, bool) {
+	section, ok := sectionByKind[kind]
+	return section, ok
+}
+
+// Conclusion maps a primary conclusion type key to its workspace location.
+// Association types return false.
 func Conclusion(typeKey, entityID, ref, title string) (Location, bool) {
-	switch typeKey {
-	case vocabkey.Person:
-		return Location{Section: Persons, EntityID: entityID, Ref: ref, Title: title}, true
-	case vocabkey.Event:
-		return Location{Section: Events, EntityID: entityID, Ref: ref, Title: title}, true
-	case vocabkey.Place:
-		return Location{Section: Places, EntityID: entityID, Ref: ref, Title: title}, true
-	default:
+	section, ok := ConclusionSection(typeKey)
+	if !ok {
 		return Location{}, false
 	}
+	return Location{Section: section, EntityID: entityID, Ref: ref, Title: title}, true
 }
