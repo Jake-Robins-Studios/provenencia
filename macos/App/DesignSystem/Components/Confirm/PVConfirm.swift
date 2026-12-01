@@ -95,6 +95,17 @@ extension PVConfirmCopy {
         confirm: L10n.DesignSystem.formDialogDiscardConfirm,
         cancel: L10n.DesignSystem.formDialogDiscardKeep
     )
+
+    /// The same question with a message that names what is lost: "This discards 3 Promote
+    /// decisions and the changes to this Source type." `labels` read mid-sentence, lower case.
+    static func discardChanges(naming labels: [String]) -> PVConfirmCopy {
+        PVConfirmCopy(
+            title: L10n.string(L10n.DesignSystem.formDialogDiscardTitle),
+            message: L10n.DesignSystem.discardNamedMessage(L10n.list(labels)),
+            confirm: L10n.DesignSystem.formDialogDiscardConfirm,
+            cancel: L10n.DesignSystem.formDialogDiscardKeep
+        )
+    }
 }
 
 /// Pure enablement for confirm footer buttons — extracted for unit tests.

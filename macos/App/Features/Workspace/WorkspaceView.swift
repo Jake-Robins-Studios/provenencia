@@ -16,6 +16,7 @@ struct WorkspaceView: View {
     var model: OnboardingModel
     let projectDir: String
     let userID: String
+    private let leaveCheck: WorkspaceLeaveCheck
     @State private var workspace: WorkspaceModel
     @State private var navigation: WorkspaceNavigation
     @State private var session: WorkspaceSession
@@ -24,16 +25,17 @@ struct WorkspaceView: View {
     @Environment(SignOutCoordinator.self) private var signOutCoordinator
     @Environment(NavigationCoordinator.self) private var navigationCoordinator
 
-    init(model: OnboardingModel, projectDir: String, userID: String) {
+    init(model: OnboardingModel, projectDir: String, userID: String, leaveCheck: WorkspaceLeaveCheck) {
         self.model = model
         self.projectDir = projectDir
         self.userID = userID
+        self.leaveCheck = leaveCheck
         _workspace = State(initialValue: WorkspaceModel())
         let session = WorkspaceSession(
             projectKey: ProjectKey(projectDir: projectDir),
             store: model.store
         )
-        let navigation = WorkspaceNavigation()
+        let navigation = WorkspaceNavigation(leaveCheck: leaveCheck)
         // Attach before the commit hook is wired and before the first body
         // evaluation, so the Sources list reads `navigation.projectUuid` and
         // the restored location on its first build, and this attach loads
@@ -66,6 +68,15 @@ struct WorkspaceView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
         .environment(navigation)
         .environment(session)
+        .environment(\.pvUnsavedWork, leaveCheck.work)
+        // The one "Discard changes?" for every leave: it names what the window's list holds.
+        .workspaceLeaveConfirm(
+            pending: { leaveCheck.ask },
+            copy: { .discardChanges(naming: $0.labels) },
+            accessibilityIdentifierPrefix: "workspace.leave",
+            onDiscard: { leaveCheck.discard() },
+            onKeepEditing: { leaveCheck.keepEditing(showing: true) }
+        )
         .task {
             await session.loadNameFormat()
             await catalogCounts.refreshAll()
@@ -94,6 +105,7 @@ struct WorkspaceView: View {
             navigation.flush()
         }
         .onDisappear {
+            leaveCheck.reset()
             navigation.flush()
             signOutCoordinator.isAvailable = false
             navigationCoordinator.canGoBack = false
@@ -151,7 +163,8 @@ struct WorkspaceView: View {
     WorkspaceView(
         model: model,
         projectDir: projectDir,
-        userID: PreviewFixture.identity.userID
+        userID: PreviewFixture.identity.userID,
+        leaveCheck: WorkspaceLeaveCheck()
     )
     .environment(SignOutCoordinator())
     .environment(NavigationCoordinator())

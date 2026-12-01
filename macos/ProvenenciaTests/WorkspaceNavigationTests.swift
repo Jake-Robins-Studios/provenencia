@@ -5,27 +5,17 @@ import SwiftUI
 import Testing
 @testable import Provenencia
 
-@Suite
+@Suite(.tempFolders)
 @MainActor
 struct WorkspaceNavigationTests {
     private let projectUuid = "00000000-0000-7000-8000-0000000000aa"
 
     private func tempNavigationFile() throws -> URL {
-        let dir = FileManager.default.temporaryDirectory
-            .appendingPathComponent("nav-history-\(UUID().uuidString)", isDirectory: true)
-        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-        return dir.appendingPathComponent("history.json", isDirectory: false)
+        try TempFolders.historyFile()
     }
 
     private func entryCount(_ navigation: WorkspaceNavigation) -> Int {
         navigation.backJumpItems(limit: 100).count + navigation.forwardJumpItems(limit: 100).count + 1
-    }
-
-    private func attachedNavigation(fileURL: URL? = nil) throws -> (WorkspaceNavigation, URL) {
-        let url = try fileURL ?? tempNavigationFile()
-        let navigation = WorkspaceNavigation()
-        navigation.attachProject(uuid: projectUuid, fileURL: url)
-        return (navigation, url)
     }
 
     /// A graph, composer or Promote entry follows its graph to the Source it moved to (D-17):
@@ -86,7 +76,7 @@ struct WorkspaceNavigationTests {
 
     @Test func leavingAGonePageShowsTheNoticeAndRewritesTheEntry() throws {
         for notice in ["Gone", nil] as [String?] {
-            let (navigation, _) = try attachedNavigation()
+            let (navigation, _) = try TempFolders.attachedNavigation(uuid: projectUuid)
             navigation.go(to: .sectionRoot(.sources))
             navigation.go(to: .evidenceGraph(sourceId: "src-1", graphId: "g-x", title: "Graph"))
             let session = WorkspaceSession(
@@ -107,7 +97,7 @@ struct WorkspaceNavigationTests {
     }
 
     @Test func eventsListAndDetailStayOffThePersonsPlace() throws {
-        let (navigation, _) = try attachedNavigation()
+        let (navigation, _) = try TempFolders.attachedNavigation(uuid: projectUuid)
         navigation.go(to: .sectionRoot(.events))
         navigation.go(to: .eventDetail(entityId: "evt-1", ref: "EVT-1", title: "Fire at York"))
         #expect(navigation.currentLocation.section == .events)
@@ -124,7 +114,7 @@ struct WorkspaceNavigationTests {
     }
 
     @Test func replaceCurrentUpdatesTheEntryWithoutAPush() throws {
-        let (navigation, url) = try attachedNavigation()
+        let (navigation, url) = try TempFolders.attachedNavigation(uuid: projectUuid)
         navigation.go(to: .sectionRoot(.events))
         let before = entryCount(navigation)
         var recorded: [WorkspaceLocation] = []
@@ -143,7 +133,7 @@ struct WorkspaceNavigationTests {
     }
 
     @Test func attachProjectSetsUuidAndCommitsSynchronously() throws {
-        let (seed, url) = try attachedNavigation()
+        let (seed, url) = try TempFolders.attachedNavigation(uuid: projectUuid)
         seed.go(to: WorkspaceLocation.sectionRoot(.sources).withListSelection("s3"))
 
         let navigation = WorkspaceNavigation()
@@ -177,7 +167,7 @@ struct WorkspaceNavigationTests {
     }
 
     @Test func goPushesAndCoalescesIdentical() throws {
-        let (navigation, _) = try attachedNavigation()
+        let (navigation, _) = try TempFolders.attachedNavigation(uuid: projectUuid)
         navigation.go(to: .sectionRoot(.metadata))
         #expect(navigation.canGoBack)
         navigation.go(to: .sectionRoot(.metadata))
@@ -195,7 +185,7 @@ struct WorkspaceNavigationTests {
     }
 
     @Test func goTruncatesForwardFromMiddle() throws {
-        let (navigation, _) = try attachedNavigation()
+        let (navigation, _) = try TempFolders.attachedNavigation(uuid: projectUuid)
         navigation.go(to: .sectionRoot(.metadata))
         navigation.go(to: .sectionRoot(.sourceTypes))
         navigation.go(to: .sectionRoot(.sources))
@@ -212,7 +202,7 @@ struct WorkspaceNavigationTests {
     }
 
     @Test func backForwardAndJumpIndex() throws {
-        let (navigation, _) = try attachedNavigation()
+        let (navigation, _) = try TempFolders.attachedNavigation(uuid: projectUuid)
         navigation.go(to: .sectionRoot(.metadata))
         navigation.go(to: WorkspaceLocation(section: .metadata, fieldId: "fld-1", title: "Author"))
         navigation.go(to: .sectionRoot(.sourceTypes))
@@ -231,7 +221,7 @@ struct WorkspaceNavigationTests {
     }
 
     @Test func persistRoundTripRestoresIndex() throws {
-        let (navigation, url) = try attachedNavigation()
+        let (navigation, url) = try TempFolders.attachedNavigation(uuid: projectUuid)
         navigation.go(to: WorkspaceLocation(section: .sources, sourceId: "src-1", ref: "SRC-AAAA", title: "Deed"))
         navigation.go(to: WorkspaceLocation(section: .sourceTypes, typeId: "typ-1", title: "Deed book"))
         navigation.goBack()
@@ -247,7 +237,7 @@ struct WorkspaceNavigationTests {
     }
 
     @Test func sourcesListAndPageRoundTrip() throws {
-        let (navigation, _) = try attachedNavigation()
+        let (navigation, _) = try TempFolders.attachedNavigation(uuid: projectUuid)
         navigation.go(to: WorkspaceLocation(section: .sources, sourceId: "src-42", ref: "SRC-4242", title: "Census"))
         #expect(navigation.selectedSection == .sources)
         #expect(navigation.currentLocation.sourceId == "src-42")
@@ -259,7 +249,7 @@ struct WorkspaceNavigationTests {
     }
 
     @Test func vocabularySelectionPushAndRestore() throws {
-        let (navigation, _) = try attachedNavigation()
+        let (navigation, _) = try TempFolders.attachedNavigation(uuid: projectUuid)
         navigation.go(to: .sectionRoot(.metadata))
         navigation.go(to: WorkspaceLocation(section: .metadata, fieldId: "fld-9", title: "Place"))
         navigation.go(to: .sectionRoot(.sourceTypes))
@@ -275,7 +265,7 @@ struct WorkspaceNavigationTests {
     }
 
     @Test func propertiesTwoLevelSelectionPushAndRestore() throws {
-        let (navigation, url) = try attachedNavigation()
+        let (navigation, url) = try TempFolders.attachedNavigation(uuid: projectUuid)
         navigation.go(to: .sectionRoot(.properties))
         navigation.go(to: WorkspaceLocation(section: .properties, subjectTypeKey: "person", title: "Person"))
         navigation.go(
@@ -351,7 +341,7 @@ struct WorkspaceNavigationTests {
         {"v":1,"projectUuid":"\(projectUuid)","index":1,"entries":[{"section":"source-fields"},{"section":"subject-fields"}]}
         """
         try Data(json.utf8).write(to: url)
-        let (navigation, _) = try attachedNavigation(fileURL: url)
+        let (navigation, _) = try TempFolders.attachedNavigation(uuid: projectUuid, fileURL: url)
         #expect(navigation.lastHistoryIssue == nil)
         #expect(navigation.currentLocation == .sectionRoot(.properties))
         navigation.goBack()
@@ -370,7 +360,7 @@ struct WorkspaceNavigationTests {
     }
 
     @Test func missingEntityPruneRewritesCurrentEntry() throws {
-        let (navigation, url) = try attachedNavigation()
+        let (navigation, url) = try TempFolders.attachedNavigation(uuid: projectUuid)
         navigation.go(to: WorkspaceLocation(section: .sources, sourceId: "gone", title: "Deleted"))
         navigation.fallbackToSectionRoot()
         #expect(navigation.currentLocation == .sectionRoot(.sources))
@@ -409,7 +399,7 @@ struct WorkspaceNavigationTests {
     /// T-12 (AC-1.5): canvas, composer and Promote locations keep their graph
     /// through the history file.
     @Test func graphLocationsRoundTripTheGraph() throws {
-        let (navigation, url) = try attachedNavigation()
+        let (navigation, url) = try TempFolders.attachedNavigation(uuid: projectUuid)
         navigation.go(to: .evidenceGraph(sourceId: "src-1", graphId: "g-1", title: "Deed"))
         navigation.go(to: .citationComposer(sourceId: "src-1", graphId: "g-1", subjectId: "sub-1"))
         navigation.go(to: .promote(
@@ -495,7 +485,7 @@ struct WorkspaceNavigationTests {
 
     /// T-1 (AC-2.5, AC-6.1, D-2): an open from a row writes the row onto the entry being left.
     @Test func sectionAnchorStampsTheEntryBeingLeft() throws {
-        let (navigation, url) = try attachedNavigation()
+        let (navigation, url) = try TempFolders.attachedNavigation(uuid: projectUuid)
         let anchor = try #require(ConclusionSectionAnchor(part: .family, id: "r-0-p2"))
         navigation.go(to: .personDetail(entityId: "p1", ref: "PER-1", title: "Ada"))
         navigation.go(
@@ -522,7 +512,7 @@ struct WorkspaceNavigationTests {
         #expect(reloaded.currentLocation.revisit.sectionAnchor == anchor)
 
         // A row whose anchor cannot be built still opens its place and writes nothing.
-        let (plain, _) = try attachedNavigation()
+        let (plain, _) = try TempFolders.attachedNavigation(uuid: projectUuid)
         plain.go(to: .personDetail(entityId: "p1", ref: "PER-1", title: "Ada"))
         plain.go(to: .personDetail(entityId: "p2", ref: "PER-2", title: "Bo"), from: nil)
         #expect(plain.currentLocation.entityId == "p2")
@@ -568,7 +558,7 @@ struct WorkspaceNavigationTests {
 
     /// T-4 (D-2): a visit to the place already open pushes nothing and writes no anchor.
     @Test func sectionAnchorSkipsACoalescedVisit() throws {
-        let (navigation, _) = try attachedNavigation()
+        let (navigation, _) = try TempFolders.attachedNavigation(uuid: projectUuid)
         let p1 = WorkspaceLocation.personDetail(entityId: "p1", ref: "PER-1", title: "Ada")
         navigation.go(to: p1)
         let count = entryCount(navigation)
@@ -585,7 +575,7 @@ struct WorkspaceNavigationTests {
 
     /// D-8, AC-1.1, AC-1.2: the y the page was left at is written on the entry being left, and Back reads it.
     @Test func theRevisitIsStampedOnTheEntryBeingLeft() throws {
-        let (navigation, url) = try attachedNavigation()
+        let (navigation, url) = try TempFolders.attachedNavigation(uuid: projectUuid)
         navigation.go(to: .sourcePage(sourceId: "s1"))
         navigation.noteScrollOffset(600, arrival: navigation.arrival)
         navigation.go(to: .evidenceGraph(sourceId: "s1", graphId: "g1"))
@@ -605,7 +595,7 @@ struct WorkspaceNavigationTests {
     /// D-8, AC-1.10: a section switch on one record page starts the new section clean and keeps the old
     /// section's y.
     @Test func aSectionSwitchKeepsTheOldYAndStartsTheNewOneClean() throws {
-        let (navigation, _) = try attachedNavigation()
+        let (navigation, _) = try TempFolders.attachedNavigation(uuid: projectUuid)
         let vitals = WorkspaceLocation.personDetail(entityId: "p1", ref: "PER-1", title: "Ada")
         navigation.go(to: vitals)
         navigation.noteScrollOffset(900, arrival: navigation.arrival)
@@ -629,7 +619,7 @@ struct WorkspaceNavigationTests {
                 : WorkspaceLocation(section: section, subjectTypeKey: "person", propertyId: id)
         }
         let (first, second) = (row("a"), row("b"))
-        let (navigation, _) = try attachedNavigation()
+        let (navigation, _) = try TempFolders.attachedNavigation(uuid: projectUuid)
         navigation.go(to: first)
         navigation.noteScrollOffset(300, arrival: navigation.arrival)
         let arrival = navigation.arrival
@@ -648,7 +638,7 @@ struct WorkspaceNavigationTests {
 
     /// A category of the Properties strip is another page: it opens at its top.
     @Test func aPropertiesCategoryStartsClean() throws {
-        let (navigation, _) = try attachedNavigation()
+        let (navigation, _) = try TempFolders.attachedNavigation(uuid: projectUuid)
         navigation.go(to: WorkspaceLocation(section: .properties, subjectTypeKey: "person", propertyId: "a"))
         navigation.noteScrollOffset(300, arrival: navigation.arrival)
         let arrival = navigation.arrival
@@ -661,7 +651,7 @@ struct WorkspaceNavigationTests {
 
     /// D-8: a pushed location starts clean, whatever the copy it was built from held.
     @Test func aPushStartsClean() throws {
-        let (navigation, _) = try attachedNavigation()
+        let (navigation, _) = try TempFolders.attachedNavigation(uuid: projectUuid)
         var carrying = WorkspaceLocation.personDetail(entityId: "p1", ref: "PER-1", title: "Ada")
         carrying.revisit = WorkspaceRevisit(
             listSelection: "x", openSourceId: "s1", scrollOffset: 5,
@@ -680,7 +670,7 @@ struct WorkspaceNavigationTests {
 
     /// D-7, D-8: a closing page's last note must not land on the next entry.
     @Test func aNoteOfAnotherArrivalIsDropped() throws {
-        let (navigation, _) = try attachedNavigation()
+        let (navigation, _) = try TempFolders.attachedNavigation(uuid: projectUuid)
         navigation.go(to: .sectionRoot(.persons))
         let stale = navigation.arrival
         navigation.go(to: .sectionRoot(.places))
@@ -695,7 +685,7 @@ struct WorkspaceNavigationTests {
 
     /// D-7: a visit begins on an identity change and on any history move, not on a coalesced visit.
     @Test func arrivalCountsIdentityChangesAndHistoryMoves() throws {
-        let (navigation, _) = try attachedNavigation()
+        let (navigation, _) = try TempFolders.attachedNavigation(uuid: projectUuid)
         let start = navigation.arrival
         navigation.go(to: .sectionRoot(.persons))
         #expect(navigation.arrival == start + 1)
@@ -759,7 +749,7 @@ struct WorkspaceNavigationTests {
     /// D-8, D-9, AC-2.2, AC-2.4, AC-2.5: the open Source is stamped on the Sources list root only, and
     /// never written to the file.
     @Test func theOpenSourceIsStampedOnTheSourcesListAndNeverWritten() throws {
-        let (navigation, url) = try attachedNavigation()
+        let (navigation, url) = try TempFolders.attachedNavigation(uuid: projectUuid)
         var open: String? = "s2"
         navigation.openSourceProvider = { open }
         navigation.go(to: .sourcePage(sourceId: "s1"))
@@ -806,7 +796,7 @@ struct WorkspaceNavigationTests {
 
     /// D-8: a sort or filter change clears the selection, and the live y and open state stay.
     @Test func aCoalescedVisitClearsTheHeldSelection() throws {
-        let (navigation, _) = try attachedNavigation()
+        let (navigation, _) = try TempFolders.attachedNavigation(uuid: projectUuid)
         navigation.go(to: .sectionRoot(.persons))
         navigation.noteListSelection("p1")
         navigation.noteScrollOffset(70, arrival: navigation.arrival)
@@ -823,7 +813,7 @@ struct WorkspaceNavigationTests {
 
     /// D-8, AC-1.9: a quit writes the current page's y.
     @Test func flushWritesTheCurrentY() throws {
-        let (navigation, url) = try attachedNavigation()
+        let (navigation, url) = try TempFolders.attachedNavigation(uuid: projectUuid)
         navigation.go(to: .sectionRoot(.places))
         navigation.noteScrollOffset(700, arrival: navigation.arrival)
         navigation.flush()
@@ -842,7 +832,7 @@ struct WorkspaceNavigationTests {
     }
 
     @Test func notingListScrollDoesNotPushHistory() throws {
-        let (navigation, _) = try attachedNavigation()
+        let (navigation, _) = try TempFolders.attachedNavigation(uuid: projectUuid)
         navigation.go(to: .sectionRoot(.persons))
         let count = entryCount(navigation)
         navigation.noteListSelection("person-1")
@@ -853,7 +843,7 @@ struct WorkspaceNavigationTests {
     }
 
     @Test func theListSelectionFollowsHistory() throws {
-        let (navigation, _) = try attachedNavigation()
+        let (navigation, _) = try TempFolders.attachedNavigation(uuid: projectUuid)
         navigation.go(to: .sectionRoot(.persons))
         #expect(navigation.listSelection == nil)
 
@@ -872,7 +862,7 @@ struct WorkspaceNavigationTests {
     }
 
     @Test func leavingAListStampsTheOutgoingEntry() throws {
-        let (navigation, url) = try attachedNavigation()
+        let (navigation, url) = try TempFolders.attachedNavigation(uuid: projectUuid)
         navigation.go(to: .sectionRoot(.persons))
         navigation.noteListSelection("person-1")
         navigation.go(to: .personDetail(entityId: "p1", ref: "PER-1", title: "Ada"))
@@ -893,7 +883,7 @@ struct WorkspaceNavigationTests {
     }
 
     @Test func forwardAndJumpRestoreTheStampedAnchor() throws {
-        let (navigation, _) = try attachedNavigation()
+        let (navigation, _) = try TempFolders.attachedNavigation(uuid: projectUuid)
         navigation.go(to: .sectionRoot(.persons))
         navigation.noteListSelection("person-1")
         navigation.goBack()
@@ -912,7 +902,7 @@ struct WorkspaceNavigationTests {
     }
 
     @Test func revisitingAListWithoutASelectionClearsItAndDoesNotPush() throws {
-        let (navigation, _) = try attachedNavigation()
+        let (navigation, _) = try TempFolders.attachedNavigation(uuid: projectUuid)
         navigation.go(to: .sectionRoot(.persons))
         navigation.noteListSelection("person-1")
         navigation.go(to: .personDetail(entityId: "p1", ref: "PER-1", title: "Ada"))
@@ -932,7 +922,7 @@ struct WorkspaceNavigationTests {
     }
 
     @Test func goToGraphIsDistinctPlaceFromPage() throws {
-        let (navigation, _) = try attachedNavigation()
+        let (navigation, _) = try TempFolders.attachedNavigation(uuid: projectUuid)
         navigation.go(to: WorkspaceLocation.sourcePage(sourceId: "src-1"))
         navigation.go(to: WorkspaceLocation(section: .sources, sourceId: "src-1", graphId: "g-1", sourceSurface: .graph))
         #expect(navigation.currentLocation.sourceSurface == .graph)
@@ -944,7 +934,7 @@ struct WorkspaceNavigationTests {
     }
 
     @Test func goToCitationComposerRestoresSubjectId() throws {
-        let (navigation, _) = try attachedNavigation()
+        let (navigation, _) = try TempFolders.attachedNavigation(uuid: projectUuid)
         navigation.go(to: WorkspaceLocation(section: .sources, sourceId: "src-1", graphId: "g-1", sourceSurface: .graph))
         navigation.go(
             to: WorkspaceLocation(
@@ -982,7 +972,7 @@ struct WorkspaceNavigationTests {
     }
 
     @Test func goToCitationComposerRestoresObservationId() throws {
-        let (navigation, _) = try attachedNavigation()
+        let (navigation, _) = try TempFolders.attachedNavigation(uuid: projectUuid)
         navigation.go(to: WorkspaceLocation(section: .sources, sourceId: "src-1", graphId: "g-1", sourceSurface: .graph))
         navigation.go(
             to: WorkspaceLocation(
@@ -1029,7 +1019,7 @@ struct WorkspaceNavigationTests {
     }
 
     @Test func backJumpItemsNearestFirstAndCapped() throws {
-        let (navigation, _) = try attachedNavigation()
+        let (navigation, _) = try TempFolders.attachedNavigation(uuid: projectUuid)
         // indices: 0 sources, 1 fields, 2 types, 3 source detail, 4 deep source — current at 4
         navigation.go(to: .sectionRoot(.metadata))
         navigation.go(to: .sectionRoot(.sourceTypes))
@@ -1046,7 +1036,7 @@ struct WorkspaceNavigationTests {
     }
 
     @Test func forwardJumpItemsStackOrderAndCapped() throws {
-        let (navigation, _) = try attachedNavigation()
+        let (navigation, _) = try TempFolders.attachedNavigation(uuid: projectUuid)
         navigation.go(to: .sectionRoot(.metadata))
         navigation.go(to: .sectionRoot(.sourceTypes))
         navigation.go(to: WorkspaceLocation(section: .sources, sourceId: "src-0"))
@@ -1065,7 +1055,7 @@ struct WorkspaceNavigationTests {
     }
 
     @Test func jumpItemsEmptyAtStackEnds() throws {
-        let (navigation, _) = try attachedNavigation()
+        let (navigation, _) = try TempFolders.attachedNavigation(uuid: projectUuid)
         #expect(navigation.backJumpItems().isEmpty)
         #expect(navigation.forwardJumpItems().isEmpty)
 
@@ -1078,7 +1068,7 @@ struct WorkspaceNavigationTests {
         let url = try tempNavigationFile()
         try Data("{not-json".utf8).write(to: url)
 
-        let (navigation, _) = try attachedNavigation(fileURL: url)
+        let (navigation, _) = try TempFolders.attachedNavigation(uuid: projectUuid, fileURL: url)
         #expect(navigation.currentLocation == .sectionRoot(.sources))
         #expect(!navigation.canGoBack)
         #expect(navigation.lastHistoryIssue == .loadFailed)
@@ -1088,9 +1078,7 @@ struct WorkspaceNavigationTests {
     }
 
     @Test func unwritablePathReportsPersistIssue() throws {
-        let dir = FileManager.default.temporaryDirectory
-            .appendingPathComponent("nav-history-ro-\(UUID().uuidString)", isDirectory: true)
-        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        let dir = try TempFolders.makeFolder()
         try FileManager.default.setAttributes(
             [.posixPermissions: 0o555],
             ofItemAtPath: dir.path
@@ -1100,7 +1088,6 @@ struct WorkspaceNavigationTests {
                 [.posixPermissions: 0o755],
                 ofItemAtPath: dir.path
             )
-            try? FileManager.default.removeItem(at: dir)
         }
 
         let url = dir.appendingPathComponent("history.json", isDirectory: false)
@@ -1119,7 +1106,7 @@ struct WorkspaceNavigationTests {
     }
 
     @Test func missingHistoryFileDoesNotReportLoadIssue() throws {
-        let (navigation, _) = try attachedNavigation()
+        let (navigation, _) = try TempFolders.attachedNavigation(uuid: projectUuid)
         #expect(navigation.lastHistoryIssue == nil)
         #expect(navigation.currentLocation == .sectionRoot(.sources))
     }
@@ -1134,7 +1121,7 @@ struct WorkspaceNavigationTests {
     }
 
     @Test func locationCommitOnAttachProjectRestore() throws {
-        let (navigation, url) = try attachedNavigation()
+        let (navigation, url) = try TempFolders.attachedNavigation(uuid: projectUuid)
         navigation.go(to: WorkspaceLocation(section: .sources, sourceId: "src-1", title: "Deed"))
         navigation.go(to: WorkspaceLocation(section: .sourceTypes, typeId: "typ-1", title: "Book"))
         navigation.goBack()
@@ -1149,7 +1136,7 @@ struct WorkspaceNavigationTests {
     }
 
     @Test func locationCommitOnBackForward() throws {
-        let (navigation, _) = try attachedNavigation()
+        let (navigation, _) = try TempFolders.attachedNavigation(uuid: projectUuid)
         var committed: [WorkspaceLocation] = []
         navigation.onLocationCommit = { location, _ in committed.append(location) }
 
@@ -1168,38 +1155,51 @@ struct WorkspaceNavigationTests {
         #expect(committed.last == .sectionRoot(.sources))
     }
 
-    @Test func leaveGuardHoldsAndResumes() throws {
-        let (navigation, _) = try attachedNavigation()
-        let guardBox = HoldGuard()
-        navigation.leaveGuard = guardBox
+    /// T-6 (D-9, AC-2.1, AC-2.2).
+    @Test func leaveCheckHoldsAndResumes() throws {
+        let (navigation, _) = try TempFolders.attachedNavigation(uuid: projectUuid)
+        navigation.leaveCheck.work.add(.asksItself(ask: { _ in true }))
         navigation.go(to: .sectionRoot(.metadata))
         #expect(navigation.currentLocation == .sectionRoot(.sources))
-        #expect(navigation.heldNavigation == .location(.sectionRoot(.metadata)))
+        #expect(navigation.leaveCheck.isHolding)
+        #expect(navigation.leaveCheck.held == .location(.sectionRoot(.metadata)))
         navigation.resumeHeldNavigation()
         #expect(navigation.currentLocation == .sectionRoot(.metadata))
-        #expect(navigation.heldNavigation == nil)
+        #expect(!navigation.leaveCheck.isHolding)
     }
 
-    @Test func leaveGuardCancelKeepsPlace() throws {
-        let (navigation, _) = try attachedNavigation()
+    @Test func leaveCheckCancelKeepsPlace() throws {
+        let (navigation, _) = try TempFolders.attachedNavigation(uuid: projectUuid)
         navigation.go(to: .sectionRoot(.metadata))
-        let guardBox = HoldGuard()
-        navigation.leaveGuard = guardBox
+        navigation.leaveCheck.work.add(.asksItself(ask: { _ in true }))
         navigation.goBack()
         #expect(navigation.currentLocation == .sectionRoot(.metadata))
-        #expect(navigation.heldNavigation == .back)
+        #expect(navigation.leaveCheck.held == .back)
         navigation.cancelHeldNavigation()
         #expect(navigation.currentLocation == .sectionRoot(.metadata))
-        #expect(navigation.heldNavigation == nil)
+        #expect(!navigation.leaveCheck.isHolding)
     }
 
-    @Test func leaveGuardDoesNotHoldIdenticalLocation() throws {
-        let (navigation, _) = try attachedNavigation()
-        let guardBox = HoldGuard()
-        navigation.leaveGuard = guardBox
+    @Test func leaveCheckDoesNotHoldIdenticalLocation() throws {
+        let (navigation, _) = try TempFolders.attachedNavigation(uuid: projectUuid)
+        navigation.leaveCheck.work.add(.asksItself(ask: { _ in true }))
         navigation.go(to: .sectionRoot(.sources))
-        #expect(navigation.heldNavigation == nil)
+        #expect(!navigation.leaveCheck.isHolding)
         #expect(navigation.currentLocation == .sectionRoot(.sources))
+    }
+
+    @Test func fallbackDoesNotAsk() throws {
+        let (navigation, _) = try TempFolders.attachedNavigation(uuid: projectUuid)
+        navigation.go(to: .sectionRoot(.metadata))
+        navigation.go(to: WorkspaceLocation(section: .metadata, fieldId: "fld-1", title: "Author"))
+        #expect(navigation.currentLocation != .sectionRoot(.metadata))
+        navigation.leaveCheck.work.add(.asked(PVUnsavedAsked(
+            state: { .dirty }, label: { "a draft" }, discard: {}, show: {}
+        )))
+        navigation.fallbackToSectionRoot()
+        #expect(navigation.currentLocation == .sectionRoot(.metadata))
+        #expect(!navigation.leaveCheck.isHolding)
+        #expect(navigation.leaveCheck.ask == nil)
     }
 
     // MARK: - Page sections
@@ -1209,7 +1209,7 @@ struct WorkspaceNavigationTests {
     }
 
     @Test func pageSectionPushAndRestore() throws {
-        let (navigation, url) = try attachedNavigation()
+        let (navigation, url) = try TempFolders.attachedNavigation(uuid: projectUuid)
         navigation.go(to: .sectionRoot(.persons))
         navigation.go(to: person())
         navigation.go(to: navigation.currentLocation.withPageSection(.family))
@@ -1241,7 +1241,7 @@ struct WorkspaceNavigationTests {
         #expect(person(.gallery).withPageSection(.vitals) == linked)
         #expect(person(.gallery).withPageSection(.vitals).pageSection == nil)
 
-        let (navigation, _) = try attachedNavigation()
+        let (navigation, _) = try TempFolders.attachedNavigation(uuid: projectUuid)
         navigation.go(to: .sectionRoot(.persons))
         navigation.go(to: linked)
         let before = entryCount(navigation)
@@ -1326,9 +1326,11 @@ struct WorkspaceNavigationTests {
 @MainActor
 fileprivate final class HoldGuard: WorkspaceLeaveGuard {
     weak var navigation: WorkspaceNavigation?
+    private(set) var asked: [PendingNavigation] = []
 
     func shouldHoldNavigation(_ pending: PendingNavigation) -> Bool {
-        true
+        asked.append(pending)
+        return true
     }
 }
 
@@ -1351,14 +1353,16 @@ private struct GuardedPage<Guard: WorkspaceLeaveGuard>: View {
     }
 }
 
-/// T-9 (D-8): the one install modifier every guarded page uses.
+/// T-7 (D-9): the composer's bridge onto the window's list.
 @Suite(.hostedWindows)
 @MainActor
 struct WorkspaceLeaveGuardInstallTests {
     private func host(
         _ leaveGuard: HoldGuard, shown: PageShown, navigation: WorkspaceNavigation
     ) -> NSHostingView<some View> {
-        let view = GuardedPage(shown: shown, leaveGuard: leaveGuard).environment(navigation)
+        let view = GuardedPage(shown: shown, leaveGuard: leaveGuard)
+            .environment(navigation)
+            .environment(\.pvUnsavedWork, navigation.leaveCheck.work)
         let (_, host) = hostInBorderlessWindow(view, windowSize: CGSize(width: 200, height: 100))
         host.layoutSubtreeIfNeeded()
         return host
@@ -1375,43 +1379,49 @@ struct WorkspaceLeaveGuardInstallTests {
         await Task.yield()
     }
 
-    @Test func leaveGuardModifierInstallsAndClears() async {
+    @Test func installAddsAnEntryAndRemovesIt() async {
         let navigation = WorkspaceNavigation()
         let leaveGuard = HoldGuard()
         let shown = PageShown()
         let host = host(leaveGuard, shown: shown, navigation: navigation)
-        #expect(navigation.leaveGuard === leaveGuard)
+        #expect(navigation.leaveCheck.work.entries.count == 1)
         #expect(leaveGuard.navigation === navigation)
+        if case .asksItself? = navigation.leaveCheck.work.entries.first?.kind {} else {
+            Issue.record("The bridge adds an entry that asks itself.")
+        }
+
+        navigation.go(to: .sectionRoot(.metadata))
+        #expect(leaveGuard.asked == [.location(.sectionRoot(.metadata))])
+        navigation.cancelHeldNavigation()
 
         await hidePage(shown, in: host)
         #expect(shown.disappeared)
-        #expect(navigation.leaveGuard == nil)
+        #expect(navigation.leaveCheck.work.entries.isEmpty)
     }
 
-    @Test func leaveGuardModifierLeavesAnotherGuardInPlace() async {
+    @Test func installLeavesAnotherEntryInPlace() async {
         let navigation = WorkspaceNavigation()
         let leaveGuard = HoldGuard()
-        let other = HoldGuard()
         let shown = PageShown()
         let host = host(leaveGuard, shown: shown, navigation: navigation)
-        #expect(navigation.leaveGuard === leaveGuard)
+        let other = navigation.leaveCheck.work.add(.asksItself(ask: { _ in false }))
+        #expect(navigation.leaveCheck.work.entries.count == 2)
 
-        navigation.leaveGuard = other
         await hidePage(shown, in: host)
         #expect(shown.disappeared)
-        #expect(navigation.leaveGuard === other)
+        #expect(navigation.leaveCheck.work.entries.map(\.id) == [other])
     }
 
     @Test func confirmCancelKeepsEditing() {
         var kept = 0
-        let ask: WorkspaceLeaveAsk? = WorkspaceLeaveAsk()
+        let ask: WorkspaceLeaveCheck.Ask? = WorkspaceLeaveCheck.Ask(labels: ["a draft"])
         let binding = WorkspaceLeaveConfirm.binding(pending: { ask }, keepEditing: { kept += 1 })
         #expect(binding.wrappedValue == ask)
 
         binding.wrappedValue = nil
         #expect(kept == 1)
 
-        binding.wrappedValue = WorkspaceLeaveAsk()
+        binding.wrappedValue = WorkspaceLeaveCheck.Ask(labels: ["a draft"])
         #expect(kept == 1)
     }
 }

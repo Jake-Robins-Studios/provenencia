@@ -2,7 +2,7 @@ import Foundation
 import Testing
 @testable import Provenencia
 
-@Suite(.serialized)
+@Suite(.serialized, .tempFolders)
 @MainActor
 struct PromoteModelTests {
     private let projectDir = "/tmp/promote-model.provenencia"
@@ -856,25 +856,73 @@ struct PromoteModelTests {
         #expect(model.flow.row("a")?.date == "")
     }
 
-    @Test func leaveDetailCountsRows() {
-        #expect(
-            L10n.Promote.leaveDetail(rows: 1)
-                == "You chose a target on 1 row. Nothing has been promoted; opening Promote again proposes the graph afresh."
-        )
-        #expect(
-            L10n.Promote.leaveDetail(rows: 3)
-                == "You chose targets on 3 rows. Nothing has been promoted; opening Promote again proposes the graph afresh."
-        )
-    }
-
-    @Test func leaveGuardAsksOnlyAfterAManualChange() async {
+    /// T-8 (D-10, AC-1.1).
+    @Test func unsavedEntryAfterAManualChange() async {
         let subjects = [subject("a", ref: "CPR-A", label: "Ada")]
         let store = store(subjects: subjects)
         store.promoteProposals = [CatalogPromoteGraphAlignmentProposal(revision: 1, rows: [row("a", handleID: "e1")])]
         let model = model(store: store, subjectID: "a")
         await model.load()
-        #expect(model.shouldHoldNavigation(.back) == false)
+        let entry = model.unsavedEntry
+        #expect(entry.state() == nil)
         model.setTarget(subjectID: "a", token: "handle:other")
-        #expect(model.shouldHoldNavigation(.back) == true)
+        #expect(entry.state() == .dirty)
+        #expect(entry.label() == "1 Promote decision")
+
+        // Rows loaded again without the decided one leave nothing to lose.
+        await model.load()
+        #expect(entry.state() == nil)
+
+        model.setTarget(subjectID: "a", token: "handle:other")
+        entry.discard()
+        #expect(entry.state() == nil)
+    }
+
+    /// T-8 (AC-1.7): a move is not held while Done runs; the page's decisions are about to be saved.
+    @Test func unsavedEntryIsSavingWhileDoneRuns() async {
+        let subjects = [subject("a", ref: "CPR-A", label: "Ada")]
+        let store = store(subjects: subjects)
+        store.promoteProposals = [CatalogPromoteGraphAlignmentProposal(revision: 1, rows: [row("a", handleID: "e1")])]
+        let model = model(store: store, subjectID: "a")
+        await model.load()
+        let check = WorkspaceLeaveCheck()
+        check.work.add(.asked(model.unsavedEntry))
+        model.setTarget(subjectID: "a", token: "handle:other")
+        #expect(model.unsavedEntry.state() == .dirty)
+        #expect(await waitUntil { model.canFinish })
+
+        store.applyPromoteGraphAlignmentHold.isOn = true
+        model.done()
+        await store.applyPromoteGraphAlignmentHold.untilSuspended(1)
+        #expect(model.isSaving)
+        #expect(model.unsavedEntry.state() == .saving)
+        #expect(!check.hold(.back, step: {}, onKeepEditing: nil))
+        #expect(check.ask == nil)
+
+        store.applyPromoteGraphAlignmentHold.release()
+        #expect(await waitUntil { !model.isSaving })
+        #expect(model.unsavedEntry.state() == nil)
+    }
+
+    /// T-8 (D-10, AC-1.6).
+    @Test func cancelAsksThenGoesToTheGraph() async throws {
+        let subjects = [subject("a", ref: "CPR-A", label: "Ada")]
+        let store = store(subjects: subjects)
+        store.promoteProposals = [CatalogPromoteGraphAlignmentProposal(revision: 1, rows: [row("a", handleID: "e1")])]
+        let model = model(store: store, subjectID: "a")
+        await model.load()
+        let (navigation, _) = try TempFolders.attachedNavigation(uuid: "00000000-0000-7000-8000-0000000000bb")
+        model.navigation = navigation
+        navigation.leaveCheck.work.add(.asked(model.unsavedEntry))
+        model.setTarget(subjectID: "a", token: "handle:other")
+
+        model.leave()
+        #expect(navigation.leaveCheck.isHolding)
+        #expect(navigation.leaveCheck.ask?.labels == ["1 Promote decision"])
+        #expect(navigation.currentLocation != model.entry.graphLocation)
+
+        navigation.leaveCheck.discard()
+        #expect(navigation.currentLocation == model.entry.graphLocation)
+        #expect(model.unsavedEntry.state() == nil)
     }
 }

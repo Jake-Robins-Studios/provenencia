@@ -1,6 +1,6 @@
 # S18-01 — One list of unsaved work behind navigation
 
-**Status:** Planned
+**Status:** Landed in [#1075](https://github.com/Jake-Robins-Studios/provenencia/pull/1075) (2026-12-01)
 **Spike / slice:** Spike 18 · Batch 1 — Unsaved work
 **Map row:** [`../deployment-plan.md`](../deployment-plan.md#pr-map)
 **Brief:** — (no chrome change: the leave confirm is today's `workspaceLeaveConfirm` with a new sentence, which the map's Design track marks copy only)
@@ -13,6 +13,7 @@
 **Rules that bind:** `.cursor/rules/swift-tests.mdc`
 **Context:** [unsaved-work.md §1–2](../unsaved-work.md#1-one-list-of-unsaved-work-for-the-window), [`design-system-layers.md`](../../../design-system-layers.md), working rules (Batch 1): "One list of unsaved work for the window", "An entry is asked by the check, or asks itself", "Every way of leaving asks one check, which holds one step", "Saving is reported where the state already is", "The composer and the metadata board are bridged, not changed"; spike-wide "The Citation composer is frozen"
 **Planned:** 2026-12-01 against `main` @ `26cc145`
+**Landed:** `TempFolders.withRoot(_:)` is async, to wrap the trait's async body, and takes a `FileManager`; the helper adds `makeFolder()` and `historyFile()` beside `attachedNavigation(uuid:fileURL:leaveCheck:)`, and `WorkspaceNavigationTests` keeps `tempNavigationFile()` as a one-line call to `historyFile()` for the two tests that need a bare file. `WorkspaceLeaveCheck.keepEditing(showing:)` has no default. `PVUnsavedWorkTests` adds a test that a view with no list in the environment lays out. The manual checks (1 to 6) are the user's to run: no test drives the Copy type sheet closing into the window's confirm (stop condition on check 5).
 **Review:** [`S18-01-unsaved-work-list.review.md`](S18-01-unsaved-work-list.review.md) — Ready, 1 round
 
 ### Implementer — read this first

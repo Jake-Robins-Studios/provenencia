@@ -21,6 +21,9 @@ struct ProvenenciaApp: App {
     @State private var signOutCoordinator = SignOutCoordinator()
     @State private var navigationCoordinator = NavigationCoordinator()
     @State private var omnibarFocusCoordinator = OmnibarFocusCoordinator()
+    // The window's leave check, held here so the Scene's own entry points (Quit, the window's
+    // close, Sign out) can ask it too; the workspace is handed it and the unsaved work lists it.
+    @State private var leaveCheck = WorkspaceLeaveCheck()
 
     init() {
         PVFontRegistration.registerBundledFontsIfNeeded()
@@ -35,6 +38,7 @@ struct ProvenenciaApp: App {
                 .environment(signOutCoordinator)
                 .environment(navigationCoordinator)
                 .environment(omnibarFocusCoordinator)
+                .environment(leaveCheck)
                 // `.hiddenTitleBar` alone still reserves the title bar's
                 // height as a top safe area, leaving a blank strip above
                 // our content instead of letting the stoplights float over

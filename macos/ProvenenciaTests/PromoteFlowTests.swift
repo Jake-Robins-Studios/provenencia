@@ -641,9 +641,10 @@ struct PromoteFlowTests {
         #expect(flow.rows[0].target.handleID == "e1")
     }
 
-    @Test func leaveAsksOnlyAfterAManualChange() {
+    /// T-8 (D-10).
+    @Test func manualOnlyAfterAChange() {
         var flow = PromoteFlow(entryID: "a")
-        #expect(flow.requestLeave(.back) == false)
+        #expect(flow.manual == false)
         flow.setTarget(subjectID: "missing", token: "skip")
         #expect(flow.manual == false)
         flow.load(
@@ -652,9 +653,22 @@ struct PromoteFlowTests {
             subjects: [fact("a")],
             bridges: []
         )
-        #expect(flow.requestLeave(.back) == false)
+        #expect(flow.manual == false)
         flow.setTarget(subjectID: "a", token: "handle:e2")
-        #expect(flow.requestLeave(.back) == true)
+        #expect(flow.manual == true)
+    }
+
+    /// The page's unsaved rule: a hand-made decision whose row is still on the page.
+    @Test func hasUnsavedDecisionsOnlyAfterAChange() {
+        var flow = PromoteFlow(entryID: "a")
+        let rows = proposal(rows: [row(id: "a")])
+        flow.load(entryID: "a", proposal: rows, subjects: [fact("a")], bridges: [])
+        #expect(flow.hasUnsavedDecisions == false)
+        flow.setTarget(subjectID: "a", token: "handle:e2")
+        #expect(flow.hasUnsavedDecisions == true)
+        #expect(flow.decidedRows.count == 1)
+        flow.load(entryID: "a", proposal: proposal(rows: []), subjects: [fact("a")], bridges: [])
+        #expect(flow.hasUnsavedDecisions == false)
     }
 
     @Test func doneSendsATargetPerPromotedRow() {

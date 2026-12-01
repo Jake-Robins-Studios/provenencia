@@ -211,7 +211,13 @@ struct PromoteFlow: Equatable, Sendable {
     var saving = false
     var staleNote: String?
     var manual = false
-    var pendingLeave: PendingNavigation?
+
+    /// The rows decided by hand or fixed: what Done sends as decided.
+    var decidedRows: [Row] { rows.filter(\.decided) }
+
+    /// Decisions made by hand that Done has not saved; a decision whose row left the proposal is
+    /// nothing to lose.
+    var hasUnsavedDecisions: Bool { manual && !decidedRows.isEmpty }
 
     var visibleRows: [Row] {
         guard mappedRest else { return rows.filter { $0.subjectID == entryID } }
@@ -431,14 +437,6 @@ struct PromoteFlow: Equatable, Sendable {
     private var promotedRows: [Row] {
         scope.filter { !$0.anchor && $0.target != .unset }
     }
-
-    mutating func requestLeave(_ pending: PendingNavigation) -> Bool {
-        guard manual, !saving else { return false }
-        pendingLeave = pending
-        return true
-    }
-
-    mutating func cancelLeave() { pendingLeave = nil }
 
     /// Rows that would land on one handle, or that the proposal says may be
     /// the same entity, name each other.

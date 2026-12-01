@@ -34,6 +34,28 @@ struct PVDiscardGateTests {
         #expect(!held)
     }
 
+    /// T-1 (D-4).
+    @Test func keepEditingHandsOutTheHalfOnce() {
+        var ran = 0
+        var gate = PVDiscardGate()
+        gate.hold({}, onKeepEditing: { ran += 1 })
+        let half = gate.keepEditingStep()
+        half?()
+        #expect(ran == 1)
+        #expect(gate.keepEditingStep() == nil)
+        #expect(gate.discard() == nil)
+        #expect(!gate.holdsStep)
+
+        gate.hold {}
+        #expect(gate.keepEditingStep() == nil)
+
+        gate.hold({}, onKeepEditing: { ran += 1 })
+        let held = gate.keepEditing()
+        #expect(held)
+        #expect(gate.keepEditingStep() == nil)
+        #expect(ran == 1)
+    }
+
     @Test func sheetCloseOutcomes() {
         var ran = 0
         var gate = PVDiscardGate()
