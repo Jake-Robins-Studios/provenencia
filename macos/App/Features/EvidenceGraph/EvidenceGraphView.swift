@@ -54,8 +54,9 @@ struct EvidenceGraphView: View {
             if let graphHandle: QueryHandle<EvidenceGraphRows> = session.queryHandle(graphKey),
                let fieldsHandle: QueryHandle<PropertiesSnapshot> = session.queryHandle(fieldsKey),
                // The kind colors and palette come from this read: wait for it, so no card
-               // draws neutral first. A failed read shows the graph with neutral colors.
-               !fieldsHandle.read.isLoading
+               // draws neutral first. A failed read shows the graph with neutral colors, and a
+               // retry behind a failure keeps it (`reading` holds the error; `read` would spin).
+               fieldsHandle.hasValue || fieldsHandle.reading.noticeError != nil
             {
                 EvidenceGraphContent(
                     graphHandle: graphHandle,
@@ -386,7 +387,7 @@ private struct EvidenceGraphCreateForm: View {
         let order: [Field] = model.isEditingBridge ? [.description] : [.label, .description]
         VStack(alignment: .leading, spacing: PVSpacing.space6) {
             if model.editingSubjectID == nil, let kind = model.armedKind {
-                let style = PropertiesTypeChrome.colors(presentation: model.presentation(for: kind.rawValue))
+                let style = model.colors(for: kind)
                 HStack(spacing: 8) {
                     ZStack {
                         RoundedRectangle(cornerRadius: 4, style: .continuous)
@@ -402,7 +403,7 @@ private struct EvidenceGraphCreateForm: View {
                         .foregroundStyle(style.ink)
                 }
             } else if let kind = model.editingPrimaryKind {
-                let style = PropertiesTypeChrome.colors(presentation: model.presentation(for: kind.rawValue))
+                let style = model.colors(for: kind)
                 HStack(spacing: 8) {
                     ZStack {
                         RoundedRectangle(cornerRadius: 4, style: .continuous)
