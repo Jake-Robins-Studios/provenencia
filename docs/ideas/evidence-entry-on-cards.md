@@ -1,0 +1,120 @@
+# Evidence entry on the cards
+
+**Status:** idea, not scheduled. Started 2026-12-01 from dogfooding. This would replace parts of what Spikes 7 and 8 built ([Spike 7](../deployment-plan/archive/spike-7/README.md), [Spike 8](../deployment-plan/archive/spike-8/README.md)). It is large enough to need an odd-numbered spike of its own, with briefs.
+
+**In one line:** arm a Citation on the Evidence graph, then type Observations straight into the Subject cards. The Citation composer shrinks to the Citation itself: locator, transcription, citation metadata and depictions. It stops being a second place to read and write Observations.
+
+## What dogfooding showed
+
+1. **Few Citations, many Observations.** We assumed the two would be roughly even. In practice a Source usually has one Citation, or a handful. A single-page document rarely needs more than one. Most of the typing goes into Observations.
+2. **Too much travel between two places.** Adding a property means leaving the graph for the composer, filling in a modal dialog, saving, and going Back. The researcher keeps crossing between two views of the same Observations.
+3. **Observations are shown twice.** The cards show a Subject's Observations, and the composer's right-hand column (`CitationComposerSubjectGroups`) shows them again, grouped by Subject. The cards are the better of the two: they are clear, and working with them feels good.
+4. **The fastest rhythm is one Subject at a time.** Pick a person, then type name, birth date, age and residence one after another. Today every property is its own trip through the New observation dialog.
+
+## How it works today
+
+- **Evidence graph** (`EvidenceGraphView`, `EvidenceGraphModel`). Each card is painted into a cached image (`GraphCanvasItemView`, since S11-21). A card has a header, a ruled row for each cited property, an Add property row and the Promote footer. The canvas already has armed tools (`armedKind`, `armedConnect`, `armedSelect`) and an input mode (`EvidenceCanvasInputMode`). The header lists the Source's files with their citation counts (`EvidenceGraphFiles`).
+- **Citation composer** (`CitationComposerView`). This is a workspace place (Spike 7, Option B). It has three columns: the Artifact viewer, the evidence column (locator, transcription, citation fields, depictions), and the observations column, which lists every Observation on the Citation, grouped by Subject. A new Observation is entered in a 520 pt form dialog (`CitationComposerAuthoringBox`) with property and bridge modes.
+- **Ways in** (`CitationComposerEntry`): `addProperty` (a card's Add property row), `edit` (a row's pencil), and `connect` (the Connect tool, which writes a cited bridge).
+- **The rules that stay** (Spike 8): the Citation is the document; Observations commit one row at a time; nothing is deleted by omission; Connect writes the bridge and its edges in one transaction.
+
+## The idea
+
+### 1. Split the composer's two jobs
+
+The composer does two things today:
+
+- **It edits the Citation:** where on the Artifact (page, region), the transcription, the citation-level metadata, and depictions.
+- **It edits the Observations on that Citation.**
+
+The cards can do the second job better. The composer keeps the first and becomes a **Citation editor**. Because Citations are few, a heavier and more deliberate place for them is fine. Observations are where speed matters.
+
+### 2. Arm a Citation on the graph
+
+Add one more armed state beside the existing tools: **the armed Citation**. It is the Citation every new Observation on the canvas goes onto.
+
+- **A Citation picker in the graph header,** next to the files row that already counts citations per Artifact. It lists this graph's Citations by their short name (Artifact, page or region, and the start of the transcription). It has a New citation… action.
+- **When there is only one Citation, it is armed automatically.** In the common case the researcher never touches the picker.
+- **When there are none,** the first Add property on a card asks for a Citation (New citation… or pick one) before it opens the inline form.
+- **The armed state stays visible:** a chip in the header, and perhaps a quiet tint on card rows cited by the armed Citation. Showing *which* Citation backs each row is new to the cards. Rows don't show it today.
+- **Arming is sticky** for the graph's visit and is remembered on Back, like other workspace state (`WorkspaceRevisit`).
+- **Armed Citation versus armed tool:** the Citation is not a pointer tool. It does not change the input mode. It sets context for the tools: Place, Connect and Add property all cite it.
+
+### 3. An inline form on the Subject card
+
+A card's Add property row becomes a small form inside the card:
+
+1. **Property:** a type-ahead picker, filtered by the Subject type's bindings (`subject_type_properties`), with properties not yet used first.
+2. **Value:** the value editor for the property's type (text, integer, date, name, term, subject, boolean).
+3. **Return** saves the row (one row-level commit, as in Spike 8) and opens a fresh empty row on the same card, with focus back on Property. **Escape** abandons the open row. **Tab** moves Property → Value → (polarity / more) → Save.
+
+This matches the one-Subject-at-a-time rhythm: click a card, then type property, value, Return, property, value, Return.
+
+Editing a saved row works the same way. Click its value and it opens inline. This replaces the pencil → composer → edit dialog path.
+
+**The canvas constraint:** cards are cached images, not live views. A card being edited has to swap to a live SwiftUI card (or a live overlay pinned to the card's frame). The card goes back to its painted image when editing ends. Only one card is live at a time. While it is live, the card grows downward, and its edges have to follow its measured height. `EvidenceSubjectCard.edgeFrame` already reads a measured layout.
+
+**Learn from the metadata board.** [`metadata-board-redesign.md`](metadata-board-redesign.md) records why an inline row editor inside a `List` kept producing focus, height and Tab bugs. The card form should be a plain stack with a single draft owner, and it should have one way to enter a value, not four. Prove Tab order and focus in the running app early, before building on them.
+
+### 4. See the Citation while typing
+
+The reason to visit the composer today is that it puts the Artifact next to the form. Without that, entry on the cards would mean typing from memory.
+
+- **A docked viewer on the graph,** showing the armed Citation: its page or region, zoomed in, with the transcription under it. It could be collapsible, sit beside the canvas, and reuse `CitationComposerViewerPane`.
+- At narrow widths it may need to be a popover or a split that the researcher toggles.
+- Open: is the transcription enough on its own, without the image, for most rows?
+
+### 5. Connections
+
+The Connect tool already writes a cited bridge. With an armed Citation, Connect needs no trip through the composer. Drag from one card to another, choose the term inline on the new bridge card (where the type has terms), and it is saved. Extra properties on a bridge (a date on a marriage) use the same inline form as a Subject card.
+
+### 6. What the composer keeps and what goes
+
+| Keeps (Citation editor) | Goes or moves |
+| --- | --- |
+| Artifact viewer and the locator (page, region) | The observations column (`CitationComposerSubjectGroups`, `CitationObservationRows`) |
+| Transcription, Auto Transcribe, Paste from selection | The New observation dialog (`CitationComposerAuthoringBox`), replaced by the card form |
+| Citation metadata (Spike 15's citation level) | The `addProperty` and `connect` entries |
+| Depictions: drawing a face region needs the Artifact | Most of the edit-sheet path for a single Observation |
+| Delete Citation, with its Impact | |
+
+The composer might still show a read-only count or list of what the Citation supports ("12 Observations on 4 Subjects"), with each item linking back to its card on the graph.
+
+## What this would make moot
+
+- Most of [`citation-composer-followups.md`](citation-composer-followups.md): the bridge-mode subject filter, the cropped preview in the New observation dialog, saved lines rebuilding on each keystroke, the draft state on observation rows, and the composer's two remembered scroll positions.
+- The handoff problem in [`evidence-graph-structure-shortcuts.md`](evidence-graph-structure-shortcuts.md): "the open problem is the Citation." With an armed Citation, a placed wedding cluster or a pasted copy is cited when it is created. That makes both shortcuts much smaller.
+- A Property rename leaving the canvas on an old label ([`evidence-graph-followups.md`](evidence-graph-followups.md)) matters more, because the cards become the only place Observations are read.
+
+## Data model
+
+No schema change is expected. Every Observation already has exactly one Citation ([`interpretation-layer-data-model.md`](../interpretation-layer-data-model.md) §7), and the write RPCs already take a Citation ID. Arming is UI state. The change is in the macOS client and in which RPCs it calls from where.
+
+One check: the composer's authoring path may depend on composer-only model state (vocabulary, duplicates, custom terms, new Subject). That logic should move into something the graph can use, not be copied. In the spirit of shared infrastructure, this could be one Observation entry model that both the card and anything later (a Person page "add a fact", Promote) can host.
+
+## Open questions
+
+1. **Value types inline.** Text, integer, term, boolean and subject fit in a card row. Do **name** (parts, form) and **date** (kind, qualifier, range) fit in a 264 pt card, or does the card widen while it is live, or do they open a popover anchored on the row?
+2. **Depiction values** need a region drawn on the Artifact. Do they stay a composer job, or can the docked viewer take the drawing?
+3. **Negative Observations:** is polarity a toggle on the row, a modifier key, or a menu item?
+4. **Changing a row's Citation.** Can a saved row be moved to the armed Citation, or is that delete and re-add?
+5. **Many Citations on one card.** When a card has rows from three Citations, do rows from other Citations dim, or show a small mark naming their Citation?
+6. **Census-scale graphs.** With many cards and one Citation, does arming still read well, or does the researcher want "only cards on this Citation"?
+7. **Where New citation… lives.** A small sheet (Artifact, page, region drawn on the docked viewer), or a trip to the composer and back, with the new Citation armed when they return?
+8. **Keyboard between cards.** After the last row on one Subject, is there a key that moves to the next card (reading order, or the next card by position)?
+9. **VoiceOver.** The live card has to read as a form, and the painted cards as buttons, and the swap between the two must be clear when announced.
+
+## Possible order of work
+
+A rough cut for when this is pulled into a spike. It is not a PR map.
+
+1. A shared Observation entry model, pulled out of `CitationComposerModel+Authoring`, with tests.
+2. The armed Citation on the graph: the header picker, the default when there is one Citation, and remembering it on Back.
+3. A live inline form on one card at a time, for text, integer, term and boolean, with Return-to-next-row.
+4. Name and date inline, or in an anchored popover.
+5. The docked viewer of the armed Citation.
+6. Connect writing straight onto the armed Citation, with the term picked inline.
+7. Shrinking the composer to the Citation editor and removing the observations column, the authoring dialog and the `addProperty` / `connect` entries.
+8. Then reconsider the structure shortcuts on top of the armed Citation.
+
+Steps 3 and 7 each need a Claude Design brief ([`add-design-brief`](../../.agents/skills/add-design-brief/SKILL.md)): the live card, and the reduced composer. The header picker and the docked viewer probably need one too.
