@@ -319,6 +319,8 @@ type Row interface {
 	PrimaryKind() string
 	// LeadPicture is the image File of the picture the row leads with, or nil.
 	LeadPicture() []byte
+	// EntityID is the raw id of the entity the row summarizes.
+	EntityID() []byte
 	isRow()
 }
 
@@ -330,7 +332,7 @@ type kindReader struct {
 	read func(g *graphcache.Graph, ids [][]byte, store bool, rec *inputBudget) ([]Row, map[string][]graphcache.InputKey, error)
 	// check returns an error when stored, a row of the kind, does not match a
 	// fresh row for id.
-	check func(g *graphcache.Graph, v vocab, id []byte, stored any) error
+	check func(g *graphcache.Graph, v vocab, id []byte, row Row) error
 }
 
 // readerByKind holds the summary reader of each primary kind. TestReaderByKindIsBuilt
@@ -465,35 +467,40 @@ func NewSummaries(ps []PersonSummary, es []EventSummary, pl []PlaceSummary) Summ
 	return out
 }
 
-// entityID is the raw id of the entity a row summarizes.
-func entityID(r Row) []byte {
-	switch r := r.(type) {
-	case PersonSummary:
-		return r.Entity.ID
-	case EventSummary:
-		return r.Entity.ID
-	case PlaceSummary:
-		return r.Entity.ID
-	}
-	return nil
-}
-
 // ByIDs reads the summaries of the wanted unmerged entities, each kind in one
 // call. A kind with no ids is not read. An id that is unknown, merged, or of
 // another kind is absent from its kind's summaries.
 func ByIDs(c *database.Catalog, w Want) (Summaries, error) {
 	out := Summaries{rows: map[string]map[string]Row{}}
 	for _, kind := range vocabkey.PrimaryKinds() {
-		reader, ok := readerByKind[kind]
-		ids := w.IDs(kind)
-		if !ok || len(database.UniqueBlobIDs(ids)) == 0 {
-			continue
-		}
-		rows, _, err := reader.read(c.Graph(), ids, true, nil)
+		rows, err := readByIDs(c, kind, w.IDs(kind))
 		if err != nil {
 			return Summaries{}, err
 		}
 		out.add(rows)
+	}
+	return out, nil
+}
+
+// readByIDs reads the summaries of the unmerged entities of kind among ids, in
+// list order, and stores them. No ids, or a kind with no reader, reads nothing.
+func readByIDs(c *database.Catalog, kind string, ids [][]byte) ([]Row, error) {
+	reader, ok := readerByKind[kind]
+	if !ok || len(database.UniqueBlobIDs(ids)) == 0 {
+		return nil, nil
+	}
+	rows, _, err := reader.read(c.Graph(), ids, true, nil)
+	return rows, err
+}
+
+// typedRows converts rows read for one kind back to that kind's summary type.
+func typedRows[H Row](rows []Row, err error) ([]H, error) {
+	if err != nil || rows == nil {
+		return nil, err
+	}
+	out := make([]H, len(rows))
+	for i, r := range rows {
+		out[i] = r.(H)
 	}
 	return out, nil
 }
@@ -506,18 +513,14 @@ func (h *Summaries) add(rows []Row) {
 			m = make(map[string]Row, len(rows))
 			h.rows[r.PrimaryKind()] = m
 		}
-		m[string(entityID(r))] = r
+		m[string(r.EntityID())] = r
 	}
 }
 
 // PersonsByIDs returns the summaries of the given unmerged Persons in list
 // order. Unknown, merged, and non-Person ids are absent.
 func PersonsByIDs(c *database.Catalog, ids [][]byte) ([]PersonSummary, error) {
-	if len(database.UniqueBlobIDs(ids)) == 0 {
-		return nil, nil
-	}
-	out, _, err := persons(c.Graph(), ids, false, true, nil)
-	return out, err
+	return typedRows[PersonSummary](readByIDs(c, vocabkey.Person, ids))
 }
 
 func persons(g *graphcache.Graph, ids [][]byte, all, store bool, rec *inputBudget) ([]PersonSummary, map[string][]graphcache.InputKey, error) {
@@ -577,11 +580,7 @@ func finishEventList(c *database.Catalog, rows []EventSummary) error {
 
 // EventsByIDs returns the summaries of the given unmerged Events in list order.
 func EventsByIDs(c *database.Catalog, ids [][]byte) ([]EventSummary, error) {
-	if len(database.UniqueBlobIDs(ids)) == 0 {
-		return nil, nil
-	}
-	out, _, err := events(c.Graph(), ids, false, true, nil)
-	return out, err
+	return typedRows[EventSummary](readByIDs(c, vocabkey.Event, ids))
 }
 
 // RowsForSearch composes the wanted summaries on one graph. Search
@@ -662,11 +661,7 @@ func finishPlaceList(c *database.Catalog, rows []PlaceSummary) error {
 
 // PlacesByIDs returns the summaries of the given unmerged Places in list order.
 func PlacesByIDs(c *database.Catalog, ids [][]byte) ([]PlaceSummary, error) {
-	if len(database.UniqueBlobIDs(ids)) == 0 {
-		return nil, nil
-	}
-	out, _, err := places(c.Graph(), ids, false, true, nil)
-	return out, err
+	return typedRows[PlaceSummary](readByIDs(c, vocabkey.Place, ids))
 }
 
 func places(g *graphcache.Graph, ids [][]byte, all, store bool, rec *inputBudget) ([]PlaceSummary, map[string][]graphcache.InputKey, error) {

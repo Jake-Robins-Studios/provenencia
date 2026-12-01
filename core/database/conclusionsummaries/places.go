@@ -73,4 +73,7 @@ func (t PlaceSummary) PrimaryKind() string { return vocabkey.Place }
 // LeadPicture is the image File of the picture the Place leads with.
 func (t PlaceSummary) LeadPicture() []byte { return t.PictureImageFileID }
 
+// EntityID is the raw id of the entity the row summarizes.
+func (t PlaceSummary) EntityID() []byte { return t.Entity.ID }
+
 func (t PlaceSummary) isRow() {}

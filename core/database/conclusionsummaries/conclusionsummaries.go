@@ -117,4 +117,7 @@ func (t PersonSummary) PrimaryKind() string { return vocabkey.Person }
 // LeadPicture is the image File of the picture the Person leads with.
 func (t PersonSummary) LeadPicture() []byte { return t.PictureImageFileID }
 
+// EntityID is the raw id of the entity the row summarizes.
+func (t PersonSummary) EntityID() []byte { return t.Entity.ID }
+
 func (t PersonSummary) isRow() {}
