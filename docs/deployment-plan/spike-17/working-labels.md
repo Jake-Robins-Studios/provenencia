@@ -20,8 +20,7 @@ The slot exists already: **`canonical_entities.label`** on a Conclusion handle, 
 
 Nothing writes the handle's label:
 
-- `canonicalentities` has no update.
-- Promote mints handles with an empty label (`core/database/promote/promote.go`, `core/database/identityclaims/bridgefile.go`).
+- `canonicalentities` has no update. Its `CreateInput.Label` slot exists and `InsertTx` trims and stores it, but both mint sites pass none (`core/database/promote/promote.go`, `core/database/identityclaims/bridgefile.go`).
 - No RPC or screen sets it.
 
 A handle with no recorded name is titled by its ref.
@@ -33,7 +32,7 @@ A handle with no recorded name is titled by its ref.
 
 ## One rule, not one per kind
 
-The prompt's condition is "this handle's title would fall back to its ref", which is the title rule itself: name, else label, else ref. It is not a check for `name` on persons and `toponym` on places. It reads the same source the titles use, so a new kind gets the prompt without a new branch. The copy names the missing thing per kind ("no name", "no toponym", "no organization name"), so each kind's title Property needs a label to show.
+The prompt's condition is "this handle's title would fall back to its ref", which is the title rule itself: name, else label, else ref. It is not a check for `name` on persons and `toponym` on places. The engine owns that rule (S17-16): its kind registry names each kind's title Property and it flags a Promote row titled by its ref, so a new kind gets the prompt without a new branch. The copy names the missing thing per kind ("no name", "no toponym", "no organization name"), so each kind's title Property needs a label to show.
 
 ## Decided
 
