@@ -1,16 +1,15 @@
 # Review — S17-02 App kind colors from the engine
 
-**Verdict:** pending — Ready with changes
+**Verdict:** Reshape (answered) — Ready with changes; round 2 pending
 **Rounds:** 1. **Reviewers:** maintainability (opus), executability (sonnet)
 
 ## To user
-- None yet.
+- **M-2 (Reshape): one color set name per kind instead of five role tokens.** Answered (user, 2026-12-01): the engine names the entity's set; the overall color and its five variations belong to Swift. The test of the boundary: a theme picked in the app changes Swift only. Working rules "kinds are data" and "Four kind colors are drawn as a set" reworded in the map.
 
 ## Writer's own calls
-- D-2: the band becomes a presentation token on the wire (`band_token = 15`), not a name Swift derives from the chip token.
-- D-3: the never-set `edge_from_token` / `edge_to_token` fields are deleted and reserved.
-- D-4: a missing or unknown token draws neutral per role (ink `textPrimary`, tint `surfaceSunken`, line `borderDefault`, chip `surfaceCard`, band `surfaceSunken`).
-- D-9: the Evidence graph shows its progress view until the subject vocabulary has loaded; a failed read draws neutral kind colors.
+- D-1: proto fields 4–9 (four role tokens and the never-set edge tokens) are reserved, replaced by `color_set = 15`.
+- D-4: an unknown or missing set draws `PVKindColors.neutral` (ink `textPrimary`, tint `surfaceSunken`, line `borderDefault`, chip `surfaceCard`, band `surfaceSunken`).
+- D-11: the Evidence graph shows its progress view until the subject vocabulary has loaded; a failed read draws neutral kind colors.
 - `CatalogConnectRule.productMatrix` leaves the scope entry (it carries no color); S17-04 updates it with the organization bridges. Map scope entry changed to match.
 
 ## Round 1
@@ -40,10 +39,32 @@
 ### X-8 · minor · New test file registration
 **Answer:** Declined — `ProvenenciaTests` is a synchronized Xcode folder (`PBXFileSystemSynchronizedBuildFileExceptionSet`), and `check-guidance-names.py` already checks membership exceptions; `xcodebuild test` fails if the file is not built.
 
+### M-1 · blocker · The exact-set parity row breaks S17-03's planned order
+S17-03 declares organization's colors before S17-04 seeds a type that uses them; an exact set derived from `seedTypes` would fail.
+**Answer:** Fixed — D-2 declares `colorSets` in `subjectvocab`, separate from the seed; T-2 checks each seed row against it; T-1 pins it exactly to `PVKindColorSet`.
+
+### M-2 · major (Reshape) · Five role tokens per type carry one fact
+**Answer:** To user → accepted (2026-12-01). D-1, D-4, D-13 rewritten: `color_set` on the wire, `PVKindColorSet` / `PVKindColors` in `PVColor.swift`, 3 parity entries. The band field, T-2's family check and the per-role unknown state are gone.
+
+### M-3 · blocker · `paletteKinds` adds a third palette rule
+**Answer:** Fixed — D-10: `PropertiesSnapshot.placeableTypesInPaletteOrder` filters on the engine's `placeable`; the composer and `paletteKinds` read it; the `placeable` Out line is gone. T-6 added.
+
+### M-4 · major · The resolver lives in one feature; neutral ink twice
+**Answer:** Fixed — D-5, D-6: `PropertiesTypeChrome.colors(presentation:)` in `SubjectTypeChrome.swift` is the one resolver, `ink` reads it, `EvidenceSubjectKindStyle` is deleted.
+
+### M-5 · minor · `PromoteModel.presentation(for:)` copies a lookup
+**Answer:** Fixed — D-8: `PropertiesSnapshot.presentation(forKey:)` is the one lookup.
+
+### M-6 · minor · `PVColor.subjectKind(_:)` only forwards
+**Answer:** Fixed — gone with the reshape; callers use `PVKindColorSet(rawValue:)` inside the resolver.
+
+### M-7 · nit · `warmSourceKeys()` would also wait for properties
+**Answer:** Fixed — D-9 renames it `warmPageKeys()`.
+
 ## Cost
-Plan: 3,671 words at round 1, 3,890 after the executability answers (check-plan-docs info line).
+Plan: 3,671 words at round 1, 3,900 after the reshape (check-plan-docs info line).
 
 | Round | Reviewer | Model | Tokens |
 | --- | --- | --- | --- |
-| 1 | maintainability | opus | pending |
+| 1 | maintainability | opus | 140k |
 | 1 | executability | sonnet | 119k |
