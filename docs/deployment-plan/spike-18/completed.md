@@ -2,4 +2,6 @@
 
 One short paragraph per landed PR, newest first. Written by the PR that lands it.
 
+**S18-07 — A patch does not hide a failed reload** ([#1077](https://github.com/Jake-Robins-Studios/provenencia/pull/1077)). A patch that changes a cached value in place (`QueryHandle.modifyValue`) bumps its revision and leaves its status and error, so only a whole value clears a failed reload. A reload that fails behind a kept value marks the key stale, so the next visit reloads it and `readyValue` answers nil.
+
 **S18-01 — One list of unsaved work behind navigation** ([#1075](https://github.com/Jake-Robins-Studios/provenencia/pull/1075)). The window has one list of unsaved work (`PVUnsavedWork`) and one leave check (`WorkspaceLeaveCheck`) that every navigation asks: it asks the entries that ask themselves, then raises one "Discard changes?" that names what is unsaved. Promote and the Source type page add entries in place of their own guards, and the composer joins unchanged. The test suites it touches clean up their temporary folders.
