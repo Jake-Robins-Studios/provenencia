@@ -99,7 +99,7 @@ final class EvidenceGraphModel {
         Dictionary(uniqueKeysWithValues: placeableTypes.map { ($0.key, $0.label) })
     }
 
-    /// Registry presentation tokens keyed by type key (S7-09).
+    /// Subject type presentations (icon, color set) keyed by type key (S7-09).
     var presentationByKind: [String: CatalogSubjectTypePresentation] {
         fieldsSnapshot?.presentationsByKey ?? [:]
     }
@@ -342,6 +342,11 @@ final class EvidenceGraphModel {
 
     func presentation(for typeKey: String) -> CatalogSubjectTypePresentation? {
         fieldsSnapshot?.presentation(forKey: typeKey)
+    }
+
+    /// The colors the engine's color set gives a kind; neutral when the read has not named one.
+    func colors(for kind: EvidencePrimaryKind) -> PVKindColors {
+        PropertiesTypeChrome.colors(presentation: presentation(for: kind.rawValue))
     }
 
     /// The kinds the palette offers: the engine's placeable types in palette order. With
