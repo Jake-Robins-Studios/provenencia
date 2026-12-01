@@ -658,6 +658,19 @@ struct PromoteFlowTests {
         #expect(flow.manual == true)
     }
 
+    /// The page's unsaved rule: a hand-made decision whose row is still on the page.
+    @Test func hasUnsavedDecisionsOnlyAfterAChange() {
+        var flow = PromoteFlow(entryID: "a")
+        let rows = proposal(rows: [row(id: "a")])
+        flow.load(entryID: "a", proposal: rows, subjects: [fact("a")], bridges: [])
+        #expect(flow.hasUnsavedDecisions == false)
+        flow.setTarget(subjectID: "a", token: "handle:e2")
+        #expect(flow.hasUnsavedDecisions == true)
+        #expect(flow.decidedRows.count == 1)
+        flow.load(entryID: "a", proposal: proposal(rows: []), subjects: [fact("a")], bridges: [])
+        #expect(flow.hasUnsavedDecisions == false)
+    }
+
     @Test func doneSendsATargetPerPromotedRow() {
         var flow = PromoteFlow(entryID: "a")
         flow.mappedRest = true

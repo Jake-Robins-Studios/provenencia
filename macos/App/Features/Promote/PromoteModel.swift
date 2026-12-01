@@ -240,7 +240,7 @@ final class PromoteModel {
 
     private func submitProposal() {
         pendingProposal = PromoteProposalInput(
-            fixed: flow.fixed(for: flow.rows.filter(\.decided)),
+            fixed: flow.fixed(for: flow.decidedRows),
             onlySubjectID: flow.onlySubjectID
         )
         guard !isProposing else { return }
@@ -329,18 +329,15 @@ final class PromoteModel {
         PVUnsavedAsked(
             state: { [weak self] in
                 guard let self else { return nil }
-                if isSaving { return .saving }
-                return flow.manual && decidedCount > 0 ? .dirty : nil
+                return .of(saving: isSaving, dirty: flow.hasUnsavedDecisions)
             },
             label: { [weak self] in
-                L10n.Promote.unsavedDecisions(count: self?.decidedCount ?? 0)
+                L10n.Promote.unsavedDecisions(count: self?.flow.decidedRows.count ?? 0)
             },
             discard: { [weak self] in self?.flow.manual = false },
             show: {}
         )
     }
-
-    private var decidedCount: Int { flow.rows.filter(\.decided).count }
 
     /// The page row a connected Subject is, or nil when it is not on the page.
     func neighbor(_ subjectID: String) -> PromoteFlow.Row? {

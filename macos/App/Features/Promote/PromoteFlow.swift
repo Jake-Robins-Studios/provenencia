@@ -212,6 +212,13 @@ struct PromoteFlow: Equatable, Sendable {
     var staleNote: String?
     var manual = false
 
+    /// The rows decided by hand or fixed: what Done sends as decided.
+    var decidedRows: [Row] { rows.filter(\.decided) }
+
+    /// Decisions made by hand that Done has not saved; a decision whose row left the proposal is
+    /// nothing to lose.
+    var hasUnsavedDecisions: Bool { manual && !decidedRows.isEmpty }
+
     var visibleRows: [Row] {
         guard mappedRest else { return rows.filter { $0.subjectID == entryID } }
         return rows
