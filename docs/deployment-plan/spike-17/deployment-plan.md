@@ -73,7 +73,7 @@ These are the calls for this spike. PR plans treat them as binding. The design b
 - **Organization is a fourth primary kind, and kinds are data.** No PR adds a fourth case to a person/event/place switch.
   - In Go, `vocabkey.PrimaryKinds` is the one declared kind list; `IsPrimaryKind` reads it. Each layer that varies by kind reads one table keyed by kind, never a `switch`: workspace location, summaries, search text, the FFI summary and detail (S17-01). Each table has a guard test against `vocabkeytest.Built(layer)`, so a kind can be primary before every layer is built for it, and the PR that builds a layer adds its entry. Plain facts about a kind (S17-16's title Property) join the declared list in `vocabkey`.
   - **The engine owns the title rule.** The kind registry declares each kind's title Property (person `name`, place `toponym`, event through `eventtitle`, organization `organization_name`). The engine sends a summary's title source (name, label or ref) and a Promote row's "titled by its ref" flag. Swift draws what it is sent ([`macos-client-patterns.md`](../../macos-client-patterns.md)). Binds S17-16 (the rule and the title source) and S17-15 (the flag).
-  - In Swift, kind presentation comes from the engine's `CatalogSubjectTypePresentation`: the color tokens, the mark and the palette order (`PaletteSort`). A parity test checks the color tokens. An unknown kind is never silently drawn as a person (S17-02).
+  - In Swift, kind presentation comes from the engine's `CatalogSubjectTypePresentation`: the color set name, the mark and the palette order (`PaletteSort`). A parity test checks the color set names. An unknown kind is never silently drawn as a person (S17-02).
   - In Swift, a kind's copy and wiring are one descriptor keyed by type key, read by every former switch on `EvidencePrimaryKind`: Promote's sections and strings, open and delete copy, the graph's add, tool and hint copy, search hit presentation (S17-17).
   - Per-kind content stays per kind where it really differs: a kind's summary fields and its page body.
   - Binds S17-01, S17-02, S17-16, S17-17, then every organization PR.
@@ -91,7 +91,8 @@ These are the calls for this spike. PR plans treat them as binding. The design b
 - **Bridges borrow a kind's color.** Membership draws in the organization's color; organization participation draws in the event's, as participation does. Binds S17-03, S17-04.
 - **Four kind colors are drawn as a set.** The brief may replace all three current pigments.
   - Each pair must stay apart under the three common color-vision deficiencies. The brief gives the designer the simulation check, and the PR records the pair distances.
-  - The tokens live in `PVColor`, including a Band token of its own. The feature-code string switches in `EvidenceSubjectKindStyle` and `SubjectTypeChrome` go, and so does the person fallback.
+  - **The engine names the set; Swift owns the colors** (user, 2026-12-01). The registry sends one color set name per kind (`person`, `event`, `place`, later `organization`), declared in one Go list. The set's five roles (ink, tint, line, chip, band) and their values live in `PVColor` as `PVKindColorSet`. The test of the boundary: a theme the researcher picks in the app changes Swift only, never Go.
+  - The feature-code string switches in `EvidenceSubjectKindStyle` and `SubjectTypeChrome` go, and so does the person fallback.
   - Binds S17-02, S17-03.
 - **The `census` event type is dropped from the seed, and `occupation` is reworded.**
   - Existing catalogs keep the census term and its events.
@@ -142,7 +143,7 @@ These are the calls for this spike. PR plans treat them as binding. The design b
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | S17-01 | Engine kind registry | 1 | One kind registry for summaries, search, location, counts and the FFI summary and detail handlers. No visible change | — | — | [plan](prs/S17-01-engine-kind-registry.md) | Landed #1073 |
 | S17-16 | Engine-owned title rule | 1 | Kind registry declares each kind's title Property; the engine sends each summary's title source; Swift title displays read it. Promote anchors, card footers and delete-impact rows title handles as the lists do | — | S17-01 | [plan](prs/S17-16-engine-title-rule.md) | Landed #1080 |
-| S17-02 | App kind colors from the engine | 1 | Colors by token through `PVColor` with a parity test; palette by `PaletteSort`; no person fallback. No visible change | — | — | — | Scoped |
+| S17-02 | App kind colors from the engine | 1 | The engine names each kind's color set; `PVKindColorSet` owns its colors, with a parity test; palettes by `PaletteSort`; no person fallback. No visible change | — | — | [plan](prs/S17-02-app-kind-colors.md) | Planned |
 | S17-17 | App kind descriptors | 1 | One Swift descriptor per kind for copy, Promote sections and search presentation, replacing the `EvidencePrimaryKind` switches. No visible change | — | S18-01 | — | Scoped |
 | S17-03 | Four kind colors | 2 | New person, event, place and organization color sets, colorblind-safe, as design-system tokens | S17-D1 | S17-02, S17-D1 | — | Scoped |
 | S17-04 | Organizations on the Evidence graph | 3 | Seed organization, membership and organization participation; create and connect them on a graph | S17-D2 | S17-01, S17-03, S17-16, S17-17, S17-D2 | — | Scoped |
@@ -283,14 +284,14 @@ Input to [`plan-pr`](../../../.agents/skills/plan-pr/SKILL.md).
 #### S17-02 — App kind colors from the engine
 
 **Ships.**
-- `PVColor` resolves the engine's color token names. That includes a Band token of its own, today derived from the chip token.
-- The string switches in `EvidenceSubjectKindStyle` and `SubjectTypeChrome` go, and so does their person fallback.
-- A "subject color tokens" row in `api/ffi/swift_vocabulary_test.go` checks every seeded token against `PVColor`'s resolver.
-- The graph palette follows `PaletteSort`.
-- `FakeStore`'s `syntheticPresentation` and `CatalogConnectRule.productMatrix` follow.
+- The presentation carries one color set name in place of the per-role tokens (the unused edge tokens go too). `subjectvocab` declares the set list.
+- `PVKindColorSet` in `PVColor` holds each set's five roles, band included. The string switches in `EvidenceSubjectKindStyle` and `SubjectTypeChrome` go, and so does their person fallback.
+- A "subject color sets" row in `api/ffi/swift_vocabulary_test.go` checks Go's set list against `PVKindColorSet`.
+- The graph palette and the citation composer offer the engine's placeable types in `PaletteSort` order, by one rule.
+- `FakeStore`'s `syntheticPresentation` follows. `CatalogConnectRule.productMatrix` carries no color; S17-04 updates it with the organization bridges.
 
 **Not this PR.** New colors (S17-03). Copy and wiring per kind (S17-17).
-**Check.** No visible change: every graph, Properties strip and Promote tile looks as before. A misspelled token fails the parity test.
+**Check.** No visible change: every graph, Properties strip and Promote tile looks as before. A set Go names and Swift lacks fails the parity test.
 **Context.** Working rules "kinds are data" and "Four kind colors are drawn as a set".
 - Updates [`design-system-layers.md`](../../design-system-layers.md) and the kit [`README.md`](../../../macos/App/DesignSystem/README.md) on where kind colors live.
 - Updates `.cursor/rules/macos-client.mdc` where it describes the closed kind enum.
@@ -317,7 +318,7 @@ Input to [`plan-pr`](../../../.agents/skills/plan-pr/SKILL.md).
 
 **Ships.**
 - Person, event, place and organization color sets from S17-D1 (ink, tint, line, chip, band; light and dark) as `PVColor` tokens.
-- The registry's presentation rows point at them. Organization's set is ready for S17-04.
+- `organization` joins `subjectvocab`'s color set list and `PVKindColorSet` together. Organization's set is ready for S17-04.
 
 **Not this PR.** The organization type itself (S17-04).
 **Check.** On a graph with a person, an event and a place, the three cards and their edges read apart, also in macOS's color filters for protanopia, deuteranopia and tritanopia. The PR body lists the pair distances.
