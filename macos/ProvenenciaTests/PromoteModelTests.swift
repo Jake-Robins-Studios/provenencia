@@ -623,7 +623,9 @@ struct PromoteModelTests {
             subjectID: "p", claimID: "claim-p", entity: placeEntity, kind: "place",
             summary: .place(CatalogPlaceSummary(entity: placeEntity, names: ["Leeds"], titleSource: .name))
         )
-        store.promoteProposals = [CatalogPromoteGraphAlignmentProposal(revision: 1, rows: [row("c", handleID: "e1")])]
+        store.promoteProposals = [CatalogPromoteGraphAlignmentProposal(
+            revision: 1, rows: [row("a", handleID: "e1"), row("p", handleID: "e1"), row("c", handleID: "e1")]
+        )]
         let model = model(store: store, subjectID: "c", mapAll: true)
         await model.load()
         #expect(model.flow.row("a")?.target == .handle(id: "e-a", ref: "PER-A", title: "John Smith"))

@@ -1124,7 +1124,7 @@ struct CatalogQueryRegistryTests {
                 == [.reads(.evidenceGraphs)]
         )
         // The effect slots a key follows are declared on its kind.
-        #expect(CatalogQueryKey.Kind.evidenceGraph.descriptor.refreshes.map(\.follows) == [.evidenceGraphs])
+        #expect(CatalogQueryKey.Kind.evidenceGraph.descriptor.refreshes.map(\.follows) == [.evidenceGraphs, .touchedHandles])
         for kind in [CatalogQueryKey.Kind.personsList, .eventsList, .placesList] {
             #expect(kind.descriptor.refreshes.map(\.follows) == [.touchedHandles, .list(.propertyVocabulary)], "\(kind)")
             guard case .run = kind.descriptor.refreshes[0].action else {
