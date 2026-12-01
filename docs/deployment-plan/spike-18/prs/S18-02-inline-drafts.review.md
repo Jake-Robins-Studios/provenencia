@@ -47,3 +47,16 @@ Decisions no source dictated, so the user can veto them.
 | X-8 | minor | The map's Batch 2 rule and S18-06 scope still list `appliedWorkspace` | Fixed — STEP-7 |
 | X-9 | minor | Unnamed credibility tests; `session.reread` spelled loosely; hold name | Fixed — §8 names them and spells the calls |
 | X-10 | nit | `PVInlineDraft<String>()` beside a defaulted init could be ambiguous | Fixed — `PVInlineDraft.text(saved:)` |
+
+## Round 2
+
+### Executability
+
+| ID | Severity | Finding | Answer |
+| --- | --- | --- | --- |
+| X-11 | major | The plan calls `edit.show()`, which the sketch lacks | Fixed — `show()` in the sketch; the entry calls it |
+| X-12 | major | Section `unsavedEntries` have no step | Fixed — STEP-3, STEP-4, STEP-5 add them; STEP-6 concatenates |
+| X-13 | major | Focus handle not passed to the `PVTextArea` | Fixed — Show row: the same handle goes to `focus:`; `activateOnAppear` stays |
+| X-14 | major | The identity helper cannot tell success from a gone Source | Fixed — §6 Failure: the helper returns `Outcome`, with the one empty-title check |
+| X-15 | minor | Credibility `isSaving`; a clean open draft that goes stale | Fixed — `isSaving` is `draft.isSaving` (Deletes); Edges "Clean open draft" accepts the edge |
+| X-16 | minor | `isDashedUnset` is a static; check 4 at Wide | Fixed — table wording; manual check 6 |
