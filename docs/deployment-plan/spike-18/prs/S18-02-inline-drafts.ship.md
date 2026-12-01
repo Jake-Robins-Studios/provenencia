@@ -85,6 +85,15 @@ Head `b9311b4a3`. F-7 done: `pvAnnounce(_:trigger:priority:)` in the kit; `refus
 ## Result
 Gate PASS · CI pending · open: none · follow-ups: none · to user: UX-1 (dropped by the user)
 
+## User round 1 — quick fix
+Batch: USR-1 (user, 2026-12-01). Path chosen by the user: quick fix.
+
+| ID | Note | Decision |
+| --- | --- | --- |
+| USR-1 | With the description open, saving the title flickers the Save description button. Cause: the title, type and description editors read the section's shared `identity.isSaving`; notes and credibility read their own draft | Fixed in `b918a11a4`: each editor reads its own draft's `isSaving`; the section's guard against overlapping identity saves stays. No test: the cause is view wiring that no model test reaches |
+
+Gate PASS at `b918a11a4`.
+
 ## Cost
 Plan: 5,486 words (check-plan-docs info line).
 
@@ -98,4 +107,5 @@ Plan: 5,486 words (check-plan-docs info line).
 | 1 | implementer (fix) | sonnet | 102k |
 | 2 | MNT | opus | 41k |
 | 2 | implementer (fix) | sonnet | 76k |
+| U1 | orchestrator (quick fix) | — | — |
 | | **Total** | | **855k** |
