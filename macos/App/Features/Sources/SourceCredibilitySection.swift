@@ -30,9 +30,7 @@ final class SourceCredibilitySection {
                 )
             },
             differs: {
-                $0.key != $1.key
-                    || $0.argument.trimmingCharacters(in: .whitespacesAndNewlines)
-                    != $1.argument.trimmingCharacters(in: .whitespacesAndNewlines)
+                $0.key != $1.key || PVInlineDraft<String>.textDiffers($0.argument, $1.argument)
             }
         )
     }
@@ -54,13 +52,6 @@ final class SourceCredibilitySection {
         get { draft.current?.argument ?? "" }
         set { draft.current?.argument = newValue }
     }
-
-    /// Saved grade key; defaults to Standard when no assessment row.
-    var savedKey: String {
-        context.workspace?.credibility?.gradeKey ?? CatalogCredibility.standard
-    }
-
-    var savedArgument: String { context.workspace?.credibility?.argument ?? "" }
 
     var hasSavedAssessment: Bool { context.workspace?.credibility != nil }
 

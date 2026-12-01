@@ -53,6 +53,35 @@ struct PVInlineDraftTests {
         #expect(draft.current == "c")
     }
 
+    @Test func aValueChangedDuringSaveLeavesTheDraftOpen() async {
+        let saved = Saved()
+        let draft = textDraft(saved)
+        draft.begin()
+        draft.current = "b"
+        await draft.save { written in
+            saved.text = written
+            draft.current = "b and more"
+            return .saved
+        }
+        #expect(draft.isOpen)
+        #expect(draft.isDirty)
+        #expect(draft.current == "b and more")
+        #expect(draft.error == nil)
+    }
+
+    @Test func trimmedEqualTextDuringSaveStillCloses() async {
+        let saved = Saved()
+        let draft = textDraft(saved)
+        draft.begin()
+        draft.current = "b"
+        await draft.save { written in
+            saved.text = written
+            draft.current = "b  "
+            return .saved
+        }
+        #expect(!draft.isOpen)
+    }
+
     @Test func goneRowReadsClosed() {
         var rows = [Row(id: "n1", body: "one")]
         let draft = PVInlineDraft<Row>(saved: { open in

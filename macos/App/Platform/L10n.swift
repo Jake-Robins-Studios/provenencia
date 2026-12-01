@@ -7716,6 +7716,12 @@ enum L10n {
             comment: "Validation when saving an empty Source note body"
         )
 
+        static let noteEditRefused = LocalizedStringResource(
+            "sources.page.noteEditRefused",
+            defaultValue: "Save or cancel the open note edit first.",
+            comment: "Announced when Edit on a note is refused because another note's edit is open with unsaved text or saving"
+        )
+
         static let deleteNote = LocalizedStringResource(
             "sources.page.deleteNote",
             defaultValue: "Delete note",

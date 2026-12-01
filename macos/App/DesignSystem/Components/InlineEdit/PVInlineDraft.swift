@@ -105,13 +105,16 @@ final class PVInlineDraft<Value: Equatable> {
     }
 
     /// Runs `write` on the open draft (nothing when closed or already saving), with `isSaving`
-    /// true around it. `.saved` closes the draft; `.kept(error:)` keeps it open with `error` set.
+    /// true around it. `.saved` closes the draft, unless what is typed now differs from the value
+    /// written (typed during the save): then it stays open and dirty, with no error.
+    /// `.kept(error:)` keeps it open with `error` set.
     func save(_ write: @MainActor (Value) async -> Outcome) async {
         guard !isSaving, isOpen, let value else { return }
         isSaving = true
         defer { isSaving = false }
         switch await write(value) {
         case .saved:
+            if let typed = self.value, differs(typed, value) { return }
             close()
         case .kept(let error):
             self.error = error
@@ -134,14 +137,15 @@ final class PVInlineDraft<Value: Equatable> {
 }
 
 extension PVInlineDraft where Value == String {
+    /// Whether two texts differ once trimmed, as a Save treats them. Every text-bearing draft
+    /// passes it (or builds on it) as its `differs`.
+    static func textDiffers(_ a: String, _ b: String) -> Bool {
+        a.trimmingCharacters(in: .whitespacesAndNewlines)
+            != b.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
     /// A text draft over one saved string: dirty when the trimmed text differs, as a Save treats it.
     static func text(saved: @escaping @MainActor () -> String?) -> PVInlineDraft<String> {
-        PVInlineDraft<String>(
-            saved: { _ in saved() },
-            differs: {
-                $0.trimmingCharacters(in: .whitespacesAndNewlines)
-                    != $1.trimmingCharacters(in: .whitespacesAndNewlines)
-            }
-        )
+        PVInlineDraft<String>(saved: { _ in saved() }, differs: textDiffers)
     }
 }

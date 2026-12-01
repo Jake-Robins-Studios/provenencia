@@ -22,11 +22,12 @@ struct SourcePageNotesView: View {
                 )
                 .accessibilityIdentifier("sources.page.notes.empty")
             } else {
+                let editingID = model.notes.editingNoteID
                 ForEach(model.notes.items, id: \.id) { note in
                     SourcePageNoteRow(
                         note: note,
                         notes: model.notes,
-                        isEditing: model.notes.editingNoteID == note.id,
+                        isEditing: editingID == note.id,
                         onDelete: {
                             model.notes.askDelete(id: note.id)
                         }
@@ -37,6 +38,10 @@ struct SourcePageNotesView: View {
             SourcePageNoteComposer(notes: model.notes, displayName: model.sessionDisplayName)
         }
         .sourcePageSectionTopPadding()
+        .pvAnnounce(model.notes.refusedEditAnnouncement)
+        .onChange(of: model.notes.refusedEditAnnouncement) { _, new in
+            if new != nil { model.notes.refusedEditAnnouncement = nil }
+        }
     }
 }
 

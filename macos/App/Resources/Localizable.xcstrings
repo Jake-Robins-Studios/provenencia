@@ -10054,6 +10054,18 @@
         }
       }
     },
+    "sources.page.noteEditRefused": {
+      "comment": "Announced when Edit on a note is refused because another note's edit is open with unsaved text or saving",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save or cancel the open note edit first."
+          }
+        }
+      }
+    },
     "sources.page.noteComposerAttribution": {
       "comment": "Note composer byline; argument is the session display name",
       "extractionState": "manual",

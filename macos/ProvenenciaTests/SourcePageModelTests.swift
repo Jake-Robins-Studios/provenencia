@@ -67,7 +67,7 @@ struct SourcePageModelTests {
         await model.warmFromSession()
         #expect(model.workspace?.source.ref == "SRC-AAAAA")
         #expect(model.identity.title == "Family album")
-        #expect(model.credibility.savedKey == "standard")
+        #expect(model.credibility.selectedKey == "standard")
         #expect(model.workspace?.credibility == nil)
         #expect(model.credibility.grades.count == 3)
     }
@@ -3473,12 +3473,18 @@ extension SourcePageModelTests {
         #expect(model.notes.editingNoteID == a)
         #expect(model.notes.edit.current?.body == "Changed")
         #expect(model.notes.edit.showRequest == shown + 1)
+        #expect(model.notes.refusedEditAnnouncement == L10n.string(L10n.Sources.noteEditRefused))
+        model.notes.refusedEditAnnouncement = nil
+        model.notes.beginEdit(id: b)
+        #expect(model.notes.refusedEditAnnouncement != nil)
+        model.notes.refusedEditAnnouncement = nil
 
         // An unchanged one switches.
         model.notes.cancelEdit()
         model.notes.beginEdit(id: a)
         model.notes.beginEdit(id: b)
         #expect(model.notes.editingNoteID == b)
+        #expect(model.notes.refusedEditAnnouncement == nil)
 
         // A note deleted from the catalog leaves its draft closed, and nothing reports it.
         model.notes.editBody = "Changed"
@@ -3487,6 +3493,26 @@ extension SourcePageModelTests {
         #expect(model.notes.items.map(\.id) == [a])
         #expect(!model.notes.edit.isOpen)
         #expect(model.notes.unsavedEntries[0].state() == nil)
+    }
+
+    /// A save keeps what was typed while it ran.
+    @Test func typingDuringACredibilitySaveIsKept() async {
+        let store = makeStore()
+        let model = makeModel(store: store)
+        await model.warmFromSession()
+        store.upsertSourceCredibilityHold.isOn = true
+        model.credibility.selectDraft(key: "high_trust")
+        model.credibility.argument = "Film"
+
+        let saving = Task { await model.credibility.save() }
+        await store.upsertSourceCredibilityHold.untilSuspended(1)
+        model.credibility.argument = "Film and more"
+        store.upsertSourceCredibilityHold.release()
+        await saving.value
+
+        #expect(model.credibility.argument == "Film and more")
+        #expect(model.credibility.draft.isOpen)
+        #expect(model.credibility.draft.isDirty)
     }
 
     /// T-5 (AC-1.3).
