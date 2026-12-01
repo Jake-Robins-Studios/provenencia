@@ -19,7 +19,7 @@ Reviewers: CON, MNT, UX, SEC+PRF (route-reviewers: all RUN). Base `6eafdc873`, h
 | MNT-out / CON-5 | CON | minor | `noListInTheEnvironmentAddsNothing` asserts a fresh list is empty | Fix now → F-6 | verified: `#expect(PVUnsavedWork().entries.isEmpty)` on a list never handed to the view |
 | MNT-3, MNT-4, MNT-6 | MNT | nit | dead `_ = gate.keepEditingStep()` in `reset()`; stale `WorkspaceLeaveConfirm` doc; README `PVDiscardGate` sentence lacks the Keep editing half | Fix now → F-7 | stale comment / dead line in files this PR changes |
 | CON-4 | CON | minor | AC-1.8 / AC-2.1 shown at model level only; manual checks 5–6 not run | Manual check (hand-off) | user runs app checks; §11 stop condition rides the user's check 5 |
-| UX-1 | UX | minor | Promote's leave message lost "nothing has been promoted" | To user (at hand-off) | D-12 chose the shared wording; the kit copy rule (says what is and is not lost) argues for a sentence back. Does not block the fix round |
+| UX-1 | UX | minor | Promote's leave message lost "nothing has been promoted" | To user → kept (user, 2026-12-01: "We can keep that as is.") | D-12 chose the shared wording; the kit copy rule (says what is and is not lost) argues for a sentence back. Does not block the fix round |
 | SEC/PRF | SEC+PRF | — | No findings | — | — |
 
 Nits (logged): `MNT-5 · WorkspaceNavigationTests.swift:13 · tempNavigationFile() only forwards to TempFolders.historyFile()`
@@ -75,7 +75,7 @@ Reviewers: CON (had a Fix-now major). Scope `b85cdf952...6f45d9a65`. CON-1 **Res
 | CON-3 (r2 note) | CON | minor | The composer bridge (`resumeHeldNavigation` / `cancelHeldNavigation`) calls `proceed` / `keepEditing` without the F-2 turn token | Later PR → S18-05 | Unreachable today: the composer is the only self-asking entry and no asked entry is mounted beside it; S18-05 (sheets beside places) first reaches it. Written into the S18-05 map scope entry (`deployment-plan.md`, S18-05 Ships). Composer files stay frozen |
 
 ## Result
-Gate PASS at `6f45d9a65` and again after merging main (`cae07361a`) · CI pending · open: none · follow-ups: — · later PR: CON-3 composer bridge → S18-05 · to user: UX-1 (Promote leave copy), CON-4 (manual checks 5–6)
+Gate PASS at `6f45d9a65` and again after merging main (`cae07361a`) · CI pending · open: none · follow-ups: — · later PR: CON-3 composer bridge → S18-05 · to user: UX-1 answered (kept as is); CON-4 rides the manual check
 
 ## Cost
 Plan: 5,411 words (check-plan-docs info line).
