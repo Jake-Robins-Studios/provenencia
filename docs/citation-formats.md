@@ -73,7 +73,7 @@ Deleting a field is refused while any format names its id; the delete notice lis
 
 **The Citation's Source is its graph's.** A Citation never leaves its graph, so its Source is the Source of that graph; its Artifact's own values are still read at the Artifact level.
 
-**No full format, no text.** A type with no full (or short) format renders no text for that form; the app draws its own line for the Citation (`CitationLineDisplay`), which also serves the Gallery captions, the likeness viewer and a denier's Source name. Go writes no second copy of that line.
+**No full format, no text.** A type with no full (or short) format renders no text for that form; the app draws its own line for the Citation (`CitationLineDisplay`). Go writes no second copy of that line.
 
 **The batch.** `RenderAll` takes any number of Citation ids and returns, for each Citation found, the full and the short citation as styled runs and plain text, in input order, a repeated id once, an id with no Citation left out. It renders 2,000 ids at a time within one 8 MiB budget for the whole call; a batch that would pass the budget is left out, so its records show the app's own line. A Citation whose type has no full (short) format, or whose format does not parse, or whose graph, Source or type row is missing, comes back with an empty full (short). The reply's `inputs` name the Evidence graphs and Sources it read. A call reads a fixed number of queries per 500 ids.
 
