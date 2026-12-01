@@ -379,6 +379,9 @@ final class FakeStore: GenealogyStore, @unchecked Sendable {
     var seededSearchHits: [CatalogSearchHit] = []
     /// When set, `workspaceNavCounts` throws instead of returning counts.
     var workspaceNavCountsError: Error?
+    /// Sections the next recounts leave out of the reply, as an engine that
+    /// does not know them would.
+    var workspaceNavSectionsDropped: Set<WorkspaceSection> = []
     /// Pauses a `workspaceNavCounts` call after it reads its snapshot, so a test can finish a later recount first.
     let workspaceNavCountsHold = FakeHold()
     /// When set, `updateSource` throws (identity title/type/description saves).
@@ -1787,12 +1790,12 @@ final class FakeStore: GenealogyStore, @unchecked Sendable {
         let counts: WorkspaceNavCounts = try withState {
             markCatalogSessionHeld(projectDir)
             if let workspaceNavCountsError { throw workspaceNavCountsError }
-            return WorkspaceNavCounts(
-                sources: (sourcesByProject[projectDir] ?? []).count,
-                persons: Self.handleCount(membershipBySubject, kind: "person"),
-                events: Self.handleCount(membershipBySubject, kind: "event"),
-                places: Self.handleCount(membershipBySubject, kind: "place")
-            )
+            var conclusions: [WorkspaceSection: Int] = [:]
+            for (kind, section) in [("person", WorkspaceSection.persons), ("event", .events), ("place", .places)]
+            where !workspaceNavSectionsDropped.contains(section) {
+                conclusions[section] = Self.handleCount(membershipBySubject, kind: kind)
+            }
+            return WorkspaceNavCounts(sources: (sourcesByProject[projectDir] ?? []).count, conclusions: conclusions)
         }
         await workspaceNavCountsHold.wait()
         return counts

@@ -1071,12 +1071,12 @@ struct GoStore: GenealogyStore {
             method: CoreMethod.getWorkspaceNavCounts,
             request: req
         )
-        return WorkspaceNavCounts(
-            sources: Int(resp.sources),
-            persons: Int(resp.persons),
-            events: Int(resp.events),
-            places: Int(resp.places)
-        )
+        var conclusions: [WorkspaceSection: Int] = [:]
+        for row in resp.conclusions {
+            guard let section = WorkspaceSection(id: row.section) else { continue }
+            conclusions[section] = Int(row.count)
+        }
+        return WorkspaceNavCounts(sources: Int(resp.sources), conclusions: conclusions)
     }
 
     func nameFormat(projectDir: String) async throws -> NameFormatOrders {

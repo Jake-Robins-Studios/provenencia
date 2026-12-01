@@ -4728,6 +4728,22 @@ public nonisolated struct Provenencia_Engine_V1_GetWorkspaceNavCountsRequest: Se
   public init() {}
 }
 
+public nonisolated struct Provenencia_Engine_V1_ConclusionCount: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  /// a workspacelocation section, e.g. "persons"
+  public var section: String = String()
+
+  /// unmerged handles of the section's kind
+  public var count: Int32 = 0
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public init() {}
+}
+
 public nonisolated struct Provenencia_Engine_V1_GetWorkspaceNavCountsResponse: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
@@ -4735,14 +4751,8 @@ public nonisolated struct Provenencia_Engine_V1_GetWorkspaceNavCountsResponse: S
 
   public var sources: Int32 = 0
 
-  /// unmerged Person handles
-  public var persons: Int32 = 0
-
-  /// unmerged Event handles
-  public var events: Int32 = 0
-
-  /// unmerged Place handles
-  public var places: Int32 = 0
+  /// each primary kind with a section, in primary kind order
+  public var conclusions: [Provenencia_Engine_V1_ConclusionCount] = []
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
@@ -16923,9 +16933,44 @@ nonisolated extension Provenencia_Engine_V1_GetWorkspaceNavCountsRequest: SwiftP
   }
 }
 
+nonisolated extension Provenencia_Engine_V1_ConclusionCount: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".ConclusionCount"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}section\0\u{1}count\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularStringField(value: &self.section) }()
+      case 2: try { try decoder.decodeSingularInt32Field(value: &self.count) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if !self.section.isEmpty {
+      try visitor.visitSingularStringField(value: self.section, fieldNumber: 1)
+    }
+    if self.count != 0 {
+      try visitor.visitSingularInt32Field(value: self.count, fieldNumber: 2)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: Provenencia_Engine_V1_ConclusionCount, rhs: Provenencia_Engine_V1_ConclusionCount) -> Bool {
+    if lhs.section != rhs.section {return false}
+    if lhs.count != rhs.count {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
 nonisolated extension Provenencia_Engine_V1_GetWorkspaceNavCountsResponse: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".GetWorkspaceNavCountsResponse"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}sources\0\u{2}\u{4}persons\0\u{1}events\0\u{1}places\0\u{b}source_types\0\u{b}metadata_fields\0\u{b}files\0\u{c}\u{2}\u{1}\u{c}\u{3}\u{1}\u{c}\u{4}\u{1}")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}sources\0\u{2}\u{7}conclusions\0\u{b}source_types\0\u{b}metadata_fields\0\u{b}files\0\u{b}persons\0\u{b}events\0\u{b}places\0\u{c}\u{2}\u{1}\u{c}\u{3}\u{1}\u{c}\u{4}\u{1}\u{c}\u{5}\u{1}\u{c}\u{6}\u{1}\u{c}\u{7}\u{1}")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -16934,9 +16979,7 @@ nonisolated extension Provenencia_Engine_V1_GetWorkspaceNavCountsResponse: Swift
       // enabled. https://github.com/apple/swift-protobuf/issues/1034
       switch fieldNumber {
       case 1: try { try decoder.decodeSingularInt32Field(value: &self.sources) }()
-      case 5: try { try decoder.decodeSingularInt32Field(value: &self.persons) }()
-      case 6: try { try decoder.decodeSingularInt32Field(value: &self.events) }()
-      case 7: try { try decoder.decodeSingularInt32Field(value: &self.places) }()
+      case 8: try { try decoder.decodeRepeatedMessageField(value: &self.conclusions) }()
       default: break
       }
     }
@@ -16946,23 +16989,15 @@ nonisolated extension Provenencia_Engine_V1_GetWorkspaceNavCountsResponse: Swift
     if self.sources != 0 {
       try visitor.visitSingularInt32Field(value: self.sources, fieldNumber: 1)
     }
-    if self.persons != 0 {
-      try visitor.visitSingularInt32Field(value: self.persons, fieldNumber: 5)
-    }
-    if self.events != 0 {
-      try visitor.visitSingularInt32Field(value: self.events, fieldNumber: 6)
-    }
-    if self.places != 0 {
-      try visitor.visitSingularInt32Field(value: self.places, fieldNumber: 7)
+    if !self.conclusions.isEmpty {
+      try visitor.visitRepeatedMessageField(value: self.conclusions, fieldNumber: 8)
     }
     try unknownFields.traverse(visitor: &visitor)
   }
 
   public static func ==(lhs: Provenencia_Engine_V1_GetWorkspaceNavCountsResponse, rhs: Provenencia_Engine_V1_GetWorkspaceNavCountsResponse) -> Bool {
     if lhs.sources != rhs.sources {return false}
-    if lhs.persons != rhs.persons {return false}
-    if lhs.events != rhs.events {return false}
-    if lhs.places != rhs.places {return false}
+    if lhs.conclusions != rhs.conclusions {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

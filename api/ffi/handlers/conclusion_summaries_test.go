@@ -468,8 +468,8 @@ func TestWorkspaceNavCountsConclusionHandles(t *testing.T) {
 	if err := proto.Unmarshal(out, &resp); err != nil {
 		t.Fatal(err)
 	}
-	if resp.GetPersons() != 1 || resp.GetEvents() != 1 || resp.GetPlaces() != 2 {
-		t.Fatalf("persons %d events %d places %d", resp.GetPersons(), resp.GetEvents(), resp.GetPlaces())
+	if want := conclusionCounts(1, 1, 2); !slices.EqualFunc(resp.GetConclusions(), want, func(a, b *engine.ConclusionCount) bool { return proto.Equal(a, b) }) {
+		t.Fatalf("conclusions %v, want %v", resp.GetConclusions(), want)
 	}
 }
 

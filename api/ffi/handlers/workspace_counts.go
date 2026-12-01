@@ -6,6 +6,7 @@ import (
 	"github.com/Jake-Robins-Studios/provenencia/core/database/canonicalentities"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/sources"
 	"github.com/Jake-Robins-Studios/provenencia/core/vocabkey"
+	"github.com/Jake-Robins-Studios/provenencia/core/workspacelocation"
 	"google.golang.org/protobuf/proto"
 )
 
@@ -20,23 +21,17 @@ func GetWorkspaceNavCounts(in []byte) ([]byte, error) {
 		if err != nil {
 			return err
 		}
-		persons, err := canonicalentities.CountByTypeKey(c, vocabkey.Person)
-		if err != nil {
-			return err
-		}
-		events, err := canonicalentities.CountByTypeKey(c, vocabkey.Event)
-		if err != nil {
-			return err
-		}
-		places, err := canonicalentities.CountByTypeKey(c, vocabkey.Place)
-		if err != nil {
-			return err
-		}
-		out = &engine.GetWorkspaceNavCountsResponse{
-			Sources: int32(sourceCount),
-			Persons: int32(persons),
-			Events:  int32(events),
-			Places:  int32(places),
+		out = &engine.GetWorkspaceNavCountsResponse{Sources: int32(sourceCount)}
+		for _, kind := range vocabkey.PrimaryKinds() {
+			section, ok := workspacelocation.ConclusionSection(kind)
+			if !ok {
+				continue
+			}
+			n, err := canonicalentities.CountByTypeKey(c, kind)
+			if err != nil {
+				return err
+			}
+			out.Conclusions = append(out.Conclusions, &engine.ConclusionCount{Section: section, Count: int32(n)})
 		}
 		return nil
 	})

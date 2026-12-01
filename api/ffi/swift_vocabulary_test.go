@@ -57,6 +57,7 @@ const (
 	swiftSearchKind                 = "../../macos/App/Platform/CatalogSearchKind.swift"
 	swiftNamePartType               = "../../macos/App/Platform/NamePartType.swift"
 	swiftWorkspaceLocation          = "../../macos/App/Features/Workspace/WorkspaceLocation.swift"
+	swiftWorkspaceSection           = "../../macos/App/Features/Workspace/WorkspaceSection.swift"
 	swiftLevel                      = "../../macos/App/Platform/Level.swift"
 	swiftCitationVocabulary         = "../../macos/App/Platform/CitationFormatVocabulary.swift"
 
@@ -429,9 +430,11 @@ var (
 	// lifeLineCase reads `case SeededEventTypeTerm.marriage: return marriage` in L10n.LifeLine.copy.
 	lifeLineCase = regexp.MustCompile(`case (SeededEventTypeTerm)\.(\w+): return`)
 	rawCase      = regexp.MustCompile(`(?m)^\s+case (\w+)\s*$`)
-	unrecogniz   = regexp.MustCompile(`case unrecognized\(String\)`)
-	listCase     = regexp.MustCompile(`case \w+ = "([a-z_.]+)"`)
-	subjectMark  = regexp.MustCompile(`case \w+ = "(subject_[a-z_]+)"`)
+	// sectionCase reads `case persons` and `case sourceTypes = "source-types"`: the raw value of each case.
+	sectionCase = regexp.MustCompile(`(?m)^\s+case (?:\w+ = ")?([\w-]+)"?\s*$`)
+	unrecogniz  = regexp.MustCompile(`case unrecognized\(String\)`)
+	listCase    = regexp.MustCompile(`case \w+ = "([a-z_.]+)"`)
+	subjectMark = regexp.MustCompile(`case \w+ = "(subject_[a-z_]+)"`)
 )
 
 // citationBuiltinNames is level.name of every built-in placeholder, sorted.
@@ -539,6 +542,12 @@ func TestSwiftVocabularyMatchesGo(t *testing.T) {
 		{
 			name: "source surfaces", path: swiftWorkspaceLocation, enum: "SourceSurface", re: rawCase,
 			want: sorted(append([]string{workspacelocation.SurfacePage, workspacelocation.SurfaceGraph, workspacelocation.SurfaceCitationComposer}, swiftOnlySurfaces...)...),
+		},
+		{
+			// Files is a retired section id (WorkspaceSection.legacyIDs), not a case.
+			name: "workspace sections", path: swiftWorkspaceSection, enum: "WorkspaceSection", re: sectionCase,
+			want: sorted(workspacelocation.Sources, workspacelocation.SourceTypes, workspacelocation.Metadata, workspacelocation.Properties,
+				workspacelocation.Persons, workspacelocation.Events, workspacelocation.Places),
 		},
 		{
 			name: "cardinality", path: swiftValueKinds, enum: "PropertyCardinality", re: rawCase,

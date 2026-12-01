@@ -1330,13 +1330,16 @@ message GetWorkspaceNavCountsRequest {
   string project_dir = 1;
 }
 
+message ConclusionCount {
+  string section = 1; // a workspacelocation section, e.g. "persons"
+  int32 count = 2;    // unmerged handles of the section's kind
+}
+
 message GetWorkspaceNavCountsResponse {
   int32 sources = 1;
-  reserved 2, 3, 4;
-  reserved "source_types", "metadata_fields", "files";
-  int32 persons = 5; // unmerged Person handles
-  int32 events = 6;  // unmerged Event handles
-  int32 places = 7;  // unmerged Place handles
+  reserved 2, 3, 4, 5, 6, 7;
+  reserved "source_types", "metadata_fields", "files", "persons", "events", "places";
+  repeated ConclusionCount conclusions = 8; // each primary kind with a section, in primary kind order
 }
 
 message CloseCatalogSessionRequest {

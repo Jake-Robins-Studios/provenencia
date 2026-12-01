@@ -8,6 +8,15 @@ import (
 	"google.golang.org/protobuf/proto"
 )
 
+// conclusionCounts is the reply's Conclusion rows: persons, events, places.
+func conclusionCounts(persons, events, places int32) []*engine.ConclusionCount {
+	return []*engine.ConclusionCount{
+		{Section: "persons", Count: persons},
+		{Section: "events", Count: events},
+		{Section: "places", Count: places},
+	}
+}
+
 func TestGetWorkspaceNavCounts(t *testing.T) {
 	runRPC(t, GetWorkspaceNavCounts, []rpcTest{
 		{name: "bad proto", raw: []byte{0xff, 0xff, 0xff, 0xff}, wantErr: true},
@@ -17,7 +26,7 @@ func TestGetWorkspaceNavCounts(t *testing.T) {
 				dir, _, _ := sourceFixture(t)
 				return &engine.GetWorkspaceNavCountsRequest{ProjectDir: dir}
 			},
-			want:  &engine.GetWorkspaceNavCountsResponse{Sources: 0},
+			want:  &engine.GetWorkspaceNavCountsResponse{Sources: 0, Conclusions: conclusionCounts(0, 0, 0)},
 			exact: true,
 		},
 		{
@@ -53,7 +62,17 @@ func TestGetWorkspaceNavCounts(t *testing.T) {
 				}
 				return &engine.GetWorkspaceNavCountsRequest{ProjectDir: dir}
 			},
-			want:  &engine.GetWorkspaceNavCountsResponse{Sources: 1},
+			want:  &engine.GetWorkspaceNavCountsResponse{Sources: 1, Conclusions: conclusionCounts(0, 0, 0)},
+			exact: true,
+		},
+		{
+			name: "counts a promoted person in the persons section",
+			reqFn: func(t *testing.T) proto.Message {
+				dir, userID, subjectID := promotableSubject(t)
+				promoteInDir(t, dir, userID, subjectID, "")
+				return &engine.GetWorkspaceNavCountsRequest{ProjectDir: dir}
+			},
+			want:  &engine.GetWorkspaceNavCountsResponse{Sources: 1, Conclusions: conclusionCounts(1, 0, 0)},
 			exact: true,
 		},
 	})
