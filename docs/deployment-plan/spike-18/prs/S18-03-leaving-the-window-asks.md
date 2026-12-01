@@ -1,6 +1,6 @@
 # S18-03 — Quit, close-window and Sign out ask before discarding
 
-**Status:** Planned
+**Status:** Landed in [#1083](https://github.com/Jake-Robins-Studios/provenencia/pull/1083) (2026-12-01)
 **Spike / slice:** Spike 18 · Batch 1 — Unsaved work
 **Map row:** [`../deployment-plan.md`](../deployment-plan.md#pr-map)
 **Brief:** — (no chrome change: Quit, the window's close and Sign out raise the window's existing "Discard changes?" or the composer's own confirm; the map's Design track marks the leave confirm copy only)
@@ -14,6 +14,7 @@
 **Context:** [unsaved-work.md §1–2](../unsaved-work.md#2-one-leave-check); working rules (Batch 1): "One list of unsaved work for the window", "Every way of leaving asks one check, which holds one step", "The composer and the metadata board are bridged, not changed", "A leave that is not a navigation is refused while a sheet is open"; spike-wide "The Citation composer is frozen"; S18-01's [Landed note](S18-01-unsaved-work-list.md)
 **Planned:** 2026-12-01 against `main` @ `5a50138`
 **Review:** [`S18-03-leaving-the-window-asks.review.md`](S18-03-leaving-the-window-asks.review.md) — Ready, 1 round
+**Landed:** `ProvenenciaAppDelegate` is `@MainActor` (D-5 amended): without it the `lazy var coordinators` default warned. The window's close wrapper forwards the window's other delegate messages to the delegate it replaced, written so it raises no main actor warning.
 
 ### Implementer — read this first
 
