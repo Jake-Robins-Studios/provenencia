@@ -1,6 +1,6 @@
 # S17-01 — Engine kind registry
 
-**Status:** Draft
+**Status:** Planned
 **Spike / slice:** Spike 17 · Slice 1 — Kinds as data
 **Map row:** [`../deployment-plan.md`](../deployment-plan.md#pr-map)
 **Brief:** — (no chrome change: every list, badge, page and search hit looks the same)
@@ -9,11 +9,11 @@
 **Blocks:** S17-16, S17-04, S18-25
 **Branch:** `s17-01-engine-kind-registry`
 **Version bump:** patch — a refactor with no new feature; the nav counts reply changes shape, and the app and the dylib ship together ([`docs/versioning.md`](../../../versioning.md))
-**Skills to load:** [`add-ffi-handler`](../../../../.agents/skills/add-ffi-handler/SKILL.md), [`add-searchable-kind`](../../../../.agents/skills/add-searchable-kind/SKILL.md), [`add-workspace-place`](../../../../.agents/skills/add-workspace-place/SKILL.md), [`add-swift-test`](../../../../.agents/skills/add-swift-test/SKILL.md)
+**Skills to load:** [`add-ffi-handler`](../../../../.agents/skills/add-ffi-handler/SKILL.md), [`add-searchable-kind`](../../../../.agents/skills/add-searchable-kind/SKILL.md), [`add-workspace-place`](../../../../.agents/skills/add-workspace-place/SKILL.md), [`add-seeded-vocabulary`](../../../../.agents/skills/add-seeded-vocabulary/SKILL.md), [`add-swift-test`](../../../../.agents/skills/add-swift-test/SKILL.md)
 **Rules that bind:** `.cursor/rules/go-tests.mdc`
 **Context:** working rule "Organization is a fourth primary kind, and kinds are data" ([map](../deployment-plan.md#kinds-and-vocabulary)); [`conclusion-reconciliation.md`](../../../conclusion-reconciliation.md) (the summary-on-the-wire row)
 **Planned:** 2026-12-01 against `main` @ `26cc145`
-**Review:** — (not reviewed yet)
+**Review:** [`S17-01-engine-kind-registry.review.md`](S17-01-engine-kind-registry.review.md) — Fits with changes / Ready with changes, answered; 1 round
 
 ### Implementer — read this first
 
@@ -30,7 +30,7 @@
 
 ## 1. Objective
 
-Every Go place that switches on person, event and place reads a table keyed by the kind instead. Adding organization (S17-04) then becomes one entry per table, and a guard test names each table that still lacks the entry. Today a fourth kind means about a dozen hand-written `case` lines across five packages, and missing one fails silently.
+Every Go place that switches on person, event and place reads a table keyed by kind instead. Adding organization then becomes one entry per table, added by the PR that builds that layer for it. A guard test names each table that lacks an entry it should have. Today a fourth kind means about a dozen hand-written `case` lines across five packages, and missing one fails silently.
 
 **Why now.** The working rule "kinds are data" binds every organization PR. This PR is the engine half; S17-02 and S17-17 do the app.
 
@@ -38,12 +38,13 @@ Every Go place that switches on person, event and place reads a table keyed by t
 
 ## 2. User stories
 
-**US-1.** As a contributor adding a primary kind, when I add it to `vocabkey.PrimaryKinds`, every engine table that needs an entry for it fails a test that names the table, so nothing is missed.
+**US-1.** As a contributor adding a primary kind, I add it to `vocabkey.PrimaryKinds` and list the layers not built for it yet. Each PR that builds a layer adds that layer's entry and removes the kind from the list, and a guard test fails, naming the table, if an entry is missing or extra.
 
 | AC | Given / when | Then |
 | --- | --- | --- |
-| AC-1.1 | Each kind table in Codebase fit | Its keys equal `vocabkey.PrimaryKinds()`, checked by a test |
-| AC-1.2 | `IsPrimaryKind("organization")` today | `false`; `IsPrimaryKind` reads `PrimaryKinds`, so adding the kind there is the one change that makes it `true` |
+| AC-1.1 | Each kind table in Codebase fit | Its keys equal `vocabkeytest.Built(layer)`, checked by a test |
+| AC-1.2 | `IsPrimaryKind("organization")` today | `false`. `IsPrimaryKind` reads `PrimaryKinds`, so adding the kind there is the one change that makes it `true` |
+| AC-1.3 | A primary kind with no entry in a layer's table | That layer leaves it out: no count, no location, no summary, no search document, no wire summary. No panic and no empty row |
 
 **US-2.** As a researcher, nothing changes.
 
@@ -52,67 +53,70 @@ Every Go place that switches on person, event and place reads a table keyed by t
 | AC-2.1 | The sidebar after a recount | Sources, Persons, Events and Places show the same badges as before; a project with no handles shows 0 on each Conclusion row |
 | AC-2.2 | A summary read for a person, event or place id (search, Promote, detail, Person page) | The same `ConclusionSummary` as before, picture paths included |
 | AC-2.3 | Omnibar search for a person, an event and a place | The same hits, titles, secondary lines and locations as before |
-| AC-2.4 | Opening a Person, Event or Place page | The same summary and, for a Person, the same derived rows; for a Place, the same relationships |
+| AC-2.4 | Opening a Person, Event or Place page | The same summary and lead picture path. A Person keeps its derived rows; a Place keeps its relationships |
 
 ## 3. Scope
 
 | In | Covered by |
 | --- | --- |
-| `IsPrimaryKind` reads `PrimaryKinds` | STEP-1, AC-1.2 |
-| `workspacelocation`: one kind → section table | STEP-1, AC-1.1 |
-| `conclusionsummaries`: one kind reader table behind `Want`, `Summaries`, `ByIDs`, `RowsForSearch`, `PictureImageFileIDs` and the display check | STEP-2, STEP-3, AC-1.1, AC-2.2 |
-| `searchindex`: one kind → match text table | STEP-4, AC-1.1, AC-2.3 |
-| `core/search`: `locationFor` reads the Handle flag | STEP-4, AC-2.3 |
-| FFI: one kind table behind `conclusionSummaryProto` and `attachSummary` | STEP-5, AC-1.1, AC-2.2, AC-2.4 |
-| Nav counts: a list by section on the wire, in Go and Swift | STEP-6, STEP-7, AC-2.1 |
-| Docs and skills | STEP-8 |
+| `IsPrimaryKind` reads `PrimaryKinds`; `vocabkeytest` holds the layers each kind lacks | STEP-1, AC-1.1, AC-1.2 |
+| `workspacelocation`: one kind → section table | STEP-1, AC-1.3 |
+| `conclusionsummaries`: rows by kind behind `Row`; one reader table behind `ByIDs`, `RowsForSearch` and the display check; `Want` by kind | STEP-2 to STEP-4, AC-2.2 |
+| `searchindex`: one kind → match text table; `core/search` `locationFor` reads `workspacelocation` | STEP-5, AC-2.3 |
+| FFI: one kind table behind `conclusionSummaryProto`, `attachSummary` and `attachPictures` | STEP-6, AC-2.2, AC-2.4 |
+| Nav counts: a list by section on the wire, with a section parity row | STEP-7, STEP-8, AC-2.1 |
+| A durable "Adding a primary kind" note, and the map's working rule wording | STEP-9 |
 
 | Out | Home |
 | --- | --- |
-| Each kind's title Property and the title rule | S17-16 |
+| Each kind's title Property and the title rule | S17-16, which turns `PrimaryKinds` into a declared table of kind facts when it adds the first one |
 | Swift kind presentation, colors and per-kind copy | S17-02, S17-17 |
-| The organization kind and its entries | S17-04 |
+| The organization kind and its entries | S17-04 (the kind and its unbuilt layers), S17-08 (location, wire), S17-09 (summaries), S17-10 (search) |
 | `deleteimpact` `titleOrRef` | S17-16 |
-| The typed accessors `Summaries.Person`, `Event`, `Place` and the per-kind `…ByIDs`, `List…` functions | Stay; they are per-kind content |
-| `ConclusionSummary`'s `oneof` in `engine.proto` | Stays; S17-09 adds the organization case |
-| The prose kind lists in `conclusion-layer-data-model.md` §5.3 and §6 | S17-04, when they stop being true |
+| The typed accessors `Summaries.Person`, `Event`, `Place`; the per-kind `…ByIDs` and `List…` functions; `NewSummaries(ps, es, pl)` | They stay; they are per-kind content. S17-11 decides whether `persondetail` needs organization rows in `NewSummaries` |
+| `ConclusionSummary`'s `oneof` in `engine.proto` | It stays; S17-08 adds the organization case |
 
 ## 4. Current state
 
 | Area | Where | Today |
 | --- | --- | --- |
 | Primary kinds | `core/vocabkey/vocabkey.go` `PrimaryKinds`, `IsPrimaryKind` | `IsPrimaryKind` is its own `switch`, a second copy of the list |
-| Location | `core/workspacelocation/conclusion.go` `Conclusion` | A three-`case` switch from kind to `Persons`/`Events`/`Places` |
+| Location | `core/workspacelocation/conclusion.go` `Conclusion` | A three-`case` switch |
 | Summaries | `core/database/conclusionsummaries/compose.go` `Want`, `Want.Add`, `Summaries`, `NewSummaries`, `ByIDs`, `RowsForSearch`, `PictureImageFileIDs` | One field, one map and one `if` per kind in each |
-| Display check | `core/database/conclusionsummaries/display_register.go` `checkDisplay` | A type switch over `PersonSummary`, `EventSummary`, `PlaceSummary` |
-| Test kinds | `core/database/conclusionsummaries/conclusionsummariestest/inputs.go` `Kinds` | A hand-kept copy of the three kinds |
-| Search text | `core/database/searchindex/handles.go` `matchText` | A switch with per-kind bodies, then a shared label step that reads `alts` |
-| Search location | `core/search/fts.go` `locationFor` | Three `case`s that each call `workspacelocation.Conclusion` with a constant |
+| Summary types | `conclusionsummaries.go` `PersonSummary`, `events.go` `EventSummary`, `places.go` `PlaceSummary` | No shared interface |
+| Display check | `display_register.go` `checkDisplay` | A type switch over the three types |
+| Test kinds | `core/database/conclusionsummaries/conclusionsummariestest/inputs.go` `Kinds`, `want`, `Rows` | `Kinds` is a literal; `want` and `Rows` each build a `Want` |
+| `Want` field users | `core/database/persondetail/family.go` `PersonFamily` (`want.Persons`); the `Want{…}` literals in `core/database/conclusionsummaries/placeentries_test.go`, `conclusionsummaries_test.go`, `core/database/promotealign/perf_test.go`, `core/database/promotealign/bench_test.go`; `core/database/conclusionsummaries/inputs_test.go` (`w.Places`) | They read or set the per-kind fields |
+| Search text | `core/database/searchindex/handles.go` `matchText`, `reprojectHandleBatch` | A switch with per-kind bodies, then a shared label step that reads `alts`. A primary kind always gets a document |
+| Search location | `core/search/fts.go` `locationFor` | Three `case`s, each calling `workspacelocation.Conclusion` with a constant |
 | Wire summary | `api/ffi/handlers/conclusion_summaries.go` `conclusionSummaryProto` | A switch from kind to the `oneof` case |
-| Detail summary | `api/ffi/handlers/conclusion_detail.go` `attachSummary` | A switch with per-kind bodies (Person derived rows, Place relationships) |
+| Detail summary | `api/ffi/handlers/conclusion_detail.go` `attachSummary`, `attachPictures` | `attachSummary` switches per kind, reads its own `…ByIDs`, and wires with no paths. `attachPictures` patches the path back through three `Get…()` blocks |
 | Nav counts | `api/ffi/handlers/workspace_counts.go` `GetWorkspaceNavCounts`; `api/proto/engine.proto` `GetWorkspaceNavCountsResponse` fields 5–7 | Three `CountByTypeKey` calls into three named fields |
-| Swift counts | `macos/App/Platform/GenealogyStore.swift` `WorkspaceNavCounts`; `macos/App/Platform/GoStore.swift` `workspaceNavCounts`; `macos/App/Platform/FakeStore.swift` `workspaceNavCounts`; `macos/App/Features/Catalog/CatalogCounts.swift` `persons`, `events`, `places`, `badge(for:)` | One stored property and one `case` per kind |
-| Tests | `core/search/handles_test.go` `TestHandleKindsArePrimaryKinds`; `core/database/subjectvocab/vocabkey_test.go` `TestVocabKeysMatchSeed`; `core/workspacelocation/conclusion_test.go` `TestConclusion`; `api/ffi/handlers/workspace_counts_test.go` `TestGetWorkspaceNavCounts`; `macos/ProvenenciaTests/CatalogCountsTests.swift`; `macos/ProvenenciaTests/OnboardingModelTests.swift` (a stub `workspaceNavCounts`) | Cover today's behavior; the counts tests read the named fields |
+| Swift counts | `macos/App/Platform/GenealogyStore.swift` `WorkspaceNavCounts`; `macos/App/Platform/GoStore.swift` `workspaceNavCounts`; `macos/App/Platform/FakeStore.swift` `workspaceNavCounts`; `macos/App/Features/Catalog/CatalogCounts.swift` | One stored property and one `case` per kind |
+| Tests | `core/search/handles_test.go` `TestHandleKindsArePrimaryKinds`; `core/vocabkey/vocabkey_test.go` `TestPrimaryKinds`; `api/ffi/handlers/workspace_counts_test.go` `TestGetWorkspaceNavCounts`; `api/ffi/swift_vocabulary_test.go`; `core/database/searchindex/searchindex_test.go` `TestMatchTextListsEachAlternateOnce`; `macos/ProvenenciaTests/CatalogCountsTests.swift` | Cover today's behavior. The counts tests read the named fields |
 
-**Precedent.** `TestHandleKindsArePrimaryKinds` already holds `core/search`'s Handle flags to `vocabkey.PrimaryKinds()`. Every new table in this PR gets a guard of the same shape: its keys, sorted, equal `PrimaryKinds()`, sorted, and the failure message names the table.
+**Precedent.** `TestHandleKindsArePrimaryKinds` already holds `core/search`'s Handle flags to `vocabkey.PrimaryKinds()`. Every table here gets a guard of that shape, compared against `vocabkeytest.Built(layer)`.
 
 ## 5. Decisions
 
 | ID | Decision | Why | Rejected |
 | --- | --- | --- | --- |
-| D-1 | One table per layer, keyed by the `vocabkey` kind, each with a guard test (§8). There is no central Go registry type. | Each layer owns its per-kind content; a central type would have to import proto and search into core | One registry struct in `vocabkey` — it would import the packages that import it |
-| D-2 | `PrimaryKinds` stays the declared list; `IsPrimaryKind` becomes `slices.Contains(PrimaryKinds(), kind)`. | The seed imports `vocabkey`, not the reverse, and three tests already guard the list | Reading the seed's `RoleRoot` — an import cycle |
-| D-3 | `Summaries` keeps one map of rows of type `any`, by entity id. The typed accessors type-assert. Each summary type has an unexported `kind() string` and `leadPicture() []byte`. | A new kind adds a type and an entry, not a field in `Summaries` | A generic `Summaries[T]` — a mixed-kind read is the point |
-| D-4 | `Want` holds ids by kind, unexported. `Add` keeps a 16-byte id whose kind has a reader entry and ignores the rest; the zero `Want` stays usable. `IDs(kind)` reads one kind's ids; `WantOf(map[string][][]byte)` builds one through `Add` for the test literals. | Callers keep `var w Want; w.Add(…)`; `persondetail` and the tests that set fields switch to `IDs` and `WantOf` | Exported fields per kind — a new kind adds a field |
-| D-5 | The display check finds the stored row's reader through `kind()`. An unknown type is the same error as today. | One lookup replaces the type switch | — |
-| D-6 | `matchText`'s per-kind bodies become entries returning title, secondary lines and the alternates the label step reads. The label step stays shared, after the lookup. | The label rule is the same for every kind | — |
-| D-7 | `locationFor` replaces its three handle `case`s with one: when `kindSpec(d.kind)` has `Handle`, call `workspacelocation.Conclusion(d.kind, …)`. | The Handle flag is the registry's own handle marker | — |
-| D-8 | The FFI table entry has two funcs: `wire` (a row to the `oneof`) and `attach` (the detail read's summary and its kind's extras). | `attachSummary`'s Person derived rows and Place relationships stay with their kind | — |
-| D-9 | Nav counts send `repeated ConclusionCount conclusions = 8`, one per primary kind in `PrimaryKinds` order, with the workspace section and the count, 0 included. Fields 5–7 are reserved. | Swift maps the section to a sidebar row with no kind table of its own | Sending the kind — Swift would need a kind → section table, a copy of `workspacelocation` |
-| D-10 | `CatalogCounts` stores `[WorkspaceSection: Int]` for the Conclusion rows. `badge(for:)` reads `sources`, else that map. A section the reply does not name has no badge. | One property per kind goes | — |
-| D-11 | `FakeStore` keeps its own kind → section pairs as fixture data, beside its `handleCount`. | The fake holds data; S18-38 reshapes what it composes | Reading a Swift kind table — none exists until S17-17 |
+| D-1 | One table per layer, keyed by `vocabkey` kind and named `…ByKind` (Codebase fit), each with a guard. There is no central Go registry type. Plain facts about a kind join a declared list in `vocabkey` when the first one arrives (S17-16). | A layer's entries hold its own functions; a central type would import the packages that import it | One registry struct now — it has no plain fact to hold yet |
+| D-2 | `PrimaryKinds` stays the declared list; `IsPrimaryKind` is `slices.Contains(PrimaryKinds(), kind)`. | The seed imports `vocabkey`, not the reverse | Reading the seed's `RoleRoot` — an import cycle |
+| D-3 | A kind may be primary before every layer supports it. `vocabkeytest.Unbuilt` lists, by kind, the layers that lack it; each guard compares its keys to `Built(layer)`. In production, a kind with no entry is left out of that layer (AC-1.3). Loops run in `PrimaryKinds()` order and skip kinds with no entry. | S17-04 makes organization primary; its location, summaries, search and wire land in S17-08 to S17-10 | Equality with `PrimaryKinds()` — S17-04 would carry three later PRs |
+| D-4 | `Summaries` holds rows by kind, then by entity id, as the sealed interface `Row` (`Kind()`, `LeadPicture()`). The typed accessors read their own kind's map. `Row(kind, id)` reads any. | An id is looked up under the kind the caller names, as today | One map by id — two kinds with one id (a test fixture) overwrite each other |
+| D-5 | `Want` holds ids by kind, unexported. `Add` keeps a 16-byte id whose kind has a reader and ignores the rest; the zero `Want` stays usable. `IDs(kind)` reads one kind's ids. The tests build a `Want` from a map with `conclusionsummariestest.Want` (exported), which `Rows` and `want` reuse. | Production keeps only `Add` and `IDs` | A production `WantOf` used only by tests |
+| D-6 | `readerByKind`'s entry has `read` (STEP-2) and `check` (STEP-4). `checkDisplay` looks up `row.Kind()`. Each kind's comparison moves unchanged, the place's parent reset included. | One lookup replaces the type switch | — |
+| D-7 | `matcherByKind` entries return title, secondary lines and the alternates the shared label step reads. In `reprojectHandleBatch`, a primary kind with no matcher gets no document, as an association kind gets none today. | The label rule is the same for every kind | — |
+| D-8 | `locationFor`'s default branch returns `workspacelocation.Conclusion(d.kind, …)` when it is `ok`. There is no `kindSpec` lookup. | `sectionByKind` alone decides whether a kind has a location | Reading the `Handle` flag — a second owner |
+| D-9 | `summaryByKind`'s entry has `wire(row, paths)` and an optional `prepare(c, d, out, row, inputs)` for a kind's detail extras: Person `PersonDerivedRows`, Place `AttachPlaceRelationships`. | One read and one wire for every kind | Each kind's own read and wrap — repeated three times |
+| D-10 | `conclusionSummaryProto(s, kind, id, paths)` returns nil when the kind has no entry or no row, or when `wire`'s type assertion fails. | The kind argument decides, as today | — |
+| D-11 | `attachSummary` reads the row through `ByIDs` and `Row`, runs `prepare`, and returns the row. `attachPictures` sets `out.Summary = wire(row, paths)` after its one `RelPaths` call. | The nil-paths wire and the three patch blocks go | — |
+| D-12 | Nav counts send `repeated ConclusionCount conclusions = 8`: section and count for each primary kind with a section, in `PrimaryKinds` order, 0 included. Fields 5–7 are reserved. | Swift maps a section to a sidebar row with no kind table | Sending the kind — Swift would copy `workspacelocation` |
+| D-13 | Swift parses each section with `WorkspaceSection(id:)` and skips an id it does not know. A "workspace sections" parity row holds the Go section constants to the enum. | The type's own doc says `init(id:)`; the parity row catches a rename | `init(rawValue:)` |
+| D-14 | `CatalogCounts` stores `[WorkspaceSection: Int]` for the Conclusion rows. `badge(for:)` reads `sources`, else that map. `FakeStore` keeps its own kind → section pairs as fixture data. | One property per kind goes; the fake holds data | — |
 
-**Rules this plan bends.** None.
+**Rules this plan bends.** None. The map's "kinds are data" rule is reworded in STEP-9 to name this mechanism: one declared kind list, one table per layer with a guard, and plain facts in the declared list from S17-16.
 
 ## 6. Design
 
@@ -120,39 +124,46 @@ Every Go place that switches on person, event and place reads a table keyed by t
 
 | New *(this PR adds)* | Kind | Closest existing | Why not reuse or extend it |
 | --- | --- | --- | --- |
-| `workspacelocation.conclusionSections` *(new)* | table | `workspacelocation.Conclusion` switch | Replaces it; `Conclusion` keeps its signature |
-| `workspacelocation.ConclusionSection(kind string) (string, bool)` *(new)* | func | `Conclusion` | Nav counts need the section without a `Location` |
-| `conclusionsummaries.kindReader` *(new)*, `kindReaders` *(new)* | type, table | the `persons`, `events`, `places` composers | Wraps them; each entry holds `read(g, ids, store, rec)` and `check(g, v, id, stored)` |
-| `Summaries.Row(id []byte) (any, bool)` *(new)* | method | `Summaries.Person` | The FFI table reads a row without knowing its type |
-| `Want.IDs(kind string) [][]byte` *(new)*, `WantOf(byKind map[string][][]byte) Want` *(new)* | method, func | `Want.Persons` and the other fields | They replace the fields for the callers that read or set them |
-| `searchindex.matchers` *(new)* | table | `matchText` switch | Replaces the switch |
-| `handlers.conclusionKind` *(new)*, `conclusionKinds` *(new)* | type, table | `conclusionSummaryProto`, `attachSummary` switches | Replaces both switches; the two funcs keep their signatures |
+| `core/vocabkey/vocabkeytest` *(new)*: `Unbuilt map[string][]string`, `Built(layer string) []string`, layer constants `LayerLocation`, `LayerSummaries`, `LayerSearch`, `LayerWire` | test helper package | `TestHandleKindsArePrimaryKinds`'s inline compare | Five guards share one list of unbuilt layers |
+| `workspacelocation.sectionByKind` *(new)*, `ConclusionSection(kind string) (string, bool)` *(new)* | table, func | `Conclusion` switch | Replaces the switch; nav counts need the section alone |
+| `conclusionsummaries.Row` *(new)*, `Summaries.Row(kind string, id []byte) (Row, bool)` *(new)* | interface, method | `Summaries.Person` | FFI wires a row without its type |
+| `conclusionsummaries.kindReader` *(new)*, `readerByKind` *(new)* | type, table | the `persons`, `events`, `places` composers | Wraps them |
+| `Want.IDs(kind string) [][]byte` *(new)* | method | `Want.Persons` | Replaces the fields for `PersonFamily` |
+| `conclusionsummariestest.Want(byKind map[string][][]byte) conclusionsummaries.Want` *(new, exported)* | test helper | `conclusionsummariestest.want`, `Rows` | They reuse it |
+| `searchindex.matcherByKind` *(new)* | table | `matchText` switch | Replaces it |
+| `handlers.conclusionKind` *(new)*, `summaryByKind` *(new)* | type, table | `conclusionSummaryProto`, `attachSummary`, `attachPictures` | Replaces their per-kind code |
 | `engine.ConclusionCount` *(new)* | proto message | `GetWorkspaceNavCountsResponse` fields 5–7 | Replaces them |
 | `CatalogCounts.conclusions` *(new)* | Swift property | `persons`, `events`, `places` | Replaces them |
-| Guard tests (§8) | tests | `TestHandleKindsArePrimaryKinds` | Same shape, one per table |
 
-**Builds on.** `vocabkey.PrimaryKinds`; `core/search` `KindSpec.Handle` and `kindSpec`; the guard shape of `TestHandleKindsArePrimaryKinds`.
+**Builds on.** `vocabkey.PrimaryKinds`; the guard shape of `TestHandleKindsArePrimaryKinds`; the `swift_vocabulary_test.go` rows; `WorkspaceSection(id:)`.
+
 **Deletes.**
-- `IsPrimaryKind`'s switch.
-- `Conclusion`'s switch.
-- `Want`'s `Persons`, `Events` and `Places` fields.
-- `Summaries`' three maps.
-- The three handle `case`s in `locationFor`.
-- The switches in `matchText`, `conclusionSummaryProto` and `attachSummary`.
-- `GetWorkspaceNavCountsResponse` `persons`, `events`, `places`.
-- `WorkspaceNavCounts.persons/events/places`.
-- `CatalogCounts.persons/events/places`.
+- `IsPrimaryKind`'s switch and `Conclusion`'s switch.
+- `Want`'s `Persons`, `Events` and `Places` fields, and `Summaries`' three maps.
+- `checkDisplay`'s type switch.
+- The switch in `matchText`, the three handle `case`s in `locationFor`, and the switch in `conclusionSummaryProto`.
+- In `attachSummary`: its per-kind reads and its nil-paths wire.
+- In `attachPictures`: its three `Get…()` path blocks.
+- `GetWorkspaceNavCountsResponse` `persons`, `events`, `places`; `WorkspaceNavCounts.persons/events/places`; `CatalogCounts.persons/events/places`.
 - `conclusionsummariestest.Kinds`' literal, which becomes `vocabkey.PrimaryKinds()`.
 
-`NewSummaries(ps, es, pl)` stays: `persondetail` builds person and event rows with it, and its body fills the one map.
-
 **Next adds.**
-- S17-04 adds `Organization` to `PrimaryKinds`. The guards then name every table here.
-- S17-09 adds the organization entries and a `ConclusionSummary` `oneof` case.
+
+| Layer (`vocabkeytest` name) | Table | Organization's entry lands in |
+| --- | --- | --- |
+| — | `vocabkey.PrimaryKinds`; `Unbuilt[organization]` = all four layers | S17-04 |
+| `LayerLocation` | `workspacelocation.sectionByKind` | S17-08 |
+| `LayerWire` | `handlers.summaryByKind`, plus the `oneof` case | S17-08 |
+| `LayerSummaries` | `conclusionsummaries.readerByKind` | S17-08 (the page's summary) |
+| `LayerSearch` | `searchindex.matcherByKind`; `core/search` `handle(…)` | S17-10 |
+
+S17-09 adds nothing here; the list reads the summary reader.
 
 ### Reach
 
-None — no new path into existing code. Every caller reads the same values through the tables.
+| New path or state | Destination | Checked |
+| --- | --- | --- |
+| A primary kind with no entry in a layer (from S17-04 on) | Nav counts, `locationFor`, `reprojectHandleBatch`, `Want.Add`, `conclusionSummaryProto`, `attachSummary` | Each leaves the kind out (AC-1.3, T-8); none indexes an empty title or a zero row |
 
 ### Scale
 
@@ -161,11 +172,12 @@ None — no write, list or loop changes. Each table lookup replaces a switch on 
 ### Edges
 
 - **Assumptions.**
-  - A summary map keyed by entity id holds one row per id. That stays true, because an id has one kind.
+  - Rows are looked up under the kind the caller names, so two kinds sharing an id stay apart (D-4).
   - `Want.Add` with an unknown kind or a short id keeps nothing (T-3).
+  - Kind order is `PrimaryKinds()`, never map order (D-3).
 - **Neighbors.**
+  - An association kind (`participation`) has no entry in any table, as today.
   - A merged handle is still absent from its kind's rows.
-  - An association kind (`participation`) has no reader, matcher, FFI or location entry, and is ignored as today (T-1, T-3).
 - **Removed inputs.** None — no input is dropped.
 - **Real data.** None — no seed or configuration drives a rule.
 - **Untrusted size.** None — the tables are code, three entries each.
@@ -178,13 +190,12 @@ None — no catalog change.
 
 | Package | Change |
 | --- | --- |
-| `core/vocabkey` | `IsPrimaryKind(kind string) bool` is `slices.Contains(PrimaryKinds(), kind)` |
-| `core/workspacelocation` | `conclusionSections map[string]string` *(new)*; `ConclusionSection(kind string) (string, bool)` *(new)*; `Conclusion` reads the table |
-| `core/database/conclusionsummaries` | `type kindReader struct { read func(g *graphcache.Graph, ids [][]byte, store bool, rec *inputBudget) (map[string]any, map[string][]graphcache.InputKey, error); check func(g *graphcache.Graph, v vocab, id []byte, stored any) error }` *(new)*. `var kindReaders = map[string]kindReader{…}` *(new)*, one entry per kind wrapping its composer. `Want struct { ids map[string][][]byte }`. `ByIDs` (store true, no recorder) and `RowsForSearch` (store false, a recorder) loop `kindReaders` over the wanted kinds. `PictureImageFileIDs` loops rows through `leadPicture()` in id order. `checkDisplay` looks up `kindReaders[row.kind()]` |
-| `core/database/searchindex` | `var matchers = map[string]func(id []byte, v handleValues, s conclusionsummaries.Summaries) (title string, secondary, alts []string)` *(new)*; `matchText` looks up `h.kind`, then runs the shared label step |
-| `core/search` | `locationFor`: one handle branch through `kindSpec` |
-
-`PictureImageFileIDs` sorts its rows by entity id, so its output order no longer depends on kind order. Callers pass it to `files.RelPaths`, which does not read order.
+| `core/vocabkey` | `IsPrimaryKind` per D-2 |
+| `core/vocabkey/vocabkeytest` *(new)* | Per Codebase fit. `Built(layer)` is `PrimaryKinds()` minus each kind whose `Unbuilt` entry names `layer`. `Unbuilt` is empty in this PR |
+| `core/workspacelocation` | `sectionByKind map[string]string`; `ConclusionSection`; `Conclusion` reads the table |
+| `core/database/conclusionsummaries` | `type Row interface { Kind() string; LeadPicture() []byte; isRow() }`, implemented by the three summary types. `type kindReader struct { read func(g *graphcache.Graph, ids [][]byte, store bool, rec *inputBudget) ([]Row, map[string][]graphcache.InputKey, error); check func(g *graphcache.Graph, v vocab, id []byte, stored any) error }`. `Summaries { rows map[string]map[string]Row; inputs … }`. `ByIDs` (store true, no recorder) and `RowsForSearch` (store false, a recorder) run `read` per wanted kind. `PictureImageFileIDs` walks kinds in `PrimaryKinds()` order. `NewSummaries` fills the person, event and place maps |
+| `core/database/searchindex` | `matcherByKind map[string]func(id []byte, v handleValues, s conclusionsummaries.Summaries) (title string, secondary, alts []string)` |
+| `core/search` | `locationFor` per D-8 |
 
 ### FFI
 
@@ -192,7 +203,7 @@ None — no catalog change.
 
 ```proto
 message ConclusionCount {
-  string section = 1; // workspacelocation section: "persons", "events", "places"
+  string section = 1; // a workspacelocation section, e.g. "persons"
   int32 count = 2;    // unmerged handles of the section's kind
 }
 message GetWorkspaceNavCountsResponse {
@@ -206,20 +217,20 @@ message GetWorkspaceNavCountsResponse {
 Regenerate with `./scripts/generate-proto.sh`.
 
 `api/ffi/handlers`:
-- `type conclusionKind struct { wire func(row any, paths map[string]string) *engine.ConclusionSummary; attach func(c *database.Catalog, d conclusiondetails.Detail, out *engine.ConclusionDetail, inputs *graphcache.PageInputs) ([]byte, error) }` *(new)*.
-- `var conclusionKinds = map[string]conclusionKind{…}` *(new)*.
-- `conclusionSummaryProto` reads `s.Row(id)` and the kind's `wire`.
-- `attachSummary` looks up the type key's entry, and has no summary when there is none.
-- `GetWorkspaceNavCounts` loops `vocabkey.PrimaryKinds()`, calling `CountByTypeKey` and `workspacelocation.ConclusionSection`.
+- `type conclusionKind struct { wire func(row conclusionsummaries.Row, paths map[string]string) *engine.ConclusionSummary; prepare func(c *database.Catalog, d conclusiondetails.Detail, out *engine.ConclusionDetail, row conclusionsummaries.Row, inputs *graphcache.PageInputs) (conclusionsummaries.Row, error) }`.
+- `summaryByKind`, with `prepare` nil for event.
+- `attachSummary(c, d, out, inputs) (conclusionsummaries.Row, error)`.
+- `attachPictures(c, d, row, out)` wires the row with its paths; a nil row leaves `out.Summary` nil, as today.
+- `api/ffi/swift_vocabulary_test.go` gets a "workspace sections" row: `WorkspaceSection.swift`, enum `WorkspaceSection`, `rawCase`. It wants `workspacelocation`'s `Sources`, `SourceTypes`, `Metadata`, `Properties`, `Persons`, `Events` and `Places`.
 
 ### macOS
 
 | Building block | Component | Home | Notes |
 | --- | --- | --- | --- |
-| Counts value | `WorkspaceNavCounts { sources: Int; conclusions: [WorkspaceSection: Int] }` | `macos/App/Platform/GenealogyStore.swift` | A reply section that `WorkspaceSection(rawValue:)` does not know is skipped |
-| Mapping | `GoStore.workspaceNavCounts` | `macos/App/Platform/GoStore.swift` | Builds the map from `resp.conclusions` |
-| Fake | `FakeStore.workspaceNavCounts` | `macos/App/Platform/FakeStore.swift` | Pairs `("person", .persons)`, `("event", .events)`, `("place", .places)` with `handleCount` |
-| Badges | `CatalogCounts.conclusions`, `badge(for:)` | `macos/App/Features/Catalog/CatalogCounts.swift` | Per D-10 |
+| Counts value | `WorkspaceNavCounts { sources: Int; conclusions: [WorkspaceSection: Int] }` | `macos/App/Platform/GenealogyStore.swift` | — |
+| Mapping | `GoStore.workspaceNavCounts` | `macos/App/Platform/GoStore.swift` | D-13 |
+| Fake | `FakeStore.workspaceNavCounts`; `var workspaceNavSectionsDropped: Set<WorkspaceSection>` *(new)* | `macos/App/Platform/FakeStore.swift` | Pairs `("person", .persons)`, `("event", .events)`, `("place", .places)` with `handleCount`. The new set drops sections from the reply, for T-7 |
+| Badges | `CatalogCounts.conclusions`, `badge(for:)` | `macos/App/Features/Catalog/CatalogCounts.swift` | D-14 |
 
 States: unchanged. A failed recount leaves the badges as they were.
 
@@ -229,53 +240,55 @@ None — no copy changes.
 
 ## 7. Steps
 
-**STEP-1 — Primary kinds and locations read one list**
-Files: `core/vocabkey/vocabkey.go`, `core/workspacelocation/conclusion.go`, `core/workspacelocation/conclusion_test.go`.
-Do: D-2. Add `conclusionSections` and `ConclusionSection`; `Conclusion` reads the table. Add T-1.
-Check: `CGO_ENABLED=1 go test -tags fts5 ./core/vocabkey/... ./core/workspacelocation/...` passes.
+**STEP-1 — The kind list, unbuilt layers and locations**
+Files: `core/vocabkey/vocabkey.go`, `core/vocabkey/vocabkey_test.go`, `core/vocabkey/vocabkeytest/vocabkeytest.go` *(new)*, `core/workspacelocation/conclusion.go`, `core/workspacelocation/workspacelocation_test.go`, `core/search/handles_test.go`.
+Do: D-2, D-3. Add `vocabkeytest`, `sectionByKind` and `ConclusionSection`. `TestHandleKindsArePrimaryKinds` compares to `Built(LayerSearch)`. Add T-1 and T-9.
+Check: `CGO_ENABLED=1 go test -tags fts5 ./core/vocabkey/... ./core/workspacelocation/... ./core/search/...` passes.
 
-**STEP-2 — Summaries read through kind readers**
-Files: `core/database/conclusionsummaries/compose.go`, and wherever `PersonSummary`, `EventSummary` and `PlaceSummary` are declared (`rg -n 'type (Person|Event|Place)Summary struct' core/database/conclusionsummaries`).
-Do: D-3, D-4. Add `kind()` and `leadPicture()` to the three types, `kindReaders`, `Summaries.Row`, and the new `Want` with `IDs` and `WantOf`. Rewrite `ByIDs`, `RowsForSearch`, `PictureImageFileIDs`, `NewSummaries` and the accessors over them. Move the callers that use the old fields:
-- `core/database/persondetail/family.go` `PersonFamily`: `want.Persons` → `want.IDs(vocabkey.Person)`.
-- The `Want{…}` literals in `core/database/conclusionsummaries/placeentries_test.go`, `conclusionsummaries_test.go`, `core/database/promotealign/perf_test.go` and `bench_test.go` → `WantOf`, with the same ids under the same kinds.
+**STEP-2 — Summaries hold rows by kind**
+Files: `core/database/conclusionsummaries/compose.go`, `core/database/conclusionsummaries/conclusionsummaries.go`, `core/database/conclusionsummaries/events.go`, `core/database/conclusionsummaries/places.go`.
+Do: D-4. Add `Row` and its methods, `Summaries.Row`, and `kindReader` with `read` only, in `readerByKind`. Rewrite `ByIDs`, `RowsForSearch`, `PictureImageFileIDs`, `NewSummaries` and the accessors over them. `Want` keeps its fields in this step.
+Check: `CGO_ENABLED=1 go test -tags fts5 ./core/database/... ./api/ffi/handlers/...` passes, including `TestMatchTextListsEachAlternateOnce` unchanged.
 
-`rg -n 'Want\{|\.(Persons|Events|Places)\b' core api --type go` shows no use of the old fields after.
-Check: `CGO_ENABLED=1 go test -tags fts5 ./core/database/conclusionsummaries/... ./core/database/persondetail/... ./api/ffi/handlers/...` passes.
+**STEP-3 — `Want` by kind**
+Files: `compose.go`, `core/database/conclusionsummaries/conclusionsummariestest/inputs.go`, and the six `Want` users in §4.
+Do: D-5. `PersonFamily` uses `want.IDs(vocabkey.Person)`. The literals use `conclusionsummariestest.Want` with the same ids under the same kinds. `inputs_test.go` reads `IDs(vocabkey.Place)`.
+Check: `CGO_ENABLED=1 go test -tags fts5 ./core/... ./api/...` passes; `rg -n 'conclusionsummaries\.Want\{|want\.Persons\b|\bw\.(Persons|Events|Places)\b' core api --type go` prints nothing.
 
-**STEP-3 — The display check and the test kinds**
-Files: `core/database/conclusionsummaries/display_register.go`, `core/database/conclusionsummaries/conclusionsummariestest/inputs.go`.
-Do: D-5. Each reader entry's `check` holds its kind's current comparison, moved, not changed (the place's parent reset included). `Kinds` becomes `vocabkey.PrimaryKinds()`. Add T-2, T-3.
-Check: `CGO_ENABLED=1 go test -tags fts5 ./core/database/...` passes, including `display_cache_test.go`.
+**STEP-4 — The display check and the test kinds**
+Files: `display_register.go`, `core/database/conclusionsummaries/conclusionsummariestest/inputs.go`, `core/database/conclusionsummaries/kinds_internal_test.go` *(new)*, in package `conclusionsummaries`.
+Do: D-6. `Kinds` becomes `vocabkey.PrimaryKinds()`. Add T-2, T-3.
+Check: `CGO_ENABLED=1 go test -tags fts5 ./core/database/...` passes, including `display_cache_test.go` unchanged.
 
-**STEP-4 — Search text and search locations**
-Files: `core/database/searchindex/handles.go`, `core/search/fts.go`.
-Do: D-6, D-7. Add T-4.
-Check: `CGO_ENABLED=1 go test -tags fts5 ./core/database/searchindex/... ./core/search/...` passes. `TestSummarySearchFindsTheListTitle` and `TestAlternateToponymIsMatchContext` are unchanged and green.
+**STEP-5 — Search text and search locations**
+Files: `core/database/searchindex/handles.go`, `core/database/searchindex/searchindex_test.go`, `core/search/fts.go`.
+Do: D-7, D-8. Add T-4.
+Check: `CGO_ENABLED=1 go test -tags fts5 ./core/database/searchindex/... ./core/search/...` passes; `TestSummarySearchFindsTheListTitle` and `TestAlternateToponymIsMatchContext` are unchanged.
 
-**STEP-5 — FFI summary and detail through one table**
-Files: `api/ffi/handlers/conclusion_summaries.go`, `api/ffi/handlers/conclusion_detail.go`.
-Do: D-8. Each entry's `attach` holds its kind's current body, moved. Add T-5.
-Check: `CGO_ENABLED=1 go test -tags fts5 ./api/ffi/handlers/...` passes, including `conclusion_detail_test.go` and `conclusion_summaries_test.go` unchanged.
+**STEP-6 — FFI summary, detail and pictures through one table**
+Files: `api/ffi/handlers/conclusion_summaries.go`, `conclusion_detail.go`, `conclusion_summaries_test.go`.
+Do: D-9, D-10, D-11. Move each kind's `prepare` body unchanged. Add T-5, T-8.
+Check: `CGO_ENABLED=1 go test -tags fts5 ./api/ffi/handlers/...` passes. `conclusion_detail_test.go` and the existing `conclusion_summaries_test.go` cases are unchanged.
 
-**STEP-6 — Nav counts as a list by section (Go)**
-Files: `api/proto/engine.proto`, generated Go and Swift (`./scripts/generate-proto.sh`), `api/ffi/handlers/workspace_counts.go`, `api/ffi/handlers/workspace_counts_test.go`. Skill: `add-ffi-handler`.
-Do: D-9. Update `TestGetWorkspaceNavCounts`' `want`s to the three zero-count entries and add T-6.
+**STEP-7 — Nav counts as a list by section (Go)**
+Files: `api/proto/engine.proto`, the generated Go and Swift, `api/ffi/handlers/workspace_counts.go`, `workspace_counts_test.go`, `api/ffi/swift_vocabulary_test.go`. Skill: `add-ffi-handler`.
+Do: D-12 and D-13's parity row. Run `./scripts/generate-proto.sh` (needs `protoc`, `protoc-gen-go` and `protoc-gen-swift`, per the skill). The two existing `want`s get three zero-count entries. Add T-6.
 Check: `CGO_ENABLED=1 go test -tags fts5 ./api/...` passes.
 
-**STEP-7 — Nav counts as a list by section (Swift)**
-Files: the four macOS files in §6, `macos/ProvenenciaTests/CatalogCountsTests.swift`, `macos/ProvenenciaTests/OnboardingModelTests.swift` (compiles as is; it throws). Skill: `add-swift-test`.
-Do: D-10, D-11. Rewrite the `counts.persons/events/places` expectations as `badge(for:)` expectations. Add T-7.
+**STEP-8 — Nav counts as a list by section (Swift)**
+Files: the four macOS files in §6, `macos/ProvenenciaTests/CatalogCountsTests.swift`. Skill: `add-swift-test`.
+Do: D-13, D-14. Rewrite the `counts.persons/events/places` expectations as `badge(for:)` expectations, and extend `refreshAllCountsPromotedPersons` for T-7. `OnboardingModelTests.swift`'s stub compiles as is.
 Check: `xcodebuild test` for `ProvenenciaTests` passes with no Swift warning.
 
-**STEP-8 — Docs**
+**STEP-9 — Docs**
 Files:
-- [`add-searchable-kind`](../../../../.agents/skills/add-searchable-kind/SKILL.md): a handle kind's match text is a `matchers` entry, and `locationFor` reads `Handle`.
+- [`add-seeded-vocabulary`](../../../../.agents/skills/add-seeded-vocabulary/SKILL.md), step 3: an "Adding a primary kind" note. It names `PrimaryKinds`, `vocabkeytest.Unbuilt`, the four tables in Next adds, and the rule: a table and a guard, never a `switch` on kind.
+- [`add-searchable-kind`](../../../../.agents/skills/add-searchable-kind/SKILL.md): a handle kind's match text is a `matcherByKind` entry; its location comes from `sectionByKind`.
 - [`add-workspace-place`](../../../../.agents/skills/add-workspace-place/SKILL.md), the "Sidebar badges" line: Conclusion badges come from the recount's sections.
-- [`conclusion-reconciliation.md`](../../../conclusion-reconciliation.md), the summary-on-the-wire row: names `kindReaders` and `conclusionKinds`.
+- [`conclusion-reconciliation.md`](../../../conclusion-reconciliation.md), the summary-on-the-wire row: `readerByKind`, `summaryByKind`.
+- [`deployment-plan.md`](../deployment-plan.md), working rule "kinds are data": per **Rules this plan bends**.
 - `completed.md`, the map row, this plan.
 
-Do: per the Definition of done.
 Check: `python3 scripts/check-plan-docs.py --links` on the changed docs reports no errors; `scripts/check-guidance-names.py` passes.
 
 Commits: one per behavior. The subject is one full imperative sentence ending in a period ("Read summaries, search text and locations through one table per kind.").
@@ -284,15 +297,18 @@ Commits: one per behavior. The subject is one full imperative sentence ending in
 
 | ID | Layer | File · test | Case: input → expected | Covers |
 | --- | --- | --- | --- | --- |
-| T-1 | Go | `core/workspacelocation/conclusion_test.go` `TestConclusionSectionsArePrimaryKinds` *(new)* | `conclusionSections`' keys, sorted → `PrimaryKinds()`, sorted; `ConclusionSection("participation")` → `"", false` | AC-1.1, AC-1.2 |
-| T-2 | Go | `core/database/conclusionsummaries/compose_kinds_test.go` *(new)* `TestKindReadersArePrimaryKinds` | `kindReaders`' keys → `PrimaryKinds()` | AC-1.1 |
-| T-3 | Go | same file, `TestWantAdd` *(new)* | `Add("person", 16 bytes)` kept in `IDs("person")`; `Add("participation", 16 bytes)` and `Add("person", 15 bytes)` dropped; a zero `Want` accepts `Add`; `WantOf` keeps what `Add` keeps | D-4 |
-| T-4 | Go | `core/database/searchindex/handles_test.go` `TestMatchersArePrimaryKinds` *(new)* | `matchers`' keys → `PrimaryKinds()` | AC-1.1, AC-2.3 |
-| T-5 | Go | `api/ffi/handlers/conclusion_summaries_test.go` `TestConclusionKindsArePrimaryKinds` *(new)* | `conclusionKinds`' keys → `PrimaryKinds()` | AC-1.1, AC-2.2, AC-2.4 |
-| T-6 | Go | `api/ffi/handlers/workspace_counts_test.go` `TestGetWorkspaceNavCounts` | a project with one promoted person → `conclusions` = persons 1, events 0, places 0, in `PrimaryKinds` order | AC-2.1, D-9 |
-| T-7 | Swift | `macos/ProvenenciaTests/CatalogCountsTests.swift` *(new case)* | a reply with persons 2, events 0, places 0 → `badge(for: .persons)` 2, `.events` 0, `.places` 0, `.properties` nil | AC-2.1, D-10 |
+| T-1 | Go | `core/workspacelocation/workspacelocation_test.go` `TestSectionByKindIsBuilt` *(new)* | `sectionByKind`' keys → `Built(LayerLocation)`; `ConclusionSection("participation")` → `"", false` | AC-1.1 |
+| T-2 | Go | `core/database/conclusionsummaries/kinds_internal_test.go` `TestReaderByKindIsBuilt` *(new)* | `readerByKind`' keys → `Built(LayerSummaries)` | AC-1.1 |
+| T-3 | Go | same file, `TestWantAdd` *(new)* | `Add("person", 16 bytes)` is in `IDs("person")`; `Add("participation", 16 bytes)` and `Add("person", 15 bytes)` are dropped; a zero `Want` accepts `Add` | D-5 |
+| T-4 | Go | `core/database/searchindex/searchindex_test.go` `TestMatcherByKindIsBuilt` *(new)* | `matcherByKind`' keys → `Built(LayerSearch)` | AC-1.1, AC-2.3 |
+| T-5 | Go | `api/ffi/handlers/conclusion_summaries_test.go` `TestSummaryByKindIsBuilt` *(new)* | `summaryByKind`' keys → `Built(LayerWire)` | AC-1.1, AC-2.2, AC-2.4 |
+| T-6 | Go | `workspace_counts_test.go` `TestGetWorkspaceNavCounts` *(new case)* | one person promoted with `promotableSubject` and `promoteInDir` (`promote_test.go`) → `conclusions` = persons 1, events 0, places 0, in that order | AC-2.1, D-12 |
+| T-7 | Swift | `CatalogCountsTests.swift` `refreshAllCountsPromotedPersons` *(extended)* | persons 2 → `badge(for: .persons)` 2, `.events` 0, `.properties` nil; with `.places` in `workspaceNavSectionsDropped` → `badge(for: .places)` nil | AC-2.1, D-14 |
+| T-8 | Go | `conclusion_summaries_test.go` `TestConclusionSummaryProtoMisses` *(new)* | kind `"participation"` → nil; a place id asked as `"person"` → nil | AC-1.3, D-10 |
+| T-9 | Go | `core/vocabkey/vocabkey_test.go` `TestPrimaryKinds` *(extended)* | `IsPrimaryKind("organization")` → false | AC-1.2 |
+| T-10 | Go | `api/ffi/swift_vocabulary_test.go` "workspace sections" row *(new)* | the seven section constants → `WorkspaceSection`'s raw cases | D-13 |
 
-Must stay green: everything `scripts/check-pr.sh` runs. Most likely to break: `display_cache_test.go`, `core/search/handles_test.go`, `api/ffi/handlers/conclusion_detail_test.go`, `CatalogCountsTests`.
+Must stay green: everything `scripts/check-pr.sh` runs. Most likely to break: `display_cache_test.go`, `core/search/handles_test.go`, `searchindex_test.go`, `conclusion_detail_test.go`, `CatalogCountsTests`.
 
 ## 9. Definition of done
 
@@ -309,7 +325,7 @@ Must stay green: everything `scripts/check-pr.sh` runs. Most likely to break: `d
 - [ ] This plan: Status → Landed in #N (date); a Landed note lists every difference from the plan
 - [ ] deployment-plan.md: map row status; completed.md: one short paragraph of what shipped
 - [ ] Brief moved to design/archive/ and design/README.md updated (if gated)
-- [ ] Domain doc updated if a rule in docs/*.md changed: conclusion-reconciliation.md summary row (STEP-8)
+- [ ] Domain doc updated if a rule in docs/*.md changed: conclusion-reconciliation.md summary row (STEP-9)
 - [ ] PR description: what shipped, AC evidence, deviations, manual check
 ```
 
@@ -318,22 +334,22 @@ Must stay green: everything `scripts/check-pr.sh` runs. Most likely to break: `d
 1. Open the dogfood project. The sidebar's Sources, Persons, Events and Places badges show the same numbers as on `main`.
 2. Promote one new person on any Evidence graph. The Persons badge goes up by one without a relaunch.
 3. In the omnibar, search for a known person, event and place. Each hit has the same title and secondary line as on `main`, and Return opens its page.
-4. Open a Person page (Vitals and derived rows as before), an Event page and a Place page (Part of and Contains as before).
+4. Open a Person page (Vitals, derived rows and portrait as before), an Event page and a Place page (Part of, Contains and picture as before).
 
 ## 11. Risks and stop conditions
 
 | Risk | Mitigation |
 | --- | --- |
-| A moved per-kind body changes behavior | Move bodies verbatim; the existing tests named in STEP-3 to STEP-5 stay unchanged |
-| A display check that differs after the move hides a stale cached row | `display_cache_test.go` runs unchanged (STEP-3) |
-| `PictureImageFileIDs`' order matters to a caller | Every caller passes it to `files.RelPaths`; check with `rg -n 'PictureImageFileIDs'` in STEP-2 |
+| A moved per-kind body changes behavior | Bodies move verbatim; the existing tests in STEP-2 to STEP-6 stay unchanged |
+| A display check that differs after the move hides a stale cached row | `display_cache_test.go` runs unchanged (STEP-4) |
+| The proto generators are missing on the implementer's machine | `add-ffi-handler` names them; STEP-7 stops without them |
 
 **Stop and report if:**
 
-- A caller reads or sets `Want`'s fields somewhere other than the five files STEP-2 names.
-- An existing test in `display_cache_test.go`, `handles_test.go`, `conclusion_detail_test.go` or `conclusion_summaries_test.go` needs its expectation changed to pass.
+- A caller reads or sets `Want`'s fields somewhere other than the six files in §4.
+- An existing test in `display_cache_test.go`, `core/search/handles_test.go`, `core/database/searchindex/searchindex_test.go`, `conclusion_detail_test.go` or `conclusion_summaries_test.go` needs its expectation changed to pass.
 - A Swift file other than those in §6 reads `WorkspaceNavCounts.persons`, `.events` or `.places`.
-- `kindSpec` has no `Handle` flag for a primary kind at the planning base.
+- `./scripts/generate-proto.sh` cannot run.
 
 ## 12. Open questions
 

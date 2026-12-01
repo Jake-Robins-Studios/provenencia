@@ -71,7 +71,7 @@ These are the calls for this spike. PR plans treat them as binding. The design b
 ### Kinds and vocabulary
 
 - **Organization is a fourth primary kind, and kinds are data.** No PR adds a fourth case to a person/event/place switch.
-  - In Go, `vocabkey.PrimaryKinds` stays the one declared list, guarded by the existing parity tests; `IsPrimaryKind` reads it. Each place that varies by kind reads one kind registry: summaries, search text, workspace location, nav counts, the FFI summary and detail handlers (S17-01). Adding organization is one line there plus one registration.
+  - In Go, `vocabkey.PrimaryKinds` is the one declared kind list; `IsPrimaryKind` reads it. Each layer that varies by kind reads one table keyed by kind, never a `switch`: workspace location, summaries, search text, the FFI summary and detail (S17-01). Each table has a guard test against `vocabkeytest.Built(layer)`, so a kind can be primary before every layer is built for it, and the PR that builds a layer adds its entry. Plain facts about a kind (S17-16's title Property) join the declared list in `vocabkey`.
   - **The engine owns the title rule.** The kind registry declares each kind's title Property (person `name`, place `toponym`, event through `eventtitle`, organization `organization_name`). The engine sends a summary's title source (name, label or ref) and a Promote row's "titled by its ref" flag. Swift draws what it is sent ([`macos-client-patterns.md`](../../macos-client-patterns.md)). Binds S17-16.
   - In Swift, kind presentation comes from the engine's `CatalogSubjectTypePresentation`: the color tokens, the mark and the palette order (`PaletteSort`). A parity test checks the color tokens. An unknown kind is never silently drawn as a person (S17-02).
   - In Swift, a kind's copy and wiring are one descriptor keyed by type key, read by every former switch on `EvidencePrimaryKind`: Promote's sections and strings, open and delete copy, the graph's add, tool and hint copy, search hit presentation (S17-17).
@@ -140,7 +140,7 @@ These are the calls for this spike. PR plans treat them as binding. The design b
 
 | PR | Title | Slice | Scope | Brief | Depends on | Plan | Status |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| S17-01 | Engine kind registry | 1 | One kind registry for summaries, search, location, counts and the FFI summary and detail handlers. No visible change | — | — | [plan](prs/S17-01-engine-kind-registry.md) | Scoped |
+| S17-01 | Engine kind registry | 1 | One kind registry for summaries, search, location, counts and the FFI summary and detail handlers. No visible change | — | — | [plan](prs/S17-01-engine-kind-registry.md) | Planned |
 | S17-16 | Engine-owned title rule | 1 | Kind registry declares each kind's title Property; the engine sends title source and Promote's titled-by-ref flag; Swift title displays read it. No visible change | — | S17-01 | — | Scoped |
 | S17-02 | App kind colors from the engine | 1 | Colors by token through `PVColor` with a parity test; palette by `PaletteSort`; no person fallback. No visible change | — | — | — | Scoped |
 | S17-17 | App kind descriptors | 1 | One Swift descriptor per kind for copy, Promote sections and search presentation, replacing the `EvidencePrimaryKind` switches. No visible change | — | S18-01 | — | Scoped |
@@ -333,7 +333,7 @@ Input to [`plan-pr`](../../../.agents/skills/plan-pr/SKILL.md).
   - the `organization` endpoint property
   - `organization_membership`, with `membership_role` and its terms and the four dates
   - `organization_participation`
-- `vocabkey` gains `Organization` in `PrimaryKinds`, and the kind registry (S17-01, S17-16) and Swift descriptor (S17-17) gain one organization entry each, with `organization_name` as its title Property.
+- `vocabkey` gains `Organization` in `PrimaryKinds`, with `organization_name` as its title Property (S17-16), and `vocabkeytest.Unbuilt` lists its four layers (S17-01). The Swift descriptor (S17-17) gains one organization entry.
 - `connectrules` gains both bridges and refuses organization ↔ place.
 - On a graph, a researcher creates an organization card and connects a person by Membership and an event by Organization participation. The card is named by `organization_name`, else its label.
 - The dogfood script ships with the PR.
@@ -382,6 +382,7 @@ Input to [`plan-pr`](../../../.agents/skills/plan-pr/SKILL.md).
 **Ships.**
 - A placeholder Organization Conclusion page on the shared detail shell: its Properties and the provenance sheet.
 - Its title comes from the engine's title rule (S17-16), with no `OrganizationTitleDisplay` of its own.
+- The engine entries for organization in the location, summaries and wire layers, with the `ConclusionSummary` `oneof` case; `vocabkeytest.Unbuilt` drops those three layers.
 - A workspace location, opened from a promoted card on the graph and from Promote's promoted row.
 
 **Not this PR.** The list (S17-09). Members (later).
@@ -400,7 +401,7 @@ Input to [`plan-pr`](../../../.agents/skills/plan-pr/SKILL.md).
 
 #### S17-10 — Organizations in search
 
-**Ships.** Organizations are a searchable kind: their names and labels are indexed, and a hit opens the Organization page. The hit row is the existing anatomy with S17-D2's mark.
+**Ships.** Organizations are a searchable kind: their names and labels are indexed, and a hit opens the Organization page. The search layer gets its `matcherByKind` entry and `handle(…)` registration; `vocabkeytest.Unbuilt` is empty again. The hit row is the existing anatomy with S17-D2's mark.
 **Check.** Typing "Smith" in the omnibar lists the household with its mark; Return opens its page. Indexing adds one document per organization handle, 2,000 at scale.
 **Context.** [`add-searchable-kind`](../../../.agents/skills/add-searchable-kind/SKILL.md), as S17-01 leaves it.
 
