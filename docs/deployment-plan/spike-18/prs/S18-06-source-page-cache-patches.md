@@ -13,7 +13,7 @@
 **Rules that bind:** `.cursor/rules/swift-tests.mdc`
 **Context:** [unsaved-work.md §4](../unsaved-work.md#4-a-pages-own-save-changes-its-rows-in-the-cache), [audit H15](../app-audit.md#h15--add-workspace-place-teaches-the-source-pages-second-copy-of-cached-data), cache contract rules 2, 4 and 5 in [`macos-client-patterns.md`](../../../macos-client-patterns.md), working rules (Batch 2): "A page's own save changes its rows in the cache and reloads nothing", "The page reads the cached value"; spike-wide "The Citation composer is frozen"; S18-02's [Landed note](S18-02-inline-drafts.md)
 **Planned:** 2026-12-01 against `main` @ `fe385b4`
-**Review:** [`S18-06-source-page-cache-patches.review.md`](S18-06-source-page-cache-patches.review.md) — Fits with changes / Ready with changes, 1 round
+**Review:** [`S18-06-source-page-cache-patches.review.md`](S18-06-source-page-cache-patches.review.md) — Fits with changes / Ready with changes, 2 rounds
 
 ### Implementer — read this first
 
@@ -55,18 +55,18 @@ A note added, edited or deleted, a credibility save, an Artifact rename and a me
 | --- | --- | --- |
 | AC-2.1 | Board shows rows R; a note is saved | The page re-syncs; the board does not reset |
 | AC-2.2 | Board shows rows R; the cache gets rows R′ ≠ R from elsewhere | The board resets its drafts, as today |
-| AC-2.3 | Reorder two saved rows; the write fails | The board shows the old order; the cache holds the old order |
+| AC-2.3 | Reorder two saved rows; the write fails | The board shows the old order; the cache holds the old order; the failure banner stays after the page re-syncs |
 | AC-2.4 | Save one board value | The cached page's revision moves once for the rows, not twice |
 
 ## 3. Scope
 
 | In | Covered by |
 | --- | --- |
-| One mutation carrying the page's written rows (notes, credibility, Artifacts, metadata board rows of any owner) and one declared patch on `.sourceWorkspace` (user, 2026-12-01: the board's rows join it) | STEP-1, STEP-3, STEP-4, AC-1.1, AC-1.2, AC-1.3, AC-1.4, AC-1.5 |
-| `SourcePageContext.workspace` reads the handle; the board's last-shown rows kept without a page copy | STEP-2, STEP-5, AC-1.6, AC-2.1, AC-2.2, AC-2.3, AC-2.4 |
-| `setWorkspace`, the sections' hand patches, `.mutatedSourceWorkspace`, `.wroteMetadataBoard`, `metadataBoard()`, `applySavedMetadata` go | STEP-3, STEP-4, STEP-5, STEP-6 |
-| At 500 Artifacts a note save issues no read (model test counting `getSourceWorkspace`) | STEP-7, T-7 |
-| `add-workspace-place`, cache contract rules 2 and 4, `catalog-caches.md` rewritten | STEP-8 |
+| One mutation carrying the page's written rows (notes, credibility, Artifacts, metadata board rows of any owner) and one declared patch on `.sourceWorkspace` (user, 2026-12-01: the board's rows join it) | STEP-1, STEP-2, AC-1.1, AC-1.2, AC-1.3, AC-1.4, AC-1.5 |
+| `SourcePageContext.workspace` reads the handle; the board's last-shown rows kept without a page copy | STEP-3, AC-1.6, AC-2.1, AC-2.2, AC-2.3, AC-2.4 |
+| `setWorkspace`, the sections' hand patches, `.mutatedSourceWorkspace`, `.wroteMetadataBoard`, `metadataBoard()`, `applySavedMetadata` go | STEP-2, STEP-3, STEP-4 |
+| At 500 Artifacts a note save issues no read (model test counting `getSourceWorkspace`) | STEP-5, T-7 |
+| `add-workspace-place`, cache contract rules 2 and 4, `catalog-caches.md` rewritten | STEP-6 |
 
 | Out | Home |
 | --- | --- |
@@ -75,8 +75,7 @@ A note added, edited or deleted, a credibility save, an Artifact rename and a me
 | The Sources list | not planned (it follows the effects' `sourceScopes` and `source_holdings` already) |
 | Any file under `Features/MetadataBoard` or `Features/CitationComposer` | not planned (working rules) |
 | `inherited_values` and `source_holdings` reloads | not planned (map: they still reload what they name) |
-| `clearPageError()` running on every value change in `SourcePageModel.apply` | not planned (unchanged behavior) |
-| An Artifact delete reported by the engine (`deleted(.artifact)`) in place of the client's `.deletedArtifact` | [`docs/ideas/catalog-query-layer.md`](../../../ideas/catalog-query-layer.md), line added in STEP-8 |
+| An Artifact delete reported by the engine (`deleted(.artifact)`) in place of the client's `.deletedArtifact` | [`docs/ideas/catalog-query-layer.md`](../../../ideas/catalog-query-layer.md), line added in STEP-6 |
 | Missing-Source errors outside the page context | [`docs/ideas/source-page-followups.md`](../../../ideas/source-page-followups.md) |
 
 ## 4. Current state
@@ -101,7 +100,7 @@ A note added, edited or deleted, a credibility save, an Artifact rename and a me
 | Patches | `CatalogQueryPatch.swift` `updatedSourceShell()`, `metadataBoard()` | Each repeats `guard key.kind == .sourceWorkspace, key.ownId == …` then `patchCached(key, as: CatalogSourceWorkspace.self)` |
 | Row writer | `macos/App/Platform/GenealogyStore.swift` `CatalogSourceWorkspace.setMetadataRows(_:for:)` | Returns true for any owner it holds, even when the rows are equal |
 | Fake | `macos/App/Platform/FakeStore.swift` `getSourceWorkspaceCalls`, `nextWriteEffects` | The call counter and the scripted effects the tests use |
-| Tests naming the old mutations | `CatalogQueryRegistryTests.swift` `metadataBoardWritePatchesTheWorkspace`, `metadataBoardPatchIgnoresOwnersItCannotPlace`, `metadataBoardPatchStoresAGraphsRows`, `sourceWritesDoNotInvalidateTheSourcesList`, `blanketTriggersAreGone`, `invalidationsComeFromRegistrySpecs` (lines 1150–1171), `noMutationReachesAConclusionKey`; `WorkspaceSessionTests.swift` `sourceWriteEffectsPatchSourcesAndMergeOnlyTouchedListRows`, `sourceNoteLeavesEvidenceReadsAlone`, `countsListRecounts`, `hiddenSourcePageReloadsOnlyWhenRevisited` | Rewritten in STEP-6 |
+| Tests naming the old mutations | `CatalogQueryRegistryTests.swift` `metadataBoardWritePatchesTheWorkspace`, `metadataBoardPatchIgnoresOwnersItCannotPlace`, `metadataBoardPatchStoresAGraphsRows`, `sourceWritesDoNotInvalidateTheSourcesList`, `blanketTriggersAreGone`, `invalidationsComeFromRegistrySpecs` (lines 1150–1171), `noMutationReachesAConclusionKey`; `WorkspaceSessionTests.swift` `sourceWriteEffectsPatchSourcesAndMergeOnlyTouchedListRows`, `sourceNoteLeavesEvidenceReadsAlone`, `countsListRecounts`, `hiddenSourcePageReloadsOnlyWhenRevisited` | Rewritten in STEP-4 |
 | Model tests | `SourcePageModelTests.swift` `makeStore(…artifacts:…)`, `makeModel(store:session:)`, `openSheet(_:_:at:)`, `openAddSheet(_:)`, `notesCRUD`, `reorderSavedMetadataFailureRevertsAndSetsPageError`, `graphBoardsInWorkspace`; `CatalogFixtures.swift` `catalogArtifact(_:ref:sourceID:label:…)` | The fixtures and drivers T-4 to T-7 use; the existing tests stay green |
 
 **Precedent.** S15-74 (`cf57b4a`) added `.wroteMetadataBoard` and `CatalogQueryPatch.metadataBoard()`: a patch-only mutation that carries the engine's reply into `.sourceWorkspace`. This PR widens that one mutation to every page row; copy its test `metadataBoardWritePatchesTheWorkspace`. `CatalogQueryPatch.row(_:patched:appendsOn:)` is the precedent for a shared patch helper. The handle read is `SourcePageContext.types`.
@@ -112,18 +111,19 @@ A note added, edited or deleted, a credibility save, an Artifact rename and a me
 | --- | --- | --- | --- |
 | D-1 | One mutation, `.wroteSourcePage(sourceId:writes:)`, carrying an ordered `[CatalogSourcePageWrite]`, and one patch, `sourcePageWrite()`, in `.sourceWorkspace`'s `patches` after `.updatedSourceShell()`. `.wroteMetadataBoard` and `metadataBoard()` go (user, 2026-12-01) | One mutation, one patch, one door for every page row; a new section adds a case | Keeping the board patch beside it — two writers of the same rows |
 | D-2 | Cases and their rule in Codebase fit. `.note` and `.artifact` replace the row with that id, else append; `.metadataRows` calls `setMetadataRows(_:for:)`, the one writer of board rows; `.deletedArtifact` also drops that Artifact's `artifactMetadata` entry | Appends match today's hand patches | A `metadata:` slot on `.artifact` — the list carries it |
-| D-3 | Every case of `CatalogSourceWorkspace.write(_:)` returns false when nothing changed (an equal row, an id it lacks); `setMetadataRows` gains the same rule for equal rows. The patch folds the list: changed when any write changed | One "changed" rule; an equal write bumps no revision and restarts no load | `setMetadataRows` returning true on equal rows |
+| D-3 | Every case of `CatalogSourceWorkspace.write(_:)` returns false when nothing changed (an equal row, an id it lacks); `setMetadataRows` gains the same rule for equal rows (a graph id it holds no entry for reads as `[]`, so `[]` for it is equal and stores nothing). The patch folds the list: changed when any write changed | One "changed" rule; an equal write bumps no revision and restarts no load | `setMetadataRows` returning true on equal rows |
 | D-4 | `.wroteSourcePage` is patch-only: `invalidationKind` returns nil for it | Working rule "reloads nothing" | — |
 | D-5 | `SourcePageContext.workspace` becomes computed, as `types` reads its handle (sketch in macOS) | Working rule "The page reads the cached value" | Keep the copy and sync it after each patch |
 | D-6 | `SourcePageContext.applyWrite(_ writes:effects:)` replaces both `applyWrite(_:)` and `applySavedMetadata`: one `session.apply(effects, .wroteSourcePage(sourceId: sourceID, writes: writes))`. Every page write calls it: notes, credibility, the Artifact sheet, the Artifact delete, the graph form, the board host. `CitationComposerContext.applyWrite(_:)` is another type and keeps its name | One door | — |
 | D-7 | The Artifact sheet sends `[.artifact(art)]`, plus `.metadataRows(owner: .artifact art.id, entries: rows)` after it when the write carried copy details | The Artifact must be in the workspace before its rows; the list orders them | — |
 | D-8 | The Artifact delete sends `[.deletedArtifact(id:)]` with its effects; `source_holdings` still reloads the page on screen (cover, `hasArtifact`) | The working rule names an Artifact deleted | Leaving the row until the reload |
-| D-9 | `SourcePageModel` keeps the host as `let metadataHost: SourcePageMetadataHost`. The host owns the last-shown rule: its setter records the rows, then `applyWrite([.metadataRows(owner: owner, entries: newValue)], effects: .empty)`; `takeCachedRows(_:)` records the cached rows and answers whether they differ from the last shown. `SourcePageModel.apply` calls `metadata.resetDrafts()` when it answers true, in place of `resetIfChanged(from:to:)`. `didWrite` applies the same rows with the effects; D-3 makes that patch a no-op | Map: the reset compares against rows the board last showed, kept without a page copy; the getter answers the optimistic reorder at once | The host holding the rows as the board's value — a second copy |
+| D-9 | `SourcePageModel` keeps the host as `let metadataHost: SourcePageMetadataHost`. The host records the rows the board last showed: its setter records them, then `context.applyWrite([.metadataRows(owner: owner, entries: newValue)], effects: .empty)`; `takeCachedRows(_:)` records the cached rows and returns the ones shown before (nil on the first call). `SourcePageModel.apply` calls `metadata.resetIfChanged(from: metadataHost.takeCachedRows(rows), to: rows)`, so the first sync resets as today. `didWrite` applies the same rows with the effects; D-3 makes that patch a no-op | Map: the reset compares against rows the board last showed, kept without a page copy; the comparison stays in `MetadataBoardModel`; the getter answers the optimistic reorder at once | The host holding the rows as the board's value — a second copy |
 | D-10 | `applySource` and `SourceIdentitySection.save` drop their `workspace?.source =` | `.updatedSourceShell()` writes the cache the page now reads | — |
-| D-11 | `sourcePageWrite()` and `updatedSourceShell()` both go through one helper, `CatalogQueryPatch.sourcePage(_:)` | Its guards are written once | A third copy of the guard |
+| D-11 | `updatedSourceShell()`, `sourcePageWrite()` and `typeSuggestions()` go through one helper, `CatalogQueryPatch.ownKey(_:as:_:)`, which guards the key's kind and own id, then `patchCached` | Its guards are written once | A page-only helper, leaving `typeSuggestions()`'s copy |
+| D-13 | `SourcePageModel.apply` no longer calls `context.clearPageError()`; the banner is cleared only by a write as it starts (every write path already calls `clearPageError()` or the host's `clearFailure()`) | A cache patch (the board's revert after a failed reorder) would otherwise wipe the failure the board just showed | Clearing only on a status change — a second owner of the banner |
 | D-12 | Model tests script `store.nextWriteEffects` with what `core/database/effects/registry.go` reports: a note → `sourceScopes`; credibility and an Artifact update → `reads` `source_records` + `sourceScopes`; an Artifact create or delete → `reads` `source_holdings` and `source_records` + `sourceScopes` | Working rule (Batch 11) "The fake holds data, not rules" | Teaching `FakeStore` to compose effects |
 
-**Rules this plan bends.** None. D-1 changes the map's "the metadata board's patch, which stays" with the user's answer (2026-12-01); STEP-8 updates the map's working rule and scope entry.
+**Rules this plan bends.** None. D-1 changed the map's "the metadata board's patch, which stays" with the user's answer (2026-12-01); the map's working rule and scope entry say so.
 
 ## 6. Design
 
@@ -134,15 +134,15 @@ A note added, edited or deleted, a credibility save, an Artifact rename and a me
 | `CatalogSourcePageWrite` *(new)*, `Sendable, Equatable`, in `macos/App/Features/Workspace/Session/CatalogSourcePageWrite.swift` *(new)*. Cases: `.metadataRows(owner: MetadataOwner, entries: [CatalogMetadataEntry])`, `.note(CatalogSourceNote)`, `.deletedNote(id: String)`, `.credibility(CatalogCredibilityAssessment)`, `.artifact(CatalogArtifact)`, `.deletedArtifact(id: String)` | enum | `.wroteMetadataBoard`'s payload | It absorbs that payload as one case |
 | `CatalogSourceWorkspace.write(_ write: CatalogSourcePageWrite) -> Bool` *(new)* | func | `setMetadataRows(_:for:)` | Beside it in `struct CatalogSourceWorkspace` (`Platform/GenealogyStore.swift`), so the struct's row writers live in one file |
 | `CatalogMutation.wroteSourcePage(sourceId: String, writes: [CatalogSourcePageWrite])` *(new)* | case | `.wroteMetadataBoard` | Replaces it |
-| `CatalogQueryPatch.sourcePage(_ change: @escaping @Sendable (CatalogMutation) -> (sourceId: String, edit: (inout CatalogSourceWorkspace) -> Bool)?) -> Self` *(new)* | func | `CatalogQueryPatch.row(_:patched:appendsOn:)` | The page-key version of the list helper |
+| `CatalogQueryPatch.ownKey<Value>(_ kind: CatalogQueryKey.Kind, as: Value.Type, _ change: @escaping @Sendable (CatalogMutation) -> (ownId: String, edit: @Sendable (inout Value) -> Bool)?) -> Self` *(new)* | func | `CatalogQueryPatch.row(_:patched:appendsOn:)` | The own-key counterpart of the list helper; `updatedSourceShell()`, `sourcePageWrite()` and `typeSuggestions()` call it |
 | `CatalogQueryPatch.sourcePageWrite()` *(new)* | func | `metadataBoard()` | Replaces it |
 | `SourcePageContext.applyWrite(_:effects:)` | func (new signature) | `applySavedMetadata` | Replaces both |
-| `SourcePageMetadataHost.takeCachedRows(_ rows: [CatalogMetadataEntry]) -> Bool` *(new)*, private `shownRows: [CatalogMetadataEntry]?` *(new)* | func, property | `SourcePageModel.apply`'s local `shown` | The rule moves to the board's host |
+| `SourcePageMetadataHost.takeCachedRows(_ rows: [CatalogMetadataEntry]) -> [CatalogMetadataEntry]?` *(new)*, private `shownRows: [CatalogMetadataEntry]?` *(new)* | func, property | `SourcePageModel.apply`'s local `shown` | The memory moves to the board's host; the comparison stays in `resetIfChanged` |
 | `SourcePageModel.metadataHost` *(new)* | property | — | The page needs the typed host for D-9 |
 | T-1 to T-8 | tests | `metadataBoardWritePatchesTheWorkspace`, `notesCRUD` | New cases in the existing suites |
 
 **Builds on.** The descriptor `patches` slot and `patchCached` (`add-workspace-place` "Patch"), `.wroteMetadataBoard`'s shape, the handle read `SourcePageContext.types` uses.
-**Deletes.** `CatalogMutation.mutatedSourceWorkspace` and `.wroteMetadataBoard`; `CatalogMutationKind.mutatedSourceWorkspace` and both `invalidationKind` arms; `.mutatedSourceWorkspace` in `.sourceWorkspace`'s `invalidateOn` and its `invalidation` arm; `CatalogQueryPatch.metadataBoard()`; `SourcePageContext.setWorkspace(_:)`, the old `applyWrite(_:)` and `applySavedMetadata(_:owner:effects:)`; the hand writes of `context.workspace` in `SourceNotesSection`, `SourceCredibilitySection`, `SourceIdentitySection`, `SourceArtifactsSection.show`, `SourcePageContext.applySource` and `SourcePageMetadataHost.entries`; `context.workspace = workspace` and the local `shown` in `SourcePageModel.apply`; the stale doc comments on `SourcePageContext` ("the single source of truth", sections mutate it directly) and `SourceArtifactsSection.show` ("no slot patches the Artifact list").
+**Deletes.** `CatalogMutation.mutatedSourceWorkspace` and `.wroteMetadataBoard`; `CatalogMutationKind.mutatedSourceWorkspace` and both `invalidationKind` arms; `.mutatedSourceWorkspace` in `.sourceWorkspace`'s `invalidateOn` and its `invalidation` arm; `CatalogQueryPatch.metadataBoard()`; `SourcePageContext.setWorkspace(_:)`, the old `applyWrite(_:)` and `applySavedMetadata(_:owner:effects:)`; the hand writes of `context.workspace` in `SourceNotesSection`, `SourceCredibilitySection`, `SourceIdentitySection`, `SourceArtifactsSection.show`, `SourcePageContext.applySource` and `SourcePageMetadataHost.entries`; `context.workspace = workspace` and the local `shown` in `SourcePageModel.apply`; `context.clearPageError()` in `SourcePageModel.apply`; the stale doc comments on `SourcePageContext` ("the single source of truth", sections mutate it directly) and `SourceArtifactsSection.show` ("no slot patches the Artifact list").
 **Next adds.** S18-08 reads `loadError` beside a page that reads the handle. A future Source page section (the "what other Sources say" section in `docs/ideas/source-to-source-relationships.md`) adds one `CatalogSourcePageWrite` case. S18-09 takes the declared-patch shape for `.metadataFieldsList`.
 
 ### Reach
@@ -192,8 +192,8 @@ var workspace: CatalogSourceWorkspace? {
 func applyWrite(_ writes: [CatalogSourcePageWrite], effects: CatalogWriteEffects)
 
 // CatalogQueryPatch
-static func sourcePageWrite() -> Self  // sourcePage { guard case .wroteSourcePage(id, writes) … ; fold writes with write(_:) }
-static func updatedSourceShell() -> Self  // sourcePage { patchedSource → (source.id, { $0.source = source; return true }) }
+static func sourcePageWrite() -> Self  // ownKey(.sourceWorkspace, as: CatalogSourceWorkspace.self) { guard case .wroteSourcePage(id, writes) … ; fold writes with write(_:) }
+static func updatedSourceShell() -> Self  // ownKey(.sourceWorkspace, as: CatalogSourceWorkspace.self) { patchedSource → (source.id, { $0.source = source; return true }) }
 ```
 
 No view changes. States: empty, error and large are unchanged.
@@ -205,47 +205,37 @@ None — no copy changes; the actions cover what they did.
 ## 7. Steps
 
 **STEP-1 — The page write, its mutation and its patch**
-Files: `CatalogSourcePageWrite.swift` *(new)*, `GenealogyStore.swift` (`write(_:)`, `setMetadataRows`'s equal rule), `CatalogMutation.swift`, `CatalogQueryPatch.swift`, `CatalogQueryRegistry.swift`, `CatalogQueryRegistryTests.swift`. Skill: `add-workspace-place`, `add-swift-test`.
-Do: D-1 to D-4, D-11. `metadataBoard()` and `.wroteMetadataBoard` stay until STEP-6. Add T-1, T-2.
-Check: `xcodebuild test -project macos/Provenencia.xcodeproj -scheme Provenencia -destination 'platform=macOS' -only-testing:ProvenenciaTests/CatalogQueryRegistryTests` passes.
+Files: `CatalogSourcePageWrite.swift` *(new)*, `GenealogyStore.swift` (`write(_:)`, `setMetadataRows`'s equal rule), `CatalogMutation.swift`, `CatalogQueryPatch.swift`, `CatalogQueryRegistry.swift`, `CatalogQueryRegistryTests.swift`, `SourcePageModelTests.swift`. Skill: `add-workspace-place`, `add-swift-test`.
+Do: D-1 to D-4, D-11. `metadataBoard()` and `.wroteMetadataBoard` stay until STEP-4. Add T-1, T-2, T-3.
+Check: `xcodebuild test -project macos/Provenencia.xcodeproj -scheme Provenencia -destination 'platform=macOS' -only-testing:ProvenenciaTests/CatalogQueryRegistryTests -only-testing:ProvenenciaTests/SourcePageModelTests` passes.
 
-**STEP-2 — The page reads the handle**
-Files: `SourcePageContext.swift`, `SourcePageModel.swift`, `SourcePageMetadataHost.swift`.
-Do: D-5, D-9, D-10's `applySource` half. The host setter keeps calling `applySavedMetadata` until STEP-5. Rewrite the `SourcePageContext` doc comment.
-Check: `-only-testing:ProvenenciaTests/SourcePageModelTests` passes.
+**STEP-2 — Every page write posts its rows through one door**
+Files: `SourcePageContext.swift`, `SourceNotesSection.swift`, `SourceCredibilitySection.swift`, `SourceArtifactsSection.swift`, `SourcePageModel.swift` (`confirmResourceDelete`), `SourceGraphFormModel.swift` (lines 200 and 218), `SourcePageMetadataHost.swift` (`didWrite`), `SourcePageModelTests.swift`.
+Do: D-6, D-7, D-8. While `workspace` is still stored, `applyWrite` first writes each write into it (`workspace?.write(w)`), then applies the mutation, so the page copy and the cache agree. Remove the sections' own hand writes, `setWorkspace` and `applySavedMetadata`. Rewrite `show`'s doc comment. Add T-4, T-5.
+Check: T-4, T-5, `SourcePageModelTests` and `-only-testing:ProvenenciaTests/SourceGraphFormModelTests` pass.
 
-**STEP-3 — Notes and credibility post their rows**
-Files: `SourcePageContext.swift` (D-6's `applyWrite`), `SourceNotesSection.swift`, `SourceCredibilitySection.swift`, `SourceIdentitySection.swift` (D-10), `SourcePageModelTests.swift`.
-Do: each write calls `context.applyWrite([.note(note)] / [.deletedNote(id:)] / [.credibility(assessment)], effects:)`; remove the hand writes. Add T-4.
-Check: T-4 and `SourcePageModelTests` pass.
+**STEP-3 — The page reads the handle**
+Files: `SourcePageContext.swift`, `SourcePageModel.swift`, `SourcePageMetadataHost.swift`, `SourceIdentitySection.swift`, `SourcePageModelTests.swift`.
+Do: D-5, D-9, D-10, D-13. `applyWrite` drops its write into the copy; the host setter posts through `applyWrite`. Rewrite the `SourcePageContext` doc comment. Add T-6.
+Check: T-6, `SourcePageModelTests`, `SourceGraphFormModelTests`, `-only-testing:ProvenenciaTests/SourceMoveModelTests` and `-only-testing:ProvenenciaTests/SourceListEntryTests` pass; `rg -n "setWorkspace|applySavedMetadata|context\.workspace\?\.[a-z]+(\[[^]]*\])? *=|workspace\?\.[a-z]+\.(append|remove)" macos/App` finds nothing.
 
-**STEP-4 — Artifacts post their rows**
-Files: `SourceArtifactsSection.swift`, `SourcePageModel.swift` (`confirmResourceDelete`), `SourcePageContext.swift` (remove `setWorkspace`), `SourcePageModelTests.swift`.
-Do: D-7, D-8. Rewrite `show`'s doc comment. Add T-5.
-Check: T-5, `SourcePageModelTests` and `-only-testing:ProvenenciaTests/SourceGraphFormModelTests` pass.
-
-**STEP-5 — Board rows post through the same door**
-Files: `SourcePageMetadataHost.swift`, `SourceGraphFormModel.swift` (lines 200 and 218), `SourcePageContext.swift` (remove `applySavedMetadata`), `SourcePageModelTests.swift`.
-Do: D-6 for the host and the graph form, D-9's setter. Add T-6.
-Check: T-6, `SourcePageModelTests`, `SourceGraphFormModelTests`, `SourceMoveModelTests` and `SourceListEntryTests` pass; `rg -n "setWorkspace|applySavedMetadata|context\.workspace\?\.[a-z]+(\[[^]]*\])? *=|workspace\?\.[a-z]+\.(append|remove)" macos/App` finds nothing.
-
-**STEP-6 — The old mutations go**
+**STEP-4 — The old mutations go**
 Files: `CatalogMutation.swift`, `CatalogQueryPatch.swift`, `CatalogQueryRegistry.swift`, `CatalogQueryRegistryTests.swift`, `WorkspaceSessionTests.swift`.
 Do: delete `.mutatedSourceWorkspace`, `.wroteMetadataBoard`, their kind and arms, `metadataBoard()`; `invalidateOn` becomes `CatalogMutationKind.boardVocabulary`. Rewrite the tests as T-8 says.
 Check: `rg -n "mutatedSourceWorkspace|wroteMetadataBoard|metadataBoard\(\)" macos` finds nothing; `-only-testing:ProvenenciaTests/WorkspaceSessionTests` and `CatalogQueryRegistryTests` pass.
 
-**STEP-7 — The read count at 500 Artifacts**
+**STEP-5 — The read count at 500 Artifacts**
 Files: `SourcePageModelTests.swift`.
 Do: T-7.
 Check: T-7 passes.
 
-**STEP-8 — Docs**
+**STEP-6 — Docs**
 Files and edits:
-- `.agents/skills/add-workspace-place/SKILL.md`: line 40 "mutations via `session.apply` / `setQueryValue`" → "mutations via `session.apply`"; line 62 (Patch row): the Source page's slots are `.updatedSourceShell()` and `sourcePageWrite()`, and a new page row is one `CatalogSourcePageWrite` case; line 64: the page's own mutation patches its rows and names no key to reload; lines 167–168 ("Source-style detail"): the page reads the handle through `context.workspace` and keeps no copy; the board's reset compares against the host's last-shown rows (`takeCachedRows`); lines 176–177: every page write (board rows of any owner, notes, credibility, Artifacts) applies `context.applyWrite(_:effects:)`, whose `.wroteSourcePage` patch writes the rows with no reload, and the effects still reload what they name; line 180: the mutations that ride along are `.wroteSourcePage`.
-- `docs/macos-client-patterns.md` line 89 (cache contract rule 2): the list of mutations it keeps names `.wroteSourcePage(sourceId:writes:)` in place of `.mutatedSourceWorkspace` and `.wroteMetadataBoard`, and the board sentence becomes "a Source page write applies `.wroteSourcePage`, which patches its rows into the cached page"; rule 4 lists `sourcePageWrite()` with the row patches.
+- `.agents/skills/add-workspace-place/SKILL.md`: line 40 "mutations via `session.apply` / `setQueryValue`" → "mutations via `session.apply`"; line 62 (Patch row): the Source page's slots are `.updatedSourceShell()` and `sourcePageWrite()`, and a new page row is one `CatalogSourcePageWrite` case; line 64: the page's own mutation patches its rows and names no key to reload; lines 167–168 ("Source-style detail"): the page reads the handle through `context.workspace` and keeps no copy; the board keeps `resetIfChanged`, which compares the host's last-shown rows (`takeCachedRows`) with the cached ones; lines 176–177: every page write (board rows of any owner, notes, credibility, Artifacts) applies `context.applyWrite(_:effects:)`, whose `.wroteSourcePage` patch writes the rows with no reload, and the effects still reload what they name; line 179: the Evidence graph form's `createEvidenceGraph` / `updateEvidenceGraph` apply their reply rows through `context.applyWrite([.metadataRows(owner:entries:)], effects:)`; line 180: the mutations that ride along are `.wroteSourcePage`.
+- `docs/macos-client-patterns.md` line 89 (cache contract rule 2): the list of mutations it keeps names `.wroteSourcePage(sourceId:writes:)` in place of `.mutatedSourceWorkspace` and `.wroteMetadataBoard`, and the board sentence becomes "a Source page write applies `.wroteSourcePage`, which patches its rows into the cached page"; rule 4 (line 92), after the sentence naming `sourceRow()`, adds: "A Source page write returns its rows, which `sourcePageWrite()` writes into the page key with no read."
 - `docs/catalog-caches.md` row "Per-view query results": the Source page's own writes patch it through `.wroteSourcePage`.
 - `docs/ideas/catalog-query-layer.md` "Swift mutations beside a write's effects": one line — an Artifact delete drops its row through the client's `.deletedArtifact`, and could follow `deleted(.artifact)` once `core/database/effects/registry.go` reports it for `artifacts`.
-- `docs/deployment-plan/spike-18/deployment-plan.md`: the Batch 2 working rule "A page's own save changes its rows in the cache and reloads nothing" (one mutation and one patch carry every page row, the board's included; user, 2026-12-01), the S18-06 scope entry and its **Not this PR** line (drop "the metadata board's patch, which stays"), the map row status.
+- `docs/deployment-plan/spike-18/deployment-plan.md`: the map row status (the working rule and scope entry already carry the user's answer).
 - `docs/deployment-plan/spike-18/unsaved-work.md` §4 table, row "A metadata board row": "After" is "the page write's patch".
 - `docs/deployment-plan/spike-18/completed.md`, this plan (status); the patch bump in `VERSION`, `core/version.go` and the four `MARKETING_VERSION` lines in `macos/Provenencia.xcodeproj/project.pbxproj`.
 Check: `rg -n "mutatedSourceWorkspace|wroteMetadataBoard|applySavedMetadata|setWorkspace|metadataBoard\(\)" .agents .cursor/rules docs/*.md` finds nothing; `scripts/check-pr.sh` prints `check-pr: PASS`.
@@ -254,7 +244,7 @@ Commits: one per step that changes behavior. The subject is one full imperative 
 
 ## 8. Tests
 
-Fixtures: `makeStore(artifacts: [catalogArtifact("p1", label: "Page 1"), catalogArtifact("p2", label: "Page 2")])`, `makeModel(store:session:)` with a `WorkspaceSession` on which `session.apply(location: .sourcePage(sourceId: sourceID))` ran, then `await model.warmFromSession()`. A rename is `let sheet = await openSheet(model, "p1", at: .top)`, `sheet.draft.label = "Front page"`, `await sheet.save()`. An add is `let sheet = try await openAddSheet(model)`, `sheet.draft.label = "Back page"`, `await sheet.save()`. Counts read `store.getSourceWorkspaceCalls` after `await session.settleWrites()`.
+Fixtures: `makeStore(artifacts: [catalogArtifact("p1", label: "Page 1"), catalogArtifact("p2", label: "Page 2")])`, `makeModel(store:session:)` with `let session = WorkspaceSession(projectKey: ProjectKey(projectDir: projectDir), store: store)` (as `resourceDeleteDoesNotReloadTheDeletedSource` builds it), on which `session.apply(location: .sourcePage(sourceId: sourceID))` ran, then `await model.warmFromSession()`. A rename is `let sheet = await openSheet(model, "p1", at: .top)`, `sheet.draft.label = "Front page"`, `await sheet.save()`. An add is `let sheet = try await openAddSheet(model)`, `sheet.draft.label = "Back page"`, `await sheet.save()`. Counts read `store.getSourceWorkspaceCalls` after `await session.settleWrites()`.
 
 | ID | Layer | File · test | Case: input → expected | Covers |
 | --- | --- | --- | --- | --- |
@@ -263,7 +253,7 @@ Fixtures: `makeStore(artifacts: [catalogArtifact("p1", label: "Page 1"), catalog
 | T-3 | Swift | `SourcePageModelTests.swift` `graphBoardsInWorkspace` | Adds: `setMetadataRows` with equal rows returns false | D-3 |
 | T-4 | Swift | `SourcePageModelTests.swift` `notesAndCredibilityShowWithoutAReload` *(new)* | Note add, edit, delete; credibility save `reliable` + "Signed by the clerk.", each with D-12's effects → each shows in its section right after the call; `getSourceWorkspaceCalls` unchanged | AC-1.1, AC-1.2 |
 | T-5 | Swift | `SourcePageModelTests.swift` `artifactWritesShowBeforeAnyReload` *(new)* | Rename `p1` (`source_records` effects) → "Front page", 0 calls; add "Back page" (`source_holdings`) → in `model.artifacts.items` right after `save()` returns, then 1 call; delete `p2` via `askDeleteArtifact(id:)` + `confirmResourceDelete(leaving:)` → gone at once, 1 more call | AC-1.3, AC-1.4, AC-1.5, D-7, D-8 |
-| T-6 | Swift | `SourcePageModelTests.swift` `theBoardResetsOnlyOnRowsItDidNotShow` *(new)* | `model.metadata.beginEdit(fieldID:)` on a saved row; save a note → still editing; `session.setQueryValue` a workspace whose Source rows differ, then `model.sync(from:)` → drafts reset; save one value → the page handle's `revision` moves by 1 for the rows patch; reorder with `store` failing → old order in `model.metadata.entries` and in the cached value | AC-2.1, AC-2.2, AC-2.3, AC-2.4, D-9 |
+| T-6 | Swift | `SourcePageModelTests.swift` `theBoardResetsOnlyOnRowsItDidNotShow` *(new)* | `model.metadata.beginEdit(fieldID:)` on a saved row; save a note → still editing; `session.setQueryValue` a workspace whose Source rows differ, then `model.sync(from:)` → drafts reset; save one value → the page handle's `revision` moves by 1 for the rows patch; reorder with `store` failing → old order in `model.metadata.entries` and in the cached value, and after `model.sync(from:)` `model.pageError` is still set | AC-2.1, AC-2.2, AC-2.3, AC-2.4, D-9, D-13 |
 | T-7 | Swift | `SourcePageModelTests.swift` `pageWritesAtFiveHundredArtifactsReadNothing` *(new)* | `makeStore(artifacts: (0..<500).map { catalogArtifact("a\($0)") })`; note add, edit, delete, credibility save, rename `a0` → `getSourceWorkspaceCalls` unchanged across all five | AC-1.1, AC-1.2, AC-1.3 (slice Check, Scale) |
 | T-8 | Swift | rewritten | `sourceWritesDoNotInvalidateTheSourcesList`, `blanketTriggersAreGone`, `noMutationReachesAConclusionKey` and `invalidationsComeFromRegistrySpecs` list `.wroteSourcePage(sourceId: "s1", writes: [.deletedNote(id: "n1")])` in place of both old mutations; the latter's "stay narrow" expectation becomes that its invalidations are `[]`. `sourceWriteEffectsPatchSourcesAndMergeOnlyTouchedListRows` and `sourceNoteLeavesEvidenceReadsAlone` apply `.wroteSourcePage(sourceId: "s1", writes: [.note(note)])` with a `CatalogSourceNote` built in the test and expect the workspace not fetching and holding the note; `countsListRecounts` applies `.wroteSourcePage(sourceId: "s1", writes: [.deletedNote(id: "n1")])`; `hiddenSourcePageReloadsOnlyWhenRevisited` stales the hidden page with `CatalogWriteEffects(reads: [CatalogWriteEffectsRead(read: .sourceHoldings, ids: ["s1"])])` | D-4 |
 
@@ -278,13 +268,13 @@ Must stay green: everything `scripts/check-pr.sh` runs. Most likely to break: `S
 - [ ] No Out line was implemented; no code outside §4 / §6 was refactored
 - [ ] New user-facing copy is in L10n + Localizable.xcstrings; no stale strings left (none expected)
 - [ ] Sweep: `mutatedSourceWorkspace`, `wroteMetadataBoard`, `metadataBoard()`, `applySavedMetadata`, `setWorkspace` `rg`'d across `.agents/`, `.cursor/rules/`, `docs/*.md` and `L10n.swift` with no hit left; `scripts/check-guidance-names.py` passes (check-pr runs it)
-- [ ] Every row of **Rules this plan bends** has the user's answer, and its rule is updated (none; the map change is STEP-8)
+- [ ] Every row of **Rules this plan bends** has the user's answer, and its rule is updated (none)
 - [ ] UI matches the brief inventory; no new kit primitive unless the brief marks it New (no brief; no view changes)
 - [ ] Version bump: patch (VERSION, core/version.go, MARKETING_VERSION together)
 - [ ] This plan: Status → Landed in #N (date); a Landed note lists every difference from the plan
 - [ ] docs/deployment-plan/spike-18/deployment-plan.md: map row status; docs/deployment-plan/spike-18/completed.md: one short paragraph of what shipped
 - [ ] Brief moved to design/archive/ and design/README.md updated (not gated: no brief)
-- [ ] Domain docs updated as STEP-8 lists
+- [ ] Domain docs updated as STEP-6 lists
 - [ ] PR description: what shipped, AC evidence, deviations, manual check
 ```
 
@@ -311,6 +301,7 @@ Must stay green: everything `scripts/check-pr.sh` runs. Most likely to break: `S
 - `SourcePageView` or `SourcePageContent` needs a change for the page to read the handle.
 - A file under `Features/MetadataBoard` or `Features/CitationComposer` needs a change.
 - `getSourceWorkspaceCalls` moves in T-4 or T-7 with D-12's effects (a declared refresh reloads on an effect this plan says it does not).
+- An existing test expects `model.pageError` cleared by `sync(from:)` with no write between (D-13 would be wrong).
 - A caller of `setMetadataRows` outside `CatalogSourceWorkspace.write` relies on it returning true for equal rows.
 
 ## 12. Open questions

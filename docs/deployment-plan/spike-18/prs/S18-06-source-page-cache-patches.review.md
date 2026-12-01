@@ -1,7 +1,7 @@
 # Review — S18-06 A Source page save changes only its rows in the cache
 
-**Verdict:** Fits with changes — Ready with changes (round 1)
-**Rounds:** 1. **Reviewers:** maintainability (opus), executability (sonnet)
+**Verdict:** Fits with changes — Ready with changes; every round-2 blocker Fixed
+**Rounds:** 2. **Reviewers:** maintainability (opus), executability (sonnet)
 
 ## To user
 
@@ -13,6 +13,8 @@
 - Board host's optimistic setter patches the cache at once (the getter reads the cache), rather than the host holding the rows.
 - `setMetadataRows` returns false on equal rows, so the board's second patch per write is a no-op.
 - The Artifact delete drops its row through a client mutation until the engine reports Artifact deletes (idea line).
+- The page banner is cleared only by a write as it starts, not by a value sync (D-13).
+- One own-key patch helper also absorbs `typeSuggestions()`.
 - Tests script engine-shaped effects in `FakeStore.nextWriteEffects` rather than teaching the fake.
 
 ## Round 1
@@ -66,11 +68,45 @@
 ### X-8 · minor · Plan was Draft
 **Answer:** Fixed — status Planned after this review.
 
+## Round 2
+
+### M-9 · blocker · D-9 copied the board's reset rule into the host and left `resetIfChanged` dead
+**Answer:** Fixed — D-9: `takeCachedRows(_:)` returns the rows shown before; `apply` keeps calling `resetIfChanged(from:to:)`. STEP-6's wording for add-workspace-place 167–168 follows.
+
+### M-10 / X-10 · blocker · The board's revert patch wipes the failure banner it just showed
+**Answer:** Fixed — D-13: `SourcePageModel.apply` no longer clears the banner; only a write clears it as it starts. The Out row is gone; AC-2.3 and T-6 assert the banner survives a sync; a Stop condition covers an existing test that relied on the old clear.
+
+### M-2 (partial) · major · `typeSuggestions()` keeps a third copy of the own-key guard
+**Answer:** Fixed — D-11: `CatalogQueryPatch.ownKey(_:as:_:)` serves `updatedSourceShell()`, `sourcePageWrite()` and `typeSuggestions()`.
+
+### M-4 / X-12 · major · add-workspace-place line 179 had no wording
+**Answer:** Fixed — STEP-6 gives it.
+
+### X-9 · blocker · STEP-2 could not compile (a get-only `workspace` before the hand writes go)
+**Answer:** Fixed — reordered: STEP-2 routes every write through `applyWrite`, which also writes the still-stored copy; STEP-3 makes `workspace` computed and drops that copy write.
+
+### X-11 · major · T-3 in no step
+**Answer:** Fixed — STEP-1 adds T-3 and runs `SourcePageModelTests`.
+
+### X-13 · minor · First `takeCachedRows` call
+**Answer:** Fixed — returns nil, so the first sync resets as today (D-9).
+
+### X-14 · minor · `[]` for a graph with no entry
+**Answer:** Fixed — D-3: equal, stores nothing.
+
+### X-15 · minor · Helper closure types
+**Answer:** Fixed — Codebase fit gives the exact signature with `@Sendable edit`.
+
+### X-16 · minor · Rule 4 wording; the test session
+**Answer:** Fixed — STEP-6 gives rule 4's sentence (line 92); §8 Fixtures names the `WorkspaceSession` construction.
+
 ## Cost
 
-Plan: 4,113 words at round 1, 4,760 at the verdict (board rows joined the scope and STEP-2 split into four).
+Plan: 4,113 words at round 1, 4,961 at the verdict (+21%). Not trimmed: the growth is the scope the user added (board rows) and the per-line doc wording and fixtures the executability reviewer asked for; under the 5,500 warning.
 
 | Round | Reviewer | Model | Tokens |
 | --- | --- | --- | --- |
 | 1 | maintainability | opus | — |
 | 1 | executability | sonnet | 143k |
+| 2 | maintainability | opus | 139k |
+| 2 | executability | sonnet | 146k |
