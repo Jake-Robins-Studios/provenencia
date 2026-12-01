@@ -65,7 +65,22 @@ A card's Add property row becomes a small form inside the card:
 
 **No links to other Subjects in the row.** A property whose value is another Subject is a connection, and the Connect tool makes it ([section 5](#5-connections)). The row form doesn't offer it.
 
-**Move to Citation…** Decided 2026-12-01. A saved row's context menu on the card offers Move to Citation…, which opens a sheet to pick the Citation. It is rare, so it stays out of the row form. Whether it is one write that changes `citation_id` or a delete and re-add is for the plan.
+**Move to Citation…** Decided 2026-12-01. A saved row's context menu on the card offers Move to Citation…, which opens a sheet to pick the Citation. It is rare, so it stays out of the row form.
+
+It is a true move, decided 2026-12-01: one audited write that changes the Observation's `citation_id`, keeping its ID and ref. A delete and re-add would lose what points at the Observation:
+
+- its `observation_notes` (cascade-deleted);
+- Identity Claim pins in `identity_claim_evidence` (cascade-deleted, which weakens the claims that pinned it);
+- a person's chosen portrait, `canonical_entities.preferred_likeness_observation_id` (set to null);
+- one continuous audit history, and the `OBS-` ref.
+
+The move has to check three things:
+
+- **Same graph.** Already enforced by the writes (`requireSameGraph`), and the sidebar only lists this graph's Citations.
+- **Connection rows.** A bridge's edge Observations are locked to it (`edge_locked`). Either all of a connection's rows move together, or Move to Citation isn't offered on them.
+- **Pictures.** A depiction's region is validated against its Citation's locator (`ValidateDepictionRegion`). The move re-runs that check against the new Citation and refuses if it fails.
+
+There is no such write today: the Observation update matches on `id` **and** `citation_id` (`core/database/observations/update.go`), so it can't change the Citation. A move needs a small new write and RPC, with its audit scope ([`add-audit-scope`](../../.agents/skills/add-audit-scope/SKILL.md)).
 
 This matches the one-Subject-at-a-time rhythm: click a card, then type property, value, Return, property, value, Return.
 
@@ -121,7 +136,7 @@ The reason to visit the composer today is that it puts the Artifact next to the 
 **The idea: a Citation window.** Described by the user 2026-12-01. The Citations sidebar's context menu gets **Open in new window**. It opens a window, built for this, that shows the Source's document with that Citation highlighted: its page, and its region outlined. It sits beside the main window while the researcher types on the cards.
 
 - **Built on what the composer has.** The composer's viewer (`CitationComposerViewerPane`, the Artifact viewer) already shows a Citation's page and region. The window should reuse it, not be a second viewer.
-- **Follows arming, or stays put?** Open: when the researcher arms another Citation, does the window move to it, or does each window stay on the Citation it was opened for?
+- **It stays put.** Decided 2026-12-01. A Citation window stays on the Citation it was opened for; arming another Citation doesn't change it. Revisit if that turns out unintuitive.
 - **The transcription in the window too?** Probably, under the image, so either can be read at a glance.
 - **One workspace window.** Spike 16 locked the app to one workspace window (S16-60, [`multiple-windows-and-sync.md`](multiple-windows-and-sync.md)). This window is not a second workspace: it is a read-only viewer that writes nothing, so most of what that file lists (sessions, commit announcements, menu commands following the key window) shouldn't apply. The plan has to confirm that. It does need to close when the project closes, and to cope with its Citation being deleted.
 
@@ -224,8 +239,7 @@ One check: the composer's authoring path may depend on composer-only model state
 
 ## Open questions
 
-1. **The Citation window and arming.** Does an open Citation window follow the armed Citation, or stay on the one it was opened for ([section 4](#4-see-the-citation-while-typing))?
-2. **Move to Citation as a write.** One write that changes an Observation's Citation, or a delete and re-add? Either way it is one audited change.
+None open as of 2026-12-01. New ones go here as the idea is worked on.
 
 ## Possible order of work
 
@@ -239,7 +253,7 @@ A rough cut for when this is pulled into a spike. It is not a PR map.
 6. The new card and its live form, for text, integer, term and boolean, with the polarity toggle and Return-to-next-row.
 7. Sheets from a row for names, dates and other structured values.
 8. The tight picture sheet with its draw tool, for depiction values.
-9. Move to Citation… on a row's context menu.
+9. Move to Citation… on a row's context menu: the new move write and RPC, then the menu item and its sheet.
 10. The Citation window, opened from the sidebar.
 11. Connect writing straight onto the armed Citation, with the term picked inline.
 12. Shrinking the composer to the Citation editor, with Add and Save going to and from the sidebar, and removing the observations column, the authoring dialog, depiction drawing and the `addProperty` / `connect` entries.
