@@ -142,7 +142,7 @@ These are the calls for this spike. PR plans treat them as binding. The design b
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | S17-01 | Engine kind registry | 1 | One kind registry for summaries, search, location, counts and the FFI summary and detail handlers. No visible change | — | — | [plan](prs/S17-01-engine-kind-registry.md) | Landed #1073 |
 | S17-16 | Engine-owned title rule | 1 | Kind registry declares each kind's title Property; the engine sends each summary's title source; Swift title displays read it. Promote anchors, card footers and delete-impact rows title handles as the lists do | — | S17-01 | [plan](prs/S17-16-engine-title-rule.md) | Landed #1080 |
-| S17-02 | App kind colors from the engine | 1 | Colors by token through `PVColor` with a parity test; palette by `PaletteSort`; no person fallback. No visible change | — | — | — | Scoped |
+| S17-02 | App kind colors from the engine | 1 | Colors by token through `PVColor` with a parity test; palette by `PaletteSort`; no person fallback. No visible change | — | — | [plan](prs/S17-02-app-kind-colors.md) | Draft |
 | S17-17 | App kind descriptors | 1 | One Swift descriptor per kind for copy, Promote sections and search presentation, replacing the `EvidencePrimaryKind` switches. No visible change | — | S18-01 | — | Scoped |
 | S17-03 | Four kind colors | 2 | New person, event, place and organization color sets, colorblind-safe, as design-system tokens | S17-D1 | S17-02, S17-D1 | — | Scoped |
 | S17-04 | Organizations on the Evidence graph | 3 | Seed organization, membership and organization participation; create and connect them on a graph | S17-D2 | S17-01, S17-03, S17-16, S17-17, S17-D2 | — | Scoped |
@@ -287,7 +287,8 @@ Input to [`plan-pr`](../../../.agents/skills/plan-pr/SKILL.md).
 - The string switches in `EvidenceSubjectKindStyle` and `SubjectTypeChrome` go, and so does their person fallback.
 - A "subject color tokens" row in `api/ffi/swift_vocabulary_test.go` checks every seeded token against `PVColor`'s resolver.
 - The graph palette follows `PaletteSort`.
-- `FakeStore`'s `syntheticPresentation` and `CatalogConnectRule.productMatrix` follow.
+- `FakeStore`'s `syntheticPresentation` follows. `CatalogConnectRule.productMatrix` carries no color; S17-04 updates it with the organization bridges.
+- The unused edge tokens leave the presentation.
 
 **Not this PR.** New colors (S17-03). Copy and wiring per kind (S17-17).
 **Check.** No visible change: every graph, Properties strip and Promote tile looks as before. A misspelled token fails the parity test.
