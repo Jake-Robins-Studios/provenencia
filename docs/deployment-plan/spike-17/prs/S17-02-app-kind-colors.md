@@ -1,6 +1,6 @@
 # S17-02 — App kind colors from the engine
 
-**Status:** Planned
+**Status:** Landed in [#1085](https://github.com/Jake-Robins-Studios/provenencia/pull/1085) (2026-12-01)
 **Spike / slice:** Spike 17 · Slice 1 — Kinds as data
 **Map row:** [`../deployment-plan.md`](../deployment-plan.md#pr-map)
 **Brief:** — (no chrome change: every card, edge, strip, palette tool and Promote tile draws the same colors from the same `PVColor` values; only where the choice of colors comes from changes)
