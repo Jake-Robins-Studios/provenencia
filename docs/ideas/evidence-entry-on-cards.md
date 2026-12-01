@@ -52,9 +52,25 @@ This matches the one-Subject-at-a-time rhythm: click a card, then type property,
 
 Editing a saved row works the same way. Click its value and it opens inline. This replaces the pencil → composer → edit dialog path.
 
-**The canvas constraint:** cards are cached images, not live views. A card being edited has to swap to a live SwiftUI card (or a live overlay pinned to the card's frame). The card goes back to its painted image when editing ends. Only one card is live at a time. While it is live, the card grows downward, and its edges have to follow its measured height. `EvidenceSubjectCard.edgeFrame` already reads a measured layout.
+**Built in AppKit, by hand.** Decided 2026-12-01. The form is AppKit, not SwiftUI. The canvas already is: `GraphCanvasItemView` is an `NSView` that paints itself into a cached image, and `EvidenceCardView` paints the cards with `PVPainter`. The form will be low-level and hand-built: its own field views, its own key handling (Return, Tab, Escape) and its own focus ring. That costs more up front. It pays off because nothing sits between us and the responder chain, which is where SwiftUI and `List` caused trouble before.
 
-**Learn from the metadata board.** [`metadata-board-redesign.md`](metadata-board-redesign.md) records why an inline row editor inside a `List` kept producing focus, height and Tab bugs. The card form should be a plain stack with a single draft owner, and it should have one way to enter a value, not four. Prove Tab order and focus in the running app early, before building on them.
+**The canvas constraint:** cards are cached images, not live views. While a card is being edited, it stops showing its cached image and hosts real AppKit controls (field editors and pop-ups) in its own subviews. When editing ends, it goes back to the image. Only one card is live at a time. While it is live, the card grows downward, and its edges have to follow its measured height. `EvidenceSubjectCard.edgeFrame` already reads a measured layout.
+
+**Learn from the metadata board.** [`metadata-board-redesign.md`](metadata-board-redesign.md) records why an inline row editor inside a SwiftUI `List` kept producing focus, height and Tab bugs. Building in AppKit by hand avoids the table. The other lessons still apply: one owner of the draft, one way to enter a value (not four), and Tab order and focus proven in the running app before anything is built on top of them.
+
+### 3a. The card's design is open
+
+The cards were designed for reading, before inline entry was on the table. **The look they have today is not a requirement.** If a ground-up card makes the form simpler, easier to build or better to use, redesign the card. Don't fit the form around the current layout.
+
+The parts of today's card that were drawn for reading and may not survive editing:
+
+- **The fixed 264 pt width** (`EvidenceSubjectCard.width`). Names and dates may want a wider card, at least while it is live.
+- **The 46 pt ruled property rows,** with a label above the value and a conflict gutter. An entry row may want label and value side by side, with the property field and the value field lined up in columns, so a run of rows reads like a form.
+- **The quiet Add property row and the dashed uncited footer.** With an armed Citation, every card can always take a new row, so the empty state may change.
+- **The Promote footer.** It may need to move or hide while a card is live, so the form doesn't end in a button that does something unrelated.
+- **How a row shows its Citation.** No row shows its Citation today. The new card should decide that from the start, not add it as a mark later.
+
+Ideally the painted card and the live card are the same layout, one painted and one with controls in it. Then switching between them moves nothing. If one layout can't serve both, the brief should say how the card changes when it becomes live.
 
 ### 4. See the Citation while typing
 
@@ -94,7 +110,7 @@ One check: the composer's authoring path may depend on composer-only model state
 
 ## Open questions
 
-1. **Value types inline.** Text, integer, term, boolean and subject fit in a card row. Do **name** (parts, form) and **date** (kind, qualifier, range) fit in a 264 pt card, or does the card widen while it is live, or do they open a popover anchored on the row?
+1. **Value types inline.** Text, integer, term, boolean and subject fit in a card row. Do **name** (parts, form) and **date** (kind, qualifier, range) fit inline in the new card, or do they open a popover anchored on the row? The answer shapes the card's width (see [3a](#3a-the-cards-design-is-open)).
 2. **Depiction values** need a region drawn on the Artifact. Do they stay a composer job, or can the docked viewer take the drawing?
 3. **Negative Observations:** is polarity a toggle on the row, a modifier key, or a menu item?
 4. **Changing a row's Citation.** Can a saved row be moved to the armed Citation, or is that delete and re-add?
@@ -108,13 +124,15 @@ One check: the composer's authoring path may depend on composer-only model state
 
 A rough cut for when this is pulled into a spike. It is not a PR map.
 
-1. A shared Observation entry model, pulled out of `CitationComposerModel+Authoring`, with tests.
-2. The armed Citation on the graph: the header picker, the default when there is one Citation, and remembering it on Back.
-3. A live inline form on one card at a time, for text, integer, term and boolean, with Return-to-next-row.
-4. Name and date inline, or in an anchored popover.
-5. The docked viewer of the armed Citation.
-6. Connect writing straight onto the armed Citation, with the term picked inline.
-7. Shrinking the composer to the Citation editor and removing the observations column, the authoring dialog and the `addProperty` / `connect` entries.
-8. Then reconsider the structure shortcuts on top of the armed Citation.
+1. A card redesign brief ([`add-design-brief`](../../.agents/skills/add-design-brief/SKILL.md)) that draws the painted card and the live card together, starting from entry rather than from today's card.
+2. An AppKit spike: one live card with one hand-built field, proving key handling, Tab, focus, the swap from image to live and back, and edges that follow as the card grows. Do this before building anything on top of it.
+3. A shared Observation entry model, pulled out of `CitationComposerModel+Authoring`, with tests.
+4. The armed Citation on the graph: the header picker, the default when there is one Citation, and remembering it on Back.
+5. The new card and its live form, for text, integer, term and boolean, with Return-to-next-row.
+6. Name and date inline, or in an anchored popover.
+7. The docked viewer of the armed Citation.
+8. Connect writing straight onto the armed Citation, with the term picked inline.
+9. Shrinking the composer to the Citation editor and removing the observations column, the authoring dialog and the `addProperty` / `connect` entries.
+10. Then reconsider the structure shortcuts on top of the armed Citation.
 
-Steps 3 and 7 each need a Claude Design brief ([`add-design-brief`](../../.agents/skills/add-design-brief/SKILL.md)): the live card, and the reduced composer. The header picker and the docked viewer probably need one too.
+Besides the card brief in step 1, the reduced composer needs a brief. The header picker and the docked viewer probably need one too.
