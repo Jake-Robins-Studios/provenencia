@@ -4,6 +4,7 @@ import SwiftUI
 /// The app has one workspace window: closing it quits, and it never becomes a tab. The delegate
 /// owns the window's coordinators and leave check, so Quit (AppKit's, here) and the Scene reach
 /// the same ones.
+@MainActor
 final class ProvenenciaAppDelegate: NSObject, NSApplicationDelegate {
     /// `lazy` because a stored default would run in `NSObject`'s nonisolated `init`.
     lazy var coordinators = WindowCoordinators()
