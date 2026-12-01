@@ -19,7 +19,7 @@ Briefs are written one at a time, just before the PR they gate. Design track and
 | S15-D30 | Source type page: a fourth suggestion list (Citation), Copy type's fourth tick, the format editor's completion with the Citation's fields | Descoped 2026-11-22: suggestions lose their level (S15-63) | — |
 | S15-D34 | Artifact sheet, graph form, composer: the citation preview | Descoped 2026-11-22 with S15-65 | — |
 | [S15-D35](archive/S15-D35-list-below-hint.md) | Metadata board row: the list-below mark on the Artifact sheet, graph form and Citation metadata sheet; written 2026-11-30 (Move to Source dropped, user) | [agreed 2026-11-30](https://claude.ai/artifact/443NPNYmGErAmxgV1fBsFK): page *Artifacts* `d35-1a` – `d35-4`, page *Evidence graphs* `d35-5`, [Citation Composer](https://claude.ai/artifact/3GSFQZjqdQjL8v2rpgMiDc) `D35-6`; the warning icon after the field name and one legend above the saved rows, in place of a caption per row | S15-66 |
-| S15-D40 | Metadata board row and Add field picker: the ⓘ beside a described field's name; each field's description in the picker's row | — | S15-73 |
+| S15-D40 | Metadata board row and Add field picker: the ⓘ beside a described field's name; each field's description in the picker's row | Descoped 2026-12-01 with S15-73 | — |
 | S15-D36 | Citation formats list and format page (new sidebar place); the type page's link to its format | Descoped 2026-11-26 with slice 12 | — |
 | S15-D37 | Source type page: the default-format picker and preview in place of the format link; Copy type's formats tick | Descoped 2026-11-26 with slice 12 | — |
 | S15-D38 | Citation formats: Add format dialog, Copy format, Delete and its in-use refusal | Descoped 2026-11-26 with slice 12 | — |
