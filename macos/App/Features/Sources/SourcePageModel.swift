@@ -41,8 +41,9 @@ final class SourcePageModel {
     private let context: SourcePageContext
     /// Where the source-list entry is written; the general pasteboard unless a test says otherwise.
     private let writeClipboard: (PVClipboardPayload) -> Void
-    /// Last workspace applied to section drafts. Slice-equal fields keep in-progress edits.
-    private var appliedWorkspace: CatalogSourceWorkspace?
+    /// Bumped to bring the metadata board into view (Keep editing). A page token, not the
+    /// board's: the board is bridged, not changed, so it keeps no draft the page can show.
+    private(set) var metadataShowRequest = 0
 
     init(
         sourceID: String,
@@ -154,24 +155,40 @@ final class SourcePageModel {
     }
 
     private func apply(_ workspace: CatalogSourceWorkspace) {
-        let previous = appliedWorkspace
         // The board writes its rows into `context.workspace` itself, so
         // "differs from what the board shows" is read from it, not from `previous`.
         let shown = context.workspace
         context.workspace = workspace
         context.clearPageError()
-        identity.resetIfChanged(from: previous?.source, to: workspace.source)
-        if previous?.credibility != workspace.credibility {
-            credibility.resetDrafts()
-        }
         let sourceOwner = MetadataOwner(level: .source, id: context.sourceID)
         metadata.resetIfChanged(
             from: shown?.metadataRows(for: sourceOwner), to: workspace.metadataRows(for: sourceOwner)
         )
-        if previous?.notes != workspace.notes {
-            notes.reset()
-        }
-        appliedWorkspace = workspace
+    }
+
+    /// The page's entries on the window's list of unsaved work, in page order: each inline draft
+    /// (title, type, description, credibility), the live metadata board, then the notes. The page
+    /// installs them once; each closure is read when the leave check asks.
+    var unsavedEntries: [PVUnsavedAsked] {
+        identity.unsavedEntries + credibility.unsavedEntries + [metadataEntry] + notes.unsavedEntries
+    }
+
+    /// The metadata board's entry. Every leave unmounts the board, so its draft is asked here:
+    /// it reports its own state, Discard does nothing (the unmount drops it), and Keep editing
+    /// brings the board into view.
+    private var metadataEntry: PVUnsavedAsked {
+        PVUnsavedAsked(
+            state: { [weak self] in
+                guard let self else { return nil }
+                return .of(
+                    saving: metadata.savingFieldID != nil || metadata.isSavingAddRow,
+                    dirty: metadata.hasUnsavedChanges
+                )
+            },
+            label: { L10n.string(L10n.Sources.unsavedMetadata) },
+            discard: {},
+            show: { [weak self] in self?.metadataShowRequest += 1 }
+        )
     }
 
     /// Whether the menu offers Copy source-list entry: the Source's type has a list format. False

@@ -3,8 +3,8 @@ import SwiftUI
 /// Credibility assessment: grade chips, argument, save/cancel.
 struct SourcePageCredibilityView: View {
     @Bindable var model: SourcePageModel
-    /// Local argument so typing does not rewrite the page observation graph.
-    @State private var argumentLocal = ""
+    private enum Field: Hashable { case editor }
+    @FocusState private var focus: Field?
 
     var body: some View {
         VStack(alignment: .leading, spacing: PVSpacing.space5) {
@@ -26,12 +26,12 @@ struct SourcePageCredibilityView: View {
                 ForEach(model.credibility.grades, id: \.id) { grade in
                     PVChip(
                         text: grade.label,
-                        isSelected: model.credibility.draftKey == grade.key,
+                        isSelected: model.credibility.selectedKey == grade.key,
                         tone: CatalogCredibility.chipTone(for: grade.key),
                         isDashed: CatalogCredibility.isDashedUnset(
                             key: grade.key,
                             hasSavedAssessment: model.credibility.hasSavedAssessment,
-                            draftKey: model.credibility.draftKey
+                            draftKey: model.credibility.selectedKey
                         ),
                         action: { model.credibility.selectDraft(key: grade.key) }
                     )
@@ -41,32 +41,31 @@ struct SourcePageCredibilityView: View {
             .accessibilityIdentifier("sources.page.credibility.grades")
 
             PVTextArea(
-                text: $argumentLocal,
+                text: $model.credibility.argument,
                 lineLimit: 2...12,
                 prompt: L10n.Sources.credibilityArgumentPlaceholder,
+                focus: PVFieldFocus($focus, equals: .editor),
                 accessibilityLabel: L10n.Sources.credibilityArgumentPlaceholder
             )
             .accessibilityIdentifier("sources.page.credibility.argument")
+            .pvShowsOnRequest(
+                model.credibility.draft.showRequest,
+                focus: PVFieldFocus($focus, equals: .editor)
+            )
 
             HStack(spacing: PVSpacing.space4) {
                 PVInlineEditActions(
                     isSaving: model.credibility.isSaving,
                     saveLabel: L10n.Sources.saveAssessment,
                     cancelLabel: L10n.Sources.cancelEdit,
-                    saveDisabled: !model.credibility.isDirty(argument: argumentLocal),
-                    showsCancel: model.credibility.isDirty(argument: argumentLocal),
+                    saveDisabled: !model.credibility.draft.isDirty,
+                    showsCancel: model.credibility.draft.isDirty,
                     accessibilityIdentifierPrefix: "sources.page.credibility",
-                    onSave: {
-                        model.credibility.argumentDraft = argumentLocal
-                        Task { await model.credibility.save() }
-                    },
-                    onCancel: {
-                        model.credibility.cancel()
-                        argumentLocal = model.credibility.argumentDraft
-                    }
+                    onSave: { Task { await model.credibility.save() } },
+                    onCancel: { model.credibility.cancel() }
                 )
 
-                if !model.credibility.isDirty(argument: argumentLocal) {
+                if !model.credibility.draft.isDirty {
                     Text(
                         model.credibility.hasSavedAssessment
                             ? L10n.Sources.credibilitySavedStatus
@@ -76,11 +75,6 @@ struct SourcePageCredibilityView: View {
                     .foregroundStyle(PVColor.textFaint)
                 }
             }
-        }
-        .onAppear { argumentLocal = model.credibility.argumentDraft }
-        .onChange(of: model.credibility.argumentDraft) { _, newValue in
-            // Sync after load / cancel / successful save (model owns the source of truth).
-            argumentLocal = newValue
         }
     }
 }

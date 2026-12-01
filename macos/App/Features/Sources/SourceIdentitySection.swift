@@ -1,25 +1,21 @@
 import Foundation
 import Observation
 
-/// Title, type, and description edit flows for the Source page. Each field
-/// carries its own draft, edit flag, and error channel; all three share one
-/// `updateSource` write. The header's date dialog and Private switch live here too.
+/// Title, type, and description edit flows for the Source page. Each field is a
+/// `PVInlineDraft` that a reload of the page does not end; all three share one
+/// `updateSource` write, so their saves never overlap. The header's date dialog and Private
+/// switch live here too.
 @MainActor
 @Observable
 final class SourceIdentitySection {
-    var editingTitle = false
-    var titleDraft = ""
-    var titleError: String?
+    let titleDraft: PVInlineDraft<String>
+    /// The picked type id; blank while the picker is open and nothing is picked.
+    let typeDraft: PVInlineDraft<String>
+    let descriptionDraft: PVInlineDraft<String>
 
-    var editingType = false
-    var typeDraftID = ""
-    var typeError: String?
-
-    var editingDescription = false
-    var descriptionDraft = ""
-    var descriptionError: String?
-
-    private(set) var isSaving = false
+    /// True while any of the three saves runs: one write sends all three fields, so the editors
+    /// stay disabled and a second save is refused until it finishes.
+    var isSaving: Bool { titleDraft.isSaving || typeDraft.isSaving || descriptionDraft.isSaving }
 
     /// The Source date dialog while it is open.
     var dateForm: SourceDateFormModel?
@@ -31,6 +27,21 @@ final class SourceIdentitySection {
 
     init(context: SourcePageContext) {
         self.context = context
+        titleDraft = .text { [context] in context.workspace?.source.title }
+        typeDraft = PVInlineDraft(
+            saved: { [context] _ in context.workspace?.source.sourceTypeID },
+            differs: { !$0.isEmpty && $0 != $1 }
+        )
+        descriptionDraft = .text { [context] in context.workspace?.source.description }
+    }
+
+    /// The drafts' entries on the window's list of unsaved work, in page order.
+    var unsavedEntries: [PVUnsavedAsked] {
+        [
+            titleDraft.unsavedEntry(label: { L10n.string(L10n.Sources.unsavedTitle) }),
+            typeDraft.unsavedEntry(label: { L10n.string(L10n.Sources.unsavedType) }),
+            descriptionDraft.unsavedEntry(label: { L10n.string(L10n.Sources.unsavedDescription) }),
+        ]
     }
 
     // MARK: Saved values (derived from the workspace)
@@ -50,34 +61,6 @@ final class SourceIdentitySection {
 
     var typeComboOptions: [PVComboBoxOption] {
         SourceTypeComboRow.options(for: types)
-    }
-
-    /// Discards the edit sessions when a workspace (re)load changed what they edit: the Source's
-    /// id, title, type or description. A new date, flag or cover leaves them (and the date dialog
-    /// and the switch) as they are. No previous Source always resets.
-    func resetIfChanged(from old: CatalogSource?, to new: CatalogSource) {
-        guard let old else {
-            reset()
-            return
-        }
-        if old.id != new.id || old.title != new.title
-            || old.sourceTypeID != new.sourceTypeID || old.description != new.description
-        {
-            reset()
-        }
-    }
-
-    /// Discards all edit sessions after a workspace (re)load.
-    func reset() {
-        editingTitle = false
-        titleDraft = ""
-        titleError = nil
-        editingType = false
-        typeDraftID = sourceTypeID
-        typeError = nil
-        editingDescription = false
-        descriptionDraft = ""
-        descriptionError = nil
     }
 
     // MARK: Date and Private
@@ -124,33 +107,22 @@ final class SourceIdentitySection {
     // MARK: Title
 
     func beginEditTitle() {
-        titleDraft = title
-        titleError = nil
-        editingTitle = true
+        titleDraft.begin()
     }
 
     func cancelEditTitle() {
         guard !isSaving else { return }
-        editingTitle = false
-        titleDraft = ""
-        titleError = nil
+        titleDraft.cancel()
     }
 
     func saveTitle() async {
         guard !isSaving else { return }
-        let trimmed = titleDraft.trimmingCharacters(in: .whitespacesAndNewlines)
-        if trimmed.isEmpty {
-            titleError = L10n.string(L10n.Sources.pageTitleRequired)
-            return
-        }
-        titleError = await save(
-            title: trimmed,
-            description: description.trimmingCharacters(in: .whitespacesAndNewlines),
-            sourceTypeID: sourceTypeID
-        )
-        if titleError == nil {
-            editingTitle = false
-            titleDraft = ""
+        await titleDraft.save { value in
+            await save(
+                title: value.trimmingCharacters(in: .whitespacesAndNewlines),
+                description: description.trimmingCharacters(in: .whitespacesAndNewlines),
+                sourceTypeID: sourceTypeID
+            )
         }
     }
 
@@ -158,75 +130,64 @@ final class SourceIdentitySection {
 
     func beginEditType() {
         // Blank the picker so the researcher can type immediately; Cancel
-        // restores `sourceTypeID`.
-        typeDraftID = ""
-        typeError = nil
-        editingType = true
+        // closes the draft, and the pill shows the saved type again.
+        typeDraft.begin(with: "")
     }
 
     func cancelEditType() {
         guard !isSaving else { return }
-        typeDraftID = sourceTypeID
-        typeError = nil
-        editingType = false
+        typeDraft.cancel()
     }
 
     func saveType() async {
         guard !isSaving else { return }
-        let typeID = typeDraftID.isEmpty ? sourceTypeID : typeDraftID
-        typeError = await save(
-            title: title.trimmingCharacters(in: .whitespacesAndNewlines),
-            description: description.trimmingCharacters(in: .whitespacesAndNewlines),
-            sourceTypeID: typeID
-        )
-        if typeError == nil {
-            editingType = false
+        await typeDraft.save { value in
+            await save(
+                title: title.trimmingCharacters(in: .whitespacesAndNewlines),
+                description: description.trimmingCharacters(in: .whitespacesAndNewlines),
+                sourceTypeID: value.isEmpty ? sourceTypeID : value
+            )
         }
     }
 
     // MARK: Description
 
     func beginEditDescription() {
-        descriptionDraft = description
-        descriptionError = nil
-        editingDescription = true
+        descriptionDraft.begin()
     }
 
     func cancelEditDescription() {
         guard !isSaving else { return }
-        editingDescription = false
-        descriptionDraft = ""
-        descriptionError = nil
+        descriptionDraft.cancel()
     }
 
     func saveDescription() async {
         guard !isSaving else { return }
-        descriptionError = await save(
-            title: title.trimmingCharacters(in: .whitespacesAndNewlines),
-            description: descriptionDraft.trimmingCharacters(in: .whitespacesAndNewlines),
-            sourceTypeID: sourceTypeID
-        )
-        if descriptionError == nil {
-            editingDescription = false
-            descriptionDraft = ""
+        await descriptionDraft.save { value in
+            await save(
+                title: title.trimmingCharacters(in: .whitespacesAndNewlines),
+                description: value.trimmingCharacters(in: .whitespacesAndNewlines),
+                sourceTypeID: sourceTypeID
+            )
         }
     }
 
-    /// Shared `updateSource` write used by title / type / description saves.
-    /// Returns a localized error message on failure, nil on success (or no-op).
-    private func save(title: String, description: String, sourceTypeID: String) async -> String? {
+    /// Shared `updateSource` write used by title / type / description saves. `.saved` on success
+    /// or no change; `.kept` with the localized message when the title is empty or the write
+    /// fails (nil message when the Source is gone and the page is leaving).
+    private func save(
+        title: String, description: String, sourceTypeID: String
+    ) async -> PVInlineDraft<String>.Outcome {
         if title.isEmpty {
-            return L10n.string(L10n.Sources.pageTitleRequired)
+            return .kept(error: L10n.string(L10n.Sources.pageTitleRequired))
         }
-        guard let current = context.workspace?.source else { return nil }
+        guard let current = context.workspace?.source else { return .saved }
         if title == current.title,
            description == current.description,
            sourceTypeID == current.sourceTypeID
         {
-            return nil
+            return .saved
         }
-        isSaving = true
-        defer { isSaving = false }
         do {
             let (updated, effects) = try await context.store.updateSource(
                 projectDir: context.projectDir,
@@ -237,11 +198,10 @@ final class SourceIdentitySection {
                 description: description
             )
             context.workspace?.source = updated
-            typeDraftID = updated.sourceTypeID
             context.applySource(updated, effects: effects, typeChanged: sourceTypeID != current.sourceTypeID)
-            return nil
+            return .saved
         } catch {
-            return context.fail(error)
+            return .kept(error: context.fail(error))
         }
     }
 }

@@ -220,6 +220,7 @@ private struct SourcePageContent: View {
         .onAppear {
             model.sync(from: workspaceHandle)
         }
+        .pvUnsavedWork(model.unsavedEntries.map { .asked($0) })
         .accessibilityIdentifier("sources.page")
     }
 

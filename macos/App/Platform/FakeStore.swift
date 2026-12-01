@@ -334,6 +334,8 @@ final class FakeStore: GenealogyStore, @unchecked Sendable {
     /// While on, `updateArtifact` suspends after recording the call and before it
     /// throws or writes, so a test can act mid-save.
     let updateArtifactHold = FakeHold()
+    /// Suspends `updateSource` while on, so a test can look at the Source page mid-Save.
+    let updateSourceHold = FakeHold()
     /// Suspends `updateSourceType` while on, so a test can look at the page mid-Save.
     let updateSourceTypeHold = FakeHold()
     /// Suspends `assignTypeField` before it writes while on, so a test can look at the page mid-add.
@@ -815,6 +817,7 @@ final class FakeStore: GenealogyStore, @unchecked Sendable {
         title: String,
         description: String
     ) async throws -> (CatalogSource, CatalogWriteEffects) {
+        await updateSourceHold.wait()
         return try withState {
             if let updateSourceError { throw updateSourceError }
             return try mutateSource(projectDir: projectDir, sourceID: sourceID) { source in
