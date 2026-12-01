@@ -47,7 +47,7 @@ Check: gofmt clean; scripts/check-pr.sh PASS.
 Head `0a6eee0e9`. Gate PASS (orchestrator run). F-1 – F-4 done, one commit each. F-3 added a case that passed on the existing code (no fail-first). The plan's own Step text (line 201) still names the brief's old path; it describes the move, left as is. Orchestrator read the fix commits: CON-1, MNT-1/CON-2/CON-3, CON-4, MNT-2 **Resolved**. No round 2: no Fix-now blocker or major in round 1.
 
 ## Result
-Gate PASS · CI pending · open: none · follow-ups: none · to user: UX-1, UX-2, UX-3 (manual check), UX-4
+Gate PASS · CI green · open: none · follow-ups: none · to user: UX-1, UX-2, UX-4 left as is (user, 2026-11-30); UX-3 in the manual check
 
 ## Cost
 Plan: 4,464 words (check-plan-docs info line).
