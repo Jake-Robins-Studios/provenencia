@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/Jake-Robins-Studios/provenencia/core/database"
+	"github.com/Jake-Robins-Studios/provenencia/core/database/canonicalentities"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/conclusionsummaries"
 	"github.com/Jake-Robins-Studios/provenencia/core/datevalue"
 	"github.com/Jake-Robins-Studios/provenencia/core/datevalue/datevaluetest"
@@ -258,5 +259,44 @@ func TestMatcherByKindIsBuilt(t *testing.T) {
 	want := slices.Sorted(slices.Values(vocabkeytest.Built(vocabkeytest.LayerSearch)))
 	if !slices.Equal(got, want) {
 		t.Fatalf("matcherByKind kinds = %v, want Built(LayerSearch) = %v", got, want)
+	}
+}
+
+// The label titles a handle only when the title rule says so; otherwise it is a
+// secondary line when it differs from the title, and a blank label is nothing.
+func TestMatchTextLabelFollowsTitleSource(t *testing.T) {
+	entity := func(label string) canonicalentities.Entity {
+		return canonicalentities.Entity{ID: []byte("p"), Label: label}
+	}
+	labelled := conclusionsummaries.PlaceSummary{Entity: entity("  the old mill ")}
+	named := conclusionsummaries.PlaceSummary{Entity: entity("Home"), Names: []string{"Leeds"}}
+	blank := conclusionsummaries.PlaceSummary{Entity: entity("  ")}
+	fire := conclusionsummaries.EventSummary{Entity: entity("the fire")}
+	fire.Title.Rule = eventtitle.RuleLabel
+	fire.Title.Parts.Label = "the fire"
+	for _, tt := range []struct {
+		name          string
+		head          handleHead
+		places        []conclusionsummaries.PlaceSummary
+		events        []conclusionsummaries.EventSummary
+		wantTitle     string
+		wantSecondary []string
+	}{
+		{name: "a labelled nameless place", head: handleHead{id: "p", kind: vocabkey.Place, label: "  the old mill "},
+			places: []conclusionsummaries.PlaceSummary{labelled}, wantTitle: "the old mill"},
+		{name: "a named place keeps its label as a secondary line", head: handleHead{id: "p", kind: vocabkey.Place, label: "Home"},
+			places: []conclusionsummaries.PlaceSummary{named}, wantTitle: "Leeds", wantSecondary: []string{"Home"}},
+		{name: "a labelled event is titled by the label once", head: handleHead{id: "p", kind: vocabkey.Event, label: "the fire"},
+			events: []conclusionsummaries.EventSummary{fire}, wantTitle: "the fire"},
+		{name: "a blank label is not the title", head: handleHead{id: "p", kind: vocabkey.Place, label: "  "},
+			places: []conclusionsummaries.PlaceSummary{blank}, wantTitle: ""},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			summaries := conclusionsummaries.NewSummaries(nil, tt.events, tt.places)
+			title, secondary := matchText(tt.head, []byte("p"), handleValues{}, summaries)
+			if title != tt.wantTitle || !reflect.DeepEqual(secondary, tt.wantSecondary) {
+				t.Fatalf("title %q secondary %q, want %q %q", title, secondary, tt.wantTitle, tt.wantSecondary)
+			}
+		})
 	}
 }

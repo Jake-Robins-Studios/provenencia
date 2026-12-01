@@ -13,6 +13,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/Jake-Robins-Studios/provenencia/core/conclusiontitle"
 	"github.com/Jake-Robins-Studios/provenencia/core/database"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/artifacts"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/autoreconciler"
@@ -50,6 +51,7 @@ import (
 	"github.com/Jake-Robins-Studios/provenencia/core/ref"
 	"github.com/Jake-Robins-Studios/provenencia/core/valuecompare"
 	"github.com/Jake-Robins-Studios/provenencia/core/vocabkey"
+	"github.com/Jake-Robins-Studios/provenencia/core/vocabkey/vocabkeytest"
 	"github.com/Jake-Robins-Studios/provenencia/core/writes"
 	"github.com/google/uuid"
 )
@@ -1938,5 +1940,72 @@ func TestEventDatingManyAsOfs(t *testing.T) {
 	d := got[0].Dating
 	if d.Low == nil || d.High == nil || *d.Low.StartYear != 1000 || *d.High.StartYear != 1899 {
 		t.Fatalf("dating %+v", d)
+	}
+}
+
+// A handle's row reports where its title comes from, by the one rule, for each
+// kind: a value of the kind's title Property, else a label, else the ref.
+func TestRowsReportTitleSource(t *testing.T) {
+	f := newFixture(t)
+	create := func(kind, label string) []byte {
+		t.Helper()
+		in := canonicalentities.CreateInput{SubjectTypeID: f.typeID(kind), Label: label}
+		e, err := writes.Call(f.C, writes.Op{Action: "create_canonical_entity", UserID: userID}, func(tx *database.Tx) (canonicalentities.Entity, []rowchange.Change, error) {
+			return canonicalentities.Create(tx, userID, in)
+		})
+		must(t, err)
+		return e.ID
+	}
+	named := func(kind string) []byte {
+		t.Helper()
+		prop, ok := vocabkey.TitleProperty(kind)
+		if !ok {
+			t.Fatalf("kind %q has no title Property", kind)
+		}
+		in := observations.Input{PropertyID: f.Prop(string(prop)).ID, Scalar: propertymeta.TextScalar("Leeds")}
+		if kind == vocabkey.Person {
+			in = observations.Input{PropertyID: f.name.ID, Name: namevaluetest.Western("John Smith")}
+		}
+		s := subjectstest.OfType(t, f.C, userID, f.graph, f.typeID(kind), "")
+		in.SubjectID = s.ID
+		_, _, err := observationstest.Cite(f.C, userID, f.graph, f.Artifact.ID, locator, in)
+		must(t, err)
+		return promotetest.Save(t, f.C, userID, promote.Input{SubjectID: s.ID}).Entity.ID
+	}
+	for _, kind := range vocabkeytest.Built(vocabkeytest.LayerSummaries) {
+		t.Run(kind, func(t *testing.T) {
+			ids := map[string][]byte{"name": named(kind), "label": create(kind, "  Mother of James "), "ref": create(kind, "")}
+			got, err := conclusionsummaries.ByIDs(f.C, conclusionsummariestest.Want(map[string][][]byte{kind: {ids["name"], ids["label"], ids["ref"]}}))
+			must(t, err)
+			for want, id := range ids {
+				row, ok := got.Row(kind, id)
+				if !ok {
+					t.Fatalf("%s: no row", want)
+				}
+				if src := row.TitleSource(); string(src) != want {
+					t.Errorf("%s handle: TitleSource() = %q", want, src)
+				}
+			}
+		})
+	}
+}
+
+// A Place whose first toponym is blank is named by the next one that has text,
+// and the list sorts by it.
+func TestPlaceTitleSkipsBlankNames(t *testing.T) {
+	row := conclusionsummaries.PlaceSummary{Entity: canonicalentities.Entity{Ref: "PLC-1"}, Names: []string{"  ", "Leeds"}}
+	if got := row.TitleSource(); got != conclusiontitle.SourceName {
+		t.Fatalf("TitleSource() = %q", got)
+	}
+	rows := []conclusionsummaries.PlaceSummary{
+		{Entity: canonicalentities.Entity{Ref: "PLC-2"}, Names: []string{"Kingston"}}, row,
+	}
+	conclusionsummaries.SortPlaces(rows)
+	if rows[0].Entity.Ref != "PLC-2" {
+		t.Fatalf("order %v, %v", rows[0].Entity.Ref, rows[1].Entity.Ref)
+	}
+	chained := conclusionsummaries.ChainedPlace{Names: []string{"  "}, Entity: canonicalentities.Entity{Label: "the mill"}}
+	if got := chained.TitleSource(); got != conclusiontitle.SourceLabel {
+		t.Fatalf("ChainedPlace.TitleSource() = %q", got)
 	}
 }

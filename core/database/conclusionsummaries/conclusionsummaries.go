@@ -12,7 +12,10 @@
 package conclusionsummaries
 
 import (
+	"strings"
+
 	"github.com/Jake-Robins-Studios/provenencia/core/autoreconcile"
+	"github.com/Jake-Robins-Studios/provenencia/core/conclusiontitle"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/canonicalentities"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/effects"
 	"github.com/Jake-Robins-Studios/provenencia/core/datevalue"
@@ -120,4 +123,24 @@ func (t PersonSummary) LeadPicture() []byte { return t.PictureImageFileID }
 // EntityID is the raw id of the entity the row summarizes.
 func (t PersonSummary) EntityID() []byte { return t.Entity.ID }
 
+// TitleSource is name when a member names the Person, else label or ref.
+func (t PersonSummary) TitleSource() conclusiontitle.Source {
+	return conclusiontitle.Choose(t.Name != nil, t.Entity.Label)
+}
+
 func (t PersonSummary) isRow() {}
+
+// TitleSource is name when a Names entry has text, else label or ref.
+func (p ChainedPlace) TitleSource() conclusiontitle.Source {
+	return conclusiontitle.Choose(firstName(p.Names) != "", p.Entity.Label)
+}
+
+// firstName is the first toponym with text, or "".
+func firstName(names []string) string {
+	for _, n := range names {
+		if strings.TrimSpace(n) != "" {
+			return n
+		}
+	}
+	return ""
+}
