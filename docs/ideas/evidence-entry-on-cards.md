@@ -72,6 +72,27 @@ The parts of today's card that were drawn for reading and may not survive editin
 
 Ideally the painted card and the live card are the same layout, one painted and one with controls in it. Then switching between them moves nothing. If one layout can't serve both, the brief should say how the card changes when it becomes live.
 
+### 3b. One brief for the whole card
+
+Decided 2026-12-01. **One design brief covers every change this work makes to how a Subject or bridge card looks,** across the whole spike. The card is designed once, as a whole. It is not reshaped a little by each PR.
+
+This is a deliberate exception to [`add-design-brief`](../../.agents/skills/add-design-brief/SKILL.md)'s "one brief, one PR" rule. When the spike is planned, its working rules should name the exception. That rule exists because a requirement in a brief that no PR ships gets missed (S15-D1). So each card requirement in this brief names the PR that ships it, and the spike's PR map lists the brief against every one of those PRs. Views that are not the card (the header Citation picker, the docked viewer, the reduced composer) keep their own briefs.
+
+The card brief should cover every state and part of the card that this idea touches:
+
+- **Painted and live:** the reading card and the editing card, ideally one layout.
+- **Rows:** a saved row, an open entry row, a row being edited, a row with an error, and a row saving.
+- **Value editors in a row:** text, integer, term, boolean and subject, plus name and date (inline, or a popover anchored on the row: [question 1](#open-questions)).
+- **Polarity:** how a negative Observation is entered and shown ([question 3](#open-questions)).
+- **Citations on the card:** which Citation backs each row, rows on the armed Citation, and rows on other Citations ([question 5](#open-questions)).
+- **Conflicts:** today's conflict bracket and negated marks, redrawn for the new row.
+- **Empty and uncited states:** a new card with no rows, and a card when no Citation is armed.
+- **Footer:** Promote and the promoted membership row, and what happens to them while the card is live.
+- **Bridge cards:** the cited sentence, the term picked inline on a new bridge, and extra properties on a bridge.
+- **Selection, focus and hover:** the selected card, the live card's focus ring, and moving between cards by keyboard ([question 8](#open-questions)).
+- **Width and growth:** the card's width (fixed or not), and how it grows downward while edges follow it.
+- **Light and dark,** and what VoiceOver reads for each state ([question 9](#open-questions)).
+
 ### 4. See the Citation while typing
 
 The reason to visit the composer today is that it puts the Artifact next to the form. Without that, entry on the cards would mean typing from memory.
@@ -124,7 +145,7 @@ One check: the composer's authoring path may depend on composer-only model state
 
 A rough cut for when this is pulled into a spike. It is not a PR map.
 
-1. A card redesign brief ([`add-design-brief`](../../.agents/skills/add-design-brief/SKILL.md)) that draws the painted card and the live card together, starting from entry rather than from today's card.
+1. The one card brief ([3b](#3b-one-brief-for-the-whole-card)): every card change in the spike, drawn together, starting from entry rather than from today's card.
 2. An AppKit spike: one live card with one hand-built field, proving key handling, Tab, focus, the swap from image to live and back, and edges that follow as the card grows. Do this before building anything on top of it.
 3. A shared Observation entry model, pulled out of `CitationComposerModel+Authoring`, with tests.
 4. The armed Citation on the graph: the header picker, the default when there is one Citation, and remembering it on Back.
@@ -135,4 +156,4 @@ A rough cut for when this is pulled into a spike. It is not a PR map.
 9. Shrinking the composer to the Citation editor and removing the observations column, the authoring dialog and the `addProperty` / `connect` entries.
 10. Then reconsider the structure shortcuts on top of the armed Citation.
 
-Besides the card brief in step 1, the reduced composer needs a brief. The header picker and the docked viewer probably need one too.
+Steps 5, 6 and 8 build cards from the step 1 brief and need no card brief of their own. Besides the card brief, the reduced composer needs a brief. The header picker and the docked viewer probably need one too.
