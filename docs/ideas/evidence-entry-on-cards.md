@@ -29,16 +29,24 @@ The composer does two things today:
 
 The cards can do the second job better. The composer keeps the first and becomes a **Citation editor**. Because Citations are few, a heavier and more deliberate place for them is fine. Observations are where speed matters.
 
+The simplified composer is two parts: the existing document viewer, and the Citation's form (label, transcription, locator, citation metadata). It is reached from the Citations sidebar ([section 2](#2-arm-a-citation-on-the-graph)): Add for a new Citation, and Edit or a double-click for an existing one. Save goes back to the graph with that Citation armed.
+
 ### 2. Arm a Citation on the graph
 
 Add one more armed state beside the existing tools: **the armed Citation**. It is the Citation every new Observation on the canvas goes onto.
 
-- **A Citation picker in the graph header,** next to the files row that already counts citations per Artifact. It lists this graph's Citations by their short name (Artifact, page or region, and the start of the transcription). It has a New citation… action.
-- **When there is only one Citation, it is armed automatically.** In the common case the researcher never touches the picker.
-- **When there are none,** the first Add property on a card asks for a Citation (New citation… or pick one) before it opens the inline form.
-- **The armed state stays visible:** a chip in the header, and perhaps a quiet tint on card rows cited by the armed Citation. Showing *which* Citation backs each row is new to the cards. Rows don't show it today.
-- **Arming is sticky** for the graph's visit and is remembered on Back, like other workspace state (`WorkspaceRevisit`).
+**The Citations sidebar.** Described by the user 2026-12-01. A sidebar on the right edge of the Evidence graph lists every Citation on this graph. The rhythm is: click a Citation, edit the graph; click another Citation, edit the graph.
+
+- **It blends into the graph.** The sidebar is transparent, and its Citations float over the canvas as buttons, the way the Connect controls do today. It doesn't read as a separate panel bolted onto the side.
+- **It collapses.** Expanded, each Citation shows its label, its ref (`CIT-…`) and the start of its transcription. Collapsed, the list is still there, in a condensed button shape that takes less room. Either way, every Citation can be clicked.
+- **One Citation is highlighted: the armed one.** Clicking a Citation moves the highlight. Nothing else happens; there is no dialog and no navigation.
+- **An Add button** opens the simplified composer to make a new Citation ([section 6](#6-what-the-composer-keeps-and-what-goes)). Save brings the researcher back to the graph, with the new Citation in the list, highlighted and ready to use.
+- **A context menu on each Citation:** Edit (opens the composer on that Citation), Hide and Delete (with its Impact). **Double-click** also opens it in the composer.
+- **When there is only one Citation, it is armed automatically.** In the common case the researcher never touches the list.
+- **When there are none,** the sidebar shows only Add. Add property on a card says a Citation is needed first, and points at Add.
+- **Arming is sticky** for the graph's visit and is remembered on Back, like other workspace state (`WorkspaceRevisit`). Coming back from the composer's Save arms the Citation just made.
 - **Armed Citation versus armed tool:** the Citation is not a pointer tool. It does not change the input mode. It sets context for the tools: Place, Connect and Add property all cite it.
+- **The cards echo it,** perhaps with a quiet tint on rows cited by the armed Citation. Showing *which* Citation backs each row is new to the cards; rows don't show it today. That belongs in the card brief ([3b](#3b-one-brief-for-the-whole-card)).
 
 ### 3. An inline form on the Subject card
 
@@ -76,7 +84,7 @@ Ideally the painted card and the live card are the same layout, one painted and 
 
 Decided 2026-12-01. **One design brief covers every change this work makes to how a Subject or bridge card looks,** across the whole spike. The card is designed once, as a whole. It is not reshaped a little by each PR.
 
-This is a deliberate exception to [`add-design-brief`](../../.agents/skills/add-design-brief/SKILL.md)'s "one brief, one PR" rule. When the spike is planned, its working rules should name the exception. That rule exists because a requirement in a brief that no PR ships gets missed (S15-D1). So each card requirement in this brief names the PR that ships it, and the spike's PR map lists the brief against every one of those PRs. Views that are not the card (the header Citation picker, the docked viewer, the reduced composer) keep their own briefs.
+This is a deliberate exception to [`add-design-brief`](../../.agents/skills/add-design-brief/SKILL.md)'s "one brief, one PR" rule. When the spike is planned, its working rules should name the exception. That rule exists because a requirement in a brief that no PR ships gets missed (S15-D1). So each card requirement in this brief names the PR that ships it, and the spike's PR map lists the brief against every one of those PRs. Views that are not the card (the Citations sidebar, the viewer of the armed Citation, the reduced composer) keep their own briefs.
 
 The card brief should cover every state and part of the card that this idea touches:
 
@@ -89,16 +97,17 @@ The card brief should cover every state and part of the card that this idea touc
 - **Empty and uncited states:** a new card with no rows, and a card when no Citation is armed.
 - **Footer:** Promote and the promoted membership row, and what happens to them while the card is live.
 - **Bridge cards:** the cited sentence, the term picked inline on a new bridge, and extra properties on a bridge.
-- **Selection, focus and hover:** the selected card, the live card's focus ring, and moving between cards by keyboard ([question 8](#open-questions)).
+- **Selection, focus and hover:** the selected card, the live card's focus ring, and moving between cards by keyboard ([question 7](#open-questions)).
 - **Width and growth:** the card's width (fixed or not), and how it grows downward while edges follow it.
-- **Light and dark,** and what VoiceOver reads for each state ([question 9](#open-questions)).
+- **Light and dark,** and what VoiceOver reads for each state ([question 8](#open-questions)).
 
 ### 4. See the Citation while typing
 
 The reason to visit the composer today is that it puts the Artifact next to the form. Without that, entry on the cards would mean typing from memory.
 
-- **A docked viewer on the graph,** showing the armed Citation: its page or region, zoomed in, with the transcription under it. It could be collapsible, sit beside the canvas, and reuse `CitationComposerViewerPane`.
-- At narrow widths it may need to be a popover or a split that the researcher toggles.
+- **A viewer on the graph,** showing the armed Citation: its page or region, zoomed in, with the transcription under it. It could reuse `CitationComposerViewerPane`.
+- **Where it lives is open.** It could be part of the Citations sidebar: the armed Citation's entry opens up to show its region and transcription. Or it could be a separate collapsible pane. Folding it into the sidebar keeps one thing on the right edge instead of two.
+- At narrow widths it may need to be a popover the researcher toggles.
 - Open: is the transcription enough on its own, without the image, for most rows?
 
 ### 5. Connections
@@ -137,9 +146,11 @@ One check: the composer's authoring path may depend on composer-only model state
 4. **Changing a row's Citation.** Can a saved row be moved to the armed Citation, or is that delete and re-add?
 5. **Many Citations on one card.** When a card has rows from three Citations, do rows from other Citations dim, or show a small mark naming their Citation?
 6. **Census-scale graphs.** With many cards and one Citation, does arming still read well, or does the researcher want "only cards on this Citation"?
-7. **Where New citation… lives.** A small sheet (Artifact, page, region drawn on the docked viewer), or a trip to the composer and back, with the new Citation armed when they return?
-8. **Keyboard between cards.** After the last row on one Subject, is there a key that moves to the next card (reading order, or the next card by position)?
-9. **VoiceOver.** The live card has to read as a form, and the painted cards as buttons, and the swap between the two must be clear when announced.
+7. **Keyboard between cards.** After the last row on one Subject, is there a key that moves to the next card (reading order, or the next card by position)?
+8. **VoiceOver.** The live card has to read as a form, and the painted cards as buttons, and the swap between the two must be clear when announced.
+9. **What Hide means.** In the sidebar's context menu: hide the Citation from the sidebar only (a long list of old Citations), or also hide its rows on the cards? Is the hiding remembered, and where (per graph, per researcher)? A hidden Citation needs a way back, such as "Show hidden".
+10. **A description on a Citation.** The user listed label and description for the composer form. Citations have a `label`, a `transcription` and a `transcription_note`, but no `description` column (`citations`, [`interpretation-layer-data-model.md`](../interpretation-layer-data-model.md) §3). Is the label enough, or is this a schema change? Researcher commentary already goes in `citation_notes`.
+11. **Sidebar order.** By creation, by place in the Artifact (page, then region), or reorderable?
 
 ## Possible order of work
 
@@ -148,12 +159,12 @@ A rough cut for when this is pulled into a spike. It is not a PR map.
 1. The one card brief ([3b](#3b-one-brief-for-the-whole-card)): every card change in the spike, drawn together, starting from entry rather than from today's card.
 2. An AppKit spike: one live card with one hand-built field, proving key handling, Tab, focus, the swap from image to live and back, and edges that follow as the card grows. Do this before building anything on top of it.
 3. A shared Observation entry model, pulled out of `CitationComposerModel+Authoring`, with tests.
-4. The armed Citation on the graph: the header picker, the default when there is one Citation, and remembering it on Back.
+4. The armed Citation on the graph: the Citations sidebar (expanded and collapsed, the highlight, the context menu, double-click), the default when there is one Citation, and remembering it on Back.
 5. The new card and its live form, for text, integer, term and boolean, with Return-to-next-row.
 6. Name and date inline, or in an anchored popover.
 7. The docked viewer of the armed Citation.
 8. Connect writing straight onto the armed Citation, with the term picked inline.
-9. Shrinking the composer to the Citation editor and removing the observations column, the authoring dialog and the `addProperty` / `connect` entries.
+9. Shrinking the composer to the Citation editor, with Add and Save going to and from the sidebar, and removing the observations column, the authoring dialog and the `addProperty` / `connect` entries.
 10. Then reconsider the structure shortcuts on top of the armed Citation.
 
-Steps 5, 6 and 8 build cards from the step 1 brief and need no card brief of their own. Besides the card brief, the reduced composer needs a brief. The header picker and the docked viewer probably need one too.
+Steps 5, 6 and 8 build cards from the step 1 brief and need no card brief of their own. Besides the card brief, the reduced composer needs a brief. The Citations sidebar needs one too, with the viewer of the armed Citation in it if the two become one.
