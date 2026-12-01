@@ -9,6 +9,11 @@ import SwiftUI
 /// It wraps the window's delegate the way `PVTextAreaTabRouter` wraps a text view's: every other
 /// delegate message is forwarded to the delegate SwiftUI set, and a wrapped delegate that
 /// refuses the close wins, with nothing asked.
+///
+/// The class is `@MainActor`, so `quit` and `wrapped` are isolated. The two `NSObject` overrides
+/// (`responds(to:)`, `forwardingTarget(for:)`) are `nonisolated` because the superclass declares
+/// them so, and read `wrapped` through `MainActor.assumeIsolated` because AppKit calls them on the
+/// main thread. `PVTextAreaTabRouter` is the older, non-isolated shape of the same wrapper.
 @MainActor
 final class WindowCloseQuits: NSObject, NSWindowDelegate {
     private weak var wrapped: NSWindowDelegate?
@@ -22,7 +27,6 @@ final class WindowCloseQuits: NSObject, NSWindowDelegate {
     /// Becomes `window`'s delegate, wrapping the one it has. Idempotent; a window has one router,
     /// the first that claimed it.
     func attach(to window: NSWindow) {
-        if window.delegate === self { return }
         if window.delegate is WindowCloseQuits { return }
         wrapped = window.delegate
         window.delegate = self
