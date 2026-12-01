@@ -1,6 +1,6 @@
 # S18-02 — An inline edit keeps its draft through a reload
 
-**Status:** Planned
+**Status:** Landed in [#1081](https://github.com/Jake-Robins-Studios/provenencia/pull/1081) (2026-12-01)
 **Spike / slice:** Spike 18 · Batch 1 — Unsaved work
 **Map row:** [`../deployment-plan.md`](../deployment-plan.md#pr-map)
 **Brief:** — (no chrome change: every editor draws as today; the leave confirm is S18-01's with new labels, which the map's Design track marks copy only)
@@ -14,6 +14,7 @@
 **Context:** [unsaved-work.md §1 and §3](../unsaved-work.md#3-inline-drafts), [audit H5](../app-audit.md#h5--saving-one-field-on-the-source-page-closes-other-open-edits), [`design-system-layers.md`](../../../design-system-layers.md), working rules (Batch 1): "An inline draft outlives a reload", "An entry is asked by the check, or asks itself", "Saving is reported where the state already is", "The composer and the metadata board are bridged, not changed"
 **Planned:** 2026-12-01 against `main` @ `12898e0`
 **Review:** [`S18-02-inline-drafts.review.md`](S18-02-inline-drafts.review.md) — Ready, 2 rounds
+**Landed:** The version bump changes four `MARKETING_VERSION` lines, not three. `SourceCredibilitySection.savedKey` and `savedArgument` stay. A note edit that is open and unchanged, when its own Edit is clicked again, does nothing, so typed text is never re-seeded; a saving note edit refuses another Edit like a dirty one. The manual checks (1 to 6) are the user's to run: no test drives the views.
 
 ### Implementer — read this first
 
