@@ -1,6 +1,6 @@
 # S18-34 — Errors are spoken by default
 
-**Status:** Draft
+**Status:** Planned
 **Spike / slice:** Spike 18 · Batch 10 — Kit VoiceOver
 **Map row:** [`../deployment-plan.md`](../deployment-plan.md#pr-map)
 **Brief:** — (no chrome change: the PR changes what VoiceOver speaks and nothing drawn; the map's Design track marks it "spoken only")
@@ -13,7 +13,7 @@
 **Rules that bind:** `.cursor/rules/swift-tests.mdc`, `.cursor/rules/design-system-layers.mdc`
 **Context:** [audit M24](../app-audit.md#m24--errors-are-silent-to-voiceover-unless-each-site-opts-in); working rules: "(Batch 10) The kit speaks; call sites do not opt in", spike-wide "The Citation composer is frozen"; the map's scope entry for S18-34 (the Add Source sheet's date line, moved from `docs/ideas/source-page-followups.md`)
 **Planned:** 2026-12-01 against `main` @ `05b8aff`
-**Review:** — (not reviewed yet)
+**Review:** [`S18-34-errors-spoken-by-default.review.md`](S18-34-errors-spoken-by-default.review.md) — Fits with changes, Ready; 2 rounds
 
 ### Implementer — read this first
 
@@ -30,7 +30,7 @@
 
 ## 1. Objective
 
-A failure shown in a danger callout, an error line or a field's error reaches VoiceOver without the call site asking. Today each site opts in with `announces: true`, and the sites that forgot are silent: a failed bind toggle on Properties, a Metadata delete failure, the omnibar's failure, and the Add Source sheet's date line. The kit decides once, so later PRs (S18-04, S18-08, S18-13, S18-36) add no opt-in of their own.
+A failure shown in a danger callout, an error line or a field's error reaches VoiceOver without the call site asking. Today each site opts in with `announces: true`, and the sites that forgot are silent (audit M24; §4). The kit decides once, so later PRs (S18-04, S18-08, S18-13, S18-36) add no opt-in of their own.
 
 **Why now.** It is preparatory: S18-04, S18-08 and S18-13 would otherwise add opt-ins this PR deletes.
 
@@ -45,7 +45,7 @@ A failure shown in a danger callout, an error line or a field's error reaches Vo
 | AC-1.1 | A `PVCallout(tone: .danger, message: "Could not bind.")` with no `announces` argument appears | VoiceOver speaks "Could not bind." at high priority |
 | AC-1.2 | A `PVCallout(tone: .info, message: …)` with no `announces` argument appears | Nothing is spoken |
 | AC-1.3 | A danger callout passes `announces: false`; an info callout passes `announces: true` | The first is silent; the second speaks |
-| AC-1.4 | On Properties, Create Property with a label of three spaces, press Create | "Enter a label for this property." (`properties.create.error`) is spoken |
+| AC-1.4 | On Properties, Create Property with a label of three spaces, press Create | "Enter a label for this property." is spoken (the create sheet's callout, `PropertiesView.swift:830`, identifier `properties.create.error`) |
 
 **US-2.** As a researcher using VoiceOver, when a field shows an error, I hear the error.
 
@@ -61,11 +61,11 @@ A failure shown in a danger callout, an error line or a field's error reaches Vo
 | In | Covered by |
 | --- | --- |
 | A danger `PVCallout` speaks unless it passes `announces: false` | D-1, STEP-1, AC-1.1, AC-1.2, AC-1.3 |
-| `PVErrorText` speaks unless it passes `announces: false` | D-2, STEP-1, AC-2.1 |
+| `PVErrorText` speaks unless it passes `announces: false` | D-2, STEP-1, AC-2.1, AC-2.2 |
 | A `PVField`'s error speaks; `announcesError` goes | D-3, STEP-1, AC-2.2 |
-| The danger opt-ins outside the composer go; `SourceTypeLabelCheck.announces` goes | D-4, D-5, STEP-2, STEP-3, AC-2.3 |
-| The format warnings pass `announces: false` | D-6, STEP-3, AC-2.4 |
-| The kit README, `PVAnnounce`'s comment and `add-ui-component` say the kit speaks | STEP-4 |
+| The danger opt-ins outside the composer go; `SourceTypeLabelCheck.announces` goes | D-4, D-5, STEP-1, STEP-2, AC-2.3 |
+| The format warnings pass `announces: false` | D-6, STEP-2, AC-2.4 |
+| The kit README, `PVAnnounce`'s comment and `add-ui-component` say the kit speaks | STEP-3 |
 
 | Out | Home |
 | --- | --- |
@@ -80,10 +80,10 @@ A failure shown in a danger callout, an error line or a field's error reaches Vo
 
 | Area | Where | Today |
 | --- | --- | --- |
-| Callout | `macos/App/DesignSystem/Components/Callout/PVCallout.swift` `PVCallout.init(… announces: Bool = false …)`, both inits | Silent unless the site opts in; priority from `AccessibilityAnnouncement.priority(danger:)` |
-| Callout tone | same file, `PVCalloutTone` | Has `fileprivate` color helpers; no speech rule |
+| Callout | `macos/App/DesignSystem/Components/Callout/PVCallout.swift` `PVCallout.init(… announces: Bool = false …)`, both inits; struct doc comment (lines 50–53) | Silent unless the site opts in; priority from `AccessibilityAnnouncement.priority(danger:)` |
+| Speech policy | `macos/App/Platform/AccessibilityAnnouncement.swift` `priority(danger:)` | Owns how loudly; nothing owns whether |
 | Retry callout | `macos/App/DesignSystem/Components/Callout/PVRetryCallout.swift` `body` | Passes `announces: true` to its danger `PVCallout` |
-| Error line | `macos/App/DesignSystem/Components/ErrorText/PVErrorText.swift` `init(_:size:announces: Bool = false)`, `private let announces` | Silent unless the site opts in |
+| Error line | `macos/App/DesignSystem/Components/ErrorText/PVErrorText.swift` `init(_:size:announces: Bool = false)` and its doc comment (line 23) | Silent unless the site opts in; hard-codes `priority: .high` |
 | Field | `macos/App/DesignSystem/Components/Field/PVField.swift` `announcesError: Bool = false` | Passes it to `PVErrorText`; one caller sets it |
 | Announce | `macos/App/DesignSystem/Components/Announce/PVAnnounce.swift` `PVAnnounceModifier` | Speaks on appear and on a change to a different non-nil text; comment names `PVCallout(announces:)`, `PVErrorText(announces:)` |
 | Label check | `Features/SourceTypes/SourceTypeDraft.swift` `SourceTypeLabelCheck.announces` | True only after `refuse(_:)`; read by `SourceTypeLabelKeyFields` `announcesError: check.announces` |
@@ -92,7 +92,7 @@ A failure shown in a danger callout, an error line or a field's error reaches Vo
 | Opt-ins | the table in **Deletes** | Redundant once the default speaks |
 | Tests | `macos/ProvenenciaTests/AccessibilityAnnouncementTests.swift`; `SourceTypesModelTests` `addingADuplicateUserKeySurfacesTheErrorUnderTheLabel`; `SourceTypeCopyModelTests` `duplicateKeyShowsUnderLabel` | The two model tests assert `labelCheck.announces` |
 
-The survey of every `PVCallout(tone: .danger …)` site in `macos/App` found no static explanation present on load: each shows a failure. The other `tone: .danger` hits in `Features/` are toasts.
+The survey of every `PVCallout(tone: .danger …)` site in `macos/App` found no static explanation present on load: each shows a failure. The other `tone: .danger` hits in `Features/` are toasts. Every unflagged `PVErrorText` and `PVField(error:)` shows a failure of an action or of what was typed, never stored data on open (Edges, Neighbors).
 
 **Precedent.** S14-14 added `pvAnnounce` and made announcing opt-in (audit M24 "Origin"); `PVToast` already speaks with no argument (`PVToast.swift` `body`), which is the shape this PR gives danger callouts and error lines.
 
@@ -100,13 +100,13 @@ The survey of every `PVCallout(tone: .danger …)` site in `macos/App` found no 
 
 | ID | Decision | Why | Rejected |
 | --- | --- | --- | --- |
-| D-1 | `PVCallout`'s `announces` becomes `Bool?` defaulting to `nil`; nil resolves through `PVCalloutTone.speaks(_:)`: danger speaks, other tones do not. An explicit value wins. | Working rule (Batch 10); keeps the one info opt-in (`SourceDateDialog` clears caption) | `announces: Bool = true` — every info and warning callout would speak; a separate `PVErrorCallout` — a second component for one flag |
-| D-2 | `PVErrorText`'s `announces` defaults to `true`; its property becomes internal `let` so a test reads it. | An error line is always a failure or validation | — |
+| D-1 | `PVCallout`'s `announces` becomes `Bool?` defaulting to `nil`, resolved by `AccessibilityAnnouncement.speaks(danger:announces:)` beside `priority(danger:)`: danger speaks, other tones do not; an explicit value wins. | Working rule (Batch 10); one home for whether and how loudly; keeps the one info opt-in (`SourceDateDialog` clears caption) | A method on `PVCalloutTone` — a second home, unusable by `PVToastTone` and `PVErrorText`; `announces: Bool = true` — every info callout would speak |
+| D-2 | `PVErrorText`'s `announces` defaults to `true` and stays private; its priority comes from `priority(danger: true)`. | An error line is always a failure or validation | — |
 | D-3 | `PVField` loses `announcesError`; its error uses `PVErrorText`'s default. | No caller needs a silent field error; a dead knob is a second way | Keep it defaulting to true — unused |
 | D-4 | Field errors that follow typing are spoken, `SourceTypeLabelCheck` included. `PVAnnounce` already skips the same text again, so a message speaks once per appearance or change. | Working rule (Batch 10); the map's Check speaks the date line, which follows typing | Keep the label check's typing silence — a call-site rule the working rule removes |
 | D-5 | "Appears after the first render" is the component mounting or its text changing, as `pvAnnounce` does today. A site whose danger text is a static explanation present on load passes `announces: false`. | The kit cannot see its host's first render; the survey found no such callout | A host-supplied "loaded" flag — every site would opt in again |
 | D-6 | The format warnings in `SourceTypeFormatsSection` pass `announces: false`. | They are a list present on load and replaced on each reply; each row is a labelled button | Speaking each — N high-priority posts interrupt one another |
-| D-7 | Composer files are not edited; their `announces: true` stays and their silent callouts speak through the kit. | Spike-wide rule "The Citation composer is frozen": the kit is a hook the composer already has | Editing the five lines — breaks the freeze |
+| D-7 | Composer files are not edited; their `announces: true` stays, and their silent callouts and error lines (the date and name forms it hosts included) speak through the kit. | Spike-wide rule "The Citation composer is frozen": the kit is a hook the composer already has | Editing the five lines — breaks the freeze |
 | D-8 | Priorities stay: a danger callout and an error line post at `.high`. | `AccessibilityAnnouncement.priority(danger:)` is the one rule | Medium for field errors — a second rule for one case |
 
 **Rules this plan bends.** None.
@@ -117,8 +117,7 @@ The survey of every `PVCallout(tone: .danger …)` site in `macos/App` found no 
 
 | New *(this PR adds)* | Kind | Closest existing | Why not reuse or extend it |
 | --- | --- | --- | --- |
-| `PVCalloutTone.speaks(_ announces: Bool?) -> Bool` *(new)*, internal | func | `AccessibilityAnnouncement.priority(danger:)` | That answers how loudly, not whether; the tone owns its other per-tone rules |
-| `calloutSpeaksByTone`, `errorTextSpeaksByDefault` *(new)* | tests | `AccessibilityAnnouncementTests` | Added to that suite |
+| `AccessibilityAnnouncement.speaks(danger: Bool, announces: Bool?) -> Bool` *(new)* | func | `AccessibilityAnnouncement.priority(danger:)` | Extends that enum; a sibling of it |
 
 **Builds on.** `pvAnnounce` and `AccessibilityAnnouncement` unchanged; the `PVToast` shape (the kit speaks, no argument).
 
@@ -162,7 +161,7 @@ None — no write, list or loop changes. Posts per update are bounded by the err
 ### Edges
 
 - **Assumptions.** `pvAnnounce` posts on appear; a site that mounts its callout once per failure speaks once. `PVRetryCallout` remounts on `failureRevision` and still speaks per failure (unchanged, now through the default).
-- **Neighbors.** A danger callout speaks; a warning one (`noArtifactCallout`, Promote's conflict notes) does not; the neutral composer load failure does not. A danger callout present when a page opens on a failed read speaks on open, as `SourceTypesView`'s load error does today.
+- **Neighbors.** Error lines that start speaking, each a failure or a typing error: `DateValueEditorForm.swift:153` and `NameValueEditorForm.swift:80`, `:225` (typing; also inside the composer), `PVInlineEdit.swift:151` (a failed save), `MetadataBoardView.swift:483` (a failed write), `SourcePageIdentityHeader.swift:296` (a failed type change), `EvidenceGraphView.swift:425` (a failed create), and every `PVField(error:)`. A danger callout speaks; a warning one (`noArtifactCallout`, Promote's conflict notes) does not; the neutral composer load failure does not. A danger callout present when a page opens on a failed read speaks on open, as `SourceTypesView`'s load error does today.
 - **Two at once.** A save that shows a form callout and a field error in one update posts both at `.high`; VoiceOver may cut the first. Accepted: both stay reachable by navigation, and S18-36 makes the field's error part of its control.
 - **Removed inputs / Real data / Untrusted size.** None — no data-driven rule.
 
@@ -182,17 +181,16 @@ None —
 
 | Building block | Component | Home | Notes |
 | --- | --- | --- | --- |
-| Speech rule | `PVCalloutTone.speaks(_:)` | `PVCallout.swift` | `announces ?? (self == .danger)`; `PVCallout` stores the resolved `Bool` and keeps its `.pvAnnounce` call |
-| Error line | `PVErrorText` | `PVErrorText.swift` | `announces: Bool = true` |
+| Speech rule | `AccessibilityAnnouncement.speaks(danger:announces:)` | `AccessibilityAnnouncement.swift` | `announces ?? danger` |
+| Callout | `PVCallout` | `PVCallout.swift` | Primary init: `self.announces = AccessibilityAnnouncement.speaks(danger: tone == .danger, announces: announces)`; the `EmptyView` init only changes its parameter to `Bool? = nil` and forwards it |
+| Error line | `PVErrorText` | `PVErrorText.swift` | `announces: Bool = true`; `.pvAnnounce(…, priority: AccessibilityAnnouncement.priority(danger: true))` |
 | Field | `PVField` | `PVField.swift` | `PVErrorText(error)` |
 
 Sketch:
 
 ```swift
-extension PVCalloutTone {
-    /// Whether a callout of this tone speaks: what the site passed, else only danger.
-    func speaks(_ announces: Bool?) -> Bool { announces ?? (self == .danger) }
-}
+/// Whether a kit view speaks: what the site passed, else only a failure.
+static func speaks(danger: Bool, announces: Bool?) -> Bool { announces ?? danger }
 ```
 
 ### Strings
@@ -202,23 +200,18 @@ None — no copy changes.
 ## 7. Steps
 
 **STEP-1 — The kit speaks**
-Files: `PVCallout.swift`, `PVErrorText.swift`, `PVField.swift`, `PVRetryCallout.swift`, `PVFormColumns.swift`, `PVUnpromoteConfirm.swift`, `AccessibilityAnnouncementTests.swift`. Skill: `add-ui-component`, `add-swift-test`.
-Do: D-1, D-2, D-3; remove the three kit opt-ins in **Deletes**; update both `PVCallout` inits' doc comments; add T-1, T-2.
-Check: `xcodebuild test` passes (via `scripts/check-pr.sh`); T-1, T-2 pass.
+Files: `AccessibilityAnnouncement.swift`, `PVCallout.swift`, `PVErrorText.swift`, `PVField.swift`, `PVRetryCallout.swift`, `PVFormColumns.swift`, `PVUnpromoteConfirm.swift`, `SourceTypeDraft.swift`, `SourceTypeLabelKeyFields.swift`, `AccessibilityAnnouncementTests.swift`, `SourceTypesModelTests.swift`, `SourceTypeCopyModelTests.swift`. Skill: `add-ui-component`, `add-swift-test`.
+Do: D-1, D-2, D-3, D-4 as §6 macOS sketches; the kit and label-check rows of **Deletes**; rewrite the `PVCallout` struct comment and the `PVErrorText` init comment to say a danger callout and an error line speak unless `announces: false`, without the literal `announces: true`; reword `SourceTypeLabelCheck`'s comment to drop "announces"; add T-1.
+Check: `scripts/check-pr.sh` passes; `rg -n "announcesError|labelCheck\.announces" macos` finds nothing.
 
-**STEP-2 — The label check loses its flag**
-Files: `SourceTypeDraft.swift`, `SourceTypeLabelKeyFields.swift`, `SourceTypesModelTests.swift`, `SourceTypeCopyModelTests.swift`.
-Do: D-4: delete `SourceTypeLabelCheck.announces`, its assignments, the `announcesError:` argument and the `labelCheck.announces` expectations; reword the struct comment to drop "announces".
-Check: T-3 passes; `rg -n "announcesError|labelCheck\.announces" macos` finds nothing.
-
-**STEP-3 — The feature opt-ins go**
+**STEP-2 — The feature opt-ins go**
 Files: the feature rows of **Deletes**; `SourceTypeFormatsSection.swift`.
 Do: remove each listed `announces: true`; D-6.
-Check: `rg -n "announces: true" macos/App --glob '!**/CitationComposer/**'` lists only `SourceDateDialog.swift` (the clears caption). Build passes.
+Check: `rg -n '^[^/]*announces: true' macos/App --glob '!**/CitationComposer/**'` lists only `SourceDateDialog.swift:70`. `scripts/check-pr.sh` passes.
 
-**STEP-4 — Docs**
-Files: `macos/App/DesignSystem/README.md` (Callout, ErrorText rows), `PVAnnounce.swift` comment, `.agents/skills/add-ui-component/SKILL.md` (the "Kit components announce themselves" line), `completed.md`, `deployment-plan.md` (map row), this plan.
-Do: Callout row: "a danger callout speaks its title and message when it appears or changes; `announces:` overrides (`false` for a static explanation, `true` for another tone)"; `PVRetryCallout` "always announces" stays true. ErrorText row: "speaks the line unless `announces: false`". The skill line: an error callout or error line speaks with no argument. Then the Definition of done.
+**STEP-3 — Docs and version**
+Files: `macos/App/DesignSystem/README.md` (Callout, ErrorText and Field rows), `PVAnnounce.swift` comment, `.agents/skills/add-ui-component/SKILL.md` (the "Kit components announce themselves" line), `VERSION`, `core/version.go`, `MARKETING_VERSION` in `macos/Provenencia.xcodeproj/project.pbxproj`, `completed.md`, `deployment-plan.md` (map row), this plan.
+Do: Callout row: "a danger callout speaks its title and message when it appears or changes; `announces:` overrides (`false` for a static explanation, `true` for another tone)"; `PVRetryCallout` "always announces" stays true. ErrorText row: "speaks the line unless `announces: false`". Field row: "its `error` shows as a `PVErrorText` and speaks when it appears or changes". The skill line: an error callout or error line speaks with no argument. Patch bump from the `VERSION` on `main` at the time (0.63.6 → 0.63.7 at the planning base) in all three places. Then the Definition of done.
 Check: `scripts/check-pr.sh` prints `check-pr: PASS`.
 
 Commits: one per behavior. The subject is one full imperative sentence, ending in a period ("Speak danger callouts and error lines by default.").
@@ -227,11 +220,10 @@ Commits: one per behavior. The subject is one full imperative sentence, ending i
 
 | ID | Layer | File · test | Case: input → expected | Covers |
 | --- | --- | --- | --- | --- |
-| T-1 | Swift | `AccessibilityAnnouncementTests` `calloutSpeaksByTone` *(new)* | `.danger.speaks(nil)` → true; `.danger.speaks(false)` → false; `.info`, `.warning`, `.success`, `.neutral` `.speaks(nil)` → false; `.info.speaks(true)` → true | AC-1.1, AC-1.2, AC-1.3, D-1 |
-| T-2 | Swift | `AccessibilityAnnouncementTests` `errorTextSpeaksByDefault` *(new)* | `PVErrorText("Enter a year.").announces` → true; `PVErrorText("x", announces: false).announces` → false | AC-2.1, D-2 |
-| T-3 | Swift | `SourceTypesModelTests` `addingADuplicateUserKeySurfacesTheErrorUnderTheLabel`, `SourceTypeCopyModelTests` `duplicateKeyShowsUnderLabel` (edited) | Duplicate key → `labelCheck.error` is the duplicate-key message; no `announces` assertion | D-4 |
+| T-1 | Swift | `AccessibilityAnnouncementTests` `failureSpeaksByDefault` *(new)* | `speaks(danger: true, announces: nil)` → true; `(true, false)` → false; `(false, nil)` → false; `(false, true)` → true | AC-1.1, AC-1.2, AC-1.3, D-1 |
+| T-2 | Swift | `SourceTypesModelTests` `addingADuplicateUserKeySurfacesTheErrorUnderTheLabel`, `SourceTypeCopyModelTests` `duplicateKeyShowsUnderLabel` (edited) | Duplicate key → `labelCheck.error` is the duplicate-key message; no `announces` assertion | D-4 |
 
-AC-1.4, AC-2.2, AC-2.3 and AC-2.4 are the manual check. Must stay green: everything `scripts/check-pr.sh` runs; most at risk, `SourceTypesModelTests` and `SourceTypeCopyModelTests`.
+AC-2.1 is the `PVErrorText` default (code review) and manual step 2; AC-1.4, AC-2.2, AC-2.3 and AC-2.4 are the manual check. Must stay green: everything `scripts/check-pr.sh` runs; most at risk, `SourceTypesModelTests` and `SourceTypeCopyModelTests`.
 
 ## 9. Definition of done
 
@@ -245,11 +237,11 @@ AC-1.4, AC-2.2, AC-2.3 and AC-2.4 are the manual check. Must stay green: everyth
 - [ ] Sweep: `announcesError`, `labelCheck.announces`, `PVCallout(announces:)` and "passes `announces: true`" rg'd across `.agents/`, `.cursor/rules/`, `docs/*.md`, `macos/App/DesignSystem/README.md` and `L10n.swift` with no stale hit; `scripts/check-guidance-names.py` passes (check-pr runs it)
 - [ ] Every row of **Rules this plan bends** has the user's answer, and its rule is updated
 - [ ] UI matches the brief inventory; no new kit primitive unless the brief marks it New
-- [ ] Version bump: patch (VERSION, core/version.go, MARKETING_VERSION together)
+- [ ] Version bump: patch (VERSION, core/version.go, MARKETING_VERSION together), STEP-3
 - [ ] This plan: Status → Landed in #N (date); a Landed note lists every difference from the plan
 - [ ] deployment-plan.md: map row status; completed.md: one short paragraph of what shipped
 - [ ] Brief moved to design/archive/ and design/README.md updated (if gated) — not gated
-- [ ] Domain doc updated if a rule in docs/*.md changed: none; the kit README and add-ui-component per STEP-4
+- [ ] Domain doc updated if a rule in docs/*.md changed: none; the kit README and add-ui-component per STEP-3
 - [ ] PR description: what shipped, AC evidence, deviations, manual check
 ```
 
@@ -274,7 +266,7 @@ With VoiceOver on (⌘F5), on any project:
 
 - A `PVCallout(tone: .danger …)` outside the composer is a static explanation present on load (not a failure): name it; it needs `announces: false` and a line in D-5.
 - Removing an opt-in in **Deletes** changes when a site speaks (it relied on something other than mount or text change).
-- A Swift test other than T-3 asserts on `announces` or `announcesError`.
+- A Swift test other than T-2 asserts on `announces` or `announcesError`.
 - `PVRetryCallout` stops speaking a second failure after STEP-1.
 
 ## 12. Open questions
