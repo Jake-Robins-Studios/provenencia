@@ -1,6 +1,6 @@
 # S17-01 — Engine kind registry
 
-**Status:** Planned
+**Status:** Landed in [#1073](https://github.com/Jake-Robins-Studios/provenencia/pull/1073) (2026-12-01)
 **Spike / slice:** Spike 17 · Slice 1 — Kinds as data
 **Map row:** [`../deployment-plan.md`](../deployment-plan.md#pr-map)
 **Brief:** — (no chrome change: every list, badge, page and search hit looks the same)
@@ -13,6 +13,7 @@
 **Rules that bind:** `.cursor/rules/go-tests.mdc`
 **Context:** working rule "Organization is a fourth primary kind, and kinds are data" ([map](../deployment-plan.md#kinds-and-vocabulary)); [`conclusion-reconciliation.md`](../../../conclusion-reconciliation.md) (the summary-on-the-wire row)
 **Planned:** 2026-12-01 against `main` @ `26cc145`
+**Landed:** `conclusionsummaries.Row`'s method is `PrimaryKind()`, not `Kind()`, because `PlaceSummary` has a `Kind` field. `TestWorkspaceNavCountsConclusionHandles` and the reserved-field checks in `write_effects_test.go` moved to the new nav counts reply. The "workspace sections" parity row reads raw values with a new `sectionCase` regexp, since `rawCase` skips `case sourceTypes = "source-types"`.
 **Review:** [`S17-01-engine-kind-registry.review.md`](S17-01-engine-kind-registry.review.md) — Fits with changes / Ready with changes, answered; 1 round
 
 ### Implementer — read this first
