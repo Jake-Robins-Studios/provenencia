@@ -10,7 +10,6 @@ import (
 	"github.com/Jake-Robins-Studios/provenencia/core/database"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/searchindex"
 	"github.com/Jake-Robins-Studios/provenencia/core/valuecompare"
-	"github.com/Jake-Robins-Studios/provenencia/core/vocabkey"
 	"github.com/Jake-Robins-Studios/provenencia/core/workspacelocation"
 	"github.com/google/uuid"
 )
@@ -496,17 +495,9 @@ func locationFor(d docRow) workspacelocation.Location {
 		return workspacelocation.Location{Section: workspacelocation.SourceTypes, TypeID: d.entityID, Title: d.displayTitle}
 	case KindMetadataField:
 		return workspacelocation.Location{Section: workspacelocation.Metadata, FieldID: d.entityID, Title: d.displayTitle}
-	case KindPerson:
-		loc, _ := workspacelocation.Conclusion(vocabkey.Person, d.entityID, d.displayRef, d.displayTitle)
-		return loc
-	case KindEvent:
-		loc, _ := workspacelocation.Conclusion(vocabkey.Event, d.entityID, d.displayRef, d.displayTitle)
-		return loc
-	case KindPlace:
-		loc, _ := workspacelocation.Conclusion(vocabkey.Place, d.entityID, d.displayRef, d.displayTitle)
-		return loc
 	default:
-		return workspacelocation.Location{}
+		loc, _ := workspacelocation.Conclusion(d.kind, d.entityID, d.displayRef, d.displayTitle)
+		return loc
 	}
 }
 
