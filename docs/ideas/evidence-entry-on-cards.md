@@ -225,6 +225,34 @@ The plan should check this table against the app's menus as they are then, and a
 - VoiceOver's groups and children come from the same tree, so keyboard focus and the VoiceOver cursor agree on the levels (macOS keeps them separate).
 - Another canvas (a family tree, [`graph-canvas-second-host.md`](graph-canvas-second-host.md)) gets the same navigation by describing its own regions. The rules and the card-moving belong in `GraphCanvas`, not in the Evidence graph.
 
+### 8. An AppKit component library for the canvas
+
+Decided 2026-12-01. **The card's AppKit pieces are built as a small, contained component library, with clean separation of concerns and unit tests for each piece.** Without SwiftUI, every piece (a text field in a row, a type-ahead property picker, a toggle, a focus ring, a row that opens and saves) is hand-built and complex. So they get built well from the start, with real time set aside for it. This is not something to rush to get the card on screen.
+
+**Two layers, like the rest of the app.** The library follows the layering in [`design-system-layers.md`](../design-system-layers.md) and the boundary `GraphCanvas` already keeps:
+
+| Layer | Holds | Rule |
+| --- | --- | --- |
+| **Canvas kit** (content-agnostic, beside `GraphCanvas`) | The field, the type-ahead picker, the toggle, the button, the focus ring, the live-item host (swapping a painted item for live controls and back), the focus model ([section 7](#7-keyboard-and-voiceover)) | No Evidence, catalog or store types, like `GraphCanvas` today. A family-tree canvas could use every piece |
+| **Evidence card** (in `EvidenceGraph`) | The card's layout, the row (saved, open, editing, saving, error), the add-row form, the footer, the bridge card | Composes the canvas kit. Knows about Observations; never talks to the store directly |
+
+Both layers use the kit's tokens (`PVColor`, `PVSpacing`, type styles) and paint through `PVPainter`, as the cards do today. The library adds no second set of colors or metrics. Where a piece looks like an existing `PV*` component, it looks the same; the AppKit version is a second implementation of the same design, not a new design.
+
+**Each component splits the same way:**
+
+- **Layout:** a value type that computes frames from content and width. Pure, so it's unit-tested without a view. The painted card and the live card read the same layout ([3a](#3a-the-cards-design-is-open)), so nothing moves when a card goes live.
+- **State:** a value type for the component's states and the moves between them (a row: rest → open → editing → saving → saved or error). Pure, and unit-tested for each move.
+- **View:** a thin `NSView` that draws the state at the layout's frames and passes events up. No decisions of its own.
+- **Controller:** the one place that talks to the store and the session, at the Evidence card layer only.
+
+**Testing.**
+
+- Layout, state and the focus model: plain unit tests ([`add-swift-test`](../../.agents/skills/add-swift-test/SKILL.md)).
+- Views: hosted in an offscreen window (`hostInBorderlessWindow` in `HostedWindow.swift`), sent real key events (`NSEvent.keyEvent`, as `SourcesOutlineHostedTests` and `PVPopupTests` do), and checked for first responder, Tab order and what was saved. This is the check the metadata board never had: there, Tab order and focus were only found broken in the manual check.
+- A debug-only gallery window that shows each component on its own, in each state, for checking by eye in light and dark. It could also be what the design brief's frames are checked against.
+
+**Documented like `GraphCanvas`.** The canvas kit gets a README with a table of its types and a reuse contract (what a host supplies, what the kit supplies), like [`GraphCanvas/README.md`](../../macos/App/Features/GraphCanvas/README.md). When the spike is planned, [`add-ui-component`](../../.agents/skills/add-ui-component/SKILL.md) and `design-system-layers.md` need a line on where AppKit canvas components go, so later work finds the kit instead of adding a one-off.
+
 ## What this would make moot
 
 - Most of [`citation-composer-followups.md`](citation-composer-followups.md): the bridge-mode subject filter, the cropped preview in the New observation dialog, saved lines rebuilding on each keystroke, the draft state on observation rows, and the composer's two remembered scroll positions.
@@ -246,19 +274,20 @@ None open as of 2026-12-01. New ones go here as the idea is worked on.
 A rough cut for when this is pulled into a spike. It is not a PR map.
 
 1. The one card brief ([3b](#3b-one-brief-for-the-whole-card)): every card change in the spike, drawn together, starting from entry rather than from today's card.
-2. An AppKit spike: one live card with one hand-built field, proving key handling, Tab, focus, the swap from image to live and back, and edges that follow as the card grows. Do this before building anything on top of it.
+2. An AppKit spike: one live card with one hand-built field, proving key handling, Tab, focus, the swap from image to live and back, and edges that follow as the card grows. Do this before building anything on top of it. Its lessons shape the component library; its code may not survive.
 3. The focus model in `GraphCanvas`: regions, items and parts, and the key rules, with unit tests. Built before the card form, so the form plugs into it from the start.
-4. A shared Observation entry model, pulled out of `CitationComposerModel+Authoring`, with tests.
-5. The armed Citation on the graph: the Citations sidebar (expanded and collapsed, the highlight, the context menu, double-click), the default when there is one Citation, and remembering it on Back.
-6. The new card and its live form, for text, integer, term and boolean, with the polarity toggle and Return-to-next-row.
-7. Sheets from a row for names, dates and other structured values.
-8. The tight picture sheet with its draw tool, for depiction values.
-9. Move to Citation… on a row's context menu: the new move write and RPC, then the menu item and its sheet.
-10. The Citation window, opened from the sidebar.
-11. Connect writing straight onto the armed Citation, with the term picked inline.
-12. Shrinking the composer to the Citation editor, with Add and Save going to and from the sidebar, and removing the observations column, the authoring dialog, depiction drawing and the `addProperty` / `connect` entries.
-13. Keyboard navigation for keyboard users: regions and Control-Tab, Tab between cards, arrows moving a card, the keyboard ghost for placing, and the Graph menu shortcuts.
-14. VoiceOver groups from the focus model, checked on the running app.
-15. Then reconsider the structure shortcuts on top of the armed Citation.
+4. The canvas kit ([section 8](#8-an-appkit-component-library-for-the-canvas)): the field, the type-ahead picker, the toggle, the focus ring and the live-item host, each with its layout, state, view and tests, plus the gallery and the README. Give this a slice of its own in the spike, and the time it needs.
+5. A shared Observation entry model, pulled out of `CitationComposerModel+Authoring`, with tests.
+6. The armed Citation on the graph: the Citations sidebar (expanded and collapsed, the highlight, the context menu, double-click), the default when there is one Citation, and remembering it on Back.
+7. The new card and its live form, for text, integer, term and boolean, with the polarity toggle and Return-to-next-row.
+8. Sheets from a row for names, dates and other structured values.
+9. The tight picture sheet with its draw tool, for depiction values.
+10. Move to Citation… on a row's context menu: the new move write and RPC, then the menu item and its sheet.
+11. The Citation window, opened from the sidebar.
+12. Connect writing straight onto the armed Citation, with the term picked inline.
+13. Shrinking the composer to the Citation editor, with Add and Save going to and from the sidebar, and removing the observations column, the authoring dialog, depiction drawing and the `addProperty` / `connect` entries.
+14. Keyboard navigation for keyboard users: regions and Control-Tab, Tab between cards, arrows moving a card, the keyboard ghost for placing, and the Graph menu shortcuts.
+15. VoiceOver groups from the focus model, checked on the running app.
+16. Then reconsider the structure shortcuts on top of the armed Citation.
 
-Steps 6, 9 and 11 build cards from the step 1 brief and need no card brief of their own. The other views need their own briefs: the Citations sidebar, the Citation window, the picture sheet and the reduced composer. The name and date sheets reuse today's editors and may need none.
+Steps 7, 10 and 12 build cards from the step 1 brief and need no card brief of their own. The other views need their own briefs: the Citations sidebar, the Citation window, the picture sheet and the reduced composer. The name and date sheets reuse today's editors and may need none.
