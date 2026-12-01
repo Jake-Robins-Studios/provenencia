@@ -166,15 +166,40 @@ Today none of this exists. The canvas turns down keyboard focus (`GraphCanvasDoc
 
 **Placing a card by keyboard.** Arm a tool (Tab to the toolbar and press Space, or its shortcut). A ghost card appears on the graph, beside the focused card or in the middle of the view. Arrows move the ghost a grid cell at a time, Return places it, Escape cancels. The canvas's placement preview already draws a ghost for the mouse; the keyboard moves the same one.
 
-**Moving a card by keyboard.** With a card focused, arrows move it one grid cell. A run of presses should be one move, written once the keys stop or focus leaves, not one write per press. Edges follow as the card moves, as they do during a drag.
+**Connecting by keyboard.** Decided 2026-12-01. The Connect tool is armed from its toolbar button or its shortcut. What arming does depends on the keyboard navigation setting:
 
-**Shortcuts.** Keyboard users get shortcuts for the toolbar and other common actions. They live in the menu bar (a Graph menu, say), so they can be found, VoiceOver reads them, and a mouse user can learn them too. Candidates:
+- **Setting off:** today's behavior. A free line follows the pointer, and a click on the second card makes the connection.
+- **Setting on:** a picker opens. The focused card is the first end; the picker lists the cards it can be connected to (the connect matrix already says which kinds pair), and Return makes the connection on the armed Citation. With no card focused, the picker asks for both ends.
 
-- Add Person ⌘⌥P, Add Event ⌘⌥E, Add Place (⌘⌥L? P is taken)
-- Connect, and Select
-- Move focus to the Citations sidebar, and arm the next or previous Citation
+**Moving a card by keyboard.** With a card focused, arrows move it one grid cell, and **Shift-arrow** moves it a larger step (decided 2026-12-01). A run of presses should be one move, written once the keys stop or focus leaves, not one write per press. Edges follow as the card moves, as they do during a drag.
 
-The exact keys are for the plan. Watch out for a known issue in `ProvenenciaApp`'s commands: a Scene command can keep its first enabled state (the comment on Back / Forward), so commands that only work while a graph is on screen need care.
+**Shortcuts and the menu bar.** Every shortcut is a menu item first. A **Graph** menu in the menu bar (between View and Window) holds the graph's commands with their shortcuts, so they can be found, VoiceOver reads them, and a mouse user can learn them. The same items, with the same shortcuts shown, appear in the toolbar's tooltips and the context menus. The menu's items are enabled only while an Evidence graph is on screen. That should come from the graph view publishing its model to the menu (SwiftUI's focused scene values), not from a shared coordinator. Watch for the known issue noted on Back / Forward in `ProvenenciaApp`: a Scene command kept its first enabled state.
+
+Proposed keys (2026-12-01), chosen to avoid the system's reserved shortcuts and the app's own:
+
+| Command | Proposed | Why this key |
+| --- | --- | --- |
+| Add Person | ⌥⌘P | P for Person |
+| Add Event | ⌥⌘E | E for Event |
+| Add Place | ⌥⌘L | L for Location; P is taken |
+| Connect | ⌥⌘K | ⌘K is the usual "link" key in Mac apps. Here ⌘K is the omnibar, so the Option form |
+| New Citation… | ⌥⌘N | N for New |
+| Next Citation / Previous Citation (arms it) | ⌥⌘↓ / ⌥⌘↑ | Down and up the sidebar's list |
+| Show / Hide Citations | ⌥⌘I | The Mac convention for a right-hand inspector (Pages, Keynote, Finder's Inspector) |
+| Open Citation in New Window | ⌥⌘O | O for Open |
+| Delete (the focused card or row) | ⌘⌫ | The standard Delete in the Edit menu |
+| Select All cards | ⌘A | The standard Select All in the Edit menu |
+
+Kept clear, and why:
+
+- **⌘C, ⌘V, ⌘X, ⌘Z, ⌘A, ⌘S, ⌘W, ⌘Q, ⌘H, ⌘M, ⌘N, ⌘O, ⌘P, ⌘F, ⌘G, ⌘,** are the standard menus. Copy and Paste stay free for pasting a cluster of cards ([`evidence-graph-structure-shortcuts.md`](evidence-graph-structure-shortcuts.md)).
+- **⌥⌘ with C, V, F, T, H, M, W, D, 8, = or Esc:** Copy Style and Paste Style in text, Find and Replace, Show Toolbar, Hide Others, Minimize All, Close All, the Dock, Zoom, Force Quit.
+- **⌃⌘ with F, Q, S, D, Space:** full screen, Lock Screen, Show Sidebar (the left sidebar may already use it), Look Up, the emoji picker.
+- **⌃⌥ with anything:** the VoiceOver keys. A shortcut there would be taken from VoiceOver users.
+- **The app's own:** ⌘[ and ⌘] (Back and Forward), ⌘K (the omnibar), ⌘F and ⌘N (the Properties page), ⌘F (the composer's viewer), and ⌥↑ / ⌥↓ (moving a name part in the name editor).
+- **Bare arrows and Shift-arrows** move the focused card, so the Citation commands use ⌥⌘ arrows.
+
+The plan should check this table against the app's menus as they are then, and against macOS's own list of keyboard shortcuts.
 
 **VoiceOver reads the same structure.** Each region is an accessibility group with a label ("Add cards", "Citations", "Evidence graph"). VoiceOver users step into a group and back out (VO-Shift-Down, VO-Shift-Up), which is the same three levels. A card is a group whose children are its rows and controls. The live card reads as a form, and a painted card as a group the user can enter. Keep the existing rotors. The floating sidebar and the sheets need labels and a sensible reading order too.
 
@@ -201,9 +226,9 @@ One check: the composer's authoring path may depend on composer-only model state
 
 1. **The Citation window and arming.** Does an open Citation window follow the armed Citation, or stay on the one it was opened for ([section 4](#4-see-the-citation-while-typing))?
 2. **Move to Citation as a write.** One write that changes an Observation's Citation, or a delete and re-add? Either way it is one audited change.
-3. **Connecting by keyboard.** With a card focused, Connect could open a picker of the other cards on the graph instead of a drag. Or the focused card is the first end, and Tab picks the second.
-4. **How far an arrow moves.** One grid cell per press; Shift-arrow for a larger step?
-5. **The shortcuts' keys.** Which keys, and whether the Graph menu is a menu of its own or part of an existing one.
+3. **The proposed shortcuts.** The table in [section 7](#7-keyboard-and-voiceover) is a proposal, waiting on the user's review.
+4. **How Connect is armed, or the setting?** With keyboard navigation on, a researcher who clicks the Connect button with the mouse would get the picker, not the line. Deciding by how the tool was armed (a click gives the line; a shortcut or Space gives the picker) might suit both. Or keep the setting as the rule.
+5. **How big Shift-arrow's step is.** Five grid cells? One card's width?
 
 ## Possible order of work
 
