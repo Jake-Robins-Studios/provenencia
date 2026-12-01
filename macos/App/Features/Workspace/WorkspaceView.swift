@@ -160,15 +160,14 @@ struct WorkspaceView: View {
 #Preview("Expanded, Sources") {
     let model = WorkspaceView.previewModel()
     let projectDir = model.activeProjectDir ?? ""
+    let coordinators = WindowCoordinators()
     WorkspaceView(
         model: model,
         projectDir: projectDir,
         userID: PreviewFixture.identity.userID,
-        leaveCheck: WorkspaceLeaveCheck()
+        leaveCheck: coordinators.leaveCheck
     )
-    .environment(SignOutCoordinator(leaveCheck: WorkspaceLeaveCheck()))
-    .environment(NavigationCoordinator())
-    .environment(OmnibarFocusCoordinator())
+    .environment(coordinators)
     .frame(width: PVSpacing.widthWorkspaceDefault, height: PVSpacing.heightWorkspaceDefault)
 }
 

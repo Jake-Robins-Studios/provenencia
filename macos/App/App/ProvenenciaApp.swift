@@ -51,10 +51,7 @@ struct ProvenenciaApp: App {
     var body: some Scene {
         Window(Text(verbatim: "Provenencia"), id: "workspace") {
             OnboardingView()
-                .environment(appDelegate.coordinators.signOut)
-                .environment(appDelegate.coordinators.navigation)
-                .environment(appDelegate.coordinators.omnibarFocus)
-                .environment(appDelegate.coordinators.leaveCheck)
+                .environment(appDelegate.coordinators)
                 // `.hiddenTitleBar` alone still reserves the title bar's
                 // height as a top safe area, leaving a blank strip above
                 // our content instead of letting the stoplights float over

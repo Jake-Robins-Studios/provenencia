@@ -67,10 +67,7 @@ struct OnboardingView: View {
 #if DEBUG
 #Preview("Choose file") {
     OnboardingView(store: FakeStore(), folders: .previewEmpty())
-        .environment(SignOutCoordinator(leaveCheck: WorkspaceLeaveCheck()))
-        .environment(NavigationCoordinator())
-        .environment(OmnibarFocusCoordinator())
-        .environment(WorkspaceLeaveCheck())
+        .environment(WindowCoordinators())
 }
 
 #Preview("Identity, no active") {
@@ -78,10 +75,7 @@ struct OnboardingView: View {
         store: FakeStore(identity: PreviewFixture.identity),
         folders: .previewEmpty()
     )
-    .environment(SignOutCoordinator(leaveCheck: WorkspaceLeaveCheck()))
-    .environment(NavigationCoordinator())
-    .environment(OmnibarFocusCoordinator())
-    .environment(WorkspaceLeaveCheck())
+    .environment(WindowCoordinators())
 }
 
 #Preview("Open picker") {
@@ -89,10 +83,7 @@ struct OnboardingView: View {
         store: FakeStore(identity: PreviewFixture.identity),
         folders: .previewWithProject()
     )
-    .environment(SignOutCoordinator(leaveCheck: WorkspaceLeaveCheck()))
-    .environment(NavigationCoordinator())
-    .environment(OmnibarFocusCoordinator())
-    .environment(WorkspaceLeaveCheck())
+    .environment(WindowCoordinators())
 }
 
 #Preview("Returning") {
@@ -105,9 +96,6 @@ struct OnboardingView: View {
         ),
         folders: folders
     )
-    .environment(SignOutCoordinator(leaveCheck: WorkspaceLeaveCheck()))
-    .environment(NavigationCoordinator())
-    .environment(OmnibarFocusCoordinator())
-    .environment(WorkspaceLeaveCheck())
+    .environment(WindowCoordinators())
 }
 #endif

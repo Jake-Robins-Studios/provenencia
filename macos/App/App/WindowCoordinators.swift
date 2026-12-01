@@ -1,4 +1,5 @@
 import Foundation
+import SwiftUI
 
 /// The window's four app-wide objects, held in one place. `ProvenenciaAppDelegate` owns one, so
 /// both AppKit's Quit (the delegate) and the Scene (its environment and menu commands) reach the
@@ -18,5 +19,16 @@ final class WindowCoordinators {
     init(leaveCheck: WorkspaceLeaveCheck = WorkspaceLeaveCheck()) {
         self.leaveCheck = leaveCheck
         signOut = SignOutCoordinator(leaveCheck: leaveCheck)
+    }
+}
+
+extension View {
+    /// Injects the window's coordinators and leave check into the environment, so a view, the
+    /// Scene and each preview get the same four objects from one set.
+    func environment(_ coordinators: WindowCoordinators) -> some View {
+        environment(coordinators.signOut)
+            .environment(coordinators.navigation)
+            .environment(coordinators.omnibarFocus)
+            .environment(coordinators.leaveCheck)
     }
 }
