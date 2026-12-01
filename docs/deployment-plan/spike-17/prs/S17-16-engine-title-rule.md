@@ -1,6 +1,6 @@
 # S17-16 — Engine-owned title rule
 
-**Status:** Planned
+**Status:** Landed in [#1080](https://github.com/Jake-Robins-Studios/provenencia/pull/1080) (2026-12-01)
 **Spike / slice:** Spike 17 · Slice 1 — Kinds as data
 **Map row:** [`../deployment-plan.md`](../deployment-plan.md#pr-map)
 **Brief:** — (no chrome change: every title slot keeps its component and styling; three slots that showed less than the rule now show the title the lists show, user 2026-12-01)
@@ -13,6 +13,7 @@
 **Rules that bind:** `.cursor/rules/go-tests.mdc`, `.cursor/rules/macos-client.mdc`, `.cursor/rules/swift-tests.mdc` (bent once, §5)
 **Context:** working rules "Organization is a fourth primary kind, and kinds are data" and "The engine owns the title rule" ([map](../deployment-plan.md#kinds-and-vocabulary)); [`working-labels.md` § One rule](../working-labels.md#one-rule-not-one-per-kind); [`macos-client-patterns.md`](../../../macos-client-patterns.md) ("Go returns structures; Swift makes text"); [`conclusion-layer-data-model.md`](../../../conclusion-layer-data-model.md) §6 (the label)
 **Planned:** 2026-12-01 against `main` @ `6eafdc8`
+**Landed:** `PersonTitleDisplayTests.emptyNameFallsBackToLabelThenRef` is `labelThenRefWhenTheEngineSendsNoName`, its empty-name case expecting the ref (D-4, D-7); `PlaceTitleDisplayTests` reads `CatalogPlaceSummary` and `CatalogChainedPlace`, and `PlaceTitleParts` is gone. Fixture labels with edge spaces are trimmed (D-7 draws untrimmed); expected text is unchanged. `FakeStore.listSubjectMemberships` keeps a seeded membership summary and composes a person one only when none is seeded. The graph key adds one `.touchedHandles` refresh (D-12) instead of three `followsInputs` entries, and its registry test expects `[.evidenceGraphs, .touchedHandles]`. Person and Place detail fixtures that expect a name carry a summary with `titleSource` (user, 2026-12-01).
 **Review:** [`S17-16-engine-title-rule.review.md`](S17-16-engine-title-rule.review.md) — Fits with changes / Ready with changes, answered; 2 rounds
 
 ### Implementer — read this first

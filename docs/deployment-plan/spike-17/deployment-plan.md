@@ -141,7 +141,7 @@ These are the calls for this spike. PR plans treat them as binding. The design b
 | PR | Title | Slice | Scope | Brief | Depends on | Plan | Status |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | S17-01 | Engine kind registry | 1 | One kind registry for summaries, search, location, counts and the FFI summary and detail handlers. No visible change | — | — | [plan](prs/S17-01-engine-kind-registry.md) | Landed #1073 |
-| S17-16 | Engine-owned title rule | 1 | Kind registry declares each kind's title Property; the engine sends each summary's title source; Swift title displays read it. Promote anchors, card footers and delete-impact rows title handles as the lists do | — | S17-01 | [plan](prs/S17-16-engine-title-rule.md) | Planned |
+| S17-16 | Engine-owned title rule | 1 | Kind registry declares each kind's title Property; the engine sends each summary's title source; Swift title displays read it. Promote anchors, card footers and delete-impact rows title handles as the lists do | — | S17-01 | [plan](prs/S17-16-engine-title-rule.md) | Landed #1080 |
 | S17-02 | App kind colors from the engine | 1 | Colors by token through `PVColor` with a parity test; palette by `PaletteSort`; no person fallback. No visible change | — | — | — | Scoped |
 | S17-17 | App kind descriptors | 1 | One Swift descriptor per kind for copy, Promote sections and search presentation, replacing the `EvidencePrimaryKind` switches. No visible change | — | S18-01 | — | Scoped |
 | S17-03 | Four kind colors | 2 | New person, event, place and organization color sets, colorblind-safe, as design-system tokens | S17-D1 | S17-02, S17-D1 | — | Scoped |
