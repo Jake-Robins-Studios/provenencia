@@ -73,6 +73,8 @@ Deleting a field is refused while any format names its id; the delete notice lis
 
 **The Citation's Source is its graph's.** A Citation never leaves its graph, so its Source is the Source of that graph; its Artifact's own values are still read at the Artifact level.
 
+**No full format, no text.** A type with no full (or short) format renders no text for that form; the app draws its own line for the Citation (`CitationLineDisplay`), which also serves the Gallery captions, the likeness viewer and a denier's Source name. Go writes no second copy of that line.
+
 **The batch.** `RenderAll` takes any number of Citation ids and returns, for each Citation found, the full and the short citation as styled runs and plain text, in input order, a repeated id once, an id with no Citation left out. It renders 2,000 ids at a time within one 8 MiB budget for the whole call; a batch that would pass the budget is left out, so its records show the app's own line. A Citation whose type has no full (short) format, or whose format does not parse, or whose graph, Source or type row is missing, comes back with an empty full (short). The reply's `inputs` name the Evidence graphs and Sources it read. A call reads a fixed number of queries per 500 ids.
 
 **The preview.** `RenderCitationPreview` renders one form against one target: a Citation (any form; the list form reads only its Source) or a Source (any form: the full and short forms read the Source's first Citation, the oldest by id, or the Source alone when it has none, and the list form reads the Source alone), or, with a `format` and no target, checks an unsaved format alone. With no `format` it renders the target's type's stored format. With one, the text is unsaved and written with field keys, checked the way a save checks it (`field_choices` say which field a shared key means), before any target is loaded: any diagnostic comes back alone, with nothing rendered, even for a Citation that is not in the catalog; with no target that is all there is, an empty render when the format parses. No target and no format is `citations.invalid`. A blank format renders nothing. A Citation or Source that is not in the catalog is `citations.not_found` or `sources.not_found`. The reply lists what a needed chain lacks, as the options of that chain that can be shown, in chain order; a field read nearest-first has no level, and one in the list form is at the Source.
@@ -105,3 +107,14 @@ Deleting a field is refused while any format names its id; the delete notice lis
 | `ambiguous_field` | Reported by a type's format write, not `Parse`: more than one field holds the key and no choice was made | The field |
 
 Each option yields at most one diagnostic, the first that applies in this order from `empty_option` down.
+
+## Following a published style
+
+Seeded formats follow the *Evidence Explained* style. A citation style is a method, and building citations that follow it is fine; the book's text is not ours to reuse (user, 2026-11-08):
+
+- **Formats are our own.** Every format is written from our understanding of the style's rules: element order, punctuation, layers, the three forms. Never transcribe one of the book's models, or its wording for one, into code, tests, docs, help or UI copy.
+- **Examples are invented.** Every example citation, in docs, tests, fixtures, previews, onboarding and marketing, uses made-up people, places, records and numbers written for Provenencia. Never use an example from the book, even with names changed.
+- **Our own names.** Types, fields and UI labels get Provenencia's names ("Census", "Local record book"), not the book's chapter or model titles copied as a set. Organizing the set the same way the book does is a compilation risk.
+- **No endorsement implied.** Refer to the style only factually ("citations in the *Evidence Explained* style") or generically ("standard genealogical citations"). Never put the name or the book's branding in a product or feature name, and never call anything "official" or "certified". The title may be a trademark of its publisher.
+- **Check against the book; don't copy from it.** Formats and citation date terms are checked against a purchased copy of the current edition. Notes taken from it are paraphrased into rules, not quoted.
+- **Before selling:** an IP lawyer reviews the format set and the marketing wording, and we consider asking the publisher for permission or an endorsement for using the name. The guidance given 2026-11-08 was general, not legal advice.

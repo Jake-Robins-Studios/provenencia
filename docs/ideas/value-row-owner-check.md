@@ -1,6 +1,6 @@
 # Value row owner check
 
-**Status:** parked 2026-11-09 from S15-02's review (SEC-2, ship log `docs/deployment-plan/spike-15/prs/S15-02-source-date-and-public-flag.ship.md`). Only a crafted catalog reaches it.
+**Status:** parked 2026-11-09 from S15-02's review (SEC-2, the S15-02 ship log, in git with #762). Only a crafted catalog reaches it.
 
 ## Problem
 

@@ -87,7 +87,7 @@ The exact `ON DELETE` classes and `catalogmodel` buckets are set by the schema P
 
 ## Not this spike
 
-These were weighed and parked. Their reasoning is in [`source-structure-later.md`](../../spike-15/source-structure-later.md).
+These were weighed and parked. Their reasoning is in [`source-structure-later.md`](../../../ideas/source-structure-later.md).
 
 - Nested Sources (`parent_source_id`, metadata inheritance).
 - Derivation links (`derived_from`: an index or abstract of an original) and the original / derivative / authored form.

@@ -24,7 +24,7 @@ Provisional claims at Promote ([`provisional-identity-claims.md`](../../../ideas
 
 | Item | Home |
 | --- | --- |
-| The Source date and standard citations | Spike 15: [`source-provenance-date.md`](../../spike-15/source-provenance-date.md), [`citation-formats.md`](../../spike-15/citation-formats.md) |
+| The Source date and standard citations | Spike 15: [decisions](../spike-15/README.md#decisions), [`citation-formats.md`](../../../citation-formats.md) |
 | Record links after the first version: conflicts, reasons, a richer weight, Source quality and independence, events and places as lines | [conclusion §13](../../../conclusion-layer-data-model.md) item 4 |
 | Promote ranking with the record-link scoring | [`promote-ranking.md`](../../../ideas/promote-ranking.md) |
 | Kinship beyond the nuclear family; sibling evidence for matching | [`kinship-view.md`](../../../ideas/kinship-view.md) |
