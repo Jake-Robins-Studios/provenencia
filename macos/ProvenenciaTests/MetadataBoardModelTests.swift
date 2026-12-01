@@ -211,6 +211,52 @@ struct MetadataBoardModelTests {
         #expect(ids(host.entries) == ["f-B", "f-A", "f-D", "f-C"])
     }
 
+    @Test func queuedMovesStillWriteWhenTheBoardGoes() async {
+        let host = TestMetadataBoardHost(entries: fourRows())
+        host.holdsReorders = true
+        var board: MetadataBoardModel? = MetadataBoardModel(host: host)
+
+        board?.moveSaved(from: IndexSet(integer: 0), to: 2)
+        board?.moveSaved(from: IndexSet(integer: 1), to: 3)
+        await host.heldReorder()
+        board = nil
+        host.releaseReorder()
+        await host.heldReorder()
+        host.releaseReorder()
+        await host.didWriteHappened.wait()
+
+        #expect(host.calls.filter { if case .reorder = $0 { true } else { false } }.count == 2)
+        #expect(host.calls.filter { $0 == .didWrite }.count == 1)
+        #expect(ids(host.entriesAtDidWrite) == ["f-B", "f-C", "f-A", "f-D"])
+    }
+
+    @Test func aMoveAfterAFailureBeforeTheDrainRevertsToItsOwnRows() async {
+        let host = TestMetadataBoardHost(entries: fourRows())
+        host.reorderFailsOnCall = 1
+        host.holdsReorders = true
+        host.failureText = "Boom"
+        let board = MetadataBoardModel(host: host)
+        let before = host.entries
+
+        board.moveSaved(from: IndexSet(integer: 0), to: 2)
+        board.moveSaved(from: IndexSet(integer: 1), to: 3)
+        await host.heldReorder()
+        host.releaseReorder()
+        // The first write failed and the board shows its rows again; the second write's dropped
+        // task has not ended, so the queue is not idle yet.
+        await host.failureShown.wait()
+        #expect(ids(host.entries) == ids(before))
+
+        host.reorderFailsOnCall = 2
+        board.moveSaved(from: IndexSet(integer: 3), to: 2)
+        await host.heldReorder()
+        host.releaseReorder()
+        await board.settleReorders()
+
+        #expect(ids(host.entries) == ids(before))
+        #expect(host.calls.filter { $0 == .showFailure("Boom") }.count == 2)
+    }
+
     @Test func goneOwnerWritesNoState() async {
         let author = catalogMetadataEntry(catalogMetadataField("f-author", label: "Author"), suggested: true)
         let repo = catalogMetadataEntry(catalogMetadataField("f-repo", label: "Repository"), "NRO")
@@ -781,11 +827,10 @@ private final class TestMetadataBoardHost: MetadataBoardHost {
         let rows = entries.reordered(by: fieldIDs)
         reorderCalls += 1
         if holdsReorders {
-            await withCheckedContinuation { continuation in
-                parkedReorder = continuation
-                reorderWaiter?.resume()
-                reorderWaiter = nil
-            }
+            let release = Gate()
+            releaseParkedReorder = release
+            reorderParked.open()
+            await release.wait()
         }
         if let reorderError { throw reorderError }
         if reorderFailsOnCall == reorderCalls { throw CoreInvokeError.failed(status: 2) }
@@ -797,27 +842,34 @@ private final class TestMetadataBoardHost: MetadataBoardHost {
     /// The nth `reorder` call throws.
     var reorderFailsOnCall: Int?
     private var reorderCalls = 0
-    private var parkedReorder: CheckedContinuation<Void, Never>?
-    private var reorderWaiter: CheckedContinuation<Void, Never>?
+    private var reorderParked = Gate()
+    private var releaseParkedReorder: Gate?
+    /// Opens the first time `didWrite` runs.
+    let didWriteHappened = Gate()
+    /// Opens the first time `showFailure` runs.
+    let failureShown = Gate()
 
     /// Returns once a `reorder` is parked, at once if one is.
     func heldReorder() async {
-        if parkedReorder != nil { return }
-        await withCheckedContinuation { reorderWaiter = $0 }
+        await reorderParked.wait()
     }
 
     func releaseReorder() {
-        let parked = parkedReorder
-        parkedReorder = nil
-        parked?.resume()
+        reorderParked = Gate()
+        releaseParkedReorder?.open()
+        releaseParkedReorder = nil
     }
 
     func didWrite(_: CatalogWriteEffects) {
         calls.append(.didWrite)
         entriesAtDidWrite = entries
+        didWriteHappened.open()
     }
 
     func clearFailure() { calls.append(.clearFailure) }
     func failureMessage(for _: Error) -> String? { failureText }
-    func showFailure(_ message: String) { calls.append(.showFailure(message)) }
+    func showFailure(_ message: String) {
+        calls.append(.showFailure(message))
+        failureShown.open()
+    }
 }

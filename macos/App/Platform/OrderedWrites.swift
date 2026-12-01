@@ -6,7 +6,9 @@ import Foundation
 /// other shape, where a newer call drops the older. It serves one whole value written again and
 /// again (a board's rows), not writes that each change a part.
 ///
-/// `work` runs on the main actor, as does what handles its outcome.
+/// `work` runs on the main actor, as does what handles its outcome. Unlike `LatestCall`, the queue
+/// keeps itself and its handlers alive until every write has ended, so letting go of it never
+/// drops a queued write or its handlers: the chain ends when the queue drains, so nothing cycles.
 @MainActor
 final class OrderedWrites<Value> {
     private var tail: Task<Void, Never>?
@@ -15,27 +17,35 @@ final class OrderedWrites<Value> {
     private var finished = 0
     /// Writes up to this place are dropped: a failure ended them.
     private var droppedThrough = 0
+    /// What the store holds as far as this queue knows: the caller's value when the current run
+    /// started (nil between runs), and the last reply since.
+    private var runBase: Value?
     private var lastSuccess: Value?
 
     /// True when no write is waiting or running.
     var isIdle: Bool { finished == enqueued }
 
-    /// Queues `work` behind the writes already queued and returns at once. `onReply` gets its
-    /// answer, and whether nothing was queued after it. On a failure `onFailure` gets the error and
-    /// the last reply since the queue was idle (nil when none); the writes queued behind the
-    /// failed one never run, and a write queued after it starts afresh.
+    /// Queues `work` behind the writes already queued and returns at once. `current` is what the
+    /// caller holds now, before this write: a write that starts a run (the queue was idle, or a
+    /// failure just ended the last run) keeps it as the run's base. `onReply` gets its answer, and
+    /// whether nothing was queued after it. On a failure `onFailure` gets the error and what the
+    /// store holds: the last reply since the run started (`isReply`), else the run's base; the
+    /// writes queued behind the failed one never run, and a write queued after it starts a new run.
     func enqueue(
+        current: Value,
         _ work: @escaping @MainActor () async throws -> Value,
         onReply: @escaping @MainActor (Value, _ isNewest: Bool) -> Void,
-        onFailure: @escaping @MainActor (Error, _ lastSuccess: Value?) -> Void
+        onFailure: @escaping @MainActor (Error, _ held: Value, _ isReply: Bool) -> Void
     ) {
-        if isIdle { lastSuccess = nil }
+        if isIdle || runBase == nil {
+            runBase = current
+            lastSuccess = nil
+        }
         enqueued += 1
         let mine = enqueued
         let previous = tail
-        tail = Task { @MainActor [weak self] in
+        tail = Task { @MainActor in
             await previous?.value
-            guard let self else { return }
             defer { finished = mine }
             guard mine > droppedThrough else { return }
             do {
@@ -43,10 +53,12 @@ final class OrderedWrites<Value> {
                 lastSuccess = value
                 onReply(value, mine == enqueued)
             } catch {
-                let last = lastSuccess
+                let held = lastSuccess ?? runBase
+                let isReply = lastSuccess != nil
+                runBase = nil
                 lastSuccess = nil
                 droppedThrough = enqueued
-                onFailure(error, last)
+                if let held { onFailure(error, held, isReply) }
             }
         }
     }

@@ -62,10 +62,8 @@ final class MetadataBoardModel {
     /// The rows and the owner's writes; `MetadataBoardDialogs` reads it for the clear confirm.
     let host: any MetadataBoardHost
 
-    /// The reorder writes in flight, with the rows before the first of them and the order the
-    /// newest move shows.
+    /// The reorder writes in flight, and the order the newest move shows.
     @ObservationIgnored private let reorders = OrderedWrites<([CatalogMetadataEntry], CatalogWriteEffects)>()
-    @ObservationIgnored private var reorderBase: [CatalogMetadataEntry] = []
     @ObservationIgnored private var newestOrder: [CatalogMetadataEntry] = []
 
     init(host: any MetadataBoardHost) {
@@ -487,10 +485,10 @@ final class MetadataBoardModel {
     /// once, so the next move counts from it, and its write queues behind the ones before it: each
     /// sends the whole order its move produced, one after another, so a reply or a revert never
     /// undoes a later move. Only the newest reply patches the owner's cache; a failure shows what
-    /// the store holds (the last reply, else the rows before the first move) and drops the writes
+    /// the store holds (the last reply, else the rows before the first move of the run) and drops the writes
     /// queued behind it.
     func moveSaved(from source: IndexSet, to destination: Int) {
-        if reorders.isIdle { reorderBase = host.entries }
+        let before = host.entries
         var savedRows = saved
         savedRows.move(fromOffsets: source, toOffset: destination)
         let ordered = savedRows + suggested
@@ -499,9 +497,9 @@ final class MetadataBoardModel {
         host.clearFailure()
         let fieldIDs = ordered.map(\.field.id)
         reorders.enqueue(
+            current: (before, CatalogWriteEffects()),
             { [host] in try await host.reorder(fieldIDs: fieldIDs) },
-            onReply: { [weak self] reply, isNewest in
-                guard let self else { return }
+            onReply: { [self] reply, isNewest in
                 if isNewest {
                     host.entries = reply.0
                     syncDrafts()
@@ -510,15 +508,9 @@ final class MetadataBoardModel {
                     host.entries = newestOrder
                 }
             },
-            onFailure: { [weak self] error, lastSuccess in
-                guard let self else { return }
-                if let lastSuccess {
-                    host.entries = lastSuccess.0
-                    host.didWrite(lastSuccess.1)
-                } else {
-                    host.entries = reorderBase
-                }
-                reorderBase = host.entries
+            onFailure: { [self] error, held, isReply in
+                host.entries = held.0
+                if isReply { host.didWrite(held.1) }
                 report(error)
             }
         )
