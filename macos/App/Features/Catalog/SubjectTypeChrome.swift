@@ -9,21 +9,16 @@ enum PropertiesTypeChrome {
         presentation?.role == "bridge"
     }
 
-    static func ink(typeKey: String, presentation: CatalogSubjectTypePresentation?) -> Color {
-        // Bridges stay muted; source (reification) and roots follow presentation / kind ink.
+    /// The five roles a kind draws, from the color set the engine names. A presentation
+    /// that is nil, names no set, or names one this build cannot draw is neutral.
+    static func colors(presentation: CatalogSubjectTypePresentation?) -> PVKindColors {
+        PVKindColorSet(rawValue: presentation?.colorSet ?? "")?.colors ?? .neutral
+    }
+
+    static func ink(presentation: CatalogSubjectTypePresentation?) -> Color {
+        // Bridges stay muted; source (reification) and roots follow the color set's ink.
         if showsBridgeLabel(presentation: presentation) { return PVColor.textMuted }
-        switch presentation?.inkToken ?? "" {
-        case "subjectPersonInk": return PVColor.subjectPersonInk
-        case "subjectEventInk": return PVColor.subjectEventInk
-        case "subjectPlaceInk": return PVColor.subjectPlaceInk
-        default:
-            switch typeKey {
-            case "person": return PVColor.subjectPersonInk
-            case "event": return PVColor.subjectEventInk
-            case "place": return PVColor.subjectPlaceInk
-            default: return PVColor.textPrimary
-            }
-        }
+        return colors(presentation: presentation).ink
     }
 
     /// Board VT_COLOR — mono pill foreground.

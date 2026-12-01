@@ -52,7 +52,10 @@ struct EvidenceGraphView: View {
     var body: some View {
         Group {
             if let graphHandle: QueryHandle<EvidenceGraphRows> = session.queryHandle(graphKey),
-               let fieldsHandle: QueryHandle<PropertiesSnapshot> = session.queryHandle(fieldsKey)
+               let fieldsHandle: QueryHandle<PropertiesSnapshot> = session.queryHandle(fieldsKey),
+               // The kind colors and palette come from this read: wait for it, so no card
+               // draws neutral first. A failed read shows the graph with neutral colors.
+               !fieldsHandle.read.isLoading
             {
                 EvidenceGraphContent(
                     graphHandle: graphHandle,
@@ -383,10 +386,7 @@ private struct EvidenceGraphCreateForm: View {
         let order: [Field] = model.isEditingBridge ? [.description] : [.label, .description]
         VStack(alignment: .leading, spacing: PVSpacing.space6) {
             if model.editingSubjectID == nil, let kind = model.armedKind {
-                let style = EvidenceSubjectKindStyle.resolve(
-                    typeKey: kind.rawValue,
-                    presentation: model.presentation(for: kind.rawValue)
-                )
+                let style = PropertiesTypeChrome.colors(presentation: model.presentation(for: kind.rawValue))
                 HStack(spacing: 8) {
                     ZStack {
                         RoundedRectangle(cornerRadius: 4, style: .continuous)
@@ -402,10 +402,7 @@ private struct EvidenceGraphCreateForm: View {
                         .foregroundStyle(style.ink)
                 }
             } else if let kind = model.editingPrimaryKind {
-                let style = EvidenceSubjectKindStyle.resolve(
-                    typeKey: kind.rawValue,
-                    presentation: model.presentation(for: kind.rawValue)
-                )
+                let style = PropertiesTypeChrome.colors(presentation: model.presentation(for: kind.rawValue))
                 HStack(spacing: 8) {
                     ZStack {
                         RoundedRectangle(cornerRadius: 4, style: .continuous)
@@ -817,6 +814,7 @@ private struct EvidenceGraphDocumentBody: View {
             EvidenceGraphEdgesHost(
                 pointer: pointer,
                 snapshot: snapshot,
+                presentations: model.presentationByKind,
                 selectedBridgeID: selectedBridgeID,
                 layouts: cardLayouts.layouts
             )
@@ -829,6 +827,7 @@ private struct EvidenceGraphDocumentBody: View {
             {
                 EvidenceGraphConnectRubberBand(
                     origin: origin,
+                    presentations: model.presentationByKind,
                     gridCursor: cursor,
                     layout: cardLayouts.layout(for: origin.id)
                 )

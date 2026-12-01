@@ -10,6 +10,8 @@ import SwiftUI
 /// to accent.
 struct EvidenceGraphEdgeLayer: View {
     let snapshot: EvidenceGraphSnapshot
+    /// Subject type presentations by type key; a kind with none draws neutral.
+    let presentations: [String: CatalogSubjectTypePresentation]
     var selectedBridgeID: String?
     var dragOffsets: [String: CGSize] = [:]
     /// Measured card layouts, so edges attach to the painted cards.
@@ -73,7 +75,7 @@ struct EvidenceGraphEdgeLayer: View {
         pixel: CGFloat
     ) {
         let seg = GraphCanvasEdgeGeometry.segment(fromRect: primaryRect, toRect: bridgeRect)
-        let style = EvidenceSubjectKindStyle.forKind(primary.kind)
+        let style = PropertiesTypeChrome.colors(presentation: presentations[primary.kind.rawValue])
         // Selected: lift toward the lighter kind line color — same hue family.
         let primaryInk = selected ? style.line : style.ink
         let neutral = selected ? PVColor.borderDefault : bridgeNeutral
@@ -130,12 +132,14 @@ struct EvidenceGraphEdgeLayer: View {
 struct EvidenceGraphEdgesHost: View {
     @Bindable var pointer: GraphCanvasPointerController
     let snapshot: EvidenceGraphSnapshot
+    let presentations: [String: CatalogSubjectTypePresentation]
     var selectedBridgeID: String?
     var layouts: [String: EvidenceCardLayout] = [:]
 
     var body: some View {
         EvidenceGraphEdgeLayer(
             snapshot: snapshot,
+            presentations: presentations,
             selectedBridgeID: selectedBridgeID,
             dragOffsets: pointer.offsets,
             layouts: layouts
@@ -146,6 +150,7 @@ struct EvidenceGraphEdgesHost: View {
 /// Dashed rubber-band from origin card toward the cursor while waiting for B.
 struct EvidenceGraphConnectRubberBand: View {
     let origin: EvidenceGraphPlacedSubject
+    let presentations: [String: CatalogSubjectTypePresentation]
     /// Grid-space cursor point.
     let gridCursor: CGPoint
     var layout: EvidenceCardLayout?
@@ -165,7 +170,7 @@ struct EvidenceGraphConnectRubberBand: View {
             let edgeStart = GraphCanvasEdgeGeometry.attachmentPoint(fromRect: fromRect, toward: cursor)
             let start = GraphCanvasEdgeGeometry.tuckInside(edgeStart, rect: fromRect)
             let path = GraphCanvasEdgeGeometry.cubicPath(from: start, to: cursor)
-            let ink = EvidenceSubjectKindStyle.forKind(origin.kind).ink
+            let ink = PropertiesTypeChrome.colors(presentation: presentations[origin.kind.rawValue]).ink
             context.stroke(
                 Path(path),
                 with: .linearGradient(

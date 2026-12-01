@@ -136,7 +136,7 @@ private extension EvidenceCardView {
         card: EvidenceCanvasCard,
         painter: PVPainter?
     ) -> EvidenceCardLayout {
-        let style = EvidenceSubjectKindStyle.resolve(typeKey: placed.kind.rawValue, presentation: presentation)
+        let style = PropertiesTypeChrome.colors(presentation: presentation)
         let width = EvidenceSubjectCard.width
         let state = card.state
         let selected = state.isSelected || state.isActivated || state.isConnectingFrom || state.isDragging
@@ -331,7 +331,7 @@ private extension EvidenceCardView {
 
     static func paintSubjectShell(
         placed: EvidenceGraphPlacedSubject,
-        style: EvidenceSubjectKindStyle,
+        style: PVKindColors,
         selected: Bool,
         dragging: Bool,
         height: CGFloat,
@@ -542,7 +542,7 @@ private extension EvidenceCardView {
     static func paintFooter(
         _ rect: CGRect,
         placed: EvidenceGraphPlacedSubject,
-        style: EvidenceSubjectKindStyle,
+        style: PVKindColors,
         hovered: String?,
         pressed: String?,
         orders: NameFormatOrders,

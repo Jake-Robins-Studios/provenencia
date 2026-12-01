@@ -105,6 +105,12 @@ final class PromoteModel {
     var rulesKey: CatalogQueryKey { .connectRules(project: session.projectKey) }
     var sourcesKey: CatalogQueryKey { .sourcesList(project: session.projectKey) }
 
+    /// The presentation of a kind, read as ``EvidenceGraphModel`` reads it; nil draws neutral.
+    func presentation(for typeKey: String) -> CatalogSubjectTypePresentation? {
+        let handle: QueryHandle<PropertiesSnapshot>? = session.queryHandle(propertiesKey)
+        return handle?.value?.presentation(forKey: typeKey)
+    }
+
     /// What the header shows of the Source, read from one lookup of its row in the
     /// session (which every rename and type change patches). While the Sources list is
     /// not warm, or once the Source is gone: the carried title, no ref, the default mark.
@@ -153,7 +159,7 @@ final class PromoteModel {
                 loadAttempt += 1
                 return
             }
-            await warmSourceKeys()
+            await warmPageKeys()
             syncNameOrders()
             let subjects = subjectFacts(snapshot)
             flow.load(
@@ -444,8 +450,10 @@ final class PromoteModel {
         }
     }
 
-    /// Waits for the Sources and source-types keys so the header has values when the page settles.
-    private func warmSourceKeys() async {
+    /// Waits for the Sources, source-types and Properties keys so the header and every kind tile
+    /// have values when the page settles.
+    private func warmPageKeys() async {
+        let _: PropertiesSnapshot? = await session.readyValue(propertiesKey)
         let _: [CatalogSource]? = await session.readyValue(sourcesKey)
         let _: [CatalogSourceType]? = await session.readyValue(session.sourceTypesKey)
     }

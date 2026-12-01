@@ -37,8 +37,18 @@ struct PropertiesSnapshot: Sendable, Equatable {
         valueTypeRules.first { $0.valueType == valueType }
     }
 
+    /// The engine's placeable types in palette order: what a palette or a "new subject"
+    /// list offers.
+    var placeableTypesInPaletteOrder: [CatalogSubjectType] {
+        typesInPaletteOrder.filter { presentationsByKey[$0.key]?.placeable == true }
+    }
+
     func presentation(for type: CatalogSubjectType) -> CatalogSubjectTypePresentation? {
-        presentationsByKey[type.key]
+        presentation(forKey: type.key)
+    }
+
+    func presentation(forKey typeKey: String) -> CatalogSubjectTypePresentation? {
+        presentationsByKey[typeKey]
     }
 
     func boundTypes(for propertyID: String) -> [CatalogSubjectType] {

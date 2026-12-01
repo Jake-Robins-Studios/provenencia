@@ -179,6 +179,58 @@ enum PVColor {
     )
 }
 
+/// The five roles a kind draws: ink for marks and text, tint for the card wash,
+/// line for its border, chip for the label chip, band for the card footer.
+struct PVKindColors: Sendable {
+    var ink: Color
+    var tint: Color
+    var line: Color
+    var chip: Color
+    /// Card footer band (S9-D8 rev 2): deeper than the wash in light mode, the chip in dark.
+    var band: Color
+
+    /// Drawn for a kind whose color set this build does not know, or that has none.
+    static let neutral = PVKindColors(
+        ink: PVColor.textPrimary,
+        tint: PVColor.surfaceSunken,
+        line: PVColor.borderDefault,
+        chip: PVColor.surfaceCard,
+        band: PVColor.surfaceSunken
+    )
+}
+
+/// A color set the engine can name for a kind. One bare `case` per set, spelled as
+/// the engine spells it: `TestSwiftVocabularyMatchesGo` keeps the cases equal to
+/// `subjectvocab.ColorSets()`.
+enum PVKindColorSet: String, CaseIterable, Sendable {
+    case person
+    case event
+    case place
+
+    var colors: PVKindColors {
+        switch self {
+        case .person:
+            PVKindColors(
+                ink: PVColor.subjectPersonInk, tint: PVColor.subjectPersonTint,
+                line: PVColor.subjectPersonLine, chip: PVColor.subjectPersonChip,
+                band: PVColor.subjectPersonBand
+            )
+        case .event:
+            PVKindColors(
+                ink: PVColor.subjectEventInk, tint: PVColor.subjectEventTint,
+                line: PVColor.subjectEventLine, chip: PVColor.subjectEventChip,
+                band: PVColor.subjectEventBand
+            )
+        case .place:
+            PVKindColors(
+                ink: PVColor.subjectPlaceInk, tint: PVColor.subjectPlaceTint,
+                line: PVColor.subjectPlaceLine, chip: PVColor.subjectPlaceChip,
+                band: PVColor.subjectPlaceBand
+            )
+        }
+    }
+}
+
 /// Raw pigment ramps. Prefer `PVColor` semantic aliases at call sites; reach
 /// for `PVPalette` only when introducing a new semantic alias.
 enum PVPalette {

@@ -341,7 +341,16 @@ final class EvidenceGraphModel {
     }
 
     func presentation(for typeKey: String) -> CatalogSubjectTypePresentation? {
-        presentationByKind[typeKey]
+        fieldsSnapshot?.presentation(forKey: typeKey)
+    }
+
+    /// The kinds the palette offers: the engine's placeable types in palette order. With
+    /// no snapshot, or one that names no placeable type, every primary kind.
+    var paletteKinds: [EvidencePrimaryKind] {
+        let kinds = (fieldsSnapshot?.placeableTypesInPaletteOrder ?? []).compactMap {
+            EvidencePrimaryKind(rawValue: $0.key)
+        }
+        return kinds.isEmpty ? EvidencePrimaryKind.allCases : kinds
     }
 
     func toggleArm(_ kind: EvidencePrimaryKind) {

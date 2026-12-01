@@ -52,6 +52,7 @@ const (
 	swiftConnectionSentenceRegistry = "../../macos/App/Features/Catalog/Connect/ConnectionSentenceRegistry.swift"
 	swiftValueKinds                 = "../../macos/App/Platform/InterpretationValueKinds.swift"
 	swiftMarks                      = "../../macos/App/DesignSystem/Recipes/Marks/PVMark.swift"
+	swiftColors                     = "../../macos/App/DesignSystem/Tokens/PVColor.swift"
 	swiftGraphKinds                 = "../../macos/App/Features/Workspace/Session/EvidenceGraphSnapshot.swift"
 	swiftCatalogMut                 = "../../macos/App/Features/Workspace/Session/CatalogMutation.swift"
 	swiftSearchKind                 = "../../macos/App/Platform/CatalogSearchKind.swift"
@@ -605,6 +606,10 @@ func TestSwiftVocabularyMatchesGo(t *testing.T) {
 		{
 			name: "subject marks", path: swiftMarks, enum: "PVMarkKey", re: subjectMark,
 			want: subjectMarkSymbols(),
+		},
+		{
+			name: "subject color sets", path: swiftColors, enum: "PVKindColorSet", re: rawCase,
+			want: sorted(subjectvocab.ColorSets()...),
 		},
 		{
 			name: "region point cap", path: swiftRegionGeometry, enum: "ArtifactRegionGeometry",

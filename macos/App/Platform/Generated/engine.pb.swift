@@ -7932,18 +7932,6 @@ public nonisolated struct Provenencia_Engine_V1_SubjectTypePresentation: Sendabl
 
   public var iconSymbol: String = String()
 
-  public var inkToken: String = String()
-
-  public var tintToken: String = String()
-
-  public var chipToken: String = String()
-
-  public var lineToken: String = String()
-
-  public var edgeFromToken: String = String()
-
-  public var edgeToToken: String = String()
-
   /// root | bridge | reification
   public var role: String = String()
 
@@ -7955,6 +7943,9 @@ public nonisolated struct Provenencia_Engine_V1_SubjectTypePresentation: Sendabl
 
   /// English seed fallback
   public var label: String = String()
+
+  /// a name in the engine's color sets; the app draws it
+  public var colorSet: String = String()
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
@@ -22471,7 +22462,7 @@ nonisolated extension Provenencia_Engine_V1_SubjectTypeProperty: SwiftProtobuf.M
 
 nonisolated extension Provenencia_Engine_V1_SubjectTypePresentation: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".SubjectTypePresentation"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}type_key\0\u{3}l10n_key\0\u{3}icon_symbol\0\u{3}ink_token\0\u{3}tint_token\0\u{3}chip_token\0\u{3}line_token\0\u{3}edge_from_token\0\u{3}edge_to_token\0\u{1}role\0\u{1}placeable\0\u{3}palette_sort\0\u{3}requires_citation_at_create\0\u{1}label\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}type_key\0\u{3}l10n_key\0\u{3}icon_symbol\0\u{2}\u{7}role\0\u{1}placeable\0\u{3}palette_sort\0\u{3}requires_citation_at_create\0\u{1}label\0\u{3}color_set\0\u{b}ink_token\0\u{b}tint_token\0\u{b}chip_token\0\u{b}line_token\0\u{b}edge_from_token\0\u{b}edge_to_token\0\u{c}\u{4}\u{6}")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -22482,17 +22473,12 @@ nonisolated extension Provenencia_Engine_V1_SubjectTypePresentation: SwiftProtob
       case 1: try { try decoder.decodeSingularStringField(value: &self.typeKey) }()
       case 2: try { try decoder.decodeSingularStringField(value: &self.l10NKey) }()
       case 3: try { try decoder.decodeSingularStringField(value: &self.iconSymbol) }()
-      case 4: try { try decoder.decodeSingularStringField(value: &self.inkToken) }()
-      case 5: try { try decoder.decodeSingularStringField(value: &self.tintToken) }()
-      case 6: try { try decoder.decodeSingularStringField(value: &self.chipToken) }()
-      case 7: try { try decoder.decodeSingularStringField(value: &self.lineToken) }()
-      case 8: try { try decoder.decodeSingularStringField(value: &self.edgeFromToken) }()
-      case 9: try { try decoder.decodeSingularStringField(value: &self.edgeToToken) }()
       case 10: try { try decoder.decodeSingularStringField(value: &self.role) }()
       case 11: try { try decoder.decodeSingularBoolField(value: &self.placeable) }()
       case 12: try { try decoder.decodeSingularInt32Field(value: &self.paletteSort) }()
       case 13: try { try decoder.decodeSingularBoolField(value: &self.requiresCitationAtCreate) }()
       case 14: try { try decoder.decodeSingularStringField(value: &self.label) }()
+      case 15: try { try decoder.decodeSingularStringField(value: &self.colorSet) }()
       default: break
       }
     }
@@ -22507,24 +22493,6 @@ nonisolated extension Provenencia_Engine_V1_SubjectTypePresentation: SwiftProtob
     }
     if !self.iconSymbol.isEmpty {
       try visitor.visitSingularStringField(value: self.iconSymbol, fieldNumber: 3)
-    }
-    if !self.inkToken.isEmpty {
-      try visitor.visitSingularStringField(value: self.inkToken, fieldNumber: 4)
-    }
-    if !self.tintToken.isEmpty {
-      try visitor.visitSingularStringField(value: self.tintToken, fieldNumber: 5)
-    }
-    if !self.chipToken.isEmpty {
-      try visitor.visitSingularStringField(value: self.chipToken, fieldNumber: 6)
-    }
-    if !self.lineToken.isEmpty {
-      try visitor.visitSingularStringField(value: self.lineToken, fieldNumber: 7)
-    }
-    if !self.edgeFromToken.isEmpty {
-      try visitor.visitSingularStringField(value: self.edgeFromToken, fieldNumber: 8)
-    }
-    if !self.edgeToToken.isEmpty {
-      try visitor.visitSingularStringField(value: self.edgeToToken, fieldNumber: 9)
     }
     if !self.role.isEmpty {
       try visitor.visitSingularStringField(value: self.role, fieldNumber: 10)
@@ -22541,6 +22509,9 @@ nonisolated extension Provenencia_Engine_V1_SubjectTypePresentation: SwiftProtob
     if !self.label.isEmpty {
       try visitor.visitSingularStringField(value: self.label, fieldNumber: 14)
     }
+    if !self.colorSet.isEmpty {
+      try visitor.visitSingularStringField(value: self.colorSet, fieldNumber: 15)
+    }
     try unknownFields.traverse(visitor: &visitor)
   }
 
@@ -22548,17 +22519,12 @@ nonisolated extension Provenencia_Engine_V1_SubjectTypePresentation: SwiftProtob
     if lhs.typeKey != rhs.typeKey {return false}
     if lhs.l10NKey != rhs.l10NKey {return false}
     if lhs.iconSymbol != rhs.iconSymbol {return false}
-    if lhs.inkToken != rhs.inkToken {return false}
-    if lhs.tintToken != rhs.tintToken {return false}
-    if lhs.chipToken != rhs.chipToken {return false}
-    if lhs.lineToken != rhs.lineToken {return false}
-    if lhs.edgeFromToken != rhs.edgeFromToken {return false}
-    if lhs.edgeToToken != rhs.edgeToToken {return false}
     if lhs.role != rhs.role {return false}
     if lhs.placeable != rhs.placeable {return false}
     if lhs.paletteSort != rhs.paletteSort {return false}
     if lhs.requiresCitationAtCreate != rhs.requiresCitationAtCreate {return false}
     if lhs.label != rhs.label {return false}
+    if lhs.colorSet != rhs.colorSet {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

@@ -117,3 +117,14 @@ func renderedCitation(_ id: String, full: String? = nil, short: String = "") -> 
     return CatalogRenderedCitation(
         citationID: id, full: render(full ?? id), short: render(short))
 }
+
+/// A subject type presentation for tests. `colorSet` defaults to none, which draws neutral.
+func catalogSubjectTypePresentation(
+    _ key: String, role: String, sort: Int, colorSet: String = ""
+) -> CatalogSubjectTypePresentation {
+    CatalogSubjectTypePresentation(
+        typeKey: key, l10nKey: "subjectType.\(key)", iconSymbol: key, colorSet: colorSet,
+        role: role, placeable: role == "root", paletteSort: sort,
+        requiresCitationAtCreate: role == "bridge", label: key
+    )
+}
