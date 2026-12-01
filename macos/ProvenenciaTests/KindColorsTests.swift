@@ -9,11 +9,6 @@ import Testing
 struct KindColorsTests {
     private static let appearances: [NSAppearance.Name] = [.aqua, .darkAqua]
 
-    private func key(_ color: Color, in appearance: NSAppearance) throws -> String {
-        let rgb = try #require(PVPainter.color(color, in: appearance).usingColorSpace(.sRGB))
-        return String(format: "%.3f/%.3f/%.3f/%.3f", rgb.redComponent, rgb.greenComponent, rgb.blueComponent, rgb.alphaComponent)
-    }
-
     private func expectEqual(_ got: PVKindColors, _ want: PVKindColors, _ label: String) throws {
         for name in Self.appearances {
             let appearance = try #require(NSAppearance(named: name))
@@ -23,7 +18,7 @@ struct KindColorsTests {
             ]
             for (role, gotColor, wantColor) in roles {
                 #expect(
-                    try key(gotColor, in: appearance) == key(wantColor, in: appearance),
+                    try colorKey(gotColor, in: appearance) == colorKey(wantColor, in: appearance),
                     "\(label) \(role) \(name.rawValue)"
                 )
             }

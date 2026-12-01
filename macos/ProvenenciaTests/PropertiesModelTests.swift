@@ -210,13 +210,15 @@ struct PropertiesModelTests {
     }
 
     @Test func typeInkReadsTheColorSet() throws {
-        let appearance = try #require(NSAppearance(named: .aqua))
-        func rgb(_ color: Color) -> NSColor { PVPainter.color(color, in: appearance) }
         let bridge = catalogSubjectTypePresentation("relationship", role: "bridge", sort: 3, colorSet: "person")
         let place = catalogSubjectTypePresentation("place", role: "root", sort: 2, colorSet: "place")
-        #expect(rgb(PropertiesTypeChrome.ink(presentation: bridge)) == rgb(PVColor.textMuted))
-        #expect(rgb(PropertiesTypeChrome.ink(presentation: place)) == rgb(PVColor.subjectPlaceInk))
-        #expect(rgb(PropertiesTypeChrome.ink(presentation: nil)) == rgb(PVColor.textPrimary))
+        for name in [NSAppearance.Name.aqua, .darkAqua] {
+            let appearance = try #require(NSAppearance(named: name))
+            func key(_ color: Color) throws -> String { try colorKey(color, in: appearance) }
+            #expect(try key(PropertiesTypeChrome.ink(presentation: bridge)) == key(PVColor.textMuted), "\(name.rawValue)")
+            #expect(try key(PropertiesTypeChrome.ink(presentation: place)) == key(PVColor.subjectPlaceInk), "\(name.rawValue)")
+            #expect(try key(PropertiesTypeChrome.ink(presentation: nil)) == key(PVColor.textPrimary), "\(name.rawValue)")
+        }
     }
 
     @Test func placeableTypesInPaletteOrderFiltersOnPlaceable() {
@@ -609,16 +611,12 @@ struct PropertiesModelTests {
         ]
         #expect(Set(table.map(\.type)) == Set(PropertyValueType.allCases))
 
-        func key(_ color: NSColor) throws -> String {
-            let rgb = try #require(color.usingColorSpace(.sRGB))
-            return String(format: "%.3f/%.3f/%.3f", rgb.redComponent, rgb.greenComponent, rgb.blueComponent)
-        }
         for (name, isDark) in [(NSAppearance.Name.aqua, false), (.darkAqua, true)] {
             let appearance = try #require(NSAppearance(named: name))
             var inks: Set<String> = []
             for row in table {
-                let ink = try key(PVPainter.color(PropertiesTypeChrome.valueTypeForeground(row.type.rawValue), in: appearance))
-                let want = try key(PVPainter.color(isDark ? row.dark : row.light, in: appearance))
+                let ink = try colorKey(PropertiesTypeChrome.valueTypeForeground(row.type.rawValue), in: appearance)
+                let want = try colorKey(isDark ? row.dark : row.light, in: appearance)
                 #expect(ink == want, "\(row.type.rawValue) \(name.rawValue)")
                 inks.insert(ink)
             }
