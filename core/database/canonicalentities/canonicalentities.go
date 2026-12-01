@@ -11,6 +11,7 @@ import (
 	"github.com/Jake-Robins-Studios/provenencia/core/database/rowchange"
 
 	"github.com/Jake-Robins-Studios/provenencia/core/apperr"
+	"github.com/Jake-Robins-Studios/provenencia/core/conclusiontitle"
 	"github.com/Jake-Robins-Studios/provenencia/core/database"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/gallery"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/graphcache"
@@ -86,7 +87,7 @@ func Create(tx *database.Tx, userID []byte, in CreateInput) (Entity, []rowchange
 // InsertTx inserts a handle on an open transaction (no commit, no revision).
 // The ref is minted from subject_types.ref_prefix (PER-…), never the candidate prefix.
 func InsertTx(tx *sql.Tx, in CreateInput) (Entity, rowchange.Change, error) {
-	in.Label = strings.TrimSpace(in.Label)
+	in.Label = conclusiontitle.Label(in.Label)
 	in.Argument = strings.TrimSpace(in.Argument)
 	if len(in.SubjectTypeID) != 16 {
 		return Entity{}, rowchange.Change{}, ErrInvalid

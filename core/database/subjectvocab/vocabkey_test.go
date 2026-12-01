@@ -50,7 +50,7 @@ func TestVocabKeysMatchSeed(t *testing.T) {
 	}
 	for _, key := range []string{
 		vocabkey.PropertyName, vocabkey.PropertySexAtBirth, vocabkey.PropertyGender,
-		vocabkey.PropertyEventType, vocabkey.PropertyDate, vocabkey.PropertyStartDate,
+		vocabkey.PropertyEventType, vocabkey.PropertyEventName, vocabkey.PropertyDate, vocabkey.PropertyStartDate,
 		vocabkey.PropertyEndDate, vocabkey.PropertyAsOf, vocabkey.PropertyToponym,
 		vocabkey.PropertyLikeness, vocabkey.PropertyEventPicture, vocabkey.PropertyPlacePicture,
 	} {
@@ -102,6 +102,26 @@ func TestVocabKeysMatchSeed(t *testing.T) {
 	} {
 		if !terms[tc.property+"/"+tc.key] {
 			t.Errorf("vocabkey term %q is not a seeded %s term", tc.key, tc.property)
+		}
+	}
+}
+
+// Each kind's title Property is bound to the kind's seeded type.
+func TestTitlePropertiesAreBound(t *testing.T) {
+	for _, kind := range vocabkey.PrimaryKinds() {
+		prop, ok := vocabkey.TitleProperty(kind)
+		if !ok {
+			t.Errorf("kind %q has no title Property", kind)
+			continue
+		}
+		bound := false
+		for _, b := range seedBindings {
+			if b.TypeKey == kind && b.PropertyKey == string(prop) {
+				bound = true
+			}
+		}
+		if !bound {
+			t.Errorf("title Property %q is not a seeded binding of %q", prop, kind)
 		}
 	}
 }

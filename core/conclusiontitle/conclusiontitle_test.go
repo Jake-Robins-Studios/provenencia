@@ -1,0 +1,39 @@
+package conclusiontitle
+
+import "testing"
+
+func TestChoose(t *testing.T) {
+	tests := []struct {
+		name  string
+		named bool
+		label string
+		want  Source
+	}{
+		{"named", true, "x", SourceName},
+		{"named without label", true, "", SourceName},
+		{"label", false, "  Mother of James ", SourceLabel},
+		{"blank label", false, " ", SourceRef},
+		{"no label", false, "", SourceRef},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			if got := Choose(tc.named, tc.label); got != tc.want {
+				t.Errorf("Choose(%v, %q) = %q, want %q", tc.named, tc.label, got, tc.want)
+			}
+		})
+	}
+	if got := Label("  Mother of James "); got != "Mother of James" {
+		t.Errorf("Label = %q", got)
+	}
+}
+
+func TestSources(t *testing.T) {
+	got := Sources()
+	if len(got) != 3 || got[0] != SourceName || got[1] != SourceLabel || got[2] != SourceRef {
+		t.Fatalf("Sources() = %v", got)
+	}
+	got[0] = "x"
+	if Sources()[0] != SourceName {
+		t.Fatal("Sources shares its backing slice between calls")
+	}
+}
