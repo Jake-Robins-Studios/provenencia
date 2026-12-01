@@ -57,7 +57,7 @@ A card's Add property row becomes a small form inside the card:
 1. **Property:** a type-ahead picker, filtered by the Subject type's bindings (`subject_type_properties`), with properties not yet used first.
 2. **Value:** typed in the row for the simple types: text, integer, term and boolean.
 3. **Polarity:** a small toggle on the row for a negative Observation. Its look is left to the designer.
-4. **Return** saves the row (one row-level commit, as in Spike 8) and opens a fresh empty row on the same card, with focus back on Property. **Escape** abandons the open row. Moving around by keyboard is still to be worked out ([Discussed separately](#discussed-separately)).
+4. **Return** saves the row (one row-level commit, as in Spike 8) and opens a fresh empty row on the same card, with focus back on Property. **Escape** abandons the open row. This loop works for everyone, whatever their keyboard settings ([section 7](#7-keyboard-and-voiceover)).
 
 **Complex values open a sheet.** Decided 2026-12-01. Names, dates and other structured values open a sheet from the row, with their existing editor in it. A sheet is cheap now, because the researcher never left the graph to get here. When the sheet saves, the row is saved, and a fresh row opens on the card. Because of this, the row never has to fit a name or date form, so the card's width isn't driven by them.
 
@@ -108,9 +108,9 @@ The card brief should cover every state and part of the card that this idea touc
 - **Empty and uncited states:** a new card with no rows, and a card when no Citation is armed.
 - **Footer:** Promote and the promoted membership row, and what happens to them while the card is live.
 - **Bridge cards:** the cited sentence, the term picked inline on a new bridge, and extra properties on a bridge.
-- **Selection, focus and hover:** the selected card, the live card's focus ring. Keyboard movement waits for its own discussion ([Discussed separately](#discussed-separately)).
+- **Selection, focus and hover:** the selected card, the live card's focus ring, and how a card shows keyboard focus when arrows will move it ([section 7](#7-keyboard-and-voiceover)).
 - **Width and growth:** the card's width (fixed or not), and how it grows downward while edges follow it.
-- **Light and dark.** VoiceOver waits for its own discussion ([Discussed separately](#discussed-separately)).
+- **Light and dark,** and what VoiceOver reads for each state ([section 7](#7-keyboard-and-voiceover)).
 
 ### 4. See the Citation while typing
 
@@ -142,6 +142,49 @@ The Connect tool already writes a cited bridge. With an armed Citation, Connect 
 
 The composer might still show a read-only count or list of what the Citation supports ("12 Observations on 4 Subjects"), with each item linking back to its card on the graph.
 
+### 7. Keyboard and VoiceOver
+
+Agreed with the user 2026-12-01. Part of this redesign, not a later add-on.
+
+**Two audiences.**
+
+- **Everyone** gets the typing loop inside a card: property, value, Return, and again. That's the fast path for a mouse user too: click a card's Add property row, then type without reaching for the mouse.
+- **Keyboard navigation users** get everything below: moving between regions, cards, rows and controls without a mouse. This follows the system setting (System Settings → Keyboard → Keyboard navigation, read as `NSApp.isFullKeyboardAccessEnabled`). With it off, Tab reaches only text fields, as everywhere else on macOS. Treat the users who turn it on as keyboard power users: give them shortcuts, not just reachability.
+
+Today none of this exists. The canvas turns down keyboard focus (`GraphCanvasDocumentView.acceptsFirstResponder` is `false`), so cards can't be reached from the keyboard. VoiceOver reaches them only through the canvas's custom rotors.
+
+**Three levels.** macOS has no ARIA-style landmarks. The same shape is built from AppKit's Tab order (the key view loop), views that handle their own keys once focused, and VoiceOver groups. It follows the web's composite-widget pattern: one stop per group, and keys move inside it.
+
+1. **Regions.** The add-card toolbar (top left), the controls at top right, the cards, and the Citations sidebar. Tab and Shift-Tab move between regions. Each region remembers its last focused item, so coming back lands where the researcher left.
+2. **Items in a region.**
+   - In the toolbar, Left and Right move between buttons; Space or Return arms the tool.
+   - In the sidebar, Up and Down move between Citations; Space or Return arms the Citation.
+   - On the graph, **Tab and Shift-Tab move between cards** (in reading order: top to bottom, then left to right). **Arrows move the focused card** on the grid, as in Keynote and Figma. Because the graph keeps Tab for itself, **Control-Tab** leaves the graph for the next region. This is the macOS convention for views that use Tab, such as text views.
+3. **Inside a card.** Return enters the focused card. Tab and Shift-Tab then cycle only inside it: the saved rows, the add-row form, then Delete, Promote and Unpromote. Return on a saved row opens it for editing; Tab moves between its fields; Return saves.
+
+**Escape always goes up one level:** it cancels an open row, then leaves the card with the card still focused. Return goes down, Escape goes up, the same in every region.
+
+**Placing a card by keyboard.** Arm a tool (Tab to the toolbar and press Space, or its shortcut). A ghost card appears on the graph, beside the focused card or in the middle of the view. Arrows move the ghost a grid cell at a time, Return places it, Escape cancels. The canvas's placement preview already draws a ghost for the mouse; the keyboard moves the same one.
+
+**Moving a card by keyboard.** With a card focused, arrows move it one grid cell. A run of presses should be one move, written once the keys stop or focus leaves, not one write per press. Edges follow as the card moves, as they do during a drag.
+
+**Shortcuts.** Keyboard users get shortcuts for the toolbar and other common actions. They live in the menu bar (a Graph menu, say), so they can be found, VoiceOver reads them, and a mouse user can learn them too. Candidates:
+
+- Add Person ⌘⌥P, Add Event ⌘⌥E, Add Place (⌘⌥L? P is taken)
+- Connect, and Select
+- Move focus to the Citations sidebar, and arm the next or previous Citation
+
+The exact keys are for the plan. Watch out for a known issue in `ProvenenciaApp`'s commands: a Scene command can keep its first enabled state (the comment on Back / Forward), so commands that only work while a graph is on screen need care.
+
+**VoiceOver reads the same structure.** Each region is an accessibility group with a label ("Add cards", "Citations", "Evidence graph"). VoiceOver users step into a group and back out (VO-Shift-Down, VO-Shift-Up), which is the same three levels. A card is a group whose children are its rows and controls. The live card reads as a form, and a painted card as a group the user can enter. Keep the existing rotors. The floating sidebar and the sheets need labels and a sensible reading order too.
+
+**One focus model.** Build the levels as one plain Swift type, separate from any view: regions contain items, items contain parts, and the rules above say where each key goes. Then:
+
+- Key moves are pure functions ("from card A, Tab goes to card B"; "Escape from an open row returns to its card") and get unit tests. Unlike the metadata board, the rules don't depend on the running app to be checked; only the AppKit wiring does.
+- The AppKit views draw the focus ring where the model says and pass keys to it.
+- VoiceOver's groups and children come from the same tree, so keyboard focus and the VoiceOver cursor agree on the levels (macOS keeps them separate).
+- Another canvas (a family tree, [`graph-canvas-second-host.md`](graph-canvas-second-host.md)) gets the same navigation by describing its own regions. The rules and the card-moving belong in `GraphCanvas`, not in the Evidence graph.
+
 ## What this would make moot
 
 - Most of [`citation-composer-followups.md`](citation-composer-followups.md): the bridge-mode subject filter, the cropped preview in the New observation dialog, saved lines rebuilding on each keystroke, the draft state on observation rows, and the composer's two remembered scroll positions.
@@ -158,13 +201,9 @@ One check: the composer's authoring path may depend on composer-only model state
 
 1. **The Citation window and arming.** Does an open Citation window follow the armed Citation, or stay on the one it was opened for ([section 4](#4-see-the-citation-while-typing))?
 2. **Move to Citation as a write.** One write that changes an Observation's Citation, or a delete and re-add? Either way it is one audited change.
-
-## Discussed separately
-
-Parked by the user 2026-12-01 for their own conversations. Both are large.
-
-- **Keyboard movement:** within a card's form (Tab, Return, Escape), and between cards (after the last row on one Subject, how to reach the next).
-- **VoiceOver and accessibility:** the live card reading as a form, the painted cards as buttons, the switch between them, the floating sidebar, and the sheets.
+3. **Connecting by keyboard.** With a card focused, Connect could open a picker of the other cards on the graph instead of a drag. Or the focused card is the first end, and Tab picks the second.
+4. **How far an arrow moves.** One grid cell per press; Shift-arrow for a larger step?
+5. **The shortcuts' keys.** Which keys, and whether the Graph menu is a menu of its own or part of an existing one.
 
 ## Possible order of work
 
@@ -172,15 +211,18 @@ A rough cut for when this is pulled into a spike. It is not a PR map.
 
 1. The one card brief ([3b](#3b-one-brief-for-the-whole-card)): every card change in the spike, drawn together, starting from entry rather than from today's card.
 2. An AppKit spike: one live card with one hand-built field, proving key handling, Tab, focus, the swap from image to live and back, and edges that follow as the card grows. Do this before building anything on top of it.
-3. A shared Observation entry model, pulled out of `CitationComposerModel+Authoring`, with tests.
-4. The armed Citation on the graph: the Citations sidebar (expanded and collapsed, the highlight, the context menu, double-click), the default when there is one Citation, and remembering it on Back.
-5. The new card and its live form, for text, integer, term and boolean, with the polarity toggle and Return-to-next-row.
-6. Sheets from a row for names, dates and other structured values.
-7. The tight picture sheet with its draw tool, for depiction values.
-8. Move to Citation… on a row's context menu.
-9. The Citation window, opened from the sidebar.
-10. Connect writing straight onto the armed Citation, with the term picked inline.
-11. Shrinking the composer to the Citation editor, with Add and Save going to and from the sidebar, and removing the observations column, the authoring dialog, depiction drawing and the `addProperty` / `connect` entries.
-12. Then reconsider the structure shortcuts on top of the armed Citation.
+3. The focus model in `GraphCanvas`: regions, items and parts, and the key rules, with unit tests. Built before the card form, so the form plugs into it from the start.
+4. A shared Observation entry model, pulled out of `CitationComposerModel+Authoring`, with tests.
+5. The armed Citation on the graph: the Citations sidebar (expanded and collapsed, the highlight, the context menu, double-click), the default when there is one Citation, and remembering it on Back.
+6. The new card and its live form, for text, integer, term and boolean, with the polarity toggle and Return-to-next-row.
+7. Sheets from a row for names, dates and other structured values.
+8. The tight picture sheet with its draw tool, for depiction values.
+9. Move to Citation… on a row's context menu.
+10. The Citation window, opened from the sidebar.
+11. Connect writing straight onto the armed Citation, with the term picked inline.
+12. Shrinking the composer to the Citation editor, with Add and Save going to and from the sidebar, and removing the observations column, the authoring dialog, depiction drawing and the `addProperty` / `connect` entries.
+13. Keyboard navigation for keyboard users: regions and Control-Tab, Tab between cards, arrows moving a card, the keyboard ghost for placing, and the Graph menu shortcuts.
+14. VoiceOver groups from the focus model, checked on the running app.
+15. Then reconsider the structure shortcuts on top of the armed Citation.
 
-Steps 5, 8 and 10 build cards from the step 1 brief and need no card brief of their own. The other views need their own briefs: the Citations sidebar, the Citation window, the picture sheet and the reduced composer. The name and date sheets reuse today's editors and may need none.
+Steps 6, 9 and 11 build cards from the step 1 brief and need no card brief of their own. The other views need their own briefs: the Citations sidebar, the Citation window, the picture sheet and the reduced composer. The name and date sheets reuse today's editors and may need none.
