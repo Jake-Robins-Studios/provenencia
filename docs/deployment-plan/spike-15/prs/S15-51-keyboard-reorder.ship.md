@@ -1,7 +1,7 @@
 # Ship log — S15-51 Board rows reorder by keyboard and VoiceOver
 
 **Plan:** [`S15-51-keyboard-reorder.md`](S15-51-keyboard-reorder.md) · **Branch:** `s15-51-keyboard-reorder` · **PR:** #1065
-**State:** ready
+**State:** closed — user, 2026-12-01: PR closed unmerged; the board's List-based design goes to an idea file for the user to think about
 
 ## Round 0 — implement
 Head `036385854`. Gate PASS (orchestrator run). Report deviations: D-3's `.padding` between glyph and focus ring omitted (ring wraps the grip's 20-pt frame; recorded in Landed note). `PVReorderRowMovesKey.defaultValue` is `nonisolated(unsafe)` like `PVReorderRowHeightsKey`. UI ACs 1.1, 1.2, 1.5, 2.1–2.3 not exercised in the running app (manual check 1, 4, 5).
@@ -70,3 +70,47 @@ Plan: 4,436 words (check-plan-docs info line).
 | 2 | CON | opus | 35k |
 | 2 | MNT | opus | 40k |
 | | **Total** | | **674k** |
+
+## User round 1 — implementer + review
+Batch: USR-1 (user, 2026-12-01). Path chosen by the user: implementer + review (quick lens). The user ruled Tab-to-grip a requirement, not a design question: the §11 stop condition is fixed in this PR, not re-planned.
+
+| ID | Note | Decision |
+| --- | --- | --- |
+| USR-1 | Tab never reaches a row's grip. From the Metadata header's Add Field button: two focus stops on Add Field, then an unseen stop with no focus ring, then the description edit button in the empty Description field, then the new-metadata inputs. This is the plan's first §11 stop condition (Tab cannot reach a handle inside `PVReorderableList`'s `List`) | Fix plan U1 → F-U1 |
+
+### Fix plan U1
+
+**F-U1 — Tab reaches each saved row's grip; no invisible or doubled stops** (from USR-1)
+Files: `macos/App/DesignSystem/Components/ReorderableList/PVReorderableList.swift`; `macos/App/Features/MetadataBoard/MetadataBoardView.swift` (the Metadata header's Add Field button and the rows) if the cause is there; tests under `macos/ProvenenciaTests/`. Skills: `add-ui-component`, `add-swift-test`.
+What the user saw on the Source page: from the Metadata header, Tab stops twice on Add Field, then on a stop with no focus ring, then the Description field's edit button, then the new-metadata inputs. No grip is ever reached.
+Likely cause (orchestrator read, to be confirmed): `PVReorderableList` wraps rows in a SwiftUI `List`, an `NSTableView` on macOS. The table takes one key-view stop (the unseen stop, no ring) and Tab does not go into its rows, so the grip's `.pvFieldFocus` (`.focusable()`) is never in the key-view loop.
+Do:
+1. Confirm the cause by running the app (`scripts/` or `xcodebuild` + launch; computer-use or the accessibility tree are fine) and Tabbing through the Metadata section on a Source with three saved rows. Note in the report what each stop is.
+2. Make Tab go, in order: Add Field (once) → each saved row's grip and its other controls in row order (grip, then the row's value/menu controls as they stand today) → suggestions/new-metadata inputs. No stop without a visible focus ring. Fix the doubled Add Field stop where it comes from.
+3. Keep these working, unchanged: drag reorder through `onMove` (the grip drag), the inline edit that freezes height (`freezesHeight`), ⌥↑/⌥↓ on the focused grip with focus kept after the move (D-3/D-4), VoiceOver actions and announcement (D-5/D-6), and the Artifact sheet / Evidence graph form boards.
+4. Prefer the smallest change that puts the rows in the key-view loop (e.g. taking the `List` itself out of the loop so its rows' focusable views are reached). If the only way is to replace `List` with a non-table stack and reimplement drag reorder, stop and report: that is a bigger change the user decides.
+Failing test first: where a unit test can reach it (e.g. a hosted-view focus-order check, if the kit already has one); otherwise the report records the before/after Tab order observed in the running app, stop by stop.
+Check: Tab order in the running app as in Do 2, on the Source page and in the Artifact sheet add mode; drag reorder still moves a row; ⌥↓ on a focused grip moves the row and keeps focus; scripts/check-pr.sh PASS.
+
+### User round 1 — fix
+First dispatch stopped (asked for screen control; the user declined screen control for all checks). Re-sent to fix from the code; the user tests. Head `3f99fd4cc`: `14ee5fd44` (PVButton with a focus handle: inner `Button` `.focusable(false)`, wrapper takes Space), `3f99fd4cc` (`.focusable(false)` on `PVReorderableList`'s `List`). No tests (no pure helper reaches it). Gate PASS (orchestrator run).
+
+### User round 1 — review (quick lens)
+
+| ID | Severity | Title | Decision |
+| --- | --- | --- | --- |
+| QCK-1 | major | Neither fix tested or observed; the button ring now depends on `isFocused` reaching it from the wrapper | To user: the user's manual Tab test is the check |
+| QCK-2 | major | Doubling comes from `pvFieldFocus(alwaysFocusable: true)` around a Button; `PVCheckbox` and `PVSegmentedControl`'s chip still take two stops | To user (step 2): fix in `pvFieldFocus` once the test confirms the approach |
+| QCK-3 | minor | New Space handler (and Return) ignores a caller's `.disabled` | To user (step 2) |
+| QCK-4 | minor | `PVButton` doc and README still say Space is the Button's own | To user (step 2) |
+
+Nits (logged): `QCK-5 · PVReorderableList.swift:205 · comment tells the bug's history`
+
+## User round 2 — (path not chosen yet)
+Batch (user, 2026-12-01):
+
+| ID | Note | Decision |
+| --- | --- | --- |
+| USR-2 | At `3f99fd4cc`, Tab still reaches nothing inside the Metadata list. `.focusable(false)` on the `List` did not put its rows in the key-view loop: the `NSTableView` keeps its cells out of Tab. No other reorder in `macos/App` avoids `List` (`rg onMove|dropDestination|onDrag`): only `PVReorderableList` uses `.onMove` | — |
+
+User confirmed Add Field is now one Tab stop (F-U1b works). User stopped the loop here; no path chosen for USR-2 or QCK-2–4.
