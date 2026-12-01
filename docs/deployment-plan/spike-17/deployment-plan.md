@@ -72,7 +72,7 @@ These are the calls for this spike. PR plans treat them as binding. The design b
 
 - **Organization is a fourth primary kind, and kinds are data.** No PR adds a fourth case to a person/event/place switch.
   - In Go, `vocabkey.PrimaryKinds` is the one declared kind list; `IsPrimaryKind` reads it. Each layer that varies by kind reads one table keyed by kind, never a `switch`: workspace location, summaries, search text, the FFI summary and detail (S17-01). Each table has a guard test against `vocabkeytest.Built(layer)`, so a kind can be primary before every layer is built for it, and the PR that builds a layer adds its entry. Plain facts about a kind (S17-16's title Property) join the declared list in `vocabkey`.
-  - **The engine owns the title rule.** The kind registry declares each kind's title Property (person `name`, place `toponym`, event through `eventtitle`, organization `organization_name`). The engine sends a summary's title source (name, label or ref) and a Promote row's "titled by its ref" flag. Swift draws what it is sent ([`macos-client-patterns.md`](../../macos-client-patterns.md)). Binds S17-16.
+  - **The engine owns the title rule.** The kind registry declares each kind's title Property (person `name`, place `toponym`, event through `eventtitle`, organization `organization_name`). The engine sends a summary's title source (name, label or ref) and a Promote row's "titled by its ref" flag. Swift draws what it is sent ([`macos-client-patterns.md`](../../macos-client-patterns.md)). Binds S17-16 (the rule and the title source) and S17-15 (the flag).
   - In Swift, kind presentation comes from the engine's `CatalogSubjectTypePresentation`: the color tokens, the mark and the palette order (`PaletteSort`). A parity test checks the color tokens. An unknown kind is never silently drawn as a person (S17-02).
   - In Swift, a kind's copy and wiring are one descriptor keyed by type key, read by every former switch on `EvidencePrimaryKind`: Promote's sections and strings, open and delete copy, the graph's add, tool and hint copy, search hit presentation (S17-17).
   - Per-kind content stays per kind where it really differs: a kind's summary fields and its page body.
@@ -141,7 +141,7 @@ These are the calls for this spike. PR plans treat them as binding. The design b
 | PR | Title | Slice | Scope | Brief | Depends on | Plan | Status |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | S17-01 | Engine kind registry | 1 | One kind registry for summaries, search, location, counts and the FFI summary and detail handlers. No visible change | — | — | [plan](prs/S17-01-engine-kind-registry.md) | Landed #1073 |
-| S17-16 | Engine-owned title rule | 1 | Kind registry declares each kind's title Property; the engine sends title source and Promote's titled-by-ref flag; Swift title displays read it. No visible change | — | S17-01 | — | Scoped |
+| S17-16 | Engine-owned title rule | 1 | Kind registry declares each kind's title Property; the engine sends each summary's title source; Swift title displays read it. Promote anchors, card footers and delete-impact rows title handles as the lists do | — | S17-01 | [plan](prs/S17-16-engine-title-rule.md) | Draft |
 | S17-02 | App kind colors from the engine | 1 | Colors by token through `PVColor` with a parity test; palette by `PaletteSort`; no person fallback. No visible change | — | — | — | Scoped |
 | S17-17 | App kind descriptors | 1 | One Swift descriptor per kind for copy, Promote sections and search presentation, replacing the `EvidencePrimaryKind` switches. No visible change | — | S18-01 | — | Scoped |
 | S17-03 | Four kind colors | 2 | New person, event, place and organization color sets, colorblind-safe, as design-system tokens | S17-D1 | S17-02, S17-D1 | — | Scoped |
@@ -271,12 +271,13 @@ Input to [`plan-pr`](../../../.agents/skills/plan-pr/SKILL.md).
 #### S17-16 — Engine-owned title rule
 
 **Ships.**
-- The kind registry declares each kind's title Property: person `name`, place `toponym`, event through `eventtitle`.
-- Summaries send their title source (name, label or ref), and each Promote row says whether its handle would be titled by its ref.
-- `PersonTitleDisplay`, `PlaceTitleDisplay` and `EventTitleDisplay` draw what they are sent. The Go copies (`placeTitle`, `personSortKey`, `matchText`, `deleteimpact` `titleOrRef`) read the one rule, and so does Promote's `membership.name?.form ?? membership.entity.ref`.
+- The kind registry declares each kind's title Property: person `name`, place `toponym`, event `event_name` (the naming matrix's first row).
+- Summaries send their title source (name, label or ref), chosen by one engine rule.
+- `PersonTitleDisplay`, `PlaceTitleDisplay` and `EventTitleDisplay` draw what they are sent. The Go copies (`placeTitle`, `personSortKey`, `matchText`) read the one rule.
+- Three places that titled a handle with less than the rule now read its summary (user, 2026-12-01): Promote's anchor rows (was `membership.name?.form ?? membership.entity.ref`), the membership line on a graph card (persons only), and delete-impact rows for a handle (label or ref).
 
-**Not this PR.** The Promote label field (S17-15).
-**Check.** No visible change: titles, italic labels and refs read as before on lists, pages, search and Promote. A test registers a kind with a title Property and sees its title source.
+**Not this PR.** The Promote label field and the per-row "titled by its ref" flag (S17-15; the flag moved there, user 2026-12-01).
+**Check.** Lists, pages and search read as before. A promoted place card and Promote's anchor row show the place's toponym; a delete-impact row shows a person's name. A test builds each kind's handle from its declared title Property and sees its title source.
 **Context.** Working rule "The engine owns the title rule"; map review K-2. Updates [`macos-client-patterns.md`](../../macos-client-patterns.md) where it names who chooses a title.
 
 #### S17-02 — App kind colors from the engine
@@ -451,6 +452,6 @@ Input to [`plan-pr`](../../../.agents/skills/plan-pr/SKILL.md).
 
 #### S17-15 — Working label on Promote
 
-**Ships.** A Promote row the engine flags as titled by its ref (S17-16) shows a label field. Its copy names the missing title Property. The label rides in the Promote batch and is written at Done, in the same revision: a new handle's label through `CreateInput.Label`, an existing handle's through `SetLabel`. Cancel writes nothing.
+**Ships.** The engine flags each Promote row and target whose handle would be titled by its ref, through S17-16's title rule (moved here from S17-16, user 2026-12-01). A flagged row shows a label field. Its copy names the missing title Property. The label rides in the Promote batch and is written at Done, in the same revision: a new handle's label through `CreateInput.Label`, an existing handle's through `SetLabel`. Cancel writes nothing.
 **Check.** Promote a new household with no recorded name. Type "the Smith household" and press Done. The new handle is titled by the label. A named person's row shows no field.
 **Context.** Working rule "Promote's label prompt reads the title rule"; [working-labels.md § One rule](working-labels.md#one-rule-not-one-per-kind).
