@@ -13,7 +13,7 @@
 **Rules that bind:** `.cursor/rules/macos-client.mdc`, `.cursor/rules/swift-tests.mdc`
 **Context:** map scope entry [S15-51](../deployment-plan.md#s15-51--board-rows-reorder-by-keyboard-and-voiceover); design [`keyboard-reorder.md`](../keyboard-reorder.md); working rule "Reorder by keyboard in the kit, with the name editor's shortcut"
 **Planned:** 2026-12-01 against `main` @ `04fb54b`
-**Review:** — (not reviewed yet)
+**Review:** [`S15-51-keyboard-reorder.review.md`](S15-51-keyboard-reorder.review.md) — Fits with changes — Ready with changes, one round; nothing open
 
 ### Implementer — read this first
 
@@ -30,7 +30,7 @@
 
 ## 1. Objective
 
-A researcher who uses the keyboard or VoiceOver can reorder a metadata board's saved rows. Tab reaches each saved row's grip; ⌥↑ / ⌥↓ moves the row one place and focus stays on it; VoiceOver offers Move up and Move down and says where the row went ("Provider, 1 of 3"). Every board gets it at once, because the kit's `PVReorderableList` does the work and every board draws `MetadataBoardView`. From the S15-09 review (UX-4), parked in [`keyboard-reorder.md`](../keyboard-reorder.md) and pulled in 2026-11-17.
+A researcher who uses the keyboard or VoiceOver can reorder a metadata board's saved rows. Tab reaches each saved row's grip; ⌥↑ / ⌥↓ moves the row one place and focus stays on it; VoiceOver offers Move up and Move down and says where the row went ("Provider, 1 of 3"). Every board gets it at once, because the kit's `PVReorderableList` does the work and every board draws `MetadataBoardView`.
 
 **Why now.** Saved-row order is drag-only on every board, so a keyboard or VoiceOver researcher cannot change it at all.
 
@@ -61,19 +61,21 @@ A researcher who uses the keyboard or VoiceOver can reorder a metadata board's s
 | AC | Given / when | Then |
 | --- | --- | --- |
 | AC-3.1 | Live board A, B, C, D; three moves of A down while the first write is still in flight | The store receives three reorder writes in order (B A C D; B C A D; B C D A); the screen shows B C D A throughout the replies and after |
-| AC-3.2 | Same, the second write fails | The screen shows the first write's reply (B A C D), the third write is never sent, the failure shows once |
+| AC-3.2 | Same, the second write fails | The screen and the host's cached rows show the first write's reply (B A C D), the third write is never sent, the failure shows once |
+| AC-3.3 | Draft board A, B, C; two moves of A down with the first write not yet run | The screen never shows B A C after B C A appeared |
 
 ## 3. Scope
 
 | In | Covered by |
 | --- | --- |
-| `PVReorderHandle` focusable, with the kit focus ring; ⌥↑ / ⌥↓ on the focused handle; focus stays on the moved row | STEP-2, AC-1.1, AC-1.2, AC-1.5 |
-| Move up and Move down accessibility actions, hidden at the ends; the handle names its row | STEP-2, AC-2.1, AC-2.3 |
-| Announcement "<label>, n of m" through `AccessibilityAnnouncement` | STEP-1, STEP-2, AC-2.2 |
-| `PVReorderableList` takes each row's `label`; every move goes through its `onMove` | STEP-2 |
-| `MetadataBoardModel.moveSaved` queues reorder writes, one per move, in order | STEP-3, AC-1.3, AC-3.1, AC-3.2 |
-| Strings in `L10n.DesignSystem` | STEP-1 |
-| Kit docs: `add-ui-component` inventory line and the DesignSystem README row | STEP-4 |
+| `PVReorderHandle` focusable, with the kit focus ring; ⌥↑ / ⌥↓ on the focused handle; focus stays on the moved row | STEP-3, AC-1.1, AC-1.2, AC-1.5 |
+| Move up and Move down accessibility actions, hidden at the ends; the handle names its row | STEP-3, AC-2.1, AC-2.3 |
+| Announcement "<label>, n of m" through `AccessibilityAnnouncement` | STEP-1, STEP-3, AC-2.2 |
+| `PVReorderableList` takes each row's `label`; every move goes through its `onMove` | STEP-3 |
+| `OrderedWrites`, the Platform queue for optimistic writes in order | STEP-2 |
+| `MetadataBoardModel.moveSaved` queues reorder writes, one per move, in order | STEP-4, AC-1.3, AC-3.1 – AC-3.3 |
+| Strings in `L10n.DesignSystem`; the unused "Drag to reorder" goes | STEP-1 |
+| Kit docs: `add-ui-component` checklist line, the DesignSystem README row, the list's doc comments | STEP-3, STEP-5 |
 
 | Out | Home |
 | --- | --- |
@@ -81,6 +83,8 @@ A researcher who uses the keyboard or VoiceOver can reorder a metadata board's s
 | Batching held arrows into one write | not planned (rule "Reorder by keyboard in the kit") |
 | Moving the name editor's part rows onto the kit list | [`keyboard-reorder.md`](../keyboard-reorder.md) "Stays later" |
 | Reordering suggestions | [`keyboard-reorder.md`](../keyboard-reorder.md) "Stays later" |
+| Moving `EvidenceGraphModel`'s position writes onto `OrderedWrites` | [`docs/ideas/evidence-graph-followups.md`](../../../ideas/evidence-graph-followups.md) "Position writes on the shared queue" (STEP-6 adds it) |
+| The list drawing the grip itself | not planned (the row's padding places the grip; moving it changes the layout) |
 | Announcing a drag | not planned (a drag is seen; today it says nothing) |
 | Ordering a reorder against a `set`, `clear` or dismiss in flight on the same board | not planned (unchanged from today; the queue orders reorder writes only) |
 | The handle's place in a form's listed Tab order (`PVFieldFocus(_:equals:in:)`) | not planned (S15-50 landed form Tab order; the grip is a plain Tab stop) |
@@ -89,38 +93,42 @@ A researcher who uses the keyboard or VoiceOver can reorder a metadata board's s
 
 | Area | Where | Today |
 | --- | --- | --- |
-| Handle | `macos/App/DesignSystem/Components/ReorderableList/PVReorderableList.swift` `PVReorderHandle` | Cursor and label only ("Drag to reorder"); not focusable, no keys, no actions |
-| List | same file, `PVReorderableList` | `List` + `ForEach.onMove(perform:)`; knows nothing of a row's label or its neighbours |
-| Board view | `macos/App/Features/MetadataBoard/MetadataBoardView.swift` `body` (`PVReorderableList(…)` call), `savedRow` (`PVReorderHandle()`) | `onMove` wraps `board.moveSaved` in a `Task`, so a second key press would read the order before the first move applied |
+| Handle | `macos/App/DesignSystem/Components/ReorderableList/PVReorderableList.swift` `PVReorderHandle` | Cursor and label only ("Drag to reorder"); not focusable, no keys, no actions; doc comment says "Cursor only" |
+| List | same file, `PVReorderableList` | `List` + `ForEach.onMove(perform:)`; knows nothing of a row's label or neighbours; doc comment says drag only |
+| Board view | `macos/App/Features/MetadataBoard/MetadataBoardView.swift` `body` (`PVReorderableList(…)` call), `savedRow` (`PVReorderHandle()`, the only one drawn) | `onMove` wraps `board.moveSaved` in a `Task`, so a second key press would read the order before the first move applied |
 | Board model | `macos/App/Features/MetadataBoard/MetadataBoardModel.swift` `moveSaved(from:to:)` | Async: optimistic move, write, reply or revert. A second call can start while the first write runs; the first reply then sets the earlier order and a failure reverts over the later move |
-| Live host | `macos/App/Features/Sources/SourcePageMetadataHost.swift` `reorder(fieldIDs:)`, `didWrite` | The only live board (the Source page); `didWrite` patches the workspace and applies `.wroteMetadataBoard` |
-| Draft host | `macos/App/Features/MetadataBoard/MetadataDraftHost.swift` `reorder(fieldIDs:)` | Local reorder, no store call; used by the Artifact sheet (add and edit), the graph form, the composer and Copy Source |
-| Name editor | `macos/App/Features/Names/NameValueEditorForm.swift` `moveAndAnnounce(at:by:)`, the part rows' `.keyboardShortcut(.upArrow, modifiers: .option)` | The app's existing ⌥↑ / ⌥↓ and its announcement; its shortcut is window-scoped |
-| Focusable kit glyph | `macos/App/DesignSystem/Components/HelpIcon/PVHelpIcon.swift` `body` | `.pvFocusRing(…)`, `.focusable()`, `.focusEffectDisabled()`, `.onKeyPress` |
+| Host protocol | `macos/App/Features/MetadataBoard/MetadataBoardHost.swift` `didWrite(_:)` | "Applies a write's effects once the board has patched `entries`" |
+| Live host | `macos/App/Features/Sources/SourcePageMetadataHost.swift` `didWrite` | The only live board; patches the session cache with its current `entries` (`SourcePageContext.applySavedMetadata`) |
+| Draft host | `macos/App/Features/MetadataBoard/MetadataDraftHost.swift` `reorder(fieldIDs:)` | Sets its own `entries` to the sent order when the write runs; used by the Artifact sheet, the graph form, the composer and Copy Source |
+| Newest-call queue | `macos/App/Platform/LatestCall.swift` `LatestCall` | Cancels the pending call; only the newest applies; `settle()` for tests. Wrong for writes, which must all run |
+| Graph positions | `macos/App/Features/EvidenceGraph/EvidenceGraphModel.swift` `persistPositions`, `persistPositionOrRevert`, `confirmedPositions` | The same optimistic-writes-in-order shape, hand-rolled |
+| List keys | `macos/App/DesignSystem/Components/List/PVList.swift` `PVListKeyboard.moveIndex(for:option:index:count:…)` | "The one list of movement keys"; there ⌥↑ / ⌥↓ jump to an end |
+| Name editor | `macos/App/Features/Names/NameValueEditorForm.swift` `moveAndAnnounce(at:by:)` | The app's ⌥↑ / ⌥↓ and its announcement; its `.keyboardShortcut` is window-wide |
+| Focusable kit glyph | `macos/App/DesignSystem/Components/HelpIcon/PVHelpIcon.swift` `body` | `pvFocusRing`, `focusable`, `focusEffectDisabled`, `onKeyPress`, `accessibilityElement` |
 | Focus handle | `macos/App/DesignSystem/Components/Input/PVFieldFocus.swift` `PVFieldFocus.init(_:equals:in:)`, `View.pvFieldFocus(_:returnAction:alwaysFocusable:)` | Focusable without Full Keyboard Access, bound to a host `FocusState` |
-| Announce | `macos/App/Platform/AccessibilityAnnouncement.swift` `post(_:priority:)` | Posts one VoiceOver announcement |
 | Strings | `macos/App/Platform/L10n.swift` `L10n.DesignSystem.reorderHandle` | "Drag to reorder" |
-| Tests | `macos/ProvenenciaTests/MetadataBoardModelTests.swift` `reorderFailureRevertsAndShowsFailure`, `goneOwnerWritesNoState`, `reorderKeepsAnEmptyUnsuggestedHead`; `TestMetadataBoardHost` (holds only `set` and `clear`) | Cover one move at a time |
+| Tests calling `moveSaved` | `MetadataBoardModelTests.swift` (`reorderFailureRevertsAndShowsFailure`, `goneOwnerWritesNoState`, `reorderKeepsAnEmptyUnsuggestedHead`), `MetadataDraftHostTests.swift` (2 calls), `MetadataDraftHostParityTests.swift` (1), `SourcePageModelTests.swift` (3), all under `macos/ProvenenciaTests/` | Each `await`s `moveSaved` |
+| Test host | `MetadataBoardModelTests.swift` `TestMetadataBoardHost` | Holds only `set` and `clear`; one `reorderError` for every call |
 
-**Precedent.** `NameValueEditorForm.moveAndAnnounce` is the shortcut and the announcement to match: move, then post the new position. `PVHelpIcon` is the focusable kit glyph to copy (focus ring, `focusEffectDisabled`, `onKeyPress`). `MetadataBoardView.moveFocus(_:)` re-asserts focus on the next main-queue turn after rows rebuild; copy that. Do not copy the name editor's `.keyboardShortcut`: it is window-wide.
+**Precedent.** `NameValueEditorForm.moveAndAnnounce`: move, then post the new position. `PVHelpIcon`: the focusable kit glyph. `MetadataBoardView.moveFocus(_:)`: re-assert focus on the next main-queue turn. `SourceMoveModel.settleReads()` over `LatestCall.settle()`: the test hook. Do not copy the name editor's `.keyboardShortcut`.
 
 ## 5. Decisions
 
 | ID | Decision | Why | Rejected |
 | --- | --- | --- | --- |
-| D-1 | The list builds each row's `PVReorderRowMoves` and hands it to the row through the environment key `pvReorderRowMoves`; `PVReorderHandle` reads it. The feature passes only `label:` | Design doc: the feature passes nothing extra; every list gets it | Board-side key handling — one board only, two move paths |
-| D-2 | A one-place move is `PVReorderMove.offsets(index:delta:count:)`: up `(IndexSet(i), i − 1)`, down `(IndexSet(i), i + 2)`, nil at an end; the list calls `onMove` with it | `onMove`'s destination counts before removal; pure and testable | — |
-| D-3 | The list holds `@FocusState focusedHandle: Item.ID?`; each handle takes `PVFieldFocus($focusedHandle, equals: item.id)` through `pvFieldFocus`, with `.focusEffectDisabled()` and `.pvFocusRing(_, cornerRadius: PVRadius.sm)` as `PVHelpIcon` does. After a move the list sets `focusedHandle` to the moved id on the next main-queue turn | Kit focus pattern; the row may rebuild | The platform default ring — the kit draws its own everywhere |
-| D-4 | Keys: `.onKeyPress(keys: [.upArrow, .downArrow], phases: .down)` on the handle, acting only when `press.modifiers == .option`; at an end it returns `.handled` and does nothing; any other press is `.ignored` | Rule: bound to the focused handle, not window-wide | `.keyboardShortcut` — fires from any row |
-| D-5 | The handle is one accessibility element: label `L10n.DesignSystem.reorderHandleNamed(label:)` ("Reorder Provider"), actions Move up / Move down through `.accessibilityActions { }`, each present only when its move is not nil. With no `PVReorderRowMoves` (outside a list) the handle is as today | VoiceOver needs the row's name on the element that moves it | Actions on the whole row — the row is several elements |
-| D-6 | After a keyboard or VoiceOver move the list posts `L10n.DesignSystem.reorderMoved(label:position:count:)` through `AccessibilityAnnouncement.post`; a drag posts nothing | As `moveAndAnnounce`; `pvAnnounce` skips a repeated text | — |
-| D-7 | `moveSaved(from:to:)` becomes synchronous: it applies the move to `host.entries` at once and queues its write behind the board's previous reorder write; it returns the write's `Task<Void, Never>` (`@discardableResult`) | The next key press must count from the moved order; rule: a move's write waits for the previous one | Async move — a second press reads the old order |
-| D-8 | A reorder reply runs `host.didWrite(effects)`; its rows replace `host.entries` (then `syncDrafts()`) only when no later move is queued | The newest move owns the screen | Applying every reply — flickers back to an older order |
-| D-9 | A failed reorder write sets `host.entries` to the last successful reorder reply since the queue was last empty (else the rows before its first move), drops the moves queued after it unsent, and reports once; the next move starts a new queue | One revert, to what the store holds | Sending later writes after a failure — they rest on an order the store refused |
-| D-10 | `MetadataBoardView` passes `label: { $0.field.label }` and calls `board.moveSaved(from:to:)` directly in `onMove` | Feature passes only the label | — |
-| D-11 | Draft boards use the same queue; `MetadataDraftHost.reorder` is unchanged | One move path | A draft-only branch |
+| D-1 | The list builds each row's `PVReorderRowMoves` in a private `moves(for:)` and hands it through the environment key `pvReorderRowMoves`; `PVReorderHandle` reads it. `MetadataBoardView` passes `label: { $0.field.label }` and calls `board.moveSaved` directly | The feature passes nothing else; the row keeps placing its grip | The list drawing the grip — changes the row layout |
+| D-2 | A key's move is `PVListKeyboard.reorderOffsets(for:modifiers:index:count:)`: only ↑ / ↓ with `.option` and none of shift, control, command; up `(IndexSet(i), i − 1)`, down `(IndexSet(i), i + 2)`; nil at an end or for any other key | One home for list keys; `onMove` counts before removal; other modifier bits (numeric pad, function) do not block | Strict `== .option` |
+| D-3 | Focus: the list holds `@FocusState focusedHandle: Item.ID?`; the handle's chain is glyph → `.padding` → `.pvFocusRing(moves.focus.isActive(), cornerRadius: PVRadius.sm)` → `.pvFieldFocus(moves.focus)` → `.focusEffectDisabled()` → `.onKeyPress` → accessibility. After a move `moves(for:)` sets `focusedHandle` to the moved id on the next main-queue turn | `PVHelpIcon`'s order; the row may rebuild | — |
+| D-4 | `.onKeyPress(keys: [.upArrow, .downArrow], phases: .down)` on the handle. Option with no move (an end): `.handled`, nothing happens. No option: `.ignored` | Rule: bound to the focused handle | `.keyboardShortcut` — window-wide |
+| D-5 | The handle is `.accessibilityElement()` with label `reorderHandleNamed(label:)` and `.accessibilityActions { }` holding a Move up and a Move down button, each only when its move exists; no trait. With no `PVReorderRowMoves` the grip is `.accessibilityHidden(true)` and not focusable | VoiceOver needs the row's name on the element that moves it | Keeping "Drag to reorder" — no caller would use it |
+| D-6 | After a keyboard or VoiceOver move, `moves(for:)` posts `reorderMoved(label:position:count:)` through `AccessibilityAnnouncement.post`; a drag posts nothing | As `moveAndAnnounce`; `pvAnnounce` skips a repeated text | — |
+| D-7 | `OrderedWrites<Value>` (Platform, beside `LatestCall`) runs each `enqueue`d write after the previous ends; `isIdle` is true with nothing queued or running; a reply reaches `onReply(value, isNewest:)`, newest meaning nothing is queued after it; a failure reaches `onFailure(error, lastSuccess:)` with the last success since the queue was idle, and the calls queued after it never run; `settle()` returns once the queue is idle | One mechanism for optimistic writes in order; the next reorder (Properties page) reuses it | Private queue state in the model |
+| D-8 | `moveSaved(from:to:)` is synchronous: when `isIdle` it keeps the rows as the revert base, applies the move to `host.entries`, calls `host.clearFailure()`, and enqueues `host.reorder` with the move's order. `settleReorders()` awaits `settle()` | The next key press must count from the moved order | Async move — a second press reads the old order |
+| D-9 | A reply: when newest, `host.entries` = its rows, `syncDrafts()`, then `host.didWrite(effects)`; when not newest, `host.entries` is set back to the newest move's rows (a draft host's `reorder` set its own) and no `didWrite` runs | `didWrite` runs only once `entries` holds a reply, as the protocol says, so the cache never gets an unwritten order | `didWrite` per reply — caches an order nothing wrote |
+| D-10 | A failure: `host.entries` = `lastSuccess`'s rows then `host.didWrite` with its effects, or the revert base with no `didWrite` when there was none; then `report(error)` | The page and the cache show what the store holds | — |
+| D-11 | Draft boards use the same queue; `MetadataDraftHost` is unchanged | One move path | A draft-only branch |
 
-**Rules this plan bends.** None. Rule "One write per move, and a move waits for the board's previous reorder write" is met by D-7: the write waits; the row moves on screen at once.
+**Rules this plan bends.** None. Rule "One write per move, and a move waits for the board's previous reorder write" is met by D-7 and D-8: the write waits; the row moves on screen at once.
 
 ## 6. Design
 
@@ -128,34 +136,35 @@ A researcher who uses the keyboard or VoiceOver can reorder a metadata board's s
 
 | New *(this PR adds)* | Kind | Closest existing | Why not reuse or extend it |
 | --- | --- | --- | --- |
-| `PVReorderRowMoves` *(new)*, in `PVReorderableList.swift` | type: `label: String`, `focus: PVFieldFocus`, `moveUp: (@MainActor () -> Void)?`, `moveDown: (@MainActor () -> Void)?` | `PVFieldFocus` (carries focus only) | Carries the focus plus the moves and label; holds a `PVFieldFocus`, does not copy it |
-| `EnvironmentValues.pvReorderRowMoves` *(new)* | environment key | `\.pvFieldLabel` (`PVInput`) | Same pattern, a different value |
-| `PVReorderMove.offsets(index:delta:count:)` *(new)* | func, `enum PVReorderMove` in `PVReorderableList.swift` | `Array.move(fromOffsets:toOffset:)` | That applies a move; this computes `onMove`'s arguments |
-| `PVReorderableList.init(items:label:freezesHeight:onMove:row:)` | init gains `label: (Item) -> String` | — | Extends the one list |
-| `L10n.DesignSystem.reorderHandleNamed(label:)`, `reorderMoveUp`, `reorderMoveDown`, `reorderMoved(label:position:count:)` *(new)* | keys | `L10n.NameValue.partMoveUpLabel`, `partMoved(position:of:)` | Those name a name part; the kit owns its own copy |
-| `MetadataBoardModel` reorder queue state *(new, private)*: the tail task, the count of queued moves, the confirmed rows | model state | `moveSaved`'s local `previous` | Replaces it |
-| `PVReorderMoveTests` *(new)* | test file | `PVFieldFocusTests` | — |
+| `macos/App/Platform/OrderedWrites.swift` `OrderedWrites<Value>` *(new)*: `enqueue(_:onReply:onFailure:)`, `isIdle`, `settle()` | type | `LatestCall` | `LatestCall` cancels the older call; reorder writes must all run, in order |
+| `PVReorderRowMoves` *(new)*: `label: String`, `focus: PVFieldFocus`, `moveUp`, `moveDown: (@MainActor () -> Void)?` | type, in `PVReorderableList.swift` | `PVFieldFocus` | Holds one, plus the moves and label |
+| `EnvironmentValues.pvReorderRowMoves` *(new)* | environment key | `\.pvFieldLabel` | Same pattern |
+| `PVListKeyboard.reorderOffsets(for:modifiers:index:count:)` *(new)* | func | `PVListKeyboard.moveIndex` | That moves a selection; this moves a row |
+| `PVReorderableList.init(items:label:freezesHeight:onMove:row:)` | `label:` required | — | Extends the one list |
+| `L10n.DesignSystem.reorderHandleNamed(label:)`, `reorderMoveUp`, `reorderMoveDown`, `reorderMoved(label:position:count:)` *(new)* | keys | `L10n.NameValue.partMoveUpLabel`, `partMoved` | Those name a name part; the kit owns its copy |
+| `MetadataBoardModel.settleReorders()` *(new)* | test hook | `SourceMoveModel.settleReads()` | Same shape |
+| `OrderedWritesTests.swift` *(new)* | tests | `LatestCall` has none of its own | — |
 
-**Builds on.** `PVFieldFocus` and `pvFieldFocus`; `pvFocusRing`; `AccessibilityAnnouncement`; the `MetadataBoardHost` protocol unchanged.
-**Deletes.** `moveSaved`'s local `previous` revert and the `Task { await board.moveSaved … }` wrapper in `MetadataBoardView`. `L10n.DesignSystem.reorderHandle` stays: the handle outside a list still uses it.
-**Next adds.** Any later ordered kit list (the name editor's parts, Next adds in [`keyboard-reorder.md`](../keyboard-reorder.md)) gets keyboard and VoiceOver moves by passing `label:`.
+**Builds on.** `PVFieldFocus`, `pvFocusRing`, `AccessibilityAnnouncement`, `PVListKeyboard`, `LatestCall`'s settle pattern; `MetadataBoardHost` unchanged.
+**Deletes.** `moveSaved`'s local `previous` revert; the `Task { await board.moveSaved … }` wrapper; `L10n.DesignSystem.reorderHandle` and `designSystem.reorder.handle` in `Localizable.xcstrings`.
+**Next adds.** The Properties page reorder ([`properties-and-terms.md`](../../../ideas/properties-and-terms.md)) holds an `OrderedWrites`; any ordered kit list gets keyboard and VoiceOver moves by passing `label:`.
 
 ### Reach
 
 | New path or state | Destination | Checked |
 | --- | --- | --- |
-| Several reorder writes queued on one board | `MetadataBoardModel.moveSaved` → host `reorder` | D-8, D-9; T-3 – T-5 |
-| A move while a row's edit is open (focus left the edit for the grip) | `editingFieldID` stays; the row keeps its identity, as with a drag today | Manual check step 5 |
-| A reload (`resetIfChanged`) while writes are queued | `host.entries` takes the cache; the newest reply then applies (D-8) | — (as a drag today) |
+| Several reorder writes queued on one board | `moveSaved` → host `reorder` | D-9, D-10; T-4 – T-8 |
+| A move while a row's edit is open | `editingFieldID` stays; the row keeps its identity, as with a drag | Manual check step 5 |
+| A reload (`resetIfChanged`) while writes are queued | `host.entries` takes the cache; the next reply applies per D-9 | — (as a drag today) |
 
 ### Scale
 
-At the map's Scale (a live board of a few dozen saved rows; key repeat about 30 presses a second): one `ReorderMetadata` write per press on the Source page, each patching the workspace through `didWrite` (`.wroteMetadataBoard`, no reload). Writes run one at a time, so a held key queues up to its press count; each is one small transaction. Each press does one `Array.move` over the saved rows. Draft boards write nothing.
+At the map's Scale (a live board of a few dozen saved rows; key repeat about 30 presses a second): one `ReorderMetadata` write per press on the Source page, run one at a time; one `didWrite` cache patch when the queue's newest reply lands, not one per write. Each press does one `Array.move` over the saved rows; `moves(for:)` finds a row's index with one scan of `items` per row. Draft boards write nothing.
 
 ### Edges
 
-- **Assumptions.** `onMove`'s destination counts before removal (D-2; T-1). Field ids are unique per board, so `Item.ID` names a handle. Each queued write sends the full order its move produced, as the drag does today.
-- **Neighbors.** Index 0 up and last down: nil, nothing happens (T-1, AC-1.2, AC-2.1, AC-2.3). A one-row board: both nil. One move with nothing queued: behaves as today's `moveSaved` (T-6).
+- **Assumptions.** `onMove`'s destination counts before removal (D-2; T-1). Field ids are unique per board. Each queued write sends the full order its move produced, as a drag does.
+- **Neighbors.** Top up and bottom down: nil (T-1). One row: both nil. ⌥ with shift: nil. One move with an idle queue: as today's `moveSaved` (T-9).
 - **Removed inputs.** A row cleared or added while writes are queued: the queued writes keep their sent order; the next reply carries the store's rows. Unchanged from today.
 - **Real data.** None — no table or seed drives the rule.
 - **Untrusted size.** None — the rows are the app's own.
@@ -177,48 +186,51 @@ None — the existing reorder write.
 | Building block | Component | Home | Notes |
 | --- | --- | --- | --- |
 | Focusable grip | `PVReorderHandle` | `PVReorderableList.swift` | D-3 – D-5 |
-| List moves, focus, announcement | `PVReorderableList` | same | D-1, D-2, D-6 |
-| Board | `MetadataBoardView` | `Features/MetadataBoard/` | D-10 |
-| Move queue | `MetadataBoardModel` | same | D-7 – D-9 |
+| Row moves, focus, announcement | `PVReorderableList` | same | D-1, D-2, D-6 |
+| Write queue | `OrderedWrites` | `macos/App/Platform/` | D-7 |
+| Board | `MetadataBoardView`, `MetadataBoardModel` | `Features/MetadataBoard/` | D-1, D-8 – D-11 |
 
-States: empty board — no list, no change. One row — no actions. Accessibility: the grip is a Tab stop without Full Keyboard Access (`pvFieldFocus`).
+States: no saved rows — no list. One row — no actions. The grip is a Tab stop without Full Keyboard Access (`pvFieldFocus`).
 
 ### Strings
 
-L10n keys *(new)*, in `L10n.DesignSystem` and `Localizable.xcstrings`:
-
 | Swift | Key | English |
 | --- | --- | --- |
-| `reorderHandleNamed(label:)` | `designSystem.reorder.handleNamed` | "Reorder %@" |
-| `reorderMoveUp` | `designSystem.reorder.moveUp` | "Move up" |
-| `reorderMoveDown` | `designSystem.reorder.moveDown` | "Move down" |
-| `reorderMoved(label:position:count:)` | `designSystem.reorder.moved` | "%1$@, %2$lld of %3$lld" |
+| `reorderHandleNamed(label:)` *(new)* | `designSystem.reorder.handleNamed` | "Reorder %@" |
+| `reorderMoveUp` *(new)* | `designSystem.reorder.moveUp` | "Move up" |
+| `reorderMoveDown` *(new)* | `designSystem.reorder.moveDown` | "Move down" |
+| `reorderMoved(label:position:count:)` *(new)* | `designSystem.reorder.moved` | "%1$@, %2$lld of %3$lld" |
 
-Removed: none.
+Removed: `reorderHandle` (`designSystem.reorder.handle`, "Drag to reorder").
 
 ## 7. Steps
 
-**STEP-1 — Move offsets and strings**
-Files: `PVReorderableList.swift`, `macos/App/Platform/L10n.swift`, `macos/App/Resources/Localizable.xcstrings`, `macos/ProvenenciaTests/PVReorderMoveTests.swift` *(new)*. Skills: `add-localized-string`, `add-swift-test`.
-Do: `PVReorderMove.offsets` (D-2); the four strings.
+**STEP-1 — Reorder keys and strings**
+Files: `macos/App/DesignSystem/Components/List/PVList.swift`, `macos/App/Platform/L10n.swift`, `macos/App/Resources/Localizable.xcstrings`, `macos/ProvenenciaTests/PVListTests.swift`, `macos/ProvenenciaTests/PVReorderStringsTests.swift` *(new)*. Skills: `add-localized-string`, `add-swift-test`.
+Do: D-2; the four new strings (`reorderHandle` goes in STEP-3).
 Check: T-1, T-2 pass; `python3 scripts/check-localizable-xcstrings.py` passes.
 
-**STEP-2 — The list hands each row its moves; the handle takes focus, keys and actions**
-Files: `PVReorderableList.swift`, `MetadataBoardView.swift`. Skill: `add-ui-component`.
-Do: D-1, D-3 – D-6, D-10 (label only; `onMove` still wraps the `Task` until STEP-3).
-Check: the app builds; manual check steps 1, 2 and 4.
+**STEP-2 — `OrderedWrites`**
+Files: `macos/App/Platform/OrderedWrites.swift` *(new)*, `macos/ProvenenciaTests/OrderedWritesTests.swift` *(new)*.
+Do: D-7, generic over the reply value, `@MainActor`, as `LatestCall` is.
+Check: T-3 passes.
 
-**STEP-3 — Queue a board's reorder writes**
-Files: `MetadataBoardModel.swift`, `MetadataBoardView.swift`, `MetadataBoardModelTests.swift`.
-Do: D-7 – D-9, D-11; drop the `Task` wrapper; `TestMetadataBoardHost` holds `reorder` like `set` and `clear`, and answers `entries.reordered(by: fieldIDs)`; existing reorder tests await `.value`.
-Check: T-3 – T-7 pass.
+**STEP-3 — The list hands each row its moves; the handle takes focus, keys and actions**
+Files: `PVReorderableList.swift`, `MetadataBoardView.swift`, `L10n.swift`, `Localizable.xcstrings`. Skill: `add-ui-component`.
+Do: D-1, D-3 – D-6 (`onMove` keeps its `Task` until STEP-4); rewrite both doc comments in `PVReorderableList.swift` for keyboard and VoiceOver moves and `label:`; delete `reorderHandle`.
+Check: the app builds; manual check steps 1 and 4.
 
-**STEP-4 — Kit docs**
-Files: `.agents/skills/add-ui-component/SKILL.md` (kit inventory: a list row's keyboard and VoiceOver moves come from `PVReorderableList`'s `label:`), `macos/App/DesignSystem/README.md` (ReorderableList row: keyboard and VoiceOver moves).
+**STEP-4 — Queue a board's reorder writes**
+Files: `MetadataBoardModel.swift`, `MetadataBoardView.swift`, and under `macos/ProvenenciaTests/`: `MetadataBoardModelTests.swift`, `MetadataDraftHostTests.swift`, `MetadataDraftHostParityTests.swift`, `SourcePageModelTests.swift`.
+Do: D-8 – D-11; drop the `Task` wrapper. Every test call `await x.moveSaved(…)` becomes `x.moveSaved(…)` then `await x.settleReorders()`. `TestMetadataBoardHost` gains `holdsReorders: Bool` (each `reorder` suspends after recording until `release()`) and `reorderFailsOnCall: Int?` (the nth reorder throws `boom`); its `reorder` answers `entries.reordered(by: fieldIDs)`.
+Check: T-4 – T-9 pass; the four test files build with no warning.
+
+**STEP-5 — Kit docs**
+Files: `.agents/skills/add-ui-component/SKILL.md` (Checklist line: "A reorderable list is `PVReorderableList` with `label:`; its rows get ⌥↑ / ⌥↓, Move up and Move down and the announcement; no row draws its own move keys"), `macos/App/DesignSystem/README.md` (ReorderableList row: keyboard and VoiceOver moves, `label:`), `docs/macos-client-patterns.md` (beside the `LatestCall` line: "Optimistic writes that must all land, in order, newest owning the screen (a reorder), hold an `OrderedWrites` (Platform).").
 Check: `python3 scripts/check-guidance-names.py` passes.
 
-**STEP-5 — Docs**
-Files: `completed.md`, `deployment-plan.md` (map row), this plan (status), [`keyboard-reorder.md`](../keyboard-reorder.md) status line.
+**STEP-6 — Docs**
+Files: `completed.md`, `deployment-plan.md` (map row), this plan (status), [`keyboard-reorder.md`](../keyboard-reorder.md) status line, [`docs/ideas/evidence-graph-followups.md`](../../../ideas/evidence-graph-followups.md) (new section "Position writes on the shared queue": `persistPositions` moves onto `OrderedWrites`).
 Do: per the Definition of done.
 Check: links resolve.
 
@@ -228,15 +240,17 @@ Commits: one per behavior ("Move a board row with Option-arrow keys and VoiceOve
 
 | ID | Layer | File · test | Case: input → expected | Covers |
 | --- | --- | --- | --- | --- |
-| T-1 | Swift | `PVReorderMoveTests.swift` `offsetsMoveOnePlace` *(new)* | (0, −1, 3) → nil; (0, +1, 3) → ({0}, 2); (2, −1, 3) → ({2}, 1); (2, +1, 3) → nil; (0, ±1, 1) → nil | D-2, AC-1.2 |
-| T-2 | Swift | `PVReorderMoveTests.swift` `movedAnnouncementNamesThePlace` *(new)* | `reorderMoved(label: "Provider", position: 2, count: 3)` → "Provider, 2 of 3" | AC-2.2 |
-| T-3 | Swift | `MetadataBoardModelTests.swift` `quickMovesWriteInOrder` *(new)* | A B C D, first write held; three moves of A down → entries B C D A at once; release → reorder calls B A C D, B C A D, B C D A in order; entries B C D A; three `didWrite` | AC-1.3, AC-3.1, D-7, D-8 |
-| T-4 | Swift | `MetadataBoardModelTests.swift` `earlierReplyKeepsTheLaterMove` *(new)* | A B C, first write held, second move queued; release → after the first reply entries still show the second move's order | AC-3.1, D-8 |
-| T-5 | Swift | `MetadataBoardModelTests.swift` `failedMoveRevertsToTheLastReply` *(new)* | A B C D, three moves, second write fails → entries B A C D; two reorder calls only; one `showFailure` | AC-3.2, D-9 |
-| T-6 | Swift | `MetadataBoardModelTests.swift` `reorderFailureRevertsAndShowsFailure`, `goneOwnerWritesNoState`, `reorderKeepsAnEmptyUnsuggestedHead` | unchanged cases, awaiting `.value` | D-7 |
-| T-7 | Swift | `MetadataBoardModelTests.swift` `draftBoardMovesInOrder` *(new)* | `MetadataDraftHost` A B C; two moves of A down → entries B C A; `isChanged` true | AC-1.4, D-11 |
+| T-1 | Swift | `PVListTests.swift` `optionArrowsGiveReorderOffsets` *(new)* | (↓, ⌥, 0, 3) → ({0}, 2); (↑, ⌥, 2, 3) → ({2}, 1); (↑, ⌥, 0, 3) → nil; (↓, ⌥, 2, 3) → nil; (↓, ⌥, 0, 1) → nil; (↓, none, 0, 3) → nil; (↓, ⌥⇧, 0, 3) → nil; (↓, ⌥ + numeric pad, 0, 3) → ({0}, 2) | D-2, AC-1.2 |
+| T-2 | Swift | `PVReorderStringsTests.swift` `movedAnnouncementNamesThePlace` *(new)* | `reorderMoved(label: "Provider", position: 2, count: 3)` → "Provider, 2 of 3"; `reorderHandleNamed(label: "Provider")` → "Reorder Provider" | AC-2.1, AC-2.2 |
+| T-3 | Swift | `OrderedWritesTests.swift` *(new)*: `runsInOrder`, `onlyTheLastIsNewest`, `failureDropsTheRestAndGivesTheLastSuccess`, `idleAgainAfterFailure` | three held writes → run 1, 2, 3, each after the last; newest only for 3; 2 fails → 3 never runs, `lastSuccess` is 1's value; a new write after it starts with `lastSuccess` nil | D-7 |
+| T-4 | Swift | `MetadataBoardModelTests.swift` `quickMovesWriteInOrder` *(new)* | A B C D, reorders held; three moves of A down → entries B C D A at once; release each → calls B A C D, B C A D, B C D A; entries B C D A after every reply; one `didWrite`, with `entriesAtDidWrite` B C D A | AC-1.3, AC-3.1, D-8, D-9 |
+| T-5 | Swift | `MetadataBoardModelTests.swift` `failedMoveRevertsToTheLastReply` *(new)* | A B C D, three moves, `reorderFailsOnCall: 2` → entries B A C D; two reorder calls; one `didWrite` with B A C D; one `showFailure` | AC-3.2, D-10 |
+| T-6 | Swift | `MetadataBoardModelTests.swift` `firstFailureRevertsToTheBase` *(new)* | A B C, two moves, `reorderFailsOnCall: 1` → entries A B C; one reorder call; no `didWrite` | D-10 |
+| T-7 | Swift | `MetadataDraftHostTests.swift` `draftMovesNeverShowAnOlderOrder` *(new)* | `MetadataDraftHost` A B C; two moves of A down; after each reply entries are B C A; `isChanged` true | AC-1.4, AC-3.3, D-9, D-11 |
+| T-8 | Swift | `MetadataBoardModelTests.swift` `aMoveAfterAFailureStartsAgain` *(new)* | after T-5's failure, one move → written from the reverted rows; entries match its reply | D-7, D-8 |
+| T-9 | Swift | the existing tests in STEP-4's files | unchanged cases, awaiting `settleReorders()` | D-8 |
 
-Must stay green: everything `scripts/check-pr.sh` runs. Most likely to break: `MetadataBoardModelTests`, `MetadataDraftHostParityTests`.
+Must stay green: everything `scripts/check-pr.sh` runs. Most likely to break: `MetadataBoardModelTests`, `MetadataDraftHostParityTests`, `SourcePageModelTests`.
 
 ## 9. Definition of done
 
@@ -246,13 +260,13 @@ Must stay green: everything `scripts/check-pr.sh` runs. Most likely to break: `M
 - [ ] scripts/check-pr.sh prints check-pr: PASS (gofmt, go vet, go test, Xcode tests with no Swift warning, catalog and plan-doc checks)
 - [ ] No Out line was implemented; no code outside §4 / §6 was refactored
 - [ ] New user-facing copy is in L10n + Localizable.xcstrings; no stale strings left
-- [ ] Sweep: each renamed or deleted name `rg`'d by its old, qualified name across `.agents/`, `.cursor/rules/`, `docs/*.md` and `L10n.swift` with no hit left; `scripts/check-guidance-names.py` passes (check-pr runs it)
-- [ ] Every row of **Rules this plan bends** has the user's answer, and its rule is updated
-- [ ] UI matches the brief inventory; no new kit primitive unless the brief marks it New
+- [ ] Sweep: each renamed or deleted name `rg`'d by its old, qualified name across `.agents/`, `.cursor/rules/`, `docs/*.md` and `L10n.swift` with no hit left (`reorderHandle`, `designSystem.reorder.handle`); `scripts/check-guidance-names.py` passes (check-pr runs it)
+- [ ] Every row of **Rules this plan bends** has the user's answer, and its rule is updated (none)
+- [ ] UI matches the brief inventory (n/a, no brief); no new kit primitive
 - [ ] Version bump as the header says (VERSION, core/version.go, MARKETING_VERSION together)
 - [ ] This plan: Status → Landed in #N (date); a Landed note lists every difference from the plan
 - [ ] deployment-plan.md: map row status; completed.md: one short paragraph of what shipped
-- [ ] keyboard-reorder.md: status says landed in #N
+- [ ] keyboard-reorder.md status says landed in #N; evidence-graph-followups.md has its section
 - [ ] PR description: what shipped, AC evidence, deviations, manual check
 ```
 
@@ -277,7 +291,7 @@ Must stay green: everything `scripts/check-pr.sh` runs. Most likely to break: `M
 - Tab cannot reach a handle inside `PVReorderableList`'s `List` with `pvFieldFocus` (manual check step 1 fails).
 - `List` takes ⌥↑ / ⌥↓ before the focused handle's `onKeyPress` sees it.
 - Focus cannot be kept on the moved row's handle with D-3.
-- `moveSaved` cannot be made synchronous without a change to `MetadataBoardHost`.
+- D-9 or D-10 cannot hold without changing `MetadataBoardHost` or `MetadataDraftHost`.
 
 ## 12. Open questions
 
