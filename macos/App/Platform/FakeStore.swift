@@ -175,6 +175,7 @@ final class FakeStore: GenealogyStore, @unchecked Sendable {
     var proposePromoteGraphAlignmentError: Error?
     var applyPromoteGraphAlignmentError: Error?
     let proposePromoteGraphAlignmentHold = FakeHold()
+    let applyPromoteGraphAlignmentHold = FakeHold()
     /// The decided rows the last proposal call held.
     var lastPromoteFixed: [CatalogPromoteGraphAlignmentFixed] = []
     /// The scope the last proposal call was sent: the one Subject the page is open on, nil for all.
@@ -2096,7 +2097,8 @@ final class FakeStore: GenealogyStore, @unchecked Sendable {
         seenRevision: Int64,
         rows: [CatalogPromoteGraphAlignmentFixed]
     ) async throws -> CatalogWriteEffects {
-        try withState {
+        await applyPromoteGraphAlignmentHold.wait()
+        return try withState {
             markCatalogSessionHeld(projectDir)
             recordedCalls.append("applyPromoteGraphAlignment graph=\(graphID) rows=\(rows.count)")
             lastPromoteBatch = rows

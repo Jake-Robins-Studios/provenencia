@@ -878,6 +878,32 @@ struct PromoteModelTests {
         #expect(entry.state() == nil)
     }
 
+    /// T-8 (AC-1.7): a move is not held while Done runs; the page's decisions are about to be saved.
+    @Test func unsavedEntryIsSavingWhileDoneRuns() async {
+        let subjects = [subject("a", ref: "CPR-A", label: "Ada")]
+        let store = store(subjects: subjects)
+        store.promoteProposals = [CatalogPromoteGraphAlignmentProposal(revision: 1, rows: [row("a", handleID: "e1")])]
+        let model = model(store: store, subjectID: "a")
+        await model.load()
+        let check = WorkspaceLeaveCheck()
+        check.work.add(.asked(model.unsavedEntry))
+        model.setTarget(subjectID: "a", token: "handle:other")
+        #expect(model.unsavedEntry.state() == .dirty)
+        #expect(await waitUntil { model.canFinish })
+
+        store.applyPromoteGraphAlignmentHold.isOn = true
+        model.done()
+        await store.applyPromoteGraphAlignmentHold.untilSuspended(1)
+        #expect(model.isSaving)
+        #expect(model.unsavedEntry.state() == .saving)
+        #expect(!check.hold(.back, step: {}, onKeepEditing: nil))
+        #expect(check.ask == nil)
+
+        store.applyPromoteGraphAlignmentHold.release()
+        #expect(await waitUntil { !model.isSaving })
+        #expect(model.unsavedEntry.state() == nil)
+    }
+
     /// T-8 (D-10, AC-1.6).
     @Test func cancelAsksThenGoesToTheGraph() async throws {
         let subjects = [subject("a", ref: "CPR-A", label: "Ada")]
