@@ -15,7 +15,8 @@ struct PlacesListTests {
             entity: CatalogCanonicalEntity(id: "id-\(ref)", ref: ref, subjectTypeID: "t", label: label),
             names: names,
             parents: parents,
-            parentsAreCandidates: candidates
+            parentsAreCandidates: candidates,
+            titleSource: names.isEmpty ? (label.isEmpty ? .ref : .label) : .name
         )
     }
 
@@ -77,7 +78,7 @@ struct PlacesListTests {
         let location = WorkspaceLocation.placeDetail(
             entityId: place.entity.id,
             ref: place.entity.ref,
-            title: PlaceTitleDisplay.titleSource(place.titleParts).text
+            title: PlaceTitleDisplay.titleSource(place).text
         )
         #expect(location.section == .places)
         #expect(location.entityId == "id-PLC-1")

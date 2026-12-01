@@ -23,12 +23,10 @@ struct PlaceDetailContent: ConclusionDetailBody {
 
     init(detail: CatalogConclusionDetail, locale: Locale = .autoupdatingCurrent) {
         let toponym = detail.fields.first { $0.propertyKey == SeededPropertyKey.toponym }
-        title = PlaceTitleDisplay.titleSource(
-            PlaceTitleParts(toponym: toponym, entity: detail.entity, locale: locale)
-        )
+        let summary = detail.summary?.place
+        title = summary.map(PlaceTitleDisplay.titleSource) ?? ConclusionSummaryDisplay.unsummarized(detail.entity)
         ref = detail.entity.ref
         members = L10n.Conclusions.memberCount(detail.memberCount)
-        let summary = detail.summary?.place
         let line = PlaceChainDisplay.line(
             parents: summary?.parents ?? [],
             candidates: summary?.parentsAreCandidates ?? false

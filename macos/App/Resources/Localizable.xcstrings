@@ -16786,8 +16786,20 @@
         }
       }
     },
+    "deleteImpact.titledHandle": {
+      "comment": "A record named in a delete or unpromote confirm: its title, then its ref",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ (%2$@)"
+          }
+        }
+      }
+    },
     "deleteImpact.confirm.leavesHandle": {
-      "comment": "Allowed Subject delete confirm, appended after the consequence; argument is the handle ref(s), e.g. PER-7KD45",
+      "comment": "Allowed Subject delete confirm, appended after the consequence; argument is the titled record(s), as in John Smith (PER-7KD45)",
       "extractionState": "manual",
       "localizations": {
         "en": {
@@ -16799,7 +16811,7 @@
       }
     },
     "deleteImpact.confirm.deletesHandles": {
-      "comment": "Allowed Subject delete confirm when handles are deleted; arguments are count and handle ref(s)",
+      "comment": "Allowed Subject delete confirm when handles are deleted; arguments are count and the titled record(s), as in John Smith (PER-7KD45)",
       "extractionState": "manual",
       "localizations": {
         "en": {
@@ -16927,7 +16939,7 @@
       }
     },
     "unpromote.confirmMessageDeletes.person": {
-      "comment": "Unpromote confirm when the Person handle is deleted; argument is its ref",
+      "comment": "Unpromote confirm when the Person handle is deleted; argument is the titled record, as in John Smith (PER-7KD45)",
       "extractionState": "manual",
       "localizations": {
         "en": {
@@ -16939,7 +16951,7 @@
       }
     },
     "unpromote.confirmMessageDeletes.event": {
-      "comment": "Unpromote confirm when the Event handle is deleted; argument is its ref",
+      "comment": "Unpromote confirm when the Event handle is deleted; argument is the titled record, as in John Smith (PER-7KD45)",
       "extractionState": "manual",
       "localizations": {
         "en": {
@@ -16951,7 +16963,7 @@
       }
     },
     "unpromote.confirmMessageDeletes.place": {
-      "comment": "Unpromote confirm when the Place handle is deleted; argument is its ref",
+      "comment": "Unpromote confirm when the Place handle is deleted; argument is the titled record, as in John Smith (PER-7KD45)",
       "extractionState": "manual",
       "localizations": {
         "en": {

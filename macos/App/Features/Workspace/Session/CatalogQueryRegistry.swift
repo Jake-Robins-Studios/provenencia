@@ -263,11 +263,16 @@ extension CatalogQueryKey.Kind {
             // Every write that moves a graph, Promote and a Source delete
             // included, names it in `WriteEffects.evidenceGraphs`. The graph
             // on screen reloads; a visited graph that is hidden goes stale and
-            // reloads when its canvas, composer or Promote is shown again.
+            // reloads when its canvas, composer or Promote is shown again. It also
+            // follows its member handles: a card footer and a Promote anchor title a
+            // handle, so a name or label change reloads the graph.
             return .make(
                 kind: self,
                 whenHidden: .markStale,
-                refreshes: [.applyHiddenPolicy(followsOwnId: .evidenceGraphs)],
+                refreshes: [
+                    .applyHiddenPolicy(followsOwnId: .evidenceGraphs),
+                    .applyHiddenPolicy(followsValue: .touchedHandles) { (value: EvidenceGraphRows) in value.inputs.handles },
+                ],
                 load: { key, store in
                     async let subjects = store.listSubjects(
                         projectDir: key.project.projectDir,

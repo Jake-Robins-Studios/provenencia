@@ -556,12 +556,17 @@ private extension EvidenceCardView {
             let hot = hovered == EvidenceSubjectCard.openHandleActionID
             if hot || down { painter.fill(parts.handle, style.ink.opacity(down ? 0.18 : 0.10)) }
             painter.text(membership.entity.ref, in: CGRect(x: EvidenceSubjectCard.shellPaddingX, y: rect.midY - 7, width: 72, height: 14), font: PVFont.nsMono(size: 10), color: style.ink, lines: 1)
-            let stored = EvidenceSubjectCard.membershipName(membership, orders: orders)
-            let name = stored ?? L10n.string(L10n.EvidenceGraph.openHandlePage(kind: placed.kind))
+            let stored = EvidenceSubjectCard.membershipTitle(membership, orders: orders)
+            let name = stored?.text ?? L10n.string(L10n.EvidenceGraph.openHandlePage(kind: placed.kind))
+            var italic = true
+            switch stored {
+            case .name?: italic = false
+            case .label?, .ref?, nil: break
+            }
             painter.text(
                 name,
                 in: CGRect(x: EvidenceSubjectCard.shellPaddingX + 78, y: rect.midY - 8, width: parts.handle.width - 120, height: 16),
-                font: PVFont.nsBody(size: 12.5, italic: stored == nil), color: style.ink, lines: 1
+                font: PVFont.nsBody(size: 12.5, italic: italic), color: style.ink, lines: 1
             )
             painter.symbol(PVSymbol.chevronForward, in: CGRect(x: parts.handle.maxX - 27, y: rect.midY - 7, width: 14, height: 14), style.ink)
             painter.fill(parts.hairline, style.line)

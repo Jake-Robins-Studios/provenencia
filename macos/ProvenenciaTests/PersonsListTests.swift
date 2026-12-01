@@ -9,7 +9,8 @@ struct PersonsListTests {
         CatalogPersonSummary(
             entity: CatalogCanonicalEntity(id: "id-\(ref)", ref: ref, subjectTypeID: "t", label: label),
             name: name.map { CatalogNameValue(form: $0) },
-            nameValueCount: name == nil ? 0 : 1
+            nameValueCount: name == nil ? 0 : 1,
+            titleSource: name == nil ? (label.isEmpty ? .ref : .label) : .name
         )
     }
 
@@ -50,7 +51,7 @@ struct PersonsListTests {
 
     @Test func titleSourceFallsBackNameThenLabelThenRef() {
         #expect(PersonTitleDisplay.titleSource(summary("PER-1", name: "James Robins", label: "Grandpa")) == .name("James Robins"))
-        #expect(PersonTitleDisplay.titleSource(summary("PER-2", label: " Unknown father ")) == .label("Unknown father"))
+        #expect(PersonTitleDisplay.titleSource(summary("PER-2", label: "Unknown father")) == .label("Unknown father"))
         #expect(PersonTitleDisplay.titleSource(summary("PER-3")) == .ref("PER-3"))
         #expect(PersonTitleDisplay.title(summary("PER-3")) == "PER-3")
     }

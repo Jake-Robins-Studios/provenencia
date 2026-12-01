@@ -95,7 +95,8 @@ struct EventTitleDisplayTests {
             entity: CatalogCanonicalEntity(id: "e", ref: "EVT-1", subjectTypeID: "t", label: ""),
             eventTypeKey: "birth",
             eventTypeOrigin: CatalogOrigin.provenencia,
-            title: title(.subject, subjects: ["Jeremiah Arthur Gumtree"])
+            title: title(.subject, subjects: ["Jeremiah Arthur Gumtree"]),
+            titleSource: .name
         )
         #expect(
             EventTitleDisplay.title(summary, locale: en)
@@ -127,13 +128,5 @@ struct EventTitleDisplayTests {
     @Test func labelIsItalicSourceAndRefIsMonoSource() {
         #expect(EventTitleDisplay.titleSource(title(.label, label: "Baptism in St James register, f. 12"), locale: en) == .label("Baptism in St James register, f. 12"))
         #expect(EventTitleDisplay.titleSource(title(.ref, ref: "EVT-9ZZ02"), locale: en) == .ref("EVT-9ZZ02"))
-    }
-
-    @Test func untitledIsLabelThenRef() {
-        let entity = CatalogCanonicalEntity(id: "e", ref: "EVT-1", subjectTypeID: "t", label: " ")
-        #expect(EventTitleDisplay.untitled(entity) == .ref("EVT-1"))
-        var labelled = entity
-        labelled.label = "Grandpa's fire"
-        #expect(EventTitleDisplay.untitled(labelled) == .label("Grandpa's fire"))
     }
 }

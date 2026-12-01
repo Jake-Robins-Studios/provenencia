@@ -285,6 +285,8 @@ struct CatalogDeleteImpactListed: Sendable, Equatable, Identifiable {
     var ref: String
     var title: String
     var location: WorkspaceLocation
+    /// The summary of a listed handle of a primary kind, which titles it; nil for any other row.
+    var summary: CatalogConclusionSummary? = nil
 }
 
 /// One omnibar / SearchCatalog hit. `kind` is the wire string; `searchKind` types it.
@@ -360,8 +362,8 @@ struct CatalogSubjectMembership: Sendable, Equatable {
     var claimID: String
     var entity: CatalogCanonicalEntity
     var kind: String
-    /// The handle's displayed auto-reconciled name (S9-09); nil when it has none.
-    var name: CatalogNameValue? = nil
+    /// The handle's summary, which titles it; nil for a kind with no summary.
+    var summary: CatalogConclusionSummary? = nil
 }
 
 /// A row's target as the Promote page holds it, for a proposal or a Done: on `handleID` (target
@@ -474,6 +476,18 @@ struct CatalogNameValue: Sendable, Equatable {
     var parts: [CatalogNameValuePart] = []
 }
 
+/// Where a Conclusion handle's title comes from, as the engine chose it
+/// (`core/conclusiontitle`). `ConclusionSummaryDisplay` draws it; nothing else
+/// chooses. A summary the engine sent no source for reads as `.ref`.
+enum CatalogTitleSource: Sendable, Equatable {
+    /// The kind's name: a person's name, a place's toponym, an Event's matrix title.
+    case name
+    /// The handle's working label.
+    case label
+    /// The handle's ref.
+    case ref
+}
+
 /// One Place reached from a birth, death, or event. `names` are kept toponyms
 /// in rank order. `parents` is the hierarchical chain at the walk's date.
 struct CatalogChainedPlace: Sendable, Equatable {
@@ -484,6 +498,7 @@ struct CatalogChainedPlace: Sendable, Equatable {
     var parents: [String] = []
     /// True when several parents hold at once (join with "or").
     var parentsAreCandidates: Bool = false
+    var titleSource: CatalogTitleSource = .ref
 }
 
 /// One related Place on a Place detail (S9-40).
@@ -556,6 +571,7 @@ struct CatalogPersonSummary: Sendable, Equatable, Identifiable {
     var name: CatalogNameValue?
     /// Displayed name values (names are one structure, so at most 1).
     var nameValueCount: Int
+    var titleSource: CatalogTitleSource = .ref
     var birth: CatalogLifeFacts = CatalogLifeFacts()
     var death: CatalogLifeFacts = CatalogLifeFacts()
     /// The displayed gender and sex at birth terms; `PVGenderTreatment` chooses the colors.
@@ -596,6 +612,8 @@ struct CatalogEventSummary: Sendable, Equatable, Identifiable {
     var places: [CatalogChainedPlace] = []
     /// The naming-matrix rule Go chose, and its parts.
     var title: CatalogEventTitle
+    /// Derived by Go from `title.rule`: label for the label rule, ref for the ref rule, else name.
+    var titleSource: CatalogTitleSource = .ref
     /// The last revision that touched this Event and when; revision 0 when unknown.
     var updated = CatalogActivity()
     /// The `objects/…` path of the picture the Event leads with; "" when none.
@@ -685,6 +703,7 @@ struct CatalogPlaceSummary: Sendable, Equatable, Identifiable {
     var kind: String = ""
     var parents: [String] = []
     var parentsAreCandidates: Bool = false
+    var titleSource: CatalogTitleSource = .ref
     var partOf: [CatalogPlaceRelationship] = []
     var contains: [CatalogPlaceRelationship] = []
     var predecessors: [CatalogPlaceRelationship] = []

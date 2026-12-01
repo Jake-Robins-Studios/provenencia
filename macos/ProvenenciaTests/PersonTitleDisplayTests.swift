@@ -7,7 +7,8 @@ struct PersonTitleDisplayTests {
         CatalogPersonSummary(
             entity: CatalogCanonicalEntity(id: "e1", ref: "PER-7KD45", subjectTypeID: "t", label: label),
             name: name,
-            nameValueCount: clusters
+            nameValueCount: clusters,
+            titleSource: name == nil ? (label.trimmingCharacters(in: .whitespaces).isEmpty ? .ref : .label) : .name
         )
     }
 
@@ -49,11 +50,13 @@ struct PersonTitleDisplayTests {
         #expect(NameValueDisplay.string(for: name, style: .natural, orders: orders) == "Vincent van Gogh")
     }
 
-    @Test func emptyNameFallsBackToLabelThenRef() {
-        let empty = CatalogNameValue(form: "", parts: [])
-        #expect(PersonTitleDisplay.title(summary(name: empty, label: "Mother of James")) == "Mother of James")
+    @Test func labelThenRefWhenTheEngineSendsNoName() {
         #expect(PersonTitleDisplay.title(summary(name: nil, label: "Mother of James")) == "Mother of James")
         #expect(PersonTitleDisplay.title(summary(name: nil, label: "  ")) == "PER-7KD45")
+        // The engine never calls a name with no text a name (a stored form is never empty); if
+        // one arrived as the name source, the ref is drawn, never a label Swift chose.
+        let empty = CatalogNameValue(form: "", parts: [])
+        #expect(PersonTitleDisplay.title(summary(name: empty, label: "Mother of James")) == "PER-7KD45")
     }
 
     private func james(nicks: [String]) -> CatalogNameValue {
@@ -133,7 +136,7 @@ struct PersonTitleDisplayTests {
         let m = NameValueDisplay.display(for: mary, style: .natural, orders: orders)
         #expect(m.spoken == "Mary former surname Smith Jones")
         #expect(NameValueDisplay.display(for: james(nicks: []), style: .natural, orders: orders).spoken == nil)
-        let source = PersonTitleDisplay.titleSource(name: mary, entity: summary(name: mary).entity, orders: orders)
+        let source = PersonTitleDisplay.titleSource(summary(name: mary), orders: orders)
         #expect(source.text == "Mary (Smith) Jones")
         #expect(ConclusionListRow.accessibilityLabel(source, ref: "PER-7KD45").contains("former surname Smith"))
     }

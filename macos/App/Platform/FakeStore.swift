@@ -2146,7 +2146,10 @@ final class FakeStore: GenealogyStore, @unchecked Sendable {
             )
             return (subjectsByGraph[graphID] ?? []).compactMap { subject -> CatalogSubjectMembership? in
                 guard var membership = membershipBySubject[subject.id] else { return nil }
-                membership.name = summaries[membership.entity.id]?.name
+                // A seeded summary stands; a person's is otherwise the composed one.
+                if membership.summary == nil {
+                    membership.summary = summaries[membership.entity.id].map { .person($0) }
+                }
                 return membership
             }
         }
@@ -2201,7 +2204,12 @@ final class FakeStore: GenealogyStore, @unchecked Sendable {
             let field = nameField(memberIDs: Set(group.map(\.subjectID)), sources: [])
             var top: CatalogNameValue?
             if case let .name(name)? = field.values.first?.value { top = name }
-            var row = CatalogPersonSummary(entity: entity, name: top, nameValueCount: field.values.count)
+            var row = CatalogPersonSummary(
+                entity: entity,
+                name: top,
+                nameValueCount: field.values.count,
+                titleSource: Self.titleSource(named: top != nil, label: entity.label)
+            )
             row.listKey = CatalogListKey(
                 last: top == nil,
                 primary: Data((top?.form.lowercased() ?? "").utf8),
@@ -2210,6 +2218,13 @@ final class FakeStore: GenealogyStore, @unchecked Sendable {
             return row
         }
         return summaries.sorted { $0.listKey < $1.listKey }
+    }
+
+    /// The title choice for a fake person summary: name, else label, else ref. The engine owns the
+    /// rule (`core/conclusiontitle`); the fake keeps this copy until it composes like Go (S18-38).
+    private static func titleSource(named: Bool, label: String) -> CatalogTitleSource {
+        if named { return .name }
+        return label.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? .ref : .label
     }
 
     func listPersonClaims(projectDir: String, entityID: String) async throws -> CatalogPersonClaims {

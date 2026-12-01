@@ -137,4 +137,28 @@ struct EvidenceSubjectCardFooterTests {
         #expect(EvidenceSubjectCard.footerAccessibilityActionName(for: placed(cited: true, promoted: true))
             == L10n.EvidenceGraph.openHandleAccessibility(kind: .person, ref: "PER-7KD45"))
     }
+
+    @Test func membershipTitleReadsTheSummary() {
+        func titled(_ summary: CatalogConclusionSummary?, kind: String = "place") -> CatalogSubjectMembership {
+            CatalogSubjectMembership(
+                subjectID: "s1", claimID: "c1",
+                entity: CatalogCanonicalEntity(id: "e1", ref: "PLC-1", subjectTypeID: "t", label: "the old mill"),
+                kind: kind, summary: summary
+            )
+        }
+        func place(_ names: [String], _ source: CatalogTitleSource) -> CatalogConclusionSummary {
+            .place(CatalogPlaceSummary(
+                entity: CatalogCanonicalEntity(id: "e1", ref: "PLC-1", subjectTypeID: "t", label: "the old mill"),
+                names: names, titleSource: source
+            ))
+        }
+        #expect(EvidenceSubjectCard.membershipTitle(titled(place(["Leeds"], .name))) == .name("Leeds"))
+        let labelled = CatalogConclusionSummary.person(CatalogPersonSummary(
+            entity: CatalogCanonicalEntity(id: "e1", ref: "PER-1", subjectTypeID: "t", label: "Mother of James"),
+            name: nil, nameValueCount: 0, titleSource: .label
+        ))
+        #expect(EvidenceSubjectCard.membershipTitle(titled(labelled, kind: "person")) == .label("Mother of James"))
+        #expect(EvidenceSubjectCard.membershipTitle(titled(place([], .ref))) == nil)
+        #expect(EvidenceSubjectCard.membershipTitle(titled(nil)) == nil)
+    }
 }

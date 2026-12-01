@@ -310,7 +310,7 @@ enum EvidenceSubjectCard {
         orders: NameFormatOrders = NameFormatOrders()
     ) -> String {
         if let membership = placed.membership {
-            let target = membershipName(membership, orders: orders).map { "\($0), \(membership.entity.ref)" } ?? membership.entity.ref
+            let target = membershipTitle(membership, orders: orders).map { "\($0.text), \(membership.entity.ref)" } ?? membership.entity.ref
             return L10n.EvidenceGraph.openHandleAccessibility(kind: placed.kind, ref: target)
         }
         return L10n.EvidenceGraph.promoteAccessibility(
@@ -319,19 +319,17 @@ enum EvidenceSubjectCard {
         )
     }
 
-    /// The handle's auto-reconciled name for the membership row (S9-09), or nil when
-    /// it has none — the row then keeps its *Open … page* copy.
-    static func membershipName(_ membership: CatalogSubjectMembership) -> String? {
-        membershipName(membership, orders: NameFormatOrders())
-    }
-
-    static func membershipName(
+    /// The handle's title for the membership row, as its summary titles it: `.name` plain, `.label`
+    /// italic. Nil when the handle is titled by its ref or has no summary; the row then keeps its
+    /// *Open … page* copy.
+    static func membershipTitle(
         _ membership: CatalogSubjectMembership,
-        orders: NameFormatOrders
-    ) -> String? {
-        guard let name = membership.name else { return nil }
-        let text = NameValueDisplay.string(for: name, style: .natural, orders: orders)
-        return text.isEmpty ? nil : text
+        orders: NameFormatOrders = NameFormatOrders()
+    ) -> PVTitleSource? {
+        guard let summary = membership.summary else { return nil }
+        let title = ConclusionSummaryDisplay.titleSource(summary, orders: orders)
+        if case .ref = title { return nil }
+        return title
     }
 }
 

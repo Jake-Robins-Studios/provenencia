@@ -866,6 +866,21 @@ struct CatalogQueryRegistryTests {
         #expect(CatalogQueryKey.Kind.evidenceGraph.descriptor.invalidateOn.isEmpty)
     }
 
+    /// D-12: a graph's cards and Promote anchors title its member handles, so a write that touches
+    /// one of them revalidates the graph; a write that touches another handle does not.
+    @Test func evidenceGraphFollowsItsMemberHandles() {
+        let session = makeSession()
+        let key = CatalogQueryKey.evidenceGraph(project: session.projectKey, graphId: "g-1")
+        let member = CatalogSubjectMembership(
+            subjectID: "s1", claimID: "c1",
+            entity: CatalogCanonicalEntity(id: "e-member", ref: "PER-1", subjectTypeID: "t", label: ""),
+            kind: "person"
+        )
+        session.setQueryValue(key, value: EvidenceGraphRows(graphId: "g-1", memberships: [member]))
+        #expect(session.revalidatedKeys(for: CatalogWriteEffects(handles: ["e-member"])) == [key])
+        #expect(session.revalidatedKeys(for: CatalogWriteEffects(handles: ["e-other"])).isEmpty)
+    }
+
     /// Work under a Source moves its "Updated" revision. The write reports its
     /// activity, so the cached row is patched in place: no reload, no stale mark.
     @Test func applySourceWriteEffectsPatchesTheListRowWithoutReloading() async {

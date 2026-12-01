@@ -540,9 +540,9 @@ extension PVProvenanceSheetContent {
         if let event = owner.event {
             title = EventTitleDisplay.title(event, locale: locale, orders: orders)
         } else if let place = owner.place {
-            title = PlaceTitleDisplay.titleSource(place.titleParts).text
+            title = PlaceTitleDisplay.titleSource(place).text
         } else {
-            title = EventTitleDisplay.untitled(owner.entity).text
+            title = ConclusionSummaryDisplay.unsummarized(owner.entity).text
         }
         let identity = owner.place?.entity ?? owner.entity
         let ref = title == identity.ref ? nil : identity.ref

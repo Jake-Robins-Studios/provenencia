@@ -24,7 +24,7 @@ struct PVDeleteImpactCopyTests {
             report: PVDeleteImpactPreviewData.promotedSubject
         )
         #expect(promoted.message.contains("erased"))
-        #expect(promoted.message.contains(L10n.DeleteImpact.leavesHandle(handleRefs: "PER-7KD45")))
+        #expect(promoted.message.contains(L10n.DeleteImpact.leavesHandle(handles: "PER-7KD45")))
         #expect(PVDeleteImpactControls.showsDestructiveAction(PVDeleteImpactPreviewData.promotedSubject))
     }
 
@@ -439,11 +439,11 @@ struct PVDeleteImpactCascadeCopyTests {
         #expect(PVDeleteImpactCopy.cascadeLines(CatalogDeleteImpact(allowed: true, gate: .ok, groups: [], cascades: [two])) ==
             ["PER-A and REL-1 have no other records, so they are deleted."])
 
-        #expect(L10n.Unpromote.confirmMessageDeletes(kind: .person, ref: "PER-7KD45") ==
+        #expect(L10n.Unpromote.confirmMessageDeletes(kind: .person, handle: "PER-7KD45") ==
             "PER-7KD45 has no other records, so this person is deleted. The cards stay on the graph.")
-        #expect(L10n.Unpromote.confirmMessageDeletes(kind: .event, ref: "EVT-1") ==
+        #expect(L10n.Unpromote.confirmMessageDeletes(kind: .event, handle: "EVT-1") ==
             "EVT-1 has no other records, so this event is deleted. The cards stay on the graph.")
-        #expect(L10n.Unpromote.confirmMessageDeletes(kind: .place, ref: "PLC-1") ==
+        #expect(L10n.Unpromote.confirmMessageDeletes(kind: .place, handle: "PLC-1") ==
             "PLC-1 has no other records, so this place is deleted. The cards stay on the graph.")
     }
 }
@@ -459,5 +459,41 @@ struct PVConfirmCopyLabelTests {
         )
         #expect(copy.confirm == "Delete citation")
         #expect(copy.cancel == "Keep citation")
+    }
+
+    private func listed(
+        _ ref: String, _ summary: CatalogConclusionSummary?
+    ) -> CatalogDeleteImpactListed {
+        var row = PVDeleteImpactPreviewData.listed(ref: ref, title: ref)
+        row.summary = summary
+        return row
+    }
+
+    private func personSummary(
+        ref: String, name: String?, label: String = "", source: CatalogTitleSource
+    ) -> CatalogConclusionSummary {
+        .person(CatalogPersonSummary(
+            entity: CatalogCanonicalEntity(id: "e", ref: ref, subjectTypeID: "t", label: label),
+            name: name.map { CatalogNameValue(form: $0) },
+            nameValueCount: name == nil ? 0 : 1,
+            titleSource: source
+        ))
+    }
+
+    @Test func cascadeLinesTitleHandles() {
+        func lines(_ via: DeleteImpactCascadeVia, _ rows: [CatalogDeleteImpactListed]) -> [String] {
+            let group = CatalogDeleteImpactGroup(
+                via: via.wire, kind: "canonical_entity", total: rows.count, listed: rows
+            )
+            return PVDeleteImpactCopy.cascadeLines(CatalogDeleteImpact(allowed: true, gate: .ok, groups: [], cascades: [group]))
+        }
+        let named = listed("PER-7KD45", personSummary(ref: "PER-7KD45", name: "John Smith", source: .name))
+        #expect(lines(.deletesHandles, [named]) == ["John Smith (PER-7KD45) has no other records, so it is deleted."])
+        #expect(lines(.leavesHandle, [named]) == [L10n.DeleteImpact.leavesHandle(handles: "John Smith (PER-7KD45)")])
+        let labelled = listed("PER-8", personSummary(ref: "PER-8", name: nil, label: "Mother of James", source: .label))
+        #expect(lines(.deletesHandles, [labelled]) == ["Mother of James (PER-8) has no other records, so it is deleted."])
+        let refOnly = listed("PER-9", personSummary(ref: "PER-9", name: nil, source: .ref))
+        #expect(lines(.deletesHandles, [refOnly]) == ["PER-9 has no other records, so it is deleted."])
+        #expect(lines(.deletesHandles, [listed("PER-10", nil)]) == ["PER-10 has no other records, so it is deleted."])
     }
 }

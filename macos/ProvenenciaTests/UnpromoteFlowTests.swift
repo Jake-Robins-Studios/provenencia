@@ -357,4 +357,31 @@ struct UnpromoteFlowTests {
         #expect(await retry.value)
         #expect(flow.pending == nil)
     }
+
+    @Test func messageTitlesTheDeletedHandle() {
+        func item(_ summary: CatalogConclusionSummary?, ref: String = "PER-7KD45") -> UnpromoteConfirmItem {
+            var row = CatalogDeleteImpactListed(
+                id: "e1", ref: ref, title: ref, location: WorkspaceLocation(section: .persons, entityId: "e1")
+            )
+            row.summary = summary
+            var item = UnpromoteConfirmItem(id: "s1", name: "J. Weber", kind: .person, handleID: "e1", connections: .listed([]))
+            item.deletedHandles = CatalogDeleteImpactGroup(
+                via: DeleteImpactCascadeVia.deletesHandles.wire, kind: "canonical_entity", total: 1, listed: [row]
+            )
+            return item
+        }
+        func person(name: String?, label: String = "", source: CatalogTitleSource) -> CatalogConclusionSummary {
+            .person(CatalogPersonSummary(
+                entity: CatalogCanonicalEntity(id: "e1", ref: "PER-7KD45", subjectTypeID: "t", label: label),
+                name: name.map { CatalogNameValue(form: $0) }, nameValueCount: name == nil ? 0 : 1, titleSource: source
+            ))
+        }
+        #expect(item(person(name: "John Smith", source: .name)).message
+            == L10n.Unpromote.confirmMessageDeletes(kind: .person, handle: "John Smith (PER-7KD45)"))
+        #expect(item(person(name: nil, label: "Mother of James", source: .label)).message
+            == L10n.Unpromote.confirmMessageDeletes(kind: .person, handle: "Mother of James (PER-7KD45)"))
+        #expect(item(person(name: nil, source: .ref)).message
+            == L10n.Unpromote.confirmMessageDeletes(kind: .person, handle: "PER-7KD45"))
+        #expect(item(nil).message == L10n.Unpromote.confirmMessageDeletes(kind: .person, handle: "PER-7KD45"))
+    }
 }
