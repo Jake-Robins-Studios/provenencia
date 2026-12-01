@@ -457,7 +457,7 @@ struct WorkspaceSessionTests {
             Task {
                 _ = session.ensureQuery(key) {
                     counter.increment()
-                    await gate.waitForOpen()
+                    await gate.wait()
                     return ["shared"]
                 }
             }
@@ -555,7 +555,7 @@ struct WorkspaceSessionTests {
         session.invalidate(key)
         _ = session.ensureQuery(key) {
             counter.increment()
-            await gate.waitForOpen()
+            await gate.wait()
             return ["second"]
         }
 
@@ -1867,7 +1867,7 @@ struct WorkspaceSessionTests {
         let key = CatalogQueryKey.sourcesList(project: session.projectKey)
         let olderGate = Gate()
         let handle = session.ensureQuery(key) {
-            await olderGate.waitForOpen()
+            await olderGate.wait()
             return ["old"]
         }
         session.invalidate(key)
@@ -1899,7 +1899,7 @@ struct WorkspaceSessionTests {
             description: ""
         )
         let handle = session.ensureQuery(key) {
-            await gate.waitForOpen()
+            await gate.wait()
             return [stale]
         }
         session.setQueryValue(key, value: [patched])
@@ -1924,7 +1924,7 @@ struct WorkspaceSessionTests {
         let key = CatalogQueryKey.sourcesList(project: session.projectKey)
         let gate = Gate()
         let handle = session.ensureQuery(key) {
-            await gate.waitForOpen()
+            await gate.wait()
             return [CatalogSource]()
         }
         session.setQueryValue(
@@ -2738,30 +2738,4 @@ struct ProvenanceSheetSessionTests {
 @MainActor
 private final class Flag {
     var isSet = false
-}
-
-/// One-shot gate so concurrent loaders block until tests observe stale data.
-@MainActor
-private final class Gate {
-    private var continuations: [CheckedContinuation<Void, Never>] = []
-    private var isOpen = false
-
-    func waitForOpen() async {
-        if isOpen { return }
-        await withCheckedContinuation { continuation in
-            if isOpen {
-                continuation.resume()
-            } else {
-                continuations.append(continuation)
-            }
-        }
-    }
-
-    func open() {
-        isOpen = true
-        for continuation in continuations {
-            continuation.resume()
-        }
-        continuations.removeAll()
-    }
 }

@@ -5,24 +5,6 @@ import Testing
 
 @MainActor
 struct LatestCallTests {
-    /// A gate a test opens to let a call's work finish.
-    @MainActor
-    private final class Gate {
-        private var continuation: CheckedContinuation<Void, Never>?
-        private var opened = false
-
-        func wait() async {
-            if opened { return }
-            await withCheckedContinuation { continuation = $0 }
-        }
-
-        func open() {
-            opened = true
-            continuation?.resume()
-            continuation = nil
-        }
-    }
-
     @MainActor
     private final class Applied {
         var values: [Int] = []
