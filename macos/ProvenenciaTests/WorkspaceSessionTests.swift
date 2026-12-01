@@ -1120,6 +1120,44 @@ struct WorkspaceSessionTests {
         #expect(hidden.value?.map(\.id) == ["p1", "p2"])
     }
 
+    /// S18-07: a patch on a list whose reload failed changes its rows and keeps the failure and the
+    /// owed reload; the next visit reloads it.
+    @Test func aPatchKeepsAFailedReloadOwed() async throws {
+        struct Boom: Error {}
+        let store = FakeStore()
+        seedStore(store)
+        store.seededPersonSummaries = [keyedPerson("p1", 1), keyedPerson("p2", 2)]
+        let session = makeSession(store: store)
+        let people = CatalogQueryKey.personsList(project: session.projectKey)
+        session.apply(location: .sectionRoot(.persons))
+        let handle: QueryHandle<CatalogListRows<CatalogPersonSummary>> = try #require(session.queryHandle(people))
+        await waitForQuery(handle)
+        store.listPersonSummariesError = Boom()
+        session.apply(CatalogWriteEffects(lists: [.propertyVocabulary]))
+        await session.settleWrites()
+        #expect(handle.status == .error)
+        #expect(handle.isStale)
+
+        let revision = handle.revision
+        let at = "2026-12-01T00:00:00Z"
+        session.apply(CatalogWriteEffects(handleScopes: ["p1"], activity: CatalogActivity(revision: 99, at: at)))
+        await session.settleWrites()
+        #expect(handle.revision > revision)
+        #expect(handle.value?.first?.updated == CatalogActivity(revision: 99, at: at))
+        #expect(handle.status == .error)
+        #expect(handle.failure is Boom)
+        #expect(handle.isStale)
+
+        store.listPersonSummariesError = nil
+        let reads = store.listPersonSummariesEntityIDs.count
+        let _: QueryHandle<CatalogListRows<CatalogPersonSummary>> = session.query(people)
+        await waitForQuery(handle)
+        #expect(store.listPersonSummariesEntityIDs.count == reads + 1)
+        #expect(handle.status == .ready)
+        #expect(handle.failure == nil)
+        #expect(!handle.isStale)
+    }
+
     /// AC-1.7: a label edit reloads a visible list whole and marks a hidden one stale; neither
     /// makes a partial read.
     @Test func labelEditReloadsOrStalesListsWithNoPartialRead() async throws {
