@@ -49,6 +49,7 @@ Use this folder when something useful pops up mid-work and would otherwise get l
 
 ### Properties, vocabulary, Sources
 
+- [`metadata-board-redesign.md`](metadata-board-redesign.md) — redesigning the board: why it keeps hitting focus, height and keyboard bugs (the saved rows' `List`, four ways to enter a value; from closed S15-51), and S15-73's parked field help and Return scope
 - [`source-page-followups.md`](source-page-followups.md) — missing-Source errors outside the page context, delete after a delete elsewhere, the fake's blank Source for a missing id, the sheets' unannounced date line, the Copy sheet's board stops
 - [`source-type-packages.md`](source-type-packages.md) — citation styles as installable packages of types, fields and formats; raised in Spike 15, which seeds the *Evidence Explained*-style set as the product default
 - [`citation-formats-apart-from-types.md`](citation-formats-apart-from-types.md) — formats as their own vocabulary: shared formats, a type's default, a Source's own choice (Spike 15 slice 12, descoped 2026-11-26)
