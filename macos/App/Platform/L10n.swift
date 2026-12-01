@@ -6277,6 +6277,48 @@ enum L10n {
 
         // MARK: Source page (S2-18)
 
+        static let unsavedTitle = LocalizedStringResource(
+            "sources.unsaved.title",
+            defaultValue: "the edit to the title",
+            comment: "Names the unsaved title edit of a Source page, mid-sentence, in the Discard changes confirm"
+        )
+
+        static let unsavedType = LocalizedStringResource(
+            "sources.unsaved.type",
+            defaultValue: "the edit to the type",
+            comment: "Names the unsaved type edit of a Source page, mid-sentence, in the Discard changes confirm"
+        )
+
+        static let unsavedDescription = LocalizedStringResource(
+            "sources.unsaved.description",
+            defaultValue: "the edit to the description",
+            comment: "Names the unsaved description edit of a Source page, mid-sentence, in the Discard changes confirm"
+        )
+
+        static let unsavedNote = LocalizedStringResource(
+            "sources.unsaved.note",
+            defaultValue: "the edit to a note",
+            comment: "Names the unsaved edit of a note on a Source page, mid-sentence, in the Discard changes confirm"
+        )
+
+        static let unsavedNewNote = LocalizedStringResource(
+            "sources.unsaved.newNote",
+            defaultValue: "the new note",
+            comment: "Names the unsaved new-note text of a Source page, mid-sentence, in the Discard changes confirm"
+        )
+
+        static let unsavedCredibility = LocalizedStringResource(
+            "sources.unsaved.credibility",
+            defaultValue: "the changes to the credibility assessment",
+            comment: "Names the unsaved credibility assessment of a Source page, mid-sentence, in the Discard changes confirm"
+        )
+
+        static let unsavedMetadata = LocalizedStringResource(
+            "sources.unsaved.metadata",
+            defaultValue: "the changes to the metadata",
+            comment: "Names the unsaved metadata board changes of a Source page, mid-sentence, in the Discard changes confirm"
+        )
+
         static let pageTitleRequired = LocalizedStringResource(
             "sources.page.titleRequired",
             defaultValue: "A source needs a title.",
@@ -7672,6 +7714,12 @@ enum L10n {
             "sources.page.noteBodyRequired",
             defaultValue: "A note needs some text.",
             comment: "Validation when saving an empty Source note body"
+        )
+
+        static let noteEditRefused = LocalizedStringResource(
+            "sources.page.noteEditRefused",
+            defaultValue: "Save or cancel the open note edit first.",
+            comment: "Announced when Edit on a note is refused because another note's edit is open with unsaved text or saving"
         )
 
         static let deleteNote = LocalizedStringResource(

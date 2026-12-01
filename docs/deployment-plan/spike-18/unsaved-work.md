@@ -89,7 +89,7 @@ Each Source page write already returns the row it wrote (`addSourceNote` returns
 | The credibility assessment | The same | A declared credibility patch; no reload |
 | An Artifact added, edited or deleted | Hand patch, then `setWorkspace` writes the copy back into the cache | A declared Artifact patch; the effects' `source_holdings` read still reloads what it names |
 
-`SourcePageContext.workspace` becomes a read of the `sourceWorkspace` handle. `setWorkspace`, `appliedWorkspace` and `.mutatedSourceWorkspace` go once nothing uses them. This is rule 5 of the cache contract in [`macos-client-patterns.md`](../../macos-client-patterns.md): views observe handles, and models keep form and interaction state only.
+`SourcePageContext.workspace` becomes a read of the `sourceWorkspace` handle. `setWorkspace` and `.mutatedSourceWorkspace` go once nothing uses them. This is rule 5 of the cache contract in [`macos-client-patterns.md`](../../macos-client-patterns.md): views observe handles, and models keep form and interaction state only.
 
 Two fixes ride with it, because more patches make them matter more:
 

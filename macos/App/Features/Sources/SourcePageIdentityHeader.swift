@@ -5,10 +5,7 @@ import SwiftUI
 /// view renders nothing until the workspace is there.
 struct SourcePageIdentityHeader: View {
     @Bindable var model: SourcePageModel
-    /// Local draft so title keystrokes don't invalidate the whole Source page
-    /// observation graph on every character.
-    @State private var titleDraft = ""
-    private enum MetaField: Hashable { case combo, edit, dateEdit, dateAdd }
+    private enum MetaField: Hashable { case title, combo, edit, dateEdit, dateAdd }
     @FocusState private var metaFocused: MetaField?
 
     var body: some View {
@@ -79,29 +76,21 @@ struct SourcePageIdentityHeader: View {
     private var titleCluster: some View {
         VStack(alignment: .leading, spacing: PVSpacing.space4) {
             PVInlineEdit(
-                isEditing: model.identity.editingTitle,
-                isSaving: model.identity.isSaving,
-                error: model.identity.titleError,
+                isEditing: model.identity.titleDraft.isOpen,
+                isSaving: model.identity.titleDraft.isSaving,
+                error: model.identity.titleDraft.error,
                 saveLabel: L10n.Sources.saveAction,
                 cancelLabel: L10n.Sources.cancelEdit,
                 editLabel: L10n.Sources.editTitle,
-                saveDisabled: titleDraft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+                saveDisabled: (model.identity.titleDraft.current ?? "")
+                    .trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
                 expandsContent: false,
                 axis: .horizontal,
                 restingAlignment: .firstLineCenter,
                 accessibilityIdentifierPrefix: "sources.page.title",
-                onEdit: {
-                    titleDraft = model.identity.title
-                    model.identity.beginEditTitle()
-                },
-                onSave: {
-                    model.identity.titleDraft = titleDraft
-                    Task { await model.identity.saveTitle() }
-                },
-                onCancel: {
-                    model.identity.cancelEditTitle()
-                    titleDraft = ""
-                }
+                onEdit: { model.identity.beginEditTitle() },
+                onSave: { Task { await model.identity.saveTitle() } },
+                onCancel: { model.identity.cancelEditTitle() }
             ) {
                 // Transparent chrome matching `PVTextArea` display so edit
                 // mode does not shift the glyphs.
@@ -119,24 +108,21 @@ struct SourcePageIdentityHeader: View {
                     .accessibilityIdentifier("sources.page.title")
             } editor: {
                 PVTextArea(
-                    text: $titleDraft,
+                    text: model.identity.titleDraft.binding(else: ""),
                     lineLimit: 1...4,
                     prompt: L10n.Sources.formTitle,
                     typography: .display,
-                    isInvalid: model.identity.titleError != nil,
-                    activateOnAppear: true
+                    isInvalid: model.identity.titleDraft.error != nil,
+                    activateOnAppear: true,
+                    focus: PVFieldFocus($metaFocused, equals: .title)
                 )
                 .accessibilityIdentifier("sources.page.title")
-                .onChange(of: titleDraft) { _, _ in
-                    if model.identity.titleError != nil {
-                        model.identity.titleError = nil
-                    }
-                }
-                .onSubmit {
-                    model.identity.titleDraft = titleDraft
-                    Task { await model.identity.saveTitle() }
-                }
-                .disabled(model.identity.isSaving)
+                .pvShowsOnRequest(
+                    model.identity.titleDraft.showRequest,
+                    focus: PVFieldFocus($metaFocused, equals: .title)
+                )
+                .onSubmit { Task { await model.identity.saveTitle() } }
+                .disabled(model.identity.titleDraft.isSaving)
                 .frame(minWidth: 240, maxWidth: 720, alignment: .leading)
             }
 
@@ -173,7 +159,7 @@ struct SourcePageIdentityHeader: View {
         }
         // The pencils are inserted by the commit that closes an editor or dialog, so the
         // hand-back goes through the app's focus claim.
-        .onChange(of: model.identity.editingType) { was, now in
+        .onChange(of: model.identity.typeDraft.isOpen) { was, now in
             if was, !now { FocusClaim.claim($metaFocused, .edit) }
         }
         .onChange(of: model.identity.dateForm != nil) { was, now in
@@ -269,11 +255,11 @@ struct SourcePageIdentityHeader: View {
             Text(verbatim: "·")
                 .foregroundStyle(PVColor.borderDefault)
 
-            if model.identity.editingType {
+            if model.identity.typeDraft.isOpen {
                 VStack(alignment: .leading, spacing: PVSpacing.space2) {
                     HStack(spacing: PVSpacing.space3) {
                         PVComboBox(
-                            selection: $model.identity.typeDraftID,
+                            selection: model.identity.typeDraft.binding(else: ""),
                             options: model.identity.typeComboOptions,
                             placeholder: L10n.Sources.typePlaceholder,
                             emptyLabel: L10n.Sources.typeNoMatch,
@@ -288,21 +274,25 @@ struct SourcePageIdentityHeader: View {
                             )
                         }
                         .frame(width: 210)
-                        .disabled(model.identity.isSaving)
+                        .disabled(model.identity.typeDraft.isSaving)
                         .onAppear { FocusClaim.claim($metaFocused, .combo) }
-                        .onChange(of: model.identity.typeDraftID) { _, newValue in
-                            guard !newValue.isEmpty, newValue != model.identity.sourceTypeID else { return }
+                        .pvShowsOnRequest(
+                            model.identity.typeDraft.showRequest,
+                            focus: PVFieldFocus($metaFocused, equals: .combo)
+                        )
+                        .onChange(of: model.identity.typeDraft.value) { _, newValue in
+                            guard let newValue, !newValue.isEmpty, newValue != model.identity.sourceTypeID else { return }
                             Task { await model.identity.saveType() }
                         }
 
                         PVIconButton(.dismiss, label: L10n.Sources.cancelEdit, size: .sm) {
                             model.identity.cancelEditType()
                         }
-                        .disabled(model.identity.isSaving)
+                        .disabled(model.identity.typeDraft.isSaving)
                         .accessibilityIdentifier("sources.page.type.cancel")
                     }
 
-                    if let typeError = model.identity.typeError {
+                    if let typeError = model.identity.typeDraft.error {
                         PVErrorText(typeError, size: .caption)
                     }
                 }

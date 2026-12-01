@@ -40,5 +40,6 @@ struct SourcePageMetadataView: View {
                 addFieldFocus: PVFieldFocus($addFieldFocused, equals: true)
             )
         }
+        .pvShowsOnRequest(model.metadataShowRequest)
     }
 }

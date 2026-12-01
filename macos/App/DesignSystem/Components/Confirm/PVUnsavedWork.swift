@@ -85,21 +85,21 @@ extension EnvironmentValues {
     }
 }
 
-/// Adds one entry while the view is on screen and removes its own id when it goes.
+/// Adds its entries, in order, while the view is on screen and removes its own ids when it goes.
 private struct PVUnsavedWorkInstall: ViewModifier {
-    let kind: PVUnsavedEntry.Kind
+    let kinds: [PVUnsavedEntry.Kind]
     @Environment(\.pvUnsavedWork) private var work
-    @State private var entryID: PVUnsavedEntry.ID?
+    @State private var entryIDs: [PVUnsavedEntry.ID] = []
 
     func body(content: Content) -> some View {
         content
             .onAppear {
-                guard entryID == nil else { return }
-                entryID = work?.add(kind)
+                guard entryIDs.isEmpty else { return }
+                entryIDs = kinds.compactMap { work?.add($0) }
             }
             .onDisappear {
-                if let entryID { work?.remove(entryID) }
-                entryID = nil
+                for id in entryIDs { work?.remove(id) }
+                entryIDs = []
             }
     }
 }
@@ -110,6 +110,12 @@ extension View {
     /// unsaved work; the closures it carries are read live, so build them from a model that
     /// holds the draft.
     func pvUnsavedWork(_ kind: PVUnsavedEntry.Kind) -> some View {
-        modifier(PVUnsavedWorkInstall(kind: kind))
+        pvUnsavedWork([kind])
+    }
+
+    /// Puts every kind of `kinds` on the list, in order, from one install: a page that holds
+    /// several drafts adds them all here, once, and each is removed when the view goes.
+    func pvUnsavedWork(_ kinds: [PVUnsavedEntry.Kind]) -> some View {
+        modifier(PVUnsavedWorkInstall(kinds: kinds))
     }
 }

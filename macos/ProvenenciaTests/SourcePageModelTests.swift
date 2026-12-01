@@ -67,7 +67,7 @@ struct SourcePageModelTests {
         await model.warmFromSession()
         #expect(model.workspace?.source.ref == "SRC-AAAAA")
         #expect(model.identity.title == "Family album")
-        #expect(model.credibility.savedKey == "standard")
+        #expect(model.credibility.selectedKey == "standard")
         #expect(model.workspace?.credibility == nil)
         #expect(model.credibility.grades.count == 3)
     }
@@ -88,9 +88,9 @@ struct SourcePageModelTests {
         let model = makeModel(store: store)
         await model.warmFromSession()
         model.identity.beginEditTitle()
-        model.identity.titleDraft = "Revised title"
+        model.identity.titleDraft.current = "Revised title"
         await model.identity.saveTitle()
-        #expect(model.identity.editingTitle == false)
+        #expect(model.identity.titleDraft.isOpen == false)
         #expect(model.identity.title == "Revised title")
         #expect(model.workspace?.source.title == "Revised title")
         #expect(store.sourcesByProject[projectDir]?.first?.title == "Revised title")
@@ -113,7 +113,7 @@ struct SourcePageModelTests {
         let loadsBefore = store.listSubjectsGraphIDs.count
 
         model.identity.beginEditTitle()
-        model.identity.titleDraft = "Revised title"
+        model.identity.titleDraft.current = "Revised title"
         await model.identity.saveTitle()
         await session.settleWrites()
 
@@ -132,9 +132,9 @@ struct SourcePageModelTests {
         let model = makeModel(store: store)
         await model.warmFromSession()
         model.identity.beginEditType()
-        model.identity.typeDraftID = "t2"
+        model.identity.typeDraft.current = "t2"
         await model.identity.saveType()
-        #expect(model.identity.editingType == false)
+        #expect(model.identity.typeDraft.isOpen == false)
         #expect(model.identity.sourceTypeID == "t2")
         #expect(model.identity.typeLabel == "Census")
         #expect(store.sourcesByProject[projectDir]?.first?.sourceTypeID == "t2")
@@ -163,7 +163,7 @@ struct SourcePageModelTests {
         ]
 
         model.identity.beginEditType()
-        model.identity.typeDraftID = "t2"
+        model.identity.typeDraft.current = "t2"
         await model.identity.saveType()
         await session.settleWrites()
 
@@ -187,10 +187,10 @@ struct SourcePageModelTests {
         let model = makeModel(store: store)
         await model.warmFromSession()
         model.identity.beginEditType()
-        model.identity.typeDraftID = "t-other"
+        model.identity.typeDraft.current = "t-other"
         model.identity.cancelEditType()
-        #expect(model.identity.editingType == false)
-        #expect(model.identity.typeDraftID == "t1")
+        #expect(model.identity.typeDraft.isOpen == false)
+        #expect(model.identity.typeDraft.current == "t1")
         #expect(model.identity.sourceTypeID == "t1")
     }
 
@@ -199,9 +199,9 @@ struct SourcePageModelTests {
         let model = makeModel(store: store)
         await model.warmFromSession()
         model.identity.beginEditDescription()
-        model.identity.descriptionDraft = "Revised notes"
+        model.identity.descriptionDraft.current = "Revised notes"
         await model.identity.saveDescription()
-        #expect(model.identity.editingDescription == false)
+        #expect(model.identity.descriptionDraft.isOpen == false)
         #expect(model.identity.description == "Revised notes")
         #expect(store.sourcesByProject[projectDir]?.first?.description == "Revised notes")
     }
@@ -211,9 +211,9 @@ struct SourcePageModelTests {
         let model = makeModel(store: store)
         await model.warmFromSession()
         model.identity.beginEditDescription()
-        model.identity.descriptionDraft = "Should not stick"
+        model.identity.descriptionDraft.current = "Should not stick"
         model.identity.cancelEditDescription()
-        #expect(model.identity.editingDescription == false)
+        #expect(model.identity.descriptionDraft.isOpen == false)
         #expect(model.identity.description == "Held by Mary")
         #expect(store.sourcesByProject[projectDir]?.first?.description == "Held by Mary")
     }
@@ -226,10 +226,10 @@ struct SourcePageModelTests {
         let model = makeModel(store: store)
         await model.warmFromSession()
         model.identity.beginEditTitle()
-        model.identity.titleDraft = "Nope"
+        model.identity.titleDraft.current = "Nope"
         await model.identity.saveTitle()
-        #expect(model.identity.titleError != nil)
-        #expect(model.identity.editingTitle == true)
+        #expect(model.identity.titleDraft.error != nil)
+        #expect(model.identity.titleDraft.isOpen == true)
         #expect(model.identity.title == "Family album")
     }
 
@@ -285,21 +285,21 @@ struct SourcePageModelTests {
         )
         let model = makeModel(store: store)
         await model.warmFromSession()
-        model.notes.draft = "Will fail"
+        model.notes.composer.current = "Will fail"
         await model.notes.add()
         #expect(model.pageError != nil)
         #expect(model.notes.items.isEmpty)
-        #expect(model.notes.draft == "Will fail")
+        #expect(model.notes.composer.current == "Will fail")
     }
 
     @Test func emptyTitleDraftSetsValidationError() async {
         let model = makeModel(store: makeStore())
         await model.warmFromSession()
         model.identity.beginEditTitle()
-        model.identity.titleDraft = "   "
+        model.identity.titleDraft.current = "   "
         await model.identity.saveTitle()
-        #expect(model.identity.titleError != nil)
-        #expect(model.identity.editingTitle == true)
+        #expect(model.identity.titleDraft.error != nil)
+        #expect(model.identity.titleDraft.isOpen == true)
         #expect(model.workspace?.source.title == "Family album")
     }
 
@@ -308,13 +308,13 @@ struct SourcePageModelTests {
         let model = makeModel(store: store)
         await model.warmFromSession()
         model.credibility.selectDraft(key: "high_trust")
-        #expect(model.credibility.isDirty)
+        #expect(model.credibility.draft.isDirty)
         #expect(model.workspace?.credibility == nil)
         #expect(store.credibilityBySource[sourceID] == nil)
         await model.credibility.save()
         #expect(model.workspace?.credibility?.gradeKey == "high_trust")
         #expect(store.credibilityBySource[sourceID]?.gradeKey == "high_trust")
-        #expect(!model.credibility.isDirty)
+        #expect(!model.credibility.draft.isDirty)
     }
 
     @Test func standardWithEmptyArgumentDoesNotWriteRow() async {
@@ -341,12 +341,12 @@ struct SourcePageModelTests {
         await model.warmFromSession()
         #expect(model.credibility.hasSavedAssessment)
         model.credibility.selectDraft(key: "low_trust")
-        model.credibility.argumentDraft = "changed"
-        #expect(model.credibility.isDirty)
+        model.credibility.argument = "changed"
+        #expect(model.credibility.draft.isDirty)
         model.credibility.cancel()
-        #expect(model.credibility.draftKey == "high_trust")
-        #expect(model.credibility.argumentDraft == "Film")
-        #expect(!model.credibility.isDirty)
+        #expect(model.credibility.selectedKey == "high_trust")
+        #expect(model.credibility.argument == "Film")
+        #expect(!model.credibility.draft.isDirty)
     }
 
     @Test func saveCredibilityKeepsLineBreaks() async {
@@ -355,26 +355,28 @@ struct SourcePageModelTests {
         await model.warmFromSession()
         let twoLines = "Census taker was a neighbour.\nAges rounded to 5."
         model.credibility.selectDraft(key: "high_trust")
-        model.credibility.argumentDraft = twoLines + "\n"
+        model.credibility.argument = twoLines + "\n"
         await model.credibility.save()
         #expect(store.credibilityBySource[sourceID]?.argument == twoLines)
         #expect(model.credibility.hasSavedAssessment)
-        #expect(!model.credibility.isDirty)
-        #expect(!model.credibility.isDirty(argument: twoLines + "\n"))
-        #expect(model.credibility.isDirty(argument: "Census taker was a neighbour.\n\nAges rounded to 5."))
-        model.credibility.argumentDraft = "x"
+        #expect(!model.credibility.draft.isDirty)
+        model.credibility.argument = twoLines + "\n"
+        #expect(!model.credibility.draft.isDirty)
+        model.credibility.argument = "Census taker was a neighbour.\n\nAges rounded to 5."
+        #expect(model.credibility.draft.isDirty)
+        model.credibility.argument = "x"
         model.credibility.cancel()
-        #expect(model.credibility.argumentDraft == twoLines)
+        #expect(model.credibility.argument == twoLines)
     }
 
     @Test func notesCRUD() async throws {
         let store = makeStore()
         let model = makeModel(store: store)
         await model.warmFromSession()
-        model.notes.draft = "First look"
+        model.notes.composer.current = "First look"
         await model.notes.add()
         #expect(model.notes.items.count == 1)
-        #expect(model.notes.draft.isEmpty)
+        #expect(model.notes.composer.current == "")
 
         let noteID = try #require(model.notes.items.first?.id)
         #expect(model.notes.items.first?.authorDisplayName == "Jake Robins")
@@ -382,8 +384,8 @@ struct SourcePageModelTests {
 
         model.notes.beginEdit(id: noteID)
         #expect(model.notes.editingNoteID == noteID)
-        #expect(model.notes.bodyDraft == "First look")
-        model.notes.bodyDraft = "Updated look"
+        #expect(model.notes.editBody == "First look")
+        model.notes.editBody = "Updated look"
         await model.notes.saveEdit()
         #expect(model.notes.editingNoteID == nil)
         #expect(model.notes.items.first?.body == "Updated look")
@@ -397,12 +399,12 @@ struct SourcePageModelTests {
         let store = makeStore()
         let model = makeModel(store: store)
         await model.warmFromSession()
-        model.notes.draft = "Original"
+        model.notes.composer.current = "Original"
         await model.notes.add()
         let noteID = try #require(model.notes.items.first?.id)
 
         model.notes.beginEdit(id: noteID)
-        model.notes.bodyDraft = "Changed"
+        model.notes.editBody = "Changed"
         model.notes.cancelEdit()
         #expect(model.notes.editingNoteID == nil)
         #expect(model.notes.items.first?.body == "Original")
@@ -412,14 +414,14 @@ struct SourcePageModelTests {
         let store = makeStore()
         let model = makeModel(store: store)
         await model.warmFromSession()
-        model.notes.draft = "Keep me"
+        model.notes.composer.current = "Keep me"
         await model.notes.add()
         let noteID = try #require(model.notes.items.first?.id)
 
         model.notes.beginEdit(id: noteID)
-        model.notes.bodyDraft = "   "
+        model.notes.editBody = "   "
         await model.notes.saveEdit()
-        #expect(model.notes.bodyError != nil)
+        #expect(model.notes.edit.error != nil)
         #expect(model.notes.editingNoteID == noteID)
         #expect(model.notes.items.first?.body == "Keep me")
     }
@@ -1857,8 +1859,8 @@ struct SourcePageModelTests {
         let model = makeModel(store: store, session: session)
         await model.warmFromSession()
         model.identity.beginEditTitle()
-        model.identity.titleDraft = "Unsaved title"
-        model.notes.draft = "Scratch note"
+        model.identity.titleDraft.current = "Unsaved title"
+        model.notes.composer.current = "Scratch note"
         session.apply(location: .sourcePage(sourceId: sourceID))
         await session.settleWrites()
         await model.askDeleteArtifact(id: "a2")
@@ -1866,9 +1868,9 @@ struct SourcePageModelTests {
         #expect(!left)
         #expect(store.deleteArtifactCalls == 1)
         await followWorkspace(model, session)
-        #expect(model.identity.editingTitle)
-        #expect(model.identity.titleDraft == "Unsaved title")
-        #expect(model.notes.draft == "Scratch note")
+        #expect(model.identity.titleDraft.isOpen)
+        #expect(model.identity.titleDraft.current == "Unsaved title")
+        #expect(model.notes.composer.current == "Scratch note")
         #expect(model.artifacts.items.map(\.id) == ["a1"])
     }
 
@@ -1876,7 +1878,7 @@ struct SourcePageModelTests {
         let store = makeStore()
         let model = makeModel(store: store)
         await model.warmFromSession()
-        model.notes.draft = "First look"
+        model.notes.composer.current = "First look"
         await model.notes.add()
         let noteID = try #require(model.notes.items.first?.id)
         model.notes.askDelete(id: noteID)
@@ -3048,7 +3050,7 @@ struct SourcePageModelTests {
         #expect(model.identity.dateFlag == .required)
         store.dateRequirementBySource[sourceID] = nil
         model.identity.beginEditType()
-        model.identity.typeDraftID = "t2"
+        model.identity.typeDraft.current = "t2"
         await model.identity.saveType()
         await followWorkspace(model, session)
         #expect(model.identity.dateFlag == nil)
@@ -3135,14 +3137,14 @@ struct SourcePageModelTests {
         // A flip leaves a description edit alone, through the session's patched handle.
         store.setSourcePublicError = nil
         model.identity.beginEditDescription()
-        model.identity.descriptionDraft = "Unsaved words"
+        model.identity.descriptionDraft.current = "Unsaved words"
         await model.identity.setPrivate(true)
         let handle: QueryHandle<CatalogSourceWorkspace> = try #require(
             session.queryHandle(.sourceWorkspace(project: session.projectKey, sourceId: sourceID))
         )
         model.sync(from: handle)
-        #expect(model.identity.editingDescription)
-        #expect(model.identity.descriptionDraft == "Unsaved words")
+        #expect(model.identity.descriptionDraft.isOpen)
+        #expect(model.identity.descriptionDraft.current == "Unsaved words")
         #expect(model.source?.isPublic == false)
     }
 
@@ -3161,10 +3163,10 @@ struct SourcePageModelTests {
         await other.warmFromSession()
         store.updateSourceError = FakeStore.sourceNotFound
         other.identity.beginEditDescription()
-        other.identity.descriptionDraft = "New"
+        other.identity.descriptionDraft.current = "New"
         await other.identity.saveDescription()
         #expect(other.gone == notice)
-        #expect(other.identity.descriptionError == nil)
+        #expect(other.identity.descriptionDraft.error == nil)
 
         let covered = makeStore(source: CatalogSource(
             id: sourceID, ref: "SRC-AAAAA", sourceTypeID: "t1", title: "Family album",
@@ -3292,7 +3294,7 @@ struct SourcePageModelTests {
         model.sync(from: handle)
         #expect(model.metadata.editingFieldID == b.id)
 
-        model.notes.draft = "A note"
+        model.notes.composer.current = "A note"
         await model.notes.add()
         await session.settleWrites()
         model.sync(from: handle)
@@ -3355,5 +3357,258 @@ struct SourcePageModelTests {
         #expect(call.owner == MetadataOwner(level: .artifact, id: "a-new"))
         #expect(call.parents.isEmpty)
         #expect(call.metadata == sheet.host.draft)
+    }
+}
+
+/// What a leave check runs, counted.
+@MainActor
+private final class LeaveSteps {
+    var ran = 0
+}
+
+// MARK: Inline drafts (S18-02)
+
+extension SourcePageModelTests {
+    private func pageSession(_ store: FakeStore) -> WorkspaceSession {
+        let session = WorkspaceSession(projectKey: ProjectKey(projectDir: projectDir), store: store)
+        session.apply(location: WorkspaceLocation.sourcePage(sourceId: sourceID))
+        return session
+    }
+
+    /// T-3 (AC-1.1): audit H5. A title save that reloads the page leaves the description editor open.
+    @Test func titleSaveKeepsAnOpenDescriptionEdit() async {
+        let store = makeStore()
+        let session = pageSession(store)
+        let model = makeModel(store: store, session: session)
+        await model.warmFromSession()
+        model.identity.beginEditDescription()
+        model.identity.descriptionDraft.current = "Held by Mary, 1920s"
+        model.identity.beginEditTitle()
+        model.identity.titleDraft.current = "Renamed"
+        await model.identity.saveTitle()
+        await followWorkspace(model, session)
+        #expect(model.identity.title == "Renamed")
+        #expect(model.identity.descriptionDraft.isOpen)
+        #expect(model.identity.descriptionDraft.current == "Held by Mary, 1920s")
+    }
+
+    /// T-3 (D-4): one write sends all three fields, so identity saves never overlap.
+    @Test func identitySavesDoNotOverlap() async {
+        let store = makeStore()
+        let model = makeModel(store: store)
+        await model.warmFromSession()
+        store.updateSourceHold.isOn = true
+        model.identity.beginEditDescription()
+        model.identity.descriptionDraft.current = "Other words"
+        model.identity.beginEditTitle()
+        model.identity.titleDraft.current = "Renamed"
+
+        let saving = Task { await model.identity.saveTitle() }
+        await store.updateSourceHold.untilSuspended(1)
+        #expect(model.identity.titleDraft.isSaving)
+        #expect(model.identity.isSaving)
+        #expect(model.identity.unsavedEntries[0].state() == .saving)
+
+        await model.identity.saveDescription()
+        #expect(store.updateSourceHold.count == 1)
+        #expect(model.identity.descriptionDraft.isOpen)
+
+        store.updateSourceHold.release()
+        await saving.value
+        #expect(!model.identity.titleDraft.isOpen)
+        #expect(model.identity.title == "Renamed")
+        #expect(model.identity.descriptionDraft.isOpen)
+    }
+
+    @Test func openTypePickerIsNotDirty() async {
+        let model = makeModel(store: makeStore())
+        await model.warmFromSession()
+        model.identity.beginEditType()
+        #expect(model.identity.typeDraft.isOpen)
+        #expect(!model.identity.typeDraft.isDirty)
+    }
+
+    /// T-4 (AC-1.2): adding a note leaves an open note edit, and the box empties.
+    @Test func noteAddKeepsAnOpenNoteEdit() async throws {
+        let store = makeStore()
+        let session = pageSession(store)
+        let model = makeModel(store: store, session: session)
+        await model.warmFromSession()
+        model.notes.composer.current = "First"
+        await model.notes.add()
+        let first = try #require(model.notes.items.first?.id)
+
+        model.notes.beginEdit(id: first)
+        model.notes.editBody = "Changed"
+        model.notes.composer.current = "Second"
+        await model.notes.add()
+        await followWorkspace(model, session)
+
+        #expect(model.notes.items.count == 2)
+        #expect(model.notes.editingNoteID == first)
+        #expect(model.notes.edit.current?.body == "Changed")
+        #expect(!model.notes.composer.isDirty)
+        #expect(model.notes.composer.current == "")
+    }
+
+    /// T-4 (AC-1.5, AC-1.6).
+    @Test func deletedNoteReadsClosed() async throws {
+        let store = makeStore()
+        let session = pageSession(store)
+        let model = makeModel(store: store, session: session)
+        await model.warmFromSession()
+        model.notes.composer.current = "A"
+        await model.notes.add()
+        model.notes.composer.current = "B"
+        await model.notes.add()
+        let ids = model.notes.items.map(\.id)
+        let a = try #require(ids.first)
+        let b = try #require(ids.last)
+
+        // A dirty edit keeps its place when another note's Edit is clicked, and asks to be shown.
+        model.notes.beginEdit(id: a)
+        model.notes.editBody = "Changed"
+        let shown = model.notes.edit.showRequest
+        model.notes.beginEdit(id: b)
+        #expect(model.notes.editingNoteID == a)
+        #expect(model.notes.edit.current?.body == "Changed")
+        #expect(model.notes.edit.showRequest == shown + 1)
+        #expect(model.notes.refusedEditCount == 1)
+        model.notes.beginEdit(id: b)
+        #expect(model.notes.refusedEditCount == 2)
+
+        // An unchanged one switches.
+        model.notes.cancelEdit()
+        model.notes.beginEdit(id: a)
+        model.notes.beginEdit(id: b)
+        #expect(model.notes.editingNoteID == b)
+        #expect(model.notes.refusedEditCount == 2)
+
+        // A note deleted from the catalog leaves its draft closed, and nothing reports it.
+        model.notes.editBody = "Changed"
+        store.notesBySource[sourceID]?.removeAll { $0.id == b }
+        await model.warmFromSession()
+        #expect(model.notes.items.map(\.id) == [a])
+        #expect(!model.notes.edit.isOpen)
+        #expect(model.notes.unsavedEntries[0].state() == nil)
+    }
+
+    /// A save keeps what was typed while it ran.
+    @Test func typingDuringACredibilitySaveIsKept() async {
+        let store = makeStore()
+        let model = makeModel(store: store)
+        await model.warmFromSession()
+        store.upsertSourceCredibilityHold.isOn = true
+        model.credibility.selectDraft(key: "high_trust")
+        model.credibility.argument = "Film"
+
+        let saving = Task { await model.credibility.save() }
+        await store.upsertSourceCredibilityHold.untilSuspended(1)
+        model.credibility.argument = "Film and more"
+        store.upsertSourceCredibilityHold.release()
+        await saving.value
+
+        #expect(model.credibility.argument == "Film and more")
+        #expect(model.credibility.draft.isOpen)
+        #expect(model.credibility.draft.isDirty)
+    }
+
+    /// T-5 (AC-1.3).
+    @Test func credibilityDraftSurvivesAReload() async {
+        let store = makeStore()
+        let session = pageSession(store)
+        let model = makeModel(store: store, session: session)
+        await model.warmFromSession()
+        model.credibility.selectDraft(key: "high_trust")
+        model.credibility.argument = "Film"
+        model.notes.composer.current = "A note"
+        await model.notes.add()
+        await followWorkspace(model, session)
+        #expect(model.credibility.draft.current == SourceCredibilityDraft(key: "high_trust", argument: "Film"))
+        #expect(model.credibility.draft.isDirty)
+    }
+
+    /// T-5 (AC-1.4).
+    @Test func closedCredibilityFollowsSaved() async {
+        let store = makeStore()
+        let session = pageSession(store)
+        let model = makeModel(store: store, session: session)
+        await model.warmFromSession()
+        #expect(model.credibility.displayedGrade?.key == "standard")
+        store.credibilityBySource[sourceID] = CatalogCredibilityAssessment(
+            id: "cred-1", sourceID: sourceID, gradeID: "g-low", gradeKey: "low_trust",
+            gradeLabel: "Low trust", argument: ""
+        )
+        await model.warmFromSession()
+        #expect(model.credibility.displayedGrade?.key == "low_trust")
+    }
+
+    /// T-6 (D-6, D-7, D-9).
+    @Test func unsavedEntriesNameEachDirtyDraft() async {
+        let model = makeModel(store: makeStore())
+        await model.warmFromSession()
+        #expect(model.unsavedEntries.allSatisfy { $0.state() == nil })
+
+        model.identity.beginEditDescription()
+        model.identity.descriptionDraft.current = "New text"
+        model.notes.composer.current = "half"
+        model.metadata.setTyped(true, fieldID: "f1")
+        let dirty = model.unsavedEntries.filter { $0.state() != nil }.map { $0.label() }
+        #expect(dirty == [
+            "the edit to the description", "the changes to the metadata", "the new note",
+        ])
+    }
+
+    /// T-7 (AC-2.1 to AC-2.4).
+    @Test func leaveAsksDiscardsAndShows() async {
+        let model = makeModel(store: makeStore())
+        await model.warmFromSession()
+        let check = WorkspaceLeaveCheck()
+        for entry in model.unsavedEntries { check.work.add(.asked(entry)) }
+        let steps = LeaveSteps()
+
+        func dirtyTwo() {
+            model.identity.beginEditDescription()
+            model.identity.descriptionDraft.current = "New text"
+            model.notes.composer.current = "half"
+        }
+
+        dirtyTwo()
+        #expect(check.hold(.back, step: { steps.ran += 1 }))
+        #expect(check.ask?.labels == ["the edit to the description", "the new note"])
+        check.discard()
+        #expect(steps.ran == 1)
+        #expect(!model.identity.descriptionDraft.isOpen)
+        #expect(!model.notes.composer.isDirty)
+
+        dirtyTwo()
+        let shown = model.identity.descriptionDraft.showRequest
+        #expect(check.hold(.back, step: { steps.ran += 1 }))
+        check.keepEditing(showing: true)
+        #expect(steps.ran == 1)
+        #expect(model.identity.descriptionDraft.showRequest == shown + 1)
+        #expect(model.identity.descriptionDraft.current == "New text")
+        #expect(model.notes.composer.current == "half")
+
+        // The board alone is dirty: Keep editing asks the page to show it.
+        model.identity.cancelEditDescription()
+        model.notes.composer.cancel()
+        model.metadata.setTyped(true, fieldID: "f1")
+        let board = model.metadataShowRequest
+        #expect(check.hold(.back, step: { steps.ran += 1 }))
+        #expect(check.ask?.labels == ["the changes to the metadata"])
+        check.keepEditing(showing: true)
+        #expect(model.metadataShowRequest == board + 1)
+        #expect(steps.ran == 1)
+    }
+
+    /// Nothing changed in an open editor: no confirm (AC-2.5).
+    @Test func anOpenEditorWithNoChangeDoesNotAsk() async {
+        let model = makeModel(store: makeStore())
+        await model.warmFromSession()
+        let check = WorkspaceLeaveCheck()
+        for entry in model.unsavedEntries { check.work.add(.asked(entry)) }
+        model.identity.beginEditTitle()
+        #expect(!check.hold(.back, step: {}))
     }
 }

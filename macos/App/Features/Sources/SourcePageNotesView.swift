@@ -3,9 +3,6 @@ import SwiftUI
 /// Notes stream: existing rows with explicit edit/save/cancel, plus the composer.
 struct SourcePageNotesView: View {
     @Bindable var model: SourcePageModel
-    /// Composer text stays local until Add — avoids rebuilding the notes list
-    /// on every keystroke.
-    @State private var composerDraft = ""
 
     var body: some View {
         VStack(alignment: .leading, spacing: PVSpacing.space6) {
@@ -25,19 +22,12 @@ struct SourcePageNotesView: View {
                 )
                 .accessibilityIdentifier("sources.page.notes.empty")
             } else {
+                let editingID = model.notes.editingNoteID
                 ForEach(model.notes.items, id: \.id) { note in
                     SourcePageNoteRow(
                         note: note,
-                        isEditing: model.notes.editingNoteID == note.id,
-                        bodyError: model.notes.bodyError,
-                        isSaving: model.notes.isSaving && model.notes.editingNoteID == note.id,
-                        onBeginEdit: { model.notes.beginEdit(id: note.id) },
-                        onSave: { body in
-                            model.notes.bodyDraft = body
-                            Task { await model.notes.saveEdit() }
-                        },
-                        onCancel: { model.notes.cancelEdit() },
-                        onClearError: { model.notes.bodyError = nil },
+                        notes: model.notes,
+                        isEditing: editingID == note.id,
                         onDelete: {
                             model.notes.askDelete(id: note.id)
                         }
@@ -45,58 +35,69 @@ struct SourcePageNotesView: View {
                 }
             }
 
-            HStack(alignment: .top, spacing: PVSpacing.space6) {
-                Text(L10n.Sources.noteComposerAttribution(displayName: model.sessionDisplayName))
-                    .font(PVFont.body(size: PVTypeScale.caption, italic: true))
-                    .foregroundStyle(PVColor.textFaint)
-                    .frame(width: SourcePageLayout.notesBylineWidth, alignment: .leading)
-
-                VStack(alignment: .trailing, spacing: PVSpacing.space4) {
-                    PVTextArea(
-                        text: $composerDraft,
-                        lineLimit: 2...8,
-                        prompt: L10n.Sources.notePlaceholder
-                    )
-                    .accessibilityIdentifier("sources.page.noteDraft")
-
-                    PVButton(
-                        L10n.Sources.addNote,
-                        variant: .primary,
-                        size: .sm,
-                        icon: .plus,
-                        loading: model.notes.isSaving
-                    ) {
-                        model.notes.draft = composerDraft
-                        Task {
-                            await model.notes.add()
-                            if model.notes.draft.isEmpty {
-                                composerDraft = ""
-                            }
-                        }
-                    }
-                    .disabled(composerDraft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-                    .accessibilityIdentifier("sources.page.addNote")
-                }
-                .frame(maxWidth: .infinity, alignment: .trailing)
-            }
-            .padding(.top, model.notes.items.isEmpty ? PVSpacing.space7 : 0)
+            SourcePageNoteComposer(notes: model.notes, displayName: model.sessionDisplayName)
         }
         .sourcePageSectionTopPadding()
+        .pvAnnounce(L10n.string(L10n.Sources.noteEditRefused), trigger: model.notes.refusedEditCount)
+    }
+}
+
+/// The new-note box and its Add button. Its own view, so a keystroke re-evaluates the box and not
+/// the note list above it.
+private struct SourcePageNoteComposer: View {
+    @Bindable var notes: SourceNotesSection
+    let displayName: String
+    private enum Field: Hashable { case editor }
+    @FocusState private var focus: Field?
+
+    var body: some View {
+        HStack(alignment: .top, spacing: PVSpacing.space6) {
+            Text(L10n.Sources.noteComposerAttribution(displayName: displayName))
+                .font(PVFont.body(size: PVTypeScale.caption, italic: true))
+                .foregroundStyle(PVColor.textFaint)
+                .frame(width: SourcePageLayout.notesBylineWidth, alignment: .leading)
+
+            VStack(alignment: .trailing, spacing: PVSpacing.space4) {
+                PVTextArea(
+                    text: notes.composer.binding(else: ""),
+                    lineLimit: 2...8,
+                    prompt: L10n.Sources.notePlaceholder,
+                    focus: PVFieldFocus($focus, equals: .editor)
+                )
+                .accessibilityIdentifier("sources.page.noteDraft")
+                .pvShowsOnRequest(
+                    notes.composer.showRequest,
+                    focus: PVFieldFocus($focus, equals: .editor)
+                )
+
+                PVButton(
+                    L10n.Sources.addNote,
+                    variant: .primary,
+                    size: .sm,
+                    icon: .plus,
+                    loading: notes.isSaving
+                ) {
+                    Task { await notes.add() }
+                }
+                .disabled((notes.composer.current ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                .accessibilityIdentifier("sources.page.addNote")
+            }
+            .frame(maxWidth: .infinity, alignment: .trailing)
+        }
+        .padding(.top, notes.items.isEmpty ? PVSpacing.space7 : 0)
     }
 }
 
 private struct SourcePageNoteRow: View {
     let note: CatalogSourceNote
+    @Bindable var notes: SourceNotesSection
     let isEditing: Bool
-    let bodyError: String?
-    let isSaving: Bool
-    let onBeginEdit: () -> Void
-    let onSave: (String) -> Void
-    let onCancel: () -> Void
-    let onClearError: () -> Void
     let onDelete: () -> Void
 
-    @State private var draft = ""
+    private enum Field: Hashable { case editor }
+    @FocusState private var focus: Field?
+
+    private var isSaving: Bool { isEditing && notes.edit.isSaving }
 
     var body: some View {
         HStack(alignment: .top, spacing: PVSpacing.space6) {
@@ -115,21 +116,15 @@ private struct SourcePageNoteRow: View {
             PVInlineEdit(
                 isEditing: isEditing,
                 isSaving: isSaving,
-                error: bodyError,
+                error: isEditing ? notes.edit.error : nil,
                 saveLabel: L10n.Sources.saveNote,
                 cancelLabel: L10n.Sources.cancelEdit,
                 editLabel: L10n.Sources.editNote,
                 axis: .vertical,
                 accessibilityIdentifierPrefix: "sources.page.note.\(note.id)",
-                onEdit: {
-                    draft = note.body
-                    onBeginEdit()
-                },
-                onSave: { onSave(draft) },
-                onCancel: {
-                    draft = note.body
-                    onCancel()
-                },
+                onEdit: { notes.beginEdit(id: note.id) },
+                onSave: { Task { await notes.saveEdit() } },
+                onCancel: { notes.cancelEdit() },
                 display: {
                     Text(note.body)
                         .font(PVFont.body(size: PVTypeScale.bodySmall, weight: PVFontWeight.regular))
@@ -139,15 +134,17 @@ private struct SourcePageNoteRow: View {
                 },
                 editor: {
                     PVTextArea(
-                        text: $draft,
+                        text: $notes.editBody,
                         lineLimit: 1...12,
-                        activateOnAppear: true
+                        activateOnAppear: true,
+                        focus: PVFieldFocus($focus, equals: .editor)
                     )
                     .accessibilityIdentifier("sources.page.note.\(note.id)")
+                    .pvShowsOnRequest(
+                        notes.edit.showRequest,
+                        focus: PVFieldFocus($focus, equals: .editor)
+                    )
                     .disabled(isSaving)
-                    .onChange(of: draft) { _, _ in
-                        if bodyError != nil { onClearError() }
-                    }
                 },
                 restingTrailing: {
                     PVIconButton(.trash, label: L10n.Sources.deleteNote, size: .sm, tone: .danger) {
@@ -168,11 +165,6 @@ private struct SourcePageNoteRow: View {
         .padding(.vertical, PVSpacing.space6)
         .overlay(alignment: .bottom) {
             PVDivider()
-        }
-        .onChange(of: isEditing) { _, editing in
-            if editing {
-                draft = note.body
-            }
         }
     }
 }
