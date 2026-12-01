@@ -187,12 +187,12 @@ func personSortKey(h PersonSummary, profile nameformats.Profile) string {
 	return conclusiontitle.Label(h.Entity.Label)
 }
 
-// placeTitle is the title a Place row sorts by: its first toponym with text,
+// placeTitle is the title a Place row sorts by: its first toponym,
 // else its working label; "" for a row titled by its ref.
 func placeTitle(h PlaceSummary) string {
 	switch h.TitleSource() {
 	case conclusiontitle.SourceName:
-		return firstName(h.Names)
+		return h.Names[0]
 	case conclusiontitle.SourceLabel:
 		return conclusiontitle.Label(h.Entity.Label)
 	default:

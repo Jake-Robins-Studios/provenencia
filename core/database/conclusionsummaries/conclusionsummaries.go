@@ -12,8 +12,6 @@
 package conclusionsummaries
 
 import (
-	"strings"
-
 	"github.com/Jake-Robins-Studios/provenencia/core/autoreconcile"
 	"github.com/Jake-Robins-Studios/provenencia/core/conclusiontitle"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/canonicalentities"
@@ -130,17 +128,13 @@ func (t PersonSummary) TitleSource() conclusiontitle.Source {
 
 func (t PersonSummary) isRow() {}
 
-// TitleSource is name when a Names entry has text, else label or ref.
+// TitleSource is name when the place has a toponym, else label or ref.
 func (p ChainedPlace) TitleSource() conclusiontitle.Source {
-	return conclusiontitle.Choose(firstName(p.Names) != "", p.Entity.Label)
+	return placeTitleSource(p.Names, p.Entity.Label)
 }
 
-// firstName is the first toponym with text, or "".
-func firstName(names []string) string {
-	for _, n := range names {
-		if strings.TrimSpace(n) != "" {
-			return n
-		}
-	}
-	return ""
+// placeTitleSource is name when a place has a toponym (the composer keeps only
+// toponyms with text), else label or ref.
+func placeTitleSource(names []string, label string) conclusiontitle.Source {
+	return conclusiontitle.Choose(len(names) > 0, label)
 }

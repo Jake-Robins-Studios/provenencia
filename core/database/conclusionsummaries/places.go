@@ -78,9 +78,9 @@ func (t PlaceSummary) LeadPicture() []byte { return t.PictureImageFileID }
 // EntityID is the raw id of the entity the row summarizes.
 func (t PlaceSummary) EntityID() []byte { return t.Entity.ID }
 
-// TitleSource is name when a Names entry has text, else label or ref.
+// TitleSource is name when the place has a toponym, else label or ref.
 func (t PlaceSummary) TitleSource() conclusiontitle.Source {
-	return conclusiontitle.Choose(firstName(t.Names) != "", t.Entity.Label)
+	return placeTitleSource(t.Names, t.Entity.Label)
 }
 
 func (t PlaceSummary) isRow() {}

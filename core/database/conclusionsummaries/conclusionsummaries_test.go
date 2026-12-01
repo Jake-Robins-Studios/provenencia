@@ -1990,22 +1990,17 @@ func TestRowsReportTitleSource(t *testing.T) {
 	}
 }
 
-// A Place whose first toponym is blank is named by the next one that has text,
-// and the list sorts by it.
-func TestPlaceTitleSkipsBlankNames(t *testing.T) {
-	row := conclusionsummaries.PlaceSummary{Entity: canonicalentities.Entity{Ref: "PLC-1"}, Names: []string{"  ", "Leeds"}}
-	if got := row.TitleSource(); got != conclusiontitle.SourceName {
-		t.Fatalf("TitleSource() = %q", got)
+// A blank toponym cannot be cited, and a padded one is trimmed before it reaches
+// Names, so every Names entry has text and the first one titles the Place.
+func TestPlaceNamesAreTrimmedBeforeTitling(t *testing.T) {
+	f := newFixture(t)
+	f.place(f.Artifact, "  Leeds ")
+
+	got := f.places()
+	if len(got) != 1 || len(got[0].Names) != 1 || got[0].Names[0] != "Leeds" {
+		t.Fatalf("names %+v", got)
 	}
-	rows := []conclusionsummaries.PlaceSummary{
-		{Entity: canonicalentities.Entity{Ref: "PLC-2"}, Names: []string{"Kingston"}}, row,
-	}
-	conclusionsummaries.SortPlaces(rows)
-	if rows[0].Entity.Ref != "PLC-2" {
-		t.Fatalf("order %v, %v", rows[0].Entity.Ref, rows[1].Entity.Ref)
-	}
-	chained := conclusionsummaries.ChainedPlace{Names: []string{"  "}, Entity: canonicalentities.Entity{Label: "the mill"}}
-	if got := chained.TitleSource(); got != conclusiontitle.SourceLabel {
-		t.Fatalf("ChainedPlace.TitleSource() = %q", got)
+	if src := got[0].TitleSource(); src != conclusiontitle.SourceName {
+		t.Fatalf("TitleSource() = %q", src)
 	}
 }
