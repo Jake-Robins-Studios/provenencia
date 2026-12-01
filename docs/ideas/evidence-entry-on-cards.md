@@ -47,15 +47,25 @@ Add one more armed state beside the existing tools: **the armed Citation**. It i
 - **When there are none,** the sidebar shows only Add. Add property on a card says a Citation is needed first, and points at Add.
 - **Arming is sticky** for the graph's visit and is remembered on Back, like other workspace state (`WorkspaceRevisit`). Coming back from the composer's Save arms the Citation just made.
 - **Armed Citation versus armed tool:** the Citation is not a pointer tool. It does not change the input mode. It sets context for the tools: Place, Connect and Add property all cite it.
-- **The cards echo it,** perhaps with a quiet tint on rows cited by the armed Citation. Showing *which* Citation backs each row is new to the cards; rows don't show it today. That belongs in the card brief ([3b](#3b-one-brief-for-the-whole-card)).
+- **Arming is for new rows only.** Decided 2026-12-01. A card keeps showing every Observation from every Citation, together, with nothing marking which Citation backs which row, as today. The one link the screen does show: while a row is open (new or being edited), the sidebar highlights that row's Citation. Opening a saved row on another Citation arms that Citation.
+- **More on the context menu:** **Open in new window** shows the Source's document with this Citation highlighted ([section 4](#4-see-the-citation-while-typing)).
 
 ### 3. An inline form on the Subject card
 
 A card's Add property row becomes a small form inside the card:
 
 1. **Property:** a type-ahead picker, filtered by the Subject type's bindings (`subject_type_properties`), with properties not yet used first.
-2. **Value:** the value editor for the property's type (text, integer, date, name, term, subject, boolean).
-3. **Return** saves the row (one row-level commit, as in Spike 8) and opens a fresh empty row on the same card, with focus back on Property. **Escape** abandons the open row. **Tab** moves Property → Value → (polarity / more) → Save.
+2. **Value:** typed in the row for the simple types: text, integer, term and boolean.
+3. **Polarity:** a small toggle on the row for a negative Observation. Its look is left to the designer.
+4. **Return** saves the row (one row-level commit, as in Spike 8) and opens a fresh empty row on the same card, with focus back on Property. **Escape** abandons the open row. Moving around by keyboard is still to be worked out ([Discussed separately](#discussed-separately)).
+
+**Complex values open a sheet.** Decided 2026-12-01. Names, dates and other structured values open a sheet from the row, with their existing editor in it. A sheet is cheap now, because the researcher never left the graph to get here. When the sheet saves, the row is saved, and a fresh row opens on the card. Because of this, the row never has to fit a name or date form, so the card's width isn't driven by them.
+
+**Pictures open a tight sheet with a draw tool.** Decided 2026-12-01. A likeness or picture value (a depiction value) opens a new, minimal sheet: the Citation's picture and a draw tool for the region, nothing else. This replaces drawing a depiction in the composer.
+
+**No links to other Subjects in the row.** A property whose value is another Subject is a connection, and the Connect tool makes it ([section 5](#5-connections)). The row form doesn't offer it.
+
+**Move to Citation…** Decided 2026-12-01. A saved row's context menu on the card offers Move to Citation…, which opens a sheet to pick the Citation. It is rare, so it stays out of the row form. Whether it is one write that changes `citation_id` or a delete and re-add is for the plan.
 
 This matches the one-Subject-at-a-time rhythm: click a card, then type property, value, Return, property, value, Return.
 
@@ -73,11 +83,11 @@ The cards were designed for reading, before inline entry was on the table. **The
 
 The parts of today's card that were drawn for reading and may not survive editing:
 
-- **The fixed 264 pt width** (`EvidenceSubjectCard.width`). Names and dates may want a wider card, at least while it is live.
+- **The fixed 264 pt width** (`EvidenceSubjectCard.width`). Names and dates open sheets, so the width only has to suit the simple row; the designer may still change it.
 - **The 46 pt ruled property rows,** with a label above the value and a conflict gutter. An entry row may want label and value side by side, with the property field and the value field lined up in columns, so a run of rows reads like a form.
 - **The quiet Add property row and the dashed uncited footer.** With an armed Citation, every card can always take a new row, so the empty state may change.
+- **The polarity toggle** is new to the row and needs a place.
 - **The Promote footer.** It may need to move or hide while a card is live, so the form doesn't end in a button that does something unrelated.
-- **How a row shows its Citation.** No row shows its Citation today. The new card should decide that from the start, not add it as a mark later.
 
 Ideally the painted card and the live card are the same layout, one painted and one with controls in it. Then switching between them moves nothing. If one layout can't serve both, the brief should say how the card changes when it becomes live.
 
@@ -85,31 +95,35 @@ Ideally the painted card and the live card are the same layout, one painted and 
 
 Decided 2026-12-01. **One design brief covers every change this work makes to how a Subject or bridge card looks,** across the whole spike. The card is designed once, as a whole. It is not reshaped a little by each PR.
 
-This is a deliberate exception to [`add-design-brief`](../../.agents/skills/add-design-brief/SKILL.md)'s "one brief, one PR" rule. When the spike is planned, its working rules should name the exception. That rule exists because a requirement in a brief that no PR ships gets missed (S15-D1). So each card requirement in this brief names the PR that ships it, and the spike's PR map lists the brief against every one of those PRs. Views that are not the card (the Citations sidebar, the viewer of the armed Citation, the reduced composer) keep their own briefs.
+This is a deliberate exception to [`add-design-brief`](../../.agents/skills/add-design-brief/SKILL.md)'s "one brief, one PR" rule. When the spike is planned, its working rules should name the exception. That rule exists because a requirement in a brief that no PR ships gets missed (S15-D1). So each card requirement in this brief names the PR that ships it, and the spike's PR map lists the brief against every one of those PRs. Views that are not the card (the Citations sidebar, the Citation window, the value sheets, the reduced composer) keep their own briefs.
 
 The card brief should cover every state and part of the card that this idea touches:
 
 - **Painted and live:** the reading card and the editing card, ideally one layout.
 - **Rows:** a saved row, an open entry row, a row being edited, a row with an error, and a row saving.
-- **Value editors in a row:** text, integer, term, boolean and subject, plus name and date (inline, or a popover anchored on the row: [question 1](#open-questions)).
-- **Polarity:** how a negative Observation is entered and shown ([question 3](#open-questions)).
-- **Citations on the card:** which Citation backs each row, rows on the armed Citation, and rows on other Citations ([question 5](#open-questions)).
+- **Value editors in a row:** text, integer, term and boolean typed inline; how a name, date or picture row shows that it opens a sheet.
+- **Polarity:** the small toggle that makes a row negative, and how a negative row reads. The designer decides its look.
+- **A row's context menu:** Move to Citation… and the other row actions.
 - **Conflicts:** today's conflict bracket and negated marks, redrawn for the new row.
 - **Empty and uncited states:** a new card with no rows, and a card when no Citation is armed.
 - **Footer:** Promote and the promoted membership row, and what happens to them while the card is live.
 - **Bridge cards:** the cited sentence, the term picked inline on a new bridge, and extra properties on a bridge.
-- **Selection, focus and hover:** the selected card, the live card's focus ring, and moving between cards by keyboard ([question 7](#open-questions)).
+- **Selection, focus and hover:** the selected card, the live card's focus ring. Keyboard movement waits for its own discussion ([Discussed separately](#discussed-separately)).
 - **Width and growth:** the card's width (fixed or not), and how it grows downward while edges follow it.
-- **Light and dark,** and what VoiceOver reads for each state ([question 8](#open-questions)).
+- **Light and dark.** VoiceOver waits for its own discussion ([Discussed separately](#discussed-separately)).
 
 ### 4. See the Citation while typing
 
 The reason to visit the composer today is that it puts the Artifact next to the form. Without that, entry on the cards would mean typing from memory.
 
-- **A viewer on the graph,** showing the armed Citation: its page or region, zoomed in, with the transcription under it. It could reuse `CitationComposerViewerPane`.
-- **Where it lives is open.** It could be part of the Citations sidebar: the armed Citation's entry opens up to show its region and transcription. Or it could be a separate collapsible pane. Folding it into the sidebar keeps one thing on the right edge instead of two.
-- At narrow widths it may need to be a popover the researcher toggles.
-- Open: is the transcription enough on its own, without the image, for most rows?
+**What the researcher does today.** In practice the user opens the Source's file in a separate window with the Open file button at the top right of the graph, and types beside it. That button (`openSelectedFile`, `ProjectFiles.openObject`) hands the file to its default app, usually Preview. It shows the whole file and knows nothing about Citations.
+
+**The idea: a Citation window.** Described by the user 2026-12-01. The Citations sidebar's context menu gets **Open in new window**. It opens a window, built for this, that shows the Source's document with that Citation highlighted: its page, and its region outlined. It sits beside the main window while the researcher types on the cards.
+
+- **Built on what the composer has.** The composer's viewer (`CitationComposerViewerPane`, the Artifact viewer) already shows a Citation's page and region. The window should reuse it, not be a second viewer.
+- **Follows arming, or stays put?** Open: when the researcher arms another Citation, does the window move to it, or does each window stay on the Citation it was opened for?
+- **The transcription in the window too?** Probably, under the image, so either can be read at a glance.
+- **One workspace window.** Spike 16 locked the app to one workspace window (S16-60, [`multiple-windows-and-sync.md`](multiple-windows-and-sync.md)). This window is not a second workspace: it is a read-only viewer that writes nothing, so most of what that file lists (sessions, commit announcements, menu commands following the key window) shouldn't apply. The plan has to confirm that. It does need to close when the project closes, and to cope with its Citation being deleted.
 
 ### 5. Connections
 
@@ -122,7 +136,8 @@ The Connect tool already writes a cited bridge. With an armed Citation, Connect 
 | Artifact viewer and the locator (page, region) | The observations column (`CitationComposerSubjectGroups`, `CitationObservationRows`) |
 | Transcription, Auto Transcribe, Paste from selection | The New observation dialog (`CitationComposerAuthoringBox`), replaced by the card form |
 | Citation metadata (Spike 15's citation level) | The `addProperty` and `connect` entries |
-| Depictions: drawing a face region needs the Artifact | Most of the edit-sheet path for a single Observation |
+| | Drawing a depiction moves to its own tight sheet ([section 3](#3-an-inline-form-on-the-subject-card)) |
+| | Most of the edit-sheet path for a single Observation |
 | Delete Citation, with its Impact | |
 
 The composer might still show a read-only count or list of what the Citation supports ("12 Observations on 4 Subjects"), with each item linking back to its card on the graph.
@@ -141,14 +156,15 @@ One check: the composer's authoring path may depend on composer-only model state
 
 ## Open questions
 
-1. **Value types inline.** Text, integer, term, boolean and subject fit in a card row. Do **name** (parts, form) and **date** (kind, qualifier, range) fit inline in the new card, or do they open a popover anchored on the row? The answer shapes the card's width (see [3a](#3a-the-cards-design-is-open)).
-2. **Depiction values** need a region drawn on the Artifact. Do they stay a composer job, or can the docked viewer take the drawing?
-3. **Negative Observations:** is polarity a toggle on the row, a modifier key, or a menu item?
-4. **Changing a row's Citation.** Can a saved row be moved to the armed Citation, or is that delete and re-add?
-5. **Many Citations on one card.** When a card has rows from three Citations, do rows from other Citations dim, or show a small mark naming their Citation?
-6. **Census-scale graphs.** With many cards and one Citation, does arming still read well, or does the researcher want "only cards on this Citation"?
-7. **Keyboard between cards.** After the last row on one Subject, is there a key that moves to the next card (reading order, or the next card by position)?
-8. **VoiceOver.** The live card has to read as a form, and the painted cards as buttons, and the swap between the two must be clear when announced.
+1. **The Citation window and arming.** Does an open Citation window follow the armed Citation, or stay on the one it was opened for ([section 4](#4-see-the-citation-while-typing))?
+2. **Move to Citation as a write.** One write that changes an Observation's Citation, or a delete and re-add? Either way it is one audited change.
+
+## Discussed separately
+
+Parked by the user 2026-12-01 for their own conversations. Both are large.
+
+- **Keyboard movement:** within a card's form (Tab, Return, Escape), and between cards (after the last row on one Subject, how to reach the next).
+- **VoiceOver and accessibility:** the live card reading as a form, the painted cards as buttons, the switch between them, the floating sidebar, and the sheets.
 
 ## Possible order of work
 
@@ -158,11 +174,13 @@ A rough cut for when this is pulled into a spike. It is not a PR map.
 2. An AppKit spike: one live card with one hand-built field, proving key handling, Tab, focus, the swap from image to live and back, and edges that follow as the card grows. Do this before building anything on top of it.
 3. A shared Observation entry model, pulled out of `CitationComposerModel+Authoring`, with tests.
 4. The armed Citation on the graph: the Citations sidebar (expanded and collapsed, the highlight, the context menu, double-click), the default when there is one Citation, and remembering it on Back.
-5. The new card and its live form, for text, integer, term and boolean, with Return-to-next-row.
-6. Name and date inline, or in an anchored popover.
-7. The docked viewer of the armed Citation.
-8. Connect writing straight onto the armed Citation, with the term picked inline.
-9. Shrinking the composer to the Citation editor, with Add and Save going to and from the sidebar, and removing the observations column, the authoring dialog and the `addProperty` / `connect` entries.
-9. Then reconsider the structure shortcuts on top of the armed Citation.
+5. The new card and its live form, for text, integer, term and boolean, with the polarity toggle and Return-to-next-row.
+6. Sheets from a row for names, dates and other structured values.
+7. The tight picture sheet with its draw tool, for depiction values.
+8. Move to Citation… on a row's context menu.
+9. The Citation window, opened from the sidebar.
+10. Connect writing straight onto the armed Citation, with the term picked inline.
+11. Shrinking the composer to the Citation editor, with Add and Save going to and from the sidebar, and removing the observations column, the authoring dialog, depiction drawing and the `addProperty` / `connect` entries.
+12. Then reconsider the structure shortcuts on top of the armed Citation.
 
-Steps 5, 6 and 8 build cards from the step 1 brief and need no card brief of their own. Besides the card brief, the reduced composer needs a brief. The Citations sidebar needs one too, with the viewer of the armed Citation in it if the two become one.
+Steps 5, 8 and 10 build cards from the step 1 brief and need no card brief of their own. The other views need their own briefs: the Citations sidebar, the Citation window, the picture sheet and the reduced composer. The name and date sheets reuse today's editors and may need none.
