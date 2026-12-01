@@ -14,6 +14,7 @@
 **Context:** working rules "Organization is a fourth primary kind, and kinds are data" and "Four kind colors are drawn as a set" ([map](../deployment-plan.md#kinds-and-vocabulary)); [`seeded-vocabulary.md`](../../../seeded-vocabulary.md) (presentation is compiled, not stored); [`design-system-layers.md`](../../../design-system-layers.md)
 **Planned:** 2026-12-01 against `main` @ `4dd5dd8`
 **Review:** [`S17-02-app-kind-colors.review.md`](S17-02-app-kind-colors.review.md) — Fits / Ready with changes, answered; 2 rounds
+**Landed:** STEP-2 to STEP-5 are one commit, because the Swift target does not build between them. `EvidenceGraphModel.colors(for:)` is the one kind-to-colors lookup for the palette and the create form (D-8); the edge layer and rubber band keep `presentations` (D-7). The graph view gates on the fields handle's `reading`, so a retry behind a failed read keeps the graph mounted instead of spinning (D-11). `FakeStore` gained `getPropertiesWorkspaceHold`.
 
 ### Implementer — read this first
 
