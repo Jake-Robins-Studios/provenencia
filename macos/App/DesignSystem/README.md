@@ -276,7 +276,8 @@ asks first, then runs the step it was given. The window's leave check
 follows. The step waits in a `PVDiscardGate`
 (`Components/Confirm/PVDiscardGate.swift`), the one held-step type for every
 "ask, then do": the owner keeps its own question on screen, the gate hands the
-step out once on Discard and drops it on Keep editing.
+step out once on Discard, and on Keep editing drops the step and hands out the
+Keep editing half (`keepEditingStep()`) the owner gave it, if any.
 
 ## The combo box subset
 

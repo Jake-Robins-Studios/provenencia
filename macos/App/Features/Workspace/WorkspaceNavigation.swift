@@ -399,8 +399,9 @@ struct LeavesForSectionRoot: ViewModifier {
     }
 }
 
-/// The binding under a guarded page's discard confirm: it reads the page's ask, and clearing it
-/// (Cancel, Escape, a click outside) is the page's keep-editing answer.
+/// The binding under a discard confirm that reads the question its owner holds, and clearing it
+/// (Cancel, Escape, a click outside) is the owner's keep-editing answer. Its callers are the
+/// window's confirm in `WorkspaceView` and the Citation composer's.
 enum WorkspaceLeaveConfirm {
     static func binding<Item>(
         pending: @escaping @MainActor @Sendable () -> Item?,
