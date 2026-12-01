@@ -202,6 +202,9 @@ struct PVReorderableList<Item: Identifiable, Row: View>: View {
             .onMove(perform: onMove)
         }
         .listStyle(.plain)
+        // The table is not a Tab stop of its own (it was an unseen one, and Tab never went into its
+        // rows): each row's grip and controls are the stops.
+        .focusable(false)
         .scrollContentBackground(.hidden)
         .environment(\.defaultMinListRowHeight, 1)
         .frame(height: contentHeight)
