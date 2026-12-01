@@ -26319,6 +26319,90 @@
         }
       }
     },
+    "sources.unsaved.title": {
+      "comment": "Names the unsaved title edit of a Source page, mid-sentence, in the Discard changes confirm",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "the edit to the title"
+          }
+        }
+      }
+    },
+    "sources.unsaved.type": {
+      "comment": "Names the unsaved type edit of a Source page, mid-sentence, in the Discard changes confirm",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "the edit to the type"
+          }
+        }
+      }
+    },
+    "sources.unsaved.description": {
+      "comment": "Names the unsaved description edit of a Source page, mid-sentence, in the Discard changes confirm",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "the edit to the description"
+          }
+        }
+      }
+    },
+    "sources.unsaved.note": {
+      "comment": "Names the unsaved edit of a note on a Source page, mid-sentence, in the Discard changes confirm",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "the edit to a note"
+          }
+        }
+      }
+    },
+    "sources.unsaved.newNote": {
+      "comment": "Names the unsaved new-note text of a Source page, mid-sentence, in the Discard changes confirm",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "the new note"
+          }
+        }
+      }
+    },
+    "sources.unsaved.credibility": {
+      "comment": "Names the unsaved credibility assessment of a Source page, mid-sentence, in the Discard changes confirm",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "the changes to the credibility assessment"
+          }
+        }
+      }
+    },
+    "sources.unsaved.metadata": {
+      "comment": "Names the unsaved metadata board changes of a Source page, mid-sentence, in the Discard changes confirm",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "the changes to the metadata"
+          }
+        }
+      }
+    },
     "sources.page.dismissMetadataSuggestion": {
       "comment": "Metadata row menu item that permanently hides a type's empty suggestion",
       "extractionState": "manual",
