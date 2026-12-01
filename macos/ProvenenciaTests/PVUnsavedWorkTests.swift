@@ -60,7 +60,6 @@ struct PVUnsavedWorkTests {
         )
         host.layoutSubtreeIfNeeded()
         #expect(work.entries.count == 2)
-        let ids = work.entries.map(\.id)
 
         shown.second = false
         _ = await waitUntil(timeout: .seconds(10)) {
@@ -68,7 +67,13 @@ struct PVUnsavedWorkTests {
             return shown.secondGone && work.entries.count == 1
         }
         #expect(shown.secondGone)
-        #expect(work.entries.map(\.id) == [ids[0]])
+        // The first page's entry stays: it is the one that does not hold.
+        let reply = PVUnsavedReply(proceed: {}, keepEditing: {})
+        guard case .asksItself(let ask)? = work.entries.first?.kind else {
+            Issue.record("The first page's entry asks itself.")
+            return
+        }
+        #expect(ask(reply) == false)
     }
 
     @Test func noListInTheEnvironmentAddsNothing() {
