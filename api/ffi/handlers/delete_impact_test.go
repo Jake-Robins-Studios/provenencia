@@ -4,6 +4,8 @@ import (
 	"testing"
 
 	"github.com/Jake-Robins-Studios/provenencia/api/proto/engine"
+	"github.com/Jake-Robins-Studios/provenencia/core/catalogsession"
+	"github.com/Jake-Robins-Studios/provenencia/core/database"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/deleteimpact"
 	"github.com/Jake-Robins-Studios/provenencia/core/workspacelocation"
 	"github.com/google/uuid"
@@ -213,4 +215,59 @@ func TestGetDeleteImpactLastGraph(t *testing.T) {
 	if resp.GetAllowed() || resp.GetGate() != engine.DeleteImpactGate_DELETE_IMPACT_GATE_LAST_GRAPH {
 		t.Fatalf("%+v", &resp)
 	}
+}
+
+func TestDeleteImpactListedHandleCarriesSummary(t *testing.T) {
+	t.Cleanup(func() { _ = catalogsession.CloseAll() })
+	dir, ref := namedPerson(t)
+	var subjectID string
+	if err := withProjectCatalog(dir, func(c *database.Catalog) error {
+		db, err := c.DB()
+		if err != nil {
+			return err
+		}
+		var id []byte
+		if err := db.QueryRow(`SELECT id FROM subjects LIMIT 1`).Scan(&id); err != nil {
+			return err
+		}
+		subjectID = database.UUIDString(id)
+		return nil
+	}); err != nil {
+		t.Fatal(err)
+	}
+	handleRow := func(t *testing.T, groups []*engine.DeleteImpactGroup) *engine.DeleteImpactListed {
+		t.Helper()
+		var found *engine.DeleteImpactListed
+		for _, g := range groups {
+			for _, item := range g.Listed {
+				if item.GetRef() == ref {
+					found = item
+				} else if item.GetSummary() != nil {
+					t.Errorf("non-handle row %q carries a summary", item.GetRef())
+				}
+			}
+		}
+		if found == nil {
+			t.Fatalf("no row for handle %s in %+v", ref, groups)
+		}
+		return found
+	}
+	wantPerson := func(t *testing.T, row *engine.DeleteImpactListed) {
+		t.Helper()
+		person := row.GetSummary().GetPerson()
+		if person.GetName().GetForm() != "James Kenneth Robins" ||
+			person.GetTitleSource() != engine.ConclusionTitleSource_CONCLUSION_TITLE_SOURCE_NAME {
+			t.Fatalf("summary %+v", row.GetSummary())
+		}
+	}
+	t.Run("delete impact", func(t *testing.T) {
+		var resp engine.GetDeleteImpactResponse
+		mustRPC(t, GetDeleteImpact, &engine.GetDeleteImpactRequest{ProjectDir: dir, Kind: "subject", Id: subjectID}, &resp)
+		wantPerson(t, handleRow(t, append(resp.Groups, resp.Cascades...)))
+	})
+	t.Run("unpromote impact", func(t *testing.T) {
+		var resp engine.GetUnpromoteImpactResponse
+		mustRPC(t, GetUnpromoteImpact, &engine.GetUnpromoteImpactRequest{ProjectDir: dir, SubjectId: subjectID}, &resp)
+		wantPerson(t, handleRow(t, []*engine.DeleteImpactGroup{resp.Deletes}))
+	})
 }

@@ -5,6 +5,7 @@ import (
 	"sort"
 	"strings"
 
+	"github.com/Jake-Robins-Studios/provenencia/core/conclusiontitle"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/nameformats"
 	"github.com/Jake-Robins-Studios/provenencia/core/datevalue"
 	"github.com/Jake-Robins-Studios/provenencia/core/valuecompare"
@@ -183,12 +184,18 @@ func personSortKey(h PersonSummary, profile nameformats.Profile) string {
 			return key
 		}
 	}
-	return strings.TrimSpace(h.Entity.Label)
+	return conclusiontitle.Label(h.Entity.Label)
 }
 
+// placeTitle is the title a Place row sorts by: its first toponym,
+// else its working label; "" for a row titled by its ref.
 func placeTitle(h PlaceSummary) string {
-	if len(h.Names) > 0 {
+	switch h.TitleSource() {
+	case conclusiontitle.SourceName:
 		return h.Names[0]
+	case conclusiontitle.SourceLabel:
+		return conclusiontitle.Label(h.Entity.Label)
+	default:
+		return ""
 	}
-	return h.Entity.Label
 }

@@ -127,12 +127,18 @@ struct CatalogQueryRefresh: Sendable {
     /// slot of `inputs` (handles on `.touchedHandles`, Evidence graphs on
     /// `.evidenceGraphs`, Sources on `.reads(.sourceRecords)`). Until the key
     /// holds a value its inputs are unknown, so each follows any id of its slot.
-    static func followsInputs<Value: CatalogPageValue>(_: Value.Type) -> [CatalogQueryRefresh] {
+    static func followsInputs<Value: CatalogPageValue>(_ type: Value.Type) -> [CatalogQueryRefresh] {
         [
-            .applyHiddenPolicy(followsValue: .touchedHandles) { (value: Value) in value.inputs.handles },
+            followsInputHandles(type),
             .applyHiddenPolicy(followsValue: .evidenceGraphs) { (value: Value) in value.inputs.evidenceGraphs },
             .applyHiddenPolicy(followsValue: .reads(.sourceRecords)) { (value: Value) in value.inputs.sources },
         ]
+    }
+
+    /// The handles refresh of `followsInputs` alone, for a key that follows its
+    /// handles but not its other inputs.
+    static func followsInputHandles<Value: CatalogPageValue>(_: Value.Type) -> CatalogQueryRefresh {
+        .applyHiddenPolicy(followsValue: .touchedHandles) { (value: Value) in value.inputs.handles }
     }
 
     /// A refresh that re-applies the hidden policy to a warmed key whenever the

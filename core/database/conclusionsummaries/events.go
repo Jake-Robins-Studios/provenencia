@@ -3,6 +3,7 @@ package conclusionsummaries
 import (
 	"strings"
 
+	"github.com/Jake-Robins-Studios/provenencia/core/conclusiontitle"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/canonicalentities"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/effects"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/graphcache"
@@ -181,5 +182,8 @@ func (t EventSummary) LeadPicture() []byte { return t.PictureImageFileID }
 
 // EntityID is the raw id of the entity the row summarizes.
 func (t EventSummary) EntityID() []byte { return t.Entity.ID }
+
+// TitleSource is the title source of the naming-matrix rule that titles the Event.
+func (t EventSummary) TitleSource() conclusiontitle.Source { return t.Title.Rule.TitleSource() }
 
 func (t EventSummary) isRow() {}

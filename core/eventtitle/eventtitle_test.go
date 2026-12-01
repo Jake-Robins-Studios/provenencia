@@ -3,6 +3,7 @@ package eventtitle_test
 import (
 	"testing"
 
+	"github.com/Jake-Robins-Studios/provenencia/core/conclusiontitle"
 	"github.com/Jake-Robins-Studios/provenencia/core/eventtitle"
 	"github.com/Jake-Robins-Studios/provenencia/core/namevalue"
 )
@@ -55,4 +56,22 @@ func TestChoose(t *testing.T) {
 			t.Fatalf("%+v", p)
 		}
 	})
+}
+
+func TestRuleTitleSource(t *testing.T) {
+	want := map[eventtitle.Rule]conclusiontitle.Source{
+		eventtitle.RuleRecordedName: conclusiontitle.SourceName,
+		eventtitle.RuleSubject:      conclusiontitle.SourceName,
+		eventtitle.RuleCouple:       conclusiontitle.SourceName,
+		eventtitle.RuleSubjects:     conclusiontitle.SourceName,
+		eventtitle.RuleLabel:        conclusiontitle.SourceLabel,
+		eventtitle.RuleTypeAtPlace:  conclusiontitle.SourceName,
+		eventtitle.RuleType:         conclusiontitle.SourceName,
+		eventtitle.RuleRef:          conclusiontitle.SourceRef,
+	}
+	for rule, src := range want {
+		if got := rule.TitleSource(); got != src {
+			t.Errorf("%s.TitleSource() = %q, want %q", rule, got, src)
+		}
+	}
 }

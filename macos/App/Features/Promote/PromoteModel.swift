@@ -406,7 +406,8 @@ final class PromoteModel {
         snapshot.subjects.map { placed -> PromoteFlow.SubjectFact in
             let anchor: PromoteFlow.Anchor?
             if let membership = placed.membership {
-                let title = membership.name?.form ?? membership.entity.ref
+                let title = membership.summary.map { ConclusionSummaryDisplay.title($0, style: .natural, orders: flow.nameOrders) }
+                    ?? membership.entity.ref
                 anchor = PromoteFlow.Anchor(id: membership.entity.id, ref: membership.entity.ref, title: title)
             } else {
                 anchor = nil

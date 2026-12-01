@@ -2,6 +2,7 @@ package handlers
 
 import (
 	"github.com/Jake-Robins-Studios/provenencia/api/proto/engine"
+	"github.com/Jake-Robins-Studios/provenencia/core/conclusiontitle"
 	"github.com/Jake-Robins-Studios/provenencia/core/database"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/grapheventtitles"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/graphfill"
@@ -19,6 +20,14 @@ var eventTitleRules = map[eventtitle.Rule]engine.EventTitleRule{
 	eventtitle.RuleTypeAtPlace:  engine.EventTitleRule_EVENT_TITLE_RULE_TYPE_AT_PLACE,
 	eventtitle.RuleType:         engine.EventTitleRule_EVENT_TITLE_RULE_TYPE,
 	eventtitle.RuleRef:          engine.EventTitleRule_EVENT_TITLE_RULE_REF,
+}
+
+// titleSourceWire maps each title source to its wire value; TestTitleSourceWireCoversSources
+// holds it to conclusiontitle.Sources.
+var titleSourceWire = map[conclusiontitle.Source]engine.ConclusionTitleSource{
+	conclusiontitle.SourceName:  engine.ConclusionTitleSource_CONCLUSION_TITLE_SOURCE_NAME,
+	conclusiontitle.SourceLabel: engine.ConclusionTitleSource_CONCLUSION_TITLE_SOURCE_LABEL,
+	conclusiontitle.SourceRef:   engine.ConclusionTitleSource_CONCLUSION_TITLE_SOURCE_REF,
 }
 
 func eventTitleProto(p eventtitle.Plan) *engine.EventTitle {

@@ -146,6 +146,7 @@ func personSummaryProto(h conclusionsummaries.PersonSummary, paths map[string]st
 		PictureImageRelPath: paths[string(h.PictureImageFileID)],
 		Entity:              canonicalEntityProto(h.Entity),
 		NameValueCount:      int32(h.NameValueCount),
+		TitleSource:         titleSourceWire[h.TitleSource()],
 		UpdatedRevision:     h.Updated.Revision,
 		UpdatedAt:           h.Updated.At,
 	}
@@ -210,6 +211,7 @@ func chainedPlaceProto(p conclusionsummaries.ChainedPlace) *engine.ChainedPlace 
 		Names:                append([]string(nil), p.Names...),
 		Parents:              append([]string(nil), p.Parents...),
 		ParentsAreCandidates: p.ParentsAreCandidates,
+		TitleSource:          titleSourceWire[p.TitleSource()],
 	}
 }
 
@@ -259,6 +261,7 @@ func eventSummaryProto(h conclusionsummaries.EventSummary, paths map[string]stri
 		EventName:           h.EventName,
 		EventNameCount:      int32(h.EventNameCount),
 		EventTypeCount:      int32(h.Type.Count),
+		TitleSource:         titleSourceWire[h.TitleSource()],
 		UpdatedRevision:     h.Updated.Revision,
 		UpdatedAt:           h.Updated.At,
 	}
@@ -365,6 +368,7 @@ func placeSummaryProto(h conclusionsummaries.PlaceSummary, paths map[string]stri
 		Kind:                 h.Kind,
 		Parents:              h.Parents,
 		ParentsAreCandidates: h.ParentsAreCandidates,
+		TitleSource:          titleSourceWire[h.TitleSource()],
 		UpdatedRevision:      h.Updated.Revision,
 		UpdatedAt:            h.Updated.At,
 	}

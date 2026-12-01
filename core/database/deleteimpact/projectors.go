@@ -4,6 +4,8 @@ import (
 	"database/sql"
 	"strings"
 
+	"github.com/Jake-Robins-Studios/provenencia/core/conclusiontitle"
+
 	"github.com/Jake-Robins-Studios/provenencia/core/database"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/catalogmodel"
 	"github.com/Jake-Robins-Studios/provenencia/core/vocabkey"
@@ -14,7 +16,16 @@ const listedSnippetMaxRunes = 80
 
 func projectListed(tx *sql.Tx, kind catalogmodel.Kind, row probeRow) (Listed, error) {
 	out := Listed{ID: row.ID, Ref: row.Ref}
-	title, loc, err := projectKind(tx, kind, row)
+	var (
+		title string
+		loc   workspacelocation.Location
+		err   error
+	)
+	if kind == catalogmodel.KindCanonicalEntity {
+		title, loc, out.PrimaryKind, err = projectCanonicalEntity(tx, row.ID, row.Ref)
+	} else {
+		title, loc, err = projectKind(tx, kind, row)
+	}
 	if err != nil {
 		return Listed{}, err
 	}
@@ -64,7 +75,8 @@ func projectKind(tx *sql.Tx, kind catalogmodel.Kind, row probeRow) (string, work
 			Section: workspacelocation.Sources,
 		})
 	case catalogmodel.KindCanonicalEntity:
-		return projectCanonicalEntity(tx, row.ID, row.Ref)
+		title, loc, _, err := projectCanonicalEntity(tx, row.ID, row.Ref)
+		return title, loc, err
 	default:
 		return row.Ref, workspacelocation.Location{Ref: row.Ref, Title: row.Ref}, nil
 	}
@@ -320,27 +332,34 @@ func titleOrRef(label, ref string) string {
 	return ref
 }
 
-func projectCanonicalEntity(tx *sql.Tx, id []byte, ref string) (string, workspacelocation.Location, error) {
+// projectCanonicalEntity titles a handle by the one rule: its label when it has
+// one, else its ref. primaryKind is its type key when the handle is of a primary
+// kind, "" otherwise (and when the handle is gone).
+func projectCanonicalEntity(tx *sql.Tx, id []byte, ref string) (title string, loc workspacelocation.Location, primaryKind string, err error) {
 	var label sql.NullString
 	var key, origin string
-	err := tx.QueryRow(`
+	err = tx.QueryRow(`
 		SELECT e.ref, e.label, st.key, st.origin
 		FROM canonical_entities e
 		JOIN subject_types st ON st.id = e.subject_type_id
 		WHERE e.id = ?`, id).Scan(&ref, &label, &key, &origin)
 	if err == sql.ErrNoRows {
-		return ref, workspacelocation.Location{Section: workspacelocation.Persons, Ref: ref}, nil
+		return ref, workspacelocation.Location{Section: workspacelocation.Persons, Ref: ref}, "", nil
 	}
 	if err != nil {
-		return "", workspacelocation.Location{}, err
+		return "", workspacelocation.Location{}, "", err
 	}
-	title := titleOrRef(label.String, ref)
+	title = ref
+	if conclusiontitle.Choose(false, label.String) == conclusiontitle.SourceLabel {
+		title = conclusiontitle.Label(label.String)
+	}
 	if vocabkey.IsPrimaryType(key, origin) {
+		primaryKind = key
 		if loc, ok := workspacelocation.Conclusion(key, database.UUIDString(id), ref, title); ok {
-			return title, loc, nil
+			return title, loc, primaryKind, nil
 		}
 	}
-	return title, workspacelocation.Location{Section: workspacelocation.Sources, Ref: ref, Title: title}, nil
+	return title, workspacelocation.Location{Section: workspacelocation.Sources, Ref: ref, Title: title}, primaryKind, nil
 }
 
 func projectVocab(tx *sql.Tx, q string, id []byte, ref string, loc workspacelocation.Location) (string, workspacelocation.Location, error) {

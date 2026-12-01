@@ -9,7 +9,8 @@ enum PersonFamilyPreviewData {
         var h = CatalogPersonSummary(
             entity: CatalogCanonicalEntity(id: id, ref: "PER-\(id.uppercased())", subjectTypeID: "t", label: ""),
             name: name.map { CatalogNameValue(form: $0) },
-            nameValueCount: name == nil ? 0 : 1
+            nameValueCount: name == nil ? 0 : 1,
+            titleSource: name == nil ? .ref : .name
         )
         if let born { h.birth = CatalogLifeFacts(date: CatalogDateValueInput(kind: "point", startYear: born), dateCount: 1) }
         return h

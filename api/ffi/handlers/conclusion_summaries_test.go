@@ -13,6 +13,7 @@ import (
 	"github.com/Jake-Robins-Studios/provenencia/core/database/artifacts/artifactstest"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/canonicalentities"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/conclusionsummaries"
+	"github.com/Jake-Robins-Studios/provenencia/core/database/conclusionsummaries/conclusionsummariestest"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/evidencegraphs/evidencegraphstest"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/observations"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/observations/observationstest"
@@ -473,9 +474,10 @@ func TestWorkspaceNavCountsConclusionHandles(t *testing.T) {
 	}
 }
 
-func TestListSubjectMembershipsCarriesAutoReconciledName(t *testing.T) {
-	dir, ref := namedPerson(t)
-	t.Cleanup(func() { _ = catalogsession.CloseAll() })
+// membershipsIn lists the memberships of the sole Evidence graph of the project's
+// first Subject.
+func membershipsIn(t *testing.T, dir string) []*engine.SubjectMembership {
+	t.Helper()
 	var sourceID string
 	if err := withProjectCatalog(dir, func(c *database.Catalog) error {
 		db, err := c.DB()
@@ -491,17 +493,107 @@ func TestListSubjectMembershipsCarriesAutoReconciledName(t *testing.T) {
 	}); err != nil {
 		t.Fatal(err)
 	}
-	out, err := ListSubjectMemberships(marshalProto(t, &engine.ListSubjectMembershipsRequest{ProjectDir: dir, GraphId: soleGraphID(t, dir, sourceID)}))
-	if err != nil {
-		t.Fatal(err)
-	}
 	var resp engine.ListSubjectMembershipsResponse
-	if err := proto.Unmarshal(out, &resp); err != nil {
-		t.Fatal(err)
+	mustRPC(t, ListSubjectMemberships, &engine.ListSubjectMembershipsRequest{ProjectDir: dir, GraphId: soleGraphID(t, dir, sourceID)}, &resp)
+	return resp.Memberships
+}
+
+func TestListSubjectMembershipsCarrySummaries(t *testing.T) {
+	t.Cleanup(func() { _ = catalogsession.CloseAll() })
+	t.Run("person", func(t *testing.T) {
+		dir, ref := namedPerson(t)
+		got := membershipsIn(t, dir)
+		if len(got) != 1 || got[0].Entity.GetRef() != ref {
+			t.Fatalf("%+v", got)
+		}
+		person := got[0].GetSummary().GetPerson()
+		if person.GetName().GetForm() != "James Kenneth Robins" || person.GetTitleSource() != engine.ConclusionTitleSource_CONCLUSION_TITLE_SOURCE_NAME {
+			t.Fatalf("summary %+v", got[0].GetSummary())
+		}
+		// The membership's summary is the list row's.
+		var list engine.ListPersonSummariesResponse
+		mustRPC(t, ListPersonSummaries, &engine.ListPersonSummariesRequest{ProjectDir: dir}, &list)
+		if len(list.Summaries) != 1 || !proto.Equal(list.Summaries[0].GetName(), person.GetName()) ||
+			list.Summaries[0].GetTitleSource() != person.GetTitleSource() {
+			t.Fatalf("list row %+v, membership %+v", list.Summaries, person)
+		}
+	})
+	t.Run("event", func(t *testing.T) {
+		dir, _ := citedEvent(t)
+		got := membershipsIn(t, dir)
+		if len(got) != 1 || got[0].GetSummary().GetEvent().GetTitle().GetRecordedName() != "The Great Fire" ||
+			got[0].GetSummary().GetEvent().GetTitleSource() != engine.ConclusionTitleSource_CONCLUSION_TITLE_SOURCE_NAME {
+			t.Fatalf("%+v", got)
+		}
+	})
+	t.Run("place", func(t *testing.T) {
+		dir, _ := citedPlace(t)
+		got := membershipsIn(t, dir)
+		if len(got) != 1 || got[0].GetSummary().GetPlace().GetNames()[0] != "York" ||
+			got[0].GetSummary().GetPlace().GetTitleSource() != engine.ConclusionTitleSource_CONCLUSION_TITLE_SOURCE_NAME {
+			t.Fatalf("%+v", got)
+		}
+	})
+}
+
+// titleSourceOf reads title_source off the kind's message of a ConclusionSummary
+// by field name.
+func titleSourceOf(t *testing.T, s *engine.ConclusionSummary) engine.ConclusionTitleSource {
+	t.Helper()
+	r := s.ProtoReflect()
+	fd := r.WhichOneof(r.Descriptor().Oneofs().ByName("kind"))
+	if fd == nil {
+		t.Fatal("summary has no kind")
 	}
-	if len(resp.Memberships) != 1 || resp.Memberships[0].Entity.GetRef() != ref ||
-		resp.Memberships[0].GetName().GetForm() != "James Kenneth Robins" {
-		t.Fatalf("%+v", resp.Memberships)
+	inner := r.Get(fd).Message()
+	field := inner.Descriptor().Fields().ByName("title_source")
+	if field == nil {
+		t.Fatalf("%s has no title_source", fd.Name())
+	}
+	return engine.ConclusionTitleSource(inner.Get(field).Enum())
+}
+
+func TestSummaryProtosCarryTitleSource(t *testing.T) {
+	t.Cleanup(func() { _ = catalogsession.CloseAll() })
+	fixtures := map[string]func(*testing.T) (string, string){
+		vocabkey.Person: namedPersonID,
+		vocabkey.Event:  citedEvent,
+		vocabkey.Place:  citedPlace,
+	}
+	for _, kind := range vocabkeytest.Built(vocabkeytest.LayerWire) {
+		fixture, ok := fixtures[kind]
+		if !ok {
+			t.Errorf("kind %q has no fixture here", kind)
+			continue
+		}
+		t.Run(kind, func(t *testing.T) {
+			dir, id := fixture(t)
+			entity := uuid.MustParse(id)
+			var got *engine.ConclusionSummary
+			var chained *engine.ChainedPlace
+			if err := withProjectCatalog(dir, func(c *database.Catalog) error {
+				s, err := conclusionsummaries.ByIDs(c, conclusionsummariestest.Want(map[string][][]byte{kind: {entity[:]}}))
+				if err != nil {
+					return err
+				}
+				got = conclusionSummaryProto(s, kind, entity[:], nil)
+				if p, ok := s.Place(entity[:]); ok {
+					chained = chainedPlaceProto(conclusionsummaries.ChainedPlace{Entity: p.Entity, Names: p.Names})
+				}
+				return nil
+			}); err != nil {
+				t.Fatal(err)
+			}
+			if got == nil {
+				t.Fatal("no summary")
+			}
+			if src := titleSourceOf(t, got); src != engine.ConclusionTitleSource_CONCLUSION_TITLE_SOURCE_NAME {
+				t.Errorf("title_source = %v, want NAME", src)
+			}
+			if kind == vocabkey.Place && chained.GetTitleSource() != engine.ConclusionTitleSource_CONCLUSION_TITLE_SOURCE_NAME {
+				t.Errorf("chained place title_source = %v", chained.GetTitleSource())
+			}
+		})
 	}
 }
 

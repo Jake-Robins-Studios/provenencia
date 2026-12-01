@@ -173,6 +173,13 @@ struct EvidenceGraphRows: Sendable, Equatable {
     }
 }
 
+extension EvidenceGraphRows: CatalogPageValue {
+    /// The handles the graph's cards and Promote title: its memberships' handles.
+    var inputs: CatalogPageInputs {
+        CatalogPageInputs(handles: Set(memberships.map(\.entity.id)))
+    }
+}
+
 /// One Evidence graph's payload (primaries + bridges + positions).
 struct EvidenceGraphSnapshot: Sendable, Equatable {
     var graphId: String

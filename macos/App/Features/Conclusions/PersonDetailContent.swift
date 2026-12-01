@@ -3,7 +3,7 @@ import Foundation
 /// The Person page, worded from one `CatalogConclusionDetail` (S9-16, board
 /// S9-D5). Pure: views only lay it out.
 struct PersonDetailContent: ConclusionDetailBody {
-    /// Name → label → ref (PD-1).
+    /// The summary's title: name, label or ref, as the engine chose (PD-1).
     var title: PVTitleSource
     var ref: String
     /// The ref is repeated at the right only when it isn't the title.
@@ -35,10 +35,8 @@ struct PersonDetailContent: ConclusionDetailBody {
         orders: NameFormatOrders = NameFormatOrders()
     ) {
         let summary = detail.summary?.person
-        let nameField = detail.fields.first { $0.propertyKey == SeededPropertyKey.name }
-        var leadName: CatalogNameValue?
-        if case .name(let name)? = nameField?.displayedValues.first?.value { leadName = name }
-        title = PersonTitleDisplay.titleSource(name: leadName, entity: detail.entity, style: .natural, orders: orders)
+        title = summary.map { PersonTitleDisplay.titleSource($0, style: .natural, orders: orders) }
+            ?? ConclusionSummaryDisplay.unsummarized(detail.entity)
         ref = detail.entity.ref
         members = L10n.Conclusions.memberCount(detail.memberCount)
         lifeLines = PersonLifeDisplay.lifeLines(summary, locale: locale, missing: .stated)

@@ -1811,19 +1811,19 @@ enum L10n {
                 LocalizedStringResource(
                     "evidenceGraph.subject.openHandlePage.person",
                     defaultValue: "Open person page",
-                    comment: "Membership row text beside the handle ref until the auto-reconciled name lands (S9-09)"
+                    comment: "Membership row text beside the handle ref when the handle is titled by its ref"
                 )
             case .event:
                 LocalizedStringResource(
                     "evidenceGraph.subject.openHandlePage.event",
                     defaultValue: "Open event page",
-                    comment: "Membership row text beside the handle ref until the auto-reconciled name lands (S9-09)"
+                    comment: "Membership row text beside the handle ref when the handle is titled by its ref"
                 )
             case .place:
                 LocalizedStringResource(
                     "evidenceGraph.subject.openHandlePage.place",
                     defaultValue: "Open place page",
-                    comment: "Membership row text beside the handle ref until the auto-reconciled name lands (S9-09)"
+                    comment: "Membership row text beside the handle ref when the handle is titled by its ref"
                 )
             }
         }
@@ -1834,19 +1834,19 @@ enum L10n {
                 LocalizedStringResource(
                     "evidenceGraph.subject.openHandleAccessibility.person",
                     defaultValue: "Open person %@",
-                    comment: "VoiceOver action on a promoted card that opens its handle page; argument is the handle ref"
+                    comment: "VoiceOver action on a promoted card that opens its handle page; argument is the handle's title and ref (e.g. John Smith, PER-7KD45), or the ref alone"
                 )
             case .event:
                 LocalizedStringResource(
                     "evidenceGraph.subject.openHandleAccessibility.event",
                     defaultValue: "Open event %@",
-                    comment: "VoiceOver action on a promoted card that opens its handle page; argument is the handle ref"
+                    comment: "VoiceOver action on a promoted card that opens its handle page; argument is the handle's title and ref (e.g. John Smith, PER-7KD45), or the ref alone"
                 )
             case .place:
                 LocalizedStringResource(
                     "evidenceGraph.subject.openHandleAccessibility.place",
                     defaultValue: "Open place %@",
-                    comment: "VoiceOver action on a promoted card that opens its handle page; argument is the handle ref"
+                    comment: "VoiceOver action on a promoted card that opens its handle page; argument is the handle's title and ref (e.g. John Smith, PER-7KD45), or the ref alone"
                 )
             }
             return L10n.format(resource, ref)
@@ -9675,29 +9675,29 @@ enum L10n {
             return L10n.string(key)
         }
 
-        static func confirmMessageDeletes(kind: EvidencePrimaryKind, ref: String) -> String {
+        static func confirmMessageDeletes(kind: EvidencePrimaryKind, handle: String) -> String {
             let key: LocalizedStringResource
             switch kind {
             case .person:
                 key = LocalizedStringResource(
                     "unpromote.confirmMessageDeletes.person",
                     defaultValue: "%@ has no other records, so this person is deleted. The cards stay on the graph.",
-                    comment: "Unpromote confirm when the Person handle is deleted; argument is its ref"
+                    comment: "Unpromote confirm when the Person handle is deleted; argument is the titled record, as in John Smith (PER-7KD45)"
                 )
             case .event:
                 key = LocalizedStringResource(
                     "unpromote.confirmMessageDeletes.event",
                     defaultValue: "%@ has no other records, so this event is deleted. The cards stay on the graph.",
-                    comment: "Unpromote confirm when the Event handle is deleted; argument is its ref"
+                    comment: "Unpromote confirm when the Event handle is deleted; argument is the titled record, as in John Smith (PER-7KD45)"
                 )
             case .place:
                 key = LocalizedStringResource(
                     "unpromote.confirmMessageDeletes.place",
                     defaultValue: "%@ has no other records, so this place is deleted. The cards stay on the graph.",
-                    comment: "Unpromote confirm when the Place handle is deleted; argument is its ref"
+                    comment: "Unpromote confirm when the Place handle is deleted; argument is the titled record, as in John Smith (PER-7KD45)"
                 )
             }
-            return L10n.format(key, ref)
+            return L10n.format(key, handle)
         }
 
         static let confirmBridgesHeader = LocalizedStringResource(
@@ -9829,13 +9829,22 @@ enum L10n {
             ), noun, ref)
         }
 
-        /// Allowed Subject delete: the handle(s) the Subject leaves. Arguments: handle refs (joined).
-        static func leavesHandle(handleRefs: String) -> String {
+        /// A record named in a delete or unpromote confirm: its title, then its ref.
+        static func titledHandle(title: String, ref: String) -> String {
+            return L10n.format(LocalizedStringResource(
+                "deleteImpact.titledHandle",
+                defaultValue: "%1$@ (%2$@)",
+                comment: "A record named in a delete or unpromote confirm: its title, then its ref"
+            ), title, ref)
+        }
+
+        /// Allowed Subject delete: the handle(s) the Subject leaves. Arguments: the titled handles (joined).
+        static func leavesHandle(handles: String) -> String {
             return L10n.format(LocalizedStringResource(
                 "deleteImpact.confirm.leavesHandle",
                 defaultValue: "It’s removed from %@. That record stays.",
-                comment: "Allowed Subject delete confirm, appended after the consequence; argument is the handle ref(s), e.g. PER-7KD45"
-            ), handleRefs)
+                comment: "Allowed Subject delete confirm, appended after the consequence; argument is the titled record(s), as in John Smith (PER-7KD45)"
+            ), handles)
         }
 
         /// Allowed graph delete: the Citations it takes with it. Arguments: how many, citation refs (joined).
@@ -9847,13 +9856,13 @@ enum L10n {
             ), count, refs)
         }
 
-        /// Allowed Subject delete: handle(s) with no other records. Arguments: count, handle refs (joined).
-        static func deletesHandles(count: Int, handleRefs: String) -> String {
+        /// Allowed Subject delete: handle(s) with no other records. Arguments: count, the titled handles (joined).
+        static func deletesHandles(count: Int, handles: String) -> String {
             return L10n.format(LocalizedStringResource(
                 "deleteImpact.confirm.deletesHandles",
                 defaultValue: "%2$@ %#@records@",
-                comment: "Allowed Subject delete confirm when handles are deleted; arguments are count and handle ref(s)"
-            ), count, handleRefs)
+                comment: "Allowed Subject delete confirm when handles are deleted; arguments are count and the titled record(s), as in John Smith (PER-7KD45)"
+            ), count, handles)
         }
 
         /// Allowed graph delete confirm: Artifacts left in no evidence graph. Arguments: count, artifact refs (joined).

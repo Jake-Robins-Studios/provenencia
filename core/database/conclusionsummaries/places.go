@@ -1,8 +1,10 @@
 package conclusionsummaries
 
 import (
-	"github.com/Jake-Robins-Studios/provenencia/core/vocabkey"
 	"time"
+
+	"github.com/Jake-Robins-Studios/provenencia/core/conclusiontitle"
+	"github.com/Jake-Robins-Studios/provenencia/core/vocabkey"
 
 	"github.com/Jake-Robins-Studios/provenencia/core/database/canonicalentities"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/effects"
@@ -75,5 +77,10 @@ func (t PlaceSummary) LeadPicture() []byte { return t.PictureImageFileID }
 
 // EntityID is the raw id of the entity the row summarizes.
 func (t PlaceSummary) EntityID() []byte { return t.Entity.ID }
+
+// TitleSource is name when the place has a toponym, else label or ref.
+func (t PlaceSummary) TitleSource() conclusiontitle.Source {
+	return placeTitleSource(t.Names, t.Entity.Label)
+}
 
 func (t PlaceSummary) isRow() {}

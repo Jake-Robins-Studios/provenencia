@@ -93,6 +93,7 @@ const (
 	PropertySexAtBirth   = "sex_at_birth"
 	PropertyGender       = "gender"
 	PropertyEventType    = "event_type"
+	PropertyEventName    = "event_name"
 	PropertyDate         = "date"
 	PropertyStartDate    = "start_date"
 	PropertyEndDate      = "end_date"
@@ -197,15 +198,46 @@ func GalleryKeys() []string {
 	return []string{PropertyLikeness, PropertyEventPicture, PropertyPlacePicture}
 }
 
+// kindFact is what code reads about one primary kind: the Property whose
+// displayed value titles its handle.
+type kindFact struct {
+	kind          string
+	titleProperty PropertyKey
+}
+
+// kindFacts is the declared list of primary kinds, in order. A new kind adds a
+// row here.
+var kindFacts = []kindFact{
+	{Person, PropertyName},
+	{Event, PropertyEventName},
+	{Place, PropertyToponym},
+}
+
 // PrimaryKinds returns a new slice of the primary kinds on each call.
 func PrimaryKinds() []string {
-	return []string{Person, Event, Place}
+	kinds := make([]string, len(kindFacts))
+	for i, f := range kindFacts {
+		kinds[i] = f.kind
+	}
+	return kinds
+}
+
+// TitleProperty returns the Property whose displayed value titles a handle of
+// the kind, and false for a key that is not a primary kind.
+func TitleProperty(kind string) (PropertyKey, bool) {
+	for _, f := range kindFacts {
+		if f.kind == kind {
+			return f.titleProperty, true
+		}
+	}
+	return "", false
 }
 
 // IsPrimaryKind reports whether kind is a primary kind. Use it for keys whose
 // origin is already known to be provenencia.
 func IsPrimaryKind(kind string) bool {
-	return slices.Contains(PrimaryKinds(), kind)
+	_, ok := TitleProperty(kind)
+	return ok
 }
 
 // IsPrimaryType reports whether a catalog type row is a primary kind.

@@ -1,73 +1,34 @@
 import Foundation
 
-/// The pieces a Place title is chosen from. Go returns the kept names;
-/// this picks the row text. The chain line is formatted by PlaceChainDisplay.
-struct PlaceTitleParts: Equatable, Sendable {
-    var names: [String] = []
-    var label: String = ""
-    var ref: String = ""
-
-    init(names: [String] = [], label: String = "", ref: String = "") {
-        self.names = names
-        self.label = label
-        self.ref = ref
-    }
-
-    /// A Place read from its `toponym` field: the displayed values, as the
-    /// reconciled-value display words them, without the empty ones.
-    init(
-        toponym: CatalogConclusionField?,
-        entity: CatalogCanonicalEntity,
-        locale: Locale,
-        orders: NameFormatOrders = NameFormatOrders()
-    ) {
-        let names = toponym.map { toponym in
-            toponym.displayedValues
-                .map { ReconciledValueDisplay.string(for: $0.value, propertyKey: toponym.propertyKey, locale: locale, orders: orders) }
-                .filter { !$0.isEmpty }
-        } ?? []
-        self.init(names: names, label: entity.label, ref: entity.ref)
-    }
-}
-
+/// A Place's title. Go returns the kept names and chooses which of the first name, the label and
+/// the ref titles the Place; this draws the first name and `ConclusionSummaryDisplay` draws the
+/// source. The chain line is formatted by PlaceChainDisplay.
 enum PlaceTitleDisplay {
     static func title(_ summary: CatalogPlaceSummary) -> String {
-        titleSource(summary.titleParts).text
+        titleSource(summary).text
     }
 
-    /// First kept name, else the italic label, else the mono ref.
-    static func titleSource(_ parts: PlaceTitleParts) -> PVTitleSource {
-        let names = parts.names.map(trimmed).filter { !$0.isEmpty }
-        if let first = names.first {
-            return .name(first)
-        }
-        let label = trimmed(parts.label)
-        if !label.isEmpty {
-            return .label(label)
-        }
-        return .ref(trimmed(parts.ref))
+    static func titleSource(_ summary: CatalogPlaceSummary) -> PVTitleSource {
+        ConclusionSummaryDisplay.titleSource(summary.titleSource, entity: summary.entity, name: firstName(summary.names))
     }
 
-    /// Kept names beyond the one shown, for a later +N.
-    static func extraNameCount(_ parts: PlaceTitleParts) -> Int {
-        max(0, parts.names.map(trimmed).filter { !$0.isEmpty }.count - 1)
+    static func titleSource(_ place: CatalogChainedPlace) -> PVTitleSource {
+        ConclusionSummaryDisplay.titleSource(place.titleSource, entity: place.entity, name: firstName(place.names))
     }
 
-    private static func trimmed(_ value: String) -> String {
+    /// The first kept name with text.
+    private static func firstName(_ names: [String]) -> PVTitleSource? {
+        names.map(trimmed).first { !$0.isEmpty }.map { .name($0) }
+    }
+
+    fileprivate static func trimmed(_ value: String) -> String {
         value.trimmingCharacters(in: .whitespacesAndNewlines)
     }
 }
 
 extension CatalogPlaceSummary {
-    var titleParts: PlaceTitleParts {
-        PlaceTitleParts(names: names, label: entity.label, ref: entity.ref)
-    }
-
-    var extraNameCount: Int { PlaceTitleDisplay.extraNameCount(titleParts) }
-}
-
-extension CatalogChainedPlace {
-    var titleParts: PlaceTitleParts {
-        PlaceTitleParts(names: names, label: entity.label, ref: entity.ref)
+    /// Kept names beyond the one shown, for a later +N.
+    var extraNameCount: Int {
+        max(0, names.map(PlaceTitleDisplay.trimmed).filter { !$0.isEmpty }.count - 1)
     }
 }

@@ -2,10 +2,11 @@ import Foundation
 
 /// Event titles from the naming matrix (R4). Go chooses the rule and its
 /// parts (`CatalogEventTitle`); this fills the rule's L10n template. It never
-/// chooses a rule, so every surface titles an Event the same way.
+/// chooses a rule or a title source, so every surface titles an Event the same way.
 enum EventTitleDisplay {
     /// The summary's event type fills a title plan that omitted it. List,
     /// detail, and promote all title through this, so they can't disagree.
+    /// The engine chose the source: `.name` draws the matrix title.
     static func titleSource(
         _ summary: CatalogEventSummary,
         locale: Locale = .autoupdatingCurrent,
@@ -17,7 +18,11 @@ enum EventTitleDisplay {
             title.typeOrigin = summary.eventTypeOrigin
         }
         if title.typeLabel.isEmpty { title.typeLabel = summary.eventTypeLabel }
-        return titleSource(title, locale: locale, orders: orders)
+        return ConclusionSummaryDisplay.titleSource(
+            summary.titleSource,
+            entity: summary.entity,
+            name: titleSource(title, locale: locale, orders: orders)
+        )
     }
 
     static func title(
@@ -65,12 +70,6 @@ enum EventTitleDisplay {
         orders: NameFormatOrders = NameFormatOrders()
     ) -> String {
         titleSource(title, locale: locale, orders: orders).text
-    }
-
-    /// An Event whose summary has not loaded: its label, else its ref.
-    static func untitled(_ entity: CatalogCanonicalEntity) -> PVTitleSource {
-        let label = entity.label.trimmingCharacters(in: .whitespacesAndNewlines)
-        return label.isEmpty ? .ref(entity.ref) : .label(label)
     }
 
     /// A subject's displayed name, or "unnamed person".

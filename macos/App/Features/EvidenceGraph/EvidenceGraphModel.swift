@@ -875,7 +875,7 @@ final class EvidenceGraphModel {
         } else {
             return
         }
-        await deleteImpact.ask(kind: "subject", id: subjectID, ref: ref, title: title) {
+        await deleteImpact.ask(kind: "subject", id: subjectID, ref: ref, title: title, orders: session.nameFormat) {
             try await self.store.getDeleteImpact(
                 projectDir: self.session.projectKey.projectDir,
                 kind: "subject",
@@ -958,7 +958,7 @@ final class EvidenceGraphModel {
             return .personDetail(
                 entityId: membership.entity.id,
                 ref: membership.entity.ref,
-                title: EvidenceSubjectCard.membershipName(membership, orders: session.nameFormat)
+                title: EvidenceSubjectCard.membershipTitle(membership, orders: session.nameFormat)?.text
             )
         case "event":
             return .eventDetail(

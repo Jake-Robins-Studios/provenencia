@@ -26,6 +26,8 @@ struct PVDeleteImpactTarget: Hashable {
 struct PVDeleteImpactRequest: Identifiable {
     let target: PVDeleteImpactTarget
     let report: CatalogDeleteImpact
+    /// The orders a listed person's name is worded in.
+    var orders = NameFormatOrders()
     var id: String { "\(target.kind):\(target.id)" }
 }
 
@@ -52,10 +54,14 @@ enum PVDeleteImpactCopy {
         L10n.DeleteImpact.isKnownVia(via)
     }
 
-    static func confirmCopy(for target: PVDeleteImpactTarget, report: CatalogDeleteImpact? = nil) -> PVConfirmCopy {
+    static func confirmCopy(
+        for target: PVDeleteImpactTarget,
+        report: CatalogDeleteImpact? = nil,
+        orders: NameFormatOrders = NameFormatOrders()
+    ) -> PVConfirmCopy {
         let noun = noun(target.kind)
         var message = L10n.string(L10n.DeleteImpact.confirmMessage)
-        for line in cascadeLines(report) {
+        for line in cascadeLines(report, orders: orders) {
             message += "\n\n" + line
         }
         return PVConfirmCopy(
@@ -69,21 +75,23 @@ enum PVDeleteImpactCopy {
     /// One sentence per non-blocking cascade group, in report order. Known vias
     /// get specific copy; any other via still names its kind and refs, so a new
     /// Go cascade is never silently dropped from the confirm.
-    static func cascadeLines(_ report: CatalogDeleteImpact?) -> [String] {
+    static func cascadeLines(_ report: CatalogDeleteImpact?, orders: NameFormatOrders = NameFormatOrders()) -> [String] {
         (report?.cascades ?? []).compactMap { group in
-            let refs = group.listed.map(\.ref)
+            let via = DeleteImpactCascadeVia(rawValue: group.via)
+            let isHandles = via == .leavesHandle || via == .deletesHandles
+            let refs = isHandles ? group.listed.map { handleName($0, orders: orders) } : group.listed.map(\.ref)
             guard !refs.isEmpty else { return nil }
             let rest = group.total - refs.count
             let joined = rest > 0
                 ? refs.joined(separator: ", ") + L10n.DeleteImpact.summaryMore(count: rest)
                 : L10n.list(refs)
-            switch DeleteImpactCascadeVia(rawValue: group.via) {
+            switch via {
             case .leavesHandle:
-                return L10n.DeleteImpact.leavesHandle(handleRefs: joined)
+                return L10n.DeleteImpact.leavesHandle(handles: joined)
             case .deletesCitations:
                 return L10n.DeleteImpact.deletesCitations(count: group.total, refs: joined)
             case .deletesHandles:
-                return L10n.DeleteImpact.deletesHandles(count: group.total, handleRefs: joined)
+                return L10n.DeleteImpact.deletesHandles(count: group.total, handles: joined)
             case .leavesNoGraph:
                 return L10n.DeleteImpact.leavesNoGraph(count: group.total, refs: joined)
             case .unrecognized:
@@ -93,6 +101,14 @@ enum PVDeleteImpactCopy {
                 )
             }
         }
+    }
+
+    /// One listed handle as a confirm sentence names it: its title and ref when the engine titled
+    /// it by a name or a label, else its ref alone ("John Smith (PER-7KD45)", "PER-7KD45").
+    static func handleName(_ listed: CatalogDeleteImpactListed, orders: NameFormatOrders = NameFormatOrders()) -> String {
+        guard let summary = listed.summary else { return listed.ref }
+        guard let title = ConclusionSummaryDisplay.namedTitle(summary, orders: orders) else { return listed.ref }
+        return L10n.DeleteImpact.titledHandle(title: title.text, ref: listed.ref)
     }
 
     static func noticeTitle(for target: PVDeleteImpactTarget) -> String {
@@ -368,7 +384,7 @@ extension View {
         return self
             .pvConfirm(
                 item: confirmItem,
-                copy: { PVDeleteImpactCopy.confirmCopy(for: $0.target, report: $0.report) },
+                copy: { PVDeleteImpactCopy.confirmCopy(for: $0.target, report: $0.report, orders: $0.orders) },
                 isRunning: isRunning,
                 accessibilityIdentifierPrefix: accessibilityIdentifierPrefix,
                 onConfirm: onConfirm

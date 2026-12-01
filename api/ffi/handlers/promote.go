@@ -4,10 +4,11 @@ import (
 	"github.com/Jake-Robins-Studios/provenencia/api/proto/engine"
 	"github.com/Jake-Robins-Studios/provenencia/core/database"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/canonicalentities"
+	"github.com/Jake-Robins-Studios/provenencia/core/database/conclusionsummaries"
+	"github.com/Jake-Robins-Studios/provenencia/core/database/deleteimpact"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/graphfill"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/promote"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/rowchange"
-	"github.com/Jake-Robins-Studios/provenencia/core/valuecodec"
 	"github.com/Jake-Robins-Studios/provenencia/core/writes"
 	"google.golang.org/protobuf/proto"
 )
@@ -27,9 +28,13 @@ func GetUnpromoteImpact(in []byte) ([]byte, error) {
 		if err != nil {
 			return err
 		}
+		summaries, err := listedSummaries(c, []deleteimpact.Group{report.Deletes})
+		if err != nil {
+			return err
+		}
 		out = &engine.GetUnpromoteImpactResponse{UnpromotedBridgeSubjectIds: idStrings(report.UnpromotedBridgeSubjects)}
 		if report.Deletes.Via != "" {
-			out.Deletes = groupToProto(report.Deletes)
+			out.Deletes = groupToProto(report.Deletes, summaries)
 		}
 		return nil
 	})
@@ -85,26 +90,27 @@ func ListSubjectMemberships(in []byte) ([]byte, error) {
 		if err != nil {
 			return err
 		}
-		props, err := loadPropertyInfo(c)
+		rows, err := membershipsFromGraph(c.Graph(), eg)
 		if err != nil {
 			return err
 		}
-		rows, err := membershipsFromGraph(c.Graph(), eg, namePropertyID(props))
+		var w conclusionsummaries.Want
+		for _, m := range rows {
+			w.Add(m.Kind, m.Entity.ID)
+		}
+		summaries, err := conclusionsummaries.ByIDs(c, w)
 		if err != nil {
 			return err
 		}
 		out = &engine.ListSubjectMembershipsResponse{}
 		for _, m := range rows {
-			sm := &engine.SubjectMembership{
+			out.Memberships = append(out.Memberships, &engine.SubjectMembership{
 				SubjectId: database.UUIDString(m.SubjectID),
 				ClaimId:   database.UUIDString(m.ClaimID),
 				Entity:    canonicalEntityProto(m.Entity),
 				Kind:      m.Kind,
-			}
-			if m.Name != nil {
-				sm.Name = valuecodec.NameToProto(*m.Name)
-			}
-			out.Memberships = append(out.Memberships, sm)
+				Summary:   conclusionSummaryProto(summaries, m.Kind, m.Entity.ID, nil),
+			})
 		}
 		return nil
 	})

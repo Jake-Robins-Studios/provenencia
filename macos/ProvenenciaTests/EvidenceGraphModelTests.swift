@@ -2114,7 +2114,7 @@ struct EvidenceGraphModelTests {
         #expect(model.unpromote.pending?.deletedHandles?.listed.first?.ref == "PER-7KD45")
         #expect(model.unpromote.pending?.kind == .person)
         #expect(model.unpromote.pending?.error == nil)
-        #expect(model.unpromote.pending?.message == L10n.Unpromote.confirmMessageDeletes(kind: .person, ref: "PER-7KD45"))
+        #expect(model.unpromote.pending?.message == L10n.Unpromote.confirmMessageDeletes(kind: .person, handle: "PER-7KD45"))
     }
 
     @Test func unpromotePreflightFailureStaysInTheConfirm() async {
@@ -2160,12 +2160,12 @@ struct EvidenceGraphModelTests {
         let key = CatalogQueryKey.evidenceGraph(project: model.session.projectKey, graphId: graphID)
         let loaded = await waitUntil(timeout: .seconds(5)) {
             let handle: QueryHandle<EvidenceGraphRows>? = model.session.queryHandle(key)
-            return handle?.value?.memberships.first?.name != nil
+            return handle?.value?.memberships.first?.summary != nil
         }
         #expect(loaded)
         let handle: QueryHandle<EvidenceGraphRows>? = model.session.queryHandle(key)
         let membership = handle?.value?.memberships.first
-        #expect(membership.flatMap(EvidenceSubjectCard.membershipName) == "James Robins")
+        #expect(membership.flatMap { EvidenceSubjectCard.membershipTitle($0)?.text } == "James Robins")
 
         let location = model.openHandle(subjectID: "s-james")
         #expect(location?.section == .persons)

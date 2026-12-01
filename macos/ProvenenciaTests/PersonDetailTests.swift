@@ -447,7 +447,13 @@ struct PersonDetailTests {
     }
 
     @Test func headerFallsBackNameLabelRef() {
-        let named = PersonDetailContent(detail: detail())
+        let james = CatalogPersonSummary(
+            entity: CatalogCanonicalEntity(id: "e1", ref: "PER-7KD45", subjectTypeID: "t", label: ""),
+            name: CatalogNameValue(form: "James Robins"),
+            nameValueCount: 1,
+            titleSource: .name
+        )
+        let named = PersonDetailContent(detail: detail(summary: james))
         #expect(named.title == .name("James Robins") && named.showsRef && named.members == "4 records")
         let labelled = PersonDetailContent(detail: detail(name: D.field("", [], outcomes: []), label: "Grandpa", members: 1))
         #expect(labelled.title == .label("Grandpa") && labelled.showsRef && labelled.members == "1 record")
@@ -468,16 +474,17 @@ struct PersonDetailTests {
             entity: CatalogCanonicalEntity(id: "e1", ref: "PER-7KD45", subjectTypeID: "t", label: ""),
             name: CatalogNameValue(form: "James Robins"),
             nameValueCount: 1,
+            titleSource: .name,
             birth: CatalogLifeFacts(
                 event: birthEvent,
                 date: CatalogDateValueInput(kind: "point", startYear: 1817),
                 dateCount: 1,
-                places: [CatalogChainedPlace(entity: york, names: ["York"])]
+                places: [CatalogChainedPlace(entity: york, names: ["York"], titleSource: .name)]
             ),
             death: CatalogLifeFacts(
                 date: CatalogDateValueInput(kind: "point", startYear: 1880),
                 dateCount: 1,
-                places: [CatalogChainedPlace(entity: toronto, names: ["Toronto"])]
+                places: [CatalogChainedPlace(entity: toronto, names: ["Toronto"], titleSource: .name)]
             )
         )
         #expect(PersonLifeDisplay.line(james, locale: en) == "1817 – 1880 · York → Toronto")
@@ -507,7 +514,7 @@ struct PersonDetailTests {
 
         // Two names of one Place are one place: no +N, not mixed.
         var renamed = james
-        renamed.birth.places = [CatalogChainedPlace(entity: york, names: ["York", "Tkaronto"])]
+        renamed.birth.places = [CatalogChainedPlace(entity: york, names: ["York", "Tkaronto"], titleSource: .name)]
         #expect(PersonLifeDisplay.line(renamed, locale: en) == "1817 – 1880 · York → Toronto")
         #expect(PersonLifeDisplay.lifeLines(renamed, locale: en, missing: .omitted).map(\.extraPlaces) == [0, 0])
         let oneplace = PersonDetailContent(detail: detail(summary: renamed), locale: en)
@@ -517,8 +524,8 @@ struct PersonDetailTests {
         var twoPlaces = james
         let upper = CatalogCanonicalEntity(id: "pl3", ref: "PLC-3", subjectTypeID: "t", label: "")
         twoPlaces.birth.places = [
-            CatalogChainedPlace(entity: york, names: ["York"]),
-            CatalogChainedPlace(entity: upper, names: ["Kingston"]),
+            CatalogChainedPlace(entity: york, names: ["York"], titleSource: .name),
+            CatalogChainedPlace(entity: upper, names: ["Kingston"], titleSource: .name),
         ]
         #expect(PersonLifeDisplay.lifeLines(twoPlaces, locale: en, missing: .omitted).map(\.extraPlaces) == [1, 0])
         let mixed = PersonDetailContent(detail: detail(summary: twoPlaces), locale: en)
@@ -578,10 +585,11 @@ struct PersonDetailTests {
             entity: CatalogCanonicalEntity(id: "e1", ref: "PER-7KD45", subjectTypeID: "t", label: ""),
             name: CatalogNameValue(form: "Anna Weber"),
             nameValueCount: 1,
+            titleSource: .name,
             birth: CatalogLifeFacts(
                 date: CatalogDateValueInput(kind: "point", startYear: 1790, startMonth: 5, startDay: 3),
                 dateCount: 1,
-                places: [CatalogChainedPlace(entity: bremen, names: ["Bremen"])]
+                places: [CatalogChainedPlace(entity: bremen, names: ["Bremen"], titleSource: .name)]
             ),
             death: CatalogLifeFacts(date: CatalogDateValueInput(kind: "point", startYear: 1851), dateCount: 1)
         )
@@ -593,7 +601,7 @@ struct PersonDetailTests {
         #expect(omitted.count == 2 && omitted[1].place == nil)
         #expect(omitted.map(\.accessibilityLabel) == ["born 3 May 1790, Bremen", "died 1851"])
         var placeOnly = anna
-        placeOnly.death = CatalogLifeFacts(places: [CatalogChainedPlace(entity: bremen, names: ["Hamburg"])])
+        placeOnly.death = CatalogLifeFacts(places: [CatalogChainedPlace(entity: bremen, names: ["Hamburg"], titleSource: .name)])
         #expect(PersonLifeDisplay.lifeLines(placeOnly, locale: en, missing: .omitted).map(\.accessibilityLabel)
             == ["born 3 May 1790, Bremen", "died in Hamburg"])
         var bare = anna
@@ -614,6 +622,7 @@ struct PersonDetailTests {
             entity: CatalogCanonicalEntity(id: "e1", ref: "PER-7KD45", subjectTypeID: "t", label: ""),
             name: CatalogNameValue(form: "Anna Weber"),
             nameValueCount: 1,
+            titleSource: .name,
             birth: CatalogLifeFacts(date: born, dateCount: 1),
             death: CatalogLifeFacts(date: CatalogDateValueInput(kind: "point", startYear: 1851), dateCount: 1)
         )
@@ -710,7 +719,7 @@ struct PersonDetailTests {
         let summary = lifeSummary(birth: CatalogLifeFacts(eventCount: 2))
         let rows = [CatalogDerivedRow(kind: .birthPlace, owners: [
             owner(entity("lk1", "LOC-1"), key: "place", outcomes: [D.outcome("y", "kept")], values: [D.value(1, "kept", .text("York"))],
-                  place: CatalogChainedPlace(entity: york, names: ["York"])),
+                  place: CatalogChainedPlace(entity: york, names: ["York"], titleSource: .name)),
         ])]
         let birth = PersonDetailContent(detail: detail(summary: summary, derivedRows: rows), locale: en).rows[2]
         #expect(birth.provenanceContent(records: rows.flatMap(\.owners)).groups.count == 1)
@@ -728,7 +737,8 @@ struct PersonDetailTests {
                 title: CatalogEventTitle(
                     rule: .subject, ref: entity.ref, typeKey: "birth", typeOrigin: CatalogOrigin.provenencia,
                     subjects: [CatalogNameValue(form: "Ada Lovelace")]
-                )
+                ),
+                titleSource: .name
             )
         }
         let rows = [CatalogDerivedRow(kind: .birthDate, owners: [
@@ -757,12 +767,12 @@ struct PersonDetailTests {
         let name = { (text: String) in [D.value(1, "kept", .text(text))] }
         let places = [CatalogDerivedRow(kind: .deathPlace, owners: [
             owner(entity("lk1", "LOC-1"), key: "place", outcomes: [D.outcome("t", "kept")], values: name("Toronto"),
-                  place: CatalogChainedPlace(entity: toronto, names: ["Toronto"])),
+                  place: CatalogChainedPlace(entity: toronto, names: ["Toronto"], titleSource: .name)),
             owner(entity("lk2", "LOC-2"), key: "place", outcomes: [D.outcome("y", "kept")], values: name("Yorkville"),
-                  place: CatalogChainedPlace(entity: yorkville, names: ["Yorkville"])),
+                  place: CatalogChainedPlace(entity: yorkville, names: ["Yorkville"], titleSource: .name)),
         ])]
         let death = lifeSummary(death: CatalogLifeFacts(places: [
-            CatalogChainedPlace(entity: toronto, names: ["Toronto"]), CatalogChainedPlace(entity: yorkville, names: ["Yorkville"]),
+            CatalogChainedPlace(entity: toronto, names: ["Toronto"], titleSource: .name), CatalogChainedPlace(entity: yorkville, names: ["Yorkville"], titleSource: .name),
         ]))
         let row = PersonDetailContent(detail: detail(summary: death, derivedRows: places), locale: en).rows[4]
         #expect(row.provenanceContent(records: places.flatMap(\.owners)).groups.compactMap { $0.owner?.title } == ["Toronto", "Yorkville"])
@@ -770,7 +780,7 @@ struct PersonDetailTests {
 
         // A nameless first Place is not the shown one: the second leads the records.
         let nameless = CatalogChainedPlace(entity: toronto, names: [])
-        let paris = CatalogChainedPlace(entity: yorkville, names: ["Paris"])
+        let paris = CatalogChainedPlace(entity: yorkville, names: ["Paris"], titleSource: .name)
         let lopsided = lifeSummary(death: CatalogLifeFacts(places: [nameless, paris]))
         let shown = PersonDetailContent(detail: detail(summary: lopsided, derivedRows: places), locale: en).rows[4]
         #expect(shown.shown.lead == "Paris" && shown.provenanceContent(records: places.flatMap(\.owners)).groups.first?.owner?.id == "pl2")
@@ -788,7 +798,8 @@ struct PersonDetailTests {
                 title: CatalogEventTitle(
                     rule: .subject, ref: entity.ref, typeKey: "birth", typeOrigin: CatalogOrigin.provenencia,
                     subjects: [CatalogNameValue(form: "Ada Lovelace")]
-                )
+                ),
+                titleSource: .name
             )
         }
         let rows = [CatalogDerivedRow(kind: .birthDate, owners: [

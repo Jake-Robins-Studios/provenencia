@@ -59,7 +59,12 @@ struct PlaceDetailTests {
             ],
             counts: .init(records: 3, sources: 2)
         )
-        let page = content(detail(label: "York", fields: [field]))
+        let toronto = CatalogPlaceSummary(
+            entity: CatalogCanonicalEntity(id: "e1", ref: "PLC-2MT40", subjectTypeID: "t", label: "York"),
+            names: ["Toronto"],
+            titleSource: .name
+        )
+        let page = content(detail(label: "York", fields: [field], placeSummary: toronto))
         let names = page.rows[0]
         #expect(page.title == .name("Toronto"))
         #expect(names.label == "Names")

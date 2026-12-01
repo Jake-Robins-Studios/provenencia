@@ -24,6 +24,7 @@ final class DeleteImpactFlow {
         id: String,
         ref: String,
         title: String,
+        orders: NameFormatOrders = NameFormatOrders(),
         fetch: @escaping () async throws -> CatalogDeleteImpact
     ) async {
         error = nil
@@ -32,7 +33,8 @@ final class DeleteImpactFlow {
             let report = try await fetch()
             request = PVDeleteImpactRequest(
                 target: PVDeleteImpactTarget(kind: kind, id: id, ref: ref, title: title),
-                report: report
+                report: report,
+                orders: orders
             )
         } catch {
             self.error = L10n.Errors.message(for: error)
@@ -62,17 +64,17 @@ final class DeleteImpactFlow {
         } catch {
             self.error = L10n.Errors.message(for: error)
             if Self.isInUse(error) {
-                await refreshAfterInUse(target: current.target)
+                await refreshAfterInUse(target: current.target, orders: current.orders)
             }
             return false
         }
     }
 
-    private func refreshAfterInUse(target: PVDeleteImpactTarget) async {
+    private func refreshAfterInUse(target: PVDeleteImpactTarget, orders: NameFormatOrders) async {
         guard let refetch else { return }
         do {
             let report = try await refetch()
-            request = PVDeleteImpactRequest(target: target, report: report)
+            request = PVDeleteImpactRequest(target: target, report: report, orders: orders)
             if !report.allowed {
                 error = nil
             }

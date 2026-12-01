@@ -101,10 +101,11 @@ struct EventDetailTests {
         #expect(content(detail(summary: event)).secondaryDate == "as of 10 Jan 1990–10 Feb 2015")
     }
 
-    private func summary(_ title: CatalogEventTitle) -> CatalogEventSummary {
+    private func summary(_ title: CatalogEventTitle, titleSource: CatalogTitleSource = .name) -> CatalogEventSummary {
         CatalogEventSummary(
             entity: CatalogCanonicalEntity(id: "e1", ref: "EVT-8PL22", subjectTypeID: "t", label: ""),
-            title: title
+            title: title,
+            titleSource: titleSource
         )
     }
 
@@ -465,7 +466,7 @@ struct EventDetailTests {
             entity: CatalogCanonicalEntity(id: "e1", ref: "EVT-8PL22", subjectTypeID: "t", label: ""),
             eventTypeKey: "birth", eventTypeOrigin: CatalogOrigin.provenencia, eventTypeLabel: "Birth",
             subjects: [],
-            places: [CatalogChainedPlace(entity: york, names: ["York"]), CatalogChainedPlace(entity: toronto, names: ["Toronto"])],
+            places: [CatalogChainedPlace(entity: york, names: ["York"], titleSource: .name), CatalogChainedPlace(entity: toronto, names: ["Toronto"], titleSource: .name)],
             title: CatalogEventTitle(
                 rule: .subject, ref: "EVT-8PL22", typeKey: "birth", typeOrigin: CatalogOrigin.provenencia, typeLabel: "Birth",
                 subjects: [], place: "York"
@@ -503,13 +504,14 @@ struct EventDetailTests {
                 ),
             ],
             places: [
-                CatalogChainedPlace(entity: york, names: ["York"]),
-                CatalogChainedPlace(entity: toronto, names: ["Toronto"]),
+                CatalogChainedPlace(entity: york, names: ["York"], titleSource: .name),
+                CatalogChainedPlace(entity: toronto, names: ["Toronto"], titleSource: .name),
             ],
             title: CatalogEventTitle(
                 rule: .subject, ref: "EVT-8PL22", typeKey: "birth", typeOrigin: CatalogOrigin.provenencia, typeLabel: "Birth",
                 subjects: [CatalogNameValue(form: "James Robins")], place: "York"
-            )
+            ),
+            titleSource: .name
         )
         let page = EventDetailContent(detail: detail(summary: summary), locale: en)
         #expect(page.title == .name(L10n.EventTitle.ofOne(type: "Birth", subject: "James Robins", locale: en)))

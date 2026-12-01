@@ -4,30 +4,48 @@ import Testing
 
 @Suite
 struct PlaceTitleDisplayTests {
-    private func parts(
+    private func place(
         names: [String] = [],
         label: String = "",
-        ref: String = "PLC-1"
-    ) -> PlaceTitleParts {
-        PlaceTitleParts(names: names, label: label, ref: ref)
+        ref: String = "PLC-1",
+        source: CatalogTitleSource
+    ) -> CatalogPlaceSummary {
+        CatalogPlaceSummary(
+            entity: CatalogCanonicalEntity(id: "p", ref: ref, subjectTypeID: "t", label: label),
+            names: names,
+            titleSource: source
+        )
     }
 
     @Test func firstNameWins() {
-        let title = PlaceTitleDisplay.titleSource(parts(names: [" Montréal ", "Montreal"], label: "Home", ref: "PLC-9"))
-        #expect(title == .name("Montréal"))
-        #expect(PlaceTitleDisplay.extraNameCount(parts(names: ["Montréal", "Montreal"])) == 1)
+        let summary = place(names: [" Montréal ", "Montreal"], label: "Home", ref: "PLC-9", source: .name)
+        #expect(PlaceTitleDisplay.titleSource(summary) == .name("Montréal"))
+        #expect(summary.extraNameCount == 1)
     }
 
-    @Test func labelWhenUnnamed() {
-        let title = PlaceTitleDisplay.titleSource(parts(label: " Home ", ref: "PLC-9"))
-        #expect(title == .label("Home"))
-        #expect(PlaceTitleDisplay.extraNameCount(parts(label: "Home")) == 0)
+    @Test func aBlankFirstNameIsSkipped() {
+        let summary = place(names: ["  ", "Leeds"], source: .name)
+        #expect(PlaceTitleDisplay.titleSource(summary) == .name("Leeds"))
+        #expect(summary.extraNameCount == 0)
     }
 
-    @Test func refWhenBare() {
-        let title = PlaceTitleDisplay.titleSource(parts(ref: " PLC-9 "))
-        #expect(title == .ref("PLC-9"))
-        #expect(PlaceTitleDisplay.extraNameCount(parts()) == 0)
+    @Test func labelWhenTheEngineSaysLabel() {
+        let summary = place(label: "Home", ref: "PLC-9", source: .label)
+        #expect(PlaceTitleDisplay.titleSource(summary) == .label("Home"))
+        #expect(summary.extraNameCount == 0)
+    }
+
+    @Test func refWhenTheEngineSaysRef() {
+        let summary = place(ref: "PLC-9", source: .ref)
+        #expect(PlaceTitleDisplay.titleSource(summary) == .ref("PLC-9"))
+        #expect(summary.extraNameCount == 0)
+    }
+
+    @Test func aChainedPlaceTitlesTheSameWay() {
+        let entity = CatalogCanonicalEntity(id: "p", ref: "PLC-1", subjectTypeID: "t", label: "Home")
+        #expect(PlaceTitleDisplay.titleSource(CatalogChainedPlace(entity: entity, names: ["Leeds"], titleSource: .name)) == .name("Leeds"))
+        #expect(PlaceTitleDisplay.titleSource(CatalogChainedPlace(entity: entity, titleSource: .label)) == .label("Home"))
+        #expect(PlaceTitleDisplay.titleSource(CatalogChainedPlace(entity: entity, titleSource: .ref)) == .ref("PLC-1"))
     }
 
     @Test func chainStaysEmpty() {

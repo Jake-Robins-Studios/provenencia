@@ -1,30 +1,23 @@
 import Foundation
 
-/// Text for a Person summary (S9-07). Go returns structures; this is the one
-/// place a Person's row title is made: auto-reconciled name, else the handle's
-/// label, else its ref. `titleSource` says which, so a row can style each
+/// Text for a Person summary (S9-07). Go returns structures and chooses which of the name, the
+/// label and the ref titles the handle; this draws the name (the one place a Person's name is
+/// formatted for a title) and `ConclusionSummaryDisplay` draws the source, so a row can style each
 /// case (S9-D2: name plain, label italic, ref mono).
 enum PersonTitleDisplay {
-    static func titleSource(
-        name: CatalogNameValue?,
-        entity: CatalogCanonicalEntity,
-        style: NameDisplayStyle = .natural,
-        orders: NameFormatOrders = NameFormatOrders()
-    ) -> PVTitleSource {
-        if let name {
-            let d = NameValueDisplay.display(for: name, style: style, orders: orders)
-            if !d.text.isEmpty { return .name(d.text, styled: d.styled, spoken: d.spoken) }
-        }
-        let label = entity.label.trimmingCharacters(in: .whitespacesAndNewlines)
-        return label.isEmpty ? .ref(entity.ref) : .label(label)
-    }
-
     static func titleSource(
         _ summary: CatalogPersonSummary,
         style: NameDisplayStyle = .natural,
         orders: NameFormatOrders = NameFormatOrders()
     ) -> PVTitleSource {
-        titleSource(name: summary.name, entity: summary.entity, style: style, orders: orders)
+        ConclusionSummaryDisplay.titleSource(
+            summary.titleSource,
+            entity: summary.entity,
+            name: summary.name.map { name in
+                let d = NameValueDisplay.display(for: name, style: style, orders: orders)
+                return .name(d.text, styled: d.styled, spoken: d.spoken)
+            }
+        )
     }
 
     static func title(

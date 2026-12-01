@@ -71,14 +71,16 @@ struct PromoteFlowTests {
         event.summary = .event(CatalogEventSummary(
             entity: CatalogCanonicalEntity(id: "e1", ref: "EVT-D1JBR", subjectTypeID: "t", label: ""),
             eventName: "",
-            title: birth
+            title: birth,
+            titleSource: .name
         ))
         event.alternatives = [
             CatalogPromoteGraphAlignmentAlternative(
                 handleID: "e2", handleRef: "EVT-2",
                 summary: .event(CatalogEventSummary(
-                    entity: CatalogCanonicalEntity(id: "e2", ref: "EVT-2", subjectTypeID: "t", label: ""),
-                    title: CatalogEventTitle(rule: .label, label: "Working title", ref: "EVT-2")
+                    entity: CatalogCanonicalEntity(id: "e2", ref: "EVT-2", subjectTypeID: "t", label: "Working title"),
+                    title: CatalogEventTitle(rule: .label, label: "Working title", ref: "EVT-2"),
+                    titleSource: .label
                 ))
             ),
         ]
@@ -87,7 +89,8 @@ struct PromoteFlowTests {
         person.summary = .person(CatalogPersonSummary(
             entity: CatalogCanonicalEntity(id: "e1", ref: "PER-1", subjectTypeID: "t", label: "Grandpa"),
             name: nil,
-            nameValueCount: 0
+            nameValueCount: 0,
+            titleSource: .label
         ))
 
         var place = row(id: "l")
@@ -96,7 +99,8 @@ struct PromoteFlowTests {
         place.summary = .place(CatalogPlaceSummary(
             entity: CatalogCanonicalEntity(id: "e1", ref: "PLC-1", subjectTypeID: "t", label: "The farm"),
             names: [],
-            parents: ["Ontario", "Canada"]
+            parents: ["Ontario", "Canada"],
+            titleSource: .label
         ))
 
         var flow = PromoteFlow(entryID: "e")
@@ -131,7 +135,8 @@ struct PromoteFlowTests {
                 CatalogNameValuePart(value: "John", type: "given"),
                 CatalogNameValuePart(value: "Smith", type: "surname"),
             ]),
-            nameValueCount: 1
+            nameValueCount: 1,
+            titleSource: .name
         ))
         var flow = PromoteFlow(entryID: "e")
         flow.nameOrders = .givenSurname
@@ -753,7 +758,8 @@ struct PromoteFlowTests {
                 CatalogNameValuePart(value: "Polly", type: "given"),
                 CatalogNameValuePart(value: "Jones", type: "surname"),
             ]),
-            nameValueCount: 1
+            nameValueCount: 1,
+            titleSource: .name
         )
         let orders = NameFormatOrders.givenSurname
         func started() -> PromoteFlow {

@@ -17,6 +17,8 @@ struct UnpromoteConfirmItem: Identifiable, Equatable {
     let connections: PVUnpromoteConnections
     /// Handles the preflight reports this Unpromote deletes; nil when every handle stays.
     var deletedHandles: CatalogDeleteImpactGroup?
+    /// The orders a listed person's name is worded in.
+    var orders = NameFormatOrders()
     /// The impact check failed; confirming may still delete the Subject's handle.
     var impactCheckFailed = false
     var error: String?
@@ -36,16 +38,21 @@ struct UnpromoteConfirmItem: Identifiable, Equatable {
 
     /// The ref the preflight lists for the Subject's own handle, nil when it does not list it.
     var ownHandleDeletedRef: String? {
-        deletedHandles?.listed.first { $0.id == handleID }?.ref
+        ownHandleDeleted?.ref
+    }
+
+    private var ownHandleDeleted: CatalogDeleteImpactListed? {
+        deletedHandles?.listed.first { $0.id == handleID }
     }
 
     var message: String {
-        if deletesOwnHandle, let ref = ownHandleDeletedRef {
-            return L10n.Unpromote.confirmMessageDeletes(kind: kind, ref: ref)
+        if deletesOwnHandle, let listed = ownHandleDeleted {
+            return L10n.Unpromote.confirmMessageDeletes(kind: kind, handle: PVDeleteImpactCopy.handleName(listed, orders: orders))
         }
         if let group = deletedHandles,
            let line = PVDeleteImpactCopy.cascadeLines(
-               CatalogDeleteImpact(allowed: true, gate: .ok, groups: [], cascades: [group])
+               CatalogDeleteImpact(allowed: true, gate: .ok, groups: [], cascades: [group]),
+               orders: orders
            ).first {
             return line
         }
@@ -161,6 +168,7 @@ final class UnpromoteFlow {
             connections: impactCheckFailed || (!bridgeIDs.isEmpty && sentences.isEmpty) ? .unlisted : .listed(sentences)
         )
         item.deletedHandles = deletedHandles
+        item.orders = session.nameFormat
         item.impactCheckFailed = impactCheckFailed
         item.error = preflightError
         return item

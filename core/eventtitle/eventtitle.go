@@ -12,6 +12,7 @@ package eventtitle
 import (
 	"strings"
 
+	"github.com/Jake-Robins-Studios/provenencia/core/conclusiontitle"
 	"github.com/Jake-Robins-Studios/provenencia/core/namevalue"
 )
 
@@ -36,6 +37,19 @@ const (
 	// RuleRef: the handle or Subject ref.
 	RuleRef Rule = "ref"
 )
+
+// TitleSource maps the rule to the title source every handle shares: the label
+// rule is the label, the ref rule is the ref, every other row is a name.
+func (r Rule) TitleSource() conclusiontitle.Source {
+	switch r {
+	case RuleLabel:
+		return conclusiontitle.SourceLabel
+	case RuleRef:
+		return conclusiontitle.SourceRef
+	default:
+		return conclusiontitle.SourceName
+	}
+}
 
 // Subject is one subject-role person, in stable order. A nil Name reads as
 // "unnamed person".
@@ -69,7 +83,7 @@ type Plan struct {
 // then type and place, then ref.
 func Choose(p Parts) Plan {
 	p.RecordedName = strings.TrimSpace(p.RecordedName)
-	p.Label = strings.TrimSpace(p.Label)
+	p.Label = conclusiontitle.Label(p.Label)
 	p.Ref = strings.TrimSpace(p.Ref)
 	p.TypeKey = strings.TrimSpace(p.TypeKey)
 	p.TypeOrigin = strings.TrimSpace(p.TypeOrigin)

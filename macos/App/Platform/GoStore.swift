@@ -1383,7 +1383,7 @@ struct GoStore: GenealogyStore {
                 claimID: m.claimID,
                 entity: Self.mapCanonicalEntity(m.entity),
                 kind: m.kind,
-                name: m.hasName ? Self.mapNameValue(m.name) : nil
+                summary: Self.mapConclusionSummary(m.summary)
             )
         }
     }
@@ -1456,6 +1456,7 @@ struct GoStore: GenealogyStore {
             entity: mapCanonicalEntity(h.entity),
             name: h.hasName ? mapNameValue(h.name) : nil,
             nameValueCount: Int(h.nameValueCount),
+            titleSource: mapTitleSource(h.titleSource),
             birth: mapLifeFacts(h.birth),
             death: mapLifeFacts(h.death),
             gender: mapTermFacts(h.gender),
@@ -1492,8 +1493,18 @@ struct GoStore: GenealogyStore {
             entity: mapCanonicalEntity(place.entity),
             names: place.names,
             parents: place.parents,
-            parentsAreCandidates: place.parentsAreCandidates
+            parentsAreCandidates: place.parentsAreCandidates,
+            titleSource: mapTitleSource(place.titleSource)
         )
+    }
+
+    /// An unset source reads as the ref: never a name the engine did not choose.
+    private static func mapTitleSource(_ source: Provenencia_Engine_V1_ConclusionTitleSource) -> CatalogTitleSource {
+        switch source {
+        case .name: .name
+        case .label: .label
+        case .ref, .unspecified, .UNRECOGNIZED: .ref
+        }
     }
 
     private static func mapEventSubject(_ subject: Provenencia_Engine_V1_EventSubject) -> CatalogEventSubject {
@@ -1518,6 +1529,7 @@ struct GoStore: GenealogyStore {
             subjects: h.subjects.map(mapEventSubject),
             places: h.places.map(mapChainedPlace),
             title: mapEventTitle(h.title),
+            titleSource: mapTitleSource(h.titleSource),
             updated: CatalogActivity(revision: h.updatedRevision, at: h.updatedAt),
             pictureImageRelPath: h.pictureImageRelPath
         )
@@ -1532,6 +1544,7 @@ struct GoStore: GenealogyStore {
             kind: h.kind,
             parents: h.parents,
             parentsAreCandidates: h.parentsAreCandidates,
+            titleSource: mapTitleSource(h.titleSource),
             partOf: h.partOf.map(mapPlaceRelationship),
             contains: h.contains.map(mapPlaceRelationship),
             predecessors: h.predecessors.map(mapPlaceRelationship),
@@ -2231,7 +2244,8 @@ struct GoStore: GenealogyStore {
                     id: item.id,
                     ref: item.ref,
                     title: item.title,
-                    location: Self.mapWorkspaceLocationFromProto(item.location)
+                    location: Self.mapWorkspaceLocationFromProto(item.location),
+                    summary: Self.mapConclusionSummary(item.summary)
                 )
             }
         )

@@ -23,6 +23,7 @@ struct PVPersonCardTests {
             entity: CatalogCanonicalEntity(id: id, ref: ref, subjectTypeID: "t", label: ""),
             name: name.map { CatalogNameValue(form: $0) },
             nameValueCount: name == nil ? 0 : 1,
+            titleSource: name == nil ? .ref : .name,
             birth: birth,
             death: death
         )

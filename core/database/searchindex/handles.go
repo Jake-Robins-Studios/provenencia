@@ -4,6 +4,7 @@ import (
 	"database/sql"
 	"strings"
 
+	"github.com/Jake-Robins-Studios/provenencia/core/conclusiontitle"
 	"github.com/Jake-Robins-Studios/provenencia/core/database"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/conclusionsummaries"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/graphcache"
@@ -223,12 +224,16 @@ func handleDocument(h handleHead, id []byte, v handleValues, summaries conclusio
 }
 
 // matcherByKind is each primary kind's match text: its title, its secondary
-// lines, and the alternate spellings the shared label step reads. A kind with
-// no entry gets no document.
-var matcherByKind = map[string]func(id []byte, v handleValues, summaries conclusionsummaries.Summaries) (title string, secondary, alts []string){
-	vocabkey.Person: func(id []byte, v handleValues, summaries conclusionsummaries.Summaries) (title string, secondary, alts []string) {
+// lines, the alternate spellings the shared label step reads, and the title
+// source of its summary row, empty when the handle has no summary row
+// (matchText then titles it by its label, else its ref, and gives the label to
+// a handle that source says the label titles). A kind with no entry gets no
+// document.
+var matcherByKind = map[string]func(id []byte, v handleValues, summaries conclusionsummaries.Summaries) (title string, secondary, alts []string, source conclusiontitle.Source){
+	vocabkey.Person: func(id []byte, v handleValues, summaries conclusionsummaries.Summaries) (title string, secondary, alts []string, source conclusiontitle.Source) {
 		var folds []string
 		if p, ok := summaries.Person(id); ok {
+			source = p.TitleSource()
 			if p.Name != nil {
 				title = strings.TrimSpace(p.Name.Form)
 				folds = valuecompare.NameFoldsInto(valuecompare.Value{Type: propertymeta.ValueTypeName, Name: p.Name}, productRules)
@@ -240,18 +245,20 @@ var matcherByKind = map[string]func(id []byte, v handleValues, summaries conclus
 		// The names that fold into the shown name: the reconciler hid them
 		// behind it, so search restores them (not read back as a match line).
 		secondary = append(secondary, tagged(folds, SecondaryTagAlias)...)
-		return title, secondary, alts
+		return title, secondary, alts, source
 	},
-	vocabkey.Event: func(id []byte, v handleValues, summaries conclusionsummaries.Summaries) (title string, secondary, alts []string) {
+	vocabkey.Event: func(id []byte, v handleValues, summaries conclusionsummaries.Summaries) (title string, secondary, alts []string, source conclusiontitle.Source) {
 		if e, ok := summaries.Event(id); ok {
+			source = e.TitleSource()
 			title = eventMatchTitle(e)
 			secondary = append(secondary, eventMatchSecondary(e)...)
 		}
-		return title, secondary, nil
+		return title, secondary, nil, source
 	},
-	vocabkey.Place: func(id []byte, v handleValues, summaries conclusionsummaries.Summaries) (title string, secondary, alts []string) {
+	vocabkey.Place: func(id []byte, v handleValues, summaries conclusionsummaries.Summaries) (title string, secondary, alts []string, source conclusiontitle.Source) {
 		var names, parents []string
 		if p, ok := summaries.Place(id); ok {
+			source = p.TitleSource()
 			if len(p.Names) > 0 {
 				title = p.Names[0]
 			}
@@ -263,21 +270,25 @@ var matcherByKind = map[string]func(id []byte, v handleValues, summaries conclus
 		alts = distinctAlternates(title, names, v[vocabkey.PropertyToponym])
 		secondary = append(secondary, tagged(alts, SecondaryTagToponym)...)
 		secondary = append(secondary, parents...)
-		return title, secondary, alts
+		return title, secondary, alts, source
 	},
 }
 
 func matchText(h handleHead, id []byte, v handleValues, summaries conclusionsummaries.Summaries) (string, []string) {
 	var title string
 	var secondary, alts []string
+	source := conclusiontitle.Choose(false, h.label)
 	if match, ok := matcherByKind[h.kind]; ok {
-		title, secondary, alts = match(id, v, summaries)
+		title, secondary, alts, source = match(id, v, summaries)
+		if source == "" {
+			source = conclusiontitle.Choose(false, h.label)
+		}
 	}
-	if h.label != "" {
-		if title == "" {
-			title = h.label
-		} else if len(distinctAlternates(title, alts, []string{h.label})) > len(alts) {
-			secondary = append(secondary, h.label)
+	if label := conclusiontitle.Label(h.label); label != "" {
+		if title == "" && source == conclusiontitle.SourceLabel {
+			title = label
+		} else if len(distinctAlternates(title, alts, []string{label})) > len(alts) {
+			secondary = append(secondary, label)
 		}
 	}
 	return title, secondary

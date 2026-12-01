@@ -164,3 +164,16 @@ func TestLevels(t *testing.T) {
 		}
 	}
 }
+
+func TestKindFactsArePrimaryKinds(t *testing.T) {
+	want := map[string]PropertyKey{Person: PropertyName, Event: PropertyEventName, Place: PropertyToponym}
+	for _, k := range PrimaryKinds() {
+		got, ok := TitleProperty(k)
+		if !ok || got != want[k] {
+			t.Errorf("TitleProperty(%q) = %q, %v, want %q", k, got, ok, want[k])
+		}
+	}
+	if _, ok := TitleProperty("location"); ok {
+		t.Error("TitleProperty(location) is declared")
+	}
+}

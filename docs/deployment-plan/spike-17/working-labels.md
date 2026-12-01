@@ -10,7 +10,7 @@ Some Persons, Places and households have no recorded name. The researcher still 
 
 The slot exists already: **`canonical_entities.label`** on a Conclusion handle, "an optional researcher working identifier" that "is not a genealogical name and must not substitute for NameValue Observations" ([`conclusion-layer-data-model.md`](../../conclusion-layer-data-model.md) §6). It is already read:
 
-- **Titles.** Every kind's title is its recorded name, else the label in italic, else the ref (`PVTitleSource`; `PersonTitleDisplay`, `PlaceTitleDisplay`, `EventTitleDisplay` in `macos/App/Platform/`; `placeTitle` in `core/database/conclusionsummaries/order.go`). The Organization title added in Spike 17 follows the same rule.
+- **Titles.** Every kind's title is its recorded name, else the label in italic, else the ref (`PVTitleSource`). The engine chooses the source in `core/conclusiontitle` (each summary row's `TitleSource()`, sent as `title_source`; list order and search read it too); `ConclusionSummaryDisplay` in `macos/App/Platform/` draws it, and `PersonTitleDisplay`, `PlaceTitleDisplay` and `EventTitleDisplay` format each kind's name. The Organization title added in Spike 17 follows the same rule.
 - **Sort.** A nameless Person sorts by it (`personSortKey`).
 - **Search.** The omnibar indexes it (`core/database/searchindex/handles.go`).
 

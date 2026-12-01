@@ -598,6 +598,40 @@ struct PromoteModelTests {
         #expect(batch?.handleID == "e-far")
     }
 
+    @Test func anchorTitlesThroughTheSummary() async {
+        let subjects = [
+            subject("a", ref: "CPR-A", label: "Ada"),
+            CatalogSubject(id: "p", ref: "CPR-P", sourceID: sourceID, subjectTypeID: "type-place", label: "Leeds", description: ""),
+            subject("c", ref: "CPR-C", label: "Cy"),
+        ]
+        let store = store(subjects: subjects)
+        store.subjectTypesByProject[projectDir]?.append(CatalogSubjectType(
+            id: "type-place", key: "place", origin: "provenencia", label: "Place",
+            description: "", refPrefix: "PLC", candidateRefPrefix: "CPL"
+        ))
+        let james = CatalogNameValue(form: "Smith, John", parts: [
+            CatalogNameValuePart(value: "John", type: "given"),
+            CatalogNameValuePart(value: "Smith", type: "surname"),
+        ])
+        let personEntity = CatalogCanonicalEntity(id: "e-a", ref: "PER-A", subjectTypeID: "type-person", label: "")
+        let placeEntity = CatalogCanonicalEntity(id: "e-p", ref: "PLC-P", subjectTypeID: "type-place", label: "")
+        store.membershipBySubject["a"] = CatalogSubjectMembership(
+            subjectID: "a", claimID: "claim-a", entity: personEntity, kind: "person",
+            summary: .person(CatalogPersonSummary(entity: personEntity, name: james, nameValueCount: 1, titleSource: .name))
+        )
+        store.membershipBySubject["p"] = CatalogSubjectMembership(
+            subjectID: "p", claimID: "claim-p", entity: placeEntity, kind: "place",
+            summary: .place(CatalogPlaceSummary(entity: placeEntity, names: ["Leeds"], titleSource: .name))
+        )
+        store.promoteProposals = [CatalogPromoteGraphAlignmentProposal(
+            revision: 1, rows: [row("a", handleID: "e1"), row("p", handleID: "e1"), row("c", handleID: "e1")]
+        )]
+        let model = model(store: store, subjectID: "c", mapAll: true)
+        await model.load()
+        #expect(model.flow.row("a")?.target == .handle(id: "e-a", ref: "PER-A", title: "John Smith"))
+        #expect(model.flow.row("p")?.target == .handle(id: "e-p", ref: "PLC-P", title: "Leeds"))
+    }
+
     private func storeWithFoundRecords(_ subjects: [CatalogSubject]) -> FakeStore {
         let store = store(subjects: subjects)
         store.membershipBySubject["x"] = CatalogSubjectMembership(

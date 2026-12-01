@@ -6,6 +6,7 @@ import (
 	"maps"
 	"strings"
 
+	"github.com/Jake-Robins-Studios/provenencia/core/conclusiontitle"
 	"github.com/Jake-Robins-Studios/provenencia/core/database"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/canonicalentities"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/effects"
@@ -321,6 +322,9 @@ type Row interface {
 	LeadPicture() []byte
 	// EntityID is the raw id of the entity the row summarizes.
 	EntityID() []byte
+	// TitleSource is where the row's handle takes its title from: its name,
+	// else its working label, else its ref.
+	TitleSource() conclusiontitle.Source
 	isRow()
 }
 

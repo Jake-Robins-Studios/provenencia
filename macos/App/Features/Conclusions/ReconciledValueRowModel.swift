@@ -263,7 +263,7 @@ extension ReconciledValueRowModel.Opens {
 
     /// The Place a place name is read from.
     static func place(_ place: CatalogChainedPlace) -> Self {
-        let title = PlaceTitleDisplay.titleSource(place.titleParts).text
+        let title = PlaceTitleDisplay.titleSource(place).text
         return Self(
             location: .placeDetail(entityId: place.entity.id, ref: place.entity.ref, title: title),
             label: L10n.Conclusions.openPlace(title)

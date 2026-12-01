@@ -36,7 +36,12 @@ struct EvidenceCardLayoutTests {
                 subjectID: "s", claimID: "c",
                 entity: CatalogCanonicalEntity(id: "e", ref: "PER-7KD45", subjectTypeID: "t", label: ""),
                 kind: "person",
-                name: handleName.map { CatalogNameValue(form: $0) }
+                summary: handleName.map { name in
+                    .person(CatalogPersonSummary(
+                        entity: CatalogCanonicalEntity(id: "e", ref: "PER-7KD45", subjectTypeID: "t", label: ""),
+                        name: CatalogNameValue(form: name), nameValueCount: 1, titleSource: .name
+                    ))
+                }
             ) : nil
         )
     }

@@ -26,7 +26,7 @@ struct EventDetailContent: ConclusionDetailBody {
     ) {
         let summary = detail.summary?.event
         title = summary.map { EventTitleDisplay.titleSource($0, locale: locale, orders: orders) }
-            ?? EventTitleDisplay.untitled(detail.entity)
+            ?? ConclusionSummaryDisplay.unsummarized(detail.entity)
         ref = detail.entity.ref
         members = L10n.Conclusions.memberCount(detail.memberCount)
         let line = summary.map { EventSecondaryDisplay.content($0, locale: locale) }

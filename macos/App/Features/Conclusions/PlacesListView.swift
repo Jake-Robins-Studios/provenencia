@@ -19,7 +19,7 @@ enum PlacesList: ConclusionListKind {
     static func thumbnailRelPath(_ summary: CatalogPlaceSummary) -> String { summary.pictureImageRelPath }
 
     static func titleSource(_ summary: CatalogPlaceSummary) -> PVTitleSource {
-        PlaceTitleDisplay.titleSource(summary.titleParts)
+        PlaceTitleDisplay.titleSource(summary)
     }
 
     static func extraCount(_ summary: CatalogPlaceSummary) -> Int { summary.extraNameCount }
