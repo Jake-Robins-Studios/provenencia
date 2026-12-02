@@ -1,7 +1,7 @@
 # S17-03 — Four kind colors
 
 **Status:** Landed in [#1098](https://github.com/Jake-Robins-Studios/provenencia/pull/1098) (2026-12-02)
-**Landed:** The version bump is 0.63.12 to 0.63.13 because `main` was already past 0.63.9. The board's KC-7 tables sit on its frames, which the implementer could not read, so STEP-2 was compared with the board's tokens only (all 32 values equal). Otherwise no differences.
+**Landed:** The version bump is 0.63.12 to 0.63.13 because `main` was already past 0.63.9. STEP-2's tables were compared with the board's KC-7 tables in review (kc-2 and kc-3 on the Evidence graph canvas): all 192 ΔE00 values and 24 contrast ratios equal. Review added one change past colors: an unpromoted card's Promote label and icon now draw in the kind's ink instead of the secondary grey, because the grey fell below 4.5:1 on the new person band (4.31:1) and would on organization's (3.03:1). Otherwise no differences.
 **Spike / slice:** Spike 17 · Slice 2 — Kind colors
 **Map row:** [`../deployment-plan.md`](../deployment-plan.md#pr-map)
 **Brief:** [S17-D1](../design/archive/S17-D1-four-kind-colors.md), board agreed 2026-12-02
