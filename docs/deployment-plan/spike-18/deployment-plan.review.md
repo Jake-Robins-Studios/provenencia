@@ -5,7 +5,7 @@
 
 ## To user
 
-- **Does S18-04's Done, off until the first load, need a brief?** (K-7) Recommendation: no. `PromoteView.swift:202` already draws Done disabled through `canFinish` whenever a target is unset, so the page shows a state it already has, for the moment before its first load. If you would rather not waive it, drop L29 from S18-04.
+- **Does S18-04's Done, off until the first load, need a brief?** (K-7) Recommendation: no. `PromoteView.swift:202` already draws Done disabled through `canFinish` whenever a target is unset, so the page shows a state it already has, for the moment before its first load. If you would rather not waive it, drop L29 from S18-04. **Answered** (user, 2026-12-02): no brief.
 
 ## Writer's own calls
 
