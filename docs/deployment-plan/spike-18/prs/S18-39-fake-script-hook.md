@@ -1,6 +1,6 @@
 # S18-39 — One scripting hook for the fake
 
-**Status:** Draft
+**Status:** Planned
 **Spike / slice:** Spike 18 · Batch 11 — Boards and the test fake
 **Map row:** [`../deployment-plan.md`](../deployment-plan.md#pr-map)
 **Brief:** — (no chrome change: the PR changes the DEBUG-only test fake and its guidance; no view is touched)
@@ -13,7 +13,7 @@
 **Rules that bind:** `.cursor/rules/swift-tests.mdc`
 **Context:** [audit M32](../app-audit.md#m32--each-new-rpc-adds-hand-kept-scripting-to-the-fake-in-one-of-three-conventions); working rule "(Batch 11) The fake holds data, not rules"; the map's scope entry for S18-39; bar 20's last clause
 **Planned:** 2026-12-02 against `main` @ `32225fb`
-**Review:** — (not reviewed yet)
+**Review:** [`S18-39-fake-script-hook.review.md`](S18-39-fake-script-hook.review.md) — Fits with changes, Ready with changes; 1 round
 
 ### Implementer — read this first
 
@@ -34,7 +34,7 @@ Each new RPC today adds its own scripting to `FakeStore` in one of three shapes:
 
 **Why now.** S18-13 needs a scripted `projectInfo` error; the working rule says new fake scripting uses the hook, so the hook lands first.
 
-**What stays.** Every existing `…Error` var, `…Calls` array, counter, `recordedCalls` string and named hold stays and keeps working; each moves to the hook when a later PR next touches that method. No test changes behavior.
+**What stays.** Every existing scripting var and hold keeps working (first Out row). No test changes behavior.
 
 ## 2. User stories
 
@@ -45,31 +45,32 @@ Each new RPC today adds its own scripting to `FakeStore` in one of three shapes:
 | AC-1.1 | `fake.script.fail(CoreMethod.getProjectInfo, with: E)`; call `projectInfo(projectDir: "/p")` | It throws `E` |
 | AC-1.2 | Then `fake.script.fail(CoreMethod.getProjectInfo, with: nil)`; call again | It answers the seeded `projectInfos["/p"]` |
 | AC-1.3 | `fake.script.hold(CoreMethod.getProjectInfo).isOn = true`; start a call; `await hold.untilSuspended(1)` | The call is suspended and already recorded: `fake.script.calls(CoreMethod.getProjectInfo).count == 1`; after `release()` it answers |
-| AC-1.4 | Two calls, `projectDir` `"/a"` then `"/b"` | `fake.script.calls(CoreMethod.getProjectInfo).map { $0.arguments(as: String.self) } == ["/a", "/b"]`, and `fake.script.calls` holds both in that order |
+| AC-1.6 | Two calls, `fake.script.resetCalls()`, one call to `"/c"` | `fake.script.allCalls` holds exactly the `"/c"` call |
+| AC-1.4 | Two calls, `projectDir` `"/a"` then `"/b"` | `fake.script.calls(CoreMethod.getProjectInfo).map { $0.arguments(as: String.self) } == ["/a", "/b"]`, and `fake.script.allCalls` holds both in that order |
 | AC-1.5 | A hold and an error both scripted; call, then release | The call is recorded, suspends, and on release throws the error (order: record, hold, throw) |
 
 **US-2.** As a contributor reading the test guidance, I find the hook named as the way to script a new fake method.
 
 | AC | Given / when | Then |
 | --- | --- | --- |
-| AC-2.1 | Read `add-swift-test` and `.cursor/rules/swift-tests.mdc` | Both name `FakeStore.script` (`fail`, `hold`, `calls`, `enter`) for a newly scripted method, and say existing `…Error` vars and holds move when next touched |
+| AC-2.1 | Read `add-swift-test` and `.cursor/rules/swift-tests.mdc` | Both carry STEP-3's text: the hook for a newly scripted method, and how an existing method moves to it |
 
 ## 3. Scope
 
 | In | Covered by |
 | --- | --- |
-| `FakeScript` and `FakeCall` *(new)*: error, hold and recorded-call hook keyed by `CoreMethod` | STEP-1, AC-1.1–1.5 |
-| `FakeStore.script` property, and `FakeStore.projectInfo` wired through it | STEP-1, AC-1.1–1.5 |
+| `FakeScript` and `FakeCall` *(new)*: error, hold and recorded-call hook keyed by `CoreMethod`, with `resetCalls()` | STEP-1, AC-1.1–1.6 |
+| `FakeStore.script` property, and `FakeStore.projectInfo` wired through it | STEP-1, AC-1.1–1.6 |
 | Tests of the hook through `FakeStore.projectInfo` | STEP-2 |
 | `add-swift-test` and `swift-tests.mdc` name the hook | STEP-3, AC-2.1 |
 
 | Out | Home |
 | --- | --- |
-| Moving the 51 `…Error` vars, typed `…Calls` arrays, counters, `recordedCalls` strings and named holds to the hook | Each moves when a later PR next touches that method (working rule, Batch 11) |
+| Moving the existing `…Error` vars, `…Calls` arrays, counters, `recordedCalls` strings, delays and named holds to the hook | Each moves when a later PR next touches that method (working rule, Batch 11), by STEP-3's guidance |
 | Moving `FakeHold` out of `FakeStore.swift` | not planned |
 | `OnboardingModelTests`'s `ThrowingStore` (a whole-protocol throwing stub) | S18-13, which owns the `projectInfo` failure tests, or when next touched |
 | Scripting `projectInfo`'s failure in `OnboardingModelTests` and `load`'s handling of it | S18-13 |
-| A way to forget recorded calls (as `resetPreviewCalls` does) | not planned: a test reads `calls(_:).count` before its step |
+| `projectInfo` calling `markCatalogSessionHeld` (it does not today) | not planned: `projectInfo` keeps its body |
 | Splitting `GenealogyStore`, `GoStore` and `FakeStore` by area | not planned (dropped in the map) |
 | The fake's seeded-read stubs and coded not-found errors | S18-38 |
 
@@ -80,27 +81,28 @@ Each new RPC today adds its own scripting to `FakeStore` in one of three shapes:
 | Method keys | `macos/App/Platform/CoreInvoke.swift` `CoreMethod` | Caseless enum of `static let x = Int32(Provenencia_Engine_V1_Method.x.rawValue)`; `GoStore` passes one per store method (`GoStore.projectInfo` passes `CoreMethod.getProjectInfo`) |
 | Hold | `macos/App/Platform/FakeStore.swift` `FakeHold` (top of file) | Lock-guarded pause: `isOn`, `wait()`, `release()`, `releaseNewest()`, `untilSuspended(_:)`, `count`. Reused as is |
 | Error vars | `FakeStore.swift` `listSourcesError`, `updateSourceError`, … (51 vars) | One `Error?` var per method, checked inside the method's `withState` |
-| Call records | `FakeStore.swift` `getSourceMoveImpactCalls`, `copySourceCalls`, `getSourceWorkspaceCalls`, `recordedCalls`, … | Typed arrays, `Int` counters, and `recordedCalls: [String]` for order across methods: three shapes |
-| Holds | `FakeStore.swift` `updateSourceHold`, `getSourceMoveImpactHold`, … (20 `let …Hold = FakeHold()`) | One named hold per method; each method awaits it at a place of its own choosing |
+| Call records | `FakeStore.swift` `getSourceMoveImpactCalls`, `copySourceCalls`, `getSourceWorkspaceCalls`, `recordedCalls`, `previewCalls` + `resetPreviewCalls()` | Typed arrays, `Int` counters, and `recordedCalls: [String]` for order across methods. About 25 tests clear `recordedCalls = []` and then expect an exact list; several assert absence across all methods (`CitationComposerDepictionTests` `recordedCalls.isEmpty`, `!…contains { $0.hasPrefix("updateCitation") }`) |
+| Holds and delays | `FakeStore.swift` `updateSourceHold`, `getSourceMoveImpactHold`, … (20 `let …Hold = FakeHold()`); `createCitationDelayNanoseconds`, `personRecordLinksDelayNanoseconds` | One named hold per method, awaited where the method chooses: `getDraftMetadataBoard` and `updateSourceType` wait before they record, the reverse of D-2. Two timed delays are a fourth shape |
 | First user | `FakeStore.swift` `projectInfo(projectDir:)` | Answers `projectInfos[projectDir]` or a folder-derived `ProjectInfo` inside `withState`; cannot fail, record or hold |
 | State lock | `FakeStore.swift` `withState`, `stateLock` | Recursive lock around each method's synchronous body; never held across an `await` |
 | Guidance | `.agents/skills/add-swift-test/SKILL.md` "FakeStore" and "pause a fake call" bullets; `.cursor/rules/swift-tests.mdc` last bullet | Name "`…Error` hooks" and per-method `FakeHold`s as the shape to follow |
 | Tests | `macos/ProvenenciaTests/FakeStoreBooleanTests.swift` | The one suite that tests the fake itself; no test of `projectInfo` on the fake |
 
-**Precedent.** `FakeHold` (`8c378f0`) replaced hand-rolled continuations with one lock-guarded type that every hold reuses; copy its shape: an `NSLock` taken only in synchronous members, never across an `await`, and doc comments that say what a test may rely on. Do not copy the per-method named property that came with each hold.
+**Precedent.** `FakeHold` (`8c378f0`) replaced hand-rolled continuations with one lock-guarded type: copy its lock discipline (an `NSLock` in synchronous members only) and its doc comments. `resetPreviewCalls()` is the precedent for `resetCalls()`.
 
 ## 5. Decisions
 
 | ID | Decision | Why | Rejected |
 | --- | --- | --- | --- |
-| D-1 | The hook is one `FakeScript` object, `FakeStore.script`, keyed by the `Int32` of `CoreMethod`; a fake method uses the constant `GoStore`'s same method passes | The working rule names `CoreMethod`; one key per RPC already exists | A new enum of fake methods — a second list of RPCs |
-| D-2 | A wired fake method calls `try await script.enter(method, arguments)` first, before `withState`. `enter` records the call, then awaits the method's hold, then throws its scripted error | A test sees a held call already recorded, and a scripted failure still records the call | Throw before record — a failed call would vanish from `calls` |
+| D-1 | The hook is one `FakeScript` object, `FakeStore.script`, keyed by the `Int32` of `CoreMethod`; a fake method uses the constant `GoStore`'s same method passes. Precondition messages name the method through `Provenencia_Engine_V1_Method(rawValue:)`, inside `FakeScript` only | The working rule names `CoreMethod`; tests use no generated protobuf type (`add-swift-test`) | Key by `Provenencia_Engine_V1_Method` — tests would name the generated enum |
+| D-2 | A wired fake method calls `try await script.enter(method, arguments)` first, before `withState`. `enter` records the call under the lock, releases it, awaits the method's hold, then reads the scripted error under the lock and throws it; an error set or cleared during the hold decides | A held call is already recorded; a failed call still records | Throw before record — a failed call would vanish from the log |
 | D-3 | A scripted error persists until `fail(method, with: nil)` | Same as every `…Error` var today, so moving one changes no test | One-shot errors — a different semantics to learn per method |
-| D-4 | Calls are one ordered list of `FakeCall { method, arguments }`; `calls(_:)` filters it. `arguments` is `any Sendable`, read with `arguments(as:)`, which stops the test (`preconditionFailure`) on a type mismatch | One store gives per-method lists and order across methods; a wrong cast is a test bug and fails loudly, as `sourceMoveImpacts`' missing seed does | Typed arrays per method — the convention being replaced; strings as `recordedCalls` — lose types |
-| D-5 | `FakeScript` takes the set of wired methods at `init`. `fail`, `hold`, `calls(_:)` and `enter` stop the test (`preconditionFailure`) on a method outside it | A hold on a method that never enters the hook makes `untilSuspended` wait forever (no deadline, by design) | No guard — a mis-scripted hold hangs the suite instead of naming the method |
+| D-4 | Calls are one ordered list, `allCalls`, of `FakeCall`; `calls(_:)` filters it and `resetCalls()` empties it. A `FakeCall` keeps its arguments as a private `any Sendable` `payload`, read with `arguments(as:)`, which stops the test (`preconditionFailure`) on a type mismatch | Per-method lists and order from one store; a wrong cast fails loudly, as `sourceMoveImpacts`' missing seed does | Typed arrays per method, or strings as `recordedCalls` — the shapes being replaced |
+| D-5 | `FakeScript` takes the set of wired methods at `init`. `fail`, `hold`, `calls(_:)` and `enter` stop the test (`preconditionFailure`) on a method outside it. Its doc comment says it does not catch a listed method that never calls `enter` | A hold on a method that never enters makes `untilSuspended` wait forever (no deadline, by design) | No guard — a mis-keyed hold hangs the suite instead of naming the method |
 | D-6 | `hold(_:)` returns one `FakeHold` per method, made on first use under the lock and the same instance after | Reuses `FakeHold` unchanged; tests keep `isOn`, `release()`, `untilSuspended(_:)` | A new pause type |
 | D-7 | `FakeScript` and `FakeCall` live in `macos/App/Platform/FakeScript.swift` *(new)* under `#if DEBUG`; `FakeHold` stays where it is | `FakeStore.swift` is 3,950 lines; a new type gets its own file. `Platform` is a synchronized folder: no `project.pbxproj` edit | Inside `FakeStore.swift` — grows the file the audit names |
-| D-8 | Only `projectInfo` is wired here; its `arguments` is `projectDir` (a `String`). No existing method moves | Bar 20 and the working rule: existing callers move when next touched; S18-13 is the first test user | Wire every method now — duplicates each existing `…Error` var and hold |
+| D-8 | Only `projectInfo` is wired here; its arguments are `projectDir` (a `String`) | S18-13 is the first test user; first Out row | Wire every method now — duplicates each existing var and hold |
+| D-9 | The names stay `FakeScript` and `script`, the map's "scripting hook"; the doc comment says it scripts failures, holds and the call log, not answers, which stay seeded properties | The map and the audit name it so | — |
 
 **Rules this plan bends.** None.
 
@@ -122,7 +124,7 @@ Signatures (sketch; doc comments as `FakeHold` has):
 #if DEBUG
 struct FakeCall: Sendable {
     let method: Int32
-    let arguments: any Sendable
+    private let payload: any Sendable
     func arguments<T>(as _: T.Type) -> T          // preconditionFailure on mismatch (D-4)
 }
 
@@ -130,8 +132,9 @@ final class FakeScript: @unchecked Sendable {
     init(wired: Set<Int32>)
     func fail(_ method: Int32, with error: (any Error)?)
     func hold(_ method: Int32) -> FakeHold
-    var calls: [FakeCall] { get }                 // every call, in order
+    var allCalls: [FakeCall] { get }              // every call, in order
     func calls(_ method: Int32) -> [FakeCall]
+    func resetCalls()
     func enter(_ method: Int32, _ arguments: any Sendable) async throws
 }
 #endif
@@ -140,8 +143,8 @@ final class FakeScript: @unchecked Sendable {
 On `FakeStore`: `let script = FakeScript(wired: [CoreMethod.getProjectInfo])`, beside `recordedCalls`, with a doc comment that says a method joins by calling `enter` first and adding its `CoreMethod` to `wired`.
 
 **Builds on.** `FakeHold` (unchanged), `CoreMethod`, the `#if DEBUG` fake.
-**Deletes.** None — nothing becomes dead; existing vars move when next touched (D-8).
-**Next adds.** S18-13 scripts `fail(CoreMethod.getProjectInfo, …)`. A later PR that touches a method with an `…Error` var adds that method to `wired`, calls `enter`, and deletes the var, its `…Calls` and its hold.
+**Deletes.** None — nothing becomes dead (first Out row).
+**Next adds.** S18-13 scripts `fail(CoreMethod.getProjectInfo, …)`. A later PR that touches a scripted method moves it by STEP-3's guidance.
 
 ### Reach
 
@@ -153,7 +156,7 @@ None — test-only; a test makes a handful of calls.
 
 ### Edges
 
-- **Assumptions.** `FakeStore` reads the hook outside `withState`; `FakeScript`'s lock is never held across the hold's `await` (T-3 holds a call while the test reads `calls`).
+- **Assumptions.** `FakeStore` calls the hook outside `withState`; `FakeScript`'s lock is never held across the hold's `await` (D-2; T-3 reads the log while a call is held).
 - **Neighbors.** Nothing scripted → `projectInfo` answers the seed or the folder-derived info as today (T-1). Error cleared → answers again (T-1).
 - **Removed inputs.** None — no rule decides over data.
 - **Real data.** None — no table-driven rule.
@@ -188,12 +191,15 @@ Check: `xcodebuild build -project macos/Provenencia.xcodeproj -scheme Provenenci
 
 **STEP-2 — Tests**
 Files: `macos/ProvenenciaTests/FakeScriptTests.swift` *(new)*. Skill: `add-swift-test`.
-Do: T-1 to T-4 in §8, calling `FakeStore.projectInfo`; wait for a held call with `untilSuspended(1)`, never `waitUntil`.
+Do: T-1 to T-4 in §8, calling `FakeStore.projectInfo`. Shape as `FakeStoreBooleanTests`: a non-actor `@Suite struct`; `E` is `private enum ScriptBoom: Error { case boom }` in the file; a held call runs in `Task { try await store.projectInfo(projectDir: "/p") }`, read with `try await task.value`; wait for it with `untilSuspended(1)`, never `waitUntil`.
 Check: `xcodebuild test -project macos/Provenencia.xcodeproj -scheme Provenencia -destination 'platform=macOS' -only-testing:ProvenenciaTests/FakeScriptTests CODE_SIGNING_ALLOWED=NO` passes.
 
 **STEP-3 — Guidance**
 Files: `.agents/skills/add-swift-test/SKILL.md`, `.cursor/rules/swift-tests.mdc`.
-Do: in the skill's "FakeStore" bullet and the rule's last bullet, replace "`…Error` hooks" as the shape for a new method with `FakeStore.script`: a newly scripted method calls `script.enter(CoreMethod.x, arguments)` first and joins `wired`; tests use `fail`, `hold` and `calls`; existing `…Error` vars, `…Calls` and named holds move to it when next touched. In the "pause a fake call" bullet, a new method's hold is `script.hold(CoreMethod.x)`; the `untilSuspended` rule is unchanged.
+Do: in the skill's "FakeStore" bullet, replace "`…Error` hooks" with "the hook `FakeStore.script`" and add the bullet below after it. In the rule's last bullet, replace "matching `…Error` hooks" with "errors, holds and calls through `FakeStore.script`" and append the bullet's first two sentences. In the skill's "pause a fake call" bullet, add "A method on the hook uses `script.hold(CoreMethod.x)`."
+
+> A newly scripted fake method calls `try await script.enter(CoreMethod.x, arguments)` first and joins `wired`; tests use `script.fail`, `script.hold`, `script.calls` and `script.resetCalls()`, and the method gets no `…Error` var, `…Calls` array, counter, delay or named hold. An existing method moves to the hook when a PR next touches it, and its old var, calls and hold go. A method that appended to `recordedCalls` moves with every test that reads its string (`rg '"<method>' macos/ProvenenciaTests`), and an absence check across all methods reads both logs until the last such method has moved. A hold that waited before recording now records first: recheck counts read while the call is held. A timed delay becomes `script.hold`.
+
 Check: `python3 scripts/check-guidance-names.py` passes.
 
 **STEP-4 — Docs**
@@ -208,7 +214,7 @@ Commits: one per behavior. The subject is one full imperative sentence ending in
 | ID | Layer | File · test | Case: input → expected | Covers |
 | --- | --- | --- | --- | --- |
 | T-1 | Swift | `macos/ProvenenciaTests/FakeScriptTests.swift` `scriptedErrorThrowsUntilCleared` *(new)* | Seed `projectInfos["/p"]`; `fail(getProjectInfo, with: E)` → `projectInfo("/p")` throws `E`; `fail(…, with: nil)` → answers the seed | AC-1.1, AC-1.2, D-3 |
-| T-2 | Swift | `FakeScriptTests` `callsAreRecordedInOrderWithArguments` *(new)* | `projectInfo("/a")`, `projectInfo("/b")` → `calls(getProjectInfo)` arguments `["/a", "/b"]`; `calls.map(\.method)` is two `getProjectInfo` | AC-1.4, D-4 |
+| T-2 | Swift | `FakeScriptTests` `callsAreRecordedInOrderWithArguments` *(new)* | `projectInfo("/a")`, `projectInfo("/b")` → `calls(getProjectInfo)` arguments `["/a", "/b"]`; `allCalls.map(\.method)` is two `getProjectInfo`; `resetCalls()`, `projectInfo("/c")` → `allCalls` is the one `"/c"` call | AC-1.4, AC-1.6, D-4 |
 | T-3 | Swift | `FakeScriptTests` `heldCallIsRecordedBeforeItAnswers` *(new)* | `hold(getProjectInfo).isOn = true`; start a call in a `Task`; `untilSuspended(1)` → `calls(getProjectInfo).count == 1`; `release()` → the task returns the info | AC-1.3, D-2, D-6 |
 | T-4 | Swift | `FakeScriptTests` `heldFailingCallThrowsOnRelease` *(new)* | Hold on and `fail(…, with: E)`; start a call; `untilSuspended(1)`; `release()` → the task throws `E`; `calls(getProjectInfo).count == 1` | AC-1.5, D-2 |
 
