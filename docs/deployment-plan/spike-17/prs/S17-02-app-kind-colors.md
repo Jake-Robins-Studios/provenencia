@@ -1,6 +1,6 @@
 # S17-02 — Kind colors keyed by type
 
-**Status:** Planned
+**Status:** Landed #1085
 **Spike / slice:** Spike 17 · Slice 1 — Kinds as data
 **Map row:** [`../deployment-plan.md`](../deployment-plan.md#pr-map)
 **Brief:** — (no chrome change except one color: the Source strip's type name on the Properties page draws neutral ink, user 2026-12-01; no layout)
