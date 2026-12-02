@@ -128,6 +128,8 @@ struct EvidenceGraphPlacedBridge: Identifiable, Sendable, Equatable {
 struct EvidenceGraphRows: Sendable, Equatable {
     var graphId: String
     var subjects: [CatalogSubject]
+    /// The cells read with the content: a fallback for a card the positions key does not hold yet.
+    /// A move never writes them; the graph's positions key does.
     var positions: [CatalogSubjectPosition]
     var observations: [CatalogObservation]
     /// Accepted handles of promoted subjects; absent subjects are unpromoted.
@@ -149,25 +151,6 @@ struct EvidenceGraphRows: Sendable, Equatable {
         self.observations = observations
         self.memberships = memberships
         self.eventTitles = eventTitles
-    }
-
-    /// Returns a copy with one subject's grid cell updated.
-    func updatingPosition(subjectID: String, gridX: Int64, gridY: Int64) -> EvidenceGraphRows {
-        var next = positions
-        if let index = next.firstIndex(where: { $0.subjectID == subjectID }) {
-            next[index].gridX = gridX
-            next[index].gridY = gridY
-        } else {
-            next.append(CatalogSubjectPosition(subjectID: subjectID, gridX: gridX, gridY: gridY))
-        }
-        return EvidenceGraphRows(
-            graphId: graphId,
-            subjects: subjects,
-            positions: next,
-            observations: observations,
-            memberships: memberships,
-            eventTitles: eventTitles
-        )
     }
 }
 
@@ -192,6 +175,25 @@ struct EvidenceGraphSnapshot: Sendable, Equatable {
         self.graphId = graphId
         self.subjects = subjects
         self.bridges = bridges
+    }
+
+    /// The same cards with each one at its cell in `cells` (by Subject id); a card `cells` does not
+    /// hold keeps the cell it has. Adds and drops no card.
+    func placed(at cells: [String: CatalogGridCell]) -> EvidenceGraphSnapshot {
+        var next = self
+        for index in next.subjects.indices {
+            if let cell = cells[next.subjects[index].id] {
+                next.subjects[index].gridX = cell.gridX
+                next.subjects[index].gridY = cell.gridY
+            }
+        }
+        for index in next.bridges.indices {
+            if let cell = cells[next.bridges[index].id] {
+                next.bridges[index].gridX = cell.gridX
+                next.bridges[index].gridY = cell.gridY
+            }
+        }
+        return next
     }
 
     /// Joins catalog rows with subject types. Unplaced subjects and `source`

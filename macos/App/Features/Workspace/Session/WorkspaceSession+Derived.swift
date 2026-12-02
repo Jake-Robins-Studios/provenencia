@@ -4,7 +4,10 @@ import Foundation
 /// inputs. One closed list: each id has one value type.
 enum DerivedValueID: Hashable {
     case evidenceGraphIndex
+    /// One graph's content: its cards joined with their cells as read with the rows. A card move leaves it.
     case evidenceGraphSnapshot(graphID: String)
+    /// The content with each card at the cell of the graph's positions key: what the canvas and the composer's slot read.
+    case placedEvidenceGraphSnapshot(graphID: String)
     case evidenceGraphText(graphID: String)
     case citationComposerVocabulary(graphID: String)
     case visibleSources

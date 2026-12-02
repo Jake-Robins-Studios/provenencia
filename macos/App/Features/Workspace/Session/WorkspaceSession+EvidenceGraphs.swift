@@ -167,6 +167,7 @@ extension WorkspaceSession {
     /// Subject types and the connect rules.
     private struct EvidenceGraphSnapshotKeys {
         let rows: CatalogQueryKey
+        let positions: CatalogQueryKey
         let properties: CatalogQueryKey
         let rules: CatalogQueryKey
 
@@ -176,15 +177,17 @@ extension WorkspaceSession {
     private func evidenceGraphSnapshotKeys(graphID: String) -> EvidenceGraphSnapshotKeys {
         EvidenceGraphSnapshotKeys(
             rows: .evidenceGraph(project: projectKey, graphId: graphID),
+            positions: .evidenceGraphPositions(project: projectKey, graphId: graphID),
             properties: .propertiesWorkspace(project: projectKey),
             rules: .connectRules(project: projectKey)
         )
     }
 
-    /// One graph as a snapshot, built once per change of its rows, the Subject
-    /// types and the connect rules. Neither loads nor waits: rows not read yet
-    /// are empty, and missing types or rules read as empty.
-    func cachedEvidenceGraphSnapshot(graphID: String) -> EvidenceGraphSnapshot {
+    /// One graph's content as a snapshot, built once per change of its rows, the
+    /// Subject types and the connect rules; a card move leaves it. Neither loads
+    /// nor waits: rows not read yet are empty, and missing types or rules read
+    /// as empty.
+    func evidenceGraphContent(graphID: String) -> EvidenceGraphSnapshot {
         let keys = evidenceGraphSnapshotKeys(graphID: graphID)
         return derived(.evidenceGraphSnapshot(graphID: graphID), inputs: keys.inputs) {
             let rows: QueryHandle<EvidenceGraphRows>? = queryHandle(keys.rows)
@@ -198,7 +201,22 @@ extension WorkspaceSession {
         }
     }
 
-    /// One graph as a snapshot: its rows, the Subject types and the connect
+    /// One graph as the canvas and the composer's slot read it: the content with
+    /// each card at the cell of the graph's positions key, else the cell read
+    /// with the rows. Rebuilt on a move, a cheap step over the content.
+    func cachedEvidenceGraphSnapshot(graphID: String) -> EvidenceGraphSnapshot {
+        let keys = evidenceGraphSnapshotKeys(graphID: graphID)
+        return derived(
+            .placedEvidenceGraphSnapshot(graphID: graphID),
+            inputs: [.derived(.evidenceGraphSnapshot(graphID: graphID)), .key(keys.positions)]
+        ) {
+            let content = evidenceGraphContent(graphID: graphID)
+            let positions: QueryHandle<[String: CatalogGridCell]>? = queryHandle(keys.positions)
+            return content.placed(at: positions?.value ?? [:])
+        }
+    }
+
+    /// One graph's content: its rows, the Subject types and the connect
     /// rules, each warmed when cold or stale and awaited. Nil when the rows
     /// could not be read.
     func evidenceGraphSnapshot(graphID: String) async -> EvidenceGraphSnapshot? {
@@ -210,6 +228,6 @@ extension WorkspaceSession {
         let _: PropertiesSnapshot? = await readyValue(keys.properties)
         let _: [CatalogConnectRule]? = await readyValue(keys.rules)
         guard rows != nil else { return nil }
-        return cachedEvidenceGraphSnapshot(graphID: graphID)
+        return evidenceGraphContent(graphID: graphID)
     }
 }

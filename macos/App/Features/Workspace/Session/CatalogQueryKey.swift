@@ -46,6 +46,7 @@ struct CatalogQueryKey: Hashable, Sendable {
         case credibilityGradesList
         case sourceWorkspace
         case evidenceGraph
+        case evidenceGraphPositions
         case citationCounts
         case typeSuggestions
         case propertiesWorkspace
@@ -108,6 +109,19 @@ struct CatalogQueryKey: Hashable, Sendable {
     /// One Evidence graph's rows: the canvas, the composer and Promote read it.
     static func evidenceGraph(project: ProjectKey, graphId: String) -> CatalogQueryKey {
         .init(.evidenceGraph, project, [graphId])
+    }
+    /// One Evidence graph's card cells, by Subject id: the canvas and the composer read it.
+    static func evidenceGraphPositions(project: ProjectKey, graphId: String) -> CatalogQueryKey {
+        .init(.evidenceGraphPositions, project, [graphId])
+    }
+    /// What a placed graph reads: its rows, its cells, the Subject types and the connect rules.
+    static func placedEvidenceGraphKeys(project: ProjectKey, graphId: String) -> [CatalogQueryKey] {
+        [
+            .evidenceGraph(project: project, graphId: graphId),
+            .evidenceGraphPositions(project: project, graphId: graphId),
+            .propertiesWorkspace(project: project),
+            .connectRules(project: project),
+        ]
     }
     static func citationCounts(project: ProjectKey, graphId: String) -> CatalogQueryKey {
         .init(.citationCounts, project, [graphId])

@@ -150,6 +150,100 @@ struct WorkspaceSessionTests {
         #expect(await makeSession(store: failing).evidenceGraphSnapshot(graphID: "g1") == nil)
     }
 
+    /// T-4 (AC-1.5, D-2, D-3): the placed snapshot takes the positions key's cell for a card the key holds,
+    /// else the cell read with the content, and holds the content's cards.
+    @Test func placedSnapshotTakesTheKeysCellElseTheReadOne() {
+        let session = makeSession()
+        let project = session.projectKey
+        func person(_ id: String) -> CatalogSubject {
+            CatalogSubject(id: id, ref: "CPR-\(id)", sourceID: "src", subjectTypeID: "t-person", label: id, description: "")
+        }
+        var fields = PropertiesSnapshot.empty
+        fields.types = [
+            CatalogSubjectType(
+                id: "t-person", key: "person", origin: "provenencia", label: "Person", description: "",
+                refPrefix: "PER", candidateRefPrefix: "CPR"
+            ),
+        ]
+        session.setQueryValue(.propertiesWorkspace(project: project), value: fields)
+        session.setQueryValue(
+            .evidenceGraph(project: project, graphId: "g1"),
+            value: EvidenceGraphRows(
+                graphId: "g1",
+                subjects: [person("s1"), person("s2")],
+                positions: [
+                    CatalogSubjectPosition(subjectID: "s1", gridX: 0, gridY: 0),
+                    CatalogSubjectPosition(subjectID: "s2", gridX: 1, gridY: 0),
+                ]
+            )
+        )
+        session.setQueryValue(
+            .evidenceGraphPositions(project: project, graphId: "g1"),
+            value: ["s1": CatalogGridCell(gridX: 5, gridY: 5), "gone": CatalogGridCell(gridX: 9, gridY: 9)]
+        )
+        let placed = session.cachedEvidenceGraphSnapshot(graphID: "g1")
+        let content = session.evidenceGraphContent(graphID: "g1")
+        func cell(_ id: String) -> [Int64]? {
+            placed.subjects.first { $0.id == id }.map { [$0.gridX, $0.gridY] }
+        }
+        #expect(cell("s1") == [5, 5])
+        #expect(cell("s2") == [1, 0])
+        #expect(cell("gone") == nil)
+        #expect(placed.subjects.map(\.id) == content.subjects.map(\.id))
+        #expect(placed.bridges.map(\.id) == content.bridges.map(\.id))
+    }
+
+    /// T-6 (AC-2.3, AC-2.4, D-7): a deleted graph takes its hidden keys and what is built from them; a
+    /// graph on screen keeps its keys.
+    @Test func graphDeleteEvictsItsHiddenKeys() {
+        let session = makeSession()
+        let project = session.projectKey
+        func keys(_ id: String) -> [CatalogQueryKey] {
+            [
+                .evidenceGraph(project: project, graphId: id),
+                .evidenceGraphPositions(project: project, graphId: id),
+                .citationCounts(project: project, graphId: id),
+            ]
+        }
+        func warm() {
+            for id in ["g1", "g2"] {
+                session.setQueryValue(.evidenceGraph(project: project, graphId: id), value: EvidenceGraphRows(graphId: id))
+                session.setQueryValue(.evidenceGraphPositions(project: project, graphId: id), value: [String: CatalogGridCell]())
+                session.setQueryValue(.citationCounts(project: project, graphId: id), value: [String: Int]())
+            }
+            _ = session.cachedEvidenceGraphSnapshot(graphID: "g1")
+            _ = session.derived(
+                .evidenceGraphText(graphID: "g1"),
+                inputs: [.derived(.evidenceGraphSnapshot(graphID: "g1"))]
+            ) {
+                session.evidenceGraphContent(graphID: "g1")
+            }
+        }
+        func isWarm(_ key: CatalogQueryKey) -> Bool {
+            switch key.kind {
+            case .citationCounts: (session.queryHandle(key) as QueryHandle<[String: Int]>?) != nil
+            case .evidenceGraphPositions: (session.queryHandle(key) as QueryHandle<[String: CatalogGridCell]>?) != nil
+            default: (session.queryHandle(key) as QueryHandle<EvidenceGraphRows>?) != nil
+            }
+        }
+        warm()
+        #expect(session.derivedEntries[.placedEvidenceGraphSnapshot(graphID: "g1")] != nil)
+        session.apply(CatalogWriteEffects(deleted: [CatalogWriteEffectsDeleted(entity: .evidenceGraph, ids: ["g1"])]))
+        #expect(keys("g1").allSatisfy { !isWarm($0) })
+        #expect(keys("g2").allSatisfy { isWarm($0) })
+        for id: DerivedValueID in [
+            .evidenceGraphSnapshot(graphID: "g1"), .placedEvidenceGraphSnapshot(graphID: "g1"), .evidenceGraphText(graphID: "g1"),
+        ] {
+            #expect(session.derivedEntries[id] == nil)
+        }
+
+        // A graph on screen keeps its keys: its page reads gone on reload.
+        warm()
+        session.apply(location: WorkspaceLocation(section: .sources, sourceId: "s1", graphId: "g1", sourceSurface: .graph))
+        session.apply(CatalogWriteEffects(deleted: [CatalogWriteEffectsDeleted(entity: .evidenceGraph, ids: ["g1"])]))
+        #expect(keys("g1").allSatisfy { isWarm($0) })
+    }
+
     @Test func evidenceGraphsReadFollowsTheHandle() async {
         struct TestFailure: Error {}
         let session = makeSession()
@@ -2283,6 +2377,15 @@ struct WorkspaceSessionTests {
         session.apply(CatalogWriteEffects(deleted: [CatalogWriteEffectsDeleted(entity: .sourceType, ids: ["t1"])]))
         let goneSuggestions: QueryHandle<[CatalogTypeSuggestion]>? = session.queryHandle(suggestions)
         #expect(goneSuggestions == nil)
+
+        let graph1 = CatalogQueryKey.evidenceGraph(project: project, graphId: "g1")
+        session.setQueryValue(graph1, value: EvidenceGraphRows(graphId: "g1"))
+        session.apply(CatalogWriteEffects(deleted: [
+            CatalogWriteEffectsDeleted(entity: .source, ids: ["s2"]),
+            CatalogWriteEffectsDeleted(entity: .evidenceGraph, ids: ["g1"]),
+        ]))
+        let goneGraph: QueryHandle<EvidenceGraphRows>? = session.queryHandle(graph1)
+        #expect(goneGraph == nil)
     }
 
     /// T-8: a created Source applied while the visible list's first load is in

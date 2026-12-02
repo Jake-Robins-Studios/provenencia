@@ -69,7 +69,7 @@ final class CitationComposerContext {
             }
             return CitationComposerVocabulary.make(
                 fields: fields,
-                snapshot: graphSnapshot,
+                snapshot: session.evidenceGraphContent(graphID: graphID),
                 rules: rulesHandle?.value ?? [],
                 termsByPropertyID: termLists
             )

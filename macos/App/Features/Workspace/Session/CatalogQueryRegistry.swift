@@ -26,12 +26,12 @@ struct CatalogQueryDescriptor: Sendable {
     /// page the researcher has opened. A `.run` refresh merges into a hidden key whatever this says.
     var whenHidden: CatalogHiddenPolicy = .revalidate
     /// The entity whose id `ownId` is. Its deletion evicts the hidden key
-    /// (`apply`), and `.handle` keys are the pages the hidden-entity cap counts
-    /// (`apply(location:)`). Only `.handle` keys count toward `maxHiddenEntities`.
+    /// (`apply`), and the keys of a handle or an Evidence graph are the pages the hidden-entity
+    /// cap counts (`apply(location:)`). Only those count toward `maxHiddenEntities`.
     var deletedWith: CatalogDeletedEntity? = nil
     /// Whether this is a per-entity page key, one the hidden-entity cap counts
-    /// and `shownOrder` orders: its `ownId` is a handle.
-    var isEntityPage: Bool { deletedWith == .handle }
+    /// and `shownOrder` orders: its `ownId` is a handle or an Evidence graph.
+    var countsTowardHiddenCap: Bool { deletedWith?.isHiddenCapped == true }
     /// Nil when the kind names no mutation in `invalidateOn`.
     let invalidation: (@Sendable (ProjectKey, CatalogMutation) -> CatalogQueryInvalidation)?
     /// In-place updates run, in order, before invalidation. Empty for kinds
@@ -269,6 +269,7 @@ extension CatalogQueryKey.Kind {
             return .make(
                 kind: self,
                 whenHidden: .markStale,
+                deletedWith: .evidenceGraph,
                 refreshes: [
                     .applyHiddenPolicy(followsOwnId: .evidenceGraphs),
                     .followsInputHandles(EvidenceGraphRows.self),
@@ -304,11 +305,31 @@ extension CatalogQueryKey.Kind {
                     )
                 }
             )
+        case .evidenceGraphPositions:
+            // The cards' cells, apart from the rows so a move bumps nothing the card text
+            // reads. A write that moves the graph reloads it, as for the rows; a move patches it.
+            return .make(
+                kind: self,
+                whenHidden: .markStale,
+                deletedWith: .evidenceGraph,
+                refreshes: [.applyHiddenPolicy(followsOwnId: .evidenceGraphs)],
+                load: { key, store in
+                    let rows = try await store.listSubjectPositions(
+                        projectDir: key.project.projectDir,
+                        graphID: key.id
+                    )
+                    return Dictionary(
+                        rows.map { ($0.subjectID, CatalogGridCell(gridX: $0.gridX, gridY: $0.gridY)) },
+                        uniquingKeysWith: { first, _ in first }
+                    )
+                }
+            )
         case .citationCounts:
             // Reloads follow the write's `citations` read for this key's graph.
             return .make(
                 kind: self,
                 whenHidden: .markStale,
+                deletedWith: .evidenceGraph,
                 refreshes: [.applyHiddenPolicy(followsOwnId: .reads(.citations))],
                 load: { key, store in
                     return try await store.citationCountsByEvidenceGraph(

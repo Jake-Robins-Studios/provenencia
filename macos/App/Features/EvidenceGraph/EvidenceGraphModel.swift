@@ -165,6 +165,10 @@ final class EvidenceGraphModel {
         CatalogQueryKey.evidenceGraph(project: session.projectKey, graphId: graphID)
     }
 
+    private var positionsKey: CatalogQueryKey {
+        CatalogQueryKey.evidenceGraphPositions(project: session.projectKey, graphId: graphID)
+    }
+
     private var fieldsKey: CatalogQueryKey {
         CatalogQueryKey.propertiesWorkspace(project: session.projectKey)
     }
@@ -234,12 +238,13 @@ final class EvidenceGraphModel {
             inputs: [.derived(.evidenceGraphSnapshot(graphID: graphID))],
             extra: session.nameFormat
         ) {
-            EvidenceGraphText(snapshot: displaySnapshot, orders: session.nameFormat)
+            EvidenceGraphText(snapshot: session.evidenceGraphContent(graphID: graphID), orders: session.nameFormat)
         }
     }
 
     func prepare() async {
         let _: QueryHandle<EvidenceGraphRows> = session.query(graphKey)
+        let _: QueryHandle<[String: CatalogGridCell]> = session.query(positionsKey)
         let _: QueryHandle<[CatalogConnectRule]> = session.query(connectRulesKey)
         let _: QueryHandle<PropertiesSnapshot> = session.query(fieldsKey)
         let _: QueryHandle<[CatalogSource]> = session.query(sourcesListKey)
@@ -247,6 +252,7 @@ final class EvidenceGraphModel {
         let _: QueryHandle<CatalogSourceWorkspace> = session.query(workspaceKey)
         let _: QueryHandle<[String: Int]> = session.query(citationCountsKey)
         _ = await session.readyValue(graphKey) as EvidenceGraphRows?
+        _ = await session.readyValue(positionsKey) as [String: CatalogGridCell]?
         _ = await session.readyValue(fieldsKey) as PropertiesSnapshot?
         _ = await session.readyValue(connectRulesKey) as [CatalogConnectRule]?
         _ = await session.readyValue(sourcesListKey) as [CatalogSource]?
@@ -1043,10 +1049,12 @@ final class EvidenceGraphModel {
         )
     }
 
-    /// Cards move (drag, arrow keys) while no sheet is up and no Place or
-    /// Connect tool is armed. Select armed still moves them.
+    /// Cards move (drag, arrow keys) while no sheet is up, no Place or
+    /// Connect tool is armed, and the graph's positions have loaded. Select
+    /// armed still moves them.
     private var allowsCardMoves: Bool {
-        inputMode == .idle || inputMode == .selecting
+        (inputMode == .idle || inputMode == .selecting)
+            && (session.queryHandle(positionsKey) as QueryHandle<[String: CatalogGridCell]>?)?.hasValue == true
     }
 
     /// Starts a card drag. Keeps the selection when the anchor is a selected
@@ -1331,14 +1339,13 @@ final class EvidenceGraphModel {
         return next
     }
 
+    /// Puts one card's cell in the positions key; a cell it already holds bumps nothing.
     private func applyPositionPatch(subjectID: String, gridX: Int64, gridY: Int64) {
-        if let handle: QueryHandle<EvidenceGraphRows> = session.queryHandle(graphKey),
-           let rows = handle.value
-        {
-            session.setQueryValue(
-                graphKey,
-                value: rows.updatingPosition(subjectID: subjectID, gridX: gridX, gridY: gridY)
-            )
+        let cell = CatalogGridCell(gridX: gridX, gridY: gridY)
+        _ = session.patchCached(positionsKey, as: [String: CatalogGridCell].self) { cells in
+            guard cells[subjectID] != cell else { return false }
+            cells[subjectID] = cell
+            return true
         }
     }
 
