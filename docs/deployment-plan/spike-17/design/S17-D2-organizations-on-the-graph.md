@@ -118,7 +118,7 @@ A researcher records the bodies people belonged to on an Evidence graph. A 1901 
 | OG-4 | **Membership card and edges.** A neutral bridge card with the membership mark, between a person and an organization. Spokes per § 2. Its body is the connect sentence (OG-6); its date Observations (As of 31 Mar 1901) are rows under the sentence, as a place relationship's dates are today. Edit sheet "Edit membership" |
 | OG-5 | **Organization participation card and edges.** A neutral bridge card with its mark, between an organization and an event. Spokes per § 2. Body: the connect sentence. Edit sheet "Edit organization participation" |
 | OG-6 | **Connect sentences.** Membership, role Member: "Ellen Smith was a member of Smith household"; card phrase "Member of". Any other role: "John Smith belonged to Royal Air Force as sergeant"; phrase "Belonged as sergeant". No role: "John Smith belonged to Royal Air Force"; phrase "Belonged to". Organization participation: "Smith household took part in Residence, 1901"; phrase "Took part in". Role words are lowercased mid-sentence, as today |
-| OG-7 | **Refusal.** Connect from an organization to a place (either way) shows the existing toast. Title unchanged ("Can't connect those"). New body, which names no allowed pairs, for every refused pair: "No bridge joins these two cards. A person or an organization reaches a place through an event; two events reach each other through a person or a place." |
+| OG-7 | **Refusal.** Connect from an organization to a place (either way) shows the existing toast with the pair's own copy, the same table the Citation composer reads: "An organization and a place have no bridge" / "Bridge Smith household to an event held at 12 Mill Lane, Leeds." Every refused pair now reads its composer wording on the graph too (person and place, two events, and "No bridge joins this pair" for the rest); draw those three as toast variants |
 | OG-8 | **Connect armed from an organization.** The rubber band in organization ink, as each kind's is in its own ink |
 | OG-W1 | **Wide.** No arrangement change. The canvas shows more cards at Wide, as today |
 
@@ -142,7 +142,7 @@ A researcher records the bodies people belonged to on an Evidence graph. A 1901 
 | `og-2c` | OG-1, OG-8 | `og-2a` in dark, the household selected, Connect armed from it (rubber band in organization ink) |
 | `og-3` | OG-3 | A crop of `og-2a`: the palette with its four tools, Organization armed (hint showing); beside it the create sheet for a new organization |
 | `og-4` | OG-4, OG-5, OG-6 | **Bridge cards.** One section: a cited Membership card for each wording in OG-6 (Member, Sergeant, no role), an uncited Membership card, a cited and an uncited Organization participation card. Beside each, its edit sheet title |
-| `og-5` | OG-7 | A crop of `og-2a` with the refusal toast after Connect from Smith household to 12 Mill Lane |
+| `og-5` | OG-7 | A crop of `og-2a` with the refusal toast after Connect from Smith household to 12 Mill Lane; beside it the other three toast variants alone |
 | `og-6` | OG-1 | **Organization card states.** Cited, uncited and selected, light and dark, as one row per appearance |
 
 ---

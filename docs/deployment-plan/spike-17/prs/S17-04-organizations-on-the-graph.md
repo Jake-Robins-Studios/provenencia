@@ -47,7 +47,7 @@ A researcher records a census household on an Evidence graph: an organization ca
 | AC-1.3 | Connect Ellen Smith → Smith household; the composer reads "Ellen Smith belonged to Smith household as [role]"; pick Member, add As of 31 Mar 1901, save | A Membership card between them: "Ellen Smith was a member of Smith household"; spokes person ink and organization ink; an As of row |
 | AC-1.4 | A Membership with a researcher-added role Sergeant; an uncited Membership card | "John Smith belonged to Royal Air Force as sergeant"; the uncited card's phrase "Belonged to" |
 | AC-1.5 | Connect Smith household → Residence, 1901; save | "Smith household took part in Residence, 1901" |
-| AC-1.6 | Connect Smith household → 12 Mill Lane, Leeds (either way) on the graph; pick the same pair in the composer | Graph: the refusal toast with OG-7's body. Composer: "An organization and a place have no bridge" |
+| AC-1.6 | Connect Smith household → 12 Mill Lane, Leeds (either way) on the graph; pick the same pair in the composer; Connect John Smith → 12 Mill Lane on the graph | Both surfaces: "An organization and a place have no bridge" / "Bridge Smith household to an event held at 12 Mill Lane, Leeds." The person/place toast reads the composer's person/place copy |
 | AC-1.7 | An organization with Organization name "Royal Air Force" and no label, named in an edge sentence; one with two names | "Royal Air Force"; the first name in card row order |
 
 **US-2.** As a contributor, organization is one more entry in each registry.
@@ -106,7 +106,7 @@ Rows marked † are rewritten by S17-18; recheck them against its Landed note.
 | Marks | `DesignSystem/Recipes/Marks/PVMark.swift` `PVMarkKey`, `accessibilityName`; `L10n.DesignSystem.markSubject*` (742); `Resources/Assets.xcassets/Marks/provenencia_subject_*.imageset` | Eight subject marks |
 | Vocabulary | `Platform/ConclusionVocabulary.swift` `SeededPropertyKey` (177), `Seeded*Term`; `L10n.PropertyTerm.resource` (2441) | No organization keys |
 | Bridge wiring † | `ConnectionSentenceRegistry.swift`; `EvidenceGraphModel.editDialogTitle`; `CitationComposerAuthoring.swift`, `CitationComposerAuthoringBox.swift`, `CitationConnections.swift` switches | S17-18 makes them one descriptor per bridge |
-| Refusals † | `L10n.EvidenceGraph.connectInvalidPairBody` (2238); `CitationComposerAuthoring.refusedCopy` | Graph body lists allowed pairs; composer words two refused pairs |
+| Refusals † | `EvidenceGraphModel.completeConnectPair` toast (686) reading `L10n.EvidenceGraph.connectInvalidPairTitle`/`Body` (2226, 2238); S17-18's `ConnectRefusalCopy` | The graph shows one body for every pair; the composer reads the table |
 | Fixtures † | `Platform/GenealogyStore.swift` `CatalogConnectRule.productMatrix`; `Platform/FakeStore.swift` `syntheticPresentation` (2722) | Hand mirrors of Go |
 | Swift tests | `KindColorsTests.typeKeysWithoutASetAreNeutral` (lists organization); `PVGlyphTests`; `ConnectionSentenceRegistryTests`; `EvidenceBridgeEdgeSummaryTests`; `PrimaryKindDescriptorTests` | Pin today's kinds |
 | Docs | `docs/seeded-vocabulary.md` §3.1–3.3, terms §3.4–3.11; `docs/catalog-refs.md` (63); `docs/conclusion-layer-data-model.md` (39, 225, 242) | No organization |
@@ -123,7 +123,8 @@ Rows marked † are rewritten by S17-18; recheck them against its Landed note.
 | D-4 | `organization_membership`: endpoints `person`, `organization`; `Disambiguation: DisambiguationMembershipRole`; pairs both ways. `organization_participation`: endpoints `organization`, `event`; none; both ways. `productRefusals` gains organization↔place both ways | Working rules; role on the key through `KeysOnType` | — |
 | D-5 | Membership dates bind in `seedBindings` at 3–6, locked | `place_relationship` precedent | — |
 | D-6 | `vocabkeytest.LayerMatch` *(new)* for `matchregistry` `Subject.Weights`, with a guard test; `Unbuilt["organization"]` holds all five layers. `TestLoadCoversEveryConnectRule` wants the bridges whose every endpoint `TypeKey` is in `Built(LayerMatch)` | One list of what a kind lacks; S17-07 removes the entry and the test then requires both bridges | A weights check inside the test |
-| D-7 | Bridge wording is S17-18 descriptor entries with the values in §6 Strings. Membership's term Property is `membership_role`, plus a Member sentence with its own phrase; organization participation names none. Slots: membership A person, B organization; organization participation A organization, B event | Go endpoint order | — |
+| D-7 | Each bridge is one S17-18 `BridgeKindDescriptor` (its `L10n.BridgeKindCopy`, sentence entry and composer wording) with the values in §6 Strings, plus a Member `Sentence` with its own phrase. Ends follow the rule: membership A person, B organization; organization participation A organization, B event | S17-18's slots | — |
+| D-11 | The graph's refusal toast reads `ConnectRefusalCopy` for the pair (user, 2026-12-02), with the two cards' labels; `connectInvalidPairTitle`/`Body` go. The table gains an organization/place row | One refusal wording per pair on both surfaces | A graph body listing pairs |
 | D-8 | The dogfood script, below | Install is idempotent and audited; it rewrites seed labels, so the user sees that first | Raw SQL (no audit or effects) |
 | D-9 | Swift names only what it reads: `SeededPropertyKey.organizationName`, `.membershipRole`; `SeededMembershipRoleTerm.member`, listed in `seededTermEnums` | Parity pins what Swift names | Constants for every new key |
 | D-10 | Organization's Promote, open, unpromote and search copy follows place's with "organization" | `PrimaryKindCopy` needs every field; S17-07 to S17-10 read them | Placeholders |
@@ -230,14 +231,13 @@ New, in `L10n` and `Localizable.xcstrings`. Swift names follow each key's existi
 | `citationComposer.bridgeKindOrganizationParticipation`, `…pairOrganizationEvent` | Organization participation · Organization and event · nothing further to pick |
 | `citationComposer.organizationPlaceTitle`, `…organizationPlaceBody` (organization, place) | An organization and a place have no bridge · Bridge %1$@ to an event held at %2$@. |
 
-Changed: `evidenceGraph.connectInvalidPairBody` → "No bridge joins these two cards. A person or an organization reaches a place through an event; two events reach each other through a person or a place." Where the agreed board's graph copy differs in wording, the board wins; record it in the Landed note.
+Removed: `evidenceGraph.connectInvalidPairTitle`, `evidenceGraph.connectInvalidPairBody` (D-11). Where the agreed board's graph copy differs in wording, the board wins; record it in the Landed note.
 
 Composer wording, on participation's pattern (reused keys in brackets):
 
 | Field | Membership | Organization participation |
 | --- | --- | --- |
-| Kind label, pair hint | Membership, Person and organization | Organization participation, Organization and event · nothing further to pick |
-| Term label, placeholder | [`connectionRole`], [`termPlaceholderRole`] | none |
+| `BridgeKindCopy`: edit title, kind, pair hint, placeholder | `editOrganizationMembershipTitle`, Membership, Person and organization, [`termPlaceholderRole`] | `editOrganizationParticipationTitle`, Organization participation, Organization and event · nothing further to pick, [`termPlaceholderRelationship`] |
 | End titles (A, B), swappable | Member, Organization; no | Organization, [`eventEnd`]; no |
 | Sentence pieces | person, belonged to, organization, [`bridgeAs`], term | organization, [`bridgeTookPartIn`], [`bridgeTheEvent`] event |
 | Listed line, from A's side | [`roleIn`] role, else Belongs; organization | [`takesPart`]; event |
@@ -262,8 +262,8 @@ Do: the case, `organizationName`, D-10, the color set.
 Check: the same command with `KindColorsTests`, `PrimaryKindDescriptorTests`, `EvidenceGraphSnapshotTests`, `PVGlyphTests`, `PromoteModelTests`, `CatalogSearchTests` passes.
 
 **STEP-4 — The two bridges**
-Files: `EvidenceGraphSnapshot.swift`, `ConclusionVocabulary.swift`, S17-18's descriptor file and its tests, `ConnectionSentenceRegistry.swift`, `L10n.swift`, `Localizable.xcstrings`, `ConnectionSentenceRegistryTests.swift`, `swift_vocabulary_test.go`.
-Do: the two cases and descriptor entries, D-7, D-9, the refusal row, the Strings.
+Files: `EvidenceGraphSnapshot.swift`, `ConclusionVocabulary.swift`, `BridgeKindDescriptor.swift`, `BridgeComposerWording.swift`, `ConnectRefusalCopy.swift`, `ConnectionSentenceRegistry.swift`, `EvidenceGraphModel.swift`, `L10n.swift`, `Localizable.xcstrings`, `BridgeKindDescriptorTests.swift`, `ConnectionSentenceRegistryTests.swift`, `EvidenceGraphModelTests.swift`, `swift_vocabulary_test.go`.
+Do: the two cases and descriptor entries, D-7, D-9, D-11, the Strings.
 Check: Xcode tests for the descriptor, `ConnectionSentenceRegistryTests`, `EvidenceBridgeEdgeSummaryTests`, `CitationComposerModelTests` pass; `CGO_ENABLED=1 go test -tags fts5 ./api/ffi/ -run TestSwiftVocabularyMatchesGo` passes.
 
 **STEP-5 — Fixtures follow Go**
@@ -295,7 +295,8 @@ The seed's rows are covered by `TestInstallMatchesRegistry`; no test restates th
 | T-6 | Swift | `KindColorsTests` (updated), `PrimaryKindDescriptorTests` (kept) | Organization → `subjectOrganization*`; its 16 keys name it | AC-1.2, D-10 |
 | T-7 | Swift | `PVGlyphTests` (three rows) | `organization` → `subjectOrganization`; the bridges likewise | AC-1.2 |
 | T-8 | Swift | `ConnectionSentenceRegistryTests` `organizationBridgeWording` *(new)* | AC-1.3–1.5 sentences and phrases from slots | AC-1.3, AC-1.4, AC-1.5, D-7 |
-| T-9 | Swift | S17-18's composer descriptor test, two rows | Pieces, end titles, listed lines, placeholder per the composer table; organization↔place refusal copy | AC-1.3, AC-1.6, D-7 |
+| T-9 | Swift | `BridgeKindDescriptorTests` (S17-18), two rows each in `composerOrientsLikeTheSave` and `refusalsKeepTodaysCopy` | Pieces, end titles, listed lines, placeholder per the composer table; organization + place either order → the organization/place row | AC-1.3, AC-1.6, D-7, D-11 |
+| T-11 | Swift | `EvidenceGraphModelTests` `refusedConnectReadsThePairsCopy` *(new)* | Connect household → place → toast title and body from the organization/place row with both labels; person → place → the person/place row | AC-1.6, D-11 |
 | T-10 | Swift | `EvidenceGraphSnapshotTests` `organizationCardIsNamedByItsName` *(new)* | Name "Royal Air Force" → `displayName` "Royal Air Force"; no name, label "Smith household" → the label | AC-1.7 |
 
 Must stay green: everything `scripts/check-pr.sh` runs. Most likely to break: `TestSwiftVocabularyMatchesGo`, `check-localizable-xcstrings.py`, `CitationComposerModelTests`.

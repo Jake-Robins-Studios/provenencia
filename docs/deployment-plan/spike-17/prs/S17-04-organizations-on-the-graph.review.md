@@ -8,6 +8,8 @@
 - **M-1 (bridge kinds are hand-kept lists).** Answered (user, 2026-12-02): a preparatory PR first. The map gains S17-18 "Bridge kind descriptors", ahead of S17-04.
 - **X-1 (the composer's generic row has no role picker, so a Membership cannot be saved).** The plan had said the generic rows save the role. That was wrong, and the user's earlier "generic copy only" answer rested on it. Answered (user, 2026-12-02): S17-04 words both bridges in the composer on participation's pattern, with no brief. The map's brief rule carries the exception; the plan's **Rules this plan bends** names it.
 
+- **Refusal copy on the graph (raised in S17-18's review).** Answered (user, 2026-12-02): the graph's refusal toast reads the shared per-pair refusal table that S17-18 builds. S17-04 does it (D-11), since it changes the graph; OG-7 is redrawn to match.
+
 ## Writer's own calls
 
 - Prefixes `ORG`/`COR`, `MBR`/`CMB`, `OPT`/`COP` (D-2).

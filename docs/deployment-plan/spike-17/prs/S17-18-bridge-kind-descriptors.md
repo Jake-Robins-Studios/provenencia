@@ -1,6 +1,6 @@
 # S17-18 — Bridge kind descriptors
 
-**Status:** Draft
+**Status:** Planned
 **Spike / slice:** Spike 17 · Slice 3 — Organizations on the Evidence graph
 **Map row:** [`../deployment-plan.md`](../deployment-plan.md#pr-map)
 **Brief:** — (no chrome change: every bridge's copy, sentence and composer row reads as on `main`; only where each is looked up moves)
@@ -9,11 +9,11 @@
 **Blocks:** S17-04
 **Branch:** `s17-18-bridge-kind-descriptors`
 **Version bump:** patch — a refactor with no new feature ([`docs/versioning.md`](../../../versioning.md)); the next patch after `main`'s version (0.63.13 → 0.63.14 at planning)
-**Skills to load:** [`add-localized-string`](../../../../.agents/skills/add-localized-string/SKILL.md), [`add-swift-test`](../../../../.agents/skills/add-swift-test/SKILL.md), [`add-ui-component`](../../../../.agents/skills/add-ui-component/SKILL.md)
+**Skills to load:** [`add-localized-string`](../../../../.agents/skills/add-localized-string/SKILL.md), [`add-swift-test`](../../../../.agents/skills/add-swift-test/SKILL.md)
 **Rules that bind:** `.cursor/rules/macos-client.mdc`, `.cursor/rules/macos-l10n.mdc`, `.cursor/rules/swift-tests.mdc`
-**Context:** working rule "Organization is a fourth primary kind, and kinds are data" ([map](../deployment-plan.md#kinds-and-vocabulary)); [S17-17](S17-17-app-kind-descriptors.md), the kind counterpart; S17-04's plan, which adds two bridges through this
+**Context:** working rule "Organization is a fourth primary kind, and kinds are data" ([map](../deployment-plan.md#kinds-and-vocabulary)); [S17-17](S17-17-app-kind-descriptors.md), the kind counterpart; [S17-04](S17-04-organizations-on-the-graph.md), which adds two bridges through this
 **Planned:** 2026-12-02 against `main` @ `a6f2686`
-**Review:** [`S17-18-bridge-kind-descriptors.review.md`](S17-18-bridge-kind-descriptors.review.md) — not reviewed yet
+**Review:** [`S17-18-bridge-kind-descriptors.review.md`](S17-18-bridge-kind-descriptors.review.md) — Fits with changes / Not ready, answered; 1 round
 
 ### Implementer — read this first
 
@@ -30,11 +30,11 @@
 
 ## 1. Objective
 
-Each bridge kind's wiring in the Mac app becomes one descriptor behind one exhaustive switch: its connect sentence, its graph edit title and its Citation composer wording. The composer orients a bridge's two ends by the engine's connect rule, not by comparing `"person"` or `"event"` literals. Which Observations are a bridge card's sentence, and which Property holds its term, come from the engine's connect rules the snapshot already holds, not from a Swift copy of them. Refusal copy is one table keyed by the refused pair.
+Each bridge kind's wiring in the Mac app becomes one descriptor behind one exhaustive switch: its connect sentence, its copy and its Citation composer wording. The composer orients a bridge's ends the way it saves them, through `ConnectEndpointBinding`, not by comparing `"person"` literals. A bridge card's term and sentence Properties come from its engine connect rule, read once in the snapshot, not from a Swift copy of the matrix. Refusal copy is one table keyed by the refused pair, ready for the graph toast to read in S17-04 (user, 2026-12-02).
 
-**Why now.** S17-04 adds two bridges. With this PR each is one descriptor entry, and the parked `organization_relationship` ([`ideas/organizations-later.md`](../../../ideas/organizations-later.md)) is one more.
+**Why now.** S17-04 adds two bridges; with this PR each is one descriptor entry, and the parked `organization_relationship` ([`ideas/organizations-later.md`](../../../ideas/organizations-later.md)) one more.
 
-**What stays.** Every string, sentence, phrase, end title and composer row for the four bridges. `EvidenceBridgeKind`, pinned to Go. The per-term composer wording `CitationComposerAuthoring.termWording`, pinned to Go. `ConnectionSentenceRegistry.sentences` (the per-term rows).
+**What stays.** Every string, sentence, phrase, end title and composer row for the four bridges; the graph's refusal toast (S17-04 moves it onto the table). `EvidenceBridgeKind`, pinned to Go. `CitationComposerAuthoring.termWording` and `ConnectionSentenceRegistry.sentences`, the per-term rows.
 
 ## 2. User stories
 
@@ -42,66 +42,68 @@ Each bridge kind's wiring in the Mac app becomes one descriptor behind one exhau
 
 | AC | Given / when | Then |
 | --- | --- | --- |
-| AC-1.1 | A graph with a relationship, a participation, a location and a place relationship, cited and uncited | Card sentences, phrases, extra rows and edit sheet titles as on `main` (manual check 1) |
+| AC-1.1 | A graph with a relationship, a participation, a location and a place relationship, cited and uncited | Card sentences, phrases, extra rows and edit sheet titles as on `main` |
 | AC-1.2 | The composer with each of the four pairs, both pick orders, with and without a term | Kind label, pair hint, end titles, swap, sentence pieces, term placeholder, reading sentence and listed lines as on `main` |
 | AC-1.3 | The composer with person + place, two events, and a pair with no rule | Refusal title and body as on `main` |
 | AC-1.4 | A location bridge with a researcher's `role` Observation | It shows as an extra row; the sentence is unchanged |
+| AC-1.5 | A graph whose connect rules have not loaded | Bridge cards show no extra rows and no conflict mark until they load |
 
-**US-2.** As a contributor, a bridge kind is one entry, and the engine's connect rules are not restated.
+**US-2.** As a contributor, a bridge kind is one entry, and the engine's rules are read, not restated.
 
 | AC | Given / when | Then |
 | --- | --- | --- |
 | AC-2.1 | `EvidenceBridgeKind` gains a case | The build fails at `EvidenceBridgeKind.descriptor` until it has an entry |
-| AC-2.2 | A bridge type key with no `EvidenceBridgeKind` case (a plugin's) in the composer | The generic wording: "Connection", ends A and B, names only, no reading sentence, as `main`'s default arms |
-| AC-2.3 | A rule `event → place` with edges `[event, place]`, picked place first | End titles Place, Event; sentence "The {event} took place at {place}" (orientation from the rule's edges) |
+| AC-2.2 | A bridge type key with no `EvidenceBridgeKind` case (a plugin's), in the composer and in Connect's pending title | `BridgeKindDescriptor.generic`: "Connection", ends A and B in pick order, names only, sentence "{A}, {B}" |
+| AC-2.3 | Location picked place first | End titles Place, Event; pieces "The", event, "took place at", place |
 | AC-2.4 | `rg 'typeKey == "(person|event|place)"' macos/App/Features/CitationComposer` | No hit |
-| AC-2.5 | `rg 'CatalogConnectRule.productMatrix' macos/App` | Only `GenealogyStore.swift` (its declaration) and `FakeStore.swift` |
+| AC-2.5 | `rg 'productMatrix' macos/App` | Only `GenealogyStore.swift` and `FakeStore.swift` |
 
 ## 3. Scope
 
 | In | Covered by |
 | --- | --- |
-| `BridgeKindDescriptor`, its sentence entry and edit title (D-1, D-2) | STEP-1, AC-1.1, AC-2.1 |
-| Bridge card keys from the engine's rules (D-3) | STEP-2, AC-1.1, AC-1.4, AC-2.5 |
-| Composer wording in the descriptor, oriented by the rule (D-4, D-5) | STEP-3, AC-1.2, AC-2.2–2.4 |
-| Refusal table (D-6) | STEP-4, AC-1.3 |
+| The rule's facts on `CatalogConnectRule`; the placed bridge holds its rule (D-1) | STEP-1, AC-1.4, AC-1.5, AC-2.5 |
+| `BridgeKindDescriptor`, `L10n.BridgeKindCopy`, the sentence entry (D-2, D-3, D-4) | STEP-2, AC-1.1, AC-2.1, AC-2.2 |
+| Composer wording in the descriptor, oriented by `ConnectEndpointBinding` (D-5, D-6) | STEP-3, AC-1.2, AC-2.2–2.4 |
+| Refusal table (D-7) | STEP-4, AC-1.3 |
+| The composer row's unread accessibility code (D-8) | STEP-3 |
 | Docs and guidance | STEP-5 |
 
 | Out | Home |
 | --- | --- |
-| The organization bridges' entries | S17-04 |
-| `ConnectionRow.isLocation` and `accessibilityLabel` (no reader in `macos/App`) | Not planned: dead code outside this PR's path; S17-99 triage |
-| `ConnectionSentenceRegistry.kind(bridgeTypeKey:)`'s participation fallback | Not planned: unreachable once pinned (S17-17) |
-| `L10n.EvidenceGraph.connectInvalidPairBody`, the graph's one refusal body | S17-04, which rewords it |
+| The organization bridges' entries; the graph toast reading the refusal table | S17-04 |
 | `FakeStore.isConnectionFacet` | Not planned: a fake |
 
 ## 4. Current state
 
 | Area | Where | Today |
 | --- | --- | --- |
-| Kinds | `macos/App/Features/Workspace/Session/EvidenceGraphSnapshot.swift` `EvidenceBridgeKind` (11), `EvidenceGraphPlacedBridge` (103), `build` (222), `citedEndpoints` (311) | `build` already finds each bridge's rule by `bridgeTypeKey` for its endpoints |
-| Sentences | `Features/Catalog/Connect/ConnectionSentenceRegistry.swift` `KindEntry` (18), `entries` (55), `entry(_:)` (153, `preconditionFailure`), `termProperty(for:)` (183) | A hand list of four; `termProperty` restates each rule's disambiguation (location says `role`) |
-| Edge summary | `Features/Catalog/Connect/EvidenceBridgeEdgeSummary.swift` `termObservation(kind:in:)` (168) | Reads `termProperty(for:)` |
-| Edit title | `Features/EvidenceGraph/EvidenceGraphModel.swift` `editDialogTitle()` (1210) | Exhaustive switch over `EvidenceBridgeKind` |
-| Card rows | `Features/EvidenceGraph/EvidenceCitedPropertyMarks.swift` `extraObservations(in:rules:)`, `sentencePropertyKeys(rules:)` (86–108), defaulting to `CatalogConnectRule.productMatrix`; callers `EvidenceBridgeCard.extraObservations(for:)` (88), `graphHasConflict` (81) | Production reads a hand Swift copy of Go's matrix; the key set is the union over every bridge |
-| Composer | `Features/CitationComposer/CitationComposerAuthoring.swift` `readyBridge` (466), `kindChrome` (502), `endTitles` (537), `listedLine` (604), `readingSentence` (654), `refusedCopy` (704); `CitationComposerAuthoringBox.swift` `termPlaceholder` (707), `pieces` (718), `Piece` (780) | String switches on `rule.bridgeTypeKey` with `default:` arms; ends found by `typeKey == "person"` literals |
-| Term label | `Features/CitationComposer/CitationConnections.swift` `ConnectionTermCopy.label(disambiguationKey:)` (4), `ConnectionRow.termFieldLabel` (57) | Switch on the disambiguation key |
-| Fixture | `Platform/GenealogyStore.swift` `CatalogConnectRule.productMatrix` (1273); `Platform/FakeStore.swift` `connectRules` (234) | Read by production through the defaults above |
-| Tests | `macos/ProvenenciaTests/ConnectionSentenceRegistryTests.swift` `everyKindHasAnEntry` (201), `eachKindEntryKeepsTodaysWording`; `EvidenceBridgeEdgeSummaryTests.everyBridgeKindReadsItsTermFromTheSeededProperty` (270); `EvidenceCitedPropertyMarksTests` (237); `CitationComposerModelTests` (1269–1293 and the pair tests); `EvidenceBridgeEdgeSummaryTests`, `EvidenceCardLayoutTests`, `EvidenceGraphPlacementTests`, `EvidenceSubjectCardFooterTests`, `GraphCanvasEdgeGeometryTests` (construct `EvidenceGraphPlacedBridge` directly) | Cover today's behavior |
+| Kinds | `macos/App/Features/Workspace/Session/EvidenceGraphSnapshot.swift` `EvidenceBridgeKind` (11), `EvidenceGraphPlacedBridge` (105), `build` (222), `citedEndpoints` (311) | `citedEndpoints` finds the bridge's rule by type key |
+| Rule | `Platform/GenealogyStore.swift` `CatalogConnectRule`, `productMatrix` (1273), `match(from:to:in:)` (1342) | "The term Property is the disambiguation unless `none` or empty" is restated at `CitationComposerAuthoring.swift:462`, `CitationConnections.swift:204`, `EvidenceCitedPropertyMarks.swift:102`, `FakeStore.swift:2798`; "first non-refused rule of a type" at `citedEndpoints` and `CitationComposerVocabulary.connectRule(bridgeTypeKey:)` (208, read at `CitationConnections.swift:200, 263`, `CitationComposerAuthoring.swift:365`) |
+| Card rows | `Features/EvidenceGraph/EvidenceCitedPropertyMarks.swift` `graphHasConflict` (72), `extraObservations(in:rules:)`, `sentencePropertyKeys(rules:)` (86–108); `EvidenceBridgeCard.extraObservations(for:)` (88) | Production reads `productMatrix` through defaults; keys are the union over every bridge |
+| Sentences | `Features/Catalog/Connect/ConnectionSentenceRegistry.swift` `KindEntry` (18), `entries` (55), `entry(_:)` (153, traps), `kind(bridgeTypeKey:)` (178, falls back to participation), `termProperty(for:)` (183), `reasonRole` | A hand list of four; `termProperty` and `namesTerm` restate each rule |
+| Edge summary | `Features/Catalog/Connect/EvidenceBridgeEdgeSummary.swift` `termObservation(kind:in:)`, `termKey`, `termDisplay` (168–199) | Read `termProperty(for:)` |
+| Pending title | `Features/Catalog/Connect/ConnectEndpointBinding.swift` `bind` (13), `pendingSentence` (55) | `bind` is the one orientation rule the composer saves with (`CitationConnections.edgeDrafts`, 262) |
+| Edit title | `Features/EvidenceGraph/EvidenceGraphModel.swift` `editDialogTitle()` (1210) | Exhaustive switch |
+| Composer | `Features/CitationComposer/CitationComposerAuthoring.swift` `resolvePair` (282), `groups` (329), `readyBridge` (466), `kindChrome` (502), `relationshipName` (533), `endTitles` (537), `listedLine` (604), `readingSentence` (654), `refusedCopy` (704), `storedTerm` (732), `inverseTerm` (741); `CitationComposerAuthoringBox.swift` `termPlaceholder` (707), `pieces` (718), `Piece` (780) | `rule.bridgeTypeKey` string switches with `default:` arms; ends found by type-key literals |
+| Row a11y | `Features/CitationComposer/CitationConnections.swift` `ConnectionTermCopy` (4), `ConnectionRow.isLocation` (39), `termFieldLabel` (57), `accessibilityLabel` (61), `statusSpoken` | No reader in `macos/App` |
+| Tests | `ProvenenciaTests/ConnectionSentenceRegistryTests.swift` `rowsAreUnique`, `everyKindHasAnEntry` (201), `eachKindEntryKeepsTodaysWording` (208); `EvidenceBridgeEdgeSummaryTests.everyBridgeKindReadsItsTermFromTheSeededProperty` (270); `EvidenceCitedPropertyMarksTests` (237–239); `CitationComposerModelTests` (1269–1293, the pair tests); `ConnectEndpointBindingTests`; placed bridges built directly in `EvidenceBridgeEdgeSummaryTests`, `EvidenceCardLayoutTests`, `EvidenceGraphPlacementTests`, `EvidenceSubjectCardFooterTests`, `GraphCanvasEdgeGeometryTests` (16 sites) | Cover today's behavior |
 
-**Precedent.** S17-17 ([#1094](https://github.com/Jake-Robins-Studios/provenencia/pull/1094)): `PrimaryKindDescriptor` and `EvidencePrimaryKind.descriptor`, one static per kind behind one exhaustive switch. Copy that shape. `EvidenceGraphSnapshot.citedEndpoints` is how a bridge's rule is found from its kind.
+**Precedent.** S17-17 ([#1094](https://github.com/Jake-Robins-Studios/provenencia/pull/1094)): `PrimaryKindDescriptor` with `L10n.PrimaryKindCopy`, one static per kind behind one exhaustive switch. Copy its shape.
 
 ## 5. Decisions
 
 | ID | Decision | Why | Rejected |
 | --- | --- | --- | --- |
-| D-1 | `BridgeKindDescriptor` *(new)* holds `sentence: ConnectionSentenceRegistry.KindEntry`, `editTitle: LocalizedStringResource` and `composer: BridgeComposerWording`. `EvidenceBridgeKind.descriptor` is one exhaustive switch over four statics | S17-17's shape; the compiler names a new kind's arm | A dictionary keyed by type key |
-| D-2 | `KindEntry` loses `kind` and `termProperty`; `ConnectionSentenceRegistry.entries`, `entry(_:)`'s trap and `termProperty(for:)` go; `entry(kind)` is `kind.descriptor.sentence` | One home per bridge; the term Property is the engine's (D-3) | Keeping the list beside the descriptor |
-| D-3 | `EvidenceGraphPlacedBridge.connectionKeys: BridgeConnectionKeys` *(new)*: `termPropertyKey: String?` (the rule's disambiguation, nil for `none` or empty) and `sentencePropertyKeys: Set<String>` (the rule's edge keys and its disambiguation). `BridgeConnectionKeys.init(kind:rules:)` reads the first non-refused rule for the kind, as `citedEndpoints` does; no rule → nil and empty. `build` sets it; the memberwise init has no default | The engine owns which Properties are the sentence (`macos-client.mdc`) | A parity test on `productMatrix` |
-| D-4 | `BridgeComposerWording` *(new)* holds the composer fields in Codebase fit. Each field's closure body is today's arm for that kind, reading `BridgeEnds` instead of `"person"`/`"event"`/`"place"` checks. `BridgeComposerWording.generic` is today's `default:` arms; a type key with no `EvidenceBridgeKind` case reads it | One entry per bridge; plugin bridges keep today's fallback | — |
-| D-5 | `BridgeEnds` *(new)* orients a picked pair by the rule: `a` is the subject whose `typeKey` equals `rule.edges[0].endpointTypeKey`, `b` the other; when both ends share a type, `a` is the first picked | The rule's edge order is Go's endpoint order; same-type bridges keep pick order, as today | Endpoint types restated in the descriptor |
-| D-6 | `ConnectRefusalCopy` *(new)*: rows keyed by an unordered pair of type keys, each a title and a body closure over the two labels in the row's order; person/place and event/event are today's copy; any other pair reads `refusedPairTitle`/`Body`. `refusedCopy` reads it | One table per refused pair; S17-04 adds a row | Refusal reasons in Go (no reason codes exist there) |
-| D-7 | `CatalogConnectRule.productMatrix` stays in `GenealogyStore.swift` as the fake's and the tests' fixture; its doc comment says so; `extraObservations` and `sentencePropertyKeys` lose their defaults | The fake holds data (`swift-tests.mdc`) | Moving it to the test target (`FakeStore` is in the app target) |
+| D-1 | `CatalogConnectRule` gains `termPropertyKey`, `sentencePropertyKeys` and `bridge(_:in:)` (Codebase fit); every copy in §4's Rule row reads them. `EvidenceGraphPlacedBridge.rule: CatalogConnectRule?` is set once in `build`; `citedEndpoints` reads it | One spelling of each rule fact, beside `match` | A keys struct on the placed bridge |
+| D-2 | `BridgeKindDescriptor` *(new)* in `Features/Catalog/Connect/`: `copy: L10n.BridgeKindCopy`, `sentence: ConnectionSentenceRegistry.KindEntry`, `composer: BridgeComposerWording`. `EvidenceBridgeKind.descriptor` is one exhaustive switch; `BridgeKindDescriptor.of(bridgeTypeKey:)` returns it or `.generic` | S17-17's shape, beside the sentence registry | `Workspace/Session` (it holds composer types) |
+| D-3 | `KindEntry` keeps `sentence`, `noTerm`, `phrase`; the term comes from the bridge's rule, and `reasonRole` lowercases whatever term the bridge has | A location's rule has no term, so `namesTerm` changes no result | Keeping `namesTerm` |
+| D-4 | `.generic`: `copy` is today's `default:` resources; sentence `bridgeEndsReading` ("{A}, {B}"), phrase `bridgeKindOther`; composer is today's default arms in pick order | One fallback for an unknown bridge in both paths | Participation wording on the graph |
+| D-5 | `BridgeEnds(from:to:rule:)` *(new)* maps `ConnectEndpointBinding.bind`'s two `Bound` results back to the two options: `a` is edge 0's subject. `bind` nil, or a type with no descriptor → `a` is `from`. Saved rows build ends from the connection's from and to | One orientation rule for wording and saving | A second rule from `edges[0]` |
+| D-6 | Closures return text for `ends.a`, `ends.b`; `readyBridge` swaps `endTitles` when `ends.a.id != subjectA.id`. `relationshipName` and `inverseTerm` become `BridgeTermContext` methods; `storedTerm` stays in `CitationComposerAuthoring`, which builds the context. The box builds `BridgeEnds` only in a ready state; with a missing subject, `pieces` is empty | The arms move as they are | — |
+| D-7 | `ConnectRefusalCopy` *(new)* in `Features/Catalog/Connect/`: rows keyed by `Set<EvidencePrimaryKind>`, each `title` and `body(_ labels: (String, String))` taking labels in the row's `order: [EvidencePrimaryKind]`; `copy(for: fromKind, toKind, labels)` → the row, else `refusedPairTitle`/`Body`. `resolvePair` finds the rule through `CatalogConnectRule.match` and reads the table for any refused rule | One table per pair, typed; S17-04's graph toast and its organization row read it | Raw type-key strings |
+| D-8 | `ConnectionRow.isLocation`, `termFieldLabel`, `accessibilityLabel`, `statusSpoken` and `ConnectionTermCopy` go, with the strings that lose their last reader (Deletes) | No reader; S17-04 would fill a field for them | A term label in the descriptor |
+| D-9 | Every `@Sendable` closure takes `BridgeEnds` and `BridgeTermContext`, both `Sendable`; `GraphSubjectOption` and `CitationComposerVocabulary` are marked `Sendable` if the compiler asks (value types) | Strict concurrency is complete | — |
 
 **Rules this plan bends.** None.
 
@@ -111,60 +113,45 @@ Each bridge kind's wiring in the Mac app becomes one descriptor behind one exhau
 
 | New *(this PR adds)* | Kind | Closest existing | Why not reuse or extend it |
 | --- | --- | --- | --- |
-| `BridgeKindDescriptor` and `EvidenceBridgeKind.descriptor` in `Features/Workspace/Session/BridgeKindDescriptor.swift` *(new)* | struct, property, file | `PrimaryKindDescriptor.swift` | The bridge counterpart, beside it |
-| `BridgeComposerWording`, `BridgeEnds`, `BridgeTermContext` in `Features/CitationComposer/BridgeComposerWording.swift` *(new)* | structs | The composer's private statics | The arms move here |
-| `ConnectRefusalCopy` in `Features/CitationComposer/ConnectRefusalCopy.swift` *(new)* | enum | `refusedCopy`'s `if`s | — |
-| `BridgeConnectionKeys` *(new)*, beside `EvidenceGraphPlacedBridge` | struct | `citedEndpoints` | Same rule lookup |
-| `BridgeKindDescriptorTests.swift` *(new)* | tests | `PrimaryKindDescriptorTests` | — |
+| `CatalogConnectRule.termPropertyKey: String?`, `.sentencePropertyKeys: Set<String>`, `static func bridge(_ typeKey: String, in: [CatalogConnectRule]) -> CatalogConnectRule?` *(new)* | members | `CatalogConnectRule.match` | Extends it |
+| `EvidenceGraphPlacedBridge.rule` *(new, no default)* | field | `citedEndpoints`' lookup | Found once |
+| `Features/Catalog/Connect/BridgeKindDescriptor.swift` *(new)*: `BridgeKindDescriptor`, `EvidenceBridgeKind.descriptor` | struct, property | `PrimaryKindDescriptor.swift` | Bridge counterpart |
+| `L10n.BridgeKindCopy` *(new)*: `editTitle`, `composerKind`, `composerPairHint?`, `composerTermPlaceholder` | struct | `L10n.PrimaryKindCopy` | Same grouping; resources unchanged |
+| `Features/CitationComposer/BridgeComposerWording.swift` *(new)*: `BridgeComposerWording`, `BridgeEnds`, `BridgeTermContext` | structs | The composer's private statics | The arms move here |
+| `Features/Catalog/Connect/ConnectRefusalCopy.swift` *(new)* | enum | `refusedCopy`'s `if`s | Shared with the graph in S17-04 |
+| `ProvenenciaTests/BridgeKindDescriptorTests.swift` *(new)* | tests | `PrimaryKindDescriptorTests` | — |
 
 ```swift
-// BridgeKindDescriptor.swift
-struct BridgeKindDescriptor: Sendable {
-    let sentence: ConnectionSentenceRegistry.KindEntry
-    let editTitle: LocalizedStringResource
-    let composer: BridgeComposerWording
-    static let relationship = BridgeKindDescriptor(…)   // one per kind, one line each to the statics below
-}
-
-// BridgeComposerWording.swift
-struct BridgeEnds { let a, b: CitationComposerModel.GraphSubjectOption
-    init(from: GraphSubjectOption, to: GraphSubjectOption, rule: CatalogConnectRule) }
-struct BridgeTermContext { let term: CatalogPropertyTerm?; let property: CatalogProperty?; let vocabulary: CitationComposerVocabulary }
 struct BridgeComposerWording: Sendable {
-    let kindLabel: LocalizedStringResource
-    let pairHint: LocalizedStringResource?                 // nil: empty, as default
-    let termLabel: LocalizedStringResource                 // ConnectionTermCopy's value
-    let termPlaceholder: LocalizedStringResource
     let endTitles: @Sendable (BridgeEnds, BridgeTermContext) -> (a: String, b: String, canSwap: Bool)
     let pieces: @Sendable (BridgeEnds) -> [CitationComposerAuthoringBox.Piece]   // before sentence(_:) numbers slots
     let listedLine: @Sendable (BridgeEnds, BridgeTermContext, _ viewingA: Bool) -> (label: String, value: String)
     let readingSentence: @Sendable (BridgeEnds, BridgeTermContext) -> String?
-    static let generic: BridgeComposerWording
-    static func of(bridgeTypeKey: String) -> BridgeComposerWording   // EvidenceBridgeKind(rawValue:)?.descriptor.composer ?? .generic
 }
+struct BridgeTermContext: Sendable { let term: CatalogPropertyTerm?; let property: CatalogProperty?; let vocabulary: CitationComposerVocabulary }
 ```
 
-`endTitles` returns titles in A/B order of the picked subjects; `readyBridge` maps them back to the pick order, as each arm does today. `ConnectionRow.termFieldLabel` reads `BridgeComposerWording.of(bridgeTypeKey:).termLabel` when the row has a term Property, else `connectionNoRole`.
+`BridgeKindCopy` per kind, from today's arms: relationship `editRelationshipTitle`, `bridgeKindRelationship`, `pairPersonPerson`, `termPlaceholderRelationship`; participation `editParticipationTitle`, `bridgeKindParticipation`, `pairPersonEvent`, `termPlaceholderRole`; location `editLocationTitle`, `bridgeKindLocation`, `pairEventPlace`, `termPlaceholderRelationship`; place relationship `editPlaceRelationshipTitle`, `bridgeKindPlace`, `pairPlacePlace`, `termPlaceholderRelation`; generic `editRelationshipTitle` (today's `editDialogTitle` fallback), `bridgeKindOther`, nil, `termPlaceholderRelationship`.
 
-**Builds on.** S17-17's descriptor; `EvidenceGraphSnapshot.build`'s rules; the sentence registry's `KindEntry`.
-**Deletes.** `ConnectionSentenceRegistry.entries`, `termProperty(for:)`, `entry(_:)`'s `preconditionFailure`, `KindEntry.kind`, `KindEntry.termProperty`; `EvidenceGraphModel.editDialogTitle`'s switch body (it returns `descriptor.editTitle`); `CitationComposerAuthoring.kindChrome`, `endTitles`, `listedLine`, `readingSentence` and `refusedCopy`'s `if`s; `CitationComposerAuthoringBox.termPlaceholder`'s and `pieces`' switches; `ConnectionTermCopy`; the `productMatrix` defaults of `extraObservations` and `sentencePropertyKeys`; `ConnectionSentenceRegistryTests.everyKindHasAnEntry` (the compiler holds it).
-**Next adds.** S17-04: two descriptor statics and arms, a Member `Sentence`, an organization/place refusal row. `organization_relationship`: one more of each.
+**Builds on.** S17-17's descriptor; `ConnectEndpointBinding.bind`; `CatalogConnectRule.match`.
+**Deletes.** `ConnectionSentenceRegistry.entries`, `entry(_:)`'s trap, `kind(bridgeTypeKey:)`, `ConnectionSentenceRegistry.termProperty(for:)`, `KindEntry.kind`, `.termProperty`, `.namesTerm`; `EvidenceGraphModel.editDialogTitle`'s switch; `CitationComposerAuthoring.kindChrome`, `endTitles`, `listedLine`, `readingSentence`, `refusedCopy`, `relationshipName`, `inverseTerm`; `CitationComposerAuthoringBox.termPlaceholder`'s and `pieces`' switches; `CitationComposerVocabulary.connectRule(bridgeTypeKey:)`; `EvidenceCitedPropertyMarks.sentencePropertyKeys(rules:)` and the `rules:` parameter of `extraObservations` (it takes `sentenceKeys: Set<String>`); D-8's members and `ConnectionTermCopy`; the strings `connectionRelationship`, `connectionRole`, `connectionPlaceRelationship`, `connectionNoRole`, `connectionAccessibility`, `connectionAccessibilityLocation`, `rowStateNew`, `rowStateEdited`, `rowStateSaved`, `connectionSavedStatus` (each `rg`'d first: delete only those with no other reader); `ConnectionSentenceRegistryTests.everyKindHasAnEntry`; `CitationComposerModelTests` asserts on the deleted members (1269–1293). `CitationComposerAuthoring.termProperty(for:vocabulary:)` stays and reads `rule.termPropertyKey`.
+**Next adds.** S17-04: two descriptor statics, a Member `Sentence`, an organization/place refusal row, and the graph toast reading `ConnectRefusalCopy`. `organization_relationship`: one more of each.
 
 ### Reach
 
 | New path or state | Destination | Checked |
 | --- | --- | --- |
-| A bridge with no non-refused rule in the snapshot's rules (rules not loaded yet) | Card rows, edge summary | Empty keys: every Observation is an extra row and no term is read, until rules load. The graph loads rules with its rows (`EvidenceGraphModel.connectRules`); T-3 pins the empty case |
-| A plugin bridge in the composer | `BridgeComposerWording.generic` | Today's default arms (AC-2.2) |
+| A placed bridge with no rule (rules not loaded, or a type with no rule) | Card rows, conflict mark, edge summary | `rule` nil → no extra rows, no conflict, no term, until rules load (AC-1.5, T-3); today the cold state already loses endpoints |
+| A plugin bridge in Connect's pending title and the composer | `.generic` | AC-2.2, T-6 |
 
 ### Scale
 
-None — one rule lookup per placed bridge in `build`, as `citedEndpoints` already does.
+None — one rule lookup per placed bridge in `build`, which `citedEndpoints` already did.
 
 ### Edges
 
-- **Assumptions.** A kind has one non-refused rule set with one edge order in both directions (Go `Rule.Endpoints` is shared by a bridge's pairs; T-4 with `productMatrix`).
-- **Neighbors.** Location's term: today `role`, now none; a `role` Observation on a location moves from hidden to an extra row (AC-1.4). Today's key set is the union of every bridge's; per-bridge sets show a Property that belongs to another bridge as an extra row. A seeded graph has no such Observation; T-3 holds both.
+- **Assumptions.** A bridge's rules share one edge order in both directions: `bind` and Go's `Rule.Endpoints` rely on it (`ConnectEndpointBindingTests`).
+- **Neighbors.** Location's term: was `role` by a Swift copy, now none. A `role` Observation on a location moves from hidden to an extra row (AC-1.4); per-bridge keys show another bridge's Property as an extra row where the union hid it. No seeded graph holds either; T-3 pins both.
 - **Removed inputs.** None.
 - **Real data.** Four bridges, eight rules, three refused pairs.
 - **Untrusted size.** None.
@@ -179,7 +166,7 @@ None.
 
 ### FFI
 
-None — `ListConnectRules` already sends edges in endpoint order.
+None — `ListConnectRules` sends edges in endpoint order.
 
 ### macOS
 
@@ -187,34 +174,35 @@ None beyond Codebase fit — no view changes what it draws.
 
 ### Strings
 
-None — no key changes.
+No new or changed copy. Removed: the strings in Deletes with no other reader.
 
 ## 7. Steps
 
-**STEP-1 — The descriptor and the sentence entry**
-Files: `BridgeKindDescriptor.swift` *(new)*, `ConnectionSentenceRegistry.swift`, `EvidenceGraphModel.swift`, `ConnectionSentenceRegistryTests.swift`, `BridgeKindDescriptorTests.swift` *(new)*. Skill: `add-swift-test`.
-Do: D-1, D-2 (the composer field holds `.generic` until STEP-3).
-Check: `xcodebuild test -project macos/Provenencia.xcodeproj -scheme Provenencia -destination 'platform=macOS' CODE_SIGNING_ALLOWED=NO -only-testing:ProvenenciaTests/ConnectionSentenceRegistryTests -only-testing:ProvenenciaTests/BridgeKindDescriptorTests -only-testing:ProvenenciaTests/EvidenceGraphModelTests` passes.
+**STEP-1 — The rule's facts, read once**
+Files: `GenealogyStore.swift`, `EvidenceGraphSnapshot.swift`, `EvidenceCitedPropertyMarks.swift`, `EvidenceBridgeCard.swift`, `EvidenceBridgeEdgeSummary.swift`, `CitationComposerAuthoring.swift` (462), `CitationConnections.swift` (200–205, 263), `CitationComposerVocabulary.swift`, `FakeStore.swift` (2798), the tests in §4 that build placed bridges (pass `rule: CatalogConnectRule.bridge(kind.rawValue, in: CatalogConnectRule.productMatrix)`), `EvidenceCitedPropertyMarksTests.swift`, `EvidenceBridgeEdgeSummaryTests.swift`, `EvidenceGraphSnapshotTests.swift`. Skill: `add-swift-test`.
+Do: D-1. `termObservation`, `termKey`, `termDisplay` take `key: String?` from `placed.rule?.termPropertyKey`; `extraObservations(for:)` and `graphHasConflict` read `placed.rule?.sentencePropertyKeys`, and a bridge with no rule shows no extras.
+Check: `xcodebuild test -project macos/Provenencia.xcodeproj -scheme Provenencia -destination 'platform=macOS' CODE_SIGNING_ALLOWED=NO -only-testing:ProvenenciaTests/EvidenceBridgeEdgeSummaryTests -only-testing:ProvenenciaTests/EvidenceCitedPropertyMarksTests -only-testing:ProvenenciaTests/EvidenceGraphSnapshotTests -only-testing:ProvenenciaTests/GraphCanvasEdgeGeometryTests -only-testing:ProvenenciaTests/CitationComposerModelTests` passes.
 
-**STEP-2 — Card keys from the engine's rules**
-Files: `EvidenceGraphSnapshot.swift`, `EvidenceBridgeEdgeSummary.swift`, `EvidenceCitedPropertyMarks.swift`, `EvidenceBridgeCard.swift`, `GenealogyStore.swift` (doc comment), the six test files in §4 that construct placed bridges (pass `BridgeConnectionKeys(kind:rules: CatalogConnectRule.productMatrix)`), `EvidenceCitedPropertyMarksTests.swift`, `EvidenceBridgeEdgeSummaryTests.swift`.
-Do: D-3, D-7. `termObservation` reads `placed.connectionKeys.termPropertyKey`; `extraObservations(for:)` reads `sentencePropertyKeys`.
-Check: the same command with `EvidenceBridgeEdgeSummaryTests`, `EvidenceCitedPropertyMarksTests`, `EvidenceGraphSnapshotTests`, `GraphCanvasEdgeGeometryTests`, `EvidenceCardLayoutTests` passes; AC-2.5's `rg`.
+**STEP-2 — The descriptor and the sentence entry**
+Files: `BridgeKindDescriptor.swift` *(new)*, `BridgeComposerWording.swift` *(new: the type, `BridgeEnds`, `BridgeTermContext`, and the statics holding today's arms are added in STEP-3; `.generic` now)*, `L10n.swift`, `ConnectionSentenceRegistry.swift`, `ConnectEndpointBinding.swift`, `EvidenceGraphModel.swift`, `ConnectionSentenceRegistryTests.swift`, `BridgeKindDescriptorTests.swift` *(new)*. Skill: `add-localized-string`.
+Do: D-2, D-3, D-4; each kind's `composer` is `.generic` until STEP-3; `rowsAreUnique` iterates `EvidenceBridgeKind.allCases` descriptors.
+Check: the same command with `ConnectionSentenceRegistryTests`, `BridgeKindDescriptorTests`, `EvidenceGraphModelTests`, `ConnectEndpointBindingTests` passes.
 
 **STEP-3 — Composer wording**
-Files: `BridgeComposerWording.swift` *(new)*, `BridgeKindDescriptor.swift`, `CitationComposerAuthoring.swift`, `CitationComposerAuthoringBox.swift`, `CitationConnections.swift`, `BridgeKindDescriptorTests.swift`.
-Do: D-4, D-5. Move each arm's body into its kind's static; keep each `L10n` resource it reads.
-Check: `CitationComposerModelTests`, `BridgeKindDescriptorTests` pass; AC-2.4's `rg`.
+Files: `BridgeComposerWording.swift`, `BridgeKindDescriptor.swift`, `CitationComposerAuthoring.swift`, `CitationComposerAuthoringBox.swift`, `CitationConnections.swift`, `L10n.swift`, `Localizable.xcstrings`, `CitationComposerModelTests.swift`, `BridgeKindDescriptorTests.swift`.
+Do: D-5, D-6, D-8, D-9. Move each arm's body into its kind's static.
+Check: `CitationComposerModelTests`, `BridgeKindDescriptorTests` pass; `python3 scripts/check-localizable-xcstrings.py` passes; AC-2.4's `rg`.
 
 **STEP-4 — Refusal table**
 Files: `ConnectRefusalCopy.swift` *(new)*, `CitationComposerAuthoring.swift`, `BridgeKindDescriptorTests.swift`.
-Do: D-6.
-Check: `CitationComposerModelTests` passes.
+Do: D-7.
+Check: `CitationComposerModelTests`, `BridgeKindDescriptorTests` pass.
 
 **STEP-5 — Docs and version**
 Files:
-- `.cursor/rules/macos-client.mdc`: after S17-17's descriptor sentence, add "A bridge kind's sentence, edit title and composer wording are its `BridgeKindDescriptor`; which Observations are a bridge's sentence and term come from the engine's connect rules."
-- `.agents/skills/add-seeded-vocabulary/SKILL.md:65`: "a new bridge, an `EvidenceBridgeKind` case (the \"bridge kinds\" parity row) and a `BridgeKindDescriptor`; a new refused pair with its own copy, a `ConnectRefusalCopy` row."
+- `.cursor/rules/macos-client.mdc:20`: append "A bridge kind's copy, sentence and composer wording are its `BridgeKindDescriptor`; a bridge's term and sentence Properties are its engine rule's (`CatalogConnectRule`)."
+- `.agents/skills/add-seeded-vocabulary/SKILL.md:65`: replace "a new bridge, an `EvidenceBridgeKind` case (the \"bridge kinds\" parity row)" with "a new bridge, an `EvidenceBridgeKind` case (the \"bridge kinds\" parity row) and a `BridgeKindDescriptor`; a refused pair with its own copy, a `ConnectRefusalCopy` row".
+- `docs/deployment-plan/spike-17/deployment-plan.md` S17-18 entry: "The descriptor names its endpoint type keys…" becomes "The composer orients ends through `ConnectEndpointBinding`, as it saves them"; "becomes a test fixture" becomes "is read only by `FakeStore` and tests".
 - `VERSION`, `core/version.go`, `MARKETING_VERSION`; `completed.md`, the map row, this plan.
 Check: `scripts/check-pr.sh` prints `check-pr: PASS`.
 
@@ -224,16 +212,16 @@ Commits: one per behavior. The subject is one full imperative sentence that says
 
 | ID | Layer | File · test | Case: input → expected | Covers |
 | --- | --- | --- | --- | --- |
-| T-1 | Swift | `ConnectionSentenceRegistryTests.eachKindEntryKeepsTodaysWording`, the sentence tests (kept, reading `descriptor.sentence`) | As today | AC-1.1, D-2 |
-| T-2 | Swift | `BridgeKindDescriptorTests` `editTitlesKeepTodaysCopy` *(new)* | Each kind's `editTitle.key` is today's (`evidenceGraph.edit.relationshipTitle` and its three siblings) | AC-1.1, D-1 |
-| T-3 | Swift | `EvidenceGraphSnapshotTests` `bridgeKeysComeFromTheRules` *(new)* | Rules with a participation `role` → term `role`, sentence keys `person`, `event`, `role`; location → term nil, `event`, `place`; no rules → nil, empty; a location with a `role` Observation → one extra row | AC-1.4, D-3 |
-| T-4 | Swift | `EvidenceBridgeEdgeSummaryTests.everyBridgeKindReadsItsTermFromTheSeededProperty` (updated) | Through `BridgeConnectionKeys(kind:rules: productMatrix)`: relationship `relationship_type`, participation `role`, location nil, place relationship `place_relationship_type` | D-3 |
-| T-5 | Swift | `BridgeKindDescriptorTests` `composerOrientsByTheRule` *(new)* | Location, place picked first → ends Place, Event; pieces "The", event, "took place at", place. Participation, event first → Event, Participant; not swappable | AC-2.3, D-5 |
-| T-6 | Swift | `BridgeKindDescriptorTests` `unknownBridgeReadsGeneric` *(new)* | `of(bridgeTypeKey: "plugin_link")` → `bridgeKindOther`, no hint, ends `endA`/`endB`, names only, nil reading | AC-2.2, D-4 |
-| T-7 | Swift | `CitationComposerModelTests` (kept; 1269–1293 read `termFieldLabel`) | As today | AC-1.2, AC-1.3 |
-| T-8 | Swift | `BridgeKindDescriptorTests` `refusalsKeepTodaysCopy` *(new)* | person + place either order → `personPlaceTitle`, body with person and place in that order; two events → `twoEvents*`; person + person refused by a test rule → `refusedPair*` | AC-1.3, D-6 |
+| T-1 | Swift | `ConnectionSentenceRegistryTests.eachKindEntryKeepsTodaysWording`, `rowsAreUnique` and the sentence tests (kept) | As today | AC-1.1, D-3 |
+| T-2 | Swift | `BridgeKindDescriptorTests` `copyKeepsTodaysResources` *(new)* | Each kind's four `BridgeKindCopy` keys equal the resources in §6 | AC-1.1, AC-1.2, D-2 |
+| T-3 | Swift | `EvidenceGraphSnapshotTests` `bridgesReadTheirRule` *(new)* | `build` with `productMatrix`: participation rule term `role`, keys `person`, `event`, `role`; location term nil; location with a `role` Observation → one extra row; `rules: []` → `rule` nil, no extras, `graphHasConflict` false | AC-1.4, AC-1.5, D-1 |
+| T-4 | Swift | `EvidenceBridgeEdgeSummaryTests.everyBridgeKindReadsItsTermFromTheSeededProperty` (updated) | relationship `relationship_type`, participation `role`, location nil, place relationship `place_relationship_type` | D-1 |
+| T-5 | Swift | `BridgeKindDescriptorTests` `composerOrientsLikeTheSave` *(new)* | Location place-first → ends Place, Event, pieces as AC-2.3; participation event-first → Event, Participant, no swap; relationship (same type) → pick order | AC-2.3, D-5, D-6 |
+| T-6 | Swift | `BridgeKindDescriptorTests` `unknownBridgeReadsGeneric` *(new)* | `of(bridgeTypeKey: "plugin_link")` → `bridgeKindOther`, no hint, `endA`/`endB` in pick order, names only, sentence "A, B" | AC-2.2, D-4 |
+| T-7 | Swift | `CitationComposerModelTests` (kept, minus D-8's asserts) | As today | AC-1.2, AC-1.3 |
+| T-8 | Swift | `BridgeKindDescriptorTests` `refusalsKeepTodaysCopy` *(new)* | person + place either order → `personPlaceTitle`, body (person, place); two events → `twoEvents*`; person + person refused by a test rule → `refusedPair*` | AC-1.3, D-7 |
 
-Must stay green: everything `scripts/check-pr.sh` runs. Most likely to break: `CitationComposerModelTests`, `GraphCanvasEdgeGeometryTests`, `EvidenceCitedPropertyMarksTests`.
+Must stay green: everything `scripts/check-pr.sh` runs. Most likely to break: `CitationComposerModelTests`, `GraphCanvasEdgeGeometryTests`, `check-localizable-xcstrings.py`.
 
 ## 9. Definition of done
 
@@ -242,23 +230,23 @@ Must stay green: everything `scripts/check-pr.sh` runs. Most likely to break: `C
 - [ ] Every T-# in §8 exists and passes
 - [ ] scripts/check-pr.sh prints check-pr: PASS (gofmt, go vet, go test, Xcode tests with no Swift warning, catalog and plan-doc checks)
 - [ ] No Out line was implemented; no code outside §4 / §6 was refactored
-- [ ] No user-facing copy changed; no catalog key added or removed
-- [ ] Sweep: each deleted name in §6 Deletes rg'd qualified (ConnectionTermCopy, ConnectionSentenceRegistry.entries, termProperty(for:), kindChrome, refusedCopy) across .agents/, .cursor/rules/, docs/*.md and macos/ with no hit left; scripts/check-guidance-names.py passes
-- [ ] AC-2.4 and AC-2.5 rg checks
+- [ ] No user-facing copy changed; only the unread strings in Deletes removed
+- [ ] Sweep: each name in §6 Deletes rg'd qualified across .agents/, .cursor/rules/, docs/*.md and macos/ with no hit left; scripts/check-guidance-names.py passes
 - [ ] Version bump as the header says (VERSION, core/version.go, MARKETING_VERSION together)
 - [ ] This plan: Status → Landed in #N (date); a Landed note lists every difference from the plan
-- [ ] deployment-plan.md: map row status; completed.md: one short paragraph of what shipped
+- [ ] deployment-plan.md: map row status and the S17-18 entry; completed.md: one short paragraph of what shipped
 - [ ] STEP-5 guidance lines updated
 - [ ] PR description: what shipped, AC evidence, deviations, manual check
 ```
 
 ## 10. Manual check
 
-1. AC-1.1: open a graph with one bridge of each kind, cited (with a term) and uncited. Card sentences, phrases and extra rows match `main`; open each bridge's edit sheet: titles match.
+1. AC-1.1: a graph with one bridge of each kind, cited with a term and uncited: sentences, phrases and extra rows match `main`; each edit sheet title matches.
 2. AC-1.2: in the composer, pick each pair in both orders, with and without a term; save one of each. Labels, hints, end titles, pieces, placeholders and listed lines match `main`.
-3. AC-1.3: pick person + place and two events: the refusal copy matches `main`.
-4. AC-2.1: add a scratch `EvidenceBridgeKind` case locally; the build fails at `EvidenceBridgeKind.descriptor`. Revert.
-5. AC-2.4, AC-2.5: run both `rg` commands; record the output in the PR body.
+3. AC-1.3: pick person + place and two events in the composer: refusal copy matches `main`.
+4. AC-1.5: open a graph with bridges right after launch: no extra rows flash in before the rules load.
+5. AC-2.1: add a scratch `EvidenceBridgeKind` case; the build fails at `descriptor`. Revert.
+6. AC-2.4, AC-2.5: run both `rg` commands; paste the output in the PR body.
 
 ## 11. Risks and stop conditions
 
@@ -268,10 +256,11 @@ Must stay green: everything `scripts/check-pr.sh` runs. Most likely to break: `C
 
 **Stop and report if:**
 
-- An arm reads state a `BridgeEnds` and `BridgeTermContext` do not carry.
+- An arm reads state that `BridgeEnds` and `BridgeTermContext` do not carry.
 - `CitationComposerAuthoringBox.Piece` cannot be named from `BridgeComposerWording.swift` without moving it.
-- A test outside §4 asserts on a bridge's term or extra rows through the `productMatrix` default.
-- `ListConnectRules` sends a bridge's edges in a different order in its two directions.
+- Marking `GraphSubjectOption` or `CitationComposerVocabulary` `Sendable` fails to compile.
+- A string in Deletes has a reader outside the deleted members.
+- `ConnectEndpointBinding.bind` returns nil for any of the eight product rules.
 
 ## 12. Open questions
 
