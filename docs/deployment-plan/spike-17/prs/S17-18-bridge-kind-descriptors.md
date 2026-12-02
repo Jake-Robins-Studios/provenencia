@@ -1,6 +1,7 @@
 # S17-18 — Bridge kind descriptors
 
-**Status:** Planned
+**Status:** Landed in [#1105](https://github.com/Jake-Robins-Studios/provenencia/pull/1105) (2026-12-02)
+**Landed:** The version went 0.63.14 → 0.63.15, since `main` had passed the planned 0.63.14. `Piece` is `CitationBridgeSentence.Piece`, named from `BridgeComposerWording` without a move. A person and place pair with no loaded rule reads the person and place refusal copy, since `match` gives a refused rule (D-7). Everything else is as planned.
 **Spike / slice:** Spike 17 · Slice 3 — Organizations on the Evidence graph
 **Map row:** [`../deployment-plan.md`](../deployment-plan.md#pr-map)
 **Brief:** — (no chrome change: every bridge's copy, sentence and composer row reads as on `main`; only where each is looked up moves)
