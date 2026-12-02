@@ -18,7 +18,7 @@ Reviewers: CON, MNT, UX, SEC+PRF (route-reviewers: all RUN).
 | MNT-3 | MNT | minor | Chrome keeps `innerEditOpen` in its own `@State` and in `PVSheetCloseState` | Fix now → F-3 | file this PR changes |
 | MNT-4 | MNT | minor | Four (six with F-1) sites read `currentLocation` then call `goAfterSave(from:to:)` | Fix now → F-5 | same-pass cleanup: this PR added the copies |
 | MNT-5 | MNT | minor | `MetadataModel` finds the saved field two ways; `form` hand-writes `binding(else:)` | Fix now → F-6 | file this PR changes |
-| PRF-1 | PRF | minor | Move now revalidates the origin Source page just before leaving it (one extra page read per Move) | To user (at hand-off, non-blocking) | verified: `apply(_:)` keeps `visibleKeys`; the fix reopens D-7. Recommendation: accept |
+| PRF-1 | PRF | minor | Move now revalidates the origin Source page just before leaving it (one extra page read per Move) | To user → accepted by the user (2026-12-02) | verified: `apply(_:)` keeps `visibleKeys`; the fix reopens D-7. Recommendation: accept |
 
 Nits (logged): `MNT-6 · PVSheet.swift · PVSheetClose.init afterSave default serves only the key's defaultValue` · `MNT-7 · WorkspaceNavigation.swift:236-249 · take-and-clear of heldGuardReply repeated` · `MNT-8 · PVInlineDraft.swift:3-4 · doc line past width` · `UX-2 · Localizable.xcstrings:6359 · "this metadata field" could name the field` · `CON-2 · SourceCopyDialog.swift:32 · from read one Task hop after the press`
 
@@ -81,7 +81,7 @@ Check: the test passes; scripts/check-pr.sh PASS.
 Head `d2556dccb`. Gate PASS (orchestrator run). F-7 done: `PVSheetDismiss.escapeShortcutActive(innerEditOpen:isConfirmingDiscard:)` used by `action` and the chrome's Escape; `update`'s `innerEditOpen` is `Bool?` (nil keeps the stored value), so `pushState()` no longer reads it back (MNT-10); MNT-9 comment fixed; manual check 4 gained ⌘[ then Escape. Test `escapeAnswersTheQuestionOverAnInnerEdit` (red only as a build error before the static existed). Not reviewed again (cap).
 
 ## Result
-Gate PASS at `d2556dccb` (main unmoved since `a6f26869d`) · open: none · follow-ups: none · to user: PRF-1 (recommend accept)
+Gate PASS at `d2556dccb` (main unmoved since `a6f26869d`) · open: none · follow-ups: none · to user: PRF-1 accepted by the user (2026-12-02)
 
 ## User round 1 — quick fix
 Batch: USR-1, USR-2 (user, 2026-12-02). Path chosen by the user: quick fix.
