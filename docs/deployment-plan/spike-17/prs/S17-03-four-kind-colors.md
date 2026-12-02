@@ -34,7 +34,7 @@ Person, event and place cards on an Evidence graph each get a color of their own
 
 **Why now.** S17-04 draws the first organization card. Its color has to be chosen beside the other three, and person and place already read as one blue-green (bar outcome 1).
 
-**What stays.** Every layout, component, mark and string. `PVKindColorSet`, `PVKindColors` and the token names `PVColor.subjectPerson*`, `subjectEvent*`, `subjectPlace*`: only their values change. Neutral chrome, the accent, `graphRing`, and how edges fade from ink to neutral.
+**What stays.** Every layout, component, mark and string, and the token names: only values change (§3 Out).
 
 ## 2. User stories
 
@@ -93,7 +93,7 @@ Person, event and place cards on an Evidence graph each get a color of their own
 | D-1 | Values come only from the agreed board's tokens/colors.css kind block, through the user's Claude Design link; organization's as five `PVColor.subjectOrganization*` statics beside the others | Kit README: tokens mirror the CSS one to one | Tuning a value in Swift |
 | D-2 | A new pigment ramp the board adds (KC-4) goes into `PVPalette` with all five steps; otherwise values are `PVPalette` steps or `PVPalette.hex` literals, as today | Same shape as the existing tokens | — |
 | D-3 | The floor is a Swift test on resolved colors: ΔE00 ink and line ≥ 12, tint and band ≥ 5, contrast ≥ 4.5:1 (user, 2026-12-02) | Tests what paints; holds every later set to the same bar | PR-body numbers only |
-| D-4 | The test's kinds are `PVKindColorSet.allCases` plus organization built from its tokens. S17-04 drops that extra entry with its `case organization` | Proves organization now without wiring the kind; a duplicate entry would measure 0 and fail | A `PVKindColors.organization` static |
+| D-4 | Each kind's set is one `PVKindColors` static (`person`, `event`, `place`, `organization`) in `PVColor.swift`; `PVKindColorSet.colors` returns them. `drawnTogether` is `PVKindColorSet.allCases.map { ($0.rawValue, $0.colors) } + [("organization", .organization)]` | One construction per kind; a static does not wire the kind (`init(typeKey:)` reads only `PVKindColorSet`) | Building organization's set inside the test |
 | D-5 | As the brief's § 2.1: sRGB → linear by the piecewise IEC 61966-2-1 curve; Machado 2009 matrix (severity 1.0; normal is identity); clamp to 0…1; linear sRGB → XYZ by the sRGB D65 matrix; CIELAB with white (0.95047, 1, 1.08883) and ε 216/24389, κ 24389/27; CIEDE2000 with kL = kC = kH = 1. Contrast is WCAG 2 on unsimulated colors. `srgbComponents` requires alpha 1 | One math on the board and in the test | Brettel 1997; CIE76 |
 | D-6 | The color math lives in a test helper, not the app | Only tests use it | A design-system type |
 
@@ -106,13 +106,15 @@ Person, event and place cards on an Evidence graph each get a color of their own
 | New *(this PR adds)* | Kind | Closest existing | Why not reuse or extend it |
 | --- | --- | --- | --- |
 | `PVColor.subjectOrganizationInk`, `…Tint`, `…Line`, `…Chip`, `…Band` *(new)* | token | `PVColor.subjectPlace*` | Same shape, one per role |
-| `macos/ProvenenciaTests/ColorVision.swift` *(new)*: `enum ColorVision: CaseIterable { normal, protanopia, deuteranopia, tritanopia }`, `func deltaE00(_ a: SIMD3<Double>, _ b: SIMD3<Double>, under: ColorVision) -> Double` on sRGB components, which simulates both and calls `func deltaE00(lab a: SIMD3<Double>, _ b: SIMD3<Double>) -> Double`, `func contrastRatio(_ a: SIMD3<Double>, _ b: SIMD3<Double>) -> Double`, `@MainActor func srgbComponents(_ color: Color, in appearance: NSAppearance) throws -> SIMD3<Double>` | helper | `ColorFixtures.swift` `colorKey` | `colorKey` returns text for equality; this needs numbers. Same resolution |
+| `macos/ProvenenciaTests/ColorVision.swift` *(new)*: `enum ColorVision: CaseIterable { normal, protanopia, deuteranopia, tritanopia }`, `func deltaE00(_ a: SIMD3<Double>, _ b: SIMD3<Double>, under: ColorVision) -> Double` on sRGB components, which simulates both and calls `func deltaE00(lab a: SIMD3<Double>, _ b: SIMD3<Double>) -> Double`, `func contrastRatio(_ a: SIMD3<Double>, _ b: SIMD3<Double>) -> Double`, all on sRGB components | helper | — | Color-vision math only; resolution stays in `ColorFixtures` |
+| `ColorFixtures.swift` `srgba(_:in:) -> SIMD4<Double>` and `opaqueSRGB(_:in:) throws -> SIMD3<Double>` (requires alpha 1) *(new)* | helper | `colorKey` | `colorKey` is rewritten to format `srgba`'s result, unchanged output: one resolver |
+| `PVKindColors.person`, `.event`, `.place`, `.organization` *(new)* | static | `PVKindColorSet.colors` switch | The switch arms move here |
 | `ColorVisionTests.swift` *(new)* | test | — | Checks the helper against reference values |
 | `KindColorsTests.kindsStayApartForEveryReader`, `kindInkReadsOnItsWashChipAndBand`, `private static let drawnTogether: [(name: String, colors: PVKindColors)]` *(new)* | test | `eachKindResolvesItsStatics` | New checks on the same suite |
 
-**Builds on.** `PVKindColorSet` and `PVKindColors(typeKey:)` from S17-02; `colorKey`'s resolution.
+**Builds on.** `PVKindColorSet` and `PVKindColors(typeKey:)` from S17-02; `colorKey`'s resolution. `add-swift-test` gains one line: color assertions go through `ColorFixtures`.
 **Deletes.** The old person, event and place values and the `// MARK:` comment naming S6-D1's families (replaced). No code becomes dead.
-**Next adds.** S17-04: `case organization` in `PVKindColorSet` reading the five tokens, and `drawnTogether` loses its extra entry. A later kind gets a set and is held to the floor by T-3 and T-4 with no test change.
+**Next adds.** S17-04: `case organization` returning `.organization`, and `drawnTogether` loses its organization entry (a duplicate would measure 0 and fail T-3). A later kind gets a set and is held to the floor by T-3 and T-4 with no test change.
 
 ### Reach
 
@@ -124,7 +126,7 @@ None — tokens are constants; the tests loop over 6 pairs × 4 roles × 2 appea
 
 ### Edges
 
-- **Assumptions.** Every reader takes a role from one kind's set; none compares kinds. `PVKindColors.neutral` and the accent are outside the floor (KC-5 is the board's, manual check 3).
+- **Assumptions.** Every reader takes a role from one kind's set; none compares kinds. Every kind role is opaque: `opaqueSRGB` requires it. `PVKindColors.neutral` and the accent are outside the floor (KC-5 is the board's, manual check 3).
 - **Neighbors.** `organization` keeps drawing neutral (T-5); bridges keep `textMuted` on Properties (`PropertiesModelTests.typeInkReadsTheKind`, unchanged).
 - **Real data.** None — no table or seed drives a rule.
 - **Untrusted size.** None — compiled constants.
@@ -146,7 +148,7 @@ None.
 | Building block | Component | Home | Notes |
 | --- | --- | --- | --- |
 | Kind color tokens | `PVColor.subject*` | `PVColor.swift` | New values (D-1); the `// MARK:` comment names S17-D1 and each kind's family |
-| Kind sets, readers | `PVKindColorSet`, `PVKindColors` | `PVColor.swift`, readers in §4 | Unchanged |
+| Kind sets | `PVKindColors` statics, `PVKindColorSet.colors` | `PVColor.swift` | D-4; readers in §4 unchanged |
 
 Accessibility: the floor (D-3) is the accessibility change; no label or keyboard change.
 
@@ -158,11 +160,11 @@ None — no copy changes.
 
 **STEP-1 — Transcribe the board's colors**
 Files: `macos/App/DesignSystem/Tokens/PVColor.swift`. Skill: `add-ui-component`.
-Do: D-1, D-2. Replace the 30 person, event and place values; add organization's five after place's; rewrite the `// MARK:` comment and the band comment to name S17-D1 and each kind's family.
+Do: D-1, D-2. Replace the 30 person, event and place values; add organization's five after place's; rewrite the `// MARK:` comment and the band comment to name S17-D1 and each kind's family. Where the board's CSS gives a role as a reference (`var(--…)`, a shared chip, band = chip), transcribe it as that token, not a repeated literal. Add the four `PVKindColors` statics (D-4).
 Check: `xcodebuild test -project macos/Provenencia.xcodeproj -scheme Provenencia -destination 'platform=macOS' CODE_SIGNING_ALLOWED=NO -only-testing:ProvenenciaTests/KindColorsTests -only-testing:ProvenenciaTests/PropertiesModelTests` passes. This proves the tokens compile and resolve, not their values: the existing tests compare tokens to themselves.
 
 **STEP-2 — Hold the sets to the floor**
-Files: `macos/ProvenenciaTests/ColorVision.swift` *(new)*, `ColorVisionTests.swift` *(new)*, `KindColorsTests.swift`. Skill: `add-swift-test`.
+Files: `macos/ProvenenciaTests/ColorFixtures.swift`, `ColorVision.swift` *(new)*, `ColorVisionTests.swift` *(new)*, `KindColorsTests.swift`, `.agents/skills/add-swift-test/SKILL.md`. Skill: `add-swift-test`.
 Do: D-3 to D-6; the tests in §8.
 Check: the STEP-1 command with `-only-testing:ProvenenciaTests/ColorVisionTests` added passes. When T-3 or T-4 fails, compare each failing token with the board's hex: a transcription slip is fixed in STEP-1's file; a value that matches the board is a Stop condition.
 
@@ -181,7 +183,7 @@ Commits: one per behavior. The subject is one full imperative sentence that says
 | T-2 | Swift | `ColorVisionTests.swift` `simulationMatchesTheBrief` *(new)* | sRGB `#27495B` vs `#2B6550`: tritanopia → 8.4 ± 0.1; normal → 21.8 ± 0.1. `#95491C` on `#F2CBB2` contrast → 4.3 ± 0.05 | AC-1.4, D-5 |
 | T-3 | Swift | `KindColorsTests.swift` `kindsStayApartForEveryReader` *(new)* | Each pair of `drawnTogether`, aqua and darkAqua, each `ColorVision`: ink and line ≥ 12, tint and band ≥ 5. A failure reads `"<a>-<b> <role> <appearance> <vision>: <value>"`; pairs are the 6 unordered pairs of `drawnTogether` | AC-1.2, AC-2.1, D-3, D-4 |
 | T-4 | Swift | `KindColorsTests.swift` `kindInkReadsOnItsWashChipAndBand` *(new)* | Each `drawnTogether` entry, aqua and darkAqua: `contrastRatio(ink, tint/chip/band)` ≥ 4.5 | AC-1.3, AC-2.1 |
-| T-5 | Swift | `KindColorsTests.swift` `eachKindResolvesItsStatics`, `typeKeysWithoutASetAreNeutral` (kept) | As today; `organization` → `.neutral` | AC-2.2 |
+| T-5 | Swift | `KindColorsTests.swift` `eachKindResolvesItsStatics`, `typeKeysWithoutASetAreNeutral` (kept) | Each case resolves its `PVKindColors` static; `organization` → `.neutral` | AC-2.2, D-4 |
 
 AC-1.1 is checked by reading the board's hexes against the diff (DoD). Must stay green: everything `scripts/check-pr.sh` runs; `PVListTests` and `PropertiesModelTests` read these tokens.
 

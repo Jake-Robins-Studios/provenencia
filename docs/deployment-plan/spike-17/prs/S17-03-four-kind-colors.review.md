@@ -1,14 +1,14 @@
 # Review — S17-03 Four kind colors and brief S17-D1
 
-**Verdict:** pending — executability round 1 answered; maintainability round 1 running
+**Verdict:** pending round 2 — round 1: Fits with changes (maintainability), Not ready → answered (executability)
 **Rounds:** 1 (in progress). **Reviewers:** maintainability (opus), executability (sonnet)
 
 ## To user
-- None yet.
+- **M-4:** should the floor test also hold each kind's line apart from the app accent (selection border), at ΔE00 ≥ 12? Recommendation: yes, normal vision only, light and dark — it keeps KC-5 from resting on a manual check. Until answered, KC-5 stays the board's and manual check 3's.
 
 ## Writer's own calls
 - D-3: the floor is a Swift test, not only PR-body numbers (floor values are the user's, 2026-12-02).
-- D-4: organization's five tokens land now and are tested with the other three through an extra `drawnTogether` entry that S17-04 removes.
+- D-4: one `PVKindColors` static per kind; organization's lands now and is tested with the other three through an extra `drawnTogether` entry that S17-04 removes.
 - D-5: Machado 2009 simulation and CIEDE2000 on both the board and in the test.
 - Version bump: patch.
 
@@ -55,3 +55,21 @@
 
 ### D-F5 · nit
 Logged.
+
+### M-1 · blocker · A second way to resolve a token to sRGB, next to `colorKey`
+**Answer:** Fixed — `ColorFixtures.swift` gains `srgba` and `opaqueSRGB`; `colorKey` formats `srgba`; `ColorVision.swift` holds only the math; `add-swift-test` gains a line (Codebase fit, STEP-2).
+
+### M-2 · major · Organization's set built by hand in the test
+**Answer:** Fixed — D-4: one `PVKindColors` static per kind; `PVKindColorSet.colors` returns them.
+
+### M-3 · minor · `srgbComponents` drops alpha
+**Answer:** Fixed — `opaqueSRGB` requires alpha 1; Edges names the assumption.
+
+### M-4 · minor · Line vs accent left to a manual check
+**Answer:** To user — see above.
+
+### M-5 · minor · Shared chip and band literals repeated per kind
+**Answer:** Fixed — KC-6 writes a shared value once with `var(--…)`; STEP-1 transcribes a reference as a token.
+
+### M-6 · minor · Written once
+**Answer:** Fixed — §1 What stays points at §3 Out; D-4 no longer restates Next adds.
