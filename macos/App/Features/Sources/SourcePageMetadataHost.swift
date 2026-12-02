@@ -13,13 +13,26 @@ final class SourcePageMetadataHost: MetadataBoardHost {
         self.owner = MetadataOwner(level: .source, id: context.sourceID)
     }
 
+    /// The rows the board last showed: what its setter wrote, or what the page last synced.
+    /// Nil before either. The board resets its drafts when the cached rows differ from these.
+    private var shownRows: [CatalogMetadataEntry]?
+
+    /// The cached page's rows. The setter records the rows, then patches the cache with them (the
+    /// optimistic reorder, then each write's answer) with no effects: `didWrite` applies the
+    /// effects, and its patch of the same rows changes nothing.
     var entries: [CatalogMetadataEntry] {
         get { context.metadataRows(for: owner) }
         set {
-            guard var workspace = context.workspace else { return }
-            workspace.setMetadataRows(newValue, for: owner)
-            context.workspace = workspace
+            shownRows = newValue
+            context.applyWrite([.metadataRows(owner: owner, entries: newValue)], effects: .empty)
         }
+    }
+
+    /// Records the cached rows the page just synced and answers the rows the board showed before
+    /// (nil on the first call, so the first sync resets as it always did).
+    func takeCachedRows(_ rows: [CatalogMetadataEntry]) -> [CatalogMetadataEntry]? {
+        defer { shownRows = rows }
+        return shownRows
     }
 
     var fields: [CatalogMetadataField] { context.fields }
@@ -52,7 +65,7 @@ final class SourcePageMetadataHost: MetadataBoardHost {
     }
 
     func didWrite(_ effects: CatalogWriteEffects) {
-        context.applySavedMetadata(entries, owner: owner, effects: effects)
+        context.applyWrite([.metadataRows(owner: owner, entries: entries)], effects: effects)
     }
     func clearFailure() { context.clearPageError() }
     func failureMessage(for error: Error) -> String? { context.fail(error) }

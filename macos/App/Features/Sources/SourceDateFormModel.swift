@@ -68,6 +68,7 @@ final class SourceDateFormModel {
         isSaving = true
         defer { isSaving = false }
         saveError = nil
+        context.clearPageError()
         do {
             let (updated, effects) = try await context.store.setSourceDate(
                 projectDir: context.projectDir,

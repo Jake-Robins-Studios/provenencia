@@ -39,13 +39,10 @@ enum CatalogMutation: Sendable, Equatable {
     /// fields its type's formats need from them, so each cached page is marked stale.
     case changedCitationFormats(typeId: String)
 
-    /// Bust-only: non-identity source page edits (notes, artifacts, credibility).
-    case mutatedSourceWorkspace(sourceId: String)
-
-    /// Patch-only: a metadata board write. `entries` is the owner's whole board
-    /// in display order, which `CatalogQueryPatch.metadataBoard()` writes into
-    /// the cached Source page with no reload.
-    case wroteMetadataBoard(sourceId: String, owner: MetadataOwner, entries: [CatalogMetadataEntry])
+    /// Patch-only: the rows a Source page write returned (notes, credibility, Artifacts, metadata
+    /// boards of any owner), which `CatalogQueryPatch.sourcePageWrite()` writes into the cached
+    /// page in order with no reload. The write's effects still reload what they name.
+    case wroteSourcePage(sourceId: String, writes: [CatalogSourcePageWrite])
 }
 
 /// A catalog-wide list a write changed. The raw values are Go's
@@ -217,7 +214,6 @@ enum CatalogMutationKind: Hashable, Sendable {
     case deletedMetadataField
     case wroteTypeSuggestions
     case changedCitationFormats
-    case mutatedSourceWorkspace
 
     /// The edits that change what a board shows beside its values: a type's
     /// suggestions, a field's label, a format's annotations. Every cache that
@@ -232,7 +228,7 @@ extension CatalogMutation {
     /// Kind tag for registry `invalidateOn` lookup. Nil for patch-only mutations.
     var invalidationKind: CatalogMutationKind? {
         switch self {
-        case .updatedSource, .wroteMetadataBoard, .createdSourceType, .updatedSourceType, .createdSource:
+        case .updatedSource, .wroteSourcePage, .createdSourceType, .updatedSourceType, .createdSource:
             return nil
         case .changedSourceType:
             return .changedSourceType
@@ -244,8 +240,6 @@ extension CatalogMutation {
             return .wroteTypeSuggestions
         case .changedCitationFormats:
             return .changedCitationFormats
-        case .mutatedSourceWorkspace:
-            return .mutatedSourceWorkspace
         }
     }
 

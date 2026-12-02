@@ -94,8 +94,7 @@ final class SourceCredibilitySection {
                     gradeID: grade.id,
                     argument: argument
                 )
-                context.workspace?.credibility = assessment
-                context.applyWrite(effects)
+                context.applyWrite([.credibility(assessment)], effects: effects)
                 return .saved
             } catch {
                 context.showFailure(error)

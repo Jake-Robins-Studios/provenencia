@@ -184,6 +184,7 @@ final class SourceGraphFormModel {
         defer { isSaving = false }
         let description = draft.description.trimmingCharacters(in: .whitespacesAndNewlines)
         let metadata = host.draft
+        context.clearPageError()
         do {
             switch mode {
             case .create:
@@ -197,7 +198,9 @@ final class SourceGraphFormModel {
                     metadata: metadata
                 )
                 if metadata != nil { board.markSaved(rows, on: host) }
-                context.applySavedMetadata(rows, owner: MetadataOwner(level: .graph, id: graph.id), effects: effects)
+                context.applyWrite(
+                    [.metadataRows(owner: MetadataOwner(level: .graph, id: graph.id), entries: rows)], effects: effects
+                )
                 context.session.toasts.add(
                     tone: .success,
                     title: L10n.string(L10n.Sources.toastGraphAddedTitle),
@@ -215,7 +218,9 @@ final class SourceGraphFormModel {
                     metadata: metadata
                 )
                 if metadata != nil { board.markSaved(rows, on: host) }
-                context.applySavedMetadata(rows, owner: MetadataOwner(level: .graph, id: graph.id), effects: effects)
+                context.applyWrite(
+                    [.metadataRows(owner: MetadataOwner(level: .graph, id: graph.id), entries: rows)], effects: effects
+                )
             }
             return true
         } catch {

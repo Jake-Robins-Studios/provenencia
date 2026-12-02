@@ -234,23 +234,23 @@ extension CatalogQueryKey.Kind {
             // `source_holdings` for it: the page on screen reloads, a hidden one goes stale.
             // A Source's metadata value write reports `inherited_values` for it, so the
             // cached Artifact and graph boards below it inherit the new value, and flag or unflag
-            // a list field it now holds or lacks, the same way.
+            // a list field it now holds or lacks, the same way. The page's own writes
+            // (a note, a credibility grade, an Artifact, a board) patch it through
+            // `.wroteSourcePage` (`sourcePageWrite()`) with no reload.
             return .make(
                 kind: self,
-                invalidateOn: CatalogMutationKind.boardVocabulary.union([.mutatedSourceWorkspace]),
+                invalidateOn: CatalogMutationKind.boardVocabulary,
                 whenHidden: .markStale,
                 deletedWith: .source,
                 invalidation: { project, mutation in
                     switch mutation {
-                    case .mutatedSourceWorkspace(let sourceId):
-                        return .key(.sourceWorkspace(project: project, sourceId: sourceId))
                     case .changedSourceType(let source):
                         return .key(.sourceWorkspace(project: project, sourceId: source.id))
                     default:
                         return .allCached(.sourceWorkspace)
                     }
                 },
-                patches: [.updatedSourceShell(), .metadataBoard()],
+                patches: [.updatedSourceShell(), .sourcePageWrite()],
                 refreshes: [
                     .applyHiddenPolicy(followsOwnId: .reads(.sourceHoldings)),
                     .applyHiddenPolicy(followsOwnId: .reads(.inheritedValues)),

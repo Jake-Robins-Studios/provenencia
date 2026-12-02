@@ -1,6 +1,6 @@
 # S18-06 — A Source page save changes only its rows in the cache
 
-**Status:** Planned
+**Status:** Landed in [#1089](https://github.com/Jake-Robins-Studios/provenencia/pull/1089) (2026-12-01)
 **Spike / slice:** Spike 18 · Batch 2 — Source page cache writes
 **Map row:** [`../deployment-plan.md`](../deployment-plan.md#pr-map)
 **Brief:** — (no chrome change: every section draws as today; only when its rows arrive changes)
@@ -13,6 +13,7 @@
 **Rules that bind:** `.cursor/rules/swift-tests.mdc`
 **Context:** [unsaved-work.md §4](../unsaved-work.md#4-a-pages-own-save-changes-its-rows-in-the-cache), [audit H15](../app-audit.md#h15--add-workspace-place-teaches-the-source-pages-second-copy-of-cached-data), cache contract rules 2, 4 and 5 in [`macos-client-patterns.md`](../../../macos-client-patterns.md), working rules (Batch 2): "A page's own save changes its rows in the cache and reloads nothing", "The page reads the cached value"; spike-wide "The Citation composer is frozen"; S18-02's [Landed note](S18-02-inline-drafts.md)
 **Planned:** 2026-12-01 against `main` @ `fe385b4`
+**Landed:** The `add-workspace-place` line numbers in STEP-6 had drifted; the edits were made at the text they name (the checklist line reads `session.apply / setQueryValue` without backticks). `unsaved-work.md` §4's row reads "The page write's patch". T-3 sits in `graphBoardsInWorkspace` as planned; T-1 absorbed the three old board-patch tests.
 **Review:** [`S18-06-source-page-cache-patches.review.md`](S18-06-source-page-cache-patches.review.md) — Fits with changes / Ready with changes, 2 rounds
 
 ### Implementer — read this first

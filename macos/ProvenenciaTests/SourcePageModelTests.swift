@@ -292,6 +292,42 @@ struct SourcePageModelTests {
         #expect(model.notes.composer.current == "Will fail")
     }
 
+    /// A later successful write clears an earlier page banner as it starts: a note edit.
+    @Test func aNoteEditClearsAnEarlierPageBanner() async throws {
+        let store = makeStore()
+        let (model, _) = await makeWarmedModel(store: store)
+        model.notes.composer.current = "First look"
+        await model.notes.add()
+        let noteID = try #require(model.notes.items.first?.id)
+
+        store.addSourceNoteError = CoreInvokeError.coded(
+            status: 1, code: "internal.unknown", kind: .internal, params: []
+        )
+        model.notes.composer.current = "Will fail"
+        await model.notes.add()
+        #expect(model.pageError != nil)
+
+        model.notes.beginEdit(id: noteID)
+        model.notes.editBody = "Second look"
+        await model.notes.saveEdit()
+        #expect(model.notes.items.map(\.body) == ["Second look"])
+        #expect(model.pageError == nil)
+    }
+
+    /// A later successful write clears an earlier page banner as it starts: a title save.
+    @Test func aTitleSaveClearsAnEarlierPageBanner() async {
+        let store = makeStore()
+        let (model, _) = await makeWarmedModel(store: store)
+        store.setSourcePublicError = CoreInvokeError.failed(status: 2)
+        await model.identity.setPrivate(true)
+        #expect(model.pageError != nil)
+
+        model.identity.beginEditTitle()
+        model.identity.titleDraft.current = "A new title"
+        await model.identity.saveTitle()
+        #expect(model.pageError == nil)
+    }
+
     @Test func emptyTitleDraftSetsValidationError() async {
         let model = makeModel(store: makeStore())
         await model.warmFromSession()
@@ -395,6 +431,184 @@ struct SourcePageModelTests {
         #expect(model.notes.items.isEmpty)
     }
 
+    // MARK: Page writes patch their rows (S18-06)
+
+    /// What `core/database/effects/registry.go` reports for a note: the Source's activity only.
+    private var noteEffects: CatalogWriteEffects { CatalogWriteEffects(sourceScopes: [sourceID]) }
+
+    /// What it reports for a credibility save or an Artifact update: the Source's words and activity.
+    private var recordsEffects: CatalogWriteEffects {
+        CatalogWriteEffects(
+            reads: [CatalogWriteEffectsRead(read: .sourceRecords, ids: [sourceID])], sourceScopes: [sourceID]
+        )
+    }
+
+    /// What it reports for an Artifact created or deleted: also what the Source holds.
+    private var holdingsEffects: CatalogWriteEffects {
+        CatalogWriteEffects(
+            reads: [
+                CatalogWriteEffectsRead(read: .sourceHoldings, ids: [sourceID]),
+                CatalogWriteEffectsRead(read: .sourceRecords, ids: [sourceID]),
+            ],
+            sourceScopes: [sourceID]
+        )
+    }
+
+    /// A model on a session whose Source page is warmed, so its cache key exists.
+    private func makeWarmedModel(store: FakeStore) async -> (SourcePageModel, WorkspaceSession) {
+        let session = WorkspaceSession(projectKey: ProjectKey(projectDir: projectDir), store: store)
+        let model = makeModel(store: store, session: session)
+        session.apply(location: .sourcePage(sourceId: sourceID))
+        await model.warmFromSession()
+        await session.settleWrites()
+        return (model, session)
+    }
+
+    /// Add, edit and delete a note, then save the credibility assessment: each shows right after
+    /// the call and the page reads nothing back.
+    private func saveNotesAndCredibility(_ model: SourcePageModel, _ store: FakeStore) async throws {
+        store.nextWriteEffects = noteEffects
+        model.notes.composer.current = "First look"
+        await model.notes.add()
+        #expect(model.notes.items.map(\.body) == ["First look"])
+        let noteID = try #require(model.notes.items.first?.id)
+
+        model.notes.beginEdit(id: noteID)
+        model.notes.editBody = "Second look"
+        await model.notes.saveEdit()
+        #expect(model.notes.items.map(\.body) == ["Second look"])
+
+        await model.notes.delete(id: noteID)
+        #expect(model.notes.items.isEmpty)
+
+        store.nextWriteEffects = recordsEffects
+        model.credibility.selectDraft(key: "high_trust")
+        model.credibility.argument = "Signed by the clerk."
+        await model.credibility.save()
+        #expect(model.workspace?.credibility?.gradeKey == "high_trust")
+        #expect(model.workspace?.credibility?.argument == "Signed by the clerk.")
+        #expect(model.credibility.selectedKey == "high_trust")
+        #expect(!model.credibility.draft.isDirty)
+    }
+
+    /// AC-1.1, AC-1.2: a note added, edited and deleted, and a credibility save, show at once and
+    /// the page does not reload.
+    @Test func notesAndCredibilityShowWithoutAReload() async throws {
+        let store = makeStore()
+        let (model, session) = await makeWarmedModel(store: store)
+        let before = store.getSourceWorkspaceCalls
+        try await saveNotesAndCredibility(model, store)
+        await session.settleWrites()
+        #expect(store.getSourceWorkspaceCalls == before)
+    }
+
+    /// AC-1.3 to AC-1.5: an Artifact rename shows with no read; an Artifact added or deleted shows
+    /// at once, then its `source_holdings` reloads the page once.
+    @Test func artifactWritesShowBeforeAnyReload() async throws {
+        let store = makeStore(artifacts: [catalogArtifact("p1", label: "Page 1"), catalogArtifact("p2", label: "Page 2")])
+        let (model, session) = await makeWarmedModel(store: store)
+        var calls = store.getSourceWorkspaceCalls
+
+        store.nextWriteEffects = recordsEffects
+        let rename = await openSheet(model, "p1", at: .top)
+        rename.draft.label = "Front page"
+        #expect(await rename.save())
+        #expect(model.artifacts.items.first { $0.id == "p1" }?.label == "Front page")
+        await session.settleWrites()
+        #expect(store.getSourceWorkspaceCalls == calls)
+
+        store.nextWriteEffects = holdingsEffects
+        let add = try await openAddSheetAfterClosing(model)
+        add.draft.label = "Back page"
+        #expect(await add.save())
+        #expect(model.artifacts.items.map(\.label).contains("Back page"))
+        await session.settleWrites()
+        #expect(store.getSourceWorkspaceCalls == calls + 1)
+        calls = store.getSourceWorkspaceCalls
+
+        store.nextWriteEffects = holdingsEffects
+        await model.askDeleteArtifact(id: "p2")
+        await model.confirmResourceDelete(leaving: {})
+        #expect(!model.artifacts.items.map(\.id).contains("p2"))
+        await session.settleWrites()
+        #expect(store.getSourceWorkspaceCalls == calls + 1)
+    }
+
+    /// The map's Scale: at 500 Artifacts a note, credibility or Artifact rename save reads nothing.
+    @Test func pageWritesAtFiveHundredArtifactsReadNothing() async throws {
+        let store = makeStore(artifacts: (0..<500).map { catalogArtifact("a\($0)") })
+        let (model, session) = await makeWarmedModel(store: store)
+        let before = store.getSourceWorkspaceCalls
+        try await saveNotesAndCredibility(model, store)
+        store.nextWriteEffects = recordsEffects
+        let sheet = await openSheet(model, "a0", at: .top)
+        sheet.draft.label = "Renamed"
+        #expect(await sheet.save())
+        #expect(model.artifacts.items.first { $0.id == "a0" }?.label == "Renamed")
+        await session.settleWrites()
+        #expect(store.getSourceWorkspaceCalls == before)
+    }
+
+    /// AC-2.1 to AC-2.4: the board resets only when the cached rows are not the rows it last
+    /// showed; a patch that carries its own rows keeps an edit begun, one value save moves the
+    /// page's revision once, and a failed reorder leaves the old order and the banner.
+    @Test func theBoardResetsOnlyOnRowsItDidNotShow() async throws {
+        let author = authorField()
+        let repo = repositoryField()
+        let owner = MetadataOwner(level: .source, id: sourceID)
+        let store = makeStore(
+            metadata: [
+                CatalogMetadataEntry(field: author, valueText: "A", hasValue: true, suggested: false, sortOrder: 0),
+                CatalogMetadataEntry(field: repo, valueText: "B", hasValue: true, suggested: false, sortOrder: 1),
+            ],
+            fields: [author, repo]
+        )
+        let (model, session) = await makeWarmedModel(store: store)
+        let key = CatalogQueryKey.sourceWorkspace(project: session.projectKey, sourceId: sourceID)
+        let page: QueryHandle<CatalogSourceWorkspace>? = session.queryHandle(key)
+        let handle = try #require(page)
+
+        // AC-2.1: a note save patches the page; the board keeps its edit.
+        model.metadata.beginEdit(fieldID: repo.id)
+        store.nextWriteEffects = noteEffects
+        model.notes.composer.current = "A note"
+        await model.notes.add()
+        await followWorkspace(model, session)
+        #expect(model.metadata.editingFieldID == repo.id)
+
+        // AC-2.2: rows from elsewhere reset the board.
+        var elsewhere = try #require(model.workspace)
+        elsewhere.metadata[1].valueText = "Changed elsewhere"
+        session.setQueryValue(key, value: elsewhere)
+        await followWorkspace(model, session)
+        #expect(model.metadata.editingFieldID == nil)
+        #expect(model.metadata.saved.map(\.valueText) == ["A", "Changed elsewhere"])
+
+        // AC-2.4: one value save moves the page's revision once, for the rows.
+        var saved = elsewhere.metadata
+        saved[0].valueText = "Mary"
+        store.metadataWriteResults[owner] = saved
+        model.metadata.beginEdit(fieldID: author.id)
+        model.metadata.drafts[author.id] = "Mary"
+        let revision = handle.revision
+        await model.metadata.save(fieldID: author.id)
+        await followWorkspace(model, session)
+        #expect(handle.revision == revision + 1)
+        #expect(model.metadata.saved.map(\.valueText) == ["Mary", "Changed elsewhere"])
+
+        // AC-2.3: a failed reorder shows the old order in the board and the cache, and the banner
+        // stays after the page syncs.
+        store.reorderMetadataError = CoreInvokeError.coded(
+            status: 1, code: "internal.unknown", kind: .internal, params: []
+        )
+        let order = model.metadata.saved.map(\.field.id)
+        await model.metadata.moveSaved(from: IndexSet(integer: 0), to: 2)
+        await followWorkspace(model, session)
+        #expect(model.metadata.saved.map(\.field.id) == order)
+        #expect(model.workspace?.metadata.map(\.field.id) == order)
+        #expect(model.pageError != nil)
+    }
+
     @Test func cancelNoteEditRestoresCommittedBody() async throws {
         let store = makeStore()
         let model = makeModel(store: store)
@@ -431,11 +645,7 @@ struct SourcePageModelTests {
     /// so field edits keep patching in place.
     @Test func workspaceFollowsSourceHoldings() async throws {
         let store = makeStore()
-        let session = WorkspaceSession(projectKey: ProjectKey(projectDir: projectDir), store: store)
-        let model = makeModel(store: store, session: session)
-        await model.warmFromSession()
-        session.apply(location: .sourcePage(sourceId: sourceID))
-        await session.settleWrites()
+        let (model, session) = await makeWarmedModel(store: store)
         let key = CatalogQueryKey.sourceWorkspace(project: session.projectKey, sourceId: sourceID)
 
         func reads(_ read: CatalogRead) -> CatalogWriteEffects {
@@ -484,11 +694,7 @@ struct SourcePageModelTests {
             ],
             fields: [author, repo]
         )
-        let session = WorkspaceSession(projectKey: ProjectKey(projectDir: projectDir), store: store)
-        let model = makeModel(store: store, session: session)
-        await model.warmFromSession()
-        session.apply(location: .sourcePage(sourceId: sourceID))
-        await session.settleWrites()
+        let (model, session) = await makeWarmedModel(store: store)
 
         func reads(_ read: CatalogRead) -> CatalogWriteEffects {
             CatalogWriteEffects(reads: [CatalogWriteEffectsRead(read: read, ids: [sourceID])])
@@ -2742,6 +2948,11 @@ struct SourcePageModelTests {
         #expect(workspace.metadataRows(for: MetadataOwner(level: .graph, id: "g-unknown")) == rows)
         let setArtifact = workspace.setMetadataRows(rows, for: MetadataOwner(level: .artifact, id: "nope"))
         #expect(!setArtifact)
+        // Equal rows change nothing: the same rows again, and empty rows for a graph with no entry.
+        let setEqual = workspace.setMetadataRows(rows, for: MetadataOwner(level: .graph, id: "g-unknown"))
+        let setEmpty = workspace.setMetadataRows([], for: MetadataOwner(level: .graph, id: "g-other"))
+        #expect(!setEqual && !setEmpty)
+        #expect(workspace.graphMetadata["g-other"] == nil)
         #expect(workspace.metadataRows(for: MetadataOwner(level: .artifact, id: "nope")) == nil)
     }
 
