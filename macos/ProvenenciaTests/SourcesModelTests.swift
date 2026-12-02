@@ -291,7 +291,6 @@ struct SourcesModelTests {
         #expect(model.draft.sourceTypeID.isEmpty)
         let created = await model.create()
         #expect(created == nil)
-        #expect(model.typeError != nil)
         #expect(model.titleError != nil)
         #expect(model.isAdding)
     }
@@ -325,12 +324,12 @@ struct SourcesModelTests {
 
     @Test func draftValidation() {
         let empty = SourcesModel.Draft(sourceTypeID: "", title: "  ").validation
-        #expect(empty.typeError == L10n.string(L10n.Sources.typeRequired))
+        #expect(empty.typeMissing)
         #expect(empty.titleError == L10n.string(L10n.Sources.titleRequired))
         #expect(!empty.isValid)
 
         let draft = SourcesModel.Draft(sourceTypeID: "t1", title: " Album ")
-        #expect(draft.validation.typeError == nil)
+        #expect(!draft.validation.typeMissing)
         #expect(draft.validation.titleError == nil)
         #expect(draft.validation.isValid)
         #expect(draft.trimmedTitle == "Album")

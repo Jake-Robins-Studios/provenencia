@@ -64,7 +64,7 @@ struct SourceTypePageHeader: View {
                 .font(PVFont.body(size: PVTypeScale.micro, italic: true))
                 .foregroundStyle(PVColor.textMuted)
             if model.deleteImpact.request == nil, let deleteError = model.deleteError {
-                PVCallout(tone: .danger, message: deleteError, announces: true)
+                PVCallout(tone: .danger, message: deleteError)
                     .accessibilityIdentifier("sourceTypes.deleteError")
             }
         }

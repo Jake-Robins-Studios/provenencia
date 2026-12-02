@@ -2,10 +2,11 @@ import SwiftUI
 
 /// The Source fields of the Add Source and Copy Source sheets, in order: Title, Type with Private beside
 /// it (its help behind an info icon), Description, Published date with its two marks above the form and
-/// Clear date under it once there is a date. The sheet owns the draft, the two field errors and the save; this view draws them and
-/// owns the one display rule for the errors: nothing shows on open; after the first edit by the
-/// researcher to Title or Type, both follow `draft.validation`. The app's own changes to the draft (a sole
-/// type filled in, the Copy prefill) change no error. Identifiers are `<prefix>.title`, `.type`,
+/// Clear date under it once there is a date. The sheet owns the draft, the Title error and the save; this view draws them and
+/// owns the one display rule for the Title error: nothing shows on open; an edit by the researcher to
+/// Title makes it follow `draft.validation` (shown when the title is empty, cleared when filled). Type
+/// has no error: Save stays off until a type is chosen, and its required mark says so. The app's own
+/// changes to the draft (a sole type filled in, the Copy prefill) change no error. Identifiers are `<prefix>.title`, `.type`,
 /// `.date`, `.date.unknown`, `.date.supplied`, `.date.clear`, `.description`, `.private` and `.privateHelp`. The sheet disables it while it
 /// saves (`PVFormDialog` does).
 struct SourceFields: View {
@@ -14,7 +15,6 @@ struct SourceFields: View {
 
     @Binding var draft: SourcesModel.Draft
     @Binding var titleError: String?
-    @Binding var typeError: String?
     let types: [CatalogSourceType]
     let accessibilityIdentifierPrefix: String
 
@@ -81,7 +81,7 @@ struct SourceFields: View {
                     set: { new in
                         guard new != draft.title else { return }
                         draft.title = new
-                        showErrors()
+                        titleError = draft.validation.titleError
                     }
                 ),
                 isInvalid: titleError != nil,
@@ -96,7 +96,6 @@ struct SourceFields: View {
         return HStack(alignment: .pvFieldControl, spacing: PVSpacing.space7) {
             PVField(
                 label: L10n.Sources.formType,
-                error: typeError,
                 marker: .required
             ) {
                 PVComboBox(
@@ -105,7 +104,6 @@ struct SourceFields: View {
                         set: { new in
                             guard new != draft.sourceTypeID else { return }
                             draft.sourceTypeID = new
-                            showErrors()
                         }
                     ),
                     options: options,
@@ -113,7 +111,6 @@ struct SourceFields: View {
                     emptyLabel: options.isEmpty
                         ? L10n.Sources.typePoolEmpty
                         : L10n.Sources.typeNoMatch,
-                    isInvalid: typeError != nil,
                     label: L10n.Sources.formType,
                     accessibilityIdentifierPrefix: "\(accessibilityIdentifierPrefix).type"
                 ) { option, query in
@@ -140,17 +137,12 @@ struct SourceFields: View {
         }
     }
 
-    private func showErrors() {
-        titleError = draft.validation.titleError
-        typeError = draft.validation.typeError
-    }
 }
 
 #if DEBUG
 private struct SourceFieldsPreview: View {
     @State var draft: SourcesModel.Draft
     @State var titleError: String?
-    @State var typeError: String?
 
     init(_ draft: SourcesModel.Draft) {
         _draft = State(initialValue: draft)
@@ -160,7 +152,6 @@ private struct SourceFieldsPreview: View {
         SourceFields(
             draft: $draft,
             titleError: $titleError,
-            typeError: $typeError,
             types: [
                 CatalogSourceType(
                     id: "census", key: "census", origin: "provenencia", label: "Census",

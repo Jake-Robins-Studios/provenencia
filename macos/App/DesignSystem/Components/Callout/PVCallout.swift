@@ -47,9 +47,10 @@ enum PVCalloutTone {
 /// An inline status/explanation banner — mirrors `components/feedback/Callout.jsx`
 /// (tone-tinted fill, 3pt left rule, optional title, optional actions row under the
 /// body). The title is ``PVCopy``: a catalog resource or an already formatted
-/// `String`. `announces: true` speaks the title and message to VoiceOver when
-/// the callout appears or changes (error callouts that show up after an action;
-/// most callouts are static explanations and stay silent). `onDismiss`, `detail`, and `plain` variant remain deferred until a
+/// `String`. A danger callout speaks its title and message to VoiceOver when it
+/// appears or changes; other tones stay silent. `announces` overrides: `false`
+/// for a danger callout that is a static explanation, `true` for another tone.
+/// `onDismiss`, `detail`, and `plain` variant remain deferred until a
 /// call site needs them.
 struct PVCallout<Actions: View>: View {
     private let tone: PVCalloutTone
@@ -67,7 +68,7 @@ struct PVCallout<Actions: View>: View {
         title: (any PVCopy)? = nil,
         message: String,
         compact: Bool = false,
-        announces: Bool = false,
+        announces: Bool? = nil,
         @ViewBuilder actions: () -> Actions
     ) {
         self.tone = tone
@@ -76,7 +77,7 @@ struct PVCallout<Actions: View>: View {
         self.titleCopy = title
         self.message = message
         self.compact = compact
-        self.announces = announces
+        self.announces = AccessibilityAnnouncement.speaks(danger: tone == .danger, announces: announces)
         self.actions = actions()
     }
 
@@ -130,7 +131,7 @@ extension PVCallout where Actions == EmptyView {
         title: (any PVCopy)? = nil,
         message: String,
         compact: Bool = false,
-        announces: Bool = false
+        announces: Bool? = nil
     ) {
         self.init(
             tone: tone,

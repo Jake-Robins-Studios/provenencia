@@ -6131,12 +6131,6 @@ enum L10n {
             comment: "Cancel button on the Add Source dialog"
         )
 
-        static let typeRequired = LocalizedStringResource(
-            "sources.add.typeRequired",
-            defaultValue: "Choose a source type — it decides which fields the Source page shows.",
-            comment: "Inline validation when Add Source is submitted without a type"
-        )
-
         static let titleRequired = LocalizedStringResource(
             "sources.add.titleRequired",
             defaultValue: "Give the source a title — name the record as it identifies itself.",

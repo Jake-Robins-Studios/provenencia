@@ -327,6 +327,7 @@ struct PVPopupListMeasure<Rows: View>: View {
 
     var body: some View {
         rows
+            .environment(\.pvAnnounceSuppressed, true)
             .frame(width: width)
             .fixedSize(horizontal: false, vertical: true)
             .hidden()

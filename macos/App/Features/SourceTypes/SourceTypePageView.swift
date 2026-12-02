@@ -206,7 +206,7 @@ private struct SourceTypePageContent: View {
         VStack(alignment: .leading, spacing: PVSpacing.space7) {
             PVDivider()
             if let saveError = model.saveError {
-                PVCallout(tone: .danger, message: saveError, announces: true)
+                PVCallout(tone: .danger, message: saveError)
                     .accessibilityIdentifier("sourceTypes.form.saveError")
             }
             VocabularyFormActions(

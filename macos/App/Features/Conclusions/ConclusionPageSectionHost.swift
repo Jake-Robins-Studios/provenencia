@@ -144,8 +144,7 @@ struct ConclusionPageSectionHost<Value, Extra: Equatable, Content: Equatable, Bo
                 tone: .danger,
                 title: errorTitle,
                 message: L10n.string(L10n.Conclusions.goneNotice(section: navigation.currentLocation.section)),
-                compact: isColumn,
-                announces: true
+                compact: isColumn
             )
             .accessibilityIdentifier("\(idRoot).error")
         )

@@ -13,6 +13,9 @@ enum AccessibilityAnnouncement {
         danger ? .high : .medium
     }
 
+    /// Whether a kit view speaks: what the site passed, else only a failure.
+    static func speaks(danger: Bool, announces: Bool?) -> Bool { announces ?? danger }
+
     @MainActor
     static func post(_ message: String, priority: NSAccessibilityPriorityLevel = .medium) {
         NSAccessibility.post(

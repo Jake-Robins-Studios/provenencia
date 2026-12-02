@@ -47,7 +47,7 @@ private struct SourceTypeCopyForm: View {
     var body: some View {
         VStack(alignment: .leading, spacing: PVSpacing.space6) {
             if let copyError = model.copyError {
-                PVCallout(tone: .danger, title: L10n.SourceTypes.copyErrorTitle, message: copyError, announces: true)
+                PVCallout(tone: .danger, title: L10n.SourceTypes.copyErrorTitle, message: copyError)
                     .accessibilityIdentifier("sourceTypes.copy.error")
             }
             VStack(alignment: .leading, spacing: PVSpacing.space6) {

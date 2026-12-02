@@ -91,7 +91,7 @@ private struct PVUnpromoteConfirmDetail: View {
                         .foregroundStyle(PVColor.textSecondary)
                 }
                 if let error = content.error {
-                    PVCallout(tone: .danger, message: error, announces: true)
+                    PVCallout(tone: .danger, message: error)
                 }
             }
         }

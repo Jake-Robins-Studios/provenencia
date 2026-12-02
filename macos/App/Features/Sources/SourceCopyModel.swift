@@ -43,7 +43,6 @@ final class SourceCopyModel {
     }
     let prefill: SourceCopyChoices
     var titleError: String?
-    var typeError: String?
     var copyError: String?
     private(set) var isSaving = false
     /// The body's return to the top when a refused copy shows its Callout there.
@@ -248,7 +247,6 @@ final class SourceCopyModel {
         }
         let validation = choices.draft.validation
         titleError = validation.titleError
-        typeError = validation.typeError
         guard validation.isValid else { return nil }
 
         isSaving = true

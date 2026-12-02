@@ -22,11 +22,9 @@ struct SourceTypeDraft: Equatable {
 
 /// The Label's error as the researcher types and as a write answers: the one rule for the Add
 /// type dialog, the type page's Details form and the Copy type sheet. `error` is shown under
-/// Label; `announces` is true only for the engine's refusal of a duplicate key, which the field
-/// speaks (an error that follows typing is not announced).
+/// Label.
 struct SourceTypeLabelCheck: Equatable {
     private(set) var error: String?
-    private(set) var announces = false
 
     /// Sets the label and shows or clears its error as the researcher types, as
     /// `SourceFields` does. Does nothing when the label is unchanged.
@@ -34,13 +32,11 @@ struct SourceTypeLabelCheck: Equatable {
         guard new != draft.label else { return }
         draft.label = new
         error = draft.labelError
-        announces = false
     }
 
     /// Shows the draft's label error, or clears it, and answers whether the label can be saved.
     mutating func validate(_ draft: SourceTypeDraft) -> Bool {
         error = draft.labelError
-        announces = false
         return error == nil
     }
 
@@ -49,12 +45,10 @@ struct SourceTypeLabelCheck: Equatable {
     mutating func refuse(_ failure: Error) -> Bool {
         guard (failure as? CoreInvokeError)?.engineCode == .sourceTypeDuplicateKey else { return false }
         error = L10n.Errors.message(for: failure)
-        announces = true
         return true
     }
 
     mutating func clear() {
         error = nil
-        announces = false
     }
 }

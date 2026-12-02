@@ -337,7 +337,7 @@ private struct MetadataBoardAddRowView: View {
                 .padding(.horizontal, PVSpacing.space5)
             }
             if let error = board.addRow?.error, !error.isEmpty {
-                PVErrorText(error, size: .caption, announces: true)
+                PVErrorText(error, size: .caption)
             } else if let taken = board.addRow?.takenFieldLabel {
                 MetadataBoardCaption(L10n.Sources.metadataAddRowFieldTaken(field: taken))
                     .pvAnnounce(L10n.Sources.metadataAddRowFieldTaken(field: taken))

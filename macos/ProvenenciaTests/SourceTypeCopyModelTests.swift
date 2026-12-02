@@ -149,7 +149,6 @@ struct SourceTypeCopyModelTests {
         #expect(await model.copy() == nil)
 
         #expect(model.labelCheck.error == L10n.Errors.sourceTypesDuplicateKey(key: "census"))
-        #expect(model.labelCheck.announces)
         #expect(model.copyError == nil)
         #expect(model.choices.draft.label == "Census")
     }

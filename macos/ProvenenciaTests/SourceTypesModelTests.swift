@@ -243,12 +243,8 @@ struct SourceTypesModelTests {
         #expect(await add.create() == nil)
 
         #expect(add.labelCheck.error == L10n.Errors.sourceTypesDuplicateKey(key: "family-scrapbook"))
-        #expect(add.labelCheck.announces)
         #expect(add.createError == nil)
         #expect(model.types.count == 1)
-
-        add.editLabel("x")
-        #expect(!add.labelCheck.announces)
     }
 
     @Test func editingTheLabelShowsAndClearsItsError() async {

@@ -61,7 +61,7 @@ final class SourcesModel {
         var validation: SourceDraftValidation {
             SourceDraftValidation(
                 titleError: trimmedTitle.isEmpty ? L10n.string(L10n.Sources.titleRequired) : nil,
-                typeError: sourceTypeID.isEmpty ? L10n.string(L10n.Sources.typeRequired) : nil,
+                typeMissing: sourceTypeID.isEmpty,
                 dateError: dateIsOff ? nil : date.unsavableError,
                 dateParses: dateIsOff || date.isBlank || date.isValid
             )
@@ -78,13 +78,14 @@ final class SourcesModel {
 
     struct SourceDraftValidation: Equatable {
         var titleError: String?
-        var typeError: String?
+        /// No type chosen. Save stays off and the field shows no error: its required mark says it.
+        var typeMissing = false
         /// The line under the date form for a date that can't be saved; nil when the form shows its own error.
         var dateError: String?
         /// The date is blank or reads as a date. A month of 13 parses not, and has no `dateError`.
         var dateParses = true
 
-        var isValid: Bool { titleError == nil && typeError == nil && dateParses }
+        var isValid: Bool { titleError == nil && !typeMissing && dateParses }
     }
 
     /// Sort, type (`source_types.id`, empty for all), evidence status, and
@@ -99,7 +100,6 @@ final class SourcesModel {
     /// The Copy Source form while it is open.
     var copying: SourceCopyModel?
     var draft = Draft(sourceTypeID: "", title: "")
-    var typeError: String?
     var titleError: String?
     /// FFI / store failure on Create Source (not field validation).
     var createError: String?
@@ -454,7 +454,6 @@ final class SourcesModel {
     }
 
     func openAdd() {
-        typeError = nil
         titleError = nil
         createError = nil
         scroll = PVFormDialogScroll()
@@ -474,7 +473,6 @@ final class SourcesModel {
     func cancelAdd() {
         guard !isSaving else { return }
         isAdding = false
-        typeError = nil
         titleError = nil
         createError = nil
     }
@@ -484,7 +482,6 @@ final class SourcesModel {
     func create() async -> CatalogSource? {
         guard !isSaving else { return nil }
         let validation = draft.validation
-        typeError = validation.typeError
         titleError = validation.titleError
         createError = nil
         guard validation.isValid else { return nil }
@@ -499,7 +496,6 @@ final class SourcesModel {
             )
             session.apply(effects, .createdSource(created))
             isAdding = false
-            typeError = nil
             titleError = nil
             createError = nil
             session.toasts.add(

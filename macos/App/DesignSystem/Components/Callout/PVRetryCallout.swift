@@ -43,7 +43,7 @@ struct PVRetryCallout: View {
     }
 
     var body: some View {
-        PVCallout(tone: .danger, title: title, message: message, compact: compact, announces: true) {
+        PVCallout(tone: .danger, title: title, message: message, compact: compact) {
             retryButton
         }
         // The appear is the inner callout's, so a new failure (which remounts it through the

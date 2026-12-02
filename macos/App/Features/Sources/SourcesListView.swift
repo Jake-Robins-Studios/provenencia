@@ -411,7 +411,7 @@ private struct SourcesAddDialog: ViewModifier {
     private var form: some View {
         VStack(alignment: .leading, spacing: PVSpacing.space6) {
             if let createError = model.createError {
-                PVCallout(tone: .danger, message: createError, announces: true)
+                PVCallout(tone: .danger, message: createError)
                     .accessibilityIdentifier("sources.add.error")
             } else if let loadError = model.loadError, model.types.isEmpty {
                 PVCallout(
@@ -423,7 +423,6 @@ private struct SourcesAddDialog: ViewModifier {
             SourceFields(
                 draft: $model.draft,
                 titleError: $model.titleError,
-                typeError: $model.typeError,
                 types: model.types,
                 accessibilityIdentifierPrefix: "sources.add"
             )

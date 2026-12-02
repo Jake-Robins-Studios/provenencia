@@ -80,15 +80,14 @@ struct PromoteView: View {
                 PVCallout(
                     tone: .danger,
                     title: L10n.Promote.staleTitle,
-                    message: L10n.string(L10n.Promote.stale),
-                    announces: true
+                    message: L10n.string(L10n.Promote.stale)
                 )
             }
             if let error = model.proposeError {
-                PVCallout(tone: .danger, message: error, announces: true)
+                PVCallout(tone: .danger, message: error)
             }
             if let error = model.saveError {
-                PVCallout(tone: .danger, message: error, announces: true)
+                PVCallout(tone: .danger, message: error)
             }
         }
         .id(PromoteView.noticesAnchor)

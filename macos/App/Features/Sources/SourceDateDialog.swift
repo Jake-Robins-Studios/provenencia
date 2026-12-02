@@ -49,7 +49,7 @@ private struct SourceDateForm: View {
     var body: some View {
         VStack(alignment: .leading, spacing: PVSpacing.space6) {
             if let saveError = model.saveError {
-                PVCallout(tone: .danger, message: saveError, announces: true)
+                PVCallout(tone: .danger, message: saveError)
                     .accessibilityIdentifier("sources.page.sourceDate.error")
             }
             VStack(alignment: .leading, spacing: PVSpacing.space3) {

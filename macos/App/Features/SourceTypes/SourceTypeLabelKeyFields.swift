@@ -16,8 +16,7 @@ struct SourceTypeLabelKeyFields: View {
         PVField(
             label: L10n.SourceTypes.formLabel,
             error: check.error,
-            marker: .required,
-            announcesError: check.announces
+            marker: .required
         ) {
             PVInput(
                 text: $label,

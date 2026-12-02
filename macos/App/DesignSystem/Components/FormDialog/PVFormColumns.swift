@@ -22,8 +22,7 @@ struct PVFormColumns<Left: View, Right: View>: View {
                 PVCallout(
                     tone: .danger,
                     title: saveErrorTitle,
-                    message: saveError,
-                    announces: true
+                    message: saveError
                 )
                 .accessibilityIdentifier(saveErrorIdentifier)
             }
