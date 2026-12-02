@@ -31,7 +31,7 @@ Authoritative behavior: [`docs/deployment-plan/archive/spike-3/omnibar-search.md
 - [ ] A handle kind's match text is a `matcherByKind` entry (`core/database/searchindex/handles.go`); its location comes from `workspacelocation.sectionByKind`, which `locationFor` reads. `TestMatcherByKindIsBuilt` and `TestHandleKindsArePrimaryKinds` hold the matcher and the `handle(…)` entry to `vocabkeytest.Built(vocabkeytest.LayerSearch)`; `TestSectionByKindIsBuilt` holds `sectionByKind` to `Built(LayerLocation)`.
 - [ ] A handle kind's composer records its inputs through `graphcache.InputScope` ([design](../../../docs/deployment-plan/archive/spike-14/summary-inputs.md)).
 - [ ] Tagged Source body rollup when contributing child text (`note:` / `metadata:` / `filename:`)
-- [ ] Swift `CatalogSearchKind` case (`TestSwiftVocabularyMatchesGo` fails without it); the compiler then asks for its `kindLabel` and `leadThumbnail`
+- [ ] Swift `CatalogSearchKind` case (`TestSwiftVocabularyMatchesGo` fails without it); the compiler then asks for its `kindLabel` and `leadThumbnail` arm; a primary kind joins the shared arm that reads its `PrimaryKindDescriptor`
 - [ ] FakeStore returns seeded hits for the kind in seeded order, filtered only by the requested kinds; markCatalogSessionHeld. It ranks and scores nothing: ranking is Go's and is tested in `core/search` (`.cursor/rules/swift-tests.mdc`). The compiler does not ask for the fake hits
 - [ ] Package + FFI + Swift FakeStore tests
 ```
