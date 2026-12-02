@@ -31,6 +31,16 @@ func waitUntil(timeout: Duration = .seconds(2), _ condition: () -> Bool) async -
     return condition()
 }
 
+/// Polls `condition` every 10 ms until it holds, with no deadline: for an event the code under test
+/// always reaches, where a full-suite run can keep the main actor busy for longer than any fixed
+/// timeout. A bug that stops the event hangs the test instead of passing it.
+@MainActor
+func waitForEvent(_ condition: () -> Bool) async {
+    while !condition() {
+        try? await Task.sleep(for: .milliseconds(10))
+    }
+}
+
 /// Waits until a catalog search has settled by awaiting the search itself. No
 /// deadline: a full-suite run keeps the main actor busy for longer than any
 /// fixed timeout the debounce could be given (CI runs have taken 17 seconds).

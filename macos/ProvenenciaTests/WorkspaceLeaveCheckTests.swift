@@ -315,17 +315,20 @@ struct WorkspaceLeaveCheckTests {
 
     /// T-4 (D-5, AC-1.7).
     @Test func aSaveOutlastingTheLimitEndsTheLeave() async {
-        let check = WorkspaceLeaveCheck.testing(saveWaitLimit: .milliseconds(50))
+        let limit = SaveWaitRelease()
+        let check = WorkspaceLeaveCheck.testing(saveWait: { await limit.wait() })
         let steps = Steps()
         let save = Draft("a save", state: .saving)
         check.work.add(save.kind)
         #expect(hold(check, steps))
-        #expect(await waitUntil(timeout: .seconds(30)) { steps.half == 1 })
+        limit.release()
+        await waitForEvent { steps.half == 1 }
         #expect(save.shows == 1)
         #expect(!check.isHolding)
 
+        let before = check.savesLooked
         save.state = nil
-        try? await Task.sleep(for: .milliseconds(100))
+        await waitForEvent { check.savesLooked > before }
         #expect(steps.step == 0)
     }
 
@@ -348,8 +351,9 @@ struct WorkspaceLeaveCheckTests {
         #expect(hold(check, first))
         check.reset()
         #expect(first.half == 2)
+        let before = check.savesLooked
         save.state = nil
-        try? await Task.sleep(for: .milliseconds(100))
+        await waitForEvent { check.savesLooked > before }
         #expect(first.step == 0 && first.half == 2)
     }
 
@@ -363,9 +367,10 @@ struct WorkspaceLeaveCheckTests {
         let twoID = check.work.add(two.kind)
         #expect(hold(check, steps))
 
+        let before = check.savesLooked
         two.state = .saving
         one.state = nil
-        try? await Task.sleep(for: .milliseconds(100))
+        await waitForEvent { check.savesLooked > before }
         #expect(check.isHolding)
         #expect(steps.step == 0)
 

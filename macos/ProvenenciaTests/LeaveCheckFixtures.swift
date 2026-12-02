@@ -40,11 +40,26 @@ extension WorkspaceLeaveCheck {
     static func testing(
         sheet: SheetShown = SheetShown(),
         bringForward: @escaping @MainActor () -> Void = {},
-        saveWaitLimit: Duration = .seconds(30)
+        saveWait: @escaping @MainActor () async -> Void = { try? await Task.sleep(for: .seconds(30)) }
     ) -> WorkspaceLeaveCheck {
         WorkspaceLeaveCheck(
             windowShowsSheet: { sheet.shown }, bringWindowForward: bringForward,
-            saveWaitLimit: saveWaitLimit
+            saveWait: saveWait
         )
     }
+}
+
+/// A save wait a test ends itself: `wait` returns once `release()` is called.
+@MainActor
+final class SaveWaitRelease {
+    private let stream: AsyncStream<Void>
+    private let continuation: AsyncStream<Void>.Continuation
+
+    init() { (stream, continuation) = AsyncStream.makeStream() }
+
+    func wait() async {
+        for await _ in stream { return }
+    }
+
+    func release() { continuation.yield() }
 }

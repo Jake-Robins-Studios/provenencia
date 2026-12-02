@@ -9,17 +9,16 @@ import Observation
 ///
 /// 0. While any entry reports a save running, the leave waits for it, with no question up. When
 ///    none is saving, a covered entry whose save failed cancels the leave and shows itself;
-///    otherwise the walk below starts. A wait ends as Keep editing after `saveWaitLimit`.
+///    otherwise the walk below starts. A wait ends as Keep editing after `saveWait`.
 /// 1. An entry that asks itself (the Citation composer; later a sheet) is asked in turn, newest
 ///    added first, each once per leave. One that returns true holds the leave until it answers
 ///    through `proceed()` (the walk goes on) or `keepEditing(showing: false)`.
 /// 2. Then one confirm names every dirty entry that is asked (`ask`). Discard drops them and runs
 ///    the step; Keep editing runs the Keep editing half and shows the first dirty entry.
 ///
-/// `WindowCoordinators` owns the check
-/// and hands it to the workspace, so the app delegate (Quit) and the Scene can ask it too. Keep
-/// editing is the one way a held leave ends without its step: a leave replaced by another, and
-/// the workspace leaving (`reset()`), end that way.
+/// `WindowCoordinators` owns the check and hands it to the workspace, so the app delegate (Quit)
+/// and the Scene can ask it too. Keep editing is the one way a held leave ends without its step:
+/// a leave replaced by another, and the workspace leaving (`reset()`), end that way.
 @MainActor
 @Observable
 final class WorkspaceLeaveCheck {
@@ -41,8 +40,11 @@ final class WorkspaceLeaveCheck {
     /// Which question the check is on. Each ask, each answer and each `clear()` moves it on, so a
     /// reply from an earlier turn answers nothing.
     @ObservationIgnored private var turn = 0
-    /// How long a leave waits for a save, counted from its press.
-    @ObservationIgnored private let saveWaitLimit: Duration
+    /// Returns when a leave has waited long enough for a save, counted from its press.
+    @ObservationIgnored private let saveWait: @MainActor () async -> Void
+    /// How many times a change to the saving entries has been looked at. A test reads it to know
+    /// a change was seen.
+    @ObservationIgnored private(set) var savesLooked = 0
     /// The entries a wait covers: every entry that reported saving at any check while waiting.
     /// Nil when no wait is on.
     @ObservationIgnored private var waitedOn: Set<PVUnsavedEntry.ID>?
@@ -69,9 +71,9 @@ final class WorkspaceLeaveCheck {
         work: PVUnsavedWork = PVUnsavedWork(),
         windowShowsSheet: @escaping @MainActor () -> Bool = { NSApp.windows.contains { $0.attachedSheet != nil } },
         bringWindowForward: @escaping @MainActor () -> Void = WorkspaceLeaveCheck.raiseWindows,
-        saveWaitLimit: Duration = .seconds(30)
+        saveWait: @escaping @MainActor () async -> Void = { try? await Task.sleep(for: .seconds(30)) }
     ) {
-        self.saveWaitLimit = saveWaitLimit
+        self.saveWait = saveWait
         self.work = work
         self.windowShowsSheet = windowShowsSheet
         self.bringWindowForward = bringWindowForward
@@ -142,8 +144,8 @@ final class WorkspaceLeaveCheck {
     private func beginWait() {
         waitedOn = Set(work.entries.filter { $0.kind.isSaving }.map(\.id))
         let token = turn
-        waitLimit = Task { @MainActor [weak self, saveWaitLimit] in
-            try? await Task.sleep(for: saveWaitLimit)
+        waitLimit = Task { @MainActor [weak self, saveWait] in
+            await saveWait()
             guard !Task.isCancelled else { return }
             self?.waitLimitReached(turn: token)
         }
@@ -161,6 +163,7 @@ final class WorkspaceLeaveCheck {
     }
 
     private func savesChanged(turn token: Int) {
+        savesLooked += 1
         guard turn == token, var covered = waitedOn else { return }
         let saving = work.entries.filter { $0.kind.isSaving }
         if !saving.isEmpty {
@@ -169,19 +172,11 @@ final class WorkspaceLeaveCheck {
             watchSaves(turn: token)
             return
         }
-        let failed = work.entries.filter { covered.contains($0.id) && $0.kind.saveFailed }
-        if !failed.isEmpty {
-            let first = failed.lazy.compactMap { entry -> PVUnsavedAsked? in
-                if case .asked(let asked) = entry.kind { return asked }
-                return nil
-            }.first
-            keepEditing(showing: false)
-            first?.show()
+        if work.entries.contains(where: { covered.contains($0.id) && $0.kind.saveFailed }) {
+            cancelLeaveShowing { covered.contains($0.id) && $0.kind.saveFailed }
             return
         }
-        waitLimit?.cancel()
-        waitLimit = nil
-        waitedOn = nil
+        endWait()
         if !startWalk() { finish() }
     }
 
@@ -189,12 +184,25 @@ final class WorkspaceLeaveCheck {
     /// saving is shown, and its save runs on.
     private func waitLimitReached(turn token: Int) {
         guard turn == token, waitedOn != nil else { return }
-        let first = work.entries.lazy.compactMap { entry -> PVUnsavedAsked? in
-            if case .asked(let asked) = entry.kind, asked.state() == .saving { return asked }
+        cancelLeaveShowing { $0.kind.isSaving }
+    }
+
+    /// Ends the held leave as Keep editing, then shows the first asked entry that `matches`
+    /// (chosen before the leave ends).
+    private func cancelLeaveShowing(where matches: (PVUnsavedEntry) -> Bool) {
+        let first = work.entries.compactMap { entry -> PVUnsavedAsked? in
+            if case .asked(let asked) = entry.kind, matches(entry) { return asked }
             return nil
         }.first
         keepEditing(showing: false)
         first?.show()
+    }
+
+    /// Ends the wait: no limit left running, nothing covered.
+    private func endWait() {
+        waitLimit?.cancel()
+        waitLimit = nil
+        waitedOn = nil
     }
 
     /// An entry that held the leave lets it go on: the walk resumes, and the step runs when no
@@ -242,9 +250,7 @@ final class WorkspaceLeaveCheck {
     }
 
     private func clear() {
-        waitLimit?.cancel()
-        waitLimit = nil
-        waitedOn = nil
+        endWait()
         held = nil
         ask = nil
         queue = []
