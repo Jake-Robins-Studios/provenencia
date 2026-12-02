@@ -14,6 +14,7 @@ struct PrimaryKindDescriptor: Sendable {
     static let person = PrimaryKindDescriptor(copy: .person, namingPropertyKey: SeededPropertyKey.name)
     static let event = PrimaryKindDescriptor(copy: .event, namingPropertyKey: nil)
     static let place = PrimaryKindDescriptor(copy: .place, namingPropertyKey: SeededPropertyKey.toponym)
+    static let organization = PrimaryKindDescriptor(copy: .organization, namingPropertyKey: SeededPropertyKey.organizationName)
 }
 
 extension EvidencePrimaryKind {
@@ -23,6 +24,7 @@ extension EvidencePrimaryKind {
         case .person: .person
         case .event: .event
         case .place: .place
+        case .organization: .organization
         }
     }
 }

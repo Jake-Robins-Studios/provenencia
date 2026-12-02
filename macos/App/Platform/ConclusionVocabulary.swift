@@ -180,6 +180,7 @@ enum SeededPropertyKey {
     static let sexAtBirth = "sex_at_birth"
     static let gender = "gender"
     static let toponym = "toponym"
+    static let organizationName = "organization_name"
     static let date = "date"
     static let startDate = "start_date"
     static let endDate = "end_date"

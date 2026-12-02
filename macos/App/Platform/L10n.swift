@@ -165,6 +165,25 @@ enum L10n {
             unpromoteDeletes: LocalizedStringResource("unpromote.confirmMessageDeletes.place", defaultValue: "%@ has no other records, so this place is deleted. The cards stay on the graph.", comment: "Unpromote confirm when the Place handle is deleted; argument is the titled record, as in John Smith (PER-7KD45)"),
             searchHit: LocalizedStringResource("workspace.omnibar.kind.place", defaultValue: "Place", comment: "Kind chip on an omnibar hit for a Place")
         )
+
+        static let organization = PrimaryKindCopy(
+            promoteSection: LocalizedStringResource("promote.page.kind.organization", defaultValue: "Organizations", comment: "Promote section of organization rows"),
+            promoteNew: LocalizedStringResource("promote.new.organization", defaultValue: "New Organization", comment: "Promote target choice: mint a new handle"),
+            promoteSearchPlaceholder: LocalizedStringResource("promote.search.placeholder.organization", defaultValue: "Search organizations", comment: "Placeholder of the Promote record search field for this kind"),
+            promoteSearchNoMatches: LocalizedStringResource("promote.search.noMatches.organization", defaultValue: "No organizations match “%@”", comment: "Line of the Promote record search list when nothing of this kind matches; argument is the typed query"),
+            promoteDuplicateBody: LocalizedStringResource("promote.warning.duplicateBody.organization", defaultValue: "These may be the same organization. Combine them on the Evidence graph, or pick another target for one row.", comment: "Warning body when two organization rows may be the same organization"),
+            graphTool: LocalizedStringResource("evidenceGraph.palette.organization", defaultValue: "Add organization", comment: "Evidence graph palette tool to place an Organization subject"),
+            graphArmedHint: LocalizedStringResource("evidenceGraph.armed.hintOrganization", defaultValue: "Click the grid to place an organization", comment: "Banner when Add organization is armed"),
+            graphAddTitle: LocalizedStringResource("evidenceGraph.create.organizationTitle", defaultValue: "Add organization", comment: "Create-subject dialog title when placing an Organization"),
+            graphEditTitle: LocalizedStringResource("evidenceGraph.edit.organizationTitle", defaultValue: "Edit organization", comment: "Edit-subject dialog title for an Organization"),
+            graphDefaultLabel: LocalizedStringResource("evidenceGraph.create.defaultLabelOrganization", defaultValue: "New organization", comment: "Prefill label when creating an Organization from the palette"),
+            openPage: LocalizedStringResource("evidenceGraph.subject.openHandlePage.organization", defaultValue: "Open organization page", comment: "Membership row text beside the handle ref when the handle is titled by its ref"),
+            openAccessibility: LocalizedStringResource("evidenceGraph.subject.openHandleAccessibility.organization", defaultValue: "Open organization %@", comment: "VoiceOver action on a promoted card that opens its handle page; argument is the handle's title and ref (e.g. John Smith, PER-7KD45), or the ref alone"),
+            unpromoteKeeps: LocalizedStringResource("unpromote.confirmMessage.organization", defaultValue: "This promotion is removed. The cards stay on the graph, and the organization stays.", comment: "Message of the Unpromote confirm when the organization keeps another record"),
+            unpromoteCheckFailed: LocalizedStringResource("unpromote.confirmPreflightFailed.organization", defaultValue: "The check for whether this organization is deleted could not run. Confirming may still delete this organization. The cards stay on the graph.", comment: "Unpromote confirm when GetUnpromoteImpact fails for an organization"),
+            unpromoteDeletes: LocalizedStringResource("unpromote.confirmMessageDeletes.organization", defaultValue: "%@ has no other records, so this organization is deleted. The cards stay on the graph.", comment: "Unpromote confirm when the Organization handle is deleted; argument is the titled record, as in John Smith (PER-7KD45)"),
+            searchHit: LocalizedStringResource("workspace.omnibar.kind.organization", defaultValue: "Organization", comment: "Kind chip on an omnibar hit for an Organization")
+        )
     }
 
     /// One bridge kind's copy, every phrase whole (`add-localized-string`). A kind's phrases are one

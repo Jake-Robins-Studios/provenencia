@@ -2735,11 +2735,14 @@ final class FakeStore: GenealogyStore, @unchecked Sendable {
         case "person": role = "root"; sort = 0
         case "event": role = "root"; sort = 1
         case "place": role = "root"; sort = 2
-        case "relationship": role = "bridge"; sort = 3
-        case "participation": role = "bridge"; sort = 4
-        case "location": role = "bridge"; sort = 5
-        case "place_relationship": role = "bridge"; sort = 6
-        case "source": role = "reification"; sort = 7
+        case "organization": role = "root"; sort = 3
+        case "relationship": role = "bridge"; sort = 4
+        case "participation": role = "bridge"; sort = 5
+        case "location": role = "bridge"; sort = 6
+        case "place_relationship": role = "bridge"; sort = 7
+        case "organization_membership": role = "bridge"; sort = 8
+        case "organization_participation": role = "bridge"; sort = 9
+        case "source": role = "reification"; sort = 10
         default: role = "root"; sort = 99
         }
         return CatalogSubjectTypePresentation(

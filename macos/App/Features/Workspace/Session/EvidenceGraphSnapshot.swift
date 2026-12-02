@@ -5,6 +5,7 @@ enum EvidencePrimaryKind: String, Sendable, Equatable, CaseIterable {
     case person
     case event
     case place
+    case organization
 }
 
 /// Bridge / association kinds drawn as mid-cards (S6-04).
