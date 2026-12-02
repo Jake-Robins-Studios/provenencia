@@ -144,6 +144,7 @@ enum Method {
   METHOD_GET_SOURCE_MOVE_IMPACT = 127;
   METHOD_MOVE_TO_SOURCE = 128;
   METHOD_GET_PROVENANCE_RECORDS = 129;
+  METHOD_GET_USED_BY = 130;
 }
 
 message PingRequest {
@@ -2483,7 +2484,8 @@ message Property {
   string label = 4;
   string description = 5;
   string value_type = 6; // a propertymeta value type; GetPropertiesWorkspace lists them
-  int32 used_by = 7; // how many Observations and terms hold this Property (the delete-impact total); delete only at 0
+  reserved 7;
+  reserved "used_by";
   string cardinality = 8; // single | multiple
 }
 
@@ -2984,6 +2986,22 @@ message GetDeleteImpactRequest {
   string project_dir = 1;
   string kind = 2; // source | artifact | citation | observation | …
   string id = 3;
+}
+
+// GetUsedBy reads the used-by count of every row of one vocabulary kind (the
+// delete-impact total): kind is a vocabulary kind such as "property".
+message GetUsedByRequest {
+  string project_dir = 1;
+  string kind = 2;
+}
+
+message UsedByCount {
+  string id = 1;
+  int32 count = 2;
+}
+
+message GetUsedByResponse {
+  repeated UsedByCount counts = 1;
 }
 
 message GetDeleteImpactResponse {

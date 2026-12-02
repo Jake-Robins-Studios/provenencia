@@ -7,10 +7,76 @@ import (
 	"github.com/Jake-Robins-Studios/provenencia/core/catalogsession"
 	"github.com/Jake-Robins-Studios/provenencia/core/database"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/deleteimpact"
+	"github.com/Jake-Robins-Studios/provenencia/core/depictionvalue/depictionvaluetest"
 	"github.com/Jake-Robins-Studios/provenencia/core/workspacelocation"
 	"github.com/google/uuid"
 	"google.golang.org/protobuf/proto"
 )
+
+func TestGetUsedBy(t *testing.T) {
+	var toponymID string
+	runRPC(t, GetUsedBy, []rpcTest{
+		{name: "bad proto", raw: []byte{0xff}, wantErr: true},
+		{
+			name: "unknown kind",
+			reqFn: func(t *testing.T) proto.Message {
+				dir, _, _ := sourceFixture(t)
+				return &engine.GetUsedByRequest{ProjectDir: dir, Kind: "nope"}
+			},
+			wantErr:   true,
+			wantErrIs: deleteimpact.ErrInvalid,
+		},
+		{
+			name: "a kind outside the vocabulary bucket",
+			reqFn: func(t *testing.T) proto.Message {
+				dir, _, _ := sourceFixture(t)
+				return &engine.GetUsedByRequest{ProjectDir: dir, Kind: "source"}
+			},
+			wantErr:   true,
+			wantErrIs: deleteimpact.ErrInvalid,
+		},
+		{
+			name: "property counts list every Property",
+			reqFn: func(t *testing.T) proto.Message {
+				dir, userID, _, artifactID, placeID, propID := citationFixture(t)
+				toponymID = propID
+				if _, err := CreateCitationWithObservations(marshalProto(t, &engine.CreateCitationWithObservationsRequest{
+					ProjectDir: dir, UserId: userID, ArtifactId: artifactID, GraphId: graphLinking(t, dir, artifactID),
+					LocatorJson: depictionvaluetest.Locator,
+					Observations: []*engine.ObservationDraft{{
+						SubjectId: placeID, PropertyId: propID, ValueText: "Boston",
+					}},
+				})); err != nil {
+					t.Fatal(err)
+				}
+				return &engine.GetUsedByRequest{ProjectDir: dir, Kind: "property"}
+			},
+			after: func(t *testing.T, out []byte, _ proto.Message) {
+				var resp engine.GetUsedByResponse
+				if err := proto.Unmarshal(out, &resp); err != nil {
+					t.Fatal(err)
+				}
+				counts := map[string]int32{}
+				for _, c := range resp.GetCounts() {
+					counts[c.GetId()] = c.GetCount()
+				}
+				if len(counts) < 2 {
+					t.Fatalf("counts %v: want every Property listed", counts)
+				}
+				if counts[toponymID] != 1 {
+					t.Fatalf("toponym count %d, want 1", counts[toponymID])
+				}
+				zero := false
+				for _, n := range counts {
+					zero = zero || n == 0
+				}
+				if !zero {
+					t.Fatalf("counts %v: want an unused Property listed with 0", counts)
+				}
+			},
+		},
+	})
+}
 
 func TestGetDeleteImpact(t *testing.T) {
 	runRPC(t, GetDeleteImpact, []rpcTest{

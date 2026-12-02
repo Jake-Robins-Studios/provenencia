@@ -44,6 +44,33 @@ func GetDeleteImpact(in []byte) ([]byte, error) {
 	return proto.Marshal(out)
 }
 
+// GetUsedBy reads the used-by count of every row of one vocabulary kind.
+func GetUsedBy(in []byte) ([]byte, error) {
+	var req engine.GetUsedByRequest
+	if err := proto.Unmarshal(in, &req); err != nil {
+		return nil, unmarshalErr("get_used_by", err)
+	}
+	kind, err := deleteimpact.ParseKind(req.GetKind())
+	if err != nil {
+		return nil, err
+	}
+	out := &engine.GetUsedByResponse{}
+	err = withProjectCatalog(req.GetProjectDir(), func(c *database.Catalog) error {
+		counts, err := deleteimpact.UsedByAll(c, kind)
+		if err != nil {
+			return err
+		}
+		for id, n := range counts {
+			out.Counts = append(out.Counts, &engine.UsedByCount{Id: id, Count: int32(n)})
+		}
+		return nil
+	})
+	if err != nil {
+		return nil, err
+	}
+	return proto.Marshal(out)
+}
+
 // listedSummaries reads the summary of every handle row the groups list, in one
 // ByIDs. A row with no PrimaryKind is not a handle and is not read.
 func listedSummaries(c *database.Catalog, groups ...[]deleteimpact.Group) (conclusionsummaries.Summaries, error) {
