@@ -112,7 +112,8 @@ final class SourcePageModel {
         return context.gone ?? L10n.string(L10n.Errors.sourcesNotFound)
     }
 
-    /// Reads the page's workspace again and drops the handle's old state; the notice's Try again.
+    /// Reads the page's workspace again while the handle keeps its value and error, so the notice and
+    /// the rows stay up during the retry; the notice's Try again.
     func readAgain() {
         let _: QueryHandle<CatalogSourceWorkspace> = context.session.reread(context.workspaceKey)
     }
