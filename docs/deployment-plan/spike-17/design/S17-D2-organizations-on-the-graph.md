@@ -94,8 +94,8 @@ A researcher records the bodies people belonged to on an Evidence graph. A 1901 
 
 ### 2.1 What this board is not
 
-- The Citation composer. Membership and Organization participation are authored there through its generic connection rows; their wording there is later.
-- Promote, the Organization page, the Organizations list, search, Affiliations, the Timeline (S17-07 to S17-13).
+- The Citation composer. S17-04 words the two bridges there on participation's pattern, with no board (user, 2026-12-02).
+- A promoted organization card (S17-07, S17-D3). Promote, the Organization page, the Organizations list, search, Affiliations, the Timeline (S17-07 to S17-13).
 - A household-specific card, mark or color. A household is an organization whose type row reads Household.
 - A new edge color rule, a colored bridge card, or a type shown in the card header.
 - Working labels on Conclusion pages (S17-14).
@@ -104,7 +104,7 @@ A researcher records the bodies people belonged to on an Evidence graph. A 1901 
 
 | PR | Ships | Not that PR |
 | --- | --- | --- |
-| **S17-04** | OG-1 – OG-9, OG-W1 | Anything in § 2.1 |
+| **S17-04** | OG-1 – OG-8, OG-W1 | Anything in § 2.1 |
 
 ---
 
@@ -118,9 +118,8 @@ A researcher records the bodies people belonged to on an Evidence graph. A 1901 
 | OG-4 | **Membership card and edges.** A neutral bridge card with the membership mark, between a person and an organization. Spokes per § 2. Its body is the connect sentence (OG-6); its date Observations (As of 31 Mar 1901) are rows under the sentence, as a place relationship's dates are today. Edit sheet "Edit membership" |
 | OG-5 | **Organization participation card and edges.** A neutral bridge card with its mark, between an organization and an event. Spokes per § 2. Body: the connect sentence. Edit sheet "Edit organization participation" |
 | OG-6 | **Connect sentences.** Membership, role Member: "Ellen Smith was a member of Smith household"; card phrase "Member of". Any other role: "John Smith belonged to Royal Air Force as sergeant"; phrase "Belonged as sergeant". No role: "John Smith belonged to Royal Air Force"; phrase "Belonged to". Organization participation: "Smith household took part in Residence, 1901"; phrase "Took part in". Role words are lowercased mid-sentence, as today |
-| OG-7 | **Refusal.** Connect from an organization to a place (either way) shows the existing toast. Title unchanged ("Can't connect those"). New body for every refused pair: "Connect a person to an event, an organization or another person; an event to a place or an organization; or two places. A person or an organization reaches a place through an event." |
+| OG-7 | **Refusal.** Connect from an organization to a place (either way) shows the existing toast. Title unchanged ("Can't connect those"). New body, which names no allowed pairs, for every refused pair: "No bridge joins these two cards. A person or an organization reaches a place through an event; two events reach each other through a person or a place." |
 | OG-8 | **Connect armed from an organization.** The rubber band in organization ink, as each kind's is in its own ink |
-| OG-9 | **Footer.** A promoted organization card's footer band in organization's band with the open-page action, as the other kinds draw it (no organization is promoted until S17-07; draw it once for the set) |
 | OG-W1 | **Wide.** No arrangement change. The canvas shows more cards at Wide, as today |
 
 ### 4.1 Wide layout
@@ -144,7 +143,7 @@ A researcher records the bodies people belonged to on an Evidence graph. A 1901 
 | `og-3` | OG-3 | A crop of `og-2a`: the palette with its four tools, Organization armed (hint showing); beside it the create sheet for a new organization |
 | `og-4` | OG-4, OG-5, OG-6 | **Bridge cards.** One section: a cited Membership card for each wording in OG-6 (Member, Sergeant, no role), an uncited Membership card, a cited and an uncited Organization participation card. Beside each, its edit sheet title |
 | `og-5` | OG-7 | A crop of `og-2a` with the refusal toast after Connect from Smith household to 12 Mill Lane |
-| `og-6` | OG-1, OG-9 | **Organization card states.** Cited, uncited, selected, promoted (footer band, ref `ORG-7Q2W`), light and dark, as one row per appearance |
+| `og-6` | OG-1 | **Organization card states.** Cited, uncited and selected, light and dark, as one row per appearance |
 
 ---
 
@@ -152,15 +151,15 @@ A researcher records the bodies people belonged to on an Evidence graph. A 1901 
 
 | Building block | Layer | Status | Home | Notes |
 | --- | --- | --- | --- | --- |
-| Subject card | Snowflake | Ship | `macos/App/Features/EvidenceGraph/EvidenceCardView.swift` | The organization card is this card in organization's set; no new layout |
-| Bridge card | Snowflake | Ship | `EvidenceCardView.swift` (bridge arm), `EvidenceBridgeCard.swift` | Neutral, as every bridge card |
+| Subject card | Snowflake | Ship | `macos/App/Features/EvidenceGraph/EvidenceCardView.swift` | The organization card is this card in organization's set; its chip is the kit Chip; no new layout |
+| Bridge card | Snowflake | Ship | `EvidenceCardView.swift` (bridge arm), `EvidenceBridgeCard.swift` | Neutral, as every bridge card; date rows are its existing property rows |
 | Kind color set | Component | Extend | `macos/App/DesignSystem/Tokens/PVColor.swift` `PVKindColorSet` | Gains organization, reading S17-03's plum tokens |
 | Mark | Recipe | Extend | `macos/App/DesignSystem/Recipes/Marks/PVMark.swift` `PVMarkKey`; `Resources/Assets.xcassets/Marks` | Three new `subject_*` marks; no new mark family |
 | Edges and rubber band | Snowflake | Ship | `EvidenceGraphEdgeLayer.swift` | Endpoint ink to neutral, unchanged |
-| Palette tool | Snowflake | Ship | `EvidenceGraphPalette.swift` | One more tool from the kind list |
-| Create and edit sheet | Snowflake | Ship | `EvidenceGraphView.swift` | Kind chip and title from the kind's copy |
-| Connect sentence | Snowflake | Extend | `macos/App/Features/Catalog/Connect/ConnectionSentenceRegistry.swift` | Two kind entries and one Member sentence |
+| Create and edit sheet | Component | Ship | FormDialog in `EvidenceGraphView.swift` | A kind's chip and title come from its kind copy; a bridge's edit title from its bridge descriptor (S17-18) |
+| Connect sentence | Snowflake | Extend | `macos/App/Features/Catalog/Connect/ConnectionSentenceRegistry.swift`, the S17-18 bridge descriptor | Two bridge entries and one Member sentence |
 | Refusal | Component | Ship | Toast | New body copy only |
+| Palette tool | Snowflake | Ship | `EvidenceGraphPalette.swift` (IconButton per kind) | One more tool, from the kind list |
 
 **Non-goals.** No new kit component. No household-specific chrome. No colored bridge card. No type in the card header. No new edge rule.
 
