@@ -147,6 +147,20 @@ struct BridgeKindDescriptorTests {
         let fromOrganization = wording.listedLine(membershipEnds, context, false)
         #expect(fromOrganization.label == L10n.string(Text.belongs) && fromOrganization.value == "Ellen Smith")
 
+        // A membership role term reads against the Property the rule supplies.
+        let roleProperty = CatalogProperty(
+            id: "p-membership-role", key: SeededPropertyKey.membershipRole, origin: CatalogOrigin.provenencia,
+            label: "membership role", description: "", valueType: "term"
+        )
+        let member = CatalogPropertyTerm(
+            id: "term-member", propertyID: roleProperty.id, key: SeededMembershipRoleTerm.member,
+            origin: CatalogOrigin.provenencia, label: "Member", description: ""
+        )
+        let roleContext = BridgeTermContext(term: member, property: roleProperty, vocabulary: vocabulary)
+        #expect(wording.listedLine(membershipEnds, roleContext, true).label == Text.roleIn("Member"))
+        #expect(wording.listedLine(membershipEnds, roleContext, false).label == "Member")
+        #expect(wording.readingSentence(membershipEnds, roleContext) == "Ellen Smith was a member of Smith household")
+
         // An organization participation picked event first: the saved order is organization, event.
         let participation = try ready(CitationComposerAuthoring.resolvePair(
             endA: event.id, endB: household.id, termID: "", vocabulary: vocabulary
