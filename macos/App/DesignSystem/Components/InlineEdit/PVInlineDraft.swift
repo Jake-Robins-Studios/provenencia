@@ -12,6 +12,11 @@ import SwiftUI
 @MainActor
 @Observable
 final class PVInlineDraft<Value: Equatable> {
+    /// How a save ended when it kept the draft open: the message it showed, if any.
+    struct SaveFailure: Equatable {
+        let message: String?
+    }
+
     /// The text being typed; nil while closed.
     private(set) var value: Value?
     /// What Begin opened on. Written only by `begin` and `close`, so typing never touches it: a row
@@ -20,9 +25,6 @@ final class PVInlineDraft<Value: Equatable> {
     private(set) var isSaving = false
     /// How the last save ended when it kept the draft open: set by every `.kept`, an empty note
     /// included; cleared by typing, Begin, close and the next save.
-    struct SaveFailure: Equatable {
-        let message: String?
-    }
     private(set) var saveFailure: SaveFailure?
     /// What the last save said went wrong; cleared by typing, Begin and close.
     var error: String? {
