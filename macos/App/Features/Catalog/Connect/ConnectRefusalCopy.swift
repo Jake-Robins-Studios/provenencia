@@ -5,25 +5,24 @@ import Foundation
 /// The Citation composer reads it; the graph's refusal toast moves onto it with S17-04.
 enum ConnectRefusalCopy {
     struct Row: Sendable {
-        /// The kinds of the refused pair (one kind for a pair of the same).
-        let kinds: Set<EvidencePrimaryKind>
         /// The kind each label of `body` belongs to, in order.
         let order: [EvidencePrimaryKind]
         let title: LocalizedStringResource
         /// The body from the two subjects' labels, in `order`.
         let body: @Sendable ((String, String)) -> String
+
+        /// The kinds of the refused pair (one kind for a pair of the same).
+        var kinds: Set<EvidencePrimaryKind> { Set(order) }
     }
 
     static let rows: [Row] = [
         Row(
-            kinds: [.person, .place],
             order: [.person, .place],
             title: L10n.CitationComposer.personPlaceTitle,
             body: { L10n.CitationComposer.personPlaceBody(person: $0.0, place: $0.1) }
         ),
         // Two events: the body names neither.
         Row(
-            kinds: [.event],
             order: [.event, .event],
             title: L10n.CitationComposer.twoEventsTitle,
             body: { _ in L10n.string(L10n.CitationComposer.twoEventsBody) }
