@@ -1,6 +1,6 @@
 # S18-05 — Sheets and the Metadata fields page join the list
 
-**Status:** Planned
+**Status:** Landed in [#1101](https://github.com/Jake-Robins-Studios/provenencia/pull/1101) (2026-12-02)
 **Spike / slice:** Spike 18 · Batch 1 — Unsaved work
 **Map row:** [`../deployment-plan.md`](../deployment-plan.md#pr-map)
 **Brief:** — (no chrome change: a sheet shows the "Discard changes?" question it already draws, the Metadata page the window's existing confirm; a leave with a sheet up no longer beeps, which draws nothing)
@@ -14,6 +14,7 @@
 **Context:** [unsaved-work.md §1–3](../unsaved-work.md#1-one-list-of-unsaved-work-for-the-window); working rules (Batch 1): "An entry is asked by the check, or asks itself", "A leave that is not a navigation is refused while a sheet is open" (bent here, D-4), "An inline draft outlives a reload", "Saving is reported where the state already is", "The composer and the metadata board are bridged, not changed"; spike-wide "The Citation composer is frozen"; audit L32; the Landed notes of [S18-01](S18-01-unsaved-work-list.md) to [S18-04](S18-04-saves-hold-a-leave.md); S18-01 [ship log](S18-01-unsaved-work-list.ship.md) CON-3
 **Planned:** 2026-12-02 against `main` @ `4e0dc63`
 **Review:** [`S18-05-sheets-join-the-list.review.md`](S18-05-sheets-join-the-list.review.md) — Fits with changes, Ready with changes; 2 rounds
+**Landed:** `leaveCheckHoldsAndResumes`, `goAfterSaveOnlyFromThePage` and `leaveCheckCancelKeepsPlace` (`WorkspaceNavigationTests`) answered a raw self-asking entry through `resumeHeldNavigation()` / `cancelHeldNavigation()`; with D-5 only the composer's bridge sets that reply, so they answer through the reply the entry was handed (the plan named only `installAsksTheGuardAboutALeave`). `MetadataModel.isDirty` stays as a read of `draft.isDirty`. `aMoveReturnsItsTargetAndKeepsVisibleKeys` no longer asserts the origin's page is stale: with its keys kept visible it revalidates.
 
 ### Implementer — read this first
 
