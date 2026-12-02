@@ -697,11 +697,12 @@ final class EvidenceGraphModel {
             in: connectRules
         )
         if rule.refuse || rule.bridgeTypeKey.isEmpty {
-            session.toasts.add(
-                tone: .danger,
-                title: L10n.string(L10n.EvidenceGraph.connectInvalidPairTitle),
-                message: L10n.string(L10n.EvidenceGraph.connectInvalidPairBody)
+            let refusal = ConnectRefusalCopy.copy(
+                fromTypeKey: origin.kind.rawValue, fromLabel: origin.subject.label,
+                toTypeKey: targetKind.rawValue, toLabel: targetLabel,
+                fallbackMessage: L10n.EvidenceGraph.connectRefusedPairBody
             )
+            session.toasts.add(tone: .danger, title: refusal.title, message: refusal.message)
             return
         }
 

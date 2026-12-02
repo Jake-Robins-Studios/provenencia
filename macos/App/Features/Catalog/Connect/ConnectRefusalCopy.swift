@@ -2,7 +2,7 @@ import Foundation
 
 /// The copy for a pair of Subject kinds the engine refuses to connect (`CatalogConnectRule.refuse`):
 /// one row per refused pair, keyed by the kinds. A pair with no row reads the generic refusal.
-/// The Citation composer reads it; the graph's refusal toast moves onto it with S17-04.
+/// The Citation composer and the graph's refusal toast read it.
 enum ConnectRefusalCopy {
     struct Row: Sendable {
         /// The kind each label of `body` belongs to, in order.
@@ -21,6 +21,11 @@ enum ConnectRefusalCopy {
             title: L10n.CitationComposer.personPlaceTitle,
             body: { L10n.CitationComposer.personPlaceBody(person: $0.0, place: $0.1) }
         ),
+        Row(
+            order: [.organization, .place],
+            title: L10n.CitationComposer.organizationPlaceTitle,
+            body: { L10n.CitationComposer.organizationPlaceBody(organization: $0.0, place: $0.1) }
+        ),
         // Two events: the body names neither.
         Row(
             order: [.event, .event],
@@ -30,11 +35,13 @@ enum ConnectRefusalCopy {
     ]
 
     /// The refusal's title and body for a refused pair, from either end's type key and label.
+    /// A pair with no row reads the generic title and `fallbackMessage`.
     static func copy(
         fromTypeKey: String,
         fromLabel: String,
         toTypeKey: String,
-        toLabel: String
+        toLabel: String,
+        fallbackMessage: LocalizedStringResource = L10n.CitationComposer.refusedPairBody
     ) -> (title: String, message: String) {
         if let from = EvidencePrimaryKind(rawValue: fromTypeKey),
            let to = EvidencePrimaryKind(rawValue: toTypeKey),
@@ -45,7 +52,7 @@ enum ConnectRefusalCopy {
         }
         return (
             L10n.string(L10n.CitationComposer.refusedPairTitle),
-            L10n.string(L10n.CitationComposer.refusedPairBody)
+            L10n.string(fallbackMessage)
         )
     }
 }

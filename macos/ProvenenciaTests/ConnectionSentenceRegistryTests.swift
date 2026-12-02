@@ -186,6 +186,49 @@ struct ConnectionSentenceRegistryTests {
         )
     }
 
+    @Test func organizationBridgeWording() {
+        typealias Text = L10n.EvidenceGraph
+        // AC-1.3: a Member reads its own sentence and phrase.
+        #expect(
+            ConnectionSentenceRegistry.sentence(
+                kind: .organizationMembership, endpointA: "Ellen Smith", endpointB: "Smith household",
+                term: "Member", termKey: SeededMembershipRoleTerm.member
+            ) == "Ellen Smith was a member of Smith household"
+        )
+        #expect(
+            ConnectionSentenceRegistry.phrase(
+                kind: .organizationMembership, term: "Member", termKey: SeededMembershipRoleTerm.member
+            ) == "Member of"
+        )
+        // AC-1.4: a researcher-added role reads the kind's sentence, lowercased; an uncited card reads "Belonged to".
+        #expect(
+            ConnectionSentenceRegistry.sentence(
+                kind: .organizationMembership, endpointA: "John Smith", endpointB: "Royal Air Force",
+                term: "Sergeant", termKey: "sergeant"
+            ) == "John Smith belonged to Royal Air Force as sergeant"
+        )
+        #expect(
+            ConnectionSentenceRegistry.sentence(
+                kind: .organizationMembership, endpointA: "John Smith", endpointB: "Royal Air Force", term: nil
+            ) == Text.bridgeSummaryOrganizationMembershipFallback(person: "John Smith", organization: "Royal Air Force")
+        )
+        #expect(
+            ConnectionSentenceRegistry.phrase(kind: .organizationMembership, term: nil) == "Belonged to"
+        )
+        #expect(
+            ConnectionSentenceRegistry.phrase(kind: .organizationMembership, term: "Sergeant", termKey: "sergeant")
+                == "Belonged as sergeant"
+        )
+        // AC-1.5: an organization participation reads A then B.
+        #expect(
+            ConnectionSentenceRegistry.sentence(
+                kind: .organizationParticipation, endpointA: "Smith household",
+                endpointB: "Residence, 1901", term: nil
+            ) == "Smith household took part in Residence, 1901"
+        )
+        #expect(ConnectionSentenceRegistry.phrase(kind: .organizationParticipation, term: nil) == "Took part in")
+    }
+
     @Test func rowsAreUnique() {
         var seen = Set<String>()
         for row in ConnectionSentenceRegistry.sentences {

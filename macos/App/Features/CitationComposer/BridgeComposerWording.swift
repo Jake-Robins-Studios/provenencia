@@ -217,4 +217,63 @@ extension BridgeComposerWording {
             )
         }
     )
+
+    static let organizationMembership = BridgeComposerWording(
+        endTitles: { _, _ in
+            (L10n.string(Text.memberEnd), L10n.string(Text.organizationEnd), false)
+        },
+        pieces: { ends in
+            [
+                .word(text: ends.a.label, strong: true, slot: 0),
+                .word(text: L10n.string(Text.bridgeBelongedTo), strong: false, slot: 0),
+                .word(text: ends.b.label, strong: true, slot: 0),
+                .word(text: L10n.string(Text.bridgeAs), strong: false, slot: 0),
+                .term,
+            ]
+        },
+        listedLine: { ends, context, viewingA in
+            let roleName = context.term.map {
+                PropertyTermDisplay.name(term: $0, propertyKey: SeededPropertyKey.membershipRole)
+            }
+            if viewingA {
+                let label = roleName.map { Text.roleIn($0) } ?? L10n.string(Text.belongs)
+                return (label, ends.b.label)
+            }
+            return (roleName ?? L10n.string(Text.belongs), ends.a.label)
+        },
+        readingSentence: { ends, context in
+            guard let term = context.term else { return nil }
+            return ConnectionSentenceRegistry.sentence(
+                kind: .organizationMembership,
+                endpointA: ends.a.label,
+                endpointB: ends.b.label,
+                term: PropertyTermDisplay.name(term: term, propertyKey: SeededPropertyKey.membershipRole),
+                termKey: term.productKey
+            )
+        }
+    )
+
+    static let organizationParticipation = BridgeComposerWording(
+        endTitles: { _, _ in
+            (L10n.string(Text.organizationEnd), L10n.string(Text.eventEnd), false)
+        },
+        pieces: { ends in
+            [
+                .word(text: ends.a.label, strong: true, slot: 0),
+                .word(text: L10n.string(Text.bridgeTookPartIn), strong: false, slot: 0),
+                .word(text: Text.bridgeTheEvent(ends.b.label), strong: true, slot: 0),
+            ]
+        },
+        listedLine: { ends, _, viewingA in
+            (L10n.string(Text.takesPart), (viewingA ? ends.b : ends.a).label)
+        },
+        readingSentence: { ends, _ in
+            ConnectionSentenceRegistry.sentence(
+                kind: .organizationParticipation,
+                endpointA: ends.a.label,
+                endpointB: ends.b.label,
+                term: nil
+            )
+        }
+    )
 }

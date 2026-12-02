@@ -67,6 +67,15 @@ struct EvidenceGraphModelTests {
                 refPrefix: "PLC",
                 candidateRefPrefix: "CPL"
             ),
+            CatalogSubjectType(
+                id: "type-organization",
+                key: "organization",
+                origin: "provenencia",
+                label: "Organization",
+                description: "",
+                refPrefix: "ORG",
+                candidateRefPrefix: "COR"
+            ),
         ]
         store.propertiesByProject[projectDir] = [
             CatalogProperty(
@@ -253,7 +262,7 @@ struct EvidenceGraphModelTests {
         await model.prepare()
         #expect(model.typeIDByKind["person"] == personTypeID)
         #expect(model.typeLabelByKind["person"] == "Person")
-        #expect(model.paletteKinds == [.person, .event, .place])
+        #expect(model.paletteKinds == [.person, .event, .place, .organization])
     }
 
     @Test func paletteKindsFollowTheEngine() async {
@@ -262,17 +271,18 @@ struct EvidenceGraphModelTests {
             "place": catalogSubjectTypePresentation("place", role: "root", sort: 0),
             "person": catalogSubjectTypePresentation("person", role: "root", sort: 1),
             "event": catalogSubjectTypePresentation("event", role: "root", sort: 2),
+            "organization": catalogSubjectTypePresentation("organization", role: "root", sort: 3),
         ]
         let model = makeModel(store: store)
-        #expect(model.paletteKinds == [.person, .event, .place])
+        #expect(model.paletteKinds == [.person, .event, .place, .organization])
         await model.prepare()
-        #expect(model.paletteKinds == [.place, .person, .event])
+        #expect(model.paletteKinds == [.place, .person, .event, .organization])
 
         let empty = makeModel(store: store)
         empty.session.setQueryValue(
             CatalogQueryKey.propertiesWorkspace(project: empty.session.projectKey), value: PropertiesSnapshot.empty
         )
-        #expect(empty.paletteKinds == [.person, .event, .place])
+        #expect(empty.paletteKinds == [.person, .event, .place, .organization])
     }
 
     @Test func confirmCreateWritesSubjectAndPositionThenDisarms() async throws {
@@ -817,7 +827,63 @@ struct EvidenceGraphModelTests {
         #expect(model.armedConnect == true)
         #expect(model.connectOriginID == "p1")
         #expect(model.session.toasts.cards.first?.tone == .danger)
-        #expect(L10n.string(L10n.EvidenceGraph.connectInvalidPairBody).contains("Person and place"))
+        let refusal = model.session.toasts.cards.first
+        #expect(refusal?.title == L10n.string(L10n.CitationComposer.personPlaceTitle))
+        #expect(refusal?.message == L10n.CitationComposer.personPlaceBody(person: "Alice", place: "Town"))
+    }
+
+    /// The graph's refusal toast reads the pair's copy, with the two cards' labels.
+    @Test func refusedConnectReadsThePairsCopy() async {
+        let store = makeStore()
+        let model = makeModel(store: store)
+        await model.prepare()
+        func card(_ id: String, _ prefix: String, _ typeID: String, _ label: String) -> CatalogSubject {
+            CatalogSubject(id: id, ref: "\(prefix)-\(id)", sourceID: sourceID, subjectTypeID: typeID, label: label, description: "")
+        }
+        let subjects = [
+            card("o1", "COR", "type-organization", "Smith household"),
+            card("o2", "COR", "type-organization", "Royal Air Force"),
+            card("pl1", "CPL", "type-place", "12 Mill Lane, Leeds"),
+            card("p1", "CPR", personTypeID, "John Smith"),
+        ]
+        store.subjectsByGraph[graphID] = subjects
+        let key = CatalogQueryKey.evidenceGraph(project: model.session.projectKey, graphId: graphID)
+        model.session.setQueryValue(
+            key,
+            value: graphRows(
+                graphId: graphID,
+                subjects: subjects,
+                positions: subjects.enumerated().map {
+                    CatalogSubjectPosition(subjectID: $0.element.id, gridX: Int64($0.offset * 2), gridY: 0)
+                }
+            )
+        )
+        func refusal(_ origin: (String, EvidencePrimaryKind, String), _ target: (String, EvidencePrimaryKind, String)) async
+            -> (title: String?, message: String?)? {
+            model.toggleConnect()
+            await model.handleConnectPick(subjectID: origin.0, kind: origin.1, label: origin.2)
+            await model.handleConnectPick(subjectID: target.0, kind: target.1, label: target.2)
+            let card = model.session.toasts.cards.first
+            if let entry = model.session.toasts.entries.first { model.session.toasts.dismiss(entry.id) }
+            model.toggleConnect()
+            return card.map { ($0.title, $0.message) }
+        }
+        let household = ("o1", EvidencePrimaryKind.organization, "Smith household")
+        let place = ("pl1", EvidencePrimaryKind.place, "12 Mill Lane, Leeds")
+
+        let organizationPlace = await refusal(household, place)
+        #expect(organizationPlace?.title == L10n.string(L10n.CitationComposer.organizationPlaceTitle))
+        #expect(organizationPlace?.message == "Bridge Smith household to an event held at 12 Mill Lane, Leeds.")
+        let reversed = await refusal(place, household)
+        #expect(reversed?.message == organizationPlace?.message)
+
+        let personPlace = await refusal(("p1", .person, "John Smith"), place)
+        #expect(personPlace?.title == L10n.string(L10n.CitationComposer.personPlaceTitle))
+        #expect(personPlace?.message == L10n.CitationComposer.personPlaceBody(person: "John Smith", place: "12 Mill Lane, Leeds"))
+
+        let twoOrganizations = await refusal(household, ("o2", .organization, "Royal Air Force"))
+        #expect(twoOrganizations?.title == "No bridge joins this pair")
+        #expect(twoOrganizations?.message == "Pick a different second subject, or press esc to cancel.")
     }
 
     @Test func invalidConnectPairToastsAndKeepsOrigin() async {

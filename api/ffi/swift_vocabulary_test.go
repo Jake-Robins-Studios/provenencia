@@ -738,6 +738,7 @@ func TestSwiftVocabularyMatchesGo(t *testing.T) {
 		{"SeededEventTypeTerm", "event_type"},
 		{"SeededRelationshipTypeTerm", "relationship_type"},
 		{"SeededPlaceRelationshipTypeTerm", "place_relationship_type"},
+		{"SeededMembershipRoleTerm", "membership_role"},
 	}
 	t.Run("seeded term keys are seeded", func(t *testing.T) {
 		c := installedCatalog(t)

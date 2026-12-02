@@ -273,6 +273,8 @@ struct EvidenceBridgeEdgeSummaryTests {
             .participation: SeededPropertyKey.role,
             .location: nil,
             .placeRelationship: SeededPropertyKey.placeRelationshipType,
+            .organizationMembership: SeededPropertyKey.membershipRole,
+            .organizationParticipation: nil,
         ]
         for kind in EvidenceBridgeKind.allCases {
             let rule = CatalogConnectRule.bridge(kind.rawValue, in: CatalogConnectRule.productMatrix)

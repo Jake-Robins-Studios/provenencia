@@ -227,6 +227,20 @@ enum L10n {
             composerTermPlaceholder: CitationComposer.termPlaceholderRelation
         )
 
+        static let organizationMembership = BridgeKindCopy(
+            editTitle: EvidenceGraph.editOrganizationMembershipTitle,
+            composerKind: CitationComposer.bridgeKindOrganizationMembership,
+            composerPairHint: CitationComposer.pairPersonOrganization,
+            composerTermPlaceholder: CitationComposer.termPlaceholderRole
+        )
+
+        static let organizationParticipation = BridgeKindCopy(
+            editTitle: EvidenceGraph.editOrganizationParticipationTitle,
+            composerKind: CitationComposer.bridgeKindOrganizationParticipation,
+            composerPairHint: CitationComposer.pairOrganizationEvent,
+            composerTermPlaceholder: CitationComposer.termPlaceholderRelationship
+        )
+
         /// A bridge type with no `EvidenceBridgeKind` (a plugin's). Its edit title is never shown:
         /// the edit sheet opens only on an `EvidenceBridgeKind`.
         static let generic = BridgeKindCopy(
@@ -1791,6 +1805,17 @@ enum L10n {
             comment: "Edit-subject dialog title for a place_relationship bridge"
         )
 
+        static let editOrganizationMembershipTitle = LocalizedStringResource(
+            "evidenceGraph.edit.organizationMembershipTitle",
+            defaultValue: "Edit membership",
+            comment: "Edit-subject dialog title for an organization_membership bridge"
+        )
+        static let editOrganizationParticipationTitle = LocalizedStringResource(
+            "evidenceGraph.edit.organizationParticipationTitle",
+            defaultValue: "Edit organization participation",
+            comment: "Edit-subject dialog title for an organization_participation bridge"
+        )
+
         static let editConfirm = LocalizedStringResource(
             "evidenceGraph.edit.confirm",
             defaultValue: "Save",
@@ -2209,6 +2234,54 @@ enum L10n {
             comment: "Participation edge summary when role and endpoint labels are missing"
         )
 
+        /// Membership with role: "{person} belonged to {organization} as {role}".
+        static func bridgeSummaryOrganizationMembership(person: String, role: String, organization: String) -> String {
+            return L10n.format(LocalizedStringResource(
+                "evidenceGraph.bridge.summary.organizationMembership",
+                defaultValue: "%1$@ belonged to %3$@ as %2$@",
+                comment: "Membership edge summary; arguments are person, role, organization"
+            ), person, role, organization)
+        }
+
+        /// Membership without role: "{person} belonged to {organization}".
+        static func bridgeSummaryOrganizationMembershipFallback(person: String, organization: String) -> String {
+            return L10n.format(LocalizedStringResource(
+                "evidenceGraph.bridge.summary.organizationMembershipFallback",
+                defaultValue: "%1$@ belonged to %2$@",
+                comment: "Membership edge summary without role; arguments are person then organization"
+            ), person, organization)
+        }
+
+        /// Membership mid-phrase when only the role term is known.
+        static func bridgeSummaryOrganizationMembershipRoleOnly(role: String) -> String {
+            return L10n.format(LocalizedStringResource(
+                "evidenceGraph.bridge.summary.organizationMembershipRoleOnly",
+                defaultValue: "Belonged as %@",
+                comment: "Membership edge summary when endpoint labels are missing; argument is role"
+            ), role)
+        }
+
+        static let bridgeSummaryOrganizationMembershipBare = LocalizedStringResource(
+            "evidenceGraph.bridge.summary.organizationMembershipBare",
+            defaultValue: "Belonged to",
+            comment: "Membership edge summary when role and endpoint labels are missing"
+        )
+
+        /// Organization participation: "{organization} took part in {event}".
+        static func bridgeSummaryOrganizationParticipation(organization: String, event: String) -> String {
+            return L10n.format(LocalizedStringResource(
+                "evidenceGraph.bridge.summary.organizationParticipation",
+                defaultValue: "%1$@ took part in %2$@",
+                comment: "Organization participation edge summary; arguments are organization then event"
+            ), organization, event)
+        }
+
+        static let bridgeSummaryOrganizationParticipationBare = LocalizedStringResource(
+            "evidenceGraph.bridge.summary.organizationParticipationBare",
+            defaultValue: "Took part in",
+            comment: "Organization participation edge summary when endpoint labels are missing"
+        )
+
         /// "%1$@ was born" for a subject's birth; the argument is the person.
         static func bridgeSentenceBirthSubject(person: String) -> String {
             return L10n.format(LocalizedStringResource(
@@ -2299,16 +2372,25 @@ enum L10n {
             ), a, b)
         }
 
+        /// "%1$@ was a member of %2$@"; arguments are the person, then the organization.
+        static func bridgeSentenceOrganizationMembershipMember(person: String, organization: String) -> String {
+            return L10n.format(LocalizedStringResource(
+                "evidenceGraph.bridge.sentence.organizationMembershipMember",
+                defaultValue: "%1$@ was a member of %2$@",
+                comment: "Connection sentence for a person who was a member of an organization; arguments are the person, then the organization"
+            ), person, organization)
+        }
+
+        static let bridgeSentenceOrganizationMembershipMemberPhrase = LocalizedStringResource(
+            "evidenceGraph.bridge.sentence.organizationMembershipMemberPhrase",
+            defaultValue: "Member of",
+            comment: "Card phrase of a membership whose role is Member"
+        )
+
         static let linksRotor = LocalizedStringResource(
             "evidenceGraph.rotor.links",
             defaultValue: "Links",
             comment: "VoiceOver rotor name for jumping between Evidence graph bridge cards"
-        )
-
-        static let connectInvalidPairTitle = LocalizedStringResource(
-            "evidenceGraph.connect.invalidPairTitle",
-            defaultValue: "Can't connect those",
-            comment: "Toast title when Connect picks an unsupported primary pair"
         )
 
         static let connectRulesUnavailableTitle = LocalizedStringResource(
@@ -2317,10 +2399,10 @@ enum L10n {
             comment: "Toast title when the connect-rules catalog read fails"
         )
 
-        static let connectInvalidPairBody = LocalizedStringResource(
-            "evidenceGraph.connect.invalidPairBody",
-            defaultValue: "Try person↔event, event↔place, or two people. Person and place cannot be linked directly.",
-            comment: "Toast body explaining which primary pairs Connect accepts; person↔place is refused"
+        static let connectRefusedPairBody = LocalizedStringResource(
+            "evidenceGraph.connectRefusedPairBody",
+            defaultValue: "Pick a different second subject, or press esc to cancel.",
+            comment: "Toast body when Connect picks a pair the engine refuses and no pair copy names it"
         )
 
         /// Endpoint noun fallback: "{type} {ref}".
@@ -2556,6 +2638,7 @@ enum L10n {
             case (SeededPropertyKey.relationshipType, SeededRelationshipTypeTerm.ward): return relationshipWard
             case (SeededPropertyKey.placeRelationshipType, SeededPlaceRelationshipTypeTerm.partOf): return placeRelationshipPartOf
             case (SeededPropertyKey.placeRelationshipType, SeededPlaceRelationshipTypeTerm.succeededBy): return placeRelationshipSucceededBy
+            case (SeededPropertyKey.membershipRole, SeededMembershipRoleTerm.member): return membershipRoleMember
             case (SeededPropertyKey.gender, SeededGenderTerm.man): return genderMan
             case (SeededPropertyKey.gender, SeededGenderTerm.woman): return genderWoman
             case (SeededPropertyKey.gender, SeededGenderTerm.nonBinary): return genderNonBinary
@@ -2717,6 +2800,11 @@ enum L10n {
             "propertyTerm.place_relationship_type.part_of",
             defaultValue: "Part of",
             comment: "Product place_relationship_type term: part_of"
+        )
+        static let membershipRoleMember = LocalizedStringResource(
+            "propertyTerm.membership_role.member",
+            defaultValue: "Member",
+            comment: "Product membership_role term: member"
         )
         static let placeRelationshipSucceededBy = LocalizedStringResource(
             "propertyTerm.place_relationship_type.succeeded_by",
@@ -4617,6 +4705,20 @@ enum L10n {
             comment: "Callout body when the product matrix refuses the pair"
         )
 
+        static let organizationPlaceTitle = LocalizedStringResource(
+            "citationComposer.organizationPlaceTitle",
+            defaultValue: "An organization and a place have no bridge",
+            comment: "Callout title for an organization and place pair"
+        )
+
+        static func organizationPlaceBody(organization: String, place: String) -> String {
+            L10n.format(LocalizedStringResource(
+                "citationComposer.organizationPlaceBody",
+                defaultValue: "Bridge %1$@ to an event held at %2$@.",
+                comment: "Callout body for an organization and a place; arguments are the organization and the place"
+            ), organization, place)
+        }
+
         static let personPlaceTitle = LocalizedStringResource(
             "citationComposer.personPlaceTitle",
             defaultValue: "A person and a place have no bridge",
@@ -4663,6 +4765,18 @@ enum L10n {
             "citationComposer.participantEnd",
             defaultValue: "Participant",
             comment: "Label for the person end of a participation"
+        )
+
+        static let memberEnd = LocalizedStringResource(
+            "citationComposer.memberEnd",
+            defaultValue: "Member",
+            comment: "Label for the person end of a membership"
+        )
+
+        static let organizationEnd = LocalizedStringResource(
+            "citationComposer.organizationEnd",
+            defaultValue: "Organization",
+            comment: "Label for the organization end of a bridge"
         )
 
         static let eventEnd = LocalizedStringResource(
@@ -5159,6 +5273,12 @@ enum L10n {
             comment: "Words between the person and the event in a participation sentence"
         )
 
+        static let bridgeBelongedTo = LocalizedStringResource(
+            "citationComposer.bridgeBelongedTo",
+            defaultValue: "belonged to",
+            comment: "Words between the person and the organization in a membership sentence"
+        )
+
         static let bridgeAs = LocalizedStringResource(
             "citationComposer.bridgeAs",
             defaultValue: "as",
@@ -5263,6 +5383,18 @@ enum L10n {
             comment: "Kind label between a person and an event"
         )
 
+        static let bridgeKindOrganizationMembership = LocalizedStringResource(
+            "citationComposer.bridgeKindOrganizationMembership",
+            defaultValue: "Membership",
+            comment: "Kind label between a person and an organization"
+        )
+
+        static let bridgeKindOrganizationParticipation = LocalizedStringResource(
+            "citationComposer.bridgeKindOrganizationParticipation",
+            defaultValue: "Organization participation",
+            comment: "Kind label between an organization and an event"
+        )
+
         static let bridgeKindLocation = LocalizedStringResource(
             "citationComposer.bridgeKindLocation",
             defaultValue: "Location",
@@ -5291,6 +5423,18 @@ enum L10n {
             "citationComposer.pairPersonEvent",
             defaultValue: "Person and event",
             comment: "Pair hint beside Participation"
+        )
+
+        static let pairPersonOrganization = LocalizedStringResource(
+            "citationComposer.pairPersonOrganization",
+            defaultValue: "Person and organization",
+            comment: "Pair hint beside Membership"
+        )
+
+        static let pairOrganizationEvent = LocalizedStringResource(
+            "citationComposer.pairOrganizationEvent",
+            defaultValue: "Organization and event · nothing further to pick",
+            comment: "Pair hint beside Organization participation"
         )
 
         static let pairEventPlace = LocalizedStringResource(
@@ -5371,6 +5515,12 @@ enum L10n {
             "citationComposer.succeededWord",
             defaultValue: "Succeeded",
             comment: "Place-relationship line label on the later place, read from its side of succeeded by. Matches conclusions.place.succeeded"
+        )
+
+        static let belongs = LocalizedStringResource(
+            "citationComposer.belongs",
+            defaultValue: "Belongs",
+            comment: "Membership line label before a role is chosen"
         )
 
         static let takesPart = LocalizedStringResource(
