@@ -315,10 +315,10 @@ final class SourcePageModel {
                     title: L10n.string(L10n.Sources.toastArtifactDeletedTitle),
                     message: L10n.Sources.toastArtifactDeletedBody(ref: target.ref)
                 )
-                // The effects report `source_holdings` for the Source: the page's
-                // workspace reloads once (the row leaves, the cover and `hasArtifact`
-                // follow) and its Sources list row is re-read by id.
-                context.session.apply(effects)
+                // The row leaves at once; the effects report `source_holdings` for the
+                // Source, so the page reloads once (the cover and `hasArtifact` follow) and
+                // its Sources list row is re-read by id.
+                context.applyWrite([.deletedArtifact(id: target.id)], effects: effects)
             case "evidence_graph":
                 // The effects refresh the graph list; a graph changes no
                 // workspace field and no cover.

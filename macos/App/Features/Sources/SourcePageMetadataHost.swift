@@ -52,7 +52,7 @@ final class SourcePageMetadataHost: MetadataBoardHost {
     }
 
     func didWrite(_ effects: CatalogWriteEffects) {
-        context.applySavedMetadata(entries, owner: owner, effects: effects)
+        context.applyWrite([.metadataRows(owner: owner, entries: entries)], effects: effects)
     }
     func clearFailure() { context.clearPageError() }
     func failureMessage(for error: Error) -> String? { context.fail(error) }

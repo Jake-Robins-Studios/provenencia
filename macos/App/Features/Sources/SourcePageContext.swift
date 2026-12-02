@@ -147,16 +147,6 @@ final class SourcePageContext {
         workspace?.metadataRows(for: owner) ?? []
     }
 
-    /// Puts a Save's rows for an owner on the page, then applies its effects with the cache
-    /// patch that carries the same rows, so no reload follows for the owner's own rows: the one
-    /// apply every owner's metadata write uses (the Artifact sheet, the graph form, the Source's
-    /// live board). A Source's value write also reports `inherited_values`, which reloads the
-    /// page, since the boards below it show that value and flag a list field it now holds or lacks.
-    func applySavedMetadata(_ rows: [CatalogMetadataEntry], owner: MetadataOwner, effects: CatalogWriteEffects) {
-        workspace?.setMetadataRows(rows, for: owner)
-        session.apply(effects, .wroteMetadataBoard(sourceId: sourceID, owner: owner, entries: rows))
-    }
-
     /// True while any owner's form (Artifact sheet, graph form) is up; the page model supplies it.
     var hasOpenOwnerForm: @MainActor () -> Bool = { false }
 
@@ -203,21 +193,15 @@ final class SourcePageContext {
         session.apply(effects, typeChanged ? .changedSourceType(source) : .updatedSource(source))
     }
 
-    /// Applies a non-identity page write (note, artifact, credibility): the
-    /// write's effects move the cached lists, and this page's workspace follows
-    /// the mutation.
-    func applyWrite(_ effects: CatalogWriteEffects) {
-        session.apply(effects, .mutatedSourceWorkspace(sourceId: sourceID))
-    }
-
-    /// Sets this page's workspace and writes the same value to the cached
-    /// workspace, so a later patch of that cache starts from what the page shows.
-    func setWorkspace(_ ws: CatalogSourceWorkspace) {
-        workspace = ws
-        session.setQueryValue(
-            CatalogQueryKey.sourceWorkspace(project: session.projectKey, sourceId: sourceID),
-            value: ws
-        )
+    /// The one door for every Source page write that returns rows (note, credibility, Artifact, any
+    /// owner's metadata board): the write's effects move the cached lists and reload what they
+    /// name, and the rows go into the cached page in the same call, so nothing is read back for
+    /// them. A Source's value write also reports `inherited_values`, and an Artifact added or
+    /// deleted reports `source_holdings`: the page on screen reloads on each, since the boards below
+    /// it show that value and the cover and `hasArtifact` follow the Artifacts.
+    func applyWrite(_ writes: [CatalogSourcePageWrite], effects: CatalogWriteEffects) {
+        for write in writes { workspace?.write(write) }
+        session.apply(effects, .wroteSourcePage(sourceId: sourceID, writes: writes))
     }
 
     /// Pins a file-bearing Artifact as cover, or reverts to the type icon.

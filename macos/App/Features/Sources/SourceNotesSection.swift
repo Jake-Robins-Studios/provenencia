@@ -82,8 +82,7 @@ final class SourceNotesSection {
                     sourceID: context.sourceID,
                     body: body
                 )
-                context.workspace?.notes.append(note)
-                context.applyWrite(effects)
+                context.applyWrite([.note(note)], effects: effects)
                 return .saved
             } catch {
                 context.showFailure(error)
@@ -130,10 +129,7 @@ final class SourceNotesSection {
                     noteID: value.id,
                     body: trimmed
                 )
-                if let idx = context.workspace?.notes.firstIndex(where: { $0.id == value.id }) {
-                    context.workspace?.notes[idx] = updated
-                }
-                context.applyWrite(effects)
+                context.applyWrite([.note(updated)], effects: effects)
                 return .saved
             } catch {
                 return .kept(error: context.fail(error))
@@ -161,8 +157,7 @@ final class SourceNotesSection {
                 noteID: id
             )
             if edit.opened?.id == id { edit.close() }
-            context.workspace?.notes.removeAll { $0.id == id }
-            context.applyWrite(effects)
+            context.applyWrite([.deletedNote(id: id)], effects: effects)
         } catch {
             context.showFailure(error)
         }

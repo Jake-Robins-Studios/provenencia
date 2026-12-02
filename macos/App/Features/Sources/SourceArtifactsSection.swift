@@ -223,26 +223,19 @@ final class SourceArtifactsSection {
     }
 
     /// Puts a written Artifact on the page, appended when new: the one apply
-    /// path for every Artifact write. The list is patched here (the page and the
-    /// cached workspace; no slot patches the Artifact list). A write that carried
-    /// the Artifact's copy details also puts its rows on the page and in the cache
-    /// (`SourcePageContext.applySavedMetadata`), with no reload.
+    /// path for every Artifact write. A write that carried the Artifact's copy details
+    /// also puts its rows on the page, after the Artifact, in the same apply. No read follows
+    /// for the rows; the effects reload what they name (`source_holdings` for an Artifact
+    /// added or given a file).
     private func show(
         _ art: CatalogArtifact,
         metadata: [CatalogMetadataEntry]? = nil,
         effects: CatalogWriteEffects
     ) {
-        guard var workspace = context.workspace else { return }
-        if let idx = workspace.artifacts.firstIndex(where: { $0.id == art.id }) {
-            workspace.artifacts[idx] = art
-        } else {
-            workspace.artifacts.append(art)
-        }
-        context.setWorkspace(workspace)
+        var writes: [CatalogSourcePageWrite] = [.artifact(art)]
         if let metadata {
-            context.applySavedMetadata(metadata, owner: MetadataOwner(level: .artifact, id: art.id), effects: effects)
-        } else {
-            context.session.apply(effects)
+            writes.append(.metadataRows(owner: MetadataOwner(level: .artifact, id: art.id), entries: metadata))
         }
+        context.applyWrite(writes, effects: effects)
     }
 }
