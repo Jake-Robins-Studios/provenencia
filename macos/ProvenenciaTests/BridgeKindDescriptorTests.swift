@@ -107,6 +107,63 @@ struct BridgeKindDescriptorTests {
         #expect(BridgeEnds(from: other, to: person, rule: relationshipRule).a.id == other.id)
     }
 
+    /// A reversed pick reads and lists the way `main` did: the event first for a location, the
+    /// person first for a participation.
+    @Test func reversedPicksReadAndListLikeMain() throws {
+        typealias Text = L10n.CitationComposer
+        let event = subject("e1", "Birth", "event")
+        let place = subject("pl1", "Leeds", "place")
+        let person = subject("p1", "Ada", "person")
+        let property = CatalogProperty(
+            id: "p-role", key: SeededPropertyKey.role, origin: CatalogOrigin.provenencia, label: "role",
+            description: "", valueType: "term"
+        )
+        let term = CatalogPropertyTerm(
+            id: "term-user-godfather", propertyID: property.id, key: "godfather",
+            origin: CatalogOrigin.user, label: "Godfather", description: ""
+        )
+        var vocabulary = vocabulary([event, place, person])
+        vocabulary.propertiesByID = [property.id: property]
+        vocabulary.termsByPropertyID[property.id] = [term]
+        let context = BridgeTermContext(term: nil, property: nil, vocabulary: vocabulary)
+
+        // Location picked place first.
+        let locationRule = try #require(CatalogConnectRule.bridge("location", in: CatalogConnectRule.productMatrix))
+        let locationEnds = BridgeEnds(from: place, to: event, rule: locationRule)
+        let location = BridgeKindDescriptor.location.composer
+        #expect(location.readingSentence(locationEnds, context) == ConnectionSentenceRegistry.sentence(
+            kind: .location, endpointA: "Birth", endpointB: "Leeds", term: nil
+        ))
+        let atEvent = location.listedLine(locationEnds, context, true)
+        #expect(atEvent.label == L10n.string(Text.atWord) && atEvent.value == "Leeds")
+        let siteOf = location.listedLine(locationEnds, context, false)
+        #expect(siteOf.label == L10n.string(Text.siteOfWord) && siteOf.value == "Birth")
+
+        // Participation picked event first, with a role term.
+        let participationRule = try #require(
+            CatalogConnectRule.bridge("participation", in: CatalogConnectRule.productMatrix)
+        )
+        let roleContext = BridgeTermContext(term: term, property: property, vocabulary: vocabulary)
+        let ends = BridgeEnds(from: event, to: person, rule: participationRule)
+        #expect(ends.a.id == person.id)
+        let reading = BridgeKindDescriptor.participation.composer.readingSentence(ends, roleContext)
+        #expect(reading == ConnectionSentenceRegistry.sentence(
+            kind: .participation, endpointA: "Ada", endpointB: "Birth",
+            term: "Godfather", termKey: nil, eventType: nil
+        ))
+        let row = ConnectionRow(
+            id: UUID(), isPending: false, fromSubjectID: event.id, toSubjectID: person.id, fromLabel: "",
+            toLabel: "", bridgeTypeKey: "participation", bridgeID: "bridge-1", sentence: "",
+            termProperty: property, roleTermID: term.id, termTouched: false, isSaving: false
+        )
+        let groups = CitationComposerAuthoring.groups(observations: [], connections: [row], vocabulary: vocabulary)
+        func line(_ id: String) -> CitationSavedLine? { groups.first { $0.subjectID == id }?.lines.first }
+        #expect(line(person.id)?.label == Text.roleIn("Godfather"))
+        #expect(line(person.id)?.valueText == "Birth")
+        #expect(line(event.id)?.label == "Godfather")
+        #expect(line(event.id)?.valueText == "Ada")
+    }
+
     /// A bridge type with no `EvidenceBridgeKind` reads as a plain pair, in pick order.
     @Test func unknownBridgeReadsGeneric() throws {
         typealias Text = L10n.CitationComposer
@@ -170,5 +227,15 @@ struct BridgeKindDescriptorTests {
         let personPerson = refusal(person.id, other.id)
         #expect(personPerson?.title == L10n.string(Text.refusedPairTitle))
         #expect(personPerson?.message == L10n.string(Text.refusedPairBody))
+
+        // With no rules loaded a pair reads the copy of its own kinds.
+        vocabulary.connectRules = []
+        let unloaded = refusal(person.id, one.id)
+        #expect(unloaded?.title == L10n.string(Text.refusedPairTitle))
+        #expect(unloaded?.message == L10n.string(Text.refusedPairBody))
+        #expect(refusal(person.id, place.id)?.title == L10n.string(Text.personPlaceTitle))
+        #expect(refusal(person.id, place.id)?.message == personPlace?.message)
+        #expect(refusal(one.id, two.id)?.title == L10n.string(Text.twoEventsTitle))
+        #expect(refusal(one.id, two.id)?.message == L10n.string(Text.twoEventsBody))
     }
 }
