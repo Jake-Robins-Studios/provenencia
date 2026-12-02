@@ -2,7 +2,7 @@ import SwiftUI
 
 extension View {
     /// The Add type dialog, presented while `model` is non-nil. A successful create clears `model`
-    /// and opens the new type's page.
+    /// and, once the sheet has gone, opens the new type's page.
     func sourceTypeAddDialog(_ model: Binding<SourceTypeAddModel?>) -> some View {
         modifier(SourceTypeAddDialogModifier(model: model))
     }
@@ -26,10 +26,10 @@ private struct SourceTypeAddDialogModifier: ViewModifier {
             isDirty: model?.isDirty ?? false,
             confirmDisabled: !(model?.canAdd ?? false),
             accessibilityIdentifierPrefix: "sourceTypes.add",
-            onConfirm: { current in
-                guard let created = await current.create() else { return false }
-                navigation.go(to: .sourceTypePage(typeId: created.id, title: created.label))
-                return true
+            onSave: { current in
+                let goAfter = navigation.goAfterSaveFromHere()
+                guard let created = await current.create() else { return nil }
+                return { goAfter(.sourceTypePage(typeId: created.id, title: created.label)) }
             },
             form: { SourceTypeAddForm(model: $0) }
         )

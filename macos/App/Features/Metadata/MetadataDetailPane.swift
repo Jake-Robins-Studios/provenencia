@@ -140,7 +140,7 @@ struct MetadataDetailPane: View {
     /// `panel(isLocked: false)` is only reached in `.adding` / `.editing`; typing writes
     /// `model.form`, which opens the draft on the first change.
     private var form: some View {
-        let typed = $model.form
+        let typed = model.draft.binding(else: model.savedForm)
         return VStack(alignment: .leading, spacing: PVSpacing.space7) {
             PVField(label: L10n.Metadata.formLabel, error: model.draft.error, marker: .required) {
                 PVInput(
@@ -179,11 +179,9 @@ struct MetadataDetailPane: View {
                 identifierPrefix: "metadata",
                 onPrimary: {
                     // Read now: where the researcher is when Save is pressed.
-                    let page = navigation.currentLocation
+                    let goAfter = navigation.goAfterSaveFromHere()
                     Task {
-                        if let location = await model.submit() {
-                            navigation.goAfterSave(from: page, to: location)
-                        }
+                        if let location = await model.submit() { goAfter(location) }
                     }
                 },
                 onSecondary: { secondaryAction() }

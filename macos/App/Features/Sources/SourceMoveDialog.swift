@@ -27,11 +27,9 @@ private struct SourceMoveDialogModifier: ViewModifier {
             accessibilityIdentifierPrefix: "sources.move",
             scrollsBody: true,
             onSave: { current in
-                let page = navigation.currentLocation
+                let goAfter = navigation.goAfterSaveFromHere()
                 guard let target = await current.move() else { return nil }
-                return {
-                    navigation.goAfterSave(from: page, to: SourcesListNavigation.pageLocation(for: target))
-                }
+                return { goAfter(SourcesListNavigation.pageLocation(for: target)) }
             },
             form: { SourceMoveForm(model: $0) }
         )

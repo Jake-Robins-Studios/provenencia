@@ -84,12 +84,18 @@ struct PVFormDialogContent<Form: View>: View {
     let confirmDisabled: Bool
     /// When set, confirm/cancel mint `{prefix}.confirm` / `{prefix}.cancel`.
     let accessibilityIdentifierPrefix: String?
-    let onConfirm: () -> Void
+    let confirm: Confirm
     let onCancel: () -> Void
     @ViewBuilder let form: () -> Form
-    /// When set, Confirm runs the save and hands the step it returns to the sheet, which runs it
-    /// once the sheet has gone; `onConfirm` is not used.
-    private let onSave: (@MainActor () async -> (@MainActor () -> Void)?)?
+
+    /// What Confirm does.
+    enum Confirm {
+        /// Runs the caller's action at once.
+        case action(() -> Void)
+        /// Runs the save and hands the step it returns to the sheet, which runs it once the sheet
+        /// has gone; nil keeps the sheet open (a refusal the form shows).
+        case save(@MainActor () async -> (@MainActor () -> Void)?)
+    }
 
     /// The body scrolls between the fixed title and footer, growing with its content up to
     /// ``PVFormDialogBodyCap``: the parent window's height less a margin and the title and footer.
@@ -117,7 +123,7 @@ struct PVFormDialogContent<Form: View>: View {
         accessibilityIdentifierPrefix: String? = nil,
         scrollsBody: Bool = false,
         scroll: PVFormDialogScroll? = nil,
-        onConfirm: @escaping () -> Void,
+        confirm: Confirm,
         onCancel: @escaping () -> Void,
         @ViewBuilder form: @escaping () -> Form
     ) {
@@ -128,10 +134,28 @@ struct PVFormDialogContent<Form: View>: View {
         self.isRunning = isRunning
         self.confirmDisabled = confirmDisabled
         self.accessibilityIdentifierPrefix = accessibilityIdentifierPrefix
-        self.onConfirm = onConfirm
+        self.confirm = confirm
         self.onCancel = onCancel
         self.form = form
-        self.onSave = nil
+    }
+
+    init(
+        copy: PVFormDialogCopy,
+        width: CGFloat = 480,
+        isRunning: Bool = false,
+        confirmDisabled: Bool = false,
+        accessibilityIdentifierPrefix: String? = nil,
+        scrollsBody: Bool = false,
+        scroll: PVFormDialogScroll? = nil,
+        onConfirm: @escaping () -> Void,
+        onCancel: @escaping () -> Void,
+        @ViewBuilder form: @escaping () -> Form
+    ) {
+        self.init(
+            copy: copy, width: width, isRunning: isRunning, confirmDisabled: confirmDisabled,
+            accessibilityIdentifierPrefix: accessibilityIdentifierPrefix, scrollsBody: scrollsBody,
+            scroll: scroll, confirm: .action(onConfirm), onCancel: onCancel, form: form
+        )
     }
 
     /// A form whose Confirm saves: `onSave` returns the step to run once the sheet has gone, or nil
@@ -148,27 +172,22 @@ struct PVFormDialogContent<Form: View>: View {
         onCancel: @escaping () -> Void,
         @ViewBuilder form: @escaping () -> Form
     ) {
-        self.scrollsBody = scrollsBody
-        self.scroll = scroll
-        self.copy = copy
-        self.width = width
-        self.isRunning = isRunning
-        self.confirmDisabled = confirmDisabled
-        self.accessibilityIdentifierPrefix = accessibilityIdentifierPrefix
-        self.onConfirm = {}
-        self.onCancel = onCancel
-        self.form = form
-        self.onSave = onSave
+        self.init(
+            copy: copy, width: width, isRunning: isRunning, confirmDisabled: confirmDisabled,
+            accessibilityIdentifierPrefix: accessibilityIdentifierPrefix, scrollsBody: scrollsBody,
+            scroll: scroll, confirm: .save(onSave), onCancel: onCancel, form: form
+        )
     }
 
-    private func confirm() {
-        guard let onSave else {
-            onConfirm()
-            return
-        }
-        let close = sheetClose
-        Task { @MainActor in
-            if let step = await onSave() { close.afterSave(step) }
+    private func runConfirm() {
+        switch confirm {
+        case .action(let action):
+            action()
+        case .save(let save):
+            let close = sheetClose
+            Task { @MainActor in
+                if let step = await save() { close.afterSave(step) }
+            }
         }
     }
 
@@ -192,7 +211,7 @@ struct PVFormDialogContent<Form: View>: View {
                         prefix: accessibilityIdentifierPrefix,
                         suffix: "cancel"
                     ))
-                Button(L10n.string(copy.confirm)) { confirm() }
+                Button(L10n.string(copy.confirm)) { runConfirm() }
                     .buttonStyle(.pv(.primary, size: .lg))
                     .keyboardShortcut(PVSheetDefaultAction.shortcut(returnTaken: returnTaken))
                     .disabled(PVFormDialogControls.isConfirmDisabled(
@@ -322,6 +341,27 @@ extension View {
         onConfirm: @escaping () -> Void,
         @ViewBuilder form: @escaping () -> Form
     ) -> some View {
+        pvFormDialog(
+            isPresented: isPresented, copy: copy, width: width, isRunning: isRunning, isDirty: isDirty,
+            confirmDisabled: confirmDisabled, accessibilityIdentifierPrefix: accessibilityIdentifierPrefix,
+            scrollsBody: scrollsBody, scroll: scroll, confirm: .action(onConfirm), form: form
+        )
+    }
+
+    /// The one body of the two `isPresented:` overloads.
+    private func pvFormDialog<Form: View>(
+        isPresented: Binding<Bool>,
+        copy: PVFormDialogCopy,
+        width: CGFloat,
+        isRunning: Bool,
+        isDirty: Bool,
+        confirmDisabled: Bool,
+        accessibilityIdentifierPrefix: String?,
+        scrollsBody: Bool,
+        scroll: PVFormDialogScroll?,
+        confirm: PVFormDialogContent<Form>.Confirm,
+        @ViewBuilder form: @escaping () -> Form
+    ) -> some View {
         pvSheet(
             isPresented: isPresented,
             isRunning: isRunning,
@@ -336,7 +376,7 @@ extension View {
                 accessibilityIdentifierPrefix: accessibilityIdentifierPrefix,
                 scrollsBody: scrollsBody,
                 scroll: scroll,
-                onConfirm: onConfirm,
+                confirm: confirm,
                 onCancel: { isPresented.wrappedValue = false },
                 form: form
             )
@@ -363,25 +403,11 @@ extension View {
         onSave: @escaping @MainActor () async -> (@MainActor () -> Void)?,
         @ViewBuilder form: @escaping () -> Form
     ) -> some View {
-        pvSheet(
-            isPresented: isPresented,
-            isRunning: isRunning,
-            isDirty: isDirty,
-            accessibilityIdentifierPrefix: accessibilityIdentifierPrefix
-        ) {
-            PVFormDialogContent(
-                copy: copy,
-                width: width,
-                isRunning: isRunning,
-                confirmDisabled: confirmDisabled,
-                accessibilityIdentifierPrefix: accessibilityIdentifierPrefix,
-                scrollsBody: scrollsBody,
-                scroll: scroll,
-                onSave: onSave,
-                onCancel: { isPresented.wrappedValue = false },
-                form: form
-            )
-        }
+        pvFormDialog(
+            isPresented: isPresented, copy: copy, width: width, isRunning: isRunning, isDirty: isDirty,
+            confirmDisabled: confirmDisabled, accessibilityIdentifierPrefix: accessibilityIdentifierPrefix,
+            scrollsBody: scrollsBody, scroll: scroll, confirm: .save(onSave), form: form
+        )
     }
 
     /// ``pvFormDialog(isPresented:copy:width:isRunning:isDirty:confirmDisabled:accessibilityIdentifierPrefix:onSave:form:)``

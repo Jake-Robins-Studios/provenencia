@@ -246,9 +246,9 @@ create/edit forms.
 A form backed by a model its host sets presents through `pvFormDialog(item:)`, which
 owns the presented binding (cleared by Escape, Cancel or an outside click, never
 while the save runs) and clears it when `onConfirm` answers true. A save that navigates
-(Add Source, Copy Source, Move, Copy Source type) presents through the `onSave`
+(Add Source, Copy Source, Move, Copy Source type, Add type, the evidence graph's create) presents through the `onSave`
 forms: `onSave` returns the step to run once the sheet has gone (the navigation, through
-`goAfterSave`), nil to stay open; the sheet then closes with no dirty question.
+`goAfterSaveFromHere()`), nil to stay open; the sheet then closes with no dirty question.
 
 **Every sheet presents through `.pvSheet`**
 (`Components/Panel/PVSheet.swift`, `item:` and `isPresented:` forms), and

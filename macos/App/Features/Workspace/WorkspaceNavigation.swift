@@ -201,6 +201,14 @@ final class WorkspaceNavigation {
         go(to: location, onKeepEditing: onKeepEditing)
     }
 
+    /// For a form dialog's save: reads where the researcher is now (when Save is pressed) and
+    /// returns the go-after-save to that page, so the dialog's step reads
+    /// `goAfter(location)` once the sheet has gone.
+    func goAfterSaveFromHere() -> @MainActor (WorkspaceLocation) -> Void {
+        let page = currentLocation
+        return { [weak self] location in self?.goAfterSave(from: page, to: location) }
+    }
+
     /// Committed navigation from a row of a record page's section. Writes the row onto the
     /// entry being left so Back can return to it; a visit to the place already open writes
     /// nothing, and a nil anchor (a row id that cannot be kept) navigates all the same.
