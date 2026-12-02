@@ -1447,6 +1447,28 @@ struct WorkspaceLeaveGuardInstallTests {
         #expect(steps == 1 && halves == 1)
     }
 
+    /// T-7 (D-5, CON-3): the bridge answers the question it was asked, once; a late answer from the
+    /// composer's confirm does not clear the next question.
+    @Test func aLateBridgeAnswerKeepsTheNextQuestion() async {
+        let navigation = WorkspaceNavigation(leaveCheck: .testing())
+        let draft = Draft("a draft")
+        navigation.leaveCheck.work.add(draft.kind)
+        let leaveGuard = HoldGuard()
+        let shown = PageShown()
+        _ = host(leaveGuard, shown: shown, navigation: navigation)
+
+        navigation.go(to: .sectionRoot(.metadata))
+        #expect(leaveGuard.asked == [.location(.sectionRoot(.metadata))])
+        navigation.resumeHeldNavigation()
+        #expect(navigation.leaveCheck.ask?.labels == ["a draft"])
+
+        // The composer's confirm answers Keep editing late: nothing is left to answer.
+        navigation.cancelHeldNavigation()
+        #expect(navigation.leaveCheck.ask?.labels == ["a draft"])
+        navigation.resumeHeldNavigation()
+        #expect(navigation.leaveCheck.ask?.labels == ["a draft"])
+    }
+
     @Test func installLeavesAnotherEntryInPlace() async {
         let navigation = WorkspaceNavigation()
         let leaveGuard = HoldGuard()
