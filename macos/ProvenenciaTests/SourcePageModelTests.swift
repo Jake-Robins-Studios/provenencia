@@ -645,11 +645,7 @@ struct SourcePageModelTests {
     /// so field edits keep patching in place.
     @Test func workspaceFollowsSourceHoldings() async throws {
         let store = makeStore()
-        let session = WorkspaceSession(projectKey: ProjectKey(projectDir: projectDir), store: store)
-        let model = makeModel(store: store, session: session)
-        await model.warmFromSession()
-        session.apply(location: .sourcePage(sourceId: sourceID))
-        await session.settleWrites()
+        let (model, session) = await makeWarmedModel(store: store)
         let key = CatalogQueryKey.sourceWorkspace(project: session.projectKey, sourceId: sourceID)
 
         func reads(_ read: CatalogRead) -> CatalogWriteEffects {
@@ -698,11 +694,7 @@ struct SourcePageModelTests {
             ],
             fields: [author, repo]
         )
-        let session = WorkspaceSession(projectKey: ProjectKey(projectDir: projectDir), store: store)
-        let model = makeModel(store: store, session: session)
-        await model.warmFromSession()
-        session.apply(location: .sourcePage(sourceId: sourceID))
-        await session.settleWrites()
+        let (model, session) = await makeWarmedModel(store: store)
 
         func reads(_ read: CatalogRead) -> CatalogWriteEffects {
             CatalogWriteEffects(reads: [CatalogWriteEffectsRead(read: read, ids: [sourceID])])
