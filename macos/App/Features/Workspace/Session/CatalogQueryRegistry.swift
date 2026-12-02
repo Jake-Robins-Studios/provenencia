@@ -193,7 +193,9 @@ extension CatalogQueryKey.Kind {
                 }
             )
         case .metadataFieldsList:
-            // A field write reports `source_vocabulary`, which this key follows.
+            // A field write reports `source_vocabulary`, which this key follows. Its own
+            // row arrives with the mutation (`metadataFieldRow()`), and a field delete reports
+            // `deleted`, which `deletedRows` drops with no read.
             // `usedBy` counts Sources, Artifacts, Evidence graphs and Citations
             // holding a value for the field and Source types naming it in a
             // citation format, and it gates Delete: a value created or released
@@ -205,6 +207,10 @@ extension CatalogQueryKey.Kind {
             return .make(
                 kind: self,
                 whenHidden: .markStale,
+                patches: [
+                    .deletedRows(CatalogMetadataField.self, of: .metadataField),
+                    .metadataFieldRow(),
+                ],
                 refreshes: [
                     .applyHiddenPolicyOnAny(follows: .list(.sourceVocabulary)),
                     .applyHiddenPolicyOnAny(follows: .list(.metadataFieldUsage)),
@@ -226,8 +232,9 @@ extension CatalogQueryKey.Kind {
             // relabel, leaves it alone. What it holds is the metadata row set
             // the engine derives per source (suggestions ∪ values, each row
             // embedding its field), so a field relabel or delete, which a list
-            // cannot tell from a field create, marks every visited page stale
-            // through `.updatedMetadataField` / `.deletedMetadataField`. A format
+            // cannot tell from a field create, marks every visited page stale: a relabel
+            // through `.updatedMetadataField`, a delete through the write's `deleted` entry,
+            // for the pages whose board holds the field. A format
             // save (`.changedCitationFormats`) changes which fields a page needs, so
             // it marks every visited page stale the same way. An Artifact or a graph
             // joining or leaving the Source, or an Artifact's file changing, reports
@@ -254,6 +261,9 @@ extension CatalogQueryKey.Kind {
                 refreshes: [
                     .applyHiddenPolicy(followsOwnId: .reads(.sourceHoldings)),
                     .applyHiddenPolicy(followsOwnId: .reads(.inheritedValues)),
+                    .applyHiddenPolicy(followsValue: .deleted(.metadataField)) { (value: CatalogSourceWorkspace) in
+                        value.metadataFieldIds
+                    },
                 ],
                 load: { key, store in
                     return try await store.getSourceWorkspace(projectDir: key.project.projectDir, sourceID: key.id)
@@ -399,7 +409,8 @@ extension CatalogQueryKey.Kind {
             // its `citation_boards` read: a value moved at any level of the graph.
             // Each Citation's row holds its board, so the edits that change a
             // board's labels, suggestions or annotations mark every cached list
-            // stale (`CatalogMutationKind.boardVocabulary`).
+            // stale (`CatalogMutationKind.boardVocabulary`); a field delete marks the lists
+            // whose Citations' boards hold the field stale, through the write's `deleted` entry.
             return .make(
                 kind: self,
                 invalidateOn: CatalogMutationKind.boardVocabulary,
@@ -408,6 +419,9 @@ extension CatalogQueryKey.Kind {
                 refreshes: [
                     .applyHiddenPolicy(follows: .reads(.citations)) { _, key in [key.citationGraphId] },
                     .applyHiddenPolicy(follows: .reads(.citationBoards)) { _, key in [key.citationGraphId] },
+                    .applyHiddenPolicy(followsValue: .deleted(.metadataField)) { (rows: [CatalogListedCitation]) in
+                        Set(rows.flatMap(\.metadata).map(\.id))
+                    },
                 ],
                 load: { key, store in
                     return try await store.listCitationsByArtifact(

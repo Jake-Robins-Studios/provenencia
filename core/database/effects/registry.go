@@ -518,9 +518,10 @@ var registry = map[string]Effect{
 		},
 	},
 	"source_metadata_fields": {
-		Entity: "metadata_field",
-		Lists:  []List{ListSourceVocabulary},
-		Search: []SearchDoc{{Kind: DocMetadataField, Path: self()}},
+		Entity:  "metadata_field",
+		Deleted: onDelete(self()),
+		Lists:   []List{ListSourceVocabulary},
+		Search:  []SearchDoc{{Kind: DocMetadataField, Path: self()}},
 		// Only an Unknown Citation value prints the unknown text, in a loaded graph.
 		EvidenceGraph: onField("unknown_text", sqlPath("evidence_graphs", sqlGraphsForUnknownFieldValues)),
 	},

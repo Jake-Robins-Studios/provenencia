@@ -249,7 +249,7 @@ final class FakeStore: GenealogyStore, @unchecked Sendable {
     var recordedCalls: [String] = []
     /// Scripts failures, holds and the call log by `CoreMethod`. A method joins by calling
     /// `try await script.enter(CoreMethod.x, arguments)` first and adding its `CoreMethod` to `wired`.
-    let script = FakeScript(wired: [CoreMethod.getProjectInfo])
+    let script = FakeScript(wired: [CoreMethod.getProjectInfo, CoreMethod.listMetadataFields])
     /// Optional delay before each `createCitationWithObservations` (race tests).
     var createCitationDelayNanoseconds: UInt64 = 0
     /// When set, `listSources` throws instead of returning the in-memory list.
@@ -312,8 +312,6 @@ final class FakeStore: GenealogyStore, @unchecked Sendable {
     /// existing owner, or `"new:<seed Source id>:<source type id>/source"` for a new Source's board (`newSource`);
     /// absent is empty.
     var draftMetadataBoardEntries: [String: [CatalogMetadataEntry]] = [:]
-    /// When set, `listMetadataFields` throws it.
-    var listMetadataFieldsError: Error?
     /// When set, `getDraftMetadataBoard` throws it.
     var draftMetadataBoardError: Error?
     /// The arguments of every `setMetadata` call, in order.
@@ -1698,9 +1696,9 @@ final class FakeStore: GenealogyStore, @unchecked Sendable {
     }
 
     func listMetadataFields(projectDir: String) async throws -> [CatalogMetadataField] {
-        return try withState {
+        try await script.enter(CoreMethod.listMetadataFields, projectDir)
+        return withState {
             markCatalogSessionHeld(projectDir)
-            if let listMetadataFieldsError { throw listMetadataFieldsError }
             return fieldsByProject[projectDir] ?? []
         }
     }

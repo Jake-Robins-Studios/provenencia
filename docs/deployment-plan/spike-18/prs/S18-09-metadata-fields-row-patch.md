@@ -1,6 +1,6 @@
 # S18-09 — The Metadata fields list uses the declared row patch
 
-**Status:** Planned
+**Status:** Landed in #1109 (2026-12-02)
 **Spike / slice:** Spike 18 · Batch 2 — Source page cache writes
 **Map row:** [`../deployment-plan.md`](../deployment-plan.md#pr-map)
 **Brief:** — (no chrome change: the Metadata page shows the same rows; only how the cache learns of its own writes changes)
@@ -13,6 +13,7 @@
 **Rules that bind:** `.cursor/rules/go-tests.mdc`, `.cursor/rules/swift-tests.mdc` (the fake holds data and composes no write effects), `.cursor/rules/macos-client.mdc` (wire vocabulary is a typed enum with a `swift_vocabulary_test.go` row)
 **Context:** [audit M31](../app-audit.md#m31--the-metadata-page-hand-patches-its-list-after-the-reload-has-started); cache contract rules 2 and 4 in [`macos-client-patterns.md`](../../../macos-client-patterns.md); working rules (Batch 2) "A list's own write uses a declared patch", (Batch 11) "The fake holds data, not rules"
 **Planned:** 2026-12-02 against `main` @ `df46e8d`
+**Landed:** Built on `c30247876` (main had moved with S18-10; every §4 row still true). `CatalogDeletedEntity.metadataField` sits after `.evidenceGraph` (D-7: sorted wire keys). `MetadataModelTests.makeModel` applies the Metadata location so the fields list is a visible key, as on the page. `aNonCreateSourceTypeMutationForAMissingRowAddsNothing` calls `sourceTypeRow()` with `.updatedSourceType`, since `row` lost `appendsOn`.
 **Review:** [`S18-09-metadata-fields-row-patch.review.md`](S18-09-metadata-fields-row-patch.review.md) — Fits with changes / Ready with changes, 2 rounds
 
 ### Implementer — read this first

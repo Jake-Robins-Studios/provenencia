@@ -1737,6 +1737,14 @@ struct CatalogSourceWorkspace: Sendable, Equatable {
     /// What the Source's type's citations need of the date; nil for none.
     var dateRequirement: CatalogCitationRequirement? = nil
 
+    /// The ids of every field a board of this workspace shows: the Source's, each Artifact's and
+    /// each graph's.
+    var metadataFieldIds: Set<String> {
+        Set(metadata.map(\.id))
+            .union(artifactMetadata.values.flatMap { $0.map(\.id) })
+            .union(graphMetadata.values.flatMap { $0.map(\.id) })
+    }
+
     /// The rows an owner's board shows from this workspace, or nil when the
     /// workspace holds no board for that owner (another Source, an Artifact not
     /// on this Source). The workspace does not list graphs (the graph list

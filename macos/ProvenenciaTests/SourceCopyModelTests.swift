@@ -421,13 +421,13 @@ struct SourceCopyModelTests {
         if case .ready = model.phase {} else { Issue.record("phase \(model.phase), want ready") }
 
         let failing = boardStore()
-        failing.listMetadataFieldsError = catalogMetadataRefusal()
+        failing.script.fail(CoreMethod.listMetadataFields, with: catalogMetadataRefusal())
         let (failed, _) = makeModel(store: failing)
         await failed.boardTask?.value
         if case .failed = failed.phase {} else { Issue.record("phase \(failed.phase), want failed") }
 
         // Read again after the fields list failed warms the list again.
-        failing.listMetadataFieldsError = nil
+        failing.script.fail(CoreMethod.listMetadataFields, with: nil)
         failed.readBoardAgain()
         await failed.boardTask?.value
         #expect(failed.boardLoadState == .ready)
