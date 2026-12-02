@@ -4,7 +4,7 @@
 **Spike:** Provenencia Spike 18, Batch 2 — Source page cache writes
 **View:** the Source page
 **Implements later as:** PR **S18-08**
-**Board:** — (not drawn yet). Draw it on the [Source page board](https://claude.ai/artifact/443NPNYmGErAmxgV1fBsFK), page *Source page* (Source Detail)
+**Board:** agreed 2026-12-02 (user). [Source page board](https://claude.ai/artifact/443NPNYmGErAmxgV1fBsFK), page *Source page* (Source Detail), section *Read failed*: frames `rf-1a`, `rf-1b`, `rf-2`, `rf-3a`, `rf-3b`, `rf-4`. Board decision: RF-3's callout sits at the top of the page below the header line, scrolling with the page, not pinned in the header; at Wide it spans the page group (main and side columns); the requirements below say so. Copy as § 2.1
 **Review:** with the plan, in [`../prs/S18-08-source-page-read-failure.review.md`](../prs/S18-08-source-page-read-failure.review.md)
 **Depends on:** S18-06 (landed #1089): the page reads its cached value; S18-07 (landed #1077): a reload that fails behind a value stays owed; S18-34 (landed #1087): a danger callout speaks by default
 **Related:** working rule "(Batch 2) A page leaves only when its entity is gone" in [`../deployment-plan.md`](../deployment-plan.md#batch-2--source-page-cache-writes); audit M9 in [`../app-audit.md`](../app-audit.md); [`macos-client-patterns.md` § 9](../../../macos-client-patterns.md#9-window-widths-regular-and-wide)
@@ -120,17 +120,17 @@ Today any failed read of a Source page sends the researcher back to the Sources 
 | --- | --- |
 | RF-1 | **First read failed.** The page stays. The pinned header band is empty, as it is while loading: nothing is known to name. In the sections' place, one danger Callout with § 2.1's title, the error's message, and a small secondary **Try again** button in the callout. Nothing else draws: no sections, no empty states. |
 | RF-2 | **Try again on the first read.** While it reads, Try again shows its spinner and the callout stays where it is. On success the callout goes and the page draws as usual, header included. |
-| RF-3 | **Reload failed behind the page.** The page keeps its rows. One danger Callout with § 2.1's title, the stale message and **Try again** sits in the pinned header band, under the identity row, as the record pages (Person, Event, Place) draw theirs. It stays pinned while the page scrolls. The sections stay editable. |
+| RF-3 | **Reload failed behind the page.** The page keeps its rows. One danger Callout with § 2.1's title, the stale message and **Try again** sits at the top of the page, below the header line, above the sections; it scrolls with the page. The sections stay editable. |
 | RF-4 | **Try again behind the page.** While it reads, Try again shows its spinner and the rows stay. On success the callout goes. |
-| RF-5 | **With the write banner.** A failed write while RF-3's callout shows: the write banner shows above the sections as today, and the header callout stays. Two callouts, one about the read and one about the write; neither replaces the other. |
-| RF-W1 | **Wide.** RF-1: the callout keeps the Regular page band (1180pt at most), centered in the pane; there is no side column, since nothing is known to put in it. RF-3: the callout spans the header band, as wide as the identity row above it; the main and side columns below are as today. |
+| RF-5 | **With the write banner.** A failed write while RF-3's callout shows: the read callout first, then the write banner below it, both at the top of the page; neither replaces the other. |
+| RF-W1 | **Wide.** RF-1: the callout keeps the Regular page band (1180pt at most), centered in the pane; there is no side column, since nothing is known to put in it. RF-3: the callout spans the page group, main and side columns, above both; the columns below are as today. |
 
 ### 4.1 Wide layout
 
 | View | Regular (pane below 1600 pt) | Wide (pane 1600 pt and up) | What moves where |
 | --- | --- | --- | --- |
 | Source page, first read failed | Empty header band; the callout at the top of the page band | The same callout, centered at the page band's width | Nothing: one callout, centered |
-| Source page, reload failed | The callout under the identity row in the header; the sections below as today | The callout under the identity row, the band's width; Description, Credibility and Metadata in the side column as today | Nothing new: the sections move as they do today |
+| Source page, reload failed | The callout at the top of the page; the sections below as today | The callout across the page group; Description, Credibility and Metadata in the side column below it, as today | Nothing new: the sections move as they do today |
 
 ---
 
@@ -143,9 +143,9 @@ Today any failed read of a Source page sends the researcher back to the Sources 
 | `rf-1a` | RF-1 | Regular pane 1102 × 900: empty header band, the first-read callout |
 | `rf-1b` | RF-W1 | Wide pane 2296 × 1440: the same, centered |
 | `rf-2` | RF-2, RF-4 | The callout alone: Try again with its spinner (one small section, not a whole page) |
-| `rf-3a` | RF-3 | Regular pane: Family album drawn as today, the stale callout under the identity row |
+| `rf-3a` | RF-3 | Regular pane: Family album drawn as today, the stale callout at the top of the page |
 | `rf-3b` | RF-W1 | Wide pane: the same, with the side column |
-| `rf-4` | RF-5 | Regular pane: the stale callout in the header and the write banner above the sections |
+| `rf-4` | RF-5 | Regular pane: the stale callout, then the write banner, at the top of the page |
 
 ---
 
@@ -155,7 +155,7 @@ Today any failed read of a Source page sends the researcher back to the Sources 
 | --- | --- | --- | --- | --- |
 | Retry callout | Component | Ship | `macos/App/DesignSystem/Components/Callout/PVRetryCallout.swift` `PVRetryCallout`, built by `PVRetryCallout.readNotice` (`macos/App/Features/Workspace/Session/QueryHandle+RetryCallout.swift`, S18-08) | Both states, as the record pages draw theirs. A danger Callout with one small secondary Try again; speaks on each new failure. Not a Callout plus a local Button |
 | Page columns | Component | Ship | `PVPageColumns` | The pinned header band and the page band; RF-1's callout keeps the page band (`pvKeepsPageBand()`) |
-| Source page header | Snowflake | Extend | `macos/App/Features/Sources/SourcePageIdentityHeader.swift` `SourcePageIdentityHeader` | Draws nothing until the page is read (RF-1); RF-3's callout sits under its row in the band |
+| Source page header | Snowflake | Ship | `macos/App/Features/Sources/SourcePageIdentityHeader.swift` `SourcePageIdentityHeader` | Draws nothing until the page is read (RF-1); unchanged |
 | Source page shell | Snowflake | Extend | `macos/App/Features/Sources/SourcePageView.swift` `SourcePageContent` | Chooses spinner, RF-1's callout, or the sections |
 | Write banner | Component | Ship | `PVCallout` (danger) in `SourcePageOverview` | Unchanged (RF-5) |
 | Gone toast | Component | Ship | `PVToast` through `session.toasts` | Unchanged; not drawn on this board |

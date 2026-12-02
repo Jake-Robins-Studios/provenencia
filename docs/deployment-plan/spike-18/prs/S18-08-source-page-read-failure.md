@@ -1,10 +1,10 @@
 # S18-08 — A failed Source page read shows its error and Try again
 
-**Status:** Blocked — on board S18-D3
+**Status:** Planned
 **Spike / slice:** Spike 18 · Batch 2 — Source page cache writes
 **Map row:** [`../deployment-plan.md`](../deployment-plan.md#pr-map)
-**Brief:** [S18-D3](../design/S18-D3-source-page-read-failure.md), board not agreed yet
-**Board:** — (not drawn yet). The [Source page board](https://claude.ai/artifact/443NPNYmGErAmxgV1fBsFK), page *Source page* (Source Detail), frames `rf-1a`, `rf-1b`, `rf-2`, `rf-3a`, `rf-3b`, `rf-4`. The implementer opens the link; § 6 macOS also describes each frame in words
+**Brief:** [S18-D3](../design/S18-D3-source-page-read-failure.md), board agreed 2026-12-02
+**Board:** agreed 2026-12-02 (user). [Source page board](https://claude.ai/artifact/443NPNYmGErAmxgV1fBsFK), page *Source page* (Source Detail), section *Read failed*: frames `rf-1a`, `rf-1b`, `rf-2`, `rf-3a`, `rf-3b`, `rf-4`. The board puts RF-3's notice at the top of the page, not in the pinned header (D-9). The implementer opens the link; § 6 macOS also describes each frame in words
 **Depends on:** S18-06 (landed [#1089](https://github.com/Jake-Robins-Studios/provenencia/pull/1089)), S18-07 (landed [#1077](https://github.com/Jake-Robins-Studios/provenencia/pull/1077)), S18-34 (landed [#1087](https://github.com/Jake-Robins-Studios/provenencia/pull/1087)), S18-D3
 **Blocks:** —
 **Branch:** `s18-08-source-page-read-failure`
@@ -13,7 +13,7 @@
 **Rules that bind:** `.cursor/rules/macos-client.mdc`, `.cursor/rules/workspace-navigation.mdc`, `.cursor/rules/design-system-layers.mdc`, `.cursor/rules/macos-l10n.mdc`, `.cursor/rules/swift-tests.mdc`
 **Context:** [audit M9](../app-audit.md#m9--any-failed-source-page-load-bounces-to-the-sources-list); working rules "(Batch 2) A page leaves only when its entity is gone", "(Batch 2) Only a whole reload clears a failure", spike-wide "The Citation composer is frozen"; the map's scope entry for S18-08 (the fake's blank Source, moved from [`docs/ideas/source-page-followups.md`](../../../ideas/source-page-followups.md)); the reload-behind-the-page state (user, 2026-12-02)
 **Planned:** 2026-12-02 against `main` @ `1837042`
-**Review:** [`S18-08-source-page-read-failure.review.md`](S18-08-source-page-read-failure.review.md) — Fits with changes — Ready with changes; 2 rounds; no blocker open; the board is the user's
+**Review:** [`S18-08-source-page-read-failure.review.md`](S18-08-source-page-read-failure.review.md) — Fits with changes — Ready with changes; 2 rounds; no blocker open; board agreed after review
 
 ### Implementer — read this first
 
@@ -52,7 +52,7 @@ A Source page whose read fails for any reason but "not found" stays on the page 
 
 | AC | Given / when | Then |
 | --- | --- | --- |
-| AC-2.1 | Family album is shown; a reload fails with `internal.unknown` | The rows stay; a callout under the identity row in the pinned header says "<error> What is shown is from the last time it was read." with Try again (RF-3) |
+| AC-2.1 | Family album is shown; a reload fails with `internal.unknown` | The rows stay; a callout at the top of the page, above the sections, says "<error> What is shown is from the last time it was read." with Try again (RF-3) |
 | AC-2.2 | AC-2.1's page; the store answers; Try again | The rows stay while it reads; on success the callout goes (RF-4) |
 | AC-2.3 | Family album is shown; a reload fails with `sources.not_found` | The page leaves for the list with "This Source no longer exists." |
 | AC-2.4 | AC-2.1's page; a note save fails | The write banner shows above the sections; the header callout stays (RF-5) |
@@ -116,7 +116,7 @@ A Source page whose read fails for any reason but "not found" stays on the page 
 | D-6 | `SourcePageContext.workspaceKey` *(new)* is the page key's one home, read by `SourcePageContext.workspace`, `SourcePageModel.warmFromSession`, the view and `SourcePageModel.readAgain()`, which rereads it and discards the handle | As `ConclusionDetailPage.readAgain`; `reread` keeps a value behind it (`invalidate` only marks stale) | — |
 | D-7 | A handle read's notice is built by `PVRetryCallout.readNotice(…)`, which puts `id` on the notice; the stale variant composes the stale sentence. The handle init becomes `fileprivate`; every caller in § 4 moves | One owner for the identifier convention and the stale sentence (third copy) | A Source page copy of the header band's call |
 | D-8 | `readNoticeTryAgain` and `readNoticeStaleMessage` move from `L10n.Conclusions` to `L10n.Workspace`, with keys `workspace.readNotice.tryAgain` and `workspace.readNotice.staleMessage` | Shared copy beside its shared builder; a key names its nest (`add-localized-string`); the catalog holds only `en`, so nothing is lost | Old keys under the new nest — the first key that contradicts its nest |
-| D-9 | RF-1's notice keeps the page band (`pvKeepsPageBand()`); RF-3's sits in the header closure under `SourcePageIdentityHeader`, `VStack(alignment: .leading, spacing: PVSpacing.space8)` | Brief RF-1, RF-3, RF-W1; the spacing the section host uses between a band notice and its content | — |
+| D-9 | RF-1's notice keeps the page band (`pvKeepsPageBand()`). RF-3's sits in the primary, above `SourcePageOverview`, in a `VStack(alignment: .leading, spacing: PVSpacing.space9)`; its width is `.infinity` at Wide and `PVSpacing.widthContentMax`, leading, at Regular (the overview's group) | Board `rf-3a`, `rf-3b`, `rf-4`: below the header line, above the write banner, across both Wide columns; the overview's own error slot is main-column-wide at Wide | Pinned in the header — the board moved it |
 | D-10 | `acceptsArtifactPageDrop` is false while `workspace` is nil | A drop would open Add Artifact for a Source the page could not read (Reach) | — |
 | D-11 | The fake throws `FakeStore.sourceNotFound` for an id it does not hold, after `markCatalogSessionHeld` | The engine opens the session before it answers | — |
 
@@ -143,7 +143,7 @@ A Source page whose read fails for any reason but "not found" stays on the page 
 | New path or state | Destination | Checked: resets on the new id · handles a missing referent · shows the state |
 | --- | --- | --- |
 | A Source page with no value and a failed read stays mounted | `SourcePageContent` and its modifiers | Header draws nothing (`workspace == nil`); `SourcePageOverview` is not built; `pvUnsavedWork` entries read sections with no drafts open; dialogs are nil; the drop is refused (D-10). A new `sourceID` builds a new `SourcePageView` and model, as today |
-| A failed reload behind shown rows | the header closure | Sections stay editable; a write patches the stale value and S18-07 keeps the failure |
+| A failed reload behind shown rows | the primary, above `SourcePageOverview` | Sections stay editable; a write patches the stale value and S18-07 keeps the failure |
 
 ### Scale
 
@@ -191,7 +191,7 @@ extension PVRetryCallout {
 | Building block | Component | Home | Notes |
 | --- | --- | --- | --- |
 | First-read notice (RF-1) | `PVRetryCallout.readNotice(title: L10n.Sources.pageReadErrorTitle, message:, handle: workspaceHandle, id: "sources.page.loadError", onRetry: model.readAgain)` `.pvKeepsPageBand()` | `SourcePageView.swift` `SourcePageContent` primary | Frame `rf-1a`: empty header band; the notice at the top of the page band. `rf-1b`: centered, 1180pt at most |
-| Stale notice (RF-3) | `PVRetryCallout.readNotice(title: L10n.Sources.pageReadErrorTitle, refreshFailure:, handle: workspaceHandle, id: "sources.page.refreshError", onRetry: model.readAgain)` | `SourcePageContent` header closure, under `SourcePageIdentityHeader` (D-9) | `rf-3a`, `rf-3b`: under the identity row, the band's width; `rf-4`: with the write banner above the sections |
+| Stale notice (RF-3) | `PVRetryCallout.readNotice(title: L10n.Sources.pageReadErrorTitle, refreshFailure:, handle: workspaceHandle, id: "sources.page.refreshError", onRetry: model.readAgain)` | `SourcePageContent` primary, above `SourcePageOverview` (D-9) | `rf-3a`: at the top of the page, the group's width; `rf-3b`: across the main and side columns; `rf-4`: the write banner below it, in the overview's error slot |
 
 `SourcePageLoadingShell` is unchanged. Speech and focus are the init's (`failureRevision`).
 
@@ -277,7 +277,7 @@ Must stay green: everything `scripts/check-pr.sh` runs. Most likely to break: `S
 The failure states are checked in Xcode's previews; the app cannot make a read fail on demand.
 
 1. In Xcode, open `SourcePageNoticePreviews.swift`. "Page failed": the header is empty, the notice reads "This Source could not be read" with the error and Try again (`rf-1a`). "Page failed, Wide": centered, no wider than the page band (`rf-1b`).
-2. "Page stale": Family album's rows show, the stale notice sits under the identity row (`rf-3a`); "Page stale, Wide" (`rf-3b`). In a live preview, press Try again: the button spins and the notice stays (the store still fails).
+2. "Page stale": Family album's rows show, the stale notice sits at the top of the page, above the sections (`rf-3a`); at Wide it spans both columns; "Page stale, Wide" (`rf-3b`). In a live preview, press Try again: the button spins and the notice stays (the store still fails).
 3. Open a Person page whose preview shows a failed read (`PersonDetailNoticePreviews.swift`, "Page failed" and "Timeline, page stale"): the notices look and read as before STEP-2.
 4. In the app, open a Source, delete it from the Sources list's menu, then press Back: the page leaves for the list with "This Source no longer exists."
 5. In the app, open any Source with two Artifacts: the page draws as before at both widths, and a file dropped on it opens Add Artifact.

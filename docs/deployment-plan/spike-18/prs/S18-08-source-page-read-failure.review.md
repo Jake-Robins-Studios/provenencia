@@ -4,13 +4,13 @@
 **Rounds:** 2. **Reviewers:** maintainability (opus), executability (sonnet)
 
 ## To user
-- The board S18-D3 is not drawn (X-1). The plan stays `Blocked — on board S18-D3` until the user agrees the board; its frames are then checked against § 6 macOS (a Stop condition covers a difference).
+- The board S18-D3 was not drawn (X-1). **Answered 2026-12-02:** the user shared the drawn board. It follows the brief except RF-3's placement: the reload notice sits at the top of the page, below the header line, across both Wide columns, not pinned in the header. The brief's RF-3, RF-5 and RF-W1, the plan's D-9, AC-2.1 and § 6 macOS now say so; the plan is `Planned`.
 
 ## Writer's own calls
 - The Source page reuses the Conclusion pages' read fold, renamed `ReadPresentation` and moved to `Features/Workspace/Session/` (D-1), and one notice builder replaces five callers' hand-built notices (D-7). Both widen the PR past the Source page, so the next record page needs neither.
 - The shared read copy (`readNoticeTryAgain`, `readNoticeStaleMessage`) moves from `L10n.Conclusions` to `L10n.Workspace`, re-keyed `workspace.readNotice.*`, same text (D-8).
 - `.gone` shows the spinner while the page leaves, also when a write found the Source gone over shown rows (D-4), as the Conclusion page does.
-- The stale notice sits under the identity row with `PVSpacing.space8`, the section host's spacing, until the board says otherwise (D-9).
+- The stale notice sits above `SourcePageOverview` with `PVSpacing.space9`, the overview's row gap, `widthContentMax` at Regular and the full group at Wide (D-9, from the board).
 - The failure states are checked in Xcode previews, since the app cannot make a read fail on demand (§ 10).
 
 ## Round 1
