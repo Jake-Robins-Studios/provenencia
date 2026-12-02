@@ -1,15 +1,14 @@
 # Review — S17-03 Four kind colors and brief S17-D1
 
-**Verdict:** Fits — Ready with changes, answered; M-4 to user
+**Verdict:** Fits — Ready with changes, answered; tests then reshaped by the user (no lasting floor test)
 **Rounds:** 2. **Reviewers:** maintainability (opus), executability (sonnet)
 
 ## To user
-- **M-4:** should the floor test also hold each kind's line apart from the app accent (selection border), at ΔE00 ≥ 12? Recommendation: yes, normal vision only, light and dark — it keeps KC-5 from resting on a manual check. Until answered, KC-5 stays the board's and manual check 3's.
+- **M-4:** superseded. After the review, the user ruled out lasting tests: the values are chosen once and will not change, so the floor is proved on the board and rechecked once in the PR, with nothing committed (user, 2026-12-02). KC-5 stays the board's and manual check 3's.
 
 ## Writer's own calls
-- D-3: the floor is a Swift test, not only PR-body numbers (floor values are the user's, 2026-12-02).
-- D-4: one `PVKindColors` static per kind; organization's lands now and is tested with the other three through an extra `drawnTogether` entry that S17-04 removes.
-- D-5: Machado 2009 simulation and CIEDE2000 on both the board and in the test.
+- D-3 (reshaped by the user after round 2): no lasting test; STEP-2 rechecks the transcribed values once with a throwaway script. The round-1 and round-2 answers about `ColorVision.swift`, `ColorFixtures` helpers, the `PVKindColors` statics, `drawnTogether` and the `add-swift-test` line (M-1, M-2, M-3, X-4, X-5, X-11) no longer apply: none of that code is planned.
+- The brief's § 2.1 math (Machado 2009, CIEDE2000) is used on the board and in the one-off recheck.
 - Version bump: patch.
 
 ## Round 1

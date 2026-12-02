@@ -116,7 +116,7 @@ Today's values for scale: light person vs place ink is ΔE00 8.4 under tritanopi
 
 | PR | Ships | Not that PR |
 | --- | --- | --- |
-| **S17-03** | KC-1 – KC-8, KC-W1: the four sets as tokens/colors.css custom properties and their Swift tokens, held to the § 2.1 floor by a test | Anything in § 2.2; organization's set wired to a kind (S17-04) |
+| **S17-03** | KC-1 – KC-8, KC-W1: the four sets as tokens/colors.css custom properties and their Swift tokens, rechecked once against the § 2.1 floor | Anything in § 2.2; organization's set wired to a kind (S17-04) |
 
 ---
 

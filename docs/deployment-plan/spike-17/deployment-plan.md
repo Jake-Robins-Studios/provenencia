@@ -91,7 +91,7 @@ These are the calls for this spike. PR plans treat them as binding. The design b
 - **Bridges borrow a kind's color.** Membership draws in the organization's color; organization participation draws in the event's, as participation does. Binds S17-03, S17-04.
 - **Four kind colors are drawn as a set.** The brief may replace all three current pigments.
   - Each pair must stay apart under the three common color-vision deficiencies. The brief gives the designer the simulation check, and the PR records the pair distances.
-  - The floor, for every pair of kinds in light and dark, normal vision and each simulation: ink and line ΔE00 ≥ 12, tint and band ΔE00 ≥ 5, and ink ≥ 4.5:1 on its own tint, chip and band. A Swift test holds every kind's set to it (user, 2026-12-02).
+  - The floor, for every pair of kinds in light and dark, normal vision and each simulation: ink and line ΔE00 ≥ 12, tint and band ΔE00 ≥ 5, and ink ≥ 4.5:1 on its own tint, chip and band. The board proves it, and the PR rechecks the transcribed values once; no test stays in the codebase, since the values are chosen once (user, 2026-12-02).
   - **Swift owns the colors, keyed by type key** (user, 2026-12-01). The engine sends no color. Each primary kind's set (`person`, `event`, `place`, later `organization`) and its five roles (ink, tint, line, chip, band) live in `PVColor` as `PVKindColorSet`; any other type key draws neutral. The test of the boundary: a theme the researcher picks in the app changes Swift only, never Go.
   - The feature-code string switches in `EvidenceSubjectKindStyle` and `SubjectTypeChrome` go, and so does the person fallback.
   - Binds S17-02, S17-03.
