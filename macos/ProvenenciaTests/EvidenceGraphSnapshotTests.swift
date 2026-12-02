@@ -286,9 +286,9 @@ struct EvidenceGraphSnapshotTests {
         func bridge(id: String, typeID: String) -> CatalogSubject {
             CatalogSubject(id: id, ref: "REF-\(id)", sourceID: "src-1", subjectTypeID: typeID, label: id, description: "")
         }
-        func observation(_ key: String, subjectID: String) -> CatalogObservation {
+        func observation(_ key: String, subjectID: String, suffix: String = "") -> CatalogObservation {
             CatalogObservation(
-                id: "obs-\(subjectID)-\(key)", ref: "OBS-\(key)", citationID: "cit-1", subjectID: subjectID,
+                id: "obs-\(subjectID)-\(key)\(suffix)", ref: "OBS-\(key)", citationID: "cit-1", subjectID: subjectID,
                 propertyID: "prop-\(key)", polarity: ObservationPolarity.positive.rawValue, valueText: "x",
                 valueInteger: nil, valueDateID: "", valueNameID: "", valueSubjectID: "", valueTermID: "",
                 propertyKey: key, propertyLabel: key, propertyValueType: "text"
@@ -301,7 +301,7 @@ struct EvidenceGraphSnapshotTests {
             observation("role", subjectID: location.id),
             observation("event", subjectID: location.id),
         ]
-        func build(rules: [CatalogConnectRule]) -> EvidenceGraphSnapshot {
+        func build(rules: [CatalogConnectRule], observations: [CatalogObservation] = observations) -> EvidenceGraphSnapshot {
             EvidenceGraphSnapshot.build(
                 graphId: "g-1",
                 subjects: [participation, location],
@@ -328,6 +328,16 @@ struct EvidenceGraphSnapshotTests {
         #expect(cold.bridges.allSatisfy { $0.rule == nil })
         #expect(cold.bridges.allSatisfy { EvidenceCitedPropertyMarks.extraObservations(of: $0).isEmpty })
         #expect(!EvidenceCitedPropertyMarks.graphHasConflict(subjects: [], bridges: cold.bridges))
+
+        // Two disagreeing extra rows on a location are a conflict once its rule has loaded, and not before.
+        let conflicting = observations + [
+            observation("note", subjectID: location.id, suffix: "-1"),
+            observation("note", subjectID: location.id, suffix: "-2"),
+        ]
+        let warm = build(rules: CatalogConnectRule.productMatrix, observations: conflicting)
+        let coldConflicting = build(rules: [], observations: conflicting)
+        #expect(EvidenceCitedPropertyMarks.graphHasConflict(subjects: [], bridges: warm.bridges))
+        #expect(!EvidenceCitedPropertyMarks.graphHasConflict(subjects: [], bridges: coldConflicting.bridges))
     }
 
     @Test func legacyConnectKeysDecodeAndAreIgnored() throws {
