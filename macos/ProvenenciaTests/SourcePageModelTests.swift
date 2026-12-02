@@ -1597,6 +1597,10 @@ struct SourcePageModelTests {
         #expect(model.metadata.fieldErrorID == field.id)
         #expect(model.metadata.editingFieldID == field.id)
         #expect(model.pageError == nil)
+        let entry = model.unsavedEntries.first { $0.label() == L10n.string(L10n.Sources.unsavedMetadata) }
+        #expect(entry?.saveFailed() == true)
+        model.metadata.cancelEdit()
+        #expect(entry?.saveFailed() == false)
     }
 
     @Test func addRowRefusalStaysOnTheRow() async {
@@ -1613,6 +1617,8 @@ struct SourcePageModelTests {
         #expect(model.metadata.addRow != nil)
         #expect(model.pageError == nil)
         #expect(model.metadata.entries.isEmpty)
+        let entry = model.unsavedEntries.first { $0.label() == L10n.string(L10n.Sources.unsavedMetadata) }
+        #expect(entry?.saveFailed() == true)
     }
 
     @Test func metadataSetIOFailureLandsOnPageError() async {
