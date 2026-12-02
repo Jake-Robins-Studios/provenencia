@@ -87,7 +87,7 @@ A leave asked while a save runs waits for the save. On success the leave goes on
 | Check | `macos/App/Features/Workspace/WorkspaceLeaveCheck.swift` `hold(_:step:onKeepEditing:)`, `walk()`, `dirtyAsked()`, `clear()` | `hold` builds the self-asking queue and walks; `.saving` entries are neither asked nor waited on. Doc comment line "A `.saving` entry is not asked (a leave lets it through)" |
 | Check | same file, `init(work:windowShowsSheet:bringWindowForward:)`, `leave(step:onKeepEditing:)` | `leave` returns `.held` only when `hold` is true; no time limit exists |
 | Kit entry | `macos/App/DesignSystem/Components/Confirm/PVUnsavedWork.swift` `PVUnsavedAsked`, `PVUnsavedState.of(saving:dirty:)` | Four closures; nothing reports how a save ended |
-| Inline draft | `macos/App/DesignSystem/Components/InlineEdit/PVInlineDraft.swift` `save(_:)`, `unsavedEntry(label:)`, `error` | `.kept(error: nil)` (four call sites in `SourceNotesSection`, `SourceCredibilitySection`) leaves no trace that the save failed |
+| Inline draft | `macos/App/DesignSystem/Components/InlineEdit/PVInlineDraft.swift` `save(_:)`, `unsavedEntry(label:)`, `error` | `.kept(error: nil)` (two call sites each in `SourceNotesSection` and `SourceCredibilitySection`) leaves no trace that the save failed |
 | Promote | `macos/App/Features/Promote/PromoteModel.swift` `promote()` | On success always `navigation?.go(to: entry.graphLocation)`; H7 |
 | Promote | same, `canFinish`, `load()` | `canFinish` is true before the first load (`flow.rows` empty → `targetsChosen`); L29 |
 | Promote | same, `unsavedEntry` | `.of(saving: isSaving, dirty: flow.hasUnsavedDecisions)`; `show: {}` |
@@ -109,13 +109,13 @@ A leave asked while a save runs waits for the save. On success the leave goes on
 | --- | --- | --- | --- |
 | D-1 | `hold` first checks the asked entries: any `.saving` holds the leave with no question up (`ask` stays nil, `isHolding` true). Once none is saving, the walk runs as today, built afresh: self-asking entries, then the confirm, then the step. | Working rule "Every way of leaving asks one check" order: saves first. | Walking first and waiting after — a confirm could discard a draft whose save then lands |
 | D-2 | The check sees a settle by observation: `withObservationTracking` over every asked entry's `state()` and `work.entries`, re-armed on each change; `onChange` hops to the main actor with `Task { @MainActor in … }` and is ignored unless the turn it was armed on is still current. | Rule "Saving is reported where the state already is": every saving entry's state is already `@Observable`. | A settle callback each entry calls — every saving entry would change |
-| D-3 | The wait covers every asked entry that reports `.saving` at any check while waiting; the walk starts only when none does. An entry removed from the list (its page unmounted) stops counting. | A second save started during the wait must finish too. | Waiting only on the entries saving at the press |
-| D-4 | `PVUnsavedAsked` gains `saveFailed`, read live, default false. At settle, an entry the wait covered whose `saveFailed()` is true cancels the leave: `keepEditing(showing: false)`, then that entry's `show()`. A covered entry that ends dirty without `saveFailed` is asked about by the confirm. | The rule's "failure cancels the leave"; `.dirty` alone cannot tell a failure from more typing. | A `.failed` case of `PVUnsavedState` — the confirm would then have to ask about it |
-| D-5 | The wait has a limit of 30 seconds (`saveWaitLimit`, an `init` parameter, default `.seconds(30)`). At the limit the leave ends as `keepEditing(showing: false)` and the first entry still saving is shown; the save runs on. | User, 2026-12-02: no cue drawn, with a timeout. | No limit — a hung save would keep Quit waiting for good |
+| D-3 | The wait covers every asked entry that reports `.saving` at any check while waiting; the walk starts only when none does. An entry removed from the list (its page unmounted) stops counting. The observation reads `state()` and `work.entries` only, is first armed when the wait begins, and is re-armed only while the wait is still on and its turn current. | A second save started during the wait must finish too. | Waiting only on the entries saving at the press |
+| D-4 | `PVUnsavedAsked` gains `saveFailed`, read live, default false. At settle, an entry the wait covered whose `saveFailed()` is true cancels the leave: `keepEditing(showing: false)`, then `show()` on the first such entry in `work.entries` order, and on no other. A covered entry that ends dirty without `saveFailed` is asked about by the confirm. | The rule's "failure cancels the leave"; `.dirty` alone cannot tell a failure from more typing. | A `.failed` case of `PVUnsavedState` — the confirm would then have to ask about it |
+| D-5 | The wait has a limit of 30 seconds (`saveWaitLimit`, an `init` parameter, default `.seconds(30)`), counted from the leave's press; a save that starts during the wait does not extend it, and a replacing leave starts its own. At the limit the leave ends as `keepEditing(showing: false)` and the first entry in `work.entries` order still saving is shown; the save runs on. | User, 2026-12-02: no cue drawn, with a timeout. | No limit — a hung save would keep Quit waiting for good |
 | D-6 | Promote's entry reports `saveFailed` while `saveError` or `flow.staleNote` is set; `done()` already clears both. `show` stays `{}`: `showingNotices` already scrolls the new callout into view, and S18-34 speaks it. | One source of "Done failed" the page already shows. | A new flag on the model |
-| D-7 | On success Promote navigates to the graph only when no leave is held and `navigation.currentLocation` is still this page (`PromoteEntry(location:)?.identityKey == entry.identityKey`); else it does nothing and a held leave goes on. | unsaved-work.md §2: "the held leave continues there". | Always navigating — it replaces the held leave, which then ends as Keep editing |
+| D-7 | On success Promote navigates to the graph only when `navigation` is set, `navigation.leaveCheck.isHolding` is false, and `PromoteEntry(location: navigation.currentLocation)?.identityKey == entry.identityKey`; else it does nothing and a held leave goes on. | unsaved-work.md §2: "the held leave continues there". | Always navigating — it replaces the held leave, which then ends as Keep editing |
 | D-8 | `PromoteFlow` records its first load (`loaded`, set in `load(…)`), and `canFinish` requires it. | L29; the flow owns `targetsChosen`, which the empty rows make true. | `isLoading` starting true — `retryLoad`'s guard reads it |
-| D-9 | `PVInlineDraft` records that its last save was kept (`lastSaveFailed`), cleared where `error` is cleared and when a save starts; its entry passes it. The Source type page's entry passes `saveError != nil`. | Every entry that reports `.saving` today, but the board, also reports failure. | Reading `error != nil` — `.kept(error: nil)` sets none |
+| D-9 | `PVInlineDraft` records that its last save was kept (`lastSaveFailed`), cleared where `error` is cleared and when a save starts; every `.kept` counts, an empty note's included, since its draft stays open; its entry passes it. The Source type page's entry passes `saveError != nil`. | Every entry that reports `.saving` today, but the board, also reports failure. | Reading `error != nil` — `.kept(error: nil)` sets none |
 
 **Rules this plan bends.** None.
 
@@ -127,10 +127,10 @@ A leave asked while a save runs waits for the save. On success the leave goes on
 | --- | --- | --- | --- |
 | `PVUnsavedAsked.saveFailed` *(new)*: `var saveFailed: @MainActor () -> Bool = { false }`, declared last so every existing call site compiles unchanged | field | `PVUnsavedAsked.state` | `state` drives the confirm; failure is read only at settle (D-4) |
 | `PVInlineDraft.lastSaveFailed` *(new)*: `private(set) var`, true after `.kept`, false on `save` start, `begin`, `close` and when `current` is set while open | property | `PVInlineDraft.error` | `error` is nil for `.kept(error: nil)` |
-| `WorkspaceLeaveCheck` `saveWaitLimit` *(new)* init parameter; private `waitedOn: Set<PVUnsavedEntry.ID>?` (nil when not waiting), `waitLimit: Task<Void, Never>?`, `watchSaves(turn:)`, `savesChanged(turn:)`, `startWalk() -> Bool` *(new)* | members | `walk()`, `turn`, `clear()` | Extended in place; `startWalk` is the queue-building half of today's `hold`, shared by `hold` and the settle |
+| `WorkspaceLeaveCheck` `saveWaitLimit` *(new)* init parameter; private `waitedOn: Set<PVUnsavedEntry.ID>?` (nil when not waiting), `waitLimit: Task<Void, Never>?`, `watchSaves(turn:)`, `savesChanged(turn:)`, `startWalk() -> Bool`, `finish()` *(new)* | members | `walk()`, `turn`, `clear()`, `proceed()` | Extended in place; `startWalk` is the queue-building half of today's `hold`, `finish` the tail of today's `proceed`, each shared with the settle |
 | `PromoteFlow.loaded` *(new)* `private(set) var` | property | `targetsChosen` | — |
 | `PromoteModel.goToGraphIfStillOnPage()` *(new)* private | func | `leave()` | `leave()` always navigates |
-| `Draft` in `LeaveCheckFixtures.swift`: `@Observable`, `var failed = false`, passed as `saveFailed`; `testing(sheet:bringForward:saveWaitLimit:)` gains the limit, default `.seconds(30)` | helper | the same fixture | Extended |
+| `Draft` in `LeaveCheckFixtures.swift`: `@Observable`, `var failed = false`, passed as `saveFailed`; `testing(sheet:bringForward:saveWaitLimit:)` gains the limit, default `.seconds(30)` | helper | the same fixture | Extended; the file imports `Observation` |
 
 **Builds on.** `PVDiscardGate` and its Keep editing half (S18-03); the `turn` token (S18-01); `waitUntil` and `FakeHold` in tests.
 **Deletes.** The "let through" doc lines (§4 rows Check, Source type page, Docs); the let-through assertions in the three tests named in §4.
@@ -186,7 +186,9 @@ func hold(…) -> Bool {
 }
 // savesChanged(turn:): still saving → add the saving ids to waitedOn, re-arm;
 // else a covered entry's saveFailed → keepEditing(showing: false), show it;
-// else startWalk(), or run the step as proceed() does.
+// else startWalk(), or finish() when it asks nothing.
+// finish() (new, private): the tail of proceed() (gate.discard(), clear(), the step),
+// which proceed() now calls.
 ```
 
 `clear()` cancels `waitLimit` and sets `waitedOn` to nil. `leave(step:onKeepEditing:)` and `ProvenenciaApp.swift` do not change: a waiting leave is `.held`, which Quit answers `.terminateLater`. No view, kit control or L10n key changes.
@@ -223,7 +225,7 @@ Do: T-13 only; no app code changes.
 Check: T-13 passes.
 
 **STEP-6 — Docs**
-Files: `docs/macos-client-patterns.md` ("Unsaved work and row commits": a save in flight holds a leave until it settles, then the walk; a failed save cancels and shows; the 30-second limit; `saveFailed`); `docs/promote-graph-alignment.md` ("Leaving": Done holds a leave and navigates only when still on Promote; Done is off until the first load); `completed.md`; the map row; this plan.
+Files: `docs/macos-client-patterns.md` ("Unsaved work and row commits": a save in flight holds a leave until it settles, then the walk; a failed save cancels and shows; the 30-second limit; `saveFailed`); `docs/promote-graph-alignment.md` ("Leaving": Done holds a leave and navigates only when still on Promote; Done is off until the first load); `docs/deployment-plan/spike-18/completed.md`; the map row in `docs/deployment-plan/spike-18/deployment-plan.md`; this plan.
 Do: per the Definition of done.
 Check: `python3 scripts/check-plan-docs.py docs/deployment-plan/spike-18/prs/S18-04-saves-hold-a-leave.md` passes; links resolve.
 
@@ -241,13 +243,13 @@ All Swift Testing, `@MainActor`. Waits use `waitUntil`; Promote's saves use `app
 | T-4 | Swift | same, `aSaveOutlastingTheLimitEndsTheLeave` *(new)* | `testing(saveWaitLimit: .milliseconds(50))`; state stays `.saving` → half 1, `shows` 1; state → nil afterwards → step stays 0 | AC-1.7, D-5 |
 | T-5 | Swift | same, `aLeaveDuringTheWaitReplacesIt` *(new)* | hold A waiting; hold B → A's half runs; settle → B's step only. Then hold waiting; `reset()` → half, and a later settle runs nothing | D-1, D-3 |
 | T-6 | Swift | same, `aSaveStartedOrRemovedDuringTheWait` *(new)* | entry 1 saving; entry 2 turns `.saving`; entry 1 → nil → still holding; entry 2's id removed from `work` → step runs | D-3 |
-| T-7 | Swift | `PromoteModelTests` `aLeaveDuringDoneWaitsAndGoesWhereAsked` *(replaces `unsavedEntryIsSavingWhileDoneRuns`)* | navigation on the Promote location, Promote entry on its list; Done held; `go(to: .sources)` → holding, location unchanged; release → location Sources, never the graph; success toast | AC-1.1, D-7 |
-| T-8 | Swift | same, `aFailedDoneCancelsTheLeave` *(new)* | as T-7 with `applyPromoteGraphAlignmentError` set → not holding, location Promote, `saveError` set; then with a `.promoteStale` error → `flow.staleNote` set, location Promote | AC-1.2, AC-1.3, D-6 |
+| T-7 | Swift | `PromoteModelTests` `aLeaveDuringDoneWaitsAndGoesWhereAsked` *(replaces `unsavedEntryIsSavingWhileDoneRuns`)* | `TempFolders.attachedNavigation`, then `go(to: .promote(…))` with the model's entry values; Promote entry on its list; Done held; `go(to: .sources)` → holding, location unchanged; release → location Sources, never the graph; success toast | AC-1.1, D-7 |
+| T-8 | Swift | same, `aFailedDoneCancelsTheLeave` *(new)* | as T-7 with `applyPromoteGraphAlignmentError` set → not holding, location Promote, `saveError` set; then made stale as `aStaleDoneReproposes` makes it → `flow.staleNote` set, location Promote | AC-1.2, AC-1.3, D-6 |
 | T-9 | Swift | `PVInlineDraftTests` `aKeptSaveReportsFailed` *(new)* | `.kept(error: nil)` → entry `saveFailed()` true; typing → false; a `.saved` save → false | AC-1.6, D-9 |
 | T-10 | Swift | `PromoteModelTests` `doneGoesToTheGraphOnlyFromThePage` *(new)* | navigation on Promote, no leave → after Done, location is the graph; navigation moved elsewhere without asking (`fallbackToSectionRoot`) during Done → location unchanged | AC-1.8, D-7 |
 | T-11 | Swift | same, `doneIsOffUntilTheFirstLoad` *(new)* | before `load()`: `canFinish` false, `done()` → `lastPromoteBatch` nil; a failed first load → still false; a load → true | AC-2.1, AC-2.2, D-8 |
 | T-12 | Swift | `SourceTypePageModelTests` `aFailedSaveReportsFailed` *(new)* | as `aStoreFailureOnSaveIsNotALabelError` → `unsavedEntry.saveFailed()` true; `revertEdit()` → false | D-9 |
-| T-13 | Swift | `AppLaunchTests` `quitWaitsForASave` *(new)* | `Draft(state: .saving)`; `applicationShouldTerminate` → `.terminateLater`, no reply; state → nil → replies `[true]`. Again with state → `.dirty`, `failed` true → replies `[…, false]` | AC-1.4 |
+| T-13 | Swift | `AppLaunchTests` `quitWaitsForASave` *(new)* | `Draft(state: .saving)`; `applicationShouldTerminate` → `.terminateLater`, no reply; state → nil → replies `[true]`. Then a fresh `Draft(state: .saving)` on a fresh delegate; state → `.dirty`, `failed` → true → replies `[false]` | AC-1.4 |
 
 Must stay green: everything `scripts/check-pr.sh` runs. Most likely to break: `WorkspaceLeaveCheckTests`, `PromoteModelTests`, `WorkspaceNavigationTests`, `AppLaunchTests`.
 
