@@ -86,15 +86,25 @@ struct AppLaunchTests {
         #expect(await waitUntil { failingReplies.values == [false] })
     }
 
-    /// T-3 (D-2, AC-2.1).
-    @Test func quitWithASheetOpenIsCancelled() {
+    /// T-6 (D-4, AC-1.5): a sheet up while another leave's question holds the window refuses Quit.
+    @Test func quitWithASheetUpWhileALeaveIsHeldIsCancelled() {
         let sheet = SheetShown()
-        sheet.shown = true
         let (delegate, check, replies) = quittingDelegate(sheet: sheet)
         addDraft(to: check)
+        #expect(check.hold(.back, step: {}))
+        sheet.shown = true
         #expect(delegate.applicationShouldTerminate(NSApplication.shared) == .terminateCancel)
         #expect(replies.values.isEmpty)
-        #expect(!check.isHolding)
+        #expect(check.held == .back)
+    }
+
+    /// T-6 (D-4, AC-1.1): with nothing held a sheet answers Quit itself; nothing unsaved quits.
+    @Test func quitWithASheetUpAndNothingHeldGoesToTheSheet() {
+        let sheet = SheetShown()
+        sheet.shown = true
+        let (delegate, _, replies) = quittingDelegate(sheet: sheet)
+        #expect(delegate.applicationShouldTerminate(NSApplication.shared) == .terminateNow)
+        #expect(replies.values.isEmpty)
     }
 
     /// T-3 (D-3, AC-2.2).

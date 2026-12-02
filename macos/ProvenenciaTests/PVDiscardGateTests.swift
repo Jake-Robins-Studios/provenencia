@@ -101,4 +101,38 @@ struct PVDiscardGateTests {
         gate.discard()?()
         #expect(ran == 1)
     }
+
+    /// D-2: a leave (`leave: true`) holds its step and its Keep editing half; running answers nothing,
+    /// a question already up stays, dirty or an open inner edit asks, clean closes.
+    @Test func sheetCloseOutcomesForALeave() {
+        var ran = 0
+        var kept = 0
+        var gate = PVDiscardGate()
+        let step: @MainActor () -> Void = { ran += 1 }
+        let half: @MainActor () -> Void = { kept += 1 }
+
+        #expect(PVSheetCloseRule.outcome(
+            isRunning: true, isDirty: true, isConfirmingDiscard: false, leave: true, next: step, gate: &gate
+        ) == .nothing)
+        #expect(!gate.holdsStep)
+
+        #expect(PVSheetCloseRule.outcome(
+            isRunning: false, isDirty: false, isConfirmingDiscard: false, leave: true, next: step, gate: &gate
+        ) == .closeThenRun)
+        #expect(!gate.holdsStep)
+
+        #expect(PVSheetCloseRule.outcome(
+            isRunning: false, isDirty: false, isConfirmingDiscard: false, innerEditOpen: true, leave: true,
+            next: step, onKeepEditing: half, gate: &gate
+        ) == .askToDiscard)
+        #expect(gate.holdsStep)
+
+        // The question is up: it stays and holds the newer leave's step and half.
+        #expect(PVSheetCloseRule.outcome(
+            isRunning: false, isDirty: true, isConfirmingDiscard: true, leave: true,
+            next: step, onKeepEditing: half, gate: &gate
+        ) == .keepQuestion)
+        gate.keepEditingStep()?()
+        #expect(kept == 1 && ran == 0)
+    }
 }

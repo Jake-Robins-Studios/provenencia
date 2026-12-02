@@ -17,7 +17,7 @@ struct SignOutCoordinatorTests {
         #expect(!check.isHolding)
 
         let draft = Draft()
-        check.work.add(draft.kind)
+        let draftEntry = check.work.add(draft.kind)
         coordinator.signOut()
         #expect(signedOut == 1)
         #expect(check.isHolding)
@@ -30,9 +30,20 @@ struct SignOutCoordinatorTests {
         #expect(signedOut == 2)
         #expect(!check.isHolding)
 
+        check.work.remove(draftEntry)
+
+        // Nothing held: a sheet answers the leave itself, so with nothing unsaved it goes on.
         sheet.shown = true
         coordinator.signOut()
-        #expect(signedOut == 2)
-        #expect(!check.isHolding)
+        #expect(signedOut == 3)
+
+        // A leave is held and a sheet is up: Sign out is refused and the held leave stays.
+        sheet.shown = false
+        check.work.add(Draft().kind)
+        #expect(check.hold(.back, step: {}))
+        sheet.shown = true
+        coordinator.signOut()
+        #expect(signedOut == 3)
+        #expect(check.held == .back)
     }
 }

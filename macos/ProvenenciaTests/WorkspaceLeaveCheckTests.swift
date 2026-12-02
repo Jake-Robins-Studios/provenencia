@@ -195,16 +195,44 @@ struct WorkspaceLeaveCheckTests {
         check.discard()
         #expect(steps.step == 1 && steps.half == 0)
 
+        // With nothing held a sheet answers the leave itself, as an entry: nothing unsaved goes on.
         sheet.shown = true
+        let empty = WorkspaceLeaveCheck.testing(sheet: sheet)
+        #expect(empty.leave(step: {}) == .leaves)
+
+        // A leave is held and a sheet is up: the sheet is its question, so another is refused and
+        // the held one stays.
         let asker = SelfAsker(holds: true)
         check.work.add(asker.kind)
+        #expect(hold(check, steps))
+        #expect(asker.asks == 1)
         #expect(leave() == .refused)
-        #expect(!check.isHolding)
-        #expect(asker.asks == 0)
+        #expect(check.held == .back)
+        #expect(asker.asks == 1)
         #expect(steps.step == 1 && steps.half == 0)
+    }
 
-        let empty = WorkspaceLeaveCheck.testing(sheet: sheet)
-        #expect(empty.leave(step: {}) == .refused)
+    /// T-5 (D-1, AC-1.4): a sheet is asked before the page's own entries, and the page's confirm
+    /// comes once the sheet has gone.
+    @Test func aSheetIsAskedBeforeThePlace() {
+        let check = WorkspaceLeaveCheck.testing()
+        let steps = Steps()
+        check.work.add(Draft("a draft").kind)
+        var presented = true
+        let sheet = PVSheetCloseState(close: { presented = false }, isPresented: { presented })
+        sheet.appeared()
+        sheet.update(isRunning: false, isDirty: true, innerEditOpen: false)
+        let entry = check.work.add(sheet.unsavedKind)
+
+        #expect(hold(check, steps))
+        #expect(sheet.isConfirmingDiscard)
+        #expect(check.ask == nil)
+
+        sheet.discard()
+        #expect(check.ask == nil)
+        sheet.closed()
+        check.work.remove(entry)
+        #expect(check.ask?.labels == ["a draft"])
     }
 
     /// F-1: a held leave brings the window forward so its confirm is seen; nothing else does.
@@ -226,8 +254,13 @@ struct WorkspaceLeaveCheckTests {
         check.keepEditing(showing: false)
 
         sheet.shown = true
+        #expect(check.leave(step: {}) == .held)
+        #expect(raised == 2)
+        check.keepEditing(showing: false)
+
+        #expect(hold(check, Steps()))
         #expect(check.leave(step: {}) == .refused)
-        #expect(raised == 1)
+        #expect(raised == 2)
     }
 
     /// T-2 (D-3, AC-2.2).
