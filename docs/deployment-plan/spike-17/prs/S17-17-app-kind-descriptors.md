@@ -1,6 +1,6 @@
 # S17-17 — App kind descriptors
 
-**Status:** Draft
+**Status:** Planned
 **Spike / slice:** Spike 17 · Slice 1 — Kinds as data
 **Map row:** [`../deployment-plan.md`](../deployment-plan.md#pr-map)
 **Brief:** — (no chrome change: every string, mark and section reads as before; only where each is looked up moves)
@@ -13,7 +13,7 @@
 **Rules that bind:** `.cursor/rules/macos-client.mdc`, `.cursor/rules/macos-l10n.mdc`, `.cursor/rules/swift-tests.mdc`, `.cursor/rules/go-tests.mdc`, `.cursor/rules/ffi-handlers.mdc`
 **Context:** working rules "Organization is a fourth primary kind, and kinds are data" and "The engine owns the title rule" ([map](../deployment-plan.md#kinds-and-vocabulary)); [`add-localized-string` § Whole phrases](../../../../.agents/skills/add-localized-string/SKILL.md#whole-phrases)
 **Planned:** 2026-12-02 against `main` @ `b055f69`
-**Review:** [`S17-17-app-kind-descriptors.review.md`](S17-17-app-kind-descriptors.review.md) — Fits with changes / Ready with changes; 1 round; one To user item open
+**Review:** [`S17-17-app-kind-descriptors.review.md`](S17-17-app-kind-descriptors.review.md) — Fits with changes / Ready with changes, answered; 2 rounds
 
 ### Implementer — read this first
 
@@ -30,11 +30,11 @@
 
 ## 1. Objective
 
-Each primary kind's copy and wiring in the Mac app become one descriptor, read through one exhaustive switch on `EvidencePrimaryKind`. The roughly twenty person/event/place switches in the graph, Promote, Unpromote, search and `L10n` read it instead. What the engine already decides per kind (a handle's page, a kind's title Property) is sent by the engine or pinned to it, not restated. Promote's sections follow the engine's palette order, as the graph palette does. A bridge type the engine registers that Swift does not know fails a Go test instead of vanishing from the graph.
+Each primary kind's copy and wiring in the Mac app become one descriptor behind one exhaustive switch; the roughly twenty person/event/place switches read it. What the engine decides per kind (a handle's page, a title Property) is sent or pinned, not restated. Promote's sections follow the palette order. An unknown bridge type fails a Go test instead of vanishing from the graph.
 
-**Why now.** S17-04 makes organization a primary kind. With this PR it adds one `EvidencePrimaryKind` case, one `PrimaryKindCopy` value and one descriptor, and the compiler and the parity test name nothing else.
+**Why now.** S17-04 then adds organization as one case, one `PrimaryKindCopy` and one descriptor.
 
-**What stays.** Every string reads as today: catalog keys, values and comments are unchanged. `EvidencePrimaryKind` stays the typed type key, pinned to Go by the "primary kinds" parity row. Per-kind content that really differs stays per kind: the summary types and their `GoStore` mapping, event titles, event types and dating on graph cards, the bridge copy and the composer's bridge wording.
+**What stays.** Every string: keys, values and comments. `EvidencePrimaryKind`, pinned to Go. Per-kind content that really differs (Out rows).
 
 ## 2. User stories
 
@@ -48,7 +48,7 @@ Each primary kind's copy and wiring in the Mac app become one descriptor, read t
 | AC-1.4 | Omnibar hits for a person, an event, a place, a Source | Kind labels and fallback marks as on `main` |
 | AC-1.5 | A promoted card's footer is clicked | The handle's page opens: section and entity from the engine's location; title the handle's name or label, else the card's name |
 
-**US-2.** As a contributor, a primary kind's copy and wiring are one entry, and what the engine declares is not restated.
+**US-2.** As a contributor, a kind is one entry, and engine facts are not restated.
 
 | AC | Given / when | Then |
 | --- | --- | --- |
@@ -56,7 +56,7 @@ Each primary kind's copy and wiring in the Mac app become one descriptor, read t
 | AC-2.2 | Palette order place 0, person 1, event 2; rows of all three kinds | Promote sections place, person, event |
 | AC-2.3 | Palette order names only person and place; rows of all three kinds | Sections person, place, then event |
 | AC-2.4 | `connectrules` registers a bridge type with no `EvidenceBridgeKind` case | `TestSwiftVocabularyMatchesGo` "bridge kinds" fails |
-| AC-2.5 | A descriptor's `namingPropertyKey` differs from `vocabkey.TitleProperty` for its kind (event: nil) | `TestSwiftVocabularyMatchesGo` "card naming keys" fails |
+| AC-2.5 | A descriptor's `namingPropertyKey` differs from `vocabkey.TitleProperty` for its kind, or event's is not nil (Go titles event cards through `eventtitle`) | `TestSwiftVocabularyMatchesGo` "card naming keys" fails |
 | AC-2.6 | `ListSubjectMemberships` for a person, an event and a place membership | Each carries `location` with section `persons`, `events`, `places`, the entity id and ref |
 
 ## 3. Scope
@@ -64,12 +64,10 @@ Each primary kind's copy and wiring in the Mac app become one descriptor, read t
 | In | Covered by |
 | --- | --- |
 | `L10n.PrimaryKindCopy`, `PrimaryKindDescriptor`, `EvidencePrimaryKind.descriptor` | STEP-2, AC-2.1 |
-| Graph, Promote, Unpromote and search copy read the descriptor; the per-kind statics and wrappers go | STEP-2, STEP-4, AC-1.1, AC-1.3, AC-1.4 |
-| Marks from `PVMarkKey(subjectTypeKey:)` for primary and bridge kinds | STEP-2, AC-1.4 |
+| Every kind's copy and mark read the descriptor or `PVMarkKey(subjectTypeKey:)`; per-kind statics and wrappers go | STEP-2, STEP-4, AC-1.1, AC-1.3, AC-1.4 |
 | Promote sections in palette order through one shared rule | STEP-2, AC-1.2, AC-2.2, AC-2.3 |
 | The membership carries the engine's location; `openHandle` reads it | STEP-1, STEP-3, AC-1.5, AC-2.6 |
 | Card naming and edge noun read `namingPropertyKey`, pinned to `vocabkey.TitleProperty` | STEP-3, STEP-5, AC-2.5 |
-| Search hits read the descriptor; `CatalogSearchKind.init(_:)` goes | STEP-4, AC-1.4 |
 | "bridge kinds" and "card naming keys" parity rows | STEP-5, AC-2.4, AC-2.5 |
 | Docs and guidance | STEP-6 |
 
@@ -80,10 +78,8 @@ Each primary kind's copy and wiring in the Mac app become one descriptor, read t
 | `GoStore.mapConclusionSummary`, `ConclusionSummaryDisplay` and `CatalogConclusionSummary` switches | Not planned: per-kind summary content (working rule) |
 | Event title, event type and dating checks (`kind == .event`) in `EvidenceGraphSnapshot` and `EvidenceBridgeEdgeSummary` | Not planned: per-kind content |
 | Workspace sections, sidebar and lists | S17-09 |
-| `CitationComposerAuthoring.typeRank` reading palette order | Not planned: it ranks by `allCases`, which has no per-kind switch |
-| `ConnectionSentenceRegistry.kind(bridgeTypeKey:)`'s participation fallback | Not planned: the "bridge kinds" row makes it unreachable for registered types |
-| The composer's new-subject option splicing the raw type key (`L10n.CitationComposer.newSubject(typeKey:)`) | [international names](../../../ideas/international-names.md), logged by STEP-6: a future `PrimaryKindCopy` field; it changes copy |
-| `FakeStore` composing locations like Go | S18-38 |
+| `ConnectionSentenceRegistry.kind(bridgeTypeKey:)`'s participation fallback | Not planned: unreachable once pinned |
+| The composer's new-subject option splicing the raw type key (`L10n.CitationComposer.newSubject(typeKey:)`) | [international names](../../../ideas/international-names.md) (STEP-6): it changes copy |
 
 ## 4. Current state
 
@@ -92,21 +88,21 @@ Each primary kind's copy and wiring in the Mac app become one descriptor, read t
 | Kinds | `macos/App/Features/Workspace/Session/EvidenceGraphSnapshot.swift` `EvidencePrimaryKind`, `EvidenceBridgeKind` (lines 4–16) | Bare enums; only the primary one is pinned to Go |
 | Marks | `Features/EvidenceGraph/EvidenceCanvasInputMode.swift` `EvidencePrimaryKind.markKey`, `EvidenceBridgeKind.markKey` (53–72) | Hand switches; `PVGlyphTests.evidenceKindsAgreeWithTheSubjectRule` already pins them to `PVMarkKey(subjectTypeKey:)` |
 | Graph copy | `Features/EvidenceGraph/EvidenceGraphModel.swift` `createDialogTitle()` (1225), `editDialogTitle()` (1236), `createDialogTitle(for:)` (1262), `bridgeCreateTitle(for:)` (1270), `toolName(for:)` (1287), `armedHint(for:)` (1295), `defaultLabel(for:)` (1343) | Per-kind switches; `createDialogTitle(for:)` and `bridgeCreateTitle(for:)` have no caller |
-| Graph copy callers | `EvidenceGraphPalette.swift:45`, `EvidenceGraphView.swift:266`, `:451`, `EvidenceGraphModel.swift:638`, `:1214`, `:1307`, `:1338`; `EvidenceCardView.swift:559` `openHandlePage(kind:)`; `EvidenceSubjectCard.swift:314` | Call the wrappers above |
-| Open handle | `EvidenceGraphModel.openHandle(subjectID:)` (953) | Switch on `membership.kind` strings repeats Go's `workspacelocation.sectionByKind`; person title from `membershipTitle`, event and place from `placed.displayName` |
-| Membership | `api/proto/engine.proto` `SubjectMembership` (1537, fields 1–4, 6; 5 reserved); `api/ffi/handlers/promote.go` `ListSubjectMemberships` (~107); `GoStore.swift` `listSubjectMemberships` (1381); `GenealogyStore.swift` `CatalogSubjectMembership` (360); `FakeStore.swift` membership (1941) | No location; delete impact and search hits already carry one (`locationToProto`, `search_catalog.go:72`; `GoStore.mapWorkspaceLocationFromProto`, 2457) |
+| Graph copy callers | `EvidenceGraphPalette.swift:45`, `EvidenceGraphView.swift:266`, `:451`, `EvidenceGraphModel.swift:638`, `:1214`, `:1307`, `:1338`; `EvidenceCardView.swift:559`; `EvidenceSubjectCard.swift:314` | Call the wrappers |
+| Open handle | `EvidenceGraphModel.openHandle(subjectID:)` (953) | Kind-string switch repeats Go's `sectionByKind`; titles differ per kind |
+| Membership | `api/proto/engine.proto` `SubjectMembership` (1537, fields 1–4, 6; 5 reserved); `api/ffi/handlers/promote.go` `ListSubjectMemberships` (~107); `GoStore.swift` `listSubjectMemberships` (1381); `GenealogyStore.swift` `CatalogSubjectMembership` (360); `FakeStore.swift` `seedPromotion` (1899), `seedPromotionLocked` | No location; delete-impact rows carry one (`locationToProto`, `search_catalog.go:72`; `GoStore.mapWorkspaceLocationFromProto`, 2457) |
 | Engine location | `core/workspacelocation/conclusion.go` `Conclusion(typeKey, entityID, ref, title)` | The one kind → section table, guarded by `TestSectionByKindIsBuilt` |
-| Card naming | `EvidenceGraphSnapshot.swift` `namingValue(for:orders:)` (89) | Switch on `(kind, propertyKey)`: person `name`, place `toponym`; restates `vocabkey.TitleProperty` with no guard |
+| Card naming | `EvidenceGraphSnapshot.swift` `namingValue(for:orders:)` (89) | Restates `vocabkey.TitleProperty` unguarded |
 | Edge noun | `Features/Catalog/Connect/EvidenceBridgeEdgeSummary.swift` `identityPropertyKey(for:)` (76), read by `identityObservation(on:)`, `noun`, `eventTypeKey(of:)`, `eventTypeObservation` | Exhaustive switch: name, event_type, toponym |
 | Palette order | `EvidenceGraphModel.paletteKinds` (340); `Features/Properties/PropertiesSnapshot.swift` `placeableTypesInPaletteOrder` (42) | The kind rule lives only in the graph model |
 | Promote | `Features/Promote/PromoteView.swift` private `Section`, `sections`, `kindSection` (199–232); `PromoteAlignmentRow` 345, 481, 516; `PromoteFlow.swift` `visibleRows` (222), `mappedRest` (204) | Three hand-listed sections built in the view |
 | Promote copy | `Platform/L10n.swift` `L10n.Promote.kindPerson/Event/Place` (1388), `duplicateBody(_:)` (1539), `newOption(_:)` (1551), `searchPlaceholder(_:)` (1560), `searchNoMatches(_:query:)` (1572) | Per-kind statics and switches |
-| Graph copy | `L10n.EvidenceGraph.toolPerson…` (1616), `armedHint…` (1652), `add…Title` (1676), `edit…Title` (1706), `defaultLabel…` (2023), `openHandlePage(kind:)` (1808), `openHandleAccessibility(kind:ref:)` (1831), `addRelationshipTitle`, `addParticipationTitle`, `addLocationTitle`, `addPlaceRelationshipTitle` (2083–2104) | Per-kind statics and switches; the four bridge add titles are read only by the dead `bridgeCreateTitle` |
+| Graph copy | `L10n.EvidenceGraph.toolPerson…` (1616), `armedHint…` (1652), `add…Title` (1676), `edit…Title` (1706), `defaultLabel…` (2023), `openHandlePage(kind:)` (1808), `openHandleAccessibility(kind:ref:)` (1831), `addRelationshipTitle`, `addParticipationTitle`, `addLocationTitle`, `addPlaceRelationshipTitle` (2083–2104) | Per kind; the four bridge add titles are read only by dead `bridgeCreateTitle` |
 | Unpromote copy | `L10n.Unpromote.confirmMessage(kind:)` (9676), `confirmPreflightFailed(kind:)` (9701), `confirmMessageDeletes(kind:handle:)` (9726) | Per-kind switches |
-| Search | `Platform/CatalogSearchKind.swift` `init(_ kind: EvidencePrimaryKind)`; `Features/Catalog/Search/CatalogSearchHitPresentation.swift` `kindLabel(for:)`, `fallbackMark(for:)`, `leadThumbnail(for:)`; `L10n.Workspace.omnibarKindPerson/Event/Place` (1281) | `init(_:)` has no caller; the presentation switches give each kind its own arm |
-| Parity | `api/ffi/swift_vocabulary_test.go` `TestSwiftVocabularyMatchesGo`, `sectionCase` (434), `swiftGraphKinds` (55), `matches` (404) | No row for `EvidenceBridgeKind` or the card naming keys; `connectrules.BridgeTypeKeys()` (`core/connectrules/connectrules.go:319`) is the bridge list other tests use |
+| Search | `Platform/CatalogSearchKind.swift` `init(_ kind: EvidencePrimaryKind)`; `Features/Catalog/Search/CatalogSearchHitPresentation.swift` `kindLabel(for:)`, `fallbackMark(for:)`, `leadThumbnail(for:)`; `L10n.Workspace.omnibarKindPerson/Event/Place` (1281) | `init(_:)` has no caller; one arm per kind |
+| Parity | `api/ffi/swift_vocabulary_test.go` `TestSwiftVocabularyMatchesGo`, `sectionCase` (434), `swiftGraphKinds` (55), `matches` (404) | No bridge or naming row; `connectrules.BridgeTypeKeys()` (`connectrules.go:319`) is the bridge list |
 | Guidance | `.agents/skills/add-localized-string/SKILL.md:153` | Names `L10n.Promote.newOption(_:)` as its Whole-phrases example |
-| Tests | `EvidenceGraphModelTests.paletteKindsFollowTheEngine` (259), `promotedEventOpensItsPage` (2222) and the person case above it; `EvidenceGraphSnapshotTests.displayNameUsesEachKindsNamingProperty` (473); `CatalogSearchTests` (321–326); `PromoteFlowTests`; `L10nResolutionTests`; `UnpromoteFlowTests`; `PVGlyphTests`; `api/ffi/handlers` membership tests (`rg -n ListSubjectMemberships api/ffi/handlers/*_test.go`) | Cover today's behavior |
+| Tests | `EvidenceGraphModelTests.paletteKindsFollowTheEngine` (259), `promotedEventOpensItsPage` (2222) and the person case above it; `EvidenceGraphSnapshotTests.displayNameUsesEachKindsNamingProperty` (473); `CatalogSearchTests` (321–326); `PromoteFlowTests`; `L10nResolutionTests`; `UnpromoteFlowTests`; `PVGlyphTests`; `TestListSubjectMembershipsCarrySummaries` (`api/ffi/handlers/conclusion_summaries_test.go:501`) | Cover today's behavior |
 
 **Precedent.** `CatalogQueryKey.Kind.descriptor` (`Features/Workspace/Session/CatalogQueryRegistry.swift:140`): one exhaustive switch returns each case's descriptor, so a new case does not compile without its arm. The delete-impact listed row (`api/ffi/handlers/delete_impact.go:92`, `locationToProto`) is how a handle reply carries the engine's location.
 
@@ -114,18 +110,18 @@ Each primary kind's copy and wiring in the Mac app become one descriptor, read t
 
 | ID | Decision | Why | Rejected |
 | --- | --- | --- | --- |
-| D-1 | `EvidencePrimaryKind` stays the enum. `EvidencePrimaryKind.descriptor` is one exhaustive switch returning `PrimaryKindDescriptor.person`, `.event` or `.place`, as `CatalogQueryKey.Kind.descriptor` | The compiler names the one arm a new kind needs; the parity rows keep reading the enum | A string-keyed struct or dictionary: loses exhaustiveness |
-| D-2 | Per-kind copy is one `L10n.PrimaryKindCopy` value per kind in `L10n.swift`, built from the existing resources with keys, values and comments unchanged | `add-localized-string`: copy lives in `L10n`, whole phrases stay one key per kind | Resources in feature code |
+| D-1 | `EvidencePrimaryKind` stays the enum; `descriptor` is one exhaustive switch over the three statics | The compiler names a new kind's arm; parity rows read the enum | A string-keyed dictionary |
+| D-2 | Per-kind copy is one `L10n.PrimaryKindCopy` per kind in `L10n.swift`; keys, values, comments unchanged | `add-localized-string` whole phrases | Copy in feature code |
 | D-3 | An `L10n` function that returns `String` keeps its signature and formats the copy field (`searchNoMatches(kind, query:)` is `L10n.format(kind.descriptor.copy.promoteSearchNoMatches, query)`). A per-kind static, and a function or model wrapper that only returns one, goes; callers read the field | One home per string | Thin wrappers |
 | D-4 | `markKey` on both enums is `PVMarkKey(subjectTypeKey: rawValue) ?? .fallback` | The "subject marks" row and `PVGlyphTests` pin it | A mark field on the descriptor |
-| D-5 | `CatalogSearchKind.primaryKind: EvidencePrimaryKind?` *(new)* is `EvidencePrimaryKind(rawValue: rawValue)`. The presentation switches stay exhaustive; the person, event and place cases share one arm that reads the descriptor (label `copy.searchHit`; mark and thumbnail `primaryKind.markKey`). **To user** (§12) | Keeps the compiler prompt `add-searchable-kind` teaches | A `default` arm: a new non-primary kind compiles silently |
-| D-6 | `PropertiesSnapshot.primaryKindsInPaletteOrder(_ snapshot: PropertiesSnapshot?) -> [EvidencePrimaryKind]` *(new, static)* is today's `paletteKinds` body: placeable types in palette order, deduped, `allCases` when nil or none. `paletteKinds` and `PromoteModel.sectionKinds` *(new)* call it; `sectionKinds` reads `session.queryHandle(propertiesKey)?.value`, never awaiting | One order rule beside its siblings; Promote's load stays free of the Properties read (S17-02 D-6) | A second order in Promote |
-| D-7 | `PromoteFlow.sections(kinds:) -> [PromoteFlow.Section]` *(new)* replaces the view's private builder: working rows are `visibleRows` without anchors, anchors are `rows.filter(\.anchor)` when `mappedRest`; one section per kind in `kinds`, then any other kind with rows in `allCases` order; empty kinds dropped. `Section` keeps `id` (the type key), `title`, `meta`, `rows`, `anchors` | The flow already owns the inputs; a kind the palette omits still shows its rows | Dropping rows of an unlisted kind |
-| D-8 | `SubjectMembership` gains `WorkspaceLocation location = 7`, set from `workspacelocation.Conclusion(m.Kind, id, ref, "")` when it returns ok. `openHandle` returns that location with `title` set to `membershipTitle(…)?.text ?? placed.displayName(orders:)`, or nil when the membership has none | The engine owns kind → section; one title rule for every kind, the one the card footer shows | A section field on the descriptor; a per-kind title branch |
-| D-9 | `PrimaryKindDescriptor.namingPropertyKey` (person `SeededPropertyKey.name`, place `.toponym`, event nil) is the one Swift spelling of a card's naming Property. Card naming reads it through `ObservationValueDisplay.string`; the edge noun reads it for non-events, and its event-only paths read `SeededPropertyKey.eventType` directly | One field, pinned to `vocabkey.TitleProperty` (D-10); event is titled by Go's `eventtitle` | Two property-key fields |
-| D-10 | Two parity rows: "bridge kinds" pins `EvidenceBridgeKind` to `sorted(connectrules.BridgeTypeKeys()...)` with `sectionCase`; "card naming keys" pins each descriptor's `namingPropertyKey` to `vocabkey.TitleProperty(kind)` for every primary kind but `vocabkey.Event`, which must be nil | A Swift restatement of a Go list is pinned (`macos-client.mdc`) | A runtime fallback; a helper over `subjectvocab` |
+| D-5 | `CatalogSearchKind.primaryKind: EvidencePrimaryKind?` *(new)* is `EvidencePrimaryKind(rawValue: rawValue)`. The presentation switches stay exhaustive; the person, event and place cases share one arm that reads the descriptor (label `copy.searchHit`; mark and thumbnail `primaryKind.markKey`). Shared arm (user, 2026-12-02) | Keeps the compiler prompt `add-searchable-kind` teaches | A `default` arm: a new non-primary kind compiles silently |
+| D-6 | `PropertiesSnapshot.primaryKindsInPaletteOrder(_ snapshot: PropertiesSnapshot?) -> [EvidencePrimaryKind]` *(new, static)* is today's `paletteKinds` body: placeable types in palette order, deduped, `allCases` when nil or none. `paletteKinds` and `PromoteModel.sectionKinds` *(new)* call it; `sectionKinds` reads `session.queryHandle(propertiesKey)?.value`, never awaiting | One order rule; Promote's load stays free of the Properties read | A second order |
+| D-7 | `PromoteFlow.sections(kinds:) -> [PromoteFlow.Section]` *(new)* replaces the view's private builder: working rows are `visibleRows` without anchors, anchors are `rows.filter(\.anchor)` when `mappedRest`; one section per kind in `kinds`, then any other kind with rows in `allCases` order; empty kinds dropped. `Section` keeps `id` (the type key), `title`, `meta`, `rows`, `anchors` | The flow owns the inputs; no rows are lost | — |
+| D-8 | `SubjectMembership` gains `WorkspaceLocation location = 7`, set from `workspacelocation.Conclusion(m.Kind, id, ref, "")` when it returns ok. `openHandle` returns that location with `title` set to `membershipTitle(…)?.text ?? placed.displayName(orders:)`, or nil when the membership has none. `FakeStore.seedPromotion` gains `pageSection: WorkspaceSection? = nil` and stores `WorkspaceLocation(section:entityId:ref:)` for the minted entity; its promote write stores none | The engine owns kind → section; the fake holds data (`swift-tests.mdc`) | A descriptor section field |
+| D-9 | `PrimaryKindDescriptor.namingPropertyKey` (person `SeededPropertyKey.name`, place `.toponym`, event nil) is the one Swift spelling of a card's naming Property. Card naming reads it through `ObservationValueDisplay.string`. `EvidenceBridgeEdgeSummary.identityObservation(on:key:)` takes the key: `noun`'s existing event block passes `SeededPropertyKey.eventType` after the event title, other kinds pass `namingPropertyKey`; `eventTypeKey(of:)` and `eventTypeObservation` pass `eventType` | One pinned field; Go titles events | Two key fields |
+| D-10 | Two parity checks pin `EvidenceBridgeKind` to `connectrules.BridgeTypeKeys()` and `namingPropertyKey` to `vocabkey.TitleProperty`, event named in the test as nil (FFI below) | A Swift restatement of Go is pinned (`macos-client.mdc`) | A runtime fallback |
 
-**Rules this plan bends.** None, pending the answer to §12.
+**Rules this plan bends.** None.
 
 ## 6. Design
 
@@ -133,11 +129,10 @@ Each primary kind's copy and wiring in the Mac app become one descriptor, read t
 
 | New *(this PR adds)* | Kind | Closest existing | Why not reuse or extend it |
 | --- | --- | --- | --- |
-| `L10n.PrimaryKindCopy` *(new)*, statics `person`, `event`, `place` | struct | The per-kind statics it replaces | Groups them by kind instead of by screen |
-| `PrimaryKindDescriptor` *(new)*, statics `person`, `event`, `place`, file `Features/Workspace/Session/PrimaryKindDescriptor.swift` *(new)* | struct + file | `CatalogQueryDescriptor` | Same shape for kinds |
-| `EvidencePrimaryKind.descriptor` *(new)* | property | `CatalogQueryKey.Kind.descriptor` | — |
+| `L10n.PrimaryKindCopy` *(new)*, statics per kind | struct | The statics it replaces | Grouped by kind |
+| `PrimaryKindDescriptor` *(new)*, its statics and the `EvidencePrimaryKind.descriptor` extension, in `Features/Workspace/Session/PrimaryKindDescriptor.swift` *(new)*; `markKey` stays put | struct, property, file | `CatalogQueryKey.Kind.descriptor` | Same shape for kinds |
 | `PropertiesSnapshot.primaryKindsInPaletteOrder(_:)` *(new, moved)* | static func | `EvidenceGraphModel.paletteKinds` | Moved beside `placeableTypesInPaletteOrder` |
-| `PromoteFlow.Section`, `PromoteFlow.sections(kinds:)` *(new, moved)*; `PromoteModel.sectionKinds` *(new)* | struct, func, property | `PromoteView.Section`, `sections`, `kindSection` | Out of the view so `PromoteFlowTests` reaches it |
+| `PromoteFlow.Section`, `PromoteFlow.sections(kinds:)` *(new, moved)*; `PromoteModel.sectionKinds` *(new)* | struct, func, property | `PromoteView.Section`, `sections`, `kindSection` | Testable in `PromoteFlowTests` |
 | `CatalogSearchKind.primaryKind` *(new)* | property | `CatalogSearchHit.searchKind` | — |
 | `SubjectMembership.location` *(new, field 7)*; `CatalogSubjectMembership.location: WorkspaceLocation?` *(new)* | proto field, Swift field | `CatalogDeleteImpactListed.location` | Same plumbing |
 | `PrimaryKindDescriptorTests.swift` *(new)* | tests | `KindColorsTests` | — |
@@ -164,29 +159,28 @@ struct PrimaryKindDescriptor: Sendable {
 
 Field ← today's resource: `promoteSection` ← `L10n.Promote.kindPerson`; `promoteNew` ← `newOption`; `promoteSearchPlaceholder` ← `searchPlaceholder`; `promoteSearchNoMatches`, `promoteDuplicateBody` ← the resources inside `searchNoMatches`, `duplicateBody`; `graphTool` ← `toolPerson`; `graphArmedHint` ← `armedHintPerson`; `graphAddTitle` ← `addPersonTitle`; `graphEditTitle` ← `editPersonTitle`; `graphDefaultLabel` ← `defaultLabelPerson`; `openPage` ← `openHandlePage`; `openAccessibility` ← inside `openHandleAccessibility`; `unpromoteKeeps`, `unpromoteCheckFailed`, `unpromoteDeletes` ← inside `confirmMessage`, `confirmPreflightFailed`, `confirmMessageDeletes`; `searchHit` ← `L10n.Workspace.omnibarKindPerson`. Event and place likewise.
 
-`createDialogTitle()` with nothing armed and `editDialogTitle()` with nothing editing keep their person fallback as `EvidencePrimaryKind.person.descriptor.copy.graphAddTitle` / `.graphEditTitle`.
+`createDialogTitle()` and `editDialogTitle()` keep their person fallback, read from `.person`'s copy.
 
-**Builds on.** `CatalogQueryKey.Kind.descriptor`, `workspacelocation.Conclusion`, `locationToProto`, `GoStore.mapWorkspaceLocationFromProto`, `PVMarkKey(subjectTypeKey:)`, `connectrules.BridgeTypeKeys()`, `vocabkey.TitleProperty`, the parity test.
 **Deletes.** `L10n.Promote.kindPerson/Event/Place`, `newOption(_:)`, `searchPlaceholder(_:)`; `L10n.EvidenceGraph.toolPerson/Event/Place`, `armedHintPerson/Event/Place`, `addPersonTitle/Event/Place`, `editPersonTitle/Event/Place`, `defaultLabelPerson/Event/Place`, `openHandlePage(kind:)`; `L10n.Workspace.omnibarKindPerson/Event/Place` (each moves into `PrimaryKindCopy`). `EvidenceGraphModel.createDialogTitle(for:)`, `bridgeCreateTitle(for:)`, `toolName(for:)`, `armedHint(for:)`, `defaultLabel(for:)`; `L10n.EvidenceGraph.addRelationshipTitle`, `addParticipationTitle`, `addLocationTitle`, `addPlaceRelationshipTitle` and their four `Localizable.xcstrings` entries (`evidenceGraph.create.relationshipTitle` and siblings). `EvidenceBridgeEdgeSummary.identityPropertyKey(for:)`; `openHandle`'s kind switch; `PromoteView`'s private `Section`, `sections`, `kindSection`; `CatalogSearchKind.init(_:)`.
-**Next adds.** S17-04: one `EvidencePrimaryKind` case, one `PrimaryKindCopy` static, one descriptor (`namingPropertyKey` for `organization_name`, which the "card naming keys" row checks), its `PVKindColorSet` case; its bridges join the "bridge kinds" row when registered in `connectrules`. S17-08: its `sectionByKind` entry gives organization memberships a location, and `openHandle` opens the page with no Swift change. S17-10: `case organization` in `CatalogSearchKind`, added to the shared primary arm (D-5).
+**Next adds.** S17-04: a case, a copy, a descriptor (`organization_name`, checked by "card naming keys"), a color set; its bridges join "bridge kinds". S17-08: a `sectionByKind` entry opens the page with no Swift change. S17-10: `.organization` joins the shared search arm.
 
 ### Reach
 
 | New path or state | Destination | Checked |
 | --- | --- | --- |
-| A membership with no location (a kind with no section) | `openHandle` | Returns nil, as for an unpromoted card; the footer stays inert. T-6 |
-| An event or place handle with a name or label | `openHandle` | Carries the handle's title, as the footer shows it; the page titles itself on load. T-6 |
+| A membership with no location (a kind with no section) | `openHandle` | Nil, as for an unpromoted card. T-6 |
+| An event or place handle with a name or label | `openHandle` | Carries the handle's title until the page loads. T-6 |
 
 ### Scale
 
-None — copy lookups are a switch; one `Conclusion` lookup per membership row; `PromoteFlow.sections` filters a page's rows once per kind.
+None — a switch per lookup, one `Conclusion` call per membership row, one row filter per kind.
 
 ### Edges
 
 - **Assumptions.** `primaryKindsInPaletteOrder` dedups a kind listed twice (S17-02 Landed note): `paletteKindsFollowTheEngine` holds it. Promote assumed three kinds in a fixed order; D-7 keeps every kind with rows (T-2).
-- **Neighbors.** No snapshot, or one naming no primary kind: `allCases` (T-2, T-3). A snapshot naming only some kinds: the rest follow (AC-2.3). A Source hit and a `nil` kind keep the Source label (T-4). An event whose Go title is empty keeps its event-type noun on an edge (T-7).
+- **Neighbors.** No snapshot, or one naming no primary kind: `allCases` (T-2, T-3). A snapshot naming only some kinds: the rest follow (AC-2.3). A Source hit and a `nil` kind keep the Source label (T-4). An event with no Go title keeps its `event_type` noun on an edge, as today (T-7).
 - **Removed inputs.** None — no rule drops or decides an input.
-- **Real data.** The seed: three primary kinds, placeable at `PaletteSort` 0–2; four bridges in `connectrules`; title Properties person `name`, place `toponym`.
+- **Real data.** Three primary kinds at `PaletteSort` 0–2; four bridges; titles `name`, `toponym`.
 - **Untrusted size.** None — type keys are compiled.
 
 ### Schema
@@ -201,19 +195,18 @@ None — `workspacelocation.Conclusion` is called as is.
 
 `api/proto/engine.proto` `SubjectMembership`: `WorkspaceLocation location = 7;` *(new)*, comment "the handle's page; absent for a kind with no page". `api/ffi/handlers/promote.go` `ListSubjectMemberships`: set `Location: locationToProto(loc)` when `workspacelocation.Conclusion(m.Kind, database.UUIDString(m.Entity.ID), m.Entity.Ref, "")` is ok. Regenerate with `./scripts/generate-proto.sh`.
 
-`api/ffi/swift_vocabulary_test.go`: row `{name: "bridge kinds", path: swiftGraphKinds, enum: "EvidenceBridgeKind", re: sectionCase, want: sorted(connectrules.BridgeTypeKeys()...)}`; subtest "card naming keys" *(new)* reads `PrimaryKindDescriptor.swift` with `static let (\w+) = PrimaryKindDescriptor\(copy: \.\w+, namingPropertyKey: (?:SeededPropertyKey\.(\w+)|nil)\)`, resolves each member through `SeededPropertyKey`'s `static let` lines, and compares kind → key with `vocabkey.TitleProperty` for every `vocabkey.PrimaryKinds()` kind, `vocabkey.Event` expecting none.
+`api/ffi/swift_vocabulary_test.go`: row `{name: "bridge kinds", path: swiftGraphKinds, enum: "EvidenceBridgeKind", re: sectionCase, want: sorted(connectrules.BridgeTypeKeys()...)}`; subtest "card naming keys" *(new)* reads `PrimaryKindDescriptor.swift` (path var `swiftKindDescriptors` *(new)*) with `static let (\w+) = PrimaryKindDescriptor\(copy: \.\w+, namingPropertyKey: (?:SeededPropertyKey\.(\w+)|nil)\)`, resolves each member through `swiftEnumBody(t, swiftVocabulary, "SeededPropertyKey")` and a `static let (\w+) = "([^"]*)"` match, and compares kind → key with `vocabkey.TitleProperty` for every `vocabkey.PrimaryKinds()` kind, `vocabkey.Event` expecting none.
 
 ### macOS
 
 | Building block | Component | Home | Notes |
 | --- | --- | --- | --- |
 | Promote sections | `PVSectionHeader` (unchanged) | `PromoteView.swift` | `ForEach(model.flow.sections(kinds: model.sectionKinds))` |
-| Membership location | `CatalogSubjectMembership.location` | `GenealogyStore.swift`, `GoStore.swift` (`m.hasLocation ? mapWorkspaceLocationFromProto(m.location) : nil`), `FakeStore.swift` | `FakeStore` sets it from one private `conclusionSections` table it already spells in `workspaceNavCounts` (1801), which then reads the table too |
-| Every other view | unchanged | existing files | Reads the descriptor |
+| Membership location | `CatalogSubjectMembership.location` | `GenealogyStore.swift`, `GoStore.swift` (`m.hasLocation ? mapWorkspaceLocationFromProto(m.location) : nil`), `FakeStore.swift` | `FakeStore` stores what `seedPromotion(pageSection:)` is given (D-8) |
 
 ### Strings
 
-No catalog key changes, except the four dead bridge add titles removed (Deletes). Every per-kind resource moves into `L10n.PrimaryKindCopy` with its key, value and comment as they are.
+No key changes but the four deletions; resources move as they are (D-2).
 
 ## 7. Steps
 
@@ -263,10 +256,10 @@ Commits: one per behavior. The subject is one full imperative sentence that says
 | T-2 | Swift | `PromoteFlowTests` `sectionsFollowTheKinds` *(new)* | `mappedRest` true; one working row per kind, one person anchor. Kinds `[.place, .person, .event]` → ids `["place", "person", "event"]`, titles `copy.promoteSection`, person meta `sectionCountPromoted(rows: 2, promoted: 1)`. Kinds `[.person, .place]` → `["person", "place", "event"]`. No event rows → no event section | AC-1.2, AC-2.2, AC-2.3, D-7 |
 | T-3 | Swift | `EvidenceGraphModelTests.paletteKindsFollowTheEngine` (kept) | As today, through `primaryKindsInPaletteOrder` | D-6 |
 | T-4 | Swift | `CatalogSearchTests` `primaryHitsReadTheirDescriptor` *(new)*; `aConclusionHitWithAPictureLeadsWithIt` (kept) | For each kind, with `CatalogSearchHit.fixture(kind: kind.rawValue, location: .sectionRoot(.persons))`: `kindLabel(for: hit.searchKind).key == kind.descriptor.copy.searchHit.key`, `fallbackMark(for: hit) == kind.markKey`; `.source` and `nil` → `omnibarKindSource` | AC-1.4, D-5 |
-| T-5 | Swift | `EvidenceGraphModelTests` `promotedEventOpensItsPage` and the person case above it (kept) | Same sections, ids and titles (the fake's event and place memberships carry no summary, so the card name) | AC-1.5, D-8 |
-| T-6 | Swift | `EvidenceGraphModelTests` `openHandleReadsTheEngineLocation` *(new)* | Event membership whose summary is titled by label "The Great Fire" → location `.events`, title "The Great Fire"; membership with `location` nil → `openHandle` nil | AC-1.5, D-8 |
+| T-5 | Swift | `EvidenceGraphModelTests` `promotedEventOpensItsPage`, `promotedPersonOpensItsPageAndShowsItsName` (kept; `promoteJames` and the event test pass `pageSection:` `.persons`, `.events`, `.places`) | Same sections, ids and titles (the fake's event and place memberships carry no summary, so the card name) | AC-1.5, D-8 |
+| T-6 | Swift | `EvidenceGraphModelTests` `openHandleReadsTheEngineLocation` *(new)* | `seedPromotion(…, pageSection: .events)`, then `store.membershipBySubject[id]?.summary = .event(…)` titled by label "The Great Fire" (as `PromoteFlowTests` builds one) → location `.events`, title "The Great Fire". `seedPromotion` with no `pageSection` → `openHandle` nil | AC-1.5, D-8 |
 | T-7 | Swift | `EvidenceGraphSnapshotTests.displayNameUsesEachKindsNamingProperty`, `displayNameSkipsDeniedAndBlankValues`; `EvidenceBridgeEdgeSummaryTests` (kept) | As today | D-9 |
-| T-8 | Go | `api/ffi/handlers` `ListSubjectMemberships` test (extended) | Person, event, place memberships → `location.section` `persons`, `events`, `places`; entity id and ref match | AC-2.6, D-8 |
+| T-8 | Go | `conclusion_summaries_test.go` `TestListSubjectMembershipsCarrySummaries` (extended; a place subject through `subjectTypeIDByKey`) | Person, event, place memberships → `location.section` `persons`, `events`, `places`; entity id and ref match | AC-2.6, D-8 |
 | T-9 | Go | `TestSwiftVocabularyMatchesGo` "bridge kinds" *(new row)*, "card naming keys" *(new subtest)* | Swift equals Go | AC-2.4, AC-2.5, D-10 |
 | T-10 | Swift | `PVGlyphTests.evidenceKindsAgreeWithTheSubjectRule`, `L10nResolutionTests`, `UnpromoteFlowTests` (kept) | As today | AC-1.3, D-3, D-4 |
 
@@ -301,7 +294,7 @@ Must stay green: everything `scripts/check-pr.sh` runs. Most likely to break: `E
 
 | Risk | Mitigation |
 | --- | --- |
-| A string moves to the wrong kind or field | T-1; manual check 1–5 against `main` |
+| A string lands on the wrong kind | T-1; manual check |
 
 **Stop and report if:**
 
@@ -313,7 +306,7 @@ Must stay green: everything `scripts/check-pr.sh` runs. Most likely to break: `E
 
 ## 12. Open questions
 
-- **Search presentation arm (D-5).** The working rule says no PR adds a fourth case to a person/event/place switch. Keeping `kindLabel` and `leadThumbnail` exhaustive means S17-10 adds `.organization` to a shared arm (`case .person, .event, .place:`) that holds no per-kind logic. The alternative ends the switches in `default`, which bends `add-searchable-kind`'s "the compiler then asks". Recommendation: the shared exhaustive arm.
+None.
 
 ## 13. PR
 
