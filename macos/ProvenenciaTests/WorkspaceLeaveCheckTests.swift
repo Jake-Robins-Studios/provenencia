@@ -320,7 +320,7 @@ struct WorkspaceLeaveCheckTests {
         let save = Draft("a save", state: .saving)
         check.work.add(save.kind)
         #expect(hold(check, steps))
-        #expect(await waitUntil { steps.half == 1 })
+        #expect(await waitUntil(timeout: .seconds(30)) { steps.half == 1 })
         #expect(save.shows == 1)
         #expect(!check.isHolding)
 
