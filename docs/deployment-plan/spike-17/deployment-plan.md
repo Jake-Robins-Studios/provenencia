@@ -91,6 +91,7 @@ These are the calls for this spike. PR plans treat them as binding. The design b
 - **Bridges borrow a kind's color.** Membership draws in the organization's color; organization participation draws in the event's, as participation does. Binds S17-03, S17-04.
 - **Four kind colors are drawn as a set.** The brief may replace all three current pigments.
   - Each pair must stay apart under the three common color-vision deficiencies. The brief gives the designer the simulation check, and the PR records the pair distances.
+  - The floor, for every pair of kinds in light and dark, normal vision and each simulation: ink and line ΔE00 ≥ 12, tint and band ΔE00 ≥ 5, and ink ≥ 4.5:1 on its own tint, chip and band. The board proves it, and the PR rechecks the transcribed values once; no test stays in the codebase, since the values are chosen once (user, 2026-12-02).
   - **Swift owns the colors, keyed by type key** (user, 2026-12-01). The engine sends no color. Each primary kind's set (`person`, `event`, `place`, later `organization`) and its five roles (ink, tint, line, chip, band) live in `PVColor` as `PVKindColorSet`; any other type key draws neutral. The test of the boundary: a theme the researcher picks in the app changes Swift only, never Go.
   - The feature-code string switches in `EvidenceSubjectKindStyle` and `SubjectTypeChrome` go, and so does the person fallback.
   - Binds S17-02, S17-03.
@@ -145,7 +146,7 @@ These are the calls for this spike. PR plans treat them as binding. The design b
 | S17-16 | Engine-owned title rule | 1 | Kind registry declares each kind's title Property; the engine sends each summary's title source; Swift title displays read it. Promote anchors, card footers and delete-impact rows title handles as the lists do | — | S17-01 | [plan](prs/S17-16-engine-title-rule.md) | Landed #1080 |
 | S17-02 | Kind colors keyed by type | 1 | `PVKindColorSet` owns each primary kind's colors, keyed by type key; the engine sends no color; a parity test against the kind list; palettes by `PaletteSort`; no person fallback. No visible change but the Source strip's ink | — | — | [plan](prs/S17-02-app-kind-colors.md) | Landed #1085 |
 | S17-17 | App kind descriptors | 1 | One Swift descriptor per kind for copy, Promote sections and search presentation, replacing the `EvidencePrimaryKind` switches. No visible change | — | S18-01 | [plan](prs/S17-17-app-kind-descriptors.md) | Planned |
-| S17-03 | Four kind colors | 2 | New person, event, place and organization color sets, colorblind-safe, as design-system tokens | S17-D1 | S17-02, S17-D1 | — | Scoped |
+| S17-03 | Four kind colors | 2 | New person, event, place and organization color sets, colorblind-safe, as design-system tokens | S17-D1 | S17-02, S17-D1 | [plan](prs/S17-03-four-kind-colors.md) | Planned |
 | S17-04 | Organizations on the Evidence graph | 3 | Seed organization, membership and organization participation; create and connect them on a graph | S17-D2 | S17-01, S17-03, S17-16, S17-17, S17-D2 | — | Scoped |
 | S17-05Q | Occupation reworded as a membership | 3 | `occupation`'s description steers a job to a membership in the employer, not an employment event | — | — | `quick-pr` | Scoped |
 | S17-06 | Drop the census event type | 3 | `census` leaves the event-type seed, its Swift constant and label; fixtures move | — | — | — | Scoped |
