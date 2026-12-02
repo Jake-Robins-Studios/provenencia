@@ -244,6 +244,72 @@ struct EvidenceCardLayoutTests {
         #expect(try values.contains { try rowHeight(.negative, $0) > rowHeight(.positive, $0) })
     }
 
+    /// How much the 1pt gap that starts at content point `y` departs from the row
+    /// `fill` down the card's centre column: the summed RGB distance over the pixel
+    /// rows around it. The gap sits on a fractional point, so it blends across the
+    /// rows it touches, and a neighboring fill's antialiased edge leaks a sliver.
+    private func gapWeight(_ rep: NSBitmapImageRep, layout: EvidenceCardLayout, at y: CGFloat, fill: NSColor) throws -> CGFloat {
+        let outset = GraphCanvasItemView.paintOutset
+        let x = Int(outset + layout.size.width / 2)
+        let first = Int((outset + y).rounded(.down)) - 1
+        let last = Int((outset + y + 1).rounded(.up))
+        var weight: CGFloat = 0
+        for row in first...last {
+            let c = try #require(rep.colorAt(x: x, y: row)?.usingColorSpace(.sRGB))
+            weight += abs(c.redComponent - fill.redComponent) + abs(c.greenComponent - fill.greenComponent)
+                + abs(c.blueComponent - fill.blueComponent)
+        }
+        return weight
+    }
+
+    /// The row fill down the centre column, a few points inside `rect`.
+    private func fillColor(_ rep: NSBitmapImageRep, layout: EvidenceCardLayout, inside rect: CGRect) throws -> NSColor {
+        let outset = GraphCanvasItemView.paintOutset
+        return try #require(rep.colorAt(x: Int(outset + layout.size.width / 2), y: Int(outset + rect.minY + 3))?.usingColorSpace(.sRGB))
+    }
+
+    /// A cited card draws a hairline between every property row, above Add
+    /// property and above the footer, as the board stacks them.
+    @Test(arguments: [false, true])
+    func hairlinesSeparateRowsAddAndFooter(promoted: Bool) throws {
+        let p = placed(rows: 2, promoted: promoted)
+        let view = EvidenceCardView(
+            card: EvidenceCanvasCard(placed: .subject(p), text: EvidenceCardText(subject: p), state: .resting),
+            actions: []
+        )
+        let rep = try bitmap(of: view)
+        let layout = view.layout
+        let second = try #require(layout.regions[EvidenceSubjectCard.editPropertyActionID(observationID: "o1")])
+        let add = try #require(layout.regions[EvidenceSubjectCard.addPropertyActionID])
+        let tint = try fillColor(rep, layout: layout, inside: add)
+        // The gap between two rows is the reference hairline.
+        let hairline = try gapWeight(rep, layout: layout, at: second.minY - 1, fill: tint)
+        #expect(hairline > 0.1)
+        #expect(try gapWeight(rep, layout: layout, at: add.minY - 1, fill: tint) > 0.6 * hairline)
+        #expect(try gapWeight(rep, layout: layout, at: add.maxY, fill: tint) > 0.6 * hairline)
+    }
+
+    @Test func bridgeHairlineSeparatesRowsAndAdd() throws {
+        let bridge = EvidenceGraphPlacedBridge(
+            subject: CatalogSubject(id: "b", ref: "CPA-3RN7K", sourceID: "x", subjectTypeID: "t", label: "", description: ""),
+            kind: .participation, typeLabel: "Participation", gridX: 4, gridY: 4, isCited: true,
+            observations: [observation(0), observation(1)]
+        )
+        let snapshot = EvidenceGraphSnapshot(graphId: "x", bridges: [bridge])
+        let view = EvidenceCardView(
+            card: EvidenceCanvasCard(placed: .bridge(bridge), text: EvidenceCardText(bridge: bridge, in: snapshot), state: .resting),
+            actions: []
+        )
+        let rep = try bitmap(of: view)
+        let layout = view.layout
+        let second = try #require(layout.regions[EvidenceSubjectCard.editPropertyActionID(observationID: "o1")])
+        let add = try #require(layout.regions[EvidenceSubjectCard.addPropertyActionID])
+        let fill = try fillColor(rep, layout: layout, inside: add)
+        let hairline = try gapWeight(rep, layout: layout, at: second.minY - 1, fill: fill)
+        #expect(hairline > 0.1)
+        #expect(try gapWeight(rep, layout: layout, at: add.minY - 1, fill: fill) > 0.6 * hairline)
+    }
+
     @Test func ghostCardMatchesTheLiveLayout() {
         let p = placed(rows: 0)
         let ghost = EvidenceCardView(ghostOf: .ghost(p))

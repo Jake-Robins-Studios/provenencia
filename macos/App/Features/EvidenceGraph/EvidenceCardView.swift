@@ -210,9 +210,11 @@ private extension EvidenceCardView {
             deleteHovered: state.hoveredActionID == EvidenceSubjectCard.deleteActionID,
             painter: painter
         )
-        if placed.isCited, let first = rowRects.first, let last = rowRects.last {
+        // The line color behind the rows, Add property and the footer's top, so
+        // every 1pt gap between them reads as a hairline, as the board stacks them.
+        if placed.isCited, let first = rowRects.first {
             painter?.fill(
-                CGRect(x: 0, y: first.1.minY - 1, width: width, height: last.1.maxY - first.1.minY + 1),
+                CGRect(x: 0, y: first.1.minY - 1, width: width, height: footerRect.minY - first.1.minY + 1),
                 style.line
             )
         }
@@ -313,8 +315,9 @@ private extension EvidenceCardView {
                 state.hoveredActionID == EvidenceBridgeCard.editCitationActionID ? PVColor.accent : PVColor.textMuted
             )
         }
-        if let first = rowRects.first, let last = rowRects.last {
-            painter?.fill(CGRect(x: 0, y: first.1.minY - 1, width: width, height: last.1.maxY - first.1.minY + 1), PVColor.borderSubtle)
+        // Behind the rows and the gap above Add property, so each reads as a hairline.
+        if let first = rowRects.first {
+            painter?.fill(CGRect(x: 0, y: first.1.minY - 1, width: width, height: addRect.minY - first.1.minY + 1), PVColor.borderSubtle)
         }
         paintRows(rowRects, tint: PVColor.surfaceCard, chip: PVColor.surfaceHover, ink: PVColor.textMuted, hovered: state.hoveredActionID, width: width, valueWidth: bridgeValueWidth, leading: EvidenceCitedPropertyMarks.leadingInset(shell: EvidenceBridgeCard.shellPaddingX), trailing: EvidenceBridgeCard.shellPaddingX, orders: card.nameOrders, projectDir: card.projectDir, cardinalityByKey: card.cardinalityByKey, painter: painter)
         paintAdd(addRect, quiet: !placed.isCited, canCite: state.canCite, hovered: state.hoveredActionID == EvidenceSubjectCard.addPropertyActionID, tint: PVColor.surfaceCard, chip: PVColor.surfaceHover, ink: PVColor.textMuted, paddingX: EvidenceBridgeCard.shellPaddingX, painter: painter)
