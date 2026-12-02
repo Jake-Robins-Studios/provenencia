@@ -371,7 +371,7 @@ struct SourceMoveModelTests {
     // MARK: Moving
 
     @Test
-    func moveAppliesBothSourcesAndToasts() async {
+    func aMoveReturnsItsTargetAndKeepsVisibleKeys() async {
         let store = makeStore()
         let (model, session) = await openedModel(store: store)
         // Both Sources' pages are cached, as a Back visit would find them.
@@ -379,25 +379,23 @@ struct SourceMoveModelTests {
         let s2Page: QueryHandle<CatalogSourceWorkspace> = session.query(.sourceWorkspace(project: session.projectKey, sourceId: "s2"))
         await waitForQuery(s1Page)
         await waitForQuery(s2Page)
-        // The origin's page is the place shown, as it is when Move is clicked: only
-        // `apply(_:leavingPage:)` keeps it from reloading before the page is left.
+        // The origin's page is the place shown, as it is when Move is clicked.
         session.apply(location: .sourcePage(sourceId: "s1"))
         await waitForQuery(s1Page)
-        let reads = store.getSourceWorkspaceCalls
+        let visible = session.visibleKeys
 
         model.pick(targetID: "s2")
         await model.settleReads()
-        var left: [String] = []
-        let moved = await model.move(leavingPage: { left.append($0.id) })
+        let moved = await model.move()
         await session.settleWrites()
 
-        #expect(moved)
-        #expect(left == ["s2"])
+        // The move returns its target for the dialog to open once it has gone, and leaves the
+        // shown place's keys visible (T-12).
+        #expect(moved?.id == "s2")
+        #expect(session.visibleKeys == visible)
         #expect(store.moveToSourceCalls.count == 1)
         #expect(store.moveToSourceCalls.first?.target == "s2")
-        #expect(s1Page.isStale)
         #expect(s2Page.isStale)
-        #expect(store.getSourceWorkspaceCalls == reads)
         #expect(session.toasts.cards == [ToastCard(
             .success,
             L10n.Sources.moveDoneTitle(target: "Deed"),
@@ -421,11 +419,9 @@ struct SourceMoveModelTests {
         model.pick(targetID: "s2")
         await model.settleReads()
         store.moveToSourceError = failure()
-        var left = 0
-        let moved = await model.move(leavingPage: { _ in left += 1 })
+        let moved = await model.move()
 
-        #expect(!moved)
-        #expect(left == 0)
+        #expect(moved == nil)
         #expect(model.moveError == L10n.Errors.message(for: failure()))
         #expect(L10n.Sources.moveFailedMessage(model.moveError ?? "").hasPrefix("Nothing was moved."))
         #expect(model.targetID == "s2")

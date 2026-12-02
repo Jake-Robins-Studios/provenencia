@@ -255,9 +255,10 @@ struct PVFormDialogContentTests {
         ) {
             EmptyView()
         }
-        content.onConfirm()
+        guard case .action(let confirm) = content.confirm else { Issue.record("not an action"); return }
+        confirm()
         content.onCancel()
-        content.onConfirm()
+        confirm()
         #expect(confirmed == 2)
         #expect(cancelled == 1)
     }

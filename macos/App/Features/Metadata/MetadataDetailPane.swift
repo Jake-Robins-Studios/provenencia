@@ -6,6 +6,12 @@ import SwiftUI
 struct MetadataDetailPane: View {
     @Environment(WorkspaceNavigation.self) private var navigation
     @Bindable var model: MetadataModel
+    @FocusState private var focus: Field?
+
+    /// The form's fields that take focus from outside (Keep editing on the unsaved-work confirm).
+    private enum Field: Hashable {
+        case label
+    }
 
     var body: some View {
         ScrollView {
@@ -81,7 +87,7 @@ struct MetadataDetailPane: View {
 
     private var panelTitle: String {
         if model.isAdding {
-            let label = model.draft?.label.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+            let label = model.form.label.trimmingCharacters(in: .whitespacesAndNewlines)
             return label.isEmpty ? L10n.string(L10n.Metadata.detailEyebrowNewField) : label
         }
         return model.selectedField?.label ?? ""
@@ -131,66 +137,65 @@ struct MetadataDetailPane: View {
         ]
     }
 
-    /// `panel(isLocked: false)` is only reached in `.adding` / `.editing`,
-    /// where `draft` is set, so the `Binding($model.draft)` unwrap always
-    /// succeeds in practice.
-    @ViewBuilder
+    /// `panel(isLocked: false)` is only reached in `.adding` / `.editing`; typing writes
+    /// `model.draft`, which opens on the first change.
     private var form: some View {
-        if let draft = Binding($model.draft) {
-            VStack(alignment: .leading, spacing: PVSpacing.space7) {
-                PVField(label: L10n.Metadata.formLabel, error: model.formError, marker: .required) {
-                    PVInput(
-                        text: draft.label,
-                        prompt: model.isAdding ? L10n.Metadata.formLabelPlaceholder : nil,
-                        isInvalid: model.formError != nil
-                    )
-                    .accessibilityIdentifier("metadata.form.label")
-                }
-                PVField(label: L10n.Metadata.formDataType, hint: model.isAdding ? L10n.Metadata.formDataTypeHint : L10n.Metadata.formDataTypeImmutableHint) {
-                    if model.isAdding {
-                        PVSelect(selection: draft.dataType, options: dataTypeOptions)
-                            .accessibilityIdentifier("metadata.form.dataType")
-                    } else {
-                        Text(CatalogFieldDataType.label(for: draft.wrappedValue.dataType))
-                            .font(PVFont.body(size: PVTypeScale.body))
-                            .foregroundStyle(PVColor.textPrimary)
-                            .accessibilityIdentifier("metadata.form.dataType.readonly")
-                    }
-                }
-                PVField(label: L10n.Metadata.formDescription, hint: L10n.Metadata.formDescriptionHint) {
-                    PVInput(text: draft.description, prompt: model.isAdding ? L10n.Metadata.formDescriptionPlaceholder : nil)
-                        .accessibilityIdentifier("metadata.form.description")
-                }
-                PVField(label: L10n.Metadata.formUnknownText, hint: L10n.Metadata.formUnknownTextHint) {
-                    PVInput(text: draft.unknownText, prompt: model.isAdding ? L10n.Metadata.formUnknownTextPlaceholder : nil)
-                        .accessibilityIdentifier("metadata.form.unknownText")
-                }
-                VocabularyFormActions(
-                    primaryLabel: primaryLabel,
-                    secondaryLabel: secondaryLabel,
-                    isSaving: model.isSaving,
-                    canSubmit: model.canSubmit,
-                    isSecondaryDisabled: model.isSaving || (!model.isAdding && !model.isDirty),
-                    identifierPrefix: "metadata",
-                    onPrimary: {
-                        Task {
-                            if let location = await model.submit() {
-                                navigation.go(to: location)
-                            }
-                        }
-                    },
-                    onSecondary: { secondaryAction() }
+        let typed = model.draft.binding(else: model.savedForm)
+        return VStack(alignment: .leading, spacing: PVSpacing.space7) {
+            PVField(label: L10n.Metadata.formLabel, error: model.draft.error, marker: .required) {
+                PVInput(
+                    text: typed.label,
+                    prompt: model.isAdding ? L10n.Metadata.formLabelPlaceholder : nil,
+                    isInvalid: model.draft.error != nil,
+                    focus: PVFieldFocus($focus, equals: .label)
                 )
+                .accessibilityIdentifier("metadata.form.label")
             }
-            .padding(.top, PVSpacing.space7)
-            .overlay(alignment: .top) {
-                PVDivider()
+            PVField(label: L10n.Metadata.formDataType, hint: model.isAdding ? L10n.Metadata.formDataTypeHint : L10n.Metadata.formDataTypeImmutableHint) {
+                if model.isAdding {
+                    PVSelect(selection: typed.dataType, options: dataTypeOptions)
+                        .accessibilityIdentifier("metadata.form.dataType")
+                } else {
+                    Text(CatalogFieldDataType.label(for: model.form.dataType))
+                        .font(PVFont.body(size: PVTypeScale.body))
+                        .foregroundStyle(PVColor.textPrimary)
+                        .accessibilityIdentifier("metadata.form.dataType.readonly")
+                }
             }
+            PVField(label: L10n.Metadata.formDescription, hint: L10n.Metadata.formDescriptionHint) {
+                PVInput(text: typed.description, prompt: model.isAdding ? L10n.Metadata.formDescriptionPlaceholder : nil)
+                    .accessibilityIdentifier("metadata.form.description")
+            }
+            PVField(label: L10n.Metadata.formUnknownText, hint: L10n.Metadata.formUnknownTextHint) {
+                PVInput(text: typed.unknownText, prompt: model.isAdding ? L10n.Metadata.formUnknownTextPlaceholder : nil)
+                    .accessibilityIdentifier("metadata.form.unknownText")
+            }
+            VocabularyFormActions(
+                primaryLabel: primaryLabel,
+                secondaryLabel: secondaryLabel,
+                isSaving: model.draft.isSaving,
+                canSubmit: model.canSubmit,
+                isSecondaryDisabled: model.draft.isSaving || (!model.isAdding && !model.isDirty),
+                identifierPrefix: "metadata",
+                onPrimary: {
+                    // Read now: where the researcher is when Save is pressed.
+                    let goAfter = navigation.goAfterSaveFromHere()
+                    Task {
+                        if let location = await model.submit() { goAfter(location) }
+                    }
+                },
+                onSecondary: { secondaryAction() }
+            )
+        }
+        .pvShowsOnRequest(model.draft.showRequest, focus: PVFieldFocus($focus, equals: .label))
+        .padding(.top, PVSpacing.space7)
+        .overlay(alignment: .top) {
+            PVDivider()
         }
     }
 
     private var primaryLabel: LocalizedStringResource {
-        if model.isSaving { return L10n.Metadata.saveSaving }
+        if model.draft.isSaving { return L10n.Metadata.saveSaving }
         return model.isAdding ? L10n.Metadata.addField : L10n.Metadata.saveChanges
     }
 

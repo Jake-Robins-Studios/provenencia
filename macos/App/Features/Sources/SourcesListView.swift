@@ -375,12 +375,10 @@ private struct SourcesAddDialog: ViewModifier {
                 accessibilityIdentifierPrefix: "sources.add",
                 scrollsBody: true,
                 scroll: model.scroll,
-                onConfirm: {
-                    Task {
-                        if let created = await model.create() {
-                            navigation.go(to: SourcesListNavigation.pageLocation(for: created))
-                        }
-                    }
+                onSave: {
+                    let goAfter = navigation.goAfterSaveFromHere()
+                    guard let created = await model.create() else { return nil }
+                    return { goAfter(SourcesListNavigation.pageLocation(for: created)) }
                 }
             ) {
                 form

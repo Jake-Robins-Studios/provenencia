@@ -201,6 +201,14 @@ final class WorkspaceNavigation {
         go(to: location, onKeepEditing: onKeepEditing)
     }
 
+    /// For a form dialog's save: reads where the researcher is now (when Save is pressed) and
+    /// returns the go-after-save to that page, so the dialog's step reads
+    /// `goAfter(location)` once the sheet has gone.
+    func goAfterSaveFromHere() -> @MainActor (WorkspaceLocation) -> Void {
+        let page = currentLocation
+        return { [weak self] location in self?.goAfterSave(from: page, to: location) }
+    }
+
     /// Committed navigation from a row of a record page's section. Writes the row onto the
     /// entry being left so Back can return to it; a visit to the place already open writes
     /// nothing, and a nil anchor (a row id that cannot be kept) navigates all the same.
@@ -229,14 +237,23 @@ final class WorkspaceNavigation {
         performIndex(index)
     }
 
+    /// The reply the composer's bridge was handed for the leave it holds, answered once by
+    /// `resumeHeldNavigation()` or `cancelHeldNavigation()` and then cleared; a late answer from
+    /// an earlier question finds a newer reply or none, and answers nothing.
+    @ObservationIgnored fileprivate(set) var heldGuardReply: PVUnsavedReply?
+
     /// A page that asked its own question lets the held leave go on.
     func resumeHeldNavigation() {
-        leaveCheck.proceed()
+        let reply = heldGuardReply
+        heldGuardReply = nil
+        reply?.proceed()
     }
 
     /// A page that asked its own question keeps the place.
     func cancelHeldNavigation() {
-        leaveCheck.keepEditing(showing: false)
+        let reply = heldGuardReply
+        heldGuardReply = nil
+        reply?.keepEditing()
     }
 
     /// Nearest history entries before current (nearest first) for the Back jump menu.
@@ -421,8 +438,9 @@ enum WorkspaceLeaveConfirm {
 
 /// Bridges a page's own leave question onto the window's list of unsaved work while the page is on
 /// screen: sets the guard's `navigation` and adds an entry that asks itself, which asks the guard
-/// about the leave the check holds. The page answers through `resumeHeldNavigation()` or
-/// `cancelHeldNavigation()`, which forward to the check.
+/// about the leave the check holds and keeps the reply it was handed while the guard holds. The
+/// page answers through `resumeHeldNavigation()` or `cancelHeldNavigation()`, which answer through
+/// that reply, so an answer from an earlier question answers nothing.
 struct WorkspaceLeaveGuardInstall<Guard: WorkspaceLeaveGuard>: ViewModifier {
     let leaveGuard: Guard
     @Environment(WorkspaceNavigation.self) private var navigation
@@ -430,9 +448,12 @@ struct WorkspaceLeaveGuardInstall<Guard: WorkspaceLeaveGuard>: ViewModifier {
     func body(content: Content) -> some View {
         content
             .onAppear { leaveGuard.navigation = navigation }
-            .pvUnsavedWork(.asksItself(ask: { [weak nav = navigation, weak leaveGuard] _ in
-                guard let leaveGuard, let pending = nav?.leaveCheck.held else { return false }
-                return leaveGuard.shouldHoldNavigation(pending)
+            .pvUnsavedWork(.asksItself(ask: { [weak nav = navigation, weak leaveGuard] reply in
+                guard let nav, let leaveGuard, let pending = nav.leaveCheck.held else { return false }
+                nav.heldGuardReply = reply
+                if leaveGuard.shouldHoldNavigation(pending) { return true }
+                nav.heldGuardReply = nil
+                return false
             }))
     }
 }

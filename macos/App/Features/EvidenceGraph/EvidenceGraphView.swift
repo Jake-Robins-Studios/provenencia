@@ -173,19 +173,7 @@ private struct EvidenceGraphContent: View {
             accessibilityIdentifierPrefix: model.editingSubjectID != nil
                 ? "evidenceGraph.edit"
                 : "evidenceGraph.create",
-            onConfirm: {
-                Task {
-                    if model.editingSubjectID != nil {
-                        _ = await model.confirmEdit()
-                    } else if let id = await model.confirmCreate() {
-                        if let location = model.consumeComposerHandoff() {
-                            navigation.go(to: location)
-                        } else {
-                            model.selectSubject(id: id)
-                        }
-                    }
-                }
-            }
+            onSave: { await saveSheet() }
         ) {
             EvidenceGraphCreateForm(model: model)
         }
@@ -204,6 +192,21 @@ private struct EvidenceGraphContent: View {
             accessibilityIdentifierPrefix: "evidenceGraph.unpromote",
             onConfirm: { Task { await model.unpromote.confirm(session: model.session, userID: model.userID) } }
         )
+    }
+
+    /// The create/edit dialog's save: nil keeps the sheet open; the step runs once it has gone.
+    private func saveSheet() async -> (@MainActor () -> Void)? {
+        let goAfter = navigation.goAfterSaveFromHere()
+        if model.editingSubjectID != nil {
+            guard await model.confirmEdit() != nil else { return nil }
+            return {}
+        }
+        guard let id = await model.confirmCreate() else { return nil }
+        if let location = model.consumeComposerHandoff() {
+            return { goAfter(location) }
+        }
+        model.selectSubject(id: id)
+        return {}
     }
 
     private var header: some View {

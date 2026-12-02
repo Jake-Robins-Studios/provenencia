@@ -715,6 +715,35 @@ struct SourceTypePageModelTests {
         #expect(session.toasts.entries.count == cardsBefore)
     }
 
+    /// T-11 (D-7, AC-3.2): a copy's page opens only while the researcher is still on this page and
+    /// no leave is held.
+    @Test func openCopyGoesOnlyFromThePage() async throws {
+        let (navigation, _) = try TempFolders.attachedNavigation(uuid: "00000000-0000-7000-8000-0000000000ce")
+        navigation.go(to: .sourceTypePage(typeId: "t1", title: "Book"))
+        let (model, _) = await makePageModel(typeID: "t1", types: [seededSourceType()])
+        model.navigation = navigation
+        navigation.leaveCheck.work.add(.asked(model.unsavedEntry))
+        let copy = userSourceType(id: "t9", label: "State census")
+
+        // On the page: the copy's page opens.
+        model.open(copy: copy)
+        #expect(navigation.currentLocation.typeId == "t9")
+
+        // Somewhere else by then: nothing.
+        navigation.go(to: .sectionRoot(.sources))
+        model.open(copy: copy)
+        #expect(navigation.currentLocation == .sectionRoot(.sources))
+
+        // A leave held: nothing.
+        navigation.go(to: .sourceTypePage(typeId: "t1", title: "Book"))
+        model.draft?.description = "Changed"
+        navigation.goBack()
+        #expect(navigation.leaveCheck.isHolding)
+        model.open(copy: copy)
+        #expect(navigation.currentLocation.typeId == "t1")
+        navigation.leaveCheck.keepEditing(showing: false)
+    }
+
     /// A move waits while a Save runs, then goes on once the saved row is the draft.
     @Test func aSaveInFlightHoldsTheLeave() async {
         let store = FakeStore()

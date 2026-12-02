@@ -97,6 +97,7 @@ private struct MetadataContent: View {
         .onAppear {
             reconcileSelection(for: navigation.currentLocation)
         }
+        .pvUnsavedWork(.asked(model.unsavedEntry))
         .accessibilityIdentifier("metadata")
     }
 

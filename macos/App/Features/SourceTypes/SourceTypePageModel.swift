@@ -258,11 +258,13 @@ final class SourceTypePageModel {
         copying = SourceTypeCopyModel(original: type, session: session, userID: userID, store: store)
     }
 
-    /// Opens the page of a copy just made. When unsaved Details hold the move, the copy is not
-    /// lost to the researcher: Keep editing says it was made. A move that goes through says
-    /// nothing, as Add type does.
+    /// Opens the page of a copy just made, only while the researcher is still on this page (a leave
+    /// asked or a move made during the save decides instead). When unsaved Details hold the move,
+    /// the copy is not lost to the researcher: Keep editing says it was made. A move that goes
+    /// through says nothing, as Add type does.
     func open(copy created: CatalogSourceType) {
-        navigation?.go(
+        navigation?.goAfterSave(
+            from: .sourceTypePage(typeId: typeID),
             to: .sourceTypePage(typeId: created.id, title: created.label),
             onKeepEditing: { [weak self] in
                 self?.session.toasts.add(

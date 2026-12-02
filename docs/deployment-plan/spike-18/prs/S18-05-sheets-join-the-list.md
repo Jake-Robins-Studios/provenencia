@@ -1,6 +1,6 @@
 # S18-05 — Sheets and the Metadata fields page join the list
 
-**Status:** Planned
+**Status:** Landed in [#1101](https://github.com/Jake-Robins-Studios/provenencia/pull/1101) (2026-12-02)
 **Spike / slice:** Spike 18 · Batch 1 — Unsaved work
 **Map row:** [`../deployment-plan.md`](../deployment-plan.md#pr-map)
 **Brief:** — (no chrome change: a sheet shows the "Discard changes?" question it already draws, the Metadata page the window's existing confirm; a leave with a sheet up no longer beeps, which draws nothing)
@@ -14,6 +14,7 @@
 **Context:** [unsaved-work.md §1–3](../unsaved-work.md#1-one-list-of-unsaved-work-for-the-window); working rules (Batch 1): "An entry is asked by the check, or asks itself", "A leave that is not a navigation is refused while a sheet is open" (bent here, D-4), "An inline draft outlives a reload", "Saving is reported where the state already is", "The composer and the metadata board are bridged, not changed"; spike-wide "The Citation composer is frozen"; audit L32; the Landed notes of [S18-01](S18-01-unsaved-work-list.md) to [S18-04](S18-04-saves-hold-a-leave.md); S18-01 [ship log](S18-01-unsaved-work-list.ship.md) CON-3
 **Planned:** 2026-12-02 against `main` @ `4e0dc63`
 **Review:** [`S18-05-sheets-join-the-list.review.md`](S18-05-sheets-join-the-list.review.md) — Fits with changes, Ready with changes; 2 rounds
+**Landed:** `leaveCheckHoldsAndResumes`, `goAfterSaveOnlyFromThePage` and `leaveCheckCancelKeepsPlace` (`WorkspaceNavigationTests`) answered a raw self-asking entry through `resumeHeldNavigation()` / `cancelHeldNavigation()`; with D-5 only the composer's bridge sets that reply, so they answer through the reply the entry was handed (the plan named only `installAsksTheGuardAboutALeave`). `MetadataModel.isDirty` stays as a read of `draft.isDirty`. `aMoveReturnsItsTargetAndKeepsVisibleKeys` no longer asserts the origin's page is stale: with its keys kept visible it revalidates. The Out line "they navigate nowhere" was wrong for two callers: Add type (`SourceTypeAddDialog`) and the evidence graph's create dialog navigated from inside their save, so both moved to the `onSave` forms. Review round 1 also gave the sheet's close rule one cause (`PVSheetCloseRule.Cause`), kept the sheet's content mounted under its question, folded `PVFormDialogContent`'s two inits into one `Confirm`, and added `WorkspaceNavigation.goAfterSaveFromHere()`. User round 1: macOS itself refuses Quit while a sheet is attached (⌘Q beeps, the menu item does nothing) and greys the window's close button, so neither reaches the check with a sheet up (user, 2026-12-02, S18-05 USR-1/USR-2); AC-1.1 and the docs say so, and no code changed.
 
 ### Implementer — read this first
 
@@ -30,7 +31,7 @@
 
 ## 1. Objective
 
-Every sheet joins the window's list of unsaved work while it is up, as an entry that asks itself. A leave asked with a sheet up (⌘[, ⌘], the history menu, ⌘Q, the window's close, Sign out) is answered by the sheet first: a clean sheet closes and the leave goes on, a dirty sheet asks its own "Discard changes?", a sheet whose save runs holds the leave until it settles. Every step a sheet runs after closing runs once the sheet has gone. The Metadata fields page's form draft becomes a `PVInlineDraft`: selecting another field or leaving with an unsaved edit asks, and a reload of the fields list no longer replaces the edit. Saves that navigate from a sheet go through `goAfterSave`, and the composer's bridge answers only for its own turn.
+Every sheet joins the window's list of unsaved work while it is up, as an entry that asks itself. A leave asked with a sheet up (⌘[, ⌘], the history menu, Sign out) is answered by the sheet first (macOS itself refuses Quit while a sheet is attached (⌘Q beeps, the menu item does nothing) and greys the window's close button, so neither reaches the check with a sheet up (user, 2026-12-02, S18-05 USR-1/USR-2)): a clean sheet closes and the leave goes on, a dirty sheet asks its own "Discard changes?", a sheet whose save runs holds the leave until it settles. Every step a sheet runs after closing runs once the sheet has gone. The Metadata fields page's form draft becomes a `PVInlineDraft`: selecting another field or leaving with an unsaved edit asks, and a reload of the fields list no longer replaces the edit. Saves that navigate from a sheet go through `goAfterSave`, and the composer's bridge answers only for its own turn.
 
 **Why now.** The last Batch 1 PR: bar 2 ("a dirty sheet asks its own Discard changes question") and audit L32 are open, and S18-03 left every leave with a sheet up to this PR.
 
@@ -42,7 +43,7 @@ Every sheet joins the window's list of unsaved work while it is up, as an entry 
 
 | AC | Given / when | Then |
 | --- | --- | --- |
-| AC-1.1 | Add Source sheet with a typed title; ⌘Q | The sheet's "Discard changes?". Discard: the sheet closes, the app quits. Keep editing: the form with its text; the app stays |
+| AC-1.1 | Add Source sheet with a typed title; ⌘Q | macOS refuses Quit while a sheet is up: a beep, nothing asked; the sheet keeps its text and the app stays (user, 2026-12-02, USR-1: accept macOS) |
 | AC-1.2 | Same sheet; ⌘[ | The sheet's question. Discard: the sheet closes, then Back runs. Keep editing: sheet and place stay |
 | AC-1.3 | A clean sheet (Copy Source as opened); ⌘[, or Sign Out | The sheet closes and the leave goes on; no question, no beep |
 | AC-1.4 | Source page with a description edit holding typed text; a dirty Artifact sheet over it; ⌘[ | The sheet's question; Discard; once the sheet has gone, the window's confirm names "the edit to the description" only |
@@ -125,7 +126,7 @@ Every sheet joins the window's list of unsaved work while it is up, as an entry 
 | D-11 | The add form is unsaved when it differs from `.blank` | Rule: a draft that differs from what is saved | Edits only — a typed new field lost unasked |
 | D-12 | Keep editing focuses the label input: `pvShowsOnRequest(model.draft.showRequest, focus: PVFieldFocus($focus, equals: .label))`, a `@FocusState` of a private `Field` enum in `MetadataDetailPane` | As `SourcePageDescriptionView` | — |
 
-**Rules this plan bends.** Working rule "(Batch 1) A leave that is not a navigation is refused while a sheet is open" → D-4: Quit, the window's close and Sign out beep only while another leave's question is up; with nothing held a sheet answers → user, 2026-12-02 ("Sheet answers") → STEP-8 rewrites the rule.
+**Rules this plan bends.** Working rule "(Batch 1) A leave that is not a navigation is refused while a sheet is open" → D-4: Quit, the window's close and Sign out beep only while another leave's question is up; with nothing held a sheet answers → user, 2026-12-02 ("Sheet answers") → STEP-8 rewrites the rule. In the app only Sign out reaches the sheet this way: macOS itself refuses Quit while a sheet is attached (⌘Q beeps, the menu item does nothing) and greys the window's close button, so neither reaches the check with a sheet up (user, 2026-12-02, S18-05 USR-1/USR-2).
 
 ## 6. Design
 
@@ -182,7 +183,7 @@ Every reader of the old `draft` moves to `form`, `draft.isDirty`, `draft.isSavin
 | --- | --- | --- |
 | A leave reaching a sheet's entry | `PVSheetCloseState.ask` | Closing → false; question up → kept; a newer leave replaces the step |
 | Content after-close steps (`SourceGraphForm`'s link, `PVDeleteImpactControls`, `PVProvenanceSheet`, `ConclusionPictureViewer`) | `closed()` | Run once, after the sheet has gone |
-| ⌘Q / Sign out with a clean sheet | the sheet closes, then the step | Before, a beep |
+| Sign out with a clean sheet | the sheet closes, then the step | Before, a beep. ⌘Q still beeps: macOS refuses it while a sheet is up (USR-1) |
 | The window's or the composer's confirm when a newer leave arrives | its own entry | The window's binding reads nil once `hold` clears `ask` → closing → the check waits until gone. The composer's is still presented → clean → closed through its binding, whose Keep editing answer is a dead turn (D-5) |
 | A save's step | `closed()` via `afterSave` | Runs once, after the sheet has gone; no dirty question |
 | A Metadata draft whose field is deleted or falls back | `MetadataModel` | `saved` nil → closed, not dirty |
@@ -312,10 +313,10 @@ Must stay green: everything `scripts/check-pr.sh` runs. Most likely to break: `P
 
 ## 10. Manual check
 
-1. Sources ▸ Add Source; type a title; ⌘Q: the sheet's question. Keep editing: the text stays. ⌘Q, Discard: the app quits. (AC-1.1)
+1. Sources ▸ Add Source; type a title; ⌘Q: a beep (macOS refuses Quit while a sheet is up); the sheet and its text stay. (AC-1.1)
 2. Relaunch. Add Source with a title; ⌘[: Keep editing; ⌘[, Discard: the sheet closes, then Back. (AC-1.2)
 3. Source page ▸ Copy Source, unchanged; ⌘[: closes, Back. Again; Sign Out: closes, Sign Out goes on. (AC-1.3)
-4. Source page: type in the description; open an Artifact sheet, change its title; ⌘[: the sheet's question, Discard, then the window's confirm naming the description, shown only after the sheet has gone. ⌘Q with the confirm up: a beep. Discard. Artifact sheet, start a metadata row edit and type; ⌘[: the sheet's question. (AC-1.4, AC-1.5, AC-1.8)
+4. Source page: type in the description; open an Artifact sheet, change its title; ⌘[: the sheet's question, Discard, then the window's confirm naming the description, shown only after the sheet has gone. ⌘Q with the confirm up: a beep. Discard. Artifact sheet, start a metadata row edit and type; ⌘[: the sheet's question; Keep editing: the typed text is still in the row. With the row still in edit, ⌘[, then Escape: Keep editing, the typed text still there; note where focus lands. (AC-1.4, AC-1.5, AC-1.8)
 5. Metadata: "Author", change the description; click "Publisher": "the changes to this metadata field". Keep editing: "Author", label focused, text kept. Again, Discard: "Publisher". Add field "Parish", sidebar Sources: "the new metadata field". Edit a label to collide with another field's key, Save changes: the error; ⌘[: the confirm. (AC-2.1, AC-2.3, AC-2.6)
 6. Metadata: edit "Author"; rename another field from a Source page's board and come back: the edit is kept. (AC-2.2)
 7. Copy Source ▸ Copy, wait: the copy's page. Again, press Copy then at once ⌘[: Back, and no jump. Again, at once click Places: Places with its lists, and no jump. Add Source, Move, Copy Source type and Add field, waiting: each opens its new page. A provenance sheet's record link opens its page. (AC-1.6, AC-3.1, AC-3.2)

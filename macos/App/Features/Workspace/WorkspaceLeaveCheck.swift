@@ -10,9 +10,9 @@ import Observation
 /// 0. While any entry reports a save running, the leave waits for it, with no question up. When
 ///    none is saving, a covered entry whose save failed cancels the leave and shows itself;
 ///    otherwise the walk below starts. A wait ends as Keep editing after `saveWaitLimit`.
-/// 1. An entry that asks itself (the Citation composer; later a sheet) is asked in turn, newest
+/// 1. An entry that asks itself (a sheet; the Citation composer) is asked in turn, newest
 ///    added first, each once per leave. One that returns true holds the leave until it answers
-///    through `proceed()` (the walk goes on) or `keepEditing(showing: false)`.
+///    through its reply: proceed (the walk goes on) or keep editing.
 /// 2. Then one confirm names every dirty entry that is asked (`ask`). Discard drops them and runs
 ///    the step; Keep editing runs the Keep editing half and shows the first dirty entry.
 ///
@@ -51,7 +51,9 @@ final class WorkspaceLeaveCheck {
     /// Nil when no wait is on.
     @ObservationIgnored private var waitedOn: Set<PVUnsavedEntry.ID>?
     @ObservationIgnored private var waitLimit: Task<Void, Never>?
-    /// Whether a sheet is up over the window; a leave that is not a navigation is refused then.
+    /// Whether a sheet is up over the window. Every `pvSheet` answers a leave itself; while a
+    /// leave is held, a sheet that is up is its question, so another leave that is not a
+    /// navigation is refused.
     @ObservationIgnored private let windowShowsSheet: @MainActor () -> Bool
     /// Brings the window to the front, so a held leave's confirm is seen: Quit can arrive with the
     /// window hidden, minimized or behind another app.
@@ -63,7 +65,7 @@ final class WorkspaceLeaveCheck {
         case leaves
         /// A question holds the leave: the step runs on Discard.
         case held
-        /// A sheet is open: nothing was asked and nothing is held.
+        /// A leave is held and a sheet is up: nothing was asked and the held leave stays.
         case refused
     }
 
@@ -95,14 +97,15 @@ final class WorkspaceLeaveCheck {
     }
 
     /// Asks about leaving the workspace (Quit, the window's close, Sign out). `.refused` with a
-    /// system beep when a sheet is open, since a question could not be answered behind it; `.held`
+    /// system beep while a leave is held and a sheet is up, since that question could not be
+    /// answered behind it (with nothing held, a sheet answers the leave itself, as an entry); `.held`
     /// when a question holds the leave (`step` runs on Discard, `onKeepEditing` on Keep editing);
     /// `.leaves` when nothing is unsaved, and the caller runs the step itself.
     func leave(
         step: @escaping @MainActor () -> Void,
         onKeepEditing: (@MainActor () -> Void)? = nil
     ) -> Outcome {
-        if windowShowsSheet() {
+        if isHolding, windowShowsSheet() {
             NSSound.beep()
             return .refused
         }
@@ -210,8 +213,9 @@ final class WorkspaceLeaveCheck {
     }
 
     /// An entry that held the leave lets it go on: the walk resumes, and the step runs when no
-    /// entry is left to ask. With nothing held, nothing.
-    func proceed() {
+    /// entry is left to ask. With nothing held, nothing. Entries answer through the reply they
+    /// were handed, which is scoped to its turn.
+    private func proceed() {
         guard isHolding else { return }
         turn += 1
         if !walk() { finish() }

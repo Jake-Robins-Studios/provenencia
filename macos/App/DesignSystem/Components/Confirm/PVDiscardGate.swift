@@ -1,5 +1,5 @@
 /// The one step a "Discard changes?" question waits on. The owner keeps its own
-/// question on screen (the sheet's `confirmingDiscard`, a card's pending switch,
+/// question on screen (the sheet's `isConfirmingDiscard`, a card's pending switch,
 /// the composer's leave dialog); the gate holds what to run once the answer is
 /// Discard, and drops it when the answer is Keep editing.
 ///

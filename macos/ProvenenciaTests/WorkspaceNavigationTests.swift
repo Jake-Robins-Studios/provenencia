@@ -1158,12 +1158,13 @@ struct WorkspaceNavigationTests {
     /// T-6 (D-9, AC-2.1, AC-2.2).
     @Test func leaveCheckHoldsAndResumes() throws {
         let (navigation, _) = try TempFolders.attachedNavigation(uuid: projectUuid)
-        navigation.leaveCheck.work.add(.asksItself(ask: { _ in true }))
+        let asked = ReplyBox()
+        navigation.leaveCheck.work.add(asked.holding)
         navigation.go(to: .sectionRoot(.metadata))
         #expect(navigation.currentLocation == .sectionRoot(.sources))
         #expect(navigation.leaveCheck.isHolding)
         #expect(navigation.leaveCheck.held == .location(.sectionRoot(.metadata)))
-        navigation.resumeHeldNavigation()
+        asked.reply?.proceed()
         #expect(navigation.currentLocation == .sectionRoot(.metadata))
         #expect(!navigation.leaveCheck.isHolding)
     }
@@ -1183,13 +1184,14 @@ struct WorkspaceNavigationTests {
 
         navigation.go(to: page)
         var ran = 0
-        navigation.leaveCheck.work.add(.asksItself(ask: { _ in true }))
+        let asked = ReplyBox()
+        navigation.leaveCheck.work.add(asked.holding)
         navigation.go(to: .sectionRoot(.sourceTypes), onKeepEditing: { ran += 1 })
         #expect(navigation.leaveCheck.isHolding)
         navigation.goAfterSave(from: page, to: target)
         #expect(navigation.currentLocation == page)
         #expect(navigation.leaveCheck.held == .location(.sectionRoot(.sourceTypes)))
-        navigation.resumeHeldNavigation()
+        asked.reply?.proceed()
         #expect(navigation.currentLocation == .sectionRoot(.sourceTypes))
         #expect(ran == 0)
     }
@@ -1197,11 +1199,12 @@ struct WorkspaceNavigationTests {
     @Test func leaveCheckCancelKeepsPlace() throws {
         let (navigation, _) = try TempFolders.attachedNavigation(uuid: projectUuid)
         navigation.go(to: .sectionRoot(.metadata))
-        navigation.leaveCheck.work.add(.asksItself(ask: { _ in true }))
+        let asked = ReplyBox()
+        navigation.leaveCheck.work.add(asked.holding)
         navigation.goBack()
         #expect(navigation.currentLocation == .sectionRoot(.metadata))
         #expect(navigation.leaveCheck.held == .back)
-        navigation.cancelHeldNavigation()
+        asked.reply?.keepEditing()
         #expect(navigation.currentLocation == .sectionRoot(.metadata))
         #expect(!navigation.leaveCheck.isHolding)
     }
@@ -1349,6 +1352,19 @@ struct WorkspaceNavigationTests {
     }
 }
 
+/// An entry that asks itself, holds every leave, and keeps the reply it was handed to answer through.
+@MainActor
+private final class ReplyBox {
+    var reply: PVUnsavedReply?
+
+    var holding: PVUnsavedEntry.Kind {
+        .asksItself(ask: { reply in
+            self.reply = reply
+            return true
+        })
+    }
+}
+
 @MainActor
 fileprivate final class HoldGuard: WorkspaceLeaveGuard {
     weak var navigation: WorkspaceNavigation?
@@ -1445,6 +1461,28 @@ struct WorkspaceLeaveGuardInstallTests {
         _ = navigation.leaveCheck.leave(step: { steps += 1 }, onKeepEditing: { halves += 1 })
         navigation.cancelHeldNavigation()
         #expect(steps == 1 && halves == 1)
+    }
+
+    /// T-7 (D-5, CON-3): the bridge answers the question it was asked, once; a late answer from the
+    /// composer's confirm does not clear the next question.
+    @Test func aLateBridgeAnswerKeepsTheNextQuestion() async {
+        let navigation = WorkspaceNavigation(leaveCheck: .testing())
+        let draft = Draft("a draft")
+        navigation.leaveCheck.work.add(draft.kind)
+        let leaveGuard = HoldGuard()
+        let shown = PageShown()
+        _ = host(leaveGuard, shown: shown, navigation: navigation)
+
+        navigation.go(to: .sectionRoot(.metadata))
+        #expect(leaveGuard.asked == [.location(.sectionRoot(.metadata))])
+        navigation.resumeHeldNavigation()
+        #expect(navigation.leaveCheck.ask?.labels == ["a draft"])
+
+        // The composer's confirm answers Keep editing late: nothing is left to answer.
+        navigation.cancelHeldNavigation()
+        #expect(navigation.leaveCheck.ask?.labels == ["a draft"])
+        navigation.resumeHeldNavigation()
+        #expect(navigation.leaveCheck.ask?.labels == ["a draft"])
     }
 
     @Test func installLeavesAnotherEntryInPlace() async {

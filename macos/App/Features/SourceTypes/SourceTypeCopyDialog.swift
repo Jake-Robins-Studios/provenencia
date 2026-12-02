@@ -29,10 +29,9 @@ private struct SourceTypeCopyDialogModifier: ViewModifier {
             isDirty: model?.isDirty ?? false,
             confirmDisabled: !(model?.canCopy ?? false),
             accessibilityIdentifierPrefix: "sourceTypes.copy",
-            onConfirm: { current in
-                guard let created = await current.copy() else { return false }
-                onCopied(created)
-                return true
+            onSave: { current in
+                guard let created = await current.copy() else { return nil }
+                return { onCopied(created) }
             },
             form: { SourceTypeCopyForm(model: $0) }
         )

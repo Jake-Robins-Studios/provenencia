@@ -6356,6 +6356,30 @@
         }
       }
     },
+    "metadata.unsaved.changes": {
+      "comment": "Names the unsaved edits of a Metadata field, mid-sentence, in the Discard changes confirm",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "the changes to this metadata field"
+          }
+        }
+      }
+    },
+    "metadata.unsaved.newField": {
+      "comment": "Names the unsaved add form of the Metadata page, mid-sentence, in the Discard changes confirm",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "the new metadata field"
+          }
+        }
+      }
+    },
     "sourceTypes.add.errorTitle": {
       "comment": "Title of the error callout in the Add type dialog",
       "extractionState": "manual",
