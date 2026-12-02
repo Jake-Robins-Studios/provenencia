@@ -286,7 +286,7 @@ Input to [`plan-pr`](../../../.agents/skills/plan-pr/SKILL.md).
 **Ships.**
 - The presentation carries no color: the per-role tokens go (the unused edge tokens too), with nothing in their place (user, 2026-12-01).
 - `PVKindColorSet` in `PVColor` holds each primary kind's five roles, band included, keyed by type key. The string switches in `EvidenceSubjectKindStyle` and `SubjectTypeChrome` go, and so does their person fallback. Source's Properties strip draws neutral ink (user, 2026-12-01).
-- A Swift test keeps `PVKindColorSet` equal to `EvidencePrimaryKind`; the "subject color sets" parity row goes.
+- A Swift test keeps `PVKindColorSet` equal to `EvidencePrimaryKind`.
 - The graph palette and the citation composer offer the engine's placeable types in `PaletteSort` order, by one rule.
 - `FakeStore`'s `syntheticPresentation` follows. `CatalogConnectRule.productMatrix` carries no color; S17-04 updates it with the organization bridges.
 

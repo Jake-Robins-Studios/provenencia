@@ -86,7 +86,7 @@ type TypeInfo struct {
 	Presentation             Presentation
 }
 
-// Presentation holds design-system names (icon) for kind chrome.
+// Presentation holds design-system names (l10n key and icon) for kind chrome.
 type Presentation struct {
 	L10nKey    string
 	IconSymbol string

@@ -1,6 +1,7 @@
 # S17-02 — Kind colors keyed by type
 
 **Status:** Landed in [#1085](https://github.com/Jake-Robins-Studios/provenencia/pull/1085) (2026-12-01)
+**Landed:** The graph's duplicate type keys keep the first type instead of trapping, and `paletteKinds` lists each kind once. The graph's private `placeableTypes` is `primaryAndBridgeTypes`, since it holds the primary and bridge types, not the engine's placeable ones. The test helper `colorKey` moved from `CatalogFixtures.swift` to a new `ColorFixtures.swift`, and `PVListTests` reads colors through it. Otherwise no differences.
 **Spike / slice:** Spike 17 · Slice 1 — Kinds as data
 **Map row:** [`../deployment-plan.md`](../deployment-plan.md#pr-map)
 **Brief:** — (no chrome change except one color: the Source strip's type name on the Properties page draws neutral ink, user 2026-12-01; no layout)
