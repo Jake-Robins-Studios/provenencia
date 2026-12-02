@@ -332,9 +332,9 @@ Input to [`plan-pr`](../../../.agents/skills/plan-pr/SKILL.md).
 #### S17-18 — Bridge kind descriptors
 
 **Ships.** The bridge counterpart of S17-17, before S17-04 adds two bridges (plan review of S17-04, user 2026-12-02). No visible change.
-- One `BridgeKindDescriptor` per `EvidenceBridgeKind`, behind one exhaustive switch, read by every switch on a bridge kind or its type key: `ConnectionSentenceRegistry`'s kind entry (its term Property optional, so location names none), `EvidenceGraphModel.editDialogTitle`, and the composer's `kindChrome`, `endTitles`, `listedLine`, `readingSentence`, `termPlaceholder`, `pieces` and `ConnectionTermCopy.label`. The descriptor names its endpoint type keys in A/B order, pinned to `connectrules` by a parity row, so no arm compares `"person"` or `"event"` literals.
-- Refusal copy is one table keyed by the refused pair, read by the composer's `refusedCopy`.
-- Bridge cards decide their sentence Properties from the engine's connect rules the snapshot already holds; `CatalogConnectRule.productMatrix` becomes a test fixture.
+- One `BridgeKindDescriptor` per `EvidenceBridgeKind`, behind one exhaustive switch, read by every switch on a bridge kind or its type key: `ConnectionSentenceRegistry`'s kind entry (its term Property optional, so location names none), `EvidenceGraphModel.editDialogTitle`, and the composer's `kindChrome`, `endTitles`, `listedLine`, `readingSentence`, `termPlaceholder`, `pieces` and `ConnectionTermCopy.label`. The composer orients ends through `ConnectEndpointBinding`, as it saves them, so no arm compares `"person"` or `"event"` literals.
+- Refusal copy is one table keyed by the refused pair, read by the composer's `resolvePair`.
+- Bridge cards decide their sentence Properties from the engine's connect rules the snapshot already holds; `CatalogConnectRule.productMatrix` is read only by `FakeStore` and tests.
 
 **Not this PR.** Any new bridge (S17-04). New copy.
 **Check.** The graph's bridge cards, edit sheets and the composer's connection rows read as on `main` for all four bridges.
