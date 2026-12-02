@@ -1,9 +1,10 @@
 # S17-03 — Four kind colors
 
-**Status:** Planned
+**Status:** Landed in [#1098](https://github.com/Jake-Robins-Studios/provenencia/pull/1098) (2026-12-02)
+**Landed:** The version bump is 0.63.12 to 0.63.13 because `main` was already past 0.63.9. The board's KC-7 tables sit on its frames, which the implementer could not read, so STEP-2 was compared with the board's tokens only (all 32 values equal). Otherwise no differences.
 **Spike / slice:** Spike 17 · Slice 2 — Kind colors
 **Map row:** [`../deployment-plan.md`](../deployment-plan.md#pr-map)
-**Brief:** [S17-D1](../design/S17-D1-four-kind-colors.md), board agreed 2026-12-02
+**Brief:** [S17-D1](../design/archive/S17-D1-four-kind-colors.md), board agreed 2026-12-02
 **Board:** the design system [7AZ8cscWF3f5Wz7gQ39cMe](https://claude.ai/artifact/7AZ8cscWF3f5Wz7gQ39cMe) (its `project/tokens.json` holds the `subject-*` tokens and their families: person lapis, event copper, place verdigris, organization plum; no new ramp; a shared `subject-chip`), and the refreshed views: Evidence graph [VTZV29RdLdoNapYLDiEEZd](https://claude.ai/artifact/VTZV29RdLdoNapYLDiEEZd), Promote [GpPt9dr1dvjtqdCYmZNAFj](https://claude.ai/artifact/GpPt9dr1dvjtqdCYmZNAFj), Properties [XRS4WQDZbaDa7jAzVKYQdc](https://claude.ai/artifact/XRS4WQDZbaDa7jAzVKYQdc). The implementer runs locally and opens them
 **Depends on:** S17-02 (landed [#1085](https://github.com/Jake-Robins-Studios/provenencia/pull/1085)), S17-D1
 **Blocks:** S17-04
