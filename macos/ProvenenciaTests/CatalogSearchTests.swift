@@ -302,8 +302,8 @@ struct CatalogSearchHitPresentationTests {
     }
 
     @Test func primaryHitsReadTheirDescriptor() {
-        // An organization has no search kind until S17-10 registers it.
-        for kind in EvidencePrimaryKind.allCases where CatalogSearchKind(rawValue: kind.rawValue) != nil {
+        // An organization has no search kind until S17-10 registers it; that PR removes this filter.
+        for kind in EvidencePrimaryKind.allCases where kind != .organization {
             let hit = CatalogSearchHit.fixture(kind: kind.rawValue, location: .sectionRoot(.persons))
             #expect(CatalogSearchHitPresentation.kindLabel(for: hit.searchKind).key == kind.descriptor.copy.searchHit.key)
             #expect(CatalogSearchHitPresentation.fallbackMark(for: hit) == kind.markKey)
