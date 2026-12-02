@@ -5,7 +5,7 @@
 **View:** the kind colors as the Evidence graph, the Properties page and the Promote page draw them
 **Implements later as:** PR **S17-03**
 **Board:** agreed 2026-12-02; landed in S17-03 [#1098](https://github.com/Jake-Robins-Studios/provenencia/pull/1098) — design system https://claude.ai/artifact/7AZ8cscWF3f5Wz7gQ39cMe; views: Evidence graph https://claude.ai/artifact/VTZV29RdLdoNapYLDiEEZd, Promote https://claude.ai/artifact/GpPt9dr1dvjtqdCYmZNAFj, Properties https://claude.ai/artifact/XRS4WQDZbaDa7jAzVKYQdc
-**Review:** with the plan, in [`../prs/S17-03-four-kind-colors.review.md`](../../prs/S17-03-four-kind-colors.review.md)
+**Review:** with the plan, in [`../../prs/S17-03-four-kind-colors.review.md`](../../prs/S17-03-four-kind-colors.review.md)
 **Depends on:** S17-02 (landed #1085): each primary kind's five colors are one design-system set keyed by its type key, and the engine sends no color
 **Related:** working rule "Four kind colors are drawn as a set" in [`../deployment-plan.md`](../../deployment-plan.md#kinds-and-vocabulary); bar outcome 1; [`../organizations.md`](../../organizations.md); [`macos-client-patterns.md` § 9](../../../../macos-client-patterns.md#9-window-widths-regular-and-wide)
 **Design system layers:** [`docs/design-system-layers.md`](../../../../design-system-layers.md)
