@@ -247,6 +247,9 @@ final class FakeStore: GenealogyStore, @unchecked Sendable {
     var lastClosedCatalogProjectDir: String?
     /// Ordered store calls for composer / graph tests.
     var recordedCalls: [String] = []
+    /// Scripts failures, holds and the call log by `CoreMethod`. A method joins by calling
+    /// `try await script.enter(CoreMethod.x, arguments)` first and adding its `CoreMethod` to `wired`.
+    let script = FakeScript(wired: [CoreMethod.getProjectInfo])
     /// Optional delay before each `createCitationWithObservations` (race tests).
     var createCitationDelayNanoseconds: UInt64 = 0
     /// When set, `listSources` throws instead of returning the in-memory list.
@@ -654,6 +657,7 @@ final class FakeStore: GenealogyStore, @unchecked Sendable {
     }
 
     func projectInfo(projectDir: String) async throws -> ProjectInfo {
+        try await script.enter(CoreMethod.getProjectInfo, projectDir)
         return withState {
             if let info = projectInfos[projectDir] {
                 return info
