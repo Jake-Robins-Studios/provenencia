@@ -43,7 +43,7 @@ Check: scripts/check-pr.sh PASS.
 Head `99cf4456f`. Gate PASS (orchestrator re-ran). F-1 to F-4 done, one commit each; F-2's assertion passed on first run (no red step: it pins present behavior). All four minors read in the fix commits: **Resolved**. No round 2: no Fix-now blocker or major.
 
 ## Result
-Gate PASS at `99cf4456f` · `origin/main` unmoved since branch cut · CI see PR · open: none · follow-ups: none · to user: —
+Gate PASS at `99cf4456f` · `origin/main` unmoved since branch cut · CI green (localizable, test) · open: none · follow-ups: none · to user: —
 
 ## Cost
 Plan: 4,478 words (check-plan-docs info line).
