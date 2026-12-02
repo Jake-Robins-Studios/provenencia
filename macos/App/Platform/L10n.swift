@@ -7459,6 +7459,12 @@ enum L10n {
             comment: "Status shown while a file is dragged over the Source page"
         )
 
+        static let pageReadErrorTitle = LocalizedStringResource(
+            "sources.page.readErrorTitle",
+            defaultValue: "This Source could not be read",
+            comment: "Title of the retry notice when a Source page could not be read or re-read"
+        )
+
         /// Pencil on an Artifact row. Argument is the ART- ref.
         static func editArtifactLabel(ref: String) -> String {
             L10n.format(LocalizedStringResource(

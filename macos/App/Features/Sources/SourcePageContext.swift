@@ -18,11 +18,14 @@ final class SourcePageContext {
     let store: any GenealogyStore
     let session: WorkspaceSession
 
+    /// The page's one cache key: the workspace this page reads.
+    var workspaceKey: CatalogQueryKey {
+        CatalogQueryKey.sourceWorkspace(project: session.projectKey, sourceId: sourceID)
+    }
+
     /// The cached page, nil until it first loads and after its key is evicted (the page is leaving).
     var workspace: CatalogSourceWorkspace? {
-        let handle: QueryHandle<CatalogSourceWorkspace>? = session.queryHandle(
-            CatalogQueryKey.sourceWorkspace(project: session.projectKey, sourceId: sourceID)
-        )
+        let handle: QueryHandle<CatalogSourceWorkspace>? = session.queryHandle(workspaceKey)
         return handle?.value
     }
 

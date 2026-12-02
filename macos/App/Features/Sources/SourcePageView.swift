@@ -28,13 +28,9 @@ struct SourcePageView: View {
         )
     }
 
-    private var workspaceKey: CatalogQueryKey {
-        CatalogQueryKey.sourceWorkspace(project: session.projectKey, sourceId: sourceID)
-    }
-
     var body: some View {
         Group {
-            if let workspaceHandle: QueryHandle<CatalogSourceWorkspace> = session.queryHandle(workspaceKey) {
+            if let workspaceHandle: QueryHandle<CatalogSourceWorkspace> = session.queryHandle(model.workspaceKey) {
                 SourcePageContent(
                     sourceID: sourceID,
                     workspaceHandle: workspaceHandle,
@@ -45,7 +41,7 @@ struct SourcePageView: View {
             }
         }
         .task {
-            let handle: QueryHandle<CatalogSourceWorkspace> = session.query(workspaceKey)
+            let handle: QueryHandle<CatalogSourceWorkspace> = session.query(model.workspaceKey)
             model.sync(from: handle)
         }
     }
@@ -74,6 +70,7 @@ private struct SourcePageLoadingShell: View {
 /// Observes the workspace handle so cache loads repaint the page.
 private struct SourcePageContent: View {
     @Environment(WorkspaceNavigation.self) private var navigation
+    @Environment(\.pvWidthClass) private var widthClass
     let sourceID: String
     @Bindable var workspaceHandle: QueryHandle<CatalogSourceWorkspace>
     @Bindable var model: SourcePageModel
@@ -81,6 +78,7 @@ private struct SourcePageContent: View {
     @State private var pageFileDrag = false
 
     var body: some View {
+        let presentation = model.presentation(workspaceHandle.reading, isFetching: workspaceHandle.isFetching)
         PVPageColumns(
             headerPinned: true,
             // A new page error scrolls up to the banner it shows in.
@@ -89,15 +87,40 @@ private struct SourcePageContent: View {
             fillSplitSideMax: SourcePageOverviewLayout.sideMax,
             header: { SourcePageIdentityHeader(model: model) },
             primary: {
-                if model.isLoading && model.workspace == nil {
+                switch presentation {
+                case .loading, .gone:
+                    // A gone Source leaves in this pass; nothing else is drawn.
                     ProgressView()
                         .frame(maxWidth: .infinity, alignment: .center)
                         .padding(.top, PVSpacing.space9)
-                } else if let loadError = model.loadError, model.workspace == nil {
-                    PVCallout(tone: .danger, message: L10n.Errors.message(for: loadError))
-                        .accessibilityIdentifier("sources.page.loadError")
-                } else {
-                    SourcePageOverview(model: model)
+                case .failed(let message):
+                    PVRetryCallout.readNotice(
+                        title: L10n.Sources.pageReadErrorTitle,
+                        message: message,
+                        handle: workspaceHandle,
+                        id: "sources.page.loadError",
+                        onRetry: model.readAgain
+                    )
+                    .pvKeepsPageBand()
+                case .content(_, _, let refreshFailure):
+                    // One stack either way, so the sections stay mounted when the notice comes and goes.
+                    VStack(alignment: .leading, spacing: PVSpacing.space9) {
+                        if let refreshFailure {
+                            PVRetryCallout.readNotice(
+                                title: L10n.Sources.pageReadErrorTitle,
+                                refreshFailure: refreshFailure,
+                                handle: workspaceHandle,
+                                id: "sources.page.refreshError",
+                                onRetry: model.readAgain
+                            )
+                            // Across both Wide columns; the Regular group's width otherwise.
+                            .frame(
+                                maxWidth: widthClass == .wide ? .infinity : PVSpacing.widthContentMax,
+                                alignment: .leading
+                            )
+                        }
+                        SourcePageOverview(model: model)
+                    }
                 }
             }
         )
@@ -210,8 +233,8 @@ private struct SourcePageContent: View {
             model.sync(from: workspaceHandle)
         }
         .leavesForSectionRoot(
-            when: workspaceHandle.read.isFailed || model.gone != nil,
-            notice: model.goneNotice(read: workspaceHandle.read)
+            when: presentation == .gone,
+            notice: model.goneNotice(presentation)
         )
         .onChange(of: workspaceHandle.value) { _, newValue in
             guard newValue != nil else { return }
