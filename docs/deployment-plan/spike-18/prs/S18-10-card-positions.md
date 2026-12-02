@@ -1,6 +1,6 @@
 # S18-10 — Card positions are their own cached value
 
-**Status:** Draft
+**Status:** Planned
 **Spike / slice:** Spike 18 · Batch 3 — Evidence graph snapshot
 **Map row:** [`../deployment-plan.md`](../deployment-plan.md#pr-map)
 **Brief:** — (no chrome change: a card lands where it lands today; only what is rebuilt and what is evicted changes)
@@ -11,9 +11,9 @@
 **Version bump:** patch — a card drop stops rebuilding the graph's text, and a deleted graph's cached values leave ([`docs/versioning.md`](../../../versioning.md))
 **Skills to load:** [`add-workspace-place`](../../../../.agents/skills/add-workspace-place/SKILL.md), [`add-swift-test`](../../../../.agents/skills/add-swift-test/SKILL.md)
 **Rules that bind:** `.cursor/rules/go-tests.mdc`, `.cursor/rules/swift-tests.mdc`, `.cursor/rules/macos-client.mdc`
-**Context:** [audit M14](../app-audit.md#m14--moving-one-card-rebuilds-the-graphs-snapshot-and-text-twice); cache contract rules 2, 4 and 5 in [`macos-client-patterns.md`](../../../macos-client-patterns.md); [`catalog-caches.md`](../../../catalog-caches.md) "Derived values" and "Per-view query results"; working rules (Batch 3) "A derived value's inputs are the keys whose change it shows", "A graph's cached values leave with the graph"; spike-wide "The Citation composer is frozen"
+**Context:** [audit M14](../app-audit.md#m14--moving-one-card-rebuilds-the-graphs-snapshot-and-text-twice); cache contract rules 2, 4 and 5 in [`macos-client-patterns.md`](../../../macos-client-patterns.md); [`catalog-caches.md`](../../../catalog-caches.md) "Derived values" and "Per-view query results"; working rules (Batch 3) "A derived value's inputs are the keys whose change it shows", "A graph's cached values leave with the graph"; spike-wide "The Citation composer gets no new work"
 **Planned:** 2026-12-02 against `main` @ `876fced`
-**Review:** [`S18-10-card-positions.review.md`](S18-10-card-positions.review.md) — round 2 pending
+**Review:** [`S18-10-card-positions.review.md`](S18-10-card-positions.review.md) — Fits with changes / Ready with changes, 2 rounds
 
 ### Implementer — read this first
 
@@ -34,7 +34,7 @@ Dropping a card on the Evidence graph rebuilds no card text and no content snaps
 
 **Why now.** Batch 3's bar 6: "A move or a new line costs one rebuild."
 
-**What stays.** Where a card lands, how a failed position write reverts and toasts, the k position writes of a group drop, and every Citation composer file. `EvidenceGraphRows` and its loader are unchanged.
+**What stays.** Where a card lands, how a failed position write reverts and toasts, the k position writes of a group drop, and every Citation composer file apart from the vocabulary's one build line. `EvidenceGraphRows` and its loader are unchanged.
 
 ## 2. User stories
 
@@ -65,7 +65,7 @@ Dropping a card on the Evidence graph rebuilds no card text and no content snaps
 | `evidence_graphs` reports its delete in the write's effects | STEP-1, AC-2.1, AC-2.2 |
 | `CatalogDeletedEntity.evidenceGraph`; the graph's keys declare `deletedWith: .evidenceGraph`; the hidden-entity cap counts graphs | STEP-2, AC-2.3–AC-2.5 |
 | The positions key, warmed with the rows by the canvas and composer places | STEP-3 |
-| The placed snapshot; the canvas and composer read it, card text reads the content | STEP-4, AC-1.5 |
+| The placed snapshot; the canvas and composer slot read it, card text and the composer vocabulary read the content | STEP-4, AC-1.5 |
 | A move patches only the positions key; the confirming patch is skipped on a match; a move needs the positions | STEP-5, AC-1.1–AC-1.4 |
 | Cache docs | STEP-6 |
 
@@ -77,7 +77,7 @@ Dropping a card on the Evidence graph rebuilds no card text and no content snaps
 | `.citationsByArtifact` keys of a deleted graph (two ids, no `ownId`) | [`docs/ideas/evidence-graph-followups.md`](../../../ideas/evidence-graph-followups.md#a-deleted-graphs-citation-lists-stay-cached) |
 | The fake composing a delete's effects | S18-38 |
 | Property usage counts as their own key | S18-11 |
-| Rows stop carrying cells; the composer awaits the positions key | [`docs/ideas/evidence-graph-followups.md`](../../../ideas/evidence-graph-followups.md#the-composer-reads-the-placed-snapshot) |
+| Rows stop carrying cells; the composer awaits the positions key | [`docs/ideas/evidence-graph-followups.md`](../../../ideas/evidence-graph-followups.md#the-rows-still-read-positions) |
 
 ## 4. Current state
 
@@ -88,7 +88,7 @@ Dropping a card on the Evidence graph rebuilds no card text and no content snaps
 | Snapshot accessors | `WorkspaceSession+EvidenceGraphs.swift` `cachedEvidenceGraphSnapshot(graphID:)`, `evidenceGraphSnapshot(graphID:) async`, `EvidenceGraphSnapshotKeys` | `.evidenceGraphSnapshot` reads rows, properties, rules; nothing reads cells apart from content |
 | Derived ids | `WorkspaceSession+Derived.swift` `DerivedValueID` | No placement id |
 | Card text | `macos/App/Features/EvidenceGraph/EvidenceGraphModel.swift` `displayText` | Input `.derived(.evidenceGraphSnapshot(graphID:))`; rebuilt on each move |
-| Composer vocabulary | `macos/App/Features/CitationComposer/CitationComposerContext.swift` `vocabulary` (frozen, not edited) | Input `.derived(.evidenceGraphSnapshot(graphID:))`; builds from `graphSnapshot` (`cachedEvidenceGraphSnapshot`); reads no cell. `CitationComposerModel` `composerSlot(in: graphSnapshot, …)` reads cells. `waitForGraph` and `warmCatalogHandles` await only the rows key |
+| Composer vocabulary | `macos/App/Features/CitationComposer/CitationComposerContext.swift` `vocabulary` | Input `.derived(.evidenceGraphSnapshot(graphID:))`; builds from `graphSnapshot` (`cachedEvidenceGraphSnapshot`); reads no cell. `CitationComposerModel` `composerSlot(in: graphSnapshot, …)` reads cells. `waitForGraph` and `warmCatalogHandles` await only the rows key |
 | Move path | `EvidenceGraphModel.swift` `applyPositionPatch`, `persistPositionOrRevert`, `allowsCardMoves`, `beginGroupDrag`, `commitDrag`, `commitGroupDrag`, `moveSubject`, `moveSubjects` | Each move and each confirm calls `session.setQueryValue(graphKey, rows.updatingPosition(…))`: 2k bumps for k cards |
 | Graph key | `CatalogQueryRegistry.swift` `case .evidenceGraph` | `whenHidden: .markStale`, follows `.evidenceGraphs` and input handles, no `deletedWith` |
 | Citation counts | same file `case .citationCounts` | Keyed by graph id, no `deletedWith` |
@@ -106,8 +106,8 @@ Dropping a card on the Evidence graph rebuilds no card text and no content snaps
 | ID | Decision | Why | Rejected |
 | --- | --- | --- | --- |
 | D-1 | Positions are key `.evidenceGraphPositions(graphId)`, loaded by `listSubjectPositions`, with `.evidenceGraph`'s policies (§6 macOS) | Working rule (Batch 3): positions are a cached value apart from content | Patching cells in the rows — every derived value would rebuild |
-| D-2 | `EvidenceGraphRows.positions` stays as the cells read with the content, a fallback a move never writes (its doc comment says so). The content decides which cards there are; a card takes its cell from the positions key when it holds one, else the cell read with the content | The frozen composer awaits only the rows key; without that cell a new Subject would be missing until the positions land, after its vocabulary was built | Dropping cells from the rows — see Why; parked for the composer redesign (Out) |
-| D-3 | `.evidenceGraphSnapshot` keeps its inputs and build: the content, read through `evidenceGraphContent(graphID:)` and returned by `evidenceGraphSnapshot(graphID:) async` (Promote and Unpromote read no cell). A new derived `.placedEvidenceGraphSnapshot(graphID:)` reads `.derived(.evidenceGraphSnapshot)` and the positions key; `cachedEvidenceGraphSnapshot` returns it for the canvas and the composer. `displayText` builds from the content | A move leaves the content, the card text and the composer vocabulary | A positions input on `.evidenceGraphSnapshot` — the vocabulary and text would rebuild per move |
+| D-2 | `EvidenceGraphRows.positions` stays as the cells read with the content, a fallback a move never writes (its doc comment says so). The content decides which cards there are; a card takes its cell from the positions key when it holds one, else the cell read with the content (user, 2026-12-02) | The composer awaits only the rows key; without that cell a new Subject would be missing until the positions land | Dropping cells from the rows and having every composer wait await positions — composer work this spike does not take on (Out) |
+| D-3 | `.evidenceGraphSnapshot` keeps its inputs and build: the content, read through `evidenceGraphContent(graphID:)` and returned by `evidenceGraphSnapshot(graphID:) async` (Promote and Unpromote read no cell). A new derived `.placedEvidenceGraphSnapshot(graphID:)` reads `.derived(.evidenceGraphSnapshot)` and the positions key; `cachedEvidenceGraphSnapshot` returns it for the canvas and the composer. `displayText` and `CitationComposerContext.vocabulary` build from the content (`evidenceGraphContent(graphID:)`), the value their input names | A move leaves the content, the card text and the composer vocabulary | A positions input on `.evidenceGraphSnapshot` — the vocabulary and text would rebuild per move |
 | D-4 | A move writes the positions key through `session.patchCached`; its `change` returns `false` when the cell already holds that value, so the confirming patch bumps nothing | `patchCached` is rule 4's overlay and cancels an older in-flight read | `setQueryValue`, which always bumps |
 | D-5 | `allowsCardMoves` is false until the positions key holds a value | `patchCached` has nothing to patch before that, and a later read could bring back the old cell | Seeding the cells from the snapshot — a second copy |
 | D-6 | Go: `"evidence_graphs"` gains `Deleted: onDelete(self())` | As `sources` and `source_types`; a Source delete already emits each graph's delete change | — |
@@ -115,7 +115,7 @@ Dropping a card on the Evidence graph rebuilds no card text and no content snaps
 | D-8 | One cap of 50 counts handle pages and graphs together: `CatalogDeletedEntity.isHiddenCapped` *(new)* is true for `.handle` and `.evidenceGraph`; the descriptor's `isEntityPage` becomes `countsTowardHiddenCap`, reading it; `shownOrder` holds both ids | Working rule (Batch 3): graph keys count as handle pages do | A second cap for graphs — two orders for one budget |
 | D-9 | No proto, FFI, L10n or catalog change | The delete change and the positions read exist | — |
 
-**Rules this plan bends.** `add-workspace-place` ("names the keys and derived values it reads"): the frozen `CitationComposerContext.vocabulary` names `.evidenceGraphSnapshot` and, through `graphSnapshot`, now reads `.placedEvidenceGraphSnapshot`, which differs only in cells it does not read → the composer cannot change this spike → user's answer: pending → the fix is parked for the composer redesign ([idea](../../../ideas/evidence-graph-followups.md#the-composer-reads-the-placed-snapshot)). Working rule (Batch 3) "A derived value's inputs are the keys whose change it shows" reads "read by the snapshot as its own input"; STEP-6 rewords it to "read by the placed snapshot beside the content", as the map's S18-10 entry already does.
+**Rules this plan bends.** Working rule (Batch 3) "A derived value's inputs are the keys whose change it shows" said positions are "read by the snapshot as its own input"; D-3 reads them in a placed snapshot beside the content and D-2 keeps the cells read with the rows → a move leaves the content, the text and the vocabulary → accepted (user, 2026-12-02) → the map's rule now reads "read by the placed snapshot beside the content" (changed with this plan).
 
 ## 6. Design
 
@@ -155,7 +155,7 @@ At the map's Scale (100 Subjects on a graph, 60 graphs on a census Source):
 
 ### Edges
 
-- **Assumptions.** The frozen composer vocabulary stamps on the content but reads the placed snapshot: correct only while the two hold the same cards and differ in cells alone. T-4 asserts equal ids; `placed(at:)` adds and drops nothing.
+- **Assumptions.** The placed snapshot holds the content's cards and differs in cells alone, so a reader of cards that is keyed on the content stays right. T-4 asserts equal ids; `placed(at:)` adds and drops nothing.
 - **Neighbors.** A created Subject: the rows reload brings its cell; until the positions reload, it takes that cell (T-4). A deleted Subject: the content drops it; a position left for it is ignored. A create before the positions load patches nothing, and the content's cell stands. A write that fails reverts the position; the content is untouched (AC-1.3).
 - **Removed inputs.** A deleted graph: its hidden keys and derived values go (T-6); a visible one stays and reads gone on reload. A Source delete names each of its graphs (T-2, T-7). The graph's canvas camera (`WorkspaceSession.graphCameras`) stays until quit ([idea](../../../ideas/evidence-graph-followups.md#a-deleted-graphs-camera-stays)).
 - **Real data.** None — no table-driven rule.
@@ -210,7 +210,7 @@ Do: D-1, D-7 for the new key; `placedEvidenceGraphKeys`; the Places row in §6 m
 Check: T-9 covers the new key; `PlaceRegistryTests` passes; `xcodebuild test` builds.
 
 **STEP-4 — The placed snapshot**
-Files: `EvidenceGraphSnapshot.swift` (`placed(at:)`; the `EvidenceGraphRows.positions` doc comment: the cells read with the content, a fallback a move never writes), `WorkspaceSession+Derived.swift`, `WorkspaceSession+EvidenceGraphs.swift`, `EvidenceGraphModel.swift` (`displayText`).
+Files: `EvidenceGraphSnapshot.swift` (`placed(at:)`; the `EvidenceGraphRows.positions` doc comment: the cells read with the content, a fallback a move never writes), `WorkspaceSession+Derived.swift`, `WorkspaceSession+EvidenceGraphs.swift`, `EvidenceGraphModel.swift` (`displayText`), `macos/App/Features/CitationComposer/CitationComposerContext.swift` (`vocabulary`: `snapshot: session.evidenceGraphContent(graphID: graphID)`).
 Do: D-2, D-3; add T-4.
 Check: T-4 passes; `PromoteModelTests` and `WorkspaceSessionTests` snapshot tests stay green.
 
@@ -220,7 +220,7 @@ Do: D-4, D-5 (the Move row in §6 macOS); delete `updatingPosition` and the test
 Check: every `EvidenceGraphModelTests` test passes.
 
 **STEP-6 — Docs**
-Files: `docs/macos-client-patterns.md` (cache contract item 2's `deletedWith` clause adds the graph keys; rule 5 names the placed snapshot and the positions key; "Per-entity keys while hidden" says graphs count toward the cap), `.agents/skills/add-workspace-place/SKILL.md` (line 65: `deletedWith` lists `.evidenceGraph`, and the cap counts graphs), `deployment-plan.md` working rule (Batch 3) "A derived value's inputs are the keys whose change it shows" ("read by the placed snapshot beside the content"), `docs/catalog-caches.md` ("Derived values" row and "Per-view query results" cap), `docs/deployment-plan/spike-18/completed.md`, `deployment-plan.md` (map row), this plan (status).
+Files: `docs/macos-client-patterns.md` (cache contract item 2's `deletedWith` clause adds the graph keys; rule 5 names the placed snapshot and the positions key; "Per-entity keys while hidden" says graphs count toward the cap), `.agents/skills/add-workspace-place/SKILL.md` (line 65: `deletedWith` lists `.evidenceGraph`, and the cap counts graphs),  `docs/catalog-caches.md` ("Derived values" row and "Per-view query results" cap), `docs/deployment-plan/spike-18/completed.md`, `deployment-plan.md` (map row), this plan (status).
 Do: per the Definition of done.
 Check: `python3 scripts/check-plan-docs.py docs/deployment-plan/spike-18/prs/S18-10-card-positions.md` reports no errors; `scripts/check-guidance-names.py` passes.
 
@@ -250,7 +250,7 @@ Must stay green: everything `scripts/check-pr.sh` runs. Most likely to break: `E
 - [ ] Every T-# in §8 exists and passes
 - [ ] scripts/check-pr.sh prints check-pr: PASS (gofmt, go vet, go test, Xcode tests with no Swift warning, catalog and plan-doc checks)
 - [ ] No Out line was implemented; no code outside §4 / §6 was refactored
-- [ ] No file under macos/App/Features/CitationComposer changed
+- [ ] Under macos/App/Features/CitationComposer, only `CitationComposerContext.vocabulary`'s build reads `session.evidenceGraphContent(graphID:)` in place of `graphSnapshot`
 - [ ] Sweep: `updatingPosition`, `isEntityPage`, "Only `.handle` keys count" and "never evicted" `rg`'d across `.agents/`, `.cursor/rules/`, `docs/*.md` and `L10n.swift` with no hit left; `scripts/check-guidance-names.py` passes (check-pr runs it)
 - [ ] Version bump: patch (VERSION, core/version.go, MARKETING_VERSION together)
 - [ ] This plan: Status → Landed in #N (date); a Landed note lists every difference from the plan
@@ -276,7 +276,7 @@ Must stay green: everything `scripts/check-pr.sh` runs. Most likely to break: `E
 
 **Stop and report if:**
 
-- A composer test fails because the composer reads `EvidenceGraphRows.positions` or the rows key's revision for placement (D-2, D-3 assume it does not).
+- A composer test fails because the composer reads `EvidenceGraphRows.positions`, the rows key's revision for placement, or cells from its vocabulary (D-2, D-3 assume it does not).
 - `derived` asserts an undeclared read for `.evidenceGraphText` or `.citationComposerVocabulary` after STEP-4.
 - `TestSwiftVocabularyMatchesGo` wants a Swift raw value other than `evidence_graph`.
 - A Source delete's effects lack a graph id at T-2 (the release path no longer emits the graph's change).

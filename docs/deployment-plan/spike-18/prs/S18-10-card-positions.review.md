@@ -1,15 +1,15 @@
 # Review — S18-10 Card positions are their own cached value
 
-**Verdict:** pending round 2
-**Rounds:** 1 so far. **Reviewers:** maintainability (opus), executability (sonnet)
+**Verdict:** Fits with changes — Ready with changes
+**Rounds:** 2. **Reviewers:** maintainability (opus), executability (sonnet)
 
 ## To user
 
-- **The frozen composer's vocabulary names one derived value and reads another (M-1).** `CitationComposerContext.vocabulary` names `.evidenceGraphSnapshot` as its input but builds from `graphSnapshot`, which now returns the placed snapshot. That bends `add-workspace-place` ("names the keys and derived values it reads"). It is harmless, since the two differ only in cells the vocabulary does not read, and T-4 holds their cards equal. The composer cannot change this spike. **Recommendation:** accept for this spike; the fix (the vocabulary builds from `evidenceGraphContent`) is parked in `ideas/evidence-graph-followups.md` for the composer redesign.
+- **The composer's vocabulary names one derived value and reads another (M-1).** Answered (user, 2026-12-02): the composer is not frozen, only closed to new features and improvements; a PR may change composer code its work needs. The vocabulary now builds from `evidenceGraphContent` (D-3, STEP-4), so nothing bends `add-workspace-place`. The spike-wide working rule was reworded to "The Citation composer gets no new work".
+- **Positions are read beside the snapshot, not by it, and the rows keep a fallback (M-12, D-2, D-3).** Answered (user, 2026-12-02): accepted. The Batch 3 working rule now reads "read by the placed snapshot beside the content".
 
 ## Writer's own calls
 
-- `EvidenceGraphRows.positions` stays as a read-time fallback beside the new positions key (D-2). The map's scope entry said positions leave the rows; it was reworded. The reason: the frozen composer awaits only the rows key.
 - Promote and Unpromote keep reading the content snapshot and do not warm the positions key.
 - One shared cap of 50 for handle pages and graphs (D-8).
 - A move is refused until the positions key has loaded (D-5).
@@ -51,7 +51,7 @@
 **Answer:** Fixed the order. The places are now named by §6.
 
 ### M-1 · blocker · Card text names the content but builds from the placement
-**Answer:** Fixed for the model, and To user for the composer. `displayText` builds from `evidenceGraphContent(graphID:)` (D-3), and the composer's mismatch is listed under Rules this plan bends.
+**Answer:** Fixed. `displayText` and, after the user's answer, the composer vocabulary build from `evidenceGraphContent(graphID:)` (D-3).
 
 ### M-2 · major · Promote and Unpromote read positions they never use
 **Answer:** Fixed. The async accessor returns the content, and only the canvas and composer places warm the positions key.
@@ -66,7 +66,7 @@
 **Answer:** Fixed. The derived id is `.placedEvidenceGraphSnapshot`, and the plan says "positions" throughout.
 
 ### M-6 · major · The second copy of positions is not parked
-**Answer:** Fixed. There is an Out row, an idea entry ("The composer reads the placed snapshot") and a doc comment on `EvidenceGraphRows.positions` (STEP-4).
+**Answer:** Fixed. There is an Out row, an idea entry ("The rows still read positions") and a doc comment on `EvidenceGraphRows.positions` (STEP-4).
 
 ### M-7 · minor · `isEntityPage` / `isCappedPage` names
 **Answer:** Fixed. They are now `countsTowardHiddenCap` and `isHiddenCapped`.
@@ -83,11 +83,41 @@
 ### M-11 · minor · Facts written twice; Codebase fit gaps
 **Answer:** Fixed. D-1 and D-7 point to §6 macOS, and Codebase fit adds the content accessor, the key list, `EvidenceGraphSnapshotKeys.positions` and the rename.
 
+## Round 2
+
+### X-12 · blocker · Two more tests call `updatingPosition`
+**Answer:** Fixed. STEP-5 deletes `positionUpdateKeepsMemberships` and the line-521 assertion.
+
+### X-13 · major · Current state test lines
+**Answer:** Fixed. Current state now lists lines 946–947.
+
+### X-14 · major · Which move tests to seed
+**Answer:** Fixed. STEP-5 names every test that calls a move method or an arrow key.
+
+### X-15 · minor · A create before the positions load
+**Answer:** Fixed. The case is in the Edges section.
+
+### X-16 · minor · Listing the capped entities
+**Answer:** Fixed. The Cap row uses `allCases.filter(\.isHiddenCapped)`.
+
+### X-17 · minor · STEP-2 test files
+**Answer:** Fixed.
+
+### X-18 · minor · A `catalog-caches.md` row for the new kind
+**Answer:** Declined. The "Per-view query results" row covers every kind through `CatalogQueryKey.Kind.descriptor`; no kind has its own row.
+
+### M-12 · blocker · The working rule is rewritten on the writer's say
+**Answer:** To user; accepted (user, 2026-12-02).
+
+The maintainability reviewer also noted that the four-key set appears both in `placedEvidenceGraphKeys` and in `EvidenceGraphSnapshotKeys`. **Answer:** logged. The struct's `inputs` are the content's three keys, and no named add changes the set.
+
 ## Cost
 
-Plan: 3,722 words at round 1, 4,312 after the round-1 answers (+16%; most of it is the paths and names the executability review asked for).
+Plan: 3,722 words at round 1, 4,380 at the verdict (+16%; most of it is the paths and names the executability review asked for).
 
 | Round | Reviewer | Model | Tokens |
 | --- | --- | --- | --- |
 | 1 | maintainability | opus | 150k |
 | 1 | executability | sonnet | 160k |
+| 2 | maintainability | opus | — |
+| 2 | executability | sonnet | 143k |

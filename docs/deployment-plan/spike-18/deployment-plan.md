@@ -141,7 +141,7 @@ These are the calls for this spike. PR plans treat them as binding.
 
 ### Spike-wide
 
-- **The Citation composer is frozen** (user, 2026-12-01). It is redesigned in a later spike, so no PR here changes a file under `macos/App/Features/CitationComposer`, and no composer finding is fixed. App-level infrastructure reaches the composer only through hooks it already has (rule "The composer and the metadata board are bridged, not changed").
+- **The Citation composer gets no new work** (user, 2026-12-01; reworded 2026-12-02). It is redesigned in a later spike, so no composer finding is fixed and no PR adds a feature to it or improves it. A PR may change composer code where its own work needs it. App-level infrastructure reaches the composer only through hooks it already has (rule "The composer and the metadata board are bridged, not changed").
 - **Dropped means dropped** (user, 2026-12-01). An audit item not in the map is not parked in an idea file. A PR that finds one of them in its way says so in its ship log and leaves it.
 - **A crafted cost gets one cap, not a design** (user, 2026-11-07). The caps this spike adds (S18-20Q, S18-21Q) are checked before the work and set well above real data at the Scale.
 - **No migration carries stored data** (user, 2026-11-22). Where existing files or rows need changing (S18-16), the PR gives a one-off command for the dogfood project.
@@ -168,7 +168,7 @@ These are the calls for this spike. PR plans treat them as binding.
 
 ### Batch 3 — Evidence graph snapshot
 
-- **(Batch 3) A derived value's inputs are the keys whose change it shows.** Card positions are a cached value apart from a graph's content, read by the snapshot as its own input, so a move changes placement and nothing else. The Properties page's "used by" counts are a key apart from the vocabulary, `.markStale` when hidden; `.propertiesWorkspace` no longer follows `property_usage`. Binds S18-10, S18-11.
+- **(Batch 3) A derived value's inputs are the keys whose change it shows.** Card positions are a cached value apart from a graph's content, read by the placed snapshot beside the content (user, 2026-12-02), so a move changes placement and nothing else. The Properties page's "used by" counts are a key apart from the vocabulary, `.markStale` when hidden; `.propertiesWorkspace` no longer follows `property_usage`. Binds S18-10, S18-11.
 - **(Batch 3) A graph's cached values leave with the graph.** `evidence_graphs` reports its delete in the write's effects (`Deleted`, as a Source and a Source type do), `CatalogDeletedEntity` gains the Evidence graph, the graph's keys and its positions declare `deletedWith` for it, and the hidden-entity cap counts graph keys as it counts handle pages. Binds S18-10.
 
 ### Batch 4 — Opening and closing a project
@@ -229,7 +229,7 @@ These are the calls for this spike. PR plans treat them as binding.
 | S18-07 | A patch does not hide a failed reload | 2 | Swift: `QueryHandle` clears an error only on a whole value; a failed reload behind a value marks the key stale | — | — | quick-pr | Landed #1077 |
 | S18-08 | A failed Source page read shows its error and Try again | 2 | Swift: the page leaves only when the Source is gone; any other failure, first read or reload behind the page, shows the retry callout of brief S18-D3; the Conclusion pages' read fold becomes shared | [S18-D3](design/S18-D3-source-page-read-failure.md) | S18-06, S18-34, S18-D3 | [plan](prs/S18-08-source-page-read-failure.md) | Planned |
 | S18-09 | The Metadata fields list uses the declared row patch | 2 | Swift: `.metadataFieldsList` gains the row and deleted-row slots; `patchFieldsList` goes | — | — | — | Scoped |
-| S18-10 | Card positions are their own cached value | 3 | Go and Swift: the live cells are their own cached value and a move patches only them, so a move rebuilds no card text; a deleted graph's cached values leave with it, and hidden graph keys count toward the cap | — | — | [plan](prs/S18-10-card-positions.md) | Draft |
+| S18-10 | Card positions are their own cached value | 3 | Go and Swift: the live cells are their own cached value and a move patches only them, so a move rebuilds no card text; a deleted graph's cached values leave with it, and hidden graph keys count toward the cap | — | — | [plan](prs/S18-10-card-positions.md) | Planned |
 | S18-11 | Property usage counts are their own key | 3 | Go and Swift: the Properties page's "used by" counts get their own read and key; `.propertiesWorkspace` stops following `property_usage` | — | — | — | Scoped |
 | S18-12 | An unreadable identity file reads as no identity | 4 | Go: `identity.Load` moves an unreadable file aside and answers not found; both identity files are written atomically | — | — | — | Scoped |
 | S18-13 | A project that fails to open stays on choose-file | 4 | Swift: relaunch enters the workspace only on an opened project; the failure is an inline message naming the folder; the copy says "project" | S18-D1 | S18-34, S18-39, S18-D1 | — | Scoped |
@@ -414,7 +414,7 @@ Design: [`unsaved-work.md`](unsaved-work.md).
 #### S18-04 — A save in flight holds a leave
 
 **Ships.** The check holds any leave while an entry is saving, until the save settles. Promote's Done adds a saving entry; on success it goes to the graph only when the researcher is still on Promote, else the held leave continues; on failure the leave is cancelled and the error is shown and spoken on Promote. Quit waits the same way. A wait past 30 seconds ends as Keep editing, with nothing new drawn (user, 2026-12-02). Done is off until the first load.
-**Not this PR.** The composer's saves (frozen). A loading state on Promote (dropped).
+**Not this PR.** The composer's saves (composer: no new work). A loading state on Promote (dropped).
 **Check.** Bar 3. A quick Done on opening Promote no longer says the catalog changed.
 **Context.** Audit H7, L29; rules "Every way of leaving asks one check, which holds one step", "Saving is reported where the state already is"; `macos/App/Features/Promote/PromoteFlow.swift`, `PromoteModel.swift`, `PromoteView.swift`. Fan-out: one entry per save.
 
@@ -464,7 +464,7 @@ Design: [`unsaved-work.md`](unsaved-work.md#4-a-pages-own-save-changes-its-rows-
 
 #### S18-10 — Card positions are their own cached value
 
-**Ships.** The live cells are a cached value of their own (`.evidenceGraphPositions`), which a placement step reads beside the content snapshot; `EvidenceGraphRows` keeps the cells read with the content, which a move never writes, so a Subject the rows hold is placed before the live cells load (the frozen composer awaits only the rows). A move changes placement only; `evidenceGraphText` and the composer vocabulary keep their value. The confirming patch after a position write is skipped when the cell already matches. A drop of k cards issues k position writes, as today, and rebuilds no card text. A graph's cached values leave with it: `evidence_graphs` reports its delete, the graph's keys and positions declare `deletedWith` for it, and the hidden-entity cap counts graph keys, so a visited graph's rows, snapshot and card text no longer stay until the window closes. A Source delete names each of its graphs: 60 for a census Source.
+**Ships.** Positions are a cached value of their own (`.evidenceGraphPositions`), which the placed snapshot reads beside the content snapshot; `EvidenceGraphRows` keeps the cells read with the content, which a move never writes, so a Subject the rows hold is placed before the positions load (the composer awaits only the rows). A move changes placement only; `evidenceGraphText` and the composer vocabulary keep their value. The confirming patch after a position write is skipped when the cell already matches. A drop of k cards issues k position writes, as today, and rebuilds no card text. A graph's cached values leave with it: `evidence_graphs` reports its delete, the graph's keys and positions declare `deletedWith` for it, and the hidden-entity cap counts graph keys, so a visited graph's rows, snapshot and card text no longer stay until the window closes. A Source delete names each of its graphs: 60 for a census Source.
 **Not this PR.** Drag performance inside `GraphCanvas`; a keyboard model for the canvas (dropped); a Property rename reaching a visited canvas ([idea](../../ideas/evidence-graph-followups.md)).
 **Check.** The audit's build-count test reads 1; dragging a card on a large graph draws as before; a session test that deleting a graph, or its Source, evicts the graph's hidden keys.
 **Context.** Audit M14; the note "Evidence graph keys live for the window" (S16-27 review); rules "A derived value's inputs are the keys whose change it shows", "A graph's cached values leave with the graph"; `core/database/effects/registry.go`, `macos/App/Features/Workspace/Session/CatalogQueryRegistry.swift`, `CatalogMutation.swift`, `WorkspaceSession.swift`; `macos/App/Features/EvidenceGraph/EvidenceGraphModel.swift`, `macos/App/Features/Workspace/Session/EvidenceGraphSnapshot.swift`, `WorkspaceSession+EvidenceGraphs.swift`. Updated here: cache contract rule 5 in `macos-client-patterns.md`; `catalog-caches.md`.
@@ -655,7 +655,7 @@ Design: [`unsaved-work.md`](unsaved-work.md#4-a-pages-own-save-changes-its-rows-
 #### S18-36 — An invalid field says so
 
 **Ships.** `PVField` passes its error down as it passes `pvFieldLabel`; `PVInput`, `PVTextArea`, `PVSelect` and `PVComboBox` expose it to VoiceOver when invalid and draw the mark of brief S18-D2.
-**Not this PR.** The inline name editor's one-off hint, which the composer hosts (frozen).
+**Not this PR.** The inline name editor's one-off hint, which the composer hosts (composer: no new work).
 **Check.** Bar 18's last clause.
 **Context.** Audit M26; rule as S18-34; `macos/App/DesignSystem/Components/Input/PVInput.swift`, `Field/PVField.swift`.
 
