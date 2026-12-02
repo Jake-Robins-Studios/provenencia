@@ -51,6 +51,41 @@ enum ConnectEndpointBinding {
         return bound
     }
 
+    /// The two ends in the order a bridge reads them: `bind`'s order for a rule whose bridge type
+    /// has an `EvidenceBridgeKind`, pick order for one that has none, nil when `bind` cannot
+    /// orient the rule. The one home for that exception.
+    static func readingOrder(
+        rule: CatalogConnectRule,
+        fromID: String,
+        fromTypeKey: String,
+        fromLabel: String,
+        toID: String,
+        toTypeKey: String,
+        toLabel: String
+    ) -> (first: End, second: End)? {
+        guard let bound = bind(
+            rule: rule,
+            fromID: fromID,
+            fromTypeKey: fromTypeKey,
+            fromLabel: fromLabel,
+            toID: toID,
+            toTypeKey: toTypeKey,
+            toLabel: toLabel
+        ) else { return nil }
+        if EvidenceBridgeKind(rawValue: rule.bridgeTypeKey) == nil {
+            return (End(id: fromID, label: fromLabel), End(id: toID, label: toLabel))
+        }
+        return (
+            End(id: bound[0].subjectID, label: bound[0].label),
+            End(id: bound[1].subjectID, label: bound[1].label)
+        )
+    }
+
+    struct End: Equatable {
+        var id: String
+        var label: String
+    }
+
     /// Pending Connect sentence from the rule and both endpoints (no term yet).
     static func pendingSentence(
         rule: CatalogConnectRule,
@@ -62,7 +97,7 @@ enum ConnectEndpointBinding {
         toLabel: String
     ) -> String {
         let kind = EvidenceBridgeKind(rawValue: rule.bridgeTypeKey)
-        let bound = bind(
+        let ends = readingOrder(
             rule: rule,
             fromID: fromID,
             fromTypeKey: fromTypeKey,
@@ -71,13 +106,10 @@ enum ConnectEndpointBinding {
             toTypeKey: toTypeKey,
             toLabel: toLabel
         )
-        // A bridge type with no kind reads its ends in pick order; a rule `bind` cannot orient
-        // reads as the kind's phrase.
-        let ends = bound.map { kind == nil ? (fromLabel, toLabel) : ($0[0].label, $0[1].label) }
         return ConnectionSentenceRegistry.sentence(
             kind: kind,
-            endpointA: ends?.0,
-            endpointB: ends?.1,
+            endpointA: ends?.first.label,
+            endpointB: ends?.second.label,
             term: nil
         )
     }

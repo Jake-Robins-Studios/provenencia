@@ -14,13 +14,12 @@ struct BridgeEnds: Sendable {
         to: CitationComposerModel.GraphSubjectOption,
         rule: CatalogConnectRule?
     ) {
-        let first = rule.flatMap { rule -> String? in
-            guard EvidenceBridgeKind(rawValue: rule.bridgeTypeKey) != nil else { return nil }
-            return ConnectEndpointBinding.bind(
-                rule: rule,
+        let first = rule.flatMap {
+            ConnectEndpointBinding.readingOrder(
+                rule: $0,
                 fromID: from.id, fromTypeKey: from.typeKey, fromLabel: from.label,
                 toID: to.id, toTypeKey: to.typeKey, toLabel: to.label
-            )?.first?.subjectID
+            )?.first.id
         }
         if first == to.id, to.id != from.id {
             a = to
