@@ -153,7 +153,7 @@ Today any failed read of a Source page sends the researcher back to the Sources 
 
 | Building block | Layer | Status | Home | Notes |
 | --- | --- | --- | --- | --- |
-| Retry callout | Component | Ship | `macos/App/DesignSystem/Components/Callout/PVRetryCallout.swift` `PVRetryCallout` | Both states. A danger Callout with one small secondary Try again; speaks on each new failure. Not a Callout plus a local Button |
+| Retry callout | Component | Ship | `macos/App/DesignSystem/Components/Callout/PVRetryCallout.swift` `PVRetryCallout`, built by `PVRetryCallout.readNotice` (`macos/App/Features/Workspace/Session/QueryHandle+RetryCallout.swift`, S18-08) | Both states, as the record pages draw theirs. A danger Callout with one small secondary Try again; speaks on each new failure. Not a Callout plus a local Button |
 | Page columns | Component | Ship | `PVPageColumns` | The pinned header band and the page band; RF-1's callout keeps the page band (`pvKeepsPageBand()`) |
 | Source page header | Snowflake | Extend | `macos/App/Features/Sources/SourcePageIdentityHeader.swift` `SourcePageIdentityHeader` | Draws nothing until the page is read (RF-1); RF-3's callout sits under its row in the band |
 | Source page shell | Snowflake | Extend | `macos/App/Features/Sources/SourcePageView.swift` `SourcePageContent` | Chooses spinner, RF-1's callout, or the sections |
