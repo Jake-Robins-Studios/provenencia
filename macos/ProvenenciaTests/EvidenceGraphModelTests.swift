@@ -1094,6 +1094,24 @@ struct EvidenceGraphModelTests {
         #expect(model.graphReadError == nil)
     }
 
+    /// F-2: a failed positions read shows the callout and Try again rereads it.
+    @Test func aFailedPositionsReadShowsTheCallout() async {
+        let store = makeStore()
+        store.listSubjectPositionsError = TestFailure()
+        let model = makeModel(store: store)
+        await model.prepare()
+        let key = CatalogQueryKey.evidenceGraphPositions(project: model.session.projectKey, graphId: graphID)
+        let handle: QueryHandle<[String: CatalogGridCell]>? = model.session.queryHandle(key)
+        #expect(model.graphReadError != nil)
+        #expect(handle?.hasValue == false)
+
+        store.listSubjectPositionsError = nil
+        model.readGraphAgain()
+        #expect(await waitUntil { handle?.isSettled == true })
+        #expect(model.graphReadError == nil)
+        #expect(handle?.hasValue == true)
+    }
+
     @Test func readAgainShowsItIsReading() async {
         let store = makeStore()
         let model = makeModel(store: store)

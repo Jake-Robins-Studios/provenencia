@@ -437,6 +437,7 @@ final class FakeStore: GenealogyStore, @unchecked Sendable {
     var setSubjectPositionErrors: [Error?] = []
     private var setSubjectPositionCallIndex = 0
     var listSubjectsError: Error?
+    var listSubjectPositionsError: Error?
     var listConnectRulesError: Error?
     var createPropertyTermError: Error?
     /// When set for a subject type id, `assignSubjectTypeProperty` throws for that type.
@@ -2532,6 +2533,7 @@ final class FakeStore: GenealogyStore, @unchecked Sendable {
     }
 
     func listSubjectPositions(projectDir: String, graphID: String) async throws -> [CatalogSubjectPosition] {
+        if let listSubjectPositionsError { throw listSubjectPositionsError }
         let rows = withState {
             markCatalogSessionHeld(projectDir)
             let subjects = subjectsByGraph[graphID] ?? []

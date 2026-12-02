@@ -122,26 +122,34 @@ final class EvidenceGraphModel {
         errorMessage(session.queryHandle(connectRulesKey) as QueryHandle<[CatalogConnectRule]>?)
     }
 
-    /// The graph rows' load error, shown whether or not a stale value is kept, and held through
-    /// a retry after a first-load failure so the callout stays mounted.
+    private var graphRowsHandle: QueryHandle<EvidenceGraphRows>? { session.queryHandle(graphKey) }
+
+    private var graphPositionsHandle: QueryHandle<[String: CatalogGridCell]>? { session.queryHandle(positionsKey) }
+
+    /// The graph's load error, rows first, then the cards' cells: shown whether or not a stale
+    /// value is kept, and held through a retry after a first-load failure so the callout stays mounted.
     var graphReadError: String? {
-        guard let handle: QueryHandle<EvidenceGraphRows> = session.queryHandle(graphKey) else { return nil }
-        return handle.reading.noticeError.map(L10n.Errors.message(for:))
+        let error = graphRowsHandle?.reading.noticeError ?? graphPositionsHandle?.reading.noticeError
+        return error.map(L10n.Errors.message(for:))
     }
 
-    /// True while a read of the graph rows is running: a first load or a refetch beside a stale value.
+    /// True while a read of the graph rows or the cards' cells is running: a first load or a
+    /// refetch beside a stale value.
     var isRereadingGraph: Bool {
-        (session.queryHandle(graphKey) as QueryHandle<EvidenceGraphRows>?)?.isReading ?? false
+        (graphRowsHandle?.isReading ?? false) || (graphPositionsHandle?.isReading ?? false)
     }
 
     /// Bumps for each failed graph read, so the read-error callout speaks again.
     var graphReadFailureRevision: Int {
-        (session.queryHandle(graphKey) as QueryHandle<EvidenceGraphRows>?)?.failureRevision ?? 0
+        (graphRowsHandle?.failureRevision ?? 0) + (graphPositionsHandle?.failureRevision ?? 0)
     }
 
-    /// Reads the graph rows again after a failed read.
+    /// Reads the graph again after a failed read: the rows, and the cards' cells when theirs failed.
     func readGraphAgain() {
         let _: QueryHandle<EvidenceGraphRows> = session.reread(graphKey)
+        if graphPositionsHandle?.failure != nil {
+            let _: QueryHandle<[String: CatalogGridCell]> = session.reread(positionsKey)
+        }
     }
 
     private func errorMessage<Value>(_ handle: QueryHandle<Value>?) -> String? {
