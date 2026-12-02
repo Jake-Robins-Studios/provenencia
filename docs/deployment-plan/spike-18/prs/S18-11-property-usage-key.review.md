@@ -1,7 +1,7 @@
 # Review — S18-11 Property usage counts are their own key
 
-**Verdict:** pending round 2 (round 1: Fits with changes — Ready with changes)
-**Rounds:** 1 so far. **Reviewers:** maintainability (opus), executability (sonnet)
+**Verdict:** Fits with changes — Ready with changes. No blocker open.
+**Rounds:** 2. **Reviewers:** maintainability (opus), executability (sonnet)
 
 ## To user
 - M-1's follow-on: should Source types and metadata fields move onto the used-by key too? Recommended: not planned. **Answered** (user, 2026-12-02): not planned. Plan §3 Out.
@@ -10,6 +10,7 @@
 - D-3: term writes report `property_usage` on every change, label edits included, since an `Effect` has one `Lists` narrowing.
 - D-6: the "Used on" row shows no value before the first count arrives; a missing id reads 0; a failed reload keeps the last value.
 - D-2: `UsedByAll` accepts only vocab-bucket kinds.
+- D-6: the inspector keeps the last counts after a failed reload.
 - Version bump minor (new RPC), per `docs/versioning.md`.
 
 ## Round 1
@@ -54,10 +55,41 @@ Plan made a Property-only Go func, FFI method, store method and key. `deleteimpa
 ### X-7 · minor · Stale map after a failed reload
 **Answer:** Fixed — D-6: the last value stays.
 
+## Round 2
+
+### X-1 · blocker · STEP-3 and STEP-4 checks cannot compile as ordered
+**Answer:** Fixed — `CatalogProperty.usedBy`, `mapProperty`'s `usedBy:` and the fake's reads move to STEP-5 with the view and its tests; STEP-3 adds only.
+
+### X-2 · minor · `userProperty(usedBy:)` has a second caller
+**Answer:** Fixed — STEP-5 names both tests.
+
+### X-3 · minor · STEP-6 doc wording
+**Answer:** Fixed — STEP-6 gives the sentence for both spots and the line-63 rewrite.
+
+### X-4 · minor · Version target and step
+**Answer:** Fixed — 0.64.0 in the header, STEP-6 and the DoD.
+
+### X-5 · minor · Refresh constructor trap
+**Answer:** Fixed by M-7: the existing catalog-wide constructor gains a filter, so no row-id helper is involved.
+
+### M-7 · blocker · A second constructor for a catalog-wide slot
+**Answer:** Fixed — D-8: `applyHiddenPolicyOnAny(follows:where:)` (default all) returns `nil`/`[]`; the sibling is gone; STEP-4 updates its doc and the `CatalogQueryFollows` `case list` doc; STEP-6 updates `add-workspace-place/SKILL.md` line 63.
+
+### M-8 · blocker · `CatalogUsedByKind` is wire vocabulary with no parity row
+**Answer:** Fixed — enum moved to `CatalogMutation.swift`; the store takes the enum; T-11 `TestSwiftUsedByKindsAreVocabKinds` pins each case to a vocab-bucket `catalogmodel.Kind`; `macos-client.mdc` listed under Rules that bind.
+
+### Note · Next adds contradicted Out
+**Answer:** Fixed — Next adds says none named.
+
+### Note · Growth past 10%
+**Answer:** Trimmed from 4,168 to 3,916 words (Current state test and docs rows point at §8 and STEP-6; Decisions and Design shortened). Still 17% over round 1: the remainder is the content the four round-1/round-2 blockers required (kind registry, refresh filter, parity test, step reorder). Under the 4,500 budget.
+
 ## Cost
-Plan: 3,354 words at round 1, 3,895 after the fixes (M-1 added the kind registry and refresh). Over 10% growth, but within the 4,500 budget.
+Plan: 3,354 words at round 1, 4,168 after round 2's fixes, 3,916 after trimming at the verdict (17% growth, from blocker fixes; under the 4,500 budget).
 
 | Round | Reviewer | Model | Tokens |
 | --- | --- | --- | --- |
 | 1 | maintainability | opus | 133k |
 | 1 | executability | sonnet | 123k |
+| 2 | maintainability | opus | 127k |
+| 2 | executability | sonnet | 129k |
