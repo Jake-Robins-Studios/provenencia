@@ -166,7 +166,7 @@ func TestGetPropertiesWorkspace(t *testing.T) {
 						placeable++
 					}
 				}
-				if placeable != 3 {
+				if placeable != 4 {
 					t.Fatalf("placeable=%d", placeable)
 				}
 				cout, err := ListConnectRules(marshalProto(t, &engine.ListConnectRulesRequest{}))

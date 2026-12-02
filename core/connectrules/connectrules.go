@@ -20,6 +20,7 @@ const (
 	DisambiguationRole                  = "role"
 	DisambiguationRelationshipType      = "relationship_type"
 	DisambiguationPlaceRelationshipType = "place_relationship_type"
+	DisambiguationMembershipRole        = "membership_role"
 )
 
 // Endpoint binds a Property key on a bridge to the node type it points at.
@@ -99,12 +100,32 @@ var productBridges = []Bridge{
 		Pairs:          [][2]string{{"place", "place"}},
 		AcyclicTerms:   []vocabkey.BridgeTerm{vocabkey.TermPartOf, vocabkey.TermSucceededBy},
 	},
+	{
+		Origin: vocabkey.OriginProvenencia, BridgeTypeKey: vocabkey.BridgeOrganizationMembership,
+		Endpoints: []Endpoint{
+			{PropertyKey: vocabkey.PropertyPerson, TypeKey: vocabkey.Person},
+			{PropertyKey: vocabkey.PropertyOrganization, TypeKey: vocabkey.Organization},
+		},
+		Disambiguation: DisambiguationMembershipRole,
+		Pairs:          [][2]string{{"person", "organization"}, {"organization", "person"}},
+	},
+	{
+		Origin: vocabkey.OriginProvenencia, BridgeTypeKey: vocabkey.BridgeOrganizationParticipation,
+		Endpoints: []Endpoint{
+			{PropertyKey: vocabkey.PropertyOrganization, TypeKey: vocabkey.Organization},
+			{PropertyKey: vocabkey.PropertyEvent, TypeKey: vocabkey.Event},
+		},
+		Disambiguation: DisambiguationNone,
+		Pairs:          [][2]string{{"organization", "event"}, {"event", "organization"}},
+	},
 }
 
 var productRefusals = [][2]string{
 	{"person", "place"},
 	{"place", "person"},
 	{"event", "event"},
+	{"organization", "place"},
+	{"place", "organization"},
 }
 
 var (

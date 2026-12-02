@@ -80,6 +80,8 @@ const (
 	Person = "person"
 	Event  = "event"
 	Place  = "place"
+
+	Organization = "organization"
 )
 
 // FieldPage is the seeded metadata field that holds a Citation's printed page.
@@ -103,12 +105,16 @@ const (
 	PropertyEventPicture = "event_picture"
 	PropertyPlacePicture = "place_picture"
 
-	PropertyPerson    = "person"
-	PropertyEvent     = "event"
-	PropertyPlace     = "place"
-	PropertyRelatedTo = "related_to"
-	PropertyFrom      = "from"
-	PropertyTo        = "to"
+	PropertyOrganizationName = "organization_name"
+	PropertyOrganizationType = "organization_type"
+
+	PropertyPerson       = "person"
+	PropertyEvent        = "event"
+	PropertyPlace        = "place"
+	PropertyRelatedTo    = "related_to"
+	PropertyOrganization = "organization"
+	PropertyFrom         = "from"
+	PropertyTo           = "to"
 )
 
 // Bridge types: the seeded Subject types that join two primary Subjects.
@@ -117,6 +123,9 @@ const (
 	BridgeRelationship      = "relationship"
 	BridgeLocation          = "location"
 	BridgePlaceRelationship = "place_relationship"
+
+	BridgeOrganizationMembership    = "organization_membership"
+	BridgeOrganizationParticipation = "organization_participation"
 )
 
 // EventType is an event_type term key, typed for registry rules.
@@ -162,6 +171,10 @@ const (
 	TermParent      BridgeTerm = "parent"
 	TermGrandparent BridgeTerm = "grandparent"
 	TermSibling     BridgeTerm = "sibling"
+
+	// TermMember is the membership role of a person who belonged to an
+	// organization with no further role.
+	TermMember BridgeTerm = "member"
 )
 
 // BridgeKey is one bridge read from one end: its bridge type, its term in
@@ -211,6 +224,7 @@ var kindFacts = []kindFact{
 	{Person, PropertyName},
 	{Event, PropertyEventName},
 	{Place, PropertyToponym},
+	{Organization, PropertyOrganizationName},
 }
 
 // PrimaryKinds returns a new slice of the primary kinds on each call.

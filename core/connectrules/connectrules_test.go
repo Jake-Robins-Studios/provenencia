@@ -179,8 +179,8 @@ func TestBridgeAuthoredOnce(t *testing.T) {
 	t.Cleanup(ResetForTest)
 
 	bs := Bridges()
-	if len(bs) != 4 {
-		t.Fatalf("want 4 product bridges, got %d", len(bs))
+	if len(bs) != 6 {
+		t.Fatalf("want 6 product bridges, got %d", len(bs))
 	}
 	var participationPairs int
 	for _, r := range All() {
@@ -190,6 +190,47 @@ func TestBridgeAuthoredOnce(t *testing.T) {
 	}
 	if participationPairs != 2 {
 		t.Fatalf("participation should expand to 2 directed pairs, got %d", participationPairs)
+	}
+}
+
+func TestOrganizationBridges(t *testing.T) {
+	t.Cleanup(ResetForTest)
+
+	for _, c := range []struct {
+		from, to, bridge, disambiguation string
+		refuse                           bool
+	}{
+		{"person", "organization", "organization_membership", DisambiguationMembershipRole, false},
+		{"organization", "person", "organization_membership", DisambiguationMembershipRole, false},
+		{"organization", "event", "organization_participation", DisambiguationNone, false},
+		{"event", "organization", "organization_participation", DisambiguationNone, false},
+		{"organization", "place", "", "", true},
+		{"place", "organization", "", "", true},
+		{"organization", "organization", "", "", true},
+		{"person", "event", "participation", DisambiguationRole, false},
+	} {
+		t.Run(c.from+" to "+c.to, func(t *testing.T) {
+			var got *Rule
+			for _, r := range All() {
+				if r.FromTypeKey == c.from && r.ToTypeKey == c.to {
+					got = &r
+					break
+				}
+			}
+			switch {
+			case c.from == "organization" && c.to == "organization":
+				if got != nil {
+					t.Fatalf("organization to organization has a rule: %+v", *got)
+				}
+			case got == nil:
+				t.Fatalf("no rule for %s to %s", c.from, c.to)
+			case got.Refuse != c.refuse || got.BridgeTypeKey != c.bridge || got.Disambiguation != c.disambiguation:
+				t.Fatalf("rule = %+v", *got)
+			}
+		})
+	}
+	if end, ok := Edge("organization_membership", "organization"); !ok || end != vocabkey.Organization {
+		t.Fatalf("Edge(organization_membership, organization) = %q, %v", end, ok)
 	}
 }
 

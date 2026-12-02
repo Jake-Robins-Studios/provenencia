@@ -324,8 +324,9 @@ func TestInstallMatchesRegistry(t *testing.T) {
 
 func TestAllTypesPaletteSortFollowsBoardOrder(t *testing.T) {
 	want := []string{
-		"person", "event", "place", "relationship",
-		"participation", "location", "place_relationship", "source",
+		"person", "event", "place", "organization", "relationship",
+		"participation", "location", "place_relationship",
+		"organization_membership", "organization_participation", "source",
 	}
 	types := AllTypes()
 	byKey := map[string]int{}
