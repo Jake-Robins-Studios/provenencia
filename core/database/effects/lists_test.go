@@ -74,7 +74,7 @@ func TestResolveLists(t *testing.T) {
 		{"property", []rowchange.Change{property},
 			[]effects.List{effects.ListPropertyVocabulary}},
 		{"property term", []rowchange.Change{propertyTerm},
-			[]effects.List{effects.ListPropertyVocabulary}},
+			[]effects.List{effects.ListPropertyVocabulary, effects.ListPropertyUsage}},
 		{"binding", []rowchange.Change{binding},
 			[]effects.List{effects.ListPropertyVocabulary}},
 		{"both families keep list order", []rowchange.Change{property, sourceType},

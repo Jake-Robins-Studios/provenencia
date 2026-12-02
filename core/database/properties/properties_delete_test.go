@@ -1,7 +1,6 @@
 package properties_test
 
 import (
-	"bytes"
 	"database/sql"
 	"errors"
 	"testing"
@@ -424,24 +423,19 @@ func TestUsedByCountsObservationsNotBindings(t *testing.T) {
 	if err != nil || n != 1 {
 		t.Fatalf("want 1 observation got %d %v", n, err)
 	}
-	list, err := properties.List(c)
+	all, err := deleteimpact.UsedByAll(c, catalogmodel.KindProperty)
 	if err != nil {
 		t.Fatal(err)
 	}
-	var listed int
-	for _, row := range list {
-		if string(row.ID) == string(prop.ID) {
-			listed = row.UsedBy
-		}
-	}
-	if listed != 1 {
-		t.Fatalf("list usedBy %d", listed)
+	if got, ok := all[database.UUIDString(prop.ID)]; !ok || got != 1 {
+		t.Fatalf("UsedByAll = %d (present %v), want 1", got, ok)
 	}
 }
 
 // TestUsedByCountsObservationsAndTerms pins the Used by count to the delete
-// gate: Observations and terms both hold a Property, so both count, and the
-// List row, UsedBy and Update's reply agree with the delete-impact total.
+// gate: Observations and terms both hold a Property, so both count, and
+// UsedByAll agrees with UsedBy for every Property, a bound-only and an unused
+// one included.
 func TestUsedByCountsObservationsAndTerms(t *testing.T) {
 	c, err := database.Create(t.TempDir(), "t.provenencia")
 	if err != nil {
@@ -465,30 +459,30 @@ func TestUsedByCountsObservationsAndTerms(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	usedBy := func() (int, int, int) {
+	usedBy := func() (int, int) {
 		t.Helper()
 		n, err := deleteimpact.UsedBy(c, catalogmodel.KindProperty, propID)
 		if err != nil {
 			t.Fatal(err)
 		}
-		list, err := properties.List(c)
+		all, err := deleteimpact.UsedByAll(c, catalogmodel.KindProperty)
 		if err != nil {
 			t.Fatal(err)
 		}
-		var listed int
-		for _, row := range list {
-			if bytes.Equal(row.ID, propID) {
-				listed = row.UsedBy
+		rows, err := properties.List(c)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, row := range rows {
+			single, err := deleteimpact.UsedBy(c, catalogmodel.KindProperty, row.ID)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if got, ok := all[database.UUIDString(row.ID)]; !ok || got != single {
+				t.Fatalf("%s: UsedByAll = %d (present %v), UsedBy = %d", row.Key, got, ok, single)
 			}
 		}
-		updated, _, err := writes.Run(c, writes.Op{Action: "update_property", UserID: userID},
-			func(tx *database.Tx) (properties.Property, []rowchange.Change, error) {
-				return properties.Update(tx, userID, propID, "Residence status", propertymeta.ValueTypeTerm, "", "")
-			})
-		if err != nil {
-			t.Fatal(err)
-		}
-		return n, listed, updated.UsedBy
+		return n, all[database.UUIDString(propID)]
 	}
 	var terms [][]byte
 	for _, label := range []string{"Lodger", "Head"} {
@@ -501,8 +495,8 @@ func TestUsedByCountsObservationsAndTerms(t *testing.T) {
 		}
 		terms = append(terms, term.ID)
 	}
-	if n, listed, updated := usedBy(); n != 2 || listed != 2 || updated != 2 {
-		t.Fatalf("two terms, no Observation: UsedBy %d, List %d, Update %d; want 2", n, listed, updated)
+	if n, all := usedBy(); n != 2 || all != 2 {
+		t.Fatalf("two terms, no Observation: UsedBy %d, UsedByAll %d; want 2", n, all)
 	}
 
 	typeID, err := sourcetypestest.Upsert(c, sourcetypes.Type{Key: "book", Origin: vocabkey.OriginProvenencia, Label: "Book"})
@@ -541,9 +535,9 @@ func TestUsedByCountsObservationsAndTerms(t *testing.T) {
 	}); err != nil {
 		t.Fatal(err)
 	}
-	n, listed, updated := usedBy()
-	if n != 5 || listed != 5 || updated != 5 {
-		t.Fatalf("two terms and three Observations: UsedBy %d, List %d, Update %d; want 5", n, listed, updated)
+	n, all := usedBy()
+	if n != 5 || all != 5 {
+		t.Fatalf("two terms and three Observations: UsedBy %d, UsedByAll %d; want 5", n, all)
 	}
 	tx, err := dbtest.MustDB(t, c).Begin()
 	if err != nil {
