@@ -97,7 +97,7 @@ Dropping a card on the Evidence graph rebuilds no card text and no content snaps
 | Places | `PlaceRegistry.swift` specs `.sourcePromote`, `.sourceCitationComposer`, `.sourceGraph` | Warm `.evidenceGraph`; no positions key |
 | Go effects | `core/database/effects/registry.go` `"evidence_graphs"` | No `Deleted`; `deleteimpact.releaseGraph` already emits `rowchange.Deleted("evidence_graph", …)` for a graph delete and for each graph of a Source delete |
 | Positions read | `api/ffi/handlers/subjects.go` `ListSubjectPositions`; `GenealogyStore.listSubjectPositions`; `FakeStore` `subjectPositionsBySubject` | A position write reports no effects (`subject_positions` is `None`) |
-| Tests | `EvidenceGraphModelTests` (`moveSubjectPersistFailureRevertsAndToasts`, `failedOlderDragDoesNotRevertNewerMove`, `successfulOlderDragIsConfirmedWhenNewerFails`, `moveSubjectsPatchesEachCellAndPersistsInOrder`, `commitGroupDragSnapsEachCard`, the `updatingPosition` test near line 506, the text test near line 216); `WorkspaceSessionTests` `sourceDeleteEvictsItsHiddenPage`; `WorkspaceSessionDerivedTests` `theHiddenEntityCapDropsValuesAndTheirDependants`; `CatalogQueryRegistryTests` `ownIdNamesTheKeysOneRow`; Go `deleted_handles_test.go` `TestResolveReportsDeleted`, `evidence_graphs_test.go` `TestDeleteEvidenceGraph`, `source_write_effects_test.go` `TestDeleteSourceReturnsEffects`, `api/ffi/swift_vocabulary_test.go` "deleted entities" | Tests at `EvidenceGraphModelTests` lines 400, 494–504 and 889 read the moved cell from `rows.positions` |
+| Tests | `EvidenceGraphModelTests` (`moveSubjectPersistFailureRevertsAndToasts`, `failedOlderDragDoesNotRevertNewerMove`, `successfulOlderDragIsConfirmedWhenNewerFails`, `moveSubjectsPatchesEachCellAndPersistsInOrder`, `commitGroupDragSnapsEachCard`, the `updatingPosition` test near line 506, the text test near line 216); `WorkspaceSessionTests` `sourceDeleteEvictsItsHiddenPage`; `WorkspaceSessionDerivedTests` `theHiddenEntityCapDropsValuesAndTheirDependants`; `CatalogQueryRegistryTests` `ownIdNamesTheKeysOneRow`; Go `deleted_handles_test.go` `TestResolveReportsDeleted`, `evidence_graphs_test.go` `TestDeleteEvidenceGraph`, `source_write_effects_test.go` `TestDeleteSourceReturnsEffects`, `api/ffi/swift_vocabulary_test.go` "deleted entities" | Tests at `EvidenceGraphModelTests` lines 400, 494–504, 889 and 946–947 read the moved cell from `rows.positions` |
 
 **Precedent.** The Source type delete: `source_types` `Deleted: onDelete(self())` in `core/database/effects/registry.go`, `CatalogDeletedEntity.sourceType`, `.typeSuggestions` `deletedWith: .sourceType`, and its row in `TestResolveReportsDeleted` and `sourceDeleteEvictsItsHiddenPage`. Copy all four parts. The derived-from-derived shape is `.evidenceGraphText` over `.evidenceGraphSnapshot`.
 
@@ -134,7 +134,7 @@ Dropping a card on the Evidence graph rebuilds no card text and no content snaps
 Value type of the positions key: `[String: CatalogGridCell]` keyed by Subject id (`CatalogGridCell` in `GenealogyStore.swift`).
 
 **Builds on.** The descriptor registry (`add-workspace-place`), `derived` and `patchCached`, the `deleted` slot and `evict(_:ids:)`, and Go's `onDelete`.
-**Deletes.** `EvidenceGraphRows.updatingPosition(subjectID:gridX:gridY:)` and its two tests. `CatalogQueryDescriptor.isEntityPage` (renamed). `EvidenceGraphModel.applyPositionPatch`'s write to the rows key. The `catalog-caches.md` clause "because `evidenceGraph` keys are never evicted".
+**Deletes.** `EvidenceGraphRows.updatingPosition(subjectID:gridX:gridY:)` and the tests STEP-5 names. `CatalogQueryDescriptor.isEntityPage` (renamed). `EvidenceGraphModel.applyPositionPatch`'s write to the rows key. The `catalog-caches.md` clause "because `evidenceGraph` keys are never evicted".
 **Next adds.** S18-11 gives the Properties page's "used by" counts their own key, so `.propertiesWorkspace` (a content input) stops moving on an Observation write. A canvas auto-layout would write the positions key alone.
 
 ### Reach
@@ -156,7 +156,7 @@ At the map's Scale (100 Subjects on a graph, 60 graphs on a census Source):
 ### Edges
 
 - **Assumptions.** The frozen composer vocabulary stamps on the content but reads the placed snapshot: correct only while the two hold the same cards and differ in cells alone. T-4 asserts equal ids; `placed(at:)` adds and drops nothing.
-- **Neighbors.** A created Subject: the rows reload brings its cell; until the positions reload, it takes that cell (T-4). A deleted Subject: the content drops it; a position left for it is ignored. A write that fails reverts the position; the content is untouched (AC-1.3).
+- **Neighbors.** A created Subject: the rows reload brings its cell; until the positions reload, it takes that cell (T-4). A deleted Subject: the content drops it; a position left for it is ignored. A create before the positions load patches nothing, and the content's cell stands. A write that fails reverts the position; the content is untouched (AC-1.3).
 - **Removed inputs.** A deleted graph: its hidden keys and derived values go (T-6); a visible one stays and reads gone on reload. A Source delete names each of its graphs (T-2, T-7). The graph's canvas camera (`WorkspaceSession.graphCameras`) stays until quit ([idea](../../../ideas/evidence-graph-followups.md#a-deleted-graphs-camera-stays)).
 - **Real data.** None — no table-driven rule.
 - **Untrusted size.** None — no input the app did not write.
@@ -184,7 +184,7 @@ None — the response already carries `WriteEffects.deleted` (D-9).
 | Places | `PlaceRegistry.swift` | `.sourceGraph`, `.sourceCitationComposer` | Replace their `.evidenceGraph`, `.propertiesWorkspace`, `.connectRules` with `placedEvidenceGraphKeys(…)` spread first; `.sourcePromote` unchanged |
 | Placed snapshot | `WorkspaceSession+EvidenceGraphs.swift` | Today's `cachedEvidenceGraphSnapshot` build becomes `evidenceGraphContent(graphID:)`; `cachedEvidenceGraphSnapshot` returns `.placedEvidenceGraphSnapshot`, inputs `[.derived(.evidenceGraphSnapshot(graphID:)), .key(positions)]`. `evidenceGraphSnapshot(graphID:) async` is unchanged apart from returning `evidenceGraphContent` | `placed(at:)` sets the cell of every primary and every bridge the dictionary holds; any other card keeps the content's cell; it adds and drops nothing |
 | Move | `EvidenceGraphModel.swift` | Private `positionsKey` *(new)* beside `graphKey`; `prepare()` queries and awaits `positionsKey` beside `graphKey`, typed as it does the others. `displayText` builds from `session.evidenceGraphContent(graphID:)`. `applyPositionPatch` → `patchCached(positionsKey, as: [String: CatalogGridCell].self)`: sets `cells[subjectID]` (inserting when absent) and returns `false` when it already held that cell; `allowsCardMoves` adds `session.queryHandle(positionsKey)?.hasValue == true` | Revert and toast unchanged |
-| Cap | `WorkspaceSession.swift`, `CatalogQueryRegistry.swift` | `trimHiddenEntities` builds `hidden` from the union of `warmedKeys(deletedWith:)` over the capped entities, then calls `evict(entity, ids:)` with the chosen ids for each capped entity (ids are UUIDs, so they never collide); `evict(_:ids:)` clears `shownOrder` when `entity.isHiddenCapped`. `countsTowardHiddenCap` = `deletedWith?.isHiddenCapped == true`; the doc comments on `deletedWith`, `countsTowardHiddenCap` and `shownOrder` say handle pages and graphs | — |
+| Cap | `WorkspaceSession.swift`, `CatalogQueryRegistry.swift` | `trimHiddenEntities` builds `hidden` from the union of `warmedKeys(deletedWith:)` over `CatalogDeletedEntity.allCases.filter(\.isHiddenCapped)`, then calls `evict(entity, ids:)` with the chosen ids for each capped entity (ids are UUIDs, so they never collide); `evict(_:ids:)` clears `shownOrder` when `entity.isHiddenCapped`. `countsTowardHiddenCap` = `deletedWith?.isHiddenCapped == true`; the doc comments on `deletedWith`, `countsTowardHiddenCap` and `shownOrder` say handle pages and graphs | — |
 
 States: empty, error and loading are the rows key's, as today; a failed positions read leaves the content's cells.
 
@@ -200,7 +200,7 @@ Do: D-6; add T-1, T-2.
 Check: `CGO_ENABLED=1 go test -tags fts5 ./core/database/effects/... ./api/ffi/...` passes, except `TestSwiftVocabularyMatchesGo` "deleted entities", which passes after STEP-2.
 
 **STEP-2 — Graph keys leave with the graph and count toward the cap**
-Files: `CatalogMutation.swift`, `CatalogQueryRegistry.swift`, `WorkspaceSession.swift`, `CatalogQueryRegistryTests.swift` (the `isEntityPage` lines 550–551 read `countsTowardHiddenCap`), tests. Skill: `add-workspace-place`, `add-swift-test`.
+Files: `CatalogMutation.swift`, `CatalogQueryRegistry.swift`, `WorkspaceSession.swift`, `CatalogQueryRegistryTests.swift` (the `isEntityPage` lines 550–551 read `countsTowardHiddenCap`), `WorkspaceSessionTests.swift`, `WorkspaceSessionDerivedTests.swift`. Skill: `add-workspace-place`, `add-swift-test`.
 Do: D-7, D-8 (the Cap row in §6 macOS); add T-6, T-7, T-8; extend T-9 for `.evidenceGraph` and `.citationCounts`.
 Check: `go test -tags fts5 ./api/ffi/ -run TestSwiftVocabularyMatchesGo` passes; the new Swift tests pass.
 
@@ -216,7 +216,7 @@ Check: T-4 passes; `PromoteModelTests` and `WorkspaceSessionTests` snapshot test
 
 **STEP-5 — A move writes only the positions key**
 Files: `EvidenceGraphModel.swift`, `EvidenceGraphModelTests.swift`.
-Do: D-4, D-5 (the Move row in §6 macOS); delete `updatingPosition` and its two tests (`EvidenceGraphModelTests` `updatingPositionPatchesSnapshot`, `EvidenceGraphSnapshotTests` `updatingPositionChangesOnlyMatchingSubject`); the move tests that set the rows with `setQueryValue(graphKey, …)` also set the positions key with `setQueryValue(positionsKey, …)`; the assertions at lines 400, 494–504, 889 and 946–947 read the cell from `displaySnapshot`; add T-3, T-5.
+Do: D-4, D-5 (the Move row in §6 macOS); delete `updatingPosition` and the tests that exist for it (`EvidenceGraphModelTests` `updatingPositionPatchesSnapshot`; `EvidenceGraphSnapshotTests` `updatingPositionChangesOnlyMatchingSubject` and `positionUpdateKeepsMemberships`), and only the line-521 assertion ("A position move keeps the titles") in `EvidenceGraphSnapshotTests`; every `EvidenceGraphModelTests` test that calls a move method (`commitDrag`, `commitGroupDrag`, `moveSubject`, `moveSubjects`) or an arrow key after setting the rows with `setQueryValue(graphKey, …)` also sets the positions key with `setQueryValue(positionsKey, …)`; the assertions at lines 400, 494–504, 889 and 946–947 read the cell from `displaySnapshot`; add T-3, T-5.
 Check: every `EvidenceGraphModelTests` test passes.
 
 **STEP-6 — Docs**
