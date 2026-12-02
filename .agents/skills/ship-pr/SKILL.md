@@ -313,7 +313,10 @@ the user).
 2. Commit the final ship log on the branch ("Record the S#-NN ship log.") and push. A spike close (S#-99) removes the spike folder in that same commit, `git rm -r docs/deployment-plan/spike-N`, subject "Record the S#-99 ship log and remove the Spike N folder." ([`archive-docs`](../archive-docs/SKILL.md)). Then run the link comparison in `archive-docs` "Retarget"; a new broken link is fixed in its own commit before step 3.
 3. `gh pr ready <n>`. CI runs on non-draft PRs. `gh pr checks <n> --watch`.
    A red CI check is a gate failure: one fix round, then back to the user if
-   it stays red.
+   it stays red. The PR's checks are the CI record: do not write CI results
+   into the ship log, and push nothing after `gh pr ready` except the fix for
+   a red check. Any push re-runs the whole pipeline, since the workflows'
+   path filters match the PR's full diff against `main`, not the last commit.
 4. Report to the user (below). The user does the manual check, reviews, and merges.
 
 ### 9. After hand-off: the user's manual check
@@ -393,7 +396,7 @@ Head `<sha>`. Gate PASS. F-1 done; F-2 not reproduced (dropped CON-3).
 …
 
 ## Result
-Gate PASS · CI <green> · open: none · follow-ups: MNT-3, UX-5 · to user: —
+Gate PASS · open: none · follow-ups: MNT-3, UX-5 · to user: —
 
 ## User round 1 — quick fix | implementer + review
 Batch: USR-1, USR-2 (user, <date>). Path chosen by the user: quick fix.

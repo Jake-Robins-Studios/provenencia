@@ -23,8 +23,6 @@ final class SourcePageModel {
     /// The Move to another Source dialog while it is open.
     var moving: SourceMoveModel?
 
-    private(set) var isLoading = false
-    var loadError: Error?
     let deleteImpact = DeleteImpactFlow()
     var pendingImpact: PVDeleteImpactRequest? {
         get { deleteImpact.request }
@@ -93,22 +91,37 @@ final class SourcePageModel {
     /// The notice a write set when it found this Source deleted; the page leaves while it is set.
     var gone: String? { context.gone }
 
-    /// The notice to show as the page leaves: the write path's (`context.gone`), else the
-    /// "no longer exists" copy when the workspace read failed with `sources.not_found`. Pure and
-    /// read at body time, so a Back visit to a deleted Source already has it on the first pass.
-    func goneNotice(read: QueryRead<CatalogSourceWorkspace>) -> String? {
-        if let gone = context.gone { return gone }
-        if case .failed(let error) = read,
-           (error as? CoreInvokeError)?.engineCode == .sourceNotFound
-        {
-            return L10n.string(L10n.Errors.sourcesNotFound)
-        }
-        return nil
+    /// The page's cache key, the one the view's handle and `readAgain()` use.
+    var workspaceKey: CatalogQueryKey { context.workspaceKey }
+
+    /// What the page shows for its read: the page's one leave rule. `.gone` when a write set
+    /// `context.gone` or the read reports `sources.not_found`, else the shared fold.
+    func presentation(
+        _ reading: QueryReading<CatalogSourceWorkspace>,
+        isFetching: Bool
+    ) -> ReadPresentation<CatalogSourceWorkspace> {
+        if context.gone != nil { return .gone }
+        return ReadPresentation(reading, isFetching: isFetching, gone: .sourceNotFound) { $0 }
     }
 
-    /// The content pane takes a file drop when no sheet is already up.
+    /// The notice to show as the page leaves: the write path's (`context.gone`), else the
+    /// "no longer exists" copy. Nil unless `presentation` is `.gone`. Pure and read at body time,
+    /// so a Back visit to a deleted Source already has it on the first pass.
+    func goneNotice(_ presentation: ReadPresentation<CatalogSourceWorkspace>) -> String? {
+        guard presentation == .gone else { return nil }
+        return context.gone ?? L10n.string(L10n.Errors.sourcesNotFound)
+    }
+
+    /// Reads the page's workspace again while the handle keeps its value and error, so the notice and
+    /// the rows stay up during the retry; the notice's Try again.
+    func readAgain() {
+        let _: QueryHandle<CatalogSourceWorkspace> = context.session.reread(context.workspaceKey)
+    }
+
+    /// The content pane takes a file drop when the page holds its Source and no sheet is already up.
     var acceptsArtifactPageDrop: Bool {
-        !context.isOpeningForm
+        workspace != nil
+            && !context.isOpeningForm
             && !context.hasOpenOwnerForm()
             && !artifacts.isAttaching
             && metadataDialogs.pending == nil
@@ -120,8 +133,7 @@ final class SourcePageModel {
     /// (tests and previews; navigation warms the same keys via `PlaceRegistry`).
     func warmFromSession() async {
         let session = context.session
-        let key = CatalogQueryKey.sourceWorkspace(project: session.projectKey, sourceId: context.sourceID)
-        let handle: QueryHandle<CatalogSourceWorkspace> = session.reread(key)
+        let handle: QueryHandle<CatalogSourceWorkspace> = session.reread(context.workspaceKey)
         let types: QueryHandle<[CatalogSourceType]> = session.query(session.sourceTypesKey)
         let grades: QueryHandle<[CatalogCredibilityGrade]> = session.query(
             .credibilityGradesList(project: session.projectKey)
@@ -146,14 +158,8 @@ final class SourcePageModel {
         sync(from: handle)
     }
 
-    /// Mirrors `QueryHandle` state into the page observation graph.
+    /// Resets the board from a new cached value.
     func sync(from handle: QueryHandle<CatalogSourceWorkspace>) {
-        isLoading = handle.status == .loading && handle.value == nil
-        if case .failed(let error) = handle.read {
-            loadError = error
-        } else {
-            loadError = nil
-        }
         guard let workspace = handle.value else { return }
         apply(workspace)
     }

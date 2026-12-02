@@ -108,7 +108,7 @@ private struct SourceTypeFormatsPreviewPicker: View {
                 PVRetryCallout(
                     title: L10n.SourceTypes.Formats.previewFailedTitle,
                     message: error,
-                    retry: L10n.Conclusions.readNoticeTryAgain,
+                    retry: L10n.Workspace.readNoticeTryAgain,
                     isRetrying: formats.isRendering,
                     compact: true,
                     retryIdentifier: "sourceTypes.formats.preview.tryAgain",

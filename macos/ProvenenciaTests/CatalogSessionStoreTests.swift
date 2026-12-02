@@ -115,7 +115,23 @@ struct CatalogSessionStoreTests {
 
     @Test func getSourceWorkspaceMarksSessionHeld() async throws {
         let store = FakeStore()
-        _ = try await store.getSourceWorkspace(projectDir: projectDir, sourceID: "missing")
+        store.sourcesByProject[projectDir] = [
+            CatalogSource(id: "s1", ref: "SRC-AAAAA", sourceTypeID: "", title: "Album", description: "")
+        ]
+        _ = try await store.getSourceWorkspace(projectDir: projectDir, sourceID: "s1")
+        #expect(store.heldCatalogProjectDir == projectDir)
+    }
+
+    @Test func getSourceWorkspaceAnswersAMissingSourceNotFound() async {
+        let store = FakeStore()
+        do {
+            _ = try await store.getSourceWorkspace(projectDir: projectDir, sourceID: "missing")
+            Issue.record("a Source the fake does not hold was answered")
+        } catch let error as CoreInvokeError {
+            #expect(error.engineCode == .sourceNotFound)
+        } catch {
+            Issue.record("unexpected error \(error)")
+        }
         #expect(store.heldCatalogProjectDir == projectDir)
     }
 }

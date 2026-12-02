@@ -3451,27 +3451,170 @@ struct SourcePageModelTests {
         #expect(model.pageErrorShownCount == 2)
     }
 
-    @Test func goneNoticeReadsTheFailedRead() async {
+    private let internalError = CoreInvokeError.coded(
+        status: 1, code: "internal.unknown", kind: .internal, params: []
+    )
+
+    /// The page's presentation for a read, as `SourcePageContent.body` builds it.
+    private func presentation(
+        _ model: SourcePageModel, _ handle: QueryHandle<CatalogSourceWorkspace>
+    ) -> ReadPresentation<CatalogSourceWorkspace> {
+        model.presentation(handle.reading, isFetching: handle.isFetching)
+    }
+
+    /// A model over a session, its workspace handle queried and its first read settled.
+    private func makeFollowedModel(
+        store: FakeStore
+    ) async -> (SourcePageModel, WorkspaceSession, QueryHandle<CatalogSourceWorkspace>) {
+        let session = WorkspaceSession(projectKey: ProjectKey(projectDir: projectDir), store: store)
+        let model = makeModel(store: store, session: session)
+        let handle: QueryHandle<CatalogSourceWorkspace> = session.query(
+            .sourceWorkspace(project: session.projectKey, sourceId: sourceID)
+        )
+        await waitForQuery(handle)
+        return (model, session, handle)
+    }
+
+    @Test func presentationFollowsTheRead() async throws {
         let store = makeStore()
         let model = makeModel(store: store)
         await model.warmFromSession()
-        let internalError = CoreInvokeError.coded(status: 1, code: "internal.unknown", kind: .internal, params: [])
+        let workspace = try #require(model.workspace)
+        let message = L10n.Errors.message(for: internalError)
+
+        #expect(model.presentation(.failed(FakeStore.sourceNotFound), isFetching: false) == .gone)
+        #expect(model.presentation(.failed(internalError), isFetching: false) == .failed(message))
+        let uncoded = CoreInvokeError.failed(status: 1)
         #expect(
-            model.goneNotice(read: .failed(FakeStore.sourceNotFound))
-                == L10n.string(L10n.Errors.sourcesNotFound)
+            model.presentation(.failed(uncoded), isFetching: false)
+                == .failed(L10n.Errors.message(for: uncoded))
         )
-        #expect(model.goneNotice(read: .failed(internalError)) == nil)
-        if let workspace = model.workspace {
-            #expect(model.goneNotice(read: .loaded(workspace)) == nil)
-        }
-        #expect(model.goneNotice(read: .loading) == nil)
+        #expect(
+            model.presentation(.loaded(workspace, refreshFailure: FakeStore.sourceNotFound), isFetching: false)
+                == .gone
+        )
+        #expect(
+            model.presentation(.loaded(workspace, refreshFailure: internalError), isFetching: false)
+                == .content(workspace, refreshing: false, refreshFailure: message)
+        )
+
+        // A write that found the Source deleted sets the leave over a clean read.
+        store.setSourcePublicError = FakeStore.sourceNotFound
+        await model.identity.setPrivate(true)
+        #expect(model.presentation(.loaded(workspace, refreshFailure: nil), isFetching: false) == .gone)
+    }
+
+    @Test func goneNoticeFollowsThePresentation() async throws {
+        let store = makeStore()
+        let model = makeModel(store: store)
+        await model.warmFromSession()
+        let workspace = try #require(model.workspace)
+
+        let gone = model.presentation(.failed(FakeStore.sourceNotFound), isFetching: false)
+        #expect(model.goneNotice(gone) == L10n.string(L10n.Errors.sourcesNotFound))
+        #expect(model.goneNotice(.failed("x")) == nil)
+        #expect(model.goneNotice(.loading) == nil)
+        #expect(model.goneNotice(.content(workspace, refreshing: false, refreshFailure: nil)) == nil)
 
         store.setSourcePublicError = FakeStore.sourceNotFound
         await model.identity.setPrivate(true)
-        #expect(
-            model.goneNotice(read: .failed(FakeStore.sourceNotFound))
-                == L10n.Sources.sourceDeletedNotice(title: "Family album")
-        )
+        let afterWrite = model.presentation(.loaded(workspace, refreshFailure: nil), isFetching: false)
+        #expect(model.goneNotice(afterWrite) == L10n.Sources.sourceDeletedNotice(title: "Family album"))
+    }
+
+    @Test func aFailedFirstReadStaysAndTryAgainReads() async throws {
+        let store = makeStore()
+        store.getSourceWorkspaceError = internalError
+        let (model, session, handle) = await makeFollowedModel(store: store)
+        #expect(presentation(model, handle) == .failed(L10n.Errors.message(for: internalError)))
+        #expect(model.workspace == nil)
+
+        // Try again with the error kept: the notice stays and speaks again.
+        let revision = handle.failureRevision
+        model.readAgain()
+        #expect(await waitUntil { handle.failureRevision == revision + 1 })
+        await waitForQuery(handle)
+        #expect(presentation(model, handle) == .failed(L10n.Errors.message(for: internalError)))
+
+        // The store answers: Try again reads the page.
+        store.getSourceWorkspaceError = nil
+        let calls = store.getSourceWorkspaceCalls
+        model.readAgain()
+        #expect(await waitUntil {
+            if case .loaded = handle.reading { return !handle.isFetching }
+            return false
+        })
+        #expect(store.getSourceWorkspaceCalls == calls + 1)
+        guard case .content(let workspace, _, let refreshFailure) = presentation(model, handle) else {
+            Issue.record("the page did not read again")
+            return
+        }
+        #expect(workspace.source.title == "Family album")
+        #expect(refreshFailure == nil)
+        _ = session
+    }
+
+    @Test func aFailedReloadKeepsTheRows() async throws {
+        let store = makeStore()
+        let (model, _, handle) = await makeFollowedModel(store: store)
+        model.sync(from: handle)
+        let message = L10n.Errors.message(for: internalError)
+
+        store.getSourceWorkspaceError = internalError
+        let revision = handle.failureRevision
+        model.readAgain()
+        // While it reads, the rows stay.
+        guard case .content = presentation(model, handle) else {
+            Issue.record("the rows did not stay while it read")
+            return
+        }
+        #expect(model.workspace?.source.title == "Family album")
+        #expect(await waitUntil { handle.failureRevision == revision + 1 })
+        await waitForQuery(handle)
+        guard case .content(_, let refreshing, let refreshFailure) = presentation(model, handle) else {
+            Issue.record("the rows did not stay")
+            return
+        }
+        #expect(!refreshing)
+        #expect(refreshFailure == message)
+        #expect(model.workspace?.source.title == "Family album")
+
+        // A note save that fails shows the write banner; the reload failure stays.
+        store.addSourceNoteError = internalError
+        model.notes.composer.current = "Will fail"
+        await model.notes.add()
+        #expect(model.pageError != nil)
+        guard case .content(_, _, let stillFailing) = presentation(model, handle) else {
+            Issue.record("the rows did not stay")
+            return
+        }
+        #expect(stillFailing == message)
+
+        // The store answers again: Try again clears the notice.
+        store.getSourceWorkspaceError = nil
+        store.addSourceNoteError = nil
+        model.readAgain()
+        #expect(await waitUntil {
+            if case .loaded(_, let failure) = handle.reading { return failure == nil && !handle.isFetching }
+            return false
+        })
+        guard case .content(_, _, let cleared) = presentation(model, handle) else {
+            Issue.record("the rows did not stay")
+            return
+        }
+        #expect(cleared == nil)
+    }
+
+    @Test func noPageDropBeforeTheRead() async {
+        let store = makeStore()
+        store.getSourceWorkspaceError = internalError
+        let (model, _, handle) = await makeFollowedModel(store: store)
+        #expect(model.acceptsArtifactPageDrop == false)
+
+        store.getSourceWorkspaceError = nil
+        model.readAgain()
+        #expect(await waitUntil { handle.value != nil })
+        #expect(model.acceptsArtifactPageDrop == true)
     }
 
     // MARK: Board writes and the cached workspace

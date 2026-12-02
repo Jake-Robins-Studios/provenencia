@@ -9682,6 +9682,18 @@
         }
       }
     },
+    "sources.page.readErrorTitle": {
+      "comment": "Title of the retry notice when a Source page could not be read or re-read",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This Source could not be read"
+          }
+        }
+      }
+    },
     "sources.page.editArtifactLabel": {
       "comment": "Tooltip and VoiceOver label for the pencil on an Artifact row, and the Artifact sheet title; argument is the ART- ref",
       "extractionState": "manual",
@@ -12240,6 +12252,30 @@
           "stringUnit": {
             "state": "translated",
             "value": "Properties"
+          }
+        }
+      }
+    },
+    "workspace.readNotice.tryAgain": {
+      "comment": "Button on a page's or section's read-failure notice that reads again",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Try again"
+          }
+        }
+      }
+    },
+    "workspace.readNotice.staleMessage": {
+      "comment": "Message of a page's or section's read-failure notice over data that stays on screen; the argument is the error's text, a full sentence",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ What is shown is from the last time it was read."
           }
         }
       }
@@ -17798,30 +17834,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "This page could not be read"
-          }
-        }
-      }
-    },
-    "conclusions.readNotice.tryAgain": {
-      "comment": "Button on a record page's read-failure notice that reads again",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Try again"
-          }
-        }
-      }
-    },
-    "conclusions.readNotice.staleMessage": {
-      "comment": "Message of a record page's read-failure notice over data that stays on screen; the argument is the error's text, a full sentence",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ What is shown is from the last time it was read."
           }
         }
       }

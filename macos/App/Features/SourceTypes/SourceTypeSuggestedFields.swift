@@ -73,14 +73,13 @@ struct SourceTypeSuggestedFields: View {
             case .loading:
                 spinner
             case .failed(let error):
-                PVRetryCallout(
+                PVRetryCallout.readNotice(
                     title: L10n.SourceTypes.suggestionsLoadErrorTitle,
                     message: L10n.Errors.message(for: error),
                     handle: handle,
                     id: "\(prefix).loadError",
                     onRetry: { model.rereadSuggestions() }
                 )
-                .accessibilityIdentifier("\(prefix).loadError")
             case .loaded:
                 if suggestions.isEmpty {
                     emptySuggestions

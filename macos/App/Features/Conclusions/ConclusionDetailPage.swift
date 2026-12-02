@@ -1,48 +1,5 @@
 import SwiftUI
 
-/// What a Conclusion page shows for its handle's state. A stale page stays
-/// readable while it refreshes. Person, Event, and Place each supply
-/// their own content; the page does not know which kind it is.
-enum ConclusionDetailPresentation<Content: Equatable>: Equatable {
-    case loading
-    /// The handle no longer exists (deleted or merged), not a failure that may pass; the page leaves.
-    case gone
-    case failed(String)
-    /// `refreshFailure` is the message of a reload that failed behind the content, nil otherwise.
-    case content(Content, refreshing: Bool, refreshFailure: String?)
-
-    init<Value>(
-        _ reading: QueryReading<Value>,
-        isFetching: Bool,
-        content: (Value) -> Content
-    ) {
-        switch reading {
-        case .loaded(let value, let refreshFailure):
-            if let refreshFailure, Self.isGone(refreshFailure) {
-                self = .gone
-            } else {
-                self = .content(
-                    content(value),
-                    refreshing: isFetching,
-                    refreshFailure: refreshFailure.map { L10n.Errors.message(for: $0) }
-                )
-            }
-        case .failed(let error):
-            if Self.isGone(error) {
-                self = .gone
-            } else {
-                self = .failed(L10n.Errors.message(for: error))
-            }
-        case .loading:
-            self = .loading
-        }
-    }
-
-    private static func isGone(_ error: Error) -> Bool {
-        (error as? CoreInvokeError)?.engineCode == .conclusionNotFound
-    }
-}
-
 /// What the header thumb takes from a kind. One slot, so a later PR adds to
 /// this struct instead of adding another protocol member (S10-23, S10-35).
 struct ConclusionDetailThumbnail: Equatable {
@@ -277,8 +234,8 @@ private struct ConclusionDetailLoaded<Content: ConclusionDetailBody, Secondary: 
 
     @Environment(WorkspaceNavigation.self) private var navigation
 
-    private var presentation: ConclusionDetailPresentation<Content> {
-        ConclusionDetailPresentation(handle.reading, isFetching: handle.isFetching) { detail in
+    private var presentation: ReadPresentation<Content> {
+        ReadPresentation(handle.reading, isFetching: handle.isFetching, gone: .conclusionNotFound) { detail in
             session.conclusionContent(key, inputs: [key], extra: session.nameFormat, value: detail, make: make)
         }
     }
@@ -316,14 +273,13 @@ private struct ConclusionDetailLoaded<Content: ConclusionDetailBody, Secondary: 
                 ConclusionDetailPage<Content, Secondary, PageSections>.loadingPage
             case .failed(let message):
                 PVPageColumns(primary: {
-                    PVRetryCallout(
+                    PVRetryCallout.readNotice(
                         title: L10n.Conclusions.pageReadErrorTitle,
                         message: message,
                         handle: handle,
                         id: errorIdentifier,
                         onRetry: readAgain
                     )
-                    .accessibilityIdentifier(errorIdentifier)
                 })
             case .content(let content, let refreshing, let refreshFailure):
                 PVPageColumns(
@@ -435,14 +391,13 @@ private struct ConclusionDetailHeaderBand<Content: ConclusionDetailBody, Seconda
                 switcher(selection: openPageSection)
             }
             if let refreshFailure {
-                PVRetryCallout(
+                PVRetryCallout.readNotice(
                     title: L10n.Conclusions.pageReadErrorTitle,
-                    message: L10n.Conclusions.readNoticeStaleMessage(refreshFailure),
+                    refreshFailure: refreshFailure,
                     handle: handle,
                     id: "\(pageIdentifier).refreshError",
                     onRetry: retry
                 )
-                .accessibilityIdentifier("\(pageIdentifier).refreshError")
             }
         }
         .padding(.top, pinned ? PVSpacing.space9 : 0)

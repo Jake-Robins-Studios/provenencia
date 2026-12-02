@@ -717,8 +717,9 @@ final class FakeStore: GenealogyStore, @unchecked Sendable {
             getSourceWorkspaceCalls += 1
             markCatalogSessionHeld(projectDir)
             if let getSourceWorkspaceError { throw getSourceWorkspaceError }
-            let raw = (sourcesByProject[projectDir] ?? []).first { $0.id == sourceID }
-                ?? CatalogSource(id: sourceID, ref: "SRC-XXXXX", sourceTypeID: "", title: "", description: "")
+            guard let raw = (sourcesByProject[projectDir] ?? []).first(where: { $0.id == sourceID }) else {
+                throw Self.sourceNotFound
+            }
             return CatalogSourceWorkspace(
                 source: enrichCoverFields(raw),
                 notes: notesBySource[sourceID] ?? [],

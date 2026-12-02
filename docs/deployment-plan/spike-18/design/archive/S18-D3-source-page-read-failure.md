@@ -5,11 +5,11 @@
 **View:** the Source page
 **Implements later as:** PR **S18-08**
 **Board:** agreed 2026-12-02 (user). [Source page board](https://claude.ai/artifact/443NPNYmGErAmxgV1fBsFK), page *Source page* (Source Detail), section *Read failed*: frames `rf-1a`, `rf-1b`, `rf-2`, `rf-3a`, `rf-3b`, `rf-4`. Board decision: RF-3's callout sits at the top of the page below the header line, scrolling with the page, not pinned in the header; at Wide it spans the page group (main and side columns); the requirements below say so. Copy as § 2.1
-**Review:** with the plan, in [`../prs/S18-08-source-page-read-failure.review.md`](../prs/S18-08-source-page-read-failure.review.md)
+**Review:** with the plan, in [`../prs/S18-08-source-page-read-failure.review.md`](../../prs/S18-08-source-page-read-failure.review.md)
 **Depends on:** S18-06 (landed #1089): the page reads its cached value; S18-07 (landed #1077): a reload that fails behind a value stays owed; S18-34 (landed #1087): a danger callout speaks by default
-**Related:** working rule "(Batch 2) A page leaves only when its entity is gone" in [`../deployment-plan.md`](../deployment-plan.md#batch-2--source-page-cache-writes); audit M9 in [`../app-audit.md`](../app-audit.md); [`macos-client-patterns.md` § 9](../../../macos-client-patterns.md#9-window-widths-regular-and-wide)
-**Design system layers:** [`docs/design-system-layers.md`](../../../design-system-layers.md)
-**Skill:** [`add-design-brief`](../../../../.agents/skills/add-design-brief/SKILL.md); [`add-ui-component`](../../../../.agents/skills/add-ui-component/SKILL.md)
+**Related:** working rule "(Batch 2) A page leaves only when its entity is gone" in [`../deployment-plan.md`](../../deployment-plan.md#batch-2--source-page-cache-writes); audit M9 in [`../app-audit.md`](../../app-audit.md); [`macos-client-patterns.md` § 9](../../../../macos-client-patterns.md#9-window-widths-regular-and-wide)
+**Design system layers:** [`docs/design-system-layers.md`](../../../../design-system-layers.md)
+**Skill:** [`add-design-brief`](../../../../../.agents/skills/add-design-brief/SKILL.md); [`add-ui-component`](../../../../../.agents/skills/add-ui-component/SKILL.md)
 
 Paste this entire document into Claude Design as the requirements for one board. This file is the whole prompt.
 
@@ -166,7 +166,7 @@ Today any failed read of a Source page sends the researcher back to the Sources 
 
 ## 7. Handoff
 
-When the board is agreed: record the frames and any board decision (copy, placement) on the **Board** line here and in [`README.md`](README.md). S18-08's plan copies RF-1 – RF-5, RF-W1, the copy and the inventory, and moves from `Blocked — on board S18-D3` to `Planned`. When S18-08 lands, this brief moves to the spike's design archive.
+When the board is agreed: record the frames and any board decision (copy, placement) on the **Board** line here and in [`README.md`](../README.md). S18-08's plan copies RF-1 – RF-5, RF-W1, the copy and the inventory, and moves from `Blocked — on board S18-D3` to `Planned`. When S18-08 lands, this brief moves to the spike's design archive.
 
 ### Claude Design — when you are done: distill the board
 
