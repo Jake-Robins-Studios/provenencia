@@ -56,7 +56,16 @@ UX-2 (F-1): **Resolved** — the reviewer confirmed `PVPopupListMeasure` sets `p
 No new blockers. Reviewer note (not a finding), taken to the user: Add Source and Copy Source disable Save while the draft is invalid (`SourcesListView.swift:374`, `SourceCopyModel.swift:176`), so after F-3 an untouched required field never shows its error — Save is disabled with no stated reason.
 
 ## Result
-Merged `origin/main` (`542a32620`) → head `750a4bbbb`, gate PASS · CI: see PR · open: none · follow-ups: — · to user: disabled Save with no stated reason on Add/Copy Source (raised by the round-2 UX reviewer).
+Merged `origin/main` (`542a32620`) → head `750a4bbbb`, gate PASS · CI: see PR · open: none · follow-ups: — · to user: — (disabled Save answered in User round 1).
+
+## User round 1 — quick fix
+Batch: USR-1 (user, 2026-12-01). Path chosen by the user: quick fix.
+
+| ID | Note | Decision |
+| --- | --- | --- |
+| USR-1 | Add Source's Type "required" error serves nothing (Create is disabled until Title and Type are filled; the red star marks them) and showed under Type even with Census picked after Tab. Remove it | Fixed in `2c43ab30f`: `typeError` and `sources.add.typeRequired` removed; validation keeps `typeMissing` so Save still waits. Answers the round-2 note on the disabled Save (user: fine as is). The stray error after a Tab pick was not reproduced in code (commit writes the selection through the binding); moot now, Save enabling after a Tab pick is in the manual check |
+
+Gate PASS at `2c43ab30f`.
 
 ## Cost
 Plan: 3,259 words (check-plan-docs info line).
@@ -70,4 +79,5 @@ Plan: 3,259 words (check-plan-docs info line).
 | 1 | SEC+PRF | opus | 61k |
 | 1 | implementer (fix) | sonnet | 99k |
 | 2 | UX | opus | 38k |
+| U1 | orchestrator (quick fix) | — | — |
 | | **Total** | | **535k** |
