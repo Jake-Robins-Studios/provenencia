@@ -4,7 +4,7 @@
 **Spike:** Provenencia Spike 17, slice 3
 **View:** the Evidence graph
 **Implements later as:** PR **S17-04**
-**Board:** — (not agreed yet)
+**Board:** agreed 2026-12-02 — design system https://claude.ai/artifact/7AZ8cscWF3f5Wz7gQ39cMe (the three marks); Evidence graph https://claude.ai/artifact/VTZV29RdLdoNapYLDiEEZd, page "Organizations", frames `og-1` to `og-6`
 **Review:** with the plan, in [`../prs/S17-04-organizations-on-the-graph.review.md`](../prs/S17-04-organizations-on-the-graph.review.md)
 **Depends on:** S17-03 (landed #1098): organization's five color tokens (plum) are in the design system; S17-17 (landed #1094): a kind's copy is one descriptor
 **Related:** working rules "Organization is a fourth primary kind, and kinds are data", "The organization has two Properties", "Membership is `organization_membership`", "Organization participation is `organization_participation`", "Bridges borrow a kind's color" in [`../deployment-plan.md`](../deployment-plan.md#kinds-and-vocabulary); [`../organizations.md`](../organizations.md); [`macos-client-patterns.md` § 9](../../../macos-client-patterns.md#9-window-widths-regular-and-wide)
