@@ -144,7 +144,7 @@ These are the calls for this spike. PR plans treat them as binding. The design b
 | S17-01 | Engine kind registry | 1 | One kind registry for summaries, search, location, counts and the FFI summary and detail handlers. No visible change | — | — | [plan](prs/S17-01-engine-kind-registry.md) | Landed #1073 |
 | S17-16 | Engine-owned title rule | 1 | Kind registry declares each kind's title Property; the engine sends each summary's title source; Swift title displays read it. Promote anchors, card footers and delete-impact rows title handles as the lists do | — | S17-01 | [plan](prs/S17-16-engine-title-rule.md) | Landed #1080 |
 | S17-02 | Kind colors keyed by type | 1 | `PVKindColorSet` owns each primary kind's colors, keyed by type key; the engine sends no color; a parity test against the kind list; palettes by `PaletteSort`; no person fallback. No visible change but the Source strip's ink | — | — | [plan](prs/S17-02-app-kind-colors.md) | Landed #1085 |
-| S17-17 | App kind descriptors | 1 | One Swift descriptor per kind for copy, Promote sections and search presentation, replacing the `EvidencePrimaryKind` switches. No visible change | — | S18-01 | — | Scoped |
+| S17-17 | App kind descriptors | 1 | One Swift descriptor per kind for copy, Promote sections and search presentation, replacing the `EvidencePrimaryKind` switches. No visible change | — | S18-01 | [plan](prs/S17-17-app-kind-descriptors.md) | Draft |
 | S17-03 | Four kind colors | 2 | New person, event, place and organization color sets, colorblind-safe, as design-system tokens | S17-D1 | S17-02, S17-D1 | — | Scoped |
 | S17-04 | Organizations on the Evidence graph | 3 | Seed organization, membership and organization participation; create and connect them on a graph | S17-D2 | S17-01, S17-03, S17-16, S17-17, S17-D2 | — | Scoped |
 | S17-05Q | Occupation reworded as a membership | 3 | `occupation`'s description steers a job to a membership in the employer, not an employment event | — | — | `quick-pr` | Scoped |
@@ -304,13 +304,13 @@ Input to [`plan-pr`](../../../.agents/skills/plan-pr/SKILL.md).
   - its mark
   - its Promote section
   - its search hit presentation
-- Every switch on `EvidencePrimaryKind` reads it: `L10n` Promote, open-handle and Unpromote functions; `EvidenceGraphModel`; `CatalogSearchHitPresentation`; `CatalogSearchKind`; `GoStore`'s summary mapping.
+- Every switch on `EvidencePrimaryKind` reads it: `L10n` Promote, open-handle and Unpromote functions; `EvidenceGraphModel`; `CatalogSearchHitPresentation`; `CatalogSearchKind`. The summary mappings (`GoStore`, `ConclusionSummaryDisplay`) stay per kind: summary fields really differ.
 - `PromoteView`'s sections iterate the descriptors in `PaletteSort` order.
-- `EvidencePrimaryKind` and `EvidenceBridgeKind` no longer hide a type the engine sends.
+- `EvidencePrimaryKind` and `EvidenceBridgeKind` no longer hide a type the engine sends: a "bridge kinds" parity row pins the bridge enum as the primary one is pinned.
 - If the descriptor list replaces `EvidencePrimaryKind.allCases`, S17-02's `KindColorsTests.everyPrimaryKindHasASet` anchors on it.
 
 **Not this PR.** Colors (S17-02). Workspace sections and lists (S17-09).
-**Check.** No visible change: Promote, the graph's tools and dialogs, search hits and delete confirms read as before. A test with a fourth descriptor sees it in Promote's sections.
+**Check.** No visible change: Promote, the graph's tools and dialogs, search hits and delete confirms read as before. A test with palette order place, person, event sees Promote's sections in that order; a new kind compiles only with its descriptor arm.
 **Context.** Working rule "kinds are data"; map review K-1. Updates `.cursor/rules/macos-client.mdc` and [`add-workspace-place`](../../../.agents/skills/add-workspace-place/SKILL.md) if they teach the enum switches. Split colors-adjacent mark work from copy if the plan runs past about 10 steps.
 
 ### Slice 2 — Kind colors
