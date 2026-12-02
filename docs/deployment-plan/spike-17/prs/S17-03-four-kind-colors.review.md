@@ -73,3 +73,10 @@ Logged.
 
 ### M-6 · minor · Written once
 **Answer:** Fixed — §1 What stays points at §3 Out; D-4 no longer restates Next adds.
+
+## Round 2
+
+Maintainability: Fits; every round-1 answer checked.
+
+### M-7 · nit · D-5 names a helper that no longer exists
+**Answer:** Fixed — D-5 names `opaqueSRGB`.
