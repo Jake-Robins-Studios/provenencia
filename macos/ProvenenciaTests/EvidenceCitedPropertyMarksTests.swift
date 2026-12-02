@@ -234,11 +234,14 @@ struct EvidenceCitedPropertyMarksTests {
             observation(id: "type", key: "relationship_type", value: "father"),
             observation(id: "note", key: "remark", value: "Named in the household"),
         ]
-        let extras = EvidenceCitedPropertyMarks.extraObservations(in: rows)
+        let bridge = EvidenceGraphPlacedBridge(
+            subject: CatalogSubject(id: "b", ref: "REL-1", sourceID: "x", subjectTypeID: "t", label: "", description: ""),
+            kind: .relationship, typeLabel: "Relationship", gridX: 0, gridY: 0, isCited: true,
+            observations: rows,
+            rule: CatalogConnectRule.bridge(EvidenceBridgeKind.relationship.rawValue, in: CatalogConnectRule.productMatrix)
+        )
+        let extras = EvidenceCitedPropertyMarks.extraObservations(of: bridge)
         #expect(extras.map(\.propertyKey) == ["remark"])
-        #expect(EvidenceCitedPropertyMarks.sentencePropertyKeys().isSuperset(of: [
-            "person", "event", "place", "related_to", "role", "relationship_type",
-        ]))
     }
 
     @Test func graphHasConflictIgnoresNegationOnly() {

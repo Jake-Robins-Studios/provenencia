@@ -190,6 +190,9 @@ struct CitationReadyBridge: Equatable {
     var kindLabel: String
     var pairHint: String
     var markKey: PVMarkKey
+    /// The sentence's pieces, word slots not yet numbered.
+    var pieces: [CitationBridgeSentence.Piece]
+    var termPlaceholder: LocalizedStringResource
 }
 
 enum CitationPreview: Equatable {
@@ -302,16 +305,15 @@ enum CitationComposerAuthoring {
         else {
             return .incomplete(L10n.string(L10n.CitationComposer.pairPickBoth))
         }
-        guard let rule = vocabulary.connectRules.first(where: {
-            $0.fromTypeKey == subjectA.typeKey && $0.toTypeKey == subjectB.typeKey
-        }) else {
-            return .refused(
-                title: L10n.string(L10n.CitationComposer.refusedPairTitle),
-                message: L10n.string(L10n.CitationComposer.refusedPairBody)
-            )
-        }
+        let rule = CatalogConnectRule.match(
+            from: subjectA.typeKey, to: subjectB.typeKey, in: vocabulary.connectRules
+        )
         if rule.refuse {
-            return refusedCopy(rule: rule, subjectA: subjectA, subjectB: subjectB)
+            let refusal = ConnectRefusalCopy.copy(
+                fromTypeKey: subjectA.typeKey, fromLabel: subjectA.label,
+                toTypeKey: subjectB.typeKey, toLabel: subjectB.label
+            )
+            return .refused(title: refusal.title, message: refusal.message)
         }
         let termProperty = termProperty(for: rule, vocabulary: vocabulary)
         return .ready(
@@ -362,7 +364,7 @@ enum CitationComposerAuthoring {
         }
         for connection in connections where !connection.isPending {
             guard let bridgeID = connection.bridgeID, !bridgeID.isEmpty else { continue }
-            let rule = vocabulary.connectRule(bridgeTypeKey: connection.bridgeTypeKey)
+            let rule = CatalogConnectRule.bridge(connection.bridgeTypeKey, in: vocabulary.connectRules)
             let termProperty = connection.termProperty
             for subjectID in [connection.fromSubjectID, connection.toSubjectID] where !subjectID.isEmpty {
                 guard let viewer = vocabulary.subjectsByID[subjectID] else { continue }
@@ -374,15 +376,14 @@ enum CitationComposerAuthoring {
                 let to = vocabulary.subjectsByID[connection.toSubjectID]
                 let phrase: (label: String, value: String)
                 if let rule, let from, let to {
-                    phrase = listedLine(
-                        from: from,
-                        to: to,
-                        rule: rule,
-                        termID: connection.roleTermID,
-                        termProperty: termProperty,
-                        vocabulary: vocabulary,
-                        viewing: viewer.id
+                    let ends = BridgeEnds(from: from, to: to, rule: rule)
+                    let context = BridgeTermContext(
+                        term: storedTerm(termID: connection.roleTermID, property: termProperty, vocabulary: vocabulary),
+                        property: termProperty,
+                        vocabulary: vocabulary
                     )
+                    phrase = BridgeKindDescriptor.of(bridgeTypeKey: connection.bridgeTypeKey)
+                        .composer.listedLine(ends, context, viewer.id == ends.a.id)
                 } else {
                     phrase = (L10n.string(L10n.CitationComposer.bridgeKindRelationship), other.label)
                 }
@@ -459,8 +460,8 @@ enum CitationComposerAuthoring {
         for rule: CatalogConnectRule,
         vocabulary: CitationComposerVocabulary
     ) -> CatalogProperty? {
-        guard rule.disambiguation != "none", !rule.disambiguation.isEmpty else { return nil }
-        return vocabulary.property(key: rule.disambiguation)
+        guard let key = rule.termPropertyKey else { return nil }
+        return vocabulary.property(key: key)
     }
 
     private static func readyBridge(
@@ -471,261 +472,28 @@ enum CitationComposerAuthoring {
         termProperty: CatalogProperty?,
         vocabulary: CitationComposerVocabulary
     ) -> CitationReadyBridge {
-        let term = storedTerm(termID: termID, property: termProperty, vocabulary: vocabulary)
-        let ends = endTitles(
-            subjectA: subjectA,
-            subjectB: subjectB,
-            rule: rule,
-            term: term,
-            vocabulary: vocabulary,
-            property: termProperty
+        let descriptor = BridgeKindDescriptor.of(bridgeTypeKey: rule.bridgeTypeKey)
+        let ends = BridgeEnds(from: subjectA, to: subjectB, rule: rule)
+        let context = BridgeTermContext(
+            term: storedTerm(termID: termID, property: termProperty, vocabulary: vocabulary),
+            property: termProperty,
+            vocabulary: vocabulary
         )
-        let chrome = kindChrome(rule)
+        var titles = descriptor.composer.endTitles(ends, context)
+        // The titles are for the saved order; the first pick reads the title of its own end.
+        if ends.a.id != subjectA.id { titles = (titles.b, titles.a, titles.canSwap) }
         return CitationReadyBridge(
             rule: rule,
             termProperty: termProperty,
-            endATitle: ends.a,
-            endBTitle: ends.b,
-            canSwap: ends.canSwap,
-            reading: readingSentence(
-                from: subjectA,
-                to: subjectB,
-                rule: rule,
-                term: term
-            ),
-            kindLabel: chrome.label,
-            pairHint: chrome.hint,
-            markKey: PVMarkKey(subjectTypeKey: rule.bridgeTypeKey) ?? .fallback
-        )
-    }
-
-    private static func kindChrome(_ rule: CatalogConnectRule) -> (label: String, hint: String) {
-        switch rule.bridgeTypeKey {
-        case EvidenceBridgeKind.relationship.rawValue:
-            return (
-                L10n.string(L10n.CitationComposer.bridgeKindRelationship),
-                L10n.string(L10n.CitationComposer.pairPersonPerson)
-            )
-        case EvidenceBridgeKind.participation.rawValue:
-            return (
-                L10n.string(L10n.CitationComposer.bridgeKindParticipation),
-                L10n.string(L10n.CitationComposer.pairPersonEvent)
-            )
-        case EvidenceBridgeKind.location.rawValue:
-            return (
-                L10n.string(L10n.CitationComposer.bridgeKindLocation),
-                L10n.string(L10n.CitationComposer.pairEventPlace)
-            )
-        case EvidenceBridgeKind.placeRelationship.rawValue:
-            return (
-                L10n.string(L10n.CitationComposer.bridgeKindPlace),
-                L10n.string(L10n.CitationComposer.pairPlacePlace)
-            )
-        default:
-            return (
-                L10n.string(L10n.CitationComposer.bridgeKindOther),
-                ""
-            )
-        }
-    }
-
-    /// A relationship term as a row or a reading names it.
-    private static func relationshipName(_ term: CatalogPropertyTerm) -> String {
-        PropertyTermDisplay.name(term: term, propertyKey: SeededPropertyKey.relationshipType)
-    }
-
-    private static func endTitles(
-        subjectA: CitationComposerModel.GraphSubjectOption,
-        subjectB: CitationComposerModel.GraphSubjectOption,
-        rule: CatalogConnectRule,
-        term: CatalogPropertyTerm?,
-        vocabulary: CitationComposerVocabulary,
-        property: CatalogProperty?
-    ) -> (a: String, b: String, canSwap: Bool) {
-        switch rule.bridgeTypeKey {
-        case EvidenceBridgeKind.relationship.rawValue:
-            if let term {
-                let inverse = inverseTerm(of: term, property: property, vocabulary: vocabulary)
-                let name = relationshipName(term)
-                let inverseName = inverse.map(relationshipName)
-                return (name, inverseName ?? name, true)
-            }
-            return (
-                L10n.string(L10n.CitationComposer.firstPerson),
-                L10n.string(L10n.CitationComposer.secondPerson),
-                true
-            )
-        case EvidenceBridgeKind.placeRelationship.rawValue:
-            if let wording = termWording(term, property: property) {
-                return (L10n.string(wording.fromEnd), L10n.string(wording.toEnd), true)
-            }
-            if let term { return (term.label, term.label, true) }
-            return (
-                L10n.string(L10n.CitationComposer.firstPlace),
-                L10n.string(L10n.CitationComposer.secondPlace),
-                true
-            )
-        case EvidenceBridgeKind.participation.rawValue:
-            if subjectA.typeKey == "person" {
-                return (
-                    L10n.string(L10n.CitationComposer.participantEnd),
-                    L10n.string(L10n.CitationComposer.eventEnd),
-                    false
-                )
-            }
-            return (
-                L10n.string(L10n.CitationComposer.eventEnd),
-                L10n.string(L10n.CitationComposer.participantEnd),
-                false
-            )
-        case EvidenceBridgeKind.location.rawValue:
-            if subjectA.typeKey == "event" {
-                return (
-                    L10n.string(L10n.CitationComposer.eventEnd),
-                    L10n.string(L10n.CitationComposer.placeEnd),
-                    false
-                )
-            }
-            return (
-                L10n.string(L10n.CitationComposer.placeEnd),
-                L10n.string(L10n.CitationComposer.eventEnd),
-                false
-            )
-        default:
-            _ = subjectB
-            return (
-                L10n.string(L10n.CitationComposer.endA),
-                L10n.string(L10n.CitationComposer.endB),
-                false
-            )
-        }
-    }
-
-    private static func listedLine(
-        from: CitationComposerModel.GraphSubjectOption,
-        to: CitationComposerModel.GraphSubjectOption,
-        rule: CatalogConnectRule,
-        termID: String,
-        termProperty: CatalogProperty?,
-        vocabulary: CitationComposerVocabulary,
-        viewing: String
-    ) -> (label: String, value: String) {
-        let other = viewing == from.id ? to : from
-        let term = storedTerm(termID: termID, property: termProperty, vocabulary: vocabulary)
-        switch rule.bridgeTypeKey {
-        case EvidenceBridgeKind.relationship.rawValue:
-            let spoken = viewing == to.id
-                ? inverseTerm(of: term, property: termProperty, vocabulary: vocabulary) ?? term
-                : term
-            let label = spoken.map {
-                L10n.CitationComposer.termOf(relationshipName($0))
-            }
-                ?? L10n.string(L10n.CitationComposer.bridgeKindRelationship)
-            return (label, other.label)
-        case EvidenceBridgeKind.participation.rawValue:
-            let person = from.typeKey == "person" ? from : to
-            let event = from.typeKey == "event" ? from : to
-            let roleName = term.map { PropertyTermDisplay.name(term: $0, propertyKey: SeededPropertyKey.role) }
-            if viewing == person.id {
-                let label = roleName.map { L10n.CitationComposer.roleIn($0) }
-                    ?? L10n.string(L10n.CitationComposer.takesPart)
-                return (label, event.label)
-            }
-            return (roleName ?? L10n.string(L10n.CitationComposer.takesPart), person.label)
-        case EvidenceBridgeKind.location.rawValue:
-            let event = from.typeKey == "event" ? from : to
-            let place = from.typeKey == "place" ? from : to
-            if viewing == event.id {
-                return (L10n.string(L10n.CitationComposer.atWord), place.label)
-            }
-            return (L10n.string(L10n.CitationComposer.siteOfWord), event.label)
-        case EvidenceBridgeKind.placeRelationship.rawValue:
-            if viewing == to.id, let wording = termWording(term, property: termProperty) {
-                return (L10n.string(wording.farEnd), other.label)
-            }
-            let label = term.map { PropertyTermDisplay.name(term: $0, propertyKey: SeededPropertyKey.placeRelationshipType) }
-                ?? L10n.string(L10n.CitationComposer.bridgeKindPlace)
-            return (label, other.label)
-        default:
-            return ("", other.label)
-        }
-    }
-
-    private static func readingSentence(
-        from: CitationComposerModel.GraphSubjectOption,
-        to: CitationComposerModel.GraphSubjectOption,
-        rule: CatalogConnectRule,
-        term: CatalogPropertyTerm?
-    ) -> String? {
-        switch rule.bridgeTypeKey {
-        case EvidenceBridgeKind.relationship.rawValue:
-            guard let term else { return nil }
-            return ConnectionSentenceRegistry.sentence(
-                kind: .relationship,
-                endpointA: from.label,
-                endpointB: to.label,
-                term: relationshipName(term),
-                termKey: term.productKey
-            )
-        case EvidenceBridgeKind.participation.rawValue:
-            guard let term else { return nil }
-            let person = from.typeKey == "person" ? from : to
-            let event = from.typeKey == "event" ? from : to
-            return ConnectionSentenceRegistry.sentence(
-                kind: .participation,
-                endpointA: person.label,
-                endpointB: event.label,
-                term: PropertyTermDisplay.name(term: term, propertyKey: SeededPropertyKey.role),
-                termKey: term.productKey,
-                eventType: event.eventTypeKey
-            )
-        case EvidenceBridgeKind.location.rawValue:
-            let event = from.typeKey == "event" ? from : to
-            let place = from.typeKey == "place" ? from : to
-            return ConnectionSentenceRegistry.sentence(
-                kind: .location, endpointA: event.label, endpointB: place.label, term: nil
-            )
-        case EvidenceBridgeKind.placeRelationship.rawValue:
-            guard let term, let key = term.productKey,
-                  ConnectionSentenceRegistry.lookup(kind: .placeRelationship, term: key, eventType: nil) != nil
-            else { return nil }
-            return ConnectionSentenceRegistry.sentence(
-                kind: .placeRelationship,
-                endpointA: from.label,
-                endpointB: to.label,
-                term: PropertyTermDisplay.name(term: term, propertyKey: SeededPropertyKey.placeRelationshipType),
-                termKey: key
-            )
-        default:
-            return nil
-        }
-    }
-
-    private static func refusedCopy(
-        rule: CatalogConnectRule,
-        subjectA: CitationComposerModel.GraphSubjectOption,
-        subjectB: CitationComposerModel.GraphSubjectOption
-    ) -> CitationPair {
-        if (subjectA.typeKey == "person" && subjectB.typeKey == "place")
-            || (subjectA.typeKey == "place" && subjectB.typeKey == "person")
-        {
-            let person = subjectA.typeKey == "person" ? subjectA.label : subjectB.label
-            let place = subjectA.typeKey == "place" ? subjectA.label : subjectB.label
-            return .refused(
-                title: L10n.string(L10n.CitationComposer.personPlaceTitle),
-                message: L10n.CitationComposer.personPlaceBody(person: person, place: place)
-            )
-        }
-        if subjectA.typeKey == "event", subjectB.typeKey == "event" {
-            return .refused(
-                title: L10n.string(L10n.CitationComposer.twoEventsTitle),
-                message: L10n.string(L10n.CitationComposer.twoEventsBody)
-            )
-        }
-        _ = rule
-        return .refused(
-            title: L10n.string(L10n.CitationComposer.refusedPairTitle),
-            message: L10n.string(L10n.CitationComposer.refusedPairBody)
+            endATitle: titles.a,
+            endBTitle: titles.b,
+            canSwap: titles.canSwap,
+            reading: descriptor.composer.readingSentence(ends, context),
+            kindLabel: L10n.string(descriptor.copy.composerKind),
+            pairHint: descriptor.copy.composerPairHint.map { L10n.string($0) } ?? "",
+            markKey: PVMarkKey(subjectTypeKey: rule.bridgeTypeKey) ?? .fallback,
+            pieces: descriptor.composer.pieces(ends),
+            termPlaceholder: descriptor.copy.composerTermPlaceholder
         )
     }
 
@@ -736,15 +504,6 @@ enum CitationComposerAuthoring {
     ) -> CatalogPropertyTerm? {
         guard let property, !termID.isEmpty else { return nil }
         return vocabulary.termsByPropertyID[property.id]?.first { $0.id == termID }
-    }
-
-    private static func inverseTerm(
-        of term: CatalogPropertyTerm?,
-        property: CatalogProperty?,
-        vocabulary: CitationComposerVocabulary
-    ) -> CatalogPropertyTerm? {
-        guard let term, let property, let inverseKey = term.productKey.flatMap({ SeededRelationshipTypeTerm.inverse[$0] }) else { return nil }
-        return vocabulary.termsByPropertyID[property.id]?.first { $0.productKey == inverseKey }
     }
 
     /// The composer's chrome for a product term, keyed by property and term

@@ -78,34 +78,15 @@ enum EvidenceCitedPropertyMarks {
             return true
         }
         return bridges.contains {
-            cardHasConflict(in: extraObservations(in: $0.observations), cardinalityByKey: cardinalityByKey)
+            cardHasConflict(in: extraObservations(of: $0), cardinalityByKey: cardinalityByKey)
         }
     }
 
-    /// Observations that are not the connect sentence (edges + role / type).
-    static func extraObservations(
-        in observations: [CatalogObservation],
-        rules: [CatalogConnectRule] = CatalogConnectRule.productMatrix
-    ) -> [CatalogObservation] {
-        let sentence = sentencePropertyKeys(rules: rules)
-        return observations.filter { !sentence.contains($0.propertyKey) }
-    }
-
-    static func sentencePropertyKeys(
-        rules: [CatalogConnectRule] = CatalogConnectRule.productMatrix
-    ) -> Set<String> {
-        var keys = Set<String>()
-        for rule in rules where !rule.refuse {
-            for edge in rule.edges {
-                keys.insert(edge.propertyKey)
-            }
-            let disambiguation = rule.disambiguation
-                .trimmingCharacters(in: .whitespacesAndNewlines)
-            if !disambiguation.isEmpty, disambiguation != "none" {
-                keys.insert(disambiguation)
-            }
-        }
-        return keys
+    /// A bridge's Observations that are not its connect sentence (edges + role / type), by its own
+    /// rule. None until the rule has loaded.
+    static func extraObservations(of placed: EvidenceGraphPlacedBridge) -> [CatalogObservation] {
+        guard let sentence = placed.rule?.sentencePropertyKeys else { return [] }
+        return placed.observations.filter { !sentence.contains($0.propertyKey) }
     }
 
     static func accessibilityLabel(

@@ -93,9 +93,8 @@ struct EvidenceBridgeEdgeSummaryTests {
         ref: String = "CPA-1"
     ) -> EvidenceGraphPlacedBridge {
         let ends = EvidenceGraphSnapshot.citedEndpoints(
-            kind: kind,
-            observations: observations,
-            rules: CatalogConnectRule.productMatrix
+            rule: CatalogConnectRule.bridge(kind.rawValue, in: CatalogConnectRule.productMatrix),
+            observations: observations
         )
         return EvidenceGraphPlacedBridge(
             subject: CatalogSubject(
@@ -113,7 +112,8 @@ struct EvidenceBridgeEdgeSummaryTests {
             isCited: !observations.isEmpty,
             observations: observations,
             endpointAID: ends.a,
-            endpointBID: ends.b
+            endpointBID: ends.b,
+            rule: CatalogConnectRule.bridge(kind.rawValue, in: CatalogConnectRule.productMatrix)
         )
     }
 
@@ -268,20 +268,15 @@ struct EvidenceBridgeEdgeSummaryTests {
     }
 
     @Test func everyBridgeKindReadsItsTermFromTheSeededProperty() {
-        let expected: [EvidenceBridgeKind: String] = [
+        let expected: [EvidenceBridgeKind: String?] = [
             .relationship: SeededPropertyKey.relationshipType,
             .participation: SeededPropertyKey.role,
-            .location: SeededPropertyKey.role,
+            .location: nil,
             .placeRelationship: SeededPropertyKey.placeRelationshipType,
         ]
         for kind in EvidenceBridgeKind.allCases {
-            #expect(ConnectionSentenceRegistry.termProperty(for: kind) == expected[kind])
-            // The bridge fixture for the kind carries its term on that property, so
-            // the observation's own propertyKey (D-3) reads the same term.
-            let term = observation(
-                propertyKey: expected[kind] ?? "", valueText: "Term", valueType: "term"
-            )
-            #expect(term.propertyKey == ConnectionSentenceRegistry.termProperty(for: kind))
+            let rule = CatalogConnectRule.bridge(kind.rawValue, in: CatalogConnectRule.productMatrix)
+            #expect(rule?.termPropertyKey == expected[kind]!)
         }
     }
 

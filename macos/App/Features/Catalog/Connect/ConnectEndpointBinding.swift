@@ -51,6 +51,41 @@ enum ConnectEndpointBinding {
         return bound
     }
 
+    /// The two ends in the order a bridge reads them: `bind`'s order for a rule whose bridge type
+    /// has an `EvidenceBridgeKind`, pick order for one that has none, nil when `bind` cannot
+    /// orient the rule. The one home for that exception.
+    static func readingOrder(
+        rule: CatalogConnectRule,
+        fromID: String,
+        fromTypeKey: String,
+        fromLabel: String,
+        toID: String,
+        toTypeKey: String,
+        toLabel: String
+    ) -> (first: End, second: End)? {
+        guard let bound = bind(
+            rule: rule,
+            fromID: fromID,
+            fromTypeKey: fromTypeKey,
+            fromLabel: fromLabel,
+            toID: toID,
+            toTypeKey: toTypeKey,
+            toLabel: toLabel
+        ) else { return nil }
+        if EvidenceBridgeKind(rawValue: rule.bridgeTypeKey) == nil {
+            return (End(id: fromID, label: fromLabel), End(id: toID, label: toLabel))
+        }
+        return (
+            End(id: bound[0].subjectID, label: bound[0].label),
+            End(id: bound[1].subjectID, label: bound[1].label)
+        )
+    }
+
+    struct End: Equatable {
+        var id: String
+        var label: String
+    }
+
     /// Pending Connect sentence from the rule and both endpoints (no term yet).
     static func pendingSentence(
         rule: CatalogConnectRule,
@@ -61,8 +96,8 @@ enum ConnectEndpointBinding {
         toTypeKey: String,
         toLabel: String
     ) -> String {
-        let kind = ConnectionSentenceRegistry.kind(bridgeTypeKey: rule.bridgeTypeKey)
-        let bound = bind(
+        let kind = EvidenceBridgeKind(rawValue: rule.bridgeTypeKey)
+        let ends = readingOrder(
             rule: rule,
             fromID: fromID,
             fromTypeKey: fromTypeKey,
@@ -73,8 +108,8 @@ enum ConnectEndpointBinding {
         )
         return ConnectionSentenceRegistry.sentence(
             kind: kind,
-            endpointA: bound?[0].label,
-            endpointB: bound?[1].label,
+            endpointA: ends?.first.label,
+            endpointB: ends?.second.label,
             term: nil
         )
     }

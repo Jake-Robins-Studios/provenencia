@@ -150,7 +150,8 @@ struct EvidenceCardLayoutTests {
             gridX: 4,
             gridY: 4,
             isCited: true,
-            observations: [observation(0), observation(1)]
+            observations: [observation(0), observation(1)],
+            rule: CatalogConnectRule.bridge(EvidenceBridgeKind.participation.rawValue, in: CatalogConnectRule.productMatrix)
         )
         let snapshot = EvidenceGraphSnapshot(graphId: "x", bridges: [bridge])
         let (layout, drawn) = try measure(
@@ -293,7 +294,8 @@ struct EvidenceCardLayoutTests {
         let bridge = EvidenceGraphPlacedBridge(
             subject: CatalogSubject(id: "b", ref: "CPA-3RN7K", sourceID: "x", subjectTypeID: "t", label: "", description: ""),
             kind: .participation, typeLabel: "Participation", gridX: 4, gridY: 4, isCited: true,
-            observations: [observation(0), observation(1)]
+            observations: [observation(0), observation(1)],
+            rule: CatalogConnectRule.bridge(EvidenceBridgeKind.participation.rawValue, in: CatalogConnectRule.productMatrix)
         )
         let snapshot = EvidenceGraphSnapshot(graphId: "x", bridges: [bridge])
         let view = EvidenceCardView(

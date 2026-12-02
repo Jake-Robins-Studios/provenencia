@@ -213,8 +213,6 @@ struct CitationComposerAuthoringBox: View {
         case .ready(let ready):
             CitationBridgeSentence(
                 ready: ready,
-                subjectA: model.vocabulary.subjectsByID[draft.endA],
-                subjectB: model.vocabulary.subjectsByID[draft.endB],
                 terms: model.vocabulary.termsByPropertyID[ready.termProperty?.id ?? ""] ?? [],
                 termID: termBinding,
                 canSwap: canSwap(pair, draft: draft),
@@ -632,8 +630,6 @@ struct CitationComposerModalLead: View {
 /// The bridge sentence, with the type sitting in the line.
 struct CitationBridgeSentence: View {
     let ready: CitationReadyBridge
-    let subjectA: CitationComposerModel.GraphSubjectOption?
-    let subjectB: CitationComposerModel.GraphSubjectOption?
     let terms: [CatalogPropertyTerm]
     @Binding var termID: String
     var canSwap: Bool
@@ -687,9 +683,9 @@ struct CitationBridgeSentence: View {
                 selection: $termID,
                 options: termOptions,
                 size: .sm,
-                placeholder: termPlaceholder,
+                placeholder: ready.termPlaceholder,
                 emptyLabel: L10n.CitationComposer.termEmpty,
-                label: termPlaceholder,
+                label: ready.termPlaceholder,
                 accessibilityIdentifierPrefix: termIdentifierPrefix,
                 focus: termFocus
             )
@@ -704,62 +700,7 @@ struct CitationBridgeSentence: View {
         }
     }
 
-    private var termPlaceholder: LocalizedStringResource {
-        switch ready.rule.bridgeTypeKey {
-        case EvidenceBridgeKind.participation.rawValue:
-            L10n.CitationComposer.termPlaceholderRole
-        case EvidenceBridgeKind.placeRelationship.rawValue:
-            L10n.CitationComposer.termPlaceholderRelation
-        default:
-            L10n.CitationComposer.termPlaceholderRelationship
-        }
-    }
-
-    var pieces: [Piece] {
-        let nameA = subjectA?.label ?? ""
-        let nameB = subjectB?.label ?? ""
-        let typeA = subjectA?.typeKey ?? ""
-        switch ready.rule.bridgeTypeKey {
-        case EvidenceBridgeKind.relationship.rawValue:
-            return sentence([
-                .word(text: nameA, strong: true, slot: 0),
-                .word(text: L10n.string(L10n.CitationComposer.bridgeIsThe), strong: false, slot: 0),
-                .term,
-                .word(text: L10n.string(L10n.CitationComposer.bridgeOf), strong: false, slot: 0),
-                .word(text: nameB, strong: true, slot: 0),
-            ])
-        case EvidenceBridgeKind.placeRelationship.rawValue:
-            return sentence([
-                .word(text: nameA, strong: true, slot: 0),
-                .term,
-                .word(text: nameB, strong: true, slot: 0),
-            ])
-        case EvidenceBridgeKind.participation.rawValue:
-            let person = typeA == "person" ? nameA : nameB
-            let event = typeA == "event" ? nameA : nameB
-            return sentence([
-                .word(text: person, strong: true, slot: 0),
-                .word(text: L10n.string(L10n.CitationComposer.bridgeTookPartIn), strong: false, slot: 0),
-                .word(text: L10n.CitationComposer.bridgeTheEvent(event), strong: true, slot: 0),
-                .word(text: L10n.string(L10n.CitationComposer.bridgeAs), strong: false, slot: 0),
-                .term,
-            ])
-        case EvidenceBridgeKind.location.rawValue:
-            let event = typeA == "event" ? nameA : nameB
-            let place = typeA == "place" ? nameA : nameB
-            return sentence([
-                .word(text: L10n.string(L10n.CitationComposer.bridgeTheWord), strong: false, slot: 0),
-                .word(text: event, strong: true, slot: 0),
-                .word(text: L10n.string(L10n.CitationComposer.bridgeTookPlaceAtWords), strong: false, slot: 0),
-                .word(text: place, strong: true, slot: 0),
-            ])
-        default:
-            return sentence([
-                .word(text: nameA, strong: true, slot: 0),
-                .word(text: nameB, strong: true, slot: 0),
-            ])
-        }
-    }
+    var pieces: [Piece] { sentence(ready.pieces) }
 
     /// Word slots follow the sentence so two words never share an identity.
     /// The term keeps id "term" wherever the bridge kind places it.
@@ -777,7 +718,7 @@ struct CitationBridgeSentence: View {
             ?? PropertyTermDisplay.name(term: term, propertyKey: property?.key ?? "").localizedLowercase
     }
 
-    enum Piece: Identifiable {
+    enum Piece: Identifiable, Equatable {
         case word(text: String, strong: Bool, slot: Int)
         case term
 

@@ -118,6 +118,9 @@ struct EvidenceGraphPlacedBridge: Identifiable, Sendable, Equatable {
     var endpointBID: String?
     /// The association handle this bridge belongs to, or nil (filed from S9-28).
     var membership: CatalogSubjectMembership?
+    /// The engine rule that connects a bridge of this kind, read once in `build`; nil until the
+    /// rules load. Its term and sentence Properties are the card's.
+    let rule: CatalogConnectRule?
 }
 
 /// Catalog rows for one Evidence graph. Types stay on
@@ -269,10 +272,10 @@ struct EvidenceGraphSnapshot: Sendable, Equatable {
             } else if let kind = EvidenceBridgeKind(rawValue: type.key) {
                 let subjectObservations = (observationsBySubject[subject.id] ?? [])
                     .sorted(by: Self.observationDisplayOrder)
+                let rule = CatalogConnectRule.bridge(kind.rawValue, in: rules)
                 let ends = Self.citedEndpoints(
-                    kind: kind,
-                    observations: subjectObservations,
-                    rules: rules
+                    rule: rule,
+                    observations: subjectObservations
                 )
                 placedBridges.append(
                     EvidenceGraphPlacedBridge(
@@ -285,7 +288,8 @@ struct EvidenceGraphSnapshot: Sendable, Equatable {
                         observations: subjectObservations,
                         endpointAID: ends.a,
                         endpointBID: ends.b,
-                        membership: membershipBySubject[subject.id]
+                        membership: membershipBySubject[subject.id],
+                        rule: rule
                     )
                 )
             }
@@ -306,16 +310,15 @@ struct EvidenceGraphSnapshot: Sendable, Equatable {
 
     /// Cited A/B endpoints from the matching rule's `edges` (A then B).
     static func citedEndpoints(
-        kind: EvidenceBridgeKind,
-        observations: [CatalogObservation],
-        rules: [CatalogConnectRule]
+        rule: CatalogConnectRule?,
+        observations: [CatalogObservation]
     ) -> (a: String?, b: String?) {
         func subjectID(for key: String) -> String? {
             let id = observations.first(where: { $0.propertyKey == key })?.valueSubjectID
                 .trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
             return id.isEmpty ? nil : id
         }
-        let edges = rules.first { $0.bridgeTypeKey == kind.rawValue && !$0.refuse }?.edges ?? []
+        let edges = rule?.edges ?? []
         let a = edges.first.map { subjectID(for: $0.propertyKey) } ?? nil
         let b = edges.dropFirst().first.map { subjectID(for: $0.propertyKey) } ?? nil
         return (a.flatMap { $0 }, b.flatMap { $0 })

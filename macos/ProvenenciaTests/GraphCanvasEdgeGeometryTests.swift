@@ -10,9 +10,8 @@ struct GraphCanvasEdgeGeometryTests {
         var placed = placed
         if placed.endpointAID == nil || placed.endpointBID == nil {
             let ends = EvidenceGraphSnapshot.citedEndpoints(
-                kind: placed.kind,
-                observations: placed.observations,
-                rules: CatalogConnectRule.productMatrix
+                rule: placed.rule,
+                observations: placed.observations
             )
             placed.endpointAID = placed.endpointAID ?? ends.a
             placed.endpointBID = placed.endpointBID ?? ends.b
@@ -250,7 +249,8 @@ struct GraphCanvasEdgeGeometryTests {
             gridX: 0,
             gridY: 0,
             isCited: true,
-            observations: [observation]
+            observations: [observation],
+            rule: CatalogConnectRule.bridge(EvidenceBridgeKind.participation.rawValue, in: CatalogConnectRule.productMatrix)
         )
         let snap = snapshot(for: placed)
         let frame = EvidenceBridgeCard.contentFrame(for: placed, in: snap)
@@ -300,7 +300,8 @@ struct GraphCanvasEdgeGeometryTests {
                         propertyLabel: "Role",
                         propertyValueType: "text"
                     ),
-                ]
+                ],
+                rule: CatalogConnectRule.bridge(EvidenceBridgeKind.participation.rawValue, in: CatalogConnectRule.productMatrix)
             )
         }
         func withPerson(_ label: String) -> EvidenceGraphPlacedBridge {
@@ -353,7 +354,8 @@ struct GraphCanvasEdgeGeometryTests {
                         propertyLabel: "Event",
                         propertyValueType: PropertyValueType.subject.rawValue
                     ),
-                ]
+                ],
+                rule: CatalogConnectRule.bridge(EvidenceBridgeKind.participation.rawValue, in: CatalogConnectRule.productMatrix)
             )
         }
         let shortPlaced = withPerson("Al")
@@ -404,7 +406,8 @@ struct GraphCanvasEdgeGeometryTests {
                 observations: [
                     observation(id: "person", key: "person", value: person),
                     observation(id: "event", key: "event", value: event),
-                ]
+                ],
+                rule: CatalogConnectRule.bridge(EvidenceBridgeKind.participation.rawValue, in: CatalogConnectRule.productMatrix)
             )
         }
         let shortPlaced = placed(person: "Al", event: "X")
@@ -436,7 +439,8 @@ struct GraphCanvasEdgeGeometryTests {
             typeLabel: "Location",
             gridX: 4,
             gridY: 2,
-            isCited: true
+            isCited: true,
+            rule: CatalogConnectRule.bridge(EvidenceBridgeKind.location.rawValue, in: CatalogConnectRule.productMatrix)
         )
         let snap = snapshot(for: bridge)
         let bridgeRect = EvidenceBridgeCard.contentFrame(for: bridge, in: snap)
@@ -469,7 +473,8 @@ struct GraphCanvasEdgeGeometryTests {
             typeLabel: "Participation",
             gridX: 0,
             gridY: 0,
-            isCited: true
+            isCited: true,
+            rule: CatalogConnectRule.bridge(EvidenceBridgeKind.participation.rawValue, in: CatalogConnectRule.productMatrix)
         )
         let actions = EvidenceBridgeCard.actionTargets(for: placed, in: snapshot(for: placed), canCite: false)
         #expect(actions.contains(where: { $0.id == EvidenceBridgeCard.editActionID }))
@@ -543,7 +548,8 @@ struct GraphCanvasEdgeGeometryTests {
                     propertyLabel: "Role",
                     propertyValueType: "term"
                 ),
-            ]
+            ],
+            rule: CatalogConnectRule.bridge(EvidenceBridgeKind.participation.rawValue, in: CatalogConnectRule.productMatrix)
         )
         let snap = snapshot(for: placed)
         let sentence = EvidenceBridgeEdgeSummary.sentence(for: placed, in: snap)
@@ -671,7 +677,8 @@ struct GraphCanvasEdgeGeometryTests {
                     propertyLabel: "Note",
                     propertyValueType: PropertyValueType.text.rawValue
                 ),
-            ]
+            ],
+            rule: CatalogConnectRule.bridge(EvidenceBridgeKind.relationship.rawValue, in: CatalogConnectRule.productMatrix)
         )
         let snap = snapshot(for: placed)
         let extras = EvidenceBridgeCard.extraObservations(for: placed)
@@ -691,7 +698,8 @@ struct GraphCanvasEdgeGeometryTests {
             gridX: 0,
             gridY: 0,
             isCited: true,
-            observations: placed.observations.filter { $0.propertyKey != "remark" }
+            observations: placed.observations.filter { $0.propertyKey != "remark" },
+            rule: placed.rule
         )
         #expect(
             EvidenceBridgeCard.contentHeight(for: placed, in: snap)
@@ -713,7 +721,8 @@ struct GraphCanvasEdgeGeometryTests {
             typeLabel: "Participation",
             gridX: 0,
             gridY: 0,
-            isCited: true
+            isCited: true,
+            rule: CatalogConnectRule.bridge(EvidenceBridgeKind.participation.rawValue, in: CatalogConnectRule.productMatrix)
         )
         let actions = EvidenceBridgeCard.actionTargets(
             for: placed,
@@ -738,7 +747,8 @@ struct GraphCanvasEdgeGeometryTests {
             typeLabel: "Participation",
             gridX: 0,
             gridY: 0,
-            isCited: false
+            isCited: false,
+            rule: CatalogConnectRule.bridge(EvidenceBridgeKind.participation.rawValue, in: CatalogConnectRule.productMatrix)
         )
         let snap = snapshot(for: placed)
         let withCite = EvidenceBridgeCard.actionTargets(for: placed, in: snap, canCite: true)

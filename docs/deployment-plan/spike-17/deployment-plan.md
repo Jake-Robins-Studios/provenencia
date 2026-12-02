@@ -146,7 +146,7 @@ These are the calls for this spike. PR plans treat them as binding. The design b
 | S17-02 | Kind colors keyed by type | 1 | `PVKindColorSet` owns each primary kind's colors, keyed by type key; the engine sends no color; a parity test against the kind list; palettes by `PaletteSort`; no person fallback. No visible change but the Source strip's ink | — | — | [plan](prs/S17-02-app-kind-colors.md) | Landed #1085 |
 | S17-17 | App kind descriptors | 1 | One Swift descriptor per kind for copy, Promote sections and search presentation, replacing the `EvidencePrimaryKind` switches. No visible change | — | S18-01 | [plan](prs/S17-17-app-kind-descriptors.md) | Landed #1094 |
 | S17-03 | Four kind colors | 2 | New person, event, place and organization color sets, colorblind-safe, as design-system tokens | S17-D1 | S17-02, S17-D1 | [plan](prs/S17-03-four-kind-colors.md) | Landed #1098 |
-| S17-18 | Bridge kind descriptors | 3 | One Swift descriptor per bridge kind for its sentence, edit title and composer wording; refusal copy per refused pair; bridge cards read the engine's connect rules. No visible change | — | — | [plan](prs/S17-18-bridge-kind-descriptors.md) | Planned |
+| S17-18 | Bridge kind descriptors | 3 | One Swift descriptor per bridge kind for its sentence, edit title and composer wording; refusal copy per refused pair; bridge cards read the engine's connect rules. No visible change | — | — | [plan](prs/S17-18-bridge-kind-descriptors.md) | Landed #1105 |
 | S17-04 | Organizations on the Evidence graph | 3 | Seed organization, membership and organization participation; create and connect them on a graph and in the composer | S17-D2 | S17-01, S17-03, S17-16, S17-17, S17-18, S17-D2 | [plan](prs/S17-04-organizations-on-the-graph.md) | Blocked — on S17-18 and board S17-D2 |
 | S17-06 | Drop the census event type; reword occupation | 3 | `census` leaves the event-type seed, its Swift constant and label; fixtures move. `occupation`'s description steers a job to a membership in the employer. One dogfood script | — | — | — | Scoped |
 | S17-07 | Promote organizations | 4 | Organizations promote and match on name and type; households merge across records | S17-D3 | S17-04, S17-D3, S18-22 | — | Scoped |
@@ -332,9 +332,9 @@ Input to [`plan-pr`](../../../.agents/skills/plan-pr/SKILL.md).
 #### S17-18 — Bridge kind descriptors
 
 **Ships.** The bridge counterpart of S17-17, before S17-04 adds two bridges (plan review of S17-04, user 2026-12-02). No visible change.
-- One `BridgeKindDescriptor` per `EvidenceBridgeKind`, behind one exhaustive switch, read by every switch on a bridge kind or its type key: `ConnectionSentenceRegistry`'s kind entry (its term Property optional, so location names none), `EvidenceGraphModel.editDialogTitle`, and the composer's `kindChrome`, `endTitles`, `listedLine`, `readingSentence`, `termPlaceholder`, `pieces` and `ConnectionTermCopy.label`. The descriptor names its endpoint type keys in A/B order, pinned to `connectrules` by a parity row, so no arm compares `"person"` or `"event"` literals.
-- Refusal copy is one table keyed by the refused pair, read by the composer's `refusedCopy`.
-- Bridge cards decide their sentence Properties from the engine's connect rules the snapshot already holds; `CatalogConnectRule.productMatrix` becomes a test fixture.
+- One `BridgeKindDescriptor` per `EvidenceBridgeKind`, behind one exhaustive switch, read by every switch on a bridge kind or its type key: `ConnectionSentenceRegistry`'s kind entry (its term Property optional, so location names none), `EvidenceGraphModel.editDialogTitle`, and the composer's `kindChrome`, `endTitles`, `listedLine`, `readingSentence`, `termPlaceholder`, `pieces` and `ConnectionTermCopy.label`. The composer orients ends through `ConnectEndpointBinding`, as it saves them, so no arm compares `"person"` or `"event"` literals.
+- Refusal copy is one table keyed by the refused pair, read by the composer's `resolvePair`.
+- Bridge cards decide their sentence Properties from the engine's connect rules the snapshot already holds; `CatalogConnectRule.productMatrix` is read only by `FakeStore` and tests.
 
 **Not this PR.** Any new bridge (S17-04). New copy.
 **Check.** The graph's bridge cards, edit sheets and the composer's connection rows read as on `main` for all four bridges.

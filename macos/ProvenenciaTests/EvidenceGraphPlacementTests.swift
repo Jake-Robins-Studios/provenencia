@@ -257,7 +257,8 @@ struct EvidenceGraphPlacementTests {
             kind: .participation,
             typeLabel: "Participation",
             gridX: x,
-            gridY: y
+            gridY: y,
+            rule: CatalogConnectRule.bridge(EvidenceBridgeKind.participation.rawValue, in: CatalogConnectRule.productMatrix)
         )
     }
 

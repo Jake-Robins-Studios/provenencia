@@ -1266,32 +1266,6 @@ struct CitationComposerModelTests {
             ),
         ])
         #expect(model.connections.rows[0].canCommitRole == false)
-        #expect(model.connections.rows[0].isLocation)
-    }
-
-    @Test func participationUsesRoleRelationshipUsesRelationship() {
-        #expect(
-            ConnectionRow(
-                id: UUID(), isPending: true, fromSubjectID: "", toSubjectID: "", fromLabel: "",
-                toLabel: "", bridgeTypeKey: "participation", sentence: "",
-                termProperty: CatalogProperty(
-                    id: rolePropertyID, key: "role", origin: "provenencia", label: "Role",
-                    description: "", valueType: "term"
-                ),
-                roleTermID: "", termTouched: false, isSaving: false
-            ).termFieldLabel == L10n.string(L10n.CitationComposer.connectionRole)
-        )
-        #expect(
-            ConnectionRow(
-                id: UUID(), isPending: true, fromSubjectID: "", toSubjectID: "", fromLabel: "",
-                toLabel: "", bridgeTypeKey: "relationship", sentence: "",
-                termProperty: CatalogProperty(
-                    id: relationshipTypePropertyID, key: "relationship_type", origin: "provenencia",
-                    label: "Type", description: "", valueType: "term"
-                ),
-                roleTermID: "", termTouched: false, isSaving: false
-            ).termFieldLabel == L10n.string(L10n.CitationComposer.connectionRelationship)
-        )
     }
 
     private func savedObservation(
@@ -2350,8 +2324,6 @@ struct CitationComposerModelTests {
         let ready = try #require(readyBridge(vocabulary, termID: "term-provenencia-parent"))
         let box = CitationBridgeSentence(
             ready: ready,
-            subjectA: vocabulary.subjectsByID["a"],
-            subjectB: vocabulary.subjectsByID["b"],
             terms: [],
             termID: .constant(""),
             canSwap: false,

@@ -111,7 +111,8 @@ struct EvidenceSubjectCardFooterTests {
                 subjectID: "b1", claimID: "cb1",
                 entity: CatalogCanonicalEntity(id: "eb1", ref: "REL-7KD45", subjectTypeID: "t", label: ""),
                 kind: "relationship"
-            )
+            ),
+            rule: CatalogConnectRule.bridge(EvidenceBridgeKind.relationship.rawValue, in: CatalogConnectRule.productMatrix)
         )
         let snapshot = EvidenceGraphSnapshot(graphId: "x", bridges: [bridge])
         let bridgeIDs = EvidenceBridgeCard.actionTargets(for: bridge, in: snapshot, canCite: true).map(\.id)

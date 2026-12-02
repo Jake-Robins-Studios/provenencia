@@ -2,6 +2,8 @@
 
 One short paragraph per landed PR, newest first.
 
+**S17-18 — Bridge kind descriptors** ([#1105](https://github.com/Jake-Robins-Studios/provenencia/pull/1105)). Each bridge kind's connect sentence, copy and Citation composer wording is one `BridgeKindDescriptor` behind one exhaustive switch, and an unknown bridge type reads generically. The composer orients a bridge's ends through `ConnectEndpointBinding`, as it saves them. A bridge card's term and sentence Properties come from its engine connect rule, read once in the snapshot, and refusal copy is one table keyed by the refused pair. Nothing reads differently.
+
 **S17-03 — Four kind colors** ([#1098](https://github.com/Jake-Robins-Studios/provenencia/pull/1098)). Person, event and place cards draw lapis, copper and verdigris, chosen with organization's plum as a set of four that stays apart under protanopia, deuteranopia and tritanopia, with ink that reads on each card. Organization's five colors are in the design system, unused until it has cards. Layouts, marks and copy do not change.
 
 **S17-17 — App kind descriptors** ([#1094](https://github.com/Jake-Robins-Studios/provenencia/pull/1094)). Each primary kind's copy and wiring in the Mac app is one `PrimaryKindDescriptor` behind one exhaustive switch, with its phrases in `L10n.PrimaryKindCopy`; the roughly twenty person, event and place switches read it. The membership carries the engine's page location, so `openHandle` no longer restates which section a kind opens. Promote's sections follow the palette order, and parity rows fail a Go test when a bridge type or a card's naming Property drifts. No visible change.

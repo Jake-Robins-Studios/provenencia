@@ -421,8 +421,6 @@ struct CitationComposerEditSheet: View {
             case .ready(let ready):
                 CitationBridgeSentence(
                     ready: ready,
-                    subjectA: model.vocabulary.subjectsByID[endA],
-                    subjectB: model.vocabulary.subjectsByID[endB],
                     terms: model.vocabulary.termsByPropertyID[ready.termProperty?.id ?? ""] ?? [],
                     termID: editBridgeTermBinding,
                     canSwap: false,

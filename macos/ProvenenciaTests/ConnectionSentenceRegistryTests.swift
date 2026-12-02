@@ -106,7 +106,7 @@ struct ConnectionSentenceRegistryTests {
         )
         #expect(ConnectionSentenceRegistry.phrase(kind: .relationship, term: "Spouse") == "Is the spouse of")
         #expect(ConnectionSentenceRegistry.phrase(kind: .participation, term: "Witness") == "Participated as witness")
-        #expect(ConnectionSentenceRegistry.reasonRole(kind: .relationship, term: "Spouse") == "spouse")
+        #expect(ConnectionSentenceRegistry.reasonRole(term: "Spouse") == "spouse")
     }
 
     @Test func lookupPrefersTheMostSpecificRow() {
@@ -192,16 +192,9 @@ struct ConnectionSentenceRegistryTests {
             let id = "\(row.kind)|\(row.term)|\(row.eventType ?? "-")"
             #expect(seen.insert(id).inserted, "duplicate row \(id)")
         }
-        var kinds = Set<EvidenceBridgeKind>()
-        for entry in ConnectionSentenceRegistry.entries {
-            #expect(kinds.insert(entry.kind).inserted)
-        }
-    }
-
-    @Test func everyKindHasAnEntry() {
+        var editTitles = Set<String>()
         for kind in EvidenceBridgeKind.allCases {
-            #expect(ConnectionSentenceRegistry.entries.filter { $0.kind == kind }.count == 1)
-            #expect(ConnectionSentenceRegistry.entry(kind).kind == kind)
+            #expect(editTitles.insert(kind.descriptor.copy.editTitle.key).inserted, "duplicate edit title \(kind)")
         }
     }
 

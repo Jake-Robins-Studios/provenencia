@@ -205,10 +205,6 @@ struct CitationComposerVocabulary: Equatable {
             .sorted { $0.label.localizedCaseInsensitiveCompare($1.label) == .orderedAscending }
     }
 
-    func connectRule(bridgeTypeKey: String) -> CatalogConnectRule? {
-        connectRules.first { $0.bridgeTypeKey == bridgeTypeKey && !$0.refuse }
-    }
-
     func property(id: String) -> CatalogProperty? {
         propertiesByID[id]
     }

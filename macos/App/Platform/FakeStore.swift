@@ -2800,10 +2800,7 @@ final class FakeStore: GenealogyStore, @unchecked Sendable {
             if drafts.contains(where: { !$0.subjectID.isEmpty }) {
                 throw CoreInvokeError.coded(status: 1, code: "connect.invalid", kind: .user, params: [])
             }
-            var expectedKeys = Set(rule.edges.map(\.propertyKey))
-            if rule.disambiguation != "none", !rule.disambiguation.isEmpty {
-                expectedKeys.insert(rule.disambiguation)
-            }
+            let expectedKeys = rule.sentencePropertyKeys
             let properties = propertiesByProject[projectDir] ?? []
             let draftKeys = Set(drafts.compactMap { draft in
                 properties.first { $0.id == draft.propertyID }?.key
