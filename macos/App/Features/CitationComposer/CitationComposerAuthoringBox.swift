@@ -705,60 +705,13 @@ struct CitationBridgeSentence: View {
     }
 
     private var termPlaceholder: LocalizedStringResource {
-        switch ready.rule.bridgeTypeKey {
-        case EvidenceBridgeKind.participation.rawValue:
-            L10n.CitationComposer.termPlaceholderRole
-        case EvidenceBridgeKind.placeRelationship.rawValue:
-            L10n.CitationComposer.termPlaceholderRelation
-        default:
-            L10n.CitationComposer.termPlaceholderRelationship
-        }
+        BridgeKindDescriptor.of(bridgeTypeKey: ready.rule.bridgeTypeKey).copy.composerTermPlaceholder
     }
 
     var pieces: [Piece] {
-        let nameA = subjectA?.label ?? ""
-        let nameB = subjectB?.label ?? ""
-        let typeA = subjectA?.typeKey ?? ""
-        switch ready.rule.bridgeTypeKey {
-        case EvidenceBridgeKind.relationship.rawValue:
-            return sentence([
-                .word(text: nameA, strong: true, slot: 0),
-                .word(text: L10n.string(L10n.CitationComposer.bridgeIsThe), strong: false, slot: 0),
-                .term,
-                .word(text: L10n.string(L10n.CitationComposer.bridgeOf), strong: false, slot: 0),
-                .word(text: nameB, strong: true, slot: 0),
-            ])
-        case EvidenceBridgeKind.placeRelationship.rawValue:
-            return sentence([
-                .word(text: nameA, strong: true, slot: 0),
-                .term,
-                .word(text: nameB, strong: true, slot: 0),
-            ])
-        case EvidenceBridgeKind.participation.rawValue:
-            let person = typeA == "person" ? nameA : nameB
-            let event = typeA == "event" ? nameA : nameB
-            return sentence([
-                .word(text: person, strong: true, slot: 0),
-                .word(text: L10n.string(L10n.CitationComposer.bridgeTookPartIn), strong: false, slot: 0),
-                .word(text: L10n.CitationComposer.bridgeTheEvent(event), strong: true, slot: 0),
-                .word(text: L10n.string(L10n.CitationComposer.bridgeAs), strong: false, slot: 0),
-                .term,
-            ])
-        case EvidenceBridgeKind.location.rawValue:
-            let event = typeA == "event" ? nameA : nameB
-            let place = typeA == "place" ? nameA : nameB
-            return sentence([
-                .word(text: L10n.string(L10n.CitationComposer.bridgeTheWord), strong: false, slot: 0),
-                .word(text: event, strong: true, slot: 0),
-                .word(text: L10n.string(L10n.CitationComposer.bridgeTookPlaceAtWords), strong: false, slot: 0),
-                .word(text: place, strong: true, slot: 0),
-            ])
-        default:
-            return sentence([
-                .word(text: nameA, strong: true, slot: 0),
-                .word(text: nameB, strong: true, slot: 0),
-            ])
-        }
+        guard let subjectA, let subjectB else { return [] }
+        let ends = BridgeEnds(from: subjectA, to: subjectB, rule: ready.rule)
+        return sentence(BridgeKindDescriptor.of(bridgeTypeKey: ready.rule.bridgeTypeKey).composer.pieces(ends))
     }
 
     /// Word slots follow the sentence so two words never share an identity.

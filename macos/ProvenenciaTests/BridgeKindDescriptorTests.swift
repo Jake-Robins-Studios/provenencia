@@ -33,4 +33,109 @@ struct BridgeKindDescriptorTests {
             #expect(keys(kind.descriptor.copy) == expected[kind]?.map { $0?.key }, "\(kind)")
         }
     }
+
+    private func subject(_ id: String, _ label: String, _ typeKey: String) -> CitationComposerModel.GraphSubjectOption {
+        CitationComposerModel.GraphSubjectOption(
+            id: id, label: label, ref: "REF-\(id)", typeID: "type-\(typeKey)", typeKey: typeKey, eventTypeKey: nil
+        )
+    }
+
+    private func vocabulary(_ subjects: [CitationComposerModel.GraphSubjectOption]) -> CitationComposerVocabulary {
+        var vocabulary = CitationComposerVocabulary.empty
+        vocabulary.graphSubjects = subjects
+        vocabulary.subjectsByID = Dictionary(uniqueKeysWithValues: subjects.map { ($0.id, $0) })
+        vocabulary.connectRules = CatalogConnectRule.productMatrix
+        return vocabulary
+    }
+
+    private func texts(_ pieces: [CitationBridgeSentence.Piece]) -> [String] {
+        pieces.map {
+            switch $0 {
+            case .word(let text, _, _): text
+            case .term: "<term>"
+            }
+        }
+    }
+
+    private func ready(_ pair: CitationPair) throws -> CitationReadyBridge {
+        guard case .ready(let ready) = pair else {
+            Issue.record("expected a ready bridge, got \(pair)")
+            throw CancellationError()
+        }
+        return ready
+    }
+
+    /// The composer words a bridge for the ends as the save orients them, whichever was picked first.
+    @Test func composerOrientsLikeTheSave() throws {
+        let event = subject("e1", "Birth", "event")
+        let place = subject("pl1", "Leeds", "place")
+        let person = subject("p1", "Ada", "person")
+        let other = subject("p2", "Bo", "person")
+        let vocabulary = vocabulary([event, place, person, other])
+        typealias Text = L10n.CitationComposer
+
+        // A location picked place first: the saved order is still event, place.
+        let locationRule = try #require(CatalogConnectRule.bridge("location", in: CatalogConnectRule.productMatrix))
+        let ends = BridgeEnds(from: place, to: event, rule: locationRule)
+        #expect(ends.a.id == event.id && ends.b.id == place.id)
+        #expect(texts(BridgeKindDescriptor.location.composer.pieces(ends)) == [
+            L10n.string(Text.bridgeTheWord), "Birth", L10n.string(Text.bridgeTookPlaceAtWords), "Leeds",
+        ])
+        let location = try ready(CitationComposerAuthoring.resolvePair(
+            endA: place.id, endB: event.id, termID: "", vocabulary: vocabulary
+        ))
+        #expect(location.endATitle == L10n.string(Text.placeEnd))
+        #expect(location.endBTitle == L10n.string(Text.eventEnd))
+        #expect(!location.canSwap)
+
+        // A participation picked event first.
+        let participation = try ready(CitationComposerAuthoring.resolvePair(
+            endA: event.id, endB: person.id, termID: "", vocabulary: vocabulary
+        ))
+        #expect(participation.endATitle == L10n.string(Text.eventEnd))
+        #expect(participation.endBTitle == L10n.string(Text.participantEnd))
+        #expect(!participation.canSwap)
+
+        // Two ends of one type are worded in pick order.
+        let relationship = try ready(CitationComposerAuthoring.resolvePair(
+            endA: other.id, endB: person.id, termID: "", vocabulary: vocabulary
+        ))
+        #expect(relationship.endATitle == L10n.string(Text.firstPerson))
+        #expect(relationship.endBTitle == L10n.string(Text.secondPerson))
+        #expect(relationship.canSwap)
+        let relationshipRule = try #require(CatalogConnectRule.bridge("relationship", in: CatalogConnectRule.productMatrix))
+        #expect(BridgeEnds(from: other, to: person, rule: relationshipRule).a.id == other.id)
+    }
+
+    /// A bridge type with no `EvidenceBridgeKind` reads as a plain pair, in pick order.
+    @Test func unknownBridgeReadsGeneric() throws {
+        typealias Text = L10n.CitationComposer
+        let descriptor = BridgeKindDescriptor.of(bridgeTypeKey: "plugin_link")
+        #expect(descriptor.copy.composerKind.key == Text.bridgeKindOther.key)
+        #expect(descriptor.copy.composerPairHint == nil)
+
+        let event = subject("e1", "A", "event")
+        let person = subject("p1", "B", "person")
+        // Even a rule that would orient person first leaves a plugin's ends in pick order.
+        let rule = CatalogConnectRule(
+            fromTypeKey: "event", toTypeKey: "person", bridgeTypeKey: "plugin_link",
+            edgePropertyKeys: ["person", "event"], disambiguation: "none", refuse: false,
+            edges: [
+                CatalogConnectEdge(propertyKey: "person", endpointTypeKey: "person"),
+                CatalogConnectEdge(propertyKey: "event", endpointTypeKey: "event"),
+            ]
+        )
+        let ends = BridgeEnds(from: event, to: person, rule: rule)
+        #expect(ends.a.id == event.id)
+        let context = BridgeTermContext(term: nil, property: nil, vocabulary: .empty)
+        let titles = descriptor.composer.endTitles(ends, context)
+        #expect(titles.a == L10n.string(Text.endA) && titles.b == L10n.string(Text.endB) && !titles.canSwap)
+        #expect(texts(descriptor.composer.pieces(ends)) == ["A", "B"])
+        #expect(descriptor.composer.readingSentence(ends, context) == nil)
+        #expect(ConnectionSentenceRegistry.sentence(kind: nil, endpointA: "A", endpointB: "B", term: nil) == "A, B")
+        #expect(ConnectEndpointBinding.pendingSentence(
+            rule: rule, fromID: event.id, fromTypeKey: "event", fromLabel: "A",
+            toID: person.id, toTypeKey: "person", toLabel: "B"
+        ) == "A, B")
+    }
 }

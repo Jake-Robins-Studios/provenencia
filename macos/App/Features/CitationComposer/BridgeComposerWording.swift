@@ -80,3 +80,142 @@ struct BridgeComposerWording: Sendable {
         readingSentence: { _, _ in nil }
     )
 }
+
+extension BridgeComposerWording {
+    private typealias Text = L10n.CitationComposer
+
+    static let relationship = BridgeComposerWording(
+        endTitles: { _, context in
+            if let term = context.term {
+                let name = context.relationshipName(term)
+                let inverseName = context.inverseTerm().map(context.relationshipName)
+                return (name, inverseName ?? name, true)
+            }
+            return (L10n.string(Text.firstPerson), L10n.string(Text.secondPerson), true)
+        },
+        pieces: { ends in
+            [
+                .word(text: ends.a.label, strong: true, slot: 0),
+                .word(text: L10n.string(Text.bridgeIsThe), strong: false, slot: 0),
+                .term,
+                .word(text: L10n.string(Text.bridgeOf), strong: false, slot: 0),
+                .word(text: ends.b.label, strong: true, slot: 0),
+            ]
+        },
+        listedLine: { ends, context, viewingA in
+            let spoken = viewingA ? context.term : context.inverseTerm() ?? context.term
+            let label = spoken.map { Text.termOf(context.relationshipName($0)) }
+                ?? L10n.string(Text.bridgeKindRelationship)
+            return (label, (viewingA ? ends.b : ends.a).label)
+        },
+        readingSentence: { ends, context in
+            guard let term = context.term else { return nil }
+            return ConnectionSentenceRegistry.sentence(
+                kind: .relationship,
+                endpointA: ends.a.label,
+                endpointB: ends.b.label,
+                term: context.relationshipName(term),
+                termKey: term.productKey
+            )
+        }
+    )
+
+    static let participation = BridgeComposerWording(
+        endTitles: { _, _ in
+            (L10n.string(Text.participantEnd), L10n.string(Text.eventEnd), false)
+        },
+        pieces: { ends in
+            [
+                .word(text: ends.a.label, strong: true, slot: 0),
+                .word(text: L10n.string(Text.bridgeTookPartIn), strong: false, slot: 0),
+                .word(text: Text.bridgeTheEvent(ends.b.label), strong: true, slot: 0),
+                .word(text: L10n.string(Text.bridgeAs), strong: false, slot: 0),
+                .term,
+            ]
+        },
+        listedLine: { ends, context, viewingA in
+            let roleName = context.term.map {
+                PropertyTermDisplay.name(term: $0, propertyKey: SeededPropertyKey.role)
+            }
+            if viewingA {
+                let label = roleName.map { Text.roleIn($0) } ?? L10n.string(Text.takesPart)
+                return (label, ends.b.label)
+            }
+            return (roleName ?? L10n.string(Text.takesPart), ends.a.label)
+        },
+        readingSentence: { ends, context in
+            guard let term = context.term else { return nil }
+            return ConnectionSentenceRegistry.sentence(
+                kind: .participation,
+                endpointA: ends.a.label,
+                endpointB: ends.b.label,
+                term: PropertyTermDisplay.name(term: term, propertyKey: SeededPropertyKey.role),
+                termKey: term.productKey,
+                eventType: ends.b.eventTypeKey
+            )
+        }
+    )
+
+    static let location = BridgeComposerWording(
+        endTitles: { _, _ in
+            (L10n.string(Text.eventEnd), L10n.string(Text.placeEnd), false)
+        },
+        pieces: { ends in
+            [
+                .word(text: L10n.string(Text.bridgeTheWord), strong: false, slot: 0),
+                .word(text: ends.a.label, strong: true, slot: 0),
+                .word(text: L10n.string(Text.bridgeTookPlaceAtWords), strong: false, slot: 0),
+                .word(text: ends.b.label, strong: true, slot: 0),
+            ]
+        },
+        listedLine: { ends, _, viewingA in
+            viewingA
+                ? (L10n.string(Text.atWord), ends.b.label)
+                : (L10n.string(Text.siteOfWord), ends.a.label)
+        },
+        readingSentence: { ends, _ in
+            ConnectionSentenceRegistry.sentence(
+                kind: .location, endpointA: ends.a.label, endpointB: ends.b.label, term: nil
+            )
+        }
+    )
+
+    static let placeRelationship = BridgeComposerWording(
+        endTitles: { _, context in
+            if let wording = CitationComposerAuthoring.termWording(context.term, property: context.property) {
+                return (L10n.string(wording.fromEnd), L10n.string(wording.toEnd), true)
+            }
+            if let term = context.term { return (term.label, term.label, true) }
+            return (L10n.string(Text.firstPlace), L10n.string(Text.secondPlace), true)
+        },
+        pieces: { ends in
+            [
+                .word(text: ends.a.label, strong: true, slot: 0),
+                .term,
+                .word(text: ends.b.label, strong: true, slot: 0),
+            ]
+        },
+        listedLine: { ends, context, viewingA in
+            let other = (viewingA ? ends.b : ends.a).label
+            if !viewingA, let wording = CitationComposerAuthoring.termWording(context.term, property: context.property) {
+                return (L10n.string(wording.farEnd), other)
+            }
+            let label = context.term.map {
+                PropertyTermDisplay.name(term: $0, propertyKey: SeededPropertyKey.placeRelationshipType)
+            } ?? L10n.string(Text.bridgeKindPlace)
+            return (label, other)
+        },
+        readingSentence: { ends, context in
+            guard let term = context.term, let key = term.productKey,
+                  ConnectionSentenceRegistry.lookup(kind: .placeRelationship, term: key, eventType: nil) != nil
+            else { return nil }
+            return ConnectionSentenceRegistry.sentence(
+                kind: .placeRelationship,
+                endpointA: ends.a.label,
+                endpointB: ends.b.label,
+                term: PropertyTermDisplay.name(term: term, propertyKey: SeededPropertyKey.placeRelationshipType),
+                termKey: key
+            )
+        }
+    )
+}

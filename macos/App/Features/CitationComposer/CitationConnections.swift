@@ -1,21 +1,6 @@
 import Foundation
 import Observation
 
-enum ConnectionTermCopy {
-    static func label(disambiguationKey: String) -> String {
-        switch disambiguationKey {
-        case SeededPropertyKey.relationshipType:
-            return L10n.string(L10n.CitationComposer.connectionRelationship)
-        case SeededPropertyKey.role:
-            return L10n.string(L10n.CitationComposer.connectionRole)
-        case SeededPropertyKey.placeRelationshipType:
-            return L10n.string(L10n.CitationComposer.connectionPlaceRelationship)
-        default:
-            return L10n.string(L10n.CitationComposer.connectionNoRole)
-        }
-    }
-}
-
 struct ConnectionRow: Identifiable, Equatable {
     var id: UUID
     var isPending: Bool
@@ -36,8 +21,6 @@ struct ConnectionRow: Identifiable, Equatable {
     var isSaving: Bool
     var error: String? = nil
 
-    var isLocation: Bool { termProperty == nil }
-
     var isTouched: Bool {
         if termProperty == nil { return false }
         if isPending { return termTouched }
@@ -52,38 +35,6 @@ struct ConnectionRow: Identifiable, Equatable {
 
     var canCommitRole: Bool {
         !isPending && termProperty != nil && !isSaving && isTouched && !roleTermID.isEmpty
-    }
-
-    var termFieldLabel: String {
-        ConnectionTermCopy.label(disambiguationKey: termProperty?.key ?? "")
-    }
-
-    var accessibilityLabel: String {
-        if isLocation {
-            return L10n.CitationComposer.connectionAccessibilityLocation(status: statusSpoken)
-        }
-        let term = roleTermID.isEmpty
-            ? L10n.string(L10n.CitationComposer.connectionTermNotChosen)
-            : termFieldLabel
-        return L10n.CitationComposer.connectionAccessibility(
-            sentence: sentence,
-            termLabel: termFieldLabel,
-            term: term,
-            status: statusSpoken
-        )
-    }
-
-    private var statusSpoken: String {
-        if isPending {
-            return L10n.string(L10n.CitationComposer.rowStateNew)
-        }
-        if isTouched {
-            return L10n.string(L10n.CitationComposer.rowStateEdited)
-        }
-        if let bridgeRef, !bridgeRef.isEmpty {
-            return L10n.CitationComposer.connectionSavedStatus(ref: bridgeRef)
-        }
-        return L10n.string(L10n.CitationComposer.rowStateSaved)
     }
 }
 

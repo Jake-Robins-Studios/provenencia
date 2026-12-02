@@ -24,7 +24,7 @@ struct BridgeKindDescriptor: Sendable {
                 return Text.bridgeSummaryRelationshipTypeOnly(type: term)
             }
         ),
-        composer: .generic
+        composer: .relationship
     )
 
     static let participation = BridgeKindDescriptor(
@@ -39,7 +39,7 @@ struct BridgeKindDescriptor: Sendable {
                 return Text.bridgeSummaryParticipationRoleOnly(role: term)
             }
         ),
-        composer: .generic
+        composer: .participation
     )
 
     static let location = BridgeKindDescriptor(
@@ -48,7 +48,7 @@ struct BridgeKindDescriptor: Sendable {
             sentence: { Text.bridgeSummaryLocation(event: $0.a, place: $0.b) },
             phrase: { _ in L10n.string(Text.bridgeSummaryLocationBare) }
         ),
-        composer: .generic
+        composer: .location
     )
 
     static let placeRelationship = BridgeKindDescriptor(
@@ -63,7 +63,7 @@ struct BridgeKindDescriptor: Sendable {
                 return Text.bridgeSummaryPlaceRelationshipTypeOnly(type: term)
             }
         ),
-        composer: .generic
+        composer: .placeRelationship
     )
 
     /// A bridge type with no `EvidenceBridgeKind` (a plugin's): the two names, in pick order.

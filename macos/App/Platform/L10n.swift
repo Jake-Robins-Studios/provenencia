@@ -3841,18 +3841,6 @@ enum L10n {
             comment: "Footer button that returns to the Evidence graph through the leave guard"
         )
 
-        static let rowStateNew = LocalizedStringResource(
-            "citationComposer.rowStateNew",
-            defaultValue: "New",
-            comment: "Badge on a draft Observation or pending connection row"
-        )
-
-        static let rowStateEdited = LocalizedStringResource(
-            "citationComposer.rowStateEdited",
-            defaultValue: "Edited",
-            comment: "Badge on an Observation or connection role that differs from its baseline"
-        )
-
         static let depictionDraw = LocalizedStringResource(
             "citationComposer.depictionDraw",
             defaultValue: "Draw on the file",
@@ -4035,36 +4023,6 @@ enum L10n {
             comment: "Badge when a row-level Save failed; also the title of a save-error Callout"
         )
 
-        static let rowStateSaved = LocalizedStringResource(
-            "citationComposer.rowStateSaved",
-            defaultValue: "Saved",
-            comment: "Spoken status for a saved connection without a ref yet"
-        )
-
-        static let connectionRelationship = LocalizedStringResource(
-            "citationComposer.connectionRelationship",
-            defaultValue: "Relationship",
-            comment: "Term picker label on a relationship connection row"
-        )
-
-        static let connectionRole = LocalizedStringResource(
-            "citationComposer.connectionRole",
-            defaultValue: "Role",
-            comment: "Term picker label on a participation connection row"
-        )
-
-        static let connectionPlaceRelationship = LocalizedStringResource(
-            "citationComposer.connectionPlaceRelationship",
-            defaultValue: "Type",
-            comment: "Term picker label on a place_relationship connection row (part of / succeeded by)"
-        )
-
-        static let connectionNoRole = LocalizedStringResource(
-            "citationComposer.connectionNoRole",
-            defaultValue: "No role or type",
-            comment: "Muted slot on a location connection that has no term"
-        )
-
         static let connectionTermNotChosen = LocalizedStringResource(
             "citationComposer.connectionTermNotChosen",
             defaultValue: "not chosen",
@@ -4154,35 +4112,6 @@ enum L10n {
                 defaultValue: "Unsaved: %@",
                 comment: "Footer and leave-guard body; argument is the joined unsaved parts"
             ), joined)
-        }
-
-        static func connectionAccessibility(
-            sentence: String,
-            termLabel: String,
-            term: String,
-            status: String
-        ) -> String {
-            return L10n.format(LocalizedStringResource(
-                "citationComposer.connectionAccessibility",
-                defaultValue: "Connection, %1$@. %2$@ %3$@. %4$@",
-                comment: "VoiceOver for a relationship or participation connection"
-            ), sentence, termLabel, term, status)
-        }
-
-        static func connectionAccessibilityLocation(status: String) -> String {
-            return L10n.format(LocalizedStringResource(
-                "citationComposer.connectionAccessibilityLocation",
-                defaultValue: "Connection, Location. %@",
-                comment: "VoiceOver for a location connection; argument is New/Edited/Saved ref"
-            ), status)
-        }
-
-        static func connectionSavedStatus(ref: String) -> String {
-            return L10n.format(LocalizedStringResource(
-                "citationComposer.connectionSavedStatus",
-                defaultValue: "Saved, %@",
-                comment: "VoiceOver status for a saved connection; argument is the bridge ref"
-            ), ref)
         }
 
         static let cancel = LocalizedStringResource(
