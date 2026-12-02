@@ -60,3 +60,11 @@ A Property rename leaves a visited Evidence graph canvas and its citations by Ar
 ## A deleted graph's citation lists stay cached
 
 `.citationsByArtifact` keys carry a graph id and an Artifact id, so they have no `ownId` and declare no `deletedWith`: a deleted graph's hidden citation lists stay until the window closes. S18-10 evicts the graph's one-id keys only. Evicting these needs `deletedWith` to name which id of a two-id key is the entity's. (S18-10 plan)
+
+## The composer reads the placed snapshot
+
+S18-10 keeps `EvidenceGraphRows.positions` as the cells read with the content, a fallback beside the `.evidenceGraphPositions` key, because the frozen composer awaits only the rows key (`CitationComposerContext.waitForGraph`, `CitationComposerModel.warmCatalogHandles`). Its `vocabulary` names `.evidenceGraphSnapshot` but reads the placed snapshot through `graphSnapshot`, which differs only in cells it does not read. In the composer redesign: the composer awaits the positions key, its vocabulary builds from `evidenceGraphContent(graphID:)`, and the rows stop reading positions. (S18-10 plan)
+
+## A deleted graph's camera stays
+
+`WorkspaceSession.graphCameras` is keyed by graph id and dropped only at quit, so a deleted graph's pan and zoom stay for the window. It is view state of a few bytes per graph. (S18-10 review)
