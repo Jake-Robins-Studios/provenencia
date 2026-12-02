@@ -77,7 +77,16 @@ Orchestrator read the remaining minors: MNT-3 Resolved (`CitationReadyBridge` ca
 Merged `origin/main` (`371a569d4`, docs only) → head `c19bac3d4`. Gate PASS.
 
 ## Result
-Gate PASS · open: none · follow-ups: none · to user: MNT-1/CON-4 (drop `reasonRole`'s unused `kind:`; D-3 names it)
+Gate PASS · open: none · follow-ups: none · to user: MNT-1/CON-4 answered (user, 2026-12-02: drop it)
+
+## User round 1 — quick fix
+Batch: MNT-1/CON-4, the To user item (user, 2026-12-02: "Yes, drop it"). Path: quick fix (orchestrator).
+
+| ID | Note | Decision |
+| --- | --- | --- |
+| MNT-1, CON-4 | Drop `reasonRole`'s unused `kind:` | Fixed in `98dbbce09`; plan Landed note records the D-3 difference |
+
+Gate PASS at `98dbbce09`.
 
 ## Cost
 Plan: 3,399 words (check-plan-docs info line).
@@ -92,4 +101,5 @@ Plan: 3,399 words (check-plan-docs info line).
 | 1 | implementer (fix) | sonnet | 114k |
 | 2 | CON | opus | 45k |
 | 2 | MNT | opus | 37k |
+| U1 | orchestrator (quick fix) | — | — |
 | | **Total** | | **828k** |
