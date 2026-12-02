@@ -1,7 +1,7 @@
 # Ship log — S17-17 App kind descriptors
 
 **Plan:** [`S17-17-app-kind-descriptors.md`](S17-17-app-kind-descriptors.md) · **Branch:** `s17-17-app-kind-descriptors` · **PR:** #1094
-**State:** stopped — CI budget test red, not caused by this PR; with the user
+**State:** ready
 
 ## Round 0 — implement
 Head `035fc68ea`. Gate PASS (orchestrator run). Report deviations: version bumped 0.63.10 → 0.63.11 (main had moved past the plan's 0.63.7); `project.pbxproj` change sits in the descriptor commit, not the version commit; STEP-6 guidance edited at different line numbers than planned (same text); Landed note, `completed.md`, map row written as `Landed #1094`. STEP-5 mutations run red, overall FAIL only read.
@@ -42,7 +42,7 @@ Round 2: not run. No Fix-now blocker or major in round 1; orchestrator read the 
 Merged `origin/main` (`f62461526`, docs only) at `38a7470e1`; conflict in the spike-17 map rows for S17-17 and S17-03, kept this PR's `Landed #1094` and main's S17-03 plan link and `Planned`.
 
 ## Result
-Gate PASS at `38a7470e1` (merged with main) · CI red: `test` — `TestLargeSourceBudgets/births_at_one_place_warm` 3.51s over its 3s budget on the runner (run 46908149240); local 0.77s; package untouched by this PR (only `core/version.go` under `core/`) · open: none · follow-ups: none · to user: the CI budget failure
+Gate PASS at `38a7470e1` (merged with main) · CI red: `test` — `TestLargeSourceBudgets/births_at_one_place_warm` 3.51s over its 3s budget on the runner (run 46908149240); local 0.77s; package untouched by this PR (only `core/version.go` under `core/`) · open: none · follow-ups: none · re-run on `343403ff9` (run 46909045268): `test` pass in 2m1s · to user: —
 
 ## Cost
 Plan: 3,940 words (check-plan-docs info line).
