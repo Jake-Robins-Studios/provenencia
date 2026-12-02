@@ -70,9 +70,10 @@ struct PlaceRegistryTests {
         #expect(graphPlace?.presentation == .sourceGraph)
         #expect(graphPlace?.queryKeys == [
             .evidenceGraph(project: project, graphId: "g-1"),
+            .evidenceGraphPositions(project: project, graphId: "g-1"),
             .propertiesWorkspace(project: project),
-            .sourcesList(project: project),
             .connectRules(project: project),
+            .sourcesList(project: project),
             .sourceWorkspace(project: project, sourceId: "src-1"),
             .citationCounts(project: project, graphId: "g-1"),
             .evidenceGraphsList(project: project),
@@ -154,9 +155,10 @@ struct PlaceRegistryTests {
                 .sourceGraph,
                 [
                     .evidenceGraph(project: project, graphId: "g-1"),
+                    .evidenceGraphPositions(project: project, graphId: "g-1"),
                     .propertiesWorkspace(project: project),
-                    .sourcesList(project: project),
                     .connectRules(project: project),
+                    .sourcesList(project: project),
                     .sourceWorkspace(project: project, sourceId: "s1"),
                     .citationCounts(project: project, graphId: "g-1"),
                     .evidenceGraphsList(project: project),
@@ -173,9 +175,10 @@ struct PlaceRegistryTests {
                 .sourceCitationComposer,
                 [
                     .evidenceGraph(project: project, graphId: "g-1"),
+                    .evidenceGraphPositions(project: project, graphId: "g-1"),
                     .propertiesWorkspace(project: project),
-                    .sourcesList(project: project),
                     .connectRules(project: project),
+                    .sourcesList(project: project),
                     .sourceWorkspace(project: project, sourceId: "s1"),
                     .sourceTypesList(project: project),
                     .citationCounts(project: project, graphId: "g-1"),

@@ -163,7 +163,7 @@ final class PromoteModel {
             )
             // Rows are built from the graph's Subjects. Without them every row
             // would drop and the page would read as empty: say so instead.
-            guard let snapshot = await session.evidenceGraphSnapshot(graphID: entry.graphID) else {
+            guard let snapshot = await session.evidenceGraphContent(graphID: entry.graphID) else {
                 loadError = L10n.string(L10n.Promote.graphUnavailable)
                 loadAttempt += 1
                 return
@@ -275,7 +275,7 @@ final class PromoteModel {
                         onlySubjectID: input.onlySubjectID
                     )
                     if pendingProposal != nil { continue }
-                    let snapshot = await session.evidenceGraphSnapshot(graphID: entry.graphID)
+                    let snapshot = await session.evidenceGraphContent(graphID: entry.graphID)
                     if pendingProposal != nil { continue }
                     if let snapshot {
                         syncNameOrders()

@@ -396,9 +396,8 @@ struct EvidenceGraphModelTests {
             deltaY: 0
         )
         #expect(result == nil)
-        let handle: QueryHandle<EvidenceGraphRows>? = model.session.queryHandle(key)
-        #expect(handle?.value?.positions.first?.gridX == 1)
-        #expect(handle?.value?.positions.first?.gridY == 2)
+        #expect(model.displaySnapshot.subjects.first?.gridX == 1)
+        #expect(model.displaySnapshot.subjects.first?.gridY == 2)
         #expect(model.session.toasts.cards.first?.tone == .danger)
         #expect(model.session.toasts.cards.first?.title == L10n.string(L10n.EvidenceGraph.positionPersistFailedTitle))
     }
@@ -490,8 +489,7 @@ struct EvidenceGraphModelTests {
             subjectID: "s1", fromGridX: limit, fromGridY: 2, deltaX: 1, deltaY: 0
         )
         #expect(result?.gridX == limit)
-        let handle: QueryHandle<EvidenceGraphRows>? = model.session.queryHandle(key)
-        #expect(handle?.value?.positions.first?.gridX == limit)
+        #expect(model.displaySnapshot.subjects.first?.gridX == limit)
         #expect(store.subjectPositionsBySubject["s1"]?.gridX == limit)
         #expect(model.session.toasts.cards.isEmpty)
 
@@ -500,27 +498,137 @@ struct EvidenceGraphModelTests {
                 subjectID: "s1", fromX: Int64.max, fromY: Int64.min, deltaX: 1, deltaY: -1
             ),
         ])
-        #expect(handle?.value?.positions.first?.gridX == limit)
-        #expect(handle?.value?.positions.first?.gridY == -limit)
+        #expect(model.displaySnapshot.subjects.first?.gridX == limit)
+        #expect(model.displaySnapshot.subjects.first?.gridY == -limit)
     }
 
-    @Test func updatingPositionPatchesSnapshot() {
+    /// T-3 (AC-1.1, AC-1.2): a drop rebuilds the placed snapshot, never the content or the card text.
+    @Test func aDropRebuildsNoCardText() async throws {
+        let store = makeStore()
+        func person(_ id: String) -> CatalogSubject {
+            CatalogSubject(
+                id: id, ref: "CPR-\(id)", sourceID: sourceID, subjectTypeID: personTypeID,
+                label: id, description: ""
+            )
+        }
+        let subjects = [person("s1"), person("s2")]
+        let positions = [
+            CatalogSubjectPosition(subjectID: "s1", gridX: 0, gridY: 0),
+            CatalogSubjectPosition(subjectID: "s2", gridX: 6, gridY: 0),
+        ]
+        store.subjectsByGraph[graphID] = subjects
+        for position in positions { store.subjectPositionsBySubject[position.subjectID] = position }
+        let model = makeModel(store: store)
+        await model.prepare()
+        let session = model.session
+        let text = DerivedValueID.evidenceGraphText(graphID: graphID)
+        let content = DerivedValueID.evidenceGraphContent(graphID: graphID)
+        let placed = DerivedValueID.placedEvidenceGraphSnapshot(graphID: graphID)
+
+        _ = model.displayText
+        _ = model.displaySnapshot
+        _ = model.commitDrag(subjectID: "s1", originGridX: 0, originGridY: 0, delta: CGSize(width: 120, height: 40))
+        _ = model.displayText
+        await model.lastPositionWrite?.value
+        _ = model.displayText
+        let moved = try #require(model.displaySnapshot.subjects.first { $0.id == "s1" })
+        #expect(moved.gridX == 3 && moved.gridY == 1)
+        #expect(session.derivedBuildCount(text) == 1)
+        #expect(session.derivedBuildCount(content) == 1)
+        #expect(session.derivedBuildCount(placed) == 2)
+
+        model.replacePrimarySelection(["s1", "s2"])
+        _ = model.beginGroupDrag(anchor: "s1")
+        store.recordedCalls = []
+        _ = model.commitGroupDrag(anchor: "s1", delta: CGSize(width: 40, height: 0))
+        await model.lastPositionWrite?.value
+        _ = model.displayText
+        #expect(store.recordedCalls.filter { $0.hasPrefix("setSubjectPosition") }.count == 2)
+        #expect(session.derivedBuildCount(text) == 1)
+        #expect(session.derivedBuildCount(content) == 1)
+    }
+
+    /// F-1: a confirming patch that changes nothing still restarts the read in flight, so a read
+    /// that started before the write cannot land last and snap the dropped card back.
+    @Test func aDropDuringAPositionsReloadKeepsTheMovedCell() async throws {
+        let store = makeStore()
         let subject = CatalogSubject(
-            id: "s1",
-            ref: "CPR-1",
-            sourceID: sourceID,
-            subjectTypeID: personTypeID,
-            label: "A",
-            description: ""
+            id: "s1", ref: "CPR-1", sourceID: sourceID, subjectTypeID: personTypeID,
+            label: "A", description: ""
         )
-        let rows = EvidenceGraphRows(
-            graphId: graphID,
-            subjects: [subject],
-            positions: [CatalogSubjectPosition(subjectID: "s1", gridX: 1, gridY: 1)]
+        store.subjectsByGraph[graphID] = [subject]
+        store.subjectPositionsBySubject["s1"] = CatalogSubjectPosition(subjectID: "s1", gridX: 0, gridY: 0)
+        let model = makeModel(store: store)
+        await model.prepare()
+        let session = model.session
+        store.listSubjectPositionsHold.isOn = true
+        let _: QueryHandle<[String: CatalogGridCell]> = session.reread(
+            CatalogQueryKey.evidenceGraphPositions(project: session.projectKey, graphId: graphID)
         )
-        let next = rows.updatingPosition(subjectID: "s1", gridX: 4, gridY: 5)
-        #expect(next.positions[0].gridX == 4)
-        #expect(next.positions[0].gridY == 5)
+        await store.listSubjectPositionsHold.untilSuspended(1)
+        _ = model.commitDrag(
+            subjectID: "s1", originGridX: 0, originGridY: 0, delta: CGSize(width: 120, height: 40)
+        )
+        // The restarted read takes the old cell and is held.
+        await store.listSubjectPositionsHold.untilSuspended(2)
+        store.listSubjectPositionsHold.isOn = false
+        await model.lastPositionWrite?.value
+        store.listSubjectPositionsHold.release()
+        store.listSubjectPositionsHold.release()
+        await session.settleWrites()
+        let moved = try #require(model.displaySnapshot.subjects.first { $0.id == "s1" })
+        #expect(moved.gridX == 3 && moved.gridY == 1)
+    }
+
+    /// F-6: any patch with a read in flight restarts it, whether or not the patch changed anything.
+    @Test func aPatchThatChangesNothingRestartsTheReadInFlight() async throws {
+        let store = makeStore()
+        let subject = CatalogSubject(
+            id: "s1", ref: "CPR-1", sourceID: sourceID, subjectTypeID: personTypeID,
+            label: "A", description: ""
+        )
+        store.subjectsByGraph[graphID] = [subject]
+        store.subjectPositionsBySubject["s1"] = CatalogSubjectPosition(subjectID: "s1", gridX: 0, gridY: 0)
+        let model = makeModel(store: store)
+        await model.prepare()
+        let session = model.session
+        let key = CatalogQueryKey.evidenceGraphPositions(project: session.projectKey, graphId: graphID)
+        store.listSubjectPositionsHold.isOn = true
+        let handle: QueryHandle<[String: CatalogGridCell]> = session.reread(key)
+        await store.listSubjectPositionsHold.untilSuspended(1)
+        store.subjectPositionsBySubject["s1"] = CatalogSubjectPosition(subjectID: "s1", gridX: 5, gridY: 5)
+        store.listSubjectPositionsHold.isOn = false
+        let result = session.patchCached(key, as: [String: CatalogGridCell].self) { _ in false }
+        #expect(result == .unchanged)
+        store.listSubjectPositionsHold.release()
+        #expect(await waitUntil { !handle.isFetching })
+        #expect(handle.value?["s1"] == CatalogGridCell(gridX: 5, gridY: 5))
+    }
+
+    /// T-5 (AC-1.4, D-5): a drag commits nothing until the graph's positions have loaded.
+    @Test func aMoveWaitsForTheLiveCells() {
+        let store = makeStore()
+        let subject = CatalogSubject(
+            id: "s1", ref: "CPR-1", sourceID: sourceID, subjectTypeID: personTypeID,
+            label: "A", description: ""
+        )
+        let model = makeModel(store: store)
+        seedFields(model.session, store: store)
+        model.session.setQueryValue(
+            CatalogQueryKey.evidenceGraph(project: model.session.projectKey, graphId: graphID),
+            value: graphRows(
+                graphId: graphID,
+                subjects: [subject],
+                positions: [CatalogSubjectPosition(subjectID: "s1", gridX: 0, gridY: 0)]
+            )
+        )
+        let result = model.commitDrag(
+            subjectID: "s1", originGridX: 0, originGridY: 0, delta: CGSize(width: 120, height: 40)
+        )
+        #expect(result == nil)
+        #expect(model.lastPositionWrite == nil)
+        #expect(store.recordedCalls.filter { $0.hasPrefix("setSubjectPosition") }.isEmpty)
+        #expect(model.displaySnapshot.subjects.first?.gridX == 0)
     }
 
     /// T-17 (AC-2.7): a Subject created on the canvas reports its graph, and
@@ -885,9 +993,8 @@ struct EvidenceGraphModelTests {
         await olderWrite?.value
         store.setSubjectPositionHold.release()
         await newerWrite?.value
-        let handle: QueryHandle<EvidenceGraphRows>? = model.session.queryHandle(key)
-        #expect(handle?.value?.positions.first?.gridX == 9)
-        #expect(handle?.value?.positions.first?.gridY == 2)
+        #expect(model.displaySnapshot.subjects.first?.gridX == 9)
+        #expect(model.displaySnapshot.subjects.first?.gridY == 2)
         #expect(store.subjectPositionsBySubject["s1"]?.gridX == 9)
     }
 
@@ -942,9 +1049,8 @@ struct EvidenceGraphModelTests {
         await olderWrite?.value
         store.setSubjectPositionHold.release()
         await newerWrite?.value
-        let handle: QueryHandle<EvidenceGraphRows>? = model.session.queryHandle(key)
-        #expect(handle?.value?.positions.first?.gridX == 5)
-        #expect(handle?.value?.positions.first?.gridY == 2)
+        #expect(model.displaySnapshot.subjects.first?.gridX == 5)
+        #expect(model.displaySnapshot.subjects.first?.gridY == 2)
         #expect(store.subjectPositionsBySubject["s1"]?.gridX == 5)
     }
 
@@ -1011,6 +1117,24 @@ struct EvidenceGraphModelTests {
         let settled = await waitUntil { handle?.isSettled == true }
         #expect(settled)
         #expect(model.graphReadError == nil)
+    }
+
+    /// F-2: a failed positions read shows the callout and Try again rereads it.
+    @Test func aFailedPositionsReadShowsTheCallout() async {
+        let store = makeStore()
+        store.listSubjectPositionsError = TestFailure()
+        let model = makeModel(store: store)
+        await model.prepare()
+        let key = CatalogQueryKey.evidenceGraphPositions(project: model.session.projectKey, graphId: graphID)
+        let handle: QueryHandle<[String: CatalogGridCell]>? = model.session.queryHandle(key)
+        #expect(model.graphReadError != nil)
+        #expect(handle?.hasValue == false)
+
+        store.listSubjectPositionsError = nil
+        model.readGraphAgain()
+        #expect(await waitUntil { handle?.isSettled == true })
+        #expect(model.graphReadError == nil)
+        #expect(handle?.hasValue == true)
     }
 
     @Test func readAgainShowsItIsReading() async {
@@ -1748,6 +1872,10 @@ struct EvidenceGraphModelTests {
                 subjects: [person],
                 positions: [CatalogSubjectPosition(subjectID: "p1", gridX: 2, gridY: 3)]
             )
+        )
+        model.session.setQueryValue(
+            CatalogQueryKey.evidenceGraphPositions(project: model.session.projectKey, graphId: graphID),
+            value: ["p1": CatalogGridCell(gridX: 2, gridY: 3)]
         )
         model.selectSubject(id: "p1")
         let effect = model.handleKey(.arrow(dx: 1, dy: 0), hasFocus: false)
@@ -2523,6 +2651,10 @@ struct EvidenceGraphModelTests {
                 subjects: subjects,
                 positions: positions
             )
+        )
+        model.session.setQueryValue(
+            CatalogQueryKey.evidenceGraphPositions(project: model.session.projectKey, graphId: graphID),
+            value: positions.cellsBySubject
         )
         return (store, model)
     }

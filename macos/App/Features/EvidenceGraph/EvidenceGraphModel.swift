@@ -122,26 +122,34 @@ final class EvidenceGraphModel {
         errorMessage(session.queryHandle(connectRulesKey) as QueryHandle<[CatalogConnectRule]>?)
     }
 
-    /// The graph rows' load error, shown whether or not a stale value is kept, and held through
-    /// a retry after a first-load failure so the callout stays mounted.
+    private var graphRowsHandle: QueryHandle<EvidenceGraphRows>? { session.queryHandle(graphKey) }
+
+    private var graphPositionsHandle: QueryHandle<[String: CatalogGridCell]>? { session.queryHandle(positionsKey) }
+
+    /// The graph's load error, rows first, then the cards' cells: shown whether or not a stale
+    /// value is kept, and held through a retry after a first-load failure so the callout stays mounted.
     var graphReadError: String? {
-        guard let handle: QueryHandle<EvidenceGraphRows> = session.queryHandle(graphKey) else { return nil }
-        return handle.reading.noticeError.map(L10n.Errors.message(for:))
+        let error = graphRowsHandle?.reading.noticeError ?? graphPositionsHandle?.reading.noticeError
+        return error.map(L10n.Errors.message(for:))
     }
 
-    /// True while a read of the graph rows is running: a first load or a refetch beside a stale value.
+    /// True while a read of the graph rows or the cards' cells is running: a first load or a
+    /// refetch beside a stale value.
     var isRereadingGraph: Bool {
-        (session.queryHandle(graphKey) as QueryHandle<EvidenceGraphRows>?)?.isReading ?? false
+        (graphRowsHandle?.isReading ?? false) || (graphPositionsHandle?.isReading ?? false)
     }
 
     /// Bumps for each failed graph read, so the read-error callout speaks again.
     var graphReadFailureRevision: Int {
-        (session.queryHandle(graphKey) as QueryHandle<EvidenceGraphRows>?)?.failureRevision ?? 0
+        (graphRowsHandle?.failureRevision ?? 0) + (graphPositionsHandle?.failureRevision ?? 0)
     }
 
-    /// Reads the graph rows again after a failed read.
+    /// Reads the graph again after a failed read: the rows, and the cards' cells when theirs failed.
     func readGraphAgain() {
         let _: QueryHandle<EvidenceGraphRows> = session.reread(graphKey)
+        if graphPositionsHandle?.failure != nil {
+            let _: QueryHandle<[String: CatalogGridCell]> = session.reread(positionsKey)
+        }
     }
 
     private func errorMessage<Value>(_ handle: QueryHandle<Value>?) -> String? {
@@ -163,6 +171,10 @@ final class EvidenceGraphModel {
 
     private var graphKey: CatalogQueryKey {
         CatalogQueryKey.evidenceGraph(project: session.projectKey, graphId: graphID)
+    }
+
+    private var positionsKey: CatalogQueryKey {
+        EvidenceGraphSnapshotKeys(project: session.projectKey, graphId: graphID).positions
     }
 
     private var fieldsKey: CatalogQueryKey {
@@ -223,7 +235,7 @@ final class EvidenceGraphModel {
 
     /// Snapshot as loaded. Edges come from cited observations.
     var displaySnapshot: EvidenceGraphSnapshot {
-        session.cachedEvidenceGraphSnapshot(graphID: graphID)
+        session.placedEvidenceGraphSnapshot(graphID: graphID)
     }
 
     /// Card copy for the same snapshot as ``displaySnapshot``, formatted once
@@ -231,15 +243,16 @@ final class EvidenceGraphModel {
     var displayText: EvidenceGraphText {
         session.derived(
             .evidenceGraphText(graphID: graphID),
-            inputs: [.derived(.evidenceGraphSnapshot(graphID: graphID))],
+            inputs: [.derived(.evidenceGraphContent(graphID: graphID))],
             extra: session.nameFormat
         ) {
-            EvidenceGraphText(snapshot: displaySnapshot, orders: session.nameFormat)
+            EvidenceGraphText(snapshot: session.evidenceGraphContent(graphID: graphID), orders: session.nameFormat)
         }
     }
 
     func prepare() async {
         let _: QueryHandle<EvidenceGraphRows> = session.query(graphKey)
+        let _: QueryHandle<[String: CatalogGridCell]> = session.query(positionsKey)
         let _: QueryHandle<[CatalogConnectRule]> = session.query(connectRulesKey)
         let _: QueryHandle<PropertiesSnapshot> = session.query(fieldsKey)
         let _: QueryHandle<[CatalogSource]> = session.query(sourcesListKey)
@@ -247,6 +260,7 @@ final class EvidenceGraphModel {
         let _: QueryHandle<CatalogSourceWorkspace> = session.query(workspaceKey)
         let _: QueryHandle<[String: Int]> = session.query(citationCountsKey)
         _ = await session.readyValue(graphKey) as EvidenceGraphRows?
+        _ = await session.readyValue(positionsKey) as [String: CatalogGridCell]?
         _ = await session.readyValue(fieldsKey) as PropertiesSnapshot?
         _ = await session.readyValue(connectRulesKey) as [CatalogConnectRule]?
         _ = await session.readyValue(sourcesListKey) as [CatalogSource]?
@@ -1043,10 +1057,12 @@ final class EvidenceGraphModel {
         )
     }
 
-    /// Cards move (drag, arrow keys) while no sheet is up and no Place or
-    /// Connect tool is armed. Select armed still moves them.
+    /// Cards move (drag, arrow keys) while no sheet is up, no Place or
+    /// Connect tool is armed, and the graph's positions have loaded. Select
+    /// armed still moves them.
     private var allowsCardMoves: Bool {
-        inputMode == .idle || inputMode == .selecting
+        (inputMode == .idle || inputMode == .selecting)
+            && (session.queryHandle(positionsKey) as QueryHandle<[String: CatalogGridCell]>?)?.hasValue == true
     }
 
     /// Starts a card drag. Keeps the selection when the anchor is a selected
@@ -1331,14 +1347,13 @@ final class EvidenceGraphModel {
         return next
     }
 
+    /// Puts one card's cell in the positions key; a cell it already holds bumps nothing.
     private func applyPositionPatch(subjectID: String, gridX: Int64, gridY: Int64) {
-        if let handle: QueryHandle<EvidenceGraphRows> = session.queryHandle(graphKey),
-           let rows = handle.value
-        {
-            session.setQueryValue(
-                graphKey,
-                value: rows.updatingPosition(subjectID: subjectID, gridX: gridX, gridY: gridY)
-            )
+        let cell = CatalogGridCell(gridX: gridX, gridY: gridY)
+        _ = session.patchCached(positionsKey, as: [String: CatalogGridCell].self) { cells in
+            guard cells[subjectID] != cell else { return false }
+            cells[subjectID] = cell
+            return true
         }
     }
 

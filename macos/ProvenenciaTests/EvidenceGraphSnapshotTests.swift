@@ -376,25 +376,6 @@ struct EvidenceGraphSnapshotTests {
         #expect(!CatalogConnectRule.match(from: "place", to: "place", in: rules).refuse)
     }
 
-    @Test func updatingPositionChangesOnlyMatchingSubject() {
-        let alice = CatalogSubject(
-            id: "s-alice",
-            ref: "CPR-A",
-            sourceID: "src-1",
-            subjectTypeID: personType.id,
-            label: "Alice",
-            description: ""
-        )
-        let rows = EvidenceGraphRows(
-            graphId: "g-1",
-            subjects: [alice],
-            positions: [CatalogSubjectPosition(subjectID: alice.id, gridX: 1, gridY: 2)]
-        )
-        let next = rows.updatingPosition(subjectID: alice.id, gridX: 9, gridY: 8)
-        #expect(next.positions[0].gridX == 9)
-        #expect(next.positions[0].gridY == 8)
-    }
-
     @Test func accessibilityLabelIncludesUncited() {
         let placed = EvidenceGraphPlacedSubject(
             subject: CatalogSubject(
@@ -466,18 +447,6 @@ struct EvidenceGraphSnapshotTests {
         #expect(snapshot.subjects.first { $0.id == alice.id }?.membership?.entity.ref == "PER-7KD45")
         #expect(snapshot.subjects.first { $0.id == bob.id }?.membership == nil)
         #expect(snapshot.bridges.first?.membership?.entity.ref == "LOC-3TX9Q")
-    }
-
-    @Test func positionUpdateKeepsMemberships() {
-        let membership = CatalogSubjectMembership(
-            subjectID: "s-alice",
-            claimID: "c-1",
-            entity: CatalogCanonicalEntity(id: "e-1", ref: "PER-7KD45", subjectTypeID: personType.id, label: ""),
-            kind: "person"
-        )
-        let rows = EvidenceGraphRows(graphId: "src-1", memberships: [membership])
-            .updatingPosition(subjectID: "s-alice", gridX: 3, gridY: 3)
-        #expect(rows.memberships == [membership])
     }
 
     // MARK: Display name (Promote)
@@ -578,8 +547,6 @@ struct EvidenceGraphSnapshotTests {
         // A Person is never titled as an Event.
         let person = snapshot.subjects.first { $0.id == james.id }
         #expect(person?.eventTitle == nil && person?.displayName == "James")
-        // A position move keeps the titles.
-        #expect(rows.updatingPosition(subjectID: james.id, gridX: 2, gridY: 2).eventTitles == rows.eventTitles)
     }
 
     @Test func displayNameSkipsDeniedAndBlankValues() {

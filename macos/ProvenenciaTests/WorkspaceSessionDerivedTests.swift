@@ -151,11 +151,43 @@ struct WorkspaceSessionDerivedTests {
         #expect(session.derivedEntries[text] == nil)
     }
 
+    /// T-8 (AC-2.5, D-8): hidden graphs count toward the hidden-entity cap beside handle pages, least
+    /// recently shown first.
+    @Test func theHiddenEntityCapCountsGraphs() async {
+        let store = FakeStore()
+        for index in 1...51 {
+            store.seededConclusionDetails["e\(index)"] = catalogConclusionDetail("e\(index)")
+        }
+        let session = makeSession(store: store)
+        let project = session.projectKey
+        session.apply(location: WorkspaceLocation(section: .sources, sourceId: "s0", graphId: "g0", sourceSurface: .graph))
+        await session.settleWrites()
+        let graphKeys: [CatalogQueryKey] = [
+            .evidenceGraph(project: project, graphId: "g0"),
+            .evidenceGraphPositions(project: project, graphId: "g0"),
+        ]
+        func isWarm(_ key: CatalogQueryKey) -> Bool {
+            switch key.kind {
+            case .evidenceGraphPositions: (session.queryHandle(key) as QueryHandle<[String: CatalogGridCell]>?) != nil
+            default: (session.queryHandle(key) as QueryHandle<EvidenceGraphRows>?) != nil
+            }
+        }
+        #expect(graphKeys.allSatisfy(isWarm))
+        for index in 1...51 {
+            session.apply(location: .personDetail(entityId: "e\(index)", ref: "PER-e\(index)", title: nil))
+            await session.settleWrites()
+        }
+        #expect(graphKeys.allSatisfy { !isWarm($0) })
+        for index in 1...51 {
+            #expect(session.queryHandle(detailKey(session, "e\(index)")) as QueryHandle<CatalogConclusionDetail>? != nil)
+        }
+    }
+
     /// T-6 (AC-1.6, D-2): a value that reads another follows the other's inputs.
     @Test func aDerivedInputFollowsItsOwnInputs() {
         let session = makeSession()
         let graphKey = CatalogQueryKey.evidenceGraph(project: session.projectKey, graphId: "g1")
-        let snapshot = DerivedValueID.evidenceGraphSnapshot(graphID: "g1")
+        let snapshot = DerivedValueID.evidenceGraphContent(graphID: "g1")
         let text = DerivedValueID.evidenceGraphText(graphID: "g1")
         session.setQueryValue(graphKey, value: EvidenceGraphRows(graphId: "g1"))
         func readText() -> Int {

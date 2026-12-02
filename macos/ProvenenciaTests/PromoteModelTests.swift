@@ -362,7 +362,7 @@ struct PromoteModelTests {
         model.setTarget(subjectID: "a", token: "handle:other")
         let settled = await waitUntil { !model.isProposing }
         #expect(settled)
-        #expect(model.session.derivedBuildCount(.evidenceGraphSnapshot(graphID: "g-1")) == 1)
+        #expect(model.session.derivedBuildCount(.evidenceGraphContent(graphID: "g-1")) == 1)
     }
 
     @Test func quickDecisionsRunOneProposalAtATime() async {

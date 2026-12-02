@@ -108,10 +108,15 @@ struct CatalogWriteEffectsRead: Sendable, Equatable {
 enum CatalogDeletedEntity: String, Sendable, CaseIterable {
     /// Person, Event, Place and bridge handles.
     case handle = "canonical_entity"
+    /// An Evidence graph.
+    case evidenceGraph = "evidence_graph"
     /// A Source.
     case source = "source"
     /// A Source type.
     case sourceType = "source_type"
+
+    /// Whether the hidden-entity cap counts this entity's pages: handles and Evidence graphs.
+    var isHiddenCapped: Bool { self == .handle || self == .evidenceGraph }
 }
 
 /// The ids of one entity a write deleted.

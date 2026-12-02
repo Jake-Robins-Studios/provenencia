@@ -47,7 +47,7 @@ final class CitationComposerContext {
     }
 
     var graphSnapshot: EvidenceGraphSnapshot {
-        session.cachedEvidenceGraphSnapshot(graphID: graphID)
+        session.placedEvidenceGraphSnapshot(graphID: graphID)
     }
 
     /// The composer's vocabulary, built once per change of the graph snapshot,
@@ -56,7 +56,7 @@ final class CitationComposerContext {
         let fields = fieldsSnapshot
         let termIDs = termPropertyIDs(in: fields)
         let inputs: [DerivedInput] = [
-            .derived(.evidenceGraphSnapshot(graphID: graphID)), .key(fieldsKey), .key(connectRulesKey),
+            .derived(.evidenceGraphContent(graphID: graphID)), .key(fieldsKey), .key(connectRulesKey),
         ] + termKeys(in: fields).map(DerivedInput.key)
         return session.derived(.citationComposerVocabulary(graphID: graphID), inputs: inputs) {
             let rulesHandle: QueryHandle<[CatalogConnectRule]>? = session.queryHandle(connectRulesKey)
@@ -69,7 +69,7 @@ final class CitationComposerContext {
             }
             return CitationComposerVocabulary.make(
                 fields: fields,
-                snapshot: graphSnapshot,
+                snapshot: session.evidenceGraphContent(graphID: graphID),
                 rules: rulesHandle?.value ?? [],
                 termsByPropertyID: termLists
             )

@@ -54,11 +54,8 @@ struct PlaceRegistry: Sendable {
             },
             queryKeys: { project, location in
                 guard let sourceId = location.sourceId, let graphId = location.graphId else { return [] }
-                var keys: [CatalogQueryKey] = [
-                    .evidenceGraph(project: project, graphId: graphId),
-                    .propertiesWorkspace(project: project),
+                var keys = CatalogQueryKey.placedEvidenceGraphKeys(project: project, graphId: graphId) + [
                     .sourcesList(project: project),
-                    .connectRules(project: project),
                     .sourceWorkspace(project: project, sourceId: sourceId),
                     .sourceTypesList(project: project),
                     .citationCounts(project: project, graphId: graphId),
@@ -82,11 +79,8 @@ struct PlaceRegistry: Sendable {
             },
             queryKeys: { project, location in
                 guard let sourceId = location.sourceId, let graphId = location.graphId else { return [] }
-                return [
-                    .evidenceGraph(project: project, graphId: graphId),
-                    .propertiesWorkspace(project: project),
+                return CatalogQueryKey.placedEvidenceGraphKeys(project: project, graphId: graphId) + [
                     .sourcesList(project: project),
-                    .connectRules(project: project),
                     .sourceWorkspace(project: project, sourceId: sourceId),
                     .citationCounts(project: project, graphId: graphId),
                     .evidenceGraphsList(project: project),

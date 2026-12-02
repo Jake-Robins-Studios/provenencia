@@ -1254,6 +1254,16 @@ struct CatalogGridCell: Sendable, Equatable {
     var gridY: Int64
 }
 
+extension Sequence where Element == CatalogSubjectPosition {
+    /// Each Subject's cell by Subject id; the first row wins on a duplicate.
+    var cellsBySubject: [String: CatalogGridCell] {
+        Dictionary(
+            map { ($0.subjectID, CatalogGridCell(gridX: $0.gridX, gridY: $0.gridY)) },
+            uniquingKeysWith: { first, _ in first }
+        )
+    }
+}
+
 struct CatalogConnectEdge: Sendable, Equatable {
     var propertyKey: String
     var endpointTypeKey: String

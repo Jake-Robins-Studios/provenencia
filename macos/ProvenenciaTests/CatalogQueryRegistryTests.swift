@@ -529,6 +529,7 @@ struct CatalogQueryRegistryTests {
         #expect(CatalogQueryKey.personEvents(project: project, entityId: "e1").ownId == "e1")
         #expect(CatalogQueryKey.personRecordLinks(project: project, entityId: "e1").ownId == "e1")
         #expect(CatalogQueryKey.evidenceGraph(project: project, graphId: "g1").ownId == "g1")
+        #expect(CatalogQueryKey.evidenceGraphPositions(project: project, graphId: "g1").ownId == "g1")
         #expect(CatalogQueryKey.citationCounts(project: project, graphId: "g1").ownId == "g1")
         #expect(CatalogQueryKey.propertyTerms(project: project, propertyId: "p1").ownId == "p1")
         #expect(CatalogQueryKey.sourceWorkspace(project: project, sourceId: "s1").ownId == "s1")
@@ -545,10 +546,14 @@ struct CatalogQueryRegistryTests {
         ] {
             #expect(key.kind.descriptor.deletedWith == .handle)
         }
+        for kind in [CatalogQueryKey.Kind.evidenceGraph, .evidenceGraphPositions, .citationCounts] {
+            #expect(kind.descriptor.deletedWith == .evidenceGraph)
+            #expect(kind.descriptor.countsTowardHiddenCap)
+        }
         #expect(CatalogQueryKey.Kind.sourceWorkspace.descriptor.deletedWith == .source)
         #expect(CatalogQueryKey.Kind.typeSuggestions.descriptor.deletedWith == .sourceType)
-        #expect(!CatalogQueryKey.Kind.sourceWorkspace.descriptor.isEntityPage)
-        #expect(!CatalogQueryKey.Kind.typeSuggestions.descriptor.isEntityPage)
+        #expect(!CatalogQueryKey.Kind.sourceWorkspace.descriptor.countsTowardHiddenCap)
+        #expect(!CatalogQueryKey.Kind.typeSuggestions.descriptor.countsTowardHiddenCap)
         #expect(CatalogQueryKey.Kind.sourcesList.descriptor.invalidateOn.isEmpty)
         #expect(CatalogQueryKey.Kind.sourceTypesList.descriptor.invalidateOn.isEmpty)
         let deleted = CatalogQueryFollows.deleted(.source)

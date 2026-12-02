@@ -430,10 +430,14 @@ final class FakeStore: GenealogyStore, @unchecked Sendable {
     /// While on, each `setSubjectPosition` suspends until released, so
     /// generation-guard tests can order completions without sleeping.
     let setSubjectPositionHold = FakeHold()
+    /// While on, each `listSubjectPositions` suspends after reading the store's state and
+    /// returns that earlier state when released, so a test can land a read after a write.
+    let listSubjectPositionsHold = FakeHold()
     /// Per-call errors assigned in call order; `nil` means that call succeeds.
     var setSubjectPositionErrors: [Error?] = []
     private var setSubjectPositionCallIndex = 0
     var listSubjectsError: Error?
+    var listSubjectPositionsError: Error?
     var listConnectRulesError: Error?
     var createPropertyTermError: Error?
     /// When set for a subject type id, `assignSubjectTypeProperty` throws for that type.
@@ -2529,7 +2533,8 @@ final class FakeStore: GenealogyStore, @unchecked Sendable {
     }
 
     func listSubjectPositions(projectDir: String, graphID: String) async throws -> [CatalogSubjectPosition] {
-        return withState {
+        if let listSubjectPositionsError { throw listSubjectPositionsError }
+        let rows = withState {
             markCatalogSessionHeld(projectDir)
             let subjects = subjectsByGraph[graphID] ?? []
             return subjects.compactMap { subjectPositionsBySubject[$0.id] }
@@ -2539,6 +2544,8 @@ final class FakeStore: GenealogyStore, @unchecked Sendable {
                     return $0.subjectID < $1.subjectID
                 }
         }
+        await listSubjectPositionsHold.wait()
+        return rows
     }
 
     func createProperty(

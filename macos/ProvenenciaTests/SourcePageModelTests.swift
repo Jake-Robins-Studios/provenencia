@@ -3532,7 +3532,7 @@ struct SourcePageModelTests {
         // Try again with the error kept: the notice stays and speaks again.
         let revision = handle.failureRevision
         model.readAgain()
-        #expect(await waitUntil { handle.failureRevision == revision + 1 })
+        await waitForEvent { handle.failureRevision == revision + 1 }
         await waitForQuery(handle)
         #expect(presentation(model, handle) == .failed(L10n.Errors.message(for: internalError)))
 
@@ -3540,10 +3540,10 @@ struct SourcePageModelTests {
         store.getSourceWorkspaceError = nil
         let calls = store.getSourceWorkspaceCalls
         model.readAgain()
-        #expect(await waitUntil {
+        await waitForEvent {
             if case .loaded = handle.reading { return !handle.isFetching }
             return false
-        })
+        }
         #expect(store.getSourceWorkspaceCalls == calls + 1)
         guard case .content(let workspace, _, let refreshFailure) = presentation(model, handle) else {
             Issue.record("the page did not read again")
@@ -3569,7 +3569,7 @@ struct SourcePageModelTests {
             return
         }
         #expect(model.workspace?.source.title == "Family album")
-        #expect(await waitUntil { handle.failureRevision == revision + 1 })
+        await waitForEvent { handle.failureRevision == revision + 1 }
         await waitForQuery(handle)
         guard case .content(_, let refreshing, let refreshFailure) = presentation(model, handle) else {
             Issue.record("the rows did not stay")
@@ -3594,10 +3594,10 @@ struct SourcePageModelTests {
         store.getSourceWorkspaceError = nil
         store.addSourceNoteError = nil
         model.readAgain()
-        #expect(await waitUntil {
+        await waitForEvent {
             if case .loaded(_, let failure) = handle.reading { return failure == nil && !handle.isFetching }
             return false
-        })
+        }
         guard case .content(_, _, let cleared) = presentation(model, handle) else {
             Issue.record("the rows did not stay")
             return
@@ -3613,7 +3613,7 @@ struct SourcePageModelTests {
 
         store.getSourceWorkspaceError = nil
         model.readAgain()
-        #expect(await waitUntil { handle.value != nil })
+        await waitForEvent { handle.value != nil }
         #expect(model.acceptsArtifactPageDrop == true)
     }
 

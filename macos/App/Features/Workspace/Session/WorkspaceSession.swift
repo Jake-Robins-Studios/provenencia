@@ -23,7 +23,7 @@ final class WorkspaceSession {
     private var inFlight: [CatalogQueryKey: (generation: Int, task: Task<Void, Never>)] = [:]
     /// Keys of the place on screen, from the last `apply(location:)`.
     private(set) var visibleKeys: Set<CatalogQueryKey> = []
-    /// The entities whose pages were shown, least recently shown first (D-5).
+    /// The handles and Evidence graphs whose pages were shown, least recently shown first (D-5).
     private var shownOrder: [String] = []
     /// Hidden entities whose per-entity keys stay cached.
     static let maxHiddenEntities = 50 // decided: user, 2026-11-08
@@ -168,7 +168,9 @@ final class WorkspaceSession {
 
     /// The one patch primitive: replaces the cached value now. An in-flight
     /// load is cancelled and restarted, so an older response cannot overwrite
-    /// the patch. `clearStale` says whether the patch makes the key current.
+    /// the patch; a patch that changes nothing restarts it too, leaving the value
+    /// as it was, so a read that began before the write cannot be dropped or land
+    /// last. `clearStale` says whether a patch that changed something makes the key current.
     @discardableResult
     private func replaceValue<Value>(
         _ key: CatalogQueryKey,
@@ -177,18 +179,19 @@ final class WorkspaceSession {
     ) -> Bool {
         let handle = typedHandle(for: key, as: Value.self)
         let hadInFlight = inFlight[key] != nil
-        guard install(handle) else { return false }
+        let changed = install(handle)
+        guard changed || hadInFlight else { return false }
         bumpGeneration(key)
         inFlight[key]?.task.cancel()
         inFlight[key] = nil
-        if clearStale {
+        if changed, clearStale {
             handle.clearStale()
         }
         if hadInFlight {
             handle.markStale()
             revalidate(key)
         }
-        return true
+        return changed
     }
 
     /// Edits the cached value in place. `change` returns whether it changed
@@ -277,7 +280,7 @@ final class WorkspaceSession {
             key.kind.descriptor.warm(self, key)
         }
         var onScreen = Set<String>()
-        for key in place.queryKeys where key.kind.descriptor.isEntityPage {
+        for key in place.queryKeys where key.kind.descriptor.countsTowardHiddenCap {
             guard let id = key.ownId else { continue }
             onScreen.insert(id)
             shownOrder.removeAll { $0 == id }
@@ -291,10 +294,12 @@ final class WorkspaceSession {
     /// entity no place showed counts as least recently shown. The entities on
     /// screen are never hidden, whichever of their keys the place warms.
     private func trimHiddenEntities(keeping onScreen: Set<String>) {
-        let hidden = Set(warmedKeys(deletedWith: .handle).map(\.id).filter { !onScreen.contains($0) })
+        let capped = CatalogDeletedEntity.allCases.filter(\.isHiddenCapped)
+        let hidden = Set(capped.flatMap { warmedKeys(deletedWith: $0) }.map(\.id).filter { !onScreen.contains($0) })
         guard hidden.count > Self.maxHiddenEntities else { return }
         let ordered = hidden.subtracting(shownOrder).sorted() + shownOrder.filter(hidden.contains)
-        evict(.handle, ids: Set(ordered.prefix(hidden.count - Self.maxHiddenEntities)))
+        let evicted = Set(ordered.prefix(hidden.count - Self.maxHiddenEntities))
+        for entity in capped { evict(entity, ids: evicted) }
     }
 
     /// The one application of a write. First it evicts the hidden keys of the
@@ -565,7 +570,7 @@ final class WorkspaceSession {
         for (key, id) in warmedKeys(deletedWith: entity) where ids.contains(id) && !visibleKeys.contains(key) {
             evict(key)
         }
-        if entity == .handle { shownOrder.removeAll { ids.contains($0) } }
+        if entity.isHiddenCapped { shownOrder.removeAll { ids.contains($0) } }
     }
 
     /// Drops a key the view that queried it no longer shows. A released kind has

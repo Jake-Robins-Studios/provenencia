@@ -27,6 +27,9 @@ func TestResolveReportsDeleted(t *testing.T) {
 	s1, t1 := id16(4), id16(5)
 	srcDelete := rowchange.Deleted("source", s1, map[string]any{"title": "a"})
 	typeDelete := rowchange.Deleted("source_type", t1, map[string]any{"label": "Deed"})
+	g1 := id16(6)
+	graphDelete := rowchange.Deleted("evidence_graph", g1, map[string]any{"name": "Jones"})
+	graphCreate := rowchange.Created("evidence_graph", g1, map[string]any{"name": "Jones"})
 	srcUpdate := rowchange.Updated("source", s1, map[string]any{"title": "a"}, map[string]any{"title": "b"})
 	typeCreate := rowchange.Created("source_type", t1, map[string]any{"label": "Deed"})
 	tests := []struct {
@@ -40,6 +43,8 @@ func TestResolveReportsDeleted(t *testing.T) {
 		{"a claim delete, a merge and a create delete no handle", []rowchange.Change{claimDelete, merge, create}, nil},
 		{"a Source delete", []rowchange.Change{srcDelete}, []effects.DeletedIDs{{Entity: "source", IDs: [][]byte{s1}}}},
 		{"a Source type delete", []rowchange.Change{typeDelete}, []effects.DeletedIDs{{Entity: "source_type", IDs: [][]byte{t1}}}},
+		{"an Evidence graph delete", []rowchange.Change{graphDelete}, []effects.DeletedIDs{{Entity: "evidence_graph", IDs: [][]byte{g1}}}},
+		{"an Evidence graph create", []rowchange.Change{graphCreate}, nil},
 		{"a Source update and a Source type create", []rowchange.Change{*srcUpdate, typeCreate}, nil},
 		{"a Source delete then a Source type delete", []rowchange.Change{srcDelete, typeDelete},
 			[]effects.DeletedIDs{{Entity: "source", IDs: [][]byte{s1}}, {Entity: "source_type", IDs: [][]byte{t1}}}},
