@@ -10,7 +10,7 @@ Briefs are written one at a time, just before the PR they gate. Design track and
 | --- | --- | --- | --- |
 | S18-D1 | Onboarding choose-file: the state after the saved project failed to open (the folder named, the reason, the way forward) | — (not written) | S18-13 |
 | S18-D2 | The kit's text controls when invalid: a mark that is not colour, on `PVInput`, `PVTextArea`, `PVSelect` and `PVComboBox` | — (not written) | S18-36 |
-| S18-D3 | Source page: the state when its read failed for a reason other than "not found" (where the error and Try again sit, at Regular and Wide) | — (not written) | S18-08 |
+| [S18-D3](S18-D3-source-page-read-failure.md) | Source page: the state when its read failed for a reason other than "not found", first read or reload behind the page (where the error and Try again sit, at Regular and Wide) | — (written 2026-12-02, not drawn) | S18-08 |
 | S18-D4 | Sign out: its confirm, over the workspace and over onboarding's footer; the Close project command | — (not written) | S18-14 |
 
 ## Archived
