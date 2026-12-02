@@ -71,7 +71,7 @@ enum CatalogValueMark: Sendable, Equatable {
     case supplied
 }
 
-struct CatalogSourceNote: Sendable, Equatable {
+struct CatalogSourceNote: Sendable, Equatable, Identifiable {
     var id: String
     var sourceID: String
     var body: String
@@ -91,7 +91,7 @@ struct CatalogFileRef: Sendable, Equatable {
     var typeIdentifiers: [String] = []
 }
 
-struct CatalogArtifact: Sendable, Equatable {
+struct CatalogArtifact: Sendable, Equatable, Identifiable {
     var id: String
     var ref: String
     var sourceID: String
@@ -1739,6 +1739,31 @@ struct CatalogSourceWorkspace: Sendable, Equatable {
             return false
         }
         return true
+    }
+
+    /// Writes one page row into the workspace. Returns false and changes nothing when the
+    /// workspace already holds it (an equal row) or lacks what it names (a delete of an id the
+    /// page does not hold, an owner it cannot place).
+    @discardableResult
+    mutating func write(_ write: CatalogSourcePageWrite) -> Bool {
+        switch write {
+        case .metadataRows(let owner, let entries):
+            return setMetadataRows(entries, for: owner)
+        case .note(let note):
+            return notes.upsert(note)
+        case .deletedNote(let id):
+            return notes.removeAll(ids: [id])
+        case .credibility(let assessment):
+            guard credibility != assessment else { return false }
+            credibility = assessment
+            return true
+        case .artifact(let art):
+            return artifacts.upsert(art)
+        case .deletedArtifact(let id):
+            let removed = artifacts.removeAll(ids: [id])
+            let hadMetadata = artifactMetadata.removeValue(forKey: id) != nil
+            return removed || hadMetadata
+        }
     }
 }
 
