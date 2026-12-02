@@ -99,6 +99,74 @@ extension L10n {
 }
 
 enum L10n {
+    /// One primary kind's copy, every phrase whole (`add-localized-string`). A kind's
+    /// phrases are one entry here and one `PrimaryKindDescriptor`, so a new kind adds
+    /// one static and no other switch.
+    struct PrimaryKindCopy: Sendable {
+        let promoteSection, promoteNew, promoteSearchPlaceholder, promoteSearchNoMatches, promoteDuplicateBody: LocalizedStringResource
+        let graphTool, graphArmedHint, graphAddTitle, graphEditTitle, graphDefaultLabel: LocalizedStringResource
+        let openPage, openAccessibility: LocalizedStringResource
+        let unpromoteKeeps, unpromoteCheckFailed, unpromoteDeletes: LocalizedStringResource
+        let searchHit: LocalizedStringResource
+
+        static let person = PrimaryKindCopy(
+            promoteSection: LocalizedStringResource("promote.page.kind.person", defaultValue: "People", comment: "Promote section of person rows"),
+            promoteNew: LocalizedStringResource("promote.new.person", defaultValue: "New Person", comment: "Promote target choice: mint a new handle"),
+            promoteSearchPlaceholder: LocalizedStringResource("promote.search.placeholder.person", defaultValue: "Search people", comment: "Placeholder of the Promote record search field for this kind"),
+            promoteSearchNoMatches: LocalizedStringResource("promote.search.noMatches.person", defaultValue: "No people match “%@”", comment: "Line of the Promote record search list when nothing of this kind matches; argument is the typed query"),
+            promoteDuplicateBody: LocalizedStringResource("promote.warning.duplicateBody.person", defaultValue: "These may be the same person. Combine them on the Evidence graph, or pick another target for one row.", comment: "Warning body when two person rows may be the same person"),
+            graphTool: LocalizedStringResource("evidenceGraph.palette.person", defaultValue: "Add person", comment: "Evidence graph palette tool to place a Person subject"),
+            graphArmedHint: LocalizedStringResource("evidenceGraph.armed.hintPerson", defaultValue: "Click the grid to place a person", comment: "Banner when Add person is armed"),
+            graphAddTitle: LocalizedStringResource("evidenceGraph.create.personTitle", defaultValue: "Add person", comment: "Create-subject dialog title when placing a Person"),
+            graphEditTitle: LocalizedStringResource("evidenceGraph.edit.personTitle", defaultValue: "Edit person", comment: "Edit-subject dialog title for a Person"),
+            graphDefaultLabel: LocalizedStringResource("evidenceGraph.create.defaultLabelPerson", defaultValue: "New person", comment: "Prefill label when creating a Person from the palette"),
+            openPage: LocalizedStringResource("evidenceGraph.subject.openHandlePage.person", defaultValue: "Open person page", comment: "Membership row text beside the handle ref when the handle is titled by its ref"),
+            openAccessibility: LocalizedStringResource("evidenceGraph.subject.openHandleAccessibility.person", defaultValue: "Open person %@", comment: "VoiceOver action on a promoted card that opens its handle page; argument is the handle's title and ref (e.g. John Smith, PER-7KD45), or the ref alone"),
+            unpromoteKeeps: LocalizedStringResource("unpromote.confirmMessage.person", defaultValue: "This promotion is removed. The cards stay on the graph, and the person stays.", comment: "Message of the Unpromote confirm when the person keeps another record"),
+            unpromoteCheckFailed: LocalizedStringResource("unpromote.confirmPreflightFailed.person", defaultValue: "The check for whether this person is deleted could not run. Confirming may still delete this person. The cards stay on the graph.", comment: "Unpromote confirm when GetUnpromoteImpact fails for a person"),
+            unpromoteDeletes: LocalizedStringResource("unpromote.confirmMessageDeletes.person", defaultValue: "%@ has no other records, so this person is deleted. The cards stay on the graph.", comment: "Unpromote confirm when the Person handle is deleted; argument is the titled record, as in John Smith (PER-7KD45)"),
+            searchHit: LocalizedStringResource("workspace.omnibar.kind.person", defaultValue: "Person", comment: "Kind chip on an omnibar hit for a Person")
+        )
+
+        static let event = PrimaryKindCopy(
+            promoteSection: LocalizedStringResource("promote.page.kind.event", defaultValue: "Events", comment: "Promote section of event rows"),
+            promoteNew: LocalizedStringResource("promote.new.event", defaultValue: "New Event", comment: "Promote target choice: mint a new handle"),
+            promoteSearchPlaceholder: LocalizedStringResource("promote.search.placeholder.event", defaultValue: "Search events", comment: "Placeholder of the Promote record search field for this kind"),
+            promoteSearchNoMatches: LocalizedStringResource("promote.search.noMatches.event", defaultValue: "No events match “%@”", comment: "Line of the Promote record search list when nothing of this kind matches; argument is the typed query"),
+            promoteDuplicateBody: LocalizedStringResource("promote.warning.duplicateBody.event", defaultValue: "These may be the same event. Combine them on the Evidence graph, or pick another target for one row.", comment: "Warning body when two event rows may be the same event"),
+            graphTool: LocalizedStringResource("evidenceGraph.palette.event", defaultValue: "Add event", comment: "Evidence graph palette tool to place an Event subject"),
+            graphArmedHint: LocalizedStringResource("evidenceGraph.armed.hintEvent", defaultValue: "Click the grid to place an event", comment: "Banner when Add event is armed"),
+            graphAddTitle: LocalizedStringResource("evidenceGraph.create.eventTitle", defaultValue: "Add event", comment: "Create-subject dialog title when placing an Event"),
+            graphEditTitle: LocalizedStringResource("evidenceGraph.edit.eventTitle", defaultValue: "Edit event", comment: "Edit-subject dialog title for an Event"),
+            graphDefaultLabel: LocalizedStringResource("evidenceGraph.create.defaultLabelEvent", defaultValue: "New event", comment: "Prefill label when creating an Event from the palette"),
+            openPage: LocalizedStringResource("evidenceGraph.subject.openHandlePage.event", defaultValue: "Open event page", comment: "Membership row text beside the handle ref when the handle is titled by its ref"),
+            openAccessibility: LocalizedStringResource("evidenceGraph.subject.openHandleAccessibility.event", defaultValue: "Open event %@", comment: "VoiceOver action on a promoted card that opens its handle page; argument is the handle's title and ref (e.g. John Smith, PER-7KD45), or the ref alone"),
+            unpromoteKeeps: LocalizedStringResource("unpromote.confirmMessage.event", defaultValue: "This promotion is removed. The cards stay on the graph, and the event stays.", comment: "Message of the Unpromote confirm when the event keeps another record"),
+            unpromoteCheckFailed: LocalizedStringResource("unpromote.confirmPreflightFailed.event", defaultValue: "The check for whether this event is deleted could not run. Confirming may still delete this event. The cards stay on the graph.", comment: "Unpromote confirm when GetUnpromoteImpact fails for an event"),
+            unpromoteDeletes: LocalizedStringResource("unpromote.confirmMessageDeletes.event", defaultValue: "%@ has no other records, so this event is deleted. The cards stay on the graph.", comment: "Unpromote confirm when the Event handle is deleted; argument is the titled record, as in John Smith (PER-7KD45)"),
+            searchHit: LocalizedStringResource("workspace.omnibar.kind.event", defaultValue: "Event", comment: "Kind chip on an omnibar hit for an Event")
+        )
+
+        static let place = PrimaryKindCopy(
+            promoteSection: LocalizedStringResource("promote.page.kind.place", defaultValue: "Places", comment: "Promote section of place rows"),
+            promoteNew: LocalizedStringResource("promote.new.place", defaultValue: "New Place", comment: "Promote target choice: mint a new handle"),
+            promoteSearchPlaceholder: LocalizedStringResource("promote.search.placeholder.place", defaultValue: "Search places", comment: "Placeholder of the Promote record search field for this kind"),
+            promoteSearchNoMatches: LocalizedStringResource("promote.search.noMatches.place", defaultValue: "No places match “%@”", comment: "Line of the Promote record search list when nothing of this kind matches; argument is the typed query"),
+            promoteDuplicateBody: LocalizedStringResource("promote.warning.duplicateBody.place", defaultValue: "These may be the same place. Combine them on the Evidence graph, or pick another target for one row.", comment: "Warning body when two place rows may be the same place"),
+            graphTool: LocalizedStringResource("evidenceGraph.palette.place", defaultValue: "Add place", comment: "Evidence graph palette tool to place a Place subject"),
+            graphArmedHint: LocalizedStringResource("evidenceGraph.armed.hintPlace", defaultValue: "Click the grid to place a place", comment: "Banner when Add place is armed"),
+            graphAddTitle: LocalizedStringResource("evidenceGraph.create.placeTitle", defaultValue: "Add place", comment: "Create-subject dialog title when placing a Place"),
+            graphEditTitle: LocalizedStringResource("evidenceGraph.edit.placeTitle", defaultValue: "Edit place", comment: "Edit-subject dialog title for a Place"),
+            graphDefaultLabel: LocalizedStringResource("evidenceGraph.create.defaultLabelPlace", defaultValue: "New place", comment: "Prefill label when creating a Place from the palette"),
+            openPage: LocalizedStringResource("evidenceGraph.subject.openHandlePage.place", defaultValue: "Open place page", comment: "Membership row text beside the handle ref when the handle is titled by its ref"),
+            openAccessibility: LocalizedStringResource("evidenceGraph.subject.openHandleAccessibility.place", defaultValue: "Open place %@", comment: "VoiceOver action on a promoted card that opens its handle page; argument is the handle's title and ref (e.g. John Smith, PER-7KD45), or the ref alone"),
+            unpromoteKeeps: LocalizedStringResource("unpromote.confirmMessage.place", defaultValue: "This promotion is removed. The cards stay on the graph, and the place stays.", comment: "Message of the Unpromote confirm when the place keeps another record"),
+            unpromoteCheckFailed: LocalizedStringResource("unpromote.confirmPreflightFailed.place", defaultValue: "The check for whether this place is deleted could not run. Confirming may still delete this place. The cards stay on the graph.", comment: "Unpromote confirm when GetUnpromoteImpact fails for a place"),
+            unpromoteDeletes: LocalizedStringResource("unpromote.confirmMessageDeletes.place", defaultValue: "%@ has no other records, so this place is deleted. The cards stay on the graph.", comment: "Unpromote confirm when the Place handle is deleted; argument is the titled record, as in John Smith (PER-7KD45)"),
+            searchHit: LocalizedStringResource("workspace.omnibar.kind.place", defaultValue: "Place", comment: "Kind chip on an omnibar hit for a Place")
+        )
+    }
+
     enum DesignSystem {
         static let requiredMarker = LocalizedStringResource(
             "designSystem.field.requiredMarker",
@@ -1278,24 +1346,6 @@ enum L10n {
             comment: "Kind chip on an omnibar hit for a metadata field"
         )
 
-        static let omnibarKindPerson = LocalizedStringResource(
-            "workspace.omnibar.kind.person",
-            defaultValue: "Person",
-            comment: "Kind chip on an omnibar hit for a Person"
-        )
-
-        static let omnibarKindEvent = LocalizedStringResource(
-            "workspace.omnibar.kind.event",
-            defaultValue: "Event",
-            comment: "Kind chip on an omnibar hit for an Event"
-        )
-
-        static let omnibarKindPlace = LocalizedStringResource(
-            "workspace.omnibar.kind.place",
-            defaultValue: "Place",
-            comment: "Kind chip on an omnibar hit for a Place"
-        )
-
         static let omnibarKindEvidenceGraph = LocalizedStringResource(
             "workspace.omnibar.kind.evidenceGraph",
             defaultValue: "Evidence graph",
@@ -1385,9 +1435,6 @@ enum L10n {
         static func mapRest(count: Int) -> String {
             L10n.format(LocalizedStringResource("promote.page.mapRest", defaultValue: "Map the rest of this graph (%lld)", comment: "Adds every other person, event, and place; argument is how many"), count)
         }
-        static let kindPerson = LocalizedStringResource("promote.page.kind.person", defaultValue: "People", comment: "Promote section of person rows")
-        static let kindEvent = LocalizedStringResource("promote.page.kind.event", defaultValue: "Events", comment: "Promote section of event rows")
-        static let kindPlace = LocalizedStringResource("promote.page.kind.place", defaultValue: "Places", comment: "Promote section of place rows")
         static let decided = LocalizedStringResource("promote.row.decided", defaultValue: "Decided", comment: "A Promote row the researcher has changed")
         static let updated = LocalizedStringResource("promote.row.updated", defaultValue: "Updated", comment: "A suggested Promote row that moved after a re-proposal")
         static let targetPlaceholder = LocalizedStringResource("promote.target.placeholder", defaultValue: "Select where this promotes", comment: "Promote target menu when no record, New, or Skip is chosen yet")
@@ -1537,45 +1584,20 @@ enum L10n {
             L10n.format(LocalizedStringResource("promote.warning.duplicateNewTitle", defaultValue: "%@ has also been selected to be promoted as New and looks the same", comment: "Warning title when two New rows on the page match each other; argument is the other subject's name"), name)
         }
         static func duplicateBody(_ kind: EvidencePrimaryKind) -> String {
-            let resource: LocalizedStringResource = switch kind {
-            case .person: LocalizedStringResource("promote.warning.duplicateBody.person", defaultValue: "These may be the same person. Combine them on the Evidence graph, or pick another target for one row.", comment: "Warning body when two person rows may be the same person")
-            case .event: LocalizedStringResource("promote.warning.duplicateBody.event", defaultValue: "These may be the same event. Combine them on the Evidence graph, or pick another target for one row.", comment: "Warning body when two event rows may be the same event")
-            case .place: LocalizedStringResource("promote.warning.duplicateBody.place", defaultValue: "These may be the same place. Combine them on the Evidence graph, or pick another target for one row.", comment: "Warning body when two place rows may be the same place")
-            }
-            return L10n.string(resource)
+            L10n.string(kind.descriptor.copy.promoteDuplicateBody)
         }
         static func conflictTitle(ref: String) -> String {
             L10n.format(LocalizedStringResource("promote.warning.conflictTitle", defaultValue: "A stronger match is %@", comment: "Warning title when a decided row disagrees with a new proposal; argument is the other handle ref"), ref)
         }
         static let conflictBody = LocalizedStringResource("promote.warning.conflictBody", defaultValue: "This choice is kept.", comment: "Warning body when a decided row disagrees with a new proposal")
-        static func newOption(_ kind: EvidencePrimaryKind) -> LocalizedStringResource {
-            let resource: LocalizedStringResource = switch kind {
-            case .person: LocalizedStringResource("promote.new.person", defaultValue: "New Person", comment: "Promote target choice: mint a new handle")
-            case .event: LocalizedStringResource("promote.new.event", defaultValue: "New Event", comment: "Promote target choice: mint a new handle")
-            case .place: LocalizedStringResource("promote.new.place", defaultValue: "New Place", comment: "Promote target choice: mint a new handle")
-            }
-            return resource
-        }
         static let findOption = LocalizedStringResource("promote.target.find", defaultValue: "Find another record…", comment: "Promote target menu entry that opens a search over every record of the row's kind")
-        static func searchPlaceholder(_ kind: EvidencePrimaryKind) -> LocalizedStringResource {
-            switch kind {
-            case .person: LocalizedStringResource("promote.search.placeholder.person", defaultValue: "Search people", comment: "Placeholder of the Promote record search field for this kind")
-            case .event: LocalizedStringResource("promote.search.placeholder.event", defaultValue: "Search events", comment: "Placeholder of the Promote record search field for this kind")
-            case .place: LocalizedStringResource("promote.search.placeholder.place", defaultValue: "Search places", comment: "Placeholder of the Promote record search field for this kind")
-            }
-        }
         static func searchLabel(name: String) -> String {
             L10n.format(LocalizedStringResource("promote.search.label", defaultValue: "Find another record for %@", comment: "VoiceOver label of the Promote record search field; argument is the subject's name"), name)
         }
         static let searchCancel = LocalizedStringResource("promote.search.cancel", defaultValue: "Cancel search", comment: "Button that closes the Promote record search and brings the target menu back")
         static let searchHint = LocalizedStringResource("promote.search.hint", defaultValue: "Type at least two letters of a name or a ref", comment: "Line of the Promote record search list before the query is long enough to search")
         static func searchNoMatches(_ kind: EvidencePrimaryKind, query: String) -> String {
-            let resource: LocalizedStringResource = switch kind {
-            case .person: LocalizedStringResource("promote.search.noMatches.person", defaultValue: "No people match “%@”", comment: "Line of the Promote record search list when nothing of this kind matches; argument is the typed query")
-            case .event: LocalizedStringResource("promote.search.noMatches.event", defaultValue: "No events match “%@”", comment: "Line of the Promote record search list when nothing of this kind matches; argument is the typed query")
-            case .place: LocalizedStringResource("promote.search.noMatches.place", defaultValue: "No places match “%@”", comment: "Line of the Promote record search list when nothing of this kind matches; argument is the typed query")
-            }
-            return L10n.format(resource, query)
+            L10n.format(kind.descriptor.copy.promoteSearchNoMatches, query)
         }
         static func breadcrumb(ref: String) -> String {
             L10n.format(LocalizedStringResource("promote.breadcrumb", defaultValue: "Promote %@", comment: "Toolbar breadcrumb for the Promote place; argument is the subject ref"), ref)
@@ -1613,24 +1635,6 @@ enum L10n {
             comment: "VoiceOver rotor name for jumping between Evidence graph subject cards"
         )
 
-        static let toolPerson = LocalizedStringResource(
-            "evidenceGraph.palette.person",
-            defaultValue: "Add person",
-            comment: "Evidence graph palette tool to place a Person subject"
-        )
-
-        static let toolEvent = LocalizedStringResource(
-            "evidenceGraph.palette.event",
-            defaultValue: "Add event",
-            comment: "Evidence graph palette tool to place an Event subject"
-        )
-
-        static let toolPlace = LocalizedStringResource(
-            "evidenceGraph.palette.place",
-            defaultValue: "Add place",
-            comment: "Evidence graph palette tool to place a Place subject"
-        )
-
         static let toolRole = LocalizedStringResource(
             "evidenceGraph.palette.toolRole",
             defaultValue: "tool",
@@ -1649,46 +1653,10 @@ enum L10n {
             comment: "VoiceOver state when a palette tool is idle"
         )
 
-        static let armedHintPerson = LocalizedStringResource(
-            "evidenceGraph.armed.hintPerson",
-            defaultValue: "Click the grid to place a person",
-            comment: "Banner when Add person is armed"
-        )
-
-        static let armedHintEvent = LocalizedStringResource(
-            "evidenceGraph.armed.hintEvent",
-            defaultValue: "Click the grid to place an event",
-            comment: "Banner when Add event is armed"
-        )
-
-        static let armedHintPlace = LocalizedStringResource(
-            "evidenceGraph.armed.hintPlace",
-            defaultValue: "Click the grid to place a place",
-            comment: "Banner when Add place is armed"
-        )
-
         static let armedEscHint = LocalizedStringResource(
             "evidenceGraph.armed.escHint",
             defaultValue: "esc to cancel",
             comment: "Secondary hint beside the armed placement banner"
-        )
-
-        static let addPersonTitle = LocalizedStringResource(
-            "evidenceGraph.create.personTitle",
-            defaultValue: "Add person",
-            comment: "Create-subject dialog title when placing a Person"
-        )
-
-        static let addEventTitle = LocalizedStringResource(
-            "evidenceGraph.create.eventTitle",
-            defaultValue: "Add event",
-            comment: "Create-subject dialog title when placing an Event"
-        )
-
-        static let addPlaceTitle = LocalizedStringResource(
-            "evidenceGraph.create.placeTitle",
-            defaultValue: "Add place",
-            comment: "Create-subject dialog title when placing a Place"
         )
 
         static let createConfirm = LocalizedStringResource(
@@ -1701,24 +1669,6 @@ enum L10n {
             "evidenceGraph.create.cancel",
             defaultValue: "Cancel",
             comment: "Cancel button on the Evidence graph create-subject dialog"
-        )
-
-        static let editPersonTitle = LocalizedStringResource(
-            "evidenceGraph.edit.personTitle",
-            defaultValue: "Edit person",
-            comment: "Edit-subject dialog title for a Person"
-        )
-
-        static let editEventTitle = LocalizedStringResource(
-            "evidenceGraph.edit.eventTitle",
-            defaultValue: "Edit event",
-            comment: "Edit-subject dialog title for an Event"
-        )
-
-        static let editPlaceTitle = LocalizedStringResource(
-            "evidenceGraph.edit.placeTitle",
-            defaultValue: "Edit place",
-            comment: "Edit-subject dialog title for a Place"
         )
 
         static let editRelationshipTitle = LocalizedStringResource(
@@ -1805,51 +1755,8 @@ enum L10n {
             ), label, ref)
         }
 
-        static func openHandlePage(kind: EvidencePrimaryKind) -> LocalizedStringResource {
-            switch kind {
-            case .person:
-                LocalizedStringResource(
-                    "evidenceGraph.subject.openHandlePage.person",
-                    defaultValue: "Open person page",
-                    comment: "Membership row text beside the handle ref when the handle is titled by its ref"
-                )
-            case .event:
-                LocalizedStringResource(
-                    "evidenceGraph.subject.openHandlePage.event",
-                    defaultValue: "Open event page",
-                    comment: "Membership row text beside the handle ref when the handle is titled by its ref"
-                )
-            case .place:
-                LocalizedStringResource(
-                    "evidenceGraph.subject.openHandlePage.place",
-                    defaultValue: "Open place page",
-                    comment: "Membership row text beside the handle ref when the handle is titled by its ref"
-                )
-            }
-        }
-
         static func openHandleAccessibility(kind: EvidencePrimaryKind, ref: String) -> String {
-            let resource: LocalizedStringResource = switch kind {
-            case .person:
-                LocalizedStringResource(
-                    "evidenceGraph.subject.openHandleAccessibility.person",
-                    defaultValue: "Open person %@",
-                    comment: "VoiceOver action on a promoted card that opens its handle page; argument is the handle's title and ref (e.g. John Smith, PER-7KD45), or the ref alone"
-                )
-            case .event:
-                LocalizedStringResource(
-                    "evidenceGraph.subject.openHandleAccessibility.event",
-                    defaultValue: "Open event %@",
-                    comment: "VoiceOver action on a promoted card that opens its handle page; argument is the handle's title and ref (e.g. John Smith, PER-7KD45), or the ref alone"
-                )
-            case .place:
-                LocalizedStringResource(
-                    "evidenceGraph.subject.openHandleAccessibility.place",
-                    defaultValue: "Open place %@",
-                    comment: "VoiceOver action on a promoted card that opens its handle page; argument is the handle's title and ref (e.g. John Smith, PER-7KD45), or the ref alone"
-                )
-            }
-            return L10n.format(resource, ref)
+            L10n.format(kind.descriptor.copy.openAccessibility, ref)
         }
 
         static func canvasAccessibility(graph: String) -> String {
@@ -2020,24 +1927,6 @@ enum L10n {
             comment: "Error when seeded Person/Event/Place types could not be loaded"
         )
 
-        static let defaultLabelPerson = LocalizedStringResource(
-            "evidenceGraph.create.defaultLabelPerson",
-            defaultValue: "New person",
-            comment: "Prefill label when creating a Person from the palette"
-        )
-
-        static let defaultLabelEvent = LocalizedStringResource(
-            "evidenceGraph.create.defaultLabelEvent",
-            defaultValue: "New event",
-            comment: "Prefill label when creating an Event from the palette"
-        )
-
-        static let defaultLabelPlace = LocalizedStringResource(
-            "evidenceGraph.create.defaultLabelPlace",
-            defaultValue: "New place",
-            comment: "Prefill label when creating a Place from the palette"
-        )
-
         static let positionPersistFailedTitle = LocalizedStringResource(
             "evidenceGraph.position.persistFailedTitle",
             defaultValue: "Couldn't save position",
@@ -2078,29 +1967,6 @@ enum L10n {
             "evidenceGraph.connect.connectingFrom",
             defaultValue: "connecting from",
             comment: "Mono status line on primary card A while Connect waits for B"
-        )
-
-        static let addRelationshipTitle = LocalizedStringResource(
-            "evidenceGraph.create.relationshipTitle",
-            defaultValue: "Add relationship",
-            comment: "Create-bridge dialog title for a relationship mid-card"
-        )
-
-        static let addParticipationTitle = LocalizedStringResource(
-            "evidenceGraph.create.participationTitle",
-            defaultValue: "Add participation",
-            comment: "Create-bridge dialog title for a participation mid-card"
-        )
-
-        static let addLocationTitle = LocalizedStringResource(
-            "evidenceGraph.create.locationTitle",
-            defaultValue: "Add location",
-            comment: "Create-bridge dialog title for a location mid-card"
-        )
-        static let addPlaceRelationshipTitle = LocalizedStringResource(
-            "evidenceGraph.create.placeRelationshipTitle",
-            defaultValue: "Add place relationship",
-            comment: "Create-bridge dialog title for a place_relationship mid-card"
         )
 
         static let defaultLabelRelationship = LocalizedStringResource(
@@ -9668,78 +9534,15 @@ enum L10n {
         }
 
         static func confirmMessage(kind: EvidencePrimaryKind) -> String {
-            let key: LocalizedStringResource
-            switch kind {
-            case .person:
-                key = LocalizedStringResource(
-                    "unpromote.confirmMessage.person",
-                    defaultValue: "This promotion is removed. The cards stay on the graph, and the person stays.",
-                    comment: "Message of the Unpromote confirm when the person keeps another record"
-                )
-            case .event:
-                key = LocalizedStringResource(
-                    "unpromote.confirmMessage.event",
-                    defaultValue: "This promotion is removed. The cards stay on the graph, and the event stays.",
-                    comment: "Message of the Unpromote confirm when the event keeps another record"
-                )
-            case .place:
-                key = LocalizedStringResource(
-                    "unpromote.confirmMessage.place",
-                    defaultValue: "This promotion is removed. The cards stay on the graph, and the place stays.",
-                    comment: "Message of the Unpromote confirm when the place keeps another record"
-                )
-            }
-            return L10n.string(key)
+            L10n.string(kind.descriptor.copy.unpromoteKeeps)
         }
 
         static func confirmPreflightFailed(kind: EvidencePrimaryKind) -> String {
-            let key: LocalizedStringResource
-            switch kind {
-            case .person:
-                key = LocalizedStringResource(
-                    "unpromote.confirmPreflightFailed.person",
-                    defaultValue: "The check for whether this person is deleted could not run. Confirming may still delete this person. The cards stay on the graph.",
-                    comment: "Unpromote confirm when GetUnpromoteImpact fails for a person"
-                )
-            case .event:
-                key = LocalizedStringResource(
-                    "unpromote.confirmPreflightFailed.event",
-                    defaultValue: "The check for whether this event is deleted could not run. Confirming may still delete this event. The cards stay on the graph.",
-                    comment: "Unpromote confirm when GetUnpromoteImpact fails for an event"
-                )
-            case .place:
-                key = LocalizedStringResource(
-                    "unpromote.confirmPreflightFailed.place",
-                    defaultValue: "The check for whether this place is deleted could not run. Confirming may still delete this place. The cards stay on the graph.",
-                    comment: "Unpromote confirm when GetUnpromoteImpact fails for a place"
-                )
-            }
-            return L10n.string(key)
+            L10n.string(kind.descriptor.copy.unpromoteCheckFailed)
         }
 
         static func confirmMessageDeletes(kind: EvidencePrimaryKind, handle: String) -> String {
-            let key: LocalizedStringResource
-            switch kind {
-            case .person:
-                key = LocalizedStringResource(
-                    "unpromote.confirmMessageDeletes.person",
-                    defaultValue: "%@ has no other records, so this person is deleted. The cards stay on the graph.",
-                    comment: "Unpromote confirm when the Person handle is deleted; argument is the titled record, as in John Smith (PER-7KD45)"
-                )
-            case .event:
-                key = LocalizedStringResource(
-                    "unpromote.confirmMessageDeletes.event",
-                    defaultValue: "%@ has no other records, so this event is deleted. The cards stay on the graph.",
-                    comment: "Unpromote confirm when the Event handle is deleted; argument is the titled record, as in John Smith (PER-7KD45)"
-                )
-            case .place:
-                key = LocalizedStringResource(
-                    "unpromote.confirmMessageDeletes.place",
-                    defaultValue: "%@ has no other records, so this place is deleted. The cards stay on the graph.",
-                    comment: "Unpromote confirm when the Place handle is deleted; argument is the titled record, as in John Smith (PER-7KD45)"
-                )
-            }
-            return L10n.format(key, handle)
+            L10n.format(kind.descriptor.copy.unpromoteDeletes, handle)
         }
 
         static let confirmBridgesHeader = LocalizedStringResource(

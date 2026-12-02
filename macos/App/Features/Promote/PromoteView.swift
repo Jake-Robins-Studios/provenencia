@@ -33,7 +33,7 @@ struct PromoteView: View {
                     if model.flow.mappedRest && !model.entry.mapAll {
                         openedFromNote
                     }
-                    ForEach(sections, id: \.id) { section in
+                    ForEach(model.flow.sections(kinds: model.sectionKinds), id: \.id) { section in
                         sectionBlock(section, connections: connections)
                     }
                     if !model.flow.mappedRest && model.flow.restCount > 0 {
@@ -113,7 +113,7 @@ struct PromoteView: View {
     }
 
     private func sectionBlock(
-        _ section: Section,
+        _ section: PromoteFlow.Section,
         connections: [String: [PromoteFlow.RowConnection]]
     ) -> some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -193,40 +193,6 @@ struct PromoteView: View {
         .padding(.vertical, PVSpacing.space4)
         .background(PVColor.surfaceCard)
         .overlay(alignment: .top) { PVDivider() }
-    }
-
-    private struct Section {
-        var id: String
-        var title: LocalizedStringResource
-        var meta: String
-        var rows: [PromoteFlow.Row]
-        var anchors: [PromoteFlow.Row]
-    }
-
-    private var sections: [Section] {
-        let working = model.flow.visibleRows.filter { !$0.anchor }
-        let anchors = model.flow.mappedRest ? model.flow.rows.filter(\.anchor) : []
-        return [
-            kindSection("person", L10n.Promote.kindPerson, .person, working, anchors),
-            kindSection("event", L10n.Promote.kindEvent, .event, working, anchors),
-            kindSection("place", L10n.Promote.kindPlace, .place, working, anchors),
-        ].filter { !$0.rows.isEmpty || !$0.anchors.isEmpty }
-    }
-
-    private func kindSection(
-        _ id: String,
-        _ title: LocalizedStringResource,
-        _ kind: EvidencePrimaryKind,
-        _ working: [PromoteFlow.Row],
-        _ anchors: [PromoteFlow.Row]
-    ) -> Section {
-        let rows = working.filter { $0.kind == kind }
-        let promoted = anchors.filter { $0.kind == kind }
-        let total = rows.count + promoted.count
-        let meta = promoted.isEmpty
-            ? L10n.Promote.sectionCount(total)
-            : L10n.Promote.sectionCountPromoted(rows: total, promoted: promoted.count)
-        return Section(id: id, title: title, meta: meta, rows: rows, anchors: promoted)
     }
 }
 
@@ -341,7 +307,7 @@ private struct PromoteAlignmentRow: View {
         var options = row.menu.map { alt in
             PVSelectOption(value: PromoteFlow.Target.handleToken(alt.id), label: "\(alt.ref)  \(alt.title)")
         }
-        options.append(PVSelectOption(value: PromoteFlow.Target.newKind.token, label: L10n.string(L10n.Promote.newOption(row.kind))))
+        options.append(PVSelectOption(value: PromoteFlow.Target.newKind.token, label: L10n.string(row.kind.descriptor.copy.promoteNew)))
         options.append(PVSelectOption(value: PromoteFlow.Target.skip.token, label: L10n.string(L10n.Promote.skip)))
         options.append(PVSelectOption(
             value: PromoteFlow.Target.findToken,
@@ -477,7 +443,7 @@ private struct PromoteRecordSearch: View {
                         PVComboBoxOption(value: $0.id, label: CatalogSearchHitPresentation.title(for: $0, orders: model.session.nameFormat))
                     },
                     size: .sm,
-                    placeholder: L10n.Promote.searchPlaceholder(row.kind),
+                    placeholder: row.kind.descriptor.copy.promoteSearchPlaceholder,
                     label: L10n.Promote.searchLabel(name: row.name),
                     accessibilityIdentifierPrefix: "promote.row.\(row.ref).search",
                     focus: PVFieldFocus($focus, equals: .query),

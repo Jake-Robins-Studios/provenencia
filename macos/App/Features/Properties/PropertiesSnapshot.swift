@@ -43,6 +43,16 @@ struct PropertiesSnapshot: Sendable, Equatable {
         typesInPaletteOrder.filter { presentationsByKey[$0.key]?.placeable == true }
     }
 
+    /// The primary kinds in palette order: the engine's placeable types that are primary kinds, each
+    /// once. With no snapshot, or one that names no primary kind, every kind.
+    static func primaryKindsInPaletteOrder(_ snapshot: PropertiesSnapshot?) -> [EvidencePrimaryKind] {
+        var kinds: [EvidencePrimaryKind] = []
+        for type in snapshot?.placeableTypesInPaletteOrder ?? [] {
+            if let kind = EvidencePrimaryKind(rawValue: type.key), !kinds.contains(kind) { kinds.append(kind) }
+        }
+        return kinds.isEmpty ? EvidencePrimaryKind.allCases : kinds
+    }
+
     func presentation(for type: CatalogSubjectType) -> CatalogSubjectTypePresentation? {
         presentationsByKey[type.key]
     }

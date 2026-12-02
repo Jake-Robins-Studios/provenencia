@@ -44,6 +44,55 @@ struct PromoteFlowTests {
         )
     }
 
+    /// One working row per kind and one person anchor, with the rest mapped.
+    private func mappedFlow() -> PromoteFlow {
+        var working = [row(id: "a")]
+        var event = row(id: "e")
+        event.kind = "event"
+        var place = row(id: "l")
+        place.kind = "place"
+        working += [event, place]
+        var flow = PromoteFlow(entryID: "a")
+        flow.load(
+            entryID: "a",
+            proposal: proposal(rows: working + [row(id: "z")]),
+            subjects: [
+                PromoteFlow.SubjectFact(id: "a", kind: .person, name: "a", ref: "CPR-a"),
+                PromoteFlow.SubjectFact(id: "e", kind: .event, name: "e", ref: "CPR-e"),
+                PromoteFlow.SubjectFact(id: "l", kind: .place, name: "l", ref: "CPR-l"),
+                PromoteFlow.SubjectFact(
+                    id: "z", kind: .person, name: "z", ref: "CPR-z",
+                    anchor: PromoteFlow.Anchor(id: "e-anchor", ref: "PER-A", title: "Promoted")
+                ),
+            ],
+            bridges: []
+        )
+        flow.mapRest()
+        return flow
+    }
+
+    @Test func sectionsFollowTheKinds() {
+        var flow = mappedFlow()
+        let ordered = flow.sections(kinds: [.place, .person, .event])
+        #expect(ordered.map(\.id) == ["place", "person", "event"])
+        #expect(ordered.map(\.title.key) == [
+            EvidencePrimaryKind.place.descriptor.copy.promoteSection.key,
+            EvidencePrimaryKind.person.descriptor.copy.promoteSection.key,
+            EvidencePrimaryKind.event.descriptor.copy.promoteSection.key,
+        ])
+        #expect(ordered[1].meta == L10n.Promote.sectionCountPromoted(rows: 2, promoted: 1))
+        #expect(ordered[1].rows.map(\.subjectID) == ["a"])
+        #expect(ordered[1].anchors.map(\.subjectID) == ["z"])
+        #expect(ordered[0].meta == L10n.Promote.sectionCount(1))
+
+        // A snapshot that names only some kinds: the rest follow, in allCases order.
+        #expect(flow.sections(kinds: [.person, .place]).map(\.id) == ["person", "place", "event"])
+
+        // A kind with no rows has no section.
+        flow.rows.removeAll { $0.kind == .event }
+        #expect(flow.sections(kinds: EvidencePrimaryKind.allCases).map(\.id) == ["person", "place"])
+    }
+
     @Test func aRowCarriesItsEventsDate() {
         for anchored in [true, false] {
             var flow = PromoteFlow(entryID: "m")

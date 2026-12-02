@@ -51,22 +51,10 @@ extension EvidenceGraphModel {
 }
 
 extension EvidencePrimaryKind {
-    var markKey: PVMarkKey {
-        switch self {
-        case .person: .subjectPerson
-        case .event: .subjectEvent
-        case .place: .subjectPlace
-        }
-    }
+    /// The kind's mark: the subject mark of its type key (`PVGlyphTests` pins the rule).
+    var markKey: PVMarkKey { PVMarkKey(subjectTypeKey: rawValue) ?? .fallback }
 }
 
 extension EvidenceBridgeKind {
-    var markKey: PVMarkKey {
-        switch self {
-        case .relationship: .subjectRelationship
-        case .participation: .subjectParticipation
-        case .location: .subjectLocation
-        case .placeRelationship: .subjectPlaceRelationship
-        }
-    }
+    var markKey: PVMarkKey { PVMarkKey(subjectTypeKey: rawValue) ?? .fallback }
 }

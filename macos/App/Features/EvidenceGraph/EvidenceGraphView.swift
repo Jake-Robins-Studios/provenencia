@@ -262,7 +262,7 @@ private struct EvidenceGraphContent: View {
                         noArtifactCallout
                             .frame(width: 360, alignment: .trailing)
                     case .placing(let kind):
-                        armedBanner(Text(model.armedHint(for: kind)))
+                        armedBanner(Text(kind.descriptor.copy.graphArmedHint))
                     case .connecting:
                         armedBanner(Text(model.connectArmedHint))
                     }
@@ -447,7 +447,7 @@ private struct EvidenceGraphCreateForm: View {
     }
     private func styleTypeLabel(_ kind: EvidencePrimaryKind) -> String {
         model.typeLabelByKind[kind.rawValue]
-            ?? L10n.string(model.toolName(for: kind))
+            ?? L10n.string(kind.descriptor.copy.graphTool)
     }
 }
 

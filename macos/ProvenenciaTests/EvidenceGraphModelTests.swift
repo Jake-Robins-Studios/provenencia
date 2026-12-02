@@ -2178,7 +2178,7 @@ struct EvidenceGraphModelTests {
 
     /// Files s-james the way the Promote place does: write, then apply the Done's effects.
     private func promoteJames(_ store: FakeStore, _ model: EvidenceGraphModel) async throws {
-        _ = store.seedPromotion(projectDir: projectDir, subjectID: "s-james")
+        _ = store.seedPromotion(projectDir: projectDir, subjectID: "s-james", pageSection: .persons)
         model.session.apply(CatalogWriteEffects(evidenceGraphs: [graphID]))
     }
 
@@ -2236,8 +2236,8 @@ struct EvidenceGraphModelTests {
         await model.prepare()
         #expect(model.openHandle(subjectID: "s-fire") == nil)
 
-        store.seedPromotion(projectDir: projectDir, subjectID: "s-fire")
-        store.seedPromotion(projectDir: projectDir, subjectID: "s-york")
+        store.seedPromotion(projectDir: projectDir, subjectID: "s-fire", pageSection: .events)
+        store.seedPromotion(projectDir: projectDir, subjectID: "s-york", pageSection: .places)
         model.session.apply(CatalogWriteEffects(evidenceGraphs: [graphID]))
         let key = CatalogQueryKey.evidenceGraph(project: model.session.projectKey, graphId: graphID)
         let loaded = await waitUntil(timeout: .seconds(5)) {
@@ -2256,6 +2256,46 @@ struct EvidenceGraphModelTests {
         #expect(yorkPage?.section == .places)
         #expect(yorkPage?.entityId == york?.entity.id)
         #expect(yorkPage?.title == "York")
+    }
+
+    /// The page is the engine's location; its title is the handle's, else the card's name. A
+    /// membership with no location opens nothing.
+    @Test func openHandleReadsTheEngineLocation() async {
+        let store = makeStore()
+        let event = CatalogSubject(
+            id: "s-fire", ref: "CEV-1", sourceID: sourceID, subjectTypeID: "type-event",
+            label: "Fire at York", description: ""
+        )
+        let bare = CatalogSubject(
+            id: "s-bare", ref: "CEV-2", sourceID: sourceID, subjectTypeID: "type-event",
+            label: "Flood", description: ""
+        )
+        store.subjectsByGraph[graphID] = [event, bare]
+        store.subjectPositionsBySubject["s-fire"] = CatalogSubjectPosition(subjectID: "s-fire", gridX: 1, gridY: 1)
+        store.subjectPositionsBySubject["s-bare"] = CatalogSubjectPosition(subjectID: "s-bare", gridX: 4, gridY: 1)
+        let model = makeModel(store: store)
+        await model.prepare()
+
+        let fire = store.seedPromotion(projectDir: projectDir, subjectID: "s-fire", pageSection: .events)
+        store.seedPromotion(projectDir: projectDir, subjectID: "s-bare")
+        store.membershipBySubject["s-fire"]?.summary = .event(CatalogEventSummary(
+            entity: fire.entity,
+            title: CatalogEventTitle(rule: .recordedName, recordedName: "The Great Fire", label: "Fire at York"),
+            titleSource: .name
+        ))
+        model.session.apply(CatalogWriteEffects(evidenceGraphs: [graphID]))
+        let key = CatalogQueryKey.evidenceGraph(project: model.session.projectKey, graphId: graphID)
+        let loaded = await waitUntil(timeout: .seconds(5)) {
+            let handle: QueryHandle<EvidenceGraphRows>? = model.session.queryHandle(key)
+            return handle?.value?.memberships.count == 2
+        }
+        #expect(loaded)
+        let location = model.openHandle(subjectID: "s-fire")
+        #expect(location?.section == .events)
+        #expect(location?.entityId == fire.entity.id)
+        #expect(location?.ref == fire.entity.ref)
+        #expect(location?.title == "The Great Fire")
+        #expect(model.openHandle(subjectID: "s-bare") == nil)
     }
 
     @Test func promotedCardShowsMembershipAndNoLongerOffersPromote() async throws {
