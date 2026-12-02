@@ -301,10 +301,11 @@ final class WorkspaceSession {
     /// entities the effects deleted (`evict(_:ids:)`; a visible key is left to
     /// the pass below, which reloads it and reads gone). Then it patches in place, with no load:
     /// each warmed key runs its descriptor `patches` in order (last-updated
-    /// cells from the effects, then an enriched Source row and page shell).
+    /// cells from the effects, then an enriched Source row, the page shell and a
+    /// Source page write's rows, `.sourcePageWrite()`).
     /// Then it revalidates, once per key through one dedupe set, the union of
-    /// what the registry invalidates for the mutation (the Source page's own
-    /// workspace, the metadata field list), the warmed keys whose descriptor
+    /// what the registry invalidates for the mutation (a type change's page, the
+    /// metadata field list), the warmed keys whose descriptor
     /// `refreshes` follow what the effects reported (`revalidatedKeys`: ids, the
     /// catalog-wide lists, structure), the keys a patch
     /// found with their first load still in flight, and the keys a `.run`
