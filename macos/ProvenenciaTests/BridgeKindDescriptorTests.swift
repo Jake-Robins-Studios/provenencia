@@ -138,4 +138,37 @@ struct BridgeKindDescriptorTests {
             toID: person.id, toTypeKey: "person", toLabel: "B"
         ) == "A, B")
     }
+
+    /// A refused pair keeps the copy it read before the table, in either pick order.
+    @Test func refusalsKeepTodaysCopy() {
+        typealias Text = L10n.CitationComposer
+        let person = subject("p1", "Ada Byron", "person")
+        let place = subject("pl1", "Leeds", "place")
+        let one = subject("e1", "Birth", "event")
+        let two = subject("e2", "Death", "event")
+        let other = subject("p2", "Bo", "person")
+        var vocabulary = vocabulary([person, place, one, two, other])
+        vocabulary.connectRules.removeAll { $0.bridgeTypeKey == "relationship" }
+        vocabulary.connectRules.append(CatalogConnectRule(
+            fromTypeKey: "person", toTypeKey: "person", bridgeTypeKey: "", edgePropertyKeys: [],
+            disambiguation: "", refuse: true
+        ))
+        func refusal(_ endA: String, _ endB: String) -> (title: String, message: String)? {
+            guard case .refused(let title, let message) = CitationComposerAuthoring.resolvePair(
+                endA: endA, endB: endB, termID: "", vocabulary: vocabulary
+            ) else { return nil }
+            return (title, message)
+        }
+        let personPlace = refusal(person.id, place.id)
+        #expect(personPlace?.title == L10n.string(Text.personPlaceTitle))
+        #expect(personPlace?.message == Text.personPlaceBody(person: "Ada Byron", place: "Leeds"))
+        // The same pair the other way round names the person first all the same.
+        #expect(refusal(place.id, person.id)?.message == personPlace?.message)
+        let twoEvents = refusal(one.id, two.id)
+        #expect(twoEvents?.title == L10n.string(Text.twoEventsTitle))
+        #expect(twoEvents?.message == L10n.string(Text.twoEventsBody))
+        let personPerson = refusal(person.id, other.id)
+        #expect(personPerson?.title == L10n.string(Text.refusedPairTitle))
+        #expect(personPerson?.message == L10n.string(Text.refusedPairBody))
+    }
 }

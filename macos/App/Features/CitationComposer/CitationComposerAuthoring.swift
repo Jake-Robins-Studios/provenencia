@@ -302,16 +302,15 @@ enum CitationComposerAuthoring {
         else {
             return .incomplete(L10n.string(L10n.CitationComposer.pairPickBoth))
         }
-        guard let rule = vocabulary.connectRules.first(where: {
-            $0.fromTypeKey == subjectA.typeKey && $0.toTypeKey == subjectB.typeKey
-        }) else {
-            return .refused(
-                title: L10n.string(L10n.CitationComposer.refusedPairTitle),
-                message: L10n.string(L10n.CitationComposer.refusedPairBody)
-            )
-        }
+        let rule = CatalogConnectRule.match(
+            from: subjectA.typeKey, to: subjectB.typeKey, in: vocabulary.connectRules
+        )
         if rule.refuse {
-            return refusedCopy(rule: rule, subjectA: subjectA, subjectB: subjectB)
+            let refusal = ConnectRefusalCopy.copy(
+                fromTypeKey: subjectA.typeKey, fromLabel: subjectA.label,
+                toTypeKey: subjectB.typeKey, toLabel: subjectB.label
+            )
+            return .refused(title: refusal.title, message: refusal.message)
         }
         let termProperty = termProperty(for: rule, vocabulary: vocabulary)
         return .ready(
@@ -490,34 +489,6 @@ enum CitationComposerAuthoring {
             kindLabel: L10n.string(descriptor.copy.composerKind),
             pairHint: descriptor.copy.composerPairHint.map { L10n.string($0) } ?? "",
             markKey: PVMarkKey(subjectTypeKey: rule.bridgeTypeKey) ?? .fallback
-        )
-    }
-
-    private static func refusedCopy(
-        rule: CatalogConnectRule,
-        subjectA: CitationComposerModel.GraphSubjectOption,
-        subjectB: CitationComposerModel.GraphSubjectOption
-    ) -> CitationPair {
-        if (subjectA.typeKey == "person" && subjectB.typeKey == "place")
-            || (subjectA.typeKey == "place" && subjectB.typeKey == "person")
-        {
-            let person = subjectA.typeKey == "person" ? subjectA.label : subjectB.label
-            let place = subjectA.typeKey == "place" ? subjectA.label : subjectB.label
-            return .refused(
-                title: L10n.string(L10n.CitationComposer.personPlaceTitle),
-                message: L10n.CitationComposer.personPlaceBody(person: person, place: place)
-            )
-        }
-        if subjectA.typeKey == "event", subjectB.typeKey == "event" {
-            return .refused(
-                title: L10n.string(L10n.CitationComposer.twoEventsTitle),
-                message: L10n.string(L10n.CitationComposer.twoEventsBody)
-            )
-        }
-        _ = rule
-        return .refused(
-            title: L10n.string(L10n.CitationComposer.refusedPairTitle),
-            message: L10n.string(L10n.CitationComposer.refusedPairBody)
         )
     }
 
