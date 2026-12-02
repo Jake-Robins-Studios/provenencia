@@ -818,6 +818,18 @@ enum L10n {
             "designSystem.mark.subjectPlaceRelationship",
             defaultValue: "Place relationship bridge"
         )
+        static let markSubjectOrganization = LocalizedStringResource(
+            "designSystem.mark.subjectOrganization",
+            defaultValue: "Organization subject"
+        )
+        static let markSubjectOrganizationMembership = LocalizedStringResource(
+            "designSystem.mark.subjectOrganizationMembership",
+            defaultValue: "Membership bridge"
+        )
+        static let markSubjectOrganizationParticipation = LocalizedStringResource(
+            "designSystem.mark.subjectOrganizationParticipation",
+            defaultValue: "Organization participation bridge"
+        )
         static let markSubjectSource = LocalizedStringResource(
             "designSystem.mark.subjectSource",
             defaultValue: "Source subject"

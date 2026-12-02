@@ -12,6 +12,9 @@ struct PVGlyphTests {
             ("participation", .subjectParticipation),
             ("location", .subjectLocation),
             ("place_relationship", .subjectPlaceRelationship),
+            ("organization", .subjectOrganization),
+            ("organization_membership", .subjectOrganizationMembership),
+            ("organization_participation", .subjectOrganizationParticipation),
             ("source", .subjectSource),
         ]
         for (key, mark) in expected {

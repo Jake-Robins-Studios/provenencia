@@ -20049,6 +20049,42 @@
         }
       }
     },
+    "designSystem.mark.subjectOrganization": {
+      "comment": "Accessibility name for curated mark.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Organization subject"
+          }
+        }
+      }
+    },
+    "designSystem.mark.subjectOrganizationMembership": {
+      "comment": "Accessibility name for curated mark.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Membership bridge"
+          }
+        }
+      }
+    },
+    "designSystem.mark.subjectOrganizationParticipation": {
+      "comment": "Accessibility name for curated mark.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Organization participation bridge"
+          }
+        }
+      }
+    },
     "designSystem.showMoreRow.label": {
       "comment": "Button under a folded list that shows the next page of it; argument is how many that page adds",
       "extractionState": "manual",

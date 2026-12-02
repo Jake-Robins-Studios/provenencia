@@ -62,6 +62,9 @@ enum PVMarkKey: String, CaseIterable, Sendable {
     case subjectParticipation = "subject_participation"
     case subjectLocation = "subject_location"
     case subjectPlaceRelationship = "subject_place_relationship"
+    case subjectOrganization = "subject_organization"
+    case subjectOrganizationMembership = "subject_organization_membership"
+    case subjectOrganizationParticipation = "subject_organization_participation"
     case subjectSource = "subject_source"
 
     /// Unknown catalog strings resolve here rather than failing.
@@ -147,6 +150,9 @@ enum PVMarkKey: String, CaseIterable, Sendable {
         case .subjectParticipation: L10n.DesignSystem.markSubjectParticipation
         case .subjectLocation: L10n.DesignSystem.markSubjectLocation
         case .subjectPlaceRelationship: L10n.DesignSystem.markSubjectPlaceRelationship
+        case .subjectOrganization: L10n.DesignSystem.markSubjectOrganization
+        case .subjectOrganizationMembership: L10n.DesignSystem.markSubjectOrganizationMembership
+        case .subjectOrganizationParticipation: L10n.DesignSystem.markSubjectOrganizationParticipation
         case .subjectSource: L10n.DesignSystem.markSubjectSource
         }
     }
