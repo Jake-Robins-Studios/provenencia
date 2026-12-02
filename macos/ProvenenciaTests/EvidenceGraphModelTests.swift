@@ -580,6 +580,31 @@ struct EvidenceGraphModelTests {
         #expect(moved.gridX == 3 && moved.gridY == 1)
     }
 
+    /// F-6: any patch with a read in flight restarts it, whether or not the patch changed anything.
+    @Test func aPatchThatChangesNothingRestartsTheReadInFlight() async throws {
+        let store = makeStore()
+        let subject = CatalogSubject(
+            id: "s1", ref: "CPR-1", sourceID: sourceID, subjectTypeID: personTypeID,
+            label: "A", description: ""
+        )
+        store.subjectsByGraph[graphID] = [subject]
+        store.subjectPositionsBySubject["s1"] = CatalogSubjectPosition(subjectID: "s1", gridX: 0, gridY: 0)
+        let model = makeModel(store: store)
+        await model.prepare()
+        let session = model.session
+        let key = CatalogQueryKey.evidenceGraphPositions(project: session.projectKey, graphId: graphID)
+        store.listSubjectPositionsHold.isOn = true
+        let handle: QueryHandle<[String: CatalogGridCell]> = session.reread(key)
+        await store.listSubjectPositionsHold.untilSuspended(1)
+        store.subjectPositionsBySubject["s1"] = CatalogSubjectPosition(subjectID: "s1", gridX: 5, gridY: 5)
+        store.listSubjectPositionsHold.isOn = false
+        let result = session.patchCached(key, as: [String: CatalogGridCell].self) { _ in false }
+        #expect(result == .unchanged)
+        store.listSubjectPositionsHold.release()
+        #expect(await waitUntil { !handle.isFetching })
+        #expect(handle.value?["s1"] == CatalogGridCell(gridX: 5, gridY: 5))
+    }
+
     /// T-5 (AC-1.4, D-5): a drag commits nothing until the graph's positions have loaded.
     @Test func aMoveWaitsForTheLiveCells() {
         let store = makeStore()

@@ -169,7 +169,8 @@ final class WorkspaceSession {
     /// The one patch primitive: replaces the cached value now. An in-flight
     /// load is cancelled and restarted, so an older response cannot overwrite
     /// the patch; a patch that changes nothing restarts it too, leaving the value
-    /// and the stale flag as they were. `clearStale` says whether the patch makes the key current.
+    /// as it was, so a read that began before the write cannot be dropped or land
+    /// last. `clearStale` says whether a patch that changed something makes the key current.
     @discardableResult
     private func replaceValue<Value>(
         _ key: CatalogQueryKey,
@@ -187,7 +188,7 @@ final class WorkspaceSession {
             handle.clearStale()
         }
         if hadInFlight {
-            if changed { handle.markStale() }
+            handle.markStale()
             revalidate(key)
         }
         return changed
