@@ -60,7 +60,12 @@ private struct PVSheetChrome<Content: View>: View {
             .background {
                 Button(action: { state.dismiss() }) { EmptyView() }
                     // While an inner edit is open its own handler takes Escape.
-                    .keyboardShortcut(state.innerEditOpen ? nil : .cancelAction)
+                    .keyboardShortcut(
+                        PVSheetDismiss.escapeShortcutActive(
+                            innerEditOpen: state.innerEditOpen,
+                            isConfirmingDiscard: state.isConfirmingDiscard
+                        ) ? .cancelAction : nil
+                    )
                     .focusable(false)
                     .frame(width: 0, height: 0)
                     .opacity(0)
@@ -78,7 +83,7 @@ private struct PVSheetChrome<Content: View>: View {
     }
 
     private func pushState() {
-        state.update(isRunning: isRunning, isDirty: isDirty, innerEditOpen: state.innerEditOpen)
+        state.update(isRunning: isRunning, isDirty: isDirty)
     }
 
     /// The content stays mounted under the question, zero-sized, so its `@State` (typed text)
@@ -145,13 +150,13 @@ final class PVSheetCloseState {
     private var closing: Bool { !gone && !isPresented() }
 
     /// Takes the sheet's inputs. A run going true to false sets `runEnded`; a new run clears it.
-    func update(isRunning: Bool, isDirty: Bool, innerEditOpen: Bool) {
+    func update(isRunning: Bool, isDirty: Bool, innerEditOpen: Bool? = nil) {
         if isRunning != self.isRunning {
             runEnded = !isRunning
             self.isRunning = isRunning
         }
         if isDirty != self.isDirty { self.isDirty = isDirty }
-        if innerEditOpen != self.innerEditOpen { self.innerEditOpen = innerEditOpen }
+        if let innerEditOpen, innerEditOpen != self.innerEditOpen { self.innerEditOpen = innerEditOpen }
     }
 
     /// Escape and a click outside: the dirty rule with no step to run after. An open inner edit

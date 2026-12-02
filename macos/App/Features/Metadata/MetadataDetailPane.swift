@@ -138,7 +138,7 @@ struct MetadataDetailPane: View {
     }
 
     /// `panel(isLocked: false)` is only reached in `.adding` / `.editing`; typing writes
-    /// `model.form`, which opens the draft on the first change.
+    /// `model.draft`, which opens on the first change.
     private var form: some View {
         let typed = model.draft.binding(else: model.savedForm)
         return VStack(alignment: .leading, spacing: PVSpacing.space7) {

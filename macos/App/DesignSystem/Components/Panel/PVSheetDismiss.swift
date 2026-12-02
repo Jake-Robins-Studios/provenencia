@@ -18,9 +18,17 @@ enum PVSheetDismiss: Equatable {
         innerEditOpen: Bool = false
     ) -> PVSheetDismiss {
         if isRunning { return .ignore }
-        if innerEditOpen && !isConfirmingDiscard { return .ignore }
+        if !escapeShortcutActive(innerEditOpen: innerEditOpen, isConfirmingDiscard: isConfirmingDiscard) {
+            return .ignore
+        }
         if isConfirmingDiscard { return .keepEditing }
         if isDirty { return .confirmDiscard }
         return .close
+    }
+
+    /// Whether the sheet's Escape button is bound. An open inner edit takes Escape itself, except
+    /// while the sheet's question is up: the question is then the only thing to answer.
+    static func escapeShortcutActive(innerEditOpen: Bool, isConfirmingDiscard: Bool) -> Bool {
+        !innerEditOpen || isConfirmingDiscard
     }
 }

@@ -56,6 +56,13 @@ struct PVDiscardGateTests {
         #expect(ran == 1)
     }
 
+    @Test func escapeAnswersTheQuestionOverAnInnerEdit() {
+        #expect(PVSheetDismiss.escapeShortcutActive(innerEditOpen: true, isConfirmingDiscard: true))
+        #expect(!PVSheetDismiss.escapeShortcutActive(innerEditOpen: true, isConfirmingDiscard: false))
+        #expect(PVSheetDismiss.escapeShortcutActive(innerEditOpen: false, isConfirmingDiscard: false))
+        #expect(PVSheetDismiss.escapeShortcutActive(innerEditOpen: false, isConfirmingDiscard: true))
+    }
+
     @Test func sheetCloseOutcomes() {
         // Running answers nothing, for Escape and a content close alike.
         #expect(PVSheetCloseRule.outcome(
