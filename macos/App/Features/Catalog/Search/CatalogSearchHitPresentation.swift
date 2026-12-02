@@ -4,12 +4,12 @@ import Foundation
 enum CatalogSearchHitPresentation {
     /// A kind this build doesn't know (nil) reads as a Source.
     static func kindLabel(for kind: CatalogSearchKind?) -> LocalizedStringResource {
+        if let primary = kind?.primaryKind { return primary.descriptor.copy.searchHit }
         switch kind {
         case .source, nil: L10n.Workspace.omnibarKindSource
         case .sourceType: L10n.Workspace.omnibarKindType
         case .metadataField: L10n.Workspace.omnibarKindMetadataField
-        case .person, .event, .place:
-            kind?.primaryKind?.descriptor.copy.searchHit ?? L10n.Workspace.omnibarKindSource
+        case .person, .event, .place: preconditionFailure("A primary kind returned above.")
         case .evidenceGraph: L10n.Workspace.omnibarKindEvidenceGraph
         }
     }
