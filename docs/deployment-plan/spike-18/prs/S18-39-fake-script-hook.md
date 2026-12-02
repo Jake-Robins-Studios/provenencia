@@ -1,6 +1,7 @@
 # S18-39 — One scripting hook for the fake
 
 **Status:** Landed in #1103 (2026-12-02)
+**Landed:** `FakeCall` has an explicit `init(method:payload:)`, because its `payload` is private; `FakeScript` shares a private `holdLocked(_:)` between `hold(_:)` and `enter` (MNT-2). Built on `bb8f36b61`, with the §4 rows still true.
 **Spike / slice:** Spike 18 · Batch 11 — Boards and the test fake
 **Map row:** [`../deployment-plan.md`](../deployment-plan.md#pr-map)
 **Brief:** — (no chrome change: the PR changes the DEBUG-only test fake and its guidance; no view is touched)
