@@ -189,7 +189,7 @@ enum SeededPropertyKey {
     static let relationshipType = "relationship_type"
     static let placeRelationshipType = "place_relationship_type"
     static let membershipRole = "membership_role"
-    /// The endpoint Properties of the four bridge types: where a neighbor sits on a link.
+    /// The endpoint Properties Swift names: where a neighbor sits on a link.
     static let person = "person"
     static let relatedTo = "related_to"
     static let event = "event"
