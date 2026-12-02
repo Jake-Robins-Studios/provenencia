@@ -1,6 +1,6 @@
 # S18-39 — One scripting hook for the fake
 
-**Status:** Planned
+**Status:** Landed in #1103 (2026-12-02)
 **Spike / slice:** Spike 18 · Batch 11 — Boards and the test fake
 **Map row:** [`../deployment-plan.md`](../deployment-plan.md#pr-map)
 **Brief:** — (no chrome change: the PR changes the DEBUG-only test fake and its guidance; no view is touched)
