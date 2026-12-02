@@ -3563,6 +3563,12 @@ struct SourcePageModelTests {
         store.getSourceWorkspaceError = internalError
         let revision = handle.failureRevision
         model.readAgain()
+        // While it reads, the rows stay.
+        guard case .content = presentation(model, handle) else {
+            Issue.record("the rows did not stay while it read")
+            return
+        }
+        #expect(model.workspace?.source.title == "Family album")
         #expect(await waitUntil { handle.failureRevision == revision + 1 })
         await waitForQuery(handle)
         guard case .content(_, let refreshing, let refreshFailure) = presentation(model, handle) else {
