@@ -188,6 +188,9 @@ relationship    REL           CRL                     A general association when
 participation   PTN           CPA                     Association between a person and an event, including role.
 location        LOC           CLO                     Association between an event and a place.
 place_relationship  PLR       CLR                     Association between two places: part-of or succession (S9-38).
+organization    ORG           COR                     A body people belonged to: a household, a regiment, an employer, a congregation, a club or a school (S17-04).
+organization_membership  MBR  CMB                     Association between a person and an organization they belonged to, with a role and dates (S17-04).
+organization_participation  OPT  COP                  Association between an organization and an event it took part in (S17-04).
 source          SRN           CSR                     A Source reified so other evidence can refer to or comment on it.
 ```
 
@@ -226,6 +229,10 @@ interests           text          free-text interests; cardinality `multiple`; u
 likeness            depiction     region plus image; cardinality `multiple`; locked on person; new catalogs only (S10-32)
 event_picture       depiction     Picture of an event; region plus image; cardinality `multiple`; locked on event; new catalogs only (S14-01)
 place_picture       depiction     Picture of a place; region plus image; cardinality `multiple`; locked on place; new catalogs only (S14-01)
+organization_name   text          name of an organization as a record gives it; not a personal NameValue; cardinality `multiple`; locked on organization; new catalogs only (S17-04)
+organization_type   term          kind of organization; locked on organization; terms §3.12; new catalogs only (S17-04)
+membership_role     term          the person's role in the organization; locked on organization_membership; terms §3.13; new catalogs only (S17-04)
+organization        subject       app target hint: organization (the organization end of a membership or an organization participation)
 religion            term          religion or denomination as recorded; cardinality `multiple`; unlocked on person; terms §3.10
 languages_spoken    term          languages the person spoke; cardinality `multiple`; unlocked on person; terms §3.11
 height              text          as recorded, with its unit; cardinality `multiple`; unlocked on person
@@ -295,6 +302,20 @@ place_relationship  to              # locked; whole or successor
 place_relationship  place_relationship_type  # term; locked part_of / succeeded_by
 place_relationship  start_date      # locked; membership span start
 place_relationship  end_date        # locked; membership span end
+
+organization    organization_name   # text; multiple; locked (S17-04)
+organization    organization_type   # term; locked (S17-04)
+
+organization_membership  person
+organization_membership  organization
+organization_membership  membership_role  # term; locked
+organization_membership  date             # locked
+organization_membership  start_date       # locked
+organization_membership  end_date         # locked
+organization_membership  as_of            # multiple; locked
+
+organization_participation  organization
+organization_participation  event
 
 source          mentions
 source          remark
@@ -420,6 +441,32 @@ english        English
 ```
 
 Researchers may add further `origin=user` terms. Create is allowed. There is no product `other` term, and the list is not product-locked.
+
+## 3.12 Property terms: `organization_type` (S17-04)
+
+Product-seeded **term keys** for the kind of organization. They carry no descriptions.
+
+```text
+military       Military
+household      Household
+company        Company
+government     Government
+religious      Religious
+club           Club or society
+school         School
+```
+
+Researchers may add further `origin=user` terms. Create is allowed. There is no product `other` term, and the list is not product-locked.
+
+## 3.13 Property terms: `membership_role` (S17-04)
+
+The role a person held in an organization. Bound only to `organization_membership`.
+
+```text
+member         Member
+```
+
+Researchers may add further `origin=user` terms (a rank, an office). Create is allowed, and the list is not product-locked.
 
 ---
 
