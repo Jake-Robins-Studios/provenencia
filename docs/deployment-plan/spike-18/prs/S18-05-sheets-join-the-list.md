@@ -1,6 +1,6 @@
 # S18-05 — Sheets and the Metadata fields page join the list
 
-**Status:** Draft
+**Status:** Planned
 **Spike / slice:** Spike 18 · Batch 1 — Unsaved work
 **Map row:** [`../deployment-plan.md`](../deployment-plan.md#pr-map)
 **Brief:** — (no chrome change: a sheet shows the "Discard changes?" question it already draws, the Metadata page the window's existing confirm; a leave with a sheet up no longer beeps, which draws nothing)
@@ -13,7 +13,7 @@
 **Rules that bind:** `.cursor/rules/swift-tests.mdc`
 **Context:** [unsaved-work.md §1–3](../unsaved-work.md#1-one-list-of-unsaved-work-for-the-window); working rules (Batch 1): "An entry is asked by the check, or asks itself", "A leave that is not a navigation is refused while a sheet is open" (bent here, D-4), "An inline draft outlives a reload", "Saving is reported where the state already is", "The composer and the metadata board are bridged, not changed"; spike-wide "The Citation composer is frozen"; audit L32; the Landed notes of [S18-01](S18-01-unsaved-work-list.md) to [S18-04](S18-04-saves-hold-a-leave.md); S18-01 [ship log](S18-01-unsaved-work-list.ship.md) CON-3
 **Planned:** 2026-12-02 against `main` @ `4e0dc63`
-**Review:** — (not reviewed yet)
+**Review:** [`S18-05-sheets-join-the-list.review.md`](S18-05-sheets-join-the-list.review.md) — Fits with changes, Ready with changes; 2 rounds
 
 ### Implementer — read this first
 
@@ -87,7 +87,7 @@ Every sheet joins the window's list of unsaved work while it is up, as an entry 
 | Add field pressed while an edit is unsaved replaces the edit, as today (user, 2026-12-02) | not planned |
 | A row clicked while Add field is open moves the history entry but keeps the add form, as today | not planned |
 | The fields list's patch (`patchFieldsList`) | S18-09 |
-| The Source type page's Details draft onto `PVInlineDraft` | not planned |
+| The Source type page's Details draft onto `PVInlineDraft` | [`docs/ideas/kit-layering.md`](../../../ideas/kit-layering.md) |
 | Any composer file; the composer's saves in flight | frozen (spike-wide rule) |
 | The other `pvFormDialog(item:onConfirm:)` callers moving to `onSave` | not planned — they navigate nowhere |
 
@@ -114,14 +114,14 @@ Every sheet joins the window's list of unsaved work while it is up, as an entry 
 | --- | --- | --- | --- |
 | D-1 | A leave meets a sheet through the sheet: clean → closes, the leave goes on; dirty or an open inner edit → its own question, Discard closes and goes on, Keep editing ends the leave; saving → the check waits. Every `pvSheet` is an entry while up, the leave confirms included (user, 2026-12-02) | Rule "An entry is asked by the check, or asks itself" | Dirty sheets only — a clean one still beeps |
 | D-2 | The sheet's state moves into `PVSheetCloseState`, one held step in its one `PVDiscardGate`. A leave is `run` through `PVSheetCloseRule` with `leave: true`: the reply's `proceed` is the step, its `keepEditing` the gate's Keep editing half. A newer step replaces a held one | `PVDiscardGate` is the kit's held step; the latest leave wins, as in the check | A reply kept beside the gate — two holders |
-| D-3 | Every after-close step (Discard's, `.closeThenRun`'s, a leave's) runs from `closed()`, on the sheet's `onDisappear`. From `close()` until `closed()` the entry reports saving and `ask` returns false; `saveFailed` is a run that ended while the presenting binding still reads presented, read live | The check's next question and a content step's navigation start only once the sheet has gone | `Task` after `close()` — a confirm over a sheet still animating out |
+| D-3 | Every after-close step (Discard's, `.closeThenRun`'s, a save's, a leave's) runs from `closed()`, on the sheet's `onDisappear`. Closing is derived: the presenting binding reads nil and `closed()` has not run; while closing the entry reports saving, and a leave asked then holds its step for `closed()` without writing the binding. After `closed()` the entry asks nothing. `saveFailed` is a run that ended while the binding still reads presented, read live | The check's next question and a content step's navigation start only once the sheet has gone | `Task` after `close()` — a confirm over a sheet still animating out |
 | D-4 | `leave(step:onKeepEditing:)` beeps only when `windowShowsSheet()` and a leave is held; `windowShowsSheet` stays the one "a sheet is up" fact (user, 2026-12-02) | With nothing held every sheet answers; with one held, its question is up | Beep with any sheet up — the rule this bends |
 | D-5 | `WorkspaceLeaveGuardInstall` keeps the reply it is handed when its guard holds, in `WorkspaceNavigation.heldGuardReply`; `resumeHeldNavigation()` / `cancelHeldNavigation()` answer through it once and clear it; `WorkspaceLeaveCheck.proceed()` goes private | No entry point left that skips the turn (CON-3) | A turn argument — the composer would pass it |
-| D-6 | `pvFormDialog(item:…onSave:)` *(new overload)*: `onSave` returns the step to run once the sheet has gone, nil to stay open. The `onConfirm` overload calls it with `{}` on true. Copy Source, Move and Copy Source type use `onSave` | The kit owns save-then-close; the composer's `onConfirm` call compiles unchanged | Each site clearing its binding first — three hand copies |
-| D-7 | The after-save navigations call `goAfterSave(from:to:)`, `from` read when the save is pressed. `open(copy:)` uses `.sourceTypePage(typeId: typeID)`. Move applies its effects with `session.apply(_:)` and returns the target through `onSave` | As Promote's Done; `leavingPage` keeps one meaning, the page is gone | Move inside `leavingPage` — a declined move leaves no visible keys |
+| D-6 | `pvFormDialog(isPresented:…onSave:)` and `pvFormDialog(item:…onSave:)` *(new overloads)*: `onSave` returns the step to run once the sheet has gone, nil to stay open. `PVFormDialogContent`, inside the chrome, hands a step to `PVSheetClose.afterSave(_:)`, which holds it for `closed()` and closes with no dirty question; the item overload clears `item` itself first. The item `onConfirm` overload forwards with `{}` on true. Add Source, Copy Source, Move and Copy Source type use `onSave` | One save-then-close path in the kit; the composer's `onConfirm` call compiles unchanged | Each site clearing its binding first — four hand copies |
+| D-7 | The after-save navigations call `goAfterSave(from:to:)`, `from` read when the save is pressed; `open(copy:)` runs as the step (`{ onCopied(created) }`) and uses `.sourceTypePage(typeId: typeID)`. Move applies its effects with `session.apply(_:)` and returns the target through `onSave` | As Promote's Done; `leavingPage` keeps one meaning, the page is gone | Move inside `leavingPage` — a declined move leaves no visible keys |
 | D-8 | `MetadataModel.draft` is a `let PVInlineDraft<Draft>`; `Draft` gains `var fieldID: String? = nil` (nil: the add form). `saved` captures `session`: nil open → nil; nil id → `.blank`; a listed id → `Draft(field:)`; a gone id → nil | Rule "An inline draft outlives a reload"; precedent `SourceNotesSection.edit` | Reading `mode` in `saved` — captures `self` in `init` |
 | D-9 | The form reads and writes `MetadataModel.form` (sketch); the draft opens on the first change. `applySelection` and `clearHistorySelection` close a draft opened on another field and keep one on the same field; `openAdd`, `cancelAdd`, `revertEdit` close it | A reload re-runs `applySelection` on the same id (L32); a selection elsewhere was asked by the check | Begin on select — every reload re-seeds |
-| D-10 | `submit` runs inside `draft.save`; the label checks and engine refusals return `.kept(error:)`; `formError` goes and the form reads `draft.error`. After an add saves, the draft is closed | One error path per inline draft, as `SourceNotesSection` | A second error holder beside `draft.error` |
+| D-10 | `submit` runs inside `draft.save`; the label checks and engine refusals return `.kept(error:)`; `formError` goes and the form reads `draft.error`. `submit` returns the created location through a captured variable. After an add saves, `submit` closes the draft, so text typed during that save is dropped | One error path per inline draft, as `SourceNotesSection` | A second error holder beside `draft.error` |
 | D-11 | The add form is unsaved when it differs from `.blank` | Rule: a draft that differs from what is saved | Edits only — a typed new field lost unasked |
 | D-12 | Keep editing focuses the label input: `pvShowsOnRequest(model.draft.showRequest, focus: PVFieldFocus($focus, equals: .label))`, a `@FocusState` of a private `Field` enum in `MetadataDetailPane` | As `SourcePageDescriptionView` | — |
 
@@ -135,7 +135,8 @@ Every sheet joins the window's list of unsaved work while it is up, as an entry 
 | --- | --- | --- | --- |
 | `PVSheetCloseState` *(new)*, in `PVSheet.swift` | type | `PVSheetChrome`'s `@State`s | The same state as a reference, so the entry reads it and a test drives it |
 | `PVSheetCloseRule.outcome(…, leave:, onKeepEditing:)` and `Outcome.keepQuestion` *(new)* | param, case | `PVSheetCloseRule` | Extended, not copied |
-| `pvFormDialog(item:…onSave:)` *(new)* | func | `pvFormDialog(item:…onConfirm:)` | The old overload forwards to it |
+| `pvFormDialog(isPresented:…onSave:)`, `pvFormDialog(item:…onSave:)` *(new)* | func | the `onConfirm` overloads | The item `onConfirm` overload forwards to it |
+| `PVSheetClose.afterSave(_:)`, `PVSheetCloseState.closeSaved(then:)` *(new)* | func | `PVSheetClose.callAsFunction(then:)` | That one asks the dirty question; a saved form must not |
 | `WorkspaceNavigation.heldGuardReply` *(new, `fileprivate(set)`)* | property | `WorkspaceLeaveCheck.reply(for:)` | Keeps that reply for the bridge |
 | `MetadataModel.Draft.fieldID`, `.blank`, `MetadataModel.form`, `unsavedEntry` *(new)* | property | `SourceNoteEdit.id`; `SourceTypePageModel.unsavedEntry` | Same shapes |
 | `L10n.Metadata.unsavedChanges`, `unsavedNewField` *(new)* | key | `L10n.SourceTypes.unsavedChanges` | One per thing named |
@@ -150,25 +151,26 @@ init(close: @escaping @MainActor () -> Void, isPresented: @escaping @MainActor (
 private(set) var isConfirmingDiscard: Bool
 func update(isRunning: Bool, isDirty: Bool, innerEditOpen: Bool) // a true→false run sets runEnded; a new run clears it
 func dismiss()                                    // Escape, outside click: honors innerEditOpen as today
-func run(_ next: @escaping @MainActor () -> Void) // PVSheetClose
-func discard(); func keepEditing()                // the question; keepEditing hands out the gate's half
-func ask(_ reply: PVUnsavedReply) -> Bool         // a leave: closing → false; else run through the rule with leave: true → true
-func closed()                                     // onDisappear: runs the after-close step once
-var unsavedKind: PVUnsavedEntry.Kind              // .asksItself(ask:, saving: { closing || isRunning }, saveFailed: { runEnded && isPresented() })
+func run(_ next: @escaping @MainActor () -> Void) // PVSheetClose: through the rule (leave: false, the default)
+func closeSaved(then next: @escaping @MainActor () -> Void) // PVSheetClose.afterSave: holds next, closes if presented, no rule
+func discard(); func keepEditing()                // the question; keepEditing runs gate.keepEditingStep()
+func ask(_ reply: PVUnsavedReply) -> Bool         // gone → false; closing → hold reply.proceed for closed(), true; else the rule with leave: true → true
+func appeared(); func closed()                    // onAppear clears gone; onDisappear sets gone, runs the after-close step once
+var unsavedKind: PVUnsavedEntry.Kind              // .asksItself(ask:, saving: { !gone && (closing || isRunning) }, saveFailed: { runEnded && isPresented() })
 ```
 
-With `leave: true` the rule answers: running → `.nothing` (the state answers the reply's Keep editing); question up → `.keepQuestion` (holds the step, the question stays); dirty or `innerEditOpen` → `.askToDiscard`; clean → `.closeThenRun`. `PVSheetChrome` makes the state once with `State(initialValue:)` in an `init` from its `close` closure and the presenter's binding, calls `update` from `onAppear` and `onChange`, `closed()` from `onDisappear`, and installs `.pvUnsavedWork(state.unsavedKind)`. A leave closes a sheet through its binding: what Cancel does (`DeleteImpactFlow.applyRequest(nil)` cancels).
+With `leave: true` the rule answers: running → `.nothing` (the state answers the reply's Keep editing); question up → `.keepQuestion` (holds the step, the question stays); dirty or `innerEditOpen` → `.askToDiscard`; clean → `.closeThenRun`. `PVSheetChrome` makes the state once with `State(initialValue:)` in an `init` from its `close` closure and the presenter's binding, calls `appeared()` and `update` from `onAppear` and `update` from `onChange` (`ask` reads `isDirty` and `innerEditOpen` as last updated), `closed()` from `onDisappear`, and installs `.pvUnsavedWork(state.unsavedKind)`. A leave closes a sheet through its binding: what Cancel does (`DeleteImpactFlow.applyRequest(nil)` cancels).
 
 `MetadataModel.form`:
 
 ```swift
 var form: Draft {
-    get { draft.isOpen ? draft.value ?? savedForm : savedForm }   // savedForm: .blank for .adding/.empty, Draft(field:) of the selected field
-    set { if draft.isOpen { draft.current = newValue } else { draft.begin(with: newValue) } } // newValue keeps savedForm's fieldID
+    get { draft.current ?? savedForm }   // savedForm: .blank for .adding/.empty, Draft(field:) of the selected field; saved(nil) is nil
+    set { draft.current = newValue }     // on a closed draft a Begin; newValue keeps savedForm's fieldID
 }
 ```
 
-`current`, `binding(else:)` and `begin()` with no start are not used on this draft (its `saved(nil)` is nil). Every reader of the old `draft` moves to `form`, `draft.isDirty`, `draft.isSaving` or `draft.error`: `isDirty`, `isSaving`, `canSubmit`, `draftKey`, `panelTitle`, the form's data-type text and the tests. `canSubmit` stays `isAdding || isDirty` with the label check.
+Every reader of the old `draft` moves to `form`, `draft.isDirty`, `draft.isSaving` or `draft.error`: `isDirty`, `isSaving`, `canSubmit`, `draftKey`, `panelTitle`, the form's data-type text and the tests. `canSubmit` stays `isAdding || isDirty` with the label check.
 
 **Builds on.** `PVUnsavedWork`; `PVDiscardGate`; `PVSheetCloseRule`; `PVInlineDraft`; `goAfterSave`; the check's turn-scoped reply.
 **Deletes.** `PVSheetChrome`'s `confirmingDiscard`, `gate` and its `dismiss`, `run`, `discard`, `keepEditing`; the two `Task { … }` after `close()`. `MetadataModel.isSaving`'s stored var, `formError` and its resets. The `Binding($model.draft)` unwrap. `SourceMoveModel.move(leavingPage:)`'s parameter. `WorkspaceLeaveCheck.proceed()`'s public access; the docs that send the bridge through it (`WorkspaceLeaveCheck` header, `WorkspaceLeaveGuardInstall`). The beep-with-nothing-held assertions.
@@ -181,7 +183,8 @@ var form: Draft {
 | A leave reaching a sheet's entry | `PVSheetCloseState.ask` | Closing → false; question up → kept; a newer leave replaces the step |
 | Content after-close steps (`SourceGraphForm`'s link, `PVDeleteImpactControls`, `PVProvenanceSheet`, `ConclusionPictureViewer`) | `closed()` | Run once, after the sheet has gone |
 | ⌘Q / Sign out with a clean sheet | the sheet closes, then the step | Before, a beep |
-| The window's or the composer's confirm when a newer leave arrives | its own entry | Their binding reads nil once the holder clears it → closing → the check waits until gone, then walks |
+| The window's or the composer's confirm when a newer leave arrives | its own entry | The window's binding reads nil once `hold` clears `ask` → closing → the check waits until gone. The composer's is still presented → clean → closed through its binding, whose Keep editing answer is a dead turn (D-5) |
+| A save's step | `closed()` via `afterSave` | Runs once, after the sheet has gone; no dirty question |
 | A Metadata draft whose field is deleted or falls back | `MetadataModel` | `saved` nil → closed, not dirty |
 | A move settling while the researcher is on another place | `SourceMoveModel` | `apply(_:)` keeps that place's `visibleKeys` |
 
@@ -196,6 +199,7 @@ At the map's Scale: one entry per presented sheet and one for the Metadata page,
 - **Removed inputs.** A sheet closed by its owner while its question holds a leave runs the held step on `closed()` (T-3).
 - **Real data.** None — no table drives a rule.
 - **Untrusted size.** None.
+- **Not on the list.** `windowShowsSheet` sees every attached sheet; only `pvSheet` ones join. None other exists today (`NSOpenPanel` uses `runModal`); a future one would let a leave through.
 
 ### Schema
 
@@ -244,11 +248,11 @@ Check: T-6; `WorkspaceLeaveCheckTests`, `AppLaunchTests`, `SignOutCoordinatorTes
 **STEP-4 — The bridge answers its own turn**
 Files: `WorkspaceNavigation.swift`, `WorkspaceLeaveCheck.swift`, `WorkspaceNavigationTests.swift`. Skill: `add-workspace-location`.
 Do: D-5.
-Check: T-7, `installAsksTheGuardAboutALeave` pass; `rg -n "\.proceed\(\)" macos/App` prints only `WorkspaceLeaveCheck.swift`.
+Check: T-7, `installAsksTheGuardAboutALeave` pass; `rg -n "leaveCheck\.proceed\(" macos/App` prints nothing; `rg -n "private func proceed" macos/App/Features/Workspace/WorkspaceLeaveCheck.swift` prints one line.
 
 **STEP-5 — A save's navigation waits for its sheet**
 Files: `PVFormDialog.swift`, `SourcesListView.swift`, `SourceCopyDialog.swift`, `SourceMoveDialog.swift`, `SourceMoveModel.swift`, `SourceMoveModelTests.swift`, `SourceTypeCopyDialog.swift`, `SourceTypePageModel.swift`, `SourceTypePageModelTests.swift`. Skills: `add-ui-component`, `add-workspace-location`.
-Do: D-6, D-7. `SourceMoveModel.move()` returns the target or nil; `onCopied` keeps its shape.
+Do: D-6, D-7. `SourceMoveModel.move()` returns the target or nil; `onCopied` keeps its shape. `SourcesModel.create()` keeps clearing `isAdding`.
 Check: T-11, T-12, `copyMadeWhileMoveHeldIsToastedOnKeepEditing` pass.
 
 **STEP-6 — The Metadata draft is an inline draft**
@@ -262,7 +266,7 @@ Do: `unsavedEntry` from `draft.unsavedEntry(label:)`, the label by mode; install
 Check: manual check 5.
 
 **STEP-8 — Docs**
-Files: `deployment-plan.md` (the rule D-4 bends; map row); `unsaved-work.md` (lines that say sheets are outside the list, the refusal sentence in §2, "later a sheet"); `docs/macos-client-patterns.md` ("Unsaved work and row commits": every sheet is an entry; the refusal; `onSave`; the bridge; "an inline draft (a text area with Save and Cancel)" → "an editor's draft (a text area or a form)"); `PVInlineDraft.swift` type doc (same widening); `macos/App/DesignSystem/README.md` (the "Every sheet presents through `.pvSheet`" paragraph: a leave reaches the sheet; after-close steps run once it has gone; the FormDialog row: `onSave`); `.agents/skills/add-workspace-location/SKILL.md` (the refusal; `goAfterSave` from a sheet returns a step from `onSave`); `completed.md`; this plan.
+Files: `deployment-plan.md` (the rule D-4 bends; map row); `unsaved-work.md` (lines that say sheets are outside the list, the refusal sentence in §2, "later a sheet"); `docs/macos-client-patterns.md` ("Unsaved work and row commits": every sheet is an entry; the refusal; `onSave`; the bridge; "an inline draft (a text area with Save and Cancel)" → "an editor's draft (a text area or a form)"); `PVInlineDraft.swift` type doc (same widening); `macos/App/DesignSystem/README.md` (the "Every sheet presents through `.pvSheet`" paragraph: a leave reaches the sheet; after-close steps run once it has gone; the FormDialog row: `onSave`); `.agents/skills/add-workspace-location/SKILL.md` (the refusal; `goAfterSave` from a sheet returns a step from `onSave`); `docs/deployment-plan/spike-18/completed.md`; this plan.
 Check: `python3 scripts/check-plan-docs.py docs/deployment-plan/spike-18/prs/S18-05-sheets-join-the-list.md` and `scripts/check-guidance-names.py` pass.
 
 Commits: one per behavior; each subject one full imperative sentence ending in a period.
@@ -275,8 +279,8 @@ Commits: one per behavior; each subject one full imperative sentence ending in a
 | --- | --- | --- | --- | --- |
 | T-1 | Swift | `PVSheetCloseStateTests.swift` `aCleanSheetClosesThenTheLeaveGoesOn` *(new)* | Clean; `ask` → true, close 1, proceed 0; `closed()` → proceed 1; again → 1 | D-1, D-3, AC-1.3 |
 | T-2 | Swift | same, `aDirtySheetAsksItsOwnQuestion` *(new)* | Dirty: `ask` → confirming; `keepEditing()` → reply keepEditing 1. `ask`, `discard()` → close 1, proceed 0; `closed()` → 1. Clean with `innerEditOpen`: `ask` → confirming. `dismiss()` dirty, then `ask` → still confirming | D-1, D-2, AC-1.1, AC-1.2, AC-1.8 |
-| T-3 | Swift | same, `afterCloseStepsRunOnceTheSheetHasGone` *(new)* | `run(next)` clean → next 0 until `closed()`. Dirty `run(next)` then `ask(reply)`; `discard()`; `closed()` → proceed 1, next 0. Question holding a leave, owner closes (presented false), `closed()` → proceed 1 | D-2, D-3 |
-| T-4 | Swift | same, `savingClosingAndAFailedRun` *(new)* | `update(isRunning: true)` → `unsavedKind.isSaving`, and `withObservationTracking` over it fires on `update(isRunning: false)`. `close()` → saving and `ask` false until `closed()`. Run ends presented → `saveFailed`; run ends then binding cleared → not failed; new run clears | D-3, AC-1.6 |
+| T-3 | Swift | same, `afterCloseStepsRunOnceTheSheetHasGone` *(new)* | `run(next)` clean → next 0 until `closed()`. Dirty `run(next)` then `ask(reply)`; `discard()`; `closed()` → proceed 1, next 0. Question holding a leave, owner closes (presented false), `closed()` → proceed 1. Binding already nil (its setter counts): `ask` → true, setter 0, proceed on `closed()`; after `closed()`, `ask` → false. Dirty `closeSaved(then: next)` → no question, close 1, next on `closed()` only | D-2, D-3, D-6 |
+| T-4 | Swift | same, `savingClosingAndAFailedRun` *(new)* | `update(isRunning: true)` → `unsavedKind.isSaving`, and `withObservationTracking` over it fires on `update(isRunning: false)`. Binding nil before `closed()` → saving, also after `update(isRunning: false)`; after `closed()` → not saving. Run ends presented → `saveFailed`; run ends then binding cleared → not failed; new run clears | D-3, AC-1.6 |
 | T-5 | Swift | `WorkspaceLeaveCheckTests.swift` `aSheetIsAskedBeforeThePlace` *(new)* | Dirty `Draft`, then a dirty sheet's kind; `hold(.back)` → sheet confirming, `ask` nil; `discard()` → `ask` nil; `closed()` + remove the entry → `ask?.labels == ["a draft"]` | AC-1.4, D-1 |
 | T-6 | Swift | `leaveRunsHoldsOrRefuses`, `aHeldLeaveBringsTheWindowForward`, `AppLaunchTests` `quitWithASheetUpWhileALeaveIsHeldIsCancelled` (renamed), `signOutAsksFirst` | Sheet shown, nothing held → `.leaves` (`.terminateNow`; sign out runs). Sheet shown, a leave held → `.refused`, held leave kept | D-4, AC-1.5 |
 | T-7 | Swift | `WorkspaceNavigationTests.swift` `aLateBridgeAnswerKeepsTheNextQuestion` *(new)* | Hosted `HoldGuard` and a dirty `Draft`; `go(to:)` held; `resumeHeldNavigation()` → `ask` labels ["a draft"]; `cancelHeldNavigation()` → `ask` still set | D-5 |
@@ -314,7 +318,7 @@ Must stay green: everything `scripts/check-pr.sh` runs. Most likely to break: `P
 4. Source page: type in the description; open an Artifact sheet, change its title; ⌘[: the sheet's question, Discard, then the window's confirm naming the description, shown only after the sheet has gone. ⌘Q with the confirm up: a beep. Discard. Artifact sheet, start a metadata row edit and type; ⌘[: the sheet's question. (AC-1.4, AC-1.5, AC-1.8)
 5. Metadata: "Author", change the description; click "Publisher": "the changes to this metadata field". Keep editing: "Author", label focused, text kept. Again, Discard: "Publisher". Add field "Parish", sidebar Sources: "the new metadata field". Edit a label to collide with another field's key, Save changes: the error; ⌘[: the confirm. (AC-2.1, AC-2.3, AC-2.6)
 6. Metadata: edit "Author"; rename another field from a Source page's board and come back: the edit is kept. (AC-2.2)
-7. Copy Source ▸ Copy, wait: the copy's page. Again, at once click Places: Places with its lists, and no jump. Add Source, Move, Copy Source type and Add field, waiting: each opens its new page. A provenance sheet's record link opens its page. (AC-1.6, AC-3.1, AC-3.2)
+7. Copy Source ▸ Copy, wait: the copy's page. Again, press Copy then at once ⌘[: Back, and no jump. Again, at once click Places: Places with its lists, and no jump. Add Source, Move, Copy Source type and Add field, waiting: each opens its new page. A provenance sheet's record link opens its page. (AC-1.6, AC-3.1, AC-3.2)
 8. Citation composer with a dirty draft; its edit dialog changed; ⌘[: the dialog's question; Discard; then the composer's own. (AC-1.7)
 
 ## 11. Risks and stop conditions

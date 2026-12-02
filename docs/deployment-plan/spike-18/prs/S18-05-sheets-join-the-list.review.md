@@ -1,13 +1,15 @@
 # Review — S18-05 Sheets and the Metadata fields page join the list
 
-**Verdict:** pending round 2
-**Rounds:** 1 so far. **Reviewers:** maintainability (opus), executability (sonnet)
+**Verdict:** Fits with changes — Ready with changes (round-2 blockers answered Fixed; not reviewed a third time)
+**Rounds:** 2. **Reviewers:** maintainability (opus), executability (sonnet)
 
 ## To user
 
 - Asked while planning, answered (2026-12-02): a leave with a sheet up is answered by the sheet ("Sheet answers"), which bends the working rule "A leave that is not a navigation is refused while a sheet is open" (D-4); Add field with an unsaved edit stays as today (Out, not planned).
 
 ## Writer's own calls
+
+- The plan is about 5,350 words, over the 4,500 budget and under the 5,500 warning; the sheet's timing rules (D-2, D-3, D-6) carry most of the extra. Left as is for the user to accept or ask for a trim.
 
 - Every `pvSheet` joins the list, clean ones and the two leave confirms included (D-1); a leave closes a clean sheet through its binding, which is what Cancel does.
 - An open inner edit inside a sheet counts as dirty for a leave (D-1, AC-1.8).
@@ -51,11 +53,37 @@
 | X-9 | minor | `State(initialValue:)`, `PVFieldFocus`, `unsaved-work.md` sweep | Fixed — macOS sketch paragraph, D-12, STEP-8 |
 | Current state | — | `PVFormDialog.swift` path; README section name | Fixed — full path; the paragraph is named by its first words |
 
+## Round 2
+
+### Maintainability
+
+| ID | Sev | Finding | Answer |
+| --- | --- | --- | --- |
+| M-12 | blocker | `onSave`'s step has no route to `closed()`; `PVSheetClose` would ask "Discard changes?" after a successful save | Fixed — D-6: `PVSheetClose.afterSave(_:)` → `PVSheetCloseState.closeSaved(then:)`, no dirty rule; Codebase fit, Reach, T-3 |
+| M-13 | blocker | Add Source keeps a second after-save route | Fixed — D-6: `onSave` on the `isPresented:` overload too; Add Source uses it (`create()` keeps clearing `isAdding`; `closeSaved` closes only if still presented) |
+| M-8 | blocker (reopened) | `form` re-implements `PVInlineDraft.current` | Fixed — `form` is `draft.current ?? savedForm` / `draft.current = newValue`; the "not used" sentence goes |
+| M-9 | major (answer check) | "not planned" is not a home | Fixed — a section in `docs/ideas/kit-layering.md`; the Out row links it |
+
+### Executability
+
+| ID | Sev | Finding | Answer |
+| --- | --- | --- | --- |
+| X-10 | blocker | `ask` on a sheet whose binding is already nil would write the binding and end the new leave | Fixed — D-3: closing is derived from the binding; a leave asked while closing holds its step for `closed()` and writes nothing; T-3 |
+| X-11 | blocker | Nothing marks closing or defers the step when the kit's save-then-clear closes the sheet | Fixed — closing is derived (binding nil, not yet `closed()`), so no route has to mark it; the step goes through `afterSave` (M-12); T-4 covers the run ending before and after the binding clears |
+| X-12 | major | STEP-4's `rg` cannot pass | Fixed — checks `leaveCheck.proceed(` has no hit and `private func proceed` exists |
+| X-13 | major | `PVSheetCloseState` API gaps | Fixed — sketch: `closeSaved`, `appeared()`/`closed()` and `gone`, `ask` reads the last `update`, `keepEditing` runs `keepEditingStep()`, `leave:` defaults to false |
+| X-14 | major | `submit`'s location; typed text during an add's save | Fixed — D-10: a captured variable; `submit` closes the draft after an add, dropping text typed during it |
+| X-15 | minor | `open(copy:)`'s `from` and step shape | Fixed — D-7 |
+| X-16 | minor | A non-`pvSheet` sheet would now let a leave through | Fixed — Edges line |
+| — | — | `completed.md` path; AC-1.6 manual | Fixed — STEP-8 path; manual check 7 |
+
 ## Cost
 
-Plan: 5,296 words at round 1, 5,090 after the round-1 answers (check-plan-docs info line).
+Plan: 5,296 words at round 1, 5,090 after the round-1 answers, 5,354 at the verdict (check-plan-docs info line).
 
 | Round | Reviewer | Model | Tokens |
 | --- | --- | --- | --- |
 | 1 | maintainability | opus | 189k |
 | 1 | executability | sonnet | 158k |
+| 2 | maintainability | opus | 171k |
+| 2 | executability | sonnet | 176k |
