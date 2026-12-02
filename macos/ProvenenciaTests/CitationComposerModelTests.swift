@@ -2324,8 +2324,6 @@ struct CitationComposerModelTests {
         let ready = try #require(readyBridge(vocabulary, termID: "term-provenencia-parent"))
         let box = CitationBridgeSentence(
             ready: ready,
-            subjectA: vocabulary.subjectsByID["a"],
-            subjectB: vocabulary.subjectsByID["b"],
             terms: [],
             termID: .constant(""),
             canSwap: false,

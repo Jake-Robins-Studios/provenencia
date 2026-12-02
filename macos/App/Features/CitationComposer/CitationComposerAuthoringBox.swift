@@ -213,8 +213,6 @@ struct CitationComposerAuthoringBox: View {
         case .ready(let ready):
             CitationBridgeSentence(
                 ready: ready,
-                subjectA: model.vocabulary.subjectsByID[draft.endA],
-                subjectB: model.vocabulary.subjectsByID[draft.endB],
                 terms: model.vocabulary.termsByPropertyID[ready.termProperty?.id ?? ""] ?? [],
                 termID: termBinding,
                 canSwap: canSwap(pair, draft: draft),
@@ -632,8 +630,6 @@ struct CitationComposerModalLead: View {
 /// The bridge sentence, with the type sitting in the line.
 struct CitationBridgeSentence: View {
     let ready: CitationReadyBridge
-    let subjectA: CitationComposerModel.GraphSubjectOption?
-    let subjectB: CitationComposerModel.GraphSubjectOption?
     let terms: [CatalogPropertyTerm]
     @Binding var termID: String
     var canSwap: Bool
@@ -687,9 +683,9 @@ struct CitationBridgeSentence: View {
                 selection: $termID,
                 options: termOptions,
                 size: .sm,
-                placeholder: termPlaceholder,
+                placeholder: ready.termPlaceholder,
                 emptyLabel: L10n.CitationComposer.termEmpty,
-                label: termPlaceholder,
+                label: ready.termPlaceholder,
                 accessibilityIdentifierPrefix: termIdentifierPrefix,
                 focus: termFocus
             )
@@ -704,15 +700,7 @@ struct CitationBridgeSentence: View {
         }
     }
 
-    private var termPlaceholder: LocalizedStringResource {
-        BridgeKindDescriptor.of(bridgeTypeKey: ready.rule.bridgeTypeKey).copy.composerTermPlaceholder
-    }
-
-    var pieces: [Piece] {
-        guard let subjectA, let subjectB else { return [] }
-        let ends = BridgeEnds(from: subjectA, to: subjectB, rule: ready.rule)
-        return sentence(BridgeKindDescriptor.of(bridgeTypeKey: ready.rule.bridgeTypeKey).composer.pieces(ends))
-    }
+    var pieces: [Piece] { sentence(ready.pieces) }
 
     /// Word slots follow the sentence so two words never share an identity.
     /// The term keeps id "term" wherever the bridge kind places it.
@@ -730,7 +718,7 @@ struct CitationBridgeSentence: View {
             ?? PropertyTermDisplay.name(term: term, propertyKey: property?.key ?? "").localizedLowercase
     }
 
-    enum Piece: Identifiable {
+    enum Piece: Identifiable, Equatable {
         case word(text: String, strong: Bool, slot: Int)
         case term
 

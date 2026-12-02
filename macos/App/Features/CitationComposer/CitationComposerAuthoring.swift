@@ -190,6 +190,9 @@ struct CitationReadyBridge: Equatable {
     var kindLabel: String
     var pairHint: String
     var markKey: PVMarkKey
+    /// The sentence's pieces, word slots not yet numbered.
+    var pieces: [CitationBridgeSentence.Piece]
+    var termPlaceholder: LocalizedStringResource
 }
 
 enum CitationPreview: Equatable {
@@ -488,7 +491,9 @@ enum CitationComposerAuthoring {
             reading: descriptor.composer.readingSentence(ends, context),
             kindLabel: L10n.string(descriptor.copy.composerKind),
             pairHint: descriptor.copy.composerPairHint.map { L10n.string($0) } ?? "",
-            markKey: PVMarkKey(subjectTypeKey: rule.bridgeTypeKey) ?? .fallback
+            markKey: PVMarkKey(subjectTypeKey: rule.bridgeTypeKey) ?? .fallback,
+            pieces: descriptor.composer.pieces(ends),
+            termPlaceholder: descriptor.copy.composerTermPlaceholder
         )
     }
 
