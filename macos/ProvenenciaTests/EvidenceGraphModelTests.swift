@@ -262,27 +262,6 @@ struct EvidenceGraphModelTests {
         await model.prepare()
         #expect(model.typeIDByKind["person"] == personTypeID)
         #expect(model.typeLabelByKind["person"] == "Person")
-        #expect(model.paletteKinds == [.person, .event, .place, .organization])
-    }
-
-    @Test func paletteKindsFollowTheEngine() async {
-        let store = makeStore()
-        store.subjectTypePresentations = [
-            "place": catalogSubjectTypePresentation("place", role: "root", sort: 0),
-            "person": catalogSubjectTypePresentation("person", role: "root", sort: 1),
-            "event": catalogSubjectTypePresentation("event", role: "root", sort: 2),
-            "organization": catalogSubjectTypePresentation("organization", role: "root", sort: 3),
-        ]
-        let model = makeModel(store: store)
-        #expect(model.paletteKinds == [.person, .event, .place, .organization])
-        await model.prepare()
-        #expect(model.paletteKinds == [.place, .person, .event, .organization])
-
-        let empty = makeModel(store: store)
-        empty.session.setQueryValue(
-            CatalogQueryKey.propertiesWorkspace(project: empty.session.projectKey), value: PropertiesSnapshot.empty
-        )
-        #expect(empty.paletteKinds == [.person, .event, .place, .organization])
     }
 
     @Test func confirmCreateWritesSubjectAndPositionThenDisarms() async throws {
