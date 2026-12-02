@@ -49,12 +49,15 @@ final class FakeScript: @unchecked Sendable {
     /// The pause for `method`: the same `FakeHold` on every call.
     func hold(_ method: Int32) -> FakeHold {
         requireWired(method)
-        return lock.withLock { () -> FakeHold in
-            if let existing = holds[method] { return existing }
-            let made = FakeHold()
-            holds[method] = made
-            return made
-        }
+        return lock.withLock { holdLocked(method) }
+    }
+
+    /// The method's hold, made on first use. Call with `lock` held.
+    private func holdLocked(_ method: Int32) -> FakeHold {
+        if let existing = holds[method] { return existing }
+        let made = FakeHold()
+        holds[method] = made
+        return made
     }
 
     /// Every recorded call, in order.
@@ -77,10 +80,7 @@ final class FakeScript: @unchecked Sendable {
         requireWired(method)
         let hold = lock.withLock { () -> FakeHold in
             log.append(FakeCall(method: method, payload: arguments))
-            if let existing = holds[method] { return existing }
-            let made = FakeHold()
-            holds[method] = made
-            return made
+            return holdLocked(method)
         }
         await hold.wait()
         if let error = lock.withLock({ errors[method] }) {
