@@ -62,7 +62,7 @@ struct UnpromoteFlowTests {
     }
 
     private func sentence(_ session: WorkspaceSession, _ bridgeID: String) async throws -> String {
-        let snapshot = try #require(await session.evidenceGraphSnapshot(graphID: graphID))
+        let snapshot = try #require(await session.evidenceGraphContent(graphID: graphID))
         let bridge = try #require(snapshot.bridges.first { $0.id == bridgeID })
         return EvidenceBridgeEdgeSummary.sentence(for: bridge, in: snapshot, orders: session.nameFormat)
     }

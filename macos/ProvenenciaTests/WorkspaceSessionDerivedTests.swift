@@ -187,7 +187,7 @@ struct WorkspaceSessionDerivedTests {
     @Test func aDerivedInputFollowsItsOwnInputs() {
         let session = makeSession()
         let graphKey = CatalogQueryKey.evidenceGraph(project: session.projectKey, graphId: "g1")
-        let snapshot = DerivedValueID.evidenceGraphSnapshot(graphID: "g1")
+        let snapshot = DerivedValueID.evidenceGraphContent(graphID: "g1")
         let text = DerivedValueID.evidenceGraphText(graphID: "g1")
         session.setQueryValue(graphKey, value: EvidenceGraphRows(graphId: "g1"))
         func readText() -> Int {

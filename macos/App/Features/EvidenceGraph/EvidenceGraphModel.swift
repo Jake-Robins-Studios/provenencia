@@ -235,7 +235,7 @@ final class EvidenceGraphModel {
 
     /// Snapshot as loaded. Edges come from cited observations.
     var displaySnapshot: EvidenceGraphSnapshot {
-        session.cachedEvidenceGraphSnapshot(graphID: graphID)
+        session.placedEvidenceGraphSnapshot(graphID: graphID)
     }
 
     /// Card copy for the same snapshot as ``displaySnapshot``, formatted once
@@ -243,7 +243,7 @@ final class EvidenceGraphModel {
     var displayText: EvidenceGraphText {
         session.derived(
             .evidenceGraphText(graphID: graphID),
-            inputs: [.derived(.evidenceGraphSnapshot(graphID: graphID))],
+            inputs: [.derived(.evidenceGraphContent(graphID: graphID))],
             extra: session.nameFormat
         ) {
             EvidenceGraphText(snapshot: session.evidenceGraphContent(graphID: graphID), orders: session.nameFormat)

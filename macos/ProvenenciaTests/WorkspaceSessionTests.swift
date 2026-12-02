@@ -126,11 +126,11 @@ struct WorkspaceSessionTests {
         }
         let session = makeSession(store: store)
 
-        let snapshot = try #require(await session.evidenceGraphSnapshot(graphID: "g1"))
+        let snapshot = try #require(await session.evidenceGraphContent(graphID: "g1"))
         #expect(snapshot.subjects.map(\.id) == ["s1"])
         // Asked again with no write between, the one snapshot is returned.
-        _ = try #require(await session.evidenceGraphSnapshot(graphID: "g1"))
-        #expect(session.derivedBuildCount(.evidenceGraphSnapshot(graphID: "g1")) == 1)
+        _ = try #require(await session.evidenceGraphContent(graphID: "g1"))
+        #expect(session.derivedBuildCount(.evidenceGraphContent(graphID: "g1")) == 1)
 
         // A stale graph key is read again.
         store.subjectsByGraph["g1"] = [
@@ -139,15 +139,15 @@ struct WorkspaceSessionTests {
         ]
         let graphKey = CatalogQueryKey.evidenceGraph(project: session.projectKey, graphId: "g1")
         (session.queryHandle(graphKey) as QueryHandle<EvidenceGraphRows>?)?.markStale()
-        let reloaded = try #require(await session.evidenceGraphSnapshot(graphID: "g1"))
+        let reloaded = try #require(await session.evidenceGraphContent(graphID: "g1"))
         #expect(Set(reloaded.subjects.map(\.id)) == ["s1", "s2"])
-        #expect(session.derivedBuildCount(.evidenceGraphSnapshot(graphID: "g1")) == 2)
+        #expect(session.derivedBuildCount(.evidenceGraphContent(graphID: "g1")) == 2)
 
         // Rows that cannot be read give nothing.
         struct Boom: Error {}
         let failing = FakeStore()
         failing.listSubjectsError = Boom()
-        #expect(await makeSession(store: failing).evidenceGraphSnapshot(graphID: "g1") == nil)
+        #expect(await makeSession(store: failing).evidenceGraphContent(graphID: "g1") == nil)
     }
 
     /// T-4 (AC-1.5, D-2, D-3): the placed snapshot takes the positions key's cell for a card the key holds,
@@ -181,7 +181,7 @@ struct WorkspaceSessionTests {
             .evidenceGraphPositions(project: project, graphId: "g1"),
             value: ["s1": CatalogGridCell(gridX: 5, gridY: 5), "gone": CatalogGridCell(gridX: 9, gridY: 9)]
         )
-        let placed = session.cachedEvidenceGraphSnapshot(graphID: "g1")
+        let placed = session.placedEvidenceGraphSnapshot(graphID: "g1")
         let content = session.evidenceGraphContent(graphID: "g1")
         func cell(_ id: String) -> [Int64]? {
             placed.subjects.first { $0.id == id }.map { [$0.gridX, $0.gridY] }
@@ -211,10 +211,10 @@ struct WorkspaceSessionTests {
                 session.setQueryValue(.evidenceGraphPositions(project: project, graphId: id), value: [String: CatalogGridCell]())
                 session.setQueryValue(.citationCounts(project: project, graphId: id), value: [String: Int]())
             }
-            _ = session.cachedEvidenceGraphSnapshot(graphID: "g1")
+            _ = session.placedEvidenceGraphSnapshot(graphID: "g1")
             _ = session.derived(
                 .evidenceGraphText(graphID: "g1"),
-                inputs: [.derived(.evidenceGraphSnapshot(graphID: "g1"))]
+                inputs: [.derived(.evidenceGraphContent(graphID: "g1"))]
             ) {
                 session.evidenceGraphContent(graphID: "g1")
             }
@@ -232,7 +232,7 @@ struct WorkspaceSessionTests {
         #expect(keys("g1").allSatisfy { !isWarm($0) })
         #expect(keys("g2").allSatisfy { isWarm($0) })
         for id: DerivedValueID in [
-            .evidenceGraphSnapshot(graphID: "g1"), .placedEvidenceGraphSnapshot(graphID: "g1"), .evidenceGraphText(graphID: "g1"),
+            .evidenceGraphContent(graphID: "g1"), .placedEvidenceGraphSnapshot(graphID: "g1"), .evidenceGraphText(graphID: "g1"),
         ] {
             #expect(session.derivedEntries[id] == nil)
         }

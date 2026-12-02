@@ -173,7 +173,7 @@ extension WorkspaceSession {
     /// as empty.
     func evidenceGraphContent(graphID: String) -> EvidenceGraphSnapshot {
         let keys = evidenceGraphSnapshotKeys(graphID: graphID)
-        return derived(.evidenceGraphSnapshot(graphID: graphID), inputs: keys.inputs) {
+        return derived(.evidenceGraphContent(graphID: graphID), inputs: keys.inputs) {
             let rows: QueryHandle<EvidenceGraphRows>? = queryHandle(keys.rows)
             let properties: QueryHandle<PropertiesSnapshot>? = queryHandle(keys.properties)
             let rules: QueryHandle<[CatalogConnectRule]>? = queryHandle(keys.rules)
@@ -188,11 +188,11 @@ extension WorkspaceSession {
     /// One graph as the canvas and the composer's slot read it: the content with
     /// each card at the cell of the graph's positions key, else the cell read
     /// with the rows. Rebuilt on a move, a cheap step over the content.
-    func cachedEvidenceGraphSnapshot(graphID: String) -> EvidenceGraphSnapshot {
+    func placedEvidenceGraphSnapshot(graphID: String) -> EvidenceGraphSnapshot {
         let keys = evidenceGraphSnapshotKeys(graphID: graphID)
         return derived(
             .placedEvidenceGraphSnapshot(graphID: graphID),
-            inputs: [.derived(.evidenceGraphSnapshot(graphID: graphID)), .key(keys.positions)]
+            inputs: [.derived(.evidenceGraphContent(graphID: graphID)), .key(keys.positions)]
         ) {
             let content = evidenceGraphContent(graphID: graphID)
             let positions: QueryHandle<[String: CatalogGridCell]>? = queryHandle(keys.positions)
@@ -203,7 +203,7 @@ extension WorkspaceSession {
     /// One graph's content: its rows, the Subject types and the connect
     /// rules, each warmed when cold or stale and awaited. Nil when the rows
     /// could not be read.
-    func evidenceGraphSnapshot(graphID: String) async -> EvidenceGraphSnapshot? {
+    func evidenceGraphContent(graphID: String) async -> EvidenceGraphSnapshot? {
         let keys = evidenceGraphSnapshotKeys(graphID: graphID)
         let _: QueryHandle<EvidenceGraphRows> = query(keys.rows)
         let _: QueryHandle<PropertiesSnapshot> = query(keys.properties)
@@ -212,6 +212,8 @@ extension WorkspaceSession {
         let _: PropertiesSnapshot? = await readyValue(keys.properties)
         let _: [CatalogConnectRule]? = await readyValue(keys.rules)
         guard rows != nil else { return nil }
-        return evidenceGraphContent(graphID: graphID)
+        // The typed reference picks the sync reader beside this one.
+        let content: (String) -> EvidenceGraphSnapshot = evidenceGraphContent(graphID:)
+        return content(graphID)
     }
 }

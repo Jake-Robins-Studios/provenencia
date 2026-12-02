@@ -152,7 +152,7 @@ final class UnpromoteFlow {
             preflightError = L10n.Errors.message(for: error)
         }
         var sentences: [String] = []
-        if !bridgeIDs.isEmpty, let snapshot = await session.evidenceGraphSnapshot(graphID: graphID) {
+        if !bridgeIDs.isEmpty, let snapshot = await session.evidenceGraphContent(graphID: graphID) {
             let byID = EvidenceBridgeEdgeSummary.bridges(of: snapshot)
             let subjects = EvidenceBridgeEdgeSummary.subjects(of: snapshot)
             sentences = bridgeIDs.compactMap { id in

@@ -522,7 +522,7 @@ struct EvidenceGraphModelTests {
         await model.prepare()
         let session = model.session
         let text = DerivedValueID.evidenceGraphText(graphID: graphID)
-        let content = DerivedValueID.evidenceGraphSnapshot(graphID: graphID)
+        let content = DerivedValueID.evidenceGraphContent(graphID: graphID)
         let placed = DerivedValueID.placedEvidenceGraphSnapshot(graphID: graphID)
 
         _ = model.displayText
