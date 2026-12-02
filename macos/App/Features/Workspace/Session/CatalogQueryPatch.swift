@@ -28,7 +28,7 @@ struct CatalogQueryPatch: Sendable {
     /// Drops the rows of the ids a write reports deleted for one entity from a
     /// cached list. Nothing is fetched; a row the list lacks changes nothing, and any
     /// stale flag stays.
-    static func deletedRows<Row: Identifiable & Sendable>(
+    static func deletedRows<Row: Identifiable & Equatable & Sendable>(
         _: Row.Type,
         of entity: CatalogDeletedEntity
     ) -> Self where Row.ID == String {
@@ -36,9 +36,7 @@ struct CatalogQueryPatch: Sendable {
         follows.requireRowIDs()
         return Self(follows: follows) { session, key, ids, _, _ in
             session.patchCached(key, as: [Row].self) { rows in
-                let before = rows.count
-                rows.removeAll { ids.contains($0.id) }
-                return rows.count != before
+                rows.removeAll(ids: ids)
             }
         }
     }
@@ -70,7 +68,7 @@ struct CatalogQueryPatch: Sendable {
     /// The row patch of a cached list: replaces the row with the same id, and appends the
     /// mutation's row when the list lacks it only if `appendsOn` says the mutation creates it;
     /// otherwise a row the list lacks adds nothing.
-    static func row<Row: Identifiable & Sendable>(
+    static func row<Row: Identifiable & Equatable & Sendable>(
         _: Row.Type,
         patched: @escaping @Sendable (CatalogMutation) -> Row?,
         appendsOn: @escaping @Sendable (CatalogMutation) -> Bool
@@ -80,13 +78,7 @@ struct CatalogQueryPatch: Sendable {
             guard let row = patched(mutation) else { return .unchanged }
             let appends = appendsOn(mutation)
             return session.patchCached(key, as: [Row].self) { rows in
-                if let index = rows.firstIndex(where: { $0.id == row.id }) {
-                    rows[index] = row
-                    return true
-                }
-                guard appends else { return false }
-                rows.append(row)
-                return true
+                rows.upsert(row, appends: appends)
             }
         }
     }
@@ -154,7 +146,7 @@ struct CatalogQueryPatch: Sendable {
         Self(follows: nil) { session, key, _, _, mutation in
             guard case .wroteTypeSuggestions(let typeId, let edit)? = mutation else { return .unchanged }
             return session.patchCached(key, as: [CatalogSourceType].self) { rows in
-                guard let index = rows.firstIndex(where: { $0.id == typeId }),
+                guard let index = rows.indices.first(where: { rows[$0].id == typeId }),
                       rows[index].suggestedFieldCount != edit.suggestedFieldCount
                 else { return false }
                 rows[index].suggestedFieldCount = edit.suggestedFieldCount

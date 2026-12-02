@@ -759,6 +759,22 @@ struct CatalogQueryRegistryTests {
         #expect(store.heldCatalogProjectDir == nil)
     }
 
+    /// An equal row patch changes nothing: the Sources list's revision stays put.
+    @Test func anEqualSourceRowPatchLeavesTheListRevisionUnchanged() async throws {
+        let store = FakeStore()
+        seedStore(store)
+        let session = makeSession(store: store)
+        let listKey = CatalogQueryKey.sourcesList(project: session.projectKey)
+        let listHandle: QueryHandle<[CatalogSource]> = session.query(listKey)
+        await waitForQuery(listHandle)
+        let held = try #require(listHandle.value?.first)
+        let before = session.inputRevision(listKey)
+
+        session.apply(.updatedSource(held))
+
+        #expect(session.inputRevision(listKey) == before)
+    }
+
     /// A Source page write puts each row it carries on the cached page, in order, and reloads
     /// nothing; another Source's page and a write the page already holds change nothing.
     @Test func sourcePageWritePatchesTheWorkspace() async {
