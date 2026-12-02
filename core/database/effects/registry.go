@@ -483,6 +483,7 @@ var registry = map[string]Effect{
 		},
 		SourceScope: field("source_id"),
 		Search:      []SearchDoc{{Kind: DocEvidenceGraph, Path: self()}},
+		Deleted:     onDelete(self()),
 	},
 	"evidence_graph_artifacts": {
 		Entity:      "evidence_graph_artifact",

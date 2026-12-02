@@ -383,10 +383,50 @@ func TestDeleteEvidenceGraph(t *testing.T) {
 			t.Fatal(err)
 		}
 		assertGraphEffects(t, resp.GetEffects(), f.sourceID)
+		if got := deletedIDs(resp.GetEffects(), "evidence_graph"); len(got) != 1 || got[0] != id {
+			t.Fatalf("deleted evidence_graph = %v, want [%s]", got, id)
+		}
 		if f.graph(t, id) != nil {
 			t.Fatal("graph still listed")
 		}
 	})
+}
+
+// TestDeleteSourceReportsItsGraphs is AC-2.2: a Source delete names each of its
+// Evidence graphs beside the Source.
+func TestDeleteSourceReportsItsGraphs(t *testing.T) {
+	f := newGraphFixture(t)
+	var created engine.CreateSourceResponse
+	mustRPC(t, CreateSource, &engine.CreateSourceRequest{
+		ProjectDir: f.dir, UserId: f.userID, SourceTypeId: f.typeID, Title: "Parish register",
+	}, &created)
+	sourceID := created.GetSource().GetId()
+	f.sourceID = sourceID
+	artifactID := f.createArtifact(t, sourceID, "Page 9", nil)
+	second := f.createGraph(t, "Jones", artifactID).GetGraph().GetId()
+	mustRPC(t, DeleteArtifact, &engine.DeleteArtifactRequest{
+		ProjectDir: f.dir, UserId: f.userID, ArtifactId: artifactID,
+	}, &engine.DeleteArtifactResponse{})
+	want := []string{second}
+	for _, g := range f.graphsOf(t, sourceID) {
+		if g.GetId() != second {
+			want = append(want, g.GetId())
+		}
+	}
+	if len(want) != 2 {
+		t.Fatalf("graphs of the Source = %v, want its default graph and one more", want)
+	}
+	var resp engine.DeleteSourceResponse
+	mustRPC(t, DeleteSource, &engine.DeleteSourceRequest{ProjectDir: f.dir, UserId: f.userID, SourceId: sourceID}, &resp)
+	got := deletedIDs(resp.GetEffects(), "evidence_graph")
+	slices.Sort(got)
+	slices.Sort(want)
+	if !slices.Equal(got, want) {
+		t.Fatalf("deleted evidence_graph = %v, want %v", got, want)
+	}
+	if src := deletedIDs(resp.GetEffects(), "source"); len(src) != 1 || src[0] != sourceID {
+		t.Fatalf("deleted source = %v, want [%s]", src, sourceID)
+	}
 }
 
 // TestDeleteEvidenceGraphReleasesCitationMetadata is AC-4.2: deleting a graph
