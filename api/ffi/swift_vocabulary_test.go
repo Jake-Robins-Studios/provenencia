@@ -14,6 +14,7 @@ import (
 	"github.com/Jake-Robins-Studios/provenencia/core/apperr"
 	"github.com/Jake-Robins-Studios/provenencia/core/autoreconcile"
 	"github.com/Jake-Robins-Studios/provenencia/core/citationformat"
+	"github.com/Jake-Robins-Studios/provenencia/core/connectrules"
 	"github.com/Jake-Robins-Studios/provenencia/core/database"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/catalogmodel"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/deleteimpact"
@@ -53,6 +54,7 @@ const (
 	swiftValueKinds                 = "../../macos/App/Platform/InterpretationValueKinds.swift"
 	swiftMarks                      = "../../macos/App/DesignSystem/Recipes/Marks/PVMark.swift"
 	swiftGraphKinds                 = "../../macos/App/Features/Workspace/Session/EvidenceGraphSnapshot.swift"
+	swiftKindDescriptors            = "../../macos/App/Features/Workspace/Session/PrimaryKindDescriptor.swift"
 	swiftCatalogMut                 = "../../macos/App/Features/Workspace/Session/CatalogMutation.swift"
 	swiftSearchKind                 = "../../macos/App/Platform/CatalogSearchKind.swift"
 	swiftNamePartType               = "../../macos/App/Platform/NamePartType.swift"
@@ -432,9 +434,12 @@ var (
 	rawCase      = regexp.MustCompile(`(?m)^\s+case (\w+)\s*$`)
 	// sectionCase reads `case persons` and `case sourceTypes = "source-types"`: the raw value of each case.
 	sectionCase = regexp.MustCompile(`(?m)^\s+case (?:\w+ = ")?([\w-]+)"?\s*$`)
-	unrecogniz  = regexp.MustCompile(`case unrecognized\(String\)`)
-	listCase    = regexp.MustCompile(`case \w+ = "([a-z_.]+)"`)
-	subjectMark = regexp.MustCompile(`case \w+ = "(subject_[a-z_]+)"`)
+	// descriptorStatic reads `static let person = PrimaryKindDescriptor(copy: .person, namingPropertyKey: SeededPropertyKey.name)`,
+	// or `namingPropertyKey: nil`: the kind and the SeededPropertyKey member.
+	descriptorStatic = regexp.MustCompile(`static let (\w+) = PrimaryKindDescriptor\(copy: \.\w+, namingPropertyKey: (?:SeededPropertyKey\.(\w+)|nil)\)`)
+	unrecogniz       = regexp.MustCompile(`case unrecognized\(String\)`)
+	listCase         = regexp.MustCompile(`case \w+ = "([a-z_.]+)"`)
+	subjectMark      = regexp.MustCompile(`case \w+ = "(subject_[a-z_]+)"`)
 )
 
 // citationBuiltinNames is level.name of every built-in placeholder, sorted.
@@ -562,6 +567,10 @@ func TestSwiftVocabularyMatchesGo(t *testing.T) {
 			want: sorted(vocabkey.PrimaryKinds()...),
 		},
 		{
+			name: "bridge kinds", path: swiftGraphKinds, enum: "EvidenceBridgeKind", re: sectionCase,
+			want: sorted(connectrules.BridgeTypeKeys()...),
+		},
+		{
 			name: "levels", path: swiftLevel, enum: "Level", re: rawCase,
 			want: sorted(strs(vocabkey.Levels())...),
 		},
@@ -645,6 +654,44 @@ func TestSwiftVocabularyMatchesGo(t *testing.T) {
 			}
 		})
 	}
+	t.Run("card naming keys", func(t *testing.T) {
+		// Each descriptor's naming Property is the kind's title Property in Go. Go titles an event
+		// through eventtitle, so its descriptor has none.
+		b, err := os.ReadFile(swiftKindDescriptors)
+		if err != nil {
+			t.Fatal(err)
+		}
+		seeded := map[string]string{}
+		for _, m := range swiftNamedKey.FindAllStringSubmatch(swiftEnumBody(t, swiftVocabulary, "SeededPropertyKey"), -1) {
+			seeded[m[1]] = m[2]
+		}
+		got := map[string]string{}
+		for _, m := range descriptorStatic.FindAllStringSubmatch(string(b), -1) {
+			key := ""
+			if m[2] != "" {
+				var ok bool
+				if key, ok = seeded[m[2]]; !ok {
+					t.Fatalf("descriptor %s names SeededPropertyKey.%s, which does not exist", m[1], m[2])
+				}
+			}
+			got[m[1]] = key
+		}
+		want := map[string]string{}
+		for _, kind := range vocabkey.PrimaryKinds() {
+			want[kind] = ""
+			if kind == vocabkey.Event {
+				continue
+			}
+			title, ok := vocabkey.TitleProperty(kind)
+			if !ok {
+				t.Fatalf("Go has no title Property for %s", kind)
+			}
+			want[kind] = string(title)
+		}
+		if !reflect.DeepEqual(got, want) {
+			t.Fatalf("Swift naming keys %q, Go title Properties %q", got, want)
+		}
+	})
 	t.Run("inbound vias", func(t *testing.T) {
 		// Every inbound resource edge of Go has a heading in Swift, and no more.
 		literal := swiftArrayLiteral(t, swiftEnumBody(t, swiftL10n, "DeleteImpact"), "viaFormats")
