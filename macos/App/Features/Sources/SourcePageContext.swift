@@ -1,11 +1,12 @@
 import Foundation
 import Observation
 
-/// Shared dependencies and workspace state for the Source page section
-/// models (identity, credibility, metadata, notes, artifacts).
+/// Shared dependencies for the Source page section models (identity,
+/// credibility, metadata, notes, artifacts).
 ///
-/// The workspace is the single source of truth: sections read saved values
-/// from it and mutate it directly after successful writes. Non-field
+/// The page keeps no copy of the workspace: `workspace` reads the session's cached value, as
+/// `types` reads its list, so there is one copy to patch. Sections read saved values from it and
+/// change it only through `applyWrite` (the rows a write returned) and `applySource`. Non-field
 /// failures surface through `pageError`; section-specific validation stays
 /// on the owning section.
 @MainActor
@@ -17,7 +18,14 @@ final class SourcePageContext {
     let store: any GenealogyStore
     let session: WorkspaceSession
 
-    var workspace: CatalogSourceWorkspace?
+    /// The cached page, nil until it first loads and after its key is evicted (the page is leaving).
+    var workspace: CatalogSourceWorkspace? {
+        let handle: QueryHandle<CatalogSourceWorkspace>? = session.queryHandle(
+            CatalogQueryKey.sourceWorkspace(project: session.projectKey, sourceId: sourceID)
+        )
+        return handle?.value
+    }
+
     /// Non-field failure banner shared by the page sections: one value, so a title can never
     /// pair with another write's message. Written only through `showPageError`.
     struct PageError: Equatable {
@@ -183,13 +191,12 @@ final class SourcePageContext {
         }
     }
 
-    /// Applies an enriched Source (cover fields included) to the workspace and
-    /// list cache. Pass `typeChanged` when the write moved the Source to another
+    /// Applies an enriched Source (cover fields included) to the cached page shell
+    /// (`updatedSourceShell()`) and list cache. Pass `typeChanged` when the write moved the Source to another
     /// type, so its suggested metadata rows and per-type counts refetch. The
     /// write's `effects` name its graphs and Source activity; the mutation
     /// carries the enriched row.
     func applySource(_ source: CatalogSource, effects: CatalogWriteEffects, typeChanged: Bool = false) {
-        workspace?.source = source
         session.apply(effects, typeChanged ? .changedSourceType(source) : .updatedSource(source))
     }
 
@@ -200,7 +207,6 @@ final class SourcePageContext {
     /// deleted reports `source_holdings`: the page on screen reloads on each, since the boards below
     /// it show that value and the cover and `hasArtifact` follow the Artifacts.
     func applyWrite(_ writes: [CatalogSourcePageWrite], effects: CatalogWriteEffects) {
-        for write in writes { workspace?.write(write) }
         session.apply(effects, .wroteSourcePage(sourceId: sourceID, writes: writes))
     }
 

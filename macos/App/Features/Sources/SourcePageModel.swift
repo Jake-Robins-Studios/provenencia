@@ -39,6 +39,8 @@ final class SourcePageModel {
     private(set) var isBuildingSourceListEntry = false
 
     private let context: SourcePageContext
+    /// The Source's own metadata board host: it remembers the rows the board last showed.
+    let metadataHost: SourcePageMetadataHost
     /// Where the source-list entry is written; the general pasteboard unless a test says otherwise.
     private let writeClipboard: (PVClipboardPayload) -> Void
     /// Bumped to bring the metadata board into view (Keep editing). A page token, not the
@@ -65,7 +67,9 @@ final class SourcePageModel {
         self.sessionDisplayName = sessionDisplayName
         identity = SourceIdentitySection(context: context)
         credibility = SourceCredibilitySection(context: context)
-        metadata = MetadataBoardModel(host: SourcePageMetadataHost(context: context))
+        let host = SourcePageMetadataHost(context: context)
+        metadataHost = host
+        metadata = MetadataBoardModel(host: host)
         notes = SourceNotesSection(context: context)
         artifacts = SourceArtifactsSection(context: context)
         graphs = SourceGraphsSection(context: context)
@@ -155,15 +159,12 @@ final class SourcePageModel {
     }
 
     private func apply(_ workspace: CatalogSourceWorkspace) {
-        // The board writes its rows into `context.workspace` itself, so
-        // "differs from what the board shows" is read from it, not from `previous`.
-        let shown = context.workspace
-        context.workspace = workspace
-        context.clearPageError()
-        let sourceOwner = MetadataOwner(level: .source, id: context.sourceID)
-        metadata.resetIfChanged(
-            from: shown?.metadataRows(for: sourceOwner), to: workspace.metadataRows(for: sourceOwner)
-        )
+        // The page reads the cached value, so there is nothing to copy. The board resets only
+        // when the cached rows differ from the rows it last showed (the host remembers them), so a
+        // patch that carries the board's own rows keeps an edit begun since. The page banner stays
+        // until the next write clears it: a patch (the revert after a failed reorder) must not wipe it.
+        let rows = workspace.metadataRows(for: MetadataOwner(level: .source, id: context.sourceID)) ?? []
+        metadata.resetIfChanged(from: metadataHost.takeCachedRows(rows), to: rows)
     }
 
     /// The page's entries on the window's list of unsaved work, in page order: each inline draft

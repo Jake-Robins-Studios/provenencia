@@ -197,7 +197,6 @@ final class SourceIdentitySection {
                 title: title,
                 description: description
             )
-            context.workspace?.source = updated
             context.applySource(updated, effects: effects, typeChanged: sourceTypeID != current.sourceTypeID)
             return .saved
         } catch {

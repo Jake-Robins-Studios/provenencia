@@ -513,6 +513,66 @@ struct SourcePageModelTests {
         #expect(store.getSourceWorkspaceCalls == before)
     }
 
+    /// AC-2.1 to AC-2.4: the board resets only when the cached rows are not the rows it last
+    /// showed; a patch that carries its own rows keeps an edit begun, one value save moves the
+    /// page's revision once, and a failed reorder leaves the old order and the banner.
+    @Test func theBoardResetsOnlyOnRowsItDidNotShow() async throws {
+        let author = authorField()
+        let repo = repositoryField()
+        let owner = MetadataOwner(level: .source, id: sourceID)
+        let store = makeStore(
+            metadata: [
+                CatalogMetadataEntry(field: author, valueText: "A", hasValue: true, suggested: false, sortOrder: 0),
+                CatalogMetadataEntry(field: repo, valueText: "B", hasValue: true, suggested: false, sortOrder: 1),
+            ],
+            fields: [author, repo]
+        )
+        let (model, session) = await makeWarmedModel(store: store)
+        let key = CatalogQueryKey.sourceWorkspace(project: session.projectKey, sourceId: sourceID)
+        let page: QueryHandle<CatalogSourceWorkspace>? = session.queryHandle(key)
+        let handle = try #require(page)
+
+        // AC-2.1: a note save patches the page; the board keeps its edit.
+        model.metadata.beginEdit(fieldID: repo.id)
+        store.nextWriteEffects = noteEffects
+        model.notes.composer.current = "A note"
+        await model.notes.add()
+        await followWorkspace(model, session)
+        #expect(model.metadata.editingFieldID == repo.id)
+
+        // AC-2.2: rows from elsewhere reset the board.
+        var elsewhere = try #require(model.workspace)
+        elsewhere.metadata[1].valueText = "Changed elsewhere"
+        session.setQueryValue(key, value: elsewhere)
+        await followWorkspace(model, session)
+        #expect(model.metadata.editingFieldID == nil)
+        #expect(model.metadata.saved.map(\.valueText) == ["A", "Changed elsewhere"])
+
+        // AC-2.4: one value save moves the page's revision once, for the rows.
+        var saved = elsewhere.metadata
+        saved[0].valueText = "Mary"
+        store.metadataWriteResults[owner] = saved
+        model.metadata.beginEdit(fieldID: author.id)
+        model.metadata.drafts[author.id] = "Mary"
+        let revision = handle.revision
+        await model.metadata.save(fieldID: author.id)
+        await followWorkspace(model, session)
+        #expect(handle.revision == revision + 1)
+        #expect(model.metadata.saved.map(\.valueText) == ["Mary", "Changed elsewhere"])
+
+        // AC-2.3: a failed reorder shows the old order in the board and the cache, and the banner
+        // stays after the page syncs.
+        store.reorderMetadataError = CoreInvokeError.coded(
+            status: 1, code: "internal.unknown", kind: .internal, params: []
+        )
+        let order = model.metadata.saved.map(\.field.id)
+        await model.metadata.moveSaved(from: IndexSet(integer: 0), to: 2)
+        await followWorkspace(model, session)
+        #expect(model.metadata.saved.map(\.field.id) == order)
+        #expect(model.workspace?.metadata.map(\.field.id) == order)
+        #expect(model.pageError != nil)
+    }
+
     @Test func cancelNoteEditRestoresCommittedBody() async throws {
         let store = makeStore()
         let model = makeModel(store: store)
