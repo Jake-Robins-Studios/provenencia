@@ -2,7 +2,8 @@ import Foundation
 
 /// What the app holds about one primary kind: its copy and the Property that names its card.
 /// Per-kind copy and wiring read it through `EvidencePrimaryKind.descriptor`, so a new kind
-/// is a case, a `L10n.PrimaryKindCopy`, and a descriptor here. What the engine decides per
+/// is an `EvidencePrimaryKind` case, a `L10n.PrimaryKindCopy` static, a descriptor arm here,
+/// and a `PVKindColorSet` case. What the engine decides per
 /// kind (a handle's page, a title) is sent, or pinned to Go by `TestSwiftVocabularyMatchesGo`.
 struct PrimaryKindDescriptor: Sendable {
     let copy: L10n.PrimaryKindCopy
