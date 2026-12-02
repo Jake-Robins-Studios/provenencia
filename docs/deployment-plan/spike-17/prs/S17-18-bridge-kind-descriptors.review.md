@@ -1,6 +1,6 @@
 # Review — S17-18 Bridge kind descriptors
 
-**Verdict:** Fits with changes — Not ready at round 1; every finding answered. Round 2: see below.
+**Verdict:** Fits with changes — Ready with changes (round 2); every finding answered, no blocker open.
 **Rounds:** 2. **Reviewers:** maintainability (opus), executability (sonnet)
 
 ## To user
@@ -88,11 +88,48 @@
 ### X-14 · minor · STEP-5 wording
 **Answer:** Fixed — whole replacement text; the D-1 Why no longer cites `macos-client.mdc`.
 
+## Round 2
+
+### X-R2-1 · blocker · Sentence entry points could not reach `.generic`
+**Answer:** Fixed — D-3: `sentence`, `phrase`, `reasonRole` and `lookup` take `kind: EvidenceBridgeKind?`; nil reads `.generic` and skips per-term rows; `pendingSentence` passes `EvidenceBridgeKind(rawValue:)`.
+
+### M-11 · blocker · `.generic` had no route through the registry
+**Answer:** Fixed — the same D-3 change; STEP-2 names `pendingSentence`.
+
+### X-R2-2 · major · Generic reading and `pendingSentence` with no binding
+**Answer:** Fixed — D-4: the generic `readingSentence` returns nil; D-3: `pendingSentence` keeps the phrase when `bind` is nil.
+
+### X-R2-3 · minor · Generic edit title justified by a false claim
+**Answer:** Fixed — §6 says it is never shown.
+
+### X-R2-4 · major · Refusal mapping
+**Answer:** Fixed — D-7 gives the signature, kind mapping, label order and the folded no-rule branch.
+
+### X-R2-5 · major · Saved rows with no rule
+**Answer:** Fixed — D-5: `BridgeEnds` takes an optional rule; saved rows name their lookups.
+
+### X-R2-6 · minor · FakeStore line
+**Answer:** Fixed — STEP-1.
+
+### X-R2-7 · minor · Round count in the header
+**Answer:** Fixed.
+
+### Below blocker (taken)
+- One `extraObservations(of:)` holds the no-rule guard (STEP-1).
+- AC-2.4's search also catches `typeA ==`.
+- STEP-5 rewrites the map line that named `refusedCopy`.
+
+### Below blocker (logged, not taken)
+- `BridgeKindDescriptor` in `Catalog/Connect` names `CitationComposerAuthoringBox.Piece`. Moving `Piece` out of the view is a refactor this PR does not need; the stop condition on naming it stays.
+- `CitationComposerAuthoring.termProperty(for:vocabulary:)` and `groupSaved` each resolve the term Property from `rule.termPropertyKey` through the vocabulary: two one-line callers of one fact, not two copies of it.
+
 ## Cost
 
-Plan: 3,082 words at round 1.
+Plan: 3,082 words at round 1, about 3,450 at the verdict (under 10% growth after trimming).
 
 | Round | Reviewer | Model | Tokens |
 | --- | --- | --- | --- |
 | 1 | maintainability | opus | 164k |
 | 1 | executability | sonnet | 144k |
+| 2 | maintainability | opus | 170k |
+| 2 | executability | sonnet | 138k |
