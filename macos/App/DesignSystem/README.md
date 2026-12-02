@@ -272,7 +272,7 @@ once and carries no key of its own. A new sheet gets all of this by presenting
 with `.pvSheet`; do not add a raw `.sheet`, `.pvOutsideClick` or
 `.keyboardShortcut(.cancelAction)` for a sheet. A sheet is also an entry on the
 window's list of unsaved work while it is up (`PVSheetCloseState`): a leave (Back,
-Quit, Sign out) reaches the sheet, which closes when clean and asks its own question
+Sign out) reaches the sheet (macOS refuses Quit while a sheet is attached), which closes when clean and asks its own question
 when dirty or with an inner edit open, and a running save holds the leave. Every
 step that runs after a sheet closes (Discard's, `PVSheetClose(then:)`'s, a save's)
 runs once the sheet has gone, from its `onDisappear`.
