@@ -657,7 +657,7 @@ private struct PromoteKindTile: View {
     let background: Color
 
     var body: some View {
-        let style = EvidenceSubjectKindStyle.forKind(kind)
+        let style = PVKindColors(typeKey: kind.rawValue)
         RoundedRectangle(cornerRadius: PVRadius.sm, style: .continuous)
             .fill(background)
             .overlay(RoundedRectangle(cornerRadius: PVRadius.sm, style: .continuous).strokeBorder(style.line, lineWidth: 1))

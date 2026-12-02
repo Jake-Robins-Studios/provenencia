@@ -70,7 +70,7 @@ struct EvidenceCardLayoutTests {
     }
 
     private func measureSubject(_ p: EvidenceGraphPlacedSubject) throws -> (EvidenceCardLayout, CGFloat) {
-        try measure(EvidenceCanvasCard(placed: .subject(p, nil), text: EvidenceCardText(subject: p), state: .resting))
+        try measure(EvidenceCanvasCard(placed: .subject(p), text: EvidenceCardText(subject: p), state: .resting))
     }
 
     nonisolated static let cases: [String] = ["uncited", "uncited+description", "cited1", "cited3", "cited3+promoted", "longHandleName+promoted",
@@ -205,7 +205,7 @@ struct EvidenceCardLayoutTests {
         var p = placed(rows: 1)
         p.observations = [row]
         let view = EvidenceCardView(
-            card: EvidenceCanvasCard(placed: .subject(p, nil), text: EvidenceCardText(subject: p), state: .resting),
+            card: EvidenceCanvasCard(placed: .subject(p), text: EvidenceCardText(subject: p), state: .resting),
             actions: []
         )
         let rep = try bitmap(of: view)
@@ -246,9 +246,9 @@ struct EvidenceCardLayoutTests {
 
     @Test func ghostCardMatchesTheLiveLayout() {
         let p = placed(rows: 0)
-        let ghost = EvidenceCardView(ghostOf: .ghost(p, presentation: nil))
+        let ghost = EvidenceCardView(ghostOf: .ghost(p))
         let live = EvidenceCardView(
-            card: EvidenceCanvasCard(placed: .subject(p, nil), text: EvidenceCardText(subject: p), state: .resting),
+            card: EvidenceCanvasCard(placed: .subject(p), text: EvidenceCardText(subject: p), state: .resting),
             actions: []
         )
         #expect(ghost.layout == live.layout)
@@ -268,9 +268,9 @@ struct EvidenceCardLayoutTests {
             return CGFloat(counts.max { $0.value < $1.value }?.key ?? 0) / 255
         }
         let p = placed(rows: 0)
-        let ghost = try bodyAlpha(EvidenceCardView(ghostOf: .ghost(p, presentation: nil)))
+        let ghost = try bodyAlpha(EvidenceCardView(ghostOf: .ghost(p)))
         let live = try bodyAlpha(EvidenceCardView(
-            card: EvidenceCanvasCard(placed: .subject(p, nil), text: EvidenceCardText(subject: p), state: .resting),
+            card: EvidenceCanvasCard(placed: .subject(p), text: EvidenceCardText(subject: p), state: .resting),
             actions: []
         ))
         #expect(live > 0)
@@ -281,14 +281,14 @@ struct EvidenceCardLayoutTests {
 
     @Test func ghostCardIsNotAnAccessibilityElement() {
         let p = placed(rows: 0)
-        let ghost = EvidenceCardView(ghostOf: .ghost(p, presentation: nil))
+        let ghost = EvidenceCardView(ghostOf: .ghost(p))
         #expect(!ghost.isAccessibilityElement())
         #expect((ghost.accessibilityLabel() ?? "").isEmpty)
         #expect(ghost.accessibilityIdentifier().isEmpty)
         #expect((ghost.accessibilityCustomActions() ?? []).isEmpty)
 
         let live = EvidenceCardView(
-            card: EvidenceCanvasCard(placed: .subject(p, nil), text: EvidenceCardText(subject: p), state: .resting),
+            card: EvidenceCanvasCard(placed: .subject(p), text: EvidenceCardText(subject: p), state: .resting),
             actions: []
         )
         #expect(live.isAccessibilityElement())

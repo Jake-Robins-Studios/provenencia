@@ -125,23 +125,14 @@ struct PropertiesModelTests {
         return handle
     }
 
-    private func presentation(_ key: String, role: String, sort: Int) -> CatalogSubjectTypePresentation {
-        CatalogSubjectTypePresentation(
-            typeKey: key, l10nKey: "subjectType.\(key)", iconSymbol: key, inkToken: "",
-            tintToken: "", chipToken: "", lineToken: "", edgeFromToken: "", edgeToToken: "",
-            role: role, placeable: role == "root", paletteSort: sort,
-            requiresCitationAtCreate: role == "bridge", label: key
-        )
-    }
-
     @Test func typesInPaletteOrderFollowsPresentationSort() {
         let person = personType()
         let event = eventType()
         let snapshot = PropertiesSnapshot(
             properties: [], types: [person, event], propertiesByTypeID: [:],
             presentationsByKey: [
-                "person": presentation("person", role: "root", sort: 5),
-                "event": presentation("event", role: "root", sort: 1),
+                "person": catalogSubjectTypePresentation("person", role: "root", sort: 5),
+                "event": catalogSubjectTypePresentation("event", role: "root", sort: 1),
             ]
         )
         #expect(snapshot.typesInPaletteOrder.map(\.key) == ["event", "person"])
@@ -159,8 +150,8 @@ struct PropertiesModelTests {
         let snapshot = PropertiesSnapshot(
             properties: [], types: [relationship, participation], propertiesByTypeID: [:],
             presentationsByKey: [
-                "relationship": presentation("relationship", role: "bridge", sort: 3),
-                "participation": presentation("participation", role: "bridge", sort: 3),
+                "relationship": catalogSubjectTypePresentation("relationship", role: "bridge", sort: 3),
+                "participation": catalogSubjectTypePresentation("participation", role: "bridge", sort: 3),
             ]
         )
         #expect(snapshot.typesInPaletteOrder.map(\.key) == ["participation", "relationship"])
@@ -213,9 +204,39 @@ struct PropertiesModelTests {
     }
 
     @Test func bridgeLabelFollowsPresentationRole() {
-        #expect(PropertiesTypeChrome.showsBridgeLabel(presentation: presentation("relationship", role: "bridge", sort: 3)))
-        #expect(!PropertiesTypeChrome.showsBridgeLabel(presentation: presentation("source", role: "reification", sort: 7)))
+        #expect(PropertiesTypeChrome.showsBridgeLabel(presentation: catalogSubjectTypePresentation("relationship", role: "bridge", sort: 3)))
+        #expect(!PropertiesTypeChrome.showsBridgeLabel(presentation: catalogSubjectTypePresentation("source", role: "reification", sort: 7)))
         #expect(!PropertiesTypeChrome.showsBridgeLabel(presentation: nil))
+    }
+
+    @Test func typeInkReadsTheKind() throws {
+        let bridge = catalogSubjectTypePresentation("relationship", role: "bridge", sort: 3)
+        let source = catalogSubjectTypePresentation("source", role: "reification", sort: 7)
+        for name in [NSAppearance.Name.aqua, .darkAqua] {
+            let appearance = try #require(NSAppearance(named: name))
+            func key(_ color: Color) throws -> String { try colorKey(color, in: appearance) }
+            #expect(try key(PropertiesTypeChrome.ink(typeKey: "relationship", presentation: bridge)) == key(PVColor.textMuted), "\(name.rawValue)")
+            #expect(try key(PropertiesTypeChrome.ink(typeKey: "place", presentation: nil)) == key(PVColor.subjectPlaceInk), "\(name.rawValue)")
+            #expect(try key(PropertiesTypeChrome.ink(typeKey: "source", presentation: source)) == key(PVColor.textPrimary), "\(name.rawValue)")
+            #expect(try key(PropertiesTypeChrome.ink(typeKey: "person", presentation: nil)) == key(PVColor.subjectPersonInk), "\(name.rawValue)")
+            #expect(try key(PropertiesTypeChrome.ink(typeKey: "", presentation: nil)) == key(PVColor.textPrimary), "\(name.rawValue)")
+        }
+    }
+
+    @Test func placeableTypesInPaletteOrderFiltersOnPlaceable() {
+        let relationship = CatalogSubjectType(
+            id: "type-relationship", key: "relationship", origin: "provenencia",
+            label: "Relationship", description: "", refPrefix: "REL", candidateRefPrefix: "CRL"
+        )
+        let snapshot = PropertiesSnapshot(
+            properties: [], types: [personType(), relationship, placeType()], propertiesByTypeID: [:],
+            presentationsByKey: [
+                "person": catalogSubjectTypePresentation("person", role: "root", sort: 1),
+                "relationship": catalogSubjectTypePresentation("relationship", role: "bridge", sort: 3),
+                "place": catalogSubjectTypePresentation("place", role: "root", sort: 0),
+            ]
+        )
+        #expect(snapshot.placeableTypesInPaletteOrder.map(\.key) == ["place", "person"])
     }
 
     @Test func loadPopulatesSnapshot() async {
@@ -592,16 +613,12 @@ struct PropertiesModelTests {
         ]
         #expect(Set(table.map(\.type)) == Set(PropertyValueType.allCases))
 
-        func key(_ color: NSColor) throws -> String {
-            let rgb = try #require(color.usingColorSpace(.sRGB))
-            return String(format: "%.3f/%.3f/%.3f", rgb.redComponent, rgb.greenComponent, rgb.blueComponent)
-        }
         for (name, isDark) in [(NSAppearance.Name.aqua, false), (.darkAqua, true)] {
             let appearance = try #require(NSAppearance(named: name))
             var inks: Set<String> = []
             for row in table {
-                let ink = try key(PVPainter.color(PropertiesTypeChrome.valueTypeForeground(row.type.rawValue), in: appearance))
-                let want = try key(PVPainter.color(isDark ? row.dark : row.light, in: appearance))
+                let ink = try colorKey(PropertiesTypeChrome.valueTypeForeground(row.type.rawValue), in: appearance)
+                let want = try colorKey(isDark ? row.dark : row.light, in: appearance)
                 #expect(ink == want, "\(row.type.rawValue) \(name.rawValue)")
                 inks.insert(ink)
             }

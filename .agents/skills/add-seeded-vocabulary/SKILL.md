@@ -61,8 +61,8 @@ Property value types: `text` \| `integer` \| `date` \| `name` \| `subject` \| **
 Kind/edge Properties (`event_type`, `role`, `relationship_type`) use `term` + `property_terms` (S7-01b) — not free-text Observation strings.
 **`value_type = term` and `depiction` Properties are Install/registry only** (`origin=provenencia` or `plugin:<id>`). Researcher Create Property accepts only the types `propertymeta.Types` marks creatable (text, integer, date, name, subject, boolean).
 Researchers may still add `origin=user` **term rows** under those Properties via the composer picker.
-Capabilities and presentation tokens stay in the compiled `subjectvocab`
-registry (not SQL columns). Non-bridge locked bindings stay in `seedBindings`.
+Capabilities and presentation (icon, palette order) stay in the compiled `subjectvocab`
+registry (not SQL columns). Colors are Swift's: a new primary kind needs a `PVKindColorSet` case beside its `EvidencePrimaryKind` case. Non-bridge locked bindings stay in `seedBindings`.
 The connect matrix is **`core/connectrules` only** — author a `Bridge`
 (Endpoints, Disambiguation property key, Pairs) and Impact / edge-lock /
 Connect / Install bridge bindings pick it up. Add new property rows in

@@ -110,7 +110,7 @@ No `components/forms/` category nesting. Each control is `components/<Name>/`.
 |---|---|
 | `DesignSystem/Components/<Name>/` | **Must** use the `PV` prefix: type `PVButton`, file typically `PVButton.swift` |
 | `DesignSystem/Recipes/<Name>/` | **Must** use the `PV` prefix on the public recipe type (e.g. `PVMark`) — same collision and ownership reasons |
-| `DesignSystem/Tokens/` | Existing `PV*` token types (`PVColor`, `PVSpacing`, …) keep the prefix |
+| `DesignSystem/Tokens/` | Existing `PV*` token types (`PVColor`, `PVSpacing`, …) keep the prefix; a kind's colors are the `PVKindColorSet` for its type key |
 | `DesignSystem/Snowflakes/<Name>/` | Prefer `PV` if the name would collide with SwiftUI/AppKit; otherwise a clear product name is OK |
 | `Features/<Feature>/` snowflakes | **Do not** require `PV` — use feature/product names |
 

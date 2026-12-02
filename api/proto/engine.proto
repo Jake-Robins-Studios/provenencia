@@ -2505,12 +2505,8 @@ message SubjectTypePresentation {
   string type_key = 1;
   string l10n_key = 2;
   string icon_symbol = 3;
-  string ink_token = 4;
-  string tint_token = 5;
-  string chip_token = 6;
-  string line_token = 7;
-  string edge_from_token = 8;
-  string edge_to_token = 9;
+  reserved 4 to 9;
+  reserved "ink_token", "tint_token", "chip_token", "line_token", "edge_from_token", "edge_to_token";
   string role = 10; // root | bridge | reification
   bool placeable = 11;
   int32 palette_sort = 12;

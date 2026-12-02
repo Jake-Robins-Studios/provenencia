@@ -2728,25 +2728,10 @@ final class FakeStore: GenealogyStore, @unchecked Sendable {
         case "source": role = "reification"; sort = 7
         default: role = "root"; sort = 99
         }
-        let ink: String
-        switch typeKey {
-        case "event", "participation": ink = "subjectEventInk"
-        case "place", "location", "place_relationship": ink = "subjectPlaceInk"
-        default: ink = "subjectPersonInk"
-        }
-        let tint = ink.replacingOccurrences(of: "Ink", with: "Tint")
-        let chip = ink.replacingOccurrences(of: "Ink", with: "Chip")
-        let line = ink.replacingOccurrences(of: "Ink", with: "Line")
         return CatalogSubjectTypePresentation(
             typeKey: typeKey,
             l10nKey: "subjectType.\(typeKey)",
             iconSymbol: typeKey,
-            inkToken: ink,
-            tintToken: tint,
-            chipToken: chip,
-            lineToken: line,
-            edgeFromToken: "",
-            edgeToToken: "",
             role: role,
             placeable: role == "root",
             paletteSort: sort,

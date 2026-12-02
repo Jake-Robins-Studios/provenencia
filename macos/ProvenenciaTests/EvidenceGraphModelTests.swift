@@ -231,6 +231,50 @@ struct EvidenceGraphModelTests {
         #expect(model.typeIDByKind["participation"] == "type-participation")
     }
 
+    @Test func duplicateTypeKeysKeepTheFirstAndNeverRepeatInThePalette() async throws {
+        let store = makeStore()
+        store.subjectTypePresentations = [
+            "person": catalogSubjectTypePresentation("person", role: "root", sort: 0),
+            "event": catalogSubjectTypePresentation("event", role: "root", sort: 1),
+            "place": catalogSubjectTypePresentation("place", role: "root", sort: 2),
+        ]
+        store.subjectTypesByProject[projectDir]?.append(
+            CatalogSubjectType(
+                id: "type-person-2",
+                key: "person",
+                origin: "user",
+                label: "Person again",
+                description: "",
+                refPrefix: "PE2",
+                candidateRefPrefix: "CP2"
+            )
+        )
+        let model = makeModel(store: store)
+        await model.prepare()
+        #expect(model.typeIDByKind["person"] == personTypeID)
+        #expect(model.typeLabelByKind["person"] == "Person")
+        #expect(model.paletteKinds == [.person, .event, .place])
+    }
+
+    @Test func paletteKindsFollowTheEngine() async {
+        let store = makeStore()
+        store.subjectTypePresentations = [
+            "place": catalogSubjectTypePresentation("place", role: "root", sort: 0),
+            "person": catalogSubjectTypePresentation("person", role: "root", sort: 1),
+            "event": catalogSubjectTypePresentation("event", role: "root", sort: 2),
+        ]
+        let model = makeModel(store: store)
+        #expect(model.paletteKinds == [.person, .event, .place])
+        await model.prepare()
+        #expect(model.paletteKinds == [.place, .person, .event])
+
+        let empty = makeModel(store: store)
+        empty.session.setQueryValue(
+            CatalogQueryKey.propertiesWorkspace(project: empty.session.projectKey), value: PropertiesSnapshot.empty
+        )
+        #expect(empty.paletteKinds == [.person, .event, .place])
+    }
+
     @Test func confirmCreateWritesSubjectAndPositionThenDisarms() async throws {
         let store = makeStore()
         let model = makeModel(store: store)
@@ -1981,7 +2025,7 @@ struct EvidenceGraphModelTests {
         let content = EvidenceCanvasCardContent(model: model, navigation: WorkspaceNavigation(), layouts: EvidenceCardLayoutStore())
         func card(_ placed: EvidenceGraphPlacedSubject) -> EvidenceCanvasCard {
             EvidenceCanvasCard(
-                placed: .subject(placed, nil),
+                placed: .subject(placed),
                 text: EvidenceCardText(subject: placed),
                 state: .init(
                     isSelected: false, isActivated: false, isConnectingFrom: false, isDragging: false,

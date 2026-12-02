@@ -77,7 +77,7 @@ final class EvidenceCardView: GraphCanvasItemView {
         let alpha: CGFloat = {
             if isGhost { return 0.62 }
             if card.state.isDragging { return 0.92 }
-            if case .subject(let placed, _) = card.placed, !placed.isCited { return 0.76 }
+            if case .subject(let placed) = card.placed, !placed.isCited { return 0.76 }
             return 1
         }()
         NSGraphicsContext.saveGraphicsState()
@@ -89,7 +89,7 @@ final class EvidenceCardView: GraphCanvasItemView {
     /// The images of the card's likeness rows, in row order.
     private static func likenessRelPaths(_ card: EvidenceCanvasCard) -> [String] {
         let observations: [CatalogObservation] = switch card.placed {
-        case .subject(let placed, _): placed.observations
+        case .subject(let placed): placed.observations
         case .bridge(let placed): EvidenceBridgeCard.extraObservations(for: placed)
         }
         return observations.compactMap(likenessRelPath)
@@ -97,8 +97,8 @@ final class EvidenceCardView: GraphCanvasItemView {
 
     private static func measure(_ card: EvidenceCanvasCard, painter: PVPainter? = nil) -> EvidenceCardLayout {
         switch card.placed {
-        case .subject(let placed, let presentation):
-            subject(placed, presentation: presentation, card: card, painter: painter)
+        case .subject(let placed):
+            subject(placed, card: card, painter: painter)
         case .bridge(let placed):
             bridge(placed, card: card, painter: painter)
         }
@@ -132,11 +132,10 @@ extension PVPainter {
 private extension EvidenceCardView {
     static func subject(
         _ placed: EvidenceGraphPlacedSubject,
-        presentation: CatalogSubjectTypePresentation?,
         card: EvidenceCanvasCard,
         painter: PVPainter?
     ) -> EvidenceCardLayout {
-        let style = EvidenceSubjectKindStyle.resolve(typeKey: placed.kind.rawValue, presentation: presentation)
+        let style = PVKindColors(typeKey: placed.kind.rawValue)
         let width = EvidenceSubjectCard.width
         let state = card.state
         let selected = state.isSelected || state.isActivated || state.isConnectingFrom || state.isDragging
@@ -331,7 +330,7 @@ private extension EvidenceCardView {
 
     static func paintSubjectShell(
         placed: EvidenceGraphPlacedSubject,
-        style: EvidenceSubjectKindStyle,
+        style: PVKindColors,
         selected: Bool,
         dragging: Bool,
         height: CGFloat,
@@ -542,7 +541,7 @@ private extension EvidenceCardView {
     static func paintFooter(
         _ rect: CGRect,
         placed: EvidenceGraphPlacedSubject,
-        style: EvidenceSubjectKindStyle,
+        style: PVKindColors,
         hovered: String?,
         pressed: String?,
         orders: NameFormatOrders,

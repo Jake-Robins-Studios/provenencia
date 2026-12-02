@@ -8,7 +8,7 @@ import SwiftUI
 /// its model changes. Drag position is not part of it: AppKit moves the view.
 struct EvidenceCanvasCard: Equatable {
     enum Placed: Equatable {
-        case subject(EvidenceGraphPlacedSubject, CatalogSubjectTypePresentation?)
+        case subject(EvidenceGraphPlacedSubject)
         case bridge(EvidenceGraphPlacedBridge)
     }
 
@@ -31,12 +31,9 @@ struct EvidenceCanvasCard: Equatable {
 
     /// The placement ghost's card: an unfiled, resting subject card.
     @MainActor
-    static func ghost(
-        _ placed: EvidenceGraphPlacedSubject,
-        presentation: CatalogSubjectTypePresentation?
-    ) -> EvidenceCanvasCard {
+    static func ghost(_ placed: EvidenceGraphPlacedSubject) -> EvidenceCanvasCard {
         EvidenceCanvasCard(
-            placed: .subject(placed, presentation),
+            placed: .subject(placed),
             text: EvidenceCardText(subject: placed),
             state: .resting
         )
@@ -55,7 +52,7 @@ struct EvidenceCanvasCard: Equatable {
 
     var id: String {
         switch placed {
-        case .subject(let subject, _): subject.id
+        case .subject(let subject): subject.id
         case .bridge(let bridge): bridge.id
         }
     }
@@ -69,7 +66,7 @@ struct EvidenceCanvasCard: Equatable {
     @MainActor
     var origin: CGPoint {
         let offset = switch placed {
-        case .subject(let subject, _):
+        case .subject(let subject):
             EvidenceSubjectCard.topLeadingOffset(gridX: subject.gridX, gridY: subject.gridY)
         case .bridge(let bridge):
             EvidenceBridgeCard.topLeadingOffset(gridX: bridge.gridX, gridY: bridge.gridY)
@@ -114,7 +111,7 @@ struct EvidenceCanvasCardContent {
         }
         var named: [(name: String, run: () -> Void)] = []
         switch card.placed {
-        case .subject(let placed, _):
+        case .subject(let placed):
             named.append((L10n.string(L10n.EvidenceGraph.editAccessibility), {
                 model.beginEdit(subjectID: placed.id)
             }))

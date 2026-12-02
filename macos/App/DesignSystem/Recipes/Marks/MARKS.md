@@ -52,7 +52,7 @@ Fallback / new custom type default: `type_evidence` (`PVMarkKey.fallback` /
 
 Assets are **monochrome templates**. Ink comes from SwiftUI environment /
 `.foregroundStyle` at the call site. Kind pigment (person wash vs place wash)
-stays on the parent chrome (registry presentation tokens → `PVColor`) — never
+stays on the parent chrome (the kind's `PVKindColorSet`, by type key) — never
 baked into mark assets. Do not enable multicolor “original” rendering.
 
 Beside SF Symbols in one column (sidebar, menus), a mark takes the same foreground as `PVIcon`, with no extra dim.

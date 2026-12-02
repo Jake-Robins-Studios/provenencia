@@ -1238,12 +1238,6 @@ struct CatalogSubjectTypePresentation: Sendable, Equatable, Identifiable {
     var typeKey: String
     var l10nKey: String
     var iconSymbol: String
-    var inkToken: String
-    var tintToken: String
-    var chipToken: String
-    var lineToken: String
-    var edgeFromToken: String
-    var edgeToToken: String
     var role: String
     var placeable: Bool
     var paletteSort: Int

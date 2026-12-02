@@ -10,20 +10,9 @@ enum PropertiesTypeChrome {
     }
 
     static func ink(typeKey: String, presentation: CatalogSubjectTypePresentation?) -> Color {
-        // Bridges stay muted; source (reification) and roots follow presentation / kind ink.
+        // Bridges stay muted; every other type draws its kind's ink, neutral for a key with no set.
         if showsBridgeLabel(presentation: presentation) { return PVColor.textMuted }
-        switch presentation?.inkToken ?? "" {
-        case "subjectPersonInk": return PVColor.subjectPersonInk
-        case "subjectEventInk": return PVColor.subjectEventInk
-        case "subjectPlaceInk": return PVColor.subjectPlaceInk
-        default:
-            switch typeKey {
-            case "person": return PVColor.subjectPersonInk
-            case "event": return PVColor.subjectEventInk
-            case "place": return PVColor.subjectPlaceInk
-            default: return PVColor.textPrimary
-            }
-        }
+        return PVKindColors(typeKey: typeKey).ink
     }
 
     /// Board VT_COLOR — mono pill foreground.

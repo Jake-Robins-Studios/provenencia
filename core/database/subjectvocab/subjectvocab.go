@@ -4,7 +4,7 @@
 // Install writes the shipped Subject types, Properties, terms and bindings once
 // at catalog create, on the caller's transaction, which onboarding.createCatalog
 // opens with writes.Call. Call it only from there — not on open.
-// Capabilities (type-level), presentation tokens, and non-bridge locked bindings
+// Capabilities (type-level), presentation (icon, palette order), and non-bridge locked bindings
 // live in this compiled registry. The connect matrix lives in core/connectrules;
 // Connect / ListConnectRules / EdgeEndpoint / Install bridge bindings loop All()
 // / BridgeBindings(). Term capabilities (birthday / tree-edge) are deferred.
@@ -86,16 +86,10 @@ type TypeInfo struct {
 	Presentation             Presentation
 }
 
-// Presentation holds design-system token names for Evidence graph chrome.
+// Presentation holds design-system names (l10n key and icon) for kind chrome.
 type Presentation struct {
-	L10nKey       string
-	IconSymbol    string
-	InkToken      string
-	TintToken     string
-	ChipToken     string
-	LineToken     string
-	EdgeFromToken string
-	EdgeToToken   string
+	L10nKey    string
+	IconSymbol string
 }
 
 // ConnectEdge is one cited edge on a bridge: property key binds an endpoint type.
@@ -562,14 +556,8 @@ func typeInfoFromSeed(t seedType) TypeInfo {
 		PaletteSort:              t.PaletteSort,
 		RequiresCitationAtCreate: t.RequiresCitationAtCreate,
 		Presentation: Presentation{
-			L10nKey:       t.Presentation.L10nKey,
-			IconSymbol:    t.Presentation.IconSymbol,
-			InkToken:      t.Presentation.InkToken,
-			TintToken:     t.Presentation.TintToken,
-			ChipToken:     t.Presentation.ChipToken,
-			LineToken:     t.Presentation.LineToken,
-			EdgeFromToken: t.Presentation.EdgeFromToken,
-			EdgeToToken:   t.Presentation.EdgeToToken,
+			L10nKey:    t.Presentation.L10nKey,
+			IconSymbol: t.Presentation.IconSymbol,
 		},
 	}
 }

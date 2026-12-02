@@ -107,9 +107,8 @@ struct CitationComposerVocabulary: Equatable {
         }
         let subjectComboOptions = graphSubjects.map {
             PVComboBoxOption(value: $0.id, label: $0.label, subtext: $0.ref)
-        } + fields.typesInPaletteOrder.compactMap { type -> PVComboBoxOption? in
-            guard fields.presentationsByKey[type.key]?.placeable == true else { return nil }
-            return PVComboBoxOption(
+        } + fields.placeableTypesInPaletteOrder.map { type in
+            PVComboBoxOption(
                 value: CitationComposerModel.newSubjectPrefix + type.key,
                 label: L10n.CitationComposer.newSubject(typeKey: type.key)
             )

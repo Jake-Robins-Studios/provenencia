@@ -18033,12 +18033,6 @@ type SubjectTypePresentation struct {
 	TypeKey                  string                 `protobuf:"bytes,1,opt,name=type_key,json=typeKey,proto3" json:"type_key,omitempty"`
 	L10NKey                  string                 `protobuf:"bytes,2,opt,name=l10n_key,json=l10nKey,proto3" json:"l10n_key,omitempty"`
 	IconSymbol               string                 `protobuf:"bytes,3,opt,name=icon_symbol,json=iconSymbol,proto3" json:"icon_symbol,omitempty"`
-	InkToken                 string                 `protobuf:"bytes,4,opt,name=ink_token,json=inkToken,proto3" json:"ink_token,omitempty"`
-	TintToken                string                 `protobuf:"bytes,5,opt,name=tint_token,json=tintToken,proto3" json:"tint_token,omitempty"`
-	ChipToken                string                 `protobuf:"bytes,6,opt,name=chip_token,json=chipToken,proto3" json:"chip_token,omitempty"`
-	LineToken                string                 `protobuf:"bytes,7,opt,name=line_token,json=lineToken,proto3" json:"line_token,omitempty"`
-	EdgeFromToken            string                 `protobuf:"bytes,8,opt,name=edge_from_token,json=edgeFromToken,proto3" json:"edge_from_token,omitempty"`
-	EdgeToToken              string                 `protobuf:"bytes,9,opt,name=edge_to_token,json=edgeToToken,proto3" json:"edge_to_token,omitempty"`
 	Role                     string                 `protobuf:"bytes,10,opt,name=role,proto3" json:"role,omitempty"` // root | bridge | reification
 	Placeable                bool                   `protobuf:"varint,11,opt,name=placeable,proto3" json:"placeable,omitempty"`
 	PaletteSort              int32                  `protobuf:"varint,12,opt,name=palette_sort,json=paletteSort,proto3" json:"palette_sort,omitempty"`
@@ -18095,48 +18089,6 @@ func (x *SubjectTypePresentation) GetL10NKey() string {
 func (x *SubjectTypePresentation) GetIconSymbol() string {
 	if x != nil {
 		return x.IconSymbol
-	}
-	return ""
-}
-
-func (x *SubjectTypePresentation) GetInkToken() string {
-	if x != nil {
-		return x.InkToken
-	}
-	return ""
-}
-
-func (x *SubjectTypePresentation) GetTintToken() string {
-	if x != nil {
-		return x.TintToken
-	}
-	return ""
-}
-
-func (x *SubjectTypePresentation) GetChipToken() string {
-	if x != nil {
-		return x.ChipToken
-	}
-	return ""
-}
-
-func (x *SubjectTypePresentation) GetLineToken() string {
-	if x != nil {
-		return x.LineToken
-	}
-	return ""
-}
-
-func (x *SubjectTypePresentation) GetEdgeFromToken() string {
-	if x != nil {
-		return x.EdgeFromToken
-	}
-	return ""
-}
-
-func (x *SubjectTypePresentation) GetEdgeToToken() string {
-	if x != nil {
-		return x.EdgeToToken
 	}
 	return ""
 }
@@ -25040,27 +24992,22 @@ const file_engine_proto_rawDesc = "" +
 	"\bproperty\x18\x01 \x01(\v2\x1f.provenencia.engine.v1.PropertyR\bproperty\x12\x1d\n" +
 	"\n" +
 	"sort_order\x18\x02 \x01(\x05R\tsortOrder\x12\x16\n" +
-	"\x06locked\x18\x03 \x01(\bR\x06locked\"\xe0\x03\n" +
+	"\x06locked\x18\x03 \x01(\bR\x06locked\"\xef\x02\n" +
 	"\x17SubjectTypePresentation\x12\x19\n" +
 	"\btype_key\x18\x01 \x01(\tR\atypeKey\x12\x19\n" +
 	"\bl10n_key\x18\x02 \x01(\tR\al10nKey\x12\x1f\n" +
 	"\vicon_symbol\x18\x03 \x01(\tR\n" +
-	"iconSymbol\x12\x1b\n" +
-	"\tink_token\x18\x04 \x01(\tR\binkToken\x12\x1d\n" +
-	"\n" +
-	"tint_token\x18\x05 \x01(\tR\ttintToken\x12\x1d\n" +
-	"\n" +
-	"chip_token\x18\x06 \x01(\tR\tchipToken\x12\x1d\n" +
-	"\n" +
-	"line_token\x18\a \x01(\tR\tlineToken\x12&\n" +
-	"\x0fedge_from_token\x18\b \x01(\tR\redgeFromToken\x12\"\n" +
-	"\redge_to_token\x18\t \x01(\tR\vedgeToToken\x12\x12\n" +
+	"iconSymbol\x12\x12\n" +
 	"\x04role\x18\n" +
 	" \x01(\tR\x04role\x12\x1c\n" +
 	"\tplaceable\x18\v \x01(\bR\tplaceable\x12!\n" +
 	"\fpalette_sort\x18\f \x01(\x05R\vpaletteSort\x12=\n" +
 	"\x1brequires_citation_at_create\x18\r \x01(\bR\x18requiresCitationAtCreate\x12\x14\n" +
-	"\x05label\x18\x0e \x01(\tR\x05label\"\xa1\x02\n" +
+	"\x05label\x18\x0e \x01(\tR\x05labelJ\x04\b\x04\x10\n" +
+	"R\tink_tokenR\n" +
+	"tint_tokenR\n" +
+	"chip_tokenR\n" +
+	"line_tokenR\x0fedge_from_tokenR\redge_to_token\"\xa1\x02\n" +
 	"\vConnectRule\x12\"\n" +
 	"\rfrom_type_key\x18\x01 \x01(\tR\vfromTypeKey\x12\x1e\n" +
 	"\vto_type_key\x18\x02 \x01(\tR\ttoTypeKey\x12&\n" +

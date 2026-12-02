@@ -23,14 +23,8 @@ const (
 )
 
 type presentation struct {
-	L10nKey       string
-	IconSymbol    string
-	InkToken      string
-	TintToken     string
-	ChipToken     string
-	LineToken     string
-	EdgeFromToken string
-	EdgeToToken   string
+	L10nKey    string
+	IconSymbol string
 }
 
 type seedType struct {
@@ -69,8 +63,6 @@ var seedTypes = []seedType{
 		Role: RoleRoot, Placeable: true, PaletteSort: 0,
 		Presentation: presentation{
 			L10nKey: "subjectType.person", IconSymbol: "subject_person",
-			InkToken: "subjectPersonInk", TintToken: "subjectPersonTint",
-			ChipToken: "subjectPersonChip", LineToken: "subjectPersonLine",
 		},
 	},
 	{
@@ -80,8 +72,6 @@ var seedTypes = []seedType{
 		Role: RoleRoot, Placeable: true, PaletteSort: 1,
 		Presentation: presentation{
 			L10nKey: "subjectType.event", IconSymbol: "subject_event",
-			InkToken: "subjectEventInk", TintToken: "subjectEventTint",
-			ChipToken: "subjectEventChip", LineToken: "subjectEventLine",
 		},
 	},
 	{
@@ -91,8 +81,6 @@ var seedTypes = []seedType{
 		Role: RoleRoot, Placeable: true, PaletteSort: 2,
 		Presentation: presentation{
 			L10nKey: "subjectType.place", IconSymbol: "subject_place",
-			InkToken: "subjectPlaceInk", TintToken: "subjectPlaceTint",
-			ChipToken: "subjectPlaceChip", LineToken: "subjectPlaceLine",
 		},
 	},
 	{
@@ -102,8 +90,6 @@ var seedTypes = []seedType{
 		Role: RoleBridge, RequiresCitationAtCreate: true, PaletteSort: 3,
 		Presentation: presentation{
 			L10nKey: "subjectType.relationship", IconSymbol: "subject_relationship",
-			InkToken: "subjectPersonInk", TintToken: "subjectPersonTint",
-			ChipToken: "subjectPersonChip", LineToken: "subjectPersonLine",
 		},
 	},
 	{
@@ -113,8 +99,6 @@ var seedTypes = []seedType{
 		Role: RoleBridge, RequiresCitationAtCreate: true, PaletteSort: 4,
 		Presentation: presentation{
 			L10nKey: "subjectType.participation", IconSymbol: "subject_participation",
-			InkToken: "subjectEventInk", TintToken: "subjectEventTint",
-			ChipToken: "subjectEventChip", LineToken: "subjectEventLine",
 		},
 	},
 	{
@@ -124,8 +108,6 @@ var seedTypes = []seedType{
 		Role: RoleBridge, RequiresCitationAtCreate: true, PaletteSort: 5,
 		Presentation: presentation{
 			L10nKey: "subjectType.location", IconSymbol: "subject_location",
-			InkToken: "subjectPlaceInk", TintToken: "subjectPlaceTint",
-			ChipToken: "subjectPlaceChip", LineToken: "subjectPlaceLine",
 		},
 	},
 	{
@@ -135,8 +117,6 @@ var seedTypes = []seedType{
 		Role: RoleBridge, RequiresCitationAtCreate: true, PaletteSort: 6,
 		Presentation: presentation{
 			L10nKey: "subjectType.place_relationship", IconSymbol: "subject_place_relationship",
-			InkToken: "subjectPlaceInk", TintToken: "subjectPlaceTint",
-			ChipToken: "subjectPlaceChip", LineToken: "subjectPlaceLine",
 		},
 	},
 	{
@@ -146,8 +126,6 @@ var seedTypes = []seedType{
 		Role: RoleReification, PaletteSort: 7,
 		Presentation: presentation{
 			L10nKey: "subjectType.source", IconSymbol: "subject_source",
-			InkToken: "subjectPersonInk", TintToken: "subjectPersonTint",
-			ChipToken: "subjectPersonChip", LineToken: "subjectPersonLine",
 		},
 	},
 }

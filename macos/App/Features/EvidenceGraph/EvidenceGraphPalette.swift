@@ -10,7 +10,7 @@ struct EvidenceGraphPalette: View {
             // Cite tools dim together when the Source has no Artifact. Select does not:
             // choosing cards writes nothing to the catalog.
             HStack(spacing: 2) {
-                ForEach(EvidencePrimaryKind.allCases, id: \.self) { kind in
+                ForEach(model.paletteKinds, id: \.self) { kind in
                     kindTool(kind)
                 }
                 hairline
@@ -40,10 +40,7 @@ struct EvidenceGraphPalette: View {
     }
 
     private func kindTool(_ kind: EvidencePrimaryKind) -> some View {
-        let style = EvidenceSubjectKindStyle.resolve(
-            typeKey: kind.rawValue,
-            presentation: model.presentation(for: kind.rawValue)
-        )
+        let style = PVKindColors(typeKey: kind.rawValue)
         return paletteTool(
             title: model.toolName(for: kind),
             armed: model.armedKind == kind,

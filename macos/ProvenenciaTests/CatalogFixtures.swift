@@ -117,3 +117,14 @@ func renderedCitation(_ id: String, full: String? = nil, short: String = "") -> 
     return CatalogRenderedCitation(
         citationID: id, full: render(full ?? id), short: render(short))
 }
+
+/// A subject type presentation for tests.
+func catalogSubjectTypePresentation(
+    _ key: String, role: String, sort: Int
+) -> CatalogSubjectTypePresentation {
+    CatalogSubjectTypePresentation(
+        typeKey: key, l10nKey: "subjectType.\(key)", iconSymbol: key,
+        role: role, placeable: role == "root", paletteSort: sort,
+        requiresCitationAtCreate: role == "bridge", label: key
+    )
+}

@@ -73,7 +73,7 @@ struct EvidenceGraphEdgeLayer: View {
         pixel: CGFloat
     ) {
         let seg = GraphCanvasEdgeGeometry.segment(fromRect: primaryRect, toRect: bridgeRect)
-        let style = EvidenceSubjectKindStyle.forKind(primary.kind)
+        let style = PVKindColors(typeKey: primary.kind.rawValue)
         // Selected: lift toward the lighter kind line color — same hue family.
         let primaryInk = selected ? style.line : style.ink
         let neutral = selected ? PVColor.borderDefault : bridgeNeutral
@@ -165,7 +165,7 @@ struct EvidenceGraphConnectRubberBand: View {
             let edgeStart = GraphCanvasEdgeGeometry.attachmentPoint(fromRect: fromRect, toward: cursor)
             let start = GraphCanvasEdgeGeometry.tuckInside(edgeStart, rect: fromRect)
             let path = GraphCanvasEdgeGeometry.cubicPath(from: start, to: cursor)
-            let ink = EvidenceSubjectKindStyle.forKind(origin.kind).ink
+            let ink = PVKindColors(typeKey: origin.kind.rawValue).ink
             context.stroke(
                 Path(path),
                 with: .linearGradient(

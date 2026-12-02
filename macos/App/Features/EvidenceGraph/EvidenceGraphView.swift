@@ -383,10 +383,7 @@ private struct EvidenceGraphCreateForm: View {
         let order: [Field] = model.isEditingBridge ? [.description] : [.label, .description]
         VStack(alignment: .leading, spacing: PVSpacing.space6) {
             if model.editingSubjectID == nil, let kind = model.armedKind {
-                let style = EvidenceSubjectKindStyle.resolve(
-                    typeKey: kind.rawValue,
-                    presentation: model.presentation(for: kind.rawValue)
-                )
+                let style = PVKindColors(typeKey: kind.rawValue)
                 HStack(spacing: 8) {
                     ZStack {
                         RoundedRectangle(cornerRadius: 4, style: .continuous)
@@ -402,10 +399,7 @@ private struct EvidenceGraphCreateForm: View {
                         .foregroundStyle(style.ink)
                 }
             } else if let kind = model.editingPrimaryKind {
-                let style = EvidenceSubjectKindStyle.resolve(
-                    typeKey: kind.rawValue,
-                    presentation: model.presentation(for: kind.rawValue)
-                )
+                let style = PVKindColors(typeKey: kind.rawValue)
                 HStack(spacing: 8) {
                     ZStack {
                         RoundedRectangle(cornerRadius: 4, style: .continuous)
@@ -1028,7 +1022,7 @@ private struct EvidenceGraphDocumentBody: View {
             )
         } + subjects.map { placed in
             EvidenceCanvasCard(
-                placed: .subject(placed, model.presentation(for: placed.kind.rawValue)),
+                placed: .subject(placed),
                 text: text[subject: placed],
                 state: state(placed.id),
                 nameOrders: model.session.nameFormat,
@@ -1057,7 +1051,7 @@ private struct EvidenceGraphDocumentBody: View {
             items.preview = nil
             return
         }
-        let card = EvidenceCanvasCard.ghost(ghost, presentation: model.presentation(for: ghost.kind.rawValue))
+        let card = EvidenceCanvasCard.ghost(ghost)
         items.preview = GraphCanvasPreview(
             origin: card.origin,
             model: ghost.kind.rawValue,
