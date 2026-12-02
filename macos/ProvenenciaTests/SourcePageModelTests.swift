@@ -2742,6 +2742,11 @@ struct SourcePageModelTests {
         #expect(workspace.metadataRows(for: MetadataOwner(level: .graph, id: "g-unknown")) == rows)
         let setArtifact = workspace.setMetadataRows(rows, for: MetadataOwner(level: .artifact, id: "nope"))
         #expect(!setArtifact)
+        // Equal rows change nothing: the same rows again, and empty rows for a graph with no entry.
+        let setEqual = workspace.setMetadataRows(rows, for: MetadataOwner(level: .graph, id: "g-unknown"))
+        let setEmpty = workspace.setMetadataRows([], for: MetadataOwner(level: .graph, id: "g-other"))
+        #expect(!setEqual && !setEmpty)
+        #expect(workspace.graphMetadata["g-other"] == nil)
         #expect(workspace.metadataRows(for: MetadataOwner(level: .artifact, id: "nope")) == nil)
     }
 

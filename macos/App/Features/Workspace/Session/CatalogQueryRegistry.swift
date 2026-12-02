@@ -250,7 +250,7 @@ extension CatalogQueryKey.Kind {
                         return .allCached(.sourceWorkspace)
                     }
                 },
-                patches: [.updatedSourceShell(), .metadataBoard()],
+                patches: [.updatedSourceShell(), .sourcePageWrite(), .metadataBoard()],
                 refreshes: [
                     .applyHiddenPolicy(followsOwnId: .reads(.sourceHoldings)),
                     .applyHiddenPolicy(followsOwnId: .reads(.inheritedValues)),

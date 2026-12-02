@@ -1722,16 +1722,16 @@ struct CatalogSourceWorkspace: Sendable, Equatable {
     }
 
     /// Replaces an owner's rows. Returns false and writes nothing for a Source
-    /// or Artifact this workspace does not hold; an Evidence graph's rows are
-    /// always stored (the graph list says which graphs the Source has).
+    /// or Artifact this workspace does not hold, and for rows equal to what it holds (an Evidence
+    /// graph it holds no entry for reads as `[]`, so `[]` for it is equal); an Evidence graph's
+    /// other rows are always stored (the graph list says which graphs the Source has).
     @discardableResult
     mutating func setMetadataRows(_ rows: [CatalogMetadataEntry], for owner: MetadataOwner) -> Bool {
+        guard let held = metadataRows(for: owner), held != rows else { return false }
         switch owner.level {
         case .source:
-            guard owner.id == source.id else { return false }
             metadata = rows
         case .artifact:
-            guard artifacts.contains(where: { $0.id == owner.id }) else { return false }
             artifactMetadata[owner.id] = rows
         case .graph:
             graphMetadata[owner.id] = rows

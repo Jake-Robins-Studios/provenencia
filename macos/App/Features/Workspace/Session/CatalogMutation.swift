@@ -46,6 +46,11 @@ enum CatalogMutation: Sendable, Equatable {
     /// in display order, which `CatalogQueryPatch.metadataBoard()` writes into
     /// the cached Source page with no reload.
     case wroteMetadataBoard(sourceId: String, owner: MetadataOwner, entries: [CatalogMetadataEntry])
+
+    /// Patch-only: the rows a Source page write returned (notes, credibility, Artifacts, metadata
+    /// boards of any owner), which `CatalogQueryPatch.sourcePageWrite()` writes into the cached
+    /// page in order with no reload. The write's effects still reload what they name.
+    case wroteSourcePage(sourceId: String, writes: [CatalogSourcePageWrite])
 }
 
 /// A catalog-wide list a write changed. The raw values are Go's
@@ -232,7 +237,7 @@ extension CatalogMutation {
     /// Kind tag for registry `invalidateOn` lookup. Nil for patch-only mutations.
     var invalidationKind: CatalogMutationKind? {
         switch self {
-        case .updatedSource, .wroteMetadataBoard, .createdSourceType, .updatedSourceType, .createdSource:
+        case .updatedSource, .wroteMetadataBoard, .wroteSourcePage, .createdSourceType, .updatedSourceType, .createdSource:
             return nil
         case .changedSourceType:
             return .changedSourceType

@@ -759,8 +759,9 @@ struct CatalogQueryRegistryTests {
         #expect(store.heldCatalogProjectDir == nil)
     }
 
-    /// T-2: a board write puts the owner's rows on the cached page and reloads nothing.
-    @Test func metadataBoardWritePatchesTheWorkspace() async {
+    /// A Source page write puts each row it carries on the cached page, in order, and reloads
+    /// nothing; another Source's page and a write the page already holds change nothing.
+    @Test func sourcePageWritePatchesTheWorkspace() async {
         let store = FakeStore()
         seedStore(store)
         store.sourcesByProject[projectDir]?.append(
@@ -775,63 +776,97 @@ struct CatalogQueryRegistryTests {
         await waitForQuery(first)
         await waitForQuery(second)
         let calls = store.getSourceWorkspaceCalls
+        let secondBefore = second.value
         let x = [catalogMetadataEntry(author, "new")]
-
-        session.apply(
-            .empty, .wroteMetadataBoard(sourceId: "s1", owner: MetadataOwner(level: .artifact, id: "a1"), entries: x)
+        let note = CatalogSourceNote(id: "n1", sourceID: "s1", body: "First look", authorDisplayName: "A", createdAt: "")
+        let assessment = CatalogCredibilityAssessment(
+            id: "c1", sourceID: "s1", gradeID: "g", gradeKey: "reliable", gradeLabel: "Reliable", argument: "Signed."
         )
-        await session.settleWrites()
+
+        /// Applies the write and expects the page's revision to move by `moves`.
+        func write(_ writes: [CatalogSourcePageWrite], moves: Int) async {
+            let before = first.revision
+            session.apply(.empty, .wroteSourcePage(sourceId: "s1", writes: writes))
+            await session.settleWrites()
+            #expect(first.revision - before == moves)
+        }
+
+        await write([.metadataRows(owner: MetadataOwner(level: .artifact, id: "a1"), entries: x)], moves: 1)
         #expect(first.value?.artifactMetadata["a1"] == x)
         #expect(first.value?.metadata.isEmpty == true)
         #expect(first.value?.artifactMetadata["a2"] == [])
-        #expect(second.value?.artifactMetadata.isEmpty == true)
-
-        session.apply(
-            .empty, .wroteMetadataBoard(sourceId: "s1", owner: MetadataOwner(level: .source, id: "s1"), entries: x)
-        )
-        await session.settleWrites()
+        await write([.metadataRows(owner: MetadataOwner(level: .source, id: "s1"), entries: x)], moves: 1)
         #expect(first.value?.metadata == x)
-        #expect(store.getSourceWorkspaceCalls == calls)
-    }
 
-    /// T-3: an owner the page cannot place changes nothing and invalidates nothing.
-    @Test func metadataBoardPatchIgnoresOwnersItCannotPlace() async {
-        let store = FakeStore()
-        seedStore(store)
-        store.artifactsBySource["s1"] = [catalogArtifact("a1")]
-        let session = makeSession(store: store)
-        let project = session.projectKey
-        let handle: QueryHandle<CatalogSourceWorkspace> = session.query(.sourceWorkspace(project: project, sourceId: "s1"))
-        await waitForQuery(handle)
-        let before = handle.value
+        // A note is appended, replaced by id, then dropped; an equal note and a missing id change nothing.
+        await write([.note(note)], moves: 1)
+        #expect(first.value?.notes == [note])
+        var edited = note
+        edited.body = "Second look"
+        await write([.note(edited)], moves: 1)
+        #expect(first.value?.notes == [edited])
+        await write([.note(edited)], moves: 0)
+        await write([.deletedNote(id: "nope")], moves: 0)
+        await write([.deletedNote(id: "n1")], moves: 1)
+        #expect(first.value?.notes.isEmpty == true)
+
+        await write([.credibility(assessment)], moves: 1)
+        #expect(first.value?.credibility == assessment)
+        await write([.credibility(assessment)], moves: 0)
+
+        // A new Artifact lands with its rows in one list; a delete drops the row and its rows.
+        let a3 = catalogArtifact("a3", label: "Back page")
+        await write([
+            .artifact(a3), .metadataRows(owner: MetadataOwner(level: .artifact, id: "a3"), entries: x),
+        ], moves: 1)
+        #expect(first.value?.artifacts.map(\.id) == ["a1", "a2", "a3"])
+        #expect(first.value?.artifactMetadata["a3"] == x)
+        var renamed = a3
+        renamed.label = "Front page"
+        await write([.artifact(renamed)], moves: 1)
+        #expect(first.value?.artifacts.last?.label == "Front page")
+        await write([.deletedArtifact(id: "nope")], moves: 0)
+        await write([.deletedArtifact(id: "a3")], moves: 1)
+        #expect(first.value?.artifacts.map(\.id) == ["a1", "a2"])
+        #expect(first.value?.artifactMetadata["a3"] == nil)
+
+        // Owners the page cannot place change nothing.
         for owner in [MetadataOwner(level: .artifact, id: "a9"), MetadataOwner(level: .citation, id: "c1")] {
-            let mutation = CatalogMutation.wroteMetadataBoard(
-                sourceId: "s1", owner: owner, entries: [catalogMetadataEntry(author, "x")]
-            )
-            session.apply(.empty, mutation)
-            await session.settleWrites()
-            #expect(handle.value == before)
-            #expect(CatalogQueryRegistry.standard.invalidations(by: mutation, project: project).isEmpty)
+            await write([.metadataRows(owner: owner, entries: x)], moves: 0)
         }
+        // A graph it holds no entry for reads as empty, so empty rows are equal; other rows are stored.
+        let graph = MetadataOwner(level: .graph, id: "g1")
+        await write([.metadataRows(owner: graph, entries: [])], moves: 0)
+        await write([.metadataRows(owner: graph, entries: x)], moves: 1)
+        #expect(first.value?.graphMetadata["g1"] == x)
+
+        #expect(second.value == secondBefore)
+        #expect(store.getSourceWorkspaceCalls == calls)
+        #expect(CatalogQueryRegistry.standard.invalidations(
+            by: .wroteSourcePage(sourceId: "s1", writes: [.deletedNote(id: "n1")]), project: project
+        ).isEmpty)
     }
 
-    /// An Evidence graph's rows are stored whatever graphs the workspace lists (it lists none),
-    /// and invalidate nothing.
-    @Test func metadataBoardPatchStoresAGraphsRows() async {
+    /// A page left for another place keeps its saved rows current: written in place, not stale.
+    @Test func sourcePageWriteKeepsAHiddenPageCurrent() async {
         let store = FakeStore()
         seedStore(store)
         let session = makeSession(store: store)
-        let project = session.projectKey
-        let handle: QueryHandle<CatalogSourceWorkspace> = session.query(.sourceWorkspace(project: project, sourceId: "s1"))
-        await waitForQuery(handle)
-        let rows = [catalogMetadataEntry(author, "x")]
-        let mutation = CatalogMutation.wroteMetadataBoard(
-            sourceId: "s1", owner: MetadataOwner(level: .graph, id: "g1"), entries: rows
-        )
-        session.apply(.empty, mutation)
+        session.apply(location: .sourcePage(sourceId: "s1"))
         await session.settleWrites()
-        #expect(handle.value?.graphMetadata["g1"] == rows)
-        #expect(CatalogQueryRegistry.standard.invalidations(by: mutation, project: project).isEmpty)
+        session.apply(location: .sectionRoot(.persons))
+        await session.settleWrites()
+        let page: QueryHandle<CatalogSourceWorkspace>? = session.queryHandle(
+            .sourceWorkspace(project: session.projectKey, sourceId: "s1")
+        )
+        let calls = store.getSourceWorkspaceCalls
+        let note = CatalogSourceNote(id: "n1", sourceID: "s1", body: "Kept", authorDisplayName: "A", createdAt: "")
+
+        session.apply(.empty, .wroteSourcePage(sourceId: "s1", writes: [.note(note)]))
+        await session.settleWrites()
+        #expect(page?.value?.notes == [note])
+        #expect(page?.isStale == false)
+        #expect(store.getSourceWorkspaceCalls == calls)
     }
 
     @Test func applyCreatedSourceInsertsRow() async {

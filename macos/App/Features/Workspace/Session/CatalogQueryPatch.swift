@@ -91,30 +91,60 @@ struct CatalogQueryPatch: Sendable {
         }
     }
 
+    /// The patch of one cached value per own id (a page or a type's suggestion list): `change`
+    /// reads the mutation and answers the id it names and the edit to make, or nil when the
+    /// mutation is not its own. The edit runs only on the key of that kind and id, and answers
+    /// whether it changed the value. A key of another kind or id, or one with no value, is left
+    /// alone; a stale flag stays.
+    static func ownKey<Value>(
+        _ kind: CatalogQueryKey.Kind,
+        as _: Value.Type,
+        _ change: @escaping @Sendable (CatalogMutation) -> (ownId: String, edit: @Sendable (inout Value) -> Bool)?
+    ) -> Self {
+        Self(follows: nil) { session, key, _, _, mutation in
+            guard let mutation, let (ownId, edit) = change(mutation) else { return .unchanged }
+            guard key.kind == kind, key.ownId == ownId else { return .unchanged }
+            return session.patchCached(key, as: Value.self, edit)
+        }
+    }
+
     /// Writes the mutation's Source onto the cached page shell. A partial
     /// patch: a page marked stale stays stale and reloads on its next visit.
     static func updatedSourceShell() -> Self {
-        Self(follows: nil) { session, key, _, _, mutation in
-            guard let source = mutation?.patchedSource else { return .unchanged }
-            guard key.kind == .sourceWorkspace, key.ownId == source.id else { return .unchanged }
-            return session.patchCached(key, as: CatalogSourceWorkspace.self) { workspace in
+        ownKey(.sourceWorkspace, as: CatalogSourceWorkspace.self) { mutation in
+            guard let source = mutation.patchedSource else { return nil }
+            return (source.id, { workspace in
                 workspace.source = source
                 return true
-            }
+            })
+        }
+    }
+
+    /// Writes a Source page write's rows onto the cached page, in order, with no reload: one
+    /// patch for every row the page saves (`CatalogSourcePageWrite`). A write the page already
+    /// holds, or names a row it lacks, changes nothing and bumps no revision. A partial patch like
+    /// `updatedSourceShell()`: a page marked stale stays stale.
+    static func sourcePageWrite() -> Self {
+        ownKey(.sourceWorkspace, as: CatalogSourceWorkspace.self) { mutation in
+            guard case .wroteSourcePage(let sourceId, let writes) = mutation else { return nil }
+            return (sourceId, { workspace in
+                var changed = false
+                for write in writes where workspace.write(write) { changed = true }
+                return changed
+            })
         }
     }
 
     /// Writes a suggestion write's reply onto the cached suggestions of the type it names.
     /// A key of another type, or one with no value, is left alone.
     static func typeSuggestions() -> Self {
-        Self(follows: nil) { session, key, _, _, mutation in
-            guard case .wroteTypeSuggestions(let typeId, let edit)? = mutation else { return .unchanged }
-            guard key.kind == .typeSuggestions, key.ownId == typeId else { return .unchanged }
-            return session.patchCached(key, as: [CatalogTypeSuggestion].self) { suggestions in
+        ownKey(.typeSuggestions, as: [CatalogTypeSuggestion].self) { mutation in
+            guard case .wroteTypeSuggestions(let typeId, let edit) = mutation else { return nil }
+            return (typeId, { suggestions in
                 guard suggestions != edit.suggestions else { return false }
                 suggestions = edit.suggestions
                 return true
-            }
+            })
         }
     }
 
