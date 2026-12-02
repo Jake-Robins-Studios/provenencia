@@ -103,3 +103,18 @@ Plan: 2,577 words at round 1, about 2,950 at the verdict (scope gained the helpe
 | 1 | executability | sonnet | 98k |
 | 2 | maintainability | opus | 82k |
 | 2 | executability | sonnet | 90k |
+
+## Board check (2026-12-02)
+
+The agreed board's 40 `subject-*` values (light / dark), checked by the writer with the brief's § 2.1 method; every value meets the floor.
+
+| Kind (family) | Ink | Tint | Line | Band |
+| --- | --- | --- | --- | --- |
+| Person (lapis) | #2c3b77 / #bbc6eb | #c2cced / #28346c | #91a1da / #3d509d | #b8c3ea / #1f2a58 |
+| Event (copper) | #783b16 / #f1c9ae | #f5d3bd / #5d2d10 | #eab38e / #994c1d | #f1c9ae / #512810 |
+| Place (verdigris) | #2e6b54 / #63a489 | #dfeee5 / #193327 | #579c80 / #377c62 | #cae3d7 / #17261d |
+| Organization (plum) | #432038 / #bb8aad | #cfa8c4 / #47223b | #a97299 / #6d365c | #c497b8 / #3b1e31 |
+
+Chip: one shared `subject-chip`, #fffdf9 / #16130f.
+
+Smallest ΔE00 over the 6 pairs, 4 visions: ink 14.2 light (person–organization, protanopia), 13.2 dark (place–organization, deuteranopia); line 12.5 light (person–place, tritanopia), 13.0 dark; tint 7.7 light, 8.1 dark; band 7.2 light, 8.1 dark. Lowest contrast: place ink on its light band, 4.62:1. Each kind's line is at least 28.6 from the accent (normal vision).

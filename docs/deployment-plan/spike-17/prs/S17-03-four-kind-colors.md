@@ -1,10 +1,10 @@
 # S17-03 — Four kind colors
 
-**Status:** Blocked — on board S17-D1
+**Status:** Planned
 **Spike / slice:** Spike 17 · Slice 2 — Kind colors
 **Map row:** [`../deployment-plan.md`](../deployment-plan.md#pr-map)
-**Brief:** [S17-D1](../design/S17-D1-four-kind-colors.md), board not agreed yet
-**Board:** a Claude Design link the user gives the implementer, who runs locally and opens it in Claude Design; the values are the kind block of the design project's tokens/colors.css, the ΔE00 and contrast tables are on the board (KC-7)
+**Brief:** [S17-D1](../design/S17-D1-four-kind-colors.md), board agreed 2026-12-02
+**Board:** the design system [7AZ8cscWF3f5Wz7gQ39cMe](https://claude.ai/artifact/7AZ8cscWF3f5Wz7gQ39cMe) (its `project/tokens.json` holds the `subject-*` tokens and their families: person lapis, event copper, place verdigris, organization plum; no new ramp; a shared `subject-chip`), and the refreshed views: Evidence graph [VTZV29RdLdoNapYLDiEEZd](https://claude.ai/artifact/VTZV29RdLdoNapYLDiEEZd), Promote [GpPt9dr1dvjtqdCYmZNAFj](https://claude.ai/artifact/GpPt9dr1dvjtqdCYmZNAFj), Properties [XRS4WQDZbaDa7jAzVKYQdc](https://claude.ai/artifact/XRS4WQDZbaDa7jAzVKYQdc). The implementer runs locally and opens them
 **Depends on:** S17-02 (landed [#1085](https://github.com/Jake-Robins-Studios/provenencia/pull/1085)), S17-D1
 **Blocks:** S17-04
 **Branch:** `s17-03-four-kind-colors`
@@ -90,7 +90,7 @@ Person, event and place cards on an Evidence graph each get a color of their own
 | ID | Decision | Why | Rejected |
 | --- | --- | --- | --- |
 | D-1 | Values come only from the agreed board's tokens/colors.css kind block, through the user's Claude Design link; organization's as five `PVColor.subjectOrganization*` statics after place's | Kit README: tokens mirror the CSS one to one | Tuning a value in Swift |
-| D-2 | A new pigment ramp the board adds (KC-4) goes into `PVPalette` with all five steps; a value the CSS shares by `var(--…)` is one `PVPalette` constant named from the variable in camelCase (`--subject-chip-light` → `PVPalette.subjectChipLight`); otherwise values are `PVPalette` steps or `PVPalette.hex` literals, as today | Same shape as the existing tokens | — |
+| D-2 | A new pigment ramp the board adds (KC-4) goes into `PVPalette` with all five steps; the board's shared `subject-chip` token is one `PVColor.subjectChip` and each kind's `…Chip` is that token, as its CSS aliases it; any other aliased value is the token it names; otherwise values are `PVPalette` steps or `PVPalette.hex` literals, as today | Same shape as the existing tokens | — |
 | D-3 | The floor is checked once, in STEP-2, by a script outside the repo using the brief's § 2.1 math. Nothing is committed: no test, helper or script (user, 2026-12-02) | The values are chosen once and will not change | A lasting Swift floor test |
 
 **Rules this plan bends.** None.
@@ -102,7 +102,7 @@ Person, event and place cards on an Evidence graph each get a color of their own
 | New *(this PR adds)* | Kind | Closest existing | Why not reuse or extend it |
 | --- | --- | --- | --- |
 | `PVColor.subjectOrganizationInk`, `…Tint`, `…Line`, `…Chip`, `…Band` *(new)* | token | `PVColor.subjectPlace*` | Same shape, one per role |
-| `PVPalette` ramp or shared constant, only if the board has one (D-2) *(new)* | token | `PVPalette.iron100` … | Same shape |
+| `PVColor.subjectChip` *(new)* | token | `PVColor.subjectPersonChip` | The board shares one chip across kinds (D-2) |
 
 **Builds on.** `PVKindColorSet` and `PVKindColors(typeKey:)` from S17-02.
 **Deletes.** The old person, event and place values and the `// MARK:` comment naming S6-D1's families (replaced). No code becomes dead.
@@ -151,7 +151,7 @@ None — no copy changes.
 
 **STEP-1 — Transcribe the board's colors**
 Files: `macos/App/DesignSystem/Tokens/PVColor.swift`. Skill: `add-ui-component`.
-Do: D-1, D-2. Replace the 30 person, event and place values; add organization's five after place's; rewrite the `// MARK:` comment and the band comment to name S17-D1 and each kind's family.
+Do: D-1, D-2. Replace the 30 person, event and place values with the board's `subject-*` tokens; add `subjectChip` before them and organization's five after place's; rewrite the `// MARK:` comment and the band comment to name S17-D1 and each kind's family.
 Check: `xcodebuild test -project macos/Provenencia.xcodeproj -scheme Provenencia -destination 'platform=macOS' CODE_SIGNING_ALLOWED=NO -only-testing:ProvenenciaTests/KindColorsTests -only-testing:ProvenenciaTests/PropertiesModelTests` passes. This proves the tokens compile, not their values.
 
 **STEP-2 — Recheck the floor once**
@@ -209,7 +209,7 @@ None new (D-3). Kept:
 
 **Stop and report if:**
 
-- The Claude Design link does not open, or the board's tokens/colors.css has no organization values.
+- A board link does not open.
 - STEP-2 finds a value that matches the board but misses its floor. Report the pair, role and value; do not change a value.
 - The board changes a layout, component, mark or copy, or adds a color role.
 - `rg -n "subject(Person|Event|Place|Organization)(Ink|Tint|Line|Chip|Band)" macos/App` finds a use outside `PVColor.swift`.
