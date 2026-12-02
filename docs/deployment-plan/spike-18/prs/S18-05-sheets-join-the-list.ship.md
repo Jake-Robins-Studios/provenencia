@@ -83,6 +83,16 @@ Head `d2556dccb`. Gate PASS (orchestrator run). F-7 done: `PVSheetDismiss.escape
 ## Result
 Gate PASS at `d2556dccb` (main unmoved since `a6f26869d`) · open: none · follow-ups: none · to user: PRF-1 (recommend accept)
 
+## User round 1 — quick fix
+Batch: USR-1, USR-2 (user, 2026-12-02). Path chosen by the user: quick fix.
+
+| ID | Note | Decision |
+| --- | --- | --- |
+| USR-1 | Add Source open (typed or empty), ⌘Q beeps; Quit from the menu does nothing. Correct build (0.63.14). Diagnosis: macOS refuses `terminate:` while a sheet is attached, so `applicationShouldTerminate` is never reached; the check's own beep needs a held leave | User chose to accept macOS (B) over a custom Quit command (A). Docs only: AC-1.1, manual check 1, the D-4 bend note, Landed note, `completed.md`, `unsaved-work.md`, the map's rule and S18-05 scope, `macos-client-patterns.md`, DesignSystem README, add-workspace-location skill. Fixed in `a771b2693` |
+| USR-2 | The window's red close button is greyed while a sheet is up | macOS behavior; same wording, same commit `a771b2693` |
+
+Sign out with a sheet up closes the sheet and goes on, as planned. One commit for both notes: they share every edited line. Gate PASS at `a771b2693`.
+
 ## Cost
 Plan: 5,360 words (check-plan-docs info line).
 
@@ -98,4 +108,5 @@ Plan: 5,360 words (check-plan-docs info line).
 | 2 | MNT | opus | 51k |
 | 2 | UX | opus | 55k |
 | 2 | implementer (fix) | sonnet | 78k |
+| U1 | orchestrator (quick fix) | — | — |
 | | **Total** | | **1,099k** |
