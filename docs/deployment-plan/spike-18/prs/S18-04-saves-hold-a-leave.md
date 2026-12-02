@@ -1,6 +1,6 @@
 # S18-04 — A save in flight holds a leave
 
-**Status:** Planned
+**Status:** Landed in [#1093](https://github.com/Jake-Robins-Studios/provenencia/pull/1093) (2026-12-02)
 **Spike / slice:** Spike 18 · Batch 1 — Unsaved work
 **Map row:** [`../deployment-plan.md`](../deployment-plan.md#pr-map)
 **Brief:** — (no chrome change: Done off until the first load is the disabled Done Promote already draws while a row has no target; the user waived a brief, 2026-12-02. A waiting leave draws nothing new, user 2026-12-02)
@@ -13,6 +13,7 @@
 **Rules that bind:** `.cursor/rules/swift-tests.mdc`
 **Context:** [unsaved-work.md §2](../unsaved-work.md#2-one-leave-check); working rules (Batch 1): "Every way of leaving asks one check, which holds one step", "Saving is reported where the state already is", "The composer and the metadata board are bridged, not changed"; spike-wide "The Citation composer is frozen"; audit [H7, L29](../app-audit.md#h7--leaving-promote-while-done-is-saving); the Landed notes of [S18-01](S18-01-unsaved-work-list.md), [S18-02](S18-02-inline-drafts.md) and [S18-03](S18-03-leaving-the-window-asks.md)
 **Planned:** 2026-12-02 against `main` @ `4f85037`
+**Landed:** `SourceTypePageModelTests.aSaveInFlightIsNotHeld` also asserted the let-through and became `aSaveInFlightHoldsTheLeave` (the plan named three such tests). T-7 and T-8 leave to the Metadata root, not Sources. `PVInlineDraft.SaveFailure` is `Equatable`.
 **Review:** [`S18-04-saves-hold-a-leave.review.md`](S18-04-saves-hold-a-leave.review.md) — Fits with changes, Ready with changes; 2 rounds
 
 ### Implementer — read this first
