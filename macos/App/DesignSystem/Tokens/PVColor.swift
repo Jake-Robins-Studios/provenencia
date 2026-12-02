@@ -36,7 +36,7 @@ enum PVColor {
     static let surfaceCard = Color.pvDynamic(light: PVPalette.hex("#FFFDF9"), dark: PVPalette.hex("#191510"))
     static let surfaceRaised = Color.pvDynamic(light: PVPalette.paper0, dark: PVPalette.hex("#221D17"))
     static let surfaceSunken = Color.pvDynamic(light: PVPalette.paper100, dark: PVPalette.hex("#0B0907"))
-    static let surfaceInset = Color.pvDynamic(light: PVPalette.paper200, dark: PVPalette.hex("#2C2721"))
+    static let surfaceInset = Color.pvDynamic(light: PVPalette.paper200, dark: PVPalette.paper800)
     static let surfaceHover = Color.pvDynamic(
         light: Color(.sRGB, red: 62.0 / 255, green: 110.0 / 255, blue: 133.0 / 255, opacity: 0.06),
         dark: Color(.sRGB, red: 220.0 / 255, green: 231.0 / 255, blue: 236.0 / 255, opacity: 0.06)
@@ -164,7 +164,7 @@ enum PVColor {
 
     // Event (copper)
     static let subjectEventInk = Color.pvDynamic(light: PVPalette.hex("#783B16"), dark: PVPalette.hex("#F1C9AE"))
-    static let subjectEventTint = Color.pvDynamic(light: PVPalette.hex("#F5D3BD"), dark: PVPalette.hex("#5D2D10"))
+    static let subjectEventTint = Color.pvDynamic(light: PVPalette.hex("#F5D3BD"), dark: PVPalette.copper900)
     static let subjectEventLine = Color.pvDynamic(light: PVPalette.hex("#EAB38E"), dark: PVPalette.hex("#994C1D"))
     static let subjectEventChip = subjectChip
     // Footer band of a promoted card: a mid-tone of the kind's own pigment.
@@ -179,7 +179,7 @@ enum PVColor {
     static let subjectPlaceBand = Color.pvDynamic(light: PVPalette.hex("#CAE3D7"), dark: PVPalette.hex("#17261D"))
 
     // Organization (plum)
-    static let subjectOrganizationInk = Color.pvDynamic(light: PVPalette.hex("#432038"), dark: PVPalette.hex("#BB8AAD"))
+    static let subjectOrganizationInk = Color.pvDynamic(light: PVPalette.plum900, dark: PVPalette.hex("#BB8AAD"))
     static let subjectOrganizationTint = Color.pvDynamic(light: PVPalette.hex("#CFA8C4"), dark: PVPalette.hex("#47223B"))
     static let subjectOrganizationLine = Color.pvDynamic(light: PVPalette.hex("#A97299"), dark: PVPalette.hex("#6D365C"))
     static let subjectOrganizationChip = subjectChip
@@ -200,7 +200,7 @@ struct PVKindColors: Sendable {
     var tint: Color
     var line: Color
     var chip: Color
-    /// Card footer band (S9-D8 rev 2): deeper than the wash in light mode, the chip in dark.
+    /// The kind's footer band (S17-D1): a mid-tone of its pigment, deeper than the wash.
     var band: Color
 
     /// Drawn for a type key with no set.
