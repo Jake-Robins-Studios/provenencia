@@ -106,7 +106,7 @@ struct ConnectionSentenceRegistryTests {
         )
         #expect(ConnectionSentenceRegistry.phrase(kind: .relationship, term: "Spouse") == "Is the spouse of")
         #expect(ConnectionSentenceRegistry.phrase(kind: .participation, term: "Witness") == "Participated as witness")
-        #expect(ConnectionSentenceRegistry.reasonRole(kind: .relationship, term: "Spouse") == "spouse")
+        #expect(ConnectionSentenceRegistry.reasonRole(term: "Spouse") == "spouse")
     }
 
     @Test func lookupPrefersTheMostSpecificRow() {

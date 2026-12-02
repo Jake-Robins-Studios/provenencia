@@ -142,7 +142,7 @@ enum ConnectionSentenceRegistry {
 
     /// The term as a reason names the connection: "spouse", "subject". nil
     /// when the bridge has no term to name (a location's rule has none, so it is never given one).
-    static func reasonRole(kind: EvidenceBridgeKind?, term: String?) -> String? {
+    static func reasonRole(term: String?) -> String? {
         termInLowercase(term)
     }
 

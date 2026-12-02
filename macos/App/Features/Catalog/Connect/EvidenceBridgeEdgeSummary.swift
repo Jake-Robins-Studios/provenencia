@@ -16,7 +16,6 @@ enum EvidenceBridgeEdgeSummary {
     /// the bridge has none.
     static func reasonRole(for placed: EvidenceGraphPlacedBridge) -> String? {
         ConnectionSentenceRegistry.reasonRole(
-            kind: placed.kind,
             term: termDisplay(key: placed.rule?.termPropertyKey, in: placed.observations)
         )
     }
