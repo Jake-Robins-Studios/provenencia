@@ -1,6 +1,6 @@
 # S18-10 — Card positions are their own cached value
 
-**Status:** Planned
+**Status:** Landed in #1106 (2026-12-02)
 **Spike / slice:** Spike 18 · Batch 3 — Evidence graph snapshot
 **Map row:** [`../deployment-plan.md`](../deployment-plan.md#pr-map)
 **Brief:** — (no chrome change: a card lands where it lands today; only what is rebuilt and what is evicted changes)
@@ -14,6 +14,7 @@
 **Context:** [audit M14](../app-audit.md#m14--moving-one-card-rebuilds-the-graphs-snapshot-and-text-twice); cache contract rules 2, 4 and 5 in [`macos-client-patterns.md`](../../../macos-client-patterns.md); [`catalog-caches.md`](../../../catalog-caches.md) "Derived values" and "Per-view query results"; working rules (Batch 3) "A derived value's inputs are the keys whose change it shows", "A graph's cached values leave with the graph"; spike-wide "The Citation composer gets no new work"
 **Planned:** 2026-12-02 against `main` @ `876fced`
 **Review:** [`S18-10-card-positions.review.md`](S18-10-card-positions.review.md) — Fits with changes / Ready with changes, 2 rounds
+**Landed:** Built on `df46e8d10` (main had moved from the Planned `876fced`; every §4 row still true). `TestDeleteSourceReportsItsGraphs` deletes its fresh Source's Artifact before the Source (a Source with an Artifact refuses to delete) and creates the second graph with that Artifact; `groupModel()` in `EvidenceGraphModelTests` is async and settles the place's loads, because a load in flight at a patch restarts and read the store before the write.
 
 ### Implementer — read this first
 
