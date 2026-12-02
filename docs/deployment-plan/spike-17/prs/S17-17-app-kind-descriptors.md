@@ -1,6 +1,7 @@
 # S17-17 — App kind descriptors
 
-**Status:** Planned
+**Status:** Landed in [#1094](https://github.com/Jake-Robins-Studios/provenencia/pull/1094) (2026-12-02)
+**Landed:** The version went 0.63.10 → 0.63.11, since `main` had passed the planned 0.63.7. The membership reply, the Swift store and the parity rows are as planned. The edge noun reads `namingPropertyKey` and falls back to `event_type` for an event with no Go title.
 **Spike / slice:** Spike 17 · Slice 1 — Kinds as data
 **Map row:** [`../deployment-plan.md`](../deployment-plan.md#pr-map)
 **Brief:** — (no chrome change: every string, mark and section reads as before; only where each is looked up moves)
