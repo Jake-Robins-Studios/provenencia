@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// The draft behind an inline editor (`PVInlineEdit`, a text area with Save and Cancel): the text
-/// being typed, whether the editor is open, whether its save is running, and its error. It lives in
+/// The draft behind an editor (`PVInlineEdit`, a text area with Save and Cancel, or a form such as the
+/// Metadata field page's): the value being typed, whether the editor is open, whether its save is running, and its error. It lives in
 /// the section model that owns the editor, never in view state, so a reload of the saved value
 /// does not end it: a draft ends only by its own Save or Cancel.
 ///

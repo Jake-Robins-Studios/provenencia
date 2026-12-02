@@ -245,7 +245,10 @@ family as `PVConfirm`'s rich sheet — and leaves window chrome to the system. P
 create/edit forms.
 A form backed by a model its host sets presents through `pvFormDialog(item:)`, which
 owns the presented binding (cleared by Escape, Cancel or an outside click, never
-while the save runs) and clears it when `onConfirm` answers true.
+while the save runs) and clears it when `onConfirm` answers true. A save that navigates
+(Add Source, Copy Source, Move, Copy Source type) presents through the `onSave`
+forms: `onSave` returns the step to run once the sheet has gone (the navigation, through
+`goAfterSave`), nil to stay open; the sheet then closes with no dirty question.
 
 **Every sheet presents through `.pvSheet`**
 (`Components/Panel/PVSheet.swift`, `item:` and `isPresented:` forms), and
@@ -267,7 +270,12 @@ edit is typed text raises it while focused with text and clears on
 `.onExitCommand` (the suggestion row). The visible Cancel button closes at
 once and carries no key of its own. A new sheet gets all of this by presenting
 with `.pvSheet`; do not add a raw `.sheet`, `.pvOutsideClick` or
-`.keyboardShortcut(.cancelAction)` for a sheet.
+`.keyboardShortcut(.cancelAction)` for a sheet. A sheet is also an entry on the
+window's list of unsaved work while it is up (`PVSheetCloseState`): a leave (Back,
+Quit, Sign out) reaches the sheet, which closes when clean and asks its own question
+when dirty or with an inner edit open, and a running save holds the leave. Every
+step that runs after a sheet closes (Discard's, `PVSheetClose(then:)`'s, a save's)
+runs once the sheet has gone, from its `onDisappear`.
 
 Content closes its sheet through `@Environment(\.pvSheetClose)`: a dirty sheet
 asks first, then runs the step it was given. The window's leave check

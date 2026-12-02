@@ -16,7 +16,7 @@ What exists today:
 | --- | --- | --- |
 | `WorkspaceLeaveGuard` | `macos/App/Features/Workspace/WorkspaceNavigation.swift` | One weak slot (`leaveGuard`) and one held move (`heldNavigation`). Asked by `go(to:)`, Back, Forward and the history menu only. Three adopters, each with its own hold, pending state, discard and confirm copy: `CitationComposerModel`, `PromoteModel`, `SourceTypePageModel` |
 | `PVDiscardGate` | `macos/App/DesignSystem/Components/Confirm/PVDiscardGate.swift` | The kit's one held-step type for "ask, then do": the owner keeps its own question on screen, the gate hands the step out once on Discard. Used by a sheet and by the composer; navigation holds its move another way |
-| A sheet's `isDirty` | `pvSheet(isDirty:)`, `PVSheetClose` | The sheet asks its own Discard changes question before Escape, a click outside, or content closes it. Nothing outside the sheet knows |
+| A sheet's `isDirty` | `pvSheet(isDirty:)`, `PVSheetClose` | The sheet asks its own Discard changes question before Escape, a click outside, or content closes it. Before S18-05 nothing outside the sheet knew; now every `pvSheet` is an entry that asks itself (`PVSheetCloseState`) |
 | Inline editors | Source page title, type, description, notes, credibility, the live metadata board; the Metadata fields page | Drafts in a mix of view `@State` and section models. No guard. Reset by a reload |
 | A save in flight | each model's `isSaving`, a sheet's `isRunning` | Known only to its own page |
 
@@ -35,7 +35,7 @@ One list holds an entry for each draft and each save in flight while it lasts.
 **Two kinds of entry.**
 
 - **An entry the check asks.** It gives words the confirm can use ("the description", "a note", "3 Promote decisions"), its state (**dirty**: a draft that differs from what is saved; **saving**: a write in flight), how to **discard** it, and how to **show** it for Keep editing and for a failed save. Showing reuses `pvScrollsRowIntoView(_:whenRequested:)` and `FocusClaim`.
-- **An entry that asks itself.** It already has a discard question of its own. The check hands it the step to continue with; it shows its question and later runs or drops the step. A dirty sheet does this through `PVSheetClose`, and the Citation composer through `WorkspaceLeaveGuard`.
+- **An entry that asks itself.** It already has a discard question of its own. The check hands it the step to continue with; it shows its question and later runs or drops the step. Every sheet does this through `PVSheetCloseState` (a clean one closes and the leave goes on, a dirty one asks its own question, a running save holds the leave), and the Citation composer through `WorkspaceLeaveGuard`.
 
 **Who adds entries.**
 
@@ -44,7 +44,7 @@ One list holds an entry for each draft and each save in flight while it lasts.
 | Promote, the Source type page | The check asks | In place of their hand-written guards. The Source type page's entry reads its `isSaving` |
 | Inline drafts (part 3) | The check asks | Every inline editor; dirty and saving |
 | The Source page's live metadata board | The check asks | From the page's side: read from `MetadataBoardModel.hasUnsavedChanges`. Leaving unmounts the page's model, which is its discard. No board file changes |
-| A dirty sheet | Asks itself | `pvSheet` adds and removes the entry; a running sheet reports saving |
+| Every sheet | Asks itself | `pvSheet` adds and removes the entry while the sheet is up; a running sheet, and one that is closing, reports saving. Every step after a sheet closes runs once the sheet has gone |
 | The Citation composer | Asks itself | Through `WorkspaceLeaveGuardInstall` and its existing conformance. No composer file changes |
 
 Entries that ask themselves are asked innermost first: a presented sheet before the place beneath it. The place's guard is then read again, live. A sheet's Discard runs its binding's setter, which drops the draft the place also counted (the composer's edit dialog is counted in `hasUnsavedDocumentWork`), so the place asks only about what is left. No draft is asked about twice, and a dialog the place does not count (the composer's custom term and new Subject dialogs) is still asked about.
@@ -62,7 +62,7 @@ The check answers in this order:
 3. **Something the check asks is dirty.** One confirm, the kit's `pvConfirm` in the danger tone as `workspaceLeaveConfirm` draws today. Its sentence names what is unsaved, joined through `L10n.list`. Discard changes discards those entries and continues. Keep editing cancels the leave and shows the first entry.
 4. **Nothing.** Run the step.
 
-Quit answers `applicationShouldTerminate` with `.terminateLater` and replies when the check settles: Discard replies true, Keep editing false. The window's close asks as Quit does (`WindowCloseQuits` answers `windowShouldClose` false and quits). Sign out asks through `SignOutCoordinator.signOut()`. Each leave that is not a navigation asks through `leave(step:onKeepEditing:)`, which is refused with a beep while any sheet is open, and a held leave that another leave replaces, or that the workspace leaving drops, ends as Keep editing, so a held Quit is always answered. Sign out asks about unsaved work first, then shows its own confirm about the identity (S18-14).
+Quit answers `applicationShouldTerminate` with `.terminateLater` and replies when the check settles: Discard replies true, Keep editing false. The window's close asks as Quit does (`WindowCloseQuits` answers `windowShouldClose` false and quits). Sign out asks through `SignOutCoordinator.signOut()`. Each leave that is not a navigation asks through `leave(step:onKeepEditing:)`, which is refused with a beep only while another leave is held and a sheet is up (with nothing held, a sheet answers the leave itself: it closes when clean and asks its own question when dirty), and a held leave that another leave replaces, or that the workspace leaving drops, ends as Keep editing, so a held Quit is always answered. Sign out asks about unsaved work first, then shows its own confirm about the identity (S18-14).
 
 A save's own navigation goes through the check too. Promote's Done navigates to the graph on success only when the researcher is still on Promote; when they asked to go elsewhere while it saved, the held leave continues there.
 
