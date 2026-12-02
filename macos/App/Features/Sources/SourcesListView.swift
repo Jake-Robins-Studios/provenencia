@@ -423,7 +423,6 @@ private struct SourcesAddDialog: ViewModifier {
             SourceFields(
                 draft: $model.draft,
                 titleError: $model.titleError,
-                typeError: $model.typeError,
                 types: model.types,
                 accessibilityIdentifierPrefix: "sources.add"
             )

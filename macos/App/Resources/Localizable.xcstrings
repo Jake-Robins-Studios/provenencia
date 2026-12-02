@@ -7860,18 +7860,6 @@
         }
       }
     },
-    "sources.add.typeRequired": {
-      "comment": "Inline validation when Add Source is submitted without a type",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Choose a source type — it decides which fields the Source page shows."
-          }
-        }
-      }
-    },
     "sources.graphLock.citations": {
       "comment": "Hint under a locked Artifact row: how many of the graph's Citations are on the Artifact. Argument is the count.",
       "extractionState": "manual",

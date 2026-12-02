@@ -291,7 +291,6 @@ struct SourcesModelTests {
         #expect(model.draft.sourceTypeID.isEmpty)
         let created = await model.create()
         #expect(created == nil)
-        #expect(model.typeError != nil)
         #expect(model.titleError != nil)
         #expect(model.isAdding)
     }
@@ -325,12 +324,12 @@ struct SourcesModelTests {
 
     @Test func draftValidation() {
         let empty = SourcesModel.Draft(sourceTypeID: "", title: "  ").validation
-        #expect(empty.typeError == L10n.string(L10n.Sources.typeRequired))
+        #expect(empty.typeMissing)
         #expect(empty.titleError == L10n.string(L10n.Sources.titleRequired))
         #expect(!empty.isValid)
 
         let draft = SourcesModel.Draft(sourceTypeID: "t1", title: " Album ")
-        #expect(draft.validation.typeError == nil)
+        #expect(!draft.validation.typeMissing)
         #expect(draft.validation.titleError == nil)
         #expect(draft.validation.isValid)
         #expect(draft.trimmedTitle == "Album")
@@ -1245,44 +1244,4 @@ extension SourcesSort {
     static let dateOldest = SourcesSort(column: .published, order: .forward)
     static let dateNewest = SourcesSort(column: .published, order: .reverse)
     static let updated = SourcesSort(column: .updated, order: .reverse)
-}
-
-@Suite
-@MainActor
-struct SourceFieldErrorsTests {
-    private let titleRequired = "Title required"
-    private let typeRequired = "Type required"
-
-    private func validation(title: String?, type: String?) -> SourcesModel.SourceDraftValidation {
-        SourcesModel.SourceDraftValidation(titleError: title, typeError: type)
-    }
-
-    @Test func editingTitleLeavesTypeErrorHidden() {
-        let shown = SourceFields.errorsAfterTitleEdit(
-            shown: .init(), validation: validation(title: nil, type: typeRequired)
-        )
-        #expect(shown == .init(title: nil, type: nil))
-    }
-
-    @Test func editingTypeLeavesTitleErrorHidden() {
-        let shown = SourceFields.errorsAfterTypeEdit(
-            shown: .init(), validation: validation(title: titleRequired, type: nil)
-        )
-        #expect(shown == .init(title: nil, type: nil))
-    }
-
-    @Test func fillingTypeAfterSaveClearsOnlyTypeError() {
-        let shown = SourceFields.errorsAfterTypeEdit(
-            shown: .init(title: titleRequired, type: typeRequired),
-            validation: validation(title: titleRequired, type: nil)
-        )
-        #expect(shown == .init(title: titleRequired, type: nil))
-    }
-
-    @Test func emptyingTitleAfterTypingShowsItsError() {
-        let shown = SourceFields.errorsAfterTitleEdit(
-            shown: .init(), validation: validation(title: titleRequired, type: typeRequired)
-        )
-        #expect(shown == .init(title: titleRequired, type: nil))
-    }
 }

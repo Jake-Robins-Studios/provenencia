@@ -54,7 +54,6 @@ private struct SourceCopyForm: View {
             SourceFields(
                 draft: $model.choices.draft,
                 titleError: $model.titleError,
-                typeError: $model.typeError,
                 types: model.types,
                 accessibilityIdentifierPrefix: "sources.copy"
             )
