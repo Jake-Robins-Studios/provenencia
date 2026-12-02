@@ -75,6 +75,23 @@ None. Answered before the review (user, 2026-12-02): Done off until the first lo
 ### X-10 · nit · Building the Promote location and the stale error
 **Answer:** Fixed — T-7 and T-8 name how.
 
+## Round 2
+
+### X-11 · blocker · Making `saveFailed` required breaks four test sites STEP-1 does not name
+**Answer:** Fixed — STEP-1 Files names `WorkspaceNavigationTests.swift:1196`, `PVUnsavedWorkTests.swift:44, 62` (`saveFailed: { false }`) and `:97` (`.asksItself(let ask, _, _)`).
+
+### X-12 · major · "Shown" has nothing to call for a self-asking entry
+**Answer:** Fixed — D-4 and D-5 pick the first asked entry; a self-asking one is passed over.
+
+### X-13 · minor · `beginWait()` is not in Codebase fit
+**Answer:** Fixed — listed with what it does.
+
+### X-14 · minor · Observation annotations on the new members
+**Answer:** Fixed — `waitedOn` and `waitLimit` are `@ObservationIgnored`.
+
+### X-15 · minor · A waiting Quit still brings the window forward
+**Answer:** Fixed — §6 macOS says it stays (writer's call: the window shows the page whose save runs).
+
 ## Cost
 
 Plan: 4,306 words at round 1, 4,699 after round 1's answers.
