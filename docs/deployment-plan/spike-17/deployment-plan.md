@@ -79,10 +79,10 @@ These are the calls for this spike. PR plans treat them as binding. The design b
 - **Seed changes reach new catalogs only, with a dogfood script.** Install seeds the new types, Properties, bindings and terms; no migration inserts seed rows ([`seeded-vocabulary.md`](../../seeded-vocabulary.md)). Every PR that changes the seed hands the user a one-off script that brings the one dogfood project up to date (standing rule, user, 2026-12-01). Binds S17-04, S17-06.
 - **The organization has two Properties.**
   - `organization_name`: text, multiple, locked.
-  - `organization_type`: term, locked. Seeded `military`, `household`, `company`, `government`, `religious`, `club`, `school`; researchers add their own. Labels are settled in S17-04's plan.
+  - `organization_type`: term, locked. Seeded `military`, `household`, `company`, `government`, `religious`, `club`, `school`; researchers add their own. Labels: Military, Household, Company, Government, Religious, Club or society, School (user, 2026-12-02).
   - There is no period, no `part_of` and no `succeeded_by` (refused for this spike, user, 2026-12-01; [later](../../ideas/organizations-later.md)). Binds S17-04.
 - **Membership is `organization_membership`, person to organization.**
-  - Its role is `membership_role`, a term property of its own. The seed is generic: `member` plus a few broad roles settled at S17-04's plan. No census household roles: a household member is a `member` (user, 2026-12-01).
+  - Its role is `membership_role`, a term property of its own. The seed is `member` alone (user, 2026-12-02); researchers add their own. No census household roles: a household member is a `member` (user, 2026-12-01).
   - It binds `date`, `start_date`, `end_date` and `as_of`, locked.
   - The role is on the association key. A change of role is a new membership, and the same role merges at Promote (user, 2026-12-01).
   - The label is "Membership". The key avoids the bare word, which already means a Subject's place in a Conclusion handle. Binds S17-04.
@@ -146,7 +146,7 @@ These are the calls for this spike. PR plans treat them as binding. The design b
 | S17-02 | Kind colors keyed by type | 1 | `PVKindColorSet` owns each primary kind's colors, keyed by type key; the engine sends no color; a parity test against the kind list; palettes by `PaletteSort`; no person fallback. No visible change but the Source strip's ink | — | — | [plan](prs/S17-02-app-kind-colors.md) | Landed #1085 |
 | S17-17 | App kind descriptors | 1 | One Swift descriptor per kind for copy, Promote sections and search presentation, replacing the `EvidencePrimaryKind` switches. No visible change | — | S18-01 | [plan](prs/S17-17-app-kind-descriptors.md) | Landed #1094 |
 | S17-03 | Four kind colors | 2 | New person, event, place and organization color sets, colorblind-safe, as design-system tokens | S17-D1 | S17-02, S17-D1 | [plan](prs/S17-03-four-kind-colors.md) | Landed #1098 |
-| S17-04 | Organizations on the Evidence graph | 3 | Seed organization, membership and organization participation; create and connect them on a graph | S17-D2 | S17-01, S17-03, S17-16, S17-17, S17-D2 | — | Scoped |
+| S17-04 | Organizations on the Evidence graph | 3 | Seed organization, membership and organization participation; create and connect them on a graph | S17-D2 | S17-01, S17-03, S17-16, S17-17, S17-D2 | [plan](prs/S17-04-organizations-on-the-graph.md) | Blocked — on board S17-D2 |
 | S17-06 | Drop the census event type; reword occupation | 3 | `census` leaves the event-type seed, its Swift constant and label; fixtures move. `occupation`'s description steers a job to a membership in the employer. One dogfood script | — | — | — | Scoped |
 | S17-07 | Promote organizations | 4 | Organizations promote and match on name and type; households merge across records | S17-D3 | S17-04, S17-D3, S18-22 | — | Scoped |
 | S17-08 | Organization page | 4 | Placeholder Conclusion page: Properties and the provenance sheet; opened from the graph and Promote | S17-D4 | S17-07, S17-D4 | — | Scoped |
@@ -338,6 +338,7 @@ Input to [`plan-pr`](../../../.agents/skills/plan-pr/SKILL.md).
 - `vocabkey` gains `Organization` in `PrimaryKinds`, with `organization_name` as its title Property (S17-16), and `vocabkeytest.Unbuilt` lists its four layers (S17-01). `PVKindColorSet` gains `case organization` from S17-03's tokens (S17-02). The Swift descriptor (S17-17) gains one organization entry.
 - `connectrules` gains both bridges and refuses organization ↔ place.
 - On a graph, a researcher creates an organization card and connects a person by Membership and an event by Organization participation. The card is named by `organization_name`, else its label.
+- The Citation composer, where a connection's role and dates are entered, words the two bridges through its generic rows; their composer wording is parked (user, 2026-12-02, [later](../../ideas/organizations-later.md#composer-wording-for-organization-bridges)).
 - The dogfood script ships with the PR.
 
 **Not this PR.** Promote (S17-07). Household-specific behavior (S17-13).

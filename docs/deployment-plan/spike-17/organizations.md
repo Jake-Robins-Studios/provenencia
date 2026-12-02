@@ -24,14 +24,14 @@ Households are the case that matters most. A census lists people living together
 | Property | Value type | Notes |
 | --- | --- | --- |
 | `organization_name` | text, multiple | Locked. A name as a record gives it. `name` is a personal NameValue and does not fit. Like `toponym` on a place. |
-| `organization_type` | term | Locked, since the household rule reads it. Seeded: `military`, `household`, `company`, `government`, `religious`, `club` (club or society), `school`. Researchers add their own. Final labels come at PR planning. |
+| `organization_type` | term | Locked, since the household rule reads it. Seeded: `military`, `household`, `company`, `government`, `religious`, `club` (club or society), `school`. Researchers add their own. Labels: Military, Household, Company, Government, Religious, Club or society, School (user, 2026-12-02). |
 
 There is no period (`start_date`, `end_date`), no `part_of` and no `succeeded_by`. An organization exists, and people are members of it. Structure is in [`organizations-later.md`](../../ideas/organizations-later.md).
 
 ### Membership: person to organization
 
 - **Endpoints:** `person` and a new `organization` endpoint property.
-- **`membership_role`:** a term property of its own, so its terms don't mix with participation's `role` terms. A small generic seed: `member`, plus a few broad roles (employee, officer, clergy, …) settled at PR planning. Researchers add their own.
+- **`membership_role`:** a term property of its own, so its terms don't mix with participation's `role` terms. The seed is `member` alone (user, 2026-12-02). Researchers add their own.
   - **No census household roles.** Head, wife, son, boarder and lodger aren't seeded. A household member is a `member`; who is whose wife or son is kinship (user, 2026-12-01).
 - **Dates:** `date`, `start_date`, `end_date` and `as_of`, the event's four date Properties, bound and locked. `place_relationship` already binds dates on a bridge.
 - **The role is part of the association key.** `membership_role` is a non-`role` disambiguation, so `connectrules` filing keeps it on the key (`core/connectrules/filing.go`).

@@ -90,6 +90,10 @@ None of these are seeded. A researcher creates them as their own Properties.
 | The household's occupancy | owned or rented, rent, value of the home | a Property on the residence event |
 | A person | age, birthplace, occupation | the person, their birth event |
 
+## Composer wording for organization bridges
+
+**Parked by S17-04 (user, 2026-12-02).** Membership and Organization participation are authored in the Citation composer through its generic rows: the kind label reads "Connection" with no pair hint, the ends read A and B, and there is no reading sentence. The role and dates save as for any bridge. Giving them their own wording is one arm in each of `CitationComposerAuthoring` `kindChrome`, `endTitles`, `listedLine`, `readingSentence` and `refusedCopy`, `CitationComposerAuthoringBox` `termPlaceholder` and `pieces`, and `ConnectionTermCopy.label`. It needs a Citation composer brief. A shape where those switches read one per-bridge descriptor (as `PrimaryKindDescriptor` does for kinds) would make the next bridge one entry.
+
 ## Refused
 
 - **A "passes to members" flag on event types** (2026-12-01). Spike 17's membership window filters an organization's events for every type.
