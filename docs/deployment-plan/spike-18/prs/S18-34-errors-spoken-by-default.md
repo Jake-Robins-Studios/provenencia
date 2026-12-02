@@ -1,6 +1,6 @@
 # S18-34 — Errors are spoken by default
 
-**Status:** Planned
+**Status:** Landed in #1087 (2026-12-01)
 **Spike / slice:** Spike 18 · Batch 10 — Kit VoiceOver
 **Map row:** [`../deployment-plan.md`](../deployment-plan.md#pr-map)
 **Brief:** — (no chrome change: the PR changes what VoiceOver speaks and nothing drawn; the map's Design track marks it "spoken only")
@@ -12,6 +12,7 @@
 **Skills to load:** [`add-ui-component`](../../../../.agents/skills/add-ui-component/SKILL.md), [`add-swift-test`](../../../../.agents/skills/add-swift-test/SKILL.md)
 **Rules that bind:** `.cursor/rules/swift-tests.mdc`, `.cursor/rules/design-system-layers.mdc`
 **Context:** [audit M24](../app-audit.md#m24--errors-are-silent-to-voiceover-unless-each-site-opts-in); working rules: "(Batch 10) The kit speaks; call sites do not opt in", spike-wide "The Citation composer is frozen"; the map's scope entry for S18-34 (the Add Source sheet's date line, moved from `docs/ideas/source-page-followups.md`)
+**Landed:** Version bump was 0.63.7 to 0.63.8, since `main` had moved to 0.63.7 after planning. Otherwise as planned.
 **Planned:** 2026-12-01 against `main` @ `05b8aff`
 **Review:** [`S18-34-errors-spoken-by-default.review.md`](S18-34-errors-spoken-by-default.review.md) — Fits with changes, Ready; 2 rounds
 
