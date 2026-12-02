@@ -83,7 +83,7 @@ Head `5241e502b`. F-6 and MNT-8 done in one commit. T-4 waits on `timer.sleeps =
 Merged `origin/main` (`b79c65d90`, S18-08 plan docs only) → head `94ee02437`. Gate PASS against `b79c65d90` (xcode-test 96s). Gated, not reviewed again (Fix plan 2).
 
 ## Result
-Gate PASS · CI see PR · open: none · follow-ups: UX-1 (home to be asked) · to user: — · nits logged: CON-5 (plan AC-1.2 wording)
+Gate PASS · CI see PR · open: none · follow-ups: UX-1 dropped (user, 2026-12-02: edge case) · to user: — · nits logged: CON-5 (plan AC-1.2 wording)
 
 ## Cost
 Plan: 4,800 words (check-plan-docs info line).
