@@ -1,6 +1,6 @@
 # S18-04 — A save in flight holds a leave
 
-**Status:** Draft
+**Status:** Planned
 **Spike / slice:** Spike 18 · Batch 1 — Unsaved work
 **Map row:** [`../deployment-plan.md`](../deployment-plan.md#pr-map)
 **Brief:** — (no chrome change: Done off until the first load is the disabled Done Promote already draws while a row has no target; the user waived a brief, 2026-12-02. A waiting leave draws nothing new, user 2026-12-02)
@@ -13,7 +13,7 @@
 **Rules that bind:** `.cursor/rules/swift-tests.mdc`
 **Context:** [unsaved-work.md §2](../unsaved-work.md#2-one-leave-check); working rules (Batch 1): "Every way of leaving asks one check, which holds one step", "Saving is reported where the state already is", "The composer and the metadata board are bridged, not changed"; spike-wide "The Citation composer is frozen"; audit [H7, L29](../app-audit.md#h7--leaving-promote-while-done-is-saving); the Landed notes of [S18-01](S18-01-unsaved-work-list.md), [S18-02](S18-02-inline-drafts.md) and [S18-03](S18-03-leaving-the-window-asks.md)
 **Planned:** 2026-12-02 against `main` @ `4f85037`
-**Review:** [`S18-04-saves-hold-a-leave.review.md`](S18-04-saves-hold-a-leave.review.md) — round 2 pending
+**Review:** [`S18-04-saves-hold-a-leave.review.md`](S18-04-saves-hold-a-leave.review.md) — Fits with changes, Ready with changes; 2 rounds
 
 ### Implementer — read this first
 
@@ -130,7 +130,7 @@ A leave asked while a save runs waits for the save. On success the leave goes on
 | `PVInlineDraft.SaveFailure` *(new)* `struct { let message: String? }`; `private(set) var saveFailure: SaveFailure?` *(new)*, set by `.kept`, cleared when a save starts; `error` becomes `get { saveFailure?.message } set { saveFailure = newValue.map(SaveFailure.init) }`, so every place that clears `error` (`current`, `begin`, `close`, `SourceNotesSection` line 125) clears it | property | `PVInlineDraft.error` | `error` alone is nil for `.kept(error: nil)` |
 | `WorkspaceLeaveCheck` `saveWaitLimit: Duration = .seconds(30)` *(new)* init parameter; private `@ObservationIgnored` `waitedOn: Set<PVUnsavedEntry.ID>?` (nil when not waiting) and `waitLimit: Task<Void, Never>?`; `beginWait()` (seeds `waitedOn`, starts `waitLimit`, first `watchSaves`), `watchSaves(turn:)`, `savesChanged(turn:)`, `startWalk() -> Bool`, `finish()` *(new)* | members | `walk()`, `turn`, `clear()`, `proceed()` | Extended in place; `startWalk` is the queue-building half of today's `hold`, `finish` the tail of today's `proceed`, each shared with the settle |
 | `PromoteFlow.loaded` *(new)* `private(set) var` | property | `targetsChosen` | — |
-| `WorkspaceNavigation.goAfterSave(from:to:)` *(new)* | func | `go(to:onKeepEditing:)` | `go` replaces a held leave |
+| `WorkspaceNavigation.goAfterSave(from:to:onKeepEditing:)` *(new)*, `onKeepEditing` optional as `go(to:onKeepEditing:)`'s, passed through | func | `go(to:onKeepEditing:)` | `go` replaces a held leave |
 | `PromoteEntry.location` *(new)* computed, `.promote(…)` of its own fields | prop | `PromoteEntry.graphLocation` | — |
 | `Draft` in `LeaveCheckFixtures.swift`: `@Observable`, `var failed = false`, passed as `saveFailed`; `SelfAsker` in `WorkspaceLeaveCheckTests` gains `saving` and `failed`, passed to `.asksItself`; `testing(sheet:bringForward:saveWaitLimit:)` gains the limit, default `.seconds(30)` | helper | the same fixture | Extended; the file imports `Observation` |
 
@@ -227,7 +227,7 @@ Do: T-13 only; no app code changes.
 Check: T-13 passes.
 
 **STEP-6 — Docs**
-Files: `docs/macos-client-patterns.md` ("Unsaved work and row commits": a save in flight holds a leave until it settles, then the walk; a failed save cancels and shows; the 30-second limit; `saveFailed` on both kinds; `goAfterSave`; one clause that the check sees a settle through `withObservationTracking`, for the next waiter to reuse); `.agents/skills/add-workspace-location/SKILL.md` (the unsaved entry: `saveFailed`, a save holds a leave, `goAfterSave` beside `go(to:)`); `.agents/skills/add-ui-component/SKILL.md` (the entry shape: `saveFailed`); `docs/promote-graph-alignment.md` ("Leaving": Done holds a leave and navigates only when still on Promote; Done is off until the first load); `docs/deployment-plan/spike-18/completed.md`; the map row in `docs/deployment-plan/spike-18/deployment-plan.md`; this plan.
+Files: `docs/macos-client-patterns.md` ("Unsaved work and row commits": a save in flight holds a leave until it settles, then the walk; a failed save cancels and shows; the 30-second limit; `saveFailed` on both kinds; `goAfterSave`; one clause that the check sees a settle through `withObservationTracking`, for the next waiter to reuse); `.agents/skills/add-workspace-location/SKILL.md` (the unsaved entry: `saveFailed`, a save holds a leave, `goAfterSave` beside `go(to:)`); `.agents/skills/add-ui-component/SKILL.md` (the entry shape: `saveFailed`); `docs/promote-graph-alignment.md` ("Leaving": Done holds a leave and navigates only when still on Promote; Done is off until the first load); `docs/deployment-plan/spike-18/completed.md`; the map row in `docs/deployment-plan/spike-18/deployment-plan.md`, and S18-05's scope entry gains: the after-save navigation of `SourcesListView` Add Source, `SourceCopyDialog`, `SourceMoveDialog` and `SourceTypePageModel.open(copy:)` moves to `goAfterSave`; this plan.
 Do: per the Definition of done.
 Check: `python3 scripts/check-plan-docs.py docs/deployment-plan/spike-18/prs/S18-04-saves-hold-a-leave.md` passes; links resolve.
 

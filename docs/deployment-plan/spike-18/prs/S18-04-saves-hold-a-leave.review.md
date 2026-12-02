@@ -1,6 +1,6 @@
 # Review — S18-04 A save in flight holds a leave
 
-**Verdict:** pending round 2
+**Verdict:** Fits with changes — Ready with changes. No blocker open.
 **Rounds:** 2. **Reviewers:** maintainability (opus), executability (sonnet), fresh each round
 
 ## To user
@@ -92,11 +92,24 @@ None. Answered before the review (user, 2026-12-02): Done off until the first lo
 ### X-15 · minor · A waiting Quit still brings the window forward
 **Answer:** Fixed — §6 macOS says it stays (writer's call: the window shows the page whose save runs).
 
+### M-8 · major · `goAfterSave` has no `onKeepEditing:` that `SourceTypePageModel.open(copy:)` needs
+**Answer:** Fixed — Codebase fit: `goAfterSave(from:to:onKeepEditing:)`.
+
+### M-9 · major · The S18-05 deferral is not written where S18-05 reads it
+**Answer:** Fixed — STEP-6 adds the four call sites to S18-05's scope entry.
+
+### M-10 · minor · `SaveFailure` repeats `Outcome.kept(error:)`
+**Answer:** Declined — `Outcome` also has `.saved`, so a stored `Outcome?` would carry a state that never means failure; the one-field struct says exactly "the last save failed, with this message".
+
+M-1's and M-5's test-site gaps were the same as X-11, fixed there.
+
 ## Cost
 
-Plan: 4,306 words at round 1, 4,699 after round 1's answers.
+Plan: 4,306 words at round 1, about 4,800 at the verdict (+11%, the round 2 additions are test-site and file lists the implementer needs).
 
 | Round | Reviewer | Model | Tokens |
 | --- | --- | --- | --- |
 | 1 | maintainability | opus | 96k |
 | 1 | executability | sonnet | 80k |
+| 2 | maintainability | opus | 98k |
+| 2 | executability | sonnet | 73k |
