@@ -1183,7 +1183,7 @@ struct WorkspaceSessionTests {
     /// A Source-page write reports its effects: the Sources row is patched in
     /// place, the three conclusion lists are neither reloaded nor re-read unless
     /// the write reports handles (then each merges just those rows), and the
-    /// page's own workspace follows the mutation.
+    /// page's own workspace takes the rows the write returned with no reload.
     @Test func sourceWriteEffectsPatchSourcesAndMergeOnlyTouchedListRows() async throws {
         let store = FakeStore()
         seedStore(store)
@@ -1213,9 +1213,13 @@ struct WorkspaceSessionTests {
         }
 
         // AC-2.11: a note. Sources row patched; the conclusion lists untouched
-        // and not stale; the page's workspace invalidated once.
+        // and not stale; the page's workspace holds the note, read again by no one.
         let first = CatalogActivity(revision: 12, at: "2026-10-15T16:00:00Z")
-        session.apply(CatalogWriteEffects(sourceScopes: ["s1"], activity: first), .mutatedSourceWorkspace(sourceId: "s1"))
+        let note = CatalogSourceNote(id: "n1", sourceID: "s1", body: "A note", authorDisplayName: "A", createdAt: "")
+        session.apply(
+            CatalogWriteEffects(sourceScopes: ["s1"], activity: first),
+            .wroteSourcePage(sourceId: "s1", writes: [.note(note)])
+        )
         #expect(sourcesHandle.value?.first?.updated == first)
         #expect(listsAreQuiet())
         let _: QueryHandle<CatalogListRows<CatalogPersonSummary>> = session.query(people)
@@ -1223,15 +1227,15 @@ struct WorkspaceSessionTests {
         let _: QueryHandle<CatalogListRows<CatalogPlaceSummary>> = session.query(places)
         let _: QueryHandle<[CatalogSource]> = session.query(sources)
         #expect(listsAreQuiet())
-        #expect(workspace.isFetching)
-        await waitForQuery(workspace)
+        #expect(!workspace.isFetching)
+        #expect(workspace.value?.notes == [note])
 
         // AC-2.12: a credibility change reports the handle. Each hidden list re-reads just that row
         // (the fake has none, so it is dropped) and stays current; the Sources row still patches.
         let second = CatalogActivity(revision: 13, at: "2026-10-15T16:05:00Z")
         session.apply(
             CatalogWriteEffects(handles: ["e1"], sourceScopes: ["s1"], activity: second),
-            .mutatedSourceWorkspace(sourceId: "s1")
+            .wroteSourcePage(sourceId: "s1", writes: [.deletedNote(id: "n1")])
         )
         #expect(sourcesHandle.value?.first?.updated == second)
         await session.settleWrites()
@@ -1252,7 +1256,7 @@ struct WorkspaceSessionTests {
         await waitForQuery(detail)
         session.apply(
             CatalogWriteEffects(handles: ["e1"], sourceScopes: ["s1"], activity: CatalogActivity(revision: 14, at: "2026-10-15T16:10:00Z")),
-            .mutatedSourceWorkspace(sourceId: "s1")
+            .wroteSourcePage(sourceId: "s1", writes: [.deletedNote(id: "n1")])
         )
         // The page has no value in the fake, so a reload shows as loading.
         #expect(detail.status == .loading)
@@ -1277,15 +1281,21 @@ struct WorkspaceSessionTests {
         session.setQueryValue(propertiesKey, value: PropertiesSnapshot.empty)
         session.setQueryValue(graphKey, value: EvidenceGraphRows(graphId: "g-1"))
         session.setQueryValue(citationsKey, value: [CatalogListedCitation]())
+        let workspaceKey = CatalogQueryKey.sourceWorkspace(project: project, sourceId: "s1")
+        let workspace: QueryHandle<CatalogSourceWorkspace> = session.query(workspaceKey)
+        await waitForQuery(workspace)
         let activity = CatalogActivity(revision: 12, at: "2026-10-15T16:00:00Z")
+        let note = CatalogSourceNote(id: "n1", sourceID: "s1", body: "A note", authorDisplayName: "A", createdAt: "")
 
         session.apply(
             CatalogWriteEffects(sourceScopes: ["s1"], activity: activity),
-            .mutatedSourceWorkspace(sourceId: "s1")
+            .wroteSourcePage(sourceId: "s1", writes: [.note(note)])
         )
 
         let list: QueryHandle<[CatalogSource]> = try #require(session.queryHandle(sources))
         #expect(list.value?.first?.updated == activity)
+        #expect(!workspace.isFetching)
+        #expect(workspace.value?.notes == [note])
         // Nothing is fetching, and a `query` finds nothing stale to reload.
         let properties: QueryHandle<PropertiesSnapshot> = session.query(propertiesKey)
         let graph: QueryHandle<EvidenceGraphRows> = session.query(graphKey)
@@ -2134,7 +2144,7 @@ struct WorkspaceSessionTests {
 
         session.apply(.empty, .createdSource(CatalogSource(id: "s2", ref: "SRC-2", sourceTypeID: "", title: "New Row", description: "")))
         session.apply(CatalogWriteEffects(lists: [.propertyVocabulary]))
-        session.apply(.mutatedSourceWorkspace(sourceId: "s1"))
+        session.apply(.empty, .wroteSourcePage(sourceId: "s1", writes: [.deletedNote(id: "n1")]))
         session.apply(CatalogWriteEffects(sourceScopes: ["s1"], activity: CatalogActivity(revision: 1)))
         await session.settleWrites()
         #expect(calls == 1)
@@ -2337,7 +2347,7 @@ struct WorkspaceSessionTests {
         )
         let callsBefore = store.getSourceWorkspaceCalls
 
-        session.apply(.mutatedSourceWorkspace(sourceId: "s1"))
+        session.apply(CatalogWriteEffects(reads: [CatalogWriteEffectsRead(read: .sourceHoldings, ids: ["s1"])]))
         await session.settleWrites()
         #expect(store.getSourceWorkspaceCalls == callsBefore)
         #expect(page?.isStale == true)

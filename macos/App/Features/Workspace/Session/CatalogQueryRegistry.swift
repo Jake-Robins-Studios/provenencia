@@ -237,20 +237,18 @@ extension CatalogQueryKey.Kind {
             // a list field it now holds or lacks, the same way.
             return .make(
                 kind: self,
-                invalidateOn: CatalogMutationKind.boardVocabulary.union([.mutatedSourceWorkspace]),
+                invalidateOn: CatalogMutationKind.boardVocabulary,
                 whenHidden: .markStale,
                 deletedWith: .source,
                 invalidation: { project, mutation in
                     switch mutation {
-                    case .mutatedSourceWorkspace(let sourceId):
-                        return .key(.sourceWorkspace(project: project, sourceId: sourceId))
                     case .changedSourceType(let source):
                         return .key(.sourceWorkspace(project: project, sourceId: source.id))
                     default:
                         return .allCached(.sourceWorkspace)
                     }
                 },
-                patches: [.updatedSourceShell(), .sourcePageWrite(), .metadataBoard()],
+                patches: [.updatedSourceShell(), .sourcePageWrite()],
                 refreshes: [
                     .applyHiddenPolicy(followsOwnId: .reads(.sourceHoldings)),
                     .applyHiddenPolicy(followsOwnId: .reads(.inheritedValues)),

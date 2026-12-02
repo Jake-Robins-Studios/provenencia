@@ -948,7 +948,7 @@ struct CatalogQueryRegistryTests {
         let project = ProjectKey(projectDir: projectDir)
         let list = CatalogQueryInvalidation.key(.sourcesList(project: project))
         let writes: [CatalogMutation] = [
-            .mutatedSourceWorkspace(sourceId: "s1"),
+            .wroteSourcePage(sourceId: "s1", writes: [.deletedNote(id: "n1")]),
         ]
         for mutation in writes {
             #expect(!registry.invalidations(by: mutation, project: project).contains(list), "\(mutation)")
@@ -965,7 +965,7 @@ struct CatalogQueryRegistryTests {
             .key(.placesList(project: project)), .allCached(.conclusionDetail),
         ]
         for mutation: CatalogMutation in [
-            .mutatedSourceWorkspace(sourceId: "s1"),
+            .wroteSourcePage(sourceId: "s1", writes: [.deletedNote(id: "n1")]),
         ] {
             let invalidations = registry.invalidations(by: mutation, project: project)
             for key in conclusionKeys {
@@ -1190,19 +1190,16 @@ struct CatalogQueryRegistryTests {
             .updatedSource(source), .changedSourceType(source), .createdSource(source),
             .updatedMetadataField(id: "f1"), .deletedMetadataField(id: "f1"),
             .wroteTypeSuggestions(typeId: "t1", edit: CatalogTypeSuggestionEdit(suggestions: [], suggestedFieldCount: 0)),
-            .mutatedSourceWorkspace(sourceId: "s1"),
-            .wroteMetadataBoard(sourceId: "s1", owner: MetadataOwner(level: .source, id: "s1"), entries: []),
+            .wroteSourcePage(sourceId: "s1", writes: [.deletedNote(id: "n1")]),
         ]
         #expect(everyMutation.allSatisfy { mutation in
             !registry.invalidations(by: mutation, project: project).contains(
                 .key(.credibilityGradesList(project: project))
             )
         })
-        // Writes that name their source stay narrow: a Source-page write reports
-        // its handles in `WriteEffects`, so the mutation names only the page.
-        #expect(registry.invalidations(by: .mutatedSourceWorkspace(sourceId: "s1"), project: project) == [
-            .key(.sourceWorkspace(project: project, sourceId: "s1")),
-        ])
+        // A Source-page write reports its handles in `WriteEffects` and carries its rows, so the
+        // mutation invalidates nothing.
+        #expect(registry.invalidations(by: .wroteSourcePage(sourceId: "s1", writes: [.deletedNote(id: "n1")]), project: project) == [])
         #expect(registry.invalidations(by: .changedSourceType(source), project: project) == [
             .key(.sourceWorkspace(project: project, sourceId: "s1")),
             .allCached(.citationsByArtifact),
@@ -1859,8 +1856,7 @@ struct CatalogQueryRegistryTests {
             .updatedSource(source), .changedSourceType(source), .createdSource(source),
             .updatedMetadataField(id: "f1"), .deletedMetadataField(id: "f1"),
             .wroteTypeSuggestions(typeId: "t1", edit: CatalogTypeSuggestionEdit(suggestions: [], suggestedFieldCount: 0)),
-            .mutatedSourceWorkspace(sourceId: "s1"),
-            .wroteMetadataBoard(sourceId: "s1", owner: MetadataOwner(level: .source, id: "s1"), entries: []),
+            .wroteSourcePage(sourceId: "s1", writes: [.deletedNote(id: "n1")]),
         ]
         for mutation in mutations {
             for invalidation in registry.invalidations(by: mutation, project: project) {

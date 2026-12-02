@@ -162,17 +162,4 @@ struct CatalogQueryPatch: Sendable {
             }
         }
     }
-
-    /// Writes a board write's rows onto the cached Source page, for the owner
-    /// the write named. A partial patch like `updatedSourceShell()`: an owner the
-    /// page cannot place leaves it unchanged.
-    static func metadataBoard() -> Self {
-        Self(follows: nil) { session, key, _, _, mutation in
-            guard case .wroteMetadataBoard(let sourceId, let owner, let entries)? = mutation else { return .unchanged }
-            guard key.kind == .sourceWorkspace, key.ownId == sourceId else { return .unchanged }
-            return session.patchCached(key, as: CatalogSourceWorkspace.self) { workspace in
-                workspace.setMetadataRows(entries, for: owner)
-            }
-        }
-    }
 }
