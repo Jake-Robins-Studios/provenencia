@@ -1,9 +1,9 @@
 # S18-08 — A failed Source page read shows its error and Try again
 
-**Status:** Planned
+**Status:** Landed in [#1096](https://github.com/Jake-Robins-Studios/provenencia/pull/1096) (2026-12-02)
 **Spike / slice:** Spike 18 · Batch 2 — Source page cache writes
 **Map row:** [`../deployment-plan.md`](../deployment-plan.md#pr-map)
-**Brief:** [S18-D3](../design/S18-D3-source-page-read-failure.md), board agreed 2026-12-02
+**Brief:** [S18-D3](../design/archive/S18-D3-source-page-read-failure.md), board agreed 2026-12-02
 **Board:** agreed 2026-12-02 (user). [Source page board](https://claude.ai/artifact/443NPNYmGErAmxgV1fBsFK), page *Source page* (Source Detail), section *Read failed*: frames `rf-1a`, `rf-1b`, `rf-2`, `rf-3a`, `rf-3b`, `rf-4`. The board puts RF-3's notice at the top of the page, not in the pinned header (D-9). The implementer opens the link; § 6 macOS also describes each frame in words
 **Depends on:** S18-06 (landed [#1089](https://github.com/Jake-Robins-Studios/provenencia/pull/1089)), S18-07 (landed [#1077](https://github.com/Jake-Robins-Studios/provenencia/pull/1077)), S18-34 (landed [#1087](https://github.com/Jake-Robins-Studios/provenencia/pull/1087)), S18-D3
 **Blocks:** —
@@ -13,6 +13,7 @@
 **Rules that bind:** `.cursor/rules/macos-client.mdc`, `.cursor/rules/workspace-navigation.mdc`, `.cursor/rules/design-system-layers.mdc`, `.cursor/rules/macos-l10n.mdc`, `.cursor/rules/swift-tests.mdc`
 **Context:** [audit M9](../app-audit.md#m9--any-failed-source-page-load-bounces-to-the-sources-list); working rules "(Batch 2) A page leaves only when its entity is gone", "(Batch 2) Only a whole reload clears a failure", spike-wide "The Citation composer is frozen"; the map's scope entry for S18-08 (the fake's blank Source, moved from [`docs/ideas/source-page-followups.md`](../../../ideas/source-page-followups.md)); the reload-behind-the-page state (user, 2026-12-02)
 **Planned:** 2026-12-02 against `main` @ `1837042`
+**Landed:** `ConclusionPageSectionHost` gained a `staleNotice` helper beside `retryNotice`, so the stale sentence is composed only by the builder (the plan had `retryNotice` serve both). `SourcePageModel` also exposes `workspaceKey` (a read-through of the context's) for the view, since the context is private to the model.
 **Review:** [`S18-08-source-page-read-failure.review.md`](S18-08-source-page-read-failure.review.md) — Fits with changes — Ready with changes; 2 rounds; no blocker open; board agreed after review
 
 ### Implementer — read this first
@@ -232,7 +233,7 @@ Do: D-11. `getSourceWorkspaceMarksSessionHeld` seeds a Source; add T-7.
 Check: the whole Swift suite passes; a test that read an unseeded Source is fixed by seeding it (Stop conditions). `rg -l "SourcePageView\(|sourceWorkspace\(" macos/App --glob '*Preview*'` lists the `#if DEBUG` fixtures to check by eye: each seeds the Source it opens.
 
 **STEP-7 — Docs**
-Files: `.agents/skills/add-workspace-place/SKILL.md` (two places), `macos/App/DesignSystem/README.md`, `docs/deployment-plan/spike-18/completed.md`, `docs/deployment-plan/spike-18/deployment-plan.md` (map row), this plan (status), `docs/deployment-plan/spike-18/design/S18-D3-source-page-read-failure.md` → `docs/deployment-plan/spike-18/design/archive/` *(new)*, `docs/deployment-plan/spike-18/design/README.md` (the row moves under **Archived**, linked to its new path).
+Files: `.agents/skills/add-workspace-place/SKILL.md` (two places), `macos/App/DesignSystem/README.md`, `docs/deployment-plan/spike-18/completed.md`, `docs/deployment-plan/spike-18/deployment-plan.md` (map row), this plan (status), `docs/deployment-plan/spike-18/design/archive/S18-D3-source-page-read-failure.md` → `docs/deployment-plan/spike-18/design/archive/` *(new)*, `docs/deployment-plan/spike-18/design/README.md` (the row moves under **Archived**, linked to its new path).
 Do: in the skill, a new paragraph right after the paragraph that begins "A page whose read reports its entity gone applies `.leavesForSectionRoot(when:notice:)`": "A page whose read is a handle folds it with `ReadPresentation`, passing its own not-found code: it leaves on `.gone` and shows `PVRetryCallout.readNotice` for `.failed` and for a `refreshFailure` beside its content." In the skill's paragraph that names `PVRetryCallout(title:message:handle:id:onRetry:)` and in the kit README's line that does, name `PVRetryCallout.readNotice(…message:…)` and `readNotice(…refreshFailure:…)` instead. Set this plan's status and Landed note, the map row's status, and a `completed.md` paragraph. Move the brief with `git mv`, add `../` to its relative links, and update the three links to it (`design/README.md`, the map row in `deployment-plan.md`, this plan's **Brief** line); `check-plan-docs.py` reports any missed.
 Check: `python3 scripts/check-plan-docs.py docs/deployment-plan/spike-18/prs/S18-08-source-page-read-failure.md` and `python3 scripts/check-guidance-names.py` pass.
 
