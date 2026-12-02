@@ -231,6 +231,31 @@ struct EvidenceGraphModelTests {
         #expect(model.typeIDByKind["participation"] == "type-participation")
     }
 
+    @Test func duplicateTypeKeysKeepTheFirstAndNeverRepeatInThePalette() async throws {
+        let store = makeStore()
+        store.subjectTypePresentations = [
+            "person": catalogSubjectTypePresentation("person", role: "root", sort: 0),
+            "event": catalogSubjectTypePresentation("event", role: "root", sort: 1),
+            "place": catalogSubjectTypePresentation("place", role: "root", sort: 2),
+        ]
+        store.subjectTypesByProject[projectDir]?.append(
+            CatalogSubjectType(
+                id: "type-person-2",
+                key: "person",
+                origin: "user",
+                label: "Person again",
+                description: "",
+                refPrefix: "PE2",
+                candidateRefPrefix: "CP2"
+            )
+        )
+        let model = makeModel(store: store)
+        await model.prepare()
+        #expect(model.typeIDByKind["person"] == personTypeID)
+        #expect(model.typeLabelByKind["person"] == "Person")
+        #expect(model.paletteKinds == [.person, .event, .place])
+    }
+
     @Test func paletteKindsFollowTheEngine() async {
         let store = makeStore()
         store.subjectTypePresentations = [

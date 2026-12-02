@@ -92,11 +92,11 @@ final class EvidenceGraphModel {
 
     /// Seeded type ids keyed by primary or bridge kind rawValue.
     var typeIDByKind: [String: String] {
-        Dictionary(uniqueKeysWithValues: placeableTypes.map { ($0.key, $0.id) })
+        Dictionary(primaryAndBridgeTypes.map { ($0.key, $0.id) }, uniquingKeysWith: { first, _ in first })
     }
 
     var typeLabelByKind: [String: String] {
-        Dictionary(uniqueKeysWithValues: placeableTypes.map { ($0.key, $0.label) })
+        Dictionary(primaryAndBridgeTypes.map { ($0.key, $0.label) }, uniquingKeysWith: { first, _ in first })
     }
 
     /// False when this graph links no Artifact — disables cite controls (S7-09).
@@ -192,7 +192,7 @@ final class EvidenceGraphModel {
 
     private var sourceRow: CatalogSource? { session.source(id: sourceID) }
 
-    private var placeableTypes: [CatalogSubjectType] {
+    private var primaryAndBridgeTypes: [CatalogSubjectType] {
         (fieldsSnapshot?.types ?? []).filter {
             EvidencePrimaryKind(rawValue: $0.key) != nil
                 || EvidenceBridgeKind(rawValue: $0.key) != nil
@@ -338,8 +338,9 @@ final class EvidenceGraphModel {
     /// The kinds the palette offers: the engine's placeable types in palette order. With
     /// no snapshot, or one that names no placeable type, every primary kind.
     var paletteKinds: [EvidencePrimaryKind] {
-        let kinds = (fieldsSnapshot?.placeableTypesInPaletteOrder ?? []).compactMap {
-            EvidencePrimaryKind(rawValue: $0.key)
+        var kinds: [EvidencePrimaryKind] = []
+        for type in fieldsSnapshot?.placeableTypesInPaletteOrder ?? [] {
+            if let kind = EvidencePrimaryKind(rawValue: type.key), !kinds.contains(kind) { kinds.append(kind) }
         }
         return kinds.isEmpty ? EvidencePrimaryKind.allCases : kinds
     }
