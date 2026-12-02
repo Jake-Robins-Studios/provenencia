@@ -6,8 +6,10 @@ import SwiftUI
 /// or a failure (`PVToast`, `PVCallout`, `PVErrorText`)
 /// use it, so no call site posts its own announcement.
 ///
-/// The same text again while the view stays mounted is not spoken again.
+/// The same text again while the view stays mounted is not spoken again. A view under
+/// `pvAnnounceSuppressed` (a measuring copy that is never shown) speaks nothing.
 private struct PVAnnounceModifier: ViewModifier {
+    @Environment(\.pvAnnounceSuppressed) private var suppressed
     let text: String?
     let priority: NSAccessibilityPriorityLevel
 
@@ -18,7 +20,7 @@ private struct PVAnnounceModifier: ViewModifier {
     }
 
     private func post(_ text: String?) {
-        guard let text else { return }
+        guard let text, !suppressed else { return }
         AccessibilityAnnouncement.post(text, priority: priority)
     }
 }
@@ -26,15 +28,29 @@ private struct PVAnnounceModifier: ViewModifier {
 /// Speaks `text` each time `trigger` changes (not when the view appears), so the same text can be
 /// spoken again for a repeated cause.
 private struct PVTriggeredAnnounceModifier<Trigger: Equatable>: ViewModifier {
+    @Environment(\.pvAnnounceSuppressed) private var suppressed
     let text: String?
     let trigger: Trigger
     let priority: NSAccessibilityPriorityLevel
 
     func body(content: Content) -> some View {
         content.onChange(of: trigger) {
-            guard let text else { return }
+            guard let text, !suppressed else { return }
             AccessibilityAnnouncement.post(text, priority: priority)
         }
+    }
+}
+
+private struct PVAnnounceSuppressedKey: EnvironmentKey {
+    static let defaultValue = false
+}
+
+extension EnvironmentValues {
+    /// True inside a copy of a view that is laid out only to be measured and never shown, so what it
+    /// mounts (a failure line, a callout) does not speak a second time. `PVPopupListMeasure` sets it.
+    var pvAnnounceSuppressed: Bool {
+        get { self[PVAnnounceSuppressedKey.self] }
+        set { self[PVAnnounceSuppressedKey.self] = newValue }
     }
 }
 
