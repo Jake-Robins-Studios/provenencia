@@ -276,8 +276,7 @@ private struct SourcePageOverview: View {
                     PVCallout(
                         tone: .danger,
                         title: pageError.title,
-                        message: pageError.message,
-                        announces: true
+                        message: pageError.message
                     )
                     .accessibilityIdentifier("sources.page.error")
                 }

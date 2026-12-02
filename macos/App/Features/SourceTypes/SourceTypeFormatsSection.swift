@@ -336,7 +336,7 @@ private struct SourceTypeFormatWarning: View {
                     PVIcon(.warning, size: 13)
                         .foregroundStyle(PVColor.danger)
                         .accessibilityHidden(true)
-                    PVErrorText(line, size: .caption)
+                    PVErrorText(line, size: .caption, announces: false)
                         .multilineTextAlignment(.leading)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)

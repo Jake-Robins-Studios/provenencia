@@ -23,6 +23,13 @@ struct AccessibilityAnnouncementTests {
         #expect(AccessibilityAnnouncement.text(title: nil, message: nil) == nil)
     }
 
+    @Test func failureSpeaksByDefault() {
+        #expect(AccessibilityAnnouncement.speaks(danger: true, announces: nil))
+        #expect(!AccessibilityAnnouncement.speaks(danger: true, announces: false))
+        #expect(!AccessibilityAnnouncement.speaks(danger: false, announces: nil))
+        #expect(AccessibilityAnnouncement.speaks(danger: false, announces: true))
+    }
+
     @Test func dangerIsHigh() {
         #expect(AccessibilityAnnouncement.priority(danger: true) == .high)
         #expect(AccessibilityAnnouncement.priority(danger: false) == .medium)

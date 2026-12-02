@@ -20,8 +20,8 @@ struct PVErrorText: View {
     private let size: Size
     private let announces: Bool
 
-    /// `announces: true` speaks the line to VoiceOver when it appears or changes.
-    init(_ text: String, size: Size = .micro, announces: Bool = false) {
+    /// The line speaks to VoiceOver when it appears or changes, unless `announces: false`.
+    init(_ text: String, size: Size = .micro, announces: Bool = true) {
         self.text = text
         self.size = size
         self.announces = announces
@@ -31,7 +31,7 @@ struct PVErrorText: View {
         Text(verbatim: text)
             .font(PVFont.body(size: size.points))
             .foregroundStyle(PVColor.danger)
-            .pvAnnounce(announces ? text : nil, priority: .high)
+            .pvAnnounce(announces ? text : nil, priority: AccessibilityAnnouncement.priority(danger: true))
     }
 }
 

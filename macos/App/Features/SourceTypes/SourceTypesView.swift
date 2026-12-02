@@ -48,7 +48,7 @@ private struct SourceTypesContent: View {
             header
             PVDivider()
             if let loadError = model.loadError, model.types.isEmpty {
-                PVCallout(tone: .danger, message: L10n.Errors.message(for: loadError), announces: true)
+                PVCallout(tone: .danger, message: L10n.Errors.message(for: loadError))
                     .pvListPageMessage()
                     .accessibilityIdentifier("sourceTypes.loadError")
             } else {

@@ -47,8 +47,7 @@ private struct SourceMoveForm: View {
                 PVCallout(
                     tone: .danger,
                     title: L10n.Sources.moveFailedTitle,
-                    message: L10n.Sources.moveFailedMessage(moveError),
-                    announces: true
+                    message: L10n.Sources.moveFailedMessage(moveError)
                 )
                 .accessibilityIdentifier("sources.move.error")
             }

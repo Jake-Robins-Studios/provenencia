@@ -25,7 +25,7 @@ struct SourceTypeSuggestedFields: View {
             notes
             VStack(alignment: .leading, spacing: PVSpacing.space4) {
                 if let error = model.suggestionError {
-                    PVCallout(tone: .danger, message: error, announces: true)
+                    PVCallout(tone: .danger, message: error)
                         .accessibilityIdentifier("\(prefix).error")
                 }
                 content

@@ -3,7 +3,7 @@ import SwiftUI
 
 /// Speaks a text through VoiceOver when the view appears and again whenever the
 /// text changes to a different non-nil value. Kit components that show a result
-/// or a failure (`PVToast`, `PVCallout(announces:)`, `PVErrorText(announces:)`)
+/// or a failure (`PVToast`, `PVCallout`, `PVErrorText`)
 /// use it, so no call site posts its own announcement.
 ///
 /// The same text again while the view stays mounted is not spoken again.
