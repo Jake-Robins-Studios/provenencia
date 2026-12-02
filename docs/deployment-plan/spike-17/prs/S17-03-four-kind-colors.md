@@ -13,7 +13,7 @@
 **Rules that bind:** `.cursor/rules/macos-client.mdc`, `.cursor/rules/swift-tests.mdc`, `.cursor/rules/design-system-layers.mdc`
 **Context:** working rule "Four kind colors are drawn as a set" ([map](../deployment-plan.md#kinds-and-vocabulary)); bar outcome 1; kit [`README.md`](../../../../macos/App/DesignSystem/README.md) § Provenance and § Token file map
 **Planned:** 2026-12-02 against `main` @ `1837042`
-**Review:** [`S17-03-four-kind-colors.review.md`](S17-03-four-kind-colors.review.md)
+**Review:** [`S17-03-four-kind-colors.review.md`](S17-03-four-kind-colors.review.md) — Fits — Ready with changes, answered; 2 rounds; M-4 to user
 
 ### Implementer — read this first
 
@@ -112,7 +112,7 @@ Person, event and place cards on an Evidence graph each get a color of their own
 | `ColorVisionTests.swift` *(new)* | test | — | Checks the helper against reference values |
 | `KindColorsTests.kindsStayApartForEveryReader`, `kindInkReadsOnItsWashChipAndBand`, `private static let drawnTogether: [(name: String, colors: PVKindColors)]` *(new)* | test | `eachKindResolvesItsStatics` | New checks on the same suite |
 
-**Builds on.** `PVKindColorSet` and `PVKindColors(typeKey:)` from S17-02; `colorKey`'s resolution. `add-swift-test` gains one line: color assertions go through `ColorFixtures`.
+**Builds on.** `PVKindColorSet` and `PVKindColors(typeKey:)` from S17-02; `colorKey`'s resolution. `add-swift-test` § What to test gains, after the `ArtifactFileFixtures` bullet: "- Colors: resolve a `Color` only through `ColorFixtures` in `macos/ProvenenciaTests/ColorFixtures.swift` (`colorKey` to compare, `srgba` or `opaqueSRGB` for numbers); do not write another resolver."
 **Deletes.** The old person, event and place values and the `// MARK:` comment naming S6-D1's families (replaced). No code becomes dead.
 **Next adds.** S17-04: `case organization` returning `.organization`, and `drawnTogether` loses its organization entry (a duplicate would measure 0 and fail T-3). A later kind gets a set and is held to the floor by T-3 and T-4 with no test change.
 
@@ -160,7 +160,7 @@ None — no copy changes.
 
 **STEP-1 — Transcribe the board's colors**
 Files: `macos/App/DesignSystem/Tokens/PVColor.swift`. Skill: `add-ui-component`.
-Do: D-1, D-2. Replace the 30 person, event and place values; add organization's five after place's; rewrite the `// MARK:` comment and the band comment to name S17-D1 and each kind's family. Where the board's CSS gives a role as a reference (`var(--…)`, a shared chip, band = chip), transcribe it as that token, not a repeated literal. Add the four `PVKindColors` statics (D-4).
+Do: D-1, D-2. Replace the 30 person, event and place values; add organization's five after place's; rewrite the `// MARK:` comment and the band comment to name S17-D1 and each kind's family. Where the board's CSS gives a role as a reference (`var(--…)`, a shared chip, band = chip), write it once as a `PVPalette` constant named from the CSS variable in camelCase (`--subject-chip-light` → `PVPalette.subjectChipLight`), and every `pvDynamic` half that references it uses that constant. Add the four `PVKindColors` statics and make `PVKindColorSet.colors` return them, deleting its switch arms' constructions (D-4).
 Check: `xcodebuild test -project macos/Provenencia.xcodeproj -scheme Provenencia -destination 'platform=macOS' CODE_SIGNING_ALLOWED=NO -only-testing:ProvenenciaTests/KindColorsTests -only-testing:ProvenenciaTests/PropertiesModelTests` passes. This proves the tokens compile and resolve, not their values: the existing tests compare tokens to themselves.
 
 **STEP-2 — Hold the sets to the floor**
@@ -170,7 +170,7 @@ Check: the STEP-1 command with `-only-testing:ProvenenciaTests/ColorVisionTests`
 
 **STEP-3 — Docs**
 Files: `macos/App/DesignSystem/README.md` (the tokens/colors.css row gains "four kind sets, held to S17-D1's color-vision floor by `KindColorsTests`"), `docs/deployment-plan/spike-17/completed.md`, `deployment-plan.md` (map row), this plan, `design/S17-D1-four-kind-colors.md` → `design/archive/S17-D1-four-kind-colors.md` *(new folder)*, `design/README.md`.
-Do: per the Definition of done. Bump 0.63.9 → 0.63.10 (or the next patch on `main`) in `VERSION`, `core/version.go` and every `MARKETING_VERSION` in `macos/Provenencia.xcodeproj/project.pbxproj`, in this step's commit. Move the brief with `git mv` into `design/archive/` (new folder), fix its relative links one level deeper, set its **Board** and the README's Archived row, then run `python3 scripts/check-plan-docs.py` on the archived brief.
+Do: per the Definition of done. Bump 0.63.9 → 0.63.10 (or the next patch on `main`) in `VERSION`, `core/version.go` and every `MARKETING_VERSION` in `macos/Provenencia.xcodeproj/project.pbxproj`, in this step's commit. Move the brief with `git mv` into `design/archive/` (new folder), fix its relative links one level deeper, set its **Board** line, replace the README's "None yet." under Archived with a table `| Brief | View | Board | Landed in |` and S17-D1's row, set the map row's Status to `Landed #N`, add a `completed.md` paragraph in the shape of S17-02's (bold title, PR link, what changed for the researcher), then run `python3 scripts/check-plan-docs.py` on the archived brief.
 Check: `scripts/check-pr.sh` prints `check-pr: PASS`.
 
 Commits: one per behavior. The subject is one full imperative sentence that says what changed for the researcher, ending in a period, like the rest of `git log` ("Restore list scroll after the sort is applied."). No WIP commits.

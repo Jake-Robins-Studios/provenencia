@@ -1,7 +1,7 @@
 # Review — S17-03 Four kind colors and brief S17-D1
 
-**Verdict:** pending round 2 — round 1: Fits with changes (maintainability), Not ready → answered (executability)
-**Rounds:** 1 (in progress). **Reviewers:** maintainability (opus), executability (sonnet)
+**Verdict:** Fits — Ready with changes, answered; M-4 to user
+**Rounds:** 2. **Reviewers:** maintainability (opus), executability (sonnet)
 
 ## To user
 - **M-4:** should the floor test also hold each kind's line apart from the app accent (selection border), at ΔE00 ≥ 12? Recommendation: yes, normal vision only, light and dark — it keeps KC-5 from resting on a manual check. Until answered, KC-5 stays the board's and manual check 3's.
@@ -80,3 +80,27 @@ Maintainability: Fits; every round-1 answer checked.
 
 ### M-7 · nit · D-5 names a helper that no longer exists
 **Answer:** Fixed — D-5 names `opaqueSRGB`.
+
+Executability: Ready with changes; every round-1 answer checked.
+
+### X-10 · major · A shared value cannot be referenced inside a dynamic color
+**Answer:** Fixed — STEP-1: a shared value is one `PVPalette` constant named from its CSS variable; both `pvDynamic` halves use it.
+
+### X-11 · minor · The `add-swift-test` line has no text or place
+**Answer:** Fixed — Codebase fit gives the bullet and its place.
+
+### X-12 · minor · Three small ambiguities
+**Answer:** Fixed — the helper is `opaqueSRGB` throughout; STEP-1 rewires `PVKindColorSet.colors`; STEP-3 gives the map status, `completed.md` shape and the Archived table. `check-plan-docs.py` already scans `design/archive/`.
+
+## Verdict
+Fits — Ready with changes, answered. 2 rounds. Open: M-4 (To user). The plan stays `Blocked — on board S17-D1`.
+
+## Cost
+Plan: 2,577 words at round 1, about 2,950 at the verdict (scope gained the helper and fixture lines the reviewers asked for).
+
+| Round | Reviewer | Model | Tokens |
+| --- | --- | --- | --- |
+| 1 | maintainability | opus | 129k |
+| 1 | executability | sonnet | 98k |
+| 2 | maintainability | opus | 82k |
+| 2 | executability | sonnet | 90k |
