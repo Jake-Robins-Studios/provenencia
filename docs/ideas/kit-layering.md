@@ -41,3 +41,7 @@ The combo box's row padding and `PVSearchHitRow`'s own both apply, so a hit row 
 ## Feature controls that hand-build the field focus handle
 
 `PersonTimelineSection.swift`, `PlaceRelationshipRow.swift`, `ReconciledValueRow.swift` and `ConclusionGallerySection.swift` each put `.focused(binding, equals: …)` beside `.pvActivatesOnReturn(when: binding.wrappedValue == …)` on a control by hand. After S16-84 each is one `.pvFieldFocus(PVFieldFocus(binding, equals: …), returnAction:, alwaysFocusable: false)` call, with no Tab order change. (S16-84 review M-2)
+
+## The Source type page's Details draft is a second form draft
+
+Since S18-05 the Metadata fields page's form holds its draft in a `PVInlineDraft` (errors, saving, the unsaved-work entry and Keep editing's focus from the kit). `SourceTypePageModel` still keeps `draft: SourceTypeDraft?`, `saveError`, `revertEdit` and a hand-built `unsavedEntry` whose `show` does nothing, for the same job on the same `VocabularyFormActions` footer. Move it onto `PVInlineDraft` as Metadata did (a `typeID` on the value, `saved` capturing the session), so Keep editing focuses its field. (S18-05 review M-9)
