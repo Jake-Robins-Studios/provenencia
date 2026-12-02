@@ -5107,7 +5107,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Pick a tool above, then click the grid to place the first person, event or place from this source."
+            "value": "Pick a tool above, then click the grid to place the first person, event, place or organization from this source."
           }
         }
       }
@@ -15515,7 +15515,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Person, event or place"
+            "value": "Person, event, place or organization"
           }
         }
       }
@@ -22031,7 +22031,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bridge each event to a person or a place."
+            "value": "Bridge each event to a person, a place or an organization."
           }
         }
       }

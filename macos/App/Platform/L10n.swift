@@ -1724,7 +1724,7 @@ enum L10n {
 
         static let emptyMessage = LocalizedStringResource(
             "evidenceGraph.empty.message",
-            defaultValue: "Pick a tool above, then click the grid to place the first person, event or place from this source.",
+            defaultValue: "Pick a tool above, then click the grid to place the first person, event, place or organization from this source.",
             comment: "Empty Evidence graph body guiding the researcher to arm a palette tool"
         )
 
@@ -4733,7 +4733,7 @@ enum L10n {
 
         static let twoEventsBody = LocalizedStringResource(
             "citationComposer.twoEventsBody",
-            defaultValue: "Bridge each event to a person or a place.",
+            defaultValue: "Bridge each event to a person, a place or an organization.",
             comment: "Callout body for two events"
         )
 
@@ -5135,7 +5135,7 @@ enum L10n {
 
         static let subjectPlaceholder = LocalizedStringResource(
             "citationComposer.subjectPlaceholder",
-            defaultValue: "Person, event or place",
+            defaultValue: "Person, event, place or organization",
             comment: "Placeholder in the Observation subject picker"
         )
 
