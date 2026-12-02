@@ -33,6 +33,9 @@ struct PVUnsavedAsked {
     let discard: @MainActor () -> Void
     /// Brings the entry's own place into view (Keep editing).
     let show: @MainActor () -> Void
+    /// Whether its last save ended in a failure that left the draft open. The leave check reads it
+    /// when a save it waited on settles: a failed save cancels the leave and shows the entry.
+    let saveFailed: @MainActor () -> Bool
 }
 
 /// One entry of the window's list: asked by the check, or asking itself.
@@ -41,8 +44,29 @@ struct PVUnsavedEntry: Identifiable {
         /// The check asks `state` and raises one confirm over every dirty entry.
         case asked(PVUnsavedAsked)
         /// The entry raises its own question. `ask` returns true when it holds the leave, and
-        /// calls its reply only after returning.
-        case asksItself(ask: @MainActor (PVUnsavedReply) -> Bool)
+        /// calls its reply only after returning. `saving` and `saveFailed` report a save of its
+        /// own as an asked entry's do; the defaults report none.
+        case asksItself(
+            ask: @MainActor (PVUnsavedReply) -> Bool,
+            saving: @MainActor () -> Bool = { false },
+            saveFailed: @MainActor () -> Bool = { false }
+        )
+
+        /// A save of the entry is running.
+        @MainActor var isSaving: Bool {
+            switch self {
+            case .asked(let asked): asked.state() == .saving
+            case .asksItself(_, let saving, _): saving()
+            }
+        }
+
+        /// The entry's last save failed and left its draft open.
+        @MainActor var saveFailed: Bool {
+            switch self {
+            case .asked(let asked): asked.saveFailed()
+            case .asksItself(_, _, let saveFailed): saveFailed()
+            }
+        }
     }
 
     let id: UUID

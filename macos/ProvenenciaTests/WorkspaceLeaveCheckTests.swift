@@ -1,13 +1,17 @@
 import Foundation
+import Observation
 import Testing
 @testable import Provenencia
 
 /// An entry that asks itself: holds while `holds`, counts its asks and keeps the reply.
 @MainActor
+@Observable
 private final class SelfAsker {
-    var holds: Bool
-    var asks = 0
-    var reply: PVUnsavedReply?
+    @ObservationIgnored var holds: Bool
+    @ObservationIgnored var asks = 0
+    @ObservationIgnored var reply: PVUnsavedReply?
+    var saving = false
+    var failed = false
 
     init(holds: Bool) { self.holds = holds }
 
@@ -16,7 +20,7 @@ private final class SelfAsker {
             self.asks += 1
             self.reply = reply
             return self.holds
-        })
+        }, saving: { self.saving }, saveFailed: { self.failed })
     }
 }
 
@@ -38,12 +42,6 @@ struct WorkspaceLeaveCheckTests {
         let steps = Steps()
         #expect(!hold(check, steps))
         #expect(!check.isHolding)
-
-        let saving = Draft("a save", state: .saving)
-        check.work.add(saving.kind)
-        #expect(!hold(check, steps))
-        #expect(!check.isHolding)
-        #expect(steps.step == 0)
 
         let dirty = Draft("a draft")
         check.work.add(dirty.kind)
@@ -183,9 +181,11 @@ struct WorkspaceLeaveCheckTests {
         #expect(steps.step == 0 && !check.isHolding)
 
         let saving = check.work.add(Draft("a save", state: .saving).kind)
-        #expect(leave() == .leaves)
-        #expect(!check.isHolding)
+        #expect(leave() == .held)
+        #expect(check.isHolding && check.ask == nil)
+        check.reset()
         check.work.remove(saving)
+        steps.half = 0
 
         let dirty = Draft("a draft")
         check.work.add(dirty.kind)
@@ -249,5 +249,142 @@ struct WorkspaceLeaveCheckTests {
         check.reset()
         #expect(a == 2 && stepA == 0)
         #expect(!check.isHolding)
+    }
+
+    // MARK: - A save in flight
+
+    /// T-1 (D-1, D-2, AC-1.1).
+    @Test func aSaveInFlightHoldsTheLeaveUntilItSettles() async {
+        let check = WorkspaceLeaveCheck.testing()
+        let steps = Steps()
+        let save = Draft("a save", state: .saving)
+        check.work.add(save.kind)
+        #expect(hold(check, steps))
+        #expect(check.isHolding && check.ask == nil)
+        #expect(steps.step == 0)
+
+        save.state = nil
+        #expect(await waitUntil { steps.step == 1 })
+        #expect(!check.isHolding)
+        #expect(steps.half == 0)
+    }
+
+    /// T-2 (D-4, AC-1.5).
+    @Test func aSaveThatEndsDirtyIsAskedAbout() async {
+        let check = WorkspaceLeaveCheck.testing()
+        let steps = Steps()
+        let save = Draft("the description", state: .saving)
+        let title = Draft("the title")
+        check.work.add(save.kind)
+        check.work.add(title.kind)
+        #expect(hold(check, steps))
+        #expect(check.ask == nil)
+
+        save.state = .dirty
+        #expect(await waitUntil { check.ask != nil })
+        #expect(check.ask?.labels == ["the description", "the title"])
+        #expect(steps.step == 0)
+    }
+
+    /// T-3 (D-4, AC-1.2, AC-1.6).
+    @Test func aFailedSaveCancelsTheLeaveAndShowsIt() async {
+        let check = WorkspaceLeaveCheck.testing()
+        let steps = Steps()
+        let save = Draft("a save", state: .saving)
+        check.work.add(save.kind)
+        #expect(hold(check, steps))
+
+        save.failed = true
+        save.state = .dirty
+        #expect(await waitUntil { steps.half == 1 })
+        #expect(steps.step == 0)
+        #expect(save.shows == 1)
+        #expect(!check.isHolding)
+
+        // A failed entry the wait did not cover does not cancel a later wait.
+        let other = Draft("another save", state: nil)
+        other.failed = true
+        check.work.add(other.kind)
+        save.failed = false
+        save.state = .saving
+        #expect(hold(check, steps))
+        save.state = nil
+        #expect(await waitUntil { steps.step == 1 })
+        #expect(other.shows == 0)
+    }
+
+    /// T-4 (D-5, AC-1.7).
+    @Test func aSaveOutlastingTheLimitEndsTheLeave() async {
+        let check = WorkspaceLeaveCheck.testing(saveWaitLimit: .milliseconds(50))
+        let steps = Steps()
+        let save = Draft("a save", state: .saving)
+        check.work.add(save.kind)
+        #expect(hold(check, steps))
+        #expect(await waitUntil { steps.half == 1 })
+        #expect(save.shows == 1)
+        #expect(!check.isHolding)
+
+        save.state = nil
+        try? await Task.sleep(for: .milliseconds(100))
+        #expect(steps.step == 0)
+    }
+
+    /// T-5 (D-1, D-3).
+    @Test func aLeaveDuringTheWaitReplacesIt() async {
+        let check = WorkspaceLeaveCheck.testing()
+        let first = Steps()
+        let second = Steps()
+        let save = Draft("a save", state: .saving)
+        check.work.add(save.kind)
+        #expect(hold(check, first))
+        #expect(check.hold(.forward, step: { second.step += 1 }, onKeepEditing: nil))
+        #expect(first.half == 1 && first.step == 0)
+
+        save.state = nil
+        #expect(await waitUntil { second.step == 1 })
+        #expect(first.step == 0)
+
+        save.state = .saving
+        #expect(hold(check, first))
+        check.reset()
+        #expect(first.half == 2)
+        save.state = nil
+        try? await Task.sleep(for: .milliseconds(100))
+        #expect(first.step == 0 && first.half == 2)
+    }
+
+    /// T-6 (D-3).
+    @Test func aSaveStartedOrRemovedDuringTheWait() async {
+        let check = WorkspaceLeaveCheck.testing()
+        let steps = Steps()
+        let one = Draft("one", state: .saving)
+        let two = Draft("two", state: nil)
+        check.work.add(one.kind)
+        let twoID = check.work.add(two.kind)
+        #expect(hold(check, steps))
+
+        two.state = .saving
+        one.state = nil
+        try? await Task.sleep(for: .milliseconds(100))
+        #expect(check.isHolding)
+        #expect(steps.step == 0)
+
+        check.work.remove(twoID)
+        #expect(await waitUntil { steps.step == 1 })
+    }
+
+    /// T-14 (D-4).
+    @Test func aSavingSelfAskingEntryHoldsTheLeave() async {
+        let check = WorkspaceLeaveCheck.testing()
+        let steps = Steps()
+        let asker = SelfAsker(holds: false)
+        asker.saving = true
+        check.work.add(asker.kind)
+        #expect(hold(check, steps))
+        #expect(asker.asks == 0)
+
+        asker.saving = false
+        #expect(await waitUntil { steps.step == 1 })
+        #expect(asker.asks == 1)
     }
 }

@@ -67,6 +67,25 @@ struct AppLaunchTests {
         #expect(!check.isHolding)
     }
 
+    /// T-13 (AC-1.4).
+    @Test func quitWaitsForASave() async {
+        let (delegate, check, replies) = quittingDelegate(sheet: SheetShown())
+        let save = Draft("a save", state: .saving)
+        check.work.add(save.kind)
+        #expect(delegate.applicationShouldTerminate(NSApplication.shared) == .terminateLater)
+        #expect(replies.values.isEmpty)
+        save.state = nil
+        #expect(await waitUntil { replies.values == [true] })
+
+        let (failing, failingCheck, failingReplies) = quittingDelegate(sheet: SheetShown())
+        let failed = Draft("a save", state: .saving)
+        failingCheck.work.add(failed.kind)
+        #expect(failing.applicationShouldTerminate(NSApplication.shared) == .terminateLater)
+        failed.failed = true
+        failed.state = .dirty
+        #expect(await waitUntil { failingReplies.values == [false] })
+    }
+
     /// T-3 (D-2, AC-2.1).
     @Test func quitWithASheetOpenIsCancelled() {
         let sheet = SheetShown()

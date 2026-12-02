@@ -168,6 +168,20 @@ struct SourceTypePageModelTests {
         #expect(model.saveError == nil)
     }
 
+    /// T-12 (D-9).
+    @Test func aFailedSaveReportsFailed() async {
+        let store = FakeStore()
+        let (model, _) = await makePageModel(typeID: "t1", store: store, types: [seededSourceType()])
+        store.sourceTypesByProject[projectDir] = []
+        model.editLabel("Tome")
+        #expect(!model.unsavedEntry.saveFailed())
+        await model.submit()
+        #expect(model.unsavedEntry.saveFailed())
+
+        model.revertEdit()
+        #expect(!model.unsavedEntry.saveFailed())
+    }
+
     /// UX-3: a deleted type leaves with a notice that names it.
     @Test func goneTypeNamesItselfInTheNotice() async {
         let (model, session) = await makePageModel(typeID: "t1", types: [seededSourceType()])
@@ -701,8 +715,8 @@ struct SourceTypePageModelTests {
         #expect(session.toasts.entries.count == cardsBefore)
     }
 
-    /// T-9 (AC-1.7): a move is not held while a Save runs, since the draft is about to be the saved row.
-    @Test func aSaveInFlightIsNotHeld() async {
+    /// A move waits while a Save runs, then goes on once the saved row is the draft.
+    @Test func aSaveInFlightHoldsTheLeave() async {
         let store = FakeStore()
         let (model, _) = await makePageModel(typeID: "t1", store: store, types: [seededSourceType()])
         let check = WorkspaceLeaveCheck()
@@ -717,13 +731,15 @@ struct SourceTypePageModelTests {
         await store.updateSourceTypeHold.untilSuspended(1)
         #expect(model.isSaving)
         #expect(model.unsavedEntry.state() == .saving)
-        #expect(!check.hold(.back, step: {}, onKeepEditing: nil))
+        var left = 0
+        #expect(check.hold(.back, step: { left += 1 }, onKeepEditing: nil))
         #expect(check.ask == nil)
 
         store.updateSourceTypeHold.release()
         await save.value
         #expect(!model.isSaving)
         #expect(model.unsavedEntry.state() == nil)
+        #expect(await waitUntil { left == 1 })
         #expect(!check.hold(.back, step: {}, onKeepEditing: nil))
     }
 
