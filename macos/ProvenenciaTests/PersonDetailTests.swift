@@ -24,46 +24,46 @@ struct PersonDetailTests {
     }
 
     @Test func presentationFollowsTheHandle() {
-        #expect(ConclusionDetailPresentation<PersonDetailContent>(
-            .loading, isFetching: true, content: { PersonDetailContent(detail: $0) }
+        #expect(ReadPresentation<PersonDetailContent>(
+            .loading, isFetching: true, gone: .conclusionNotFound, content: { PersonDetailContent(detail: $0) }
         ) == .loading)
         // A handle that is gone, deleted or merged.
-        #expect(ConclusionDetailPresentation<PersonDetailContent>(
+        #expect(ReadPresentation<PersonDetailContent>(
             .failed(CoreInvokeError.coded(status: 1, code: "conclusiondetails.not_found", kind: .user, params: [])),
-            isFetching: false,
+            isFetching: false, gone: .conclusionNotFound,
             content: { PersonDetailContent(detail: $0) }
         ) == .gone)
         // Any other failure keeps its message, coded or not.
         let other = CoreInvokeError.coded(status: 1, code: "internal.unknown", kind: .internal, params: [])
-        #expect(ConclusionDetailPresentation<PersonDetailContent>(
-            .failed(other), isFetching: false, content: { PersonDetailContent(detail: $0) }
+        #expect(ReadPresentation<PersonDetailContent>(
+            .failed(other), isFetching: false, gone: .conclusionNotFound, content: { PersonDetailContent(detail: $0) }
         ) == .failed(L10n.Errors.message(for: other)))
         let uncoded = CoreInvokeError.failed(status: 1)
-        #expect(ConclusionDetailPresentation<PersonDetailContent>(
-            .failed(uncoded), isFetching: false, content: { PersonDetailContent(detail: $0) }
+        #expect(ReadPresentation<PersonDetailContent>(
+            .failed(uncoded), isFetching: false, gone: .conclusionNotFound, content: { PersonDetailContent(detail: $0) }
         ) == .failed(L10n.Errors.message(for: uncoded)))
         let content = PersonDetailContent(detail: detail())
-        #expect(ConclusionDetailPresentation<PersonDetailContent>(
-            .loaded(detail(), refreshFailure: nil), isFetching: false, content: { PersonDetailContent(detail: $0) }
+        #expect(ReadPresentation<PersonDetailContent>(
+            .loaded(detail(), refreshFailure: nil), isFetching: false, gone: .conclusionNotFound, content: { PersonDetailContent(detail: $0) }
         ) == .content(content, refreshing: false, refreshFailure: nil))
-        #expect(ConclusionDetailPresentation<PersonDetailContent>(
-            .loaded(detail(), refreshFailure: nil), isFetching: true, content: { PersonDetailContent(detail: $0) }
+        #expect(ReadPresentation<PersonDetailContent>(
+            .loaded(detail(), refreshFailure: nil), isFetching: true, gone: .conclusionNotFound, content: { PersonDetailContent(detail: $0) }
         ) == .content(content, refreshing: true, refreshFailure: nil))
     }
 
     @Test func presentationShowsARefreshFailureBesideTheContent() {
         let content = PersonDetailContent(detail: detail())
         let generic = CoreInvokeError.coded(status: 1, code: "internal.unknown", kind: .internal, params: [])
-        #expect(ConclusionDetailPresentation<PersonDetailContent>(
-            .loaded(detail(), refreshFailure: generic), isFetching: false, content: { PersonDetailContent(detail: $0) }
+        #expect(ReadPresentation<PersonDetailContent>(
+            .loaded(detail(), refreshFailure: generic), isFetching: false, gone: .conclusionNotFound, content: { PersonDetailContent(detail: $0) }
         ) == .content(content, refreshing: false, refreshFailure: L10n.Errors.message(for: generic)))
         // A person gone behind a shown page reads as gone, like a first load.
         let gone = CoreInvokeError.coded(status: 1, code: "conclusiondetails.not_found", kind: .user, params: [])
-        #expect(ConclusionDetailPresentation<PersonDetailContent>(
-            .loaded(detail(), refreshFailure: gone), isFetching: false, content: { PersonDetailContent(detail: $0) }
+        #expect(ReadPresentation<PersonDetailContent>(
+            .loaded(detail(), refreshFailure: gone), isFetching: false, gone: .conclusionNotFound, content: { PersonDetailContent(detail: $0) }
         ) == .gone)
-        #expect(ConclusionDetailPresentation<PersonDetailContent>(
-            .failed(gone), isFetching: false, content: { PersonDetailContent(detail: $0) }
+        #expect(ReadPresentation<PersonDetailContent>(
+            .failed(gone), isFetching: false, gone: .conclusionNotFound, content: { PersonDetailContent(detail: $0) }
         ) == .gone)
     }
 

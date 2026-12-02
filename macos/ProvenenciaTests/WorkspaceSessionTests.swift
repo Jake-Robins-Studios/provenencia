@@ -1469,7 +1469,7 @@ struct WorkspaceSessionTests {
         let visible: QueryHandle<CatalogConclusionDetail>? = session.queryHandle(detail3)
         #expect(visible != nil && visible?.isFetching == true)
         await session.settleWrites()
-        #expect(ConclusionDetailPresentation(visible!.reading, isFetching: false) { $0.entity.id } == .gone)
+        #expect(ReadPresentation(visible!.reading, isFetching: false, gone: .conclusionNotFound) { $0.entity.id } == .gone)
     }
 
     /// T-3 (AC-2.1, AC-2.2): a page visited and then hidden goes stale on a write
@@ -1530,7 +1530,7 @@ struct WorkspaceSessionTests {
             return
         }
         #expect(refreshFailure != nil)
-        #expect(ConclusionDetailPresentation(handle.reading, isFetching: false) { $0.entity.id } == .gone)
+        #expect(ReadPresentation(handle.reading, isFetching: false, gone: .conclusionNotFound) { $0.entity.id } == .gone)
     }
 
     /// T-9 (AC-4.1 - AC-4.4): at most 50 hidden entities keep their keys, the

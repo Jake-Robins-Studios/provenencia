@@ -152,9 +152,10 @@ struct ConclusionPageSectionHost<Value, Extra: Equatable, Content: Equatable, Bo
 
     @ViewBuilder
     private func loaded(_ handle: QueryHandle<Value>) -> some View {
-        let presentation = ConclusionDetailPresentation<Content>(
+        let presentation = ReadPresentation<Content>(
             handle.reading,
-            isFetching: handle.isFetching
+            isFetching: handle.isFetching,
+            gone: .conclusionNotFound
         ) { value in
             session.conclusionContent(
                 key,
