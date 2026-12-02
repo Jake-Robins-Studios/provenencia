@@ -47,8 +47,7 @@ The Timeline's organization rows compare at most 20 windows × 300 events per pe
 | Affiliations on the Person page (user, 2026-12-01) | S17-11 | S17-D6 |
 | Organization events on the Timeline (user, 2026-12-01) | S17-12 | S17-D7 |
 | Where and with whom: the household line | S17-13 | S17-D8 |
-| Dropping the `census` event type | S17-06 | — |
-| Rewording `occupation`; employment is a membership | S17-05Q | — |
+| Dropping the `census` event type; rewording `occupation` (employment is a membership) | S17-06 | — |
 | Working label editor | S17-14 | S17-D9 |
 | Working label prompt on Promote | S17-15 | S17-D10 |
 
@@ -77,7 +76,7 @@ These are the calls for this spike. PR plans treat them as binding. The design b
   - In Swift, a kind's copy and wiring are one descriptor keyed by type key, read by every former switch on `EvidencePrimaryKind`: Promote's sections and strings, open and delete copy, the graph's add, tool and hint copy, search hit presentation (S17-17).
   - Per-kind content stays per kind where it really differs: a kind's summary fields and its page body.
   - Binds S17-01, S17-02, S17-16, S17-17, then every organization PR.
-- **Seed changes reach new catalogs only, with a dogfood script.** Install seeds the new types, Properties, bindings and terms; no migration inserts seed rows ([`seeded-vocabulary.md`](../../seeded-vocabulary.md)). Every PR that changes the seed hands the user a one-off script that brings the one dogfood project up to date (standing rule, user, 2026-12-01). Binds S17-04, S17-05Q, S17-06.
+- **Seed changes reach new catalogs only, with a dogfood script.** Install seeds the new types, Properties, bindings and terms; no migration inserts seed rows ([`seeded-vocabulary.md`](../../seeded-vocabulary.md)). Every PR that changes the seed hands the user a one-off script that brings the one dogfood project up to date (standing rule, user, 2026-12-01). Binds S17-04, S17-06.
 - **The organization has two Properties.**
   - `organization_name`: text, multiple, locked.
   - `organization_type`: term, locked. Seeded `military`, `household`, `company`, `government`, `religious`, `club`, `school`; researchers add their own. Labels are settled in S17-04's plan.
@@ -99,7 +98,7 @@ These are the calls for this spike. PR plans treat them as binding. The design b
   - Existing catalogs keep the census term and its events.
   - The new `occupation` wording is "a job held for a span is a membership in the employer".
   - `employment` leaves [`seeded-vocabulary.md`](../../seeded-vocabulary.md) §3.4's horizon list.
-  - Binds S17-05Q, S17-06.
+  - Binds S17-06.
 
 ### Conclusions and pages
 
@@ -148,8 +147,7 @@ These are the calls for this spike. PR plans treat them as binding. The design b
 | S17-17 | App kind descriptors | 1 | One Swift descriptor per kind for copy, Promote sections and search presentation, replacing the `EvidencePrimaryKind` switches. No visible change | — | S18-01 | [plan](prs/S17-17-app-kind-descriptors.md) | Landed #1094 |
 | S17-03 | Four kind colors | 2 | New person, event, place and organization color sets, colorblind-safe, as design-system tokens | S17-D1 | S17-02, S17-D1 | [plan](prs/S17-03-four-kind-colors.md) | Planned |
 | S17-04 | Organizations on the Evidence graph | 3 | Seed organization, membership and organization participation; create and connect them on a graph | S17-D2 | S17-01, S17-03, S17-16, S17-17, S17-D2 | — | Scoped |
-| S17-05Q | Occupation reworded as a membership | 3 | `occupation`'s description steers a job to a membership in the employer, not an employment event | — | — | `quick-pr` | Scoped |
-| S17-06 | Drop the census event type | 3 | `census` leaves the event-type seed, its Swift constant and label; fixtures move | — | — | — | Scoped |
+| S17-06 | Drop the census event type; reword occupation | 3 | `census` leaves the event-type seed, its Swift constant and label; fixtures move. `occupation`'s description steers a job to a membership in the employer. One dogfood script | — | — | — | Scoped |
 | S17-07 | Promote organizations | 4 | Organizations promote and match on name and type; households merge across records | S17-D3 | S17-04, S17-D3, S18-22 | — | Scoped |
 | S17-08 | Organization page | 4 | Placeholder Conclusion page: Properties and the provenance sheet; opened from the graph and Promote | S17-D4 | S17-07, S17-D4 | — | Scoped |
 | S17-09 | Organizations list | 4 | Sidebar section, count and list of organizations, rows open the page | S17-D5 | S17-08, S17-D5 | — | Scoped |
@@ -194,8 +192,7 @@ SLICE 2 — Kind colors
 
 SLICE 3 — Organizations on the Evidence graph
   ✎ S17-D2 ──▶ S17-04  Organizations on the Evidence graph
-  S17-05Q  Occupation reworded as a membership
-  S17-06   Drop the census event type
+  S17-06  Drop the census event type; reword occupation
   Check: a 1901 census graph holds a household, four memberships and its residence; new catalogs have no census event type
 
 SLICE 4 — Organizations as Conclusions
@@ -222,7 +219,7 @@ S17-99 — Spike close / docs
 **What can run in parallel:**
 
 - Slice 6 can run beside slices 2–5. If S17-14 lands before S17-08, the Organization page gets the editor from the shared header.
-- S17-05Q and S17-06 can ship at any time.
+- S17-06 can ship at any time.
 - S17-01 → S17-16 and S17-02, S17-17 are two parallel tracks.
 - S17-10 can run beside S17-09.
 
@@ -242,7 +239,7 @@ S17-02 ──▶ S17-03 ──────────┴──▶ S17-04 ──
                                               ├──▶ S17-10
                                               └──▶ S17-11 ──▶ S17-12 ──▶ S17-13
 S17-14 ──▶ S17-15 (also after S17-16)
-S17-05Q, S17-06: none
+S17-06: none
 ```
 
 ---
@@ -349,23 +346,19 @@ Input to [`plan-pr`](../../../.agents/skills/plan-pr/SKILL.md).
 - Updates [`seeded-vocabulary.md`](../../seeded-vocabulary.md) §3.1–3.4, [`catalog-refs.md`](../../catalog-refs.md), and the prose kind lists in [`conclusion-layer-data-model.md`](../../conclusion-layer-data-model.md) §5.3 and §6.
 - Uses [`add-seeded-vocabulary`](../../../.agents/skills/add-seeded-vocabulary/SKILL.md).
 
-#### S17-05Q — Occupation reworded as a membership
-
-**Ships.** `occupation`'s description in the `subjectvocab` registry and [`seeded-vocabulary.md`](../../seeded-vocabulary.md) §3.2 says a job held for a span is a membership in the employer. Today it says "an employment event", which steers researchers to a type that will never be seeded. `employment` leaves §3.4's horizon list. A one-line dogfood script updates the description.
-**Check.** In a new catalog, the Properties page's description of Occupation reads the new wording.
-**Context.** Working rule "The `census` event type is dropped from the seed, and `occupation` is reworded".
-
-#### S17-06 — Drop the census event type
+#### S17-06 — Drop the census event type; reword occupation
 
 **Ships.**
-- `census` leaves the event-type seed and `SeededEventTypeTerm.census` in `ConclusionVocabulary.swift`. (There is no event-type census `L10n` entry; the census strings in `L10n` are the Source type's.)
-- The `event_type` and `start_date` descriptions in the registry stop citing census ("birth, census, …", "census day range"), with the same dogfood script as S17-05Q.
-- Census fixtures in Swift tests (`PersonTimelineLifelineTests`) move to another event type.
-- §3.4 drops the row.
-- Existing catalogs keep the term; the script only updates the two descriptions.
+- `census` leaves the event-type seed and `SeededEventTypeTerm.census` in `ConclusionVocabulary.swift`.
+- `L10n` has an event-type census entry: the `SeededEventTypeTerm.census` case in `L10n.swift`'s term switch, `eventTypeCensus`, and `propertyTerm.event_type.census` in `Localizable.xcstrings`. The plan decides whether it goes or stays for catalogs that keep the term (see **Check**).
+- The `event_type` and `start_date` descriptions in the registry stop citing census ("birth, census, …", "census day range").
+- `occupation`'s description in the registry and [`seeded-vocabulary.md`](../../seeded-vocabulary.md) §3.2 says a job held for a span is a membership in the employer. Today it says "an employment event", which steers researchers to a type that will never be seeded.
+- §3.4 drops the `census` row, and `employment` leaves its horizon list.
+- Census fixtures in Swift tests (`PersonTimelineLifelineTests`, `PersonTimelineContentTests`) move to another event type.
+- Existing catalogs keep the term. One dogfood script updates the three descriptions (`event_type`, `start_date`, `occupation`).
 
-**Check.** A new catalog offers no Census event type. The dogfood project's census events still show as before.
-**Context.** Same working rule; [organizations.md § Households](organizations.md#households) on what a census becomes.
+**Check.** A new catalog offers no Census event type, and the Properties page's description of Occupation reads the new wording. The dogfood project's census events still show as before.
+**Context.** Working rule "The `census` event type is dropped from the seed, and `occupation` is reworded"; [organizations.md § Households](organizations.md#households) on what a census becomes. Folds in the former S17-05Q (user, 2026-12-02).
 
 ### Slice 4 — Organizations as Conclusions
 
