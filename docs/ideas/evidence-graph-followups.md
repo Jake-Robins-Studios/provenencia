@@ -68,3 +68,7 @@ S18-10 keeps `EvidenceGraphRows.positions` as the cells read with the content, a
 ## A deleted graph's camera stays
 
 `WorkspaceSession.graphCameras` is keyed by graph id and dropped only at quit, so a deleted graph's pan and zoom stay for the window. It is view state of a few bytes per graph. (S18-10 review)
+
+## Drop the bridge edit sheet
+
+Raised at the S17-D2 board review (user, 2026-12-02). A bridge card's Edit opens the shared sheet with only a Description field. The user has never used a bridge's description and sees no reason for it. A bridge needs no edit button at all: its Observations are edited on the card and the card can be deleted, and that is enough. Dropping it removes the Description field for bridges, the Edit action on bridge cards, `EvidenceGraphModel.editingBridgeKind` and each bridge's edit title (`L10n.BridgeKindCopy.editTitle`). The S17-D2 board drew a richer sheet (a subtitle, a required Label defaulting to the card's phrase); that sheet is not wanted either.

@@ -1,7 +1,7 @@
 # Review — S17-04 Organizations on the Evidence graph (and brief S17-D2)
 
-**Verdict:** Fits with changes — Not ready at round 1; every finding answered. The plan is a draft blocked on S17-18 (a preparatory PR the review led to) and on board S17-D2. Round 2 runs at the refresh once S17-18 lands.
-**Rounds:** 1. **Reviewers:** maintainability (opus), executability (sonnet)
+**Verdict:** Fits — Ready with changes (round 2, after S17-18 landed and the S17-D2 board was agreed); every finding answered, no blocker open.
+**Rounds:** 2. **Reviewers:** maintainability (opus), executability (sonnet)
 
 ## To user
 
@@ -89,6 +89,32 @@ About nine switches key on a bridge kind: the sentence registry, the graph's `ed
 ### Brief (executability) · Inventory rows name no kit piece; the map's color wording differs from the brief
 **Answer:** Fixed — kit pieces are in the inventory notes. The map's "Bridges borrow a kind's color" rule and the design-track note now say what the brief draws: neutral bridge card, spokes in endpoint ink, the type as a row.
 
+## Round 2
+
+Refresh: S17-18 landed (#1105); the board was agreed (user, 2026-12-02). Checked against the board: the marks (design-system imagesets), the card, palette, sheet, sentences and refusals match the plan's copy. Calls the user made at the board review (2026-12-02): the board's bridge edit sheet (subtitle, required Label) is not built, and dropping the bridge edit sheet went to `ideas/evidence-graph-followups.md`; the graph's fallback refusal uses the board's body ("Pick a different second subject, or press esc to cancel."), the composer keeps its own. The board's `ORG-5HS2K` on unpromoted cards is sample data: AC-1.2 reads the candidate `COR-` prefix.
+
+### X-R2-1 · blocker · STEP-4's check needed STEP-5's `productMatrix` rows
+**Answer:** Fixed — the fixture rows moved into STEP-4; the steps renumbered.
+
+### X-R2-2 · blocker · The script could not read unexported seed rows
+**Answer:** Fixed — D-8 compares against a scratch catalog built with `database.Create` and `subjectvocabtest.Install`.
+
+### X-R2-3 · blocker · The prefix check flagged the seeded rows on the second run
+**Answer:** Fixed — D-8 skips the three seeded types; rows only the registry has are not findings.
+
+### X-R2-4 · major · An existing test reads a deleted resource
+**Answer:** Fixed — T-11 replaces the assert in `personPlaceConnectToastsAndKeepsOrigin`.
+
+### X-R2-5 · minor · Open choices
+**Answer:** Fixed — no-role reading sentence is nil; the bridge seed rows name their presentation; `pairOrganizationEvent` is one string; argument labels follow the siblings; STEP-4 names the `PropertyTerm.resource` case. Stale line pointer and version base corrected.
+
+### M-R2 (below blocker, taken)
+- `copyKeepsTodaysResources` gains two rows (T-9).
+- Membership string keys carry `organization` (`organizationMembershipMember`, `bridgeKindOrganizationMembership`), keeping the bare word "membership" for handle membership.
+
+### M-R2 (logged, not taken)
+- `organizationPlaceTitle`/`Body` live under `CitationComposer` and are read by the graph too, as `personPlaceTitle` already is.
+
 ## Cost
 
 Plan: 4,465 words at round 1; see check-plan-docs at the verdict.
@@ -97,3 +123,5 @@ Plan: 4,465 words at round 1; see check-plan-docs at the verdict.
 | --- | --- | --- | --- |
 | 1 | maintainability | opus | 179k |
 | 1 | executability | sonnet | 250k |
+| 2 | maintainability | opus | 157k |
+| 2 | executability | sonnet | 199k |
