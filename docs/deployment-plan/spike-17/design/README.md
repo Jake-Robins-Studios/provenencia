@@ -8,7 +8,6 @@ Briefs are written one at a time, just before the PR they gate. Design track and
 
 | Brief | View | Board | Gates |
 | --- | --- | --- | --- |
-| [S17-D1](S17-D1-four-kind-colors.md) | Evidence graph cards and edges, Properties strips, Promote kind tile: four kind color sets | [agreed 2026-12-02](https://claude.ai/artifact/7AZ8cscWF3f5Wz7gQ39cMe) | S17-03 |
 | S17-D2 | Evidence graph: organization card, marks for organization and both bridges, connect sentences | — | S17-04 |
 | S17-D3 | Promote page: the organizations section | — | S17-07 |
 | S17-D4 | Organization page (placeholder) | — | S17-08 |
@@ -21,4 +20,6 @@ Briefs are written one at a time, just before the PR they gate. Design track and
 
 ## Archived
 
-None yet.
+| Brief | View | Board | Landed in |
+| --- | --- | --- | --- |
+| [S17-D1](archive/S17-D1-four-kind-colors.md) | Evidence graph cards and edges, Properties strips, Promote kind tile: four kind color sets | [agreed 2026-12-02](https://claude.ai/artifact/7AZ8cscWF3f5Wz7gQ39cMe) | S17-03 [#1098](https://github.com/Jake-Robins-Studios/provenencia/pull/1098) |

@@ -36,7 +36,7 @@ enum PVColor {
     static let surfaceCard = Color.pvDynamic(light: PVPalette.hex("#FFFDF9"), dark: PVPalette.hex("#191510"))
     static let surfaceRaised = Color.pvDynamic(light: PVPalette.paper0, dark: PVPalette.hex("#221D17"))
     static let surfaceSunken = Color.pvDynamic(light: PVPalette.paper100, dark: PVPalette.hex("#0B0907"))
-    static let surfaceInset = Color.pvDynamic(light: PVPalette.paper200, dark: PVPalette.hex("#2C2721"))
+    static let surfaceInset = Color.pvDynamic(light: PVPalette.paper200, dark: PVPalette.paper800)
     static let surfaceHover = Color.pvDynamic(
         light: Color(.sRGB, red: 62.0 / 255, green: 110.0 / 255, blue: 133.0 / 255, opacity: 0.06),
         dark: Color(.sRGB, red: 220.0 / 255, green: 231.0 / 255, blue: 236.0 / 255, opacity: 0.06)
@@ -146,31 +146,45 @@ enum PVColor {
     static let valueTypeBooleanInk = Color.pvDynamic(light: PVPalette.verdigris700, dark: PVPalette.verdigris300)
     static let valueTypeDepictionInk = Color.pvDynamic(light: PVPalette.madder700, dark: PVPalette.madder300)
 
-    // MARK: Evidence graph subject kinds (S6-D1 / S6-02 / S7 board)
-    // Person = iron, Event = copper, Place = verdigris.
-    // Fill/border are board hexes (OKLab blends of family steps). Ink = 700 light /
-    // 300 dark; chip unchanged.
-    static let subjectPersonInk = Color.pvDynamic(light: PVPalette.iron700, dark: PVPalette.iron300)
-    static let subjectPersonTint = Color.pvDynamic(light: PVPalette.hex("#CFDDE3"), dark: PVPalette.hex("#1D2A32"))
-    static let subjectPersonLine = Color.pvDynamic(light: PVPalette.hex("#8AADBC"), dark: PVPalette.hex("#2F4754"))
-    static let subjectPersonChip = Color.pvDynamic(light: PVPalette.hex("#FFFDF9"), dark: PVPalette.hex("#141B20"))
+    // MARK: Evidence graph subject kinds (S17-D1)
+    // Four sets drawn together: person = lapis, event = copper, place = verdigris,
+    // organization = plum (no kind reads as another under protanopia, deuteranopia
+    // or tritanopia). Values are the S17-D1 board's `subject-*` tokens. Organization's
+    // five wait for S17-04; no kind reads them yet.
+    // Chip: one label chip shared by every kind.
+    static let subjectChip = Color.pvDynamic(light: PVPalette.hex("#FFFDF9"), dark: PVPalette.hex("#16130F"))
 
-    static let subjectEventInk = Color.pvDynamic(light: PVPalette.copper700, dark: PVPalette.copper300)
-    static let subjectEventTint = Color.pvDynamic(light: PVPalette.hex("#F6D9C8"), dark: PVPalette.hex("#322014"))
-    static let subjectEventLine = Color.pvDynamic(light: PVPalette.hex("#E6AA81"), dark: PVPalette.hex("#51341F"))
-    static let subjectEventChip = Color.pvDynamic(light: PVPalette.hex("#FFFDF9"), dark: PVPalette.hex("#1D1510"))
+    // Person (lapis)
+    static let subjectPersonInk = Color.pvDynamic(light: PVPalette.hex("#2C3B77"), dark: PVPalette.hex("#BBC6EB"))
+    static let subjectPersonTint = Color.pvDynamic(light: PVPalette.hex("#C2CCED"), dark: PVPalette.hex("#28346C"))
+    static let subjectPersonLine = Color.pvDynamic(light: PVPalette.hex("#91A1DA"), dark: PVPalette.hex("#3D509D"))
+    static let subjectPersonChip = subjectChip
+    // Footer band of a promoted card: a mid-tone of the kind's own pigment.
+    static let subjectPersonBand = Color.pvDynamic(light: PVPalette.hex("#B8C3EA"), dark: PVPalette.hex("#1F2A58"))
 
-    static let subjectPlaceInk = Color.pvDynamic(light: PVPalette.verdigris700, dark: PVPalette.verdigris300)
-    static let subjectPlaceTint = Color.pvDynamic(light: PVPalette.hex("#CDE3D8"), dark: PVPalette.hex("#162A22"))
-    static let subjectPlaceLine = Color.pvDynamic(light: PVPalette.hex("#88BEA8"), dark: PVPalette.hex("#254739"))
-    static let subjectPlaceChip = Color.pvDynamic(light: PVPalette.hex("#FFFDF9"), dark: PVPalette.hex("#101914"))
+    // Event (copper)
+    static let subjectEventInk = Color.pvDynamic(light: PVPalette.hex("#783B16"), dark: PVPalette.hex("#F1C9AE"))
+    static let subjectEventTint = Color.pvDynamic(light: PVPalette.hex("#F5D3BD"), dark: PVPalette.copper900)
+    static let subjectEventLine = Color.pvDynamic(light: PVPalette.hex("#EAB38E"), dark: PVPalette.hex("#994C1D"))
+    static let subjectEventChip = subjectChip
+    // Footer band of a promoted card: a mid-tone of the kind's own pigment.
+    static let subjectEventBand = Color.pvDynamic(light: PVPalette.hex("#F1C9AE"), dark: PVPalette.hex("#512810"))
 
-    // Card footer band (S9-D8 rev 2): a mid-tone of the kind's own pigment, one
-    // step deeper than the card wash. Light = OKLab mix of 300 at 45% into 100;
-    // dark = the kind chip.
-    static let subjectPersonBand = Color.pvDynamic(light: PVPalette.hex("#B9CED8"), dark: PVPalette.hex("#141B20"))
-    static let subjectEventBand = Color.pvDynamic(light: PVPalette.hex("#F2CBB2"), dark: PVPalette.hex("#1D1510"))
-    static let subjectPlaceBand = Color.pvDynamic(light: PVPalette.hex("#B7D8C9"), dark: PVPalette.hex("#101914"))
+    // Place (verdigris)
+    static let subjectPlaceInk = Color.pvDynamic(light: PVPalette.hex("#2E6B54"), dark: PVPalette.hex("#63A489"))
+    static let subjectPlaceTint = Color.pvDynamic(light: PVPalette.hex("#DFEEE5"), dark: PVPalette.hex("#193327"))
+    static let subjectPlaceLine = Color.pvDynamic(light: PVPalette.hex("#579C80"), dark: PVPalette.hex("#377C62"))
+    static let subjectPlaceChip = subjectChip
+    // Footer band of a promoted card: a mid-tone of the kind's own pigment.
+    static let subjectPlaceBand = Color.pvDynamic(light: PVPalette.hex("#CAE3D7"), dark: PVPalette.hex("#17261D"))
+
+    // Organization (plum)
+    static let subjectOrganizationInk = Color.pvDynamic(light: PVPalette.plum900, dark: PVPalette.hex("#BB8AAD"))
+    static let subjectOrganizationTint = Color.pvDynamic(light: PVPalette.hex("#CFA8C4"), dark: PVPalette.hex("#47223B"))
+    static let subjectOrganizationLine = Color.pvDynamic(light: PVPalette.hex("#A97299"), dark: PVPalette.hex("#6D365C"))
+    static let subjectOrganizationChip = subjectChip
+    // Footer band of a promoted card: a mid-tone of the kind's own pigment.
+    static let subjectOrganizationBand = Color.pvDynamic(light: PVPalette.hex("#C497B8"), dark: PVPalette.hex("#3B1E31"))
 
     /// Selection halo behind an Evidence graph card (`--graph-ring`).
     static let graphRing = Color.pvDynamic(
@@ -186,7 +200,7 @@ struct PVKindColors: Sendable {
     var tint: Color
     var line: Color
     var chip: Color
-    /// Card footer band (S9-D8 rev 2): deeper than the wash in light mode, the chip in dark.
+    /// The kind's footer band (S17-D1): a mid-tone of its pigment, deeper than the wash.
     var band: Color
 
     /// Drawn for a type key with no set.

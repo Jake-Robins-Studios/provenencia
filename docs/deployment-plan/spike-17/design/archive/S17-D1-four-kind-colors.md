@@ -4,12 +4,12 @@
 **Spike:** Provenencia Spike 17, slice 2
 **View:** the kind colors as the Evidence graph, the Properties page and the Promote page draw them
 **Implements later as:** PR **S17-03**
-**Board:** agreed 2026-12-02 — design system https://claude.ai/artifact/7AZ8cscWF3f5Wz7gQ39cMe; views: Evidence graph https://claude.ai/artifact/VTZV29RdLdoNapYLDiEEZd, Promote https://claude.ai/artifact/GpPt9dr1dvjtqdCYmZNAFj, Properties https://claude.ai/artifact/XRS4WQDZbaDa7jAzVKYQdc
-**Review:** with the plan, in [`../prs/S17-03-four-kind-colors.review.md`](../prs/S17-03-four-kind-colors.review.md)
+**Board:** agreed 2026-12-02; landed in S17-03 [#1098](https://github.com/Jake-Robins-Studios/provenencia/pull/1098) — design system https://claude.ai/artifact/7AZ8cscWF3f5Wz7gQ39cMe; views: Evidence graph https://claude.ai/artifact/VTZV29RdLdoNapYLDiEEZd, Promote https://claude.ai/artifact/GpPt9dr1dvjtqdCYmZNAFj, Properties https://claude.ai/artifact/XRS4WQDZbaDa7jAzVKYQdc
+**Review:** with the plan, in [`../../prs/S17-03-four-kind-colors.review.md`](../../prs/S17-03-four-kind-colors.review.md)
 **Depends on:** S17-02 (landed #1085): each primary kind's five colors are one design-system set keyed by its type key, and the engine sends no color
-**Related:** working rule "Four kind colors are drawn as a set" in [`../deployment-plan.md`](../deployment-plan.md#kinds-and-vocabulary); bar outcome 1; [`../organizations.md`](../organizations.md); [`macos-client-patterns.md` § 9](../../../macos-client-patterns.md#9-window-widths-regular-and-wide)
-**Design system layers:** [`docs/design-system-layers.md`](../../../design-system-layers.md)
-**Skill:** [`add-design-brief`](../../../../.agents/skills/add-design-brief/SKILL.md); [`add-ui-component`](../../../../.agents/skills/add-ui-component/SKILL.md)
+**Related:** working rule "Four kind colors are drawn as a set" in [`../deployment-plan.md`](../../deployment-plan.md#kinds-and-vocabulary); bar outcome 1; [`../organizations.md`](../../organizations.md); [`macos-client-patterns.md` § 9](../../../../macos-client-patterns.md#9-window-widths-regular-and-wide)
+**Design system layers:** [`docs/design-system-layers.md`](../../../../design-system-layers.md)
+**Skill:** [`add-design-brief`](../../../../../.agents/skills/add-design-brief/SKILL.md); [`add-ui-component`](../../../../../.agents/skills/add-ui-component/SKILL.md)
 
 Paste this entire document into Claude Design as the requirements for one board. This file is the whole prompt.
 
@@ -184,7 +184,7 @@ Today's values for scale: light person vs place ink is ΔE00 8.4 under tritanopi
 
 ## 7. Handoff
 
-When the board is agreed: record the date on the **Board** line here and in [`README.md`](README.md), and update the design project's tokens/colors.css with the KC-6 values. S17-03's implementer reads them through the Claude Design link the user gives, transcribes them into `PVColor.swift`, and copies the KC-7 tables into the PR body. S17-03's plan moves from `Blocked — on board S17-D1` to `Planned`. When S17-03 lands, this brief moves to the spike's design archive.
+When the board is agreed: record the date on the **Board** line here and in [`README.md`](../README.md), and update the design project's tokens/colors.css with the KC-6 values. S17-03's implementer reads them through the Claude Design link the user gives, transcribes them into `PVColor.swift`, and copies the KC-7 tables into the PR body. S17-03's plan moves from `Blocked — on board S17-D1` to `Planned`. When S17-03 lands, this brief moves to the spike's design archive.
 
 ### Claude Design — when you are done: distill the board
 

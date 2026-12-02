@@ -1,9 +1,10 @@
 # S17-03 — Four kind colors
 
-**Status:** Planned
+**Status:** Landed in [#1098](https://github.com/Jake-Robins-Studios/provenencia/pull/1098) (2026-12-02)
+**Landed:** The version bump is 0.63.12 to 0.63.13 because `main` was already past 0.63.9. STEP-2's tables were compared with the board's KC-7 tables in review (kc-2 and kc-3 on the Evidence graph canvas): all 192 ΔE00 values and 24 contrast ratios equal. Review added one change past colors: an unpromoted card's Promote label and icon now draw in the kind's ink instead of the secondary grey, because the grey fell below 4.5:1 on the new person band (4.31:1) and would on organization's (3.03:1). Otherwise no differences.
 **Spike / slice:** Spike 17 · Slice 2 — Kind colors
 **Map row:** [`../deployment-plan.md`](../deployment-plan.md#pr-map)
-**Brief:** [S17-D1](../design/S17-D1-four-kind-colors.md), board agreed 2026-12-02
+**Brief:** [S17-D1](../design/archive/S17-D1-four-kind-colors.md), board agreed 2026-12-02
 **Board:** the design system [7AZ8cscWF3f5Wz7gQ39cMe](https://claude.ai/artifact/7AZ8cscWF3f5Wz7gQ39cMe) (its `project/tokens.json` holds the `subject-*` tokens and their families: person lapis, event copper, place verdigris, organization plum; no new ramp; a shared `subject-chip`), and the refreshed views: Evidence graph [VTZV29RdLdoNapYLDiEEZd](https://claude.ai/artifact/VTZV29RdLdoNapYLDiEEZd), Promote [GpPt9dr1dvjtqdCYmZNAFj](https://claude.ai/artifact/GpPt9dr1dvjtqdCYmZNAFj), Properties [XRS4WQDZbaDa7jAzVKYQdc](https://claude.ai/artifact/XRS4WQDZbaDa7jAzVKYQdc). The implementer runs locally and opens them
 **Depends on:** S17-02 (landed [#1085](https://github.com/Jake-Robins-Studios/provenencia/pull/1085)), S17-D1
 **Blocks:** S17-04

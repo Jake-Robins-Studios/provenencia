@@ -2,6 +2,8 @@
 
 One short paragraph per landed PR, newest first.
 
+**S17-03 — Four kind colors** ([#1098](https://github.com/Jake-Robins-Studios/provenencia/pull/1098)). Person, event and place cards draw lapis, copper and verdigris, chosen with organization's plum as a set of four that stays apart under protanopia, deuteranopia and tritanopia, with ink that reads on each card. Organization's five colors are in the design system, unused until it has cards. Layouts, marks and copy do not change.
+
 **S17-17 — App kind descriptors** ([#1094](https://github.com/Jake-Robins-Studios/provenencia/pull/1094)). Each primary kind's copy and wiring in the Mac app is one `PrimaryKindDescriptor` behind one exhaustive switch, with its phrases in `L10n.PrimaryKindCopy`; the roughly twenty person, event and place switches read it. The membership carries the engine's page location, so `openHandle` no longer restates which section a kind opens. Promote's sections follow the palette order, and parity rows fail a Go test when a bridge type or a card's naming Property drifts. No visible change.
 
 **S17-02 — Kind colors keyed by type** ([#1085](https://github.com/Jake-Robins-Studios/provenencia/pull/1085)). Swift's design system owns one color set per primary kind, keyed by the subject type key; the engine sends no color. A type key with no set draws neutral, never person, and a test fails when `PVKindColorSet` and `EvidencePrimaryKind` differ. The graph palette offers the placeable kinds in `PaletteSort` order, as the citation composer does. The Source strip's type name on Properties draws in the primary text color.
