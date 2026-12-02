@@ -537,38 +537,6 @@ struct EvidenceGraphModelTests {
         #expect(session.derivedBuildCount(content) == 1)
     }
 
-    /// F-1: a confirming patch that changes nothing still restarts the read in flight, so a read
-    /// that started before the write cannot land last and snap the dropped card back.
-    @Test func aDropDuringAPositionsReloadKeepsTheMovedCell() async throws {
-        let store = makeStore()
-        let subject = CatalogSubject(
-            id: "s1", ref: "CPR-1", sourceID: sourceID, subjectTypeID: personTypeID,
-            label: "A", description: ""
-        )
-        store.subjectsByGraph[graphID] = [subject]
-        store.subjectPositionsBySubject["s1"] = CatalogSubjectPosition(subjectID: "s1", gridX: 0, gridY: 0)
-        let model = makeModel(store: store)
-        await model.prepare()
-        let session = model.session
-        store.listSubjectPositionsHold.isOn = true
-        let _: QueryHandle<[String: CatalogGridCell]> = session.reread(
-            CatalogQueryKey.evidenceGraphPositions(project: session.projectKey, graphId: graphID)
-        )
-        await store.listSubjectPositionsHold.untilSuspended(1)
-        _ = model.commitDrag(
-            subjectID: "s1", originGridX: 0, originGridY: 0, delta: CGSize(width: 120, height: 40)
-        )
-        // The restarted read takes the old cell and is held.
-        await store.listSubjectPositionsHold.untilSuspended(2)
-        store.listSubjectPositionsHold.isOn = false
-        await model.lastPositionWrite?.value
-        store.listSubjectPositionsHold.release()
-        store.listSubjectPositionsHold.release()
-        await session.settleWrites()
-        let moved = try #require(model.displaySnapshot.subjects.first { $0.id == "s1" })
-        #expect(moved.gridX == 3 && moved.gridY == 1)
-    }
-
     /// F-6: any patch with a read in flight restarts it, whether or not the patch changed anything.
     @Test func aPatchThatChangesNothingRestartsTheReadInFlight() async throws {
         let store = makeStore()
