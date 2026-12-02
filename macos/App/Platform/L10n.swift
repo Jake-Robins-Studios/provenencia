@@ -5247,7 +5247,7 @@ enum L10n {
         static let bridgeKindOther = LocalizedStringResource(
             "citationComposer.bridgeKindOther",
             defaultValue: "Connection",
-            comment: "Kind label when a bridge type has no specific name"
+            comment: "Kind label and Connect phrase for a bridge type the app has no wording for, in the Citation composer and in Connect's pending title"
         )
 
         static let pairPersonPerson = LocalizedStringResource(
@@ -5477,7 +5477,7 @@ enum L10n {
             L10n.format(LocalizedStringResource(
                 "citationComposer.bridgeEndsReading",
                 defaultValue: "%1$@, %2$@",
-                comment: "Fallback bridge sentence when the pair has no reading; arguments are the two subject names"
+                comment: "Sentence for a bridge type the app has no wording for, and the fallback when the pair has no reading, in the Citation composer and in Connect's pending title; arguments are the two subject names"
             ), endA, endB)
         }
 
