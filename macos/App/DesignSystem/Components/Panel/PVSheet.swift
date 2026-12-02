@@ -23,7 +23,6 @@ private struct PVSheetChrome<Content: View>: View {
     @ViewBuilder let content: () -> Content
 
     @State private var state: PVSheetCloseState
-    @State private var innerEditOpen = false
     @State private var returnTaken = false
     @State private var toasts = PVToastList()
 
@@ -53,8 +52,7 @@ private struct PVSheetChrome<Content: View>: View {
             .environment(\.pvSheetToasts, toasts)
             .overlay { PVToastStack(list: toasts, identifier: "sheet.toasts") }
             .onPreferenceChange(PVSheetInnerEditKey.self) { open in
-                innerEditOpen = open
-                pushState()
+                state.update(isRunning: isRunning, isDirty: isDirty, innerEditOpen: open)
             }
             .onPreferenceChange(PVSheetReturnTakenKey.self) { returnTaken = $0 }
             // A zero-size button owns Escape, so the rule lives in one place and
@@ -62,7 +60,7 @@ private struct PVSheetChrome<Content: View>: View {
             .background {
                 Button(action: { state.dismiss() }) { EmptyView() }
                     // While an inner edit is open its own handler takes Escape.
-                    .keyboardShortcut(innerEditOpen ? nil : .cancelAction)
+                    .keyboardShortcut(state.innerEditOpen ? nil : .cancelAction)
                     .focusable(false)
                     .frame(width: 0, height: 0)
                     .opacity(0)
@@ -80,25 +78,34 @@ private struct PVSheetChrome<Content: View>: View {
     }
 
     private func pushState() {
-        state.update(isRunning: isRunning, isDirty: isDirty, innerEditOpen: innerEditOpen)
+        state.update(isRunning: isRunning, isDirty: isDirty, innerEditOpen: state.innerEditOpen)
     }
 
-    @ViewBuilder
+    /// The content stays mounted under the question, zero-sized, so its `@State` (typed text)
+    /// survives Keep editing; the question draws at its own size as it always did.
     private var sheetBody: some View {
-        if state.isConfirmingDiscard {
-            PVConfirmContent(
-                copy: .discardChanges,
-                tone: .danger,
-                accessibilityIdentifierPrefix: PVFormDialogAccessibility.identifier(
-                    prefix: accessibilityIdentifierPrefix,
-                    suffix: "discard"
-                ),
-                onConfirm: { state.discard() },
-                onCancel: { state.keepEditing() },
-                detail: { EmptyView() }
-            )
-        } else {
+        let asking = state.isConfirmingDiscard
+        return ZStack {
             content()
+                .frame(width: asking ? 0 : nil, height: asking ? 0 : nil)
+                .clipped()
+                .opacity(asking ? 0 : 1)
+                .disabled(asking)
+                .allowsHitTesting(!asking)
+                .accessibilityHidden(asking)
+            if asking {
+                PVConfirmContent(
+                    copy: .discardChanges,
+                    tone: .danger,
+                    accessibilityIdentifierPrefix: PVFormDialogAccessibility.identifier(
+                        prefix: accessibilityIdentifierPrefix,
+                        suffix: "discard"
+                    ),
+                    onConfirm: { state.discard() },
+                    onCancel: { state.keepEditing() },
+                    detail: { EmptyView() }
+                )
+            }
         }
     }
 }
@@ -122,7 +129,8 @@ final class PVSheetCloseState {
     private(set) var isConfirmingDiscard = false
     private var isRunning = false
     private var isDirty = false
-    private var innerEditOpen = false
+    /// Content reports an open inner edit (a row in edit, an add row).
+    private(set) var innerEditOpen = false
     /// A run ended since the last one began.
     private var runEnded = false
     /// The sheet has disappeared (`closed()` ran) and not appeared again.
@@ -149,13 +157,13 @@ final class PVSheetCloseState {
     /// Escape and a click outside: the dirty rule with no step to run after. An open inner edit
     /// takes both itself.
     func dismiss() {
-        _ = perform({}, honoringInnerEdit: true)
+        _ = perform({}, cause: .dismiss)
     }
 
     /// Closes the sheet by the dirty rule, then runs `next` once the sheet has gone. A dirty sheet
     /// asks first and holds `next` behind the question; Keep editing drops it.
     func run(_ next: @escaping @MainActor () -> Void) {
-        _ = perform(next, honoringInnerEdit: false)
+        _ = perform(next, cause: .content)
     }
 
     /// A save finished and its sheet closes with no question: holds `next` for ``closed()`` and
@@ -187,7 +195,7 @@ final class PVSheetCloseState {
             gate.hold(reply.proceed)
             return true
         }
-        if perform(reply.proceed, honoringInnerEdit: false, leave: true, onKeepEditing: reply.keepEditing) == .nothing {
+        if perform(reply.proceed, cause: .leave, onKeepEditing: reply.keepEditing) == .nothing {
             Task { @MainActor in reply.keepEditing() }
         }
         return true
@@ -221,23 +229,26 @@ final class PVSheetCloseState {
         )
     }
 
+    /// Runs the rule for `cause` and holds `next` (with its Keep editing half) in the gate for every
+    /// outcome that closes the sheet or asks: this is the one place a step is held.
     private func perform(
         _ next: @escaping @MainActor () -> Void,
-        honoringInnerEdit: Bool,
-        leave: Bool = false,
+        cause: PVSheetCloseRule.Cause,
         onKeepEditing: (@MainActor () -> Void)? = nil
     ) -> PVSheetCloseRule.Outcome {
         let outcome = PVSheetCloseRule.outcome(
-            isRunning: isRunning, isDirty: isDirty, isConfirmingDiscard: isConfirmingDiscard,
-            innerEditOpen: leave ? innerEditOpen : honoringInnerEdit && innerEditOpen,
-            leave: leave, next: next, onKeepEditing: onKeepEditing, gate: &gate
+            cause: cause, isRunning: isRunning, isDirty: isDirty,
+            isConfirmingDiscard: isConfirmingDiscard, innerEditOpen: innerEditOpen
         )
         switch outcome {
-        case .nothing, .keepQuestion:
+        case .nothing:
             break
+        case .keepQuestion:
+            gate.hold(next, onKeepEditing: onKeepEditing)
         case .keepEditing:
             keepEditing()
         case .askToDiscard:
+            gate.hold(next, onKeepEditing: onKeepEditing)
             isConfirmingDiscard = true
         case .closeThenRun:
             gate.hold(next, onKeepEditing: onKeepEditing)
@@ -247,11 +258,9 @@ final class PVSheetCloseState {
     }
 }
 
-/// What a close request does to a sheet, apart from the views: the dirty rule
-/// ``PVSheetDismiss`` picks the action, and a dirty sheet holds `next` in the
-/// gate behind the "Discard changes?" question. A leave (`leave: true`) is not
-/// Escape: running answers nothing, a question already up keeps it (holding the
-/// newer step), dirty or an open inner edit asks, and clean closes.
+/// What a close request does to a sheet, apart from the views: what the cause of the request is,
+/// and ``PVSheetDismiss`` picks the dirty rule's action. The rule only answers; the state holds
+/// the step.
 enum PVSheetCloseRule {
     enum Outcome: Equatable {
         case nothing
@@ -262,42 +271,41 @@ enum PVSheetCloseRule {
         case keepQuestion
     }
 
+    /// Who asked the sheet to close.
+    enum Cause {
+        /// Escape or a click outside: an open inner edit takes both itself.
+        case dismiss
+        /// Content closes its sheet (Save, Done, a row): an open inner edit does not stand it down.
+        case content
+        /// Back, Quit, Sign out: running answers nothing, a question already up stays, dirty or an
+        /// open inner edit asks, and clean closes.
+        case leave
+    }
+
     @MainActor
     static func outcome(
+        cause: Cause,
         isRunning: Bool,
         isDirty: Bool,
         isConfirmingDiscard: Bool,
-        innerEditOpen: Bool = false,
-        leave: Bool = false,
-        next: @escaping @MainActor () -> Void,
-        onKeepEditing: (@MainActor () -> Void)? = nil,
-        gate: inout PVDiscardGate
+        innerEditOpen: Bool = false
     ) -> Outcome {
-        if leave {
+        switch cause {
+        case .leave:
             if isRunning { return .nothing }
-            if isConfirmingDiscard {
-                gate.hold(next, onKeepEditing: onKeepEditing)
-                return .keepQuestion
-            }
-            if isDirty || innerEditOpen {
-                gate.hold(next, onKeepEditing: onKeepEditing)
-                return .askToDiscard
-            }
+            if isConfirmingDiscard { return .keepQuestion }
+            if isDirty || innerEditOpen { return .askToDiscard }
             return .closeThenRun
-        }
-        switch PVSheetDismiss.action(
-            isRunning: isRunning, isDirty: isDirty, isConfirmingDiscard: isConfirmingDiscard,
-            innerEditOpen: innerEditOpen
-        ) {
-        case .ignore:
-            return .nothing
-        case .keepEditing:
-            return .keepEditing
-        case .confirmDiscard:
-            gate.hold(next, onKeepEditing: onKeepEditing)
-            return .askToDiscard
-        case .close:
-            return .closeThenRun
+        case .dismiss, .content:
+            switch PVSheetDismiss.action(
+                isRunning: isRunning, isDirty: isDirty, isConfirmingDiscard: isConfirmingDiscard,
+                innerEditOpen: cause == .dismiss && innerEditOpen
+            ) {
+            case .ignore: return .nothing
+            case .keepEditing: return .keepEditing
+            case .confirmDiscard: return .askToDiscard
+            case .close: return .closeThenRun
+            }
         }
     }
 }

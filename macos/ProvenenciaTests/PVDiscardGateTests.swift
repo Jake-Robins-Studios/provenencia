@@ -57,82 +57,47 @@ struct PVDiscardGateTests {
     }
 
     @Test func sheetCloseOutcomes() {
-        var ran = 0
-        var gate = PVDiscardGate()
-        let step: @MainActor () -> Void = { ran += 1 }
-
+        // Running answers nothing, for Escape and a content close alike.
         #expect(PVSheetCloseRule.outcome(
-            isRunning: true, isDirty: true, isConfirmingDiscard: false, next: step, gate: &gate
+            cause: .dismiss, isRunning: true, isDirty: true, isConfirmingDiscard: false
         ) == .nothing)
-        #expect(!gate.holdsStep)
-
-        // An open inner edit stands the outside-click path down.
         #expect(PVSheetCloseRule.outcome(
-            isRunning: false, isDirty: true, isConfirmingDiscard: false, innerEditOpen: true,
-            next: step, gate: &gate
+            cause: .content, isRunning: true, isDirty: true, isConfirmingDiscard: false
         ) == .nothing)
-        #expect(!gate.holdsStep)
 
+        // An open inner edit stands the outside-click path down, and not a content close.
         #expect(PVSheetCloseRule.outcome(
-            isRunning: false, isDirty: true, isConfirmingDiscard: true, next: step, gate: &gate
-        ) == .keepEditing)
-        #expect(!gate.holdsStep)
-
+            cause: .dismiss, isRunning: false, isDirty: true, isConfirmingDiscard: false, innerEditOpen: true
+        ) == .nothing)
         #expect(PVSheetCloseRule.outcome(
-            isRunning: false, isDirty: false, isConfirmingDiscard: false, next: step, gate: &gate
-        ) == .closeThenRun)
-        #expect(!gate.holdsStep)
-        #expect(ran == 0)
-
-        // Dirty: the step waits in the gate. Keep editing drops it.
-        #expect(PVSheetCloseRule.outcome(
-            isRunning: false, isDirty: true, isConfirmingDiscard: false, next: step, gate: &gate
+            cause: .content, isRunning: false, isDirty: true, isConfirmingDiscard: false, innerEditOpen: true
         ) == .askToDiscard)
-        #expect(gate.holdsStep)
-        let dropped = gate.keepEditing()
-        #expect(dropped)
-        #expect(!gate.holdsStep)
-        #expect(ran == 0)
 
-        // Dirty again: Discard hands the step out to run after the close.
-        _ = PVSheetCloseRule.outcome(
-            isRunning: false, isDirty: true, isConfirmingDiscard: false, next: step, gate: &gate
-        )
-        gate.discard()?()
-        #expect(ran == 1)
+        #expect(PVSheetCloseRule.outcome(
+            cause: .dismiss, isRunning: false, isDirty: true, isConfirmingDiscard: true
+        ) == .keepEditing)
+        #expect(PVSheetCloseRule.outcome(
+            cause: .dismiss, isRunning: false, isDirty: false, isConfirmingDiscard: false
+        ) == .closeThenRun)
+        #expect(PVSheetCloseRule.outcome(
+            cause: .content, isRunning: false, isDirty: true, isConfirmingDiscard: false
+        ) == .askToDiscard)
     }
 
-    /// D-2: a leave (`leave: true`) holds its step and its Keep editing half; running answers nothing,
-    /// a question already up stays, dirty or an open inner edit asks, clean closes.
+    /// D-2: a leave: running answers nothing, a question already up stays, dirty or an open inner
+    /// edit asks, clean closes.
     @Test func sheetCloseOutcomesForALeave() {
-        var ran = 0
-        var kept = 0
-        var gate = PVDiscardGate()
-        let step: @MainActor () -> Void = { ran += 1 }
-        let half: @MainActor () -> Void = { kept += 1 }
-
         #expect(PVSheetCloseRule.outcome(
-            isRunning: true, isDirty: true, isConfirmingDiscard: false, leave: true, next: step, gate: &gate
+            cause: .leave, isRunning: true, isDirty: true, isConfirmingDiscard: false
         ) == .nothing)
-        #expect(!gate.holdsStep)
-
         #expect(PVSheetCloseRule.outcome(
-            isRunning: false, isDirty: false, isConfirmingDiscard: false, leave: true, next: step, gate: &gate
+            cause: .leave, isRunning: false, isDirty: false, isConfirmingDiscard: false
         ) == .closeThenRun)
-        #expect(!gate.holdsStep)
-
         #expect(PVSheetCloseRule.outcome(
-            isRunning: false, isDirty: false, isConfirmingDiscard: false, innerEditOpen: true, leave: true,
-            next: step, onKeepEditing: half, gate: &gate
+            cause: .leave, isRunning: false, isDirty: false, isConfirmingDiscard: false, innerEditOpen: true
         ) == .askToDiscard)
-        #expect(gate.holdsStep)
-
-        // The question is up: it stays and holds the newer leave's step and half.
         #expect(PVSheetCloseRule.outcome(
-            isRunning: false, isDirty: true, isConfirmingDiscard: true, leave: true,
-            next: step, onKeepEditing: half, gate: &gate
+            cause: .leave, isRunning: false, isDirty: true, isConfirmingDiscard: true
         ) == .keepQuestion)
-        gate.keepEditingStep()?()
-        #expect(kept == 1 && ran == 0)
     }
 }
