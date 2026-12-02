@@ -149,7 +149,7 @@ struct PlaceRegistry: Sendable {
             priority: 80,
             matches: { $0.section == .properties },
             queryKeys: { project, _ in
-                [.propertiesWorkspace(project: project)]
+                [.propertiesWorkspace(project: project), .usedBy(project: project, kind: .property)]
             },
             viewIdentity: { _ in nil }
         ),

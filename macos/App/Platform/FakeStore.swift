@@ -265,6 +265,11 @@ final class FakeStore: GenealogyStore, @unchecked Sendable {
     var listPersonSummariesError: Error?
     var getPropertiesWorkspaceCalls = 0
     var getPropertiesWorkspaceError: Error?
+    /// What `getUsedBy` returns, per kind: seeded counts, not a rule.
+    var usedByByKind: [CatalogUsedByKind: [String: Int]] = [:]
+    /// The kind of each `getUsedBy` call, in order.
+    var getUsedByCalls: [CatalogUsedByKind] = []
+    var getUsedByError: Error?
     var listEvidenceGraphProgressCalls = 0
     /// The graph id of each `citationCountsByEvidenceGraph` call, in order.
     var citationCountsGraphIDs: [String] = []
@@ -2623,7 +2628,7 @@ final class FakeStore: GenealogyStore, @unchecked Sendable {
             }
             let observations = observationsHoldingProperty(propertyID: propertyID)
             let terms = propertyTermsByProperty[propertyID] ?? []
-            if !observations.isEmpty || !terms.isEmpty || property.usedBy > 0 {
+            if !observations.isEmpty || !terms.isEmpty {
                 throw CoreInvokeError.coded(
                     status: 1,
                     code: "properties.in_use",
@@ -3163,6 +3168,15 @@ final class FakeStore: GenealogyStore, @unchecked Sendable {
         }
     }
 
+    func getUsedBy(projectDir: String, kind: CatalogUsedByKind) async throws -> [String: Int] {
+        return try withState {
+            markCatalogSessionHeld(projectDir)
+            getUsedByCalls.append(kind)
+            if let getUsedByError { throw getUsedByError }
+            return usedByByKind[kind] ?? [:]
+        }
+    }
+
     func listObservationsByEvidenceGraph(projectDir: String, graphID: String) async throws -> [CatalogObservation] {
         return withState {
             markCatalogSessionHeld(projectDir)
@@ -3346,7 +3360,7 @@ final class FakeStore: GenealogyStore, @unchecked Sendable {
         }
         let observations = observationsHoldingProperty(propertyID: id)
         let terms = propertyTermsByProperty[id] ?? []
-        let observationTotal = observations.isEmpty ? property.usedBy : observations.count
+        let observationTotal = observations.count
         var groups: [CatalogDeleteImpactGroup] = []
         if observationTotal > 0 {
             if observations.isEmpty {

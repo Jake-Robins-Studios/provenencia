@@ -57,8 +57,9 @@ enum CatalogList: String, Sendable, CaseIterable {
     /// A subject type, Property or Property term label, or a subject type's
     /// Property binding, changed.
     case propertyVocabulary = "property_vocabulary"
-    /// An Observation was created, deleted, or moved to another Property, so
-    /// the Properties workspace's `usedBy` counts changed.
+    /// An Observation was created, deleted or moved to another Property, or a
+    /// Property term was written, so the Properties page's used-by counts may
+    /// have changed (`.usedBy(project:kind:)`).
     case propertyUsage = "property_usage"
     /// A metadata value was created or deleted on a Source, Artifact,
     /// Evidence graph or Citation, so the field list's `usedBy` counts changed.
@@ -70,6 +71,21 @@ enum CatalogList: String, Sendable, CaseIterable {
     /// sidebar count may have changed. It names no cache key: the session
     /// recounts (`WorkspaceSession.onNavCountsMoved`).
     case counts = "counts"
+}
+
+/// A vocabulary kind whose rows' used-by counts are read apart from the rows
+/// (`GenealogyStore.getUsedBy`). The raw values are Go's `deleteimpact` kinds,
+/// pinned to the vocabulary bucket by `swift_vocabulary_test.go`; a vocabulary
+/// moves its count out of its row by adding a case.
+enum CatalogUsedByKind: String, Sendable, CaseIterable {
+    case property = "property"
+
+    /// The catalog-wide list whose write moves this kind's counts.
+    var usageList: CatalogList {
+        switch self {
+        case .property: .propertyUsage
+        }
+    }
 }
 
 /// A keyed partial read a write moved, per id of the read's key table

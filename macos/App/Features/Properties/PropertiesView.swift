@@ -467,9 +467,11 @@ private struct PropertiesContent: View {
                     .foregroundStyle(PVColor.textPrimary)
                 }
                 inspectorMetaRow(label: L10n.Properties.inspectorUsedOn) {
-                    Text(verbatim: L10n.Properties.usedOnCount(count: property.usedBy))
-                        .font(PVFont.mono(size: PVTypeScale.bodySmall))
-                        .foregroundStyle(PVColor.textPrimary)
+                    if let count = model.usedBy(propertyID: property.id) {
+                        Text(verbatim: L10n.Properties.usedOnCount(count: count))
+                            .font(PVFont.mono(size: PVTypeScale.bodySmall))
+                            .foregroundStyle(PVColor.textPrimary)
+                    }
                 }
             }
 

@@ -143,10 +143,14 @@ struct CatalogQueryRefresh: Sendable {
 
     /// A refresh that re-applies the hidden policy to a warmed key whenever the
     /// write reports the catalog-wide slot. It is the only constructor for a catalog-wide slot
-    /// (`.list(_:)`, `.structure`).
-    static func applyHiddenPolicyOnAny(follows: CatalogQueryFollows) -> CatalogQueryRefresh {
+    /// (`.list(_:)`, `.structure`). `matches` picks the keys of the kind the slot moves
+    /// (default: all), so a list that moves one kind's key leaves the others settled.
+    static func applyHiddenPolicyOnAny(
+        follows: CatalogQueryFollows,
+        where matches: @escaping @Sendable (CatalogQueryKey) -> Bool = { _ in true }
+    ) -> CatalogQueryRefresh {
         precondition(follows.isCatalogWide, "a row slot names ids; use applyHiddenPolicy(follows:ids:)")
-        return CatalogQueryRefresh(follows: follows, action: .revalidate { _, _ in nil })
+        return CatalogQueryRefresh(follows: follows, action: .revalidate { _, key in matches(key) ? nil : [] })
     }
 
     /// A key whose rows carry a Property, term or Subject type label.

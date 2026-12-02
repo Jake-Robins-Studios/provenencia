@@ -76,8 +76,7 @@ struct PropertiesModelTests {
             origin: "provenencia",
             label: "Name",
             description: "Display name",
-            valueType: "name",
-            usedBy: 1
+            valueType: "name"
         )
     }
 
@@ -111,6 +110,9 @@ struct PropertiesModelTests {
         if let handle: QueryHandle<PropertiesSnapshot> = session.queryHandle(
             PropertiesModel.workspaceKey(for: session)
         ) {
+            await waitForQuery(handle)
+        }
+        if let handle: QueryHandle<[String: Int]> = session.queryHandle(PropertiesModel.usedByKey(for: session)) {
             await waitForQuery(handle)
         }
     }
@@ -701,8 +703,7 @@ struct PropertiesModelTests {
 
     private func userProperty(
         id: String = "prop-user",
-        valueType: String = "text",
-        usedBy: Int = 0
+        valueType: String = "text"
     ) -> CatalogProperty {
         CatalogProperty(
             id: id,
@@ -710,8 +711,7 @@ struct PropertiesModelTests {
             origin: "user",
             label: "Burial ground",
             description: "Cemetery name",
-            valueType: valueType,
-            usedBy: usedBy
+            valueType: valueType
         )
     }
 
@@ -751,8 +751,18 @@ struct PropertiesModelTests {
         )
     }
 
+    @Test func usedByReadsTheUsedByKey() async {
+        let store = FakeStore()
+        store.usedByByKind[.property] = ["p1": 3]
+        let (model, session, _) = makeModel(store: store, properties: [userProperty(id: "p1")], types: [personType()])
+        #expect(model.usedBy(propertyID: "p1") == nil)
+        await warm(model, session: session)
+        #expect(model.usedBy(propertyID: "p1") == 3)
+        #expect(model.usedBy(propertyID: "created-later") == 0)
+    }
+
     @Test func trashIsOfferedWhenUsedBySeededOrPlugin() async {
-        let inUse = userProperty(id: "prop-used", usedBy: 2)
+        let inUse = userProperty(id: "prop-used")
         let (model, session, _) = makeModel(
             properties: [userProperty(), nameProperty(), pluginProperty(), inUse],
             types: [personType()]
@@ -821,7 +831,8 @@ struct PropertiesModelTests {
 
     @Test func propertyUsedOnTwoObservationsShowsInboundNotice() async {
         let store = FakeStore()
-        let property = userProperty(usedBy: 2)
+        let property = userProperty()
+        store.usedByByKind[.property] = [property.id: 2]
         store.observationsByGraph["g-1"] = [
             observation(id: "obs-1", ref: "OBS-AAAAA", propertyID: property.id, title: "accidental"),
             observation(id: "obs-2", ref: "OBS-BBBBB", propertyID: property.id, title: "natural"),
@@ -837,7 +848,7 @@ struct PropertiesModelTests {
         #expect(report?.gate == .inbound)
         #expect(report?.groups.first?.via == "observations.property_id")
         #expect(report?.groups.first?.total == 2)
-        #expect(report?.groups.first?.total == model.selectedProperty?.usedBy)
+        #expect(report?.groups.first?.total == model.usedBy(propertyID: property.id))
         #expect(report?.groups.first?.listed.map(\.ref) == ["OBS-AAAAA", "OBS-BBBBB"])
         #expect(await model.confirmPendingImpact() == false)
         #expect(store.propertiesByProject[projectDir]?.map(\.id) == [property.id])

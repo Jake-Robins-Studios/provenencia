@@ -77,8 +77,22 @@ final class PropertiesModel {
         .propertiesWorkspace(project: session.projectKey)
     }
 
+    static func usedByKey(for session: WorkspaceSession) -> CatalogQueryKey {
+        .usedBy(project: session.projectKey, kind: .property)
+    }
+
     func warmWorkspaceQuery() {
         let _: QueryHandle<PropertiesSnapshot> = session.query(Self.workspaceKey(for: session))
+        let _: QueryHandle<[String: Int]> = session.query(Self.usedByKey(for: session))
+    }
+
+    /// How many Observations and terms hold a Property (the delete-impact total).
+    /// Nil until the counts have a value; a Property created after they were read
+    /// is absent from them and reads 0. After a failed reload the last value stays.
+    func usedBy(propertyID: String) -> Int? {
+        let handle: QueryHandle<[String: Int]>? = session.queryHandle(Self.usedByKey(for: session))
+        guard let counts = handle?.value else { return nil }
+        return counts[propertyID] ?? 0
     }
 
     var snapshot: PropertiesSnapshot {

@@ -955,6 +955,37 @@ func TestSwiftVocabularyMatchesGo(t *testing.T) {
 	})
 }
 
+// TestSwiftUsedByKindsAreVocabKinds pins that every kind Swift can ask GetUsedBy
+// for is a delete-impact kind of the vocabulary bucket, the only kinds
+// UsedByAll reads. Swift names a subset of them, so this is not an equal-set row.
+func TestSwiftUsedByKindsAreVocabKinds(t *testing.T) {
+	body := swiftEnumBody(t, swiftCatalogMut, "CatalogUsedByKind")
+	kinds := []string{}
+	for _, m := range listCase.FindAllStringSubmatch(body, -1) {
+		kinds = append(kinds, m[1])
+	}
+	if len(kinds) == 0 {
+		t.Fatal("no CatalogUsedByKind cases read")
+	}
+	for _, raw := range kinds {
+		kind, err := deleteimpact.ParseKind(raw)
+		if err != nil {
+			t.Errorf("CatalogUsedByKind %q is not a delete-impact kind: %v", raw, err)
+			continue
+		}
+		var bucket catalogmodel.Bucket
+		for _, tbl := range catalogmodel.Tables {
+			if tbl.Kind == kind && tbl.Name != "" && tbl.PK != "" {
+				bucket = tbl.Bucket
+				break
+			}
+		}
+		if bucket != catalogmodel.BucketVocab {
+			t.Errorf("CatalogUsedByKind %q is in bucket %q, want %q", raw, bucket, catalogmodel.BucketVocab)
+		}
+	}
+}
+
 func TestSwiftTextMatchMirrorsTextKey(t *testing.T) {
 	words := matchregistry.Default().Value.Words
 	for _, p := range swiftFixturePairs(t, swiftTextMatch, "TextMatch", "fixtures") {

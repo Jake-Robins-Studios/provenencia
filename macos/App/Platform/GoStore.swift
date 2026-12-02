@@ -2235,6 +2235,21 @@ struct GoStore: GenealogyStore {
         )
     }
 
+    func getUsedBy(projectDir: String, kind: CatalogUsedByKind) async throws -> [String: Int] {
+        var req = Provenencia_Engine_V1_GetUsedByRequest()
+        req.projectDir = projectDir
+        req.kind = kind.rawValue
+        let resp: Provenencia_Engine_V1_GetUsedByResponse = try await provenenciaCall(
+            method: CoreMethod.getUsedBy,
+            request: req
+        )
+        var counts: [String: Int] = [:]
+        for row in resp.counts {
+            counts[row.id] = Int(row.count)
+        }
+        return counts
+    }
+
     private static func mapDeleteImpactGroup(_ g: Provenencia_Engine_V1_DeleteImpactGroup) -> CatalogDeleteImpactGroup {
         CatalogDeleteImpactGroup(
             via: g.via,
@@ -2697,8 +2712,7 @@ struct GoStore: GenealogyStore {
             label: p.label,
             description: p.description_p,
             valueType: p.valueType,
-            cardinality: p.cardinality,
-            usedBy: Int(p.usedBy)
+            cardinality: p.cardinality
         )
     }
 
