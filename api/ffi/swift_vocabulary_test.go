@@ -53,6 +53,7 @@ const (
 	swiftConnectionSentenceRegistry = "../../macos/App/Features/Catalog/Connect/ConnectionSentenceRegistry.swift"
 	swiftValueKinds                 = "../../macos/App/Platform/InterpretationValueKinds.swift"
 	swiftMarks                      = "../../macos/App/DesignSystem/Recipes/Marks/PVMark.swift"
+	swiftGenealogyStore             = "../../macos/App/Platform/GenealogyStore.swift"
 	swiftGraphKinds                 = "../../macos/App/Features/Workspace/Session/EvidenceGraphSnapshot.swift"
 	swiftKindDescriptors            = "../../macos/App/Features/Workspace/Session/PrimaryKindDescriptor.swift"
 	swiftCatalogMut                 = "../../macos/App/Features/Workspace/Session/CatalogMutation.swift"
@@ -654,6 +655,67 @@ func TestSwiftVocabularyMatchesGo(t *testing.T) {
 			}
 		})
 	}
+	t.Run("connect rule fixture", func(t *testing.T) {
+		// FakeStore's CatalogConnectRule.productMatrix is the hand-kept double of connectrules.All().
+		b, err := os.ReadFile(swiftGenealogyStore)
+		if err != nil {
+			t.Fatal(err)
+		}
+		src := string(b)
+		start := strings.Index(src, "struct CatalogConnectRule")
+		if start < 0 {
+			t.Fatal("no struct CatalogConnectRule")
+		}
+		seeded := map[string]string{}
+		for _, m := range swiftNamedKey.FindAllStringSubmatch(swiftEnumBody(t, swiftVocabulary, "SeededPropertyKey"), -1) {
+			seeded[m[1]] = m[2]
+		}
+		literal := swiftArrayLiteral(t, src[start:], "productMatrix")
+		ruleRE := regexp.MustCompile(`(?s)CatalogConnectRule\(\s*fromTypeKey: "([^"]*)", toTypeKey: "([^"]*)",\s*` +
+			`bridgeTypeKey: "([^"]*)", edgePropertyKeys: \[([^\]]*)\],\s*disambiguation: (SeededPropertyKey\.\w+|"[^"]*"), refuse: (true|false)` +
+			`(?:,\s*edges: \[(.*?)\])?\s*\)`)
+		edgeRE := regexp.MustCompile(`propertyKey: "([^"]*)", endpointTypeKey: "([^"]*)"`)
+		describe := func(from, to, bridge, props, disamb string, refuse bool, edges []string) string {
+			return fmt.Sprintf("%s>%s bridge=%q props=[%s] disamb=%q refuse=%t edges=%v",
+				from, to, bridge, props, disamb, refuse, edges)
+		}
+		var got []string
+		for _, m := range ruleRE.FindAllStringSubmatch(literal, -1) {
+			disamb := strings.Trim(m[5], `"`)
+			if name, ok := strings.CutPrefix(m[5], "SeededPropertyKey."); ok {
+				if disamb, ok = seeded[name]; !ok {
+					t.Fatalf("productMatrix names SeededPropertyKey.%s, which does not exist", name)
+				}
+			}
+			var props []string
+			for _, k := range regexp.MustCompile(`"([^"]*)"`).FindAllStringSubmatch(m[4], -1) {
+				props = append(props, k[1])
+			}
+			var edges []string
+			for _, e := range edgeRE.FindAllStringSubmatch(m[7], -1) {
+				edges = append(edges, e[1]+":"+e[2])
+			}
+			got = append(got, describe(m[1], m[2], m[3], strings.Join(props, ","), disamb, m[6] == "true", edges))
+		}
+		var want []string
+		for _, r := range connectrules.All() {
+			var props, edges []string
+			for _, e := range r.Endpoints {
+				props = append(props, e.PropertyKey)
+				edges = append(edges, e.PropertyKey+":"+e.TypeKey)
+			}
+			disamb := r.Disambiguation
+			if r.Refuse {
+				disamb = ""
+			}
+			want = append(want, describe(r.FromTypeKey, r.ToTypeKey, r.BridgeTypeKey, strings.Join(props, ","), disamb, r.Refuse, edges))
+		}
+		sort.Strings(got)
+		sort.Strings(want)
+		if !reflect.DeepEqual(got, want) {
+			t.Fatalf("CatalogConnectRule.productMatrix differs from connectrules.All():\nSwift %q\nGo    %q", got, want)
+		}
+	})
 	t.Run("card naming keys", func(t *testing.T) {
 		// Each descriptor's naming Property is the kind's title Property in Go. Go titles an event
 		// through eventtitle, so its descriptor has none.
