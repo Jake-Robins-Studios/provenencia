@@ -64,4 +64,14 @@ Plan: 2,411 words (check-plan-docs info line).
 | 1 | UX | opus | 46k |
 | 1 | implementer (fix) | sonnet | 71k |
 | 2 | UX | opus | 30k |
+| U1 | orchestrator (quick fix) | — | — |
 | | **Total** | | **410k** |
+
+## User round 1 — quick fix
+Batch: USR-1 (user, 2026-12-02). Path chosen by the user: quick fix.
+
+| ID | Note | Decision |
+| --- | --- | --- |
+| USR-1 | No visible divider between a cited card's last property and Add property; the board draws one | Fixed in `776f46599`: the line fill now runs to the footer (kind cards) and to Add property (bridge cards). Tests `hairlinesSeparateRowsAddAndFooter` and `bridgeHairlineSeparatesRowsAndAdd` were red before the fix. Cause: `EvidenceCardView` fills `style.line` behind the property rows only (`first.minY - 1` to `last.maxY`), so the 1pt gap after the last row and after Add property shows the shell's `style.tint`, the same as the rows. The board stacks rows, Add property and footer in one column on `--subject-*-line` with a 1px gap. Present since the AppKit port (`c6b2ef925`), not from S17-03. The bridge card has the same shape with `borderSubtle` |
+
+Gate PASS at `776f46599`.
