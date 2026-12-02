@@ -19,6 +19,7 @@ Product logic under test lives in `macos/App/`. Tests live in **`macos/Provenenc
 - **FakeStore:** new methods seed rows and script return values (`nextWriteEffects`, `…Error` hooks, impact maps); do not add graph-list order, Citation membership, effects-resolution, or graph / Copy Source refusal logic.
 - When adding a catalog `GenealogyStore` API on `FakeStore`, call `markCatalogSessionHeld` (same as real traffic) so `CatalogSessionStoreTests` / overlap coverage stay honest.
 - To pause a fake call mid-write, give it a `FakeHold` (`isOn`, `release()`; wait for a held call with `await hold.untilSuspended(n)`, never `waitUntil` on `count`; `count` is for negative checks only, such as no second call within 300 ms); do not hand-roll continuations.
+- To wait on an event the code always reaches, use `waitForEvent` (no deadline); use `waitUntil` for a bounded wait.
 - **No** `GoStore`, `provenencia_call`, dylib, or generated `engine.pb.swift`.
 - **No** XCUITest / view snapshots unless the user asks.
 

@@ -9,7 +9,7 @@ import Observation
 ///
 /// 0. While any entry reports a save running, the leave waits for it, with no question up. When
 ///    none is saving, a covered entry whose save failed cancels the leave and shows itself;
-///    otherwise the walk below starts. A wait ends as Keep editing after `saveWait`.
+///    otherwise the walk below starts. A wait ends as Keep editing after `saveWaitLimit`.
 /// 1. An entry that asks itself (the Citation composer; later a sheet) is asked in turn, newest
 ///    added first, each once per leave. One that returns true holds the leave until it answers
 ///    through `proceed()` (the walk goes on) or `keepEditing(showing: false)`.
@@ -40,8 +40,10 @@ final class WorkspaceLeaveCheck {
     /// Which question the check is on. Each ask, each answer and each `clear()` moves it on, so a
     /// reply from an earlier turn answers nothing.
     @ObservationIgnored private var turn = 0
-    /// Returns when a leave has waited long enough for a save, counted from its press.
-    @ObservationIgnored private let saveWait: @MainActor () async -> Void
+    /// How long a leave waits for a save, counted from its press.
+    @ObservationIgnored private let saveWaitLimit: Duration
+    /// Sleeps for the limit; a test passes a `ManualSleep`'s.
+    @ObservationIgnored private let sleep: @MainActor (Duration) async -> Void
     /// How many times a change to the saving entries has been looked at. A test reads it to know
     /// a change was seen.
     @ObservationIgnored private(set) var savesLooked = 0
@@ -71,9 +73,11 @@ final class WorkspaceLeaveCheck {
         work: PVUnsavedWork = PVUnsavedWork(),
         windowShowsSheet: @escaping @MainActor () -> Bool = { NSApp.windows.contains { $0.attachedSheet != nil } },
         bringWindowForward: @escaping @MainActor () -> Void = WorkspaceLeaveCheck.raiseWindows,
-        saveWait: @escaping @MainActor () async -> Void = { try? await Task.sleep(for: .seconds(30)) }
+        saveWaitLimit: Duration = .seconds(30),
+        sleep: @escaping @MainActor (Duration) async -> Void = { try? await Task.sleep(for: $0) }
     ) {
-        self.saveWait = saveWait
+        self.saveWaitLimit = saveWaitLimit
+        self.sleep = sleep
         self.work = work
         self.windowShowsSheet = windowShowsSheet
         self.bringWindowForward = bringWindowForward
@@ -144,8 +148,8 @@ final class WorkspaceLeaveCheck {
     private func beginWait() {
         waitedOn = Set(work.entries.filter { $0.kind.isSaving }.map(\.id))
         let token = turn
-        waitLimit = Task { @MainActor [weak self, saveWait] in
-            await saveWait()
+        waitLimit = Task { @MainActor [weak self, saveWaitLimit, sleep] in
+            await sleep(saveWaitLimit)
             guard !Task.isCancelled else { return }
             self?.waitLimitReached(turn: token)
         }

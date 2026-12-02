@@ -315,14 +315,15 @@ struct WorkspaceLeaveCheckTests {
 
     /// T-4 (D-5, AC-1.7).
     @Test func aSaveOutlastingTheLimitEndsTheLeave() async {
-        let limit = SaveWaitRelease()
-        let check = WorkspaceLeaveCheck.testing(saveWait: { await limit.wait() })
+        let timer = ManualSleep()
+        let check = WorkspaceLeaveCheck.testing(sleep: { await timer.sleep($0) })
         let steps = Steps()
         let save = Draft("a save", state: .saving)
         check.work.add(save.kind)
         #expect(hold(check, steps))
-        limit.release()
-        await waitForEvent { steps.half == 1 }
+        await waitForEvent { timer.sleeps == 1 }
+        await timer.fire(0)
+        #expect(steps.half == 1)
         #expect(save.shows == 1)
         #expect(!check.isHolding)
 
