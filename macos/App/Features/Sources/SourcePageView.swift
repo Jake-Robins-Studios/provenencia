@@ -70,7 +70,6 @@ private struct SourcePageLoadingShell: View {
 /// Observes the workspace handle so cache loads repaint the page.
 private struct SourcePageContent: View {
     @Environment(WorkspaceNavigation.self) private var navigation
-    @Environment(\.pvWidthClass) private var widthClass
     let sourceID: String
     @Bindable var workspaceHandle: QueryHandle<CatalogSourceWorkspace>
     @Bindable var model: SourcePageModel
@@ -113,11 +112,8 @@ private struct SourcePageContent: View {
                                 id: "sources.page.refreshError",
                                 onRetry: model.readAgain
                             )
-                            // Across both Wide columns; the Regular group's width otherwise.
-                            .frame(
-                                maxWidth: widthClass == .wide ? .infinity : PVSpacing.widthContentMax,
-                                alignment: .leading
-                            )
+                            // The column already sizes it: both Wide columns, the Regular group otherwise.
+                            .frame(maxWidth: .infinity, alignment: .leading)
                         }
                         SourcePageOverview(model: model)
                     }
