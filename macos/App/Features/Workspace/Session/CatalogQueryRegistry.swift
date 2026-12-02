@@ -318,10 +318,7 @@ extension CatalogQueryKey.Kind {
                         projectDir: key.project.projectDir,
                         graphID: key.id
                     )
-                    return Dictionary(
-                        rows.map { ($0.subjectID, CatalogGridCell(gridX: $0.gridX, gridY: $0.gridY)) },
-                        uniquingKeysWith: { first, _ in first }
-                    )
+                    return rows.cellsBySubject
                 }
             )
         case .citationCounts:

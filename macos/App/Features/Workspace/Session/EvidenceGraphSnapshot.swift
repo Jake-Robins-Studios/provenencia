@@ -239,7 +239,7 @@ struct EvidenceGraphSnapshot: Sendable, Equatable {
             memberships.map { ($0.subjectID, $0) },
             uniquingKeysWith: { first, _ in first }
         )
-        let positionBySubject = Dictionary(uniqueKeysWithValues: positions.map { ($0.subjectID, $0) })
+        let cellBySubject = positions.cellsBySubject
         let observationsBySubject = Dictionary(grouping: observations, by: \.subjectID)
 
         var placed: [EvidenceGraphPlacedSubject] = []
@@ -249,7 +249,7 @@ struct EvidenceGraphSnapshot: Sendable, Equatable {
 
         for subject in subjects {
             guard let type = typeByID[subject.subjectTypeID],
-                  let position = positionBySubject[subject.id]
+                  let position = cellBySubject[subject.id]
             else { continue }
 
             if let kind = EvidencePrimaryKind(rawValue: type.key) {

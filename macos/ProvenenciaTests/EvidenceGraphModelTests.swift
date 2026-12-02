@@ -2629,9 +2629,7 @@ struct EvidenceGraphModelTests {
         )
         model.session.setQueryValue(
             CatalogQueryKey.evidenceGraphPositions(project: model.session.projectKey, graphId: graphID),
-            value: Dictionary(uniqueKeysWithValues: positions.map {
-                ($0.subjectID, CatalogGridCell(gridX: $0.gridX, gridY: $0.gridY))
-            })
+            value: positions.cellsBySubject
         )
         return (store, model)
     }
