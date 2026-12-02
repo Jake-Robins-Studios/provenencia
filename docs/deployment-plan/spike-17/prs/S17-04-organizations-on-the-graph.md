@@ -1,6 +1,7 @@
 # S17-04 — Organizations on the Evidence graph
 
-**Status:** Planned
+**Status:** Landed in [#1110](https://github.com/Jake-Robins-Studios/provenencia/pull/1110) (2026-12-02)
+**Landed:** The version went 0.63.17 → 0.64.0, since `main` had passed the planned 0.63.15. The imagesets are under `macos/App/Resources/Assets.xcassets/Marks`. `TermMember` is a `vocabkey.BridgeTerm`. Tests outside §4 and §8 changed because organization is now primary and placeable: `conclusionsummariestest.Kinds` reads `Built(LayerSummaries)`, the `GetPropertiesWorkspace` placeable count is 4, `CatalogSearchTests.primaryHitsReadTheirDescriptor` skips a kind search does not register until S17-10, `EvidenceGraphModelTests` palette tests and `makeStore` hold an organization type, and `EvidenceBridgeEdgeSummaryTests.everyBridgeKindReadsItsTermFromTheSeededProperty` lists both bridges. The composer titles a pair's ends in pick order, so the T-9 rows read that order. STEP-5's old catalog was built from a `git archive` of `a6f2686`, not a worktree. Everything else is as planned.
 **Spike / slice:** Spike 17 · Slice 3 — Organizations on the Evidence graph
 **Map row:** [`../deployment-plan.md`](../deployment-plan.md#pr-map)
 **Brief:** [S17-D2](../design/S17-D2-organizations-on-the-graph.md) (Evidence graph), board agreed 2026-12-02. The Citation composer has no brief: its wording follows participation's pattern (user, 2026-12-02)
