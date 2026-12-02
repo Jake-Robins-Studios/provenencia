@@ -8,12 +8,12 @@
 **Depends on:** —
 **Blocks:** —
 **Branch:** `s18-11-property-usage-key`
-**Version bump:** patch — a Citation save stops reloading the Properties vocabulary and rebuilds the graph's snapshot once ([`docs/versioning.md`](../../../versioning.md))
-**Skills to load:** [`add-ffi-handler`](../../../../.agents/skills/add-ffi-handler/SKILL.md), [`add-workspace-place`](../../../../.agents/skills/add-workspace-place/SKILL.md), [`add-catalog-query`](../../../../.agents/skills/add-catalog-query/SKILL.md), [`add-swift-test`](../../../../.agents/skills/add-swift-test/SKILL.md)
+**Version bump:** minor — adds the `GetUsedBy` RPC ([`docs/versioning.md`](../../../versioning.md) MINOR: "new RPCs")
+**Skills to load:** [`add-ffi-handler`](../../../../.agents/skills/add-ffi-handler/SKILL.md), [`add-workspace-place`](../../../../.agents/skills/add-workspace-place/SKILL.md), [`add-catalog-delete`](../../../../.agents/skills/add-catalog-delete/SKILL.md), [`add-swift-test`](../../../../.agents/skills/add-swift-test/SKILL.md)
 **Rules that bind:** `.cursor/rules/go-tests.mdc`, `.cursor/rules/swift-tests.mdc`, `.cursor/rules/macos-client.mdc`, `.cursor/rules/catalog-deletes.mdc`
 **Context:** [audit M5](../app-audit.md#m5--composer-saves-reload-the-properties-workspace); cache contract in [`macos-client-patterns.md`](../../../macos-client-patterns.md); working rule (Batch 3) "A derived value's inputs are the keys whose change it shows"; spike-wide "The Citation composer gets no new work"
 **Planned:** 2026-12-02 against `main` @ `bb8f36b`
-**Review:** — (not reviewed yet)
+**Review:** [`S18-11-property-usage-key.review.md`](S18-11-property-usage-key.review.md) — Fits with changes / Ready with changes, 1 round
 
 ### Implementer — read this first
 
@@ -30,11 +30,11 @@
 
 ## 1. Objective
 
-The Properties page's "Used on" count moves to its own read and cache key. `.propertiesWorkspace` (Subject types, Properties, bindings) then reloads only when the vocabulary or graph structure changes, so saving a Citation that adds an Observation no longer reloads the vocabulary on the canvas, the composer and Promote, and rebuilds the Evidence graph snapshot once instead of twice.
+The Properties page's "Used on" count moves to its own read and cache key. `.propertiesWorkspace` (Subject types, Properties, bindings) then reloads only when the vocabulary or graph structure changes, so saving a Citation that adds an Observation no longer reloads the vocabulary on the canvas, the composer and Promote, and rebuilds the Evidence graph snapshot once instead of twice. The read takes a delete-impact kind, so a later vocabulary moves its count out of its row by adding one case.
 
 **Why now.** Audit M5 (Batch 3): every Observation create or delete reloads `.propertiesWorkspace` (a count over every Observation, 5.6 ms at 100,000) and bumps its revision, which is an input of `evidenceGraphSnapshot`.
 
-**What stays.** The count's value and meaning (Observations plus terms, the delete-impact total), the inspector row's look, the delete flow (it reads `GetDeleteImpact`), and every other place's keys.
+**What stays.** The count's value and meaning (Observations plus terms, the delete-impact total), the inspector row's look, the delete flow (it reads `GetDeleteImpact`), every other place's keys, and the Source type and metadata field lists, which keep their in-row `usedBy`.
 
 ## 2. User stories
 
@@ -49,30 +49,33 @@ The Properties page's "Used on" count moves to its own read and cache key. `.pro
 
 | AC | Given / when | Then |
 | --- | --- | --- |
-| AC-2.1 | Properties page shown, Name used by 2; a write reports `property_usage` and the store now counts 1 | The inspector reads 1 after one `getPropertyUsage` call; `getPropertiesWorkspaceCalls` unchanged |
+| AC-2.1 | Properties page shown, Name used by 2; a write reports `property_usage` and the store now counts 1 | The inspector reads 1 after one `getUsedBy` call; `getPropertiesWorkspaceCalls` unchanged |
 | AC-2.2 | Properties page hidden (graph shown); a write reports `property_usage` | The counts key is marked stale with no call; showing the Properties page reloads it once |
-| AC-2.3 | A term is created or deleted on a Property | The write reports `property_usage` (and `property_vocabulary`, as today) |
+| AC-2.3 | A term is created, deleted or relabelled | The write reports `property_usage` (and `property_vocabulary`, as today) |
 | AC-2.4 | A Property created after the counts loaded (absent from the map) | Its row reads "Used on 0" |
-| AC-2.5 | Go: a Property with two terms and three Observations, another with none | `UsageCounts` gives 5 and 0, equal to `deleteimpact.UsedBy` for each |
+| AC-2.5 | Go: a Property with two terms and three Observations, one bound only, one unused | `UsedByAll(c, KindProperty)` gives 5, 0, 0, each equal to `deleteimpact.UsedBy` |
+| AC-2.6 | Go: `UsedByAll` for a kind outside the vocab bucket (`source`), or an unknown kind string over FFI | `ErrInvalid`, before any read |
 
 ## 3. Scope
 
 | In | Covered by |
 | --- | --- |
-| Go read of every Property's usage count, and its FFI method | STEP-1, STEP-2, AC-2.5 |
+| Go read of every row's used-by count for one vocabulary kind, and its FFI method | STEP-1, STEP-2, AC-2.5, AC-2.6 |
 | `property_terms` writes report `property_usage` | STEP-1, AC-2.3 |
-| The count leaves the Property row (Go, proto, Swift) | STEP-1, STEP-2, STEP-3 |
-| Swift counts key, `.markStale` when hidden, warmed by the Properties place only | STEP-4, STEP-5, AC-2.1, AC-2.2 |
+| The count leaves the Property row (Go, proto, Swift, `CatalogVocabularyRow`) | STEP-1, STEP-2, STEP-3 |
+| Swift used-by key for Property, `.markStale` when hidden, warmed by the Properties place only | STEP-4, STEP-5, AC-2.1, AC-2.2 |
 | `.propertiesWorkspace` stops following `property_usage` | STEP-4, AC-1.1, AC-1.2 |
 | The inspector reads the count from the new key | STEP-5, AC-2.4 |
+| The client patterns doc and the place skill teach the own-key shape | STEP-6 |
 
 | Out | Home |
 | --- | --- |
 | The Properties page's loading state and a counts read error callout | not planned (dropped, map scope entry) |
+| Source type and metadata field counts moving onto the used-by key | not planned (user, 2026-12-02) |
 | Card positions as their own key, `placedEvidenceGraphKeys` | S18-10 |
 | A Property rename reaching a visited canvas | [`docs/ideas/evidence-graph-followups.md`](../../../ideas/evidence-graph-followups.md) |
 | A narrower trigger so a term label edit moves no count | not planned (D-3) |
-| The fake computing counts from its seeded Observations and terms | not planned: S18-38 removes composition from the fake |
+| The fake's remaining Property delete rules (`observations`, `terms` in the gate and impact) | S18-38 |
 
 ## 4. Current state
 
@@ -80,34 +83,36 @@ The Properties page's "Used on" count moves to its own read and cache key. `.pro
 | --- | --- | --- |
 | Go list | `core/database/properties/properties.go` `List`, `Property.UsedBy` | Fills `UsedBy` with `deleteimpact.FillUsedBy` on every vocabulary read |
 | Go update | same file, `Update` | Computes `InboundTotal` to set `next.UsedBy` on the reply |
-| Count edges | `core/database/deleteimpact/impact.go` `InboundTotals`; `probes.go` `groupedTotalsFn` | One grouped statement per edge (observations, terms); bindings are a facet and not counted |
-| Effects | `core/database/effects/registry.go` `ListPropertyUsage`, `"observations"` (`ListsOnField: "property_id"`), `"property_terms"` (`Lists: [ListPropertyVocabulary]`) | A term create or delete moves the count but reports only `property_vocabulary` |
-| FFI | `api/ffi/handlers/subject_defs.go` `GetPropertiesWorkspace`, `propertyProto`; `api/ffi/dispatch.go` | Workspace returns the count inside each `Property` |
-| Proto | `api/proto/engine.proto` `message Property` field `used_by = 7`; `enum Method` ends at `METHOD_GET_PROVENANCE_RECORDS = 129`; `WriteEffects.lists` comment | — |
-| Swift row | `macos/App/Platform/GenealogyStore.swift` `CatalogProperty.usedBy`; `GoStore.swift` `mapProperty` | Count carried on the vocabulary row |
-| Swift key | `macos/App/Features/Workspace/Session/CatalogQueryRegistry.swift` `case .propertiesWorkspace` | `refreshes: [.followsPropertyLabels, .applyHiddenPolicyOnAny(follows: .list(.propertyUsage)), .applyHiddenPolicyOnAny(follows: .structure)]` — the middle one is M5 |
+| Count edges | `core/database/deleteimpact/impact.go` `InboundTotals`, `UsedBy`, `ParseKind`; `register.go` `tableByKind`, `kindTable` (embeds `catalogmodel.Table`, so it has `Name`, `PK`, `Bucket`) | `InboundTotals` keys its map by `string(id)` (raw bytes); Property has two edges, Observations and terms; bindings are a facet |
+| Effects | `core/database/effects/registry.go` `ListPropertyUsage`, `"property_terms"` (`Lists: []List{ListPropertyVocabulary}`) | A term create or delete moves the count but reports only `property_vocabulary` |
+| FFI | `api/ffi/handlers/subject_defs.go` `GetPropertiesWorkspace`, `propertyProto`; `api/ffi/handlers/delete_impact.go` `GetDeleteImpact`; `api/ffi/dispatch.go` | Workspace returns the count inside each `Property` |
+| Proto | `api/proto/engine.proto` `message Property` `used_by = 7`; `enum Method` ends at `METHOD_GET_PROVENANCE_RECORDS = 129`; `GetDeleteImpactRequest` (`kind` as a string) | — |
+| Swift row | `macos/App/Platform/GenealogyStore.swift` `CatalogProperty.usedBy`; `GoStore.swift` `mapProperty`; `macos/App/Features/CatalogVocabulary/VocabularyPane.swift` `protocol CatalogVocabularyRow` `var usedBy: Int { get }` | No generic code reads `usedBy` through the protocol; `SourceTypesModel` reads the concrete type |
+| Swift key | `macos/App/Features/Workspace/Session/CatalogQueryRegistry.swift` `case .propertiesWorkspace` (and its comment) | `refreshes` include `.applyHiddenPolicyOnAny(follows: .list(.propertyUsage))` — M5 |
+| Refresh | `CatalogQueryRefresh.swift` `applyHiddenPolicyOnAny(follows:)`; `CatalogQueryFollows.ids(in:)` returns `[list.rawValue]` for a reported list; `WorkspaceSession.swift` matches a `.revalidate` closure's ids against those | — |
 | Places | `PlaceRegistry.swift` specs `.sourcePromote`, `.sourceCitationComposer`, `.sourceGraph`, `.properties` | All four list `.propertiesWorkspace` |
-| Snapshot | `WorkspaceSession+EvidenceGraphs.swift` `evidenceGraphSnapshotKeys` | `.propertiesWorkspace` is a derived input, so its reload rebuilds the snapshot |
-| Page | `macos/App/Features/Properties/PropertiesModel.swift` `workspaceKey(for:)`, `warmWorkspaceQuery()`; `PropertiesView.swift` `inspectorBody` `L10n.Properties.usedOnCount(count: property.usedBy)` | Only reader of `CatalogProperty.usedBy` in the app |
-| Fake | `macos/App/Platform/FakeStore.swift` `getPropertiesWorkspace`, `deleteProperty` gate (`property.usedBy > 0`), `propertyDeleteImpact` (`observations.isEmpty ? property.usedBy : …`) | Tests seed `usedBy` on the row to fake an in-use Property |
-| Other conformer | `macos/ProvenenciaTests/OnboardingModelTests.swift` stub `getPropertiesWorkspace` | Must gain the new store method |
-| Docs comments | `CatalogMutation.swift` `CatalogList.propertyUsage`; `EvidenceGraphSnapshot.swift` `EvidenceGraphRows` doc | Name "the Properties workspace's `usedBy`" |
-| Go tests | `properties_delete_test.go` `TestUsedByCountsObservationsNotBindings`, `TestUsedByCountsObservationsAndTerms`; `core/database/effects/registry_completeness_test.go` `TestPropertyUsageList`; `api/ffi/handlers/subject_defs_test.go` `TestGetPropertiesWorkspace` | The first two read `row.UsedBy` / `updated.UsedBy` |
-| Swift tests | `CatalogQueryRegistryTests` `propertiesWorkspaceFollowsListsAndStructure`, `listsAndStructureCases`, `propertyUsageAndGraphEffectsReloadEachOnce`; `WorkspaceSessionTests` `applySavedCitationInvalidatesPropertiesUsedBy`, `eachReadFollowsOnlyWhatFeedsIt`; `PlaceRegistryTests` (`.properties` keys, line 208); `PropertiesModelTests` `nameProperty`, `userProperty(usedBy:)`, `trashIsOfferedWhenUsedBySeededOrPlugin`, `propertyUsedOnTwoObservationsShowsInboundNotice` | Assert the old following or seed `usedBy` on the row |
+| Snapshot | `WorkspaceSession+EvidenceGraphs.swift` `evidenceGraphSnapshotKeys` | `.propertiesWorkspace` is a derived input |
+| Page | `macos/App/Features/Properties/PropertiesModel.swift` `workspaceKey(for:)`, `warmWorkspaceQuery()`, `snapshot`; `PropertiesView.swift` `inspectorBody` `L10n.Properties.usedOnCount(count: property.usedBy)` | Only reader of `CatalogProperty.usedBy` in app code |
+| Fake | `macos/App/Platform/FakeStore.swift` `deleteProperty` gate (`|| property.usedBy > 0`), `propertyDeleteImpact` (`observations.isEmpty ? property.usedBy : observations.count`), `deleteImpactByID` | The `usedBy` reads are engine rules in the fake (`swift-tests.mdc`) |
+| Other conformer | `macos/ProvenenciaTests/OnboardingModelTests.swift` stub store | Must gain the new store method |
+| Comments | `CatalogMutation.swift` `CatalogList.propertyUsage` (lines 57–58); `CatalogQueryRegistryTests.swift` lines 1160 and 1735 | Name the old following or the old test name |
+| Docs | `docs/macos-client-patterns.md` line 143; `.agents/skills/add-workspace-place/SKILL.md` lines 113–116 and 181; `docs/catalog-deletes.md` line 106; `.cursor/rules/catalog-deletes.mdc` line 18; `.agents/skills/add-catalog-delete/SKILL.md` line 121 | Teach counts carried in the row, or say "reloads Observation `usedBy`" |
+| Go tests | `properties_delete_test.go` `TestUsedByCountsObservationsNotBindings`, `TestUsedByCountsObservationsAndTerms`; `core/database/effects/registry_completeness_test.go` `TestPropertyUsageList`; `api/ffi/handlers/delete_impact_test.go` | The first two read `row.UsedBy` / `updated.UsedBy` |
+| Swift tests | `CatalogQueryRegistryTests` `propertiesWorkspaceFollowsListsAndStructure`, `listsAndStructureCases`, `propertyUsageAndGraphEffectsReloadEachOnce`; `WorkspaceSessionTests` `applySavedCitationInvalidatesPropertiesUsedBy` (lines 1875–1900), `eachReadFollowsOnlyWhatFeedsIt` (line 1802 `#expect(properties.isFetching)`); `PlaceRegistryTests` `.properties` case (lines 205–209); `PropertiesModelTests` `nameProperty` (line 80), `userProperty(usedBy:)` (lines 705–714), `trashIsOfferedWhenUsedBySeededOrPlugin`, `propertyUsedOnTwoObservationsShowsInboundNotice` | Assert the old following or pass `usedBy:` to `CatalogProperty` |
 
-**Precedent.** `.citationCounts` is a count read apart from the rows it counts: `citations.CountByEvidenceGraph` → handler `CitationCountsByEvidenceGraph` (`api/ffi/handlers/citations.go`) → `ArtifactCitationCount` → `GoStore.citationCountsByEvidenceGraph` returning `[String: Int]` → descriptor `case .citationCounts` with `whenHidden: .markStale`. Copy that shape; the key here has no id.
+**Precedent.** `.citationCounts` is a count read apart from the rows it counts: handler `CitationCountsByEvidenceGraph` (`api/ffi/handlers/citations.go`) → `ArtifactCitationCount` → `GoStore.citationCountsByEvidenceGraph` returning `[String: Int]` → descriptor `case .citationCounts` with `whenHidden: .markStale`. `GetDeleteImpact` is the precedent for a kind sent as a string and parsed with `deleteimpact.ParseKind`.
 
 ## 5. Decisions
 
 | ID | Decision | Why | Rejected |
 | --- | --- | --- | --- |
-| D-1 | The count is a separate read with its own key; the workspace read no longer computes it | Working rule (Batch 3) "A derived value's inputs are the keys whose change it shows" | Keeping `usedBy` in the workspace and patching it — two homes for one count |
-| D-2 | Go computes it with `deleteimpact.InboundTotals` over every Property id, in one transaction | One definition with the delete gate (`catalog-deletes.mdc`: "`usedBy` must match Impact totals") | A hand-written `GROUP BY` — a second count that can drift from the gate |
-| D-3 | `property_terms` adds `ListPropertyUsage` to its `Lists`, so every term write reports it | Term create and delete move the count; an `Effect` has one `Lists` narrowing, and a term label edit is rare and costs one 5.6 ms read only while the page is shown | Counts key also following `property_vocabulary` — reloads on every Property or type rename |
-| D-4 | `Property.UsedBy` (Go), `used_by` (proto, reserved) and `CatalogProperty.usedBy` (Swift) go | No reader is left; a field that reads 0 is a trap | Keeping them as deprecated |
-| D-5 | Only the `.properties` place warms the counts key; `whenHidden: .markStale` | Map scope entry: read only while the page is shown or next shown | Warming it on the graph places |
-| D-6 | The inspector shows `counts[id] ?? 0` once the key has a value, and no value text before (first load or a failed read) | A missing id is a Property created after the read, which has 0 uses; a page loading or error state is Out | A spinner or "—" — chrome, needs a brief |
-| D-7 | The fake returns a seeded map; its delete gate and impact read the same seed in place of `property.usedBy` | `swift-tests.mdc`: the fake does not mirror Go; S18-38 | Counting the fake's Observations and terms |
+| D-1 | The count is a separate read with its own key; the workspace read no longer computes it | Working rule (Batch 3) "A derived value's inputs are the keys whose change it shows" | Keeping it in the workspace and patching it — two homes for one count |
+| D-2 | The read takes a delete-impact kind and lives in `deleteimpact`, computed with `InboundTotals`; only vocab-bucket kinds are accepted | One definition with the delete gate (`catalog-deletes.mdc`), and the next vocabulary adds a case, not a method | A Property-only read — one method and key per vocabulary |
+| D-3 | `property_terms` adds `ListPropertyUsage` to `Lists`, so every term write reports it | An `Effect` has one `Lists` narrowing; a term label edit is rare and costs one 5.6 ms read only while the page is shown | Following `property_vocabulary` — reloads on every rename |
+| D-4 | The count leaves the Property row in Go, proto and Swift, and `CatalogVocabularyRow` drops `usedBy` (the list is in Deletes) | No reader is left; a field that reads 0 is a trap | Deprecating the fields |
+| D-5 | Only the `.properties` place warms the key; `whenHidden: .markStale` | Map scope entry: read only while the page is shown or next shown | Warming it on the graph places |
+| D-6 | The inspector shows `counts[id] ?? 0` once the key has a value, and no value text before its first value; after a failed reload the last value stays | A missing id is a Property created after the read; a loading or error state is Out | A spinner or "—" — chrome, needs a brief |
+| D-7 | The fake returns seeded counts and computes nothing; its two `property.usedBy` reads go with no replacement | `swift-tests.mdc` (the fake adds no engine rules); Batch 11 "The fake holds data, not rules" | Re-pointing the fake's gate at the new seed |
 
 **Rules this plan bends.** None.
 
@@ -117,34 +122,36 @@ The Properties page's "Used on" count moves to its own read and cache key. `.pro
 
 | New *(this PR adds)* | Kind | Closest existing | Why not reuse or extend it |
 | --- | --- | --- | --- |
-| `properties.UsageCounts(c *database.Catalog) (map[string]int, error)` *(new)* | func | `properties.List`'s `FillUsedBy` tail; `citations.CountByEvidenceGraph` | `List`'s tail moves here; keyed by `database.UUIDString(id)`, every Property present, zeros included |
-| `METHOD_GET_PROPERTY_USAGE = 130`, `GetPropertyUsageRequest { string project_dir = 1; }`, `PropertyUsageCount { string property_id = 1; int32 count = 2; }`, `GetPropertyUsageResponse { repeated PropertyUsageCount counts = 1; }` *(new)* | FFI | `CitationCountsByEvidenceGraph*`, `ArtifactCitationCount` | Different key and table |
-| `handlers.GetPropertyUsage` *(new)*, `ffi.MethodGetPropertyUsage` *(new)* | func | `handlers.CitationCountsByEvidenceGraph` | Same shape, `withProjectCatalog` |
-| `CoreMethod.getPropertyUsage` *(new)* in `CoreInvoke.swift` | const | `CoreMethod.getPropertiesWorkspace` | — |
-| `GenealogyStore.getPropertyUsage(projectDir:) async throws -> [String: Int]` *(new)*; `GoStore`, `FakeStore`, `OnboardingModelTests` stub | store | `citationCountsByEvidenceGraph` | — |
-| `CatalogQueryKey.Kind.propertyUsageCounts`, `CatalogQueryKey.propertyUsageCounts(project:)` *(new)* | key | `.propertiesWorkspace`, `.citationCounts` | Named `…Counts` so it reads apart from `CatalogList.propertyUsage` |
-| `PropertiesModel.usageKey(for:)`, `PropertiesModel.usedBy(propertyID:) -> Int?` *(new)* | func | `workspaceKey(for:)`, `snapshot` | — |
-| `FakeStore.propertyUsageByProject: [String: [String: Int]]`, `getPropertyUsageCalls`, `getPropertyUsageError` *(new)* | helper | `propertiesByProject`, `getPropertiesWorkspaceCalls`, `getPropertiesWorkspaceError` | — |
+| `deleteimpact.UsedByAll(c *database.Catalog, kind catalogmodel.Kind) (map[string]int, error)` *(new)* in `impact.go` | func | `UsedBy`, `FillUsedBy` | `UsedBy` is one id; this is every id of the kind |
+| `METHOD_GET_USED_BY = 130`; `GetUsedByRequest { string project_dir = 1; string kind = 2; }`, `UsedByCount { string id = 1; int32 count = 2; }`, `GetUsedByResponse { repeated UsedByCount counts = 1; }` *(new)* | FFI | `GetDeleteImpactRequest`, `ArtifactCitationCount` | Different reply |
+| `handlers.GetUsedBy` *(new)* in `delete_impact.go`; `ffi.MethodGetUsedBy` *(new)* | func | `handlers.GetDeleteImpact` | Same parse, `withProjectCatalog` |
+| `CoreMethod.getUsedBy` *(new)* in `CoreInvoke.swift` | const | `CoreMethod.getPropertiesWorkspace` | — |
+| `GenealogyStore.getUsedBy(projectDir: String, kind: String) async throws -> [String: Int]` *(new)*; `GoStore`, `FakeStore`, `OnboardingModelTests` stub | store | `getDeleteImpact(projectDir:kind:id:)`, `citationCountsByEvidenceGraph` | — |
+| `CatalogUsedByKind` *(new)* in `CatalogQueryKey.swift`: `enum CatalogUsedByKind: String, CaseIterable, Sendable { case property }`, `var usageList: CatalogList` (`.property` → `.propertyUsage`) | registry | `CatalogList` | One case per vocabulary whose count has its own key |
+| `CatalogQueryKey.Kind.usedBy` (after `.propertiesWorkspace`), `CatalogQueryKey.usedBy(project:kind: CatalogUsedByKind)` = `.init(.usedBy, project, [kind.rawValue])` *(new)* | key | `.citationCounts` | — |
+| `CatalogQueryRefresh.applyHiddenPolicy(followsUsageOf kind: CatalogUsedByKind)` *(new)* | refresh | `applyHiddenPolicyOnAny(follows:)` | Follows `.list(kind.usageList)` but matches only the key whose `ownId` is `kind.rawValue`: `.revalidate { _, key in key.ownId == kind.rawValue ? [kind.usageList.rawValue] : [] }` |
+| `PropertiesModel.usedByKey(for:)`, `PropertiesModel.usedBy(propertyID:) -> Int?` *(new)* | func | `workspaceKey(for:)`, `snapshot` | — |
+| `FakeStore.usedByByKind: [String: [String: Int]]`, `getUsedByCalls: [String]` (the kinds asked), `getUsedByError` *(new)* | helper | `deleteImpactByID`, `getPropertiesWorkspaceCalls`, `getPropertiesWorkspaceError` | — |
 
-**Builds on.** The `CatalogQueryRegistry` descriptor and `PlaceRegistry` spec (`add-workspace-place`); the effects registry's `Lists`; `deleteimpact.InboundTotals`.
-**Deletes.** `Property.UsedBy` and both writes of it (`List`'s `FillUsedBy` call, `Update`'s `InboundTotal` call); proto `Property.used_by` (field 7 → `reserved 7; reserved "used_by";`); `propertyProto`'s `UsedBy` line; `CatalogProperty.usedBy` and `GoStore.mapProperty`'s `usedBy:` argument; the `.list(.propertyUsage)` refresh on `.propertiesWorkspace`; FakeStore's two `property.usedBy` reads; the `usedBy:` arguments on `CatalogProperty` in tests.
-**Next adds.** None named.
+**Builds on.** `deleteimpact` (`ParseKind`, `tableByKind`, `InboundTotals`); the `CatalogQueryRegistry` descriptor and `PlaceRegistry` spec (`add-workspace-place`); the effects registry's `Lists`.
+**Deletes.** `Property.UsedBy` with `List`'s `FillUsedBy` call and `Update`'s `InboundTotal` call; proto `Property.used_by` (`reserved 7; reserved "used_by";`); `propertyProto`'s `UsedBy` line; `CatalogProperty.usedBy` and `GoStore.mapProperty`'s `usedBy:`; `CatalogVocabularyRow.usedBy` and its doc line; the `.list(.propertyUsage)` refresh on `.propertiesWorkspace`; FakeStore's `|| property.usedBy > 0` and the `property.usedBy` branch of `propertyDeleteImpact` (the Observation group is built only when Observations are seeded); every `usedBy:` argument to `CatalogProperty` in tests.
+**Next adds.** Source types and metadata fields would each add a `CatalogUsedByKind` case, a place entry and their usage list, with no new method or key.
 
 ### Reach
 
-None — no new path into a view; the inspector already shows a selected Property, and a Property missing from the counts map reads 0 (D-6).
+None — no new path into a view; a Property missing from the counts map reads 0 (D-6).
 
 ### Scale
 
-At the map's Scale (100,000 Observations): the counts read is one grouped count per edge, 5.6 ms (audit M5), run once per write that reports `property_usage` while the Properties page is shown, else once when it is next shown. An Observation write now reloads no vocabulary read on the canvas, composer or Promote. A term write reloads the vocabulary (as today) and the counts if shown.
+At the map's Scale (100,000 Observations): the read is one grouped statement per edge, 5.6 ms (audit M5), run once per write that reports `property_usage` while the Properties page is shown, else once when it is next shown. An Observation write reloads no vocabulary read on the canvas, composer or Promote. A term write reloads the vocabulary (as today) and the counts if shown.
 
 ### Edges
 
-- **Assumptions.** `derived(.evidenceGraphSnapshot)` rebuilds when an input key's revision moves; the counts key is not an input, so it never rebuilds the snapshot (T-5).
-- **Neighbors.** `property_vocabulary` and `structure` still reload `.propertiesWorkspace` (T-4); `counts` reloads neither key (`countsListRecounts`, unchanged).
-- **Removed inputs.** A deleted Property stays in the cached map until the next count read; nothing reads it, since the inspector lists rows from the vocabulary. A deleted term or Observation reports `property_usage` (T-2, `TestPropertyUsageList`).
+- **Assumptions.** `derived(.evidenceGraphSnapshot)` rebuilds when an input key's revision moves; the used-by key is not an input (T-5). The refresh matches by `ownId`, so a later kind's list cannot reload the Property key (T-9).
+- **Neighbors.** `property_vocabulary` and `structure` still reload `.propertiesWorkspace` (T-4); `counts` reloads neither (`countsListRecounts`, unchanged).
+- **Removed inputs.** A deleted Property stays in the cached map until the next read; nothing reads it, since the inspector lists rows from the vocabulary. A deleted term or Observation reports `property_usage` (T-2).
 - **Real data.** None — no table-driven rule changes.
-- **Untrusted size.** None — the read is bounded by the catalog's own Properties.
+- **Untrusted size.** `UsedByAll` refuses kinds outside `catalogmodel.BucketVocab`, so it never lists Sources or Observations; the vocab tables are the catalog's own.
 
 ### Schema
 
@@ -154,24 +161,24 @@ None — no catalog change.
 
 | Package | Change |
 | --- | --- |
-| `core/database/properties` | `UsageCounts` *(new)*: `SELECT id FROM properties` and `deleteimpact.InboundTotals(tx, catalogmodel.KindProperty, ids)` in one read transaction. `List` and `Update` lose the count (Deletes) |
+| `core/database/deleteimpact` | `UsedByAll`: `tableByKind(kind)`; not found or `Bucket != catalogmodel.BucketVocab` → `ErrInvalid`. In one read transaction, `SELECT <PK> FROM <Name>`, then `InboundTotals(tx, kind, ids)`; the reply maps `database.UUIDString(id)` → `totals[string(id)]` for each id, zeros included |
+| `core/database/properties` | `List` and `Update` lose the count (Deletes) |
 | `core/database/effects` | `"property_terms"`: `Lists: []List{ListPropertyVocabulary, ListPropertyUsage}`. `ListPropertyUsage` comment: "an Observation was created, deleted or moved to another Property, or a Property term was written, so the Properties page's used-by counts may have changed" |
 
 ### FFI
 
-`api/proto/engine.proto`: the method and messages in Codebase fit; `Property` reserves 7; the `WriteEffects.lists` comment is unchanged. Handler in `api/ffi/handlers/subject_defs.go` beside `GetPropertiesWorkspace`. Regenerate with `./scripts/generate-proto.sh`.
+`api/proto/engine.proto`: the method and messages in Codebase fit; `Property` reserves 7. `handlers.GetUsedBy`: `ParseKind(req.GetKind())` (its error returned as `GetDeleteImpact` returns it), then `UsedByAll`; `counts` in map order. Regenerate with `./scripts/generate-proto.sh` on a Mac with `protoc`, `protoc-gen-go` and `protoc-gen-swift`; the generated `engine.pb.go` and `engine.pb.swift` are committed and never hand-edited.
 
 ### macOS
 
 | Building block | Component | Home | Notes |
 | --- | --- | --- | --- |
-| Counts key | descriptor arm | `CatalogQueryRegistry.swift` | `whenHidden: .markStale`, `refreshes: [.applyHiddenPolicyOnAny(follows: .list(.propertyUsage))]`, load `store.getPropertyUsage(projectDir:)`. Comment: the count is Observations plus terms, the delete-impact total |
-| Workspace key | descriptor arm | same | `refreshes: [.followsPropertyLabels, .applyHiddenPolicyOnAny(follows: .structure)]`; comment says the counts are on `.propertyUsageCounts` |
-| Place | `.properties` spec | `PlaceRegistry.swift` | `[.propertiesWorkspace(project:), .propertyUsageCounts(project:)]` |
+| Used-by key | descriptor arm `case .usedBy` | `CatalogQueryRegistry.swift` | `.make(kind: self, whenHidden: .markStale, refreshes: CatalogUsedByKind.allCases.map { .applyHiddenPolicy(followsUsageOf: $0) }, load: { key, store in try await store.getUsedBy(projectDir: key.project.projectDir, kind: key.id) })`. Comment: the delete-impact total for each row of the key's vocabulary kind |
+| Workspace key | arm `case .propertiesWorkspace` | same | `refreshes: [.followsPropertyLabels, .applyHiddenPolicyOnAny(follows: .structure)]`; comment says the counts are on `.usedBy(kind: .property)` |
+| Place | `.properties` spec | `PlaceRegistry.swift` | `[.propertiesWorkspace(project:), .usedBy(project:kind: .property)]` |
 | Warm | `warmWorkspaceQuery()` | `PropertiesModel.swift` | Queries both keys |
-| "Used on" row | existing `Text(verbatim:)` | `PropertiesView.swift` `inspectorBody` | `if let n = model.usedBy(propertyID: property.id) { Text(verbatim: L10n.Properties.usedOnCount(count: n)) … }` |
-
-`usedBy(propertyID:)` returns nil while the handle has no value, else `value[id] ?? 0`. States: first load and error show the row label alone (D-6).
+| Read | `usedByKey(for:)` as `workspaceKey(for:)`; `usedBy(propertyID:)` reads `session.queryHandle(usedByKey)?.value`, nil when no value, else `value[id] ?? 0` | same | The handle is `@Observable`, so the view re-renders as it does for `snapshot` |
+| "Used on" row | existing `Text(verbatim:)` | `PropertiesView.swift` `inspectorBody` | `if let n = model.usedBy(propertyID: property.id) { Text(verbatim: L10n.Properties.usedOnCount(count: n)) … }`, same font and colour |
 
 ### Strings
 
@@ -180,32 +187,32 @@ None — `L10n.Properties.usedOnCount` is reused; no copy names the old scope.
 ## 7. Steps
 
 **STEP-1 — Go read and term effect**
-Files: `core/database/properties/properties.go`, `properties_delete_test.go`, `core/database/effects/registry.go`, `registry_completeness_test.go`. Skill: `add-catalog-query`.
-Do: add `UsageCounts`; remove the count from `Property`, `List`, `Update`; the `property_terms` entry and comment per Go core; T-1, T-2.
-Check: `CGO_ENABLED=1 go test -tags fts5 ./core/database/properties/ ./core/database/effects/` passes.
+Files: `core/database/deleteimpact/impact.go`, `core/database/deleteimpact/impact_test.go`, `core/database/properties/properties.go`, `properties_delete_test.go`, `core/database/effects/registry.go`, `registry_completeness_test.go`. Skill: `add-catalog-delete`.
+Do: add `UsedByAll`; remove the count from `Property`, `List`, `Update`; the `property_terms` entry and comment; T-1, T-2, T-10.
+Check: `CGO_ENABLED=1 go test -tags fts5 ./core/database/...` passes.
 
 **STEP-2 — FFI method**
-Files: `api/proto/engine.proto`, `api/ffi/dispatch.go`, `api/ffi/handlers/subject_defs.go`, `subject_defs_test.go`, generated Go and Swift. Skill: `add-ffi-handler`.
-Do: messages and method per Codebase fit; reserve `used_by`; handler; drop the `UsedBy` line in `propertyProto`; `./scripts/generate-proto.sh`; T-3.
-Check: `CGO_ENABLED=1 go test -tags fts5 ./api/...` passes.
+Files: `api/proto/engine.proto`, `api/ffi/dispatch.go`, `api/ffi/handlers/delete_impact.go`, `delete_impact_test.go`, `subject_defs.go` (`propertyProto`), generated Go and Swift. Skill: `add-ffi-handler`.
+Do: per FFI; T-3.
+Check: `./scripts/generate-proto.sh` exits 0; `CGO_ENABLED=1 go test -tags fts5 ./api/...` passes.
 
-**STEP-3 — Swift store**
-Files: `CoreInvoke.swift`, `GenealogyStore.swift`, `GoStore.swift`, `FakeStore.swift`, `OnboardingModelTests.swift`, tests that pass `usedBy:` to `CatalogProperty`. Skill: `add-swift-test`.
-Do: add `getPropertyUsage` (GoStore maps `counts` as `citationCountsByEvidenceGraph` does); remove `CatalogProperty.usedBy`; FakeStore seed per D-7; seed `propertyUsageByProject` where tests seeded `usedBy`.
-Check: the macOS scheme builds.
+**STEP-3 — Swift store and row**
+Files: `CoreInvoke.swift`, `GenealogyStore.swift`, `GoStore.swift`, `FakeStore.swift`, `VocabularyPane.swift`, `OnboardingModelTests.swift`, `PropertiesModelTests.swift` (`nameProperty`, `userProperty`), `WorkspaceSessionTests.swift` (the `CatalogProperty` near line 1880). Skill: `add-swift-test`.
+Do: add `getUsedBy` (GoStore maps `counts` as `citationCountsByEvidenceGraph` does); remove `CatalogProperty.usedBy` and `CatalogVocabularyRow.usedBy`; fake per D-7. `usedBy` on Source types and metadata fields stays.
+Check: `xcodebuild build -project macos/Provenencia.xcodeproj -scheme Provenencia -destination 'platform=macOS' CODE_SIGNING_ALLOWED=NO` succeeds.
 
-**STEP-4 — Keys and place**
-Files: `CatalogQueryKey.swift`, `CatalogQueryRegistry.swift`, `PlaceRegistry.swift`, `CatalogMutation.swift` (comment), `EvidenceGraphSnapshot.swift` (comment), `CatalogQueryRegistryTests.swift`, `WorkspaceSessionTests.swift`, `PlaceRegistryTests.swift`. Skill: `add-workspace-place`.
-Do: per macOS; T-4, T-5, T-6, T-7.
-Check: `xcodebuild test` on the four test files passes.
+**STEP-4 — Keys, refresh and place**
+Files: `CatalogQueryKey.swift`, `CatalogQueryRefresh.swift`, `CatalogQueryRegistry.swift`, `PlaceRegistry.swift`, `CatalogMutation.swift` (comment), `CatalogQueryRegistryTests.swift`, `WorkspaceSessionTests.swift`, `PlaceRegistryTests.swift`. Skill: `add-workspace-place`.
+Do: per macOS; point the comments at `CatalogQueryRegistryTests.swift` 1160 and 1735 at the new test name; T-4 to T-7, T-9.
+Check: `xcodebuild test` (flags as STEP-3) with `-only-testing:ProvenenciaTests/CatalogQueryRegistryTests -only-testing:ProvenenciaTests/WorkspaceSessionTests -only-testing:ProvenenciaTests/PlaceRegistryTests` passes.
 
 **STEP-5 — Inspector**
 Files: `PropertiesModel.swift`, `PropertiesView.swift`, `PropertiesModelTests.swift`.
-Do: per macOS; T-8.
-Check: `PropertiesModelTests` passes.
+Do: per macOS; T-8. In `propertyUsedOnTwoObservationsShowsInboundNotice` the agreement line reads `model.usedBy(propertyID: property.id)` with `usedByByKind["property"] = [property.id: 2]`; `trashIsOfferedWhenUsedBySeededOrPlugin` drops `usedBy:`.
+Check: `xcodebuild test` with `-only-testing:ProvenenciaTests/PropertiesModelTests` passes.
 
 **STEP-6 — Docs**
-Files: `docs/catalog-deletes.md` line 106, `.cursor/rules/catalog-deletes.mdc` line 18, `.agents/skills/add-catalog-delete/SKILL.md` line 121, `.agents/skills/add-workspace-place/SKILL.md` line 181 ("reloads Observation `usedBy`" → "reloads the Properties page's used-by counts"); `completed.md`; map row; this plan.
+Files: `docs/macos-client-patterns.md` line 143 and `.agents/skills/add-workspace-place/SKILL.md` lines 113–116: a count that moves when another table is written gets its own key following its usage list (`.usedBy(kind:)`); the Source type and field lists still carry theirs in the row. "Reloads Observation `usedBy`" becomes "reloads the Properties page's used-by counts" in `.agents/skills/add-workspace-place/SKILL.md` line 181, `docs/catalog-deletes.md` line 106, `.cursor/rules/catalog-deletes.mdc` line 18 and `.agents/skills/add-catalog-delete/SKILL.md` line 121. Then `completed.md`, the map row, this plan.
 Do: per the Definition of done.
 Check: `scripts/check-pr.sh` prints `check-pr: PASS`.
 
@@ -215,16 +222,18 @@ Commits: one per behavior. The subject is one full imperative sentence that says
 
 | ID | Layer | File · test | Case: input → expected | Covers |
 | --- | --- | --- | --- | --- |
-| T-1 | Go | `properties_delete_test.go` `TestUsedByCountsObservationsAndTerms`, `TestUsedByCountsObservationsNotBindings` (rewritten on `UsageCounts`) | Two terms → 2; plus three Observations → 5; bound only → 0; each equals `deleteimpact.UsedBy`; unused Property present with 0 | AC-2.5, D-2 |
-| T-2 | Go | `registry_completeness_test.go` `TestPropertyUsageList` (rows added) | `property_terms` create, delete, label update → `movesLists` true and `listsFor` holds `property_usage` | AC-2.3, D-3 |
-| T-3 | Go | `subject_defs_test.go` `TestGetPropertyUsage` *(new)*, `runRPC` table | Missing project dir → error; seeded catalog with one Observation on Name → Name's count 1, every Property listed | AC-2.5 |
-| T-4 | Swift | `CatalogQueryRegistryTests` `propertiesWorkspaceFollowsListsAndStructure` (rewritten), `listsAndStructureCases` (usage rows removed) | Workspace follows `[.list(.propertyVocabulary), .structure]`; `revalidatedKeys` for `lists: [.propertyUsage]` excludes it; vocabulary and structure cases reload once | AC-1.2 |
+| T-1 | Go | `properties_delete_test.go` `TestUsedByCountsObservationsAndTerms`, `TestUsedByCountsObservationsNotBindings` (rewritten on `UsedByAll`) | Two terms → 2; plus three Observations → 5; bound only → 0; unused present with 0; each equals `deleteimpact.UsedBy` | AC-2.5, D-2 |
+| T-2 | Go | `registry_completeness_test.go` `TestPropertyUsageList` (rows added, new `wantList bool` column asserting `listsFor` contains `ListPropertyUsage` when `movesLists`) | `property_terms` create, delete, and update with `Fields: {"label": …}` → moves, holds usage; existing Observation rows keep their wants | AC-2.3, D-3 |
+| T-3 | Go | `delete_impact_test.go` `TestGetUsedBy` *(new)*, `runRPC` table | Kind `nope` → error; kind `property` on a catalog with one Observation on Name → Name's count 1, every Property listed (assert by id, not order) | AC-2.5, AC-2.6 |
+| T-4 | Swift | `CatalogQueryRegistryTests` `propertiesWorkspaceFollowsListsAndStructure` (rewritten), `listsAndStructureCases` (the two usage rows removed) | Workspace follows `[.list(.propertyVocabulary), .structure]`; `revalidatedKeys` for `lists: [.propertyUsage]` excludes it | AC-1.2 |
 | T-5 | Swift | `CatalogQueryRegistryTests` `propertyUsageAndGraphEffectsReloadEachOnce` → `observationWriteLeavesPropertiesWorkspaceSettled` (renamed) | Graph place; `evidenceGraphs: [g1], lists: [.propertyUsage]` → graph fetching; workspace not fetching, not stale; `getPropertiesWorkspaceCalls == baseline` after `settleWrites` | AC-1.1 |
-| T-6 | Swift | `WorkspaceSessionTests` `applySavedCitationInvalidatesPropertiesUsedBy` → `propertyUsageReloadsTheCountsKey` (renamed); `eachReadFollowsOnlyWhatFeedsIt` (flip to `!properties.isFetching`) | Counts `["prop-name": 2]`, store → 1, apply `property_usage` → 1, one `getPropertyUsage` call; hidden key → stale, no call | AC-2.1, AC-2.2 |
-| T-7 | Swift | `PlaceRegistryTests` (`.properties` row) | `.properties` keys are the workspace and the counts; graph, composer, Promote keys unchanged | D-5 |
-| T-8 | Swift | `PropertiesModelTests` `usedByReadsTheCountsKey` *(new)* | No value → nil; `["p1": 3]` → 3; id absent → 0 | AC-2.4, D-6 |
+| T-6 | Swift | `WorkspaceSessionTests` `applySavedCitationInvalidatesPropertiesUsedBy` → `propertyUsageReloadsTheUsedByKey` (renamed); `eachReadFollowsOnlyWhatFeedsIt` (line 1802 → `!properties.isFetching`) | Seed `["prop-name": 2]`, store → 1, apply `property_usage` → 1, `getUsedByCalls == ["property", "property"]`; hidden key → stale, no call | AC-2.1, AC-2.2 |
+| T-7 | Swift | `PlaceRegistryTests` (`.properties` case) | `.properties` keys are the workspace and `.usedBy(kind: .property)`; the other places unchanged | D-5 |
+| T-8 | Swift | `PropertiesModelTests` `usedByReadsTheUsedByKey` *(new)* | No value → nil; `["p1": 3]` → 3; id absent → 0 | AC-2.4, D-6 |
+| T-9 | Swift | `CatalogQueryRegistryTests` `usedByRefreshMatchesItsKind` *(new)* | With `.usedBy(kind: .property)` warm, `revalidatedKeys` for `lists: [.propertyUsage]` → the key; for `lists: [.sourceTypeUsage]` → empty | D-2 |
+| T-10 | Go | `core/database/deleteimpact/impact_test.go` `TestUsedByAll` *(new)*, table | `KindProperty` → every Property; `KindSource` → `ErrInvalid` | AC-2.6 |
 
-Must stay green: everything `scripts/check-pr.sh` runs. Most likely to break: `CitationComposerModelTests`, `EvidenceGraphModelTests` (they seed `PropertiesSnapshot` rows), `PropertiesModelTests` delete tests (D-7 seed).
+Must stay green: everything `scripts/check-pr.sh` runs. Most likely to break: `CitationComposerModelTests`, `EvidenceGraphModelTests` (they build `CatalogProperty`), `PropertiesModelTests` delete tests.
 
 ## 9. Definition of done
 
@@ -237,11 +246,11 @@ Must stay green: everything `scripts/check-pr.sh` runs. Most likely to break: `C
 - [ ] Sweep: each renamed or deleted name `rg`'d by its old, qualified name across `.agents/`, `.cursor/rules/`, `docs/*.md` and `L10n.swift` with no hit left; `scripts/check-guidance-names.py` passes (check-pr runs it)
 - [ ] Every row of **Rules this plan bends** has the user's answer, and its rule is updated
 - [ ] UI matches the brief inventory; no new kit primitive unless the brief marks it New
-- [ ] Version bump as the header says (VERSION, core/version.go, MARKETING_VERSION together) — or none
+- [ ] Version bump: minor (VERSION, core/version.go, MARKETING_VERSION together)
 - [ ] This plan: Status → Landed in #N (date); a Landed note lists every difference from the plan
 - [ ] deployment-plan.md: map row status; completed.md: one short paragraph of what shipped
 - [ ] Brief moved to design/archive/ and design/README.md updated (if gated)
-- [ ] Domain doc updated if a rule in docs/*.md changed: docs/catalog-deletes.md line 106
+- [ ] Domain doc updated if a rule in docs/*.md changed: docs/macos-client-patterns.md, docs/catalog-deletes.md (STEP-6)
 - [ ] PR description: what shipped, AC evidence, deviations, manual check
 ```
 
@@ -256,15 +265,15 @@ Must stay green: everything `scripts/check-pr.sh` runs. Most likely to break: `C
 
 | Risk | Mitigation |
 | --- | --- |
-| A test outside §4 reads `CatalogProperty.usedBy` | The build fails at STEP-3; seed `propertyUsageByProject` instead |
 | S18-10 lands first and edits the same place specs | `.propertiesWorkspace` stays in `placedEvidenceGraphKeys`; only the `.properties` spec changes here |
 
 **Stop and report if:**
 
-- `deleteimpact.InboundTotals` for `KindProperty` counts anything other than Observations and terms (bindings included, or another edge).
-- A Swift reader of `CatalogProperty.usedBy` exists outside `PropertiesView.swift` and FakeStore.
-- `METHOD_GET_PROPERTY_USAGE = 130` is taken on `main`.
-- T-5 fails with the `.list(.propertyUsage)` refresh removed (something else ties the workspace to Observation writes).
+- `deleteimpact.InboundTotals` for `KindProperty` counts anything other than Observations and terms.
+- A reader of `CatalogProperty.usedBy` or `CatalogVocabularyRow.usedBy` exists outside the files in §4.
+- `METHOD_GET_USED_BY = 130` is taken on `main`.
+- `protoc`, `protoc-gen-go`, `protoc-gen-swift` or `xcodebuild` is missing where you work.
+- T-5 fails with the `.list(.propertyUsage)` refresh removed.
 
 ## 12. Open questions
 
