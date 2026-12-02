@@ -56,3 +56,7 @@ The Evidence graph canvas keeps its tool and sheet state as loose flags; one too
 ## A Property rename leaves a visited canvas on the old label
 
 A Property rename leaves a visited Evidence graph canvas and its citations by Artifact on the old label: `evidenceGraph` and `citationsByArtifact` rows carry `propertyLabel` and follow no vocabulary list, because following `property_vocabulary` would reload the on-screen graph on every composer custom term (S14-17). (S14-17 plan)
+
+## A deleted graph's citation lists stay cached
+
+`.citationsByArtifact` keys carry a graph id and an Artifact id, so they have no `ownId` and declare no `deletedWith`: a deleted graph's hidden citation lists stay until the window closes. S18-10 evicts the graph's one-id keys only. Evicting these needs `deletedWith` to name which id of a two-id key is the entity's. (S18-10 plan)
