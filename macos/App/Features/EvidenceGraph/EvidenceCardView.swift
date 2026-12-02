@@ -597,12 +597,12 @@ private extension EvidenceCardView {
             painter.symbol(
                 PVSymbol.promote,
                 in: CGRect(x: x, y: rect.midY - icon / 2, width: icon, height: icon),
-                PVColor.textSecondary
+                style.ink
             )
             painter.text(
                 L10n.string(L10n.EvidenceGraph.promote),
                 in: CGRect(x: x + icon + 6, y: rect.midY - line / 2, width: rect.width - x - icon - 20, height: line),
-                font: font, color: PVColor.textSecondary, lines: 1
+                font: font, color: style.ink, lines: 1
             )
         }
     }
