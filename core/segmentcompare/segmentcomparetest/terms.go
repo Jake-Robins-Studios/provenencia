@@ -9,8 +9,8 @@ import (
 	"github.com/Jake-Robins-Studios/provenencia/core/vocabkey"
 )
 
-// Terms returns a new map of every seeded term of role, relationship_type and
-// place_relationship_type under its bridge type, with the seed's directed and
+// Terms returns a new map of every seeded term of role, relationship_type,
+// place_relationship_type and membership_role under its bridge type, with the seed's directed and
 // inverse marks. The subjectvocab seed test pins it to the seed.
 func Terms() segmentcompare.Terms {
 	pair := func(a, b vocabkey.BridgeTerm) map[vocabkey.BridgeTerm]segmentcompare.Term {
@@ -34,8 +34,9 @@ func Terms() segmentcompare.Terms {
 		role[k] = segmentcompare.Term{}
 	}
 	return segmentcompare.Terms{
-		vocabkey.BridgeParticipation: role,
-		vocabkey.BridgeRelationship:  rel,
+		vocabkey.BridgeParticipation:          role,
+		vocabkey.BridgeRelationship:           rel,
+		vocabkey.BridgeOrganizationMembership: {vocabkey.TermMember: {}},
 		vocabkey.BridgePlaceRelationship: {
 			vocabkey.TermPartOf:      {Directed: true},
 			vocabkey.TermSucceededBy: {Directed: true},

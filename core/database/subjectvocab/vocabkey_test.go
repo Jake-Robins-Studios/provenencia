@@ -35,6 +35,7 @@ func TestVocabKeysMatchSeed(t *testing.T) {
 	for _, key := range []string{
 		vocabkey.BridgeParticipation, vocabkey.BridgeRelationship,
 		vocabkey.BridgeLocation, vocabkey.BridgePlaceRelationship,
+		vocabkey.BridgeOrganizationMembership, vocabkey.BridgeOrganizationParticipation,
 	} {
 		if !seededTypes[key] {
 			t.Errorf("vocabkey bridge type %q is not a seeded type", key)
@@ -43,6 +44,7 @@ func TestVocabKeysMatchSeed(t *testing.T) {
 	for _, key := range []string{
 		vocabkey.PropertyPerson, vocabkey.PropertyEvent, vocabkey.PropertyPlace,
 		vocabkey.PropertyRelatedTo, vocabkey.PropertyFrom, vocabkey.PropertyTo,
+		vocabkey.PropertyOrganization,
 	} {
 		if !seeded[key] {
 			t.Errorf("vocabkey Property %q is not a seeded Property", key)
@@ -53,6 +55,7 @@ func TestVocabKeysMatchSeed(t *testing.T) {
 		vocabkey.PropertyEventType, vocabkey.PropertyEventName, vocabkey.PropertyDate, vocabkey.PropertyStartDate,
 		vocabkey.PropertyEndDate, vocabkey.PropertyAsOf, vocabkey.PropertyToponym,
 		vocabkey.PropertyLikeness, vocabkey.PropertyEventPicture, vocabkey.PropertyPlacePicture,
+		vocabkey.PropertyOrganizationName, vocabkey.PropertyOrganizationType,
 	} {
 		if !seeded[key] {
 			t.Errorf("vocabkey Property %q is not a seeded Property", key)
@@ -95,6 +98,7 @@ func TestVocabKeysMatchSeed(t *testing.T) {
 		{"relationship_type", string(vocabkey.TermGrandparent)},
 		{"relationship_type", string(vocabkey.TermSibling)},
 		{"place_relationship_type", string(vocabkey.TermPartOf)},
+		{"membership_role", string(vocabkey.TermMember)},
 		{vocabkey.PropertySexAtBirth, vocabkey.SexMale},
 		{vocabkey.PropertySexAtBirth, vocabkey.SexFemale},
 		{vocabkey.PropertyGender, vocabkey.GenderMan},

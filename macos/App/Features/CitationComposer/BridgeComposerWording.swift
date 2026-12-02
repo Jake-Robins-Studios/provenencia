@@ -37,9 +37,9 @@ struct BridgeTermContext: Sendable {
     let property: CatalogProperty?
     let vocabulary: CitationComposerVocabulary
 
-    /// A relationship term as a row or a reading names it.
-    func relationshipName(_ term: CatalogPropertyTerm) -> String {
-        PropertyTermDisplay.name(term: term, propertyKey: SeededPropertyKey.relationshipType)
+    /// A term as a row or a reading names it, against the Property the rule supplies.
+    func termName(_ term: CatalogPropertyTerm) -> String {
+        PropertyTermDisplay.name(term: term, propertyKey: property?.key ?? "")
     }
 
     /// The term the other end of a relationship reads, when the term has one.
@@ -83,11 +83,27 @@ struct BridgeComposerWording: Sendable {
 extension BridgeComposerWording {
     private typealias Text = L10n.CitationComposer
 
+    /// A role-shaped bridge's line on one end's group: "Role in" the event or organization from
+    /// `ends.a`, the bare role from the other end, and `unlabeled` when the bridge has no role.
+    private static func roleListedLine(
+        _ ends: BridgeEnds,
+        _ context: BridgeTermContext,
+        _ viewingA: Bool,
+        unlabeled: LocalizedStringResource
+    ) -> (label: String, value: String) {
+        let roleName = context.term.map(context.termName)
+        if viewingA {
+            let label = roleName.map { Text.roleIn($0) } ?? L10n.string(unlabeled)
+            return (label, ends.b.label)
+        }
+        return (roleName ?? L10n.string(unlabeled), ends.a.label)
+    }
+
     static let relationship = BridgeComposerWording(
         endTitles: { _, context in
             if let term = context.term {
-                let name = context.relationshipName(term)
-                let inverseName = context.inverseTerm().map(context.relationshipName)
+                let name = context.termName(term)
+                let inverseName = context.inverseTerm().map(context.termName)
                 return (name, inverseName ?? name, true)
             }
             return (L10n.string(Text.firstPerson), L10n.string(Text.secondPerson), true)
@@ -103,7 +119,7 @@ extension BridgeComposerWording {
         },
         listedLine: { ends, context, viewingA in
             let spoken = viewingA ? context.term : context.inverseTerm() ?? context.term
-            let label = spoken.map { Text.termOf(context.relationshipName($0)) }
+            let label = spoken.map { Text.termOf(context.termName($0)) }
                 ?? L10n.string(Text.bridgeKindRelationship)
             return (label, (viewingA ? ends.b : ends.a).label)
         },
@@ -113,7 +129,7 @@ extension BridgeComposerWording {
                 kind: .relationship,
                 endpointA: ends.a.label,
                 endpointB: ends.b.label,
-                term: context.relationshipName(term),
+                term: context.termName(term),
                 termKey: term.productKey
             )
         }
@@ -133,14 +149,7 @@ extension BridgeComposerWording {
             ]
         },
         listedLine: { ends, context, viewingA in
-            let roleName = context.term.map {
-                PropertyTermDisplay.name(term: $0, propertyKey: SeededPropertyKey.role)
-            }
-            if viewingA {
-                let label = roleName.map { Text.roleIn($0) } ?? L10n.string(Text.takesPart)
-                return (label, ends.b.label)
-            }
-            return (roleName ?? L10n.string(Text.takesPart), ends.a.label)
+            roleListedLine(ends, context, viewingA, unlabeled: Text.takesPart)
         },
         readingSentence: { ends, context in
             guard let term = context.term else { return nil }
@@ -148,7 +157,7 @@ extension BridgeComposerWording {
                 kind: .participation,
                 endpointA: ends.a.label,
                 endpointB: ends.b.label,
-                term: PropertyTermDisplay.name(term: term, propertyKey: SeededPropertyKey.role),
+                term: context.termName(term),
                 termKey: term.productKey,
                 eventType: ends.b.eventTypeKey
             )
@@ -199,9 +208,7 @@ extension BridgeComposerWording {
             if !viewingA, let wording = CitationComposerAuthoring.termWording(context.term, property: context.property) {
                 return (L10n.string(wording.farEnd), other)
             }
-            let label = context.term.map {
-                PropertyTermDisplay.name(term: $0, propertyKey: SeededPropertyKey.placeRelationshipType)
-            } ?? L10n.string(Text.bridgeKindPlace)
+            let label = context.term.map(context.termName) ?? L10n.string(Text.bridgeKindPlace)
             return (label, other)
         },
         readingSentence: { ends, context in
@@ -212,8 +219,60 @@ extension BridgeComposerWording {
                 kind: .placeRelationship,
                 endpointA: ends.a.label,
                 endpointB: ends.b.label,
-                term: PropertyTermDisplay.name(term: term, propertyKey: SeededPropertyKey.placeRelationshipType),
+                term: context.termName(term),
                 termKey: key
+            )
+        }
+    )
+
+    static let organizationMembership = BridgeComposerWording(
+        endTitles: { _, _ in
+            (L10n.string(Text.memberEnd), L10n.string(Text.organizationEnd), false)
+        },
+        pieces: { ends in
+            [
+                .word(text: ends.a.label, strong: true, slot: 0),
+                .word(text: L10n.string(Text.bridgeBelongedTo), strong: false, slot: 0),
+                .word(text: ends.b.label, strong: true, slot: 0),
+                .word(text: L10n.string(Text.bridgeAs), strong: false, slot: 0),
+                .term,
+            ]
+        },
+        listedLine: { ends, context, viewingA in
+            roleListedLine(ends, context, viewingA, unlabeled: Text.belongs)
+        },
+        readingSentence: { ends, context in
+            guard let term = context.term else { return nil }
+            return ConnectionSentenceRegistry.sentence(
+                kind: .organizationMembership,
+                endpointA: ends.a.label,
+                endpointB: ends.b.label,
+                term: context.termName(term),
+                termKey: term.productKey
+            )
+        }
+    )
+
+    static let organizationParticipation = BridgeComposerWording(
+        endTitles: { _, _ in
+            (L10n.string(Text.organizationEnd), L10n.string(Text.eventEnd), false)
+        },
+        pieces: { ends in
+            [
+                .word(text: ends.a.label, strong: true, slot: 0),
+                .word(text: L10n.string(Text.bridgeTookPartIn), strong: false, slot: 0),
+                .word(text: Text.bridgeTheEvent(ends.b.label), strong: true, slot: 0),
+            ]
+        },
+        listedLine: { ends, _, viewingA in
+            (L10n.string(Text.takesPart), (viewingA ? ends.b : ends.a).label)
+        },
+        readingSentence: { ends, _ in
+            ConnectionSentenceRegistry.sentence(
+                kind: .organizationParticipation,
+                endpointA: ends.a.label,
+                endpointB: ends.b.label,
+                term: nil
             )
         }
     )

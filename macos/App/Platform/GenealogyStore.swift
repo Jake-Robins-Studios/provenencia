@@ -1336,6 +1336,42 @@ struct CatalogConnectRule: Sendable, Equatable {
             ]
         ),
         CatalogConnectRule(
+            fromTypeKey: "person", toTypeKey: "organization",
+            bridgeTypeKey: "organization_membership", edgePropertyKeys: ["person", "organization"],
+            disambiguation: SeededPropertyKey.membershipRole, refuse: false,
+            edges: [
+                CatalogConnectEdge(propertyKey: "person", endpointTypeKey: "person"),
+                CatalogConnectEdge(propertyKey: "organization", endpointTypeKey: "organization"),
+            ]
+        ),
+        CatalogConnectRule(
+            fromTypeKey: "organization", toTypeKey: "person",
+            bridgeTypeKey: "organization_membership", edgePropertyKeys: ["person", "organization"],
+            disambiguation: SeededPropertyKey.membershipRole, refuse: false,
+            edges: [
+                CatalogConnectEdge(propertyKey: "person", endpointTypeKey: "person"),
+                CatalogConnectEdge(propertyKey: "organization", endpointTypeKey: "organization"),
+            ]
+        ),
+        CatalogConnectRule(
+            fromTypeKey: "organization", toTypeKey: "event",
+            bridgeTypeKey: "organization_participation", edgePropertyKeys: ["organization", "event"],
+            disambiguation: "none", refuse: false,
+            edges: [
+                CatalogConnectEdge(propertyKey: "organization", endpointTypeKey: "organization"),
+                CatalogConnectEdge(propertyKey: "event", endpointTypeKey: "event"),
+            ]
+        ),
+        CatalogConnectRule(
+            fromTypeKey: "event", toTypeKey: "organization",
+            bridgeTypeKey: "organization_participation", edgePropertyKeys: ["organization", "event"],
+            disambiguation: "none", refuse: false,
+            edges: [
+                CatalogConnectEdge(propertyKey: "organization", endpointTypeKey: "organization"),
+                CatalogConnectEdge(propertyKey: "event", endpointTypeKey: "event"),
+            ]
+        ),
+        CatalogConnectRule(
             fromTypeKey: "person", toTypeKey: "place",
             bridgeTypeKey: "", edgePropertyKeys: [], disambiguation: "", refuse: true
         ),
@@ -1345,6 +1381,14 @@ struct CatalogConnectRule: Sendable, Equatable {
         ),
         CatalogConnectRule(
             fromTypeKey: "event", toTypeKey: "event",
+            bridgeTypeKey: "", edgePropertyKeys: [], disambiguation: "", refuse: true
+        ),
+        CatalogConnectRule(
+            fromTypeKey: "organization", toTypeKey: "place",
+            bridgeTypeKey: "", edgePropertyKeys: [], disambiguation: "", refuse: true
+        ),
+        CatalogConnectRule(
+            fromTypeKey: "place", toTypeKey: "organization",
             bridgeTypeKey: "", edgePropertyKeys: [], disambiguation: "", refuse: true
         ),
     ]

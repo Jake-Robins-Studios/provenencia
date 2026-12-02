@@ -56,10 +56,19 @@ struct KindColorsTests {
             ),
             "place"
         )
+        try expectEqual(
+            PVKindColors(typeKey: "organization"),
+            PVKindColors(
+                ink: PVColor.subjectOrganizationInk, tint: PVColor.subjectOrganizationTint,
+                line: PVColor.subjectOrganizationLine, chip: PVColor.subjectOrganizationChip,
+                band: PVColor.subjectOrganizationBand
+            ),
+            "organization"
+        )
     }
 
     @Test func typeKeysWithoutASetAreNeutral() throws {
-        for key in ["source", "relationship", "organization", ""] {
+        for key in ["source", "relationship", ""] {
             try expectEqual(PVKindColors(typeKey: key), .neutral, key)
         }
     }

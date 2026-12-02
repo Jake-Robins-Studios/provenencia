@@ -5,6 +5,7 @@ enum EvidencePrimaryKind: String, Sendable, Equatable, CaseIterable {
     case person
     case event
     case place
+    case organization
 }
 
 /// Bridge / association kinds drawn as mid-cards (S6-04).
@@ -13,6 +14,8 @@ enum EvidenceBridgeKind: String, Sendable, Equatable, CaseIterable {
     case participation
     case location
     case placeRelationship = "place_relationship"
+    case organizationMembership = "organization_membership"
+    case organizationParticipation = "organization_participation"
 }
 
 /// A primary subject with a persisted grid position for the Evidence graph.

@@ -66,6 +66,30 @@ struct BridgeKindDescriptor: Sendable {
         composer: .placeRelationship
     )
 
+    static let organizationMembership = BridgeKindDescriptor(
+        copy: .organizationMembership,
+        sentence: ConnectionSentenceRegistry.KindEntry(
+            sentence: {
+                Text.bridgeSummaryOrganizationMembership(person: $0.a, role: $0.termLabel ?? "", organization: $0.b)
+            },
+            noTerm: { Text.bridgeSummaryOrganizationMembershipFallback(person: $0.a, organization: $0.b) },
+            phrase: { term in
+                guard let term else { return L10n.string(Text.bridgeSummaryOrganizationMembershipBare) }
+                return Text.bridgeSummaryOrganizationMembershipRoleOnly(role: term)
+            }
+        ),
+        composer: .organizationMembership
+    )
+
+    static let organizationParticipation = BridgeKindDescriptor(
+        copy: .organizationParticipation,
+        sentence: ConnectionSentenceRegistry.KindEntry(
+            sentence: { Text.bridgeSummaryOrganizationParticipation(organization: $0.a, event: $0.b) },
+            phrase: { _ in L10n.string(Text.bridgeSummaryOrganizationParticipationBare) }
+        ),
+        composer: .organizationParticipation
+    )
+
     /// A bridge type with no `EvidenceBridgeKind` (a plugin's): the two names, in pick order.
     static let generic = BridgeKindDescriptor(
         copy: .generic,
@@ -90,6 +114,8 @@ extension EvidenceBridgeKind {
         case .participation: .participation
         case .location: .location
         case .placeRelationship: .placeRelationship
+        case .organizationMembership: .organizationMembership
+        case .organizationParticipation: .organizationParticipation
         }
     }
 }

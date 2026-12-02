@@ -15,6 +15,7 @@ import (
 	"github.com/Jake-Robins-Studios/provenencia/core/database/nameformats"
 	"github.com/Jake-Robins-Studios/provenencia/core/kinship"
 	"github.com/Jake-Robins-Studios/provenencia/core/vocabkey"
+	"github.com/Jake-Robins-Studios/provenencia/core/vocabkey/vocabkeytest"
 )
 
 // links is the Evidence layer's links of src's graph, built under the
@@ -42,7 +43,19 @@ func TestLoadCoversEveryConnectRule(t *testing.T) {
 	for _, l := range links(t, r, r.Graph(r.Source)) {
 		got = append(got, string(l.KeyA.Type))
 	}
-	want := connectrules.BridgeTypeKeys()
+	// A bridge reads only kinds the match layer builds; a kind it lacks has no
+	// weights, and evidencelayer skips it.
+	built := vocabkeytest.Built(vocabkeytest.LayerMatch)
+	var want []string
+	for _, r := range connectrules.All() {
+		if r.Refuse || slices.Contains(want, r.BridgeTypeKey) {
+			continue
+		}
+		if slices.ContainsFunc(r.Endpoints, func(e connectrules.Endpoint) bool { return !slices.Contains(built, e.TypeKey) }) {
+			continue
+		}
+		want = append(want, r.BridgeTypeKey)
+	}
 	slices.Sort(got)
 	slices.Sort(want)
 	if !slices.Equal(got, want) {

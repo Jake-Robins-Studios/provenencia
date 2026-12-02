@@ -60,7 +60,7 @@ An earlier design used an infix marker (`PER-C-7KD45`) so one prefix could serve
 | `OBS` | observations |
 | `GPH` | evidence graphs (`evidence_graphs`; backfilled rows get theirs from `evidencegraphs.EnsureRefs` at open) |
 
-**Subject type prefixes** come from `subject_types`, two per row (see [`seeded-vocabulary.md`](seeded-vocabulary.md) §3.1): `ref_prefix` for canonical entities (`PER`, `EVT`, `PLC`, `REL`, `PTN`, `LOC`, `SRN`, …) and `candidate_ref_prefix` for Subjects (`CPR`, `CEV`, `CPL`, `CRL`, `CPA`, `CLO`, `CSR`, …). None of them may collide with the reserved catalog set above, or with each other across either column.
+**Subject type prefixes** come from `subject_types`, two per row (see [`seeded-vocabulary.md`](seeded-vocabulary.md) §3.1): `ref_prefix` for canonical entities (`PER`, `EVT`, `PLC`, `ORG`, `REL`, `PTN`, `LOC`, `MBR`, `OPT`, `SRN`, …) and `candidate_ref_prefix` for Subjects (`CPR`, `CEV`, `CPL`, `COR`, `CRL`, `CPA`, `CLO`, `CMB`, `COP`, `CSR`, …). None of them may collide with the reserved catalog set above, or with each other across either column.
 
 **Proposed (not shipped):** `NAR` for Narrative compositions ([`narrative-layer-data-model.md`](narrative-layer-data-model.md)). Promote to the reserved catalog table above when the layer is roadmapped.
 

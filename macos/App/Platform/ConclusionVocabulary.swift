@@ -180,6 +180,7 @@ enum SeededPropertyKey {
     static let sexAtBirth = "sex_at_birth"
     static let gender = "gender"
     static let toponym = "toponym"
+    static let organizationName = "organization_name"
     static let date = "date"
     static let startDate = "start_date"
     static let endDate = "end_date"
@@ -187,7 +188,8 @@ enum SeededPropertyKey {
     static let eventType = "event_type"
     static let relationshipType = "relationship_type"
     static let placeRelationshipType = "place_relationship_type"
-    /// The endpoint Properties of the four bridge types: where a neighbor sits on a link.
+    static let membershipRole = "membership_role"
+    /// The endpoint Properties Swift names: where a neighbor sits on a link.
     static let person = "person"
     static let relatedTo = "related_to"
     static let event = "event"
@@ -273,6 +275,11 @@ enum SeededRelationshipTypeTerm {
 enum SeededPlaceRelationshipTypeTerm {
     static let partOf = "part_of"
     static let succeededBy = "succeeded_by"
+}
+
+/// Seeded `membership_role` terms.
+enum SeededMembershipRoleTerm {
+    static let member = "member"
 }
 
 /// A DateValue qualifier (`datevalue.Qualifier*`).

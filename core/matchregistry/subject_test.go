@@ -1,11 +1,27 @@
 package matchregistry
 
 import (
+	"maps"
 	"slices"
 	"testing"
 
 	"github.com/Jake-Robins-Studios/provenencia/core/vocabkey"
+	"github.com/Jake-Robins-Studios/provenencia/core/vocabkey/vocabkeytest"
 )
+
+// TestWeightsAreBuilt holds Subject.Weights to the primary kinds the match
+// layer is built for: a kind with no weights is Unbuilt for LayerMatch.
+func TestWeightsAreBuilt(t *testing.T) {
+	var got []string
+	for kind := range maps.Keys(Default().Subject.Weights) {
+		got = append(got, string(kind))
+	}
+	slices.Sort(got)
+	want := slices.Sorted(slices.Values(vocabkeytest.Built(vocabkeytest.LayerMatch)))
+	if !slices.Equal(got, want) {
+		t.Fatalf("Subject.Weights kinds = %v, want Built(LayerMatch) = %v", got, want)
+	}
+}
 
 // The subject section's structure: a pair belongs to a weighted lead, and no
 // property is in two pairs.

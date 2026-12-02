@@ -4488,6 +4488,18 @@
         }
       }
     },
+    "evidenceGraph.armed.hintOrganization": {
+      "comment": "Banner when Add organization is armed",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Click the grid to place an organization"
+          }
+        }
+      }
+    },
     "evidenceGraph.bridge.honestyAccessibility": {
       "comment": "VoiceOver fragment for bridge honesty",
       "extractionState": "manual",
@@ -4740,6 +4752,102 @@
         }
       }
     },
+    "evidenceGraph.bridge.summary.organizationMembership": {
+      "comment": "Membership edge summary; arguments are person, role, organization",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ belonged to %3$@ as %2$@"
+          }
+        }
+      }
+    },
+    "evidenceGraph.bridge.summary.organizationMembershipFallback": {
+      "comment": "Membership edge summary without role; arguments are person then organization",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ belonged to %2$@"
+          }
+        }
+      }
+    },
+    "evidenceGraph.bridge.summary.organizationMembershipRoleOnly": {
+      "comment": "Membership edge summary when endpoint labels are missing; argument is role",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Belonged as %@"
+          }
+        }
+      }
+    },
+    "evidenceGraph.bridge.summary.organizationMembershipBare": {
+      "comment": "Membership edge summary when role and endpoint labels are missing",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Belonged to"
+          }
+        }
+      }
+    },
+    "evidenceGraph.bridge.summary.organizationParticipation": {
+      "comment": "Organization participation edge summary; arguments are organization then event",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ took part in %2$@"
+          }
+        }
+      }
+    },
+    "evidenceGraph.bridge.summary.organizationParticipationBare": {
+      "comment": "Organization participation edge summary when endpoint labels are missing",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Took part in"
+          }
+        }
+      }
+    },
+    "evidenceGraph.bridge.sentence.organizationMembershipMember": {
+      "comment": "Connection sentence for a person who was a member of an organization; arguments are the person, then the organization",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ was a member of %2$@"
+          }
+        }
+      }
+    },
+    "evidenceGraph.bridge.sentence.organizationMembershipMemberPhrase": {
+      "comment": "Card phrase of a membership whose role is Member",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Member of"
+          }
+        }
+      }
+    },
     "evidenceGraph.bridge.honestyBody": {
       "comment": "Permanent honesty copy on S6-04 bridge cards",
       "extractionState": "manual",
@@ -4764,14 +4872,14 @@
         }
       }
     },
-    "evidenceGraph.connect.invalidPairBody": {
-      "comment": "Toast body explaining which primary pairs Connect accepts; person↔place is refused",
+    "evidenceGraph.connectRefusedPairBody": {
+      "comment": "Toast body when Connect picks a pair the engine refuses and no pair copy names it",
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Try person↔event, event↔place, or two people. Person and place cannot be linked directly."
+            "value": "Pick a different second subject, or press esc to cancel."
           }
         }
       }
@@ -4784,18 +4892,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Connect is unavailable"
-          }
-        }
-      }
-    },
-    "evidenceGraph.connect.invalidPairTitle": {
-      "comment": "Toast title when Connect picks an unsupported primary pair",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Can't connect those"
           }
         }
       }
@@ -4884,6 +4980,18 @@
         }
       }
     },
+    "evidenceGraph.create.defaultLabelOrganization": {
+      "comment": "Prefill label when creating an Organization from the palette",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "New organization"
+          }
+        }
+      }
+    },
     "evidenceGraph.create.defaultLabelRelationship": {
       "comment": "Prefill label when creating a relationship bridge",
       "extractionState": "manual",
@@ -4968,6 +5076,18 @@
         }
       }
     },
+    "evidenceGraph.create.organizationTitle": {
+      "comment": "Create-subject dialog title when placing an Organization",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add organization"
+          }
+        }
+      }
+    },
     "evidenceGraph.create.typesUnavailable": {
       "comment": "Error when seeded Person/Event/Place types could not be loaded",
       "extractionState": "manual",
@@ -4987,7 +5107,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Pick a tool above, then click the grid to place the first person, event or place from this source."
+            "value": "Pick a tool above, then click the grid to place the first person, event, place or organization from this source."
           }
         }
       }
@@ -5072,6 +5192,18 @@
           "stringUnit": {
             "state": "translated",
             "value": "Add place"
+          }
+        }
+      }
+    },
+    "evidenceGraph.palette.organization": {
+      "comment": "Evidence graph palette tool to place an Organization subject",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add organization"
           }
         }
       }
@@ -11696,6 +11828,18 @@
         }
       }
     },
+    "workspace.omnibar.kind.organization": {
+      "comment": "Kind chip on an omnibar hit for an Organization",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Organization"
+          }
+        }
+      }
+    },
     "workspace.omnibar.kind.source": {
       "comment": "Kind chip on an omnibar hit for a Source",
       "extractionState": "manual",
@@ -12372,6 +12516,18 @@
           "stringUnit": {
             "state": "translated",
             "value": "Edit place"
+          }
+        }
+      }
+    },
+    "evidenceGraph.edit.organizationTitle": {
+      "comment": "Edit-subject dialog title for an Organization",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Edit organization"
           }
         }
       }
@@ -15160,6 +15316,18 @@
         }
       }
     },
+    "propertyTerm.membership_role.member": {
+      "comment": "Product membership_role term: member",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Member"
+          }
+        }
+      }
+    },
     "propertyTerm.relationship_type.spouse": {
       "comment": "Product relationship_type term: spouse",
       "extractionState": "manual",
@@ -15347,7 +15515,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Person, event or place"
+            "value": "Person, event, place or organization"
           }
         }
       }
@@ -16842,6 +17010,18 @@
         }
       }
     },
+    "unpromote.confirmMessage.organization": {
+      "comment": "Message of the Unpromote confirm when the organization keeps another record",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This promotion is removed. The cards stay on the graph, and the organization stays."
+          }
+        }
+      }
+    },
     "unpromote.confirmMessageDeletes.person": {
       "comment": "Unpromote confirm when the Person handle is deleted; argument is the titled record, as in John Smith (PER-7KD45)",
       "extractionState": "manual",
@@ -16874,6 +17054,18 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ has no other records, so this place is deleted. The cards stay on the graph."
+          }
+        }
+      }
+    },
+    "unpromote.confirmMessageDeletes.organization": {
+      "comment": "Unpromote confirm when the Organization handle is deleted; argument is the titled record, as in John Smith (PER-7KD45)",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ has no other records, so this organization is deleted. The cards stay on the graph."
           }
         }
       }
@@ -16998,6 +17190,18 @@
         }
       }
     },
+    "unpromote.confirmPreflightFailed.organization": {
+      "comment": "Unpromote confirm when GetUnpromoteImpact fails for an organization",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The check for whether this organization is deleted could not run. Confirming may still delete this organization. The cards stay on the graph."
+          }
+        }
+      }
+    },
     "unpromote.confirmBridgesHeader": {
       "comment": "Header over the relationships, participations, and locations the Unpromote confirm lists",
       "extractionState": "manual",
@@ -17082,6 +17286,18 @@
         }
       }
     },
+    "evidenceGraph.subject.openHandlePage.organization": {
+      "comment": "Membership row text beside the handle ref when the handle is titled by its ref",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open organization page"
+          }
+        }
+      }
+    },
     "evidenceGraph.subject.openHandleAccessibility.person": {
       "comment": "VoiceOver action on a promoted card that opens its handle page; argument is the handle's title and ref (e.g. John Smith, PER-7KD45), or the ref alone",
       "extractionState": "manual",
@@ -17118,6 +17334,18 @@
         }
       }
     },
+    "evidenceGraph.subject.openHandleAccessibility.organization": {
+      "comment": "VoiceOver action on a promoted card that opens its handle page; argument is the handle's title and ref (e.g. John Smith, PER-7KD45), or the ref alone",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open organization %@"
+          }
+        }
+      }
+    },
     "promote.new.person": {
       "comment": "Promote target choice: mint a new handle",
       "extractionState": "manual",
@@ -17150,6 +17378,18 @@
           "stringUnit": {
             "state": "translated",
             "value": "New Place"
+          }
+        }
+      }
+    },
+    "promote.new.organization": {
+      "comment": "Promote target choice: mint a new handle",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "New Organization"
           }
         }
       }
@@ -20049,6 +20289,42 @@
         }
       }
     },
+    "designSystem.mark.subjectOrganization": {
+      "comment": "Accessibility name for curated mark.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Organization subject"
+          }
+        }
+      }
+    },
+    "designSystem.mark.subjectOrganizationMembership": {
+      "comment": "Accessibility name for curated mark.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Membership bridge"
+          }
+        }
+      }
+    },
+    "designSystem.mark.subjectOrganizationParticipation": {
+      "comment": "Accessibility name for curated mark.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Organization participation bridge"
+          }
+        }
+      }
+    },
     "designSystem.showMoreRow.label": {
       "comment": "Button under a folded list that shows the next page of it; argument is how many that page adds",
       "extractionState": "manual",
@@ -20080,6 +20356,30 @@
           "stringUnit": {
             "state": "translated",
             "value": "Edit place relationship"
+          }
+        }
+      }
+    },
+    "evidenceGraph.edit.organizationMembershipTitle": {
+      "comment": "Edit-subject dialog title for an organization_membership bridge",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Edit membership"
+          }
+        }
+      }
+    },
+    "evidenceGraph.edit.organizationParticipationTitle": {
+      "comment": "Edit-subject dialog title for an organization_participation bridge",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Edit organization participation"
           }
         }
       }
@@ -20374,6 +20674,18 @@
           "stringUnit": {
             "state": "translated",
             "value": "Places"
+          }
+        }
+      }
+    },
+    "promote.page.kind.organization": {
+      "comment": "Promote section of organization rows",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Organizations"
           }
         }
       }
@@ -21028,6 +21340,18 @@
         }
       }
     },
+    "promote.warning.duplicateBody.organization": {
+      "comment": "Warning body when two organization rows may be the same organization",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "These may be the same organization. Combine them on the Evidence graph, or pick another target for one row."
+          }
+        }
+      }
+    },
     "promote.warning.conflictTitle": {
       "comment": "Warning title when a decided row disagrees with a new proposal; argument is the other handle ref",
       "extractionState": "manual",
@@ -21568,6 +21892,126 @@
         }
       }
     },
+    "citationComposer.organizationPlaceTitle": {
+      "comment": "Callout title for an organization and place pair",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "An organization and a place have no bridge"
+          }
+        }
+      }
+    },
+    "citationComposer.organizationPlaceBody": {
+      "comment": "Callout body for an organization and a place; arguments are the organization and the place",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bridge %1$@ to an event held at %2$@."
+          }
+        }
+      }
+    },
+    "citationComposer.memberEnd": {
+      "comment": "Label for the person end of a membership",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Member"
+          }
+        }
+      }
+    },
+    "citationComposer.organizationEnd": {
+      "comment": "Label for the organization end of a bridge",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Organization"
+          }
+        }
+      }
+    },
+    "citationComposer.bridgeBelongedTo": {
+      "comment": "Words between the person and the organization in a membership sentence",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "belonged to"
+          }
+        }
+      }
+    },
+    "citationComposer.bridgeKindOrganizationMembership": {
+      "comment": "Kind label between a person and an organization",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Membership"
+          }
+        }
+      }
+    },
+    "citationComposer.bridgeKindOrganizationParticipation": {
+      "comment": "Kind label between an organization and an event",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Organization participation"
+          }
+        }
+      }
+    },
+    "citationComposer.pairPersonOrganization": {
+      "comment": "Pair hint beside Membership",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Person and organization"
+          }
+        }
+      }
+    },
+    "citationComposer.pairOrganizationEvent": {
+      "comment": "Pair hint beside Organization participation",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Organization and event · nothing further to pick"
+          }
+        }
+      }
+    },
+    "citationComposer.belongs": {
+      "comment": "Membership line label before a role is chosen",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Belongs"
+          }
+        }
+      }
+    },
     "citationComposer.twoEventsTitle": {
       "comment": "Callout title for two events",
       "extractionState": "manual",
@@ -21587,7 +22031,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bridge each event to a person or a place."
+            "value": "Bridge each event to a person, a place or an organization."
           }
         }
       }
@@ -23470,6 +23914,18 @@
         }
       }
     },
+    "promote.search.placeholder.organization": {
+      "comment": "Placeholder of the Promote record search field for this kind",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Search organizations"
+          }
+        }
+      }
+    },
     "promote.search.noMatches.place": {
       "comment": "Line of the Promote record search list when nothing of this kind matches; argument is the typed query",
       "extractionState": "manual",
@@ -23478,6 +23934,18 @@
           "stringUnit": {
             "state": "translated",
             "value": "No places match “%@”"
+          }
+        }
+      }
+    },
+    "promote.search.noMatches.organization": {
+      "comment": "Line of the Promote record search list when nothing of this kind matches; argument is the typed query",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No organizations match “%@”"
           }
         }
       }

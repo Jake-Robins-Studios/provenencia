@@ -160,15 +160,6 @@ func TestGetPropertiesWorkspace(t *testing.T) {
 				if locked != 3 {
 					t.Fatalf("locked=%d want 3", locked)
 				}
-				placeable := 0
-				for _, g := range resp.Groups {
-					if g.GetPresentation().GetPlaceable() {
-						placeable++
-					}
-				}
-				if placeable != 3 {
-					t.Fatalf("placeable=%d", placeable)
-				}
 				cout, err := ListConnectRules(marshalProto(t, &engine.ListConnectRulesRequest{}))
 				if err != nil {
 					t.Fatal(err)

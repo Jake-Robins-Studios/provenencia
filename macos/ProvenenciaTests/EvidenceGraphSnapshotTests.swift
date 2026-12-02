@@ -549,6 +549,20 @@ struct EvidenceGraphSnapshotTests {
         #expect(person?.eventTitle == nil && person?.displayName == "James")
     }
 
+    @Test func organizationCardIsNamedByItsName() {
+        let royalAirForce = observation("organization_name", text: "Royal Air Force")
+        #expect(placed(.organization, label: "RAF", [royalAirForce]).displayName == "Royal Air Force")
+        #expect(placed(.organization, label: "Smith household").displayName == "Smith household")
+        // With two names, the first in card row order names it.
+        let twoNames = [
+            observation("organization_name", text: "Royal Air Force"),
+            observation("organization_name", text: "RAF"),
+        ]
+        #expect(placed(.organization, label: "Smith household", twoNames).displayName == "Royal Air Force")
+        // A toponym does not name an Organization.
+        #expect(placed(.organization, label: "Smith household", [observation("toponym", text: "York")]).displayName == "Smith household")
+    }
+
     @Test func displayNameSkipsDeniedAndBlankValues() {
         let denied = observation("toponym", text: "Leeds", polarity: "negative")
         #expect(placed(.place, label: "the town", [denied, observation("toponym", text: "York")]).displayName == "York")

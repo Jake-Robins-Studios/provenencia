@@ -149,8 +149,7 @@ enum PVColor {
     // MARK: Evidence graph subject kinds (S17-D1)
     // Four sets drawn together: person = lapis, event = copper, place = verdigris,
     // organization = plum (no kind reads as another under protanopia, deuteranopia
-    // or tritanopia). Values are the S17-D1 board's `subject-*` tokens. Organization's
-    // five wait for S17-04; no kind reads them yet.
+    // or tritanopia). Values are the S17-D1 board's `subject-*` tokens.
     // Chip: one label chip shared by every kind.
     static let subjectChip = Color.pvDynamic(light: PVPalette.hex("#FFFDF9"), dark: PVPalette.hex("#16130F"))
 
@@ -219,6 +218,7 @@ enum PVKindColorSet: String, CaseIterable, Sendable {
     case person
     case event
     case place
+    case organization
 
     var colors: PVKindColors {
         switch self {
@@ -239,6 +239,12 @@ enum PVKindColorSet: String, CaseIterable, Sendable {
                 ink: PVColor.subjectPlaceInk, tint: PVColor.subjectPlaceTint,
                 line: PVColor.subjectPlaceLine, chip: PVColor.subjectPlaceChip,
                 band: PVColor.subjectPlaceBand
+            )
+        case .organization:
+            PVKindColors(
+                ink: PVColor.subjectOrganizationInk, tint: PVColor.subjectOrganizationTint,
+                line: PVColor.subjectOrganizationLine, chip: PVColor.subjectOrganizationChip,
+                band: PVColor.subjectOrganizationBand
             )
         }
     }

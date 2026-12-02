@@ -35,7 +35,7 @@ func TestIsPrimaryType(t *testing.T) {
 
 func TestPrimaryKinds(t *testing.T) {
 	got := PrimaryKinds()
-	if want := []string{"person", "event", "place"}; !slices.Equal(got, want) {
+	if want := []string{"person", "event", "place", "organization"}; !slices.Equal(got, want) {
 		t.Fatalf("PrimaryKinds() = %v, want %v", got, want)
 	}
 	got[0] = "x"
@@ -49,9 +49,6 @@ func TestPrimaryKinds(t *testing.T) {
 	}
 	if IsPrimaryKind("location") {
 		t.Error("IsPrimaryKind(location) = true")
-	}
-	if IsPrimaryKind("organization") {
-		t.Error("IsPrimaryKind(organization) = true")
 	}
 }
 
@@ -166,7 +163,7 @@ func TestLevels(t *testing.T) {
 }
 
 func TestKindFactsArePrimaryKinds(t *testing.T) {
-	want := map[string]PropertyKey{Person: PropertyName, Event: PropertyEventName, Place: PropertyToponym}
+	want := map[string]PropertyKey{Person: PropertyName, Event: PropertyEventName, Place: PropertyToponym, Organization: PropertyOrganizationName}
 	for _, k := range PrimaryKinds() {
 		got, ok := TitleProperty(k)
 		if !ok || got != want[k] {

@@ -8,7 +8,6 @@ Briefs are written one at a time, just before the PR they gate. Design track and
 
 | Brief | View | Board | Gates |
 | --- | --- | --- | --- |
-| [S17-D2](S17-D2-organizations-on-the-graph.md) | Evidence graph: organization card, marks for organization and both bridges, connect sentences | [agreed 2026-12-02](https://claude.ai/artifact/VTZV29RdLdoNapYLDiEEZd) | S17-04 |
 | S17-D3 | Promote page: the organizations section | — | S17-07 |
 | S17-D4 | Organization page (placeholder) | — | S17-08 |
 | S17-D5 | Organizations list and sidebar entry | — | S17-09 |
@@ -23,3 +22,4 @@ Briefs are written one at a time, just before the PR they gate. Design track and
 | Brief | View | Board | Landed in |
 | --- | --- | --- | --- |
 | [S17-D1](archive/S17-D1-four-kind-colors.md) | Evidence graph cards and edges, Properties strips, Promote kind tile: four kind color sets | [agreed 2026-12-02](https://claude.ai/artifact/7AZ8cscWF3f5Wz7gQ39cMe) | S17-03 [#1098](https://github.com/Jake-Robins-Studios/provenencia/pull/1098) |
+| [S17-D2](archive/S17-D2-organizations-on-the-graph.md) | Evidence graph: organization card, marks for organization and both bridges, connect sentences | [agreed 2026-12-02](https://claude.ai/artifact/VTZV29RdLdoNapYLDiEEZd) | S17-04 [#1110](https://github.com/Jake-Robins-Studios/provenencia/pull/1110) |

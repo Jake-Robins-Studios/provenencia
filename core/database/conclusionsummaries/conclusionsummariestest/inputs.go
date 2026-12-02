@@ -13,10 +13,12 @@ import (
 	"github.com/Jake-Robins-Studios/provenencia/core/database/conclusionsummaries"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/graphcache"
 	"github.com/Jake-Robins-Studios/provenencia/core/vocabkey"
+	"github.com/Jake-Robins-Studios/provenencia/core/vocabkey/vocabkeytest"
 )
 
-// Kinds are the handle kinds that have summary rows: the primary kinds.
-var Kinds = vocabkey.PrimaryKinds()
+// Kinds are the handle kinds that have summary rows: the primary kinds with a
+// summary reader.
+var Kinds = vocabkeytest.Built(vocabkeytest.LayerSummaries)
 
 // HandleIDs returns the ids of every unmerged canonical entity of a subject
 // type key, in id order.

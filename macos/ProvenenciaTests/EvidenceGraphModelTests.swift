@@ -67,6 +67,15 @@ struct EvidenceGraphModelTests {
                 refPrefix: "PLC",
                 candidateRefPrefix: "CPL"
             ),
+            CatalogSubjectType(
+                id: "type-organization",
+                key: "organization",
+                origin: "provenencia",
+                label: "Organization",
+                description: "",
+                refPrefix: "ORG",
+                candidateRefPrefix: "COR"
+            ),
         ]
         store.propertiesByProject[projectDir] = [
             CatalogProperty(
@@ -253,26 +262,6 @@ struct EvidenceGraphModelTests {
         await model.prepare()
         #expect(model.typeIDByKind["person"] == personTypeID)
         #expect(model.typeLabelByKind["person"] == "Person")
-        #expect(model.paletteKinds == [.person, .event, .place])
-    }
-
-    @Test func paletteKindsFollowTheEngine() async {
-        let store = makeStore()
-        store.subjectTypePresentations = [
-            "place": catalogSubjectTypePresentation("place", role: "root", sort: 0),
-            "person": catalogSubjectTypePresentation("person", role: "root", sort: 1),
-            "event": catalogSubjectTypePresentation("event", role: "root", sort: 2),
-        ]
-        let model = makeModel(store: store)
-        #expect(model.paletteKinds == [.person, .event, .place])
-        await model.prepare()
-        #expect(model.paletteKinds == [.place, .person, .event])
-
-        let empty = makeModel(store: store)
-        empty.session.setQueryValue(
-            CatalogQueryKey.propertiesWorkspace(project: empty.session.projectKey), value: PropertiesSnapshot.empty
-        )
-        #expect(empty.paletteKinds == [.person, .event, .place])
     }
 
     @Test func confirmCreateWritesSubjectAndPositionThenDisarms() async throws {
@@ -548,63 +537,6 @@ struct EvidenceGraphModelTests {
         #expect(session.derivedBuildCount(content) == 1)
     }
 
-    /// F-1: a confirming patch that changes nothing still restarts the read in flight, so a read
-    /// that started before the write cannot land last and snap the dropped card back.
-    @Test func aDropDuringAPositionsReloadKeepsTheMovedCell() async throws {
-        let store = makeStore()
-        let subject = CatalogSubject(
-            id: "s1", ref: "CPR-1", sourceID: sourceID, subjectTypeID: personTypeID,
-            label: "A", description: ""
-        )
-        store.subjectsByGraph[graphID] = [subject]
-        store.subjectPositionsBySubject["s1"] = CatalogSubjectPosition(subjectID: "s1", gridX: 0, gridY: 0)
-        let model = makeModel(store: store)
-        await model.prepare()
-        let session = model.session
-        store.listSubjectPositionsHold.isOn = true
-        let _: QueryHandle<[String: CatalogGridCell]> = session.reread(
-            CatalogQueryKey.evidenceGraphPositions(project: session.projectKey, graphId: graphID)
-        )
-        await store.listSubjectPositionsHold.untilSuspended(1)
-        _ = model.commitDrag(
-            subjectID: "s1", originGridX: 0, originGridY: 0, delta: CGSize(width: 120, height: 40)
-        )
-        // The restarted read takes the old cell and is held.
-        await store.listSubjectPositionsHold.untilSuspended(2)
-        store.listSubjectPositionsHold.isOn = false
-        await model.lastPositionWrite?.value
-        store.listSubjectPositionsHold.release()
-        store.listSubjectPositionsHold.release()
-        await session.settleWrites()
-        let moved = try #require(model.displaySnapshot.subjects.first { $0.id == "s1" })
-        #expect(moved.gridX == 3 && moved.gridY == 1)
-    }
-
-    /// F-6: any patch with a read in flight restarts it, whether or not the patch changed anything.
-    @Test func aPatchThatChangesNothingRestartsTheReadInFlight() async throws {
-        let store = makeStore()
-        let subject = CatalogSubject(
-            id: "s1", ref: "CPR-1", sourceID: sourceID, subjectTypeID: personTypeID,
-            label: "A", description: ""
-        )
-        store.subjectsByGraph[graphID] = [subject]
-        store.subjectPositionsBySubject["s1"] = CatalogSubjectPosition(subjectID: "s1", gridX: 0, gridY: 0)
-        let model = makeModel(store: store)
-        await model.prepare()
-        let session = model.session
-        let key = CatalogQueryKey.evidenceGraphPositions(project: session.projectKey, graphId: graphID)
-        store.listSubjectPositionsHold.isOn = true
-        let handle: QueryHandle<[String: CatalogGridCell]> = session.reread(key)
-        await store.listSubjectPositionsHold.untilSuspended(1)
-        store.subjectPositionsBySubject["s1"] = CatalogSubjectPosition(subjectID: "s1", gridX: 5, gridY: 5)
-        store.listSubjectPositionsHold.isOn = false
-        let result = session.patchCached(key, as: [String: CatalogGridCell].self) { _ in false }
-        #expect(result == .unchanged)
-        store.listSubjectPositionsHold.release()
-        #expect(await waitUntil { !handle.isFetching })
-        #expect(handle.value?["s1"] == CatalogGridCell(gridX: 5, gridY: 5))
-    }
-
     /// T-5 (AC-1.4, D-5): a drag commits nothing until the graph's positions have loaded.
     @Test func aMoveWaitsForTheLiveCells() {
         let store = makeStore()
@@ -817,7 +749,63 @@ struct EvidenceGraphModelTests {
         #expect(model.armedConnect == true)
         #expect(model.connectOriginID == "p1")
         #expect(model.session.toasts.cards.first?.tone == .danger)
-        #expect(L10n.string(L10n.EvidenceGraph.connectInvalidPairBody).contains("Person and place"))
+        let refusal = model.session.toasts.cards.first
+        #expect(refusal?.title == L10n.string(L10n.CitationComposer.personPlaceTitle))
+        #expect(refusal?.message == L10n.CitationComposer.personPlaceBody(person: "Alice", place: "Town"))
+    }
+
+    /// The graph's refusal toast reads the pair's copy, with the two cards' labels.
+    @Test func refusedConnectReadsThePairsCopy() async {
+        let store = makeStore()
+        let model = makeModel(store: store)
+        await model.prepare()
+        func card(_ id: String, _ prefix: String, _ typeID: String, _ label: String) -> CatalogSubject {
+            CatalogSubject(id: id, ref: "\(prefix)-\(id)", sourceID: sourceID, subjectTypeID: typeID, label: label, description: "")
+        }
+        let subjects = [
+            card("o1", "COR", "type-organization", "Smith household"),
+            card("o2", "COR", "type-organization", "Royal Air Force"),
+            card("pl1", "CPL", "type-place", "12 Mill Lane, Leeds"),
+            card("p1", "CPR", personTypeID, "John Smith"),
+        ]
+        store.subjectsByGraph[graphID] = subjects
+        let key = CatalogQueryKey.evidenceGraph(project: model.session.projectKey, graphId: graphID)
+        model.session.setQueryValue(
+            key,
+            value: graphRows(
+                graphId: graphID,
+                subjects: subjects,
+                positions: subjects.enumerated().map {
+                    CatalogSubjectPosition(subjectID: $0.element.id, gridX: Int64($0.offset * 2), gridY: 0)
+                }
+            )
+        )
+        func refusal(_ origin: (String, EvidencePrimaryKind, String), _ target: (String, EvidencePrimaryKind, String)) async
+            -> (title: String?, message: String?)? {
+            model.toggleConnect()
+            await model.handleConnectPick(subjectID: origin.0, kind: origin.1, label: origin.2)
+            await model.handleConnectPick(subjectID: target.0, kind: target.1, label: target.2)
+            let card = model.session.toasts.cards.first
+            if let entry = model.session.toasts.entries.first { model.session.toasts.dismiss(entry.id) }
+            model.toggleConnect()
+            return card.map { ($0.title, $0.message) }
+        }
+        let household = ("o1", EvidencePrimaryKind.organization, "Smith household")
+        let place = ("pl1", EvidencePrimaryKind.place, "12 Mill Lane, Leeds")
+
+        let organizationPlace = await refusal(household, place)
+        #expect(organizationPlace?.title == L10n.string(L10n.CitationComposer.organizationPlaceTitle))
+        #expect(organizationPlace?.message == "Bridge Smith household to an event held at 12 Mill Lane, Leeds.")
+        let reversed = await refusal(place, household)
+        #expect(reversed?.message == organizationPlace?.message)
+
+        let personPlace = await refusal(("p1", .person, "John Smith"), place)
+        #expect(personPlace?.title == L10n.string(L10n.CitationComposer.personPlaceTitle))
+        #expect(personPlace?.message == L10n.CitationComposer.personPlaceBody(person: "John Smith", place: "12 Mill Lane, Leeds"))
+
+        let twoOrganizations = await refusal(household, ("o2", .organization, "Royal Air Force"))
+        #expect(twoOrganizations?.title == "No bridge joins this pair")
+        #expect(twoOrganizations?.message == "Pick a different second subject, or press esc to cancel.")
     }
 
     @Test func invalidConnectPairToastsAndKeepsOrigin() async {

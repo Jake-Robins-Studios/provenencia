@@ -7,7 +7,8 @@ import Foundation
 enum ConnectionSentenceRegistry {
     /// The two endpoint nouns in the kind's A/B order (participation A = person,
     /// B = event; location A = event, B = place; relationship and place
-    /// relationship A = from, B = to) and the term's display label.
+    /// relationship A = from, B = to; organization membership A = person, B =
+    /// organization; organization participation A = organization, B = event) and the term's display label.
     struct Slots: Sendable {
         var a: String
         var b: String
@@ -69,6 +70,13 @@ enum ConnectionSentenceRegistry {
             SeededPlaceRelationshipTypeTerm.succeededBy,
             name: L10n.PropertyTerm.placeRelationshipSucceededBy
         ) { Text.bridgeSentencePlaceSucceededBy(earlier: $0.a, later: $0.b) },
+        Sentence(
+            kind: .organizationMembership,
+            term: SeededMembershipRoleTerm.member,
+            eventType: nil,
+            sentence: { Text.bridgeSentenceOrganizationMembershipMember(person: $0.a, organization: $0.b) },
+            phrase: { _ in L10n.string(Text.bridgeSentenceOrganizationMembershipMemberPhrase) }
+        ),
         Sentence(kind: .relationship, term: SeededRelationshipTypeTerm.spouse, eventType: nil, sentence: {
             Text.bridgeSentenceSpouse(a: $0.a, b: $0.b)
         }),

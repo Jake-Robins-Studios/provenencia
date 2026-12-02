@@ -36,7 +36,7 @@ Use-case text in this document often describes **rigorous, evidence-backed** gen
 
 ## 2.1 Working subjects may be sparse or ungrounded
 
-A researcher may add a working Person, Event, Place, or association before any Interpretation subject exists for it.
+A researcher may add a working Person, Event, Place, Organization, or association before any Interpretation subject exists for it.
 
 ```text
 Person PER-7KD45
@@ -222,7 +222,7 @@ Unpromote on the Evidence graph deletes a primary Subject's accepted claim and, 
 
 Promote is a quick action: the researcher promotes an Evidence graph's Subjects onto handles from one page, and is asked for nothing else. The design (graph alignment, the page) is [`promote-graph-alignment.md`](promote-graph-alignment.md), and its scoring is [`matching-model.md`](matching-model.md); this section holds the model rules. The schema doesn't require the page. The product proposes; it never blocks an accept.
 
-1. Promote from any unpromoted primary Subject (person, event, place) opens the page with that Subject matched to its best handle. *Map the rest of this graph* adds a row for every other primary Subject on the Evidence graph.
+1. Promote from any unpromoted primary Subject (person, event, place, organization) opens the page with that Subject matched to its best handle. *Map the rest of this graph* adds a row for every other primary Subject on the Evidence graph.
 2. Each row's target is **proposed by aligning** the graph with the canonical graph. A Subject's own Properties *and its neighbors'* (its birth event's date, its places, its family) are compared with each candidate's reconciled values. Subjects that are already members are anchors. A handle with no members is grounding: there's nothing to compare.
 3. The researcher accepts, retargets, mints new, or skips each row. Every promoted row is **Accepted**: Promote offers neither Provisional nor Rejected. Their choices are fixed; everything not yet decided is re-proposed around them.
 4. **Done** writes everything in one transaction:
@@ -239,9 +239,9 @@ A skipped row is not stored. Opening Promote again proposes it afresh.
 
 ## 5.4 Bridges and the rest of the graph
 
-Promoting one Subject does not promote its neighbors. The page proposes them, and nothing is created for a row the researcher skips. A primary handle (Person, Event, Place) is created only by an accepted row.
+Promoting one Subject does not promote its neighbors. The page proposes them, and nothing is created for a row the researcher skips. A primary handle (Person, Event, Place, Organization) is created only by an accepted row.
 
-**Bridge Subjects** (participation, location, relationship, place relationship) have no identity of their own. Once both ends are members of handles, a bridge is **filed automatically**, joining the association the two handles already share, or a new one. That happens when the bridge is drawn between two handles, on Done for the bridge's Evidence graph, or later, when a claim makes its second end a member.
+**Bridge Subjects** (participation, location, relationship, place relationship, organization membership, organization participation) have no identity of their own. Once both ends are members of handles, a bridge is **filed automatically**, joining the association the two handles already share, or a new one. That happens when the bridge is drawn between two handles, on Done for the bridge's Evidence graph, or later, when a claim makes its second end a member.
 
 - **Participation and location** are keyed by their ends. The role is a reconciled value on the association, not part of its identity.
 - **Relationship and place relationship** are keyed by their ends and type: spouse *and* cousin are two relationships; `part_of` *and* `succeeded_by` are two place relationships.

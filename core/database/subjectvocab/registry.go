@@ -84,10 +84,19 @@ var seedTypes = []seedType{
 		},
 	},
 	{
+		Key: "organization", Label: "Organization",
+		Description: "A body people belonged to: a household, a regiment, an employer, a congregation, a club or a school.",
+		RefPrefix:   "ORG", CandidateRefPrefix: "COR",
+		Role: RoleRoot, Placeable: true, PaletteSort: 3,
+		Presentation: presentation{
+			L10nKey: "subjectType.organization", IconSymbol: "subject_organization",
+		},
+	},
+	{
 		Key: "relationship", Label: "Relationship",
 		Description: "A general association when evidence is not a more specific event/context structure.",
 		RefPrefix:   "REL", CandidateRefPrefix: "CRL",
-		Role: RoleBridge, RequiresCitationAtCreate: true, PaletteSort: 3,
+		Role: RoleBridge, RequiresCitationAtCreate: true, PaletteSort: 4,
 		Presentation: presentation{
 			L10nKey: "subjectType.relationship", IconSymbol: "subject_relationship",
 		},
@@ -96,7 +105,7 @@ var seedTypes = []seedType{
 		Key: "participation", Label: "Participation",
 		Description: "Association between a person and an event, including role.",
 		RefPrefix:   "PTN", CandidateRefPrefix: "CPA",
-		Role: RoleBridge, RequiresCitationAtCreate: true, PaletteSort: 4,
+		Role: RoleBridge, RequiresCitationAtCreate: true, PaletteSort: 5,
 		Presentation: presentation{
 			L10nKey: "subjectType.participation", IconSymbol: "subject_participation",
 		},
@@ -105,7 +114,7 @@ var seedTypes = []seedType{
 		Key: "location", Label: "Location",
 		Description: "Association between an event and a place.",
 		RefPrefix:   "LOC", CandidateRefPrefix: "CLO",
-		Role: RoleBridge, RequiresCitationAtCreate: true, PaletteSort: 5,
+		Role: RoleBridge, RequiresCitationAtCreate: true, PaletteSort: 6,
 		Presentation: presentation{
 			L10nKey: "subjectType.location", IconSymbol: "subject_location",
 		},
@@ -114,16 +123,34 @@ var seedTypes = []seedType{
 		Key: "place_relationship", Label: "Place relationship",
 		Description: "Association between two places: part-of or succession.",
 		RefPrefix:   "PLR", CandidateRefPrefix: "CLR",
-		Role: RoleBridge, RequiresCitationAtCreate: true, PaletteSort: 6,
+		Role: RoleBridge, RequiresCitationAtCreate: true, PaletteSort: 7,
 		Presentation: presentation{
 			L10nKey: "subjectType.place_relationship", IconSymbol: "subject_place_relationship",
+		},
+	},
+	{
+		Key: "organization_membership", Label: "Membership",
+		Description: "Association between a person and an organization they belonged to, with a role and dates.",
+		RefPrefix:   "MBR", CandidateRefPrefix: "CMB",
+		Role: RoleBridge, RequiresCitationAtCreate: true, PaletteSort: 8,
+		Presentation: presentation{
+			L10nKey: "subjectType.organization_membership", IconSymbol: "subject_organization_membership",
+		},
+	},
+	{
+		Key: "organization_participation", Label: "Organization participation",
+		Description: "Association between an organization and an event it took part in.",
+		RefPrefix:   "OPT", CandidateRefPrefix: "COP",
+		Role: RoleBridge, RequiresCitationAtCreate: true, PaletteSort: 9,
+		Presentation: presentation{
+			L10nKey: "subjectType.organization_participation", IconSymbol: "subject_organization_participation",
 		},
 	},
 	{
 		Key: "source", Label: "Source",
 		Description: "A Source reified so other evidence can refer to or comment on it.",
 		RefPrefix:   "SRN", CandidateRefPrefix: "CSR",
-		Role: RoleReification, PaletteSort: 7,
+		Role: RoleReification, PaletteSort: 10,
 		Presentation: presentation{
 			L10nKey: "subjectType.source", IconSymbol: "subject_source",
 		},
@@ -148,6 +175,10 @@ var seedProperties = []seedProperty{
 	{Key: "person", Label: "Person", Description: "Target hint: person (on a relationship: who is the typed relative)", ValueType: propertymeta.ValueTypeSubject},
 	{Key: "event", Label: "Event", Description: "Target hint: event", ValueType: propertymeta.ValueTypeSubject},
 	{Key: "place", Label: "Place", Description: "Target hint: place", ValueType: propertymeta.ValueTypeSubject},
+	{Key: "organization_name", Label: "Organization name", Description: "Name of an organization as a record gives it. Not a personal NameValue. More than one value is allowed.", ValueType: propertymeta.ValueTypeText, Cardinality: propertymeta.CardinalityMultiple},
+	{Key: "organization_type", Label: "Organization type", Description: "Kind of organization (household, military, and so on). Product term vocabulary; add your own terms.", ValueType: propertymeta.ValueTypeTerm},
+	{Key: "membership_role", Label: "Membership role", Description: "The person's role in the organization (member, or one you add). Product term vocabulary; add your own terms.", ValueType: propertymeta.ValueTypeTerm},
+	{Key: "organization", Label: "Organization", Description: "Target hint: organization", ValueType: propertymeta.ValueTypeSubject},
 	{Key: "related_to", Label: "Related to", Description: "Target hint: person (on a relationship: the other end — person is the X of related_to)", ValueType: propertymeta.ValueTypeSubject},
 	{Key: "mentions", Label: "Mentions", Description: "Target hint: source", ValueType: propertymeta.ValueTypeSubject},
 	{Key: "remark", Label: "Remark", Description: "Free-text commentary about a source subject", ValueType: propertymeta.ValueTypeText},
@@ -202,6 +233,14 @@ var seedBindings = []seedBinding{
 	{TypeKey: "place_relationship", PropertyKey: "start_date", SortOrder: 3, Locked: true},
 	{TypeKey: "place_relationship", PropertyKey: "end_date", SortOrder: 4, Locked: true},
 
+	{TypeKey: "organization", PropertyKey: "organization_name", SortOrder: 0, Locked: true},
+	{TypeKey: "organization", PropertyKey: "organization_type", SortOrder: 1, Locked: true},
+
+	{TypeKey: "organization_membership", PropertyKey: "date", SortOrder: 3, Locked: true},
+	{TypeKey: "organization_membership", PropertyKey: "start_date", SortOrder: 4, Locked: true},
+	{TypeKey: "organization_membership", PropertyKey: "end_date", SortOrder: 5, Locked: true},
+	{TypeKey: "organization_membership", PropertyKey: "as_of", SortOrder: 6, Locked: true},
+
 	{TypeKey: "source", PropertyKey: "mentions", SortOrder: 0},
 	{TypeKey: "source", PropertyKey: "remark", SortOrder: 1},
 }
@@ -254,6 +293,16 @@ var seedTerms = []seedTerm{
 		Description: "From is part of to. Builds display chains.", Directed: true},
 	{PropertyKey: "place_relationship_type", Key: "succeeded_by", Label: "Succeeded by",
 		Description: "From was succeeded by to. Lineage; never a chain.", Directed: true},
+
+	{PropertyKey: "organization_type", Key: "military", Label: "Military"},
+	{PropertyKey: "organization_type", Key: "household", Label: "Household"},
+	{PropertyKey: "organization_type", Key: "company", Label: "Company"},
+	{PropertyKey: "organization_type", Key: "government", Label: "Government"},
+	{PropertyKey: "organization_type", Key: "religious", Label: "Religious"},
+	{PropertyKey: "organization_type", Key: "club", Label: "Club or society"},
+	{PropertyKey: "organization_type", Key: "school", Label: "School"},
+
+	{PropertyKey: "membership_role", Key: "member", Label: "Member"},
 
 	{PropertyKey: "religion", Key: "catholic", Label: "Catholic"},
 

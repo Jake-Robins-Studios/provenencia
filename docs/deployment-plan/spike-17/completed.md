@@ -2,6 +2,8 @@
 
 One short paragraph per landed PR, newest first.
 
+**S17-04 — Organizations on the Evidence graph** ([#1110](https://github.com/Jake-Robins-Studios/provenencia/pull/1110)). New catalogs seed the organization kind with its name and type Properties and seven types, Membership with a role and dates, and Organization participation, and refuse an organization with a place. An organization draws as a fourth kind in plum with its own mark, and the two bridges connect on the graph and in the Citation composer, each as one bridge descriptor. The graph's refusal toast names the refused pair as the composer does. Promote, the organization page, list and search wait for later PRs.
+
 **S17-18 — Bridge kind descriptors** ([#1105](https://github.com/Jake-Robins-Studios/provenencia/pull/1105)). Each bridge kind's connect sentence, copy and Citation composer wording is one `BridgeKindDescriptor` behind one exhaustive switch, and an unknown bridge type reads generically. The composer orients a bridge's ends through `ConnectEndpointBinding`, as it saves them. A bridge card's term and sentence Properties come from its engine connect rule, read once in the snapshot, and refusal copy is one table keyed by the refused pair. Nothing reads differently.
 
 **S17-03 — Four kind colors** ([#1098](https://github.com/Jake-Robins-Studios/provenencia/pull/1098)). Person, event and place cards draw lapis, copper and verdigris, chosen with organization's plum as a set of four that stays apart under protanopia, deuteranopia and tritanopia, with ink that reads on each card. Organization's five colors are in the design system, unused until it has cards. Layouts, marks and copy do not change.

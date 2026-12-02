@@ -25,6 +25,14 @@ struct BridgeKindDescriptorTests {
                 Graph.editPlaceRelationshipTitle, Composer.bridgeKindPlace,
                 Composer.pairPlacePlace, Composer.termPlaceholderRelation,
             ],
+            .organizationMembership: [
+                Graph.editOrganizationMembershipTitle, Composer.bridgeKindOrganizationMembership,
+                Composer.pairPersonOrganization, Composer.termPlaceholderRole,
+            ],
+            .organizationParticipation: [
+                Graph.editOrganizationParticipationTitle, Composer.bridgeKindOrganizationParticipation,
+                Composer.pairOrganizationEvent, Composer.termPlaceholderRelationship,
+            ],
         ]
         func keys(_ copy: L10n.BridgeKindCopy) -> [String?] {
             [copy.editTitle.key, copy.composerKind.key, copy.composerPairHint?.key, copy.composerTermPlaceholder.key]
@@ -105,6 +113,71 @@ struct BridgeKindDescriptorTests {
         #expect(relationship.canSwap)
         let relationshipRule = try #require(CatalogConnectRule.bridge("relationship", in: CatalogConnectRule.productMatrix))
         #expect(BridgeEnds(from: other, to: person, rule: relationshipRule).a.id == other.id)
+    }
+
+    /// The organization bridges are worded for the ends as the save orients them.
+    @Test func organizationBridgesOrientAndWord() throws {
+        typealias Text = L10n.CitationComposer
+        let household = subject("o1", "Smith household", "organization")
+        let person = subject("p1", "Ellen Smith", "person")
+        let event = subject("e1", "Residence, 1901", "event")
+        let vocabulary = vocabulary([household, person, event])
+
+        // A membership picked organization first: the ends are titled in pick order, saved as person, organization.
+        let membership = try ready(CitationComposerAuthoring.resolvePair(
+            endA: household.id, endB: person.id, termID: "", vocabulary: vocabulary
+        ))
+        #expect(membership.endATitle == L10n.string(Text.organizationEnd))
+        #expect(membership.endBTitle == L10n.string(Text.memberEnd))
+        #expect(!membership.canSwap)
+        let membershipRule = try #require(
+            CatalogConnectRule.bridge("organization_membership", in: CatalogConnectRule.productMatrix)
+        )
+        let membershipEnds = BridgeEnds(from: household, to: person, rule: membershipRule)
+        #expect(membershipEnds.a.id == person.id && membershipEnds.b.id == household.id)
+        let wording = BridgeKindDescriptor.organizationMembership.composer
+        #expect(texts(wording.pieces(membershipEnds)) == [
+            "Ellen Smith", L10n.string(Text.bridgeBelongedTo), "Smith household",
+            L10n.string(Text.bridgeAs), "<term>",
+        ])
+        let context = BridgeTermContext(term: nil, property: nil, vocabulary: vocabulary)
+        #expect(wording.readingSentence(membershipEnds, context) == nil)
+        let fromPerson = wording.listedLine(membershipEnds, context, true)
+        #expect(fromPerson.label == L10n.string(Text.belongs) && fromPerson.value == "Smith household")
+        let fromOrganization = wording.listedLine(membershipEnds, context, false)
+        #expect(fromOrganization.label == L10n.string(Text.belongs) && fromOrganization.value == "Ellen Smith")
+
+        // A membership role term reads against the Property the rule supplies.
+        let roleProperty = CatalogProperty(
+            id: "p-membership-role", key: SeededPropertyKey.membershipRole, origin: CatalogOrigin.provenencia,
+            label: "membership role", description: "", valueType: "term"
+        )
+        let member = CatalogPropertyTerm(
+            id: "term-member", propertyID: roleProperty.id, key: SeededMembershipRoleTerm.member,
+            origin: CatalogOrigin.provenencia, label: "Member", description: ""
+        )
+        let roleContext = BridgeTermContext(term: member, property: roleProperty, vocabulary: vocabulary)
+        #expect(wording.listedLine(membershipEnds, roleContext, true).label == Text.roleIn("Member"))
+        #expect(wording.listedLine(membershipEnds, roleContext, false).label == "Member")
+        #expect(wording.readingSentence(membershipEnds, roleContext) == "Ellen Smith was a member of Smith household")
+
+        // An organization participation picked event first: the saved order is organization, event.
+        let participation = try ready(CitationComposerAuthoring.resolvePair(
+            endA: event.id, endB: household.id, termID: "", vocabulary: vocabulary
+        ))
+        #expect(participation.endATitle == L10n.string(Text.eventEnd))
+        #expect(participation.endBTitle == L10n.string(Text.organizationEnd))
+        #expect(!participation.canSwap)
+        let participationRule = try #require(
+            CatalogConnectRule.bridge("organization_participation", in: CatalogConnectRule.productMatrix)
+        )
+        let participationEnds = BridgeEnds(from: event, to: household, rule: participationRule)
+        #expect(participationEnds.a.id == household.id)
+        let participationWording = BridgeKindDescriptor.organizationParticipation.composer
+        #expect(participationWording.readingSentence(participationEnds, context)
+            == "Smith household took part in Residence, 1901")
+        let takesPart = participationWording.listedLine(participationEnds, context, false)
+        #expect(takesPart.label == L10n.string(Text.takesPart) && takesPart.value == "Smith household")
     }
 
     /// A reversed pick reads and lists the way `main` did: the event first for a location, the
@@ -204,7 +277,8 @@ struct BridgeKindDescriptorTests {
         let one = subject("e1", "Birth", "event")
         let two = subject("e2", "Death", "event")
         let other = subject("p2", "Bo", "person")
-        var vocabulary = vocabulary([person, place, one, two, other])
+        let household = subject("o1", "Smith household", "organization")
+        var vocabulary = vocabulary([person, place, one, two, other, household])
         vocabulary.connectRules.removeAll { $0.bridgeTypeKey == "relationship" }
         vocabulary.connectRules.append(CatalogConnectRule(
             fromTypeKey: "person", toTypeKey: "person", bridgeTypeKey: "", edgePropertyKeys: [],
@@ -221,6 +295,11 @@ struct BridgeKindDescriptorTests {
         #expect(personPlace?.message == Text.personPlaceBody(person: "Ada Byron", place: "Leeds"))
         // The same pair the other way round names the person first all the same.
         #expect(refusal(place.id, person.id)?.message == personPlace?.message)
+        // An organization and a place read their own row, in either pick order.
+        let organizationPlace = refusal(household.id, place.id)
+        #expect(organizationPlace?.title == L10n.string(Text.organizationPlaceTitle))
+        #expect(organizationPlace?.message == "Bridge Smith household to an event held at Leeds.")
+        #expect(refusal(place.id, household.id)?.message == organizationPlace?.message)
         let twoEvents = refusal(one.id, two.id)
         #expect(twoEvents?.title == L10n.string(Text.twoEventsTitle))
         #expect(twoEvents?.message == L10n.string(Text.twoEventsBody))
