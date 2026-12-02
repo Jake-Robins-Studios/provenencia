@@ -360,8 +360,6 @@ final class FakeStore: GenealogyStore, @unchecked Sendable {
     var listEvidenceGraphsSourceIDs: [String?] = []
     /// While on, `listEvidenceGraphs` suspends after recording the call and before it reads.
     let listEvidenceGraphsHold = FakeHold()
-    /// While on, `getPropertiesWorkspace` suspends after recording the call and before it reads.
-    let getPropertiesWorkspaceHold = FakeHold()
     /// While on, `getConclusionDetail` suspends before it reads.
     let getConclusionDetailHold = FakeHold()
     /// How many times `listSources` was called.
@@ -2730,18 +2728,10 @@ final class FakeStore: GenealogyStore, @unchecked Sendable {
         case "source": role = "reification"; sort = 7
         default: role = "root"; sort = 99
         }
-        let colorSet: String
-        switch typeKey {
-        case "person", "relationship", "source": colorSet = "person"
-        case "event", "participation": colorSet = "event"
-        case "place", "location", "place_relationship": colorSet = "place"
-        default: colorSet = ""
-        }
         return CatalogSubjectTypePresentation(
             typeKey: typeKey,
             l10nKey: "subjectType.\(typeKey)",
             iconSymbol: typeKey,
-            colorSet: colorSet,
             role: role,
             placeable: role == "root",
             paletteSort: sort,
@@ -3141,14 +3131,10 @@ final class FakeStore: GenealogyStore, @unchecked Sendable {
     }
 
     func getPropertiesWorkspace(projectDir: String) async throws -> PropertiesSnapshot {
-        try withState {
+        return try withState {
             getPropertiesWorkspaceCalls += 1
             markCatalogSessionHeld(projectDir)
             if let getPropertiesWorkspaceError { throw getPropertiesWorkspaceError }
-        }
-        await getPropertiesWorkspaceHold.wait()
-        return withState {
-            markCatalogSessionHeld(projectDir)
             let types = subjectTypesByProject[projectDir] ?? []
             var propertiesByTypeID: [String: [CatalogSubjectTypeProperty]] = [:]
             var presentationsByKey: [String: CatalogSubjectTypePresentation] = [:]

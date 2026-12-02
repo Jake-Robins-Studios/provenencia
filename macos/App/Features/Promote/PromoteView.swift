@@ -335,7 +335,7 @@ private struct PromoteAlignmentRow: View {
     }
 
     private var kindMark: some View {
-        PromoteKindTile(kind: row.kind, presentation: model.presentation(for: row.kind.rawValue), size: PromoteLayout.kindTile, markSize: 16, background: PVColor.surfaceSunken)
+        PromoteKindTile(kind: row.kind, size: PromoteLayout.kindTile, markSize: 16, background: PVColor.surfaceSunken)
     }
 
     private var targetOptions: [PVSelectOption] {
@@ -652,13 +652,12 @@ private struct PromoteUpdatedCaption: View {
 
 private struct PromoteKindTile: View {
     let kind: EvidencePrimaryKind
-    let presentation: CatalogSubjectTypePresentation?
     let size: CGFloat
     let markSize: CGFloat
     let background: Color
 
     var body: some View {
-        let style = PropertiesTypeChrome.colors(presentation: presentation)
+        let style = PVKindColors(typeKey: kind.rawValue)
         RoundedRectangle(cornerRadius: PVRadius.sm, style: .continuous)
             .fill(background)
             .overlay(RoundedRectangle(cornerRadius: PVRadius.sm, style: .continuous).strokeBorder(style.line, lineWidth: 1))

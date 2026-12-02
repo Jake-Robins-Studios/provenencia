@@ -40,7 +40,7 @@ struct EvidenceGraphPalette: View {
     }
 
     private func kindTool(_ kind: EvidencePrimaryKind) -> some View {
-        let style = model.colors(for: kind)
+        let style = PVKindColors(typeKey: kind.rawValue)
         return paletteTool(
             title: model.toolName(for: kind),
             armed: model.armedKind == kind,

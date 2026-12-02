@@ -9,16 +9,10 @@ enum PropertiesTypeChrome {
         presentation?.role == "bridge"
     }
 
-    /// The five roles a kind draws, from the color set the engine names. A presentation
-    /// that is nil, names no set, or names one this build cannot draw is neutral.
-    static func colors(presentation: CatalogSubjectTypePresentation?) -> PVKindColors {
-        PVKindColorSet(rawValue: presentation?.colorSet ?? "")?.colors ?? .neutral
-    }
-
-    static func ink(presentation: CatalogSubjectTypePresentation?) -> Color {
-        // Bridges stay muted; source (reification) and roots follow the color set's ink.
+    static func ink(typeKey: String, presentation: CatalogSubjectTypePresentation?) -> Color {
+        // Bridges stay muted; every other type draws its kind's ink, neutral for a key with no set.
         if showsBridgeLabel(presentation: presentation) { return PVColor.textMuted }
-        return colors(presentation: presentation).ink
+        return PVKindColors(typeKey: typeKey).ink
     }
 
     /// Board VT_COLOR — mono pill foreground.

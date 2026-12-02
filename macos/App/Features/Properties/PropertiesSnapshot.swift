@@ -44,11 +44,7 @@ struct PropertiesSnapshot: Sendable, Equatable {
     }
 
     func presentation(for type: CatalogSubjectType) -> CatalogSubjectTypePresentation? {
-        presentation(forKey: type.key)
-    }
-
-    func presentation(forKey typeKey: String) -> CatalogSubjectTypePresentation? {
-        presentationsByKey[typeKey]
+        presentationsByKey[type.key]
     }
 
     func boundTypes(for propertyID: String) -> [CatalogSubjectType] {

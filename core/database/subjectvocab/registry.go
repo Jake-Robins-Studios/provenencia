@@ -25,17 +25,7 @@ const (
 type presentation struct {
 	L10nKey    string
 	IconSymbol string
-	// ColorSet names a set in colorSets; the design system owns its colors.
-	ColorSet string
 }
-
-// colorSets are the color sets a type's presentation may name. The macOS design
-// system draws each (PVKindColorSet); TestSwiftVocabularyMatchesGo keeps the two
-// lists equal. A set can be declared before a seed type names it.
-var colorSets = []string{"person", "event", "place"}
-
-// ColorSets returns the declared color set names.
-func ColorSets() []string { return append([]string(nil), colorSets...) }
 
 type seedType struct {
 	Key, Label, Description, RefPrefix, CandidateRefPrefix string
@@ -73,7 +63,6 @@ var seedTypes = []seedType{
 		Role: RoleRoot, Placeable: true, PaletteSort: 0,
 		Presentation: presentation{
 			L10nKey: "subjectType.person", IconSymbol: "subject_person",
-			ColorSet: "person",
 		},
 	},
 	{
@@ -83,7 +72,6 @@ var seedTypes = []seedType{
 		Role: RoleRoot, Placeable: true, PaletteSort: 1,
 		Presentation: presentation{
 			L10nKey: "subjectType.event", IconSymbol: "subject_event",
-			ColorSet: "event",
 		},
 	},
 	{
@@ -93,7 +81,6 @@ var seedTypes = []seedType{
 		Role: RoleRoot, Placeable: true, PaletteSort: 2,
 		Presentation: presentation{
 			L10nKey: "subjectType.place", IconSymbol: "subject_place",
-			ColorSet: "place",
 		},
 	},
 	{
@@ -103,7 +90,6 @@ var seedTypes = []seedType{
 		Role: RoleBridge, RequiresCitationAtCreate: true, PaletteSort: 3,
 		Presentation: presentation{
 			L10nKey: "subjectType.relationship", IconSymbol: "subject_relationship",
-			ColorSet: "person",
 		},
 	},
 	{
@@ -113,7 +99,6 @@ var seedTypes = []seedType{
 		Role: RoleBridge, RequiresCitationAtCreate: true, PaletteSort: 4,
 		Presentation: presentation{
 			L10nKey: "subjectType.participation", IconSymbol: "subject_participation",
-			ColorSet: "event",
 		},
 	},
 	{
@@ -123,7 +108,6 @@ var seedTypes = []seedType{
 		Role: RoleBridge, RequiresCitationAtCreate: true, PaletteSort: 5,
 		Presentation: presentation{
 			L10nKey: "subjectType.location", IconSymbol: "subject_location",
-			ColorSet: "place",
 		},
 	},
 	{
@@ -133,7 +117,6 @@ var seedTypes = []seedType{
 		Role: RoleBridge, RequiresCitationAtCreate: true, PaletteSort: 6,
 		Presentation: presentation{
 			L10nKey: "subjectType.place_relationship", IconSymbol: "subject_place_relationship",
-			ColorSet: "place",
 		},
 	},
 	{
@@ -143,7 +126,6 @@ var seedTypes = []seedType{
 		Role: RoleReification, PaletteSort: 7,
 		Presentation: presentation{
 			L10nKey: "subjectType.source", IconSymbol: "subject_source",
-			ColorSet: "person",
 		},
 	},
 }

@@ -312,7 +312,6 @@ func subjectTypePresentationProto(t subjectvocab.TypeInfo) *engine.SubjectTypePr
 		TypeKey:                  t.Key,
 		L10NKey:                  t.Presentation.L10nKey,
 		IconSymbol:               t.Presentation.IconSymbol,
-		ColorSet:                 t.Presentation.ColorSet,
 		Role:                     t.Role,
 		Placeable:                t.Placeable,
 		PaletteSort:              int32(t.PaletteSort),

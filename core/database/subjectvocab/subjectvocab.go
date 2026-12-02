@@ -4,7 +4,7 @@
 // Install writes the shipped Subject types, Properties, terms and bindings once
 // at catalog create, on the caller's transaction, which onboarding.createCatalog
 // opens with writes.Call. Call it only from there — not on open.
-// Capabilities (type-level), presentation (icon, color set), and non-bridge locked bindings
+// Capabilities (type-level), presentation (icon, palette order), and non-bridge locked bindings
 // live in this compiled registry. The connect matrix lives in core/connectrules;
 // Connect / ListConnectRules / EdgeEndpoint / Install bridge bindings loop All()
 // / BridgeBindings(). Term capabilities (birthday / tree-edge) are deferred.
@@ -86,12 +86,10 @@ type TypeInfo struct {
 	Presentation             Presentation
 }
 
-// Presentation holds design-system names (icon, color set) for kind chrome.
+// Presentation holds design-system names (icon) for kind chrome.
 type Presentation struct {
 	L10nKey    string
 	IconSymbol string
-	// ColorSet names the color set the design system draws this kind in.
-	ColorSet string
 }
 
 // ConnectEdge is one cited edge on a bridge: property key binds an endpoint type.
@@ -560,7 +558,6 @@ func typeInfoFromSeed(t seedType) TypeInfo {
 		Presentation: Presentation{
 			L10nKey:    t.Presentation.L10nKey,
 			IconSymbol: t.Presentation.IconSymbol,
-			ColorSet:   t.Presentation.ColorSet,
 		},
 	}
 }

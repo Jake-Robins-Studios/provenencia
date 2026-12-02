@@ -234,9 +234,9 @@ struct EvidenceGraphModelTests {
     @Test func paletteKindsFollowTheEngine() async {
         let store = makeStore()
         store.subjectTypePresentations = [
-            "place": catalogSubjectTypePresentation("place", role: "root", sort: 0, colorSet: "place"),
-            "person": catalogSubjectTypePresentation("person", role: "root", sort: 1, colorSet: "person"),
-            "event": catalogSubjectTypePresentation("event", role: "root", sort: 2, colorSet: "event"),
+            "place": catalogSubjectTypePresentation("place", role: "root", sort: 0),
+            "person": catalogSubjectTypePresentation("person", role: "root", sort: 1),
+            "event": catalogSubjectTypePresentation("event", role: "root", sort: 2),
         ]
         let model = makeModel(store: store)
         #expect(model.paletteKinds == [.person, .event, .place])
@@ -2000,7 +2000,7 @@ struct EvidenceGraphModelTests {
         let content = EvidenceCanvasCardContent(model: model, navigation: WorkspaceNavigation(), layouts: EvidenceCardLayoutStore())
         func card(_ placed: EvidenceGraphPlacedSubject) -> EvidenceCanvasCard {
             EvidenceCanvasCard(
-                placed: .subject(placed, nil),
+                placed: .subject(placed),
                 text: EvidenceCardText(subject: placed),
                 state: .init(
                     isSelected: false, isActivated: false, isConnectingFrom: false, isDragging: false,

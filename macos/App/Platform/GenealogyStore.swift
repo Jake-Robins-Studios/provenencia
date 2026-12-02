@@ -1238,8 +1238,6 @@ struct CatalogSubjectTypePresentation: Sendable, Equatable, Identifiable {
     var typeKey: String
     var l10nKey: String
     var iconSymbol: String
-    /// A name in the engine's color sets; the design system draws it (`PVKindColorSet`).
-    var colorSet: String
     var role: String
     var placeable: Bool
     var paletteSort: Int

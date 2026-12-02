@@ -7944,9 +7944,6 @@ public nonisolated struct Provenencia_Engine_V1_SubjectTypePresentation: Sendabl
   /// English seed fallback
   public var label: String = String()
 
-  /// a name in the engine's color sets; the app draws it
-  public var colorSet: String = String()
-
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
@@ -22462,7 +22459,7 @@ nonisolated extension Provenencia_Engine_V1_SubjectTypeProperty: SwiftProtobuf.M
 
 nonisolated extension Provenencia_Engine_V1_SubjectTypePresentation: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".SubjectTypePresentation"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}type_key\0\u{3}l10n_key\0\u{3}icon_symbol\0\u{2}\u{7}role\0\u{1}placeable\0\u{3}palette_sort\0\u{3}requires_citation_at_create\0\u{1}label\0\u{3}color_set\0\u{b}ink_token\0\u{b}tint_token\0\u{b}chip_token\0\u{b}line_token\0\u{b}edge_from_token\0\u{b}edge_to_token\0\u{c}\u{4}\u{6}")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}type_key\0\u{3}l10n_key\0\u{3}icon_symbol\0\u{2}\u{7}role\0\u{1}placeable\0\u{3}palette_sort\0\u{3}requires_citation_at_create\0\u{1}label\0\u{b}ink_token\0\u{b}tint_token\0\u{b}chip_token\0\u{b}line_token\0\u{b}edge_from_token\0\u{b}edge_to_token\0\u{c}\u{4}\u{6}")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -22478,7 +22475,6 @@ nonisolated extension Provenencia_Engine_V1_SubjectTypePresentation: SwiftProtob
       case 12: try { try decoder.decodeSingularInt32Field(value: &self.paletteSort) }()
       case 13: try { try decoder.decodeSingularBoolField(value: &self.requiresCitationAtCreate) }()
       case 14: try { try decoder.decodeSingularStringField(value: &self.label) }()
-      case 15: try { try decoder.decodeSingularStringField(value: &self.colorSet) }()
       default: break
       }
     }
@@ -22509,9 +22505,6 @@ nonisolated extension Provenencia_Engine_V1_SubjectTypePresentation: SwiftProtob
     if !self.label.isEmpty {
       try visitor.visitSingularStringField(value: self.label, fieldNumber: 14)
     }
-    if !self.colorSet.isEmpty {
-      try visitor.visitSingularStringField(value: self.colorSet, fieldNumber: 15)
-    }
     try unknownFields.traverse(visitor: &visitor)
   }
 
@@ -22524,7 +22517,6 @@ nonisolated extension Provenencia_Engine_V1_SubjectTypePresentation: SwiftProtob
     if lhs.paletteSort != rhs.paletteSort {return false}
     if lhs.requiresCitationAtCreate != rhs.requiresCitationAtCreate {return false}
     if lhs.label != rhs.label {return false}
-    if lhs.colorSet != rhs.colorSet {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

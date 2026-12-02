@@ -25,13 +25,15 @@ struct KindColorsTests {
         }
     }
 
-    private func presentation(_ typeKey: String, role: String = "root", colorSet: String) -> CatalogSubjectTypePresentation {
-        catalogSubjectTypePresentation(typeKey, role: role, sort: 0, colorSet: colorSet)
+    @Test func everyPrimaryKindHasASet() {
+        #expect(
+            Set(PVKindColorSet.allCases.map(\.rawValue)) == Set(EvidencePrimaryKind.allCases.map(\.rawValue))
+        )
     }
 
-    @Test func eachSetResolvesItsStatics() throws {
+    @Test func eachKindResolvesItsStatics() throws {
         try expectEqual(
-            PVKindColorSet.person.colors,
+            PVKindColors(typeKey: "person"),
             PVKindColors(
                 ink: PVColor.subjectPersonInk, tint: PVColor.subjectPersonTint, line: PVColor.subjectPersonLine,
                 chip: PVColor.subjectPersonChip, band: PVColor.subjectPersonBand
@@ -39,7 +41,7 @@ struct KindColorsTests {
             "person"
         )
         try expectEqual(
-            PVKindColorSet.event.colors,
+            PVKindColors(typeKey: "event"),
             PVKindColors(
                 ink: PVColor.subjectEventInk, tint: PVColor.subjectEventTint, line: PVColor.subjectEventLine,
                 chip: PVColor.subjectEventChip, band: PVColor.subjectEventBand
@@ -47,31 +49,18 @@ struct KindColorsTests {
             "event"
         )
         try expectEqual(
-            PVKindColorSet.place.colors,
+            PVKindColors(typeKey: "place"),
             PVKindColors(
                 ink: PVColor.subjectPlaceInk, tint: PVColor.subjectPlaceTint, line: PVColor.subjectPlaceLine,
                 chip: PVColor.subjectPlaceChip, band: PVColor.subjectPlaceBand
             ),
             "place"
         )
-        for set in PVKindColorSet.allCases {
-            try expectEqual(PropertiesTypeChrome.colors(presentation: presentation(set.rawValue, colorSet: set.rawValue)), set.colors, set.rawValue)
+    }
+
+    @Test func typeKeysWithoutASetAreNeutral() throws {
+        for key in ["source", "relationship", "organization", ""] {
+            try expectEqual(PVKindColors(typeKey: key), .neutral, key)
         }
-    }
-
-    @Test func unknownSetIsNeutral() throws {
-        try expectEqual(PropertiesTypeChrome.colors(presentation: nil), .neutral, "nil")
-        try expectEqual(
-            PropertiesTypeChrome.colors(presentation: presentation("organization", colorSet: "organization")), .neutral,
-            "organization"
-        )
-        try expectEqual(PropertiesTypeChrome.colors(presentation: presentation("person", colorSet: "")), .neutral, "empty")
-    }
-
-    @Test func bridgeAndSourceReadTheirOwnSet() throws {
-        let relationship = presentation("relationship", role: "bridge", colorSet: "person")
-        let source = presentation("source", role: "reification", colorSet: "person")
-        try expectEqual(PropertiesTypeChrome.colors(presentation: relationship), PVKindColorSet.person.colors, "relationship")
-        try expectEqual(PropertiesTypeChrome.colors(presentation: source), PVKindColorSet.person.colors, "source")
     }
 }

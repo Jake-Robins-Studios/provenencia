@@ -167,7 +167,7 @@ private struct PropertiesContent: View {
                     count: model.snapshot.propertyCount(forTypeID: type.id),
                     selected: model.selectedTypeKey == type.key,
                     bridge: PropertiesTypeChrome.showsBridgeLabel(presentation: presentation),
-                    ink: PropertiesTypeChrome.ink(presentation: presentation),
+                    ink: PropertiesTypeChrome.ink(typeKey: type.key, presentation: presentation),
                     glyph: PVMarkKey(subjectTypeKey: type.key).map(PVGlyph.mark) ?? .symbol(.grid)
                 )
             }
@@ -578,7 +578,7 @@ private struct PropertiesContent: View {
         let bound = model.isBound(propertyID: property.id, typeID: type.id)
         let locked = model.bindingLocked(propertyID: property.id, typeID: type.id)
         let presentation = model.snapshot.presentation(for: type)
-        let ink = PropertiesTypeChrome.ink(presentation: presentation)
+        let ink = PropertiesTypeChrome.ink(typeKey: type.key, presentation: presentation)
         return Button {
             Task { await model.toggleBinding(to: type) }
         } label: {
@@ -930,7 +930,7 @@ private struct PropertiesCreateForm: View {
 
     private func createBindRow(_ type: CatalogSubjectType) -> some View {
         let presentation = model.snapshot.presentation(for: type)
-        let ink = PropertiesTypeChrome.ink(presentation: presentation)
+        let ink = PropertiesTypeChrome.ink(typeKey: type.key, presentation: presentation)
         let on = draft?.bindTypeIDs.contains(type.id) == true
         return Button {
             draft?.toggleBind(typeID: type.id)

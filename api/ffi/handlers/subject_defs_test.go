@@ -161,13 +161,9 @@ func TestGetPropertiesWorkspace(t *testing.T) {
 					t.Fatalf("locked=%d want 3", locked)
 				}
 				placeable := 0
-				wantSet := map[string]string{"person": "person", "participation": "event"}
 				for _, g := range resp.Groups {
 					if g.GetPresentation().GetPlaceable() {
 						placeable++
-					}
-					if want, ok := wantSet[g.GetPresentation().GetTypeKey()]; ok && g.GetPresentation().GetColorSet() != want {
-						t.Fatalf("%s color set %q, want %q", g.GetPresentation().GetTypeKey(), g.GetPresentation().GetColorSet(), want)
 					}
 				}
 				if placeable != 3 {

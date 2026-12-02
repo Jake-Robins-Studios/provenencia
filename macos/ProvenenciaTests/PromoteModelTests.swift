@@ -85,43 +85,6 @@ struct PromoteModelTests {
         #expect(model.flow.visibleRows.map(\.subjectID) == ["a", "b"])
     }
 
-    @Test func presentationReadsTheVocabulary() async {
-        let store = store(subjects: [subject("a", ref: "CPR-A", label: "Ada")])
-        store.subjectTypesByProject[projectDir]?.append(
-            CatalogSubjectType(
-                id: "type-event", key: "event", origin: "provenencia", label: "Event",
-                description: "", refPrefix: "EVT", candidateRefPrefix: "CEV"
-            )
-        )
-        store.promoteProposals = [CatalogPromoteGraphAlignmentProposal(revision: 1, rows: [row("a", handleID: "e1")])]
-        let model = model(store: store, subjectID: "a")
-        await model.load()
-        #expect(model.presentation(for: "event")?.colorSet == "event")
-        #expect(model.presentation(for: "nope") == nil)
-    }
-
-    @Test func theRowsWaitForTheVocabulary() async {
-        let store = store(subjects: [subject("a", ref: "CPR-A", label: "Ada")])
-        store.subjectTypesByProject[projectDir]?.append(
-            CatalogSubjectType(
-                id: "type-event", key: "event", origin: "provenencia", label: "Event",
-                description: "", refPrefix: "EVT", candidateRefPrefix: "CEV"
-            )
-        )
-        store.promoteProposals = [CatalogPromoteGraphAlignmentProposal(revision: 1, rows: [row("a", handleID: "e1")])]
-        store.getPropertiesWorkspaceHold.isOn = true
-        let model = model(store: store, subjectID: "a")
-        await store.getPropertiesWorkspaceHold.untilSuspended(1)
-        let loading = Task { await model.load() }
-        for _ in 0..<50 { await Task.yield() }
-        #expect(model.flow.rows.isEmpty)
-        #expect(model.presentation(for: "event") == nil)
-        store.getPropertiesWorkspaceHold.release()
-        await loading.value
-        #expect(model.flow.rows.isEmpty == false)
-        #expect(model.presentation(for: "event")?.colorSet == "event")
-    }
-
     @Test func theProposalCarriesThePagesScope() async {
         let subjects = [subject("a", ref: "CPR-A", label: "Ada"), subject("b", ref: "CPR-B", label: "Bea")]
         let store = store(subjects: subjects)

@@ -18037,8 +18037,7 @@ type SubjectTypePresentation struct {
 	Placeable                bool                   `protobuf:"varint,11,opt,name=placeable,proto3" json:"placeable,omitempty"`
 	PaletteSort              int32                  `protobuf:"varint,12,opt,name=palette_sort,json=paletteSort,proto3" json:"palette_sort,omitempty"`
 	RequiresCitationAtCreate bool                   `protobuf:"varint,13,opt,name=requires_citation_at_create,json=requiresCitationAtCreate,proto3" json:"requires_citation_at_create,omitempty"`
-	Label                    string                 `protobuf:"bytes,14,opt,name=label,proto3" json:"label,omitempty"`                       // English seed fallback
-	ColorSet                 string                 `protobuf:"bytes,15,opt,name=color_set,json=colorSet,proto3" json:"color_set,omitempty"` // a name in the engine's color sets; the app draws it
+	Label                    string                 `protobuf:"bytes,14,opt,name=label,proto3" json:"label,omitempty"` // English seed fallback
 	unknownFields            protoimpl.UnknownFields
 	sizeCache                protoimpl.SizeCache
 }
@@ -18125,13 +18124,6 @@ func (x *SubjectTypePresentation) GetRequiresCitationAtCreate() bool {
 func (x *SubjectTypePresentation) GetLabel() string {
 	if x != nil {
 		return x.Label
-	}
-	return ""
-}
-
-func (x *SubjectTypePresentation) GetColorSet() string {
-	if x != nil {
-		return x.ColorSet
 	}
 	return ""
 }
@@ -25000,7 +24992,7 @@ const file_engine_proto_rawDesc = "" +
 	"\bproperty\x18\x01 \x01(\v2\x1f.provenencia.engine.v1.PropertyR\bproperty\x12\x1d\n" +
 	"\n" +
 	"sort_order\x18\x02 \x01(\x05R\tsortOrder\x12\x16\n" +
-	"\x06locked\x18\x03 \x01(\bR\x06locked\"\x8c\x03\n" +
+	"\x06locked\x18\x03 \x01(\bR\x06locked\"\xef\x02\n" +
 	"\x17SubjectTypePresentation\x12\x19\n" +
 	"\btype_key\x18\x01 \x01(\tR\atypeKey\x12\x19\n" +
 	"\bl10n_key\x18\x02 \x01(\tR\al10nKey\x12\x1f\n" +
@@ -25011,8 +25003,7 @@ const file_engine_proto_rawDesc = "" +
 	"\tplaceable\x18\v \x01(\bR\tplaceable\x12!\n" +
 	"\fpalette_sort\x18\f \x01(\x05R\vpaletteSort\x12=\n" +
 	"\x1brequires_citation_at_create\x18\r \x01(\bR\x18requiresCitationAtCreate\x12\x14\n" +
-	"\x05label\x18\x0e \x01(\tR\x05label\x12\x1b\n" +
-	"\tcolor_set\x18\x0f \x01(\tR\bcolorSetJ\x04\b\x04\x10\n" +
+	"\x05label\x18\x0e \x01(\tR\x05labelJ\x04\b\x04\x10\n" +
 	"R\tink_tokenR\n" +
 	"tint_tokenR\n" +
 	"chip_tokenR\n" +

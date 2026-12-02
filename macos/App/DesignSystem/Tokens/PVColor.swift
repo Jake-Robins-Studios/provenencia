@@ -189,7 +189,7 @@ struct PVKindColors: Sendable {
     /// Card footer band (S9-D8 rev 2): deeper than the wash in light mode, the chip in dark.
     var band: Color
 
-    /// Drawn for a kind whose color set this build does not know, or that has none.
+    /// Drawn for a type key with no set.
     static let neutral = PVKindColors(
         ink: PVColor.textPrimary,
         tint: PVColor.surfaceSunken,
@@ -199,9 +199,8 @@ struct PVKindColors: Sendable {
     )
 }
 
-/// A color set the engine can name for a kind. One bare `case` per set, spelled as
-/// the engine spells it: `TestSwiftVocabularyMatchesGo` keeps the cases equal to
-/// `subjectvocab.ColorSets()`.
+/// A primary kind's colors, one bare `case` per kind, spelled as its type key;
+/// `KindColorsTests` keeps the cases equal to `EvidencePrimaryKind`.
 enum PVKindColorSet: String, CaseIterable, Sendable {
     case person
     case event
@@ -228,6 +227,13 @@ enum PVKindColorSet: String, CaseIterable, Sendable {
                 band: PVColor.subjectPlaceBand
             )
         }
+    }
+}
+
+extension PVKindColors {
+    /// The colors a type key draws: a primary kind's set, or `neutral` for a key with none.
+    init(typeKey: String) {
+        self = PVKindColorSet(rawValue: typeKey)?.colors ?? .neutral
     }
 }
 

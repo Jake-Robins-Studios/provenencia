@@ -52,11 +52,7 @@ struct EvidenceGraphView: View {
     var body: some View {
         Group {
             if let graphHandle: QueryHandle<EvidenceGraphRows> = session.queryHandle(graphKey),
-               let fieldsHandle: QueryHandle<PropertiesSnapshot> = session.queryHandle(fieldsKey),
-               // The kind colors and palette come from this read: wait for it, so no card
-               // draws neutral first. A failed read shows the graph with neutral colors, and a
-               // retry behind a failure keeps it (`reading` holds the error; `read` would spin).
-               fieldsHandle.hasValue || fieldsHandle.reading.noticeError != nil
+               let fieldsHandle: QueryHandle<PropertiesSnapshot> = session.queryHandle(fieldsKey)
             {
                 EvidenceGraphContent(
                     graphHandle: graphHandle,
@@ -387,7 +383,7 @@ private struct EvidenceGraphCreateForm: View {
         let order: [Field] = model.isEditingBridge ? [.description] : [.label, .description]
         VStack(alignment: .leading, spacing: PVSpacing.space6) {
             if model.editingSubjectID == nil, let kind = model.armedKind {
-                let style = model.colors(for: kind)
+                let style = PVKindColors(typeKey: kind.rawValue)
                 HStack(spacing: 8) {
                     ZStack {
                         RoundedRectangle(cornerRadius: 4, style: .continuous)
@@ -403,7 +399,7 @@ private struct EvidenceGraphCreateForm: View {
                         .foregroundStyle(style.ink)
                 }
             } else if let kind = model.editingPrimaryKind {
-                let style = model.colors(for: kind)
+                let style = PVKindColors(typeKey: kind.rawValue)
                 HStack(spacing: 8) {
                     ZStack {
                         RoundedRectangle(cornerRadius: 4, style: .continuous)
@@ -815,7 +811,6 @@ private struct EvidenceGraphDocumentBody: View {
             EvidenceGraphEdgesHost(
                 pointer: pointer,
                 snapshot: snapshot,
-                presentations: model.presentationByKind,
                 selectedBridgeID: selectedBridgeID,
                 layouts: cardLayouts.layouts
             )
@@ -828,7 +823,6 @@ private struct EvidenceGraphDocumentBody: View {
             {
                 EvidenceGraphConnectRubberBand(
                     origin: origin,
-                    presentations: model.presentationByKind,
                     gridCursor: cursor,
                     layout: cardLayouts.layout(for: origin.id)
                 )
@@ -1028,7 +1022,7 @@ private struct EvidenceGraphDocumentBody: View {
             )
         } + subjects.map { placed in
             EvidenceCanvasCard(
-                placed: .subject(placed, model.presentation(for: placed.kind.rawValue)),
+                placed: .subject(placed),
                 text: text[subject: placed],
                 state: state(placed.id),
                 nameOrders: model.session.nameFormat,
@@ -1057,7 +1051,7 @@ private struct EvidenceGraphDocumentBody: View {
             items.preview = nil
             return
         }
-        let card = EvidenceCanvasCard.ghost(ghost, presentation: model.presentation(for: ghost.kind.rawValue))
+        let card = EvidenceCanvasCard.ghost(ghost)
         items.preview = GraphCanvasPreview(
             origin: card.origin,
             model: ghost.kind.rawValue,

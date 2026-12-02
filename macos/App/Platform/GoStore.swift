@@ -2727,7 +2727,6 @@ struct GoStore: GenealogyStore {
             typeKey: p.typeKey,
             l10nKey: p.l10NKey,
             iconSymbol: p.iconSymbol,
-            colorSet: p.colorSet,
             role: p.role,
             placeable: p.placeable,
             paletteSort: Int(p.paletteSort),

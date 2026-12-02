@@ -2512,7 +2512,6 @@ message SubjectTypePresentation {
   int32 palette_sort = 12;
   bool requires_citation_at_create = 13;
   string label = 14; // English seed fallback
-  string color_set = 15; // a name in the engine's color sets; the app draws it
 }
 
 message ConnectRule {

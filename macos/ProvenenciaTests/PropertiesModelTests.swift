@@ -209,15 +209,17 @@ struct PropertiesModelTests {
         #expect(!PropertiesTypeChrome.showsBridgeLabel(presentation: nil))
     }
 
-    @Test func typeInkReadsTheColorSet() throws {
-        let bridge = catalogSubjectTypePresentation("relationship", role: "bridge", sort: 3, colorSet: "person")
-        let place = catalogSubjectTypePresentation("place", role: "root", sort: 2, colorSet: "place")
+    @Test func typeInkReadsTheKind() throws {
+        let bridge = catalogSubjectTypePresentation("relationship", role: "bridge", sort: 3)
+        let source = catalogSubjectTypePresentation("source", role: "reification", sort: 7)
         for name in [NSAppearance.Name.aqua, .darkAqua] {
             let appearance = try #require(NSAppearance(named: name))
             func key(_ color: Color) throws -> String { try colorKey(color, in: appearance) }
-            #expect(try key(PropertiesTypeChrome.ink(presentation: bridge)) == key(PVColor.textMuted), "\(name.rawValue)")
-            #expect(try key(PropertiesTypeChrome.ink(presentation: place)) == key(PVColor.subjectPlaceInk), "\(name.rawValue)")
-            #expect(try key(PropertiesTypeChrome.ink(presentation: nil)) == key(PVColor.textPrimary), "\(name.rawValue)")
+            #expect(try key(PropertiesTypeChrome.ink(typeKey: "relationship", presentation: bridge)) == key(PVColor.textMuted), "\(name.rawValue)")
+            #expect(try key(PropertiesTypeChrome.ink(typeKey: "place", presentation: nil)) == key(PVColor.subjectPlaceInk), "\(name.rawValue)")
+            #expect(try key(PropertiesTypeChrome.ink(typeKey: "source", presentation: source)) == key(PVColor.textPrimary), "\(name.rawValue)")
+            #expect(try key(PropertiesTypeChrome.ink(typeKey: "person", presentation: nil)) == key(PVColor.subjectPersonInk), "\(name.rawValue)")
+            #expect(try key(PropertiesTypeChrome.ink(typeKey: "", presentation: nil)) == key(PVColor.textPrimary), "\(name.rawValue)")
         }
     }
 
