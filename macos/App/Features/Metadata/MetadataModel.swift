@@ -295,8 +295,7 @@ final class MetadataModel {
                 userID: userID,
                 fieldID: target.id
             )
-            session.apply(effects, .deletedMetadataField(id: target.id))
-            patchFieldsList { rows in rows.removeAll { $0.id == target.id } }
+            session.apply(effects)
             draft.close()
             mode = .empty
             session.toasts.add(
@@ -333,8 +332,7 @@ final class MetadataModel {
                         label: label, dataType: value.dataType, description: value.description,
                         unknownText: value.unknownText
                     )
-                    session.apply(effects)
-                    patchFieldsList { rows in rows.append(field) }
+                    session.apply(effects, .createdMetadataField(field))
                     mode = .editing(id: field.id)
                     session.toasts.add(
                         tone: .success,
@@ -348,12 +346,7 @@ final class MetadataModel {
                         label: label, dataType: value.dataType, description: value.description,
                         unknownText: value.unknownText
                     )
-                    session.apply(effects, .updatedMetadataField(id: updated.id))
-                    patchFieldsList { rows in
-                        if let idx = rows.firstIndex(where: { $0.id == updated.id }) {
-                            rows[idx] = updated
-                        }
-                    }
+                    session.apply(effects, .updatedMetadataField(updated))
                     mode = .editing(id: updated.id)
                     session.toasts.add(
                         tone: .success,
@@ -372,14 +365,6 @@ final class MetadataModel {
         // own form, and text typed during the save is dropped.
         if created != nil { draft.close() }
         return created
-    }
-
-    private func patchFieldsList(_ mutate: (inout [CatalogMetadataField]) -> Void) {
-        let key = CatalogQueryKey.metadataFieldsList(project: session.projectKey)
-        guard let handle: QueryHandle<[CatalogMetadataField]> = session.queryHandle(key) else { return }
-        var rows = handle.value ?? []
-        mutate(&rows)
-        session.setQueryValue(key, value: rows)
     }
 }
 

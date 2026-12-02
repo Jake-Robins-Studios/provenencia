@@ -29,6 +29,8 @@ struct MetadataModelTests {
     ) -> (MetadataModel, WorkspaceSession) {
         store.fieldsByProject[projectDir] = fields
         let session = WorkspaceSession(projectKey: ProjectKey(projectDir: projectDir), store: store)
+        // The Metadata page is on screen, so its fields list is a visible key: a write reloads it.
+        session.apply(location: .sectionRoot(.metadata))
         let model = MetadataModel(
             session: session,
             userID: userID,
@@ -257,6 +259,48 @@ struct MetadataModelTests {
         #expect(page.isStale)
     }
 
+    /// S18-09 T-3 (AC-1.1, AC-1.2, AC-1.3): an add, a rename and a delete each show at once and
+    /// read the field list once, as a real write reports it.
+    @Test func aFieldWriteReadsTheListOnce() async {
+        let store = FakeStore()
+        let (model, session) = makeModel(store: store, fields: [seededField()])
+        await warm(model, session: session)
+        func reads() -> Int { store.script.calls(CoreMethod.listMetadataFields).count }
+
+        var before = reads()
+        store.nextWriteEffects = CatalogWriteEffects(lists: [.sourceVocabulary])
+        model.openAdd()
+        model.form.label = "Album code"
+        await model.submit()
+        #expect(model.fields.map(\.label).contains("Album code"))
+        await settle(session)
+        await session.settleWrites()
+        #expect(reads() == before + 1)
+
+        before = reads()
+        store.nextWriteEffects = CatalogWriteEffects(lists: [.sourceVocabulary])
+        model.form.label = "Album"
+        await model.submit()
+        #expect(model.fields.map(\.label).contains("Album"))
+        #expect(!model.fields.map(\.label).contains("Album code"))
+        await settle(session)
+        await session.settleWrites()
+        #expect(reads() == before + 1)
+
+        before = reads()
+        let id = model.fields.first { $0.label == "Album" }?.id ?? ""
+        store.nextWriteEffects = CatalogWriteEffects(
+            lists: [.sourceVocabulary],
+            deleted: [CatalogWriteEffectsDeleted(entity: .metadataField, ids: [id])]
+        )
+        await model.askDelete()
+        #expect(await model.confirmPendingImpact())
+        #expect(!model.fields.map(\.label).contains("Album"))
+        await settle(session)
+        await session.settleWrites()
+        #expect(reads() == before + 1)
+    }
+
     /// T-12 (AC-4.2): the header counts the rows the page shows.
     @Test func countLineCountsTheRowsShown() async {
         let (model, session) = makeModel(fields: [
@@ -406,6 +450,10 @@ struct MetadataModelTests {
 
         #expect(model.pendingImpact?.report.allowed == true)
         #expect(model.pendingImpact?.target.kind == "metadata_field")
+        store.nextWriteEffects = CatalogWriteEffects(
+            lists: [.sourceVocabulary],
+            deleted: [CatalogWriteEffectsDeleted(entity: .metadataField, ids: ["2"])]
+        )
         #expect(await model.confirmPendingImpact())
         #expect(model.fields.isEmpty)
         #expect(model.mode == .empty)
@@ -420,6 +468,10 @@ struct MetadataModelTests {
         await model.askDelete()
 
         #expect(model.pendingImpact?.report.allowed == true)
+        store.nextWriteEffects = CatalogWriteEffects(
+            lists: [.sourceVocabulary],
+            deleted: [CatalogWriteEffectsDeleted(entity: .metadataField, ids: ["1"])]
+        )
         #expect(await model.confirmPendingImpact())
         #expect(model.fields.isEmpty)
         #expect(store.fieldsByProject[projectDir]?.isEmpty == true)
@@ -500,6 +552,10 @@ struct MetadataModelTests {
         model.select("2")
         await model.askDelete()
         #expect(model.pendingImpact?.report.allowed == true)
+        store.nextWriteEffects = CatalogWriteEffects(
+            lists: [.sourceVocabulary],
+            deleted: [CatalogWriteEffectsDeleted(entity: .metadataField, ids: ["2"])]
+        )
         let deleted = await model.confirmPendingImpact()
 
         #expect(deleted)
@@ -582,7 +638,8 @@ struct MetadataModelTests {
         navigation.attachProject(uuid: "00000000-0000-7000-8000-0000000000bb", fileURL: url)
         navigation.go(to: .sectionRoot(.metadata))
 
-        let (model, session) = makeModel()
+        let store = FakeStore()
+        let (model, session) = makeModel(store: store)
         await warm(model, session: session)
         model.openAdd()
         model.form.label = "Album code"
@@ -593,6 +650,11 @@ struct MetadataModelTests {
         #expect(navigation.canGoBack)
 
         await model.askDelete()
+        let createdId = model.fields.first?.id ?? ""
+        store.nextWriteEffects = CatalogWriteEffects(
+            lists: [.sourceVocabulary],
+            deleted: [CatalogWriteEffectsDeleted(entity: .metadataField, ids: [createdId])]
+        )
         #expect(await model.confirmPendingImpact())
         navigation.fallbackToSectionRoot()
         #expect(navigation.currentLocation == .sectionRoot(.metadata))

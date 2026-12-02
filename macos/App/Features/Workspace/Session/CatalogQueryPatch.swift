@@ -47,36 +47,34 @@ struct CatalogQueryPatch: Sendable {
     /// row the list lacks adds nothing. Leaves any stale flag: other rows may
     /// still owe a reload.
     static func sourceRow() -> Self {
-        row(
-            CatalogSource.self,
-            patched: { $0.patchedSource },
-            appendsOn: { if case .createdSource(_) = $0 { return true } else { return false } }
-        )
+        row(CatalogSource.self, patched: { $0.patchedSource })
     }
 
     /// Writes the mutation's Source type onto the cached types list: replaces the row with the
     /// same id (`.createdSourceType`, `.updatedSourceType`), and a `.createdSourceType` appends its
     /// row when the list lacks it (the list sorts for display). Leaves any stale flag.
     static func sourceTypeRow() -> Self {
-        row(
-            CatalogSourceType.self,
-            patched: { $0.patchedSourceType },
-            appendsOn: { if case .createdSourceType(_) = $0 { return true } else { return false } }
-        )
+        row(CatalogSourceType.self, patched: { $0.patchedSourceType })
+    }
+
+    /// Writes the mutation's metadata field onto the cached fields list: replaces the row with
+    /// the same id (`.createdMetadataField`, `.updatedMetadataField`), and a `.createdMetadataField`
+    /// appends its row when the list lacks it. Leaves any stale flag.
+    static func metadataFieldRow() -> Self {
+        row(CatalogMetadataField.self, patched: { $0.patchedMetadataField })
     }
 
     /// The row patch of a cached list: replaces the row with the same id, and appends the
-    /// mutation's row when the list lacks it only if `appendsOn` says the mutation creates it;
-    /// otherwise a row the list lacks adds nothing.
+    /// mutation's row when the list lacks it only if the mutation creates it
+    /// (`CatalogMutation.createsRow`); otherwise a row the list lacks adds nothing.
     static func row<Row: Identifiable & Equatable & Sendable>(
         _: Row.Type,
-        patched: @escaping @Sendable (CatalogMutation) -> Row?,
-        appendsOn: @escaping @Sendable (CatalogMutation) -> Bool
+        patched: @escaping @Sendable (CatalogMutation) -> Row?
     ) -> Self where Row.ID == String {
         Self(follows: nil) { session, key, _, _, mutation in
             guard let mutation else { return .unchanged }
             guard let row = patched(mutation) else { return .unchanged }
-            let appends = appendsOn(mutation)
+            let appends = mutation.createsRow
             return session.patchCached(key, as: [Row].self) { rows in
                 rows.upsert(row, appends: appends)
             }

@@ -22,11 +22,14 @@ enum CatalogMutation: Sendable, Equatable {
     /// takes in place of its row (`CatalogQueryPatch.sourceTypeRow()`). Patch-only.
     case updatedSourceType(CatalogSourceType)
 
-    /// A field was relabelled or deleted. Each Source page restates the
-    /// field's derived rows, which `source_vocabulary` cannot tell from a field
-    /// create, so these two name the Source pages.
-    case updatedMetadataField(id: String)
-    case deletedMetadataField(id: String)
+    /// Add field: the row the engine returned, which the Metadata fields list takes as a new row
+    /// (`CatalogQueryPatch.metadataFieldRow()`). Patch-only.
+    case createdMetadataField(CatalogMetadataField)
+
+    /// A field was relabelled: the row the engine returned, which the cached fields list takes in
+    /// place of its row. Each Source page restates the field's derived rows, which
+    /// `source_vocabulary` cannot tell from a field create, so this also names the Source pages.
+    case updatedMetadataField(CatalogMetadataField)
 
     /// Add or remove a suggested field on a type's page. The join is not audited and
     /// reports no effects, so the mutation carries the reply: the type's
@@ -110,6 +113,8 @@ enum CatalogDeletedEntity: String, Sendable, CaseIterable {
     case handle = "canonical_entity"
     /// An Evidence graph.
     case evidenceGraph = "evidence_graph"
+    /// A metadata field.
+    case metadataField = "metadata_field"
     /// A Source.
     case source = "source"
     /// A Source type.
@@ -216,7 +221,6 @@ struct CatalogWriteEffects: Sendable, Equatable {
 enum CatalogMutationKind: Hashable, Sendable {
     case changedSourceType
     case updatedMetadataField
-    case deletedMetadataField
     case wroteTypeSuggestions
     case changedCitationFormats
 
@@ -224,7 +228,7 @@ enum CatalogMutationKind: Hashable, Sendable {
     /// suggestions, a field's label, a format's annotations. Every cache that
     /// holds a board follows this one set.
     static let boardVocabulary: Set<CatalogMutationKind> = [
-        .changedSourceType, .updatedMetadataField, .deletedMetadataField,
+        .changedSourceType, .updatedMetadataField,
         .wroteTypeSuggestions, .changedCitationFormats,
     ]
 }
@@ -233,14 +237,13 @@ extension CatalogMutation {
     /// Kind tag for registry `invalidateOn` lookup. Nil for patch-only mutations.
     var invalidationKind: CatalogMutationKind? {
         switch self {
-        case .updatedSource, .wroteSourcePage, .createdSourceType, .updatedSourceType, .createdSource:
+        case .updatedSource, .wroteSourcePage, .createdSourceType, .updatedSourceType, .createdSource,
+             .createdMetadataField:
             return nil
         case .changedSourceType:
             return .changedSourceType
         case .updatedMetadataField:
             return .updatedMetadataField
-        case .deletedMetadataField:
-            return .deletedMetadataField
         case .wroteTypeSuggestions:
             return .wroteTypeSuggestions
         case .changedCitationFormats:
@@ -265,6 +268,26 @@ extension CatalogMutation {
             return type
         default:
             return nil
+        }
+    }
+
+    /// The metadata field row to patch into the cached fields list, if any.
+    var patchedMetadataField: CatalogMetadataField? {
+        switch self {
+        case .createdMetadataField(let field), .updatedMetadataField(let field):
+            return field
+        default:
+            return nil
+        }
+    }
+
+    /// Whether the mutation creates the row it carries, so a list that lacks the row appends it.
+    var createsRow: Bool {
+        switch self {
+        case .createdSource, .createdSourceType, .createdMetadataField:
+            return true
+        default:
+            return false
         }
     }
 }
