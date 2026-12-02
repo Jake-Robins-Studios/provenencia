@@ -5,7 +5,7 @@ enum CatalogSearchHitPresentation {
     /// A kind this build doesn't know (nil) reads as a Source.
     static func kindLabel(for kind: CatalogSearchKind?) -> LocalizedStringResource {
         if let primary = kind?.primaryKind { return primary.descriptor.copy.searchHit }
-        switch kind {
+        return switch kind {
         case .source, nil: L10n.Workspace.omnibarKindSource
         case .sourceType: L10n.Workspace.omnibarKindType
         case .metadataField: L10n.Workspace.omnibarKindMetadataField
