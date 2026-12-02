@@ -289,10 +289,7 @@ struct MetadataModelTests {
 
         before = reads()
         let id = model.fields.first { $0.label == "Album" }?.id ?? ""
-        store.nextWriteEffects = CatalogWriteEffects(
-            lists: [.sourceVocabulary],
-            deleted: [CatalogWriteEffectsDeleted(entity: .metadataField, ids: [id])]
-        )
+        store.nextWriteEffects = fieldDeleteEffects(id)
         await model.askDelete()
         #expect(await model.confirmPendingImpact())
         #expect(!model.fields.map(\.label).contains("Album"))
@@ -450,10 +447,7 @@ struct MetadataModelTests {
 
         #expect(model.pendingImpact?.report.allowed == true)
         #expect(model.pendingImpact?.target.kind == "metadata_field")
-        store.nextWriteEffects = CatalogWriteEffects(
-            lists: [.sourceVocabulary],
-            deleted: [CatalogWriteEffectsDeleted(entity: .metadataField, ids: ["2"])]
-        )
+        store.nextWriteEffects = fieldDeleteEffects("2")
         #expect(await model.confirmPendingImpact())
         #expect(model.fields.isEmpty)
         #expect(model.mode == .empty)
@@ -468,10 +462,7 @@ struct MetadataModelTests {
         await model.askDelete()
 
         #expect(model.pendingImpact?.report.allowed == true)
-        store.nextWriteEffects = CatalogWriteEffects(
-            lists: [.sourceVocabulary],
-            deleted: [CatalogWriteEffectsDeleted(entity: .metadataField, ids: ["1"])]
-        )
+        store.nextWriteEffects = fieldDeleteEffects("1")
         #expect(await model.confirmPendingImpact())
         #expect(model.fields.isEmpty)
         #expect(store.fieldsByProject[projectDir]?.isEmpty == true)
@@ -552,10 +543,7 @@ struct MetadataModelTests {
         model.select("2")
         await model.askDelete()
         #expect(model.pendingImpact?.report.allowed == true)
-        store.nextWriteEffects = CatalogWriteEffects(
-            lists: [.sourceVocabulary],
-            deleted: [CatalogWriteEffectsDeleted(entity: .metadataField, ids: ["2"])]
-        )
+        store.nextWriteEffects = fieldDeleteEffects("2")
         let deleted = await model.confirmPendingImpact()
 
         #expect(deleted)
@@ -651,10 +639,7 @@ struct MetadataModelTests {
 
         await model.askDelete()
         let createdId = model.fields.first?.id ?? ""
-        store.nextWriteEffects = CatalogWriteEffects(
-            lists: [.sourceVocabulary],
-            deleted: [CatalogWriteEffectsDeleted(entity: .metadataField, ids: [createdId])]
-        )
+        store.nextWriteEffects = fieldDeleteEffects(createdId)
         #expect(await model.confirmPendingImpact())
         navigation.fallbackToSectionRoot()
         #expect(navigation.currentLocation == .sectionRoot(.metadata))
@@ -748,4 +733,11 @@ struct MetadataModelTests {
         #expect(!entry.saveFailed())
         #expect(model.form.description == "Changed")
     }
+}
+
+private func fieldDeleteEffects(_ id: String) -> CatalogWriteEffects {
+    CatalogWriteEffects(
+        lists: [.sourceVocabulary],
+        deleted: [CatalogWriteEffectsDeleted(entity: .metadataField, ids: [id])]
+    )
 }
