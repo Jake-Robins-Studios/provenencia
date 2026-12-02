@@ -427,7 +427,7 @@ final class SourceTypePageModel {
 
 extension SourceTypePageModel {
     /// The page's entry on the window's list of unsaved work: the Details and formats draft, while
-    /// it differs from the saved type; a Save in flight is let through.
+    /// it differs from the saved type; a Save in flight holds a leave until it settles.
     var unsavedEntry: PVUnsavedAsked {
         PVUnsavedAsked(
             state: { [weak self] in
@@ -436,7 +436,8 @@ extension SourceTypePageModel {
             },
             label: { L10n.string(L10n.SourceTypes.unsavedChanges) },
             discard: { [weak self] in self?.revertEdit() },
-            show: {}
+            show: {},
+            saveFailed: { [weak self] in self?.saveError != nil }
         )
     }
 }

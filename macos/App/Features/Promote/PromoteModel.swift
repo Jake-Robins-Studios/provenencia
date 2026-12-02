@@ -41,6 +41,14 @@ struct PromoteEntry: Equatable, Sendable {
         .evidenceGraph(sourceId: sourceID, graphId: graphID, title: sourceTitle)
     }
 
+    /// The Promote place this entry opened, as the history records it.
+    var location: WorkspaceLocation {
+        .promote(
+            sourceId: sourceID, graphId: graphID, subjectId: subjectID, kind: kind,
+            ref: subjectRef, title: subjectName, sourceTitle: sourceTitle, mapAll: mapAll
+        )
+    }
+
     private static func trimmed(_ text: String?) -> String? {
         guard let text = text?.trimmingCharacters(in: .whitespacesAndNewlines), !text.isEmpty else { return nil }
         return text
@@ -120,7 +128,7 @@ final class PromoteModel {
     }
 
     var isSaving: Bool { flow.saving }
-    var canFinish: Bool { !flow.saving && !isProposing && loadError == nil && flow.targetsChosen }
+    var canFinish: Bool { flow.loaded && !flow.saving && !isProposing && loadError == nil && flow.targetsChosen }
 
     init(
         entry: PromoteEntry,
@@ -335,7 +343,11 @@ final class PromoteModel {
                 L10n.Promote.unsavedDecisions(count: self?.flow.decidedRows.count ?? 0)
             },
             discard: { [weak self] in self?.flow.manual = false },
-            show: {}
+            show: {},
+            saveFailed: { [weak self] in
+                guard let self else { return false }
+                return saveError != nil || flow.staleNote != nil
+            }
         )
     }
 
@@ -389,7 +401,7 @@ final class PromoteModel {
             )
             flow.saving = false
             flow.manual = false
-            navigation?.go(to: entry.graphLocation)
+            navigation?.goAfterSave(from: entry.location, to: entry.graphLocation)
         } catch {
             flow.saving = false
             if (error as? CoreInvokeError)?.engineCode == .promoteStale {

@@ -209,6 +209,8 @@ struct PromoteFlow: Equatable, Sendable {
     private(set) var outcomes: [String: CatalogPromoteGraphAlignmentConnection] = [:]
     var revision: Int64 = 0
     var saving = false
+    /// Whether a proposal has loaded the rows: before it, no row has a target to send.
+    private(set) var loaded = false
     var staleNote: String?
     var manual = false
 
@@ -335,6 +337,7 @@ struct PromoteFlow: Equatable, Sendable {
         bridges: [BridgeFact]
     ) {
         self.entryID = entryID
+        loaded = true
         self.bridges = bridges
         outcomes = Self.outcomes(of: proposal)
         revision = proposal.revision

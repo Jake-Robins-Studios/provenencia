@@ -17,6 +17,31 @@ struct PVInlineDraftTests {
         .text { saved.text }
     }
 
+    /// T-9 (AC-1.6, D-9).
+    @Test func aKeptSaveReportsFailed() async {
+        let saved = Saved()
+        let draft = textDraft(saved)
+        let entry = draft.unsavedEntry(label: { "x" })
+        draft.begin()
+        draft.current = "b"
+        #expect(!entry.saveFailed())
+
+        await draft.save { _ in .kept(error: nil) }
+        #expect(entry.saveFailed())
+        #expect(draft.error == nil)
+        draft.current = "bc"
+        #expect(!entry.saveFailed())
+
+        await draft.save { _ in .kept(error: "bad") }
+        #expect(entry.saveFailed())
+        #expect(draft.error == "bad")
+        draft.error = nil
+        #expect(!entry.saveFailed())
+
+        await draft.save { _ in .saved }
+        #expect(!entry.saveFailed())
+    }
+
     @Test func closedShowsSavedAndIsClean() {
         let saved = Saved()
         let draft = textDraft(saved)

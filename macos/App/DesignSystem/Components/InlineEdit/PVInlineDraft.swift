@@ -12,14 +12,25 @@ import SwiftUI
 @MainActor
 @Observable
 final class PVInlineDraft<Value: Equatable> {
+    /// How a save ended when it kept the draft open: the message it showed, if any.
+    struct SaveFailure: Equatable {
+        let message: String?
+    }
+
     /// The text being typed; nil while closed.
     private(set) var value: Value?
     /// What Begin opened on. Written only by `begin` and `close`, so typing never touches it: a row
     /// draft finds its row by it.
     private(set) var opened: Value?
     private(set) var isSaving = false
+    /// How the last save ended when it kept the draft open: set by every `.kept`, an empty note
+    /// included; cleared by typing, Begin, close and the next save.
+    private(set) var saveFailure: SaveFailure?
     /// What the last save said went wrong; cleared by typing, Begin and close.
-    var error: String?
+    var error: String? {
+        get { saveFailure?.message }
+        set { saveFailure = newValue.map(SaveFailure.init) }
+    }
     /// Bumped by `show()`; the editor's view scrolls into view and takes focus when it changes.
     private(set) var showRequest = 0
 
@@ -111,13 +122,14 @@ final class PVInlineDraft<Value: Equatable> {
     func save(_ write: @MainActor (Value) async -> Outcome) async {
         guard !isSaving, isOpen, let value else { return }
         isSaving = true
+        saveFailure = nil
         defer { isSaving = false }
         switch await write(value) {
         case .saved:
             if let typed = self.value, differs(typed, value) { return }
             close()
         case .kept(let error):
-            self.error = error
+            saveFailure = SaveFailure(message: error)
         }
     }
 
@@ -131,7 +143,8 @@ final class PVInlineDraft<Value: Equatable> {
             },
             label: label,
             discard: { [weak self] in self?.close() },
-            show: { [weak self] in self?.show() }
+            show: { [weak self] in self?.show() },
+            saveFailed: { [weak self] in self?.saveFailure != nil }
         )
     }
 }

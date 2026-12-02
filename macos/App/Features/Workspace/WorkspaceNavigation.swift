@@ -189,6 +189,18 @@ final class WorkspaceNavigation {
         performGo(to: location)
     }
 
+    /// A save's own navigation (Promote's Done going to the graph): it goes only while the
+    /// researcher is still on the page the save was made from and no leave is held. A leave that
+    /// was asked during the save, or a move elsewhere, decides where the app goes instead.
+    func goAfterSave(
+        from page: WorkspaceLocation,
+        to location: WorkspaceLocation,
+        onKeepEditing: (@MainActor () -> Void)? = nil
+    ) {
+        guard !leaveCheck.isHolding, currentLocation == page else { return }
+        go(to: location, onKeepEditing: onKeepEditing)
+    }
+
     /// Committed navigation from a row of a record page's section. Writes the row onto the
     /// entry being left so Back can return to it; a visit to the place already open writes
     /// nothing, and a nil anchor (a row id that cannot be kept) navigates all the same.

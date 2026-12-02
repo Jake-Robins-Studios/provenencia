@@ -1,4 +1,5 @@
 import Foundation
+import Observation
 @testable import Provenencia
 
 /// Whether a sheet is up over the window, set by the test.
@@ -9,11 +10,13 @@ final class SheetShown {
 
 /// An asked entry whose state and calls the test sets and counts.
 @MainActor
+@Observable
 final class Draft {
     var state: PVUnsavedState?
-    let label: String
-    var discards = 0
-    var shows = 0
+    var failed = false
+    @ObservationIgnored let label: String
+    @ObservationIgnored var discards = 0
+    @ObservationIgnored var shows = 0
 
     init(_ label: String = "a draft", state: PVUnsavedState? = .dirty) {
         self.label = label
@@ -25,7 +28,8 @@ final class Draft {
             state: { self.state },
             label: { self.label },
             discard: { self.discards += 1 },
-            show: { self.shows += 1 }
+            show: { self.shows += 1 },
+            saveFailed: { self.failed }
         ))
     }
 }
@@ -35,8 +39,12 @@ extension WorkspaceLeaveCheck {
     /// in for raising the window, so no test brings a window forward.
     static func testing(
         sheet: SheetShown = SheetShown(),
-        bringForward: @escaping @MainActor () -> Void = {}
+        bringForward: @escaping @MainActor () -> Void = {},
+        sleep: @escaping @MainActor (Duration) async -> Void = { try? await Task.sleep(for: $0) }
     ) -> WorkspaceLeaveCheck {
-        WorkspaceLeaveCheck(windowShowsSheet: { sheet.shown }, bringWindowForward: bringForward)
+        WorkspaceLeaveCheck(
+            windowShowsSheet: { sheet.shown }, bringWindowForward: bringForward,
+            sleep: sleep
+        )
     }
 }

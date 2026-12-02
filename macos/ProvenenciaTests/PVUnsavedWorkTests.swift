@@ -41,7 +41,7 @@ private struct UnsavedListPages: View {
     let work: PVUnsavedWork
 
     private func entry(_ label: String) -> PVUnsavedEntry.Kind {
-        .asked(PVUnsavedAsked(state: { .dirty }, label: { label }, discard: {}, show: {}))
+        .asked(PVUnsavedAsked(state: { .dirty }, label: { label }, discard: {}, show: {}, saveFailed: { false }))
     }
 
     var body: some View {
@@ -59,7 +59,7 @@ private struct UnsavedListPages: View {
 @MainActor
 struct PVUnsavedWorkTests {
     private func asked() -> PVUnsavedEntry.Kind {
-        .asked(PVUnsavedAsked(state: { .dirty }, label: { "x" }, discard: {}, show: {}))
+        .asked(PVUnsavedAsked(state: { .dirty }, label: { "x" }, discard: {}, show: {}, saveFailed: { false }))
     }
 
     /// T-2 (D-3).
@@ -94,7 +94,7 @@ struct PVUnsavedWorkTests {
         #expect(shown.secondGone)
         // The first page's entry stays: it is the one that does not hold.
         let reply = PVUnsavedReply(proceed: {}, keepEditing: {})
-        guard case .asksItself(let ask)? = work.entries.first?.kind else {
+        guard case .asksItself(let ask, _, _)? = work.entries.first?.kind else {
             Issue.record("The first page's entry asks itself.")
             return
         }

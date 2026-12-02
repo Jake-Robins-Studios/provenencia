@@ -912,43 +912,116 @@ struct PromoteModelTests {
         #expect(entry.state() == nil)
     }
 
-    /// T-8 (AC-1.7): a move is not held while Done runs; the page's decisions are about to be saved.
-    @Test func unsavedEntryIsSavingWhileDoneRuns() async {
-        let subjects = [subject("a", ref: "CPR-A", label: "Ada")]
-        let store = store(subjects: subjects)
+    /// A model on an attached navigation at its Promote place, its entry on the window's list and
+    /// one decision made, so Done has something to save.
+    private func promotePage(
+        store: FakeStore, uuid: String
+    ) async throws -> (model: PromoteModel, navigation: WorkspaceNavigation) {
         store.promoteProposals = [CatalogPromoteGraphAlignmentProposal(revision: 1, rows: [row("a", handleID: "e1")])]
         let model = model(store: store, subjectID: "a")
         await model.load()
-        let check = WorkspaceLeaveCheck()
-        check.work.add(.asked(model.unsavedEntry))
+        let (navigation, _) = try TempFolders.attachedNavigation(uuid: uuid)
+        model.navigation = navigation
+        navigation.go(to: model.entry.location)
+        navigation.leaveCheck.work.add(.asked(model.unsavedEntry))
         model.setTarget(subjectID: "a", token: "handle:other")
         #expect(model.unsavedEntry.state() == .dirty)
         #expect(await waitUntil { model.canFinish })
+        return (model, navigation)
+    }
+
+    /// T-7 (AC-1.1, D-7): a leave asked during Done waits, then goes where it was asked.
+    @Test func aLeaveDuringDoneWaitsAndGoesWhereAsked() async throws {
+        let store = store(subjects: [subject("a", ref: "CPR-A", label: "Ada")])
+        let (model, navigation) = try await promotePage(store: store, uuid: "00000000-0000-7000-8000-0000000000c1")
 
         store.applyPromoteGraphAlignmentHold.isOn = true
         model.done()
         await store.applyPromoteGraphAlignmentHold.untilSuspended(1)
-        #expect(model.isSaving)
         #expect(model.unsavedEntry.state() == .saving)
-        #expect(!check.hold(.back, step: {}, onKeepEditing: nil))
-        #expect(check.ask == nil)
+        navigation.go(to: .sectionRoot(.metadata))
+        #expect(navigation.leaveCheck.isHolding)
+        #expect(navigation.leaveCheck.ask == nil)
+        #expect(navigation.currentLocation == model.entry.location)
 
         store.applyPromoteGraphAlignmentHold.release()
-        #expect(await waitUntil { !model.isSaving })
-        #expect(model.unsavedEntry.state() == nil)
+        #expect(await waitUntil { navigation.currentLocation == .sectionRoot(.metadata) })
+        #expect(navigation.currentLocation != model.entry.graphLocation)
+        #expect(!navigation.leaveCheck.isHolding)
+        #expect(model.session.toasts.entries.count == 1)
+    }
+
+    /// T-8 (AC-1.2, AC-1.3, D-6): a failed or stale Done cancels the leave.
+    @Test func aFailedDoneCancelsTheLeave() async throws {
+        struct Boom: Error {}
+        let store = store(subjects: [subject("a", ref: "CPR-A", label: "Ada")])
+        let (model, navigation) = try await promotePage(store: store, uuid: "00000000-0000-7000-8000-0000000000c2")
+
+        store.applyPromoteGraphAlignmentError = Boom()
+        store.applyPromoteGraphAlignmentHold.isOn = true
+        model.done()
+        await store.applyPromoteGraphAlignmentHold.untilSuspended(1)
+        navigation.go(to: .sectionRoot(.metadata))
+        #expect(navigation.leaveCheck.isHolding)
+        store.applyPromoteGraphAlignmentHold.release()
+        #expect(await waitUntil { !navigation.leaveCheck.isHolding })
+        #expect(model.saveError != nil)
+        #expect(navigation.currentLocation == model.entry.location)
+
+        // A stale refusal: the graph gained a Subject since the proposal.
+        store.sourcesByProject[projectDir] = [
+            CatalogSource(id: sourceID, ref: "SRC-1", sourceTypeID: "", title: "Census", description: ""),
+        ]
+        store.applyPromoteGraphAlignmentError = nil
+        store.applyPromoteGraphAlignmentHold.isOn = false
+        _ = try? await store.createSubject(
+            projectDir: projectDir, userID: "user-1", graphID: graphID,
+            subjectTypeID: "type-person", label: "Later", description: "", placement: nil
+        )
+        #expect(await waitUntil { model.canFinish })
+        store.applyPromoteGraphAlignmentHold.isOn = true
+        model.done()
+        await store.applyPromoteGraphAlignmentHold.untilSuspended(1)
+        navigation.go(to: .sectionRoot(.metadata))
+        #expect(navigation.leaveCheck.isHolding)
+        store.applyPromoteGraphAlignmentHold.release()
+        #expect(await waitUntil { model.flow.staleNote != nil && !navigation.leaveCheck.isHolding })
+        #expect(navigation.currentLocation == model.entry.location)
+    }
+
+    /// T-10 (AC-1.8, D-7): with no leave held, Done goes to the graph.
+    @Test func doneGoesToTheGraph() async throws {
+        let store = store(subjects: [subject("a", ref: "CPR-A", label: "Ada")])
+        let (model, navigation) = try await promotePage(store: store, uuid: "00000000-0000-7000-8000-0000000000c3")
+        model.done()
+        #expect(await waitUntil { navigation.currentLocation == model.entry.graphLocation })
+    }
+
+    /// T-11 (AC-2.1, AC-2.2, D-8).
+    @Test func doneIsOffUntilTheFirstLoad() async {
+        struct Boom: Error {}
+        let store = store(subjects: [subject("a", ref: "CPR-A", label: "Ada")])
+        store.promoteProposals = [CatalogPromoteGraphAlignmentProposal(revision: 1, rows: [row("a", handleID: "e1")])]
+        let model = model(store: store, subjectID: "a")
+        #expect(!model.canFinish)
+        model.done()
+        #expect(store.lastPromoteBatch == nil)
+        #expect(!model.isSaving)
+
+        store.proposePromoteGraphAlignmentError = Boom()
+        await model.load()
+        #expect(!model.canFinish)
+
+        store.proposePromoteGraphAlignmentError = nil
+        await model.load()
+        #expect(model.canFinish)
     }
 
     /// T-8 (D-10, AC-1.6).
     @Test func cancelAsksThenGoesToTheGraph() async throws {
         let subjects = [subject("a", ref: "CPR-A", label: "Ada")]
         let store = store(subjects: subjects)
-        store.promoteProposals = [CatalogPromoteGraphAlignmentProposal(revision: 1, rows: [row("a", handleID: "e1")])]
-        let model = model(store: store, subjectID: "a")
-        await model.load()
-        let (navigation, _) = try TempFolders.attachedNavigation(uuid: "00000000-0000-7000-8000-0000000000bb")
-        model.navigation = navigation
-        navigation.leaveCheck.work.add(.asked(model.unsavedEntry))
-        model.setTarget(subjectID: "a", token: "handle:other")
+        let (model, navigation) = try await promotePage(store: store, uuid: "00000000-0000-7000-8000-0000000000bb")
 
         model.leave()
         #expect(navigation.leaveCheck.isHolding)

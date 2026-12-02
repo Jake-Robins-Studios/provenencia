@@ -188,7 +188,11 @@ final class SourcePageModel {
             },
             label: { L10n.string(L10n.Sources.unsavedMetadata) },
             discard: {},
-            show: { [weak self] in self?.metadataShowRequest += 1 }
+            show: { [weak self] in self?.metadataShowRequest += 1 },
+            saveFailed: { [weak self] in
+                guard let self else { return false }
+                return metadata.fieldError != nil || metadata.addRow?.error != nil
+            }
         )
     }
 

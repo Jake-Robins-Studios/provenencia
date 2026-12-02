@@ -1168,6 +1168,32 @@ struct WorkspaceNavigationTests {
         #expect(!navigation.leaveCheck.isHolding)
     }
 
+    /// T-10 (AC-1.8, D-7).
+    @Test func goAfterSaveOnlyFromThePage() throws {
+        let page = WorkspaceLocation.sectionRoot(.metadata)
+        let target = WorkspaceLocation.sectionRoot(.sources)
+        let (navigation, _) = try TempFolders.attachedNavigation(uuid: projectUuid)
+        navigation.go(to: page)
+        navigation.goAfterSave(from: page, to: target)
+        #expect(navigation.currentLocation == target)
+
+        navigation.go(to: .sectionRoot(.sourceTypes))
+        navigation.goAfterSave(from: page, to: target)
+        #expect(navigation.currentLocation == .sectionRoot(.sourceTypes))
+
+        navigation.go(to: page)
+        var ran = 0
+        navigation.leaveCheck.work.add(.asksItself(ask: { _ in true }))
+        navigation.go(to: .sectionRoot(.sourceTypes), onKeepEditing: { ran += 1 })
+        #expect(navigation.leaveCheck.isHolding)
+        navigation.goAfterSave(from: page, to: target)
+        #expect(navigation.currentLocation == page)
+        #expect(navigation.leaveCheck.held == .location(.sectionRoot(.sourceTypes)))
+        navigation.resumeHeldNavigation()
+        #expect(navigation.currentLocation == .sectionRoot(.sourceTypes))
+        #expect(ran == 0)
+    }
+
     @Test func leaveCheckCancelKeepsPlace() throws {
         let (navigation, _) = try TempFolders.attachedNavigation(uuid: projectUuid)
         navigation.go(to: .sectionRoot(.metadata))
@@ -1194,7 +1220,7 @@ struct WorkspaceNavigationTests {
         navigation.go(to: WorkspaceLocation(section: .metadata, fieldId: "fld-1", title: "Author"))
         #expect(navigation.currentLocation != .sectionRoot(.metadata))
         navigation.leaveCheck.work.add(.asked(PVUnsavedAsked(
-            state: { .dirty }, label: { "a draft" }, discard: {}, show: {}
+            state: { .dirty }, label: { "a draft" }, discard: {}, show: {}, saveFailed: { false }
         )))
         navigation.fallbackToSectionRoot()
         #expect(navigation.currentLocation == .sectionRoot(.metadata))
