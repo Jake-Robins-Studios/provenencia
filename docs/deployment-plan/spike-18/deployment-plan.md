@@ -227,7 +227,7 @@ These are the calls for this spike. PR plans treat them as binding.
 | S18-05 | Sheets and the Metadata fields page join the list | 1 | Swift: a dirty sheet joins as an entry that asks itself, through `PVSheetClose`; the Metadata fields page's draft becomes an inline draft | — | S18-01, S18-02 | — | Scoped |
 | S18-06 | A Source page save changes only its rows in the cache | 2 | Swift: one declared patch for notes, credibility, Artifacts and board rows on `.sourceWorkspace`; the page reads the handle; `.mutatedSourceWorkspace` and `setWorkspace` go; `add-workspace-place` rewritten | — | S18-02, S18-07 | [plan](prs/S18-06-source-page-cache-patches.md) | Landed #1089 |
 | S18-07 | A patch does not hide a failed reload | 2 | Swift: `QueryHandle` clears an error only on a whole value; a failed reload behind a value marks the key stale | — | — | quick-pr | Landed #1077 |
-| S18-08 | A failed Source page read shows its error and Try again | 2 | Swift: the page leaves only when the Source is gone; any other failure shows the retry callout of brief S18-D3 | S18-D3 | S18-06, S18-34, S18-D3 | — | Scoped |
+| S18-08 | A failed Source page read shows its error and Try again | 2 | Swift: the page leaves only when the Source is gone; any other failure, first read or reload behind the page, shows the retry callout of brief S18-D3; the Conclusion pages' read fold becomes shared | [S18-D3](design/S18-D3-source-page-read-failure.md) | S18-06, S18-34, S18-D3 | [plan](prs/S18-08-source-page-read-failure.md) | Planned |
 | S18-09 | The Metadata fields list uses the declared row patch | 2 | Swift: `.metadataFieldsList` gains the row and deleted-row slots; `patchFieldsList` goes | — | — | — | Scoped |
 | S18-10 | Card positions are their own cached value | 3 | Go and Swift: positions leave `EvidenceGraphRows` for their own cached value, so a move rebuilds no card text; a deleted graph's cached values leave with it, and hidden graph keys count toward the cap | — | — | — | Scoped |
 | S18-11 | Property usage counts are their own key | 3 | Go and Swift: the Properties page's "used by" counts get their own read and key; `.propertiesWorkspace` stops following `property_usage` | — | — | — | Scoped |
@@ -267,7 +267,7 @@ These are the calls for this spike. PR plans treat them as binding.
 | --- | --- | --- | --- |
 | S18-D1 | Onboarding choose-file: the state after the saved project failed to open (the folder named, the reason, the way forward), in place of the toast | **S18-13** | Reuses the kit callout |
 | S18-D2 | The kit's text controls when invalid: a mark that is not colour, on `PVInput`, `PVTextArea`, `PVSelect` and `PVComboBox` | **S18-36** | Kit only. S18-34 and S18-35 change what is spoken and nothing drawn, and are not gated |
-| S18-D3 | Source page: the state when its read failed for a reason other than "not found" (where the error and Try again sit, at Regular and Wide) | **S18-08** | Reuses `PVRetryCallout`. The Source page has no section host to place it, as the Conclusion pages have |
+| [S18-D3](design/S18-D3-source-page-read-failure.md) | Source page: the state when its read failed for a reason other than "not found", first read or reload behind the page (where the error and Try again sit, at Regular and Wide) | **S18-08** | Reuses `PVRetryCallout`. The Source page has no section host to place it, as the Conclusion pages have |
 | S18-D4 | Sign out: its confirm, over the workspace and over onboarding's footer; the Close project command | **S18-14** | The kit confirm with new copy, and a menu item |
 
 Not gated: the leave confirm (S18-01, S18-03) is today's `workspaceLeaveConfirm` with a longer sentence, which is copy only. S18-04's Done, off until the first load, is not gated: Promote already draws Done disabled (user, 2026-12-02).
@@ -447,9 +447,9 @@ Design: [`unsaved-work.md`](unsaved-work.md#4-a-pages-own-save-changes-its-rows-
 
 #### S18-08 — A failed Source page read shows its error and Try again
 
-**Ships.** The page leaves for the Sources list only when `goneNotice(read:)` or `model.gone` is set. Any other failed read shows `PVRetryCallout`, placed as brief S18-D3 draws it, whose Try again re-reads the page key. `FakeStore.getSourceWorkspace` answers an id it does not hold with `sources.not_found`, as the engine does, in place of a blank Source; the session test that relied on the blank one seeds a Source.
+**Ships.** The page leaves for the Sources list only when its read or a reload answers `sources.not_found`, or `model.gone` is set. Any other failed first read shows `PVRetryCallout`, placed as brief S18-D3 draws it, whose Try again re-reads the page key; a reload that fails behind the shown page shows the same notice in the header above the rows (user, 2026-12-02). The fold the Conclusion pages use (`ConclusionDetailPresentation`) becomes the shared `ReadPresentation` that both read. `FakeStore.getSourceWorkspace` answers an id it does not hold with `sources.not_found`, as the engine does, in place of a blank Source; the session test that relied on the blank one seeds a Source.
 **Not this PR.** Missing-Source errors raised outside the page context ([idea](../../ideas/source-page-followups.md)).
-**Check.** Bar 5's first sentence, by a model test that a failed read with `internal.unknown` does not leave.
+**Check.** Bar 5's first sentence, by a model test that a failed read with `internal.unknown` does not leave, and one that a failed reload keeps the rows with the error beside them.
 **Context.** Audit M9; rule "A page leaves only when its entity is gone"; `macos/App/Features/Sources/SourcePageView.swift`, `SourcePageModel.swift`.
 
 #### S18-09 — The Metadata fields list uses the declared row patch
