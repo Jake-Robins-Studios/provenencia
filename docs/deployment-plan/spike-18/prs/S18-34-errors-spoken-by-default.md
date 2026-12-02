@@ -12,7 +12,7 @@
 **Skills to load:** [`add-ui-component`](../../../../.agents/skills/add-ui-component/SKILL.md), [`add-swift-test`](../../../../.agents/skills/add-swift-test/SKILL.md)
 **Rules that bind:** `.cursor/rules/swift-tests.mdc`, `.cursor/rules/design-system-layers.mdc`
 **Context:** [audit M24](../app-audit.md#m24--errors-are-silent-to-voiceover-unless-each-site-opts-in); working rules: "(Batch 10) The kit speaks; call sites do not opt in", spike-wide "The Citation composer is frozen"; the map's scope entry for S18-34 (the Add Source sheet's date line, moved from `docs/ideas/source-page-followups.md`)
-**Landed:** Version bump was 0.63.7 to 0.63.8, since `main` had moved to 0.63.7 after planning. Otherwise as planned.
+**Landed:** Version bump was 0.63.7 to 0.63.8, since `main` had moved to 0.63.7 after planning. Review changes: the Add Source and Copy Source sheets show a Source field's own error on its edit and the other field's only after Save (the user's call in review, reversing `7c3e18fa0`'s "both errors once either is edited"); the measuring copy of a popup list speaks nothing (`pvAnnounceSuppressed`). Otherwise as planned.
 **Planned:** 2026-12-01 against `main` @ `05b8aff`
 **Review:** [`S18-34-errors-spoken-by-default.review.md`](S18-34-errors-spoken-by-default.review.md) — Fits with changes, Ready; 2 rounds
 

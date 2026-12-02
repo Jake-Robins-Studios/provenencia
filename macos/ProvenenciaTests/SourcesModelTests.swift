@@ -1246,3 +1246,43 @@ extension SourcesSort {
     static let dateNewest = SourcesSort(column: .published, order: .reverse)
     static let updated = SourcesSort(column: .updated, order: .reverse)
 }
+
+@Suite
+@MainActor
+struct SourceFieldErrorsTests {
+    private let titleRequired = "Title required"
+    private let typeRequired = "Type required"
+
+    private func validation(title: String?, type: String?) -> SourcesModel.SourceDraftValidation {
+        SourcesModel.SourceDraftValidation(titleError: title, typeError: type)
+    }
+
+    @Test func editingTitleLeavesTypeErrorHidden() {
+        let shown = SourceFields.errorsAfterTitleEdit(
+            shown: .init(), validation: validation(title: nil, type: typeRequired)
+        )
+        #expect(shown == .init(title: nil, type: nil))
+    }
+
+    @Test func editingTypeLeavesTitleErrorHidden() {
+        let shown = SourceFields.errorsAfterTypeEdit(
+            shown: .init(), validation: validation(title: titleRequired, type: nil)
+        )
+        #expect(shown == .init(title: nil, type: nil))
+    }
+
+    @Test func fillingTypeAfterSaveClearsOnlyTypeError() {
+        let shown = SourceFields.errorsAfterTypeEdit(
+            shown: .init(title: titleRequired, type: typeRequired),
+            validation: validation(title: titleRequired, type: nil)
+        )
+        #expect(shown == .init(title: titleRequired, type: nil))
+    }
+
+    @Test func emptyingTitleAfterTypingShowsItsError() {
+        let shown = SourceFields.errorsAfterTitleEdit(
+            shown: .init(), validation: validation(title: titleRequired, type: typeRequired)
+        )
+        #expect(shown == .init(title: titleRequired, type: nil))
+    }
+}

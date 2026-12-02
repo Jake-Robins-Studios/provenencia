@@ -3,8 +3,10 @@ import SwiftUI
 /// The Source fields of the Add Source and Copy Source sheets, in order: Title, Type with Private beside
 /// it (its help behind an info icon), Description, Published date with its two marks above the form and
 /// Clear date under it once there is a date. The sheet owns the draft, the two field errors and the save; this view draws them and
-/// owns the one display rule for the errors: nothing shows on open; after the first edit by the
-/// researcher to Title or Type, both follow `draft.validation`. The app's own changes to the draft (a sole
+/// owns the one display rule for the errors: nothing shows on open; an edit by the researcher to
+/// a field makes that field's error follow `draft.validation` (shown when it is empty, cleared when
+/// filled), and never shows the other field's error, which only Save shows (the sheet sets both).
+/// Once shown, an error clears when its field is filled. The app's own changes to the draft (a sole
 /// type filled in, the Copy prefill) change no error. Identifiers are `<prefix>.title`, `.type`,
 /// `.date`, `.date.unknown`, `.date.supplied`, `.date.clear`, `.description`, `.private` and `.privateHelp`. The sheet disables it while it
 /// saves (`PVFormDialog` does).
@@ -81,7 +83,11 @@ struct SourceFields: View {
                     set: { new in
                         guard new != draft.title else { return }
                         draft.title = new
-                        showErrors()
+                        let shown = Self.errorsAfterTitleEdit(
+                            shown: Errors(title: titleError, type: typeError), validation: draft.validation
+                        )
+                        titleError = shown.title
+                        typeError = shown.type
                     }
                 ),
                 isInvalid: titleError != nil,
@@ -105,7 +111,11 @@ struct SourceFields: View {
                         set: { new in
                             guard new != draft.sourceTypeID else { return }
                             draft.sourceTypeID = new
-                            showErrors()
+                            let shown = Self.errorsAfterTypeEdit(
+                                shown: Errors(title: titleError, type: typeError), validation: draft.validation
+                            )
+                            titleError = shown.title
+                            typeError = shown.type
                         }
                     ),
                     options: options,
@@ -140,9 +150,22 @@ struct SourceFields: View {
         }
     }
 
-    private func showErrors() {
-        titleError = draft.validation.titleError
-        typeError = draft.validation.typeError
+    /// The two field errors on screen.
+    struct Errors: Equatable {
+        var title: String?
+        var type: String?
+    }
+
+    /// The errors after the researcher edits Title: Title's follows the validation; Type's is cleared
+    /// once it is filled and otherwise left as it was (never first shown here).
+    static func errorsAfterTitleEdit(shown: Errors, validation: SourcesModel.SourceDraftValidation) -> Errors {
+        Errors(title: validation.titleError, type: validation.typeError == nil ? nil : shown.type)
+    }
+
+    /// The errors after the researcher edits Type: Type's follows the validation; Title's is cleared
+    /// once it is filled and otherwise left as it was (never first shown here).
+    static func errorsAfterTypeEdit(shown: Errors, validation: SourcesModel.SourceDraftValidation) -> Errors {
+        Errors(title: validation.titleError == nil ? nil : shown.title, type: validation.typeError)
     }
 }
 
