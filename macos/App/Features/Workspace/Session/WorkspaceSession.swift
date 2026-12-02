@@ -168,7 +168,8 @@ final class WorkspaceSession {
 
     /// The one patch primitive: replaces the cached value now. An in-flight
     /// load is cancelled and restarted, so an older response cannot overwrite
-    /// the patch. `clearStale` says whether the patch makes the key current.
+    /// the patch; a patch that changes nothing restarts it too, leaving the value
+    /// and the stale flag as they were. `clearStale` says whether the patch makes the key current.
     @discardableResult
     private func replaceValue<Value>(
         _ key: CatalogQueryKey,
@@ -177,18 +178,19 @@ final class WorkspaceSession {
     ) -> Bool {
         let handle = typedHandle(for: key, as: Value.self)
         let hadInFlight = inFlight[key] != nil
-        guard install(handle) else { return false }
+        let changed = install(handle)
+        guard changed || hadInFlight else { return false }
         bumpGeneration(key)
         inFlight[key]?.task.cancel()
         inFlight[key] = nil
-        if clearStale {
+        if changed, clearStale {
             handle.clearStale()
         }
         if hadInFlight {
-            handle.markStale()
+            if changed { handle.markStale() }
             revalidate(key)
         }
-        return true
+        return changed
     }
 
     /// Edits the cached value in place. `change` returns whether it changed
