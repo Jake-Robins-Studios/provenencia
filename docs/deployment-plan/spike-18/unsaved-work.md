@@ -84,7 +84,7 @@ Each Source page write already returns the row it wrote (`addSourceNote` returns
 | Write | Today | After |
 | --- | --- | --- |
 | Title, type, description, date, Private, cover | `.updatedSource` → `.updatedSourceShell()` patch | The same |
-| A metadata board row | `.wroteMetadataBoard` → `.metadataBoard()` patch | The same |
+| A metadata board row | `.wroteMetadataBoard` → `.metadataBoard()` patch | The page write's patch |
 | A note added, edited or deleted | Hand patch of the page's copy, then `.mutatedSourceWorkspace` reloads the page | A declared note patch; no reload |
 | The credibility assessment | The same | A declared credibility patch; no reload |
 | An Artifact added, edited or deleted | Hand patch, then `setWorkspace` writes the copy back into the cache | A declared Artifact patch; the effects' `source_holdings` read still reloads what it names |
