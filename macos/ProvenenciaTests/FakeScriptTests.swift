@@ -32,6 +32,7 @@ struct FakeScriptTests {
         _ = try await store.projectInfo(projectDir: "/b")
         #expect(store.script.calls(CoreMethod.getProjectInfo).map { $0.arguments(as: String.self) } == ["/a", "/b"])
         #expect(store.script.allCalls.map(\.method) == [CoreMethod.getProjectInfo, CoreMethod.getProjectInfo])
+        #expect(store.script.allCalls.map { $0.arguments(as: String.self) } == ["/a", "/b"])
         store.script.resetCalls()
         _ = try await store.projectInfo(projectDir: "/c")
         #expect(store.script.allCalls.map { $0.arguments(as: String.self) } == ["/c"])
