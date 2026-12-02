@@ -199,11 +199,11 @@ final class SourceMoveModel {
 
     // MARK: The move
 
-    /// Moves the bundle, then leaves the page for the target Source's. Both Sources' pages follow
-    /// the write's `source_holdings`, so nothing else is named. False leaves the dialog open on
-    /// `moveError`.
-    func move(leavingPage leave: @escaping (CatalogSource) -> Void) async -> Bool {
-        guard canMove, let target else { return false }
+    /// Moves the bundle and returns the target Source, whose page the caller opens once the
+    /// dialog has gone. Both Sources' pages follow the write's `source_holdings`, so nothing else
+    /// is named. Nil leaves the dialog open on `moveError`.
+    func move() async -> CatalogSource? {
+        guard canMove, let target else { return nil }
         isMoving = true
         defer { isMoving = false }
         moveError = nil
@@ -219,11 +219,11 @@ final class SourceMoveModel {
                 title: L10n.Sources.moveDoneTitle(target: target.title),
                 message: Self.doneBody(artifacts: result.artifactIDs.count, graphs: result.graphIDs.count)
             )
-            session.apply(result.effects, leavingPage: { leave(target) })
-            return true
+            session.apply(result.effects)
+            return target
         } catch {
             moveError = L10n.Errors.message(for: error)
-            return false
+            return nil
         }
     }
 

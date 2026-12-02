@@ -87,6 +87,9 @@ struct PVFormDialogContent<Form: View>: View {
     let onConfirm: () -> Void
     let onCancel: () -> Void
     @ViewBuilder let form: () -> Form
+    /// When set, Confirm runs the save and hands the step it returns to the sheet, which runs it
+    /// once the sheet has gone; `onConfirm` is not used.
+    private let onSave: (@MainActor () async -> (@MainActor () -> Void)?)?
 
     /// The body scrolls between the fixed title and footer, growing with its content up to
     /// ``PVFormDialogBodyCap``: the parent window's height less a margin and the title and footer.
@@ -104,6 +107,7 @@ struct PVFormDialogContent<Form: View>: View {
     /// The scrolling body's own height on screen.
     @State private var shownBodyHeight: CGFloat = 0
     @Environment(\.pvSheetReturnTaken) private var returnTaken
+    @Environment(\.pvSheetClose) private var sheetClose
 
     init(
         copy: PVFormDialogCopy,
@@ -127,6 +131,45 @@ struct PVFormDialogContent<Form: View>: View {
         self.onConfirm = onConfirm
         self.onCancel = onCancel
         self.form = form
+        self.onSave = nil
+    }
+
+    /// A form whose Confirm saves: `onSave` returns the step to run once the sheet has gone, or nil
+    /// to keep the sheet open (a refusal the form shows).
+    init(
+        copy: PVFormDialogCopy,
+        width: CGFloat = 480,
+        isRunning: Bool = false,
+        confirmDisabled: Bool = false,
+        accessibilityIdentifierPrefix: String? = nil,
+        scrollsBody: Bool = false,
+        scroll: PVFormDialogScroll? = nil,
+        onSave: @escaping @MainActor () async -> (@MainActor () -> Void)?,
+        onCancel: @escaping () -> Void,
+        @ViewBuilder form: @escaping () -> Form
+    ) {
+        self.scrollsBody = scrollsBody
+        self.scroll = scroll
+        self.copy = copy
+        self.width = width
+        self.isRunning = isRunning
+        self.confirmDisabled = confirmDisabled
+        self.accessibilityIdentifierPrefix = accessibilityIdentifierPrefix
+        self.onConfirm = {}
+        self.onCancel = onCancel
+        self.form = form
+        self.onSave = onSave
+    }
+
+    private func confirm() {
+        guard let onSave else {
+            onConfirm()
+            return
+        }
+        let close = sheetClose
+        Task { @MainActor in
+            if let step = await onSave() { close.afterSave(step) }
+        }
     }
 
     var body: some View {
@@ -149,7 +192,7 @@ struct PVFormDialogContent<Form: View>: View {
                         prefix: accessibilityIdentifierPrefix,
                         suffix: "cancel"
                     ))
-                Button(L10n.string(copy.confirm)) { onConfirm() }
+                Button(L10n.string(copy.confirm)) { confirm() }
                     .buttonStyle(.pv(.primary, size: .lg))
                     .keyboardShortcut(PVSheetDefaultAction.shortcut(returnTaken: returnTaken))
                     .disabled(PVFormDialogControls.isConfirmDisabled(
@@ -303,11 +346,49 @@ extension View {
 
 extension View {
     /// ``pvFormDialog(isPresented:copy:width:isRunning:isDirty:confirmDisabled:accessibilityIdentifierPrefix:onConfirm:form:)``
-    /// for a form backed by a model the host sets: presented while `item` is
-    /// non-nil. Escape, Cancel and a click outside clear `item`, except while
-    /// `isRunning` (the caller's save in flight). `onConfirm` runs the save and
-    /// answers whether it succeeded; on true the dialog clears `item`, on false
-    /// it stays open so the model's errors stay visible.
+    /// whose Confirm saves: `onSave` runs the save and returns the step to run once the sheet has
+    /// gone (a navigation to what the save made), or nil to stay open so the form's errors stay
+    /// visible. The sheet then closes with no "Discard changes?" question, and the step runs
+    /// after it has disappeared, so nothing it starts meets a sheet still on screen.
+    func pvFormDialog<Form: View>(
+        isPresented: Binding<Bool>,
+        copy: PVFormDialogCopy,
+        width: CGFloat = 480,
+        isRunning: Bool = false,
+        isDirty: Bool = false,
+        confirmDisabled: Bool = false,
+        accessibilityIdentifierPrefix: String? = nil,
+        scrollsBody: Bool = false,
+        scroll: PVFormDialogScroll? = nil,
+        onSave: @escaping @MainActor () async -> (@MainActor () -> Void)?,
+        @ViewBuilder form: @escaping () -> Form
+    ) -> some View {
+        pvSheet(
+            isPresented: isPresented,
+            isRunning: isRunning,
+            isDirty: isDirty,
+            accessibilityIdentifierPrefix: accessibilityIdentifierPrefix
+        ) {
+            PVFormDialogContent(
+                copy: copy,
+                width: width,
+                isRunning: isRunning,
+                confirmDisabled: confirmDisabled,
+                accessibilityIdentifierPrefix: accessibilityIdentifierPrefix,
+                scrollsBody: scrollsBody,
+                scroll: scroll,
+                onSave: onSave,
+                onCancel: { isPresented.wrappedValue = false },
+                form: form
+            )
+        }
+    }
+
+    /// ``pvFormDialog(isPresented:copy:width:isRunning:isDirty:confirmDisabled:accessibilityIdentifierPrefix:onSave:form:)``
+    /// for a form backed by a model the host sets: presented while `item` is non-nil. Escape,
+    /// Cancel and a click outside clear `item`, except while `isRunning` (the caller's save in
+    /// flight). A save that returns a step clears `item` itself, then the sheet runs the step once
+    /// it has gone.
     func pvFormDialog<Model, Form: View>(
         item: Binding<Model?>,
         copy: PVFormDialogCopy,
@@ -318,7 +399,7 @@ extension View {
         accessibilityIdentifierPrefix: String? = nil,
         scrollsBody: Bool = false,
         scroll: PVFormDialogScroll? = nil,
-        onConfirm: @escaping @MainActor (Model) async -> Bool,
+        onSave: @escaping @MainActor (Model) async -> (@MainActor () -> Void)?,
         @ViewBuilder form: @escaping (Model) -> Form
     ) -> some View {
         pvFormDialog(
@@ -336,17 +417,52 @@ extension View {
             accessibilityIdentifierPrefix: accessibilityIdentifierPrefix,
             scrollsBody: scrollsBody,
             scroll: scroll,
-            onConfirm: {
-                guard let current = item.wrappedValue else { return }
-                Task { @MainActor in
-                    if await onConfirm(current) { item.wrappedValue = nil }
-                }
+            onSave: {
+                guard let current = item.wrappedValue else { return nil }
+                guard let step = await onSave(current) else { return nil }
+                item.wrappedValue = nil
+                return step
             }
         ) {
             if let current = item.wrappedValue {
                 form(current)
             }
         }
+    }
+
+    /// ``pvFormDialog(item:copy:width:isRunning:isDirty:confirmDisabled:accessibilityIdentifierPrefix:onSave:form:)``
+    /// for a save with nothing to run after the sheet: `onConfirm` runs the save and answers
+    /// whether it succeeded; on true the dialog clears `item`, on false it stays open so the
+    /// model's errors stay visible.
+    func pvFormDialog<Model, Form: View>(
+        item: Binding<Model?>,
+        copy: PVFormDialogCopy,
+        width: CGFloat = 480,
+        isRunning: Bool = false,
+        isDirty: Bool = false,
+        confirmDisabled: Bool = false,
+        accessibilityIdentifierPrefix: String? = nil,
+        scrollsBody: Bool = false,
+        scroll: PVFormDialogScroll? = nil,
+        onConfirm: @escaping @MainActor (Model) async -> Bool,
+        @ViewBuilder form: @escaping (Model) -> Form
+    ) -> some View {
+        pvFormDialog(
+            item: item,
+            copy: copy,
+            width: width,
+            isRunning: isRunning,
+            isDirty: isDirty,
+            confirmDisabled: confirmDisabled,
+            accessibilityIdentifierPrefix: accessibilityIdentifierPrefix,
+            scrollsBody: scrollsBody,
+            scroll: scroll,
+            onSave: { (model: Model) async -> (@MainActor () -> Void)? in
+                guard await onConfirm(model) else { return nil }
+                return {}
+            },
+            form: form
+        )
     }
 }
 

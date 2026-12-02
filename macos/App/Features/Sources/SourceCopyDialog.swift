@@ -29,10 +29,12 @@ private struct SourceCopyDialogModifier: ViewModifier {
             accessibilityIdentifierPrefix: "sources.copy",
             scrollsBody: true,
             scroll: model?.scroll,
-            onConfirm: { current in
-                guard let copy = await current.copy() else { return false }
-                navigation.go(to: SourcesListNavigation.pageLocation(for: copy))
-                return true
+            onSave: { current in
+                let page = navigation.currentLocation
+                guard let copy = await current.copy() else { return nil }
+                return {
+                    navigation.goAfterSave(from: page, to: SourcesListNavigation.pageLocation(for: copy))
+                }
             },
             form: { SourceCopyForm(model: $0) }
         )
