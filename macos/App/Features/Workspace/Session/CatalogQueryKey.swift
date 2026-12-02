@@ -116,12 +116,7 @@ struct CatalogQueryKey: Hashable, Sendable {
     }
     /// What a placed graph reads: its rows, its cells, the Subject types and the connect rules.
     static func placedEvidenceGraphKeys(project: ProjectKey, graphId: String) -> [CatalogQueryKey] {
-        [
-            .evidenceGraph(project: project, graphId: graphId),
-            .evidenceGraphPositions(project: project, graphId: graphId),
-            .propertiesWorkspace(project: project),
-            .connectRules(project: project),
-        ]
+        EvidenceGraphSnapshotKeys(project: project, graphId: graphId).all
     }
     static func citationCounts(project: ProjectKey, graphId: String) -> CatalogQueryKey {
         .init(.citationCounts, project, [graphId])
@@ -173,4 +168,25 @@ struct CatalogQueryKey: Hashable, Sendable {
     static func personRecordLinks(project: ProjectKey, entityId: String) -> CatalogQueryKey {
         .init(.personRecordLinks, project, [entityId])
     }
+}
+
+/// The four reads a placed Evidence graph is built from. The graph's content reads the rows,
+/// the Subject types (`properties`) and the connect rules; the placed snapshot adds the cells.
+struct EvidenceGraphSnapshotKeys {
+    let rows: CatalogQueryKey
+    let positions: CatalogQueryKey
+    let properties: CatalogQueryKey
+    let rules: CatalogQueryKey
+
+    init(project: ProjectKey, graphId: String) {
+        rows = .evidenceGraph(project: project, graphId: graphId)
+        positions = .evidenceGraphPositions(project: project, graphId: graphId)
+        properties = .propertiesWorkspace(project: project)
+        rules = .connectRules(project: project)
+    }
+
+    var all: [CatalogQueryKey] { [rows, positions, properties, rules] }
+
+    /// What the content snapshot depends on: not the cells, so a card move leaves it.
+    var inputs: [DerivedInput] { [rows, properties, rules].map(DerivedInput.key) }
 }

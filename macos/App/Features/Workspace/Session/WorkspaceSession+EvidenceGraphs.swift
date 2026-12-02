@@ -163,24 +163,8 @@ extension WorkspaceSession {
         return Set(artifactIDs.filter { !linked.contains($0) })
     }
 
-    /// The three reads one graph's snapshot is built from: its rows, the
-    /// Subject types and the connect rules.
-    private struct EvidenceGraphSnapshotKeys {
-        let rows: CatalogQueryKey
-        let positions: CatalogQueryKey
-        let properties: CatalogQueryKey
-        let rules: CatalogQueryKey
-
-        var inputs: [DerivedInput] { [rows, properties, rules].map(DerivedInput.key) }
-    }
-
     private func evidenceGraphSnapshotKeys(graphID: String) -> EvidenceGraphSnapshotKeys {
-        EvidenceGraphSnapshotKeys(
-            rows: .evidenceGraph(project: projectKey, graphId: graphID),
-            positions: .evidenceGraphPositions(project: projectKey, graphId: graphID),
-            properties: .propertiesWorkspace(project: projectKey),
-            rules: .connectRules(project: projectKey)
-        )
+        EvidenceGraphSnapshotKeys(project: projectKey, graphId: graphID)
     }
 
     /// One graph's content as a snapshot, built once per change of its rows, the

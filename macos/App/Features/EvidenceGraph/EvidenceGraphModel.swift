@@ -174,7 +174,7 @@ final class EvidenceGraphModel {
     }
 
     private var positionsKey: CatalogQueryKey {
-        CatalogQueryKey.evidenceGraphPositions(project: session.projectKey, graphId: graphID)
+        EvidenceGraphSnapshotKeys(project: session.projectKey, graphId: graphID).positions
     }
 
     private var fieldsKey: CatalogQueryKey {
