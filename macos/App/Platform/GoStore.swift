@@ -1383,7 +1383,8 @@ struct GoStore: GenealogyStore {
                 claimID: m.claimID,
                 entity: Self.mapCanonicalEntity(m.entity),
                 kind: m.kind,
-                summary: Self.mapConclusionSummary(m.summary)
+                summary: Self.mapConclusionSummary(m.summary),
+                location: m.hasLocation ? Self.mapWorkspaceLocationFromProto(m.location) : nil
             )
         }
     }

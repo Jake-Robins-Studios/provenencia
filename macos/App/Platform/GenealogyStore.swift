@@ -364,6 +364,8 @@ struct CatalogSubjectMembership: Sendable, Equatable {
     var kind: String
     /// The handle's summary, which titles it; nil for a kind with no summary.
     var summary: CatalogConclusionSummary? = nil
+    /// The handle's page, from the engine; nil for a kind with no page.
+    var location: WorkspaceLocation? = nil
 }
 
 /// A row's target as the Promote page holds it, for a proposal or a Done: on `handleID` (target

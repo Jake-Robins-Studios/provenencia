@@ -5437,12 +5437,23 @@ public nonisolated struct Provenencia_Engine_V1_SubjectMembership: Sendable {
   /// Clears the value of `summary`. Subsequent reads from it will return its default value.
   public mutating func clearSummary() {self._summary = nil}
 
+  /// location is the handle's page; absent for a kind with no page.
+  public var location: Provenencia_Engine_V1_WorkspaceLocation {
+    get {_location ?? Provenencia_Engine_V1_WorkspaceLocation()}
+    set {_location = newValue}
+  }
+  /// Returns true if `location` has been explicitly set.
+  public var hasLocation: Bool {self._location != nil}
+  /// Clears the value of `location`. Subsequent reads from it will return its default value.
+  public mutating func clearLocation() {self._location = nil}
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
 
   fileprivate var _entity: Provenencia_Engine_V1_CanonicalEntity? = nil
   fileprivate var _summary: Provenencia_Engine_V1_ConclusionSummary? = nil
+  fileprivate var _location: Provenencia_Engine_V1_WorkspaceLocation? = nil
 }
 
 /// EventTitleSubject is one subject-role person; no name reads "unnamed person".
@@ -18259,7 +18270,7 @@ nonisolated extension Provenencia_Engine_V1_SetPreferredLikenessResponse: SwiftP
 
 nonisolated extension Provenencia_Engine_V1_SubjectMembership: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".SubjectMembership"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}subject_id\0\u{1}entity\0\u{1}kind\0\u{3}claim_id\0\u{2}\u{2}summary\0\u{b}name\0\u{c}\u{5}\u{1}")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}subject_id\0\u{1}entity\0\u{1}kind\0\u{3}claim_id\0\u{2}\u{2}summary\0\u{1}location\0\u{b}name\0\u{c}\u{5}\u{1}")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -18272,6 +18283,7 @@ nonisolated extension Provenencia_Engine_V1_SubjectMembership: SwiftProtobuf.Mes
       case 3: try { try decoder.decodeSingularStringField(value: &self.kind) }()
       case 4: try { try decoder.decodeSingularStringField(value: &self.claimID) }()
       case 6: try { try decoder.decodeSingularMessageField(value: &self._summary) }()
+      case 7: try { try decoder.decodeSingularMessageField(value: &self._location) }()
       default: break
       }
     }
@@ -18297,6 +18309,9 @@ nonisolated extension Provenencia_Engine_V1_SubjectMembership: SwiftProtobuf.Mes
     try { if let v = self._summary {
       try visitor.visitSingularMessageField(value: v, fieldNumber: 6)
     } }()
+    try { if let v = self._location {
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 7)
+    } }()
     try unknownFields.traverse(visitor: &visitor)
   }
 
@@ -18306,6 +18321,7 @@ nonisolated extension Provenencia_Engine_V1_SubjectMembership: SwiftProtobuf.Mes
     if lhs.kind != rhs.kind {return false}
     if lhs.claimID != rhs.claimID {return false}
     if lhs._summary != rhs._summary {return false}
+    if lhs._location != rhs._location {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

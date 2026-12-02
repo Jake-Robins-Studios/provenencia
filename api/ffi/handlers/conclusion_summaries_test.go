@@ -34,6 +34,7 @@ import (
 	"github.com/Jake-Robins-Studios/provenencia/core/valuecompare"
 	"github.com/Jake-Robins-Studios/provenencia/core/vocabkey"
 	"github.com/Jake-Robins-Studios/provenencia/core/vocabkey/vocabkeytest"
+	"github.com/Jake-Robins-Studios/provenencia/core/workspacelocation"
 	"github.com/Jake-Robins-Studios/provenencia/core/writes"
 	"github.com/google/uuid"
 	"google.golang.org/protobuf/proto"
@@ -506,6 +507,7 @@ func TestListSubjectMembershipsCarrySummaries(t *testing.T) {
 		if len(got) != 1 || got[0].Entity.GetRef() != ref {
 			t.Fatalf("%+v", got)
 		}
+		wantLocation(t, got[0], workspacelocation.Persons)
 		person := got[0].GetSummary().GetPerson()
 		if person.GetName().GetForm() != "James Kenneth Robins" || person.GetTitleSource() != engine.ConclusionTitleSource_CONCLUSION_TITLE_SOURCE_NAME {
 			t.Fatalf("summary %+v", got[0].GetSummary())
@@ -525,6 +527,7 @@ func TestListSubjectMembershipsCarrySummaries(t *testing.T) {
 			got[0].GetSummary().GetEvent().GetTitleSource() != engine.ConclusionTitleSource_CONCLUSION_TITLE_SOURCE_NAME {
 			t.Fatalf("%+v", got)
 		}
+		wantLocation(t, got[0], workspacelocation.Events)
 	})
 	t.Run("place", func(t *testing.T) {
 		dir, _ := citedPlace(t)
@@ -533,7 +536,18 @@ func TestListSubjectMembershipsCarrySummaries(t *testing.T) {
 			got[0].GetSummary().GetPlace().GetTitleSource() != engine.ConclusionTitleSource_CONCLUSION_TITLE_SOURCE_NAME {
 			t.Fatalf("%+v", got)
 		}
+		wantLocation(t, got[0], workspacelocation.Places)
 	})
+}
+
+// wantLocation checks a membership carries its handle's page: the section and
+// the entity's id and ref.
+func wantLocation(t *testing.T, m *engine.SubjectMembership, section string) {
+	t.Helper()
+	loc := m.GetLocation()
+	if loc.GetSection() != section || loc.GetEntityId() != m.GetEntity().GetId() || loc.GetRef() != m.GetEntity().GetRef() {
+		t.Fatalf("location %+v, want section %q for entity %+v", loc, section, m.GetEntity())
+	}
 }
 
 // titleSourceOf reads title_source off the kind's message of a ConclusionSummary
