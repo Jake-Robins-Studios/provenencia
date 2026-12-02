@@ -122,6 +122,7 @@ final class SourceNotesSection {
             guard let note = items.first(where: { $0.id == value.id }) else { return .saved }
             if trimmed == note.body { return .saved }
             edit.error = nil
+            context.clearPageError()
             do {
                 let (updated, effects) = try await context.store.updateSourceNote(
                     projectDir: context.projectDir,

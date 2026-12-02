@@ -188,6 +188,7 @@ final class SourceIdentitySection {
         {
             return .saved
         }
+        context.clearPageError()
         do {
             let (updated, effects) = try await context.store.updateSource(
                 projectDir: context.projectDir,

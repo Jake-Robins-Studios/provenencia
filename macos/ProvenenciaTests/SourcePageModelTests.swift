@@ -292,6 +292,42 @@ struct SourcePageModelTests {
         #expect(model.notes.composer.current == "Will fail")
     }
 
+    /// A later successful write clears an earlier page banner as it starts: a note edit.
+    @Test func aNoteEditClearsAnEarlierPageBanner() async throws {
+        let store = makeStore()
+        let (model, _) = await makeWarmedModel(store: store)
+        model.notes.composer.current = "First look"
+        await model.notes.add()
+        let noteID = try #require(model.notes.items.first?.id)
+
+        store.addSourceNoteError = CoreInvokeError.coded(
+            status: 1, code: "internal.unknown", kind: .internal, params: []
+        )
+        model.notes.composer.current = "Will fail"
+        await model.notes.add()
+        #expect(model.pageError != nil)
+
+        model.notes.beginEdit(id: noteID)
+        model.notes.editBody = "Second look"
+        await model.notes.saveEdit()
+        #expect(model.notes.items.map(\.body) == ["Second look"])
+        #expect(model.pageError == nil)
+    }
+
+    /// A later successful write clears an earlier page banner as it starts: a title save.
+    @Test func aTitleSaveClearsAnEarlierPageBanner() async {
+        let store = makeStore()
+        let (model, _) = await makeWarmedModel(store: store)
+        store.setSourcePublicError = CoreInvokeError.failed(status: 2)
+        await model.identity.setPrivate(true)
+        #expect(model.pageError != nil)
+
+        model.identity.beginEditTitle()
+        model.identity.titleDraft.current = "A new title"
+        await model.identity.saveTitle()
+        #expect(model.pageError == nil)
+    }
+
     @Test func emptyTitleDraftSetsValidationError() async {
         let model = makeModel(store: makeStore())
         await model.warmFromSession()

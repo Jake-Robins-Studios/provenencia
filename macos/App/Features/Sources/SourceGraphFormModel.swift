@@ -184,6 +184,7 @@ final class SourceGraphFormModel {
         defer { isSaving = false }
         let description = draft.description.trimmingCharacters(in: .whitespacesAndNewlines)
         let metadata = host.draft
+        context.clearPageError()
         do {
             switch mode {
             case .create:
