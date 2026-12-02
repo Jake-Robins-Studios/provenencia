@@ -25,21 +25,10 @@ struct PVListTests {
         #expect(PVListKeyboard.moveIndex(for: .end, option: false, index: 0, count: 16_000) == 15_999)
     }
 
-    /// The color as drawn under `scheme`, as sRGB components.
     @MainActor
-    private func drawn(_ color: Color, in scheme: ColorScheme) -> [CGFloat] {
-        var components: [CGFloat] = []
-        let appearance = NSAppearance(named: scheme == .dark ? .darkAqua : .aqua)!
-        appearance.performAsCurrentDrawingAppearance {
-            let ns = NSColor(color).usingColorSpace(.sRGB)!
-            components = [ns.redComponent, ns.greenComponent, ns.blueComponent, ns.alphaComponent]
-        }
-        return components
-    }
-
-    @MainActor
-    @Test func onSelectionInkIsTheSystemsOnlyWhenProminent() {
-        for scheme in [ColorScheme.light, .dark] {
+    @Test func onSelectionInkIsTheSystemsOnlyWhenProminent() throws {
+        for name in [NSAppearance.Name.aqua, .darkAqua] {
+            let appearance = try #require(NSAppearance(named: name))
             var selected = EnvironmentValues()
             selected.backgroundProminence = .increased
             var resting = EnvironmentValues()
@@ -47,10 +36,13 @@ struct PVListTests {
 
             let style = PVColor.onSelection(PVColor.textMuted)
             #expect(
-                drawn(style.resolve(in: selected), in: scheme)
-                    == drawn(Color(nsColor: .alternateSelectedControlTextColor), in: scheme)
+                try colorKey(style.resolve(in: selected), in: appearance)
+                    == colorKey(Color(nsColor: .alternateSelectedControlTextColor), in: appearance)
             )
-            #expect(drawn(style.resolve(in: resting), in: scheme) == drawn(PVColor.textMuted, in: scheme))
+            #expect(
+                try colorKey(style.resolve(in: resting), in: appearance)
+                    == colorKey(PVColor.textMuted, in: appearance)
+            )
         }
     }
 
