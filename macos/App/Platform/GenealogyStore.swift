@@ -1339,6 +1339,27 @@ struct CatalogConnectRule: Sendable, Equatable {
         ),
     ]
 
+    /// The Property whose Observation carries the bridge's term (a role, a relationship type);
+    /// nil when the rule has none (`disambiguation` is "none" or empty). The one reading of it.
+    var termPropertyKey: String? {
+        let key = disambiguation.trimmingCharacters(in: .whitespacesAndNewlines)
+        return key.isEmpty || key == "none" ? nil : key
+    }
+
+    /// The Property keys the bridge's connect sentence reads: both edges and the term.
+    /// A card shows every other Observation as an extra row.
+    var sentencePropertyKeys: Set<String> {
+        guard !refuse else { return [] }
+        var keys = Set(edges.map(\.propertyKey))
+        if let termPropertyKey { keys.insert(termPropertyKey) }
+        return keys
+    }
+
+    /// The first rule that connects a bridge of this type; nil for a type no rule connects.
+    static func bridge(_ typeKey: String, in rules: [CatalogConnectRule]) -> CatalogConnectRule? {
+        rules.first { $0.bridgeTypeKey == typeKey && !$0.refuse }
+    }
+
     static func match(from fromTypeKey: String, to toTypeKey: String, in rules: [CatalogConnectRule]) -> CatalogConnectRule {
         rules.first(where: { $0.fromTypeKey == fromTypeKey && $0.toTypeKey == toTypeKey })
             ?? CatalogConnectRule(

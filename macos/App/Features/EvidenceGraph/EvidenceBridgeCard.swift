@@ -85,7 +85,7 @@ enum EvidenceBridgeCard {
     }
 
     static func extraObservations(for placed: EvidenceGraphPlacedBridge) -> [CatalogObservation] {
-        EvidenceCitedPropertyMarks.extraObservations(in: placed.observations)
+        EvidenceCitedPropertyMarks.extraObservations(of: placed)
     }
 
     static func bodyTextHeight(

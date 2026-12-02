@@ -197,14 +197,11 @@ final class CitationConnections {
             let typeKey = vocabulary.graphSubjects.first { $0.id == bridgeID }?.typeKey
                 ?? bridge?.kind.rawValue
                 ?? ""
-            let rule = vocabulary.connectRule(bridgeTypeKey: typeKey)
+            let rule = CatalogConnectRule.bridge(typeKey, in: vocabulary.connectRules)
             let sentence = bridge.map { EvidenceBridgeEdgeSummary.sentence(for: $0, in: snapshot) }
                 ?? vocabulary.graphSubjects.first { $0.id == bridgeID }?.label
                 ?? ""
-            var termProperty: CatalogProperty?
-            if let rule, rule.disambiguation != "none", !rule.disambiguation.isEmpty {
-                termProperty = vocabulary.property(key: rule.disambiguation)
-            }
+            let termProperty = rule?.termPropertyKey.flatMap { vocabulary.property(key: $0) }
             var role: CatalogObservation?
             if let termProperty {
                 let roles = leftover
@@ -260,7 +257,7 @@ final class CitationConnections {
     }
 
     func edgeDrafts(for pending: ConnectionRow, vocabulary: CitationComposerVocabulary) -> [CatalogObservationDraft]? {
-        guard let rule = vocabulary.connectRule(bridgeTypeKey: pending.bridgeTypeKey) else { return nil }
+        guard let rule = CatalogConnectRule.bridge(pending.bridgeTypeKey, in: vocabulary.connectRules) else { return nil }
         let fromType = vocabulary.graphSubjects.first { $0.id == pending.fromSubjectID }?.typeKey ?? ""
         let toType = vocabulary.graphSubjects.first { $0.id == pending.toSubjectID }?.typeKey ?? ""
         guard let bindings = ConnectEndpointBinding.bind(

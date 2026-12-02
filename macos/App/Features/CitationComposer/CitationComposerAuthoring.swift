@@ -362,7 +362,7 @@ enum CitationComposerAuthoring {
         }
         for connection in connections where !connection.isPending {
             guard let bridgeID = connection.bridgeID, !bridgeID.isEmpty else { continue }
-            let rule = vocabulary.connectRule(bridgeTypeKey: connection.bridgeTypeKey)
+            let rule = CatalogConnectRule.bridge(connection.bridgeTypeKey, in: vocabulary.connectRules)
             let termProperty = connection.termProperty
             for subjectID in [connection.fromSubjectID, connection.toSubjectID] where !subjectID.isEmpty {
                 guard let viewer = vocabulary.subjectsByID[subjectID] else { continue }
@@ -459,8 +459,8 @@ enum CitationComposerAuthoring {
         for rule: CatalogConnectRule,
         vocabulary: CitationComposerVocabulary
     ) -> CatalogProperty? {
-        guard rule.disambiguation != "none", !rule.disambiguation.isEmpty else { return nil }
-        return vocabulary.property(key: rule.disambiguation)
+        guard let key = rule.termPropertyKey else { return nil }
+        return vocabulary.property(key: key)
     }
 
     private static func readyBridge(

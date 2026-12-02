@@ -236,7 +236,7 @@ struct EvidenceGraphSnapshotTests {
             ]
         )
         let ends = EvidenceGraphSnapshot.citedEndpoints(
-            kind: .location,
+            rule: custom,
             observations: [
                 CatalogObservation(
                     id: "obs-event",
@@ -272,11 +272,62 @@ struct EvidenceGraphSnapshotTests {
                     propertyLabel: "Place",
                     propertyValueType: PropertyValueType.subject.rawValue
                 ),
-            ],
-            rules: [custom]
+            ]
         )
         #expect(ends.a == "s-alice")
         #expect(ends.b == "s-birth")
+    }
+
+    @Test func bridgesReadTheirRule() {
+        let participationType = CatalogSubjectType(
+            id: "type-participation", key: "participation", origin: "provenencia", label: "Participation",
+            description: "", refPrefix: "PTN", candidateRefPrefix: "CPA"
+        )
+        func bridge(id: String, typeID: String) -> CatalogSubject {
+            CatalogSubject(id: id, ref: "REF-\(id)", sourceID: "src-1", subjectTypeID: typeID, label: id, description: "")
+        }
+        func observation(_ key: String, subjectID: String) -> CatalogObservation {
+            CatalogObservation(
+                id: "obs-\(subjectID)-\(key)", ref: "OBS-\(key)", citationID: "cit-1", subjectID: subjectID,
+                propertyID: "prop-\(key)", polarity: ObservationPolarity.positive.rawValue, valueText: "x",
+                valueInteger: nil, valueDateID: "", valueNameID: "", valueSubjectID: "", valueTermID: "",
+                propertyKey: key, propertyLabel: key, propertyValueType: "text"
+            )
+        }
+        let participation = bridge(id: "b-part", typeID: participationType.id)
+        let location = bridge(id: "b-loc", typeID: locationType.id)
+        let observations = [
+            observation("role", subjectID: participation.id),
+            observation("role", subjectID: location.id),
+            observation("event", subjectID: location.id),
+        ]
+        func build(rules: [CatalogConnectRule]) -> EvidenceGraphSnapshot {
+            EvidenceGraphSnapshot.build(
+                graphId: "g-1",
+                subjects: [participation, location],
+                positions: [
+                    CatalogSubjectPosition(subjectID: participation.id, gridX: 0, gridY: 0),
+                    CatalogSubjectPosition(subjectID: location.id, gridX: 1, gridY: 0),
+                ],
+                types: [participationType, locationType],
+                observations: observations,
+                rules: rules
+            )
+        }
+
+        let loaded = build(rules: CatalogConnectRule.productMatrix)
+        let part = loaded.bridges.first { $0.kind == .participation }
+        let loc = loaded.bridges.first { $0.kind == .location }
+        #expect(part?.rule?.termPropertyKey == SeededPropertyKey.role)
+        #expect(part?.rule?.sentencePropertyKeys == ["person", "event", SeededPropertyKey.role])
+        #expect(loc?.rule?.termPropertyKey == nil)
+        // A location has no term: a researcher's `role` Observation is an extra row.
+        #expect(loc.map { EvidenceCitedPropertyMarks.extraObservations(of: $0).map(\.propertyKey) } == ["role"])
+
+        let cold = build(rules: [])
+        #expect(cold.bridges.allSatisfy { $0.rule == nil })
+        #expect(cold.bridges.allSatisfy { EvidenceCitedPropertyMarks.extraObservations(of: $0).isEmpty })
+        #expect(!EvidenceCitedPropertyMarks.graphHasConflict(subjects: [], bridges: cold.bridges))
     }
 
     @Test func legacyConnectKeysDecodeAndAreIgnored() throws {

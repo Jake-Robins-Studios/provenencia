@@ -7,8 +7,8 @@ enum EvidenceBridgeEdgeSummary {
     static func phrase(for placed: EvidenceGraphPlacedBridge) -> String {
         ConnectionSentenceRegistry.phrase(
             kind: placed.kind,
-            term: termDisplay(kind: placed.kind, in: placed.observations),
-            termKey: termKey(kind: placed.kind, in: placed.observations)
+            term: termDisplay(key: placed.rule?.termPropertyKey, in: placed.observations),
+            termKey: termKey(key: placed.rule?.termPropertyKey, in: placed.observations)
         )
     }
 
@@ -17,7 +17,7 @@ enum EvidenceBridgeEdgeSummary {
     static func reasonRole(for placed: EvidenceGraphPlacedBridge) -> String? {
         ConnectionSentenceRegistry.reasonRole(
             kind: placed.kind,
-            term: termDisplay(kind: placed.kind, in: placed.observations)
+            term: termDisplay(key: placed.rule?.termPropertyKey, in: placed.observations)
         )
     }
 
@@ -54,7 +54,7 @@ enum EvidenceBridgeEdgeSummary {
         }
         let endpointA = noun(subjectID: endpointAID, subjects: subjects, orders: orders)
         let endpointB = noun(subjectID: endpointBID, subjects: subjects, orders: orders)
-        let term = termDisplay(kind: bridge.kind, in: bridge.observations)
+        let term = termDisplay(key: bridge.rule?.termPropertyKey, in: bridge.observations)
         if endpointA == nil || endpointB == nil {
             return nonEmpty(wholeNameFallback(for: bridge))
         }
@@ -64,7 +64,7 @@ enum EvidenceBridgeEdgeSummary {
                 endpointA: endpointA,
                 endpointB: endpointB,
                 term: term,
-                termKey: termKey(kind: bridge.kind, in: bridge.observations),
+                termKey: termKey(key: bridge.rule?.termPropertyKey, in: bridge.observations),
                 eventType: productKey(of: eventTypeObservation(
                     endpointAID: endpointAID, endpointBID: endpointBID, subjects: subjects
                 ))
@@ -166,17 +166,17 @@ enum EvidenceBridgeEdgeSummary {
     }
 
     private static func termObservation(
-        kind: EvidenceBridgeKind,
+        key: String?,
         in observations: [CatalogObservation]
     ) -> CatalogObservation? {
-        let key = ConnectionSentenceRegistry.termProperty(for: kind)
+        guard let key else { return nil }
         return observations.first(where: { $0.propertyKey == key })
     }
 
     /// The bridge's term key, only when it is a product term: the sentence
     /// registry matches product keys, never a researcher's.
-    private static func termKey(kind: EvidenceBridgeKind, in observations: [CatalogObservation]) -> String? {
-        productKey(of: termObservation(kind: kind, in: observations))
+    private static func termKey(key: String?, in observations: [CatalogObservation]) -> String? {
+        productKey(of: termObservation(key: key, in: observations))
     }
 
     private static func productKey(of observation: CatalogObservation?) -> String? {
@@ -187,10 +187,10 @@ enum EvidenceBridgeEdgeSummary {
     }
 
     private static func termDisplay(
-        kind: EvidenceBridgeKind,
+        key: String?,
         in observations: [CatalogObservation]
     ) -> String? {
-        guard let observation = termObservation(kind: kind, in: observations) else {
+        guard let observation = termObservation(key: key, in: observations) else {
             return nil
         }
         let text = ObservationValueDisplay.string(for: observation)
