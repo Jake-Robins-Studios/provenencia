@@ -74,8 +74,7 @@ final class MetadataModel {
         draft = PVInlineDraft(saved: { [session] open in
             guard let open else { return nil }
             guard let id = open.fieldID else { return .blank }
-            let handle: QueryHandle<[CatalogMetadataField]>? = session.queryHandle(Self.fieldsListKey(for: session))
-            return (handle?.value ?? []).first { $0.id == id }.map(Draft.init(field:))
+            return Self.fields(in: session).first { $0.id == id }.map(Draft.init(field:))
         })
     }
 
@@ -89,9 +88,11 @@ final class MetadataModel {
         let _: QueryHandle<[CatalogMetadataField]> = session.query(Self.fieldsListKey(for: session))
     }
 
-    var fields: [CatalogMetadataField] {
+    static func fields(in session: WorkspaceSession) -> [CatalogMetadataField] {
         session.queryHandle(Self.fieldsListKey(for: session))?.value ?? []
     }
+
+    var fields: [CatalogMetadataField] { Self.fields(in: session) }
 
     var isLoading: Bool {
         guard let handle: QueryHandle<[CatalogMetadataField]> = session.queryHandle(Self.fieldsListKey(for: session))
@@ -140,7 +141,8 @@ final class MetadataModel {
         set { draft.current = newValue }
     }
 
-    private var savedForm: Draft {
+    /// What the form shows with no draft open; the pane binds the draft over it.
+    var savedForm: Draft {
         switch mode {
         case .empty, .adding: .blank
         case .viewing, .editing: selectedField.map(Draft.init(field:)) ?? .blank
