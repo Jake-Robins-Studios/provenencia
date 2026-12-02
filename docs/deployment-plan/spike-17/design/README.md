@@ -8,7 +8,7 @@ Briefs are written one at a time, just before the PR they gate. Design track and
 
 | Brief | View | Board | Gates |
 | --- | --- | --- | --- |
-| S17-D2 | Evidence graph: organization card, marks for organization and both bridges, connect sentences | — | S17-04 |
+| [S17-D2](S17-D2-organizations-on-the-graph.md) | Evidence graph: organization card, marks for organization and both bridges, connect sentences | — (written 2026-12-02, not agreed) | S17-04 |
 | S17-D3 | Promote page: the organizations section | — | S17-07 |
 | S17-D4 | Organization page (placeholder) | — | S17-08 |
 | S17-D5 | Organizations list and sidebar entry | — | S17-09 |

@@ -2,7 +2,7 @@
 
 Spike 17 adds organizations as a fourth Conclusion kind, households as the one organization type with a rule, and working labels on Conclusion handles. It pulls in the organizations-and-residences and handle-labels ideas, moved here and rewritten with the user on 2026-12-01 as [`organizations.md`](organizations.md) and [`working-labels.md`](working-labels.md). Their leftovers went to [`ideas/organizations-later.md`](../../ideas/organizations-later.md). One note, one PR, unless two edit the same part of one view or the same comparer. Feature PRs are vertical slices with something to see in the app.
 
-**A brief covers one view.** A PR that adds, changes or removes chrome waits on a brief for each view it touches; a removal is gated too. Briefs and PR plans are written just before the PR ([`add-design-brief`](../../../.agents/skills/add-design-brief/SKILL.md), [`plan-pr`](../../../.agents/skills/plan-pr/SKILL.md)). Only a PR whose views look the same before and after is not gated.
+**A brief covers one view.** A PR that adds, changes or removes chrome waits on a brief for each view it touches; a removal is gated too. Briefs and PR plans are written just before the PR ([`add-design-brief`](../../../.agents/skills/add-design-brief/SKILL.md), [`plan-pr`](../../../.agents/skills/plan-pr/SKILL.md)). Only a PR whose views look the same before and after is not gated. One exception: S17-04's Citation composer wording follows participation's pattern with no brief (user, 2026-12-02).
 
 ## Status
 
@@ -39,7 +39,7 @@ The Timeline's organization rows compare at most 20 windows × 300 events per pe
 | Organizations: the type, its name and type Properties | S17-04 | S17-D2 |
 | Membership and organization participation bridges | S17-04 | S17-D2 |
 | Four kind colors, colorblind-safe, in the design system (user, 2026-12-01) | S17-02, S17-03 | S17-D1 |
-| Kinds as data: one engine kind registry, one title rule, Swift kind descriptors (map review K-1, K-2) | S17-01, S17-16, S17-17 | — |
+| Kinds as data: one engine kind registry, one title rule, Swift kind descriptors (map review K-1, K-2) | S17-01, S17-16, S17-17, S17-18 | — |
 | Organizations promote; households merge | S17-07 | S17-D3 |
 | Organization page placeholder | S17-08 | S17-D4 |
 | Organizations list | S17-09 | S17-D5 |
@@ -79,15 +79,15 @@ These are the calls for this spike. PR plans treat them as binding. The design b
 - **Seed changes reach new catalogs only, with a dogfood script.** Install seeds the new types, Properties, bindings and terms; no migration inserts seed rows ([`seeded-vocabulary.md`](../../seeded-vocabulary.md)). Every PR that changes the seed hands the user a one-off script that brings the one dogfood project up to date (standing rule, user, 2026-12-01). Binds S17-04, S17-06.
 - **The organization has two Properties.**
   - `organization_name`: text, multiple, locked.
-  - `organization_type`: term, locked. Seeded `military`, `household`, `company`, `government`, `religious`, `club`, `school`; researchers add their own. Labels are settled in S17-04's plan.
+  - `organization_type`: term, locked. Seeded `military`, `household`, `company`, `government`, `religious`, `club`, `school`; researchers add their own. Labels: Military, Household, Company, Government, Religious, Club or society, School (user, 2026-12-02).
   - There is no period, no `part_of` and no `succeeded_by` (refused for this spike, user, 2026-12-01; [later](../../ideas/organizations-later.md)). Binds S17-04.
 - **Membership is `organization_membership`, person to organization.**
-  - Its role is `membership_role`, a term property of its own. The seed is generic: `member` plus a few broad roles settled at S17-04's plan. No census household roles: a household member is a `member` (user, 2026-12-01).
+  - Its role is `membership_role`, a term property of its own. The seed is `member` alone (user, 2026-12-02); researchers add their own. No census household roles: a household member is a `member` (user, 2026-12-01).
   - It binds `date`, `start_date`, `end_date` and `as_of`, locked.
   - The role is on the association key. A change of role is a new membership, and the same role merges at Promote (user, 2026-12-01).
   - The label is "Membership". The key avoids the bare word, which already means a Subject's place in a Conclusion handle. Binds S17-04.
 - **Organization participation is `organization_participation`, organization to event, with no Properties.** It is a bridge of its own, not person participation with a second endpoint kind. `connectrules` refuses organization ↔ place. Binds S17-04.
-- **Bridges borrow a kind's color.** Membership draws in the organization's color; organization participation draws in the event's, as participation does. Binds S17-03, S17-04.
+- **Bridges borrow a kind's color.** A bridge has no color of its own: its card is neutral, and each spoke takes the ink of the primary card it leaves, as participation's do today. A Membership's spokes are person and organization ink; an Organization participation's are organization and event ink. Binds S17-03, S17-04.
 - **Four kind colors are drawn as a set.** The brief may replace all three current pigments.
   - Each pair must stay apart under the three common color-vision deficiencies. The brief gives the designer the simulation check, and the PR records the pair distances.
   - The floor, for every pair of kinds in light and dark, normal vision and each simulation: ink and line ΔE00 ≥ 12, tint and band ΔE00 ≥ 5, and ink ≥ 4.5:1 on its own tint, chip and band. The board proves it, and the PR rechecks the transcribed values once; no test stays in the codebase, since the values are chosen once (user, 2026-12-02).
@@ -146,7 +146,8 @@ These are the calls for this spike. PR plans treat them as binding. The design b
 | S17-02 | Kind colors keyed by type | 1 | `PVKindColorSet` owns each primary kind's colors, keyed by type key; the engine sends no color; a parity test against the kind list; palettes by `PaletteSort`; no person fallback. No visible change but the Source strip's ink | — | — | [plan](prs/S17-02-app-kind-colors.md) | Landed #1085 |
 | S17-17 | App kind descriptors | 1 | One Swift descriptor per kind for copy, Promote sections and search presentation, replacing the `EvidencePrimaryKind` switches. No visible change | — | S18-01 | [plan](prs/S17-17-app-kind-descriptors.md) | Landed #1094 |
 | S17-03 | Four kind colors | 2 | New person, event, place and organization color sets, colorblind-safe, as design-system tokens | S17-D1 | S17-02, S17-D1 | [plan](prs/S17-03-four-kind-colors.md) | Landed #1098 |
-| S17-04 | Organizations on the Evidence graph | 3 | Seed organization, membership and organization participation; create and connect them on a graph | S17-D2 | S17-01, S17-03, S17-16, S17-17, S17-D2 | — | Scoped |
+| S17-18 | Bridge kind descriptors | 3 | One Swift descriptor per bridge kind for its sentence, edit title and composer wording; refusal copy per refused pair; bridge cards read the engine's connect rules. No visible change | — | — | [plan](prs/S17-18-bridge-kind-descriptors.md) | Planned |
+| S17-04 | Organizations on the Evidence graph | 3 | Seed organization, membership and organization participation; create and connect them on a graph and in the composer | S17-D2 | S17-01, S17-03, S17-16, S17-17, S17-18, S17-D2 | [plan](prs/S17-04-organizations-on-the-graph.md) | Blocked — on S17-18 and board S17-D2 |
 | S17-06 | Drop the census event type; reword occupation | 3 | `census` leaves the event-type seed, its Swift constant and label; fixtures move. `occupation`'s description steers a job to a membership in the employer. One dogfood script | — | — | — | Scoped |
 | S17-07 | Promote organizations | 4 | Organizations promote and match on name and type; households merge across records | S17-D3 | S17-04, S17-D3, S18-22 | — | Scoped |
 | S17-08 | Organization page | 4 | Placeholder Conclusion page: Properties and the provenance sheet; opened from the graph and Promote | S17-D4 | S17-07, S17-D4 | — | Scoped |
@@ -164,7 +165,7 @@ These are the calls for this spike. PR plans treat them as binding. The design b
 | Brief | View | Gates | Notes |
 | --- | --- | --- | --- |
 | S17-D1 | Evidence graph cards and edges, Properties strips, Promote kind tile | **S17-03** | Four kind color sets drawn together; colorblind simulation; light and dark |
-| S17-D2 | Evidence graph: organization card, marks for organization and both bridges, connect sentences | **S17-04** | The card names its type; bridges borrow colors per the rule |
+| S17-D2 | Evidence graph: organization card, marks for organization and both bridges, connect sentences | **S17-04** | The card names its type in its Organization type row; bridges borrow colors per the rule |
 | S17-D3 | Promote page: the organizations section | **S17-07** | The existing row anatomy |
 | S17-D4 | Organization page | **S17-08** | Copies the Place page's placeholder shape |
 | S17-D5 | Organizations list and sidebar entry | **S17-09** | Copies the Places list |
@@ -191,6 +192,7 @@ SLICE 2 — Kind colors
   Check: person, event and place cards read apart, also in a colorblind simulation
 
 SLICE 3 — Organizations on the Evidence graph
+  S17-18  Bridge kind descriptors
   ✎ S17-D2 ──▶ S17-04  Organizations on the Evidence graph
   S17-06  Drop the census event type; reword occupation
   Check: a 1901 census graph holds a household, four memberships and its residence; new catalogs have no census event type
@@ -235,6 +237,7 @@ S17-99 — Spike close / docs
 ```text
 S17-01 ──▶ S17-16 ───────────┐
 S17-17 ─────────────────────┤
+S17-18 ─────────────────────┤
 S17-02 ──▶ S17-03 ──────────┴──▶ S17-04 ──▶ S17-07 ──▶ S17-08 ──▶ S17-09
                                               ├──▶ S17-10
                                               └──▶ S17-11 ──▶ S17-12 ──▶ S17-13
@@ -326,6 +329,17 @@ Input to [`plan-pr`](../../../.agents/skills/plan-pr/SKILL.md).
 
 ### Slice 3 — Organizations on the Evidence graph
 
+#### S17-18 — Bridge kind descriptors
+
+**Ships.** The bridge counterpart of S17-17, before S17-04 adds two bridges (plan review of S17-04, user 2026-12-02). No visible change.
+- One `BridgeKindDescriptor` per `EvidenceBridgeKind`, behind one exhaustive switch, read by every switch on a bridge kind or its type key: `ConnectionSentenceRegistry`'s kind entry (its term Property optional, so location names none), `EvidenceGraphModel.editDialogTitle`, and the composer's `kindChrome`, `endTitles`, `listedLine`, `readingSentence`, `termPlaceholder`, `pieces` and `ConnectionTermCopy.label`. The descriptor names its endpoint type keys in A/B order, pinned to `connectrules` by a parity row, so no arm compares `"person"` or `"event"` literals.
+- Refusal copy is one table keyed by the refused pair, read by the composer's `refusedCopy`.
+- Bridge cards decide their sentence Properties from the engine's connect rules the snapshot already holds; `CatalogConnectRule.productMatrix` becomes a test fixture.
+
+**Not this PR.** Any new bridge (S17-04). New copy.
+**Check.** The graph's bridge cards, edit sheets and the composer's connection rows read as on `main` for all four bridges.
+**Context.** Working rule "Organization is a fourth primary kind, and kinds are data"; S17-17's plan as the precedent; the composer switches S17-04's plan review listed.
+
 #### S17-04 — Organizations on the Evidence graph
 
 **Ships.**
@@ -338,6 +352,7 @@ Input to [`plan-pr`](../../../.agents/skills/plan-pr/SKILL.md).
 - `vocabkey` gains `Organization` in `PrimaryKinds`, with `organization_name` as its title Property (S17-16), and `vocabkeytest.Unbuilt` lists its four layers (S17-01). `PVKindColorSet` gains `case organization` from S17-03's tokens (S17-02). The Swift descriptor (S17-17) gains one organization entry.
 - `connectrules` gains both bridges and refuses organization ↔ place.
 - On a graph, a researcher creates an organization card and connects a person by Membership and an event by Organization participation. The card is named by `organization_name`, else its label.
+- The Citation composer, where a connection's role and dates are entered, gives both bridges S17-18 descriptor entries worded on participation's pattern. No brief for the composer (user, 2026-12-02).
 - The dogfood script ships with the PR.
 
 **Not this PR.** Promote (S17-07). Household-specific behavior (S17-13).
