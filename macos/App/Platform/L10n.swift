@@ -167,6 +167,57 @@ enum L10n {
         )
     }
 
+    /// One bridge kind's copy, every phrase whole (`add-localized-string`). A kind's phrases are one
+    /// static here and one `BridgeKindDescriptor`; the resources are declared once, in
+    /// `EvidenceGraph` and `CitationComposer`.
+    struct BridgeKindCopy: Sendable {
+        /// The edit sheet's title for a bridge card of the kind.
+        let editTitle: LocalizedStringResource
+        /// The Citation composer's name for the kind, above its sentence.
+        let composerKind: LocalizedStringResource
+        /// The composer's hint for the pair the kind joins; nil when the kind names no pair.
+        let composerPairHint: LocalizedStringResource?
+        /// The composer term combo's placeholder.
+        let composerTermPlaceholder: LocalizedStringResource
+
+        static let relationship = BridgeKindCopy(
+            editTitle: EvidenceGraph.editRelationshipTitle,
+            composerKind: CitationComposer.bridgeKindRelationship,
+            composerPairHint: CitationComposer.pairPersonPerson,
+            composerTermPlaceholder: CitationComposer.termPlaceholderRelationship
+        )
+
+        static let participation = BridgeKindCopy(
+            editTitle: EvidenceGraph.editParticipationTitle,
+            composerKind: CitationComposer.bridgeKindParticipation,
+            composerPairHint: CitationComposer.pairPersonEvent,
+            composerTermPlaceholder: CitationComposer.termPlaceholderRole
+        )
+
+        static let location = BridgeKindCopy(
+            editTitle: EvidenceGraph.editLocationTitle,
+            composerKind: CitationComposer.bridgeKindLocation,
+            composerPairHint: CitationComposer.pairEventPlace,
+            composerTermPlaceholder: CitationComposer.termPlaceholderRelationship
+        )
+
+        static let placeRelationship = BridgeKindCopy(
+            editTitle: EvidenceGraph.editPlaceRelationshipTitle,
+            composerKind: CitationComposer.bridgeKindPlace,
+            composerPairHint: CitationComposer.pairPlacePlace,
+            composerTermPlaceholder: CitationComposer.termPlaceholderRelation
+        )
+
+        /// A bridge type with no `EvidenceBridgeKind` (a plugin's). Its edit title is never shown:
+        /// the edit sheet opens only on an `EvidenceBridgeKind`.
+        static let generic = BridgeKindCopy(
+            editTitle: EvidenceGraph.editRelationshipTitle,
+            composerKind: CitationComposer.bridgeKindOther,
+            composerPairHint: nil,
+            composerTermPlaceholder: CitationComposer.termPlaceholderRelationship
+        )
+    }
+
     enum DesignSystem {
         static let requiredMarker = LocalizedStringResource(
             "designSystem.field.requiredMarker",

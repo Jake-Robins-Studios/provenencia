@@ -61,7 +61,7 @@ enum ConnectEndpointBinding {
         toTypeKey: String,
         toLabel: String
     ) -> String {
-        let kind = ConnectionSentenceRegistry.kind(bridgeTypeKey: rule.bridgeTypeKey)
+        let kind = EvidenceBridgeKind(rawValue: rule.bridgeTypeKey)
         let bound = bind(
             rule: rule,
             fromID: fromID,
@@ -71,10 +71,13 @@ enum ConnectEndpointBinding {
             toTypeKey: toTypeKey,
             toLabel: toLabel
         )
+        // A bridge type with no kind reads its ends in pick order; a rule `bind` cannot orient
+        // reads as the kind's phrase.
+        let ends = bound.map { kind == nil ? (fromLabel, toLabel) : ($0[0].label, $0[1].label) }
         return ConnectionSentenceRegistry.sentence(
             kind: kind,
-            endpointA: bound?[0].label,
-            endpointB: bound?[1].label,
+            endpointA: ends?.0,
+            endpointB: ends?.1,
             term: nil
         )
     }

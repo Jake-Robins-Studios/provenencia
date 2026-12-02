@@ -1212,12 +1212,7 @@ final class EvidenceGraphModel {
             return kind.descriptor.copy.graphEditTitle
         }
         if let kind = editingBridgeKind {
-            switch kind {
-            case .relationship: return L10n.EvidenceGraph.editRelationshipTitle
-            case .participation: return L10n.EvidenceGraph.editParticipationTitle
-            case .location: return L10n.EvidenceGraph.editLocationTitle
-            case .placeRelationship: return L10n.EvidenceGraph.editPlaceRelationshipTitle
-            }
+            return kind.descriptor.copy.editTitle
         }
         return EvidencePrimaryKind.person.descriptor.copy.graphEditTitle
     }
