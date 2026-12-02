@@ -1,9 +1,57 @@
 # Review — S17-03 Four kind colors and brief S17-D1
 
-**Verdict:** pending
+**Verdict:** pending — executability round 1 answered; maintainability round 1 running
+**Rounds:** 1 (in progress). **Reviewers:** maintainability (opus), executability (sonnet)
 
 ## To user
+- None yet.
 
 ## Writer's own calls
+- D-3: the floor is a Swift test, not only PR-body numbers (floor values are the user's, 2026-12-02).
+- D-4: organization's five tokens land now and are tested with the other three through an extra `drawnTogether` entry that S17-04 removes.
+- D-5: Machado 2009 simulation and CIEDE2000 on both the board and in the test.
+- Version bump: patch.
 
 ## Round 1
+
+### X-1 · blocker · No board, no values
+**Answer:** Declined as a plan defect — expected: status is `Blocked — on board S17-D1` until the user agrees the board. The Board line now says the implementer runs locally and opens the user's Claude Design link (user, 2026-12-02).
+
+### X-2 · major · The version bump is in no step
+**Answer:** Fixed — STEP-3 bumps every place, `MARKETING_VERSION` entries included.
+
+### X-3 · major · STEP-1's check cannot confirm the values
+**Answer:** Fixed — STEP-1 says its check proves compile and resolve only; STEP-2 says a T-3/T-4 failure is a transcription fix if the token differs from the board, else a Stop.
+
+### X-4 · major · Helper maths left to the implementer
+**Answer:** Fixed — D-5 names every constant, the clamp point and the alpha requirement.
+
+### X-5 · minor · `drawnTogether` and failure naming
+**Answer:** Fixed — Codebase fit gives its type; T-3 gives the message format and the 6 pairs.
+
+### X-6 · minor · Doc edits under-specified
+**Answer:** Fixed — STEP-3 moves the brief with `git mv`, fixes its links, sets the README's Archived row and lints it.
+
+### X-7 · minor · Organization tokens unused until S17-04
+**Answer:** Declined — T-3 and T-4 read them; no dead-code check exists in `scripts/check-pr.sh`.
+
+### X-8 · minor · Accent left alone if a kind takes iron
+**Answer:** Fixed — Out line: the accent and `graphRing` stay; KC-5 is the board's.
+
+### X-9 · minor · Manual check and Wide
+**Answer:** Logged — accepted as is.
+
+### D-F1 · major · Wide frames contradict the frame list
+**Answer:** Fixed — brief adds `kc-6b` and `kc-7b`; KC-W1 names them.
+
+### D-F2 · major · Organization specimen details
+**Answer:** Fixed — organization's chip shows "Aa"; property-row text and Properties and Promote fixtures named.
+
+### D-F3 · major · KC-2 against the shared dark chip
+**Answer:** Fixed — KC-2 lets a dark band differ from the chip, and says to stop and ask the user if a floor cannot be met.
+
+### D-F4 · minor · Unmeasurable requirements
+**Answer:** Fixed — KC-5's uncited clause is "unchanged"; KC-4 allows any mix within a ramp; KC-6 names organization's properties; `kc-5` is a crop of `kc-4a`, and the page frames have sizes.
+
+### D-F5 · nit
+Logged.

@@ -4,7 +4,7 @@
 **Spike / slice:** Spike 17 · Slice 2 — Kind colors
 **Map row:** [`../deployment-plan.md`](../deployment-plan.md#pr-map)
 **Brief:** [S17-D1](../design/S17-D1-four-kind-colors.md), board not agreed yet
-**Board:** a Claude Design link the user gives the implementer; the values are the kind block of the design project's tokens/colors.css, the ΔE00 and contrast tables are on the board (KC-7)
+**Board:** a Claude Design link the user gives the implementer, who runs locally and opens it in Claude Design; the values are the kind block of the design project's tokens/colors.css, the ΔE00 and contrast tables are on the board (KC-7)
 **Depends on:** S17-02 (landed [#1085](https://github.com/Jake-Robins-Studios/provenencia/pull/1085)), S17-D1
 **Blocks:** S17-04
 **Branch:** `s17-03-four-kind-colors`
@@ -69,6 +69,7 @@ Person, event and place cards on an Evidence graph each get a color of their own
 | --- | --- |
 | `case organization` in `PVKindColorSet`, organization cards and bridges | S17-04 |
 | Any layout, copy, mark or component change | not planned |
+| The accent and `graphRing`, even when a kind's ink is iron | not planned: KC-5 is the board's call |
 | New colors for the accent, `graphRing`, bridges, Source, record or value types | not planned |
 | A theme picker or high-contrast variant | not planned |
 
@@ -93,7 +94,7 @@ Person, event and place cards on an Evidence graph each get a color of their own
 | D-2 | A new pigment ramp the board adds (KC-4) goes into `PVPalette` with all five steps; otherwise values are `PVPalette` steps or `PVPalette.hex` literals, as today | Same shape as the existing tokens | — |
 | D-3 | The floor is a Swift test on resolved colors: ΔE00 ink and line ≥ 12, tint and band ≥ 5, contrast ≥ 4.5:1 (user, 2026-12-02) | Tests what paints; holds every later set to the same bar | PR-body numbers only |
 | D-4 | The test's kinds are `PVKindColorSet.allCases` plus organization built from its tokens. S17-04 drops that extra entry with its `case organization` | Proves organization now without wiring the kind; a duplicate entry would measure 0 and fail | A `PVKindColors.organization` static |
-| D-5 | Simulation is Machado 2009 at severity 1.0 on linear sRGB, clamped, then CIELAB D65 and CIEDE2000, as the brief's § 2.1 | One math on the board and in the test | Brettel 1997; CIE76 |
+| D-5 | As the brief's § 2.1: sRGB → linear by the piecewise IEC 61966-2-1 curve; Machado 2009 matrix (severity 1.0; normal is identity); clamp to 0…1; linear sRGB → XYZ by the sRGB D65 matrix; CIELAB with white (0.95047, 1, 1.08883) and ε 216/24389, κ 24389/27; CIEDE2000 with kL = kC = kH = 1. Contrast is WCAG 2 on unsimulated colors. `srgbComponents` requires alpha 1 | One math on the board and in the test | Brettel 1997; CIE76 |
 | D-6 | The color math lives in a test helper, not the app | Only tests use it | A design-system type |
 
 **Rules this plan bends.** None.
@@ -107,7 +108,7 @@ Person, event and place cards on an Evidence graph each get a color of their own
 | `PVColor.subjectOrganizationInk`, `…Tint`, `…Line`, `…Chip`, `…Band` *(new)* | token | `PVColor.subjectPlace*` | Same shape, one per role |
 | `macos/ProvenenciaTests/ColorVision.swift` *(new)*: `enum ColorVision: CaseIterable { normal, protanopia, deuteranopia, tritanopia }`, `func deltaE00(_ a: SIMD3<Double>, _ b: SIMD3<Double>, under: ColorVision) -> Double` on sRGB components, which simulates both and calls `func deltaE00(lab a: SIMD3<Double>, _ b: SIMD3<Double>) -> Double`, `func contrastRatio(_ a: SIMD3<Double>, _ b: SIMD3<Double>) -> Double`, `@MainActor func srgbComponents(_ color: Color, in appearance: NSAppearance) throws -> SIMD3<Double>` | helper | `ColorFixtures.swift` `colorKey` | `colorKey` returns text for equality; this needs numbers. Same resolution |
 | `ColorVisionTests.swift` *(new)* | test | — | Checks the helper against reference values |
-| `KindColorsTests.kindsStayApartForEveryReader`, `kindInkReadsOnItsWashChipAndBand`, private `drawnTogether` *(new)* | test | `eachKindResolvesItsStatics` | New checks on the same suite |
+| `KindColorsTests.kindsStayApartForEveryReader`, `kindInkReadsOnItsWashChipAndBand`, `private static let drawnTogether: [(name: String, colors: PVKindColors)]` *(new)* | test | `eachKindResolvesItsStatics` | New checks on the same suite |
 
 **Builds on.** `PVKindColorSet` and `PVKindColors(typeKey:)` from S17-02; `colorKey`'s resolution.
 **Deletes.** The old person, event and place values and the `// MARK:` comment naming S6-D1's families (replaced). No code becomes dead.
@@ -158,16 +159,16 @@ None — no copy changes.
 **STEP-1 — Transcribe the board's colors**
 Files: `macos/App/DesignSystem/Tokens/PVColor.swift`. Skill: `add-ui-component`.
 Do: D-1, D-2. Replace the 30 person, event and place values; add organization's five after place's; rewrite the `// MARK:` comment and the band comment to name S17-D1 and each kind's family.
-Check: `xcodebuild test -project macos/Provenencia.xcodeproj -scheme Provenencia -destination 'platform=macOS' CODE_SIGNING_ALLOWED=NO -only-testing:ProvenenciaTests/KindColorsTests -only-testing:ProvenenciaTests/PropertiesModelTests` passes.
+Check: `xcodebuild test -project macos/Provenencia.xcodeproj -scheme Provenencia -destination 'platform=macOS' CODE_SIGNING_ALLOWED=NO -only-testing:ProvenenciaTests/KindColorsTests -only-testing:ProvenenciaTests/PropertiesModelTests` passes. This proves the tokens compile and resolve, not their values: the existing tests compare tokens to themselves.
 
 **STEP-2 — Hold the sets to the floor**
 Files: `macos/ProvenenciaTests/ColorVision.swift` *(new)*, `ColorVisionTests.swift` *(new)*, `KindColorsTests.swift`. Skill: `add-swift-test`.
 Do: D-3 to D-6; the tests in §8.
-Check: the STEP-1 command with `-only-testing:ProvenenciaTests/ColorVisionTests` added passes.
+Check: the STEP-1 command with `-only-testing:ProvenenciaTests/ColorVisionTests` added passes. When T-3 or T-4 fails, compare each failing token with the board's hex: a transcription slip is fixed in STEP-1's file; a value that matches the board is a Stop condition.
 
 **STEP-3 — Docs**
 Files: `macos/App/DesignSystem/README.md` (the tokens/colors.css row gains "four kind sets, held to S17-D1's color-vision floor by `KindColorsTests`"), `docs/deployment-plan/spike-17/completed.md`, `deployment-plan.md` (map row), this plan, `design/S17-D1-four-kind-colors.md` → `design/archive/S17-D1-four-kind-colors.md` *(new folder)*, `design/README.md`.
-Do: per the Definition of done.
+Do: per the Definition of done. Bump 0.63.9 → 0.63.10 (or the next patch on `main`) in `VERSION`, `core/version.go` and every `MARKETING_VERSION` in `macos/Provenencia.xcodeproj/project.pbxproj`, in this step's commit. Move the brief with `git mv` into `design/archive/` (new folder), fix its relative links one level deeper, set its **Board** and the README's Archived row, then run `python3 scripts/check-plan-docs.py` on the archived brief.
 Check: `scripts/check-pr.sh` prints `check-pr: PASS`.
 
 Commits: one per behavior. The subject is one full imperative sentence that says what changed for the researcher, ending in a period, like the rest of `git log` ("Restore list scroll after the sort is applied."). No WIP commits.
@@ -178,7 +179,7 @@ Commits: one per behavior. The subject is one full imperative sentence that says
 | --- | --- | --- | --- | --- |
 | T-1 | Swift | `ColorVisionTests.swift` `deltaE00MatchesSharma` *(new)* | Lab (50, 2.6772, −79.7751) vs (50, 0, −82.7485), normal → 2.0425 ± 0.0001; (50, 2.5, 0) vs (73, 25, −18) → 27.1492 ± 0.0001 (Sharma, Wu and Dalal 2005 test data), through `deltaE00(lab:_:)` | D-5 |
 | T-2 | Swift | `ColorVisionTests.swift` `simulationMatchesTheBrief` *(new)* | sRGB `#27495B` vs `#2B6550`: tritanopia → 8.4 ± 0.1; normal → 21.8 ± 0.1. `#95491C` on `#F2CBB2` contrast → 4.3 ± 0.05 | AC-1.4, D-5 |
-| T-3 | Swift | `KindColorsTests.swift` `kindsStayApartForEveryReader` *(new)* | Each pair of `drawnTogether`, aqua and darkAqua, each `ColorVision`: ink and line ≥ 12, tint and band ≥ 5. A failure names pair, role, appearance, vision and value | AC-1.2, AC-2.1, D-3, D-4 |
+| T-3 | Swift | `KindColorsTests.swift` `kindsStayApartForEveryReader` *(new)* | Each pair of `drawnTogether`, aqua and darkAqua, each `ColorVision`: ink and line ≥ 12, tint and band ≥ 5. A failure reads `"<a>-<b> <role> <appearance> <vision>: <value>"`; pairs are the 6 unordered pairs of `drawnTogether` | AC-1.2, AC-2.1, D-3, D-4 |
 | T-4 | Swift | `KindColorsTests.swift` `kindInkReadsOnItsWashChipAndBand` *(new)* | Each `drawnTogether` entry, aqua and darkAqua: `contrastRatio(ink, tint/chip/band)` ≥ 4.5 | AC-1.3, AC-2.1 |
 | T-5 | Swift | `KindColorsTests.swift` `eachKindResolvesItsStatics`, `typeKeysWithoutASetAreNeutral` (kept) | As today; `organization` → `.neutral` | AC-2.2 |
 

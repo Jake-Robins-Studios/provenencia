@@ -125,14 +125,14 @@ Today's values for scale: light person vs place ink is ΔE00 8.4 under tritanopi
 | ID | Requirement |
 | --- | --- |
 | KC-1 | **Four sets.** Person, event, place and organization each have ink, tint, line, chip and band, in light and in dark: 40 values. Any of the three current sets may be replaced whole. |
-| KC-2 | **Apart for every reader.** For each pair of kinds, each appearance, normal vision and each simulation in § 2.1: ink vs ink and line vs line are ΔE00 ≥ 12; tint vs tint and band vs band are ΔE00 ≥ 5. Chip is exempt: it may stay one shared near-white and near-black. |
+| KC-2 | **Apart for every reader.** For each pair of kinds, each appearance, normal vision and each simulation in § 2.1: ink vs ink and line vs line are ΔE00 ≥ 12; tint vs tint and band vs band are ΔE00 ≥ 5. Chip is exempt: it may stay one shared near-white and near-black. A dark band may differ from the dark chip to meet the band floor. If a floor cannot be met with any pigment, stop and ask the user on the board; do not mark the board agreed. |
 | KC-3 | **Ink reads.** Each kind's ink has a contrast ratio ≥ 4.5:1 on its own tint, chip and band, in light and in dark (the card draws 10–12.5pt text in ink on each). |
-| KC-4 | **From the brand.** Each ink is a step of one of the seven pigment ramps or a new step within one; tints, lines and bands are mixes within the ink's family, as today. No kind uses madder (it means alarm and deletion). If no choice from the seven meets KC-2, add one ramp to tokens/colors.css with the same five steps (100, 300, 500, 700, 900) as the others and say why on the board. |
-| KC-5 | **Apart from selection and neutral.** A selected card's accent border and halo read as selection, not as a kind: no kind's line equals the accent. An uncited card's neutral shell reads as not cited beside a cited card of every kind. |
-| KC-6 | **Tokens.** The 40 values are custom properties in the kind block of tokens/colors.css, named as person's, event's and place's are today, organization's beside them. Old person, event and place values are replaced, not kept. |
+| KC-4 | **From the brand.** Each ink is a step of one of the seven pigment ramps or a mix within one ramp (any lightness); tints, lines and bands are mixes within the ink's family, as today. No kind uses madder (it means alarm and deletion). If no choice from the seven meets KC-2, add one ramp to tokens/colors.css with the same five steps (100, 300, 500, 700, 900) as the others and say why on the board. |
+| KC-5 | **Apart from selection and neutral.** A selected card's accent border and halo read as selection, not as a kind: no kind's line equals the accent. An uncited card keeps today's dashed neutral shell, unchanged by this board. |
+| KC-6 | **Tokens.** The 40 values are custom properties in the kind block of tokens/colors.css, named as person's, event's and place's are today, with `organization` in place of the kind word for organization's five. Old person, event and place values are replaced, not kept. |
 | KC-7 | **The proof is on the board.** A table lists ΔE00 for every pair, role, appearance and vision (6 pairs × 4 roles × 2 appearances × 4 visions), and a table lists the 24 contrast ratios of KC-3. Each value below its floor is marked; the agreed board has none. |
 | KC-8 | **Recolor in place.** Every Evidence graph, Properties and Promote frame on the board draws the new sets; nothing else on those frames changes. |
-| KC-W1 | **Wide.** No arrangement changes. Each view keeps its Regular and Wide frames, recolored; a view that has no Wide frame gets one as its existing Wide rule draws it (the graph canvas shows more cards; Properties and Promote keep their measure). |
+| KC-W1 | **Wide.** No arrangement changes. Each view keeps its Regular and Wide frames, recolored; a view that has no Wide frame gets one as its existing Wide rule draws it (the graph canvas shows more cards; Properties and Promote keep their measure and are drawn at Wide in `kc-6b` and `kc-7b`). |
 
 ### 4.1 Wide layout
 
@@ -150,15 +150,17 @@ Today's values for scale: light person vs place ink is ΔE00 8.4 under tritanopi
 
 | Frame | Requirement | Draw |
 | --- | --- | --- |
-| `kc-1` | KC-1, KC-4, KC-6 | **Swatch sheet.** One specimen per kind, person, event, place, organization, side by side: a 220pt cited card body (tint wash, line border, chip with a sample mark, two property rows in ink, footer band with a ref and title in ink) and a 120pt edge stroke fading from ink to neutral. Light row and dark row. Label each value with its hex and family |
+| `kc-1` | KC-1, KC-4, KC-6 | **Swatch sheet.** One specimen per kind, person, event, place, organization, side by side: a 220pt cited card body (tint wash, line border, chip with the kind's mark (organization's chip shows the letters "Aa" in ink: its mark comes with S17-D2), two property rows in ink (Name / John Smith; Date / 1901; Name / Leeds; Name / the Smith household), footer band with a ref and title in ink) and a 120pt edge stroke fading from ink to neutral. Light row and dark row. Label each value with its hex and family |
 | `kc-2` | KC-2, KC-7 | The `kc-1` sheet three more times, under protanopia, deuteranopia and tritanopia, labeled. Beside it, the KC-7 ΔE00 table |
 | `kc-3` | KC-3, KC-7 | The KC-3 contrast table |
 | `kc-4a` | KC-5, KC-8 | Evidence graph, Regular pane 1102 × 900, light: the graph above, the palette's tools along its edge |
 | `kc-4b` | KC-W1 | The same graph, Wide pane 2296 × 1440, light |
 | `kc-4c` | KC-5, KC-8 | `kc-4a` in dark, with Connect armed from John (rubber band in person ink) |
-| `kc-5` | KC-8 | The graph's create form for a new place: kind chip and type label in place ink |
-| `kc-6` | KC-8 | Properties page, Regular, light and dark: person, event and place strips in their inks; Source and bridge strips neutral and muted as today |
-| `kc-7` | KC-8 | Promote page, Regular, light: one row per kind with its kind tile |
+| `kc-5` | KC-8 | A crop of `kc-4a`'s pane: the graph's create form for a new place: kind chip and type label in place ink |
+| `kc-6a` | KC-8 | Properties page, Regular pane 1102 × 900, light and dark, with the seeded subject types: person, event and place strips in their inks; Source and bridge strips neutral and muted as today |
+| `kc-6b` | KC-W1 | Properties page, Wide pane 2296 × 1440, light |
+| `kc-7a` | KC-8 | Promote page, Regular pane 1102 × 900, light and dark: rows for John Smith, Residence, 1901 and 12 Mill Lane, Leeds, each with its kind tile |
+| `kc-7b` | KC-W1 | Promote page, Wide pane 2296 × 1440, light |
 
 ---
 
