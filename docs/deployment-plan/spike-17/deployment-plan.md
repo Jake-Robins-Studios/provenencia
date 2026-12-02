@@ -306,6 +306,7 @@ Input to [`plan-pr`](../../../.agents/skills/plan-pr/SKILL.md).
   - its search hit presentation
 - Every switch on `EvidencePrimaryKind` reads it: `L10n` Promote, open-handle and Unpromote functions; `EvidenceGraphModel`; `CatalogSearchHitPresentation`; `CatalogSearchKind`. The summary mappings (`GoStore`, `ConclusionSummaryDisplay`) stay per kind: summary fields really differ.
 - `PromoteView`'s sections iterate the descriptors in `PaletteSort` order.
+- The membership reply carries the engine's location, so opening a handle from a graph card reads no Swift kind → section table; the card naming key is pinned to `vocabkey.TitleProperty`.
 - `EvidencePrimaryKind` and `EvidenceBridgeKind` no longer hide a type the engine sends: a "bridge kinds" parity row pins the bridge enum as the primary one is pinned.
 - If the descriptor list replaces `EvidencePrimaryKind.allCases`, S17-02's `KindColorsTests.everyPrimaryKindHasASet` anchors on it.
 
