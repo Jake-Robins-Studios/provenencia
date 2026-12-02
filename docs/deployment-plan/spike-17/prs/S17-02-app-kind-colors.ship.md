@@ -1,7 +1,7 @@
 # Ship log — S17-02 App kind colors from the engine
 
 **Plan:** [`S17-02-app-kind-colors.md`](S17-02-app-kind-colors.md) · **Branch:** `s17-02-app-kind-colors` · **PR:** #1085
-**State:** ready
+**State:** stopped — re-plan (user, 2026-12-01): Swift keys kind colors by type key; the engine sends no color information
 
 ## Round 0 — implement
 Head `f0ee048b3`. Gate PASS (orchestrator run). Report: STEP-2 to STEP-5 in one commit (the Swift target does not build between them); no Landed note written; manual check left to the user.
@@ -63,7 +63,10 @@ Round-2 routing: MNT only (MNT-1 was the one Fix-now major). Minors checked by t
 Reviewers: MNT (scope `f0ee048b3...949a833a3`). MNT-1 **Resolved**; no new findings. No Fix plan 2.
 
 ## Result
-Gate PASS at `949a833a3` · CI pending · open: none · follow-ups: UX-1 (notice part), home pending the user · to user: —
+Gate PASS at `949a833a3` · CI green · open: none · follow-ups: UX-1 (notice part), home pending the user · to user: —
+
+## After hand-off — reshape
+The user asked why the engine sends color information at all (2026-12-01). Review of the code showed the bridges' seeded color sets are never drawn (graph edges fade from the primary's ink to neutral; Properties draws bridges muted), and every subject type is compiled, so the card's type key is enough. Decision: Swift owns a table of color sets keyed by type key; no color field on the wire; D-1 and the map's "kinds are data" sub-bullet (color set name from the engine) change. PR back to draft; plan back to `plan-pr` on this branch. The UX-1 follow-up is moot under the new design (no vocabulary wait for colors).
 
 ## Follow-ups
 - UX-1 (notice part): a failed fields read on graph open draws every kind neutral with no notice or Try again; needs a notice or toast with new copy.
