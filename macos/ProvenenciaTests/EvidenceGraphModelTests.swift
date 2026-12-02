@@ -2546,7 +2546,7 @@ struct EvidenceGraphModelTests {
     // MARK: Box select and group move (S10-20)
 
     /// Persons `p1` (2, 3), `p2` (4, 3), `p3` (8, 3) and a participation bridge `b1` between them.
-    private func groupModel() -> (FakeStore, EvidenceGraphModel) {
+    private func groupModel() async -> (FakeStore, EvidenceGraphModel) {
         let store = makeStore()
         func person(_ id: String) -> CatalogSubject {
             CatalogSubject(
@@ -2583,11 +2583,13 @@ struct EvidenceGraphModelTests {
                 ($0.subjectID, CatalogGridCell(gridX: $0.gridX, gridY: $0.gridY))
             })
         )
+        // The loads the place started finish first, so none lands after a move.
+        await model.session.settleWrites()
         return (store, model)
     }
 
-    @Test func shiftClickTogglesCardsInTheSelection() {
-        let (_, model) = groupModel()
+    @Test func shiftClickTogglesCardsInTheSelection() async {
+        let (_, model) = await groupModel()
         model.selectSubject(id: "p1")
         model.toggleSubjectInSelection(id: "p2")
         #expect(model.selectedSubjectIDs == ["p1", "p2"])
@@ -2605,8 +2607,8 @@ struct EvidenceGraphModelTests {
         #expect(model.beginGroupDrag(anchor: "p1") == ["p1", "p2"])
     }
 
-    @Test func rectangleReplacesOrAddsAndDisarmsSelect() {
-        let (_, model) = groupModel()
+    @Test func rectangleReplacesOrAddsAndDisarmsSelect() async {
+        let (_, model) = await groupModel()
         model.toggleSelect()
         model.finishRectangleSelection(["p1", "p2"], additive: false)
         #expect(model.selectedSubjectIDs == ["p1", "p2"])
@@ -2624,8 +2626,8 @@ struct EvidenceGraphModelTests {
         #expect(model.armedSelect == true)
     }
 
-    @Test func rectangleSelectionKeepsBridges() {
-        let (_, model) = groupModel()
+    @Test func rectangleSelectionKeepsBridges() async {
+        let (_, model) = await groupModel()
         model.replacePrimarySelection(["p1", "b1"])
         #expect(model.selectedSubjectIDs == ["p1", "b1"])
         model.selectSubject(id: "b1")
@@ -2638,8 +2640,8 @@ struct EvidenceGraphModelTests {
         #expect(model.selectedSubjectIDs.isEmpty)
     }
 
-    @Test func groupDragKeepsTheSet() {
-        let (_, model) = groupModel()
+    @Test func groupDragKeepsTheSet() async {
+        let (_, model) = await groupModel()
         model.replacePrimarySelection(["p1", "p2"])
         #expect(model.beginGroupDrag(anchor: "p1") == ["p1", "p2"])
         #expect(model.groupDragIDs == ["p1", "p2"])
@@ -2653,8 +2655,8 @@ struct EvidenceGraphModelTests {
         #expect(model.selectedSubjectIDs == ["p3"])
     }
 
-    @Test func arrowMovesEachSelectedSubject() {
-        let (_, model) = groupModel()
+    @Test func arrowMovesEachSelectedSubject() async {
+        let (_, model) = await groupModel()
         model.replacePrimarySelection(["p2", "p1", "b1"])
         model.armedSelect = true
         let effect = model.handleKey(.arrow(dx: 1, dy: 0), hasFocus: false)
@@ -2670,7 +2672,7 @@ struct EvidenceGraphModelTests {
     }
 
     @Test func moveSubjectsPatchesEachCellAndPersistsInOrder() async {
-        let (store, model) = groupModel()
+        let (store, model) = await groupModel()
         model.replacePrimarySelection(["p1", "p2"])
         let effect = model.handleKey(.arrow(dx: 1, dy: 0), hasFocus: false)
         model.moveSubjects(effect.moves)
@@ -2683,7 +2685,7 @@ struct EvidenceGraphModelTests {
     }
 
     @Test func commitGroupDragSnapsEachCard() async {
-        let (store, model) = groupModel()
+        let (store, model) = await groupModel()
         model.replacePrimarySelection(["p1", "p2"])
         _ = model.beginGroupDrag(anchor: "p1")
         let moved = model.commitGroupDrag(anchor: "p1", delta: CGSize(width: 40, height: 0))
@@ -2701,7 +2703,7 @@ struct EvidenceGraphModelTests {
     }
 
     @Test func commitGroupDragMovesASelectedBridge() async {
-        let (store, model) = groupModel()
+        let (store, model) = await groupModel()
         model.replacePrimarySelection(["p1", "b1"])
         _ = model.beginGroupDrag(anchor: "p1")
         let moved = model.commitGroupDrag(anchor: "p1", delta: CGSize(width: 40, height: 0))
@@ -2732,7 +2734,7 @@ struct EvidenceGraphModelTests {
         #expect(model.armedSelect)
 
         // The cards chosen before Escape stay chosen.
-        let (_, grouped) = groupModel()
+        let (_, grouped) = await groupModel()
         grouped.replacePrimarySelection(["p1", "p2"])
         grouped.toggleSelect()
         let effect = grouped.handleKey(.escape, hasFocus: false)
