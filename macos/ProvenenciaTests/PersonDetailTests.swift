@@ -77,7 +77,7 @@ struct PersonDetailTests {
     }
 
     @Test func readNoticeStaleMessageWrapsTheError() {
-        #expect(L10n.Conclusions.readNoticeStaleMessage("Disk full.")
+        #expect(L10n.Workspace.readNoticeStaleMessage("Disk full.")
             == "Disk full. What is shown is from the last time it was read.")
     }
 

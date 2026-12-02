@@ -1038,6 +1038,21 @@ enum L10n {
     }
 
     enum Workspace {
+        static let readNoticeTryAgain = LocalizedStringResource(
+            "workspace.readNotice.tryAgain",
+            defaultValue: "Try again",
+            comment: "Button on a page's or section's read-failure notice that reads again"
+        )
+
+        /// The notice's message when a re-read failed and the old data stays on screen.
+        static func readNoticeStaleMessage(_ error: String) -> String {
+            L10n.format(LocalizedStringResource(
+                "workspace.readNotice.staleMessage",
+                defaultValue: "%@ What is shown is from the last time it was read.",
+                comment: "Message of a page's or section's read-failure notice over data that stays on screen; the argument is the error's text, a full sentence"
+            ), error)
+        }
+
         static let sourcesTitle = LocalizedStringResource(
             "workspace.section.sources.title",
             defaultValue: "Sources",
@@ -10388,21 +10403,6 @@ enum L10n {
             defaultValue: "This page could not be read",
             comment: "Title of the Callout shown when a record page could not be read or re-read"
         )
-
-        static let readNoticeTryAgain = LocalizedStringResource(
-            "conclusions.readNotice.tryAgain",
-            defaultValue: "Try again",
-            comment: "Button on a record page's read-failure notice that reads again"
-        )
-
-        /// The notice's message when a re-read failed and the old data stays on screen.
-        static func readNoticeStaleMessage(_ error: String) -> String {
-            L10n.format(LocalizedStringResource(
-                "conclusions.readNotice.staleMessage",
-                defaultValue: "%@ What is shown is from the last time it was read.",
-                comment: "Message of a record page's read-failure notice over data that stays on screen; the argument is the error's text, a full sentence"
-            ), error)
-        }
 
         /// The line a record page leaves with when its record was deleted or merged.
         /// The kind of the page supplies it; a kind without its own line says the generic one.

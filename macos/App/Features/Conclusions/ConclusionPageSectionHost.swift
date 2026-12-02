@@ -125,7 +125,7 @@ struct ConclusionPageSectionHost<Value, Extra: Equatable, Content: Equatable, Bo
         _ message: String, id: String, handle: QueryHandle<Value>
     ) -> some View {
         placed(
-            PVRetryCallout(
+            PVRetryCallout.readNotice(
                 title: errorTitle,
                 message: message,
                 handle: handle,
@@ -133,7 +133,22 @@ struct ConclusionPageSectionHost<Value, Extra: Equatable, Content: Equatable, Bo
                 id: id,
                 onRetry: { let _: QueryHandle<Value> = session.reread(key) }
             )
-            .accessibilityIdentifier(id)
+        )
+    }
+
+    /// A reload's failed notice over the section's rows, which stay.
+    private func staleNotice(
+        _ refreshFailure: String, id: String, handle: QueryHandle<Value>
+    ) -> some View {
+        placed(
+            PVRetryCallout.readNotice(
+                title: errorTitle,
+                refreshFailure: refreshFailure,
+                handle: handle,
+                compact: isColumn,
+                id: id,
+                onRetry: { let _: QueryHandle<Value> = session.reread(key) }
+            )
         )
     }
 
@@ -178,8 +193,8 @@ struct ConclusionPageSectionHost<Value, Extra: Equatable, Content: Equatable, Bo
             // One stack either way, so the section stays mounted when a notice comes and goes.
             VStack(alignment: .leading, spacing: isColumn ? PVSpacing.space4 : PVSpacing.space8) {
                 if let refreshFailure {
-                    retryNotice(
-                        L10n.Conclusions.readNoticeStaleMessage(refreshFailure),
+                    staleNotice(
+                        refreshFailure,
                         id: "\(idRoot).refreshError",
                         handle: handle
                     )

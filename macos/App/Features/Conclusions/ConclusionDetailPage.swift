@@ -273,14 +273,13 @@ private struct ConclusionDetailLoaded<Content: ConclusionDetailBody, Secondary: 
                 ConclusionDetailPage<Content, Secondary, PageSections>.loadingPage
             case .failed(let message):
                 PVPageColumns(primary: {
-                    PVRetryCallout(
+                    PVRetryCallout.readNotice(
                         title: L10n.Conclusions.pageReadErrorTitle,
                         message: message,
                         handle: handle,
                         id: errorIdentifier,
                         onRetry: readAgain
                     )
-                    .accessibilityIdentifier(errorIdentifier)
                 })
             case .content(let content, let refreshing, let refreshFailure):
                 PVPageColumns(
@@ -392,14 +391,13 @@ private struct ConclusionDetailHeaderBand<Content: ConclusionDetailBody, Seconda
                 switcher(selection: openPageSection)
             }
             if let refreshFailure {
-                PVRetryCallout(
+                PVRetryCallout.readNotice(
                     title: L10n.Conclusions.pageReadErrorTitle,
-                    message: L10n.Conclusions.readNoticeStaleMessage(refreshFailure),
+                    refreshFailure: refreshFailure,
                     handle: handle,
                     id: "\(pageIdentifier).refreshError",
                     onRetry: retry
                 )
-                .accessibilityIdentifier("\(pageIdentifier).refreshError")
             }
         }
         .padding(.top, pinned ? PVSpacing.space9 : 0)

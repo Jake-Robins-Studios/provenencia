@@ -119,14 +119,13 @@ private struct SourceTypePageContent: View {
         if model.type != nil {
             details
         } else if let typesHandle, case .failed(let error) = typesHandle.reading {
-            PVRetryCallout(
+            PVRetryCallout.readNotice(
                 title: L10n.SourceTypes.pageLoadErrorTitle,
                 message: L10n.Errors.message(for: error),
                 handle: typesHandle,
                 id: "sourceTypes.page.loadError",
                 onRetry: { model.rereadTypes() }
             )
-            .accessibilityIdentifier("sourceTypes.page.loadError")
         } else {
             ProgressView()
                 .frame(maxWidth: .infinity, alignment: .center)
