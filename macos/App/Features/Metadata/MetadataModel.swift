@@ -3,9 +3,6 @@ import Observation
 
 /// The Metadata detail pane's mode: illegal
 /// combinations of "adding" plus "a row is selected" are unrepresentable.
-/// The model keeps its `draft` set for `.adding` / `.editing` (form
-/// bindings) and also for `.viewing`, so tearing down `Binding($model.draft)`
-/// projections when leaving the form does not trap.
 enum VocabularyPaneMode: Equatable {
     case empty
     case viewing(id: String)
@@ -29,16 +26,30 @@ final class MetadataModel {
         var dataType: String
         var description: String
         var unknownText: String
+        /// The field being edited; nil is the add form. Typing never writes it: the draft finds its
+        /// field by it.
+        var fieldID: String?
+
+        init(label: String, dataType: String, description: String, unknownText: String, fieldID: String? = nil) {
+            self.label = label
+            self.dataType = dataType
+            self.description = description
+            self.unknownText = unknownText
+            self.fieldID = fieldID
+        }
+
+        /// The add form with nothing typed.
+        static let blank = Draft(label: "", dataType: CatalogFieldDataType.text, description: "", unknownText: "")
     }
 
     private(set) var sortAscending = true
 
     /// Detail-pane mode — see `VocabularyPaneMode` for the invariants.
     private(set) var mode: VocabularyPaneMode = .empty
-    /// Non-nil whenever a field is selected or the add form is open.
-    var draft: Draft?
-    private(set) var isSaving = false
-    var formError: String?
+    /// The add/edit form's draft: it opens on the first change, outlives a reload of the fields list,
+    /// and ends only by its own Save, Cancel or Revert, or by a selection of another field.
+    /// Read the form through ``form``.
+    let draft: PVInlineDraft<Draft>
 
     let deleteImpact = DeleteImpactFlow()
     var pendingImpact: PVDeleteImpactRequest? {
@@ -60,6 +71,12 @@ final class MetadataModel {
         self.session = session
         self.userID = userID
         self.store = store
+        draft = PVInlineDraft(saved: { [session] open in
+            guard let open else { return nil }
+            guard let id = open.fieldID else { return .blank }
+            let handle: QueryHandle<[CatalogMetadataField]>? = session.queryHandle(Self.fieldsListKey(for: session))
+            return (handle?.value ?? []).first { $0.id == id }.map(Draft.init(field:))
+        })
     }
 
     // MARK: Session handles
@@ -116,17 +133,29 @@ final class MetadataModel {
         return false
     }
 
-    var draftKey: String {
-        FieldSlug.kebab(draft?.label ?? "")
+    /// What the form shows: the draft while it is open, else what is saved (the blank add form, or
+    /// the selected field). Setting it types into the draft, which opens on the first change.
+    var form: Draft {
+        get { draft.current ?? savedForm }
+        set { draft.current = newValue }
     }
 
-    var isDirty: Bool {
-        guard case .editing = mode, let field = selectedField, let draft else { return false }
-        return draft != Draft(field: field)
+    private var savedForm: Draft {
+        switch mode {
+        case .empty, .adding: .blank
+        case .viewing, .editing: selectedField.map(Draft.init(field:)) ?? .blank
+        }
     }
+
+    var draftKey: String {
+        FieldSlug.kebab(form.label)
+    }
+
+    /// The draft differs from what is saved: an edit's changes, or an add form with anything typed.
+    var isDirty: Bool { draft.isDirty }
 
     var canSubmit: Bool {
-        guard let draft, !isSaving, !draft.label.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+        guard !draft.isSaving, !form.label.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
             return false
         }
         return isAdding || isDirty
@@ -193,14 +222,14 @@ final class MetadataModel {
     @discardableResult
     private func applySelection(_ id: String) -> Bool {
         guard let field = fields.first(where: { $0.id == id }) else { return false }
-        formError = nil
-        draft = Draft(field: field)
+        if draft.opened?.fieldID != id { draft.close() }
         mode = CatalogOrigin.isPlugin(field.origin) ? .viewing(id: id) : .editing(id: id)
         return true
     }
 
     func clearHistorySelection() {
         guard !isAdding else { return }
+        draft.close()
         mode = .empty
     }
 
@@ -209,14 +238,13 @@ final class MetadataModel {
         case .viewing(let id), .editing(let id): id
         case .empty, .adding: nil
         }
-        formError = nil
+        draft.close()
         mode = .adding(resumeID: resumeID)
-        draft = Draft(label: "", dataType: CatalogFieldDataType.text, description: "", unknownText: "")
     }
 
     func cancelAdd() {
         guard case .adding(let resumeID) = mode else { return }
-        formError = nil
+        draft.close()
         if let resumeID {
             select(resumeID)
         } else {
@@ -225,9 +253,15 @@ final class MetadataModel {
     }
 
     func revertEdit() {
-        guard case .editing(let id) = mode, let field = fields.first(where: { $0.id == id }) else { return }
-        draft = Draft(field: field)
-        formError = nil
+        guard case .editing = mode else { return }
+        draft.close()
+    }
+
+    /// The page's entry on the window's list of unsaved work: the form's draft, named by what it is.
+    var unsavedEntry: PVUnsavedAsked {
+        draft.unsavedEntry(label: { [weak self] in
+            L10n.string(self?.isAdding == true ? L10n.Metadata.unsavedNewField : L10n.Metadata.unsavedChanges)
+        })
     }
 
     func askDelete() async {
@@ -261,7 +295,7 @@ final class MetadataModel {
             )
             session.apply(effects, .deletedMetadataField(id: target.id))
             patchFieldsList { rows in rows.removeAll { $0.id == target.id } }
-            formError = nil
+            draft.close()
             mode = .empty
             session.toasts.add(
                 tone: .success,
@@ -271,70 +305,71 @@ final class MetadataModel {
         }
     }
 
+    /// Saves the open form. Returns the new field's place after an add, for the caller to go to
+    /// once it is saved; nil after an edit or a refusal (the form shows `draft.error`).
     @discardableResult
     func submit() async -> WorkspaceLocation? {
-        guard let draft else { return nil }
-        let label = draft.label.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !label.isEmpty else {
-            formError = L10n.string(L10n.Metadata.errorLabelRequired)
-            return nil
+        switch mode {
+        case .empty, .viewing: return nil
+        case .adding, .editing: break
         }
-        if isAdding && FieldSlug.kebab(label).isEmpty {
-            formError = L10n.string(L10n.Metadata.errorUnslugifiable)
-            return nil
-        }
-        isSaving = true
-        formError = nil
-        defer { isSaving = false }
-        do {
-            switch mode {
-            case .adding:
-                let (created, effects) = try await store.createMetadataField(
-                    projectDir: session.projectKey.projectDir, userID: userID,
-                    label: label, dataType: draft.dataType, description: draft.description,
-                    unknownText: draft.unknownText
-                )
-                session.apply(effects)
-                patchFieldsList { rows in rows.append(created) }
-                mode = .editing(id: created.id)
-                self.draft = Draft(field: created)
-                session.toasts.add(
-                    tone: .success,
-                    title: L10n.string(L10n.Metadata.toastAddedTitle),
-                    message: L10n.Metadata.toastAddedBody(label: created.label, key: created.key)
-                )
-                return WorkspaceLocation(
-                    section: .metadata,
-                    fieldId: created.id,
-                    title: created.label
-                )
-            case .editing(let id):
-                let (updated, effects) = try await store.updateMetadataField(
-                    projectDir: session.projectKey.projectDir, userID: userID, fieldID: id,
-                    label: label, dataType: draft.dataType, description: draft.description,
-                    unknownText: draft.unknownText
-                )
-                session.apply(effects, .updatedMetadataField(id: updated.id))
-                patchFieldsList { rows in
-                    if let idx = rows.firstIndex(where: { $0.id == updated.id }) {
-                        rows[idx] = updated
-                    }
-                }
-                mode = .editing(id: updated.id)
-                self.draft = Draft(field: updated)
-                session.toasts.add(
-                    tone: .success,
-                    title: L10n.string(L10n.Metadata.toastUpdatedTitle),
-                    message: L10n.Metadata.toastUpdatedBody(label: updated.label, key: updated.key)
-                )
-                return nil
-            case .empty, .viewing:
-                return nil
+        if !draft.isOpen { draft.begin(with: form) }
+        var created: WorkspaceLocation?
+        await draft.save { value in
+            let label = value.label.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !label.isEmpty else {
+                return .kept(error: L10n.string(L10n.Metadata.errorLabelRequired))
             }
-        } catch {
-            formError = L10n.Errors.message(for: error)
-            return nil
+            if isAdding && FieldSlug.kebab(label).isEmpty {
+                return .kept(error: L10n.string(L10n.Metadata.errorUnslugifiable))
+            }
+            do {
+                switch mode {
+                case .adding:
+                    let (field, effects) = try await store.createMetadataField(
+                        projectDir: session.projectKey.projectDir, userID: userID,
+                        label: label, dataType: value.dataType, description: value.description,
+                        unknownText: value.unknownText
+                    )
+                    session.apply(effects)
+                    patchFieldsList { rows in rows.append(field) }
+                    mode = .editing(id: field.id)
+                    session.toasts.add(
+                        tone: .success,
+                        title: L10n.string(L10n.Metadata.toastAddedTitle),
+                        message: L10n.Metadata.toastAddedBody(label: field.label, key: field.key)
+                    )
+                    created = WorkspaceLocation(section: .metadata, fieldId: field.id, title: field.label)
+                case .editing(let id):
+                    let (updated, effects) = try await store.updateMetadataField(
+                        projectDir: session.projectKey.projectDir, userID: userID, fieldID: id,
+                        label: label, dataType: value.dataType, description: value.description,
+                        unknownText: value.unknownText
+                    )
+                    session.apply(effects, .updatedMetadataField(id: updated.id))
+                    patchFieldsList { rows in
+                        if let idx = rows.firstIndex(where: { $0.id == updated.id }) {
+                            rows[idx] = updated
+                        }
+                    }
+                    mode = .editing(id: updated.id)
+                    session.toasts.add(
+                        tone: .success,
+                        title: L10n.string(L10n.Metadata.toastUpdatedTitle),
+                        message: L10n.Metadata.toastUpdatedBody(label: updated.label, key: updated.key)
+                    )
+                case .empty, .viewing:
+                    break
+                }
+                return .saved
+            } catch {
+                return .kept(error: L10n.Errors.message(for: error))
+            }
         }
+        // The add form was the draft of no field: once its field exists the page shows that field's
+        // own form, and text typed during the save is dropped.
+        if created != nil { draft.close() }
+        return created
     }
 
     private func patchFieldsList(_ mutate: (inout [CatalogMetadataField]) -> Void) {
@@ -350,7 +385,8 @@ extension MetadataModel.Draft {
     init(field: CatalogMetadataField) {
         self.init(
             label: field.label, dataType: field.dataType,
-            description: field.description, unknownText: field.unknownText
+            description: field.description, unknownText: field.unknownText,
+            fieldID: field.id
         )
     }
 }

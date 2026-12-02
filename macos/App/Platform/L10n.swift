@@ -8119,6 +8119,18 @@ enum L10n {
             comment: "Success toast title after editing a Metadata field"
         )
 
+        static let unsavedChanges = LocalizedStringResource(
+            "metadata.unsaved.changes",
+            defaultValue: "the changes to this metadata field",
+            comment: "Names the unsaved edits of a Metadata field, mid-sentence, in the Discard changes confirm"
+        )
+
+        static let unsavedNewField = LocalizedStringResource(
+            "metadata.unsaved.newField",
+            defaultValue: "the new metadata field",
+            comment: "Names the unsaved add form of the Metadata page, mid-sentence, in the Discard changes confirm"
+        )
+
         static func toastUpdatedBody(label: String, key: String) -> String {
             return L10n.format(LocalizedStringResource(
                 "metadata.toast.updatedBody",

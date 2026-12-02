@@ -91,10 +91,10 @@ struct MetadataModelTests {
         await warm(model, session: session)
         model.select("1")
         #expect(!model.isSelectedFieldLocked)
-        model.draft?.label = "Author renamed"
-        model.draft?.description = "Updated starter."
+        model.form.label = "Author renamed"
+        model.form.description = "Updated starter."
         await model.submit()
-        #expect(model.formError == nil)
+        #expect(model.draft.error == nil)
         #expect(model.fields.first?.label == "Author renamed")
         #expect(model.fields.first?.key == "author")
         #expect(model.fields.first?.origin == "provenencia")
@@ -115,7 +115,7 @@ struct MetadataModelTests {
             #expect(!model.isSelectedFieldLocked)
             #expect(!model.isDirty)
 
-            model.draft?.label = "Renamed \(id)"
+            model.form.label = "Renamed \(id)"
             #expect(model.isDirty)
             #expect(model.canSubmit)
         }
@@ -137,7 +137,7 @@ struct MetadataModelTests {
         model.select("2")
         model.openAdd()
         #expect(model.selectedField == nil)
-        #expect(model.draft == MetadataModel.Draft(label: "", dataType: "text", description: "", unknownText: ""))
+        #expect(model.form == .blank)
     }
 
     @Test func cancelAddResumesPriorSelection() async {
@@ -153,9 +153,9 @@ struct MetadataModelTests {
         let (model, session) = makeModel(fields: [])
         await warm(model, session: session)
         model.openAdd()
-        model.draft?.label = "Grandma's album code"
+        model.form.label = "Grandma's album code"
         let location = await model.submit()
-        #expect(model.formError == nil)
+        #expect(model.draft.error == nil)
         #expect(model.fields.count == 1)
         #expect(model.fields.first?.key == "grandmas-album-code")
         #expect(model.fields.first?.origin == "user")
@@ -175,7 +175,7 @@ struct MetadataModelTests {
         await warm(model, session: session)
         model.openAdd()
         await model.submit()
-        #expect(model.formError != nil)
+        #expect(model.draft.error != nil)
         #expect(model.fields.isEmpty)
     }
 
@@ -183,9 +183,9 @@ struct MetadataModelTests {
         let (model, session) = makeModel(fields: [])
         await warm(model, session: session)
         model.openAdd()
-        model.draft?.label = "..."
+        model.form.label = "..."
         await model.submit()
-        #expect(model.formError != nil)
+        #expect(model.draft.error != nil)
         #expect(model.fields.isEmpty)
     }
 
@@ -194,9 +194,9 @@ struct MetadataModelTests {
         let (model, session) = makeModel(fields: [userField(id: "2", label: "Album code")])
         await warm(model, session: session)
         model.openAdd()
-        model.draft?.label = "Album  Code!"
+        model.form.label = "Album  Code!"
         await model.submit()
-        #expect(model.formError == L10n.Errors.metadataDuplicateKey(key: "album-code"))
+        #expect(model.draft.error == L10n.Errors.metadataDuplicateKey(key: "album-code"))
         #expect(model.fields.count == 1)
     }
 
@@ -204,10 +204,10 @@ struct MetadataModelTests {
         let (model, session) = makeModel(fields: [userField()])
         await warm(model, session: session)
         model.select("2")
-        model.draft?.label = "Grandma's photo album code"
-        model.draft?.description = "Updated."
+        model.form.label = "Grandma's photo album code"
+        model.form.description = "Updated."
         await model.submit()
-        #expect(model.formError == nil)
+        #expect(model.draft.error == nil)
         #expect(model.fields.first?.label == "Grandma's photo album code")
         #expect(model.fields.first?.key == "grandmas-album-code")
         #expect(session.toasts.cards == [ToastCard(
@@ -242,7 +242,7 @@ struct MetadataModelTests {
         ]]
         store.nextWriteEffects = CatalogWriteEffects(lists: [.sourceVocabulary])
         model.select("2")
-        model.draft?.label = "Book"
+        model.form.label = "Book"
         await model.submit()
         await settle(session)
         await session.settleWrites()
@@ -281,11 +281,11 @@ struct MetadataModelTests {
         await warm(model, session: session)
         model.select("2")
         #expect(!model.isDirty)
-        model.draft?.label = "Changed"
+        model.form.label = "Changed"
         #expect(model.isDirty)
         model.revertEdit()
         #expect(!model.isDirty)
-        #expect(model.draft?.label == "Grandma's album code")
+        #expect(model.form.label == "Grandma's album code")
     }
 
     @Test func canSubmitRequiresDirtyOnEditAndNonEmptyLabelOnAdd() async {
@@ -293,12 +293,12 @@ struct MetadataModelTests {
         await warm(model, session: session)
         model.select("2")
         #expect(!model.canSubmit)
-        model.draft?.label = "Changed"
+        model.form.label = "Changed"
         #expect(model.canSubmit)
 
         model.openAdd()
         #expect(!model.canSubmit)
-        model.draft?.label = "New field"
+        model.form.label = "New field"
         #expect(model.canSubmit)
     }
     /// T-5 (AC-1.1, AC-1.2): the unknown text opens on the saved text, dirties the form, and Revert restores it.
@@ -306,14 +306,14 @@ struct MetadataModelTests {
         let (model, session) = makeModel(fields: [seededField(label: "Publisher", unknownText: "n.p.")])
         await warm(model, session: session)
         model.select("1")
-        #expect(model.draft?.unknownText == "n.p.")
+        #expect(model.form.unknownText == "n.p.")
         #expect(!model.isDirty)
         #expect(!model.canSubmit)
-        model.draft?.unknownText = "s.n."
+        model.form.unknownText = "s.n."
         #expect(model.isDirty)
         #expect(model.canSubmit)
         model.revertEdit()
-        #expect(model.draft?.unknownText == "n.p.")
+        #expect(model.form.unknownText == "n.p.")
         #expect(!model.isDirty)
     }
 
@@ -328,14 +328,14 @@ struct MetadataModelTests {
         ))
         await warm(model, session: session)
         model.select("1")
-        model.draft?.unknownText = "s.n."
+        model.form.unknownText = "s.n."
         await model.submit()
         await settle(session)
         await session.settleWrites()
 
-        #expect(model.formError == nil)
+        #expect(model.draft.error == nil)
         #expect(store.fieldsByProject[projectDir]?.first?.unknownText == "s.n.")
-        #expect(model.draft?.unknownText == "s.n.")
+        #expect(model.form.unknownText == "s.n.")
         #expect(session.toasts.cards.map(\.title) == [L10n.string(L10n.Metadata.toastUpdatedTitle)])
         let page: QueryHandle<CatalogSourceWorkspace> = try #require(session.queryHandle(workspaceKey))
         #expect(page.isStale)
@@ -347,13 +347,13 @@ struct MetadataModelTests {
         let (model, session) = makeModel(store: store, fields: [])
         await warm(model, session: session)
         model.openAdd()
-        #expect(model.draft?.unknownText == "")
-        model.draft?.label = "Census district"
-        model.draft?.unknownText = "not stated"
+        #expect(model.form.unknownText == "")
+        model.form.label = "Census district"
+        model.form.unknownText = "not stated"
         await model.submit()
-        #expect(model.formError == nil)
+        #expect(model.draft.error == nil)
         #expect(store.fieldsByProject[projectDir]?.first?.unknownText == "not stated")
-        #expect(model.draft?.unknownText == "not stated")
+        #expect(model.form.unknownText == "not stated")
     }
 
     // MARK: Delete
@@ -585,7 +585,7 @@ struct MetadataModelTests {
         let (model, session) = makeModel()
         await warm(model, session: session)
         model.openAdd()
-        model.draft?.label = "Album code"
+        model.form.label = "Album code"
         if let location = await model.submit() {
             navigation.go(to: location)
         }
@@ -599,4 +599,91 @@ struct MetadataModelTests {
         #expect(navigation.currentLocation.fieldId == nil)
     }
 
+    private func setFields(_ fields: [CatalogMetadataField], session: WorkspaceSession) {
+        session.setQueryValue(MetadataModel.fieldsListKey(for: session), value: fields)
+    }
+
+    /// T-8 (D-9, AC-2.2): a reload of the fields list re-runs the selection on the same field and
+    /// leaves the edit as typed.
+    @Test func aReloadKeepsTheEdit() async {
+        let (model, session) = makeModel(fields: [seededField(id: "1"), userField(id: "2")])
+        await warm(model, session: session)
+        model.select("2")
+        model.form.description = "x"
+        #expect(model.isDirty)
+
+        setFields([seededField(id: "1"), userField(id: "2")], session: session)
+        _ = model.syncSelection(from: WorkspaceLocation(section: .metadata, fieldId: "2", title: "Album"))
+
+        #expect(model.form.description == "x")
+        #expect(model.isDirty)
+        #expect(model.mode == .editing(id: "2"))
+    }
+
+    /// T-9 (D-8, D-9): a selection elsewhere closes the draft; a field that is gone reads as not dirty.
+    @Test func selectionElsewhereOrADeleteClosesTheDraft() async {
+        let (model, session) = makeModel(fields: [seededField(id: "1"), userField(id: "2")])
+        await warm(model, session: session)
+        model.select("2")
+        model.form.description = "x"
+        #expect(model.isDirty)
+
+        model.select("1")
+        #expect(!model.isDirty)
+        #expect(!model.draft.isOpen)
+        #expect(model.form == MetadataModel.Draft(field: seededField(id: "1")))
+
+        model.select("2")
+        model.form.description = "x"
+        #expect(model.isDirty)
+        setFields([seededField(id: "1")], session: session)
+        #expect(!model.isDirty)
+        #expect(model.unsavedEntry.state() == nil)
+    }
+
+    /// T-10 (D-10, D-11, AC-2.3 to AC-2.6): the entry names what is unsaved, and a refusal fails the save.
+    @Test func theEntryNamesReportsAndFails() async {
+        let (model, session) = makeModel(fields: [userField(id: "2", label: "Album code")])
+        await warm(model, session: session)
+        model.select("2")
+        let entry = model.unsavedEntry
+        #expect(entry.state() == nil)
+
+        model.form.label = "Album codes"
+        #expect(entry.state() == .dirty)
+        #expect(entry.label() == "the changes to this metadata field")
+        entry.discard()
+        #expect(entry.state() == nil)
+        #expect(model.form.label == "Album code")
+
+        model.openAdd()
+        #expect(entry.state() == nil)
+        model.form.label = "Parish"
+        #expect(entry.state() == .dirty)
+        #expect(entry.label() == "the new metadata field")
+        model.form.label = ""
+        #expect(entry.state() == nil)
+
+        // A colliding add fails and keeps the draft with its error.
+        model.form.label = "Album  Code!"
+        await model.submit()
+        #expect(entry.saveFailed())
+        #expect(model.draft.error == L10n.Errors.metadataDuplicateKey(key: "album-code"))
+        #expect(entry.state() == .dirty)
+
+        // A blank label is refused before the engine is asked.
+        model.form.label = ""
+        await model.submit()
+        #expect(model.draft.error == L10n.string(L10n.Metadata.errorLabelRequired))
+
+        // A saved edit leaves nothing unsaved.
+        model.cancelAdd()
+        model.select("2")
+        model.form.description = "Changed"
+        await model.submit()
+        #expect(model.draft.error == nil)
+        #expect(entry.state() == nil)
+        #expect(!entry.saveFailed())
+        #expect(model.form.description == "Changed")
+    }
 }
