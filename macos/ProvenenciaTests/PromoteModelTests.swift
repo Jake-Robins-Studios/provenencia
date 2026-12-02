@@ -917,11 +917,9 @@ struct PromoteModelTests {
     private func promotePage(
         store: FakeStore, uuid: String
     ) async throws -> (model: PromoteModel, navigation: WorkspaceNavigation) {
-        let subjects = [subject("a", ref: "CPR-A", label: "Ada")]
         store.promoteProposals = [CatalogPromoteGraphAlignmentProposal(revision: 1, rows: [row("a", handleID: "e1")])]
         let model = model(store: store, subjectID: "a")
         await model.load()
-        _ = subjects
         let (navigation, _) = try TempFolders.attachedNavigation(uuid: uuid)
         model.navigation = navigation
         navigation.go(to: model.entry.location)
@@ -1023,13 +1021,7 @@ struct PromoteModelTests {
     @Test func cancelAsksThenGoesToTheGraph() async throws {
         let subjects = [subject("a", ref: "CPR-A", label: "Ada")]
         let store = store(subjects: subjects)
-        store.promoteProposals = [CatalogPromoteGraphAlignmentProposal(revision: 1, rows: [row("a", handleID: "e1")])]
-        let model = model(store: store, subjectID: "a")
-        await model.load()
-        let (navigation, _) = try TempFolders.attachedNavigation(uuid: "00000000-0000-7000-8000-0000000000bb")
-        model.navigation = navigation
-        navigation.leaveCheck.work.add(.asked(model.unsavedEntry))
-        model.setTarget(subjectID: "a", token: "handle:other")
+        let (model, navigation) = try await promotePage(store: store, uuid: "00000000-0000-7000-8000-0000000000bb")
 
         model.leave()
         #expect(navigation.leaveCheck.isHolding)
