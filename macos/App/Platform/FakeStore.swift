@@ -1894,12 +1894,14 @@ final class FakeStore: GenealogyStore, @unchecked Sendable {
     /// Seeds a promotion: writes the Subject's membership and accepted claim the way a Done leaves them,
     /// on a new handle of its type when `entityID` is `nil`, else joined to that existing handle. Off the
     /// protocol and with no refusals: a test asks for this state, and a Subject, type or handle the fake
-    /// does not hold is a test bug. Records no call.
+    /// does not hold is a test bug. `pageSection` is the section the engine's location puts the handle's
+    /// page in; nil leaves the membership with no location. Records no call.
     @discardableResult
     func seedPromotion(
         projectDir: String,
         subjectID: String,
-        entityID: String? = nil
+        entityID: String? = nil,
+        pageSection: WorkspaceSection? = nil
     ) -> (entity: CatalogCanonicalEntity, claim: CatalogIdentityClaim) {
         withState {
             markCatalogSessionHeld(projectDir)
@@ -1915,7 +1917,7 @@ final class FakeStore: GenealogyStore, @unchecked Sendable {
                 }
                 existing = found
             }
-            return seedPromotionLocked(subjectID: subjectID, type: type, entity: existing)
+            return seedPromotionLocked(subjectID: subjectID, type: type, entity: existing, pageSection: pageSection)
         }
     }
 
@@ -1924,7 +1926,8 @@ final class FakeStore: GenealogyStore, @unchecked Sendable {
     private func seedPromotionLocked(
         subjectID: String,
         type: CatalogSubjectType,
-        entity existing: CatalogCanonicalEntity?
+        entity existing: CatalogCanonicalEntity?,
+        pageSection: WorkspaceSection? = nil
     ) -> (entity: CatalogCanonicalEntity, claim: CatalogIdentityClaim) {
         let entity = existing ?? CatalogCanonicalEntity(
             id: UUID().uuidString.lowercased(),
@@ -1942,7 +1945,8 @@ final class FakeStore: GenealogyStore, @unchecked Sendable {
             subjectID: subjectID,
             claimID: claim.id,
             entity: entity,
-            kind: type.key
+            kind: type.key,
+            location: pageSection.map { WorkspaceLocation(section: $0, entityId: entity.id, ref: entity.ref) }
         )
         claimBySubject[subjectID] = claim
         return (entity, claim)

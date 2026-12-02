@@ -150,7 +150,7 @@ StyledFormat.attributed(decoration.format, [
 
 ## Whole phrases
 
-A format's argument is **data** (a name, a title, a count) or a **complete noun phrase** owned by one table entry (a phrase with its article: "an informant"). It never takes a bare translated word that the sentence must agree with. A word that changes the sentence is a key per sentence, not an argument: the Promote menu's new-record option is `promote.new.person`, `.event` and `.place` (`L10n.Promote.newOption(_:)`), each a whole phrase, not one format with a "person" or "event" argument. A phrase that changes with an outcome carries the changed form whole too ("an informant" and "a similar informant" are two entries, not "a similar %@"). A language that inflects the kind or agrees an article then translates a sentence, not a splice. Existing splices are listed in `docs/ideas/international-names.md`.
+A format's argument is **data** (a name, a title, a count) or a **complete noun phrase** owned by one table entry (a phrase with its article: "an informant"). It never takes a bare translated word that the sentence must agree with. A word that changes the sentence is a key per sentence, not an argument: the Promote menu's new-record option is `promote.new.person`, `.event` and `.place` (`L10n.PrimaryKindCopy.promoteNew`), each a whole phrase, not one format with a "person" or "event" argument. A phrase that changes with an outcome carries the changed form whole too ("an informant" and "a similar informant" are two entries, not "a similar %@"). A language that inflects the kind or agrees an article then translates a sentence, not a splice. Existing splices are listed in `docs/ideas/international-names.md`.
 
 ## Do not
 

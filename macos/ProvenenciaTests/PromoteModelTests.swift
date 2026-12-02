@@ -58,6 +58,34 @@ struct PromoteModelTests {
         return model
     }
 
+    @Test func sectionsFollowThePaletteOrderTheEngineSends() async {
+        let store = store(subjects: [subject("a", ref: "CPR-A", label: "Ada")])
+        for key in ["place", "event"] {
+            store.subjectTypesByProject[projectDir]?.append(CatalogSubjectType(
+                id: "type-\(key)", key: key, origin: "provenencia", label: key.capitalized,
+                description: "", refPrefix: key.prefix(3).uppercased(), candidateRefPrefix: "C\(key.prefix(2).uppercased())"
+            ))
+        }
+        store.subjectTypePresentations = [
+            "place": catalogSubjectTypePresentation("place", role: "root", sort: 0),
+            "person": catalogSubjectTypePresentation("person", role: "root", sort: 1),
+            "event": catalogSubjectTypePresentation("event", role: "root", sort: 2),
+        ]
+        let model = model(store: store, subjectID: "a")
+        _ = await model.session.readyValue(model.propertiesKey) as PropertiesSnapshot?
+        #expect(model.sectionKinds == [.place, .person, .event])
+    }
+
+    @Test func sectionsAreEveryKindUntilThePropertiesLoad() {
+        let store = store(subjects: [subject("a", ref: "CPR-A", label: "Ada")])
+        let session = WorkspaceSession(projectKey: ProjectKey(projectDir: projectDir), store: store)
+        let entry = PromoteEntry(location: .promote(
+            sourceId: sourceID, graphId: graphID, subjectId: "a", kind: .person, ref: "CPR-A", title: "Ada", sourceTitle: "Census"
+        ))!
+        let model = PromoteModel(entry: entry, session: session, store: store, userID: "user-1")
+        #expect(model.sectionKinds == EvidencePrimaryKind.allCases)
+    }
+
     @Test func aPageWithoutItsGraphSaysSoInsteadOfLookingEmpty() async {
         let store = store(subjects: [subject("a", ref: "CPR-A", label: "Ada")])
         store.promoteProposals = [CatalogPromoteGraphAlignmentProposal(revision: 1, rows: [row("a", handleID: "e1")])]

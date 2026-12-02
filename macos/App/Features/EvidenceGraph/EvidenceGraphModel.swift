@@ -338,11 +338,7 @@ final class EvidenceGraphModel {
     /// The kinds the palette offers: the engine's placeable types in palette order. With
     /// no snapshot, or one that names no placeable type, every primary kind.
     var paletteKinds: [EvidencePrimaryKind] {
-        var kinds: [EvidencePrimaryKind] = []
-        for type in fieldsSnapshot?.placeableTypesInPaletteOrder ?? [] {
-            if let kind = EvidencePrimaryKind(rawValue: type.key), !kinds.contains(kind) { kinds.append(kind) }
-        }
-        return kinds.isEmpty ? EvidencePrimaryKind.allCases : kinds
+        PropertiesSnapshot.primaryKindsInPaletteOrder(fieldsSnapshot)
     }
 
     func toggleArm(_ kind: EvidencePrimaryKind) {
@@ -635,7 +631,7 @@ final class EvidenceGraphModel {
         pendingGridX = cell.gridX
         pendingGridY = cell.gridY
         draft = CreateDraft(
-            label: defaultLabel(for: kind),
+            label: L10n.string(kind.descriptor.copy.graphDefaultLabel),
             description: ""
         )
         labelError = nil
@@ -948,34 +944,16 @@ final class EvidenceGraphModel {
         )
     }
 
-    /// Location of a promoted subject's handle page. Persons, Events, and
-    /// Places open their pages.
+    /// Location of a promoted subject's handle page, as the engine sent it, titled by the handle's
+    /// name or label, else the card's name. Nil for a handle with no page.
     func openHandle(subjectID: String) -> WorkspaceLocation? {
         guard let placed = primary(in: currentSnapshot(), id: subjectID),
-              let membership = placed.membership
+              let membership = placed.membership,
+              var location = membership.location
         else { return nil }
-        switch membership.kind {
-        case "person":
-            return .personDetail(
-                entityId: membership.entity.id,
-                ref: membership.entity.ref,
-                title: EvidenceSubjectCard.membershipTitle(membership, orders: session.nameFormat)?.text
-            )
-        case "event":
-            return .eventDetail(
-                entityId: membership.entity.id,
-                ref: membership.entity.ref,
-                title: placed.displayName(orders: session.nameFormat)
-            )
-        case "place":
-            return .placeDetail(
-                entityId: membership.entity.id,
-                ref: membership.entity.ref,
-                title: placed.displayName(orders: session.nameFormat)
-            )
-        default:
-            return nil
-        }
+        location.title = EvidenceSubjectCard.membershipTitle(membership, orders: session.nameFormat)?.text
+            ?? placed.displayName(orders: session.nameFormat)
+        return location
     }
 
     @discardableResult
@@ -1211,7 +1189,7 @@ final class EvidenceGraphModel {
                 ref: "",
                 sourceID: sourceID,
                 subjectTypeID: typeIDByKind[kind.rawValue] ?? "",
-                label: defaultLabel(for: kind),
+                label: L10n.string(kind.descriptor.copy.graphDefaultLabel),
                 description: ""
             ),
             kind: kind,
@@ -1226,21 +1204,12 @@ final class EvidenceGraphModel {
         if editingSubjectID != nil {
             return editDialogTitle()
         }
-        switch armedKind {
-        case .person: return L10n.EvidenceGraph.addPersonTitle
-        case .event: return L10n.EvidenceGraph.addEventTitle
-        case .place: return L10n.EvidenceGraph.addPlaceTitle
-        case .none: return L10n.EvidenceGraph.addPersonTitle
-        }
+        return (armedKind ?? .person).descriptor.copy.graphAddTitle
     }
 
     func editDialogTitle() -> LocalizedStringResource {
         if let kind = editingPrimaryKind {
-            switch kind {
-            case .person: return L10n.EvidenceGraph.editPersonTitle
-            case .event: return L10n.EvidenceGraph.editEventTitle
-            case .place: return L10n.EvidenceGraph.editPlaceTitle
-            }
+            return kind.descriptor.copy.graphEditTitle
         }
         if let kind = editingBridgeKind {
             switch kind {
@@ -1250,30 +1219,13 @@ final class EvidenceGraphModel {
             case .placeRelationship: return L10n.EvidenceGraph.editPlaceRelationshipTitle
             }
         }
-        return L10n.EvidenceGraph.editPersonTitle
+        return EvidencePrimaryKind.person.descriptor.copy.graphEditTitle
     }
 
     func sheetConfirmLabel() -> LocalizedStringResource {
         editingSubjectID != nil
             ? L10n.EvidenceGraph.editConfirm
             : L10n.EvidenceGraph.createConfirm
-    }
-
-    func createDialogTitle(for kind: EvidencePrimaryKind) -> LocalizedStringResource {
-        switch kind {
-        case .person: L10n.EvidenceGraph.addPersonTitle
-        case .event: L10n.EvidenceGraph.addEventTitle
-        case .place: L10n.EvidenceGraph.addPlaceTitle
-        }
-    }
-
-    func bridgeCreateTitle(for kind: EvidenceBridgeKind) -> LocalizedStringResource {
-        switch kind {
-        case .relationship: L10n.EvidenceGraph.addRelationshipTitle
-        case .participation: L10n.EvidenceGraph.addParticipationTitle
-        case .location: L10n.EvidenceGraph.addLocationTitle
-        case .placeRelationship: L10n.EvidenceGraph.addPlaceRelationshipTitle
-        }
     }
 
     /// Spoken label of a palette tool: `name, tool, on|off`.
@@ -1284,27 +1236,11 @@ final class EvidenceGraphModel {
         return "\(L10n.string(name)), \(L10n.string(L10n.EvidenceGraph.toolRole)), \(state)"
     }
 
-    func toolName(for kind: EvidencePrimaryKind) -> LocalizedStringResource {
-        switch kind {
-        case .person: L10n.EvidenceGraph.toolPerson
-        case .event: L10n.EvidenceGraph.toolEvent
-        case .place: L10n.EvidenceGraph.toolPlace
-        }
-    }
-
-    func armedHint(for kind: EvidencePrimaryKind) -> LocalizedStringResource {
-        switch kind {
-        case .person: L10n.EvidenceGraph.armedHintPerson
-        case .event: L10n.EvidenceGraph.armedHintEvent
-        case .place: L10n.EvidenceGraph.armedHintPlace
-        }
-    }
-
     /// What VoiceOver says for the canvas: the armed tool's hint, else the
     /// graph's name ("Evidence graph, Jones household"), else just "Evidence graph".
     var canvasAccessibilityLabel: String {
         if armedConnect { return L10n.string(connectArmedHint) }
-        if let kind = armedKind { return L10n.string(armedHint(for: kind)) }
+        if let kind = armedKind { return L10n.string(kind.descriptor.copy.graphArmedHint) }
         if let name = WorkspaceLocationLabels.graphName(graphID: graphID, names: LocationNames(session: session)) {
             return L10n.EvidenceGraph.canvasAccessibility(graph: name)
         }
@@ -1335,17 +1271,9 @@ final class EvidenceGraphModel {
             }
         }
         if isCreating, let kind = armedKind {
-            return CreateDraft(label: defaultLabel(for: kind), description: "")
+            return CreateDraft(label: L10n.string(kind.descriptor.copy.graphDefaultLabel), description: "")
         }
         return CreateDraft()
-    }
-
-    private func defaultLabel(for kind: EvidencePrimaryKind) -> String {
-        switch kind {
-        case .person: L10n.string(L10n.EvidenceGraph.defaultLabelPerson)
-        case .event: L10n.string(L10n.EvidenceGraph.defaultLabelEvent)
-        case .place: L10n.string(L10n.EvidenceGraph.defaultLabelPlace)
-        }
     }
 
     private func currentSnapshot() -> EvidenceGraphSnapshot? {

@@ -110,6 +110,13 @@ final class PromoteModel {
 
     var graphKey: CatalogQueryKey { .evidenceGraph(project: session.projectKey, graphId: entry.graphID) }
     var propertiesKey: CatalogQueryKey { .propertiesWorkspace(project: session.projectKey) }
+    /// The kinds in the palette's order, from the Properties read the page already holds; every kind
+    /// until it loads.
+    var sectionKinds: [EvidencePrimaryKind] {
+        let handle: QueryHandle<PropertiesSnapshot>? = session.queryHandle(propertiesKey)
+        return PropertiesSnapshot.primaryKindsInPaletteOrder(handle?.value)
+    }
+
     var rulesKey: CatalogQueryKey { .connectRules(project: session.projectKey) }
     var sourcesKey: CatalogQueryKey { .sourcesList(project: session.projectKey) }
 

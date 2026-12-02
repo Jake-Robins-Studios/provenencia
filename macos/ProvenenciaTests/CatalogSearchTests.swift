@@ -269,7 +269,6 @@ struct CatalogSearchHitPresentationTests {
             CatalogSearchHitPresentation.matchContextText(field: "place", snippet: "Montreal")
                 == L10n.Workspace.omnibarMatchPlace(snippet: "Montreal")
         )
-        #expect(L10n.string(CatalogSearchHitPresentation.kindLabel(for: .person)) == L10n.string(L10n.Workspace.omnibarKindPerson))
         #expect(CatalogSearchHitPresentation.leadThumbnail(for: CatalogSearchHit.fixture(kind: "event", location: .sectionRoot(.persons)))?.glyph == .mark(.subjectEvent))
         #expect(CatalogSearchHitPresentation.leadThumbnail(for: CatalogSearchHit.fixture(kind: "event", location: .sectionRoot(.persons)))?.label == nil)
         let typeLead = CatalogSearchHitPresentation.leadThumbnail(for: CatalogSearchHit.fixture(kind: "source_type", location: .sectionRoot(.persons), iconKey: "type_book"))
@@ -300,6 +299,18 @@ struct CatalogSearchHitPresentationTests {
             "1881 Census, Ward 3", "GPH-J0NES", L10n.string(L10n.Workspace.omnibarMatchDescription),
         ])
         #expect(CatalogSearchHitPresentation.accessibilityLabel(for: hit) == expected)
+    }
+
+    @Test func primaryHitsReadTheirDescriptor() {
+        for kind in EvidencePrimaryKind.allCases {
+            let hit = CatalogSearchHit.fixture(kind: kind.rawValue, location: .sectionRoot(.persons))
+            #expect(CatalogSearchHitPresentation.kindLabel(for: hit.searchKind).key == kind.descriptor.copy.searchHit.key)
+            #expect(CatalogSearchHitPresentation.fallbackMark(for: hit) == kind.markKey)
+        }
+        let source = CatalogSearchHit.fixture(kind: "source", location: .sectionRoot(.sources))
+        #expect(CatalogSearchHitPresentation.kindLabel(for: source.searchKind).key == L10n.Workspace.omnibarKindSource.key)
+        #expect(CatalogSearchHitPresentation.kindLabel(for: nil).key == L10n.Workspace.omnibarKindSource.key)
+        #expect(CatalogSearchHitPresentation.fallbackMark(for: source) == nil)
     }
 
     @Test func unknownKindKeepsTheFallbacks() {

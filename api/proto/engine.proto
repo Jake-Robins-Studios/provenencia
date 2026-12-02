@@ -1544,6 +1544,8 @@ message SubjectMembership {
   // summary is the handle's summary, from which the app titles it. Absent for a
   // kind with no summary or a merged handle.
   ConclusionSummary summary = 6;
+  // location is the handle's page; absent for a kind with no page.
+  WorkspaceLocation location = 7;
 }
 
 // ConclusionTitleSource is where a Conclusion handle's title comes from: the

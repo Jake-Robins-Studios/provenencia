@@ -42,7 +42,7 @@ struct EvidenceGraphPalette: View {
     private func kindTool(_ kind: EvidencePrimaryKind) -> some View {
         let style = PVKindColors(typeKey: kind.rawValue)
         return paletteTool(
-            title: model.toolName(for: kind),
+            title: kind.descriptor.copy.graphTool,
             armed: model.armedKind == kind,
             enabled: model.canCite,
             focusCase: .tool(kind),

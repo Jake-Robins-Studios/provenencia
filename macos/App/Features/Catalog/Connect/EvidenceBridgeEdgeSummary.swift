@@ -73,26 +73,23 @@ enum EvidenceBridgeEdgeSummary {
         )
     }
 
-    static func identityPropertyKey(for kind: EvidencePrimaryKind) -> String {
-        switch kind {
-        case .person: SeededPropertyKey.name
-        case .event: SeededPropertyKey.eventType
-        case .place: SeededPropertyKey.toponym
-        }
-    }
-
     private static func noun(
         subjectID: String?,
         subjects: [String: EvidenceGraphPlacedSubject],
         orders: NameFormatOrders
     ) -> String? {
         guard let subjectID, let placed = subjects[subjectID] else { return nil }
-        if placed.kind == .event, let title = placed.eventTitle {
-            let text = EventTitleDisplay.title(title, orders: orders)
-                .trimmingCharacters(in: .whitespacesAndNewlines)
-            if !text.isEmpty { return text }
+        var identityKey = placed.kind.descriptor.namingPropertyKey
+        if placed.kind == .event {
+            if let title = placed.eventTitle {
+                let text = EventTitleDisplay.title(title, orders: orders)
+                    .trimmingCharacters(in: .whitespacesAndNewlines)
+                if !text.isEmpty { return text }
+            }
+            // Go titles an event; with no title the edge names it by its event type.
+            identityKey = SeededPropertyKey.eventType
         }
-        if let identity = identityNoun(on: placed, orders: orders) {
+        if let identityKey, let identity = identityNoun(on: placed, key: identityKey, orders: orders) {
             return identity
         }
         if let label = placed.subject.trimmedLabel { return label }
@@ -106,16 +103,16 @@ enum EvidenceBridgeEdgeSummary {
     /// First positive identity Observation, else first, else nil (GV-17).
     private static func identityNoun(
         on placed: EvidenceGraphPlacedSubject,
+        key: String,
         orders: NameFormatOrders
     ) -> String? {
-        guard let chosen = identityObservation(on: placed) else { return nil }
+        guard let chosen = identityObservation(on: placed, key: key) else { return nil }
         let display = ObservationValueDisplay.string(for: chosen, orders: orders)
             .trimmingCharacters(in: .whitespacesAndNewlines)
         return display.isEmpty ? nil : display
     }
 
-    private static func identityObservation(on placed: EvidenceGraphPlacedSubject) -> CatalogObservation? {
-        let key = identityPropertyKey(for: placed.kind)
+    private static func identityObservation(on placed: EvidenceGraphPlacedSubject, key: String) -> CatalogObservation? {
         let matches = placed.observations.filter { $0.propertyKey == key }
         return matches.first(where: isPositive) ?? matches.first
     }
@@ -134,7 +131,7 @@ enum EvidenceBridgeEdgeSummary {
     /// An event Subject's event type as a product key; nil for any other kind or a researcher's type.
     static func eventTypeKey(of placed: EvidenceGraphPlacedSubject) -> String? {
         guard placed.kind == .event else { return nil }
-        return productKey(of: identityObservation(on: placed))
+        return productKey(of: identityObservation(on: placed, key: SeededPropertyKey.eventType))
     }
 
     private static func eventTypeObservation(
@@ -142,7 +139,7 @@ enum EvidenceBridgeEdgeSummary {
         subjects: [String: EvidenceGraphPlacedSubject]
     ) -> CatalogObservation? {
         guard let subjectID, let placed = subjects[subjectID], placed.kind == .event else { return nil }
-        return identityObservation(on: placed)
+        return identityObservation(on: placed, key: SeededPropertyKey.eventType)
     }
 
     private static func isPositive(_ observation: CatalogObservation) -> Bool {

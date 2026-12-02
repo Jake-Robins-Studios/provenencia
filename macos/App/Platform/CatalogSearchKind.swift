@@ -12,14 +12,9 @@ enum CatalogSearchKind: String, CaseIterable, Sendable {
     case place = "place"
     case evidenceGraph = "evidence_graph"
 
-    /// Go's handle kinds are the primary kinds (`KindPerson = vocabkey.Person`).
-    init(_ kind: EvidencePrimaryKind) {
-        switch kind {
-        case .person: self = .person
-        case .event: self = .event
-        case .place: self = .place
-        }
-    }
+    /// The primary kind of a handle hit (Go's handle kinds are the primary kinds,
+    /// `KindPerson = vocabkey.Person`); nil for every other kind.
+    var primaryKind: EvidencePrimaryKind? { EvidencePrimaryKind(rawValue: rawValue) }
 }
 
 extension CatalogSearchHit {

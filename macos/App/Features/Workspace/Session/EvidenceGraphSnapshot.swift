@@ -91,16 +91,11 @@ struct EvidenceGraphPlacedSubject: Identifiable, Sendable, Equatable {
         for kind: EvidencePrimaryKind,
         orders: NameFormatOrders
     ) -> (CatalogObservation) -> String? {
-        { observation in
-            guard observation.polarity != "negative" else { return nil }
-            let value: String
-            switch (kind, observation.propertyKey) {
-            case (.person, "name"):
-                value = ObservationValueDisplay.string(for: observation, orders: orders)
-            case (.place, "toponym"): value = observation.valueText
-            default: return nil
-            }
-            let trimmed = value.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard let key = kind.descriptor.namingPropertyKey else { return { _ in nil } }
+        return { observation in
+            guard observation.polarity != "negative", observation.propertyKey == key else { return nil }
+            let trimmed = ObservationValueDisplay.string(for: observation, orders: orders)
+                .trimmingCharacters(in: .whitespacesAndNewlines)
             return trimmed.isEmpty ? nil : trimmed
         }
     }

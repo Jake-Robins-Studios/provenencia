@@ -4944,30 +4944,6 @@
         }
       }
     },
-    "evidenceGraph.create.locationTitle": {
-      "comment": "Create-bridge dialog title for a location mid-card",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Add location"
-          }
-        }
-      }
-    },
-    "evidenceGraph.create.participationTitle": {
-      "comment": "Create-bridge dialog title for a participation mid-card",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Add participation"
-          }
-        }
-      }
-    },
     "evidenceGraph.create.personTitle": {
       "comment": "Create-subject dialog title when placing a Person",
       "extractionState": "manual",
@@ -4988,18 +4964,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Add place"
-          }
-        }
-      }
-    },
-    "evidenceGraph.create.relationshipTitle": {
-      "comment": "Create-bridge dialog title for a relationship mid-card",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Add relationship"
           }
         }
       }
@@ -20200,17 +20164,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Edit place relationship"
-          }
-        }
-      }
-    },
-    "evidenceGraph.create.placeRelationshipTitle": {
-      "comment": "Create-bridge dialog title for a place_relationship mid-card",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Add place relationship"
           }
         }
       }

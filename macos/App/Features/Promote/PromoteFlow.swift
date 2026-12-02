@@ -226,6 +226,40 @@ struct PromoteFlow: Equatable, Sendable {
         return rows
     }
 
+    /// One block of the page: a kind's rows to work and its already-promoted anchors.
+    struct Section {
+        /// The kind's type key.
+        var id: String
+        var title: LocalizedStringResource
+        var meta: String
+        var rows: [Row]
+        var anchors: [Row]
+    }
+
+    /// The page's sections: one per kind in `kinds` (the palette's order), then any other kind that
+    /// has rows, in `allCases` order. A kind with no rows and no anchors has none.
+    func sections(kinds: [EvidencePrimaryKind]) -> [Section] {
+        let working = visibleRows.filter { !$0.anchor }
+        let anchors = mappedRest ? rows.filter(\.anchor) : []
+        var ordered: [EvidencePrimaryKind] = []
+        for kind in kinds + EvidencePrimaryKind.allCases where !ordered.contains(kind) {
+            ordered.append(kind)
+        }
+        return ordered.compactMap { kind in
+            let kindRows = working.filter { $0.kind == kind }
+            let promoted = anchors.filter { $0.kind == kind }
+            guard !kindRows.isEmpty || !promoted.isEmpty else { return nil }
+            let total = kindRows.count + promoted.count
+            let meta = promoted.isEmpty
+                ? L10n.Promote.sectionCount(total)
+                : L10n.Promote.sectionCountPromoted(rows: total, promoted: promoted.count)
+            return Section(
+                id: kind.rawValue, title: kind.descriptor.copy.promoteSection,
+                meta: meta, rows: kindRows, anchors: promoted
+            )
+        }
+    }
+
     var restCount: Int { rows.filter { $0.subjectID != entryID }.count }
 
     var promoteCount: Int {

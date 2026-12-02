@@ -9,6 +9,7 @@ import (
 	"github.com/Jake-Robins-Studios/provenencia/core/database/graphfill"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/promote"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/rowchange"
+	"github.com/Jake-Robins-Studios/provenencia/core/workspacelocation"
 	"github.com/Jake-Robins-Studios/provenencia/core/writes"
 	"google.golang.org/protobuf/proto"
 )
@@ -104,13 +105,17 @@ func ListSubjectMemberships(in []byte) ([]byte, error) {
 		}
 		out = &engine.ListSubjectMembershipsResponse{}
 		for _, m := range rows {
-			out.Memberships = append(out.Memberships, &engine.SubjectMembership{
+			membership := &engine.SubjectMembership{
 				SubjectId: database.UUIDString(m.SubjectID),
 				ClaimId:   database.UUIDString(m.ClaimID),
 				Entity:    canonicalEntityProto(m.Entity),
 				Kind:      m.Kind,
 				Summary:   conclusionSummaryProto(summaries, m.Kind, m.Entity.ID, nil),
-			})
+			}
+			if loc, ok := workspacelocation.Conclusion(m.Kind, database.UUIDString(m.Entity.ID), m.Entity.Ref, ""); ok {
+				membership.Location = locationToProto(loc)
+			}
+			out.Memberships = append(out.Memberships, membership)
 		}
 		return nil
 	})

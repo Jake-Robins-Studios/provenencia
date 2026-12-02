@@ -4,13 +4,12 @@ import Foundation
 enum CatalogSearchHitPresentation {
     /// A kind this build doesn't know (nil) reads as a Source.
     static func kindLabel(for kind: CatalogSearchKind?) -> LocalizedStringResource {
-        switch kind {
+        if let primary = kind?.primaryKind { return primary.descriptor.copy.searchHit }
+        return switch kind {
         case .source, nil: L10n.Workspace.omnibarKindSource
         case .sourceType: L10n.Workspace.omnibarKindType
         case .metadataField: L10n.Workspace.omnibarKindMetadataField
-        case .person: L10n.Workspace.omnibarKindPerson
-        case .event: L10n.Workspace.omnibarKindEvent
-        case .place: L10n.Workspace.omnibarKindPlace
+        case .person, .event, .place: preconditionFailure("A primary kind returned above.")
         case .evidenceGraph: L10n.Workspace.omnibarKindEvidenceGraph
         }
     }
@@ -93,12 +92,7 @@ enum CatalogSearchHitPresentation {
 
     /// The mark a conclusion hit falls back to when its picture cannot load.
     static func fallbackMark(for hit: CatalogSearchHit) -> PVMarkKey? {
-        switch hit.searchKind {
-        case .person: EvidencePrimaryKind.person.markKey
-        case .event: EvidencePrimaryKind.event.markKey
-        case .place: EvidencePrimaryKind.place.markKey
-        default: nil
-        }
+        hit.searchKind?.primaryKind?.markKey
     }
 
     /// The lead thumbnail, or nil when `CatalogSearchHitRow` draws an image:
