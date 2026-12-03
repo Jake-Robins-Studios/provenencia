@@ -1,7 +1,7 @@
 # Ship log — S18-16 Stored originals are read-only, and Open uses a copy
 
 **Plan:** [`S18-16-read-only-originals.md`](S18-16-read-only-originals.md) · **Branch:** `s18-16-read-only-originals` · **PR:** #1117
-**State:** fixing 1
+**State:** fixing 2
 
 ## Round 0 — implement
 Head `67108bb23`. Gate PASS (orchestrator run). Report: version bump 0.65.2 → 0.65.3 (main had moved past the plan's 0.65.0); plan Status wording `Landed in #1117 (2026-12-02)` to satisfy check-plan-docs; plan line numbers drifted. The report claimed every T-# was done; T-7 was not (CON-1).
@@ -59,6 +59,24 @@ Files: `core/ingest/file_test.go`.
 Do: replace both `requireObjectMode` closures with one package-level `requireMode(t *testing.T, path string, mode os.FileMode)` shaped like `core/objectstore/objectstore_test.go`'s; both subtests call it.
 Check: `grep -n "requireObjectMode" core` prints nothing; `go test ./core/ingest/...` passes.
 
+## Round 1 — fix
+Head `0c26d4658`. Gate PASS (orchestrator run). F-1 to F-6 done. The implementer wrote the F-2, F-3 and F-4 tests together with their fixes and did not run them red first. MNT-1, MNT-2, MNT-3 read by the orchestrator: **Resolved** (`requireMode` at `core/ingest/file_test.go:506`; both guidance lines say "opens the copy"; `AppLaunchTests` uses `TempFolders` at lines 28-60).
+
+## Round 2 — review
+Reviewers: CON, UX, SEC+PRF (each had a Fix-now major). MNT not re-sent (minors only; read above). CON-1, CON-2, SEC-1, UX-1 **Resolved**. UX: clean. SEC+PRF: clean, no findings.
+
+| ID | Lens | Severity | Title | Decision | Evidence / reason |
+| --- | --- | --- | --- | --- | --- |
+| CON-5 | CON | minor | Two Open tests whose `launch` throws leave a locked copy folder in `$TMPDIR` every run | Fix now → F-7 | verified: `TempFolders.withRoot` removes the root with `try? removeItem`, which fails on a 0500 child; `openObjectReportsNotOpenedWhenLaunchThrows` and `openObjectPassesARefusalThrough` add no `defer` |
+
+### Fix plan 2
+
+**F-7 — The `.tempFolders` trait removes a root that holds a locked folder** (from CON-5)
+Files: `macos/ProvenenciaTests/TempFolders.swift`, `macos/ProvenenciaTests/ProjectFilesTests.swift`. Skill: `add-swift-test`.
+Failing test first: in the suite that tests `TempFolders` (or a new `TempFoldersTests` case), `withRoot` whose body makes a folder under `current`, a 0500 subfolder holding a 0400 file → after `withRoot` returns, the root does not exist.
+Do: in `withRoot`'s cleanup, before `removeItem(at: root)`, walk every directory under the root (`fileManager.enumerator(at:)`, directories only, without following links) and set it `0o700`, then remove the root. Then delete the two `defer { ProjectFiles.removeOpenedCopies(at: copies) }` lines in `ProjectFilesTests` (lines 280 and 353): the trait now covers them, and the two tests CON-5 names need nothing added. Update the type's doc comment: locked folders are made writable first.
+Check: `grep -n "removeOpenedCopies" macos/ProvenenciaTests/ProjectFilesTests.swift` prints nothing; after the gate, `ls -d "$TMPDIR"provenencia-tests-* 2>/dev/null` lists nothing new; scripts/check-pr.sh PASS.
+
 ## Cost
 Plan: 3,916 words (check-plan-docs info line).
 
@@ -69,3 +87,7 @@ Plan: 3,916 words (check-plan-docs info line).
 | 1 | MNT | opus | 63k |
 | 1 | UX | opus | 49k |
 | 1 | SEC+PRF | opus | 60k |
+| 1 fix | implementer | sonnet | 90k |
+| 2 | CON | opus | 46k |
+| 2 | UX | opus | 33k |
+| 2 | SEC+PRF | opus | 44k |
