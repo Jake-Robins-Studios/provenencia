@@ -20,8 +20,8 @@ var seedGrades = []seedGrade{
 }
 
 // ActionInstall is the audit action of the create-time grade seed. No revision
-// carries it while source_credibility_grades is None in the effects registry:
-// writes.Run commits a None-only change list without a revision.
+// carries it while source_credibility_grades is Unaudited in the effects registry:
+// writes.Run commits an Unaudited-only change list without a revision.
 const ActionInstall = "install_source_credibility_grades"
 
 // Install writes the provenencia credibility grade registry into a new catalog

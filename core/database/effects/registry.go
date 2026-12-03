@@ -179,7 +179,7 @@ type Set struct {
 }
 
 // Effect is what a change to one table touches. An empty field means that job
-// is unaffected. None is an explicit empty entry for a table outside the skip
+// is unaffected. Unaudited is an explicit entry for a table outside the skip
 // bucket that has no effects.
 type Effect struct {
 	Entity string
@@ -217,7 +217,7 @@ type Effect struct {
 	// Lists. It needs Lists and Deleted.
 	ListsOnDelete []List
 	Structure     Path
-	None          bool
+	Unaudited     bool
 }
 
 // Has reports whether the batch changed the list.
@@ -575,21 +575,21 @@ var registry = map[string]Effect{
 		HandleScope: field("entity_id"),
 	},
 
-	"source_credibility_grades":   {Entity: "source_credibility_grade", None: true},
-	"users":                       {None: true},
-	"subject_positions":           {Entity: "subject_position", None: true},
+	"source_credibility_grades":   {Entity: "source_credibility_grade", Unaudited: true},
+	"users":                       {Unaudited: true},
+	"subject_positions":           {Entity: "subject_position", Unaudited: true},
 	"subject_type_properties":     {Entity: "subject_type_property", Lists: []List{ListPropertyVocabulary}},
-	"source_type_metadata_fields": {None: true},
-	"name_value_parts":            {None: true},
-	"name_format_profiles":        {None: true},
-	"name_format_profile_parts":   {None: true},
-	"name_format_profile_roles":   {None: true},
-	"name_format_profile_weights": {None: true},
-	"name_alias_tables":           {None: true},
-	"name_alias_members":          {None: true},
-	"name_alias_roles":            {None: true},
-	"project_settings":            {None: true},
-	"file_derivatives":            {Entity: "file_derivative", None: true},
+	"source_type_metadata_fields": {Unaudited: true},
+	"name_value_parts":            {Unaudited: true},
+	"name_format_profiles":        {Unaudited: true},
+	"name_format_profile_parts":   {Unaudited: true},
+	"name_format_profile_roles":   {Unaudited: true},
+	"name_format_profile_weights": {Unaudited: true},
+	"name_alias_tables":           {Unaudited: true},
+	"name_alias_members":          {Unaudited: true},
+	"name_alias_roles":            {Unaudited: true},
+	"project_settings":            {Unaudited: true},
+	"file_derivatives":            {Entity: "file_derivative", Unaudited: true},
 }
 
 // entityTable maps an entity type to its catalog table, and tableEntity is the
@@ -681,14 +681,14 @@ func (e Effect) paths() []Path {
 }
 
 func (e Effect) validate(table string) error {
-	if e.None {
+	if e.Unaudited {
 		for _, p := range e.paths() {
 			if !p.zero() {
-				return errf("%s: None entry still has effects", table)
+				return errf("%s: Unaudited entry still has effects", table)
 			}
 		}
 		if len(e.Search) > 0 || len(e.Lists) > 0 || len(e.Reads) > 0 {
-			return errf("%s: None entry still has effects", table)
+			return errf("%s: Unaudited entry still has effects", table)
 		}
 		return nil
 	}

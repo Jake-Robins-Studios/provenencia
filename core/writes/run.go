@@ -29,8 +29,8 @@ type Result = effects.Commit
 // RunChanges begins a transaction, runs fn, and on a non-empty change list
 // records audit, recomputes handles, reprojects search documents, commits, runs
 // AfterCommit, then notifies listeners. A closure error or an empty change
-// list rolls back and does not notify. A change list whose every row names a
-// None table commits with no revision and no notice, then runs AfterCommit.
+// list rolls back and does not notify. A change list whose every row names an
+// Unaudited table commits with no revision and no notice, then runs AfterCommit.
 // A second write (Run or RunChanges) on the same catalog, including from
 // AfterCommit or a listener, returns database.ErrWriteReentry. RunChanges does
 // not take the catalog session lock.
@@ -49,7 +49,7 @@ func RunChanges(c *database.Catalog, op Op, fn func(tx *database.Tx) ([]rowchang
 	if len(changes) == 0 {
 		return Result{}, nil
 	}
-	noneOnly, err := effects.AllNone(changes)
+	noneOnly, err := effects.AllUnaudited(changes)
 	if err != nil {
 		return Result{}, err
 	}
@@ -60,7 +60,7 @@ func RunChanges(c *database.Catalog, op Op, fn func(tx *database.Tx) ([]rowchang
 		tx.RunAfterCommit()
 		return Result{}, nil
 	}
-	changes, err = effects.WithoutNone(changes)
+	changes, err = effects.WithoutUnaudited(changes)
 	if err != nil {
 		return Result{}, err
 	}

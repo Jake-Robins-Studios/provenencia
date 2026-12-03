@@ -327,7 +327,7 @@ CREATE TABLE audit_transaction_scopes (
 ) STRICT;
 ```
 
-Scopes are derived from the effects registry, not passed by callers. `writes.Run` calls `effects.Resolve` once; `Record` stores one scope row per id each `effects.Scopes` entry names in that set. Resolve walks a change through its effect path using the change's own fields, the live row, or — for parents deleted in the same revision — the old values of that parent's delete change. `Record` rejects an entity type that is not a non-`None` effect, and a test fails if an audited type lacks one.
+Scopes are derived from the effects registry, not passed by callers. `writes.Run` calls `effects.Resolve` once; `Record` stores one scope row per id each `effects.Scopes` entry names in that set. Resolve walks a change through its effect path using the change's own fields, the live row, or — for parents deleted in the same revision — the old values of that parent's delete change. `Record` rejects an entity type that is not an audited effect, and a test fails if an audited type lacks one.
 
 There are two scope types, both declared in `effects.Scopes`:
 

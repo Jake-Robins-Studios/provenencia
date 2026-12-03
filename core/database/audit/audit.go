@@ -37,8 +37,8 @@ type Revision struct {
 // not resolve: the caller passes the resolved Set of the same changes, so each
 // scope path is walked once per write, and an empty Set stores no scope rows.
 // Every entity type in the change list
-// must name a non-None effect; an unknown type or a None row is invalid. Run
-// drops None rows from a mixed list before Record, so they commit with the
+// must name an audited effect; an unknown type or an Unaudited row is invalid. Run
+// drops Unaudited rows from a mixed list before Record, so they commit with the
 // revision and are not recorded.
 // The caller owns BEGIN/COMMIT; Record must run inside that transaction.
 // An empty Changes slice is invalid — callers must skip Record when nothing changed.
@@ -125,7 +125,7 @@ func validateChange(ch rowchange.Change) error {
 	if strings.TrimSpace(ch.EntityType) == "" || len(ch.EntityID) != 16 || ch.Fields == nil {
 		return ErrInvalid
 	}
-	none, err := effects.AllNone([]rowchange.Change{{EntityType: ch.EntityType}})
+	none, err := effects.AllUnaudited([]rowchange.Change{{EntityType: ch.EntityType}})
 	if err != nil || none {
 		return ErrInvalid
 	}

@@ -32,16 +32,16 @@ the same `Scopes` list to keep last activity current. There are two scope types:
 ## New audited entity type (the common case)
 
 A new `EntityType` string passed to `audit.Record` (or a new `rowFacet` in
-`deleteimpact/facets.go`) needs a non-`None` effect in
+`deleteimpact/facets.go`) needs an audited effect in
 [`core/database/effects`](../../../core/database/effects/registry.go). `Record` rejects an
-unknown type and a `None` row (`ErrInvalid`). `TestResolversCoverEveryEntityType` parses
+unknown type and an `Unaudited` row (`ErrInvalid`). `TestResolversCoverEveryEntityType` parses
 `core/` so a missing effect fails CI before runtime.
 
-An entity whose effect is `None` (`subject_position`, `file_derivative`) is not recorded.
-An all-`None` list commits without a revision. In a mixed list, `Run` drops the `None`
+An entity whose effect is `Unaudited` (`subject_position`, `file_derivative`) is not recorded.
+An all-`Unaudited` list commits without a revision. In a mixed list, `Run` drops the `Unaudited`
 rows before `Record`, so they are stored with the revision and are not recorded.
 
-An owned value row (`date_value`, `name_value`, `depiction_value`) uses `effects.ownedValue`; a value row a second kind of owner holds in its own column (a Source's `sources.date_value_id`) passes that owner's path (ending at `sources`) as a trailing `sourceOwners` argument, so an in-place edit reaches that owner's scope and moves that Source's `source_records` (`"date_values": ownedValue("date_value", "value_date_id", inbound("sources", "date_value_id"))`). A depiction's image `file` row is audited; thumbnails (`file_derivative`) stay `None`. See `add-depiction-value`.
+An owned value row (`date_value`, `name_value`, `depiction_value`) uses `effects.ownedValue`; a value row a second kind of owner holds in its own column (a Source's `sources.date_value_id`) passes that owner's path (ending at `sources`) as a trailing `sourceOwners` argument, so an in-place edit reaches that owner's scope and moves that Source's `source_records` (`"date_values": ownedValue("date_value", "value_date_id", inbound("sources", "date_value_id"))`). A depiction's image `file` row is audited; thumbnails (`file_derivative`) stay `Unaudited`. See `add-depiction-value`.
 
 Source scopes come from the effect's `SourceScope` path, not a hand resolver. The Source records entry (`sources.Records`) and the app's page inputs read the `source_records` read, which `sources`, `artifacts`, `source_credibility_assessments` and `date_values` (through `ownedValue`'s Source owner) set; a table the Source record gains adds its `source_records` path. Those tables keep their `SourceScope` paths for the audit. `inherited_values` is the read of what the boards below a Source inherit: the Source's `source_metadata` values set it, keyed by `source_id`. `source_holdings` is the narrower read of what a Source holds: `artifacts` (a create, a delete, a changed `source_id` or `file_id`) and `evidence_graphs` (a create, a delete, a changed `source_id`) set it with `onField`, so a label or a graph-name edit reports nothing; the Source page's workspace and the Sources list row follow it. Set `EvidenceGraph` too only when the graph cache loads the table's rows, and `Reads` only when a keyed read (citations, graph progress, `source_records`) does; name only the graphs the change moves, never every graph of the Source.
 
@@ -113,6 +113,6 @@ display rows or the throwaway graph search composes during a write. Do **not** j
 - Scope conclusion-layer work (identity claims, canonical entities, promote) to a
   Source — decided: it does not move a Source's "Updated" revision
 - Drop a parent id from a delete change to "keep the diff small"
-- Add a hand-written resolver map. A recorded entity is a non-`None` effect
+- Add a hand-written resolver map. A recorded entity is an audited effect
   (`effects.Scopes` lists scope types, one entry each; it is not an entity map).
 - Make `audit` resolve scopes, or query the scopes per list load; `Record` takes the `Set`.

@@ -119,7 +119,7 @@ func TestRunSkipsEmptyChanges(t *testing.T) {
 	}
 }
 
-func TestRunNoneOnlyCommits(t *testing.T) {
+func TestRunUnauditedOnlyCommits(t *testing.T) {
 	c := newCatalog(t)
 	sourceID := mustID(t)
 	derivedID := mustID(t)
@@ -172,7 +172,7 @@ func TestRunNoneOnlyCommits(t *testing.T) {
 	}
 }
 
-func TestRunMixedOmitsNone(t *testing.T) {
+func TestRunMixedOmitsUnaudited(t *testing.T) {
 	c := newCatalog(t)
 	userID := mustID(t)
 	if err := users.Upsert(c, userID, "Ada", mustRef(t)); err != nil {

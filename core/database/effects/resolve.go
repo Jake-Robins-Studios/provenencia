@@ -23,17 +23,17 @@ func errf(format string, args ...any) error {
 	return fmt.Errorf(format, args...)
 }
 
-// WithoutNone drops changes whose effect is None. An unknown entity type is
+// WithoutUnaudited drops changes whose effect is Unaudited. An unknown entity type is
 // an error. Run records and resolves the result, so a position written beside
 // an audited row is stored with that revision and is not recorded.
-func WithoutNone(changes []rowchange.Change) ([]rowchange.Change, error) {
+func WithoutUnaudited(changes []rowchange.Change) ([]rowchange.Change, error) {
 	out := make([]rowchange.Change, 0, len(changes))
 	for _, ch := range changes {
 		table, ok := entityTable[ch.EntityType]
 		if !ok {
 			return nil, errf("effects: no entry for %s", ch.EntityType)
 		}
-		if registry[table].None {
+		if registry[table].Unaudited {
 			continue
 		}
 		out = append(out, ch)
@@ -41,10 +41,10 @@ func WithoutNone(changes []rowchange.Change) ([]rowchange.Change, error) {
 	return out, nil
 }
 
-// AllNone reports whether every change names a table whose effect is None.
-// An empty list is not None-only: Run rolls those back. An unknown entity
+// AllUnaudited reports whether every change names a table whose effect is Unaudited.
+// An empty list is not Unaudited-only: Run rolls those back. An unknown entity
 // type is an error.
-func AllNone(changes []rowchange.Change) (bool, error) {
+func AllUnaudited(changes []rowchange.Change) (bool, error) {
 	if len(changes) == 0 {
 		return false, nil
 	}
@@ -53,7 +53,7 @@ func AllNone(changes []rowchange.Change) (bool, error) {
 		if !ok {
 			return false, errf("effects: no entry for %s", ch.EntityType)
 		}
-		if !registry[table].None {
+		if !registry[table].Unaudited {
 			return false, nil
 		}
 	}

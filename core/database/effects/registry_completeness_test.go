@@ -64,7 +64,7 @@ func TestGradeTablesHaveNoHandles(t *testing.T) {
 		if !ok {
 			t.Fatalf("missing %s", name)
 		}
-		if !eff.None || !eff.Handles.zero() || len(eff.Lists) > 0 {
+		if !eff.Unaudited || !eff.Handles.zero() || len(eff.Lists) > 0 {
 			t.Fatalf("%s should be an empty effect, got %+v", name, eff)
 		}
 	}
@@ -199,8 +199,8 @@ func TestEvidenceGraphPathsEndAtGraphs(t *testing.T) {
 
 // TestListsValidate pins that a bad Lists declaration does not validate.
 func TestListsValidate(t *testing.T) {
-	if err := (Effect{None: true, Lists: []List{ListPropertyVocabulary}}).validate("x"); err == nil {
-		t.Fatal("a None entry with Lists validated")
+	if err := (Effect{Unaudited: true, Lists: []List{ListPropertyVocabulary}}).validate("x"); err == nil {
+		t.Fatal("a Unaudited entry with Lists validated")
 	}
 	if err := (Effect{Lists: []List{"nope"}}).validate("x"); err == nil {
 		t.Fatal("an undeclared list validated")

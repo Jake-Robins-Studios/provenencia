@@ -17,8 +17,8 @@ import (
 
 // TestResolversCoverEveryEntityType parses non-test Go under core/ for every
 // audited entity type (EntityType: "…" literals and deleteimpact rowFacet
-// arguments) and wants a non-None effect for each, so a new audited table is
-// recorded instead of failing at runtime. An entity whose effect is None is
+// arguments) and wants a audited effect for each, so a new audited table is
+// recorded instead of failing at runtime. An entity whose effect is Unaudited is
 // committed without a revision and is left out of an audited change list.
 func TestResolversCoverEveryEntityType(t *testing.T) {
 	found := map[string]string{}
@@ -53,9 +53,9 @@ func TestResolversCoverEveryEntityType(t *testing.T) {
 		t.Fatalf("found only %d entity types; parser walk broken? %v", len(found), found)
 	}
 	for et, path := range found {
-		none, err := effects.AllNone([]rowchange.Change{{EntityType: et}})
+		none, err := effects.AllUnaudited([]rowchange.Change{{EntityType: et}})
 		if err != nil {
-			t.Errorf("entity type %q (%s) is not a non-None effect: %v", et, path, err)
+			t.Errorf("entity type %q (%s) is not a audited effect: %v", et, path, err)
 			continue
 		}
 		if none {

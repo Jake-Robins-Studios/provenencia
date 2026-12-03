@@ -62,7 +62,7 @@ func TestReadsDeclare(t *testing.T) {
 	if err := (Effect{Reads: []ReadPath{{ReadEvidenceGraphs, self()}}}).validate("evidence_graphs"); err == nil {
 		t.Fatal("a graph list read ending at evidence_graphs validated")
 	}
-	if err := (Effect{None: true, Reads: []ReadPath{{ReadCitations, self()}}}).validate("x"); err == nil {
-		t.Fatal("a None entry with Reads validated")
+	if err := (Effect{Unaudited: true, Reads: []ReadPath{{ReadCitations, self()}}}).validate("x"); err == nil {
+		t.Fatal("a Unaudited entry with Reads validated")
 	}
 }
