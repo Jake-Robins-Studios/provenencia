@@ -1310,6 +1310,15 @@ func (f *fixture) placeRelationships() int {
 	return f.handlesOfType("place_relationship")
 }
 
+// saveBatch writes the rows as one Done at the revision the proposal was read at.
+func (f *fixture) saveBatch(graphID []byte, rev int64, rows []promote.BatchRow) {
+	f.t.Helper()
+	_, err := writes.RunChanges(f.c, writes.Op{Action: "promote_batch", UserID: userID}, func(tx *database.Tx) ([]rowchange.Change, error) {
+		return promote.SaveBatch(tx, userID, promote.Batch{GraphID: graphID, SeenRevision: rev, Rows: rows})
+	})
+	must(f.t, err)
+}
+
 // done runs Done on the graph with every given Subject on its handle, at the
 // revision the proposal was read at.
 func (f *fixture) done(graphID []byte, rev int64, onto map[*subjects.Subject][]byte) {
@@ -1318,10 +1327,7 @@ func (f *fixture) done(graphID []byte, rev int64, onto map[*subjects.Subject][]b
 	for s, h := range onto {
 		rows = append(rows, promote.BatchRow{SubjectID: s.ID, Target: promote.TargetHandle, EntityID: h})
 	}
-	_, err := writes.RunChanges(f.c, writes.Op{Action: "promote_batch", UserID: userID}, func(tx *database.Tx) ([]rowchange.Change, error) {
-		return promote.SaveBatch(tx, userID, promote.Batch{GraphID: graphID, SeenRevision: rev, Rows: rows})
-	})
-	must(f.t, err)
+	f.saveBatch(graphID, rev, rows)
 }
 
 // doneNew runs Done on the graph with every given Subject on a new handle, at
@@ -1332,10 +1338,7 @@ func (f *fixture) doneNew(graphID []byte, rev int64, subs ...subjects.Subject) {
 	for _, s := range subs {
 		rows = append(rows, promote.BatchRow{SubjectID: s.ID, Target: promote.TargetNew})
 	}
-	_, err := writes.RunChanges(f.c, writes.Op{Action: "promote_batch", UserID: userID}, func(tx *database.Tx) ([]rowchange.Change, error) {
-		return promote.SaveBatch(tx, userID, promote.Batch{GraphID: graphID, SeenRevision: rev, Rows: rows})
-	})
-	must(f.t, err)
+	f.saveBatch(graphID, rev, rows)
 }
 
 // proposeConnections is the proposal's connections, with the revision.
@@ -1608,8 +1611,8 @@ func TestOrganizationsPromote(t *testing.T) {
 		c := f.household("Census 1901", 1901, 4, 4, "the Smith household", "", "household")
 		p, rev, err := promotealign.Propose(f.c, c.graph, nil, nil)
 		must(t, err)
-		if row := rowFor(p, c.household.ID); row.Kind != "organization" || row.Target == graphalign.TargetHandle {
-			t.Fatalf("household row %+v, want an organization row with no handle", row)
+		if row := rowFor(p, c.household.ID); row.Kind != "organization" || row.Target != "" {
+			t.Fatalf("household row %+v, want an organization row that suggests no handle", row)
 		}
 		f.doneNew(c.graph, rev, append([]subjects.Subject{c.household, c.residence}, c.persons...)...)
 		for key, want := range map[string]int{"organization": 1, "organization_membership": 4, "organization_participation": 1} {
@@ -1622,7 +1625,7 @@ func TestOrganizationsPromote(t *testing.T) {
 	// A row is the 1911 household against the 1901 one: each side's name and
 	// type, how many of the Smiths the 1911 graph holds and how many of them
 	// belong to its household, whether the household lands on the 1901 handle,
-	// and its score (the alternative's, when not placed and above 0).
+	// and its score (the alternative's, when not placed; at or under 0 the handle may be left out).
 	type row struct {
 		name           string
 		name1, type1   string
@@ -1655,9 +1658,10 @@ func TestOrganizationsPromote(t *testing.T) {
 				}
 			case got.Target == graphalign.TargetHandle:
 				t.Fatalf("household row placed on %x (score %.3f), want it unplaced", got.HandleID, got.Score)
-			case r.score > 0:
+			default:
+				// A row at or under 0 may leave the handle out of its alternatives.
 				alt, ok := firstAlternative(got, handle)
-				if !ok || math.Abs(alt.Score-r.score) > 0.01 {
+				if (r.score > 0 || ok) && (!ok || math.Abs(alt.Score-r.score) > 0.01) {
 					t.Fatalf("alternatives %+v, want the 1901 handle at %.3f", got.Alternatives, r.score)
 				}
 			}
