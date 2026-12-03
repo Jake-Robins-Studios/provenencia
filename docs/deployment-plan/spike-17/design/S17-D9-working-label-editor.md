@@ -1,6 +1,6 @@
-# S17-D9 — Conclusion page header: working label editor
+# S17-D9 — Conclusion page header: research label editor
 
-**Kind:** Claude Design board (**enhancement** of the Conclusion page header: add the working label states and editor to the existing Person, Event and Place page frames)
+**Kind:** Claude Design board (**enhancement** of the Conclusion page header: add the research label states and editor to the existing Person, Event and Place page frames)
 **Spike:** Provenencia Spike 17, slice 6
 **View:** the Conclusion page header (shared by the Person, Event, Place and later Organization pages)
 **Implements later as:** PR **S17-14**
@@ -73,11 +73,11 @@ Draw the **Regular** and **Wide** frame of each view side by side, using the sam
 
 ## 1. Objective
 
-Some Persons, Places, Events and households have no recorded name. The researcher still needs to call them something: "Mother of James", "the Smith homestead", "the Smith household". This board puts a **working label** editor in the header every Conclusion page shares, so the Person, Event and Place pages (and the Organization page when it comes) all get it from one place.
+Some Persons, Places, Events and households have no recorded name. The researcher still needs to call them something: "Mother of James", "the Smith homestead", "the Smith household". This board puts a **research label** editor in the header every Conclusion page shares, so the Person, Event and Place pages (and the Organization page when it comes) all get it from one place.
 
-A working label is the researcher's own name for the thing. It is not evidence and no record gave it, so the page must never let it read as a recorded name. Lists and search already draw it in italic; the header does the same and says what it is.
+A research label is the researcher's own name for the thing. It is not evidence and no record gave it, so the page must never let it read as a recorded name. Lists and search already draw it in italic; the header does the same and says what it is.
 
-**What stays.** The header's anatomy: thumbnail at the left, badge, title and the kind's line under the title, ref and member count at the right, the section switcher under it on the Person page. The title rule: recorded name, else working label, else ref. The page sections below the header. Nothing on this board is a new kit component.
+**What stays.** The header's anatomy: thumbnail at the left, badge, title and the kind's line under the title, ref and member count at the right, the section switcher under it on the Person page. The title rule: recorded name, else research label, else ref. The page sections below the header. Nothing on this board is a new kit component.
 
 This is an **enhancement** of the Conclusion page frames: add the label states to the existing header. Do not draw a second page.
 
@@ -85,8 +85,8 @@ This is an **enhancement** of the Conclusion page frames: add the label states t
 
 | Fact | Detail |
 | --- | --- |
-| Working label | Optional text on a Conclusion (a Person, Event, Place or Organization). One per Conclusion. Trimmed when saved; a blank label is no label. Not a Property value, has no Citation and is never shown as one |
-| Title rule | A page is titled by its recorded name; with no name, by its working label in italic; with neither, by its ref (`PER-F4N2P`, mono). An Event with no recorded name is titled by its participants ("Birth of John Smith") ahead of its label, then by its label, then by its type and place ("Residence at 12 Mill Lane"), then its ref |
+| Research label | Optional text on a Conclusion (a Person, Event, Place or Organization). One per Conclusion. Trimmed when saved; a blank label is no label. Not a Property value, has no Citation and is never shown as one |
+| Title rule | A page is titled by its recorded name; with no name, by its research label in italic; with neither, by its ref (`PER-F4N2P`, mono). An Event with no recorded name is titled by its participants ("Birth of John Smith") ahead of its label, then by its label, then by its type and place ("Residence at 12 Mill Lane"), then its ref |
 | Ref at the right | Shown at the header's right whenever the title is not the ref |
 | Where a label shows today | Lists (Persons, Events, Places), the omnibar, Evidence graph card footers and Promote anchors, all in italic when the label titles the item |
 | The edit | One field, one line of text, saved with Save or Return, dropped with Cancel or Escape. Saving an empty field removes the label. Saving refreshes the page, the lists and search |
@@ -97,7 +97,7 @@ This is an **enhancement** of the Conclusion page frames: add the label states t
 
 - The label field on Promote rows (S17-15, S17-D10).
 - Choosing which label survives a merge (later, with handle merge).
-- A Source-graph card's label. That is a different field on an Evidence graph card and is not touched here.
+- The Evidence graph card's label. The graph calls that a "working label"; this board never uses that word for the research label (user, 2026-12-03), and does not touch that field.
 - A label history, a label per Source, or more than one label.
 - A change to how lists, search or graph cards draw a label.
 - The Organization page itself (S17-08). It gets this header when it lands.
@@ -114,13 +114,13 @@ This is an **enhancement** of the Conclusion page frames: add the label states t
 
 | ID | Requirement |
 | --- | --- |
-| WL-1 | **Titled by the label.** The display title is the label in italic. An edit control beside it (the Source page title's pencil, the kit's inline edit) opens the editor in place, at the title's size. Under the title, before the kind's own line, a quiet note says what the title is: "Working label — not a recorded name" (draft wording; the board fixes it) |
-| WL-2 | **Titled by a name, with a label.** The title is the name, unchanged. A quiet line under the title and the kind's line reads the label in italic with its prefix ("Working label: Mother of James") and the edit control. It is clearly secondary to the name |
-| WL-3 | **No label.** A Person titled by its ref, or a page titled by its name with no label, shows a ghost "Add working label" action in the WL-2 line's place. It opens the same editor |
-| WL-4 | **Editor.** One single-line Input with placeholder "Working label", Save and Cancel, in the same slot as what it edits (WL-1: the title; WL-2 and WL-3: the line). It opens focused, on the saved label. Return saves, Escape cancels. A help line or the Field's hint says once: "Your own name, to find this again. It is not evidence and shows in italic." (draft wording; one string for every kind) |
+| WL-1 | **Titled by the label.** The display title is the label in italic. An edit control beside it (the Source page title's pencil, the kit's inline edit) opens the editor in place, at the title's size. Under the title, before the kind's own line, a quiet note says what the title is: "Research label — not a recorded name" (draft wording; the board fixes it) |
+| WL-2 | **Titled by a name, with a label.** The title is the name, unchanged. A quiet line under the title and the kind's line reads the label in italic with its prefix ("Research label: Mother of James") and the edit control. It is clearly secondary to the name |
+| WL-3 | **No label.** A Person titled by its ref, or a page titled by its name with no label, shows a ghost "Add research label" action in the WL-2 line's place. It opens the same editor |
+| WL-4 | **Editor.** One line of text (at the title's size in WL-1's slot, the kit TextArea's display style as the Source title; an Input in the line) with placeholder "Research label", Save and Cancel, in the same slot as what it edits (WL-1: the title; WL-2 and WL-3: the line). It opens focused, on the saved label. Return saves, Escape cancels. A help line or the Field's hint says once: "Your own name, to find this again. It is not evidence and shows in italic." (draft wording; one string for every kind) |
 | WL-5 | **Saving and errors.** While saving, the editor is disabled and Save spins. A failed save keeps the editor open with the error under it, as the Source title's does. No toast on success: the title or line changes in place |
 | WL-6 | **Clearing.** Saving an empty field removes the label. On a page titled by the label, the title falls back to the ref (or, for an Event, to its type and place); the ref leaves the right column because it is now the title; WL-3's action appears |
-| WL-7 | **Unsaved.** Leaving with an edited label raises the window's existing unsaved-work question, naming "the working label". No new dialog |
+| WL-7 | **Unsaved.** Leaving with an edited label raises the window's existing unsaved-work question, naming "the research label". No new dialog |
 | WL-W1 | **Wide.** No arrangement change: the header keeps its band and its measure. The editor keeps the title's maximum width |
 
 ### 4.1 Wide layout
@@ -140,11 +140,11 @@ This is an **enhancement** of the Conclusion page frames: add the label states t
 | `wl-1a` | WL-1 | Person page, Regular pane 1102 × 900, light: Mother of James, italic title, note, edit control, ref at the right |
 | `wl-1b` | WL-W1 | `wl-1a` at Wide pane 2296 × 1440 |
 | `wl-2` | WL-2 | Person page header, Regular: John Smith with the label line |
-| `wl-3` | WL-3 | Header crops: PER-R3T8W titled by its ref with "Add working label"; John Smith with no label and the action |
+| `wl-3` | WL-3 | Header crops: PER-R3T8W titled by its ref with "Add research label"; John Smith with no label and the action |
 | `wl-4` | WL-4, WL-5 | **Editor states**, header crops: editing the title (WL-1), editing the line (WL-2), saving, a save error |
 | `wl-5` | WL-1, WL-2 | Place page header for the Smith homestead (WL-1) and Event page header for Birth of John Smith (WL-2), light and dark |
 | `wl-6` | WL-6 | Before and after clearing Mother of James: the title becomes PER-K7M2Q and the action appears |
-| `wl-7` | WL-7 | The existing unsaved-work question naming the working label, over `wl-1a` |
+| `wl-7` | WL-7 | The existing unsaved-work question naming the research label, over `wl-1a` |
 
 ---
 
@@ -156,8 +156,9 @@ This is an **enhancement** of the Conclusion page frames: add the label states t
 | Title text | Component | Ship | `macos/App/DesignSystem/Components/TitleText/PVTitleText.swift` | Already draws a label in italic and a ref in mono |
 | Display ↔ editor with Save and Cancel | Component | Ship | `macos/App/DesignSystem/Components/InlineEdit/PVInlineEdit.swift` | The edit control, editor slot and Save / Cancel, as the Source page title uses it (horizontal) |
 | Edit draft | Component | Ship | `PVInlineDraft.swift` | Holds the typed label; its unsaved entry feeds WL-7 |
-| Single-line field | Component | Ship | Input (`PVInput`) | The label editor. Not a TextArea: a label is one line |
-| "Add working label" | Component | Ship | Button, ghost, small | Not a new link style |
+| Title-size field | Component | Ship | TextArea (`PVTextArea`, display typography, one line) | The editor in the title slot (WL-1), as the Source page title edits; Return saves |
+| Single-line field | Component | Ship | Input (`PVInput`) | The editor in the label line (WL-2, WL-3) |
+| "Add research label" | Component | Ship | Button, ghost, small | Not a new link style |
 | Note under the title | Snowflake | Extend | in `ConclusionDetailHeader` | Part of the header: caption text in the muted ink; not a Callout, a Badge or a new component |
 | Unsaved question | Component | Ship | `PVUnsavedWork` (Confirm) | The window's existing question; no new dialog |
 | Error under the editor | Component | Ship | ErrorText via `PVInlineEdit`'s `error` | As the Source title |

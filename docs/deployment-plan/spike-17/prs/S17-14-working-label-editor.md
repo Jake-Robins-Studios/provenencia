@@ -30,7 +30,7 @@
 
 ## 1. Objective
 
-A researcher gives any Conclusion a working label from its page header: "Mother of James" on a nameless Person, "the Smith homestead" on a Place with no toponym. The label titles the handle in italic wherever no recorded name does (page, lists, omnibar, graph footers), and clearing it brings the ref back. On a named handle the label stays visible and editable under the name (user, 2026-12-03).
+A researcher gives any Conclusion a research label from its page header: "Mother of James" on a nameless Person, "the Smith homestead" on a Place with no toponym. The label titles the handle in italic wherever no recorded name does (page, lists, omnibar, graph footers), and clearing it brings the ref back. On a named handle the label stays visible and editable under the name (user, 2026-12-03).
 
 **Why now.** `canonical_entities.label` is read everywhere but nothing writes it ([`working-labels.md`](../working-labels.md) § What's missing). Bar outcome 6 needs it, and S17-15 reuses this write.
 
@@ -38,23 +38,23 @@ A researcher gives any Conclusion a working label from its page header: "Mother 
 
 ## 2. User stories
 
-**US-1.** As a researcher, when a Person, Event or Place has no recorded name, I type a working label in its page header so that I can find and recognise it.
+**US-1.** As a researcher, when a Person, Event or Place has no recorded name, I type a research label in its page header so that I can find and recognise it.
 
 | AC | Given / when | Then |
 | --- | --- | --- |
-| AC-1.1 | Person `PER-K7M2Q`, no name, no label (title is the ref). Press "Add working label", type ` Mother of James `, press Return | The header title reads *Mother of James* in italic with the WL-1 note; `PER-K7M2Q` shows at the right; the Persons list row reads *Mother of James*; the omnibar query `Mother` finds it |
-| AC-1.2 | AC-1.1's Person. Edit the title, delete all text, Save | The title reads `PER-K7M2Q`, the ref leaves the right column, the "Add working label" action shows (WL-6) |
+| AC-1.1 | Person `PER-K7M2Q`, no name, no label (title is the ref). Press "Add research label", type ` Mother of James `, press Return | The header title reads *Mother of James* in italic with the WL-1 note; `PER-K7M2Q` shows at the right; the Persons list row reads *Mother of James*; the omnibar query `Mother` finds it |
+| AC-1.2 | AC-1.1's Person. Edit the title, delete all text, Save | The title reads `PER-K7M2Q`, the ref leaves the right column, the "Add research label" action shows (WL-6) |
 | AC-1.3 | Person *John Smith* (name recorded), no label. Add `Johnny of Mill Lane` | The title stays John Smith; the WL-2 line reads the label in italic with its edit control |
 | AC-1.4 | Place `PLA-H2N6D`, no toponym; Event *Birth of John Smith* (participant title) | The Place gets the WL-1 title editor; the Event gets the WL-2 line. Same editor, same write |
 | AC-1.5 | Open the editor on *Mother of James*, Save without a change (or with only added spaces) | No write is sent; the editor closes |
 | AC-1.6 | The write fails (`canonicalentities.invalid`) | The editor stays open, the localized message under it, the typed text kept |
-| AC-1.7 | Type `Mother` in the editor, then click Persons in the sidebar | The window's unsaved-work question names the working label; Keep editing returns to the editor |
+| AC-1.7 | Type `Mother` in the editor, then click Persons in the sidebar | The window's unsaved-work question names the research label; Keep editing returns to the editor |
 
 **US-2.** As the engine, one audited write sets or clears any handle's label.
 
 | AC | Given / when | Then |
 | --- | --- | --- |
-| AC-2.1 | `SetLabel(tx, user, person, " Mother of James ")` | Stores `Mother of James`; one `canonical_entity` Updated change, `label` before `null` → after `Mother of James`; the revision's action is `set_working_label`; the effects name the handle in `handles` and `handle_scopes` |
+| AC-2.1 | `SetLabel(tx, user, person, " Mother of James ")` | Stores `Mother of James`; one `canonical_entity` Updated change, `label` before `null` → after `Mother of James`; the revision's action is `set_research_label`; the effects name the handle in `handles` and `handle_scopes` |
 | AC-2.2 | Same label again; or `""` / `"  "` on a handle with no label | No change; no revision |
 | AC-2.3 | `""` on a labeled handle | Stores NULL; Updated change → after `null` |
 | AC-2.4 | Unknown id, merged handle, id not 16 bytes, nil tx, empty user | `canonicalentities.invalid` (`ErrInvalid`) |
@@ -64,7 +64,7 @@ A researcher gives any Conclusion a working label from its page header: "Mother 
 | In | Covered by |
 | --- | --- |
 | `canonicalentities.SetLabel`, audited, effects reach graph cache and search | STEP-1, STEP-2, AC-2.1, AC-2.2, AC-2.3, AC-2.4 |
-| FFI `SetConclusionLabel` and the store method | STEP-2, STEP-3 |
+| FFI `SetResearchLabel` and the store method | STEP-2, STEP-3 |
 | Label slot and editor in the shared header (WL-1 – WL-6, WL-W1) | STEP-4, STEP-5, AC-1.1 – AC-1.6 |
 | Unsaved-work entry (WL-7) | STEP-5, AC-1.7 |
 | Copy (L10n) | STEP-5 |
@@ -102,15 +102,15 @@ A researcher gives any Conclusion a working label from its page header: "Mother 
 
 | ID | Decision | Why | Rejected |
 | --- | --- | --- | --- |
-| D-1 | `SetLabel` is shaped like `SetPreferredLikeness`: graph node lookup, `rowchange.Updated` with the `label` field only, nil on no change. It refuses a missing or merged node | Working rule (Working labels) one write; precedent | A generic `Update(fields)` — one field has one caller |
-| D-2 | `SetLabel` normalizes with `conclusiontitle.Label` and stores `database.NullString` (blank → NULL), compared after normalizing | `conclusiontitle.Label` is the one normalizer (S17-16 D-2) | Trimming in Swift — two normalizers |
+| D-1 | `SetLabel` is shaped like `SetPreferredLikeness` except the read: one row through `GetTx`, not the graph node. `rowchange.Updated` with the `label` field only, nil on no change. It refuses a missing or merged handle | Working rule (Working labels) one write; precedent | A generic `Update(fields)` — one field has one caller |
+| D-2 | `SetLabel` normalizes with `conclusiontitle.Label` and stores blank as NULL. Swift never trims a label: it reads `entity.label` as sent | `conclusiontitle.Label` is the one normalizer (S17-16 D-2) | Trimming in Swift — two normalizers |
 | D-3 | `SetLabel` accepts any unmerged handle of any type, primary or association | The column and the title rule are per handle, not per kind | A primary-kind check — nothing gains |
-| D-4 | No effects registry change | The `canonical_entities` entry already reaches graph cache and search (Current state) | A `Search` entry — duplicates `ReprojectChanged` |
-| D-5 | FFI `SetConclusionLabel` = 131, audit action `set_working_label`; response carries `WriteEffects` only | Precedent; the app reads the label back through the detail | Returning the entity — the detail already carries it |
-| D-6 | The header picks one of three slots from `content.title` and the saved label through `ConclusionLabelSlot.of` (Codebase fit): `.label` title → `.title`; else non-blank label → `.line`; else `.add` | Every kind, every title (user, 2026-12-03); a pure rule is testable | Per-kind header code |
-| D-7 | `ConclusionLabelModel(session:userID:entityId:)` is owned by `ConclusionDetailPage` as `@State`, beside `lead`. `var saved: String?` reads `(session.queryHandle(.conclusionDetail(…)) as QueryHandle<CatalogConclusionDetail>?)?.value?.entity.label`: nil only while unloaded, `""` for no label. Its `PVInlineDraft<String>.text` reads `saved`. The header gets the model and computes the slot from `content.title` and `saved ?? ""`; `ConclusionDetailBody` does not change | A reload keeps an open draft; the page is keyed by entity id, so the model resets with it | A `label` on `ConclusionDetailBody` — three content types and `make`s change for one field the detail already carries |
+| D-4 | No effects registry change beyond its comment | Current state, Effects row | A `Search` entry — duplicates `ReprojectChanged` |
+| D-5 | FFI `SetResearchLabel` = 131, audit action `set_research_label`; response carries `WriteEffects` only | Precedent; the app reads the label back through the detail | Returning the entity — the detail already carries it |
+| D-6 | The header picks one of three slots through `ResearchLabelSlot.of`: `.label` title → `.title`; else a non-empty label → `.line`; else `.add`. `showsRef` moves to the `ConclusionDetailBody` extension beside it | Every kind, every title (user, 2026-12-03); a pure rule is testable | Per-kind header code |
+| D-7 | `ResearchLabelModel(session:userID:entityId:)` is owned by `ConclusionDetailPage` as `@State`, beside `lead`. `var saved: String?` reads `(session.queryHandle(.conclusionDetail(…)) as QueryHandle<CatalogConclusionDetail>?)?.value?.entity.label`: nil only while unloaded, `""` for no label. Its `PVInlineDraft<String>.text` reads `saved`. The header gets the model and computes the slot from `content.title` and `saved ?? ""`; `ConclusionDetailBody` does not change | A reload keeps an open draft; the page is keyed by entity id, so the model resets with it | A `label` on `ConclusionDetailBody` — three content types and `make`s change for one field the detail already carries |
 | D-8 | Save sends the typed text as is. When it equals the saved label under `textDiffers`, it returns `.saved` with no call. On success: `session.apply(effects)`, await `readyValue` for the detail, `.saved`. On failure: `.kept(error: L10n.Errors.message(for:))` | AC-1.5, AC-1.6; Source title and lead precedents | A toast — WL-5 |
-| D-9 | The editor is `PVInlineEdit` (horizontal) over a `PVInput`, as the board places it, with `isEditing: draft.isOpen`. `.title` and `.line` open with `begin()`; `.add` is a ghost `PVButton` that calls `begin()` (saved is `""`) and, while `draft.isOpen`, draws the `.line` editor in its place. A slot change after a save redraws from the new slot with the draft closed | Brief inventory; one editor for every slot | `PVTextArea` — a label is one line |
+| D-9 | The editor is `PVInlineEdit` (horizontal) with `isEditing: draft.isOpen`: in `.title`, `PVTextArea(typography: .display, lineLimit: 1...1)` with `.onSubmit`, as the Source title; in `.line` and `.add`, `PVInput`. `.title` and `.line` open with `begin()`; `.add` is a ghost `PVButton` that calls `begin()` (saved is `""`) and, while `draft.isOpen`, draws the `.line` editor in its place. A slot change after a save redraws from the new slot with the draft closed | Brief inventory; one display-size field mechanism, shared with the Source title | A font size on `PVInput` — a second typography mechanism |
 | D-10 | The page installs `.pvUnsavedWork(.asked(label.draft.unsavedEntry(…)))` on `ConclusionDetailPage`'s body | Source page precedent; WL-7 | A custom confirm |
 | D-11 | Copy is the board's final wording; key names are fixed in Strings | Brief § 7 writes the final copy into the brief | — |
 
@@ -124,15 +124,15 @@ A researcher gives any Conclusion a working label from its page header: "Mother 
 | --- | --- | --- | --- |
 | `canonicalentities.SetLabel(tx *database.Tx, userID, entityID []byte, label string) ([]rowchange.Change, error)` *(new)* | func | `SetPreferredLikeness` | Different column; same shape |
 | `sqlSetLabel` *(new)* `UPDATE canonical_entities SET label = ? WHERE id = ?` | const | `sqlSetPreferred` | — |
-| `SetConclusionLabelRequest { project_dir, user_id, entity_id, label }`, `SetConclusionLabelResponse { WriteEffects effects }`, `METHOD_SET_CONCLUSION_LABEL = 131` *(new)* | FFI | `SetPreferredLikeness*` | Separate RPC per write, as today |
-| `handlers.SetConclusionLabel` *(new)* in `api/ffi/handlers/conclusion_detail.go` | func | `SetPreferredLikeness` in the same file | — |
-| `GenealogyStore.setConclusionLabel(projectDir:userID:entityID:label:) -> CatalogWriteEffects` *(new)*, in `GoStore`, `FakeStore` (`setConclusionLabelError`), `CoreMethod.setConclusionLabel` | store | `setPreferredLikeness` | — |
-| `ConclusionLabelModel` *(new)* `macos/App/Features/Conclusions/ConclusionLabelModel.swift`: `draft`, `begin()`, `cancel()`, `save()`, `unsavedEntry` | class | `ConclusionLeadModel`, `SourceIdentitySection` | Lead model chooses pictures; one model per concern, as today |
-| `ConclusionLabelSlot` *(new)* enum `title`, `line(String)`, `add`, `static func of(title: PVTitleSource, label: String)`, in `ConclusionLabelModel.swift` | type | — | Searched `PVTitleSource` uses: no slot rule exists |
+| `SetResearchLabelRequest { project_dir, user_id, entity_id, label }`, `SetResearchLabelResponse { WriteEffects effects }`, `METHOD_SET_RESEARCH_LABEL = 131` *(new)* | FFI | `SetPreferredLikeness*` | Separate RPC per write, as today |
+| `handlers.SetResearchLabel` *(new)* in `api/ffi/handlers/conclusion_detail.go` | func | `SetPreferredLikeness` in the same file | — |
+| `GenealogyStore.setResearchLabel(projectDir:userID:entityID:label:) -> CatalogWriteEffects` *(new)*, in `GoStore`, `FakeStore` (`setResearchLabelError`), `CoreMethod.setResearchLabel` | store | `setPreferredLikeness` | — |
+| `ResearchLabelModel` *(new)* `macos/App/Features/Conclusions/ResearchLabelModel.swift`: `draft`, `begin()`, `cancel()`, `save()`, `unsavedEntry` | class | `ConclusionLeadModel`, `SourceIdentitySection` | Lead model chooses pictures; one model per concern, as today |
+| `ResearchLabelSlot` *(new)* enum `title`, `line(String)`, `add`, `static func of(title: PVTitleSource, label: String)`, in `ResearchLabelModel.swift` | type | — | Searched `PVTitleSource` uses: no slot rule exists |
 | Header label view *(new, private)* in `ConclusionDetailPage.swift` | view | `SourcePageIdentityHeader.titleCluster` | Feature header, not a kit piece |
 
 **Builds on.** `writes.RunChanges`, the `canonical_entities` effects entry, `conclusiontitle.Label`, `PVInlineDraft`/`PVInlineEdit`, `pvUnsavedWork`, `touchedHandles` refresh.
-**Deletes.** None — nothing becomes dead.
+**Deletes.** The Swift label trims in `ConclusionSummaryDisplay.unsummarized` and `ReconciledValueRowModel.Opens.event` (both writers now store the label normalized); the `showsRef` copies in `PersonDetailContent`, `EventDetailContent` and `PlaceDetailContent`.
 **Next adds.** S17-15 calls `SetLabel` in the Promote batch for an existing handle. S17-08's Organization page gets the editor through `ConclusionDetailPage`.
 
 ### Reach
@@ -149,7 +149,7 @@ At the map's Scale (2,000 organizations, Persons in the thousands): one write up
 
 ### Edges
 
-- **Assumptions.** Readers already treat a blank label as none (`conclusiontitle.Choose`), so NULL and `""` agree. `textDiffers` trims as `conclusiontitle.Label` does (Swift `.whitespacesAndNewlines` also trims U+00A0, which Go `TrimSpace` trims too; the draft may call a zero-width-space-only edit clean where Go would store it, which is harmless) — T-4 holds the ASCII case.
+- **Assumptions.** Readers already treat a blank label as none (`conclusiontitle.Choose`), so NULL and `""` agree. The draft's `textDiffers` trims only to decide dirty and no-op saves; the stored value is the engine's. Both trim Unicode white space — T-4 holds the case.
 - **Neighbors.** A named Person with a label keeps its name title (AC-1.3); an Event titled by participants keeps them ahead of its label (AC-1.4); a Place with a toponym likewise. A label equal to the ref is stored and titles in italic.
 - **Removed inputs.** Clearing a label returns the title to the ref, or for an Event to its type and place (`eventtitle.Choose`). Nothing else reads the label.
 - **Real data.** None — no table-driven rule.
@@ -163,36 +163,36 @@ None — `canonical_entities.label` exists.
 
 | Package | Change |
 | --- | --- |
-| `core/database/canonicalentities` | `SetLabel` *(new)* per D-1–D-3: `tx == nil` or `len(entityID) != 16` → `ErrInvalid`; `database.RequireUserID`; `graphcache.Over(tx.Tx).Node(entityID)`; nil or `Merged` → `ErrInvalid`; `next := conclusiontitle.Label(label)`; equal to `conclusiontitle.Label(n.Label)` → `nil, nil`; else exec `sqlSetLabel` with `database.NullString(next)`, return `rowchange.Updated("canonical_entity", id, {"label": NullString(prev)}, {"label": NullString(next)})` |
+| `core/database/canonicalentities` | `SetLabel` *(new)*: `tx == nil` or `len(entityID) != 16` → `ErrInvalid`; `database.RequireUserID`; `GetTx(tx.Tx, entityID)`, `sql.ErrNoRows` or `MergedIntoID != nil` → `ErrInvalid`; `next := conclusiontitle.Label(label)`; equal to `e.Label` → `nil, nil`; else exec `sqlSetLabel` with `database.NullString(next)`, return `rowchange.Updated("canonical_entity", id, {"label": NullString(prev)}, {"label": NullString(next)})` |
 
 Errors: `canonicalentities.invalid` → AC-2.4.
 
 ### FFI
 
-`api/proto/engine.proto`: `METHOD_SET_CONCLUSION_LABEL = 131;` and the two messages beside `SetPreferredLikenessRequest`, with a comment: "Sets or clears a handle's working label (S17-14). Blank clears. An unchanged label writes nothing." Handler `SetConclusionLabel` copies `SetPreferredLikeness`: `parseUserID`, `parseID(entity_id)`, `withProjectCatalog`, `writes.RunChanges(c, writes.Op{Action: "set_working_label", UserID: userID}, …)`, `Effects: writeEffectsProto(wrote)`. Route in `dispatch.go`. Regenerate with `./scripts/generate-proto.sh`.
+`api/proto/engine.proto`: `METHOD_SET_RESEARCH_LABEL = 131;` and the two messages beside `SetPreferredLikenessRequest`, with a comment: "Sets or clears a handle's research label (S17-14). Blank clears. An unchanged label writes nothing." Handler `SetResearchLabel` copies `SetPreferredLikeness`: `parseUserID`, `parseID(entity_id)`, `withProjectCatalog`, `writes.RunChanges(c, writes.Op{Action: "set_research_label", UserID: userID}, …)`, `Effects: writeEffectsProto(wrote)`. Route in `dispatch.go`. Regenerate with `./scripts/generate-proto.sh`.
 
 ### macOS
 
 | Building block | Component | Home | Notes |
 | --- | --- | --- | --- |
-| Label slot rule | `ConclusionLabelSlot.of` | `ConclusionLabelModel.swift` | D-6 |
-| Title editor (`.title`) | `PVInlineEdit` horizontal + `PVInput`, display `PVTitleText(.label, style: .display)` | `ConclusionDetailHeader` | WL-1; the note under it is caption text in `PVColor.textMuted` |
+| Label slot rule | `ResearchLabelSlot.of` | `ResearchLabelModel.swift` | D-6 |
+| Title editor (`.title`) | `PVInlineEdit` horizontal + `PVTextArea(typography: .display)`, display `PVTitleText(.label, style: .display)` | `ConclusionDetailHeader` | WL-1; the note under it is caption text in `PVColor.textMuted` |
 | Label line (`.line`) | `PVInlineEdit` horizontal + `PVInput`, display italic caption with prefix | `ConclusionDetailHeader`, under `secondary(content)` | WL-2 |
 | Add action (`.add`) | `PVButton` ghost small | same place as the line | WL-3 |
-| Draft and save | `ConclusionLabelModel` | D-7, D-8 | Editor disabled while saving; error via `PVInlineEdit.error` |
+| Draft and save | `ResearchLabelModel` | D-7, D-8 | Editor disabled while saving; error via `PVInlineEdit.error` |
 | Unsaved | `pvUnsavedWork` | `ConclusionDetailPage` | D-10 |
 
-Positions, spacing and the final copy follow frames `wl-1a`–`wl-7`. States: saving (Save spins, field disabled), error (message under the editor), Regular and Wide identical (WL-W1). Accessibility: identifiers `"\(pageIdentifier).label"`, `.label.edit`, `.label.add`, `.label.field` (prefix via `accessibilityIdentifierPrefix`); the edit control's label is `L10n.Conclusions.workingLabelEdit`; the line is one element whose label is `workingLabelLine(label)`. Return saves and Escape cancels as `PVInlineEdit` and the Source title already do.
+Positions, spacing and the final copy follow frames `wl-1a`–`wl-7`. States: saving (Save spins, field disabled), error (message under the editor), Regular and Wide identical (WL-W1). Accessibility: identifiers `"\(pageIdentifier).label"`, `.label.edit`, `.label.add`, `.label.field` (prefix via `accessibilityIdentifierPrefix`); the edit control's label is `L10n.Conclusions.researchLabelEdit`; the line is one element whose label is `researchLabelLine(label)`. Return saves and Escape cancels as `PVInlineEdit` and the Source title already do.
 
 ### Strings
 
-L10n keys *(new)* in `L10n.Conclusions`, values from the agreed board (draft values here): `workingLabelNote` = "Working label — not a recorded name"; `workingLabelLine(_ label:)` = "Working label: %@"; `workingLabelAdd` = "Add working label"; `workingLabelEdit` = "Edit working label"; `workingLabelPlaceholder` = "Working label"; `workingLabelHint` = "Your own name, to find this again. It is not evidence and shows in italic."; `workingLabelSave` = "Save"; `workingLabelCancel` = "Cancel"; `unsavedWorkingLabel` = "the working label". Removed: none.
+L10n keys *(new)* in `L10n.Conclusions`, values from the agreed board (draft values here): `researchLabelNote` = "Research label — not a recorded name"; `researchLabelLine(_ label:)` = "Research label: %@"; `researchLabelAdd` = "Add research label"; `researchLabelEdit` = "Edit research label"; `researchLabelPlaceholder` = "Research label"; `researchLabelHint` = "Your own name, to find this again. It is not evidence and shows in italic."; `researchLabelSave` = "Save"; `researchLabelCancel` = "Cancel"; `unsavedResearchLabel` = "the research label". Removed: none.
 
 ## 7. Steps
 
 **STEP-1 — `SetLabel`**
 Files: `core/database/canonicalentities/canonicalentities.go`, `canonicalentities_test.go`. Skill: `add-audit-scope`.
-Do: add `sqlSetLabel` and `SetLabel` per Go core; T-1.
+Do: add `sqlSetLabel` and `SetLabel` per Go core; T-1. Reword the `"canonical_entities"` comment in `core/database/effects/registry.go` to "an update of any other field does not".
 Check: `CGO_ENABLED=1 go test -tags fts5 ./core/database/canonicalentities/...` passes.
 
 **STEP-2 — FFI**
@@ -202,17 +202,17 @@ Check: `CGO_ENABLED=1 go test -tags fts5 ./api/ffi/...` passes, `TestEveryAudite
 
 **STEP-3 — Store**
 Files: `macos/App/Platform/GenealogyStore.swift`, `GoStore.swift`, `FakeStore.swift`, `CoreInvoke.swift`.
-Do: `setConclusionLabel` in all four, copying `setPreferredLikeness`; FakeStore records `"setConclusionLabel entity=… label=…"`, throws `setConclusionLabelError` when set, writes the label as sent into `seededConclusionDetails[entityID]?.entity.label` when that entry exists (no trim: the engine owns it), and returns `nextWriteEffects`.
+Do: `setResearchLabel` in all four, copying `setPreferredLikeness`; FakeStore records `"setResearchLabel entity=… label=…"`, throws `setResearchLabelError` when set, writes the label as sent into `seededConclusionDetails[entityID]?.entity.label` when that entry exists (no trim: the engine owns it), and returns `nextWriteEffects`.
 Check: the app target builds.
 
 **STEP-4 — Model and slot rule**
-Files: `macos/App/Features/Conclusions/ConclusionLabelModel.swift` *(new)*, `macos/ProvenenciaTests/ConclusionLabelModelTests.swift` *(new)*. Skill: `add-swift-test`.
-Do: `ConclusionLabelSlot`, `ConclusionLabelModel` per D-6–D-8; T-3, T-4.
+Files: `macos/App/Features/Conclusions/ResearchLabelModel.swift` *(new)*, `macos/ProvenenciaTests/ResearchLabelModelTests.swift` *(new)*. Skill: `add-swift-test`.
+Do: `ResearchLabelSlot`, `ResearchLabelModel` per D-6–D-8; T-3, T-4.
 Check: `xcodebuild test` runs the new suite green.
 
 **STEP-5 — Header**
-Files: `ConclusionDetailPage.swift`, `macos/App/Platform/L10n.swift`, `Localizable.xcstrings`. Skills: `add-ui-component`, `add-localized-string`.
-Do: own the model as `@State`; pass it to `ConclusionDetailHeaderBand` and `ConclusionDetailHeader`; draw the slot per D-6, D-9 and the board; install the unsaved entry; add the keys. `PVInlineEdit`'s resting alignment and the note's spacing follow the frames.
+Files: `ConclusionDetailPage.swift`, `PersonDetailContent.swift`, `EventDetailContent.swift`, `PlaceDetailContent.swift`, `macos/App/Platform/ConclusionSummaryDisplay.swift`, `ReconciledValueRowModel.swift`, `macos/App/Platform/L10n.swift`, `Localizable.xcstrings`. Skills: `add-ui-component`, `add-localized-string`.
+Do: own the model as `@State`; pass it to `ConclusionDetailHeaderBand` and `ConclusionDetailHeader`; draw the slot per D-6, D-9 and the board; install the unsaved entry; add the keys; make the Deletes. `PVInlineEdit`'s resting alignment and the note's spacing follow the frames.
 Check: build; the manual check's steps 1–4 look like `wl-1a`–`wl-6` at Regular and Wide.
 
 **STEP-6 — Docs**
@@ -227,9 +227,9 @@ Commits: one per behavior. The subject is one full imperative sentence that says
 | ID | Layer | File · test | Case: input → expected | Covers |
 | --- | --- | --- | --- | --- |
 | T-1 | Go | `core/database/canonicalentities/canonicalentities_test.go` `TestSetLabel` *(new, table)* | set ` Mother of James ` → stored trimmed, one Updated change before null after value; same again → no change; `"  "` on unlabeled → no change; `""` on labeled → NULL; unknown id, merged handle, 15-byte id, nil tx, nil user → `ErrInvalid`; an association handle → set | AC-2.1, AC-2.2, AC-2.3, AC-2.4, D-1, D-2, D-3 |
-| T-2 | Go | `api/ffi/handlers/conclusion_detail_test.go` `TestSetConclusionLabel` *(new)* | promoted nameless Person: set → effects `handles` and `handle_scopes` hold it; detail `entity.label` = `Mother of James`, summary `title_source` = label; a promoted Place with no toponym and an Event with no participants and no name, each labeled → `title_source` label; `SearchCatalog` `Mother` returns the hit; repeat → revision 0; clear → `title_source` ref; unknown id → `canonicalentities.invalid`; bad proto → error | AC-1.1, AC-1.2, AC-1.4, AC-2.1, AC-2.2, D-4, D-5 |
-| T-3 | Swift | `macos/ProvenenciaTests/ConclusionLabelModelTests.swift` *(new)* `slot` (parameterized) | `.label("x")`, "x" → `.title`; `.name("John Smith")`, "Johnny" → `.line("Johnny")`; `.name`, "  " → `.add`; `.ref("PER-…")`, "" → `.add` | D-6, AC-1.3 |
-| T-4 | Swift | `macos/ProvenenciaTests/ConclusionLabelModelTests.swift` *(new)* `save*`; fixture as `UnpromoteFlowTests.personPage()`, detail seeded in `FakeStore.seededConclusionDetails` | saved "", open, type ` Mother `, save → FakeStore records the label as typed, draft closes; saved "Mother", type "Mother  " → no call, closes; `setConclusionLabelError` set → draft open, `error` is the localized message; typed differs → `unsavedEntry.state()` is `.dirty` | AC-1.5, AC-1.6, AC-1.7, D-8, D-10 |
+| T-2 | Go | `api/ffi/handlers/conclusion_detail_test.go` `TestSetResearchLabel` *(new)* | promoted nameless Person: set → effects `handles` and `handle_scopes` hold it; detail `entity.label` = `Mother of James`, summary `title_source` = label; a promoted Place with no toponym and an Event with no participants and no name, each labeled → `title_source` label; `SearchCatalog` `Mother` returns the hit; repeat → revision 0; clear → `title_source` ref; unknown id → `canonicalentities.invalid`; bad proto → error | AC-1.1, AC-1.2, AC-1.4, AC-2.1, AC-2.2, D-4, D-5 |
+| T-3 | Swift | `macos/ProvenenciaTests/ResearchLabelModelTests.swift` *(new)* `slot` (parameterized) | `.label("x")`, "x" → `.title`; `.name("John Smith")`, "Johnny" → `.line("Johnny")`; `.name`, "" → `.add`; `.ref("PER-…")`, "" → `.add` | D-6, AC-1.3 |
+| T-4 | Swift | `macos/ProvenenciaTests/ResearchLabelModelTests.swift` *(new)* `save*`; fixture as `UnpromoteFlowTests.personPage()`, detail seeded in `FakeStore.seededConclusionDetails` | saved "", open, type ` Mother `, save → FakeStore records the label as typed, draft closes; saved "Mother", type "Mother  " → no call, closes; `setResearchLabelError` set → draft open, `error` is the localized message; typed differs → `unsavedEntry.state()` is `.dirty` | AC-1.5, AC-1.6, AC-1.7, D-8, D-10 |
 
 Must stay green: everything `scripts/check-pr.sh` runs. Most likely to break: `TestEveryAuditedWriteReturnsEffects`, `ConclusionContentTests`.
 
@@ -254,11 +254,11 @@ Must stay green: everything `scripts/check-pr.sh` runs. Most likely to break: `T
 
 ## 10. Manual check
 
-1. Promote a Person whose record gives no name. Its page is titled by its ref. Press "Add working label", type `Mother of James`, press Return. The title reads *Mother of James* in italic with the note, the ref at the right. Open Persons: the row is italic. Type `Mother` in the omnibar: the hit opens the page (AC-1.1).
-2. On the same page, edit the label, clear it, Save. The title is the ref again and "Add working label" is back (AC-1.2).
+1. Promote a Person whose record gives no name. Its page is titled by its ref. Press "Add research label", type `Mother of James`, press Return. The title reads *Mother of James* in italic with the note, the ref at the right. Open Persons: the row is italic. Type `Mother` in the omnibar: the hit opens the page (AC-1.1).
+2. On the same page, edit the label, clear it, Save. The title is the ref again and "Add research label" is back (AC-1.2).
 3. Open a named Person, add `Johnny of Mill Lane`. The name stays the title; the label line shows under it (AC-1.3).
 4. Open a Place with no toponym and an Event titled by its participants; add a label on each. Resize the window across 1600pt: nothing moves (AC-1.4).
-5. Start typing a label and click another sidebar section. The unsaved-work question names the working label (AC-1.7).
+5. Start typing a label and click another sidebar section. The unsaved-work question names the research label (AC-1.7).
 
 ## 11. Risks and stop conditions
 
@@ -272,7 +272,7 @@ Must stay green: everything `scripts/check-pr.sh` runs. Most likely to break: `T
 - The `canonical_entities` effects entry no longer recomputes `self()` handles, or `T-2`'s search hit fails without an effects change (D-4 wrong).
 - The agreed board needs a new kit component, a toast, or a per-kind editor.
 - The board's frame and an AC disagree (for example, the label not offered on a named handle).
-- `PVInlineEdit` cannot host a `PVInput` editor horizontally without changing the component.
+- `PVInlineEdit` cannot host the editors horizontally without changing the component, or the board's title editor needs a field typography `PVTextArea.Typography` lacks.
 
 ## 12. Open questions
 

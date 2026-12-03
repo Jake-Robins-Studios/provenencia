@@ -4,12 +4,12 @@
 **Rounds:** 1. **Reviewers:** maintainability (opus), executability (sonnet)
 
 ## To user
-- None.
+- M-5 (answered): the Evidence graph already calls a card's label a "working label". The user chose a new noun for the handle: **research label** (user, 2026-12-03). Copy, keys, RPC (`SetResearchLabel`) and audit action (`set_research_label`) use it; the map gains a working rule.
 
 ## Writer's own calls
 - D-3: `SetLabel` accepts any unmerged handle, association handles included; no primary-kind check.
-- D-5: FFI name `SetConclusionLabel` (method 131) and audit action `set_working_label`.
-- D-7: the saved label reaches the header through the model (`ConclusionLabelModel.saved`, read from the detail handle), not a new `ConclusionDetailBody` field.
+- D-5: FFI method number 131; Go keeps the column's name, `canonicalentities.SetLabel`.
+- D-7: the saved label reaches the header through the model (`ResearchLabelModel.saved`, read from the detail handle), not a new `ConclusionDetailBody` field.
 - WL-5 in the brief: no success toast; the title changes in place.
 - Out: no length cap or line-break rule for labels (matches `InsertTx`).
 - Brief copy is draft; the board fixes the final wording (D-11).
@@ -18,7 +18,7 @@
 
 ### X-1 · blocker · The saved label has no route from the page to the header or the model
 `ConclusionDetailBody` carries no label; the model is built in `init` before the handle exists; `saved` must be `""` for no label, nil only while unloaded.
-**Answer:** Fixed — D-7 names the carrier: `ConclusionLabelModel.saved` reads the page's `conclusionDetail` handle through `session.queryHandle`, nil while unloaded, `""` for none; the header computes the slot from `content.title` and `saved`. `ConclusionDetailBody` stays as is.
+**Answer:** Fixed — D-7 names the carrier: `ResearchLabelModel.saved` reads the page's `conclusionDetail` handle through `session.queryHandle`, nil while unloaded, `""` for none; the header computes the slot from `content.title` and `saved`. `ConclusionDetailBody` stays as is.
 
 ### X-2 · major · How the editor shows in the `.add` slot, and when the slot flips
 **Answer:** Fixed — D-9: every slot opens with `begin()`; `.add` draws the `.line` editor while `draft.isOpen`; after a save the header redraws from the new slot with the draft closed.
@@ -35,3 +35,29 @@
 
 ### X-6 · minor · Checks that would not prove the step
 **Answer:** Declined — STEP-3's build check is the precedent for a store method (`setPreferredLikeness` has no Swift GoStore test); the GoStore path is exercised by the manual check. STEP-5's check waits on the board by design. The non-ASCII trim note is now in Edges.
+
+### M-1 · blocker · The slot rule trims the label again in Swift, a second normalizer
+`conclusiontitle.Label` is the one normalizer (S17-16 D-2, D-7); Swift trims survive in `ConclusionSummaryDisplay.unsummarized` and `ReconciledValueRowModel.Opens.event`.
+**Answer:** Fixed — D-2 says Swift never trims a label; D-6 tests a non-empty label; T-3's blank row is `""`; Deletes removes the two Swift trims (both writers now store normalized labels).
+
+### M-2 · blocker · No kit field shows the editor at the title's size
+`PVInput`'s largest font is `bodySmall`; the Source title edits with `PVTextArea(typography: .display)`.
+**Answer:** Fixed — D-9: the title slot edits with `PVTextArea(typography: .display, lineLimit: 1...1)` and `.onSubmit`, the line with `PVInput`; brief inventory and WL-4 say the same; a Stop condition covers a typography `PVTextArea.Typography` lacks.
+
+### M-3 · major · `showsRef` is written three times, S17-08 would add a fourth
+**Answer:** Fixed — D-6 moves it to the `ConclusionDetailBody` extension; Deletes removes the three copies; STEP-5 lists the files.
+
+### M-4 · major · `SetLabel` loads the whole graph node to check one column
+**Answer:** Fixed — D-1 and the Go core row read one row with `GetTx`; missing or merged → `ErrInvalid`.
+
+### M-5 · major · "Working label" already means the Evidence graph card's label
+**Answer:** To user → answered: "research label" for the handle (see To user). Brief §2.1 says the board never uses "working label".
+
+### M-6 · minor · One concept goes by four names
+**Answer:** Fixed — one name once M-5 settled: `SetResearchLabel` / `set_research_label` / `setResearchLabel` / `ResearchLabelModel` / `ResearchLabelSlot` / `researchLabel*`; Go keeps `SetLabel`, the column's name.
+
+### M-7 · minor · Facts written twice
+**Answer:** Fixed — D-4 points at Current state; the Go core row no longer cites D-1–D-3; D-6 no longer points at Codebase fit.
+
+### M-8 · nit · Effects registry comment becomes incomplete
+**Answer:** Fixed — STEP-1 rewords it.

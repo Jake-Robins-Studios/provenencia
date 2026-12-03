@@ -129,6 +129,7 @@ These are the calls for this spike. PR plans treat them as binding. The design b
 ### Working labels
 
 - **A working label is one audited write for every kind.** One `canonicalentities.SetLabel`, shaped like `SetPreferredLikeness`, sharing `InsertTx`'s trim through one helper (`conclusiontitle.Label`, S17-16). One FFI handler and one editor in the shared Conclusion page header. The write's effects reach the graph cache and the search index. Promote passes a new handle's label through the existing `CreateInput.Label` and calls `SetLabel` for an existing one, in the same batch. Binds S17-14, S17-15.
+- **The app calls a handle's label a research label.** Copy, L10n keys and the RPC say "research label"; the Evidence graph card's label keeps "working label" (user, 2026-12-03). These docs keep "working label" as the feature's name. Binds S17-14, S17-15.
 - **Promote's label prompt reads the title rule.** A row shows the field when its handle's title would fall back to the ref. That is the title rule itself, not a per-kind check for `name` or `toponym`. The label is written in the Promote batch at Done. Binds S17-15.
 
 ### Refused and parked
