@@ -1,10 +1,10 @@
 # S17-D9 — Conclusion page header: research label editor
 
-**Kind:** Claude Design board (**enhancement** of the Conclusion page header: add the research label states and editor to the existing Person, Event and Place page frames)
+**Kind:** Claude Design board (**enhancement** of the Conclusion page header: add the research label slot and dialog to the existing Person, Event and Place page frames)
 **Spike:** Provenencia Spike 17, slice 6
 **View:** the Conclusion page header (shared by the Person, Event, Place and later Organization pages)
 **Implements later as:** PR **S17-14**
-**Board:** — (not drawn yet)
+**Board:** agreed 2026-12-03 — [Person](https://claude.ai/artifact/N9V52ewQjxeNvh3Az3YkXQ), [Event](https://claude.ai/artifact/5ciAxv86fYtrUvuCHPuuJ5), [Place](https://claude.ai/artifact/WTfDyrGRH2PEtXyhY2KJtt)
 **Review:** with the plan, in [`../prs/S17-14-working-label-editor.review.md`](../prs/S17-14-working-label-editor.review.md)
 **Depends on:** S17-16 (landed #1080): the engine sends each title's source (name, label or ref)
 **Related:** working rule "A working label is one audited write for every kind" in [`../deployment-plan.md`](../deployment-plan.md#working-labels); [`../working-labels.md`](../working-labels.md); [`macos-client-patterns.md` § 9](../../../macos-client-patterns.md#9-window-widths-regular-and-wide)
@@ -73,11 +73,13 @@ Draw the **Regular** and **Wide** frame of each view side by side, using the sam
 
 ## 1. Objective
 
-Some Persons, Places, Events and households have no recorded name. The researcher still needs to call them something: "Mother of James", "the Smith homestead", "the Smith household". This board puts a **research label** editor in the header every Conclusion page shares, so the Person, Event and Place pages (and the Organization page when it comes) all get it from one place.
+Some Persons, Places, Events and households have no recorded name. The researcher still needs to call them something: "Mother of James", "the Smith homestead", "the Smith household". This board puts a **research label** in the header every Conclusion page shares, so the Person, Event and Place pages (and the Organization page when it comes) all get it from one place.
 
-A research label is the researcher's own name for the thing. It is not evidence and no record gave it, so the page must never let it read as a recorded name. Lists and search already draw it in italic; the header does the same and says what it is.
+A research label is the researcher's own name for the thing. It is not evidence and no record gave it, so the page must never let it read as a recorded name. Lists and search already draw it in italic; the header's title does the same.
 
-**What stays.** The header's anatomy: thumbnail at the left, badge, title and the kind's line under the title, ref and member count at the right, the section switcher under it on the Person page. The title rule: recorded name, else research label, else ref. The page sections below the header. Nothing on this board is a new kit component.
+**One rule on every kind.** The left of the header is the Conclusion: badge, title, the kind's line. The right column is metadata: the research label slot, then the ref, then the member count. Adding and editing both open the kit's FormDialog; the header has no inline form, no tooltip and no reserved space.
+
+**What stays.** The header's anatomy: thumbnail at the left, badge, title and the kind's line under the title, member count at the right, the section switcher under it on the Person page. The title rule: recorded name, else research label, else ref. The page sections below the header. Nothing on this board is a new kit component.
 
 This is an **enhancement** of the Conclusion page frames: add the label states to the existing header. Do not draw a second page.
 
@@ -87,10 +89,10 @@ This is an **enhancement** of the Conclusion page frames: add the label states t
 | --- | --- |
 | Research label | Optional text on a Conclusion (a Person, Event, Place or Organization). One per Conclusion. Trimmed when saved; a blank label is no label. Not a Property value, has no Citation and is never shown as one |
 | Title rule | A page is titled by its recorded name; with no name, by its research label in italic; with neither, by its ref (`PER-F4N2P`, mono). An Event with no recorded name is titled by its participants ("Birth of John Smith") ahead of its label, then by its label, then by its type and place ("Residence at 12 Mill Lane"), then its ref |
-| Ref at the right | Shown at the header's right whenever the title is not the ref |
+| Ref at the right | Always shown at the header's right, whatever titles the page, so a ref-titled page shows it twice (user, 2026-12-03) |
 | Where a label shows today | Lists (Persons, Events, Places), the omnibar, Evidence graph card footers and Promote anchors, all in italic when the label titles the item |
-| The edit | One field, one line of text, saved with Save or Return, dropped with Cancel or Escape. Saving an empty field removes the label. Saving refreshes the page, the lists and search |
-| Unsaved edits | Leaving the page with an edited, unsaved label asks first, with the app's existing unsaved-work question, as the Source page's title does |
+| The edit | A FormDialog with one field, one line of text, saved with Save or Return, dropped with Cancel or Escape. Saving an empty field removes the label. Saving refreshes the page, the lists and search |
+| Unsaved edits | Cancelling the dialog with an edited label asks first, with the kit's existing dirty-sheet question |
 | Who sees it | Every Conclusion page, every kind, whatever titles the page (user, 2026-12-03) |
 
 ### 2.1 What this board is not
@@ -106,45 +108,39 @@ This is an **enhancement** of the Conclusion page frames: add the label states t
 
 | PR | Ships | Not that PR |
 | --- | --- | --- |
-| **S17-14** | WL-1 – WL-7, WL-W1 | Anything in § 2.1 |
+| **S17-14** | WL-1 – WL-8, WL-W1 | Anything in § 2.1 |
 
 ---
 
 ## 4. Requirements
 
+Final copy is the agreed board's (2026-12-03).
+
 | ID | Requirement |
 | --- | --- |
-| WL-1 | **Titled by the label.** The display title is the label in italic. An edit control beside it (the Source page title's pencil, the kit's inline edit) opens the editor in place, at the title's size. Under the title, before the kind's own line, a quiet note says what the title is: "Research label — not a recorded name" (draft wording; the board fixes it) |
-| WL-2 | **Titled by a name, with a label.** The title is the name, unchanged. A quiet line under the title and the kind's line reads the label in italic with its prefix ("Research label: Mother of James") and the edit control. It is clearly secondary to the name |
-| WL-3 | **No label.** A Person titled by its ref, or a page titled by its name with no label, shows a ghost "Add research label" action in the WL-2 line's place. It opens the same editor |
-| WL-4 | **Editor.** One line of text (at the title's size in WL-1's slot, the kit TextArea's display style as the Source title; an Input in the line) with placeholder "Research label", Save and Cancel, in the same slot as what it edits (WL-1: the title; WL-2 and WL-3: the line). It opens focused, on the saved label. Return saves, Escape cancels. A help line or the Field's hint says once: "Your own name, to find this again. It is not evidence and shows in italic." (draft wording; one string for every kind) |
-| WL-5 | **Saving and errors.** While saving, the editor is disabled and Save spins. A failed save keeps the editor open with the error under it, as the Source title's does. No toast on success: the title or line changes in place |
-| WL-6 | **Clearing.** Saving an empty field removes the label. On a page titled by the label, the title falls back to the ref (or, for an Event, to its type and place); the ref leaves the right column because it is now the title; WL-3's action appears |
-| WL-7 | **Unsaved.** Leaving with an edited label raises the window's existing unsaved-work question, naming "the research label". No new dialog |
-| WL-W1 | **Wide.** No arrangement change: the header keeps its band and its measure. The editor keeps the title's maximum width |
+| WL-1 | **Titled by the label.** The display title is the label in italic. The right column's slot shows the caption "Research label", then the label with a pencil IconButton ("Edit research label"), then the ref and the member count |
+| WL-2 | **Titled by a name, with a label.** The title is the name, unchanged. The slot is the same as WL-1's: caption, label, pencil |
+| WL-3 | **No label.** A page titled by its ref or by a name, with no label: the slot shows the caption and a ghost Button "Add research label" |
+| WL-4 | **Dialog.** The pencil and the Add button open the same FormDialog (480 wide). Title "Add research label" with no label, "Edit research label" with one. Subtitle, per kind: "A custom label to help identify persons whose researched name is unknown or non-existent." (events, places; organizations when S17-08 lands). One Field "Research label" over an Input, placeholder "e.g., Mother of John Smith, The Smith Homestead, Smith Family Immigration from England". It opens focused, on the saved label. Save and Cancel; Return saves, Escape cancels |
+| WL-5 | **Saving and errors.** While saving, Save spins and the form is disabled. A failed save keeps the dialog open with a danger Callout: "The research label could not be saved. Try again." No toast on success: the title and slot change in place |
+| WL-6 | **Clearing.** Saving an empty field removes the label. On a page titled by the label, the title falls back to the ref (or, for an Event, to its type and place); the slot shows WL-3's Add button |
+| WL-7 | **Unsaved.** Cancelling (Escape, a click outside) with an edited label asks the kit's existing dirty-sheet question. No new dialog |
+| WL-8 | **Ref always shown.** The ref sits in the right column on every page, including a page titled by its ref |
+| WL-W1 | **Wide.** No arrangement change: the header keeps its band and its measure; the slot stays in the right column |
 
 ### 4.1 Wide layout
 
 | View | Regular (pane below 1600 pt) | Wide (pane 1600 pt and up) | What moves where |
 | --- | --- | --- | --- |
-| Conclusion page header (Person, Event, Place) | Header band over the page | The same band, the page's existing Wide columns below | Nothing: the label line and editor sit in the title column at both widths |
+| Conclusion page header (Person, Event, Place) | Header band over the page | The same band, the page's existing Wide columns below | Nothing: the slot sits in the right column at both widths; the dialog is a sheet |
 
 ---
 
-## 5. Suggested frames
+## 5. Frames
 
-**Data** (invent every record). Person **PER-K7M2Q** with no recorded name, label **Mother of James**, 3 records; Person **John Smith** (name recorded) with label **Johnny of Mill Lane**; Person **PER-R3T8W** with no name and no label; Place **PLA-H2N6D** with no toponym, label **the Smith homestead**; Event **Birth of John Smith** (participant title) with label **John's birth (family Bible)**.
+Agreed frames, by board. **Person:** `wl-1a` (titled by the label, Regular), `wl-1b` (Wide), `wl-2` (name with a label), `wl-3a` (titled by its ref, no label), `wl-3b` (name, no label), `wl-4a` (edit dialog from the pencil), `wl-4b` (add dialog), `wl-5a` (saving), `wl-5b` (save error), `wl-6b` (after saving an empty field), `wl-7` (cancelling with an unsaved label). **Event:** `wl-2a`, `wl-5a` (dark), `wl-1`, `wl-3`, `wl-4`. **Place:** `wl-1a`, `wl-1b`, `wl-5a` (dark), `wl-2`, `wl-3`, `wl-4a`, `wl-5b`.
 
-| Frame | Requirement | Draw |
-| --- | --- | --- |
-| `wl-1a` | WL-1 | Person page, Regular pane 1102 × 900, light: Mother of James, italic title, note, edit control, ref at the right |
-| `wl-1b` | WL-W1 | `wl-1a` at Wide pane 2296 × 1440 |
-| `wl-2` | WL-2 | Person page header, Regular: John Smith with the label line |
-| `wl-3` | WL-3 | Header crops: PER-R3T8W titled by its ref with "Add research label"; John Smith with no label and the action |
-| `wl-4` | WL-4, WL-5 | **Editor states**, header crops: editing the title (WL-1), editing the line (WL-2), saving, a save error |
-| `wl-5` | WL-1, WL-2 | Place page header for the Smith homestead (WL-1) and Event page header for Birth of John Smith (WL-2), light and dark |
-| `wl-6` | WL-6 | Before and after clearing Mother of James: the title becomes PER-K7M2Q and the action appears |
-| `wl-7` | WL-7 | The existing unsaved-work question naming the research label, over `wl-1a` |
+`wl-7` on the Person board draws its own question ("Discard the research label edit?"); the build uses the kit's dirty-sheet question instead, as WL-7 says.
 
 ---
 
@@ -152,24 +148,22 @@ This is an **enhancement** of the Conclusion page frames: add the label states t
 
 | Building block | Layer | Status | Home | Notes |
 | --- | --- | --- | --- | --- |
-| Conclusion page header | Snowflake | Extend | `macos/App/Features/Conclusions/ConclusionDetailPage.swift` `ConclusionDetailHeader` | The one header every kind shares; gains the label line and editor. No per-kind header |
+| Conclusion page header | Snowflake | Extend | `macos/App/Features/Conclusions/ConclusionDetailPage.swift` `ConclusionDetailHeader` | The one header every kind shares; its right column gains the slot and always draws the ref. No per-kind header |
 | Title text | Component | Ship | `macos/App/DesignSystem/Components/TitleText/PVTitleText.swift` | Already draws a label in italic and a ref in mono |
-| Display ↔ editor with Save and Cancel | Component | Ship | `macos/App/DesignSystem/Components/InlineEdit/PVInlineEdit.swift` | The edit control, editor slot and Save / Cancel, as the Source page title uses it (horizontal) |
-| Edit draft | Component | Ship | `PVInlineDraft.swift` | Holds the typed label; its unsaved entry feeds WL-7 |
-| Title-size field | Component | Ship | TextArea (`PVTextArea`, display typography, one line) | The editor in the title slot (WL-1), as the Source page title edits; Return saves |
-| Single-line field | Component | Ship | Input (`PVInput`) | The editor in the label line (WL-2, WL-3) |
-| "Add research label" | Component | Ship | Button, ghost, small | Not a new link style |
-| Note under the title | Snowflake | Extend | in `ConclusionDetailHeader` | Part of the header: caption text in the muted ink; not a Callout, a Badge or a new component |
-| Unsaved question | Component | Ship | `PVUnsavedWork` (Confirm) | The window's existing question; no new dialog |
-| Error under the editor | Component | Ship | ErrorText via `PVInlineEdit`'s `error` | As the Source title |
+| Pencil | Component | Ship | IconButton (`PVIconButton`) | Opens the Edit dialog |
+| "Add research label" | Component | Ship | Button, ghost, small | Opens the Add dialog; not a new link style |
+| Dialog | Component | Ship | FormDialog (`pvFormDialog(item:)`) | Title, subtitle, Save, Cancel, running and dirty states |
+| Field and input | Component | Ship | Field + Input (`PVField`, `PVInput`) | One line |
+| Save error | Component | Ship | Callout, danger | At the top of the form, as the Source date dialog |
+| Unsaved question | Component | Ship | The sheet's dirty question (Confirm) | The kit's own; no new dialog |
 
-**Non-goals.** No new kit component. No label chip or badge. No toast on save. No per-kind header. No change to lists, search or graph cards.
+**Non-goals.** No new kit component. No inline editor in the header. No label chip or badge. No toast on save. No per-kind header. No change to lists, search or graph cards.
 
 ---
 
 ## 7. Handoff
 
-When the board is agreed: record the date and the artifact link on the **Board** line here, in [`README.md`](README.md), and on S17-14's plan, with the final copy for WL-1, WL-2, WL-3 and WL-4 written into § 4 here. S17-14's plan moves from `Blocked — on board S17-D9` to `Planned`. When S17-14 lands, this brief moves to the spike's design archive.
+Agreed 2026-12-03: the Board line here, [`README.md`](README.md) and S17-14's plan record the three boards. S17-14's plan is `Planned`. When S17-14 lands, this brief moves to the spike's design archive.
 
 ### Claude Design — when you are done: distill the board
 

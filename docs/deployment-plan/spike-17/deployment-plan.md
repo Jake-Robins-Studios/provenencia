@@ -128,7 +128,7 @@ These are the calls for this spike. PR plans treat them as binding. The design b
 
 ### Working labels
 
-- **A working label is one audited write for every kind.** One `canonicalentities.SetLabel`, shaped like `SetPreferredLikeness`, sharing `InsertTx`'s trim through one helper (`conclusiontitle.Label`, S17-16). One FFI handler and one editor in the shared Conclusion page header. The write's effects reach the graph cache and the search index. Promote passes a new handle's label through the existing `CreateInput.Label` and calls `SetLabel` for an existing one, in the same batch. Binds S17-14, S17-15.
+- **A working label is one audited write for every kind.** One `canonicalentities.SetLabel`, shaped like `SetPreferredLikeness`, sharing `InsertTx`'s trim through one helper (`conclusiontitle.Label`, S17-16). One FFI handler and one dialog opened from the shared Conclusion page header. The write's effects reach the graph cache and the search index. Promote passes a new handle's label through the existing `CreateInput.Label` and calls `SetLabel` for an existing one, in the same batch. Binds S17-14, S17-15.
 - **The app calls a handle's label a research label.** Copy, L10n keys and the RPC say "research label"; the Evidence graph card's label keeps "working label" (user, 2026-12-03). These docs keep "working label" as the feature's name. Binds S17-14, S17-15.
 - **Promote's label prompt reads the title rule.** A row shows the field when its handle's title would fall back to the ref. That is the title rule itself, not a per-kind check for `name` or `toponym`. The label is written in the Promote batch at Done. Binds S17-15.
 
@@ -157,7 +157,7 @@ These are the calls for this spike. PR plans treat them as binding. The design b
 | S17-11 | Affiliations on the Person page | 5 | Section under Vitals: each membership's organization, role and dates | S17-D6 | S17-08, S17-D6 | — | Scoped |
 | S17-12 | Organization events on the Timeline | 5 | Events reached through memberships by the window rule, marked via the organization | S17-D7 | S17-11, S17-D7 | — | Scoped |
 | S17-13 | Also in this household | 5 | A household row lists the other members whose windows overlap | S17-D8 | S17-12, S17-D8 | — | Scoped |
-| S17-14 | Working label editor | 6 | Edit a handle's label on every Conclusion page; one audited write | S17-D9 | S17-D9 | [plan](prs/S17-14-working-label-editor.md) | Blocked — on board S17-D9 |
+| S17-14 | Working label editor | 6 | Edit a handle's label on every Conclusion page; one audited write | S17-D9 | S17-D9 | [plan](prs/S17-14-working-label-editor.md) | Planned |
 | S17-15 | Working label on Promote | 6 | A row that would be titled by its ref offers a label field, written at Done | S17-D10 | S17-14, S17-16, S17-D10, S18-04 | — | Scoped |
 | S17-99 | Spike close / docs | — | The ship logs' follow-ups triaged, [`archive-docs`](../../../.agents/skills/archive-docs/SKILL.md) | — | all | — | Scoped |
 
@@ -173,7 +173,7 @@ These are the calls for this spike. PR plans treat them as binding. The design b
 | S17-D6 | Person page: Affiliations section | **S17-11** | Under Vitals |
 | S17-D7 | Person page Timeline: a row reached through an organization | **S17-12** | The "via" mark |
 | S17-D8 | Person page Affiliations: the household line | **S17-13** | Iterates on S17-D6's board |
-| S17-D9 | Conclusion page header: working label editor | **S17-14** | How a label reads as not a recorded name |
+| S17-D9 | Conclusion page header: research label slot and dialog | **S17-14** | Agreed 2026-12-03 |
 | S17-D10 | Promote page: the label field on a row | **S17-15** | Iterates on S17-D3's board |
 
 ## Slices
@@ -457,7 +457,8 @@ Input to [`plan-pr`](../../../.agents/skills/plan-pr/SKILL.md).
 **Ships.**
 - `canonicalentities.SetLabel`, an audited update shaped like `SetPreferredLikeness` and sharing `InsertTx`'s trim through one helper. Its effects reach the graph cache and the search index.
 - One FFI handler.
-- An editor in the shared Conclusion page header, so every kind gets it. It shows on every page, whatever titles it: a page titled by its name shows the label as a line under the name (user, 2026-12-03).
+- A research label slot in the shared Conclusion page header's right column, above the ref, so every kind gets it. It shows on every page, whatever titles it (user, 2026-12-03). Adding and editing open the kit's FormDialog; the header has no inline editor (board S17-D9, agreed 2026-12-03).
+- The ref shows in the header's right column on every page, including a page titled by its ref (user, 2026-12-03).
 
 **Not this PR.** The Promote prompt (S17-15). Merge's label choice (later).
 **Check.** Type "Mother of James" on a nameless Person page. The page, the Persons list and the omnibar show it in italic. Clearing it brings the ref back.

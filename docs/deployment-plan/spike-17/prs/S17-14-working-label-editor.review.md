@@ -1,7 +1,7 @@
 # Review — S17-14 Working label editor
 
 **Verdict:** Fits — Ready (after round-2 fixes)
-**Rounds:** 2. **Reviewers:** maintainability (opus), executability (sonnet)
+**Rounds:** 2, then one round on the board reshape. **Reviewers:** maintainability (opus), executability (sonnet); reshape: one combined reviewer
 
 ## To user
 - M-5 (answered): the Evidence graph already calls a card's label a "working label". The user chose a new noun for the handle: **research label** (user, 2026-12-03). Copy, keys, RPC (`SetResearchLabel`) and audit action (`set_research_label`) use it; the map gains a working rule.
@@ -12,7 +12,9 @@
 - D-7: the saved label reaches the header through the model (`ResearchLabelModel.saved`, read from the detail handle), not a new `ConclusionDetailBody` field.
 - WL-5 in the brief: no success toast; the title changes in place.
 - Out: no length cap or line-break rule for labels (matches `InsertTx`).
-- Brief copy is draft; the board fixes the final wording (D-11).
+- Brief copy is the agreed board's (D-11).
+- D-10 (reshape): WL-7 uses the kit sheet's own "Discard changes?" question; the Person board's `wl-7` copy ("Discard the research label edit?") is not built.
+- Out (reshape): the Swift label trims (M-1's Delete) leave this PR for one sweep across every reader.
 
 ## Round 1
 
@@ -86,6 +88,28 @@ Executability (sonnet): **Ready with changes**.
 ### X-13 · note
 Logged.
 
+## Board reshape (2026-12-03)
+
+The user agreed boards S17-D9 (Person, Event, Place) with two changes: adding and editing open the kit's FormDialog instead of an inline editor, and the ref is always shown in the header's right column. D-6–D-10, Codebase fit, Deletes, Reach, macOS, Strings, STEP-4, STEP-5, T-3 (the old slot test T-3 went), §10 and §11 were rewritten; the Go and FFI half is unchanged. One combined reviewer checked the rewritten parts: **Ready with changes**.
+
+### F-1 · major · Deleting `showsRef` breaks five more test assertions
+**Answer:** Fixed — Current state, Deletes and STEP-5 name `PersonDetailTests` 457–461, `EventDetailTests` 123 and 135, `PlaceDetailTests` 143, and what each becomes.
+
+### F-2 · major · Events and places subtitle copy not given
+**Answer:** Fixed — Strings gives all three; the board's subtitle names the kind ("persons|events|places").
+
+### F-3 · major · Removing the Swift label trims breaks `ConclusionSummaryDisplayTests`
+**Answer:** Fixed — the Delete leaves the PR (Out row); other readers trim too, so it is one later sweep.
+
+### F-4 · minor · The page has no navigation or stored `userID`
+**Answer:** Fixed — D-9 adds both.
+
+### F-5 · minor · T-3 fixture copies unrelated graph setup
+**Answer:** Fixed — T-3 uses `PersonDetailTests.leadModel(_:)`'s shape and warms the detail key.
+
+### F-6 · minor · When the save error clears
+**Answer:** Fixed — D-8 clears it before the write; T-3 adds a retry case.
+
 ## Cost
 Plan: 3,821 words at round 1, 4,142 at the verdict (+8%).
 
@@ -95,3 +119,4 @@ Plan: 3,821 words at round 1, 4,142 at the verdict (+8%).
 | 1 | executability | sonnet | 127k |
 | 2 | maintainability | opus | 165k |
 | 2 | executability | sonnet | 151k |
+| reshape | combined | opus | 133k |
