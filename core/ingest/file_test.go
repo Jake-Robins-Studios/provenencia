@@ -107,23 +107,13 @@ func TestFile(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		requireObjectMode := func(obj string) {
-			t.Helper()
-			st, err := os.Stat(obj)
-			if err != nil {
-				t.Fatal(err)
-			}
-			if got := st.Mode().Perm(); got != 0o400 {
-				t.Fatalf("mode of %s = %v, want 0400", obj, got)
-			}
-		}
 		obj := filepath.Join(c.Dir(), filepath.FromSlash(first.RelPath))
-		requireObjectMode(obj)
+		requireMode(t, obj, 0o400)
 		second, err := File(c, b, userID)
 		if err != nil {
 			t.Fatal(err)
 		}
-		requireObjectMode(obj)
+		requireMode(t, obj, 0o400)
 		if string(first.File.ID) != string(second.File.ID) {
 			t.Fatal("expected same file id")
 		}
@@ -250,17 +240,7 @@ func TestFile(t *testing.T) {
 			t.Fatal(err)
 		}
 		obj := filepath.Join(c.Dir(), filepath.FromSlash(res.RelPath))
-		requireObjectMode := func(obj string) {
-			t.Helper()
-			st, err := os.Stat(obj)
-			if err != nil {
-				t.Fatal(err)
-			}
-			if got := st.Mode().Perm(); got != 0o400 {
-				t.Fatalf("mode of %s = %v, want 0400", obj, got)
-			}
-		}
-		requireObjectMode(obj)
+		requireMode(t, obj, 0o400)
 		if err := os.Chmod(obj, 0o600); err != nil {
 			t.Fatal(err)
 		}
@@ -275,7 +255,7 @@ func TestFile(t *testing.T) {
 		if err != nil || string(got) != string(data) {
 			t.Fatalf("object %v %q", err, got)
 		}
-		requireObjectMode(obj)
+		requireMode(t, obj, 0o400)
 	})
 
 	t.Run("rejects symlink", func(t *testing.T) {
@@ -519,5 +499,17 @@ func TestMapOpenErr(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+// requireMode fails unless the file at path has exactly the permission bits mode.
+func requireMode(t *testing.T, path string, mode os.FileMode) {
+	t.Helper()
+	st, err := os.Stat(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := st.Mode().Perm(); got != mode {
+		t.Fatalf("mode of %s = %v, want %v", path, got, mode)
 	}
 }
