@@ -156,7 +156,7 @@ These are the calls for this spike. PR plans treat them as binding. The design b
 | S17-11 | Affiliations on the Person page | 5 | Section under Vitals: each membership's organization, role and dates | S17-D6 | S17-08, S17-D6 | — | Scoped |
 | S17-12 | Organization events on the Timeline | 5 | Events reached through memberships by the window rule, marked via the organization | S17-D7 | S17-11, S17-D7 | — | Scoped |
 | S17-13 | Also in this household | 5 | A household row lists the other members whose windows overlap | S17-D8 | S17-12, S17-D8 | — | Scoped |
-| S17-14 | Working label editor | 6 | Edit a handle's label on every Conclusion page; one audited write | S17-D9 | S17-D9 | — | Scoped |
+| S17-14 | Working label editor | 6 | Edit a handle's label on every Conclusion page; one audited write | S17-D9 | S17-D9 | [plan](prs/S17-14-working-label-editor.md) | Blocked — on board S17-D9 |
 | S17-15 | Working label on Promote | 6 | A row that would be titled by its ref offers a label field, written at Done | S17-D10 | S17-14, S17-16, S17-D10, S18-04 | — | Scoped |
 | S17-99 | Spike close / docs | — | The ship logs' follow-ups triaged, [`archive-docs`](../../../.agents/skills/archive-docs/SKILL.md) | — | all | — | Scoped |
 
@@ -456,7 +456,7 @@ Input to [`plan-pr`](../../../.agents/skills/plan-pr/SKILL.md).
 **Ships.**
 - `canonicalentities.SetLabel`, an audited update shaped like `SetPreferredLikeness` and sharing `InsertTx`'s trim through one helper. Its effects reach the graph cache and the search index.
 - One FFI handler.
-- An editor in the shared Conclusion page header, so every kind gets it.
+- An editor in the shared Conclusion page header, so every kind gets it. It shows on every page, whatever titles it: a page titled by its name shows the label as a line under the name (user, 2026-12-03).
 
 **Not this PR.** The Promote prompt (S17-15). Merge's label choice (later).
 **Check.** Type "Mother of James" on a nameless Person page. The page, the Persons list and the omnibar show it in italic. Clearing it brings the ref back.
