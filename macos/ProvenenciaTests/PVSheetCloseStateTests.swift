@@ -36,6 +36,18 @@ private final class SheetProbe {
 @Suite
 @MainActor
 struct PVSheetCloseStateTests {
+    /// F-8 (UX-1): a confirm's step, handed to the sheet's close state, runs only once the sheet
+    /// has gone, so a question it opens next does not open over the closing one.
+    @Test func aConfirmStepRunsOnlyOnceTheSheetHasGone() {
+        let sheet = SheetProbe()
+        sheet.state.run(sheet.next)
+        #expect(sheet.closes == 1 && sheet.nexts == 0)
+        sheet.state.closed()
+        #expect(sheet.nexts == 1)
+        sheet.state.closed()
+        #expect(sheet.nexts == 1)
+    }
+
     /// T-1 (D-1, D-3, AC-1.3).
     @Test func aCleanSheetClosesThenTheLeaveGoesOn() {
         let sheet = SheetProbe()

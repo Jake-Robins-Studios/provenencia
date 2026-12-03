@@ -50,46 +50,6 @@ struct WorkspaceLeaveCheckTests {
         #expect(check.isHolding)
     }
 
-    /// F-1 (UX-1): Discard closes the question first; the step runs once its sheet has gone.
-    @Test func discardRunsTheStepOnceTheQuestionHasGone() {
-        let check = WorkspaceLeaveCheck.testing()
-        let steps = Steps()
-        let dirty = Draft("a draft")
-        check.work.add(dirty.kind)
-        #expect(hold(check, steps))
-        check.questionShownChanged(true)
-
-        check.confirmDiscard()
-        #expect(check.question == nil)
-        #expect(steps.step == 0 && dirty.discards == 0)
-        // The question's own close is not Keep editing.
-        check.questionDismissed()
-        #expect(check.isHolding && steps.half == 0)
-
-        check.questionShownChanged(false)
-        #expect(steps.step == 1 && dirty.discards == 1)
-        #expect(!check.isHolding && !check.isDiscardPending)
-    }
-
-    @Test func discardWithNoQuestionOnScreenRunsAtOnce() {
-        let check = WorkspaceLeaveCheck.testing()
-        let steps = Steps()
-        check.work.add(Draft("a draft").kind)
-        #expect(hold(check, steps))
-        check.confirmDiscard()
-        #expect(steps.step == 1 && !check.isHolding)
-    }
-
-    @Test func questionDismissedKeepsEditing() {
-        let check = WorkspaceLeaveCheck.testing()
-        let steps = Steps()
-        check.work.add(Draft("a draft").kind)
-        #expect(hold(check, steps))
-        check.questionShownChanged(true)
-        check.questionDismissed()
-        #expect(!check.isHolding && steps.step == 0 && steps.half == 1)
-    }
-
     @Test func discardMessageNamesEveryLabel() {
         let copy = PVConfirmCopy.discardChanges(naming: [
             "3 Promote decisions", L10n.string(L10n.SourceTypes.unsavedChanges),

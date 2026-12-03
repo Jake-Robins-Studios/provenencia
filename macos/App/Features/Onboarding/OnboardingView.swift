@@ -61,12 +61,11 @@ struct OnboardingView: View {
         .environment(\.pvUnsavedWork, leaveCheck.work)
         // The one "Discard changes?" for every leave: it names what the window's list holds.
         .workspaceLeaveConfirm(
-            pending: { leaveCheck.question },
+            pending: { leaveCheck.ask },
             copy: { .discardChanges(naming: $0.labels) },
             accessibilityIdentifierPrefix: "workspace.leave",
-            onShownChange: { leaveCheck.questionShownChanged($0) },
-            onDiscard: { leaveCheck.confirmDiscard() },
-            onKeepEditing: { leaveCheck.questionDismissed() }
+            onDiscard: { leaveCheck.discard() },
+            onKeepEditing: { leaveCheck.keepEditing(showing: true) }
         )
         .overlay { PVToastStack(list: toasts, identifier: "onboarding.toasts") }
         .onAppear {

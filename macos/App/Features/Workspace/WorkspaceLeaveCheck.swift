@@ -34,14 +34,6 @@ final class WorkspaceLeaveCheck {
     private(set) var held: PendingNavigation?
     /// The confirm's question, while it is up.
     private(set) var ask: Ask?
-    /// Whether the question's sheet is on screen, reported by the sheet.
-    private(set) var questionShown = false
-    /// The question's Discard was pressed: the question closes first and `discard()` runs once
-    /// its sheet has gone, as every step after a sheet does.
-    private(set) var isDiscardPending = false
-
-    /// What the question's sheet shows: `ask`, until Discard is pressed.
-    var question: Ask? { isDiscardPending ? nil : ask }
 
     @ObservationIgnored private var gate = PVDiscardGate()
     @ObservationIgnored private var queue: [PVUnsavedEntry.ID] = []
@@ -78,28 +70,6 @@ final class WorkspaceLeaveCheck {
     }
 
     var isHolding: Bool { held != nil }
-
-    /// The sheet reports it appeared (true) or has gone (false). A Discard waiting on the sheet
-    /// runs when it has gone.
-    func questionShownChanged(_ shown: Bool) {
-        questionShown = shown
-        if !shown, isDiscardPending { discard() }
-    }
-
-    /// The question's Discard button: the question closes, then `discard()` runs from the sheet's
-    /// disappearance. With no sheet on screen it runs now.
-    func confirmDiscard() {
-        guard isHolding else { return }
-        guard questionShown else { return discard() }
-        isDiscardPending = true
-    }
-
-    /// The question closed by Cancel, Escape or a click outside: Keep editing, unless Discard is
-    /// already closing it.
-    func questionDismissed() {
-        guard !isDiscardPending else { return }
-        keepEditing(showing: true)
-    }
 
     init(
         work: PVUnsavedWork = PVUnsavedWork(),
@@ -291,7 +261,6 @@ final class WorkspaceLeaveCheck {
         endWait()
         held = nil
         ask = nil
-        isDiscardPending = false
         queue = []
         gate = PVDiscardGate()
         turn += 1
