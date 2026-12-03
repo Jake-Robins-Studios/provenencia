@@ -65,7 +65,7 @@ func TestGradeTablesHaveNoHandles(t *testing.T) {
 			t.Fatalf("missing %s", name)
 		}
 		if !eff.Unaudited || !eff.Handles.zero() || len(eff.Lists) > 0 {
-			t.Fatalf("%s should be an empty effect, got %+v", name, eff)
+			t.Fatalf("%s should be an Unaudited effect, got %+v", name, eff)
 		}
 	}
 }

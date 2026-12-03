@@ -218,10 +218,10 @@ func (j *Job) LogSkip(err error) {
 
 // Commit stores a staged Job inside the catalog session, outside any write:
 // the derived File row (unaudited) and the link in one Run, which reprojects
-// the Source search documents the link moves in the same transaction. A source File that
-// is gone or whose checksum changed since Plan is ErrInvalid; a link made
-// meanwhile is returned and the stage is left unused. It purges nothing: the
-// caller defers ingest.Stages.Settle inside the session.
+// the Source search documents the link moves in the same transaction. A source
+// File that is gone or whose checksum changed since Plan is ErrInvalid; a link
+// made meanwhile is returned and the stage is left unused. It purges nothing:
+// the caller defers ingest.Stages.Settle inside the session.
 func Commit(c *database.Catalog, j *Job) (Result, error) {
 	if j == nil || j.staged == nil {
 		return Result{}, ErrInvalid
