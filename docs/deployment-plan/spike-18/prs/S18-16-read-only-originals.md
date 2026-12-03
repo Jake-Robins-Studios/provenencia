@@ -1,6 +1,6 @@
 # S18-16 — Stored originals are read-only, and Open uses a copy
 
-**Status:** Landed #1117 (2026-12-02)
+**Status:** Landed in #1117 (2026-12-02)
 **Spike / slice:** Spike 18 · Batch 5 — Files
 **Map row:** [`../deployment-plan.md`](../deployment-plan.md#pr-map)
 **Brief:** — (no chrome change: Open shows the same app and the same refusal messages; only which file it hands over changes)
