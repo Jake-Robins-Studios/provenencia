@@ -64,7 +64,7 @@ Use this folder when something useful pops up mid-work and would otherwise get l
 ### Kit, tooling and refactors
 
 - [`performance-possibilities.md`](performance-possibilities.md) — small speed-ups reviews found in untouched code: the formats preview picker's options rebuilt on every redraw; a depiction's locator parsed per Observation
-- [`kit-layering.md`](kit-layering.md) — the kit's delete impact taking a Features type, hand-built hover focus rings, page-column metrics and diagram options with one caller, the focus-ring button's pressed dim
+- [`kit-layering.md`](kit-layering.md) — the kit's delete impact taking a Features type, hand-built hover focus rings, page-column metrics and diagram options with one caller, the focus-ring button's pressed dim, a successful Try again dropping the keyboard
 - [`value-formatting.md`](value-formatting.md) — two date formatters, editor flags in the date draft, integer text, event formatting in Features, a Platform formatter importing SwiftUI
 - [`catalog-query-layer.md`](catalog-query-layer.md) — Swift mutations still sent beside a write's effects (Source create and retype, field relabel and delete); the rest went to Spike 16 slice 6g and Spike 18
 - [`graph-cache-followups.md`](graph-cache-followups.md) — kinship pivots on `deps`, value columns repeated across readers, two toponym readers, filed-link reads, the graph index's read-only rule

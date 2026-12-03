@@ -2,6 +2,7 @@ import SwiftUI
 
 struct OnboardingChooseFileView: View {
     @Bindable var model: OnboardingModel
+    @FocusState private var continueFocused: Bool
 
     var body: some View {
         OnboardingPage {
@@ -72,9 +73,14 @@ struct OnboardingChooseFileView: View {
                     }
                     .keyboardShortcut(.defaultAction)
                     .disabled(!model.canContinue)
+                    .focused($continueFocused)
                     .accessibilityIdentifier("onboarding.continue")
                 }
             )
+        }
+        // Try again worked and its callout is gone: the next step is Continue.
+        .onChange(of: model.openRecoveryRevision) {
+            FocusClaim.claim($continueFocused, true)
         }
     }
 }

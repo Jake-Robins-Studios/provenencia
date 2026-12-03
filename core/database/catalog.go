@@ -94,6 +94,15 @@ func mapLockErr(err error) error {
 	return err
 }
 
+// mapOpenErr is mapLockErr for opening an existing catalog: a file that is not
+// SQLite is not a project.
+func mapOpenErr(err error) error {
+	if isNotADatabase(err) {
+		return ErrNotAProject
+	}
+	return mapLockErr(err)
+}
+
 // Create writes a new *.provenencia folder with an empty catalog and takes an exclusive lock.
 func Create(parent, folderName string) (*Catalog, error) {
 	if !strings.HasSuffix(folderName, Suffix) {
@@ -148,11 +157,11 @@ func Open(dir string) (*Catalog, error) {
 	}
 	db, err := openDB(sqlitePath)
 	if err != nil {
-		return nil, mapLockErr(err)
+		return nil, mapOpenErr(err)
 	}
 	if err := checkApplicationID(db); err != nil {
 		db.Close()
-		return nil, err
+		return nil, mapOpenErr(err)
 	}
 	if err := migrate(db); err != nil {
 		db.Close()

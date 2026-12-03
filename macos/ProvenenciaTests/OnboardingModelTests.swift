@@ -106,7 +106,12 @@ struct OnboardingModelTests {
 
     @Test func loadWhenStoreThrowsShowsErrorAndChooseFile() async {
         let folders = (try? makeFolders()) ?? OnboardingFolders.previewEmpty()
-        let model = OnboardingModel(store: ThrowingStore(), folders: folders)
+        let store = FakeStore()
+        store.script.fail(
+            CoreMethod.getInstallIdentity,
+            with: CoreInvokeError.coded(status: 1, code: "internal.unknown", kind: .internal, params: [])
+        )
+        let model = OnboardingModel(store: store, folders: folders)
         await model.load()
         #expect(model.phase == .chooseFile)
         #expect(model.error?.localizedDescription == L10n.string(L10n.Errors.unknown))
@@ -122,6 +127,16 @@ struct OnboardingModelTests {
         model.mode = .open
         #expect(!model.canContinue)
         model.selectedProject = URL(fileURLWithPath: "/tmp/x.provenencia")
+        #expect(!model.canContinue)
+        model.project = ProjectInfo(
+            label: "X",
+            folderName: "x.provenencia",
+            createdAt: "2026-01-02T03:04:05Z",
+            updatedAt: "2026-01-03T03:04:05Z",
+            updatedByUserID: jane.userID,
+            updatedByDisplayName: jane.displayName,
+            updatedByRef: jane.ref
+        )
         #expect(model.canContinue)
 
         model.phase = .identify
@@ -166,7 +181,7 @@ struct OnboardingModelTests {
     @Test func goBackReturnsToChooseFile() async throws {
         let (model, _, _) = try harness()
         model.phase = .identify
-        model.error = StoreBoom.boom
+        model.error = CoreInvokeError.failed(status: 1)
         model.catalogUsers = [jane]
         model.goBack()
         #expect(model.phase == .chooseFile)
@@ -312,6 +327,178 @@ struct OnboardingModelTests {
         #expect(model.availableProjects.map(\.lastPathComponent).sorted() == ["Keep.provenencia"])
     }
 
+    // MARK: Open failure
+
+    private static let newerVersion = CoreInvokeError.coded(
+        status: 1, code: "catalog.unsupported_version", kind: .conflict, params: ["99"]
+    )
+    private static let openElsewhere = CoreInvokeError.coded(
+        status: 1, code: "catalog.already_open", kind: .conflict, params: []
+    )
+
+    private func makeProject(_ folders: OnboardingFolders, _ name: String) throws -> URL {
+        let project = folders.documentsDirectory.appendingPathComponent(name, isDirectory: true)
+        try FileManager.default.createDirectory(at: project, withIntermediateDirectories: true)
+        try touchCatalog(project)
+        return project
+    }
+
+    /// Relaunch with Jane's active project failing to open with a newer-format error.
+    private func relaunchWithFailingProject() async throws -> (OnboardingModel, FakeStore, URL) {
+        let folders = try makeFolders()
+        let project = try makeProject(folders, "Smith Family.provenencia")
+        let store = FakeStore(identity: jane, activeProjectDir: project.path)
+        store.script.fail(CoreMethod.getProjectInfo, with: Self.newerVersion)
+        let model = OnboardingModel(store: store, folders: folders)
+        await model.load()
+        return (model, store, project)
+    }
+
+    @Test func loadWhenActiveProjectFailsToOpenStaysOnChooseFile() async throws {
+        let (model, store, project) = try await relaunchWithFailingProject()
+        #expect(model.phase == .chooseFile)
+        #expect(model.mode == .open)
+        #expect(model.selectedProject?.path == project.path)
+        #expect(model.availableProjects.contains { $0.path == project.path })
+        #expect(store.activeProjectDir == nil)
+        #expect(model.error == nil)
+        #expect(model.openFailure == OnboardingModel.OpenFailure(
+            folderName: "Smith Family.provenencia",
+            reason: L10n.Errors.catalogUnsupportedVersion(version: "99")
+        ))
+        #expect(!model.canContinue)
+        #expect(store.script.calls(CoreMethod.getProjectInfo).count == 1)
+    }
+
+    @Test func chooseWhileReadPendingCannotContinue() async throws {
+        let (model, store, folders) = try harness(identity: jane)
+        let project = try makeProject(folders, "Robins Family.provenencia")
+        await model.load()
+        let hold = store.script.hold(CoreMethod.getProjectInfo)
+        hold.isOn = true
+        let pick = Task { await model.choose(project) }
+        await hold.untilSuspended(1)
+        #expect(!model.canContinue)
+        hold.isOn = false
+        hold.release()
+        await pick.value
+        #expect(model.canContinue)
+    }
+
+    @Test func relaunchFailureOutsideDocumentsSurvivesModeSwitch() async throws {
+        let folders = try makeFolders()
+        let outside = try makeFolders()
+        let project = try makeProject(outside, "Smith Family.provenencia")
+        let store = FakeStore(identity: jane, activeProjectDir: project.path)
+        store.script.fail(CoreMethod.getProjectInfo, with: Self.newerVersion)
+        let model = OnboardingModel(store: store, folders: folders)
+        await model.load()
+        await model.selectMode(.create)
+        await model.selectMode(.open)
+        #expect(model.availableProjects.contains { $0.path == project.path })
+        #expect(model.openFailure?.folderName == "Smith Family.provenencia")
+    }
+
+    @Test func retryOpenAfterTheFixShowsTheProject() async throws {
+        let (model, store, _) = try await relaunchWithFailingProject()
+        let revision = model.openFailureRevision
+        store.script.fail(CoreMethod.getProjectInfo, with: nil)
+        await model.retryOpen()
+        #expect(model.openFailure == nil)
+        #expect(model.project?.folderName == "Smith Family.provenencia")
+        #expect(model.canContinue)
+        #expect(model.openFailureRevision == revision)
+        #expect(model.openRecoveryRevision == 1)
+    }
+
+    @Test func retryOpenFailingAgainRaisesTheRevision() async throws {
+        let (model, store, project) = try await relaunchWithFailingProject()
+        let failure = model.openFailure
+        let revision = model.openFailureRevision
+        await model.retryOpen()
+        #expect(model.openFailure == failure)
+        #expect(model.openFailureRevision == revision + 1)
+        #expect(!model.isRetryingOpen)
+        #expect(model.openRecoveryRevision == 0)
+
+        let other = project.deletingLastPathComponent().appendingPathComponent("Other.provenencia")
+        store.script.resetCalls()
+        await model.select(other)
+        #expect(model.openFailure?.folderName == "Other.provenencia")
+        #expect(model.openFailureRevision == revision + 2)
+        #expect(store.script.calls(CoreMethod.getProjectInfo).count == 1)
+    }
+
+    @Test func chooseAFolderThatFailsShowsTheFailureNotAToast() async throws {
+        let (model, store, folders) = try harness(identity: jane)
+        let broken = try makeProject(folders, "Robins Family.provenencia")
+        let fine = try makeProject(folders, "Fine.provenencia")
+        store.script.fail(CoreMethod.getProjectInfo, with: Self.openElsewhere)
+        await model.load()
+        await model.choose(broken)
+        #expect(model.openFailure?.folderName == "Robins Family.provenencia")
+        #expect(model.error == nil)
+        #expect(model.project == nil)
+        #expect(!model.canContinue)
+
+        store.script.fail(CoreMethod.getProjectInfo, with: nil)
+        await model.choose(fine)
+        #expect(model.openFailure == nil)
+        #expect(model.project?.folderName == "Fine.provenencia")
+    }
+
+    @Test func createModeAndSignOutClearTheOpenFailure() async throws {
+        let (model, _, _) = try await relaunchWithFailingProject()
+        #expect(model.openFailure != nil)
+        await model.selectMode(.create)
+        #expect(model.openFailure == nil)
+        #expect(model.canContinue)
+
+        let (again, _, _) = try await relaunchWithFailingProject()
+        #expect(again.openFailure != nil)
+        await again.signOut()
+        #expect(again.projectRead == .unread)
+    }
+
+    @Test func aNewPickHidesTheOldFailure() async throws {
+        let (model, store, project) = try await relaunchWithFailingProject()
+        #expect(model.openFailure != nil)
+        let other = try makeProject(
+            OnboardingFolders(
+                identityDirectory: project.deletingLastPathComponent(),
+                documentsDirectory: project.deletingLastPathComponent()
+            ),
+            "Other.provenencia"
+        )
+        store.script.fail(CoreMethod.getProjectInfo, with: nil)
+        let hold = store.script.hold(CoreMethod.getProjectInfo)
+        hold.isOn = true
+        let pick = Task { await model.choose(other) }
+        await hold.untilSuspended(1)
+        #expect(model.openFailure == nil)
+        hold.isOn = false
+        hold.release()
+        await pick.value
+        #expect(model.project?.folderName == "Other.provenencia")
+    }
+
+    @Test func aLateFailureForAnUnselectedFolderIsDropped() async throws {
+        let (model, store, folders) = try harness(identity: jane)
+        let project = try makeProject(folders, "Robins Family.provenencia")
+        await model.load()
+        store.script.fail(CoreMethod.getProjectInfo, with: Self.openElsewhere)
+        let hold = store.script.hold(CoreMethod.getProjectInfo)
+        hold.isOn = true
+        let pick = Task { await model.choose(project) }
+        await hold.untilSuspended(1)
+        await model.select(nil)
+        hold.isOn = false
+        hold.release()
+        await pick.value
+        #expect(model.openFailure == nil)
+        #expect(model.openFailureRevision == 0)
+    }
+
     private func harness(
         identity: InstallIdentity? = nil,
         active: String? = nil
@@ -333,528 +520,4 @@ struct OnboardingModelTests {
 
 private func touchCatalog(_ project: URL) throws {
     try Data().write(to: project.appendingPathComponent(InstallPaths.catalogFile))
-}
-
-private enum StoreBoom: Error {
-    case boom
-}
-
-private struct ThrowingStore: GenealogyStore {
-    func installIdentity(identityDir _: String) async throws -> InstallIdentity? {
-        throw CoreInvokeError.coded(status: 1, code: "internal.unknown", kind: .internal, params: [])
-    }
-    func completeOnboarding(
-        identityDir _: String,
-        parentDir _: String,
-        displayName _: String,
-        familyName _: String
-    ) async throws -> OnboardingResult { throw StoreBoom.boom }
-    func activeProject(identityDir _: String) async throws -> String? { throw StoreBoom.boom }
-    func listProjectUsers(projectDir _: String) async throws -> [InstallIdentity] { throw StoreBoom.boom }
-    func openProject(
-        identityDir _: String,
-        projectDir _: String,
-        displayName _: String,
-        adoptUserID _: String
-    ) async throws -> OnboardingResult { throw StoreBoom.boom }
-    func removeActiveProject(identityDir _: String) async throws { throw StoreBoom.boom }
-    func signOut(identityDir _: String) async throws { throw StoreBoom.boom }
-    func closeCatalogSession(projectDir _: String) async throws { throw StoreBoom.boom }
-    func projectInfo(projectDir _: String) async throws -> ProjectInfo { throw StoreBoom.boom }
-    func listSources(projectDir _: String, sourceIDs _: [String]) async throws -> [CatalogSource] {
-        throw StoreBoom.boom
-    }
-    func getDraftMetadataBoard(
-        projectDir _: String, parents _: [MetadataOwner], level _: Level, owner _: MetadataOwner?,
-        newSource _: CatalogNewSource?, metadata _: CatalogMetadataDraft?
-    ) async throws -> [CatalogMetadataEntry] { throw StoreBoom.boom }
-    func getSourceWorkspace(projectDir _: String, sourceID _: String) async throws -> CatalogSourceWorkspace {
-        throw StoreBoom.boom
-    }
-    func createSource(
-        projectDir _: String,
-        userID _: String,
-        fields _: CatalogSourceFieldsInput
-    ) async throws -> (CatalogSource, CatalogWriteEffects) { throw StoreBoom.boom }
-    func copySource(
-        projectDir _: String,
-        userID _: String,
-        sourceID _: String,
-        fields _: CatalogSourceFieldsInput,
-        metadata _: CatalogMetadataDraft?,
-        copyCredibility _: Bool,
-        artifactIDs _: [String]
-    ) async throws -> (CatalogSource, CatalogWriteEffects) { throw StoreBoom.boom }
-    func updateSource(
-        projectDir _: String,
-        userID _: String,
-        sourceID _: String,
-        sourceTypeID _: String,
-        title _: String,
-        description _: String
-    ) async throws -> (CatalogSource, CatalogWriteEffects) { throw StoreBoom.boom }
-    func deleteSource(projectDir _: String, userID _: String, sourceID _: String) async throws -> CatalogWriteEffects {
-        .empty
-    }
-    func setSourceCover(
-        projectDir _: String,
-        userID _: String,
-        sourceID _: String,
-        coverMode _: String,
-        primaryArtifactID _: String
-    ) async throws -> (CatalogSource, CatalogWriteEffects) { throw StoreBoom.boom }
-    func setSourceDate(
-        projectDir _: String,
-        userID _: String,
-        sourceID _: String,
-        date _: CatalogDateValueInput?,
-        mark _: CatalogValueMark?
-    ) async throws -> (CatalogSource, CatalogWriteEffects) { throw StoreBoom.boom }
-    func setSourcePublic(
-        projectDir _: String,
-        userID _: String,
-        sourceID _: String,
-        isPublic _: Bool
-    ) async throws -> (CatalogSource, CatalogWriteEffects) { throw StoreBoom.boom }
-    func addSourceNote(projectDir _: String, userID _: String, sourceID _: String, body _: String) async throws
-        -> (CatalogSourceNote, CatalogWriteEffects) { throw StoreBoom.boom }
-    func updateSourceNote(projectDir _: String, userID _: String, noteID _: String, body _: String) async throws
-        -> (CatalogSourceNote, CatalogWriteEffects) { throw StoreBoom.boom }
-    func deleteSourceNote(projectDir _: String, userID _: String, noteID _: String) async throws -> CatalogWriteEffects {
-        throw StoreBoom.boom
-    }
-    func setMetadata(
-        projectDir _: String,
-        userID _: String,
-        owner _: MetadataOwner,
-        fieldID _: String,
-        valueText _: String,
-        mark _: CatalogValueMark?
-    ) async throws -> ([CatalogMetadataEntry], CatalogWriteEffects) { throw StoreBoom.boom }
-    func clearMetadata(projectDir _: String, userID _: String, owner _: MetadataOwner, fieldID _: String)
-        async throws -> ([CatalogMetadataEntry], CatalogWriteEffects) { throw StoreBoom.boom }
-    func dismissMetadataSuggestion(
-        projectDir _: String,
-        userID _: String,
-        owner _: MetadataOwner,
-        fieldID _: String
-    ) async throws -> ([CatalogMetadataEntry], CatalogWriteEffects) { throw StoreBoom.boom }
-    func reorderMetadata(
-        projectDir _: String,
-        userID _: String,
-        owner _: MetadataOwner,
-        fieldIDs _: [String]
-    ) async throws -> ([CatalogMetadataEntry], CatalogWriteEffects) { throw StoreBoom.boom }
-    func createArtifact(
-        projectDir _: String,
-        userID _: String,
-        sourceID _: String,
-        fileID _: String,
-        label _: String,
-        description _: String,
-        graphIDs _: [String]?,
-        metadata _: CatalogMetadataDraft?
-    ) async throws -> (artifact: CatalogArtifact, metadata: [CatalogMetadataEntry], effects: CatalogWriteEffects) {
-        throw StoreBoom.boom
-    }
-    func deleteArtifact(projectDir _: String, userID _: String, artifactID _: String) async throws -> CatalogWriteEffects {
-        throw StoreBoom.boom
-    }
-    func updateArtifact(
-        projectDir _: String,
-        userID _: String,
-        artifactID _: String,
-        label _: String,
-        description _: String,
-        graphIDs _: [String]?,
-        metadata _: CatalogMetadataDraft?
-    ) async throws -> (artifact: CatalogArtifact, metadata: [CatalogMetadataEntry], effects: CatalogWriteEffects) {
-        throw StoreBoom.boom
-    }
-    func ingestArtifactFile(
-        projectDir _: String,
-        userID _: String,
-        artifactID _: String,
-        path _: String
-    ) async throws
-        -> (
-            artifact: CatalogArtifact, file: CatalogFileRef, reused: Bool, effects: CatalogWriteEffects,
-            thumbnailRefused: Bool
-        ) { throw StoreBoom.boom }
-    func listEvidenceGraphs(projectDir _: String, sourceID _: String?) async throws -> [CatalogEvidenceGraph] { throw StoreBoom.boom }
-    func createEvidenceGraph(
-        projectDir _: String,
-        userID _: String,
-        sourceID _: String,
-        name _: String,
-        description _: String,
-        artifactIDs _: [String],
-        metadata _: CatalogMetadataDraft?
-    ) async throws -> (graph: CatalogEvidenceGraph, metadata: [CatalogMetadataEntry], effects: CatalogWriteEffects) {
-        throw StoreBoom.boom
-    }
-    func updateEvidenceGraph(
-        projectDir _: String,
-        userID _: String,
-        graphID _: String,
-        name _: String,
-        description _: String,
-        artifactIDs _: [String],
-        metadata _: CatalogMetadataDraft?
-    ) async throws -> (metadata: [CatalogMetadataEntry], effects: CatalogWriteEffects) { throw StoreBoom.boom }
-    func deleteEvidenceGraph(projectDir _: String, userID _: String, graphID _: String) async throws -> CatalogWriteEffects {
-        throw StoreBoom.boom
-    }
-    func getEvidenceGraphUnlinkImpact(
-        projectDir _: String,
-        pairs _: [CatalogEvidenceGraphArtifactPair]
-    ) async throws -> [CatalogEvidenceGraphUnlinkBlock] { throw StoreBoom.boom }
-    func getSourceMoveImpact(
-        projectDir _: String,
-        seed _: CatalogSourceMoveSeed,
-        targetSourceID _: String?
-    ) async throws -> CatalogSourceMoveImpact { throw StoreBoom.boom }
-    func moveToSource(
-        projectDir _: String,
-        userID _: String,
-        seed _: CatalogSourceMoveSeed,
-        targetSourceID _: String
-    ) async throws -> CatalogSourceMoveResult { throw StoreBoom.boom }
-    func listSourceCredibilityGrades(projectDir _: String) async throws -> [CatalogCredibilityGrade] {
-        throw StoreBoom.boom
-    }
-    func upsertSourceCredibilityAssessment(
-        projectDir _: String,
-        userID _: String,
-        sourceID _: String,
-        gradeID _: String,
-        argument _: String
-    ) async throws -> (CatalogCredibilityAssessment, CatalogWriteEffects) { throw StoreBoom.boom }
-    func listSourceTypes(projectDir _: String) async throws -> [CatalogSourceType] { throw StoreBoom.boom }
-    func createSourceType(
-        projectDir _: String,
-        userID _: String,
-        label _: String,
-        description _: String,
-        iconKey _: String
-    ) async throws -> (CatalogSourceType, CatalogWriteEffects) { throw StoreBoom.boom }
-    func copySourceType(
-        projectDir _: String,
-        userID _: String,
-        typeID _: String,
-        label _: String,
-        copyIcon _: Bool,
-        copyDescription _: Bool,
-        copyFormats _: Bool,
-        copySuggestions _: Bool
-    ) async throws -> (CatalogSourceType, CatalogWriteEffects) { throw StoreBoom.boom }
-    func citationFormats(projectDir _: String, typeID _: String) async throws -> CatalogCitationFormatsReply {
-        throw StoreBoom.boom
-    }
-    func updateSourceType(
-        projectDir _: String,
-        userID _: String,
-        typeID _: String,
-        label _: String,
-        description _: String,
-        iconKey _: String,
-        formats _: CatalogCitationFormats?
-    ) async throws -> (CatalogSourceType, CatalogCitationFormatsReply?, CatalogWriteEffects) { throw StoreBoom.boom }
-    func getProvenanceRecords(projectDir _: String, request _: CatalogProvenanceRequest) async throws
-        -> CatalogProvenanceSheetRead { throw StoreBoom.boom }
-    func renderCitationPreview(
-        projectDir _: String,
-        form _: CitationForm,
-        format _: String?,
-        fieldChoices _: [String: String],
-        sourceID _: String?
-    ) async throws -> CatalogCitationPreview { throw StoreBoom.boom }
-    func citationPlaceholders(projectDir _: String, form _: CitationForm) async throws
-        -> [CatalogCitationPlaceholder] { throw StoreBoom.boom }
-    func deleteSourceType(
-        projectDir _: String,
-        userID _: String,
-        typeID _: String
-    ) async throws -> CatalogWriteEffects { .empty }
-    func listTypeSuggestions(projectDir _: String, typeID _: String) async throws
-        -> [CatalogTypeSuggestion] { throw StoreBoom.boom }
-    func assignTypeField(
-        projectDir _: String,
-        typeID _: String,
-        fieldID _: String
-    ) async throws -> CatalogTypeSuggestionEdit { throw StoreBoom.boom }
-    func removeTypeField(
-        projectDir _: String,
-        typeID _: String,
-        fieldID _: String
-    ) async throws -> CatalogTypeSuggestionEdit { throw StoreBoom.boom }
-    func listMetadataFields(projectDir _: String) async throws -> [CatalogMetadataField] { throw StoreBoom.boom }
-    func createMetadataField(
-        projectDir _: String,
-        userID _: String,
-        label _: String,
-        dataType _: String,
-        description _: String,
-        unknownText _: String
-    ) async throws -> (CatalogMetadataField, CatalogWriteEffects) { throw StoreBoom.boom }
-    func updateMetadataField(
-        projectDir _: String,
-        userID _: String,
-        fieldID _: String,
-        label _: String,
-        dataType _: String,
-        description _: String,
-        unknownText _: String
-    ) async throws -> (CatalogMetadataField, CatalogWriteEffects) { throw StoreBoom.boom }
-    func deleteMetadataField(
-        projectDir _: String,
-        userID _: String,
-        fieldID _: String
-    ) async throws -> CatalogWriteEffects { .empty }
-    func workspaceNavCounts(projectDir _: String) async throws -> WorkspaceNavCounts {
-        throw StoreBoom.boom
-    }
-    func nameFormat(projectDir _: String) async throws -> NameFormatOrders {
-        throw StoreBoom.boom
-    }
-    func searchCatalog(
-        projectDir _: String,
-        query _: String,
-        location _: WorkspaceLocation?,
-        kinds _: [String]
-    ) async throws -> [CatalogSearchHit] { throw StoreBoom.boom }
-    func createSubject(
-        projectDir _: String,
-        userID _: String,
-        graphID _: String,
-        subjectTypeID _: String,
-        label _: String,
-        description _: String,
-        placement _: CatalogGridCell?
-    ) async throws -> (CatalogSubject, CatalogWriteEffects) { throw StoreBoom.boom }
-    func updateSubject(
-        projectDir _: String,
-        userID _: String,
-        subjectID _: String,
-        label _: String,
-        description _: String
-    ) async throws -> (CatalogSubject, CatalogWriteEffects) { throw StoreBoom.boom }
-    func proposePromoteGraphAlignment(
-        projectDir _: String,
-        graphID _: String,
-        fixed _: [CatalogPromoteGraphAlignmentFixed],
-        onlySubjectID _: String?
-    ) async throws -> CatalogPromoteGraphAlignmentProposal {
-        throw StoreBoom.boom
-    }
-    func applyPromoteGraphAlignment(
-        projectDir _: String,
-        userID _: String,
-        graphID _: String,
-        seenRevision _: Int64,
-        rows _: [CatalogPromoteGraphAlignmentFixed]
-    ) async throws -> CatalogWriteEffects {
-        .empty
-    }
-    func listSubjectMemberships(projectDir _: String, graphID _: String) async throws -> [CatalogSubjectMembership] {
-        throw StoreBoom.boom
-    }
-    func listEvidenceGraphEventTitles(projectDir _: String, graphID _: String) async throws -> [String: CatalogSourceEventTitle] {
-        throw StoreBoom.boom
-    }
-    func listPersonSummaries(projectDir _: String, entityIDs _: [String]?) async throws -> [CatalogPersonSummary] {
-        throw StoreBoom.boom
-    }
-    func listEventSummaries(projectDir _: String, entityIDs _: [String]?) async throws -> [CatalogEventSummary] {
-        throw StoreBoom.boom
-    }
-    func listPlaceSummaries(projectDir _: String, entityIDs _: [String]?) async throws -> [CatalogPlaceSummary] {
-        throw StoreBoom.boom
-    }
-    func getConclusionDetail(projectDir _: String, entityID _: String) async throws -> CatalogConclusionDetail {
-        throw StoreBoom.boom
-    }
-    func listPersonClaims(projectDir _: String, entityID _: String) async throws -> CatalogPersonClaims {
-        throw StoreBoom.boom
-    }
-
-    func getPersonFamily(projectDir _: String, entityID _: String) async throws -> CatalogPersonFamily {
-        throw StoreBoom.boom
-    }
-    func listPersonEvents(projectDir _: String, entityID _: String) async throws -> CatalogPersonTimeline {
-        throw StoreBoom.boom
-    }
-    func getPersonRecordLinks(projectDir _: String, entityID _: String) async throws -> CatalogPersonRecordLinks {
-        throw StoreBoom.boom
-    }
-    func deleteSubject(projectDir _: String, userID _: String, subjectID _: String) async throws -> CatalogWriteEffects {
-        throw StoreBoom.boom
-    }
-    func unpromoteSubject(projectDir _: String, userID _: String, subjectID _: String) async throws -> CatalogWriteEffects {
-        throw StoreBoom.boom
-    }
-    func getUnpromoteImpact(projectDir _: String, subjectID _: String) async throws -> CatalogUnpromoteImpact {
-        throw StoreBoom.boom
-    }
-    func setPreferredLikeness(
-        projectDir _: String,
-        userID _: String,
-        entityID _: String,
-        observationID _: String
-    ) async throws -> CatalogWriteEffects {
-        throw StoreBoom.boom
-    }
-    func setResearchLabel(
-        projectDir _: String,
-        userID _: String,
-        entityID _: String,
-        label _: String
-    ) async throws -> CatalogWriteEffects {
-        throw StoreBoom.boom
-    }
-    func listSubjects(projectDir _: String, graphID _: String) async throws -> [CatalogSubject] {
-        throw StoreBoom.boom
-    }
-    func setSubjectPosition(
-        projectDir _: String,
-        subjectID _: String,
-        gridX _: Int64,
-        gridY _: Int64
-    ) async throws -> CatalogSubjectPosition { throw StoreBoom.boom }
-    func listSubjectPositions(projectDir _: String, graphID _: String) async throws
-        -> [CatalogSubjectPosition] { throw StoreBoom.boom }
-    func createProperty(
-        projectDir _: String,
-        userID _: String,
-        label _: String,
-        valueType _: String,
-        description _: String,
-        cardinality _: String
-    ) async throws -> (CatalogProperty, CatalogWriteEffects) { throw StoreBoom.boom }
-    func updateProperty(
-        projectDir _: String,
-        userID _: String,
-        propertyID _: String,
-        label _: String,
-        valueType _: String,
-        description _: String,
-        cardinality _: String
-    ) async throws -> (CatalogProperty, CatalogWriteEffects) { throw StoreBoom.boom }
-    func deleteProperty(projectDir _: String, userID _: String, propertyID _: String) async throws
-        -> CatalogWriteEffects { .empty }
-    func listPropertyTerms(projectDir _: String, propertyID _: String) async throws -> [CatalogPropertyTerm] {
-        throw StoreBoom.boom
-    }
-    func createPropertyTerm(
-        projectDir _: String,
-        userID _: String,
-        propertyID _: String,
-        label _: String,
-        description _: String
-    ) async throws -> (CatalogPropertyTerm, CatalogWriteEffects) { throw StoreBoom.boom }
-    func assignSubjectTypeProperty(
-        projectDir _: String,
-        userID _: String,
-        subjectTypeID _: String,
-        propertyID _: String
-    ) async throws -> CatalogWriteEffects { .empty }
-    func removeSubjectTypeProperty(
-        projectDir _: String,
-        userID _: String,
-        subjectTypeID _: String,
-        propertyID _: String
-    ) async throws -> CatalogWriteEffects { .empty }
-    func listConnectRules() async throws -> [CatalogConnectRule] { throw StoreBoom.boom }
-    func createCitedBridge(
-        projectDir _: String,
-        userID _: String,
-        fromSubjectID _: String,
-        toSubjectID _: String,
-        bridgeTypeKey _: String,
-        description _: String,
-        artifactID _: String,
-        locatorJSON _: String,
-        transcription _: String,
-        citationDescription _: String,
-        transcriptionUncertain _: Bool,
-        transcriptionNote _: String,
-        citationNotes _: [String],
-        observations _: [CatalogObservationDraft],
-        citationID _: String?
-    ) async throws -> (CatalogSubject, CatalogCitation, [CatalogObservation], CatalogWriteEffects) { throw StoreBoom.boom }
-    func createCitationWithObservations(
-        projectDir _: String,
-        userID _: String,
-        graphID _: String,
-        artifactID _: String,
-        locatorJSON _: String,
-        transcription _: String,
-        description _: String,
-        transcriptionUncertain _: Bool,
-        transcriptionNote _: String,
-        citationNotes _: [String],
-        observations _: [CatalogObservationDraft]
-    ) async throws -> (CatalogCitation, [CatalogObservation], CatalogWriteEffects) { throw StoreBoom.boom }
-    func getCitation(
-        projectDir _: String,
-        graphID _: String,
-        citationID _: String
-    ) async throws -> (CatalogCitation, [String], [CatalogObservation]) { throw StoreBoom.boom }
-    func updateCitation(
-        projectDir _: String,
-        userID _: String,
-        citationID _: String,
-        locatorJSON _: String,
-        transcription _: String,
-        description _: String,
-        transcriptionUncertain _: Bool,
-        transcriptionNote _: String,
-        metadata _: CatalogMetadataDraft?
-    ) async throws -> (CatalogCitation, [CatalogMetadataEntry], CatalogWriteEffects) { throw StoreBoom.boom }
-    func updateObservation(
-        projectDir _: String,
-        userID _: String,
-        observation _: CatalogObservation,
-        depictionInput _: CatalogDepictionValueInput?
-    ) async throws -> (CatalogObservation, CatalogWriteEffects) { throw StoreBoom.boom }
-    func deleteObservation(projectDir _: String, userID _: String, observationID _: String) async throws -> CatalogWriteEffects {
-        throw StoreBoom.boom
-    }
-    func deleteCitation(projectDir _: String, userID _: String, citationID _: String) async throws -> CatalogWriteEffects {
-        throw StoreBoom.boom
-    }
-    func getPropertiesWorkspace(projectDir _: String) async throws -> PropertiesSnapshot {
-        throw StoreBoom.boom
-    }
-    func addObservationsToCitation(
-        projectDir _: String,
-        userID _: String,
-        citationID _: String,
-        observations _: [CatalogObservationDraft]
-    ) async throws -> ([CatalogObservation], CatalogWriteEffects) { throw StoreBoom.boom }
-    func listObservationsByEvidenceGraph(projectDir _: String, graphID _: String) async throws -> [CatalogObservation] {
-        throw StoreBoom.boom
-    }
-    func citationCountsByEvidenceGraph(projectDir _: String, graphID _: String) async throws -> [String: Int] {
-        throw StoreBoom.boom
-    }
-    func listCitationsByArtifact(
-        projectDir _: String,
-        graphID _: String,
-        artifactID _: String
-    ) async throws -> [CatalogListedCitation] {
-        throw StoreBoom.boom
-    }
-    func listEvidenceGraphProgress(projectDir _: String) async throws -> [EvidenceGraphProgress] {
-        throw StoreBoom.boom
-    }
-    func getEvidenceGraphProgress(projectDir _: String, graphID _: String) async throws -> EvidenceGraphProgress {
-        throw StoreBoom.boom
-    }
-    func getDeleteImpact(projectDir _: String, kind _: String, id _: String) async throws -> CatalogDeleteImpact {
-        throw StoreBoom.boom
-    }
-    func getUsedBy(projectDir _: String, kind _: CatalogUsedByKind) async throws -> [String: Int] {
-        throw StoreBoom.boom
-    }
 }

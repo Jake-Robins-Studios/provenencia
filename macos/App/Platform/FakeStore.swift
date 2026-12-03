@@ -249,7 +249,7 @@ final class FakeStore: GenealogyStore, @unchecked Sendable {
     var recordedCalls: [String] = []
     /// Scripts failures, holds and the call log by `CoreMethod`. A method joins by calling
     /// `try await script.enter(CoreMethod.x, arguments)` first and adding its `CoreMethod` to `wired`.
-    let script = FakeScript(wired: [CoreMethod.getProjectInfo, CoreMethod.listMetadataFields])
+    let script = FakeScript(wired: [CoreMethod.getInstallIdentity, CoreMethod.getProjectInfo, CoreMethod.listMetadataFields])
     /// Optional delay before each `createCitationWithObservations` (race tests).
     var createCitationDelayNanoseconds: UInt64 = 0
     /// When set, `listSources` throws instead of returning the in-memory list.
@@ -529,7 +529,8 @@ final class FakeStore: GenealogyStore, @unchecked Sendable {
         self.catalogUsers = catalogUsers
     }
 
-    func installIdentity(identityDir _: String) async throws -> InstallIdentity? {
+    func installIdentity(identityDir: String) async throws -> InstallIdentity? {
+        try await script.enter(CoreMethod.getInstallIdentity, identityDir)
         return withState {
             identity
         }

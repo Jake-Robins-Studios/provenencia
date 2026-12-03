@@ -23,6 +23,20 @@ final class OnboardingModel {
         case open
     }
 
+    /// A project folder that could not be opened: its name and why, in the researcher's words.
+    struct OpenFailure: Equatable {
+        let folderName: String
+        let reason: String
+    }
+
+    /// What the open picker knows of its selected folder: nothing yet, the project's info, or
+    /// why it could not be read. One field, so a card and a failure are never both set.
+    enum ProjectRead: Equatable {
+        case unread
+        case read(ProjectInfo)
+        case failed(OpenFailure)
+    }
+
     /// Empty string means “add a new contributor.”
     static let newContributorID = ""
 
@@ -33,8 +47,27 @@ final class OnboardingModel {
     var phase: Phase = .loading
     /// Install identity for this Mac once known (locks the researcher name field).
     var session: InstallIdentity?
-    /// Catalog project metadata for the active or selected project.
-    var project: ProjectInfo?
+    /// The picker's read of the selected (or, on relaunch, the active) project folder.
+    var projectRead: ProjectRead = .unread
+    /// Catalog project metadata for the active or selected project; nil unless it was read.
+    var project: ProjectInfo? {
+        get {
+            if case .read(let info) = projectRead { return info }
+            return nil
+        }
+        set { projectRead = newValue.map { .read($0) } ?? .unread }
+    }
+    /// Why the selected project could not be opened, while that is what the read found.
+    var openFailure: OpenFailure? {
+        if case .failed(let failure) = projectRead { return failure }
+        return nil
+    }
+    /// Rises on every failed read, so the callout speaks again for each one.
+    var openFailureRevision = 0
+    /// Rises when Try again opens the project, so the view can move the keyboard off the
+    /// button that just went away.
+    var openRecoveryRevision = 0
+    var isRetryingOpen = false
     /// Directory of the truly *active* (opened) project — `nil` until
     /// `.home`. Distinct from `project`/`selectedProject`, which also
     /// track the open-picker's in-progress preview before a project is
@@ -53,6 +86,7 @@ final class OnboardingModel {
     /// pairs with this to scope them to the right project.
     let store: any GenealogyStore
     private let folders: OnboardingFolders?
+    @ObservationIgnored private let readCall = LatestCall()
 
     init(store: any GenealogyStore, folders: OnboardingFolders? = nil) {
         self.store = store
@@ -75,7 +109,7 @@ final class OnboardingModel {
         }
         switch phase {
         case .chooseFile:
-            return mode == .create || selectedProject != nil
+            return mode == .create || (selectedProject != nil && project != nil)
         case .identify:
             if mode == .create {
                 let nameOK = researcherLocked || !trimmed(displayName).isEmpty
@@ -93,10 +127,7 @@ final class OnboardingModel {
     func load() async {
         error = nil
         session = nil
-        selectedProject = nil
-        catalogUsers = []
-        project = nil
-        activeProjectDir = nil
+        resetProjectChoice()
         do {
             let identityDir = try identityDir()
             if let id = try await store.installIdentity(identityDir: identityDir.path) {
@@ -104,8 +135,17 @@ final class OnboardingModel {
                 displayName = id.displayName
                 if let active = try await store.activeProject(identityDir: identityDir.path) {
                     if InstallPaths.isProjectDirectory(active) {
-                        await loadProjectInfo(path: active)
-                        enterHome(projectDir: active, userID: id.userID)
+                        let url = URL(fileURLWithPath: active)
+                        preselect(url)
+                        if await loadProjectInfo(path: active) {
+                            enterHome(projectDir: active, userID: id.userID)
+                            return
+                        }
+                        // The project did not open: forget it as the last project and show why.
+                        await refreshDocumentsProjects()
+                        preselect(url)
+                        try await store.removeActiveProject(identityDir: identityDir.path)
+                        phase = .chooseFile
                         return
                     }
                     try await store.removeActiveProject(identityDir: identityDir.path)
@@ -149,19 +189,36 @@ final class OnboardingModel {
         self.mode = mode
         if mode == .open {
             await refreshDocumentsProjects()
+            if let selectedProject {
+                preselect(selectedProject)
+            }
             await refreshSelectedProjectInfo()
         } else {
-            project = nil
+            clearRead()
+        }
+    }
+
+    /// The picker's one entry for a selection: a folder is chosen and read, none clears the read.
+    func select(_ url: URL?) async {
+        if let url {
+            await choose(url)
+        } else {
+            selectedProject = nil
+            await refreshSelectedProjectInfo()
         }
     }
 
     func choose(_ url: URL) async {
+        preselect(url)
+        await refreshSelectedProjectInfo()
+    }
+
+    private func preselect(_ url: URL) {
         selectedProject = url
         if !availableProjects.contains(where: { $0.path == url.path }) {
             availableProjects.append(url)
         }
         mode = .open
-        await refreshSelectedProjectInfo()
     }
 
     /// Presents the AppKit folder picker and adopts the chosen project directory.
@@ -182,10 +239,34 @@ final class OnboardingModel {
     /// Loads catalog project metadata for the current picker selection (open flow).
     func refreshSelectedProjectInfo() async {
         guard let selectedProject else {
-            project = nil
+            clearRead()
             return
         }
         await loadProjectInfo(path: selectedProject.path)
+    }
+
+    /// Reads the selected folder again after a failure; the callout stays up, reading.
+    func retryOpen() async {
+        guard !isRetryingOpen, let selectedProject else { return }
+        isRetryingOpen = true
+        defer { isRetryingOpen = false }
+        if await loadProjectInfo(path: selectedProject.path, keepingFailure: true) {
+            openRecoveryRevision += 1
+        }
+    }
+
+    /// Drops the in-flight read and the result of the last one.
+    private func clearRead() {
+        readCall.cancel()
+        projectRead = .unread
+    }
+
+    /// Forgets the picked project and everything read from it. Callers keep their own other resets.
+    private func resetProjectChoice() {
+        clearRead()
+        activeProjectDir = nil
+        selectedProject = nil
+        catalogUsers = []
     }
 
     func signOut() async {
@@ -198,10 +279,7 @@ final class OnboardingModel {
             displayName = ""
             familyName = ""
             session = nil
-            project = nil
-            activeProjectDir = nil
-            selectedProject = nil
-            catalogUsers = []
+            resetProjectChoice()
             selectedContributorID = Self.newContributorID
             availableProjects = []
             mode = .create
@@ -311,22 +389,32 @@ final class OnboardingModel {
         phase = .home(projectDir: projectDir, userID: userID)
     }
 
-    private func loadProjectInfo(path: String) async {
-        do {
-            let info = try await store.projectInfo(projectDir: path)
-            project = normalizedProject(info, path: path)
-        } catch {
-            project = ProjectInfo(
-                label: ProjectSlug.labelFromFolder(path),
-                folderName: URL(fileURLWithPath: path).lastPathComponent,
-                createdAt: "",
-                updatedAt: "",
-                updatedByUserID: "",
-                updatedByDisplayName: "",
-                updatedByRef: ""
-            )
-            present(error)
+    /// Reads `path` as the newest picker read; true when this read ended with the project's info
+    /// (a read superseded before it applied returns false).
+    /// A failed read is the `.failed` state, not a toast. `keepingFailure` leaves the old
+    /// failure on screen while a retry reads.
+    @discardableResult
+    private func loadProjectInfo(path: String, keepingFailure: Bool = false) async -> Bool {
+        if !keepingFailure {
+            projectRead = .unread
         }
+        let store = store
+        var succeeded = false
+        await readCall.run({ try await store.projectInfo(projectDir: path) }, apply: { [weak self] result in
+            guard let self else { return }
+            switch result {
+            case .success(let info):
+                projectRead = .read(normalizedProject(info, path: path))
+                succeeded = true
+            case .failure(let error):
+                projectRead = .failed(OpenFailure(
+                    folderName: URL(fileURLWithPath: path).lastPathComponent,
+                    reason: L10n.Errors.message(for: error)
+                ))
+                openFailureRevision += 1
+            }
+        })
+        return succeeded
     }
 
     private func normalizedProject(_ info: ProjectInfo, path: String) -> ProjectInfo {

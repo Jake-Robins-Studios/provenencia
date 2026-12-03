@@ -3361,13 +3361,13 @@
       }
     },
     "error.catalog.already_open": {
-      "comment": "FFI error catalog.already_open; bypass of held catalogsession",
+      "comment": "FFI error catalog.already_open; another process holds the project",
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Catalog session conflict — something opened the project database outside the app session."
+            "value": "This project is open in another app or another copy of Provenencia. Close it there."
           }
         }
       }
@@ -3379,7 +3379,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Catalog closed."
+            "value": "The project is closed."
           }
         }
       }
@@ -3403,7 +3403,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Not a Provenencia catalog."
+            "value": "This folder does not hold a Provenencia project."
           }
         }
       }
@@ -3415,19 +3415,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "This catalog’s schema does not match this version of Provenencia."
+            "value": "This project’s database does not match this version of Provenencia."
           }
         }
       }
     },
     "error.catalog.unsupported_version": {
-      "comment": "FFI error catalog.unsupported_version; argument is catalog user_version",
+      "comment": "FFI error catalog.unsupported_version; argument is the project's format number",
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Unsupported catalog version (%@)."
+            "value": "This project was saved by a newer version of Provenencia (format %@). Update Provenencia to open it."
           }
         }
       }
@@ -4111,7 +4111,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Couldn’t update this catalog’s database. Try again."
+            "value": "Provenencia could not update this project to this version."
           }
         }
       }
@@ -5916,6 +5916,30 @@
         }
       }
     },
+    "onboarding.open.failureMessage": {
+      "comment": "Message of the open error; argument is the engine's reason sentence",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ Choose another project, or create a new one."
+          }
+        }
+      }
+    },
+    "onboarding.open.failureTitle": {
+      "comment": "Title of the error when a project folder could not be opened; argument is the folder name",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%@” could not be opened"
+          }
+        }
+      }
+    },
     "onboarding.open.noProjectsInDocuments": {
       "comment": "Empty state when Documents has no .provenencia folders",
       "extractionState": "manual",
@@ -5972,6 +5996,18 @@
           "stringUnit": {
             "state": "translated",
             "value": "Select a project"
+          }
+        }
+      }
+    },
+    "onboarding.open.tryAgain": {
+      "comment": "Button on the open error that reads the selected project folder again",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Try again"
           }
         }
       }

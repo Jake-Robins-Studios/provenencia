@@ -9,3 +9,5 @@ func IsUniqueConflict(error) bool      { return false }
 func IsBusyOrLocked(error) bool        { return false }
 func IsConstraint(error) bool          { return false }
 func IsConstraintViolation(error) bool { return false }
+
+func isNotADatabase(error) bool { return false }

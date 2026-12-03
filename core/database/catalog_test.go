@@ -110,6 +110,23 @@ func TestCreateOpen(t *testing.T) {
 			},
 		},
 		{
+			name: "open refuses a catalog that is not sqlite",
+			run: func(t *testing.T, parent string) {
+				dir := filepath.Join(parent, "text.provenencia")
+				if err := os.MkdirAll(dir, 0o755); err != nil {
+					t.Fatal(err)
+				}
+				notSQLite := strings.Repeat("this is not a database.\n", 5)
+				if err := os.WriteFile(catalogPath(dir), []byte(notSQLite), 0o644); err != nil {
+					t.Fatal(err)
+				}
+				_, err := Open(dir)
+				if !errors.Is(err, ErrNotAProject) {
+					t.Fatalf("got %v want %v", err, ErrNotAProject)
+				}
+			},
+		},
+		{
 			name: "open refuses unsupported user_version",
 			run: func(t *testing.T, parent string) {
 				c, err := Create(parent, "Future.provenencia")

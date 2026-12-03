@@ -76,7 +76,7 @@ Copying, hashing, decoding and encoding never run inside `Do`. A handler stages 
 
 ## `catalog.already_open`
 
-Means something **bypassed** the session (second `database.Open` while held). Overlapping FFI calls must **queue** on `Do`, not fail. Treat `already_open` in product paths as a bug to fix, not normal UX.
+Two meanings. Another process holds the project: the researcher sees it (onboarding shows "This project is open in another app…") and closes it there. In process, something **bypassed** the session (second `database.Open` while held): overlapping FFI calls must **queue** on `Do`, not fail, so treat that as a bug to fix, not normal UX.
 
 ## Tests
 
