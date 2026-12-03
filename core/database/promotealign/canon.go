@@ -40,7 +40,7 @@ type rankedSubject struct {
 // is emptied when the match index is dropped (a vocabulary, alias or name format
 // change, or Drop); a commit that changes a handle forgets, through Narrow, the
 // Subjects whose lookup keys meet a key that handle was filed under; a deleted
-// graph (Set.Deleted) drops that graph's memo. A write that only names a graph
+// graph (Set.Deleted) takes its memo with it. A write that only names a graph
 // drops nothing: the next proposal ranks again each Subject that is missing or
 // whose kind or values differ. It is registered in index.go's init, after the
 // match index.
