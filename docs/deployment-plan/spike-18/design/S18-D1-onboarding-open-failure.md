@@ -98,14 +98,14 @@ This board draws one state for both: choose-file in "I have a file" mode, the fo
 | Where | Text |
 | --- | --- |
 | Error title | “Smith Family.provenencia” could not be opened |
-| Error message | The reason's sentence, then: "Try again, choose another project, or create a new one." |
+| Error message | The reason's sentence, then: "Choose another project, or create a new one." (Try again is the button) |
 | Button | Try again |
 | Reason: another app holds it | This project is open in another app or another copy of Provenencia. Close it there. |
 | Reason: not a project | This folder does not hold a Provenencia project. |
 | Reason: newer version | This project was saved by a newer version of Provenencia (format 99). Update Provenencia to open it. |
 | Reason: database does not match | This project’s database does not match this version of Provenencia. |
 | Reason: could not update | Provenencia could not update this project to this version. |
-| Reason: anything else | Something went wrong. Please try again. |
+| Reason: anything else | Something went wrong. Please try again. (the engine's catch-all, as it reads everywhere) |
 
 ### 2.2 What this board is not
 

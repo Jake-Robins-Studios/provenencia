@@ -54,6 +54,7 @@ On relaunch, a project that fails to open (damaged, newer format, held by anothe
 | AC-2.1 | `projectInfo` fails with `catalog.already_open`; `choose(url)` for `Robins Family.provenencia` | `openFailure?.folderName == "Robins Family.provenencia"`, `model.error == nil`, `project == nil`, `canContinue == false` |
 | AC-2.2 | AC-2.1, the failure cleared, `choose` another folder | `openFailure == nil`, `project` is the new folder's |
 | AC-2.3 | AC-2.1, `selectMode(.create)` | `openFailure == nil`, `canContinue == true` |
+| AC-2.4 | A slow failing read of folder A answers after B was selected | It is dropped: `openFailure == nil` |
 
 **US-3.** As a researcher, when the project file is not a database, the reason says it is not a Provenencia project.
 
@@ -88,11 +89,11 @@ On relaunch, a project that fails to open (damaged, newer format, held by anothe
 
 | Area | Where | Today |
 | --- | --- | --- |
-| Relaunch | `macos/App/Features/Onboarding/OnboardingModel.swift` `load()` | Calls `loadProjectInfo(path:)` then `enterHome` whatever it did: a failed open mounts the workspace |
+| Relaunch | `macos/App/Features/Onboarding/OnboardingModel.swift` `load()`, `signOut()` | `load` calls `loadProjectInfo(path:)` then `enterHome` whatever it did: a failed open mounts the workspace. Both keep their own hand reset list |
 | Project read | same, `loadProjectInfo(path:)` | On failure makes a placeholder `ProjectInfo` and `present(error)` (a toast) |
 | Picker read | same, `refreshSelectedProjectInfo()`, `choose(_:)`, `selectMode(_:)` | Go through `loadProjectInfo`, so a hand-picked broken folder toasts over a placeholder card |
 | Continue | same, `canContinue` | `.chooseFile` open mode needs only `selectedProject != nil` |
-| Picker view | `macos/App/Features/Onboarding/OnboardingOpenPicker.swift` `OnboardingOpenPicker` | Shows `OnboardingProjectMetaLines` when a project is selected and read; no failure state |
+| Picker view | `macos/App/Features/Onboarding/OnboardingOpenPicker.swift` `OnboardingOpenPicker` | Shows `OnboardingProjectMetaLines` when a project is selected and read; no failure state. The Select's binding writes `selectedProject` and `.onChange` reads, while `choose` also reads: a Choose… pick reads twice |
 | Toasts | `macos/App/Features/Onboarding/OnboardingView.swift` `OnboardingView` | Turns `model.error` into a toast; unchanged here |
 | Engine open | `core/database/catalog.go` `Open`, `checkApplicationID`, `mapLockErr` | A non-SQLite `provenencia.sqlite` fails with SQLite's "file is not a database", uncoded, so the client shows `internal.unknown` (probe at the planning base: `err=file is not a database code=internal.unknown`) |
 | SQLite predicates | `core/database/sqlite_cgo.go`, `sqlite_nocgo.go` `IsBusyOrLocked` | No predicate for `sqlite3.ErrNotADB` |
@@ -108,16 +109,16 @@ On relaunch, a project that fails to open (damaged, newer format, held by anothe
 
 | ID | Decision | Why | Rejected |
 | --- | --- | --- | --- |
-| D-1 | One failure state, `OnboardingModel.openFailure`, set only by `loadProjectInfo`; relaunch and the picker both reach it | One path (user, 2026-12-03) | A relaunch-only flag |
-| D-2 | On a relaunch failure `load()` removes the active project, refreshes the Documents list, preselects the folder, sets `mode = .open`, stays on `.chooseFile` | Working rule "(Batch 4) The workspace mounts only on an opened project" | Keeping the active project until Try again succeeds |
-| D-3 | Try again re-reads the selected folder; success shows the card and Continue goes through identify (user preselected, as today) | User, 2026-12-03 | Re-running relaunch into home |
-| D-4 | `openFailureRevision` rises only when `retryOpen` fails; a new folder's failure is spoken through its changed title | A duplicate read (`choose` plus the picker's `onChange`) would otherwise speak twice | Bumping on every failure |
-| D-5 | `canContinue` in open mode also needs `openFailure == nil` | Brief OF-4 | Continue on, failing on identify with a toast |
-| D-6 | `database.Open` maps `sqlite3.ErrNotADB` from `openDB` and `checkApplicationID` to `ErrNotAProject` through `mapOpenErr` | User, 2026-12-03; the slice Check uses a non-SQLite file | A new `catalog.damaged` code |
+| D-1 | The picker's read is one field, `projectRead`; `project` and `openFailure` read through it (§ 6 macOS), so a card and a failure cannot both be set | One fact, not three to clear together (as `OnboardingModel.Phase`); relaunch and picker share it (user, 2026-12-03) | Separate `project` and `openFailure` fields |
+| D-2 | On a relaunch failure `load()` refreshes the Documents list, preselects the folder, then removes the active project, and stays on `.chooseFile` | Working rule "(Batch 4) The workspace mounts only on an opened project"; a throw from the removal still leaves the callout | Keeping the active project until Try again succeeds |
+| D-3 | Try again re-reads the selected folder; success shows the card and Continue goes through identify | User, 2026-12-03 | Re-running relaunch into home |
+| D-4 | A pick reads once: the Select calls `model.select(_:)`, and the picker's `onChange(of: selectedProject)` goes. `openFailureRevision` rises on every failed read | One trigger; the revision means what `QueryHandle.failureRevision` means | Two triggers with a retry-only revision |
+| D-5 | A read's answer applies only while its folder is still the selection (or, on relaunch, before any is set) | A late answer must not name an unselected folder | Applying the last answer to arrive |
+| D-6 | `database.Open` maps `sqlite3.ErrNotADB` from `openDB` and `checkApplicationID` to `ErrNotAProject` through `mapOpenErr` | User, 2026-12-03; WAL in `dsn` can fail at `openDB` already | A new `catalog.damaged` code |
 | D-7 | Existing error keys keep their keys; only English changes (§ 6 Strings) | Codes and keys are stable; every caller gains the copy | New onboarding-only reason keys |
-| D-8 | `OpenFailure` stores the folder name and the error's `localizedDescription`; the view composes title and message from L10n | The model holds no view copy beyond the reason, as `PromoteModel.loadError` | Storing the `Error` |
-| D-9 | The audit's `loadWhenActiveProjectFailsToOpenStaysOnChooseFile` keeps its name; its `model.error != nil` becomes the inline failure (AC-1.1) | The user chose inline, not a toast | Keeping a toast as well |
-| D-10 | `installIdentity` joins the hook; `ThrowingStore` and the test file's `StoreBoom` go | S18-39 Out row names this PR | Keeping the stub |
+| D-8 | The reason is `L10n.Errors.message(for: error)` | The one error-to-copy mapper, as `PromoteModel` and `DeleteImpactFlow` use | `localizedDescription` |
+| D-9 | T-2 takes the name of the audit's proposed test (`app-audit.md` H9); its `model.error != nil` becomes the inline failure | The user chose inline, not a toast | Keeping a toast as well |
+| D-10 | `load()` and `signOut()` clear the project choice through one `resetProjectChoice()` | Two hand lists today; S18-14's Close project is the third exit | A third copied list |
 
 **Rules this plan bends.** None.
 
@@ -127,25 +128,27 @@ On relaunch, a project that fails to open (damaged, newer format, held by anothe
 
 | New *(this PR adds)* | Kind | Closest existing | Why not reuse or extend it |
 | --- | --- | --- | --- |
-| `OnboardingModel.OpenFailure` *(new)* `struct { folderName: String; reason: String }`, `Equatable` | type | `PromoteModel.loadError: String?` | Needs the folder name too; nested in the model |
-| `openFailure: OpenFailure?`, `openFailureRevision: Int`, `isRetryingOpen: Bool` *(new)* | properties | `PromoteModel` `loadError`, `loadAttempt`, `isLoading` | Same shape, this model |
-| `retryOpen() async` *(new)* | func | `refreshSelectedProjectInfo()` | Wraps it with the busy flag and revision |
-| `preselect(_ url: URL)` *(new, private)* | func | `choose(_:)` | `choose` keeps its body minus the read: it becomes `preselect(url)` then `await refreshSelectedProjectInfo()`; relaunch calls `preselect` alone, its read already done |
+| `OnboardingModel.ProjectRead` *(new)* `enum { case unread; case read(ProjectInfo); case failed(OpenFailure) }` and `OpenFailure` *(new)* `struct { folderName: String; reason: String }`, both `Equatable` | types | `OnboardingModel.Phase` | Same shape for the picker's read |
+| `projectRead: ProjectRead`, `openFailureRevision: Int`, `isRetryingOpen: Bool` *(new)*; `project` becomes computed over `projectRead`; `openFailure` *(new, computed, get-only)* | properties | `PromoteModel` `loadError`, `loadAttempt`, `isLoading` | Same roles, this model |
+| `select(_ url: URL?) async` *(new)* | func | `choose(_:)` | The Select's one entry: nil clears the selection and reads nothing; a URL is `choose(url)` |
+| `retryOpen() async` *(new)* | func | `refreshSelectedProjectInfo()` | Wraps it with the busy flag |
+| `preselect(_ url: URL)` *(new, private)* | func | `choose(_:)` | `choose` becomes `preselect(url)` then `await refreshSelectedProjectInfo()`; relaunch calls `preselect` alone, its read done |
+| `resetProjectChoice()` *(new, private)* | func | the reset lists in `load()` and `signOut()` | Clears `projectRead`, `activeProjectDir`, `selectedProject`, `catalogUsers`; both callers keep their other resets |
 | `L10n.Onboarding.openFailureTitle(folderName:)`, `openFailureMessage(reason:)`, `openFailureTryAgain` *(new)* | keys | `L10n.Promote.tryAgain`, `L10n.Workspace.readNoticeStaleMessage` | Per-feature keys, as Promote's |
-| `IsNotADatabase(err error) bool` *(new)* | func | `IsBusyOrLocked` | Same file pair, same shape |
-| `mapOpenErr(err error) error` *(new)* | func | `mapLockErr` | Adds the NOTADB case, then defers to `mapLockErr`; `mapLockErr` stays for `takeExclusiveLock` |
+| `isNotADatabase(err error) bool` *(new, unexported)* | func | `IsBusyOrLocked` | Same file pair; one caller in its package |
+| `mapOpenErr(err error) error` *(new)* | func | `mapLockErr` | Adds the NOTADB case, then defers to `mapLockErr`, which stays for `takeExclusiveLock` |
 
 **Builds on.** `PVRetryCallout`; `FakeScript` (S18-39); the `L10n.Errors.message(code:params:)` registry.
-**Deletes.** `ThrowingStore` and `StoreBoom` in `OnboardingModelTests.swift`; the placeholder `ProjectInfo` and the `present(error)` in `loadProjectInfo`.
-**Next adds.** S18-14's Close project lands on the same choose-file; a later open failure on identify can set `openFailure` instead of a toast.
+**Deletes.** `ThrowingStore` and `StoreBoom` in `OnboardingModelTests.swift` (S18-39's Out row names this PR); the placeholder `ProjectInfo` and the `present(error)` in `loadProjectInfo`; `OnboardingOpenPicker`'s `.onChange(of: model.selectedProject)`; the reset lines `resetProjectChoice` takes over.
+**Next adds.** S18-14's Close project calls `resetProjectChoice()`; a later open failure on identify becomes a `.failed` read instead of a toast.
 
 ### Reach
 
 | New path or state | Destination | Checked: resets on the new id · handles a missing referent · shows the state |
 | --- | --- | --- |
-| Choose-file mounted with `mode == .open` and `selectedProject` already set | `OnboardingOpenPicker` | Its `onChange(of: selectedProject)` does not fire on mount, so no second read; `preselect` puts the folder in `availableProjects`, so the Select shows it |
+| Choose-file mounted with `mode == .open` and `selectedProject` already set | `OnboardingOpenPicker` | No view trigger reads on mount once `onChange` goes; `preselect` puts the folder in `availableProjects`, so the Select shows it |
 | A folder outside Documents failing on relaunch | the same | `preselect` appends it, as `choose` does |
-| `removeActiveProject` throws on the failure path | `load()` catch | Toast and `.chooseFile`, as today's catch |
+| `removeActiveProject` throws on the failure path | `load()` catch | Toast and `.chooseFile` with the callout in place |
 
 ### Scale
 
@@ -153,7 +156,7 @@ None — no write, list or loop changes.
 
 ### Edges
 
-- **Assumptions.** `loadProjectInfo` is the only setter of `openFailure`; `load`, `selectMode(.create)` and an empty selection clear it (T-5, T-6).
+- **Assumptions.** `loadProjectInfo` and `project`'s setter are the only writers of `projectRead`; a read answers only for its own folder (D-5, T-8).
 - **Neighbors.** A missing folder still toasts `missingProject` and sets no `openFailure` (existing tests stay green); an opened project still enters home (`loadWithIdentityAndExistingActiveDirShowsHome`).
 - **Removed inputs.** None.
 - **Real data.** None — no table-driven rule.
@@ -167,7 +170,7 @@ None — no catalog change.
 
 | Package | Change |
 | --- | --- |
-| `core/database` | `func IsNotADatabase(err error) bool` *(new)* in `sqlite_cgo.go` (`se.Code == sqlite3.ErrNotADB`) and `false` in `sqlite_nocgo.go`. `func mapOpenErr(err error) error` *(new)* in `catalog.go`: `ErrNotAProject` when `IsNotADatabase`, else `mapLockErr(err)`. `Open` uses it for `openDB`'s error (in place of `mapLockErr`) and for `checkApplicationID`'s |
+| `core/database` | `func isNotADatabase(err error) bool` *(new)* in `sqlite_cgo.go` (`se.Code == sqlite3.ErrNotADB`) and `false` in `sqlite_nocgo.go`. `func mapOpenErr(err error) error` *(new)* in `catalog.go`: `ErrNotAProject` when `isNotADatabase`, else `mapLockErr(err)`. `Open` uses it for `openDB`'s error (in place of `mapLockErr`) and for `checkApplicationID`'s |
 
 Errors: `catalog.not_a_project` → also for a catalog file that is not SQLite.
 
@@ -179,7 +182,7 @@ None — no new method; the code already crosses.
 
 Board frames, in words (the board link joins the header once agreed):
 
-- `of-1a` Regular 1366 × 900: choose-file as today, "I have a file" selected, the Select showing *Smith Family.provenencia* with Choose… beside it; under that row, in the card's place, one danger callout: title “Smith Family.provenencia” could not be opened, message the reason then "Try again, choose another project, or create a new one.", a small secondary Try again in the callout. Footer: Sign out, Continue off.
+- `of-1a` Regular 1366 × 900: choose-file as today, "I have a file" selected, the Select showing *Smith Family.provenencia* with Choose… beside it; under that row, in the card's place, one danger callout: title “Smith Family.provenencia” could not be opened, message the reason then "Choose another project, or create a new one.", a small secondary Try again in the callout. Footer: Sign out, Continue off.
 - `of-1b` Wide 2560 × 1440: the same column, centered at its measure.
 - `of-2` The callout alone, Try again with its spinner.
 - `of-3` Each reason of § Strings as the callout alone.
@@ -193,25 +196,29 @@ Board frames, in words (the board link joins the header once agreed):
 Model sketch:
 
 ```swift
+enum ProjectRead: Equatable { case unread; case read(ProjectInfo); case failed(OpenFailure) }
 struct OpenFailure: Equatable { let folderName: String; let reason: String }
-var openFailure: OpenFailure?
+var projectRead: ProjectRead = .unread
+var project: ProjectInfo? { get /* .read's info */ set /* .read(v) or .unread */ }
+var openFailure: OpenFailure? { /* .failed's value */ }
 var openFailureRevision = 0
 var isRetryingOpen = false
-func retryOpen() async  // isRetryingOpen around refreshSelectedProjectInfo(); +1 revision if openFailure != nil after
+func select(_ url: URL?) async
+func retryOpen() async
 @discardableResult private func loadProjectInfo(path: String) async -> Bool
 ```
 
-`loadProjectInfo` on success sets `project` and `openFailure = nil`, returns true; on failure sets `project = nil`, `openFailure = OpenFailure(folderName: lastPathComponent, reason: error.localizedDescription)`, returns false. `refreshSelectedProjectInfo` and `selectMode(.create)` set `openFailure = nil` where they set `project = nil`. `load()` clears it with the other resets.
+`loadProjectInfo` returns without writing when `selectedProject` is set to another path (D-5). On success `projectRead = .read(normalized)`, true; on failure `projectRead = .failed(OpenFailure(folderName: lastPathComponent, reason: L10n.Errors.message(for: error)))`, `openFailureRevision += 1`, false. Every existing `project = nil` now also clears a failure. `preselect(url)` sets `selectedProject`, appends to `availableProjects` when absent, sets `mode = .open`. `retryOpen()` returns at once while `isRetryingOpen`; else sets it around `refreshSelectedProjectInfo()`. `canContinue` in open mode also needs `openFailure == nil` (OF-4). In `OnboardingOpenPicker`, the Select binding's setter calls `Task { await model.select(path.isEmpty ? nil : URL(fileURLWithPath: path)) }`; the view shows the callout when `openFailure != nil`, else the card as today. An uncoded failure's reason is `L10n.Errors.unknown`, "Something went wrong. Please try again.", accepted beside the button.
 
 States: Accessibility: the callout speaks on appear and on a new title (S18-34); Try again's hint is the title (`PVRetryCallout`).
 
 ### Strings
 
-L10n keys *(new)*:
+L10n keys *(new)*, in `L10n.Onboarding`:
 
-- `onboarding.open.failureTitle` = "“%@” could not be opened" (folder name)
-- `onboarding.open.failureMessage` = "%@ Try again, choose another project, or create a new one." (reason)
-- `onboarding.open.tryAgain` = "Try again"
+- `static func openFailureTitle(folderName: String) -> String` (`L10n.format`), key `onboarding.open.failureTitle` = "“%@” could not be opened"; comment "Title of the error when a project folder could not be opened; argument is the folder name"
+- `static func openFailureMessage(reason: String) -> String` (`L10n.format`), key `onboarding.open.failureMessage` = "%@ Choose another project, or create a new one."; comment "Message of the open error; argument is the engine's reason sentence". The button offers Try again, so the message does not
+- `static let openFailureTryAgain: LocalizedStringResource`, key `onboarding.open.tryAgain` = "Try again"; comment "Button on the open error that reads the selected project folder again"
 
 Changed English, keys kept:
 
@@ -240,16 +247,16 @@ Check: `xcodebuild test -scheme Provenencia -only-testing:ProvenenciaTests/Onboa
 
 **STEP-3 — Relaunch and the picker share the failure state**
 Files: `OnboardingModel.swift`, `OnboardingModelTests.swift`. Skill: `add-swift-test`.
-Do: § 6 macOS model sketch, D-1–D-5. In `load()`, the active-project branch becomes: read; on success `enterHome` and return; on failure `removeActiveProject`, `await refreshDocumentsProjects()`, `preselect(URL(fileURLWithPath: active))`, fall to `.chooseFile`. T-2–T-7.
+Do: § 6 macOS model sketch, D-1–D-5, D-8, D-10. In `load()`, the active-project branch becomes: read; on success `enterHome` and return; on failure `await refreshDocumentsProjects()`, `preselect(URL(fileURLWithPath: active))`, then `try await store.removeActiveProject(…)`, and fall to `.chooseFile`. So a throw from `removeActiveProject` reaches the existing catch (toast, `.chooseFile`) with the callout already in place; a failed Documents scan toasts, as it does in `selectMode(.open)`. Change the English of the six keys of § 6 Strings here (`L10n.swift` and `Localizable.xcstrings`), since T-2 asserts the new reason. Tests use the file's `makeFolders`, `touchCatalog` and a folder made under `documentsDirectory` for each project they name. T-2–T-8.
 Check: the same `xcodebuild test` passes.
 
-**STEP-4 — The callout and the copy**
-Files: `OnboardingOpenPicker.swift`, `macos/App/Platform/L10n.swift`, `macos/App/Resources/Localizable.xcstrings`. Skills: `add-ui-component`, `add-localized-string`.
-Do: § 6 macOS table and Strings.
-Check: `xcodebuild test -scheme Provenencia` passes with no Swift warning; the "Returning" preview with a scripted failure shows the callout.
+**STEP-4 — The callout and its keys**
+Files: `OnboardingOpenPicker.swift`, `OnboardingView.swift`, `macos/App/Platform/L10n.swift`, `macos/App/Resources/Localizable.xcstrings`. Skills: `add-ui-component`, `add-localized-string`.
+Do: § 6 macOS table, the `select(_:)` binding and the three new keys; delete the picker's `onChange`. Add a preview "Returning, project failed" *(new)* in `OnboardingView.swift` beside "Returning": the same store with `store.script.fail(CoreMethod.getProjectInfo, with: CoreInvokeError.coded(status: 1, code: "catalog.already_open", kind: .conflict, params: []))`.
+Check: `xcodebuild test -scheme Provenencia` passes with no Swift warning; the new preview shows the callout.
 
 **STEP-5 — Docs and version**
-Files: `docs/macos-client-patterns.md` (Onboarding row: "relaunch enters the workspace only on an opened project; a failure stays on choose-file with the folder selected"), `completed.md`, `deployment-plan.md` (map row), this plan, `design/` (brief → `design/archive/`, `design/README.md`), `VERSION`, `core/version.go`, `MARKETING_VERSION`.
+Files: `docs/macos-client-patterns.md` (Onboarding row: "relaunch enters the workspace only on an opened project; a failure stays on choose-file with the folder selected"), `docs/deployment-plan/spike-18/completed.md`, `docs/deployment-plan/spike-18/deployment-plan.md` (map row), this plan, `docs/deployment-plan/spike-18/design/S18-D1-onboarding-open-failure.md` → `design/archive/`, `docs/deployment-plan/spike-18/design/README.md`; the next patch (0.65.2 at the planning base) in `VERSION`, `core/version.go` and every `MARKETING_VERSION` in `macos/Provenencia.xcodeproj/project.pbxproj`.
 Do: per the Definition of done.
 Check: `scripts/check-pr.sh` prints `check-pr: PASS`.
 
@@ -262,10 +269,11 @@ Commits: one per behavior. The subject is one full imperative sentence that says
 | T-1 | Go | `core/database/catalog_test.go` `TestCreateOpen` case "open refuses a catalog that is not sqlite" *(new)* | 120 bytes of text as `provenencia.sqlite` → `ErrNotAProject` | AC-3.1, D-6 |
 | T-2 | Swift | `OnboardingModelTests` `loadWhenActiveProjectFailsToOpenStaysOnChooseFile` *(new)* | AC-1.1's input → AC-1.1's result; `script.calls(getProjectInfo).count == 1` | AC-1.1, D-2, D-9 |
 | T-3 | Swift | `retryOpenAfterTheFixShowsTheProject` *(new)* | AC-1.3 | AC-1.3, D-3 |
-| T-4 | Swift | `retryOpenFailingAgainRaisesTheRevision` *(new)* | AC-1.4 | AC-1.4, D-4 |
+| T-4 | Swift | `retryOpenFailingAgainRaisesTheRevision` *(new)* | AC-1.4; and `select` of a second failing folder raises it too, with one `getProjectInfo` call per pick | AC-1.4, D-4 |
 | T-5 | Swift | `chooseAFolderThatFailsShowsTheFailureNotAToast` *(new)* | AC-2.1, then AC-2.2 | AC-2.1, AC-2.2 |
-| T-6 | Swift | `createModeClearsTheOpenFailure` *(new)* | AC-2.3 | AC-2.3, D-5 |
+| T-6 | Swift | `createModeAndSignOutClearTheOpenFailure` *(new)* | AC-2.3; and after `signOut()`, `projectRead == .unread` | AC-2.3, D-10 |
 | T-7 | Swift | `loadWhenStoreThrowsShowsErrorAndChooseFile` (rewritten) | scripted `getInstallIdentity` failure → toast error `L10n.Errors.unknown`, `.chooseFile` | D-10 |
+| T-8 | Swift | `aLateFailureForAnUnselectedFolderIsDropped` *(new)* | `script.hold(getProjectInfo)` with a failure scripted; `choose(A)` in a task; while it is held, set `model.selectedProject = B`; release → `openFailure == nil`, `openFailureRevision == 0` | AC-2.4, D-5 |
 
 Must stay green: everything `scripts/check-pr.sh` runs; most at risk: `OnboardingModelTests`, `FakeScriptTests`, `core/database` and `core/onboarding`.
 
@@ -290,7 +298,7 @@ Must stay green: everything `scripts/check-pr.sh` runs; most at risk: `Onboardin
 
 ## 10. Manual check
 
-1. (AC-1.2, AC-3.2) Open a project, quit. Replace its `provenencia.sqlite` with a text file. Launch: choose-file, "I have a file", the folder selected, the callout "“….provenencia” could not be opened" with "This folder does not hold a Provenencia project. Try again, choose another project, or create a new one."; Continue off; with VoiceOver on, the callout is spoken. Check Regular and a window over 1600pt wide: the column stays centered.
+1. (AC-1.2, AC-3.2) Open a project, quit. Replace its `provenencia.sqlite` with a text file. Launch: choose-file, "I have a file", the folder selected, the callout "“….provenencia” could not be opened" with "This folder does not hold a Provenencia project. Choose another project, or create a new one."; Continue off; with VoiceOver on, the callout is spoken. Check Regular and a window over 1600pt wide: the column stays centered.
 2. Put the real catalog back, press Try again: the spinner, then the project card; Continue → "Who are you in this file?" with you selected → the workspace.
 3. (AC-3.2) Pick the broken folder again from the Select: the callout, no toast. Choose Create new: no callout, Continue on. Search `L10n.swift` for the six keys of § 6 Strings: none says "catalog".
 
@@ -299,14 +307,13 @@ Must stay green: everything `scripts/check-pr.sh` runs; most at risk: `Onboardin
 | Risk | Mitigation |
 | --- | --- |
 | NOTADB surfaces at a step other than `openDB` or `checkApplicationID` | T-1 runs the real file through `Open` |
-| A second read on preselect speaks twice | D-4; the picker's `onChange` does not fire on mount |
+| A view path other than the Select still writes `selectedProject` directly | `rg -n "selectedProject =" macos/App` lists only `OnboardingModel.swift` (and `WorkspaceView`'s preview, if any) |
 
 **Stop and report if:**
 
 - T-1 still fails after `mapOpenErr` wraps both steps (the error arises elsewhere in `Open`).
-- `OnboardingOpenPicker`'s `onChange(of: selectedProject)` fires on mount and triggers a second `projectInfo` (T-2's call count is 2).
+- T-2's `getProjectInfo` call count is 2: a second trigger remains.
 - The board's frames or copy disagree with OF-1 – OF-5 or § Strings here.
-- `PVRetryCallout` cannot take a `String` title.
 
 ## 12. Open questions
 
