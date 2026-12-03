@@ -1,6 +1,6 @@
 # S17-06 — Drop the census event type; reword occupation
 
-**Status:** Draft
+**Status:** Planned
 **Spike / slice:** Spike 17 · Slice 3 — Organizations on the Evidence graph
 **Map row:** [`../deployment-plan.md`](../deployment-plan.md#pr-map)
 **Brief:** — (no chrome change: every view draws as before; an existing catalog's census term shows its stored label, which is the same English text)
@@ -13,7 +13,7 @@
 **Rules that bind:** `.cursor/rules/go-tests.mdc`, `.cursor/rules/macos-l10n.mdc`, `.cursor/rules/swift-tests.mdc`
 **Context:** working rules "The `census` event type is dropped from the seed, and `occupation` is reworded", "Seed changes reach new catalogs only, with a dogfood script" ([map](../deployment-plan.md#kinds-and-vocabulary)); [organizations.md § Households](../organizations.md#households) (what a census becomes)
 **Planned:** 2026-12-02 against `main` @ `491ee7e`
-**Review:** — (not reviewed yet)
+**Review:** [`S17-06-drop-census-event-type.review.md`](S17-06-drop-census-event-type.review.md) — round 1 Fits with changes / Not ready; round 2 Fits with changes / Ready with changes; answered
 
 ### Implementer — read this first
 
@@ -114,7 +114,7 @@ A new catalog no longer offers a Census Enumeration event type: a census househo
 - `start_date`: `When a multi-day or open-ended event began (residence, voyage). Leave empty for instantaneous events that only need Date.`
 - `occupation`: `Trade or skill set, as a record's occupation column gives it (carpenter, software developer). A job held for a span is a membership in the employer, not an occupation. More than one value is allowed.`
 
-**D-5, the script.** `bin/reseed-s17-06/main.go` *(new, gitignored by `/bin/`, never committed; source and command in the PR body)*. `go run -tags fts5 ./bin/reseed-s17-06 -project <dir> [-force]`. It is #1110's script with these changes: the usage string and temp-dir name say `reseed-s17-06`; the prefix check and its variables go; a finding whose line is `description properties <key> …` with key `event_type`, `start_date` or `occupation` prints with the prefix `expected ` and never blocks; any other finding without `-force` exits 1 with `nothing written`. The header comment says what it updates (D-3) and that the census term is left in place. It passes `gofmt` and `go vet`.
+**D-5, the script.** `bin/reseed-s17-06/main.go` *(new, gitignored by `/bin/`, never committed; source and command in the PR body)*. `go run -tags fts5 ./bin/reseed-s17-06 -project <dir> [-force]`. It is #1110's script with these changes: the usage string and temp-dir name say `reseed-s17-06`; the prefix check goes with `prefixes`, `seededOrgKey`, `prefixLines`, `catalog.types` and the then-unused imports; `-force`'s help reads `pass unexpected label and description differences`; a finding whose line is `description properties <key> …` with key `event_type`, `start_date` or `occupation` prints with the prefix `expected ` and never blocks; any other finding without `-force` exits 1 with `nothing written`. The header comment says what it updates (D-3) and that the census term is left in place. It passes `gofmt` and `go vet`.
 
 **Rules this plan bends.** `add-seeded-vocabulary` "Install semantics (pinned)": `Install` is called only from `onboarding.createCatalog` → D-5 runs it on the dogfood project → the standing rule (user, 2026-12-01; map working rule "Seed changes reach new catalogs only, with a dogfood script") → STEP-4 writes the exception into that bullet (D-7).
 
@@ -182,7 +182,7 @@ Check: `rg -n -i employment macos/App` prints nothing; `rg -n -i census macos/Ap
 
 **STEP-3 — Dogfood script**
 Files: `bin/reseed-s17-06/main.go` *(new, gitignored)*.
-Do: D-5. Build the old catalog: `git archive 491ee7e | tar -x -C <tmp>`; in `<tmp>/bin/mkold/main.go` a throwaway program calls `database.Create(<out>, "Old.provenencia")` then `subjectvocabtest.Install`; run it with `CGO_ENABLED=1 go run -tags fts5 ./bin/mkold <out>` from `<tmp>`. Copy the catalog twice; in one, set the `role/mother` term's label to "Mother!" with `sqlite3`, or a throwaway Go `UPDATE property_terms` where `sqlite3` is missing.
+Do: D-5. Build the old catalog: `git archive 491ee7e | tar -x -C <tmp>`; in `<tmp>/bin/mkold/main.go` a throwaway program calls `database.Create(<out>, "Old.provenencia")` then `subjectvocabtest.Install`; run it with `CGO_ENABLED=1 go run -tags fts5 ./bin/mkold <out>` from `<tmp>`. Copy the catalog twice; in one, set the `role/mother` term's label to "Mother!" with `sqlite3`, or a throwaway Go `UPDATE property_terms` where `sqlite3` is missing (`cp -r` makes each copy). Count `audit_transactions` before and after each run the same way. `-project` is `<out>/Old.provenencia`.
 Check: the runs print as AC-2.1–AC-2.3 say; outputs go in the PR body.
 
 **STEP-4 — Docs and version**
@@ -191,9 +191,9 @@ Files and text:
 - `docs/conclusion-reconciliation.md` line 183: "employments, residences and military service as **events** with spans (`residence` is already an event type)" becomes "residences as **events** with spans, employments and military service as **memberships** in the organization"; "a job held at a place for a span is an employment event" becomes "a job held for a span is a membership in the employer".
 - `docs/narrative-layer-data-model.md` line 210: `event_type = census` becomes `event_type = residence`; line 214: "the census **event**" becomes "the residence **event**". The section title and the Source row stay.
 - `.agents/skills/add-seeded-vocabulary/SKILL.md`: D-7.
-- `VERSION`, `core/version.go`, `MARKETING_VERSION`; `docs/deployment-plan/spike-17/completed.md`, the map row in `docs/deployment-plan/spike-17/deployment-plan.md`, this plan.
+- `VERSION`, `core/version.go`, `MARKETING_VERSION` (both entries in `macos/Provenencia.xcodeproj/project.pbxproj`); `docs/deployment-plan/spike-17/completed.md`, the map row in `docs/deployment-plan/spike-17/deployment-plan.md`, this plan.
 Do: per the Definition of done.
-Check: `scripts/check-pr.sh` prints `check-pr: PASS`.
+Check: `scripts/check-pr.sh` prints `check-pr: PASS`. `check-plan-docs` warns that the `bin/` paths are missing; they are gitignored, so the warnings are expected.
 
 Xcode tests and `scripts/check-pr.sh` run on the implementer's Mac (`ship-pr`).
 
@@ -244,6 +244,8 @@ Must stay green: everything `scripts/check-pr.sh` runs. Most likely to break: `p
 | A fixture moved to `residence` changes a result | `residence` has no rule of its own (§6 Edges); T-3 and T-4 catch it |
 
 **Stop and report if:**
+
+- #1110's body cannot be fetched: ask for access; do not rebuild the script from D-5.
 
 - A test other than those §4 names fails once the census row is gone.
 - A Go or Swift path other than `Install` reads `seedTerms` or `SeededEventTypeTerm` for display, so an old catalog's census term shows something other than "Census Enumeration".

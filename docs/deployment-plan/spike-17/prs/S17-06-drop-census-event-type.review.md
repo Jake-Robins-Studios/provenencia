@@ -1,6 +1,6 @@
 # Review — S17-06 Drop the census event type; reword occupation
 
-**Verdict:** pending round 2
+**Verdict:** Fits with changes — Ready with changes
 **Rounds:** 2. **Reviewers:** maintainability (opus), executability (sonnet)
 
 ## To user
@@ -55,11 +55,29 @@ Maintainability: every round-1 answer holds.
 `.agents/skills/add-seeded-vocabulary/SKILL.md` "Install semantics (pinned)": "Call **only** from `onboarding.createCatalog`". The exception lived only in the map (working rule, user, 2026-12-01).
 **Answer:** Fixed — D-7 writes the exception into that bullet and the retirement paragraph points to it; §5 names the bend with the user's standing answer (2026-12-01).
 
+Executability: every round-1 answer holds; the D-4 replace verified again (only `TestSwiftVocabularyMatchesGo` fails until STEP-2).
+
+### X-7 · minor · The precedent script cannot be fetched from the reviewer's sandbox
+**Answer:** Fixed — Stop condition: ask for access, do not rebuild the script. (The writer fetched it with the named command.)
+
+### X-8 · minor · D-5's edit list leaves small choices
+**Answer:** Fixed — D-5 names what goes and the `-force` help text.
+
+### X-9 · minor · STEP-3 check gaps
+**Answer:** Fixed — STEP-3 counts `audit_transactions` in the Go fallback, names `-project` and `cp -r`.
+
+### X-10 · minor · Prose the implementer must compose
+**Answer:** Fixed in part — STEP-4 names the pbxproj. The skill paragraph, completed.md and Landed note wording is left to the implementer from D-7's content and the DoD, as for every plan.
+
+### X-11 · minor · check-plan-docs warnings
+**Answer:** Fixed — STEP-4 says the `bin/` warnings are expected.
+
 ## Cost
-Plan: 2,909 words at round 1, 3,316 after round 1 (14%; the growth is new scope from M-1–M-3 and the text X-2 asked for).
+Plan: 2,909 words at round 1, 3,316 after round 1, about 3,500 at the verdict (the growth is new scope from M-1–M-3 and the text X-2 asked for).
 
 | Round | Reviewer | Model | Tokens |
 | --- | --- | --- | --- |
 | 1 | maintainability | opus | 104k |
 | 1 | executability | sonnet | 72k |
 | 2 | maintainability | opus | 64k |
+| 2 | executability | sonnet | 78k |
