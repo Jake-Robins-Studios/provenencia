@@ -79,7 +79,7 @@ These are the calls for this spike. PR plans treat them as binding. The design b
 - **Seed changes reach new catalogs only, with a dogfood script.** Install seeds the new types, Properties, bindings and terms; no migration inserts seed rows ([`seeded-vocabulary.md`](../../seeded-vocabulary.md)). Every PR that changes the seed hands the user a one-off script that brings the one dogfood project up to date (standing rule, user, 2026-12-01). Binds S17-04, S17-06.
 - **The organization has two Properties.**
   - `organization_name`: text, multiple, locked.
-  - `organization_type`: term, locked. Seeded `military`, `household`, `company`, `government`, `religious`, `club`, `school`; researchers add their own. Labels: Military, Household, Company, Government, Religious, Club or society, School (user, 2026-12-02).
+  - `organization_type`: term, locked. Seeded `military`, `household`, `company`, `government`, `religious`, `club`, `school`, `medical`, `charity`; researchers add their own. Labels: Military, Household, Company, Government, Religious, Club or society, School (user, 2026-12-02), Medical, Charity or nonprofit (user, 2026-12-03).
   - There is no period, no `part_of` and no `succeeded_by` (refused for this spike, user, 2026-12-01; [later](../../ideas/organizations-later.md)). Binds S17-04.
 - **Membership is `organization_membership`, person to organization.**
   - Its role is `membership_role`, a term property of its own. The seed is `member` alone (user, 2026-12-02); researchers add their own. No census household roles: a household member is a `member` (user, 2026-12-01).

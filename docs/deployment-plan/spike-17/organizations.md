@@ -24,7 +24,7 @@ Households are the case that matters most. A census lists people living together
 | Property | Value type | Notes |
 | --- | --- | --- |
 | `organization_name` | text, multiple | Locked. A name as a record gives it. `name` is a personal NameValue and does not fit. Like `toponym` on a place. |
-| `organization_type` | term | Locked, since the household rule reads it. Seeded: `military`, `household`, `company`, `government`, `religious`, `club` (club or society), `school`. Researchers add their own. Labels: Military, Household, Company, Government, Religious, Club or society, School (user, 2026-12-02). |
+| `organization_type` | term | Locked, since the household rule reads it. Seeded: `military`, `household`, `company`, `government`, `religious`, `club` (club or society), `school`, `medical`, `charity` (charity or nonprofit). Researchers add their own. Labels: Military, Household, Company, Government, Religious, Club or society, School (user, 2026-12-02), Medical, Charity or nonprofit (user, 2026-12-03). |
 
 There is no period (`start_date`, `end_date`), no `part_of` and no `succeeded_by`. An organization exists, and people are members of it. Structure is in [`organizations-later.md`](../../ideas/organizations-later.md).
 
