@@ -49,8 +49,22 @@ func dsn(sqlitePath string) string {
 	q.Set("_busy_timeout", "100")
 	q.Set("_foreign_keys", "1")
 	q.Set("_journal_mode", "WAL")
+	// A commit is on disk when COMMIT returns, so a file purged after commit
+	// never outlives its rows. fullfsync is set per connection in the driver.
+	if noSync() {
+		q.Set("_sync", "OFF")
+	} else {
+		q.Set("_sync", "FULL")
+	}
 	u.RawQuery = q.Encode()
 	return u.String()
+}
+
+// noSync reports whether PROVENENCIA_NO_SYNC=1, which the Go test runs set so
+// fixture commits do not each wait for the drive. Never set it for the app:
+// a commit is then not on disk when COMMIT returns.
+func noSync() bool {
+	return os.Getenv("PROVENENCIA_NO_SYNC") == "1"
 }
 
 func catalogPath(dir string) string {

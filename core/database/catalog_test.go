@@ -269,6 +269,7 @@ func TestCreateOpen(t *testing.T) {
 }
 
 func TestDSN(t *testing.T) {
+	t.Setenv("PROVENENCIA_NO_SYNC", "")
 	tests := []struct {
 		name string
 		path string
@@ -291,7 +292,7 @@ func TestDSN(t *testing.T) {
 				t.Fatalf("path %q want %q", u.Path, tt.path)
 			}
 			q := u.Query()
-			if q.Get("_busy_timeout") != "100" || q.Get("_foreign_keys") != "1" || q.Get("_journal_mode") != "WAL" {
+			if q.Get("_busy_timeout") != "100" || q.Get("_foreign_keys") != "1" || q.Get("_journal_mode") != "WAL" || q.Get("_sync") != "FULL" {
 				t.Fatalf("query %v", q)
 			}
 			cut := strings.Index(got, "?")
@@ -302,6 +303,45 @@ func TestDSN(t *testing.T) {
 				t.Fatalf("unencoded ? in path %s", got)
 			}
 		})
+	}
+}
+
+// A commit is on disk when COMMIT returns: a purge that unlinks a file after
+// commit must not outlive a commit a power cut can roll back.
+func TestCommitIsDurable(t *testing.T) {
+	t.Setenv("PROVENENCIA_NO_SYNC", "")
+	c, err := Create(t.TempDir(), "x.provenencia")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer c.Close()
+	for pragma, want := range map[string]int{"synchronous": 2, "fullfsync": 1} {
+		var got int
+		if err := c.db.QueryRow(`PRAGMA ` + pragma).Scan(&got); err != nil {
+			t.Fatal(err)
+		}
+		if got != want {
+			t.Errorf("%s = %d, want %d", pragma, got, want)
+		}
+	}
+}
+
+// The test runs' switch turns sync off, so fixture commits do not wait on the drive.
+func TestNoSync(t *testing.T) {
+	t.Setenv("PROVENENCIA_NO_SYNC", "1")
+	c, err := Create(t.TempDir(), "x.provenencia")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer c.Close()
+	for pragma, want := range map[string]int{"synchronous": 0, "fullfsync": 0} {
+		var got int
+		if err := c.db.QueryRow(`PRAGMA ` + pragma).Scan(&got); err != nil {
+			t.Fatal(err)
+		}
+		if got != want {
+			t.Errorf("%s = %d, want %d", pragma, got, want)
+		}
 	}
 }
 

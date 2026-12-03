@@ -7,8 +7,10 @@ import (
 	"github.com/mattn/go-sqlite3"
 )
 
-// driverName is the sqlite3 driver with the app's SQL functions registered on
-// every connection. Migrations may call them to backfill ids; the stored
+// driverName is the sqlite3 driver with full fsync on (macOS flushes the
+// drive's cache, so a synced commit survives a power cut; off under
+// PROVENENCIA_NO_SYNC) and the app's SQL functions registered on every
+// connection. Migrations may call them to backfill ids; the stored
 // schema must not (other tools open the file without them).
 const driverName = "provenencia_sqlite3"
 
@@ -16,11 +18,16 @@ const driverName = "provenencia_sqlite3"
 var registered = registerDriver()
 
 func registerDriver() bool {
-	sql.Register(driverName, &sqlite3.SQLiteDriver{ConnectHook: registerFunctions})
+	sql.Register(driverName, &sqlite3.SQLiteDriver{ConnectHook: setUpConn})
 	return true
 }
 
-func registerFunctions(conn *sqlite3.SQLiteConn) error {
+func setUpConn(conn *sqlite3.SQLiteConn) error {
+	if !noSync() {
+		if _, err := conn.Exec(`PRAGMA fullfsync = ON`, nil); err != nil {
+			return err
+		}
+	}
 	return conn.RegisterFunc("uuid7", newUUID7, false)
 }
 

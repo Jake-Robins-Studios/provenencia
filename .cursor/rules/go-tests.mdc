@@ -6,6 +6,8 @@ alwaysApply: false
 
 # Go tests
 
+Run every `go test` with `PROVENENCIA_NO_SYNC=1`, as `scripts/check-pr.sh` and CI do: a catalog commit otherwise waits on a full drive flush, and the suite times out. A test that needs the app's sync clears it with `t.Setenv` (`TestCommitIsDurable`).
+
 Use **table-driven** tests (`[]struct{ name string; ... }` + `t.Run(tt.name, ...)`).
 
 ```go

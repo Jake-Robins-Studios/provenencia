@@ -29,8 +29,10 @@ The first `xcodebuild` resolves the SwiftProtobuf package from GitHub. `macos/Co
 The Go module is `github.com/Jake-Robins-Studios/provenencia`. It requires **Go 1.27** or later.
 
 ```sh
-CGO_ENABLED=1 go test -tags fts5 ./api/... ./core/...
+CGO_ENABLED=1 PROVENENCIA_NO_SYNC=1 go test -tags fts5 ./api/... ./core/...
 ```
+
+`PROVENENCIA_NO_SYNC=1` stops fixture commits from waiting on the drive; without it the suite runs several times slower and some packages hit the 10-minute timeout. Never set it for the app.
 
 PRs to `main` that are **not drafts** run this in GitHub Actions (`.github/workflows/go-test.yml`). They also lint `Localizable.xcstrings` (`.github/workflows/localizable.yml`). CI does not run the Swift tests: `scripts/check-pr.sh` runs them on your Mac, and it must pass there before a PR merges.
 
