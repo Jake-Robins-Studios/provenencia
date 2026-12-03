@@ -20,6 +20,12 @@ func IsBusyOrLocked(err error) bool {
 	return errors.As(err, &se) && (se.Code == sqlite3.ErrBusy || se.Code == sqlite3.ErrLocked)
 }
 
+// isNotADatabase reports SQLITE_NOTADB: the file is not a SQLite database.
+func isNotADatabase(err error) bool {
+	var se sqlite3.Error
+	return errors.As(err, &se) && se.Code == sqlite3.ErrNotADB
+}
+
 // IsConstraint reports any SQLite constraint failure (including extended codes).
 func IsConstraint(err error) bool {
 	var se sqlite3.Error
