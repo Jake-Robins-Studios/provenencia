@@ -973,15 +973,8 @@ func TestSwiftUsedByKindsAreVocabKinds(t *testing.T) {
 			t.Errorf("CatalogUsedByKind %q is not a delete-impact kind: %v", raw, err)
 			continue
 		}
-		var bucket catalogmodel.Bucket
-		for _, tbl := range catalogmodel.Tables {
-			if tbl.Kind == kind && tbl.Name != "" && tbl.PK != "" {
-				bucket = tbl.Bucket
-				break
-			}
-		}
-		if bucket != catalogmodel.BucketVocab {
-			t.Errorf("CatalogUsedByKind %q is in bucket %q, want %q", raw, bucket, catalogmodel.BucketVocab)
+		if !deleteimpact.UsedByKind(kind) {
+			t.Errorf("CatalogUsedByKind %q is not a vocabulary-bucket kind UsedByAll reads", raw)
 		}
 	}
 }

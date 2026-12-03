@@ -216,15 +216,22 @@ func UsedBy(c *database.Catalog, kind catalogmodel.Kind, id []byte) (int, error)
 	return InboundTotal(tx, kind, id)
 }
 
+// UsedByKind reports whether UsedByAll reads kind: a delete-impact kind of the
+// vocabulary bucket. It is the one owner of that rule.
+func UsedByKind(k catalogmodel.Kind) bool {
+	spec, ok := tableByKind(k)
+	return ok && spec.Bucket == catalogmodel.BucketVocab
+}
+
 // UsedByAll is UsedBy for every row of one vocabulary kind, read in one
 // transaction: the map holds every id (database.UUIDString) with its delete-impact
 // total, 0 when nothing holds it. A kind outside the vocabulary bucket is
 // ErrInvalid, so a Source or Observation list is never read this way.
 func UsedByAll(c *database.Catalog, kind catalogmodel.Kind) (map[string]int, error) {
-	spec, ok := tableByKind(kind)
-	if !ok || spec.Bucket != catalogmodel.BucketVocab {
+	if !UsedByKind(kind) {
 		return nil, ErrInvalid
 	}
+	spec, _ := tableByKind(kind)
 	db, err := c.DB()
 	if err != nil {
 		return nil, err
