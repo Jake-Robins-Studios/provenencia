@@ -60,4 +60,20 @@ struct LeaveCommandsTests {
         #expect(commands.signOut.isAvailable)
         #expect(commands.closeProject.isAvailable)
     }
+
+    /// Each command runs its own step, once, after the leave check lets it go, and never the other's.
+    @Test(arguments: [true, false])
+    func eachCommandRunsOnlyItsOwnStep(signOutFirst: Bool) {
+        let check = WorkspaceLeaveCheck.testing()
+        var signOutSteps = 0
+        var closeSteps = 0
+        let commands = LeaveCommands(
+            signOut: LeaveCommand(leaveCheck: check, isAvailable: { true }, step: { signOutSteps += 1 }),
+            closeProject: LeaveCommand(leaveCheck: check, isAvailable: { true }, step: { closeSteps += 1 })
+        )
+
+        (signOutFirst ? commands.signOut : commands.closeProject).run()
+        #expect(signOutSteps == (signOutFirst ? 1 : 0))
+        #expect(closeSteps == (signOutFirst ? 0 : 1))
+    }
 }

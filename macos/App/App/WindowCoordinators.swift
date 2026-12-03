@@ -27,7 +27,18 @@ final class WindowCoordinators {
         self.leaveCheck = leaveCheck
         let model = OnboardingModel(store: store, folders: folders)
         self.model = model
-        leaveCommands = LeaveCommands(model: model, leaveCheck: leaveCheck)
+        leaveCommands = LeaveCommands(
+            signOut: LeaveCommand(
+                leaveCheck: leaveCheck,
+                isAvailable: { model.canAskSignOut },
+                step: { model.askSignOut() }
+            ),
+            closeProject: LeaveCommand(
+                leaveCheck: leaveCheck,
+                isAvailable: { model.canCloseProject },
+                step: { Task { await model.closeProject() } }
+            )
+        )
     }
 }
 

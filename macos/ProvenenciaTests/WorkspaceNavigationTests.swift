@@ -1533,8 +1533,8 @@ struct WorkspaceLeaveGuardInstallTests {
 /// T-6 (D-9, AC-1.2, AC-2.5): Sign out asks the window's one leave check, and its confirm follows.
 @Suite
 @MainActor
-struct WindowRootLeaveListTests {
-    @Test func windowRootOwnsTheListAndTheQuestion() async {
+struct LeaveCommandsListTests {
+    @Test func signOutGoesThroughTheWindowsListAndQuestion() async {
         let folders = OnboardingFolders.previewWithProject()
         let project = folders.documentsDirectory.appendingPathComponent("Smith Family.provenencia")
         let store = FakeStore(identity: PreviewFixture.identity, activeProjectDir: project.path)

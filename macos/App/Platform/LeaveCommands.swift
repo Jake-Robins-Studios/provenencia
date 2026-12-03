@@ -1,8 +1,8 @@
 import Observation
 
 /// One menu command that leaves where the researcher is (Sign Out, Close Project). The Scene's
-/// `.commands` build the menu bar outside the view hierarchy, so the command reads the window's
-/// `OnboardingModel` through the closures it is given: `isAvailable` is computed from the model
+/// `.commands` build the menu bar outside the view hierarchy, so the command reads the
+/// window's model through the closures it is given: `isAvailable` is computed from the model
 /// (so `@Observable` tracking reaches it with no view in between), and the menu and the footer's
 /// Sign out both call `run()`.
 ///
@@ -35,8 +35,8 @@ final class LeaveCommand {
     }
 }
 
-/// The window's leave commands, owned once by `WindowCoordinators`, which builds them over the
-/// window's `OnboardingModel`. Deliberately shaped for one project window, matching the app's
+/// The window's leave commands, owned once by `WindowCoordinators`, which builds each command over the
+/// window's onboarding model. Deliberately shaped for one project window, matching the app's
 /// current `.windowResizability(.contentMinSize)` scope; a future multi-window spike makes this
 /// per-window state. A later leave is one more `let`.
 @MainActor
@@ -47,16 +47,8 @@ final class LeaveCommands {
     /// Returns to choose-file with the identity kept.
     let closeProject: LeaveCommand
 
-    init(model: OnboardingModel, leaveCheck: WorkspaceLeaveCheck) {
-        signOut = LeaveCommand(
-            leaveCheck: leaveCheck,
-            isAvailable: { model.canAskSignOut },
-            step: { model.askSignOut() }
-        )
-        closeProject = LeaveCommand(
-            leaveCheck: leaveCheck,
-            isAvailable: { model.canCloseProject },
-            step: { Task { await model.closeProject() } }
-        )
+    init(signOut: LeaveCommand, closeProject: LeaveCommand) {
+        self.signOut = signOut
+        self.closeProject = closeProject
     }
 }
