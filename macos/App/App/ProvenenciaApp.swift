@@ -11,8 +11,23 @@ final class ProvenenciaAppDelegate: NSObject, NSApplicationDelegate {
     /// Answers a held Quit; replaced by tests.
     var replyToTerminate: @MainActor (Bool) -> Void = { NSApp.reply(toApplicationShouldTerminate: $0) }
 
+    /// The folder of read-only copies Open hands to other apps; removed at launch and at
+    /// quit. Replaced by tests.
+    var openedCopies: URL = ProjectFiles.openedCopiesDirectory()
+
     func applicationWillFinishLaunching(_ notification: Notification) {
         NSWindow.allowsAutomaticWindowTabbing = false
+        removeOpenedCopies()
+    }
+
+    func applicationWillTerminate(_ notification: Notification) {
+        removeOpenedCopies()
+    }
+
+    /// Synchronous, so launch's removal finishes before the first Open can make a copy. A
+    /// folder already gone is no error.
+    private func removeOpenedCopies() {
+        try? FileManager.default.removeItem(at: openedCopies)
     }
 
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {

@@ -3,7 +3,7 @@ import Foundation
 import Testing
 @testable import Provenencia
 
-@Suite @MainActor
+@Suite(.tempFolders) @MainActor
 struct AppLaunchTests {
     @Test func hostRunsTheTestApp() {
         #expect(ProvenenciaMain.isTestHost)
