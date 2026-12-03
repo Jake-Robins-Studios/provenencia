@@ -46,3 +46,5 @@ Maintainability: **Fits with changes**; three new blockers. Executability: **Rea
 ## Verdict
 
 Two rounds done; no blocker open; no To user item. Maintainability: Fits with changes. Executability: Ready with changes. The plan stays **Blocked — on board S18-D1** until the user agrees the board. Cost: the plan grew from 3,761 to about 4,400 words over the review, inside the budget.
+
+Board agreed 2026-12-03 (user): it matches the brief and the plan's § Strings; the plan moves to **Planned**.

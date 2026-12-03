@@ -4,7 +4,7 @@
 **Spike:** Provenencia Spike 18, Batch 4 — Opening and closing a project
 **View:** onboarding choose-file
 **Implements later as:** PR **S18-13**
-**Board:** — (not drawn yet)
+**Board:** agreed 2026-12-03 (user). [Onboarding board](https://claude.ai/artifact/Dh94K3iS3PkVajUWUqQcDG), page *Onboarding Flow*, section *S18-D1*: frames `of-1a` (Regular), `of-1b` (Wide), `of-2` (Try again reading), `of-3` (Reasons). The board follows the brief's requirements and § 2.1 copy word for word; no board decision differs
 **Review:** with the plan, in [`../prs/S18-13-open-failure-stays-on-choose-file.review.md`](../prs/S18-13-open-failure-stays-on-choose-file.review.md)
 **Depends on:** S18-34 (landed #1087): a danger callout speaks by default; S18-39 (landed #1103): the fake scripts `projectInfo`'s failure
 **Related:** working rule "(Batch 4) The workspace mounts only on an opened project" in [`../deployment-plan.md`](../deployment-plan.md#batch-4--opening-and-closing-a-project); audit H9, L36, L38 in [`../app-audit.md`](../app-audit.md); [`macos-client-patterns.md` § 9](../../../macos-client-patterns.md#9-window-widths-regular-and-wide); the read-failed callout of [S18-D3](archive/S18-D3-source-page-read-failure.md)

@@ -1,10 +1,10 @@
 # S18-13 — A project that fails to open stays on choose-file
 
-**Status:** Blocked — on board S18-D1
+**Status:** Planned
 **Spike / slice:** Spike 18 · Batch 4 — Opening and closing a project
 **Map row:** [`../deployment-plan.md`](../deployment-plan.md#pr-map)
-**Brief:** [S18-D1](../design/S18-D1-onboarding-open-failure.md), board not agreed yet
-**Board:** — (not drawn yet). Once agreed, the board's claude.ai link and frame names go here; the implementer opens the link, and § 6 macOS also describes each frame in words (user, 2026-12-03)
+**Brief:** [S18-D1](../design/S18-D1-onboarding-open-failure.md), board agreed 2026-12-03
+**Board:** agreed 2026-12-03 (user). [Onboarding board](https://claude.ai/artifact/Dh94K3iS3PkVajUWUqQcDG), page *Onboarding Flow*, section *S18-D1*: frames `of-1a` (Regular), `of-1b` (Wide), `of-2` (Try again reading), `of-3` (Reasons). The board follows the brief's requirements and § 2.1 copy word for word; no board decision differs. The implementer opens the link; § 6 macOS also describes each frame in words (user, 2026-12-03)
 **Depends on:** S18-34 (landed [#1087](https://github.com/Jake-Robins-Studios/provenencia/pull/1087)), S18-39 (landed [#1103](https://github.com/Jake-Robins-Studios/provenencia/pull/1103)), S18-D1
 **Blocks:** —
 **Branch:** `s18-13-open-failure-stays-on-choose-file`
@@ -13,7 +13,7 @@
 **Rules that bind:** `.cursor/rules/macos-client.mdc`, `.cursor/rules/design-system-layers.mdc`, `.cursor/rules/macos-l10n.mdc`, `.cursor/rules/swift-tests.mdc`, `.cursor/rules/go-tests.mdc`
 **Context:** [audit H9](../app-audit.md#h9--relaunch-enters-the-workspace-on-a-project-that-failed-to-open), L36, L38; working rules "(Batch 4) The workspace mounts only on an opened project", "(Batch 11) new fake scripting uses the hook"; the map's scope entry for S18-13
 **Planned:** 2026-12-03 against `main` @ `03f483f`
-**Review:** [`S18-13-open-failure-stays-on-choose-file.review.md`](S18-13-open-failure-stays-on-choose-file.review.md) — Fits with changes — Ready with changes; 2 rounds; no blocker open; board not yet agreed
+**Review:** [`S18-13-open-failure-stays-on-choose-file.review.md`](S18-13-open-failure-stays-on-choose-file.review.md) — Fits with changes — Ready with changes; 2 rounds; no blocker open; board agreed after review
 
 ### Implementer — read this first
 
@@ -182,7 +182,7 @@ None — no new method; the code already crosses.
 
 ### macOS
 
-Board frames, in words (the board link joins the header once agreed):
+Board frames, in words (the link is on the **Board** line):
 
 - `of-1a` Regular 1366 × 900: choose-file as today, "I have a file" selected, the Select showing *Smith Family.provenencia* with Choose… beside it; under that row, in the card's place, one danger callout: title “Smith Family.provenencia” could not be opened, message the reason then "Choose another project, or create a new one.", a small secondary Try again in the callout. Footer: Sign out, Continue off.
 - `of-1b` Wide 2560 × 1440: the same column, centered at its measure.
@@ -317,7 +317,6 @@ Must stay green: everything `scripts/check-pr.sh` runs; most at risk: `Onboardin
 
 - T-1 still fails after `mapOpenErr` wraps both steps (the error arises elsewhere in `Open`).
 - T-2's `getProjectInfo` call count is 2: a second trigger remains.
-- The board's frames or copy disagree with OF-1 – OF-5 or § Strings here.
 
 ## 12. Open questions
 
