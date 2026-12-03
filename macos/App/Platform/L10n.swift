@@ -9848,7 +9848,7 @@ enum L10n {
             "canonical_entity": LocalizedStringResource(
                 "deleteImpact.kind.canonical_entity",
                 defaultValue: "%#@noun@",
-                comment: "Impact kind noun, bare, by count for a Conclusion handle (PER-…, EVT-…, PLC-…)"
+                comment: "Impact kind noun, bare, by count for a Conclusion handle (PER-…, EVT-…, PLC-…, ORG-…)"
             ),
             "user": LocalizedStringResource(
                 "deleteImpact.kind.user",

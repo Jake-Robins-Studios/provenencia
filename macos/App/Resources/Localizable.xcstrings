@@ -2451,7 +2451,7 @@
       }
     },
     "deleteImpact.kind.canonical_entity": {
-      "comment": "Impact kind noun, bare, by count for a Conclusion handle (PER-…, EVT-…, PLC-…)",
+      "comment": "Impact kind noun, bare, by count for a Conclusion handle (PER-…, EVT-…, PLC-…, ORG-…)",
       "extractionState": "manual",
       "localizations": {
         "en": {
@@ -2468,13 +2468,13 @@
                   "one": {
                     "stringUnit": {
                       "state": "translated",
-                      "value": "person, event, or place"
+                      "value": "person, event, place or organization"
                     }
                   },
                   "other": {
                     "stringUnit": {
                       "state": "translated",
-                      "value": "people, events, or places"
+                      "value": "people, events, places or organizations"
                     }
                   }
                 }
