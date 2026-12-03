@@ -47,6 +47,14 @@ The new text kept "military service" while the Out row deferred it; `organizatio
 ### X-6 · minor · "10 tests in 4 packages" lists 3
 **Answer:** Fixed — §4 names the nine failing Go tests plus `TestSwiftVocabularyMatchesGo`.
 
+## Round 2
+
+Maintainability: every round-1 answer holds.
+
+### M-5 · blocker · D-7 teaches the dogfood script in the skill that pins `Install` to `createCatalog`; "Rules this plan bends" said None
+`.agents/skills/add-seeded-vocabulary/SKILL.md` "Install semantics (pinned)": "Call **only** from `onboarding.createCatalog`". The exception lived only in the map (working rule, user, 2026-12-01).
+**Answer:** Fixed — D-7 writes the exception into that bullet and the retirement paragraph points to it; §5 names the bend with the user's standing answer (2026-12-01).
+
 ## Cost
 Plan: 2,909 words at round 1, 3,316 after round 1 (14%; the growth is new scope from M-1–M-3 and the text X-2 asked for).
 
@@ -54,3 +62,4 @@ Plan: 2,909 words at round 1, 3,316 after round 1 (14%; the growth is new scope 
 | --- | --- | --- | --- |
 | 1 | maintainability | opus | 104k |
 | 1 | executability | sonnet | 72k |
+| 2 | maintainability | opus | 64k |
