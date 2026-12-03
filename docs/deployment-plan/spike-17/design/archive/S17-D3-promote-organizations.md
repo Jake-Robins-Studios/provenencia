@@ -4,12 +4,12 @@
 **Spike:** Provenencia Spike 17, slice 4
 **View:** the Promote page
 **Implements later as:** PR **S17-07**
-**Board:** the Promote board, https://claude.ai/artifact/GpPt9dr1dvjtqdCYmZNAFj — agreed 2026-12-03 (frames `po-1a`, `po-1b`, `po-2`, `po-3`)
-**Review:** with the plan, in [`../prs/S17-07-promote-organizations.review.md`](../prs/S17-07-promote-organizations.review.md)
+**Board:** the Promote board, https://claude.ai/artifact/GpPt9dr1dvjtqdCYmZNAFj — agreed 2026-12-03; landed in S17-07 [#1127](https://github.com/Jake-Robins-Studios/provenencia/pull/1127) (frames `po-1a`, `po-1b`, `po-2`, `po-3`)
+**Review:** with the plan, in [`../prs/S17-07-promote-organizations.review.md`](../../prs/S17-07-promote-organizations.review.md)
 **Depends on:** S17-04 (landed #1110): the organization kind, its color set and mark, both bridges and their marks, and the organization copy the page reads
-**Related:** working rule "Organizations promote like places" in [`../deployment-plan.md`](../deployment-plan.md#conclusions-and-pages); [`../organizations.md` § Promote](../organizations.md#promote); [`macos-client-patterns.md` § 9](../../../macos-client-patterns.md#9-window-widths-regular-and-wide)
-**Design system layers:** [`docs/design-system-layers.md`](../../../design-system-layers.md)
-**Skill:** [`add-design-brief`](../../../../.agents/skills/add-design-brief/SKILL.md); [`add-ui-component`](../../../../.agents/skills/add-ui-component/SKILL.md)
+**Related:** working rule "Organizations promote like places" in [`../deployment-plan.md`](../../deployment-plan.md#conclusions-and-pages); [`../organizations.md` § Promote](../../organizations.md#promote); [`macos-client-patterns.md` § 9](../../../../macos-client-patterns.md#9-window-widths-regular-and-wide)
+**Design system layers:** [`docs/design-system-layers.md`](../../../../design-system-layers.md)
+**Skill:** [`add-design-brief`](../../../../../.agents/skills/add-design-brief/SKILL.md); [`add-ui-component`](../../../../../.agents/skills/add-ui-component/SKILL.md)
 
 Paste this entire document into Claude Design as the requirements for one board. This file is the whole prompt.
 

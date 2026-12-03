@@ -1,9 +1,10 @@
 # S17-07 — Promote organizations
 
-**Status:** Planned
+**Status:** Landed in [#1127](https://github.com/Jake-Robins-Studios/provenencia/pull/1127) (2026-12-03)
+**Landed:** The version went 0.66.2 → 0.67.0. T-4 measured cold 37.6 ms and warm 9.5 ms. `largeFixture` gained a `names` field so T-4 names its persons from the fixture's stream. T-6's named person is sorted with `nameOrders = .givenSurname` and read by its text. `placeRelationships` became a call of a new `handlesOfType(key)`. Otherwise the code matches the plan.
 **Spike / slice:** Spike 17 · Slice 4 — Organizations as Conclusions
 **Map row:** [`../deployment-plan.md`](../deployment-plan.md#pr-map)
-**Brief:** [S17-D3](../design/S17-D3-promote-organizations.md) (Promote page), board agreed 2026-12-03
+**Brief:** [S17-D3](../design/archive/S17-D3-promote-organizations.md) (Promote page), board agreed 2026-12-03
 **Board:** the Promote board [GpPt9dr1dvjtqdCYmZNAFj](https://claude.ai/artifact/GpPt9dr1dvjtqdCYmZNAFj), frames `po-1a`, `po-1b`, `po-2`, `po-3` (agreed 2026-12-03; `po-2` also shows PO-4, `po-3` also PO-4). The implementer runs locally and opens it
 **Depends on:** S17-04 (landed [#1110](https://github.com/Jake-Robins-Studios/provenencia/pull/1110)), S18-22 (landed [#1121](https://github.com/Jake-Robins-Studios/provenencia/pull/1121)), S17-D3
 **Blocks:** S17-08
