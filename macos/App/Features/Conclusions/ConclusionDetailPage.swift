@@ -104,6 +104,8 @@ struct ConclusionDetailPage<Content: ConclusionDetailBody, Secondary: View, Page
     private let userID: String
     /// The research label dialog's form while it is open (S17-14). Keyed by entity id with the page.
     @State private var labelForm: ResearchLabelFormModel?
+    /// Counts saved research labels, so the header can put focus back on its label control (S17-14).
+    @State private var labelSaves = 0
     @Environment(WorkspaceNavigation.self) private var navigation
 
     init(
@@ -146,6 +148,7 @@ struct ConclusionDetailPage<Content: ConclusionDetailBody, Secondary: View, Page
                     secondary: secondary,
                     lead: lead,
                     editLabel: editLabel,
+                    labelSaves: labelSaves,
                     pageSections: pageSections
                 )
             } else {
@@ -158,7 +161,7 @@ struct ConclusionDetailPage<Content: ConclusionDetailBody, Secondary: View, Page
         .task {
             let _: QueryHandle<CatalogConclusionDetail> = session.query(key)
         }
-        .researchLabelDialog($labelForm, pageIdentifier: pageIdentifier)
+        .researchLabelDialog($labelForm, pageIdentifier: pageIdentifier, onSaved: { labelSaves += 1 })
     }
 
     /// Opens the research label dialog on the saved label, worded for this page's kind.
@@ -248,6 +251,7 @@ private struct ConclusionDetailLoaded<Content: ConclusionDetailBody, Secondary: 
     let secondary: (Content) -> Secondary
     let lead: ConclusionLeadModel
     let editLabel: (String) -> Void
+    let labelSaves: Int
     let pageSections: (Content, ConclusionDetailPageSectionsContext) -> PageSections
 
     @Environment(WorkspaceNavigation.self) private var navigation
@@ -310,6 +314,7 @@ private struct ConclusionDetailLoaded<Content: ConclusionDetailBody, Secondary: 
                             secondary: secondary,
                             lead: lead,
                             editLabel: editLabel,
+                            labelSaves: labelSaves,
                             pageIdentifier: pageIdentifier,
                             offeredPageSections: offeredPageSections,
                             openPageSection: openPageSection,
@@ -357,6 +362,7 @@ private struct ConclusionDetailHeaderBand<Content: ConclusionDetailBody, Seconda
     let secondary: (Content) -> Secondary
     let lead: ConclusionLeadModel
     let editLabel: (String) -> Void
+    let labelSaves: Int
     let pageIdentifier: String
     let offeredPageSections: [ConclusionPageSection]
     let openPageSection: ConclusionPageSection?
@@ -407,6 +413,7 @@ private struct ConclusionDetailHeaderBand<Content: ConclusionDetailBody, Seconda
                 lead: lead,
                 researchLabel: handle.value?.entity.label ?? "",
                 editLabel: editLabel,
+                labelSaves: labelSaves,
                 pageIdentifier: pageIdentifier
             )
             if let openPageSection {
@@ -457,7 +464,7 @@ private struct ConclusionDetailHeaderBand<Content: ConclusionDetailBody, Seconda
     }
 }
 
-/// Thumbnail slot · badge, title and the kind's secondary · ref and member count.
+/// Thumbnail slot · badge, title and the kind's secondary · the research label slot, ref and member count.
 private struct ConclusionDetailHeader<Content: ConclusionDetailBody, Secondary: View>: View {
     let content: Content
     let projectDir: String
@@ -466,7 +473,14 @@ private struct ConclusionDetailHeader<Content: ConclusionDetailBody, Secondary: 
     /// The saved research label as the detail sent it; empty for none.
     let researchLabel: String
     let editLabel: (String) -> Void
+    /// Counts saved research labels; each save puts focus back on the slot's control.
+    let labelSaves: Int
     let pageIdentifier: String
+
+    /// The label slot's two controls. Saving or clearing swaps one for the other, so focus is
+    /// claimed on whichever the slot now shows.
+    private enum LabelControl { case add, edit }
+    @FocusState private var labelFocus: LabelControl?
 
     /// PDP-11: the menu exists only while the lead is not the earliest.
     private var showsLeadMenu: Bool { content.gallery.offersEarliest }
@@ -496,6 +510,9 @@ private struct ConclusionDetailHeader<Content: ConclusionDetailBody, Secondary: 
             }
             .padding(.top, PVSpacing.space6)
         }
+        .onChange(of: labelSaves) {
+            FocusClaim.claim($labelFocus, researchLabel.isEmpty ? .add : .edit)
+        }
     }
 
     /// The research label slot, the same on every kind and whatever titles the page: the caption,
@@ -507,7 +524,12 @@ private struct ConclusionDetailHeader<Content: ConclusionDetailBody, Secondary: 
                 .foregroundStyle(PVColor.textMuted)
                 .accessibilityHidden(!researchLabel.isEmpty)
             if researchLabel.isEmpty {
-                PVButton(L10n.Conclusions.researchLabelAdd, variant: .ghost, size: .sm) {
+                PVButton(
+                    L10n.Conclusions.researchLabelAdd,
+                    variant: .ghost,
+                    size: .sm,
+                    focus: PVFieldFocus($labelFocus, equals: .add)
+                ) {
                     editLabel(researchLabel)
                 }
                 .accessibilityIdentifier("\(pageIdentifier).label.add")
@@ -521,6 +543,7 @@ private struct ConclusionDetailHeader<Content: ConclusionDetailBody, Secondary: 
                     PVIconButton(.penLine, label: L10n.Conclusions.researchLabelEdit, size: .sm) {
                         editLabel(researchLabel)
                     }
+                    .focused($labelFocus, equals: .edit)
                     .accessibilityIdentifier("\(pageIdentifier).label.edit")
                 }
             }
