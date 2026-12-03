@@ -454,11 +454,11 @@ struct PersonDetailTests {
             titleSource: .name
         )
         let named = PersonDetailContent(detail: detail(summary: james))
-        #expect(named.title == .name("James Robins") && named.showsRef && named.members == "4 records")
+        #expect(named.title == .name("James Robins") && named.members == "4 records")
         let labelled = PersonDetailContent(detail: detail(name: D.field("", [], outcomes: []), label: "Grandpa", members: 1))
-        #expect(labelled.title == .label("Grandpa") && labelled.showsRef && labelled.members == "1 record")
+        #expect(labelled.title == .label("Grandpa") && labelled.members == "1 record")
         let bare = PersonDetailContent(detail: detail(name: nil, members: 1))
-        #expect(bare.title == .ref("PER-7KD45") && !bare.showsRef)
+        #expect(bare.title == .ref("PER-7KD45"))
         // No name field at all: the Name row still shows, empty.
         #expect(bare.rows.first?.label == "Name" && bare.rows.first?.shown.lead == nil)
         #expect(bare.rows.first?.shown.emptyText == "No name recorded")

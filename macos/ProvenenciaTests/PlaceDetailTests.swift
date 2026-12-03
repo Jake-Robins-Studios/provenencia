@@ -140,10 +140,9 @@ struct PlaceDetailTests {
         #expect(page.sections[2].relationships.map(\.role) == ["Succeeded"])
     }
 
-    @Test func refTitleHidesTheTrailingRef() {
+    @Test func refTitleIsTheRef() {
         let page = content(detail())
         #expect(page.title == .ref("PLC-2MT40"))
-        #expect(!page.showsRef)
         #expect(page.members == "1 record")
     }
 

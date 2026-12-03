@@ -7,7 +7,6 @@ import Foundation
 struct EventDetailContent: ConclusionDetailBody {
     var title: PVTitleSource
     var ref: String
-    var showsRef: Bool { if case .ref = title { false } else { true } }
     var members: String
     /// Compact date under the title, from the summary's kept date or span. Nil when it has none.
     var secondaryDate: String?

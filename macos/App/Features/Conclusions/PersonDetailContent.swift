@@ -6,8 +6,6 @@ struct PersonDetailContent: ConclusionDetailBody {
     /// The summary's title: name, label or ref, as the engine chose (PD-1).
     var title: PVTitleSource
     var ref: String
-    /// The ref is repeated at the right only when it isn't the title.
-    var showsRef: Bool { if case .ref = title { false } else { true } }
     var members: String
     var lifeLines: [PersonLifeDisplay.LifeLine]
     var rows: [ReconciledValueRowModel]

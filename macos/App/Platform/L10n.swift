@@ -10598,6 +10598,92 @@ enum L10n {
             }
         }
 
+        static let researchLabelCaption = LocalizedStringResource(
+            "conclusions.researchLabel.caption",
+            defaultValue: "Research label",
+            comment: "Caption over the research label slot in a record page's header"
+        )
+
+        static let researchLabelAdd = LocalizedStringResource(
+            "conclusions.researchLabel.add",
+            defaultValue: "Add research label",
+            comment: "Button in a record page's header that adds a research label; also the title of the add dialog"
+        )
+
+        static let researchLabelEditTitle = LocalizedStringResource(
+            "conclusions.researchLabel.editTitle",
+            defaultValue: "Edit research label",
+            comment: "Title of the dialog that edits a record's research label"
+        )
+
+        static let researchLabelEdit = LocalizedStringResource(
+            "conclusions.researchLabel.edit",
+            defaultValue: "Edit research label",
+            comment: "Accessibility label and tooltip of the pencil beside a record's research label"
+        )
+
+        /// The research label dialog's subtitle: the one sentence with its kind's noun.
+        static func researchLabelSubtitle(section: WorkspaceSection) -> LocalizedStringResource {
+            switch section {
+            case .events:
+                return LocalizedStringResource(
+                    "conclusions.researchLabel.subtitle.events",
+                    defaultValue: "A custom label to help identify events whose researched name is unknown or non-existent.",
+                    comment: "Subtitle of the research label dialog on an Event page"
+                )
+            case .places:
+                return LocalizedStringResource(
+                    "conclusions.researchLabel.subtitle.places",
+                    defaultValue: "A custom label to help identify places whose researched name is unknown or non-existent.",
+                    comment: "Subtitle of the research label dialog on a Place page"
+                )
+            default:
+                return LocalizedStringResource(
+                    "conclusions.researchLabel.subtitle.persons",
+                    defaultValue: "A custom label to help identify persons whose researched name is unknown or non-existent.",
+                    comment: "Subtitle of the research label dialog on a Person page"
+                )
+            }
+        }
+
+        static let researchLabelField = LocalizedStringResource(
+            "conclusions.researchLabel.field",
+            defaultValue: "Research label",
+            comment: "Field label in the research label dialog"
+        )
+
+        static let researchLabelPlaceholder = LocalizedStringResource(
+            "conclusions.researchLabel.placeholder",
+            defaultValue: "e.g., Mother of John Smith, The Smith Homestead, Smith Family Immigration from England",
+            comment: "Placeholder of the research label field"
+        )
+
+        static let researchLabelSave = LocalizedStringResource(
+            "conclusions.researchLabel.save",
+            defaultValue: "Save",
+            comment: "Confirm button of the research label dialog"
+        )
+
+        static let researchLabelCancel = LocalizedStringResource(
+            "conclusions.researchLabel.cancel",
+            defaultValue: "Cancel",
+            comment: "Cancel button of the research label dialog"
+        )
+
+        static let researchLabelSaveError = LocalizedStringResource(
+            "conclusions.researchLabel.saveError",
+            defaultValue: "The research label could not be saved. Try again.",
+            comment: "Danger notice in the research label dialog when the save failed"
+        )
+
+        static func researchLabelA11y(_ label: String) -> String {
+            L10n.format(LocalizedStringResource(
+                "conclusions.researchLabel.a11y",
+                defaultValue: "Research label, %@",
+                comment: "VoiceOver label of the research label slot in a record page's header; argument is the label"
+            ), label)
+        }
+
         static func pageSectionLeaf(_ title: String, _ section: String) -> String {
             L10n.format(LocalizedStringResource(
                 "conclusions.section.leaf",
