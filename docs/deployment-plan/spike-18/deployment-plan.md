@@ -235,7 +235,7 @@ These are the calls for this spike. PR plans treat them as binding.
 | S18-13 | A project that fails to open stays on choose-file | 4 | Swift: relaunch enters the workspace only on an opened project; the failure is an inline message naming the folder; the copy says "project" | S18-D1 | S18-34, S18-39, S18-D1 | — | Scoped |
 | S18-14 | Close project, and Sign out asks first | 4 | Swift: a Close project command back to choose-file, keeping the identity; Sign out confirms, after the unsaved-work question | S18-D4 | S18-01, S18-03, S18-D4 | — | Scoped |
 | S18-15 | Closing a project waits for its running call | 4 | Go and Swift: `Close` and `CloseAll` close before they forget; `WorkspaceSession` cancels its tasks on leave | — | — | — | Scoped |
-| S18-16 | Stored originals are read-only, and Open uses a copy | 5 | Go and Swift: objects installed read-only; Open hands the other app a temporary copy; a one-off command for existing objects | — | — | — | Scoped |
+| S18-16 | Stored originals are read-only, and Open uses a copy | 5 | Go and Swift: objects installed read-only; Open hands the other app a temporary copy; a one-off command for existing objects | — | — | [plan](prs/S18-16-read-only-originals.md) | Planned |
 | S18-17 | A commit is on disk before its files are purged | 5 | Go: full sync in `dsn`, asserted; the measured cost of a card drop and a Promote Done | — | — | — | Scoped |
 | S18-18 | A hard original never fails the page or a saved edit | 5 | Go: a thumbnail that cannot be staged is skipped and logged; a corrupt object is remembered; the new thumbnail's search document is written in the transaction; the caches doc lists the refusals | — | — | — | Scoped |
 | S18-19 | A panic after commit is handled like an error | 5 | Go: `Notify` and the after-commit step recover a panic, drop every listener, log the stack and return the write as saved | — | — | — | Scoped |
@@ -513,7 +513,7 @@ Design: [`unsaved-work.md`](unsaved-work.md#4-a-pages-own-save-changes-its-rows-
 **Ships.** `installTemp` sets a new object read-only before the rename. Open copies the object to a temporary folder outside the project and opens the read-only copy; copies are removed at launch and at quit. The PR body gives the one-off `chmod` for the dogfood project's existing objects.
 **Not this PR.** A sweep of staged temps; the Swift path walk (both dropped).
 **Check.** Bar 9. Re-attaching the same file still succeeds over a read-only object.
-**Context.** Audit H3; rule "Stored originals are read-only, and Open uses a copy"; `core/objectstore/objectstore.go`, `macos/App/Platform/ProjectFiles.swift`. Updated here: [`artifact-file-storage.md`](../../artifact-file-storage.md).
+**Context.** Audit H3; rule "Stored originals are read-only, and Open uses a copy"; `core/objectstore/objectstore.go`, `macos/App/Platform/ProjectFiles.swift`. Updated here: [`source-layer-data-model.md`](../../source-layer-data-model.md#content-addressed-storage) (`artifact-file-storage.md` is a pointer to it).
 
 #### S18-17 — A commit is on disk before its files are purged
 
