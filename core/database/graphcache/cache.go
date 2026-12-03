@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"slices"
 
+	"github.com/Jake-Robins-Studios/provenencia/core/database/catalogmodel"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/effects"
 )
 
@@ -39,7 +40,7 @@ const vocabularySource = -1
 func (Vocabulary) source() int { return vocabularySource }
 
 // KeyedEntry registers a cache with one value of type T per 16-byte id (a
-// handle's, or a graph's for entries whose Apply is DropNamedGraphs).
+// handle's, or a graph's for entries whose Apply is DropNamedGraphs or DropDeletedGraphs).
 type KeyedEntry[T any] struct {
 	Name string
 	// Apply runs after a commit's reload when the entry holds data. roots are
@@ -581,6 +582,14 @@ func (k Keyed[T]) Clear(g *Graph) {
 // drops the graphs its effects name (Set.EvidenceGraphs) and nothing else.
 func DropNamedGraphs[T any](g *Graph, k Keyed[T], _ [][]byte, set effects.Set) error {
 	k.Drop(g, set.EvidenceGraphs)
+	return nil
+}
+
+// DropDeletedGraphs is the Apply of an entry keyed by Evidence graph that holds
+// only what a Subject's values decide: a commit drops the graphs its effects
+// report as deleted (Set.Deleted) and keeps one a write merely names.
+func DropDeletedGraphs[T any](g *Graph, k Keyed[T], _ [][]byte, set effects.Set) error {
+	k.Drop(g, set.DeletedOf(catalogmodel.KindEvidenceGraph))
 	return nil
 }
 

@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/Jake-Robins-Studios/provenencia/core/database"
+	"github.com/Jake-Robins-Studios/provenencia/core/database/catalogmodel"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/effects"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/rowchange"
 )
@@ -76,5 +77,19 @@ func TestResolveReportsDeleted(t *testing.T) {
 				t.Fatalf("deleted %x, want %x", set.Deleted, tt.want)
 			}
 		})
+	}
+}
+
+func TestSetDeletedOf(t *testing.T) {
+	s1, g1, g2 := id16(1), id16(2), id16(3)
+	set := effects.Set{Deleted: []effects.DeletedIDs{
+		{Entity: "source", IDs: [][]byte{s1}},
+		{Entity: "evidence_graph", IDs: [][]byte{g1, g2}},
+	}}
+	if got := set.DeletedOf(catalogmodel.KindEvidenceGraph); !reflect.DeepEqual(got, [][]byte{g1, g2}) {
+		t.Errorf("DeletedOf(evidence_graph) = %x, want %x %x", got, g1, g2)
+	}
+	if got := set.DeletedOf(catalogmodel.KindSubject); got != nil {
+		t.Errorf("DeletedOf(subject) = %x, want nil", got)
 	}
 }

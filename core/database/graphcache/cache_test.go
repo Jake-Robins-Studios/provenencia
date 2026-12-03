@@ -545,6 +545,28 @@ func TestEntryApply(t *testing.T) {
 	})
 }
 
+func TestDropDeletedGraphs(t *testing.T) {
+	defer graphcache.SnapshotRegistryForTest()()
+	k := graphcache.RegisterKeyed(graphcache.KeyedEntry[string]{Name: "t.dropdeleted", Cap: 4,
+		Apply: graphcache.DropDeletedGraphs[string]})
+	g := graphcachetest.OpenCatalog(t).Graph()
+	k.Set(g, idA, "a")
+	k.Set(g, idB, "b")
+	set := effects.Set{
+		EvidenceGraphs: [][]byte{idA},
+		Deleted:        []effects.DeletedIDs{{Entity: "evidence_graph", IDs: [][]byte{idB}}},
+	}
+	if err := g.OnCommit(effects.Commit{Effects: set}); err != nil {
+		t.Fatal(err)
+	}
+	if _, ok := k.Peek(g, idA); !ok {
+		t.Error("a graph a write only names was dropped")
+	}
+	if _, ok := k.Peek(g, idB); ok {
+		t.Error("a deleted graph is still held")
+	}
+}
+
 func TestEntryVerify(t *testing.T) {
 	t.Setenv("PROVENENCIA_GRAPH_VERIFY", "1")
 	defer graphcache.SnapshotRegistryForTest()()
