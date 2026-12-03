@@ -299,12 +299,90 @@ struct OnboardingModelTests {
         let model = OnboardingModel(store: store, folders: folders)
         await model.load()
         #expect(model.phase.isHome)
-        await model.signOut()
+        model.askSignOut()
+        await model.confirmSignOut()
         #expect(model.phase == .chooseFile)
         #expect(!model.researcherLocked)
         #expect(model.session == nil)
         #expect(store.identity == nil)
         #expect(store.activeProjectDir == nil)
+    }
+
+    /// T-2 (D-4, D-8, AC-1.1).
+    @Test func closeProjectKeepsTheIdentityAndSelectsTheProject() async throws {
+        let (model, store, project) = try await homeOnRobins()
+        store.heldCatalogProjectDir = project.path
+        await model.closeProject()
+        #expect(model.phase == .chooseFile)
+        #expect(model.researcherLocked)
+        #expect(store.identity != nil)
+        #expect(store.activeProjectDir == nil)
+        #expect(store.heldCatalogProjectDir == nil)
+        #expect(store.script.calls(CoreMethod.removeActiveProject).count == 1)
+        #expect(model.mode == .open)
+        #expect(model.selectedProject?.path == project.path)
+        #expect(model.project?.folderName == "Robins Family.provenencia")
+        #expect(model.canContinue)
+    }
+
+    /// T-3 (AC-1.4).
+    @Test func closeProjectThatFailsStaysInTheProject() async throws {
+        let (model, store, project) = try await homeOnRobins()
+        store.script.fail(CoreMethod.removeActiveProject, with: Self.newerVersion)
+        await model.closeProject()
+        #expect(model.phase.isHome)
+        #expect(model.error != nil)
+        #expect(model.activeProjectDir == project.path)
+        #expect(store.activeProjectDir == project.path)
+    }
+
+    /// T-4 (D-6, AC-2.2, AC-2.5, AC-2.6).
+    @Test func askSignOutNamesTheResearcherOnce() async throws {
+        let (model, _, _) = try await homeOnRobins()
+        model.askSignOut()
+        let ask = try #require(model.signOutAsk)
+        #expect(ask.displayName == "Jane Smith")
+        model.askSignOut()
+        #expect(model.signOutAsk?.id == ask.id)
+        await model.confirmSignOut()
+        #expect(model.signOutAsk == nil)
+        #expect(model.session == nil)
+        model.askSignOut()
+        #expect(model.signOutAsk == nil)
+    }
+
+    /// T-5 (D-6, AC-1.5).
+    @Test func closeProjectOnlyFromHome() async throws {
+        let folders = try makeFolders()
+        let store = FakeStore(identity: jane)
+        let model = OnboardingModel(store: store, folders: folders)
+        await model.load()
+        #expect(model.phase == .chooseFile)
+        await model.closeProject()
+        #expect(store.script.calls(CoreMethod.removeActiveProject).isEmpty)
+        #expect(model.phase == .chooseFile)
+    }
+
+    /// Home on *Robins Family.provenencia* as Jane, read as `load()` reads it.
+    private func homeOnRobins() async throws -> (OnboardingModel, FakeStore, URL) {
+        let folders = try makeFolders()
+        let project = folders.documentsDirectory.appendingPathComponent("Robins Family.provenencia", isDirectory: true)
+        try FileManager.default.createDirectory(at: project, withIntermediateDirectories: true)
+        try touchCatalog(project)
+        let store = FakeStore(identity: jane, activeProjectDir: project.path)
+        store.projectInfos[project.path] = ProjectInfo(
+            label: "Robins Family",
+            folderName: "Robins Family.provenencia",
+            createdAt: "2026-01-02T03:04:05Z",
+            updatedAt: "2026-01-03T03:04:05Z",
+            updatedByUserID: jane.userID,
+            updatedByDisplayName: jane.displayName,
+            updatedByRef: jane.ref
+        )
+        let model = OnboardingModel(store: store, folders: folders)
+        await model.load()
+        #expect(model.phase.isHome)
+        return (model, store, project)
     }
 
     @Test func selectModeOpenFillsAvailableProjectsFromProvenenciaFolders() async throws {
@@ -456,7 +534,8 @@ struct OnboardingModelTests {
 
         let (again, _, _) = try await relaunchWithFailingProject()
         #expect(again.openFailure != nil)
-        await again.signOut()
+        again.askSignOut()
+        await again.confirmSignOut()
         #expect(again.projectRead == .unread)
     }
 

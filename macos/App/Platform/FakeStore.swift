@@ -249,7 +249,7 @@ final class FakeStore: GenealogyStore, @unchecked Sendable {
     var recordedCalls: [String] = []
     /// Scripts failures, holds and the call log by `CoreMethod`. A method joins by calling
     /// `try await script.enter(CoreMethod.x, arguments)` first and adding its `CoreMethod` to `wired`.
-    let script = FakeScript(wired: [CoreMethod.getInstallIdentity, CoreMethod.getProjectInfo, CoreMethod.listMetadataFields])
+    let script = FakeScript(wired: [CoreMethod.getInstallIdentity, CoreMethod.getProjectInfo, CoreMethod.listMetadataFields, CoreMethod.removeActiveProject])
     /// Optional delay before each `createCitationWithObservations` (race tests).
     var createCitationDelayNanoseconds: UInt64 = 0
     /// When set, `listSources` throws instead of returning the in-memory list.
@@ -640,9 +640,12 @@ final class FakeStore: GenealogyStore, @unchecked Sendable {
         }
     }
 
-    func removeActiveProject(identityDir _: String) async throws {
+    func removeActiveProject(identityDir: String) async throws {
+        try await script.enter(CoreMethod.removeActiveProject, identityDir)
         withState {
             activeProjectDir = nil
+            // Go closes the held session before it forgets the project.
+            heldCatalogProjectDir = nil
         }
     }
 

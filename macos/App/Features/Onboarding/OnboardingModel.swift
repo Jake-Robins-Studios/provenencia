@@ -37,6 +37,13 @@ final class OnboardingModel {
         case failed(OpenFailure)
     }
 
+    /// The question Sign out asks before it forgets who this Mac is: a snapshot of the name it
+    /// puts in the title, so the confirm shows what was asked even as the session changes.
+    struct SignOutAsk: Identifiable, Equatable {
+        let id = UUID()
+        let displayName: String
+    }
+
     /// Empty string means “add a new contributor.”
     static let newContributorID = ""
 
@@ -45,6 +52,8 @@ final class OnboardingModel {
     var isBusy = false
     var error: Error?
     var phase: Phase = .loading
+    /// The Sign out question while it is up; `confirmSignOut()` answers yes, clearing it answers no.
+    var signOutAsk: SignOutAsk?
     /// Install identity for this Mac once known (locks the researcher name field).
     var session: InstallIdentity?
     /// The picker's read of the selected (or, on relaunch, the active) project folder.
@@ -267,6 +276,41 @@ final class OnboardingModel {
         activeProjectDir = nil
         selectedProject = nil
         catalogUsers = []
+    }
+
+    /// Asks whether to sign out, once, in any phase past loading with an identity. It does
+    /// nothing while busy, while the question is already up, or with nobody signed in.
+    func askSignOut() {
+        guard !isBusy, signOutAsk == nil, phase != .loading, let session else { return }
+        signOutAsk = SignOutAsk(displayName: session.displayName)
+    }
+
+    /// The yes to `askSignOut()`: the only public way to sign out. Does nothing with no
+    /// question up.
+    func confirmSignOut() async {
+        guard signOutAsk != nil else { return }
+        signOutAsk = nil
+        await signOut()
+    }
+
+    /// Leaves the open project for choose-file: forgets it as the last project (the engine
+    /// closes its session) and keeps who is signed in, then lands as a click on "I have a file"
+    /// with the closed folder selected and read. Only from the open workspace.
+    func closeProject() async {
+        guard phase.isHome, !isBusy, let dir = activeProjectDir else { return }
+        isBusy = true
+        error = nil
+        defer { isBusy = false }
+        do {
+            try await store.removeActiveProject(identityDir: identityDir().path)
+        } catch {
+            present(error)
+            return
+        }
+        resetProjectChoice()
+        selectedProject = URL(fileURLWithPath: dir)
+        phase = .chooseFile
+        await selectMode(.open)
     }
 
     func signOut() async {
