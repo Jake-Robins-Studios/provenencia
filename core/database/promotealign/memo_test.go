@@ -342,20 +342,20 @@ func TestCandidatesKeepRankingsAcrossSaves(t *testing.T) {
 	tests := []struct {
 		name string
 		// write makes the save and returns the Subjects a proposal then ranks.
-		write func(w *warmFixture, lone subjects.Subject) []subjects.Subject
+		write func(t *testing.T, w *warmFixture, lone subjects.Subject) []subjects.Subject
 	}{
-		{"a promote of a Subject no other shares a name with", func(w *warmFixture, lone subjects.Subject) []subjects.Subject {
+		{"a promote of a Subject no other shares a name with", func(t *testing.T, w *warmFixture, lone subjects.Subject) []subjects.Subject {
 			w.f.promote(lone)
 			return nil
 		}},
-		{"a name cited", func(w *warmFixture, _ subjects.Subject) []subjects.Subject {
+		{"a name cited", func(t *testing.T, w *warmFixture, _ subjects.Subject) []subjects.Subject {
 			w.citeName(t)
 			return []subjects.Subject{w.bPerson}
 		}},
-		{"a Subject added", func(w *warmFixture, _ subjects.Subject) []subjects.Subject {
+		{"a Subject added", func(t *testing.T, w *warmFixture, _ subjects.Subject) []subjects.Subject {
 			return []subjects.Subject{w.f.Person(w.srcB, w.artB, "Mary Quux")}
 		}},
-		{"a name cited on a fixed Subject", func(w *warmFixture, _ subjects.Subject) []subjects.Subject {
+		{"a name cited on a fixed Subject", func(t *testing.T, w *warmFixture, _ subjects.Subject) []subjects.Subject {
 			skip := []graphalign.Fixed{{SubjectID: w.bPerson.ID, Target: graphalign.TargetSkip}}
 			graph := w.f.Graph(w.srcB)
 			w.f.propose(graph, skip)
@@ -374,7 +374,7 @@ func TestCandidatesKeepRankingsAcrossSaves(t *testing.T) {
 			graph := w.f.Graph(w.srcB)
 			w.f.propose(graph, nil)
 			var want [][]byte
-			for _, s := range tc.write(w, lone) {
+			for _, s := range tc.write(t, w, lone) {
 				want = append(want, s.ID)
 			}
 			slices.SortFunc(want, bytes.Compare)
