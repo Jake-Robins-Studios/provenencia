@@ -274,7 +274,8 @@ struct ProjectFilesTests {
         defer { try? FileManager.default.removeItem(atPath: project) }
         let rel = "objects/ab/cd/abcd.pdf"
         let bytes = Data("original bytes".utf8)
-        try ArtifactFileFixtures.write(bytes, projectDir: project, relPath: rel, mode: 0o644)
+        // A stored object is installed read-only; the copy must still be made from one.
+        try ArtifactFileFixtures.write(bytes, projectDir: project, relPath: rel, mode: 0o400)
         let object = URL(fileURLWithPath: project + "/" + rel)
         let copies = try TempFolders.makeFolder()
 
@@ -292,7 +293,7 @@ struct ProjectFilesTests {
         #expect(try fm.attributesOfItem(atPath: copy.path)[.posixPermissions] as? Int == 0o400)
         #expect(try fm.attributesOfItem(atPath: copy.deletingLastPathComponent().path)[.posixPermissions] as? Int == 0o500)
         #expect(try Data(contentsOf: object) == bytes)
-        #expect(try fm.attributesOfItem(atPath: object.path)[.posixPermissions] as? Int == 0o644)
+        #expect(try fm.attributesOfItem(atPath: object.path)[.posixPermissions] as? Int == 0o400)
     }
 
     /// T-5 (AC-1.7, D-5).
@@ -338,7 +339,7 @@ struct ProjectFilesTests {
         #expect(try FileManager.default.contentsOfDirectory(atPath: copies.path).isEmpty)
     }
 
-    /// A copy never carries Finder alias info.
+    /// A copy never carries Finder alias info, even from a read-only object.
     @Test func copyForOpeningDropsFinderInfo() throws {
         let project = ArtifactFileFixtures.uniqueProjectDir()
         defer { try? FileManager.default.removeItem(atPath: project) }
@@ -348,6 +349,7 @@ struct ProjectFilesTests {
         var info = [UInt8](repeating: 0, count: 32)
         info[8] = 0x80
         #expect(setxattr(object, "com.apple.FinderInfo", info, info.count, 0, 0) == 0)
+        #expect(chmod(object, 0o400) == 0)
         let copies = try TempFolders.makeFolder()
 
         let copy = try ProjectFiles.copyForOpening(URL(fileURLWithPath: object), in: copies)

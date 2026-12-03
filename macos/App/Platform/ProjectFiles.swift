@@ -173,6 +173,9 @@ enum ProjectFiles {
                 try copyDescriptor(srcfd, toDirectory: dirfd, name: name)
             }
             let copyPath = folder.appendingPathComponent(name, isDirectory: false).path
+            // The copy keeps the object's 0400, and macOS refuses to remove an attribute
+            // from a file its owner cannot write: unlock it first; the chmod below locks it.
+            guard fchmodat(dirfd, name, 0o600, AT_SYMLINK_NOFOLLOW) == 0 else { throw ObjectRefusal.notOpened }
             guard removexattr(copyPath, "com.apple.FinderInfo", XATTR_NOFOLLOW) == 0 || errno == ENOATTR
             else { throw ObjectRefusal.notOpened }
             guard fchmodat(dirfd, name, 0o400, AT_SYMLINK_NOFOLLOW) == 0 else { throw ObjectRefusal.notOpened }
