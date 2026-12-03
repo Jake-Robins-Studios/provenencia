@@ -35,22 +35,7 @@ struct OnboardingModelTests {
     }
 
     @Test func loadWithIdentityAndExistingActiveDirShowsHome() async throws {
-        let folders = try makeFolders()
-        let project = folders.documentsDirectory.appendingPathComponent("Robins Family.provenencia", isDirectory: true)
-        try FileManager.default.createDirectory(at: project, withIntermediateDirectories: true)
-        try touchCatalog(project)
-        let store = FakeStore(identity: jane, activeProjectDir: project.path)
-        store.projectInfos[project.path] = ProjectInfo(
-            label: "Robins Family",
-            folderName: "Robins Family.provenencia",
-            createdAt: "2026-01-02T03:04:05Z",
-            updatedAt: "2026-01-03T03:04:05Z",
-            updatedByUserID: jane.userID,
-            updatedByDisplayName: jane.displayName,
-            updatedByRef: jane.ref
-        )
-        let model = OnboardingModel(store: store, folders: folders)
-        await model.load()
+        let (model, _, project) = try await homeOnRobins()
         #expect(model.phase == .home(projectDir: project.path, userID: jane.userID))
         #expect(model.project?.folderName == "Robins Family.provenencia")
         #expect(model.project?.label == "Robins Family")
@@ -291,14 +276,7 @@ struct OnboardingModelTests {
     }
 
     @Test func signOutClearsIdentityActiveAndReturnsUnlockedChooseFile() async throws {
-        let folders = try makeFolders()
-        let project = folders.documentsDirectory.appendingPathComponent("Robins Family.provenencia", isDirectory: true)
-        try FileManager.default.createDirectory(at: project, withIntermediateDirectories: true)
-        try touchCatalog(project)
-        let store = FakeStore(identity: jane, activeProjectDir: project.path)
-        let model = OnboardingModel(store: store, folders: folders)
-        await model.load()
-        #expect(model.phase.isHome)
+        let (model, store, _) = try await homeOnRobins()
         model.askSignOut()
         await model.confirmSignOut()
         #expect(model.phase == .chooseFile)
@@ -363,12 +341,31 @@ struct OnboardingModelTests {
         #expect(model.phase == .chooseFile)
     }
 
+    /// F-5: the menu and the model's guards are one rule.
+    @Test func commandAvailabilityIsTheGuard() async throws {
+        let (model, _, _) = try await homeOnRobins()
+        #expect(model.canAskSignOut && model.canCloseProject)
+        model.isBusy = true
+        #expect(!model.canAskSignOut && !model.canCloseProject)
+        model.askSignOut()
+        #expect(model.signOutAsk == nil)
+        model.isBusy = false
+        model.askSignOut()
+        #expect(!model.canAskSignOut)
+    }
+
+    /// F-6: the view moves focus to Continue once the closed folder has been read.
+    @Test func closeProjectRaisesTheFocusRevision() async throws {
+        let (model, _, _) = try await homeOnRobins()
+        let before = model.openRecoveryRevision
+        await model.closeProject()
+        #expect(model.openRecoveryRevision == before + 1)
+    }
+
     /// Home on *Robins Family.provenencia* as Jane, read as `load()` reads it.
     private func homeOnRobins() async throws -> (OnboardingModel, FakeStore, URL) {
         let folders = try makeFolders()
-        let project = folders.documentsDirectory.appendingPathComponent("Robins Family.provenencia", isDirectory: true)
-        try FileManager.default.createDirectory(at: project, withIntermediateDirectories: true)
-        try touchCatalog(project)
+        let project = try makeProject(folders, "Robins Family.provenencia")
         let store = FakeStore(identity: jane, activeProjectDir: project.path)
         store.projectInfos[project.path] = ProjectInfo(
             label: "Robins Family",
