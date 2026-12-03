@@ -2,7 +2,7 @@
 
 What a change to one table touches after the row is written: the Evidence graphs whose loaded rows it moves, the keyed partial reads it moves per graph, the handles whose reconciled values must be rewritten, the search documents to reproject, and whether vocabulary labels or structure changed.
 
-One `Effect` per table outside [`catalogmodel`](../catalogmodel)'s skip bucket. An empty field means that job is unaffected. `Unaudited` is an explicit entry that records no revision (it may declare Search) (`users`, layout rows, grade tables).
+One `Effect` per table outside [`catalogmodel`](../catalogmodel)'s skip bucket. An empty field means that job is unaffected. `Unaudited` is an explicit entry that records no revision (`users`, layout rows, grade tables). An `Unaudited` entry may declare `Search` and nothing else: `file_derivatives` names the Source search documents a new thumbnail moves, and `writes.RunChanges` reprojects them in the write's transaction.
 
 Paths walk edges declared in `catalogmodel.FKs`: `up`, `across`, `inbound`, `from`, `field`, `self`, `chain`, `union`, `onField`, `onStatus`, `onDelete`, and `sql` for a walk those cannot say (it names the table its query selects ids of). Package init panics when a path names a missing edge. A column on the diff contributes its old and new ids. A column absent from the diff is read from the live row. A delete's old fields are used only when the row is already gone.
 

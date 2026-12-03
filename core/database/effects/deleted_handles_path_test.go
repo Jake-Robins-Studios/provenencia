@@ -10,7 +10,7 @@ func TestDeletedPathEndsAtTheEntrysOwnTable(t *testing.T) {
 		t.Fatal("a deleted path ending at another table validated")
 	}
 	if err := (Effect{Unaudited: true, Deleted: onDelete(self())}).validate("x"); err == nil {
-		t.Fatal("a Unaudited entry with Deleted validated")
+		t.Fatal("an Unaudited entry with Deleted validated")
 	}
 	if registry["canonical_entities"].Deleted.zero() {
 		t.Fatal("canonical_entities does not set Deleted")

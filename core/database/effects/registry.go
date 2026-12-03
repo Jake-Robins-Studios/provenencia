@@ -180,7 +180,7 @@ type Set struct {
 
 // Effect is what a change to one table touches. An empty field means that job
 // is unaffected. Unaudited is an explicit entry for a table outside the skip
-// bucket that has no effects.
+// bucket that is not recorded; it may declare Search and nothing else.
 type Effect struct {
 	Entity string
 	// EvidenceGraph is the Evidence graph whose loaded rows this change moves
@@ -589,7 +589,13 @@ var registry = map[string]Effect{
 	"name_alias_members":          {Unaudited: true},
 	"name_alias_roles":            {Unaudited: true},
 	"project_settings":            {Unaudited: true},
-	"file_derivatives":            {Entity: "file_derivative", Unaudited: true},
+	"file_derivatives": {
+		Entity:    "file_derivative",
+		Unaudited: true,
+		// A new thumbnail moves the search documents of the Sources holding
+		// its source File, which show its path.
+		Search: []SearchDoc{{Kind: DocSource, Path: chain(field("source_file_id"), inbound("artifacts", "file_id"), field("source_id"))}},
+	},
 }
 
 // entityTable maps an entity type to its catalog table, and tableEntity is the
@@ -682,15 +688,17 @@ func (e Effect) paths() []Path {
 
 func (e Effect) validate(table string) error {
 	if e.Unaudited {
+		// An Unaudited entry is not recorded, so it names no scope, handle,
+		// list or read; it may still say which search documents it moves.
 		for _, p := range e.paths() {
 			if !p.zero() {
-				return errf("%s: Unaudited entry still has effects", table)
+				return errf("%s: Unaudited entry has effects besides Search", table)
 			}
 		}
-		if len(e.Search) > 0 || len(e.Lists) > 0 || len(e.Reads) > 0 {
-			return errf("%s: Unaudited entry still has effects", table)
+		if len(e.Lists) > 0 || len(e.Reads) > 0 {
+			return errf("%s: Unaudited entry has effects besides Search", table)
 		}
-		return nil
+		return e.validateSearch(table)
 	}
 	for _, r := range e.Reads {
 		if !slices.Contains(Reads, r.Read) {
@@ -736,6 +744,11 @@ func (e Effect) validate(table string) error {
 			return errf("%s: %v", table, err)
 		}
 	}
+	return e.validateSearch(table)
+}
+
+// validateSearch checks the search documents an entry declares.
+func (e Effect) validateSearch(table string) error {
 	for _, doc := range e.Search {
 		if doc.Kind == "" || doc.Path.zero() {
 			return errf("%s: search doc is incomplete", table)

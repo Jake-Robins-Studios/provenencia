@@ -63,6 +63,6 @@ func TestReadsDeclare(t *testing.T) {
 		t.Fatal("a graph list read ending at evidence_graphs validated")
 	}
 	if err := (Effect{Unaudited: true, Reads: []ReadPath{{ReadCitations, self()}}}).validate("x"); err == nil {
-		t.Fatal("a Unaudited entry with Reads validated")
+		t.Fatal("an Unaudited entry with Reads validated")
 	}
 }
