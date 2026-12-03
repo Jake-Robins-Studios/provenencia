@@ -112,6 +112,15 @@ Review (quick lens): clean.
 | --- | --- | --- | --- | --- |
 | QCK-1 | UX | minor | Evidence Graph Open gives VoiceOver no "Opening…" value; the Source page thumbnail does | To user → quick fix (user, 2026-12-03): `.accessibilityValue` on `openFileButton`, `2ac4f4c5b`. No test: no unit test reaches a view modifier. Gate PASS |
 
+## User round 2 — quick fix
+Batch: USR-2 (user, 2026-12-03). Path chosen by the user: quick fix.
+
+| ID | Note | Decision |
+| --- | --- | --- |
+| USR-2 | After the one-off `chmod 0400` on the dogfood project, no file opens | Fixed in `86ff63cb5`. Cause: F-4's `removexattr` ran on the copy while it still had the object's 0400 (a clone keeps the mode; the fallback creates 0400), and macOS refuses it with `EACCES` on a file its owner cannot write, so every Open was `.notOpened`. Every Open test used a 0644 source, so none reached it. Fix: `fchmodat` 0600 before `removexattr`. `openObjectLaunchesAReadOnlyCopy` and `copyForOpeningDropsFinderInfo` now start from a 0400 object; both ran red (`.notOpened`) first |
+
+Gate PASS at `86ff63cb5`.
+
 ## Cost
 Plan: 3,916 words (check-plan-docs info line).
 
@@ -130,4 +139,5 @@ Plan: 3,916 words (check-plan-docs info line).
 | U1 | implementer | sonnet | 84k |
 | U1 | quick lens | opus | 30k |
 | U1 | orchestrator (quick fix QCK-1) | — | — |
+| U2 | orchestrator (quick fix USR-2) | — | — |
 | | **Total** | | **754k** |
