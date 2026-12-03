@@ -2878,13 +2878,13 @@
               "one": {
                 "stringUnit": {
                   "state": "translated",
-                  "value": "%lld person, event, or place was merged into this one"
+                  "value": "%lld person, event, place or organization was merged into this one"
                 }
               },
               "other": {
                 "stringUnit": {
                   "state": "translated",
-                  "value": "%lld people, events, or places were merged into this one"
+                  "value": "%lld people, events, places or organizations were merged into this one"
                 }
               }
             }
@@ -2902,13 +2902,13 @@
               "one": {
                 "stringUnit": {
                   "state": "translated",
-                  "value": "%lld person, event, or place has this type"
+                  "value": "%lld person, event, place or organization has this type"
                 }
               },
               "other": {
                 "stringUnit": {
                   "state": "translated",
-                  "value": "%lld people, events, or places have this type"
+                  "value": "%lld people, events, places or organizations have this type"
                 }
               }
             }
@@ -16239,7 +16239,7 @@
       }
     },
     "citationComposer.newSubjectOption": {
-      "comment": "Subject picker option; argument is person, event, or place",
+      "comment": "Subject picker option; argument is person, event, place or organization",
       "extractionState": "manual",
       "localizations": {
         "en": {
@@ -16973,7 +16973,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "This subject already belongs to a person, event, or place."
+            "value": "This subject already belongs to a person, event, place or organization."
           }
         }
       }
@@ -16997,7 +16997,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Invalid person, event, or place record."
+            "value": "Invalid person, event, place or organization record."
           }
         }
       }
@@ -17021,7 +17021,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Only people, events, and places can be promoted."
+            "value": "Only people, events, places and organizations can be promoted."
           }
         }
       }
