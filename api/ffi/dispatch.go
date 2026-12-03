@@ -64,6 +64,7 @@ const (
 	MethodMoveToSource                      = int32(engine.Method_METHOD_MOVE_TO_SOURCE)
 	MethodGetProvenanceRecords              = int32(engine.Method_METHOD_GET_PROVENANCE_RECORDS)
 	MethodGetUsedBy                         = int32(engine.Method_METHOD_GET_USED_BY)
+	MethodSetResearchLabel                  = int32(engine.Method_METHOD_SET_RESEARCH_LABEL)
 	MethodSearchCatalog                     = int32(engine.Method_METHOD_SEARCH_CATALOG)
 	MethodCreateSubject                     = int32(engine.Method_METHOD_CREATE_SUBJECT)
 	MethodUpdateSubject                     = int32(engine.Method_METHOD_UPDATE_SUBJECT)
@@ -324,6 +325,8 @@ func route(method int32, in []byte) ([]byte, error) {
 		return handlers.GetUnpromoteImpact(in)
 	case MethodSetPreferredLikeness:
 		return handlers.SetPreferredLikeness(in)
+	case MethodSetResearchLabel:
+		return handlers.SetResearchLabel(in)
 	case MethodCopySource:
 		return handlers.CopySource(in)
 	case MethodListEvidenceGraphs:
