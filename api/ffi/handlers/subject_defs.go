@@ -302,7 +302,6 @@ func propertyProto(p properties.Property) *engine.Property {
 		Label:       p.Label,
 		Description: p.Description,
 		ValueType:   p.ValueType,
-		UsedBy:      int32(p.UsedBy),
 		Cardinality: p.Cardinality,
 	}
 }

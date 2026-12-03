@@ -31,6 +31,14 @@ struct CatalogQueryKey: Hashable, Sendable {
         precondition(kind == .citationsByArtifact, "\(kind) has no graph id")
         return ids[0]
     }
+    /// The vocabulary kind of a `usedBy` key.
+    var usedByKind: CatalogUsedByKind {
+        precondition(kind == .usedBy, "\(kind) has no used-by kind")
+        guard let usedBy = CatalogUsedByKind(rawValue: ids[0]) else {
+            preconditionFailure("\(ids[0]) is not a used-by kind")
+        }
+        return usedBy
+    }
     /// The Artifact of a `citationsByArtifact` key.
     var citationArtifactId: String {
         precondition(kind == .citationsByArtifact, "\(kind) has no Artifact id")
@@ -50,6 +58,7 @@ struct CatalogQueryKey: Hashable, Sendable {
         case citationCounts
         case typeSuggestions
         case propertiesWorkspace
+        case usedBy
         case connectRules
         case propertyTerms
         case citationsByArtifact
@@ -126,6 +135,11 @@ struct CatalogQueryKey: Hashable, Sendable {
         .init(.typeSuggestions, project, [typeId])
     }
     static func propertiesWorkspace(project: ProjectKey) -> CatalogQueryKey { .init(.propertiesWorkspace, project) }
+    /// The used-by counts of every row of one vocabulary kind, read apart from
+    /// the rows so a write that moves a count reloads no vocabulary.
+    static func usedBy(project: ProjectKey, kind: CatalogUsedByKind) -> CatalogQueryKey {
+        .init(.usedBy, project, [kind.rawValue])
+    }
     static func connectRules(project: ProjectKey) -> CatalogQueryKey { .init(.connectRules, project) }
     static func propertyTerms(project: ProjectKey, propertyId: String) -> CatalogQueryKey {
         .init(.propertyTerms, project, [propertyId])

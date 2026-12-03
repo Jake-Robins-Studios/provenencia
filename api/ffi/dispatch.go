@@ -63,6 +63,7 @@ const (
 	MethodGetSourceMoveImpact               = int32(engine.Method_METHOD_GET_SOURCE_MOVE_IMPACT)
 	MethodMoveToSource                      = int32(engine.Method_METHOD_MOVE_TO_SOURCE)
 	MethodGetProvenanceRecords              = int32(engine.Method_METHOD_GET_PROVENANCE_RECORDS)
+	MethodGetUsedBy                         = int32(engine.Method_METHOD_GET_USED_BY)
 	MethodSearchCatalog                     = int32(engine.Method_METHOD_SEARCH_CATALOG)
 	MethodCreateSubject                     = int32(engine.Method_METHOD_CREATE_SUBJECT)
 	MethodUpdateSubject                     = int32(engine.Method_METHOD_UPDATE_SUBJECT)
@@ -309,6 +310,8 @@ func route(method int32, in []byte) ([]byte, error) {
 		return handlers.GetEvidenceGraphProgress(in)
 	case MethodGetDeleteImpact:
 		return handlers.GetDeleteImpact(in)
+	case MethodGetUsedBy:
+		return handlers.GetUsedBy(in)
 	case MethodDeleteSource:
 		return handlers.DeleteSource(in)
 	case MethodDeleteArtifact:

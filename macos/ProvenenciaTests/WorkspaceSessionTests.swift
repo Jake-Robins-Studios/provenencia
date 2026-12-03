@@ -1860,7 +1860,7 @@ struct WorkspaceSessionTests {
 
     /// Each read follows only what feeds it (D-27): with the graph on screen, a
     /// Subject create reloads the graph and nothing else, and an Observation
-    /// create also reloads the citation counts and the Properties `usedBy`.
+    /// create also reloads the citation counts, and neither reloads the Properties vocabulary.
     @Test func eachReadFollowsOnlyWhatFeedsIt() async throws {
         let store = FakeStore()
         seedStore(store)
@@ -1892,7 +1892,7 @@ struct WorkspaceSessionTests {
             reads: [CatalogWriteEffectsRead(read: .citations, ids: ["g-1"])],
             lists: [.propertyUsage]
         ))
-        #expect(properties.isFetching)
+        #expect(!properties.isFetching)
         #expect(await waitUntil { counts.value == ["a1": 2] })
     }
 
@@ -1964,34 +1964,60 @@ struct WorkspaceSessionTests {
         #expect(await waitUntil { handle.value?.count == 2 })
     }
 
-    /// `usedBy` on the Properties inspector counts Observations, and it
-    /// moves whenever a citation save creates or deletes one.
-    @Test func applySavedCitationInvalidatesPropertiesUsedBy() async {
+    /// The Properties page's used-by counts are their own key: a write that
+    /// reports `property_usage` marks it stale with no call while hidden
+    /// (this test), and reloads it once while shown
+    /// (`propertyUsageWhileShownReloadsTheUsedByKeyOnce`).
+    @Test func propertyUsageReloadsTheUsedByKey() async {
         let store = FakeStore()
         seedStore(store)
-        store.propertiesByProject[projectDir] = [
-            CatalogProperty(
-                id: "prop-name",
-                key: "name",
-                origin: "provenencia",
-                label: "Name",
-                description: "",
-                valueType: "name",
-                usedBy: 2
-            ),
-        ]
+        store.usedByByKind[.property] = ["prop-name": 2]
         let session = makeSession(store: store)
-        let fieldsKey = CatalogQueryKey.propertiesWorkspace(project: session.projectKey)
-        let fields: QueryHandle<PropertiesSnapshot> = session.query(fieldsKey)
-        await waitForQuery(fields)
-        #expect(fields.value?.properties.first?.usedBy == 2)
+        let usedByKey = CatalogQueryKey.usedBy(project: session.projectKey, kind: .property)
+        let counts: QueryHandle<[String: Int]> = session.query(usedByKey)
+        await waitForQuery(counts)
+        #expect(counts.value == ["prop-name": 2])
 
-        store.propertiesByProject[projectDir]?[0].usedBy = 1
+        // Hidden: marked stale, no call.
+        store.usedByByKind[.property] = ["prop-name": 1]
         session.apply(CatalogWriteEffects(evidenceGraphs: ["g-1"], lists: [.propertyUsage]))
+        await session.settleWrites()
+        #expect(counts.isStale)
+        #expect(store.getUsedByCalls == [.property])
 
-        let _: QueryHandle<PropertiesSnapshot> = session.query(fieldsKey)
-        await waitForQuery(fields)
-        #expect(fields.value?.properties.first?.usedBy == 1)
+        // Shown: reloads once.
+        session.apply(location: .sectionRoot(.properties))
+        let _: QueryHandle<[String: Int]> = session.query(usedByKey)
+        await session.settleWrites()
+        await waitForQuery(counts)
+        #expect(counts.value == ["prop-name": 1])
+        #expect(store.getUsedByCalls == [.property, .property])
+    }
+
+    @Test func propertyUsageWhileShownReloadsTheUsedByKeyOnce() async {
+        let store = FakeStore()
+        seedStore(store)
+        store.usedByByKind[.property] = ["prop-name": 2]
+        let session = makeSession(store: store)
+        session.apply(location: .sectionRoot(.properties))
+        let usedByKey = CatalogQueryKey.usedBy(project: session.projectKey, kind: .property)
+        let counts: QueryHandle<[String: Int]> = session.query(usedByKey)
+        let workspace: QueryHandle<PropertiesSnapshot> = session.query(
+            .propertiesWorkspace(project: session.projectKey)
+        )
+        await waitForQuery(counts)
+        await waitForQuery(workspace)
+        #expect(counts.value == ["prop-name": 2])
+        let workspaceCalls = store.getPropertiesWorkspaceCalls
+
+        store.usedByByKind[.property] = ["prop-name": 1]
+        session.apply(CatalogWriteEffects(evidenceGraphs: ["g-1"], lists: [.propertyUsage]))
+        await session.settleWrites()
+        await waitForQuery(counts)
+
+        #expect(counts.value == ["prop-name": 1])
+        #expect(store.getUsedByCalls == [.property, .property])
+        #expect(store.getPropertiesWorkspaceCalls == workspaceCalls)
     }
 
     @Test func readyValueIgnoresStaleCache() async {

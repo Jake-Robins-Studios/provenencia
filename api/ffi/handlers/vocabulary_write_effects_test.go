@@ -68,7 +68,10 @@ func TestVocabularyWritesReturnEffects(t *testing.T) {
 		termedID := propertyIDByKey(t, dir, "event_type")
 		wantTermRead := func(t *testing.T, e *engine.WriteEffects) {
 			t.Helper()
-			want(t, e, property)
+			// A term write also moves the Properties page's used-by counts.
+			if !slices.Equal(e.GetLists(), []string{property, "property_usage"}) || e.GetRevision() <= 0 {
+				t.Fatalf("lists %v revision %d, want [%s property_usage] and a revision", e.GetLists(), e.GetRevision(), property)
+			}
 			reads := e.GetReads()
 			if len(reads) != 1 || reads[0].GetRead() != "property_terms" || !slices.Equal(reads[0].GetIds(), []string{termedID}) {
 				t.Fatalf("reads %v, want property_terms [%s]", reads, termedID)

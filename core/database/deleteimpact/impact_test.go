@@ -1292,6 +1292,50 @@ func TestInboundTotal(t *testing.T) {
 	}
 }
 
+// TestUsedByAll checks that one read gives every row of a vocabulary kind its
+// delete-impact total, zeros included, and refuses a kind outside the
+// vocabulary bucket.
+func TestUsedByAll(t *testing.T) {
+	c, userID := testCatalog(t)
+	termed, err := propertiestest.Upsert(c, properties.Property{
+		Key: "termed", Origin: vocabkey.OriginUser, Label: "Termed", ValueType: propertymeta.ValueTypeTerm,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	createTerm(t, c, userID, termed, "One")
+	createTerm(t, c, userID, termed, "Two")
+	untouched, err := propertiestest.Upsert(c, properties.Property{
+		Key: "untouched", Origin: vocabkey.OriginUser, Label: "Untouched", ValueType: propertymeta.ValueTypeTerm,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	got, err := deleteimpact.UsedByAll(c, catalogmodel.KindProperty)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got[idString(termed)] != 2 {
+		t.Errorf("termed = %d, want 2", got[idString(termed)])
+	}
+	if n, ok := got[idString(untouched)]; !ok || n != 0 {
+		t.Errorf("untouched = %d (present %v), want 0", n, ok)
+	}
+	for id, n := range got {
+		raw, err := uuid.Parse(id)
+		if err != nil {
+			t.Fatal(err)
+		}
+		single, err := deleteimpact.UsedBy(c, catalogmodel.KindProperty, raw[:])
+		if err != nil || single != n {
+			t.Errorf("%s: UsedByAll %d, UsedBy %d, %v", id, n, single, err)
+		}
+	}
+	if _, err := deleteimpact.UsedByAll(c, catalogmodel.KindSource); !errors.Is(err, deleteimpact.ErrInvalid) {
+		t.Errorf("source kind err = %v, want ErrInvalid", err)
+	}
+}
+
 // TestInboundTotals checks the batched Used by totals against InboundTotal per
 // id: metadata fields held on a Source, an Artifact and a graph, Properties
 // held by Observations and terms, an unheld id, and more ids than one batch.

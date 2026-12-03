@@ -131,27 +131,37 @@ func TestSourceEvidenceIsNotActivity(t *testing.T) {
 	}
 }
 
-// TestPropertyUsageList pins when an Observation change moves the Properties
-// workspace's usedBy counts: a create, a delete, or a property_id edit.
+// TestPropertyUsageList pins when a change moves the Properties page's used-by
+// counts: an Observation create, delete or property_id edit, and any Property
+// term write.
 func TestPropertyUsageList(t *testing.T) {
 	text := map[string]rowchange.FieldDiff{"value_text": {Old: "a", New: "b"}}
 	prop := map[string]rowchange.FieldDiff{"property_id": {Old: []byte{1}, New: []byte{2}}}
+	label := map[string]rowchange.FieldDiff{"label": {Old: "a", New: "b"}}
 	tests := []struct {
-		name  string
-		table string
-		ch    rowchange.Change
-		want  bool
+		name      string
+		table     string
+		ch        rowchange.Change
+		want      bool
+		wantUsage bool
 	}{
-		{"create", "observations", rowchange.Change{Action: rowchange.ActionCreate, Fields: text}, true},
-		{"delete", "observations", rowchange.Change{Action: rowchange.ActionDelete, Fields: text}, true},
-		{"text edit", "observations", rowchange.Change{Action: rowchange.ActionUpdate, Fields: text}, false},
-		{"property edit", "observations", rowchange.Change{Action: rowchange.ActionUpdate, Fields: prop}, true},
-		{"subject create", "subjects", rowchange.Change{Action: rowchange.ActionCreate, Fields: text}, false},
+		{"create", "observations", rowchange.Change{Action: rowchange.ActionCreate, Fields: text}, true, true},
+		{"delete", "observations", rowchange.Change{Action: rowchange.ActionDelete, Fields: text}, true, true},
+		{"text edit", "observations", rowchange.Change{Action: rowchange.ActionUpdate, Fields: text}, false, false},
+		{"property edit", "observations", rowchange.Change{Action: rowchange.ActionUpdate, Fields: prop}, true, true},
+		{"subject create", "subjects", rowchange.Change{Action: rowchange.ActionCreate, Fields: text}, false, false},
+		{"term create", "property_terms", rowchange.Change{Action: rowchange.ActionCreate, Fields: label}, true, true},
+		{"term delete", "property_terms", rowchange.Change{Action: rowchange.ActionDelete, Fields: label}, true, true},
+		{"term label edit", "property_terms", rowchange.Change{Action: rowchange.ActionUpdate, Fields: label}, true, true},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			if got := registry[tt.table].movesLists(tt.ch); got != tt.want {
+			eff := registry[tt.table]
+			if got := eff.movesLists(tt.ch); got != tt.want {
 				t.Errorf("movesLists = %v, want %v", got, tt.want)
+			}
+			if tt.want && slices.Contains(eff.listsFor(tt.ch), ListPropertyUsage) != tt.wantUsage {
+				t.Errorf("listsFor holds property_usage = %v, want %v", !tt.wantUsage, tt.wantUsage)
 			}
 		})
 	}

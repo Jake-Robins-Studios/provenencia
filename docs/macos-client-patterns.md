@@ -142,7 +142,7 @@ Reach for a bust only where a payload is genuinely *derived* rather than duplica
   lists for types the edit never named.
 - Derived counts move when another table is written: `usedBy` / `suggestedFieldCount`
   gate the Delete buttons, so writing a metadata value stales the field list and
-  adding a source stales the type list.
+  adding a source stales the type list. A count read by one page and moved by writes elsewhere gets its own key instead: `.usedBy(project:kind:)`, which follows its `CatalogUsedByKind.usageList` (the Properties page's used-by counts). The Source type and metadata field lists still carry theirs in the row.
 
 A `setQueryValue` patch is an optimization layered on top of invalidation, never a
 substitute for it: it silently no-ops when the key was never cached, and it only

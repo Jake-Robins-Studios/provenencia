@@ -1,6 +1,6 @@
 # S18-11 — Property usage counts are their own key
 
-**Status:** Planned
+**Status:** Landed in #1111 (2026-12-02)
 **Spike / slice:** Spike 18 · Batch 3 — Evidence graph snapshot
 **Map row:** [`../deployment-plan.md`](../deployment-plan.md#pr-map)
 **Brief:** — (no chrome change: the inspector's "Used on" row shows the same count; only which read carries it changes)
@@ -13,6 +13,7 @@
 **Rules that bind:** `.cursor/rules/go-tests.mdc`, `.cursor/rules/swift-tests.mdc`, `.cursor/rules/macos-client.mdc` (wire vocabulary is a typed enum with a `swift_vocabulary_test.go` row), `.cursor/rules/catalog-deletes.mdc`
 **Context:** [audit M5](../app-audit.md#m5--composer-saves-reload-the-properties-workspace); cache contract in [`macos-client-patterns.md`](../../../macos-client-patterns.md); working rule (Batch 3) "A derived value's inputs are the keys whose change it shows"; spike-wide "The Citation composer gets no new work"
 **Planned:** 2026-12-02 against `main` @ `bb8f36b`
+**Landed:** Built on `491ee7e0a` (main had moved with S17-04; every §4 row still true). The version went 0.63.14 → 0.65.0, since S17-04 took 0.64.0. `CatalogProperty.usedBy` and `mapProperty`'s read went in STEP-3, not STEP-5, because the regenerated proto has no `used_by`. T-3 saves a Toponym Observation on a Place and asserts the other Properties are listed with one at 0 (seeded terms count). A term write now reports two lists, so `TestResolveLists` and `TestVocabularyWritesReturnEffects` changed, and `effects/README.md` names the term write. `PropertiesModelTests.warm` also waits on the used-by handle. `applySavedCitationInvalidatesPropertiesUsedBy` became `propertyUsageReloadsTheUsedByKey` in `WorkspaceSessionTests`.
 **Review:** [`S18-11-property-usage-key.review.md`](S18-11-property-usage-key.review.md) — Fits with changes / Ready with changes, 2 rounds
 
 ### Implementer — read this first

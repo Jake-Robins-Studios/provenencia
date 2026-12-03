@@ -1169,7 +1169,7 @@ struct CatalogQueryRegistryTests {
             project: project
         ) == [.allCached(.sourceWorkspace), .allCached(.citationsByArtifact)])
         // A mutation names no graph key: the graph is reached through each kind's
-        // `refreshes` (pinned by `propertyUsageAndGraphEffectsReloadEachOnce`).
+        // `refreshes` (pinned by `observationWriteLeavesPropertiesWorkspaceSettled`).
         let updated = registry.invalidations(by: .updatedMetadataField(relabelled), project: project)
         #expect(!updated.contains(.key(.evidenceGraph(project: project, graphId: "g-1"))))
         // Keyed reads invalidate nothing: each kind's `refresh` follows them.
@@ -1742,12 +1742,13 @@ struct CatalogQueryRegistryTests {
         #expect(!CatalogQueryFollows.touchedHandles.isCatalogWide)
     }
 
-    /// The Properties workspace follows the lists and structure on its own
-    /// descriptor, and revalidates when a write reports one.
+    /// The Properties workspace follows the vocabulary list and structure on its
+    /// own descriptor, and revalidates when a write reports one; the used-by
+    /// counts are on `.usedBy`, so a usage list moves none of it.
     @Test func propertiesWorkspaceFollowsListsAndStructure() {
         #expect(
             CatalogQueryKey.Kind.propertiesWorkspace.descriptor.refreshes.map(\.follows)
-                == [.list(.propertyVocabulary), .list(.propertyUsage), .structure]
+                == [.list(.propertyVocabulary), .structure]
         )
         let session = makeSession()
         let key = CatalogQueryKey.propertiesWorkspace(project: session.projectKey)
@@ -1763,7 +1764,7 @@ struct CatalogQueryRegistryTests {
             ],
             lists: [.propertyUsage],
             summaryHandles: ["e2"]
-        )) == [key])
+        )).isEmpty)
     }
 
     private struct ListsAndStructureCase: CustomTestStringConvertible, Sendable {
@@ -1776,8 +1777,6 @@ struct CatalogQueryRegistryTests {
 
     nonisolated private static let listsAndStructureCases: [ListsAndStructureCase] = [
         ListsAndStructureCase(name: "property vocabulary", lists: [.propertyVocabulary], structure: false),
-        ListsAndStructureCase(name: "property usage", lists: [.propertyUsage], structure: false),
-        ListsAndStructureCase(name: "property vocabulary and usage", lists: [.propertyVocabulary, .propertyUsage], structure: false),
         ListsAndStructureCase(name: "structure alone", lists: [], structure: true),
         ListsAndStructureCase(name: "property vocabulary and structure", lists: [.propertyVocabulary], structure: true),
     ]
@@ -1813,9 +1812,9 @@ struct CatalogQueryRegistryTests {
         #expect(store.getPropertiesWorkspaceCalls == baseline)
     }
 
-    /// A Subject delete's effects reload the Properties `usedBy` and the graph
-    /// once each, with no mutation.
-    @Test func propertyUsageAndGraphEffectsReloadEachOnce() async {
+    /// An Observation write reloads the graph once and leaves the Properties
+    /// vocabulary settled: the used-by counts are their own key.
+    @Test func observationWriteLeavesPropertiesWorkspaceSettled() async {
         let store = FakeStore()
         seedStore(store)
         let session = makeSession(store: store)
@@ -1831,9 +1830,20 @@ struct CatalogQueryRegistryTests {
         let baseline = store.getPropertiesWorkspaceCalls
 
         session.apply(CatalogWriteEffects(evidenceGraphs: ["g1"], lists: [.propertyUsage]))
-        #expect(properties.isFetching && graph.isFetching)
+        #expect(graph.isFetching)
+        #expect(!properties.isFetching && !properties.isStale)
         await session.settleWrites()
-        #expect(store.getPropertiesWorkspaceCalls == baseline + 1)
+        #expect(store.getPropertiesWorkspaceCalls == baseline)
+    }
+
+    /// A used-by key follows only its own kind's usage list.
+    @Test func usedByRefreshMatchesItsKind() async {
+        let session = makeSession()
+        let key = CatalogQueryKey.usedBy(project: session.projectKey, kind: .property)
+        session.setQueryValue(key, value: [String: Int]())
+        #expect(session.revalidatedKeys(for: CatalogWriteEffects(lists: [.propertyUsage])) == [key])
+        #expect(session.revalidatedKeys(for: CatalogWriteEffects(lists: [.sourceTypeUsage])).isEmpty)
+        #expect(session.revalidatedKeys(for: CatalogWriteEffects(lists: [.propertyVocabulary])).isEmpty)
     }
 
     /// The sidebar recount is not a cache key: no descriptor follows `counts`,

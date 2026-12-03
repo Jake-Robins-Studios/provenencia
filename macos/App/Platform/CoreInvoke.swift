@@ -155,6 +155,7 @@ enum CoreMethod {
     static let listEvidenceGraphProgress = Int32(Provenencia_Engine_V1_Method.listEvidenceGraphProgress.rawValue)
     static let getEvidenceGraphProgress = Int32(Provenencia_Engine_V1_Method.getEvidenceGraphProgress.rawValue)
     static let getDeleteImpact = Int32(Provenencia_Engine_V1_Method.getDeleteImpact.rawValue)
+    static let getUsedBy = Int32(Provenencia_Engine_V1_Method.getUsedBy.rawValue)
     static let deleteSource = Int32(Provenencia_Engine_V1_Method.deleteSource.rawValue)
     static let deleteArtifact = Int32(Provenencia_Engine_V1_Method.deleteArtifact.rawValue)
     static let deleteCitation = Int32(Provenencia_Engine_V1_Method.deleteCitation.rawValue)

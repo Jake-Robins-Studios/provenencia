@@ -2,6 +2,7 @@ package deleteimpact
 
 import (
 	"database/sql"
+	"fmt"
 	"strings"
 
 	"github.com/Jake-Robins-Studios/provenencia/core/database"
@@ -213,6 +214,61 @@ func UsedBy(c *database.Catalog, kind catalogmodel.Kind, id []byte) (int, error)
 	}
 	defer func() { _ = tx.Rollback() }()
 	return InboundTotal(tx, kind, id)
+}
+
+// UsedByKind reports whether UsedByAll reads kind: a delete-impact kind of the
+// vocabulary bucket. It is the one owner of that rule.
+func UsedByKind(k catalogmodel.Kind) bool {
+	spec, ok := tableByKind(k)
+	return ok && spec.Bucket == catalogmodel.BucketVocab
+}
+
+// UsedByAll is UsedBy for every row of one vocabulary kind, read in one
+// transaction: the map holds every id (database.UUIDString) with its delete-impact
+// total, 0 when nothing holds it. A kind outside the vocabulary bucket is
+// ErrInvalid, so a Source or Observation list is never read this way.
+func UsedByAll(c *database.Catalog, kind catalogmodel.Kind) (map[string]int, error) {
+	if !UsedByKind(kind) {
+		return nil, ErrInvalid
+	}
+	spec, _ := tableByKind(kind)
+	db, err := c.DB()
+	if err != nil {
+		return nil, err
+	}
+	tx, err := db.Begin()
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = tx.Rollback() }()
+	rows, err := tx.Query(fmt.Sprintf(`SELECT %s FROM %s`, spec.PK, spec.Name))
+	if err != nil {
+		return nil, err
+	}
+	var ids [][]byte
+	for rows.Next() {
+		var id []byte
+		if err := rows.Scan(&id); err != nil {
+			rows.Close()
+			return nil, err
+		}
+		ids = append(ids, id)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	totals, err := InboundTotals(tx, kind, ids)
+	if err != nil {
+		return nil, err
+	}
+	out := make(map[string]int, len(ids))
+	for _, id := range ids {
+		out[database.UUIDString(id)] = totals[string(id)]
+	}
+	return out, nil
 }
 
 // FillUsedBy sets each row's "used by" from one InboundTotals read: key gives a

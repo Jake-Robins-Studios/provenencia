@@ -59,10 +59,6 @@ type Property struct {
 	ValueType   string
 	// Cardinality is single or multiple. Empty on input means single.
 	Cardinality string
-	// UsedBy is how many Observations and terms hold this Property: the
-	// delete-impact total, so a Property is deletable only at 0. Type bindings
-	// do not count. Only List and Update populate it; other readers leave it 0.
-	UsedBy int
 }
 
 // rowFields is the audit view of a Property: the one column list that create,
@@ -234,11 +230,6 @@ func Update(tx *database.Tx, userID, id []byte, label, valueType, description, c
 	next := existing
 	next.Label, next.Description, next.Cardinality = label, description, cardinality
 	change := rowchange.Updated("property", existing.ID, rowFields(existing), rowFields(next), "id", "key", "origin")
-	used, err := deleteimpact.InboundTotal(tx.Tx, catalogmodel.KindProperty, id)
-	if err != nil {
-		return Property{}, nil, err
-	}
-	next.UsedBy = used
 	if change == nil {
 		return next, nil, nil
 	}
@@ -287,19 +278,13 @@ func LookupTx(q database.Querier, key, origin string) (Property, error) {
 	return scanProperty(q.QueryRow(sqlLookup, key, origin))
 }
 
-// List returns all properties rows, each with its UsedBy total, read in one
-// transaction.
+// List returns all properties rows.
 func List(c *database.Catalog) ([]Property, error) {
 	db, err := c.DB()
 	if err != nil {
 		return nil, err
 	}
-	tx, err := db.Begin()
-	if err != nil {
-		return nil, err
-	}
-	defer func() { _ = tx.Rollback() }()
-	rows, err := tx.Query(sqlList)
+	rows, err := db.Query(sqlList)
 	if err != nil {
 		return nil, err
 	}
@@ -316,11 +301,6 @@ func List(c *database.Catalog) ([]Property, error) {
 		return nil, err
 	}
 	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	err = deleteimpact.FillUsedBy(tx, catalogmodel.KindProperty, out,
-		func(p Property) []byte { return p.ID }, func(p *Property, n int) { p.UsedBy = n })
-	if err != nil {
 		return nil, err
 	}
 	return out, nil

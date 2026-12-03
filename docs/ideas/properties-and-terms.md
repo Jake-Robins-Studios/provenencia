@@ -60,3 +60,9 @@ The composer dialog stays as the quick path while transcribing. Terms made there
 ## A failed bind after a Property create
 
 When the bind after a Property create fails, the dialog stays open and Retry calls `createProperty` again, which fails on the duplicate key (`PropertiesModel.swift`). Retry binds the Property already made.
+
+## A failed "Used on" read is silent
+
+Since S18-11 the inspector's "Used on" count comes from its own read (`.usedBy(kind: .property)`). If that read fails while the Property list loads, `PropertiesModel.usedBy(propertyID:)` returns nil and the row shows the label with no value and no notice; VoiceOver reads "Used on" alone. The page's `loadError` callout covers only the workspace read. S18-11 left loading and error states out on purpose (plan D-6).
+
+**Shape:** when the used-by key has a failure and no value, show the page's retry notice (`QueryHandle+RetryCallout.swift`) or a short muted "Couldn't count" with Try again, and read the row as one accessibility element (S18-11 ship log, UX-1 and UX-2).

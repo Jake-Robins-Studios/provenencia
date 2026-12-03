@@ -38,6 +38,7 @@ struct PlaceRegistryTests {
         #expect(properties?.presentation == .properties)
         #expect(properties?.queryKeys == [
             .propertiesWorkspace(project: project),
+            .usedBy(project: project, kind: .property),
         ])
     }
 
@@ -208,7 +209,7 @@ struct PlaceRegistryTests {
             (
                 .sectionRoot(.properties),
                 .properties,
-                [.propertiesWorkspace(project: project)]
+                [.propertiesWorkspace(project: project), .usedBy(project: project, kind: .property)]
             ),
         ]
 

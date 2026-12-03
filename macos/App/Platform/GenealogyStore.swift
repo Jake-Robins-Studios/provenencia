@@ -1211,8 +1211,6 @@ struct CatalogProperty: Sendable, Equatable, Identifiable {
     var valueType: String
     /// single | multiple. Empty input is treated as single.
     var cardinality: String = PropertyCardinality.single.rawValue
-    /// Observation count (`observations.property_id`). Display only; not a delete gate.
-    var usedBy: Int = 0
 }
 
 struct CatalogPropertyTerm: Sendable, Equatable, Identifiable {
@@ -2450,6 +2448,9 @@ protocol GenealogyStore: Sendable {
     func getEvidenceGraphProgress(projectDir: String, graphID: String) async throws -> EvidenceGraphProgress
 
     func getDeleteImpact(projectDir: String, kind: String, id: String) async throws -> CatalogDeleteImpact
+
+    /// The used-by count (the delete-impact total) of every row of one vocabulary kind, by row id.
+    func getUsedBy(projectDir: String, kind: CatalogUsedByKind) async throws -> [String: Int]
 }
 
 /// Per-graph Evidence-graph counts for the Sources list (S8-08).

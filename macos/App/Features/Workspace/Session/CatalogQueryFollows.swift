@@ -16,7 +16,7 @@ enum CatalogQueryFollows: Sendable, Hashable {
     case evidenceGraphs
     /// One catalog-wide list of `CatalogWriteEffects.lists`. A catalog-wide slot
     /// names no row, so it reports one token when the write moved it and is
-    /// used only with `applyHiddenPolicyOnAny(follows:)`.
+    /// used only with `applyHiddenPolicyOnAny(follows:where:)`.
     case list(CatalogList)
     /// `CatalogWriteEffects.structure`. Catalog-wide, as `list(_:)`.
     case structure
@@ -58,6 +58,6 @@ enum CatalogQueryFollows: Sendable, Hashable {
 
     /// Row-id slots name ids; a catalog-wide slot names none.
     func requireRowIDs() {
-        precondition(!isCatalogWide, "a catalog-wide slot names no ids; use applyHiddenPolicyOnAny(follows:)")
+        precondition(!isCatalogWide, "a catalog-wide slot names no ids; use applyHiddenPolicyOnAny(follows:where:)")
     }
 }

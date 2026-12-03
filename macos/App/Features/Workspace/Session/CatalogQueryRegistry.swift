@@ -366,20 +366,32 @@ extension CatalogQueryKey.Kind {
                 }
             )
         case .propertiesWorkspace:
-            // `usedBy` counts Observations and terms per Property: a write that creates,
-            // deletes or re-points an Observation reports `property_usage`, which
-            // this key follows, as it follows a vocabulary label change and graph
-            // structure.
+            // The vocabulary and its bindings: it follows a label change and graph
+            // structure. The Properties page's used-by counts are on
+            // `.usedBy(kind: .property)`, so an Observation write reloads none of this.
             return .make(
                 kind: self,
                 whenHidden: .markStale,
                 refreshes: [
                     .followsPropertyLabels,
-                    .applyHiddenPolicyOnAny(follows: .list(.propertyUsage)),
                     .applyHiddenPolicyOnAny(follows: .structure),
                 ],
                 load: { key, store in
                     return try await store.getPropertiesWorkspace(projectDir: key.project.projectDir)
+                }
+            )
+        case .usedBy:
+            // One key per vocabulary kind (its raw value is the key's id), read only
+            // while the page that shows the counts is: a hidden key goes stale. Each
+            // kind follows its own usage list, so another kind's write leaves it settled.
+            return .make(
+                kind: self,
+                whenHidden: .markStale,
+                refreshes: CatalogUsedByKind.allCases.map { kind in
+                    .applyHiddenPolicyOnAny(follows: .list(kind.usageList), where: { $0.kind == .usedBy && $0.usedByKind == kind })
+                },
+                load: { key, store in
+                    return try await store.getUsedBy(projectDir: key.project.projectDir, kind: key.usedByKind)
                 }
             )
         case .connectRules:

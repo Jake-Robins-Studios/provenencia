@@ -125,8 +125,9 @@ const (
 	// ListPropertyVocabulary: a subject type, Property or Property term label,
 	// or a subject type's Property binding, changed.
 	ListPropertyVocabulary List = "property_vocabulary"
-	// ListPropertyUsage: an Observation was created, deleted, or moved to
-	// another Property, so the Properties workspace's usedBy counts changed.
+	// ListPropertyUsage: an Observation was created, deleted or moved to
+	// another Property, or a Property term was written, so the Properties
+	// page's used-by counts may have changed.
 	ListPropertyUsage List = "property_usage"
 	// ListMetadataFieldUsage: a metadata value was created or deleted on a
 	// Source, Artifact, Evidence graph or Citation, or a Source type whose citation
@@ -533,7 +534,7 @@ var registry = map[string]Effect{
 	},
 	"property_terms": {
 		Entity: "property_term",
-		Lists:  []List{ListPropertyVocabulary},
+		Lists:  []List{ListPropertyVocabulary, ListPropertyUsage},
 		Reads:  []ReadPath{{ReadPropertyTerms, field("property_id")}},
 		// A neutral term reconciles differently, so the handles that observe
 		// it are recomputed.

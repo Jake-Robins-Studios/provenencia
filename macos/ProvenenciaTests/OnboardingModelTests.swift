@@ -846,4 +846,7 @@ private struct ThrowingStore: GenealogyStore {
     func getDeleteImpact(projectDir _: String, kind _: String, id _: String) async throws -> CatalogDeleteImpact {
         throw StoreBoom.boom
     }
+    func getUsedBy(projectDir _: String, kind _: CatalogUsedByKind) async throws -> [String: Int] {
+        throw StoreBoom.boom
+    }
 }
