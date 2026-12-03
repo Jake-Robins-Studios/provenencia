@@ -92,6 +92,16 @@ struct ProvenenciaApp: App {
                 }
                 .disabled(!appDelegate.coordinators.leaveCommands.signOut.isAvailable)
             }
+            CommandGroup(after: .saveItem) {
+                // Disabled from an `@Observable` read, as Sign Out is: it is only on while a
+                // project is open, and no shortcut, so a stray key never leaves the project.
+                Button {
+                    appDelegate.coordinators.leaveCommands.closeProject.run()
+                } label: {
+                    Text(L10n.Workspace.closeProject)
+                }
+                .disabled(!appDelegate.coordinators.leaveCommands.closeProject.isAvailable)
+            }
             CommandGroup(after: .sidebar) {
                 // Never `.disabled` these: Scene `.commands` often keeps the
                 // first enabled state, so ⌘] stayed inert after Back created
