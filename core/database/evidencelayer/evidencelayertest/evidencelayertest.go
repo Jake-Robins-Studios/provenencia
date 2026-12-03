@@ -203,86 +203,91 @@ func (r *Records) Place(src sources.Source, art artifacts.Artifact, name string)
 	return s
 }
 
+// bridge cites the bridge Subject of the type key from from to to on art, with
+// the Observations, and returns it.
+func (r *Records) bridge(art artifacts.Artifact, key string, from, to subjects.Subject, obs ...observations.Input) subjects.Subject {
+	r.T.Helper()
+	res := run(r, "create_cited_bridge", func(tx *database.Tx) (connect.Result, []rowchange.Change, error) {
+		return connect.CreateCitedBridge(tx, UserID, connect.CreateInput{
+			FromSubjectID: from.ID, ToSubjectID: to.ID, BridgeTypeKey: key,
+			Citation:     citations.CreateInput{ArtifactID: art.ID, LocatorJSON: Locator},
+			Observations: obs,
+		})
+	})
+	return res.Subject
+}
+
 // Participation cites person as taking part in event, in role, and returns the
 // bridge Subject.
 func (r *Records) Participation(src sources.Source, art artifacts.Artifact, person, event subjects.Subject, role string) subjects.Subject {
 	r.T.Helper()
-	personProp := r.Prop("person").ID
-	eventProp := r.Prop("event").ID
-	roleProp := r.Prop("role").ID
-	roleTerm := r.Term("role", role).ID
-	res := run(r, "create_cited_bridge", func(tx *database.Tx) (connect.Result, []rowchange.Change, error) {
-		return connect.CreateCitedBridge(tx, UserID, connect.CreateInput{
-			FromSubjectID: person.ID, ToSubjectID: event.ID, BridgeTypeKey: "participation",
-			Citation: citations.CreateInput{ArtifactID: art.ID, LocatorJSON: Locator},
-			Observations: []observations.Input{
-				{PropertyID: personProp, ValueSubjectID: person.ID},
-				{PropertyID: eventProp, ValueSubjectID: event.ID},
-				{PropertyID: roleProp, ValueTermID: roleTerm},
-			},
-		})
-	})
-	return res.Subject
+	return r.bridge(art, "participation", person, event,
+		observations.Input{PropertyID: r.Prop("person").ID, ValueSubjectID: person.ID},
+		observations.Input{PropertyID: r.Prop("event").ID, ValueSubjectID: event.ID},
+		observations.Input{PropertyID: r.Prop("role").ID, ValueTermID: r.Term("role", role).ID})
 }
 
 // Locate cites event as taking place at place, and returns the bridge Subject.
 func (r *Records) Locate(src sources.Source, art artifacts.Artifact, event, place subjects.Subject) subjects.Subject {
 	r.T.Helper()
-	eventProp := r.Prop("event").ID
-	placeProp := r.Prop("place").ID
-	res := run(r, "create_cited_bridge", func(tx *database.Tx) (connect.Result, []rowchange.Change, error) {
-		return connect.CreateCitedBridge(tx, UserID, connect.CreateInput{
-			FromSubjectID: event.ID, ToSubjectID: place.ID, BridgeTypeKey: "location",
-			Citation: citations.CreateInput{ArtifactID: art.ID, LocatorJSON: Locator},
-			Observations: []observations.Input{
-				{PropertyID: eventProp, ValueSubjectID: event.ID},
-				{PropertyID: placeProp, ValueSubjectID: place.ID},
-			},
-		})
-	})
-	return res.Subject
+	return r.bridge(art, "location", event, place,
+		observations.Input{PropertyID: r.Prop("event").ID, ValueSubjectID: event.ID},
+		observations.Input{PropertyID: r.Prop("place").ID, ValueSubjectID: place.ID})
 }
 
 // PlaceRel cites from as a kind of place relationship to to.
 func (r *Records) PlaceRel(src sources.Source, art artifacts.Artifact, from, to subjects.Subject, kind string) subjects.Subject {
 	r.T.Helper()
-	fromProp := r.Prop("from").ID
-	toProp := r.Prop("to").ID
-	typeProp := r.Prop("place_relationship_type").ID
-	kindTerm := r.Term("place_relationship_type", kind).ID
-	res := run(r, "create_cited_bridge", func(tx *database.Tx) (connect.Result, []rowchange.Change, error) {
-		return connect.CreateCitedBridge(tx, UserID, connect.CreateInput{
-			FromSubjectID: from.ID, ToSubjectID: to.ID, BridgeTypeKey: "place_relationship",
-			Citation: citations.CreateInput{ArtifactID: art.ID, LocatorJSON: Locator},
-			Observations: []observations.Input{
-				{PropertyID: fromProp, ValueSubjectID: from.ID},
-				{PropertyID: toProp, ValueSubjectID: to.ID},
-				{PropertyID: typeProp, ValueTermID: kindTerm},
-			},
-		})
-	})
-	return res.Subject
+	return r.bridge(art, "place_relationship", from, to,
+		observations.Input{PropertyID: r.Prop("from").ID, ValueSubjectID: from.ID},
+		observations.Input{PropertyID: r.Prop("to").ID, ValueSubjectID: to.ID},
+		observations.Input{PropertyID: r.Prop("place_relationship_type").ID, ValueTermID: r.Term("place_relationship_type", kind).ID})
 }
 
 // Relationship cites "person is typ of related" on src.
 func (r *Records) Relationship(src sources.Source, art artifacts.Artifact, person, related subjects.Subject, typ string) subjects.Subject {
 	r.T.Helper()
-	personProp := r.Prop("person").ID
-	relatedProp := r.Prop("related_to").ID
-	typeProp := r.Prop("relationship_type").ID
-	typTerm := r.Term("relationship_type", typ).ID
-	res := run(r, "create_cited_bridge", func(tx *database.Tx) (connect.Result, []rowchange.Change, error) {
-		return connect.CreateCitedBridge(tx, UserID, connect.CreateInput{
-			FromSubjectID: person.ID, ToSubjectID: related.ID, BridgeTypeKey: "relationship",
-			Citation: citations.CreateInput{ArtifactID: art.ID, LocatorJSON: Locator},
-			Observations: []observations.Input{
-				{PropertyID: personProp, ValueSubjectID: person.ID},
-				{PropertyID: relatedProp, ValueSubjectID: related.ID},
-				{PropertyID: typeProp, ValueTermID: typTerm},
-			},
-		})
-	})
-	return res.Subject
+	return r.bridge(art, "relationship", person, related,
+		observations.Input{PropertyID: r.Prop("person").ID, ValueSubjectID: person.ID},
+		observations.Input{PropertyID: r.Prop("related_to").ID, ValueSubjectID: related.ID},
+		observations.Input{PropertyID: r.Prop("relationship_type").ID, ValueTermID: r.Term("relationship_type", typ).ID})
+}
+
+// Organization is an organization with the label, cited as named name and of
+// type typ; an empty label, name or typ sets or cites nothing.
+func (r *Records) Organization(src sources.Source, art artifacts.Artifact, label, name, typ string) subjects.Subject {
+	r.T.Helper()
+	s := r.Labelled(src, "organization", label)
+	var in []observations.Input
+	if name != "" {
+		in = append(in, observations.Input{PropertyID: r.Prop("organization_name").ID, Scalar: propertymeta.TextScalar(name)})
+	}
+	if typ != "" {
+		in = append(in, observations.Input{PropertyID: r.Prop("organization_type").ID, ValueTermID: r.Term("organization_type", typ).ID})
+	}
+	if len(in) > 0 {
+		r.Cite(art, s, in...)
+	}
+	return s
+}
+
+// Membership cites person as belonging to org in role, and returns the bridge
+// Subject.
+func (r *Records) Membership(src sources.Source, art artifacts.Artifact, person, org subjects.Subject, role string) subjects.Subject {
+	r.T.Helper()
+	return r.bridge(art, "organization_membership", person, org,
+		observations.Input{PropertyID: r.Prop("person").ID, ValueSubjectID: person.ID},
+		observations.Input{PropertyID: r.Prop("organization").ID, ValueSubjectID: org.ID},
+		observations.Input{PropertyID: r.Prop("membership_role").ID, ValueTermID: r.Term("membership_role", role).ID})
+}
+
+// OrganizationParticipation cites org as taking part in event, and returns the
+// bridge Subject.
+func (r *Records) OrganizationParticipation(src sources.Source, art artifacts.Artifact, org, event subjects.Subject) subjects.Subject {
+	r.T.Helper()
+	return r.bridge(art, "organization_participation", org, event,
+		observations.Input{PropertyID: r.Prop("organization").ID, ValueSubjectID: org.ID},
+		observations.Input{PropertyID: r.Prop("event").ID, ValueSubjectID: event.ID})
 }
 
 // SexOnly is a person whose record gives no name, only a sex at birth.
