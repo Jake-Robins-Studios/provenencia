@@ -1,6 +1,6 @@
 # Review — S17-08 Organization page and brief S17-D4
 
-**Verdict:** Fits with changes — Ready with changes, answered (round 1); round 2 below
+**Verdict:** Fits with changes — Ready with changes: every finding answered, no blocker open
 **Rounds:** 2. **Reviewers:** maintainability (opus), executability (sonnet)
 
 ## To user
@@ -71,7 +71,16 @@ Logged. The glyph went with M-1.
 
 ## Round 2
 
-Pending.
+One fresh reviewer (sonnet) checked every round-1 answer against `main` @ `84c3947`: all hold. It built D-13's `readerOf` and `checkFinished` on a scratch copy of the package (`go vet` clean, the package's tests pass) and found every caller of the D-2 renames and of `choose`. No blocker.
+
+### R2-1 · minor · STEP-1's file list misses a caller of a renamed function
+**Answer:** Fixed — STEP-1 adds `placechains.go`.
+
+### R2-2 · minor · Small choices D-6 and D-12 leave open
+**Answer:** Fixed — D-6 gives `.none` the pictures section words; D-12 gives the dialog's fallback and the one arm naming the Conclude cases; T-9 names the `inputsWorld` field.
+
+### R2-3 · minor · STEP-5's file list misses a test file
+**Answer:** Fixed — STEP-5 adds `WorkspaceSidebarSectionsTests.swift`.
 
 ## Cost
 Plan: 4,943 words at round 1, 5,330 after round 1's answers (check-plan-docs info line). The user's descriptor rule and the shared reader added D-12 and D-13.
@@ -80,3 +89,4 @@ Plan: 4,943 words at round 1, 5,330 after round 1's answers (check-plan-docs inf
 | --- | --- | --- | --- |
 | 1 | maintainability | opus | 218k |
 | 1 | executability | sonnet | 187k |
+| 2 | maintainability + executability | sonnet | 172k |

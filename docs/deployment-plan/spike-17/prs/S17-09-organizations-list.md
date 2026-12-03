@@ -216,7 +216,7 @@ Deleted: `workspace.persons.countRefreshing`, `workspace.events.countRefreshing`
 ## 7. Steps
 
 **STEP-1 — One list read per kind, and the merge test over every kind**
-Files: `core/database/conclusionsummaries/compose.go`, `organizations.go`, `conclusionsummaries_test.go`, `export_test.go` (`List…QueryCount`), `inputs_test.go` (`TestListsRecordNoInputs`), `placechains_test.go`, `placeentries_test.go`, `conclusionsummariestest/inputs.go`; `core/database/deleteimpact/conclusion_release_test.go`; `core/database/promotealign/listmerge_test.go`, `bench_test.go`.
+Files: `core/database/conclusionsummaries/compose.go`, `organizations.go`, `conclusionsummaries_test.go`, `export_test.go` (`List…QueryCount`), `inputs_test.go` (`TestListsRecordNoInputs`), `placechains_test.go`, `placeentries_test.go`, `core/database/conclusionsummaries/conclusionsummariestest/inputs.go`; `core/database/deleteimpact/conclusion_release_test.go`; `core/database/promotealign/listmerge_test.go`, `bench_test.go`.
 Do: D-1, moving Person, Event and Place onto `list` with their tests green before Organization joins; D-9, with the "no row" guard summed over the map. T-1, T-2.
 Check: `CGO_ENABLED=1 go test -tags fts5 ./core/...` passes; `CGO_ENABLED=1 go test -tags fts5 -v -run TestListMergeMatchesReload ./core/database/promotealign/` gives W6's filtered read time.
 
