@@ -260,7 +260,7 @@ In particular, email should not be used as the User identity because it is mutab
 5. No authentication or collaboration infrastructure is involved.
 ```
 
-An unreadable identity file is a missing one. When `identity.json` or `active-project.json` does not decode or validate, the engine moves it aside to `<name>.damaged` in the same folder (one kept copy; a later one replaces it) and the install starts over as a first run: opening a project offers the researcher's own User from its catalog. Both files are written through a synced temp file in the same folder and renamed into place, so a cut-off write never leaves a half file.
+An unreadable identity file is a missing one. When `identity.json` or `active-project.json` does not decode or validate, the engine moves it aside to `<name>.damaged` in the same folder (one kept copy; a later one replaces it, and Sign out keeps it for diagnosis) and the install starts over as a first run: opening a project offers the researcher's own User from its catalog. Both files are written through a synced temp file in the same folder and renamed into place, so a cut-off write never leaves a half file.
 
 If collaboration is added later:
 
