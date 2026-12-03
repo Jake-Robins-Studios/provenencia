@@ -180,7 +180,7 @@ func TestCanonicalEntities(t *testing.T) {
 
 func TestSetLabel(t *testing.T) {
 	c := testCatalog(t)
-	person, participation := lookupType(t, c, "person"), lookupType(t, c, "place")
+	person, participation := lookupType(t, c, "person"), lookupType(t, c, vocabkey.BridgeParticipation)
 	create := func(typeID []byte) canonicalentities.Entity {
 		t.Helper()
 		e, err := writes.Call(c, writes.Op{Action: "create_canonical_entity", UserID: userID}, func(tx *database.Tx) (canonicalentities.Entity, []rowchange.Change, error) {
