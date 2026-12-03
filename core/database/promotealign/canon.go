@@ -3,40 +3,47 @@ package promotealign
 import (
 	"errors"
 	"fmt"
-	"maps"
 	"reflect"
 
 	"github.com/Jake-Robins-Studios/provenencia/core/database/canonlinks"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/evidencelayer"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/graphcache"
+	"github.com/Jake-Robins-Studios/provenencia/core/database/valuerules"
 	"github.com/Jake-Robins-Studios/provenencia/core/graphalign"
 	"github.com/Jake-Robins-Studios/provenencia/core/kinship"
+	"github.com/Jake-Robins-Studios/provenencia/core/subjectcompare"
 	"github.com/Jake-Robins-Studios/provenencia/core/vocabkey"
 )
 
-// candidatesMemo is the ranking of each Subject the graph's Evidence graph has
-// had ranked. Candidates depend on the Subject's values, the handles' profiles
-// and the shortlist index, which the match index holds, so the entry is derived
-// from it. A stored memo is never changed.
+// candidatesMemo is the ranking of each Subject of the graph's Evidence graph
+// that a proposal ranked, kept with the values it was ranked from. Candidates
+// depend on the Subject's values, the handles' profiles and the shortlist index,
+// which the match index holds, so the entry is derived from it. A stored memo is
+// never changed.
 type candidatesMemo struct {
 	bySubject map[string]rankedSubject
 }
 
-// rankedSubject is one ranked Subject: its kind, the shortlist lookup keys the
-// ranking read (a commit that moves one of them forgets the Subject), and the
-// candidate handle ids, in order ([][]byte{} for none).
+// rankedSubject is one ranked Subject: its kind and values (the live layer's
+// map, never changed: a proposal ranks the Subject again when they differ), the
+// shortlist lookup keys the ranking read (a commit that moves one of them
+// forgets the Subject), and the candidate handle ids, in order ([][]byte{} for
+// none).
 type rankedSubject struct {
-	kind vocabkey.SubjectType
-	keys []string // Index.LookupKeys
-	ids  [][]byte
+	kind   vocabkey.SubjectType
+	values subjectcompare.Values
+	keys   []string // Index.LookupKeys
+	ids    [][]byte
 }
 
 // candidates holds each Evidence graph's candidatesMemo, keyed by graph id. It
 // is emptied when the match index is dropped (a vocabulary, alias or name format
 // change, or Drop); a commit that changes a handle forgets, through Narrow, the
-// Subjects whose lookup keys meet a key that handle was filed under; a write that
-// names a graph (Set.EvidenceGraphs) drops that graph's memo. It is registered
-// in index.go's init, after the match index.
+// Subjects whose lookup keys meet a key that handle was filed under; a deleted
+// graph (Set.Deleted) drops that graph's memo. A write that only names a graph
+// drops nothing: the next proposal ranks again each Subject that is missing or
+// whose kind or values differ. It is registered in index.go's init, after the
+// match index.
 var candidates graphcache.Keyed[candidatesMemo]
 
 // canonView is the canon one proposal reads, one handle at a time (S16-22): a
@@ -58,16 +65,7 @@ type canonView struct {
 // (loadCandidatesMemo) and opens the link reader. evidencelayer.Load keeps only
 // Subjects of a kind the rules weigh, and Align's seed checks again.
 func newCanonView(g *graphcache.Graph, graphID []byte, m *matchIndex, layer graphalign.Layer, fixed []graphalign.Fixed, cfg graphalign.Config) (*canonView, error) {
-	fixedSubjects := map[string]bool{}
-	for _, f := range fixed {
-		fixedSubjects[string(f.SubjectID)] = true
-	}
-	var todo []graphalign.Subject
-	for _, s := range layer.Subjects {
-		if !fixedSubjects[string(s.ID)] {
-			todo = append(todo, s)
-		}
-	}
+	todo := unfixed(layer, fixed)
 	ranked := map[string][][]byte{}
 	if len(todo) > 0 {
 		known, err := loadCandidatesMemo(g, graphID, m, layer, todo, cfg)
@@ -89,6 +87,21 @@ func newCanonView(g *graphcache.Graph, graphID []byte, m *matchIndex, layer grap
 		handles: map[string]*graphalign.Handle{},
 		links:   map[string][]kinship.Link{},
 	}, nil
+}
+
+// unfixed is the layer's Subjects that no fixed entry names, in layer order.
+func unfixed(layer graphalign.Layer, fixed []graphalign.Fixed) []graphalign.Subject {
+	fixedSubjects := map[string]bool{}
+	for _, f := range fixed {
+		fixedSubjects[string(f.SubjectID)] = true
+	}
+	var todo []graphalign.Subject
+	for _, s := range layer.Subjects {
+		if !fixedSubjects[string(s.ID)] {
+			todo = append(todo, s)
+		}
+	}
+	return todo
 }
 
 // Handle is the match index's profile of an unmerged primary handle, nil for
@@ -141,30 +154,51 @@ func (v *canonView) Candidates(subjectID []byte) [][]byte { return v.ranked[stri
 
 // loadCandidatesMemo is the ranked candidate ids of each Subject in todo:
 // graphalign.Candidates over the handles the match index offers it, held in
-// the candidates entry. A commit forgets only the Subjects whose lookup keys
-// it moved (forgetCandidates); a dropped match index empties the entry. It reads the stored memo,
-// ranks only the Subjects it lacks, and stores a new map, never changing the
-// stored one.
+// the candidates entry with the values it ranked. A commit forgets only the
+// Subjects whose lookup keys it moved (forgetCandidates); a dropped match index
+// empties the entry. It reads the stored memo and ranks only the Subjects of
+// todo it lacks or holds under another kind or values (toRank). It stores a new
+// map over the layer's Subjects and returns it, never changing the stored one:
+// a todo Subject keeps or gets its entry, a fixed Subject keeps its held entry
+// only while its kind and values are the layer's (it is never ranked here), and
+// a Subject the layer lacks is left out. It does not run with no todo Subject,
+// so a graph whose Subjects are all fixed keeps its memo as it was.
 func loadCandidatesMemo(g *graphcache.Graph, graphID []byte, m *matchIndex, layer graphalign.Layer, todo []graphalign.Subject, cfg graphalign.Config) (map[string]rankedSubject, error) {
 	var known map[string]rankedSubject
 	if memo, ok := candidates.Peek(g, graphID); ok {
 		known = memo.bySubject
 	}
-	var missing []graphalign.Subject
-	for _, s := range todo {
-		if _, ok := known[string(s.ID)]; !ok {
-			missing = append(missing, s)
+	ranked := rankCandidates(m, layer.Metas, toRank(known, todo), cfg)
+	stored := make(map[string]rankedSubject, len(layer.Subjects))
+	for _, s := range layer.Subjects {
+		id := string(s.ID)
+		if r, ok := ranked[id]; ok {
+			stored[id] = r
+		} else if r, ok := known[id]; ok && sameRanked(r, s) {
+			r.values = s.Values
+			stored[id] = r
 		}
 	}
-	if len(missing) == 0 {
-		return known, nil
-	}
-	ranked := rankCandidates(m, layer, missing, cfg)
-	stored := make(map[string]rankedSubject, len(known)+len(missing))
-	maps.Copy(stored, known)
-	maps.Copy(stored, ranked)
 	candidates.Set(g, graphID, candidatesMemo{bySubject: stored})
 	return stored, nil
+}
+
+// toRank is the Subjects of todo to rank: those known holds no entry for, or
+// holds one that sameRanked refuses, in todo order.
+func toRank(known map[string]rankedSubject, todo []graphalign.Subject) []graphalign.Subject {
+	var out []graphalign.Subject
+	for _, s := range todo {
+		if r, ok := known[string(s.ID)]; !ok || !sameRanked(r, s) {
+			out = append(out, s)
+		}
+	}
+	return out
+}
+
+// sameRanked reports whether the ranking r was made from the Subject's kind and
+// values, the only parts of a Subject that ranking reads.
+func sameRanked(r rankedSubject, s graphalign.Subject) bool {
+	return string(r.kind) == s.Kind && reflect.DeepEqual(r.values, s.Values)
 }
 
 // forgetCandidates is the Narrow of candidates: after a commit that changed
@@ -212,53 +246,49 @@ func forgetCandidates(g *graphcache.Graph, k graphcache.Keyed[candidatesMemo], c
 }
 
 // rankCandidates is the ranked candidate ids of each Subject: the handles the
-// shortlist index offers it, ordered by graphalign.Candidates, with the kind and
-// lookup keys it read. Every Subject has an entry, an empty list for none.
-func rankCandidates(m *matchIndex, layer graphalign.Layer, subjects []graphalign.Subject, cfg graphalign.Config) map[string]rankedSubject {
+// shortlist index offers it, ordered by graphalign.Candidates, with the kind,
+// values and lookup keys it read. Every Subject has an entry, an empty list for none.
+func rankCandidates(m *matchIndex, metas subjectcompare.Metas, subjects []graphalign.Subject, cfg graphalign.Config) map[string]rankedSubject {
 	out := make(map[string]rankedSubject, len(subjects))
 	for _, s := range subjects {
 		kind := vocabkey.SubjectType(s.Kind)
 		keys := m.shortlist.LookupKeys(kind, s.Values)
 		ranked := [][]byte{}
-		for _, h := range graphalign.Candidates(s.Kind, s.Values, seedHandles(m, kind, keys), layer.Metas, cfg) {
+		for _, h := range graphalign.Candidates(s.Kind, s.Values, seedHandles(m, kind, keys), metas, cfg) {
 			ranked = append(ranked, h.ID)
 		}
-		out[string(s.ID)] = rankedSubject{kind: kind, keys: keys, ids: ranked}
+		out[string(s.ID)] = rankedSubject{kind: kind, values: s.Values, keys: keys, ids: ranked}
 	}
 	return out
 }
 
-// checkCandidates ranks the held graph's Subjects again from fresh inputs,
-// storing nothing, and compares.
+// checkCandidates ranks each held Subject again from the values it was ranked
+// from, with fresh handles and configuration, storing nothing, and compares. A
+// held Subject that has since changed or been deleted is legal until the graph's
+// next proposal replaces it, so the check does not read the graph's Subjects.
 func checkCandidates(g *graphcache.Graph, graphID []byte, stored candidatesMemo) error {
 	m, err := matchIndexOf(g)
 	if err != nil {
 		return err
 	}
-	ev, err := evidencelayer.Fresh(g, graphID)
-	if errors.Is(err, evidencelayer.ErrNoGraph) {
+	if _, err := evidencelayer.Fresh(g, graphID); errors.Is(err, evidencelayer.ErrNoGraph) {
 		return fmt.Errorf("promotealign: candidates are held for %x, which is no Evidence graph", graphID)
-	}
-	if err != nil {
+	} else if err != nil {
 		return err
 	}
 	cfg, _, err := loadConfig(g)
 	if err != nil {
 		return err
 	}
-	layer, err := alignLayer(g, ev)
+	metas, err := valuerules.Metas(g)
 	if err != nil {
 		return err
 	}
-	var subjects []graphalign.Subject
-	for id := range stored.bySubject {
-		s, ok := ev.Subject([]byte(id))
-		if !ok {
-			return fmt.Errorf("promotealign: candidates are held for Subject %x, which is no primary Subject of %x", id, graphID)
-		}
-		subjects = append(subjects, s)
+	subjects := make([]graphalign.Subject, 0, len(stored.bySubject))
+	for id, r := range stored.bySubject {
+		subjects = append(subjects, graphalign.Subject{ID: []byte(id), Kind: string(r.kind), Values: r.values})
 	}
-	if !reflect.DeepEqual(rankCandidates(m, layer, subjects, cfg), stored.bySubject) {
+	if !reflect.DeepEqual(rankCandidates(m, metas, subjects, cfg), stored.bySubject) {
 		return fmt.Errorf("promotealign: the stored candidates of %x do not match a fresh ranking", graphID)
 	}
 	return nil

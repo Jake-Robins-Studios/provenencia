@@ -56,7 +56,7 @@ func init() {
 	candidates = graphcache.RegisterKeyed(graphcache.KeyedEntry[candidatesMemo]{
 		Name:        "promotealign.candidates",
 		DerivedFrom: []graphcache.Source{MatchIndex},
-		Apply:       graphcache.DropNamedGraphs[candidatesMemo],
+		Apply:       graphcache.DropDeletedGraphs[candidatesMemo],
 		Narrow:      forgetCandidates,
 		Check:       checkCandidates,
 		Cap:         graphfill.MaxEvidenceGraphs,
