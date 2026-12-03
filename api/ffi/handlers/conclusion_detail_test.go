@@ -606,6 +606,7 @@ func TestSetResearchLabel(t *testing.T) {
 	if !contains(resp.GetEffects().GetHandles(), person) || !contains(resp.GetEffects().GetHandleScopes(), person) {
 		t.Fatalf("effects %+v", resp.GetEffects())
 	}
+	assertLatestAuditAction(t, dir, "set_research_label")
 	d := detail(person)
 	if d.GetEntity().GetLabel() != "Mother of James" || titleSourceOf(t, d.GetSummary()) != engine.ConclusionTitleSource_CONCLUSION_TITLE_SOURCE_LABEL {
 		t.Fatalf("detail %+v", d)

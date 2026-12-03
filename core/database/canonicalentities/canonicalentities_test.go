@@ -180,7 +180,7 @@ func TestCanonicalEntities(t *testing.T) {
 
 func TestSetLabel(t *testing.T) {
 	c := testCatalog(t)
-	person, place := lookupType(t, c, "person"), lookupType(t, c, "place")
+	person, participation := lookupType(t, c, "person"), lookupType(t, c, "place")
 	create := func(typeID []byte) canonicalentities.Entity {
 		t.Helper()
 		e, err := writes.Call(c, writes.Op{Action: "create_canonical_entity", UserID: userID}, func(tx *database.Tx) (canonicalentities.Entity, []rowchange.Change, error) {
@@ -258,7 +258,7 @@ func TestSetLabel(t *testing.T) {
 		}
 	})
 	t.Run("an association handle takes a label", func(t *testing.T) {
-		p := create(place.ID)
+		p := create(participation.ID)
 		if _, err := set(p.ID, "the Smith homestead"); err != nil || stored(p.ID) != "the Smith homestead" {
 			t.Fatalf("%v %q", err, stored(p.ID))
 		}
