@@ -31,3 +31,15 @@ Verdict: Fits with changes (plan); Fits (brief).
 | M-7 | minor | D-1, D-2, D-5 repeat § 6 | **Fixed** — the Decisions keep the why; § 6 keeps the shape |
 
 Plan length: 3,958 → 4,295 words (+8.5%).
+
+## Round 2 — executability
+
+Verdict: Not ready (X-7, X-8), both fixed below.
+
+| ID | Severity | Finding | Answer |
+| --- | --- | --- | --- |
+| X-7 | blocker | STEP-2 makes `signOut()` private while the footer still calls it | **Fixed** — STEP-2 keeps it internal; STEP-3 makes it private after the footer moves |
+| X-8 | blocker | "Nil list around `workspaceLeaveConfirm`" has no placement | **Fixed** — D-9 names `.background { Color.clear.workspaceLeaveConfirm(…).environment(\.pvUnsavedWork, nil) }`; manual check 2 covers the question staying put |
+| X-9 | major | The Docs row is partly untrue; doc edits underspecified | **Fixed** — the Docs row says what each doc lacks; STEP-5 names the § 8 paragraph and `unsaved-work.md` lines 33 and 65 |
+| X-10 | minor | `removeActiveProject`'s `_` label and the hook's payload | **Fixed** — STEP-2: label `identityDir`, payload `identityDir` |
+| X-11 | minor | Menu calls, `askSignOut()` phases, T-1 setup, T-2 compare | **Fixed** — § 6 menu row, D-6, T-1, T-2 |
