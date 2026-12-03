@@ -504,6 +504,7 @@ Design: [`unsaved-work.md`](unsaved-work.md#4-a-pages-own-save-changes-its-rows-
 **Ships.** `catalogsession.Close` and `CloseAll` close a session while it is registered, then forget it. `WorkspaceSession` gains a close that cancels its tasks; `WorkspaceView.onDisappear` calls it before `closeCatalogSession`, so no late call reopens the catalog.
 **Not this PR.** The registry lock held through the open-time warm (not raised as an item).
 **Check.** Bar 8's last sentence; the audit's `TestCloseDuringDoThenDoWaits` passes; a session test that a refresh after close reaches no store call.
+**From S18-14 review (PRF-1).** Close Project (`OnboardingModel.closeProject()`) reads the closed folder's info right after `removeActiveProject`, which reopens and warms the session as a click on choose-file does; `WorkspaceView.onDisappear`'s `closeCatalogSession` is not ordered against that read and can drop the warmed session, so Continue opens it again. Order the workspace close before the choose-file read, and have `FakeStore.projectInfo` mark the session held as Go does, so a test checks the held state after Close Project.
 **Context.** Audit M2, L5; rule "A session closes before it is forgotten"; `core/catalogsession/session.go`, `macos/App/Features/Workspace/Session/WorkspaceSession.swift`, `WorkspaceView.swift`. Updated here: [`use-catalog-session`](../../../.agents/skills/use-catalog-session/SKILL.md) Lifecycle.
 
 ### Batch 5 — Files
