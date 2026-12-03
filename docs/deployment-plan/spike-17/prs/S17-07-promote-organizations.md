@@ -1,10 +1,10 @@
 # S17-07 — Promote organizations
 
-**Status:** Blocked — on board S17-D3
+**Status:** Planned
 **Spike / slice:** Spike 17 · Slice 4 — Organizations as Conclusions
 **Map row:** [`../deployment-plan.md`](../deployment-plan.md#pr-map)
-**Brief:** [S17-D3](../design/S17-D3-promote-organizations.md) (Promote page), board not yet agreed
-**Board:** the Promote board [GpPt9dr1dvjtqdCYmZNAFj](https://claude.ai/artifact/GpPt9dr1dvjtqdCYmZNAFj), frames `po-1a`, `po-1b`, `po-2`, `po-3` (names confirmed at agreement). The implementer runs locally and opens it
+**Brief:** [S17-D3](../design/S17-D3-promote-organizations.md) (Promote page), board agreed 2026-12-03
+**Board:** the Promote board [GpPt9dr1dvjtqdCYmZNAFj](https://claude.ai/artifact/GpPt9dr1dvjtqdCYmZNAFj), frames `po-1a`, `po-1b`, `po-2`, `po-3` (agreed 2026-12-03; `po-2` also shows PO-4, `po-3` also PO-4). The implementer runs locally and opens it
 **Depends on:** S17-04 (landed [#1110](https://github.com/Jake-Robins-Studios/provenencia/pull/1110)), S18-22 (landed [#1121](https://github.com/Jake-Robins-Studios/provenencia/pull/1121)), S17-D3
 **Blocks:** S17-08
 **Branch:** `s17-07-promote-organizations`
