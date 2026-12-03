@@ -142,7 +142,8 @@ struct PromoteFlowTests {
         #expect(menu.map(\.id) == ["o1", "p1", "p2"])
         #expect(menu[0].title == nil)
         #expect(menu[1].title == nil)
-        #expect(menu[2].title == .name("Smith, John"))
+        #expect(menu[2].title?.text == "Smith, John")
+        if case .name? = menu[2].title {} else { Issue.record("a named person is not titled by its name") }
         #expect(flow.rows[0].target == .handle(id: "o1", ref: "ORG-5HS2K", title: nil))
     }
 
