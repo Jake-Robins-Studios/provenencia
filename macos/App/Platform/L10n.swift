@@ -10637,7 +10637,7 @@ enum L10n {
                     defaultValue: "A custom label to help identify places whose researched name is unknown or non-existent.",
                     comment: "Subtitle of the research label dialog on a Place page"
                 )
-            default:
+            case .persons, .sources, .sourceTypes, .metadata, .properties:
                 return LocalizedStringResource(
                     "conclusions.researchLabel.subtitle.persons",
                     defaultValue: "A custom label to help identify persons whose researched name is unknown or non-existent.",

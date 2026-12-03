@@ -63,12 +63,18 @@ struct ResearchLabelFormModelTests {
         )
         model.text = "Mother"
         #expect(!(await model.save()))
-        #expect(model.saveError == "The research label could not be saved. Try again.")
+        #expect(model.saveError == L10n.string(L10n.Conclusions.researchLabelSaveError))
         #expect(model.text == "Mother")
         #expect(!model.isSaving)
 
         store.setResearchLabelError = nil
         #expect(await model.save())
         #expect(model.saveError == nil)
+    }
+
+    @Test func theSubtitleNamesTheKindOfPage() {
+        #expect(L10n.Conclusions.researchLabelSubtitle(section: .events).key == "conclusions.researchLabel.subtitle.events")
+        #expect(L10n.Conclusions.researchLabelSubtitle(section: .places).key == "conclusions.researchLabel.subtitle.places")
+        #expect(L10n.Conclusions.researchLabelSubtitle(section: .persons).key == "conclusions.researchLabel.subtitle.persons")
     }
 }
