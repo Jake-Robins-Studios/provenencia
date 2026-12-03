@@ -1,7 +1,7 @@
 # Review — S17-14 Working label editor
 
-**Verdict:** pending — Ready with changes
-**Rounds:** 1. **Reviewers:** maintainability (opus), executability (sonnet)
+**Verdict:** Fits — Ready (after round-2 fixes)
+**Rounds:** 2. **Reviewers:** maintainability (opus), executability (sonnet)
 
 ## To user
 - M-5 (answered): the Evidence graph already calls a card's label a "working label". The user chose a new noun for the handle: **research label** (user, 2026-12-03). Copy, keys, RPC (`SetResearchLabel`) and audit action (`set_research_label`) use it; the map gains a working rule.
@@ -61,3 +61,37 @@
 
 ### M-8 · nit · Effects registry comment becomes incomplete
 **Answer:** Fixed — STEP-1 rewords it.
+
+## Round 2
+
+Maintainability (opus): **Fits**. Every round-1 answer checked against the code; no new blocker. Two wording notes (the unsaved entry's surface, where `showsRef` lands) are closed by X-7 and X-10 below. One pre-existing note, logged: `ConclusionSummaryDisplay.unsummarized` and `ReconciledValueRowModel.Opens.event` still choose label-or-ref in Swift with `isEmpty`, a copy of `conclusiontitle.Choose(false, …)`; this PR does not make it worse.
+
+Executability (sonnet): **Ready with changes**.
+
+### X-7 · blocker · The model's unsaved-work surface is described three ways
+**Answer:** Fixed — D-10: `ResearchLabelModel.unsavedEntry` wraps `draft.unsavedEntry(label:)` with `unsavedResearchLabel`; the page installs `.pvUnsavedWork(.asked(label.unsavedEntry))`; Codebase fit lists `draft` as internal.
+
+### X-8 · blocker · T-4's fixture is private to `UnpromoteFlowTests`
+**Answer:** Fixed — T-4 copies `makeFixture()` and `personPage()` into the new file and seeds `seededConclusionDetails["h-maria"]` (entity label, no summary) before `navigation.go`.
+
+### X-9 · major · Copying the Source title's `saveDisabled` would break clearing
+**Answer:** Fixed — D-9: `saveDisabled` is false in every slot.
+
+### X-10 · major · Moving `showsRef` leaves its protocol requirement
+**Answer:** Fixed — D-6: the requirement goes; one rule in the extension; the kind tests stay.
+
+### X-11, X-12 · minor
+**Answer:** Fixed in part — D-7 names the `PVInlineDraft.text(saved:)` factory and why `saved` is non-nil while a slot shows; Deletes names the `PVProvenanceSheetContent` caller of `unsummarized`. The hint's placement, the Add button's accessibility label and Save/Cancel key reuse follow the board and the Strings list.
+
+### X-13 · note
+Logged.
+
+## Cost
+Plan: 3,821 words at round 1, 4,142 at the verdict (+8%).
+
+| Round | Reviewer | Model | Tokens |
+| --- | --- | --- | --- |
+| 1 | maintainability | opus | 189k |
+| 1 | executability | sonnet | 127k |
+| 2 | maintainability | opus | 165k |
+| 2 | executability | sonnet | 151k |
