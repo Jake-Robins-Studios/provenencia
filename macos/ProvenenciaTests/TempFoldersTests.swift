@@ -35,6 +35,22 @@ struct TempFoldersTests {
         #expect(!FileManager.default.fileExists(atPath: root.path))
     }
 
+    @Test func rootIsRemovedWhenItHoldsALockedFolder() async throws {
+        let seen = Seen()
+        try await TempFolders.withRoot {
+            let root = try #require(TempFolders.current)
+            let locked = root.appendingPathComponent("a/locked", isDirectory: true)
+            try FileManager.default.createDirectory(at: locked, withIntermediateDirectories: true)
+            let file = locked.appendingPathComponent("file.txt")
+            try Data("x".utf8).write(to: file)
+            try FileManager.default.setAttributes([.posixPermissions: 0o400], ofItemAtPath: file.path)
+            try FileManager.default.setAttributes([.posixPermissions: 0o500], ofItemAtPath: locked.path)
+            seen.root = root
+        }
+        let root = try #require(seen.root)
+        #expect(!FileManager.default.fileExists(atPath: root.path))
+    }
+
     private final class Seen: @unchecked Sendable {
         var root: URL?
     }

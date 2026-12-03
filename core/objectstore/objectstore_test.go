@@ -218,6 +218,18 @@ func TestRemoveObjectPrunesEmptyShards(t *testing.T) {
 	}
 }
 
+// requireMode fails unless the file at path has exactly the permission bits mode.
+func requireMode(t *testing.T, path string, mode os.FileMode) {
+	t.Helper()
+	st, err := os.Stat(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := st.Mode().Perm(); got != mode {
+		t.Fatalf("mode of %s = %v, want %v", path, got, mode)
+	}
+}
+
 func TestWriteIfAbsent(t *testing.T) {
 	data := []byte("object bytes")
 	sum := sha256.Sum256(data)
@@ -254,6 +266,9 @@ func TestWriteIfAbsent(t *testing.T) {
 			t.Fatalf("same bytes again: wrote=%v err=%v", wrote, err)
 		}
 
+		if err := os.Chmod(path, 0o600); err != nil {
+			t.Fatal(err)
+		}
 		if err := os.WriteFile(path, []byte("other"), 0o644); err != nil {
 			t.Fatal(err)
 		}
@@ -264,6 +279,26 @@ func TestWriteIfAbsent(t *testing.T) {
 		if got, _ := os.ReadFile(path); string(got) != string(data) {
 			t.Fatalf("content after replace = %q", got)
 		}
+		noTemps(t, project)
+	})
+
+	t.Run("replaces a read-only object", func(t *testing.T) {
+		project := t.TempDir()
+		path := filepath.Join(project, filepath.FromSlash(rel))
+		if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(path, []byte("other"), 0o400); err != nil {
+			t.Fatal(err)
+		}
+		wrote, err := objectstore.WriteIfAbsent(project, rel, checksum, data)
+		if err != nil || !wrote {
+			t.Fatalf("wrote=%v err=%v", wrote, err)
+		}
+		if got, _ := os.ReadFile(path); string(got) != string(data) {
+			t.Fatalf("content = %q", got)
+		}
+		requireMode(t, path, 0o400)
 		noTemps(t, project)
 	})
 
@@ -509,6 +544,7 @@ func TestTemp(t *testing.T) {
 		if got, err := readObject(project); err != nil || got != string(data) {
 			t.Fatalf("object = %q, %v", got, err)
 		}
+		requireMode(t, filepath.Join(project, filepath.FromSlash(rel)), 0o400)
 		noTemps(t, project)
 	})
 
@@ -521,6 +557,7 @@ func TestTemp(t *testing.T) {
 		if err != nil || wrote {
 			t.Fatalf("wrote=%v err=%v", wrote, err)
 		}
+		requireMode(t, filepath.Join(project, filepath.FromSlash(rel)), 0o400)
 		noTemps(t, project)
 	})
 

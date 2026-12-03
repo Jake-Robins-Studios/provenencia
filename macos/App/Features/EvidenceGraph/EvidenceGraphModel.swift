@@ -86,6 +86,12 @@ final class EvidenceGraphModel {
     var selectedFileArtifactID = ""
     /// Set when Open could not find the selected file. Cleared by choosing a file.
     var fileOpenError: String?
+    /// True while Open makes the copy it hands to the file's app; a second Open waits for it.
+    private(set) var isOpeningFile = false
+    /// Replaced by tests.
+    var openObject: @MainActor (String, String) async -> ProjectFiles.ObjectRefusal? = {
+        await ProjectFiles.openObject(projectDir: $0, relPath: $1)
+    }
     /// Canvas while a drag has carried a card past the resting document.
     /// Cleared when the drop lands; the snapshot's own fit takes over.
     var liveCanvas: EvidenceGraphCanvas?
@@ -337,11 +343,14 @@ final class EvidenceGraphModel {
 
     /// Opens the selected file in its own app. Leaves the card selection and camera alone.
     func openSelectedFile() async {
+        guard !isOpeningFile else { return }
         let id = resolvedFileArtifactID
         guard let row = fileRows.first(where: { $0.id == id }) else { return }
         selectedFileArtifactID = id
         fileOpenError = nil
-        guard let refusal = await ProjectFiles.openObject(projectDir: session.projectKey.projectDir, relPath: row.relPath) else { return }
+        isOpeningFile = true
+        defer { isOpeningFile = false }
+        guard let refusal = await openObject(session.projectKey.projectDir, row.relPath) else { return }
         fileOpenError = L10n.ObjectOpen.message(
             for: refusal,
             filename: row.displayFilename,

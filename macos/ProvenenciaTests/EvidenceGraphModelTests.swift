@@ -2583,6 +2583,21 @@ struct EvidenceGraphModelTests {
         }
     }
 
+    @Test func openSelectedFileIgnoresASecondPressWhileOpening() async {
+        let model = await fileModel(artifactIDs: ["a"])
+        let opener = SuspendedOpener()
+        model.openObject = { await opener.open($0, $1) }
+        let first = Task { await model.openSelectedFile() }
+        await opener.untilCalled()
+        #expect(model.isOpeningFile)
+        await model.openSelectedFile()
+        #expect(opener.calls == 1)
+        opener.resume(with: .notOpened)
+        await first.value
+        #expect(!model.isOpeningFile)
+        #expect(model.fileOpenError != nil)
+    }
+
     @Test func armingAToolClearsTheMissingFileError() async {
         let model = await fileModel(artifactIDs: ["a"])
         func missingFileError() async -> String? {

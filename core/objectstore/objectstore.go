@@ -61,8 +61,8 @@ func openObjectsRoot(projectDir string, create bool) (*os.Root, error) {
 // openRegular opens inner under root for reading. Anything but a regular file,
 // or a shard folder that is not a real folder, is ErrNotRegular. The checks
 // come before the open so a FIFO cannot block it. The app mirrors these rules in
-// ProjectFiles.objectURL (macos/App/Platform/ProjectFiles.swift), which changes
-// with them.
+// ProjectFiles.objectURL and ProjectFiles.copyForOpening
+// (macos/App/Platform/ProjectFiles.swift), which change with them.
 func openRegular(root *os.Root, inner string) (*os.File, error) {
 	// Each shard folder must be a real folder: a symlink there is refused like
 	// a symlinked object. The folders are checked top-down, so a missing one
@@ -214,6 +214,9 @@ func createTempIn(root *os.Root, prefix string) (*os.File, string, error) {
 // already matches checksum. It always removes tmp on return. A symlink or other
 // non-matching entry at inner is replaced, never followed. wrote is true when
 // this call left new bytes at inner; a directory-sync error comes back with it.
+// The installed object is read-only (0400), so another app handed the file
+// cannot save into it; a Chmod error is ignored, for a file system without
+// permission bits.
 func installTemp(root *os.Root, tmp, inner, checksum string) (wrote bool, err error) {
 	defer func() { _ = root.Remove(tmp) }()
 
@@ -222,6 +225,7 @@ func installTemp(root *os.Root, tmp, inner, checksum string) (wrote bool, err er
 	} else if match {
 		return false, nil
 	}
+	_ = root.Chmod(tmp, 0o400)
 	if err := root.MkdirAll(filepath.Dir(inner), 0o755); err != nil {
 		return false, err
 	}
@@ -288,6 +292,7 @@ func (t *Temp) Close() error {
 // left new bytes at rel. The temp is gone afterward. It refuses with
 // ErrUnsafeObjects, and discards the temp, when projectDir/objects is no
 // longer the folder the temp was made in (a symlink, or a folder swapped in).
+// The object is installed read-only (0400).
 func (t *Temp) Install(rel, checksum string) (wrote bool, err error) {
 	inner, err := innerPath(rel)
 	if err != nil {
@@ -350,7 +355,8 @@ func (t *Temp) Discard() {
 // file, syncs it, and renames it into place, so a reader never sees a partial
 // object; every step stays inside projectDir/objects. wrote is true when this
 // call left new bytes at rel. A checksum that does not match data is an error
-// and nothing is written. A directory-sync error is ignored.
+// and nothing is written. A directory-sync error is ignored. The object is
+// installed read-only (0400).
 func WriteIfAbsent(projectDir, rel, checksum string, data []byte) (wrote bool, err error) {
 	sum := sha256.Sum256(data)
 	if hex.EncodeToString(sum[:]) != checksum {

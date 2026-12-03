@@ -616,12 +616,14 @@ private struct EvidenceGraphHeader: View {
             variant: .secondary,
             size: .sm,
             icon: .externalLink,
+            loading: model.isOpeningFile,
             iconOnly: iconOnly
         ) {
             Task { await model.openSelectedFile() }
         }
         .help(Text(L10n.EvidenceGraph.openFileHelp))
         .accessibilityLabel(Text(verbatim: L10n.EvidenceGraph.openFileAccessibility(filename: filename)))
+        .accessibilityValue(model.isOpeningFile ? Text(L10n.ObjectOpen.opening) : Text(verbatim: ""))
         .accessibilityIdentifier("evidenceGraph.header.openFile")
     }
 

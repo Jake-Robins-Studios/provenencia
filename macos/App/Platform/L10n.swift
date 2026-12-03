@@ -5741,6 +5741,12 @@ enum L10n {
     /// Opening a stored file in its own app, shared by every surface that offers
     /// Open (the Source page, the Evidence graph's Files pane).
     enum ObjectOpen {
+        static let opening = LocalizedStringResource(
+            "objectOpen.opening",
+            defaultValue: "Opening…",
+            comment: "Accessibility value on a file's Open control while Provenencia makes the copy it hands to the file's app"
+        )
+
         static func refused(filename: String) -> String {
             L10n.format(LocalizedStringResource(
                 "objectOpen.refused.message",

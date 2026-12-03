@@ -10,6 +10,28 @@ enum ArtifactFileFixtureError: Error {
     case failed
 }
 
+/// An `openObject` stand-in that suspends each call until the test resumes it.
+@MainActor
+final class SuspendedOpener {
+    private(set) var calls = 0
+    private var waiting: [CheckedContinuation<ProjectFiles.ObjectRefusal?, Never>] = []
+
+    func open(_ projectDir: String, _ relPath: String) async -> ProjectFiles.ObjectRefusal? {
+        calls += 1
+        return await withCheckedContinuation { waiting.append($0) }
+    }
+
+    /// Lets the oldest suspended call finish with `refusal`.
+    func resume(with refusal: ProjectFiles.ObjectRefusal? = nil) {
+        waiting.removeFirst().resume(returning: refusal)
+    }
+
+    /// Returns once a call is suspended.
+    func untilCalled() async {
+        while calls == 0 { await Task.yield() }
+    }
+}
+
 /// Artifact files on disk for tests: an image (PNG, JPEG, TIFF), a PDF, raw
 /// bytes, and the catalog row that points at them.
 enum ArtifactFileFixtures {

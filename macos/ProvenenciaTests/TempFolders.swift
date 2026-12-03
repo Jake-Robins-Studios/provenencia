@@ -5,7 +5,8 @@ import Testing
 /// The temporary folders one test case makes, under one root removed when the test ends.
 /// Mark the suite `.tempFolders`: the trait makes `provenencia-tests-<UUID>` under the temporary
 /// directory before each test and removes it after the body, passing or throwing. A test that
-/// needs a folder asks `TempFolders` for one under `current`, so none is left behind.
+/// needs a folder asks `TempFolders` for one under `current`, so none is left behind. Folders a
+/// test locked are made writable first, so the root still goes.
 enum TempFolders {
     /// The running test's root; nil outside the `.tempFolders` trait.
     @TaskLocal static var current: URL?
@@ -19,8 +20,25 @@ enum TempFolders {
         let root = fileManager.temporaryDirectory
             .appendingPathComponent("provenencia-tests-\(UUID().uuidString)", isDirectory: true)
         try fileManager.createDirectory(at: root, withIntermediateDirectories: true)
-        defer { try? fileManager.removeItem(at: root) }
+        defer {
+            makeFoldersWritable(under: root, fileManager: fileManager)
+            try? fileManager.removeItem(at: root)
+        }
         try await $current.withValue(root) { try await body() }
+    }
+
+    /// Sets every folder under `root` writable, so a test that locked one (a read-only copy's
+    /// folder) does not keep the root from being removed.
+    private static func makeFoldersWritable(under root: URL, fileManager: FileManager) {
+        guard let walk = fileManager.enumerator(
+            at: root,
+            includingPropertiesForKeys: [.isDirectoryKey, .isSymbolicLinkKey]
+        ) else { return }
+        for case let url as URL in walk {
+            let values = try? url.resourceValues(forKeys: [.isDirectoryKey, .isSymbolicLinkKey])
+            guard values?.isDirectory == true, values?.isSymbolicLink != true else { continue }
+            try? fileManager.setAttributes([.posixPermissions: 0o700], ofItemAtPath: url.path)
+        }
     }
 
     /// A new folder under the running test's root.

@@ -3,7 +3,8 @@ import Foundation
 import UniformTypeIdentifiers
 
 /// Resolves content-addressed object paths under a `.provenencia` project and
-/// opens user-selected files for ingest. Swift never writes `objects/` itself.
+/// opens user-selected files for ingest. Swift never writes `objects/` itself:
+/// Open hands the other app a read-only copy of an object, never the object.
 enum ProjectFiles {
     /// The project folder that holds every object; mirrors `objectpath.Dir`.
     private static let objectsDir = "objects"
@@ -70,7 +71,8 @@ enum ProjectFiles {
     /// Mirrors core/objectstore openObjectsRoot + openRegular: every folder from
     /// objects/ down is a real folder and the object is a regular file (lstat,
     /// never followed), not a Finder alias. Every refusal is `.missing`. The
-    /// project folder path itself may be a symlink.
+    /// project folder path itself may be a symlink. The open-time half, on the
+    /// descriptor, is `copyForOpening`.
     private static func objectRefusal(segments: [String], projectURL: URL) -> ObjectRefusal? {
         var url = projectURL
         for (i, segment) in segments.enumerated() {
@@ -131,14 +133,101 @@ enum ProjectFiles {
         try await NSWorkspace.shared.open([url], withApplicationAt: app, configuration: NSWorkspace.OpenConfiguration())
     }
 
-    /// Opens a stored object in the app for its type. Returns `nil` when it was
-    /// handed to that app, else why not: `.unsafe` from `openableObjectURL`,
-    /// `.missing` when the path is rejected or no app opens the type, and
-    /// `.notOpened` when `launch` fails for any other reason.
+    /// `{temporaryDirectory}/provenencia-opened`: where Open puts the copies it hands
+    /// to other apps. The app removes it when it launches and when it quits.
+    static func openedCopiesDirectory() -> URL {
+        FileManager.default.temporaryDirectory.appendingPathComponent("provenencia-opened", isDirectory: true)
+    }
+
+    /// Copies `object` to `{directory}/{UUID}/{object.lastPathComponent}`, mode 0400, locks
+    /// the `{UUID}` folder 0500 so an app cannot save a new file beside the copy, and returns
+    /// the copy. The object is opened without following a symlink (`O_NOFOLLOW` refuses one at
+    /// the object itself; the shard folders above it are checked by `objectRefusal`'s walk
+    /// only) and checked with `fstat` after the open (as Go `openRegular`), so a symlink or
+    /// FIFO swapped in at the object after the path check is never followed or blocked on:
+    /// `.missing`. A clone's Finder info is dropped, since it can mark an alias. Any other
+    /// failure is `.notOpened`. A failed copy removes its `{UUID}` folder.
+    static func copyForOpening(_ object: URL, in directory: URL) throws -> URL {
+        let srcfd = open(object.path, O_RDONLY | O_NOFOLLOW | O_NONBLOCK)
+        guard srcfd >= 0 else {
+            throw errno == ELOOP || errno == ENOENT ? ObjectRefusal.missing : ObjectRefusal.notOpened
+        }
+        defer { close(srcfd) }
+        var st = stat()
+        guard fstat(srcfd, &st) == 0 else { throw ObjectRefusal.notOpened }
+        guard st.st_mode & S_IFMT == S_IFREG else { throw ObjectRefusal.missing }
+
+        let folder = directory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        let private700: [FileAttributeKey: Any] = [.posixPermissions: 0o700]
+        let name = object.lastPathComponent
+        do {
+            try FileManager.default.createDirectory(
+                at: directory, withIntermediateDirectories: true, attributes: private700)
+            try FileManager.default.createDirectory(
+                at: folder, withIntermediateDirectories: false, attributes: private700)
+            let dirfd = open(folder.path, O_RDONLY | O_DIRECTORY)
+            guard dirfd >= 0 else { throw ObjectRefusal.notOpened }
+            defer { close(dirfd) }
+            if fclonefileat(srcfd, dirfd, name, UInt32(CLONE_NOFOLLOW)) != 0 {
+                guard errno == ENOTSUP || errno == EXDEV else { throw ObjectRefusal.notOpened }
+                try copyDescriptor(srcfd, toDirectory: dirfd, name: name)
+            }
+            let copyPath = folder.appendingPathComponent(name, isDirectory: false).path
+            // The copy keeps the object's 0400, and macOS refuses to remove an attribute
+            // from a file its owner cannot write: unlock it first; the chmod below locks it.
+            guard fchmodat(dirfd, name, 0o600, AT_SYMLINK_NOFOLLOW) == 0 else { throw ObjectRefusal.notOpened }
+            guard removexattr(copyPath, "com.apple.FinderInfo", XATTR_NOFOLLOW) == 0 || errno == ENOATTR
+            else { throw ObjectRefusal.notOpened }
+            guard fchmodat(dirfd, name, 0o400, AT_SYMLINK_NOFOLLOW) == 0 else { throw ObjectRefusal.notOpened }
+            guard fchmod(dirfd, 0o500) == 0 else { throw ObjectRefusal.notOpened }
+            return URL(fileURLWithPath: copyPath)
+        } catch {
+            removeWritable(folder)
+            throw error as? ObjectRefusal ?? ObjectRefusal.notOpened
+        }
+    }
+
+    /// Removes one copy folder, making it writable first (a finished copy's is 0500). Errors
+    /// are ignored: a folder already gone is no error.
+    private static func removeWritable(_ folder: URL) {
+        chmod(folder.path, 0o700)
+        try? FileManager.default.removeItem(at: folder)
+    }
+
+    /// Removes the copies folder: each `{UUID}` child is made writable first, since a copy's
+    /// folder is locked 0500. Errors are ignored.
+    static func removeOpenedCopies(at directory: URL) {
+        let children = (try? FileManager.default.contentsOfDirectory(
+            at: directory, includingPropertiesForKeys: nil)) ?? []
+        for child in children { chmod(child.path, 0o700) }
+        try? FileManager.default.removeItem(at: directory)
+    }
+
+    /// The fallback copy of `copyForOpening`, for a volume that cannot clone: writes the
+    /// bytes of `srcfd` into a new `{dirfd}/{name}`, mode 0400. A name already there, or a
+    /// failed copy, is `.notOpened`; a partial file is removed.
+    static func copyDescriptor(_ srcfd: Int32, toDirectory dirfd: Int32, name: String) throws {
+        let dstfd = openat(dirfd, name, O_WRONLY | O_CREAT | O_EXCL, 0o400)
+        guard dstfd >= 0 else { throw ObjectRefusal.notOpened }
+        let copied = fcopyfile(srcfd, dstfd, nil, copyfile_flags_t(COPYFILE_DATA))
+        let closed = close(dstfd)
+        guard copied == 0, closed == 0 else {
+            unlinkat(dirfd, name, 0)
+            throw ObjectRefusal.notOpened
+        }
+    }
+
+    /// Opens a stored object in the app for its type, through a read-only copy in
+    /// `copies` (never the object, so the other app cannot save into it). Returns `nil`
+    /// when the copy was handed to that app, else why not: `.unsafe` from
+    /// `openableObjectURL`, `.missing` when the path is rejected, the copy step finds no
+    /// regular file, or no app opens the type, and `.notOpened` when the copy or
+    /// `launch` fails for any other reason. The copy runs off the main actor.
     @MainActor
     static func openObject(
         projectDir: String,
         relPath: String,
+        copies: URL = ProjectFiles.openedCopiesDirectory(),
         launch: @MainActor (URL) async throws -> Void = ProjectFiles.launch
     ) async -> ObjectRefusal? {
         switch openableObjectURL(projectDir: projectDir, relPath: relPath) {
@@ -146,7 +235,10 @@ enum ProjectFiles {
             return refusal
         case .success(let url):
             do {
-                try await launch(url)
+                let copy = try await Task.detached(priority: .userInitiated) {
+                    try copyForOpening(url, in: copies)
+                }.value
+                try await launch(copy)
                 return nil
             } catch let refusal as ObjectRefusal {
                 return refusal

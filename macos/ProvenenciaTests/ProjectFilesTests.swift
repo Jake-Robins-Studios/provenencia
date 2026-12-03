@@ -4,7 +4,7 @@ import Testing
 import UniformTypeIdentifiers
 @testable import Provenencia
 
-@Suite
+@Suite(.tempFolders)
 struct ProjectFilesTests {
     @Test func objectURLJoinsNormalContentAddressedPath() throws {
         let project = ArtifactFileFixtures.uniqueProjectDir()
@@ -240,7 +240,8 @@ struct ProjectFilesTests {
             try? fm.removeItem(atPath: project)
             try? fm.removeItem(atPath: outside)
         }
-        #expect(await ProjectFiles.openObject(projectDir: project, relPath: rel) == .missing)
+        let copies = try TempFolders.makeFolder()
+        #expect(await ProjectFiles.openObject(projectDir: project, relPath: rel, copies: copies) == .missing)
     }
 
     @Test func openObjectReportsNotOpenedWhenLaunchThrows() async throws {
@@ -248,7 +249,8 @@ struct ProjectFilesTests {
         defer { try? FileManager.default.removeItem(atPath: project) }
         let rel = "objects/ab/cd/abcd.pdf"
         try ArtifactFileFixtures.write(Data("x".utf8), projectDir: project, relPath: rel, mode: 0o644)
-        let refusal = await ProjectFiles.openObject(projectDir: project, relPath: rel) { _ in
+        let copies = try TempFolders.makeFolder()
+        let refusal = await ProjectFiles.openObject(projectDir: project, relPath: rel, copies: copies) { _ in
             throw CocoaError(.fileReadUnknown)
         }
         #expect(refusal == .notOpened)
@@ -259,10 +261,125 @@ struct ProjectFilesTests {
         defer { try? FileManager.default.removeItem(atPath: project) }
         let rel = "objects/ab/cd/abcd.pdf"
         try ArtifactFileFixtures.write(Data("x".utf8), projectDir: project, relPath: rel, mode: 0o644)
-        let refusal = await ProjectFiles.openObject(projectDir: project, relPath: rel) { _ in
+        let copies = try TempFolders.makeFolder()
+        let refusal = await ProjectFiles.openObject(projectDir: project, relPath: rel, copies: copies) { _ in
             throw ProjectFiles.ObjectRefusal.missing
         }
         #expect(refusal == .missing)
+    }
+
+    /// T-4 (AC-1.1).
+    @Test func openObjectLaunchesAReadOnlyCopy() async throws {
+        let project = ArtifactFileFixtures.uniqueProjectDir()
+        defer { try? FileManager.default.removeItem(atPath: project) }
+        let rel = "objects/ab/cd/abcd.pdf"
+        let bytes = Data("original bytes".utf8)
+        // A stored object is installed read-only; the copy must still be made from one.
+        try ArtifactFileFixtures.write(bytes, projectDir: project, relPath: rel, mode: 0o400)
+        let object = URL(fileURLWithPath: project + "/" + rel)
+        let copies = try TempFolders.makeFolder()
+
+        var launched: URL?
+        let refusal = await ProjectFiles.openObject(projectDir: project, relPath: rel, copies: copies) {
+            launched = $0
+        }
+        #expect(refusal == nil)
+        let copy = try #require(launched)
+        #expect(copy.path != object.path)
+        #expect(copy.path.hasPrefix(copies.path + "/"))
+        #expect(copy.lastPathComponent == "abcd.pdf")
+        #expect(try Data(contentsOf: copy) == bytes)
+        let fm = FileManager.default
+        #expect(try fm.attributesOfItem(atPath: copy.path)[.posixPermissions] as? Int == 0o400)
+        #expect(try fm.attributesOfItem(atPath: copy.deletingLastPathComponent().path)[.posixPermissions] as? Int == 0o500)
+        #expect(try Data(contentsOf: object) == bytes)
+        #expect(try fm.attributesOfItem(atPath: object.path)[.posixPermissions] as? Int == 0o400)
+    }
+
+    /// T-5 (AC-1.7, D-5).
+    @Test(.timeLimit(.minutes(1)), arguments: ["link", "fifo", "missing"])
+    func copyForOpeningRefusesALinkOrFIFO(kind: String) throws {
+        let project = ArtifactFileFixtures.uniqueProjectDir()
+        let rel = "objects/ab/cd/x.png"
+        let path = project + "/" + rel
+        var outside: String?
+        defer {
+            try? FileManager.default.removeItem(atPath: project)
+            if let outside { try? FileManager.default.removeItem(atPath: outside) }
+        }
+        switch kind {
+        case "link":
+            outside = try ArtifactFileFixtures.linkToOutsidePNG(at: path)
+        case "fifo":
+            try FileManager.default.createDirectory(
+                atPath: project + "/objects/ab/cd", withIntermediateDirectories: true)
+            #expect(mkfifo(path, 0o644) == 0)
+        default:
+            break
+        }
+        let copies = try TempFolders.makeFolder()
+        #expect(throws: ProjectFiles.ObjectRefusal.missing) {
+            try ProjectFiles.copyForOpening(URL(fileURLWithPath: path), in: copies)
+        }
+        #expect(try FileManager.default.contentsOfDirectory(atPath: copies.path).isEmpty)
+    }
+
+    /// A copies folder that cannot be written is `.notOpened` and leaves no entry.
+    @Test func copyForOpeningFailsCleanlyWhenTheCopiesFolderIsLocked() throws {
+        let project = ArtifactFileFixtures.uniqueProjectDir()
+        defer { try? FileManager.default.removeItem(atPath: project) }
+        let rel = "objects/ab/cd/abcd.pdf"
+        try ArtifactFileFixtures.write(Data("x".utf8), projectDir: project, relPath: rel, mode: 0o644)
+        let copies = try TempFolders.makeFolder()
+        #expect(chmod(copies.path, 0o500) == 0)
+        defer { chmod(copies.path, 0o700) }
+        #expect(throws: ProjectFiles.ObjectRefusal.notOpened) {
+            try ProjectFiles.copyForOpening(URL(fileURLWithPath: project + "/" + rel), in: copies)
+        }
+        #expect(try FileManager.default.contentsOfDirectory(atPath: copies.path).isEmpty)
+    }
+
+    /// A copy never carries Finder alias info, even from a read-only object.
+    @Test func copyForOpeningDropsFinderInfo() throws {
+        let project = ArtifactFileFixtures.uniqueProjectDir()
+        defer { try? FileManager.default.removeItem(atPath: project) }
+        let rel = "objects/ab/cd/abcd.pdf"
+        try ArtifactFileFixtures.write(Data("x".utf8), projectDir: project, relPath: rel, mode: 0o644)
+        let object = project + "/" + rel
+        var info = [UInt8](repeating: 0, count: 32)
+        info[8] = 0x80
+        #expect(setxattr(object, "com.apple.FinderInfo", info, info.count, 0, 0) == 0)
+        #expect(chmod(object, 0o400) == 0)
+        let copies = try TempFolders.makeFolder()
+
+        let copy = try ProjectFiles.copyForOpening(URL(fileURLWithPath: object), in: copies)
+        #expect(getxattr(copy.path, "com.apple.FinderInfo", nil, 0, 0, 0) == -1)
+        #expect(errno == ENOATTR)
+    }
+
+    /// T-6 (D-4, D-5).
+    @Test func copyDescriptorWritesAReadOnlyFile() throws {
+        let folder = try TempFolders.makeFolder()
+        let source = folder.appendingPathComponent("source.bin")
+        let bytes = Data("copy me".utf8)
+        try bytes.write(to: source)
+        let destination = try TempFolders.makeFolder()
+
+        let srcfd = open(source.path, O_RDONLY)
+        let dirfd = open(destination.path, O_RDONLY | O_DIRECTORY)
+        #expect(srcfd >= 0 && dirfd >= 0)
+        defer {
+            close(srcfd)
+            close(dirfd)
+        }
+        try ProjectFiles.copyDescriptor(srcfd, toDirectory: dirfd, name: "copy.bin")
+        let copy = destination.appendingPathComponent("copy.bin")
+        #expect(try Data(contentsOf: copy) == bytes)
+        #expect(try FileManager.default.attributesOfItem(atPath: copy.path)[.posixPermissions] as? Int == 0o400)
+
+        #expect(throws: ProjectFiles.ObjectRefusal.notOpened) {
+            try ProjectFiles.copyDescriptor(srcfd, toDirectory: dirfd, name: "copy.bin")
+        }
     }
 
     @Test func refusalMessages() {
