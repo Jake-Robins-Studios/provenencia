@@ -153,13 +153,13 @@ struct EvidenceSubjectCardFooterTests {
                 names: names, titleSource: source
             ))
         }
-        #expect(EvidenceSubjectCard.membershipTitle(titled(place(["Leeds"], .name))) == .name("Leeds"))
+        #expect(ConclusionSummaryDisplay.namedTitle(membership: titled(place(["Leeds"], .name))) == .name("Leeds"))
         let labelled = CatalogConclusionSummary.person(CatalogPersonSummary(
             entity: CatalogCanonicalEntity(id: "e1", ref: "PER-1", subjectTypeID: "t", label: "Mother of James"),
             name: nil, nameValueCount: 0, titleSource: .label
         ))
-        #expect(EvidenceSubjectCard.membershipTitle(titled(labelled, kind: "person")) == .label("Mother of James"))
-        #expect(EvidenceSubjectCard.membershipTitle(titled(place([], .ref))) == nil)
-        #expect(EvidenceSubjectCard.membershipTitle(titled(nil)) == nil)
+        #expect(ConclusionSummaryDisplay.namedTitle(membership: titled(labelled, kind: "person")) == .label("Mother of James"))
+        #expect(ConclusionSummaryDisplay.namedTitle(membership: titled(place([], .ref))) == nil)
+        #expect(ConclusionSummaryDisplay.namedTitle(membership: titled(nil)) == nil)
     }
 }

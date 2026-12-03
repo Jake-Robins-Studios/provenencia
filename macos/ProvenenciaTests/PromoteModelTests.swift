@@ -656,8 +656,8 @@ struct PromoteModelTests {
         )]
         let model = model(store: store, subjectID: "c", mapAll: true)
         await model.load()
-        #expect(model.flow.row("a")?.target == .handle(id: "e-a", ref: "PER-A", title: "John Smith"))
-        #expect(model.flow.row("p")?.target == .handle(id: "e-p", ref: "PLC-P", title: "Leeds"))
+        #expect(model.flow.row("a")?.target == .handle(id: "e-a", ref: "PER-A", title: .name("John Smith")))
+        #expect(model.flow.row("p")?.target == .handle(id: "e-p", ref: "PLC-P", title: .name("Leeds")))
     }
 
     private func storeWithFoundRecords(_ subjects: [CatalogSubject]) -> FakeStore {
