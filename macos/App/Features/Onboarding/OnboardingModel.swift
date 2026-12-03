@@ -106,7 +106,7 @@ final class OnboardingModel {
         }
         switch phase {
         case .chooseFile:
-            return mode == .create || (selectedProject != nil && openFailure == nil)
+            return mode == .create || (selectedProject != nil && project != nil)
         case .identify:
             if mode == .create {
                 let nameOK = researcherLocked || !trimmed(displayName).isEmpty
@@ -186,10 +186,12 @@ final class OnboardingModel {
         self.mode = mode
         if mode == .open {
             await refreshDocumentsProjects()
+            if let selectedProject {
+                preselect(selectedProject)
+            }
             await refreshSelectedProjectInfo()
         } else {
-            readCall.cancel()
-            projectRead = .unread
+            clearRead()
         }
     }
 
@@ -234,8 +236,7 @@ final class OnboardingModel {
     /// Loads catalog project metadata for the current picker selection (open flow).
     func refreshSelectedProjectInfo() async {
         guard let selectedProject else {
-            readCall.cancel()
-            projectRead = .unread
+            clearRead()
             return
         }
         await loadProjectInfo(path: selectedProject.path)
@@ -249,10 +250,15 @@ final class OnboardingModel {
         await loadProjectInfo(path: selectedProject.path, keepingFailure: true)
     }
 
-    /// Forgets the picked project and everything read from it. Callers keep their own other resets.
-    private func resetProjectChoice() {
+    /// Drops the in-flight read and the result of the last one.
+    private func clearRead() {
         readCall.cancel()
         projectRead = .unread
+    }
+
+    /// Forgets the picked project and everything read from it. Callers keep their own other resets.
+    private func resetProjectChoice() {
+        clearRead()
         activeProjectDir = nil
         selectedProject = nil
         catalogUsers = []
@@ -378,7 +384,8 @@ final class OnboardingModel {
         phase = .home(projectDir: projectDir, userID: userID)
     }
 
-    /// Reads `path` as the newest picker read; true when it ended with the project's info.
+    /// Reads `path` as the newest picker read; true when this read ended with the project's info
+    /// (a read superseded before it applied returns false).
     /// A failed read is the `.failed` state, not a toast. `keepingFailure` leaves the old
     /// failure on screen while a retry reads.
     @discardableResult
@@ -387,11 +394,13 @@ final class OnboardingModel {
             projectRead = .unread
         }
         let store = store
+        var succeeded = false
         await readCall.run({ try await store.projectInfo(projectDir: path) }, apply: { [weak self] result in
             guard let self else { return }
             switch result {
             case .success(let info):
                 projectRead = .read(normalizedProject(info, path: path))
+                succeeded = true
             case .failure(let error):
                 projectRead = .failed(OpenFailure(
                     folderName: URL(fileURLWithPath: path).lastPathComponent,
@@ -400,7 +409,7 @@ final class OnboardingModel {
                 openFailureRevision += 1
             }
         })
-        return project != nil
+        return succeeded
     }
 
     private func normalizedProject(_ info: ProjectInfo, path: String) -> ProjectInfo {

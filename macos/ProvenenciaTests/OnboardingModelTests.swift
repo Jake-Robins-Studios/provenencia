@@ -127,6 +127,16 @@ struct OnboardingModelTests {
         model.mode = .open
         #expect(!model.canContinue)
         model.selectedProject = URL(fileURLWithPath: "/tmp/x.provenencia")
+        #expect(!model.canContinue)
+        model.project = ProjectInfo(
+            label: "X",
+            folderName: "x.provenencia",
+            createdAt: "2026-01-02T03:04:05Z",
+            updatedAt: "2026-01-03T03:04:05Z",
+            updatedByUserID: jane.userID,
+            updatedByDisplayName: jane.displayName,
+            updatedByRef: jane.ref
+        )
         #expect(model.canContinue)
 
         model.phase = .identify
@@ -354,10 +364,39 @@ struct OnboardingModelTests {
         #expect(model.error == nil)
         #expect(model.openFailure == OnboardingModel.OpenFailure(
             folderName: "Smith Family.provenencia",
-            reason: "This project was saved by a newer version of Provenencia (format 99). Update Provenencia to open it."
+            reason: L10n.Errors.catalogUnsupportedVersion(version: "99")
         ))
         #expect(!model.canContinue)
         #expect(store.script.calls(CoreMethod.getProjectInfo).count == 1)
+    }
+
+    @Test func chooseWhileReadPendingCannotContinue() async throws {
+        let (model, store, folders) = try harness(identity: jane)
+        let project = try makeProject(folders, "Robins Family.provenencia")
+        await model.load()
+        let hold = store.script.hold(CoreMethod.getProjectInfo)
+        hold.isOn = true
+        let pick = Task { await model.choose(project) }
+        await hold.untilSuspended(1)
+        #expect(!model.canContinue)
+        hold.isOn = false
+        hold.release()
+        await pick.value
+        #expect(model.canContinue)
+    }
+
+    @Test func relaunchFailureOutsideDocumentsSurvivesModeSwitch() async throws {
+        let folders = try makeFolders()
+        let outside = try makeFolders()
+        let project = try makeProject(outside, "Smith Family.provenencia")
+        let store = FakeStore(identity: jane, activeProjectDir: project.path)
+        store.script.fail(CoreMethod.getProjectInfo, with: Self.newerVersion)
+        let model = OnboardingModel(store: store, folders: folders)
+        await model.load()
+        await model.selectMode(.create)
+        await model.selectMode(.open)
+        #expect(model.availableProjects.contains { $0.path == project.path })
+        #expect(model.openFailure?.folderName == "Smith Family.provenencia")
     }
 
     @Test func retryOpenAfterTheFixShowsTheProject() async throws {
