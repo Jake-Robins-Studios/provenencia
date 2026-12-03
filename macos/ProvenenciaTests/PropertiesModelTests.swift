@@ -763,7 +763,10 @@ struct PropertiesModelTests {
 
     @Test func trashIsOfferedWhenUsedBySeededOrPlugin() async {
         let inUse = userProperty(id: "prop-used")
+        let usedStore = FakeStore()
+        usedStore.usedByByKind[.property] = ["prop-used": 2]
         let (model, session, _) = makeModel(
+            store: usedStore,
             properties: [userProperty(), nameProperty(), pluginProperty(), inUse],
             types: [personType()]
         )
@@ -788,6 +791,7 @@ struct PropertiesModelTests {
         #expect(!model.canEditSelected)
 
         model.selectProperty(inUse.id)
+        #expect(model.usedBy(propertyID: "prop-used") == 2)
         #expect(model.canDeleteSelected)
     }
 
