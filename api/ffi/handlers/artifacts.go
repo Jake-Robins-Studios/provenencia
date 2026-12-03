@@ -76,7 +76,7 @@ func CreateArtifact(in []byte) ([]byte, error) {
 		return nil
 	})
 	if err == nil {
-		err = pass.run(req.GetProjectDir(), nil)
+		pass.run(req.GetProjectDir())
 	}
 	if err != nil {
 		return nil, err
@@ -148,7 +148,7 @@ func UpdateArtifact(in []byte) ([]byte, error) {
 		return nil
 	})
 	if err == nil {
-		err = pass.run(req.GetProjectDir(), nil)
+		pass.run(req.GetProjectDir())
 	}
 	if err != nil {
 		return nil, err
@@ -254,7 +254,7 @@ func IngestArtifactFile(in []byte) ([]byte, error) {
 		return nil
 	})
 	if err == nil {
-		err = pass.run(req.GetProjectDir(), nil)
+		pass.run(req.GetProjectDir())
 	}
 	if err != nil {
 		return nil, err
@@ -305,7 +305,7 @@ func artifactProto(c *database.Catalog, a artifacts.Artifact, pass *thumbnailPas
 			return nil, err
 		}
 		out.File = fileRefProto(f, rel)
-		if err := pass.need(c, a.FileID, func(rel string, _ bool) { out.ThumbnailRelPath = rel }); err != nil {
+		if err := pass.need(c, a.FileID, func(rel string) { out.ThumbnailRelPath = rel }); err != nil {
 			return nil, err
 		}
 	}

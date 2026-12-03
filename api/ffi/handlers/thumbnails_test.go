@@ -7,14 +7,20 @@ import (
 	"image/draw"
 	"image/jpeg"
 	"image/png"
+	"io/fs"
+	"log"
 	"os"
 	"path/filepath"
+	"strings"
+	"syscall"
 	"testing"
 
 	"github.com/Jake-Robins-Studios/provenencia/api/proto/engine"
 	"github.com/Jake-Robins-Studios/provenencia/core/catalogsession"
 	"github.com/Jake-Robins-Studios/provenencia/core/database"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/dbtest"
+	"github.com/Jake-Robins-Studios/provenencia/core/derivatives"
+	"github.com/Jake-Robins-Studios/provenencia/core/ingest"
 	"github.com/Jake-Robins-Studios/provenencia/core/raster/rastertest"
 	"google.golang.org/protobuf/proto"
 )
@@ -433,6 +439,40 @@ func TestWorkspaceThumbnailPass(t *testing.T) {
 		}
 	})
 
+	t.Run("a stage that fails skips that thumbnail, logs it, and is tried again", func(t *testing.T) {
+		s := newThumbSource(t)
+		for i := range 2 {
+			p := filepath.Join(t.TempDir(), "p.png")
+			writeShadedPNG(t, p, uint8(10+i))
+			s.addArtifact(t, "Page", p)
+		}
+		damageCatalog(t, s.dir, "DELETE FROM file_derivatives")
+		logged := captureLog(t)
+		calls := failStage(t, func(n int) error {
+			if n == 1 {
+				return &fs.PathError{Op: "openat", Path: "x", Err: syscall.EACCES}
+			}
+			return nil
+		})
+		for round := range 2 {
+			*calls = 0
+			ws := s.workspace(t)
+			if len(ws.Artifacts) != 2 {
+				t.Fatalf("round %d: artifacts %d", round, len(ws.Artifacts))
+			}
+			if ws.Artifacts[0].GetThumbnailRelPath() != "" || ws.Artifacts[1].GetThumbnailRelPath() == "" {
+				t.Fatalf("round %d: thumbnails %q, %q", round, ws.Artifacts[0].GetThumbnailRelPath(), ws.Artifacts[1].GetThumbnailRelPath())
+			}
+			if *calls != 2 {
+				t.Fatalf("round %d: stage calls %d, want 2 (the failed job is tried again)", round, *calls)
+			}
+			if out := logged.String(); !strings.Contains(out, "no thumbnail for file") || !strings.Contains(out, "permission denied") {
+				t.Fatalf("round %d: log %q", round, out)
+			}
+			damageCatalog(t, s.dir, "DELETE FROM file_derivatives")
+		}
+	})
+
 	t.Run("every derivative present changes nothing", func(t *testing.T) {
 		s := newThumbSource(t)
 		p := filepath.Join(t.TempDir(), "p.png")
@@ -449,6 +489,87 @@ func TestWorkspaceThumbnailPass(t *testing.T) {
 		}
 		if temps := objectTemps(t, s.dir, "."); len(temps) != 0 {
 			t.Fatalf("temps left: %v", temps)
+		}
+	})
+}
+
+// captureLog sends the standard logger to the returned buffer for the test.
+func captureLog(t *testing.T) *bytes.Buffer {
+	t.Helper()
+	var buf bytes.Buffer
+	prev := log.Writer()
+	log.SetOutput(&buf)
+	t.Cleanup(func() { log.SetOutput(prev) })
+	return &buf
+}
+
+// failStage replaces stageJob for the test: fail is asked, with the 1-based
+// count of calls so far, whether this call fails; a call it passes runs the
+// real Stage. It returns the count.
+func failStage(t *testing.T, fail func(n int) error) *int {
+	t.Helper()
+	prev := stageJob
+	t.Cleanup(func() { stageJob = prev })
+	var calls int
+	stageJob = func(j *derivatives.Job, dir string) (*ingest.Staged, error) {
+		calls++
+		if err := fail(calls); err != nil {
+			return nil, err
+		}
+		return prev(j, dir)
+	}
+	return &calls
+}
+
+// TestWriteAfterFailedThumbnail pins that a write that has committed reports
+// success when the thumbnail its response shows cannot be made.
+func TestWriteAfterFailedThumbnail(t *testing.T) {
+	t.Cleanup(func() { _ = catalogsession.CloseAll() })
+	failing := func(int) error { return &fs.PathError{Op: "openat", Path: "x", Err: syscall.EACCES} }
+
+	t.Run("a rename saves, returns its effects and shows no thumbnail", func(t *testing.T) {
+		s := newThumbSource(t)
+		p := filepath.Join(t.TempDir(), "p.png")
+		dbtest.WritePNG(t, p, 8, 8)
+		art := s.addArtifact(t, "Page", p).Artifact
+		damageCatalog(t, s.dir, "DELETE FROM file_derivatives")
+		failStage(t, failing)
+		var resp engine.UpdateArtifactResponse
+		if err := rpc(t, UpdateArtifact, &engine.UpdateArtifactRequest{
+			ProjectDir: s.dir, UserId: s.userID, ArtifactId: art.Id, Label: "Renamed",
+		}, &resp); err != nil {
+			t.Fatalf("UpdateArtifact: %v", err)
+		}
+		if resp.GetEffects().GetRevision() == 0 {
+			t.Fatalf("effects %v, want a revision", resp.GetEffects())
+		}
+		if resp.GetArtifact().GetLabel() != "Renamed" || resp.GetArtifact().GetThumbnailRelPath() != "" {
+			t.Fatalf("artifact %v", resp.GetArtifact())
+		}
+		if got := artifactLabel(t, s.dir, s.sourceID, art.Id); got != "Renamed" {
+			t.Fatalf("stored label %q", got)
+		}
+	})
+
+	t.Run("a cover change to it is refused like one to an image that fails to decode", func(t *testing.T) {
+		// sources.requireRasterCoverArtifact wants a thumbnail before the cover
+		// is set, so the plan's "cover is set" (AC-2.2) cannot hold: the
+		// stage failure leaves the Artifact as a refused image is today.
+		s := newThumbSource(t)
+		p := filepath.Join(t.TempDir(), "p.png")
+		dbtest.WritePNG(t, p, 8, 8)
+		art := s.addArtifact(t, "Page", p).Artifact
+		damageCatalog(t, s.dir, "DELETE FROM file_derivatives")
+		failStage(t, failing)
+		var resp engine.SetSourceCoverResponse
+		err := rpc(t, SetSourceCover, &engine.SetSourceCoverRequest{
+			ProjectDir: s.dir, UserId: s.userID, SourceId: s.sourceID, CoverMode: "artifact", PrimaryArtifactId: art.Id,
+		}, &resp)
+		if err == nil || !strings.Contains(err.Error(), "sources.invalid") {
+			t.Fatalf("SetSourceCover err = %v, want sources.invalid", err)
+		}
+		if n := s.count(t, `SELECT COUNT(*) FROM sources WHERE cover_mode = 'artifact'`); n != 0 {
+			t.Fatalf("%d Sources have an artifact cover", n)
 		}
 	})
 }

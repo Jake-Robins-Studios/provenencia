@@ -127,7 +127,7 @@ func GetSourceWorkspace(in []byte) ([]byte, error) {
 		return nil
 	})
 	if err == nil {
-		err = pass.run(req.GetProjectDir(), nil)
+		pass.run(req.GetProjectDir())
 	}
 	if err != nil {
 		return nil, err
@@ -391,7 +391,7 @@ func SetSourceCover(in []byte) ([]byte, error) {
 			return pass.need(c, fileID, nil)
 		})
 		if err == nil {
-			err = pass.run(req.GetProjectDir(), set)
+			err = pass.runThen(req.GetProjectDir(), set)
 		}
 	} else {
 		err = withProjectCatalog(req.GetProjectDir(), set)
