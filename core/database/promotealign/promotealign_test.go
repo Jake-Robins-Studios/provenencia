@@ -15,6 +15,7 @@ import (
 	"github.com/Jake-Robins-Studios/provenencia/core/database/artifacts/artifactstest"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/canonlinks"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/evidencelayer/evidencelayertest"
+	"github.com/Jake-Robins-Studios/provenencia/core/database/identityclaims"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/observations"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/observations/observationstest"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/promote"
@@ -1289,17 +1290,24 @@ func TestProposeIgnoresPageSiblings(t *testing.T) {
 	}
 }
 
-// placeRelationships is how many association handles of the place relationship
-// type the catalog holds: what Done has minted.
-func (f *fixture) placeRelationships() int {
+// handlesOfType is how many canonical entities of the subject type key the
+// catalog holds: what Done has minted.
+func (f *fixture) handlesOfType(key string) int {
 	f.t.Helper()
 	db, err := f.c.DB()
 	must(f.t, err)
 	var n int
 	must(f.t, db.QueryRow(`SELECT COUNT(*) FROM canonical_entities ce
 		JOIN subject_types st ON st.id = ce.subject_type_id
-			AND st.key = 'place_relationship' AND st.origin = 'provenencia'`).Scan(&n))
+			AND st.key = ? AND st.origin = 'provenencia'`, key).Scan(&n))
 	return n
+}
+
+// placeRelationships is how many association handles of the place relationship
+// type the catalog holds: what Done has minted.
+func (f *fixture) placeRelationships() int {
+	f.t.Helper()
+	return f.handlesOfType("place_relationship")
 }
 
 // done runs Done on the graph with every given Subject on its handle, at the
@@ -1309,6 +1317,20 @@ func (f *fixture) done(graphID []byte, rev int64, onto map[*subjects.Subject][]b
 	var rows []promote.BatchRow
 	for s, h := range onto {
 		rows = append(rows, promote.BatchRow{SubjectID: s.ID, Target: promote.TargetHandle, EntityID: h})
+	}
+	_, err := writes.RunChanges(f.c, writes.Op{Action: "promote_batch", UserID: userID}, func(tx *database.Tx) ([]rowchange.Change, error) {
+		return promote.SaveBatch(tx, userID, promote.Batch{GraphID: graphID, SeenRevision: rev, Rows: rows})
+	})
+	must(f.t, err)
+}
+
+// doneNew runs Done on the graph with every given Subject on a new handle, at
+// the revision the proposal was read at.
+func (f *fixture) doneNew(graphID []byte, rev int64, subs ...subjects.Subject) {
+	f.t.Helper()
+	var rows []promote.BatchRow
+	for _, s := range subs {
+		rows = append(rows, promote.BatchRow{SubjectID: s.ID, Target: promote.TargetNew})
 	}
 	_, err := writes.RunChanges(f.c, writes.Op{Action: "promote_batch", UserID: userID}, func(tx *database.Tx) ([]rowchange.Change, error) {
 		return promote.SaveBatch(tx, userID, promote.Batch{GraphID: graphID, SeenRevision: rev, Rows: rows})
@@ -1527,4 +1549,135 @@ func TestPlaceLinksServeEveryAcyclicTerm(t *testing.T) {
 			})
 		}
 	}
+}
+
+// census is one census graph of a household: the persons, the organization,
+// and the residence it takes part in.
+type census struct {
+	persons   []subjects.Subject
+	household subjects.Subject
+	residence subjects.Subject
+	graph     []byte
+}
+
+var smiths = []string{"Ellen Smith", "John Smith", "Mary Smith", "Ann Smith"}
+
+// household files a census graph on a new Source: the first people of smiths,
+// an organization (label, name, typ), a Membership from each of the first
+// members of them, and a residence in year the organization takes part in.
+func (f *fixture) household(title string, year, people, members int, label, name, typ string) census {
+	f.t.Helper()
+	src, art := f.NewSource(title)
+	var c census
+	for _, n := range smiths[:people] {
+		c.persons = append(c.persons, f.Person(src, art, n))
+	}
+	c.household = f.Organization(src, art, label, name, typ)
+	for _, p := range c.persons[:members] {
+		f.Membership(src, art, p, c.household, "member")
+	}
+	c.residence = f.DatedOn(src, art, "residence", year, 0, 0)
+	f.OrganizationParticipation(src, art, c.household, c.residence)
+	c.graph = f.Graph(src)
+	return c
+}
+
+// handleOf is the handle the Subject is filed on.
+func (f *fixture) handleOf(s subjects.Subject) []byte {
+	f.t.Helper()
+	claim, err := identityclaims.AcceptedEntityForSubject(f.c, s.ID)
+	must(f.t, err)
+	return claim.EntityID
+}
+
+// A household promotes with its memberships and residence, and a later census
+// graph's household lands on it through its members or its name.
+func TestOrganizationsPromote(t *testing.T) {
+	// files1901 files the 1901 household and promotes all of it as new.
+	files1901 := func(t *testing.T, f *fixture, name, typ string) census {
+		t.Helper()
+		c := f.household("Census 1901", 1901, 4, 4, "the Smith household", name, typ)
+		_, rev, err := promotealign.Propose(f.c, c.graph, nil, nil)
+		must(t, err)
+		f.doneNew(c.graph, rev, append([]subjects.Subject{c.household, c.residence}, c.persons...)...)
+		return c
+	}
+
+	t.Run("AC-1.1 a household files its memberships and residence", func(t *testing.T) {
+		f := newFixture(t)
+		c := f.household("Census 1901", 1901, 4, 4, "the Smith household", "", "household")
+		p, rev, err := promotealign.Propose(f.c, c.graph, nil, nil)
+		must(t, err)
+		if row := rowFor(p, c.household.ID); row.Kind != "organization" || row.Target == graphalign.TargetHandle {
+			t.Fatalf("household row %+v, want an organization row with no handle", row)
+		}
+		f.doneNew(c.graph, rev, append([]subjects.Subject{c.household, c.residence}, c.persons...)...)
+		for key, want := range map[string]int{"organization": 1, "organization_membership": 4, "organization_participation": 1} {
+			if got := f.handlesOfType(key); got != want {
+				t.Errorf("%s handles %d, want %d", key, got, want)
+			}
+		}
+	})
+
+	// A row is the 1911 household against the 1901 one: each side's name and
+	// type, how many of the Smiths the 1911 graph holds and how many of them
+	// belong to its household, whether the household lands on the 1901 handle,
+	// and its score (the alternative's, when not placed and above 0).
+	type row struct {
+		name           string
+		name1, type1   string
+		name2, type2   string
+		people, member int
+		placed         bool
+		score          float64
+	}
+	rows := []row{
+		{name: "AC-1.2 two shared members place it", type1: "household", type2: "household", people: 4, member: 2, placed: true, score: 3.25},
+		{name: "AC-1.3 one shared member offers it", type1: "household", type2: "household", people: 4, member: 1, score: 1.875},
+		{name: "AC-1.4 no type still places it, weakly", type1: "household", people: 4, member: 2, placed: true, score: 2.75},
+		{name: "AC-1.5 one name places it", name1: "Royal Air Force", name2: "Royal Air Force", placed: true, score: 3},
+		{name: "AC-1.6 same name, different types", name1: "Smith", name2: "Smith", type1: "household", type2: "company", score: 0},
+		{name: "AC-1.7 different names, the same type", name1: "Smith household", name2: "Jones household", type1: "household", type2: "household", score: 1.55},
+		{name: "AC-1.8 two shared members, types differ", type1: "household", type2: "military", people: 4, member: 2, score: -0.25},
+	}
+	for _, r := range rows {
+		t.Run(r.name, func(t *testing.T) {
+			f := newFixture(t)
+			c1901 := files1901(t, f, r.name1, r.type1)
+			handle := f.handleOf(c1901.household)
+			c := f.household("Census 1911", 1911, r.people, r.member, "", r.name2, r.type2)
+			p := f.propose(c.graph, nil)
+			got := rowFor(p, c.household.ID)
+			switch {
+			case r.placed:
+				if got.Target != graphalign.TargetHandle || !bytes.Equal(got.HandleID, handle) || math.Abs(got.Score-r.score) > 0.01 {
+					t.Fatalf("household row target %q handle %x score %.3f, want handle %x score %.2f", got.Target, got.HandleID, got.Score, handle, r.score)
+				}
+			case got.Target == graphalign.TargetHandle:
+				t.Fatalf("household row placed on %x (score %.3f), want it unplaced", got.HandleID, got.Score)
+			case r.score > 0:
+				alt, ok := firstAlternative(got, handle)
+				if !ok || math.Abs(alt.Score-r.score) > 0.01 {
+					t.Fatalf("alternatives %+v, want the 1901 handle at %.3f", got.Alternatives, r.score)
+				}
+			}
+			if r.placed && r.people > 0 {
+				for i, person := range c.persons {
+					if pr := rowFor(p, person.ID); pr.Target != graphalign.TargetHandle || !bytes.Equal(pr.HandleID, f.handleOf(c1901.persons[i])) {
+						t.Errorf("%s row %+v, want its 1901 handle", smiths[i], pr)
+					}
+				}
+			}
+		})
+	}
+
+	t.Run("two residences at different dates do not merge through their household", func(t *testing.T) {
+		f := newFixture(t)
+		c1901 := files1901(t, f, "", "household")
+		c := f.household("Census 1911", 1911, 4, 2, "", "", "household")
+		got := rowFor(f.propose(c.graph, nil), c.residence.ID)
+		if got.Target == graphalign.TargetHandle && bytes.Equal(got.HandleID, f.handleOf(c1901.residence)) {
+			t.Fatalf("1911 residence row %+v, want it off the 1901 residence", got)
+		}
+	})
 }

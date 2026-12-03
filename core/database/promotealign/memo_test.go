@@ -538,8 +538,8 @@ func memoJSON(t *testing.T, w *warmFixture) string {
 	return string(b)
 }
 
-// AC-2.1, AC-2.2: Warm builds a profile for every unmerged person, event and
-// place, and a proposal reads them without changing the entry or a Subject in it.
+// AC-2.1, AC-2.2: Warm builds a profile for every unmerged handle of a primary
+// kind, and a proposal reads them without changing the entry or a Subject in it.
 func TestMatchIndexHoldsEveryHandle(t *testing.T) {
 	w := newWarmFixture(t)
 	w.f.promote(w.f.Place(w.f.source, w.f.artifact, "Springfield"))
@@ -553,7 +553,7 @@ func TestMatchIndexHoldsEveryHandle(t *testing.T) {
 		t.Fatal(err)
 	}
 	want := 0
-	for _, kind := range []string{"person", "event", "place"} {
+	for _, kind := range vocabkey.PrimaryKinds() {
 		nodes, err := g.Kind(graphcachetest.SubjectTypeID(t, c, kind))
 		if err != nil {
 			t.Fatal(err)
@@ -561,9 +561,9 @@ func TestMatchIndexHoldsEveryHandle(t *testing.T) {
 		want += len(nodes)
 	}
 	if got := promotealign.HandlesHeldForTest(g); want == 0 || got != want {
-		t.Fatalf("the match index holds %d handles, want the %d unmerged people, events and places", got, want)
+		t.Fatalf("the match index holds %d handles, want the %d unmerged handles of a primary kind", got, want)
 	}
-	graphcachetest.AssertKindsLoaded(t, c, "person", "event", "place")
+	graphcachetest.AssertKindsLoaded(t, c, vocabkey.PrimaryKinds()...)
 	person, ok := promotealign.HandleForTest(g, w.personHandle)
 	if !ok || len(person.Values[vocabkey.PropertyLifespan]) == 0 {
 		t.Errorf("the person's held profile has no lifespan: %+v (held %v)", person, ok)
@@ -879,7 +879,7 @@ func TestWarmBuildsTheIndex(t *testing.T) {
 	if !ok {
 		t.Fatal("Warm built no index")
 	}
-	graphcachetest.AssertKindsLoaded(t, c, "person", "event", "place")
+	graphcachetest.AssertKindsLoaded(t, c, vocabkey.PrimaryKinds()...)
 	w.f.propose(w.f.Graph(w.srcB), nil)
 	if after, _ := promotealign.MatchIndex.Peek(g); after != built {
 		t.Error("a proposal rebuilt the index")

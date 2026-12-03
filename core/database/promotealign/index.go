@@ -29,7 +29,7 @@ type movedKey struct {
 }
 
 // matchIndex is what Promote derives from the whole catalog and keeps in the
-// MatchIndex entry: the profile of every unmerged person, event and place, and
+// MatchIndex entry: the profile of every unmerged primary-kind handle, and
 // the shortlist postings filed from those profiles. Readers treat it as
 // read-only; Apply patches it in place.
 type matchIndex struct {
@@ -40,7 +40,7 @@ type matchIndex struct {
 }
 
 // MatchIndex is the registry entry holding the match index. Build makes it
-// from every person, event and place handle (promotealign.Warm at open); it is
+// from every primary-kind handle (promotealign.Warm at open); it is
 // derived from the vocabulary, the alias index and the name format.
 var MatchIndex graphcache.Whole[*matchIndex]
 
@@ -69,7 +69,7 @@ func matchIndexOf(g *graphcache.Graph) (*matchIndex, error) {
 	return database.ReadWhole(MatchIndex, g)
 }
 
-// buildMatchIndex profiles every unmerged person, event and place handle, then
+// buildMatchIndex profiles every unmerged handle of a primary kind, then
 // files the shortlist postings from those profiles in handle id order.
 func buildMatchIndex(g *graphcache.Graph) (*matchIndex, error) {
 	p, err := newProfiler(g)
