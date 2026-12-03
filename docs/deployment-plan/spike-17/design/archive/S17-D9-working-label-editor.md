@@ -4,12 +4,12 @@
 **Spike:** Provenencia Spike 17, slice 6
 **View:** the Conclusion page header (shared by the Person, Event, Place and later Organization pages)
 **Implements later as:** PR **S17-14**
-**Board:** agreed 2026-12-03 — [Person](https://claude.ai/artifact/N9V52ewQjxeNvh3Az3YkXQ), [Event](https://claude.ai/artifact/5ciAxv86fYtrUvuCHPuuJ5), [Place](https://claude.ai/artifact/WTfDyrGRH2PEtXyhY2KJtt)
-**Review:** with the plan, in [`../prs/S17-14-working-label-editor.review.md`](../prs/S17-14-working-label-editor.review.md)
+**Board:** agreed 2026-12-03; landed in S17-14 [#1122](https://github.com/Jake-Robins-Studios/provenencia/pull/1122) — [Person](https://claude.ai/artifact/N9V52ewQjxeNvh3Az3YkXQ), [Event](https://claude.ai/artifact/5ciAxv86fYtrUvuCHPuuJ5), [Place](https://claude.ai/artifact/WTfDyrGRH2PEtXyhY2KJtt)
+**Review:** with the plan, in [`../prs/S17-14-working-label-editor.review.md`](../../prs/S17-14-working-label-editor.review.md)
 **Depends on:** S17-16 (landed #1080): the engine sends each title's source (name, label or ref)
-**Related:** working rule "A working label is one audited write for every kind" in [`../deployment-plan.md`](../deployment-plan.md#working-labels); [`../working-labels.md`](../working-labels.md); [`macos-client-patterns.md` § 9](../../../macos-client-patterns.md#9-window-widths-regular-and-wide)
-**Design system layers:** [`docs/design-system-layers.md`](../../../design-system-layers.md)
-**Skill:** [`add-design-brief`](../../../../.agents/skills/add-design-brief/SKILL.md); [`add-ui-component`](../../../../.agents/skills/add-ui-component/SKILL.md)
+**Related:** working rule "A working label is one audited write for every kind" in [`../deployment-plan.md`](../../deployment-plan.md#working-labels); [`../working-labels.md`](../../working-labels.md); [`macos-client-patterns.md` § 9](../../../../macos-client-patterns.md#9-window-widths-regular-and-wide)
+**Design system layers:** [`docs/design-system-layers.md`](../../../../design-system-layers.md)
+**Skill:** [`add-design-brief`](../../../../../.agents/skills/add-design-brief/SKILL.md); [`add-ui-component`](../../../../../.agents/skills/add-ui-component/SKILL.md)
 
 Paste this entire document into Claude Design as the requirements for one board. This file is the whole prompt.
 
@@ -163,7 +163,7 @@ Agreed frames, by board. **Person:** `wl-1a` (titled by the label, Regular), `wl
 
 ## 7. Handoff
 
-Agreed 2026-12-03: the Board line here, [`README.md`](README.md) and S17-14's plan record the three boards. S17-14's plan is `Planned`. When S17-14 lands, this brief moves to the spike's design archive.
+Agreed 2026-12-03: the Board line here, [`README.md`](../README.md) and S17-14's plan record the three boards. S17-14's plan is `Planned`. When S17-14 lands, this brief moves to the spike's design archive.
 
 ### Claude Design — when you are done: distill the board
 
