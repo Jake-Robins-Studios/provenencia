@@ -146,6 +146,9 @@ type largeOptions struct {
 	// Households is how many named household organizations the catalog holds
 	// (catalogShape.Households).
 	Households int
+	// HouseholdMembers is how many Memberships household 0 holds
+	// (catalogShape.HouseholdMembers).
+	HouseholdMembers int
 }
 
 // newLargeFixtureWith is newLargeFixture with the options.
@@ -175,6 +178,7 @@ func newLargeFixtureWith(t testing.TB, persons int, o largeOptions) *largeFixtur
 	shape := largeShape(r, names, filed[0], persons)
 	shape.AsOfShare = o.AsOfShare
 	shape.Households = o.Households
+	shape.HouseholdMembers = o.HouseholdMembers
 	var surname string
 	name := shape.Name
 	shape.Name = func(i int) string {
@@ -311,44 +315,56 @@ func TestSameGraphBudgets(t *testing.T) {
 
 // TestHouseholdBudgets holds a census graph of a household to the budgets in a
 // catalog of 2,000 named households, whose word "household" every one of them
-// shares (S17-07 D-2, D-6): TieCap and TopK bound the candidates kept (every
-// household handle is compared).
+// shares, and again when the household it meets holds 500 Memberships, the
+// map's largest organization (S17-07 D-2, D-6): TieCap and TopK bound the
+// candidates kept (every household handle is compared).
 func TestHouseholdBudgets(t *testing.T) {
-	lf := newLargeFixtureWith(t, 4000, largeOptions{Households: 2000})
-	f := lf.fixture
-	household := lf.surname + " household"
+	for _, c := range []struct {
+		name string
+		opts largeOptions
+	}{
+		{"2,000 households", largeOptions{Households: 2000}},
+		{"a household of 500 members, the map's Scale", largeOptions{Households: 2000, HouseholdMembers: 500}},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			lf := newLargeFixtureWith(t, 4000, c.opts)
+			f := lf.fixture
+			household := lf.surname + " household"
 
-	src, art := f.NewSource("Census 1901")
-	var members []subjects.Subject
-	for range 6 {
-		given := strings.Fields(lf.names.next())[0]
-		members = append(members, f.Person(src, art, given+" "+lf.surname))
-	}
-	org := f.Organization(src, art, "", household, "household")
-	for _, m := range members {
-		f.Membership(src, art, m, org, "member")
-	}
-	residence := f.DatedOn(src, art, "residence", 1901, 0, 0)
-	f.OrganizationParticipation(src, art, org, residence)
-	graph := f.Graph(src)
-	propose := func() graphalign.Proposal { return f.propose(graph, nil) }
+			src, art := f.NewSource("Census 1901")
+			var members []subjects.Subject
+			for range 6 {
+				given := strings.Fields(lf.names.next())[0]
+				members = append(members, f.Person(src, art, given+" "+lf.surname))
+			}
+			org := f.Organization(src, art, "", household, "household")
+			for _, m := range members {
+				f.Membership(src, art, m, org, "member")
+			}
+			residence := f.DatedOn(src, art, "residence", 1901, 0, 0)
+			f.OrganizationParticipation(src, art, org, residence)
+			graph := f.Graph(src)
+			propose := func() graphalign.Proposal { return f.propose(graph, nil) }
 
-	t.Run("cold", func(t *testing.T) {
-		d := catalogsessiontest.Cold(t, f.c, 2, func() { propose() })
-		databasetest.WithinBudget(t, "cold household proposal", d, budgetCold)
-	})
-	t.Run("warm", func(t *testing.T) {
-		propose()
-		d := databasetest.Fastest(3, func() time.Duration { return databasetest.Since(func() { propose() }) })
-		databasetest.WithinBudget(t, "warm household proposal", d, budgetWarm)
-		t.Logf("household proposal: warm %v (budget %v)", d, budgetWarm)
-	})
-	t.Run("the household meets the catalog's", func(t *testing.T) {
-		row := rowFor(propose(), org.ID)
-		if row.Target != graphalign.TargetHandle && len(row.Alternatives) == 0 {
-			t.Fatalf("household row %+v has no target and no alternative", row)
-		}
-	})
+			t.Run("cold", func(t *testing.T) {
+				d := catalogsessiontest.Cold(t, f.c, 2, func() { propose() })
+				databasetest.WithinBudget(t, "cold household proposal", d, budgetCold)
+				t.Logf("household proposal: cold %v (budget %v)", d, budgetCold)
+			})
+			t.Run("warm", func(t *testing.T) {
+				propose()
+				d := databasetest.Fastest(3, func() time.Duration { return databasetest.Since(func() { propose() }) })
+				databasetest.WithinBudget(t, "warm household proposal", d, budgetWarm)
+				t.Logf("household proposal: warm %v (budget %v)", d, budgetWarm)
+			})
+			t.Run("the household meets the catalog's", func(t *testing.T) {
+				row := rowFor(propose(), org.ID)
+				if row.Target != graphalign.TargetHandle && len(row.Alternatives) == 0 {
+					t.Fatalf("household row %+v has no target and no alternative", row)
+				}
+			})
+		})
+	}
 }
 
 // TestLargeSourceBudgets holds Promote to the times of S11-21 D-1 on a catalog

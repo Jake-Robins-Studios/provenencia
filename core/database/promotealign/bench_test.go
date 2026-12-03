@@ -43,9 +43,13 @@ type catalogShape struct {
 	// and a Membership (role member) from each of persons (6i + j) mod Persons
 	// for j from 0 to 5. Households overlap in members past Persons/6.
 	Households int
-	Name       func(i int) string
-	Rand       *rand.Rand
-	Dates      bool
+	// HouseholdMembers, when above 6, gives household 0 that many Memberships
+	// in all: the six above and one more from each of persons 6 to
+	// HouseholdMembers-1 (mod Persons), so one organization has a large fan-out.
+	HouseholdMembers int
+	Name             func(i int) string
+	Rand             *rand.Rand
+	Dates            bool
 	// AsOfShare is the share of town deaths whose date is written on the as_of
 	// Property instead of date. Each is chosen from a stream of its own, so the
 	// catalog at 0 is the catalog without the field, byte for byte.
@@ -243,6 +247,9 @@ func termOf(db *sql.DB, property, key string) ([]byte, error) {
 		WHERE p.key = ? AND p.origin = 'provenencia' AND t.key = ?`, property, key).Scan(&id)
 	return append([]byte(nil), id...), err
 }
+
+// householdOrgBase is the id offset of household 0's organization.
+const householdOrgBase = 5000000
 
 func bulkCanon(db *sql.DB, city []byte, shape catalogShape) error {
 	personT, err := idOf(db, "subject_types", "person")
@@ -528,8 +535,22 @@ func bulkCanon(db *sql.DB, city []byte, shape catalogShape) error {
 			return err
 		}
 	}
+	member := func(n, person int, org []byte) error {
+		memb := databasetest.BenchID(0xB0, 6000000+n)
+		if _, err := ent.Exec(memb, membT, benchRef("MBR", n)); err != nil {
+			return err
+		}
+		if _, err := val.Exec(memb, personP, nil, persons[person%shape.Persons]); err != nil {
+			return err
+		}
+		if _, err := val.Exec(memb, orgP, nil, org); err != nil {
+			return err
+		}
+		_, err := val.Exec(memb, membRoleP, memberTerm, nil)
+		return err
+	}
 	for i := 0; i < shape.Households; i++ {
-		org := databasetest.BenchID(0xB0, 5000000+i)
+		org := databasetest.BenchID(0xB0, householdOrgBase+i)
 		if _, err := ent.Exec(org, orgT, benchRef("ORG", i)); err != nil {
 			return err
 		}
@@ -540,19 +561,15 @@ func bulkCanon(db *sql.DB, city []byte, shape catalogShape) error {
 			return err
 		}
 		for j := 0; j < 6; j++ {
-			memb := databasetest.BenchID(0xB0, 6000000+6*i+j)
-			if _, err := ent.Exec(memb, membT, benchRef("MBR", 6*i+j)); err != nil {
+			if err := member(6*i+j, 6*i+j, org); err != nil {
 				return err
 			}
-			if _, err := val.Exec(memb, personP, nil, persons[(6*i+j)%shape.Persons]); err != nil {
-				return err
-			}
-			if _, err := val.Exec(memb, orgP, nil, org); err != nil {
-				return err
-			}
-			if _, err := val.Exec(memb, membRoleP, memberTerm, nil); err != nil {
-				return err
-			}
+		}
+	}
+	// Household 0's extra Memberships take ids past every household's own.
+	for j := 6; shape.Households > 0 && j < shape.HouseholdMembers; j++ {
+		if err := member(6*shape.Households+j, j, databasetest.BenchID(0xB0, householdOrgBase)); err != nil {
+			return err
 		}
 	}
 	if shape.TreeGenerations > 0 {
