@@ -181,6 +181,10 @@ Keys are dotted paths of the registry, `core/matchregistry`: `section.Group.Fiel
 | `subject.Weights.event.date.Conflict` | 3 | `graphalign` `DefaultConfig.ConflictPenalty` | Points lost for different dates |
 | `subject.Weights.place.toponym.Agree` | 3 | estimate: the cold-start ln(0.9 / 0.1) + toponym `PropertyAgreement` 1 ≈ 3.2 that S11-24 removed, rounded, so a toponym alone reads medium | A matching toponym alone reads medium |
 | `subject.Weights.place.toponym.Conflict` | 3 | `graphalign` `DefaultConfig.ConflictPenalty` | Points lost for different toponyms |
+| `subject.Weights.organization.organization_name.Agree` | 3 | carried from `subject.Weights.place.toponym.Agree`: a name alone reads medium | A matching organization name alone reads medium |
+| `subject.Weights.organization.organization_name.Conflict` | 3 | carried from `subject.Weights.place.toponym.Conflict` | Points lost for different organization names |
+| `subject.Weights.organization.organization_type.Agree` | 0.5 | estimate: generic alone | A matching organization type adds little |
+| `subject.Weights.organization.organization_type.Conflict` | 3 | estimate: a researcher's own types may overlap ("club", "charity"), so a conflict costs what a name conflict does, not event type's 20 | Points lost for different organization types |
 | `subject.Periods.event.date.Start` | `start_date` | `match.DatePeriods` | Start of the period that stands for `date` on a side with no date |
 | `subject.Periods.event.date.End` | `end_date` | `match.DatePeriods` | End of that period |
 | `subject.Periods.event.date.Samples` | `as_of` | decided (user, 2026-11-16) | As-ofs read against the other side's period |
@@ -210,7 +214,7 @@ Keys are dotted paths of the registry, `core/matchregistry`: `section.Group.Fiel
 | `alignment.SettleRounds` | 10 | estimate: a safety cap; dirty pairs normally settle in two or three | Most settle rounds |
 | `alignment.Shortlist.YearBucket` | 2 | estimate: the date tolerance, so a `Near` date shares a bucket | Width of an event's year bucket |
 | `alignment.Shortlist.MaxBuckets` | 100 | estimate: two centuries at `YearBucket` 2; a wider reach keys as open | Most year buckets a date may key |
-| `alignment.Shortlist.Words` | person `name`, place `toponym` | decided ([`comparison-layers.md`](deployment-plan/archive/spike-11/comparison-layers.md#layer-6-procedure)) | Leads whose words key a Subject |
+| `alignment.Shortlist.Words` | person `name`, place `toponym`, organization `organization_name` | decided ([`comparison-layers.md`](deployment-plan/archive/spike-11/comparison-layers.md#layer-6-procedure)) | Leads whose words key a Subject |
 | `alignment.Shortlist.Dated.event.Type` | `event_type` | decided ([`comparison-layers.md`](deployment-plan/archive/spike-11/comparison-layers.md#layer-6-procedure)) | The term keyed with each year bucket |
 | `alignment.Shortlist.Dated.event.Date` | `date` | decided ([`comparison-layers.md`](deployment-plan/archive/spike-11/comparison-layers.md#layer-6-procedure)) | The date whose reach is bucketed; a period stands for it; an event with only as-ofs is filed as an open reach |
 | `kinship.MaxPivotEnd` | 10 | user, 2026-10-26 (S11-39): more than two, for unusual families, with a bound so one malformed event stays cheap | Most participants at either end of a pivot (an event, or the parent between in a chain) before it reads as malformed and implies nothing; on the Person page, a person with more parents has no implied sibling (`kinship.Siblings`) and `kinship.Couples` forms no pair of parents, though a child of one of those parents still implies that person as a sibling, since its read does not see the person's other parents |

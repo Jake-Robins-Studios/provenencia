@@ -22,6 +22,10 @@ func defaultSubject() subjectcompare.Rules {
 			vocabkey.Place: {
 				vocabkey.PropertyToponym: {Agree: 3, Conflict: 3}, // estimate: the cold-start + toponym bonus S11-24 removed, rounded; carried from graphalign ConflictPenalty
 			},
+			vocabkey.Organization: {
+				vocabkey.PropertyOrganizationName: {Agree: 3, Conflict: 3},   // carried from place toponym: a name alone reads medium, and different names cost what different toponyms do
+				vocabkey.PropertyOrganizationType: {Agree: 0.5, Conflict: 3}, // estimate: generic alone; a researcher's own types may overlap ("club", "charity"), so a conflict costs what a name conflict does, not event type's 20
+			},
 		},
 		Pools: map[vocabkey.SubjectType]map[vocabkey.PropertyKey]subjectcompare.Pool{
 			vocabkey.Person: {vocabkey.PropertySexAtBirth: {
