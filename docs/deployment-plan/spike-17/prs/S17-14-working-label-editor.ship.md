@@ -82,6 +82,15 @@ Head `0ee48e309`. F-5 (`a5347f848`) and F-6 (`0ee48e309`) done; branch attached.
 ## Result
 Gate PASS · open: none · follow-ups: none · to user: — · calls made in review: MNT-R2-1 (focus returns on dialog close, cancel included).
 
+## User round 1 — quick fix
+Batch: USR-1 (user, 2026-12-03). Path chosen by the user: quick fix ("just make some quick changes").
+
+| ID | Note | Decision |
+| --- | --- | --- |
+| USR-1 | Boards updated: the slot's button style and label. Person board (Shell frame) now draws Add as `PVButton` secondary sm with a plus icon; the label italic body-sm `textSecondary`; caption micro caps, shown only over a saved label, with a 20pt empty row over Add | Fixed in `2b67bfa37` |
+
+Gate PASS at `2b67bfa37`.
+
 ## Cost
 Plan: 4,527 words (check-plan-docs info line).
 
@@ -95,4 +104,5 @@ Plan: 4,527 words (check-plan-docs info line).
 | 1 | implementer (fix) | sonnet | 101k |
 | 2 | MNT | opus | 44k |
 | 2 | implementer (fix) | sonnet | 77k |
+| U1 | orchestrator (quick fix) | — | — |
 | | **Total** | | **773k** |
