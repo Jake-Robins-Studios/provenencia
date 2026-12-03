@@ -1,9 +1,7 @@
 # Review — S18-22 Promote keeps each Subject's ranking across a save
 
 **Verdict:** Fits with changes — Ready with changes
-**Rounds:** 1. **Reviewers:** maintainability (opus), executability (sonnet)
-
-Round 2 was not run. Round 1's blockers had a settled answer and evidence: M-1 cites the user's working rule, and X-1's new setup uses only helpers checked at the planning base (`evidencegraphstest.Create`, `HoldCandidatesForTest`, `Records.Run`). Neither was a Reshape.
+**Rounds:** 2. **Reviewers:** maintainability (opus), executability (sonnet)
 
 ## To user
 
@@ -75,11 +73,48 @@ Round 2 was not run. Round 1's blockers had a settled answer and evidence: M-1 c
 ### X-10 · minor · T-5 fixture, version value
 **Answer:** Fixed. T-5 registers a keyed entry as `cache_test.go` does, and the DoD names 0.65.2 → 0.65.3.
 
+## Round 2
+
+Maintainability: no new blocker. M-1 and M-3 to M-7 hold.
+
+### M-8 (reopened) · nit · §6 Scale still said `staleSubjects`
+**Answer:** Fixed.
+
+### M-9 · major · `core/database/effects/README.md` line 9 stays false; the sweep misses it
+**Answer:** Fixed. It is added to STEP-5, and the DoD sweep covers `core/**/README.md` and "layers and candidates".
+
+### X-11 · blocker · D-3 re-points a fixed Subject's ranking without comparing values
+A promoted or caller-fixed Subject whose values change would keep a stale ranking and serve it once it is unfixed.
+**Answer:** Fixed. D-3 keeps a fixed Subject's entry only when `sameRanked` holds (new, Codebase fit) and otherwise leaves it out, never ranking it. A T-1 case fixes `bPerson`, edits it, and expects it ranked.
+
+### X-12 · major · `loadCandidatesMemo` / `toRank` contract unwritten
+**Answer:** Fixed. D-3 gives the signature, the return value and the fixed rule. `toRank` returns only the Subjects to rank. `TestMemoIsNotMutated` checks the layer, not candidates, and is named under Must stay green.
+
+### X-13 · major · T-7 setup under-specified; mutates the shared fixture
+**Answer:** Fixed. T-7 is its own `TestSameGraphBudgets` on fresh fixtures, with `warm`, `n`, the artifact, names and each setup spelled out. D-6 points to it.
+
+### X-14 · minor · T-1 sequencing
+**Answer:** Fixed. There is a fresh fixture per case, `ToRankForTest` runs before any proposal, and "Mary Quux" goes on `w.srcB`.
+
+### X-15 · minor · `ev` unused in the check
+**Answer:** Fixed. D-5 says `evidencelayer.Fresh` is kept only for `ErrNoGraph`.
+
+### X-16 · minor · STEP-5 doc targets
+**Answer:** Fixed. The figure goes in the `evidencelayer.layers` row's joint size; the idea section is a `##` after "Memoise a person's composed kinship".
+
+### X-17 · §4 "no Go reader of `Set.Deleted`" is false (`write_effects.go` `deletedProtos`)
+**Answer:** Fixed. The row now names the wire reader and says no cache reads it.
+
+### X-18 · check-pr's Xcode step cannot run on Linux
+**Answer:** Declined. Every plan's DoD carries the same check-pr line, and the implementer's PR CI runs the Xcode step. This PR changes no Swift.
+
 ## Cost
 
-Plan: 3,349 words at round 1, 3,693 at the verdict (+10%: new paths and test setups the executability review asked for).
+Plan: 3,349 words at round 1, 3,893 at the verdict (+16%: exact setups and contracts both executability rounds asked for; it is still under the 4,500 budget, so nothing was trimmed).
 
 | Round | Reviewer | Model | Tokens |
 | --- | --- | --- | --- |
 | 1 | maintainability | opus | 156k |
 | 1 | executability | sonnet | 110k |
+| 2 | maintainability | opus | 151k |
+| 2 | executability | sonnet | 146k |
