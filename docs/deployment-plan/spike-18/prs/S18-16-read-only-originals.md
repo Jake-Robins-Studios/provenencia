@@ -13,7 +13,7 @@
 **Rules that bind:** `.cursor/rules/go-tests.mdc`, `.cursor/rules/swift-tests.mdc`, `.cursor/rules/macos-client.mdc`
 **Context:** [audit H3](../app-audit.md#h3--stored-originals-can-be-edited-in-place); working rules "(Batch 5) Stored originals are read-only, and Open uses a copy" and "No migration carries stored data"; [`source-layer-data-model.md` § Content-addressed storage](../../../source-layer-data-model.md#content-addressed-storage)
 **Planned:** 2026-12-03 against `main` @ `2cf15a6`
-**Landed:** the version bump is 0.65.2 → 0.65.3, not 0.65.0 → 0.65.1, because main was at 0.65.2 when the PR branched. Otherwise as planned.
+**Landed:** the version bump is 0.65.2 → 0.65.3, not 0.65.0 → 0.65.1, because main was at 0.65.2 when the PR branched. Each `<UUID>` folder is locked 0500 after the copy (user, review UX-1), superseding D-3's 0700 for the inner folder. A copy's Finder info is dropped, since it can mark an alias. Otherwise as planned.
 **Review:** [`S18-16-read-only-originals.review.md`](S18-16-read-only-originals.review.md) — Fits / Ready with changes, 2 rounds
 
 ### Implementer — read this first
