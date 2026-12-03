@@ -1,9 +1,10 @@
 # S18-13 — A project that fails to open stays on choose-file
 
-**Status:** Planned
+**Status:** Landed in #1123 (2026-12-03)
+**Landed:** `retryOpen()` calls `loadProjectInfo(path:keepingFailure: true)` in place of wrapping `refreshSelectedProjectInfo()`, so the callout stays up with its spinner while Try again reads; the version is 0.66.1 (main was at 0.66.0). Built on `0e69e755d`, with the §4 rows still true.
 **Spike / slice:** Spike 18 · Batch 4 — Opening and closing a project
 **Map row:** [`../deployment-plan.md`](../deployment-plan.md#pr-map)
-**Brief:** [S18-D1](../design/S18-D1-onboarding-open-failure.md), board agreed 2026-12-03
+**Brief:** [S18-D1](../design/archive/S18-D1-onboarding-open-failure.md), board agreed 2026-12-03
 **Board:** agreed 2026-12-03 (user). [Onboarding board](https://claude.ai/artifact/Dh94K3iS3PkVajUWUqQcDG), page *Onboarding Flow*, section *S18-D1*: frames `of-1a` (Regular), `of-1b` (Wide), `of-2` (Try again reading), `of-3` (Reasons). The board follows the brief's requirements and § 2.1 copy word for word; no board decision differs. The implementer opens the link; § 6 macOS also describes each frame in words (user, 2026-12-03)
 **Depends on:** S18-34 (landed [#1087](https://github.com/Jake-Robins-Studios/provenencia/pull/1087)), S18-39 (landed [#1103](https://github.com/Jake-Robins-Studios/provenencia/pull/1103)), S18-D1
 **Blocks:** —
