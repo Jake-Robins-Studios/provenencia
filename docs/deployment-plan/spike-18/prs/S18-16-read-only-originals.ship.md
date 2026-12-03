@@ -1,7 +1,7 @@
 # Ship log — S18-16 Stored originals are read-only, and Open uses a copy
 
 **Plan:** [`S18-16-read-only-originals.md`](S18-16-read-only-originals.md) · **Branch:** `s18-16-read-only-originals` · **PR:** #1117
-**State:** fixing 2
+**State:** ready
 
 ## Round 0 — implement
 Head `67108bb23`. Gate PASS (orchestrator run). Report: version bump 0.65.2 → 0.65.3 (main had moved past the plan's 0.65.0); plan Status wording `Landed in #1117 (2026-12-02)` to satisfy check-plan-docs; plan line numbers drifted. The report claimed every T-# was done; T-7 was not (CON-1).
@@ -77,6 +77,12 @@ Failing test first: in the suite that tests `TempFolders` (or a new `TempFolders
 Do: in `withRoot`'s cleanup, before `removeItem(at: root)`, walk every directory under the root (`fileManager.enumerator(at:)`, directories only, without following links) and set it `0o700`, then remove the root. Then delete the two `defer { ProjectFiles.removeOpenedCopies(at: copies) }` lines in `ProjectFilesTests` (lines 280 and 353): the trait now covers them, and the two tests CON-5 names need nothing added. Update the type's doc comment: locked folders are made writable first.
 Check: `grep -n "removeOpenedCopies" macos/ProvenenciaTests/ProjectFilesTests.swift` prints nothing; after the gate, `ls -d "$TMPDIR"provenencia-tests-* 2>/dev/null` lists nothing new; scripts/check-pr.sh PASS.
 
+## Round 2 — fix
+Head `b14b8d81c`. Gate PASS (orchestrator run). F-7 done; its test ran red first (root left behind), green after. Not reviewed again (Fix plan 2 is gated only).
+
+## Result
+Gate PASS · open: none · follow-ups: UX-3 (home to be decided by the user) · to user: UX-1 (answered: lock), UX-2 (answered: comment only)
+
 ## Cost
 Plan: 3,916 words (check-plan-docs info line).
 
@@ -91,3 +97,5 @@ Plan: 3,916 words (check-plan-docs info line).
 | 2 | CON | opus | 46k |
 | 2 | UX | opus | 33k |
 | 2 | SEC+PRF | opus | 44k |
+| 2 fix | implementer | sonnet | 68k |
+| | **Total** | | **640k** |
