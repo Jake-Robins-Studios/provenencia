@@ -37,6 +37,13 @@ final class OnboardingModel {
         case failed(OpenFailure)
     }
 
+    /// The question Sign out asks before it forgets who this Mac is: a snapshot of the name it
+    /// puts in the title, so the confirm shows what was asked even as the session changes.
+    struct SignOutAsk: Identifiable, Equatable {
+        let id = UUID()
+        let displayName: String
+    }
+
     /// Empty string means “add a new contributor.”
     static let newContributorID = ""
 
@@ -45,6 +52,8 @@ final class OnboardingModel {
     var isBusy = false
     var error: Error?
     var phase: Phase = .loading
+    /// The Sign out question while it is up; `confirmSignOut()` answers yes, clearing it answers no.
+    var signOutAsk: SignOutAsk?
     /// Install identity for this Mac once known (locks the researcher name field).
     var session: InstallIdentity?
     /// The picker's read of the selected (or, on relaunch, the active) project folder.
@@ -64,8 +73,9 @@ final class OnboardingModel {
     }
     /// Rises on every failed read, so the callout speaks again for each one.
     var openFailureRevision = 0
-    /// Rises when Try again opens the project, so the view can move the keyboard off the
-    /// button that just went away.
+    /// Rises when Try again opens the project, and when Close project has read its folder, so the
+    /// view can move the keyboard to Continue: off the button that just went away, or onto the
+    /// page that just replaced the workspace.
     var openRecoveryRevision = 0
     var isRetryingOpen = false
     /// Directory of the truly *active* (opened) project — `nil` until
@@ -269,7 +279,56 @@ final class OnboardingModel {
         catalogUsers = []
     }
 
-    func signOut() async {
+    /// Asks whether to sign out, once, in any phase past loading with an identity. It does
+    /// nothing while busy, while the question is already up, or with nobody signed in.
+    func askSignOut() {
+        guard canAskSignOut, signOutAsk == nil, let session else { return }
+        signOutAsk = SignOutAsk(displayName: session.displayName)
+    }
+
+    /// Whether Sign out can be asked now: somebody is signed in, nothing is running, and the first
+    /// read is done. The menu reads the same rule, and stays on while the confirm is up.
+    var canAskSignOut: Bool {
+        session != nil && !isBusy && phase != .loading
+    }
+
+    /// Whether Close project can run now: the workspace is open and nothing is running. The menu
+    /// reads the same rule.
+    var canCloseProject: Bool {
+        phase.isHome && !isBusy && activeProjectDir != nil
+    }
+
+    /// The yes to `askSignOut()`: the only public way to sign out. Does nothing with no
+    /// question up.
+    func confirmSignOut() async {
+        guard signOutAsk != nil else { return }
+        signOutAsk = nil
+        await signOut()
+    }
+
+    /// Leaves the open project for choose-file: forgets it as the last project (the engine
+    /// closes its session) and keeps who is signed in, then lands as a click on "I have a file"
+    /// with the closed folder selected and read. Reading the folder opens the engine's session
+    /// again, as that click does. Only from the open workspace.
+    func closeProject() async {
+        guard canCloseProject, let dir = activeProjectDir else { return }
+        isBusy = true
+        error = nil
+        defer { isBusy = false }
+        do {
+            try await store.removeActiveProject(identityDir: identityDir().path)
+        } catch {
+            present(error)
+            return
+        }
+        resetProjectChoice()
+        selectedProject = URL(fileURLWithPath: dir)
+        phase = .chooseFile
+        await selectMode(.open)
+        openRecoveryRevision += 1
+    }
+
+    private func signOut() async {
         isBusy = true
         error = nil
         defer { isBusy = false }

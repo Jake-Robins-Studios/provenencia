@@ -11,7 +11,8 @@ import SwiftUI
 ///
 /// Catalog access is a held Go session (`catalogsession`): destination
 /// content mounts immediately and may overlap `refreshAll` / feature loads.
-/// Leave closes the session via `closeCatalogSession`.
+/// Leaving closes the session via `closeCatalogSession`; Close project has already closed it, so
+/// that close is a no-op there.
 struct WorkspaceView: View {
     var model: OnboardingModel
     let projectDir: String
@@ -22,7 +23,6 @@ struct WorkspaceView: View {
     @State private var session: WorkspaceSession
     @State private var catalogCounts: CatalogCounts
     @State private var historyIssueToastID: PVToastEntry.ID?
-    @Environment(SignOutCoordinator.self) private var signOutCoordinator
     @Environment(NavigationCoordinator.self) private var navigationCoordinator
 
     init(model: OnboardingModel, projectDir: String, userID: String, leaveCheck: WorkspaceLeaveCheck) {
@@ -68,15 +68,6 @@ struct WorkspaceView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
         .environment(navigation)
         .environment(session)
-        .environment(\.pvUnsavedWork, leaveCheck.work)
-        // The one "Discard changes?" for every leave: it names what the window's list holds.
-        .workspaceLeaveConfirm(
-            pending: { leaveCheck.ask },
-            copy: { .discardChanges(naming: $0.labels) },
-            accessibilityIdentifierPrefix: "workspace.leave",
-            onDiscard: { leaveCheck.discard() },
-            onKeepEditing: { leaveCheck.keepEditing(showing: true) }
-        )
         .task {
             await session.loadNameFormat()
             await catalogCounts.refreshAll()
@@ -84,10 +75,6 @@ struct WorkspaceView: View {
         .onAppear {
             session.apply(location: navigation.currentLocation)
             presentHistoryIssueIfNeeded()
-            signOutCoordinator.isAvailable = true
-            signOutCoordinator.action = { [model] in
-                Task { await model.signOut() }
-            }
             bindNavigationCommands()
         }
         .onChange(of: navigation.canGoBack) { _, _ in bindNavigationCommands() }
@@ -107,7 +94,6 @@ struct WorkspaceView: View {
         .onDisappear {
             leaveCheck.reset()
             navigation.flush()
-            signOutCoordinator.isAvailable = false
             navigationCoordinator.canGoBack = false
             navigationCoordinator.canGoForward = false
             navigationCoordinator.goBack = {}

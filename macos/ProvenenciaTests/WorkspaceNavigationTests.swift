@@ -1510,4 +1510,59 @@ struct WorkspaceLeaveGuardInstallTests {
         binding.wrappedValue = WorkspaceLeaveCheck.Ask(labels: ["a draft"])
         #expect(kept == 1)
     }
+
+    @MainActor private final class Flag { var on = true }
+
+    /// F-8: while Discard is closing the question, it reads as closed and its closing is not Keep editing.
+    @Test func confirmDiscardingIsNotKeepEditing() {
+        var kept = 0
+        let discarding = Flag()
+        let ask: WorkspaceLeaveCheck.Ask? = WorkspaceLeaveCheck.Ask(labels: ["a draft"])
+        let binding = WorkspaceLeaveConfirm.binding(
+            pending: { ask }, isDiscarding: { discarding.on }, keepEditing: { kept += 1 }
+        )
+        #expect(binding.wrappedValue == nil)
+        binding.wrappedValue = nil
+        #expect(kept == 0)
+        discarding.on = false
+        binding.wrappedValue = nil
+        #expect(kept == 1)
+    }
+}
+
+/// T-6 (D-9, AC-1.2, AC-2.5): the window's list and its question are declared once, on the root.
+@Suite(.hostedWindows)
+@MainActor
+struct WindowRootLeaveListTests {
+    @Test func windowRootOwnsTheListAndTheQuestion() async {
+        let folders = OnboardingFolders.previewWithProject()
+        let project = folders.documentsDirectory.appendingPathComponent("Smith Family.provenencia")
+        let store = FakeStore(identity: PreviewFixture.identity, activeProjectDir: project.path)
+        let coordinators = WindowCoordinators(leaveCheck: .testing())
+        let check = coordinators.leaveCheck
+        let signOut = coordinators.leaveCommands.signOut
+        let view = OnboardingView(store: store, folders: folders).environment(coordinators)
+        let (_, host) = hostInBorderlessWindow(view, windowSize: CGSize(width: 1100, height: 800))
+        host.layoutSubtreeIfNeeded()
+        func settle(_ condition: () -> Bool) async -> Bool {
+            await waitUntil(timeout: .seconds(10)) {
+                host.layoutSubtreeIfNeeded()
+                return condition()
+            }
+        }
+        #expect(await settle { coordinators.leaveCommands.closeProject.isAvailable })
+        let baseline = check.work.entries.count
+
+        // A page's entry lands on the window's list; the check's question adds none of its own.
+        let draft = Draft()
+        check.work.add(draft.kind)
+        signOut.run()
+        #expect(await settle { check.ask != nil })
+        #expect(check.work.entries.count == baseline + 1)
+
+        // Discard runs Sign out's step; its confirm is on the list.
+        check.discard()
+        #expect(await settle { check.work.entries.count == baseline + 2 })
+        #expect(check.ask == nil)
+    }
 }

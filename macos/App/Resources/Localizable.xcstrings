@@ -5640,6 +5640,42 @@
         }
       }
     },
+    "onboarding.signOut.confirmTitle": {
+      "comment": "Title of the confirm before Sign out; argument is the researcher's display name",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sign out %@?"
+          }
+        }
+      }
+    },
+    "onboarding.signOut.confirmMessage": {
+      "comment": "Message of the confirm before Sign out",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This Mac forgets who you are. Your projects stay as they are, and opening one lets you continue as yourself."
+          }
+        }
+      }
+    },
+    "onboarding.signOut.confirmKeep": {
+      "comment": "Cancel button of the confirm before Sign out",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stay signed in"
+          }
+        }
+      }
+    },
     "onboarding.home.created": {
       "comment": "Home screen created date; argument is localized date",
       "extractionState": "manual",
@@ -11872,6 +11908,18 @@
           "stringUnit": {
             "state": "translated",
             "value": "Focus Search"
+          }
+        }
+      }
+    },
+    "workspace.menu.closeProject": {
+      "comment": "File menu command that closes the open project and returns to choose-file",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Close Project"
           }
         }
       }

@@ -223,6 +223,12 @@ extension View {
     /// A sheet presented by item hands the closures the last non-nil record, so the
     /// sheet slides out still showing what it named.
     ///
+    /// `onConfirmPressed`, when given, hands Confirm to the sheet's own close state
+    /// (`@Environment(\.pvSheetClose)`): it is called at the press, the sheet closes, and
+    /// `onConfirm` runs once the sheet has gone, the kit's promise for a step after a sheet. Left
+    /// nil, `onConfirm` runs at once and the caller decides when the sheet goes (an async action
+    /// stays up while `isRunning`).
+    ///
     /// Presented through ``pvSheet(item:isRunning:isDirty:accessibilityIdentifierPrefix:content:)``:
     /// Escape and a click outside close it as Cancel does. Dismissal is left to
     /// the caller's binding so an async action can stay on screen while it runs
@@ -233,13 +239,14 @@ extension View {
         tone: PVConfirmTone = .danger,
         isRunning: Bool = false,
         accessibilityIdentifierPrefix: String? = nil,
+        onConfirmPressed: (@MainActor () -> Void)? = nil,
         onConfirm: @escaping () -> Void,
         @ViewBuilder detail: @escaping (Item) -> Detail
     ) -> some View {
         pvConfirm(
             item: item, copy: copy, tone: { _ in tone }, isRunning: isRunning,
             accessibilityIdentifierPrefix: { _ in accessibilityIdentifierPrefix },
-            onConfirm: onConfirm, detail: detail
+            onConfirmPressed: onConfirmPressed, onConfirm: onConfirm, detail: detail
         )
     }
 
@@ -251,6 +258,7 @@ extension View {
         tone: @escaping (Item) -> PVConfirmTone,
         isRunning: Bool = false,
         accessibilityIdentifierPrefix: @escaping (Item) -> String?,
+        onConfirmPressed: (@MainActor () -> Void)? = nil,
         onConfirm: @escaping () -> Void,
         @ViewBuilder detail: @escaping (Item) -> Detail
     ) -> some View {
@@ -258,16 +266,46 @@ extension View {
             item: item,
             isRunning: isRunning
         ) { value in
-            PVConfirmContent(
+            PVConfirmSheetContent(
                 copy: copy(value),
                 tone: tone(value),
                 isRunning: isRunning,
                 accessibilityIdentifierPrefix: accessibilityIdentifierPrefix(value),
+                onConfirmPressed: onConfirmPressed,
                 onConfirm: onConfirm,
                 onCancel: { item.wrappedValue = nil },
                 detail: { detail(value) }
             )
         }
+    }
+}
+
+/// `PVConfirmContent` inside a `pvSheet`: Confirm runs through the sheet's close state when
+/// `onConfirmPressed` is given, so the step waits for the sheet's `onDisappear`.
+private struct PVConfirmSheetContent<Detail: View>: View {
+    let copy: PVConfirmCopy
+    let tone: PVConfirmTone
+    let isRunning: Bool
+    let accessibilityIdentifierPrefix: String?
+    let onConfirmPressed: (@MainActor () -> Void)?
+    let onConfirm: () -> Void
+    let onCancel: () -> Void
+    @ViewBuilder let detail: () -> Detail
+
+    @Environment(\.pvSheetClose) private var sheetClose
+
+    var body: some View {
+        PVConfirmContent(
+            copy: copy,
+            tone: tone,
+            isRunning: isRunning,
+            accessibilityIdentifierPrefix: accessibilityIdentifierPrefix,
+            onConfirm: onConfirmPressed.map { pressed in
+                { pressed(); sheetClose(then: onConfirm) }
+            } ?? onConfirm,
+            onCancel: onCancel,
+            detail: detail
+        )
     }
 }
 

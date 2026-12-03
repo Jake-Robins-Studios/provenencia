@@ -920,6 +920,26 @@ enum L10n {
             comment: "Sign out button"
         )
 
+        static func signOutConfirmTitle(displayName: String) -> String {
+            return L10n.format(LocalizedStringResource(
+                "onboarding.signOut.confirmTitle",
+                defaultValue: "Sign out %@?",
+                comment: "Title of the confirm before Sign out; argument is the researcher's display name"
+            ), displayName)
+        }
+
+        static let signOutConfirmMessage = LocalizedStringResource(
+            "onboarding.signOut.confirmMessage",
+            defaultValue: "This Mac forgets who you are. Your projects stay as they are, and opening one lets you continue as yourself.",
+            comment: "Message of the confirm before Sign out"
+        )
+
+        static let signOutConfirmKeep = LocalizedStringResource(
+            "onboarding.signOut.confirmKeep",
+            defaultValue: "Stay signed in",
+            comment: "Cancel button of the confirm before Sign out"
+        )
+
         static let continueAction = LocalizedStringResource(
             "onboarding.common.continue",
             defaultValue: "Continue",
@@ -1429,6 +1449,12 @@ enum L10n {
             "workspace.sidebar.expand",
             defaultValue: "Show labels",
             comment: "Tooltip/accessibility label for the sidebar toggle when collapsed"
+        )
+
+        static let closeProject = LocalizedStringResource(
+            "workspace.menu.closeProject",
+            defaultValue: "Close Project",
+            comment: "File menu command that closes the open project and returns to choose-file"
         )
 
         static let goBack = LocalizedStringResource(

@@ -101,7 +101,7 @@ private struct PVUnsavedWorkKey: EnvironmentKey {
 }
 
 extension EnvironmentValues {
-    /// The window's list of unsaved work, set by `WorkspaceView`; `nil` outside a workspace (a
+    /// The window's list of unsaved work, set by `OnboardingView`; `nil` outside the window (a
     /// preview), where an entry added through `pvUnsavedWork(_:)` goes nowhere.
     var pvUnsavedWork: PVUnsavedWork? {
         get { self[PVUnsavedWorkKey.self] }

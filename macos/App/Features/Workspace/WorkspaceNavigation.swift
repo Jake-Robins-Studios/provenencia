@@ -7,7 +7,7 @@ enum PendingNavigation: Equatable, Sendable {
     case back
     case forward
     case index(Int)
-    /// Quit, the window's close and Sign out: the workspace is left, not moved within.
+    /// Quit, the window's close, Sign out and Close project: the workspace is left, not moved within.
     case leaveWorkspace
 }
 
@@ -423,15 +423,52 @@ struct LeavesForSectionRoot: ViewModifier {
 /// (Cancel, Escape, a click outside) is the owner's keep-editing answer. Its callers are the
 /// window's confirm in `WorkspaceView` and the Citation composer's.
 enum WorkspaceLeaveConfirm {
-    static func binding<Item>(
+    /// `isDiscarding` is true from Discard being pressed until its step has run: the question reads
+    /// as closed and its closing is not Keep editing.
+    static func binding<Item: Sendable>(
         pending: @escaping @MainActor @Sendable () -> Item?,
+        isDiscarding: @escaping @MainActor @Sendable () -> Bool = { false },
         keepEditing: @escaping @MainActor @Sendable () -> Void
     ) -> Binding<Item?> {
         Binding(
-            get: pending,
+            get: { MainActor.assumeIsolated { isDiscarding() ? nil : pending() } },
             set: { newValue in
-                if newValue == nil { MainActor.assumeIsolated { keepEditing() } }
+                let closed = newValue == nil
+                MainActor.assumeIsolated {
+                    if closed, !isDiscarding() { keepEditing() }
+                }
             }
+        )
+    }
+}
+
+/// The discard confirm of `workspaceLeaveConfirm`. Discard goes through the sheet's close state
+/// (`PVSheetCloseState`): the question closes, then `onDiscard` runs from the sheet's
+/// `onDisappear`, so a step that asks something next starts once the question has gone.
+private struct WorkspaceLeaveConfirmModifier<Item: Identifiable & Sendable>: ViewModifier {
+    let pending: @MainActor @Sendable () -> Item?
+    let copy: (Item) -> PVConfirmCopy
+    let accessibilityIdentifierPrefix: String
+    let onDiscard: () -> Void
+    let onKeepEditing: @MainActor @Sendable () -> Void
+
+    @State private var discarding = false
+
+    func body(content: Content) -> some View {
+        content.pvConfirm(
+            item: WorkspaceLeaveConfirm.binding(
+                pending: pending, isDiscarding: { discarding }, keepEditing: onKeepEditing
+            ),
+            copy: copy,
+            tone: .danger,
+            accessibilityIdentifierPrefix: accessibilityIdentifierPrefix,
+            // Pressed: the question reads as closed. The step runs once its sheet has gone.
+            onConfirmPressed: { discarding = true },
+            onConfirm: {
+                onDiscard()
+                discarding = false
+            },
+            detail: { _ in EmptyView() }
         )
     }
 }
@@ -468,23 +505,19 @@ extension View {
     }
 
     /// A discard confirm for a leave: shown while `pending` is non-nil, Discard runs `onDiscard`,
-    /// and every other way out of it runs `onKeepEditing`. The window's (`WorkspaceView`, over the
+    /// and every other way out of it runs `onKeepEditing`. The window's (`OnboardingView`, over the
     /// leave check) and the composer's own.
-    func workspaceLeaveConfirm<Item: Identifiable>(
+    func workspaceLeaveConfirm<Item: Identifiable & Sendable>(
         pending: @escaping @MainActor @Sendable () -> Item?,
         copy: @escaping (Item) -> PVConfirmCopy,
         accessibilityIdentifierPrefix: String,
         onDiscard: @escaping () -> Void,
         onKeepEditing: @escaping @MainActor @Sendable () -> Void
     ) -> some View {
-        pvConfirm(
-            item: WorkspaceLeaveConfirm.binding(pending: pending, keepEditing: onKeepEditing),
-            copy: copy,
-            tone: .danger,
-            accessibilityIdentifierPrefix: accessibilityIdentifierPrefix,
-            onConfirm: onDiscard,
-            detail: { _ in EmptyView() }
-        )
+        modifier(WorkspaceLeaveConfirmModifier(
+            pending: pending, copy: copy, accessibilityIdentifierPrefix: accessibilityIdentifierPrefix,
+            onDiscard: onDiscard, onKeepEditing: onKeepEditing
+        ))
     }
 
     /// Leaves for the section's list when `gone` is true (the entity the page shows no longer exists),
