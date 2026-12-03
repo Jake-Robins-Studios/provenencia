@@ -3360,23 +3360,9 @@ final class FakeStore: GenealogyStore, @unchecked Sendable {
         }
         let observations = observationsHoldingProperty(propertyID: id)
         let terms = propertyTermsByProperty[id] ?? []
-        let observationTotal = observations.count
         var groups: [CatalogDeleteImpactGroup] = []
-        if observationTotal > 0 {
-            if observations.isEmpty {
-                groups.append(
-                    CatalogDeleteImpactGroup(
-                        via: "observations.property_id",
-                        kind: "observation",
-                        total: observationTotal,
-                        listed: []
-                    )
-                )
-            } else {
-                groups.append(
-                    observationImpactGroup(via: "observations.property_id", observations: observations)
-                )
-            }
+        if !observations.isEmpty {
+            groups.append(observationImpactGroup(via: "observations.property_id", observations: observations))
         }
         if !terms.isEmpty {
             groups.append(
