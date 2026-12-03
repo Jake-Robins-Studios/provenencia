@@ -3,7 +3,6 @@ package identity
 import (
 	"encoding/json"
 	"errors"
-	"fmt"
 	"path/filepath"
 	"strings"
 
@@ -33,9 +32,11 @@ func validateActive(a Active) error {
 	return nil
 }
 
-// LoadActive reads active-project.json from dir. A missing file is ErrActiveNotFound.
+// LoadActive reads active-project.json from dir. A missing file is ErrActiveNotFound;
+// a file that does not decode or validate is moved aside and is ErrActiveNotFound too.
 func LoadActive(dir string) (*Active, error) {
-	b, err := readJSONFile(activePath(dir))
+	path := activePath(dir)
+	b, err := readJSONFile(path)
 	if err != nil {
 		if errors.Is(err, errFileNotFound) {
 			return nil, ErrActiveNotFound
@@ -44,11 +45,11 @@ func LoadActive(dir string) (*Active, error) {
 	}
 	var a Active
 	if err := json.Unmarshal(b, &a); err != nil {
-		return nil, fmt.Errorf("identity: active: %w", err)
+		return nil, setAside(path, ErrActiveNotFound)
 	}
 	a.ProjectDir = strings.TrimSpace(a.ProjectDir)
 	if err := validateActive(a); err != nil {
-		return nil, err
+		return nil, setAside(path, ErrActiveNotFound)
 	}
 	return &a, nil
 }

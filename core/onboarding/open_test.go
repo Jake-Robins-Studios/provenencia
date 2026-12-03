@@ -119,7 +119,7 @@ func TestOpen(t *testing.T) {
 			},
 		},
 		{
-			name: "corrupt identity json",
+			name: "corrupt identity json adopts the catalog user",
 			run: func(t *testing.T, ident, parent string) {
 				created, err := Complete(t.TempDir(), parent, "Jake", "One")
 				if err != nil {
@@ -128,9 +128,19 @@ func TestOpen(t *testing.T) {
 				if err := os.WriteFile(filepath.Join(ident, identity.FileName), []byte("{"), 0o600); err != nil {
 					t.Fatal(err)
 				}
-				_, err = Open(ident, created.ProjectDir, "Jake", "")
-				if err == nil {
-					t.Fatal("expected error")
+				res, err := Open(ident, created.ProjectDir, "", created.Identity.UserID.String())
+				if err != nil {
+					t.Fatal(err)
+				}
+				loaded, err := identity.Load(ident)
+				if err != nil {
+					t.Fatal(err)
+				}
+				if res.Identity.UserID != created.Identity.UserID || loaded.UserID != created.Identity.UserID {
+					t.Fatalf("got %+v loaded %+v", res.Identity, loaded)
+				}
+				if _, err := os.Stat(filepath.Join(ident, identity.FileName+".damaged")); err != nil {
+					t.Fatalf("damaged copy not kept: %v", err)
 				}
 			},
 		},

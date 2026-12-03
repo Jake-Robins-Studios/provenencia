@@ -248,21 +248,24 @@ func TestComplete(t *testing.T) {
 			},
 		},
 		{
-			name: "corrupt identity json",
+			name: "corrupt identity json is a first run",
 			run: func(t *testing.T, ident, parent string) {
 				if err := os.WriteFile(filepath.Join(ident, identity.FileName), []byte("{"), 0o600); err != nil {
 					t.Fatal(err)
 				}
-				_, err := Complete(ident, parent, "Jake", "Family")
-				if err == nil {
-					t.Fatal("expected error")
-				}
-				ents, err := os.ReadDir(parent)
+				res, err := Complete(ident, parent, "Jake", "Family")
 				if err != nil {
 					t.Fatal(err)
 				}
-				if len(ents) != 0 {
-					t.Fatalf("parent touched: %v", ents)
+				loaded, err := identity.Load(ident)
+				if err != nil {
+					t.Fatal(err)
+				}
+				if loaded.UserID != res.Identity.UserID || loaded.DisplayName != "Jake" {
+					t.Fatalf("got %+v want %+v", loaded, res.Identity)
+				}
+				if _, err := os.Stat(filepath.Join(ident, identity.FileName+".damaged")); err != nil {
+					t.Fatalf("damaged copy not kept: %v", err)
 				}
 			},
 		},
