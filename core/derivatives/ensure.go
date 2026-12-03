@@ -10,6 +10,7 @@ import (
 	"io"
 	"io/fs"
 	"log"
+	"os"
 	"strings"
 	"sync"
 
@@ -18,7 +19,6 @@ import (
 	"github.com/Jake-Robins-Studios/provenencia/core/database/filederivatives"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/files"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/rowchange"
-	"github.com/Jake-Robins-Studios/provenencia/core/database/searchindex"
 	"github.com/Jake-Robins-Studios/provenencia/core/ingest"
 	"github.com/Jake-Robins-Studios/provenencia/core/objectstore"
 	"github.com/Jake-Robins-Studios/provenencia/core/raster"
@@ -53,6 +53,38 @@ func refuse(checksum, derivativeType string, why error) error {
 		log.Printf("provenencia: no %s for file %s: %v", derivativeType, checksum, why)
 	}
 	return ErrUnprocessable
+}
+
+// corruptObjects holds, for this process, the objects whose bytes did not
+// match their checksum, keyed by checksum, each with the fs.FileInfo of the
+// file that was hashed. The read and hash of up to raster.MaxDecodeBytes is the
+// cost it spares: a held object is refused again while the file on disk is the
+// same file (os.SameFile) with the same size and modification time. Any repair
+// (an ingest's rename into place, a restore) changes that identity. Only a
+// mismatch is held: an open error costs nothing and the researcher may fix it.
+var corruptObjects sync.Map // checksum → fs.FileInfo
+
+// corruptHeld reports whether the object of checksum is held as corrupt and st,
+// the file now on disk, is still the file that was hashed. A held entry whose
+// identity differs is dropped.
+func corruptHeld(checksum string, st fs.FileInfo) bool {
+	v, ok := corruptObjects.Load(checksum)
+	if !ok {
+		return false
+	}
+	held := v.(fs.FileInfo)
+	if os.SameFile(held, st) && held.Size() == st.Size() && held.ModTime().Equal(st.ModTime()) {
+		return true
+	}
+	corruptObjects.Delete(checksum)
+	return false
+}
+
+// holdCorrupt records that the object of checksum, as st describes it, did not
+// match its checksum, and logs it.
+func holdCorrupt(checksum string, st fs.FileInfo) {
+	corruptObjects.Store(checksum, st)
+	log.Printf("provenencia: object for file %s does not match its checksum; not read again until it changes", checksum)
 }
 
 // ErrCorruptObject means the object-store bytes do not match the checksum
@@ -174,8 +206,19 @@ func (j *Job) Stage(projectDir string) (*ingest.Staged, error) {
 	return s, nil
 }
 
+// LogSkip logs why this Job made no derivative on this call, for a failure the
+// caller skips and does not hold. A Refused error is not logged: it is the
+// expected answer for a File that gets none.
+func (j *Job) LogSkip(err error) {
+	if err == nil || Refused(err) {
+		return
+	}
+	log.Printf("provenencia: no %s for file %s on this call: %v", j.spec.Type, j.checksum, err)
+}
+
 // Commit stores a staged Job inside the catalog session, outside any write:
-// the derived File row (unaudited) and the link in one Run. A source File that
+// the derived File row (unaudited) and the link in one Run, which reprojects
+// the Source search documents the link moves in the same transaction. A source File that
 // is gone or whose checksum changed since Plan is ErrInvalid; a link made
 // meanwhile is returned and the stage is left unused. It purges nothing: the
 // caller defers ingest.Stages.Settle inside the session.
@@ -199,14 +242,13 @@ func Commit(c *database.Catalog, j *Job) (Result, error) {
 		return Result{}, err
 	}
 
-	var afterErr error
 	link, _, err := writes.Run(c, writes.Op{}, func(tx *database.Tx) (filederivatives.Link, []rowchange.Change, error) {
 		// The derived File stays unaudited: InsertTx's file change is dropped.
 		derived, _, err := j.staged.InsertTx(tx.Tx)
 		if err != nil {
 			return filederivatives.Link{}, nil, err
 		}
-		return insertDerivativeLink(tx, c, j.sourceFileID, derived.ID, j.spec.Type, &afterErr)
+		return insertDerivativeLink(tx, j.sourceFileID, derived.ID, j.spec.Type)
 	})
 	if errors.Is(err, errDerivativeLinkExists) {
 		existing, lookupErr := filederivatives.Lookup(c, j.sourceFileID, j.spec.Type)
@@ -217,9 +259,6 @@ func Commit(c *database.Catalog, j *Job) (Result, error) {
 	}
 	if err != nil {
 		return Result{}, err
-	}
-	if afterErr != nil {
-		return Result{}, afterErr
 	}
 	return Result{Link: link}, nil
 }
@@ -252,13 +291,28 @@ func Ensure(c *database.Catalog, sourceFileID []byte, spec Spec) (Result, error)
 }
 
 // generate reads the source object (bounded and checksum-verified) and
-// encodes the derivative JPEG. It holds a raster.Slot for the whole
-// read+decode+encode section to bound peak memory across goroutines.
+// encodes the derivative JPEG. It opens the object once, before it takes a
+// raster.Slot: a held corrupt object is refused without a slot or a read. It
+// holds the slot for the whole read+decode+encode section to bound peak
+// memory across goroutines.
 func generate(projectDir, rel, wantChecksum string, opts raster.Options) ([]byte, error) {
+	f, err := openSourceObject(projectDir, rel)
+	if err != nil {
+		return nil, err
+	}
+	defer f.Close()
+	st, statErr := f.Stat()
+	if statErr == nil && corruptHeld(wantChecksum, st) {
+		return nil, ErrCorruptObject
+	}
+
 	defer raster.Slot()()
 
-	raw, err := readSourceObject(projectDir, rel, wantChecksum)
+	raw, err := readSourceObject(f, wantChecksum)
 	if err != nil {
+		if errors.Is(err, ErrCorruptObject) && statErr == nil {
+			holdCorrupt(wantChecksum, st)
+		}
 		return nil, err
 	}
 	derivedJPEG, err := raster.EncodeJPEG(raw, opts)
@@ -272,12 +326,10 @@ func generate(projectDir, rel, wantChecksum string, opts raster.Options) ([]byte
 	return derivedJPEG, nil
 }
 
-// readSourceObject reads at most raster.MaxDecodeBytes from the object at rel and
-// verifies the bytes against the catalog checksum before they reach any
-// decoder. An object that is not a regular file, or a symlinked objects
-// folder, is ErrCorruptObject. An object that is gone (its File was deleted
-// after Plan) is ErrInvalid.
-func readSourceObject(projectDir, rel, wantChecksum string) ([]byte, error) {
+// openSourceObject opens the object at rel. An object that is not a regular
+// file, or a symlinked objects folder, is ErrCorruptObject. An object that is
+// gone (its File was deleted after Plan) is ErrInvalid.
+func openSourceObject(projectDir, rel string) (*os.File, error) {
 	f, err := objectstore.OpenObject(projectDir, rel)
 	if err != nil {
 		if errors.Is(err, objectstore.ErrNotRegular) || errors.Is(err, objectstore.ErrUnsafeObjects) {
@@ -289,7 +341,12 @@ func readSourceObject(projectDir, rel, wantChecksum string) ([]byte, error) {
 		}
 		return nil, err
 	}
-	defer f.Close()
+	return f, nil
+}
+
+// readSourceObject reads at most raster.MaxDecodeBytes from f and verifies the
+// bytes against the catalog checksum before they reach any decoder.
+func readSourceObject(f *os.File, wantChecksum string) ([]byte, error) {
 	raw, err := io.ReadAll(io.LimitReader(f, raster.MaxDecodeBytes+1))
 	if err != nil {
 		return nil, err
@@ -303,9 +360,9 @@ func readSourceObject(projectDir, rel, wantChecksum string) ([]byte, error) {
 	return raw, nil
 }
 
-// insertDerivativeLink writes one file_derivatives row and registers search
-// reprojection for after commit. file_derivatives stays unaudited.
-func insertDerivativeLink(tx *database.Tx, c *database.Catalog, sourceFileID, derivedID []byte, derivativeType string, afterErr *error) (filederivatives.Link, []rowchange.Change, error) {
+// insertDerivativeLink writes one file_derivatives row. file_derivatives stays
+// unaudited; its change names the search documents it moves.
+func insertDerivativeLink(tx *database.Tx, sourceFileID, derivedID []byte, derivativeType string) (filederivatives.Link, []rowchange.Change, error) {
 	linkID, err := filederivatives.NewID()
 	if err != nil {
 		return filederivatives.Link{}, nil, err
@@ -322,9 +379,6 @@ func insertDerivativeLink(tx *database.Tx, c *database.Catalog, sourceFileID, de
 		}
 		return filederivatives.Link{}, nil, err
 	}
-	tx.AfterCommit(func() {
-		*afterErr = reprojectSourcesForNewThumbnail(c, sourceFileID, derivativeType)
-	})
 	ch, err := fileDerivativeChange(link)
 	if err != nil {
 		return filederivatives.Link{}, nil, err
@@ -351,28 +405,6 @@ func fileDerivativeChange(link filederivatives.Link) (rowchange.Change, error) {
 		"derived_file_id": derivedID.String(),
 		"derivative_type": link.DerivativeType,
 	}), nil
-}
-
-// reprojectSourcesForNewThumbnail refreshes Source search docs after a new
-// thumbnail link is created so omnibar display stubs can pick up the path.
-func reprojectSourcesForNewThumbnail(c *database.Catalog, sourceFileID []byte, derivativeType string) error {
-	if derivativeType != filederivatives.TypeThumbnail {
-		return nil
-	}
-	db, err := c.DB()
-	if err != nil {
-		return err
-	}
-	ids, err := searchindex.SourceIDsForFile(db, sourceFileID)
-	if err != nil {
-		return err
-	}
-	for _, id := range ids {
-		if err := searchindex.ReprojectSource(db, id); err != nil {
-			return err
-		}
-	}
-	return nil
 }
 
 func sha256Hex(data []byte) string {
