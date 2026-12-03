@@ -138,7 +138,7 @@ Today the only way out of an open project is **Sign out**, and Sign out runs at 
 | View | Regular | Wide | What moves where |
 | --- | --- | --- | --- |
 | Sign out confirm over the workspace | The sheet over the Sources list's Regular pane | The same sheet, same width, over the Sources list's Wide pane | Nothing: a sheet keeps its width |
-| Sign out confirm over choose-file | The sheet over choose-file's centred column | Not drawn: the same sheet over the same centred column | Nothing |
+| Sign out confirm over choose-file | The sheet over choose-file's centred column | No Wide frame: the same sheet over the same centred column | Nothing |
 
 ---
 
@@ -151,7 +151,7 @@ Today the only way out of an open project is **Sign out**, and Sign out runs at 
 | `so-1a` | SO-1, SO-2 | Regular pane 1102 × 900: the Sources list with the Sign out confirm over it |
 | `so-1b` | SO-W1 | Wide pane 2296 × 1440: the same, over the Sources list's Wide frame |
 | `so-2` | SO-4 | Regular window 1366 × 900: choose-file (Create new selected, signed in as Jane Smith) with the same confirm over it |
-| `so-3` | SO-5 | The File menu alone in a small labeled section: New items as the app has them, Close ⌘W, then Close Project with no shortcut. A second copy with Close Project greyed, labeled "No project open" |
+| `so-3` | SO-5 | The File menu alone in a small labeled section: Close ⌘W (its only item today), then Close Project with no shortcut. A second copy with Close Project greyed, labeled "No project open" |
 | `so-4` | SO-3 | A small labeled flow section: the window's "Discard changes?" alone, an arrow labeled "Discard changes", then the Sign out confirm alone. One copy, not over a page |
 
 SO-6 ends in a frame the board already has (choose-file, "I have a file", a project's card). Do not draw it again.
@@ -164,7 +164,7 @@ SO-6 ends in a frame the board already has (choose-file, "I have a file", a proj
 | --- | --- | --- | --- | --- |
 | Sign out confirm | Component | Ship | `macos/App/DesignSystem/Components/Confirm/PVConfirm.swift` `pvConfirm(item:…)`, `PVConfirmTone.irreversible` | SO-1. The kit's Confirm with new copy. Not a FormDialog, an alert or a local panel |
 | The window's "Discard changes?" | Recipe | Ship | `macos/App/Features/Workspace/WorkspaceNavigation.swift` `workspaceLeaveConfirm` | Unchanged; SO-3 only orders it before SO-1 |
-| Close Project | Native menu | Extend | `macos/App/App/ProvenenciaApp.swift` `commands` | One more command in the app's menu commands, beside Sign Out and Back. Not a button in the window |
+| Close Project | Native menu | Extend | `macos/App/App/ProvenenciaApp.swift` `commands` | One more command in the app's menu commands (in the File menu; Sign Out and Back sit in their own menus). Not a button in the window |
 | Choose-file footer Sign out | Snowflake | Ship | `macos/App/Features/Onboarding/OnboardingChooseFileView.swift` `OnboardingFooter` with `PVButton` ghost | Unchanged; it now shows SO-1 first |
 | Open picker and project card | Snowflake | Ship | `OnboardingOpenPicker`, `OnboardingProjectMetaLines` | SO-6 uses them as they are |
 

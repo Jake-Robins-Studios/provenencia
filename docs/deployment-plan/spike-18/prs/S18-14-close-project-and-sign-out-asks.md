@@ -107,8 +107,8 @@ A researcher can leave a project without signing out: File ▸ Close Project ret
 | D-3 | Sign out's step is the question: `askSignOut()` sets `signOutAsk`; the confirm's Sign out runs `confirmSignOut()` | Working rule (Batch 4): unsaved work first, then the identity | The confirm before the leave check |
 | D-4 | `closeProject()` calls `store.removeActiveProject`, then forgets the choice, shows `.chooseFile`, and reads the closed folder as a pick (§ 6 macOS) | The RPC already closes the session and keeps `identity.json`; user, 2026-12-03, selects the closed project | A new RPC; `closeCatalogSession` alone (relaunch would reopen it) |
 | D-5 | One `pvConfirm(item:)` on `OnboardingView`'s root, tone `.irreversible` (user, 2026-12-03), prefix `onboarding.signOutConfirm` | One sheet over every phase, as brief SO-1 | One confirm per view |
-| D-6 | `askSignOut()` does nothing while busy, while a question is up, or with no identity; `closeProject()` does nothing unless `phase.isHome` and not busy | A menu press under the sheet or a double press asks once | Disabling the menu items while the sheet is up |
-| D-7 | Close Project in `CommandGroup(after: .saveItem)`, no shortcut (user, 2026-12-03), `.disabled(!canCloseProject)` as Sign Out's | Directly below Close in File | ⇧⌘W |
+| D-6 | `askSignOut()` does nothing while busy, while a question is up, or with no identity; `confirmSignOut()` does nothing with no question up; `closeProject()` does nothing unless `phase.isHome` and not busy | A menu press under the sheet or a double press asks once | Disabling the menu items while the sheet is up |
+| D-7 | Close Project in `CommandGroup(after: .saveItem)`, no shortcut (user, 2026-12-03), `.disabled(!canCloseProject)` as Sign Out's | `.saveItem` is the File group that holds Close, so it lands directly below Close | ⇧⌘W; `.newItem` (above Close) |
 | D-8 | The fake's `removeActiveProject` joins `FakeScript` and clears `heldCatalogProjectDir`, as its `signOut` does | Mirrors Go closing the session; working rule "(Batch 11) The fake holds data, not rules": new scripting uses the hook | A hand-written error var |
 
 **Rules this plan bends.** None.
@@ -225,7 +225,7 @@ The confirm button is `L10n.Onboarding.signOut` ("Sign out"). Removed: none.
 
 **STEP-1 — One coordinator for the two leave commands**
 Files: `macos/App/Platform/SignOutCoordinator.swift` → `LeaveCommandsCoordinator.swift` (new, by `git mv`), `macos/App/App/WindowCoordinators.swift`, `macos/App/App/ProvenenciaApp.swift` (Sign Out's call and `.disabled` only), `macos/App/Features/Workspace/WorkspaceView.swift`, `macos/App/Platform/NavigationCoordinator.swift` (doc comment), `macos/ProvenenciaTests/SignOutCoordinatorTests.swift` → `LeaveCommandsCoordinatorTests.swift` (new, by `git mv`). Skill: `add-swift-test`.
-Do: D-1, Codebase fit. `WorkspaceView` drops its Sign out publishing (Deletes); the menu stays working through STEP-3, since `OnboardingView` publishes it then; until then the item is off, which the step's check accepts. T-1.
+Do: D-1, Codebase fit. `WindowCoordinators` keeps four objects: its field, its doc comments and `environment(_:)` follow the new name; `ProvenenciaApp`'s Sign Out reads `canSignOut`. `WorkspaceView` drops its Sign out publishing (Deletes); the menu stays working through STEP-3, since `OnboardingView` publishes it then; until then the item is off, which the step's check accepts. T-1.
 Check: `xcodebuild test -scheme Provenencia -only-testing:ProvenenciaTests/LeaveCommandsCoordinatorTests` passes; `rg -n "SignOutCoordinator" macos` finds nothing.
 
 **STEP-2 — Close project and the Sign out question in the model**
@@ -235,7 +235,7 @@ Check: `xcodebuild test -scheme Provenencia -only-testing:ProvenenciaTests/Onboa
 
 **STEP-3 — The confirm, the footer and the publishing**
 Files: `OnboardingView.swift`, `OnboardingChooseFileView.swift`, `macos/App/Platform/L10n.swift`, `macos/App/Resources/Localizable.xcstrings`. Skills: `add-ui-component`, `add-localized-string`.
-Do: D-2, D-5, § 6 macOS table, § 6 Strings (the three onboarding keys).
+Do: D-2, D-5, § 6 macOS table, § 6 Strings (the three onboarding keys). Nothing resets the coordinator on `OnboardingView`'s disappear: it is the window's root. The accessibility prefix and the L10n keys are independent names.
 Check: the app builds with no warning; manual check 4, 5 and 6.
 
 **STEP-4 — File ▸ Close Project**
@@ -255,10 +255,10 @@ Commits: one per behavior. The subject is one full imperative sentence that says
 | ID | Layer | File · test | Case: input → expected | Covers |
 | --- | --- | --- | --- | --- |
 | T-1 | Swift | `LeaveCommandsCoordinatorTests.swift` `eachCommandAsksFirst(command:)` *(renamed from `signOutAsksFirst`, `@Test(arguments:)` over Sign out and Close project)* | `signOutAsksFirst`'s cases, each on the command under test: nothing unsaved runs its step once and holds nothing; a dirty draft holds `.leaveWorkspace`, Discard runs the step and discards the draft, Keep editing runs nothing; a sheet with nothing held runs the step; a held leave and a sheet refuse and keep `.back`. The other command's step never runs | D-1, AC-1.2, AC-2.3 |
-| T-2 | Swift | `OnboardingModelTests.swift` `closeProjectKeepsTheIdentityAndSelectsTheProject` *(new)* | Jane home on *Robins Family.provenencia*; `closeProject()` → `.chooseFile`, `researcherLocked`, `store.identity` set, `store.activeProjectDir == nil`, one `CoreMethod.removeActiveProject` in `script.calls`, `mode == .open`, `selectedProject` the folder, `project?.folderName == "Robins Family.provenencia"`, `canContinue` | AC-1.1, D-4, D-8 |
+| T-2 | Swift | `OnboardingModelTests.swift` `closeProjectKeepsTheIdentityAndSelectsTheProject` *(new)* | Home as `loadWithIdentityAndExistingActiveDirShowsHome` builds it (`makeFolders()`, *Robins Family.provenencia* with `touchCatalog`, `FakeStore(identity: jane, activeProjectDir:)`, `projectInfos` seeded, `await model.load()`); `closeProject()` → `.chooseFile`, `researcherLocked`, `store.identity` set, `store.activeProjectDir == nil`, `store.script.calls(CoreMethod.removeActiveProject).count == 1`, `mode == .open`, `selectedProject` the folder, `project?.folderName == "Robins Family.provenencia"`, `canContinue` | AC-1.1, D-4, D-8 |
 | T-3 | Swift | `OnboardingModelTests.swift` `closeProjectThatFailsStaysInTheProject` *(new)* | `script.fail(CoreMethod.removeActiveProject, …)`; `closeProject()` → `phase.isHome`, `model.error != nil`, `activeProjectDir` unchanged | AC-1.4 |
 | T-4 | Swift | `OnboardingModelTests.swift` `askSignOutNamesTheResearcherOnce` *(new)* | Home as Jane: `askSignOut()` → `signOutAsk?.displayName == "Jane Smith"` (the fixture's name); again → same `id`; `confirmSignOut()` → `signOutAsk == nil`, `session == nil`; `askSignOut()` now → nil | AC-2.2, AC-2.5, AC-2.6, D-6 |
-| T-5 | Swift | `OnboardingModelTests.swift` `closeProjectOnlyFromHome` *(new)* | `.chooseFile` with identity: `closeProject()` → no `removeActiveProject` call in `script.calls`, phase unchanged | D-6, AC-1.5 |
+| T-5 | Swift | `OnboardingModelTests.swift` `closeProjectOnlyFromHome` *(new)* | `.chooseFile` with identity: `closeProject()` → `store.script.calls(CoreMethod.removeActiveProject).isEmpty`, phase unchanged | D-6, AC-1.5 |
 
 Must stay green: everything `scripts/check-pr.sh` runs. Most likely to break: `OnboardingModelTests` (sign out and relaunch), `WorkspaceLeaveCheckTests`, `AppLaunchTests`, `CatalogSessionStoreTests`.
 
@@ -270,7 +270,7 @@ Must stay green: everything `scripts/check-pr.sh` runs. Most likely to break: `O
 - [ ] scripts/check-pr.sh prints check-pr: PASS (gofmt, go vet, go test, Xcode tests with no Swift warning, catalog and plan-doc checks)
 - [ ] No Out line was implemented; no code outside §4 / §6 was refactored
 - [ ] New user-facing copy is in L10n + Localizable.xcstrings; no stale strings left
-- [ ] Sweep: `SignOutCoordinator`, `SignOutCoordinatorTests`, `signOutAsksFirst`, `coordinators.signOut` and `isAvailable` on the coordinator `rg`'d across `.agents/`, `.cursor/rules/`, `docs/*.md`, `docs/ideas/` and `L10n.swift` with no hit left; `scripts/check-guidance-names.py` passes (check-pr runs it)
+- [ ] Sweep: `SignOutCoordinator`, `SignOutCoordinatorTests`, `signOutAsksFirst`, `coordinators.signOut` and `isAvailable` on the coordinator `rg`'d across `.agents/`, `.cursor/rules/`, `docs/*.md`, `docs/ideas/` and `L10n.swift` with no hit left (`docs/deployment-plan/` keeps its history); `scripts/check-guidance-names.py` passes (check-pr runs it)
 - [ ] UI matches the brief inventory; no new kit primitive
 - [ ] Version bump: next minor (VERSION, core/version.go, MARKETING_VERSION together)
 - [ ] This plan: Status → Landed in #N (date); a Landed note lists every difference from the plan
