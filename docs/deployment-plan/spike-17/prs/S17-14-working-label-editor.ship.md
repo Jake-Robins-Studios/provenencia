@@ -91,6 +91,15 @@ Batch: USR-1 (user, 2026-12-03). Path chosen by the user: quick fix ("just make 
 
 Gate PASS at `2b67bfa37`.
 
+## User round 2 — quick fix
+Batch: USR-2 (user, 2026-12-03). Path chosen by the user: quick fix.
+
+| ID | Note | Decision |
+| --- | --- | --- |
+| USR-2 | The first time a field takes focus after launch, an empty system dropdown flashes and goes away; seen in other inputs too, so it is the shared `PVInput`, not this dialog | Fixed in `704116524` (one try at the cause, not reproducible by the orchestrator): `PVInput`'s `TextField` gets `.textContentType(nil)` and `.autocorrectionDisabled()`. User confirms after a fresh launch |
+
+Gate PASS at `704116524`.
+
 ## Cost
 Plan: 4,527 words (check-plan-docs info line).
 
@@ -105,4 +114,5 @@ Plan: 4,527 words (check-plan-docs info line).
 | 2 | MNT | opus | 44k |
 | 2 | implementer (fix) | sonnet | 77k |
 | U1 | orchestrator (quick fix) | — | — |
+| U2 | orchestrator (quick fix) | — | — |
 | | **Total** | | **773k** |
