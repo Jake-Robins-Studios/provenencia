@@ -12,7 +12,7 @@ In the viewer the crop loses its context. The user wants to see the whole photo 
 
 - **Tiles stay as they are:** the crop.
 - **The viewer shows the whole source image** with the depiction's region marked, like a face-detection box in a photo app. The box is the region from the locator.
-- **Images only, at first.** A likeness can also be cut from a PDF page. The user doesn't want the whole PDF document shown. Showing just the one page is acceptable if the code is simple; if it is complex, PDFs keep showing the crop.
+- **PDFs: the easiest thing.** A likeness can also be cut from a PDF page. The viewer must not show the whole PDF document, and must not take in a PDF viewer. Showing the one page the likeness is on is wanted only if it is easy; otherwise PDFs keep the crop (user, 2026-12-03).
 
 ## What exists
 
@@ -32,11 +32,8 @@ In the viewer the crop loses its context. The user wants to see the whole photo 
 - **Outline only,** no dimmed surround. A square around the locator's region, as a face-detection app draws one.
 - **Shown on hover.** The outline appears while the pointer is over the image. Keyboard and VoiceOver users need an equivalent: the plan decides, for example the outline showing while the image band has focus, and the region named in the image's spoken label.
 - **No toggle** between the crop and the whole image.
+- **Opens fitted to the whole photo.** No zoom to the region.
 - **Memory: try it.** Decode the full source under the viewer's existing policy, measure, and only add a downsampled decode or a larger budget if it performs badly.
-
-## Open questions
-
-- **Zoom.** Should the viewer start fitted to the whole photo (the default assumed here), or zoomed to the region with a way out?
-- **EXIF orientation.** A phone often saves a photo sideways and adds a tag saying "turn this 90°". If the composer drew the region on the turned image and the viewer draws the untouched pixels (or the other way round), the box lands in the wrong place. `ImageHeaderDecode` reads the tag and `BoundedImageDecode` sizes for it; [`depictions-and-likenesses.md`](depictions-and-likenesses.md) lists it as still open for JPEGs. The plan checks, with a tagged phone photo, that the composer, the stored crop and the viewer all agree.
-- **PDF pages.** Rendering one page through PDFKit (`PDFPage` to an image) is roughly the raster path plus a page render. Decide when this is planned, after the raster path proves itself.
-- **A Citation whose page or Artifact changes after a likeness is cut.** A Citation belongs to one Artifact, and `depictionvalue.Readable` hides a region whose page no longer matches the Citation's. But the composer's Set page can still change the Citation's page after a likeness is saved (`CitationComposerModel.setPage`), and the Citation update writes `artifact_id` and `locator_json` together (`core/database/citations`, `sqlUpdate`). The user's view (2026-12-03): this should not be possible once a likeness is cut. Investigate which edits the app allows today, then block or confirm them. That is a fix in its own right, already listed in [`depictions-and-likenesses.md`](depictions-and-likenesses.md) as "Confirm before a Citation page change". Until it ships, the viewer falls back to the crop when `Readable` empties the region.
+- **Load the image the way the composer does,** so the box always sits where it was drawn. The composer's `ArtifactViewerModel.load` decodes with `BoundedImageDecode.decode`; the gallery viewer already uses the same decoder. Read the source Artifact through that same call (with the composer's limits for the Artifact's type), so EXIF orientation is handled identically wherever it is handled. Whether JPEG orientation is right everywhere stays the separate item in [`depictions-and-likenesses.md`](depictions-and-likenesses.md).
+- **PDF pages look easy.** `ArtifactRegionCrop` already draws a region of a PDF page with PDFKit, off the main actor, to cut the crop. Drawing the whole page is the same call with the page's full rect, giving an image the viewer shows like a photo, with the same outline. No PDF viewer goes into the gallery viewer. If the plan finds it is not that simple, PDFs keep the crop.
+- **A Citation stays on its Artifact.** Checked 2026-12-03: `citations.Update` writes the stored `prev.ArtifactID` back, and `UpdateCitation` takes no Artifact, so a Citation cannot move to another Artifact. Changing the page after drawing a likeness is the researcher's own doing; `Readable` then hides the region, and the viewer falls back to the crop.
