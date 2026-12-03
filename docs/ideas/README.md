@@ -27,6 +27,7 @@ Use this folder when something useful pops up mid-work and would otherwise get l
 - [`evidence-entry-on-cards.md`](evidence-entry-on-cards.md) — arm a Citation on the graph and type Observations into the Subject cards; the composer shrinks to a Citation editor (dogfood 2026-12-01)
 - [`citation-composer-followups.md`](citation-composer-followups.md) — bridge-mode subject filter; cropped citation preview; a citation preview beside each metadata board (from S15-65)
 - [`depictions-and-likenesses.md`](depictions-and-likenesses.md) — Spike 10 / 14 leftovers (page-change confirm, PDF Artifact thumbnails, audit items)
+- [`gallery-viewer-whole-image.md`](gallery-viewer-whole-image.md) — the picture viewer shows the whole source image with the likeness outlined on hover; PDF pages through the crop code (user, 2026-12-03)
 - [`audio-video-sources.md`](audio-video-sources.md)
 - [`text-quote-locators.md`](text-quote-locators.md)
 
@@ -45,6 +46,7 @@ Use this folder when something useful pops up mid-work and would otherwise get l
 
 - [`person-page-performance.md`](person-page-performance.md) — record links memo and a household-sized budget, Timeline participants sent once, lazy Timeline cards, siblings sent once
 - [`person-page-followups.md`](person-page-followups.md) — the Conclusion lists' silent refresh failure, partial record-links lines, a cap on graphs per person, the Family content's inline groups, a value row's unnamed Show more
+- [`event-title-label-priority.md`](event-title-label-priority.md) — an Event's research label titles it before the generated title: recorded name, label, generated, ref (user, 2026-12-03)
 - [`wide-layout.md`](wide-layout.md) — pages still waiting for a Wide frame (the Persons, Events and Places lists, Properties, Metadata, Event and Place pages) and the Person Sources rows at narrow widths
 
 ### Properties, vocabulary, Sources
