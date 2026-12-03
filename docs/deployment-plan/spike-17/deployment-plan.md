@@ -151,8 +151,8 @@ These are the calls for this spike. PR plans treat them as binding. The design b
 | S17-04 | Organizations on the Evidence graph | 3 | Seed organization, membership and organization participation; create and connect them on a graph and in the composer | S17-D2 | S17-01, S17-03, S17-16, S17-17, S17-18, S17-D2 | [plan](prs/S17-04-organizations-on-the-graph.md) | Landed #1110 |
 | S17-06 | Drop the census event type; reword occupation | 3 | `census` leaves the event-type seed, its Swift constant and label; fixtures move. `occupation`'s description steers a job to a membership in the employer. One dogfood script | — | — | [plan](prs/S17-06-drop-census-event-type.md) | Landed #1115 |
 | S17-07 | Promote organizations | 4 | Organizations promote and match on name and type; households merge across records | S17-D3 | S17-04, S17-D3, S18-22 | [plan](prs/S17-07-promote-organizations.md) | Landed [#1127](https://github.com/Jake-Robins-Studios/provenencia/pull/1127) |
-| S17-08 | Organization page | 4 | Placeholder Conclusion page: Properties and the provenance sheet; opened from the graph and Promote | S17-D4 | S17-07, S17-D4 | — | Scoped |
-| S17-09 | Organizations list | 4 | Sidebar section, count and list of organizations, rows open the page | S17-D5 | S17-08, S17-D5 | — | Scoped |
+| S17-08 | Organization page | 4 | Placeholder Conclusion page: Properties and the provenance sheet; opened from the graph; Promote titles a promoted organization | S17-D4 | S17-07, S17-D4 | [plan](prs/S17-08-organization-page.md) | Blocked — on board S17-D4 |
+| S17-09 | Organizations list | 4 | Sidebar section, count and list of organizations, rows open the page. Stacked on S17-08's branch | S17-D5 | S17-08, S17-D5 | [plan](prs/S17-09-organizations-list.md) | Blocked — on board S17-D5 |
 | S17-10 | Organizations in search | 4 | Organizations are a searchable kind; a hit opens the Organization page | — | S17-08 | — | Scoped |
 | S17-11 | Affiliations on the Person page | 5 | Section under Vitals: each membership's organization, role and dates | S17-D6 | S17-08, S17-D6 | — | Scoped |
 | S17-12 | Organization events on the Timeline | 5 | Events reached through memberships by the window rule, marked via the organization | S17-D7 | S17-11, S17-D7 | — | Scoped |
@@ -397,7 +397,8 @@ Input to [`plan-pr`](../../../.agents/skills/plan-pr/SKILL.md).
 - A placeholder Organization Conclusion page on the shared detail shell: its Properties and the provenance sheet.
 - Its title comes from the engine's title rule (S17-16), with no `OrganizationTitleDisplay` of its own.
 - The engine entries for organization in the location, summaries and wire layers, with the `ConclusionSummary` `oneof` case; `vocabkeytest.Unbuilt` drops those three layers.
-- A workspace location, opened from a promoted card on the graph and from Promote's promoted row.
+- A workspace location, opened from a promoted card on the graph. Promote has no Open (S17-07 D-8); its rows title a promoted organization from the new summary.
+- The `organizations` section and its detail place; the list place waits for S17-09, stacked on this PR (user, 2026-12-03).
 
 **Not this PR.** The list (S17-09). Members (later).
 **Check.** Open the promoted Smith household from its graph card. The page shows its name, type and each value's provenance sheet. Back returns to the graph.

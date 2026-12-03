@@ -8,8 +8,8 @@ Briefs are written one at a time, just before the PR they gate. Design track and
 
 | Brief | View | Board | Gates |
 | --- | --- | --- | --- |
-| S17-D4 | Organization page (placeholder) | — | S17-08 |
-| S17-D5 | Organizations list and sidebar entry | — | S17-09 |
+| [S17-D4](S17-D4-organization-page.md) | Organization page (placeholder) | brief written 2026-12-03; not drawn | S17-08 |
+| [S17-D5](S17-D5-organizations-list.md) | Organizations list and sidebar entry | brief written 2026-12-03; not drawn | S17-09 |
 | S17-D6 | Person page: Affiliations section | — | S17-11 |
 | S17-D7 | Person page Timeline: a row reached through an organization | — | S17-12 |
 | S17-D8 | Person page Affiliations: the household line | — | S17-13 |
