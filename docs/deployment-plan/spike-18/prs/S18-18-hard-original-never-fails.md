@@ -13,7 +13,7 @@
 **Rules that bind:** `.cursor/rules/go-tests.mdc`
 **Context:** [`core/database/effects/README.md`](../../../../core/database/effects/README.md) (what `None`, renamed `Unaudited`, means); [audit H11, L7, L18, L22](../app-audit.md#h11--one-unreadable-original-fails-its-source-page-and-saved-edits-report-as-failed); working rule "(Batch 5) After COMMIT, nothing fails the call"; [`catalog-caches.md`](../../../catalog-caches.md); [`source-layer-data-model.md` § derivatives](../../../source-layer-data-model.md)
 **Planned:** 2026-12-03 against `main` @ `cf44dfe`
-**Landed:** the version bump is 0.68.0 -> 0.68.1, because `main` was at 0.68.0 when the PR branched. AC-2.2 differs: `SetSourceCover` to an Artifact whose stage fails returns `sources.invalid` and sets no cover, because `sources.requireRasterCoverArtifact` already refuses a cover with no thumbnail; `TestWriteAfterFailedThumbnail` pins that refusal in place of "the cover is set". The corrupt-object hold and the `RunChanges` pipeline share one commit. Otherwise as planned.
+**Landed:** the version bump is 0.68.0 -> 0.68.1, because `main` was at 0.68.0 when the PR branched. AC-2.2 differs: `SetSourceCover` to an Artifact whose stage fails returns `sources.invalid` and sets no cover, because `sources.requireRasterCoverArtifact` already refuses a cover with no thumbnail; the user accepted that refusal (2026-12-03), and `TestWriteAfterFailedThumbnail` pins it in place of "the cover is set". The corrupt-object hold and the `RunChanges` pipeline share one commit. Otherwise as planned.
 **Review:** [`S18-18-hard-original-never-fails.review.md`](S18-18-hard-original-never-fails.review.md) — Fits with changes / Ready with changes, 2 rounds
 
 ### Implementer — read this first
@@ -51,7 +51,7 @@ One original that cannot be read (a permission error, an I/O error) fails its wh
 | AC | Given / when | Then |
 | --- | --- | --- |
 | AC-2.1 | An Artifact with no thumbnail whose stage fails; `UpdateArtifact` with label "Renamed" | No error; the response carries `Effects` with a revision; the stored label is "Renamed"; `thumbnail_rel_path` is `""` |
-| AC-2.2 | `SetSourceCover` to that Artifact | No error; the cover is set; the Source's cover thumbnail is `""` |
+| AC-2.2 | `SetSourceCover` to that Artifact | `sources.invalid`; no cover set, as for an image that fails to decode (user, 2026-12-03) |
 
 **US-3.** As the engine, I read a corrupt object once, not on every page load.
 
@@ -242,7 +242,7 @@ Commits: one per behavior. The subject is one full imperative sentence that says
 | T-1 | Go | `core/derivatives/thumbnail_test.go` `TestCorruptObjectIsHeld` *(new)*, subtest "held" | `tinyPNG` installed in its own `TempDir` project, tampered with same-length bytes; `Stage` → `ErrCorruptObject`. `chmod 0600`, write the right bytes in place, `os.Chtimes` back to the tampered mtime; `Stage` on a new `Plan` → still `ErrCorruptObject` | AC-3.1, D-4, D-5 |
 | T-2 | Go | same test, subtest "replaced" | A fresh project, `tinyPNG` tampered; `Stage` → `ErrCorruptObject`; `objectstore.WriteIfAbsent(dir, rel, checksum, right)` → `wrote == true`; `Stage` succeeds; `corruptObjects` has no entry for the checksum | AC-3.2, D-4 |
 | T-3 | Go | `api/ffi/handlers/thumbnails_test.go` `TestWorkspaceThumbnailPass` *(new subtests)* | `stageJob` fails its first call with `&fs.PathError{Op: "openat", Path: "x", Err: syscall.EACCES}` and calls `(*derivatives.Job).Stage` for the rest; log captured with `log.SetOutput` → workspace: no error, first path `""`, second set, log holds `no thumbnail for file` and `permission denied`; read again → `stageJob` called again | AC-1.1, AC-1.2 |
-| T-4 | Go | `api/ffi/handlers/thumbnails_test.go` `TestWriteAfterFailedThumbnail` *(new)*, table-driven | With `stageJob` failing every call: `UpdateArtifact` "Renamed" → no error, `Effects` revision > 0, label stored; `SetSourceCover` → no error, cover set, cover thumbnail `""` | AC-2.1, AC-2.2, D-1 |
+| T-4 | Go | `api/ffi/handlers/thumbnails_test.go` `TestWriteAfterFailedThumbnail` *(new)*, table-driven | With `stageJob` failing every call: `UpdateArtifact` "Renamed" → no error, `Effects` revision > 0, label stored; `SetSourceCover` → `sources.invalid`, no cover set | AC-2.1, AC-2.2, D-1 |
 | T-5 | Go | `core/derivatives/thumbnail_test.go` `TestThumbnailSearchWriteRollsBack` *(new)* | `coverSourceFixture`, then `CREATE TRIGGER … BEFORE INSERT ON catalog_search_docs BEGIN SELECT RAISE(ABORT, 'search down'); END`; `EnsureThumbnail` → error; `file_derivatives` count 0 | AC-4.2, D-6 |
 | T-6 | Go | `core/derivatives/thumbnail_test.go` `TestEnsureThumbnailCommitsWithoutRevisionAndRefreshesSearch` (kept, on `coverSourceFixture`) | A cover Artifact's thumbnail → the search document has its path; revisions unchanged | AC-4.1 |
 | T-7 | Go | `core/database/effects/derivative_search_test.go` `TestDerivativeSearch` *(new)* | A `file_derivative` Created change; the source File held by Artifacts on Sources A and B → `Set.Search` = `DocSource` {A, B}, every other `Set` field empty | AC-4.3, D-6 |
