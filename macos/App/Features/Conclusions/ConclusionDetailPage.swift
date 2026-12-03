@@ -513,29 +513,39 @@ private struct ConclusionDetailHeader<Content: ConclusionDetailBody, Secondary: 
         }
     }
 
-    /// The research label slot, the same on every kind and whatever titles the page: the caption,
-    /// then the saved label with its pencil, or the Add button.
+    /// The research label slot, the same on every kind and whatever titles the page: the micro-caps
+    /// caption over the saved label and its pencil, or an empty caption row over the Add button, so
+    /// both states keep the same height.
     private var labelSlot: some View {
-        VStack(alignment: .trailing, spacing: PVSpacing.space2) {
-            Text(L10n.Conclusions.researchLabelCaption)
-                .font(PVFont.body(size: PVTypeScale.caption))
-                .foregroundStyle(PVColor.textMuted)
-                .accessibilityHidden(!researchLabel.isEmpty)
+        VStack(alignment: .trailing, spacing: PVSpacing.space1) {
+            Group {
+                if researchLabel.isEmpty {
+                    Color.clear.frame(width: 0, height: PVSpacing.space7)
+                } else {
+                    // The label's VoiceOver label already starts "Research label".
+                    Text(L10n.Conclusions.researchLabelCaption)
+                        .pvMicroCaps()
+                        .foregroundStyle(PVColor.textMuted)
+                        .frame(minHeight: PVSpacing.space7)
+                }
+            }
+            .accessibilityHidden(true)
             if researchLabel.isEmpty {
                 PVButton(
                     L10n.Conclusions.researchLabelAdd,
-                    variant: .ghost,
+                    variant: .secondary,
                     size: .sm,
+                    icon: .plus,
                     focus: PVFieldFocus($labelFocus, equals: .add)
                 ) {
                     editLabel(researchLabel)
                 }
                 .accessibilityIdentifier("\(pageIdentifier).label.add")
             } else {
-                HStack(spacing: PVSpacing.space3) {
+                HStack(spacing: PVSpacing.space2) {
                     Text(verbatim: researchLabel)
-                        .font(PVFont.body(size: PVTypeScale.body, italic: true))
-                        .foregroundStyle(PVColor.textPrimary)
+                        .font(PVFont.body(size: PVTypeScale.bodySmall, italic: true))
+                        .foregroundStyle(PVColor.textSecondary)
                         .multilineTextAlignment(.trailing)
                         .accessibilityLabel(L10n.Conclusions.researchLabelA11y(researchLabel))
                     PVIconButton(.penLine, label: L10n.Conclusions.researchLabelEdit, size: .sm) {
