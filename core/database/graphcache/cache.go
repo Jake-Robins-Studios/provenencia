@@ -40,7 +40,8 @@ const vocabularySource = -1
 func (Vocabulary) source() int { return vocabularySource }
 
 // KeyedEntry registers a cache with one value of type T per 16-byte id (a
-// handle's, or a graph's for entries whose Apply is DropNamedGraphs or DropDeletedGraphs).
+// handle's, or a graph's for entries whose Apply is DropNamedGraphs or
+// DropDeletedGraphs).
 type KeyedEntry[T any] struct {
 	Name string
 	// Apply runs after a commit's reload when the entry holds data. roots are
