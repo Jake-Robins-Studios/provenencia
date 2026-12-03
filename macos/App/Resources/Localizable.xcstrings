@@ -20823,7 +20823,7 @@
       }
     },
     "promote.page.mapRest": {
-      "comment": "Adds every other person, event, and place; argument is how many",
+      "comment": "Adds every other Subject of a primary kind; argument is how many",
       "extractionState": "manual",
       "localizations": {
         "en": {
@@ -21383,7 +21383,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Adds a row for every other person, event and place on this Evidence graph"
+            "value": "Adds a row for every other person, event, place and organization on this Evidence graph"
           }
         }
       }
