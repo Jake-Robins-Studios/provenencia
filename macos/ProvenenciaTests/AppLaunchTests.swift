@@ -20,14 +20,46 @@ struct AppLaunchTests {
         #expect(delegate.applicationShouldTerminateAfterLastWindowClosed(NSApplication.shared))
     }
 
-    @Test func launchTurnsOffWindowTabs() {
+    @Test func launchTurnsOffWindowTabs() throws {
         let before = NSWindow.allowsAutomaticWindowTabbing
         defer { NSWindow.allowsAutomaticWindowTabbing = before }
         NSWindow.allowsAutomaticWindowTabbing = true
-        ProvenenciaAppDelegate().applicationWillFinishLaunching(
+        let delegate = ProvenenciaAppDelegate()
+        delegate.openedCopies = try TempFolders.makeFolder()
+        delegate.applicationWillFinishLaunching(
             Notification(name: NSApplication.willFinishLaunchingNotification)
         )
         #expect(!NSWindow.allowsAutomaticWindowTabbing)
+    }
+
+    /// T-7 (AC-1.6): launch and quit remove the copies folder, a locked copy too; a folder
+    /// already gone is no error.
+    @Test func launchAndQuitRemoveOpenedCopies() throws {
+        func lockedCopiesFolder() throws -> URL {
+            let copies = try TempFolders.makeFolder()
+            let folder = copies.appendingPathComponent(UUID().uuidString, isDirectory: true)
+            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: false)
+            let file = folder.appendingPathComponent("copy.pdf")
+            try Data("x".utf8).write(to: file)
+            #expect(chmod(file.path, 0o400) == 0)
+            #expect(chmod(folder.path, 0o500) == 0)
+            return copies
+        }
+        let delegate = ProvenenciaAppDelegate()
+        let before = NSWindow.allowsAutomaticWindowTabbing
+        defer { NSWindow.allowsAutomaticWindowTabbing = before }
+
+        delegate.openedCopies = try lockedCopiesFolder()
+        delegate.applicationWillFinishLaunching(Notification(name: NSApplication.willFinishLaunchingNotification))
+        #expect(!FileManager.default.fileExists(atPath: delegate.openedCopies.path))
+
+        delegate.openedCopies = try lockedCopiesFolder()
+        delegate.applicationWillTerminate(Notification(name: NSApplication.willTerminateNotification))
+        #expect(!FileManager.default.fileExists(atPath: delegate.openedCopies.path))
+
+        delegate.openedCopies = try TempFolders.makeFolder().appendingPathComponent("absent")
+        delegate.applicationWillFinishLaunching(Notification(name: NSApplication.willFinishLaunchingNotification))
+        delegate.applicationWillTerminate(Notification(name: NSApplication.willTerminateNotification))
     }
 
     /// A delegate whose coordinators hold a leave check that reads `sheet` and records replies.

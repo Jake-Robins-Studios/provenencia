@@ -139,11 +139,14 @@ enum ProjectFiles {
         FileManager.default.temporaryDirectory.appendingPathComponent("provenencia-opened", isDirectory: true)
     }
 
-    /// Copies `object` to `{directory}/{UUID}/{object.lastPathComponent}`, mode 0400, and
-    /// returns the copy. The object is opened without following a symlink and checked
-    /// with `fstat` after the open (as Go `openRegular`), so one swapped in after the
-    /// path check is never followed or blocked on: `.missing`. Any other failure is
-    /// `.notOpened`. A failed copy removes its `{UUID}` folder.
+    /// Copies `object` to `{directory}/{UUID}/{object.lastPathComponent}`, mode 0400, locks
+    /// the `{UUID}` folder 0500 so an app cannot save a new file beside the copy, and returns
+    /// the copy. The object is opened without following a symlink (`O_NOFOLLOW` refuses one at
+    /// the object itself; the shard folders above it are checked by `objectRefusal`'s walk
+    /// only) and checked with `fstat` after the open (as Go `openRegular`), so a symlink or
+    /// FIFO swapped in at the object after the path check is never followed or blocked on:
+    /// `.missing`. A clone's Finder info is dropped, since it can mark an alias. Any other
+    /// failure is `.notOpened`. A failed copy removes its `{UUID}` folder.
     static func copyForOpening(_ object: URL, in directory: URL) throws -> URL {
         let srcfd = open(object.path, O_RDONLY | O_NOFOLLOW | O_NONBLOCK)
         guard srcfd >= 0 else {
@@ -156,30 +159,45 @@ enum ProjectFiles {
 
         let folder = directory.appendingPathComponent(UUID().uuidString, isDirectory: true)
         let private700: [FileAttributeKey: Any] = [.posixPermissions: 0o700]
+        let name = object.lastPathComponent
         do {
             try FileManager.default.createDirectory(
                 at: directory, withIntermediateDirectories: true, attributes: private700)
             try FileManager.default.createDirectory(
                 at: folder, withIntermediateDirectories: false, attributes: private700)
-        } catch {
-            try? FileManager.default.removeItem(at: folder)
-            throw ObjectRefusal.notOpened
-        }
-        do {
             let dirfd = open(folder.path, O_RDONLY | O_DIRECTORY)
             guard dirfd >= 0 else { throw ObjectRefusal.notOpened }
             defer { close(dirfd) }
-            let name = object.lastPathComponent
             if fclonefileat(srcfd, dirfd, name, UInt32(CLONE_NOFOLLOW)) != 0 {
                 guard errno == ENOTSUP || errno == EXDEV else { throw ObjectRefusal.notOpened }
                 try copyDescriptor(srcfd, toDirectory: dirfd, name: name)
             }
+            let copyPath = folder.appendingPathComponent(name, isDirectory: false).path
+            guard removexattr(copyPath, "com.apple.FinderInfo", XATTR_NOFOLLOW) == 0 || errno == ENOATTR
+            else { throw ObjectRefusal.notOpened }
             guard fchmodat(dirfd, name, 0o400, AT_SYMLINK_NOFOLLOW) == 0 else { throw ObjectRefusal.notOpened }
-            return folder.appendingPathComponent(name, isDirectory: false)
+            guard fchmod(dirfd, 0o500) == 0 else { throw ObjectRefusal.notOpened }
+            return URL(fileURLWithPath: copyPath)
         } catch {
-            try? FileManager.default.removeItem(at: folder)
-            throw error
+            removeWritable(folder)
+            throw error as? ObjectRefusal ?? ObjectRefusal.notOpened
         }
+    }
+
+    /// Removes one copy folder, making it writable first (a finished copy's is 0500). Errors
+    /// are ignored: a folder already gone is no error.
+    private static func removeWritable(_ folder: URL) {
+        chmod(folder.path, 0o700)
+        try? FileManager.default.removeItem(at: folder)
+    }
+
+    /// Removes the copies folder: each `{UUID}` child is made writable first, since a copy's
+    /// folder is locked 0500. Errors are ignored.
+    static func removeOpenedCopies(at directory: URL) {
+        let children = (try? FileManager.default.contentsOfDirectory(
+            at: directory, includingPropertiesForKeys: nil)) ?? []
+        for child in children { chmod(child.path, 0o700) }
+        try? FileManager.default.removeItem(at: directory)
     }
 
     /// The fallback copy of `copyForOpening`, for a volume that cannot clone: writes the

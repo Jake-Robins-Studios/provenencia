@@ -277,6 +277,7 @@ struct ProjectFilesTests {
         try ArtifactFileFixtures.write(bytes, projectDir: project, relPath: rel, mode: 0o644)
         let object = URL(fileURLWithPath: project + "/" + rel)
         let copies = try TempFolders.makeFolder()
+        defer { ProjectFiles.removeOpenedCopies(at: copies) }
 
         var launched: URL?
         let refusal = await ProjectFiles.openObject(projectDir: project, relPath: rel, copies: copies) {
@@ -290,7 +291,7 @@ struct ProjectFilesTests {
         #expect(try Data(contentsOf: copy) == bytes)
         let fm = FileManager.default
         #expect(try fm.attributesOfItem(atPath: copy.path)[.posixPermissions] as? Int == 0o400)
-        #expect(try fm.attributesOfItem(atPath: copy.deletingLastPathComponent().path)[.posixPermissions] as? Int == 0o700)
+        #expect(try fm.attributesOfItem(atPath: copy.deletingLastPathComponent().path)[.posixPermissions] as? Int == 0o500)
         #expect(try Data(contentsOf: object) == bytes)
         #expect(try fm.attributesOfItem(atPath: object.path)[.posixPermissions] as? Int == 0o644)
     }
@@ -321,6 +322,39 @@ struct ProjectFilesTests {
             try ProjectFiles.copyForOpening(URL(fileURLWithPath: path), in: copies)
         }
         #expect(try FileManager.default.contentsOfDirectory(atPath: copies.path).isEmpty)
+    }
+
+    /// A copies folder that cannot be written is `.notOpened` and leaves no entry.
+    @Test func copyForOpeningFailsCleanlyWhenTheCopiesFolderIsLocked() throws {
+        let project = ArtifactFileFixtures.uniqueProjectDir()
+        defer { try? FileManager.default.removeItem(atPath: project) }
+        let rel = "objects/ab/cd/abcd.pdf"
+        try ArtifactFileFixtures.write(Data("x".utf8), projectDir: project, relPath: rel, mode: 0o644)
+        let copies = try TempFolders.makeFolder()
+        #expect(chmod(copies.path, 0o500) == 0)
+        defer { chmod(copies.path, 0o700) }
+        #expect(throws: ProjectFiles.ObjectRefusal.notOpened) {
+            try ProjectFiles.copyForOpening(URL(fileURLWithPath: project + "/" + rel), in: copies)
+        }
+        #expect(try FileManager.default.contentsOfDirectory(atPath: copies.path).isEmpty)
+    }
+
+    /// A copy never carries Finder alias info.
+    @Test func copyForOpeningDropsFinderInfo() throws {
+        let project = ArtifactFileFixtures.uniqueProjectDir()
+        defer { try? FileManager.default.removeItem(atPath: project) }
+        let rel = "objects/ab/cd/abcd.pdf"
+        try ArtifactFileFixtures.write(Data("x".utf8), projectDir: project, relPath: rel, mode: 0o644)
+        let object = project + "/" + rel
+        var info = [UInt8](repeating: 0, count: 32)
+        info[8] = 0x80
+        #expect(setxattr(object, "com.apple.FinderInfo", info, info.count, 0, 0) == 0)
+        let copies = try TempFolders.makeFolder()
+        defer { ProjectFiles.removeOpenedCopies(at: copies) }
+
+        let copy = try ProjectFiles.copyForOpening(URL(fileURLWithPath: object), in: copies)
+        #expect(getxattr(copy.path, "com.apple.FinderInfo", nil, 0, 0, 0) == -1)
+        #expect(errno == ENOATTR)
     }
 
     /// T-6 (D-4, D-5).

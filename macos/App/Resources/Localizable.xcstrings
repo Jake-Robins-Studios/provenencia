@@ -5845,7 +5845,7 @@
       }
     },
     "objectOpen.notOpened.message": {
-      "comment": "Error when Open hands a stored file to its app and macOS fails to open it; argument is the file name",
+      "comment": "Error when Open cannot copy a stored file or macOS fails to open the copy in its app; argument is the file name",
       "extractionState": "manual",
       "localizations": {
         "en": {

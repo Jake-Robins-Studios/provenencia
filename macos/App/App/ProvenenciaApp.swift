@@ -27,7 +27,7 @@ final class ProvenenciaAppDelegate: NSObject, NSApplicationDelegate {
     /// Synchronous, so launch's removal finishes before the first Open can make a copy. A
     /// folder already gone is no error.
     private func removeOpenedCopies() {
-        try? FileManager.default.removeItem(at: openedCopies)
+        ProjectFiles.removeOpenedCopies(at: openedCopies)
     }
 
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
