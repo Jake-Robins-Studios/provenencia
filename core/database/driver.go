@@ -8,8 +8,9 @@ import (
 )
 
 // driverName is the sqlite3 driver with full fsync on (macOS flushes the
-// drive's cache, so a synced commit survives a power cut) and the app's SQL
-// functions registered on every connection. Migrations may call them to backfill ids; the stored
+// drive's cache, so a synced commit survives a power cut; off under
+// PROVENENCIA_NO_SYNC) and the app's SQL functions registered on every
+// connection. Migrations may call them to backfill ids; the stored
 // schema must not (other tools open the file without them).
 const driverName = "provenencia_sqlite3"
 
@@ -22,8 +23,10 @@ func registerDriver() bool {
 }
 
 func setUpConn(conn *sqlite3.SQLiteConn) error {
-	if _, err := conn.Exec(`PRAGMA fullfsync = ON`, nil); err != nil {
-		return err
+	if !noSync() {
+		if _, err := conn.Exec(`PRAGMA fullfsync = ON`, nil); err != nil {
+			return err
+		}
 	}
 	return conn.RegisterFunc("uuid7", newUUID7, false)
 }

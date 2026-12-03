@@ -269,6 +269,7 @@ func TestCreateOpen(t *testing.T) {
 }
 
 func TestDSN(t *testing.T) {
+	t.Setenv("PROVENENCIA_NO_SYNC", "")
 	tests := []struct {
 		name string
 		path string
@@ -308,6 +309,7 @@ func TestDSN(t *testing.T) {
 // A commit is on disk when COMMIT returns: a purge that unlinks a file after
 // commit must not outlive a commit a power cut can roll back.
 func TestCommitIsDurable(t *testing.T) {
+	t.Setenv("PROVENENCIA_NO_SYNC", "")
 	c, err := Create(t.TempDir(), "x.provenencia")
 	if err != nil {
 		t.Fatal(err)
@@ -321,6 +323,14 @@ func TestCommitIsDurable(t *testing.T) {
 		if got != want {
 			t.Errorf("%s = %d, want %d", pragma, got, want)
 		}
+	}
+}
+
+// The test runs' switch turns sync off, so fixture commits do not wait on the drive.
+func TestNoSync(t *testing.T) {
+	t.Setenv("PROVENENCIA_NO_SYNC", "1")
+	if got := dsn("/tmp/p/provenencia.sqlite"); !strings.Contains(got, "_sync=OFF") {
+		t.Fatalf("dsn %s, want _sync=OFF", got)
 	}
 }
 

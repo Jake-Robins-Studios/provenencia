@@ -29,5 +29,7 @@ jobs:
       - name: Run unit tests
         env:
           CGO_ENABLED: "1"
+          # Fixture commits skip the drive flush; TestCommitIsDurable clears it.
+          PROVENENCIA_NO_SYNC: "1"
         # fts5: required for catalog_search_fts (go-sqlite3 amalgamation).
         run: go test -tags fts5 ./api/... ./core/...
