@@ -223,6 +223,9 @@ extension View {
     /// A sheet presented by item hands the closures the last non-nil record, so the
     /// sheet slides out still showing what it named.
     ///
+    /// `onShownChange` reports the sheet appearing (true) and having gone (false), so a caller can
+    /// run a step once the sheet is gone, the kit's promise for a step after a sheet.
+    ///
     /// Presented through ``pvSheet(item:isRunning:isDirty:accessibilityIdentifierPrefix:content:)``:
     /// Escape and a click outside close it as Cancel does. Dismissal is left to
     /// the caller's binding so an async action can stay on screen while it runs
@@ -233,13 +236,14 @@ extension View {
         tone: PVConfirmTone = .danger,
         isRunning: Bool = false,
         accessibilityIdentifierPrefix: String? = nil,
+        onShownChange: (@MainActor (Bool) -> Void)? = nil,
         onConfirm: @escaping () -> Void,
         @ViewBuilder detail: @escaping (Item) -> Detail
     ) -> some View {
         pvConfirm(
             item: item, copy: copy, tone: { _ in tone }, isRunning: isRunning,
             accessibilityIdentifierPrefix: { _ in accessibilityIdentifierPrefix },
-            onConfirm: onConfirm, detail: detail
+            onShownChange: onShownChange, onConfirm: onConfirm, detail: detail
         )
     }
 
@@ -251,6 +255,7 @@ extension View {
         tone: @escaping (Item) -> PVConfirmTone,
         isRunning: Bool = false,
         accessibilityIdentifierPrefix: @escaping (Item) -> String?,
+        onShownChange: (@MainActor (Bool) -> Void)? = nil,
         onConfirm: @escaping () -> Void,
         @ViewBuilder detail: @escaping (Item) -> Detail
     ) -> some View {
@@ -267,6 +272,8 @@ extension View {
                 onCancel: { item.wrappedValue = nil },
                 detail: { detail(value) }
             )
+            .onAppear { onShownChange?(true) }
+            .onDisappear { onShownChange?(false) }
         }
     }
 }

@@ -1539,7 +1539,7 @@ struct WindowRootLeaveListTests {
         let draft = Draft()
         check.work.add(draft.kind)
         signOut.run()
-        #expect(await settle { check.ask != nil })
+        #expect(await settle { check.ask != nil && check.questionShown })
         #expect(check.work.entries.count == baseline + 1)
 
         // Discard runs Sign out's step; its confirm is on the list.

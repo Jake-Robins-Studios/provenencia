@@ -61,22 +61,23 @@ struct OnboardingView: View {
         .environment(\.pvUnsavedWork, leaveCheck.work)
         // The one "Discard changes?" for every leave: it names what the window's list holds.
         .workspaceLeaveConfirm(
-            pending: { leaveCheck.ask },
+            pending: { leaveCheck.question },
             copy: { .discardChanges(naming: $0.labels) },
             accessibilityIdentifierPrefix: "workspace.leave",
-            onDiscard: { leaveCheck.discard() },
-            onKeepEditing: { leaveCheck.keepEditing(showing: true) }
+            onShownChange: { leaveCheck.questionShownChanged($0) },
+            onDiscard: { leaveCheck.confirmDiscard() },
+            onKeepEditing: { leaveCheck.questionDismissed() }
         )
         .overlay { PVToastStack(list: toasts, identifier: "onboarding.toasts") }
         .onAppear {
             leaveCommands.signOut.step = { [model] in model.askSignOut() }
             leaveCommands.closeProject.step = { [model] in Task { await model.closeProject() } }
         }
-        .onChange(of: model.researcherLocked, initial: true) {
-            leaveCommands.signOut.isAvailable = model.researcherLocked
+        .onChange(of: model.canAskSignOut, initial: true) {
+            leaveCommands.signOut.isAvailable = model.canAskSignOut
         }
-        .onChange(of: model.phase.isHome, initial: true) {
-            leaveCommands.closeProject.isAvailable = model.phase.isHome
+        .onChange(of: model.canCloseProject, initial: true) {
+            leaveCommands.closeProject.isAvailable = model.canCloseProject
         }
         .onChange(of: model.error?.localizedDescription, initial: true) {
             guard let error = model.error else { return }

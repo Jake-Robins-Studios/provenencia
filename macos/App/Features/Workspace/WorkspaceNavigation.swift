@@ -474,6 +474,7 @@ extension View {
         pending: @escaping @MainActor @Sendable () -> Item?,
         copy: @escaping (Item) -> PVConfirmCopy,
         accessibilityIdentifierPrefix: String,
+        onShownChange: (@MainActor (Bool) -> Void)? = nil,
         onDiscard: @escaping () -> Void,
         onKeepEditing: @escaping @MainActor @Sendable () -> Void
     ) -> some View {
@@ -482,6 +483,7 @@ extension View {
             copy: copy,
             tone: .danger,
             accessibilityIdentifierPrefix: accessibilityIdentifierPrefix,
+            onShownChange: onShownChange,
             onConfirm: onDiscard,
             detail: { _ in EmptyView() }
         )

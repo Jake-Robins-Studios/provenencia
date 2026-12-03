@@ -73,8 +73,9 @@ final class OnboardingModel {
     }
     /// Rises on every failed read, so the callout speaks again for each one.
     var openFailureRevision = 0
-    /// Rises when Try again opens the project, so the view can move the keyboard off the
-    /// button that just went away.
+    /// Rises when Try again opens the project, and when Close project has read its folder, so the
+    /// view can move the keyboard to Continue: off the button that just went away, or onto the
+    /// page that just replaced the workspace.
     var openRecoveryRevision = 0
     var isRetryingOpen = false
     /// Directory of the truly *active* (opened) project — `nil` until
@@ -281,8 +282,20 @@ final class OnboardingModel {
     /// Asks whether to sign out, once, in any phase past loading with an identity. It does
     /// nothing while busy, while the question is already up, or with nobody signed in.
     func askSignOut() {
-        guard !isBusy, signOutAsk == nil, phase != .loading, let session else { return }
+        guard canAskSignOut, let session else { return }
         signOutAsk = SignOutAsk(displayName: session.displayName)
+    }
+
+    /// Whether Sign out can be asked now: somebody is signed in, nothing is running, the question
+    /// is not already up, and the first read is done. The menu reads the same rule.
+    var canAskSignOut: Bool {
+        session != nil && !isBusy && signOutAsk == nil && phase != .loading
+    }
+
+    /// Whether Close project can run now: the workspace is open and nothing is running. The menu
+    /// reads the same rule.
+    var canCloseProject: Bool {
+        phase.isHome && !isBusy && activeProjectDir != nil
     }
 
     /// The yes to `askSignOut()`: the only public way to sign out. Does nothing with no
@@ -295,9 +308,10 @@ final class OnboardingModel {
 
     /// Leaves the open project for choose-file: forgets it as the last project (the engine
     /// closes its session) and keeps who is signed in, then lands as a click on "I have a file"
-    /// with the closed folder selected and read. Only from the open workspace.
+    /// with the closed folder selected and read. Reading the folder opens the engine's session
+    /// again, as that click does. Only from the open workspace.
     func closeProject() async {
-        guard phase.isHome, !isBusy, let dir = activeProjectDir else { return }
+        guard canCloseProject, let dir = activeProjectDir else { return }
         isBusy = true
         error = nil
         defer { isBusy = false }
@@ -311,6 +325,7 @@ final class OnboardingModel {
         selectedProject = URL(fileURLWithPath: dir)
         phase = .chooseFile
         await selectMode(.open)
+        openRecoveryRevision += 1
     }
 
     private func signOut() async {
