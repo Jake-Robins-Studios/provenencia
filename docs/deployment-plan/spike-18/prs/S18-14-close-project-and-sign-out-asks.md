@@ -13,7 +13,7 @@
 **Rules that bind:** `.cursor/rules/macos-client.mdc`, `.cursor/rules/design-system-layers.mdc`, `.cursor/rules/macos-l10n.mdc`, `.cursor/rules/swift-tests.mdc`
 **Context:** audit H9 ([`../app-audit.md`](../app-audit.md)); working rules "(Batch 4) Close project keeps the identity; Sign out asks", "(Batch 1) Every way of leaving asks one check, which holds one step", "(Batch 1) A leave that is not a navigation is refused while another leave is held and a sheet is up"; [`unsaved-work.md` § 2](../unsaved-work.md); the Landed notes of S18-03 and S18-13
 **Planned:** 2026-12-03 against `main` @ `e73b9c1`
-**Review:** [`S18-14-close-project-and-sign-out-asks.review.md`](S18-14-close-project-and-sign-out-asks.review.md) — not reviewed yet
+**Review:** [`S18-14-close-project-and-sign-out-asks.review.md`](S18-14-close-project-and-sign-out-asks.review.md) — two rounds; no blocker open; AC-2.5 To user
 
 ### Implementer — read this first
 
@@ -64,7 +64,7 @@ A researcher can leave a project without signing out: File ▸ Close Project ret
 
 | In | Covered by |
 | --- | --- |
-| The menu's two leave commands, each asking the leave check (SO-3, SO-5); the window's list in the environment at the window's root | STEP-1, D-1, D-9, AC-1.2, AC-2.3 |
+| The menu's two leave commands, each asking the leave check (SO-3, SO-5); the window's list and the window's question declared once, on `OnboardingView` | STEP-1, STEP-3, D-1, D-9, AC-1.2, AC-2.3 |
 | Close Project in the model: forget the last project, keep the identity, select it (SO-6) | STEP-2, D-4, AC-1.1, AC-1.3, AC-1.4, AC-1.6 |
 | The Sign out question in the model | STEP-2, D-3, D-6, AC-2.5, AC-2.6 |
 | The confirm over every phase; the footer through the coordinator; onboarding publishes both commands (SO-1, SO-2, SO-4, SO-W1) | STEP-3, D-2, D-5, AC-2.1, AC-2.2, AC-2.4 |
@@ -110,7 +110,7 @@ A researcher can leave a project without signing out: File ▸ Close Project ret
 | D-6 | `askSignOut()` asks in any phase with an identity (home, choose-file, identify); it does nothing while busy, while a question is up, or with no identity; `confirmSignOut()` does nothing with no question up and is the only public way to sign out (`signOut()` becomes private); `closeProject()` does nothing unless `phase.isHome` and not busy | The footer's direct `signOut()` was the defect; a double press asks once | Keeping `signOut()` public |
 | D-7 | Close Project in `CommandGroup(after: .saveItem)`, no shortcut (user, 2026-12-03), `.disabled(!closeProject.isAvailable)`. A command whose availability flips at runtime is disabled from an `@Observable` read, as Sign Out has been since S18-03; the "never `.disabled`" note stays with Back and Forward, which no-op at their ends | `.saveItem` is the File group that holds Close, so it lands directly below Close | ⇧⌘W; `.newItem` (above Close) |
 | D-8 | The fake's `removeActiveProject` joins `FakeScript` and clears `heldCatalogProjectDir`, as its `signOut` does | Mirrors Go closing the session; working rule "(Batch 11) The fake holds data, not rules": new scripting uses the hook | A hand-written error var |
-| D-9 | `View.environment(_ coordinators:)` puts the window's list (`\.pvUnsavedWork`) in the environment at the window's root, and `WorkspaceView`'s own line goes. The window's "Discard changes?" is the one sheet off the list: `WorkspaceView` moves `workspaceLeaveConfirm` onto `.background { Color.clear.workspaceLeaveConfirm(…).environment(\.pvUnsavedWork, nil) }`, so only its sheet sees no list | Working rule (Batch 1) "with nothing held every sheet answers a leave itself" then holds for the Sign out confirm; the check's own question cannot be an entry it asks | The confirm off the list (bends the rule) |
+| D-9 | `OnboardingView`'s `Group` declares, in this order: the Sign out confirm, `.environment(\.pvUnsavedWork, leaveCheck.work)`, then `.workspaceLeaveConfirm(…)` (moved from `WorkspaceView` unchanged). The Sign out confirm and every phase are on the list; the check's own question sits outside it | Working rule (Batch 1) "with nothing held every sheet answers a leave itself" holds for the Sign out confirm; the check never asks its own question; no nil override | The confirm off the list (bends the rule); a nil list around the question; a kit flag on `pvSheet` |
 
 **Rules this plan bends.** None.
 
@@ -128,7 +128,7 @@ A researcher can leave a project without signing out: File ▸ Close Project ret
 | `LeaveCommandsTests.swift` *(renamed from `SignOutCoordinatorTests.swift`)* | test file | — | Follows the type |
 
 **Builds on.** `WorkspaceLeaveCheck.leave(step:onKeepEditing:)`; `pvConfirm` and `PVSheetChrome`'s entry; `resetProjectChoice()`, `selectMode(_:)` (S18-13); `FakeScript` (S18-39); Go `RemoveActiveProject`.
-**Deletes.** `SignOutCoordinator` and `SignOutCoordinatorTests` (renamed); `WorkspaceView`'s `@Environment(SignOutCoordinator.self)`, its Sign out lines in `onAppear` and `onDisappear`, and its `.environment(\.pvUnsavedWork, …)`; the footer's direct `model.signOut()`; `signOut()`'s public access.
+**Deletes.** `SignOutCoordinator` and `SignOutCoordinatorTests` (renamed); `WorkspaceView`'s `@Environment(SignOutCoordinator.self)`, its Sign out lines in `onAppear` and `onDisappear`, its `.environment(\.pvUnsavedWork, …)` and its `.workspaceLeaveConfirm(…)` (both move to `OnboardingView`); the footer's direct `model.signOut()`; `signOut()`'s public access.
 **Next adds.** Another menu leave is one more `let` on `LeaveCommands`.
 
 ### Reach
@@ -177,7 +177,7 @@ Board frames, in words (brief S18-D4):
 
 | Building block | Component | Home | Notes |
 | --- | --- | --- | --- |
-| Sign out confirm | `pvConfirm(item: $model.signOutAsk, copy:, tone: .irreversible, accessibilityIdentifierPrefix: "onboarding.signOutConfirm", onConfirm: { Task { await model.confirmSignOut() } }, detail: { _ in EmptyView() })` | `OnboardingView`, on the `Group` after `.background` and before the toast overlay | Copy built inline from § Strings, as `NameValueEditorForm` does |
+| Sign out confirm | `pvConfirm(item: $model.signOutAsk, copy:, tone: .irreversible, accessibilityIdentifierPrefix: "onboarding.signOutConfirm", onConfirm: { Task { await model.confirmSignOut() } }, detail: { _ in EmptyView() })` | `OnboardingView`'s `Group`, first of D-9's three, after `.background` and before the toast overlay | Copy built inline from § Strings, as `NameValueEditorForm` does |
 | Publishing | `@Environment(LeaveCommands.self) private var leaveCommands` | `OnboardingView` | `.onAppear` sets `signOut.step = { [model] in model.askSignOut() }` and `closeProject.step = { [model] in Task { await model.closeProject() } }`; `.onChange(of: model.researcherLocked, initial: true)` sets `signOut.isAvailable`; `.onChange(of: model.phase.isHome, initial: true)` sets `closeProject.isAvailable` |
 | Footer Sign out | `PVButton` ghost, unchanged | `OnboardingChooseFileView` | Calls `leaveCommands.signOut.run()` from `@Environment(LeaveCommands.self)`; keeps `onboarding.signOut` |
 | Menu | `Button` in `CommandGroup` | `ProvenenciaApp.commands` | Sign Out calls `coordinators.leaveCommands.signOut.run()`, disabled `!signOut.isAvailable`; Close Project calls `coordinators.leaveCommands.closeProject.run()` per D-7, `Text(L10n.Workspace.closeProject)` |
@@ -222,9 +222,9 @@ The confirm button is `L10n.Onboarding.signOut` ("Sign out"). Removed: none.
 
 ## 7. Steps
 
-**STEP-1 — Two leave commands, and the window's list at the root**
+**STEP-1 — Two leave commands**
 Files: `macos/App/Platform/SignOutCoordinator.swift` → `LeaveCommands.swift` (new, by `git mv`), `macos/App/App/WindowCoordinators.swift`, `macos/App/App/ProvenenciaApp.swift` (Sign Out's call and `.disabled` only), `macos/App/Features/Workspace/WorkspaceView.swift`, `macos/App/Platform/NavigationCoordinator.swift` (doc comment), `macos/ProvenenciaTests/SignOutCoordinatorTests.swift` → `LeaveCommandsTests.swift` (new, by `git mv`). Skill: `add-swift-test`.
-Do: D-1, D-9, Codebase fit. `WindowCoordinators` keeps four objects; `environment(_:)` injects `leaveCommands` and the list. Rewrite the doc comments the rename carries: `LeaveCommand`'s (no "the workspace publishes", no "menu only": the footer has Sign out), `WindowCoordinators`' (onboarding publishes), `NavigationCoordinator`'s mention. `ProvenenciaApp`'s Sign Out reads `signOut.isAvailable`. `WorkspaceView` drops its Sign out publishing (Deletes); the menu stays working through STEP-3, since `OnboardingView` publishes it then; until then the item is off, which the step's check accepts. T-1.
+Do: D-1, Codebase fit. `WindowCoordinators` keeps four objects; `environment(_:)` injects `leaveCommands` (not the list: D-9). Rewrite the doc comments the rename carries: `LeaveCommand`'s (no "the workspace publishes", no "menu only": the footer has Sign out), `WindowCoordinators`' (onboarding publishes), `NavigationCoordinator`'s mention. `ProvenenciaApp`'s Sign Out reads `signOut.isAvailable`. `WorkspaceView` drops its Sign out publishing (Deletes); the menu stays working through STEP-3, since `OnboardingView` publishes it then; until then the item is off, which the step's check accepts. T-1.
 Check: `xcodebuild test -scheme Provenencia -only-testing:ProvenenciaTests/LeaveCommandsTests` passes; `rg -n "SignOutCoordinator" macos` finds nothing; `-only-testing:ProvenenciaTests/WorkspaceLeaveCheckTests` passes.
 
 **STEP-2 — Close project and the Sign out question in the model**
@@ -234,7 +234,7 @@ Check: `xcodebuild test -scheme Provenencia -only-testing:ProvenenciaTests/Onboa
 
 **STEP-3 — The confirm, the footer and the publishing**
 Files: `OnboardingView.swift`, `OnboardingChooseFileView.swift`, `macos/App/Platform/L10n.swift`, `macos/App/Resources/Localizable.xcstrings`. Skills: `add-ui-component`, `add-localized-string`.
-Do: D-2, D-5, § 6 macOS table, § 6 Strings (the three onboarding keys); then `signOut()` becomes private (D-6). Nothing resets the commands on `OnboardingView`'s disappear: it is the window's root. The accessibility prefix and the L10n keys are independent names.
+Do: D-2, D-5, D-9, § 6 macOS table, § 6 Strings (the three onboarding keys); T-6; then `signOut()` becomes private (D-6). Nothing resets the commands on `OnboardingView`'s disappear: it is the window's root. The accessibility prefix and the L10n keys are independent names.
 Check: the app builds with no warning; manual check 4, 5 and 6.
 
 **STEP-4 — File ▸ Close Project**
@@ -243,7 +243,7 @@ Do: D-7; `L10n.Workspace.closeProject`.
 Check: manual check 1 to 3.
 
 **STEP-5 — Docs and version**
-Files: `docs/macos-client-patterns.md` (§ Catalog session "Leave": Close project's `removeActiveProject`; § Unsaved work: `LeaveCommands` `signOut` and `closeProject`, the Sign out confirm after the check, the list set at the window's root), `.agents/skills/use-catalog-session/SKILL.md` (Lifecycle "Mac leave" and "Also close": Close Project calls `removeActiveProject`, then the workspace's `onDisappear` close is a no-op), `docs/user-identity-model.md` § 8 (a paragraph after the unreadable-file one: Close project forgets the last project and keeps the identity; Sign out asks, then removes the identity and the last project; projects stay), `docs/deployment-plan/spike-18/unsaved-work.md` lines 33 and 65 (the type's new name only; line 54 already lists Close project), `docs/ideas/multiple-windows-and-sync.md` item 4 (the new name); `.agents/skills/add-workspace-location/SKILL.md`, the doc comments of `WorkspaceLeaveCheck` (type and `leave(step:onKeepEditing:)`), `PVSheet.swift`'s header, `PVUnsavedWork.swift`'s `pvUnsavedWork` ("set by `WorkspaceView`") and `WorkspaceView`'s ("Leave closes the session"): each list of leaves names Close project; `VERSION`, `core/version.go`, `MARKETING_VERSION`; `completed.md`, `deployment-plan.md`, this plan, `design/`.
+Files: `docs/macos-client-patterns.md` (§ Catalog session "Leave": Close project's `removeActiveProject`; § Unsaved work: `LeaveCommands` `signOut` and `closeProject`, the Sign out confirm after the check, the list set at the window's root), `.agents/skills/use-catalog-session/SKILL.md` (Lifecycle "Mac leave" and "Also close": Close Project calls `removeActiveProject`, then the workspace's `onDisappear` close is a no-op), `docs/user-identity-model.md` § 8 (a paragraph after the unreadable-file one: Close project forgets the last project and keeps the identity; Sign out asks, then removes the identity and the last project; projects stay), `docs/deployment-plan/spike-18/unsaved-work.md` lines 33 and 65 (the type's new name only; line 54 already lists Close project), `docs/ideas/multiple-windows-and-sync.md` item 4 (the new name); `.agents/skills/add-workspace-location/SKILL.md`, the doc comments of `WorkspaceLeaveCheck` (type and `leave(step:onKeepEditing:)`), `PVSheet.swift`'s header, `PVUnsavedWork.swift`'s `pvUnsavedWork` ("set by `OnboardingView`"), `workspaceLeaveConfirm`'s doc (the window's question is on `OnboardingView`) and `WorkspaceView`'s ("Leave closes the session"): each list of leaves names Close project; `VERSION`, `core/version.go`, `MARKETING_VERSION`; `completed.md`, `deployment-plan.md`, this plan, `design/`.
 Do: per the Definition of done. The version is the next minor over `main` at merge.
 Check: `scripts/check-pr.sh` prints `check-pr: PASS`.
 
@@ -258,6 +258,7 @@ Commits: one per behavior. The subject is one full imperative sentence that says
 | T-3 | Swift | `OnboardingModelTests.swift` `closeProjectThatFailsStaysInTheProject` *(new)* | `script.fail(CoreMethod.removeActiveProject, …)`; `closeProject()` → `phase.isHome`, `model.error != nil`, `activeProjectDir` unchanged | AC-1.4 |
 | T-4 | Swift | `OnboardingModelTests.swift` `askSignOutNamesTheResearcherOnce` *(new)* | Home as Jane: `askSignOut()` → `signOutAsk?.displayName == "Jane Smith"` (the fixture's name); again → same `id`; `confirmSignOut()` → `signOutAsk == nil`, `session == nil`; `askSignOut()` now → nil | AC-2.2, AC-2.5, AC-2.6, D-6 |
 | T-5 | Swift | `OnboardingModelTests.swift` `closeProjectOnlyFromHome` *(new)* | `.chooseFile` with identity: `closeProject()` → `store.script.calls(CoreMethod.removeActiveProject).isEmpty`, phase unchanged | D-6, AC-1.5 |
+| T-6 | Swift | `macos/ProvenenciaTests/WorkspaceNavigationTests.swift` `windowRootOwnsTheListAndTheQuestion` *(new, beside `WorkspaceLeaveGuardInstallTests`, hosted with `hostInBorderlessWindow`)* | `OnboardingView` at home on the fake: a page entry added under it lands in `leaveCheck.work`; with `leaveCheck.ask` set, the question's sheet adds no entry; the Sign out confirm up adds one | D-9, AC-1.2, AC-2.5 |
 
 Must stay green: everything `scripts/check-pr.sh` runs. Most likely to break: `OnboardingModelTests` (sign out and relaunch), `WorkspaceLeaveCheckTests`, `AppLaunchTests`, `CatalogSessionStoreTests`.
 
@@ -284,7 +285,7 @@ Must stay green: everything `scripts/check-pr.sh` runs. Most likely to break: `O
 Use a project *Smith Family.provenencia* with a few Sources, signed in as yourself.
 
 1. In the workspace, File ▸ Close Project sits below Close, with no shortcut. Choose it: choose-file, "I have a file", the project selected with its card, signed in. Continue, then your name: the workspace again (AC-1.1, AC-1.3).
-2. Decide one Promote row, then Close Project: "Discard changes?". Keep editing, then again with Discard (AC-1.2). With "Discard changes?" up, Sign out beeps and the question stays (D-9: it is off the list). On choose-file, File ▸ Close Project is off (AC-1.5).
+2. Decide one Promote row, then Close Project: "Discard changes?". Keep editing, then again with Discard (AC-1.2). With "Discard changes?" up, Sign out beeps and the question stays. On choose-file, File ▸ Close Project is off (AC-1.5).
 3. Close Project, quit, relaunch: choose-file, signed in, Create new (AC-1.6).
 4. Open the project. Provenencia ▸ Sign out: the confirm. Stay signed in; then again, press Return: choose-file, nobody signed in (AC-2.1, AC-2.2).
 5. Open the project as yourself, decide a Promote row, Sign out: "Discard changes?" first; Keep editing shows no second sheet; again, Discard: the Sign out confirm shows. Stay signed in: on Promote, nothing decided (AC-2.3).

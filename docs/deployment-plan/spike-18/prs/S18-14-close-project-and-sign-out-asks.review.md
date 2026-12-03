@@ -43,3 +43,15 @@ Verdict: Not ready (X-7, X-8), both fixed below.
 | X-9 | major | The Docs row is partly untrue; doc edits underspecified | **Fixed** — the Docs row says what each doc lacks; STEP-5 names the § 8 paragraph and `unsaved-work.md` lines 33 and 65 |
 | X-10 | minor | `removeActiveProject`'s `_` label and the hook's payload | **Fixed** — STEP-2: label `identityDir`, payload `identityDir` |
 | X-11 | minor | Menu calls, `askSignOut()` phases, T-1 setup, T-2 compare | **Fixed** — § 6 menu row, D-6, T-1, T-2 |
+
+## Round 2 — maintainability
+
+Verdict: Fits with changes (M-8). The round-1 answers M-1 to M-7 checked against the code and hold.
+
+| ID | Severity | Finding | Answer |
+| --- | --- | --- | --- |
+| M-8 | blocker | D-9's nil list around the question cannot be built once `WorkspaceView`'s line goes; a nil outside it drops every page entry | **Fixed** — D-9 now declares, on `OnboardingView`'s `Group`: the Sign out confirm, the list, then `workspaceLeaveConfirm` (moved from `WorkspaceView`). No nil override, no kit flag. This also replaces round 2's X-8 answer (the `.background` host). T-6 *(new, hosted)* holds the wiring |
+
+## Verdict
+
+Ready once the board is agreed: no blocker open after two rounds. **To user:** AC-2.5 (Sign out pressed with its own confirm up closes it and shows it again; recommendation: accept). Status stays `Blocked — on board S18-D4`. Plan length: 3,958 → 4,456 words (within the 4,500 budget).
