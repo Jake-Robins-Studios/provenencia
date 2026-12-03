@@ -111,6 +111,15 @@ func TestMemoFollowsCommit(t *testing.T) {
 	})
 }
 
+// citeName cites a second name on bPerson, an edit to Source B's graph
+// that changes the values of a Subject a proposal ranked.
+func (w *warmFixture) citeName(t *testing.T) {
+	t.Helper()
+	w.f.Cite(w.artB, w.bPerson, observations.Input{
+		PropertyID: w.f.Prop("name").ID, Name: namevaluetest.Western("Johnny Smith"),
+	})
+}
+
 // mergePerson merges the person's handle into another promoted person's and
 // tells the graph.
 func (w *warmFixture) mergePerson(t *testing.T) {
@@ -279,9 +288,7 @@ func TestEntriesFollowSignals(t *testing.T) {
 	})
 	t.Run("a write that names a graph", func(t *testing.T) {
 		e := newEntriesWorld(t)
-		e.w.f.Cite(e.artB, e.w.bPerson, observations.Input{
-			PropertyID: e.w.f.Prop("name").ID, Name: namevaluetest.Western("Johnny Smith"),
-		})
+		e.w.citeName(t)
 		if e.layer(e.a) {
 			t.Error("the written graph kept its layer")
 		}
@@ -315,9 +322,7 @@ func TestEntriesFollowSignals(t *testing.T) {
 		e := newEntriesWorld(t)
 		// Each Cite is a commit, so Verify runs after it: a held ranking for a
 		// Subject whose values changed is legal until the next proposal.
-		e.w.f.Cite(e.artB, e.w.bPerson, observations.Input{
-			PropertyID: e.w.f.Prop("name").ID, Name: namevaluetest.Western("Johnny Smith"),
-		})
+		e.w.citeName(t)
 	})
 	t.Run("Verify after a proposal", func(t *testing.T) {
 		t.Setenv("PROVENENCIA_GRAPH_VERIFY", "1")
@@ -334,11 +339,6 @@ func TestEntriesFollowSignals(t *testing.T) {
 // the Subjects that are new or whose values changed, and equals one on a
 // dropped graph.
 func TestCandidatesKeepRankingsAcrossSaves(t *testing.T) {
-	cite := func(w *warmFixture) {
-		w.f.Cite(w.artB, w.bPerson, observations.Input{
-			PropertyID: w.f.Prop("name").ID, Name: namevaluetest.Western("Johnny Smith"),
-		})
-	}
 	tests := []struct {
 		name string
 		// write makes the save and returns the Subjects a proposal then ranks.
@@ -349,7 +349,7 @@ func TestCandidatesKeepRankingsAcrossSaves(t *testing.T) {
 			return nil
 		}},
 		{"a name cited", func(w *warmFixture, _ subjects.Subject) []subjects.Subject {
-			cite(w)
+			w.citeName(t)
 			return []subjects.Subject{w.bPerson}
 		}},
 		{"a Subject added", func(w *warmFixture, _ subjects.Subject) []subjects.Subject {
@@ -359,8 +359,11 @@ func TestCandidatesKeepRankingsAcrossSaves(t *testing.T) {
 			skip := []graphalign.Fixed{{SubjectID: w.bPerson.ID, Target: graphalign.TargetSkip}}
 			graph := w.f.Graph(w.srcB)
 			w.f.propose(graph, skip)
-			cite(w)
+			w.citeName(t)
 			w.f.propose(graph, skip)
+			if promotealign.HeldSubjectsForTest(w.f.c.Graph(), graph)[string(w.bPerson.ID)] {
+				t.Error("the memo holds the fixed Subject")
+			}
 			return []subjects.Subject{w.bPerson}
 		}},
 	}
@@ -379,7 +382,7 @@ func TestCandidatesKeepRankingsAcrossSaves(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			if !reflect.DeepEqual(got, want) && (len(got) != 0 || len(want) != 0) {
+			if !slices.EqualFunc(got, want, bytes.Equal) {
 				t.Fatalf("a proposal would rank %x, want %x", got, want)
 			}
 			warm := w.f.propose(graph, nil)
@@ -821,9 +824,7 @@ func TestCandidatesMemoFollowsCommits(t *testing.T) {
 			return nil
 		}},
 		{"a Source edit", func(w *warmFixture) []byte {
-			w.f.Cite(w.artB, w.bPerson, observations.Input{
-				PropertyID: w.f.Prop("name").ID, Name: namevaluetest.Western("Johnny Smith"),
-			})
+			w.citeName(t)
 			return nil
 		}},
 	}
