@@ -1,7 +1,7 @@
 # Review — S18-15 Closing a project waits for its running call
 
-**Verdict:** (round 2 pending)
-**Rounds:** 1 so far. **Reviewers:** maintainability (opus), executability (sonnet)
+**Verdict:** Fits — Ready with changes
+**Rounds:** 2. **Reviewers:** maintainability (opus), executability (sonnet)
 
 ## To user
 - None.
@@ -56,10 +56,38 @@
 ### X-7 · minor · small open choices
 **Answer:** Fixed — `completed.md` path, version source and `project.pbxproj`, map status `Landed #N`, `onAppear` placement (after existing lines), forget on close error (D-1). Declined: `-race` — `scripts/check-pr.sh` does not run it and the repo's gate is that script.
 
+## Round 2
+
+Maintainability: every round-1 answer holds; no new blocker. Verdict Fits. Notes below the bar, taken:
+- Q5 · the bump-cancel-clear lines would gain a fifth copy in `close()`. **Answer:** Fixed — private `cancelLoad(_:)` used by all five sites (Codebase fit, STEP-2).
+- Q10 · `macos-client-patterns.md` line 64 and `docs/ideas/multiple-windows-and-sync.md` item 2 still describe the old close. **Answer:** Fixed — STEP-4 names both.
+
+Executability: every round-1 answer holds; no new blocker. Verdict Ready with changes.
+
+### X-8 · major · `close()` does not await the opening reads
+**Answer:** Fixed — D-6 runs `loadOpeningReads()`'s body as one `trackWrite` task, which `close()` awaits; T-10.
+
+### X-9 · major · a re-appearing `WorkspaceView` meets a closed session
+**Answer:** Fixed — Reach row: `OnboardingView` builds a new view per `.home` entry; new Stop condition.
+
+### X-10 · minor · `writeRefreshes` has no generation
+**Answer:** Fixed — D-4 bumps only `inFlight` keys (through `cancelLoad`) and cancels `writeRefreshes` tasks.
+
+### X-11 · minor · test row details
+**Answer:** Fixed — key spelled out, hold calls on the hold, T-4 settles before close with a post-close baseline, T-1 row (d) renamed a sanity row and its forget claim dropped from Edges.
+
+### X-12 · minor · `CloseAll` order wording
+**Answer:** Fixed — D-1: for each, close then forget.
+
+### X-13 · nit · STEP-1 check env
+**Answer:** Fixed — `PROVENENCIA_NO_SYNC=1` as `check-pr.sh` sets.
+
 ## Cost
-Plan: 3,717 words at round 1, 4,050 after the answers (check-plan-docs info line).
+Plan: 3,717 words at round 1, about 4,300 at the verdict (check-plan-docs info line).
 
 | Round | Reviewer | Model | Tokens |
 | --- | --- | --- | --- |
 | 1 | maintainability | opus | 149k |
 | 1 | executability | sonnet | 127k |
+| 2 | maintainability | opus | 142k |
+| 2 | executability | sonnet | 132k |

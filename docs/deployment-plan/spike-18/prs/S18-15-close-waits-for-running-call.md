@@ -1,6 +1,6 @@
 # S18-15 — Closing a project waits for its running call
 
-**Status:** Draft
+**Status:** Planned
 **Spike / slice:** Spike 18 · Batch 4 — Opening and closing a project
 **Map row:** [`../deployment-plan.md`](../deployment-plan.md#pr-map)
 **Brief:** — (no chrome change: the engine's close order and the workspace cache's teardown draw nothing)
@@ -13,7 +13,7 @@
 **Rules that bind:** `.cursor/rules/go-tests.mdc`, `.cursor/rules/swift-tests.mdc`, `.cursor/rules/macos-client.mdc`
 **Context:** audit [M2 and L5](../app-audit.md#m2--closing-a-project-while-a-call-runs-makes-the-next-open-fail); working rules "(Batch 4) A session closes before it is forgotten", "(Batch 11) The fake holds data, not rules"; the map's scope entry for S18-15, with "From S18-14 review (PRF-1)"; S18-14's [plan](S18-14-close-project-and-sign-out-asks.md) D-4 and its [ship log](S18-14-close-project-and-sign-out-asks.ship.md) PRF-1
 **Planned:** 2026-12-03 against `main` @ `f1da959`
-**Review:** [`S18-15-close-waits-for-running-call.review.md`](S18-15-close-waits-for-running-call.review.md) — round 2 pending
+**Review:** [`S18-15-close-waits-for-running-call.review.md`](S18-15-close-waits-for-running-call.review.md) — Fits — Ready with changes; two rounds; no blocker open
 
 ### Implementer — read this first
 
@@ -103,12 +103,12 @@ Leaving a project and opening it again at once never says it is already open, an
 
 | ID | Decision | Why | Rejected |
 | --- | --- | --- | --- |
-| D-1 | `Close`: look up `s` under `reg.mu`, release it, `closeSession(s)`, then `forget(dir, s)`, also on a close error. `CloseAll`: snapshot every `(dir, s)` under `reg.mu` without deleting, close each, then forget each; first error returned as today | Working rule "A session closes before it is forgotten"; `runLocked`'s order | Holding `reg.mu` while closing — blocks every other project's `Do` behind a running call |
+| D-1 | `Close`: look up `s` under `reg.mu`, release it, `closeSession(s)`, then `forget(dir, s)`, also on a close error. `CloseAll`: snapshot every `(dir, s)` under `reg.mu` without deleting, then for each: close, then forget; first error returned as today | Working rule "A session closes before it is forgotten"; `runLocked`'s order | Holding `reg.mu` while closing — blocks every other project's `Do` behind a running call |
 | D-2 | `Do`, finding `s.closed \|\| s.cat == nil`, unlocks, calls `forget(dir, s)`, then loops | The closer may not have forgotten yet; the finder forgetting it makes the loop open at once instead of spinning | Spinning until the closer forgets |
 | D-3 | `getOrOpen` closes each other session, then deletes it, still under `reg.mu`, and deletes it on a close error too before returning the error | One close order in the file | — |
-| D-4 | `WorkspaceSession.close() async` *(new)*. Synchronously: return if `isClosed`; set it; bump the generation of and cancel every `inFlight` task and every `writeRefreshes` task, keeping them, and empty both lists. Then await each kept task, then `store.closeCatalogSession(projectDir: projectKey.projectDir)` with today's DEBUG `assertionFailure` on error. Handles keep their value and status | The cache owns its tasks, store and project, so one call closes in order; awaiting its tasks first means a call already in Go is done before the engine closes | `onDisappear` calling a cache close and then `closeCatalogSession` — two calls the model cannot await as one |
+| D-4 | `WorkspaceSession.close() async` *(new)*. Synchronously: return if `isClosed`; set it; for each `inFlight` key call `cancelLoad(_:)` *(new, private)* and keep the task it returns; cancel every `writeRefreshes` task, keeping them; empty both lists. Then await each kept task, then `store.closeCatalogSession(projectDir: projectKey.projectDir)` with today's DEBUG `assertionFailure` on error. Handles keep their value and status | The cache owns its tasks, store and project, so one call closes in order; awaiting its tasks first means a call already in Go is done before the engine closes | `onDisappear` calling a cache close and then `closeCatalogSession` — two calls the model cannot await as one |
 | D-5 | When `isClosed`: `apply(_:_:)` returns first thing (so no `beginRefresh` and no recount); `ensureQuery` returns the handle without starting a load, and its task checks before `loader()`; `trackWrite` starts nothing; `refreshCached` returns before `read` and drops the part after it. Each check is `isClosed` alone | These are the cache's only paths to the store (§ 4 Loader entry); `refreshCached` re-checks because its `read` awaits | Gating each registry loader — 20 sites |
-| D-6 | `WorkspaceSession.loadOpeningReads() async` *(new)* replaces `loadNameFormat()` (renamed into it): returns when closed; reads the name format, dropping the result if closed meanwhile; then, if still open, awaits `onNavCountsMoved`. `WorkspaceView.task` calls it alone | Every session-driven store call is gated in the session; the view's recount was the same hook's work | A closed check in `WorkspaceView.task` — a gate outside the session |
+| D-6 | `WorkspaceSession.loadOpeningReads() async` *(new)* replaces `loadNameFormat()` (renamed into it): returns when closed; otherwise runs its body as one `trackWrite` task and awaits it, so `close()` awaits it too. The body reads the name format, dropping the result if closed meanwhile, then, if still open, awaits `onNavCountsMoved`. `WorkspaceView.task` calls it alone | Every session-driven store call is gated in the session; the view's recount was the same hook's work | A closed check in `WorkspaceView.task` — a gate outside the session |
 | D-7 | `OnboardingModel.closeWorkspace: (@MainActor () async -> Void)?` *(new)*. `closeProject()` takes it, sets it nil and awaits it after `removeActiveProject` succeeds and before `resetProjectChoice()`; `signOut()` does the same after `store.signOut` succeeds and before its resets | Orders the close before the read (PRF-1); a failed RPC leaves the workspace working (AC-3.2); a closure keeps Onboarding free of the Workspace type, as `LeaveCommand.step` does | A `weak var workspace: WorkspaceSession?` — Onboarding holding Workspace's cache |
 | D-8 | `WorkspaceView.onAppear` sets `model.closeWorkspace = { [weak session] in await session?.close() }` after its existing lines; `onDisappear` replaces its `Task` with `Task { await session.close() }` — its own session, a no-op after the model closed it | Any other leave still closes; closing its own session cannot close a newer workspace | `onDisappear` calling the model's hook — a late task could close the next workspace |
 | D-9 | `FakeStore.projectInfo` calls `markCatalogSessionHeld` after a successful read. `closeCatalogSession` calls `script.enter(CoreMethod.closeCatalogSession, projectDir)` first and joins `wired:`; `lastClosedCatalogProjectDir` goes, and its readers read `script.calls(CoreMethod.closeCatalogSession).last?.arguments(as: String.self)` | Go reads `ProjectInfo` through `Do`, which opens and holds (map scope entry); `add-swift-test`: a method moves to the hook when next touched, and its old var goes | Keeping the var beside the hook — two records of one call |
@@ -122,6 +122,7 @@ Leaving a project and opening it again at once never says it is already open, an
 | New *(this PR adds)* | Kind | Closest existing | Why not reuse or extend it |
 | --- | --- | --- | --- |
 | `WorkspaceSession.close()` *(new)* | func | `WorkspaceSession.release(_:)`, `evict(_:)` | Those drop one key and keep the session working; this ends the session |
+| `WorkspaceSession.cancelLoad(_:) -> Task<Void, Never>?` *(new, private)* | func | the bump-cancel-clear lines in `replaceValue`, `ensureQuery`, `invalidate`, `evict(_:)` | It is those lines named; all five sites call it |
 | `WorkspaceSession.loadOpeningReads()` *(new, replaces `loadNameFormat()`)* | func | `loadNameFormat()`, `onNavCountsMoved` | It is `loadNameFormat()` renamed, with the recount the view called beside it |
 | `WorkspaceSession.isClosed` *(new)*, `private(set)`, `@ObservationIgnored` | property | `QueryHandle.isStale` | Per key; the gate is per session |
 | `OnboardingModel.closeWorkspace` *(new)* | closure hook | `LeaveCommand.step`, `WorkspaceSession.onNavCountsMoved` | Same shape; a new hook because those carry other steps |
@@ -135,6 +136,7 @@ Leaving a project and opening it again at once never says it is already open, an
 
 | New path or state | Destination | Checked |
 | --- | --- | --- |
+| A `WorkspaceView` appearing again after `onDisappear` | its own closed session | Does not occur: `OnboardingView` builds a new `WorkspaceView` (and session) for each `.home` entry; Stop condition below |
 | A closed `WorkspaceSession` still referenced (a late view callback, a `trackWrite` task already running) | `WorkspaceSession` `apply`, `query`, `refreshCached` | Each reaches a D-5 gate; handles keep their value and status (a cancelled first load stays `.loading`; no view is up to read it); `settleWrites` and `readyValue` return, since both lists are empty |
 | A closed session found by `Do` | `session.go` `Do` loop | D-2 forgets it; `getOrOpen` opens a fresh one |
 | `projectInfo` now marks the fake's session held | Swift tests that read `heldCatalogProjectDir` after onboarding reads | Only `closeProjectKeepsTheIdentityAndSelectsTheProject` reads it after a `projectInfo`; T-7 updates it |
@@ -145,7 +147,7 @@ None — no list or loop grows with catalog size. `close()` walks `inFlight` and
 
 ### Edges
 
-- **Assumptions.** `Do`'s loop assumes a closed session leaves the registry; D-2 makes the finder ensure it. `forget` deletes only when `dir` still maps to the same `s`, so a session another `Do` reopened under the same `dir` survives the closer's `forget` (T-1 row (d)).
+- **Assumptions.** `Do`'s loop assumes a closed session leaves the registry; D-2 makes the finder ensure it. `forget` deletes only when `dir` still maps to the same `s`, so a session another `Do` reopened under the same `dir` survives the closer's `forget`.
 - **Neighbors.** A `Do` that took `s.mu` before `Close`: it runs on the open catalog, then `Close` closes (T-1 row (a) passes either order). A close error still forgets (D-1, D-3), so the registry never keeps a closed session past the next `Do`. `Close` of a dir with nothing held: `closeSession(nil)`, `forget` no-op, returns nil (T-1 row (c)). A session closed by a panic in `Do`: `runLocked` already closed and forgot it; a later `Close` finds nothing.
 - **Removed inputs.** A load in flight at close loses its result (generation bumped). A Go call already running finishes; `Close` waits for it.
 - **Real data.** None — no table-driven rule.
@@ -186,11 +188,11 @@ None — no copy.
 **STEP-1 — The engine closes before it forgets**
 Files: `core/catalogsession/session.go`, `core/catalogsession/session_test.go`. Skill: `use-catalog-session`.
 Do: D-1, D-2, D-3, the doc comments. T-1 first, and see rows (a) and (b) fail on the old code.
-Check: `CGO_ENABLED=1 go test -tags fts5 -count=3 ./core/catalogsession/ ./core/onboarding/ ./api/ffi/...` passes.
+Check: `PROVENENCIA_NO_SYNC=1 CGO_ENABLED=1 go test -tags fts5 -count=3 ./core/catalogsession/ ./core/onboarding/ ./api/ffi/...` passes.
 
 **STEP-2 — The workspace cache closes**
 Files: `WorkspaceSession.swift`, `WorkspaceView.swift` (`.task` only), `macos/ProvenenciaTests/WorkspaceSessionTests.swift`, `FakeStore.swift` (D-9's `closeCatalogSession` half), `CatalogSessionStoreTests.swift`, `SubjectStoreTests.swift`. Skill: `add-swift-test`.
-Do: D-4, D-5, D-6, D-9's `closeCatalogSession` half with its four readers. T-2 to T-5.
+Do: `cancelLoad(_:)` first, used by the four existing sites; then D-4, D-5, D-6, D-9's `closeCatalogSession` half with its four readers. T-2 to T-5 and T-10.
 Check: `xcodebuild test -project macos/Provenencia.xcodeproj -scheme Provenencia -destination 'platform=macOS' -only-testing:ProvenenciaTests/WorkspaceSessionTests -only-testing:ProvenenciaTests/CatalogSessionStoreTests` passes.
 
 **STEP-3 — Close Project and Sign out wait for the workspace**
@@ -199,7 +201,7 @@ Do: D-7, D-8, D-9's `projectInfo` half. T-6 to T-9.
 Check: `xcodebuild test … -only-testing:ProvenenciaTests/OnboardingModelTests -only-testing:ProvenenciaTests/CatalogSessionStoreTests -only-testing:ProvenenciaTests/LeaveCommandsTests` passes.
 
 **STEP-4 — Docs**
-Files: `.cursor/rules/catalog-session.mdc` line 13 ("leave calls `WorkspaceSession.close()`, which Close Project and Sign out await"); `.agents/skills/use-catalog-session/SKILL.md` (Tests line 86: `FakeStore` tracks `heldCatalogProjectDir`, and the close in `script.calls(CoreMethod.closeCatalogSession)`; Lifecycle "Mac leave": `WorkspaceSession.close()` cancels the cache's tasks, gates its later calls, then calls `closeCatalogSession`; Close Project and Sign out await it after their RPC and before they read or reset; `onDisappear` closes its own session as the fallback. "Also close": `Close` and `CloseAll` close a session while registered, then forget it, and a `Do` meanwhile waits); `docs/macos-client-patterns.md` § Catalog session "Leave" (the same in one sentence); `docs/deployment-plan/spike-18/deployment-plan.md` (map row status `Landed #N`); `docs/deployment-plan/spike-18/completed.md`; this plan; `VERSION`, `core/version.go`, `MARKETING_VERSION` in `macos/Provenencia.xcodeproj/project.pbxproj` (the next patch of `main`'s `VERSION` at the time).
+Files: `.cursor/rules/catalog-session.mdc` line 13 ("leave calls `WorkspaceSession.close()`, which Close Project and Sign out await"); `.agents/skills/use-catalog-session/SKILL.md` (Tests line 86: `FakeStore` tracks `heldCatalogProjectDir`, and the close in `script.calls(CoreMethod.closeCatalogSession)`; Lifecycle "Mac leave": `WorkspaceSession.close()` cancels the cache's tasks, gates its later calls, then calls `closeCatalogSession`; Close Project and Sign out await it after their RPC and before they read or reset; `onDisappear` closes its own session as the fallback. "Also close": `Close` and `CloseAll` close a session while registered, then forget it, and a `Do` meanwhile waits); `docs/macos-client-patterns.md` § Catalog session "Leave" (the same in one sentence) and line 64 (no `lastClosedCatalogProjectDir`); `docs/ideas/multiple-windows-and-sync.md` item 2 (`WorkspaceSession.close()` closes the catalog session); `docs/deployment-plan/spike-18/deployment-plan.md` (map row status `Landed #N`); `docs/deployment-plan/spike-18/completed.md`; this plan; `VERSION`, `core/version.go`, `MARKETING_VERSION` in `macos/Provenencia.xcodeproj/project.pbxproj` (the next patch of `main`'s `VERSION` at the time).
 Do: per the Definition of done.
 Check: `scripts/check-pr.sh` prints `check-pr: PASS`.
 
@@ -209,10 +211,11 @@ Commits: one per behavior. The subject is one full imperative sentence that says
 
 | ID | Layer | File · test | Case: input → expected | Covers |
 | --- | --- | --- | --- | --- |
-| T-1 | Go | `core/catalogsession/session_test.go` `TestDo` rows *(new)* | Each on the row's project. (a) "Do during Close waits": `Hold`; `Close` in a goroutine; 50 ms; `Do` reading `c.DB()` in a goroutine; `release()`; wait up to 3 s for each → `Do` and `Close` return nil (audit M2's test, with release before the wait). (b) Same with `CloseAll`. (c) "Close of nothing held" → nil, then `Do` → nil. (d) "Close leaves a reopened session": `Do`; `Close`; `Do` → nil, and `database.Open(dir)` → `ErrAlreadyOpen`. (e) `TestCloseAll`'s case: after `Do` and `CloseAll`, `database.Open` succeeds | AC-1.1, AC-1.2, AC-1.3, D-1, D-2 |
-| T-2 | Swift | `WorkspaceSessionTests.swift` `closeBeforeALoadStartsCallsNoStore` *(new)* | `query(.metadataFieldsList)` then `await close()` with no await between → `script.calls(CoreMethod.listMetadataFields)` empty. Without D-5's check in the task the cancelled task still calls the loader, so this fails | AC-2.1, D-5 |
-| T-3 | Swift | same, `closeWaitsForALoadInFlightAndDropsIt` *(new)* | `script.hold(CoreMethod.listMetadataFields).isOn = true`; `query`; `untilSuspended(1)`; `let closing = Task { await session.close() }`; `release()`; `await closing.value` → handle `value == nil`; then `closeCatalogSession` recorded | AC-2.2, D-4 |
-| T-4 | Swift | same, `closedSessionStartsNoLoadOrRecount` *(new)* | Warm `.metadataFieldsList`; `onNavCountsMoved` increments a count; `await close()`; `reread`, `query` of the same key, `apply(CatalogWriteEffects(lists: [.counts]))`, `await loadOpeningReads()`, `await settleWrites()` → `listMetadataFields` calls unchanged, count 0 | AC-2.3, D-5, D-6 |
+| T-1 | Go | `core/catalogsession/session_test.go` `TestDo` rows *(new)* | Each on the row's project. (a) "Do during Close waits": `Hold`; `Close` in a goroutine; 50 ms; `Do` reading `c.DB()` in a goroutine; `release()`; wait up to 3 s for each → `Do` and `Close` return nil (audit M2's test, with release before the wait). (b) Same with `CloseAll`. (c) "Close of nothing held" → nil, then `Do` → nil. (d) "Do after Close holds again" (a sanity row): `Do`; `Close`; `Do` → nil, and `database.Open(dir)` → `ErrAlreadyOpen`. (e) `TestCloseAll`'s case: after `Do` and `CloseAll`, `database.Open` succeeds | AC-1.1, AC-1.2, AC-1.3, D-1, D-2 |
+| T-2 | Swift | `WorkspaceSessionTests.swift` `closeBeforeALoadStartsCallsNoStore` *(new)* | Key throughout T-2 – T-4: `CatalogQueryKey.metadataFieldsList(project: session.projectKey)`. `query(key)` then `await close()` with no await between → `script.calls(CoreMethod.listMetadataFields)` empty. Without D-5's check in the task the cancelled task still calls the loader, so this fails | AC-2.1, D-5 |
+| T-3 | Swift | same, `closeWaitsForALoadInFlightAndDropsIt` *(new)* | `let hold = store.script.hold(CoreMethod.listMetadataFields)`; `hold.isOn = true`; `query(key)`; `await hold.untilSuspended(1)`; `let closing = Task { await session.close() }`; `hold.release()`; `await closing.value` → handle `value == nil`; then `closeCatalogSession` recorded | AC-2.2, D-4 |
+| T-4 | Swift | same, `closedSessionStartsNoLoadOrRecount` *(new)* | `query(key)`, `await settleWrites()`; `onNavCountsMoved` increments a count; `await close()`; baseline = `listMetadataFields` calls now; `reread`, `query` of the same key, `apply(CatalogWriteEffects(lists: [.counts]))`, `await loadOpeningReads()`, `await settleWrites()` → calls equal the baseline, count 0 | AC-2.3, D-5, D-6 |
+| T-10 | Swift | same, `closeWaitsForTheOpeningReads` *(new)* | `onNavCountsMoved` suspends on a test `CheckedContinuation`; `let opening = Task { await session.loadOpeningReads() }`; once the continuation is stored, `let closing = Task { await session.close() }`; yield → no `closeCatalogSession` call yet; resume the continuation; `await closing.value` → one call | AC-2.2, D-6 |
 | T-5 | Swift | same, `closeClosesTheEngineSessionOnce` *(new)* | `await close()` twice → `script.calls(CoreMethod.closeCatalogSession).count == 1`, `.last?.arguments(as: String.self)` the session's `projectDir` | AC-2.4, D-4 |
 | T-6 | Swift | `OnboardingModelTests.swift` `closeProjectClosesTheWorkspaceBeforeTheRead` *(new)* | `homeOnRobins()`; the test keeps a `WorkspaceSession(projectKey: ProjectKey(projectDir: project.path), store: store)` and sets `model.closeWorkspace` to close it; `closeProject()` → `session.isClosed`, `closeCatalogSession` called once, its index in `script.allCalls` below the last `getProjectInfo`'s; `heldCatalogProjectDir == project.path`; `model.closeWorkspace == nil` | AC-3.1, D-7 |
 | T-7 | Swift | same, `closeProjectKeepsTheIdentityAndSelectsTheProject` | Expect `heldCatalogProjectDir == project.path` (the read reopened it) in place of `nil` | AC-3.1, D-9 |
@@ -254,6 +257,8 @@ Must stay green: everything `scripts/check-pr.sh` runs. Most likely to break: `O
 | A registry loader or `.run` refresh calls the store outside `ensureQuery` or `refreshCached` | Stop condition below |
 
 **Stop and report if:**
+
+- `WorkspaceView`'s `onAppear` can run again on a view whose `onDisappear` has run (one `WorkspaceView` identity across two `.home` entries).
 
 - A store call in `macos/App/Features/Workspace/Session/` (`rg "store\." macos/App/Features/Workspace/Session`) runs outside `ensureQuery`'s task, `refreshCached`'s `read`, `loadOpeningReads()` and `close()`.
 - `OnboardingModel` can leave `.home` by a path other than `closeProject` and `signOut` (`load()` called after mount, or `goBack()` reachable from home).
