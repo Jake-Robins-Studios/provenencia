@@ -80,14 +80,28 @@ func TestActive(t *testing.T) {
 			},
 		},
 		{
-			name: "corrupt json",
+			name: "blank project dir is not found and kept aside",
+			run: func(t *testing.T, dir string) {
+				body := []byte(`{"project_dir":"  "}`)
+				if err := os.WriteFile(filepath.Join(dir, ActiveFileName), body, 0o600); err != nil {
+					t.Fatal(err)
+				}
+				if _, err := LoadActive(dir); !errors.Is(err, ErrActiveNotFound) {
+					t.Fatalf("got %v want %v", err, ErrActiveNotFound)
+				}
+				assertSetAside(t, dir, ActiveFileName, body)
+			},
+		},
+		{
+			name: "corrupt json is not found and kept aside",
 			run: func(t *testing.T, dir string) {
 				if err := os.WriteFile(filepath.Join(dir, ActiveFileName), []byte("{"), 0o600); err != nil {
 					t.Fatal(err)
 				}
-				if _, err := LoadActive(dir); err == nil {
-					t.Fatal("expected error")
+				if _, err := LoadActive(dir); !errors.Is(err, ErrActiveNotFound) {
+					t.Fatalf("got %v want %v", err, ErrActiveNotFound)
 				}
+				assertSetAside(t, dir, ActiveFileName, []byte("{"))
 			},
 		},
 	}

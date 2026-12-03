@@ -28,7 +28,7 @@ func TestGetInstallIdentity(t *testing.T) {
 			want: &engine.GetInstallIdentityResponse{Found: true, DisplayName: "Jake"},
 		},
 		{
-			name: "corrupt json",
+			name: "corrupt json is not found",
 			reqFn: func(t *testing.T) proto.Message {
 				dir := t.TempDir()
 				if err := os.WriteFile(filepath.Join(dir, identity.FileName), []byte("{"), 0o600); err != nil {
@@ -36,7 +36,7 @@ func TestGetInstallIdentity(t *testing.T) {
 				}
 				return &engine.GetInstallIdentityRequest{IdentityDir: dir}
 			},
-			wantErr: true,
+			want: &engine.GetInstallIdentityResponse{Found: false},
 		},
 	})
 }

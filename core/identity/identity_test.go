@@ -195,11 +195,77 @@ func TestIdentity(t *testing.T) {
 				}
 			},
 		},
+		{
+			name: "unreadable file is not found and kept aside",
+			run: func(t *testing.T, dir string) {
+				id, err := Mint("Jake")
+				if err != nil {
+					t.Fatal(err)
+				}
+				if err := Save(dir, id); err != nil {
+					t.Fatal(err)
+				}
+				raw, err := os.ReadFile(filepath.Join(dir, FileName))
+				if err != nil {
+					t.Fatal(err)
+				}
+				half := raw[:len(raw)/2]
+				if err := os.WriteFile(filepath.Join(dir, FileName), half, 0o600); err != nil {
+					t.Fatal(err)
+				}
+				if _, err := Load(dir); !errors.Is(err, ErrNotFound) {
+					t.Fatalf("got %v want %v", err, ErrNotFound)
+				}
+				assertSetAside(t, dir, FileName, half)
+			},
+		},
+		{
+			name: "invalid file is not found and kept aside",
+			run: func(t *testing.T, dir string) {
+				body := []byte(`{"user_id":"` + uuid.New().String() + `","display_name":"Jake","ref":"USR-F4N2P"}`)
+				if err := os.WriteFile(filepath.Join(dir, FileName), body, 0o600); err != nil {
+					t.Fatal(err)
+				}
+				if _, err := Load(dir); !errors.Is(err, ErrNotFound) {
+					t.Fatalf("got %v want %v", err, ErrNotFound)
+				}
+				assertSetAside(t, dir, FileName, body)
+			},
+		},
+		{
+			name: "later damaged file replaces the kept copy",
+			run: func(t *testing.T, dir string) {
+				for _, body := range []string{"{", "[]x"} {
+					if err := os.WriteFile(filepath.Join(dir, FileName), []byte(body), 0o600); err != nil {
+						t.Fatal(err)
+					}
+					if _, err := Load(dir); !errors.Is(err, ErrNotFound) {
+						t.Fatalf("got %v want %v", err, ErrNotFound)
+					}
+				}
+				assertSetAside(t, dir, FileName, []byte("[]x"))
+			},
+		},
 	}
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			tt.run(t, t.TempDir())
 		})
+	}
+}
+
+// assertSetAside checks name is gone from dir and its damaged copy holds want.
+func assertSetAside(t *testing.T, dir, name string, want []byte) {
+	t.Helper()
+	if _, err := os.Stat(filepath.Join(dir, name)); !os.IsNotExist(err) {
+		t.Fatalf("%s still in place: %v", name, err)
+	}
+	got, err := os.ReadFile(filepath.Join(dir, name+damagedSuffix))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(got) != string(want) {
+		t.Fatalf("kept copy %q want %q", got, want)
 	}
 }

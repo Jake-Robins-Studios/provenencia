@@ -8,6 +8,9 @@ import (
 	"github.com/Jake-Robins-Studios/provenencia/core/apperr"
 )
 
+// damagedSuffix names the kept copy of a file that did not decode or validate.
+const damagedSuffix = ".damaged"
+
 var errFileNotFound = apperr.New(apperr.CodeFileNotFound, apperr.KindNotFound)
 
 func readJSONFile(path string) ([]byte, error) {
@@ -21,6 +24,17 @@ func readJSONFile(path string) ([]byte, error) {
 	return b, nil
 }
 
+// setAside moves a file that did not decode or validate to its kept copy beside
+// it, replacing an earlier one, and answers notFound: the file reads as missing.
+func setAside(path string, notFound error) error {
+	if err := os.Rename(path, path+damagedSuffix); err != nil {
+		return err
+	}
+	return notFound
+}
+
+// writeJSONFile writes a synced temp file in the same folder, then renames it
+// over path, so a cut-off write never leaves a half file under the real name.
 func writeJSONFile(path string, v any) error {
 	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
 		return err
@@ -30,7 +44,24 @@ func writeJSONFile(path string, v any) error {
 		return err
 	}
 	b = append(b, '\n')
-	return os.WriteFile(path, b, 0o600)
+	f, err := os.CreateTemp(filepath.Dir(path), filepath.Base(path)+".*.tmp")
+	if err != nil {
+		return err
+	}
+	_, err = f.Write(b)
+	if err == nil {
+		err = f.Sync()
+	}
+	if cerr := f.Close(); err == nil {
+		err = cerr
+	}
+	if err == nil {
+		err = os.Rename(f.Name(), path)
+	}
+	if err != nil {
+		_ = os.Remove(f.Name())
+	}
+	return err
 }
 
 func removeJSONFile(path string) error {

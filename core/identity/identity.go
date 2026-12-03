@@ -3,7 +3,6 @@ package identity
 import (
 	"encoding/json"
 	"errors"
-	"fmt"
 	"path/filepath"
 	"strings"
 
@@ -63,9 +62,12 @@ func Mint(displayName string) (Identity, error) {
 }
 
 // Load reads identity.json from dir. A missing file is ErrNotFound; it does not mint.
+// A file that does not decode or validate is moved aside (setAside) and is
+// ErrNotFound too, so the install starts over as a first run.
 // Legacy files without ref get a minted USR-… and are rewritten.
 func Load(dir string) (*Identity, error) {
-	b, err := readJSONFile(identityPath(dir))
+	path := identityPath(dir)
+	b, err := readJSONFile(path)
 	if err != nil {
 		if errors.Is(err, errFileNotFound) {
 			return nil, ErrNotFound
@@ -74,26 +76,25 @@ func Load(dir string) (*Identity, error) {
 	}
 	var id Identity
 	if err := json.Unmarshal(b, &id); err != nil {
-		return nil, fmt.Errorf("identity: %w", err)
+		return nil, setAside(path, ErrNotFound)
 	}
 	id.DisplayName = strings.TrimSpace(id.DisplayName)
 	id.Ref = strings.TrimSpace(id.Ref)
-	if id.Ref == "" {
+	legacy := id.Ref == ""
+	if legacy {
 		userRef, err := ref.Mint(ref.PrefixUser)
 		if err != nil {
 			return nil, err
 		}
 		id.Ref = userRef
-		if err := validateIdentity(id); err != nil {
-			return nil, err
-		}
+	}
+	if err := validateIdentity(id); err != nil {
+		return nil, setAside(path, ErrNotFound)
+	}
+	if legacy {
 		if err := Save(dir, id); err != nil {
 			return nil, err
 		}
-		return &id, nil
-	}
-	if err := validateIdentity(id); err != nil {
-		return nil, err
 	}
 	return &id, nil
 }
