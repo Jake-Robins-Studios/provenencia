@@ -1,6 +1,6 @@
 # S18-22 — Promote keeps each Subject's ranking across a save
 
-**Status:** Planned
+**Status:** Landed in #1121 (2026-12-03)
 **Spike / slice:** Spike 18 · Batch 6 — Search and Promote
 **Map row:** [`../deployment-plan.md`](../deployment-plan.md#pr-map)
 **Brief:** — (no chrome change: Promote shows the same suggestions sooner)
@@ -14,6 +14,8 @@
 **Context:** [audit H12](../app-audit.md#h12--any-save-to-an-evidence-graph-discards-every-subjects-promote-ranking); working rule (Batch 6) "A ranking is kept with the values it ranked"; [`catalog-caches.md`](../../../catalog-caches.md) `promotealign.candidates` row; bar 13
 **Planned:** 2026-12-03 against `main` @ `001091d`
 **Review:** [`S18-22-promote-keeps-rankings.review.md`](S18-22-promote-keeps-rankings.review.md) — Fits with changes / Ready with changes, 2 rounds
+
+**Landed:** the version bump is 0.65.4 → 0.65.5, because `main` was at 0.65.4 when the PR branched. T-3's "a graph delete" links the Source's Artifact to the new graph, because `evidencegraphstest.Create` refuses a graph with no Artifact. The base benchmark ran on `git archive` of `main` in the scratch folder, not a worktree. Otherwise as planned.
 
 ### Implementer — read this first
 
