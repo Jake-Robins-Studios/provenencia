@@ -11,8 +11,9 @@ func defaultAlignment() graphalign.Rules {
 	return graphalign.Rules{
 		Shortlist: shortlist.Rules{
 			Words: map[vocabkey.SubjectType][]vocabkey.PropertyKey{
-				vocabkey.Person: {vocabkey.PropertyName},    // decided: comparison-layers layer 6 procedure
-				vocabkey.Place:  {vocabkey.PropertyToponym}, // decided: comparison-layers layer 6 procedure
+				vocabkey.Person:       {vocabkey.PropertyName},             // decided: comparison-layers layer 6 procedure
+				vocabkey.Place:        {vocabkey.PropertyToponym},          // decided: comparison-layers layer 6 procedure
+				vocabkey.Organization: {vocabkey.PropertyOrganizationName}, // decided: S17-07 D-2; a name alone reaches medium, so it needs a key; the type stays unkeyed
 			},
 			Dated: map[vocabkey.SubjectType]shortlist.Dated{
 				// decided: comparison-layers layer 6 procedure

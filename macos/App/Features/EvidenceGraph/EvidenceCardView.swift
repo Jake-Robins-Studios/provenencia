@@ -558,7 +558,7 @@ private extension EvidenceCardView {
             let hot = hovered == EvidenceSubjectCard.openHandleActionID
             if hot || down { painter.fill(parts.handle, style.ink.opacity(down ? 0.18 : 0.10)) }
             painter.text(membership.entity.ref, in: CGRect(x: EvidenceSubjectCard.shellPaddingX, y: rect.midY - 7, width: 72, height: 14), font: PVFont.nsMono(size: 10), color: style.ink, lines: 1)
-            let stored = EvidenceSubjectCard.membershipTitle(membership, orders: orders)
+            let stored = ConclusionSummaryDisplay.namedTitle(membership: membership, orders: orders)
             let name = stored?.text ?? L10n.string(placed.kind.descriptor.copy.openPage)
             var italic = true
             switch stored {

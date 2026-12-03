@@ -975,7 +975,7 @@ final class EvidenceGraphModel {
               let membership = placed.membership,
               var location = membership.location
         else { return nil }
-        location.title = EvidenceSubjectCard.membershipTitle(membership, orders: session.nameFormat)?.text
+        location.title = ConclusionSummaryDisplay.namedTitle(membership: membership, orders: session.nameFormat)?.text
             ?? placed.displayName(orders: session.nameFormat)
         return location
     }

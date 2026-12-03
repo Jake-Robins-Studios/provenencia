@@ -2,7 +2,7 @@
 
 > **Spike 11 rebuilt matching.** The model, the terms and every knob are in [matching-model.md](matching-model.md). This page says where the running code is.
 
-Matching decides whether two things are the same Person, Event or Place. It is a stack of pure layers over one registry, [`core/matchregistry`](../core/matchregistry); the [`add-match-rule`](../.agents/skills/add-match-rule/SKILL.md) skill is how to change one.
+Matching decides whether two things are the same Person, Event, Place or Organization. It is a stack of pure layers over one registry, [`core/matchregistry`](../core/matchregistry); the [`add-match-rule`](../.agents/skills/add-match-rule/SKILL.md) skill is how to change one.
 
 The six layers, their packages and what each says are in the stack ([`matching-model.md#the-stack`](matching-model.md#the-stack)).
 

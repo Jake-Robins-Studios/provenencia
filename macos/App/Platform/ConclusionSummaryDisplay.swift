@@ -45,11 +45,23 @@ enum ConclusionSummaryDisplay {
     /// by its ref (the ref is then shown alone).
     static func namedTitle(
         _ summary: CatalogConclusionSummary,
+        style: NameDisplayStyle = .natural,
         orders: NameFormatOrders = NameFormatOrders()
     ) -> PVTitleSource? {
-        let title = titleSource(summary, orders: orders)
+        let title = titleSource(summary, style: style, orders: orders)
         if case .ref = title { return nil }
         return title
+    }
+
+    /// The handle's title for a membership row, as its summary titles it: `.name` plain, `.label`
+    /// italic. Nil when the handle is titled by its ref or has no summary; the row then keeps its
+    /// *Open … page* copy, and Promote shows the ref alone.
+    static func namedTitle(
+        membership: CatalogSubjectMembership,
+        orders: NameFormatOrders = NameFormatOrders()
+    ) -> PVTitleSource? {
+        guard let summary = membership.summary else { return nil }
+        return namedTitle(summary, orders: orders)
     }
 
     static func title(

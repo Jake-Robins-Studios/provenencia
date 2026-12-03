@@ -38,6 +38,9 @@ func TestLoadCoversEveryConnectRule(t *testing.T) {
 	r.Locate(r.Source, r.Artifact, birth, york)
 	r.Relationship(r.Source, r.Artifact, ann, bob, "parent")
 	r.PlaceRel(r.Source, r.Artifact, york, ontario, "part_of")
+	home := r.Organization(r.Source, r.Artifact, "", "Ames household", "household")
+	r.Membership(r.Source, r.Artifact, ann, home, "member")
+	r.OrganizationParticipation(r.Source, r.Artifact, home, birth)
 
 	var got []string
 	for _, l := range links(t, r, r.Graph(r.Source)) {

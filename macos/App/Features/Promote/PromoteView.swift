@@ -305,7 +305,7 @@ private struct PromoteAlignmentRow: View {
 
     private var targetOptions: [PVSelectOption] {
         var options = row.menu.map { alt in
-            PVSelectOption(value: PromoteFlow.Target.handleToken(alt.id), label: "\(alt.ref)  \(alt.title)")
+            PVSelectOption(value: PromoteFlow.Target.handleToken(alt.id), label: alt.title.map { "\(alt.ref)  \($0.text)" } ?? alt.ref)
         }
         options.append(PVSelectOption(value: PromoteFlow.Target.newKind.token, label: L10n.string(row.kind.descriptor.copy.promoteNew)))
         options.append(PVSelectOption(value: PromoteFlow.Target.skip.token, label: L10n.string(L10n.Promote.skip)))
@@ -411,9 +411,10 @@ private struct PromoteTargetMenuRow: View {
                 PVMark(row.kind.markKey, size: 16, decorative: true)
                     .foregroundStyle(PVColor.textSecondary)
                 VStack(alignment: .leading, spacing: 0) {
-                    Text(verbatim: alt.title)
-                        .font(PVFont.body(size: PVTypeScale.bodySmall, weight: PVFontWeight.medium))
-                        .lineLimit(1)
+                    if let title = alt.title {
+                        PVTitleText(title, style: .row)
+                            .font(PVFont.body(size: PVTypeScale.bodySmall, weight: PVFontWeight.medium))
+                    }
                     Text(verbatim: alt.subtitle.isEmpty ? alt.ref : "\(alt.ref) · \(alt.subtitle)")
                         .font(PVFont.mono(size: PVTypeScale.caption))
                         .foregroundStyle(PVColor.textMuted)
@@ -502,10 +503,11 @@ private struct PromoteAnchorRow: View {
         } target: { _ in
             if case .handle(_, let ref, let title) = row.target {
                 VStack(alignment: .leading, spacing: 0) {
-                    Text(verbatim: title)
-                        .font(PVFont.body(size: PVTypeScale.bodySmall))
-                        .foregroundStyle(PVColor.textSecondary)
-                        .lineLimit(1)
+                    if let title {
+                        PVTitleText(title, style: .row)
+                            .font(PVFont.body(size: PVTypeScale.bodySmall))
+                            .foregroundStyle(PVColor.textSecondary)
+                    }
                     Text(verbatim: ref)
                         .font(PVFont.mono(size: PVTypeScale.caption))
                         .foregroundStyle(PVColor.textMuted)

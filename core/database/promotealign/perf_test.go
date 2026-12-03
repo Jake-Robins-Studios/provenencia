@@ -6,6 +6,7 @@ import (
 	"math/rand/v2"
 	"reflect"
 	"runtime"
+	"strings"
 	"testing"
 	"time"
 
@@ -125,16 +126,33 @@ type largeFixture struct {
 	// city is the city's handle id and citySubject the Subject it was made from.
 	city        []byte
 	citySubject subjects.Subject
+	// names is the fixture's name stream, after the catalog's names.
+	names *zipfNames
+	// surname is the last word of person 0's name, which household 0 is named
+	// for (catalogShape.Households).
+	surname string
 }
 
 func newLargeFixture(t testing.TB, persons int) *largeFixture {
-	return newLargeFixtureAsOf(t, persons, 0)
+	return newLargeFixtureWith(t, persons, largeOptions{})
 }
 
-// newLargeFixtureAsOf is newLargeFixture with asOfShare of the catalog's town
-// deaths and of Source A's deaths dated by an as-of instead of a date. Each is
-// chosen from a stream of its own, so at 0 the fixture is newLargeFixture's.
-func newLargeFixtureAsOf(t testing.TB, persons int, asOfShare float64) *largeFixture {
+// largeOptions are what newLargeFixtureWith adds to newLargeFixture's catalog.
+type largeOptions struct {
+	// AsOfShare is the share of the catalog's town deaths and of Source A's
+	// deaths dated by an as-of instead of a date. Each is chosen from a stream
+	// of its own, so at 0 the fixture is newLargeFixture's.
+	AsOfShare float64
+	// Households is how many named household organizations the catalog holds
+	// (catalogShape.Households).
+	Households int
+	// HouseholdMembers is how many Memberships household 0 holds
+	// (catalogShape.HouseholdMembers).
+	HouseholdMembers int
+}
+
+// newLargeFixtureWith is newLargeFixture with the options.
+func newLargeFixtureWith(t testing.TB, persons int, o largeOptions) *largeFixture {
 	t.Helper()
 	f := newFixture(t)
 	must(t, nameformats.Install(f.c))
@@ -158,7 +176,18 @@ func newLargeFixtureAsOf(t testing.TB, persons int, asOfShare float64) *largeFix
 	db, err := f.c.DB()
 	must(t, err)
 	shape := largeShape(r, names, filed[0], persons)
-	shape.AsOfShare = asOfShare
+	shape.AsOfShare = o.AsOfShare
+	shape.Households = o.Households
+	shape.HouseholdMembers = o.HouseholdMembers
+	var surname string
+	name := shape.Name
+	shape.Name = func(i int) string {
+		full := name(i)
+		if i == 0 {
+			surname = full[strings.LastIndex(full, " ")+1:]
+		}
+		return full
+	}
 	must(t, bulkCanon(db, cityID, shape))
 	f.c.Graph().Drop()
 
@@ -171,7 +200,7 @@ func newLargeFixtureAsOf(t testing.TB, persons int, asOfShare float64) *largeFix
 		if deathYear != 0 {
 			when := fixtureDate(r, deathYear)
 			var d subjects.Subject
-			if asOf.Float64() < asOfShare && when != nil {
+			if asOf.Float64() < o.AsOfShare && when != nil {
 				d = f.Bare(f.source, "event")
 				f.Cite(f.artifact, d,
 					observations.Input{PropertyID: f.Prop("event_type").ID, ValueTermID: f.Term("event_type", "death").ID},
@@ -200,7 +229,7 @@ func newLargeFixtureAsOf(t testing.TB, persons int, asOfShare float64) *largeFix
 	}
 
 	otherSrc, otherArt := f.NewSource("Other")
-	return &largeFixture{fixture: f, a: f.source, onePlace: placeSrc, pageArt: pageArt, other: otherSrc, otherA: otherArt, city: cityID, citySubject: city}
+	return &largeFixture{fixture: f, a: f.source, onePlace: placeSrc, pageArt: pageArt, other: otherSrc, otherA: otherArt, city: cityID, citySubject: city, names: names, surname: surname}
 }
 
 // warmProposal is how long a warm proposal of Source A takes: the figure
@@ -280,6 +309,59 @@ func TestSameGraphBudgets(t *testing.T) {
 			databasetest.WithinBudget(t, "proposal after a promote on its graph, against 1.75 times a warm one", after, warm*7/4)
 			warm, after = lf.sameGraphBudget(lf.addSave(&n))
 			databasetest.WithinBudget(t, "proposal after a Subject added to its graph, against 1.75 times a warm one", after, warm*7/4)
+		})
+	}
+}
+
+// TestHouseholdBudgets holds a census graph of a household to the budgets in a
+// catalog of 2,000 named households, whose word "household" every one of them
+// shares, and again when the household it meets holds 500 Memberships, the
+// map's largest organization (S17-07 D-2, D-6): TieCap and TopK bound the
+// candidates kept (every household handle is compared).
+func TestHouseholdBudgets(t *testing.T) {
+	for _, c := range []struct {
+		name string
+		opts largeOptions
+	}{
+		{"2,000 households", largeOptions{Households: 2000}},
+		{"a household of 500 members, the map's Scale", largeOptions{Households: 2000, HouseholdMembers: 500}},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			lf := newLargeFixtureWith(t, 4000, c.opts)
+			f := lf.fixture
+			household := lf.surname + " household"
+
+			src, art := f.NewSource("Census 1901")
+			var members []subjects.Subject
+			for range 6 {
+				given := strings.Fields(lf.names.next())[0]
+				members = append(members, f.Person(src, art, given+" "+lf.surname))
+			}
+			org := f.Organization(src, art, "", household, "household")
+			for _, m := range members {
+				f.Membership(src, art, m, org, "member")
+			}
+			residence := f.DatedOn(src, art, "residence", 1901, 0, 0)
+			f.OrganizationParticipation(src, art, org, residence)
+			graph := f.Graph(src)
+			propose := func() graphalign.Proposal { return f.propose(graph, nil) }
+
+			t.Run("cold", func(t *testing.T) {
+				d := catalogsessiontest.Cold(t, f.c, 2, func() { propose() })
+				databasetest.WithinBudget(t, "cold household proposal", d, budgetCold)
+			})
+			t.Run("warm", func(t *testing.T) {
+				propose()
+				d := databasetest.Fastest(3, func() time.Duration { return databasetest.Since(func() { propose() }) })
+				databasetest.WithinBudget(t, "warm household proposal", d, budgetWarm)
+				t.Logf("household proposal: warm %v (budget %v)", d, budgetWarm)
+			})
+			t.Run("the household meets the catalog's", func(t *testing.T) {
+				row := rowFor(propose(), org.ID)
+				if row.Target != graphalign.TargetHandle && len(row.Alternatives) == 0 {
+					t.Fatalf("household row %+v has no target and no alternative", row)
+				}
+			})
 		})
 	}
 }

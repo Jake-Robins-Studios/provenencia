@@ -2451,7 +2451,7 @@
       }
     },
     "deleteImpact.kind.canonical_entity": {
-      "comment": "Impact kind noun, bare, by count for a Conclusion handle (PER-…, EVT-…, PLC-…)",
+      "comment": "Impact kind noun, bare, by count for a Conclusion handle (PER-…, EVT-…, PLC-…, ORG-…)",
       "extractionState": "manual",
       "localizations": {
         "en": {
@@ -2468,13 +2468,13 @@
                   "one": {
                     "stringUnit": {
                       "state": "translated",
-                      "value": "person, event, or place"
+                      "value": "person, event, place or organization"
                     }
                   },
                   "other": {
                     "stringUnit": {
                       "state": "translated",
-                      "value": "people, events, or places"
+                      "value": "people, events, places or organizations"
                     }
                   }
                 }
@@ -2878,13 +2878,13 @@
               "one": {
                 "stringUnit": {
                   "state": "translated",
-                  "value": "%lld person, event, or place was merged into this one"
+                  "value": "%lld person, event, place or organization was merged into this one"
                 }
               },
               "other": {
                 "stringUnit": {
                   "state": "translated",
-                  "value": "%lld people, events, or places were merged into this one"
+                  "value": "%lld people, events, places or organizations were merged into this one"
                 }
               }
             }
@@ -2902,13 +2902,13 @@
               "one": {
                 "stringUnit": {
                   "state": "translated",
-                  "value": "%lld person, event, or place has this type"
+                  "value": "%lld person, event, place or organization has this type"
                 }
               },
               "other": {
                 "stringUnit": {
                   "state": "translated",
-                  "value": "%lld people, events, or places have this type"
+                  "value": "%lld people, events, places or organizations have this type"
                 }
               }
             }
@@ -16239,7 +16239,7 @@
       }
     },
     "citationComposer.newSubjectOption": {
-      "comment": "Subject picker option; argument is person, event, or place",
+      "comment": "Subject picker option; argument is person, event, place or organization",
       "extractionState": "manual",
       "localizations": {
         "en": {
@@ -16973,7 +16973,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "This subject already belongs to a person, event, or place."
+            "value": "This subject already belongs to a person, event, place or organization."
           }
         }
       }
@@ -16997,7 +16997,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Invalid person, event, or place record."
+            "value": "Invalid person, event, place or organization record."
           }
         }
       }
@@ -17021,7 +17021,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Only people, events, and places can be promoted."
+            "value": "Only people, events, places and organizations can be promoted."
           }
         }
       }
@@ -20823,7 +20823,7 @@
       }
     },
     "promote.page.mapRest": {
-      "comment": "Adds every other person, event, and place; argument is how many",
+      "comment": "Adds every other Subject of a primary kind; argument is how many",
       "extractionState": "manual",
       "localizations": {
         "en": {
@@ -21383,7 +21383,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Adds a row for every other person, event and place on this Evidence graph"
+            "value": "Adds a row for every other person, event, place and organization on this Evidence graph"
           }
         }
       }

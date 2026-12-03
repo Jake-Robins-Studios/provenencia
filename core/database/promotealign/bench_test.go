@@ -7,6 +7,7 @@ import (
 	"math/rand/v2"
 	"runtime"
 	"sort"
+	"strings"
 	"testing"
 	"time"
 
@@ -36,9 +37,19 @@ import (
 // 20 + Rand.IntN(60) years later, and each event's date comes from fixtureDate.
 type catalogShape struct {
 	Persons, Cities, CityEvents, Towns, TownEvents int
-	Name                                           func(i int) string
-	Rand                                           *rand.Rand
-	Dates                                          bool
+	// Households is how many named household organizations bulkCanon writes.
+	// Household i (0 <= i < Households) has organization_name "<last word of
+	// person (6i mod Persons)'s name> household", organization_type household,
+	// and a Membership (role member) from each of persons (6i + j) mod Persons
+	// for j from 0 to 5. Households overlap in members past Persons/6.
+	Households int
+	// HouseholdMembers, when above 6, gives household 0 that many Memberships
+	// in all: the six above and one more from each of persons 6 to
+	// HouseholdMembers-1 (mod Persons), so one organization has a large fan-out.
+	HouseholdMembers int
+	Name             func(i int) string
+	Rand             *rand.Rand
+	Dates            bool
 	// AsOfShare is the share of town deaths whose date is written on the as_of
 	// Property instead of date. Each is chosen from a stream of its own, so the
 	// catalog at 0 is the catalog without the field, byte for byte.
@@ -237,6 +248,9 @@ func termOf(db *sql.DB, property, key string) ([]byte, error) {
 	return append([]byte(nil), id...), err
 }
 
+// householdOrgBase is the id offset of household 0's organization.
+const householdOrgBase = 5000000
+
 func bulkCanon(db *sql.DB, city []byte, shape catalogShape) error {
 	personT, err := idOf(db, "subject_types", "person")
 	if err != nil {
@@ -293,6 +307,30 @@ func bulkCanon(db *sql.DB, city []byte, shape catalogShape) error {
 	asOfP, err := idOf(db, "properties", "as_of")
 	if err != nil {
 		return err
+	}
+	var orgT, membT, orgP, orgNameP, orgTypeP, membRoleP, householdTerm, memberTerm []byte
+	if shape.Households > 0 {
+		for _, l := range []struct {
+			into       *[]byte
+			table, key string
+		}{
+			{&orgT, "subject_types", "organization"},
+			{&membT, "subject_types", "organization_membership"},
+			{&orgP, "properties", "organization"},
+			{&orgNameP, "properties", "organization_name"},
+			{&orgTypeP, "properties", "organization_type"},
+			{&membRoleP, "properties", "membership_role"},
+		} {
+			if *l.into, err = idOf(db, l.table, l.key); err != nil {
+				return err
+			}
+		}
+		if householdTerm, err = termOf(db, "organization_type", "household"); err != nil {
+			return err
+		}
+		if memberTerm, err = termOf(db, "membership_role", "member"); err != nil {
+			return err
+		}
 	}
 	roleTerm, err := termOf(db, "role", "subject")
 	if err != nil {
@@ -398,6 +436,7 @@ func bulkCanon(db *sql.DB, city []byte, shape catalogShape) error {
 		towns[k] = id
 	}
 	persons := make([][]byte, shape.Persons)
+	surnames := make([]string, shape.Persons)
 	birthYear := make([]int, shape.Persons)
 	for i := 0; i < shape.Persons; i++ {
 		id := databasetest.BenchID(0xB0, 100+i)
@@ -405,7 +444,9 @@ func bulkCanon(db *sql.DB, city []byte, shape catalogShape) error {
 			return err
 		}
 		persons[i] = id
-		name, err := valuecodec.MarshalName(*namevaluetest.Western(shape.Name(i)))
+		full := shape.Name(i)
+		surnames[i] = full[strings.LastIndex(full, " ")+1:]
+		name, err := valuecodec.MarshalName(*namevaluetest.Western(full))
 		if err != nil {
 			return err
 		}
@@ -491,6 +532,43 @@ func bulkCanon(db *sql.DB, city []byte, shape catalogShape) error {
 			dateProp = asOfP
 		}
 		if err := event(600000, 700000, 800000, j, 500000+j, persons[p], towns[k], deathTerm, dateProp, dateFor(deathYear[p])); err != nil {
+			return err
+		}
+	}
+	member := func(n, person int, org []byte) error {
+		memb := databasetest.BenchID(0xB0, 6000000+n)
+		if _, err := ent.Exec(memb, membT, benchRef("MBR", n)); err != nil {
+			return err
+		}
+		if _, err := val.Exec(memb, personP, nil, persons[person%shape.Persons]); err != nil {
+			return err
+		}
+		if _, err := val.Exec(memb, orgP, nil, org); err != nil {
+			return err
+		}
+		_, err := val.Exec(memb, membRoleP, memberTerm, nil)
+		return err
+	}
+	for i := 0; i < shape.Households; i++ {
+		org := databasetest.BenchID(0xB0, householdOrgBase+i)
+		if _, err := ent.Exec(org, orgT, benchRef("ORG", i)); err != nil {
+			return err
+		}
+		if _, err := textVal.Exec(org, orgNameP, surnames[6*i%shape.Persons]+" household"); err != nil {
+			return err
+		}
+		if _, err := val.Exec(org, orgTypeP, householdTerm, nil); err != nil {
+			return err
+		}
+		for j := 0; j < 6; j++ {
+			if err := member(6*i+j, 6*i+j, org); err != nil {
+				return err
+			}
+		}
+	}
+	// Household 0's extra Memberships take ids past every household's own.
+	for j := 6; shape.Households > 0 && j < shape.HouseholdMembers; j++ {
+		if err := member(6*shape.Households+j, j, databasetest.BenchID(0xB0, householdOrgBase)); err != nil {
 			return err
 		}
 	}
@@ -610,7 +688,7 @@ func BenchmarkCacheSizes(b *testing.B) {
 			}
 			start := time.Now()
 			measure("nodes", func() {
-				for _, kind := range []string{"person", "event", "place"} {
+				for _, kind := range vocabkey.PrimaryKinds() {
 					_, err := g.Kind(graphcachetest.SubjectTypeID(b, c, kind))
 					must(b, err)
 				}
@@ -684,7 +762,7 @@ func BenchmarkLargeSourcePropose(b *testing.B) {
 	for _, persons := range []int{4000, 16000} {
 		for _, share := range []float64{0, 0.3} {
 			b.Run(fmt.Sprintf("persons=%d/asof=%g", persons, share), func(b *testing.B) {
-				lf := newLargeFixtureAsOf(b, persons, share)
+				lf := newLargeFixtureWith(b, persons, largeOptions{AsOfShare: share})
 				ms := func(d time.Duration) float64 { return float64(d.Microseconds()) / 1000 }
 				warm := lf.warmProposal()
 				n := 0

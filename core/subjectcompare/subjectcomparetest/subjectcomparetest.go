@@ -18,19 +18,21 @@ import (
 func Metas() subjectcompare.Metas {
 	single := propertymeta.CardinalitySingle
 	return subjectcompare.Metas{
-		vocabkey.PropertyName:       {ValueType: propertymeta.ValueTypeName, Cardinality: single},
-		vocabkey.PropertySexAtBirth: {ValueType: propertymeta.ValueTypeTerm, Cardinality: single},
-		vocabkey.PropertyGender:     {ValueType: propertymeta.ValueTypeTerm, Cardinality: single},
-		vocabkey.PropertyEventType:  {ValueType: propertymeta.ValueTypeTerm, Cardinality: single},
-		vocabkey.PropertyDate:       {ValueType: propertymeta.ValueTypeDate, Cardinality: single},
-		vocabkey.PropertyStartDate:  {ValueType: propertymeta.ValueTypeDate, Cardinality: single},
-		vocabkey.PropertyEndDate:    {ValueType: propertymeta.ValueTypeDate, Cardinality: single},
-		vocabkey.PropertyAsOf:       {ValueType: propertymeta.ValueTypeDate, Cardinality: propertymeta.CardinalityMultiple},
-		vocabkey.PropertyToponym:    {ValueType: propertymeta.ValueTypeText, Cardinality: propertymeta.CardinalityMultiple},
-		vocabkey.PropertyLikeness:   {ValueType: propertymeta.ValueTypeDepiction, Cardinality: propertymeta.CardinalityMultiple},
-		"religion":                  {ValueType: propertymeta.ValueTypeTerm, Cardinality: propertymeta.CardinalityMultiple},
-		"interests":                 {ValueType: propertymeta.ValueTypeText, Cardinality: propertymeta.CardinalityMultiple},
-		"event_name":                {ValueType: propertymeta.ValueTypeText, Cardinality: single},
+		vocabkey.PropertyName:             {ValueType: propertymeta.ValueTypeName, Cardinality: single},
+		vocabkey.PropertySexAtBirth:       {ValueType: propertymeta.ValueTypeTerm, Cardinality: single},
+		vocabkey.PropertyGender:           {ValueType: propertymeta.ValueTypeTerm, Cardinality: single},
+		vocabkey.PropertyEventType:        {ValueType: propertymeta.ValueTypeTerm, Cardinality: single},
+		vocabkey.PropertyDate:             {ValueType: propertymeta.ValueTypeDate, Cardinality: single},
+		vocabkey.PropertyStartDate:        {ValueType: propertymeta.ValueTypeDate, Cardinality: single},
+		vocabkey.PropertyEndDate:          {ValueType: propertymeta.ValueTypeDate, Cardinality: single},
+		vocabkey.PropertyAsOf:             {ValueType: propertymeta.ValueTypeDate, Cardinality: propertymeta.CardinalityMultiple},
+		vocabkey.PropertyToponym:          {ValueType: propertymeta.ValueTypeText, Cardinality: propertymeta.CardinalityMultiple},
+		vocabkey.PropertyOrganizationName: {ValueType: propertymeta.ValueTypeText, Cardinality: propertymeta.CardinalityMultiple},
+		vocabkey.PropertyOrganizationType: {ValueType: propertymeta.ValueTypeTerm, Cardinality: single},
+		vocabkey.PropertyLikeness:         {ValueType: propertymeta.ValueTypeDepiction, Cardinality: propertymeta.CardinalityMultiple},
+		"religion":                        {ValueType: propertymeta.ValueTypeTerm, Cardinality: propertymeta.CardinalityMultiple},
+		"interests":                       {ValueType: propertymeta.ValueTypeText, Cardinality: propertymeta.CardinalityMultiple},
+		"event_name":                      {ValueType: propertymeta.ValueTypeText, Cardinality: single},
 	}
 }
 

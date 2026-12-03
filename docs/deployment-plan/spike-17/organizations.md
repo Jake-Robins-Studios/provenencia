@@ -108,7 +108,7 @@ All three stay valid. The household is the least work from three people up.
 
 ## Promote
 
-Organizations promote like places: Identity Claims onto a new or existing handle, and the bridges file onto association handles. Merging two records of one household is an ordinary Promote. Matching needs a small entry for organizations in `matchregistry`: the name and the type. Anything finer waits for real data.
+Organizations promote like places: Identity Claims onto a new or existing handle, and the bridges file onto association handles. Merging two records of one household is an ordinary Promote. Matching needs a small entry for organizations in `matchregistry`: the name and the type. Anything finer waits for real data. An unnamed household merges through its members: two shared members place it, one only offers it, and a type conflict stops it (user, 2026-12-03).
 
 ## Vocabulary changes that ride along
 

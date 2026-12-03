@@ -2325,7 +2325,7 @@ struct EvidenceGraphModelTests {
         #expect(loaded)
         let handle: QueryHandle<EvidenceGraphRows>? = model.session.queryHandle(key)
         let membership = handle?.value?.memberships.first
-        #expect(membership.flatMap { EvidenceSubjectCard.membershipTitle($0)?.text } == "James Robins")
+        #expect(membership.flatMap { ConclusionSummaryDisplay.namedTitle(membership: $0)?.text } == "James Robins")
 
         let location = model.openHandle(subjectID: "s-james")
         #expect(location?.section == .persons)

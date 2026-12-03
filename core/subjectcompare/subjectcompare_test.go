@@ -31,6 +31,8 @@ const (
 	end    = vocabkey.PropertyEndDate
 	asOf   = vocabkey.PropertyAsOf
 	topo   = vocabkey.PropertyToponym
+	orgNm  = vocabkey.PropertyOrganizationName
+	orgTy  = vocabkey.PropertyOrganizationType
 )
 
 func year(y int) V { return pt.Date(datevaluetest.YMD(y, 0, 0)) }
@@ -125,6 +127,18 @@ func TestCompare(t *testing.T) {
 		{name: "AC-1.10 a different toponym is unknown", kind: vocabkey.Place,
 			a: Vals{topo: {pt.Text("York")}}, b: Vals{topo: {pt.Text("London")}}, sim: 0, ev: 0,
 			check: is(topo, unknown, propertycompare.CauseCardinality, 0)},
+		{name: "T-2 organization name agrees", kind: vocabkey.Organization,
+			a: Vals{orgNm: {pt.Text("Smith household")}}, b: Vals{orgNm: {pt.Text("Smith household")}}, sim: 1, ev: 3,
+			check: is(orgNm, agree, rel, 3)},
+		{name: "T-2 organization type agrees", kind: vocabkey.Organization,
+			a: Vals{orgTy: {pt.Term("household")}}, b: Vals{orgTy: {pt.Term("household")}}, sim: 1, ev: 0.5,
+			check: is(orgTy, agree, rel, 0.5)},
+		{name: "T-2 organization type conflicts", kind: vocabkey.Organization,
+			a: Vals{orgTy: {pt.Term("household")}}, b: Vals{orgTy: {pt.Term("company")}}, sim: 0, ev: -3,
+			check: is(orgTy, conflict, rel, -3)},
+		{name: "T-2 organization name on one side counts for nothing", kind: vocabkey.Organization,
+			a: Vals{orgNm: {pt.Text("Smith household")}}, b: Vals{}, sim: 0, ev: 0,
+			check: is(orgNm, unknown, noVals, 0)},
 		{name: "AC-1.11 an unrecorded name counts for nothing", kind: vocabkey.Person,
 			a: Vals{name: {robins}, sex: {pt.Term("male")}}, b: Vals{sex: {pt.Term("male")}}, sim: 1, ev: 0.6,
 			check: is(name, unknown, noVals, 0)},

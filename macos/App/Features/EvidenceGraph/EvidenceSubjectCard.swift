@@ -310,24 +310,13 @@ enum EvidenceSubjectCard {
         orders: NameFormatOrders = NameFormatOrders()
     ) -> String {
         if let membership = placed.membership {
-            let target = membershipTitle(membership, orders: orders).map { "\($0.text), \(membership.entity.ref)" } ?? membership.entity.ref
+            let target = ConclusionSummaryDisplay.namedTitle(membership: membership, orders: orders).map { "\($0.text), \(membership.entity.ref)" } ?? membership.entity.ref
             return L10n.EvidenceGraph.openHandleAccessibility(kind: placed.kind, ref: target)
         }
         return L10n.EvidenceGraph.promoteAccessibility(
             label: placed.subject.trimmedLabel ?? placed.subject.ref,
             ref: placed.subject.ref
         )
-    }
-
-    /// The handle's title for the membership row, as its summary titles it: `.name` plain, `.label`
-    /// italic. Nil when the handle is titled by its ref or has no summary; the row then keeps its
-    /// *Open … page* copy.
-    static func membershipTitle(
-        _ membership: CatalogSubjectMembership,
-        orders: NameFormatOrders = NameFormatOrders()
-    ) -> PVTitleSource? {
-        guard let summary = membership.summary else { return nil }
-        return ConclusionSummaryDisplay.namedTitle(summary, orders: orders)
     }
 }
 

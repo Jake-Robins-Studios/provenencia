@@ -9,7 +9,7 @@ struct PromoteFlow: Equatable, Sendable {
     enum Target: Equatable, Sendable {
         /// No choice yet. Every row Promote suggests no record for starts here, so Skip and New are explicit.
         case unset
-        case handle(id: String, ref: String, title: String)
+        case handle(id: String, ref: String, title: PVTitleSource?)
         case newKind
         case skip
 
@@ -99,8 +99,9 @@ struct PromoteFlow: Equatable, Sendable {
     struct Alternative: Equatable, Sendable, Identifiable {
         var id: String
         var ref: String
-        /// The menu's form: a person sorted ("Smith, John"). Events and places read the same everywhere.
-        var title: String
+        /// The menu's form: a person sorted ("Smith, John"). Every other kind reads the same everywhere.
+        /// Nil when the engine titles the record by its ref or sent no summary: the ref then shows alone.
+        var title: PVTitleSource?
         /// Dates, place, or other secondary line under the name.
         var subtitle: String = ""
     }
@@ -165,7 +166,8 @@ struct PromoteFlow: Equatable, Sendable {
     struct Anchor: Equatable, Sendable {
         var id: String
         var ref: String
-        var title: String
+        /// Nil when the handle is titled by its ref: the ref then shows alone.
+        var title: PVTitleSource?
     }
 
     struct SubjectFact: Equatable, Sendable {
@@ -586,7 +588,7 @@ struct PromoteFlow: Equatable, Sendable {
     ) -> Alternative {
         Alternative(
             id: id, ref: ref,
-            title: summary.map { ConclusionSummaryDisplay.title($0, style: .sorted, orders: orders) } ?? ref,
+            title: summary.flatMap { ConclusionSummaryDisplay.namedTitle($0, style: .sorted, orders: orders) },
             subtitle: summary.map(ConclusionSummaryDisplay.secondary) ?? ""
         )
     }

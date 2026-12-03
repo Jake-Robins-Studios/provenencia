@@ -40,7 +40,7 @@ struct PromoteFlowTests {
     private func fact(_ id: String, anchor: Bool = false, handleID: String = "e-anchor") -> PromoteFlow.SubjectFact {
         PromoteFlow.SubjectFact(
             id: id, kind: .person, name: id, ref: "CPR-\(id)",
-            anchor: anchor ? PromoteFlow.Anchor(id: handleID, ref: "PER-A", title: "Promoted") : nil
+            anchor: anchor ? PromoteFlow.Anchor(id: handleID, ref: "PER-A", title: .name("Promoted")) : nil
         )
     }
 
@@ -62,7 +62,7 @@ struct PromoteFlowTests {
                 PromoteFlow.SubjectFact(id: "l", kind: .place, name: "l", ref: "CPR-l"),
                 PromoteFlow.SubjectFact(
                     id: "z", kind: .person, name: "z", ref: "CPR-z",
-                    anchor: PromoteFlow.Anchor(id: "e-anchor", ref: "PER-A", title: "Promoted")
+                    anchor: PromoteFlow.Anchor(id: "e-anchor", ref: "PER-A", title: .name("Promoted"))
                 ),
             ],
             bridges: []
@@ -93,6 +93,61 @@ struct PromoteFlowTests {
         #expect(flow.sections(kinds: EvidencePrimaryKind.allCases).map(\.id) == ["person", "place"])
     }
 
+    @Test func organizationRowsHaveTheirSection() {
+        var household = row(id: "h")
+        household.kind = "organization"
+        var flow = PromoteFlow(entryID: "a")
+        flow.load(
+            entryID: "a",
+            proposal: proposal(rows: [row(id: "a"), household]),
+            subjects: [
+                PromoteFlow.SubjectFact(id: "a", kind: .person, name: "a", ref: "CPR-a"),
+                PromoteFlow.SubjectFact(id: "h", kind: .organization, name: "h", ref: "CPR-h"),
+            ],
+            bridges: []
+        )
+        flow.mapRest()
+        let sections = flow.sections(kinds: EvidencePrimaryKind.allCases)
+        #expect(sections.map(\.id) == ["person", "organization"])
+        #expect(sections[1].title.key == EvidencePrimaryKind.organization.descriptor.copy.promoteSection.key)
+    }
+
+    @Test func aHandleTitledByItsRefHasNoTitle() {
+        let james = CatalogNameValue(form: "Smith, John", parts: [
+            CatalogNameValuePart(value: "John", type: "given"),
+            CatalogNameValuePart(value: "Smith", type: "surname"),
+        ])
+        func person(_ ref: String, name: CatalogNameValue?, _ source: CatalogTitleSource) -> CatalogConclusionSummary {
+            .person(CatalogPersonSummary(
+                entity: CatalogCanonicalEntity(id: "e", ref: ref, subjectTypeID: "t", label: ""),
+                name: name, nameValueCount: name == nil ? 0 : 1, titleSource: source
+            ))
+        }
+        var household = row(id: "h", handleID: "o1")
+        household.kind = "organization"
+        household.handleRef = "ORG-5HS2K"
+        household.alternatives = [
+            CatalogPromoteGraphAlignmentAlternative(handleID: "o1", handleRef: "ORG-5HS2K", summary: nil),
+            CatalogPromoteGraphAlignmentAlternative(handleID: "p1", handleRef: "PER-1", summary: person("PER-1", name: nil, .ref)),
+            CatalogPromoteGraphAlignmentAlternative(handleID: "p2", handleRef: "PER-2", summary: person("PER-2", name: james, .name)),
+        ]
+        var flow = PromoteFlow(entryID: "h")
+        flow.nameOrders = .givenSurname
+        flow.load(
+            entryID: "h",
+            proposal: proposal(rows: [household]),
+            subjects: [PromoteFlow.SubjectFact(id: "h", kind: .organization, name: "h", ref: "CPR-h")],
+            bridges: []
+        )
+        let menu = flow.rows[0].menu
+        #expect(menu.map(\.id) == ["o1", "p1", "p2"])
+        #expect(menu[0].title == nil)
+        #expect(menu[1].title == nil)
+        #expect(menu[2].title?.text == "Smith, John")
+        if case .name? = menu[2].title {} else { Issue.record("a named person is not titled by its name") }
+        #expect(flow.rows[0].target == .handle(id: "o1", ref: "ORG-5HS2K", title: nil))
+    }
+
     @Test func aRowCarriesItsEventsDate() {
         for anchored in [true, false] {
             var flow = PromoteFlow(entryID: "m")
@@ -102,7 +157,7 @@ struct PromoteFlowTests {
                 subjects: [
                     PromoteFlow.SubjectFact(
                         id: "m", kind: .event, name: "Marriage", ref: "EVT-M",
-                        anchor: anchored ? PromoteFlow.Anchor(id: "e-anchor", ref: "EVT-A", title: "Promoted") : nil,
+                        anchor: anchored ? PromoteFlow.Anchor(id: "e-anchor", ref: "EVT-A", title: .name("Promoted")) : nil,
                         date: "12 May 1842"
                     ),
                 ],
@@ -167,12 +222,12 @@ struct PromoteFlowTests {
         let personRow = flow.rows.first { $0.subjectID == "p" }
         let placeRow = flow.rows.first { $0.subjectID == "l" }
         #expect(eventRow?.menu.map(\.title) == [
-            EventTitleDisplay.title(birth),
-            "Working title",
+            EventTitleDisplay.titleSource(birth),
+            .label("Working title"),
         ])
-        #expect(eventRow?.target == .handle(id: "e1", ref: "EVT-D1JBR", title: EventTitleDisplay.title(birth)))
-        #expect(personRow?.menu.first?.title == "Grandpa")
-        #expect(placeRow?.menu.first?.title == "The farm")
+        #expect(eventRow?.target == .handle(id: "e1", ref: "EVT-D1JBR", title: EventTitleDisplay.titleSource(birth)))
+        #expect(personRow?.menu.first?.title?.text == "Grandpa")
+        #expect(placeRow?.menu.first?.title?.text == "The farm")
         #expect(placeRow?.menu.first?.subtitle == PlaceChainDisplay.line(parents: ["Ontario", "Canada"]))
     }
 
@@ -191,7 +246,7 @@ struct PromoteFlowTests {
         flow.nameOrders = .givenSurname
         flow.load(entryID: "e", proposal: proposal(rows: [person]), subjects: [fact("p")], bridges: [])
         let personRow = flow.rows.first
-        #expect(personRow?.menu.first?.title == "Smith, John")
+        #expect(personRow?.menu.first?.title?.text == "Smith, John")
     }
 
     /// Where a row starts is Go's call (`graphalign.Row.Start`): the page reads `target` and `handleID`
@@ -210,7 +265,7 @@ struct PromoteFlowTests {
             CatalogPromoteGraphAlignmentAlternative(handleID: "e2", handleRef: "PER-2"),
         ]
         let started = load(placed)
-        #expect(started.rows.first?.target == .handle(id: "e9", ref: "PER-9", title: "PER-9"))
+        #expect(started.rows.first?.target == .handle(id: "e9", ref: "PER-9", title: nil))
         #expect(started.rows.first?.menu.map(\.id) == ["e9", "e2"])
         #expect(started.targetsChosen)
 
@@ -684,7 +739,7 @@ struct PromoteFlowTests {
             subjects: [fact("a")],
             bridges: []
         )
-        let handle = PromoteFlow.Target.handle(id: "e1", ref: "PER-1", title: "A")
+        let handle = PromoteFlow.Target.handle(id: "e1", ref: "PER-1", title: .name("A"))
         #expect(handle.token == PromoteFlow.Target.handleToken("e1"))
         let first = flow.rows[0]
         #expect(first.menuItem(forToken: PromoteFlow.Target.handleToken("e1"))?.id == "e1")
@@ -825,9 +880,9 @@ struct PromoteFlowTests {
         let accepted = flow.hold(subjectID: "a", id: "e7", ref: "PER-7", summary: .person(polly))
         #expect(accepted)
         let held = flow.rows[0]
-        #expect(held.target == .handle(id: "e7", ref: "PER-7", title: "Jones, Polly"))
+        #expect(held.target == .handle(id: "e7", ref: "PER-7", title: .name("Jones, Polly")))
         #expect(held.menu.last == PromoteFlow.Alternative(
-            id: "e7", ref: "PER-7", title: "Jones, Polly",
+            id: "e7", ref: "PER-7", title: .name("Jones, Polly"),
             subtitle: PersonLifeDisplay.line(polly)
         ))
         #expect(held.decided)
@@ -843,7 +898,7 @@ struct PromoteFlowTests {
         let bareAccepted = bare.hold(subjectID: "a", id: "e7", ref: "PER-7", summary: nil)
         #expect(bareAccepted)
         let item = bare.rows[0].menu.last
-        #expect(item?.title == "PER-7")
+        #expect(item != nil && item?.title == nil)
         #expect(item?.subtitle == "")
     }
 

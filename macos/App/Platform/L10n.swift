@@ -1566,7 +1566,7 @@ enum L10n {
     enum Promote {
         static let pageTitle = LocalizedStringResource("promote.page.title", defaultValue: "Promote", comment: "Promote page title")
         static func mapRest(count: Int) -> String {
-            L10n.format(LocalizedStringResource("promote.page.mapRest", defaultValue: "Map the rest of this graph (%lld)", comment: "Adds every other person, event, and place; argument is how many"), count)
+            L10n.format(LocalizedStringResource("promote.page.mapRest", defaultValue: "Map the rest of this graph (%lld)", comment: "Adds every other Subject of a primary kind; argument is how many"), count)
         }
         static let decided = LocalizedStringResource("promote.row.decided", defaultValue: "Decided", comment: "A Promote row the researcher has changed")
         static let updated = LocalizedStringResource("promote.row.updated", defaultValue: "Updated", comment: "A suggested Promote row that moved after a re-proposal")
@@ -1696,7 +1696,7 @@ enum L10n {
         static func singleSummary(more: Int) -> String {
             L10n.format(LocalizedStringResource("promote.page.singleSummary", defaultValue: "1 row · %lld more on this graph", comment: "Header before the rest of the graph is mapped; argument is how many other subjects"), more)
         }
-        static let mapRestHint = LocalizedStringResource("promote.page.mapRestHint", defaultValue: "Adds a row for every other person, event and place on this Evidence graph", comment: "Beside the control that maps the rest of the graph")
+        static let mapRestHint = LocalizedStringResource("promote.page.mapRestHint", defaultValue: "Adds a row for every other person, event, place and organization on this Evidence graph", comment: "Beside the control that maps the rest of the graph")
         static let columnSource = LocalizedStringResource("promote.page.column.source", defaultValue: "On this Source", comment: "Promote row column: the subject on this Source")
         static let columnTarget = LocalizedStringResource("promote.page.column.target", defaultValue: "Promotes to", comment: "Promote row column: the handle the subject will promote to")
         static func sectionCount(_ count: Int) -> String {
@@ -4210,7 +4210,7 @@ enum L10n {
             return L10n.format(LocalizedStringResource(
                 "citationComposer.newSubjectOption",
                 defaultValue: "New %@…",
-                comment: "Subject picker option; argument is person, event, or place"
+                comment: "Subject picker option; argument is person, event, place or organization"
             ), typeKey)
         }
 
@@ -9848,7 +9848,7 @@ enum L10n {
             "canonical_entity": LocalizedStringResource(
                 "deleteImpact.kind.canonical_entity",
                 defaultValue: "%#@noun@",
-                comment: "Impact kind noun, bare, by count for a Conclusion handle (PER-…, EVT-…, PLC-…)"
+                comment: "Impact kind noun, bare, by count for a Conclusion handle (PER-…, EVT-…, PLC-…, ORG-…)"
             ),
             "user": LocalizedStringResource(
                 "deleteImpact.kind.user",
@@ -10112,12 +10112,12 @@ enum L10n {
             ),
             "canonical_entities.subject_type_id": LocalizedStringResource(
                 "deleteImpact.via.canonicalEntitiesSubjectTypeId",
-                defaultValue: "%lld people, events, or places have this type",
+                defaultValue: "%lld people, events, places or organizations have this type",
                 comment: "Inbound heading for canonical_entities.subject_type_id; argument is how many"
             ),
             "canonical_entities.merged_into_id": LocalizedStringResource(
                 "deleteImpact.via.canonicalEntitiesMergedIntoId",
-                defaultValue: "%lld people, events, or places were merged into this one",
+                defaultValue: "%lld people, events, places or organizations were merged into this one",
                 comment: "Inbound heading for canonical_entities.merged_into_id; argument is how many"
             ),
             "source_types.citation_formats": LocalizedStringResource(
@@ -12068,7 +12068,7 @@ enum L10n {
         )
         static let identityClaimsAlreadyMember = LocalizedStringResource(
             "error.identityclaims.already_member",
-            defaultValue: "This subject already belongs to a person, event, or place.",
+            defaultValue: "This subject already belongs to a person, event, place or organization.",
             comment: "FFI error identityclaims.already_member when Promote targets a subject that already has an accepted claim"
         )
         static let identityClaimsTypeMismatch = LocalizedStringResource(
@@ -12078,7 +12078,7 @@ enum L10n {
         )
         static let canonicalEntitiesInvalid = LocalizedStringResource(
             "error.canonicalentities.invalid",
-            defaultValue: "Invalid person, event, or place record.",
+            defaultValue: "Invalid person, event, place or organization record.",
             comment: "FFI error canonicalentities.invalid"
         )
         static let promoteInvalid = LocalizedStringResource(
@@ -12088,7 +12088,7 @@ enum L10n {
         )
         static let promoteUnsupportedType = LocalizedStringResource(
             "error.promote.unsupported_type",
-            defaultValue: "Only people, events, and places can be promoted.",
+            defaultValue: "Only people, events, places and organizations can be promoted.",
             comment: "FFI error promote.unsupported_type for bridge subjects"
         )
         static let promoteStale = LocalizedStringResource(
