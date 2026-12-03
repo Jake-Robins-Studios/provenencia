@@ -28,3 +28,21 @@ Maintainability: **Fits with changes**. Executability: **Not ready**.
 | X-10 | minor | D-9 premise | **Fixed** — as M-6 |
 | X-11 | minor | Bare doc paths; version number | **Fixed** — STEP-5 full paths, 0.65.2, `project.pbxproj` |
 | X-12 | minor | Swift checks cannot run on Linux | **Declined** — the implementer runs on macOS (`scripts/check-pr.sh`); no plan change |
+
+## Round 2 (2026-12-03)
+
+Maintainability: **Fits with changes**; three new blockers. Executability: **Ready with changes**; no blocker. Round 1 answers accepted except M-2 and X-4 (superseded by M2-1).
+
+| ID | Sev | Finding | Answer |
+| --- | --- | --- | --- |
+| M2-1 | blocker | D-5's path guard is a second stale-answer mechanism beside `LatestCall`, with a hole for a cleared selection | **Fixed** — D-5: every picker read runs through `readCall` (`LatestCall`); `select(nil)`, `selectMode(.create)`, `resetProjectChoice` cancel. T-8 now clears the selection mid-read |
+| M2-2 | blocker | `projectRead` not reset on a selection change, so an old failure shows under a new pick | **Fixed** — `loadProjectInfo` sets `.unread` before the run; AC-2.5, T-9 |
+| M2-3 | blocker | New `already_open` copy contradicts `use-catalog-session` and `application-stack.md`, which call the code only a bypass bug | **Fixed** — STEP-5 updates both to the code's two meanings (another process: shown and fixable; in process: a bug), matching `mapLockErr`, which already maps any BUSY/LOCKED to it; the L10n comment changes in STEP-3. Reported to the user for veto |
+| X2-1 | minor | Cleared selection mid-read | **Fixed** — by M2-1 |
+| X2-2 | minor | Failure branch could fall into the missing-folder toast | **Fixed** — STEP-3 ends the branch with `phase = .chooseFile; return` |
+| X2-3 | nit | `checkApplicationID` lives in `migrate.go`; stale `already_open` comment | **Fixed** — Current state; STEP-3 |
+| X2-4 | nit | How T-8 waits on the hold | **Fixed** — `hold.untilSuspended(1)` |
+
+## Verdict
+
+Two rounds done; no blocker open; no To user item. Maintainability: Fits with changes. Executability: Ready with changes. The plan stays **Blocked — on board S18-D1** until the user agrees the board. Cost: the plan grew from 3,761 to about 4,400 words over the review, inside the budget.
