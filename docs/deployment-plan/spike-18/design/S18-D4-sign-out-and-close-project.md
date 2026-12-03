@@ -4,7 +4,7 @@
 **Spike:** Provenencia Spike 18, Batch 4 — Opening and closing a project
 **View:** the Sign out confirm (one sheet, over the workspace and over onboarding choose-file); the File menu's Close Project
 **Implements later as:** PR **S18-14**
-**Board:** — (not drawn yet)
+**Board:** — (not drawn yet). Drawn on the main application layout board, beside the workspace's Sources list frames (user, 2026-12-03), not on the Onboarding board
 **Review:** with the plan, in [`../prs/S18-14-close-project-and-sign-out-asks.review.md`](../prs/S18-14-close-project-and-sign-out-asks.review.md)
 **Depends on:** S18-01 (landed #1075) and S18-03 (landed #1083): the window's leave check and its "Discard changes?"; S18-13 (landed #1123): choose-file's open picker and project card
 **Related:** working rules "(Batch 4) Close project keeps the identity; Sign out asks" and "(Batch 1) Every way of leaving asks one check, which holds one step" in [`../deployment-plan.md`](../deployment-plan.md#batch-4--opening-and-closing-a-project); audit H9 in [`../app-audit.md`](../app-audit.md); [`user-identity-model.md` § 8](../../../user-identity-model.md#8-mvp-lifecycle); [`macos-client-patterns.md` § 9](../../../macos-client-patterns.md#9-window-widths-regular-and-wide)
@@ -71,7 +71,7 @@ Rules for Wide:
 
 Draw the **Regular** and **Wide** frame of each view side by side, using the same kit pieces in both.
 
-This brief is an **enhancement**: add one confirm sheet over frames the board already has (the workspace's Sources list and onboarding choose-file), and one menu item. Draw nothing new under the sheet. Onboarding has no sidebar: its pane is the whole window (1366 × 900 Regular, 2560 × 1440 Wide). Over the workspace, draw the pane only, as the Two widths rules say.
+This brief is an **enhancement** of the main application layout board: add one confirm sheet over the workspace's Sources list frames, and one menu item, in a section *S18-D4*. For `so-2`, place an instance of onboarding choose-file from the Onboarding board as the backdrop; do not redraw choose-file here. Draw nothing new under the sheet. Onboarding has no sidebar: its pane is the whole window (1366 × 900 Regular, 2560 × 1440 Wide). Over the workspace, draw the pane only, as the Two widths rules say.
 
 ## 1. Objective
 
@@ -130,7 +130,7 @@ Today the only way out of an open project is **Sign out**, and Sign out runs at 
 | SO-3 | **After unsaved work.** With unsaved work, the window's existing "Discard changes?" shows first. Discard changes: it closes and SO-1 shows; the discarded work stays discarded whatever SO-1's answer. Keep editing: it closes and SO-1 does not show. |
 | SO-4 | **Over onboarding.** Choose-file's footer Sign out shows the same SO-1 over choose-file. Sign out lands on choose-file as on a new Mac; Stay signed in leaves choose-file as it was. |
 | SO-5 | **Close Project.** A File menu item below Close, on only while a project is open, with no shortcut. With unsaved work it shows the window's "Discard changes?" first. It shows no confirm and no toast. |
-| SO-6 | **After Close Project.** Choose-file in "I have a file" mode, signed in as before ("Signed in as Jane Smith"), the project just closed selected in the Select and its card below it, Continue on. The board has this state: do not draw it again unless it has no frame of choose-file in "I have a file" with a project's card. |
+| SO-6 | **After Close Project.** Choose-file in "I have a file" mode, signed in as before ("Signed in as Jane Smith"), the project just closed selected in the Select and its card below it, Continue on. The Onboarding board has this state (choose-file, "I have a file", a project's card): do not draw it here. |
 | SO-W1 | **Wide.** The confirm keeps its width and sits where every sheet does, at the top centre of the window; the page under it is the page's own Wide frame. Choose-file keeps its centred column at Wide, as today. A sheet has nothing to put in a second column. |
 
 ### 4.1 Wide layout
@@ -154,7 +154,7 @@ Today the only way out of an open project is **Sign out**, and Sign out runs at 
 | `so-3` | SO-5 | The File menu alone in a small labeled section: Close ⌘W (its only item today), then Close Project with no shortcut. A second copy with Close Project greyed, labeled "No project open" |
 | `so-4` | SO-3 | A small labeled flow section: the window's "Discard changes?" alone, an arrow labeled "Discard changes", then the Sign out confirm alone. One copy, not over a page |
 
-SO-6 ends in a frame the board already has (choose-file, "I have a file", a project's card). Do not draw it again.
+SO-6 ends in a frame the Onboarding board already has (choose-file, "I have a file", a project's card). Do not draw it on this board.
 
 ---
 
