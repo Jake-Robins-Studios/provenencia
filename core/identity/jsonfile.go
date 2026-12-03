@@ -2,6 +2,8 @@ package identity
 
 import (
 	"encoding/json"
+	"errors"
+	"io/fs"
 	"os"
 	"path/filepath"
 
@@ -26,8 +28,9 @@ func readJSONFile(path string) ([]byte, error) {
 
 // setAside moves a file that did not decode or validate to its kept copy beside
 // it, replacing an earlier one, and answers notFound: the file reads as missing.
+// A file another load already moved aside reads as missing too.
 func setAside(path string, notFound error) error {
-	if err := os.Rename(path, path+damagedSuffix); err != nil {
+	if err := os.Rename(path, path+damagedSuffix); err != nil && !errors.Is(err, fs.ErrNotExist) {
 		return err
 	}
 	return notFound

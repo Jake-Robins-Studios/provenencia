@@ -1,6 +1,7 @@
 package identity
 
 import (
+	"errors"
 	"os"
 	"path/filepath"
 	"strings"
@@ -86,5 +87,13 @@ func TestWriteJSONFileReplacesTheFile(t *testing.T) {
 	}
 	if len(ents) != 2 {
 		t.Fatalf("temp file left behind: %v", ents)
+	}
+}
+
+// A load that lost the race to set the same damaged file aside still reads it as missing.
+func TestSetAsideGoneFileIsNotFound(t *testing.T) {
+	err := setAside(filepath.Join(t.TempDir(), "gone.json"), ErrNotFound)
+	if !errors.Is(err, ErrNotFound) {
+		t.Fatalf("got %v want %v", err, ErrNotFound)
 	}
 }
