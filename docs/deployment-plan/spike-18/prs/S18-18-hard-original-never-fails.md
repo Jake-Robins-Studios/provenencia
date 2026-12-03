@@ -1,6 +1,6 @@
 # S18-18 — A hard original never fails the page or a saved edit
 
-**Status:** Planned
+**Status:** Landed in #1133 (2026-12-03)
 **Spike / slice:** Spike 18 · Batch 5 — Files
 **Map row:** [`../deployment-plan.md`](../deployment-plan.md#pr-map)
 **Brief:** — (no chrome change: a skipped thumbnail already shows the plain tile; only when a call fails changes)
@@ -13,6 +13,7 @@
 **Rules that bind:** `.cursor/rules/go-tests.mdc`
 **Context:** [`core/database/effects/README.md`](../../../../core/database/effects/README.md) (what `None`, renamed `Unaudited`, means); [audit H11, L7, L18, L22](../app-audit.md#h11--one-unreadable-original-fails-its-source-page-and-saved-edits-report-as-failed); working rule "(Batch 5) After COMMIT, nothing fails the call"; [`catalog-caches.md`](../../../catalog-caches.md); [`source-layer-data-model.md` § derivatives](../../../source-layer-data-model.md)
 **Planned:** 2026-12-03 against `main` @ `cf44dfe`
+**Landed:** the version bump is 0.68.0 -> 0.68.1, because `main` was at 0.68.0 when the PR branched. AC-2.2 differs: `SetSourceCover` to an Artifact whose stage fails returns `sources.invalid` and sets no cover, because `sources.requireRasterCoverArtifact` already refuses a cover with no thumbnail; `TestWriteAfterFailedThumbnail` pins that refusal in place of "the cover is set". The corrupt-object hold and the `RunChanges` pipeline share one commit. Otherwise as planned.
 **Review:** [`S18-18-hard-original-never-fails.review.md`](S18-18-hard-original-never-fails.review.md) — Fits with changes / Ready with changes, 2 rounds
 
 ### Implementer — read this first
