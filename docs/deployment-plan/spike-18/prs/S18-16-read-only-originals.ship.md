@@ -1,10 +1,71 @@
 # Ship log — S18-16 Stored originals are read-only, and Open uses a copy
 
-**Plan:** [`S18-16-read-only-originals.md`](S18-16-read-only-originals.md) · **Branch:** `s18-16-read-only-originals` · **PR:** —
-**State:** implementing
+**Plan:** [`S18-16-read-only-originals.md`](S18-16-read-only-originals.md) · **Branch:** `s18-16-read-only-originals` · **PR:** #1117
+**State:** fixing 1
+
+## Round 0 — implement
+Head `67108bb23`. Gate PASS (orchestrator run). Report: version bump 0.65.2 → 0.65.3 (main had moved past the plan's 0.65.0); plan Status wording `Landed in #1117 (2026-12-02)` to satisfy check-plan-docs; plan line numbers drifted. The report claimed every T-# was done; T-7 was not (CON-1).
+
+## Round 1 — review
+Reviewers: CON, MNT, UX, SEC+PRF. (route-reviewers: all four RUN.)
+
+| ID | Lens | Severity | Title | Decision | Evidence / reason |
+| --- | --- | --- | --- | --- | --- |
+| CON-2, SEC-1 | CON, SEC | major | `launchTurnsOffWindowTabs` deletes the real `$TMPDIR/provenencia-opened` | Fix now → F-1 | verified: `AppLaunchTests.swift:23-31` calls the hook on a default delegate; `ProvenenciaApp.swift:16,30` removes `openedCopies` |
+| CON-1, MNT-3 | CON, MNT | major | T-7 `launchAndQuitRemoveOpenedCopies` missing; `.tempFolders` trait unused | Fix now → F-1 | verified: no hit for the name under `macos/ProvenenciaTests`; STEP-4 requires it |
+| UX-1 | UX | major | A save from Preview/Word lands in the temp copy folder and is lost at quit | To user → answered: lock the folder → F-2 | user, 2026-12-03: lock `<UUID>/` 0500; supersedes D-3's 0700 for the inner folder |
+| UX-2 | UX | minor | `.notOpened` message blames the other app when the copy fails | Fix now (comment only) → F-5 | user, 2026-12-03: keep the message per D-5, update the translator comment |
+| UX-3 | UX | minor | No in-progress state on Open; a slow cross-volume copy can be pressed twice | Follow-up | needs new state in two views this PR does not touch (`SourceArtifactsSection`, `EvidenceGraphModel`) |
+| CON-3 | CON | minor | T-5 never reaches the cleanup arm after the folder is made | Fix now → F-3 | verified: every T-5 case throws before `createDirectory`; merged with MNT-5 so one arm is reachable |
+| SEC-2 | SEC | minor | `O_NOFOLLOW` covers only the last component; doc comment says more | Fix now (comment) → F-5; descriptor walk Rejected | the Swift path walk is dropped on the map (plan Out line) |
+| SEC-3 | SEC | minor | A clone carries `com.apple.FinderInfo`, so a swapped-in alias reaches Launch Services as an alias | Fix now → F-4 | small, agreed (`objectRefusal` already refuses aliases), reversible |
+| MNT-1 | MNT | minor | `requireObjectMode` closure written twice in `file_test.go` | Fix now → F-6 | verified: identical closures at `file_test.go:110-119`, `:253-262` |
+| MNT-2 | MNT | minor | Guidance says Open hands a copy, then "opens the object" | Fix now → F-5 | verified: `macos-client.mdc:21`, `application-stack.md:204` |
+
+Nits (logged): `MNT-4 · ProjectFiles.swift:147 · copyForOpening sits after launch(_:), not next to objectRefusal` · `MNT-5 · ProjectFiles.swift:159-182 · two do/catch blocks both remove folder; one would do (taken into F-3)` · `CON-4 · ship log State/PR stale (fixed here)`
+
+### Fix plan 1
+
+**F-1 — Launch tests never touch the real copies folder; add T-7** (from CON-1, CON-2, SEC-1, MNT-3)
+Files: `macos/ProvenenciaTests/AppLaunchTests.swift`. Skill: `add-swift-test`.
+Do: in `launchTurnsOffWindowTabs` (make it `throws`), build the delegate, set `delegate.openedCopies = try TempFolders.makeFolder()`, then call `applicationWillFinishLaunching`. Add T-7 `launchAndQuitRemoveOpenedCopies` exactly as plan §8 T-7 says: a unique folder holding a file is gone after `applicationWillFinishLaunching`; recreated, gone after `applicationWillTerminate`; a delegate whose folder does not exist returns from both hooks without error. After F-2, T-7's folder holds a locked `<UUID>/` (0500) with a 0400 file, so the test proves removal of a locked copy.
+Check: `grep -n "openedCopies" macos/ProvenenciaTests/AppLaunchTests.swift` shows every `ProvenenciaAppDelegate()` that calls `applicationWillFinishLaunching` sets it first; scripts/check-pr.sh PASS.
+
+**F-2 — Lock each copy's folder after the copy** (from UX-1; user's call)
+Files: `macos/App/Platform/ProjectFiles.swift`, `macos/App/App/ProvenenciaApp.swift`, `macos/ProvenenciaTests/ProjectFilesTests.swift`, `macos/ProvenenciaTests/AppLaunchTests.swift`.
+Failing test first: extend the existing T-4 `copyForOpening` happy-path test — the returned copy's parent folder has mode `0o500`.
+Do: in `copyForOpening`, after the `fchmodat` of the file, `fchmod(dirfd, 0o500)` (a failure is `.notOpened`, cleanup as today). Every removal of a copies folder must first make its `<UUID>` children writable: write one internal `ProjectFiles.removeOpenedCopies(at:)` that walks the top level of the folder, `chmod`s each child directory `0o700`, then `removeItem(at:)` the folder, ignoring errors; `ProvenenciaAppDelegate.removeOpenedCopies()` calls it, and `copyForOpening`'s failure cleanup does the same for its one folder (make it writable, then remove). Do not edit the D-3 row; record in the plan's Landed note: "Each `<UUID>` folder is locked 0500 after the copy (user, review UX-1), superseding D-3's 0700 for the inner folder."
+Check: T-4 asserts 0500; T-7 removes a locked folder; scripts/check-pr.sh PASS.
+
+**F-3 — One cleanup arm in `copyForOpening`, and a test that reaches it** (from CON-3, MNT-5)
+Files: `macos/App/Platform/ProjectFiles.swift`, `macos/ProvenenciaTests/ProjectFilesTests.swift`.
+Failing test first: a new T-5 argument or case — `copies` is an existing folder with mode `0o500` → `copyForOpening` throws `.notOpened` and `copies` has no entries afterwards (restore `0o700` in a `defer` so `.tempFolders` can clean up).
+Do: merge the two `do`/`catch` blocks into one `do` that creates the folders, clones or copies, and chmods; its single `catch` removes the `<UUID>` folder (writable first, per F-2) and rethrows an `ObjectRefusal`, mapping any other error to `.notOpened`.
+Check: the new case passes; scripts/check-pr.sh PASS.
+
+**F-4 — A copy never carries Finder alias info** (from SEC-3)
+Files: `macos/App/Platform/ProjectFiles.swift`, `macos/ProvenenciaTests/ProjectFilesTests.swift`.
+Failing test first: `copyForOpeningDropsFinderInfo` — a regular file with a `com.apple.FinderInfo` xattr whose alias flag is set (32 bytes, byte 8 = `0x80`, via `setxattr`) → the copy has no `com.apple.FinderInfo` (`getxattr` returns -1 with `ENOATTR`).
+Do: after the clone or fallback copy and before the chmods, `removexattr` of `com.apple.FinderInfo` on `{folder}/{name}` with `XATTR_NOFOLLOW`; `ENOATTR` is fine, any other failure is `.notOpened`. Fix the D-4 sentence in the type's doc comment: a clone's Finder info is dropped, since it can mark an alias.
+Check: the test passes; scripts/check-pr.sh PASS.
+
+**F-5 — Comments and guidance say what the code does** (from SEC-2, MNT-2, UX-2)
+Files: `macos/App/Platform/ProjectFiles.swift`, `.cursor/rules/macos-client.mdc:21`, `docs/application-stack.md:204`, `macos/App/Resources/Localizable.xcstrings` (`objectOpen.notOpened.message` comment only).
+Do: `copyForOpening`'s doc comment: `O_NOFOLLOW` refuses a symlink at the object itself; the shard folders are checked by `objectRefusal`'s walk only. In both guidance lines, "opens the object with the app for its file type" → "opens the copy with the app for the object's file type". Translator comment → "Error when Open cannot copy a stored file or macOS fails to open the copy in its app; argument is the file name". No string value changes.
+Check: `grep -rn "opens the object with the app" .cursor docs` prints nothing; scripts/check-pr.sh PASS.
+
+**F-6 — One mode helper in `file_test.go`** (from MNT-1)
+Files: `core/ingest/file_test.go`.
+Do: replace both `requireObjectMode` closures with one package-level `requireMode(t *testing.T, path string, mode os.FileMode)` shaped like `core/objectstore/objectstore_test.go`'s; both subtests call it.
+Check: `grep -n "requireObjectMode" core` prints nothing; `go test ./core/ingest/...` passes.
 
 ## Cost
 Plan: 3,916 words (check-plan-docs info line).
 
 | Round | Agent | Model | Tokens |
 | --- | --- | --- | --- |
+| 0 | implementer | sonnet | 125k |
+| 1 | CON | opus | 62k |
+| 1 | MNT | opus | 63k |
+| 1 | UX | opus | 49k |
+| 1 | SEC+PRF | opus | 60k |
