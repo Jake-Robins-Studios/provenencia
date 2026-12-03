@@ -8,7 +8,7 @@ Briefs are written one at a time, just before the PR they gate. Design track and
 
 | Brief | View | Board | Gates |
 | --- | --- | --- | --- |
-| S18-D1 | Onboarding choose-file: the state after the saved project failed to open (the folder named, the reason, the way forward) | — (not written) | S18-13 |
+| [S18-D1](S18-D1-onboarding-open-failure.md) | Onboarding choose-file: the state after the saved project failed to open (the folder named, the reason, the way forward) | [agreed 2026-12-03](https://claude.ai/artifact/Dh94K3iS3PkVajUWUqQcDG) (page *Onboarding Flow*, section *S18-D1*) | S18-13 |
 | S18-D2 | The kit's text controls when invalid: a mark that is not colour, on `PVInput`, `PVTextArea`, `PVSelect` and `PVComboBox` | — (not written) | S18-36 |
 | S18-D4 | Sign out: its confirm, over the workspace and over onboarding's footer; the Close project command | — (not written) | S18-14 |
 
