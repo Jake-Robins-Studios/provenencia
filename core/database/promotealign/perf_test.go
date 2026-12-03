@@ -349,7 +349,6 @@ func TestHouseholdBudgets(t *testing.T) {
 			t.Run("cold", func(t *testing.T) {
 				d := catalogsessiontest.Cold(t, f.c, 2, func() { propose() })
 				databasetest.WithinBudget(t, "cold household proposal", d, budgetCold)
-				t.Logf("household proposal: cold %v (budget %v)", d, budgetCold)
 			})
 			t.Run("warm", func(t *testing.T) {
 				propose()
