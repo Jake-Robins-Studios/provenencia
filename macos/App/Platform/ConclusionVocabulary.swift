@@ -234,7 +234,6 @@ enum SeededEventTypeTerm {
     static let baptism = "baptism"
     static let burial = "burial"
     static let funeral = "funeral"
-    static let census = "census"
     static let residence = "residence"
     static let migration = "migration"
     static let travel = "travel"

@@ -49,9 +49,9 @@ struct PersonTimelinePlacementTests {
         #expect(placement.tops["1"] == 0)
         // The baptism is pushed directly under the birth, not on its own point.
         #expect(placement.tops["2"] == 120)
-        // The 1835 census sits on its point: divider 1 + padding 20 + flag inset 4 + half the flag 10.
-        let census = try #require(line.mark("3"))
-        #expect(abs(placement.tops["3"]! - (census.pointY - 35)) < 0.001)
+        // The 1835 residence sits on its point: divider 1 + padding 20 + flag inset 4 + half the flag 10.
+        let residence = try #require(line.mark("3"))
+        #expect(abs(placement.tops["3"]! - (residence.pointY - 35)) < 0.001)
         #expect(tops[2] > tops[1] + 120)
 
         // The anchors are the tops plus the flags' centres.
@@ -71,7 +71,7 @@ struct PersonTimelinePlacementTests {
         #expect(distances[distances.count / 2] <= 24 || abs(placement.pointsPerYear - 2 * base) < 0.001)
         #expect(placement.pointsPerYear >= base - 0.001 && placement.pointsPerYear <= 2 * base + 0.001)
 
-        // The space between the baptism (1817) and the census (1835) is a gap.
+        // The space between the baptism (1817) and the residence (1835) is a gap.
         #expect(placement.tops["3"]! - (placement.tops["2"]! + 120) > 100)
         #expect(placement.height >= placement.tops["11"]! + 120 && placement.height >= line.length)
 

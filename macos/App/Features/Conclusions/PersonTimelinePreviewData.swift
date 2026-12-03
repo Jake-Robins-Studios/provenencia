@@ -115,7 +115,7 @@ enum PersonTimelinePreviewData {
 
     /// One Event as a catalog summary, as `event` builds it before `when` dates it. `subjects` are the names
     /// the title reads; the rule is chosen by their count (one: "Birth of X", two: "Marriage of X and
-    /// Y", none and a place: "Census at Bremen", else the bare type). `dating` is Go's choice, `nil` for none.
+    /// Y", none and a place: "Residence at Bremen", else the bare type). `dating` is Go's choice, `nil` for none.
     static func eventSummary(
         _ id: String,
         type: String,
@@ -187,7 +187,7 @@ enum PersonTimelinePreviewData {
                   participants: [participant(heinrich, "father"), participant(anna, "mother")], age: age(0)),
             event("2", type: "baptism", subjects: ["Johann Weber"], when: .day(1817, 3, 16, from: 1817.2027397260274, to: 1817.2054794520548), place: "St. Ansgarii, Bremen", picture: true,
                   participants: [participant(heinrich, "father"), participant(anna, "mother"), participant(kohl, "witness")], age: age(0)),
-            event("3", type: "census", when: .year(1835), place: "Bremen",
+            event("3", type: "residence", when: .year(1835), place: "Bremen",
                   participants: [participant(heinrich, "subject"), participant(anna, "subject"),
                                  participant(margarethe, "subject"), participant(friedrich, "subject"),
                                  participant(wilhelm, "subject")], age: age(17, 18)),
@@ -195,7 +195,7 @@ enum PersonTimelinePreviewData {
                   participants: [participant(maria, "subject"), participant(friedrich, "witness")], age: age(27)),
             event("5", type: "baptism", subjects: ["Karl Weber"], when: .day(1845, 2, 2, from: 1845.0876712328768, to: 1845.0904109589042), place: "Hamburg", picture: true,
                   roles: ["father"], participants: [participant(karl, "subject"), participant(maria, "mother")], age: age(27)),
-            event("6", type: "census", when: .year(1846), place: "Hamburg",
+            event("6", type: "residence", when: .year(1846), place: "Hamburg",
                   participants: [participant(maria, "subject"), participant(karl, "subject")], age: age(28, 29)),
             event("7", type: "marriage", subjects: ["Friedrich Weber", "Clara Lenz"], when: .year(1850), place: "Bremen",
                   roles: ["witness"], participants: [participant(friedrich, "subject"), participant(clara, "subject")], age: age(32, 33)),
@@ -277,12 +277,12 @@ enum PersonTimelinePreviewData {
             if k % 4 == 0 {
                 events.append(event("l\(k)", type: "residence", when: .years(year, year + 2), place: "Bremen"))
             } else {
-                events.append(event("l\(k)", type: "census", when: .year(year), place: "Hamburg"))
+                events.append(event("l\(k)", type: "residence", when: .year(year), place: "Hamburg"))
             }
         }
         events.append(event("l118", type: "death", subjects: ["Lise Weber"], when: .day(1899, 11, 2, from: 1899.835616438356, to: 1899.8383561643834), place: "Hamburg"))
         events.append(event("l119", type: "burial", subjects: ["Lise Weber"], when: .before(1900), place: "Ohlsdorf, Hamburg"))
-        events.append(event("l120", type: "census", when: .year(1901), place: "Hamburg"))
+        events.append(event("l120", type: "residence", when: .year(1901), place: "Hamburg"))
         events.append(event("lu1", type: "residence", place: "Altona"))
         events.append(event("lu2", type: "migration"))
         return CatalogPersonTimeline(

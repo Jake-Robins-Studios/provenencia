@@ -2614,7 +2614,6 @@ enum L10n {
             case (SeededPropertyKey.eventType, SeededEventTypeTerm.baptism): return eventTypeBaptism
             case (SeededPropertyKey.eventType, SeededEventTypeTerm.burial): return eventTypeBurial
             case (SeededPropertyKey.eventType, SeededEventTypeTerm.funeral): return eventTypeFuneral
-            case (SeededPropertyKey.eventType, SeededEventTypeTerm.census): return eventTypeCensus
             case (SeededPropertyKey.eventType, SeededEventTypeTerm.residence): return eventTypeResidence
             case (SeededPropertyKey.eventType, SeededEventTypeTerm.migration): return eventTypeMigration
             case (SeededPropertyKey.eventType, SeededEventTypeTerm.travel): return eventTypeTravel
@@ -2685,11 +2684,6 @@ enum L10n {
             "propertyTerm.event_type.funeral",
             defaultValue: "Funeral",
             comment: "Product event_type term: funeral"
-        )
-        static let eventTypeCensus = LocalizedStringResource(
-            "propertyTerm.event_type.census",
-            defaultValue: "Census Enumeration",
-            comment: "Product event_type term: census"
         )
         static let eventTypeResidence = LocalizedStringResource(
             "propertyTerm.event_type.residence",
@@ -8540,7 +8534,7 @@ enum L10n {
         )
         static let holdsEventsHint = LocalizedStringResource(
             "properties.inspector.holdsEventsHint",
-            defaultValue: "Facts that change over time, like employment or residence, usually belong in events",
+            defaultValue: "Facts that change over time usually belong in events, like a residence, or in memberships, like a job",
             comment: "Standing hint under Holds, and the create-form field hint"
         )
         static func holdsReconciled(label: String) -> String {

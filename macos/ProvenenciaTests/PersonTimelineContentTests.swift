@@ -132,7 +132,7 @@ struct PersonTimelineContentTests {
 
     @Test func markerInsideHiddenRunStaysShown() {
         var timeline = Data.ida
-        timeline.events = (1...60).map { Data.event("d\($0)", type: "census", when: .year(Int32(1800 + $0))) }
+        timeline.events = (1...60).map { Data.event("d\($0)", type: "residence", when: .year(Int32(1800 + $0))) }
         // A birth with no recorded event, placed beside the 55th row: past the 50th.
         timeline.birth = CatalogLifeMarker(place: .before(eventId: "d55"))
         timeline.death = CatalogLifeMarker()
@@ -156,7 +156,7 @@ struct PersonTimelineContentTests {
     }
 
     private func datedEvents(_ count: Int) -> [CatalogPersonEvent] {
-        (1...count).map { Data.event("d\($0)", type: "census", when: .year(Int32(1800 + $0 / 20))) }
+        (1...count).map { Data.event("d\($0)", type: "residence", when: .year(Int32(1800 + $0 / 20))) }
     }
 
     @Test func twoThousandEventsUnfoldInPages() {
@@ -308,7 +308,7 @@ struct PersonTimelineContentTests {
         }
         var timeline = Data.ida
         timeline.events = (1...2000).map {
-            Data.event("d\($0)", type: "census", when: .year(Int32(1800 + $0 / 20)), participants: crowd)
+            Data.event("d\($0)", type: "residence", when: .year(Int32(1800 + $0 / 20)), participants: crowd)
         }
         timeline.birth = CatalogLifeMarker()
         timeline.death = CatalogLifeMarker()
@@ -338,7 +338,7 @@ struct PersonTimelineContentTests {
 
         // A recorded death with no date, before a dated funeral: its row is the marker.
         let recorded = Data.timeline(
-            [Data.event("c", type: "census", when: .year(1851)), Data.event("f", type: "funeral", when: .year(1880)), Data.event("d", type: "death")],
+            [Data.event("c", type: "residence", when: .year(1851)), Data.event("f", type: "funeral", when: .year(1880)), Data.event("d", type: "death")],
             birth: CatalogLifeMarker(place: .before(eventId: "c")), death: CatalogLifeMarker(eventId: "d", place: .before(eventId: "f"))
         )
         let recordedContent = content(recorded)
@@ -349,14 +349,14 @@ struct PersonTimelineContentTests {
 
         // Both after the same row: the birth, then the death.
         let both = Data.timeline(
-            [Data.event("x", type: "census", when: .year(1850))],
+            [Data.event("x", type: "residence", when: .year(1850))],
             birth: CatalogLifeMarker(place: .after(eventId: "x")), death: CatalogLifeMarker(place: .after(eventId: "x"))
         )
         #expect(ids(content(both)) == ["x", "birth", "death"])
 
         // A place that is not a dated row counts as none.
         let unknown = Data.timeline(
-            [Data.event("x", type: "census", when: .year(1850))],
+            [Data.event("x", type: "residence", when: .year(1850))],
             birth: CatalogLifeMarker(place: .before(eventId: "nope")), death: CatalogLifeMarker(place: .before(eventId: "nope"))
         )
         let unknownContent = content(unknown)
