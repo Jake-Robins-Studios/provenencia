@@ -1,7 +1,7 @@
 # Ship log — S18-16 Stored originals are read-only, and Open uses a copy
 
 **Plan:** [`S18-16-read-only-originals.md`](S18-16-read-only-originals.md) · **Branch:** `s18-16-read-only-originals` · **PR:** #1117
-**State:** user round 1
+**State:** ready
 
 ## Round 0 — implement
 Head `67108bb23`. Gate PASS (orchestrator run). Report: version bump 0.65.2 → 0.65.3 (main had moved past the plan's 0.65.0); plan Status wording `Landed in #1117 (2026-12-02)` to satisfy check-plan-docs; plan line numbers drifted. The report claimed every T-# was done; T-7 was not (CON-1).
@@ -110,7 +110,7 @@ Review (quick lens): clean.
 
 | ID | Lens | Severity | Title | Decision |
 | --- | --- | --- | --- | --- |
-| QCK-1 | UX | minor | Evidence Graph Open gives VoiceOver no "Opening…" value; the Source page thumbnail does | To user (step 9: review findings go back to the user) |
+| QCK-1 | UX | minor | Evidence Graph Open gives VoiceOver no "Opening…" value; the Source page thumbnail does | To user → quick fix (user, 2026-12-03): `.accessibilityValue` on `openFileButton`, `2ac4f4c5b`. No test: no unit test reaches a view modifier. Gate PASS |
 
 ## Cost
 Plan: 3,916 words (check-plan-docs info line).
@@ -129,4 +129,5 @@ Plan: 3,916 words (check-plan-docs info line).
 | 2 fix | implementer | sonnet | 68k |
 | U1 | implementer | sonnet | 84k |
 | U1 | quick lens | opus | 30k |
+| U1 | orchestrator (quick fix QCK-1) | — | — |
 | | **Total** | | **754k** |
