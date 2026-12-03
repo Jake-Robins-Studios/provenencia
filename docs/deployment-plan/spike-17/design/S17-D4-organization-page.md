@@ -112,7 +112,7 @@ A researcher who promotes a census household needs somewhere to open it. This bo
 | ID | Requirement |
 | --- | --- |
 | OP-1 | **Header.** The shared Conclusion page header. Thumbnail: the organization mark, drawn as the Place page draws its mark with no picture. Title: the first kept name ("Smith"); with no name, the research label in italic ("the Smith household"); with neither, the ref in mono. The right column is the shared one: research label slot, ref, member count |
-| OP-2 | **Type under the title.** In the slot where the Place page shows its parent chain, one line: the organization's type ("Household"), in the chain's face. With no type recorded, the line reads "No type recorded", muted, as the Place page's "No parent place recorded" |
+| OP-2 | **Type under the title.** In the slot where the Place page shows its parent chain, one line: the organization's type ("Household"), in the chain's face. When records disagree, the line shows the leading type and the Type row shows the mixed state. With no type recorded, the line reads "No type recorded", muted, as the Place page's "No parent place recorded" |
 | OP-3 | **Details.** The Place page's Details section with two rows: **Names** (every kept name, as the Place page's Names row lists toponyms; "No names recorded" when none) and **Type** (the kept type, mixed when records disagree; "No type recorded" when none). Each row with records opens the provenance sheet, as on every Conclusion page |
 | OP-4 | **Nothing else.** No Pictures section, no relationship sections, no section switcher, no members, no actions beyond the header's research label |
 | OP-5 | **States.** Loading, a failed read with Try again, and a refresh behind the page are the shared page's own: draw none of them again unless the Organization page arranges them differently. An organization that is merged or deleted while open leaves the page with the shared notice "This record no longer exists. It may have been merged into another." |
@@ -136,7 +136,7 @@ Draw the pane only; no app sidebar.
 | `op-1b` | Wide, 2296 × 1440: the same page |
 | `op-2` | Regular: an unnamed household with the research label "the Smith household" (title in italic, label slot filled), Names "No names recorded", type Household |
 | `op-3` | Regular: an organization titled by its ref, no label, no type: the type line "No type recorded", both rows empty |
-| `op-4` | Regular: the Royal Air Force, type mixed (Military and Government records), with the Type row's provenance sheet open |
+| `op-4` | Regular: the Royal Air Force, type mixed (Military and Government records): the line under the title reads "Military", and the Type row's provenance sheet is open |
 
 ---
 
@@ -148,7 +148,7 @@ Draw the pane only; no app sidebar.
 | Header | Snowflake | Ship | `ConclusionDetailPage.swift` `ConclusionDetailHeader` | Thumbnail, title, the kind's line, the right column with the research label slot (S17-14) |
 | Thumbnail | Component | Ship | Thumbnail (`PVThumbnail` through `CachedThumbnail`) | The organization mark; no image |
 | Title | Component | Ship | `PVTitleText` | Name plain, label italic, ref mono |
-| Type line | Snowflake | Ship | The Place page's chain line (`PlaceDetailView.swift` `PlaceDetailChain`) | Same face: italic small body, muted when nothing is recorded. Reuse, not a second line style |
+| Type line | Snowflake | Ship | `ConclusionDetailTextLine`, the Place page's chain line (`PlaceDetailChain`) made shared by S17-08 | Same face: italic small body, muted when nothing is recorded. Reuse, not a second line style |
 | Details section | Snowflake | Ship | `ConclusionDetailPage.swift` `ConclusionDetailDefaultPageSections`, `ConclusionDetailRowsSection` | Section header "Details" over the rows |
 | Value row | Recipe | Ship | `ReconciledValueRow` | Names and Type; mixed badge from the kit |
 | Provenance sheet | Recipe | Ship | ProvenanceSheet (`PVProvenanceSheet`) | Opened from a row |

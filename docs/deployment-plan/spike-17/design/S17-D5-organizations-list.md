@@ -116,13 +116,13 @@ Promoted organizations need a home the researcher can browse: the 1901 Smith hou
 | OL-4 | **Empty.** The shared EmptyState: "No organizations yet", and "An Organization is created when you promote an organization subject from a card on an Evidence graph. Promoted organizations appear here, by name." |
 | OL-5 | **Open.** Clicking a row, or Return on the selected row, opens the Organization page. Back returns to the list with that row selected and the scroll kept |
 | OL-6 | **States.** Loading and a failed read with Try again are the shared list page's: draw them only if the Organizations list arranges them differently |
-| OL-W1 | **Wide.** As the Places list at Wide: the list keeps its maximum width and is centered, with the gutters outside. No extra column |
+| OL-W1 | **Wide.** As the Places list at Wide: the list fills the pane at every width, the selection and the clickable row running edge to edge (S16-67). No extra column |
 
 ### 4.1 Wide layout
 
 | View | Regular (pane below 1600 pt) | Wide (pane 1600 pt and up) | What moves where |
 | --- | --- | --- | --- |
-| Organizations list | Header over the rows, full pane width less gutters | The list at its maximum width (1600 pt of content), centered | Nothing moves: a row has nothing more to show (rule 3) |
+| Organizations list | Header over the rows, full pane width less gutters | The same, filling the pane, as every Conclusion list (S16-67) | Nothing moves: a row has nothing more to show |
 | Sidebar | Not part of the pane | — | Draw the Conclude group's four rows on their own, as a small labeled section |
 
 ---
@@ -146,7 +146,7 @@ Draw the pane only; draw the sidebar's Conclude group as a separate small sectio
 | --- | --- | --- | --- | --- |
 | List page | Snowflake | Ship | `macos/App/Features/Conclusions/ConclusionListPage.swift` `ConclusionListPage` | The shared Conclude list; the Organizations list is one more configuration of it, not a new page |
 | Row | Snowflake | Ship | `ConclusionListRow.swift`, `PVList` | Thumbnail, title, +N, second line, ref, Updated |
-| Second line | Snowflake | Ship | The Places row's second-line slot (`PlacesListView.swift` `PlaceChainLine`'s place in the row) | The type in the row's secondary face, not italic: it is a term, not a place |
+| Second line | Snowflake | Ship | `ConclusionListTextLine`, the Places row's chain line (`PlaceChainLine`) made shared by S17-09 | The type in the row's secondary face, not italic: it is a term, not a place |
 | Title | Component | Ship | `PVTitleText` | Name plain, label italic, ref mono |
 | +N badge | Component | Ship | Badge | Extra names |
 | Empty state | Component | Ship | EmptyState (`PVEmptyState`) | Copy in OL-4 |
