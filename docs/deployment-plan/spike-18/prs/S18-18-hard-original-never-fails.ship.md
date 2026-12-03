@@ -89,7 +89,16 @@ Head `09aec6973`. F-6 done: `LeaveCommands.init(signOut:closeProject:)`; `eachCo
 Merged `origin/main` (`96a7fe9d7`, the S18-15 plan). Its precedent line named `OnboardingView` setting `leaveCommands.closeProject.step`; retargeted to `WindowCoordinators` in its own commit. Gate PASS after merge.
 
 ## Result
-Gate PASS · open: none · follow-ups: refused-cover copy ("Invalid source." for a cover with no thumbnail) — home asked of the user · to user: CON-1 (answered), PRF-1 (answered)
+Gate PASS · open: none · follow-ups: none (refused-cover copy fixed in User round 1) · to user: CON-1 (answered), PRF-1 (answered)
+
+## User round 1 — quick fix
+Batch: USR-1 (user, 2026-12-03). Path chosen by the user: fix it here on this PR.
+
+| ID | Note | Decision |
+| --- | --- | --- |
+| USR-1 | A cover refused for having no thumbnail says only "Invalid source." | Fixed in `33a60cf88`: new `sources.cover_not_image` (`sources.ErrCoverNotImage`, KindUser) from `requireRasterCoverArtifact` when the File has no thumbnail (a PDF, an image that fails to decode, an unreadable original); copy "This artifact can't be the cover: Provenencia can only use an image it can read." A fileless Artifact, another Source's Artifact and a damaged derivative row stay `sources.invalid`. Tests: `TestSetSourceCover` refused table, `TestWriteAfterFailedThumbnail`, `TestSources` pdf pin, `TestNormalizeCover…` no-thumbnail case (red first: undefined `ErrCoverNotImage`) |
+
+Gate PASS at `33a60cf88`.
 
 ## Cost
 Plan: 4,499 words (check-plan-docs info line).
@@ -105,4 +114,5 @@ Plan: 4,499 words (check-plan-docs info line).
 | 2 | CON | opus | 49k |
 | 2 | MNT | opus | 51k |
 | 2 | implementer (F-6) | default | 68k |
+| U1 | orchestrator (quick fix) | — | — |
 | | **Total** | | **≈921k** |
