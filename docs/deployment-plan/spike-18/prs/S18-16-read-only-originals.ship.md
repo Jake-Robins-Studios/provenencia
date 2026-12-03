@@ -1,7 +1,7 @@
 # Ship log — S18-16 Stored originals are read-only, and Open uses a copy
 
 **Plan:** [`S18-16-read-only-originals.md`](S18-16-read-only-originals.md) · **Branch:** `s18-16-read-only-originals` · **PR:** #1117
-**State:** ready
+**State:** user round 1
 
 ## Round 0 — implement
 Head `67108bb23`. Gate PASS (orchestrator run). Report: version bump 0.65.2 → 0.65.3 (main had moved past the plan's 0.65.0); plan Status wording `Landed in #1117 (2026-12-02)` to satisfy check-plan-docs; plan line numbers drifted. The report claimed every T-# was done; T-7 was not (CON-1).
@@ -81,7 +81,28 @@ Check: `grep -n "removeOpenedCopies" macos/ProvenenciaTests/ProjectFilesTests.sw
 Head `b14b8d81c`. Gate PASS (orchestrator run). F-7 done; its test ran red first (root left behind), green after. Not reviewed again (Fix plan 2 is gated only).
 
 ## Result
-Gate PASS · open: none · follow-ups: UX-3 (home to be decided by the user) · to user: UX-1 (answered: lock), UX-2 (answered: comment only)
+Gate PASS · open: none · follow-ups: UX-3 (user, 2026-12-03: ships on this PR as USR-1) · to user: UX-1 (answered: lock), UX-2 (answered: comment only)
+
+## User round 1 — implementer + review
+Batch: USR-1 (user, 2026-12-03). Path chosen by the user: implementer + review. Look chosen by the user: disable + spinner.
+
+| ID | Note | Decision |
+| --- | --- | --- |
+| USR-1 | Open needs a working state; it is a main requirement of this feature, so it ships on this PR (was UX-3) | Fix → U-1 |
+
+### Fix plan U1
+
+**U-1 — Open shows it is working and ignores a second press** (from USR-1, UX-3)
+Files: `macos/App/Features/Sources/SourceArtifactsSection.swift`, `macos/App/Features/Sources/SourcePageArtifactRow.swift`, `macos/App/Features/EvidenceGraph/EvidenceGraphModel.swift`, `macos/App/Features/EvidenceGraph/EvidenceGraphView.swift`, `macos/App/Platform/L10n.swift`, `macos/App/Resources/Localizable.xcstrings`, `macos/ProvenenciaTests/SourcePageModelTests.swift`, `macos/ProvenenciaTests/EvidenceGraphModelTests.swift`. Skills: `add-swift-test`, `add-localized-string`, `add-ui-component` (compose the kit; no new component).
+Failing tests first: `SourcePageModelTests` `openIgnoresASecondPressWhileOpening` and `EvidenceGraphModelTests` `openSelectedFileIgnoresASecondPressWhileOpening` — with an opener that suspends until the test resumes it, the first Open sets the model's opening state; a second Open while it is set calls the opener zero more times; after resume the state clears (also when the opener returns a refusal).
+Do:
+- Each model gets one injectable opener property, `var openObject: @MainActor (String, String) async -> ProjectFiles.ObjectRefusal? = { await ProjectFiles.openObject(projectDir: $0, relPath: $1) }` ("Replaced by tests."), and calls it instead of `ProjectFiles.openObject` directly.
+- `SourceArtifactsSection`: `private(set) var openingArtifactID: String?`. `open(_:)` returns at once when it is non-nil; sets it to `art.id` before the await and clears it in a `defer`.
+- `EvidenceGraphModel`: `private(set) var isOpeningFile = false`, same guard, set and `defer` clear in `openSelectedFile()`.
+- Evidence Graph: `openFileButton` passes `loading: model.isOpeningFile` to `PVButton` (the kit's spinner-and-disabled state; no other change).
+- Source page row: while `model.artifacts.openingArtifactID == art.id`, the thumbnail button is `.disabled` and shows a small `ProgressView().controlSize(.small)` overlaid at its center (as `PVButton`'s loading spinner), and carries `.accessibilityValue(Text(L10n.ObjectOpen.opening))`. Other rows' thumbnails are disabled too while any Open runs (the model ignores them anyway); only the opening one shows the spinner.
+- One new string `L10n.ObjectOpen.opening` = "Opening…", comment "Accessibility value on a file's Open control while Provenencia makes the copy it hands to the file's app". Through `add-localized-string`.
+Check: both new tests pass; `grep -rn "ProjectFiles.openObject(" macos/App/Features` prints only the two default opener closures; scripts/check-pr.sh PASS.
 
 ## Cost
 Plan: 3,916 words (check-plan-docs info line).
