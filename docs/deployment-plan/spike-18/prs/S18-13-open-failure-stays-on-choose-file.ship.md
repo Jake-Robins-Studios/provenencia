@@ -69,7 +69,16 @@ Reviewers: MNT (MNT-1 was a Fix-now major). Scope `d884f70ec...4e5f31cf9`.
 MNT-1 **Resolved** (`catalog-session.mdc:14` matches the skill and `application-stack.md`). No new findings in the fix commits.
 
 ## Result
-Gate PASS at `4e5f31cf9` · `main` unchanged since the branch was cut (`0e69e755d`) · open: none · follow-ups: UX-3 · to user: —
+Gate PASS at `4e5f31cf9` · `main` unchanged since the branch was cut (`0e69e755d`) · open: none · follow-ups: UX-3 (user: fix on this PR, see User round 1) · to user: —
+
+## User round 1 — quick fix
+Batch: UX-3 (user, 2026-12-03: "fix it here"). Path chosen by the user: quick fix.
+
+| ID | Note | Decision |
+| --- | --- | --- |
+| UX-3 | A successful Try again removes the focused button and nothing moves focus | Fixed in `dc505eb5e` for onboarding: `openRecoveryRevision` rises when `retryOpen` opens the project (test red first in `retryOpenAfterTheFixShowsTheProject` / `retryOpenFailingAgainRaisesTheRevision`); `OnboardingChooseFileView` claims focus on Continue on each rise. The other five `PVRetryCallout` callers keep the kit-level gap |
+
+Gate PASS at `dc505eb5e`.
 
 ## Cost
 Plan: 4,462 words (check-plan-docs info line).
@@ -83,4 +92,5 @@ Plan: 4,462 words (check-plan-docs info line).
 | 1 | SEC+PRF | opus | 64k |
 | 1 | implementer (fix) | sonnet | 80k |
 | 2 | MNT | opus | 35k |
+| U1 | orchestrator (quick fix) | — | — |
 | | **Total** | | **546k** |
