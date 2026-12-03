@@ -15,3 +15,19 @@ Verdict: Not ready (X-1: board not drawn).
 | X-5 | major | Unlisted follow-on edits and small choices | **Fixed** — STEP-1 names the `WindowCoordinators` comments, `environment(_:)` and `canSignOut` in `ProvenenciaApp`; STEP-3 says nothing resets on `OnboardingView`'s disappear and the accessibility prefix and keys are independent; D-6 guards `confirmSignOut()`. **Declined** on `project`: it is computed over `projectRead` (`OnboardingModel.project`), which `resetProjectChoice()` clears and the read sets, so T-2's `project?.folderName` is the closed folder's read. A `refreshDocumentsProjects()` failure toasts and leaves the preselected folder, as in `load()` |
 | X-6 | minor | The sweep would leave `docs/deployment-plan/` hits | **Fixed** — the DoD sweep line says `docs/deployment-plan/` keeps its history |
 | X-brief | minor | so-3's File items; choose-file Wide; inventory wording | **Fixed** — so-3 lists Close ⌘W then Close Project; § 4.1 says "No Wide frame"; the inventory row says File menu |
+
+## Round 1 — maintainability
+
+Verdict: Fits with changes (plan); Fits (brief).
+
+| ID | Severity | Finding | Answer |
+| --- | --- | --- | --- |
+| M-1 | blocker | The Sign out confirm is a `pvSheet` off the window's list, against the Batch 1 rule that every sheet answers a leave | **Fixed** — D-9: `environment(_ coordinators:)` sets the list at the window's root and `WorkspaceView`'s line goes. The reviewer's shape alone would also put the window's own "Discard changes?" on the list (today it sits outside `WorkspaceView`'s line, so its sheet has no list), so D-9 keeps that one sheet off with a nil list around `workspaceLeaveConfirm`. AC-2.5, Reach and Edges now follow the rule. **To user:** AC-2.5, Sign out pressed with its own confirm up closes the clean confirm and shows it again; recommendation: accept, no special case |
+| M-2 | major | `closeProject()` hand-writes the "I have a file" path | **Fixed** — D-4 and the model sketch end with `selectedProject = …; phase = .chooseFile; await selectMode(.open)` |
+| M-3 | major | Lists of leaves in a skill and code comments go stale | **Fixed** — STEP-1 rewrites the comments the rename carries; STEP-5 names `add-workspace-location`, `WorkspaceLeaveCheck`, `PVSheet.swift`, `PVUnsavedWork.swift`, `WorkspaceView`; the DoD sweep greps the leave lists |
+| M-4 | minor | `signOut()` stays public beside `confirmSignOut()` | **Fixed** — D-6: `signOut()` is private; STEP-2 moves its two tests to `askSignOut()` + `confirmSignOut()` |
+| M-5 | minor | Per-command fields on one coordinator | **Fixed** — D-1: `SignOutCoordinator` becomes `LeaveCommand`; a `LeaveCommands` holder keeps two; T-1 runs over key paths |
+| M-6 | minor | D-7 copies `.disabled` beside the "never `.disabled`" note | **Fixed** — D-7 states the policy: a runtime-flipping command reads an `@Observable` and is disabled, as Sign Out; the note stays with Back and Forward. The stop condition on placement stays; manual check 2 covers the greyed item |
+| M-7 | minor | D-1, D-2, D-5 repeat § 6 | **Fixed** — the Decisions keep the why; § 6 keeps the shape |
+
+Plan length: 3,958 → 4,295 words (+8.5%).
