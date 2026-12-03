@@ -676,7 +676,8 @@ func BenchmarkCacheSizes(b *testing.B) {
 // BenchmarkLargeSourcePropose reports Promote's proposal of Source A on the
 // large fixture at 4,000 and 16,000 persons, with none and with 30% of the
 // deaths (the town deaths in the catalog, Source A's own deaths) dated by an
-// as-of instead of a date: warm, and right after a handle commit. Reported, not
+// as-of instead of a date: warm, right after a handle commit, and right after a save to Source A's own
+// graph (a promote, a Subject added). Reported, not
 // gated: TestLargeSourceBudgets gates the figures at 4,000 persons. It ignores
 // b.N, as BenchmarkCacheSizes does.
 func BenchmarkLargeSourcePropose(b *testing.B) {
@@ -690,6 +691,8 @@ func BenchmarkLargeSourcePropose(b *testing.B) {
 				after := lf.proposalAfterCommit(&n)
 				b.ReportMetric(ms(warm), "warm-ms")
 				b.ReportMetric(ms(after), "after-commit-ms")
+				b.ReportMetric(ms(lf.proposalAfterSameGraphSave(&n, true)), "same-graph-promote-ms")
+				b.ReportMetric(ms(lf.proposalAfterSameGraphSave(&n, false)), "same-graph-add-ms")
 				b.ReportMetric(float64(after)/float64(warm), "after-commit-x")
 			})
 		}

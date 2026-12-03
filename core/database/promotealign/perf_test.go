@@ -221,6 +221,45 @@ func (lf *largeFixture) proposalAfterCommit(n *int) time.Duration {
 	return databasetest.Collected(3, commit, func() { lf.propose(g, nil) })
 }
 
+// proposalAfterSameGraphSave is how long a proposal of Source A takes right
+// after a save to Source A's own graph: promote, a Subject added, then promoted
+// (its name no other Subject shares, so no other Subject re-ranks); or add, a
+// Subject added after the graph was proposed. n counts the people added, so a
+// name is never repeated across calls.
+func (lf *largeFixture) proposalAfterSameGraphSave(n *int, promote bool) time.Duration {
+	g := lf.Graph(lf.a)
+	save := func() {
+		*n++
+		s := lf.Person(lf.a, lf.artifact, "Lone "+letters(*n)+" Person")
+		if promote {
+			lf.propose(g, nil)
+			lf.promote(s)
+			return
+		}
+		lf.propose(g, nil)
+		lf.Person(lf.a, lf.artifact, "Lone "+letters(*n)+" Added")
+	}
+	return databasetest.Collected(3, save, func() { lf.propose(g, nil) })
+}
+
+// TestSameGraphBudgets holds a proposal right after a save to the proposed
+// graph itself to 1.75 times a warm one at 4,000 and 16,000 persons (S18-22
+// AC-1.5, AC-1.6): the memo keeps each Subject's ranking, so only a Subject that
+// is new or changed ranks again.
+func TestSameGraphBudgets(t *testing.T) {
+	for _, persons := range []int{4000, 16000} {
+		t.Run(fmt.Sprintf("persons=%d", persons), func(t *testing.T) {
+			lf := newLargeFixture(t, persons)
+			warm := lf.warmProposal()
+			n := 0
+			promote := lf.proposalAfterSameGraphSave(&n, true)
+			databasetest.WithinBudget(t, "proposal after a promote on its graph, against 1.75 times a warm one", promote, warm*7/4)
+			add := lf.proposalAfterSameGraphSave(&n, false)
+			databasetest.WithinBudget(t, "proposal after a Subject added to its graph, against 1.75 times a warm one", add, warm*7/4)
+		})
+	}
+}
+
 // TestLargeSourceBudgets holds Promote to the times of S11-21 D-1 on a catalog
 // of 4,000 persons and 8,000 events (one city with 6,000), so a change that
 // makes it slow fails here instead of in a dogfood session. Subtests share one
