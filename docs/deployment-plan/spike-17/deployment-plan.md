@@ -102,7 +102,7 @@ These are the calls for this spike. PR plans treat them as binding. The design b
 
 ### Conclusions and pages
 
-- **Organizations promote like places.** Identity Claims file the handle, and the bridges file onto association handles through the existing generic path. Matching gets the smallest `matchregistry` entry that works: name and type. Merging two households is an ordinary Promote. Binds S17-07.
+- **Organizations promote like places.** Identity Claims file the handle, and the bridges file onto association handles through the existing generic path. Matching gets the smallest `matchregistry` entry that works: name and type. Merging two households is an ordinary Promote. Labels are not evidence: an unnamed household merges through its members, by the existing segment and accept numbers (two shared members with a matching type, or three without; user, 2026-12-03). Until S17-08 a promoted organization has no summary or location: Promote shows its ref alone, and Open on its card does nothing (user, 2026-12-03). Binds S17-07.
 - **The Organization page is a placeholder.** It shows its Properties and the provenance sheet, like the Place and Event pages, and nothing else. There is no members list (user, 2026-12-01). Binds S17-08.
 - **Affiliations is a Person page section under Vitals, filled by the person detail read.** One row per membership: the organization's title, the role, and the membership's dating, sent by the engine. It is a new `ConclusionPageSection` case with no query key of its own: it draws from the detail read Vitals already uses, so it follows that read's invalidation. Binds S17-11, S17-13.
 
@@ -150,7 +150,7 @@ These are the calls for this spike. PR plans treat them as binding. The design b
 | S17-18 | Bridge kind descriptors | 3 | One Swift descriptor per bridge kind for its sentence, edit title and composer wording; refusal copy per refused pair; bridge cards read the engine's connect rules. No visible change | — | — | [plan](prs/S17-18-bridge-kind-descriptors.md) | Landed #1105 |
 | S17-04 | Organizations on the Evidence graph | 3 | Seed organization, membership and organization participation; create and connect them on a graph and in the composer | S17-D2 | S17-01, S17-03, S17-16, S17-17, S17-18, S17-D2 | [plan](prs/S17-04-organizations-on-the-graph.md) | Landed #1110 |
 | S17-06 | Drop the census event type; reword occupation | 3 | `census` leaves the event-type seed, its Swift constant and label; fixtures move. `occupation`'s description steers a job to a membership in the employer. One dogfood script | — | — | [plan](prs/S17-06-drop-census-event-type.md) | Landed #1115 |
-| S17-07 | Promote organizations | 4 | Organizations promote and match on name and type; households merge across records | S17-D3 | S17-04, S17-D3, S18-22 | — | Scoped |
+| S17-07 | Promote organizations | 4 | Organizations promote and match on name and type; households merge across records | S17-D3 | S17-04, S17-D3, S18-22 | [plan](prs/S17-07-promote-organizations.md) | Blocked — on board S17-D3 |
 | S17-08 | Organization page | 4 | Placeholder Conclusion page: Properties and the provenance sheet; opened from the graph and Promote | S17-D4 | S17-07, S17-D4 | — | Scoped |
 | S17-09 | Organizations list | 4 | Sidebar section, count and list of organizations, rows open the page | S17-D5 | S17-08, S17-D5 | — | Scoped |
 | S17-10 | Organizations in search | 4 | Organizations are a searchable kind; a hit opens the Organization page | — | S17-08 | — | Scoped |
