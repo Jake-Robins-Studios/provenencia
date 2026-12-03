@@ -277,7 +277,6 @@ struct ProjectFilesTests {
         try ArtifactFileFixtures.write(bytes, projectDir: project, relPath: rel, mode: 0o644)
         let object = URL(fileURLWithPath: project + "/" + rel)
         let copies = try TempFolders.makeFolder()
-        defer { ProjectFiles.removeOpenedCopies(at: copies) }
 
         var launched: URL?
         let refusal = await ProjectFiles.openObject(projectDir: project, relPath: rel, copies: copies) {
@@ -350,7 +349,6 @@ struct ProjectFilesTests {
         info[8] = 0x80
         #expect(setxattr(object, "com.apple.FinderInfo", info, info.count, 0, 0) == 0)
         let copies = try TempFolders.makeFolder()
-        defer { ProjectFiles.removeOpenedCopies(at: copies) }
 
         let copy = try ProjectFiles.copyForOpening(URL(fileURLWithPath: object), in: copies)
         #expect(getxattr(copy.path, "com.apple.FinderInfo", nil, 0, 0, 0) == -1)
