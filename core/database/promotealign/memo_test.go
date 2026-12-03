@@ -333,6 +333,16 @@ func TestEntriesFollowSignals(t *testing.T) {
 			t.Fatalf("Verify after a proposal: %v", err)
 		}
 	})
+	t.Run("Verify of candidates held for no Evidence graph", func(t *testing.T) {
+		e := newEntriesWorld(t)
+		g := e.w.f.c.Graph()
+		missing := bytes.Repeat([]byte{0xee}, 16)
+		promotealign.HoldCandidatesForTest(g, missing, 1, 1)
+		err := g.Verify()
+		if err == nil || !strings.Contains(err.Error(), "which is no Evidence graph") {
+			t.Fatalf("Verify = %v, want the no Evidence graph error", err)
+		}
+	})
 }
 
 // AC-1.1 to AC-1.4: a proposal after a write that names its graph ranks only

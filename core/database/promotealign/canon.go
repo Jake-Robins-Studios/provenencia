@@ -1,13 +1,12 @@
 package promotealign
 
 import (
-	"errors"
 	"fmt"
 	"reflect"
 
 	"github.com/Jake-Robins-Studios/provenencia/core/database/canonlinks"
-	"github.com/Jake-Robins-Studios/provenencia/core/database/evidencelayer"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/graphcache"
+	"github.com/Jake-Robins-Studios/provenencia/core/database/graphfill"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/valuerules"
 	"github.com/Jake-Robins-Studios/provenencia/core/graphalign"
 	"github.com/Jake-Robins-Studios/provenencia/core/kinship"
@@ -271,10 +270,10 @@ func checkCandidates(g *graphcache.Graph, graphID []byte, stored candidatesMemo)
 	if err != nil {
 		return err
 	}
-	if _, err := evidencelayer.Fresh(g, graphID); errors.Is(err, evidencelayer.ErrNoGraph) {
-		return fmt.Errorf("promotealign: candidates are held for %x, which is no Evidence graph", graphID)
-	} else if err != nil {
+	if eg, err := graphfill.LoadEvidenceGraph(g, graphID); err != nil {
 		return err
+	} else if !eg.Found {
+		return fmt.Errorf("promotealign: candidates are held for %x, which is no Evidence graph", graphID)
 	}
 	cfg, _, err := loadConfig(g)
 	if err != nil {
