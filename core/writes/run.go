@@ -52,7 +52,7 @@ func RunChanges(c *database.Catalog, op Op, fn func(tx *database.Tx) ([]rowchang
 	if len(changes) == 0 {
 		return Result{}, nil
 	}
-	unauditedOnly, err := effects.AllUnaudited(changes)
+	audited, err := effects.WithoutUnaudited(changes)
 	if err != nil {
 		return Result{}, err
 	}
@@ -62,11 +62,7 @@ func RunChanges(c *database.Catalog, op Op, fn func(tx *database.Tx) ([]rowchang
 	}
 	var rev int64
 	var at string
-	if !unauditedOnly {
-		audited, err := effects.WithoutUnaudited(changes)
-		if err != nil {
-			return Result{}, err
-		}
+	if len(audited) > 0 {
 		at = project.NowUTC()
 		rev, err = audit.Record(tx.Tx, audit.Revision{
 			UserID:      op.UserID,
@@ -95,7 +91,7 @@ func RunChanges(c *database.Catalog, op Op, fn func(tx *database.Tx) ([]rowchang
 		return Result{}, err
 	}
 	tx.RunAfterCommit()
-	if unauditedOnly {
+	if len(audited) == 0 {
 		return Result{}, nil
 	}
 	commit := Result{Activity: effects.Activity{Revision: rev, At: at}, Effects: set}

@@ -125,8 +125,8 @@ func validateChange(ch rowchange.Change) error {
 	if strings.TrimSpace(ch.EntityType) == "" || len(ch.EntityID) != 16 || ch.Fields == nil {
 		return ErrInvalid
 	}
-	none, err := effects.AllUnaudited([]rowchange.Change{{EntityType: ch.EntityType}})
-	if err != nil || none {
+	unaudited, err := effects.Unaudited(ch.EntityType)
+	if err != nil || unaudited {
 		return ErrInvalid
 	}
 	switch ch.Action {
