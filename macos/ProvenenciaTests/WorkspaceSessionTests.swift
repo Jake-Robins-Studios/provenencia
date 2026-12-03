@@ -1965,8 +1965,9 @@ struct WorkspaceSessionTests {
     }
 
     /// The Properties page's used-by counts are their own key: a write that
-    /// reports `property_usage` reloads it once while shown, and marks it stale
-    /// with no call while hidden.
+    /// reports `property_usage` marks it stale with no call while hidden
+    /// (this test), and reloads it once while shown
+    /// (`propertyUsageWhileShownReloadsTheUsedByKeyOnce`).
     @Test func propertyUsageReloadsTheUsedByKey() async {
         let store = FakeStore()
         seedStore(store)
@@ -1991,6 +1992,32 @@ struct WorkspaceSessionTests {
         await waitForQuery(counts)
         #expect(counts.value == ["prop-name": 1])
         #expect(store.getUsedByCalls == [.property, .property])
+    }
+
+    @Test func propertyUsageWhileShownReloadsTheUsedByKeyOnce() async {
+        let store = FakeStore()
+        seedStore(store)
+        store.usedByByKind[.property] = ["prop-name": 2]
+        let session = makeSession(store: store)
+        session.apply(location: .sectionRoot(.properties))
+        let usedByKey = CatalogQueryKey.usedBy(project: session.projectKey, kind: .property)
+        let counts: QueryHandle<[String: Int]> = session.query(usedByKey)
+        let workspace: QueryHandle<PropertiesSnapshot> = session.query(
+            .propertiesWorkspace(project: session.projectKey)
+        )
+        await waitForQuery(counts)
+        await waitForQuery(workspace)
+        #expect(counts.value == ["prop-name": 2])
+        let workspaceCalls = store.getPropertiesWorkspaceCalls
+
+        store.usedByByKind[.property] = ["prop-name": 1]
+        session.apply(CatalogWriteEffects(evidenceGraphs: ["g-1"], lists: [.propertyUsage]))
+        await session.settleWrites()
+        await waitForQuery(counts)
+
+        #expect(counts.value == ["prop-name": 1])
+        #expect(store.getUsedByCalls == [.property, .property])
+        #expect(store.getPropertiesWorkspaceCalls == workspaceCalls)
     }
 
     @Test func readyValueIgnoresStaleCache() async {
