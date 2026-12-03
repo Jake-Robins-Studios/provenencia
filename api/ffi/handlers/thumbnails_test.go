@@ -2,6 +2,7 @@ package handlers
 
 import (
 	"bytes"
+	"errors"
 	"image"
 	"image/color"
 	"image/draw"
@@ -473,6 +474,35 @@ func TestWorkspaceThumbnailPass(t *testing.T) {
 		}
 	})
 
+	t.Run("a session failure on the second batch fails no call", func(t *testing.T) {
+		s := newThumbSource(t)
+		for i := range thumbnailBatch + 3 {
+			p := filepath.Join(t.TempDir(), "p.png")
+			writeShadedPNG(t, p, uint8(i*5))
+			s.addArtifact(t, "Page", p)
+		}
+		damageCatalog(t, s.dir, "DELETE FROM file_derivatives")
+		logged := captureLog(t)
+		failCommitSession(t, 2, errors.New("session closed"))
+		ws := s.workspace(t)
+		if len(ws.Artifacts) != thumbnailBatch+3 {
+			t.Fatalf("artifacts %d", len(ws.Artifacts))
+		}
+		var set int
+		for _, a := range ws.Artifacts {
+			if a.GetThumbnailRelPath() != "" {
+				set++
+			}
+		}
+		if set != thumbnailBatch {
+			t.Fatalf("thumbnails set %d, want %d", set, thumbnailBatch)
+		}
+		out := logged.String()
+		if n := strings.Count(out, "thumbnails not made"); n != 1 || !strings.Contains(out, "3 thumbnails not made: session closed") {
+			t.Fatalf("log %q", out)
+		}
+	})
+
 	t.Run("every derivative present changes nothing", func(t *testing.T) {
 		s := newThumbSource(t)
 		p := filepath.Join(t.TempDir(), "p.png")
@@ -519,6 +549,22 @@ func failStage(t *testing.T, fail func(n int) error) *int {
 		return prev(j, dir)
 	}
 	return &calls
+}
+
+// failCommitSession replaces commitSession for the test: its nth call (1-based)
+// returns err without opening a session; the others run the real one.
+func failCommitSession(t *testing.T, n int, err error) {
+	t.Helper()
+	prev := commitSession
+	t.Cleanup(func() { commitSession = prev })
+	var calls int
+	commitSession = func(dir string, stage func(string) (ingest.Stages, error), fn func(*database.Catalog) error) error {
+		calls++
+		if calls == n {
+			return err
+		}
+		return prev(dir, stage, fn)
+	}
 }
 
 // TestWriteAfterFailedThumbnail pins that a write that has committed reports

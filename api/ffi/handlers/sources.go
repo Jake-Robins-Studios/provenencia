@@ -391,7 +391,7 @@ func SetSourceCover(in []byte) ([]byte, error) {
 			return pass.need(c, fileID, nil)
 		})
 		if err == nil {
-			err = pass.runThen(req.GetProjectDir(), set)
+			_, err = pass.runThen(req.GetProjectDir(), set)
 		}
 	} else {
 		err = withProjectCatalog(req.GetProjectDir(), set)

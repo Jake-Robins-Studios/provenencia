@@ -13,6 +13,10 @@ import (
 // fail a stage with an error that is not a refusal.
 var stageJob = (*derivatives.Job).Stage
 
+// commitSession opens the session that commits one batch. Tests replace it to
+// fail a session after earlier batches have committed.
+var commitSession = withStaged
+
 // thumbnailBatch is how many thumbnails one session commits, and so how many
 // temp files a call holds open at once.
 const thumbnailBatch = 16
@@ -28,8 +32,6 @@ const thumbnailBatch = 16
 type thumbnailPass struct {
 	jobs   []*thumbnailJob
 	byFile map[string]*thumbnailJob
-	// settled is how many of jobs the batches so far have handled.
-	settled int
 }
 
 // thumbnailFill sets the response field a thumbnail fills with its path. A File
@@ -48,8 +50,8 @@ func (j *thumbnailJob) fill(relPath string) {
 }
 
 // need runs inside a session. A File that already has its thumbnail is filled
-// at once, and one that never will is left empty; a File that needs one is recorded for run, once per
-// File id, with every fill for it. fill may be nil.
+// at once, and one that never will is left empty; a File that needs one is
+// recorded for run, once per File id, with every fill for it. fill may be nil.
 func (p *thumbnailPass) need(c *database.Catalog, fileID []byte, fill thumbnailFill) error {
 	if fill == nil {
 		fill = func(string) {}
@@ -101,8 +103,8 @@ func fillLink(c *database.Catalog, res derivatives.Result, fill thumbnailFill) e
 // session that cannot open is logged once and ends the pass. Thumbnails already
 // made stay; each followed its own committed Commit.
 func (p *thumbnailPass) run(projectDir string) {
-	if err := p.runThen(projectDir, nil); err != nil {
-		log.Printf("provenencia: %d thumbnails not made: %v", len(p.jobs)-p.settled, err)
+	if notMade, err := p.runThen(projectDir, nil); err != nil {
+		log.Printf("provenencia: %d thumbnails not made: %v", notMade, err)
 	}
 }
 
@@ -114,17 +116,18 @@ func (p *thumbnailPass) run(projectDir string) {
 // recorded, so a write that needs the thumbnails shares their session. It
 // returns then's own error, or a session failure met before then ran, at once:
 // no later batch runs and nothing is saved. With no job and no then, runThen
-// opens no session.
-func (p *thumbnailPass) runThen(projectDir string, then func(*database.Catalog) error) error {
+// opens no session. Beside the error it returns how many jobs the batches
+// before the failure had not handled.
+func (p *thumbnailPass) runThen(projectDir string, then func(*database.Catalog) error) (int, error) {
 	if len(p.jobs) == 0 {
 		if then == nil {
-			return nil
+			return 0, nil
 		}
-		return withProjectCatalog(projectDir, then)
+		return 0, withProjectCatalog(projectDir, then)
 	}
 	dir, err := catalogsession.Key(projectDir)
 	if err != nil {
-		return err
+		return len(p.jobs), err
 	}
 	for start := 0; start < len(p.jobs); start += thumbnailBatch {
 		end := min(start+thumbnailBatch, len(p.jobs))
@@ -142,12 +145,11 @@ func (p *thumbnailPass) runThen(projectDir string, then func(*database.Catalog) 
 			staged = append(staged, j)
 		}
 		if len(staged) == 0 && !(last && then != nil) {
-			p.settled = end
 			continue // every job was skipped at the stage: nothing to commit
 		}
 		var thenRan bool
 		var thenErr error
-		err := withStaged(projectDir, func(string) (ingest.Stages, error) {
+		err := commitSession(projectDir, func(string) (ingest.Stages, error) {
 			return stages, nil
 		}, func(c *database.Catalog) error {
 			for _, j := range staged {
@@ -167,12 +169,11 @@ func (p *thumbnailPass) runThen(projectDir string, then func(*database.Catalog) 
 			return nil
 		})
 		if thenRan {
-			return thenErr
+			return 0, thenErr
 		}
 		if err != nil {
-			return err
+			return len(p.jobs) - start, err
 		}
-		p.settled = end
 	}
-	return nil
+	return 0, nil
 }
