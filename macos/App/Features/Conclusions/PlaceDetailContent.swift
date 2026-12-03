@@ -8,8 +8,6 @@ struct PlaceDetailContent: ConclusionDetailBody {
 
     var title: PVTitleSource
     var ref: String
-    /// The ref is repeated at the right only when it isn't the title.
-    var showsRef: Bool { if case .ref = title { false } else { true } }
     var members: String
     /// Joined parent chain, or the sentence that none is recorded.
     var chain: String

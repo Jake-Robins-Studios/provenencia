@@ -561,7 +561,7 @@ var registry = map[string]Effect{
 		Entity: "canonical_entity", Handles: self(), HandleScope: self(),
 		Deleted: onDelete(self()),
 		// The sidebar counts filter merged_into_id IS NULL, so a merge moves
-		// them; a preferred-picture update does not.
+		// them; an update of any other field does not.
 		Lists: []List{ListCounts}, ListsOnField: "merged_into_id",
 	},
 	"identity_claims": {

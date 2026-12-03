@@ -428,6 +428,8 @@ final class FakeStore: GenealogyStore, @unchecked Sendable {
     let unpromoteSubjectHold = FakeHold()
     /// When set, `setPreferredLikeness` throws (the portrait model shows a danger toast).
     var setPreferredLikenessError: Error?
+    /// When set, `setResearchLabel` throws (the label dialog shows its error).
+    var setResearchLabelError: Error?
     /// When set, `setSubjectPosition` throws (Evidence graph drag should revert).
     var setSubjectPositionError: Error?
     /// While on, each `setSubjectPosition` suspends until released, so
@@ -2017,6 +2019,22 @@ final class FakeStore: GenealogyStore, @unchecked Sendable {
             markCatalogSessionHeld(projectDir)
             recordedCalls.append("setPreferredLikeness entity=\(entityID) observation=\(observationID)")
             if let setPreferredLikenessError { throw setPreferredLikenessError }
+            return nextWriteEffects
+        }
+    }
+
+    /// Records the call and stores the label as sent on a seeded detail: the engine owns the trim.
+    func setResearchLabel(
+        projectDir: String,
+        userID _: String,
+        entityID: String,
+        label: String
+    ) async throws -> CatalogWriteEffects {
+        try withState {
+            markCatalogSessionHeld(projectDir)
+            recordedCalls.append("setResearchLabel entity=\(entityID) label=\(label)")
+            if let setResearchLabelError { throw setResearchLabelError }
+            seededConclusionDetails[entityID]?.entity.label = label
             return nextWriteEffects
         }
     }

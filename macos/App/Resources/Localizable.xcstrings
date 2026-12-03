@@ -141,6 +141,162 @@
         }
       }
     },
+    "conclusions.researchLabel.caption": {
+      "comment": "Caption over the research label slot in a record page's header",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Research label"
+          }
+        }
+      }
+    },
+    "conclusions.researchLabel.add": {
+      "comment": "Button in a record page's header that adds a research label; also the title of the add dialog",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add research label"
+          }
+        }
+      }
+    },
+    "conclusions.researchLabel.editTitle": {
+      "comment": "Title of the dialog that edits a record's research label",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Edit research label"
+          }
+        }
+      }
+    },
+    "conclusions.researchLabel.edit": {
+      "comment": "Accessibility label and tooltip of the pencil beside a record's research label",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Edit research label"
+          }
+        }
+      }
+    },
+    "conclusions.researchLabel.subtitle.persons": {
+      "comment": "Subtitle of the research label dialog on a Person page",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A custom label to help identify persons whose researched name is unknown or non-existent."
+          }
+        }
+      }
+    },
+    "conclusions.researchLabel.subtitle.events": {
+      "comment": "Subtitle of the research label dialog on an Event page",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A custom label to help identify events whose researched name is unknown or non-existent."
+          }
+        }
+      }
+    },
+    "conclusions.researchLabel.subtitle.places": {
+      "comment": "Subtitle of the research label dialog on a Place page",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A custom label to help identify places whose researched name is unknown or non-existent."
+          }
+        }
+      }
+    },
+    "conclusions.researchLabel.field": {
+      "comment": "Field label in the research label dialog",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Research label"
+          }
+        }
+      }
+    },
+    "conclusions.researchLabel.placeholder": {
+      "comment": "Placeholder of the research label field",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "e.g., Mother of John Smith, The Smith Homestead, Smith Family Immigration from England"
+          }
+        }
+      }
+    },
+    "conclusions.researchLabel.save": {
+      "comment": "Confirm button of the research label dialog",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save"
+          }
+        }
+      }
+    },
+    "conclusions.researchLabel.cancel": {
+      "comment": "Cancel button of the research label dialog",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cancel"
+          }
+        }
+      }
+    },
+    "conclusions.researchLabel.saveError": {
+      "comment": "Danger notice in the research label dialog when the save failed",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The research label could not be saved. Try again."
+          }
+        }
+      }
+    },
+    "conclusions.researchLabel.a11y": {
+      "comment": "VoiceOver label of the research label slot in a record page's header; argument is the label",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Research label, %@"
+          }
+        }
+      }
+    },
     "conclusions.sources.columnDate": {
       "comment": "Column heading over the published date of each Source on a Person's Sources section",
       "extractionState": "manual",

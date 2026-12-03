@@ -1214,6 +1214,24 @@ struct GoStore: GenealogyStore {
         return Self.mapWriteEffects(resp.effects)
     }
 
+    func setResearchLabel(
+        projectDir: String,
+        userID: String,
+        entityID: String,
+        label: String
+    ) async throws -> CatalogWriteEffects {
+        var req = Provenencia_Engine_V1_SetResearchLabelRequest()
+        req.projectDir = projectDir
+        req.userID = userID
+        req.entityID = entityID
+        req.label = label
+        let resp: Provenencia_Engine_V1_SetResearchLabelResponse = try await provenenciaCall(
+            method: CoreMethod.setResearchLabel,
+            request: req
+        )
+        return Self.mapWriteEffects(resp.effects)
+    }
+
     func proposePromoteGraphAlignment(
         projectDir: String,
         graphID: String,

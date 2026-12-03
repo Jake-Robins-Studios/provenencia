@@ -145,6 +145,7 @@ enum Method {
   METHOD_MOVE_TO_SOURCE = 128;
   METHOD_GET_PROVENANCE_RECORDS = 129;
   METHOD_GET_USED_BY = 130;
+  METHOD_SET_RESEARCH_LABEL = 131;
 }
 
 message PingRequest {
@@ -1529,6 +1530,19 @@ message SetPreferredLikenessRequest {
 }
 
 message SetPreferredLikenessResponse {
+  WriteEffects effects = 1;
+}
+
+// Sets or clears a handle's research label (S17-14). Blank clears. An
+// unchanged label writes nothing.
+message SetResearchLabelRequest {
+  string project_dir = 1;
+  string user_id = 2;
+  string entity_id = 3;
+  string label = 4;
+}
+
+message SetResearchLabelResponse {
   WriteEffects effects = 1;
 }
 

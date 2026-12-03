@@ -32,6 +32,7 @@ const (
 		WHERE subject_type_id = ?
 		ORDER BY ref COLLATE NOCASE`
 	sqlSetPreferred = `UPDATE canonical_entities SET preferred_likeness_observation_id = ? WHERE id = ?`
+	sqlSetLabel     = `UPDATE canonical_entities SET label = ? WHERE id = ?`
 	sqlTypePrefix   = `SELECT ref_prefix FROM subject_types WHERE id = ?`
 	// Merged handles are folded into their target and never counted.
 	sqlCountByTypeKey = `SELECT COUNT(*) FROM canonical_entities e
@@ -293,6 +294,36 @@ func SetPreferredLikeness(tx *database.Tx, userID, entityID, observationID []byt
 	change := rowchange.Updated("canonical_entity", entityID,
 		map[string]any{"preferred_likeness_observation_id": database.UUIDJSON(prev)},
 		map[string]any{"preferred_likeness_observation_id": database.UUIDJSON(observationID)})
+	return []rowchange.Change{*change}, nil
+}
+
+// SetLabel sets or clears a handle's research label (S17-14). The label is
+// trimmed through conclusiontitle.Label and blank stores NULL. An unchanged
+// label returns no changes. A missing or merged handle is ErrInvalid.
+func SetLabel(tx *database.Tx, userID, entityID []byte, label string) ([]rowchange.Change, error) {
+	if tx == nil || len(entityID) != 16 {
+		return nil, ErrInvalid
+	}
+	if err := database.RequireUserID(userID, ErrInvalid); err != nil {
+		return nil, err
+	}
+	e, err := GetTx(tx.Tx, entityID)
+	if errors.Is(err, sql.ErrNoRows) || (err == nil && e.MergedIntoID != nil) {
+		return nil, ErrInvalid
+	}
+	if err != nil {
+		return nil, err
+	}
+	next := conclusiontitle.Label(label)
+	if next == e.Label {
+		return nil, nil
+	}
+	if _, err := tx.Exec(sqlSetLabel, database.NullString(next), entityID); err != nil {
+		return nil, err
+	}
+	change := rowchange.Updated("canonical_entity", entityID,
+		map[string]any{"label": database.NullString(e.Label)},
+		map[string]any{"label": database.NullString(next)})
 	return []rowchange.Change{*change}, nil
 }
 

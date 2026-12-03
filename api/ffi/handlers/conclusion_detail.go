@@ -86,6 +86,38 @@ func SetPreferredLikeness(in []byte) ([]byte, error) {
 	return proto.Marshal(out)
 }
 
+// SetResearchLabel sets or clears a handle's research label (S17-14).
+func SetResearchLabel(in []byte) ([]byte, error) {
+	var req engine.SetResearchLabelRequest
+	if err := proto.Unmarshal(in, &req); err != nil {
+		return nil, unmarshalErr("set_research_label", err)
+	}
+	userID, err := parseUserID(req.GetUserId())
+	if err != nil {
+		return nil, err
+	}
+	entityID, err := parseID(req.GetEntityId())
+	if err != nil {
+		return nil, err
+	}
+	var out *engine.SetResearchLabelResponse
+	err = withProjectCatalog(req.GetProjectDir(), func(c *database.Catalog) error {
+		wrote, err := writes.RunChanges(c, writes.Op{Action: "set_research_label", UserID: userID},
+			func(tx *database.Tx) ([]rowchange.Change, error) {
+				return canonicalentities.SetLabel(tx, userID, entityID, req.GetLabel())
+			})
+		if err != nil {
+			return err
+		}
+		out = &engine.SetResearchLabelResponse{Effects: writeEffectsProto(wrote)}
+		return nil
+	})
+	if err != nil {
+		return nil, err
+	}
+	return proto.Marshal(out)
+}
+
 func conclusionDetailProto(d conclusiondetails.Detail) *engine.ConclusionDetail {
 	out := &engine.ConclusionDetail{Entity: canonicalEntityProto(d.Entity), MemberCount: int32(d.MemberCount)}
 	for _, f := range d.Fields {

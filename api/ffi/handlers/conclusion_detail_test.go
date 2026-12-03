@@ -12,13 +12,20 @@ import (
 	"github.com/Jake-Robins-Studios/provenencia/core/autoreconcile"
 	"github.com/Jake-Robins-Studios/provenencia/core/catalogsession"
 	"github.com/Jake-Robins-Studios/provenencia/core/database"
+	"github.com/Jake-Robins-Studios/provenencia/core/database/canonicalentities"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/conclusiondetails"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/databasetest"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/promote"
+	"github.com/Jake-Robins-Studios/provenencia/core/database/rowchange"
+	"github.com/Jake-Robins-Studios/provenencia/core/database/subjecttypes"
 	"github.com/Jake-Robins-Studios/provenencia/core/datevalue"
 	"github.com/Jake-Robins-Studios/provenencia/core/depictionvalue/depictionvaluetest"
 	"github.com/Jake-Robins-Studios/provenencia/core/namevalue"
 	"github.com/Jake-Robins-Studios/provenencia/core/namevalue/namevaluetest"
+	"github.com/Jake-Robins-Studios/provenencia/core/search"
+	"github.com/Jake-Robins-Studios/provenencia/core/vocabkey"
+	"github.com/Jake-Robins-Studios/provenencia/core/workspacelocation"
+	"github.com/Jake-Robins-Studios/provenencia/core/writes"
 	"github.com/google/uuid"
 	"google.golang.org/protobuf/proto"
 )
@@ -552,6 +559,98 @@ func TestSetPreferredLikeness(t *testing.T) {
 	d = detail()
 	if len(d.GetPictures()) != 1 || d.GetSummary().GetPerson().GetPictureImageRelPath() != d.GetPictures()[0].GetImageRelPath() || d.GetPictures()[0].GetPreferred() {
 		t.Fatalf("after delete %+v", d)
+	}
+}
+
+func TestSetResearchLabel(t *testing.T) {
+	t.Cleanup(func() { _ = catalogsession.CloseAll() })
+	dir, userID, _ := promotableSubject(t)
+	user := uuid.MustParse(userID)
+	// Bare handles: no member Subject, so no recorded name, toponym or
+	// participant titles them.
+	handle := func(key string) string {
+		t.Helper()
+		var id string
+		if err := withProjectCatalog(dir, func(c *database.Catalog) error {
+			st, err := subjecttypes.Lookup(c, key, vocabkey.OriginProvenencia)
+			if err != nil {
+				return err
+			}
+			e, err := writes.Call(c, writes.Op{Action: "create_canonical_entity", UserID: user[:]}, func(tx *database.Tx) (canonicalentities.Entity, []rowchange.Change, error) {
+				return canonicalentities.Create(tx, user[:], canonicalentities.CreateInput{SubjectTypeID: st.ID})
+			})
+			id = database.UUIDString(e.ID)
+			return err
+		}); err != nil {
+			t.Fatal(err)
+		}
+		return id
+	}
+	set := func(entity, label string) (*engine.SetResearchLabelResponse, error) {
+		var resp engine.SetResearchLabelResponse
+		return &resp, rpc(t, SetResearchLabel, &engine.SetResearchLabelRequest{ProjectDir: dir, UserId: userID, EntityId: entity, Label: label}, &resp)
+	}
+	detail := func(entity string) *engine.ConclusionDetail {
+		t.Helper()
+		var d engine.ConclusionDetail
+		mustRPC(t, GetConclusionDetail, &engine.GetConclusionDetailRequest{ProjectDir: dir, EntityId: entity}, &d)
+		return &d
+	}
+	contains := func(ids []string, id string) bool { return slices.Contains(ids, id) }
+
+	person := handle(vocabkey.Person)
+	resp, err := set(person, " Mother of James ")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !contains(resp.GetEffects().GetHandles(), person) || !contains(resp.GetEffects().GetHandleScopes(), person) {
+		t.Fatalf("effects %+v", resp.GetEffects())
+	}
+	assertLatestAuditAction(t, dir, "set_research_label")
+	d := detail(person)
+	if d.GetEntity().GetLabel() != "Mother of James" || titleSourceOf(t, d.GetSummary()) != engine.ConclusionTitleSource_CONCLUSION_TITLE_SOURCE_LABEL {
+		t.Fatalf("detail %+v", d)
+	}
+	var hits engine.SearchCatalogResponse
+	mustRPC(t, SearchCatalog, &engine.SearchCatalogRequest{
+		ProjectDir: dir, Query: "Mother", Location: &engine.WorkspaceLocation{Section: workspacelocation.Persons}, Kinds: []string{search.KindPerson},
+	}, &hits)
+	if len(hits.GetHits()) != 1 {
+		t.Fatalf("hits %+v", hits.GetHits())
+	}
+
+	for _, key := range []string{vocabkey.Place, vocabkey.Event} {
+		id := handle(key)
+		if _, err := set(id, "the Smith homestead"); err != nil {
+			t.Fatal(err)
+		}
+		if got := titleSourceOf(t, detail(id).GetSummary()); got != engine.ConclusionTitleSource_CONCLUSION_TITLE_SOURCE_LABEL {
+			t.Fatalf("%s title source %v", key, got)
+		}
+	}
+
+	resp, err = set(person, "Mother of James")
+	if err != nil || resp.GetEffects().GetRevision() != 0 {
+		t.Fatalf("repeat %v %+v", err, resp.GetEffects())
+	}
+	if _, err := set(person, ""); err != nil {
+		t.Fatal(err)
+	}
+	if got := titleSourceOf(t, detail(person).GetSummary()); got != engine.ConclusionTitleSource_CONCLUSION_TITLE_SOURCE_REF {
+		t.Fatalf("after clear %v", got)
+	}
+
+	fresh, err := uuid.NewV7()
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, err = set(fresh.String(), "x")
+	var ae *apperr.Error
+	if !errors.As(err, &ae) || ae.Code() != apperr.CodeCanonicalEntitiesInvalid {
+		t.Fatalf("err = %v, want %s", err, apperr.CodeCanonicalEntitiesInvalid)
+	}
+	if _, err := SetResearchLabel([]byte{0xff, 0xff, 0xff, 0xff}); err == nil {
+		t.Fatal("bad proto accepted")
 	}
 }
 

@@ -14,7 +14,6 @@ Briefs are written one at a time, just before the PR they gate. Design track and
 | S17-D6 | Person page: Affiliations section | — | S17-11 |
 | S17-D7 | Person page Timeline: a row reached through an organization | — | S17-12 |
 | S17-D8 | Person page Affiliations: the household line | — | S17-13 |
-| [S17-D9](S17-D9-working-label-editor.md) | Conclusion page header: research label slot and dialog | Agreed 2026-12-03 — [Person](https://claude.ai/artifact/N9V52ewQjxeNvh3Az3YkXQ), [Event](https://claude.ai/artifact/5ciAxv86fYtrUvuCHPuuJ5), [Place](https://claude.ai/artifact/WTfDyrGRH2PEtXyhY2KJtt) | S17-14 |
 | S17-D10 | Promote page: the label field on a row | — | S17-15 |
 
 ## Archived
@@ -23,3 +22,4 @@ Briefs are written one at a time, just before the PR they gate. Design track and
 | --- | --- | --- | --- |
 | [S17-D1](archive/S17-D1-four-kind-colors.md) | Evidence graph cards and edges, Properties strips, Promote kind tile: four kind color sets | [agreed 2026-12-02](https://claude.ai/artifact/7AZ8cscWF3f5Wz7gQ39cMe) | S17-03 [#1098](https://github.com/Jake-Robins-Studios/provenencia/pull/1098) |
 | [S17-D2](archive/S17-D2-organizations-on-the-graph.md) | Evidence graph: organization card, marks for organization and both bridges, connect sentences | [agreed 2026-12-02](https://claude.ai/artifact/VTZV29RdLdoNapYLDiEEZd) | S17-04 [#1110](https://github.com/Jake-Robins-Studios/provenencia/pull/1110) |
+| [S17-D9](archive/S17-D9-working-label-editor.md) | Conclusion page header: research label slot and dialog | agreed 2026-12-03 — [Person](https://claude.ai/artifact/N9V52ewQjxeNvh3Az3YkXQ), [Event](https://claude.ai/artifact/5ciAxv86fYtrUvuCHPuuJ5), [Place](https://claude.ai/artifact/WTfDyrGRH2PEtXyhY2KJtt) | S17-14 [#1122](https://github.com/Jake-Robins-Studios/provenencia/pull/1122) |

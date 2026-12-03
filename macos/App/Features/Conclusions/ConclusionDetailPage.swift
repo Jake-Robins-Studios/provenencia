@@ -48,7 +48,6 @@ struct ConclusionDetailBadge: Equatable {
 protocol ConclusionDetailBody: Equatable {
     var title: PVTitleSource { get }
     var ref: String { get }
-    var showsRef: Bool { get }
     var members: String { get }
     var rows: [ReconciledValueRowModel] { get }
     var sections: [ConclusionDetailSection] { get }
@@ -102,6 +101,10 @@ struct ConclusionDetailPage<Content: ConclusionDetailBody, Secondary: View, Page
     /// Chooses the lead of any kind's gallery. The page owns it, so the model resets with the page,
     /// which is keyed by entity id (S14-02 D-7).
     @State private var lead: ConclusionLeadModel
+    private let userID: String
+    /// The research label dialog's form while it is open (S17-14). Keyed by entity id with the page.
+    @State private var labelForm: ResearchLabelFormModel?
+    @Environment(WorkspaceNavigation.self) private var navigation
 
     init(
         session: WorkspaceSession,
@@ -120,6 +123,7 @@ struct ConclusionDetailPage<Content: ConclusionDetailBody, Secondary: View, Page
         self.make = make
         self.secondary = secondary
         self.pageSections = pageSections
+        self.userID = userID
         _lead = State(initialValue: ConclusionLeadModel(session: session, userID: userID, entityId: entityId))
     }
 
@@ -141,6 +145,8 @@ struct ConclusionDetailPage<Content: ConclusionDetailBody, Secondary: View, Page
                     make: make,
                     secondary: secondary,
                     lead: lead,
+                    editLabel: editLabel,
+                    labelDialogOpen: labelForm != nil,
                     pageSections: pageSections
                 )
             } else {
@@ -153,6 +159,18 @@ struct ConclusionDetailPage<Content: ConclusionDetailBody, Secondary: View, Page
         .task {
             let _: QueryHandle<CatalogConclusionDetail> = session.query(key)
         }
+        .researchLabelDialog($labelForm, pageIdentifier: pageIdentifier)
+    }
+
+    /// Opens the research label dialog on the saved label, worded for this page's kind.
+    private func editLabel(_ saved: String) {
+        labelForm = ResearchLabelFormModel(
+            session: session,
+            userID: userID,
+            entityId: entityId,
+            saved: saved,
+            section: navigation.currentLocation.section
+        )
     }
 
     /// The header-less page shown while the detail loads, before and after its handle exists.
@@ -230,6 +248,8 @@ private struct ConclusionDetailLoaded<Content: ConclusionDetailBody, Secondary: 
     let make: (CatalogConclusionDetail, NameFormatOrders) -> Content
     let secondary: (Content) -> Secondary
     let lead: ConclusionLeadModel
+    let editLabel: (String) -> Void
+    let labelDialogOpen: Bool
     let pageSections: (Content, ConclusionDetailPageSectionsContext) -> PageSections
 
     @Environment(WorkspaceNavigation.self) private var navigation
@@ -291,6 +311,8 @@ private struct ConclusionDetailLoaded<Content: ConclusionDetailBody, Secondary: 
                             projectDir: projectDir,
                             secondary: secondary,
                             lead: lead,
+                            editLabel: editLabel,
+                            labelDialogOpen: labelDialogOpen,
                             pageIdentifier: pageIdentifier,
                             offeredPageSections: offeredPageSections,
                             openPageSection: openPageSection,
@@ -337,6 +359,8 @@ private struct ConclusionDetailHeaderBand<Content: ConclusionDetailBody, Seconda
     let projectDir: String
     let secondary: (Content) -> Secondary
     let lead: ConclusionLeadModel
+    let editLabel: (String) -> Void
+    let labelDialogOpen: Bool
     let pageIdentifier: String
     let offeredPageSections: [ConclusionPageSection]
     let openPageSection: ConclusionPageSection?
@@ -385,6 +409,9 @@ private struct ConclusionDetailHeaderBand<Content: ConclusionDetailBody, Seconda
                 projectDir: projectDir,
                 secondary: secondary,
                 lead: lead,
+                researchLabel: handle.value?.entity.label ?? "",
+                editLabel: editLabel,
+                labelDialogOpen: labelDialogOpen,
                 pageIdentifier: pageIdentifier
             )
             if let openPageSection {
@@ -435,13 +462,23 @@ private struct ConclusionDetailHeaderBand<Content: ConclusionDetailBody, Seconda
     }
 }
 
-/// Thumbnail slot · badge, title and the kind's secondary · ref and member count.
+/// Thumbnail slot · badge, title and the kind's secondary · the research label slot, ref and member count.
 private struct ConclusionDetailHeader<Content: ConclusionDetailBody, Secondary: View>: View {
     let content: Content
     let projectDir: String
     let secondary: (Content) -> Secondary
     let lead: ConclusionLeadModel
+    /// The saved research label as the detail sent it; empty for none.
+    let researchLabel: String
+    let editLabel: (String) -> Void
+    /// Whether the research label dialog is open; when it closes, focus returns to the slot's control.
+    let labelDialogOpen: Bool
     let pageIdentifier: String
+
+    /// The label slot's two controls. Saving or clearing swaps one for the other, so focus is
+    /// claimed on whichever the slot now shows.
+    private enum LabelControl { case add, edit }
+    @FocusState private var labelFocus: LabelControl?
 
     /// PDP-11: the menu exists only while the lead is not the earliest.
     private var showsLeadMenu: Bool { content.gallery.offersEarliest }
@@ -460,18 +497,67 @@ private struct ConclusionDetailHeader<Content: ConclusionDetailBody, Secondary: 
             .padding(.top, PVSpacing.space3)
             .frame(maxWidth: .infinity, alignment: .leading)
             VStack(alignment: .trailing, spacing: PVSpacing.space2) {
-                if content.showsRef {
-                    Text(verbatim: content.ref)
-                        .font(PVFont.mono(size: PVTypeScale.caption))
-                        .foregroundStyle(PVColor.textSecondary)
-                        .accessibilityLabel(L10n.Conclusions.a11yRef(content.ref))
-                }
+                labelSlot
+                Text(verbatim: content.ref)
+                    .font(PVFont.mono(size: PVTypeScale.caption))
+                    .foregroundStyle(PVColor.textSecondary)
+                    .accessibilityLabel(L10n.Conclusions.a11yRef(content.ref))
                 Text(verbatim: content.members)
                     .font(PVFont.mono(size: PVTypeScale.caption))
                     .foregroundStyle(PVColor.textMuted)
             }
             .padding(.top, PVSpacing.space6)
         }
+        .onChange(of: labelDialogOpen) { was, now in
+            if was, !now { FocusClaim.claim($labelFocus, researchLabel.isEmpty ? .add : .edit) }
+        }
+    }
+
+    /// The research label slot, the same on every kind and whatever titles the page: the micro-caps
+    /// caption over the saved label and its pencil, or an empty caption row over the Add button, so
+    /// both states keep the same height.
+    private var labelSlot: some View {
+        VStack(alignment: .trailing, spacing: PVSpacing.space1) {
+            Group {
+                if researchLabel.isEmpty {
+                    Color.clear.frame(width: 0, height: PVSpacing.space7)
+                } else {
+                    // The label's VoiceOver label already starts "Research label".
+                    Text(L10n.Conclusions.researchLabelCaption)
+                        .pvMicroCaps()
+                        .foregroundStyle(PVColor.textMuted)
+                        .frame(minHeight: PVSpacing.space7)
+                }
+            }
+            .accessibilityHidden(true)
+            if researchLabel.isEmpty {
+                PVButton(
+                    L10n.Conclusions.researchLabelAdd,
+                    variant: .secondary,
+                    size: .sm,
+                    icon: .plus,
+                    focus: PVFieldFocus($labelFocus, equals: .add)
+                ) {
+                    editLabel(researchLabel)
+                }
+                .accessibilityIdentifier("\(pageIdentifier).label.add")
+            } else {
+                HStack(spacing: PVSpacing.space2) {
+                    Text(verbatim: researchLabel)
+                        .font(PVFont.body(size: PVTypeScale.bodySmall, italic: true))
+                        .foregroundStyle(PVColor.textSecondary)
+                        .multilineTextAlignment(.trailing)
+                        .accessibilityLabel(L10n.Conclusions.researchLabelA11y(researchLabel))
+                    PVIconButton(.penLine, label: L10n.Conclusions.researchLabelEdit, size: .sm) {
+                        editLabel(researchLabel)
+                    }
+                    .focused($labelFocus, equals: .edit)
+                    .accessibilityIdentifier("\(pageIdentifier).label.edit")
+                }
+            }
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("\(pageIdentifier).label")
     }
 
     @ViewBuilder

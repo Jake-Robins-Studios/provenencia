@@ -120,7 +120,6 @@ struct EventDetailTests {
             locale: en
         )
         #expect(page.title == .name("Fire at York"))
-        #expect(page.showsRef)
         #expect(page.ref == "EVT-8PL22")
     }
 
@@ -132,10 +131,10 @@ struct EventDetailTests {
         #expect(named.title == .label("Grandpa's fire"))
     }
 
-    @Test func refTitleHidesTheTrailingRef() {
+    @Test func refTitleIsTheRef() {
         let page = content(detail())
         #expect(page.title == .ref("EVT-8PL22"))
-        #expect(!page.showsRef)
+        #expect(page.ref == "EVT-8PL22")
     }
 
     @Test func anOccurrenceKeepsTheDateRowWhateverElseIsRecorded() {

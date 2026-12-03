@@ -1,9 +1,10 @@
 # S17-14 — Working label editor
 
-**Status:** Planned
+**Status:** Landed in [#1122](https://github.com/Jake-Robins-Studios/provenencia/pull/1122) (2026-12-03)
+**Landed:** `researchLabelDialog(_:pageIdentifier:)` takes the page identifier for the dialog prefix, as D-9 implies. The `ThrowingStore` test double in `OnboardingModelTests.swift` gained `setResearchLabel` to keep conforming to `GenealogyStore`. The version went 0.65.5 → 0.66.0. T-2 uses `canonicalentities.Create` handles, not promoted ones. When the label dialog closes, the header claims focus on the label slot's control (the pencil after an add, Add after a clear or a cancel) through `FocusClaim.claim`, on `onChange` of the dialog being open, as the Source page does. Everything else is as planned.
 **Spike / slice:** Spike 17 · Slice 6 — Working labels
 **Map row:** [`../deployment-plan.md`](../deployment-plan.md#pr-map)
-**Brief:** [S17-D9](../design/S17-D9-working-label-editor.md), agreed 2026-12-03
+**Brief:** [S17-D9](../design/archive/S17-D9-working-label-editor.md), agreed 2026-12-03
 **Board:** [Person](https://claude.ai/artifact/N9V52ewQjxeNvh3Az3YkXQ) (`wl-1a`–`wl-7`), [Event](https://claude.ai/artifact/5ciAxv86fYtrUvuCHPuuJ5), [Place](https://claude.ai/artifact/WTfDyrGRH2PEtXyhY2KJtt); agreed 2026-12-03. The implementer runs locally and opens them
 **Depends on:** S17-16 (landed [#1080](https://github.com/Jake-Robins-Studios/provenencia/pull/1080)), S17-D9 (agreed)
 **Blocks:** S17-15

@@ -2267,6 +2267,13 @@ protocol GenealogyStore: Sendable {
         entityID: String,
         observationID: String
     ) async throws -> CatalogWriteEffects
+    /// Set a handle's research label, or clear it with a blank one. The engine trims and owns the stored value.
+    func setResearchLabel(
+        projectDir: String,
+        userID: String,
+        entityID: String,
+        label: String
+    ) async throws -> CatalogWriteEffects
     /// Propose a handle, New, or Skip for every primary Subject on one Evidence graph (graph alignment),
     /// and what Done will do with each connection. `onlySubjectID` is the one Subject the page is open
     /// on; nil when it promotes all.

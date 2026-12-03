@@ -162,6 +162,7 @@ enum CoreMethod {
     static let unpromoteSubject = Int32(Provenencia_Engine_V1_Method.unpromoteSubject.rawValue)
     static let getUnpromoteImpact = Int32(Provenencia_Engine_V1_Method.getUnpromoteImpact.rawValue)
     static let setPreferredLikeness = Int32(Provenencia_Engine_V1_Method.setPreferredLikeness.rawValue)
+    static let setResearchLabel = Int32(Provenencia_Engine_V1_Method.setResearchLabel.rawValue)
     static let listSubjectMemberships = Int32(Provenencia_Engine_V1_Method.listSubjectMemberships.rawValue)
     static let listPersonSummaries = Int32(Provenencia_Engine_V1_Method.listPersonSummaries.rawValue)
     static let getConclusionDetail = Int32(Provenencia_Engine_V1_Method.getConclusionDetail.rawValue)

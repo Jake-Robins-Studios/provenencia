@@ -704,6 +704,14 @@ private struct ThrowingStore: GenealogyStore {
     ) async throws -> CatalogWriteEffects {
         throw StoreBoom.boom
     }
+    func setResearchLabel(
+        projectDir _: String,
+        userID _: String,
+        entityID _: String,
+        label _: String
+    ) async throws -> CatalogWriteEffects {
+        throw StoreBoom.boom
+    }
     func listSubjects(projectDir _: String, graphID _: String) async throws -> [CatalogSubject] {
         throw StoreBoom.boom
     }

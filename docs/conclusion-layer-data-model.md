@@ -305,7 +305,7 @@ members(entity) =
 Rules:
 
 - `merged_into_id`, when set, should reference another entity of the same Subject type.
-- `label` is an optional researcher working identifier (for example `Mother of James`). It is not a genealogical name and must not substitute for NameValue Observations or name Reconciliation Claims.
+- `label` is an optional researcher working identifier (for example `Mother of James`). It is not a genealogical name and must not substitute for NameValue Observations or name Reconciliation Claims. The researcher sets and clears it from the Conclusion page header's dialog (`canonicalentities.SetLabel`).
 - `ref` is the stable short public reference, assigned on insert as `{ref_prefix}-{token}`. After merge, old refs keep resolving to the surviving entity.
 - Members are accepted Identity Claims. Do not list member Subjects on the entity row.
 - Creating one handle does not auto-create related kinds. Reification `source` subjects are not typically given canonical rows.
