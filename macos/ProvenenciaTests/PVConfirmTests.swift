@@ -1,3 +1,4 @@
+import AppKit
 import Foundation
 import SwiftUI
 import Testing
@@ -158,5 +159,32 @@ struct PVConfirmKeyChipTests {
     @Test func storesLabelAndValue() {
         let chip = PVConfirmKeyChip(label: "Key released", value: "photographer")
         #expect(chip.value == "photographer")
+    }
+}
+
+@MainActor
+@Observable
+private final class ConfirmItemBox {
+    struct Item: Identifiable { let id = 1 }
+    var item: Item? = Item()
+}
+
+/// A presented `pvConfirm` adds its sheet's entry to the window's unsaved-work list.
+@Suite(.hostedWindows)
+@MainActor
+struct PVConfirmUnsavedWorkTests {
+    @Test func aPresentedConfirmAddsItsEntryToTheList() async {
+        let work = PVUnsavedWork()
+        let box = ConfirmItemBox()
+        let view = Color.clear
+            .pvConfirm(
+                item: Bindable(box).item,
+                copy: { _ in PVConfirmCopy(title: "t", message: "m", confirm: "c", cancel: "k") },
+                onConfirm: {},
+                detail: { _ in EmptyView() }
+            )
+            .environment(\.pvUnsavedWork, work)
+        let (_, host) = hostInBorderlessWindow(view, windowSize: CGSize(width: 400, height: 300))
+        #expect(await eventually(host) { work.entries.count == 1 })
     }
 }

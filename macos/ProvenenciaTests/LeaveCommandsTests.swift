@@ -4,21 +4,12 @@ import Testing
 
 @MainActor
 struct LeaveCommandsTests {
-    /// A key path is not `Sendable`, so a case names the command under test.
-    enum Which: CaseIterable, Sendable { case signOut, closeProject }
-
-    /// T-1 (D-1, AC-1.2, AC-2.3): each command asks the leave check first.
-    @Test(arguments: Which.allCases)
-    func eachCommandAsksFirst(which: Which) {
+    /// T-1 (D-1, AC-1.2, AC-2.3): a command asks the leave check first.
+    @Test func eachCommandAsksFirst() {
         let sheet = SheetShown()
         let check = WorkspaceLeaveCheck.testing(sheet: sheet)
-        let commands = LeaveCommands(leaveCheck: check)
-        let coordinator = which == .signOut ? commands.signOut : commands.closeProject
-        let other = which == .signOut ? commands.closeProject : commands.signOut
         var signedOut = 0
-        var otherRuns = 0
-        coordinator.step = { signedOut += 1 }
-        other.step = { otherRuns += 1 }
+        let coordinator = LeaveCommand(leaveCheck: check, isAvailable: { true }, step: { signedOut += 1 })
 
         coordinator.run()
         #expect(signedOut == 1)
@@ -53,6 +44,20 @@ struct LeaveCommandsTests {
         coordinator.run()
         #expect(signedOut == 3)
         #expect(check.held == .back)
-        #expect(otherRuns == 0)
+    }
+
+    /// The commands read the window's model: unavailable until it loads, available with a project open.
+    @Test func leaveCommandsFollowTheModel() async {
+        let folders = OnboardingFolders.previewWithProject()
+        let project = folders.documentsDirectory.appendingPathComponent("Smith Family.provenencia")
+        let store = FakeStore(identity: PreviewFixture.identity, activeProjectDir: project.path)
+        let coordinators = WindowCoordinators(store: store, folders: folders, leaveCheck: .testing())
+        let commands = coordinators.leaveCommands
+        #expect(!commands.signOut.isAvailable)
+        #expect(!commands.closeProject.isAvailable)
+
+        await coordinators.model.load()
+        #expect(commands.signOut.isAvailable)
+        #expect(commands.closeProject.isAvailable)
     }
 }
