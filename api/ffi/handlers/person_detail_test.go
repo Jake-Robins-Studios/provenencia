@@ -376,7 +376,7 @@ func TestListPersonEvents(t *testing.T) {
 		k.Date(mar, vocabkey.PropertyDate, *datevaluetest.YMD(1845, 0, 0))
 		ids = append(ids, mar)
 		ids = append(ids, j...)
-		cs = k.Event(vocabkey.EventType("census"))
+		cs = k.Event(vocabkey.EventType("residence"))
 		k.Date(cs, vocabkey.PropertyDate, *datevaluetest.YMD(1851, 0, 0))
 		ids = append(ids, cs, k.Join(pat, cs, "subject"), k.Join(kid, cs, "subject"))
 		u = k.Event(vocabkey.EventBurial)

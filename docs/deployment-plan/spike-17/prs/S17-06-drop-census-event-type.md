@@ -1,6 +1,7 @@
 # S17-06 — Drop the census event type; reword occupation
 
-**Status:** Planned
+**Status:** Landed in [#1115](https://github.com/Jake-Robins-Studios/provenencia/pull/1115) (2026-12-02)
+**Landed:** The version went 0.65.1 → 0.65.2, since `main` had passed the planned 0.64.0 → 0.64.1; `project.pbxproj` holds four `MARKETING_VERSION` entries, all bumped. Everything else is as planned.
 **Spike / slice:** Spike 17 · Slice 3 — Organizations on the Evidence graph
 **Map row:** [`../deployment-plan.md`](../deployment-plan.md#pr-map)
 **Brief:** — (no chrome change: every view draws as before; an existing catalog's census term shows its stored label, which is the same English text)

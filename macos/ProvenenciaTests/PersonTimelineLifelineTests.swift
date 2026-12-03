@@ -83,7 +83,7 @@ struct PersonTimelineLifelineTests {
         // A funeral and no death: the death stub goes before the funeral.
         var timeline = Data.johann
         timeline.events = [
-            Data.event("c", type: "census", when: .year(1875)),
+            Data.event("c", type: "residence", when: .year(1875)),
             Data.event("f", type: "funeral", when: .year(1880)),
         ]
         timeline.birth = CatalogLifeMarker(place: .before(eventId: "c"))
@@ -109,7 +109,7 @@ struct PersonTimelineLifelineTests {
 
         // A range under a quarter year is drawn as a quarter: one dated event, one point.
         var one = Data.ida
-        one.events = [Data.event("d", type: "census", when: .day(1850, 6, 1, from: 1850.4136986301369, to: 1850.4164383561642))]
+        one.events = [Data.event("d", type: "residence", when: .day(1850, 6, 1, from: 1850.4136986301369, to: 1850.4164383561642))]
         let (single, _) = lifeline(one, ppy: 100)
         #expect(single.marks.contains { $0.id == "d" } && abs(single.length - (18 + 25 + 40 + 40 + 18)) < 0.001)
 
@@ -217,8 +217,8 @@ struct PersonTimelineLifelineTests {
         #expect(abs(y(both.mark("bur")) - 98) < 0.001)
 
         // After the 60th of 60 rows, which a fold hides: the stub is at that row's end.
-        var rows = (1...60).map { Data.event("d\($0)", type: "census", when: .year(Int32(1800 + $0))) }
-        rows[59] = Data.event("d60", type: "census", when: .year(1860))
+        var rows = (1...60).map { Data.event("d\($0)", type: "residence", when: .year(Int32(1800 + $0))) }
+        rows[59] = Data.event("d60", type: "residence", when: .year(1860))
         let folded = Data.timeline(rows, birth: CatalogLifeMarker(), death: CatalogLifeMarker(place: .after(eventId: "d60")))
         let (afterFold, foldedContent) = lifeline(folded, ppy: ppy)
         #expect(foldedContent.items.contains(.more(.dated, count: 10)))
@@ -229,7 +229,7 @@ struct PersonTimelineLifelineTests {
 
         // A place that is not a dated row: the content drops it and the stub sits at the range's end.
         let unknown = Data.timeline(
-            [Data.event("x", type: "census", when: .year(1850))],
+            [Data.event("x", type: "residence", when: .year(1850))],
             birth: CatalogLifeMarker(), death: CatalogLifeMarker(place: .before(eventId: "nope"))
         )
         let (end, unknownContent) = lifeline(unknown, ppy: ppy)
@@ -267,7 +267,7 @@ struct PersonTimelineLifelineTests {
         let life = Data.timeline(
             [
                 Data.event("b", type: "birth", when: .day(1850, 3, 12, from: 1850.1948, to: 1850.1975)),
-                Data.event("x", type: "census", when: .day(1850, 1, 1, from: 1850.0, to: 1850.0027)),
+                Data.event("x", type: "residence", when: .day(1850, 1, 1, from: 1850.0, to: 1850.0027)),
             ],
             birth: CatalogLifeMarker(eventId: "b"), death: CatalogLifeMarker(place: .after(eventId: "x"))
         )
@@ -337,8 +337,8 @@ struct PersonTimelineLifelineTests {
     @Test func tickCountIsCapped() {
         var timeline = Data.ida
         timeline.events = [
-            Data.event("a", type: "census", when: .year(-9999)),
-            Data.event("b", type: "census", when: .year(9999)),
+            Data.event("a", type: "residence", when: .year(-9999)),
+            Data.event("b", type: "residence", when: .year(9999)),
         ]
         let (line, _) = lifeline(timeline, ppy: 0.2)
         #expect(line.ticks.count <= 200 && !line.ticks.isEmpty)

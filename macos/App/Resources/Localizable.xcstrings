@@ -11055,7 +11055,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Facts that change over time, like employment or residence, usually belong in events"
+            "value": "Facts that change over time usually belong in events, like a residence, or in memberships, like a job"
           }
         }
       }
@@ -15180,18 +15180,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Funeral"
-          }
-        }
-      }
-    },
-    "propertyTerm.event_type.census": {
-      "comment": "Product event_type term: census",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Census Enumeration"
           }
         }
       }

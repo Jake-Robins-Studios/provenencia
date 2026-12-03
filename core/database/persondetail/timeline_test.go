@@ -139,7 +139,7 @@ func TestPersonEvents(t *testing.T) {
 		m := w.event("M", vocabkey.EventMarriage, 1845)
 		w.k.Join(pat, m, "subject")
 		w.k.Join(sam, m, "subject")
-		c := w.event("C", vocabkey.EventType("census"), 1851)
+		c := w.event("C", vocabkey.EventType("residence"), 1851)
 		w.k.Join(pat, c, "subject")
 		w.k.Join(kid, c, "subject")
 		u := w.event("U", vocabkey.EventBurial, 1890)
@@ -219,7 +219,7 @@ func TestPersonEvents(t *testing.T) {
 	t.Run("AC-1.6", func(t *testing.T) {
 		w := newKinWorld(t)
 		pat := w.person("Pat")
-		c := w.event("C", vocabkey.EventType("census"), 1851)
+		c := w.event("C", vocabkey.EventType("residence"), 1851)
 		sj := w.k.Join(pat, c, "subject")
 		ij := w.k.Join(pat, c, "informant")
 		w.k.Join(pat, c, "subject")
@@ -237,14 +237,14 @@ func TestPersonEvents(t *testing.T) {
 	t.Run("AC-1.7", func(t *testing.T) {
 		w := newKinWorld(t)
 		pat := w.person("Pat")
-		c := w.event("C", vocabkey.EventType("census"), 1851)
+		c := w.event("C", vocabkey.EventType("residence"), 1851)
 		w.k.Link("participation", map[string][]byte{"person": pat, "event": c}, "", "")
 		w.expectEvents(pat, "C(;)")
 	})
 	t.Run("AC-1.8", func(t *testing.T) {
 		w := newKinWorld(t)
 		pat, kid, ann, bea := w.person("Pat"), w.person("Kid"), w.person("Ann"), w.person("Bea")
-		c := w.event("C", vocabkey.EventType("census"), 1851)
+		c := w.event("C", vocabkey.EventType("residence"), 1851)
 		for _, p := range [][]byte{pat, kid, ann} {
 			w.k.Join(p, c, "subject")
 		}
@@ -256,9 +256,9 @@ func TestPersonEvents(t *testing.T) {
 	t.Run("AC-1.9", func(t *testing.T) {
 		w := newKinWorld(t)
 		pat := w.person("Pat")
-		e1 := w.event("E1", vocabkey.EventType("census"), 1851)
-		e2 := w.event("E2", vocabkey.EventType("census"), 1852)
-		e3 := w.event("E3", vocabkey.EventType("census"), 1853)
+		e1 := w.event("E1", vocabkey.EventType("residence"), 1851)
+		e2 := w.event("E2", vocabkey.EventType("residence"), 1852)
+		e3 := w.event("E3", vocabkey.EventType("residence"), 1853)
 		b1 := w.event("B1", vocabkey.EventBirth, 1820)
 		for _, e := range [][]byte{e1, e2, b1} {
 			w.k.Join(pat, e, "subject")
@@ -379,16 +379,16 @@ func TestPersonEventsQueryCount(t *testing.T) {
 		}
 	})
 	t.Run("AC-2.2", func(t *testing.T) {
-		count := func(events, perEvent, census int) int {
+		count := func(events, perEvent, residence int) int {
 			w := newKinWorld(t)
 			pat := w.person("Pat")
 			for i := 0; i < events; i++ {
-				e := w.event(fmt.Sprintf("E%d", i), vocabkey.EventType("census"), 1800+i)
+				e := w.event(fmt.Sprintf("E%d", i), vocabkey.EventType("residence"), 1800+i)
 				w.k.Join(pat, e, "subject")
 				w.located(e)
 				n := perEvent
 				if i == 0 {
-					n = census
+					n = residence
 				}
 				for j := 0; j < n; j++ {
 					w.guest(e, fmt.Sprintf("G%d.%d", i, j), 1750+j)
@@ -468,7 +468,7 @@ func TestPersonEventsLifeline(t *testing.T) {
 		w := newKinWorld(t)
 		pat := w.person("Pat")
 		b := w.event("B", vocabkey.EventBirth, 1820)
-		c := w.event("C", vocabkey.EventType("census"), 1851)
+		c := w.event("C", vocabkey.EventType("residence"), 1851)
 		d := w.event("D", vocabkey.EventDeath, 1888)
 		u := w.event("U", vocabkey.EventBurial, 1890)
 		for _, e := range [][]byte{b, c, d, u} {
@@ -479,7 +479,7 @@ func TestPersonEventsLifeline(t *testing.T) {
 	t.Run("AC-2.2", func(t *testing.T) {
 		w := newKinWorld(t)
 		pat := w.person("Pat")
-		c := w.event("C", vocabkey.EventType("census"), 1835)
+		c := w.event("C", vocabkey.EventType("residence"), 1835)
 		m := w.event("M", vocabkey.EventMarriage, 1840)
 		w.k.Join(pat, c, "subject")
 		w.k.Join(pat, m, "subject")
@@ -488,7 +488,7 @@ func TestPersonEventsLifeline(t *testing.T) {
 	t.Run("AC-2.3", func(t *testing.T) {
 		w := newKinWorld(t)
 		pat := w.person("Pat")
-		c := w.event("C", vocabkey.EventType("census"), 1875)
+		c := w.event("C", vocabkey.EventType("residence"), 1875)
 		f := w.event("F", vocabkey.EventFuneral, 1880)
 		w.k.Join(pat, c, "subject")
 		w.k.Join(pat, f, "subject")
@@ -505,7 +505,7 @@ func TestPersonEventsLifeline(t *testing.T) {
 		w := newKinWorld(t)
 		pat := w.person("Pat")
 		b := w.event("B", vocabkey.EventBirth, 0)
-		c := w.event("C", vocabkey.EventType("census"), 1835)
+		c := w.event("C", vocabkey.EventType("residence"), 1835)
 		w.k.Join(pat, b, "subject")
 		w.k.Join(pat, c, "subject")
 		check(t, w, pat, markers{birthEvent: b, birth: before(c), death: after(c)})
@@ -522,7 +522,7 @@ func TestPersonEventsLifeline(t *testing.T) {
 	t.Run("a researcher's burial term is not the product's", func(t *testing.T) {
 		w := newKinWorld(t)
 		pat := w.person("Pat")
-		c := w.event("C", vocabkey.EventType("census"), 1851)
+		c := w.event("C", vocabkey.EventType("residence"), 1851)
 		d := w.event("D", vocabkey.EventDeath, 0)
 		u := w.k.Entity("event")
 		w.names[string(u)] = "U"
@@ -573,12 +573,12 @@ func TestPersonEventsLifeline(t *testing.T) {
 		w := newKinWorld(t)
 		pat := w.person("Pat")
 		d := w.event("D", vocabkey.EventDeath, 1888)
-		c := w.event("C", vocabkey.EventType("census"), 1890)
+		c := w.event("C", vocabkey.EventType("residence"), 1890)
 		w.k.Join(pat, d, "subject")
 		w.k.Join(pat, c, "subject")
 		tl := check(t, w, pat, markers{deathEvent: d, birth: before(d)})
 		if tl.Events[1].Span == nil || tl.Events[1].Span.From != 1890 {
-			t.Errorf("census span %+v", tl.Events[1].Span)
+			t.Errorf("residence span %+v", tl.Events[1].Span)
 		}
 	})
 	t.Run("as-ofs span the lifeline (S16-42 AC-2.2, AC-2.3)", func(t *testing.T) {
@@ -638,14 +638,14 @@ func TestPersonEventsLifeline(t *testing.T) {
 		w := newKinWorld(t)
 		pat := w.person("Pat")
 		b := w.event("B", vocabkey.EventBirth, 1820)
-		c := w.event("C", vocabkey.EventType("census"), 1851)
+		c := w.event("C", vocabkey.EventType("residence"), 1851)
 		w.k.Join(pat, b, "subject")
 		w.k.Join(pat, c, "subject")
 		w.k.Provisional(b)
 		w.k.Commit(b)
 		tl, summaries := w.timeline(pat)
 		if len(tl.Birth.Event) != 0 || !samePlace(tl.Birth.Place, before(c)) {
-			t.Fatalf("birth marker %+v, want a placeholder before the census", tl.Birth)
+			t.Fatalf("birth marker %+v, want a placeholder before the residence", tl.Birth)
 		}
 		if me, _ := summaries.Person(pat); me.Birth.Event != nil {
 			t.Fatal("the header names the non-canonical birth")
@@ -795,7 +795,7 @@ func TestPersonEventsFollowsParticipationWrites(t *testing.T) {
 func TestPersonEventsRecordsInputs(t *testing.T) {
 	w := newKinWorld(t)
 	pat, kid, ned, ghost := w.person("Pat"), w.person("Kid"), w.person("Ned"), w.person("Ghost")
-	cs := w.event("CS", vocabkey.EventType("census"), 1851)
+	cs := w.event("CS", vocabkey.EventType("residence"), 1851)
 	u := w.event("U", vocabkey.EventBurial, 1890)
 	patCS := w.k.Join(pat, cs, "subject")
 	w.k.Join(kid, cs, "child")

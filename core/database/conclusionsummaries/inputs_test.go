@@ -25,7 +25,7 @@ import (
 type inputsWorld struct {
 	james, mary, witness, loner []byte
 	birth, marriage, death      []byte
-	census, elsewhere           []byte
+	residence, elsewhere        []byte
 	country, region, city, town []byte
 	oldTown, newShire           []byte
 	york, toronto               []byte
@@ -52,7 +52,7 @@ func (f *fixture) personNamed(name string) subjects.Subject {
 
 // buildInputsWorld files: James, born in Town (part_of City, Region, Country)
 // and dead at Old Town, whose part_of link ended before his death; his
-// marriage at a place with no parents; a witness at his birth; a census at two
+// marriage at a place with no parents; a witness at his birth; a residence at two
 // places, York and its successor Toronto; and a person with no event.
 func buildInputsWorld(f *fixture) inputsWorld {
 	f.T.Helper()
@@ -79,18 +79,18 @@ func buildInputsWorld(f *fixture) inputsWorld {
 	birth := f.eventOf("birth", 1901)
 	death := f.eventOf("death", 1980)
 	marriage := f.eventOf("marriage", 1925)
-	census := f.eventOf("census", 1911)
+	residence := f.eventOf("residence", 1911)
 	f.Participation(f.Source, f.Artifact, james, birth, "subject")
 	f.Participation(f.Source, f.Artifact, witness, birth, "witness")
 	f.Participation(f.Source, f.Artifact, james, death, "subject")
 	f.Participation(f.Source, f.Artifact, james, marriage, "subject")
 	f.Participation(f.Source, f.Artifact, mary, marriage, "subject")
-	f.Participation(f.Source, f.Artifact, mary, census, "subject")
+	f.Participation(f.Source, f.Artifact, mary, residence, "subject")
 	f.Locate(f.Source, f.Artifact, birth, town)
 	f.Locate(f.Source, f.Artifact, death, oldTown)
 	f.Locate(f.Source, f.Artifact, marriage, elsewhere)
-	f.Locate(f.Source, f.Artifact, census, york)
-	f.Locate(f.Source, f.Artifact, census, toronto)
+	f.Locate(f.Source, f.Artifact, residence, york)
+	f.Locate(f.Source, f.Artifact, residence, toronto)
 
 	return inputsWorld{
 		country: f.promoteSubject(country), region: f.promoteSubject(region),
@@ -100,7 +100,7 @@ func buildInputsWorld(f *fixture) inputsWorld {
 		james: f.promoteSubject(james), mary: f.promoteSubject(mary),
 		witness: f.promoteSubject(witness), loner: f.promoteSubject(loner),
 		birth: f.promoteSubject(birth), death: f.promoteSubject(death),
-		marriage: f.promoteSubject(marriage), census: f.promoteSubject(census),
+		marriage: f.promoteSubject(marriage), residence: f.promoteSubject(residence),
 	}
 }
 
@@ -201,12 +201,12 @@ func TestInputsMatchIsolatedComposition(t *testing.T) {
 		t.Error("the death's inputs miss the part_of link that ended before it")
 	}
 	// An event at two places reads both and their succession is not followed.
-	census := inputsOf(t, f, vocabkey.Event, w.census)
-	if !holds(census, w.york, "", "") || !holds(census, w.toronto, "", "") {
-		t.Error("the census's inputs miss one of its two places")
+	residence := inputsOf(t, f, vocabkey.Event, w.residence)
+	if !holds(residence, w.york, "", "") || !holds(residence, w.toronto, "", "") {
+		t.Error("the residence's inputs miss one of its two places")
 	}
-	if !holds(census, w.york, "place_relationship", "from") {
-		t.Error("the census's inputs miss York's part_of end")
+	if !holds(residence, w.york, "place_relationship", "from") {
+		t.Error("the residence's inputs miss York's part_of end")
 	}
 }
 
