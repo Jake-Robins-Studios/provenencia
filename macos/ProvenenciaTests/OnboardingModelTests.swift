@@ -351,7 +351,11 @@ struct OnboardingModelTests {
         #expect(model.signOutAsk == nil)
         model.isBusy = false
         model.askSignOut()
-        #expect(!model.canAskSignOut)
+        // Its own confirm up: Sign out stays on, and asking again asks once (AC-2.5).
+        let ask = model.signOutAsk
+        #expect(ask != nil && model.canAskSignOut)
+        model.askSignOut()
+        #expect(model.signOutAsk == ask)
     }
 
     /// F-6: the view moves focus to Continue once the closed folder has been read.

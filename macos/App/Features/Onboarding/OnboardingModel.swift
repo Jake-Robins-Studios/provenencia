@@ -282,14 +282,14 @@ final class OnboardingModel {
     /// Asks whether to sign out, once, in any phase past loading with an identity. It does
     /// nothing while busy, while the question is already up, or with nobody signed in.
     func askSignOut() {
-        guard canAskSignOut, let session else { return }
+        guard canAskSignOut, signOutAsk == nil, let session else { return }
         signOutAsk = SignOutAsk(displayName: session.displayName)
     }
 
-    /// Whether Sign out can be asked now: somebody is signed in, nothing is running, the question
-    /// is not already up, and the first read is done. The menu reads the same rule.
+    /// Whether Sign out can be asked now: somebody is signed in, nothing is running, and the first
+    /// read is done. The menu reads the same rule, and stays on while the confirm is up.
     var canAskSignOut: Bool {
-        session != nil && !isBusy && signOutAsk == nil && phase != .loading
+        session != nil && !isBusy && phase != .loading
     }
 
     /// Whether Close project can run now: the workspace is open and nothing is running. The menu
