@@ -11,5 +11,5 @@ Follow the project skill `.agents/skills/use-catalog-session/SKILL.md`.
 - FFI catalog RPCs: `withProjectCatalog` → `catalogsession.Do`. Never `database.Open` / `OpenCatalog` + `defer Close` in handlers.
 - Onboarding list / project info / open: `catalogsession.Do`; leave the session held after a successful `Open`.
 - Mac: mount workspace without `isCatalogReady`; leave calls `GenealogyStore.closeCatalogSession`.
-- `catalog.already_open` = bypass bug, not normal overlapping calls.
+- `catalog.already_open`: another process holds the project (shown to the researcher), or in process a session bypass (a bug); overlapping calls queue on `Do`.
 - Tests: `catalogsession.CloseAll` cleanup; assert via `Do`, not a second exclusive open while held.
