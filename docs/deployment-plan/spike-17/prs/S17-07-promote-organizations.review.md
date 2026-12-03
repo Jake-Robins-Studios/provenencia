@@ -1,7 +1,7 @@
 # Review — S17-07 Promote organizations
 
-**Verdict:** round 1 Fits with changes / Ready with changes; round 2 pending
-**Rounds:** 1. **Reviewers:** maintainability (opus), executability (sonnet). The brief S17-D3 was reviewed with the plan.
+**Verdict:** Fits with changes — Ready with changes (round 2's findings fixed; no blocker open)
+**Rounds:** 2. **Reviewers:** maintainability (opus), executability (sonnet). The brief S17-D3 was reviewed with the plan.
 
 ## To user
 
@@ -77,11 +77,43 @@ A throwaway worktree with D-1 – D-3 applied and a test in `core/database/promo
 ### X-9 · minor · Temptation and edges
 **Answer:** Fixed in part — Deletes now lists the stale comments and lists the PR touches; `perf_test.go`'s other lists are not three-kind lists of what matching covers. The untested cases (no name and no members, a duplicate name) need no new behavior: an organization with neither has no candidate.
 
+## Round 2
+
+### M-8 · blocker · `namedTitle(unsummarized:)` is a second rule for a membership's title beside `membershipTitle`, and cannot run
+The card footer (`EvidenceSubjectCard.membershipTitle`) returns nil with no summary; Promote's anchor would show a label for the same handle; Promote's own target and menu would not; and no promoted organization has a label before S17-08 sends summaries.
+**Answer:** Fixed — `membershipTitle` moves to `ConclusionSummaryDisplay.namedTitle(membership:orders:)` and the graph and Promote call it; `namedTitle(unsummarized:)` is gone; T-6 drops its label rows; the brief's PO-4 and § 2 no longer promise a label fallback.
+
+### X-1 · blocker · AC-1.1's Done outcome has no test
+**Answer:** Fixed — T-3's AC-1.1 subtest proposes, runs Done with every Subject on New (`doneNew`), and counts handles by type key as `placeRelationships` does.
+
+### X-2 · major · The organization helper cannot set a label
+**Answer:** Fixed — `Organization(src, art, label, name, typ)` through `Labelled`; "unnamed" is defined in Codebase fit.
+
+### X-3 · major · The two-residence row and the bridge helpers' Observations
+**Answer:** Fixed — T-3 dates both residences and names the household; Codebase fit names each helper's Observations.
+
+### X-4 · blocker · T-4's names and target cannot be derived
+**Answer:** Fixed — T-4 names its persons from the fixture's stream with household 0's surname and asserts timing plus that the row has a target or an alternative, not a specific handle; Codebase fit says how `bulkCanon` writes the rows and that households overlap in members.
+
+### X-5 · major · T-6's anchor case unreachable; title literals elsewhere
+**Answer:** Fixed — with M-8 the anchor case is the moved function's existing test; §6 macOS says every `title:` literal in `PromoteFlowTests` and `PromoteModelTests` changes.
+
+### X-6 · major · D-7's face and font open
+**Answer:** Fixed — §6 macOS: `PVTitleText(title, style: .row)` with today's font and color; with nil the existing ref line is the only line.
+
+### X-7 · minor · STEP-1 ends red; the Words inventory row
+**Answer:** Fixed — the test records come first (STEP-1), the registry second (STEP-2, whose check runs the evidence layer); STEP-2 gives the row's new value.
+
+### X-8 · minor · More three-kind lists; `newLargeFixture`'s callers; the version step
+**Answer:** Fixed — Deletes lists `memo_test.go` 541, 566, 882; `newLargeFixture` stays as a wrapper; STEP-7 does the version bump.
+
 ## Cost
 
-Plan: 3,738 words at round 1, 4,171 after the answers (the measured ACs and the D-7 detail).
+Plan: 3,738 words at round 1, 4,419 at the verdict (+18%: the measured ACs, the D-7 draw and the test fixture detail the dry runs asked for; the detail is what an implementer would otherwise choose, so it was not trimmed).
 
 | Round | Reviewer | Model | Tokens |
 | --- | --- | --- | --- |
 | 1 | maintainability | opus | 154k |
 | 1 | executability | sonnet | 120k |
+| 2 | maintainability | opus | 130k |
+| 2 | executability | sonnet | 140k |
