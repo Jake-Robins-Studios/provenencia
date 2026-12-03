@@ -6,13 +6,17 @@ import (
 	"errors"
 	"fmt"
 	"reflect"
+	"slices"
 	"strings"
 	"testing"
 
 	"github.com/Jake-Robins-Studios/provenencia/core/database"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/artifacts"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/effects"
+	"github.com/Jake-Robins-Studios/provenencia/core/database/evidencegraphs"
+	"github.com/Jake-Robins-Studios/provenencia/core/database/evidencegraphs/evidencegraphstest"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/evidencelayer"
+	"github.com/Jake-Robins-Studios/provenencia/core/database/evidencelayer/evidencelayertest"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/graphcache"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/graphcache/graphcachetest"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/graphfill"
@@ -104,6 +108,15 @@ func TestMemoFollowsCommit(t *testing.T) {
 		compare(t, w, func() {
 			w.mergePerson(t)
 		})
+	})
+}
+
+// citeName cites a second name on bPerson, an edit to Source B's graph
+// that changes the values of a Subject a proposal ranked.
+func (w *warmFixture) citeName(t *testing.T) {
+	t.Helper()
+	w.f.Cite(w.artB, w.bPerson, observations.Input{
+		PropertyID: w.f.Prop("name").ID, Name: namevaluetest.Western("Johnny Smith"),
 	})
 }
 
@@ -246,8 +259,9 @@ func (e entriesWorld) candidates(id []byte) bool {
 }
 
 // AC-4.1, AC-4.2, AC-4.3, AC-4.8: the Layers and candidates entries empty on
-// a vocabulary commit and a name format change, drop only the graph a write
-// names, and pass Verify after a proposal.
+// a vocabulary commit and a name format change, drop only a deleted graph's
+// candidates (a write that names a graph drops its layer alone), and pass
+// Verify after a proposal and after an unproposed edit.
 func TestEntriesFollowSignals(t *testing.T) {
 	none := func(t *testing.T, e entriesWorld) {
 		t.Helper()
@@ -274,15 +288,41 @@ func TestEntriesFollowSignals(t *testing.T) {
 	})
 	t.Run("a write that names a graph", func(t *testing.T) {
 		e := newEntriesWorld(t)
-		e.w.f.Cite(e.artB, e.w.bPerson, observations.Input{
-			PropertyID: e.w.f.Prop("name").ID, Name: namevaluetest.Western("Johnny Smith"),
-		})
-		if e.layer(e.a) || e.candidates(e.a) {
-			t.Errorf("the written graph kept layer %v, candidates %v", e.layer(e.a), e.candidates(e.a))
+		e.w.citeName(t)
+		if e.layer(e.a) {
+			t.Error("the written graph kept its layer")
+		}
+		if !e.candidates(e.a) {
+			t.Error("the written graph lost its candidates")
 		}
 		if !e.layer(e.b) || !e.candidates(e.b) {
 			t.Errorf("the other graph lost layer %v, candidates %v", e.layer(e.b), e.candidates(e.b))
 		}
+	})
+	t.Run("a graph delete", func(t *testing.T) {
+		e := newEntriesWorld(t)
+		g := e.w.f.c.Graph()
+		c := evidencegraphstest.Create(t, e.w.f.c, evidencelayertest.UserID, e.w.srcB.ID, "Empty", e.artB.ID)
+		promotealign.HoldCandidatesForTest(g, c.ID, 1, 1)
+		if !e.candidates(c.ID) {
+			t.Fatal("setup: the new graph holds no candidates")
+		}
+		e.w.f.Run("delete_evidence_graph", func(tx *database.Tx) ([]rowchange.Change, error) {
+			return evidencegraphs.Delete(tx, evidencelayertest.UserID, c.ID)
+		})
+		if e.candidates(c.ID) {
+			t.Error("the deleted graph kept its candidates")
+		}
+		if !e.candidates(e.a) || !e.candidates(e.b) {
+			t.Errorf("the other graphs lost candidates: a %v, b %v", e.candidates(e.a), e.candidates(e.b))
+		}
+	})
+	t.Run("Verify after an unproposed edit", func(t *testing.T) {
+		t.Setenv("PROVENENCIA_GRAPH_VERIFY", "1")
+		e := newEntriesWorld(t)
+		// Each Cite is a commit, so Verify runs after it: a held ranking for a
+		// Subject whose values changed is legal until the next proposal.
+		e.w.citeName(t)
 	})
 	t.Run("Verify after a proposal", func(t *testing.T) {
 		t.Setenv("PROVENENCIA_GRAPH_VERIFY", "1")
@@ -293,6 +333,99 @@ func TestEntriesFollowSignals(t *testing.T) {
 			t.Fatalf("Verify after a proposal: %v", err)
 		}
 	})
+	t.Run("Verify of candidates held for no Evidence graph", func(t *testing.T) {
+		e := newEntriesWorld(t)
+		g := e.w.f.c.Graph()
+		missing := bytes.Repeat([]byte{0xee}, 16)
+		promotealign.HoldCandidatesForTest(g, missing, 1, 1)
+		err := g.Verify()
+		if err == nil || !strings.Contains(err.Error(), "which is no Evidence graph") {
+			t.Fatalf("Verify = %v, want the no Evidence graph error", err)
+		}
+	})
+}
+
+// AC-1.1 to AC-1.4: a proposal after a write that names its graph ranks only
+// the Subjects that are new or whose values changed, and equals one on a
+// dropped graph.
+func TestCandidatesKeepRankingsAcrossSaves(t *testing.T) {
+	tests := []struct {
+		name string
+		// write makes the save and returns the Subjects a proposal then ranks.
+		write func(t *testing.T, w *warmFixture, lone subjects.Subject) []subjects.Subject
+	}{
+		{"a promote of a Subject no other shares a name with", func(t *testing.T, w *warmFixture, lone subjects.Subject) []subjects.Subject {
+			w.f.promote(lone)
+			return nil
+		}},
+		{"a name cited", func(t *testing.T, w *warmFixture, _ subjects.Subject) []subjects.Subject {
+			w.citeName(t)
+			return []subjects.Subject{w.bPerson}
+		}},
+		{"a Subject added", func(t *testing.T, w *warmFixture, _ subjects.Subject) []subjects.Subject {
+			return []subjects.Subject{w.f.Person(w.srcB, w.artB, "Mary Quux")}
+		}},
+		{"a name cited on a fixed Subject", func(t *testing.T, w *warmFixture, _ subjects.Subject) []subjects.Subject {
+			skip := []graphalign.Fixed{{SubjectID: w.bPerson.ID, Target: graphalign.TargetSkip}}
+			graph := w.f.Graph(w.srcB)
+			w.f.propose(graph, skip)
+			w.citeName(t)
+			w.f.propose(graph, skip)
+			if promotealign.HeldSubjectsForTest(w.f.c.Graph(), graph)[string(w.bPerson.ID)] {
+				t.Error("the memo holds the fixed Subject")
+			}
+			return []subjects.Subject{w.bPerson}
+		}},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			w := newWarmFixture(t)
+			lone := w.f.Person(w.srcB, w.artB, "Lone A Person")
+			graph := w.f.Graph(w.srcB)
+			w.f.propose(graph, nil)
+			var want [][]byte
+			for _, s := range tc.write(t, w, lone) {
+				want = append(want, s.ID)
+			}
+			slices.SortFunc(want, bytes.Compare)
+			got, err := promotealign.ToRankForTest(w.f.c, graph)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if !slices.EqualFunc(got, want, bytes.Equal) {
+				t.Fatalf("a proposal would rank %x, want %x", got, want)
+			}
+			warm := w.f.propose(graph, nil)
+			w.f.c.Graph().Drop()
+			fresh := w.f.propose(graph, nil)
+			if !reflect.DeepEqual(warm, fresh) {
+				t.Errorf("the proposal after the write differs from one on a dropped graph:\nwarm  %+v\nfresh %+v", warm, fresh)
+			}
+		})
+	}
+}
+
+// AC-2.2: the memo holds nothing for a Subject that is deleted.
+func TestCandidatesForgetDeletedSubjects(t *testing.T) {
+	w := newWarmFixture(t)
+	gone := w.f.Bare(w.srcB, "person")
+	graph := w.f.Graph(w.srcB)
+	w.f.propose(graph, nil)
+	g := w.f.c.Graph()
+	if !promotealign.HeldSubjectsForTest(g, graph)[string(gone.ID)] {
+		t.Fatal("setup: the first proposal did not rank the bare Subject")
+	}
+	w.f.Run("delete_subject", func(tx *database.Tx) ([]rowchange.Change, error) {
+		return subjects.Delete(tx, userID, gone.ID)
+	})
+	w.f.propose(graph, nil)
+	held := promotealign.HeldSubjectsForTest(g, graph)
+	if held[string(gone.ID)] {
+		t.Error("the memo still holds the deleted Subject")
+	}
+	if !held[string(w.bPerson.ID)] || !held[string(w.bBirth.ID)] {
+		t.Errorf("the memo lost a Subject that remains: %v", held)
+	}
 }
 
 // AC-4.9: Verify reads the entries without counting a use, so a commit with
@@ -701,9 +834,7 @@ func TestCandidatesMemoFollowsCommits(t *testing.T) {
 			return nil
 		}},
 		{"a Source edit", func(w *warmFixture) []byte {
-			w.f.Cite(w.artB, w.bPerson, observations.Input{
-				PropertyID: w.f.Prop("name").ID, Name: namevaluetest.Western("Johnny Smith"),
-			})
+			w.citeName(t)
 			return nil
 		}},
 	}

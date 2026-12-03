@@ -136,3 +136,27 @@ func ViewLinksForTest(c *database.Catalog, graphID []byte) (map[string][]kinship
 	}
 	return out, nil
 }
+
+// ToRankForTest is the ids, sorted, of the Subjects a proposal of the graph
+// would rank now: the unfixed ones the candidates entry lacks or holds under
+// another kind or values. It stores nothing.
+func ToRankForTest(c *database.Catalog, graphID []byte) ([][]byte, error) {
+	in, err := loadInputs(c, graphID)
+	if err != nil {
+		return nil, err
+	}
+	anchors, _, err := mergeFixed(c.Graph(), graphID, in.evidence, nil)
+	if err != nil {
+		return nil, err
+	}
+	var known map[string]rankedSubject
+	if memo, ok := candidates.Peek(c.Graph(), graphID); ok {
+		known = memo.bySubject
+	}
+	var out [][]byte
+	for _, s := range toRank(known, unfixed(in.layer, anchors)) {
+		out = append(out, s.ID)
+	}
+	slices.SortFunc(out, bytes.Compare)
+	return out, nil
+}

@@ -1,6 +1,6 @@
 # S18-22 — Promote keeps each Subject's ranking across a save
 
-**Status:** Planned
+**Status:** Landed in #1121 (2026-12-03)
 **Spike / slice:** Spike 18 · Batch 6 — Search and Promote
 **Map row:** [`../deployment-plan.md`](../deployment-plan.md#pr-map)
 **Brief:** — (no chrome change: Promote shows the same suggestions sooner)
@@ -14,6 +14,8 @@
 **Context:** [audit H12](../app-audit.md#h12--any-save-to-an-evidence-graph-discards-every-subjects-promote-ranking); working rule (Batch 6) "A ranking is kept with the values it ranked"; [`catalog-caches.md`](../../../catalog-caches.md) `promotealign.candidates` row; bar 13
 **Planned:** 2026-12-03 against `main` @ `001091d`
 **Review:** [`S18-22-promote-keeps-rankings.review.md`](S18-22-promote-keeps-rankings.review.md) — Fits with changes / Ready with changes, 2 rounds
+
+**Landed:** the version bump is 0.65.4 → 0.65.5, because `main` was at 0.65.4 when the PR branched. T-3's "a graph delete" links the Source's Artifact to the new graph, because `evidencegraphstest.Create` refuses a graph with no Artifact. The base benchmark ran on `git archive` of `main` in the scratch folder, not a worktree. Otherwise as planned.
 
 ### Implementer — read this first
 
@@ -108,7 +110,7 @@ Promoting a page one Subject at a time stays fast. Today every write that names 
 | D-2 | A Subject is ranked when it is missing or `sameRanked` is false: its kind differs, or its held values are not `reflect.DeepEqual` to the layer's | As `applyMatchIndex`; ranking reads nothing else from the graph (§4 Rank) | — |
 | D-3 | `loadCandidatesMemo(g, graphID, m, layer, todo, cfg) (map[string]rankedSubject, error)` keeps its signature and returns the map it stores. Each call stores a new map over `layer.Subjects`: a `todo` Subject gets its held entry re-pointed (D-1) or a new ranking (`toRank`); a fixed Subject (in the layer, not in `todo`) keeps its held entry, re-pointed, only when kind and values are equal, and is otherwise left out, never ranked; a held Subject absent from the layer is left out. With no unfixed Subject the call does not run, and the memo stays until the graph's next such proposal, its delete, or the cap | The memo stays exact and shares the layer at ≤100 map entries a proposal; caller-fixed Subjects keep their ranking across page toggles | Storing only when something was ranked — kept entries would pin the previous layer's maps |
 | D-4 | The entry's Apply is `graphcache.DropDeletedGraphs` (Codebase fit) | A graph's held values leave with it (S18-10); a named write no longer drops | A promotealign-local Apply — the next graph-keyed memo would copy it |
-| D-5 | `checkCandidates` keeps its "no Evidence graph" error, drops the "no primary Subject" error (it calls `evidencelayer.Fresh` only for `ErrNoGraph`, discarding the layer), and ranks each held entry as `graphalign.Subject{ID: []byte(id), Kind: string(r.kind), Values: r.values}` with `valuerules.Metas(g)` | The memo is a function of its stored values and the index; an entry for a changed or deleted Subject is legal until the next proposal | Checking against the current layer — fails Verify on every unproposed edit |
+| D-5 | `checkCandidates` keeps its "no Evidence graph" error, drops the "no primary Subject" error (it checks `graphfill.LoadEvidenceGraph(…).Found`, building no layer; user, 2026-12-03, review MNT-1), and ranks each held entry as `graphalign.Subject{ID: []byte(id), Kind: string(r.kind), Values: r.values}` with `valuerules.Metas(g)` | The memo is a function of its stored values and the index; an entry for a changed or deleted Subject is legal until the next proposal | Checking against the current layer — fails Verify on every unproposed edit |
 | D-6 | Budgets in their own test on fresh fixtures (T-7), so the shared fixture keeps its 100 Subjects. AC-1.5 promotes a just-added, just-proposed Subject with a name no other shares; AC-1.6 adds one to a proposed graph. Budget `warm*7/4` | Isolates H12 from `Narrow`'s surname cost (user, 2026-12-03) | Promoting the next filed person — its surname's Subjects re-rank (§4 measured) |
 | D-7 | Tests count rankings through the pure `toRank` and the `ToRankForTest` hook; `newCanonView` and the hook share `unfixed` | No counter in production code; one fixed filter | A package-level counter |
 
@@ -222,7 +224,7 @@ Commits: one per behavior. The subject is one full imperative sentence ending in
 | T-4 | Go | `effects/deleted_handles_test.go` `TestSetDeletedOf` *(new)* | Set with `source` {s1} and `evidence_graph` {g1, g2} → `DeletedOf(catalogmodel.KindEvidenceGraph)` = [g1 g2]; `KindSubject` → nil | D-4 |
 | T-5 | Go | `graphcache/cache_test.go` `TestDropDeletedGraphs` *(new)*, on a keyed entry registered in the test as the file's other keyed-entry tests do | holding g1, g2; Apply with `EvidenceGraphs` {g1} and `Deleted` evidence_graph {g2} → g1 held, g2 gone | D-4 |
 | T-6 | Go | `memo_test.go` `TestEntriesFollowSignals` "Verify after an unproposed edit" *(new)*, `PROVENENCIA_GRAPH_VERIFY=1` | propose a; cite a name on its Subject → the commit returns no error | AC-2.3, D-5 |
-| T-7 | Go | `perf_test.go` `TestSameGraphBudgets` *(new)*, table over 4,000 and 16,000, a `newLargeFixture` per size | `warm := lf.warmProposal()`; a local `n`; "promote": `Collected(3, setup, read)`, setup `n++`, `s := lf.Person(lf.a, lf.artifact, "Lone "+letters(n)+" Person")`, propose A, `lf.promote(s)`; read: propose A. "add": `Collected(3, …)`, setup `n++`, propose A, add such a person; read: propose A → each within `warm*7/4` | AC-1.5, AC-1.6 |
+| T-7 | Go | `perf_test.go` `TestSameGraphBudgets` *(new)*, table over 4,000 and 16,000, a `newLargeFixture` per size | `lf.sameGraphBudget(save)` with `promoteSave` (adds a "Lone … Person", proposes A, promotes it) and `addSave` (proposes A, adds such a person); each of 5 pairs times one proposal after the save, then one more (warm); the fastest of each, `after <= warm*7/4` | AC-1.5, AC-1.6 |
 
 Must stay green: everything `scripts/check-pr.sh` runs. Most likely to break: `TestCandidatesMemoFollowsCommits`, `TestMemoIsNotMutated` (the layer, which this PR does not change), `TestCandidatesFollowMovedKeys`, `TestVerifyLeavesEntriesAlone`, `TestLargeSourceBudgets` "memo matches a fresh run".
 

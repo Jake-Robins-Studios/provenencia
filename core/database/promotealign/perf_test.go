@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"math/rand/v2"
 	"reflect"
+	"runtime"
 	"testing"
 	"time"
 
@@ -219,6 +220,68 @@ func (lf *largeFixture) proposalAfterCommit(n *int) time.Duration {
 		lf.promote(lf.Person(lf.other, lf.otherA, "Added "+letters(*n)+" Person"))
 	}
 	return databasetest.Collected(3, commit, func() { lf.propose(g, nil) })
+}
+
+// sameGraphBudget times a proposal of Source A right after save, a save to
+// Source A's own graph, and the proposal right after that one, when the memo is
+// warm again. The two are taken in pairs, five times, and each is the fastest of
+// its five: load on a busy runner then lands on both sides of the ratio at the
+// same moments, as it would not if the warm figure were taken before any save and
+// the after-save figure later.
+func (lf *largeFixture) sameGraphBudget(save func()) (warm, after time.Duration) {
+	g := lf.Graph(lf.a)
+	propose := func() { lf.propose(g, nil) }
+	propose()
+	warm, after = time.Duration(1<<62), time.Duration(1<<62)
+	for i := 0; i < 5; i++ {
+		save()
+		runtime.GC()
+		after = min(after, databasetest.Since(propose))
+		runtime.GC()
+		warm = min(warm, databasetest.Since(propose))
+	}
+	return warm, after
+}
+
+// promoteSave is a save to Source A's own graph that promotes a Subject added to
+// it (its name no other Subject shares, so no other Subject re-ranks). n counts
+// the people added, so a name is never repeated across calls.
+func (lf *largeFixture) promoteSave(n *int) func() {
+	g := lf.Graph(lf.a)
+	return func() {
+		*n++
+		s := lf.Person(lf.a, lf.artifact, "Lone "+letters(*n)+" Person")
+		lf.propose(g, nil)
+		lf.promote(s)
+	}
+}
+
+// addSave is a save to Source A's own graph that adds a Subject after the graph
+// was proposed.
+func (lf *largeFixture) addSave(n *int) func() {
+	g := lf.Graph(lf.a)
+	return func() {
+		*n++
+		lf.propose(g, nil)
+		lf.Person(lf.a, lf.artifact, "Lone "+letters(*n)+" Added")
+	}
+}
+
+// TestSameGraphBudgets holds a proposal right after a save to the proposed
+// graph itself to 1.75 times a warm one at 4,000 and 16,000 persons (S18-22
+// AC-1.5, AC-1.6): the memo keeps each Subject's ranking, so only a Subject that
+// is new or changed ranks again.
+func TestSameGraphBudgets(t *testing.T) {
+	for _, persons := range []int{4000, 16000} {
+		t.Run(fmt.Sprintf("persons=%d", persons), func(t *testing.T) {
+			lf := newLargeFixture(t, persons)
+			n := 0
+			warm, after := lf.sameGraphBudget(lf.promoteSave(&n))
+			databasetest.WithinBudget(t, "proposal after a promote on its graph, against 1.75 times a warm one", after, warm*7/4)
+			warm, after = lf.sameGraphBudget(lf.addSave(&n))
+			databasetest.WithinBudget(t, "proposal after a Subject added to its graph, against 1.75 times a warm one", after, warm*7/4)
+		})
+	}
 }
 
 // TestLargeSourceBudgets holds Promote to the times of S11-21 D-1 on a catalog

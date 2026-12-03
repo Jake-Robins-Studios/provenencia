@@ -8,6 +8,7 @@ import (
 
 	"github.com/Jake-Robins-Studios/provenencia/core/database"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/autoreconciler/autoreconcilertest"
+	"github.com/Jake-Robins-Studios/provenencia/core/database/catalogmodel"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/dbtest"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/effects"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/identityclaims"
@@ -267,10 +268,5 @@ func TestUnpromoteReportsDeletedHandles(t *testing.T) {
 
 // deletedHandleIDs is the handles a write's effects report as deleted.
 func deletedHandleIDs(set effects.Set) [][]byte {
-	for _, d := range set.Deleted {
-		if d.Entity == "canonical_entity" {
-			return d.IDs
-		}
-	}
-	return nil
+	return set.DeletedOf(catalogmodel.KindCanonicalEntity)
 }

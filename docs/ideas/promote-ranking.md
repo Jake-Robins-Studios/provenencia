@@ -24,6 +24,12 @@ From S16-16 (user, 2026-11-13). S16-16 removed the stored per-person implied lin
 
 **Shape.** Memoise `canonlinks.Reader.For` per person in a keyed registry entry whose Apply drops only the people whose pivots changed and the people one parent step from them, without a catch-all drop on any handle commit (the working rule "Every cache names the signal that updates it, and updates exactly"). Measure memory at 16,000 against `docs/catalog-caches.md` first (rule "No stored answer without a measurement").
 
+## A promote re-ranks the page's Subjects that share its keys
+
+From S18-22 (user, 2026-12-03). S18-22 keeps each Subject's ranking with the values it ranked, so a promote or an edit on the proposed graph ranks again only a Subject that is new or changed. A promote that files a handle still forgets, through `Narrow` (`forgetCandidates`), every Subject whose lookup keys meet a key that handle was filed under, and the next proposal ranks each of them again. For a common surname that is most of the page. Measured on a prototype at the planning base (Xeon, 4 cores, `newLargeFixture`, Source A): promoting a Subject whose handle meets no other Subject's keys ranked 0 and took 37-44 ms; promoting a common-surname Subject ranked 3-11 Subjects over 1,500-15,000 handle compares and took 60-302 ms, up to 225 ms over a warm proposal at 16,000 persons.
+
+**Pick it up when** researchers say the pause after promoting a person with a common surname is too long.
+
 ## Coverage-aware similarity
 
 Was its own idea (2026-10-19, from S11-16 STEP-3). Quality of the candidate gate, not a rebuild of the ranker — still waits with the matching work above.

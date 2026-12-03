@@ -241,6 +241,18 @@ func (s Set) IDsOf(r Read) [][]byte {
 	return ids
 }
 
+// DeletedOf is the ids of every entity of kind the batch deleted, in order, nil
+// for none.
+func (s Set) DeletedOf(kind catalogmodel.Kind) [][]byte {
+	var ids [][]byte
+	for _, d := range s.Deleted {
+		if d.Entity == string(kind) {
+			ids = append(ids, d.IDs...)
+		}
+	}
+	return ids
+}
+
 // Handle queries mirror autoreconciler. They stay here so the registry can
 // name them before anything calls Handles.
 const (
