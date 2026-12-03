@@ -22,7 +22,7 @@ Verdict: Fits with changes (plan); Fits (brief).
 
 | ID | Severity | Finding | Answer |
 | --- | --- | --- | --- |
-| M-1 | blocker | The Sign out confirm is a `pvSheet` off the window's list, against the Batch 1 rule that every sheet answers a leave | **Fixed** — D-9: `environment(_ coordinators:)` sets the list at the window's root and `WorkspaceView`'s line goes. The reviewer's shape alone would also put the window's own "Discard changes?" on the list (today it sits outside `WorkspaceView`'s line, so its sheet has no list), so D-9 keeps that one sheet off with a nil list around `workspaceLeaveConfirm`. AC-2.5, Reach and Edges now follow the rule. **To user:** AC-2.5, Sign out pressed with its own confirm up closes the clean confirm and shows it again; recommendation: accept, no special case |
+| M-1 | blocker | The Sign out confirm is a `pvSheet` off the window's list, against the Batch 1 rule that every sheet answers a leave | **Fixed** — D-9: `environment(_ coordinators:)` sets the list at the window's root and `WorkspaceView`'s line goes. The reviewer's shape alone would also put the window's own "Discard changes?" on the list (today it sits outside `WorkspaceView`'s line, so its sheet has no list), so D-9 keeps that one sheet off with a nil list around `workspaceLeaveConfirm`. AC-2.5, Reach and Edges now follow the rule. **To user:** AC-2.5, Sign out pressed with its own confirm up closes the clean confirm and shows it again; recommendation: accept, no special case. **User (2026-12-03):** accepted |
 | M-2 | major | `closeProject()` hand-writes the "I have a file" path | **Fixed** — D-4 and the model sketch end with `selectedProject = …; phase = .chooseFile; await selectMode(.open)` |
 | M-3 | major | Lists of leaves in a skill and code comments go stale | **Fixed** — STEP-1 rewrites the comments the rename carries; STEP-5 names `add-workspace-location`, `WorkspaceLeaveCheck`, `PVSheet.swift`, `PVUnsavedWork.swift`, `WorkspaceView`; the DoD sweep greps the leave lists |
 | M-4 | minor | `signOut()` stays public beside `confirmSignOut()` | **Fixed** — D-6: `signOut()` is private; STEP-2 moves its two tests to `askSignOut()` + `confirmSignOut()` |
@@ -54,4 +54,4 @@ Verdict: Fits with changes (M-8). The round-1 answers M-1 to M-7 checked against
 
 ## Verdict
 
-Ready once the board is agreed: no blocker open after two rounds. **To user:** AC-2.5 (Sign out pressed with its own confirm up closes it and shows it again; recommendation: accept). Status stays `Blocked — on board S18-D4`. Plan length: 3,958 → 4,456 words (within the 4,500 budget).
+Ready: no blocker open after two rounds. AC-2.5 accepted by the user (2026-12-03). Board agreed 2026-12-03; status `Planned`. Plan length: 3,958 → 4,456 words (within the 4,500 budget).

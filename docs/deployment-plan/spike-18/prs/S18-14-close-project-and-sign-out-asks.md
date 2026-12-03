@@ -1,10 +1,10 @@
 # S18-14 — Close project, and Sign out asks first
 
-**Status:** Blocked — on board S18-D4
+**Status:** Planned
 **Spike / slice:** Spike 18 · Batch 4 — Opening and closing a project
 **Map row:** [`../deployment-plan.md`](../deployment-plan.md#pr-map)
-**Brief:** [S18-D4](../design/S18-D4-sign-out-and-close-project.md), board not agreed yet
-**Board:** drawn 2026-12-03, not agreed yet. [Main Application Layout board](https://claude.ai/artifact/1UzGb9TQCd7ZQrmuAN5AY8), page *Workspace Chrome*, Part 5 *S18-D4*: frames `so-1a` (Regular), `so-1b` (Wide), `so-2` (over choose-file), `so-3` (File menu), `so-4` (after "Discard changes?"). § 6 macOS describes each frame in words, so the implementer can build from this file if the link is not opened
+**Brief:** [S18-D4](../design/S18-D4-sign-out-and-close-project.md), board agreed 2026-12-03
+**Board:** agreed 2026-12-03 (user). [Main Application Layout board](https://claude.ai/artifact/1UzGb9TQCd7ZQrmuAN5AY8), page *Workspace Chrome*, Part 5 *S18-D4*: frames `so-1a` (Regular), `so-1b` (Wide), `so-2` (over choose-file), `so-3` (File menu), `so-4` (after "Discard changes?"). § 6 macOS describes each frame in words, so the implementer can build from this file if the link is not opened
 **Depends on:** S18-01 (landed [#1075](https://github.com/Jake-Robins-Studios/provenencia/pull/1075)), S18-03 (landed [#1083](https://github.com/Jake-Robins-Studios/provenencia/pull/1083)), S18-13 (landed [#1123](https://github.com/Jake-Robins-Studios/provenencia/pull/1123)), S18-D4
 **Blocks:** —
 **Branch:** `s18-14-close-project-and-sign-out-asks`
@@ -13,7 +13,7 @@
 **Rules that bind:** `.cursor/rules/macos-client.mdc`, `.cursor/rules/design-system-layers.mdc`, `.cursor/rules/macos-l10n.mdc`, `.cursor/rules/swift-tests.mdc`
 **Context:** audit H9 ([`../app-audit.md`](../app-audit.md)); working rules "(Batch 4) Close project keeps the identity; Sign out asks", "(Batch 1) Every way of leaving asks one check, which holds one step", "(Batch 1) A leave that is not a navigation is refused while another leave is held and a sheet is up"; [`unsaved-work.md` § 2](../unsaved-work.md); the Landed notes of S18-03 and S18-13
 **Planned:** 2026-12-03 against `main` @ `e73b9c1`
-**Review:** [`S18-14-close-project-and-sign-out-asks.review.md`](S18-14-close-project-and-sign-out-asks.review.md) — two rounds; no blocker open; AC-2.5 To user
+**Review:** [`S18-14-close-project-and-sign-out-asks.review.md`](S18-14-close-project-and-sign-out-asks.review.md) — Fits with changes — Ready; two rounds; no blocker open; AC-2.5 answered by the user
 
 ### Implementer — read this first
 
@@ -57,7 +57,7 @@ A researcher can leave a project without signing out: File ▸ Close Project ret
 | AC-2.2 | That confirm; Sign out (or Return) | Choose-file, Create new, nobody signed in; `identity.json` gone |
 | AC-2.3 | Promote with 1 decided row; Sign out | "Discard changes?" first. Keep editing: no Sign out confirm. Discard: the decision is dropped, then the Sign out confirm; Stay signed in leaves Promote with nothing decided |
 | AC-2.4 | Choose-file signed in; the footer's Sign out, or the menu's | The same confirm over choose-file; its answers as AC-2.1, AC-2.2 |
-| AC-2.5 | The confirm is up; Sign out again (menu or footer) | The confirm, a clean sheet on the window's list, closes and the step shows it again: one confirm up |
+| AC-2.5 | The confirm is up; Sign out again (menu or footer) | The confirm, a clean sheet on the window's list, closes and the step shows it again: one confirm up (user, 2026-12-03) |
 | AC-2.6 | Nobody signed in | Provenencia ▸ Sign out is off; the footer shows no Sign out (as today) |
 
 ## 3. Scope
