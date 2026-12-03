@@ -141,7 +141,7 @@ Promoting a page one Subject at a time stays fast. Today every write that names 
 
 ### Scale
 
-At the map's Scale (16,000 persons, 100 Subjects on the proposed graph, 64 held graphs): `staleSubjects` does one `reflect.DeepEqual` per unfixed Subject per proposal, 100 compares of a few values each, well under a millisecond. Memory: `values` shares the live layer's maps (D-1); a graph whose layer was dropped and not re-proposed holds one copy, in the memo. STEP-4 measures `BenchmarkCacheSizes` `evidence-B` on the base and the branch at 4,000 and 16,000; the PR body reports both. The budgets (D-6) run at 4,000 and 16,000.
+At the map's Scale (16,000 persons, 100 Subjects on the proposed graph, 64 held graphs): `toRank` does one `reflect.DeepEqual` per unfixed Subject per proposal, 100 compares of a few values each, well under a millisecond. Memory: `values` shares the live layer's maps (D-1); a graph whose layer was dropped and not re-proposed holds one copy, in the memo. STEP-4 measures `BenchmarkCacheSizes` `evidence-B` on the base and the branch at 4,000 and 16,000; the PR body reports both. The budgets (D-6) run at 4,000 and 16,000.
 
 ### Edges
 
@@ -202,6 +202,7 @@ Check: `CGO_ENABLED=1 go test -tags fts5 -run TestLargeSourceBudgets ./core/data
 Files:
 - `docs/catalog-caches.md`: the line-5 rule gains the fifth signal (an entry holds, beside each value, the inputs it was built from and rebuilds a value whose inputs differ on read; `promotealign.candidates` is the example). The `promotealign.candidates` row: Build ranks the missing or changed Subjects and keeps each with its values; Apply drops the graphs in `effects.Set.Deleted`; the Narrow text stays; the size takes STEP-4's figure.
 - `docs/promote-graph-alignment.md` "The candidates" bullet: a changed Subject re-ranks on the next proposal and a graph delete drops the graph's, in place of "`Set.EvidenceGraphs` drops that graph's".
+- `core/database/effects/README.md` line 9: candidates leave the `DropNamedGraphs` list, and `Set.Deleted` is also read by `graphcache.DropDeletedGraphs`.
 - `docs/ideas/promote-ranking.md`: a short section "A promote re-ranks the page's Subjects that share its keys", with §4's common-surname figures and that `Narrow` forgets a Subject whose lookup keys meet the new handle's.
 - `docs/deployment-plan/spike-18/completed.md`, the map row, this plan.
 Do: per the Definition of done.
@@ -231,7 +232,7 @@ Must stay green: everything `scripts/check-pr.sh` runs. Most likely to break: `T
 - [ ] scripts/check-pr.sh prints check-pr: PASS
 - [ ] The STEP-3 verify-mode command passes
 - [ ] No Out line was implemented; no code outside §4 / §6 was refactored
-- [ ] Sweep: `rg 'DropNamedGraphs\[candidatesMemo\]|no primary Subject|drops that graph.s'` across `core/database/promotealign/`, `.agents/`, `.cursor/rules/`, `docs/*.md` has no hit left; `scripts/check-guidance-names.py` passes
+- [ ] Sweep: `rg 'DropNamedGraphs\[candidatesMemo\]|no primary Subject|drops that graph.s|layers and candidates'` across `core/database/promotealign/`, `core/**/README.md`, `.agents/`, `.cursor/rules/`, `docs/*.md` has no hit left; `scripts/check-guidance-names.py` passes
 - [ ] Version bump: patch, 0.65.2 → 0.65.3 unless `main` moved (VERSION, core/version.go, MARKETING_VERSION together)
 - [ ] This plan: Status → Landed in #N (date); a Landed note lists every difference from the plan
 - [ ] deployment-plan.md: map row status; completed.md: one short paragraph of what shipped
