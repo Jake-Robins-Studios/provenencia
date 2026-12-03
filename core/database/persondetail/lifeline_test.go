@@ -31,10 +31,10 @@ func sameMarkerPlace(a, b *MarkerPlace) bool {
 func id(n byte) []byte { return []byte{n} }
 
 // lifelineTestTypes gives the type of the event id(n) that lifelineTestRow(n)
-// makes: 1 birth, 2 census, 3 funeral, 4 and 7 burial, 5 marriage, 6 baptism,
+// makes: 1 birth, 2 residence, 3 funeral, 4 and 7 burial, 5 marriage, 6 baptism,
 // 8 death.
 var lifelineTestTypes = map[byte]vocabkey.EventType{
-	1: vocabkey.EventBirth, 2: "census", 3: vocabkey.EventFuneral, 4: vocabkey.EventBurial, 5: vocabkey.EventMarriage,
+	1: vocabkey.EventBirth, 2: "residence", 3: vocabkey.EventFuneral, 4: vocabkey.EventBurial, 5: vocabkey.EventMarriage,
 	6: "baptism", 7: vocabkey.EventBurial, 8: vocabkey.EventDeath,
 }
 
@@ -77,14 +77,14 @@ func TestLifeMarkers(t *testing.T) {
 		{"only a burial dated", lifeline, []PersonEvent{row(4, true)}, nil, nil, before(4), before(4)},
 		{"a baptism and a burial", lifeline, []PersonEvent{row(6, true), row(4, true)}, nil, nil, before(6), before(4)},
 		{"two burials", lifeline, []PersonEvent{row(4, true), row(7, true)}, nil, nil, before(4), before(4)},
-		{"a funeral after a census", lifeline, []PersonEvent{row(2, true), row(3, true)}, nil, nil, before(2), before(3)},
+		{"a funeral after a residence", lifeline, []PersonEvent{row(2, true), row(3, true)}, nil, nil, before(2), before(3)},
 		{"no burial or funeral dated", lifeline, []PersonEvent{row(2, true), row(5, true)}, nil, nil, before(2), after(5)},
 		{"no dated row", lifeline, []PersonEvent{row(2, false)}, nil, nil, nil, nil},
 		{"a recorded birth with no span", lifeline, []PersonEvent{row(1, false), row(2, true), row(5, true)}, id(1), nil, before(2), after(5)},
 		{"a recorded birth with a span", lifeline, []PersonEvent{row(1, true), row(2, true)}, id(1), nil, nil, after(2)},
 		{"a recorded death with no span and a dated funeral", lifeline, []PersonEvent{row(2, true), row(3, true), row(5, false)}, nil, id(5), before(2), before(3)},
 		{"a recorded death with a span", lifeline, []PersonEvent{row(2, true), row(5, true)}, nil, id(5), before(2), nil},
-		{"a type that may come before birth", lifelineTypes{beforeBirth: []subjectcompare.EventRole{{EventType: "census", Role: vocabkey.RoleSubject}}},
+		{"a type that may come before birth", lifelineTypes{beforeBirth: []subjectcompare.EventRole{{EventType: "residence", Role: vocabkey.RoleSubject}}},
 			[]PersonEvent{row(2, true), row(5, true)}, nil, nil, after(2), after(5)},
 	}
 	for _, tc := range cases {
@@ -112,7 +112,7 @@ func TestLifelineOrder(t *testing.T) {
 	witness := []vocabkey.Role{vocabkey.RoleWitness}
 	death := datevaluetest.YMD(2011, 3, 29)
 	birthDay := datevaluetest.YMD(1850, 3, 12)
-	beforeBirth := lifelineTypes{beforeBirth: []subjectcompare.EventRole{{EventType: "census", Role: vocabkey.RoleSubject}}}
+	beforeBirth := lifelineTypes{beforeBirth: []subjectcompare.EventRole{{EventType: "residence", Role: vocabkey.RoleSubject}}}
 	cases := []struct {
 		name         string
 		types        lifelineTypes

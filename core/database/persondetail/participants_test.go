@@ -77,7 +77,7 @@ func TestParticipantOrder(t *testing.T) {
 	t.Run("AC-4.3", func(t *testing.T) {
 		w := newKinWorld(t)
 		pat, a, b := w.person("Pat"), w.person("Aaa"), w.person("Bbb")
-		e := w.event("Census", vocabkey.EventType("census"), 1851)
+		e := w.event("Residence", vocabkey.EventType("residence"), 1851)
 		w.k.Join(pat, e, "subject")
 		w.k.Join(a, e, "informant")
 		w.k.Join(b, e, "informant")
@@ -102,7 +102,7 @@ func TestParticipantOrder(t *testing.T) {
 	t.Run("equal rank keeps name order", func(t *testing.T) {
 		w := newKinWorld(t)
 		pat, z, a := w.person("Pat"), w.person("Zed"), w.person("Abe")
-		e := w.event("Census", vocabkey.EventType("census"), 1851)
+		e := w.event("Residence", vocabkey.EventType("residence"), 1851)
 		w.k.Join(pat, e, "subject")
 		w.k.Join(z, e, "witness")
 		w.k.Join(a, e, "witness")

@@ -73,9 +73,9 @@ func TestCanonicalWalks(t *testing.T) {
 	marriage := subjectstest.On(f.T, f.C, userID, f.graph, "event", "")
 	f.Cite(f.Artifact, marriage, observations.Input{PropertyID: f.Prop("event_type").ID, ValueTermID: f.Term("event_type", "marriage").ID})
 	f.at(marriage, 4, 4)
-	census := subjectstest.On(f.T, f.C, userID, f.graph, "event", "")
-	f.Cite(f.Artifact, census, observations.Input{PropertyID: f.Prop("event_type").ID, ValueTermID: f.Term("event_type", "census").ID})
-	f.at(census, 4, 6)
+	residence := subjectstest.On(f.T, f.C, userID, f.graph, "event", "")
+	f.Cite(f.Artifact, residence, observations.Input{PropertyID: f.Prop("event_type").ID, ValueTermID: f.Term("event_type", "residence").ID})
+	f.at(residence, 4, 6)
 	baptism := subjectstest.On(f.T, f.C, userID, f.graph, "event", "")
 	f.Cite(f.Artifact, baptism, observations.Input{PropertyID: f.Prop("event_type").ID, ValueTermID: f.Term("event_type", "baptism").ID})
 	f.at(baptism, 4, 8)
@@ -104,9 +104,9 @@ func TestCanonicalWalks(t *testing.T) {
 	f.Participation(f.Source, f.Artifact, james, death, "subject")
 	f.Participation(f.Source, f.Artifact, james, marriage, "subject")
 	f.Participation(f.Source, f.Artifact, mary, marriage, "subject")
-	f.Participation(f.Source, f.Artifact, james, census, "subject")
-	f.Participation(f.Source, f.Artifact, mary, census, "subject")
-	f.Participation(f.Source, f.Artifact, ann, census, "subject")
+	f.Participation(f.Source, f.Artifact, james, residence, "subject")
+	f.Participation(f.Source, f.Artifact, mary, residence, "subject")
+	f.Participation(f.Source, f.Artifact, ann, residence, "subject")
 	f.Participation(f.Source, f.Artifact, unnamed, baptism, "subject")
 	f.Locate(f.Source, f.Artifact, birth, york)
 	f.Locate(f.Source, f.Artifact, birth, toronto)
@@ -121,7 +121,7 @@ func TestCanonicalWalks(t *testing.T) {
 	birthID := f.promoteSubject(birth)
 	deathID := f.promoteSubject(death)
 	marriageID := f.promoteSubject(marriage)
-	censusID := f.promoteSubject(census)
+	residenceID := f.promoteSubject(residence)
 	baptismID := f.promoteSubject(baptism)
 	fireID := f.promoteSubject(fire)
 	yorkID := f.promoteSubject(york)
@@ -193,8 +193,8 @@ func TestCanonicalWalks(t *testing.T) {
 	if marriageSummary.Type.Term.Key != "marriage" {
 		t.Fatalf("marriage type %s", marriageSummary.Type.Term.Key)
 	}
-	if forms := subjectForms(events[string(censusID)]); len(forms) != 3 {
-		t.Fatalf("census subjects %v", forms)
+	if forms := subjectForms(events[string(residenceID)]); len(forms) != 3 {
+		t.Fatalf("residence subjects %v", forms)
 	}
 	if events[string(baptismID)].Subjects[0].Name != nil || !bytes.Equal(events[string(baptismID)].Subjects[0].Entity.ID, unnamedID) {
 		t.Fatalf("unnamed %+v", events[string(baptismID)].Subjects)
@@ -219,7 +219,7 @@ func TestCanonicalWalks(t *testing.T) {
 		}{
 			{name: "birth of one subject", id: birthID, want: eventtitle.RuleSubject, subjects: 1},
 			{name: "marriage of two", id: marriageID, want: eventtitle.RuleCouple, subjects: 2},
-			{name: "census of three", id: censusID, want: eventtitle.RuleSubjects, subjects: 3},
+			{name: "residence of three", id: residenceID, want: eventtitle.RuleSubjects, subjects: 3},
 			{name: "baptism of an unnamed person", id: baptismID, want: eventtitle.RuleSubject, subjects: 1},
 			{name: "fire at York", id: fireID, want: eventtitle.RuleTypeAtPlace},
 		}
@@ -246,8 +246,8 @@ func TestCanonicalWalks(t *testing.T) {
 	for _, h := range f.events() {
 		again[string(h.Entity.ID)] = subjectForms(h)
 	}
-	if !sameSet(again[string(censusID)], subjectForms(events[string(censusID)])) ||
-		!bytes.Equal([]byte(joinForms(again[string(censusID)])), []byte(joinForms(subjectForms(events[string(censusID)])))) {
+	if !sameSet(again[string(residenceID)], subjectForms(events[string(residenceID)])) ||
+		!bytes.Equal([]byte(joinForms(again[string(residenceID)])), []byte(joinForms(subjectForms(events[string(residenceID)])))) {
 		t.Fatal("subject order moved")
 	}
 
@@ -261,7 +261,7 @@ func TestCanonicalWalks(t *testing.T) {
 	// A name cited on James reaches the events he is a subject of.
 	f.Cite(f.Artifact, james, observations.Input{PropertyID: f.Prop("name").ID, Name: namevaluetest.Western("Jim Robins")})
 	fromJames := f.Reported
-	if !database.ContainsBlobID(fromJames, birthID) || !database.ContainsBlobID(fromJames, deathID) || !database.ContainsBlobID(fromJames, marriageID) || !database.ContainsBlobID(fromJames, censusID) {
+	if !database.ContainsBlobID(fromJames, birthID) || !database.ContainsBlobID(fromJames, deathID) || !database.ContainsBlobID(fromJames, marriageID) || !database.ContainsBlobID(fromJames, residenceID) {
 		t.Fatal("a name cited on James missed an event he is a subject of")
 	}
 	// James's summary embeds his birth's date: a date cited on the birth
