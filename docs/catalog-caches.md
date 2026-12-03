@@ -44,6 +44,15 @@ These stay fields of `graphcache.Graph`, not registry entries, because each is e
 | --- | --- | --- | --- |
 | The held catalog (connection, graph and every entry above) | `core/catalogsession/session.go` · `reg` | project directory | until `Close`, `CloseAll`, opening another project, or a panic in `Do` |
 
+## Process caches
+
+Package-level `sync.Map` caches in Go that are not catalog caches: they hold answers about files on disk, not rows. `TestCacheDocListsProcessCaches` holds this table to every package-level `sync.Map` in non-test Go under `core/` and `api/`, by `<package>.<var>`.
+
+| Cache | Owner (path · symbol) | Key | Fill | Updated by | Lifetime | Cap |
+| --- | --- | --- | --- | --- | --- | --- |
+| `derivatives.refusals` | `core/derivatives/ensure.go` · `refusals` | checksum and derivative type | `refuse` | nothing: the answer changes with the decoder | the process | none |
+| `derivatives.corruptObjects` | `core/derivatives/ensure.go` · `corruptObjects` | checksum | `holdCorrupt` | the object's identity (same file, size and modification time), compared on read | the process | none |
+
 ## Swift caches
 
 Sizes are not measured.
