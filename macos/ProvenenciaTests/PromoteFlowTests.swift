@@ -132,6 +132,7 @@ struct PromoteFlowTests {
             CatalogPromoteGraphAlignmentAlternative(handleID: "p2", handleRef: "PER-2", summary: person("PER-2", name: james, .name)),
         ]
         var flow = PromoteFlow(entryID: "h")
+        flow.nameOrders = .givenSurname
         flow.load(
             entryID: "h",
             proposal: proposal(rows: [household]),
