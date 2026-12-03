@@ -7,7 +7,7 @@ enum PendingNavigation: Equatable, Sendable {
     case back
     case forward
     case index(Int)
-    /// Quit, the window's close and Sign out: the workspace is left, not moved within.
+    /// Quit, the window's close, Sign out and Close project: the workspace is left, not moved within.
     case leaveWorkspace
 }
 
@@ -468,7 +468,7 @@ extension View {
     }
 
     /// A discard confirm for a leave: shown while `pending` is non-nil, Discard runs `onDiscard`,
-    /// and every other way out of it runs `onKeepEditing`. The window's (`WorkspaceView`, over the
+    /// and every other way out of it runs `onKeepEditing`. The window's (`OnboardingView`, over the
     /// leave check) and the composer's own.
     func workspaceLeaveConfirm<Item: Identifiable>(
         pending: @escaping @MainActor @Sendable () -> Item?,

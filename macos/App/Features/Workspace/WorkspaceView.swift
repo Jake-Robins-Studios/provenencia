@@ -11,7 +11,8 @@ import SwiftUI
 ///
 /// Catalog access is a held Go session (`catalogsession`): destination
 /// content mounts immediately and may overlap `refreshAll` / feature loads.
-/// Leave closes the session via `closeCatalogSession`.
+/// Leaving closes the session via `closeCatalogSession`; Close project has already closed it, so
+/// that close is a no-op there.
 struct WorkspaceView: View {
     var model: OnboardingModel
     let projectDir: String

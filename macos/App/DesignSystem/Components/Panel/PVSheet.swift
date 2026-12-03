@@ -11,7 +11,7 @@ import SwiftUI
 /// Every step that runs after the sheet closes runs once the sheet has gone.
 ///
 /// A sheet is an entry on the window's list of unsaved work while it is up (``PVSheetCloseState``):
-/// a leave (Back, Quit, Sign out) is answered by the sheet first, so it closes when clean and
+/// a leave (Back, Quit, Sign out, Close project) is answered by the sheet first, so it closes when clean and
 /// asks its own "Discard changes?" when dirty.
 ///
 /// The chrome wraps a sheet's content with both close routes and the discard question.
@@ -282,7 +282,7 @@ enum PVSheetCloseRule {
         case dismiss
         /// Content closes its sheet (Save, Done, a row): an open inner edit does not stand it down.
         case content
-        /// Back, Quit, Sign out: running answers nothing, a question already up stays, dirty or an
+        /// Back, Quit, Sign out, Close project: running answers nothing, a question already up stays, dirty or an
         /// open inner edit asks, and clean closes.
         case leave
     }

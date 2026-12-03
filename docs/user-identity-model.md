@@ -262,6 +262,8 @@ In particular, email should not be used as the User identity because it is mutab
 
 An unreadable identity file is a missing one. When `identity.json` or `active-project.json` does not decode or validate, the engine moves it aside to `<name>.damaged` in the same folder (one kept copy; a later one replaces it, and Sign out keeps it for diagnosis) and the install starts over as a first run: opening a project offers the researcher's own User from its catalog. Both files are written through a synced temp file in the same folder and renamed into place, so a cut-off write never leaves a half file.
 
+Close project forgets the last project (`active-project.json`) and keeps the identity: the researcher returns to choose-file still signed in, with the closed project selected. Sign out asks first, after the window's "Discard changes?" when there is unsaved work, with a confirm that says this Mac forgets who they are and their projects stay; once confirmed it removes the identity and the last project. Neither touches a project folder.
+
 If collaboration is added later:
 
 ```text

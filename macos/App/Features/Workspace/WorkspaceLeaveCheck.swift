@@ -4,7 +4,7 @@ import Observation
 
 /// The window's one leave check. Every way of leaving asks it before anything is lost: a move
 /// to another place (`go(to:)`, Back, Forward, the history menu) through `hold`, and Quit, the
-/// window's close and Sign out through `leave(step:onKeepEditing:)`. It holds the one held leave
+/// window's close, Sign out and Close project through `leave(step:onKeepEditing:)`. It holds the one held leave
 /// and asks each entry of the window's list of unsaved work (`PVUnsavedWork`):
 ///
 /// 0. While any entry reports a save running, the leave waits for it, with no question up. When
@@ -96,7 +96,7 @@ final class WorkspaceLeaveCheck {
         }
     }
 
-    /// Asks about leaving the workspace (Quit, the window's close, Sign out). `.refused` with a
+    /// Asks about leaving the workspace (Quit, the window's close, Sign out, Close project). `.refused` with a
     /// system beep while a leave is held and a sheet is up, since that question could not be
     /// answered behind it (with nothing held, a sheet answers the leave itself, as an entry); `.held`
     /// when a question holds the leave (`step` runs on Discard, `onKeepEditing` on Keep editing);
