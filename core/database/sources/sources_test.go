@@ -603,7 +603,7 @@ func TestSources(t *testing.T) {
 				if err != nil {
 					t.Fatal(err)
 				}
-				if _, err := runSetCover(c, userID, s.ID, CoverModeArtifact, pdfArt.ID); !errors.Is(err, ErrInvalid) {
+				if _, err := runSetCover(c, userID, s.ID, CoverModeArtifact, pdfArt.ID); !errors.Is(err, ErrCoverNotImage) {
 					t.Fatalf("pdf pin %v", err)
 				}
 				reverted, err := runSetCover(c, userID, s.ID, CoverModeTypeIcon, nil)
@@ -908,8 +908,8 @@ func TestNormalizeCoverNeedsThumbnail(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if _, _, err := NormalizeCover(c, mine.ID, CoverModeArtifact, art.ID); !errors.Is(err, ErrInvalid) {
-		t.Fatalf("no thumbnail: err = %v, want ErrInvalid", err)
+	if _, _, err := NormalizeCover(c, mine.ID, CoverModeArtifact, art.ID); !errors.Is(err, ErrCoverNotImage) {
+		t.Fatalf("no thumbnail: err = %v, want ErrCoverNotImage", err)
 	}
 	if _, err := derivatives.EnsureThumbnail(c, fres.File.ID); err != nil {
 		t.Fatal(err)

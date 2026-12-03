@@ -16834,6 +16834,18 @@
         }
       }
     },
+    "error.sources.cover_not_image": {
+      "comment": "FFI error sources.cover_not_image: the chosen cover Artifact is a PDF, an image that can't be decoded, or a file that can't be read",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This artifact can't be the cover: Provenencia can only use an image it can read."
+          }
+        }
+      }
+    },
     "error.artifacts.in_use": {
       "comment": "FFI error artifacts.in_use",
       "extractionState": "manual",

@@ -184,17 +184,18 @@ func TestSetCoverMakesThumbnailFirst(t *testing.T) {
 
 	refused := []struct {
 		name string
+		want error
 		art  func(t *testing.T, s thumbSource) string
 	}{
-		{"a PDF Artifact", func(t *testing.T, s thumbSource) string {
+		{"a PDF Artifact", sources.ErrCoverNotImage, func(t *testing.T, s thumbSource) string {
 			p := filepath.Join(t.TempDir(), "deed.pdf")
 			writePDF(t, p)
 			return s.addArtifact(t, "Deed", p).Artifact.Id
 		}},
-		{"a late-failing JPEG", func(t *testing.T, s thumbSource) string {
+		{"a late-failing JPEG", sources.ErrCoverNotImage, func(t *testing.T, s thumbSource) string {
 			return s.addArtifact(t, "Late", writeLateFailingJPEG(t)).Artifact.Id
 		}},
-		{"an Artifact of another Source", func(t *testing.T, s thumbSource) string {
+		{"an Artifact of another Source", sources.ErrInvalid, func(t *testing.T, s thumbSource) string {
 			other := thumbSource{dir: s.dir, userID: s.userID}
 			var created engine.CreateSourceResponse
 			var types engine.ListSourceTypesResponse
@@ -209,12 +210,12 @@ func TestSetCoverMakesThumbnailFirst(t *testing.T) {
 		}},
 	}
 	for _, tt := range refused {
-		t.Run(tt.name+" is invalid", func(t *testing.T) {
+		t.Run(tt.name+" is refused", func(t *testing.T) {
 			s := newThumbSource(t)
 			id := tt.art(t, s)
 			_, err := setCover(s, "artifact", id)
-			if !errors.Is(err, sources.ErrInvalid) {
-				t.Fatalf("err = %v, want sources.ErrInvalid", err)
+			if !errors.Is(err, tt.want) {
+				t.Fatalf("err = %v, want %v", err, tt.want)
 			}
 			if temps := objectTemps(t, s.dir, "."); len(temps) != 0 {
 				t.Fatalf("temps left: %v", temps)

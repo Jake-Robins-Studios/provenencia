@@ -70,6 +70,7 @@ const (
 	CodeSourcesInvalid                = "sources.invalid"
 	CodeSourcesInUse                  = "sources.in_use"
 	CodeSourcesNotFound               = "sources.not_found"
+	CodeSourcesCoverNotImage          = "sources.cover_not_image"
 	CodeSourceMoveInvalid             = "sourcemove.invalid"
 	CodeSourceMoveNotFound            = "sourcemove.not_found"
 	CodeEvidenceGraphsInvalid         = "evidencegraphs.invalid"

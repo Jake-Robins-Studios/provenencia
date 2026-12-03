@@ -12072,6 +12072,11 @@ enum L10n {
             defaultValue: "Invalid source.",
             comment: "FFI error sources.invalid"
         )
+        static let sourcesCoverNotImage = LocalizedStringResource(
+            "error.sources.cover_not_image",
+            defaultValue: "This artifact can't be the cover: Provenencia can only use an image it can read.",
+            comment: "FFI error sources.cover_not_image: the chosen cover Artifact is a PDF, an image that can't be decoded, or a file that can't be read"
+        )
         static let sourcesInUse = LocalizedStringResource(
             "error.sources.in_use",
             defaultValue: "This source still has artifacts or subjects.",
@@ -12751,6 +12756,8 @@ enum L10n {
                 return L10n.string(requestInvalidID)
             case "sources.invalid":
                 return L10n.string(sourcesInvalid)
+            case "sources.cover_not_image":
+                return L10n.string(sourcesCoverNotImage)
             case "sources.in_use":
                 return L10n.string(sourcesInUse)
             case "subjects.invalid":

@@ -599,8 +599,8 @@ func TestWriteAfterFailedThumbnail(t *testing.T) {
 
 	t.Run("a cover change to it is refused like one to an image that fails to decode", func(t *testing.T) {
 		// sources.requireRasterCoverArtifact wants a thumbnail before the cover
-		// is set, so the plan's "cover is set" (AC-2.2) cannot hold: the
-		// stage failure leaves the Artifact as a refused image is today.
+		// is set, so a cover change is refused as for an image that fails to
+		// decode (AC-2.2, as amended with the user).
 		s := newThumbSource(t)
 		p := filepath.Join(t.TempDir(), "p.png")
 		dbtest.WritePNG(t, p, 8, 8)
@@ -611,8 +611,8 @@ func TestWriteAfterFailedThumbnail(t *testing.T) {
 		err := rpc(t, SetSourceCover, &engine.SetSourceCoverRequest{
 			ProjectDir: s.dir, UserId: s.userID, SourceId: s.sourceID, CoverMode: "artifact", PrimaryArtifactId: art.Id,
 		}, &resp)
-		if err == nil || !strings.Contains(err.Error(), "sources.invalid") {
-			t.Fatalf("SetSourceCover err = %v, want sources.invalid", err)
+		if err == nil || !strings.Contains(err.Error(), "sources.cover_not_image") {
+			t.Fatalf("SetSourceCover err = %v, want sources.cover_not_image", err)
 		}
 		if n := s.count(t, `SELECT COUNT(*) FROM sources WHERE cover_mode = 'artifact'`); n != 0 {
 			t.Fatalf("%d Sources have an artifact cover", n)
