@@ -128,6 +128,9 @@ type largeFixture struct {
 	citySubject subjects.Subject
 	// names is the fixture's name stream, after the catalog's names.
 	names *zipfNames
+	// surname is the last word of person 0's name, which household 0 is named
+	// for (catalogShape.Households).
+	surname string
 }
 
 func newLargeFixture(t testing.TB, persons int) *largeFixture {
@@ -172,6 +175,15 @@ func newLargeFixtureWith(t testing.TB, persons int, o largeOptions) *largeFixtur
 	shape := largeShape(r, names, filed[0], persons)
 	shape.AsOfShare = o.AsOfShare
 	shape.Households = o.Households
+	var surname string
+	name := shape.Name
+	shape.Name = func(i int) string {
+		full := name(i)
+		if i == 0 {
+			surname = full[strings.LastIndex(full, " ")+1:]
+		}
+		return full
+	}
 	must(t, bulkCanon(db, cityID, shape))
 	f.c.Graph().Drop()
 
@@ -213,7 +225,7 @@ func newLargeFixtureWith(t testing.TB, persons int, o largeOptions) *largeFixtur
 	}
 
 	otherSrc, otherArt := f.NewSource("Other")
-	return &largeFixture{fixture: f, a: f.source, onePlace: placeSrc, pageArt: pageArt, other: otherSrc, otherA: otherArt, city: cityID, citySubject: city, names: names}
+	return &largeFixture{fixture: f, a: f.source, onePlace: placeSrc, pageArt: pageArt, other: otherSrc, otherA: otherArt, city: cityID, citySubject: city, names: names, surname: surname}
 }
 
 // warmProposal is how long a warm proposal of Source A takes: the figure
@@ -297,28 +309,20 @@ func TestSameGraphBudgets(t *testing.T) {
 	}
 }
 
-// TestLargeSourceBudgets holds Promote to the times of S11-21 D-1 on a catalog
-// of 4,000 persons and 8,000 events (one city with 6,000), so a change that
-// makes it slow fails here instead of in a dogfood session. Subtests share one
-// fixture and run in order.
-// A census graph of a household proposes within the budgets in a catalog of
-// 2,000 named households, whose word "household" every one of them shares
-// (S17-07 D-2, D-6): TieCap and TopK bound the candidates scored.
+// TestHouseholdBudgets holds a census graph of a household to the budgets in a
+// catalog of 2,000 named households, whose word "household" every one of them
+// shares (S17-07 D-2, D-6): TieCap and TopK bound the candidates kept (every
+// household handle is compared).
 func TestHouseholdBudgets(t *testing.T) {
 	lf := newLargeFixtureWith(t, 4000, largeOptions{Households: 2000})
 	f := lf.fixture
-	db, err := f.c.DB()
-	must(t, err)
-	var household string
-	must(t, db.QueryRow(`SELECT value_text FROM auto_reconciler_values WHERE entity_id = ?`,
-		databasetest.BenchID(0xB0, 5000000)).Scan(&household))
-	surname := strings.TrimSuffix(household, " household")
+	household := lf.surname + " household"
 
 	src, art := f.NewSource("Census 1901")
 	var members []subjects.Subject
 	for range 6 {
 		given := strings.Fields(lf.names.next())[0]
-		members = append(members, f.Person(src, art, given+" "+surname))
+		members = append(members, f.Person(src, art, given+" "+lf.surname))
 	}
 	org := f.Organization(src, art, "", household, "household")
 	for _, m := range members {
@@ -347,6 +351,10 @@ func TestHouseholdBudgets(t *testing.T) {
 	})
 }
 
+// TestLargeSourceBudgets holds Promote to the times of S11-21 D-1 on a catalog
+// of 4,000 persons and 8,000 events (one city with 6,000), so a change that
+// makes it slow fails here instead of in a dogfood session. Subtests share one
+// fixture and run in order.
 func TestLargeSourceBudgets(t *testing.T) {
 	lf := newLargeFixture(t, 4000)
 	f := lf.fixture
