@@ -233,7 +233,7 @@ These are the calls for this spike. PR plans treat them as binding.
 | S18-11 | Property usage counts are their own key | 3 | Go and Swift: the Properties page's "used by" counts get their own read and key; `.propertiesWorkspace` stops following `property_usage` | — | — | [plan](prs/S18-11-property-usage-key.md) | Landed #1111 |
 | S18-12 | An unreadable identity file reads as no identity | 4 | Go: `identity.Load` moves an unreadable file aside and answers not found; both identity files are written atomically | — | — | quick-pr | Landed #1113 |
 | S18-13 | A project that fails to open stays on choose-file | 4 | Swift and Go: relaunch enters the workspace only on an opened project; the failure, on relaunch or on a picked folder, is an inline message naming the folder with Try again; a catalog that is not SQLite reads as not a project; the copy says "project" | S18-D1 | S18-34, S18-39, S18-D1 | [plan](prs/S18-13-open-failure-stays-on-choose-file.md) | Landed #1123 |
-| S18-14 | Close project, and Sign out asks first | 4 | Swift: a Close project command back to choose-file, keeping the identity; Sign out confirms, after the unsaved-work question | S18-D4 | S18-01, S18-03, S18-D4 | — | Scoped |
+| S18-14 | Close project, and Sign out asks first | 4 | Swift: a Close project command back to choose-file, keeping the identity; Sign out confirms, after the unsaved-work question | [S18-D4](design/S18-D4-sign-out-and-close-project.md) | S18-01, S18-03, S18-D4 | [plan](prs/S18-14-close-project-and-sign-out-asks.md) | Blocked — on board S18-D4 |
 | S18-15 | Closing a project waits for its running call | 4 | Go and Swift: `Close` and `CloseAll` close before they forget; `WorkspaceSession` cancels its tasks on leave | — | — | — | Scoped |
 | S18-16 | Stored originals are read-only, and Open uses a copy | 5 | Go and Swift: objects installed read-only; Open hands the other app a temporary copy; a one-off command for existing objects | — | — | [plan](prs/S18-16-read-only-originals.md) | Landed #1117 |
 | S18-17 | A commit is on disk before its files are purged | 5 | Go: full sync in `dsn`, asserted; the measured cost of a card drop and a Promote Done | — | — | — | Scoped |
@@ -268,7 +268,7 @@ These are the calls for this spike. PR plans treat them as binding.
 | S18-D1 | Onboarding choose-file: the state after the saved project failed to open (the folder named, the reason, the way forward), in place of the toast | **S18-13** | Reuses the kit callout |
 | S18-D2 | The kit's text controls when invalid: a mark that is not colour, on `PVInput`, `PVTextArea`, `PVSelect` and `PVComboBox` | **S18-36** | Kit only. S18-34 and S18-35 change what is spoken and nothing drawn, and are not gated |
 | [S18-D3](design/archive/S18-D3-source-page-read-failure.md) | Source page: the state when its read failed for a reason other than "not found", first read or reload behind the page (where the error and Try again sit, at Regular and Wide) | **S18-08** | Reuses `PVRetryCallout`. The Source page has no section host to place it, as the Conclusion pages have |
-| S18-D4 | Sign out: its confirm, over the workspace and over onboarding's footer; the Close project command | **S18-14** | The kit confirm with new copy, and a menu item |
+| [S18-D4](design/S18-D4-sign-out-and-close-project.md) | Sign out: its confirm, over the workspace and over onboarding's footer; the Close project command | **S18-14** | The kit confirm with new copy, and a menu item |
 
 Not gated: the leave confirm (S18-01, S18-03) is today's `workspaceLeaveConfirm` with a longer sentence, which is copy only. S18-04's Done, off until the first load, is not gated: Promote already draws Done disabled (user, 2026-12-02).
 
@@ -494,7 +494,7 @@ Design: [`unsaved-work.md`](unsaved-work.md#4-a-pages-own-save-changes-its-rows-
 
 #### S18-14 — Close project, and Sign out asks first
 
-**Ships.** A Close project command that returns to choose-file through the leave check and keeps the identity. Sign out, from the menu and from onboarding's footer, asks about unsaved work first and then shows the confirm of brief S18-D4.
+**Ships.** A Close project command that returns to choose-file through the leave check and keeps the identity, with the closed project selected (user, 2026-12-03). Sign out, from the menu and from onboarding's footer, asks about unsaved work first and then shows the confirm of brief S18-D4.
 **Not this PR.** A project switcher in the sidebar.
 **Check.** Bar 8's second and third sentences.
 **Context.** Audit H9; rule "Close project keeps the identity; Sign out asks"; `macos/App/App/ProvenenciaApp.swift`, `OnboardingModel.swift`, `OnboardingChooseFileView.swift`, `api/ffi/handlers/session.go`. Updated here: [`use-catalog-session`](../../../.agents/skills/use-catalog-session/SKILL.md) on the paths that close a session.

@@ -9,7 +9,7 @@ Briefs are written one at a time, just before the PR they gate. Design track and
 | Brief | View | Board | Gates |
 | --- | --- | --- | --- |
 | S18-D2 | The kit's text controls when invalid: a mark that is not colour, on `PVInput`, `PVTextArea`, `PVSelect` and `PVComboBox` | — (not written) | S18-36 |
-| S18-D4 | Sign out: its confirm, over the workspace and over onboarding's footer; the Close project command | — (not written) | S18-14 |
+| [S18-D4](S18-D4-sign-out-and-close-project.md) | Sign out: its confirm, over the workspace and over onboarding's footer; the Close project command | — (written 2026-12-03, not drawn) | S18-14 |
 
 ## Archived
 
