@@ -616,6 +616,7 @@ private struct EvidenceGraphHeader: View {
             variant: .secondary,
             size: .sm,
             icon: .externalLink,
+            loading: model.isOpeningFile,
             iconOnly: iconOnly
         ) {
             Task { await model.openSelectedFile() }

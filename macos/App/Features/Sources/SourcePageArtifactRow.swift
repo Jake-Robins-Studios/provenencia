@@ -38,6 +38,8 @@ struct SourcePageArtifactRow: View {
 
     // MARK: Thumbnail
 
+    private var isOpening: Bool { model.artifacts.openingArtifactID == art.id }
+
     private var thumbnail: some View {
         Button {
             if art.hasFile {
@@ -54,7 +56,12 @@ struct SourcePageArtifactRow: View {
                 typeIconKey: model.artifacts.thumbnailTypeIconKey(for: art),
                 size: Self.thumbnailSize
             )
+            .overlay {
+                if isOpening { ProgressView().controlSize(.small) }
+            }
         }
+        .disabled(model.artifacts.openingArtifactID != nil)
+        .accessibilityValue(isOpening ? Text(L10n.ObjectOpen.opening) : Text(verbatim: ""))
         .buttonStyle(PVFocusRingButtonStyle(cornerRadius: PVRadius.sm))
         .help(Text(art.hasFile ? L10n.Sources.artifactOpenFileTip : L10n.Sources.artifactAddFileTip))
         .accessibilityLabel(

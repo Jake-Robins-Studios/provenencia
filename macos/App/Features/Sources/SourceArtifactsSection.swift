@@ -24,6 +24,12 @@ final class SourceArtifactsSection {
     var isAttaching = false
     var attachDraft = AttachDraft()
     private(set) var isSavingAttach = false
+    /// The Artifact whose Open is making its copy; a second Open waits for it.
+    private(set) var openingArtifactID: String?
+    /// Replaced by tests.
+    var openObject: @MainActor (String, String) async -> ProjectFiles.ObjectRefusal? = {
+        await ProjectFiles.openObject(projectDir: $0, relPath: $1)
+    }
 
     /// The Artifact sheet; nil when closed.
     var sheet: ArtifactSheetModel?
@@ -207,14 +213,16 @@ final class SourceArtifactsSection {
     /// for a type Provenencia does not store) or one `ProjectFiles` refuses shows the
     /// shared refusal naming the file; a missing one keeps its own message.
     func open(_ art: CatalogArtifact) async {
-        guard art.file != nil else { return }
+        guard art.file != nil, openingArtifactID == nil else { return }
         context.clearPageError()
         let name = art.fileDisplayName
         guard let rel = art.openableRelPath else {
             context.showPageError(L10n.ObjectOpen.refused(filename: name))
             return
         }
-        guard let refusal = await ProjectFiles.openObject(projectDir: context.projectDir, relPath: rel) else { return }
+        openingArtifactID = art.id
+        defer { openingArtifactID = nil }
+        guard let refusal = await openObject(context.projectDir, rel) else { return }
         context.showPageError(L10n.ObjectOpen.message(
             for: refusal,
             filename: name,

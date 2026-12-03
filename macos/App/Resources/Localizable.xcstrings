@@ -5832,6 +5832,18 @@
         }
       }
     },
+    "objectOpen.opening": {
+      "comment": "Accessibility value on a file's Open control while Provenencia makes the copy it hands to the file's app",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Opening…"
+          }
+        }
+      }
+    },
     "objectOpen.refused.message": {
       "comment": "Error when Open refuses a stored file; argument is the file name",
       "extractionState": "manual",

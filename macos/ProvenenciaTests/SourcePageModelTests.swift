@@ -278,6 +278,23 @@ struct SourcePageModelTests {
         #expect(model.pageError?.message == L10n.ObjectOpen.refused(filename: art.fileDisplayName))
     }
 
+    @Test func openIgnoresASecondPressWhileOpening() async {
+        let art = catalogFileArtifact("a", sourceID: sourceID, relPath: "objects/aa/bb/aabb.jpg")
+        let model = makeModel(store: makeStore(artifacts: [art]))
+        await model.warmFromSession()
+        let opener = SuspendedOpener()
+        model.artifacts.openObject = { await opener.open($0, $1) }
+        let first = Task { await model.artifacts.open(art) }
+        await opener.untilCalled()
+        #expect(model.artifacts.openingArtifactID == art.id)
+        await model.artifacts.open(art)
+        #expect(opener.calls == 1)
+        opener.resume(with: .notOpened)
+        await first.value
+        #expect(model.artifacts.openingArtifactID == nil)
+        #expect(model.pageError?.message == L10n.ObjectOpen.notOpened(filename: art.fileDisplayName))
+    }
+
     @Test func addNoteFailureSurfacesPageError() async {
         let store = makeStore()
         store.addSourceNoteError = CoreInvokeError.coded(
