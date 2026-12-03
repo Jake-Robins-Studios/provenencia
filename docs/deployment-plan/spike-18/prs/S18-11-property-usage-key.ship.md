@@ -72,7 +72,7 @@ Reviewers: CON (CON-1 major), MNT (MNT-1 major). Scope `6311cfaeb...e2a7aeb64`. 
 No new findings. Nits (logged): `MNT-6 · impact.go:231-234 · UsedByAll looks up the table twice` · `MNT-7 · CatalogQueryRegistry.swift:391 · comment why the .usedBy kind check guards the accessor`
 
 ## Result
-Gate PASS at `e2a7aeb64` · `origin/main` unchanged since branch cut · open: none · follow-ups: UX-1 · to user: —
+Gate PASS at `e2a7aeb64` · `origin/main` unchanged since branch cut · open: none · follow-ups: UX-1 → `docs/ideas/properties-and-terms.md` "A failed \"Used on\" read is silent" (user, 2026-12-02) · to user: —
 
 ## Cost
 Plan: 3,916 words (check-plan-docs info line).
