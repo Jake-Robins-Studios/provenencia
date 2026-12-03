@@ -4,7 +4,7 @@
 **Spike:** Provenencia Spike 17, slice 4
 **View:** the Organization page (a Conclusion record page)
 **Implements later as:** PR **S17-08**
-**Board:** — (not drawn yet)
+**Board:** [GYWA3UhA4BfxfXAg8Bn4FM](https://claude.ai/artifact/GYWA3UhA4BfxfXAg8Bn4FM) (agreed 2026-12-03)
 **Review:** with the plan, in [`../prs/S17-08-organization-page.review.md`](../prs/S17-08-organization-page.review.md)
 **Depends on:** S17-07 (landed #1127): organizations promote; S17-14 (landed #1122): the shared header's research label slot; S17-D2 (archived): the organization mark and plum kind colors
 **Related:** working rule "The Organization page is a placeholder" in [`../deployment-plan.md`](../deployment-plan.md#conclusions-and-pages); [`../organizations.md`](../organizations.md); the Place page board [WTfDyrGRH2PEtXyhY2KJtt](https://claude.ai/artifact/WTfDyrGRH2PEtXyhY2KJtt) (S17-D9's Place frames); [`macos-client-patterns.md` § 9](../../../macos-client-patterns.md#9-window-widths-regular-and-wide)

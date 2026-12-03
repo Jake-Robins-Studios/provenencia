@@ -1,10 +1,10 @@
 # S17-09 — Organizations list
 
-**Status:** Blocked — on board S17-D5
+**Status:** Planned
 **Spike / slice:** Spike 17 · Slice 4 — Organizations as Conclusions
 **Map row:** [`../deployment-plan.md`](../deployment-plan.md#pr-map)
-**Brief:** [S17-D5](../design/S17-D5-organizations-list.md) (Organizations list and sidebar entry), board not agreed yet
-**Board:** — (recorded here when S17-D5 is agreed)
+**Brief:** [S17-D5](../design/S17-D5-organizations-list.md) (Organizations list and sidebar entry)
+**Board:** the Organizations list board [L4zFfXCqrjspxaHvfbiR5k](https://claude.ai/artifact/L4zFfXCqrjspxaHvfbiR5k), frames `ol-1a`, `ol-1b`, `ol-2`, `ol-3`, and `ol-4` (the header while refreshing) (agreed 2026-12-03). The implementer runs locally and opens it
 **Depends on:** S17-08 ([plan](S17-08-organization-page.md); this PR is stacked on its branch), S17-D5
 **Blocks:** —
 **Branch:** `s17-09-organizations-list`, from `s17-08-organization-page`; its PR targets that branch and retargets `main` when S17-08 merges (user, 2026-12-03)

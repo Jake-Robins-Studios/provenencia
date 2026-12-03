@@ -4,7 +4,7 @@
 **Spike:** Provenencia Spike 17, slice 4
 **View:** the Organizations list (with its row in the workspace sidebar)
 **Implements later as:** PR **S17-09**
-**Board:** — (not drawn yet)
+**Board:** [L4zFfXCqrjspxaHvfbiR5k](https://claude.ai/artifact/L4zFfXCqrjspxaHvfbiR5k) (agreed 2026-12-03)
 **Review:** with the plan, in [`../prs/S17-09-organizations-list.review.md`](../prs/S17-09-organizations-list.review.md)
 **Depends on:** S17-08 (stacked under S17-09): the Organization page a row opens; S17-D4: that page's type line; S17-D2 (archived): the organization mark
 **Related:** working rule "Organization is a fourth primary kind, and kinds are data" in [`../deployment-plan.md`](../deployment-plan.md#kinds-and-vocabulary); [`../organizations.md`](../organizations.md); [`macos-client-patterns.md` § 9](../../../macos-client-patterns.md#9-window-widths-regular-and-wide)

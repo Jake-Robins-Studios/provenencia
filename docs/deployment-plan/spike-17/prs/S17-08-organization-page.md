@@ -1,10 +1,10 @@
 # S17-08 — Organization page
 
-**Status:** Blocked — on board S17-D4
+**Status:** Planned
 **Spike / slice:** Spike 17 · Slice 4 — Organizations as Conclusions
 **Map row:** [`../deployment-plan.md`](../deployment-plan.md#pr-map)
-**Brief:** [S17-D4](../design/S17-D4-organization-page.md) (Organization page), board not agreed yet
-**Board:** — (recorded here when S17-D4 is agreed)
+**Brief:** [S17-D4](../design/S17-D4-organization-page.md) (Organization page)
+**Board:** the Organization page board [GYWA3UhA4BfxfXAg8Bn4FM](https://claude.ai/artifact/GYWA3UhA4BfxfXAg8Bn4FM), frames `op-1a`, `op-1b`, `op-2`, `op-3`, `op-4` (agreed 2026-12-03). The implementer runs locally and opens it
 **Depends on:** S17-07 (landed [#1127](https://github.com/Jake-Robins-Studios/provenencia/pull/1127)), S17-14 (landed [#1122](https://github.com/Jake-Robins-Studios/provenencia/pull/1122)), S17-D4
 **Blocks:** S17-09 (stacked on this PR's branch), S17-10, S17-11
 **Branch:** `s17-08-organization-page`, from `main`. S17-09 is a stacked PR on this branch (user, 2026-12-03)
