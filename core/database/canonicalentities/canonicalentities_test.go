@@ -178,6 +178,122 @@ func TestCanonicalEntities(t *testing.T) {
 	}
 }
 
+func TestSetLabel(t *testing.T) {
+	c := testCatalog(t)
+	person, place := lookupType(t, c, "person"), lookupType(t, c, "place")
+	create := func(typeID []byte) canonicalentities.Entity {
+		t.Helper()
+		e, err := writes.Call(c, writes.Op{Action: "create_canonical_entity", UserID: userID}, func(tx *database.Tx) (canonicalentities.Entity, []rowchange.Change, error) {
+			return canonicalentities.Create(tx, userID, canonicalentities.CreateInput{SubjectTypeID: typeID})
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return e
+	}
+	set := func(id []byte, label string) (writes.Result, error) {
+		return writes.RunChanges(c, writes.Op{Action: "set_research_label", UserID: userID}, func(tx *database.Tx) ([]rowchange.Change, error) {
+			return canonicalentities.SetLabel(tx, userID, id, label)
+		})
+	}
+	stored := func(id []byte) string {
+		t.Helper()
+		e, err := canonicalentities.Get(c, id)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return e.Label
+	}
+	e := create(person.ID)
+
+	t.Run("set trims and records one updated change", func(t *testing.T) {
+		var changes []rowchange.Change
+		res, err := writes.RunChanges(c, writes.Op{Action: "set_research_label", UserID: userID}, func(tx *database.Tx) ([]rowchange.Change, error) {
+			var err error
+			changes, err = canonicalentities.SetLabel(tx, userID, e.ID, " Mother of James ")
+			return changes, err
+		})
+		if err != nil || res.Revision == 0 {
+			t.Fatalf("%v %+v", err, res)
+		}
+		if stored(e.ID) != "Mother of James" {
+			t.Fatalf("stored %q", stored(e.ID))
+		}
+		if len(changes) != 1 || changes[0].EntityType != "canonical_entity" || changes[0].Action != "update" || len(changes[0].Fields) != 1 {
+			t.Fatalf("%+v", changes)
+		}
+		d := changes[0].Fields["label"]
+		if d.Old != nil || d.New != "Mother of James" {
+			t.Fatalf("diff %+v", d)
+		}
+	})
+	t.Run("the same label again writes nothing", func(t *testing.T) {
+		res, err := set(e.ID, "Mother of James")
+		if err != nil || res.Revision != 0 {
+			t.Fatalf("%v %+v", err, res)
+		}
+	})
+	t.Run("blank on a labeled handle clears to NULL", func(t *testing.T) {
+		var changes []rowchange.Change
+		if _, err := writes.RunChanges(c, writes.Op{Action: "set_research_label", UserID: userID}, func(tx *database.Tx) ([]rowchange.Change, error) {
+			var err error
+			changes, err = canonicalentities.SetLabel(tx, userID, e.ID, "")
+			return changes, err
+		}); err != nil {
+			t.Fatal(err)
+		}
+		var isNull bool
+		if err := dbtest.MustDB(t, c).QueryRow(`SELECT label IS NULL FROM canonical_entities WHERE id = ?`, e.ID).Scan(&isNull); err != nil || !isNull {
+			t.Fatalf("null %v %v", isNull, err)
+		}
+		if d := changes[0].Fields["label"]; d.Old != "Mother of James" || d.New != nil {
+			t.Fatalf("diff %+v", d)
+		}
+	})
+	t.Run("blank on an unlabeled handle writes nothing", func(t *testing.T) {
+		for _, blank := range []string{"", "  "} {
+			if res, err := set(e.ID, blank); err != nil || res.Revision != 0 {
+				t.Fatalf("%q: %v %+v", blank, err, res)
+			}
+		}
+	})
+	t.Run("an association handle takes a label", func(t *testing.T) {
+		p := create(place.ID)
+		if _, err := set(p.ID, "the Smith homestead"); err != nil || stored(p.ID) != "the Smith homestead" {
+			t.Fatalf("%v %q", err, stored(p.ID))
+		}
+	})
+	t.Run("invalid input", func(t *testing.T) {
+		merged := create(person.ID)
+		if _, err := dbtest.MustDB(t, c).Exec(`UPDATE canonical_entities SET merged_into_id = ? WHERE id = ?`, e.ID, merged.ID); err != nil {
+			t.Fatal(err)
+		}
+		unknown := make([]byte, 16)
+		unknown[0] = 9
+		for name, run := range map[string]func(tx *database.Tx) ([]rowchange.Change, error){
+			"unknown id": func(tx *database.Tx) ([]rowchange.Change, error) {
+				return canonicalentities.SetLabel(tx, userID, unknown, "x")
+			},
+			"merged handle": func(tx *database.Tx) ([]rowchange.Change, error) {
+				return canonicalentities.SetLabel(tx, userID, merged.ID, "x")
+			},
+			"short id": func(tx *database.Tx) ([]rowchange.Change, error) {
+				return canonicalentities.SetLabel(tx, userID, e.ID[:15], "x")
+			},
+			"nil tx": func(*database.Tx) ([]rowchange.Change, error) {
+				return canonicalentities.SetLabel(nil, userID, e.ID, "x")
+			},
+			"nil user": func(tx *database.Tx) ([]rowchange.Change, error) {
+				return canonicalentities.SetLabel(tx, nil, e.ID, "x")
+			},
+		} {
+			if _, err := writes.RunChanges(c, writes.Op{Action: "set_research_label", UserID: userID}, run); !errors.Is(err, canonicalentities.ErrInvalid) {
+				t.Fatalf("%s: got %v", name, err)
+			}
+		}
+	})
+}
+
 func lookupType(t *testing.T, c *database.Catalog, key string) subjecttypes.Type {
 	t.Helper()
 	st, err := subjecttypes.Lookup(c, key, vocabkey.OriginProvenencia)
