@@ -6,7 +6,9 @@ struct OnboardingOpenPicker: View {
     private var selectedProjectPath: Binding<String> {
         Binding(
             get: { model.selectedProject?.path ?? "" },
-            set: { model.selectedProject = $0.isEmpty ? nil : URL(fileURLWithPath: $0) }
+            set: { path in
+                Task { await model.select(path.isEmpty ? nil : URL(fileURLWithPath: path)) }
+            }
         )
     }
 
@@ -43,7 +45,18 @@ struct OnboardingOpenPicker: View {
                     .accessibilityIdentifier("onboarding.chooseFolder")
                 }
             }
-            if model.selectedProject != nil, let project = model.project {
+            if let failure = model.openFailure {
+                PVRetryCallout(
+                    title: L10n.Onboarding.openFailureTitle(folderName: failure.folderName),
+                    message: L10n.Onboarding.openFailureMessage(reason: failure.reason),
+                    retry: L10n.Onboarding.openFailureTryAgain,
+                    isRetrying: model.isRetryingOpen,
+                    retryIdentifier: "onboarding.open.tryAgain",
+                    failureRevision: model.openFailureRevision,
+                    onRetry: { Task { await model.retryOpen() } }
+                )
+                .padding(.top, PVSpacing.space2)
+            } else if model.selectedProject != nil, let project = model.project {
                 OnboardingProjectMetaLines(
                     project,
                     showFolder: false,
@@ -51,9 +64,6 @@ struct OnboardingOpenPicker: View {
                 )
                 .padding(.top, PVSpacing.space2)
             }
-        }
-        .onChange(of: model.selectedProject) { _, _ in
-            Task { await model.refreshSelectedProjectInfo() }
         }
     }
 }

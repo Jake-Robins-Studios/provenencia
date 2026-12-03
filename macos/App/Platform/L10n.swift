@@ -1102,6 +1102,28 @@ enum L10n {
             comment: "NSOpenPanel message for choosing a project folder"
         )
 
+        static func openFailureTitle(folderName: String) -> String {
+            L10n.format(LocalizedStringResource(
+                "onboarding.open.failureTitle",
+                defaultValue: "“%@” could not be opened",
+                comment: "Title of the error when a project folder could not be opened; argument is the folder name"
+            ), folderName)
+        }
+
+        static func openFailureMessage(reason: String) -> String {
+            L10n.format(LocalizedStringResource(
+                "onboarding.open.failureMessage",
+                defaultValue: "%@ Choose another project, or create a new one.",
+                comment: "Message of the open error; argument is the engine's reason sentence"
+            ), reason)
+        }
+
+        static let openFailureTryAgain = LocalizedStringResource(
+            "onboarding.open.tryAgain",
+            defaultValue: "Try again",
+            comment: "Button on the open error that reads the selected project folder again"
+        )
+
         static let missingProject = LocalizedStringResource(
             "onboarding.missingProject",
             defaultValue: "The last project could not be found. Create or open a project.",
@@ -11909,19 +11931,19 @@ enum L10n {
         )
         static let catalogAlreadyOpen = LocalizedStringResource(
             "error.catalog.already_open",
-            defaultValue: "Catalog session conflict — something opened the project database outside the app session.",
-            comment: "FFI error catalog.already_open; bypass of held catalogsession"
+            defaultValue: "This project is open in another app or another copy of Provenencia. Close it there.",
+            comment: "FFI error catalog.already_open; another process holds the project"
         )
         static let catalogNotAProject = LocalizedStringResource(
             "error.catalog.not_a_project",
-            defaultValue: "Not a Provenencia catalog.",
+            defaultValue: "This folder does not hold a Provenencia project.",
             comment: "FFI error catalog.not_a_project"
         )
         static func catalogUnsupportedVersion(version: String) -> String {
             return L10n.format(LocalizedStringResource(
                 "error.catalog.unsupported_version",
-                defaultValue: "Unsupported catalog version (%@).",
-                comment: "FFI error catalog.unsupported_version; argument is catalog user_version"
+                defaultValue: "This project was saved by a newer version of Provenencia (format %@). Update Provenencia to open it.",
+                comment: "FFI error catalog.unsupported_version; argument is the project's format number"
             ), version)
         }
         static let catalogInvalidFolderName = LocalizedStringResource(
@@ -11931,12 +11953,12 @@ enum L10n {
         )
         static let catalogClosed = LocalizedStringResource(
             "error.catalog.closed",
-            defaultValue: "Catalog closed.",
+            defaultValue: "The project is closed.",
             comment: "FFI error catalog.closed"
         )
         static let catalogSchemaMismatch = LocalizedStringResource(
             "error.catalog.schema_mismatch",
-            defaultValue: "This catalog’s schema does not match this version of Provenencia.",
+            defaultValue: "This project’s database does not match this version of Provenencia.",
             comment: "FFI error catalog.schema_mismatch"
         )
         static let projectInvalidMetadata = LocalizedStringResource(
@@ -12648,7 +12670,7 @@ enum L10n {
         )
         static let internalMigrations = LocalizedStringResource(
             "error.internal.migrations",
-            defaultValue: "Couldn’t update this catalog’s database. Try again.",
+            defaultValue: "Provenencia could not update this project to this version.",
             comment: "FFI error internal.migrations"
         )
 

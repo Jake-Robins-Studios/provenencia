@@ -98,4 +98,19 @@ struct OnboardingView: View {
     )
     .environment(WindowCoordinators())
 }
+
+#Preview("Returning, project failed") {
+    let folders = OnboardingFolders.previewWithProject()
+    let project = folders.documentsDirectory.appendingPathComponent("Smith Family.provenencia")
+    let store = FakeStore(
+        identity: PreviewFixture.identity,
+        activeProjectDir: project.path
+    )
+    store.script.fail(
+        CoreMethod.getProjectInfo,
+        with: CoreInvokeError.coded(status: 1, code: "catalog.already_open", kind: .conflict, params: [])
+    )
+    return OnboardingView(store: store, folders: folders)
+        .environment(WindowCoordinators())
+}
 #endif
