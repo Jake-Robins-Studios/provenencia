@@ -80,6 +80,8 @@ A new subject type also adds a `subject_<key>` case to `PVMarkKey`, its `provene
 
 **A seeded term the Mac app names has a Swift step too.** For a term of `gender`, `sex_at_birth`, `role`, `event_type`, `relationship_type` or `place_relationship_type`, add its `Seeded…Term` constant in `macos/App/Platform/ConclusionVocabulary.swift` and its label constant and its case in `L10n.PropertyTerm.resource` (`macos/App/Platform/L10n.swift`), with the catalog key (`add-localized-string`). `TestSwiftVocabularyMatchesGo` fails, naming the term, when the seed has a term with no constant or a constant has no wording. A new term-bearing Property whose terms the app names needs the same two steps and an entry in that test's list. A term of a property listed in `composerWordedTermEnums` (`TestSwiftVocabularyMatchesGo`, today `place_relationship_type`) also needs a `CitationComposerAuthoring.termWording` case with a `CitationBridgeTermWording` value and a `ConnectionSentenceRegistry.sentences` row made by `namedTermSentence` (a plain `Sentence(` row does not count), and that test fails, naming the term, until both exist; a new composer-worded property adds a row to that list. One the app only shows by catalog label (`religion`, `languages_spoken`) needs neither.
 
+**Retiring a seeded term, or rewording a seeded row.** To retire a term, remove its registry row; remove its `Seeded…Term` constant, its `L10n.PropertyTerm.resource` case, its label constant and its catalog key (`TestSwiftVocabularyMatchesGo` fails until they go). `Install` never deletes, so an existing catalog keeps the row and shows its stored label through `PropertyTermDisplay.name`. Rewording a registry `Description` or label likewise reaches new catalogs only. The dogfood project gets the change from the one-off script, the exception under "Install semantics (pinned)".
+
 Uniqueness is **`UNIQUE (key, origin)`**. Lookup is always `(key, origin)`, never bare key. Domain FKs store vocabulary **`id`**, not key.
 
 ### Install semantics (pinned)
@@ -88,6 +90,7 @@ Uniqueness is **`UNIQUE (key, origin)`**. Lookup is always `(key, origin)`, neve
 - Call **only** from `onboarding.createCatalog` (after `database.Create`). Today that is:
   `sourcevocab.Install` → `sourcecredibilitygrades.Install` → `subjectvocab.Install` (each through `installSeed`, one `writes.RunChanges`) → `nameformats.Install` → `namealiases.Install`
   (then `catalogsession.ReconcileOnOpen`).
+  The one exception: the uncommitted one-off script under `/bin/` a seed-changing PR hands the user for the dogfood project, which lists expected findings and stops on any other without `-force` (#1110, S17-06; standing rule, user, 2026-12-01).
 - **Do not** call `Install` from `OpenCatalog`, `catalogsession.Do`, or on every open.
 - **Do not** heal deleted `provenencia` rows or restored suggestion joins on open.
 - `sourcevocab.Install(tx)`, `sourcecredibilitygrades.Install(tx)` and

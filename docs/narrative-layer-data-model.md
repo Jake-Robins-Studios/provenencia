@@ -207,11 +207,11 @@ Discussion examples that motivated this draft:
 | Layer | Home |
 | --- | --- |
 | Source | Census catalog metadata (sheet, dwelling number, …) |
-| Interpretation | Event subject (`event_type = census`, date, `has_radio → true` Observation) |
+| Interpretation | Event subject (`event_type = residence`, date, `has_radio → true` Observation) |
 | Conclusion | Optional Reconciliation on canonical **Event**, not Person |
 | Narrative | “By 1931 the household had a radio” in prose, linked to `OBS-…` |
 
-Time-binding stays on the census **event**, not a timeless Person attribute.
+Time-binding stays on the residence **event**, not a timeless Person attribute.
 
 ## 8.2 “Enjoyed the beach on Sundays”
 

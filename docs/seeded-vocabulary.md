@@ -240,7 +240,7 @@ weight              text          as recorded, with its unit; cardinality `multi
 eye_color           text          as recorded; cardinality `multiple`; unlocked on person
 hair_color          text          as recorded; cardinality `multiple`; unlocked on person
 complexion          text          as recorded; cardinality `multiple`; unlocked on person
-occupation          text          trade or skill set, as a record's occupation column gives it; not an employment (a job held for a span is an `employment` event); cardinality `multiple`; unlocked on person
+occupation          text          trade or skill set, as a record's occupation column gives it; a job held for a span is a membership in the employer, not an occupation; cardinality `multiple`; unlocked on person
 ```
 
 Target Subject type hints are application-only (not SQL allow-lists). See the Interpretation doc.
@@ -335,9 +335,7 @@ engagement
 baptism
 burial
 funeral
-census
 residence
-employment
 migration
 travel
 ```
