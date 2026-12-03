@@ -452,6 +452,8 @@ government     Government
 religious      Religious
 club           Club or society
 school         School
+medical        Medical
+charity        Charity or nonprofit
 ```
 
 Researchers may add further `origin=user` terms. Create is allowed. There is no product `other` term, and the list is not product-locked.

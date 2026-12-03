@@ -300,6 +300,8 @@ var seedTerms = []seedTerm{
 	{PropertyKey: "organization_type", Key: "religious", Label: "Religious"},
 	{PropertyKey: "organization_type", Key: "club", Label: "Club or society"},
 	{PropertyKey: "organization_type", Key: "school", Label: "School"},
+	{PropertyKey: "organization_type", Key: "medical", Label: "Medical"},
+	{PropertyKey: "organization_type", Key: "charity", Label: "Charity or nonprofit"},
 
 	{PropertyKey: "membership_role", Key: "member", Label: "Member"},
 
