@@ -244,7 +244,7 @@ struct PromoteFlowTests {
         flow.nameOrders = .givenSurname
         flow.load(entryID: "e", proposal: proposal(rows: [person]), subjects: [fact("p")], bridges: [])
         let personRow = flow.rows.first
-        #expect(personRow?.menu.first?.title == "Smith, John")
+        #expect(personRow?.menu.first?.title?.text == "Smith, John")
     }
 
     /// Where a row starts is Go's call (`graphalign.Row.Start`): the page reads `target` and `handleID`
@@ -896,7 +896,7 @@ struct PromoteFlowTests {
         let bareAccepted = bare.hold(subjectID: "a", id: "e7", ref: "PER-7", summary: nil)
         #expect(bareAccepted)
         let item = bare.rows[0].menu.last
-        #expect(item?.title == "PER-7")
+        #expect(item != nil && item?.title == nil)
         #expect(item?.subtitle == "")
     }
 
