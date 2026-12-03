@@ -4,20 +4,14 @@ extension View {
     /// The research label dialog (S17-14), presented while `model` is non-nil. The Conclusion page
     /// sets `model` (Add or the pencil) and adds this one line. A successful save clears `model`;
     /// the page and the lists follow the write's effects.
-    /// `onSaved` runs after a confirm that saved or had nothing to save, never after a cancel.
-    func researchLabelDialog(
-        _ model: Binding<ResearchLabelFormModel?>,
-        pageIdentifier: String,
-        onSaved: @escaping () -> Void
-    ) -> some View {
-        modifier(ResearchLabelDialogModifier(model: model, prefix: "\(pageIdentifier).labelDialog", onSaved: onSaved))
+    func researchLabelDialog(_ model: Binding<ResearchLabelFormModel?>, pageIdentifier: String) -> some View {
+        modifier(ResearchLabelDialogModifier(model: model, prefix: "\(pageIdentifier).labelDialog"))
     }
 }
 
 private struct ResearchLabelDialogModifier: ViewModifier {
     @Binding var model: ResearchLabelFormModel?
     let prefix: String
-    let onSaved: () -> Void
 
     func body(content: Content) -> some View {
         content.pvFormDialog(
@@ -36,11 +30,7 @@ private struct ResearchLabelDialogModifier: ViewModifier {
             // An empty field saves: it clears the label.
             confirmDisabled: false,
             accessibilityIdentifierPrefix: prefix,
-            onConfirm: {
-                let saved = await $0.save()
-                if saved { onSaved() }
-                return saved
-            },
+            onConfirm: { await $0.save() },
             form: { ResearchLabelForm(model: $0, prefix: prefix) }
         )
     }

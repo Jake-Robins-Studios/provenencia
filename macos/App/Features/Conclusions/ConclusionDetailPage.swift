@@ -104,8 +104,6 @@ struct ConclusionDetailPage<Content: ConclusionDetailBody, Secondary: View, Page
     private let userID: String
     /// The research label dialog's form while it is open (S17-14). Keyed by entity id with the page.
     @State private var labelForm: ResearchLabelFormModel?
-    /// Counts saved research labels, so the header can put focus back on its label control (S17-14).
-    @State private var labelSaves = 0
     @Environment(WorkspaceNavigation.self) private var navigation
 
     init(
@@ -148,7 +146,7 @@ struct ConclusionDetailPage<Content: ConclusionDetailBody, Secondary: View, Page
                     secondary: secondary,
                     lead: lead,
                     editLabel: editLabel,
-                    labelSaves: labelSaves,
+                    labelDialogOpen: labelForm != nil,
                     pageSections: pageSections
                 )
             } else {
@@ -161,7 +159,7 @@ struct ConclusionDetailPage<Content: ConclusionDetailBody, Secondary: View, Page
         .task {
             let _: QueryHandle<CatalogConclusionDetail> = session.query(key)
         }
-        .researchLabelDialog($labelForm, pageIdentifier: pageIdentifier, onSaved: { labelSaves += 1 })
+        .researchLabelDialog($labelForm, pageIdentifier: pageIdentifier)
     }
 
     /// Opens the research label dialog on the saved label, worded for this page's kind.
@@ -251,7 +249,7 @@ private struct ConclusionDetailLoaded<Content: ConclusionDetailBody, Secondary: 
     let secondary: (Content) -> Secondary
     let lead: ConclusionLeadModel
     let editLabel: (String) -> Void
-    let labelSaves: Int
+    let labelDialogOpen: Bool
     let pageSections: (Content, ConclusionDetailPageSectionsContext) -> PageSections
 
     @Environment(WorkspaceNavigation.self) private var navigation
@@ -314,7 +312,7 @@ private struct ConclusionDetailLoaded<Content: ConclusionDetailBody, Secondary: 
                             secondary: secondary,
                             lead: lead,
                             editLabel: editLabel,
-                            labelSaves: labelSaves,
+                            labelDialogOpen: labelDialogOpen,
                             pageIdentifier: pageIdentifier,
                             offeredPageSections: offeredPageSections,
                             openPageSection: openPageSection,
@@ -362,7 +360,7 @@ private struct ConclusionDetailHeaderBand<Content: ConclusionDetailBody, Seconda
     let secondary: (Content) -> Secondary
     let lead: ConclusionLeadModel
     let editLabel: (String) -> Void
-    let labelSaves: Int
+    let labelDialogOpen: Bool
     let pageIdentifier: String
     let offeredPageSections: [ConclusionPageSection]
     let openPageSection: ConclusionPageSection?
@@ -413,7 +411,7 @@ private struct ConclusionDetailHeaderBand<Content: ConclusionDetailBody, Seconda
                 lead: lead,
                 researchLabel: handle.value?.entity.label ?? "",
                 editLabel: editLabel,
-                labelSaves: labelSaves,
+                labelDialogOpen: labelDialogOpen,
                 pageIdentifier: pageIdentifier
             )
             if let openPageSection {
@@ -473,8 +471,8 @@ private struct ConclusionDetailHeader<Content: ConclusionDetailBody, Secondary: 
     /// The saved research label as the detail sent it; empty for none.
     let researchLabel: String
     let editLabel: (String) -> Void
-    /// Counts saved research labels; each save puts focus back on the slot's control.
-    let labelSaves: Int
+    /// Whether the research label dialog is open; when it closes, focus returns to the slot's control.
+    let labelDialogOpen: Bool
     let pageIdentifier: String
 
     /// The label slot's two controls. Saving or clearing swaps one for the other, so focus is
@@ -510,8 +508,8 @@ private struct ConclusionDetailHeader<Content: ConclusionDetailBody, Secondary: 
             }
             .padding(.top, PVSpacing.space6)
         }
-        .onChange(of: labelSaves) {
-            FocusClaim.claim($labelFocus, researchLabel.isEmpty ? .add : .edit)
+        .onChange(of: labelDialogOpen) { was, now in
+            if was, !now { FocusClaim.claim($labelFocus, researchLabel.isEmpty ? .add : .edit) }
         }
     }
 
