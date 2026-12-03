@@ -82,7 +82,9 @@ Head `fab8fb33e`. Gate PASS (orchestrator). F-6 done; no Swift test pinned the o
 Not run: round 1 had no blocker or major. Orchestrator read every fix commit: F-1 to F-6 **Resolved**.
 
 ## Result
-Gate PASS · open: none · follow-ups: PRF-1 above Scale (5,000-member organization, warm 241.6 ms over the 150 ms budget) · to user: —
+Gate PASS · open: none · follow-ups: none (PRF-1 above Scale, a 5,000-member organization at warm 241.6 ms, dropped by the user 2026-12-03) · to user: —
+
+CI: `TestSameGraphBudgets/persons=4000` (S18-22's ratio budget) went 0.4% over on the runner. The user chose to rerun it, and asked for [`docs/ideas/performance-tests.md`](../../../ideas/performance-tests.md) on shared timing-test utilities (2026-12-03).
 
 ## Cost
 Plan: 4,419 words (check-plan-docs info line).
