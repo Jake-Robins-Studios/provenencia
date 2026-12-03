@@ -18,10 +18,10 @@ The slot exists already: **`canonical_entities.label`** on a Conclusion handle, 
 
 ## What's missing
 
-Nothing writes the handle's label:
+The page editor shipped in S17-14: `canonicalentities.SetLabel`, the `SetResearchLabel` RPC and the dialog opened from the Conclusion page header. Promote's prompt is S17-15. What is still missing:
 
-- `canonicalentities` has no update. Its `CreateInput.Label` slot exists and `InsertTx` trims and stores it, but both mint sites pass none (`core/database/promote/promote.go`, `core/database/identityclaims/bridgefile.go`).
-- No RPC or screen sets it.
+- Both mint sites pass no label to `CreateInput.Label` (`core/database/promote/promote.go`, `core/database/identityclaims/bridgefile.go`).
+- Promote has no field that sets one.
 
 A handle with no recorded name is titled by its ref.
 
