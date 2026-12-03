@@ -129,6 +129,11 @@ struct PVInput: View {
             } else {
                 TextField(text: $text, prompt: prompt.map { Text($0) }) { EmptyView() }
                     .textFieldStyle(.plain)
+                    // No AutoFill or completion: the system's suggestion panel flashed empty the
+                    // first time a field took focus after launch, and catalog values (names,
+                    // labels, refs) are not contacts or words to correct.
+                    .textContentType(nil)
+                    .autocorrectionDisabled()
                     .pvFieldFocus(equalsFocus, own: ownBinding)
                     .modifier(chrome(isFocused: equalsFocus.isActive(own: ownBinding.wrappedValue)))
             }
