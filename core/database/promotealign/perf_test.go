@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"math/rand/v2"
 	"reflect"
+	"runtime"
 	"testing"
 	"time"
 
@@ -221,25 +222,49 @@ func (lf *largeFixture) proposalAfterCommit(n *int) time.Duration {
 	return databasetest.Collected(3, commit, func() { lf.propose(g, nil) })
 }
 
-// proposalAfterSameGraphSave is how long a proposal of Source A takes right
-// after a save to Source A's own graph: promote, a Subject added, then promoted
-// (its name no other Subject shares, so no other Subject re-ranks); or add, a
-// Subject added after the graph was proposed. n counts the people added, so a
-// name is never repeated across calls.
-func (lf *largeFixture) proposalAfterSameGraphSave(n *int, promote bool) time.Duration {
+// sameGraphBudget times a proposal of Source A right after save, a save to
+// Source A's own graph, and the proposal right after that one, when the memo is
+// warm again. The two are taken in pairs, five times, and each is the fastest of
+// its five: load on a busy runner then lands on both sides of the ratio at the
+// same moments, as it would not if the warm figure were taken before any save and
+// the after-save figure later.
+func (lf *largeFixture) sameGraphBudget(save func()) (warm, after time.Duration) {
 	g := lf.Graph(lf.a)
-	save := func() {
+	propose := func() { lf.propose(g, nil) }
+	propose()
+	warm, after = time.Duration(1<<62), time.Duration(1<<62)
+	for i := 0; i < 5; i++ {
+		save()
+		runtime.GC()
+		after = min(after, databasetest.Since(propose))
+		runtime.GC()
+		warm = min(warm, databasetest.Since(propose))
+	}
+	return warm, after
+}
+
+// promoteSave is a save to Source A's own graph that promotes a Subject added to
+// it (its name no other Subject shares, so no other Subject re-ranks). n counts
+// the people added, so a name is never repeated across calls.
+func (lf *largeFixture) promoteSave(n *int) func() {
+	g := lf.Graph(lf.a)
+	return func() {
 		*n++
 		s := lf.Person(lf.a, lf.artifact, "Lone "+letters(*n)+" Person")
-		if promote {
-			lf.propose(g, nil)
-			lf.promote(s)
-			return
-		}
+		lf.propose(g, nil)
+		lf.promote(s)
+	}
+}
+
+// addSave is a save to Source A's own graph that adds a Subject after the graph
+// was proposed.
+func (lf *largeFixture) addSave(n *int) func() {
+	g := lf.Graph(lf.a)
+	return func() {
+		*n++
 		lf.propose(g, nil)
 		lf.Person(lf.a, lf.artifact, "Lone "+letters(*n)+" Added")
 	}
-	return databasetest.Collected(3, save, func() { lf.propose(g, nil) })
 }
 
 // TestSameGraphBudgets holds a proposal right after a save to the proposed
@@ -250,12 +275,11 @@ func TestSameGraphBudgets(t *testing.T) {
 	for _, persons := range []int{4000, 16000} {
 		t.Run(fmt.Sprintf("persons=%d", persons), func(t *testing.T) {
 			lf := newLargeFixture(t, persons)
-			warm := lf.warmProposal()
 			n := 0
-			promote := lf.proposalAfterSameGraphSave(&n, true)
-			databasetest.WithinBudget(t, "proposal after a promote on its graph, against 1.75 times a warm one", promote, warm*7/4)
-			add := lf.proposalAfterSameGraphSave(&n, false)
-			databasetest.WithinBudget(t, "proposal after a Subject added to its graph, against 1.75 times a warm one", add, warm*7/4)
+			warm, after := lf.sameGraphBudget(lf.promoteSave(&n))
+			databasetest.WithinBudget(t, "proposal after a promote on its graph, against 1.75 times a warm one", after, warm*7/4)
+			warm, after = lf.sameGraphBudget(lf.addSave(&n))
+			databasetest.WithinBudget(t, "proposal after a Subject added to its graph, against 1.75 times a warm one", after, warm*7/4)
 		})
 	}
 }
