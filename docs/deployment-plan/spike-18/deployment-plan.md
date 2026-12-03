@@ -43,7 +43,7 @@ Spike 18 is an odds-and-ends spike ([odd and even spikes](../README.md#odd-and-e
 **Batch 6 — Search and Promote** (user, 2026-12-01):
 
 12. **A pasted paragraph does not freeze the catalog.** Paste 2,000 words into Find on a project of 3,000 Sources: results come in under half a second and other pages keep loading.
-13. **Promoting a page one Subject at a time stays fast.** At 16,000 persons, the proposal after promoting one Subject of the same graph is no slower than 1.75 times a warm one.
+13. **Promoting a page one Subject at a time stays fast.** At 16,000 persons, the proposal after promoting one Subject of the same graph, whose name no other Subject on the page shares, is no slower than 1.75 times a warm one. A Subject whose surname others on the page share re-ranks those others (user, 2026-12-03).
 14. **Two links to the same person still place them.** A record where two people are joined twice, with one fixed, proposes the other's match whatever order the bridges were drawn in.
 
 **Batch 7 — Effects registry rows** (user, 2026-12-01):
@@ -241,7 +241,7 @@ These are the calls for this spike. PR plans treat them as binding.
 | S18-19 | A panic after commit is handled like an error | 5 | Go: `Notify` and the after-commit step recover a panic, drop every listener, log the stack and return the write as saved | — | — | — | Scoped |
 | S18-20Q | The decode budget counts bit depth | 5 | An 8000×8000 16-bit PNG allocates 490 MiB for one thumbnail, because `raster.decode` caps pixels and assumes 4 bytes each; scale the budget by bytes per component | — | — | `quick-pr` | Scoped |
 | S18-21Q | Search reads the first 16 words | 6 | A 2,000-word omnibar query holds the catalog session for 42 s to 2 min, because `tokenize` has no cap; keep the first 16 tokens and 512 characters, in Go | — | — | `quick-pr` | Scoped |
-| S18-22 | Promote keeps each Subject's ranking across a save | 6 | Go: the candidates memo keeps each ranking with the values it ranked and no longer drops per graph; a same-graph budget test | — | — | — | Scoped |
+| S18-22 | Promote keeps each Subject's ranking across a save | 6 | Go: the candidates memo keeps each ranking with the values it ranked and no longer drops per graph; a same-graph budget test | — | — | [plan](prs/S18-22-promote-keeps-rankings.md) | Planned |
 | S18-23 | Promote queues every nomination | 6 | Go: `graphalign.place` queues a second bridge's nominations; the invariant test shuffles each list | — | — | — | Scoped |
 | S18-24Q | A move reports the Citation boards it changes | 7 | After a move, the composer's cached Citation lists keep the old Source's inherited values, because `evidence_graphs` and `artifacts` report no `citation_boards` read on a change of Source; add the read to both entries | — | — | `quick-pr` | Scoped |
 | S18-25 | Search follows a renamed field or event type | 7 | Go: search paths from a metadata field's label and a term's label to the documents that copy them; a registry test | — | S17-01 | — | Scoped |
@@ -552,7 +552,7 @@ Design: [`unsaved-work.md`](unsaved-work.md#4-a-pages-own-save-changes-its-rows-
 
 #### S18-22 — Promote keeps each Subject's ranking across a save
 
-**Ships.** The candidates memo keeps each Subject's ranking with the layer values it ranked. `loadCandidatesMemo` re-ranks only a Subject that is new or whose values differ, and the entry no longer drops on `Set.EvidenceGraphs`. A budget test proposes after a save on the same graph at 4,000 and 16,000 persons. After promoting one of 100 Subjects, one is re-ranked.
+**Ships.** The candidates memo keeps each Subject's ranking with the layer values it ranked. `loadCandidatesMemo` re-ranks only a Subject that is new or whose values differ, and the entry no longer drops on `Set.EvidenceGraphs`. A budget test proposes after a save on the same graph at 4,000 and 16,000 persons. After promoting one of 100 Subjects whose name no other shares, none is re-ranked; the Subjects sharing a promoted Subject's keys still re-rank through `Narrow`.
 **Not this PR.** Ranking quality ([idea](../../ideas/promote-ranking.md)).
 **Check.** Bar 13; the suggestions are the same as today's; the suite passes in verify mode.
 **Context.** Audit H12; rule "A ranking is kept with the values it ranked"; `core/database/promotealign/index.go`, `canon.go`, `perf_test.go`, `bench_test.go`. Updated here: the `promotealign.candidates` row of `catalog-caches.md`.
