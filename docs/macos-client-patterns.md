@@ -17,7 +17,7 @@ Audience: someone comfortable with JavaScript and Go, new to Apple platforms.
 | `Features/<Name>/` | One product flow (view + model). Typical home for snowflake helpers (`private`). | `Onboarding`, `Workspace`, `EvidenceGraph`, `CitationComposer` |
 | `Features/Catalog/` | Catalog-wide markers and session counts — not a screen. Prefer a product concept over a `Shared/` dump. | `CatalogCounts`, `OriginMarkers`, `MetadataFieldBadges` |
 | `Features/CatalogVocabulary/` | Reusable vocabulary-browser shell (list + detail chrome) for Fields, Types, and later vocab destinations. | `VocabularyListPane`, `VocabularyChrome` |
-| `Features/Onboarding/` | File vs new, then contributor or names; home stub; relaunch uses active project. | `OnboardingView` |
+| `Features/Onboarding/` | File vs new, then contributor or names; home stub; relaunch enters the workspace only on an opened project; a failure stays on choose-file with the folder selected. | `OnboardingView` |
 | `Features/Workspace/` | Sidebar, toolbar, navigation history, session cache, place registry. | `WorkspaceView`, `WorkspaceSession` |
 | `Features/Sources/` | Sources list (an outline of Source and graph rows in a native `Table`) and source page. | `SourcePageView`, `SourcesListView` |
 | `Features/Metadata/` | Source metadata-field vocabulary (the Metadata page). | `MetadataView` |
