@@ -49,6 +49,9 @@ func dsn(sqlitePath string) string {
 	q.Set("_busy_timeout", "100")
 	q.Set("_foreign_keys", "1")
 	q.Set("_journal_mode", "WAL")
+	// A commit is on disk when COMMIT returns, so a file purged after commit
+	// never outlives its rows. fullfsync is set per connection in the driver.
+	q.Set("_sync", "FULL")
 	u.RawQuery = q.Encode()
 	return u.String()
 }
