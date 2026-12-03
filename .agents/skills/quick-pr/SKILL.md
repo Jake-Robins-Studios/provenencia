@@ -104,7 +104,7 @@ slug is the row's, `Q` included (`s17-01q-<slug>`).
 Write the test that shows the reported wrong result, and run it. It **fails**,
 for the reason the report gives. Keep the output: the PR body quotes it.
 
-- Go: `go test -tags fts5 ./core/<pkg>/ -run '<TestName>'`.
+- Go: `PROVENENCIA_NO_SYNC=1 go test -tags fts5 ./core/<pkg>/ -run '<TestName>'`.
 - Swift: the test under `macos/ProvenenciaTests`, run through `xcodebuild test`
   with `-only-testing:`.
 
@@ -129,7 +129,7 @@ Never skip, disable, or weaken a test or a check.
 
 **Off a Mac** the gate's `xcode-test` check fails by design. Run the checks that
 can run (`gofmt`, `go vet -tags fts5 ./api/... ./core/...`,
-`go test -tags fts5 ./api/... ./core/...`, `python3 scripts/check-guidance-names.py`,
+`PROVENENCIA_NO_SYNC=1 go test -tags fts5 ./api/... ./core/...`, `python3 scripts/check-guidance-names.py`,
 `python3 scripts/check-localizable-xcstrings.py`, `python3 scripts/check-patterns.py`).
 **CI does not run the Xcode tests or the Swift-warning check.** Nothing tests
 the Swift side until the user runs `scripts/check-pr.sh` on their Mac, and it

@@ -329,8 +329,19 @@ func TestCommitIsDurable(t *testing.T) {
 // The test runs' switch turns sync off, so fixture commits do not wait on the drive.
 func TestNoSync(t *testing.T) {
 	t.Setenv("PROVENENCIA_NO_SYNC", "1")
-	if got := dsn("/tmp/p/provenencia.sqlite"); !strings.Contains(got, "_sync=OFF") {
-		t.Fatalf("dsn %s, want _sync=OFF", got)
+	c, err := Create(t.TempDir(), "x.provenencia")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer c.Close()
+	for pragma, want := range map[string]int{"synchronous": 0, "fullfsync": 0} {
+		var got int
+		if err := c.db.QueryRow(`PRAGMA ` + pragma).Scan(&got); err != nil {
+			t.Fatal(err)
+		}
+		if got != want {
+			t.Errorf("%s = %d, want %d", pragma, got, want)
+		}
 	}
 }
 
