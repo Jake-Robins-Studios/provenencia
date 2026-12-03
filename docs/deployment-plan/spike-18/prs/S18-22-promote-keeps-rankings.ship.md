@@ -66,7 +66,14 @@ Check: `CGO_ENABLED=1 go test -tags fts5 -run TestCandidatesKeepRankingsAcrossSa
 Head `f9c7405a6`. Gate PASS (orchestrator run). F-5 done. `origin/main` unchanged since the branch was cut (`c82b3304b`).
 
 ## Result
-Gate PASS · open: none · follow-ups: none · to user: MNT-1 (D-5 names `evidencelayer.Fresh`; recommend the `graphfill` `Found` check)
+Gate PASS · open: none · follow-ups: none · to user: MNT-1 (answered: switch)
+
+## User round 1 — quick fix
+Batch: MNT-1 answer (user, 2026-12-03: "Yes, switch it"). Path: quick fix (orchestrator).
+
+| ID | Note | Decision |
+| --- | --- | --- |
+| MNT-1 | `checkCandidates` builds a whole Evidence layer to learn the graph exists | Fixed: `graphfill.LoadEvidenceGraph(…).Found`; D-5 reworded to the user's call; pinned by `TestEntriesFollowSignals` "Verify of candidates held for no Evidence graph" (passes before and after: the error is unchanged) |
 
 ## Cost
 Plan: 3,893 words (check-plan-docs info line).
@@ -80,4 +87,5 @@ Plan: 3,893 words (check-plan-docs info line).
 | 1 | implementer (fix 1) | sonnet | 86k |
 | 2 | CON | opus | 38k |
 | 2 | implementer (fix 2) | sonnet | 69k |
+| U1 | orchestrator (quick fix) | — | — |
 | | **Total** | | **593k** |
