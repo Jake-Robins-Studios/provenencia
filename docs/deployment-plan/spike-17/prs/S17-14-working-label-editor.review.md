@@ -31,7 +31,7 @@
 **Answer:** Fixed — T-4 names its fixture (`UnpromoteFlowTests.personPage()`, detail seeded in `FakeStore.seededConclusionDetails`) and its starting saved value; STEP-3 says FakeStore writes the label as sent into a seeded detail (no trim, the engine owns it).
 
 ### X-5 · minor · Choices left in the header (note spacing, resting alignment, Return/Escape, a11y wording, error text)
-**Answer:** Fixed in part — STEP-5 says alignment and spacing follow the frames; macOS says Return and Escape come from `PVInlineEdit` (`onSubmit`, `.cancelAction`); the line's accessibility label is `workingLabelLine(label)`. Error text stays the existing `canonicalentities.invalid` message: no new code for one refusal the UI cannot normally reach.
+**Answer:** Fixed in part — STEP-5 says alignment and spacing follow the frames; macOS says Return and Escape come from `PVInlineEdit` (`onSubmit`, `.cancelAction`); the line's accessibility label is `researchLabelLine(label)`. Error text stays the existing `canonicalentities.invalid` message: no new code for one refusal the UI cannot normally reach.
 
 ### X-6 · minor · Checks that would not prove the step
 **Answer:** Declined — STEP-3's build check is the precedent for a store method (`setPreferredLikeness` has no Swift GoStore test); the GoStore path is exercised by the manual check. STEP-5's check waits on the board by design. The non-ASCII trim note is now in Edges.
