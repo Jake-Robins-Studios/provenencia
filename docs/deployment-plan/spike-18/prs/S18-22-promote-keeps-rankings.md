@@ -13,7 +13,7 @@
 **Rules that bind:** `.cursor/rules/go-tests.mdc`
 **Context:** [audit H12](../app-audit.md#h12--any-save-to-an-evidence-graph-discards-every-subjects-promote-ranking); working rule (Batch 6) "A ranking is kept with the values it ranked"; [`catalog-caches.md`](../../../catalog-caches.md) `promotealign.candidates` row; bar 13
 **Planned:** 2026-12-03 against `main` @ `001091d`
-**Review:** — (not reviewed yet)
+**Review:** [`S18-22-promote-keeps-rankings.review.md`](S18-22-promote-keeps-rankings.review.md) — Fits with changes / Ready with changes, 1 round
 
 ### Implementer — read this first
 
@@ -66,7 +66,7 @@ Promoting a page one Subject at a time stays fast. Today every write that names 
 | The candidates entry drops a graph on its delete, not on every write that names it | STEP-1, STEP-3, AC-2.1 |
 | `checkCandidates` ranks the stored values | STEP-3, AC-2.3 |
 | Same-graph budgets at 4,000 and 16,000; the benchmark reports them | STEP-4, AC-1.5, AC-1.6 |
-| `catalog-caches.md` row; bar 13 wording; the common-surname cost in the ranking idea | STEP-5 |
+| `catalog-caches.md` rule and row; `promote-graph-alignment.md`; the common-surname cost in the ranking idea | STEP-5 |
 
 | Out | Home |
 | --- | --- |
@@ -104,15 +104,15 @@ Promoting a page one Subject at a time stays fast. Today every write that names 
 
 | ID | Decision | Why | Rejected |
 | --- | --- | --- | --- |
-| D-1 | `rankedSubject` holds the Subject's `values` by reference from the layer | Working rule (Batch 6); layers are never changed, so sharing costs no copy | Hash of the values — a collision gives a wrong ranking |
-| D-2 | A Subject is ranked when it is missing, its kind differs, or `!reflect.DeepEqual(values, s.Values)` | As `applyMatchIndex`; ranking reads nothing else from the graph (§4 Rank) | — |
-| D-3 | A store holds the held entries of Subjects still in `layer.Subjects` (fixed ones too) plus the new rankings; it stores when a Subject was ranked or a held Subject left the layer | The memo stays exact; caller-fixed Subjects keep their ranking across page toggles | Pruning to `todo` — re-ranks a Subject each time it is un-fixed |
-| D-4 | The entry's Apply is `graphcache.DropDeletedGraphs` (new): it drops the graphs in `Set.DeletedOf(catalogmodel.KindEvidenceGraph)` | A graph's held values leave with it (S18-10); a named write no longer drops | A promotealign-local Apply — the next graph-keyed memo would copy it |
-| D-5 | `checkCandidates` keeps its "no Evidence graph" error, drops the "no primary Subject" error, and ranks each held Subject from its stored kind and values | The memo is a function of stored values and the index; a stale or deleted Subject is legal until the next proposal | Checking against the current layer — fails Verify on every unproposed edit |
+| D-1 | `rankedSubject` holds the Subject's `values`, always the current layer's map: every store re-points a kept entry to the layer's `s.Values` | Working rule (Batch 6); layers are never changed, so the memo shares the live layer and holds no second copy | A hash of the values — a collision gives a wrong ranking |
+| D-2 | A Subject is ranked when it is missing, its kind differs, or its held values are not `reflect.DeepEqual` to the layer's | As `applyMatchIndex`; ranking reads nothing else from the graph (§4 Rank) | — |
+| D-3 | Each `loadCandidatesMemo` call stores a new memo: for every Subject in `layer.Subjects` (fixed ones too), its held entry re-pointed (D-1) or its new ranking; a held Subject absent from the layer is left out. With no unfixed Subject the call does not run, and the memo stays until the graph's next such proposal, its delete, or the cap | The memo stays exact and shares the layer at ≤100 map entries a proposal; caller-fixed Subjects keep their ranking across page toggles | Storing only when something was ranked — kept entries would pin the previous layer's maps |
+| D-4 | The entry's Apply is `graphcache.DropDeletedGraphs` (Codebase fit) | A graph's held values leave with it (S18-10); a named write no longer drops | A promotealign-local Apply — the next graph-keyed memo would copy it |
+| D-5 | `checkCandidates` keeps its "no Evidence graph" error, drops the "no primary Subject" error, and ranks each held entry as `graphalign.Subject{ID: []byte(id), Kind: string(r.kind), Values: r.values}` with `valuerules.Metas(g)` | The memo is a function of its stored values and the index; an entry for a changed or deleted Subject is legal until the next proposal | Checking against the current layer — fails Verify on every unproposed edit |
 | D-6 | Budgets: AC-1.5 adds a Subject named `"Lone " + letters(n) + " Person"` to Source A, proposes, promotes it, and times the next proposal; AC-1.6 times the proposal after adding such a Subject. `databasetest.Collected(3, …)`, budget `warm*7/4`, at 4,000 and 16,000 | Isolates H12 from `Narrow`'s surname cost (user, 2026-12-03) | Promoting the next filed person — its surname's Subjects re-rank (§4 measured) |
-| D-7 | Which Subjects the next proposal ranks is a pure function `staleSubjects` (new), read by the test hook in Codebase fit | Lets AC-1.1, AC-1.2 and AC-1.3 count rankings with no counter in production code | A package-level counter |
+| D-7 | Tests count rankings through the pure `toRank` and the `ToRankForTest` hook; `newCanonView` and the hook share `unfixed` | No counter in production code; one fixed filter | A package-level counter |
 
-**Rules this plan bends.** None.
+**Rules this plan bends.** [`catalog-caches.md`](../../../catalog-caches.md) rule "every cache names the signal that updates it" lists four kinds of signal; D-2 adds a fifth, a held input compared on read. The user agreed it in the working rule (Batch 6) "A ranking is kept with the values it ranked" (2026-12-01). STEP-5 adds the kind to the rule.
 
 ## 6. Design
 
@@ -120,15 +120,17 @@ Promoting a page one Subject at a time stays fast. Today every write that names 
 
 | New *(this PR adds)* | Kind | Closest existing | Why not reuse or extend it |
 | --- | --- | --- | --- |
-| `rankedSubject.values subjectcompare.Values` *(new)* | field | `matchIndex.handles` holds full `subjectcompare.Subject` | Extends the struct the memo already has |
-| `staleSubjects(known map[string]rankedSubject, todo []graphalign.Subject) []graphalign.Subject` *(new)* in `canon.go` | func | the `missing` loop in `loadCandidatesMemo` | That loop, extracted with D-2's test |
-| `func (s Set) DeletedOf(entity string) [][]byte` *(new)* in `core/database/effects/registry.go` | func | `Set.IDsOf` | Same shape over `Set.Deleted`; the first Go reader |
-| `func DropDeletedGraphs[T any](g *Graph, k Keyed[T], _ [][]byte, set effects.Set) error` *(new)* in `core/database/graphcache/cache.go` | func | `DropNamedGraphs` | Different signal; sits beside it |
-| `StaleForTest(c *database.Catalog, graphID []byte) ([][]byte, error)` *(new)* in `export_test.go` | test helper | `ViewLinksForTest` (loads inputs, runs the middle) | Runs `loadInputs`, `mergeFixed` and `staleSubjects` over the held memo without storing; ids sorted |
+| `rankedSubject.values subjectcompare.Values` *(new)* | field | `matchIndex.handles` holds full `subjectcompare.Subject` | Extends the memo's own struct |
+| `unfixed(layer graphalign.Layer, fixed []graphalign.Fixed) []graphalign.Subject` *(new)* in `canon.go` | func | the `fixedSubjects` loop in `newCanonView` | That loop, extracted so the test hook uses it too |
+| `toRank(known map[string]rankedSubject, todo []graphalign.Subject) []graphalign.Subject` *(new)* in `canon.go` | func | the `missing` loop in `loadCandidatesMemo` | That loop, extracted with D-2's test |
+| `rankCandidates(m, metas subjectcompare.Metas, subjects, cfg)` *(changed)* | func | itself | It read only `layer.Metas`; the signature now says what ranking reads |
+| `func (s Set) DeletedOf(kind catalogmodel.Kind) [][]byte` *(new)* in `core/database/effects/registry.go` | func | `Set.IDsOf`; `deletedHandleIDs` in `core/database/promote/unpromote_test.go` | Same shape over `Set.Deleted`; the test helper's loop moves onto it |
+| `func DropDeletedGraphs[T any](g *Graph, k Keyed[T], _ [][]byte, set effects.Set) error` *(new)* in `core/database/graphcache/cache.go` | func | `DropNamedGraphs` | Drops `set.DeletedOf(catalogmodel.KindEvidenceGraph)`; sits beside it |
+| `ToRankForTest(c *database.Catalog, graphID []byte) ([][]byte, error)` *(new)* in `export_test.go` | test helper | `ViewLinksForTest` | `loadInputs`, `mergeFixed` (anchors, fixed nil), `unfixed`, then `toRank` over `candidates.Peek`; stores nothing; ids sorted |
 
 **Builds on.** The keyed-entry registry (`graphcache.RegisterKeyed`), `Narrow` from S16-32, the `Set.Deleted` report from S18-10.
-**Deletes.** The "is no primary Subject" branch of `checkCandidates`; the candidates assertions of `TestEntriesFollowSignals` "a write that names a graph" (replaced, §8). `DropNamedGraphs` stays: three entries use it.
-**Next adds.** S17-07 adds organizations to the same memo: a new kind ranks through D-2 with no change. Any later graph-keyed memo that reads only Subject values takes `DropDeletedGraphs`.
+**Deletes.** The "is no primary Subject" branch of `checkCandidates`, and its `alignLayer` call (it reads `valuerules.Metas`); the loop in `deletedHandleIDs`; the candidates assertions of `TestEntriesFollowSignals` "a write that names a graph" (replaced, §8). `DropNamedGraphs` stays: three entries use it.
+**Next adds.** S17-07 adds organizations to the same memo: a new kind ranks through D-2 with no change; B-11's alike pairs ([`docs/ideas/promote-ranking.md`](../../../ideas/promote-ranking.md)) can key on the same held values. Any later graph-keyed memo that reads only Subject values takes `DropDeletedGraphs`.
 
 ### Reach
 
@@ -139,7 +141,7 @@ Promoting a page one Subject at a time stays fast. Today every write that names 
 
 ### Scale
 
-At the map's Scale (16,000 persons, 100 Subjects on the proposed graph, 64 held graphs): `staleSubjects` does one `reflect.DeepEqual` per unfixed Subject per proposal, 100 compares of a few values each, well under a millisecond. Memory: `values` shares the layer's maps; after a layer drop the old maps stay held, at most one layer's values per held graph. STEP-4 measures `BenchmarkCacheSizes` `evidence` before and after at 4,000 and 16,000; the PR body reports both. A rise over 50% of the row's 0.68 MB is a Stop condition. The budgets (D-6) run at 4,000 and 16,000.
+At the map's Scale (16,000 persons, 100 Subjects on the proposed graph, 64 held graphs): `staleSubjects` does one `reflect.DeepEqual` per unfixed Subject per proposal, 100 compares of a few values each, well under a millisecond. Memory: `values` shares the live layer's maps (D-1); a graph whose layer was dropped and not re-proposed holds one copy, in the memo. STEP-4 measures `BenchmarkCacheSizes` `evidence-B` on the base and the branch at 4,000 and 16,000; the PR body reports both. The budgets (D-6) run at 4,000 and 16,000.
 
 ### Edges
 
@@ -157,10 +159,10 @@ None — no catalog change.
 
 | Package | Change |
 | --- | --- |
-| `core/database/effects` | `Set.DeletedOf` *(new)*: the ids of the `DeletedIDs` whose `Entity` matches, in order; nil for none |
-| `core/database/graphcache` | `DropDeletedGraphs` *(new)*: `k.Drop(g, set.DeletedOf(string(catalogmodel.KindEvidenceGraph)))` |
+| `core/database/effects` | `Set.DeletedOf` *(new)*: the ids of the `DeletedIDs` whose `Entity` is `string(kind)`; nil for none |
+| `core/database/graphcache` | `DropDeletedGraphs` *(new)*; the `KeyedEntry` comment names both graph Apply helpers |
 | `core/database/promotealign` `index.go` | `candidates` Apply → `graphcache.DropDeletedGraphs[candidatesMemo]` |
-| `core/database/promotealign` `canon.go` | D-1, D-2, D-3, D-5; doc comments of `candidates`, `candidatesMemo`, `rankedSubject`, `loadCandidatesMemo` say what drops and what re-ranks |
+| `core/database/promotealign` `canon.go` | D-1, D-2, D-3, D-5, D-7; doc comments of `candidates`, `candidatesMemo`, `rankedSubject`, `loadCandidatesMemo` say what drops and what re-ranks |
 
 ### FFI
 
@@ -178,13 +180,13 @@ None — no copy.
 
 **STEP-1 — A deleted graph's signal**
 Files: `core/database/effects/registry.go`, `core/database/graphcache/cache.go`, their tests.
-Do: add `Set.DeletedOf` and `DropDeletedGraphs` (Codebase fit); T-4, T-5.
-Check: `CGO_ENABLED=1 go test -tags fts5 ./core/database/effects/ ./core/database/graphcache/` passes.
+Do: add `Set.DeletedOf` and `DropDeletedGraphs` (Codebase fit); move `deletedHandleIDs` onto `DeletedOf`; T-4, T-5.
+Check: `CGO_ENABLED=1 go test -tags fts5 ./core/database/effects/ ./core/database/graphcache/ ./core/database/promote/` passes.
 
 **STEP-2 — The memo keeps values and re-ranks what changed**
 Files: `core/database/promotealign/canon.go`, `export_test.go`, `memo_test.go`.
-Do: D-1, D-2, D-3, D-7; `StaleForTest`; T-1, T-2.
-Check: `CGO_ENABLED=1 go test -tags fts5 -run 'TestCandidates|TestStale' ./core/database/promotealign/` passes.
+Do: D-1, D-2, D-3, D-7; `rankCandidates` takes metas; `ToRankForTest`; T-1, T-2.
+Check: `CGO_ENABLED=1 go test -tags fts5 -run 'TestCandidates' ./core/database/promotealign/` passes.
 
 **STEP-3 — Drop on delete, check stored values**
 Files: `index.go`, `canon.go` `checkCandidates`, `memo_test.go`.
@@ -193,11 +195,15 @@ Check: `CGO_ENABLED=1 go test -tags fts5 ./core/database/promotealign/` passes, 
 
 **STEP-4 — Same-graph budgets**
 Files: `perf_test.go`, `bench_test.go`.
-Do: T-7; `BenchmarkLargeSourcePropose` reports `same-graph-promote-ms` and `same-graph-add-ms`. Run `BenchmarkCacheSizes` on the base and on the branch.
+Do: T-7; `BenchmarkLargeSourcePropose` reports `same-graph-promote-ms` and `same-graph-add-ms`. Run `BenchmarkCacheSizes` on the branch and on the base (`git worktree add <scratch>/base 001091d`, or the branch's merge base if `main` moved).
 Check: `CGO_ENABLED=1 go test -tags fts5 -run TestLargeSourceBudgets ./core/database/promotealign/` passes; `go test -tags fts5 -run '^$' -bench 'BenchmarkLargeSourcePropose|BenchmarkCacheSizes' -benchtime 1x ./core/database/promotealign/` output goes in the PR body.
 
 **STEP-5 — Docs**
-Files: `docs/catalog-caches.md` (`promotealign.candidates` row: Build says it ranks the missing or changed Subjects with their values; Apply drops the graphs in `effects.Set.Deleted`; the Narrow text stays; the size column takes STEP-4's figure), `docs/ideas/promote-ranking.md` (a short section "A promote re-ranks the page's Subjects that share its keys": §4's common-surname figures, and that `Narrow` forgets a Subject whose lookup keys meet the new handle's), `completed.md`, the map row, this plan.
+Files:
+- `docs/catalog-caches.md`: the line-5 rule gains the fifth signal (an entry holds, beside each value, the inputs it was built from and rebuilds a value whose inputs differ on read; `promotealign.candidates` is the example). The `promotealign.candidates` row: Build ranks the missing or changed Subjects and keeps each with its values; Apply drops the graphs in `effects.Set.Deleted`; the Narrow text stays; the size takes STEP-4's figure.
+- `docs/promote-graph-alignment.md` "The candidates" bullet: a changed Subject re-ranks on the next proposal and a graph delete drops the graph's, in place of "`Set.EvidenceGraphs` drops that graph's".
+- `docs/ideas/promote-ranking.md`: a short section "A promote re-ranks the page's Subjects that share its keys", with §4's common-surname figures and that `Narrow` forgets a Subject whose lookup keys meet the new handle's.
+- `docs/deployment-plan/spike-18/completed.md`, the map row, this plan.
 Do: per the Definition of done.
 Check: `python3 scripts/check-plan-docs.py docs/deployment-plan/spike-18/prs/S18-22-promote-keeps-rankings.md` reports no errors; links resolve.
 
@@ -207,12 +213,12 @@ Commits: one per behavior. The subject is one full imperative sentence ending in
 
 | ID | Layer | File · test | Case: input → expected | Covers |
 | --- | --- | --- | --- | --- |
-| T-1 | Go | `promotealign/memo_test.go` `TestCandidatesKeepRankingsAcrossSaves` *(new)*, table-driven on `newWarmFixture` | "Lone Person" added to `srcB`, propose; then each case; `StaleForTest` → {promote "Lone Person": none; cite "Johnny Smith" on `bPerson`: {`bPerson`}; add "Mary Quux": {her}}; then the proposal equals one after `Graph().Drop()` | AC-1.1, AC-1.2, AC-1.3, AC-1.4, D-2 |
-| T-2 | Go | same file · `TestCandidatesForgetDeletedSubjects` *(new)* | propose; `subjects.Delete` one unpromoted Subject through `writes.Run`; propose → `HeldSubjectsForTest` lacks it and holds the rest | AC-2.2, D-3 |
-| T-3 | Go | `memo_test.go` `TestEntriesFollowSignals` "a write that names a graph" *(rewritten)* and "a graph delete" *(new)* | cite on graph a → layer a dropped, candidates a held, b both held. Delete: a new Source with person "Ann Roe" on its page; graph c is `evidencegraphstest.Split` of that page, proposed; `evidencegraphs.Delete` of c through `writes.Run` → candidates c gone, a and b held | AC-2.1, D-4 |
-| T-4 | Go | `effects/deleted_handles_test.go` `TestSetDeletedOf` *(new)* | Set with `source` {s1} and `evidence_graph` {g1, g2} → `DeletedOf("evidence_graph")` = [g1 g2]; `"subject"` → nil | D-4 |
-| T-5 | Go | `graphcache/cache_test.go` `TestDropDeletedGraphs` *(new)* | keyed entry holding g1, g2; Apply with `EvidenceGraphs` {g1} and `Deleted` evidence_graph {g2} → g1 held, g2 gone | D-4 |
-| T-6 | Go | `memo_test.go` `TestEntriesFollowSignals` "Verify after an unproposed edit" *(new)*, `PROVENENCIA_GRAPH_VERIFY=1` | propose a; cite a name on its Subject → commit returns no error | AC-2.3, D-5 |
+| T-1 | Go | `promotealign/memo_test.go` `TestCandidatesKeepRankingsAcrossSaves` *(new)*, table-driven on `newWarmFixture` | "Lone A Person" added to `srcB` with `f.Person`, graph proposed; then each case; `ToRankForTest` → {promote "Lone A Person": none; cite "Johnny Smith" on `bPerson`: {`bPerson`}; add "Mary Quux" with `f.Person`: {her}}; then the proposal equals one after `Graph().Drop()` | AC-1.1, AC-1.2, AC-1.3, AC-1.4, D-2 |
+| T-2 | Go | same file · `TestCandidatesForgetDeletedSubjects` *(new)* | a Subject `f.Bare(w.srcB, "person")` added, graph proposed; `subjects.Delete` of it through `f.Run("delete_subject", …)`; graph proposed → `HeldSubjectsForTest` lacks it and holds the rest | AC-2.2, D-3 |
+| T-3 | Go | `memo_test.go` `TestEntriesFollowSignals` "a write that names a graph" *(rewritten)* and "a graph delete" *(new)* | cite on graph a → layer a dropped, candidates a held, b both held. Delete: graph c = `evidencegraphstest.Create(t, c, evidencelayertest.UserID, w.srcB.ID, "Empty")` (no Subject, not the Source's last), `promotealign.HoldCandidatesForTest(g, c.ID, 1, 1)`, `evidencegraphs.Delete` of c through `f.Run("delete_evidence_graph", …)` → candidates c gone, a and b held | AC-2.1, D-4 |
+| T-4 | Go | `effects/deleted_handles_test.go` `TestSetDeletedOf` *(new)* | Set with `source` {s1} and `evidence_graph` {g1, g2} → `DeletedOf(catalogmodel.KindEvidenceGraph)` = [g1 g2]; `KindSubject` → nil | D-4 |
+| T-5 | Go | `graphcache/cache_test.go` `TestDropDeletedGraphs` *(new)*, on a keyed entry registered in the test as the file's other keyed-entry tests do | holding g1, g2; Apply with `EvidenceGraphs` {g1} and `Deleted` evidence_graph {g2} → g1 held, g2 gone | D-4 |
+| T-6 | Go | `memo_test.go` `TestEntriesFollowSignals` "Verify after an unproposed edit" *(new)*, `PROVENENCIA_GRAPH_VERIFY=1` | propose a; cite a name on its Subject → the commit returns no error | AC-2.3, D-5 |
 | T-7 | Go | `perf_test.go` `TestLargeSourceBudgets` "after a save on the same graph" *(new)*; its "at 16,000 persons" subtest gains the same two figures | D-6 promote and add, each `Collected(3, …)` → within `warm*7/4` | AC-1.5, AC-1.6 |
 
 Must stay green: everything `scripts/check-pr.sh` runs. Most likely to break: `TestCandidatesMemoFollowsCommits`, `TestCandidatesFollowMovedKeys`, `TestVerifyLeavesEntriesAlone`, `TestLargeSourceBudgets` "memo matches a fresh run".
@@ -225,11 +231,11 @@ Must stay green: everything `scripts/check-pr.sh` runs. Most likely to break: `T
 - [ ] scripts/check-pr.sh prints check-pr: PASS
 - [ ] The STEP-3 verify-mode command passes
 - [ ] No Out line was implemented; no code outside §4 / §6 was refactored
-- [ ] Sweep: `rg 'DropNamedGraphs\[candidatesMemo\]|no primary Subject'` across `.agents/`, `.cursor/rules/`, `docs/*.md` has no hit left; `scripts/check-guidance-names.py` passes
-- [ ] Version bump: patch (VERSION, core/version.go, MARKETING_VERSION together)
+- [ ] Sweep: `rg 'DropNamedGraphs\[candidatesMemo\]|no primary Subject|drops that graph.s'` across `core/database/promotealign/`, `.agents/`, `.cursor/rules/`, `docs/*.md` has no hit left; `scripts/check-guidance-names.py` passes
+- [ ] Version bump: patch, 0.65.2 → 0.65.3 unless `main` moved (VERSION, core/version.go, MARKETING_VERSION together)
 - [ ] This plan: Status → Landed in #N (date); a Landed note lists every difference from the plan
 - [ ] deployment-plan.md: map row status; completed.md: one short paragraph of what shipped
-- [ ] docs/catalog-caches.md and docs/ideas/promote-ranking.md updated per STEP-5
+- [ ] docs/catalog-caches.md, docs/promote-graph-alignment.md and docs/ideas/promote-ranking.md updated per STEP-5
 - [ ] PR description: what shipped, AC evidence, the STEP-4 benchmark lines before and after, deviations, manual check
 ```
 
@@ -252,7 +258,7 @@ Must stay green: everything `scripts/check-pr.sh` runs. Most likely to break: `T
 - T-1 shows a Subject ranked after a write that changed none of its values.
 - `Set.Deleted` lacks an `evidence_graph` id for a graph delete or a Source delete.
 - T-7 fails at either size on two runs.
-- `BenchmarkCacheSizes` `evidence` rises over 50% at either size.
+- `BenchmarkCacheSizes` `evidence-B` on the branch is over 1.5 × the base at either size.
 
 ## 12. Open questions
 
