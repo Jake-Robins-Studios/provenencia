@@ -4,7 +4,7 @@
 **Spike / slice:** Spike 18 · Batch 4 — Opening and closing a project
 **Map row:** [`../deployment-plan.md`](../deployment-plan.md#pr-map)
 **Brief:** [S18-D4](../design/S18-D4-sign-out-and-close-project.md), board not agreed yet
-**Board:** — (not drawn yet; the main application layout board, section *S18-D4*). § 6 macOS describes each frame in words, so the implementer can build from this file if the link is not opened
+**Board:** drawn 2026-12-03, not agreed yet. [Main Application Layout board](https://claude.ai/artifact/1UzGb9TQCd7ZQrmuAN5AY8), page *Workspace Chrome*, Part 5 *S18-D4*: frames `so-1a` (Regular), `so-1b` (Wide), `so-2` (over choose-file), `so-3` (File menu), `so-4` (after "Discard changes?"). § 6 macOS describes each frame in words, so the implementer can build from this file if the link is not opened
 **Depends on:** S18-01 (landed [#1075](https://github.com/Jake-Robins-Studios/provenencia/pull/1075)), S18-03 (landed [#1083](https://github.com/Jake-Robins-Studios/provenencia/pull/1083)), S18-13 (landed [#1123](https://github.com/Jake-Robins-Studios/provenencia/pull/1123)), S18-D4
 **Blocks:** —
 **Branch:** `s18-14-close-project-and-sign-out-asks`
