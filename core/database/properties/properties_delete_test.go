@@ -415,6 +415,13 @@ func TestUsedByCountsObservationsNotBindings(t *testing.T) {
 	if err != nil || n != 0 {
 		t.Fatalf("binding must not count: %d %v", n, err)
 	}
+	bound, err := deleteimpact.UsedByAll(c, catalogmodel.KindProperty)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got, ok := bound[database.UUIDString(prop.ID)]; !ok || got != 0 {
+		t.Fatalf("UsedByAll bound-only = %d (present %v), want 0", got, ok)
+	}
 	if err := subjectvocabtest.Install(c); err != nil {
 		t.Fatal(err)
 	}
