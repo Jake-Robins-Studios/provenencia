@@ -13,7 +13,7 @@
 **Rules that bind:** `.cursor/rules/go-tests.mdc`, `.cursor/rules/match-rules.mdc`, `.cursor/rules/macos-client.mdc`, `.cursor/rules/macos-l10n.mdc`, `.cursor/rules/swift-tests.mdc`
 **Context:** working rule "Organizations promote like places" ([map](../deployment-plan.md#conclusions-and-pages)); [organizations.md § Promote](../organizations.md#promote); [`matching-model.md`](../../../matching-model.md) knob inventory
 **Planned:** 2026-12-03 against `main` @ `0e69e75`
-**Review:** — (not reviewed yet)
+**Review:** [`S17-07-promote-organizations.review.md`](S17-07-promote-organizations.review.md) — round 1 Fits with changes / Ready with changes
 
 ### Implementer — read this first
 
@@ -43,12 +43,13 @@ A researcher promotes a census household. The 1901 Smith household becomes an or
 | AC | Given / when | Then |
 | --- | --- | --- |
 | AC-1.1 | 1901 graph: four persons, organization "the Smith household" (label, no name, type Household), four Memberships (role member), an Organization participation to Residence, 1901; propose on a catalog with no organizations | The organization's row targets New; its five bridges promote on Done. After Done the catalog holds one `ORG-` handle and four `MBR-` association handles |
-| AC-1.2 | 1911 graph after AC-1.1: the same four persons, each drafted onto its 1901 person by name, and an unnamed household of type Household with Memberships from two of them | The household's row targets the 1901 `ORG-` handle |
-| AC-1.3 | As AC-1.2, with one shared member | The household targets New (no handle reaches `AcceptBar`) |
-| AC-1.4 | As AC-1.2, with three shared members and no Organization type on the 1911 household | Targets the 1901 handle |
-| AC-1.5 | Two graphs, no shared members: organizations named "Royal Air Force" on both, no type | The second targets the first's handle |
-| AC-1.6 | Names agree ("Smith"), types differ (Household and Company) | Not placed |
-| AC-1.7 | A 1911 household whose Organization name differs from every handle's and that shares no member | Not placed and offered no alternative |
+| AC-1.2 | 1911 graph after AC-1.1: the same four persons, each drafted onto its 1901 person by name, and an unnamed household of type Household with Memberships from two of them | The household's row targets the 1901 `ORG-` handle (score 3.25, medium) |
+| AC-1.3 | As AC-1.2, with one shared member | Not placed; the 1901 handle is its one alternative (1.875) |
+| AC-1.4 | As AC-1.2, with no Organization type on the 1911 household | Targets the 1901 handle (2.75, weak) |
+| AC-1.5 | Two graphs, no shared members: organizations named "Royal Air Force" on both, no type | The second targets the first's handle (3, medium) |
+| AC-1.6 | Names agree ("Smith"), types differ (Household and Company) | Not placed (0) |
+| AC-1.7 | "Smith household" (1901) and "Jones household" (1911), both Household, no shared member | Not placed; the 1901 handle is an alternative (1.55) |
+| AC-1.8 | As AC-1.2, with types Household and Military | Not placed (−0.25) |
 
 **US-2.** As a researcher, the Promote page shows my organizations like my places.
 
@@ -72,7 +73,7 @@ A researcher promotes a census household. The 1901 Smith household becomes an or
 | --- | --- |
 | Organization weights and shortlist (D-1 – D-3) | STEP-1, AC-3.1, AC-1.5 – AC-1.7 |
 | Evidence layer reads organization links (D-4) | STEP-2, AC-3.2 |
-| Household merge through members (D-5) | STEP-3, AC-1.1 – AC-1.4 |
+| Household merge through members (D-5) | STEP-3, AC-1.1, AC-1.2, AC-1.3, AC-1.4, AC-1.8 |
 | Budget at the map's Scale (D-6) | STEP-4, AC-3.3 |
 | Promote page: ref once, Map the rest hint (PO-1 – PO-6, PO-W1) | STEP-5, STEP-6, AC-2.1 – AC-2.3 |
 | Docs | STEP-7 |
@@ -84,8 +85,6 @@ A researcher promotes a census household. The 1901 Smith household becomes an or
 | The label field on a row | S17-15 |
 | Matching on a Subject's or handle's label (labels are not evidence, [working-labels.md](../working-labels.md)) | not planned |
 | A per-kind accept bar for organizations (user, 2026-12-03: the existing bar holds) | not planned |
-| Stale "person, event, and place" in `L10n.Promote.mapRest`'s translator comment and `PromoteFlow.Alternative`'s comment | This PR (STEP-6) |
-| `promotealign` `memo_test.go:556` and `bench_test.go:613` three-kind lists | not planned: fixtures with no organization |
 
 ## 4. Current state
 
@@ -116,9 +115,9 @@ A researcher promotes a census household. The 1901 Smith household becomes an or
 | D-2 | `Shortlist.Words.organization`: `organization_name`; no `Dated` entry | A name alone reaches medium, so it needs a key (`TestUnkeyedEvidenceStaysUnderTheWeakBand`); type 0.5 stays unkeyed | Keying type — every household would meet every other |
 | D-3 | `Unbuilt["organization"]` drops `LayerMatch`; no other layer | The layer list's rule ([map](../deployment-plan.md#kinds-and-vocabulary)) | — |
 | D-4 | No change to `evidencelayer`, `segmentcompare`, `promotealign` or `graphalign` code; both bridges score as `Other` links (`OtherSupport` 0.75) | All read `connectrules` generically | Membership `One` keys — a person may belong to many organizations |
-| D-5 | An unnamed household merges through its members by the existing segment and accept numbers; no new knob (user, 2026-12-03) | Two shared members with a type match reach `AcceptBar` 2 | A per-kind bar; label matching (Out) |
-| D-6 | The budget test builds 2,000 households in `bulkCanon` through a new `catalogShape.Households` field, set only by the new test, so existing budgets keep their catalog | Map Scale: 2,000 organizations; "household" is a word key every named household shares | Adding households to `largeShape` — moves every budget |
-| D-7 | A handle with no summary has an empty title in `PromoteFlow` (`item`, `Anchor`); the three draw sites show the title line only when it is non-empty and never repeat the ref | PO-4; no kind check: the rule is "no summary" | `if kind == .organization` |
+| D-5 | An unnamed household merges through its members by the existing numbers; no new knob (user, 2026-12-03). It is reached by `graphalign` `place` (`align.go` ~317): placing a person nominates the canon neighbors of its handle through corresponding membership links. Each shared member earns 1.375 (link support and neighbor credit), so two place it (`AcceptBar` 2, `align.go:423`) and one only offers it; the planning spike measured every AC-1 score | Labels are not evidence | A per-kind bar; label matching (Out) |
+| D-6 | Existing budgets keep their catalog: households are built only for `TestHouseholdBudgets` | Map Scale: 2,000 organizations; "household" is a word key every named household shares | Adding households to `largeShape` — moves every budget |
+| D-7 | Promote's handle titles are `PVTitleSource?`, nil when the handle is titled by its ref or sends no summary, read through `ConclusionSummaryDisplay` as `EvidenceSubjectCard.membershipTitle` does; a nil title draws the ref alone | The engine owns the title rule; one "ref shown alone" rule for every kind, which S17-08's summaries and S17-15's labels then fill with no Promote change | An empty-string title; `if kind == .organization` |
 | D-8 | No Open path on Promote, and the footer keeps its Open target that does nothing until S17-08 (user, 2026-12-03) | S17-08 adds the location | Hiding Open — footer chrome on every kind |
 
 **Rules this plan bends.** None.
@@ -130,14 +129,16 @@ A researcher promotes a census household. The 1901 Smith household becomes an or
 | New *(this PR adds)* | Kind | Closest existing | Why not reuse or extend it |
 | --- | --- | --- | --- |
 | `matchregistry` organization entries (D-1, D-2) | registry rows | Place's | Extends the registry |
-| `evidencelayertest.Organization(src, art, name, typ string)`, `Membership(src, art, person, org subjects.Subject, role string)`, `OrganizationParticipation(src, art, org, event subjects.Subject)` *(new)* | test helpers | `Place`, `Participation`, `PlaceRel` | Same shape; an empty `name` or `typ` cites no such Observation |
+| `evidencelayertest.Organization(src, art, name, typ string)`, `Membership(src, art, person, org subjects.Subject, role string)`, `OrganizationParticipation(src, art, org, event subjects.Subject)` *(new)* | test helpers | `Place`, `Participation`, `PlaceRel` | An empty `name` or `typ` cites no such Observation. The bridges and the four existing bridge helpers (`Participation`, `Locate`, `PlaceRel`, `Relationship`) each become one call of a private `bridge(art, key string, from, to subjects.Subject, obs ...observations.Input) subjects.Subject` *(new)*, which holds today's `run(r, "create_cited_bridge", …)` body |
 | `subjectcomparetest.Metas` rows for `organization_name` (text, multiple), `organization_type` (term, single) | fixture rows | `toponym`, `event_type` | Extends it; `TestSubjectSectionMatchesSeed` pins them |
-| `catalogShape.Households` *(new)*, organization rows in `bulkCanon` | bench field | `Towns`, `TownEvents` | Extends the shape |
-| `newLargeFixtureShape(t, persons int, asOfShare float64, households int)` *(new)*; `newLargeFixtureAsOf` calls it with 0 | test helper | `newLargeFixtureAsOf` | One builder, one more knob |
+| `catalogShape.Households` *(new)*, organization rows in `bulkCanon` | bench field | `Towns`, `TownEvents` | Extends the shape. Household `i` (0 ≤ i < Households): `organization_name` "<last word of person (6i mod Persons)'s name> household", `organization_type` household, Memberships (role member) from persons `(6i + j) mod Persons` for j from 0 to 5, written as `bulkCanon` writes participations |
+| `largeOptions{AsOfShare float64; Households int}` *(new)* and `newLargeFixtureWith(t, persons int, o largeOptions)` *(new)*, replacing `newLargeFixtureAsOf`; `newLargeFixture` and its callers pass a literal | test helper | `newLargeFixtureAsOf` | One builder; the next knob is a field |
+| `ConclusionSummaryDisplay.namedTitle(_:style:orders:)` gains `style: NameDisplayStyle = .natural` | param | `titleSource(_:style:locale:orders:)` | The menu's sorted form |
+| `ConclusionSummaryDisplay.namedTitle(unsummarized:)` *(new)*: `unsummarized(entity)`, nil for `.ref` | func | `unsummarized(_:)` | The anchor's no-summary case, one rule |
 
 **Builds on.** `add-match-rule` ("Add a Subject property or pair", "Add a shortlist key"); `vocabkeytest.Unbuilt`; S18-22's memo, which keeps organization rankings as it keeps others.
-**Deletes.** The three-kind comments in `core/database/promotealign/index.go` (32–33, 42–43, 72), which become false; `TestLoadCoversEveryConnectRule`'s `Built(LayerMatch)` filter stays (it is the general rule).
-**Next adds.** S17-08 adds organization summaries, wire and location: the menu and anchor rows then get titles through `item` with no change here, and the footer's Open works. S17-10 makes Find return organizations.
+**Deletes.** Text this PR makes false, reworded kind-agnostically ("every primary kind"): `core/database/promotealign/index.go` comments (32–33, 42–43, 72); `docs/catalog-caches.md` (the `promotealign.matchindex` row); `docs/promote-graph-alignment.md` (the match index and open-time warm bullets); `docs/matching.md` line 5; `.agents/skills/use-catalog-session/SKILL.md` (the open-time warms); `L10n.Promote.mapRest`'s comment and `PromoteFlow.Alternative`'s comment. The `[]string{"person", "event", "place"}` lists in `core/database/promotealign/memo_test.go` (556) and `bench_test.go` (613) read `vocabkey.PrimaryKinds()`. `newLargeFixtureAsOf` (replaced). Every `Text(verbatim: …title)` of a handle in `PromoteView` (replaced by D-7's draw). `TestLoadCoversEveryConnectRule`'s `Built(LayerMatch)` filter stays (it is the general rule).
+**Next adds.** S17-08 adds organization summaries, wire and location: named organizations then get titles through D-7 with no change here, and the footer's Open works. S17-15's labels show through `namedTitle(unsummarized:)`. S17-10 makes Find return organizations.
 
 ### Reach
 
@@ -155,7 +156,7 @@ At the map's Scale: a Source with 60 household graphs of 6 members; 2,000 househ
 ### Edges
 
 - **Assumptions.** `graphalign` assumes one kind per candidate (`h.Kind != s.Kind` skip) and a weighted, keyed lead; both hold (T-1, T-2). `evidencelayer.build` builds non-event kinds with `life[id]`, nil for an organization: no lifespan.
-- **Neighbors.** A person who shares a placed household earns 0.75 per corresponding membership, as a person sharing a placed event does: AC-1.2 also checks the persons keep their 1901 targets. Two residences at different dates do not merge through their shared household: the date conflict (3) outweighs 0.75 (T-3).
+- **Neighbors.** A person who shares a placed household earns the membership's link evidence, as a person sharing a placed event does: AC-1.2 also checks the persons keep their 1901 targets. Two residences at different dates do not merge through their shared household: the date conflict (3) outweighs one link (T-3). One shared member, a shared name word ("household") and a type conflict each sit under the bar: AC-1.3, AC-1.7, AC-1.8.
 - **Removed inputs.** A household whose members are skipped or unset earns nothing from them (AC-1.3's case with one); unpromoting a member leaves the household's handle and its other memberships (generic unpromote).
 - **Real data.** The shipped seed has 9 organization types and the one membership role; no seeded rule reads a type, so the run over the table is the 9 × 9 agree/conflict grid: only equal keys agree (T-2).
 - **Untrusted size.** An organization with many names: `Text.MaxWords` 64 and `TieCap` 20 bound it as for toponyms. A household with 500 Memberships: segment scoring is linear in corresponding links, as for an event with 500 participants (`ceilingEditEventOf500`).
@@ -183,9 +184,9 @@ None — the wire already sends organization rows with `Kind` and a nil summary.
 | Building block | Component | Home | Notes |
 | --- | --- | --- | --- |
 | Section, rows, kind tile, subrows | as today | `PromoteView.swift` | No change; the section appears from the rows |
-| Menu entry, target cell, anchor row with no summary | `PVSelect`, `PromoteTargetMenuRow`, `PromoteAnchorRow` | `PromoteView.swift`, `PromoteFlow.swift`, `PromoteModel.swift` | D-7: the ref once, in mono |
+| Handle titles | `PVTitleText` (`.row`) | `PromoteView.swift` `targetOptions` (308), `PromoteTargetMenuRow` (393), `PromoteAnchorRow` (485) | D-7. `Alternative.title`, `Anchor.title` and `Target.handle(id:ref:title:)` become `PVTitleSource?`; `item` fills it with `summary.flatMap { namedTitle($0, style: .sorted, orders:) }`; `PromoteModel.subjectFacts` with `membership.summary.flatMap { namedTitle($0, orders:) } ?? namedTitle(unsummarized: membership.entity)`. With a title: title line (`PVTitleText`) over the ref line; the option label `"\(ref)  \(title.text)"`. With nil: the ref line alone; the option label the ref |
 
-States: as every section. Accessibility: the menu entry's label is the ref alone (no repeated ref).
+States: as every section. Accessibility: a nil title's option label is the ref alone. Existing `PromoteFlowTests` fixtures pass `PVTitleSource` values; an expectation that pinned a ref as the title (`PromoteFlowTests.swift` line 213) expects nil.
 
 ### Strings
 
@@ -204,8 +205,8 @@ Do: the three helpers; T-7: `TestLoadCoversEveryConnectRule`'s fixture gains an 
 Check: `CGO_ENABLED=1 go test -tags fts5 ./core/database/evidencelayer/...` passes.
 
 **STEP-3 — Households merge**
-Files: `core/database/promotealign/promotealign_test.go`, `index.go` (comments).
-Do: T-3; the Deletes comments.
+Files: `core/database/promotealign/promotealign_test.go`, `index.go`, `memo_test.go`, and the Deletes docs.
+Do: T-3; the Deletes text and lists.
 Check: `CGO_ENABLED=1 go test -tags fts5 ./core/database/promotealign/ -run 'TestOrganization'` passes.
 
 **STEP-4 — Budget at scale**
@@ -214,7 +215,7 @@ Do: D-6; T-4.
 Check: `CGO_ENABLED=1 go test -tags fts5 ./core/database/promotealign/ -run 'TestHouseholdBudgets|TestLargeSourceBudgets|TestSameGraphBudgets'` passes; log the warm and cold times for the PR body.
 
 **STEP-5 — Ref once on Promote**
-Files: `PromoteFlow.swift`, `PromoteModel.swift`, `PromoteView.swift`, `macos/ProvenenciaTests/PromoteFlowTests.swift`. Skill: `add-swift-test`.
+Files: `macos/App/Platform/ConclusionSummaryDisplay.swift`, `PromoteFlow.swift`, `PromoteModel.swift`, `PromoteView.swift`, `macos/ProvenenciaTests/PromoteFlowTests.swift`. Skill: `add-swift-test`.
 Do: D-7; T-5, T-6.
 Check: `xcodebuild test` passes `PromoteFlowTests` and `PromoteModelTests`.
 
@@ -224,8 +225,8 @@ Do: §6 Strings.
 Check: `scripts/check-pr.sh` passes.
 
 **STEP-7 — Docs**
-Files: `completed.md`, `deployment-plan.md` (map row), this plan (status), the brief → `design/archive/`, `design/README.md`, `organizations.md` § Promote.
-Do: per the Definition of done; § Promote gains: "An unnamed household merges through its members: two shared members with a matching type, or three without, reach the accept bar; one does not (user, 2026-12-03)."
+Files: `docs/deployment-plan/spike-17/completed.md`, `deployment-plan.md` (map row), this plan (status), the brief → `design/archive/`, `design/README.md`, `organizations.md` § Promote.
+Do: per the Definition of done; § Promote gains: "An unnamed household merges through its members: two shared members place it, one only offers it, and a type conflict stops it (user, 2026-12-03)."
 Check: `python3 scripts/check-plan-docs.py` on the changed docs reports no errors.
 
 Commits: one per behavior. The subject is one full imperative sentence that says what changed for the researcher, ending in a period, like the rest of `git log` ("Restore list scroll after the sort is applied."). No WIP commits.
@@ -235,12 +236,12 @@ Commits: one per behavior. The subject is one full imperative sentence that says
 | ID | Layer | File · test | Case: input → expected | Covers |
 | --- | --- | --- | --- | --- |
 | T-1 | Go | `core/matchregistry/subject_test.go` `TestWeightsAreBuilt`; `registry_test.go` `TestShortlistSection`; `core/graphalign/candidates_test.go` `TestUnkeyedEvidenceStaysUnderTheWeakBand` | Unchanged tests, now covering organization → pass | AC-3.1, D-1 – D-3 |
-| T-2 | Go | `core/subjectcompare/subjectcompare_test.go` `TestCompare` rows | Organization: same name → +3; same type → +0.5; type household vs company → −3; name only on one side → 0 | AC-1.5, AC-1.6, D-1 |
-| T-3 | Go | `core/database/promotealign/promotealign_test.go` `TestOrganizationsPromote` *(new)*, table-driven over real Done | AC-1.1 – AC-1.7 each a row; AC-1.2 also: the four persons target their 1901 handles; plus the two-residence row: the 1911 residence (1911) does not target the 1901 residence | AC-1.1, AC-1.2, AC-1.3, AC-1.4, AC-1.5, AC-1.6, AC-1.7, D-4, D-5 |
+| T-2 | Go | `core/subjectcompare/subjectcompare_test.go` `TestCompare` rows, written as the place `toponym` rows | Organization: same name → +3; same type → +0.5; type household vs company → −3; name only on one side → 0 | AC-1.5, AC-1.6, D-1 |
+| T-3 | Go | `core/database/promotealign/promotealign_test.go` `TestOrganizationsPromote` *(new)*, table-driven. Each row: a fresh fixture; the 1901 Source (`f.NewSource`) with persons by `f.Person`, each `f.promote`d, then Memberships, then the household `f.promote`d (its memberships file); a second Source for 1911; `p := f.propose(f.Graph(src1911), nil)`; asserts `rowFor(p, household).Target` and `HandleID` (and the alternative's handle for AC-1.3 and AC-1.7) | AC-1.1 – AC-1.8 each a row, asserting the target and the score to 0.01; AC-1.2 also: the four persons target their 1901 handles; plus the two-residence row: the 1911 residence (1911) does not target the 1901 residence | AC-1.1, AC-1.2, AC-1.3, AC-1.4, AC-1.5, AC-1.6, AC-1.7, AC-1.8, D-4, D-5 |
 | T-7 | Go | `core/database/evidencelayer/evidencelayer_test.go` `TestLoadCoversEveryConnectRule` | The fixture with an organization, a Membership and an Organization participation → links of every unrefused bridge, both organization bridges included | AC-3.2, D-4 |
-| T-4 | Go | `core/database/promotealign/perf_test.go` `TestHouseholdBudgets` *(new)* | 4,000 persons, 2,000 households named "<surname> household" of 6 members; a Source with one census graph (AC-3.3's shape) → warm ≤ `budgetWarm`, cold ≤ `budgetCold` | AC-3.3, D-6 |
+| T-4 | Go | `core/database/promotealign/perf_test.go` `TestHouseholdBudgets` *(new)* | `newLargeFixtureWith(t, 4000, largeOptions{Households: 2000})`; a new Source "Census 1901" whose graph holds the six persons of household 0 by name, an organization named as household 0 with type household, six Memberships and a residence with an Organization participation → `f.propose(graph, nil)` cold (`catalogsessiontest.Cold`) ≤ `budgetCold` and warm (`databasetest.Fastest`) ≤ `budgetWarm`, measured as `TestLargeSourceBudgets` measures them; the household's row targets household 0's handle | AC-3.3, D-6 |
 | T-5 | Swift | `PromoteFlowTests` `organizationRowsHaveTheirSection` *(new)* | Rows of kinds person, organization → sections `["person", "organization"]`, organization titled "Organizations" | AC-2.1 |
-| T-6 | Swift | `PromoteFlowTests` `aHandleWithNoSummaryShowsItsRefOnce` *(new)* | An alternative and an anchor with `summary: nil`, ref `ORG-5HS2K` → `title == ""`; the menu option's label is `"ORG-5HS2K"` | AC-2.2, D-7 |
+| T-6 | Swift | `PromoteFlowTests` `aHandleTitledByItsRefHasNoTitle` *(new)* | An organization alternative with `summary: nil`, ref `ORG-5HS2K` → `title == nil`; a person alternative whose summary's title source is `.ref` → nil; a person named "John Smith" → `.name("Smith, John")`; an anchor with no summary and entity label "the Smith household" → `.label("the Smith household")`, with no label → nil | AC-2.2, D-7 |
 
 AC-2.3 is checked by the manual check. Must stay green: everything `scripts/check-pr.sh` runs. Most likely to break: `promotealign` person ranking tests (a membership now counts), `TestKnobInventoryMatchesRegistry`, `TestSubjectSectionMatchesSeed`.
 
@@ -279,7 +280,7 @@ AC-2.3 is checked by the manual check. Must stay green: everything `scripts/chec
 
 **Stop and report if:**
 
-- AC-1.2, AC-1.3 or AC-1.4 places otherwise than the table says: the segment numbers do not give D-5's rule.
+- An AC-1 row places otherwise than §2 says, or scores more than 0.01 away: the numbers no longer give D-5's rule.
 - T-4 misses `budgetWarm` or `budgetCold`.
 - An existing test outside §8 changes its result.
 - The board draws a title for a promoted organization, an Open action on Promote, or an organization-only row piece.
