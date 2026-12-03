@@ -1,6 +1,6 @@
 # S18-18 — A hard original never fails the page or a saved edit
 
-**Status:** Draft
+**Status:** Planned
 **Spike / slice:** Spike 18 · Batch 5 — Files
 **Map row:** [`../deployment-plan.md`](../deployment-plan.md#pr-map)
 **Brief:** — (no chrome change: a skipped thumbnail already shows the plain tile; only when a call fails changes)
@@ -9,11 +9,11 @@
 **Blocks:** —
 **Branch:** `s18-18-hard-original-never-fails`
 **Version bump:** patch, 0.66.2 → 0.66.3 — a bugfix with no RPC or schema change ([`docs/versioning.md`](../../../versioning.md))
-**Skills to load:** [`use-catalog-session`](../../../../.agents/skills/use-catalog-session/SKILL.md), [`add-ffi-handler`](../../../../.agents/skills/add-ffi-handler/SKILL.md) (its tests section)
+**Skills to load:** [`add-audit-scope`](../../../../.agents/skills/add-audit-scope/SKILL.md), [`add-catalog-model`](../../../../.agents/skills/add-catalog-model/SKILL.md), [`use-catalog-session`](../../../../.agents/skills/use-catalog-session/SKILL.md), [`add-ffi-handler`](../../../../.agents/skills/add-ffi-handler/SKILL.md) (its tests section)
 **Rules that bind:** `.cursor/rules/go-tests.mdc`
-**Context:** [`core/database/effects/README.md`](../../../../core/database/effects/README.md) (what `None` means); [audit H11, L7, L18, L22](../app-audit.md#h11--one-unreadable-original-fails-its-source-page-and-saved-edits-report-as-failed); working rule "(Batch 5) After COMMIT, nothing fails the call"; [`catalog-caches.md`](../../../catalog-caches.md); [`source-layer-data-model.md` § derivatives](../../../source-layer-data-model.md)
+**Context:** [`core/database/effects/README.md`](../../../../core/database/effects/README.md) (what `None`, renamed `Unaudited`, means); [audit H11, L7, L18, L22](../app-audit.md#h11--one-unreadable-original-fails-its-source-page-and-saved-edits-report-as-failed); working rule "(Batch 5) After COMMIT, nothing fails the call"; [`catalog-caches.md`](../../../catalog-caches.md); [`source-layer-data-model.md` § derivatives](../../../source-layer-data-model.md)
 **Planned:** 2026-12-03 against `main` @ `cf44dfe`
-**Review:** [`S18-18-hard-original-never-fails.review.md`](S18-18-hard-original-never-fails.review.md) — see the log
+**Review:** [`S18-18-hard-original-never-fails.review.md`](S18-18-hard-original-never-fails.review.md) — Fits with changes / Ready with changes, 2 rounds
 
 ### Implementer — read this first
 
@@ -71,11 +71,12 @@ One original that cannot be read (a permission error, an I/O error) fails its wh
 
 | In | Covered by |
 | --- | --- |
-| A per-job stage, commit or link-read failure skips that thumbnail (D-1) | STEP-4, AC-1.1, AC-2.1 |
-| After the response is built the pass fails no call (D-1, D-2) | STEP-4, AC-2.1, AC-2.2 |
-| A corrupt object is held until its file on disk changes (D-3, D-4, D-5) | STEP-2, AC-3.1, AC-3.2 |
-| `file_derivatives` declares its Source search path; `RunChanges` reprojects for a no-audit batch (D-6) | STEP-1, STEP-3, AC-4.1–4.3 |
-| `catalog-caches.md` `## Process caches`, held by a test (D-9) | STEP-5 |
+| A per-job stage, commit or link-read failure skips that thumbnail (D-1) | STEP-5, AC-1.1, AC-2.1 |
+| After the response is built the pass fails no call (D-1, D-2) | STEP-5, AC-2.1, AC-2.2 |
+| A corrupt object is held until its file on disk changes (D-3, D-4, D-5) | STEP-3, AC-3.1, AC-3.2 |
+| The effects flag `None` becomes `Unaudited` (D-11) | STEP-1 |
+| `file_derivatives` declares its Source search path; `RunChanges` is one pipeline (D-6, D-12) | STEP-2, STEP-4, AC-4.1–4.3 |
+| `catalog-caches.md` `## Process caches`, held by a test (D-9) | STEP-6 |
 
 | Out | Home |
 | --- | --- |
@@ -96,29 +97,32 @@ One original that cannot be read (a permission error, an I/O error) fails its wh
 | Stage | `core/derivatives/ensure.go` `Job.Stage`, `generate`, `readSourceObject` | `generate` takes `raster.Slot()`, then `readSourceObject` opens, reads and hashes up to 128 MiB on every call; a mismatch is `ErrCorruptObject`, not remembered (L18) |
 | Refusals | `ensure.go` `refusals`, `refuse` | Process map of unprocessable derivatives, logged once; not in `catalog-caches.md` (L7) |
 | Search | `ensure.go` `insertDerivativeLink`, `reprojectSourcesForNewThumbnail`, `Commit`'s `afterErr`; `searchindex.SourceIDsForFile` (its only caller) | A private copy of the `files` Search path, run in `tx.AfterCommit` on `c.DB()`; its error fails a `Commit` that landed (L22) |
-| Registry | `core/database/effects/registry.go` `"file_derivatives"` (`None: true`), `"files"` Search, `Effect.validate` | `validate` refuses Search on a `None` entry |
-| Write | `core/writes/run.go` `RunChanges` | A `None`-only batch commits without `Resolve`; a mixed batch drops `None` changes (`WithoutNone`) before `Resolve` |
+| Registry | `core/database/effects/registry.go` `Effect.None` (14 entries), `"file_derivatives"`, `"files"` Search, `Effect.validate`; `resolve.go` `AllNone`, `WithoutNone`; `core/database/audit/audit.go` :128 | `validate` returns early for `None`, before its Search checks, and refuses Search there |
+| Write | `core/writes/run.go` `RunChanges` | A `None`-only batch commits without `Resolve` and returns `Result{}`; a mixed batch drops `None` changes (`WithoutNone`) before `Resolve` |
+| Release | `core/database/deleteimpact/release.go` `releaseFile` :301 | Deletes `file_derivatives` rows by raw SQL with no change; unchanged here |
 | Cache doc test | `core/catalogsession/cache_doc_test.go` `TestCacheDocListsEveryEntry` | Holds only `## Registry entries` |
 | Tests | `core/derivatives/thumbnail_test.go` `TestEnsureThumbnailRejectsUnsafeSources` :254, `TestEnsureThumbnailCommitsWithoutRevisionAndRefreshesSearch` :478, `TestStageAfterPurge` :760; `api/ffi/handlers/thumbnails_test.go` `TestWorkspaceThumbnailPass` :353, `thumbSource` :259, `newThumbSource` :263 | No case fails a stage with an error that is not a refusal |
 
-**Precedent.** `refusals` and `refuse`: a process `sync.Map` with a logged first entry. `writes.RunChanges` already reprojects `set.Search` on `tx.Tx` before commit; the `None` branch gains the same step. `ingest.maxBytes` (`core/ingest/file.go`, "overridden in tests") is the shape of `stageJob`. `TestCacheDocListsEveryEntry` is the shape of the new doc test, with `doctable.FirstColumn` and `gosrc.Files`.
+**Precedent.** `refusals` and `refuse`: a process `sync.Map` with a logged first entry. `writes.RunChanges` already reprojects `set.Search` on `tx.Tx` before commit; D-12 makes that the one step for both kinds of batch. `ingest.maxBytes` (`core/ingest/file.go`, "overridden in tests") is the shape of `stageJob`. `TestCacheDocListsEveryEntry` is the shape of the new doc test, with `doctable.FirstColumn` and `gosrc.Files`.
 
 ## 5. Decisions
 
 | ID | Decision | Why | Rejected |
 | --- | --- | --- | --- |
-| D-1 | `run(projectDir)` returns nothing; `runThen(projectDir, then) error` returns a session failure only while `then` has not run, and `then`'s own error. A per-job failure is that job skipped in both | Working rule "After COMMIT, nothing fails the call"; the type says which caller can fail | one `run` that returns nil without `then` — callers would check an error that cannot come |
-| D-2 | A session failure in `run` (`catalogsession.Key`, the session open) logs once with the count of jobs not committed and stops. Fills already made stay: each follows its own committed `derivatives.Commit` | The response is built; a missing thumbnail is the whole loss | failing the read — the page already loaded |
+| D-1 | `run(projectDir)` returns nothing; `runThen(projectDir, then) error` returns `then`'s own error, or a session failure (`catalogsession.Key`, the `withStaged` session open) met before `then` ran, at once: no later batch, no `then`, nothing saved. A per-job failure is that job skipped in both, so no other error leaves the session closure | Working rule "After COMMIT, nothing fails the call"; the type says which caller can fail | one `run` that returns nil without `then` — callers would check an error that cannot come |
+| D-2 | A session failure in `run` logs `provenencia: <n> thumbnails not made: <err>` once and stops. Fills already made stay: each follows its own committed `derivatives.Commit` | The response is built; a missing thumbnail is the whole loss | failing the read — the page already loaded |
 | D-3 | Only a checksum mismatch is held. A permission or I/O error, or a non-regular object, is not | The mismatch is the 128 MiB read; an open error costs nothing and the researcher may fix it | holding every failure — a `chmod` would need a relaunch |
-| D-4 | The hold is keyed by checksum and keeps the hashed file's `fs.FileInfo`; it answers while `os.SameFile`, `Size` and `ModTime` match. A new hold overwrites (`Store`) and logs; an identity that differs deletes the entry. A failed `Stat` holds nothing | Any repair (an ingest's rename into place, a restore) changes the identity, with no signal from `ingest` | a hook from `objectstore` or `ingest` — a new cross-package signal for one cache |
+| D-4 | The hold is keyed by checksum and keeps the hashed file's `fs.FileInfo`; it answers while `os.SameFile`, `Size` and `ModTime` match. A new hold overwrites (`Store`) and logs `provenencia: object for file <checksum> does not match its checksum; not read again until it changes`; an identity that differs deletes the entry. The `FileInfo` is `f.Stat()` at open, in `generate`; a failed `Stat` holds nothing | Any repair (an ingest's rename into place, a restore) changes the identity, with no signal from `ingest` | a hook from `objectstore` or `ingest` — a new cross-package signal for one cache |
 | D-5 | `generate` opens the object once, before `raster.Slot()`, and classifies the open as `readSourceObject` does today; a held object returns `ErrCorruptObject` before the slot; otherwise the same file is read and hashed | One open and one classification; the identity held is the one hashed (L18) | a second open to check the hold |
-| D-6 | A `None` entry may declare `Search` and nothing else: no audit, revision, notice or other effect. `file_derivatives` declares `DocSource` through `source_file_id` and the `files` path. `RunChanges` resolves every change, `None` ones included, and reprojects before commit in both branches; audit takes the changes less `None` (user, 2026-12-03) | One resolver for which search documents a write moves | moving the private lookup into the transaction — a second resolver; marking the table non-`None` — it would audit a derivative |
+| D-6 | An `Unaudited` entry may declare `Search` and nothing else. `validate` runs its Search checks for every entry, then refuses any other field on an `Unaudited` one. `file_derivatives` declares `{Kind: DocSource, Path: chain(field("source_file_id"), inbound("artifacts", "file_id"), field("source_id"))}`, for any derivative type (only thumbnails exist) (user, 2026-12-03) | One resolver for which search documents a write moves | moving the private lookup into the transaction — a second resolver; an audited entry — it would audit a derivative |
 | D-7 | A failed job logs through `(*Job).LogSkip(err)`: `provenencia: no <type> for file <checksum> on this call: <err>`, nothing for a `Refused` error | One log format beside `refuse`; the handler holds no checksum | `log.Printf` in the handler — it needs the job's private fields |
 | D-8 | Handler tests fail a stage through the package variable `stageJob`, not `chmod 000` | Tests may run as root, which reads a `0000` file | a root skip — the case would not run in a root container |
 | D-9 | `## Process caches` lists every package-level `sync.Map` var in non-test Go under `core/` and `api/`, by `<package>.<var>`; a test holds it both ways | L7 happened because nothing asked for the row | a hand-kept table |
+| D-11 | `Effect.None` becomes `Unaudited`; `AllNone` → `AllUnaudited`, `WithoutNone` → `WithoutUnaudited` (user, 2026-12-03) | After D-6 the entry is not audited but may move search; "None" would read as no effects | keeping `None` with a new definition — one word for two concepts |
+| D-12 | `RunChanges` is one pipeline: `Resolve` every change; when not all-unaudited, `audit.Record` the changes less unaudited ones with that set, then `RecomputeReported`; `Reproject(set.Search)`; commit; `RunAfterCommit`; when not all-unaudited, `Notify` and return the commit. An all-unaudited batch returns `Result{}` | One place applies a write's derived data before commit; audit, handles and notice are what an unaudited change skips | a second resolve-and-reproject in the unaudited branch |
 | D-10 | `thumbnailFill` loses its `skipped` argument; a refused or failed job is not filled (the response's zero value is `""`) | Read by no caller; this PR would make it mean two things | keeping it for the refused-image glyph — that idea needs refusal apart from failure, which the flag would not carry |
 
-**Rules this plan bends.** None. D-6 changes what `None` means in the effects registry; the README is updated in STEP-1.
+**Rules this plan bends.** The effects registry's `None` ("the explicit empty entry", taught in `core/database/effects/README.md`, `core/writes/README.md`, `add-catalog-model`, `add-audit-scope`, `add-catalog-delete`, `add-catalog-migration`, `add-seeded-vocabulary` and `docs/audit-revision-history.md`) becomes `Unaudited`, which may move search → the user chose the registry path and the rename (2026-12-03) → STEP-1 and STEP-2 update each.
 
 ## 6. Design
 
@@ -132,10 +136,11 @@ One original that cannot be read (a permission error, an I/O error) fails its wh
 | `stageJob` *(new)* `= (*derivatives.Job).Stage` | test var | `ingest.maxBytes` | — |
 | `TestCacheDocListsProcessCaches` *(new)* | test | `TestCacheDocListsEveryEntry` | Same file, other section |
 | `file_derivatives` Search path | registry entry | `"files"` Search | Extends it from `source_file_id` |
+| `coverSourceFixture(t, c) (sourceID, fileID []byte)` *(new)* | test helper | the inline fixture in `TestEnsureThumbnailCommitsWithoutRevisionAndRefreshesSearch` | Extracted from it; T-5 and T-6 both use it |
 
 **Builds on.** `effects.Resolve` and `searchindex.Reproject` in `writes.RunChanges`; the thumbnail pass; `derivatives.Refused`.
 **Deletes.** `reprojectSourcesForNewThumbnail`; `searchindex.SourceIDsForFile`; the `searchindex` import in `derivatives`; `Commit`'s `afterErr`; the `tx.AfterCommit` call and the `c`, `afterErr` parameters of `insertDerivativeLink`; `run`'s `stages.Discard(); return err` branch; `thumbnailFill`'s `skipped` and the `skipped` result `fillLink` passes on (`derivedRelPath` keeps its signature for its other callers).
-**Next adds.** A later unaudited table that feeds a search document declares `Search` on its `None` entry.
+**Next adds.** A later unaudited table that feeds a search document declares `Search` on its entry, with no edit to `run.go`.
 
 ### Reach
 
@@ -143,7 +148,6 @@ One original that cannot be read (a permission error, an I/O error) fails its wh
 | --- | --- | --- |
 | A write handler returns success with a skipped thumbnail | Swift's write path (effects applied, `thumbnailRelPath` empty) | An empty path already shows the plain tile (a refused file today) |
 | `SetSourceCover` runs its write after a job failed | `sources.SetCover` in the last batch | Same as a refused job today |
-| A `file_derivative` Deleted change (a File released through `deleteimpact`) now reprojects its Sources | `searchindex.ReprojectSource` | A Source gone reprojects as a `Delete`; one left loses the thumbnail path, which is right |
 
 ### Scale
 
@@ -151,9 +155,9 @@ At the map's Scale (a Source page with 500 Artifacts): a held corrupt object cos
 
 ### Edges
 
-- **Assumptions.** `run`'s batches commit only staged jobs; a skipped job is never staged (T-3). A rollback of a thumbnail leaves its staged object to `Stages.Settle`, as any rollback (T-5 counts no derived `files` row). `Resolve` on a `None` change walks only its `Search` paths (T-7).
+- **Assumptions.** `run`'s batches commit only staged jobs; a skipped job is never staged (T-3). A rollback of a thumbnail leaves its staged object to `Stages.Settle`, as any rollback (T-5 counts no derived `files` row). `Resolve` on an unaudited change walks only its `Search` paths (T-7).
 - **Neighbors.** A refused job (unprocessable, corrupt, gone) is skipped and not logged by `LogSkip`, as today. A failed job is skipped and logged on each call. A held object takes no slot.
-- **Removed inputs.** A File deleted between `Plan` and `Stage` is `ErrInvalid`, unchanged (`TestStageAfterPurge`). A `None` batch with no Search path (a `users` row) resolves an empty set and reprojects nothing.
+- **Removed inputs.** A File deleted between `Plan` and `Stage` is `ErrInvalid`, unchanged (`TestStageAfterPurge`). An unaudited batch with no Search path (a `users` row) resolves an empty set and reprojects nothing.
 - **Real data.** None — no table or seed drives this.
 - **Untrusted size.** `corruptObjects` holds one entry per corrupt checksum; bounded by the project's Files.
 
@@ -165,8 +169,9 @@ None — no catalog change.
 
 | Package | Change |
 | --- | --- |
-| `core/database/effects` | `Effect.validate` (D-6); `registry["file_derivatives"]` Search (D-6) |
-| `core/writes` `run.go` | `RunChanges` per D-6 |
+| `core/database/effects` | the rename (D-11); `Effect.validate` and `registry["file_derivatives"]` (D-6) |
+| `core/database/audit` `audit.go` | `AllUnaudited` (D-11) |
+| `core/writes` `run.go` | `RunChanges` and its doc comment per D-12 |
 | `core/derivatives` `ensure.go` | `generate`, `readSourceObject(f *os.File, wantChecksum string)` per D-5; the hold per D-4; `LogSkip` per D-7; the deletes above |
 | `api/ffi/handlers` `thumbnail_pass.go` | `run`, `runThen` per D-1, D-2; each job's stage through `stageJob`; `LogSkip` on a failed stage, commit or `fillLink` |
 | `api/ffi/handlers` callers | The five without `then`: `if err == nil { pass.run(dir) }`. `SetSourceCover`: `err = pass.runThen(dir, set)` |
@@ -187,39 +192,44 @@ None — no copy.
 
 ## 7. Steps
 
-**STEP-1 — Let a `None` entry declare Search.**
+**STEP-1 — Rename `None` to `Unaudited`.**
+Files: `core/database/effects/registry.go`, `resolve.go`, the effects tests that build `Effect{None: …}`, `core/database/audit/audit.go`, `core/database/audit/scopes_internal_test.go`, `core/writes/run.go`, and the docs under **Rules this plan bends**. Skill: `add-catalog-model`, `add-audit-scope`.
+Do: D-11, a rename with no behavior change. Each doc says "`Unaudited`" where it said `None`.
+Check: `PROVENENCIA_NO_SYNC=1 CGO_ENABLED=1 go test -tags fts5 ./core/database/... ./core/writes/` passes; `rg -n 'AllNone|WithoutNone|None: true|\.None\b' core api .agents docs/*.md` shows only `RefBoostWeights.None` in `core/search`.
+
+**STEP-2 — Let an `Unaudited` entry declare Search.**
 Files: `core/database/effects/registry.go`, `core/database/effects/README.md`, `core/database/effects/registry_completeness_test.go`, `core/database/effects/derivative_search_test.go` *(new)*.
-Do: D-6's registry half. The README's `None` sentence says a `None` entry may carry `Search` alone. T-7, T-8.
+Do: D-6. The README says an `Unaudited` entry may carry `Search` alone. T-7, T-8.
 Check: `PROVENENCIA_NO_SYNC=1 CGO_ENABLED=1 go test -tags fts5 ./core/database/effects/` passes.
 
-**STEP-2 — Hold a corrupt object.**
+**STEP-3 — Hold a corrupt object.**
 Files: `core/derivatives/ensure.go`, `core/derivatives/thumbnail_test.go`.
 Do: D-3, D-4, D-5. T-1, T-2.
 Check: `PROVENENCIA_NO_SYNC=1 CGO_ENABLED=1 go test -tags fts5 ./core/derivatives/` passes.
 
-**STEP-3 — Reproject in `RunChanges`; drop the private lookup.**
-Files: `core/writes/run.go`, `core/writes/run_test.go`, `core/derivatives/ensure.go`, `core/database/searchindex/searchindex.go`, `core/derivatives/thumbnail_test.go`.
-Do: D-6's write half; the Search deletes. `LogSkip` (D-7). T-5, T-6.
+**STEP-4 — One pipeline in `RunChanges`; drop the private lookup.**
+Files: `core/writes/run.go`, `core/writes/README.md`, `core/writes/run_test.go`, `core/derivatives/ensure.go`, `core/database/searchindex/searchindex.go`, `core/derivatives/thumbnail_test.go`.
+Do: D-12; the Search deletes; `LogSkip` (D-7). `TestRunNoneOnlyCommits` (renamed `TestRunUnauditedOnlyCommits`) keeps its fixture: `readChangeColumn` reads the live row. T-5, T-6.
 Check: `PROVENENCIA_NO_SYNC=1 CGO_ENABLED=1 go test -tags fts5 ./core/writes/ ./core/derivatives/ ./core/database/...` passes.
 
-**STEP-4 — Skip a failed job in the pass.**
+**STEP-5 — Skip a failed job in the pass.**
 Files: `api/ffi/handlers/thumbnail_pass.go`, `artifacts.go`, `source_move.go`, `sources.go`, `thumbnails_test.go`. Skill: `use-catalog-session`.
 Do: D-1, D-2, D-8, D-10. T-3, T-4.
 Check: `PROVENENCIA_NO_SYNC=1 CGO_ENABLED=1 go test -tags fts5 ./api/ffi/... ./core/catalogsession/` passes.
 
-**STEP-5 — Process caches doc and its test.**
+**STEP-6 — Process caches doc and its test.**
 Files: `docs/catalog-caches.md`, `core/catalogsession/cache_doc_test.go`.
-Do: a `## Process caches` section after `## Held sessions`, with the `## Swift caches` columns (Cache, Owner (path · symbol), Key, Fill, Updated by, Lifetime, Cap): `derivatives.refusals` (`core/derivatives/ensure.go` · `refusals`; checksum and derivative type; `refuse`; nothing, the answer changes with the decoder; the process; none) and `derivatives.corruptObjects` (`core/derivatives/ensure.go` · `corruptObjects`; checksum; `holdCorrupt`; the object's identity, compared on read; the process; none). T-9 (D-9).
+Do: a `## Process caches` section after `## Held sessions`, with the `## Swift caches` columns and a backticked first cell (Cache, Owner (path · symbol), Key, Fill, Updated by, Lifetime, Cap): `derivatives.refusals` (`core/derivatives/ensure.go` · `refusals`; checksum and derivative type; `refuse`; nothing, the answer changes with the decoder; the process; none) and `derivatives.corruptObjects` (`core/derivatives/ensure.go` · `corruptObjects`; checksum; `holdCorrupt`; the object's identity, compared on read; the process; none). T-9 (D-9).
 Check: `PROVENENCIA_NO_SYNC=1 CGO_ENABLED=1 go test -tags fts5 ./core/catalogsession/` passes.
 
-**STEP-6 — Version.**
+**STEP-7 — Version.**
 Files: `VERSION`, `core/version.go`, every `MARKETING_VERSION` in `macos/Provenencia.xcodeproj/project.pbxproj`.
 Do: 0.66.2 → 0.66.3, or the next patch from `main` at branch time.
 Check: `scripts/check-pr.sh` passes its version check.
 
-**STEP-7 — Docs.**
+**STEP-8 — Docs.**
 Files: `.agents/skills/use-catalog-session/SKILL.md` (Thumbnails line), `docs/source-layer-data-model.md` (the derivatives paragraph at :557), `docs/deployment-plan/spike-18/completed.md`, `docs/deployment-plan/spike-18/deployment-plan.md`, this plan.
-Do: the Thumbnails line adds "a job that fails is skipped and logged; `SetSourceCover` uses `runThen`". The data model adds that an original that cannot be read gets no thumbnail on that load. Sweep `pass.run(`, `thumbnailPass.run`, `afterErr`, `SourceIDsForFile`, `reprojectSourcesForNewThumbnail`. Then per the DoD.
+Do: the Thumbnails line adds "a job that fails is skipped and logged; `SetSourceCover` uses `runThen`". The data model adds that an original that cannot be read gets no thumbnail on that load. Sweep `pass.run(`, `thumbnailPass.run`, `afterErr`, `SourceIDsForFile`, `reprojectSourcesForNewThumbnail`, `AllNone`, `WithoutNone`, "explicit empty entry". Then per the DoD.
 Check: `python3 scripts/check-plan-docs.py docs/deployment-plan/spike-18/prs/S18-18-hard-original-never-fails.md` reports no errors; `scripts/check-guidance-names.py` passes.
 
 Commits: one per behavior. The subject is one full imperative sentence that says what changed for the researcher, ending in a period, like the rest of `git log` ("Restore list scroll after the sort is applied."). No WIP commits.
@@ -228,17 +238,17 @@ Commits: one per behavior. The subject is one full imperative sentence that says
 
 | ID | Layer | File · test | Case: input → expected | Covers |
 | --- | --- | --- | --- | --- |
-| T-1 | Go | `core/derivatives/thumbnail_test.go` `TestCorruptObjectIsHeld` *(new)* | `tinyPNG` installed in its own `TempDir` project, tampered with same-length bytes; `Stage` → `ErrCorruptObject`. `chmod 0600`, write the right bytes in place, `os.Chtimes` back to the tampered mtime; `Stage` on a new `Plan` → still `ErrCorruptObject` | AC-3.1, D-4, D-5 |
-| T-2 | Go | same test, second subtest | Then `objectstore.WriteIfAbsent(dir, rel, checksum, right)` → `wrote == true`; `Stage` succeeds; `corruptObjects` has no entry for the checksum | AC-3.2, D-4 |
+| T-1 | Go | `core/derivatives/thumbnail_test.go` `TestCorruptObjectIsHeld` *(new)*, subtest "held" | `tinyPNG` installed in its own `TempDir` project, tampered with same-length bytes; `Stage` → `ErrCorruptObject`. `chmod 0600`, write the right bytes in place, `os.Chtimes` back to the tampered mtime; `Stage` on a new `Plan` → still `ErrCorruptObject` | AC-3.1, D-4, D-5 |
+| T-2 | Go | same test, subtest "replaced" | A fresh project, `tinyPNG` tampered; `Stage` → `ErrCorruptObject`; `objectstore.WriteIfAbsent(dir, rel, checksum, right)` → `wrote == true`; `Stage` succeeds; `corruptObjects` has no entry for the checksum | AC-3.2, D-4 |
 | T-3 | Go | `api/ffi/handlers/thumbnails_test.go` `TestWorkspaceThumbnailPass` *(new subtests)* | `stageJob` fails its first call with `&fs.PathError{Op: "openat", Path: "x", Err: syscall.EACCES}` and calls `(*derivatives.Job).Stage` for the rest; log captured with `log.SetOutput` → workspace: no error, first path `""`, second set, log holds `no thumbnail for file` and `permission denied`; read again → `stageJob` called again | AC-1.1, AC-1.2 |
 | T-4 | Go | `api/ffi/handlers/thumbnails_test.go` `TestWriteAfterFailedThumbnail` *(new)*, table-driven | With `stageJob` failing every call: `UpdateArtifact` "Renamed" → no error, `Effects` revision > 0, label stored; `SetSourceCover` → no error, cover set, cover thumbnail `""` | AC-2.1, AC-2.2, D-1 |
-| T-5 | Go | `core/derivatives/thumbnail_test.go` `TestThumbnailSearchWriteRollsBack` *(new)* | `CREATE TRIGGER … BEFORE INSERT ON catalog_search_docs BEGIN SELECT RAISE(ABORT, 'search down'); END` on a Source whose cover is the Artifact; `EnsureThumbnail` → error; `file_derivatives` count 0 | AC-4.2, D-6 |
-| T-6 | Go | `core/derivatives/thumbnail_test.go` `TestEnsureThumbnailCommitsWithoutRevisionAndRefreshesSearch` (kept) | A cover Artifact's thumbnail → the search document has its path; revisions unchanged | AC-4.1 |
+| T-5 | Go | `core/derivatives/thumbnail_test.go` `TestThumbnailSearchWriteRollsBack` *(new)* | `coverSourceFixture`, then `CREATE TRIGGER … BEFORE INSERT ON catalog_search_docs BEGIN SELECT RAISE(ABORT, 'search down'); END`; `EnsureThumbnail` → error; `file_derivatives` count 0 | AC-4.2, D-6 |
+| T-6 | Go | `core/derivatives/thumbnail_test.go` `TestEnsureThumbnailCommitsWithoutRevisionAndRefreshesSearch` (kept, on `coverSourceFixture`) | A cover Artifact's thumbnail → the search document has its path; revisions unchanged | AC-4.1 |
 | T-7 | Go | `core/database/effects/derivative_search_test.go` `TestDerivativeSearch` *(new)* | A `file_derivative` Created change; the source File held by Artifacts on Sources A and B → `Set.Search` = `DocSource` {A, B}, every other `Set` field empty | AC-4.3, D-6 |
-| T-8 | Go | `core/database/effects/registry_completeness_test.go` validate cases | `None` with `Search` validates; `None` with `Lists`, `Reads` or a scope path still fails | D-6 |
-| T-9 | Go | `core/catalogsession/cache_doc_test.go` `TestCacheDocListsProcessCaches` *(new)* | Every package-level `sync.Map` var in non-test Go under `core/` and `api/` has a `## Process caches` row `<package>.<var>`, and every row names one | D-9 |
+| T-8 | Go | `core/database/effects/registry_completeness_test.go` validate cases | `Unaudited` with `Search` validates; with `Lists`, `Reads`, `Handles`, `Deleted`, `Structure` or a scope path still fails; an `Unaudited` Search path naming a missing edge fails | D-6 |
+| T-9 | Go | `core/catalogsession/cache_doc_test.go` `TestCacheDocListsProcessCaches` *(new)* | `go/parser` over `gosrc.Files(t, "core", "api")`, non-test files: every top-level `var` spec (grouped included) of type `sync.Map` has a `## Process caches` row `` `<package clause>.<var>` ``, and every row names one | D-9 |
 
-Must stay green: everything `scripts/check-pr.sh` runs. Most likely to break: `TestEnsureThumbnailRejectsUnsafeSources`, `TestWorkspaceThumbnailPass`, `TestPlanStageCommit`, `core/writes` `TestRunNoneOnlyCommits` and `TestRunMixedOmitsNone`, `registry_completeness_test.go`.
+Must stay green: everything `scripts/check-pr.sh` runs. Most likely to break: `TestEnsureThumbnailRejectsUnsafeSources`, `TestWorkspaceThumbnailPass`, `TestPlanStageCommit`, `core/writes` `TestRunUnauditedOnlyCommits` and `TestRunMixedOmitsUnaudited` (renamed), `registry_completeness_test.go`.
 
 ## 9. Definition of done
 
@@ -255,7 +265,7 @@ Must stay green: everything `scripts/check-pr.sh` runs. Most likely to break: `T
 - [ ] This plan: Status → Landed in #N (date); a Landed note lists every difference from the plan
 - [ ] deployment-plan.md: map row status; completed.md: one short paragraph of what shipped
 - [ ] Brief moved to design/archive/ and design/README.md updated (if gated)
-- [ ] Domain doc updated if a rule in docs/*.md changed: catalog-caches.md Process caches; source-layer-data-model.md derivatives; core/database/effects/README.md None
+- [ ] Domain doc updated if a rule in docs/*.md changed: catalog-caches.md Process caches; source-layer-data-model.md derivatives; core/database/effects/README.md and core/writes/README.md Unaudited
 - [ ] PR description: what shipped, AC evidence, deviations, manual check
 ```
 
@@ -276,7 +286,8 @@ Must stay green: everything `scripts/check-pr.sh` runs. Most likely to break: `T
 
 **Stop and report if:**
 
-- `Resolve` on a `None` change needs more than its `Search` paths walked (a scope or read path fires), or audit records a `file_derivative` change.
+- `Resolve` on an unaudited change needs more than its `Search` paths walked, or audit records a `file_derivative` change.
+- The rename reaches a `None` that is not the effects flag (beyond `RefBoostWeights.None`).
 - A caller of `thumbnailPass.run` other than the six in §4 exists at your base.
 - T-5's trigger cannot be created on the open catalog, and no other abort of the search insert inside the transaction is available without a production change.
 - A package-level `sync.Map` other than `refusals` and `corruptObjects` exists at your base: list it, add its row only if you can name its fill and its signal from the code.
