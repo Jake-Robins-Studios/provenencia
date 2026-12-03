@@ -13,7 +13,7 @@
 **Rules that bind:** `.cursor/rules/go-tests.mdc`, `.cursor/rules/macos-client.mdc`, `.cursor/rules/macos-l10n.mdc`, `.cursor/rules/swift-tests.mdc`
 **Context:** working rule "Organization is a fourth primary kind, and kinds are data" ([map](../deployment-plan.md#kinds-and-vocabulary)); S17-08's plan, whose new names this plan builds on
 **Planned:** 2026-12-03 against `main` @ `bc9677a` plus S17-08's plan; the implementer compares with S17-08's branch and its **Landed** note
-**Review:** [`S17-09-organizations-list.review.md`](S17-09-organizations-list.review.md): round 1 answered, round 2 pending
+**Review:** [`S17-09-organizations-list.review.md`](S17-09-organizations-list.review.md): Fits with changes — Ready with changes (two rounds)
 
 ### Implementer — read this first
 
@@ -59,7 +59,7 @@ The four Conclude lists read their rows through one call, `ListConclusionSummari
 | AC-2.1 | `ListConclusionSummaries` kind `organization`, no ids | Every unmerged organization, in `keptNamesListKey` order, each the `organization` case with `list_key` and `updated_*` |
 | AC-2.2 | The same with one organization's id and an unknown id | That organization's row only |
 | AC-2.3 | Kind `person`, `event` or `place` | The rows `ListPersonSummaries`, `ListEventSummaries`, `ListPlaceSummaries` returned, as `ConclusionSummary` cases |
-| AC-2.4 | Kind `widget` | An invalid-argument error, as a bad id gives |
+| AC-2.4 | Kind `widget` | `internal.unknown` (`ErrUnknownKind`) |
 | AC-2.5 | At 2,000 households, a write touching organizations | The merged list equals a reload, within `ceilingListRowsOfWrite` |
 
 ## 3. Scope
@@ -107,10 +107,10 @@ Rows marked *(S17-08)* exist once S17-08 lands; this plan names them as S17-08's
 
 | ID | Decision | Why | Rejected |
 | --- | --- | --- | --- |
-| D-1 | `kindReader` gains `list func(c *database.Catalog, ids [][]byte) ([]Row, error)` (no ids: the whole list), built by `listOf[H]` *(new)* from the kind's all and by-ids reads, its list-key function (`personListKey` loads the name profile once per call, as `finishPersonList`) and a setter of `ListKey` and `Updated`. `conclusionsummaries.List(c, kind, ids) ([]Row, error)` *(new)* reads it; an unknown kind is `ErrUnknownKind` *(new)* | One list read per kind, in the kind table | Three exported functions per kind |
+| D-1 | `kindReader` gains `list func(c *database.Catalog, ids [][]byte) ([]Row, error)` (no ids: the whole list), built by `listOf[H]` *(new)* from the kind's all and by-ids reads, a keyer `func(c *database.Catalog) (func(H) ListKey, error)` (Person's loads the name profile once, as `finishPersonList`; the others return their key function) and a setter of `ListKey` and `Updated`. `Row` gains `RowListKey() ListKey` *(new)*, on each summary. `conclusionsummaries.List(c, kind, ids) ([]Row, error)` *(new)* reads it; an unknown kind is `ErrUnknownKind = apperr.New(apperr.CodeInternalUnknown, apperr.KindInternal)` *(new)*: Swift sends a typed `EvidencePrimaryKind`, so it is a programming error | One list read per kind, in the kind table | Three exported functions per kind |
 | D-2 | One RPC, `ListConclusionSummaries {project_dir, kind, entity_ids}` → `repeated ConclusionSummary summaries`, `METHOD_LIST_CONCLUSION_SUMMARIES = 132`; the three list RPCs, their messages and dispatch cases are deleted and their numbers and names `reserved` (user, 2026-12-03) | A kind's list is a table entry | A fourth list RPC |
 | D-3 | Each kind's `*SummaryProto` sets `list_key` when the row's `ListKey.Ref` is set, so `summaryByKind.wire` serves lists and details; the handler is `withProjectCatalog`, `parseIDs`, `List`, `picturePaths(c, rows, Row.LeadPicture)`, `wire` | The list fields ride the kind's message; `updated_*` already do | A list-only wire per kind |
-| D-4 | Swift has one `GenealogyStore.listConclusionSummaries(projectDir:kind:entityIDs:) -> [CatalogConclusionSummary]` and one registry factory, `CatalogQueryDescriptor.conclusionList(_ row: Row.Type, kind: EvidencePrimaryKind)` *(new)*, holding the `.lastUpdated` patch, the `.mergedRows` refresh on `.touchedHandles`, `.followsPropertyLabels` and the load. `Row: CatalogConclusionRow` *(new)*: `CatalogListRow & CatalogLastUpdatedRow & Equatable` with `init?(_ summary: CatalogConclusionSummary)`. The four list keys stay cases, each one factory call | One store call and one entry shape; the key cases keep history and warming as they are | One key case with an associated kind — wider than the lists |
+| D-4 | Swift has one `GenealogyStore.listConclusionSummaries(projectDir:kind:entityIDs:) -> [CatalogConclusionSummary]` and one registry factory, `CatalogQueryDescriptor.conclusionList(kind: CatalogQueryKey.Kind, row: Row.Type, primaryKind: EvidencePrimaryKind)` *(new)*, called as `.conclusionList(kind: self, row: CatalogPersonSummary.self, primaryKind: .person)` and sending `primaryKind.rawValue`, holding the `.lastUpdated` patch, the `.mergedRows` refresh on `.touchedHandles`, `.followsPropertyLabels` and the load. `Row: CatalogConclusionRow` *(new)*: `CatalogListRow & CatalogLastUpdatedRow & Equatable` with `init?(_ summary: CatalogConclusionSummary)`. The four list keys stay cases, each one factory call | One store call and one entry shape; the key cases keep history and warming as they are | One key case with an associated kind — wider than the lists |
 | D-5 | The row's second line is `OrganizationTypeDisplay.line` *(S17-08)*, not italic, omitted when ""; `PlaceChainLine` becomes `ConclusionListTextLine(text:italic:)` *(new)*, read by both lists | Brief OL-3; one list text line, as S17-08's `ConclusionDetailTextLine` | `OrganizationTypeLine`, a copy |
 | D-6 | `extraCount` is `KeptNames.extraCount(names)` *(S17-08)* | One +N rule for names-titled kinds | Its own count |
 | D-7 | Count meta is a plural ("1 organization · by name" / "%lld organizations · by name") as `workspace.places.count`; refreshing meta is one `L10n.Workspace.listCountRefreshing(_ countText:)` *(new)* read by a default `refreshingMeta` in a `ConclusionListKind` extension, and the three per-kind refreshing keys are deleted | The three keys are the same English over the count text | A fourth "%@ · refreshing" key |
@@ -128,7 +128,8 @@ Rows marked *(S17-08)* exist once S17-08 lands; this plan names them as S17-08's
 | --- | --- | --- | --- |
 | `kindReader.list`, `listOf`, `List`, `ErrUnknownKind` *(new)* in `compose.go` | func | `ListPersons` / `ListPersonsOf` / `finishPersonList` and the Event and Place trios | D-1; replaces them |
 | `ListConclusionSummariesRequest`/`Response`, `METHOD_LIST_CONCLUSION_SUMMARIES = 132` *(new)*; `handlers.ListConclusionSummaries`, `ffi.MethodListConclusionSummaries` *(new)* | proto / FFI | the three list RPCs | D-2; replaces them |
-| `GenealogyStore.listConclusionSummaries`, `CoreMethod.listConclusionSummaries` *(new)*, with `GoStore` and `FakeStore` (`seededConclusionSummaries`, `listConclusionSummariesCalls`) | func | the three per kind | D-4; replaces them |
+| `GenealogyStore.listConclusionSummaries`, `CoreMethod.listConclusionSummaries` *(new)*, with `GoStore` and `FakeStore`: `seededConclusionSummaries: [EvidencePrimaryKind: [CatalogConclusionSummary]]` (with no person rows seeded, persons still compose from memberships as `personSummaries()` does), `listConclusionSummariesError: [EvidencePrimaryKind: Error]`, `listConclusionSummariesCalls: [(kind: EvidencePrimaryKind, ids: [String]?)]` | func | the three per kind; `listPersonSummariesError` | D-4; replaces them |
+| `conclusionsummariestest.ListOf[H](t, c, kind, ids) []H` *(new)* | test helper | `typedRows` (unexported) | External tests read typed rows from `List` |
 | `CatalogConclusionRow`, `CatalogQueryDescriptor.conclusionList` *(new)*; `CatalogQueryKey.Kind.organizationsList`, `organizationsList(project:)` *(new)* | protocol / func / key | the three registry entries | D-4 |
 | `extension CatalogOrganizationSummary: CatalogConclusionRow` *(new)* in `CatalogListMerge.swift` | conformance | `CatalogPlaceSummary`'s `CatalogListRow` and `CatalogLastUpdatedRow` | — |
 | `PlaceID.organizationsList`, `WorkspacePresentationID.organizationsList` *(new)* | case | `.placesList` | Registry |
@@ -156,7 +157,7 @@ At the map's Scale (2,000 organizations): the whole list reads one node and two 
 
 ### Edges
 
-- **Assumptions.** `mergeSorted` needs Go's order and `listKey` to agree: both come from the kind's list key (T-1, T-2). `CatalogConclusionRow.init?` returns nil for another kind's case, so a mislabelled response row is dropped, not mixed in (T-4).
+- **Assumptions.** D-9's merge reads `Row.RowListKey()`. `mergeSorted` needs Go's order and `listKey` to agree: both come from the kind's list key (T-1, T-2). `CatalogConclusionRow.init?` returns nil for another kind's case, so a mislabelled response row is dropped, not mixed in (T-4).
 - **Neighbors.** A label-titled row sorts by its label among named rows ("the Brown household" under t); a ref-titled row sorts last (AC-1.1, T-1).
 - **Removed inputs.** A merged organization leaves the list on its write's re-read (T-2).
 - **Real data.** None — no table-driven rule.
@@ -215,24 +216,24 @@ Deleted: `workspace.persons.countRefreshing`, `workspace.events.countRefreshing`
 ## 7. Steps
 
 **STEP-1 — One list read per kind, and the merge test over every kind**
-Files: `core/database/conclusionsummaries/compose.go`, `organizations.go`, `conclusionsummaries_test.go`; `core/database/promotealign/listmerge_test.go`.
+Files: `core/database/conclusionsummaries/compose.go`, `organizations.go`, `conclusionsummaries_test.go`, `export_test.go` (`List…QueryCount`), `inputs_test.go` (`TestListsRecordNoInputs`), `placechains_test.go`, `placeentries_test.go`, `conclusionsummariestest/inputs.go`; `core/database/deleteimpact/conclusion_release_test.go`; `core/database/promotealign/listmerge_test.go`, `bench_test.go`.
 Do: D-1, moving Person, Event and Place onto `list` with their tests green before Organization joins; D-9, with the "no row" guard summed over the map. T-1, T-2.
-Check: `CGO_ENABLED=1 go test -tags fts5 -v -run 'TestListMergeMatchesReload|TestList' ./core/database/conclusionsummaries/... ./core/database/promotealign/...` passes; its W6 line gives the filtered read time.
+Check: `CGO_ENABLED=1 go test -tags fts5 ./core/...` passes; `CGO_ENABLED=1 go test -tags fts5 -v -run TestListMergeMatchesReload ./core/database/promotealign/` gives W6's filtered read time.
 
 **STEP-2 — One list RPC**
-Files: `api/proto/engine.proto`, generated code, `api/ffi/handlers/conclusion_summaries.go`, `conclusion_summaries_test.go`, `api/ffi/dispatch.go`. Skills: `add-ffi-handler`, `use-catalog-session`.
+Files: `api/proto/engine.proto`, generated code, `api/ffi/handlers/conclusion_summaries.go`, `conclusion_summaries_test.go`, `search_catalog_test.go`, `api/ffi/dispatch.go`. Skills: `add-ffi-handler`, `use-catalog-session`.
 Do: D-2, D-3. Swift still calls the retired methods until STEP-3: land STEP-2 and STEP-3 in one commit. T-3.
 Check: `./scripts/generate-proto.sh`; `CGO_ENABLED=1 go test -tags fts5 ./...` passes.
 
 **STEP-3 — Store and registry**
-Files: `GenealogyStore.swift`, `GoStore.swift`, `CoreInvoke.swift`, `FakeStore.swift`, `CatalogQueryKey.swift`, `CatalogQueryRegistry.swift`, `CatalogListMerge.swift`, `CatalogLastUpdated.swift`, the Swift tests that seed or read the retired store members. Skill: `add-workspace-place`.
+Files: `GenealogyStore.swift`, `GoStore.swift`, `CoreInvoke.swift`, `FakeStore.swift`, `CatalogQueryKey.swift`, `CatalogQueryRegistry.swift`, `CatalogListMerge.swift`, `CatalogLastUpdated.swift`, `macos/ProvenenciaTests/WorkspaceSessionTests.swift` and `CatalogQueryRegistryTests.swift` (the tests that seed or read the retired store members). Skill: `add-workspace-place`.
 Do: D-4, Persons, Events and Places first (their list tests and `hiddenListsMergeTouchedRows` green), then `organizationsList`. T-4.
 Check: `xcodebuild test` passes.
 
 **STEP-4 — The list**
-Files: `OrganizationsListView.swift` *(new)*, `PlacesListView.swift`, `ConclusionListRow.swift`, `ConclusionListPage.swift`, `PersonsListView.swift`, `EventsListView.swift`, `L10n.swift`, `Localizable.xcstrings`, `macos/ProvenenciaTests/OrganizationsListTests.swift` *(new)*. Skills: `add-ui-component`, `add-localized-string`.
+Files: `OrganizationsListView.swift` *(new)*, `PlacesListView.swift`, `ConclusionListRow.swift`, `ConclusionListPage.swift`, `PersonsListView.swift`, `EventsListView.swift`, `L10n.swift`, `Localizable.xcstrings`, `macos/ProvenenciaTests/OrganizationsListTests.swift` *(new)*, `PlacesListTests.swift`, `PersonsListTests.swift`. Skills: `add-ui-component`, `add-localized-string`.
 Do: the List and Second line rows, D-5 – D-7, the Strings. T-6.
-Check: `xcodebuild test` passes; `PlacesListTests` unchanged.
+Check: `xcodebuild test` passes; `PlacesListTests` and `PersonsListTests` pass `…List.refreshingMeta` for the deleted keys, with their expected strings unchanged.
 
 **STEP-5 — List place and destination**
 Files: `PlaceID.swift`, `WorkspacePresentationID.swift`, `PlaceRegistry.swift`, `WorkspaceDestinationHost.swift`, `PlaceRegistryTests.swift`, `WorkspaceDestinationHostTests.swift`. Skills: `add-workspace-place`, `add-workspace-location`.
@@ -245,7 +246,7 @@ Do: D-8; delete `organizationsCountIsReadButNotListed`. T-7.
 Check: `xcodebuild test` passes.
 
 **STEP-7 — Docs**
-Files: `docs/deployment-plan/spike-17/completed.md`, `deployment-plan.md` (map row), this plan (status), `design/S17-D5-organizations-list.md` → `design/archive/`, `design/README.md`; `docs/macos-client-patterns.md` (lines ~101, 287, 303: "the Conclusion lists" for "the Persons, Events and Places lists", and the list RPC), `docs/audit-revision-history.md` (~335: "the Conclusion lists"); the `ConclusionListRow.swift` comment.
+Files: `docs/deployment-plan/spike-17/completed.md`, `deployment-plan.md` (map row), this plan (status), `design/S17-D5-organizations-list.md` → `design/archive/`, `design/README.md`; `docs/macos-client-patterns.md` (lines ~89, 101, 103, 287, 303: "the Conclusion lists" for "the Persons, Events and Places lists", and the list RPC), `docs/audit-revision-history.md` (~335: "the Conclusion lists"); the `ConclusionListRow.swift` and `ConclusionListPage.swift` (~38) comments.
 Do: per the Definition of done; word the lists without counting kinds.
 Check: `python3 scripts/check-plan-docs.py` on the changed docs reports no errors.
 
@@ -257,13 +258,13 @@ Commits: one per behavior. The subject is one full imperative sentence that says
 | --- | --- | --- | --- | --- |
 | T-1 | Go | `core/database/conclusionsummaries/conclusionsummaries_test.go` `TestListConclusionKinds` *(new)* | `f.organization` *(S17-08)*: "Smith" household, "Royal Air Force" military; a handle labelled "the Brown household" and a bare one (`canonicalentities.Create`, as `TestRowsReportTitleSource`) → `List(c, organization, nil)` order Royal Air Force, Smith, the Brown household, bare; each `ListKey` set, `Updated.Revision` > 0 on the promoted ones; with Smith's id and an unknown id → Smith only, same `ListKey`; `List(c, "widget", nil)` → `ErrUnknownKind`; for each Built kind, `List` with no ids equals the rows the retired `List…` gave (the existing list tests, moved onto `List`) | AC-2.1, AC-2.2, AC-2.3, AC-2.4, D-1 |
 | T-2 | Go | `core/database/promotealign/listmerge_test.go` `TestListMergeMatchesReload` (table) | 4,000 persons, 2,000 households; W1–W6 → every kind's merged list equals a reload; filtered reads within `ceilingListRowsOfWrite` | AC-2.5, D-9 |
-| T-3 | Go | `api/ffi/handlers/conclusion_summaries_test.go` `TestListConclusionSummaries` *(new; the three list tests fold into its table)* | Per kind: empty catalog → empty; one cited handle → one row of its case with `list_key` and `updated_revision`; ids filter; kind `widget` → invalid-argument | AC-2.1, AC-2.2, AC-2.3, AC-2.4, D-2, D-3 |
+| T-3 | Go | `api/ffi/handlers/conclusion_summaries_test.go` `TestListConclusionSummaries` *(new; the three list tests fold into its table)* | Per kind: empty catalog → empty; one cited handle → one row of its case with `list_key` and `updated_revision`; ids filter; kind `widget` → `internal.unknown` | AC-2.1, AC-2.2, AC-2.3, AC-2.4, D-2, D-3 |
 | T-4 | Swift | `macos/ProvenenciaTests/WorkspaceSessionTests.swift` `hiddenListsMergeTouchedRows` (extended to organizations) and `conclusionRowDropsOtherKinds` *(new)* | FakeStore with two organizations, the list loaded; a write touches a third → the cached list holds three in key order, and `listConclusionSummariesCalls` last names kind organization and the id; `CatalogOrganizationSummary(.place(…))` → nil | AC-1.6, AC-1.7, D-4 |
 | T-5 | Swift | `macos/ProvenenciaTests/PlaceRegistryTests.swift` `organizationsRootResolvesTheList` *(new)* | `.sectionRoot(.organizations)` → place `.organizationsList`, keys `[.organizationsList(project:)]`, identity nil; `destinationKind(.organizationsList)` `.organizations` | AC-1.5 |
 | T-6 | Swift | `OrganizationsListTests` `headerMetaCountsAndShowsRefreshing`, `rowShowsTypeAndExtra`, `rowAccessibilityNamesExtraAndType`, `rowOpensTheOrganizationPage`, `emptyListShowsTheEmptyState` *(new)* | Meta "4 organizations · by name", "1 organization · by name", "… · refreshing"; Smith with two names and household → +1, line "Household"; no type → no line; label "Smith, and 1 other name, Household, ORG-1"; location `.organizationDetail`; empty read → `.empty` | AC-1.1, AC-1.2, AC-1.3, AC-1.4, D-5 – D-7 |
 | T-7 | Swift | `macos/ProvenenciaTests/WorkspaceSidebarSectionsTests.swift` `destinationsAreTopLevelRowsInOrder`, `sidebarRowsCarryTheSectionGlyph` (updated) | Conclude ids persons, events, places, organizations; the organizations row carries its count and `.mark(.subjectOrganization)` | AC-1.1, D-8 |
 
-Must stay green: everything `scripts/check-pr.sh` runs, the Persons, Events and Places list tests above all (AC-1.7). Most likely to break: Swift tests that seed `seededPlaceSummaries` and kin, `TestSwiftVocabularyMatchesGo`, `PersonsListTests` and `EventsListTests` refreshing meta.
+Must stay green: everything `scripts/check-pr.sh` runs, the Persons, Events and Places list tests above all (AC-1.7). Most likely to break: Swift tests that seed `seededPlaceSummaries` and kin, `TestSwiftVocabularyMatchesGo`.
 
 ## 9. Definition of done
 

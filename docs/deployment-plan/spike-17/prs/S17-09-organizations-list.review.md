@@ -1,6 +1,6 @@
 # Review — S17-09 Organizations list and brief S17-D5
 
-**Verdict:** Fits with changes — Not ready at round 1; answered, round 2 below
+**Verdict:** Fits with changes — Ready with changes: every round-1 and round-2 finding answered, no blocker open
 **Rounds:** 2. **Reviewers:** maintainability (opus), executability (sonnet)
 
 ## To user
@@ -9,7 +9,7 @@
 ## Writer's own calls
 - D-4: the four list keys stay `CatalogQueryKey.Kind` cases, each one factory call; one key case with an associated kind is Out (wider than the lists).
 - D-3: list fields ride each kind's own summary message (`list_key` set when the row has one), so `summaryByKind.wire` serves lists and details.
-- D-1: an unknown kind is `ErrUnknownKind`, sent as an invalid-argument error.
+- D-1: an unknown kind is `ErrUnknownKind`, `internal.unknown`: Swift sends a typed kind.
 - D-10: Wide fills the pane, as every Conclusion list (S16-67); the brief's OL-W1 is corrected.
 - STEP-2 and STEP-3 land in one commit: the app calls the retired RPCs until STEP-3.
 
@@ -89,12 +89,34 @@ Logged; the rows now give full paths.
 
 ## Round 2
 
-Pending.
+One fresh reviewer (sonnet) checked the answers. M-7/X-8, M-1 and M-5 held only in part; the rest held.
+
+### R2-1 · blocker · `Row` carries no `ListKey`, so D-9's merge over `[]Row` cannot be written
+**Answer:** Fixed — D-1: `Row.RowListKey()` and the keyer `func(c) (func(H) ListKey, error)`.
+
+### R2-2 · blocker · "Invalid-argument error" does not exist
+**Answer:** Fixed — D-1: `ErrUnknownKind` is `internal.unknown`, since Swift sends a typed kind; AC-2.4 and T-3 expect it.
+
+### R2-3 · major · D-4's factory cannot call `.make`
+**Answer:** Fixed — `conclusionList(kind:row:primaryKind:)`.
+
+### R2-4 · major · FakeStore's single method is not specified
+**Answer:** Fixed — Codebase fit gives the seed, error and call members and keeps the person fallback; STEP-3 names `WorkspaceSessionTests.swift` and `CatalogQueryRegistryTests.swift`.
+
+### R2-5 · major · Callers of the retired Go functions and RPCs are not named
+**Answer:** Fixed — STEP-1 and STEP-2 list the files; `conclusionsummariestest.ListOf[H]` gives external tests typed rows; STEP-1's check runs `./core/...`.
+
+### R2-6 · major · "PlacesListTests unchanged" cannot hold
+**Answer:** Fixed — STEP-4 names both list test files, read through `refreshingMeta` with unchanged strings; `EventsListTests` dropped.
+
+### R2-7 · major · Docs sweep incomplete
+**Answer:** Fixed — STEP-7 adds `macos-client-patterns.md` ~89 and ~103 and the `ConclusionListPage.swift` comment.
 
 ## Cost
-Plan: about 3,400 words at round 1, 4,262 after round 1's answers (check-plan-docs info line); the generic list RPC added D-1 – D-4.
+Plan: about 3,400 words at round 1, 4,262 after round 1's answers, 4,378 at the verdict (check-plan-docs info line); the generic list RPC added D-1 – D-4.
 
 | Round | Reviewer | Model | Tokens |
 | --- | --- | --- | --- |
 | 1 | maintainability | opus | 210k |
 | 1 | executability | sonnet | 184k |
+| 2 | maintainability + executability | sonnet | 173k |
