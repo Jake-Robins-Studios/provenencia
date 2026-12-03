@@ -104,6 +104,14 @@ Do:
 - One new string `L10n.ObjectOpen.opening` = "Opening…", comment "Accessibility value on a file's Open control while Provenencia makes the copy it hands to the file's app". Through `add-localized-string`.
 Check: both new tests pass; `grep -rn "ProjectFiles.openObject(" macos/App/Features` prints only the two default opener closures; scripts/check-pr.sh PASS.
 
+Implemented at `c0bc60cb8`; both new tests ran red first (did not compile). Gate PASS. Merged `origin/main` (11 commits, clean); gate PASS on the merge.
+
+Review (quick lens): clean.
+
+| ID | Lens | Severity | Title | Decision |
+| --- | --- | --- | --- | --- |
+| QCK-1 | UX | minor | Evidence Graph Open gives VoiceOver no "Opening…" value; the Source page thumbnail does | To user (step 9: review findings go back to the user) |
+
 ## Cost
 Plan: 3,916 words (check-plan-docs info line).
 
@@ -119,4 +127,6 @@ Plan: 3,916 words (check-plan-docs info line).
 | 2 | UX | opus | 33k |
 | 2 | SEC+PRF | opus | 44k |
 | 2 fix | implementer | sonnet | 68k |
-| | **Total** | | **640k** |
+| U1 | implementer | sonnet | 84k |
+| U1 | quick lens | opus | 30k |
+| | **Total** | | **754k** |
