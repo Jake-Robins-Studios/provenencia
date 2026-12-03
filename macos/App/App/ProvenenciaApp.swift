@@ -86,11 +86,11 @@ struct ProvenenciaApp: App {
         .commands {
             CommandGroup(after: .appInfo) {
                 Button {
-                    appDelegate.coordinators.signOut.signOut()
+                    appDelegate.coordinators.leaveCommands.signOut.run()
                 } label: {
                     Text(L10n.Onboarding.signOut)
                 }
-                .disabled(!appDelegate.coordinators.signOut.isAvailable)
+                .disabled(!appDelegate.coordinators.leaveCommands.signOut.isAvailable)
             }
             CommandGroup(after: .sidebar) {
                 // Never `.disabled` these: Scene `.commands` often keeps the

@@ -3,29 +3,37 @@ import Testing
 @testable import Provenencia
 
 @MainActor
-struct SignOutCoordinatorTests {
-    /// T-7 (D-8, AC-1.5).
-    @Test func signOutAsksFirst() {
+struct LeaveCommandsTests {
+    /// A key path is not `Sendable`, so a case names the command under test.
+    enum Which: CaseIterable, Sendable { case signOut, closeProject }
+
+    /// T-1 (D-1, AC-1.2, AC-2.3): each command asks the leave check first.
+    @Test(arguments: Which.allCases)
+    func eachCommandAsksFirst(which: Which) {
         let sheet = SheetShown()
         let check = WorkspaceLeaveCheck.testing(sheet: sheet)
-        let coordinator = SignOutCoordinator(leaveCheck: check)
+        let commands = LeaveCommands(leaveCheck: check)
+        let coordinator = which == .signOut ? commands.signOut : commands.closeProject
+        let other = which == .signOut ? commands.closeProject : commands.signOut
         var signedOut = 0
-        coordinator.action = { signedOut += 1 }
+        var otherRuns = 0
+        coordinator.step = { signedOut += 1 }
+        other.step = { otherRuns += 1 }
 
-        coordinator.signOut()
+        coordinator.run()
         #expect(signedOut == 1)
         #expect(!check.isHolding)
 
         let draft = Draft()
         let draftEntry = check.work.add(draft.kind)
-        coordinator.signOut()
+        coordinator.run()
         #expect(signedOut == 1)
         #expect(check.isHolding)
         #expect(check.held == .leaveWorkspace)
         check.discard()
         #expect(signedOut == 2 && draft.discards == 1)
 
-        coordinator.signOut()
+        coordinator.run()
         check.keepEditing(showing: true)
         #expect(signedOut == 2)
         #expect(!check.isHolding)
@@ -34,16 +42,17 @@ struct SignOutCoordinatorTests {
 
         // Nothing held: a sheet answers the leave itself, so with nothing unsaved it goes on.
         sheet.shown = true
-        coordinator.signOut()
+        coordinator.run()
         #expect(signedOut == 3)
 
-        // A leave is held and a sheet is up: Sign out is refused and the held leave stays.
+        // A leave is held and a sheet is up: the leave is refused and the held leave stays.
         sheet.shown = false
         check.work.add(Draft().kind)
         #expect(check.hold(.back, step: {}))
         sheet.shown = true
-        coordinator.signOut()
+        coordinator.run()
         #expect(signedOut == 3)
         #expect(check.held == .back)
+        #expect(otherRuns == 0)
     }
 }

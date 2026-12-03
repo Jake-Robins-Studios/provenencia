@@ -22,7 +22,6 @@ struct WorkspaceView: View {
     @State private var session: WorkspaceSession
     @State private var catalogCounts: CatalogCounts
     @State private var historyIssueToastID: PVToastEntry.ID?
-    @Environment(SignOutCoordinator.self) private var signOutCoordinator
     @Environment(NavigationCoordinator.self) private var navigationCoordinator
 
     init(model: OnboardingModel, projectDir: String, userID: String, leaveCheck: WorkspaceLeaveCheck) {
@@ -84,10 +83,6 @@ struct WorkspaceView: View {
         .onAppear {
             session.apply(location: navigation.currentLocation)
             presentHistoryIssueIfNeeded()
-            signOutCoordinator.isAvailable = true
-            signOutCoordinator.action = { [model] in
-                Task { await model.signOut() }
-            }
             bindNavigationCommands()
         }
         .onChange(of: navigation.canGoBack) { _, _ in bindNavigationCommands() }
@@ -107,7 +102,6 @@ struct WorkspaceView: View {
         .onDisappear {
             leaveCheck.reset()
             navigation.flush()
-            signOutCoordinator.isAvailable = false
             navigationCoordinator.canGoBack = false
             navigationCoordinator.canGoForward = false
             navigationCoordinator.goBack = {}
