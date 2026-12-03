@@ -4,6 +4,7 @@ struct OnboardingView: View {
     @State private var model: OnboardingModel
     @State private var toasts = PVToastList()
     @Environment(WorkspaceLeaveCheck.self) private var leaveCheck
+    @Environment(LeaveCommands.self) private var leaveCommands
 
     init(store: any GenealogyStore = GoStore(), folders: OnboardingFolders? = nil) {
         _model = State(initialValue: OnboardingModel(store: store, folders: folders))
@@ -40,7 +41,43 @@ struct OnboardingView: View {
         .frame(minWidth: PVSpacing.widthWindowMin, minHeight: PVSpacing.heightWindowMin)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(PVColor.surfacePage)
+        // Sign out asks after the window's "Discard changes?": this confirm is on the window's
+        // list, like every sheet; the check's own question below sits outside it.
+        .pvConfirm(
+            item: $model.signOutAsk,
+            copy: { ask in
+                PVConfirmCopy(
+                    title: L10n.Onboarding.signOutConfirmTitle(displayName: ask.displayName),
+                    message: L10n.string(L10n.Onboarding.signOutConfirmMessage),
+                    confirm: L10n.Onboarding.signOut,
+                    cancel: L10n.Onboarding.signOutConfirmKeep
+                )
+            },
+            tone: .irreversible,
+            accessibilityIdentifierPrefix: "onboarding.signOutConfirm",
+            onConfirm: { Task { await model.confirmSignOut() } },
+            detail: { _ in EmptyView() }
+        )
+        .environment(\.pvUnsavedWork, leaveCheck.work)
+        // The one "Discard changes?" for every leave: it names what the window's list holds.
+        .workspaceLeaveConfirm(
+            pending: { leaveCheck.ask },
+            copy: { .discardChanges(naming: $0.labels) },
+            accessibilityIdentifierPrefix: "workspace.leave",
+            onDiscard: { leaveCheck.discard() },
+            onKeepEditing: { leaveCheck.keepEditing(showing: true) }
+        )
         .overlay { PVToastStack(list: toasts, identifier: "onboarding.toasts") }
+        .onAppear {
+            leaveCommands.signOut.step = { [model] in model.askSignOut() }
+            leaveCommands.closeProject.step = { [model] in Task { await model.closeProject() } }
+        }
+        .onChange(of: model.researcherLocked, initial: true) {
+            leaveCommands.signOut.isAvailable = model.researcherLocked
+        }
+        .onChange(of: model.phase.isHome, initial: true) {
+            leaveCommands.closeProject.isAvailable = model.phase.isHome
+        }
         .onChange(of: model.error?.localizedDescription, initial: true) {
             guard let error = model.error else { return }
             toasts.add(tone: toastTone(for: error), title: nil, message: error.localizedDescription)

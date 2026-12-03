@@ -3,6 +3,7 @@ import SwiftUI
 struct OnboardingChooseFileView: View {
     @Bindable var model: OnboardingModel
     @FocusState private var continueFocused: Bool
+    @Environment(LeaveCommands.self) private var leaveCommands
 
     var body: some View {
         OnboardingPage {
@@ -62,7 +63,7 @@ struct OnboardingChooseFileView: View {
                 leading: {
                     if model.researcherLocked {
                         PVButton(L10n.Onboarding.signOut, variant: .ghost) {
-                            Task { await model.signOut() }
+                            leaveCommands.signOut.run()
                         }
                         .accessibilityIdentifier("onboarding.signOut")
                     }

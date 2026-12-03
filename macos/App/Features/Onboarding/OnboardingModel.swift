@@ -313,7 +313,7 @@ final class OnboardingModel {
         await selectMode(.open)
     }
 
-    func signOut() async {
+    private func signOut() async {
         isBusy = true
         error = nil
         defer { isBusy = false }

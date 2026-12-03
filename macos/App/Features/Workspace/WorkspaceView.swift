@@ -67,15 +67,6 @@ struct WorkspaceView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
         .environment(navigation)
         .environment(session)
-        .environment(\.pvUnsavedWork, leaveCheck.work)
-        // The one "Discard changes?" for every leave: it names what the window's list holds.
-        .workspaceLeaveConfirm(
-            pending: { leaveCheck.ask },
-            copy: { .discardChanges(naming: $0.labels) },
-            accessibilityIdentifierPrefix: "workspace.leave",
-            onDiscard: { leaveCheck.discard() },
-            onKeepEditing: { leaveCheck.keepEditing(showing: true) }
-        )
         .task {
             await session.loadNameFormat()
             await catalogCounts.refreshAll()
