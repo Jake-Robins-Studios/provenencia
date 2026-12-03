@@ -58,6 +58,6 @@ enum CatalogQueryFollows: Sendable, Hashable {
 
     /// Row-id slots name ids; a catalog-wide slot names none.
     func requireRowIDs() {
-        precondition(!isCatalogWide, "a catalog-wide slot names no ids; use applyHiddenPolicyOnAny(follows:)")
+        precondition(!isCatalogWide, "a catalog-wide slot names no ids; use applyHiddenPolicyOnAny(follows:where:)")
     }
 }

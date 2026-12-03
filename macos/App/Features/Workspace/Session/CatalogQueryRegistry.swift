@@ -388,13 +388,10 @@ extension CatalogQueryKey.Kind {
                 kind: self,
                 whenHidden: .markStale,
                 refreshes: CatalogUsedByKind.allCases.map { kind in
-                    .applyHiddenPolicyOnAny(follows: .list(kind.usageList), where: { $0.ownId == kind.rawValue })
+                    .applyHiddenPolicyOnAny(follows: .list(kind.usageList), where: { $0.kind == .usedBy && $0.usedByKind == kind })
                 },
                 load: { key, store in
-                    guard let kind = CatalogUsedByKind(rawValue: key.id) else {
-                        preconditionFailure("\(key.id) is not a used-by kind")
-                    }
-                    return try await store.getUsedBy(projectDir: key.project.projectDir, kind: kind)
+                    return try await store.getUsedBy(projectDir: key.project.projectDir, kind: key.usedByKind)
                 }
             )
         case .connectRules:

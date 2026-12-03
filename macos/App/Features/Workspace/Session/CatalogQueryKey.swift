@@ -31,6 +31,14 @@ struct CatalogQueryKey: Hashable, Sendable {
         precondition(kind == .citationsByArtifact, "\(kind) has no graph id")
         return ids[0]
     }
+    /// The vocabulary kind of a `usedBy` key.
+    var usedByKind: CatalogUsedByKind {
+        precondition(kind == .usedBy, "\(kind) has no used-by kind")
+        guard let usedBy = CatalogUsedByKind(rawValue: ids[0]) else {
+            preconditionFailure("\(ids[0]) is not a used-by kind")
+        }
+        return usedBy
+    }
     /// The Artifact of a `citationsByArtifact` key.
     var citationArtifactId: String {
         precondition(kind == .citationsByArtifact, "\(kind) has no Artifact id")
