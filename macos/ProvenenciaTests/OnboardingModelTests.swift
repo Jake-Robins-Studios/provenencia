@@ -408,6 +408,7 @@ struct OnboardingModelTests {
         #expect(model.project?.folderName == "Smith Family.provenencia")
         #expect(model.canContinue)
         #expect(model.openFailureRevision == revision)
+        #expect(model.openRecoveryRevision == 1)
     }
 
     @Test func retryOpenFailingAgainRaisesTheRevision() async throws {
@@ -418,6 +419,7 @@ struct OnboardingModelTests {
         #expect(model.openFailure == failure)
         #expect(model.openFailureRevision == revision + 1)
         #expect(!model.isRetryingOpen)
+        #expect(model.openRecoveryRevision == 0)
 
         let other = project.deletingLastPathComponent().appendingPathComponent("Other.provenencia")
         store.script.resetCalls()

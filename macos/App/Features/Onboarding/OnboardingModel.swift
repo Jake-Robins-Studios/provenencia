@@ -64,6 +64,9 @@ final class OnboardingModel {
     }
     /// Rises on every failed read, so the callout speaks again for each one.
     var openFailureRevision = 0
+    /// Rises when Try again opens the project, so the view can move the keyboard off the
+    /// button that just went away.
+    var openRecoveryRevision = 0
     var isRetryingOpen = false
     /// Directory of the truly *active* (opened) project — `nil` until
     /// `.home`. Distinct from `project`/`selectedProject`, which also
@@ -247,7 +250,9 @@ final class OnboardingModel {
         guard !isRetryingOpen, let selectedProject else { return }
         isRetryingOpen = true
         defer { isRetryingOpen = false }
-        await loadProjectInfo(path: selectedProject.path, keepingFailure: true)
+        if await loadProjectInfo(path: selectedProject.path, keepingFailure: true) {
+            openRecoveryRevision += 1
+        }
     }
 
     /// Drops the in-flight read and the result of the last one.
