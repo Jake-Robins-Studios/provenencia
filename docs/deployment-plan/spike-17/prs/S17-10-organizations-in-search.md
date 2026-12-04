@@ -74,8 +74,8 @@ Organization becomes the fourth handle kind in the search layer, the last layer 
 | `KindOrganization` and `handle(KindOrganization, 2)` in the search registry | STEP-3, AC-1.1, AC-1.5 |
 | `vocabkeytest.Unbuilt` emptied | STEP-3 |
 | `ProjectionVersion` 13 → 14 | STEP-2, AC-3.1 |
-| Swift `CatalogSearchKind.organization`; the shared presentation arms; the test filter removed | STEP-5, AC-1.1, AC-2.1 |
-| Comments and the skill that list "person, event, place" for handle hits | STEP-4, STEP-6 |
+| Swift `CatalogSearchKind.organization`; the shared presentation arms; the test filter removed | STEP-4, AC-1.1, AC-2.1 |
+| Comments and the skill that list "person, event, place" for handle hits | STEP-4, STEP-5, STEP-6 |
 
 | Out | Home |
 | --- | --- |
@@ -102,8 +102,8 @@ Organization becomes the fourth handle kind in the search layer, the last layer 
 | Hit fields, location, counts | `core/search/fts.go` `fieldValuesForKind`, `locationFor`, `fillMemberCounts`, `alternateMatch` | Generic over `isHandleKind` and `workspacelocation.Conclusion` (organization's section since S17-08); no change |
 | FFI summaries | `api/ffi/handlers/search_catalog.go` `fillHitSummaries` | Generic over `summaryByKind` (organization since S17-08); its comment lists "person, event, and place" |
 | Swift kind | `macos/App/Platform/CatalogSearchKind.swift` `CatalogSearchKind` | No `organization` case, so an organization hit's `searchKind` is nil and FakeStore's kind filter drops it |
-| Swift presentation | `macos/App/Features/Catalog/Search/CatalogSearchHitPresentation.swift` `kindLabel`, `leadThumbnail` | Shared arms `case .person, .event, .place`; doc comment line 99 lists them |
-| Swift hit | `macos/App/Platform/GenealogyStore.swift` `CatalogSearchHit.memberCount`, `.summary` doc comments | Say "person / event / place" |
+| Swift presentation | `macos/App/Features/Catalog/Search/CatalogSearchHitPresentation.swift` `kindLabel`, `leadThumbnail` | Shared arms `case .person, .event, .place` (in `kindLabel` a `preconditionFailure`, since a primary kind returns earlier); `leadThumbnail`'s doc comment lists "a person/event/place hit" |
+| Swift hit | `macos/App/Platform/GenealogyStore.swift` `CatalogSearchHit.memberCount`, `.summary` doc comments | Read "for `person` / `event` / `place` hits" and "for a person, event, or place hit" |
 | Promote Find | `macos/App/Features/Promote/PromoteModel.swift` `CatalogSearchModel(kinds: [row.kind.rawValue])` | Sends `["organization"]`; Go's `effectiveKinds` drops the unknown kind, so nothing returns |
 | Tests | `core/search/handles_test.go` `TestHandleKindsArePrimaryKinds`, `TestKindPriorityIsATenthOfTheScore`, `TestRebuildIndexesHandles`, `TestRebuildIndexesSummaryInputs` (pins 13); `core/database/searchindex/searchindex_test.go` `TestMatcherByKindIsBuilt`, `TestEventSecondaryIndexesDating` (pins 13), `TestMatchTextListsEachAlternateOnce`; `api/ffi/handlers/search_catalog_test.go` `TestSearchCatalogHandleKinds`; `macos/ProvenenciaTests/CatalogSearchTests.swift` `primaryHitsReadTheirDescriptor` (skips `.organization`); `macos/ProvenenciaTests/SearchCatalogStoreTests.swift` `filtersSeededHitsByRequestedKinds` | |
 | Fixtures | `core/search/handles_test.go` `handleFixture.place`; `api/ffi/handlers/conclusion_summaries_test.go` `citedOrganization` (promoted "Smith", "Smith family", household) | |
@@ -117,7 +117,7 @@ Organization becomes the fourth handle kind in the search layer, the last layer 
 | D-1 | Organization's match text: title `Names[0]`; alternates from `Names[1:]` and cached `organization_name` values, tagged `SecondaryTagName`; no secondary of its own beyond them | The place shape without parents; `SecondaryTagName` gives the existing "Name:" match line | `SecondaryTagToponym` — would read "Place:" |
 | D-2 | Place and organization share one helper, `keptNamesMatch` (Codebase fit) | One home for the kept-names rule, as `keptNamesTitleSource` is for titles | A copied organization closure |
 | D-3 | The organization type is not match text | "household" would match every household (2,000 at Scale); the type already shows on the row and the list | Index the type label |
-| D-4 | `sqlHandleValues` reads the title Property (`vocabkey.TitleProperty`) of each kind in `matcherByKind`, as bound args, not a literal list | Working rule "kinds are data": no fourth key in a per-kind list; `kindFacts` is the fact's home | A literal `'organization_name'`; a key list on each matcher entry (a second home) |
+| D-4 | The handle values query reads the title Property (`vocabkey.TitleProperty`) of each kind in `matcherByKind`, as bound args, not a literal list (shape in Go core) | Working rule "kinds are data": no fourth key in a per-kind list; `kindFacts` is the fact's home | A literal `'organization_name'`; a key list on each matcher entry (a second home) |
 | D-5 | Organization's registry priority is 2, equal to place | No existing kind's share moves; equal text breaks ties by kind name, so organization before place | Renumbering to 5/4/3/2/1 — shifts every kind's share |
 | D-6 | `ProjectionVersion` 13 → 14, history line "14: Organization handles (S17-10)" | `EnsureCatalog` heals existing catalogs on open, the dogfood project included; no seed change, so no dogfood script | A one-off script |
 | D-7 | `vocabkeytest.Unbuilt` stays declared, empty (`map[string][]string{}`) | The next primary kind uses it the same way (S17-01 D-3) | Deleting `Unbuilt` and `Built` |
@@ -134,7 +134,7 @@ Organization becomes the fourth handle kind in the search layer, the last layer 
 | `Summaries.Organization(id []byte) (OrganizationSummary, bool)` *(new)* | func | `Summaries.Place` | Same shape, one per kind; S17-08's Next adds names it |
 | `KindOrganization = vocabkey.Organization` *(new)* | const | `KindPlace` in `core/search/search.go` | One per kind |
 | `keptNamesMatch(names []string, cached []string, tag string) (title string, secondary, alts []string)` *(new)* | func, `handles.go` | The place entry's name half | Extracted from it; place calls it then appends parents |
-| `handleValueKeys` *(new)*, the sorted title Property of each `matcherByKind` kind | package var or func, `handles.go` | `sqlHandleValues`' literal list | Replaces it (Deletes) |
+| `handleValueKeys() []any` *(new)*, the sorted title Property of each `matcherByKind` kind | func, `handles.go` | `sqlHandleValues`' literal list | Replaces it (Deletes) |
 | `handleFixture.organization(names ...string)` *(new)* | test helper, `core/search/handles_test.go` | `handleFixture.place` | Organization subject with one `organization_name` Observation per name |
 | `case organization = "organization"` *(new)* | Swift enum case | `CatalogSearchKind.place` | — |
 
@@ -175,7 +175,9 @@ None — no catalog change; the projection version lives in the search meta row.
 | `core/search` | `KindOrganization` *(new)*; `handle(KindOrganization, 2)`; `KindSpec.Handle` comment says "a primary kind" |
 | `core/vocabkey/vocabkeytest` | `Unbuilt` empty (D-7) |
 
-`keptNamesMatch` returns `title` (first name or ""), `alts` (`distinctAlternates(title, names[1:], cached)`), and `secondary` (`tagged(alts, tag)`).
+`keptNamesMatch` takes the summary's full kept `Names` and returns `title` (`names[0]`, or ""), `alts` (`distinctAlternates(title, names[1:], cached)`) and `secondary` (`tagged(alts, tag)`). The place entry keeps its `source`, then appends `parents` after the helper's `secondary`, so its document is unchanged.
+
+The values query: the `sqlHandleValues` const becomes `sqlHandleValuesHead` *(new)*, the same text ending at `WHERE p.key IN (`; `loadHandleValues` keeps its signature and builds `sqlHandleValuesHead + database.SQLInPlaceholders(len(keys)) + ") AND r.entity_id IN (" + in + " ORDER BY …"`, with the key args first, then `args`. `handleValueKeys` is a func, so it reads `matcherByKind` with no init order.
 
 ### FFI
 
@@ -204,7 +206,7 @@ Check: `CGO_ENABLED=1 go build ./core/...`.
 
 **STEP-2 — Organization match text**
 Files: `core/database/searchindex/handles.go`, `searchindex.go`, `searchindex_test.go`. Skill: `add-searchable-kind` §3.
-Do: add `keptNamesMatch` and call it from the place entry; add the organization entry (D-1); build `handleValueKeys` from `matcherByKind` and `vocabkey.TitleProperty` and pass them to `sqlHandleValues` with `database.SQLInPlaceholders` (D-4); `ProjectionVersion = 14` with its history line; T-3, T-4.
+Do: add `keptNamesMatch` and call it from the place entry; add the organization entry (D-1); `handleValueKeys` and the values query as Go core says (D-4); `ProjectionVersion = 14` with its history line; T-3, T-4.
 Check: `CGO_ENABLED=1 go test -tags fts5 ./core/database/searchindex/...` passes except `TestMatcherByKindIsBuilt`, which fails until STEP-3 (it now sees organization).
 
 **STEP-3 — The registry entry**
@@ -212,19 +214,19 @@ Files: `core/search/search.go`, `registry.go`, `handles_test.go`; `core/vocabkey
 Do: `KindOrganization`; `handle(KindOrganization, 2)` after place; the `Handle` comment; `Unbuilt` empty; T-1, T-2, T-5; update the pinned 13 in `TestRebuildIndexesSummaryInputs`.
 Check: `CGO_ENABLED=1 go test -tags fts5 ./core/search/... ./core/database/searchindex/... ./core/vocabkey/...` passes.
 
-**STEP-4 — FFI**
+**STEP-4 — The Swift kind**
+Files: `macos/App/Platform/CatalogSearchKind.swift`, `macos/App/Features/Catalog/Search/CatalogSearchHitPresentation.swift`, `macos/App/Platform/GenealogyStore.swift` (two doc comments), `macos/ProvenenciaTests/CatalogSearchTests.swift`, `SearchCatalogStoreTests.swift`. Skill: `add-swift-test`.
+Do: the case; `.organization` joins both shared arms (the `kindLabel` one stays a `preconditionFailure`); the `leadThumbnail` doc comment and the `memberCount` and `summary` comments say "a primary-kind hit"; T-7, T-8.
+Check: `CGO_ENABLED=1 go test -tags fts5 ./api/ffi/...` passes, `TestSwiftVocabularyMatchesGo` included; `scripts/check-pr.sh` on macOS runs `xcode-test` with no failure or Swift warning.
+
+**STEP-5 — FFI**
 Files: `api/ffi/handlers/search_catalog.go`, `search_catalog_test.go`.
 Do: the `fillHitSummaries` comment; T-6.
-Check: `CGO_ENABLED=1 go test -tags fts5 ./api/ffi/...` passes, including `TestSwiftVocabularyMatchesGo`, which fails until STEP-5 adds the Swift case. Run STEP-5 before this check.
-
-**STEP-5 — The Swift kind**
-Files: `macos/App/Platform/CatalogSearchKind.swift`, `macos/App/Features/Catalog/Search/CatalogSearchHitPresentation.swift`, `macos/App/Platform/GenealogyStore.swift` (two doc comments), `macos/ProvenenciaTests/CatalogSearchTests.swift`, `SearchCatalogStoreTests.swift`. Skill: `add-swift-test`.
-Do: the case; the two shared arms and the line-99 doc comment; `memberCount` and `summary` comments say "a primary-kind hit"; T-7, T-8.
-Check: `CGO_ENABLED=1 go test -tags fts5 ./api/ffi/...` passes; Xcode tests pass with no Swift warning.
+Check: `CGO_ENABLED=1 go test -tags fts5 ./api/ffi/...` passes.
 
 **STEP-6 — Docs**
 Files: `.agents/skills/add-searchable-kind/SKILL.md`, `completed.md`, `deployment-plan.md` (map row), this plan (status).
-Do: the skill's priority lists read "persons 4, events 3, places 2, organizations 2, sources 1"; its `Handle` row says "Conclusion handle kinds (the primary kinds)"; per the Definition of done.
+Do: the version bump (header); the skill's priority lists read "persons 4, events 3, places 2, organizations 2, sources 1"; its `Handle` row says "Conclusion handle kinds (the primary kinds)"; per the Definition of done.
 Check: `scripts/check-pr.sh` prints `check-pr: PASS`.
 
 Commits: one per behavior. The subject is one full imperative sentence that says what changed for the researcher, ending in a period, like the rest of `git log` ("Restore list scroll after the sort is applied."). No WIP commits.
@@ -233,16 +235,16 @@ Commits: one per behavior. The subject is one full imperative sentence that says
 
 | ID | Layer | File · test | Case: input → expected | Covers |
 | --- | --- | --- | --- | --- |
-| T-1 | Go | `core/search/handles_test.go` `TestHandleSearchFindsOrganizations` *(new)*, table-driven over one fixture | Promoted "Smith" + "Smith family", "Mary Smith" person, an unnamed organization labelled "the Brown household" through `writes.RunChanges` + `canonicalentities.SetLabel`, as `SetResearchLabel` writes it: "Smith" no kinds → `organization:` and `person:` refs; "Smith" kind organization → one hit, title "Smith", location section `organizations`, entity id, member count 1; "Smith family" → reason `name`, snippet "Smith family"; "Brown" → the labelled hit, title "the Brown household"; the ref → reason `ref`; a second "Smith" organization merged into the first (as `TestMergedHandleLeavesTheIndex`) → one hit | AC-1.1, AC-1.2, AC-1.4, AC-1.5, AC-1.6, D-1 |
+| T-1 | Go | `core/search/handles_test.go` `TestHandleSearchFindsOrganizations` *(new)*, table-driven over one fixture | Promoted "Smith" + "Smith family", "Mary Smith" person, an organization promoted with no names (`f.organization()`, as `TestHandleWithoutValuesIsFoundByRef` promotes a bare person), then labelled "the Brown household" with `writes.RunChanges(f.C, writes.Op{Action: "set_research_label", UserID: f.user}, …canonicalentities.SetLabel…)`, as the `SetResearchLabel` handler (`api/ffi/handlers/conclusion_detail.go`) does; the `canonical_entities` effect reprojects it (`TestSetResearchLabel` searches after it): "Smith" no kinds → `organization:` and `person:` refs; "Smith" kind organization → one hit, title "Smith", location section `organizations`, entity id, member count 1; "Smith family" → reason `name`, snippet "Smith family"; "Brown" → the labelled hit, title "the Brown household"; the ref → reason `ref`; a second "Smith" organization merged into the first (as `TestMergedHandleLeavesTheIndex`) → one hit | AC-1.1, AC-1.2, AC-1.4, AC-1.5, AC-1.6, D-1 |
 | T-2 | Go | same file, `TestKindPriorityIsATenthOfTheScore` | Add an organization hit at equal text → order person, event, organization, place, source, evidence_graph, source_type | D-5 |
 | T-3 | Go | `core/database/searchindex/searchindex_test.go` `TestMatchTextListsEachAlternateOnce` | New row, organization head, no summary row, `v{organization_name: Smith, smith, Smith family}` → title "", secondary `=\tSmith`, `=\tSmith family` | D-1, D-2 |
 | T-4 | Go | same file, `TestEventSecondaryIndexesDating` | Pinned version 14 | D-6 |
-| T-5 | Go | `core/search/handles_test.go` `TestRebuildIndexesHandles` | Add a promoted organization "Smith"; after the version-0 rebuild, "Smith" kind organization finds it | AC-3.1, D-6 |
+| T-5 | Go | `core/search/handles_test.go` `TestRebuildIndexesHandles` | Add a promoted organization "Smith"; set the stored version to 13 (not 0); after `EnsureCatalog`, "Smith" kind organization finds it and the stored version is `searchindex.ProjectionVersion` | AC-3.1, D-6 |
 | T-6 | Go | `api/ffi/handlers/search_catalog_test.go` `TestSearchCatalogOrganizationHit` *(new)* | `citedOrganization`; `SearchCatalog` "Smith family", kinds `organization` → one hit, kind `organization`, summary names `["Smith", "Smith family"]`, location section `organizations`, entity id = the hit id | AC-1.1, AC-1.3 |
 | T-7 | Swift | `CatalogSearchTests.primaryHitsReadTheirDescriptor` | The organization filter removed: every `EvidencePrimaryKind` reads its descriptor chip and mark | AC-1.1, D-8 |
 | T-8 | Swift | `SearchCatalogStoreTests.filtersSeededHitsByRequestedKinds` | Seed an `organization` hit `o1`; kinds `["organization"]` → `["o1"]` | AC-2.1 |
 
-`TestHandleKindsArePrimaryKinds` and `TestMatcherByKindIsBuilt` now hold four kinds with no edit. Must stay green: everything `scripts/check-pr.sh` runs. Most likely to break: `core/search` ranking tests (`TestSimilarTitlesRankThePersonAheadOfTheSource`), place match-text tests (STEP-2's helper), `TestSwiftVocabularyMatchesGo`.
+AC-1.3, AC-2.1 and AC-2.2 are manual (§10 steps 3 and 6): opening a hit and picking in Promote are generic code this PR does not change. `TestHandleKindsArePrimaryKinds` and `TestMatcherByKindIsBuilt` now hold four kinds with no edit. Must stay green: everything `scripts/check-pr.sh` runs. Most likely to break: `core/search` ranking tests (`TestSimilarTitlesRankThePersonAheadOfTheSource`), place match-text tests (STEP-2's helper), `TestSwiftVocabularyMatchesGo`.
 
 ## 9. Definition of done
 
