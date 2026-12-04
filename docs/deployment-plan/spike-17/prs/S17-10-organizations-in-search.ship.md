@@ -58,6 +58,20 @@ Nits (logged): `MNT-6 · PVSearchHitRow.swift:100 · second preview draws a sour
 ## Result
 Gate PASS · open: none · follow-ups: UX-2 (alternate-name match line when the alternate covers more of the query than the title, every kind) · to user: — (CON-1 answered 2026-12-04)
 
+## User round 1 — quick fix
+Batch: USR-1, USR-2, USR-3 (user, 2026-12-04). Path chosen by the user: quick fix.
+
+| ID | Note | Decision |
+| --- | --- | --- |
+| USR-1 | "Smith household" should find the household: an organization's type is searchable | Fixed in `e84b2de7e` (type term as hidden match text; `ProjectionVersion` 15) |
+| USR-2 | An event's type should be searchable when a recorded name or research label titles it | Fixed in `bdc94e459` |
+| USR-3 | Typing "person", "event", "place" or "organization" should lift that kind, not filter (a filter would drop hits whose text holds the word) | Fixed in `f4eef606b` (kind word as hidden match text in `handleDocument`); docs `cb8df19c2` |
+
+Tests: `TestHandleSearchFindsTheType`, `TestHandleSearchReadsTheKindWord`, each red without its change. The first draft of the kind-word rank check passed without the change (`refsOf` sorts, and persons already outrank on "Smith person"); rewritten to "Smith organization" over a person and an organization both titled "Smith", red without the change.
+Gate PASS at `cb8df19c2`.
+
+Follow-ups from this round (ask the user at finish): place type searchable ("St. Mary's parish").
+
 ## Cost
 Plan: 4,231 words (check-plan-docs info line).
 
@@ -73,4 +87,5 @@ Plan: 4,231 words (check-plan-docs info line).
 | 2 | CON | opus | 41k |
 | 2 | MNT | opus | 44k |
 | 2 | UX | opus | 39k |
+| U1 | orchestrator (quick fix) | — | — |
 | | **Total** | | **727k** |
