@@ -54,7 +54,7 @@ enum CatalogSearchHitPresentation {
     /// VoiceOver label for a result row — title, kind, subtitle, ref, match context.
     static func accessibilityLabel(for hit: CatalogSearchHit, orders: NameFormatOrders = NameFormatOrders()) -> String {
         var parts = [
-            title(for: hit, orders: orders),
+            titleSource(for: hit, orders: orders).spokenText,
             L10n.string(kindLabel(for: hit.searchKind)),
         ]
         let subtitle = secondary(for: hit).trimmingCharacters(in: .whitespacesAndNewlines)
@@ -72,10 +72,16 @@ enum CatalogSearchHitPresentation {
         return L10n.list(parts)
     }
 
-    /// Title the list would show. Falls back to the indexed title when the hit
-    /// has no structured summary.
+    /// Title the list would show, with how it draws: a name plain, a research
+    /// label italic. Falls back to the indexed title when the hit has no
+    /// structured summary.
+    static func titleSource(for hit: CatalogSearchHit, orders: NameFormatOrders = NameFormatOrders()) -> PVTitleSource {
+        hit.summary.map { ConclusionSummaryDisplay.titleSource($0, style: .sorted, orders: orders) } ?? .name(hit.title)
+    }
+
+    /// The title's text, for a place that draws plain text (the record picker).
     static func title(for hit: CatalogSearchHit, orders: NameFormatOrders = NameFormatOrders()) -> String {
-        hit.summary.map { ConclusionSummaryDisplay.title($0, style: .sorted, orders: orders) } ?? hit.title
+        titleSource(for: hit, orders: orders).text
     }
 
     /// Secondary line the list would show.
