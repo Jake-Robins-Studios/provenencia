@@ -705,6 +705,34 @@ func TestSimilarTitlesRankThePersonAheadOfTheSource(t *testing.T) {
 	}
 }
 
+// TestATitleHoldingEveryWordOutranksTheSection: a record whose title holds
+// every word outranks one whose title holds only some, even in the other's
+// section (USR-1: "robins doug" from the Sources list).
+func TestATitleHoldingEveryWordOutranksTheSection(t *testing.T) {
+	f := newHandleFixture(t)
+	person := f.promote(f.person("Doug Robins"), nil)
+	typeID := seedType(t, f.C, "Photograph", "")
+	photo := addSource(t, f.C, f.user, typeID, "Robins Family Photo", "Doug at the wedding", "")
+	hits, err := DefaultEngine().Search(context.Background(), f.C, Query{
+		Text:     "robins doug",
+		Location: workspacelocation.Location{Section: workspacelocation.Sources},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var got []string
+	for _, h := range hits {
+		got = append(got, h.ID)
+	}
+	want := []string{uuidString(person.Entity.ID), uuidString(photo.ID)}
+	if fmt.Sprint(got) != fmt.Sprint(want) {
+		t.Fatalf("want the person, then the photo: %+v", hits)
+	}
+	if hits[1].MatchReason != "description" {
+		t.Fatalf("photo match reason %q, want description", hits[1].MatchReason)
+	}
+}
+
 // TestDogfoodQueriesRank: the order of one researcher's records for the queries
 // they type, titles first and the kind's priority within a title.
 func TestDogfoodQueriesRank(t *testing.T) {

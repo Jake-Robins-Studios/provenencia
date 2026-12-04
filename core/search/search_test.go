@@ -846,7 +846,7 @@ func TestMatchFieldsMeasuresCover(t *testing.T) {
 		{"notes", map[string]string{"title": "Quiet", "notes": "Robins"}, []string{"robins"}, fieldMatch{share: 1, role: RoleBody, cover: 1}, "notes"},
 		{"notes and a filename", map[string]string{"title": "Quiet", "notes": "Robins", "filename": "robins.pdf"}, []string{"robins"}, fieldMatch{share: 1, role: RoleBody, cover: 1}, "notes"},
 		{"a filename", map[string]string{"title": "Quiet", "filename": "robins.pdf"}, []string{"robins"}, fieldMatch{share: 1, role: RoleBody, cover: 6.0 / 9}, "filename"},
-		{"one word in the title, one in a note", map[string]string{"title": "Robins", "notes": "Ilminster"}, []string{"robins", "ilminster"}, fieldMatch{share: 1, role: RoleTitle, cover: 1}, "title"},
+		{"one word in the title, one in a note", map[string]string{"title": "Robins", "notes": "Ilminster"}, []string{"robins", "ilminster"}, fieldMatch{share: 1, role: RoleBody, cover: 1}, "notes"},
 		{"no match", map[string]string{"title": "Quiet"}, []string{"robins"}, fieldMatch{}, ""},
 	}
 	for _, tt := range tests {

@@ -262,8 +262,9 @@ type fieldMatch struct {
 	role         FieldRole
 }
 
-// matchFields measures q against a kind's fields: the match, the first declared
-// field at the match's role that holds a word, and a raw snippet when that role
+// matchFields measures q against a kind's fields: the match, whose role is the
+// best role every matched word reaches, the first declared field at that role
+// that holds a word, and a raw snippet when that role
 // is body (notes, metadata, filename). Cover is the letters of the distinct
 // query keys a field contains over the letters of the field, at most 1.
 func matchFields(spec KindSpec, values map[string]string, q queryTokens) (m fieldMatch, field, snippet string) {
@@ -278,24 +279,32 @@ func matchFields(spec KindSpec, values map[string]string, q queryTokens) (m fiel
 	}
 	held := make([]bool, len(spec.Fields))
 	covered := make([]int, len(spec.Fields))
+	// role is the best role every matched word reaches: the lowest of each
+	// word's best role, so "Robins" in a title and "Doug" in a description
+	// match at the description's role, below a title that holds both.
 	var role FieldRole
 	matchedWords := 0
 	for k, key := range q.keys {
-		wordHeld := false
+		var wordRole FieldRole
 		repeat := slices.Contains(q.keys[:k], key)
 		for i, f := range spec.Fields {
 			if fieldKeys[i] == "" || !strings.Contains(fieldKeys[i], key) {
 				continue
 			}
-			wordHeld = true
+			wordRole = max(wordRole, f.Role)
 			held[i] = true
-			role = max(role, f.Role)
 			if !repeat {
 				covered[i] += utf8.RuneCountInString(key)
 			}
 		}
-		if wordHeld {
-			matchedWords++
+		if wordRole == 0 {
+			continue
+		}
+		matchedWords++
+		if role == 0 {
+			role = wordRole
+		} else {
+			role = min(role, wordRole)
 		}
 	}
 	if matchedWords == 0 {

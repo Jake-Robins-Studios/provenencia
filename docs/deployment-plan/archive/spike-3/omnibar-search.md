@@ -145,7 +145,7 @@ Brute-force scan of live tables is **not** the end state. A temporary stub behin
 2. **Rank** in Go. FTS only finds candidates; it scores nothing, so a word's rarity in the catalog never moves a hit. Hits sort key by key, each higher first, a better value of an earlier key outranking any value of a later one:
 
    1. **Share** of the query's words some field holds.
-   2. **Role** of the best field that holds one: title (a title, label or ref), other name (a handle's other names), descriptor (a description, a type's or field's key), then body (notes, metadata, filenames). Each registry field declares its role.
+   2. **Role** every matched word reaches: each word's best field, and the lowest of those, so a title that holds every word outranks a title that holds one with the rest in a description or note. Roles: title (a title, label or ref), other name (a handle's other names), descriptor (a description, a type's or field's key), then body (notes, metadata, filenames). Each registry field declares its role.
    3. **Kind word:** a kind word beside another word ("org", "person") sorts the kind it names first.
    4. **Section:** the kind the query's `WorkspaceLocation` section opens sorts first.
    5. **Kind priority:** persons, events, places and organizations, sources, then everything else.
