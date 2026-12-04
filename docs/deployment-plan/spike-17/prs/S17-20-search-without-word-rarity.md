@@ -15,7 +15,7 @@
 **Planned:** 2026-12-04 against `main` @ `47c0eeb`; refreshed 2026-12-04 against `98d2bc0` (S18-21Q's query cap; no Current state row changed)
 **Review:** [`S17-20-search-without-word-rarity.review.md`](S17-20-search-without-word-rarity.review.md) — Fits with changes; Ready with changes (two rounds)
 
-**Landed:** Version 0.71.3 (main was 0.71.2). STEP-5's "main" run checked out `666031333`'s `core/` (code identical to `main`) on the branch and restored it, instead of a `git worktree`; the probe files are deleted. STEP-4's tests are their own commit. `mergeFTS` writes each row over the last pass's, as no field survives the passes, and `mergeTrigramCandidates` skips a row whose kind has no spec. `roleOf` was not needed: `matchFields` and `bestFuzzyFieldScore` read each field's `Role`. The `T-6` cases are one table-driven test.
+**Landed:** Version 0.71.3 (main was 0.71.2). STEP-5's "main" run checked out `666031333`'s `core/` (code identical to `main`) on the branch and restored it, instead of a `git worktree`; the probe files are deleted. STEP-4's tests are their own commit. `mergeFTS` writes each row over the last pass's, as no field survives the passes, and `mergeTrigramCandidates` skips a row whose kind has no spec. `roleOf` was not needed: `matchFields` and `bestFuzzyFieldScore` read each field's `Role`. The `T-6` cases are one table-driven test. `sortHits` takes the limit and builds title keys only for the hits an equal rank and kind could reorder across the page cut, ends ties on the hit ID, and `MatchField.Typo` names the fields the typo pass reads.
 
 ### Implementer — read this first
 
