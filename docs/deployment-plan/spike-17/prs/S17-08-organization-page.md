@@ -1,9 +1,10 @@
 # S17-08 — Organization page
 
-**Status:** Planned
+**Status:** Landed in [#1134](https://github.com/Jake-Robins-Studios/provenencia/pull/1134) (2026-12-03)
+**Landed:** The version went 0.68.1 → 0.69.0 (main moved past the plan's 0.67.0). T-9: an organization's inputs hold no key (a row never holds its own values), so the test asserts none. A Names or Type row keeps its field's property id as its row id. `ReconciledValueRowModel.recorded` and `ConclusionDetailGallery.none` landed as planned; `isListRoot` keeps an exhaustive switch naming the four Conclude sections. Otherwise the code matches the plan.
 **Spike / slice:** Spike 17 · Slice 4 — Organizations as Conclusions
 **Map row:** [`../deployment-plan.md`](../deployment-plan.md#pr-map)
-**Brief:** [S17-D4](../design/S17-D4-organization-page.md) (Organization page)
+**Brief:** [S17-D4](../design/archive/S17-D4-organization-page.md) (Organization page)
 **Board:** the Organization page board [GYWA3UhA4BfxfXAg8Bn4FM](https://claude.ai/artifact/GYWA3UhA4BfxfXAg8Bn4FM), frames `op-1a`, `op-1b`, `op-2`, `op-3`, `op-4` (agreed 2026-12-03). The implementer runs locally and opens it
 **Depends on:** S17-07 (landed [#1127](https://github.com/Jake-Robins-Studios/provenencia/pull/1127)), S17-14 (landed [#1122](https://github.com/Jake-Robins-Studios/provenencia/pull/1122)), S17-D4
 **Blocks:** S17-09 (stacked on this PR's branch), S17-10, S17-11
