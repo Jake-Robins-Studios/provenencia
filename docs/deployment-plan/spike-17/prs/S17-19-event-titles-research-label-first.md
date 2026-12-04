@@ -1,6 +1,6 @@
 # S17-19 — Event titles: research label first
 
-**Status:** Planned
+**Status:** Landed in [#1153](https://github.com/Jake-Robins-Studios/provenencia/pull/1153) (2026-12-04)
 **Spike / slice:** Spike 17 · Slice 6 — Working labels
 **Map row:** [`../deployment-plan.md`](../deployment-plan.md#pr-map)
 **Brief:** — (no chrome change: every Conclusion surface already draws a label title in italic; only which Events get one changes)

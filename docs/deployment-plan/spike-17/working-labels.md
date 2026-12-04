@@ -43,7 +43,7 @@ The prompt's condition is "this handle's title would fall back to its ref", whic
 
 ## Event titles: the label before the generated title
 
-Pulled in from `docs/ideas/event-title-label-priority.md` (user, 2026-12-03; decided 2026-12-04). Built in S17-19.
+Pulled in from `docs/ideas/event-title-label-priority.md` (user, 2026-12-03; decided 2026-12-04). Built in S17-19 (#1153).
 
 **The problem.** Every kind's title is name, else label, else ref (`core/conclusiontitle.Choose`). Events are the odd one out. Their naming matrix (`core/eventtitle.Choose`) counts its generated titles as "name", so it tries the label fifth:
 
