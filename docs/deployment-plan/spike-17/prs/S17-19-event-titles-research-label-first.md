@@ -1,6 +1,6 @@
 # S17-19 — Event titles: research label first
 
-**Status:** Draft
+**Status:** Planned
 **Spike / slice:** Spike 17 · Slice 6 — Working labels
 **Map row:** [`../deployment-plan.md`](../deployment-plan.md#pr-map)
 **Brief:** — (no chrome change: every Conclusion surface already draws a label title in italic; only which Events get one changes)
@@ -13,7 +13,7 @@
 **Rules that bind:** `.cursor/rules/go-tests.mdc`, `.cursor/rules/searchable-kinds.mdc`
 **Context:** [S17-19 scope entry](../deployment-plan.md#s17-19--event-titles-research-label-first); [working-labels.md § Event titles](../working-labels.md#event-titles-the-label-before-the-generated-title); working rule "A research label and a card label are separate inputs to the title rule"; [`macos-client-patterns.md`](../../../macos-client-patterns.md) "Go returns structures; Swift makes text"
 **Planned:** 2026-12-04 against `main` @ `c17f9ce`
-**Review:** [`S17-19-event-titles-research-label-first.review.md`](S17-19-event-titles-research-label-first.review.md)
+**Review:** [`S17-19-event-titles-research-label-first.review.md`](S17-19-event-titles-research-label-first.review.md) — Fits; Ready (two rounds)
 
 ### Implementer — read this first
 
@@ -150,7 +150,7 @@ None — no catalog change.
 
 ### FFI
 
-None — no proto change. `api/ffi/handlers/event_titles.go` `eventTitleProto` sets `Label: p.Label()`.
+No message or field change. `api/ffi/handlers/event_titles.go` `eventTitleProto` sets `Label: p.Label()`. Comments only in `api/proto/engine.proto`: `EventTitleRule`'s "in precedence order" becomes "one row of the naming matrix; the label row fires for the research label second or the card label fifth", and `EventTitle.label` gains `// the label that titled; empty unless rule is LABEL`. Regenerate with `./scripts/generate-proto.sh`.
 
 ### macOS
 
@@ -168,8 +168,8 @@ Do: D-1, D-2, D-4, D-5. Rewrite the package doc (both orders and the "within its
 Check: `CGO_ENABLED=1 go test -tags fts5 ./core/eventtitle/` passes. The other packages do not build yet; that is STEP-2.
 
 **STEP-2 — Each caller passes its own label**
-Files: `core/database/conclusionsummaries/events.go`, `core/database/grapheventtitles/grapheventtitles.go`, `api/ffi/handlers/event_titles.go`, `core/database/searchindex/handles.go`, `core/database/canonicalentities/canonicalentitiestest/canonicalentitiestest.go` *(new)*, `core/search/handles_test.go`, `macos/App/Platform/EventTitleDisplay.swift` (doc comment only), and the tests T-3 to T-6 name.
-Do: the Go core, FFI and macOS rows in §6; D-8's moves. In `TestMatchTextLabelFollowsTitleSource` delete the `fire.Title.Parts.Label = "the fire"` line (search no longer reads it). Write T-3 to T-6.
+Files: `core/database/conclusionsummaries/events.go`, `core/database/grapheventtitles/grapheventtitles.go`, `api/ffi/handlers/event_titles.go`, `api/proto/engine.proto` and its generated files (comments only), `core/database/searchindex/handles.go`, `core/database/canonicalentities/canonicalentitiestest/canonicalentitiestest.go` *(new)*, `core/search/handles_test.go`, `macos/App/Platform/EventTitleDisplay.swift` (doc comment only), and the tests T-3 to T-6 name.
+Do: the Go core, FFI and macOS rows in §6 (the proto comments, then `./scripts/generate-proto.sh`); D-8's move; `eventMatchTitle`'s doc comment adds "; empty for a label title, which `matchText` fills". In `TestMatchTextLabelFollowsTitleSource` delete the `fire.Title.Parts.Label = "the fire"` line (search no longer reads it). Write T-3 to T-6.
 Check: `go build ./...` and `CGO_ENABLED=1 go test -tags fts5 ./core/... ./api/...` pass; `rg -n 'Parts\.Label\b' --type go` finds no hit (the compiler finds the `Parts{…}` literals).
 
 **STEP-3 — Docs**

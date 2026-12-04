@@ -1,7 +1,7 @@
 # Review — S17-19 Event titles: research label first
 
-**Verdict:** (round 2 pending)
-**Rounds:** 1 so far. **Reviewers:** maintainability (opus), executability (sonnet)
+**Verdict:** Fits — Ready (after round 2 answers)
+**Rounds:** 2. **Reviewers:** maintainability (opus), executability (sonnet)
 
 ## To user
 - None.
@@ -76,10 +76,17 @@ Three call sites read `(res, err)`, and the helper calls `t.Fatal` on error.
 ### X-12 · nit · The sweep and working-labels.md
 **Answer:** Fixed. The DoD sweep excepts working-labels.md's problem record.
 
+### Maintainability round 2 (no new blocker; verdict Fits)
+- Proto comments go stale (`EventTitleRule` "in precedence order", `EventTitle.label` undocumented). **Answer:** Fixed. §6 FFI rewrites both comments, and STEP-2 regenerates.
+- `eventMatchTitle` doc comment is incomplete. **Answer:** Fixed. STEP-2 adds the half-sentence.
+- `Plan.Label()` restates "research before card" from `Choose` (nit). **Answer:** Logged. T-2's "both labels" row pins the two together.
+
 ## Cost
-Plan: 3,114 words at round 1.
+Plan: 3,114 words at round 1. 3,407 after the round-1 answers, trimmed from 3,604 to stay near 10%. About 3,480 at the verdict.
 
 | Round | Reviewer | Model | Tokens |
 | --- | --- | --- | --- |
 | 1 | maintainability | opus | 145k |
 | 1 | executability | sonnet | 106k |
+| 2 | maintainability | opus | 131k |
+| 2 | executability | sonnet | 111k |
