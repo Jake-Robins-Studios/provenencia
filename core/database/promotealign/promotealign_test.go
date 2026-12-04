@@ -95,7 +95,7 @@ func TestProposeSeedFromPromotedNeighbor(t *testing.T) {
 	srcB, artB := f.NewSource("Obituary")
 	bPerson := f.Person(srcB, artB, "Gracie")
 	bBirth := f.Birth(srcB, artB)
-	f.Participation(srcB, artB, bPerson, bBirth, "subject")
+	participation := f.Participation(srcB, artB, bPerson, bBirth, "subject")
 
 	got := f.propose(f.Graph(srcB), []graphalign.Fixed{{
 		SubjectID: bBirth.ID, HandleID: evt.Entity.ID,
@@ -106,6 +106,9 @@ func TestProposeSeedFromPromotedNeighbor(t *testing.T) {
 	}
 	if row.Via == nil || !bytes.Equal(row.Via.NeighborSubjectID, bBirth.ID) || row.Via.Key.Type != vocabkey.BridgeParticipation {
 		t.Fatalf("via %+v, want birth participation", row.Via)
+	}
+	if !bytes.Equal(row.Via.BridgeSubjectID, participation.ID) {
+		t.Fatalf("via bridge %x, want the participation %x", row.Via.BridgeSubjectID, participation.ID)
 	}
 	birthRow := rowFor(got, bBirth.ID)
 	if birthRow.Target != graphalign.TargetHandle || !bytes.Equal(birthRow.HandleID, evt.Entity.ID) {

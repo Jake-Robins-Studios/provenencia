@@ -2402,6 +2402,9 @@ message PromoteGraphAlignmentRow {
   string move_reason = 24;
   // With move_reason: the layer neighbor that caused the move.
   string move_neighbor_subject_id = 25;
+  // With via_neighbor_subject_id: the bridge Subject that records the link that
+  // nominated this row; empty for a link only kinship implies.
+  string via_bridge_subject_id = 26;
 }
 
 // One unfiled bridge and what Done will do with it. outcome is a code: files,
