@@ -156,12 +156,12 @@ These are the calls for this spike. PR plans treat them as binding. The design b
 | S17-08 | Organization page | 4 | Placeholder Conclusion page: Properties and the provenance sheet; opened from the graph; Promote titles a promoted organization | S17-D4 | S17-07, S17-D4 | [plan](prs/S17-08-organization-page.md) | Landed [#1134](https://github.com/Jake-Robins-Studios/provenencia/pull/1134) |
 | S17-09 | Organizations list | 4 | Sidebar section, count and list of organizations, rows open the page; one list RPC for every Conclude kind. Stacked on S17-08's branch | S17-D5 | S17-08, S17-D5 | [plan](prs/S17-09-organizations-list.md) | Landed [#1135](https://github.com/Jake-Robins-Studios/provenencia/pull/1135) |
 | S17-10 | Organizations in search | 4 | Organizations are a searchable kind; a hit opens the Organization page | — | S17-08 | [plan](prs/S17-10-organizations-in-search.md) | Planned |
-| S17-11 | Affiliations on the Person page | 5 | Section under Vitals: each membership's organization, role and dates | S17-D6 | S17-08, S17-D6 | — | Scoped |
-| S17-12 | Organization events on the Timeline | 5 | Events reached through memberships by the window rule, marked via the organization | S17-D7 | S17-11, S17-D7 | — | Scoped |
-| S17-13 | Also in this household | 5 | A household row lists the other members whose windows overlap | S17-D8 | S17-12, S17-D8 | — | Scoped |
 | S17-14 | Working label editor | 6 | Edit a handle's label on every Conclusion page; one audited write | S17-D9 | S17-D9 | [plan](prs/S17-14-working-label-editor.md) | Landed #1122 |
 | S17-15 | Working label on Promote | 6 | A row that would be titled by its ref offers a label field, written at Done | S17-D10 | S17-14, S17-16, S17-D10, S18-04 | — | Scoped |
 | S17-19 | Event titles: research label first | 6 | On the Conclusion side an Event's research label titles it before the generated title; the graph's card titles stay as they are | — | S17-14, S17-16 | — | Scoped |
+| S17-11 | Affiliations on the Person page | 5 | Section under Vitals: each membership's organization, role and dates | S17-D6 | S17-08, S17-D6 | — | Scoped |
+| S17-12 | Organization events on the Timeline | 5 | Events reached through memberships by the window rule, marked via the organization | S17-D7 | S17-11, S17-D7 | — | Scoped |
+| S17-13 | Also in this household | 5 | A household row lists the other members whose windows overlap | S17-D8 | S17-12, S17-D8 | — | Scoped |
 | S17-99 | Spike close / docs | — | The ship logs' follow-ups triaged, [`archive-docs`](../../../.agents/skills/archive-docs/SKILL.md) | — | all | — | Scoped |
 
 ## Design track
@@ -182,6 +182,8 @@ These are the calls for this spike. PR plans treat them as binding. The design b
 ## Slices
 
 **✎ = design brief**, just before the PR it gates. **Check** = what you can verify in the app when the slice lands.
+
+**Slice 6 runs before slice 5** (user, 2026-12-04): working labels and Promote finish before the Person page work. The slices keep their numbers, which landed plans and briefs already cite. Within slice 6, S17-19 comes first (no brief), while S17-D10 is drawn for S17-15.
 
 ```text
 SLICE 1 — Kinds as data
@@ -208,24 +210,24 @@ SLICE 4 — Organizations as Conclusions
   S17-10  Organizations in search
   Check: the 1901 and 1911 households merge at Promote, list, search and open on their page
 
-SLICE 5 — Organizations on the Person page
-  ✎ S17-D6 ──▶ S17-11  Affiliations on the Person page
-  ✎ S17-D7 ──▶ S17-12  Organization events on the Timeline
-  ✎ S17-D8 ──▶ S17-13  Also in this household
-  Check: bar outcomes 4 and 5 on the Smith household and an Air Force membership
-
 SLICE 6 — Working labels
   ✎ S17-D9  ──▶ S17-14  Working label editor
   ✎ S17-D10 ──▶ S17-15  Working label on Promote
   S17-19  Event titles: research label first
   Check: bar outcome 6
 
+SLICE 5 — Organizations on the Person page
+  ✎ S17-D6 ──▶ S17-11  Affiliations on the Person page
+  ✎ S17-D7 ──▶ S17-12  Organization events on the Timeline
+  ✎ S17-D8 ──▶ S17-13  Also in this household
+  Check: bar outcomes 4 and 5 on the Smith household and an Air Force membership
+
 S17-99 — Spike close / docs
 ```
 
 **What can run in parallel:**
 
-- Slice 6 can run beside slices 2–5. If S17-14 lands before S17-08, the Organization page gets the editor from the shared header.
+- Slice 6 runs after slice 4 and before slice 5; neither slice depends on the other, so the order is a choice, not a dependency. S17-14 landed before S17-08, so the Organization page has the editor from the shared header.
 - S17-06 can ship at any time.
 - S17-01 → S17-16 and S17-02, S17-17 are two parallel tracks.
 - S17-10 can run beside S17-09.
@@ -428,37 +430,6 @@ Input to [`plan-pr`](../../../.agents/skills/plan-pr/SKILL.md).
 **Check.** Typing "Smith" in the omnibar lists the household with its mark; Return opens its page. Indexing adds one document per organization handle, 2,000 at scale.
 **Context.** [`add-searchable-kind`](../../../.agents/skills/add-searchable-kind/SKILL.md), as S17-01 leaves it.
 
-### Slice 5 — Organizations on the Person page
-
-#### S17-11 — Affiliations on the Person page
-
-**Ships.**
-- An Affiliations section under Vitals: a new `ConclusionPageSection` case drawn from the person detail read, with no query key of its own.
-- One row per membership: the organization's title and mark, the role, and the membership's dating, sent by the engine (`persondetail`). A row opens the organization.
-- A hop named by role, `OrganizationsOfMember`, in `core/hops`.
-
-**Not this PR.** The household line (S17-13). Timeline rows (S17-12).
-**Check.** Each of the Smith children shows "Smith household · member · as of 1901". A person with 20 memberships shows 20 rows in date order.
-**Context.** Working rule "Affiliations is a Person page section under Vitals"; `ConclusionPageSection`.
-
-#### S17-12 — Organization events on the Timeline
-
-**Ships.**
-- One window function in `persondetail`: the membership's `DatingOf`, open sides closed from `conclusionsummaries.lifeDating`, tested with `valuecompare.Window.Overlaps`.
-- `persondetail`'s Timeline adds events reached through memberships by that window. The hop is `EventsOfOrganization` in `core/hops`.
-- Undated events go to the undated group. A person's own participation wins.
-- A row reached this way names its organization.
-
-**Not this PR.** Life bounds beyond the window ([later](../../ideas/organizations-later.md#life-bounds-beyond-the-membership-window)).
-**Check.** Bar outcome 5. A person with 20 memberships in an organization with 300 events opens no slower than today.
-**Context.** Working rule "An organization's event reaches a member's Timeline through the membership window"; [organizations.md § The membership window](organizations.md#the-membership-window); [`structured-date-model.md`](../../structured-date-model.md) on dating.
-
-#### S17-13 — Also in this household
-
-**Ships.** The organization type registry, keyed by `organization_type`, with an empty default and one `household` entry whose capability is co-members. For a row whose type has it, the engine lists the organization's other members whose windows overlap this person's, each with their own dating. It uses S17-12's window function, through `MembersOfOrganization`, on the person detail read, and fills the row's optional co-members data. Swift draws the line when the data is present and checks no type. Whether it needs a registered cache entry is the plan's call, against "no Go cache for a view that is one query".
-**Check.** Bar outcome 4: the 1905 child's household row lists the members whose windows reach theirs.
-**Context.** Working rules "Every organization obeys the simple rule; households are a registry exception" and "The household line reads the same windows"; `core/database/persondetail/lifeline.go` `lifelineTypes` as the pattern; [organizations.md § Households](organizations.md#households); [`catalog-caches.md`](../../catalog-caches.md) if it caches.
-
 ### Slice 6 — Working labels
 
 #### S17-14 — Working label editor
@@ -489,3 +460,34 @@ Input to [`plan-pr`](../../../.agents/skills/plan-pr/SKILL.md).
 **Not this PR.** The Promote label prompt (S17-15; its "titled by its ref" condition is unchanged). A subtitle for the generated title. Search's secondary line.
 **Check.** On an Event page for "Birth of James Smith", add the research label "James's baptism?". The page, the Events list, the omnibar and Promote's anchor row show it in italic. Clearing it brings "Birth of James Smith" back. On the Evidence graph the same event's card still reads "Birth of James Smith", and a card with a card label and no subjects still shows the card label. Backend-only test: `eventtitle_test.go` covers both orders.
 **Context.** Working rule "A research label and a card label are separate inputs to the title rule"; [working-labels.md § Event titles](working-labels.md#event-titles-the-label-before-the-generated-title). Tests to update: `core/eventtitle/eventtitle_test.go`, the summaries tests, `EventTitleDisplayTests`, `EventDetailTests`. Updates [`macos-client-patterns.md`](../../macos-client-patterns.md) only if it states the Event order.
+
+### Slice 5 — Organizations on the Person page
+
+#### S17-11 — Affiliations on the Person page
+
+**Ships.**
+- An Affiliations section under Vitals: a new `ConclusionPageSection` case drawn from the person detail read, with no query key of its own.
+- One row per membership: the organization's title and mark, the role, and the membership's dating, sent by the engine (`persondetail`). A row opens the organization.
+- A hop named by role, `OrganizationsOfMember`, in `core/hops`.
+
+**Not this PR.** The household line (S17-13). Timeline rows (S17-12).
+**Check.** Each of the Smith children shows "Smith household · member · as of 1901". A person with 20 memberships shows 20 rows in date order.
+**Context.** Working rule "Affiliations is a Person page section under Vitals"; `ConclusionPageSection`.
+
+#### S17-12 — Organization events on the Timeline
+
+**Ships.**
+- One window function in `persondetail`: the membership's `DatingOf`, open sides closed from `conclusionsummaries.lifeDating`, tested with `valuecompare.Window.Overlaps`.
+- `persondetail`'s Timeline adds events reached through memberships by that window. The hop is `EventsOfOrganization` in `core/hops`.
+- Undated events go to the undated group. A person's own participation wins.
+- A row reached this way names its organization.
+
+**Not this PR.** Life bounds beyond the window ([later](../../ideas/organizations-later.md#life-bounds-beyond-the-membership-window)).
+**Check.** Bar outcome 5. A person with 20 memberships in an organization with 300 events opens no slower than today.
+**Context.** Working rule "An organization's event reaches a member's Timeline through the membership window"; [organizations.md § The membership window](organizations.md#the-membership-window); [`structured-date-model.md`](../../structured-date-model.md) on dating.
+
+#### S17-13 — Also in this household
+
+**Ships.** The organization type registry, keyed by `organization_type`, with an empty default and one `household` entry whose capability is co-members. For a row whose type has it, the engine lists the organization's other members whose windows overlap this person's, each with their own dating. It uses S17-12's window function, through `MembersOfOrganization`, on the person detail read, and fills the row's optional co-members data. Swift draws the line when the data is present and checks no type. Whether it needs a registered cache entry is the plan's call, against "no Go cache for a view that is one query".
+**Check.** Bar outcome 4: the 1905 child's household row lists the members whose windows reach theirs.
+**Context.** Working rules "Every organization obeys the simple rule; households are a registry exception" and "The household line reads the same windows"; `core/database/persondetail/lifeline.go` `lifelineTypes` as the pattern; [organizations.md § Households](organizations.md#households); [`catalog-caches.md`](../../catalog-caches.md) if it caches.
