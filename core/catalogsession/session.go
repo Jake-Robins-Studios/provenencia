@@ -237,10 +237,14 @@ func Close(projectDir string) error {
 	reg.mu.Lock()
 	s := reg.sessions[dir]
 	reg.mu.Unlock()
-	err = closeSession(s)
-	if s != nil {
-		forget(dir, s)
-	}
+	return closeAndForget(dir, s)
+}
+
+// closeAndForget closes s, waiting for a running call, then drops it from the
+// registry under dir. A nil s closes nothing and drops nothing.
+func closeAndForget(dir string, s *session) error {
+	err := closeSession(s)
+	forget(dir, s)
 	return err
 }
 
@@ -259,8 +263,7 @@ func CloseAll() error {
 	reg.mu.Unlock()
 	var first error
 	for _, h := range stale {
-		err := closeSession(h.s)
-		forget(h.dir, h.s)
+		err := closeAndForget(h.dir, h.s)
 		if err != nil && first == nil {
 			first = err
 		}
