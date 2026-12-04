@@ -147,14 +147,7 @@ func (f *FTSSearcher) Search(ctx context.Context, c *database.Catalog, q Query) 
 		return nil, nil
 	}
 
-	// Match tokens: for pure ref queries, still tokenize the raw string so
-	// matchFields can credit the ref field when present.
-	matchTokens := tokens
-	if len(matchTokens) == 0 {
-		matchTokens = tokenize(strings.ToLower(raw))
-	}
-
-	qtoks := newQueryTokens(matchTokens)
+	qtoks := newQueryTokens(tokens)
 
 	var hits []Hit
 	for _, d := range byKey {
@@ -165,33 +158,39 @@ func (f *FTSSearcher) Search(ctx context.Context, c *database.Catalog, q Query) 
 		if !ok || !containsKind(kinds, d.kind) {
 			continue
 		}
-		values := fieldValuesForKind(d.kind, d.title, searchindex.RefMatchText(d.ref), d.secondary, d.body)
-		m, reason, snippet := matchFields(spec, values, qtoks)
+		var (
+			m               fieldMatch
+			reason, snippet string
+		)
 		if d.fromRef {
 			// A ref-path document matches by its ref, the one thing a ref-shaped
 			// query names.
 			m = fieldMatch{share: 1, role: RoleTitle, cover: 1}
 			reason = "ref"
-			snippet = ""
-		} else if m.share > 0 {
-			if field, line := alternateMatch(d.secondary, qtoks); reason == "other" && field != "" {
-				reason = field
-				snippet = line
-			}
-		} else if d.fromFuzzy && d.fuzzySim >= FuzzyShortlist.JaroWinklerMin {
-			// The matcher saw no word (a typo): the hit ranks below every hit
-			// that holds one, by the field its similarity came from.
-			m = fieldMatch{role: d.fuzzyField.Role, cover: d.fuzzySim}
-			reason = d.fuzzyField.Name
-			snippet = ""
-			if reason == "" {
-				reason = "fuzzy"
-			}
 		} else {
-			// FTS matched (e.g. prefix) but no field holds a word: last of all.
-			m = fieldMatch{}
-			reason = "title"
-			snippet = ""
+			values := fieldValuesForKind(d.kind, d.title, searchindex.RefMatchText(d.ref), d.secondary, d.body)
+			m, reason, snippet = matchFields(spec, values, qtoks)
+			switch {
+			case m.share > 0:
+				if field, line := alternateMatch(d.secondary, qtoks); reason == "other" && field != "" {
+					reason = field
+					snippet = line
+				}
+			case d.fromFuzzy && d.fuzzySim >= FuzzyShortlist.JaroWinklerMin:
+				// The matcher saw no word (a typo): the hit ranks below every hit
+				// that holds one, by the field its similarity came from.
+				m = fieldMatch{role: d.fuzzyField.Role, cover: d.fuzzySim}
+				reason = d.fuzzyField.Name
+				snippet = ""
+				if reason == "" {
+					reason = "fuzzy"
+				}
+			default:
+				// FTS matched (e.g. prefix) but no field holds a word: last of all.
+				m = fieldMatch{}
+				reason = "title"
+				snippet = ""
+			}
 		}
 
 		hits = append(hits, Hit{
