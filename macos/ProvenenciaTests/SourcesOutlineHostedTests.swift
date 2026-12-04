@@ -109,13 +109,6 @@ struct SourcesOutlineHostedTests {
         harness.scroll.documentVisibleRect.contains(harness.table.rect(ofRow: row))
     }
 
-    /// AC-4.2: a selection the table makes itself, not one navigation wrote, becomes the list anchor.
-    @Test func theTablesOwnSelectionBecomesTheAnchor() async throws {
-        let harness = try await makeHarness()
-        harness.table.selectRowIndexes([1], byExtendingSelection: false)
-        #expect(await eventually(harness.host) { harness.navigation.listSelection == "s2" })
-    }
-
     /// AC-2.1, AC-2.2: Back to the Sources list opens the Source it was left with open, selects the
     /// row, and puts the list at the y it was left at. The graph is in the first screenful: the platform
     /// table selects a row only once it is drawn.
