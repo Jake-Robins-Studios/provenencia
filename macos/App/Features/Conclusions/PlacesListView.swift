@@ -6,13 +6,12 @@ typealias PlacesListView = ConclusionListPage<PlacesList>
 
 enum PlacesList: ConclusionListKind {
     static func key(project: ProjectKey) -> CatalogQueryKey { .placesList(project: project) }
-    static var title: LocalizedStringResource { L10n.Workspace.placesTitle }
+    static var primaryKind: EvidencePrimaryKind { .place }
     static var identifierRoot: String { "places" }
     static var emptyTitle: LocalizedStringResource { L10n.Workspace.placesEmptyTitle }
     static var emptyMessage: LocalizedStringResource { L10n.Workspace.placesEmptyMessage }
     static func countMeta(_ count: Int) -> String { L10n.Workspace.placeCount(count) }
     static func refreshingMeta(_ count: Int) -> String { L10n.Workspace.placeCountRefreshing(count) }
-    static var mark: PVMarkKey { .subjectPlace }
 
     static func ref(_ summary: CatalogPlaceSummary) -> String { summary.entity.ref }
     static func updatedAt(_ summary: CatalogPlaceSummary) -> String { summary.updated.at }
