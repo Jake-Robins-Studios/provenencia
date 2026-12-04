@@ -199,6 +199,105 @@ func TestShorterTitleOutranksALongerTitle(t *testing.T) {
 	}
 }
 
+// addSource creates a Source with an optional description and note.
+func addSource(t *testing.T, c *database.Catalog, userID, typeID []byte, title, description, note string) sources.Source {
+	t.Helper()
+	src, _, err := writes.Run(c, writes.Op{Action: "create_source", UserID: userID}, func(tx *database.Tx) (sources.Source, []rowchange.Change, error) {
+		return sources.Create(tx, userID, sources.CreateInput{SourceTypeID: typeID, Title: title, Description: description})
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if note != "" {
+		if _, _, err := writes.Run(c, writes.Op{Action: "create_source_note", UserID: userID}, func(tx *database.Tx) (sources.Note, []rowchange.Change, error) {
+			return sources.AddNote(tx, userID, src.ID, note)
+		}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	return src
+}
+
+// titlesOf is the hits' titles, in order.
+func titlesOf(hits []Hit) []string {
+	out := make([]string, len(hits))
+	for i, h := range hits {
+		out[i] = h.Title
+	}
+	return out
+}
+
+// TestADescriptionMatchRanksBelowTitles: a field that holds the word only in
+// its description follows the Sources titled with it, in its own section too.
+func TestADescriptionMatchRanksBelowTitles(t *testing.T) {
+	c, err := database.Create(t.TempDir(), "t.provenencia")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer c.Close()
+	userID := seedUser(t, c)
+	typeID := seedType(t, c, "Book", "")
+	addSource(t, c, userID, typeID, "Robins", "", "")
+	addSource(t, c, userID, typeID, "Robins Family Bible", "", "")
+	if _, err := runFieldCreate(c, "Homepage", "text", "the Robins family website"); err != nil {
+		t.Fatal(err)
+	}
+	for _, section := range []string{"", workspacelocation.Metadata} {
+		hits, err := DefaultEngine().Search(context.Background(), c, Query{Text: "Robins", Location: workspacelocation.Location{Section: section}})
+		if err != nil {
+			t.Fatal(err)
+		}
+		want := []string{"Robins", "Robins Family Bible", "Homepage"}
+		if fmt.Sprint(titlesOf(hits)) != fmt.Sprint(want) {
+			t.Fatalf("section %q: got %v, want %v", section, titlesOf(hits), want)
+		}
+	}
+}
+
+// TestATypoOnlyHitRanksBelowAWordMatch: a hit found only by similarity follows
+// every hit that holds the typed word.
+func TestATypoOnlyHitRanksBelowAWordMatch(t *testing.T) {
+	c, err := database.Create(t.TempDir(), "t.provenencia")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer c.Close()
+	userID := seedUser(t, c)
+	typeID := seedType(t, c, "Book", "")
+	addSource(t, c, userID, typeID, "Ilminster parish register", "", "")
+	addSource(t, c, userID, typeID, "Ilminstr notes", "", "")
+	hits, err := DefaultEngine().Search(context.Background(), c, Query{Text: "Ilminstr"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := []string{"Ilminstr notes", "Ilminster parish register"}
+	if fmt.Sprint(titlesOf(hits)) != fmt.Sprint(want) {
+		t.Fatalf("got %v, want %v", titlesOf(hits), want)
+	}
+}
+
+// TestAFullerShareOutranksABetterField: both words in a note come before one
+// word in a title.
+func TestAFullerShareOutranksABetterField(t *testing.T) {
+	c, err := database.Create(t.TempDir(), "t.provenencia")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer c.Close()
+	userID := seedUser(t, c)
+	typeID := seedType(t, c, "Book", "")
+	addSource(t, c, userID, typeID, "John Jones", "", "")
+	addSource(t, c, userID, typeID, "Quiet title", "", "John Smith")
+	hits, err := DefaultEngine().Search(context.Background(), c, Query{Text: "John Smith"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := []string{"Quiet title", "John Jones"}
+	if fmt.Sprint(titlesOf(hits)) != fmt.Sprint(want) {
+		t.Fatalf("got %v, want %v", titlesOf(hits), want)
+	}
+}
+
 func TestSearchFindsTypesAndFields(t *testing.T) {
 	c, err := database.Create(t.TempDir(), "t.provenencia")
 	if err != nil {

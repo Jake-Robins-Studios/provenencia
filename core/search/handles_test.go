@@ -701,6 +701,54 @@ func TestSimilarTitlesRankThePersonAheadOfTheSource(t *testing.T) {
 	}
 }
 
+// TestDogfoodQueriesRank: the order of one researcher's records for the queries
+// they type, titles first and the kind's priority within a title.
+func TestDogfoodQueriesRank(t *testing.T) {
+	f := newHandleFixture(t)
+	james := f.promote(f.person("James Robins"), nil)
+	mary := f.promote(f.person("Mary Robins"), nil)
+	org := f.promote(f.organization("Robins"), nil)
+	typeID := seedType(t, f.C, "Book", "")
+	bible := addSource(t, f.C, f.user, typeID, "Robins Family Bible", "", "")
+	letters := addSource(t, f.C, f.user, typeID, "Letters to James", "From the Robins line", "")
+	homepage, err := runFieldCreate(f.C, "Homepage", "text", "the family website, such as example.org")
+	if err != nil {
+		t.Fatal(err)
+	}
+	names := map[string]string{
+		uuidString(james.Entity.ID): "James Robins",
+		uuidString(mary.Entity.ID):  "Mary Robins",
+		uuidString(org.Entity.ID):   "Robins (organization)",
+		uuidString(bible.ID):        "Robins Family Bible",
+		uuidString(letters.ID):      "Letters to James",
+		uuidString(homepage.ID):     "Homepage",
+	}
+	tests := []struct {
+		query string
+		want  []string
+	}{
+		{"Robins", []string{"Mary Robins", "James Robins", "Robins (organization)", "Robins Family Bible", "Letters to James"}},
+		{"Robins org", []string{"Robins (organization)", "Mary Robins", "James Robins", "Robins Family Bible", "Letters to James"}},
+		{"James Robins", []string{"James Robins", "Letters to James", "Mary Robins", "Robins (organization)", "Robins Family Bible"}},
+		{"Robins Family Bible", []string{"Robins Family Bible", "Mary Robins", "James Robins", "Robins (organization)", "Letters to James", "Homepage"}},
+		{"Homepage", []string{"Homepage"}},
+		{"example", []string{"Homepage"}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.query, func(t *testing.T) {
+			var got []string
+			for _, h := range f.search(tt.query) {
+				if name, ok := names[h.ID]; ok {
+					got = append(got, name)
+				}
+			}
+			if fmt.Sprint(got) != fmt.Sprint(tt.want) {
+				t.Fatalf("got %v, want %v", got, tt.want)
+			}
+		})
+	}
+}
+
 func TestMergedHandleLeavesTheIndex(t *testing.T) {
 	f := newHandleFixture(t)
 	a := f.promote(f.person("James Robins"), nil)
