@@ -46,8 +46,8 @@ enum WorkspaceSection: String, Sendable, CaseIterable, Codable {
     }
 
     /// The primary kind a Conclude section lists and opens; nil for Source and Configure sections.
-    /// The one switch from a section to its kind: what the section says and draws is the kind's
-    /// descriptor, so a new kind adds a case here and nowhere else.
+    /// The one map from section to kind; the Conclude arms of `label`, `glyph` and `isListRoot`
+    /// name each case and read the kind.
     var primaryKind: EvidencePrimaryKind? {
         switch self {
         case .persons: .person
