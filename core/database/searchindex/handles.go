@@ -242,6 +242,9 @@ var matcherByKind = map[string]func(id []byte, cached []string, summaries conclu
 			source = e.TitleSource()
 			title = eventMatchTitle(e)
 			secondary = append(secondary, eventMatchSecondary(e)...)
+			// Its type, whatever titles it: a recorded name or a label hides
+			// the type word the generated title carries.
+			secondary = append(secondary, tagged(termWords(e.Type), SecondaryTagAlias)...)
 		}
 		return title, secondary, nil, source
 	},

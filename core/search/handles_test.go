@@ -364,10 +364,24 @@ func TestHandleSearchFindsTheType(t *testing.T) {
 			{SubjectID: s.ID, PropertyID: f.Prop("organization_type").ID, ValueTermID: household.ID},
 		}
 	}), nil)
+	birth := f.Term("event_type", "birth")
+	arrival := f.promote(f.subject("event", func(s subjects.Subject) []observations.Input {
+		return []observations.Input{
+			{SubjectID: s.ID, PropertyID: f.Prop("event_name").ID, Scalar: propertymeta.TextScalar("Arrival of the heir")},
+			{SubjectID: s.ID, PropertyID: f.Prop("event_type").ID, ValueTermID: birth.ID},
+		}
+	}), nil)
 
 	t.Run("an organization's type", func(t *testing.T) {
 		hits := f.search("household", KindOrganization)
 		if len(hits) != 1 || hits[0].Ref != smith.Entity.Ref || hits[0].MatchSnippet != "" {
+			t.Fatalf("got %+v", hits)
+		}
+	})
+
+	t.Run("an event's type when its recorded name titles it", func(t *testing.T) {
+		hits := f.search("birth", KindEvent)
+		if len(hits) != 1 || hits[0].Ref != arrival.Entity.Ref || hits[0].Title != "Arrival of the heir" || hits[0].MatchSnippet != "" {
 			t.Fatalf("got %+v", hits)
 		}
 	})
