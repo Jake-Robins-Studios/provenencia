@@ -73,4 +73,4 @@ Plan: 4,231 words (check-plan-docs info line).
 | 2 | CON | opus | 41k |
 | 2 | MNT | opus | 44k |
 | 2 | UX | opus | 39k |
-| | **Total** | | **827k** |
+| | **Total** | | **727k** |
