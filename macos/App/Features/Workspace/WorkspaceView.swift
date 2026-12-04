@@ -75,7 +75,8 @@ struct WorkspaceView: View {
             session.apply(location: navigation.currentLocation)
             presentHistoryIssueIfNeeded()
             bindNavigationCommands()
-            model.closeWorkspace = { [weak session] in await session?.close() }
+            let attached = session
+            model.closeWorkspace = { [weak attached] in await attached?.close() }
         }
         .onChange(of: navigation.canGoBack) { _, _ in bindNavigationCommands() }
         .onChange(of: navigation.canGoForward) { _, _ in bindNavigationCommands() }
