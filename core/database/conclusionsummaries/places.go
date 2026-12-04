@@ -80,7 +80,7 @@ func (t PlaceSummary) EntityID() []byte { return t.Entity.ID }
 
 // TitleSource is name when the place has a toponym, else label or ref.
 func (t PlaceSummary) TitleSource() conclusiontitle.Source {
-	return placeTitleSource(t.Names, t.Entity.Label)
+	return keptNamesTitleSource(t.Names, t.Entity.Label)
 }
 
 func (t PlaceSummary) isRow() {}

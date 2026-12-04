@@ -6,14 +6,15 @@ import "strings"
 
 // Section values match macOS WorkspaceSection raw values.
 const (
-	Sources     = "sources"
-	SourceTypes = "source-types"
-	Metadata    = "metadata"
-	Properties  = "properties"
-	Files       = "files"
-	Persons     = "persons"
-	Events      = "events"
-	Places      = "places"
+	Sources       = "sources"
+	SourceTypes   = "source-types"
+	Metadata      = "metadata"
+	Properties    = "properties"
+	Files         = "files"
+	Persons       = "persons"
+	Events        = "events"
+	Places        = "places"
+	Organizations = "organizations"
 )
 
 // Surface values match macOS SourceSurface raw values; TestSwiftVocabularyMatchesGo holds them.

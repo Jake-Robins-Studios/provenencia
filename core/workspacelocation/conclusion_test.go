@@ -19,6 +19,7 @@ func TestConclusion(t *testing.T) {
 		{key: vocabkey.Person, want: workspacelocation.Persons, ok: true, entity: "e1", ref: "PER-A", title: "Ann"},
 		{key: vocabkey.Event, want: workspacelocation.Events, ok: true, entity: "e2", ref: "EVT-B", title: "Birth"},
 		{key: vocabkey.Place, want: workspacelocation.Places, ok: true, entity: "e3", ref: "PLC-C", title: "York"},
+		{key: vocabkey.Organization, want: workspacelocation.Organizations, ok: true, entity: "e4", ref: "ORG-D", title: "Smith"},
 		{key: "relationship", ok: false},
 	}
 	for _, tt := range tests {

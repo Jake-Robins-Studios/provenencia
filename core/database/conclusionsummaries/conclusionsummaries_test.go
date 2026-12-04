@@ -737,6 +737,28 @@ func (f *fixture) joinPlace(art artifacts.Artifact, entityID []byte, names ...st
 	promotetest.Save(f.T, f.C, userID, promote.Input{SubjectID: s.ID, EntityID: entityID})
 }
 
+// organization promotes a new organization Subject citing each of names as an
+// organization_name and, when typ is not "", one organization_type term.
+func (f *fixture) organization(art artifacts.Artifact, typ string, names ...string) []byte {
+	f.T.Helper()
+	graph := evidencegraphstest.SoleGraph(f.T, f.C, art.SourceID).ID
+	s := subjectstest.OfType(f.T, f.C, userID, graph, f.typeID("organization"), "")
+	var in []observations.Input
+	for _, name := range names {
+		in = append(in, observations.Input{SubjectID: s.ID, PropertyID: f.Prop("organization_name").ID, Scalar: propertymeta.TextScalar(name)})
+	}
+	if typ != "" {
+		term := f.termObs("organization_type", typ)
+		term.SubjectID = s.ID
+		in = append(in, term)
+	}
+	if len(in) > 0 {
+		_, _, err := observationstest.Cite(f.C, userID, graph, art.ID, locator, in...)
+		must(f.T, err)
+	}
+	return promotetest.Save(f.T, f.C, userID, promote.Input{SubjectID: s.ID}).Entity.ID
+}
+
 func (f *fixture) places() []conclusionsummaries.PlaceSummary {
 	f.T.Helper()
 	h, err := conclusionsummaries.ListPlaces(f.C)
@@ -2003,4 +2025,69 @@ func TestPlaceNamesAreTrimmedBeforeTitling(t *testing.T) {
 	if src := got[0].TitleSource(); src != conclusiontitle.SourceName {
 		t.Fatalf("TitleSource() = %q", src)
 	}
+}
+
+func TestOrganizationSummaries(t *testing.T) {
+	f := newFixture(t)
+	household := f.organization(f.Artifact, "household", "Smith", "Smith family")
+	trimmed := f.organization(f.Artifact, "", "  Smith ")
+
+	got, err := conclusionsummaries.OrganizationsByIDs(f.C, [][]byte{household})
+	must(t, err)
+	if len(got) != 1 {
+		t.Fatalf("summaries %d", len(got))
+	}
+	row := got[0]
+	if !slices.Equal(row.Names, []string{"Smith", "Smith family"}) {
+		t.Errorf("Names = %q", row.Names)
+	}
+	if row.Type.Term == nil || row.Type.Term.Key != "household" || row.Type.Term.Label != "Household" || row.Type.Count != 1 {
+		t.Errorf("Type = %+v", row.Type)
+	}
+	if row.Type.PropertyLabel == "" {
+		t.Error("the type's Property label is not filled")
+	}
+	if row.TitleSource() != conclusiontitle.SourceName {
+		t.Errorf("TitleSource() = %q", row.TitleSource())
+	}
+	if row.LeadPicture() != nil {
+		t.Error("an organization leads with a picture")
+	}
+
+	got, err = conclusionsummaries.OrganizationsByIDs(f.C, [][]byte{trimmed})
+	must(t, err)
+	if len(got) != 1 || !slices.Equal(got[0].Names, []string{"Smith"}) || got[0].Type.Term != nil {
+		t.Fatalf("trimmed row %+v", got)
+	}
+
+	// ByIDs returns list order: a label-titled handle, a named one, then a bare
+	// one last.
+	create := func(label string) []byte {
+		t.Helper()
+		in := canonicalentities.CreateInput{SubjectTypeID: f.typeID("organization"), Label: label}
+		e, err := writes.Call(f.C, writes.Op{Action: "create_canonical_entity", UserID: userID}, func(tx *database.Tx) (canonicalentities.Entity, []rowchange.Change, error) {
+			return canonicalentities.Create(tx, userID, in)
+		})
+		must(t, err)
+		return e.ID
+	}
+	brown := f.organization(f.Artifact, "", "Brown")
+	ames, bare := create("Ames"), create("")
+	got, err = conclusionsummaries.OrganizationsByIDs(f.C, [][]byte{bare, brown, ames})
+	must(t, err)
+	var order []string
+	for _, r := range got {
+		order = append(order, string(r.TitleSource())+":"+firstOr(r.Names, r.Entity.Label))
+	}
+	if want := []string{"label:Ames", "name:Brown", "ref:"}; !slices.Equal(order, want) {
+		t.Errorf("order %q, want %q", order, want)
+	}
+	must(t, f.C.Graph().Verify())
+}
+
+func firstOr(names []string, fallback string) string {
+	if len(names) > 0 {
+		return names[0]
+	}
+	return fallback
 }

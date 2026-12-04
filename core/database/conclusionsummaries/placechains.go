@@ -254,7 +254,7 @@ func (g *placeGraph) displayName(id []byte) string {
 	if !ok {
 		return ""
 	}
-	if t := strings.TrimSpace(placeTitle(h)); t != "" {
+	if t := strings.TrimSpace(keptNamesTitle(h.Names, h.Entity)); t != "" {
 		return t
 	}
 	return h.Entity.Ref
