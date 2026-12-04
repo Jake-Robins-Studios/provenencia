@@ -346,6 +346,8 @@ struct WorkspaceSessionTests {
         let handle: QueryHandle<[CatalogMetadataField]> = session.query(key)
         await hold.untilSuspended(1)
         let closing = Task { await session.close() }
+        for _ in 0 ..< 20 { await Task.yield() }
+        #expect(store.script.calls(CoreMethod.closeCatalogSession).isEmpty)
         hold.release()
         await closing.value
         #expect(handle.value == nil)
