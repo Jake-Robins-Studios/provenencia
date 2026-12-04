@@ -200,7 +200,7 @@ func TestShorterTitleOutranksALongerTitle(t *testing.T) {
 }
 
 // addSource creates a Source with an optional description and note.
-func addSource(t *testing.T, c *database.Catalog, userID, typeID []byte, title, description, note string) sources.Source {
+func addSource(t testing.TB, c *database.Catalog, userID, typeID []byte, title, description, note string) sources.Source {
 	t.Helper()
 	src, _, err := writes.Run(c, writes.Op{Action: "create_source", UserID: userID}, func(tx *database.Tx) (sources.Source, []rowchange.Change, error) {
 		return sources.Create(tx, userID, sources.CreateInput{SourceTypeID: typeID, Title: title, Description: description})
@@ -886,6 +886,33 @@ func BenchmarkMatchFieldsSource(b *testing.B) {
 	b.ReportAllocs()
 	for b.Loop() {
 		matchFields(spec, values, q)
+	}
+}
+
+// BenchmarkSearchCommonWord is a search whose word every Source holds: the
+// cost of ordering all the candidates before the page is cut.
+func BenchmarkSearchCommonWord(b *testing.B) {
+	for _, n := range []int{1000, 4000} {
+		b.Run(fmt.Sprint(n), func(b *testing.B) {
+			c, err := database.Create(b.TempDir(), "t.provenencia")
+			if err != nil {
+				b.Fatal(err)
+			}
+			defer c.Close()
+			userID := seedUser(b, c)
+			typeID := seedType(b, c, "Book", "")
+			for i := 0; i < n; i++ {
+				addSource(b, c, userID, typeID, fmt.Sprintf("Robins family letters from Ilminster %d", i), "", "")
+			}
+			engine := DefaultEngine()
+			b.ReportAllocs()
+			b.ResetTimer()
+			for b.Loop() {
+				if _, err := engine.Search(context.Background(), c, Query{Text: "Robins letters"}); err != nil {
+					b.Fatal(err)
+				}
+			}
+		})
 	}
 }
 

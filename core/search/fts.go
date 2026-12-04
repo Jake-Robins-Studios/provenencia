@@ -253,7 +253,8 @@ func (a rankKey) less(b rankKey) bool {
 	return a.cover > b.cover
 }
 
-// sortHits orders hits by rank, then kind name, then title as the lists order it.
+// sortHits orders hits by rank, then kind name, then title as the lists order
+// it, then ID for the kinds whose hits carry no ref to tell equal titles apart.
 func sortHits(hits []Hit) {
 	sort.SliceStable(hits, func(i, j int) bool {
 		a, b := hits[i], hits[j]
@@ -263,7 +264,13 @@ func sortHits(hits []Hit) {
 		if a.Kind != b.Kind {
 			return a.Kind < b.Kind
 		}
-		return a.titleKey.Less(b.titleKey)
+		if a.titleKey.Less(b.titleKey) {
+			return true
+		}
+		if b.titleKey.Less(a.titleKey) {
+			return false
+		}
+		return a.ID < b.ID
 	})
 }
 

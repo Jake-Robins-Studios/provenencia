@@ -664,6 +664,19 @@ func TestRankOrdersKeyByKey(t *testing.T) {
 			t.Fatalf("got %v, want %v", got, want)
 		}
 	})
+
+	t.Run("equal ranks with no ref sort by id", func(t *testing.T) {
+		rank := rankKey{fieldMatch: m(1, RoleTitle, 1)}
+		hit := func(id string) Hit {
+			return Hit{Kind: KindSourceType, ID: id, Title: "Book", rank: rank, titleKey: conclusionsummaries.TitleListKey("Book", "")}
+		}
+		for _, in := range [][]Hit{{hit("a"), hit("b")}, {hit("b"), hit("a")}} {
+			sortHits(in)
+			if in[0].ID != "a" || in[1].ID != "b" {
+				t.Fatalf("got %s %s, want a b", in[0].ID, in[1].ID)
+			}
+		}
+	})
 }
 
 func kindsOf(hits []Hit) []string {

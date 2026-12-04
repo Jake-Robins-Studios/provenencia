@@ -165,7 +165,7 @@ No write changes. Per candidate, `matchFields` adds one rune count per matched f
 
 ### Edges
 
-- **Assumptions.** `sort.SliceStable` needs a strict weak order: every key is a bool, int or float in [0, 1] with no NaN (a field key is never empty when it contains a query key, and the share's denominator is the non-empty key list), and `TitleListKey` ends in the ref, unique per record (T-4). `limit` truncates after the sort, as today.
+- **Assumptions.** `sort.SliceStable` needs a strict weak order: every key is a bool, int or float in [0, 1] with no NaN (a field key is never empty when it contains a query key, and the share's denominator is the non-empty key list), and `TitleListKey` ends in the ref, unique per record for the kinds that have one; for the kinds with no ref (source types, fields) the hit ID ends the order (T-4). `limit` truncates after the sort, as today.
 - **Neighbors.**
   - One query word in the title, another in the description: share 1, role title, cover from the title (T-7 "James Robins").
   - Both words in a note outrank one word in a title (share first, map row; T-9).
