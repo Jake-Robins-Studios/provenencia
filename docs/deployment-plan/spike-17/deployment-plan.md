@@ -1,6 +1,6 @@
 # Deployment plan — Spike 17
 
-Spike 17 adds organizations as a fourth Conclusion kind, households as the one organization type with a rule, and working labels on Conclusion handles. It pulls in the organizations-and-residences and handle-labels ideas, moved here and rewritten with the user on 2026-12-01 as [`organizations.md`](organizations.md) and [`working-labels.md`](working-labels.md). Their leftovers went to [`ideas/organizations-later.md`](../../ideas/organizations-later.md). One note, one PR, unless two edit the same part of one view or the same comparer. Feature PRs are vertical slices with something to see in the app.
+Spike 17 adds organizations as a fourth Conclusion kind, households as the one organization type with a rule, and working labels on Conclusion handles. It pulls in the organizations-and-residences and handle-labels ideas, moved here and rewritten with the user on 2026-12-01 as [`organizations.md`](organizations.md) and [`working-labels.md`](working-labels.md). The event-title-label-priority idea joined `working-labels.md` on 2026-12-04. Their leftovers went to [`ideas/organizations-later.md`](../../ideas/organizations-later.md). One note, one PR, unless two edit the same part of one view or the same comparer. Feature PRs are vertical slices with something to see in the app.
 
 **A brief covers one view.** A PR that adds, changes or removes chrome waits on a brief for each view it touches; a removal is gated too. Briefs and PR plans are written just before the PR ([`add-design-brief`](../../../.agents/skills/add-design-brief/SKILL.md), [`plan-pr`](../../../.agents/skills/plan-pr/SKILL.md)). Only a PR whose views look the same before and after is not gated. One exception: S17-04's Citation composer wording follows participation's pattern with no brief (user, 2026-12-02).
 
@@ -19,7 +19,7 @@ Spike 17 adds organizations as a fourth Conclusion kind, households as the one o
 3. **Organizations are Conclusions.** The household promotes like a place. The 1911 census's Smith household is offered as the same household and merges at Promote. It appears in the Organizations list and in omnibar search, and opens on a placeholder Organization page with its Properties and the provenance sheet.
 4. **The Person page shows affiliations.** Under Vitals, Affiliations lists each organization the person belongs to, with role and dates. A household's row says who else was in it: "Also in this household: Mary (as of 1901), John (as of 1911)".
 5. **The Timeline shows an organization's events.** A child born in 1905 who is a household member as of 1911 shows the household's 1911 residence, marked via the household, and not its 1901 residence. John, a member of the Air Force with no dates, born 1895 and died 1970, shows WWI and WWII.
-6. **Unnamed things have working labels.** A researcher types "the Smith household" or "Mother of James" as a working label on any Conclusion page, and the italic label titles it in lists and search. Promote offers the field on a row whose handle would otherwise be titled by its ref.
+6. **Unnamed things have working labels.** A researcher types "the Smith household" or "Mother of James" as a working label on any Conclusion page, and the italic label titles it in lists and search. Promote offers the field on a row whose handle would otherwise be titled by its ref. A labelled Event is titled by its label before the generated "Birth of James Smith", while Evidence graph cards title as before.
 7. **New catalogs seed the new vocabulary.** A new catalog has `organization`, both bridges, the seeded organization types and membership roles, no `census` event type, and the reworded `occupation`. The dogfood project got the same from the one-off scripts.
 
 **Scale.**
@@ -50,6 +50,7 @@ The Timeline's organization rows compare at most 20 windows × 300 events per pe
 | Dropping the `census` event type; rewording `occupation` (employment is a membership) | S17-06 | — |
 | Working label editor | S17-14 | S17-D9 |
 | Working label prompt on Promote | S17-15 | S17-D10 |
+| Event titles: the research label before the generated title ([idea](working-labels.md#event-titles-the-label-before-the-generated-title), user 2026-12-03) | S17-19 | — |
 
 **Back in the ideas folder** — [`ideas/organizations-later.md`](../../ideas/organizations-later.md):
 
@@ -131,6 +132,7 @@ These are the calls for this spike. PR plans treat them as binding. The design b
 - **A working label is one audited write for every kind.** One `canonicalentities.SetLabel`, shaped like `SetPreferredLikeness`, sharing `InsertTx`'s trim through one helper (`conclusiontitle.Label`, S17-16). One FFI handler and one dialog opened from the shared Conclusion page header. The write's effects reach the graph cache and the search index. Promote passes a new handle's label through the existing `CreateInput.Label` and calls `SetLabel` for an existing one, in the same batch. Binds S17-14, S17-15.
 - **The app calls a handle's label a research label.** Copy, L10n keys and the RPC say "research label"; the Evidence graph card's label keeps "working label" (user, 2026-12-03). These docs keep "working label" as the feature's name. Binds S17-14, S17-15.
 - **Promote's label prompt reads the title rule.** A row shows the field when its handle's title would fall back to the ref. That is the title rule itself, not a per-kind check for `name` or `toponym`. The label is written in the Promote batch at Done. Binds S17-15.
+- **A research label and a card label are separate inputs to the title rule.** The research label (`canonical_entities.label`) and the Evidence graph card label (`subjects.label`) are different data. Both can title something, but each layer passes only its own to the one rule. The Evidence graph never reads a research label, and the Conclusion side (pages, lists, Promote, search, delete impact) never reads a card label (user, 2026-12-04). On the Conclusion side an Event is titled by recorded name, research label, generated title, then ref: the same name-label-ref rule as every kind, with the generated title before the ref. The graph's order stays as it is. Binds S17-19.
 
 ### Refused and parked
 
@@ -154,11 +156,12 @@ These are the calls for this spike. PR plans treat them as binding. The design b
 | S17-08 | Organization page | 4 | Placeholder Conclusion page: Properties and the provenance sheet; opened from the graph; Promote titles a promoted organization | S17-D4 | S17-07, S17-D4 | [plan](prs/S17-08-organization-page.md) | Landed [#1134](https://github.com/Jake-Robins-Studios/provenencia/pull/1134) |
 | S17-09 | Organizations list | 4 | Sidebar section, count and list of organizations, rows open the page; one list RPC for every Conclude kind. Stacked on S17-08's branch | S17-D5 | S17-08, S17-D5 | [plan](prs/S17-09-organizations-list.md) | Landed [#1135](https://github.com/Jake-Robins-Studios/provenencia/pull/1135) |
 | S17-10 | Organizations in search | 4 | Organizations are a searchable kind; a hit opens the Organization page | — | S17-08 | [plan](prs/S17-10-organizations-in-search.md) | Planned |
+| S17-14 | Working label editor | 6 | Edit a handle's label on every Conclusion page; one audited write | S17-D9 | S17-D9 | [plan](prs/S17-14-working-label-editor.md) | Landed #1122 |
+| S17-15 | Working label on Promote | 6 | A row that would be titled by its ref offers a label field, written at Done | S17-D10 | S17-14, S17-16, S17-D10, S18-04 | — | Scoped |
+| S17-19 | Event titles: research label first | 6 | On the Conclusion side an Event's research label titles it before the generated title; the graph's card titles stay as they are | — | S17-14, S17-16 | — | Scoped |
 | S17-11 | Affiliations on the Person page | 5 | Section under Vitals: each membership's organization, role and dates | S17-D6 | S17-08, S17-D6 | — | Scoped |
 | S17-12 | Organization events on the Timeline | 5 | Events reached through memberships by the window rule, marked via the organization | S17-D7 | S17-11, S17-D7 | — | Scoped |
 | S17-13 | Also in this household | 5 | A household row lists the other members whose windows overlap | S17-D8 | S17-12, S17-D8 | — | Scoped |
-| S17-14 | Working label editor | 6 | Edit a handle's label on every Conclusion page; one audited write | S17-D9 | S17-D9 | [plan](prs/S17-14-working-label-editor.md) | Landed #1122 |
-| S17-15 | Working label on Promote | 6 | A row that would be titled by its ref offers a label field, written at Done | S17-D10 | S17-14, S17-16, S17-D10, S18-04 | — | Scoped |
 | S17-99 | Spike close / docs | — | The ship logs' follow-ups triaged, [`archive-docs`](../../../.agents/skills/archive-docs/SKILL.md) | — | all | — | Scoped |
 
 ## Design track
@@ -179,6 +182,8 @@ These are the calls for this spike. PR plans treat them as binding. The design b
 ## Slices
 
 **✎ = design brief**, just before the PR it gates. **Check** = what you can verify in the app when the slice lands.
+
+**Slice 6 runs before slice 5** (user, 2026-12-04): working labels and Promote finish before the Person page work. The slices keep their numbers, which landed plans and briefs already cite. Within slice 6, S17-19 comes first (no brief), while S17-D10 is drawn for S17-15.
 
 ```text
 SLICE 1 — Kinds as data
@@ -205,26 +210,28 @@ SLICE 4 — Organizations as Conclusions
   S17-10  Organizations in search
   Check: the 1901 and 1911 households merge at Promote, list, search and open on their page
 
+SLICE 6 — Working labels
+  ✎ S17-D9  ──▶ S17-14  Working label editor
+  ✎ S17-D10 ──▶ S17-15  Working label on Promote
+  S17-19  Event titles: research label first
+  Check: bar outcome 6
+
 SLICE 5 — Organizations on the Person page
   ✎ S17-D6 ──▶ S17-11  Affiliations on the Person page
   ✎ S17-D7 ──▶ S17-12  Organization events on the Timeline
   ✎ S17-D8 ──▶ S17-13  Also in this household
   Check: bar outcomes 4 and 5 on the Smith household and an Air Force membership
 
-SLICE 6 — Working labels
-  ✎ S17-D9  ──▶ S17-14  Working label editor
-  ✎ S17-D10 ──▶ S17-15  Working label on Promote
-  Check: bar outcome 6
-
 S17-99 — Spike close / docs
 ```
 
 **What can run in parallel:**
 
-- Slice 6 can run beside slices 2–5. If S17-14 lands before S17-08, the Organization page gets the editor from the shared header.
+- Slice 6 runs after slice 4 and before slice 5; neither slice depends on the other, so the order is a choice, not a dependency. S17-14 landed before S17-08, so the Organization page has the editor from the shared header.
 - S17-06 can ship at any time.
 - S17-01 → S17-16 and S17-02, S17-17 are two parallel tracks.
 - S17-10 can run beside S17-09.
+- S17-19 can run beside S17-15; neither needs the other.
 
 **Spike 18 is open beside this one.** These PRs change the same code as a Spike 18 PR, and the map names the order in both maps:
 - S17-17 after S18-01, because both reshape `PromoteModel` and `PromoteView`.
@@ -243,6 +250,7 @@ S17-02 ──▶ S17-03 ──────────┴──▶ S17-04 ──
                                               ├──▶ S17-10
                                               └──▶ S17-11 ──▶ S17-12 ──▶ S17-13
 S17-14 ──▶ S17-15 (also after S17-16)
+S17-14 ──▶ S17-19 (also after S17-16)
 S17-06: none
 ```
 
@@ -422,6 +430,37 @@ Input to [`plan-pr`](../../../.agents/skills/plan-pr/SKILL.md).
 **Check.** Typing "Smith" in the omnibar lists the household with its mark; Return opens its page. Indexing adds one document per organization handle, 2,000 at scale.
 **Context.** [`add-searchable-kind`](../../../.agents/skills/add-searchable-kind/SKILL.md), as S17-01 leaves it.
 
+### Slice 6 — Working labels
+
+#### S17-14 — Working label editor
+
+**Ships.**
+- `canonicalentities.SetLabel`, an audited update shaped like `SetPreferredLikeness` and sharing `InsertTx`'s trim through one helper. Its effects reach the graph cache and the search index.
+- One FFI handler.
+- A research label slot in the shared Conclusion page header's right column, above the ref, so every kind gets it. It shows on every page, whatever titles it (user, 2026-12-03). Adding and editing open the kit's FormDialog; the header has no inline editor (board S17-D9, agreed 2026-12-03).
+- The ref shows in the header's right column on every page, including a page titled by its ref (user, 2026-12-03).
+
+**Not this PR.** The Promote prompt (S17-15). Merge's label choice (later).
+**Check.** Type "Mother of James" on a nameless Person page. The page, the Persons list and the omnibar show it in italic. Clearing it brings the ref back.
+**Context.** Working rule "A working label is one audited write for every kind"; [`working-labels.md`](working-labels.md); [`add-audit-scope`](../../../.agents/skills/add-audit-scope/SKILL.md), [`add-ffi-handler`](../../../.agents/skills/add-ffi-handler/SKILL.md).
+
+#### S17-15 — Working label on Promote
+
+**Ships.** The engine flags each Promote row and target whose handle would be titled by its ref, through S17-16's title rule (moved here from S17-16, user 2026-12-01). A flagged row shows a label field. Its copy names the missing title Property. The label rides in the Promote batch and is written at Done, in the same revision: a new handle's label through `CreateInput.Label`, an existing handle's through `SetLabel`. Cancel writes nothing.
+**Check.** Promote a new household with no recorded name. Type "the Smith household" and press Done. The new handle is titled by the label. A named person's row shows no field.
+**Context.** Working rule "Promote's label prompt reads the title rule"; [working-labels.md § One rule](working-labels.md#one-rule-not-one-per-kind).
+
+#### S17-19 — Event titles: research label first
+
+**Ships.**
+- `eventtitle.Parts` holds the research label and the card label as two inputs. `conclusionsummaries` (`eventTitle`) fills only the research label; `grapheventtitles` fills only the card label.
+- `eventtitle.Choose` tries the research label second, after the recorded name, and the card label where the label is tried today, after the subjects. Every Conclusion surface follows through the Event summary: the Event page, the Events list, Promote's rows and search. Swift draws the plan it is sent, so `EventTitleDisplay` has no order to change.
+- The plan weighs the longer-term shape: `conclusiontitle` owning "name, else label, else the kind's generated fallback, else ref", with Events declaring the matrix as their fallback in the kind registry (S17-16), so a later kind with a generated title (a household from its members) needs no new branch. Against the generic-infrastructure preference.
+
+**Not this PR.** The Promote label prompt (S17-15; its "titled by its ref" condition is unchanged). A subtitle for the generated title. Search's secondary line.
+**Check.** On an Event page for "Birth of James Smith", add the research label "James's baptism?". The page, the Events list, the omnibar and Promote's anchor row show it in italic. Clearing it brings "Birth of James Smith" back. On the Evidence graph the same event's card still reads "Birth of James Smith", and a card with a card label and no subjects still shows the card label. Backend-only test: `eventtitle_test.go` covers both orders.
+**Context.** Working rule "A research label and a card label are separate inputs to the title rule"; [working-labels.md § Event titles](working-labels.md#event-titles-the-label-before-the-generated-title). Tests to update: `core/eventtitle/eventtitle_test.go`, the summaries tests, `EventTitleDisplayTests`, `EventDetailTests`. Updates [`macos-client-patterns.md`](../../macos-client-patterns.md) only if it states the Event order.
+
 ### Slice 5 — Organizations on the Person page
 
 #### S17-11 — Affiliations on the Person page
@@ -452,23 +491,3 @@ Input to [`plan-pr`](../../../.agents/skills/plan-pr/SKILL.md).
 **Ships.** The organization type registry, keyed by `organization_type`, with an empty default and one `household` entry whose capability is co-members. For a row whose type has it, the engine lists the organization's other members whose windows overlap this person's, each with their own dating. It uses S17-12's window function, through `MembersOfOrganization`, on the person detail read, and fills the row's optional co-members data. Swift draws the line when the data is present and checks no type. Whether it needs a registered cache entry is the plan's call, against "no Go cache for a view that is one query".
 **Check.** Bar outcome 4: the 1905 child's household row lists the members whose windows reach theirs.
 **Context.** Working rules "Every organization obeys the simple rule; households are a registry exception" and "The household line reads the same windows"; `core/database/persondetail/lifeline.go` `lifelineTypes` as the pattern; [organizations.md § Households](organizations.md#households); [`catalog-caches.md`](../../catalog-caches.md) if it caches.
-
-### Slice 6 — Working labels
-
-#### S17-14 — Working label editor
-
-**Ships.**
-- `canonicalentities.SetLabel`, an audited update shaped like `SetPreferredLikeness` and sharing `InsertTx`'s trim through one helper. Its effects reach the graph cache and the search index.
-- One FFI handler.
-- A research label slot in the shared Conclusion page header's right column, above the ref, so every kind gets it. It shows on every page, whatever titles it (user, 2026-12-03). Adding and editing open the kit's FormDialog; the header has no inline editor (board S17-D9, agreed 2026-12-03).
-- The ref shows in the header's right column on every page, including a page titled by its ref (user, 2026-12-03).
-
-**Not this PR.** The Promote prompt (S17-15). Merge's label choice (later).
-**Check.** Type "Mother of James" on a nameless Person page. The page, the Persons list and the omnibar show it in italic. Clearing it brings the ref back.
-**Context.** Working rule "A working label is one audited write for every kind"; [`working-labels.md`](working-labels.md); [`add-audit-scope`](../../../.agents/skills/add-audit-scope/SKILL.md), [`add-ffi-handler`](../../../.agents/skills/add-ffi-handler/SKILL.md).
-
-#### S17-15 — Working label on Promote
-
-**Ships.** The engine flags each Promote row and target whose handle would be titled by its ref, through S17-16's title rule (moved here from S17-16, user 2026-12-01). A flagged row shows a label field. Its copy names the missing title Property. The label rides in the Promote batch and is written at Done, in the same revision: a new handle's label through `CreateInput.Label`, an existing handle's through `SetLabel`. Cancel writes nothing.
-**Check.** Promote a new household with no recorded name. Type "the Smith household" and press Done. The new handle is titled by the label. A named person's row shows no field.
-**Context.** Working rule "Promote's label prompt reads the title rule"; [working-labels.md § One rule](working-labels.md#one-rule-not-one-per-kind).

@@ -16,7 +16,7 @@ Spike 15 gave Sources their dates and metadata, and Spike 16 made the caches exa
 | --- | --- |
 | [**Deployment plan**](deployment-plan.md) | Goal, working rules, PR map, order |
 | [**Organizations and households**](organizations.md) | Design for the organization kind, both bridges, the membership window and households. PRs are in the map |
-| [**Working labels**](working-labels.md) | Design for the label editor and the Promote prompt |
+| [**Working labels**](working-labels.md) | Design for the label editor, the Promote prompt and Event titles |
 | [**Completed**](completed.md) | Finished steps |
 | [Design briefs](design/) | Claude Design, written just before the PR they gate |
 | [PR plans](prs/) | One per PR, written just before the PR |
