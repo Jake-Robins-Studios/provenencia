@@ -1,7 +1,7 @@
 # Ship log — S17-20 Search ranks without word rarity
 
 **Plan:** [`S17-20-search-without-word-rarity.md`](S17-20-search-without-word-rarity.md) · **Branch:** `s17-20-search-without-word-rarity` · **PR:** #1145
-**State:** ready
+**State:** ready (user round 1 done)
 
 Base: `main` @ `98d2bc0` (S18-21Q landed since planning; it also changes `FTSSearcher.Search`, plan's map note says the second to land rebases).
 
@@ -90,6 +90,15 @@ No new findings. MNT-3 (F-6): Resolved per the MNT reviewer. Nits (logged): `MNT
 ## Result
 Merged `origin/main` (docs-only: S18-23 plan) before finishing; gate re-run. Gate PASS · open: none · follow-ups: none · to user: —
 
+## User round 1 — quick fix
+Batch: USR-1 (user, 2026-12-04). Path chosen by the user: quick fix.
+
+| ID | Note | Decision |
+| --- | --- | --- |
+| USR-1 | "robins doug" from the Sources list put photo Sources ("Robins Family Photo at Kevin Muir's Wedding", "Photo Album, Wedding of James Robins and Amy Long") above persons "Robins, Doug". The user proposed lowering the section; the orchestrator recommended fixing the role instead and the user agreed | Fixed in `9e4a452c7`. Cause: `matchFields` credited the best role any word reached, so "Robins" in a title plus "Doug" elsewhere tied a title holding both, and the section broke the tie. Now the role is the lowest of each matched word's best role. Red first: `TestATitleHoldingEveryWordOutranksTheSection`. T-6's "one word in the title, one in a note" case now expects role body, reason notes. `omnibar-search.md` ranking step 2 and the plan's Landed note updated |
+
+Gate PASS at `9e4a452c7`.
+
 ## Cost
 Plan: 4,900 words (check-plan-docs info line).
 
@@ -103,3 +112,4 @@ Plan: 4,900 words (check-plan-docs info line).
 | 1 | implementer (fix) | sonnet | 104k |
 | 2 | MNT | opus | 38k |
 | 2 | SEC+PRF | opus | 40k |
+| U1 | orchestrator (quick fix) | — | — |
