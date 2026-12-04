@@ -8,11 +8,12 @@ enum WorkspaceSection: String, Sendable, CaseIterable, Codable {
     case sourceTypes = "source-types"
     case metadata
     case properties
-    /// Conclude: canonical handles. Persons since S9-07; Events and Places
-    /// are stub pages until S9-23 / S9-26.
+    /// Conclude: one section per primary kind (`primaryKind`): its canonical handles, a list and
+    /// a page for each.
     case persons
     case events
     case places
+    case organizations
 
     /// Retired section ids still found in saved navigation history (and
     /// accepted from any caller) mapped to their current section.
@@ -44,29 +45,44 @@ enum WorkspaceSection: String, Sendable, CaseIterable, Codable {
         self = section
     }
 
+    /// The primary kind a Conclude section lists and opens; nil for Source and Configure sections.
+    /// The one switch from a section to its kind: what the section says and draws is the kind's
+    /// descriptor, so a new kind adds a case here and nowhere else.
+    var primaryKind: EvidencePrimaryKind? {
+        switch self {
+        case .persons: .person
+        case .events: .event
+        case .places: .place
+        case .organizations: .organization
+        case .sources, .sourceTypes, .metadata, .properties: nil
+        }
+    }
+
     var label: LocalizedStringResource {
         switch self {
         case .sources: L10n.Workspace.sourcesTitle
         case .sourceTypes: L10n.Workspace.sourceTypesTitle
         case .metadata: L10n.Workspace.metadataTitle
         case .properties: L10n.Workspace.propertiesTitle
-        case .persons: L10n.Workspace.personsTitle
-        case .events: L10n.Workspace.eventsTitle
-        case .places: L10n.Workspace.placesTitle
+        case .persons, .events, .places, .organizations: concludeKind.descriptor.copy.sectionTitle
         }
     }
 
     /// The sidebar row's and history row's icon: a symbol for Source and
-    /// Configure, the list kind's mark for Conclude (S10-19).
+    /// Configure, the kind's mark for Conclude (S10-19).
     var glyph: PVGlyph {
         switch self {
         case .sources: .symbol(.library)
         case .sourceTypes: .symbol(.tag)
         case .metadata: .symbol(.list)
         case .properties: .symbol(.listTree)
-        case .persons: .mark(PersonsList.mark)
-        case .events: .mark(EventsList.mark)
-        case .places: .mark(PlacesList.mark)
+        case .persons, .events, .places, .organizations: .mark(concludeKind.markKey)
         }
+    }
+
+    /// The kind of a Conclude section; only read in the arms that name the four.
+    private var concludeKind: EvidencePrimaryKind {
+        guard let kind = primaryKind else { preconditionFailure("\(rawValue) is not a Conclude section") }
+        return kind
     }
 }

@@ -235,6 +235,16 @@ struct PlaceRegistry: Sendable {
             },
             viewIdentity: { $0.entityId }
         ),
+        Spec(
+            id: .organizationDetail,
+            presentation: .organizationDetail,
+            priority: 20,
+            matches: { $0.section == .organizations && $0.entityId != nil },
+            queryKeys: { project, location in
+                location.entityId.map { [.conclusionDetail(project: project, entityId: $0)] } ?? []
+            },
+            viewIdentity: { $0.entityId }
+        ),
     ]
 
     private var orderedSpecs: [Spec] {
