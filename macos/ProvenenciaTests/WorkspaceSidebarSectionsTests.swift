@@ -84,5 +84,31 @@ struct WorkspaceSidebarSectionsTests {
         #expect(WorkspaceSection.persons.glyph == .mark(.subjectPerson))
         #expect(WorkspaceSection.events.glyph == .mark(.subjectEvent))
         #expect(WorkspaceSection.places.glyph == .mark(.subjectPlace))
+        #expect(WorkspaceSection.organizations.glyph == .mark(.subjectOrganization))
+        #expect(WorkspaceSection(id: "organizations") == .organizations)
+        #expect(WorkspaceSection.organizations.primaryKind == .organization)
+        #expect(WorkspaceSection.sources.primaryKind == nil)
+    }
+
+    /// AC-2.5: the engine's organizations count is read into `CatalogCounts`, and no sidebar row
+    /// lists it until S17-09.
+    @Test func organizationsCountIsReadButNotListed() async throws {
+        let store = FakeStore()
+        store.subjectTypesByProject[projectDir] = [
+            CatalogSubjectType(
+                id: "type-org", key: "organization", origin: "provenencia", label: "Organization",
+                description: "", refPrefix: "ORG", candidateRefPrefix: "CPR"
+            ),
+        ]
+        store.subjectsByGraph["g1"] = [
+            CatalogSubject(id: "sub-1", ref: "CPR-1", sourceID: "s1", subjectTypeID: "type-org", label: "", description: ""),
+        ]
+        _ = store.seedPromotion(projectDir: projectDir, subjectID: "sub-1")
+        let catalogCounts = counts(store)
+        await catalogCounts.refreshAll()
+
+        #expect(catalogCounts.badge(for: .organizations) == 1)
+        let sections = WorkspaceSidebarSections.make(counts: catalogCounts)
+        #expect(sections[1].items.map(\.id) == [WorkspaceSection.persons, .events, .places].map(\.rawValue))
     }
 }

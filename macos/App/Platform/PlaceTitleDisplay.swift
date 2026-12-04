@@ -9,26 +9,17 @@ enum PlaceTitleDisplay {
     }
 
     static func titleSource(_ summary: CatalogPlaceSummary) -> PVTitleSource {
-        ConclusionSummaryDisplay.titleSource(summary.titleSource, entity: summary.entity, name: firstName(summary.names))
+        ConclusionSummaryDisplay.titleSource(summary.titleSource, entity: summary.entity, names: summary.names)
     }
 
     static func titleSource(_ place: CatalogChainedPlace) -> PVTitleSource {
-        ConclusionSummaryDisplay.titleSource(place.titleSource, entity: place.entity, name: firstName(place.names))
-    }
-
-    /// The first kept name with text.
-    private static func firstName(_ names: [String]) -> PVTitleSource? {
-        names.map(trimmed).first { !$0.isEmpty }.map { .name($0) }
-    }
-
-    fileprivate static func trimmed(_ value: String) -> String {
-        value.trimmingCharacters(in: .whitespacesAndNewlines)
+        ConclusionSummaryDisplay.titleSource(place.titleSource, entity: place.entity, names: place.names)
     }
 }
 
 extension CatalogPlaceSummary {
     /// Kept names beyond the one shown, for a later +N.
     var extraNameCount: Int {
-        max(0, names.map(PlaceTitleDisplay.trimmed).filter { !$0.isEmpty }.count - 1)
+        KeptNames.extraCount(names)
     }
 }

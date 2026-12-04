@@ -1813,9 +1813,9 @@ final class FakeStore: GenealogyStore, @unchecked Sendable {
             markCatalogSessionHeld(projectDir)
             if let workspaceNavCountsError { throw workspaceNavCountsError }
             var conclusions: [WorkspaceSection: Int] = [:]
-            for (kind, section) in [("person", WorkspaceSection.persons), ("event", .events), ("place", .places)]
-            where !workspaceNavSectionsDropped.contains(section) {
-                conclusions[section] = Self.handleCount(membershipBySubject, kind: kind)
+            for section in WorkspaceSection.allCases {
+                guard let kind = section.primaryKind, !workspaceNavSectionsDropped.contains(section) else { continue }
+                conclusions[section] = Self.handleCount(membershipBySubject, kind: kind.rawValue)
             }
             return WorkspaceNavCounts(sources: (sourcesByProject[projectDir] ?? []).count, conclusions: conclusions)
         }

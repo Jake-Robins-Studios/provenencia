@@ -218,6 +218,23 @@ struct ReconciledValueRowModel: Equatable, Identifiable {
         return row
     }
 
+    /// The row of a Property under the page's own label: every kept value of the field is listed. A
+    /// field with no records, or none at all, states that none is recorded.
+    static func recorded(
+        _ field: CatalogConclusionField?,
+        id: String,
+        label: String,
+        emptyText: String,
+        locale: Locale
+    ) -> Self {
+        guard let field, field.hasRecords else {
+            return .empty(id: id, label: label, face: .text, emptyText: emptyText)
+        }
+        var row = Self(field: field, locale: locale)
+        row.shown.emptyText = emptyText
+        return row.relabeled(label, field: field)
+    }
+
     /// A row with nothing behind it yet.
     static func empty(id: String, label: String, face: PVProvenanceFace, emptyText: String) -> Self {
         var row = Self(

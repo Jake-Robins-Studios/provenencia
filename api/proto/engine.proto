@@ -1877,6 +1877,20 @@ message PlaceSummary {
   ConclusionTitleSource title_source = 16;
 }
 
+// OrganizationSummary is one organization as a row. names are the kept
+// organization_name values in rank order; type is the kept organization_type.
+message OrganizationSummary {
+  CanonicalEntity entity = 1;
+  repeated string names = 2;
+  TermFacts type = 3;
+  // updated_revision and updated_at: List* responses only (S17-09).
+  int64 updated_revision = 4;
+  string updated_at = 5;
+  // The key the row's list sorts by. List* responses only (S17-09).
+  ListKey list_key = 6;
+  ConclusionTitleSource title_source = 7;
+}
+
 // ConclusionSummary is one handle's summary, by kind. A message that carries a
 // summary of any kind has this one field, built by conclusionSummaryProto and
 // mapped by mapConclusionSummary; mixed-kind reads go through Want.Add and ByIDs.
@@ -1885,6 +1899,7 @@ message ConclusionSummary {
     PersonSummary person = 1;
     EventSummary event = 2;
     PlaceSummary place = 3;
+    OrganizationSummary organization = 4;
   }
 }
 

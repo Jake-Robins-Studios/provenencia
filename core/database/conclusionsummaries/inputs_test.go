@@ -29,6 +29,7 @@ type inputsWorld struct {
 	country, region, city, town []byte
 	oldTown, newShire           []byte
 	york, toronto               []byte
+	household                   []byte
 }
 
 func (f *fixture) eventOf(kind string, year int) subjects.Subject {
@@ -99,7 +100,8 @@ func buildInputsWorld(f *fixture) inputsWorld {
 		elsewhere: f.promoteSubject(elsewhere), york: f.promoteSubject(york), toronto: f.promoteSubject(toronto),
 		james: f.promoteSubject(james), mary: f.promoteSubject(mary),
 		witness: f.promoteSubject(witness), loner: f.promoteSubject(loner),
-		birth: f.promoteSubject(birth), death: f.promoteSubject(death),
+		household: f.organization(f.Artifact, "household", "Smith"),
+		birth:     f.promoteSubject(birth), death: f.promoteSubject(death),
 		marriage: f.promoteSubject(marriage), residence: f.promoteSubject(residence),
 	}
 }
@@ -193,6 +195,12 @@ func TestInputsMatchIsolatedComposition(t *testing.T) {
 		if holds(got, c.id, c.bridge, c.end) != c.wantPresence {
 			t.Errorf("James %s: held %v, want %v", c.name, !c.wantPresence, c.wantPresence)
 		}
+	}
+
+	// D-4: an organization reads its own handle's values and no neighbor, so its
+	// inputs hold no key (a row never holds its own values).
+	if household := inputsOf(t, f, vocabkey.Organization, w.household); len(household) != 0 {
+		t.Errorf("the household's inputs hold %d keys, want none", len(household))
 	}
 
 	// A part_of link whose dates exclude it at the event's date is still read.

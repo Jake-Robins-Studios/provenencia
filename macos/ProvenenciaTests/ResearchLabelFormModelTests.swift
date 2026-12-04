@@ -73,8 +73,10 @@ struct ResearchLabelFormModelTests {
     }
 
     @Test func theSubtitleNamesTheKindOfPage() {
-        #expect(L10n.Conclusions.researchLabelSubtitle(section: .events).key == "conclusions.researchLabel.subtitle.events")
-        #expect(L10n.Conclusions.researchLabelSubtitle(section: .places).key == "conclusions.researchLabel.subtitle.places")
-        #expect(L10n.Conclusions.researchLabelSubtitle(section: .persons).key == "conclusions.researchLabel.subtitle.persons")
+        for (kind, key) in [
+            (EvidencePrimaryKind.person, "persons"), (.event, "events"), (.place, "places"), (.organization, "organizations"),
+        ] {
+            #expect(kind.descriptor.copy.researchLabelSubtitle.key == "conclusions.researchLabel.subtitle.\(key)")
+        }
     }
 }

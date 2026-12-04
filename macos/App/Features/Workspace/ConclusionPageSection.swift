@@ -43,15 +43,10 @@ enum ConclusionPageSection: String, Codable, CaseIterable, Sendable {
     case sources
 
     /// The sections a record page of `section` offers, in order. A kind that
-    /// has none returns `[]`; an Event or Place adopts sections by returning
+    /// has none returns `[]`; an Event, Place or Organization adopts sections by returning
     /// cases here.
     static func offered(by section: WorkspaceSection) -> [ConclusionPageSection] {
-        switch section {
-        case .persons:
-            return allCases
-        case .sources, .events, .places, .sourceTypes, .metadata, .properties:
-            return []
-        }
+        section.primaryKind == .person ? allCases : []
     }
 
     /// What the section reads beside the page's detail read, in the order the place warms

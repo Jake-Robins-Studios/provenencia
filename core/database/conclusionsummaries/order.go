@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"github.com/Jake-Robins-Studios/provenencia/core/conclusiontitle"
+	"github.com/Jake-Robins-Studios/provenencia/core/database/canonicalentities"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/nameformats"
 	"github.com/Jake-Robins-Studios/provenencia/core/datevalue"
 	"github.com/Jake-Robins-Studios/provenencia/core/valuecompare"
@@ -160,7 +161,19 @@ func personListKey(h PersonSummary, profile nameformats.Profile) ListKey {
 
 // placeListKey is a Place row's place in the Places list.
 func placeListKey(h PlaceSummary) ListKey {
-	return titleListKey(placeTitle(h), h.Entity.Ref)
+	return keptNamesListKey(h.Names, h.Entity)
+}
+
+// keptNamesListKey is the list key of a row titled by its kept names (a Place
+// or an Organization): by its first name, else its working label, else last by
+// its ref.
+func keptNamesListKey(names []string, entity canonicalentities.Entity) ListKey {
+	return titleListKey(keptNamesTitle(names, entity), entity.Ref)
+}
+
+// sortOrganizations is the Organizations list order.
+func sortOrganizations(rows []OrganizationSummary) {
+	sortByKey(rows, func(h OrganizationSummary) ListKey { return keptNamesListKey(h.Names, h.Entity) })
 }
 
 // sortPersons is the Persons list order.
@@ -187,14 +200,14 @@ func personSortKey(h PersonSummary, profile nameformats.Profile) string {
 	return conclusiontitle.Label(h.Entity.Label)
 }
 
-// placeTitle is the title a Place row sorts by: its first toponym,
-// else its working label; "" for a row titled by its ref.
-func placeTitle(h PlaceSummary) string {
-	switch h.TitleSource() {
+// keptNamesTitle is the title a row titled by its kept names sorts by: its
+// first name, else its working label; "" for a row titled by its ref.
+func keptNamesTitle(names []string, entity canonicalentities.Entity) string {
+	switch keptNamesTitleSource(names, entity.Label) {
 	case conclusiontitle.SourceName:
-		return h.Names[0]
+		return names[0]
 	case conclusiontitle.SourceLabel:
-		return conclusiontitle.Label(h.Entity.Label)
+		return conclusiontitle.Label(entity.Label)
 	default:
 		return ""
 	}

@@ -433,6 +433,55 @@ func citedPlace(t *testing.T) (dir, entityID string) {
 	return dir, entityID
 }
 
+// citedOrganization promotes an organization named Smith and Smith family of
+// type household.
+func citedOrganization(t *testing.T) (dir, entityID string) {
+	t.Helper()
+	dir, user, sourceID, _ := subjectFixture(t)
+	userID, err := uuid.Parse(user)
+	if err != nil {
+		t.Fatal(err)
+	}
+	source, err := uuid.Parse(sourceID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := withProjectCatalog(dir, func(c *database.Catalog) error {
+		graph := evidencegraphstest.SoleGraph(t, c, source[:]).ID
+		s := subjectstest.On(t, c, userID[:], graph, "organization", "")
+		name, err := properties.Lookup(c, "organization_name", vocabkey.OriginProvenencia)
+		if err != nil {
+			return err
+		}
+		typ, err := properties.Lookup(c, "organization_type", vocabkey.OriginProvenencia)
+		if err != nil {
+			return err
+		}
+		household, err := propertyterms.Lookup(c, typ.ID, "household", vocabkey.OriginProvenencia)
+		if err != nil {
+			return err
+		}
+		art, err := artifactstest.Create(c, userID[:], artifacts.CreateInput{SourceID: source[:], Label: "Scan"})
+		if err != nil {
+			return err
+		}
+		_, _, err = observationstest.Cite(c, userID[:], s.GraphID, art.ID, depictionvaluetest.Locator, []observations.Input{
+			{SubjectID: s.ID, PropertyID: name.ID, Scalar: propertymeta.TextScalar("Smith")},
+			{SubjectID: s.ID, PropertyID: name.ID, Scalar: propertymeta.TextScalar("Smith family")},
+			{SubjectID: s.ID, PropertyID: typ.ID, ValueTermID: household.ID},
+		}...)
+		if err != nil {
+			return err
+		}
+		p := promotetest.Save(t, c, userID[:], promote.Input{SubjectID: s.ID})
+		entityID = database.UUIDString(p.Entity.ID)
+		return nil
+	}); err != nil {
+		t.Fatal(err)
+	}
+	return dir, entityID
+}
+
 func TestWorkspaceNavCountsConclusionHandles(t *testing.T) {
 	dir, _ := namedPerson(t)
 	t.Cleanup(func() { _ = catalogsession.CloseAll() })
@@ -470,7 +519,7 @@ func TestWorkspaceNavCountsConclusionHandles(t *testing.T) {
 	if err := proto.Unmarshal(out, &resp); err != nil {
 		t.Fatal(err)
 	}
-	if want := conclusionCounts(1, 1, 2); !slices.EqualFunc(resp.GetConclusions(), want, func(a, b *engine.ConclusionCount) bool { return proto.Equal(a, b) }) {
+	if want := conclusionCounts(1, 1, 2, 0); !slices.EqualFunc(resp.GetConclusions(), want, func(a, b *engine.ConclusionCount) bool { return proto.Equal(a, b) }) {
 		t.Fatalf("conclusions %v, want %v", resp.GetConclusions(), want)
 	}
 }
@@ -538,6 +587,15 @@ func TestListSubjectMembershipsCarrySummaries(t *testing.T) {
 		}
 		wantLocation(t, got[0], workspacelocation.Places)
 	})
+	t.Run("organization", func(t *testing.T) {
+		dir, _ := citedOrganization(t)
+		got := membershipsIn(t, dir)
+		if len(got) != 1 || got[0].GetSummary().GetOrganization().GetNames()[0] != "Smith" ||
+			got[0].GetSummary().GetOrganization().GetTitleSource() != engine.ConclusionTitleSource_CONCLUSION_TITLE_SOURCE_NAME {
+			t.Fatalf("%+v", got)
+		}
+		wantLocation(t, got[0], workspacelocation.Organizations)
+	})
 }
 
 // wantLocation checks a membership carries its handle's page: the section and
@@ -570,9 +628,10 @@ func titleSourceOf(t *testing.T, s *engine.ConclusionSummary) engine.ConclusionT
 func TestSummaryProtosCarryTitleSource(t *testing.T) {
 	t.Cleanup(func() { _ = catalogsession.CloseAll() })
 	fixtures := map[string]func(*testing.T) (string, string){
-		vocabkey.Person: namedPersonID,
-		vocabkey.Event:  citedEvent,
-		vocabkey.Place:  citedPlace,
+		vocabkey.Person:       namedPersonID,
+		vocabkey.Event:        citedEvent,
+		vocabkey.Place:        citedPlace,
+		vocabkey.Organization: citedOrganization,
 	}
 	for _, kind := range vocabkeytest.Built(vocabkeytest.LayerWire) {
 		fixture, ok := fixtures[kind]

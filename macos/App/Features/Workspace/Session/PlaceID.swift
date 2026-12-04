@@ -17,4 +17,5 @@ enum PlaceID: Hashable, Sendable, CaseIterable {
     case eventDetail
     case placesList
     case placeDetail
+    case organizationDetail
 }

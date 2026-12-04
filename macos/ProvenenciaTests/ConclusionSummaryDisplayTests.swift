@@ -28,11 +28,36 @@ struct ConclusionSummaryDisplayTests {
         .place(CatalogPlaceSummary(entity: entity, names: ["Leeds"], titleSource: source))
     }
 
+    private func organization(_ source: CatalogTitleSource, type: String? = "household") -> CatalogConclusionSummary {
+        .organization(CatalogOrganizationSummary(
+            entity: entity,
+            names: ["Smith"],
+            type: CatalogTermFacts(
+                term: type.map { .term(id: "t", key: $0, label: "Household", origin: CatalogOrigin.provenencia) },
+                count: type == nil ? 0 : 1
+            ),
+            titleSource: source
+        ))
+    }
+
+    /// AC-2.4: an organization is titled by its first name, its label or its ref, as every kind is.
+    @Test func organizationTitlesByNameLabelOrRef() {
+        #expect(ConclusionSummaryDisplay.titleSource(organization(.name)) == .name("Smith"))
+        #expect(ConclusionSummaryDisplay.titleSource(organization(.label)) == .label("Mother of James"))
+        #expect(ConclusionSummaryDisplay.titleSource(organization(.ref)) == .ref("PER-7KD45"))
+        #expect(ConclusionSummaryDisplay.namedTitle(organization(.name)) == .name("Smith"))
+        #expect(ConclusionSummaryDisplay.namedTitle(organization(.ref)) == nil)
+        #expect(ConclusionSummaryDisplay.ref(organization(.name)) == "PER-7KD45")
+        #expect(ConclusionSummaryDisplay.secondary(organization(.name)) == "Household")
+        #expect(ConclusionSummaryDisplay.secondary(organization(.name, type: nil)) == "")
+    }
+
     @Test func eachSourceDrawsNameLabelOrRefForEveryKind() {
         let kinds: [(name: String, make: (CatalogTitleSource) -> CatalogConclusionSummary)] = [
             ("John Smith", { self.person($0) }),
             ("The Great Fire", { self.event($0) }),
             ("Leeds", { self.place($0) }),
+            ("Smith", { self.organization($0) }),
         ]
         for kind in kinds {
             #expect(ConclusionSummaryDisplay.titleSource(kind.make(.name), locale: en) == .name(kind.name))

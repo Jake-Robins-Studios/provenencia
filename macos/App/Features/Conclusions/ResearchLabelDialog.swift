@@ -20,7 +20,7 @@ private struct ResearchLabelDialogModifier: ViewModifier {
                 title: model?.isEditing == true
                     ? L10n.Conclusions.researchLabelEditTitle
                     : L10n.Conclusions.researchLabelAdd,
-                subtitle: L10n.Conclusions.researchLabelSubtitle(section: model?.section ?? .persons),
+                subtitle: (model?.section.primaryKind ?? .person).descriptor.copy.researchLabelSubtitle,
                 confirm: L10n.Conclusions.researchLabelSave,
                 cancel: L10n.Conclusions.researchLabelCancel
             ),

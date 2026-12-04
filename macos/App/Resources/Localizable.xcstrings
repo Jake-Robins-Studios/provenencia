@@ -225,6 +225,18 @@
         }
       }
     },
+    "conclusions.researchLabel.subtitle.organizations": {
+      "comment": "Subtitle of the research label dialog on an Organization page",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A custom label to help identify organizations whose researched name is unknown or non-existent."
+          }
+        }
+      }
+    },
     "conclusions.researchLabel.field": {
       "comment": "Field label in the research label dialog",
       "extractionState": "manual",
@@ -12580,6 +12592,18 @@
         }
       }
     },
+    "workspace.section.organizations.title": {
+      "comment": "Workspace sidebar destination and page title: Organizations (Conclude section)",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Organizations"
+          }
+        }
+      }
+    },
     "workspace.sidebar.section.conclude": {
       "comment": "Sidebar section title above Persons, Events and Places (workflow stage)",
       "extractionState": "manual",
@@ -18786,6 +18810,18 @@
         }
       }
     },
+    "conclusions.organization.mark": {
+      "comment": "Spoken label of the organization mark in an Organization page's header; an organization has no pictures",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Organization"
+          }
+        }
+      }
+    },
     "conclusions.place.noImage": {
       "comment": "Thumbnail placeholder on a Place page when no image is recorded",
       "extractionState": "manual",
@@ -19046,6 +19082,54 @@
           "stringUnit": {
             "state": "translated",
             "value": "No place recorded"
+          }
+        }
+      }
+    },
+    "conclusions.organization.names": {
+      "comment": "Row label for an Organization's names",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Names"
+          }
+        }
+      }
+    },
+    "conclusions.organization.emptyNames": {
+      "comment": "Empty Names row on an Organization page",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No names recorded"
+          }
+        }
+      }
+    },
+    "conclusions.organization.type": {
+      "comment": "Row label for an Organization's type",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Type"
+          }
+        }
+      }
+    },
+    "conclusions.organization.noType": {
+      "comment": "Line under an Organization page's title, and its empty Type row, when no type is recorded",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No type recorded"
           }
         }
       }

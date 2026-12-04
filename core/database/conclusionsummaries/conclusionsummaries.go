@@ -1,5 +1,5 @@
 // Package conclusionsummaries composes the row-shaped summary of each canonical
-// Person, Event, and Place from the auto-reconciler cache (Spike 9
+// Person, Event, Place, and Organization from the auto-reconciler cache (Spike 9
 // R4). One summary composer per kind serves every surface that shows a handle
 // as a row: lists, Promote's target picker, omnibar hits, later tree nodes.
 //
@@ -130,11 +130,12 @@ func (t PersonSummary) isRow() {}
 
 // TitleSource is name when the place has a toponym, else label or ref.
 func (p ChainedPlace) TitleSource() conclusiontitle.Source {
-	return placeTitleSource(p.Names, p.Entity.Label)
+	return keptNamesTitleSource(p.Names, p.Entity.Label)
 }
 
-// placeTitleSource is name when a place has a toponym (the composer keeps only
-// toponyms with text), else label or ref.
-func placeTitleSource(names []string, label string) conclusiontitle.Source {
+// keptNamesTitleSource is name when a row has a kept name (the composer keeps
+// only names with text), else label or ref: the rule of a Place and of an
+// Organization.
+func keptNamesTitleSource(names []string, label string) conclusiontitle.Source {
 	return conclusiontitle.Choose(len(names) > 0, label)
 }

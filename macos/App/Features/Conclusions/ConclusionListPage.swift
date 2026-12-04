@@ -43,14 +43,14 @@ protocol ConclusionListKind {
     associatedtype Secondary: View
 
     static func key(project: ProjectKey) -> CatalogQueryKey
-    static var title: LocalizedStringResource { get }
+    /// The kind the list shows; its title and mark are the kind's descriptor's.
+    static var primaryKind: EvidencePrimaryKind { get }
     /// Stable identifier root: `<root>.list`, `<root>.empty`, `<root>.row.<ref>`.
     static var identifierRoot: String { get }
     static var emptyTitle: LocalizedStringResource { get }
     static var emptyMessage: LocalizedStringResource { get }
     static func countMeta(_ count: Int) -> String
     static func refreshingMeta(_ count: Int) -> String
-    static var mark: PVMarkKey { get }
 
     static func ref(_ row: Row) -> String
     /// RFC3339 UTC time of the row's last revision; empty when unknown.
@@ -69,6 +69,9 @@ protocol ConclusionListKind {
 }
 
 extension ConclusionListKind {
+    static var title: LocalizedStringResource { primaryKind.descriptor.copy.sectionTitle }
+    static var mark: PVMarkKey { primaryKind.markKey }
+
     static func extraCount(_: Row) -> Int { 0 }
 
     static func titleSource(_ row: Row, orders: NameFormatOrders) -> PVTitleSource {

@@ -254,7 +254,9 @@ func datingProperties(kind valuecompare.DatingKind) []DatingProperty {
 	return datingPropertiesByKind[kind]
 }
 
-func toponyms(n *graphcache.Node, propID []byte) []string {
+// keptTexts is the kept texts of a Property in rank order, trimmed, leaving out
+// a value with no text: the names of a kind titled by them.
+func keptTexts(n *graphcache.Node, propID []byte) []string {
 	var names []string
 	for _, row := range n.Kept(propID) {
 		name := strings.TrimSpace(row.Text)
@@ -311,7 +313,8 @@ func handleActivity(c *database.Catalog, id []byte) (effects.Activity, error) {
 	return c.Graph().Activity(effects.ScopeCanonicalEntity, id)
 }
 
-// Row is one kind's summary: a PersonSummary, EventSummary or PlaceSummary.
+// Row is one kind's summary: a PersonSummary, EventSummary, PlaceSummary or
+// OrganizationSummary.
 // Summaries holds rows by kind so a caller that does not care which kind it
 // has reads it without a type switch.
 type Row interface {
@@ -339,30 +342,29 @@ type kindReader struct {
 	check func(g *graphcache.Graph, v vocab, id []byte, row Row) error
 }
 
+// kindRead composes one kind's summaries: persons, events, places and
+// organizations share this signature. all reads every unmerged entity of the
+// kind, else the unmerged ones among ids; the rows come back in list order.
+type kindRead[H Row] func(g *graphcache.Graph, ids [][]byte, all, store bool, rec *inputBudget) ([]H, map[string][]graphcache.InputKey, error)
+
+// readerOf is the kindReader of a kind's read, with its check.
+func readerOf[H Row](read kindRead[H], check func(g *graphcache.Graph, v vocab, id []byte, row Row) error) kindReader {
+	return kindReader{
+		read: func(g *graphcache.Graph, ids [][]byte, store bool, rec *inputBudget) ([]Row, map[string][]graphcache.InputKey, error) {
+			out, inputs, err := read(g, ids, false, store, rec)
+			return rowsOf(out), inputs, err
+		},
+		check: check,
+	}
+}
+
 // readerByKind holds the summary reader of each primary kind. TestReaderByKindIsBuilt
 // holds its keys to the kinds with a summaries layer.
 var readerByKind = map[string]kindReader{
-	vocabkey.Person: {
-		read: func(g *graphcache.Graph, ids [][]byte, store bool, rec *inputBudget) ([]Row, map[string][]graphcache.InputKey, error) {
-			out, inputs, err := persons(g, ids, false, store, rec)
-			return rowsOf(out), inputs, err
-		},
-		check: checkPerson,
-	},
-	vocabkey.Event: {
-		read: func(g *graphcache.Graph, ids [][]byte, store bool, rec *inputBudget) ([]Row, map[string][]graphcache.InputKey, error) {
-			out, inputs, err := events(g, ids, false, store, rec)
-			return rowsOf(out), inputs, err
-		},
-		check: checkEvent,
-	},
-	vocabkey.Place: {
-		read: func(g *graphcache.Graph, ids [][]byte, store bool, rec *inputBudget) ([]Row, map[string][]graphcache.InputKey, error) {
-			out, inputs, err := places(g, ids, false, store, rec)
-			return rowsOf(out), inputs, err
-		},
-		check: checkPlace,
-	},
+	vocabkey.Person:       readerOf(persons, checkFinished(persons, finishPerson)),
+	vocabkey.Event:        readerOf(events, checkFinished(events, finishEvent)),
+	vocabkey.Place:        readerOf(places, checkPlace),
+	vocabkey.Organization: readerOf(organizations, checkFinished(organizations, finishOrganization)),
 }
 
 func rowsOf[H Row](rows []H) []Row {
@@ -1400,7 +1402,7 @@ func composePlaces(g *graphcache.Graph, v vocab, nodes []*graphcache.Node, store
 }
 
 func placeShell(n *graphcache.Node, v vocab) (PlaceSummary, error) {
-	h := PlaceSummary{Entity: canonicalentities.FromNode(n), Names: toponyms(n, v.prop(vocabkey.PropertyToponym))}
+	h := PlaceSummary{Entity: canonicalentities.FromNode(n), Names: keptTexts(n, v.prop(vocabkey.PropertyToponym))}
 	var err error
 	if h.StartDate, _, err = keptDateAt(n, v.prop(vocabkey.PropertyStartDate)); err != nil {
 		return PlaceSummary{}, err

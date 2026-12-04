@@ -16,19 +16,7 @@ struct PlaceDetailView: View {
             errorIdentifier: "places.detail.error",
             userID: userID,
             make: { detail, _ in PlaceDetailContent(detail: detail) },
-            secondary: { PlaceDetailChain(text: $0.chain, recorded: $0.chainIsRecorded) }
+            secondary: { ConclusionDetailTextLine(text: $0.chain, recorded: $0.chainIsRecorded) }
         )
-    }
-}
-
-/// The parent chain under the title, or the sentence that none is recorded.
-private struct PlaceDetailChain: View {
-    let text: String
-    let recorded: Bool
-
-    var body: some View {
-        Text(verbatim: text)
-            .font(PVFont.body(size: PVTypeScale.bodySmall, italic: true))
-            .foregroundStyle(recorded ? PVColor.textPrimary : PVColor.textMuted)
     }
 }

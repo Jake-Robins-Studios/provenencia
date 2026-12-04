@@ -7,13 +7,12 @@ typealias EventsListView = ConclusionListPage<EventsList>
 
 enum EventsList: ConclusionListKind {
     static func key(project: ProjectKey) -> CatalogQueryKey { .eventsList(project: project) }
-    static var title: LocalizedStringResource { L10n.Workspace.eventsTitle }
+    static var primaryKind: EvidencePrimaryKind { .event }
     static var identifierRoot: String { "events" }
     static var emptyTitle: LocalizedStringResource { L10n.Workspace.eventsEmptyTitle }
     static var emptyMessage: LocalizedStringResource { L10n.Workspace.eventsEmptyMessage }
     static func countMeta(_ count: Int) -> String { L10n.Workspace.eventCount(count) }
     static func refreshingMeta(_ count: Int) -> String { L10n.Workspace.eventCountRefreshing(count) }
-    static var mark: PVMarkKey { .subjectEvent }
 
     static func ref(_ summary: CatalogEventSummary) -> String { summary.entity.ref }
     static func updatedAt(_ summary: CatalogEventSummary) -> String { summary.updated.at }

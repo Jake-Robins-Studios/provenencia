@@ -5,9 +5,10 @@ import "github.com/Jake-Robins-Studios/provenencia/core/vocabkey"
 // sectionByKind is the workspace section each primary kind opens in. A kind
 // with no entry has no location.
 var sectionByKind = map[string]string{
-	vocabkey.Person: Persons,
-	vocabkey.Event:  Events,
-	vocabkey.Place:  Places,
+	vocabkey.Person:       Persons,
+	vocabkey.Event:        Events,
+	vocabkey.Place:        Places,
+	vocabkey.Organization: Organizations,
 }
 
 // ConclusionSection returns the workspace section a primary conclusion kind

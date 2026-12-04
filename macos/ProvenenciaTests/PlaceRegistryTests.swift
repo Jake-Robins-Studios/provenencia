@@ -248,6 +248,7 @@ struct PlaceRegistryTests {
             case .eventDetail: .eventDetail(entityId: "e1", ref: "EVT-1", title: "Fire at York")
             case .placesList: .sectionRoot(.places)
             case .placeDetail: .placeDetail(entityId: "e1", ref: "PLC-1", title: "York")
+            case .organizationDetail: .organizationDetail(entityId: "e1", ref: "ORG-1", title: "Smith")
             }
             let place = resolve(location)
             #expect(place?.placeID == id)
@@ -329,6 +330,14 @@ struct PlaceRegistryTests {
         #expect(detail?.queryKeys == [.conclusionDetail(project: project, entityId: "plc-1")])
     }
 
+    @Test func organizationDetailResolvesItsPlace() {
+        let detail = resolve(.organizationDetail(entityId: "e1", ref: "ORG-1", title: "Smith"))
+        #expect(detail?.placeID == .organizationDetail)
+        #expect(detail?.presentation == .organizationDetail)
+        #expect(detail?.queryKeys == [.conclusionDetail(project: project, entityId: "e1")])
+        #expect(detail?.viewIdentity == "e1")
+    }
+
     @Test func viewIdentityResetsOnTheViewsOwnId() {
         func identity(_ location: WorkspaceLocation) -> String? {
             resolve(location)?.viewIdentity
@@ -373,6 +382,7 @@ struct PlaceRegistryTests {
         #expect(identity(.personDetail(entityId: "e1", ref: "PER-1", title: "Ann")) == "e1")
         #expect(identity(.eventDetail(entityId: "e1", ref: "EVT-1", title: "Fire")) == "e1")
         #expect(identity(.placeDetail(entityId: "e1", ref: "PLC-1", title: "York")) == "e1")
+        #expect(identity(.organizationDetail(entityId: "e1", ref: "ORG-1", title: "Smith")) == "e1")
 
         #expect(identity(WorkspaceLocation(section: .metadata, fieldId: "fld-1", title: "Author")) == nil)
         #expect(identity(WorkspaceLocation(section: .sourceTypes, typeId: "typ-1", title: "Book")) == "typ-1")

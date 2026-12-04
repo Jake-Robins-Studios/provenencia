@@ -124,6 +124,8 @@ struct WorkspaceDestinationHostTests {
         #expect(WorkspaceDestinationHost.destinationKind(for: .placesList) == .places)
         #expect(presentation(for: .placeDetail(entityId: "e1", ref: "PLC-1", title: "York")) == .placeDetail)
         #expect(WorkspaceDestinationHost.destinationKind(for: .placeDetail) == .places)
+        #expect(presentation(for: .organizationDetail(entityId: "e1", ref: "ORG-1", title: "Smith")) == .organizationDetail)
+        #expect(WorkspaceDestinationHost.destinationKind(for: .organizationDetail) == .organizations)
     }
 
     @Test func propertiesPresentationHasOwnKind() {
@@ -155,6 +157,7 @@ struct WorkspaceDestinationHostTests {
             .personDetail(entityId: "e1", ref: "PER-1", title: nil),
             .eventDetail(entityId: "e1", ref: "EVT-1", title: "Fire at York"),
             .placeDetail(entityId: "e1", ref: "PLC-1", title: "York"),
+            .organizationDetail(entityId: "e1", ref: "ORG-1", title: "Smith"),
         ]
         let known = Set(WorkspacePresentationID.allCases)
         for location in locations {
@@ -164,6 +167,6 @@ struct WorkspaceDestinationHostTests {
             }
             #expect(known.contains(place.presentation))
         }
-        #expect(known.count == 15)
+        #expect(known.count == 16)
     }
 }

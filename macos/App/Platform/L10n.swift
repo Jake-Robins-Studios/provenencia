@@ -108,6 +108,10 @@ enum L10n {
         let openPage, openAccessibility: LocalizedStringResource
         let unpromoteKeeps, unpromoteCheckFailed, unpromoteDeletes: LocalizedStringResource
         let searchHit: LocalizedStringResource
+        /// The workspace section's title: the sidebar row, the history row and the page's crumb.
+        let sectionTitle: LocalizedStringResource
+        /// The research label dialog's subtitle: the one sentence with the kind's noun.
+        let researchLabelSubtitle: LocalizedStringResource
 
         static let person = PrimaryKindCopy(
             promoteSection: LocalizedStringResource("promote.page.kind.person", defaultValue: "People", comment: "Promote section of person rows"),
@@ -125,7 +129,13 @@ enum L10n {
             unpromoteKeeps: LocalizedStringResource("unpromote.confirmMessage.person", defaultValue: "This promotion is removed. The cards stay on the graph, and the person stays.", comment: "Message of the Unpromote confirm when the person keeps another record"),
             unpromoteCheckFailed: LocalizedStringResource("unpromote.confirmPreflightFailed.person", defaultValue: "The check for whether this person is deleted could not run. Confirming may still delete this person. The cards stay on the graph.", comment: "Unpromote confirm when GetUnpromoteImpact fails for a person"),
             unpromoteDeletes: LocalizedStringResource("unpromote.confirmMessageDeletes.person", defaultValue: "%@ has no other records, so this person is deleted. The cards stay on the graph.", comment: "Unpromote confirm when the Person handle is deleted; argument is the titled record, as in John Smith (PER-7KD45)"),
-            searchHit: LocalizedStringResource("workspace.omnibar.kind.person", defaultValue: "Person", comment: "Kind chip on an omnibar hit for a Person")
+            searchHit: LocalizedStringResource("workspace.omnibar.kind.person", defaultValue: "Person", comment: "Kind chip on an omnibar hit for a Person"),
+            sectionTitle: L10n.Workspace.personsTitle,
+            researchLabelSubtitle: LocalizedStringResource(
+                "conclusions.researchLabel.subtitle.persons",
+                defaultValue: "A custom label to help identify persons whose researched name is unknown or non-existent.",
+                comment: "Subtitle of the research label dialog on a Person page"
+            )
         )
 
         static let event = PrimaryKindCopy(
@@ -144,7 +154,13 @@ enum L10n {
             unpromoteKeeps: LocalizedStringResource("unpromote.confirmMessage.event", defaultValue: "This promotion is removed. The cards stay on the graph, and the event stays.", comment: "Message of the Unpromote confirm when the event keeps another record"),
             unpromoteCheckFailed: LocalizedStringResource("unpromote.confirmPreflightFailed.event", defaultValue: "The check for whether this event is deleted could not run. Confirming may still delete this event. The cards stay on the graph.", comment: "Unpromote confirm when GetUnpromoteImpact fails for an event"),
             unpromoteDeletes: LocalizedStringResource("unpromote.confirmMessageDeletes.event", defaultValue: "%@ has no other records, so this event is deleted. The cards stay on the graph.", comment: "Unpromote confirm when the Event handle is deleted; argument is the titled record, as in John Smith (PER-7KD45)"),
-            searchHit: LocalizedStringResource("workspace.omnibar.kind.event", defaultValue: "Event", comment: "Kind chip on an omnibar hit for an Event")
+            searchHit: LocalizedStringResource("workspace.omnibar.kind.event", defaultValue: "Event", comment: "Kind chip on an omnibar hit for an Event"),
+            sectionTitle: L10n.Workspace.eventsTitle,
+            researchLabelSubtitle: LocalizedStringResource(
+                "conclusions.researchLabel.subtitle.events",
+                defaultValue: "A custom label to help identify events whose researched name is unknown or non-existent.",
+                comment: "Subtitle of the research label dialog on an Event page"
+            )
         )
 
         static let place = PrimaryKindCopy(
@@ -163,7 +179,13 @@ enum L10n {
             unpromoteKeeps: LocalizedStringResource("unpromote.confirmMessage.place", defaultValue: "This promotion is removed. The cards stay on the graph, and the place stays.", comment: "Message of the Unpromote confirm when the place keeps another record"),
             unpromoteCheckFailed: LocalizedStringResource("unpromote.confirmPreflightFailed.place", defaultValue: "The check for whether this place is deleted could not run. Confirming may still delete this place. The cards stay on the graph.", comment: "Unpromote confirm when GetUnpromoteImpact fails for a place"),
             unpromoteDeletes: LocalizedStringResource("unpromote.confirmMessageDeletes.place", defaultValue: "%@ has no other records, so this place is deleted. The cards stay on the graph.", comment: "Unpromote confirm when the Place handle is deleted; argument is the titled record, as in John Smith (PER-7KD45)"),
-            searchHit: LocalizedStringResource("workspace.omnibar.kind.place", defaultValue: "Place", comment: "Kind chip on an omnibar hit for a Place")
+            searchHit: LocalizedStringResource("workspace.omnibar.kind.place", defaultValue: "Place", comment: "Kind chip on an omnibar hit for a Place"),
+            sectionTitle: L10n.Workspace.placesTitle,
+            researchLabelSubtitle: LocalizedStringResource(
+                "conclusions.researchLabel.subtitle.places",
+                defaultValue: "A custom label to help identify places whose researched name is unknown or non-existent.",
+                comment: "Subtitle of the research label dialog on a Place page"
+            )
         )
 
         static let organization = PrimaryKindCopy(
@@ -182,7 +204,13 @@ enum L10n {
             unpromoteKeeps: LocalizedStringResource("unpromote.confirmMessage.organization", defaultValue: "This promotion is removed. The cards stay on the graph, and the organization stays.", comment: "Message of the Unpromote confirm when the organization keeps another record"),
             unpromoteCheckFailed: LocalizedStringResource("unpromote.confirmPreflightFailed.organization", defaultValue: "The check for whether this organization is deleted could not run. Confirming may still delete this organization. The cards stay on the graph.", comment: "Unpromote confirm when GetUnpromoteImpact fails for an organization"),
             unpromoteDeletes: LocalizedStringResource("unpromote.confirmMessageDeletes.organization", defaultValue: "%@ has no other records, so this organization is deleted. The cards stay on the graph.", comment: "Unpromote confirm when the Organization handle is deleted; argument is the titled record, as in John Smith (PER-7KD45)"),
-            searchHit: LocalizedStringResource("workspace.omnibar.kind.organization", defaultValue: "Organization", comment: "Kind chip on an omnibar hit for an Organization")
+            searchHit: LocalizedStringResource("workspace.omnibar.kind.organization", defaultValue: "Organization", comment: "Kind chip on an omnibar hit for an Organization"),
+            sectionTitle: L10n.Workspace.organizationsTitle,
+            researchLabelSubtitle: LocalizedStringResource(
+                "conclusions.researchLabel.subtitle.organizations",
+                defaultValue: "A custom label to help identify organizations whose researched name is unknown or non-existent.",
+                comment: "Subtitle of the research label dialog on an Organization page"
+            )
         )
     }
 
@@ -1231,6 +1259,12 @@ enum L10n {
             "workspace.section.places.title",
             defaultValue: "Places",
             comment: "Workspace sidebar destination and page title: Places (Conclude section)"
+        )
+
+        static let organizationsTitle = LocalizedStringResource(
+            "workspace.section.organizations.title",
+            defaultValue: "Organizations",
+            comment: "Workspace sidebar destination and page title: Organizations (Conclude section)"
         )
 
         /// Places list header meta: "1 place · by name" / "N places · by name".
@@ -10670,30 +10704,6 @@ enum L10n {
             comment: "Accessibility label and tooltip of the pencil beside a record's research label"
         )
 
-        /// The research label dialog's subtitle: the one sentence with its kind's noun.
-        static func researchLabelSubtitle(section: WorkspaceSection) -> LocalizedStringResource {
-            switch section {
-            case .events:
-                return LocalizedStringResource(
-                    "conclusions.researchLabel.subtitle.events",
-                    defaultValue: "A custom label to help identify events whose researched name is unknown or non-existent.",
-                    comment: "Subtitle of the research label dialog on an Event page"
-                )
-            case .places:
-                return LocalizedStringResource(
-                    "conclusions.researchLabel.subtitle.places",
-                    defaultValue: "A custom label to help identify places whose researched name is unknown or non-existent.",
-                    comment: "Subtitle of the research label dialog on a Place page"
-                )
-            case .persons, .sources, .sourceTypes, .metadata, .properties:
-                return LocalizedStringResource(
-                    "conclusions.researchLabel.subtitle.persons",
-                    defaultValue: "A custom label to help identify persons whose researched name is unknown or non-existent.",
-                    comment: "Subtitle of the research label dialog on a Person page"
-                )
-            }
-        }
-
         static let researchLabelField = LocalizedStringResource(
             "conclusions.researchLabel.field",
             defaultValue: "Research label",
@@ -11480,6 +11490,12 @@ enum L10n {
             comment: "Thumbnail placeholder on a Place page when no image is recorded"
         )
 
+        static let organizationMark = LocalizedStringResource(
+            "conclusions.organization.mark",
+            defaultValue: "Organization",
+            comment: "Spoken label of the organization mark in an Organization page's header; an organization has no pictures"
+        )
+
         static let eventDate = LocalizedStringResource(
             "conclusions.event.date",
             defaultValue: "Date",
@@ -11514,6 +11530,30 @@ enum L10n {
             "conclusions.place.emptyNames",
             defaultValue: "No names recorded",
             comment: "Empty Names row on a Place page"
+        )
+
+        static let organizationNames = LocalizedStringResource(
+            "conclusions.organization.names",
+            defaultValue: "Names",
+            comment: "Row label for an Organization's names"
+        )
+
+        static let emptyOrganizationNames = LocalizedStringResource(
+            "conclusions.organization.emptyNames",
+            defaultValue: "No names recorded",
+            comment: "Empty Names row on an Organization page"
+        )
+
+        static let organizationType = LocalizedStringResource(
+            "conclusions.organization.type",
+            defaultValue: "Type",
+            comment: "Row label for an Organization's type"
+        )
+
+        static let organizationNoType = LocalizedStringResource(
+            "conclusions.organization.noType",
+            defaultValue: "No type recorded",
+            comment: "Line under an Organization page's title, and its empty Type row, when no type is recorded"
         )
 
         static let placePeriod = LocalizedStringResource(

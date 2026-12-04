@@ -571,8 +571,7 @@ private struct ConclusionDetailHeader<Content: ConclusionDetailBody, Secondary: 
             imageLabel: content.thumbnail.imageLabel,
             colors: content.thumbnail.colors
         )
-        if showsLeadMenu {
-            let copy = content.gallery.choose
+        if showsLeadMenu, let copy = content.gallery.choose {
             thumb
                 .pvRightClickMenu(
                     title: copy.menuTitle,

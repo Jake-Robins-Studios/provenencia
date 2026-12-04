@@ -6339,6 +6339,69 @@ public nonisolated struct Provenencia_Engine_V1_PlaceSummary: @unchecked Sendabl
   fileprivate var _storage = _StorageClass.defaultInstance
 }
 
+/// OrganizationSummary is one organization as a row. names are the kept
+/// organization_name values in rank order; type is the kept organization_type.
+public nonisolated struct Provenencia_Engine_V1_OrganizationSummary: @unchecked Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  public var entity: Provenencia_Engine_V1_CanonicalEntity {
+    get {_storage._entity ?? Provenencia_Engine_V1_CanonicalEntity()}
+    set {_uniqueStorage()._entity = newValue}
+  }
+  /// Returns true if `entity` has been explicitly set.
+  public var hasEntity: Bool {_storage._entity != nil}
+  /// Clears the value of `entity`. Subsequent reads from it will return its default value.
+  public mutating func clearEntity() {_uniqueStorage()._entity = nil}
+
+  public var names: [String] {
+    get {_storage._names}
+    set {_uniqueStorage()._names = newValue}
+  }
+
+  public var type: Provenencia_Engine_V1_TermFacts {
+    get {_storage._type ?? Provenencia_Engine_V1_TermFacts()}
+    set {_uniqueStorage()._type = newValue}
+  }
+  /// Returns true if `type` has been explicitly set.
+  public var hasType: Bool {_storage._type != nil}
+  /// Clears the value of `type`. Subsequent reads from it will return its default value.
+  public mutating func clearType() {_uniqueStorage()._type = nil}
+
+  /// updated_revision and updated_at: List* responses only (S17-09).
+  public var updatedRevision: Int64 {
+    get {_storage._updatedRevision}
+    set {_uniqueStorage()._updatedRevision = newValue}
+  }
+
+  public var updatedAt: String {
+    get {_storage._updatedAt}
+    set {_uniqueStorage()._updatedAt = newValue}
+  }
+
+  /// The key the row's list sorts by. List* responses only (S17-09).
+  public var listKey: Provenencia_Engine_V1_ListKey {
+    get {_storage._listKey ?? Provenencia_Engine_V1_ListKey()}
+    set {_uniqueStorage()._listKey = newValue}
+  }
+  /// Returns true if `listKey` has been explicitly set.
+  public var hasListKey: Bool {_storage._listKey != nil}
+  /// Clears the value of `listKey`. Subsequent reads from it will return its default value.
+  public mutating func clearListKey() {_uniqueStorage()._listKey = nil}
+
+  public var titleSource: Provenencia_Engine_V1_ConclusionTitleSource {
+    get {_storage._titleSource}
+    set {_uniqueStorage()._titleSource = newValue}
+  }
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public init() {}
+
+  fileprivate var _storage = _StorageClass.defaultInstance
+}
+
 /// ConclusionSummary is one handle's summary, by kind. A message that carries a
 /// summary of any kind has this one field, built by conclusionSummaryProto and
 /// mapped by mapConclusionSummary; mixed-kind reads go through Want.Add and ByIDs.
@@ -6373,12 +6436,21 @@ public nonisolated struct Provenencia_Engine_V1_ConclusionSummary: Sendable {
     set {kind = .place(newValue)}
   }
 
+  public var organization: Provenencia_Engine_V1_OrganizationSummary {
+    get {
+      if case .organization(let v)? = kind {return v}
+      return Provenencia_Engine_V1_OrganizationSummary()
+    }
+    set {kind = .organization(newValue)}
+  }
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public nonisolated enum OneOf_Kind: Equatable, Sendable {
     case person(Provenencia_Engine_V1_PersonSummary)
     case event(Provenencia_Engine_V1_EventSummary)
     case place(Provenencia_Engine_V1_PlaceSummary)
+    case organization(Provenencia_Engine_V1_OrganizationSummary)
 
   }
 
@@ -19771,9 +19843,121 @@ nonisolated extension Provenencia_Engine_V1_PlaceSummary: SwiftProtobuf.Message,
   }
 }
 
+nonisolated extension Provenencia_Engine_V1_OrganizationSummary: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".OrganizationSummary"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}entity\0\u{1}names\0\u{1}type\0\u{3}updated_revision\0\u{3}updated_at\0\u{3}list_key\0\u{3}title_source\0")
+
+  fileprivate class _StorageClass {
+    var _entity: Provenencia_Engine_V1_CanonicalEntity? = nil
+    var _names: [String] = []
+    var _type: Provenencia_Engine_V1_TermFacts? = nil
+    var _updatedRevision: Int64 = 0
+    var _updatedAt: String = String()
+    var _listKey: Provenencia_Engine_V1_ListKey? = nil
+    var _titleSource: Provenencia_Engine_V1_ConclusionTitleSource = .unspecified
+
+      // This property is used as the initial default value for new instances of the type.
+      // The type itself is protecting the reference to its storage via CoW semantics.
+      // This will force a copy to be made of this reference when the first mutation occurs;
+      // hence, it is safe to mark this as `nonisolated(unsafe)`.
+      static nonisolated(unsafe) let defaultInstance = _StorageClass()
+
+    private init() {}
+
+    init(copying source: _StorageClass) {
+      _entity = source._entity
+      _names = source._names
+      _type = source._type
+      _updatedRevision = source._updatedRevision
+      _updatedAt = source._updatedAt
+      _listKey = source._listKey
+      _titleSource = source._titleSource
+    }
+  }
+
+  fileprivate mutating func _uniqueStorage() -> _StorageClass {
+    if !isKnownUniquelyReferenced(&_storage) {
+      _storage = _StorageClass(copying: _storage)
+    }
+    return _storage
+  }
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    _ = _uniqueStorage()
+    try withExtendedLifetime(_storage) { (_storage: _StorageClass) in
+      while let fieldNumber = try decoder.nextFieldNumber() {
+        // The use of inline closures is to circumvent an issue where the compiler
+        // allocates stack space for every case branch when no optimizations are
+        // enabled. https://github.com/apple/swift-protobuf/issues/1034
+        switch fieldNumber {
+        case 1: try { try decoder.decodeSingularMessageField(value: &_storage._entity) }()
+        case 2: try { try decoder.decodeRepeatedStringField(value: &_storage._names) }()
+        case 3: try { try decoder.decodeSingularMessageField(value: &_storage._type) }()
+        case 4: try { try decoder.decodeSingularInt64Field(value: &_storage._updatedRevision) }()
+        case 5: try { try decoder.decodeSingularStringField(value: &_storage._updatedAt) }()
+        case 6: try { try decoder.decodeSingularMessageField(value: &_storage._listKey) }()
+        case 7: try { try decoder.decodeSingularEnumField(value: &_storage._titleSource) }()
+        default: break
+        }
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    try withExtendedLifetime(_storage) { (_storage: _StorageClass) in
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every if/case branch local when no optimizations
+      // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
+      // https://github.com/apple/swift-protobuf/issues/1182
+      try { if let v = _storage._entity {
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 1)
+      } }()
+      if !_storage._names.isEmpty {
+        try visitor.visitRepeatedStringField(value: _storage._names, fieldNumber: 2)
+      }
+      try { if let v = _storage._type {
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 3)
+      } }()
+      if _storage._updatedRevision != 0 {
+        try visitor.visitSingularInt64Field(value: _storage._updatedRevision, fieldNumber: 4)
+      }
+      if !_storage._updatedAt.isEmpty {
+        try visitor.visitSingularStringField(value: _storage._updatedAt, fieldNumber: 5)
+      }
+      try { if let v = _storage._listKey {
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 6)
+      } }()
+      if _storage._titleSource != .unspecified {
+        try visitor.visitSingularEnumField(value: _storage._titleSource, fieldNumber: 7)
+      }
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: Provenencia_Engine_V1_OrganizationSummary, rhs: Provenencia_Engine_V1_OrganizationSummary) -> Bool {
+    if lhs._storage !== rhs._storage {
+      let storagesAreEqual: Bool = withExtendedLifetime((lhs._storage, rhs._storage)) { (_args: (_StorageClass, _StorageClass)) in
+        let _storage = _args.0
+        let rhs_storage = _args.1
+        if _storage._entity != rhs_storage._entity {return false}
+        if _storage._names != rhs_storage._names {return false}
+        if _storage._type != rhs_storage._type {return false}
+        if _storage._updatedRevision != rhs_storage._updatedRevision {return false}
+        if _storage._updatedAt != rhs_storage._updatedAt {return false}
+        if _storage._listKey != rhs_storage._listKey {return false}
+        if _storage._titleSource != rhs_storage._titleSource {return false}
+        return true
+      }
+      if !storagesAreEqual {return false}
+    }
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
 nonisolated extension Provenencia_Engine_V1_ConclusionSummary: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".ConclusionSummary"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}person\0\u{1}event\0\u{1}place\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}person\0\u{1}event\0\u{1}place\0\u{1}organization\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -19820,6 +20004,19 @@ nonisolated extension Provenencia_Engine_V1_ConclusionSummary: SwiftProtobuf.Mes
           self.kind = .place(v)
         }
       }()
+      case 4: try {
+        var v: Provenencia_Engine_V1_OrganizationSummary?
+        var hadOneofValue = false
+        if let current = self.kind {
+          hadOneofValue = true
+          if case .organization(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.kind = .organization(v)
+        }
+      }()
       default: break
       }
     }
@@ -19842,6 +20039,10 @@ nonisolated extension Provenencia_Engine_V1_ConclusionSummary: SwiftProtobuf.Mes
     case .place?: try {
       guard case .place(let v)? = self.kind else { preconditionFailure() }
       try visitor.visitSingularMessageField(value: v, fieldNumber: 3)
+    }()
+    case .organization?: try {
+      guard case .organization(let v)? = self.kind else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 4)
     }()
     case nil: break
     }

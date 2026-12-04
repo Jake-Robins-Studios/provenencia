@@ -8,12 +8,14 @@ import (
 	"google.golang.org/protobuf/proto"
 )
 
-// conclusionCounts is the reply's Conclusion rows: persons, events, places.
-func conclusionCounts(persons, events, places int32) []*engine.ConclusionCount {
+// conclusionCounts is the reply's Conclusion rows: persons, events, places,
+// organizations.
+func conclusionCounts(persons, events, places, organizations int32) []*engine.ConclusionCount {
 	return []*engine.ConclusionCount{
 		{Section: "persons", Count: persons},
 		{Section: "events", Count: events},
 		{Section: "places", Count: places},
+		{Section: "organizations", Count: organizations},
 	}
 }
 
@@ -26,7 +28,7 @@ func TestGetWorkspaceNavCounts(t *testing.T) {
 				dir, _, _ := sourceFixture(t)
 				return &engine.GetWorkspaceNavCountsRequest{ProjectDir: dir}
 			},
-			want:  &engine.GetWorkspaceNavCountsResponse{Sources: 0, Conclusions: conclusionCounts(0, 0, 0)},
+			want:  &engine.GetWorkspaceNavCountsResponse{Sources: 0, Conclusions: conclusionCounts(0, 0, 0, 0)},
 			exact: true,
 		},
 		{
@@ -62,7 +64,7 @@ func TestGetWorkspaceNavCounts(t *testing.T) {
 				}
 				return &engine.GetWorkspaceNavCountsRequest{ProjectDir: dir}
 			},
-			want:  &engine.GetWorkspaceNavCountsResponse{Sources: 1, Conclusions: conclusionCounts(0, 0, 0)},
+			want:  &engine.GetWorkspaceNavCountsResponse{Sources: 1, Conclusions: conclusionCounts(0, 0, 0, 0)},
 			exact: true,
 		},
 		{
@@ -72,7 +74,16 @@ func TestGetWorkspaceNavCounts(t *testing.T) {
 				promoteInDir(t, dir, userID, subjectID, "")
 				return &engine.GetWorkspaceNavCountsRequest{ProjectDir: dir}
 			},
-			want:  &engine.GetWorkspaceNavCountsResponse{Sources: 1, Conclusions: conclusionCounts(1, 0, 0)},
+			want:  &engine.GetWorkspaceNavCountsResponse{Sources: 1, Conclusions: conclusionCounts(1, 0, 0, 0)},
+			exact: true,
+		},
+		{
+			name: "counts a promoted organization in the organizations section",
+			reqFn: func(t *testing.T) proto.Message {
+				dir, _ := citedOrganization(t)
+				return &engine.GetWorkspaceNavCountsRequest{ProjectDir: dir}
+			},
+			want:  &engine.GetWorkspaceNavCountsResponse{Sources: 1, Conclusions: conclusionCounts(0, 0, 0, 1)},
 			exact: true,
 		},
 	})

@@ -224,6 +224,11 @@ struct WorkspaceLocation: Codable, Equatable, Sendable {
         WorkspaceLocation(section: .places, entityId: entityId, ref: ref, title: title)
     }
 
+    /// One Organization's page (S17-08).
+    static func organizationDetail(entityId: String, ref: String, title: String?) -> WorkspaceLocation {
+        WorkspaceLocation(section: .organizations, entityId: entityId, ref: ref, title: title)
+    }
+
     /// One Source's page.
     static func sourcePage(sourceId: String, ref: String? = nil, title: String? = nil) -> WorkspaceLocation {
         WorkspaceLocation(section: .sources, sourceId: sourceId, sourceSurface: .page, ref: ref, title: title)
@@ -319,17 +324,17 @@ struct WorkspaceLocation: Codable, Equatable, Sendable {
         )
     }
 
-    /// The Sources, Source types, People, Events, or Places list. Detail places are not lists.
+    /// The Sources, Source types, People, Events, Places, or Organizations list. Detail places are not lists.
     var isListRoot: Bool {
         switch section {
         case .sources:
             return sourceId == nil
-        case .persons, .events, .places:
-            return entityId == nil
         case .sourceTypes:
             return typeId == nil
         case .metadata, .properties:
             return false
+        case .persons, .events, .places, .organizations:
+            return entityId == nil
         }
     }
 
