@@ -74,7 +74,10 @@ When one line is false, it is not a quick PR. Tell the user which line and
 recommend [`plan-pr`](../plan-pr/SKILL.md): a one-off PR goes to the open
 even-numbered spike as a new batch ([odd and even
 spikes](../../../docs/deployment-plan/README.md#odd-and-even-spikes)). Keep the
-failing test you wrote; it goes into that plan's Current state.
+failing test you wrote; it goes into that plan's Current state. When a map row
+named this PR, drop its `Q` and add the scope entry's `Re-sized planned
+(date):` line, saying what the map missed
+([`plan-spike`](../plan-spike/SKILL.md#re-plan)).
 
 Security-sensitive or hot paths do not disqualify a fix. They make the
 reviewer read more (step 5).
