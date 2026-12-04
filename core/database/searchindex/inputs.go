@@ -12,7 +12,7 @@ import (
 	"github.com/Jake-Robins-Studios/provenencia/core/database/sqlbatch"
 )
 
-// catalog_search_inputs records what each person, event and place summary was
+// catalog_search_inputs records what each primary-kind summary was
 // composed from, and the handles at each association's ends, so a write can
 // find the rows it moved. This package writes it with the documents, in the
 // same transaction, and clears and rebuilds it with them.

@@ -40,7 +40,8 @@ const (
 //	11: summary inputs beside the handle documents (S14-40).
 //	12: an Event's dating, as-ofs included (S16-42).
 //	13: an event's places are its location links' records reconciled (S16-80).
-const ProjectionVersion = 13
+//	14: Organization handles (S17-10).
+const ProjectionVersion = 14
 
 // Tagged body line prefixes for Source rollups (parsed by core/search for
 // match field codes + snippets).
