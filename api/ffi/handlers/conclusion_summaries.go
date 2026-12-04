@@ -121,6 +121,15 @@ var summaryByKind = map[string]conclusionKind{
 			return p, nil
 		},
 	},
+	vocabkey.Organization: {
+		wire: func(row conclusionsummaries.Row, _ map[string]string) *engine.ConclusionSummary {
+			o, ok := row.(conclusionsummaries.OrganizationSummary)
+			if !ok {
+				return nil
+			}
+			return &engine.ConclusionSummary{Kind: &engine.ConclusionSummary_Organization{Organization: organizationSummaryProto(o)}}
+		},
+	},
 }
 
 // conclusionSummaryProto wraps the summary of the handle id of the given kind,
@@ -391,6 +400,18 @@ func placeSummaryProto(h conclusionsummaries.PlaceSummary, paths map[string]stri
 		ph.Successors = append(ph.Successors, placeRelationshipProto(r))
 	}
 	return ph
+}
+
+// organizationSummaryProto maps h to the wire.
+func organizationSummaryProto(h conclusionsummaries.OrganizationSummary) *engine.OrganizationSummary {
+	return &engine.OrganizationSummary{
+		Entity:          canonicalEntityProto(h.Entity),
+		Names:           h.Names,
+		Type:            termFactsProto(h.Type),
+		UpdatedRevision: h.Updated.Revision,
+		UpdatedAt:       h.Updated.At,
+		TitleSource:     titleSourceWire[h.TitleSource()],
+	}
 }
 
 func placeRelationshipProto(r conclusionsummaries.PlaceRelationship) *engine.PlaceRelationship {

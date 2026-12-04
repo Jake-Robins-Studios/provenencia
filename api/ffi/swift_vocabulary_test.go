@@ -553,7 +553,7 @@ func TestSwiftVocabularyMatchesGo(t *testing.T) {
 			// Files is a retired section id (WorkspaceSection.legacyIDs), not a case.
 			name: "workspace sections", path: swiftWorkspaceSection, enum: "WorkspaceSection", re: sectionCase,
 			want: sorted(workspacelocation.Sources, workspacelocation.SourceTypes, workspacelocation.Metadata, workspacelocation.Properties,
-				workspacelocation.Persons, workspacelocation.Events, workspacelocation.Places),
+				workspacelocation.Persons, workspacelocation.Events, workspacelocation.Places, workspacelocation.Organizations),
 		},
 		{
 			name: "cardinality", path: swiftValueKinds, enum: "PropertyCardinality", re: rawCase,

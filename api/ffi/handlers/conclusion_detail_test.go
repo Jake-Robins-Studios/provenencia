@@ -303,6 +303,19 @@ func TestGetConclusionDetailCarriesItsSummary(t *testing.T) {
 	}
 }
 
+func TestGetConclusionDetailOrganization(t *testing.T) {
+	t.Cleanup(func() { _ = catalogsession.CloseAll() })
+	dir, id := citedOrganization(t)
+	var d engine.ConclusionDetail
+	mustRPC(t, GetConclusionDetail, &engine.GetConclusionDetailRequest{ProjectDir: dir, EntityId: id}, &d)
+	h := d.GetSummary().GetOrganization()
+	if h.GetEntity().GetId() != id || !slices.Equal(h.GetNames(), []string{"Smith", "Smith family"}) ||
+		h.GetType().GetTerm().GetKey() != "household" || h.GetType().GetTerm().GetLabel() != "Household" ||
+		h.GetTitleSource() != engine.ConclusionTitleSource_CONCLUSION_TITLE_SOURCE_NAME {
+		t.Fatalf("organization summary %+v", h)
+	}
+}
+
 func TestGetConclusionDetailListsPictures(t *testing.T) {
 	t.Cleanup(func() { _ = catalogsession.CloseAll() })
 	dir, userID, _, artifactID, personID, likenessID := likenessFixture(t)
