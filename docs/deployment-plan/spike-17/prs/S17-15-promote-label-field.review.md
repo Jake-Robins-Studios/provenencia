@@ -1,7 +1,7 @@
 # Review — S17-15 Working label on Promote
 
-**Verdict:** round 1 answered; round 2 pending
-**Rounds:** 1 so far. **Reviewers:** maintainability (opus), executability (sonnet). The brief S17-D10 was reviewed with the plan.
+**Verdict:** Fits with changes — every finding answered; no open blocker. Blocked on board S17-D10 and S17-19, not on review
+**Rounds:** 2. **Reviewers:** maintainability (opus), executability (sonnet). The brief S17-D10 was reviewed with the plan.
 
 ## To user
 
@@ -101,3 +101,12 @@
 
 ### X2-4 · minor · Swift Done-row signature implied
 **Answer:** Declined — D-5 and the Wire row name `[CatalogPromoteBatchRow]`; the reviewer found it enough.
+
+### M2-1 · blocker · `Names` leaves three copies of the same check
+**Answer:** Fixed — D-1: `keptText`, `observations.FirstText` and `FromStored`'s `usable` call `Names` too; each passes its own name test (summary `Name`, graph `NameID`). Deletes and STEP-1 list them.
+
+### M2-2 · blocker · `titlingSubjects` is a second scan beside `FromStored`
+**Answer:** Fixed — `grapheventtitles.NamedSubjects` *(new)* shares `FromStored`'s scan, gaining `organization_name`; `titlingSubjects` is gone; T-1 moves to `grapheventtitles_test.go`.
+
+### M2-3 · blocker · `fileSubject` cannot call `SetLabel`
+**Answer:** Fixed with X2-1.

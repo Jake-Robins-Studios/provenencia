@@ -13,7 +13,7 @@
 **Rules that bind:** `.cursor/rules/go-tests.mdc`, `.cursor/rules/macos-client.mdc`, `.cursor/rules/swift-tests.mdc`
 **Context:** [`../working-labels.md`](../working-labels.md) (§ Shape 2, § One rule); [`promote-graph-alignment.md`](../../../promote-graph-alignment.md) §3; working rules "Promote's label prompt reads the title rule", "A working label is one audited write for every kind", "The app calls a handle's label a research label", "A research label and a card label are separate inputs to the title rule"
 **Planned:** 2026-12-04 against `main` @ `c17f9ce`
-**Review:** [`S17-15-promote-label-field.review.md`](S17-15-promote-label-field.review.md)
+**Review:** [`S17-15-promote-label-field.review.md`](S17-15-promote-label-field.review.md) — fits with changes, all answered; 2 rounds; no open blocker
 
 ### Implementer — read this first
 
@@ -88,7 +88,7 @@ A researcher promoting a card that no record names (a census household, "the mot
 | Title rule | `core/conclusiontitle/conclusiontitle.go` `Choose`, `Label`, `SourceRef` | Name, else trimmed label, else ref |
 | Title Property per kind | `core/vocabkey/vocabkey.go` `TitleProperty`, `kindFacts` | person `name`, event `event_name`, place `toponym`, organization `organization_name` |
 | Event matrix | `core/eventtitle/eventtitle.go` `Choose`, `Parts.Label`, `RuleRef`; `core/database/grapheventtitles/grapheventtitles.go` `FromStored(eg, propKey, terms)`; its one caller `api/ffi/handlers/event_titles.go` `ListEvidenceGraphEventTitles` builds both maps from `loadPropertyInfo` and `vocab.TermsByID()` | `FromStored` titles each Event Subject on a graph, filling `Parts.Label` with the card label (`subjects.label`). S17-19 splits that part from the research label |
-| "Named" on the handle side | `core/database/conclusionsummaries/compose.go` `keptName` (rank-1 kept row has `Name`), `keptTexts` (kept texts non-blank after trim); `conclusionsummaries.go` `PersonSummary.TitleSource`, `keptNamesTitleSource` | Each decides "has a title value" inline |
+| "Named" checks | `core/database/conclusionsummaries/compose.go` `keptName` (rank-1 kept row has `Name`), `keptText`, `keptTexts` (non-blank after trim); `core/database/observations/firsttext.go` `FirstText`; `grapheventtitles.FromStored` `usable` (text, `NameID` or term) and its `first` scan over `eg.Observations` | Four inline copies of "a value titles"; the graph side has one scan, for `name`, `event_name` and toponyms only |
 | Graph read | `core/database/graphcache/evidence_graph.go` `EvidenceGraph` (`Subjects`, `Observations`: `PropertyID`, `Polarity`, `Scalar.Text`, `NameID`, `Name`); `graphfill.EvidenceGraph`; `graphcache.Vocabulary` `PropertyID`, `PropertiesByID`, `TermsByID` | What `Propose` already loads |
 | Proposal | `core/database/promotealign/promotealign.go` `Propose`; `core/graphalign/types.go` `Row` (`HandleID` set for a placed or fixed row), `Row.Start` (empty for a fixed pair with no band) | No title facts |
 | Propose handler | `api/ffi/handlers/promote_align.go` `proposalProto` | Reads summaries (`conclusionsummaries.ByIDs`, `Want`) for `Start().HandleID` and alternatives only; `Summaries.Row(kind,id)` gives `TitleSource()` |
@@ -110,8 +110,8 @@ A researcher promoting a card that no record names (a census household, "the mot
 
 | ID | Decision | Why | Rejected |
 | --- | --- | --- | --- |
-| D-1 | One predicate, `conclusiontitle.Names(hasName bool, text string) bool` *(new)*: a name value, or text that `Label` leaves non-blank. `keptNamesTitleSource`'s input (`keptTexts`) and `PersonSummary`'s (`keptName`) call it, and so does the Subject side | One rule for "a value titles": the prompt cannot disagree with the title the record gets | A second inline check in `promotealign` |
-| D-2 | A Subject **titles its handle** when one positive Observation on it of `vocabkey.TitleProperty(kind)` (provenencia property, provenencia type) passes `Names` (`len(Name) > 0`, `Scalar.Text`), or when it is an Event whose graph title, with the card label left out, is not `RuleRef`. The event part reads `grapheventtitles` as S17-19 lands it; the refresh on S17-19's landing names the exact call that titles an Event without its card label | Working rules "Promote's label prompt reads the title rule" and "A research label and a card label are separate inputs" | A per-kind table; reading `evidencelayer` values, whose text is `NormalizeForm`ed for matching, not trimmed for titles |
+| D-1 | One predicate, `conclusiontitle.Names(hasName bool, text string) bool` *(new)*: a name value, or text that `Label` leaves non-blank. `keptName`, `keptText`, `keptTexts`, `observations.FirstText` and `FromStored`'s `usable` call it; each passes its own name test (`len(Name) > 0` for a summary row, `len(NameID) > 0` for a graph Observation) | One rule for "a value titles": the prompt cannot disagree with the title the record gets | A second inline check in `promotealign` |
+| D-2 | A Subject **titles its handle** when `grapheventtitles.NamedSubjects` has it: its first positive Observation of `vocabkey.TitleProperty(kind)` passes `Names`, read by the scan `FromStored` already runs (a place through `FirstText`), or when it is an Event whose graph title, with the card label left out, is not `RuleRef`. The event part reads `grapheventtitles` as S17-19 lands it; the refresh on S17-19's landing names the exact call that titles an Event without its card label | Working rules "Promote's label prompt reads the title rule" and "A research label and a card label are separate inputs" | A per-kind table; reading `evidencelayer` values, whose text is `NormalizeForm`ed for matching, not trimmed for titles |
 | D-3 | `promotealign.TitledByRef` owns the flag: New is flagged when the Subject does not title its handle; a handle is flagged when its summary's `TitleSource()` is `SourceRef` and the Subject does not. A handle with no summary is not flagged. Every non-anchor row is computed; the handler sends it | Engine owns the title rule; Swift draws what it is sent | Swift combining `title_source` with a subject bit |
 | D-4 | `fileSubject` owns the label: a mint passes it to `CreateInput.Label`; a join calls `canonicalentities.SetLabel` with the entity `joinTarget` returned, only when that entity's label is blank and the row's is not. `applyRow` refuses a non-blank label on Skip (`ErrInvalid`). A row already on its handle writes nothing, label included. `SaveBatch` does not recheck the flag: `ErrStale` proves the catalog is as proposed | Working rule (Working labels) one write; never overwrite a label | Refusing a join onto a labelled handle — two rows on one handle would fail Done |
 | D-5 | Done rows are `CatalogPromoteBatchRow { fixed: CatalogPromoteGraphAlignmentFixed; label: String }` *(new)*, as Go and proto split them (`promote.BatchRow`, `ApplyPromoteGraphAlignmentRow`); proposals keep the fixed type | The next Done field (`status`, `docs/ideas/provisional-identity-claims.md`) gets a slot | A Done-only field on the proposal's type |
@@ -129,7 +129,8 @@ A researcher promoting a card that no record names (a census household, "the mot
 | --- | --- | --- | --- |
 | `conclusiontitle.Names(hasName bool, text string) bool` *(new)* | func | `keptName`, `keptTexts` inline checks | They call it (D-1) |
 | `grapheventtitles.FromVocabulary(eg graphcache.EvidenceGraph, vocab graphcache.Vocabulary) []Title` *(new)* | func | the map building in `ListEvidenceGraphEventTitles` | The handler calls it instead; one converter |
-| `promotealign.TitledByRef { New bool; Handles [][]byte }`, `TitledByRefRows(c *database.Catalog, graphID []byte, prop graphalign.Proposal, s conclusionsummaries.Summaries) (map[string]TitledByRef, error)`, `titlingSubjects(eg graphcache.EvidenceGraph, vocab graphcache.Vocabulary) map[string]bool` *(new)* in `core/database/promotealign/titledbyref.go` | func | `conclusiontitle.Choose` | That takes a handle's facts; this predicts them from a Subject |
+| `promotealign.TitledByRef { New bool; Handles [][]byte }`, `TitledByRefRows(c *database.Catalog, graphID []byte, prop graphalign.Proposal, s conclusionsummaries.Summaries) (map[string]TitledByRef, error)`, *(new)* in `core/database/promotealign/titledbyref.go` | func | `conclusiontitle.Choose` | That takes a handle's facts; this predicts them from a Subject |
+| `grapheventtitles.NamedSubjects(eg graphcache.EvidenceGraph, vocab graphcache.Vocabulary) map[string]bool` *(new)* | func | `FromStored`'s `first` scan | The scan moves into an unexported helper both call, and gains `organization_name`; one scan of a graph Subject's title value |
 | `PromoteGraphAlignmentRow.new_titled_by_ref = 26`, `repeated string titled_by_ref_handle_ids = 27`; `ApplyPromoteGraphAlignmentRow.label = 9` *(new)* | proto | the row's `summary` | Additive |
 | `promote.BatchRow.Label`; `applyRow(tx *database.Tx, userID, graphID []byte, row BatchRow)` and `fileSubject(tx *database.Tx, userID, subject, entityID []byte, label string)` *(new params)* | Go | `CreateInput.Label`; `SetLabel` takes `*database.Tx` and a user id | A `*sql.Tx` variant of `SetLabel` — a second write path |
 | `CatalogPromoteGraphAlignmentRow.newTitledByRef: Bool = false`, `titledByRefHandleIDs: Set<String> = []`; `CatalogPromoteBatchRow` *(new)* | Swift | `CatalogPromoteGraphAlignmentFixed` | D-5 |
@@ -137,7 +138,7 @@ A researcher promoting a card that no record names (a census household, "the mot
 | `L10n.PrimaryKindCopy.promoteLabelPrompt`, `L10n.Promote.labelPlaceholder` *(new)* | L10n | `researchLabelSubtitle` | Per-kind whole phrase |
 
 **Builds on.** `conclusiontitle`, `vocabkey.TitleProperty`, `grapheventtitles`, `canonicalentities.SetLabel`, `CreateInput.Label`, the S18-01 leave entry, `PVField` + `PVInput`.
-**Deletes.** The property-key and term map loops in `ListEvidenceGraphEventTitles` (replaced by `FromVocabulary`); the inline non-blank checks in `keptName` and `keptTexts` (replaced by `Names`).
+**Deletes.** The property-key and term map loops in `ListEvidenceGraphEventTitles` (replaced by `FromVocabulary`); the inline non-blank checks in `keptName`, `keptText`, `keptTexts`, `FirstText` and `FromStored`'s `usable` (replaced by `Names`).
 **Next adds.** The provisional-claims `status` joins `CatalogPromoteBatchRow` and `BatchRow`. A later kind gets the field from `TitleProperty` and its copy line; a later generated-title kind from S17-19's shape.
 
 ### Reach
@@ -169,8 +170,8 @@ None — `canonical_entities.label` exists.
 | Package | Change |
 | --- | --- |
 | `conclusiontitle` | `Names` (D-1) |
-| `conclusionsummaries` | `keptName` and `keptTexts` call `Names` |
-| `grapheventtitles` | `FromVocabulary` builds `FromStored`'s two maps from `PropertiesByID` (`Key`) and `TermsByID` (`Key`, `Origin`, `Label`) |
+| `conclusionsummaries`, `observations` | `keptName`, `keptText`, `keptTexts` and `FirstText` call `Names`; `FirstText` keeps its ref order |
+| `grapheventtitles` | `NamedSubjects` and `FromStored` share one scan (Codebase fit); `usable` calls `Names`. `FromVocabulary` builds `FromStored`'s two maps from `PropertiesByID` (`Key`) and `TermsByID` (`Key`, `Origin`, `Label`) |
 | `promotealign` | `titledbyref.go` (D-2, D-3): loads `graphfill.EvidenceGraph(c.Graph(), graphID)` and `c.Graph().Vocabulary()`; skips a row whose Subject is in the graph's `Members` (an accepted claim: an anchor); flags `row.HandleID` and each `Alternatives[i].HandleID` |
 | `promote` | D-4 in `fileSubject` and `applyRow`, with the signatures in Codebase fit; `SaveBatch` passes its `tx` and `userID` through; `Save` passes `tx`, `userID` and `""` |
 
@@ -195,7 +196,7 @@ New, values from the brief, replaced by the agreed board's: `promote.labelPrompt
 ## 7. Steps
 
 **STEP-1 — One title predicate and the flag**
-Files: `core/conclusiontitle/conclusiontitle.go`, `conclusiontitle_test.go`, `core/database/conclusionsummaries/compose.go`, `core/database/grapheventtitles/grapheventtitles.go`, `core/database/promotealign/titledbyref.go` *(new)*, `titledbyref_test.go` *(new)*.
+Files: `core/conclusiontitle/conclusiontitle.go`, `conclusiontitle_test.go`, `core/database/conclusionsummaries/compose.go`, `core/database/observations/firsttext.go`, `core/database/grapheventtitles/grapheventtitles.go`, `grapheventtitles_test.go`, `core/database/promotealign/titledbyref.go` *(new)*, `titledbyref_test.go` *(new)*.
 Do: D-1, D-2, D-3 per Go core; T-0, T-1, T-2.
 Check: `CGO_ENABLED=1 go test -tags fts5 ./core/...` passes.
 
@@ -240,7 +241,7 @@ Commits: one per behavior. The subject is one full imperative sentence that says
 | ID | Layer | File · test | Case: input → expected | Covers |
 | --- | --- | --- | --- | --- |
 | T-0 | Go | `core/conclusiontitle/conclusiontitle_test.go` `TestNames` *(new)* | name → true; `" x "` → true; `"  "`, `""` → false | D-1 |
-| T-1 | Go | `core/database/promotealign/titledbyref_test.go` *(new)* `TestTitlingSubjects` *(new, table, `evidencelayertest.Records`)* | `Person(…,"Mary Smith")` names; `Bare(…,"person")` not; `Labelled(…,"person","the mother")` not; `Place(…,"Leeds")` names; `Bare` place not; `Organization(…,"the Smith household","","household")` not; `Organization(…,"","Smith household","")` names; `Birth` names; `Labelled(…,"event","the fire")` not; a name cited with `Polarity: observations.PolarityNegative` through `r.Cite` not; `Bare(…,"event")` not; every `vocabkey.PrimaryKinds()` kind has a case | D-2, AC-2.2, AC-1.8 |
+| T-1 | Go | `core/database/grapheventtitles/grapheventtitles_test.go` `TestNamedSubjects` *(new, table, `evidencelayertest.Records`)* | `Person(…,"Mary Smith")` names; `Bare(…,"person")` not; `Labelled(…,"person","the mother")` not; `Place(…,"Leeds")` names; `Bare` place not; `Organization(…,"the Smith household","","household")` not; `Organization(…,"","Smith household","")` names; `Birth` names; `Labelled(…,"event","the fire")` not; a name cited with `Polarity: observations.PolarityNegative` through `r.Cite` not; `Bare(…,"event")` not; every `vocabkey.PrimaryKinds()` kind has a case | D-2, AC-2.2, AC-1.8 |
 | T-2 | Go | `titledbyref_test.go` `TestTitledByRefRows` *(new)* | nameless person row: New true; fixed onto a ref-titled handle (`promotetest.Save` of a bare person) → in `Handles`; onto a handle labelled by `canonicalentities.SetLabel` → not; named person → New false, `Handles` empty; an anchor row → absent | D-3, AC-2.1 |
 | T-3 | Go | `promote_align_test.go` `TestProposeSendsTitledByRef` *(new)* | a bare person (`subjectstest.OfType`, no Observations) on a new Source, fixed onto a promoted bare person's handle (`promoteInDir`): the pair has no band, so `handle_id` is empty, and the handle is in `titled_by_ref_handle_ids`; `new_titled_by_ref` true. `newFoundRecordFixture`'s named incoming: false, empty | AC-2.1, D-6 |
 | T-4 | Go | `batch_test.go` `TestSaveBatchWritesLabels` *(new, table)* | New + ` the Smith household ` → trimmed label on the minted handle, a Created change carrying it; join unlabelled + label → label set, Updated change, one revision; join labelled `X` + `Y` → `X`; two rows joining one unlabelled handle with `A` then `B` → `A`; `"  "` → no label; Skip + label → `ErrInvalid`, nothing written | AC-2.3, AC-2.4, AC-2.5, AC-2.6 |
