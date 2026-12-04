@@ -1,6 +1,7 @@
 # S18-15 — Closing a project waits for its running call
 
-**Status:** Planned
+**Status:** Landed in #1137 (2026-12-04)
+**Landed:** T-1 rows (a) and (b) sleep 300 ms after starting the second `Do` before the release, not release at once: `database.Open` waits 100 ms for the lock, so a shorter hold lets the old code pass. `WorkspaceView` sets `closeWorkspace` through a local `attached` constant (a `[weak session]` capture of the `@State` warns). `trackWrite` returns its task so `loadOpeningReads()` can await it. The version is 0.70.1. Built on `1664da7c0`; the §4 rows still held.
 **Spike / slice:** Spike 18 · Batch 4 — Opening and closing a project
 **Map row:** [`../deployment-plan.md`](../deployment-plan.md#pr-map)
 **Brief:** — (no chrome change: the engine's close order and the workspace cache's teardown draw nothing)

@@ -11,8 +11,8 @@ import SwiftUI
 ///
 /// Catalog access is a held Go session (`catalogsession`): destination
 /// content mounts immediately and may overlap `refreshAll` / feature loads.
-/// Leaving closes the session via `closeCatalogSession`; Close project has already closed it, so
-/// that close is a no-op there.
+/// Leaving closes the session (`WorkspaceSession.close()`); Close project and Sign out await it
+/// before they read or reset.
 struct WorkspaceView: View {
     var model: OnboardingModel
     let projectDir: String
@@ -69,13 +69,14 @@ struct WorkspaceView: View {
         .environment(navigation)
         .environment(session)
         .task {
-            await session.loadNameFormat()
-            await catalogCounts.refreshAll()
+            await session.loadOpeningReads()
         }
         .onAppear {
             session.apply(location: navigation.currentLocation)
             presentHistoryIssueIfNeeded()
             bindNavigationCommands()
+            let attached = session
+            model.closeWorkspace = { [weak attached] in await attached?.close() }
         }
         .onChange(of: navigation.canGoBack) { _, _ in bindNavigationCommands() }
         .onChange(of: navigation.canGoForward) { _, _ in bindNavigationCommands() }
@@ -98,17 +99,8 @@ struct WorkspaceView: View {
             navigationCoordinator.canGoForward = false
             navigationCoordinator.goBack = {}
             navigationCoordinator.goForward = {}
-            let store = model.store
-            let dir = projectDir
-            Task {
-                do {
-                    try await store.closeCatalogSession(projectDir: dir)
-                } catch {
-                    #if DEBUG
-                    assertionFailure("closeCatalogSession failed: \(error)")
-                    #endif
-                }
-            }
+            let session = session
+            Task { await session.close() }
         }
         .accessibilityIdentifier("workspace")
     }

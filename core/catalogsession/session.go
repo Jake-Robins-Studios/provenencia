@@ -162,8 +162,9 @@ func getOrOpen(projectDir string) (*session, error) {
 	}
 
 	for dir, s := range reg.sessions {
+		err := closeSession(s)
 		delete(reg.sessions, dir)
-		if err := closeSession(s); err != nil {
+		if err != nil {
 			return nil, err
 		}
 	}
@@ -195,7 +196,10 @@ func Do(projectDir string, fn func(*database.Catalog) error) error {
 		}
 		s.mu.Lock()
 		if s.closed || s.cat == nil {
+			// The closer may not have forgotten it yet; forget it here so the
+			// next pass opens instead of spinning.
 			s.mu.Unlock()
+			forget(dir, s)
 			continue
 		}
 		return runLocked(dir, s, fn)
@@ -222,33 +226,45 @@ func runLocked(dir string, s *session, fn func(*database.Catalog) error) error {
 	return err
 }
 
-// Close releases the held catalog for projectDir, if any.
+// Close releases the held catalog for projectDir, if any. It waits for a call
+// that is running on it. The session stays registered until it is closed, so a
+// Do that starts meanwhile waits, then reopens.
 func Close(projectDir string) error {
 	dir, err := Key(projectDir)
 	if err != nil {
 		return err
 	}
 	reg.mu.Lock()
-	s, ok := reg.sessions[dir]
-	if ok {
-		delete(reg.sessions, dir)
-	}
+	s := reg.sessions[dir]
 	reg.mu.Unlock()
-	return closeSession(s)
+	return closeAndForget(dir, s)
 }
 
-// CloseAll releases every held catalog session.
+// closeAndForget closes s, waiting for a running call, then drops it from the
+// registry under dir. A nil s closes nothing and drops nothing.
+func closeAndForget(dir string, s *session) error {
+	err := closeSession(s)
+	forget(dir, s)
+	return err
+}
+
+// CloseAll releases every held catalog session. Like Close, it waits for each
+// running call, and a Do meanwhile waits, then reopens.
 func CloseAll() error {
+	type held struct {
+		dir string
+		s   *session
+	}
 	reg.mu.Lock()
-	stale := make([]*session, 0, len(reg.sessions))
+	stale := make([]held, 0, len(reg.sessions))
 	for dir, s := range reg.sessions {
-		delete(reg.sessions, dir)
-		stale = append(stale, s)
+		stale = append(stale, held{dir, s})
 	}
 	reg.mu.Unlock()
 	var first error
-	for _, s := range stale {
-		if err := closeSession(s); err != nil && first == nil {
+	for _, h := range stale {
+		err := closeAndForget(h.dir, h.s)
+		if err != nil && first == nil {
 			first = err
 		}
 	}

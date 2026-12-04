@@ -289,13 +289,13 @@ struct OnboardingModelTests {
     /// T-2 (D-4, D-8, AC-1.1).
     @Test func closeProjectKeepsTheIdentityAndSelectsTheProject() async throws {
         let (model, store, project) = try await homeOnRobins()
-        store.heldCatalogProjectDir = project.path
         await model.closeProject()
         #expect(model.phase == .chooseFile)
         #expect(model.researcherLocked)
         #expect(store.identity != nil)
         #expect(store.activeProjectDir == nil)
-        #expect(store.heldCatalogProjectDir == nil)
+        // The read after the close opened the session again, and it stays open for Continue.
+        #expect(store.heldCatalogProjectDir == project.path)
         #expect(store.script.calls(CoreMethod.removeActiveProject).count == 1)
         #expect(model.mode == .open)
         #expect(model.selectedProject?.path == project.path)
@@ -303,11 +303,45 @@ struct OnboardingModelTests {
         #expect(model.canContinue)
     }
 
-    /// T-3 (AC-1.4).
+    /// S18-15 T-6 (AC-3.1, D-7).
+    @Test func closeProjectClosesTheWorkspaceBeforeTheRead() async throws {
+        let (model, store, project) = try await homeOnRobins()
+        let session = attachWorkspace(model, store, project)
+        store.script.resetCalls()
+        await model.closeProject()
+        #expect(session.isClosed)
+        let closes = store.script.calls(CoreMethod.closeCatalogSession)
+        #expect(closes.count == 1)
+        #expect(closes.first?.arguments(as: String.self) == project.path)
+        let methods = store.script.allCalls.map(\.method)
+        let closeIndex = methods.firstIndex(of: CoreMethod.closeCatalogSession)
+        let readIndex = methods.lastIndex(of: CoreMethod.getProjectInfo)
+        #expect(closeIndex != nil && readIndex != nil && closeIndex! < readIndex!)
+        #expect(store.heldCatalogProjectDir == project.path)
+        #expect(model.closeWorkspace == nil)
+    }
+
+    /// S18-15 T-9 (AC-3.3, D-7).
+    @Test func signOutClosesTheWorkspace() async throws {
+        let (model, store, project) = try await homeOnRobins()
+        let session = attachWorkspace(model, store, project)
+        store.script.resetCalls()
+        model.askSignOut()
+        await model.confirmSignOut()
+        #expect(session.isClosed)
+        #expect(store.script.calls(CoreMethod.closeCatalogSession).count == 1)
+        #expect(store.heldCatalogProjectDir == nil)
+    }
+
+    /// T-3 (AC-1.4); S18-15 T-8 (AC-3.2): a failed RPC leaves the workspace working.
     @Test func closeProjectThatFailsStaysInTheProject() async throws {
         let (model, store, project) = try await homeOnRobins()
+        let session = attachWorkspace(model, store, project)
         store.script.fail(CoreMethod.removeActiveProject, with: Self.newerVersion)
         await model.closeProject()
+        #expect(!session.isClosed)
+        #expect(store.script.calls(CoreMethod.closeCatalogSession).isEmpty)
+        #expect(model.closeWorkspace != nil)
         #expect(model.phase.isHome)
         #expect(model.error != nil)
         #expect(model.activeProjectDir == project.path)
@@ -367,6 +401,13 @@ struct OnboardingModelTests {
     }
 
     /// Home on *Robins Family.provenencia* as Jane, read as `load()` reads it.
+    /// A workspace cache attached the way `WorkspaceView` attaches it.
+    private func attachWorkspace(_ model: OnboardingModel, _ store: FakeStore, _ project: URL) -> WorkspaceSession {
+        let session = WorkspaceSession(projectKey: ProjectKey(projectDir: project.path), store: store)
+        model.closeWorkspace = { [weak session] in await session?.close() }
+        return session
+    }
+
     private func homeOnRobins() async throws -> (OnboardingModel, FakeStore, URL) {
         let folders = try makeFolders()
         let project = try makeProject(folders, "Robins Family.provenencia")

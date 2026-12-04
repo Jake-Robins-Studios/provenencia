@@ -60,8 +60,8 @@ Views may format strings and enable/disable buttons. They must not open `provene
 Go holds one exclusive catalog session per open project and serializes FFI ops ([`.agents/skills/use-catalog-session/SKILL.md`](../.agents/skills/use-catalog-session/SKILL.md)).
 
 - **Enter:** mount `WorkspaceView` and start catalog traffic (`CatalogCounts.refreshAll`, feature loads). First store call opens the session; do **not** gate content on badge refresh.
-- **Leave:** `WorkspaceView.onDisappear` calls `GenealogyStore.closeCatalogSession(projectDir:)`. Close project (`removeActiveProject`), Sign out and a project switch also close in Go, so the workspace's close after them is a no-op.
-- **FakeStore:** tracks `heldCatalogProjectDir` / `lastClosedCatalogProjectDir` for unit tests — no real locking.
+- **Leave:** `WorkspaceSession.close()` stops the cache's loads and refreshes, then calls `GenealogyStore.closeCatalogSession(projectDir:)`; Close project and Sign out await it after their RPC and before they read or reset, and `WorkspaceView.onDisappear` closes its own session as the fallback.
+- **FakeStore:** tracks `heldCatalogProjectDir` (and the close in `script.calls(CoreMethod.closeCatalogSession)`) for unit tests — no real locking.
 
 ### Workspace session & place registry (Spike 4)
 

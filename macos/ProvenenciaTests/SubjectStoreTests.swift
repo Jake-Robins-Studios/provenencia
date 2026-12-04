@@ -76,7 +76,7 @@ struct SubjectStoreTests {
 
         try await store.closeCatalogSession(projectDir: projectDir)
         #expect(store.heldCatalogProjectDir == nil)
-        #expect(store.lastClosedCatalogProjectDir == projectDir)
+        #expect(store.script.calls(CoreMethod.closeCatalogSession).last?.arguments(as: String.self) == projectDir)
 
         let afterReopen = try await store.listSubjectPositions(projectDir: projectDir, graphID: graphID)
         #expect(afterReopen.count == 1)

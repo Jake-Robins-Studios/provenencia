@@ -241,13 +241,11 @@ final class FakeStore: GenealogyStore, @unchecked Sendable {
     var metadataByOwner: [MetadataOwner: [CatalogMetadataEntry]] = [:]
     /// Project dir for which a catalog RPC has “held” a session (tests only).
     var heldCatalogProjectDir: String?
-    /// Last `closeCatalogSession` argument (tests only).
-    var lastClosedCatalogProjectDir: String?
     /// Ordered store calls for composer / graph tests.
     var recordedCalls: [String] = []
     /// Scripts failures, holds and the call log by `CoreMethod`. A method joins by calling
     /// `try await script.enter(CoreMethod.x, arguments)` first and adding its `CoreMethod` to `wired`.
-    let script = FakeScript(wired: [CoreMethod.getInstallIdentity, CoreMethod.getProjectInfo, CoreMethod.listMetadataFields, CoreMethod.removeActiveProject])
+    let script = FakeScript(wired: [CoreMethod.getInstallIdentity, CoreMethod.getProjectInfo, CoreMethod.listMetadataFields, CoreMethod.removeActiveProject, CoreMethod.closeCatalogSession])
     /// Optional delay before each `createCitationWithObservations` (race tests).
     var createCitationDelayNanoseconds: UInt64 = 0
     /// When set, `listSources` throws instead of returning the in-memory list.
@@ -654,8 +652,8 @@ final class FakeStore: GenealogyStore, @unchecked Sendable {
     }
 
     func closeCatalogSession(projectDir: String) async throws {
+        try await script.enter(CoreMethod.closeCatalogSession, projectDir)
         withState {
-            lastClosedCatalogProjectDir = projectDir
             if heldCatalogProjectDir == projectDir {
                 heldCatalogProjectDir = nil
             }
@@ -665,6 +663,8 @@ final class FakeStore: GenealogyStore, @unchecked Sendable {
     func projectInfo(projectDir: String) async throws -> ProjectInfo {
         try await script.enter(CoreMethod.getProjectInfo, projectDir)
         return withState {
+            // Go reads the project through `Do`, which opens the catalog and holds it.
+            markCatalogSessionHeld(projectDir)
             if let info = projectInfos[projectDir] {
                 return info
             }
