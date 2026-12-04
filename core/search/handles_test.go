@@ -387,6 +387,33 @@ func TestHandleSearchFindsTheType(t *testing.T) {
 	})
 }
 
+// A handle's kind word is match text: it ranks that kind first and drops no
+// other hit, and it is never the match line.
+func TestHandleSearchReadsTheKindWord(t *testing.T) {
+	f := newHandleFixture(t)
+	// The same title: without the kind word, a person outranks an organization
+	// by kind priority.
+	org := f.promote(f.organization("Smith"), nil)
+	person := f.promote(f.person("Smith"), nil)
+
+	t.Run("the kind word ranks its kind first", func(t *testing.T) {
+		hits := f.search("Smith organization")
+		if len(hits) != 2 || hits[0].Ref != org.Entity.Ref || hits[1].Ref != person.Entity.Ref {
+			t.Fatalf("got %+v", hits)
+		}
+		if hits[0].MatchSnippet != "" {
+			t.Fatalf("match line %q", hits[0].MatchSnippet)
+		}
+	})
+
+	t.Run("the kind word alone lists the kind", func(t *testing.T) {
+		hits := f.search("organization")
+		if refsOf(hits) != fmt.Sprint([]string{"organization:" + org.Entity.Ref}) {
+			t.Fatalf("got %s", refsOf(hits))
+		}
+	})
+}
+
 func TestHandleSearchFindsOrganizations(t *testing.T) {
 	f := newHandleFixture(t)
 	smith := f.promote(f.organization("Smith", "Smith family"), nil)

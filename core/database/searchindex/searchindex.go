@@ -53,9 +53,9 @@ const (
 	BodyTagFilename = "filename:\t"
 )
 
-// Tagged secondary line prefixes for Person and Place handle documents
-// (parsed by core/search for match field codes + snippets, except the alias
-// tag, which only makes the line findable). Each tag is ASCII punctuation and
+// Tagged secondary line prefixes for handle documents (parsed by core/search
+// for match field codes + snippets, except the alias tag, which only makes the
+// line findable: folded-in nicknames, a type term, the kind word). Each tag is ASCII punctuation and
 // a tab, which the tokenizer and the value rules drop as separators, so no tag
 // word is searchable.
 const (

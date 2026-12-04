@@ -197,6 +197,9 @@ func loadHandleSummaries(g *graphcache.Graph, heads map[string]handleHead) (conc
 // displayed title.
 func handleDocument(h handleHead, id []byte, cached []string, summaries conclusionsummaries.Summaries) Document {
 	title, secondary := matchText(h, id, cached, summaries)
+	// The kind word ("person", "organization"): a query naming the kind ranks
+	// its handles first through the all-words pass, and drops no other hit.
+	secondary = append(secondary, SecondaryTagAlias+h.kind)
 	display := title
 	if display == "" {
 		display = h.ref
