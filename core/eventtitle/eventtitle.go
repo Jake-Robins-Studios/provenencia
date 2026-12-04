@@ -3,9 +3,9 @@
 // text: the app fills an L10n template per rule, so the matrix stays
 // localizable.
 //
-// Every surface that titles an Event chooses through Choose: canonical
-// summaries, Evidence graph cards, and later search documents. So each surface
-// titles an Event the same way within its layer: the Conclusion side and the
+// Canonical summaries and Evidence graph cards choose through Choose; search
+// documents read the summary's plan. So each surface titles an Event the same
+// way within its layer: the Conclusion side and the
 // Evidence graph each have their order. The Conclusion order is recorded name,
 // research label, generated title, ref. The graph order is recorded name,
 // subjects, card label, type at place, type, ref.
@@ -87,8 +87,9 @@ type Plan struct {
 	Parts Parts
 }
 
-// Plan.Label is the label that titled: for RuleLabel the research label when
-// it is not blank, else the card label; for every other rule "".
+// Plan.Label is the label that titled, for a Plan from Choose (its parts are
+// trimmed): for RuleLabel the research label when it is not empty, else the
+// card label; for every other rule "".
 func (p Plan) Label() string {
 	if p.Rule != RuleLabel {
 		return ""
