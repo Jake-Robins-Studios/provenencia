@@ -587,6 +587,15 @@ func TestListSubjectMembershipsCarrySummaries(t *testing.T) {
 		}
 		wantLocation(t, got[0], workspacelocation.Places)
 	})
+	t.Run("organization", func(t *testing.T) {
+		dir, _ := citedOrganization(t)
+		got := membershipsIn(t, dir)
+		if len(got) != 1 || got[0].GetSummary().GetOrganization().GetNames()[0] != "Smith" ||
+			got[0].GetSummary().GetOrganization().GetTitleSource() != engine.ConclusionTitleSource_CONCLUSION_TITLE_SOURCE_NAME {
+			t.Fatalf("%+v", got)
+		}
+		wantLocation(t, got[0], workspacelocation.Organizations)
+	})
 }
 
 // wantLocation checks a membership carries its handle's page: the section and
