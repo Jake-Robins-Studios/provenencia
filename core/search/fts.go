@@ -211,11 +211,10 @@ func (f *FTSSearcher) Search(ctx context.Context, c *database.Catalog, q Query) 
 				section:    inSection(spec, q.Location.Section),
 				priority:   spec.Priority,
 			},
-			titleKey: conclusionsummaries.TitleListKey(d.displayTitle, d.displayRef),
 		})
 	}
 
-	sortHits(hits)
+	sortHits(hits, limit)
 	if len(hits) > limit {
 		hits = hits[:limit]
 	}
@@ -255,9 +254,31 @@ func (a rankKey) less(b rankKey) bool {
 
 // sortHits orders hits by rank, then kind name, then title as the lists order
 // it, then ID for the kinds whose hits carry no ref to tell equal titles apart.
-func sortHits(hits []Hit) {
+// Only the first limit hits are needed, so the title key (a collation key per
+// hit) is built just for the hits an equal rank and kind could still reorder
+// across that cut; the rest keep their rank and kind order.
+func sortHits(hits []Hit, limit int) {
 	sort.SliceStable(hits, func(i, j int) bool {
 		a, b := hits[i], hits[j]
+		if a.rank != b.rank {
+			return a.rank.less(b.rank)
+		}
+		return a.Kind < b.Kind
+	})
+	end := len(hits)
+	if limit > 0 && limit < len(hits) {
+		last := hits[limit-1]
+		end = limit
+		for end < len(hits) && hits[end].rank == last.rank && hits[end].Kind == last.Kind {
+			end++
+		}
+	}
+	prefix := hits[:end]
+	for i := range prefix {
+		prefix[i].titleKey = conclusionsummaries.TitleListKey(prefix[i].Title, prefix[i].Ref)
+	}
+	sort.SliceStable(prefix, func(i, j int) bool {
+		a, b := prefix[i], prefix[j]
 		if a.rank != b.rank {
 			return a.rank.less(b.rank)
 		}

@@ -641,7 +641,7 @@ func TestRankOrdersKeyByKey(t *testing.T) {
 			spec, _ := kindSpec(kind)
 			hits = append(hits, Hit{Kind: kind, Title: "Robins", rank: rankKey{fieldMatch: m(1, RoleTitle, 1), priority: spec.Priority}})
 		}
-		sortHits(hits)
+		sortHits(hits, len(hits))
 		want := []string{KindPerson, KindEvent, KindOrganization, KindPlace, KindSource, KindEvidenceGraph, KindSourceType}
 		if got := kindsOf(hits); fmt.Sprint(got) != fmt.Sprint(want) {
 			t.Fatalf("got %v, want %v", got, want)
@@ -654,7 +654,7 @@ func TestRankOrdersKeyByKey(t *testing.T) {
 			return Hit{Kind: KindSource, Title: title, Ref: ref, rank: rank, titleKey: conclusionsummaries.TitleListKey(title, ref)}
 		}
 		hits := []Hit{hit("Zoe Robins", "SRC-1"), hit("Robins", "SRC-9"), hit("émile Robins", "SRC-2"), hit("Robins", "SRC-3")}
-		sortHits(hits)
+		sortHits(hits, len(hits))
 		var got []string
 		for _, h := range hits {
 			got = append(got, h.Title+" "+h.Ref)
@@ -671,7 +671,7 @@ func TestRankOrdersKeyByKey(t *testing.T) {
 			return Hit{Kind: KindSourceType, ID: id, Title: "Book", rank: rank, titleKey: conclusionsummaries.TitleListKey("Book", "")}
 		}
 		for _, in := range [][]Hit{{hit("a"), hit("b")}, {hit("b"), hit("a")}} {
-			sortHits(in)
+			sortHits(in, len(in))
 			if in[0].ID != "a" || in[1].ID != "b" {
 				t.Fatalf("got %s %s, want a b", in[0].ID, in[1].ID)
 			}
