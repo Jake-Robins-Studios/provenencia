@@ -4,7 +4,6 @@ import (
 	"github.com/Jake-Robins-Studios/provenencia/core/database"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/graphcache"
 	"github.com/Jake-Robins-Studios/provenencia/core/datevalue"
-	"github.com/Jake-Robins-Studios/provenencia/core/vocabkey"
 )
 
 func countList(c *database.Catalog, list func(*database.Catalog) error) (int, error) {
@@ -15,26 +14,10 @@ func countList(c *database.Catalog, list func(*database.Catalog) error) (int, er
 	return n, err
 }
 
-// ListPersonsQueryCount lists Persons and reports how many graph queries it took.
-func ListPersonsQueryCount(c *database.Catalog) (int, error) {
+// ListQueryCount lists the kind's rows and reports how many graph queries it took.
+func ListQueryCount(c *database.Catalog, kind string) (int, error) {
 	return countList(c, func(c *database.Catalog) error {
-		_, err := List(c, vocabkey.Person, nil)
-		return err
-	})
-}
-
-// ListEventsQueryCount lists Events and reports how many graph queries it took.
-func ListEventsQueryCount(c *database.Catalog) (int, error) {
-	return countList(c, func(c *database.Catalog) error {
-		_, err := List(c, vocabkey.Event, nil)
-		return err
-	})
-}
-
-// ListPlacesQueryCount lists Places and reports how many graph queries it took.
-func ListPlacesQueryCount(c *database.Catalog) (int, error) {
-	return countList(c, func(c *database.Catalog) error {
-		_, err := List(c, vocabkey.Place, nil)
+		_, err := List(c, kind, nil)
 		return err
 	})
 }

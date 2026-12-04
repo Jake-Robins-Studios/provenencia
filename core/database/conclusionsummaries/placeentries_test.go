@@ -121,7 +121,7 @@ func TestPlaceEntries(t *testing.T) {
 		{"person write", func(t *testing.T, f *fixture, w *chainWorld) {
 			g := f.C.Graph()
 			list := func() int {
-				n, err := conclusionsummaries.ListPlacesQueryCount(f.C)
+				n, err := conclusionsummaries.ListQueryCount(f.C, vocabkey.Place)
 				must(t, err)
 				return n
 			}

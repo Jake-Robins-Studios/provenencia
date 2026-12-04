@@ -299,14 +299,14 @@ func TestListPersonsQueryCountIsConstant(t *testing.T) {
 	s, _, _ := f.person("Ada Lovelace")
 	gender(s)
 	f.C.Graph().Drop()
-	one, err := conclusionsummaries.ListPersonsQueryCount(f.C)
+	one, err := conclusionsummaries.ListQueryCount(f.C, vocabkey.Person)
 	must(t, err)
 	for i := 0; i < 50; i++ {
 		s, _, _ := f.person(fmt.Sprintf("Person %d", i), fmt.Sprintf("Alias %d", i))
 		gender(s)
 	}
 	f.C.Graph().Drop()
-	many, err := conclusionsummaries.ListPersonsQueryCount(f.C)
+	many, err := conclusionsummaries.ListQueryCount(f.C, vocabkey.Person)
 	must(t, err)
 	// The name row is one query; birth and death are one more, and the
 	// likeness lead one more, each for the whole list. The count stays put as the list grows.
@@ -645,14 +645,14 @@ func TestListEventsQueryCountIsConstant(t *testing.T) {
 	f := newFixture(t)
 	f.event()
 	f.C.Graph().Drop()
-	one, err := conclusionsummaries.ListEventsQueryCount(f.C)
+	one, err := conclusionsummaries.ListQueryCount(f.C, vocabkey.Event)
 	must(t, err)
 	date := f.Prop("date")
 	for i := 0; i < 50; i++ {
 		f.event(observations.Input{PropertyID: date.ID, Date: datevaluetest.YMD(1800+i, 0, 0)})
 	}
 	f.C.Graph().Drop()
-	many, err := conclusionsummaries.ListEventsQueryCount(f.C)
+	many, err := conclusionsummaries.ListQueryCount(f.C, vocabkey.Event)
 	must(t, err)
 	// The event row is one query; subjects and places are one each, for the
 	// whole list. The count stays put as the list grows.
@@ -837,13 +837,13 @@ func TestListPlacesQueryCountIsConstant(t *testing.T) {
 	f := newFixture(t)
 	f.place(f.Artifact, "York")
 	f.C.Graph().Drop()
-	one, err := conclusionsummaries.ListPlacesQueryCount(f.C)
+	one, err := conclusionsummaries.ListQueryCount(f.C, vocabkey.Place)
 	must(t, err)
 	for i := 0; i < 20; i++ {
 		f.place(f.Artifact, fmt.Sprintf("Place %d", i))
 	}
 	f.C.Graph().Drop()
-	many, err := conclusionsummaries.ListPlacesQueryCount(f.C)
+	many, err := conclusionsummaries.ListQueryCount(f.C, vocabkey.Place)
 	must(t, err)
 	// Place list is one summary scan plus a fixed place-relationship graph
 	// walk for today's chains (S9-39), whatever the row count.
@@ -1825,66 +1825,67 @@ func listRowOf[T any](t *testing.T, rows []T, id []byte, idOf func(T) []byte) T 
 	panic("unreachable")
 }
 
-func TestListPersonsOf(t *testing.T) {
-	f := newFixture(t)
-	_, _, mary := f.person("Mary Smith")
-	_, _, james := f.person("James Robins")
-	f.person("Ada Lovelace")
-	place := f.place(f.Artifact, "York")
+// TestListOfIDs: List of ids returns the kind's rows among them, as the whole list does.
+func TestListOfIDs(t *testing.T) {
+	t.Run(vocabkey.Person, func(t *testing.T) {
+		f := newFixture(t)
+		_, _, mary := f.person("Mary Smith")
+		_, _, james := f.person("James Robins")
+		f.person("Ada Lovelace")
+		place := f.place(f.Artifact, "York")
 
-	all := conclusionsummariestest.ListOf[conclusionsummaries.PersonSummary](t, f.C, vocabkey.Person, nil)
-	got := conclusionsummariestest.ListOf[conclusionsummaries.PersonSummary](t, f.C, vocabkey.Person, [][]byte{mary, james, mary, place, make([]byte, 16)})
-	id := func(h conclusionsummaries.PersonSummary) []byte { return h.Entity.ID }
-	if len(got) != 2 || !bytes.Equal(got[0].Entity.ID, james) || !bytes.Equal(got[1].Entity.ID, mary) {
-		t.Fatalf("want James, Mary in list order: %+v", got)
-	}
-	for _, h := range got {
-		want := listRowOf(t, all, h.Entity.ID, id)
-		if !reflect.DeepEqual(h, want) {
-			t.Fatalf("row %s differs from the list's:\n got %+v\nwant %+v", h.Entity.Ref, h, want)
+		all := conclusionsummariestest.ListOf[conclusionsummaries.PersonSummary](t, f.C, vocabkey.Person, nil)
+		got := conclusionsummariestest.ListOf[conclusionsummaries.PersonSummary](t, f.C, vocabkey.Person, [][]byte{mary, james, mary, place, make([]byte, 16)})
+		id := func(h conclusionsummaries.PersonSummary) []byte { return h.Entity.ID }
+		if len(got) != 2 || !bytes.Equal(got[0].Entity.ID, james) || !bytes.Equal(got[1].Entity.ID, mary) {
+			t.Fatalf("want James, Mary in list order: %+v", got)
 		}
-		if h.Updated.Revision == 0 || h.ListKey.Ref == "" {
-			t.Fatalf("list fields missing: %+v", h)
+		for _, h := range got {
+			want := listRowOf(t, all, h.Entity.ID, id)
+			if !reflect.DeepEqual(h, want) {
+				t.Fatalf("row %s differs from the list's:\n got %+v\nwant %+v", h.Entity.Ref, h, want)
+			}
+			if h.Updated.Revision == 0 || h.ListKey.Ref == "" {
+				t.Fatalf("list fields missing: %+v", h)
+			}
 		}
-	}
-	plain, err := conclusionsummaries.PersonsByIDs(f.C, [][]byte{mary})
-	must(t, err)
-	if len(plain) != 1 || plain[0].ListKey.Ref != "" || plain[0].ListKey.Primary != nil || plain[0].ListKey.Last {
-		t.Fatalf("PersonsByIDs row carries a list key: %+v", plain)
-	}
-}
-
-func TestListEventsOf(t *testing.T) {
-	f := newFixture(t)
-	date := f.Prop("date")
-	fire := f.event(observations.Input{PropertyID: date.ID, Date: datevaluetest.YMD(1849, 0, 0)})
-	f.event()
-	_, _, person := f.person("Ada Lovelace")
-	all := f.events()
-	got := conclusionsummariestest.ListOf[conclusionsummaries.EventSummary](t, f.C, vocabkey.Event, [][]byte{fire, person})
-	if len(got) != 1 || !bytes.Equal(got[0].Entity.ID, fire) {
-		t.Fatalf("want the Event only: %+v", got)
-	}
-	want := listRowOf(t, all, fire, func(h conclusionsummaries.EventSummary) []byte { return h.Entity.ID })
-	if !reflect.DeepEqual(got[0], want) || got[0].ListKey.Last {
-		t.Fatalf("row differs from the list's:\n got %+v\nwant %+v", got[0], want)
-	}
-}
-
-func TestListPlacesOf(t *testing.T) {
-	f := newFixture(t)
-	york := f.place(f.Artifact, "York")
-	f.place(f.Artifact, "Toronto")
-	event := f.event()
-	all := f.places()
-	got := conclusionsummariestest.ListOf[conclusionsummaries.PlaceSummary](t, f.C, vocabkey.Place, [][]byte{york, event})
-	if len(got) != 1 || !bytes.Equal(got[0].Entity.ID, york) {
-		t.Fatalf("want the Place only: %+v", got)
-	}
-	want := listRowOf(t, all, york, func(h conclusionsummaries.PlaceSummary) []byte { return h.Entity.ID })
-	if !reflect.DeepEqual(got[0], want) || got[0].ListKey.Last {
-		t.Fatalf("row differs from the list's:\n got %+v\nwant %+v", got[0], want)
-	}
+		plain, err := conclusionsummaries.PersonsByIDs(f.C, [][]byte{mary})
+		must(t, err)
+		if len(plain) != 1 || plain[0].ListKey.Ref != "" || plain[0].ListKey.Primary != nil || plain[0].ListKey.Last {
+			t.Fatalf("PersonsByIDs row carries a list key: %+v", plain)
+		}
+	})
+	t.Run(vocabkey.Event, func(t *testing.T) {
+		f := newFixture(t)
+		date := f.Prop("date")
+		fire := f.event(observations.Input{PropertyID: date.ID, Date: datevaluetest.YMD(1849, 0, 0)})
+		f.event()
+		_, _, person := f.person("Ada Lovelace")
+		all := f.events()
+		got := conclusionsummariestest.ListOf[conclusionsummaries.EventSummary](t, f.C, vocabkey.Event, [][]byte{fire, person})
+		if len(got) != 1 || !bytes.Equal(got[0].Entity.ID, fire) {
+			t.Fatalf("want the Event only: %+v", got)
+		}
+		want := listRowOf(t, all, fire, func(h conclusionsummaries.EventSummary) []byte { return h.Entity.ID })
+		if !reflect.DeepEqual(got[0], want) || got[0].ListKey.Last {
+			t.Fatalf("row differs from the list's:\n got %+v\nwant %+v", got[0], want)
+		}
+	})
+	t.Run(vocabkey.Place, func(t *testing.T) {
+		f := newFixture(t)
+		york := f.place(f.Artifact, "York")
+		f.place(f.Artifact, "Toronto")
+		event := f.event()
+		all := f.places()
+		got := conclusionsummariestest.ListOf[conclusionsummaries.PlaceSummary](t, f.C, vocabkey.Place, [][]byte{york, event})
+		if len(got) != 1 || !bytes.Equal(got[0].Entity.ID, york) {
+			t.Fatalf("want the Place only: %+v", got)
+		}
+		want := listRowOf(t, all, york, func(h conclusionsummaries.PlaceSummary) []byte { return h.Entity.ID })
+		if !reflect.DeepEqual(got[0], want) || got[0].ListKey.Last {
+			t.Fatalf("row differs from the list's:\n got %+v\nwant %+v", got[0], want)
+		}
+	})
 }
 
 // An event dated only by as-ofs is ordered, and dated, by its dating; deleting
