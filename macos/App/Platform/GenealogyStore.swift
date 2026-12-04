@@ -720,6 +720,22 @@ struct CatalogPlaceSummary: Sendable, Equatable, Identifiable {
     var id: String { entity.id }
 }
 
+/// One Organization as a row. `names` are the kept `organization_name` values in rank order;
+/// `type` is the kept `organization_type`. `ConclusionSummaryDisplay` titles it and
+/// `OrganizationTypeDisplay` words its type.
+struct CatalogOrganizationSummary: Sendable, Equatable, Identifiable {
+    var entity: CatalogCanonicalEntity
+    var names: [String] = []
+    var type = CatalogTermFacts()
+    var titleSource: CatalogTitleSource = .ref
+    /// The last revision that touched this Organization and when; revision 0 when unknown.
+    var updated = CatalogActivity()
+    /// The key the row's list sorts by; filled by the list reads only.
+    var listKey = CatalogListKey()
+
+    var id: String { entity.id }
+}
+
 /// One Property value on a Conclusion detail: exactly one case per value type.
 enum CatalogConclusionValue: Sendable, Equatable {
     case none
@@ -1132,6 +1148,7 @@ enum CatalogConclusionSummary: Sendable, Equatable {
     case person(CatalogPersonSummary)
     case event(CatalogEventSummary)
     case place(CatalogPlaceSummary)
+    case organization(CatalogOrganizationSummary)
 }
 
 extension CatalogConclusionSummary {
@@ -1147,12 +1164,17 @@ extension CatalogConclusionSummary {
         if case .place(let summary) = self { summary } else { nil }
     }
 
+    var organization: CatalogOrganizationSummary? {
+        if case .organization(let summary) = self { summary } else { nil }
+    }
+
     /// The `objects/…` path of the picture this summary leads with; "" when none.
     var pictureImageRelPath: String {
         switch self {
         case .person(let summary): summary.pictureImageRelPath
         case .event(let summary): summary.pictureImageRelPath
         case .place(let summary): summary.pictureImageRelPath
+        case .organization: ""
         }
     }
 }

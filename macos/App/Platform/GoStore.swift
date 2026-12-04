@@ -1466,6 +1466,7 @@ struct GoStore: GenealogyStore {
         case .person(let p): .person(mapPersonSummary(p))
         case .event(let e): .event(mapEventSummary(e))
         case .place(let p): .place(mapPlaceSummary(p))
+        case .organization(let o): .organization(mapOrganizationSummary(o))
         case nil: nil
         }
     }
@@ -1570,6 +1571,18 @@ struct GoStore: GenealogyStore {
             successors: h.successors.map(mapPlaceRelationship),
             updated: CatalogActivity(revision: h.updatedRevision, at: h.updatedAt),
             pictureImageRelPath: h.pictureImageRelPath
+        )
+    }
+
+    private static func mapOrganizationSummary(
+        _ h: Provenencia_Engine_V1_OrganizationSummary
+    ) -> CatalogOrganizationSummary {
+        CatalogOrganizationSummary(
+            entity: mapCanonicalEntity(h.entity),
+            names: h.names,
+            type: mapTermFacts(h.type),
+            titleSource: mapTitleSource(h.titleSource),
+            updated: CatalogActivity(revision: h.updatedRevision, at: h.updatedAt)
         )
     }
 

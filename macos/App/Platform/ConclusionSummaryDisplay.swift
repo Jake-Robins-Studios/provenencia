@@ -1,7 +1,7 @@
 import Foundation
 
 /// A conclusion summary's title, secondary line and ref, whatever its kind: the one switch over
-/// person, event and place summaries, so search hits, Promote's menus, the evidence sheet's pivots,
+/// person, event, place and organization summaries, so search hits, Promote's menus, the evidence sheet's pivots,
 /// the Evidence graph's cards and the delete confirms name a record the same way. It is also the one
 /// place a title source is drawn: the engine chooses which of name, label and ref titles a handle
 /// (`core/conclusiontitle`); nothing in Swift chooses. Not a view.
@@ -38,6 +38,11 @@ enum ConclusionSummaryDisplay {
         case .person(let person): PersonTitleDisplay.titleSource(person, style: style, orders: orders)
         case .event(let event): EventTitleDisplay.titleSource(event, locale: locale, orders: orders)
         case .place(let place): PlaceTitleDisplay.titleSource(place)
+        case .organization(let organization):
+            titleSource(
+                organization.titleSource, entity: organization.entity,
+                name: KeptNames.first(organization.names).map { .name($0) }
+            )
         }
     }
 
@@ -72,13 +77,14 @@ enum ConclusionSummaryDisplay {
         titleSource(summary, style: style, orders: orders).text
     }
 
-    /// The line under the title: a person's life, an event's date and place, a place's chain.
+    /// The line under the title: a person's life, an event's date and place, a place's chain, an organization's type.
     static func secondary(_ summary: CatalogConclusionSummary) -> String {
         switch summary {
         case .person(let person): PersonLifeDisplay.line(person)
         case .event(let event): EventSecondaryDisplay.line(event)
         case .place(let place):
             PlaceChainDisplay.line(parents: place.parents, candidates: place.parentsAreCandidates)
+        case .organization(let organization): OrganizationTypeDisplay.line(organization)
         }
     }
 
@@ -88,6 +94,7 @@ enum ConclusionSummaryDisplay {
         case .person(let person): person.entity.ref
         case .event(let event): event.entity.ref
         case .place(let place): place.entity.ref
+        case .organization(let organization): organization.entity.ref
         }
     }
 }
