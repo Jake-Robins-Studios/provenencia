@@ -434,6 +434,18 @@ func TestHandleSearchReadsTheKindWord(t *testing.T) {
 		})
 	}
 
+	t.Run("beside another word it is no text", func(t *testing.T) {
+		orgreave := f.promote(f.place("Orgreave"), nil)
+		for _, h := range f.search("Robins org") {
+			if h.Ref == orgreave.Entity.Ref {
+				t.Fatalf("found %s by the kind word as text", h.Ref)
+			}
+		}
+		if hits := f.search("Orgreave"); len(hits) != 1 || hits[0].Ref != orgreave.Entity.Ref {
+			t.Fatalf("alone: %+v", hits)
+		}
+	})
+
 	t.Run("without the kind word, the person's priority leads", func(t *testing.T) {
 		hits := f.search("Robins")
 		if len(hits) != 2 || hits[0].Ref != person.Entity.Ref {

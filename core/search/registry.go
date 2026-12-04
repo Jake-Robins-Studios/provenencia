@@ -90,8 +90,8 @@ type KindSpec struct {
 	// carry member counts and read the handle field map.
 	Handle bool
 	// Words name the kind in a query ("person", "org"). Beside another word,
-	// one sorts the kind's hits first; it finds nothing by itself
-	// (namedKinds).
+	// one sorts the kind's hits first and is not searched as text
+	// (readKindWords).
 	Words []string
 }
 
@@ -175,30 +175,33 @@ func init() {
 // while it is typed ("orga"); a shorter one ("eve", "or") is only text.
 const kindWordMinPrefix = 4
 
-// namedKinds are the kinds a query names by a kind word, when it has another
-// word too: those kinds' hits sort first. A query of kind words alone names
-// none, so it is only text.
-func namedKinds(tokens []string) map[string]bool {
-	named := map[string]bool{}
-	other := false
+// readKindWords splits a query's tokens into the kinds its kind words name and
+// the tokens left to search as text. A kind word beside another word is only a
+// hint: its kind's hits sort first, and it matches no text. A query of kind
+// words alone names no kind and keeps them all as text.
+func readKindWords(tokens []string) (named map[string]bool, text []string) {
 	for _, tok := range tokens {
-		found := false
+		kind := ""
 		for _, spec := range Registry {
 			for _, w := range spec.Words {
 				if tok == w || (len(tok) >= kindWordMinPrefix && strings.HasPrefix(w, tok)) {
-					named[spec.Kind] = true
-					found = true
+					kind = spec.Kind
 				}
 			}
 		}
-		if !found {
-			other = true
+		if kind == "" {
+			text = append(text, tok)
+			continue
 		}
+		if named == nil {
+			named = map[string]bool{}
+		}
+		named[kind] = true
 	}
-	if !other {
-		return nil
+	if len(text) == 0 {
+		return nil, tokens
 	}
-	return named
+	return named, text
 }
 
 // effectiveKinds is the kinds a query may return: q.Kinds that the registry

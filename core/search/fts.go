@@ -70,7 +70,7 @@ func (f *FTSSearcher) Search(ctx context.Context, c *database.Catalog, q Query) 
 		return nil, err
 	}
 	raw := strings.TrimSpace(q.Text)
-	tokens := tokenize(raw)
+	named, tokens := readKindWords(tokenize(raw))
 	limit := q.Limit
 	if limit <= 0 {
 		limit = DefaultHitLimit
@@ -199,7 +199,7 @@ func (f *FTSSearcher) Search(ctx context.Context, c *database.Catalog, q Query) 
 		})
 	}
 
-	sortHits(hits, namedKinds(tokens))
+	sortHits(hits, named)
 	if len(hits) > limit {
 		hits = hits[:limit]
 	}
