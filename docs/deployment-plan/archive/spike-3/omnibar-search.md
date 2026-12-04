@@ -16,8 +16,8 @@ Think command-palette / Spotlight energy, scoped to the **open project** — not
 
 Search quality bar:
 
-- **Weighted** field matching (title/ref beat notes)
-- **Context-aware** ranking (boost kinds that match the current `WorkspaceLocation`)
+- **Role-ranked** field matching (title/ref beat descriptions, which beat notes)
+- **Context-aware** ranking (kinds that match the current `WorkspaceLocation` sort first among hits matched as well)
 - **Token / prefix** matching via SQLite **FTS5**
 - **Typo / fuzzy** tolerance on a shortlist (trigram and/or Go fuzzy) — in scope, not a forever follow-up
 - **Exact / prefix ref** as a first-class fast path (`SRC-F4N2P` → obvious top hit)
@@ -36,7 +36,7 @@ Findability moves entirely to the omnibar. Do not leave a second, quieter filter
 Early product: **prefer correct Go/SQLite search infrastructure over a Swift filter that we know we will throw away.** Broad wiring and several PRs are fine; a permanent brute-force `LIKE` across live tables is not the destination.
 
 - **Engine owns search** — One catalog-open RPC; ranking and column policy live in Go. Swift renders hits and calls `go(to:)`.
-- **Registry, not ad hoc SQL per screen** — New searchable kinds register fields, weights, and location mapping.
+- **Registry, not ad hoc SQL per screen** — New searchable kinds register fields, roles, and location mapping.
 - **Index in the project DB** — FTS projection travels with the `.provenencia` package; incremental upkeep on writes; rebuild/heal path for migrations and corruption.
 - **No second find surface** — Omnibar replaces per-destination search.
 - **Evaluate as we go** — Incremental PRs (below) so dogfood can reject ranking/UX before the next slice lands.
@@ -87,7 +87,7 @@ Swift omnibar (query + current WorkspaceLocation)
        → ref fast path (exact / prefix on ref column)
        → FTS5 over projected search documents
        → fuzzy pass on shortlist (trigram OR + Jaro–Winkler; never full scan)
-       → rank: text score, then 90% text + 10% kind priority
+       → rank: share of the words matched, field role, kind word, section, kind priority, then cover
        → Hit DTO[] (kind, id, ref?, title, subtitle?, match_reason?, location)
   → go(to: location)
 ```
@@ -100,7 +100,7 @@ Declarative registry (one entry per kind), not scattered `LIKE` in handlers:
 | --- | --- |
 | `kind` | Stable id (`source`, `source_field`, …) — the **hit** kind, almost always a **navigable root** |
 | **Projected fields** | Own columns **plus rolled-up text from child tables** that should not be separate hits |
-| **Weights** | Relative importance (e.g. title/ref ≫ description ≫ notes/metadata body ≫ filename) |
+| **Roles** | What each field is to the researcher: title (title, label, ref) over other names over descriptors (description, key) over body (notes, metadata, filename) |
 | **Default in “everything”** | Whether the kind participates without a facet |
 | **Location mapper** | Build `WorkspaceLocation` (`section` + per-kind deep id) for `go(to:)` |
 | **Display stubs** | Enough to fill Hit DTO title/subtitle/kind label without a second fetch when possible |
@@ -114,7 +114,7 @@ FTS5 does **not** invent entities. It indexes **documents you project**. Provene
 | Role | Examples | In search index? | Omnibar hit? |
 | --- | --- | --- | --- |
 | **Navigable root** | Source, Evidence graph, Source field, Source type, Person, Event, Place, Organization | Yes — one document per root | **Yes** — `kind` + `location` open that root |
-| **Contributory / associated** | `source_notes`, `source_metadata` values, Artifact label/filename, File `original_filename` under a Source | Text **rolled into the parent Source document** (weighted lower than title/ref) | **No** separate hit for “the note” or “the metadata cell” — matching that text returns the **Source** |
+| **Contributory / associated** | `source_notes`, `source_metadata` values, Artifact label/filename, File `original_filename` under a Source | Text **rolled into the parent Source document** (the body role, below title and ref) | **No** separate hit for “the note” or “the metadata cell” — matching that text returns the **Source** |
 | **Optional first-class hit** | Artifact (when we want jump-to-artifact-on-Source-page) | Either roll into Source **or** own document whose `location` is still Source-scoped | Only if UX wants Artifact as its own row; still not a free-floating note entity |
 
 So a query that matches a word only in a note or metadata value still yields a **Source** hit (title/`SRC-…` in the dropdown), ideally with `match_reason` like “note: …” or “metadata author: …”. The researcher never lands on an orphan note entity — those tables are not destinations.
@@ -122,7 +122,7 @@ So a query that matches a word only in a note or metadata value still yields a *
 **Registry implication:** the `source` entry lists:
 
 - Own fields: `title`, `ref`, `description`, type label, …
-- **Associated projectors:** concatenate or column-feed notes bodies, metadata display text, artifact descriptions, primary filenames into the Source document (with lower weights)
+- **Associated projectors:** concatenate or column-feed notes bodies, metadata display text, artifact descriptions, primary filenames into the Source document (as the body role)
 
 **Write-path implication:** changing a note or metadata value **reprojects that Source’s** search document (same for artifact/file attach). Rebuilding walks roots and joins children.
 
@@ -142,14 +142,19 @@ Brute-force scan of live tables is **not** the end state. A temporary stub behin
 ### Ranking and context
 
 1. **Retrieve** candidates (ref path + FTS; fuzzy expands the set carefully).
-2. **Score** in Go (or SQL helpers), conceptually:
+2. **Rank** in Go. FTS only finds candidates; it scores nothing, so a word's rarity in the catalog never moves a hit. Hits sort key by key, each higher first, a better value of an earlier key outranking any value of a later one:
 
-   `score = text × (0.9 + 0.1 × kind_priority / max_priority)`
+   1. **Share** of the query's words some field holds.
+   2. **Role** of the best field that holds one: title (a title, label or ref), other name (a handle's other names), descriptor (a description, a type's or field's key), then body (notes, metadata, filenames). Each registry field declares its role.
+   3. **Kind word:** a kind word beside another word ("org", "person") sorts the kind it names first.
+   4. **Section:** the kind the query's `WorkspaceLocation` section opens sorts first.
+   5. **Kind priority:** persons, events, places and organizations, sources, then everything else.
+   6. **Cover:** the share of the best field's letters the query's words cover, so "Robins" ranks before "Robins Family Bible".
 
-   `text` is the retrieval rank times field weight, a section nudge near 1, and the ref boost. Kind priority, high to low: persons, events, places and organizations, sources, then everything else. A clearly stronger text match still outranks a higher kind.
+   Then kind name, then title order as the lists sort it. A ref query's hits rank as title matches that hold every word; a typo-only hit ranks below every hit that holds a query word.
 
-3. **Context:** pass current `WorkspaceLocation` (at least `section`). A matching section nudges that kind (about 1.1×) so a tighter title still ranks first. The omnibar stays global unless the user facets.
-4. **Ref boost:** exact ref ≫ prefix ref ≫ FTS-only match.
+3. **Context:** pass current `WorkspaceLocation` (at least `section`). It orders kinds among hits matched as well, so a better match in another kind still ranks first. The omnibar stays global unless the user facets.
+4. **Ref:** exact and prefix ref queries are their own path (a ref-shaped query is never FTS), and their hits rank first as title matches.
 5. Return a bounded list (e.g. top 20–50) for the dropdown; UI may show fewer.
 
 ### Multi-word queries
@@ -160,25 +165,25 @@ FTS5 tokenizes both the query and each document. `"John Smith's birth certificat
 
 | Candidate | Why it ranks |
 | --- | --- |
-| Source titled “John Smith's birth certificate” | Many/all tokens in a **high-weight** field (title) → strong `retrieval_rank` + field weight |
+| Source titled “John Smith's birth certificate” | Many/all tokens in a **title-role** field → the largest share, at the title role |
 | Source type “Birth certificate” | Only `birth` + `certificate` → lower **term coverage**; still a valid hit if we don’t require every token |
-| Person “John Smith” | Only `john` + `smith` → partial coverage; competing with Sources. Kind priority lifts it when the text match is similar |
+| Person “John Smith” | Only `john` + `smith` → partial coverage; competing with Sources. Kind priority lifts it above a type matched as well |
 
 Default FTS `MATCH` is typically **AND** (all tokens must appear in that document). Strict AND alone would **drop** the type and the person for this query, leaving mainly the full Source title — often good, sometimes too harsh.
 
 **Product rule for Provenencia:**
 
-1. Prefer documents that match **more tokens** and match them in **higher-weight fields** (title/ref ≫ body).
+1. Prefer documents that match **more tokens**, then match them in **higher-role fields** (title/ref ≫ body).
 2. Allow **partial term coverage** (or a controlled OR / “best effort” rewrite) so useful narrower kinds still appear, but **rank them below** fuller matches.
-3. Apply the **section nudge** on top, and the **kind tenth** when the text match is similar. Context changes **order**, not “only this kind” (omnibar stays global unless the user facets).
-4. Phrase / nearness (e.g. `"birth certificate"` as a phrase, or tokens close together) can further boost the Source title over scattered token hits — tune in dogfood.
+3. Apply the **section** and **kind priority** keys among hits matched as well. Context changes **order**, not “only this kind” (omnibar stays global unless the user facets).
+4. Phrase / nearness (e.g. `"birth certificate"` as a phrase, or tokens close together) could further lift the Source title over scattered token hits; not planned.
 
 Example ordering for `John Smith's birth certificate` while browsing **Sources**:
 
 1. Source “John Smith's birth certificate” (full coverage + title + context)  
-2. Other Sources that mention both name and “birth certificate” in notes/metadata (rolled into Source doc, lower field weight)  
-3. Source type “Birth certificate” (partial coverage; lower unless context is types)  
-4. Person “John Smith” (partial coverage; kind priority lifts a similar text match, and a clearly stronger source title still ranks first)
+2. Other Sources that mention both name and “birth certificate” in notes/metadata (rolled into Source doc, body role)  
+3. Person “John Smith” (partial coverage; kind priority puts it ahead of a type matched as well)  
+4. Source type “Birth certificate” (partial coverage; lower unless context is types)
 
 ### Associated entities across the graph (later)
 
@@ -191,7 +196,7 @@ Roll child **Source-layer** text (notes, metadata, files) into the Source docume
 
 ### Fuzzy / typo matching (in scope)
 
-Ship real typo tolerance, phased after solid FTS + weights:
+Ship real typo tolerance, phased after solid FTS + field roles:
 
 | Capability | Approach |
 | --- | --- |
@@ -217,7 +222,7 @@ Relationships without refs: poor primary hits — prefer related Person/Event en
 
 ## Results row
 
-Shared rich skeleton (`PVOmnibarHitRow`): icon/thumb, title, kind, ref. Flat list ordered by engine score. Not per-kind cards.
+Shared rich skeleton (`PVOmnibarHitRow`): icon/thumb, title, kind, ref. Flat list ordered by rank. Not per-kind cards.
 
 ## Why it fits Provenencia
 
@@ -234,15 +239,15 @@ Local-first catalogs invite keyboard navigation. Short refs were designed to be 
 | Hit navigation? | **`go(to:)`** — same session history as sidebar / breadcrumbs. |
 | Engine? | **Go `SearchCatalog` + kind registry + FTS5 projection** in the catalog DB — not Swift-as-search-engine. |
 | Brute force forever? | **No.** FTS5 projection is the engine. |
-| Context-aware ranking? | **Yes** — a small nudge for the current workspace section. |
+| Context-aware ranking? | **Yes** — the current workspace section's kind sorts first among hits matched as well. |
 | Conclusion hits? | **Person, Event, Place, Organization.** Match text is the list header. Selecting the hit opens the detail page. Subjects are not hits. |
-| Kind vs text? | **90% text, 10% kind priority** (persons, events, places and organizations, sources, then everything else). A clearly stronger text match still wins. |
+| Kind vs text? | **Text first, then kind.** The share of words matched and the field role come before the kind word, the section and kind priority (persons, events, places and organizations, sources, then everything else). A better match never loses to a higher kind. |
 | Canonical vs candidate refs? | **Separate prefixes** (`PER-…` vs `CPR-…`). No infix `PER-C-…`, and no shared list with a layer badge. |
-| Multi-word queries? | **Yes** — tokenize; prefer higher **term coverage** + high-weight fields; allow partial matches at lower rank; context reorders kinds. |
+| Multi-word queries? | **Yes** — tokenize; prefer higher **term coverage**, then higher-role fields; allow partial matches at lower rank; context reorders kinds. |
 | Cross-root “associated with”? | **Later** — denormalize related labels and/or second-stage joins; not implied by multi-word FTS alone. |
-| Field weights? | **Yes** — declared per kind in the registry. |
+| Field roles? | **Yes** — each kind's registry declares its fields' roles (title, other name, descriptor, body). Word rarity does not rank. |
 | Child tables (notes, metadata, files)? | **Roll into navigable root** (e.g. Source) — match returns the Source, not a note/metadata entity. |
-| Fuzzy / typo matching? | **Yes, in scope** (phased after FTS + weights + ref path). |
+| Fuzzy / typo matching? | **Yes, in scope** (phased after FTS + field roles + ref path). |
 | More kinds | Register via `add-searchable-kind` (Interpretation, Files, …). |
 
 ## Deferred questions (not dogfood blockers)
