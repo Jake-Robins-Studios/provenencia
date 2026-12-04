@@ -1,9 +1,10 @@
 # S17-09 — Organizations list
 
-**Status:** Planned
+**Status:** Landed in [#1135](https://github.com/Jake-Robins-Studios/provenencia/pull/1135) (2026-12-03)
+**Landed:** The version went 0.69.0 → 0.70.0. `CatalogConclusionSummary` is `Identifiable` (FakeStore filters by id) and each Swift `map…Summary` reads `list_key`; `listKeyProto` returns nil for a row no list read keyed. Go tests read lists through `conclusionsummariestest.ListOf`; "no ids" on `List` lists every row, so the old no-ids-reads-nothing assertion went. `catalog-caches.md`, `swift-tests.mdc` and the `add-audit-scope` skill named the retired functions and were reworded. Otherwise the code matches the plan.
 **Spike / slice:** Spike 17 · Slice 4 — Organizations as Conclusions
 **Map row:** [`../deployment-plan.md`](../deployment-plan.md#pr-map)
-**Brief:** [S17-D5](../design/S17-D5-organizations-list.md) (Organizations list and sidebar entry)
+**Brief:** [S17-D5](../design/archive/S17-D5-organizations-list.md) (Organizations list and sidebar entry)
 **Board:** the Organizations list board [L4zFfXCqrjspxaHvfbiR5k](https://claude.ai/artifact/L4zFfXCqrjspxaHvfbiR5k), frames `ol-1a`, `ol-1b`, `ol-2`, `ol-3`, and `ol-4` (the header while refreshing) (agreed 2026-12-03). The implementer runs locally and opens it
 **Depends on:** S17-08 ([plan](S17-08-organization-page.md); this PR is stacked on its branch), S17-D5
 **Blocks:** —
