@@ -33,6 +33,9 @@ const (
 type MatchField struct {
 	Name string
 	Role FieldRole
+	// Typo is whether the typo pass compares a misspelled word against this
+	// field.
+	Typo bool
 }
 
 // FuzzyShortlist gates the S3-11 typo shortlist pass (trigram OR +
@@ -78,8 +81,8 @@ var Registry = []KindSpec{
 		ContextSections:     []string{workspacelocation.Sources},
 		Priority:            1,
 		Fields: []MatchField{
-			{Name: "title", Role: RoleTitle},
-			{Name: "ref", Role: RoleTitle},
+			{Name: "title", Role: RoleTitle, Typo: true},
+			{Name: "ref", Role: RoleTitle, Typo: true},
 			{Name: "description", Role: RoleDescriptor},
 			{Name: "notes", Role: RoleBody},
 			{Name: "metadata", Role: RoleBody},
@@ -91,8 +94,8 @@ var Registry = []KindSpec{
 		DefaultInEverything: true,
 		ContextSections:     []string{workspacelocation.SourceTypes},
 		Fields: []MatchField{
-			{Name: "label", Role: RoleTitle},
-			{Name: "key", Role: RoleDescriptor},
+			{Name: "label", Role: RoleTitle, Typo: true},
+			{Name: "key", Role: RoleDescriptor, Typo: true},
 			{Name: "description", Role: RoleDescriptor},
 		},
 	},
@@ -101,8 +104,8 @@ var Registry = []KindSpec{
 		DefaultInEverything: true,
 		ContextSections:     []string{workspacelocation.Metadata},
 		Fields: []MatchField{
-			{Name: "label", Role: RoleTitle},
-			{Name: "key", Role: RoleDescriptor},
+			{Name: "label", Role: RoleTitle, Typo: true},
+			{Name: "key", Role: RoleDescriptor, Typo: true},
 			{Name: "description", Role: RoleDescriptor},
 		},
 	},
@@ -111,8 +114,8 @@ var Registry = []KindSpec{
 		DefaultInEverything: true,
 		ContextSections:     []string{workspacelocation.Sources},
 		Fields: []MatchField{
-			{Name: "title", Role: RoleTitle},
-			{Name: "ref", Role: RoleTitle},
+			{Name: "title", Role: RoleTitle, Typo: true},
+			{Name: "ref", Role: RoleTitle, Typo: true},
 			{Name: "description", Role: RoleDescriptor},
 		},
 	},
@@ -130,8 +133,8 @@ func init() {
 			Handle:              true,
 			Words:               words,
 			Fields: []MatchField{
-				{Name: "title", Role: RoleTitle},
-				{Name: "ref", Role: RoleTitle},
+				{Name: "title", Role: RoleTitle, Typo: true},
+				{Name: "ref", Role: RoleTitle, Typo: true},
 				{Name: "other", Role: RoleOtherName},
 			},
 		})

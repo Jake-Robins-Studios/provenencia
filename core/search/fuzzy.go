@@ -98,7 +98,7 @@ func bestFuzzyFieldScore(spec KindSpec, values map[string]string, tokens []strin
 			continue
 		}
 		for _, f := range spec.Fields {
-			if f.Name != "title" && f.Name != "label" && f.Name != "ref" && f.Name != "key" {
+			if !f.Typo {
 				continue
 			}
 			v := values[f.Name]

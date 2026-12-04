@@ -46,7 +46,7 @@ Add a `KindSpec`:
 | Field | Purpose |
 | --- | --- |
 | `Kind` | Stable wire id on `SearchHit.kind` |
-| `Fields` | Match targets, each with a role (`RoleTitle`, `RoleOtherName`, `RoleDescriptor`, `RoleBody`) |
+| `Fields` | Match targets, each with a role (`RoleTitle`, `RoleOtherName`, `RoleDescriptor`, `RoleBody`); set `Typo` on the fields a misspelled word should still find |
 | `ContextSections` | Sections that sort this kind first among hits matched as well (`sources`, `source-types`, …) |
 | `Priority` | Orders kinds matched equally well, after the kind word and the section. Persons 4, events 3, places 2, organizations 2, sources 1, other 0 (types, fields, Evidence graphs). |
 | `Words` | Query words that name the kind ("person", "org"; a start of one at least four letters long counts). Beside another word, they sort the kind's hits first and match no text; alone, they are only text. Never written into a document. |
@@ -103,7 +103,7 @@ destination UI.
    `docColumns`/`scanDoc`. A kind whose document fills `secondary` or `body`
    with a declared field also needs a case in `core/search/fts.go`
    `fieldValuesForKind`; without one the kind falls back to `title`, `ref` and
-   `body`, and a declared field such as `description` scores zero with no error.
+   `body`, and a declared field such as `description` matches nothing with no error.
 3. `FTSSearcher` (`DefaultEngine`) reads unicode61 FTS + docs; when the
    candidate map is still under the hit limit, expands via trigram OR shortlist
    + Jaro–Winkler gate (never full-catalog fuzzy). Empty / whitespace query →
