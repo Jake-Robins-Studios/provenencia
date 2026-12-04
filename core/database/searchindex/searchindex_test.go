@@ -260,8 +260,8 @@ func TestEventSecondaryIndexesDating(t *testing.T) {
 	if got := eventMatchSecondary(dated); !reflect.DeepEqual(got, []string{"1849"}) {
 		t.Errorf("a date indexed %q", got)
 	}
-	if ProjectionVersion != 14 {
-		t.Errorf("ProjectionVersion = %d, want 14", ProjectionVersion)
+	if ProjectionVersion != 15 {
+		t.Errorf("ProjectionVersion = %d, want 15", ProjectionVersion)
 	}
 }
 

@@ -41,7 +41,9 @@ const (
 //	12: an Event's dating, as-ofs included (S16-42).
 //	13: an event's places are its location links' records reconciled (S16-80).
 //	14: Organization handles (S17-10).
-const ProjectionVersion = 14
+//	15: an Organization's and an Event's type, and each handle's kind word, as
+//	    match text (S17-10).
+const ProjectionVersion = 15
 
 // Tagged body line prefixes for Source rollups (parsed by core/search for
 // match field codes + snippets).

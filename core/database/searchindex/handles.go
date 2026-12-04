@@ -246,16 +246,18 @@ var matcherByKind = map[string]func(id []byte, cached []string, summaries conclu
 		return title, secondary, nil, source
 	},
 	vocabkey.Organization: func(id []byte, cached []string, summaries conclusionsummaries.Summaries) (title string, secondary, alts []string, source conclusiontitle.Source) {
-		var names []string
+		var names, types []string
 		if o, ok := conclusionsummaries.RowOf[conclusionsummaries.OrganizationSummary](summaries, id); ok {
 			source = o.TitleSource()
 			if len(o.Names) > 0 {
 				title = o.Names[0]
 				names = o.Names[1:]
 			}
+			types = termWords(o.Type)
 		}
 		alts = distinctAlternates(title, names, cached)
 		secondary = append(secondary, tagged(alts, SecondaryTagName)...)
+		secondary = append(secondary, tagged(types, SecondaryTagAlias)...)
 		return title, secondary, alts, source
 	},
 	vocabkey.Place: func(id []byte, cached []string, summaries conclusionsummaries.Summaries) (title string, secondary, alts []string, source conclusiontitle.Source) {
@@ -295,6 +297,22 @@ func matchText(h handleHead, id []byte, cached []string, summaries conclusionsum
 		}
 	}
 	return title, secondary
+}
+
+// termWords are a type term's label as match text: findable, never a match
+// line, since the hit's type line already shows it. The key stands in for a
+// term with no label.
+func termWords(t conclusionsummaries.TermFacts) []string {
+	if t.Term == nil {
+		return nil
+	}
+	if label := strings.TrimSpace(t.Term.Label); label != "" {
+		return []string{label}
+	}
+	if key := strings.TrimSpace(t.Term.Key); key != "" {
+		return []string{key}
+	}
+	return nil
 }
 
 func tagged(vals []string, tag string) []string {

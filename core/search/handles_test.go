@@ -353,6 +353,26 @@ func TestHandleWithoutValuesIsFoundByRef(t *testing.T) {
 	}
 }
 
+// A handle's type term is match text, so "Smith household" reads every word of
+// the household; it is never the match line, which the type line already shows.
+func TestHandleSearchFindsTheType(t *testing.T) {
+	f := newHandleFixture(t)
+	household := f.Term("organization_type", "household")
+	smith := f.promote(f.subject("organization", func(s subjects.Subject) []observations.Input {
+		return []observations.Input{
+			{SubjectID: s.ID, PropertyID: f.Prop("organization_name").ID, Scalar: propertymeta.TextScalar("Smith")},
+			{SubjectID: s.ID, PropertyID: f.Prop("organization_type").ID, ValueTermID: household.ID},
+		}
+	}), nil)
+
+	t.Run("an organization's type", func(t *testing.T) {
+		hits := f.search("household", KindOrganization)
+		if len(hits) != 1 || hits[0].Ref != smith.Entity.Ref || hits[0].MatchSnippet != "" {
+			t.Fatalf("got %+v", hits)
+		}
+	})
+}
+
 func TestHandleSearchFindsOrganizations(t *testing.T) {
 	f := newHandleFixture(t)
 	smith := f.promote(f.organization("Smith", "Smith family"), nil)
@@ -478,8 +498,8 @@ func TestRebuildIndexesSummaryInputs(t *testing.T) {
 	if err := db.QueryRow(`SELECT COUNT(*) FROM catalog_search_inputs`).Scan(&n); err != nil || n == 0 {
 		t.Fatalf("the rebuild wrote %d input rows, err %v", n, err)
 	}
-	if v, err := searchindex.ProjectionVersionStored(db); err != nil || v != 14 {
-		t.Fatalf("projection version %d, err %v, want 14", v, err)
+	if v, err := searchindex.ProjectionVersionStored(db); err != nil || v != searchindex.ProjectionVersion {
+		t.Fatalf("projection version %d, err %v, want %d", v, err, searchindex.ProjectionVersion)
 	}
 }
 
