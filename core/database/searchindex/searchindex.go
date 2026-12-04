@@ -46,7 +46,8 @@ const (
 //	    match text (S17-10).
 //	16: a ref's token without its prefix in the FTS ref columns, and no kind
 //	    word: the query reads it instead (S17-10).
-const ProjectionVersion = 16
+//	17: a research label titles an Event before its generated title (S17-19).
+const ProjectionVersion = 17
 
 // Tagged body line prefixes for Source rollups (parsed by core/search for
 // match field codes + snippets).
