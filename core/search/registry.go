@@ -402,17 +402,20 @@ func snippetAround(value string, tokens []string, maxLen int) string {
 	return out
 }
 
+// tokenize reads q's first maxQueryWords words.
 func tokenize(q string) []string {
 	q = strings.ToLower(strings.TrimSpace(q))
 	if q == "" {
 		return nil
 	}
-	parts := strings.Fields(q)
-	out := make([]string, 0, len(parts))
-	for _, p := range parts {
+	var out []string
+	for _, p := range strings.Fields(q) {
 		p = strings.Trim(p, `"'.,;:!?()[]{}`)
 		if p != "" {
 			out = append(out, p)
+		}
+		if len(out) == maxQueryWords {
+			break
 		}
 	}
 	return out

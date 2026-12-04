@@ -64,12 +64,32 @@ func errIfCancelled(ctx context.Context) error {
 	return nil
 }
 
+// Search reads a query's first maxQueryChars characters and first
+// maxQueryWords words, so a pasted page costs what a short query does. Each
+// word adds FTS terms and a trigram query under the catalog session.
+const (
+	maxQueryWords = 16
+	maxQueryChars = 512
+)
+
+// firstChars keeps the first n characters of s.
+func firstChars(s string, n int) string {
+	count := 0
+	for i := range s {
+		if count == n {
+			return s[:i]
+		}
+		count++
+	}
+	return s
+}
+
 // Search implements Searcher.
 func (f *FTSSearcher) Search(ctx context.Context, c *database.Catalog, q Query) ([]Hit, error) {
 	if err := errIfCancelled(ctx); err != nil {
 		return nil, err
 	}
-	raw := strings.TrimSpace(q.Text)
+	raw := strings.TrimSpace(firstChars(strings.TrimSpace(q.Text), maxQueryChars))
 	named, tokens := readKindWords(tokenize(raw))
 	limit := q.Limit
 	if limit <= 0 {
