@@ -13,34 +13,33 @@ import (
 	"google.golang.org/protobuf/proto"
 )
 
-func ListPersonSummaries(in []byte) ([]byte, error) {
-	var req engine.ListPersonSummariesRequest
+// ListConclusionSummaries lists one primary kind's handles in list order: the
+// rows of entity_ids when given, else every row.
+func ListConclusionSummaries(in []byte) ([]byte, error) {
+	var req engine.ListConclusionSummariesRequest
 	if err := proto.Unmarshal(in, &req); err != nil {
-		return nil, unmarshalErr("list_person_summaries", err)
+		return nil, unmarshalErr("list_conclusion_summaries", err)
 	}
-	out := &engine.ListPersonSummariesResponse{}
+	out := &engine.ListConclusionSummariesResponse{}
 	err := withProjectCatalog(req.GetProjectDir(), func(c *database.Catalog) error {
 		ids, err := parseIDs(req.GetEntityIds())
 		if err != nil {
 			return err
 		}
-		var summaries []conclusionsummaries.PersonSummary
-		if len(ids) > 0 {
-			summaries, err = conclusionsummaries.ListPersonsOf(c, ids)
-		} else {
-			summaries, err = conclusionsummaries.ListPersons(c)
+		entry, ok := summaryByKind[req.GetKind()]
+		if !ok {
+			return conclusionsummaries.ErrUnknownKind
 		}
+		rows, err := conclusionsummaries.List(c, req.GetKind(), ids)
 		if err != nil {
 			return err
 		}
-		paths, err := picturePaths(c, summaries, func(h conclusionsummaries.PersonSummary) []byte { return h.PictureImageFileID })
+		paths, err := picturePaths(c, rows, conclusionsummaries.Row.LeadPicture)
 		if err != nil {
 			return err
 		}
-		for _, h := range summaries {
-			p := personSummaryProto(h, paths)
-			p.ListKey = listKeyProto(h.ListKey)
-			out.Summaries = append(out.Summaries, p)
+		for _, row := range rows {
+			out.Summaries = append(out.Summaries, entry.wire(row, paths))
 		}
 		return nil
 	})
@@ -166,11 +165,16 @@ func personSummaryProto(h conclusionsummaries.PersonSummary, paths map[string]st
 	ph.Death = lifeFactsProto(h.Death)
 	ph.Gender = termFactsProto(h.Gender)
 	ph.SexAtBirth = termFactsProto(h.SexAtBirth)
+	ph.ListKey = listKeyProto(h.ListKey)
 	return ph
 }
 
-// listKeyProto is a list row's key on the wire.
+// listKeyProto is a list row's key on the wire; a row no list read keyed (no
+// Ref) has none.
 func listKeyProto(k conclusionsummaries.ListKey) *engine.ListKey {
+	if k.Ref == "" {
+		return nil
+	}
 	return &engine.ListKey{Last: k.Last, Primary: k.Primary, Ref: k.Ref}
 }
 
@@ -224,43 +228,6 @@ func chainedPlaceProto(p conclusionsummaries.ChainedPlace) *engine.ChainedPlace 
 	}
 }
 
-func ListEventSummaries(in []byte) ([]byte, error) {
-	var req engine.ListEventSummariesRequest
-	if err := proto.Unmarshal(in, &req); err != nil {
-		return nil, unmarshalErr("list_event_summaries", err)
-	}
-	out := &engine.ListEventSummariesResponse{}
-	err := withProjectCatalog(req.GetProjectDir(), func(c *database.Catalog) error {
-		ids, err := parseIDs(req.GetEntityIds())
-		if err != nil {
-			return err
-		}
-		var summaries []conclusionsummaries.EventSummary
-		if len(ids) > 0 {
-			summaries, err = conclusionsummaries.ListEventsOf(c, ids)
-		} else {
-			summaries, err = conclusionsummaries.ListEvents(c)
-		}
-		if err != nil {
-			return err
-		}
-		paths, err := picturePaths(c, summaries, func(h conclusionsummaries.EventSummary) []byte { return h.PictureImageFileID })
-		if err != nil {
-			return err
-		}
-		for _, h := range summaries {
-			p := eventSummaryProto(h, paths)
-			p.ListKey = listKeyProto(h.ListKey)
-			out.Summaries = append(out.Summaries, p)
-		}
-		return nil
-	})
-	if err != nil {
-		return nil, err
-	}
-	return proto.Marshal(out)
-}
-
 // eventSummaryProto maps h to the wire; paths gives its lead picture's objects/…
 // path (picturePaths), and a nil map leaves it empty.
 func eventSummaryProto(h conclusionsummaries.EventSummary, paths map[string]string) *engine.EventSummary {
@@ -291,6 +258,7 @@ func eventSummaryProto(h conclusionsummaries.EventSummary, paths map[string]stri
 	eh.Title = eventTitleProto(h.Title)
 	eh.Dating = eventDatingProto(h.Dating)
 	eh.DatingProperties = eventDatingPropertiesProto(h.DatingProperties)
+	eh.ListKey = listKeyProto(h.ListKey)
 	return eh
 }
 
@@ -330,43 +298,6 @@ func eventDatingPropertiesProto(in []conclusionsummaries.DatingProperty) []*engi
 	return out
 }
 
-func ListPlaceSummaries(in []byte) ([]byte, error) {
-	var req engine.ListPlaceSummariesRequest
-	if err := proto.Unmarshal(in, &req); err != nil {
-		return nil, unmarshalErr("list_place_summaries", err)
-	}
-	out := &engine.ListPlaceSummariesResponse{}
-	err := withProjectCatalog(req.GetProjectDir(), func(c *database.Catalog) error {
-		ids, err := parseIDs(req.GetEntityIds())
-		if err != nil {
-			return err
-		}
-		var summaries []conclusionsummaries.PlaceSummary
-		if len(ids) > 0 {
-			summaries, err = conclusionsummaries.ListPlacesOf(c, ids)
-		} else {
-			summaries, err = conclusionsummaries.ListPlaces(c)
-		}
-		if err != nil {
-			return err
-		}
-		paths, err := picturePaths(c, summaries, func(h conclusionsummaries.PlaceSummary) []byte { return h.PictureImageFileID })
-		if err != nil {
-			return err
-		}
-		for _, h := range summaries {
-			p := placeSummaryProto(h, paths)
-			p.ListKey = listKeyProto(h.ListKey)
-			out.Summaries = append(out.Summaries, p)
-		}
-		return nil
-	})
-	if err != nil {
-		return nil, err
-	}
-	return proto.Marshal(out)
-}
-
 // placeSummaryProto maps h to the wire; paths gives its lead picture's objects/…
 // path (picturePaths), and a nil map leaves it empty.
 func placeSummaryProto(h conclusionsummaries.PlaceSummary, paths map[string]string) *engine.PlaceSummary {
@@ -399,6 +330,7 @@ func placeSummaryProto(h conclusionsummaries.PlaceSummary, paths map[string]stri
 	for _, r := range h.Successors {
 		ph.Successors = append(ph.Successors, placeRelationshipProto(r))
 	}
+	ph.ListKey = listKeyProto(h.ListKey)
 	return ph
 }
 
@@ -410,6 +342,7 @@ func organizationSummaryProto(h conclusionsummaries.OrganizationSummary) *engine
 		Type:            termFactsProto(h.Type),
 		UpdatedRevision: h.Updated.Revision,
 		UpdatedAt:       h.Updated.At,
+		ListKey:         listKeyProto(h.ListKey),
 		TitleSource:     titleSourceWire[h.TitleSource()],
 	}
 }

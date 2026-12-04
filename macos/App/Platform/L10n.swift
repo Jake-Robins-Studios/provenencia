@@ -1276,15 +1276,6 @@ enum L10n {
             ), count)
         }
 
-        /// Header meta while a stale Places list reloads.
-        static func placeCountRefreshing(_ count: Int) -> String {
-            return L10n.format(LocalizedStringResource(
-                "workspace.places.countRefreshing",
-                defaultValue: "%@ · refreshing",
-                comment: "Places list header meta while the list reloads; argument is the place count text"
-            ), placeCount(count))
-        }
-
         static let placesEmptyTitle = LocalizedStringResource(
             "workspace.places.emptyTitle",
             defaultValue: "No places yet",
@@ -1328,6 +1319,67 @@ enum L10n {
             ), title, ref)
         }
 
+        /// Header meta while any Conclusion list reloads: the count text, then "refreshing".
+        static func listCountRefreshing(_ countText: String) -> String {
+            L10n.format(LocalizedStringResource(
+                "workspace.list.countRefreshing",
+                defaultValue: "%@ · refreshing",
+                comment: "Conclusion list header meta while the list reloads; argument is the list's count text"
+            ), countText)
+        }
+
+        /// Organizations list header meta: "1 organization · by name" / "N organizations · by name".
+        static func organizationCount(_ count: Int) -> String {
+            L10n.format(LocalizedStringResource(
+                "workspace.organizations.count",
+                defaultValue: "%lld organizations · by name",
+                comment: "Organizations list header meta; argument is how many Organizations are listed. Includes the name sort."
+            ), count)
+        }
+
+        static let organizationsEmptyTitle = LocalizedStringResource(
+            "workspace.organizations.emptyTitle",
+            defaultValue: "No organizations yet",
+            comment: "Organizations list empty state title"
+        )
+
+        static let organizationsEmptyMessage = LocalizedStringResource(
+            "workspace.organizations.emptyMessage",
+            defaultValue: "An Organization is created when you promote an organization subject from a card on an Evidence graph. Promoted organizations appear here, by name.",
+            comment: "Organizations list empty state body; explains Promote"
+        )
+
+        /// VoiceOver label for one Organizations row. Extra names and the type are
+        /// omitted when the row has none.
+        static func organizationRowAccessibility(title: String, extra: Int, type: String, ref: String) -> String {
+            if extra > 0 && !type.isEmpty {
+                return L10n.format(LocalizedStringResource(
+                    "workspace.organizations.rowAccessibilityExtraTyped",
+                    defaultValue: "%1$@, and %#@extra@, %3$@, %4$@",
+                    comment: "VoiceOver label for an Organizations row with other names and a type; arguments are the title, the extra-name count, the type, and the ref"
+                ), title, extra, type, ref)
+            }
+            if extra > 0 {
+                return L10n.format(LocalizedStringResource(
+                    "workspace.organizations.rowAccessibilityExtra",
+                    defaultValue: "%1$@, and %#@extra@, %3$@",
+                    comment: "VoiceOver label for an Organizations row with other names and no type; arguments are the title, the extra-name count, and the ref"
+                ), title, extra, ref)
+            }
+            if !type.isEmpty {
+                return L10n.format(LocalizedStringResource(
+                    "workspace.organizations.rowAccessibilityTyped",
+                    defaultValue: "%1$@, %2$@, %3$@",
+                    comment: "VoiceOver label for an Organizations row with one name and a type; arguments are the title, the type, and the ref"
+                ), title, type, ref)
+            }
+            return L10n.format(LocalizedStringResource(
+                "workspace.organizations.rowAccessibility",
+                defaultValue: "%1$@, %2$@",
+                comment: "VoiceOver label for an Organizations row with one name and no type; arguments are the title and the ref"
+            ), title, ref)
+        }
+
         static let sidebarSourceTitle = LocalizedStringResource(
             "workspace.sidebar.section.source",
             defaultValue: "Source",
@@ -1353,15 +1405,6 @@ enum L10n {
                 defaultValue: "%lld persons",
                 comment: "Persons list header meta; argument is how many Persons are listed"
             ), count)
-        }
-
-        /// Header meta while a stale list reloads: "N persons · refreshing".
-        static func personCountRefreshing(_ count: Int) -> String {
-            return L10n.format(LocalizedStringResource(
-                "workspace.persons.countRefreshing",
-                defaultValue: "%@ · refreshing",
-                comment: "Persons list header meta while the list reloads; argument is the person count text"
-            ), personCount(count))
         }
 
         static let personsEmptyTitle = LocalizedStringResource(
@@ -1392,15 +1435,6 @@ enum L10n {
                 defaultValue: "%lld events · by date",
                 comment: "Events list header meta; argument is how many Events are listed. Includes the date sort."
             ), count)
-        }
-
-        /// Header meta while a stale Events list reloads.
-        static func eventCountRefreshing(_ count: Int) -> String {
-            return L10n.format(LocalizedStringResource(
-                "workspace.events.countRefreshing",
-                defaultValue: "%@ · refreshing",
-                comment: "Events list header meta while the list reloads; argument is the event count text"
-            ), eventCount(count))
         }
 
         static let eventsEmptyTitle = LocalizedStringResource(

@@ -918,7 +918,7 @@ struct WorkspaceSessionTests {
         await session.settleWrites()
         #expect(handle.value?.map(\.entity.ref) == [promoted.entity.ref])
         #expect(!handle.isStale)
-        #expect(store.listPersonSummariesEntityIDs == [nil, [promoted.entity.id]])
+        #expect(listCalls(store, .person) == [nil, [promoted.entity.id]])
     }
 
     /// The open section's reads stay visible, so a write revalidates them instead of marking
@@ -1042,6 +1042,14 @@ struct WorkspaceSessionTests {
         )
     }
 
+    /// An Organization row whose list key is `position` (Go's order, which the fake's reads keep).
+    private func keyedOrganization(_ id: String, _ position: UInt8) -> CatalogOrganizationSummary {
+        CatalogOrganizationSummary(
+            entity: CatalogCanonicalEntity(id: id, ref: "ORG-\(id)", subjectTypeID: "t", label: ""),
+            listKey: CatalogListKey(last: false, primary: Data([position]), ref: id)
+        )
+    }
+
     /// A write that reports its activity moves the cached rows it names, in
     /// place: no list load starts, an older or empty activity moves nothing, and
     /// a load already in flight is restarted so its old answer cannot win.
@@ -1121,7 +1129,7 @@ struct WorkspaceSessionTests {
         #expect(left)
         let list: QueryHandle<CatalogListRows<CatalogPersonSummary>> = try #require(session.queryHandle(people))
         await waitForQuery(list)
-        #expect(store.listPersonSummariesEntityIDs == [nil])
+        #expect(listCalls(store, .person) == [nil])
         let evicted: QueryHandle<CatalogConclusionDetail>? = session.queryHandle(detail)
         #expect(evicted == nil)
     }
@@ -1136,26 +1144,74 @@ struct WorkspaceSessionTests {
         let people = CatalogQueryKey.personsList(project: project)
         let events = CatalogQueryKey.eventsList(project: project)
         let places = CatalogQueryKey.placesList(project: project)
+        let organizations = CatalogQueryKey.organizationsList(project: project)
         session.setQueryValue(people, value: CatalogListRows([personSummary("e1", revision: 1)]))
         session.setQueryValue(events, value: CatalogListRows([eventSummary("e1")]))
         session.setQueryValue(places, value: CatalogListRows([placeSummary("e1")]))
+        session.setQueryValue(organizations, value: CatalogListRows([keyedOrganization("e1", 1)]))
         let peopleHandle: QueryHandle<CatalogListRows<CatalogPersonSummary>> = try #require(session.queryHandle(people))
         let eventsHandle: QueryHandle<CatalogListRows<CatalogEventSummary>> = try #require(session.queryHandle(events))
         let placesHandle: QueryHandle<CatalogListRows<CatalogPlaceSummary>> = try #require(session.queryHandle(places))
+        let organizationsHandle: QueryHandle<CatalogListRows<CatalogOrganizationSummary>> = try #require(
+            session.queryHandle(organizations)
+        )
 
         // The store has no `e1` row, so each list drops it.
         session.apply(CatalogWriteEffects(handles: ["e1"]))
         await session.settleWrites()
-        #expect(store.listPersonSummariesEntityIDs == [["e1"]])
-        #expect(store.listEventSummariesEntityIDs == [["e1"]])
-        #expect(store.listPlaceSummariesEntityIDs == [["e1"]])
-        #expect(peopleHandle.value?.isEmpty == true && eventsHandle.value?.isEmpty == true && placesHandle.value?.isEmpty == true)
-        #expect(!peopleHandle.isStale && !eventsHandle.isStale && !placesHandle.isStale)
+        #expect(listCalls(store, .person) == [["e1"]])
+        #expect(listCalls(store, .event) == [["e1"]])
+        #expect(listCalls(store, .place) == [["e1"]])
+        #expect(listCalls(store, .organization) == [["e1"]])
+        #expect(
+            peopleHandle.value?.isEmpty == true && eventsHandle.value?.isEmpty == true
+                && placesHandle.value?.isEmpty == true && organizationsHandle.value?.isEmpty == true
+        )
+        #expect(!peopleHandle.isStale && !eventsHandle.isStale && !placesHandle.isStale && !organizationsHandle.isStale)
         let _: QueryHandle<CatalogListRows<CatalogPersonSummary>> = session.query(people)
         let _: QueryHandle<CatalogListRows<CatalogEventSummary>> = session.query(events)
         let _: QueryHandle<CatalogListRows<CatalogPlaceSummary>> = session.query(places)
-        #expect(!peopleHandle.isFetching && !eventsHandle.isFetching && !placesHandle.isFetching)
-        #expect(store.listPersonSummariesEntityIDs == [["e1"]])
+        let _: QueryHandle<CatalogListRows<CatalogOrganizationSummary>> = session.query(organizations)
+        #expect(
+            !peopleHandle.isFetching && !eventsHandle.isFetching && !placesHandle.isFetching
+                && !organizationsHandle.isFetching
+        )
+        #expect(listCalls(store, .person) == [["e1"]])
+    }
+
+    /// A write that touches a third organization merges its row into the cached list where its key
+    /// falls, by one read of that id for the organization kind (AC-1.6).
+    @Test func organizationsListMergesAPromotedRow() async throws {
+        let store = FakeStore()
+        seedStore(store)
+        store.seededConclusionSummaries[.organization] = [
+            .organization(keyedOrganization("o1", 1)), .organization(keyedOrganization("o2", 3)),
+        ]
+        let session = makeSession(store: store)
+        let key = CatalogQueryKey.organizationsList(project: session.projectKey)
+        session.apply(location: .sectionRoot(.organizations))
+        let handle: QueryHandle<CatalogListRows<CatalogOrganizationSummary>> = try #require(session.queryHandle(key))
+        await waitForQuery(handle)
+        #expect(handle.value?.map(\.id) == ["o1", "o2"])
+
+        store.seededConclusionSummaries[.organization] = [
+            .organization(keyedOrganization("o1", 1)), .organization(keyedOrganization("o3", 2)),
+            .organization(keyedOrganization("o2", 3)),
+        ]
+        session.apply(CatalogWriteEffects(handles: ["o3"]))
+        await session.settleWrites()
+        #expect(handle.value?.map(\.id) == ["o1", "o3", "o2"])
+        let last = try #require(store.listConclusionSummariesCalls.last)
+        #expect(last.kind == .organization && last.ids == ["o3"])
+    }
+
+    /// A row of another kind in a list's response is dropped, not mixed in.
+    @Test func conclusionRowDropsOtherKinds() {
+        let place = CatalogConclusionSummary.place(placeSummary("p1"))
+        #expect(CatalogOrganizationSummary(place) == nil)
+        #expect(CatalogPlaceSummary(place) == placeSummary("p1"))
+        #expect(CatalogPersonSummary(place) == nil)
+        #expect(CatalogEventSummary(place) == nil)
     }
 
     /// A list key puts a re-read row where Go says (AC-1.1, AC-1.2): the visible list asks the
@@ -1163,7 +1219,7 @@ struct WorkspaceSessionTests {
     @Test func visibleListsReReadOnlyTouchedRows() async throws {
         let store = FakeStore()
         seedStore(store)
-        store.seededPersonSummaries = [keyedPerson("p1", 1), keyedPerson("p2", 2), keyedPerson("p3", 3)]
+        store.seededConclusionSummaries[.person] = [keyedPerson("p1", 1), keyedPerson("p2", 2), keyedPerson("p3", 3)].map { .person($0) }
         let session = makeSession(store: store)
         let people = CatalogQueryKey.personsList(project: session.projectKey)
         session.apply(location: .sectionRoot(.persons))
@@ -1171,11 +1227,11 @@ struct WorkspaceSessionTests {
         await waitForQuery(handle)
         #expect(handle.value?.map(\.id) == ["p1", "p2", "p3"])
 
-        store.seededPersonSummaries = [keyedPerson("p1", 1), keyedPerson("p2", 4), keyedPerson("p3", 3)]
+        store.seededConclusionSummaries[.person] = [keyedPerson("p1", 1), keyedPerson("p2", 4), keyedPerson("p3", 3)].map { .person($0) }
         session.apply(CatalogWriteEffects(handles: ["p2"], summaryHandles: ["e9"]))
         #expect(handle.isFetching)
         await session.settleWrites()
-        #expect(store.listPersonSummariesEntityIDs == [nil, ["p2", "e9"]])
+        #expect(listCalls(store, .person) == [nil, ["p2", "e9"]])
         #expect(handle.value?.map(\.id) == ["p1", "p3", "p2"])
         #expect(!handle.isFetching && !handle.isStale)
     }
@@ -1186,30 +1242,30 @@ struct WorkspaceSessionTests {
         // On screen: the list reloads whole, and that read fails too.
         let store = FakeStore()
         seedStore(store)
-        store.seededPersonSummaries = [keyedPerson("p1", 1), keyedPerson("p2", 2)]
+        store.seededConclusionSummaries[.person] = [keyedPerson("p1", 1), keyedPerson("p2", 2)].map { .person($0) }
         let session = makeSession(store: store)
         let people = CatalogQueryKey.personsList(project: session.projectKey)
         session.apply(location: .sectionRoot(.persons))
         let handle: QueryHandle<CatalogListRows<CatalogPersonSummary>> = try #require(session.queryHandle(people))
         await waitForQuery(handle)
-        store.listPersonSummariesError = Boom()
+        store.listConclusionSummariesError[.person] = Boom()
         session.apply(CatalogWriteEffects(handles: ["p2"]))
         await session.settleWrites()
-        #expect(store.listPersonSummariesEntityIDs == [nil, ["p2"], nil])
+        #expect(listCalls(store, .person) == [nil, ["p2"], nil])
         #expect(handle.status == .error)
         #expect(handle.value?.map(\.id) == ["p1", "p2"])
 
         // Off screen: the list is marked stale and reloads on its next showing.
         let hiddenStore = FakeStore()
         seedStore(hiddenStore)
-        hiddenStore.listPersonSummariesError = Boom()
+        hiddenStore.listConclusionSummariesError[.person] = Boom()
         let hiddenSession = makeSession(store: hiddenStore)
         let hiddenKey = CatalogQueryKey.personsList(project: hiddenSession.projectKey)
         hiddenSession.setQueryValue(hiddenKey, value: CatalogListRows([keyedPerson("p1", 1), keyedPerson("p2", 2)]))
         let hidden: QueryHandle<CatalogListRows<CatalogPersonSummary>> = try #require(hiddenSession.queryHandle(hiddenKey))
         hiddenSession.apply(CatalogWriteEffects(handles: ["p2"]))
         await hiddenSession.settleWrites()
-        #expect(hiddenStore.listPersonSummariesEntityIDs == [["p2"]])
+        #expect(listCalls(hiddenStore, .person) == [["p2"]])
         #expect(hidden.isStale)
         #expect(hidden.value?.map(\.id) == ["p1", "p2"])
     }
@@ -1220,13 +1276,13 @@ struct WorkspaceSessionTests {
         struct Boom: Error {}
         let store = FakeStore()
         seedStore(store)
-        store.seededPersonSummaries = [keyedPerson("p1", 1), keyedPerson("p2", 2)]
+        store.seededConclusionSummaries[.person] = [keyedPerson("p1", 1), keyedPerson("p2", 2)].map { .person($0) }
         let session = makeSession(store: store)
         let people = CatalogQueryKey.personsList(project: session.projectKey)
         session.apply(location: .sectionRoot(.persons))
         let handle: QueryHandle<CatalogListRows<CatalogPersonSummary>> = try #require(session.queryHandle(people))
         await waitForQuery(handle)
-        store.listPersonSummariesError = Boom()
+        store.listConclusionSummariesError[.person] = Boom()
         session.apply(CatalogWriteEffects(lists: [.propertyVocabulary]))
         await session.settleWrites()
         #expect(handle.status == .error)
@@ -1242,11 +1298,11 @@ struct WorkspaceSessionTests {
         #expect(handle.failure is Boom)
         #expect(handle.isStale)
 
-        store.listPersonSummariesError = nil
-        let reads = store.listPersonSummariesEntityIDs.count
+        store.listConclusionSummariesError[.person] = nil
+        let reads = listCalls(store, .person).count
         let _: QueryHandle<CatalogListRows<CatalogPersonSummary>> = session.query(people)
         await waitForQuery(handle)
-        #expect(store.listPersonSummariesEntityIDs.count == reads + 1)
+        #expect(listCalls(store, .person).count == reads + 1)
         #expect(handle.status == .ready)
         #expect(handle.failure == nil)
         #expect(!handle.isStale)
@@ -1257,7 +1313,7 @@ struct WorkspaceSessionTests {
     @Test func labelEditReloadsOrStalesListsWithNoPartialRead() async throws {
         let store = FakeStore()
         seedStore(store)
-        store.seededPersonSummaries = [keyedPerson("p1", 1), keyedPerson("p2", 2)]
+        store.seededConclusionSummaries[.person] = [keyedPerson("p1", 1), keyedPerson("p2", 2)].map { .person($0) }
         let session = makeSession(store: store)
         let people = CatalogQueryKey.personsList(project: session.projectKey)
         let events = CatalogQueryKey.eventsList(project: session.projectKey)
@@ -1269,8 +1325,8 @@ struct WorkspaceSessionTests {
 
         session.apply(CatalogWriteEffects(handles: ["p2"], lists: [.propertyVocabulary]))
         await session.settleWrites()
-        #expect(store.listPersonSummariesEntityIDs == [nil, nil])
-        #expect(store.listEventSummariesEntityIDs.isEmpty)
+        #expect(listCalls(store, .person) == [nil, nil])
+        #expect(listCalls(store, .event).isEmpty)
         #expect(hidden.isStale)
     }
 
@@ -1334,9 +1390,9 @@ struct WorkspaceSessionTests {
         #expect(sourcesHandle.value?.first?.updated == second)
         await session.settleWrites()
         #expect(listsAreQuiet())
-        #expect(store.listPersonSummariesEntityIDs.last == .some(["e1"]))
-        #expect(store.listEventSummariesEntityIDs.last == .some(["e1"]))
-        #expect(store.listPlaceSummariesEntityIDs.last == .some(["e1"]))
+        #expect(listCalls(store, .person).last == .some(["e1"]))
+        #expect(listCalls(store, .event).last == .some(["e1"]))
+        #expect(listCalls(store, .place).last == .some(["e1"]))
         #expect(!peopleHandle.isStale && !eventsHandle.isStale && !placesHandle.isStale)
         let _: QueryHandle<CatalogListRows<CatalogPersonSummary>> = session.query(people)
         #expect(!peopleHandle.isFetching)
@@ -2941,4 +2997,9 @@ private final class Gate {
         }
         continuations.removeAll()
     }
+}
+
+/// The `entityIDs` of each `listConclusionSummaries` call for `kind`, in order (nil: the whole read).
+private func listCalls(_ store: FakeStore, _ kind: EvidencePrimaryKind) -> [[String]?] {
+    store.listConclusionSummariesCalls.filter { $0.kind == kind }.map(\.ids)
 }

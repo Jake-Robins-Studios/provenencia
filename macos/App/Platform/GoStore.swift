@@ -1407,52 +1407,21 @@ struct GoStore: GenealogyStore {
         }
     }
 
-    func listPersonSummaries(projectDir: String, entityIDs: [String]?) async throws -> [CatalogPersonSummary] {
+    func listConclusionSummaries(
+        projectDir: String,
+        kind: EvidencePrimaryKind,
+        entityIDs: [String]?
+    ) async throws -> [CatalogConclusionSummary] {
         if entityIDs?.isEmpty == true { return [] }
-        var req = Provenencia_Engine_V1_ListPersonSummariesRequest()
+        var req = Provenencia_Engine_V1_ListConclusionSummariesRequest()
         req.projectDir = projectDir
+        req.kind = kind.rawValue
         req.entityIds = entityIDs ?? []
-        let resp: Provenencia_Engine_V1_ListPersonSummariesResponse = try await provenenciaCall(
-            method: CoreMethod.listPersonSummaries,
+        let resp: Provenencia_Engine_V1_ListConclusionSummariesResponse = try await provenenciaCall(
+            method: CoreMethod.listConclusionSummaries,
             request: req
         )
-        return resp.summaries.map { proto in
-            var row = Self.mapPersonSummary(proto)
-            row.listKey = Self.mapListKey(proto.listKey)
-            return row
-        }
-    }
-
-    func listEventSummaries(projectDir: String, entityIDs: [String]?) async throws -> [CatalogEventSummary] {
-        if entityIDs?.isEmpty == true { return [] }
-        var req = Provenencia_Engine_V1_ListEventSummariesRequest()
-        req.projectDir = projectDir
-        req.entityIds = entityIDs ?? []
-        let resp: Provenencia_Engine_V1_ListEventSummariesResponse = try await provenenciaCall(
-            method: CoreMethod.listEventSummaries,
-            request: req
-        )
-        return resp.summaries.map { proto in
-            var row = Self.mapEventSummary(proto)
-            row.listKey = Self.mapListKey(proto.listKey)
-            return row
-        }
-    }
-
-    func listPlaceSummaries(projectDir: String, entityIDs: [String]?) async throws -> [CatalogPlaceSummary] {
-        if entityIDs?.isEmpty == true { return [] }
-        var req = Provenencia_Engine_V1_ListPlaceSummariesRequest()
-        req.projectDir = projectDir
-        req.entityIds = entityIDs ?? []
-        let resp: Provenencia_Engine_V1_ListPlaceSummariesResponse = try await provenenciaCall(
-            method: CoreMethod.listPlaceSummaries,
-            request: req
-        )
-        return resp.summaries.map { proto in
-            var row = Self.mapPlaceSummary(proto)
-            row.listKey = Self.mapListKey(proto.listKey)
-            return row
-        }
+        return resp.summaries.compactMap(Self.mapConclusionSummary)
     }
 
     private static func mapListKey(_ key: Provenencia_Engine_V1_ListKey) -> CatalogListKey {
@@ -1482,7 +1451,8 @@ struct GoStore: GenealogyStore {
             gender: mapTermFacts(h.gender),
             sexAtBirth: mapTermFacts(h.sexAtBirth),
             updated: CatalogActivity(revision: h.updatedRevision, at: h.updatedAt),
-            pictureImageRelPath: h.pictureImageRelPath
+            pictureImageRelPath: h.pictureImageRelPath,
+            listKey: mapListKey(h.listKey)
         )
     }
 
@@ -1551,7 +1521,8 @@ struct GoStore: GenealogyStore {
             title: mapEventTitle(h.title),
             titleSource: mapTitleSource(h.titleSource),
             updated: CatalogActivity(revision: h.updatedRevision, at: h.updatedAt),
-            pictureImageRelPath: h.pictureImageRelPath
+            pictureImageRelPath: h.pictureImageRelPath,
+            listKey: mapListKey(h.listKey)
         )
     }
 
@@ -1570,7 +1541,8 @@ struct GoStore: GenealogyStore {
             predecessors: h.predecessors.map(mapPlaceRelationship),
             successors: h.successors.map(mapPlaceRelationship),
             updated: CatalogActivity(revision: h.updatedRevision, at: h.updatedAt),
-            pictureImageRelPath: h.pictureImageRelPath
+            pictureImageRelPath: h.pictureImageRelPath,
+            listKey: mapListKey(h.listKey)
         )
     }
 
@@ -1582,7 +1554,8 @@ struct GoStore: GenealogyStore {
             names: h.names,
             type: mapTermFacts(h.type),
             titleSource: mapTitleSource(h.titleSource),
-            updated: CatalogActivity(revision: h.updatedRevision, at: h.updatedAt)
+            updated: CatalogActivity(revision: h.updatedRevision, at: h.updatedAt),
+            listKey: mapListKey(h.listKey)
         )
     }
 

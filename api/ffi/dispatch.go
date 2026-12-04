@@ -100,7 +100,6 @@ const (
 	MethodDeleteArtifact                    = int32(engine.Method_METHOD_DELETE_ARTIFACT)
 	MethodDeleteCitation                    = int32(engine.Method_METHOD_DELETE_CITATION)
 	MethodListSubjectMemberships            = int32(engine.Method_METHOD_LIST_SUBJECT_MEMBERSHIPS)
-	MethodListPersonSummaries               = int32(engine.Method_METHOD_LIST_PERSON_SUMMARIES)
 	MethodProposePromoteGraphAlignment      = int32(engine.Method_METHOD_PROPOSE_PROMOTE_GRAPH_ALIGNMENT)
 	MethodApplyPromoteGraphAlignment        = int32(engine.Method_METHOD_APPLY_PROMOTE_GRAPH_ALIGNMENT)
 	MethodGetNameFormat                     = int32(engine.Method_METHOD_GET_NAME_FORMAT)
@@ -119,8 +118,7 @@ const (
 	MethodListPersonEvents                  = int32(engine.Method_METHOD_LIST_PERSON_EVENTS)
 	MethodGetPersonRecordLinks              = int32(engine.Method_METHOD_GET_PERSON_RECORD_LINKS)
 	MethodGetUnpromoteImpact                = int32(engine.Method_METHOD_GET_UNPROMOTE_IMPACT)
-	MethodListEventSummaries                = int32(engine.Method_METHOD_LIST_EVENT_SUMMARIES)
-	MethodListPlaceSummaries                = int32(engine.Method_METHOD_LIST_PLACE_SUMMARIES)
+	MethodListConclusionSummaries           = int32(engine.Method_METHOD_LIST_CONCLUSION_SUMMARIES)
 	MethodListEvidenceGraphEventTitles      = int32(engine.Method_METHOD_LIST_EVIDENCE_GRAPH_EVENT_TITLES)
 )
 
@@ -343,8 +341,6 @@ func route(method int32, in []byte) ([]byte, error) {
 		return handlers.ReorderSubjectTypeProperties(in)
 	case MethodListSubjectMemberships:
 		return handlers.ListSubjectMemberships(in)
-	case MethodListPersonSummaries:
-		return handlers.ListPersonSummaries(in)
 	case MethodProposePromoteGraphAlignment:
 		return handlers.ProposePromoteGraphAlignment(in)
 	case MethodApplyPromoteGraphAlignment:
@@ -361,10 +357,8 @@ func route(method int32, in []byte) ([]byte, error) {
 		return handlers.ListPersonEvents(in)
 	case MethodGetPersonRecordLinks:
 		return handlers.GetPersonRecordLinks(in)
-	case MethodListEventSummaries:
-		return handlers.ListEventSummaries(in)
-	case MethodListPlaceSummaries:
-		return handlers.ListPlaceSummaries(in)
+	case MethodListConclusionSummaries:
+		return handlers.ListConclusionSummaries(in)
 	case MethodListEvidenceGraphEventTitles:
 		return handlers.ListEvidenceGraphEventTitles(in)
 	default:

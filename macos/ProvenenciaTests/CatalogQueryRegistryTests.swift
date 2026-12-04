@@ -638,12 +638,12 @@ struct CatalogQueryRegistryTests {
             entity: CatalogCanonicalEntity(id: "e1", ref: "EVT-1", subjectTypeID: "t", label: ""),
             title: CatalogEventTitle(rule: .ref, ref: "EVT-1")
         )
-        store.seededEventSummaries = [late, early]
+        store.seededConclusionSummaries[.event] = [late, early].map { .event($0) }
         let place = CatalogPlaceSummary(
             entity: CatalogCanonicalEntity(id: "p1", ref: "PLC-1", subjectTypeID: "t", label: ""),
             names: ["Montréal", "Montreal"]
         )
-        store.seededPlaceSummaries = [place]
+        store.seededConclusionSummaries[.place] = [.place(place)]
         let detail = CatalogConclusionDetail(entity: early.entity, fields: [], memberCount: 1, summary: .event(early))
         store.seededConclusionDetails = [early.entity.id: detail]
         let session = makeSession(store: store)
