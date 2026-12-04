@@ -1,7 +1,9 @@
 package search
 
 import (
+	"slices"
 	"strings"
+	"unicode/utf8"
 
 	"github.com/Jake-Robins-Studios/provenencia/core/database/searchindex"
 	"github.com/Jake-Robins-Studios/provenencia/core/matchregistry"
@@ -9,83 +11,56 @@ import (
 	"github.com/Jake-Robins-Studios/provenencia/core/workspacelocation"
 )
 
-// FieldWeight relative importance for FTS / registry scoring.
-type FieldWeight struct {
-	Name   string
-	Weight float64
+// FieldRole is what a registry field is to the researcher, which is all ranking
+// reads: a hit's best matched field decides its place, never a number. A higher
+// role ranks first. Zero is no match.
+type FieldRole int
+
+const (
+	// RoleBody is text that rolls up from child records (notes, metadata,
+	// filenames).
+	RoleBody FieldRole = iota + 1
+	// RoleDescriptor is text that describes the record (a description, a
+	// type's or field's key).
+	RoleDescriptor
+	// RoleOtherName is a handle's other names.
+	RoleOtherName
+	// RoleTitle is what names the record (title, label, ref).
+	RoleTitle
+)
+
+// MatchField is one field a kind matches a query against, and its role.
+type MatchField struct {
+	Name string
+	Role FieldRole
 }
 
-// FTSBM25Weights are global bm25 column weights for catalog_search_fts, in
-// table column order: title, ref, secondary, body, folded. Shared across kinds;
-// per-kind field importance still comes from KindSpec.Fields via scoreFields.
-var FTSBM25Weights = struct {
-	Title     float64
-	Ref       float64
-	Secondary float64
-	Body      float64
-	Folded    float64
-}{
-	Title:     10,
-	Ref:       12,
-	Secondary: 4,
-	Body:      1,
-	Folded:    4,
-}
-
-// RefBoostWeights multiply a hit's score when the query matches display_ref
-// via the ref fast path (exact ≫ prefix ≫ FTS-only / no ref match).
-// Section/kind boosts stay on KindSpec.ContextBoost.
-var RefBoostWeights = struct {
-	Exact  float64
-	Prefix float64
-	None   float64
-}{
-	Exact:  8,
-	Prefix: 3,
-	None:   1,
-}
-
-// FuzzyWeights tune the S3-11 typo shortlist pass (trigram OR + Jaro–Winkler).
-// Never full-catalog fuzzy scan — only a capped trigram candidate set.
-var FuzzyWeights = struct {
+// FuzzyShortlist gates the S3-11 typo shortlist pass (trigram OR +
+// Jaro–Winkler). Never full-catalog fuzzy scan — only a capped trigram
+// candidate set.
+var FuzzyShortlist = struct {
 	// MinTokenRunes skips short tokens (trigrams need ≥3; typos need room).
 	MinTokenRunes int
 	// CandidateCap limits rows merged from the trigram index per Search.
 	CandidateCap int
 	// JaroWinklerMin is the similarity gate against title/ref/label/key.
 	JaroWinklerMin float64
-	// ScoreScale multiplies fuzzy-only hits so exact FTS still ranks higher.
-	ScoreScale float64
 }{
 	MinTokenRunes:  4,
 	CandidateCap:   150,
 	JaroWinklerMin: 0.86,
-	ScoreScale:     0.55,
-}
-
-// ScoreMix splits a hit's rank into the text score and a kind priority.
-// Priority is normalized by the highest KindSpec.Priority in the registry.
-// A text match that is clearly stronger still outranks a higher kind.
-var ScoreMix = struct {
-	Text     float64
-	Priority float64
-}{
-	Text:     0.9,
-	Priority: 0.1,
 }
 
 // KindSpec is one searchable navigable root in the registry.
 type KindSpec struct {
 	Kind                string
 	DefaultInEverything bool
-	// Priority is this kind's share of ScoreMix.Priority. Higher is preferred.
-	// The searcher normalizes by the registry maximum and does not read the name.
+	// Priority orders kinds that match equally well. Higher is preferred.
 	Priority int
-	// ContextSections that nudge this kind when Query.Location.Section matches.
-	// ContextBoost stays near 1 so a tighter title still ranks first.
+	// ContextSections sort this kind first, among hits matched as well, when
+	// Query.Location.Section is one of them.
 	ContextSections []string
-	ContextBoost    float64
-	Fields          []FieldWeight
+	Fields          []MatchField
 	// Handle marks a Conclusion handle kind (a primary kind): its hits
 	// carry member counts and read the handle field map.
 	Handle bool
@@ -102,47 +77,43 @@ var Registry = []KindSpec{
 		DefaultInEverything: true,
 		ContextSections:     []string{workspacelocation.Sources},
 		Priority:            1,
-		ContextBoost:        1.1,
-		Fields: []FieldWeight{
-			{Name: "title", Weight: 10},
-			{Name: "ref", Weight: 12},
-			{Name: "description", Weight: 3},
-			{Name: "notes", Weight: 1.5},
-			{Name: "metadata", Weight: 1.5},
-			{Name: "filename", Weight: 1},
+		Fields: []MatchField{
+			{Name: "title", Role: RoleTitle},
+			{Name: "ref", Role: RoleTitle},
+			{Name: "description", Role: RoleDescriptor},
+			{Name: "notes", Role: RoleBody},
+			{Name: "metadata", Role: RoleBody},
+			{Name: "filename", Role: RoleBody},
 		},
 	},
 	{
 		Kind:                KindSourceType,
 		DefaultInEverything: true,
 		ContextSections:     []string{workspacelocation.SourceTypes},
-		ContextBoost:        1.1,
-		Fields: []FieldWeight{
-			{Name: "label", Weight: 10},
-			{Name: "key", Weight: 8},
-			{Name: "description", Weight: 3},
+		Fields: []MatchField{
+			{Name: "label", Role: RoleTitle},
+			{Name: "key", Role: RoleDescriptor},
+			{Name: "description", Role: RoleDescriptor},
 		},
 	},
 	{
 		Kind:                KindMetadataField,
 		DefaultInEverything: true,
 		ContextSections:     []string{workspacelocation.Metadata},
-		ContextBoost:        1.1,
-		Fields: []FieldWeight{
-			{Name: "label", Weight: 10},
-			{Name: "key", Weight: 8},
-			{Name: "description", Weight: 3},
+		Fields: []MatchField{
+			{Name: "label", Role: RoleTitle},
+			{Name: "key", Role: RoleDescriptor},
+			{Name: "description", Role: RoleDescriptor},
 		},
 	},
 	{
 		Kind:                KindEvidenceGraph,
 		DefaultInEverything: true,
 		ContextSections:     []string{workspacelocation.Sources},
-		ContextBoost:        1.1,
-		Fields: []FieldWeight{
-			{Name: "title", Weight: 10},
-			{Name: "ref", Weight: 12},
-			{Name: "description", Weight: 3},
+		Fields: []MatchField{
+			{Name: "title", Role: RoleTitle},
+			{Name: "ref", Role: RoleTitle},
+			{Name: "description", Role: RoleDescriptor},
 		},
 	},
 }
@@ -158,10 +129,10 @@ func init() {
 			Priority:            priority,
 			Handle:              true,
 			Words:               words,
-			Fields: []FieldWeight{
-				{Name: "title", Weight: 10},
-				{Name: "ref", Weight: 12},
-				{Name: "other", Weight: 6},
+			Fields: []MatchField{
+				{Name: "title", Role: RoleTitle},
+				{Name: "ref", Role: RoleTitle},
+				{Name: "other", Role: RoleOtherName},
 			},
 		})
 	}
@@ -244,17 +215,18 @@ func kindSpec(kind string) (KindSpec, bool) {
 	return KindSpec{}, false
 }
 
-func contextMultiplier(spec KindSpec, section string) float64 {
+// inSection reports whether the query's section is one the kind sorts first in.
+func inSection(spec KindSpec, section string) bool {
 	section = strings.TrimSpace(section)
-	if section == "" || spec.ContextBoost <= 1 {
-		return 1
+	if section == "" {
+		return false
 	}
 	for _, s := range spec.ContextSections {
 		if s == section {
-			return spec.ContextBoost
+			return true
 		}
 	}
-	return 1
+	return false
 }
 
 // valueWords are the shipped registry's word rules, never catalog data: a text
@@ -279,11 +251,21 @@ func newQueryTokens(raw []string) queryTokens {
 	return q
 }
 
-// scoreFields returns a weighted score, the best-matching field code, and an
-// optional raw snippet for body/rollup fields (notes/metadata/filename).
-func scoreFields(spec KindSpec, values map[string]string, q queryTokens) (score float64, field, snippet string) {
+// fieldMatch is what a kind's fields say about a query: the share of its
+// words some field holds, the best role among the fields that hold one, and how
+// much of the best field at that role the words cover.
+type fieldMatch struct {
+	share, cover float64
+	role         FieldRole
+}
+
+// matchFields measures q against a kind's fields: the match, the first declared
+// field at the match's role that holds a word, and a raw snippet when that role
+// is body (notes, metadata, filename). Cover is the letters of the distinct
+// query keys a field contains over the letters of the field, at most 1.
+func matchFields(spec KindSpec, values map[string]string, q queryTokens) (m fieldMatch, field, snippet string) {
 	if len(q.keys) == 0 {
-		return 0, "", ""
+		return fieldMatch{}, "", ""
 	}
 	fieldKeys := make([]string, len(spec.Fields))
 	for i, f := range spec.Fields {
@@ -291,38 +273,45 @@ func scoreFields(spec KindSpec, values map[string]string, q queryTokens) (score 
 			fieldKeys[i], _ = valuecompare.TextKey(values[f.Name], valuecompare.Equivalent, valueWords)
 		}
 	}
-	var bestField string
-	var bestWeight float64
-	matchedTokens := 0
-	for _, key := range q.keys {
-		tokHit := false
+	held := make([]bool, len(spec.Fields))
+	covered := make([]int, len(spec.Fields))
+	var role FieldRole
+	matchedWords := 0
+	for k, key := range q.keys {
+		wordHeld := false
+		repeat := slices.Contains(q.keys[:k], key)
 		for i, f := range spec.Fields {
-			if fieldKeys[i] == "" {
+			if fieldKeys[i] == "" || !strings.Contains(fieldKeys[i], key) {
 				continue
 			}
-			if strings.Contains(fieldKeys[i], key) {
-				tokHit = true
-				score += f.Weight
-				if f.Weight > bestWeight || (f.Weight == bestWeight && bestField == "") {
-					bestWeight = f.Weight
-					bestField = f.Name
-				}
+			wordHeld = true
+			held[i] = true
+			role = max(role, f.Role)
+			if !repeat {
+				covered[i] += utf8.RuneCountInString(key)
 			}
 		}
-		if tokHit {
-			matchedTokens++
+		if wordHeld {
+			matchedWords++
 		}
 	}
-	if matchedTokens == 0 {
-		return 0, "", ""
+	if matchedWords == 0 {
+		return fieldMatch{}, "", ""
 	}
-	// Prefer fuller term coverage.
-	score *= float64(matchedTokens) / float64(len(q.keys))
-	if bestField != "" {
-		field = bestField
-		snippet = matchSnippetForField(bestField, values[bestField], q.raw)
+	m = fieldMatch{share: float64(matchedWords) / float64(len(q.keys)), role: role}
+	for i, f := range spec.Fields {
+		if !held[i] || f.Role != role {
+			continue
+		}
+		if field == "" {
+			field = f.Name
+		}
+		m.cover = max(m.cover, min(1, float64(covered[i])/float64(utf8.RuneCountInString(fieldKeys[i]))))
 	}
-	return score, field, snippet
+	if role == RoleBody {
+		snippet = snippetAround(values[field], q.raw, 48)
+	}
+	return m, field, snippet
 }
 
 // alternateMatch is the name or toponym line that matched when the title did not.
@@ -349,15 +338,6 @@ func alternateMatch(secondary string, q queryTokens) (field, snippet string) {
 		}
 	}
 	return "", ""
-}
-
-func matchSnippetForField(field, value string, tokens []string) string {
-	switch field {
-	case "notes", "metadata", "filename":
-		return snippetAround(value, tokens, 48)
-	default:
-		return ""
-	}
 }
 
 func snippetAround(value string, tokens []string, maxLen int) string {

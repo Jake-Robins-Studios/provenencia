@@ -9,6 +9,7 @@ import (
 
 	"github.com/Jake-Robins-Studios/provenencia/core/database"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/canonicalentities"
+	"github.com/Jake-Robins-Studios/provenencia/core/database/conclusionsummaries"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/evidencelayer/evidencelayertest"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/observations"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/observations/observationstest"
@@ -467,6 +468,16 @@ func TestHandleSearchReadsTheKindWord(t *testing.T) {
 			}
 		}
 	})
+
+	t.Run("a title match outranks the named kind's other name", func(t *testing.T) {
+		f := newHandleFixture(t)
+		person := f.promote(f.person("Robins"), nil)
+		farm := f.promote(f.organization("Jones", "Robins Farm"), nil)
+		hits := f.search("Robins org")
+		if len(hits) != 2 || hits[0].Ref != person.Entity.Ref || hits[1].Ref != farm.Entity.Ref {
+			t.Fatalf("got %+v", hits)
+		}
+	})
 }
 
 func TestHandleSearchFindsOrganizations(t *testing.T) {
@@ -599,30 +610,60 @@ func TestRebuildIndexesSummaryInputs(t *testing.T) {
 	}
 }
 
-func TestKindPriorityIsATenthOfTheScore(t *testing.T) {
-	equal := []Hit{
-		{Kind: KindSourceType, Title: "T", Score: 10},
-		{Kind: KindSource, Title: "S", Score: 10},
-		{Kind: KindPlace, Title: "P", Score: 10},
-		{Kind: KindOrganization, Title: "O", Score: 10},
-		{Kind: KindEvent, Title: "E", Score: 10},
-		{Kind: KindPerson, Title: "N", Score: 10},
-		{Kind: KindEvidenceGraph, Title: "G", Score: 10},
+// TestRankOrdersKeyByKey: each key outranks every key after it, whatever their
+// values.
+func TestRankOrdersKeyByKey(t *testing.T) {
+	m := func(share float64, role FieldRole, cover float64) fieldMatch {
+		return fieldMatch{share: share, role: role, cover: cover}
 	}
-	for i := range equal {
-		equal[i].Score = applyScoreMix(equal[i].Score, equal[i].Kind)
+	tests := []struct {
+		name          string
+		better, worse rankKey
+	}{
+		{"share over role", rankKey{fieldMatch: m(1, RoleBody, 1)}, rankKey{fieldMatch: m(0.5, RoleTitle, 1)}},
+		{"role over a kind word", rankKey{fieldMatch: m(1, RoleTitle, 1)}, rankKey{fieldMatch: m(1, RoleOtherName, 1), named: true}},
+		{"a kind word over the section", rankKey{fieldMatch: m(1, RoleTitle, 1), named: true}, rankKey{fieldMatch: m(1, RoleTitle, 1), section: true}},
+		{"the section over priority", rankKey{fieldMatch: m(1, RoleTitle, 1), section: true}, rankKey{fieldMatch: m(1, RoleTitle, 1), priority: 4}},
+		{"priority over cover", rankKey{fieldMatch: m(1, RoleTitle, 0.1), priority: 4}, rankKey{fieldMatch: m(1, RoleTitle, 1), priority: 1}},
+		{"cover", rankKey{fieldMatch: m(1, RoleTitle, 0.6)}, rankKey{fieldMatch: m(1, RoleTitle, 0.5)}},
 	}
-	sortHits(equal, nil)
-	if got := kindsOf(equal); fmt.Sprint(got) != fmt.Sprint([]string{KindPerson, KindEvent, KindOrganization, KindPlace, KindSource, KindEvidenceGraph, KindSourceType}) {
-		t.Fatalf("equal text, got %v", got)
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if !tt.better.less(tt.worse) || tt.worse.less(tt.better) {
+				t.Fatalf("%+v should rank ahead of %+v", tt.better, tt.worse)
+			}
+		})
 	}
 
-	// A text score more than the priority share ahead still wins.
-	strongerSource := applyScoreMix(12, KindSource)
-	person := applyScoreMix(10, KindPerson)
-	if strongerSource <= person {
-		t.Fatalf("source text 12 should beat person text 10, got %v vs %v", strongerSource, person)
-	}
+	t.Run("equal ranks sort by the kind's priority", func(t *testing.T) {
+		var hits []Hit
+		for _, kind := range []string{KindSourceType, KindSource, KindPlace, KindOrganization, KindEvent, KindPerson, KindEvidenceGraph} {
+			spec, _ := kindSpec(kind)
+			hits = append(hits, Hit{Kind: kind, Title: "Robins", rank: rankKey{fieldMatch: m(1, RoleTitle, 1), priority: spec.Priority}})
+		}
+		sortHits(hits)
+		want := []string{KindPerson, KindEvent, KindOrganization, KindPlace, KindSource, KindEvidenceGraph, KindSourceType}
+		if got := kindsOf(hits); fmt.Sprint(got) != fmt.Sprint(want) {
+			t.Fatalf("got %v, want %v", got, want)
+		}
+	})
+
+	t.Run("equal ranks of one kind sort by title as the lists do, then ref", func(t *testing.T) {
+		rank := rankKey{fieldMatch: m(1, RoleTitle, 1)}
+		hit := func(title, ref string) Hit {
+			return Hit{Kind: KindSource, Title: title, Ref: ref, rank: rank, titleKey: conclusionsummaries.TitleListKey(title, ref)}
+		}
+		hits := []Hit{hit("Zoe Robins", "SRC-1"), hit("Robins", "SRC-9"), hit("émile Robins", "SRC-2"), hit("Robins", "SRC-3")}
+		sortHits(hits)
+		var got []string
+		for _, h := range hits {
+			got = append(got, h.Title+" "+h.Ref)
+		}
+		want := []string{"émile Robins SRC-2", "Robins SRC-3", "Robins SRC-9", "Zoe Robins SRC-1"}
+		if fmt.Sprint(got) != fmt.Sprint(want) {
+			t.Fatalf("got %v, want %v", got, want)
+		}
+	})
 }
 
 func kindsOf(hits []Hit) []string {
@@ -633,6 +674,8 @@ func kindsOf(hits []Hit) []string {
 	return out
 }
 
+// TestSimilarTitlesRankThePersonAheadOfTheSource: titles that hold the word
+// whole rank by kind priority, so a person's longer title still leads.
 func TestSimilarTitlesRankThePersonAheadOfTheSource(t *testing.T) {
 	f := newHandleFixture(t)
 	person := f.promote(f.person("James Robins"), nil)
@@ -647,32 +690,14 @@ func TestSimilarTitlesRankThePersonAheadOfTheSource(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	hits, err := DefaultEngine().Search(context.Background(), f.C, Query{Text: "Robins"})
-	if err != nil {
-		t.Fatal(err)
+	hits := f.search("Robins")
+	var got []string
+	for _, h := range hits {
+		got = append(got, h.ID)
 	}
-	index := map[string]int{}
-	byID := map[string]Hit{}
-	for i, h := range hits {
-		index[h.ID] = i
-		byID[h.ID] = h
-	}
-	personID := uuidString(person.Entity.ID)
-	placeID := uuidString(place.Entity.ID)
-	sourceID := uuidString(src.ID)
-	for _, id := range []string{personID, placeID, sourceID} {
-		if _, ok := index[id]; !ok {
-			t.Fatalf("missing %s in %+v", id, hits)
-		}
-	}
-	if index[personID] > index[sourceID] {
-		t.Fatalf("similar titles should put the person ahead of the source: %+v", hits)
-	}
-	switch {
-	case byID[placeID].Score == byID[personID].Score && index[personID] > index[placeID]:
-		t.Fatalf("tied person should precede the place: %+v", hits)
-	case byID[placeID].Score != byID[personID].Score && (byID[placeID].Score > byID[personID].Score) != (index[placeID] < index[personID]):
-		t.Fatalf("place and person should follow score: %+v", hits)
+	want := []string{uuidString(person.Entity.ID), uuidString(place.Entity.ID), uuidString(src.ID)}
+	if fmt.Sprint(got) != fmt.Sprint(want) {
+		t.Fatalf("want the person, the place, then the source: %+v", hits)
 	}
 }
 

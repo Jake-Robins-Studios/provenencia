@@ -89,17 +89,19 @@ func jaro(ar, br []rune) float64 {
 	return (m/float64(len(ar)) + m/float64(len(br)) + (m-float64(transpositions)/2)/m) / 3
 }
 
-// bestFuzzyFieldScore returns the best Jaro–Winkler over high-weight identity
-// fields (title/label/ref/key), not body text.
-func bestFuzzyFieldScore(values map[string]string, tokens []string) (score float64, reason string) {
-	fields := []string{"title", "label", "ref", "key"}
+// bestFuzzyFieldScore returns the best Jaro–Winkler over the kind's identity
+// fields (title/label/ref/key), not body text, and the field it came from.
+func bestFuzzyFieldScore(spec KindSpec, values map[string]string, tokens []string) (score float64, field MatchField) {
 	for _, tok := range tokens {
 		tok = strings.TrimSpace(tok)
-		if utf8.RuneCountInString(tok) < FuzzyWeights.MinTokenRunes {
+		if utf8.RuneCountInString(tok) < FuzzyShortlist.MinTokenRunes {
 			continue
 		}
-		for _, name := range fields {
-			v := values[name]
+		for _, f := range spec.Fields {
+			if f.Name != "title" && f.Name != "label" && f.Name != "ref" && f.Name != "key" {
+				continue
+			}
+			v := values[f.Name]
 			if v == "" {
 				continue
 			}
@@ -113,19 +115,19 @@ func bestFuzzyFieldScore(values map[string]string, tokens []string) (score float
 				sim := jaroWinkler(tok, cand)
 				if sim > score {
 					score = sim
-					reason = name
+					field = f
 				}
 			}
 		}
 	}
-	return score, reason
+	return score, field
 }
 
 // buildTrigramORMatch builds an FTS5 MATCH of OR-quoted character trigrams.
 // Empty if the token is too short after sanitization.
 func buildTrigramORMatch(token string) string {
 	token = sanitizeFTSToken(token)
-	if token == "" || utf8.RuneCountInString(token) < FuzzyWeights.MinTokenRunes {
+	if token == "" || utf8.RuneCountInString(token) < FuzzyShortlist.MinTokenRunes {
 		return ""
 	}
 	runes := []rune(token)

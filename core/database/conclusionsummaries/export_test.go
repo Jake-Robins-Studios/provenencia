@@ -32,9 +32,6 @@ var (
 	EventListKey = eventListKey
 )
 
-// TitleListKey is a title's list key.
-func TitleListKey(title, ref string) ListKey { return titleListKey(title, ref) }
-
 // DateListKey is a date's list key: a nil date is undated.
 func DateListKey(v *datevalue.Value, ref string) ListKey { return dateKeyOf(v, ref).listKey() }
 

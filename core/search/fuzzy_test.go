@@ -7,11 +7,11 @@ import (
 
 func TestJaroWinklerTypoSimilarity(t *testing.T) {
 	sim := jaroWinkler("Ilminstr", "Ilminster")
-	if sim < FuzzyWeights.JaroWinklerMin {
-		t.Fatalf("Ilminstr~Ilminster = %v, want >= %v", sim, FuzzyWeights.JaroWinklerMin)
+	if sim < FuzzyShortlist.JaroWinklerMin {
+		t.Fatalf("Ilminstr~Ilminster = %v, want >= %v", sim, FuzzyShortlist.JaroWinklerMin)
 	}
 	sim = jaroWinkler("zzzzzzzz", "Ilminster")
-	if sim >= FuzzyWeights.JaroWinklerMin {
+	if sim >= FuzzyShortlist.JaroWinklerMin {
 		t.Fatalf("garbage should be low, got %v", sim)
 	}
 }

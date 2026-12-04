@@ -118,8 +118,46 @@ func TestSearchRanksTitleOverDescriptionAndMapsLocation(t *testing.T) {
 	if hits[0].IconKey == "" {
 		t.Fatal("expected source hit icon_key from type")
 	}
-	if hits[0].Score <= hits[1].Score {
-		t.Fatalf("title score %v should beat description %v", hits[0].Score, hits[1].Score)
+	if !hits[0].rank.less(hits[1].rank) {
+		t.Fatalf("title rank %+v should beat description %+v", hits[0].rank, hits[1].rank)
+	}
+}
+
+// TestATitleWordOutranksARareDescriptionWord: a record titled with the common
+// word comes before one that holds only the rarer word in a description.
+func TestATitleWordOutranksARareDescriptionWord(t *testing.T) {
+	c, err := database.Create(t.TempDir(), "t.provenencia")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer c.Close()
+	userID := seedUser(t, c)
+	typeID := seedType(t, c, "Book", "")
+	create := func(title, description string) {
+		t.Helper()
+		if _, _, err := writes.Run(c, writes.Op{Action: "create_source", UserID: userID}, func(tx *database.Tx) (sources.Source, []rowchange.Change, error) {
+			return sources.Create(tx, userID, sources.CreateInput{SourceTypeID: typeID, Title: title, Description: description})
+		}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for i := 0; i < 30; i++ {
+		create(fmt.Sprintf("Robins family letters %d", i), "")
+	}
+	create("Quiet title", "mentions Ilminster only here")
+
+	hits, err := DefaultEngine().Search(context.Background(), c, Query{Text: "Robins Ilminster"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(hits) != 31 {
+		t.Fatalf("got %d hits, want 31", len(hits))
+	}
+	for i, h := range hits {
+		isQuiet := h.Title == "Quiet title"
+		if i < 30 && isQuiet || i == 30 && !isQuiet {
+			t.Fatalf("hit %d is %q, want the thirty Robins Sources then Quiet title", i, h.Title)
+		}
 	}
 }
 
@@ -156,8 +194,8 @@ func TestShorterTitleOutranksALongerTitle(t *testing.T) {
 	if len(hits) < 2 || hits[0].ID != uuidString(short.ID) {
 		t.Fatalf("shorter title should rank first, got %+v", hits)
 	}
-	if hits[0].Score <= hits[1].Score || hits[1].ID != uuidString(long.ID) {
-		t.Fatalf("scores %+v", hits)
+	if !hits[0].rank.less(hits[1].rank) || hits[1].ID != uuidString(long.ID) {
+		t.Fatalf("ranks %+v", hits)
 	}
 }
 
@@ -218,7 +256,7 @@ func TestSearchFindsTypesAndFields(t *testing.T) {
 	}
 }
 
-func TestContextBoostPrefersMatchingSection(t *testing.T) {
+func TestTheSectionSortsItsKindFirst(t *testing.T) {
 	c, err := database.Create(t.TempDir(), "t.provenencia")
 	if err != nil {
 		t.Fatal(err)
@@ -598,8 +636,8 @@ func TestTighterTitleOutranksALongerExactTitle(t *testing.T) {
 	if len(hits) < 2 || hits[0].ID != uuidString(tighter.ID) || hits[1].ID != uuidString(exact.ID) {
 		t.Fatalf("tighter title should rank first, got %+v", hits)
 	}
-	if hits[0].Score <= hits[1].Score {
-		t.Fatalf("scores %+v", hits)
+	if !hits[0].rank.less(hits[1].rank) {
+		t.Fatalf("ranks %+v", hits)
 	}
 }
 
@@ -657,7 +695,7 @@ func TestSearchAccentedPlaceTypo(t *testing.T) {
 	}
 }
 
-func TestFoldedQueryScoresLikeExact(t *testing.T) {
+func TestFoldedQueryRanksLikeExact(t *testing.T) {
 	c, err := database.Create(t.TempDir(), "t.provenencia")
 	if err != nil {
 		t.Fatal(err)
@@ -671,7 +709,7 @@ func TestFoldedQueryScoresLikeExact(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	var scores []float64
+	var ranks []rankKey
 	for _, text := range []string{"Montreal", "Montréal"} {
 		hits, err := DefaultEngine().Search(context.Background(), c, Query{Text: text})
 		if err != nil {
@@ -680,26 +718,61 @@ func TestFoldedQueryScoresLikeExact(t *testing.T) {
 		if len(hits) == 0 || hits[0].ID != uuidString(src.ID) || hits[0].MatchReason != "title" {
 			t.Fatalf("%q: want the Source first as a title hit, got %+v", text, hits)
 		}
-		scores = append(scores, hits[0].Score)
+		ranks = append(ranks, hits[0].rank)
 	}
-	if scores[0] != scores[1] {
-		t.Fatalf("scores differ: Montreal %v, Montréal %v", scores[0], scores[1])
+	if ranks[0] != ranks[1] {
+		t.Fatalf("ranks differ: Montreal %+v, Montréal %+v", ranks[0], ranks[1])
 	}
 }
 
-// TestScoreFieldsJoinsWordBreaks: rescoring keys fields, so a token matches
+// TestMatchFieldsJoinsWordBreaks: matching keys fields, so a token matches
 // across a word break. Retrieval is not involved.
-func TestScoreFieldsJoinsWordBreaks(t *testing.T) {
+func TestMatchFieldsJoinsWordBreaks(t *testing.T) {
 	spec, _ := kindSpec(KindSource)
-	score, field, _ := scoreFields(spec, map[string]string{"title": "Sainte-Anne register"}, newQueryTokens([]string{"sainteanne"}))
-	if score <= 0 || field != "title" {
-		t.Fatalf("score %v field %q", score, field)
+	m, field, _ := matchFields(spec, map[string]string{"title": "Sainte-Anne register"}, newQueryTokens([]string{"sainteanne"}))
+	if m.share != 1 || m.role != RoleTitle || field != "title" {
+		t.Fatalf("match %+v field %q", m, field)
 	}
 }
 
-// BenchmarkScoreFieldsSource is the per-candidate cost of rescoring one Source
+// TestMatchFieldsMeasuresCover: the share of the words a field holds, the role of
+// the best field, which field is named, and how much of that field the words
+// cover.
+func TestMatchFieldsMeasuresCover(t *testing.T) {
+	spec, _ := kindSpec(KindSource)
+	tests := []struct {
+		name      string
+		values    map[string]string
+		query     []string
+		want      fieldMatch
+		wantField string
+	}{
+		{"whole title", map[string]string{"title": "Robins"}, []string{"robins"}, fieldMatch{share: 1, role: RoleTitle, cover: 1}, "title"},
+		{"part of a title", map[string]string{"title": "Robins Family Bible"}, []string{"robins"}, fieldMatch{share: 1, role: RoleTitle, cover: 6.0 / 17}, "title"},
+		{"cover is capped", map[string]string{"title": "Robins"}, []string{"rob", "robins"}, fieldMatch{share: 1, role: RoleTitle, cover: 1}, "title"},
+		{"a repeated word counts once", map[string]string{"title": "Robins Bible"}, []string{"robins", "robins"}, fieldMatch{share: 1, role: RoleTitle, cover: 6.0 / 11}, "title"},
+		{"a description", map[string]string{"title": "Quiet", "description": "the Robins line"}, []string{"robins"}, fieldMatch{share: 1, role: RoleDescriptor, cover: 6.0 / 13}, "description"},
+		{"notes", map[string]string{"title": "Quiet", "notes": "Robins"}, []string{"robins"}, fieldMatch{share: 1, role: RoleBody, cover: 1}, "notes"},
+		{"a filename", map[string]string{"title": "Quiet", "filename": "robins.pdf"}, []string{"robins"}, fieldMatch{share: 1, role: RoleBody, cover: 6.0 / 9}, "filename"},
+		{"one word in the title, one in a note", map[string]string{"title": "Robins", "notes": "Ilminster"}, []string{"robins", "ilminster"}, fieldMatch{share: 1, role: RoleTitle, cover: 1}, "title"},
+		{"no match", map[string]string{"title": "Quiet"}, []string{"robins"}, fieldMatch{}, ""},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			m, field, snippet := matchFields(spec, tt.values, newQueryTokens(tt.query))
+			if m != tt.want || field != tt.wantField {
+				t.Fatalf("match %+v field %q, want %+v field %q", m, field, tt.want, tt.wantField)
+			}
+			if (m.role == RoleBody) != (snippet != "") {
+				t.Fatalf("snippet %q for role %d", snippet, m.role)
+			}
+		})
+	}
+}
+
+// BenchmarkMatchFieldsSource is the per-candidate cost of matching one Source
 // with long notes, the work done for every FTS candidate per query.
-func BenchmarkScoreFieldsSource(b *testing.B) {
+func BenchmarkMatchFieldsSource(b *testing.B) {
 	spec, _ := kindSpec(KindSource)
 	para := "Le père Noël a mangé des crêpes à l'église de Saint-Étienne, puis la famille Robins est partie. "
 	values := map[string]string{
@@ -713,7 +786,7 @@ func BenchmarkScoreFieldsSource(b *testing.B) {
 	q := newQueryTokens([]string{"robins"})
 	b.ReportAllocs()
 	for b.Loop() {
-		scoreFields(spec, values, q)
+		matchFields(spec, values, q)
 	}
 }
 
