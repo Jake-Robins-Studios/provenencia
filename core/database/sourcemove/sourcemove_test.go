@@ -822,6 +822,21 @@ func TestSourceKeysAreClassified(t *testing.T) { // D-18
 	}
 }
 
+// TestMoveReportsCitationBoards: a move changes the Source every moved
+// Citation inherits from, so it reports the moved graph's citation_boards and
+// not the graph that stays.
+func TestMoveReportsCitationBoards(t *testing.T) {
+	w := newWorld(t)
+	b := w.cited()
+	_, wrote, err := w.move(evidencegraphs.Seed{ArtifactID: b.a1.ID}, w.s2.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := wrote.Effects.IDsOf(effects.ReadCitationBoards); !sameIDs(got, [][]byte{b.g1.ID}) {
+		t.Fatalf("citation_boards %x, want the moved graph %x", got, b.g1.ID)
+	}
+}
+
 // TestSourceHoldingsRead pins which writes report source_holdings, and for
 // which Sources: an Artifact or a graph joining or leaving a Source, or an
 // Artifact's file changing; never a label or a graph-name edit.

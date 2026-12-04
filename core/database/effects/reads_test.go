@@ -14,7 +14,8 @@ func TestReadsDeclare(t *testing.T) {
 			"citations", "date_values", "depiction_values", "name_values", "observations",
 		},
 		ReadCitationBoards: {
-			"artifact_metadata", "citation_metadata", "citation_metadata_layout", "evidence_graph_metadata", "source_metadata",
+			"artifact_metadata", "artifacts", "citation_metadata", "citation_metadata_layout", "evidence_graph_metadata",
+			"evidence_graphs", "source_metadata",
 		},
 		ReadEvidenceGraphProgress: {
 			"identity_claims", "observations", "subjects",
@@ -49,8 +50,9 @@ func TestReadsDeclare(t *testing.T) {
 			t.Errorf("tables with %s = %v, want %v", read, got[read], want[read])
 		}
 	}
-	if eff := registry["artifacts"]; !eff.EvidenceGraph.zero() || len(eff.Reads) != 2 ||
-		eff.Reads[0].Read != ReadSourceRecords || eff.Reads[1].Read != ReadSourceHoldings {
+	if eff := registry["artifacts"]; !eff.EvidenceGraph.zero() || len(eff.Reads) != 3 ||
+		eff.Reads[0].Read != ReadSourceRecords || eff.Reads[1].Read != ReadSourceHoldings ||
+		eff.Reads[2].Read != ReadCitationBoards {
 		t.Errorf("artifacts name graphs or reads: %+v", eff)
 	}
 	if err := (Effect{Reads: []ReadPath{{"nope", self()}}}).validate("x"); err == nil {

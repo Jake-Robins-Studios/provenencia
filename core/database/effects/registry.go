@@ -441,12 +441,14 @@ var registry = map[string]Effect{
 		Reads: []ReadPath{{ReadCitationBoards, up("citation_id", "graph_id")}},
 	},
 	// An Artifact's own fields move no loaded graph row and no citation
-	// membership: its Citations and Observations carry their own graphs.
+	// membership: its Citations and Observations carry their own graphs. A
+	// change of Source moves what its Citations' boards inherit.
 	"artifacts": {
 		Entity: "artifact",
 		Reads: []ReadPath{
 			{ReadSourceRecords, field("source_id")},
 			{ReadSourceHoldings, union(onField("source_id", field("source_id")), onField("file_id", field("source_id")))},
+			{ReadCitationBoards, onField("source_id", chain(inbound("citations", "artifact_id"), field("graph_id")))},
 		},
 		SourceScope: field("source_id"),
 		Search:      []SearchDoc{{Kind: DocSource, Path: field("source_id")}},
@@ -493,6 +495,8 @@ var registry = map[string]Effect{
 		Reads: []ReadPath{
 			{ReadEvidenceGraphs, field("source_id")},
 			{ReadSourceHoldings, onField("source_id", field("source_id"))},
+			// A change of Source moves what the graph's boards inherit.
+			{ReadCitationBoards, onField("source_id", self())},
 		},
 		SourceScope: field("source_id"),
 		Search:      []SearchDoc{{Kind: DocEvidenceGraph, Path: self()}},
