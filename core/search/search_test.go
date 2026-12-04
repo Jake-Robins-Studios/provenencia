@@ -133,18 +133,10 @@ func TestATitleWordOutranksARareDescriptionWord(t *testing.T) {
 	defer c.Close()
 	userID := seedUser(t, c)
 	typeID := seedType(t, c, "Book", "")
-	create := func(title, description string) {
-		t.Helper()
-		if _, _, err := writes.Run(c, writes.Op{Action: "create_source", UserID: userID}, func(tx *database.Tx) (sources.Source, []rowchange.Change, error) {
-			return sources.Create(tx, userID, sources.CreateInput{SourceTypeID: typeID, Title: title, Description: description})
-		}); err != nil {
-			t.Fatal(err)
-		}
-	}
 	for i := 0; i < 30; i++ {
-		create(fmt.Sprintf("Robins family letters %d", i), "")
+		addSource(t, c, userID, typeID, fmt.Sprintf("Robins family letters %d", i), "", "")
 	}
-	create("Quiet title", "mentions Ilminster only here")
+	addSource(t, c, userID, typeID, "Quiet title", "mentions Ilminster only here", "")
 
 	hits, err := DefaultEngine().Search(context.Background(), c, Query{Text: "Robins Ilminster"})
 	if err != nil {

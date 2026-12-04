@@ -17,7 +17,6 @@ import (
 	"github.com/Jake-Robins-Studios/provenencia/core/database/promote/promotetest"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/rowchange"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/searchindex"
-	"github.com/Jake-Robins-Studios/provenencia/core/database/sources"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/subjectpositions"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/subjects"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/subjects/subjectstest"
@@ -694,15 +693,7 @@ func TestSimilarTitlesRankThePersonAheadOfTheSource(t *testing.T) {
 	person := f.promote(f.person("James Robins"), nil)
 	place := f.promote(f.place("Robins"), nil)
 	typeID := seedType(t, f.C, "Census", "")
-	src, _, err := writes.Run(f.C, writes.Op{Action: "create_source", UserID: f.user}, func(tx *database.Tx) (sources.Source, []rowchange.Change, error) {
-		return sources.Create(tx, f.user, sources.CreateInput{
-			SourceTypeID: typeID,
-			Title:        "Robins parish",
-		})
-	})
-	if err != nil {
-		t.Fatal(err)
-	}
+	src := addSource(t, f.C, f.user, typeID, "Robins parish", "", "")
 	hits := f.search("Robins")
 	var got []string
 	for _, h := range hits {
