@@ -940,6 +940,7 @@ func TestSearchReadsTheFirstSixteenWords(t *testing.T) {
 		{name: "the 17th word is not read", text: filler(maxQueryWords) + "ilminster", found: false},
 		{name: "a word inside the first 512 characters is read", text: "ilminster " + strings.Repeat("q", 600), found: true},
 		{name: "a word past the first 512 characters is not read", text: strings.Repeat("q", maxQueryChars) + " ilminster", found: false},
+		{name: "the 512 characters are letters, not bytes", text: strings.Repeat("ø", maxQueryChars-10) + " ilminster", found: true},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
