@@ -459,7 +459,7 @@ Input to [`plan-pr`](../../../.agents/skills/plan-pr/SKILL.md).
 
 **Not this PR.** The Promote label prompt (S17-15; its "titled by its ref" condition is unchanged). A subtitle for the generated title. Search's secondary line.
 **Check.** On an Event page for "Birth of James Smith", add the research label "James's baptism?". The page, the Events list, the omnibar and Promote's anchor row show it in italic. Clearing it brings "Birth of James Smith" back. On the Evidence graph the same event's card still reads "Birth of James Smith", and a card with a card label and no subjects still shows the card label. Backend-only test: `eventtitle_test.go` covers both orders.
-**Context.** Working rule "A research label and a card label are separate inputs to the title rule"; [working-labels.md § Event titles](working-labels.md#event-titles-the-label-before-the-generated-title). Tests to update: `core/eventtitle/eventtitle_test.go`, the summaries tests, `EventTitleDisplayTests`, `EventDetailTests`. Updates [`macos-client-patterns.md`](../../macos-client-patterns.md) only if it states the Event order.
+**Context.** Working rule "A research label and a card label are separate inputs to the title rule"; [working-labels.md § Event titles](working-labels.md#event-titles-the-label-before-the-generated-title). Tests to update: `core/eventtitle/eventtitle_test.go`, the summaries tests, `EventTitleDisplayTests`, `EventDetailTests`. Updates [`macos-client-patterns.md`](../../macos-client-patterns.md) only if it states the Event order. The omnibar draws a label-titled hit in italic from S17-10 (its search row reads the title source), so the omnibar step needs no Swift change here.
 
 ### Slice 5 — Organizations on the Person page
 
