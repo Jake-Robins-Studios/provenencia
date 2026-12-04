@@ -1,6 +1,6 @@
 # S17-20 — Search ranks without word rarity
 
-**Status:** Planned
+**Status:** Landed in [#1145](https://github.com/Jake-Robins-Studios/provenencia/pull/1145) (2026-12-04)
 **Spike / slice:** Spike 17 · Slice 4 — Organizations as Conclusions
 **Map row:** [`../deployment-plan.md`](../deployment-plan.md#pr-map)
 **Brief:** — (no chrome change: the hit row, the omnibar and Promote's picker draw what they draw today; only the order of hits changes)
@@ -14,6 +14,8 @@
 **Context:** [S17-20 scope entry](../deployment-plan.md#s17-20--search-ranks-without-word-rarity); [S17-10 ship log](S17-10-organizations-in-search.ship.md), user rounds 2 and 3; [`omnibar-search.md` § Ranking and context](../../archive/spike-3/omnibar-search.md#ranking-and-context), the live search contract
 **Planned:** 2026-12-04 against `main` @ `47c0eeb`; refreshed 2026-12-04 against `98d2bc0` (S18-21Q's query cap; no Current state row changed)
 **Review:** [`S17-20-search-without-word-rarity.review.md`](S17-20-search-without-word-rarity.review.md) — Fits with changes; Ready with changes (two rounds)
+
+**Landed:** Version 0.71.3 (main was 0.71.2). STEP-5's "main" run checked out `666031333`'s `core/` (code identical to `main`) on the branch and restored it, instead of a `git worktree`; the probe files are deleted. STEP-4's tests are their own commit. `mergeFTS` writes each row over the last pass's, as no field survives the passes, and `mergeTrigramCandidates` skips a row whose kind has no spec. `roleOf` was not needed: `matchFields` and `bestFuzzyFieldScore` read each field's `Role`. The `T-6` cases are one table-driven test.
 
 ### Implementer — read this first
 
