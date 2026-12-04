@@ -81,6 +81,15 @@ Batch: USR-4 (user, 2026-12-04). Path chosen by the user: quick fix.
 
 Gate at `05bfd0a5c`: FAIL in `SourcesOutlineHostedTests.theTablesOwnSelectionBecomesTheAnchor` (its harness timed out loading the table rows under the full gate; the suite passed alone in 6.8s; no Swift in the commit). The user chose to delete the test (Sources list to be reworked; gap accepted): `84db420d9`. Gate PASS at `84db420d9`.
 
+## User round 3 — quick fix
+Batch: USR-5 (user, 2026-12-04). Path chosen by the user: quick fix.
+
+| ID | Note | Decision |
+| --- | --- | --- |
+| USR-5 | "Robins org" listed the URL metadata field (its description holds "example.org") above Robins sources | Fixed in `691a78618`: a kind word beside another word leaves the text tokens (`readKindWords`), so it only sorts its kind first. The URL field outranked the sources through BM25's rarity and short-field factors; the user dropped word rarity from ranking and kept shortness: mapped as S17-20 (`07c5b2d20`), not this PR |
+
+Gate PASS at `07c5b2d20`.
+
 ## Cost
 Plan: 4,231 words (check-plan-docs info line).
 
@@ -98,4 +107,5 @@ Plan: 4,231 words (check-plan-docs info line).
 | 2 | UX | opus | 39k |
 | U1 | orchestrator (quick fix) | — | — |
 | U2 | orchestrator (quick fix) | — | — |
+| U3 | orchestrator (quick fix) | — | — |
 | | **Total** | | **727k** |
