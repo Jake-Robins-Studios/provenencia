@@ -911,3 +911,52 @@ func TestBuildMatchQueryAddsFoldedSpelling(t *testing.T) {
 		t.Fatalf("want the Source, got %+v", hits)
 	}
 }
+
+func TestSearchReadsTheFirstSixteenWords(t *testing.T) {
+	c, err := database.Create(t.TempDir(), "t.provenencia")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer c.Close()
+	userID := seedUser(t, c)
+	typeID := seedType(t, c, "Book", "a monograph")
+	src, _, err := writes.Run(c, writes.Op{Action: "create_source", UserID: userID}, func(tx *database.Tx) (sources.Source, []rowchange.Change, error) {
+		return sources.Create(tx, userID, sources.CreateInput{
+			SourceTypeID: typeID,
+			Title:        "Ilminster parish register",
+		})
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	filler := func(n int) string { return strings.Repeat("qxv ", n) }
+	tests := []struct {
+		name  string
+		text  string
+		found bool
+	}{
+		{name: "the 16th word is read", text: filler(maxQueryWords-1) + "ilminster", found: true},
+		{name: "the 17th word is not read", text: filler(maxQueryWords) + "ilminster", found: false},
+		{name: "a word inside the first 512 characters is read", text: "ilminster " + strings.Repeat("q", 600), found: true},
+		{name: "a word past the first 512 characters is not read", text: strings.Repeat("q", maxQueryChars) + " ilminster", found: false},
+		{name: "the 512 characters are letters, not bytes", text: strings.Repeat("ø", maxQueryChars-10) + " ilminster", found: true},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			hits, err := DefaultEngine().Search(context.Background(), c, Query{Text: tt.text})
+			if err != nil {
+				t.Fatal(err)
+			}
+			found := false
+			for _, h := range hits {
+				if h.ID == uuidString(src.ID) {
+					found = true
+				}
+			}
+			if found != tt.found {
+				t.Fatalf("found the Source = %v, want %v (hits %+v)", found, tt.found, hits)
+			}
+		})
+	}
+}
