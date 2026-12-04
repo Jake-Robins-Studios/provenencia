@@ -84,11 +84,12 @@ final class WorkspaceSession {
         for key in Array(inFlight.keys) {
             if let task = cancelLoad(key) { pending.append(task) }
         }
-        for entry in writeRefreshes.values {
+        // Tracked tasks carry no generation to bump, so they are cancelled directly.
+        for entry in trackedTasks.values {
             entry.task.cancel()
             pending.append(entry.task)
         }
-        writeRefreshes = [:]
+        trackedTasks = [:]
         for task in pending {
             await task.value
         }
@@ -104,7 +105,7 @@ final class WorkspaceSession {
     /// What the workspace reads when it opens: the default name format, then the sidebar recount
     /// (`onNavCountsMoved`). One tracked task, so `close()` waits for it.
     func loadOpeningReads() async {
-        let task = trackWrite {
+        let task = track {
             let orders: NameFormatOrders
             do {
                 orders = try await self.store.nameFormat(projectDir: self.projectKey.projectDir)
@@ -168,7 +169,7 @@ final class WorkspaceSession {
         while true {
             var pending: [Task<Void, Never>] = []
             if let task = inFlight[key]?.task { pending.append(task) }
-            pending += writeRefreshes.values.filter { $0.key == key }.map(\.task)
+            pending += trackedTasks.values.filter { $0.key == key }.map(\.task)
             if pending.isEmpty { break }
             for task in pending {
                 await task.value
@@ -365,7 +366,7 @@ final class WorkspaceSession {
     /// warmed key such an entry names joins the dedupe pass instead (reloaded
     /// when visible, marked stale when hidden), and a key in that pass starts
     /// no `.run`. It also runs `onNavCountsMoved`
-    /// once when the effects report the `counts` list. Features only
+    /// once when the effects report the `counts` list (it runs at open too, in `loadOpeningReads`). Features only
     /// call `apply`; they do not query afterward or tell sibling views to
     /// refresh.
     func apply(_ effects: CatalogWriteEffects = .empty, _ mutation: CatalogMutation? = nil) {
@@ -398,13 +399,13 @@ final class WorkspaceSession {
         for entry in running where !seen.contains(entry.key) {
             guard let handle = handles[entry.key] else { continue }
             handle.beginRefresh()
-            trackWrite(for: entry.key) {
+            track(for: entry.key) {
                 await entry.run(self, entry.key, entry.ids)
                 handle.endRefresh()
             }
         }
         if effects.lists.contains(.counts), let recount = onNavCountsMoved {
-            trackWrite { await recount() }
+            track { await recount() }
         }
     }
 
@@ -452,14 +453,14 @@ final class WorkspaceSession {
         return named
     }
 
-    /// The refresh and recount tasks `apply` has started and not yet finished.
-    /// Each removes itself when it ends, so the list does not grow.
-    /// A refresh names its key so `readyValue` can wait for the rows it merges.
-    private var writeRefreshes: [UUID: (key: CatalogQueryKey?, task: Task<Void, Never>)] = [:]
+    /// Every task the session started and has not yet finished: write refreshes,
+    /// recounts and the opening reads. Each removes itself when it ends, so the
+    /// list does not grow. A refresh names its key so `readyValue` can wait for the rows it merges.
+    private var trackedTasks: [UUID: (key: CatalogQueryKey?, task: Task<Void, Never>)] = [:]
 
     /// Starts `work` as a tracked task and returns it; nil, with nothing started, once closed.
     @discardableResult
-    private func trackWrite(
+    private func track(
         for key: CatalogQueryKey? = nil,
         _ work: @escaping @MainActor () async -> Void
     ) -> Task<Void, Never>? {
@@ -467,21 +468,21 @@ final class WorkspaceSession {
         let id = UUID()
         let task = Task { @MainActor [weak self] in
             await work()
-            self?.writeRefreshes[id] = nil
+            self?.trackedTasks[id] = nil
         }
-        writeRefreshes[id] = (key, task)
+        trackedTasks[id] = (key, task)
         return task
     }
 
-    /// Returns once every refresh and recount `apply` started and every query
-    /// load in flight have finished, following any started while it waited.
+    /// Returns once every tracked task (refreshes, recounts, opening reads) and
+    /// every query load in flight have finished, following any started while it waited.
     /// Tests await this instead of polling against a deadline, which a busy
     /// main actor can outlast. Each task is awaited once, so a load that
     /// finished under a superseded generation cannot keep it spinning.
     func settleWrites() async {
         var awaited = Set<Task<Void, Never>>()
         while true {
-            let pending = writeRefreshes.values.map(\.task) + inFlight.values.map(\.task)
+            let pending = trackedTasks.values.map(\.task) + inFlight.values.map(\.task)
             let next = pending.filter { !awaited.contains($0) }
             if next.isEmpty { return }
             for task in next {
