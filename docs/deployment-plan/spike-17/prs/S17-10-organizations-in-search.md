@@ -1,6 +1,6 @@
 # S17-10 — Organizations in search
 
-**Status:** Draft
+**Status:** Planned
 **Spike / slice:** Spike 17 · Slice 4 — Organizations as Conclusions
 **Map row:** [`../deployment-plan.md`](../deployment-plan.md#pr-map)
 **Brief:** — (no chrome change: an organization hit is the existing hit row, with the organization mark, kind chip and second line S17-04 and S17-08 already ship)
@@ -13,7 +13,7 @@
 **Rules that bind:** `.cursor/rules/go-tests.mdc`, `.cursor/rules/swift-tests.mdc`, `.cursor/rules/macos-client.mdc`
 **Context:** working rule "Organization is a fourth primary kind, and kinds are data" ([map](../deployment-plan.md#kinds-and-vocabulary)); S17-01 D-3 (`vocabkeytest.Unbuilt`); S17-08's Next adds (`Summaries.Organization(id)`); S17-17's shared search arm (user, 2026-12-02)
 **Planned:** 2026-12-04 against `main` @ `1664da7`
-**Review:** [`S17-10-organizations-in-search.review.md`](S17-10-organizations-in-search.review.md) — round 2 pending
+**Review:** [`S17-10-organizations-in-search.review.md`](S17-10-organizations-in-search.review.md) — Fits with changes; Ready with changes (two rounds)
 
 ### Implementer — read this first
 
@@ -69,7 +69,7 @@ Organization becomes the fourth handle kind in the search layer, the last layer 
 | In | Covered by |
 | --- | --- |
 | Organization's `matcherByKind` entry | STEP-2, AC-1.1, AC-1.2, AC-1.4 |
-| Handle values read, and matchers receive, each kind's title Property values, not a literal key list | STEP-2, AC-1.2 |
+| Matchers receive each kind's title Property values from the graph cache, replacing the second SQL read | STEP-2, AC-1.2 |
 | One generic summary-row accessor and a kind-free `NewSummaries` | STEP-1 |
 | `KindOrganization` and `handle(KindOrganization, 2)` in the search registry | STEP-3, AC-1.1, AC-1.5 |
 | `vocabkeytest.Unbuilt` emptied | STEP-3 |
@@ -91,7 +91,7 @@ Organization becomes the fourth handle kind in the search layer, the last layer 
 | --- | --- | --- |
 | Unbuilt layers | `core/vocabkey/vocabkeytest/vocabkeytest.go` `Unbuilt` | `{Organization: {LayerSearch}}`: the last unbuilt entry |
 | Handle match text | `core/database/searchindex/handles.go` `matcherByKind` | Person, event, place entries, each taking `v handleValues` and reading its own key (`v[vocabkey.PropertyName]`, `v[vocabkey.PropertyToponym]`); no organization, so `reprojectHandleBatch` writes no organization document |
-| Handle values | same file, `sqlHandleValues` | `WHERE p.key IN ('name', 'toponym')`: a literal per-kind list; organization's `organization_name` is not read |
+| Handle values | same file, `sqlHandleValues`, `loadHandleValues`, `handleValues` | A second read of `auto_reconciler_values` with a literal per-kind key list (`'name', 'toponym'`); the graph `g` the batch composes on has already loaded every row of these handles (`graphcache.Graph.StoredValues`, "the one read of stored rows") |
 | Place match | same file, place entry | Title = `Names[0]`; alternates = `distinctAlternates(title, Names[1:], v[toponym])` tagged `SecondaryTagToponym`; then parents. Organization needs the same name half |
 | Summary rows | `core/database/conclusionsummaries/compose.go` `Summaries.Person/Event/Place`, `NewSummaries`, `rowsOf` | Three copied 8-line accessors (`Row(kind, id)` + type assertion) and a constructor with one parameter per kind (`ps, es, pl`), so no organization row can be built in a test; `RowsForSearch` already composes organization rows (S17-08), and `writeInputs` records their inputs. `NewSummaries` callers: `core/database/persondetail/timeline.go`, `core/database/persondetail/family.go`, and tests in `persondetail`, `searchindex`, `api/ffi/handlers` |
 | Organization summary | `core/database/conclusionsummaries/organizations.go` `OrganizationSummary` | `Names` (kept `organization_name`, trimmed, rank order), `Type`, `TitleSource()` via `keptNamesTitleSource` |
@@ -116,9 +116,9 @@ Organization becomes the fourth handle kind in the search layer, the last layer 
 | ID | Decision | Why | Rejected |
 | --- | --- | --- | --- |
 | D-1 | Organization's match text: title `Names[0]`; alternates from `Names[1:]` and cached `organization_name` values, tagged `SecondaryTagName`; no secondary of its own beyond them | The place shape without parents; `SecondaryTagName` gives the existing "Name:" match line | `SecondaryTagToponym` — would read "Place:" |
-| D-2 | Each matcher receives its kind's cached title values as `cached []string`; `handleDocument` and `matchText` take `cached` too, and `reprojectHandleBatch` passes `values[string(id)][string(key)]` for `key, _ := vocabkey.TitleProperty(h.kind)` (every `matcherByKind` kind has one) | The SQL and the matchers read one fact (D-4) | Matchers keep `v handleValues` and a literal key each — a second home |
+| D-2 | Each matcher receives its kind's cached title values as `cached []string`; `handleDocument` and `matchText` take `cached` too | Each kind's alternates come from one fact, its title Property (D-4) | Matchers keep `v handleValues` and a literal key each — a second home |
 | D-3 | The organization type is not match text | "household" would match every household (2,000 at Scale); the type already shows on the row and the list | Index the type label |
-| D-4 | The handle values query reads the title Property (`vocabkey.TitleProperty`) of each kind in `matcherByKind`, as bound args, not a literal list (shape in Go core) | Working rule "kinds are data": no fourth key in a per-kind list; `kindFacts` is the fact's home | A literal `'organization_name'`; a key list on each matcher entry (a second home) |
+| D-4 | `cached` comes from the graph: `titleValues` (Codebase fit) reads the head's title Property (`vocabkey.TitleProperty`) rows from `g`; the values SQL is deleted | One read of stored values; "kinds are data" with no key list | A literal `'organization_name'`; a dynamic key list in the SQL |
 | D-9 | Summary rows are read by one generic `RowOf[H]`; `Person`, `Event` and `Place` become one-line calls to it; `NewSummaries` takes `...[]Row` built with `RowsOf` | Working rule "kinds are data"; S17-11's `persondetail` reads organization rows next | A fourth copied accessor; retiring the three accessors (20 callers, out of scope) |
 | D-5 | Organization's registry priority is 2, equal to place | No existing kind's share moves; equal text breaks ties by kind name, so organization before place | Renumbering to 5/4/3/2/1 — shifts every kind's share |
 | D-6 | `ProjectionVersion` 13 → 14, history line "14: Organization handles (S17-10)" | `EnsureCatalog` heals existing catalogs on open, the dogfood project included; no seed change, so no dogfood script | A one-off script |
@@ -136,13 +136,13 @@ Organization becomes the fourth handle kind in the search layer, the last layer 
 | `RowOf[H Row](s Summaries, id []byte) (H, bool)` *(new)* | generic func, `compose.go` | `Summaries.Place` | Reads the kind from `var zero H; zero.PrimaryKind()`; the three accessors call it |
 | `RowsOf[H Row](rows []H) []Row` | rename of `rowsOf`, exported | `rowsOf` | `NewSummaries`' callers build their lists with it |
 | `KindOrganization = vocabkey.Organization` *(new)* | const | `KindPlace` in `core/search/search.go` | One per kind |
-| `handleValueKeys() []any` *(new)*, the sorted title Property of each `matcherByKind` kind, each as a `string` | func, `handles.go` | `sqlHandleValues`' literal list | Replaces it (Deletes) |
+| `titleValues(g *graphcache.Graph, kind string, id []byte) ([]string, error)` *(new)* | func, `handles.go` | `loadHandleValues`; `gallery.Of` reads `n.Values[string(prop)]` | Replaces the SQL read (Deletes) |
 | `handleFixture.organization(names ...string)` *(new)* | test helper, `core/search/handles_test.go` | `handleFixture.place`; `evidencelayertest.Records.Organization` | One `organization_name` Observation per name, as `place`; `Records.Organization` cites one name |
 | `case organization = "organization"` *(new)* | Swift enum case | `CatalogSearchKind.place` | — |
 
 **Builds on.** `add-searchable-kind`'s handle path: `matcherByKind`, the `handle` helper, `vocabkeytest.Built(LayerSearch)` guards, `workspacelocation.Conclusion`, `summaryByKind` on the wire, S17-17's descriptor arms.
-**Deletes.** The literal `p.key IN ('name', 'toponym')` in `sqlHandleValues`; the matchers' `v handleValues` parameter and literal keys; the three accessors' bodies and `NewSummaries`' per-kind parameters; the `where kind != .organization` filter and its comment in `primaryHitsReadTheirDescriptor`; the `Unbuilt` organization row.
-**Next adds.** S17-11 reads organization rows with `RowOf[OrganizationSummary]` and builds test summaries with `NewSummaries(RowsOf(…))`. A fifth primary kind adds one `matcherByKind` entry, one `handle(...)` call and one Swift case; its alternates come from its title Property with no SQL or matcher change.
+**Deletes.** `sqlHandleValues`, `loadHandleValues` and the `handleValues` type; the matchers' `v` parameter and literal keys; the three accessors' bodies and `NewSummaries`' per-kind parameters; the `where kind != .organization` filter and its comment in `primaryHitsReadTheirDescriptor`; the `Unbuilt` organization row.
+**Next adds.** S17-11 reads organization rows with `RowOf[OrganizationSummary]` and builds test summaries with `NewSummaries(RowsOf(…))`. A fifth primary kind adds one `matcherByKind` entry, one `handle(...)` call and one Swift case; its alternates come from its title Property in `vocabkey.kindFacts`.
 
 ### Reach
 
@@ -154,7 +154,7 @@ Organization becomes the fourth handle kind in the search layer, the last layer 
 
 ### Scale
 
-At the map's Scale (2,000 organizations): the projection bump rebuilds the whole index once on the next open; organizations add 2,000 documents, each composed from one node read (S17-08's summary has no hops) plus its cached title values. Reprojection on a write is per handle as today. D-4 adds `event_name` rows to the values read (one per recorded event name, unused by the event matcher). A query's cost is unchanged: one more kind in the `IN` list and the 50-hit cap.
+At the map's Scale (2,000 organizations): the projection bump rebuilds the whole index once on the next open; organizations add 2,000 documents, each composed from one node read (S17-08's summary has no hops) plus its cached title values. Reprojection on a write is per handle as today. D-4 removes one query per reprojection batch: the values come from nodes the batch has already loaded. A query's cost is unchanged: one more kind in the `IN` list and the 50-hit cap.
 
 ### Edges
 
@@ -173,13 +173,13 @@ None — no catalog change; the projection version lives in the search meta row.
 | Package | Change |
 | --- | --- |
 | `core/database/conclusionsummaries` | `RowOf`, `RowsOf`, `NewSummaries(lists ...[]Row)` (D-9) |
-| `core/database/searchindex` | matcher signature `func(id []byte, cached []string, summaries conclusionsummaries.Summaries) (title string, secondary, alts []string, source conclusiontitle.Source)`; organization entry *(new)*; values query (below); `ProjectionVersion = 14` |
+| `core/database/searchindex` | matcher signature `func(id []byte, cached []string, summaries conclusionsummaries.Summaries) (title string, secondary, alts []string, source conclusiontitle.Source)`; organization entry *(new)*; `titleValues` (below); `ProjectionVersion = 14` |
 | `core/search` | `KindOrganization` *(new)*; `handle(KindOrganization, 2)`; `KindSpec.Handle` comment says "a primary kind" |
 | `core/vocabkey/vocabkeytest` | `Unbuilt` empty (D-7) |
 
 The organization entry reads `RowOf[conclusionsummaries.OrganizationSummary]`, then `distinctAlternates(title, Names[1:], cached)` and `tagged(alts, SecondaryTagName)`, as the place entry does with its toponyms. `matchText` takes `cached []string` too.
 
-The values query: the `sqlHandleValues` const becomes `sqlHandleValuesHead` *(new)*, the same text ending at `WHERE p.key IN (`; `loadHandleValues` keeps its signature and builds `sqlHandleValuesHead + database.SQLInPlaceholders(len(keys)) + ") AND r.entity_id IN (" + in + " ORDER BY …"`, with the key args first, then `args`. `handleValueKeys` is a func, so it reads `matcherByKind` with no init order.
+`titleValues`: `key, _ := vocabkey.TitleProperty(kind)` (every `matcherByKind` kind has one); the property id from `g.Vocabulary()` `PropertyID(string(key), vocabkey.OriginProvenencia)`, as `gallery.PropertyIDs` does; the node from `g.Node(id)`; its `Values[string(propID)]` rows in rank order, each the name blob's `Form` (`valuecodec.UnmarshalName`) else its `Text`, trimmed, empties dropped, exactly as `loadHandleValues` decodes today. `reprojectHandleBatch` calls it only for a head it upserts.
 
 ### FFI
 
@@ -208,7 +208,7 @@ Check: `CGO_ENABLED=1 go test -tags fts5 ./core/database/... ./api/ffi/...` pass
 
 **STEP-2 — Organization match text**
 Files: `core/database/searchindex/handles.go`, `searchindex.go`, `searchindex_test.go`. Skill: `add-searchable-kind` §3.
-Do: the matcher signature (D-2) and `matchText`; the organization entry (D-1); `handleValueKeys` and the values query as Go core says (D-4); existing `TestMatchTextListsEachAlternateOnce` rows pass `cached` slices; `ProjectionVersion = 14` with its history line; T-3, T-4.
+Do: the matcher signature (D-2) and `matchText`; the organization entry (D-1); `titleValues` in place of the values SQL, as Go core says (D-4); existing `TestMatchTextListsEachAlternateOnce` rows pass `cached` slices; `ProjectionVersion = 14` with its history line; T-3, T-4.
 Check: `CGO_ENABLED=1 go test -tags fts5 ./core/database/searchindex/...` passes except `TestMatcherByKindIsBuilt`, which fails until STEP-3 (it now sees organization).
 
 **STEP-3 — The registry entry**
@@ -289,6 +289,7 @@ AC-1.3, AC-2.1 and AC-2.2 are manual (§10 steps 3 and 6): opening a hit and pic
 - `RowsForSearch` does not return organization rows for organization ids (S17-08's §4 row is not true).
 - An existing `core/search` ranking test other than T-2 needs a new expected order.
 - `TestMatchTextListsEachAlternateOnce`'s existing place or person rows need a new expected value after STEP-2.
+- A head `reprojectHandleBatch` upserts has no node in `g` after `loadHandleSummaries` (`titleValues` would load it a second time).
 - `RowOf` cannot read the kind from a zero `H` (a summary type whose `PrimaryKind` reads its fields).
 - `OmnibarResultsModel` or `PromoteModel` needs a code change for organization hits to open or pick.
 

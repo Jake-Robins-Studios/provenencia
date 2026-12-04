@@ -1,14 +1,14 @@
 # Review — S17-10 Organizations in search
 
-**Verdict:** pending round 2
-**Rounds:** 1 so far. **Reviewers:** maintainability (opus), executability (sonnet)
+**Verdict:** Fits with changes — Ready with changes
+**Rounds:** 2. **Reviewers:** maintainability (opus), executability (sonnet)
 
 ## To user
 - None.
 
 ## Writer's own calls
 - D-3: the organization type is not match text ("household" would match every household).
-- D-4 / D-2: the handle values query and the matchers read each kind's title Property from `vocabkey.kindFacts`; events' recorded names are read and unused.
+- D-4 / D-2: each matcher gets its kind's title Property values (`vocabkey.kindFacts`) from the graph cache; the second SQL read of the values is deleted.
 - D-5: organization's search priority is 2, equal to place; on equal text organization sorts first (kind name).
 - D-9: one generic `RowOf[H]` summary accessor and `NewSummaries(...[]Row)`; the three existing accessors stay as one-line wrappers.
 
@@ -59,13 +59,23 @@ The reviewer could not find a `SetResearchLabel` handler; it exists at `api/ffi/
 ### X-9 · minor · Smaller choices
 **Answer:** Fixed — the version bump is in STEP-6; T-3 now exercises the organization summary path (M-1). The rest needed no change.
 
+## Round 2 — maintainability (Fits with changes)
+
+Round-1 answers M-1 to M-5 hold against the code. The two stale comments it noted (`registry.go` `init`, `inputs.go`) were already added under X-2.
+
+### M-6 · blocker · D-4 rebuilt a second read of `auto_reconciler_values` the graph already holds
+`graphcache.Graph.StoredValues` is "the one read of stored rows"; `RowsForSearch` has already loaded the batch's nodes into the same `g`.
+**Answer:** Fixed — D-4 now reads each head's title Property rows from `g` through `titleValues` (Codebase fit, §6 Go core), as `gallery.Of` reads node values. `sqlHandleValues`, `loadHandleValues` and `handleValues` are deleted; the dynamic SQL and the unused `event_name` rows are gone. Checked: `inputRecorder` is set only by `SetInputRecorderForTest`, so reading `g.Node` adds no summary inputs.
+
 ## Cost
-Plan: 3,705 words at round 1, 4,132 after the round-1 answers (check-plan-docs info line).
+Plan: 3,705 words at round 1, 4,230 at the verdict (check-plan-docs info line); within the 4,500 budget.
 
 | Round | Reviewer | Model | Tokens |
 | --- | --- | --- | --- |
 | 1 | maintainability | opus | 146k |
 | 1 | executability | sonnet | 107k |
+| 2 | maintainability | opus | 138k |
+| 2 | executability | sonnet | 116k |
 
 ## Round 2 — executability (Ready with changes, no blocker)
 
