@@ -236,6 +236,7 @@ var matcherByKind = map[string]func(id []byte, cached []string, summaries conclu
 		secondary = append(secondary, tagged(folds, SecondaryTagAlias)...)
 		return title, secondary, alts, source
 	},
+	// An event's alternate names are not match text, so `cached` is unread.
 	vocabkey.Event: func(id []byte, cached []string, summaries conclusionsummaries.Summaries) (title string, secondary, alts []string, source conclusiontitle.Source) {
 		if e, ok := summaries.Event(id); ok {
 			source = e.TitleSource()
