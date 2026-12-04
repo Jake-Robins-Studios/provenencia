@@ -7,7 +7,7 @@ Parked (user, 2026-11-18). Spike 16 Batch 7 locked the app to one workspace wind
 Every window lives in one process and calls one Go core, so the catalog's exclusive lock (`PRAGMA locking_mode=EXCLUSIVE`, one connection, `catalogsession`'s one queue) does not stand in the way. What a return to `WindowGroup` needs:
 
 1. **Several projects at once, or one project per app.** `catalogsession.getOrOpen` closes every other session before opening a project, so two windows on two projects would close and reopen each other's catalog on every call.
-2. **A shared session closes with its last window.** `WorkspaceView.onDisappear` closes the catalog session; with two windows on one project it needs a count of the windows using it.
+2. **A shared session closes with its last window.** `WorkspaceSession.close()` closes the catalog session; with two windows on one project it needs a count of the windows using it.
 3. **Every window learns of every commit.** Each window has its own `WorkspaceSession` cache. Go should announce each commit's effects (`Catalog.Listen`, `CommitListener`) and every window, the writer included, applies them from that announcement, not from the writer's reply.
 4. **Menu commands follow the key window.** `LeaveCommands`, `NavigationCoordinator`, `OmnibarFocusCoordinator` and `WorkspaceLeaveCheck` are app-wide, held in `WindowCoordinators` on the app delegate; they become `@FocusedValue` / `.focusedSceneValue`.
 5. **Per-window restore.** Navigation history is saved per project; two windows on one project need per-window state (`@SceneStorage`).
