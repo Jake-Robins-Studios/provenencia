@@ -11,7 +11,7 @@ Briefs are written one at a time, just before the PR they gate. Design track and
 | S17-D6 | Person page: Affiliations section | — | S17-11 |
 | S17-D7 | Person page Timeline: a row reached through an organization | — | S17-12 |
 | S17-D8 | Person page Affiliations: the household line | — | S17-13 |
-| S17-D10 | Promote page: the label field on a row | — | S17-15 |
+| [S17-D10](S17-D10-promote-label-field.md) | Promote page: the label field on a row | — | S17-15 |
 
 ## Archived
 
