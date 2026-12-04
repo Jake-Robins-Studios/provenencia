@@ -47,7 +47,7 @@ CON-1: Resolved. CON-2: Resolved. No new findings.
 Nits (logged): `CON-4 · S17-19 plan:211,213 · DoD boxes for completed.md / map row still unticked`
 
 ## Result
-Merged `origin/main` (docs only) at `3b16832cb`; gate PASS. Open: none · follow-ups: none · to user: the `promotealign` `TestSameGraphBudgets` timing flake.
+Merged `origin/main` (docs only) at `3b16832cb`; gate PASS. Open: none · follow-ups: none · to user: the `promotealign` `TestSameGraphBudgets` timing flake, dropped by the user and noted in `docs/ideas/performance-tests.md`.
 
 ## Cost
 Plan: 3,501 words (check-plan-docs info line).
