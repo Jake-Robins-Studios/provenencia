@@ -312,8 +312,9 @@ final class OnboardingModel {
 
     /// Leaves the open project for choose-file: forgets it as the last project (the engine
     /// closes its session) and keeps who is signed in, then lands as a click on "I have a file"
-    /// with the closed folder selected and read. Reading the folder opens the engine's session
-    /// again, as that click does. Only from the open workspace.
+    /// with the closed folder selected and read. The attached workspace is closed through
+    /// `closeWorkspace` after the RPC succeeds and before the folder is read. Reading the folder
+    /// opens the engine's session again, as that click does. Only from the open workspace.
     func closeProject() async {
         guard canCloseProject, let dir = activeProjectDir else { return }
         isBusy = true
