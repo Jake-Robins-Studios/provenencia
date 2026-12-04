@@ -852,6 +852,7 @@ func TestMatchFieldsMeasuresCover(t *testing.T) {
 		{"a repeated word counts once", map[string]string{"title": "Robins Bible"}, []string{"robins", "robins"}, fieldMatch{share: 1, role: RoleTitle, cover: 6.0 / 11}, "title"},
 		{"a description", map[string]string{"title": "Quiet", "description": "the Robins line"}, []string{"robins"}, fieldMatch{share: 1, role: RoleDescriptor, cover: 6.0 / 13}, "description"},
 		{"notes", map[string]string{"title": "Quiet", "notes": "Robins"}, []string{"robins"}, fieldMatch{share: 1, role: RoleBody, cover: 1}, "notes"},
+		{"notes and a filename", map[string]string{"title": "Quiet", "notes": "Robins", "filename": "robins.pdf"}, []string{"robins"}, fieldMatch{share: 1, role: RoleBody, cover: 1}, "notes"},
 		{"a filename", map[string]string{"title": "Quiet", "filename": "robins.pdf"}, []string{"robins"}, fieldMatch{share: 1, role: RoleBody, cover: 6.0 / 9}, "filename"},
 		{"one word in the title, one in a note", map[string]string{"title": "Robins", "notes": "Ilminster"}, []string{"robins", "ilminster"}, fieldMatch{share: 1, role: RoleTitle, cover: 1}, "title"},
 		{"no match", map[string]string{"title": "Quiet"}, []string{"robins"}, fieldMatch{}, ""},
@@ -866,6 +867,17 @@ func TestMatchFieldsMeasuresCover(t *testing.T) {
 				t.Fatalf("snippet %q for role %d", snippet, m.role)
 			}
 		})
+	}
+}
+
+// TestMatchFieldsNamesTheFirstDeclaredField: a word held by two fields of one
+// role is reported by the field the registry declares first.
+func TestMatchFieldsNamesTheFirstDeclaredField(t *testing.T) {
+	spec, _ := kindSpec(KindSourceType)
+	values := map[string]string{"label": "Quiet", "key": "robins", "description": "robins"}
+	m, field, _ := matchFields(spec, values, newQueryTokens([]string{"robins"}))
+	if m.role != RoleDescriptor || field != "key" {
+		t.Fatalf("match %+v field %q, want a descriptor match named key", m, field)
 	}
 }
 
