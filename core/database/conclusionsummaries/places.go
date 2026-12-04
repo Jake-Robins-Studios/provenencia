@@ -86,4 +86,10 @@ func (t PlaceSummary) TitleSource() conclusiontitle.Source {
 // RowListKey is the row's ListKey.
 func (t PlaceSummary) RowListKey() ListKey { return t.ListKey }
 
+// withList returns the row with its list-only fields set.
+func (t PlaceSummary) withList(key ListKey, updated effects.Activity) PlaceSummary {
+	t.ListKey, t.Updated = key, updated
+	return t
+}
+
 func (t PlaceSummary) isRow() {}

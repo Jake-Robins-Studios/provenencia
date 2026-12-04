@@ -41,6 +41,12 @@ func (t OrganizationSummary) TitleSource() conclusiontitle.Source {
 // RowListKey is the row's ListKey.
 func (t OrganizationSummary) RowListKey() ListKey { return t.ListKey }
 
+// withList returns the row with its list-only fields set.
+func (t OrganizationSummary) withList(key ListKey, updated effects.Activity) OrganizationSummary {
+	t.ListKey, t.Updated = key, updated
+	return t
+}
+
 func (t OrganizationSummary) isRow() {}
 
 // OrganizationsByIDs returns the summaries of the given unmerged Organizations

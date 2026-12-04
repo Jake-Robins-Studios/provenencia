@@ -325,23 +325,30 @@ type kindReader struct {
 // kind, else the unmerged ones among ids; the rows come back in list order.
 type kindRead[H Row] func(g *graphcache.Graph, ids [][]byte, all, store bool, rec *inputBudget) ([]H, map[string][]graphcache.InputKey, error)
 
+// listRow is a summary row that takes its list-only fields: withList returns
+// the row with its ListKey and Updated set.
+type listRow[H Row] interface {
+	Row
+	withList(ListKey, effects.Activity) H
+}
+
 // readerOf is the kindReader of a kind's read, with its check and its list
 // fields: keyer gives the function that keys a row (it may read the catalog
-// once), and set puts a row's ListKey and Updated onto it.
-func readerOf[H Row](read kindRead[H], check func(g *graphcache.Graph, v vocab, id []byte, row Row) error, keyer func(c *database.Catalog) (func(H) ListKey, error), set func(h H, key ListKey, updated effects.Activity) H) kindReader {
+// once); the row's withList puts its ListKey and Updated onto it.
+func readerOf[H listRow[H]](read kindRead[H], check func(g *graphcache.Graph, v vocab, id []byte, row Row) error, keyer func(c *database.Catalog) (func(H) ListKey, error)) kindReader {
 	return kindReader{
 		read: func(g *graphcache.Graph, ids [][]byte, store bool, rec *inputBudget) ([]Row, map[string][]graphcache.InputKey, error) {
 			out, inputs, err := read(g, ids, false, store, rec)
 			return rowsOf(out), inputs, err
 		},
 		check: check,
-		list:  listOf(read, keyer, set),
+		list:  listOf(read, keyer),
 	}
 }
 
 // listOf is a kind's list read: the rows of all, or of the unmerged ids, with
 // the list-only fields filled after composing.
-func listOf[H Row](read kindRead[H], keyer func(c *database.Catalog) (func(H) ListKey, error), set func(h H, key ListKey, updated effects.Activity) H) func(c *database.Catalog, ids [][]byte) ([]Row, error) {
+func listOf[H listRow[H]](read kindRead[H], keyer func(c *database.Catalog) (func(H) ListKey, error)) func(c *database.Catalog, ids [][]byte) ([]Row, error) {
 	return func(c *database.Catalog, ids [][]byte) ([]Row, error) {
 		rows, _, err := read(c.Graph(), ids, len(ids) == 0, true, nil)
 		if err != nil || len(rows) == 0 {
@@ -356,7 +363,7 @@ func listOf[H Row](read kindRead[H], keyer func(c *database.Catalog) (func(H) Li
 			if err != nil {
 				return nil, err
 			}
-			rows[i] = set(h, key(h), updated)
+			rows[i] = h.withList(key(h), updated)
 		}
 		return rowsOf(rows), nil
 	}
@@ -384,26 +391,10 @@ func keyerOf[H Row](key func(H) ListKey) func(*database.Catalog) (func(H) ListKe
 // readerByKind holds the summary reader of each primary kind. TestReaderByKindIsBuilt
 // holds its keys to the kinds with a summaries layer.
 var readerByKind = map[string]kindReader{
-	vocabkey.Person: readerOf(persons, checkFinished(persons, finishPerson), personKeyer,
-		func(h PersonSummary, key ListKey, updated effects.Activity) PersonSummary {
-			h.ListKey, h.Updated = key, updated
-			return h
-		}),
-	vocabkey.Event: readerOf(events, checkFinished(events, finishEvent), keyerOf(eventListKey),
-		func(h EventSummary, key ListKey, updated effects.Activity) EventSummary {
-			h.ListKey, h.Updated = key, updated
-			return h
-		}),
-	vocabkey.Place: readerOf(places, checkPlace, keyerOf(placeListKey),
-		func(h PlaceSummary, key ListKey, updated effects.Activity) PlaceSummary {
-			h.ListKey, h.Updated = key, updated
-			return h
-		}),
-	vocabkey.Organization: readerOf(organizations, checkFinished(organizations, finishOrganization), keyerOf(organizationListKey),
-		func(h OrganizationSummary, key ListKey, updated effects.Activity) OrganizationSummary {
-			h.ListKey, h.Updated = key, updated
-			return h
-		}),
+	vocabkey.Person:       readerOf(persons, checkFinished(persons, finishPerson), personKeyer),
+	vocabkey.Event:        readerOf(events, checkFinished(events, finishEvent), keyerOf(eventListKey)),
+	vocabkey.Place:        readerOf(places, checkPlace, keyerOf(placeListKey)),
+	vocabkey.Organization: readerOf(organizations, checkFinished(organizations, finishOrganization), keyerOf(organizationListKey)),
 }
 
 func rowsOf[H Row](rows []H) []Row {

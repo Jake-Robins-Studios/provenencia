@@ -189,4 +189,10 @@ func (t EventSummary) TitleSource() conclusiontitle.Source { return t.Title.Rule
 // RowListKey is the row's ListKey.
 func (t EventSummary) RowListKey() ListKey { return t.ListKey }
 
+// withList returns the row with its list-only fields set.
+func (t EventSummary) withList(key ListKey, updated effects.Activity) EventSummary {
+	t.ListKey, t.Updated = key, updated
+	return t
+}
+
 func (t EventSummary) isRow() {}
