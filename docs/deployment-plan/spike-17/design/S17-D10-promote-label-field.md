@@ -136,7 +136,7 @@ This is an **enhancement** of the Promote frames: add the field and its states t
 
 | Frame | Requirement | Shows |
 | --- | --- | --- |
-| `pl-1a` | PL-1, PL-2, PL-3, PL-5 | The 1901 census graph's Promote page with the rest mapped, Regular 1102 × 900: People (four named rows), Events (Residence, 1901), Places (12 Mill Lane, Leeds), Organizations (the Smith household on New Organization with its field, typed, and its five connection subrows) |
+| `pl-1a` | PL-1, PL-2, PL-3, PL-5 | The 1901 census graph's Promote page with the rest mapped, Regular 1102 × 900: People (four named rows), Events (Residence, 1901), Places (12 Mill Lane, Leeds), Organizations (the Smith household on New Organization with its field in the typed state, "the Smith household", and its five connection subrows; `pl-3` shows it empty) |
 | `pl-1b` | PL-W1 | The same at Wide 2296 × 1440 |
 | `pl-2` | PL-4 | The People section of a baptism graph: "the mother" on `PER-7KQ2M` with the field; beside it, as variants of that one row only: on New (field, text kept), on *Mother of James* (no field), on Skip (no field) |
 | `pl-3` | PL-2, PL-6, PL-7 | The field alone, as a labeled section: empty, typed, focused, disabled while saving; the four sentences; the leave question naming "1 Promote decision" |

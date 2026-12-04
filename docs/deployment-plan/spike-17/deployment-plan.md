@@ -159,7 +159,7 @@ These are the calls for this spike. PR plans treat them as binding. The design b
 | S17-10 | Organizations in search | 4 | Organizations are a searchable kind; a hit opens the Organization page | — | S17-08 | [plan](prs/S17-10-organizations-in-search.md) | Landed [#1141](https://github.com/Jake-Robins-Studios/provenencia/pull/1141) |
 | S17-20 | Search ranks without word rarity | 4 | Hits rank by the share of words matched, the field role, kind priority and the section, then how much of the matched field the words cover; BM25 leaves the score. Every search reorders | — | S17-10 | [plan](prs/S17-20-search-without-word-rarity.md) | Landed [#1145](https://github.com/Jake-Robins-Studios/provenencia/pull/1145) |
 | S17-14 | Working label editor | 6 | Edit a handle's label on every Conclusion page; one audited write | S17-D9 | S17-D9 | [plan](prs/S17-14-working-label-editor.md) | Landed #1122 |
-| S17-15 | Working label on Promote | 6 | A row that would be titled by its ref offers a label field, written at Done | S17-D10 | S17-14, S17-16, S17-D10, S18-04 | [plan](prs/S17-15-promote-label-field.md) | Blocked — on board S17-D10 |
+| S17-15 | Working label on Promote | 6 | A row that would be titled by its ref offers a label field, written at Done | S17-D10 | S17-14, S17-16, S17-19, S17-D10, S18-04 | [plan](prs/S17-15-promote-label-field.md) | Blocked — on board S17-D10 and S17-19 |
 | S17-19 | Event titles: research label first | 6 | On the Conclusion side an Event's research label titles it before the generated title; the graph's card titles stay as they are | — | S17-14, S17-16 | — | Scoped |
 | S17-11 | Affiliations on the Person page | 5 | Section under Vitals: each membership's organization, role and dates | S17-D6 | S17-08, S17-D6 | — | Scoped |
 | S17-12 | Organization events on the Timeline | 5 | Events reached through memberships by the window rule, marked via the organization | S17-D7 | S17-11, S17-D7 | — | Scoped |
@@ -235,7 +235,7 @@ S17-99 — Spike close / docs
 - S17-01 → S17-16 and S17-02, S17-17 are two parallel tracks.
 - S17-10 can run beside S17-09.
 - S17-20 runs after S17-10 and beside any other slice.
-- S17-19 can run beside S17-15; neither needs the other.
+- S17-15 after S17-19: its titled-by-ref flag reads the Event title inputs as S17-19 splits them (plan review, 2026-12-04).
 
 **Spike 18 is open beside this one.** These PRs change the same code as a Spike 18 PR, and the map names the order in both maps:
 - S17-17 after S18-01, because both reshape `PromoteModel` and `PromoteView`.
@@ -254,7 +254,7 @@ S17-18 ─────────────────────┤
 S17-02 ──▶ S17-03 ──────────┴──▶ S17-04 ──▶ S17-07 ──▶ S17-08 ──▶ S17-09
                                               ├──▶ S17-10 ──▶ S17-20
                                               └──▶ S17-11 ──▶ S17-12 ──▶ S17-13
-S17-14 ──▶ S17-15 (also after S17-16)
+S17-14 ──▶ S17-15 (also after S17-16 and S17-19)
 S17-14 ──▶ S17-19 (also after S17-16)
 S17-06: none
 ```
