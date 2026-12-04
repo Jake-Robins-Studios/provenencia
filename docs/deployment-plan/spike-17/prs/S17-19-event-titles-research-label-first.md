@@ -160,21 +160,21 @@ None — no copy changes.
 
 **STEP-1 — Split the label in the matrix**
 Files: `core/eventtitle/eventtitle.go`, `core/eventtitle/eventtitle_test.go`.
-Do: D-1, D-2, D-4, D-5. Rewrite the package doc and `Choose` comment: Conclusion order "recorded name, research label, generated title, ref"; graph order "recorded name, subjects, card label, type at place, type, ref". Write T-1, T-2.
+Do: D-1, D-2, D-4, D-5. Rewrite the package doc, the `Choose` comment, the `Rule` type comment ("in precedence order" becomes "one row of the matrix; `RuleLabel` fires for the research label second or the card label fifth") and `RuleLabel`'s comment ("the research label or the card label, whichever titled"): Conclusion order "recorded name, research label, generated title, ref"; graph order "recorded name, subjects, card label, type at place, type, ref". Write T-1, T-2.
 Check: `CGO_ENABLED=1 go test -tags fts5 ./core/eventtitle/` passes. The other packages do not build yet; that is STEP-2.
 
 **STEP-2 — Each caller passes its own label**
-Files: `core/database/conclusionsummaries/events.go`, `core/database/grapheventtitles/grapheventtitles.go`, `api/ffi/handlers/event_titles.go`, `core/database/searchindex/handles.go`, and the tests T-3 to T-6 name.
+Files: `core/database/conclusionsummaries/events.go`, `core/database/grapheventtitles/grapheventtitles.go`, `api/ffi/handlers/event_titles.go`, `core/database/searchindex/handles.go`, the tests T-3 to T-6 name, and `core/database/searchindex/searchindex_test.go` `TestMatchTextLabelFollowsTitleSource` (its `fire.Title.Parts.Label = "the fire"` becomes `ResearchLabel`: a summary's label is the research label).
 Do: the Go core and FFI tables in §6. Write T-3 to T-6.
-Check: `go build ./...` and `CGO_ENABLED=1 go test -tags fts5 ./core/... ./api/...` pass; `rg -n 'Parts\.Label|Parts\{[^}]*\bLabel:' --type go` finds no hit.
+Check: `go build ./...` and `CGO_ENABLED=1 go test -tags fts5 ./core/... ./api/...` pass; `rg -n 'Parts\.Label\b' --type go` finds no hit (the compiler finds the `Parts{…}` literals).
 
 **STEP-3 — Pin the app's side**
 Files: `macos/ProvenenciaTests/EventTitleDisplayTests.swift`. Skill: `add-swift-test`.
 Do: T-7.
-Check: `scripts/check-pr.sh` prints `check-pr: PASS`.
+Check: `scripts/check-pr.sh` prints `check-pr: PASS`. It runs Xcode tests, so it runs on macOS; on Linux, run the STEP-2 Go checks and report this box from a macOS run.
 
 **STEP-4 — Docs**
-Files: `docs/deployment-plan/spike-17/completed.md`, `deployment-plan.md` (map row), this plan (status), `working-labels.md` (§ Event titles: "Built in S17-19." becomes "Built in S17-19 (#N)."; the rest stays, it records the problem the PR fixed). No `macos-client-patterns.md` change: it states no Event order.
+Files: `docs/deployment-plan/spike-17/completed.md`, `deployment-plan.md` (map row), this plan (status), `working-labels.md` (§ Event titles: "Built in S17-19." becomes "Built in S17-19 (#N)." (#N is the draft PR [`implement-pr`](../../../../.agents/skills/implement-pr/SKILL.md) opens); the rest stays, it records the problem the PR fixed). No `macos-client-patterns.md` change: it states no Event order.
 Do: per the Definition of done. Bump `VERSION`, `core/version.go`, `MARKETING_VERSION` to the next patch.
 Check: links resolve; `python3 scripts/check-plan-docs.py docs/deployment-plan/spike-17/prs/S17-19-event-titles-research-label-first.md` reports no errors.
 
@@ -185,12 +185,12 @@ Commits: one per behavior. The subject is one full imperative sentence that says
 | ID | Layer | File · test | Case: input → expected | Covers |
 | --- | --- | --- | --- | --- |
 | T-1 | Go | `core/eventtitle/eventtitle_test.go` `TestChoose` (rows replace the two `Label` rows) | research label + 1 subject → `label`; + 2 subjects → `label`; + 3 → `label`; recorded name + research label → `recorded_name`; research label "  " + 1 subject → `subject`; card label + 1 subject → `subject`; card label + type + place → `label`; both labels + 1 subject → `label` | AC-1.1, AC-1.2, AC-1.3, AC-1.4, AC-2.2, AC-2.3, D-2, D-5 |
-| T-2 | Go | `core/eventtitle/eventtitle_test.go` `TestPlanLabel` *(new)* | both labels, rule `label` → research label; card label only → card label; recorded name + research label → `""`; " Mother " research label → "Mother" | D-4, D-5 |
-| T-3 | Go | `api/ffi/handlers/conclusion_summaries_test.go` `TestEventTitleProtoCarriesTheLabelThatTitled` *(new)* | `eventTitleProto(Choose({ResearchLabel: "James's baptism?", Subjects: 1}))` → rule `LABEL`, label "James's baptism?"; with a recorded name → label "" | D-4 |
-| T-4 | Go | `core/database/conclusionsummaries/walks_test.go` subtest "a research label titles the event before its subjects" *(new)* | `canonicalentities.SetLabel` "James's baptism?" on `birthID` through `writes.RunChanges` with `writes.Op{Action: "set_research_label", UserID: userID}`, as `core/search/handles_test.go` `TestHandleSearchFindsOrganizations` does, then `f.events()` → rule `label`, `TitleSource()` `label`, `Title.Label()` "James's baptism?"; `SetLabel` "" → rule `subject` | AC-1.1, AC-1.2 |
+| T-2 | Go | `core/eventtitle/eventtitle_test.go` `TestPlanLabel` *(new)* | every case through `eventtitle.Choose`: both labels, rule `label` → research label; card label only → card label; recorded name + research label → `""`; " Mother " research label → "Mother" | D-4, D-5 |
+| T-3 | Go | `api/ffi/handlers/conclusion_summaries_test.go` `TestEventTitleProtoCarriesTheLabelThatTitled` *(new)* | `eventTitleProto(eventtitle.Choose(eventtitle.Parts{ResearchLabel: "James's baptism?", Subjects: []eventtitle.Subject{{}}}))` → rule `LABEL`, label "James's baptism?"; with a recorded name → label "" | D-4 |
+| T-4 | Go | `core/database/conclusionsummaries/walks_test.go` subtest "a research label titles the event before its subjects" *(new)*, right after "each event's title rule comes from its own parts"; imports `canonicalentities` | `canonicalentities.SetLabel` "James's baptism?" on `birthID` through `writes.RunChanges` with `writes.Op{Action: "set_research_label", UserID: userID}`, as `core/search/handles_test.go` `TestHandleSearchFindsOrganizations` does, then `f.events()` → rule `label`, `TitleSource()` `label`, `Title.Label()` "James's baptism?"; `SetLabel` "" → rule `subject`, leaving the shared fixture as it was | AC-1.1, AC-1.2 |
 | T-5 | Go | `core/database/grapheventtitles/grapheventtitles_test.go` existing table | rows unchanged ("the subject wins over the label" stays `subject`; "the label" stays `label`), now through `CardLabel` | AC-2.2, AC-2.3 |
-| T-6 | Go | `core/database/searchindex/searchindex_test.go` `TestEventMatchTitleIsTheLabelThatTitled` *(new)* | `eventMatchTitle` of a `Choose({ResearchLabel: "James's baptism?", TypeLabel: "Birth", Subjects: James})` plan → "James's baptism?" | AC-1.5 |
-| T-7 | Swift | `macos/ProvenenciaTests/EventTitleDisplayTests.swift` `aLabelSourcedSummaryDrawsTheResearchLabelOverItsSubjects` *(new)* | `CatalogEventSummary` with `titleSource .label`, entity label "James's baptism?", title rule `.label` and one subject → `titleSource(summary)` == `.label("James's baptism?")` | AC-1.1, D-6 |
+| T-6 | Go | `core/database/searchindex/searchindex_test.go` `TestEventMatchTitleIsTheLabelThatTitled` *(new)* | `eventMatchTitle` of a `eventtitle.Choose(eventtitle.Parts{ResearchLabel: "James's baptism?", TypeLabel: "Birth", Subjects: []eventtitle.Subject{{Name: &namevalue.Value{Form: "James"}}}})` plan, as `TestEventMatchTitleCoupleUsesTypeWord` builds subjects → "James's baptism?" | AC-1.5 |
+| T-7 | Swift | `macos/ProvenenciaTests/EventTitleDisplayTests.swift` `aLabelSourcedSummaryDrawsTheResearchLabelOverItsSubjects` *(new)* | `CatalogEventSummary` with `titleSource .label`, entity label "James's baptism?", `title` rule `.label` and one subject "James Smith" (its `title.label` empty) → `titleSource(summary)` == `.label("James's baptism?")` | AC-1.1, D-6 |
 
 Must stay green: everything `scripts/check-pr.sh` runs. Most likely to break: `core/database/searchindex` and `core/search` ranking tests that fix an Event's title text, and `core/database/conclusionsummaries` tests that label an Event with subjects.
 
