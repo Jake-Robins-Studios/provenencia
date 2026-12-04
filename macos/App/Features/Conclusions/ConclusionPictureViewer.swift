@@ -291,13 +291,13 @@ struct ConclusionPictureViewer: View {
     private var footer: some View {
         HStack {
             Spacer(minLength: 0)
-            if step.tile.isLead {
-                PVBadge(gallery.choose.badge, tone: .accent, icon: .photo)
+            if let choose = gallery.choose, step.tile.isLead {
+                PVBadge(choose.badge, tone: .accent, icon: .photo)
                     .accessibilityIdentifier("\(identifier).leadBadge")
-            } else {
-                PVButton(gallery.choose.useAs, variant: .primary, loading: lead.savingID == step.tile.id) {
+            } else if let choose = gallery.choose {
+                PVButton(choose.useAs, variant: .primary, loading: lead.savingID == step.tile.id) {
                     Task {
-                        _ = await lead.choose(step.tile, copy: gallery.choose)
+                        _ = await lead.choose(step.tile, copy: choose)
                         FocusClaim.claim($focus, .image)
                     }
                 }

@@ -40,7 +40,9 @@ struct ConclusionDetailGallery: Equatable {
     /// The tint of the fallback mark (a Person's gender colors); nil for none.
     var fallbackColors: PVThumbnail.Colors? = nil
     var tiles: [ConclusionDetailPicture]
-    var choose: LeadCopy
+    /// The copy of choosing a lead; nil for a kind with no pictures (an Organization), which has no
+    /// tile to choose.
+    var choose: LeadCopy?
     /// The static words of the likeness viewer; nil for a kind with no viewer, whose tile image
     /// opens the Citation (S13-15).
     var viewer: ViewerCopy? = nil
@@ -103,6 +105,19 @@ struct ConclusionDetailGallery: Equatable {
             copy.menuTitle = L10n.Conclusions.placeThumbnailMenuTitle
             return copy
         }()
+    }
+
+    /// The gallery of a kind with no pictures: the shared section words, no tiles and no lead to
+    /// choose, and the mark the header falls back to.
+    static func none(fallbackMark: PVMarkKey) -> ConclusionDetailGallery {
+        ConclusionDetailGallery(
+            title: L10n.Conclusions.picturesSection,
+            countLabel: L10n.Conclusions.picturesCount(0),
+            openTip: L10n.Conclusions.pictureOpenTip,
+            fallbackMark: fallbackMark,
+            tiles: [],
+            choose: nil
+        )
     }
 
     /// The gallery of an Event or a Place: the shared section words and tile Strings, with the

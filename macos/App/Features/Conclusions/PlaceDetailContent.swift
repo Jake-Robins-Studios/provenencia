@@ -48,15 +48,13 @@ struct PlaceDetailContent: ConclusionDetailBody {
     /// The Names row is the `toponym` field, relabeled. Several kept names
     /// are all listed. A Place with no toponym states that none is recorded.
     static func namesRow(_ field: CatalogConclusionField?, locale: Locale) -> ReconciledValueRowModel {
-        let label = L10n.string(L10n.Conclusions.placeNames)
-        let empty = L10n.string(L10n.Conclusions.emptyPlaceNames)
-        guard let field, field.hasRecords else {
-            return .empty(id: "names", label: label, face: .text, emptyText: empty)
-        }
-        var row = ReconciledValueRowModel(field: field, locale: locale)
-        row.shown.emptyText = empty
-        row = row.relabeled(label, field: field)
-        return row
+        .recorded(
+            field,
+            id: "names",
+            label: L10n.string(L10n.Conclusions.placeNames),
+            emptyText: L10n.string(L10n.Conclusions.emptyPlaceNames),
+            locale: locale
+        )
     }
 
     static func periodRow(

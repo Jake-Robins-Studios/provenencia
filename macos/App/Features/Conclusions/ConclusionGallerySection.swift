@@ -138,13 +138,13 @@ struct ConclusionGallerySection: View {
                 .accessibilityHint(L10n.string(gallery.openTip))
                 .accessibilityIdentifier(tileID)
             }
-            if tile.isLead {
-                PVBadge(gallery.choose.badge, tone: .accent, icon: .photo)
+            if let choose = gallery.choose, tile.isLead {
+                PVBadge(choose.badge, tone: .accent, icon: .photo)
                     .accessibilityIdentifier("\(tileID).leadBadge")
-            } else {
-                PVButton(gallery.choose.useAs, variant: .ghost, size: .sm, loading: lead.savingID == tile.id) {
+            } else if let choose = gallery.choose {
+                PVButton(choose.useAs, variant: .ghost, size: .sm, loading: lead.savingID == tile.id) {
                     Task {
-                        _ = await lead.choose(tile, copy: gallery.choose)
+                        _ = await lead.choose(tile, copy: choose)
                         focused = .image(tile.id)
                     }
                 }
