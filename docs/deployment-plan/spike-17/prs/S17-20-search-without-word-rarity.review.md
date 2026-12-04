@@ -1,7 +1,7 @@
 # Review — S17-20 Search ranks without word rarity
 
-**Verdict:** (round 2 pending)
-**Rounds:** 1. **Reviewers:** maintainability (opus), executability (sonnet)
+**Verdict:** Fits with changes — Ready with changes
+**Rounds:** 2. **Reviewers:** maintainability (opus), executability (sonnet)
 
 ## To user
 - None.
@@ -74,10 +74,38 @@
 ### X-9 · minor · Docs scope in STEP-6; Go comments naming `scoreFields`
 **Answer:** Fixed — STEP-6 lists the passages; STEP-3's grep covers `scoreFields` and asks for comments to be reworded.
 
+## Round 2
+
+### M-11 · blocker · Exporting `TitleListKey` collides with the `export_test.go` helper of the same name
+**Answer:** Fixed — STEP-3 deletes the helper (Deletes), edits `export_test.go`, and runs `./core/database/conclusionsummaries/...`.
+
+### M-12 · blocker · STEP-3's `\.Score\b` grep matches `graphalign` fields
+**Answer:** Fixed — the score grep is scoped to `core/search api/ffi`.
+
+### M-4 (reopened) · STEP-6 still missed stale passages in `omnibar-search.md`
+**Answer:** Fixed — STEP-6 lists the goal lines, the associated-entities lines, the results row and the resolved decisions.
+
+### X-10 · minor · Which title and ref build the tie key
+**Answer:** Fixed — `TitleListKey(d.displayTitle, d.displayRef)`; T-4 sets `titleKey` itself.
+
+### X-11 · minor · What a ref-path hit reports
+**Answer:** Fixed — D-4: reason `ref`, no match line.
+
+### X-12 · minor · `bestFuzzyFieldScore`'s spec at the call site
+**Answer:** Fixed — `kindSpec(d.kind)`; a kind with no spec is skipped.
+
+### X-13 · minor · Two stale skill checklist lines
+**Answer:** Fixed — STEP-6 lists "ContextSections for ranking boosts"; the Priority row is already listed.
+
+### X-14 · nit · T-7's Source type "Book"
+**Answer:** Fixed — named as the Sources' type.
+
 ## Cost
-Plan: 4,458 words at round 1, 4,870 after round-1 answers (check-plan-docs info line).
+Plan: 4,458 words at round 1, 4,986 after round 2, trimmed to 4,900 at the verdict (check-plan-docs info line).
 
 | Round | Reviewer | Model | Tokens |
 | --- | --- | --- | --- |
 | 1 | maintainability | opus | 154k |
 | 1 | executability | sonnet | 139k |
+| 2 | maintainability | opus | 148k |
+| 2 | executability | sonnet | 175k |
