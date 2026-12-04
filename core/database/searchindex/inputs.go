@@ -34,7 +34,7 @@ const (
 )
 
 // writeInputs replaces the inputs of every id in the batch as a dependent: the
-// composed keys of a person, event or place that is not merged, and the ends
+// composed keys of a primary-kind handle that is not merged, and the ends
 // of an association handle. A gone or merged id keeps none.
 //
 // The IN list is bounded: ids is one sqlbatch.Each chunk from reprojectOn.
