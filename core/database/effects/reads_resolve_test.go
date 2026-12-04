@@ -275,3 +275,41 @@ func TestCitationLayoutNamesCitationGraph(t *testing.T) {
 	}
 	sameGraphs(t, "citation_boards", set.IDsOf(effects.ReadCitationBoards), jones.ID)
 }
+
+// TestChangeOfSourceNamesCitationBoards: an Artifact or a graph that changes
+// Source moves the citation_boards read of the graphs below it, each by its own
+// path (an Artifact names the graphs its Citations were made in, so Default,
+// which it is also linked to, stays out); an edit that keeps the Source moves
+// none.
+func TestChangeOfSourceNamesCitationBoards(t *testing.T) {
+	tx, userID, def, jones, art := readsFixture(t)
+	if _, _, err := citations.CreateWithObservations(tx, userID, citations.CreateInput{
+		GraphID: jones.ID, ArtifactID: art.ID, LocatorJSON: depictionvaluetest.Locator,
+	}, nil); err != nil {
+		t.Fatal(err)
+	}
+	update := func(entity string, id []byte, field string) rowchange.Change {
+		return rowchange.Change{EntityType: entity, EntityID: id, Action: rowchange.ActionUpdate, Fields: map[string]rowchange.FieldDiff{
+			field: {Old: []byte("old"), New: []byte("new")},
+		}}
+	}
+	for _, tc := range []struct {
+		name   string
+		change rowchange.Change
+		want   [][]byte
+	}{
+		{"an Artifact changes Source", update("artifact", art.ID, "source_id"), [][]byte{jones.ID}},
+		{"an Artifact is relabelled", update("artifact", art.ID, "label"), nil},
+		{"an Artifact's file changes", update("artifact", art.ID, "file_id"), nil},
+		{"a graph changes Source", update("evidence_graph", def.ID, "source_id"), [][]byte{def.ID}},
+		{"a graph is renamed", update("evidence_graph", def.ID, "name"), nil},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			set, err := effects.Resolve(tx.Tx, []rowchange.Change{tc.change})
+			if err != nil {
+				t.Fatal(err)
+			}
+			sameGraphs(t, "citation_boards", set.IDsOf(effects.ReadCitationBoards), tc.want...)
+		})
+	}
+}
