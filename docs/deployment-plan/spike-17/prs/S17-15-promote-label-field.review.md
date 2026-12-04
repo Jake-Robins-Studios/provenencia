@@ -87,3 +87,17 @@
 
 ### X-16 · nit · Brief `pl-1a` state
 **Answer:** Fixed — the frame says the field is in its typed state.
+
+## Round 2
+
+### X2-1 · blocker · `fileSubject` and `applyRow` cannot reach `SetLabel`
+**Answer:** Fixed — Codebase fit names `applyRow(tx *database.Tx, userID, graphID, row)` and `fileSubject(tx *database.Tx, userID, subject, entityID, label)`; §5 `promote` says `SaveBatch` passes them through and `Save` passes `""`. A `*sql.Tx` variant is in Rejected.
+
+### X2-2 · blocker · `proposalProto` has no graph id
+**Answer:** Fixed — FFI names `proposalProto(c, graphID, prop)`, the two direct test calls, and no flags for Subjects outside the graph.
+
+### X2-3 · major · No stated call for an event title without the card label
+**Answer:** Fixed — D-2 and Open questions say the refresh on S17-19's landing names that call; it is S17-19's API to settle.
+
+### X2-4 · minor · Swift Done-row signature implied
+**Answer:** Declined — D-5 and the Wire row name `[CatalogPromoteBatchRow]`; the reviewer found it enough.
