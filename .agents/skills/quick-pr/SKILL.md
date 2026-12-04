@@ -45,7 +45,11 @@ you push.
       ("Copy Source keeps the date's qualifier"), with a reproducible wrong result,
       or a seeded vocabulary change a researcher would recognize ("A map has its
       own Source type")
-- [ ] At most about 40 changed lines of non-test code, in at most 3 non-test files
+- [ ] Small in impact: a minimal change to a few functions or one component.
+      One new or changed test proves it, two or three at most, and no broad
+      QA pass is needed: after it lands, the user can open the app, look at
+      one thing, and know it is right (for an engine-only fix, the test is
+      that look)
 - [ ] No migration, no catalog table or column, no catalogmodel change
 - [ ] No new or changed FFI method, proto message, or engine.proto field
 - [ ] No new package, registry, searchable kind, or workspace place. Seeded
@@ -59,6 +63,12 @@ you push.
 - [ ] No product call open, and no plan Decision or map working rule reversed
 - [ ] The fix reuses existing code. It adds no private copy of a helper that already exists
 ```
+
+**Size is judged by scope, not lines** (user, 2026-12-04). About 40 changed
+lines of non-test code in about 3 non-test files is a signal: past it, ask
+whether the change has grown a second behavior, a new mechanism or a wider QA
+surface. If it has not, the PR still fits; say the size in the PR body. Never
+trim working code or recount the diff to get under the number.
 
 When one line is false, it is not a quick PR. Tell the user which line and
 recommend [`plan-pr`](../plan-pr/SKILL.md): a one-off PR goes to the open
@@ -150,8 +160,8 @@ Commit per behavior: usually one commit for the test and the fix together, one
 for the version bump. The subject is one full imperative sentence ending in a
 period that says what changed for the researcher, like the rest of `git log`.
 
-Re-check the fit list against `git diff --stat origin/main...HEAD`. Over the
-limits now → stop and escalate (above).
+Re-check the fit list, with `git diff --stat origin/main...HEAD` as the size
+signal. Grown past the scope now → stop and escalate (above).
 
 Push and open a **draft** PR (`gh pr create --draft --base main`, or the GitHub
 tools where `gh` is not available) with the body below, so the reviewer reads
