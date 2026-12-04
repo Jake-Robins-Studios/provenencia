@@ -12,6 +12,7 @@ import (
 	"github.com/Jake-Robins-Studios/provenencia/core/database/citations"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/conclusiondetails"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/conclusionsummaries"
+	"github.com/Jake-Robins-Studios/provenencia/core/database/conclusionsummaries/conclusionsummariestest"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/connect"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/graphcache/graphcachetest"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/nameformats"
@@ -27,6 +28,7 @@ import (
 	"github.com/Jake-Robins-Studios/provenencia/core/datevalue"
 	"github.com/Jake-Robins-Studios/provenencia/core/datevalue/datevaluetest"
 	"github.com/Jake-Robins-Studios/provenencia/core/hops"
+	"github.com/Jake-Robins-Studios/provenencia/core/vocabkey"
 	"github.com/Jake-Robins-Studios/provenencia/core/writes"
 )
 
@@ -247,8 +249,7 @@ func TestBirthLocationsFoldWhenPartOf(t *testing.T) {
 	f.promoteSubject(toronto)
 	f.promoteSubject(ontario)
 
-	persons, err := conclusionsummaries.ListPersons(f.C)
-	must(t, err)
+	persons := conclusionsummariestest.ListOf[conclusionsummaries.PersonSummary](t, f.C, vocabkey.Person, nil)
 	if len(persons) != 1 {
 		t.Fatalf("persons %d", len(persons))
 	}
@@ -279,8 +280,7 @@ func TestBirthLocationsFoldWhenPartOf(t *testing.T) {
 	f.promoteSubject(person2)
 	f.promoteSubject(birth2)
 	f.promoteSubject(scotland)
-	persons, err = conclusionsummaries.ListPersons(f.C)
-	must(t, err)
+	persons = conclusionsummariestest.ListOf[conclusionsummaries.PersonSummary](t, f.C, vocabkey.Person, nil)
 	var mary *conclusionsummaries.PersonSummary
 	for i := range persons {
 		if persons[i].Name != nil && persons[i].Name.Form == "Mary" {
@@ -322,8 +322,7 @@ func TestSiblingBirthPlacesStayCompetingUnderASharedParent(t *testing.T) {
 	f.promoteSubject(hamilton)
 	f.promoteSubject(ontario)
 
-	persons, err := conclusionsummaries.ListPersons(f.C)
-	must(t, err)
+	persons := conclusionsummariestest.ListOf[conclusionsummaries.PersonSummary](t, f.C, vocabkey.Person, nil)
 	if len(persons) != 1 {
 		t.Fatalf("persons %d", len(persons))
 	}
@@ -979,8 +978,7 @@ func TestLifeIgnoresAsOf(t *testing.T) {
 			f.promoteSubject(toronto)
 			f.promoteSubject(ontario)
 
-			persons, err := conclusionsummaries.ListPersons(f.C)
-			must(t, err)
+			persons := conclusionsummariestest.ListOf[conclusionsummaries.PersonSummary](t, f.C, vocabkey.Person, nil)
 			if len(persons) != 1 {
 				t.Fatalf("persons %d", len(persons))
 			}

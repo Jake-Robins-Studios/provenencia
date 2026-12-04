@@ -236,6 +236,14 @@ struct PlaceRegistry: Sendable {
             viewIdentity: { $0.entityId }
         ),
         Spec(
+            id: .organizationsList,
+            presentation: .organizationsList,
+            priority: 10,
+            matches: { $0.section == .organizations && $0.entityId == nil },
+            queryKeys: { project, _ in [.organizationsList(project: project)] },
+            viewIdentity: { _ in nil }
+        ),
+        Spec(
             id: .organizationDetail,
             presentation: .organizationDetail,
             priority: 20,

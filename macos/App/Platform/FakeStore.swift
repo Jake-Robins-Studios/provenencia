@@ -182,14 +182,12 @@ final class FakeStore: GenealogyStore, @unchecked Sendable {
     var lastPromoteOnlySubjectID: String?
     /// The last Done the page sent, for tests.
     var lastPromoteBatch: [CatalogPromoteGraphAlignmentFixed]?
-    /// Event and Place summaries as Go would compose them, seeded by tests in
-    /// list order. FakeStore does not reconcile, walk, or title them; Go owns
-    /// those rules (`conclusionsummaries`, `eventtitle`) and their tests.
-    var seededEventSummaries: [CatalogEventSummary] = []
-    var seededPlaceSummaries: [CatalogPlaceSummary] = []
-    /// When set, the whole Persons read returns these rows (keys as the test gives them) in place
-    /// of the composed ones.
-    var seededPersonSummaries: [CatalogPersonSummary]?
+    /// Each kind's summaries as Go would compose them, seeded by tests in list order. FakeStore does
+    /// not reconcile, walk, or title them; Go owns those rules (`conclusionsummaries`, `eventtitle`)
+    /// and their tests. A kind with no entry lists nothing, except Persons, which compose from the
+    /// memberships as `personSummaries()` does; an entry for Persons returns its rows (keys as the
+    /// test gives them) in their place.
+    var seededConclusionSummaries: [EvidencePrimaryKind: [CatalogConclusionSummary]] = [:]
     /// Event card titles Go would choose, per Evidence graph then Subject id.
     var eventTitlesByGraph: [String: [String: CatalogSourceEventTitle]] = [:]
     /// A handle's detail as Go would compose it, seeded by tests. Persons
@@ -257,12 +255,10 @@ final class FakeStore: GenealogyStore, @unchecked Sendable {
     /// The graph id of each `listSubjects` call, in order.
     var listSubjectsGraphIDs: [String] = []
     var getSourceWorkspaceCalls = 0
-    /// The `entityIDs` of each list-summaries call, in order (nil: the whole read).
-    var listPersonSummariesEntityIDs: [[String]?] = []
-    var listEventSummariesEntityIDs: [[String]?] = []
-    var listPlaceSummariesEntityIDs: [[String]?] = []
-    /// When set, `listPersonSummaries` throws on every call.
-    var listPersonSummariesError: Error?
+    /// Each `listConclusionSummaries` call's kind and `entityIDs`, in order (nil ids: the whole read).
+    var listConclusionSummariesCalls: [(kind: EvidencePrimaryKind, ids: [String]?)] = []
+    /// When a kind is set, `listConclusionSummaries` throws on every call for it.
+    var listConclusionSummariesError: [EvidencePrimaryKind: Error] = [:]
     var getPropertiesWorkspaceCalls = 0
     var getPropertiesWorkspaceError: Error?
     /// What `getUsedBy` returns, per kind: seeded counts, not a rule.
@@ -2200,29 +2196,18 @@ final class FakeStore: GenealogyStore, @unchecked Sendable {
         Set(memberships.values.filter { $0.kind == kind }.map(\.entity.id)).count
     }
 
-    func listPersonSummaries(projectDir: String, entityIDs: [String]?) async throws -> [CatalogPersonSummary] {
+    func listConclusionSummaries(
+        projectDir: String,
+        kind: EvidencePrimaryKind,
+        entityIDs: [String]?
+    ) async throws -> [CatalogConclusionSummary] {
         // A read: no `recordedCalls`.
         try withState {
-            listPersonSummariesEntityIDs.append(entityIDs)
-            if let listPersonSummariesError { throw listPersonSummariesError }
+            listConclusionSummariesCalls.append((kind, entityIDs))
+            if let error = listConclusionSummariesError[kind] { throw error }
             markCatalogSessionHeld(projectDir)
-            return Self.filtered(seededPersonSummaries ?? personSummaries(), to: entityIDs)
-        }
-    }
-
-    func listEventSummaries(projectDir: String, entityIDs: [String]?) async throws -> [CatalogEventSummary] {
-        withState {
-            listEventSummariesEntityIDs.append(entityIDs)
-            markCatalogSessionHeld(projectDir)
-            return Self.filtered(seededEventSummaries, to: entityIDs)
-        }
-    }
-
-    func listPlaceSummaries(projectDir: String, entityIDs: [String]?) async throws -> [CatalogPlaceSummary] {
-        withState {
-            listPlaceSummariesEntityIDs.append(entityIDs)
-            markCatalogSessionHeld(projectDir)
-            return Self.filtered(seededPlaceSummaries, to: entityIDs)
+            let whole = seededConclusionSummaries[kind] ?? (kind == .person ? personSummaries().map { .person($0) } : [])
+            return Self.filtered(whole, to: entityIDs)
         }
     }
 

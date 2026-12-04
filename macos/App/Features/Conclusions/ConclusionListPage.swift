@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// What a Conclusion list shows for its query handle. Persons, Events, and
-/// Places share this; the count wording stays with the kind.
+/// What a Conclusion list shows for its query handle. Every Conclusion list
+/// shares this; the count wording stays with the kind.
 enum ConclusionListPresentation<Row: Equatable>: Equatable {
     /// First load: skeleton, no count, rows inert.
     case loading
@@ -35,7 +35,7 @@ enum ConclusionListPresentation<Row: Equatable>: Equatable {
 }
 
 /// One Conclude list: what `ConclusionListPage` needs to know about a kind.
-/// Persons, Events, and Places each conform once; the page owns the chrome,
+/// Each kind conforms once; the page owns the chrome,
 /// the query handle, and navigation. Each kind stays its own place: its
 /// query key and the location a row opens.
 protocol ConclusionListKind {
@@ -50,7 +50,6 @@ protocol ConclusionListKind {
     static var emptyTitle: LocalizedStringResource { get }
     static var emptyMessage: LocalizedStringResource { get }
     static func countMeta(_ count: Int) -> String
-    static func refreshingMeta(_ count: Int) -> String
 
     static func ref(_ row: Row) -> String
     /// RFC3339 UTC time of the row's last revision; empty when unknown.
@@ -71,6 +70,11 @@ protocol ConclusionListKind {
 extension ConclusionListKind {
     static var title: LocalizedStringResource { primaryKind.descriptor.copy.sectionTitle }
     static var mark: PVMarkKey { primaryKind.markKey }
+
+    /// The count text with "refreshing", while a stale list reloads.
+    static func refreshingMeta(_ count: Int) -> String {
+        L10n.Workspace.listCountRefreshing(countMeta(count))
+    }
 
     static func extraCount(_: Row) -> Int { 0 }
 

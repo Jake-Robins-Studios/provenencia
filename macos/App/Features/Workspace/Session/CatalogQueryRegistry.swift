@@ -103,6 +103,43 @@ extension CatalogQueryDescriptor {
     }
 }
 
+extension CatalogQueryDescriptor {
+    /// A Conclusion list (Persons, Events, Places, Organizations): the whole read through
+    /// `listConclusionSummaries` for `primaryKind`; a write's touched handles re-read and merged by
+    /// list key, its activity moved forward, and a property-label change reloads it. Marked stale
+    /// while off screen.
+    static func conclusionList<Row: CatalogConclusionRow>(
+        kind: CatalogQueryKey.Kind,
+        row: Row.Type,
+        primaryKind: EvidencePrimaryKind
+    ) -> CatalogQueryDescriptor {
+        .make(
+            kind: kind,
+            whenHidden: .markStale,
+            patches: [.lastUpdated(CatalogListRows<Row>.self, follows: .handle)],
+            refreshes: [
+                .mergedRows(Row.self, follows: .touchedHandles) { session, key, ids in
+                    try await session.store.listConclusionSummaries(
+                        projectDir: key.project.projectDir,
+                        kind: primaryKind,
+                        entityIDs: ids
+                    ).compactMap { Row($0) }
+                },
+                .followsPropertyLabels,
+            ],
+            load: { key, store in
+                CatalogListRows(
+                    try await store.listConclusionSummaries(
+                        projectDir: key.project.projectDir,
+                        kind: primaryKind,
+                        entityIDs: nil
+                    ).compactMap { Row($0) }
+                )
+            }
+        )
+    }
+}
+
 /// Declarative catalog read loaders and mutation invalidation map.
 struct CatalogQueryRegistry: Sendable {
     static let standard = CatalogQueryRegistry()
@@ -506,50 +543,13 @@ extension CatalogQueryKey.Kind {
                 }
             )
         case .personsList:
-            return .make(
-                kind: self,
-                whenHidden: .markStale,
-                patches: [.lastUpdated(CatalogListRows<CatalogPersonSummary>.self, follows: .handle)],
-                refreshes: [
-                    .mergedRows(CatalogPersonSummary.self, follows: .touchedHandles) { session, key, ids in
-                        try await session.store.listPersonSummaries(projectDir: key.project.projectDir, entityIDs: ids)
-                    },
-                    .followsPropertyLabels,
-                ],
-                load: { key, store in
-                    return CatalogListRows(try await store.listPersonSummaries(projectDir: key.project.projectDir, entityIDs: nil))
-                }
-            )
+            return .conclusionList(kind: self, row: CatalogPersonSummary.self, primaryKind: .person)
         case .eventsList:
-            return .make(
-                kind: self,
-                whenHidden: .markStale,
-                patches: [.lastUpdated(CatalogListRows<CatalogEventSummary>.self, follows: .handle)],
-                refreshes: [
-                    .mergedRows(CatalogEventSummary.self, follows: .touchedHandles) { session, key, ids in
-                        try await session.store.listEventSummaries(projectDir: key.project.projectDir, entityIDs: ids)
-                    },
-                    .followsPropertyLabels,
-                ],
-                load: { key, store in
-                    return CatalogListRows(try await store.listEventSummaries(projectDir: key.project.projectDir, entityIDs: nil))
-                }
-            )
+            return .conclusionList(kind: self, row: CatalogEventSummary.self, primaryKind: .event)
         case .placesList:
-            return .make(
-                kind: self,
-                whenHidden: .markStale,
-                patches: [.lastUpdated(CatalogListRows<CatalogPlaceSummary>.self, follows: .handle)],
-                refreshes: [
-                    .mergedRows(CatalogPlaceSummary.self, follows: .touchedHandles) { session, key, ids in
-                        try await session.store.listPlaceSummaries(projectDir: key.project.projectDir, entityIDs: ids)
-                    },
-                    .followsPropertyLabels,
-                ],
-                load: { key, store in
-                    return CatalogListRows(try await store.listPlaceSummaries(projectDir: key.project.projectDir, entityIDs: nil))
-                }
-            )
+            return .conclusionList(kind: self, row: CatalogPlaceSummary.self, primaryKind: .place)
+        case .organizationsList:
+            return .conclusionList(kind: self, row: CatalogOrganizationSummary.self, primaryKind: .organization)
         case .conclusionDetail:
             // A rename, a credibility change or a Citation or Artifact label fix
             // reaches the counts and states, the Gallery captions and the

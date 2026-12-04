@@ -121,7 +121,7 @@ func TestPlaceEntries(t *testing.T) {
 		{"person write", func(t *testing.T, f *fixture, w *chainWorld) {
 			g := f.C.Graph()
 			list := func() int {
-				n, err := conclusionsummaries.ListPlacesQueryCount(f.C)
+				n, err := conclusionsummaries.ListQueryCount(f.C, vocabkey.Place)
 				must(t, err)
 				return n
 			}
@@ -200,10 +200,7 @@ func TestPlaceEntries(t *testing.T) {
 			must(t, err)
 			f.breakDates()
 			g.Drop()
-			list, err := conclusionsummaries.ListPlaces(f.C)
-			if err != nil {
-				t.Fatalf("ListPlaces: %v", err)
-			}
+			list := conclusionsummariestest.ListOf[conclusionsummaries.PlaceSummary](t, f.C, vocabkey.Place, nil)
 			after := 0
 			for _, p := range list {
 				if bytes.Equal(p.Entity.ID, aID) {
@@ -249,8 +246,7 @@ func TestPlaceEntries(t *testing.T) {
 		{"chain fills no page", func(t *testing.T, f *fixture, w *chainWorld) {
 			g := f.C.Graph()
 			g.Drop()
-			_, err := conclusionsummaries.ListPlaces(f.C)
-			must(t, err)
+			conclusionsummariestest.ListOf[conclusionsummaries.PlaceSummary](t, f.C, vocabkey.Place, nil)
 			if n := g.KeyCounts()["conclusionsummaries.placePages"]; n != 0 {
 				t.Errorf("%d place pages held after a list, want 0", n)
 			}
@@ -576,7 +572,7 @@ func BenchmarkPlaceMesh(b *testing.B) {
 	ms := func(d time.Duration) float64 { return float64(d.Microseconds()) / 1000 }
 	list := func() time.Duration {
 		return databasetest.Since(func() {
-			if _, err := conclusionsummaries.ListPlaces(w.c); err != nil {
+			if _, err := conclusionsummaries.List(w.c, vocabkey.Place, nil); err != nil {
 				b.Fatal(err)
 			}
 		})

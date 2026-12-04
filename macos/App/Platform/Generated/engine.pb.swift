@@ -105,10 +105,7 @@ public nonisolated enum Provenencia_Engine_V1_Method: SwiftProtobuf.Enum, Swift.
   case deleteArtifact // = 83
   case deleteCitation // = 84
   case listSubjectMemberships // = 86
-  case listPersonSummaries // = 87
   case getConclusionDetail // = 90
-  case listEventSummaries // = 91
-  case listPlaceSummaries // = 93
   case listEvidenceGraphEventTitles // = 96
   case proposePromoteGraphAlignment // = 97
   case applyPromoteGraphAlignment // = 98
@@ -140,6 +137,7 @@ public nonisolated enum Provenencia_Engine_V1_Method: SwiftProtobuf.Enum, Swift.
   case getProvenanceRecords // = 129
   case getUsedBy // = 130
   case setResearchLabel // = 131
+  case listConclusionSummaries // = 132
   case UNRECOGNIZED(Int)
 
   public init() {
@@ -224,10 +222,7 @@ public nonisolated enum Provenencia_Engine_V1_Method: SwiftProtobuf.Enum, Swift.
     case 83: self = .deleteArtifact
     case 84: self = .deleteCitation
     case 86: self = .listSubjectMemberships
-    case 87: self = .listPersonSummaries
     case 90: self = .getConclusionDetail
-    case 91: self = .listEventSummaries
-    case 93: self = .listPlaceSummaries
     case 96: self = .listEvidenceGraphEventTitles
     case 97: self = .proposePromoteGraphAlignment
     case 98: self = .applyPromoteGraphAlignment
@@ -259,6 +254,7 @@ public nonisolated enum Provenencia_Engine_V1_Method: SwiftProtobuf.Enum, Swift.
     case 129: self = .getProvenanceRecords
     case 130: self = .getUsedBy
     case 131: self = .setResearchLabel
+    case 132: self = .listConclusionSummaries
     default: self = .UNRECOGNIZED(rawValue)
     }
   }
@@ -341,10 +337,7 @@ public nonisolated enum Provenencia_Engine_V1_Method: SwiftProtobuf.Enum, Swift.
     case .deleteArtifact: return 83
     case .deleteCitation: return 84
     case .listSubjectMemberships: return 86
-    case .listPersonSummaries: return 87
     case .getConclusionDetail: return 90
-    case .listEventSummaries: return 91
-    case .listPlaceSummaries: return 93
     case .listEvidenceGraphEventTitles: return 96
     case .proposePromoteGraphAlignment: return 97
     case .applyPromoteGraphAlignment: return 98
@@ -376,6 +369,7 @@ public nonisolated enum Provenencia_Engine_V1_Method: SwiftProtobuf.Enum, Swift.
     case .getProvenanceRecords: return 129
     case .getUsedBy: return 130
     case .setResearchLabel: return 131
+    case .listConclusionSummaries: return 132
     case .UNRECOGNIZED(let i): return i
     }
   }
@@ -458,10 +452,7 @@ public nonisolated enum Provenencia_Engine_V1_Method: SwiftProtobuf.Enum, Swift.
     .deleteArtifact,
     .deleteCitation,
     .listSubjectMemberships,
-    .listPersonSummaries,
     .getConclusionDetail,
-    .listEventSummaries,
-    .listPlaceSummaries,
     .listEvidenceGraphEventTitles,
     .proposePromoteGraphAlignment,
     .applyPromoteGraphAlignment,
@@ -493,6 +484,7 @@ public nonisolated enum Provenencia_Engine_V1_Method: SwiftProtobuf.Enum, Swift.
     .getProvenanceRecords,
     .getUsedBy,
     .setResearchLabel,
+    .listConclusionSummaries,
   ]
 
 }
@@ -5860,7 +5852,7 @@ public nonisolated struct Provenencia_Engine_V1_PersonSummary: @unchecked Sendab
 
   /// updated_revision is the latest canonical_entity audit revision (0 = none);
   /// updated_at is its RFC3339 UTC time, empty when 0. Filled on the
-  /// List*Summaries responses only.
+  /// ListConclusionSummaries response only.
   public var updatedRevision: Int64 {
     get {_storage._updatedRevision}
     set {_uniqueStorage()._updatedRevision = newValue}
@@ -5873,7 +5865,7 @@ public nonisolated struct Provenencia_Engine_V1_PersonSummary: @unchecked Sendab
 
   /// picture_image_rel_path is the objects/… path of the picture the Person
   /// leads with on its page and in the Persons list (the preferred portrait,
-  /// else the earliest gallery picture); empty when none. Filled on ListPersonSummaries and
+  /// else the earliest gallery picture); empty when none. Filled on ListConclusionSummaries and
   /// GetConclusionDetail only.
   public var pictureImageRelPath: String {
     get {_storage._pictureImageRelPath}
@@ -5900,7 +5892,7 @@ public nonisolated struct Provenencia_Engine_V1_PersonSummary: @unchecked Sendab
   /// Clears the value of `sexAtBirth`. Subsequent reads from it will return its default value.
   public mutating func clearSexAtBirth() {_uniqueStorage()._sexAtBirth = nil}
 
-  /// The key the row's list sorts by. Filled on the List*Summaries responses only.
+  /// The key the row's list sorts by. Filled on ListConclusionSummaries only.
   public var listKey: Provenencia_Engine_V1_ListKey {
     get {_storage._listKey ?? Provenencia_Engine_V1_ListKey()}
     set {_uniqueStorage()._listKey = newValue}
@@ -5920,37 +5912,6 @@ public nonisolated struct Provenencia_Engine_V1_PersonSummary: @unchecked Sendab
   public init() {}
 
   fileprivate var _storage = _StorageClass.defaultInstance
-}
-
-/// ListPersonSummaries returns every unmerged Person in list order: by the name
-/// without honorifics (auto-reconciled name, else label), ignoring case and
-/// diacritics, then ref-only rows by ref. The app shows rows as given.
-public nonisolated struct Provenencia_Engine_V1_ListPersonSummariesRequest: Sendable {
-  // SwiftProtobuf.Message conformance is added in an extension below. See the
-  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
-  // methods supported on all messages.
-
-  public var projectDir: String = String()
-
-  /// When set, only these handles' rows, in list order; an unknown, merged or
-  /// other-kind id is absent (S16-26). Empty lists every row.
-  public var entityIds: [String] = []
-
-  public var unknownFields = SwiftProtobuf.UnknownStorage()
-
-  public init() {}
-}
-
-public nonisolated struct Provenencia_Engine_V1_ListPersonSummariesResponse: Sendable {
-  // SwiftProtobuf.Message conformance is added in an extension below. See the
-  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
-  // methods supported on all messages.
-
-  public var summaries: [Provenencia_Engine_V1_PersonSummary] = []
-
-  public var unknownFields = SwiftProtobuf.UnknownStorage()
-
-  public init() {}
 }
 
 /// EventSummary is one Event as a row, composed from the auto-reconciler's
@@ -6022,7 +5983,7 @@ public nonisolated struct Provenencia_Engine_V1_EventSummary: @unchecked Sendabl
 
   /// updated_revision is the latest canonical_entity audit revision (0 = none);
   /// updated_at is its RFC3339 UTC time, empty when 0. Filled on the
-  /// List*Summaries responses only.
+  /// ListConclusionSummaries response only.
   public var updatedRevision: Int64 {
     get {_storage._updatedRevision}
     set {_uniqueStorage()._updatedRevision = newValue}
@@ -6034,14 +5995,14 @@ public nonisolated struct Provenencia_Engine_V1_EventSummary: @unchecked Sendabl
   }
 
   /// picture_image_rel_path is the objects/… path of the picture the Event
-  /// leads with; empty when none. Filled on ListEventSummaries and
+  /// leads with; empty when none. Filled on ListConclusionSummaries and
   /// GetConclusionDetail only.
   public var pictureImageRelPath: String {
     get {_storage._pictureImageRelPath}
     set {_uniqueStorage()._pictureImageRelPath = newValue}
   }
 
-  /// The key the row's list sorts by. Filled on the List*Summaries responses only.
+  /// The key the row's list sorts by. Filled on ListConclusionSummaries only.
   public var listKey: Provenencia_Engine_V1_ListKey {
     get {_storage._listKey ?? Provenencia_Engine_V1_ListKey()}
     set {_uniqueStorage()._listKey = newValue}
@@ -6136,36 +6097,6 @@ public nonisolated struct Provenencia_Engine_V1_EventDating: Sendable {
 
   fileprivate var _low: Provenencia_Engine_V1_DateValueInput? = nil
   fileprivate var _high: Provenencia_Engine_V1_DateValueInput? = nil
-}
-
-/// ListEventSummaries returns every unmerged Event in list order: dated
-/// events by the date window, else the start date, then the rest by ref.
-public nonisolated struct Provenencia_Engine_V1_ListEventSummariesRequest: Sendable {
-  // SwiftProtobuf.Message conformance is added in an extension below. See the
-  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
-  // methods supported on all messages.
-
-  public var projectDir: String = String()
-
-  /// When set, only these handles' rows, in list order; an unknown, merged or
-  /// other-kind id is absent (S16-26). Empty lists every row.
-  public var entityIds: [String] = []
-
-  public var unknownFields = SwiftProtobuf.UnknownStorage()
-
-  public init() {}
-}
-
-public nonisolated struct Provenencia_Engine_V1_ListEventSummariesResponse: Sendable {
-  // SwiftProtobuf.Message conformance is added in an extension below. See the
-  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
-  // methods supported on all messages.
-
-  public var summaries: [Provenencia_Engine_V1_EventSummary] = []
-
-  public var unknownFields = SwiftProtobuf.UnknownStorage()
-
-  public init() {}
 }
 
 /// PlaceRelationship is one related Place on a Place detail (S9-40).
@@ -6298,7 +6229,7 @@ public nonisolated struct Provenencia_Engine_V1_PlaceSummary: @unchecked Sendabl
 
   /// updated_revision is the latest canonical_entity audit revision (0 = none);
   /// updated_at is its RFC3339 UTC time, empty when 0. Filled on the
-  /// List*Summaries responses only.
+  /// ListConclusionSummaries response only.
   public var updatedRevision: Int64 {
     get {_storage._updatedRevision}
     set {_uniqueStorage()._updatedRevision = newValue}
@@ -6310,14 +6241,14 @@ public nonisolated struct Provenencia_Engine_V1_PlaceSummary: @unchecked Sendabl
   }
 
   /// picture_image_rel_path is the objects/… path of the picture the Place
-  /// leads with; empty when none. Filled on ListPlaceSummaries and
+  /// leads with; empty when none. Filled on ListConclusionSummaries and
   /// GetConclusionDetail only.
   public var pictureImageRelPath: String {
     get {_storage._pictureImageRelPath}
     set {_uniqueStorage()._pictureImageRelPath = newValue}
   }
 
-  /// The key the row's list sorts by. Filled on the List*Summaries responses only.
+  /// The key the row's list sorts by. Filled on ListConclusionSummaries only.
   public var listKey: Provenencia_Engine_V1_ListKey {
     get {_storage._listKey ?? Provenencia_Engine_V1_ListKey()}
     set {_uniqueStorage()._listKey = newValue}
@@ -6369,7 +6300,7 @@ public nonisolated struct Provenencia_Engine_V1_OrganizationSummary: @unchecked 
   /// Clears the value of `type`. Subsequent reads from it will return its default value.
   public mutating func clearType() {_uniqueStorage()._type = nil}
 
-  /// updated_revision and updated_at: List* responses only (S17-09).
+  /// updated_revision and updated_at: ListConclusionSummaries only.
   public var updatedRevision: Int64 {
     get {_storage._updatedRevision}
     set {_uniqueStorage()._updatedRevision = newValue}
@@ -6380,7 +6311,7 @@ public nonisolated struct Provenencia_Engine_V1_OrganizationSummary: @unchecked 
     set {_uniqueStorage()._updatedAt = newValue}
   }
 
-  /// The key the row's list sorts by. List* responses only (S17-09).
+  /// The key the row's list sorts by. ListConclusionSummaries only.
   public var listKey: Provenencia_Engine_V1_ListKey {
     get {_storage._listKey ?? Provenencia_Engine_V1_ListKey()}
     set {_uniqueStorage()._listKey = newValue}
@@ -6400,6 +6331,41 @@ public nonisolated struct Provenencia_Engine_V1_OrganizationSummary: @unchecked 
   public init() {}
 
   fileprivate var _storage = _StorageClass.defaultInstance
+}
+
+/// ListConclusionSummaries lists one primary kind's handles in list order: each
+/// kind's own order (Persons by name without honorifics, Events by date window,
+/// Places and Organizations by the title the row shows), ref-only rows last.
+/// The app shows rows as given.
+public nonisolated struct Provenencia_Engine_V1_ListConclusionSummariesRequest: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  public var projectDir: String = String()
+
+  /// vocabkey primary kind: person, event, place, organization
+  public var kind: String = String()
+
+  /// When set, only these handles' rows, in list order; an unknown, merged or
+  /// other-kind id is absent (S16-26). Empty lists every row.
+  public var entityIds: [String] = []
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public init() {}
+}
+
+public nonisolated struct Provenencia_Engine_V1_ListConclusionSummariesResponse: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  public var summaries: [Provenencia_Engine_V1_ConclusionSummary] = []
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public init() {}
 }
 
 /// ConclusionSummary is one handle's summary, by kind. A message that carries a
@@ -6453,37 +6419,6 @@ public nonisolated struct Provenencia_Engine_V1_ConclusionSummary: Sendable {
     case organization(Provenencia_Engine_V1_OrganizationSummary)
 
   }
-
-  public init() {}
-}
-
-/// ListPlaceSummaries returns every unmerged Place in list order: by the title
-/// the row shows (first kept toponym, else label), ignoring case and
-/// diacritics, then ref-only rows by ref. The app shows rows as given.
-public nonisolated struct Provenencia_Engine_V1_ListPlaceSummariesRequest: Sendable {
-  // SwiftProtobuf.Message conformance is added in an extension below. See the
-  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
-  // methods supported on all messages.
-
-  public var projectDir: String = String()
-
-  /// When set, only these handles' rows, in list order; an unknown, merged or
-  /// other-kind id is absent (S16-26). Empty lists every row.
-  public var entityIds: [String] = []
-
-  public var unknownFields = SwiftProtobuf.UnknownStorage()
-
-  public init() {}
-}
-
-public nonisolated struct Provenencia_Engine_V1_ListPlaceSummariesResponse: Sendable {
-  // SwiftProtobuf.Message conformance is added in an extension below. See the
-  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
-  // methods supported on all messages.
-
-  public var summaries: [Provenencia_Engine_V1_PlaceSummary] = []
-
-  public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
 }
@@ -7052,7 +6987,7 @@ public nonisolated struct Provenencia_Engine_V1_ListPersonEventsRequest: Sendabl
 /// ListPersonEventsResponse is a person's timeline: every canonical event the
 /// person took part in directly, in any role, in the Timeline's order, and where
 /// the lifeline's birth and death markers go. The order is date order (dated
-/// first, earliest first, then by ref, the order of ListEventSummaries), then: a
+/// first, earliest first, then by ref, the order of ListConclusionSummaries of events), then: a
 /// row the recorded birth's dates cannot order follows the birth; a burial or
 /// funeral of the person's own (role subject) the recorded death's dates cannot
 /// order follows the death; and among those after the death a funeral comes
@@ -10130,7 +10065,7 @@ public nonisolated struct Provenencia_Engine_V1_Error: Sendable {
 fileprivate nonisolated let _protobuf_package = "provenencia.engine.v1"
 
 nonisolated extension Provenencia_Engine_V1_Method: SwiftProtobuf._ProtoNameProviding {
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0METHOD_UNSPECIFIED\0\u{1}METHOD_PING\0\u{1}METHOD_GET_VERSION\0\u{1}METHOD_GET_INSTALL_IDENTITY\0\u{1}METHOD_COMPLETE_ONBOARDING\0\u{2}\u{2}METHOD_GET_ACTIVE_PROJECT\0\u{1}METHOD_OPEN_PROJECT\0\u{1}METHOD_REMOVE_ACTIVE_PROJECT\0\u{1}METHOD_LIST_PROJECT_USERS\0\u{1}METHOD_SIGN_OUT\0\u{1}METHOD_GET_PROJECT_INFO\0\u{1}METHOD_LIST_SOURCES\0\u{1}METHOD_GET_SOURCE_WORKSPACE\0\u{1}METHOD_CREATE_SOURCE\0\u{1}METHOD_UPDATE_SOURCE\0\u{1}METHOD_ADD_SOURCE_NOTE\0\u{1}METHOD_UPDATE_SOURCE_NOTE\0\u{1}METHOD_DELETE_SOURCE_NOTE\0\u{1}METHOD_SET_METADATA\0\u{1}METHOD_CLEAR_METADATA\0\u{1}METHOD_CREATE_ARTIFACT\0\u{1}METHOD_INGEST_ARTIFACT_FILE\0\u{1}METHOD_LIST_SOURCE_TYPES\0\u{1}METHOD_CREATE_SOURCE_TYPE\0\u{1}METHOD_LIST_METADATA_FIELDS\0\u{1}METHOD_CREATE_METADATA_FIELD\0\u{2}\u{2}METHOD_UPDATE_METADATA_FIELD\0\u{1}METHOD_DELETE_SOURCE_TYPE\0\u{1}METHOD_DELETE_METADATA_FIELD\0\u{1}METHOD_UPDATE_SOURCE_TYPE\0\u{1}METHOD_LIST_TYPE_SUGGESTIONS\0\u{1}METHOD_ASSIGN_TYPE_FIELD\0\u{1}METHOD_REMOVE_TYPE_FIELD\0\u{1}METHOD_GET_WORKSPACE_NAV_COUNTS\0\u{1}METHOD_UPDATE_ARTIFACT\0\u{1}METHOD_LIST_SOURCE_CREDIBILITY_GRADES\0\u{1}METHOD_UPSERT_SOURCE_CREDIBILITY_ASSESSMENT\0\u{1}METHOD_DISMISS_METADATA_SUGGESTION\0\u{1}METHOD_REORDER_METADATA\0\u{2}\u{2}METHOD_CLOSE_CATALOG_SESSION\0\u{1}METHOD_SET_SOURCE_COVER\0\u{1}METHOD_SEARCH_CATALOG\0\u{2}\u{2}METHOD_CREATE_SUBJECT\0\u{1}METHOD_UPDATE_SUBJECT\0\u{1}METHOD_DELETE_SUBJECT\0\u{1}METHOD_LIST_SUBJECTS\0\u{1}METHOD_SET_SUBJECT_POSITION\0\u{2}\u{2}METHOD_LIST_SUBJECT_POSITIONS\0\u{2}\u{2}METHOD_CREATE_PROPERTY\0\u{1}METHOD_UPDATE_PROPERTY\0\u{1}METHOD_DELETE_PROPERTY\0\u{2}\u{2}METHOD_ASSIGN_SUBJECT_TYPE_PROPERTY\0\u{1}METHOD_REMOVE_SUBJECT_TYPE_PROPERTY\0\u{2}\u{3}METHOD_LIST_CONNECT_RULES\0\u{1}METHOD_LIST_PROPERTY_TERMS\0\u{1}METHOD_CREATE_PROPERTY_TERM\0\u{1}METHOD_UPDATE_PROPERTY_TERM\0\u{1}METHOD_DELETE_PROPERTY_TERM\0\u{1}METHOD_CREATE_CITATION_WITH_OBSERVATIONS\0\u{1}METHOD_ADD_OBSERVATIONS_TO_CITATION\0\u{1}METHOD_LIST_OBSERVATIONS_BY_EVIDENCE_GRAPH\0\u{1}METHOD_GET_CITATION\0\u{2}\u{2}METHOD_CREATE_CITED_BRIDGE\0\u{1}METHOD_CITATION_COUNTS_BY_EVIDENCE_GRAPH\0\u{1}METHOD_LIST_CITATIONS_BY_ARTIFACT\0\u{1}METHOD_UPDATE_CITATION\0\u{1}METHOD_UPDATE_OBSERVATION\0\u{1}METHOD_DELETE_OBSERVATION\0\u{1}METHOD_GET_PROPERTIES_WORKSPACE\0\u{1}METHOD_LIST_EVIDENCE_GRAPH_PROGRESS\0\u{1}METHOD_GET_EVIDENCE_GRAPH_PROGRESS\0\u{1}METHOD_GET_DELETE_IMPACT\0\u{1}METHOD_DELETE_SOURCE\0\u{1}METHOD_DELETE_ARTIFACT\0\u{1}METHOD_DELETE_CITATION\0\u{2}\u{2}METHOD_LIST_SUBJECT_MEMBERSHIPS\0\u{1}METHOD_LIST_PERSON_SUMMARIES\0\u{2}\u{3}METHOD_GET_CONCLUSION_DETAIL\0\u{1}METHOD_LIST_EVENT_SUMMARIES\0\u{2}\u{2}METHOD_LIST_PLACE_SUMMARIES\0\u{2}\u{3}METHOD_LIST_EVIDENCE_GRAPH_EVENT_TITLES\0\u{1}METHOD_PROPOSE_PROMOTE_GRAPH_ALIGNMENT\0\u{1}METHOD_APPLY_PROMOTE_GRAPH_ALIGNMENT\0\u{1}METHOD_GET_NAME_FORMAT\0\u{1}METHOD_UNPROMOTE_SUBJECT\0\u{1}METHOD_SET_PREFERRED_LIKENESS\0\u{1}METHOD_COPY_SOURCE\0\u{1}METHOD_LIST_EVIDENCE_GRAPHS\0\u{1}METHOD_CREATE_EVIDENCE_GRAPH\0\u{1}METHOD_UPDATE_EVIDENCE_GRAPH\0\u{1}METHOD_DELETE_EVIDENCE_GRAPH\0\u{2}\u{3}METHOD_GET_EVIDENCE_GRAPH_UNLINK_IMPACT\0\u{2}\u{2}METHOD_REORDER_SUBJECT_TYPE_PROPERTIES\0\u{1}METHOD_LIST_PERSON_CLAIMS\0\u{1}METHOD_GET_PERSON_FAMILY\0\u{1}METHOD_LIST_PERSON_EVENTS\0\u{1}METHOD_GET_UNPROMOTE_IMPACT\0\u{1}METHOD_GET_PERSON_RECORD_LINKS\0\u{1}METHOD_SET_SOURCE_DATE\0\u{1}METHOD_SET_SOURCE_PUBLIC\0\u{1}METHOD_GET_METADATA_BOARD\0\u{1}METHOD_GET_CITATION_FORMATS\0\u{2}\u{2}METHOD_COPY_SOURCE_TYPE\0\u{1}METHOD_GET_DRAFT_METADATA_BOARD\0\u{2}\u{2}METHOD_RENDER_CITATION_PREVIEW\0\u{1}METHOD_LIST_CITATION_PLACEHOLDERS\0\u{1}METHOD_GET_SOURCE_MOVE_IMPACT\0\u{1}METHOD_MOVE_TO_SOURCE\0\u{1}METHOD_GET_PROVENANCE_RECORDS\0\u{1}METHOD_GET_USED_BY\0\u{1}METHOD_SET_RESEARCH_LABEL\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0METHOD_UNSPECIFIED\0\u{1}METHOD_PING\0\u{1}METHOD_GET_VERSION\0\u{1}METHOD_GET_INSTALL_IDENTITY\0\u{1}METHOD_COMPLETE_ONBOARDING\0\u{2}\u{2}METHOD_GET_ACTIVE_PROJECT\0\u{1}METHOD_OPEN_PROJECT\0\u{1}METHOD_REMOVE_ACTIVE_PROJECT\0\u{1}METHOD_LIST_PROJECT_USERS\0\u{1}METHOD_SIGN_OUT\0\u{1}METHOD_GET_PROJECT_INFO\0\u{1}METHOD_LIST_SOURCES\0\u{1}METHOD_GET_SOURCE_WORKSPACE\0\u{1}METHOD_CREATE_SOURCE\0\u{1}METHOD_UPDATE_SOURCE\0\u{1}METHOD_ADD_SOURCE_NOTE\0\u{1}METHOD_UPDATE_SOURCE_NOTE\0\u{1}METHOD_DELETE_SOURCE_NOTE\0\u{1}METHOD_SET_METADATA\0\u{1}METHOD_CLEAR_METADATA\0\u{1}METHOD_CREATE_ARTIFACT\0\u{1}METHOD_INGEST_ARTIFACT_FILE\0\u{1}METHOD_LIST_SOURCE_TYPES\0\u{1}METHOD_CREATE_SOURCE_TYPE\0\u{1}METHOD_LIST_METADATA_FIELDS\0\u{1}METHOD_CREATE_METADATA_FIELD\0\u{2}\u{2}METHOD_UPDATE_METADATA_FIELD\0\u{1}METHOD_DELETE_SOURCE_TYPE\0\u{1}METHOD_DELETE_METADATA_FIELD\0\u{1}METHOD_UPDATE_SOURCE_TYPE\0\u{1}METHOD_LIST_TYPE_SUGGESTIONS\0\u{1}METHOD_ASSIGN_TYPE_FIELD\0\u{1}METHOD_REMOVE_TYPE_FIELD\0\u{1}METHOD_GET_WORKSPACE_NAV_COUNTS\0\u{1}METHOD_UPDATE_ARTIFACT\0\u{1}METHOD_LIST_SOURCE_CREDIBILITY_GRADES\0\u{1}METHOD_UPSERT_SOURCE_CREDIBILITY_ASSESSMENT\0\u{1}METHOD_DISMISS_METADATA_SUGGESTION\0\u{1}METHOD_REORDER_METADATA\0\u{2}\u{2}METHOD_CLOSE_CATALOG_SESSION\0\u{1}METHOD_SET_SOURCE_COVER\0\u{1}METHOD_SEARCH_CATALOG\0\u{2}\u{2}METHOD_CREATE_SUBJECT\0\u{1}METHOD_UPDATE_SUBJECT\0\u{1}METHOD_DELETE_SUBJECT\0\u{1}METHOD_LIST_SUBJECTS\0\u{1}METHOD_SET_SUBJECT_POSITION\0\u{2}\u{2}METHOD_LIST_SUBJECT_POSITIONS\0\u{2}\u{2}METHOD_CREATE_PROPERTY\0\u{1}METHOD_UPDATE_PROPERTY\0\u{1}METHOD_DELETE_PROPERTY\0\u{2}\u{2}METHOD_ASSIGN_SUBJECT_TYPE_PROPERTY\0\u{1}METHOD_REMOVE_SUBJECT_TYPE_PROPERTY\0\u{2}\u{3}METHOD_LIST_CONNECT_RULES\0\u{1}METHOD_LIST_PROPERTY_TERMS\0\u{1}METHOD_CREATE_PROPERTY_TERM\0\u{1}METHOD_UPDATE_PROPERTY_TERM\0\u{1}METHOD_DELETE_PROPERTY_TERM\0\u{1}METHOD_CREATE_CITATION_WITH_OBSERVATIONS\0\u{1}METHOD_ADD_OBSERVATIONS_TO_CITATION\0\u{1}METHOD_LIST_OBSERVATIONS_BY_EVIDENCE_GRAPH\0\u{1}METHOD_GET_CITATION\0\u{2}\u{2}METHOD_CREATE_CITED_BRIDGE\0\u{1}METHOD_CITATION_COUNTS_BY_EVIDENCE_GRAPH\0\u{1}METHOD_LIST_CITATIONS_BY_ARTIFACT\0\u{1}METHOD_UPDATE_CITATION\0\u{1}METHOD_UPDATE_OBSERVATION\0\u{1}METHOD_DELETE_OBSERVATION\0\u{1}METHOD_GET_PROPERTIES_WORKSPACE\0\u{1}METHOD_LIST_EVIDENCE_GRAPH_PROGRESS\0\u{1}METHOD_GET_EVIDENCE_GRAPH_PROGRESS\0\u{1}METHOD_GET_DELETE_IMPACT\0\u{1}METHOD_DELETE_SOURCE\0\u{1}METHOD_DELETE_ARTIFACT\0\u{1}METHOD_DELETE_CITATION\0\u{2}\u{2}METHOD_LIST_SUBJECT_MEMBERSHIPS\0\u{2}\u{4}METHOD_GET_CONCLUSION_DETAIL\0\u{2}\u{6}METHOD_LIST_EVIDENCE_GRAPH_EVENT_TITLES\0\u{1}METHOD_PROPOSE_PROMOTE_GRAPH_ALIGNMENT\0\u{1}METHOD_APPLY_PROMOTE_GRAPH_ALIGNMENT\0\u{1}METHOD_GET_NAME_FORMAT\0\u{1}METHOD_UNPROMOTE_SUBJECT\0\u{1}METHOD_SET_PREFERRED_LIKENESS\0\u{1}METHOD_COPY_SOURCE\0\u{1}METHOD_LIST_EVIDENCE_GRAPHS\0\u{1}METHOD_CREATE_EVIDENCE_GRAPH\0\u{1}METHOD_UPDATE_EVIDENCE_GRAPH\0\u{1}METHOD_DELETE_EVIDENCE_GRAPH\0\u{2}\u{3}METHOD_GET_EVIDENCE_GRAPH_UNLINK_IMPACT\0\u{2}\u{2}METHOD_REORDER_SUBJECT_TYPE_PROPERTIES\0\u{1}METHOD_LIST_PERSON_CLAIMS\0\u{1}METHOD_GET_PERSON_FAMILY\0\u{1}METHOD_LIST_PERSON_EVENTS\0\u{1}METHOD_GET_UNPROMOTE_IMPACT\0\u{1}METHOD_GET_PERSON_RECORD_LINKS\0\u{1}METHOD_SET_SOURCE_DATE\0\u{1}METHOD_SET_SOURCE_PUBLIC\0\u{1}METHOD_GET_METADATA_BOARD\0\u{1}METHOD_GET_CITATION_FORMATS\0\u{2}\u{2}METHOD_COPY_SOURCE_TYPE\0\u{1}METHOD_GET_DRAFT_METADATA_BOARD\0\u{2}\u{2}METHOD_RENDER_CITATION_PREVIEW\0\u{1}METHOD_LIST_CITATION_PLACEHOLDERS\0\u{1}METHOD_GET_SOURCE_MOVE_IMPACT\0\u{1}METHOD_MOVE_TO_SOURCE\0\u{1}METHOD_GET_PROVENANCE_RECORDS\0\u{1}METHOD_GET_USED_BY\0\u{1}METHOD_SET_RESEARCH_LABEL\0\u{1}METHOD_LIST_CONCLUSION_SUMMARIES\0")
 }
 
 nonisolated extension Provenencia_Engine_V1_CitationNeed: SwiftProtobuf._ProtoNameProviding {
@@ -19227,71 +19162,6 @@ nonisolated extension Provenencia_Engine_V1_PersonSummary: SwiftProtobuf.Message
   }
 }
 
-nonisolated extension Provenencia_Engine_V1_ListPersonSummariesRequest: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
-  public static let protoMessageName: String = _protobuf_package + ".ListPersonSummariesRequest"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}project_dir\0\u{3}entity_ids\0")
-
-  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
-    while let fieldNumber = try decoder.nextFieldNumber() {
-      // The use of inline closures is to circumvent an issue where the compiler
-      // allocates stack space for every case branch when no optimizations are
-      // enabled. https://github.com/apple/swift-protobuf/issues/1034
-      switch fieldNumber {
-      case 1: try { try decoder.decodeSingularStringField(value: &self.projectDir) }()
-      case 2: try { try decoder.decodeRepeatedStringField(value: &self.entityIds) }()
-      default: break
-      }
-    }
-  }
-
-  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
-    if !self.projectDir.isEmpty {
-      try visitor.visitSingularStringField(value: self.projectDir, fieldNumber: 1)
-    }
-    if !self.entityIds.isEmpty {
-      try visitor.visitRepeatedStringField(value: self.entityIds, fieldNumber: 2)
-    }
-    try unknownFields.traverse(visitor: &visitor)
-  }
-
-  public static func ==(lhs: Provenencia_Engine_V1_ListPersonSummariesRequest, rhs: Provenencia_Engine_V1_ListPersonSummariesRequest) -> Bool {
-    if lhs.projectDir != rhs.projectDir {return false}
-    if lhs.entityIds != rhs.entityIds {return false}
-    if lhs.unknownFields != rhs.unknownFields {return false}
-    return true
-  }
-}
-
-nonisolated extension Provenencia_Engine_V1_ListPersonSummariesResponse: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
-  public static let protoMessageName: String = _protobuf_package + ".ListPersonSummariesResponse"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}summaries\0")
-
-  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
-    while let fieldNumber = try decoder.nextFieldNumber() {
-      // The use of inline closures is to circumvent an issue where the compiler
-      // allocates stack space for every case branch when no optimizations are
-      // enabled. https://github.com/apple/swift-protobuf/issues/1034
-      switch fieldNumber {
-      case 1: try { try decoder.decodeRepeatedMessageField(value: &self.summaries) }()
-      default: break
-      }
-    }
-  }
-
-  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
-    if !self.summaries.isEmpty {
-      try visitor.visitRepeatedMessageField(value: self.summaries, fieldNumber: 1)
-    }
-    try unknownFields.traverse(visitor: &visitor)
-  }
-
-  public static func ==(lhs: Provenencia_Engine_V1_ListPersonSummariesResponse, rhs: Provenencia_Engine_V1_ListPersonSummariesResponse) -> Bool {
-    if lhs.summaries != rhs.summaries {return false}
-    if lhs.unknownFields != rhs.unknownFields {return false}
-    return true
-  }
-}
-
 nonisolated extension Provenencia_Engine_V1_EventSummary: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".EventSummary"
   public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}entity\0\u{3}event_name\0\u{3}event_name_count\0\u{3}event_type\0\u{3}event_type_count\0\u{2}\u{7}subjects\0\u{1}places\0\u{1}title\0\u{3}updated_revision\0\u{3}updated_at\0\u{3}picture_image_rel_path\0\u{3}list_key\0\u{1}dating\0\u{3}dating_properties\0\u{3}title_source\0\u{b}date\0\u{b}date_count\0\u{b}start_date\0\u{b}start_date_count\0\u{b}end_date\0\u{b}end_date_count\0\u{c}\u{6}\u{1}\u{c}\u{7}\u{1}\u{c}\u{8}\u{1}\u{c}\u{9}\u{1}\u{c}\u{a}\u{1}\u{c}\u{b}\u{1}")
@@ -19544,71 +19414,6 @@ nonisolated extension Provenencia_Engine_V1_EventDating: SwiftProtobuf.Message, 
     if lhs._high != rhs._high {return false}
     if lhs.openLow != rhs.openLow {return false}
     if lhs.openHigh != rhs.openHigh {return false}
-    if lhs.unknownFields != rhs.unknownFields {return false}
-    return true
-  }
-}
-
-nonisolated extension Provenencia_Engine_V1_ListEventSummariesRequest: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
-  public static let protoMessageName: String = _protobuf_package + ".ListEventSummariesRequest"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}project_dir\0\u{3}entity_ids\0")
-
-  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
-    while let fieldNumber = try decoder.nextFieldNumber() {
-      // The use of inline closures is to circumvent an issue where the compiler
-      // allocates stack space for every case branch when no optimizations are
-      // enabled. https://github.com/apple/swift-protobuf/issues/1034
-      switch fieldNumber {
-      case 1: try { try decoder.decodeSingularStringField(value: &self.projectDir) }()
-      case 2: try { try decoder.decodeRepeatedStringField(value: &self.entityIds) }()
-      default: break
-      }
-    }
-  }
-
-  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
-    if !self.projectDir.isEmpty {
-      try visitor.visitSingularStringField(value: self.projectDir, fieldNumber: 1)
-    }
-    if !self.entityIds.isEmpty {
-      try visitor.visitRepeatedStringField(value: self.entityIds, fieldNumber: 2)
-    }
-    try unknownFields.traverse(visitor: &visitor)
-  }
-
-  public static func ==(lhs: Provenencia_Engine_V1_ListEventSummariesRequest, rhs: Provenencia_Engine_V1_ListEventSummariesRequest) -> Bool {
-    if lhs.projectDir != rhs.projectDir {return false}
-    if lhs.entityIds != rhs.entityIds {return false}
-    if lhs.unknownFields != rhs.unknownFields {return false}
-    return true
-  }
-}
-
-nonisolated extension Provenencia_Engine_V1_ListEventSummariesResponse: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
-  public static let protoMessageName: String = _protobuf_package + ".ListEventSummariesResponse"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}summaries\0")
-
-  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
-    while let fieldNumber = try decoder.nextFieldNumber() {
-      // The use of inline closures is to circumvent an issue where the compiler
-      // allocates stack space for every case branch when no optimizations are
-      // enabled. https://github.com/apple/swift-protobuf/issues/1034
-      switch fieldNumber {
-      case 1: try { try decoder.decodeRepeatedMessageField(value: &self.summaries) }()
-      default: break
-      }
-    }
-  }
-
-  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
-    if !self.summaries.isEmpty {
-      try visitor.visitRepeatedMessageField(value: self.summaries, fieldNumber: 1)
-    }
-    try unknownFields.traverse(visitor: &visitor)
-  }
-
-  public static func ==(lhs: Provenencia_Engine_V1_ListEventSummariesResponse, rhs: Provenencia_Engine_V1_ListEventSummariesResponse) -> Bool {
-    if lhs.summaries != rhs.summaries {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }
@@ -19955,6 +19760,76 @@ nonisolated extension Provenencia_Engine_V1_OrganizationSummary: SwiftProtobuf.M
   }
 }
 
+nonisolated extension Provenencia_Engine_V1_ListConclusionSummariesRequest: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".ListConclusionSummariesRequest"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}project_dir\0\u{1}kind\0\u{3}entity_ids\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularStringField(value: &self.projectDir) }()
+      case 2: try { try decoder.decodeSingularStringField(value: &self.kind) }()
+      case 3: try { try decoder.decodeRepeatedStringField(value: &self.entityIds) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if !self.projectDir.isEmpty {
+      try visitor.visitSingularStringField(value: self.projectDir, fieldNumber: 1)
+    }
+    if !self.kind.isEmpty {
+      try visitor.visitSingularStringField(value: self.kind, fieldNumber: 2)
+    }
+    if !self.entityIds.isEmpty {
+      try visitor.visitRepeatedStringField(value: self.entityIds, fieldNumber: 3)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: Provenencia_Engine_V1_ListConclusionSummariesRequest, rhs: Provenencia_Engine_V1_ListConclusionSummariesRequest) -> Bool {
+    if lhs.projectDir != rhs.projectDir {return false}
+    if lhs.kind != rhs.kind {return false}
+    if lhs.entityIds != rhs.entityIds {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+nonisolated extension Provenencia_Engine_V1_ListConclusionSummariesResponse: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".ListConclusionSummariesResponse"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}summaries\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeRepeatedMessageField(value: &self.summaries) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if !self.summaries.isEmpty {
+      try visitor.visitRepeatedMessageField(value: self.summaries, fieldNumber: 1)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: Provenencia_Engine_V1_ListConclusionSummariesResponse, rhs: Provenencia_Engine_V1_ListConclusionSummariesResponse) -> Bool {
+    if lhs.summaries != rhs.summaries {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
 nonisolated extension Provenencia_Engine_V1_ConclusionSummary: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".ConclusionSummary"
   public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}person\0\u{1}event\0\u{1}place\0\u{1}organization\0")
@@ -20051,71 +19926,6 @@ nonisolated extension Provenencia_Engine_V1_ConclusionSummary: SwiftProtobuf.Mes
 
   public static func ==(lhs: Provenencia_Engine_V1_ConclusionSummary, rhs: Provenencia_Engine_V1_ConclusionSummary) -> Bool {
     if lhs.kind != rhs.kind {return false}
-    if lhs.unknownFields != rhs.unknownFields {return false}
-    return true
-  }
-}
-
-nonisolated extension Provenencia_Engine_V1_ListPlaceSummariesRequest: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
-  public static let protoMessageName: String = _protobuf_package + ".ListPlaceSummariesRequest"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}project_dir\0\u{3}entity_ids\0")
-
-  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
-    while let fieldNumber = try decoder.nextFieldNumber() {
-      // The use of inline closures is to circumvent an issue where the compiler
-      // allocates stack space for every case branch when no optimizations are
-      // enabled. https://github.com/apple/swift-protobuf/issues/1034
-      switch fieldNumber {
-      case 1: try { try decoder.decodeSingularStringField(value: &self.projectDir) }()
-      case 2: try { try decoder.decodeRepeatedStringField(value: &self.entityIds) }()
-      default: break
-      }
-    }
-  }
-
-  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
-    if !self.projectDir.isEmpty {
-      try visitor.visitSingularStringField(value: self.projectDir, fieldNumber: 1)
-    }
-    if !self.entityIds.isEmpty {
-      try visitor.visitRepeatedStringField(value: self.entityIds, fieldNumber: 2)
-    }
-    try unknownFields.traverse(visitor: &visitor)
-  }
-
-  public static func ==(lhs: Provenencia_Engine_V1_ListPlaceSummariesRequest, rhs: Provenencia_Engine_V1_ListPlaceSummariesRequest) -> Bool {
-    if lhs.projectDir != rhs.projectDir {return false}
-    if lhs.entityIds != rhs.entityIds {return false}
-    if lhs.unknownFields != rhs.unknownFields {return false}
-    return true
-  }
-}
-
-nonisolated extension Provenencia_Engine_V1_ListPlaceSummariesResponse: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
-  public static let protoMessageName: String = _protobuf_package + ".ListPlaceSummariesResponse"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}summaries\0")
-
-  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
-    while let fieldNumber = try decoder.nextFieldNumber() {
-      // The use of inline closures is to circumvent an issue where the compiler
-      // allocates stack space for every case branch when no optimizations are
-      // enabled. https://github.com/apple/swift-protobuf/issues/1034
-      switch fieldNumber {
-      case 1: try { try decoder.decodeRepeatedMessageField(value: &self.summaries) }()
-      default: break
-      }
-    }
-  }
-
-  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
-    if !self.summaries.isEmpty {
-      try visitor.visitRepeatedMessageField(value: self.summaries, fieldNumber: 1)
-    }
-    try unknownFields.traverse(visitor: &visitor)
-  }
-
-  public static func ==(lhs: Provenencia_Engine_V1_ListPlaceSummariesResponse, rhs: Provenencia_Engine_V1_ListPlaceSummariesResponse) -> Bool {
-    if lhs.summaries != rhs.summaries {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

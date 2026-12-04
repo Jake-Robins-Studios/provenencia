@@ -16,9 +16,6 @@ protocol CatalogLastUpdatedRow: Sendable {
     var updated: CatalogActivity { get set }
 }
 
-extension CatalogPersonSummary: CatalogLastUpdatedRow {}
-extension CatalogEventSummary: CatalogLastUpdatedRow {}
-extension CatalogPlaceSummary: CatalogLastUpdatedRow {}
 extension CatalogSource: CatalogLastUpdatedRow {}
 
 /// A cached list value whose rows carry last activity: what `CatalogQueryPatch.lastUpdated` moves

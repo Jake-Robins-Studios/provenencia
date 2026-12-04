@@ -115,6 +115,7 @@ struct WorkspaceDestinationHostTests {
         #expect(presentation(for: .sectionRoot(.persons)) == .personsList)
         #expect(presentation(for: .sectionRoot(.events)) == .eventsList)
         #expect(presentation(for: .sectionRoot(.places)) == .placesList)
+        #expect(presentation(for: .sectionRoot(.organizations)) == .organizationsList)
         #expect(WorkspaceDestinationHost.destinationKind(for: .personsList) == .persons)
         #expect(presentation(for: .personDetail(entityId: "e1", ref: "PER-1", title: nil)) == .personDetail)
         #expect(WorkspaceDestinationHost.destinationKind(for: .personDetail) == .persons)
@@ -124,6 +125,7 @@ struct WorkspaceDestinationHostTests {
         #expect(WorkspaceDestinationHost.destinationKind(for: .placesList) == .places)
         #expect(presentation(for: .placeDetail(entityId: "e1", ref: "PLC-1", title: "York")) == .placeDetail)
         #expect(WorkspaceDestinationHost.destinationKind(for: .placeDetail) == .places)
+        #expect(WorkspaceDestinationHost.destinationKind(for: .organizationsList) == .organizations)
         #expect(presentation(for: .organizationDetail(entityId: "e1", ref: "ORG-1", title: "Smith")) == .organizationDetail)
         #expect(WorkspaceDestinationHost.destinationKind(for: .organizationDetail) == .organizations)
     }
@@ -154,6 +156,7 @@ struct WorkspaceDestinationHostTests {
             .sectionRoot(.persons),
             .sectionRoot(.events),
             .sectionRoot(.places),
+            .sectionRoot(.organizations),
             .personDetail(entityId: "e1", ref: "PER-1", title: nil),
             .eventDetail(entityId: "e1", ref: "EVT-1", title: "Fire at York"),
             .placeDetail(entityId: "e1", ref: "PLC-1", title: "York"),
@@ -167,6 +170,6 @@ struct WorkspaceDestinationHostTests {
             }
             #expect(known.contains(place.presentation))
         }
-        #expect(known.count == 16)
+        #expect(known.count == 17)
     }
 }

@@ -584,7 +584,7 @@ struct CatalogPersonSummary: Sendable, Equatable, Identifiable {
     /// The `objects/…` path of the picture the Person leads with; "" when none.
     /// Filled by the Person list, the detail reads, and omnibar search hits.
     var pictureImageRelPath: String = ""
-    /// The key the row's list sorts by; filled by the list reads only.
+    /// The key the row's list sorts by; filled by `listConclusionSummaries` only.
     var listKey = CatalogListKey()
 
     var id: String { entity.id }
@@ -620,7 +620,7 @@ struct CatalogEventSummary: Sendable, Equatable, Identifiable {
     var updated = CatalogActivity()
     /// The `objects/…` path of the picture the Event leads with; "" when none.
     var pictureImageRelPath: String = ""
-    /// The key the row's list sorts by; filled by the list reads only.
+    /// The key the row's list sorts by; filled by `listConclusionSummaries` only.
     var listKey = CatalogListKey()
 
     var id: String { entity.id }
@@ -714,7 +714,7 @@ struct CatalogPlaceSummary: Sendable, Equatable, Identifiable {
     var updated = CatalogActivity()
     /// The `objects/…` path of the picture the Place leads with; "" when none.
     var pictureImageRelPath: String = ""
-    /// The key the row's list sorts by; filled by the list reads only.
+    /// The key the row's list sorts by; filled by `listConclusionSummaries` only.
     var listKey = CatalogListKey()
 
     var id: String { entity.id }
@@ -730,7 +730,7 @@ struct CatalogOrganizationSummary: Sendable, Equatable, Identifiable {
     var titleSource: CatalogTitleSource = .ref
     /// The last revision that touched this Organization and when; revision 0 when unknown.
     var updated = CatalogActivity()
-    /// The key the row's list sorts by; filled by the list reads only.
+    /// The key the row's list sorts by; filled by `listConclusionSummaries` only.
     var listKey = CatalogListKey()
 
     var id: String { entity.id }
@@ -1144,7 +1144,7 @@ struct CatalogDerivedRow: Sendable, Equatable {
 }
 
 /// One handle's row for its kind, as the lists show it.
-enum CatalogConclusionSummary: Sendable, Equatable {
+enum CatalogConclusionSummary: Sendable, Equatable, Identifiable {
     case person(CatalogPersonSummary)
     case event(CatalogEventSummary)
     case place(CatalogPlaceSummary)
@@ -1152,6 +1152,16 @@ enum CatalogConclusionSummary: Sendable, Equatable {
 }
 
 extension CatalogConclusionSummary {
+    /// The handle's id.
+    var id: String {
+        switch self {
+        case .person(let summary): summary.id
+        case .event(let summary): summary.id
+        case .place(let summary): summary.id
+        case .organization(let summary): summary.id
+        }
+    }
+
     var person: CatalogPersonSummary? {
         if case .person(let summary) = self { summary } else { nil }
     }
@@ -2318,12 +2328,16 @@ protocol GenealogyStore: Sendable {
     func listSubjectMemberships(projectDir: String, graphID: String) async throws -> [CatalogSubjectMembership]
     /// The title of every Event Subject on one Evidence graph, keyed by Subject id.
     func listEvidenceGraphEventTitles(projectDir: String, graphID: String) async throws -> [String: CatalogSourceEventTitle]
-    /// Every unmerged Person as a row summary, in Go's list order by sort name, which leaves honorifics out, then ref-only by ref.
-    /// `entityIDs` limits the read to those handles' rows, in list order (an unknown, merged or
-    /// other-kind id is absent); nil lists every row.
-    func listPersonSummaries(projectDir: String, entityIDs: [String]?) async throws -> [CatalogPersonSummary]
-    func listEventSummaries(projectDir: String, entityIDs: [String]?) async throws -> [CatalogEventSummary]
-    func listPlaceSummaries(projectDir: String, entityIDs: [String]?) async throws -> [CatalogPlaceSummary]
+    /// Every unmerged handle of one primary kind as a row summary, in Go's list order for the kind
+    /// (Persons by sort name, which leaves honorifics out; Events by date; Places and Organizations
+    /// by title), ref-only rows last, each carrying its `listKey`. `entityIDs` limits the read to
+    /// those handles' rows, in list order (an unknown, merged or other-kind id is absent); nil lists
+    /// every row.
+    func listConclusionSummaries(
+        projectDir: String,
+        kind: EvidencePrimaryKind,
+        entityIDs: [String]?
+    ) async throws -> [CatalogConclusionSummary]
     /// One handle's fields, auto-reconciled values and outcomes. Throws
     /// `conclusiondetails.not_found` for an unknown or merged handle.
     func getConclusionDetail(projectDir: String, entityID: String) async throws -> CatalogConclusionDetail

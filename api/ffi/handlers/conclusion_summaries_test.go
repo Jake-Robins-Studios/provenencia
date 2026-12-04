@@ -76,33 +76,33 @@ func namedPerson(t *testing.T) (dir, handleRef string) {
 	return dir, promoteInDir(t, dir, userIDStr, subjectIDStr, "").Entity.Ref
 }
 
-func TestListPersonSummaries(t *testing.T) {
-	runRPC(t, ListPersonSummaries, []rpcTest{
+func TestListConclusionSummaries(t *testing.T) {
+	runRPC(t, ListConclusionSummaries, []rpcTest{
 		{name: "bad proto", raw: []byte{0xff}, wantErr: true},
 		{
-			name: "empty project lists nothing",
+			name: "person empty project lists nothing",
 			reqFn: func(t *testing.T) proto.Message {
 				dir, _, _, _ := subjectFixture(t)
-				return &engine.ListPersonSummariesRequest{ProjectDir: dir}
+				return &engine.ListConclusionSummariesRequest{Kind: vocabkey.Person, ProjectDir: dir}
 			},
-			want:  &engine.ListPersonSummariesResponse{},
+			want:  &engine.ListConclusionSummariesResponse{},
 			exact: true,
 		},
 		{
-			name: "promoted Person carries its auto-reconciled name and value count",
+			name: "person promoted Person carries its auto-reconciled name and value count",
 			reqFn: func(t *testing.T) proto.Message {
 				dir, _ := namedPerson(t)
-				return &engine.ListPersonSummariesRequest{ProjectDir: dir}
+				return &engine.ListConclusionSummariesRequest{Kind: vocabkey.Person, ProjectDir: dir}
 			},
 			after: func(t *testing.T, out []byte, _ proto.Message) {
-				var resp engine.ListPersonSummariesResponse
+				var resp engine.ListConclusionSummariesResponse
 				if err := proto.Unmarshal(out, &resp); err != nil {
 					t.Fatal(err)
 				}
-				if len(resp.Summaries) != 1 {
-					t.Fatalf("%+v", resp.Summaries)
+				if len(personRows(resp.Summaries)) != 1 {
+					t.Fatalf("%+v", personRows(resp.Summaries))
 				}
-				h := resp.Summaries[0]
+				h := personRows(resp.Summaries)[0]
 				// James Robins + Kenneth Robins reconcile into one name (S9-13b).
 				if !strings.HasPrefix(h.Entity.GetRef(), "PER-") || h.GetNameValueCount() != 1 {
 					t.Fatalf("%+v", h)
@@ -120,136 +120,111 @@ func TestListPersonSummaries(t *testing.T) {
 			},
 		},
 		{
-			name: "every row carries a list key in list order",
+			name: "person every row carries a list key in list order",
 			reqFn: func(t *testing.T) proto.Message {
 				dir, _ := namedPerson(t)
-				return &engine.ListPersonSummariesRequest{ProjectDir: dir}
+				return &engine.ListConclusionSummariesRequest{Kind: vocabkey.Person, ProjectDir: dir}
 			},
 			after: func(t *testing.T, out []byte, _ proto.Message) {
-				var resp engine.ListPersonSummariesResponse
+				var resp engine.ListConclusionSummariesResponse
 				if err := proto.Unmarshal(out, &resp); err != nil {
 					t.Fatal(err)
 				}
-				if len(resp.Summaries) == 0 {
+				if len(personRows(resp.Summaries)) == 0 {
 					t.Fatal("no rows")
 				}
-				for i, h := range resp.Summaries {
+				for i, h := range personRows(resp.Summaries) {
 					if h.GetListKey().GetRef() == "" || strings.ToLower(h.GetEntity().GetRef()) != h.GetListKey().GetRef() {
 						t.Fatalf("row %d: list key %+v", i, h.GetListKey())
 					}
-					if i > 0 && !listKeyBefore(resp.Summaries[i-1].GetListKey(), h.GetListKey()) {
+					if i > 0 && !listKeyBefore(personRows(resp.Summaries)[i-1].GetListKey(), h.GetListKey()) {
 						t.Fatalf("keys do not increase at row %d", i)
 					}
 				}
 			},
 		},
 		{
-			name: "filtered to one person",
+			name: "person filtered to one person",
 			reqFn: func(t *testing.T) proto.Message {
 				dir, id := namedPersonID(t)
-				return &engine.ListPersonSummariesRequest{ProjectDir: dir, EntityIds: []string{id, uuid.Must(uuid.NewV7()).String()}}
+				return &engine.ListConclusionSummariesRequest{Kind: vocabkey.Person, ProjectDir: dir, EntityIds: []string{id, uuid.Must(uuid.NewV7()).String()}}
 			},
 			after: func(t *testing.T, out []byte, req proto.Message) {
-				var resp engine.ListPersonSummariesResponse
+				var resp engine.ListConclusionSummariesResponse
 				if err := proto.Unmarshal(out, &resp); err != nil {
 					t.Fatal(err)
 				}
-				if len(resp.Summaries) != 1 {
-					t.Fatalf("%+v", resp.Summaries)
+				if len(personRows(resp.Summaries)) != 1 {
+					t.Fatalf("%+v", personRows(resp.Summaries))
 				}
-				dir := req.(*engine.ListPersonSummariesRequest).GetProjectDir()
-				raw, err := ListPersonSummaries(marshalProto(t, &engine.ListPersonSummariesRequest{ProjectDir: dir}))
+				dir := req.(*engine.ListConclusionSummariesRequest).GetProjectDir()
+				raw, err := ListConclusionSummaries(marshalProto(t, &engine.ListConclusionSummariesRequest{Kind: vocabkey.Person, ProjectDir: dir}))
 				if err != nil {
 					t.Fatal(err)
 				}
-				var all engine.ListPersonSummariesResponse
-				if err := proto.Unmarshal(raw, &all); err != nil {
+				var wholeResp engine.ListConclusionSummariesResponse
+				if err := proto.Unmarshal(raw, &wholeResp); err != nil {
 					t.Fatal(err)
 				}
-				if len(all.Summaries) != 1 || !proto.Equal(all.Summaries[0], resp.Summaries[0]) || resp.Summaries[0].GetListKey().GetRef() == "" {
-					t.Fatalf("filtered %+v, whole %+v", resp.Summaries, all.Summaries)
+				all := personRows(wholeResp.Summaries)
+				if len(all) != 1 || !proto.Equal(all[0], personRows(resp.Summaries)[0]) || personRows(resp.Summaries)[0].GetListKey().GetRef() == "" {
+					t.Fatalf("filtered %+v, whole %+v", personRows(resp.Summaries), all)
 				}
 			},
 		},
 		{
-			name: "a malformed id is an error",
+			name: "person a malformed id is an error",
 			reqFn: func(t *testing.T) proto.Message {
 				dir, _ := namedPerson(t)
-				return &engine.ListPersonSummariesRequest{ProjectDir: dir, EntityIds: []string{"not-an-id"}}
+				return &engine.ListConclusionSummariesRequest{Kind: vocabkey.Person, ProjectDir: dir, EntityIds: []string{"not-an-id"}}
 			},
 			wantErr: true,
 		},
 		{
-			name: "a Person with a likeness carries its image path",
+			name: "person a Person with a likeness carries its image path",
 			reqFn: func(t *testing.T) proto.Message {
 				dir, userID, _, artifactID, personID, likenessID := likenessFixture(t)
 				saveLikeness(t, dir, userID, artifactID, personID, likenessID, writeCrop(t, 300, 200, 128))
 				promoteInDir(t, dir, userID, personID, "")
-				return &engine.ListPersonSummariesRequest{ProjectDir: dir}
+				return &engine.ListConclusionSummariesRequest{Kind: vocabkey.Person, ProjectDir: dir}
 			},
 			after: func(t *testing.T, out []byte, _ proto.Message) {
-				var resp engine.ListPersonSummariesResponse
+				var resp engine.ListConclusionSummariesResponse
 				if err := proto.Unmarshal(out, &resp); err != nil {
 					t.Fatal(err)
 				}
-				if len(resp.Summaries) != 1 {
-					t.Fatalf("%+v", resp.Summaries)
+				if len(personRows(resp.Summaries)) != 1 {
+					t.Fatalf("%+v", personRows(resp.Summaries))
 				}
-				if p := resp.Summaries[0].GetPictureImageRelPath(); !objectPathPattern.MatchString(p) || !strings.HasSuffix(p, ".png") {
+				if p := personRows(resp.Summaries)[0].GetPictureImageRelPath(); !objectPathPattern.MatchString(p) || !strings.HasSuffix(p, ".png") {
 					t.Fatalf("picture path %q", p)
 				}
 			},
 		},
-	})
-}
-
-func namedPersonID(t *testing.T) (dir, id string) {
-	t.Helper()
-	dir, ref := namedPerson(t)
-	raw, err := ListPersonSummaries(marshalProto(t, &engine.ListPersonSummariesRequest{ProjectDir: dir}))
-	if err != nil {
-		t.Fatal(err)
-	}
-	var resp engine.ListPersonSummariesResponse
-	if err := proto.Unmarshal(raw, &resp); err != nil {
-		t.Fatal(err)
-	}
-	for _, h := range resp.GetSummaries() {
-		if h.GetEntity().GetRef() == ref {
-			return dir, h.GetEntity().GetId()
-		}
-	}
-	t.Fatalf("no summary for %s", ref)
-	return "", ""
-}
-
-func TestListEventSummaries(t *testing.T) {
-	runRPC(t, ListEventSummaries, []rpcTest{
-		{name: "bad proto", raw: []byte{0xff}, wantErr: true},
 		{
-			name: "empty project lists nothing",
+			name: "event empty project lists nothing",
 			reqFn: func(t *testing.T) proto.Message {
 				dir, _, _, _ := subjectFixture(t)
-				return &engine.ListEventSummariesRequest{ProjectDir: dir}
+				return &engine.ListConclusionSummariesRequest{Kind: vocabkey.Event, ProjectDir: dir}
 			},
-			want:  &engine.ListEventSummariesResponse{},
+			want:  &engine.ListConclusionSummariesResponse{},
 			exact: true,
 		},
 		{
-			name: "promoted Event carries its name, type, and date",
+			name: "event promoted Event carries its name, type, and date",
 			reqFn: func(t *testing.T) proto.Message {
 				dir, _ := citedEvent(t)
-				return &engine.ListEventSummariesRequest{ProjectDir: dir}
+				return &engine.ListConclusionSummariesRequest{Kind: vocabkey.Event, ProjectDir: dir}
 			},
 			after: func(t *testing.T, out []byte, _ proto.Message) {
-				var resp engine.ListEventSummariesResponse
+				var resp engine.ListConclusionSummariesResponse
 				if err := proto.Unmarshal(out, &resp); err != nil {
 					t.Fatal(err)
 				}
-				if len(resp.Summaries) != 1 {
-					t.Fatalf("%+v", resp.Summaries)
+				if len(eventRows(resp.Summaries)) != 1 {
+					t.Fatalf("%+v", eventRows(resp.Summaries))
 				}
-				h := resp.Summaries[0]
+				h := eventRows(resp.Summaries)[0]
 				if !strings.HasPrefix(h.Entity.GetRef(), "EVT-") || h.GetEventName() != "The Great Fire" || h.GetEventNameCount() != 1 {
 					t.Fatalf("%+v", h)
 				}
@@ -265,24 +240,178 @@ func TestListEventSummaries(t *testing.T) {
 			},
 		},
 		{
-			name: "filtered to one event",
+			name: "event filtered to one event",
 			reqFn: func(t *testing.T) proto.Message {
 				dir, _ := citedEvent(t)
-				all := listedEvents(t, &engine.ListEventSummariesRequest{ProjectDir: dir})
-				return &engine.ListEventSummariesRequest{ProjectDir: dir, EntityIds: []string{all[0].GetEntity().GetId(), uuid.Must(uuid.NewV7()).String()}}
+				all := eventRows(listedConclusions(t, &engine.ListConclusionSummariesRequest{Kind: vocabkey.Event, ProjectDir: dir}))
+				return &engine.ListConclusionSummariesRequest{Kind: vocabkey.Event, ProjectDir: dir, EntityIds: []string{all[0].GetEntity().GetId(), uuid.Must(uuid.NewV7()).String()}}
 			},
 			after: func(t *testing.T, out []byte, req proto.Message) {
-				var resp engine.ListEventSummariesResponse
+				var resp engine.ListConclusionSummariesResponse
 				if err := proto.Unmarshal(out, &resp); err != nil {
 					t.Fatal(err)
 				}
-				whole := listedEvents(t, &engine.ListEventSummariesRequest{ProjectDir: req.(*engine.ListEventSummariesRequest).GetProjectDir()})
-				if len(resp.Summaries) != 1 || len(whole) != 1 || !proto.Equal(whole[0], resp.Summaries[0]) || resp.Summaries[0].GetListKey().GetLast() || len(resp.Summaries[0].GetListKey().GetPrimary()) != 8 {
+				whole := eventRows(listedConclusions(t, &engine.ListConclusionSummariesRequest{Kind: vocabkey.Event, ProjectDir: req.(*engine.ListConclusionSummariesRequest).GetProjectDir()}))
+				if len(eventRows(resp.Summaries)) != 1 || len(whole) != 1 || !proto.Equal(whole[0], eventRows(resp.Summaries)[0]) || eventRows(resp.Summaries)[0].GetListKey().GetLast() || len(eventRows(resp.Summaries)[0].GetListKey().GetPrimary()) != 8 {
+					t.Fatalf("filtered %+v, whole %+v", eventRows(resp.Summaries), whole)
+				}
+			},
+		},
+		{
+			name: "place empty project lists nothing",
+			reqFn: func(t *testing.T) proto.Message {
+				dir, _, _, _ := subjectFixture(t)
+				return &engine.ListConclusionSummariesRequest{Kind: vocabkey.Place, ProjectDir: dir}
+			},
+			want:  &engine.ListConclusionSummariesResponse{},
+			exact: true,
+		},
+		{
+			name: "place promoted Place carries every kept toponym",
+			reqFn: func(t *testing.T) proto.Message {
+				dir, _ := citedPlace(t)
+				return &engine.ListConclusionSummariesRequest{Kind: vocabkey.Place, ProjectDir: dir}
+			},
+			after: func(t *testing.T, out []byte, _ proto.Message) {
+				var resp engine.ListConclusionSummariesResponse
+				if err := proto.Unmarshal(out, &resp); err != nil {
+					t.Fatal(err)
+				}
+				if len(placeRows(resp.Summaries)) != 1 || len(placeRows(resp.Summaries)[0].GetNames()) != 2 ||
+					placeRows(resp.Summaries)[0].GetNames()[0] != "York" || placeRows(resp.Summaries)[0].GetNames()[1] != "Toronto" ||
+					placeRows(resp.Summaries)[0].GetKind() != "" || len(placeRows(resp.Summaries)[0].GetParents()) != 0 ||
+					placeRows(resp.Summaries)[0].GetStartDate() != nil || placeRows(resp.Summaries)[0].GetEndDate() != nil {
+					t.Fatalf("%+v", placeRows(resp.Summaries))
+				}
+				if h := placeRows(resp.Summaries)[0]; h.GetUpdatedRevision() <= 0 || h.GetUpdatedAt() == "" {
+					t.Fatalf("updated %d %q", h.GetUpdatedRevision(), h.GetUpdatedAt())
+				}
+			},
+		},
+		{
+			name: "place filtered to one place",
+			reqFn: func(t *testing.T) proto.Message {
+				dir, _ := citedPlace(t)
+				all := placeRows(listedConclusions(t, &engine.ListConclusionSummariesRequest{Kind: vocabkey.Place, ProjectDir: dir}))
+				return &engine.ListConclusionSummariesRequest{Kind: vocabkey.Place, ProjectDir: dir, EntityIds: []string{all[0].GetEntity().GetId(), uuid.Must(uuid.NewV7()).String()}}
+			},
+			after: func(t *testing.T, out []byte, req proto.Message) {
+				var resp engine.ListConclusionSummariesResponse
+				if err := proto.Unmarshal(out, &resp); err != nil {
+					t.Fatal(err)
+				}
+				whole := placeRows(listedConclusions(t, &engine.ListConclusionSummariesRequest{Kind: vocabkey.Place, ProjectDir: req.(*engine.ListConclusionSummariesRequest).GetProjectDir()}))
+				if len(placeRows(resp.Summaries)) != 1 || len(whole) != 1 || !proto.Equal(whole[0], placeRows(resp.Summaries)[0]) || len(placeRows(resp.Summaries)[0].GetListKey().GetPrimary()) == 0 {
+					t.Fatalf("filtered %+v, whole %+v", placeRows(resp.Summaries), whole)
+				}
+			},
+		},
+		{
+			name: "organization lists nothing in an empty project",
+			reqFn: func(t *testing.T) proto.Message {
+				dir, _, _, _ := subjectFixture(t)
+				return &engine.ListConclusionSummariesRequest{Kind: vocabkey.Organization, ProjectDir: dir}
+			},
+			want:  &engine.ListConclusionSummariesResponse{},
+			exact: true,
+		},
+		{
+			name: "organization carries its names, type and list key",
+			reqFn: func(t *testing.T) proto.Message {
+				dir, _ := citedOrganization(t)
+				return &engine.ListConclusionSummariesRequest{Kind: vocabkey.Organization, ProjectDir: dir}
+			},
+			after: func(t *testing.T, out []byte, _ proto.Message) {
+				var resp engine.ListConclusionSummariesResponse
+				if err := proto.Unmarshal(out, &resp); err != nil {
+					t.Fatal(err)
+				}
+				rows := organizationRows(resp.Summaries)
+				if len(rows) != 1 || !slices.Equal(rows[0].GetNames(), []string{"Smith", "Smith family"}) || rows[0].GetType().GetTerm().GetKey() != "household" {
+					t.Fatalf("%+v", resp.Summaries)
+				}
+				if h := rows[0]; h.GetUpdatedRevision() <= 0 || h.GetUpdatedAt() == "" || h.GetListKey().GetRef() == "" || len(h.GetListKey().GetPrimary()) == 0 {
+					t.Fatalf("list fields %+v", h)
+				}
+			},
+		},
+		{
+			name: "organization filtered to one organization",
+			reqFn: func(t *testing.T) proto.Message {
+				dir, id := citedOrganization(t)
+				return &engine.ListConclusionSummariesRequest{Kind: vocabkey.Organization, ProjectDir: dir, EntityIds: []string{id, uuid.Must(uuid.NewV7()).String()}}
+			},
+			after: func(t *testing.T, out []byte, req proto.Message) {
+				var resp engine.ListConclusionSummariesResponse
+				if err := proto.Unmarshal(out, &resp); err != nil {
+					t.Fatal(err)
+				}
+				whole := listedConclusions(t, &engine.ListConclusionSummariesRequest{Kind: vocabkey.Organization, ProjectDir: req.(*engine.ListConclusionSummariesRequest).GetProjectDir()})
+				if len(resp.Summaries) != 1 || len(whole) != 1 || !proto.Equal(whole[0], resp.Summaries[0]) {
 					t.Fatalf("filtered %+v, whole %+v", resp.Summaries, whole)
 				}
 			},
 		},
+		{
+			name: "an unknown kind is an internal error",
+			reqFn: func(t *testing.T) proto.Message {
+				dir, _, _, _ := subjectFixture(t)
+				return &engine.ListConclusionSummariesRequest{Kind: "widget", ProjectDir: dir}
+			},
+			wantErr: true,
+		},
 	})
+}
+
+// casesOf is the wire cases of one kind among rows.
+func casesOf[T any](rows []*engine.ConclusionSummary, get func(*engine.ConclusionSummary) T) []T {
+	var out []T
+	for _, r := range rows {
+		out = append(out, get(r))
+	}
+	return out
+}
+
+func personRows(rows []*engine.ConclusionSummary) []*engine.PersonSummary {
+	return casesOf(rows, (*engine.ConclusionSummary).GetPerson)
+}
+
+func eventRows(rows []*engine.ConclusionSummary) []*engine.EventSummary {
+	return casesOf(rows, (*engine.ConclusionSummary).GetEvent)
+}
+
+func placeRows(rows []*engine.ConclusionSummary) []*engine.PlaceSummary {
+	return casesOf(rows, (*engine.ConclusionSummary).GetPlace)
+}
+
+func organizationRows(rows []*engine.ConclusionSummary) []*engine.OrganizationSummary {
+	return casesOf(rows, (*engine.ConclusionSummary).GetOrganization)
+}
+
+// listedConclusions is the rows ListConclusionSummaries returns for req.
+func listedConclusions(t *testing.T, req *engine.ListConclusionSummariesRequest) []*engine.ConclusionSummary {
+	t.Helper()
+	raw, err := ListConclusionSummaries(marshalProto(t, req))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var resp engine.ListConclusionSummariesResponse
+	if err := proto.Unmarshal(raw, &resp); err != nil {
+		t.Fatal(err)
+	}
+	return resp.Summaries
+}
+
+func namedPersonID(t *testing.T) (dir, id string) {
+	t.Helper()
+	dir, ref := namedPerson(t)
+	for _, h := range personRows(listedConclusions(t, &engine.ListConclusionSummariesRequest{Kind: vocabkey.Person, ProjectDir: dir})) {
+		if h.GetEntity().GetRef() == ref {
+			return dir, h.GetEntity().GetId()
+		}
+	}
+	t.Fatalf("no summary for %s", ref)
+	return "", ""
 }
 
 // citedEvent promotes an event with a recorded name, a birth type, and a date.
@@ -337,61 +466,6 @@ func citedEvent(t *testing.T) (dir, entityID string) {
 		t.Fatal(err)
 	}
 	return dir, entityID
-}
-
-func TestListPlaceSummaries(t *testing.T) {
-	runRPC(t, ListPlaceSummaries, []rpcTest{
-		{name: "bad proto", raw: []byte{0xff}, wantErr: true},
-		{
-			name: "empty project lists nothing",
-			reqFn: func(t *testing.T) proto.Message {
-				dir, _, _, _ := subjectFixture(t)
-				return &engine.ListPlaceSummariesRequest{ProjectDir: dir}
-			},
-			want:  &engine.ListPlaceSummariesResponse{},
-			exact: true,
-		},
-		{
-			name: "promoted Place carries every kept toponym",
-			reqFn: func(t *testing.T) proto.Message {
-				dir, _ := citedPlace(t)
-				return &engine.ListPlaceSummariesRequest{ProjectDir: dir}
-			},
-			after: func(t *testing.T, out []byte, _ proto.Message) {
-				var resp engine.ListPlaceSummariesResponse
-				if err := proto.Unmarshal(out, &resp); err != nil {
-					t.Fatal(err)
-				}
-				if len(resp.Summaries) != 1 || len(resp.Summaries[0].GetNames()) != 2 ||
-					resp.Summaries[0].GetNames()[0] != "York" || resp.Summaries[0].GetNames()[1] != "Toronto" ||
-					resp.Summaries[0].GetKind() != "" || len(resp.Summaries[0].GetParents()) != 0 ||
-					resp.Summaries[0].GetStartDate() != nil || resp.Summaries[0].GetEndDate() != nil {
-					t.Fatalf("%+v", resp.Summaries)
-				}
-				if h := resp.Summaries[0]; h.GetUpdatedRevision() <= 0 || h.GetUpdatedAt() == "" {
-					t.Fatalf("updated %d %q", h.GetUpdatedRevision(), h.GetUpdatedAt())
-				}
-			},
-		},
-		{
-			name: "filtered to one place",
-			reqFn: func(t *testing.T) proto.Message {
-				dir, _ := citedPlace(t)
-				all := listedPlaces(t, &engine.ListPlaceSummariesRequest{ProjectDir: dir})
-				return &engine.ListPlaceSummariesRequest{ProjectDir: dir, EntityIds: []string{all[0].GetEntity().GetId(), uuid.Must(uuid.NewV7()).String()}}
-			},
-			after: func(t *testing.T, out []byte, req proto.Message) {
-				var resp engine.ListPlaceSummariesResponse
-				if err := proto.Unmarshal(out, &resp); err != nil {
-					t.Fatal(err)
-				}
-				whole := listedPlaces(t, &engine.ListPlaceSummariesRequest{ProjectDir: req.(*engine.ListPlaceSummariesRequest).GetProjectDir()})
-				if len(resp.Summaries) != 1 || len(whole) != 1 || !proto.Equal(whole[0], resp.Summaries[0]) || len(resp.Summaries[0].GetListKey().GetPrimary()) == 0 {
-					t.Fatalf("filtered %+v, whole %+v", resp.Summaries, whole)
-				}
-			},
-		},
-	})
 }
 
 // citedPlace promotes a Place named York and Toronto.
@@ -562,11 +636,10 @@ func TestListSubjectMembershipsCarrySummaries(t *testing.T) {
 			t.Fatalf("summary %+v", got[0].GetSummary())
 		}
 		// The membership's summary is the list row's.
-		var list engine.ListPersonSummariesResponse
-		mustRPC(t, ListPersonSummaries, &engine.ListPersonSummariesRequest{ProjectDir: dir}, &list)
-		if len(list.Summaries) != 1 || !proto.Equal(list.Summaries[0].GetName(), person.GetName()) ||
-			list.Summaries[0].GetTitleSource() != person.GetTitleSource() {
-			t.Fatalf("list row %+v, membership %+v", list.Summaries, person)
+		list := personRows(listedConclusions(t, &engine.ListConclusionSummariesRequest{Kind: vocabkey.Person, ProjectDir: dir}))
+		if len(list) != 1 || !proto.Equal(list[0].GetName(), person.GetName()) ||
+			list[0].GetTitleSource() != person.GetTitleSource() {
+			t.Fatalf("list row %+v, membership %+v", list, person)
 		}
 	})
 	t.Run("event", func(t *testing.T) {
@@ -772,15 +845,7 @@ func TestEventTitlesUseOneRule(t *testing.T) {
 	t.Run("an Event summary carries its chosen title", func(t *testing.T) {
 		dir, _ := citedEvent(t)
 		t.Cleanup(func() { _ = catalogsession.CloseAll() })
-		out, err := ListEventSummaries(marshalProto(t, &engine.ListEventSummariesRequest{ProjectDir: dir}))
-		if err != nil {
-			t.Fatal(err)
-		}
-		var resp engine.ListEventSummariesResponse
-		if err := proto.Unmarshal(out, &resp); err != nil {
-			t.Fatal(err)
-		}
-		title := resp.GetSummaries()[0].GetTitle()
+		title := eventRows(listedConclusions(t, &engine.ListConclusionSummariesRequest{Kind: vocabkey.Event, ProjectDir: dir}))[0].GetTitle()
 		if title.GetRule() != engine.EventTitleRule_EVENT_TITLE_RULE_RECORDED_NAME || title.GetRecordedName() != "The Great Fire" ||
 			title.GetTypeKey() != "birth" || !strings.HasPrefix(title.GetRef(), "EVT-") {
 			t.Fatalf("%+v", title)
@@ -832,32 +897,6 @@ func TestEventTitleProtoCarriesTheTypeOrigin(t *testing.T) {
 func listKeyBefore(a, b *engine.ListKey) bool {
 	return conclusionsummaries.ListKey{Last: a.GetLast(), Primary: a.GetPrimary(), Ref: a.GetRef()}.
 		Less(conclusionsummaries.ListKey{Last: b.GetLast(), Primary: b.GetPrimary(), Ref: b.GetRef()})
-}
-
-func listedEvents(t *testing.T, req *engine.ListEventSummariesRequest) []*engine.EventSummary {
-	t.Helper()
-	raw, err := ListEventSummaries(marshalProto(t, req))
-	if err != nil {
-		t.Fatal(err)
-	}
-	var resp engine.ListEventSummariesResponse
-	if err := proto.Unmarshal(raw, &resp); err != nil {
-		t.Fatal(err)
-	}
-	return resp.Summaries
-}
-
-func listedPlaces(t *testing.T, req *engine.ListPlaceSummariesRequest) []*engine.PlaceSummary {
-	t.Helper()
-	raw, err := ListPlaceSummaries(marshalProto(t, req))
-	if err != nil {
-		t.Fatal(err)
-	}
-	var resp engine.ListPlaceSummariesResponse
-	if err := proto.Unmarshal(raw, &resp); err != nil {
-		t.Fatal(err)
-	}
-	return resp.Summaries
 }
 
 func TestEventDatingPropertiesProto(t *testing.T) {

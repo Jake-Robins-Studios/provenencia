@@ -716,9 +716,7 @@ func BenchmarkCacheSizes(b *testing.B) {
 			})
 			var places []conclusionsummaries.PlaceSummary
 			measure("placeEntries", func() {
-				var err error
-				places, err = conclusionsummaries.ListPlaces(c)
-				must(b, err)
+				places = conclusionsummariestest.ListOf[conclusionsummaries.PlaceSummary](b, c, vocabkey.Place, nil)
 			})
 			measure("placeSuccessions", func() {
 				ids := make([][]byte, len(places))
@@ -735,9 +733,9 @@ func BenchmarkCacheSizes(b *testing.B) {
 			})
 			start = time.Now()
 			measure("displays", func() {
-				_, err := conclusionsummaries.ListPersons(c)
+				_, err := conclusionsummaries.List(c, vocabkey.Person, nil)
 				must(b, err)
-				_, err = conclusionsummaries.ListEvents(c)
+				_, err = conclusionsummaries.List(c, vocabkey.Event, nil)
 				must(b, err)
 			})
 			b.ReportMetric(float64(time.Since(start).Milliseconds()), "displays-ms")
@@ -794,7 +792,7 @@ func BenchmarkListPlaces(b *testing.B) {
 			ms := func(d time.Duration) float64 { return float64(d.Microseconds()) / 1000 }
 			list := func() time.Duration {
 				return databasetest.Since(func() {
-					_, err := conclusionsummaries.ListPlaces(c)
+					_, err := conclusionsummaries.List(c, vocabkey.Place, nil)
 					must(b, err)
 				})
 			}

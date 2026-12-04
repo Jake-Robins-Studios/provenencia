@@ -14,26 +14,10 @@ func countList(c *database.Catalog, list func(*database.Catalog) error) (int, er
 	return n, err
 }
 
-// ListPersonsQueryCount lists Persons and reports how many graph queries it took.
-func ListPersonsQueryCount(c *database.Catalog) (int, error) {
+// ListQueryCount lists the kind's rows and reports how many graph queries it took.
+func ListQueryCount(c *database.Catalog, kind string) (int, error) {
 	return countList(c, func(c *database.Catalog) error {
-		_, err := ListPersons(c)
-		return err
-	})
-}
-
-// ListEventsQueryCount lists Events and reports how many graph queries it took.
-func ListEventsQueryCount(c *database.Catalog) (int, error) {
-	return countList(c, func(c *database.Catalog) error {
-		_, err := ListEvents(c)
-		return err
-	})
-}
-
-// ListPlacesQueryCount lists Places and reports how many graph queries it took.
-func ListPlacesQueryCount(c *database.Catalog) (int, error) {
-	return countList(c, func(c *database.Catalog) error {
-		_, err := ListPlaces(c)
+		_, err := List(c, kind, nil)
 		return err
 	})
 }

@@ -6,9 +6,40 @@ protocol CatalogListRow: Identifiable, Sendable where ID == String {
     var listKey: CatalogListKey { get }
 }
 
-extension CatalogPersonSummary: CatalogListRow {}
-extension CatalogEventSummary: CatalogListRow {}
-extension CatalogPlaceSummary: CatalogListRow {}
+/// A Conclusion list's row: the kind's summary as `listConclusionSummaries` returns it, that a
+/// list caches, merges by key and moves forward on a write's activity. `init?` takes the row of its
+/// own kind and drops any other (a mislabelled response row is not mixed in).
+protocol CatalogConclusionRow: CatalogListRow, CatalogLastUpdatedRow, Equatable {
+    init?(_ summary: CatalogConclusionSummary)
+}
+
+extension CatalogPersonSummary: CatalogConclusionRow {
+    init?(_ summary: CatalogConclusionSummary) {
+        guard let row = summary.person else { return nil }
+        self = row
+    }
+}
+
+extension CatalogEventSummary: CatalogConclusionRow {
+    init?(_ summary: CatalogConclusionSummary) {
+        guard let row = summary.event else { return nil }
+        self = row
+    }
+}
+
+extension CatalogPlaceSummary: CatalogConclusionRow {
+    init?(_ summary: CatalogConclusionSummary) {
+        guard let row = summary.place else { return nil }
+        self = row
+    }
+}
+
+extension CatalogOrganizationSummary: CatalogConclusionRow {
+    init?(_ summary: CatalogConclusionSummary) {
+        guard let row = summary.organization else { return nil }
+        self = row
+    }
+}
 
 /// `rows` in key order; rows with an equal key keep their given order.
 fileprivate func sortedByListKey<Row: CatalogListRow>(_ rows: [Row]) -> [Row] {

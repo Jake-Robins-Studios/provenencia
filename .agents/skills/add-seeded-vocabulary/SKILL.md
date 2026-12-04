@@ -150,6 +150,7 @@ A primary kind is a key in `vocabkey.PrimaryKinds`; `IsPrimaryKind` reads that l
 | `LayerSummaries` | `conclusionsummaries.readerByKind` |
 | `LayerSearch` | `searchindex.matcherByKind`, and the `handle(…)` entry in `core/search` |
 | `LayerWire` | `handlers.summaryByKind`, with the `ConclusionSummary` `oneof` case |
+| A Conclusion list (Swift) | a `CatalogQueryKey` case whose descriptor is `.conclusionList(…)`; its row conforms to `CatalogConclusionRow` in `CatalogListMerge.swift`; its view is a `ConclusionListKind` declaring `primaryKind`. Go needs only the `readerByKind` entry |
 
 A kind may be primary before every layer is built for it: list the layers it lacks in `vocabkeytest.Unbuilt[kind]`. A layer with no entry for a kind leaves that kind out (no count, location, summary, search document or wire summary). The PR that builds a layer adds its table entry and removes the layer from `Unbuilt`. Each table has a guard test that compares its keys to `vocabkeytest.Built(layer)`, so a missing or extra entry fails and names the table.
 

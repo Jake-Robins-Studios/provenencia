@@ -67,6 +67,7 @@ struct CatalogQueryKey: Hashable, Sendable {
         case personsList
         case eventsList
         case placesList
+        case organizationsList
         case conclusionDetail
         case personClaims
         case personFamily
@@ -156,6 +157,8 @@ struct CatalogQueryKey: Hashable, Sendable {
     static func eventsList(project: ProjectKey) -> CatalogQueryKey { .init(.eventsList, project) }
     /// Every Place summary, composed from the auto-reconciler cache (S9-25).
     static func placesList(project: ProjectKey) -> CatalogQueryKey { .init(.placesList, project) }
+    /// Every Organization summary, composed from the auto-reconciler cache.
+    static func organizationsList(project: ProjectKey) -> CatalogQueryKey { .init(.organizationsList, project) }
     /// One handle's detail, any kind (S9-15), with its kind's summary (birth
     /// and death, an Event's subjects and title, a Place's names) read in the
     /// same call. Marked stale, not revalidated, while off screen.

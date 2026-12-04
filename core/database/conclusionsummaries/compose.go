@@ -6,6 +6,7 @@ import (
 	"maps"
 	"strings"
 
+	"github.com/Jake-Robins-Studios/provenencia/core/apperr"
 	"github.com/Jake-Robins-Studios/provenencia/core/conclusiontitle"
 	"github.com/Jake-Robins-Studios/provenencia/core/database"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/canonicalentities"
@@ -267,41 +268,13 @@ func keptTexts(n *graphcache.Node, propID []byte) []string {
 	return names
 }
 
-// ListPersons returns every unmerged Person's summary in list order.
-func ListPersons(c *database.Catalog) ([]PersonSummary, error) {
-	out, _, err := persons(c.Graph(), nil, true, true, nil)
-	if err != nil {
-		return nil, err
-	}
-	return out, finishPersonList(c, out)
-}
-
-// ListPersonsOf is PersonsByIDs with Updated and ListKey, as ListPersons gives
-// each row. No ids reads nothing.
-func ListPersonsOf(c *database.Catalog, ids [][]byte) ([]PersonSummary, error) {
-	out, err := PersonsByIDs(c, ids)
-	if err != nil {
-		return nil, err
-	}
-	return out, finishPersonList(c, out)
-}
-
-// finishPersonList fills the list-only fields of rows: ListKey and Updated.
-func finishPersonList(c *database.Catalog, rows []PersonSummary) error {
-	if len(rows) == 0 {
-		return nil
-	}
+// personKeyer keys a Person row by the catalog's name profile, loaded once.
+func personKeyer(c *database.Catalog) (func(PersonSummary) ListKey, error) {
 	loaded, err := nameformats.LoadFor(c.Graph())
 	if err != nil {
-		return err
+		return nil, err
 	}
-	for i := range rows {
-		rows[i].ListKey = personListKey(rows[i], loaded.Profile)
-		if rows[i].Updated, err = handleActivity(c, rows[i].Entity.ID); err != nil {
-			return err
-		}
-	}
-	return nil
+	return func(h PersonSummary) ListKey { return personListKey(h, loaded.Profile) }, nil
 }
 
 // handleActivity is a handle's newest canonical_entity revision, from the
@@ -328,6 +301,8 @@ type Row interface {
 	// TitleSource is where the row's handle takes its title from: its name,
 	// else its working label, else its ref.
 	TitleSource() conclusiontitle.Source
+	// RowListKey is the key the row's list sorts by: ListKey, filled by List.
+	RowListKey() ListKey
 	isRow()
 }
 
@@ -340,6 +315,9 @@ type kindReader struct {
 	// check returns an error when stored, a row of the kind, does not match a
 	// fresh row for id.
 	check func(g *graphcache.Graph, v vocab, id []byte, row Row) error
+	// list reads the unmerged entities of the kind among ids (every one when
+	// there are none) in list order, each with its ListKey and Updated.
+	list func(c *database.Catalog, ids [][]byte) ([]Row, error)
 }
 
 // kindRead composes one kind's summaries: persons, events, places and
@@ -347,24 +325,76 @@ type kindReader struct {
 // kind, else the unmerged ones among ids; the rows come back in list order.
 type kindRead[H Row] func(g *graphcache.Graph, ids [][]byte, all, store bool, rec *inputBudget) ([]H, map[string][]graphcache.InputKey, error)
 
-// readerOf is the kindReader of a kind's read, with its check.
-func readerOf[H Row](read kindRead[H], check func(g *graphcache.Graph, v vocab, id []byte, row Row) error) kindReader {
+// listRow is a summary row that takes its list-only fields: withList returns
+// the row with its ListKey and Updated set.
+type listRow[H Row] interface {
+	Row
+	withList(ListKey, effects.Activity) H
+}
+
+// readerOf is the kindReader of a kind's read, with its check and its list
+// fields: keyer gives the function that keys a row (it may read the catalog
+// once); the row's withList puts its ListKey and Updated onto it.
+func readerOf[H listRow[H]](read kindRead[H], check func(g *graphcache.Graph, v vocab, id []byte, row Row) error, keyer func(c *database.Catalog) (func(H) ListKey, error)) kindReader {
 	return kindReader{
 		read: func(g *graphcache.Graph, ids [][]byte, store bool, rec *inputBudget) ([]Row, map[string][]graphcache.InputKey, error) {
 			out, inputs, err := read(g, ids, false, store, rec)
 			return rowsOf(out), inputs, err
 		},
 		check: check,
+		list:  listOf(read, keyer),
 	}
+}
+
+// listOf is a kind's list read: the rows of all, or of the unmerged ids, with
+// the list-only fields filled after composing.
+func listOf[H listRow[H]](read kindRead[H], keyer func(c *database.Catalog) (func(H) ListKey, error)) func(c *database.Catalog, ids [][]byte) ([]Row, error) {
+	return func(c *database.Catalog, ids [][]byte) ([]Row, error) {
+		rows, _, err := read(c.Graph(), ids, len(ids) == 0, true, nil)
+		if err != nil || len(rows) == 0 {
+			return nil, err
+		}
+		key, err := keyer(c)
+		if err != nil {
+			return nil, err
+		}
+		for i, h := range rows {
+			updated, err := handleActivity(c, h.EntityID())
+			if err != nil {
+				return nil, err
+			}
+			rows[i] = h.withList(key(h), updated)
+		}
+		return rowsOf(rows), nil
+	}
+}
+
+// ErrUnknownKind is a list read of a kind with no summary reader. Swift sends a
+// typed primary kind, so it is a programming error.
+var ErrUnknownKind = apperr.New(apperr.CodeInternalUnknown, apperr.KindInternal)
+
+// List reads the unmerged entities of kind among ids (every one when there are
+// none) in list order, each row with its ListKey and Updated.
+func List(c *database.Catalog, kind string, ids [][]byte) ([]Row, error) {
+	reader, ok := readerByKind[kind]
+	if !ok {
+		return nil, ErrUnknownKind
+	}
+	return reader.list(c, ids)
+}
+
+// keyerOf is a keyer of a kind whose list key needs no catalog read.
+func keyerOf[H Row](key func(H) ListKey) func(*database.Catalog) (func(H) ListKey, error) {
+	return func(*database.Catalog) (func(H) ListKey, error) { return key, nil }
 }
 
 // readerByKind holds the summary reader of each primary kind. TestReaderByKindIsBuilt
 // holds its keys to the kinds with a summaries layer.
 var readerByKind = map[string]kindReader{
-	vocabkey.Person:       readerOf(persons, checkFinished(persons, finishPerson)),
-	vocabkey.Event:        readerOf(events, checkFinished(events, finishEvent)),
-	vocabkey.Place:        readerOf(places, checkPlace),
-	vocabkey.Organization: readerOf(organizations, checkFinished(organizations, finishOrganization)),
+	vocabkey.Person:       readerOf(persons, checkFinished(persons, finishPerson), personKeyer),
+	vocabkey.Event:        readerOf(events, checkFinished(events, finishEvent), keyerOf(eventListKey)),
+	vocabkey.Place:        readerOf(places, checkPlace, keyerOf(placeListKey)),
+	vocabkey.Organization: readerOf(organizations, checkFinished(organizations, finishOrganization), keyerOf(organizationListKey)),
 }
 
 func rowsOf[H Row](rows []H) []Row {
@@ -553,37 +583,6 @@ func persons(g *graphcache.Graph, ids [][]byte, all, store bool, rec *inputBudge
 	return out, inputs, nil
 }
 
-// ListEvents returns every unmerged Event's summary in list order.
-func ListEvents(c *database.Catalog) ([]EventSummary, error) {
-	out, _, err := events(c.Graph(), nil, true, true, nil)
-	if err != nil {
-		return nil, err
-	}
-	return out, finishEventList(c, out)
-}
-
-// ListEventsOf is EventsByIDs with Updated and ListKey, as ListEvents gives
-// each row. No ids reads nothing.
-func ListEventsOf(c *database.Catalog, ids [][]byte) ([]EventSummary, error) {
-	out, err := EventsByIDs(c, ids)
-	if err != nil {
-		return nil, err
-	}
-	return out, finishEventList(c, out)
-}
-
-// finishEventList fills the list-only fields of rows: ListKey and Updated.
-func finishEventList(c *database.Catalog, rows []EventSummary) error {
-	var err error
-	for i := range rows {
-		rows[i].ListKey = eventListKey(rows[i])
-		if rows[i].Updated, err = handleActivity(c, rows[i].Entity.ID); err != nil {
-			return err
-		}
-	}
-	return nil
-}
-
 // EventsByIDs returns the summaries of the given unmerged Events in list order.
 func EventsByIDs(c *database.Catalog, ids [][]byte) ([]EventSummary, error) {
 	return typedRows[EventSummary](readByIDs(c, vocabkey.Event, ids))
@@ -632,37 +631,6 @@ func events(g *graphcache.Graph, ids [][]byte, all, store bool, rec *inputBudget
 	}
 	sortEvents(out)
 	return out, inputs, nil
-}
-
-// ListPlaces returns every unmerged Place's summary in list order.
-func ListPlaces(c *database.Catalog) ([]PlaceSummary, error) {
-	out, _, err := places(c.Graph(), nil, true, true, nil)
-	if err != nil {
-		return nil, err
-	}
-	return out, finishPlaceList(c, out)
-}
-
-// ListPlacesOf is PlacesByIDs with Updated and ListKey, as ListPlaces gives
-// each row. No ids reads nothing.
-func ListPlacesOf(c *database.Catalog, ids [][]byte) ([]PlaceSummary, error) {
-	out, err := PlacesByIDs(c, ids)
-	if err != nil {
-		return nil, err
-	}
-	return out, finishPlaceList(c, out)
-}
-
-// finishPlaceList fills the list-only fields of rows: ListKey and Updated.
-func finishPlaceList(c *database.Catalog, rows []PlaceSummary) error {
-	var err error
-	for i := range rows {
-		rows[i].ListKey = placeListKey(rows[i])
-		if rows[i].Updated, err = handleActivity(c, rows[i].Entity.ID); err != nil {
-			return err
-		}
-	}
-	return nil
 }
 
 // PlacesByIDs returns the summaries of the given unmerged Places in list order.

@@ -27,7 +27,7 @@ struct WorkspaceSidebarSectionsTests {
         let sections = WorkspaceSidebarSections.make(counts: counts())
         #expect(sections.map { $0.items.map(\.id) } == [
             [WorkspaceSection.sources.rawValue],
-            [WorkspaceSection.persons, .events, .places].map(\.rawValue),
+            [WorkspaceSection.persons, .events, .places, .organizations].map(\.rawValue),
             [WorkspaceSection.sourceTypes, .metadata, .properties].map(\.rawValue),
         ])
         #expect(sections.flatMap(\.items).allSatisfy { $0.children.isEmpty })
@@ -74,6 +74,7 @@ struct WorkspaceSidebarSectionsTests {
         #expect(byID["persons"] == .mark(.subjectPerson))
         #expect(byID["events"] == .mark(.subjectEvent))
         #expect(byID["places"] == .mark(.subjectPlace))
+        #expect(byID["organizations"] == .mark(.subjectOrganization))
         #expect(byID["sources"] == .symbol(.library))
         #expect(byID["source-types"] == .symbol(.tag))
         #expect(byID["metadata"] == .symbol(.list))
@@ -90,9 +91,8 @@ struct WorkspaceSidebarSectionsTests {
         #expect(WorkspaceSection.sources.primaryKind == nil)
     }
 
-    /// AC-2.5: the engine's organizations count is read into `CatalogCounts`, and no sidebar row
-    /// lists it until S17-09.
-    @Test func organizationsCountIsReadButNotListed() async throws {
+    /// AC-1.1: the Organizations row follows Places and carries the engine's organizations count.
+    @Test func organizationsRowCarriesItsCount() async throws {
         let store = FakeStore()
         store.subjectTypesByProject[projectDir] = [
             CatalogSubjectType(
@@ -109,6 +109,8 @@ struct WorkspaceSidebarSectionsTests {
 
         #expect(catalogCounts.badge(for: .organizations) == 1)
         let sections = WorkspaceSidebarSections.make(counts: catalogCounts)
-        #expect(sections[1].items.map(\.id) == [WorkspaceSection.persons, .events, .places].map(\.rawValue))
+        let conclude = sections[1].items
+        #expect(conclude.map(\.id) == [WorkspaceSection.persons, .events, .places, .organizations].map(\.rawValue))
+        #expect(conclude.last?.count == 1)
     }
 }

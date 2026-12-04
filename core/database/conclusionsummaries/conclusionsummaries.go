@@ -126,6 +126,15 @@ func (t PersonSummary) TitleSource() conclusiontitle.Source {
 	return conclusiontitle.Choose(t.Name != nil, t.Entity.Label)
 }
 
+// RowListKey is the row's ListKey.
+func (t PersonSummary) RowListKey() ListKey { return t.ListKey }
+
+// withList returns the row with its list-only fields set.
+func (t PersonSummary) withList(key ListKey, updated effects.Activity) PersonSummary {
+	t.ListKey, t.Updated = key, updated
+	return t
+}
+
 func (t PersonSummary) isRow() {}
 
 // TitleSource is name when the place has a toponym, else label or ref.

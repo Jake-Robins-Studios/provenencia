@@ -17,6 +17,7 @@ struct WorkspaceSidebarSection: Equatable {
 
 /// The sidebar's sections, in order (S9-D1): **Source** and **Conclude** at
 /// the top, **Configure** at the bottom. Every destination is a top-level row.
+/// The Conclude rows are the sections that list a primary kind, in declaration order.
 /// Research rows carry counts (zero reads `0`); Configure rows carry none — the
 /// missing count is one of the cues that separates the halves.
 @MainActor
@@ -33,7 +34,8 @@ enum WorkspaceSidebarSections {
                 id: "conclude",
                 title: L10n.Workspace.sidebarConcludeTitle,
                 placement: .top,
-                items: [.persons, .events, .places].map { item($0, count: counts.badge(for: $0)) }
+                items: WorkspaceSection.allCases.filter { $0.primaryKind != nil }
+                    .map { item($0, count: counts.badge(for: $0)) }
             ),
             // Narrate goes here (after Conclude, top) once the Narrative layer
             // gives it a destination; it takes its height from the flexible

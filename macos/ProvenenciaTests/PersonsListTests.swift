@@ -80,19 +80,19 @@ struct PersonsListTests {
         let one = [summary("PER-1", name: "A")]
         let two = one + [summary("PER-2")]
         #expect(ConclusionListPresentation.rows(one, refreshing: false).meta(
-            count: L10n.Workspace.personCount, refreshing: L10n.Workspace.personCountRefreshing
+            count: L10n.Workspace.personCount, refreshing: PersonsList.refreshingMeta
         ) == "1 person")
         #expect(ConclusionListPresentation.rows(two, refreshing: false).meta(
-            count: L10n.Workspace.personCount, refreshing: L10n.Workspace.personCountRefreshing
+            count: L10n.Workspace.personCount, refreshing: PersonsList.refreshingMeta
         ) == "2 persons")
         #expect(ConclusionListPresentation.rows(two, refreshing: true).meta(
-            count: L10n.Workspace.personCount, refreshing: L10n.Workspace.personCountRefreshing
+            count: L10n.Workspace.personCount, refreshing: PersonsList.refreshingMeta
         ) == "2 persons · refreshing")
         #expect(ConclusionListPresentation<[CatalogPersonSummary]>.empty.meta(
-            count: L10n.Workspace.personCount, refreshing: L10n.Workspace.personCountRefreshing
+            count: L10n.Workspace.personCount, refreshing: PersonsList.refreshingMeta
         ) == nil)
         #expect(ConclusionListPresentation<[CatalogPersonSummary]>.loading.meta(
-            count: L10n.Workspace.personCount, refreshing: L10n.Workspace.personCountRefreshing
+            count: L10n.Workspace.personCount, refreshing: PersonsList.refreshingMeta
         ) == nil)
     }
 
@@ -100,13 +100,13 @@ struct PersonsListTests {
         let one = [CatalogEventSummary(entity: CatalogCanonicalEntity(id: "e1", ref: "EVT-1", subjectTypeID: "t", label: ""), title: CatalogEventTitle(rule: .ref, ref: "EVT-1"))]
         let two = one + [CatalogEventSummary(entity: CatalogCanonicalEntity(id: "e2", ref: "EVT-2", subjectTypeID: "t", label: ""), title: CatalogEventTitle(rule: .ref, ref: "EVT-2"))]
         #expect(ConclusionListPresentation.rows(one, refreshing: false).meta(
-            count: L10n.Workspace.eventCount, refreshing: L10n.Workspace.eventCountRefreshing
+            count: L10n.Workspace.eventCount, refreshing: EventsList.refreshingMeta
         ) == "1 event · by date")
         #expect(ConclusionListPresentation.rows(two, refreshing: false).meta(
-            count: L10n.Workspace.eventCount, refreshing: L10n.Workspace.eventCountRefreshing
+            count: L10n.Workspace.eventCount, refreshing: EventsList.refreshingMeta
         ) == "2 events · by date")
         #expect(ConclusionListPresentation.rows(two, refreshing: true).meta(
-            count: L10n.Workspace.eventCount, refreshing: L10n.Workspace.eventCountRefreshing
+            count: L10n.Workspace.eventCount, refreshing: EventsList.refreshingMeta
         ) == "2 events · by date · refreshing")
     }
 

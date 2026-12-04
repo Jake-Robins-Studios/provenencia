@@ -5,6 +5,7 @@ import (
 
 	"github.com/Jake-Robins-Studios/provenencia/api/proto/engine"
 	"github.com/Jake-Robins-Studios/provenencia/core/search"
+	"github.com/Jake-Robins-Studios/provenencia/core/vocabkey"
 	"github.com/Jake-Robins-Studios/provenencia/core/workspacelocation"
 	"google.golang.org/protobuf/proto"
 )
@@ -325,19 +326,12 @@ func TestSearchHitCarriesPersonPicture(t *testing.T) {
 	saveLikeness(t, dir, userID, artifactID, personID, likenessID, writeCrop(t, 300, 200, 128))
 	promoteInDir(t, dir, userID, personID, "")
 
-	raw, err := ListPersonSummaries(marshalProto(t, &engine.ListPersonSummariesRequest{ProjectDir: dir}))
-	if err != nil {
-		t.Fatal(err)
+	list := personRows(listedConclusions(t, &engine.ListConclusionSummariesRequest{Kind: vocabkey.Person, ProjectDir: dir}))
+	if len(list) != 1 || list[0].GetPictureImageRelPath() == "" {
+		t.Fatalf("list summaries %+v", list)
 	}
-	var list engine.ListPersonSummariesResponse
-	if err := proto.Unmarshal(raw, &list); err != nil {
-		t.Fatal(err)
-	}
-	if len(list.Summaries) != 1 || list.Summaries[0].GetPictureImageRelPath() == "" {
-		t.Fatalf("list summaries %+v", list.Summaries)
-	}
-	want := list.Summaries[0].GetPictureImageRelPath()
-	ref := list.Summaries[0].GetEntity().GetRef()
+	want := list[0].GetPictureImageRelPath()
+	ref := list[0].GetEntity().GetRef()
 
 	out, err := SearchCatalog(marshalProto(t, &engine.SearchCatalogRequest{ProjectDir: dir, Query: ref, Kinds: []string{"person"}}))
 	if err != nil {

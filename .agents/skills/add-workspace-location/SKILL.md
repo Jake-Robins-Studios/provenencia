@@ -64,7 +64,8 @@ do not bump casually. See `NavigationHistoryStore` / `NavigationHistoryDocument`
 ### 2. Sidebar section (if new destination)
 
 Add `WorkspaceSection` case (raw value kebab-case), sidebar item, and
-`WorkspaceContent` host. A Conclude section adds one `WorkspaceSection.primaryKind` arm; its
+`WorkspaceContent` host. A Conclude section's sidebar row comes from its
+`WorkspaceSection.primaryKind` arm, so add no hand-written sidebar item; its
 label and glyph come from the kind's descriptor, and so do its list's title and mark
 (`ConclusionListKind.primaryKind`). Other sections add an L10n label and icon
 ([`add-localized-string`](../add-localized-string/SKILL.md)).

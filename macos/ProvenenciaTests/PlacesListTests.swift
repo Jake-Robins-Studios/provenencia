@@ -24,16 +24,16 @@ struct PlacesListTests {
         let one = [summary("PLC-1", names: ["York"])]
         let two = one + [summary("PLC-2")]
         #expect(ConclusionListPresentation.rows(one, refreshing: false).meta(
-            count: L10n.Workspace.placeCount, refreshing: L10n.Workspace.placeCountRefreshing
+            count: L10n.Workspace.placeCount, refreshing: PlacesList.refreshingMeta
         ) == "1 place · by name")
         #expect(ConclusionListPresentation.rows(two, refreshing: false).meta(
-            count: L10n.Workspace.placeCount, refreshing: L10n.Workspace.placeCountRefreshing
+            count: L10n.Workspace.placeCount, refreshing: PlacesList.refreshingMeta
         ) == "2 places · by name")
         #expect(ConclusionListPresentation.rows(two, refreshing: true).meta(
-            count: L10n.Workspace.placeCount, refreshing: L10n.Workspace.placeCountRefreshing
+            count: L10n.Workspace.placeCount, refreshing: PlacesList.refreshingMeta
         ) == "2 places · by name · refreshing")
         #expect(ConclusionListPresentation<[CatalogPlaceSummary]>.empty.meta(
-            count: L10n.Workspace.placeCount, refreshing: L10n.Workspace.placeCountRefreshing
+            count: L10n.Workspace.placeCount, refreshing: PlacesList.refreshingMeta
         ) == nil)
     }
 
