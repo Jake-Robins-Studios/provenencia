@@ -90,16 +90,20 @@ func RunChanges(c *database.Catalog, op Op, fn func(tx *database.Tx) ([]rowchang
 	if err := tx.Commit(); err != nil {
 		return Result{}, err
 	}
-	tx.RunAfterCommit()
+	// The commit has landed, so nothing after it fails the call: returning an
+	// error made the client retry a write that saved. A failure or a panic
+	// drops every listener and is logged.
+	commit := Result{Activity: effects.Activity{Revision: rev, At: at}, Effects: set}
+	if err := tx.RunAfterCommit(); err != nil {
+		log.Printf("provenencia: after commit rev %d: %v", rev, err)
+		c.DropListeners()
+	} else if len(audited) > 0 {
+		if err := c.Notify(commit); err != nil {
+			log.Printf("provenencia: listener after commit rev %d: %v", rev, err)
+		}
+	}
 	if len(audited) == 0 {
 		return Result{}, nil
-	}
-	commit := Result{Activity: effects.Activity{Revision: rev, At: at}, Effects: set}
-	if err := c.Notify(commit); err != nil {
-		// The commit has landed and Notify has already dropped every listener.
-		// Returning the error made the client retry a write that saved.
-		log.Printf("provenencia: listener after commit rev %d: %v", rev, err)
-		return commit, nil
 	}
 	return commit, nil
 }

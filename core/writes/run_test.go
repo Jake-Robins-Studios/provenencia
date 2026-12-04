@@ -299,6 +299,45 @@ func TestRunDropsListeners(t *testing.T) {
 	}
 }
 
+// TestRunPanicAfterCommitIsSaved: a panic in a commit listener or an
+// after-commit step is handled as a listener error is. The write returns as
+// saved, every listener is dropped, and the revision stays.
+func TestRunPanicAfterCommitIsSaved(t *testing.T) {
+	for _, tc := range []struct {
+		name     string
+		listener bool
+	}{
+		{name: "listener", listener: true},
+		{name: "after commit", listener: false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			c := newCatalog(t)
+			ok := &recListener{}
+			bad := &recListener{panics: tc.listener}
+			c.Listen(ok)
+			c.Listen(bad)
+			got, res, err := writes.Run(c, writes.Op{Action: "test"}, func(tx *database.Tx) (string, []rowchange.Change, error) {
+				if !tc.listener {
+					tx.AfterCommit(func() { panic("after commit") })
+				}
+				return "saved", oneChange(t), nil
+			})
+			if err != nil {
+				t.Fatalf("err %v", err)
+			}
+			if got != "saved" || res.Revision == 0 {
+				t.Fatalf("got %q rev %d", got, res.Revision)
+			}
+			if ok.dropped != 1 || bad.dropped != 1 {
+				t.Fatalf("ok %+v bad %+v", ok, bad)
+			}
+			if n := dbtest.Revisions(t, dbtest.MustDB(t, c)); n != 1 {
+				t.Fatalf("audit rows %d", n)
+			}
+		})
+	}
+}
+
 // TestRunReportsCommitTime: the result carries the time audit stored for its
 // revision, and a listener hears the same commit.
 func TestRunReportsCommitTime(t *testing.T) {
@@ -395,6 +434,7 @@ func assertTermEffects(t *testing.T, res writes.Result) {
 
 type recListener struct {
 	fail    error
+	panics  bool
 	notices int
 	last    effects.Commit
 	dropped int
@@ -403,6 +443,9 @@ type recListener struct {
 func (r *recListener) OnCommit(c effects.Commit) error {
 	r.notices++
 	r.last = c
+	if r.panics {
+		panic("listener")
+	}
 	return r.fail
 }
 
