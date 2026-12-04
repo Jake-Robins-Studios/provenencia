@@ -12,7 +12,6 @@ enum EventsList: ConclusionListKind {
     static var emptyTitle: LocalizedStringResource { L10n.Workspace.eventsEmptyTitle }
     static var emptyMessage: LocalizedStringResource { L10n.Workspace.eventsEmptyMessage }
     static func countMeta(_ count: Int) -> String { L10n.Workspace.eventCount(count) }
-    static func refreshingMeta(_ count: Int) -> String { L10n.Workspace.eventCountRefreshing(count) }
 
     static func ref(_ summary: CatalogEventSummary) -> String { summary.entity.ref }
     static func updatedAt(_ summary: CatalogEventSummary) -> String { summary.updated.at }

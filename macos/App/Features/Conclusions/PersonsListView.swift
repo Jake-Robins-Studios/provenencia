@@ -11,7 +11,6 @@ enum PersonsList: ConclusionListKind {
     static var emptyTitle: LocalizedStringResource { L10n.Workspace.personsEmptyTitle }
     static var emptyMessage: LocalizedStringResource { L10n.Workspace.personsEmptyMessage }
     static func countMeta(_ count: Int) -> String { L10n.Workspace.personCount(count) }
-    static func refreshingMeta(_ count: Int) -> String { L10n.Workspace.personCountRefreshing(count) }
 
     static func ref(_ summary: CatalogPersonSummary) -> String { summary.entity.ref }
     static func updatedAt(_ summary: CatalogPersonSummary) -> String { summary.updated.at }

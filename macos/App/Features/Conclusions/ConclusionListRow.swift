@@ -1,9 +1,9 @@
 import SwiftUI
 
 /// The S9-D2 row anatomy for a Conclusion list, supplying `PVList`'s slots.
-/// Shared by Persons (S9-09), Events (S9-23), and Places (S9-26). The
-/// secondary line is per kind: birth and death for Persons, the date and
-/// place for Events, the parent chain for Places.
+/// Shared by every Conclusion list. The secondary line is per kind: birth and
+/// death for Persons, the date and place for Events, the parent chain for
+/// Places, the type for Organizations.
 ///
 /// - **thumbnail:** always reserved; the kind's `subject_*` mark, or the picture a kind leads with.
 /// - **title:** auto-reconciled value → *italic* working label → mono ref.
@@ -18,5 +18,20 @@ enum ConclusionListRow {
 
     static func accessibilityLabel(_ source: PVTitleSource, ref: String) -> String {
         L10n.Workspace.personRowAccessibility(title: source.spokenText, ref: ref)
+    }
+}
+
+/// A Conclusion list row's second line: one line of text, italic or not, omitted when empty so
+/// `PVList` lays out no second line.
+struct ConclusionListTextLine: View {
+    let text: String
+    let italic: Bool
+
+    var body: some View {
+        if !text.isEmpty {
+            Text(verbatim: text)
+                .italic(italic)
+                .lineLimit(1)
+        }
     }
 }

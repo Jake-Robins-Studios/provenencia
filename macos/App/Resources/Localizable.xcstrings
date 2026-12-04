@@ -12284,18 +12284,6 @@
         }
       }
     },
-    "workspace.persons.countRefreshing": {
-      "comment": "Persons list header meta while the list reloads; argument is the person count text",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ · refreshing"
-          }
-        }
-      }
-    },
     "workspace.persons.emptyMessage": {
       "comment": "Persons list empty state body; explains Promote",
       "extractionState": "manual",
@@ -12352,18 +12340,6 @@
                 }
               }
             }
-          }
-        }
-      }
-    },
-    "workspace.events.countRefreshing": {
-      "comment": "Events list header meta while the list reloads; argument is the event count text",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ · refreshing"
           }
         }
       }
@@ -12428,18 +12404,6 @@
         }
       }
     },
-    "workspace.places.countRefreshing": {
-      "comment": "Places list header meta while the list reloads; argument is the place count text",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ · refreshing"
-          }
-        }
-      }
-    },
     "workspace.places.emptyMessage": {
       "comment": "Places list empty state body; explains Promote",
       "extractionState": "manual",
@@ -12466,6 +12430,158 @@
     },
     "workspace.places.rowAccessibility": {
       "comment": "VoiceOver label for a Places row with one name and no chain; arguments are the title and the ref",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@, %2$@"
+          }
+        }
+      }
+    },
+    "workspace.list.countRefreshing": {
+      "comment": "Conclusion list header meta while the list reloads; argument is the list's count text",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ · refreshing"
+          }
+        }
+      }
+    },
+    "workspace.organizations.count": {
+      "comment": "Organizations list header meta; argument is how many Organizations are listed. Includes the name sort.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld organization · by name"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld organizations · by name"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "workspace.organizations.emptyTitle": {
+      "comment": "Organizations list empty state title",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No organizations yet"
+          }
+        }
+      }
+    },
+    "workspace.organizations.emptyMessage": {
+      "comment": "Organizations list empty state body; explains Promote",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "An Organization is created when you promote an organization subject from a card on an Evidence graph. Promoted organizations appear here, by name."
+          }
+        }
+      }
+    },
+    "workspace.organizations.rowAccessibilityExtraTyped": {
+      "comment": "VoiceOver label for an Organizations row with other names and a type; arguments are the title, the extra-name count, the type, and the ref",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@, and %#@extra@, %3$@, %4$@"
+          },
+          "substitutions": {
+            "extra": {
+              "argNum": 2,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg other name"
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg other names"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "workspace.organizations.rowAccessibilityExtra": {
+      "comment": "VoiceOver label for an Organizations row with other names and no type; arguments are the title, the extra-name count, and the ref",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@, and %#@extra@, %3$@"
+          },
+          "substitutions": {
+            "extra": {
+              "argNum": 2,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg other name"
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg other names"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "workspace.organizations.rowAccessibilityTyped": {
+      "comment": "VoiceOver label for an Organizations row with one name and a type; arguments are the title, the type, and the ref",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@, %2$@, %3$@"
+          }
+        }
+      }
+    },
+    "workspace.organizations.rowAccessibility": {
+      "comment": "VoiceOver label for an Organizations row with one name and no type; arguments are the title and the ref",
       "extractionState": "manual",
       "localizations": {
         "en": {
