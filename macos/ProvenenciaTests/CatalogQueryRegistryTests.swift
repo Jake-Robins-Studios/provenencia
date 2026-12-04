@@ -8,6 +8,16 @@ struct CatalogQueryRegistryTests {
     private let projectDir = "/tmp/catalog-query-registry.provenencia"
     private let author = catalogMetadataField("f1", label: "Author")
 
+    /// The Conclusion list kinds; every test that names them all reads this.
+    private static let conclusionListKinds: [CatalogQueryKey.Kind] = [
+        .personsList, .eventsList, .placesList, .organizationsList,
+    ]
+
+    private func conclusionListKeys(_ project: ProjectKey) -> [CatalogQueryKey] {
+        [.personsList(project: project), .eventsList(project: project), .placesList(project: project),
+         .organizationsList(project: project)]
+    }
+
     private func makeSession(store: FakeStore = FakeStore()) -> WorkspaceSession {
         WorkspaceSession(projectKey: ProjectKey(projectDir: projectDir), store: store)
     }
@@ -514,9 +524,9 @@ struct CatalogQueryRegistryTests {
         let registry = CatalogQueryRegistry.standard
         let project = ProjectKey(projectDir: projectDir)
         #expect(registry.hiddenPolicy(.conclusionDetail(project: project, entityId: "e1")) == .markStale)
-        #expect(registry.hiddenPolicy(.personsList(project: project)) == .markStale)
-        #expect(registry.hiddenPolicy(.eventsList(project: project)) == .markStale)
-        #expect(registry.hiddenPolicy(.placesList(project: project)) == .markStale)
+        for key in conclusionListKeys(project) {
+            #expect(registry.hiddenPolicy(key) == .markStale, "\(key)")
+        }
         #expect(registry.hiddenPolicy(.sourcesList(project: project)) == .markStale)
         #expect(registry.hiddenPolicy(.sourceWorkspace(project: project, sourceId: "s1")) == .markStale)
     }
@@ -599,12 +609,12 @@ struct CatalogQueryRegistryTests {
         #expect(planted != Set(kinds))
     }
 
-    @Test func lastUpdatedPatchesAreDeclaredOnTheFourLists() {
+    @Test func lastUpdatedPatchesAreDeclaredOnTheConclusionListsAndSources() {
         let project = ProjectKey(projectDir: projectDir)
         func follows(_ key: CatalogQueryKey) -> CatalogQueryFollows? {
             key.kind.descriptor.patches.compactMap(\.follows).first
         }
-        for key in [CatalogQueryKey.personsList(project: project), .eventsList(project: project), .placesList(project: project)] {
+        for key in conclusionListKeys(project) {
             #expect(follows(key) == .handle, "\(key)")
         }
         let sourcesList = CatalogQueryKey.sourcesList(project: project)
@@ -1188,7 +1198,7 @@ struct CatalogQueryRegistryTests {
         )
         // The effect slots a key follows are declared on its kind.
         #expect(CatalogQueryKey.Kind.evidenceGraph.descriptor.refreshes.map(\.follows) == [.evidenceGraphs, .touchedHandles])
-        for kind in [CatalogQueryKey.Kind.personsList, .eventsList, .placesList] {
+        for kind in Self.conclusionListKinds {
             #expect(kind.descriptor.refreshes.map(\.follows) == [.touchedHandles, .list(.propertyVocabulary)], "\(kind)")
             guard case .run = kind.descriptor.refreshes[0].action else {
                 Issue.record("\(kind)'s first refresh is not a partial re-read")
@@ -1244,6 +1254,7 @@ struct CatalogQueryRegistryTests {
         session.setQueryValue(CatalogQueryKey.personsList(project: project), value: CatalogListRows<CatalogPersonSummary>())
         session.setQueryValue(CatalogQueryKey.eventsList(project: project), value: CatalogListRows<CatalogEventSummary>())
         session.setQueryValue(CatalogQueryKey.placesList(project: project), value: CatalogListRows<CatalogPlaceSummary>())
+        session.setQueryValue(CatalogQueryKey.organizationsList(project: project), value: CatalogListRows<CatalogOrganizationSummary>())
         let detailKey = CatalogQueryKey.conclusionDetail(project: project, entityId: "e1")
         let otherKey = CatalogQueryKey.conclusionDetail(project: project, entityId: "e2")
         session.setQueryValue(detailKey, value: CatalogConclusionDetail(entity: entity("e1"), fields: []))
@@ -1874,6 +1885,7 @@ struct CatalogQueryRegistryTests {
             "personsList": .personsList(project: project),
             "eventsList": .eventsList(project: project),
             "placesList": .placesList(project: project),
+            "organizationsList": .organizationsList(project: project),
             "conclusionDetail": .conclusionDetail(project: project, entityId: "e1"),
             "personClaims": .personClaims(project: project, entityId: "e1"),
             "personFamily": .personFamily(project: project, entityId: "e1"),
@@ -1892,6 +1904,7 @@ struct CatalogQueryRegistryTests {
         session.setQueryValue(keys["personsList"]!, value: CatalogListRows<CatalogPersonSummary>())
         session.setQueryValue(keys["eventsList"]!, value: CatalogListRows<CatalogEventSummary>())
         session.setQueryValue(keys["placesList"]!, value: CatalogListRows<CatalogPlaceSummary>())
+        session.setQueryValue(keys["organizationsList"]!, value: CatalogListRows<CatalogOrganizationSummary>())
         session.setQueryValue(keys["conclusionDetail"]!, value: CatalogConclusionDetail(entity: entity("e1"), fields: []))
         session.setQueryValue(keys["personClaims"]!, value: CatalogPersonClaims())
         session.setQueryValue(keys["personFamily"]!, value: CatalogPersonFamily(units: []))
@@ -1928,7 +1941,7 @@ struct CatalogQueryRegistryTests {
             name: "property vocabulary",
             effects: CatalogWriteEffects(lists: [.propertyVocabulary]),
             reached: [
-                "propertiesWorkspace", "personsList", "eventsList", "placesList",
+                "propertiesWorkspace", "personsList", "eventsList", "placesList", "organizationsList",
                 "conclusionDetail", "personClaims", "personFamily", "personEvents", "personRecordLinks",
             ]
         ),
@@ -1955,10 +1968,9 @@ struct CatalogQueryRegistryTests {
         let registry = CatalogQueryRegistry.standard
         let project = ProjectKey(projectDir: projectDir)
         let source = CatalogSource(id: "s1", ref: "SRC-1", sourceTypeID: "", title: "T", description: "")
-        let conclusionKinds: Set<CatalogQueryKey.Kind> = [
-            .personsList, .eventsList, .placesList, .conclusionDetail, .personClaims, .personFamily, .personEvents,
-            .personRecordLinks,
-        ]
+        let conclusionKinds = Set<CatalogQueryKey.Kind>([
+            .conclusionDetail, .personClaims, .personFamily, .personEvents, .personRecordLinks,
+        ]).union(Self.conclusionListKinds)
         let mutations: [CatalogMutation] = [
             .updatedSource(source), .changedSourceType(source), .createdSource(source),
             .createdMetadataField(catalogMetadataField("f2", label: "Date")),
