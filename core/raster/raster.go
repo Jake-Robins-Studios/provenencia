@@ -1,6 +1,6 @@
 // Package raster is the one bounded image codec: it decodes only allowlisted
 // formats, refuses input over a byte limit (MaxDecodeBytes) and an image over
-// a pixel budget (MaxDecodePixels, scaled by bit depth), and re-encodes. Thumbnails and staged
+// a pixel budget (MaxDecodePixels, scaled for 16-bit color), and re-encodes. Thumbnails and staged
 // images both use it.
 //
 // Security: golang.org/x/image decoders (bmp, tiff, webp) parse fully
@@ -40,13 +40,12 @@ const DefaultQuality = 85
 // output allocations even if callers become externally parameterized.
 const MaxEdgeLimit = 4096
 
-// MaxDecodePixels caps declared width*height times bytes per component
-// (bytesPerComponent) before full decode, so a 16-bit image may declare half
-// as many pixels. Decoders allocate pixel buffers from header dimensions, so
-// this is the primary defense against decompression bombs (see image package
-// security notes). Swift's ImageHeaderDecode.depthFactor scales its budget the
-// same way.
-const MaxDecodePixels = 64_000_000 // 64 MP of 8-bit RGBA, 256 MB (≈ 244 MiB) at any depth
+// MaxDecodePixels caps declared width*height times budgetFactor before full
+// decode, so a 16-bit color image may declare half as many pixels. Decoders
+// allocate pixel buffers from header dimensions, so this is the primary
+// defense against decompression bombs (see image package security notes).
+// Swift's ImageHeaderDecode.depthFactor scales its own budget by bit depth.
+const MaxDecodePixels = 64_000_000 // 64 MP of 8-bit RGBA: a buffer of at most 256 MB (≈ 244 MiB)
 
 // MaxDecodeBytes caps how many bytes a decode may see. decode refuses larger
 // input before it reads a header.
@@ -57,7 +56,7 @@ const MaxDecodeBytes = 128 << 20 // 128 MiB
 var maxDecodeBytes = MaxDecodeBytes
 
 // ErrTooLarge means the input is longer than MaxDecodeBytes, or the image
-// declares more pixels than MaxDecodePixels allows at its bit depth, so it was
+// declares more pixels than MaxDecodePixels allows for its color model, so it was
 // rejected before full decode.
 var ErrTooLarge = errors.New("raster: image exceeds decode budget")
 
@@ -118,8 +117,8 @@ func Supported(mediaType string) bool {
 // EncodeJPEG decodes src, scales to MaxEdge, applies Transforms, and encodes JPEG.
 // Before full decode it checks the input length against MaxDecodeBytes
 // (ErrTooLarge), the sniffed format against the package allowlist
-// (ErrUnsupportedFormat) and the declared pixel count, scaled by bit depth,
-// against MaxDecodePixels (ErrTooLarge), so header-declared decompression bombs never allocate.
+// (ErrUnsupportedFormat) and the declared pixel count, doubled for 16-bit
+// color, against MaxDecodePixels (ErrTooLarge), so header-declared decompression bombs never allocate.
 // Bytes of an allowlisted format that cannot be decoded are ErrUndecodable.
 //
 // A JPEG declaring more than MaxDecodePixels is not refused: it decodes at 1/8
@@ -178,7 +177,7 @@ func checkMaxEdge(opts Options) error {
 
 // decode refuses input over maxDecodeBytes, a format outside formats (or
 // outside supportedFormats) and an image declaring more than MaxDecodePixels
-// (scaled by bytesPerComponent) before any full decode.
+// (scaled by budgetFactor) before any full decode.
 //
 // When reduceJPEG is set, a JPEG declaring more than MaxDecodePixels is not
 // refused: it decodes at 1/8 scale from its DC coefficients (decodeJPEGDC).
@@ -204,7 +203,7 @@ func decode(src []byte, formats []string, reduceJPEG bool) (image.Image, error) 
 	if cfg.Width < 1 || cfg.Height < 1 {
 		return nil, ErrTooLarge
 	}
-	if int64(cfg.Width)*int64(cfg.Height)*bytesPerComponent(cfg.ColorModel) > MaxDecodePixels {
+	if int64(cfg.Width)*int64(cfg.Height)*budgetFactor(cfg.ColorModel) > MaxDecodePixels {
 		if !reduceJPEG || format != "jpeg" {
 			return nil, ErrTooLarge
 		}
@@ -231,12 +230,14 @@ func decode(src []byte, formats []string, reduceJPEG bool) (image.Image, error) 
 	return img, nil
 }
 
-// bytesPerComponent is 2 for the 16-bit color models the decoders return and
-// 1 for every other model, the factor Swift's ImageHeaderDecode.depthFactor
-// applies to its budget.
-func bytesPerComponent(m color.Model) int64 {
+// budgetFactor is how many 4-byte pixels one decoded pixel of model m holds:
+// 2 for 16-bit color (RGBA64, NRGBA64: 8 bytes a pixel) and 1 for every other
+// model the decoders return, none over 4 bytes (16-bit gray is 2). Swift's
+// ImageHeaderDecode.depthFactor counts bytes per component instead, because
+// ImageIO decodes into its own buffers.
+func budgetFactor(m color.Model) int64 {
 	switch m {
-	case color.RGBA64Model, color.NRGBA64Model, color.Gray16Model, color.Alpha16Model:
+	case color.RGBA64Model, color.NRGBA64Model:
 		return 2
 	}
 	return 1

@@ -22,12 +22,12 @@ import (
 // stays a few bytes long.
 func HeaderOnlyPNG(t *testing.T, w, h uint32) []byte {
 	t.Helper()
-	return HeaderOnlyPNGDepth(t, w, h, 8)
+	return HeaderOnlyPNGType(t, w, h, 8, 6)
 }
 
-// HeaderOnlyPNGDepth is HeaderOnlyPNG with bitDepth bits per RGBA component
-// (8 or 16).
-func HeaderOnlyPNGDepth(t *testing.T, w, h uint32, bitDepth byte) []byte {
+// HeaderOnlyPNGType is HeaderOnlyPNG with an IHDR bit depth (8 or 16) and
+// color type (0 gray, 2 RGB, 6 RGBA).
+func HeaderOnlyPNGType(t *testing.T, w, h uint32, bitDepth, colorType byte) []byte {
 	t.Helper()
 	var buf bytes.Buffer
 	buf.Write([]byte{0x89, 'P', 'N', 'G', '\r', '\n', 0x1a, '\n'})
@@ -35,7 +35,7 @@ func HeaderOnlyPNGDepth(t *testing.T, w, h uint32, bitDepth byte) []byte {
 	binary.BigEndian.PutUint32(data[0:], w)
 	binary.BigEndian.PutUint32(data[4:], h)
 	data[8] = bitDepth
-	data[9] = 6 // color type RGBA
+	data[9] = colorType
 	var length [4]byte
 	binary.BigEndian.PutUint32(length[:], 13)
 	buf.Write(length[:])
