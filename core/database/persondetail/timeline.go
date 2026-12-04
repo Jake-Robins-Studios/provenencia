@@ -129,7 +129,7 @@ func PersonEvents(c *database.Catalog, entityID []byte, in *graphcache.PageInput
 	if err != nil {
 		return Timeline{}, none, err
 	}
-	summaries := conclusionsummaries.NewSummaries(personRows, eventRows, nil)
+	summaries := conclusionsummaries.NewSummaries(conclusionsummaries.RowsOf(personRows), conclusionsummaries.RowsOf(eventRows))
 	index := make(map[string]int, len(personRows))
 	for i, p := range personRows {
 		index[string(p.Entity.ID)] = i

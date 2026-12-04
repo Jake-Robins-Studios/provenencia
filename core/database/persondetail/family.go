@@ -246,7 +246,7 @@ func PersonFamily(c *database.Catalog, entityID []byte, in *graphcache.PageInput
 	if err != nil {
 		return Family{}, conclusionsummaries.Summaries{}, err
 	}
-	summaries := conclusionsummaries.NewSummaries(persons, events, nil)
+	summaries := conclusionsummaries.NewSummaries(conclusionsummaries.RowsOf(persons), conclusionsummaries.RowsOf(events))
 	for i := range family.Couples {
 		pivots := family.Couples[i].Marriages
 		var marriages [][]byte

@@ -27,7 +27,7 @@ func TestDropUnread(t *testing.T) {
 	}}
 	// 3, 4, 5 and 6 are read; 2 and 7 are not. The first partner is unread and leaves its unit
 	// empty although its child is read; the second keeps both; the one-parent unit is empty.
-	got := dropUnread(family, conclusionsummaries.NewSummaries([]conclusionsummaries.PersonSummary{row(3), row(4), row(5), row(6)}, nil, nil))
+	got := dropUnread(family, conclusionsummaries.NewSummaries(conclusionsummaries.RowsOf([]conclusionsummaries.PersonSummary{row(3), row(4), row(5), row(6)})))
 	if len(got.Units) != 1 {
 		t.Fatalf("%d units, want 1: %+v", len(got.Units), got.Units)
 	}
@@ -35,7 +35,7 @@ func TestDropUnread(t *testing.T) {
 		t.Fatalf("partner unit %+v", u)
 	}
 	// A partner no one read empties its unit although it has a child.
-	got = dropUnread(family, conclusionsummaries.NewSummaries([]conclusionsummaries.PersonSummary{row(3), row(4), row(6)}, nil, nil))
+	got = dropUnread(family, conclusionsummaries.NewSummaries(conclusionsummaries.RowsOf([]conclusionsummaries.PersonSummary{row(3), row(4), row(6)})))
 	if len(got.Units) != 0 {
 		t.Fatalf("units %+v, want none", got.Units)
 	}
@@ -75,8 +75,8 @@ func TestDropUnreadGroupsAndCouples(t *testing.T) {
 	}
 	// 3, 4, 6 and 7 are read; the person 1, 2, 5 and 8 are not.
 	read := conclusionsummaries.NewSummaries(
-		[]conclusionsummaries.PersonSummary{person(3), person(6), person(7), person(4)},
-		[]conclusionsummaries.EventSummary{event(20), event(22), event(23)}, nil)
+		conclusionsummaries.RowsOf([]conclusionsummaries.PersonSummary{person(3), person(6), person(7), person(4)}),
+		conclusionsummaries.RowsOf([]conclusionsummaries.EventSummary{event(20), event(22), event(23)}))
 	got := dropUnread(family, read)
 	if len(got.Groups) != 2 {
 		t.Fatalf("%d groups, want 2: %+v", len(got.Groups), got.Groups)
@@ -94,14 +94,14 @@ func TestDropUnreadGroupsAndCouples(t *testing.T) {
 	}
 	// With the person and the partner read, the couples stay.
 	read = conclusionsummaries.NewSummaries(
-		[]conclusionsummaries.PersonSummary{person(1), person(2), person(3), person(7)},
-		[]conclusionsummaries.EventSummary{event(20), event(22)}, nil)
+		conclusionsummaries.RowsOf([]conclusionsummaries.PersonSummary{person(1), person(2), person(3), person(7)}),
+		conclusionsummaries.RowsOf([]conclusionsummaries.EventSummary{event(20), event(22)}))
 	got = dropUnread(family, read)
 	if len(got.Couples) != 2 || len(got.Couples[0].Marriages) != 1 || got.Couples[1].B[0] != 7 {
 		t.Fatalf("couples %+v", got.Couples)
 	}
 	// An unread person leaves the first group even when no one else is left.
-	got = dropUnread(Family{Person: id(1), Groups: family.Groups[:1]}, conclusionsummaries.NewSummaries(nil, nil, nil))
+	got = dropUnread(Family{Person: id(1), Groups: family.Groups[:1]}, conclusionsummaries.NewSummaries())
 	if len(got.Groups) != 1 || len(got.Groups[0].Children) != 0 {
 		t.Fatalf("groups %+v, want the first group kept empty", got.Groups)
 	}

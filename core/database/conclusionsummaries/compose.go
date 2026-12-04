@@ -339,7 +339,7 @@ func readerOf[H listRow[H]](read kindRead[H], check func(g *graphcache.Graph, v 
 	return kindReader{
 		read: func(g *graphcache.Graph, ids [][]byte, store bool, rec *inputBudget) ([]Row, map[string][]graphcache.InputKey, error) {
 			out, inputs, err := read(g, ids, false, store, rec)
-			return rowsOf(out), inputs, err
+			return RowsOf(out), inputs, err
 		},
 		check: check,
 		list:  listOf(read, keyer),
@@ -365,7 +365,7 @@ func listOf[H listRow[H]](read kindRead[H], keyer func(c *database.Catalog) (fun
 			}
 			rows[i] = h.withList(key(h), updated)
 		}
-		return rowsOf(rows), nil
+		return RowsOf(rows), nil
 	}
 }
 
@@ -397,7 +397,8 @@ var readerByKind = map[string]kindReader{
 	vocabkey.Organization: readerOf(organizations, checkFinished(organizations, finishOrganization), keyerOf(organizationListKey)),
 }
 
-func rowsOf[H Row](rows []H) []Row {
+// RowsOf is rows as Rows, for NewSummaries.
+func RowsOf[H Row](rows []H) []Row {
 	out := make([]Row, len(rows))
 	for i, r := range rows {
 		out[i] = r
@@ -427,35 +428,26 @@ func (h Summaries) Row(kind string, id []byte) (Row, bool) {
 	return r, ok
 }
 
-// Person is the summary of the Person with id, or false when it was not read.
-func (h Summaries) Person(id []byte) (PersonSummary, bool) {
-	r, ok := h.Row(vocabkey.Person, id)
+// RowOf is the summary of the entity with id as the kind H summarizes, or
+// false when it was not read. The kind is the one H's zero value names.
+func RowOf[H Row](h Summaries, id []byte) (H, bool) {
+	var zero H
+	r, ok := h.Row(zero.PrimaryKind(), id)
 	if !ok {
-		return PersonSummary{}, false
+		return zero, false
 	}
-	v, ok := r.(PersonSummary)
+	v, ok := r.(H)
 	return v, ok
 }
+
+// Person is the summary of the Person with id, or false when it was not read.
+func (h Summaries) Person(id []byte) (PersonSummary, bool) { return RowOf[PersonSummary](h, id) }
 
 // Event is the summary of the Event with id, or false when it was not read.
-func (h Summaries) Event(id []byte) (EventSummary, bool) {
-	r, ok := h.Row(vocabkey.Event, id)
-	if !ok {
-		return EventSummary{}, false
-	}
-	v, ok := r.(EventSummary)
-	return v, ok
-}
+func (h Summaries) Event(id []byte) (EventSummary, bool) { return RowOf[EventSummary](h, id) }
 
 // Place is the summary of the Place with id, or false when it was not read.
-func (h Summaries) Place(id []byte) (PlaceSummary, bool) {
-	r, ok := h.Row(vocabkey.Place, id)
-	if !ok {
-		return PlaceSummary{}, false
-	}
-	v, ok := r.(PlaceSummary)
-	return v, ok
-}
+func (h Summaries) Place(id []byte) (PlaceSummary, bool) { return RowOf[PlaceSummary](h, id) }
 
 // PictureImageFileIDs is the image File of every summary that leads with a
 // picture, for one files.RelPaths call.
@@ -494,12 +486,13 @@ func (w *Want) Add(kind string, id []byte) {
 // IDs returns the ids asked for of kind, in the order they were added.
 func (w Want) IDs(kind string) [][]byte { return w.ids[kind] }
 
-// NewSummaries indexes the given rows by the entity's raw id.
-func NewSummaries(ps []PersonSummary, es []EventSummary, pl []PlaceSummary) Summaries {
+// NewSummaries indexes the given rows by the entity's raw id; build each list
+// with RowsOf.
+func NewSummaries(lists ...[]Row) Summaries {
 	out := Summaries{rows: map[string]map[string]Row{}}
-	out.add(rowsOf(ps))
-	out.add(rowsOf(es))
-	out.add(rowsOf(pl))
+	for _, rows := range lists {
+		out.add(rows)
+	}
 	return out
 }
 
