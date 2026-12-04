@@ -89,6 +89,10 @@ type KindSpec struct {
 	// Handle marks a Conclusion handle kind (a primary kind): its hits
 	// carry member counts and read the handle field map.
 	Handle bool
+	// Words name the kind in a query ("person", "org"). Beside another word,
+	// one sorts the kind's hits first; it finds nothing by itself
+	// (namedKinds).
+	Words []string
 }
 
 // Registry is the declarative searchable-kind table for Spike 3+.
@@ -147,12 +151,13 @@ var Registry = []KindSpec{
 // persons, events, places and organizations, then sources (1, above). Types and fields stay at 0.
 // Documents are match text from the list summaries.
 func init() {
-	handle := func(kind string, priority int) {
+	handle := func(kind string, priority int, words ...string) {
 		Registry = append(Registry, KindSpec{
 			Kind:                kind,
 			DefaultInEverything: true,
 			Priority:            priority,
 			Handle:              true,
+			Words:               words,
 			Fields: []FieldWeight{
 				{Name: "title", Weight: 10},
 				{Name: "ref", Weight: 12},
@@ -160,10 +165,40 @@ func init() {
 			},
 		})
 	}
-	handle(KindPerson, 4)
-	handle(KindEvent, 3)
-	handle(KindPlace, 2)
-	handle(KindOrganization, 2)
+	handle(KindPerson, 4, "person", "people")
+	handle(KindEvent, 3, "event")
+	handle(KindPlace, 2, "place")
+	handle(KindOrganization, 2, "organization", "org")
+}
+
+// kindWordMinPrefix is the shortest start of a kind word that names the kind
+// while it is typed ("orga"); a shorter one ("eve", "or") is only text.
+const kindWordMinPrefix = 4
+
+// namedKinds are the kinds a query names by a kind word, when it has another
+// word too: those kinds' hits sort first. A query of kind words alone names
+// none, so it is only text.
+func namedKinds(tokens []string) map[string]bool {
+	named := map[string]bool{}
+	other := false
+	for _, tok := range tokens {
+		found := false
+		for _, spec := range Registry {
+			for _, w := range spec.Words {
+				if tok == w || (len(tok) >= kindWordMinPrefix && strings.HasPrefix(w, tok)) {
+					named[spec.Kind] = true
+					found = true
+				}
+			}
+		}
+		if !found {
+			other = true
+		}
+	}
+	if !other {
+		return nil
+	}
+	return named
 }
 
 // effectiveKinds is the kinds a query may return: q.Kinds that the registry

@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"sort"
+	"strings"
 	"testing"
 
 	"github.com/Jake-Robins-Studios/provenencia/core/database"
@@ -387,29 +388,71 @@ func TestHandleSearchFindsTheType(t *testing.T) {
 	})
 }
 
-// A handle's kind word is match text: it ranks that kind first and drops no
-// other hit, and it is never the match line.
-func TestHandleSearchReadsTheKindWord(t *testing.T) {
+// A ref's prefix is not match text: "org" names no organization by its ORG-
+// ref, while the ref's token still matches.
+func TestHandleSearchSkipsTheRefPrefix(t *testing.T) {
 	f := newHandleFixture(t)
-	// The same title: without the kind word, a person outranks an organization
-	// by kind priority.
-	org := f.promote(f.organization("Smith"), nil)
-	person := f.promote(f.person("Smith"), nil)
+	jones := f.promote(f.organization("Jones"), nil)
+	robins := f.promote(f.person("Robins"), nil)
 
-	t.Run("the kind word ranks its kind first", func(t *testing.T) {
-		hits := f.search("Smith organization")
-		if len(hits) != 2 || hits[0].Ref != org.Entity.Ref || hits[1].Ref != person.Entity.Ref {
+	for _, query := range []string{"Robins org", "Robins or"} {
+		t.Run(query, func(t *testing.T) {
+			for _, h := range f.search(query) {
+				if h.Ref == jones.Entity.Ref {
+					t.Fatalf("found %s by its ref prefix: %+v", h.Ref, h)
+				}
+			}
+		})
+	}
+
+	t.Run("the token still matches", func(t *testing.T) {
+		_, token, _ := strings.Cut(robins.Entity.Ref, "-")
+		hits := f.search(token, KindPerson)
+		if len(hits) != 1 || hits[0].Ref != robins.Entity.Ref {
 			t.Fatalf("got %+v", hits)
 		}
-		if hits[0].MatchSnippet != "" {
-			t.Fatalf("match line %q", hits[0].MatchSnippet)
+	})
+}
+
+// A kind word beside another word sorts that kind's hits first. It never finds
+// a record by itself, and it drops no hit.
+func TestHandleSearchReadsTheKindWord(t *testing.T) {
+	f := newHandleFixture(t)
+	household := f.promote(f.organization("Robins"), nil)
+	person := f.promote(f.person("Robins"), nil)
+	other := f.promote(f.organization("Jones"), nil)
+
+	for _, query := range []string{"Robins organization", "Robins org", "Robins orga"} {
+		t.Run(query, func(t *testing.T) {
+			hits := f.search(query)
+			if len(hits) != 2 || hits[0].Ref != household.Entity.Ref || hits[1].Ref != person.Entity.Ref {
+				t.Fatalf("got %+v", hits)
+			}
+			if hits[0].MatchSnippet != "" {
+				t.Fatalf("match line %q", hits[0].MatchSnippet)
+			}
+		})
+	}
+
+	t.Run("without the kind word, the person's priority leads", func(t *testing.T) {
+		hits := f.search("Robins")
+		if len(hits) != 2 || hits[0].Ref != person.Entity.Ref {
+			t.Fatalf("got %+v", hits)
 		}
 	})
 
-	t.Run("the kind word alone lists the kind", func(t *testing.T) {
-		hits := f.search("organization")
-		if refsOf(hits) != fmt.Sprint([]string{"organization:" + org.Entity.Ref}) {
-			t.Fatalf("got %s", refsOf(hits))
+	t.Run("a short start of a kind word is only text", func(t *testing.T) {
+		hits := f.search("Robins or")
+		if len(hits) == 0 || hits[0].Ref != person.Entity.Ref {
+			t.Fatalf("got %+v", hits)
+		}
+	})
+
+	t.Run("the kind word alone finds no record by its kind", func(t *testing.T) {
+		for _, h := range f.search("organization") {
+			if h.Ref == other.Entity.Ref || h.Ref == household.Entity.Ref {
+				t.Fatalf("found %s by its kind", h.Ref)
+			}
 		}
 	})
 }
@@ -557,7 +600,7 @@ func TestKindPriorityIsATenthOfTheScore(t *testing.T) {
 	for i := range equal {
 		equal[i].Score = applyScoreMix(equal[i].Score, equal[i].Kind)
 	}
-	sortHits(equal)
+	sortHits(equal, nil)
 	if got := kindsOf(equal); fmt.Sprint(got) != fmt.Sprint([]string{KindPerson, KindEvent, KindOrganization, KindPlace, KindSource, KindEvidenceGraph, KindSourceType}) {
 		t.Fatalf("equal text, got %v", got)
 	}

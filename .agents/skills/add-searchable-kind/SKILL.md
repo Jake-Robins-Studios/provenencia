@@ -25,6 +25,7 @@ Authoritative behavior: [`docs/deployment-plan/archive/spike-3/omnibar-search.md
 - [ ] Location mapper → WorkspaceLocation (section + deep id)
 - [ ] DefaultInEverything / ContextSections for ranking boosts
 - [ ] Priority share of the kind tenth (persons 4, events 3, places 2, organizations 2, sources 1, other 0: types, fields, Evidence graphs)
+- [ ] Kind words: a handle kind's `handle(kind, priority, words…)` names the words that sort its hits first when a query holds one beside another word (`namedKinds`). They are query words, never document text
 - [ ] FTS projector in core/database/searchindex (Upsert/Delete/Rebuild; unicode61 **and** trigram indexes)
 - [ ] A `fieldValuesForKind` case (`core/search/fts.go`) mapping the document's columns onto every registry field the kind declares.
 - [ ] Write-path reproject on domain mutators (same tx when practical)
@@ -49,6 +50,7 @@ Add a `KindSpec`:
 | `ContextSections` | Sections that boost this kind (`sources`, `source-types`, …) |
 | `ContextBoost` | Multiplier when request location section matches |
 | `Priority` | Share of the kind tenth of the score (`ScoreMix`). Persons 4, events 3, places 2, organizations 2, sources 1, other 0 (types, fields, Evidence graphs). The searcher normalizes by the maximum and does not read the name. |
+| `Words` | Query words that name the kind ("person", "org"; a start of one at least four letters long counts). Beside another word, they sort the kind's hits first; alone, they are only text. Never written into a document. |
 | `Handle` | True for Conclusion handle kinds (the primary kinds). Set only by the `handle` helper in `init`; drives member counts and the handle field map. `TestHandleKindsArePrimaryKinds` ties it to `vocabkey.PrimaryKinds()`. |
 | `DefaultInEverything` | Include when no facet filter (Spike 3: true for Sources/types/fields) |
 

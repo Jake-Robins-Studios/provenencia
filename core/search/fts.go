@@ -147,7 +147,7 @@ func (f *FTSSearcher) Search(ctx context.Context, c *database.Catalog, q Query) 
 		if !ok || !containsKind(kinds, d.kind) {
 			continue
 		}
-		values := fieldValuesForKind(d.kind, d.title, d.ref, d.secondary, d.body)
+		values := fieldValuesForKind(d.kind, d.title, searchindex.RefMatchText(d.ref), d.secondary, d.body)
 		score, reason, snippet := scoreFields(spec, values, qtoks)
 		if d.refMatch == refMatchExact || d.refMatch == refMatchPrefix {
 			reason = "ref"
@@ -199,7 +199,7 @@ func (f *FTSSearcher) Search(ctx context.Context, c *database.Catalog, q Query) 
 		})
 	}
 
-	sortHits(hits)
+	sortHits(hits, namedKinds(tokens))
 	if len(hits) > limit {
 		hits = hits[:limit]
 	}
@@ -209,9 +209,13 @@ func (f *FTSSearcher) Search(ctx context.Context, c *database.Catalog, q Query) 
 	return hits, nil
 }
 
-// sortHits orders by the mixed score, then kind name, then title.
-func sortHits(hits []Hit) {
+// sortHits orders the kinds the query names first, then by the mixed score,
+// then kind name, then title.
+func sortHits(hits []Hit, named map[string]bool) {
 	sort.SliceStable(hits, func(i, j int) bool {
+		if ni, nj := named[hits[i].Kind], named[hits[j].Kind]; ni != nj {
+			return ni
+		}
 		if hits[i].Score != hits[j].Score {
 			return hits[i].Score > hits[j].Score
 		}
@@ -408,7 +412,7 @@ func mergeTrigramCandidates(ctx context.Context, db *sql.DB, byKey map[string]do
 			_ = prev
 			continue
 		}
-		values := fieldValuesForKind(d.kind, d.title, d.ref, d.secondary, d.body)
+		values := fieldValuesForKind(d.kind, d.title, searchindex.RefMatchText(d.ref), d.secondary, d.body)
 		sim, reason := bestFuzzyFieldScore(values, tokens)
 		if sim < FuzzyWeights.JaroWinklerMin {
 			continue
