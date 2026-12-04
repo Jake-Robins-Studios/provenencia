@@ -1,10 +1,10 @@
 # S17-D10 — Promote page: the research label field on a row
 
-**Kind:** Claude Design board (**enhancement** of the Promote page: add a research label field under a row whose record would be titled by its ref, to the existing frames)
+**Kind:** Claude Design board (**enhancement** of the Promote page: add a research label field on a row whose record would be titled by its ref, to the existing frames)
 **Spike:** Provenencia Spike 17, slice 6
 **View:** the Promote page
 **Implements later as:** PR **S17-15**
-**Board:** the Promote board, https://claude.ai/artifact/GpPt9dr1dvjtqdCYmZNAFj — not drawn yet
+**Board:** the Promote board, https://claude.ai/artifact/GpPt9dr1dvjtqdCYmZNAFj — agreed 2026-12-04. Frames `pl-1a`, `pl-1b`, `pl-2`, `pl-2a`–`pl-2c`, `pl-3`, and the by-function turn's `rl-1`, `rl-1a`–`rl-1c`, `rl-2`, `pg-1`, `pg-1W`, `nd-3`, `nd-5`. The board moved the field onto the row line and shortened the visible sentence; PL-1 and PL-2 below record that
 **Review:** with the plan, in [`../prs/S17-15-promote-label-field.review.md`](../prs/S17-15-promote-label-field.review.md)
 **Depends on:** S17-14 (landed [#1122](https://github.com/Jake-Robins-Studios/provenencia/pull/1122)): the research label, its copy and the page header's dialog; S17-07 (landed [#1127](https://github.com/Jake-Robins-Studios/provenencia/pull/1127)): the Organizations section; S18-04 (landed [#1093](https://github.com/Jake-Robins-Studios/provenencia/pull/1093)): Done holds a leave while it saves
 **Related:** working rules "Promote's label prompt reads the title rule" and "The app calls a handle's label a research label" in [`../deployment-plan.md`](../deployment-plan.md#working-labels); [`../working-labels.md`](../working-labels.md); [`macos-client-patterns.md` § 9](../../../macos-client-patterns.md#9-window-widths-regular-and-wide)
@@ -115,20 +115,20 @@ This is an **enhancement** of the Promote frames: add the field and its states t
 
 | ID | Requirement |
 | --- | --- |
-| PL-1 | **The field.** Under a row that shows it, one kit Field: the row's sentence followed by "Add a research label?" as its label, over a small Input with the placeholder "Research label". It sits directly under the row's line, at the note indent (where the row's name starts), before the row's Updated caption, warnings and connection subrows, and is no wider than the target column. The row's columns, its target menu and its badges do not move |
-| PL-2 | **The sentence per kind.** Person: "This person has no name. Add a research label?" Event: "This event has no name, people, type or place. Add a research label?" Place: "This place has no toponym. Add a research label?" Organization: "This organization has no organization name. Add a research label?" |
+| PL-1 | **The field.** A row that shows it holds one small kit Input in the row's free slot, right of the target menu, on the row's own line, so the row is no taller; the Input fills the slot up to 340 pt, with the kind's example as its placeholder, and a help icon after it whose tooltip reads "Your own name for this record. It titles the record until a source names it, and is never read as evidence." The section's column header names the slot "Research label", beside On this Source and Promotes to, only in a section with a row that shows the field. The row's columns, its target menu and its badges do not move |
+| PL-2 | **What is missing, per kind.** After the row's ref, in italic: "· no name" (person), "· no name, people, type or place" (event), "· no toponym" (place), "· no organization name" (organization). The full sentence is the Input's spoken label: "This person has no name. Add a research label?", "This event has no name, people, type or place. Add a research label?", "This place has no toponym. Add a research label?", "This organization has no organization name. Add a research label?". Placeholders: "e.g. Mother of James", "e.g. The Smith wedding", "e.g. The family farm", "e.g. The Smith household" |
 | PL-3 | **A new household.** On the 1901 census graph, the Smith household row (italic card label "the Smith household", `COR-5HS2K`) set to New Organization shows the field, typed "the Smith household". The four named People rows, the Residence event (it has a type) and 12 Mill Lane (it has a toponym) show none |
 | PL-4 | **Following the target.** A nameless person card ("the mother", `COR-8XW3D`) whose target is `PER-7KQ2M`, a record titled by its ref, shows the field. Picking New keeps it, with what was typed. Picking a record titled by its research label (*Mother of James* over `PER-3JD9R`) or by a name hides it. Picking Skip hides it. Picking New again shows it with the typed text |
 | PL-5 | **Empty by default.** The field starts empty, with no required mark and no dismiss. An empty field promotes as today |
 | PL-6 | **Saving.** While Done saves, the field is disabled with the rest of the page. A failed save keeps the typed text |
 | PL-7 | **Leaving.** Leaving with typed text asks the existing leave question; a typed label counts as one Promote decision ("1 Promote decision") |
-| PL-W1 | **Wide.** No arrangement change: the page keeps its measure and is centered, as today; the field keeps its width under its row |
+| PL-W1 | **Wide.** No arrangement change: the page keeps its measure and is centered, as today; the field keeps its 340 pt maximum in the wider slot |
 
 ### 4.1 Wide layout
 
 | View | Regular (pane below 1600 pt) | Wide (pane 1600 pt and up) | What moves where |
 | --- | --- | --- | --- |
-| Promote page | Sections stacked, rows at the page's measure; the field under its row | The same column, centered; the field at the same width | Nothing |
+| Promote page | Sections stacked, rows at the page's measure; the field in the row's free slot | The same column, centered; the field at its 340 pt maximum | Nothing |
 
 ---
 
@@ -147,8 +147,8 @@ This is an **enhancement** of the Promote frames: add the field and its states t
 
 | Building block | Layer | Status | Home | Notes |
 | --- | --- | --- | --- | --- |
-| Research label field | Component | Ship | Field (`PVField`) over Input (`PVInput`, size small) | The row's sentence is the Field's label; "Research label" is the placeholder. Not a new control, not a Callout, not a TextArea |
-| Row | Snowflake | Extend | `macos/App/Features/Promote/PromoteView.swift` `PromoteAlignmentRow` | Holds the field under its line, at the note indent |
+| Research label field | Component | Ship | Input (`PVInput`, size small) and Help icon (`PVHelpIcon`, `info`) | In the row's free slot; the sentence is the Input's spoken label. Not a Field, a new control, a Callout or a TextArea |
+| Row | Snowflake | Extend | `macos/App/Features/Promote/PromoteView.swift` `PromoteAlignmentRow`, the page's column headers | The field in the free slot; "· no …" after the ref; the "Research label" column header in a section with a field |
 | Target menu | Component | Ship | Select (`PVSelect`) with `PromoteTargetMenuRow` | Unchanged; picking a target shows or hides the field |
 | Leave question | Recipe | Ship | The window's leave confirm (`workspaceLeaveConfirm`, `PVDiscardGate`) | Unchanged copy; a typed label counts as a decision |
 | Done and Cancel | Component | Ship | Button (`PVButton`) in the page footer | Unchanged |

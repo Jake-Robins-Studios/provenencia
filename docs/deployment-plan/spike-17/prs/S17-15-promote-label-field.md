@@ -1,18 +1,18 @@
 # S17-15 — Working label on Promote
 
-**Status:** Blocked — on board S17-D10 and on S17-19
+**Status:** Planned
 **Spike / slice:** Spike 17 · Slice 6 — Working labels
 **Map row:** [`../deployment-plan.md`](../deployment-plan.md#pr-map)
-**Brief:** [S17-D10](../design/S17-D10-promote-label-field.md), board not agreed yet
-**Board:** the Promote board, https://claude.ai/artifact/GpPt9dr1dvjtqdCYmZNAFj (frames `pl-1a`, `pl-1b`, `pl-2`, `pl-3` once drawn). The implementer runs locally and opens it
-**Depends on:** S17-19 (not landed; slice 6 runs it first), S17-14 (landed [#1122](https://github.com/Jake-Robins-Studios/provenencia/pull/1122)), S17-16 (landed [#1080](https://github.com/Jake-Robins-Studios/provenencia/pull/1080)), S18-04 (landed [#1093](https://github.com/Jake-Robins-Studios/provenencia/pull/1093)), S17-D10
+**Brief:** [S17-D10](../design/S17-D10-promote-label-field.md), board agreed 2026-12-04
+**Board:** the Promote board, https://claude.ai/artifact/GpPt9dr1dvjtqdCYmZNAFj frames `pl-1a`, `pl-1b`, `pl-2`, `pl-2a`–`pl-2c`, `pl-3`, `rl-1`, `rl-2`, `pg-1`, `pg-1W`, `nd-3`, `nd-5`. Where the S17-D10 turn and the by-function turn differ, the by-function turn (`rl-*`, `pg-*`, `nd-*`) wins. The implementer runs locally and opens it
+**Depends on:** S17-19 (landed [#1153](https://github.com/Jake-Robins-Studios/provenencia/pull/1153)), S17-14 (landed [#1122](https://github.com/Jake-Robins-Studios/provenencia/pull/1122)), S17-16 (landed [#1080](https://github.com/Jake-Robins-Studios/provenencia/pull/1080)), S18-04 (landed [#1093](https://github.com/Jake-Robins-Studios/provenencia/pull/1093)), S17-D10
 **Blocks:** —
 **Branch:** `s17-15-promote-label-field`
 **Version bump:** minor — a new researcher-facing field and additive proto fields old clients ignore ([`docs/versioning.md`](../../../versioning.md))
 **Skills to load:** [`add-ffi-handler`](../../../../.agents/skills/add-ffi-handler/SKILL.md), [`add-audit-scope`](../../../../.agents/skills/add-audit-scope/SKILL.md), [`add-ui-component`](../../../../.agents/skills/add-ui-component/SKILL.md), [`add-localized-string`](../../../../.agents/skills/add-localized-string/SKILL.md), [`add-swift-test`](../../../../.agents/skills/add-swift-test/SKILL.md)
 **Rules that bind:** `.cursor/rules/go-tests.mdc`, `.cursor/rules/macos-client.mdc`, `.cursor/rules/swift-tests.mdc`
 **Context:** [`../working-labels.md`](../working-labels.md) (§ Shape 2, § One rule); [`promote-graph-alignment.md`](../../../promote-graph-alignment.md) §3; working rules "Promote's label prompt reads the title rule", "A working label is one audited write for every kind", "The app calls a handle's label a research label", "A research label and a card label are separate inputs to the title rule"
-**Planned:** 2026-12-04 against `main` @ `c17f9ce`
+**Planned:** 2026-12-04 against `main` @ `c17f9ce`; refreshed 2026-12-04 against `6c2fb82` (S17-19 and the board)
 **Review:** [`S17-15-promote-label-field.review.md`](S17-15-promote-label-field.review.md) — fits with changes, all answered; 2 rounds; no open blocker
 
 ### Implementer — read this first
@@ -42,14 +42,14 @@ A researcher promoting a card that no record names (a census household, "the mot
 
 | AC | Given / when | Then |
 | --- | --- | --- |
-| AC-1.1 | 1901 graph: organization card (card label "the Smith household", no `organization_name`) on New Organization | The row shows the field, empty, labelled "This organization has no organization name. Add a research label?" |
+| AC-1.1 | 1901 graph: organization card (card label "the Smith household", no `organization_name`) on New Organization | The row shows the field, empty, with the placeholder "e.g. The Smith household" and the spoken label "This organization has no organization name. Add a research label?"; "· no organization name" follows `COR-5HS2K`; the Organizations section's column header reads "Research label" |
 | AC-1.2 | AC-1.1, type `the Smith household`, Done | One revision files the claim and mints `ORG-…` with label `the Smith household`; the Organizations list titles it in italic |
-| AC-1.3 | The same page: four persons with names, a Residence event with a type, 12 Mill Lane with a toponym | No field on those rows |
+| AC-1.3 | The same page: four persons with names, a Residence event with a type, 12 Mill Lane with a toponym | No field and no "· no …" on those rows; People, Events and Places show no "Research label" header |
 | AC-1.4 | Nameless person card on `PER-7KQ2M`, a record titled by its ref; type `Mother of James`, Done | The claim files and `PER-7KQ2M`'s label is `Mother of James` |
 | AC-1.5 | AC-1.4's row: pick a record titled by its research label, then a named record, then Skip, then New | Field hidden, hidden, hidden, shown with `Mother of James` kept |
 | AC-1.6 | A row with the field left empty, or holding `   `, Done | Promotes as today; no label is written |
 | AC-1.7 | Type in a field, then Cancel or Back | The window's leave question asks, naming "1 Promote decision" |
-| AC-1.8 | Event card with no `event_name`, no subject-role person, no type, no place, on New Event | Field: "This event has no name, people, type or place. Add a research label?" |
+| AC-1.8 | Event card with no `event_name`, no subject-role person, no type, no place, on New Event | The field shows; "· no name, people, type or place" follows the ref; spoken label "This event has no name, people, type or place. Add a research label?" |
 
 **US-2.** As the engine, Promote's proposal says which targets would leave a handle titled by its ref, and Done writes each label with the claims.
 
@@ -77,9 +77,9 @@ A researcher promoting a card that no record names (a census household, "the mot
 | A label on anchor rows | not planned — the record's page edits it (S17-14) |
 | Prefilling the field from the card label | not planned (working-labels.md § Shape 2: starts empty) |
 | A label on a bridge's minted association handle (`core/database/identityclaims/bridgefile.go`) | not planned — bridges are not rows |
-| Event titles with the research label first | S17-19 |
 | Merge's label choice | not planned (working-labels.md § Decided 1, with handle merge) |
 | A field for a held search hit before its proposal returns | not planned — D-6: it shows once the proposal returns |
+| The row's name in italic when it is a card label (`pl-1a` draws it) | not planned — not an S17-D10 requirement |
 
 ## 4. Current state
 
@@ -87,12 +87,12 @@ A researcher promoting a card that no record names (a census household, "the mot
 | --- | --- | --- |
 | Title rule | `core/conclusiontitle/conclusiontitle.go` `Choose`, `Label`, `SourceRef` | Name, else trimmed label, else ref |
 | Title Property per kind | `core/vocabkey/vocabkey.go` `TitleProperty`, `kindFacts` | person `name`, event `event_name`, place `toponym`, organization `organization_name` |
-| Event matrix | `core/eventtitle/eventtitle.go` `Choose`, `Parts.Label`, `RuleRef`; `core/database/grapheventtitles/grapheventtitles.go` `FromStored(eg, propKey, terms)`; its one caller `api/ffi/handlers/event_titles.go` `ListEvidenceGraphEventTitles` builds both maps from `loadPropertyInfo` and `vocab.TermsByID()` | `FromStored` titles each Event Subject on a graph, filling `Parts.Label` with the card label (`subjects.label`). S17-19 splits that part from the research label |
+| Event matrix | `core/eventtitle/eventtitle.go` `Choose`, `Parts.ResearchLabel`, `Parts.CardLabel`, `Plan.Label`, `RuleRef`; `core/database/grapheventtitles/grapheventtitles.go` `FromStored(eg, propKey, terms)`, `assemble`; its one caller `api/ffi/handlers/event_titles.go` `ListEvidenceGraphEventTitles` builds both maps from `loadPropertyInfo` and `vocab.TermsByID()` | `assemble` fills `CardLabel` with `subjects.label` and never `ResearchLabel` (S17-19). Nothing titles a graph Event with its card label left out |
 | "Named" checks | `core/database/conclusionsummaries/compose.go` `keptName` (rank-1 kept row has `Name`), `keptText`, `keptTexts` (non-blank after trim); `core/database/observations/firsttext.go` `FirstText`; `grapheventtitles.FromStored` `usable` (text, `NameID` or term) and its `first` scan over `eg.Observations` | Four inline copies of "a value titles"; the graph side has one scan, for `name`, `event_name` and toponyms only |
 | Graph read | `core/database/graphcache/evidence_graph.go` `EvidenceGraph` (`Subjects`, `Observations`: `PropertyID`, `Polarity`, `Scalar.Text`, `NameID`, `Name`); `graphfill.EvidenceGraph`; `graphcache.Vocabulary` `PropertyID`, `PropertiesByID`, `TermsByID` | What `Propose` already loads |
 | Proposal | `core/database/promotealign/promotealign.go` `Propose`; `core/graphalign/types.go` `Row` (`HandleID` set for a placed or fixed row), `Row.Start` (empty for a fixed pair with no band) | No title facts |
 | Propose handler | `api/ffi/handlers/promote_align.go` `proposalProto` | Reads summaries (`conclusionsummaries.ByIDs`, `Want`) for `Start().HandleID` and alternatives only; `Summaries.Row(kind,id)` gives `TitleSource()` |
-| Wire | `api/proto/engine.proto` `PromoteGraphAlignmentRow` (last field 25), `ApplyPromoteGraphAlignmentRow` (fields 1–3, reserved 4–8) | No label, no prompt |
+| Wire | `api/proto/engine.proto` `PromoteGraphAlignmentRow` (last field 26, `via_bridge_subject_id`), `ApplyPromoteGraphAlignmentRow` (fields 1–3, reserved 4–8) | No label, no prompt |
 | Done write | `core/database/promote/batch.go` `BatchRow`, `SaveBatch`, `applyRow` (returns early, writing nothing, when the Subject is already on the target handle); `promote.go` `fileSubject` (`CreateInput{SubjectTypeID}` only; a join reads the handle through `joinTarget` and returns it), `Save` | Mints with no label |
 | Label write | `core/database/canonicalentities/canonicalentities.go` `InsertTx` (trims `Label`), `SetLabel(tx, userID, entityID, label)` | Both exist (S17-14) |
 | Apply handler | `api/ffi/handlers/promote_batch.go` `ApplyPromoteGraphAlignment` | Maps subject, target, entity |
@@ -100,7 +100,7 @@ A researcher promoting a card that no record names (a census household, "the mot
 | Store | `GoStore.swift` `proposePromoteGraphAlignment`, `mapFixed`, `applyPromoteGraphAlignment`; `FakeStore.swift` `promoteProposals`, `lastPromoteBatch`, `applyPromoteGraphAlignment` | — |
 | Flow | `macos/App/Features/Promote/PromoteFlow.swift` `Row`, `makeRow` (an anchor branch; a decided row is kept whole; an undecided row is rebuilt), `merge`, `hold`, `batchRows`, `promotedRows`, `hasUnsavedDecisions` (`manual && !decidedRows.isEmpty`), `decidedRows` | No label |
 | Model | `PromoteModel.swift` `unsavedEntry` (`dirty: flow.hasUnsavedDecisions`, `unsavedDecisions(count: decidedRows.count)`), `isSaving` | — |
-| View | `PromoteView.swift` `PromoteAlignmentRow` (notes at `PromoteLayout.noteIndent`), `PromoteLayout.targetColumn(_:)` | — |
+| View | `PromoteView.swift` `PromoteGridRow` (`freed` slot), `PromoteAlignmentRow` (`freed` empty on a working row; source cell: name over mono ref), `PromoteView.columnHeaders` (one for every section, Source and Target only); `macos/App/DesignSystem/Components/HelpIcon/PVHelpIcon.swift` | No label column |
 | Kind copy | `macos/App/Platform/L10n.swift` `L10n.PrimaryKindCopy` (`researchLabelSubtitle` precedent) | — |
 | Tests | `core/database/promote/batch_test.go` (`newBatchFixture`, `f.save`); `core/database/evidencelayer/evidencelayertest` `Records` (`Person`, `Bare`, `Organization`, `Place`, `Birth`, `Labelled`, `Participation`); `api/ffi/handlers/promote_align_test.go` (`namedPersonOnNewSource`, `promoteInDir`, `soleGraphID`); `macos/ProvenenciaTests/PromoteFlowTests.swift` (`row(id:…)`, `proposal`), `PromoteModelTests.swift` | Patterns to copy |
 
@@ -111,13 +111,13 @@ A researcher promoting a card that no record names (a census household, "the mot
 | ID | Decision | Why | Rejected |
 | --- | --- | --- | --- |
 | D-1 | One predicate, `conclusiontitle.Names(hasName bool, text string) bool` *(new)*: a name value, or text that `Label` leaves non-blank. `keptName`, `keptText`, `keptTexts`, `observations.FirstText` and `FromStored`'s `usable` call it; each passes its own name test (`len(Name) > 0` for a summary row, `len(NameID) > 0` for a graph Observation) | One rule for "a value titles": the prompt cannot disagree with the title the record gets | A second inline check in `promotealign` |
-| D-2 | A Subject **titles its handle** when `grapheventtitles.NamedSubjects` has it: its first positive Observation of `vocabkey.TitleProperty(kind)` passes `Names`, read by the scan `FromStored` already runs (a place through `FirstText`), or when it is an Event whose graph title, with the card label left out, is not `RuleRef`. The event part reads `grapheventtitles` as S17-19 lands it; the refresh on S17-19's landing names the exact call that titles an Event without its card label | Working rules "Promote's label prompt reads the title rule" and "A research label and a card label are separate inputs" | A per-kind table; reading `evidencelayer` values, whose text is `NormalizeForm`ed for matching, not trimmed for titles |
+| D-2 | A Subject **titles its handle** when `grapheventtitles.NamedSubjects` has it: its first positive Observation of `vocabkey.TitleProperty(kind)` passes `Names`, read by the scan `FromStored` already runs (a place through `FirstText`), or when it is an Event whose `assemble` Plan, built with its card label blanked, is not `RuleRef`. `NamedSubjects` makes that call; the graph path never fills `ResearchLabel` | Working rules "Promote's label prompt reads the title rule" and "A research label and a card label are separate inputs" | A per-kind table; reading `evidencelayer` values, whose text is `NormalizeForm`ed for matching, not trimmed for titles |
 | D-3 | `promotealign.TitledByRef` owns the flag: New is flagged when the Subject does not title its handle; a handle is flagged when its summary's `TitleSource()` is `SourceRef` and the Subject does not. A handle with no summary is not flagged. Every non-anchor row is computed; the handler sends it | Engine owns the title rule; Swift draws what it is sent | Swift combining `title_source` with a subject bit |
 | D-4 | `fileSubject` owns the label: a mint passes it to `CreateInput.Label`; a join calls `canonicalentities.SetLabel` with the entity `joinTarget` returned, only when that entity's label is blank and the row's is not. `applyRow` refuses a non-blank label on Skip (`ErrInvalid`). A row already on its handle writes nothing, label included. `SaveBatch` does not recheck the flag: `ErrStale` proves the catalog is as proposed | Working rule (Working labels) one write; never overwrite a label | Refusing a join onto a labelled handle — two rows on one handle would fail Done |
 | D-5 | Done rows are `CatalogPromoteBatchRow { fixed: CatalogPromoteGraphAlignmentFixed; label: String }` *(new)*, as Go and proto split them (`promote.BatchRow`, `ApplyPromoteGraphAlignmentRow`); proposals keep the fixed type | The next Done field (`status`, `docs/ideas/provisional-identity-claims.md`) gets a slot | A Done-only field on the proposal's type |
 | D-6 | A row's flag is rebuilt from every proposal, decided rows included; its typed label is carried on every merge, decided or not, whatever the target. The field shows when the row is not an anchor and its target is New with `titledByRef.new`, or a handle in `titledByRef.handles`; `.unset` and Skip never show it. A held search hit shows it once the next proposal returns | Every decision re-proposes; Done waits for it | Per-alternative flags only — a fixed low-band row has no start |
 | D-7 | Typing a label sets `manual` and does not decide the row (no badge, not in `fixed(for:)`). `unsavedCount` counts rows decided or showing the field with a label `PVInlineDraft<String>.textDiffers` from empty; `hasUnsavedDecisions` is `manual && unsavedCount > 0` and the entry's count reads `unsavedCount`, copy unchanged. Swift sends the label as typed; the engine trims | S18-01 leave check; S17-14 D-2 (one normalizer) | A label that decides the row — it would pin the target |
-| D-8 | Layout, copy and states are the agreed S17-D10 board's; the inventory is binding | Brief rule | — |
+| D-8 | Layout, copy and states are the agreed board's (S17-D10 PL-1 – PL-7, PL-W1); the inventory is binding. The "Research label" column header shows in a section with at least one row whose `offersLabel` is true | Brief rule | — |
 
 **Rules this plan bends.** None.
 
@@ -130,14 +130,14 @@ A researcher promoting a card that no record names (a census household, "the mot
 | `conclusiontitle.Names(hasName bool, text string) bool` *(new)* | func | `keptName`, `keptTexts` inline checks | They call it (D-1) |
 | `grapheventtitles.FromVocabulary(eg graphcache.EvidenceGraph, vocab graphcache.Vocabulary) []Title` *(new)* | func | the map building in `ListEvidenceGraphEventTitles` | The handler calls it instead; one converter |
 | `promotealign.TitledByRef { New bool; Handles [][]byte }`, `TitledByRefRows(c *database.Catalog, graphID []byte, prop graphalign.Proposal, s conclusionsummaries.Summaries) (map[string]TitledByRef, error)`, *(new)* in `core/database/promotealign/titledbyref.go` | func | `conclusiontitle.Choose` | That takes a handle's facts; this predicts them from a Subject |
-| `grapheventtitles.NamedSubjects(eg graphcache.EvidenceGraph, vocab graphcache.Vocabulary) map[string]bool` *(new)* | func | `FromStored`'s `first` scan | The scan moves into an unexported helper both call, and gains `organization_name`; one scan of a graph Subject's title value |
-| `PromoteGraphAlignmentRow.new_titled_by_ref = 26`, `repeated string titled_by_ref_handle_ids = 27`; `ApplyPromoteGraphAlignmentRow.label = 9` *(new)* | proto | the row's `summary` | Additive |
+| `grapheventtitles.NamedSubjects(eg graphcache.EvidenceGraph, vocab graphcache.Vocabulary) map[string]bool` *(new)* | func | `FromStored`'s `first` scan and `assemble` | The scan moves into an unexported helper both call, and gains `organization_name`; Events go through `assemble` with `label` blanked; one scan of a graph Subject's title value |
+| `PromoteGraphAlignmentRow.new_titled_by_ref = 27`, `repeated string titled_by_ref_handle_ids = 28`; `ApplyPromoteGraphAlignmentRow.label = 9` *(new)* | proto | the row's `summary` | Additive |
 | `promote.BatchRow.Label`; `applyRow(tx *database.Tx, userID, graphID []byte, row BatchRow)` and `fileSubject(tx *database.Tx, userID, subject, entityID []byte, label string)` *(new params)* | Go | `CreateInput.Label`; `SetLabel` takes `*database.Tx` and a user id | A `*sql.Tx` variant of `SetLabel` — a second write path |
 | `CatalogPromoteGraphAlignmentRow.newTitledByRef: Bool = false`, `titledByRefHandleIDs: Set<String> = []`; `CatalogPromoteBatchRow` *(new)* | Swift | `CatalogPromoteGraphAlignmentFixed` | D-5 |
 | `PromoteFlow.TitledByRef { new: Bool; handles: Set<String> }`, `Row.titledByRef`, `Row.label`, `Row.offersLabel`, `setLabel(subjectID:text:)`, `unsavedCount` *(new)*; `batchRows() -> [CatalogPromoteBatchRow]`; `PromoteModel.setLabel(subjectID:text:)` *(new)* | Swift | `Row.target`, `setTarget` | — |
-| `L10n.PrimaryKindCopy.promoteLabelPrompt`, `L10n.Promote.labelPlaceholder` *(new)* | L10n | `researchLabelSubtitle` | Per-kind whole phrase |
+| `L10n.PrimaryKindCopy.promoteLabelPrompt`, `.promoteLabelMissing`, `.promoteLabelPlaceholder`; `L10n.Promote.columnResearchLabel`, `.researchLabelHelp` *(new)* | L10n | `researchLabelSubtitle` | Per-kind whole phrases |
 
-**Builds on.** `conclusiontitle`, `vocabkey.TitleProperty`, `grapheventtitles`, `canonicalentities.SetLabel`, `CreateInput.Label`, the S18-01 leave entry, `PVField` + `PVInput`.
+**Builds on.** `conclusiontitle`, `vocabkey.TitleProperty`, `grapheventtitles`, `canonicalentities.SetLabel`, `CreateInput.Label`, the S18-01 leave entry, `PVInput`, `PVHelpIcon`, `PromoteGridRow`'s `freed` slot.
 **Deletes.** The property-key and term map loops in `ListEvidenceGraphEventTitles` (replaced by `FromVocabulary`); the inline non-blank checks in `keptName`, `keptText`, `keptTexts`, `FirstText` and `FromStored`'s `usable` (replaced by `Names`).
 **Next adds.** The provisional-claims `status` joins `CatalogPromoteBatchRow` and `BatchRow`. A later kind gets the field from `TitleProperty` and its copy line; a later generated-title kind from S17-19's shape.
 
@@ -183,15 +183,26 @@ None — `canonical_entities.label` exists.
 
 | Building block | Component | Home | Notes |
 | --- | --- | --- | --- |
-| Field | `PVField(label: row.kind.descriptor.copy.promoteLabelPrompt)` over `PVInput(text:size: .sm, prompt: L10n.Promote.labelPlaceholder)` | `PromoteAlignmentRow` (gains `@Environment(\.pvWidthClass)`), under the row's grid line, before the Updated caption, at `noteIndent`, `maxWidth: PromoteLayout.targetColumn(widthClass)` | PL-1; `.disabled(model.isSaving)`; `.accessibilityIdentifier("promote.row.\(row.ref).label")` on the `PVInput` |
+| Field | `PVInput(text:size: .sm, prompt: copy.promoteLabelPlaceholder)` with `.accessibilityLabel(copy.promoteLabelPrompt)`, then `PVHelpIcon(icon: .info, label: L10n.Promote.columnResearchLabel, help: L10n.Promote.researchLabelHelp, cardEdge: .trailing)` | `PromoteAlignmentRow`'s `freed` slot, when `row.offersLabel`; `maxWidth: PromoteLayout.labelField` *(new, 340)* | PL-1, PL-W1; disabled with the row (`sectionBlock` already applies `.disabled(model.isSaving)`); `.accessibilityIdentifier("promote.row.\(row.ref).label")` on the `PVInput` |
+| What is missing | `Text(verbatim: row.ref)` and an italic `Text(" · " + copy.promoteLabelMissing)` in `textMuted`, one line | `PromoteAlignmentRow` source cell, when `row.offersLabel` | PL-2 |
+| Column header | `columnLabel(L10n.Promote.columnResearchLabel)` in the `freed` slot | `PromoteView.columnHeaders(showsLabel:)`, true when a row of the section has `offersLabel` | D-8 |
 | Draft and batch | `PromoteFlow` | `PromoteFlow.swift` | D-5, D-6, D-7; `batchRows()` sends `row.label` when `offersLabel`, else `""`. A failed Done keeps rows, so typed text stays (PL-6) |
 | Wire | `GoStore` maps the three fields; `FakeStore.applyPromoteGraphAlignment` takes `[CatalogPromoteBatchRow]`, keeps `lastPromoteBatch` as sent; its built proposals leave the new fields default | Platform | — |
 
-Positions and states follow the frames `pl-1a`, `pl-1b`, `pl-2`, `pl-3`. Wide: no change (PL-W1).
+Positions and states follow the frames on the Board line. Wide: no change beyond the wider slot (PL-W1). `copy` is `row.kind.descriptor.copy`.
 
 ### Strings
 
-New, values from the brief, replaced by the agreed board's: `promote.labelPrompt.person` "This person has no name. Add a research label?"; `.event` "This event has no name, people, type or place. Add a research label?"; `.place` "This place has no toponym. Add a research label?"; `.organization` "This organization has no organization name. Add a research label?" (each a `PrimaryKindCopy.promoteLabelPrompt`); `promote.labelField.placeholder` "Research label". Changed copy: none; `promote.unsaved.decisions` now also counts labels.
+New, from the board (PL-1, PL-2). Per kind, each a `PrimaryKindCopy` field, keys `promote.label.{prompt,missing,placeholder}.{person,event,place,organization}`:
+
+| Kind | `promoteLabelPrompt` (spoken) | `promoteLabelMissing` | `promoteLabelPlaceholder` |
+| --- | --- | --- | --- |
+| person | `This person has no name. Add a research label?` | `no name` | `e.g. Mother of James` |
+| event | `This event has no name, people, type or place. Add a research label?` | `no name, people, type or place` | `e.g. The Smith wedding` |
+| place | `This place has no toponym. Add a research label?` | `no toponym` | `e.g. The family farm` |
+| organization | `This organization has no organization name. Add a research label?` | `no organization name` | `e.g. The Smith household` |
+
+`promote.column.researchLabel` "Research label"; `promote.researchLabel.help` "Your own name for this record. It titles the record until a source names it, and is never read as evidence." Changed copy: none; `promote.unsaved.decisions` now also counts labels.
 
 ## 7. Steps
 
@@ -272,10 +283,10 @@ Must stay green: everything `scripts/check-pr.sh` runs. Most likely to break: `P
 
 ## 10. Manual check
 
-1. On a 1901 census graph with an unnamed household card, choose Promote all. The household row on New Organization shows the field; the named people, the Residence event and the named place show none. Type `the Smith household`, press Done. The Organizations list and the omnibar show *the Smith household* in italic (AC-1.1 – AC-1.3).
+1. On a 1901 census graph with an unnamed household card, choose Promote all. The household row on New Organization shows the field in the free slot, "· no organization name" after its ref, and the Organizations header reads "Research label"; the named people, the Residence event and the named place show none. Hover the help icon: the tooltip explains a research label. Type `the Smith household`, press Done. The Organizations list and the omnibar show *the Smith household* in italic (AC-1.1 – AC-1.3).
 2. On a baptism graph, promote a nameless person card onto a ref-titled Person. Switch its target through a labelled record, a named record, Skip and New: the field hides and returns with its text. Done; the Person page header shows the label (AC-1.4, AC-1.5).
 3. Type in a field and press Back: the leave question names "1 Promote decision" (AC-1.7).
-4. Resize across 1600pt: nothing moves (PL-W1).
+4. Resize across 1600pt: nothing moves; the field stays at most 340pt (PL-W1).
 
 ## 11. Risks and stop conditions
 
@@ -286,16 +297,14 @@ Must stay green: everything `scripts/check-pr.sh` runs. Most likely to break: `P
 
 **Stop and report if:**
 
-- `grapheventtitles` reads the research label after S17-19, or offers no title with the card label left out (D-2 wrong).
 - A Subject T-1 says titles gets a summary with `TitleSource()` `ref` after Done, or the reverse (D-1 or D-2 wrong).
 - `canonicalentities.SetLabel` refuses a handle `applyRow` just joined.
-- The board places the field anywhere but under the row, or needs a new kit component, a toast, or a per-kind control.
+- The field cannot sit in `PromoteGridRow`'s `freed` slot without changing another column's width, or needs a new kit component, a toast, or a per-kind control.
 - The `promotealign` budget tests slow by more than 10% with `TitledByRefRows` in the handler.
 
 ## 12. Open questions
 
-- The S17-D10 board is not drawn. When it is agreed, the Board line, Strings and §6 macOS take its frames and copy.
-- S17-19 has not landed. When it lands, recheck D-2's event part against its `eventtitle.Parts` and `grapheventtitles` and name the call that leaves the card label out (plan-pr § Refresh); then the status moves to `Planned`.
+None.
 
 ## 13. PR
 

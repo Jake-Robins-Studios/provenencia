@@ -1,6 +1,6 @@
 # Review — S17-15 Working label on Promote
 
-**Verdict:** Fits with changes — every finding answered; no open blocker. Blocked on board S17-D10 and S17-19, not on review
+**Verdict:** Fits with changes — every finding answered; no open blocker. Refreshed 2026-12-04 for S17-19 and the agreed board
 **Rounds:** 2. **Reviewers:** maintainability (opus), executability (sonnet). The brief S17-D10 was reviewed with the plan.
 
 ## To user
@@ -110,3 +110,11 @@
 
 ### M2-3 · blocker · `fileSubject` cannot call `SetLabel`
 **Answer:** Fixed with X2-1.
+
+## Refresh — 2026-12-04
+
+S17-19 landed (#1153) and the S17-D10 board was agreed. Writer's changes, no new review round (no Decision reopened beyond what the two blockers named):
+- D-2's event part names its call: `NamedSubjects` runs `assemble` with the card label blanked; the graph path never fills `ResearchLabel` (closes X2-3).
+- Proto fields move to 27 and 28: S17-19 took 26 (`via_bridge_subject_id`).
+- The board moved the field into the row's free slot, added a "Research label" column header, a help icon, "· no …" after the ref and per-kind example placeholders. The brief's PL-1, PL-2 and inventory, and the plan's §6 macOS, Strings, ACs and Stop conditions follow it.
+- Out: the row's name in italic when it is a card label (drawn on `pl-1a`, not a requirement).
