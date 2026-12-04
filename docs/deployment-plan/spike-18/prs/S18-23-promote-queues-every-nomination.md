@@ -3,17 +3,17 @@
 **Status:** Draft
 **Spike / slice:** Spike 18 · Batch 6 — Search and Promote
 **Map row:** [`../deployment-plan.md`](../deployment-plan.md#pr-map)
-**Brief:** — (no chrome change: Promote's rows look the same; only which handle a row proposes changes)
+**Brief:** — (no chrome change: a via row reads as today, naming the role of the link that nominated it)
 **Board:** —
 **Depends on:** —
 **Blocks:** —
 **Branch:** `s18-23-promote-queues-every-nomination`
-**Version bump:** patch — a bugfix in the proposal Promote makes ([`docs/versioning.md`](../../../versioning.md))
-**Skills to load:** [`add-match-rule`](../../../../.agents/skills/add-match-rule/SKILL.md) (layer 6, `core/graphalign`)
+**Version bump:** patch — a bugfix in the proposal Promote makes and the role its rows name ([`docs/versioning.md`](../../../versioning.md))
+**Skills to load:** [`add-match-rule`](../../../../.agents/skills/add-match-rule/SKILL.md) (layer 6, `core/graphalign`), [`add-ffi-handler`](../../../../.agents/skills/add-ffi-handler/SKILL.md) (a field on `PromoteGraphAlignmentRow`), [`add-swift-test`](../../../../.agents/skills/add-swift-test/SKILL.md)
 **Rules that bind:** `.cursor/rules/match-rules.mdc`, `.cursor/rules/go-tests.mdc`
 **Context:** [audit M16](../app-audit.md#m16--promote-leaves-a-strong-match-blank-depending-on-bridge-order); working rule (Batch 6) "Alignment does not depend on the order of its inputs"; [`promote-graph-alignment.md`](../../../promote-graph-alignment.md) §5 steps 1 and 4; [`matching-model.md`](../../../matching-model.md) `alignment.TopK` row; [`docs/ideas/matching-test-suite.md`](../../../ideas/matching-test-suite.md) §2 first rule; bar 14
 **Planned:** 2026-12-04 against `main` @ `98d2bc0`
-**Review:** — (not reviewed yet)
+**Review:** [`S18-23-promote-queues-every-nomination.review.md`](S18-23-promote-queues-every-nomination.review.md) — round 1 answered
 
 ### Implementer — read this first
 
@@ -30,11 +30,11 @@
 
 ## 1. Objective
 
-When two people on an Evidence graph are joined by two bridges (spouse and a second relationship, or one person in two roles at one event) and one of them is fixed, Promote proposes the other's match whatever order the bridges were drawn in. Today the first link marks the neighbour done, so a second link's nominations are scored but never queued: the row comes back blank, or on a weaker property-only handle. The audit found 21 of 3,000 random inputs that change with the order of `Layer.Bridges` alone.
+When two people on an Evidence graph are joined by two bridges (spouse and a second relationship, or one person in two roles at one event) and one of them is fixed, Promote proposes the other's match whatever order the bridges were drawn in, and the row names the role of the bridge that led to it. Today the first link marks the neighbour done, so a second link's nominations are scored but never queued: the row comes back blank, or on a weaker property-only handle. The audit found 21 of 3,000 random inputs that change with the order of `Layer.Bridges` alone. The page picks the role it names from the first bridge in its own list, so once those rows appear it can name the wrong one.
 
-**Why now.** Audit M16, Batch 6; bar 14.
+**Why now.** Audit M16, Batch 6; bar 14. The role answer is the user's (2026-12-04): the engine sends the bridge, the page reads it.
 
-**What stays.** Every proposal for a graph whose pairs are joined by one bridge each: the whole `core/graphalign` and `core/database/promotealign` suites pass unchanged against a trial of this design at the planning base. Registry numbers, scoring, settling and rows.
+**What stays.** Every proposal for a graph whose pairs are joined by one bridge each; registry numbers, scoring, settling; the via copy (`promote.reason.via`, `promote.reason.viaNeighbor`).
 
 ## 2. User stories
 
@@ -42,60 +42,74 @@ When two people on an Evidence graph are joined by two bridges (spouse and a sec
 
 | AC | Given / when | Then |
 | --- | --- | --- |
-| AC-1.1 | Layer A, B ("Ann Ames" both) joined by `parent` then `spouse`; canon H, G ("Ann Ames" both) joined by `spouse`; A fixed on H | B's row is `TargetHandle` on G, reason `via` (today: no target, `taken`, 3.88) |
-| AC-1.2 | Layer person P and gathering E joined as `witness` then `subject`; canon P′ `subject` of E′, and a look-alike P″ with no link; E fixed on E′ | P's row is on P′, reason `via` (today: on P″, `agrees`, weak) |
-| AC-1.3 | AC-1.1 and AC-1.2 with the bridges in the other order | The same proposal |
+| AC-1.1 | `twoBridgesOneEdge`, A fixed on H | B's row is `TargetHandle` on G, reason `via` (today: no target, `taken`, 3.88) |
+| AC-1.2 | `twoRolesAtOneEvent`, E fixed on E′ | P's row is on P′, reason `via` (today, `witness` first: on P″, `agrees`, weak) |
+| AC-1.3 | AC-1.1 and AC-1.2 with `layer.Bridges` reversed | The same proposal |
 
-**US-2.** As a contributor, the invariant test proves alignment does not depend on the order of any input list.
+**US-2.** As a researcher, a via row names the role of the bridge that nominated it.
 
 | AC | Given / when | Then |
 | --- | --- | --- |
-| AC-2.1 | Every `TestAlignInvariants` fixture, each of its input lists shuffled on its own with a seeded generator, 50 times | Rows equal the unshuffled run's, field for field |
-| AC-2.2 | A placed pair whose two links reach different canon handles of one neighbour, `TopK` 1, `TieCap` 1 | The neighbour gains one nominated handle, the most similar (today: one per link) |
-| AC-2.3 | Two links of one neighbour reach the same canon handle | `Row.Via.Key` is the lesser key by `BridgeKey.String()`, in either bridge order |
+| AC-2.1 | `twoRolesAtOneEvent` | P's `Row.Via.BridgeSubjectID` is `br-subject`, in both bridge orders |
+| AC-2.2 | A via row whose link is only implied (no bridge Subject) | `Via.BridgeSubjectID` is empty; the page says "via Ada → PER-e1" with no role |
+| AC-2.3 | Page with bridges `br-witness` (term witness) and `br-subject` (term subject) between Ada and Bea, listed witness first; Bea's row via Ada through `br-subject` | Reason reads "via Ada → PER-e1 (subject)" |
+
+**US-3.** As a contributor, the invariant test proves alignment does not depend on the order of any input list.
+
+| AC | Given / when | Then |
+| --- | --- | --- |
+| AC-3.1 | Every `TestAlignInvariants` fixture, its lists shuffled each on its own, `invariantCases` times | Rows equal the unshuffled run's, `Via` included |
+| AC-3.2 | `twoBridgesTwoHandles`, `TopK` 1, `TieCap` 1 | B gains one nominated handle, G1 (today: G1 and G2, one per link) |
 
 ## 3. Scope
 
 | In | Covered by |
 | --- | --- |
-| `place` gathers every link's nominations per neighbour, then nominates and rescores or marks each neighbour once | STEP-1, AC-1.1–1.3, AC-2.2, AC-2.3 |
-| `seed` queues a listed candidate it already holds | STEP-2 |
-| `TestAlignInvariants` (a) shuffles each list with a seeded generator; three several-bridge fixtures | STEP-3, AC-2.1 |
-| §5 step 4 of `promote-graph-alignment.md` says a neighbour is nominated and re-scored once | STEP-4 |
+| `layerAdj` grouped by neighbour in a fixed order (D-1) | STEP-1 |
+| `place` nominates per neighbour over all its links, then rescores or marks once (D-2, D-3) | STEP-2 |
+| `seed` queues a listed candidate it already holds (D-4) | STEP-3 |
+| The row carries the nominating bridge to the page (D-5, D-6) | STEP-4, STEP-5 |
+| Seeded shuffles in `TestAlignInvariants` and four several-bridge fixtures (D-7, D-8) | STEP-6 |
+| `promote-graph-alignment.md` §5 step 4 | STEP-7 |
 
 | Out | Home |
 | --- | --- |
-| The other invariant rules (one-to-one, monotone evidence, unrelated data, ambiguity) and random graph generation | [`docs/ideas/matching-test-suite.md`](../../../ideas/matching-test-suite.md) §2 |
+| The other invariant rules (one-to-one, monotone evidence, unrelated data, ambiguity) and random graphs | [`docs/ideas/matching-test-suite.md`](../../../ideas/matching-test-suite.md) §2 |
 | Editing a filed bridge's type | not planned (dropped in the map) |
-| Shuffling the values inside one Property (`subjectcompare.Values` lists) | not planned: `core/propertycompare` `TestInvariants` AC-5.3 already holds it |
+| Shuffling values inside one Property | not planned: `core/propertycompare` `TestInvariants` AC-5.3 holds it |
+| Moving the matching packages' invariant tests to `math/rand/v2` | not planned |
 
 ## 4. Current state
 
 | Area | Where | Today |
 | --- | --- | --- |
-| Nomination | `core/graphalign/align.go` `(*state).place` | Loops `st.layerAdj[sk]` link by link; each link runs its own `keepTop`, sets `via`/`viaKey` on first nomination, then `done[nk]` lets only the first link of a neighbour rescore and push. A later link's new candidates are scored by `candidate` and never queued; the per-link `keepTop` makes the nominated set depend on link order |
-| Seed | `align.go` `(*state).seed` | `if _, ok := st.cands[sk][string(hid)]; ok { continue }` skips a listed handle already held, so one `place` created without pushing is never queued |
-| Order of links | `align.go` `newState` | `layerAdj` follows `layer.Bridges` order; `canonIndex.Links` follows `Canon.Edges` order (`export_test.go`) |
-| Via | `core/graphalign/rows.go` `proposal`, `align.go` `viaOf` | `Row.Via.Key` is the stored `viaKey`, the first nominating link's. `api/ffi/handlers/promote_align.go` sends only `Via.NeighborSubjectID`; the key reaches no page |
-| Bound | `core/graphalign/candidates.go` `keepTop` | Sorts by similarity, evidence, ref, id; keeps `TopK` plus ties up to `TieCap`. Total order, so input order does not leak |
-| Tests | `core/graphalign/invariants_test.go` `TestAlignInvariants` | (a) only reverses the four lists; four fixtures, none with two bridges between one pair |
-| Tests | `core/graphalign/align_test.go` `TestPlacedPairNominatesTopK`, `withCandidates`, `alignWith`, `rowBySubject`, `bridge`, `edge`, `relLink`, `partLink`, `nameProp`, `nameVals`, `termProp`, `vals`, `mergeMetas`, `nameMetas`, `eventMetas` | One bridge per pair; the helpers the new fixtures use |
+| Adjacency | `core/graphalign/align.go` `newState`, `state.layerAdj`, `adjLink` | `map[string][]adjLink`, one entry per link end, in `layer.Bridges` order; `adjLink` drops the link's `Associations` |
+| Nomination | `align.go` `(*state).place` | Link by link: own `keepTop`, `via`/`viaKey` on first nomination, then `done[nk]` lets only the first link of a neighbour rescore and push. A later link's new candidates are never queued |
+| Seed | `align.go` `(*state).seed` | Skips a listed handle already in `st.cands[sk]` |
+| Other neighbour walks | `align.go` `(*state).release` (own `done` map), `(*state).supports` (scans all links, filters by neighbour), `(*state).segments` (per link) | Three shapes of "each neighbour of a Subject" |
+| Via | `align.go` `cand.via`/`viaKey`, `viaOf`; `core/graphalign/rows.go` `proposal`; `core/graphalign/types.go` `Via` | No bridge on the row |
+| Bound | `core/graphalign/candidates.go` `keepTop` | Total order (similarity, evidence, ref, id) |
+| Bridge Subjects | `core/database/evidencelayer/evidencelayer.go` (`set.Add` with `Associations: [][]byte{e.Association}`); `core/kinship/links.go` `LinkSet.Add` | A recorded layer link carries its bridge Subjects; an implied-only link carries none |
+| Wire | `api/proto/engine.proto` `PromoteGraphAlignmentRow` (`via_neighbor_subject_id = 16`, `reserved 17, 18` / `"via_bridge_type", "via_role"`, last field 25); `api/ffi/handlers/promote_align.go` | Sends the neighbour only |
+| Page | `macos/App/Features/Promote/PromoteFlow.swift` `Reason.via(neighborID:)`, `Reason.init?(via:)`, `bridge(between:and:)`; `PromoteModel.swift` `reasonText`; `macos/App/Platform/GenealogyStore.swift` `CatalogPromoteGraphAlignmentRow.viaNeighborSubjectID`; `GoStore.swift` | `reasonText` takes the role from the first bridge on the page between the two Subjects: a client copy of "which link nominated this row" |
+| Tests | `core/graphalign/invariants_test.go` `TestAlignInvariants`; `align_test.go` helpers `withCandidates`, `alignWith`, `rowBySubject`, `bridge`, `edge`, `relLink`, `partLink`, `nameProp`, `nameVals`, `termProp`, `vals`, `mergeMetas`, `nameMetas`, `eventMetas`; `macos/ProvenenciaTests/PromoteFlowTests.swift` `theBridgeBetweenTwoSubjectsIsTheFirstOnThePageEitherWayRound` and the `caption` cases; `PromoteModelTests.swift` `viaReason`, `aViaReasonNamesTheTermInLowercase` | (a) only reverses four lists; no fixture joins one pair twice |
 
-**Precedent.** `core/propertycompare/invariants_test.go` `TestInvariants`: a constant `invariantSeed`, one generator per subtest, a shuffle invariant (`shuffleChangesNothing`). Copy the constant-seed shape; use `math/rand/v2` `rand.New(rand.NewPCG(invariantSeed, invariantSeed))` as `core/database/promotealign/perf_test.go` does.
+**Precedent.** `core/propertycompare/invariants_test.go` `TestInvariants`: constants `invariantSeed` and `invariantCases`, `rand.New(rand.NewSource(invariantSeed))` from `math/rand`, the model `add-match-rule` names. The wire field follows `via_neighbor_subject_id` (a UUID string through `database.UUIDString`, empty when unset).
 
 ## 5. Decisions
 
 | ID | Decision | Why | Rejected |
 | --- | --- | --- | --- |
-| D-1 | `place` runs in two passes. Pass 1 walks `layerAdj[sk]` and gathers, per neighbour not held and on the layer, each canon handle of the neighbour's kind that a corresponding link reaches, with its key (D-3); neighbours keep the order they first appear. Pass 2, per neighbour: D-2's nominations, then `markDirty` if placed, else `rescore(nk, true)`; a fixed neighbour gets neither | §5 step 4 is per neighbour; one rescore after all links | Drop `done` and rescore per link — rescores k times and leaves `keepTop` and `via` per link |
-| D-2 | One `keepTop` per neighbour, over the gathered handles that are not yet its candidates | `alignment.TopK` is "per layer neighbor of a placed pair" (`matching-model.md`); §5 step 1 | One `keepTop` per link (today) — the set depends on link order |
-| D-3 | A handle reached by several links carries the least key by `BridgeKey.String()`. It is `viaKey` for a new nomination and for a fixed neighbour's existing candidate with no `via` (the rule stays: only a fixed row's existing candidate gains `via`) | Order-free; the key reaches no page | The key of the strongest segment — a compare per nomination, and it moves with the walk |
-| D-4 | `seed` calls `st.push(sk, st.candidate(sk, h))` for every listed handle of the kind, held or not; `candidate` re-scores a held one | Working rule (Batch 6); no queue entry depends on `place` having pushed | Push the held candidate's old score — it was scored before the later anchors |
-| D-5 | No test of D-4 on its own: after D-1 no path leaves a held candidate unqueued at seed time. T-1, T-2 and T-4 run through it | A test needs a state D-1 removes | — |
-| D-6 | Invariant (a) replaces the reverse: per fixture, 50 shuffles (`invariantShuffles`) of `Layer.Subjects`, `Layer.Bridges`, `Canon.Handles`, `Canon.Edges`, `fixed` and each `Canon.Candidates` list, each shuffled on its own; candidates come from `withCandidates` on the unshuffled canon, then `graphalign.Align` on the shuffled lists. Rows compare with `reflect.DeepEqual` on `sortedRows`. Invariants (b)–(d) stay as they are | Working rule; a candidate list is an input list too | `pgregory.net/rapid` — a new dependency; the idea keeps it |
-| D-7 | Three fixtures join the table, builders in `invariants_test.go` (names in Codebase fit): AC-1.1's, AC-2.3's (both sides joined by `parent` and `spouse`; B "Bea Ames"), and AC-1.2's | "Includes pairs joined by several bridges"; each trips today's code (the first two differ in 96 and 93 of 200 trial shuffles; the third on reversing its bridges) | — |
+| D-1 | `newState` builds `layerAdj map[string][]neighborLinks`: per Subject, its neighbours sorted by ref then id (as `sortedSubjects`; a neighbour off the layer sorts by id with an empty ref), each with its links sorted by `key.String()`, then by first association. `adjLink` gains `associations`, sorted. `place`, `release`, `supports` and `segments` read the groups; `release` loses its `done` map | One order-free definition of a Subject's neighbours; generic infrastructure over a third local dedup | A gathered map local to `place` — a third shape beside `release` and `supports` |
+| D-2 | `place` per neighbour (not held, on the layer): gather the canon handles of its kind that its links reach through `corresponding`; the first link reaching a handle owns it. One `keepTop` over gathered handles not yet candidates. Then, unless fixed: `markDirty` if placed, else `rescore(nk, true)` | `alignment.TopK` is "per layer neighbor of a placed pair" (`matching-model.md`); §5 step 4 | One `keepTop` per link (today) — the set depends on link order |
+| D-3 | A nominated candidate's `via`, `viaKey` and `viaBridge` *(new)* come from the owning link (D-2): its key and its first association, empty for an implied-only link. Same for a fixed neighbour's existing candidate with no `via` | With D-1's order the first link is the least key, order-free | — |
+| D-4 | `seed` pushes a held listed candidate as it stands (`st.push(sk, c)`); a handle not held goes through `candidate` as today | Working rule (Batch 6). A held candidate was scored at its neighbour's placement, the last event that changes its segments | Re-scoring it — work with no effect |
+| D-5 | `Via` gains `BridgeSubjectID`; `PromoteGraphAlignmentRow` gains `string via_bridge_subject_id = 26`, set by the handler beside `via_neighbor_subject_id`. 17 and 18 stay reserved | The user's call (2026-12-04): the engine owns which link nominated the row | Sending the role text — the page words terms from the bridge's own observations |
+| D-6 | Swift: `Reason.via(neighborID:bridgeID:)`; `PromoteFlow.bridge(_ id: String) -> BridgeFact?` replaces `bridge(between:and:)`; `reasonText` reads `flow.bridge(bridgeID)?.term`. An empty id or a bridge not on the page gives `viaNeighbor` | Lookup by id, as `row(_:)` does; no client rule left | — |
+| D-7 | Invariant (a) calls `shuffledInputs` *(new)*: one generator per fixture (`invariantSeed`), `invariantCases` = 50 runs; each run clones and shuffles `Layer.Subjects`, `Layer.Bridges`, `Canon.Handles`, `Canon.Edges`, `fixed` and each `Canon.Candidates` list (map cloned), in that order. Candidates come from `withCandidates` on the unshuffled canon; then `graphalign.Align`. Rows compare with `reflect.DeepEqual` on `sortedRows` | Working rule; the next §2 rule reuses the helper | `pgregory.net/rapid` — a new dependency |
+| D-8 | Four fixtures in `invariants_test.go`, each in the table with its fixed row; §6 Fixtures gives their data. T-1–T-3 build from them | Each trips today's code; one home for two-bridge graphs | Building T-3's graph inline |
 
-**Rules this plan bends.** None.
+**Rules this plan bends.** None. D-5 and D-6 remove a client copy of an engine rule.
 
 ## 6. Design
 
@@ -103,33 +117,43 @@ When two people on an Evidence graph are joined by two bridges (spouse and a sec
 
 | New *(this PR adds)* | Kind | Closest existing | Why not reuse or extend it |
 | --- | --- | --- | --- |
-| `twoBridgesOneEdge`, `twoBridgesTwoEdges`, `twoRolesAtOneEvent` *(new)* | test fixture builders | `sparseAnnAmes` (`invariants_test.go`), `marriageFixture` (`align_test.go`) | No existing fixture joins one pair twice; same shape as `sparseAnnAmes` |
-| `invariantSeed`, `invariantShuffles` *(new)* | test constants | `core/propertycompare/invariants_test.go` `invariantSeed` | Package-local by the precedent |
-| `TestSecondBridgeNominationIsQueued` *(new)* | test | audit M16's test | The audit's test, building from `twoBridgesOneEdge` |
-| `TestTwoRolesAtOneEventPlace` *(new)* | test | `TestPlacedPairNominatesTopK` | Different fixture and assertion |
-| `TestPlacedPairNominatesTopKPerNeighbor` *(new)* | test | `TestPlacedPairNominatesTopK` | That table has one bridge per pair; a two-bridge row needs its own layer and a `cfg` with `TopK` 1 |
+| `neighborLinks` *(new)* | type | `adjLink` | Groups `adjLink`s; `adjLink` stays the per-link record |
+| `adjLink.associations`, `cand.viaBridge`, `Via.BridgeSubjectID` *(new)* | fields | `kinship.Edge.Associations`, `cand.via`, `Via.NeighborSubjectID` | Carry what exists one layer further |
+| `via_bridge_subject_id` *(new)*, `CatalogPromoteGraphAlignmentRow.viaBridgeSubjectID` *(new)* | proto field, Swift field | `via_neighbor_subject_id` | Same shape, beside it |
+| `PromoteFlow.bridge(_:)` *(new)* | func | `PromoteFlow.row(_:)`, `bridge(between:and:)` | Replaces `bridge(between:and:)` |
+| `shuffledInputs`, `invariantSeed`, `invariantCases` *(new)* | test helper, constants | `core/propertycompare/invariants_test.go` | Package-local by the precedent |
+| `twoBridgesOneEdge`, `twoBridgesTwoEdges`, `twoBridgesTwoHandles`, `twoRolesAtOneEvent` *(new)* | fixture builders | `sparseAnnAmes`, `marriageFixture` | No fixture joins one pair twice |
 
-No new production type or function. The gathered nominations are a local in `place` (`map[string]map[string]vocabkey.BridgeKey`, neighbour → handle → key, plus a `[]string` of neighbours in first-seen order).
+**Builds on.** `keepTop`, `candidate`, `rescore`, `markDirty`, `corresponding`; `kinship.Edge.Associations`; `graphalign.NominatedForTest`.
+**Deletes.** `place`'s and `release`'s `done` maps; `supports`' neighbour filter scan; `seed`'s held-candidate skip; `PromoteFlow.bridge(between:and:)` and `theBridgeBetweenTwoSubjectsIsTheFirstOnThePageEitherWayRound`; invariant (a)'s four `slices.Reverse` lines.
+**Next adds.** The other §2 rules of the idea reuse `shuffledInputs` and the fixture table.
 
-**Builds on.** `keepTop`, `candidate`, `rescore`, `markDirty`, `corresponding` as they are; `graphalign.NominatedForTest`.
-**Deletes.** The `done` map in `place`; the per-link `fresh`/`seen` loop body (moved into pass 2); `seed`'s held-candidate skip; invariant (a)'s four `slices.Reverse` lines.
-**Next adds.** The other §2 rules of the idea add rows to the same fixture table and generator.
+### Fixtures
+
+Names use `nameProp` unless noted; ids `id("…")`; bridges point A→B as written; "both orders" means `layer.Bridges` as built and reversed.
+
+| Builder | Layer | Canon | Fixed |
+| --- | --- | --- | --- |
+| `twoBridgesOneEdge` | `s-a` PER-A, `s-b` PER-B, both "Ann Ames"; `bridge(a, b, relLink("parent"))`, `bridge(a, b, relLink("spouse"))` | `h-a` PER-H, `h-b` PER-G, both "Ann Ames"; `edge(h, g, relLink("spouse"))` | `s-a` on `h-a` |
+| `twoBridgesTwoEdges` | as above, `s-b` "Bea Ames" | as above, `h-b` "Bea Ames"; `edge(h, g, spouse)`, `edge(h, g, parent)` | `s-a` on `h-a` |
+| `twoBridgesTwoHandles` | as `twoBridgesTwoEdges` | `h-a` "Ann Ames", `h-g1` PER-G1 "Bea Ames", `h-g2` PER-G2 "Zed Ward"; `edge(h, g1, spouse)`, `edge(h, g2, parent)` | `s-a` on `h-a` |
+| `twoRolesAtOneEvent` | `s-p` PER-P `nameVals("Ann","Ames")`, `s-e` EVT-E `vals(termProp("event_type","gathering"))`; `bridge(p, e, partLink("witness","gathering"))`, `bridge(p, e, partLink("subject","gathering"))`, each `Associations` `br-witness`, `br-subject`; metas `mergeMetas(nameMetas(), eventMetas())` | `h-p` PER-H and `h-p2` PER-H2, both `nameVals("Ann","Ames")`; `h-e` EVT-H gathering; `edge(h-p, h-e, partLink("subject","gathering"))` only | `s-e` on `h-e` |
 
 ### Reach
 
-None — no new path into existing code. A neighbour joined by several links now reaches `rescore` once per placement instead of once with a partial candidate set.
+None — no new path into existing code. Two-bridge via rows become reachable on the page; D-6 makes their role come from the engine.
 
 ### Scale
 
-At the map's Scale (100 Subjects on the proposed graph, 16,000 persons): per placement, pass 1 visits the same corresponding canon links today's loop does; `keepTop` runs once per neighbour instead of once per link; `rescore` still runs once per neighbour. `seed` re-scores the held candidates of unplaced Subjects, at most `TieCap` (20) each: 2,000 scores at most, against the walk's own rescoring. `TestSameGraphBudgets` and the `promotealign` perf tests lean on this; they must stay green (the trial passed them).
+At the map's Scale (100 Subjects on the proposed graph, 16,000 persons): `newState` sorts each Subject's few neighbours once per run. Per placement, the same corresponding canon links are read as today; `keepTop` runs once per neighbour instead of once per link; `rescore` once per neighbour, as today. `seed` adds no scoring (D-4). `TestSameGraphBudgets` and the `promotealign` perf tests lean on this.
 
 ### Edges
 
-- **Assumptions.** A candidate pushed twice is harmless: `walk` skips an item whose version is stale. Map iteration over the gathered set does not leak: `keepTop` sorts totally. `markDirty` keeps the first mark of a round; one mark per neighbour now, same reason. `segments` picks "apart" on the first corresponding canon link, which depends on `Canon.Edges` order, but `segmentcompare.apart` reads only the layer key and own evidence, so the pick changes no number; the unplaced case keeps the most evidence, and an evidence tie gives the same score. T-4 holds all of this over shuffled `Canon.Edges`.
-- **Neighbors.** One bridge per pair: unchanged (existing suites). Two bridges, one corresponding: the second's nominations are queued (T-1, T-2). Two bridges reaching different handles: one `TopK` across both, so fewer candidates than today (T-3). Two reaching the same handle: one candidate, least key (T-4 via AC-2.3 fixture).
-- **Removed inputs.** A held neighbour or one off the layer is skipped in pass 1, as today. A fixed neighbour is never rescored or marked, as today.
-- **Real data.** None — no table or seed drives the rule.
-- **Untrusted size.** The gathered set per neighbour is bounded by the corresponding canon links of `hid`, the same links today's loop reads; `TopK`/`TieCap` bound what becomes a candidate.
+- **Assumptions.** A candidate pushed twice is harmless: `walk` skips a stale version. `keepTop` sorts totally, so the gathered set's map order does not leak. `markDirty` keeps the first mark of a round; one per neighbour now. `segments` sums per link in D-1's order, which is now fixed; its "apart" pick reads only the layer key (`segmentcompare.apart`). T-4 holds all of it over shuffled lists.
+- **Neighbors.** One bridge per pair: unchanged. Two bridges, one corresponding: queued (T-1, T-2). Two reaching different handles: one `TopK` across both (T-3). Two reaching one handle: one candidate, least key (T-4 on `twoBridgesTwoEdges`).
+- **Removed inputs.** A held or off-layer neighbour is skipped; a fixed one is never rescored or marked, as today. A via bridge deleted after the proposal: `bridge(_:)` finds none and the row says `viaNeighbor` (T-6).
+- **Real data.** None — no table drives the rule.
+- **Untrusted size.** A neighbour's gathered set is bounded by the corresponding canon links of `hid`, as today; `TopK`/`TieCap` bound the candidates.
 
 ### Schema
 
@@ -139,50 +163,59 @@ None — no catalog change.
 
 | Package | Change |
 | --- | --- |
-| `core/graphalign` `align.go` | `place` per D-1–D-3; its doc comment says nominations are gathered over every link of a neighbour and each neighbour is re-scored or marked once. `seed` per D-4; its doc comment says a held candidate is re-scored and queued |
+| `core/graphalign` `align.go` | D-1 to D-4; doc comments on `place` and `seed` say what they now do |
+| `core/graphalign` `rows.go`, `types.go` | `viaOf` returns the bridge too; `proposal` sets `Via.BridgeSubjectID` |
 
 ### FFI
 
-None — the proposal's shape is unchanged.
+`api/proto/engine.proto` `PromoteGraphAlignmentRow`: `string via_bridge_subject_id = 26;` with a comment ("the bridge Subject whose link nominated this row; empty for an implied link"). `api/ffi/handlers/promote_align.go`: `row.ViaBridgeSubjectId = database.UUIDString(r.Via.BridgeSubjectID)`. Regenerate with `./scripts/generate-proto.sh`.
 
 ### macOS
 
-None — no Swift change.
+`GenealogyStore.swift` `CatalogPromoteGraphAlignmentRow.viaBridgeSubjectID: String = ""` *(new)*; `GoStore.swift` maps it; D-6 in `PromoteFlow.swift` and `PromoteModel.swift`. No view changes.
 
 ### Strings
 
-None — no copy.
+None — the via copy is unchanged.
 
 ## 7. Steps
 
-**STEP-1 — A neighbour's nominations are gathered over every link**
-Files: `core/graphalign/align.go`, `core/graphalign/invariants_test.go`, `core/graphalign/align_test.go`. Skill: `add-match-rule`.
-Do: write `twoBridgesOneEdge`, `twoBridgesTwoEdges`, `twoRolesAtOneEvent` (D-7), T-1, T-2, T-3; see them fail; change `place` per D-1–D-3.
+**STEP-1 — Neighbours are grouped in one order**
+Files: `core/graphalign/align.go`. Skill: `add-match-rule`.
+Do: D-1, with `place` keeping today's behaviour over the groups.
+Check: `CGO_ENABLED=1 go test -tags fts5 ./core/graphalign/... ./core/database/promotealign/...` passes unchanged.
+
+**STEP-2 — A neighbour's nominations are gathered over every link**
+Files: `align.go`, `core/graphalign/invariants_test.go`, `core/graphalign/align_test.go`.
+Do: the four builders; T-1, T-2, T-3; see them fail; D-2, D-3 (`viaBridge` stored, not yet on the row).
 Check: `CGO_ENABLED=1 go test -tags fts5 ./core/graphalign/...` passes.
 
-**STEP-2 — Seed queues a candidate it already holds**
-Files: `core/graphalign/align.go`.
-Do: D-4.
-Check: `CGO_ENABLED=1 go test -tags fts5 ./core/graphalign/...` passes.
+**STEP-3 — Seed queues a candidate it already holds**
+Files: `align.go`. Do: D-4. Check: as STEP-2.
 
-**STEP-3 — The invariant test shuffles each list**
-Files: `core/graphalign/invariants_test.go`.
-Do: D-6; add the three fixtures to the table, each with its fixed row (A on H; A on H; E on E′).
-Check: T-4 passes; with STEP-1 reverted locally T-4 fails on the new fixtures (state it in the PR body; do not commit the revert).
+**STEP-4 — The row carries its bridge**
+Files: `rows.go`, `types.go`, `api/proto/engine.proto`, `api/ffi/handlers/promote_align.go`, `api/ffi/handlers/promote_align_test.go`. Skill: `add-ffi-handler`.
+Do: D-5; T-5; `./scripts/generate-proto.sh`.
+Check: `CGO_ENABLED=1 go test -tags fts5 ./core/graphalign/... ./api/ffi/handlers/...` passes.
 
-**STEP-4 — The model says it**
+**STEP-5 — The page names the engine's bridge**
+Files: `GenealogyStore.swift`, `GoStore.swift`, `PromoteFlow.swift`, `PromoteModel.swift`, `PromoteFlowTests.swift`, `PromoteModelTests.swift`. Skill: `add-swift-test`.
+Do: D-6; T-6, T-7; delete the Swift lines in Deletes.
+Check: `xcodebuild test` for `ProvenenciaTests` passes.
+
+**STEP-6 — The invariant test shuffles each list**
+Files: `invariants_test.go`.
+Do: D-7; the four fixtures join the table.
+Check: T-4 passes. Then `git stash` the `align.go` changes, run T-4 (it fails on the new fixtures), `git stash pop`; state the failing count in the PR body.
+
+**STEP-7 — The model says it**
 Files: `docs/promote-graph-alignment.md` §5 step 4.
-Do: add one sentence: a neighbour joined by several links is nominated over all of them, `TopK` once, and re-scored or marked once.
+Do: one sentence: a neighbour's links are taken in key order; it is nominated over all of them with one `TopK`, re-scored or marked once, and a nomination names the first link that reached it, whose bridge the page shows.
 Check: `python3 scripts/check-guidance-names.py` passes.
 
-**STEP-5 — Version and the whole suite**
-Files: `VERSION`, `core/version.go`, `MARKETING_VERSION` in `macos/Provenencia.xcodeproj/project.pbxproj`: patch, 0.71.2 → 0.71.3 unless `main` moved.
+**STEP-8 — Version, suite and docs**
+Files: `VERSION`, `core/version.go`, `MARKETING_VERSION` in `macos/Provenencia.xcodeproj/project.pbxproj` (0.71.2 → 0.71.3 unless `main` moved); `completed.md`, `deployment-plan.md` (map row), this plan (status).
 Check: `scripts/check-pr.sh` prints `check-pr: PASS`.
-
-**STEP-6 — Docs**
-Files: `completed.md`, `deployment-plan.md` (map row), this plan (status).
-Do: per the Definition of done.
-Check: links resolve.
 
 Commits: one per behavior. The subject is one full imperative sentence that says what changed for the researcher, ending in a period, like the rest of `git log` ("Restore list scroll after the sort is applied."). No WIP commits.
 
@@ -190,12 +223,15 @@ Commits: one per behavior. The subject is one full imperative sentence that says
 
 | ID | Layer | File · test | Case: input → expected | Covers |
 | --- | --- | --- | --- | --- |
-| T-1 | Go | `core/graphalign/align_test.go` `TestSecondBridgeNominationIsQueued` *(new)* | `twoBridgesOneEdge`, A fixed on H, bridges as built and reversed → B `TargetHandle` on G, `ReasonVia` | AC-1.1, AC-1.3 |
-| T-2 | Go | `align_test.go` `TestTwoRolesAtOneEventPlace` *(new)* | `twoRolesAtOneEvent`, E fixed on E′, both bridge orders → P on P′, `ReasonVia` | AC-1.2, AC-1.3 |
-| T-3 | Go | `align_test.go` `TestPlacedPairNominatesTopKPerNeighbor` *(new)* | A–B by `parent` and `spouse`; H–G1 `spouse` (G1 "Bea Ames"), H–G2 `parent` (G2 "Zed Ward"); A fixed on H; `TopK` 1, `TieCap` 1; `NominatedForTest(B)`, both bridge orders → holds G1, not G2 | AC-2.2, D-2 |
-| T-4 | Go | `core/graphalign/invariants_test.go` `TestAlignInvariants` (a) | Seven fixtures × 50 seeded shuffles → rows equal the base run's, `Via` included; for `twoBridgesTwoEdges`, B's base row has `Via.Key.String()` = `relationship·child·related_to`, the lesser of its two keys | AC-2.1, AC-2.3, D-6 |
+| T-1 | Go | `align_test.go` `TestSecondBridgeNominationIsQueued` *(new)* | `twoBridgesOneEdge`, both orders → B on `h-b`, `ReasonVia` | AC-1.1, AC-1.3 |
+| T-2 | Go | `align_test.go` `TestTwoRolesAtOneEventPlace` *(new)* | `twoRolesAtOneEvent`, both orders → P on `h-p`, `ReasonVia`, `Via.BridgeSubjectID` `br-subject` (after STEP-4) | AC-1.2, AC-1.3, AC-2.1 |
+| T-3 | Go | `align_test.go` `TestPlacedPairNominatesTopKPerNeighbor` *(new)* | `twoBridgesTwoHandles`, `cfg.Alignment.TopK`, `TieCap` = 1; `NominatedForTest(s-b)`, both orders → holds `h-g1`, not `h-g2` | AC-3.2, D-2 |
+| T-4 | Go | `invariants_test.go` `TestAlignInvariants` (a) | Eight fixtures × `invariantCases` shuffles → rows equal the base run's; on `twoBridgesTwoEdges`, B's `Via.Key.String()` is `relationship·child·related_to` | AC-3.1, D-1, D-7 |
+| T-5 | Go | `api/ffi/handlers/promote_align_test.go` (existing table, a via row case) | A via row through a filed bridge → `via_bridge_subject_id` is that bridge Subject's id | AC-2.1, D-5 |
+| T-6 | Swift | `PromoteFlowTests.swift` `aBridgeIsFoundByItsID` *(new)*, the `caption` cases | `bridge("second")` → that fact; unknown id → nil; `caption(via: "a", viaBridge: "br")` → `.via(neighborID: "a", bridgeID: "br")` | D-6 |
+| T-7 | Swift | `PromoteModelTests.swift` `viaReason` (sets `viaBridgeSubjectID = "br"`), `aViaReasonNamesTheBridgeItCameThrough` *(new)* | AC-2.3's page → "(subject)"; the same row with an empty bridge id → `viaNeighbor` | AC-2.2, AC-2.3 |
 
-Must stay green: everything `scripts/check-pr.sh` runs. Most likely to break: `core/graphalign` goldens (`TestGracieObituaryGolden`, the marriage tables) and `core/database/promotealign` (`TestSameGraphBudgets`, the align goldens).
+Must stay green: everything `scripts/check-pr.sh` runs. Most likely to break: `core/graphalign` goldens, `core/database/promotealign` (`TestSameGraphBudgets`, `promotealign_test.go` via assertions), `aViaReasonNamesTheTermInLowercase`.
 
 ## 9. Definition of done
 
@@ -218,23 +254,23 @@ Must stay green: everything `scripts/check-pr.sh` runs. Most likely to break: `c
 
 ## 10. Manual check
 
-1. In the dogfood project, promote a gathering event with Ann Ames as its `subject`, and keep a second handle named Ann Ames with no link.
-2. On a new Evidence graph, add Ann Ames and the gathering; draw `witness` from Ann to the event, then `subject`. Open Promote and set the graph's gathering on the promoted event: Ann's row proposes the linked Ann Ames, reason via the event.
-3. Delete both bridges, draw `subject` first, then `witness`: the same proposal.
+1. In the dogfood project, promote a gathering with Ann Ames as its `subject`; keep a second handle named Ann Ames with no link.
+2. On a new Evidence graph, add Ann Ames and a gathering; draw `witness` from Ann to the event, then `subject`. Open Promote and set the gathering on the promoted event: Ann's row proposes the linked Ann Ames and reads "via … (subject)".
+3. Delete both bridges, draw `subject` first, then `witness`: the same proposal and the same reason.
 
 ## 11. Risks and stop conditions
 
 | Risk | Mitigation |
 | --- | --- |
-| One `TopK` per neighbour drops a candidate a golden relied on | The trial passed every suite; a golden that moves is a stop |
-| Seed's re-score slows the proposal | `TestSameGraphBudgets` stays green |
+| One `TopK` per neighbour or D-1's fixed link order moves a golden | A trial of D-2–D-4 passed every `graphalign` and `promotealign` suite; a moved golden is a stop |
+| `seed` skips scoring a stale candidate | T-4 shuffles fixed rows and candidate lists |
 
 **Stop and report if:**
 
-- A golden in `core/graphalign` or `core/database/promotealign` changes (the trial showed none move).
-- T-4 still finds an order-dependent row after STEP-1 and STEP-2: name the fixture, the list and the differing field; do not add a tie-break the plan does not name.
-- `TestSameGraphBudgets` fails after STEP-2.
-- `Row.Via.Key` turns out to reach Swift or the proto (D-3 assumes it does not).
+- A golden in `core/graphalign` or `core/database/promotealign` changes, including a score by more than 1e-9.
+- T-4 still finds an order-dependent row after STEP-3: name the fixture, the list and the field; add no tie-break the plan does not name.
+- `TestSameGraphBudgets` fails.
+- A layer link's `Associations` holds something other than bridge Subject ids, or `BridgeFact.id` is not the bridge Subject's id.
 
 ## 12. Open questions
 
