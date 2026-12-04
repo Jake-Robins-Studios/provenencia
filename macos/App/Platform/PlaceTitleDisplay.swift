@@ -9,11 +9,11 @@ enum PlaceTitleDisplay {
     }
 
     static func titleSource(_ summary: CatalogPlaceSummary) -> PVTitleSource {
-        ConclusionSummaryDisplay.titleSource(summary.titleSource, entity: summary.entity, name: KeptNames.first(summary.names).map { .name($0) })
+        ConclusionSummaryDisplay.titleSource(summary.titleSource, entity: summary.entity, names: summary.names)
     }
 
     static func titleSource(_ place: CatalogChainedPlace) -> PVTitleSource {
-        ConclusionSummaryDisplay.titleSource(place.titleSource, entity: place.entity, name: KeptNames.first(place.names).map { .name($0) })
+        ConclusionSummaryDisplay.titleSource(place.titleSource, entity: place.entity, names: place.names)
     }
 }
 

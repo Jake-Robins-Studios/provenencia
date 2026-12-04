@@ -22,6 +22,15 @@ enum ConclusionSummaryDisplay {
         }
     }
 
+    /// Draws a title source for a kind titled by its kept names: the first kept name, else the ref.
+    static func titleSource(
+        _ source: CatalogTitleSource,
+        entity: CatalogCanonicalEntity,
+        names: [String]
+    ) -> PVTitleSource {
+        titleSource(source, entity: entity, name: KeptNames.first(names).map { .name($0) })
+    }
+
     /// A handle with no summary sent: its label, else its ref. With no name sent, those are all there is.
     static func unsummarized(_ entity: CatalogCanonicalEntity) -> PVTitleSource {
         let label = entity.label.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -39,10 +48,7 @@ enum ConclusionSummaryDisplay {
         case .event(let event): EventTitleDisplay.titleSource(event, locale: locale, orders: orders)
         case .place(let place): PlaceTitleDisplay.titleSource(place)
         case .organization(let organization):
-            titleSource(
-                organization.titleSource, entity: organization.entity,
-                name: KeptNames.first(organization.names).map { .name($0) }
-            )
+            titleSource(organization.titleSource, entity: organization.entity, names: organization.names)
         }
     }
 
