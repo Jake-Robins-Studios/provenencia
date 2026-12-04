@@ -1265,6 +1265,7 @@ struct GoStore: GenealogyStore {
                 possibleDuplicate: r.possibleDuplicate,
                 duplicateOfSubjectID: r.duplicateOfSubjectID,
                 viaNeighborSubjectID: r.viaNeighborSubjectID,
+                viaBridgeSubjectID: r.viaBridgeSubjectID,
                 moveReason: r.moveReason.isEmpty ? nil : PromoteMoveReason(wire: r.moveReason),
                 moveNeighborSubjectID: r.moveNeighborSubjectID,
                 summary: Self.mapConclusionSummary(r.summary)

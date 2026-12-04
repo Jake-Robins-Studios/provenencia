@@ -227,6 +227,36 @@ func TestProposalProtoSendsMove(t *testing.T) {
 	}
 }
 
+// A via row carries the neighbor and the bridge Subject that nominated it; a
+// row without a via carries neither.
+func TestProposalProtoSendsVia(t *testing.T) {
+	t.Cleanup(func() { _ = catalogsession.CloseAll() })
+	dir, _, _, _ := subjectFixture(t)
+	a, b, n, br := uuid.New(), uuid.New(), uuid.New(), uuid.New()
+	prop := graphalign.Proposal{Rows: []graphalign.Row{
+		{SubjectID: a[:], Via: &graphalign.Via{NeighborSubjectID: n[:], BridgeSubjectID: br[:]}},
+		{SubjectID: b[:]},
+	}}
+	var resp *engine.ProposePromoteGraphAlignmentResponse
+	if err := withProjectCatalog(dir, func(c *database.Catalog) error {
+		var err error
+		resp, err = proposalProto(c, prop)
+		return err
+	}); err != nil {
+		t.Fatal(err)
+	}
+	rows := resp.GetRows()
+	if len(rows) != 2 {
+		t.Fatalf("rows %d", len(rows))
+	}
+	if rows[0].GetViaNeighborSubjectId() != n.String() || rows[0].GetViaBridgeSubjectId() != br.String() {
+		t.Fatalf("via row %+v", rows[0])
+	}
+	if rows[1].GetViaNeighborSubjectId() != "" || rows[1].GetViaBridgeSubjectId() != "" {
+		t.Fatalf("plain row %+v", rows[1])
+	}
+}
+
 // An unplaced row whose best record is in the weak band starts on that record,
 // with its summary; one whose record another row took starts unset.
 func TestProposalProtoStartsAWeakRow(t *testing.T) {

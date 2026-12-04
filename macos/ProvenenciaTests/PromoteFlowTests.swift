@@ -344,16 +344,14 @@ struct PromoteFlowTests {
         #expect(bea?.decided == false)
     }
 
-    @Test func theBridgeBetweenTwoSubjectsIsTheFirstOnThePageEitherWayRound() {
+    @Test func aBridgeIsFoundByItsID() {
         var flow = PromoteFlow(entryID: "john")
         flow.bridges = [
-            PromoteFlow.BridgeFact(id: "other", sentence: "", endA: "mary", endB: "birth"),
-            PromoteFlow.BridgeFact(id: "first", sentence: "", endA: "birth", endB: "john"),
+            PromoteFlow.BridgeFact(id: "first", sentence: "", endA: "john", endB: "birth"),
             PromoteFlow.BridgeFact(id: "second", sentence: "", endA: "john", endB: "birth"),
         ]
-        #expect(flow.bridge(between: "john", and: "birth")?.id == "first")
-        #expect(flow.bridge(between: "birth", and: "john")?.id == "first")
-        #expect(flow.bridge(between: "john", and: "death") == nil)
+        #expect(flow.bridge("second")?.id == "second")
+        #expect(flow.bridge("missing") == nil)
     }
 
     @Test func retargetingClearsTheCaptionUntilTheNextProposal() {
@@ -378,18 +376,20 @@ struct PromoteFlowTests {
 
     @Test func theCaptionIsTheMoveElseTheViaNeighbor() {
         func caption(
-            move: PromoteMoveReason? = nil, moveNeighbor: String = "", via: String = ""
+            move: PromoteMoveReason? = nil, moveNeighbor: String = "", via: String = "", viaBridge: String = ""
         ) -> PromoteFlow.Reason? {
             var r = row(id: "a")
             r.moveReason = move
             r.moveNeighborSubjectID = moveNeighbor
             r.viaNeighborSubjectID = via
+            r.viaBridgeSubjectID = viaBridge
             var flow = PromoteFlow(entryID: "a")
             flow.load(entryID: "a", proposal: proposal(rows: [r]), subjects: [fact("a")], bridges: [])
             return flow.rows.first?.caption
         }
         #expect(caption(move: .neighborMoved, moveNeighbor: "n", via: "a") == .neighborMoved(neighborID: "n"))
-        #expect(caption(via: "a") == .via(neighborID: "a"))
+        #expect(caption(via: "a") == .via(neighborID: "a", bridgeID: ""))
+        #expect(caption(via: "a", viaBridge: "br") == .via(neighborID: "a", bridgeID: "br"))
         #expect(caption() == nil)
         #expect(caption(move: .neighborPlaced, moveNeighbor: "") == nil)
         #expect(caption(move: .unrecognized("later_move"), moveNeighbor: "n") == nil)

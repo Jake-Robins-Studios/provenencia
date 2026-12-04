@@ -2525,3 +2525,83 @@ func TestCanonView(t *testing.T) {
 		}
 	})
 }
+
+// bothOrders runs check on a fixture's layer as built and with its bridges
+// reversed.
+func bothOrders(t *testing.T, layer graphalign.Layer, check func(t *testing.T, layer graphalign.Layer)) {
+	t.Helper()
+	t.Run("as drawn", func(t *testing.T) { check(t, layer) })
+	t.Run("reversed", func(t *testing.T) {
+		layer.Bridges = slices.Clone(layer.Bridges)
+		slices.Reverse(layer.Bridges)
+		check(t, layer)
+	})
+}
+
+// A neighbor joined by two bridges is nominated over both, whichever the page
+// drew first.
+func TestSecondBridgeNominationIsQueued(t *testing.T) {
+	layer, canon := twoBridgesOneEdge()
+	bothOrders(t, layer, func(t *testing.T, layer graphalign.Layer) {
+		row := rowBySubject(alignWith(layer, canon, fixedA, matchregistry.Default().AlignConfig()), id("s-b"))
+		if row.Target != graphalign.TargetHandle || !bytes.Equal(row.HandleID, id("h-b")) || row.Reason != graphalign.ReasonVia {
+			t.Fatalf("s-b: %+v", row)
+		}
+	})
+}
+
+func TestTwoRolesAtOneEventPlace(t *testing.T) {
+	layer, canon := twoRolesAtOneEvent()
+	bothOrders(t, layer, func(t *testing.T, layer graphalign.Layer) {
+		row := rowBySubject(alignWith(layer, canon, fixedE, matchregistry.Default().AlignConfig()), id("s-p"))
+		if row.Target != graphalign.TargetHandle || !bytes.Equal(row.HandleID, id("h-p")) || row.Reason != graphalign.ReasonVia {
+			t.Fatalf("s-p: %+v", row)
+		}
+		if row.Via == nil || !bytes.Equal(row.Via.BridgeSubjectID, id("br-subject")) {
+			t.Fatalf("s-p via %+v, want bridge br-subject", row.Via)
+		}
+	})
+}
+
+// One TopK bounds a placed pair's nominations for a neighbor across all its
+// links, not one per link.
+func TestPlacedPairNominatesTopKPerNeighbor(t *testing.T) {
+	cfg := matchregistry.Default().AlignConfig()
+	cfg.Alignment.TopK, cfg.Alignment.TieCap = 1, 1
+	layer, canon := twoBridgesTwoHandles()
+	bothOrders(t, layer, func(t *testing.T, layer graphalign.Layer) {
+		got := graphalign.NominatedForTest(layer, withCandidates(layer, canon, cfg).View(), fixedA, cfg, id("s-b"))
+		if len(got) != 1 || !bytes.Equal(got[0], id("h-g1")) {
+			t.Fatalf("s-b holds %q, want only h-g1", got)
+		}
+	})
+}
+
+// A via row names the bridge Subject that records the link, not a bridge the
+// link was only derived from; a link only kinship implies names none.
+func TestViaNamesTheRecordingBridge(t *testing.T) {
+	cfg := matchregistry.Default().AlignConfig()
+	viaOfB := func(t *testing.T, spouse func(*kinship.Link)) *graphalign.Via {
+		layer, canon := twoBridgesOneEdge()
+		spouse(&layer.Bridges[1])
+		return rowBySubject(alignWith(layer, canon, fixedA, cfg), id("s-b")).Via
+	}
+	t.Run("a recorded link a marriage also implies", func(t *testing.T) {
+		via := viaOfB(t, func(l *kinship.Link) {
+			l.Associations = [][]byte{id("br-a-marriage"), id("br-z-spouse")}
+			l.Bridges = [][]byte{id("br-z-spouse")}
+		})
+		if via == nil || !bytes.Equal(via.BridgeSubjectID, id("br-z-spouse")) {
+			t.Fatalf("via %+v, want bridge br-z-spouse", via)
+		}
+	})
+	t.Run("a link only implied", func(t *testing.T) {
+		via := viaOfB(t, func(l *kinship.Link) {
+			l.Associations = [][]byte{id("br-a-marriage"), id("br-z-spouse")}
+			l.OnlyImplied = true
+		})
+		if via == nil || len(via.BridgeSubjectID) != 0 {
+			t.Fatalf("via %+v, want a via with no bridge", via)
+		}
+	})
+}

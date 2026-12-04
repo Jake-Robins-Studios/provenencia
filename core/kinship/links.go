@@ -38,6 +38,9 @@ type LinkSet struct {
 	// assocs holds each link's associations, parallel to links, so a merge does
 	// not rescan them. A link with none (a canon link) has a nil set.
 	assocs []map[string]struct{}
+	// bridges is the same for each link's Recording.Bridges: the one dedupe
+	// rule for a link's bridges, by ID.
+	bridges []map[string]struct{}
 }
 
 // NewLinkSet is an empty set.
@@ -48,8 +51,21 @@ func NewLinkSet() *LinkSet { return &LinkSet{at: map[linkKey]int{}} }
 func (s *LinkSet) Links() []Link { return s.links }
 
 // Add merges l into the link with the same ends and keys, or appends it. The
-// set holds its own copy of every end, association and pivot.
+// set holds its own copy of every end, association and pivot. A link that is
+// not only implied records itself through its Associations, which become its
+// Recording.Bridges, each once, whichever Add or Associations lists it.
 func (s *LinkSet) Add(l Link) {
+	var newBridges map[string]struct{}
+	l.Recording.Bridges = nil
+	if !l.OnlyImplied {
+		newBridges = make(map[string]struct{}, len(l.Associations))
+		for _, a := range l.Associations {
+			if _, dup := newBridges[string(a)]; !dup {
+				newBridges[string(a)] = struct{}{}
+				l.Recording.Bridges = append(l.Recording.Bridges, a)
+			}
+		}
+	}
 	k := linkKeyOf(l.A, l.B, l.KeyA, l.KeyB)
 	if i, ok := s.at[k]; ok {
 		have := &s.links[i]
@@ -60,6 +76,15 @@ func (s *LinkSet) Add(l Link) {
 			if _, dup := s.assocs[i][string(a)]; !dup {
 				s.assocs[i][string(a)] = struct{}{}
 				have.Associations = append(have.Associations, bytes.Clone(a))
+			}
+		}
+		for _, b := range l.Recording.Bridges {
+			if s.bridges[i] == nil {
+				s.bridges[i] = map[string]struct{}{}
+			}
+			if _, dup := s.bridges[i][string(b)]; !dup {
+				s.bridges[i][string(b)] = struct{}{}
+				have.Recording.Bridges = append(have.Recording.Bridges, bytes.Clone(b))
 			}
 		}
 		have.Recording.Merge(l.Recording)
@@ -80,6 +105,10 @@ func (s *LinkSet) Add(l Link) {
 	s.at[k] = len(s.links)
 	s.links = append(s.links, l)
 	s.assocs = append(s.assocs, have)
+	if len(l.Recording.Bridges) == 0 {
+		newBridges = nil
+	}
+	s.bridges = append(s.bridges, newBridges)
 }
 
 // AddImplied adds a link a kinship pattern implied: the one place implied links

@@ -2,6 +2,8 @@ package graphalign_test
 
 import (
 	"bytes"
+	"maps"
+	"math/rand"
 	"reflect"
 	"slices"
 	"testing"
@@ -44,6 +46,115 @@ func sparseAnnAmes() (graphalign.Layer, graphalign.Canon) {
 	return layer, canon
 }
 
+// twoBridgesOneEdge joins s-a and s-b by two bridges, parent and spouse, while
+// the canon joins h-a and h-b by spouse only. s-a is fixed on h-a.
+func twoBridgesOneEdge() (graphalign.Layer, graphalign.Canon) {
+	a, b := id("s-a"), id("s-b")
+	layer := graphalign.Layer{
+		Subjects: []graphalign.Subject{
+			{ID: a, Ref: "PER-A", Kind: "person", Values: nameVals("Ann", "Ames")},
+			{ID: b, Ref: "PER-B", Kind: "person", Values: nameVals("Ann", "Ames")},
+		},
+		Bridges: []kinship.Link{bridge(a, b, relLink("parent")), bridge(a, b, relLink("spouse"))},
+		Metas:   nameMetas(),
+	}
+	ha, hb := id("h-a"), id("h-b")
+	canon := graphalign.Canon{
+		Handles: []graphalign.Handle{
+			{ID: ha, Ref: "PER-H", Kind: "person", Values: nameVals("Ann", "Ames")},
+			{ID: hb, Ref: "PER-G", Kind: "person", Values: nameVals("Ann", "Ames")},
+		},
+		Edges: []kinship.Link{edge(ha, hb, relLink("spouse"))},
+	}
+	return layer, canon
+}
+
+var fixedA = []graphalign.Fixed{{SubjectID: id("s-a"), HandleID: id("h-a")}}
+
+// twoBridgesTwoEdges is twoBridgesOneEdge with a canon that records both.
+func twoBridgesTwoEdges() (graphalign.Layer, graphalign.Canon) {
+	layer, canon := twoBridgesOneEdge()
+	layer.Subjects[1].Values = nameVals("Bea", "Ames")
+	canon.Handles[1].Values = nameVals("Bea", "Ames")
+	canon.Edges = append(canon.Edges, edge(id("h-a"), id("h-b"), relLink("parent")))
+	return layer, canon
+}
+
+// twoBridgesTwoHandles joins h-a to two handles, each by one of the layer's two
+// bridges.
+func twoBridgesTwoHandles() (graphalign.Layer, graphalign.Canon) {
+	layer, canon := twoBridgesTwoEdges()
+	ha, g1, g2 := id("h-a"), id("h-g1"), id("h-g2")
+	canon.Handles = []graphalign.Handle{
+		{ID: ha, Ref: "PER-H", Kind: "person", Values: nameVals("Ann", "Ames")},
+		{ID: g1, Ref: "PER-G1", Kind: "person", Values: nameVals("Bea", "Ames")},
+		{ID: g2, Ref: "PER-G2", Kind: "person", Values: nameVals("Zed", "Ward")},
+	}
+	canon.Edges = []kinship.Link{edge(ha, g1, relLink("spouse")), edge(ha, g2, relLink("parent"))}
+	return layer, canon
+}
+
+// twoRolesAtOneEvent joins s-p to s-e as a witness and as the subject, while
+// the canon records only the subject. s-e is fixed on h-e.
+func twoRolesAtOneEvent() (graphalign.Layer, graphalign.Canon) {
+	p, e := id("s-p"), id("s-e")
+	et, gathering := termProp("event_type", "gathering")
+	witness, subject := bridge(p, e, partLink("witness", "gathering")), bridge(p, e, partLink("subject", "gathering"))
+	witness.Bridges, subject.Bridges = [][]byte{id("br-witness")}, [][]byte{id("br-subject")}
+	layer := graphalign.Layer{
+		Subjects: []graphalign.Subject{
+			{ID: p, Ref: "PER-P", Kind: "person", Values: nameVals("Ann", "Ames")},
+			{ID: e, Ref: "EVT-E", Kind: "event", Values: vals(et, gathering)},
+		},
+		Bridges: []kinship.Link{witness, subject},
+		Metas:   mergeMetas(nameMetas(), eventMetas()),
+	}
+	hp, hp2, he := id("h-p"), id("h-p2"), id("h-e")
+	canon := graphalign.Canon{
+		Handles: []graphalign.Handle{
+			{ID: hp, Ref: "PER-H", Kind: "person", Values: nameVals("Ann", "Ames")},
+			{ID: hp2, Ref: "PER-H2", Kind: "person", Values: nameVals("Ann", "Ames")},
+			{ID: he, Ref: "EVT-H", Kind: "event", Values: vals(et, gathering)},
+		},
+		Edges: []kinship.Link{edge(hp, he, partLink("subject", "gathering"))},
+	}
+	return layer, canon
+}
+
+var fixedE = []graphalign.Fixed{{SubjectID: id("s-e"), HandleID: id("h-e")}}
+
+const (
+	invariantSeed  = 1
+	invariantCases = 50
+)
+
+// shuffledInputs is layer, canon and fixed with every list in a new order, each
+// on its own: the layer's Subjects and Bridges, the canon's Handles and Edges,
+// fixed, and each Subject's Candidates (listed first, as the loader lists them,
+// from the order as given). It returns the canon as a view.
+func shuffledInputs(rng *rand.Rand, layer graphalign.Layer, canon graphalign.Canon, fixed []graphalign.Fixed, cfg graphalign.Config) (graphalign.Layer, graphalign.CanonView, []graphalign.Fixed) {
+	canon = withCandidates(layer, canon, cfg)
+	shuffle := func(n int, swap func(i, j int)) { rng.Shuffle(n, swap) }
+	layer.Subjects = slices.Clone(layer.Subjects)
+	shuffle(len(layer.Subjects), func(i, j int) { layer.Subjects[i], layer.Subjects[j] = layer.Subjects[j], layer.Subjects[i] })
+	layer.Bridges = slices.Clone(layer.Bridges)
+	shuffle(len(layer.Bridges), func(i, j int) { layer.Bridges[i], layer.Bridges[j] = layer.Bridges[j], layer.Bridges[i] })
+	canon.Handles = slices.Clone(canon.Handles)
+	shuffle(len(canon.Handles), func(i, j int) { canon.Handles[i], canon.Handles[j] = canon.Handles[j], canon.Handles[i] })
+	canon.Edges = slices.Clone(canon.Edges)
+	shuffle(len(canon.Edges), func(i, j int) { canon.Edges[i], canon.Edges[j] = canon.Edges[j], canon.Edges[i] })
+	fixed = slices.Clone(fixed)
+	shuffle(len(fixed), func(i, j int) { fixed[i], fixed[j] = fixed[j], fixed[i] })
+	listed := canon.Candidates
+	canon.Candidates = map[string][][]byte{}
+	for _, k := range slices.Sorted(maps.Keys(listed)) {
+		ids := slices.Clone(listed[k])
+		shuffle(len(ids), func(i, j int) { ids[i], ids[j] = ids[j], ids[i] })
+		canon.Candidates[k] = ids
+	}
+	return layer, canon.View(), fixed
+}
+
 func sortedRows(p graphalign.Proposal) []graphalign.Row {
 	rows := slices.Clone(p.Rows)
 	slices.SortFunc(rows, func(a, b graphalign.Row) int { return bytes.Compare(a.SubjectID, b.SubjectID) })
@@ -60,6 +171,10 @@ func TestAlignInvariants(t *testing.T) {
 		{"obituary", gracieObituary, []graphalign.Fixed{{SubjectID: id("s-gracie"), HandleID: id("h-gracie")}}},
 		{"sparse name and birth", sparseAnnAmes, nil},
 		{"part-of chain", partOfChain, nil},
+		{"two bridges, one edge", twoBridgesOneEdge, fixedA},
+		{"two bridges, two edges", twoBridgesTwoEdges, fixedA},
+		{"two bridges, two handles", twoBridgesTwoHandles, fixedA},
+		{"two roles at one event", twoRolesAtOneEvent, fixedE},
 		{"marriage on both sides", func() (graphalign.Layer, graphalign.Canon) {
 			return marriageFixture("marriage", "marriage", true)
 		}, []graphalign.Fixed{{SubjectID: id("s-ann"), HandleID: id("h-ann")}}},
@@ -69,16 +184,19 @@ func TestAlignInvariants(t *testing.T) {
 			layer, canon := fx.build()
 			base := alignWith(layer, canon, fx.fixed, cfg)
 
-			// (a) input order does not matter.
-			rl, rc := layer, canon
-			rl.Subjects, rl.Bridges = slices.Clone(layer.Subjects), slices.Clone(layer.Bridges)
-			rc.Handles, rc.Edges = slices.Clone(canon.Handles), slices.Clone(canon.Edges)
-			slices.Reverse(rl.Subjects)
-			slices.Reverse(rl.Bridges)
-			slices.Reverse(rc.Handles)
-			slices.Reverse(rc.Edges)
-			if rev := alignWith(rl, rc, fx.fixed, cfg); !reflect.DeepEqual(sortedRows(rev), sortedRows(base)) {
-				t.Fatalf("reversed input differs:\n%+v\n%+v", sortedRows(rev), sortedRows(base))
+			// (a) the order of each input list does not matter.
+			rng := rand.New(rand.NewSource(invariantSeed))
+			for range invariantCases {
+				sl, sv, sf := shuffledInputs(rng, layer, canon, fx.fixed, cfg)
+				if got := graphalign.Align(sl, sv, sf, cfg); !reflect.DeepEqual(sortedRows(got), sortedRows(base)) {
+					t.Fatalf("shuffled input differs:\n%+v\n%+v", sortedRows(got), sortedRows(base))
+				}
+			}
+
+			if fx.name == "two bridges, two edges" {
+				if via := rowBySubject(base, id("s-b")).Via; via == nil || via.Key.String() != "relationship·child·related_to" {
+					t.Fatalf("s-b via %+v, want the least key, relationship·child·related_to", via)
+				}
 			}
 
 			// (b) a second run is identical.
