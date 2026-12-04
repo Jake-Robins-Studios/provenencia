@@ -5,7 +5,9 @@ import (
 	"slices"
 	"testing"
 
+	"github.com/Jake-Robins-Studios/provenencia/core/conclusiontitle"
 	"github.com/Jake-Robins-Studios/provenencia/core/database"
+	"github.com/Jake-Robins-Studios/provenencia/core/database/canonicalentities/canonicalentitiestest"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/conclusionsummaries"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/observations"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/promote"
@@ -239,6 +241,27 @@ func TestCanonicalWalks(t *testing.T) {
 		}
 		if s := events[string(baptismID)].Title.Parts.Subjects; s[0].Name != nil {
 			t.Fatalf("unnamed subject carried a name %+v", s[0].Name)
+		}
+	})
+
+	t.Run("a research label titles the event before its subjects", func(t *testing.T) {
+		titleOf := func() eventtitle.Plan {
+			for _, h := range f.events() {
+				if bytes.Equal(h.Entity.ID, birthID) {
+					return h.Title
+				}
+			}
+			t.Fatal("birth event not listed")
+			return eventtitle.Plan{}
+		}
+		canonicalentitiestest.SetLabel(t, f.C, userID, birthID, "James's baptism?")
+		title := titleOf()
+		if title.Rule != eventtitle.RuleLabel || title.Rule.TitleSource() != conclusiontitle.SourceLabel || title.Label() != "James's baptism?" {
+			t.Fatalf("rule %s label %q", title.Rule, title.Label())
+		}
+		canonicalentitiestest.SetLabel(t, f.C, userID, birthID, "")
+		if got := titleOf().Rule; got != eventtitle.RuleSubject {
+			t.Fatalf("cleared label left rule %s", got)
 		}
 	})
 

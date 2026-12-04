@@ -3,10 +3,12 @@
 // text: the app fills an L10n template per rule, so the matrix stays
 // localizable.
 //
-// Every surface that titles an Event chooses through Choose: canonical
-// summaries, Evidence graph cards, and later search documents. So a card,
-// a list row, a page, and a search hit can't title the same Event
-// differently.
+// Canonical summaries and Evidence graph cards choose through Choose; search
+// documents read the summary's plan. So each surface titles an Event the same
+// way within its layer: the Conclusion side and the
+// Evidence graph each have their order. The Conclusion order is recorded name,
+// research label, generated title, ref. The graph order is recorded name,
+// subjects, card label, type at place, type, ref.
 package eventtitle
 
 import (
@@ -16,7 +18,8 @@ import (
 	"github.com/Jake-Robins-Studios/provenencia/core/namevalue"
 )
 
-// Rule is one row of the naming matrix, in precedence order.
+// Rule is one row of the naming matrix; RuleLabel fires for the research label
+// second or the card label fifth.
 type Rule string
 
 const (
@@ -28,7 +31,7 @@ const (
 	RuleCouple Rule = "couple"
 	// RuleSubjects: {Type} of {first} et al., for three or more subjects.
 	RuleSubjects Rule = "subjects"
-	// RuleLabel: the researcher's working label.
+	// RuleLabel: the research label or the card label, whichever titled.
 	RuleLabel Rule = "label"
 	// RuleTypeAtPlace: {Type} at {place}; Event at {place} with no type.
 	RuleTypeAtPlace Rule = "type_at_place"
@@ -60,9 +63,14 @@ type Subject struct {
 // Parts are what an Event's title can be chosen from.
 type Parts struct {
 	RecordedName string
-	Label        string
-	Ref          string
-	TypeKey      string
+	// ResearchLabel is the Conclusion handle's working label; the summary
+	// path fills it and the graph path never does.
+	ResearchLabel string
+	// CardLabel is the graph card's label (subjects.label); the graph path
+	// fills it and the summary path never does.
+	CardLabel string
+	Ref       string
+	TypeKey   string
 	// TypeOrigin is the type term's origin; the key names a product type only
 	// when it is the product's.
 	TypeOrigin string
@@ -79,26 +87,45 @@ type Plan struct {
 	Parts Parts
 }
 
-// Choose applies the precedence: recorded name, then subjects, then label,
-// then type and place, then ref.
+// Plan.Label is the label that titled, for a Plan from Choose (its parts are
+// trimmed): for RuleLabel the research label when it is not empty, else the
+// card label; for every other rule "".
+func (p Plan) Label() string {
+	if p.Rule != RuleLabel {
+		return ""
+	}
+	if p.Parts.ResearchLabel != "" {
+		return p.Parts.ResearchLabel
+	}
+	return p.Parts.CardLabel
+}
+
+// Choose applies the shared rule first: recorded name, else research label,
+// else the generated matrix where the ref would stand: subjects, couple,
+// subjects et al., card label, type at place, type, ref.
 func Choose(p Parts) Plan {
 	p.RecordedName = strings.TrimSpace(p.RecordedName)
-	p.Label = conclusiontitle.Label(p.Label)
+	p.ResearchLabel = conclusiontitle.Label(p.ResearchLabel)
+	p.CardLabel = conclusiontitle.Label(p.CardLabel)
 	p.Ref = strings.TrimSpace(p.Ref)
 	p.TypeKey = strings.TrimSpace(p.TypeKey)
 	p.TypeOrigin = strings.TrimSpace(p.TypeOrigin)
 	p.TypeLabel = strings.TrimSpace(p.TypeLabel)
 	p.Place = strings.TrimSpace(p.Place)
-	switch {
-	case p.RecordedName != "":
+	switch conclusiontitle.Choose(p.RecordedName != "", p.ResearchLabel) {
+	case conclusiontitle.SourceName:
 		return Plan{Rule: RuleRecordedName, Parts: p}
+	case conclusiontitle.SourceLabel:
+		return Plan{Rule: RuleLabel, Parts: p}
+	}
+	switch {
 	case len(p.Subjects) == 1:
 		return Plan{Rule: RuleSubject, Parts: p}
 	case len(p.Subjects) == 2:
 		return Plan{Rule: RuleCouple, Parts: p}
 	case len(p.Subjects) > 2:
 		return Plan{Rule: RuleSubjects, Parts: p}
-	case p.Label != "":
+	case p.CardLabel != "":
 		return Plan{Rule: RuleLabel, Parts: p}
 	case p.Place != "":
 		return Plan{Rule: RuleTypeAtPlace, Parts: p}

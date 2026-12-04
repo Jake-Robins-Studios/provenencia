@@ -178,10 +178,10 @@ func assemble(events []titledEvent, first map[string]naming, placeNames map[stri
 	out := make([]Title, 0, len(events))
 	for _, e := range events {
 		parts := eventtitle.Parts{
-			Label:    e.label,
-			Ref:      e.ref,
-			Subjects: peopleOf[string(e.id)],
-			Place:    placeOf[string(e.id)],
+			CardLabel: e.label,
+			Ref:       e.ref,
+			Subjects:  peopleOf[string(e.id)],
+			Place:     placeOf[string(e.id)],
 		}
 		if n, ok := first[key(e.id, "event_name")]; ok {
 			parts.RecordedName = n.text

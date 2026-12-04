@@ -16,6 +16,8 @@
 
 The check already kept the fastest of five runs. A single slow sample still failed it, because the margin was 0.4% and one side of the ratio landed on a slow moment that the other side missed. More runs help only up to a point. The decision rule matters more than the number of samples.
 
+It happened again on the Mac on 2026-12-04, during S17-19's first fix round (#1153), which does not touch `promotealign`. A `check-pr` run failed the same subtest, `persons=4000`, at 42.5 ms against a 39.4 ms budget. The next run passed with no code change. In the same session, a hand-run `go test` timed out in `promotealign` `TestHouseholdBudgets` at the 600 s package limit while other jobs loaded the CPU. So the noise is not only on CI runners: a busy Mac also fails these budgets.
+
 ## Possible shape
 
 A small package of shared timing utilities, such as `core/internal/perftest` or an extension of `databasetest/budget.go`, so it can serve packages without cgo too. A test file would then state what it measures and its budget. It would no longer pick a sample count and a statistic itself.

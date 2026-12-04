@@ -42,8 +42,9 @@ struct PromoteFlow: Equatable, Sendable {
 
     /// Why a suggested row moved on the last proposal. The page words it.
     enum Reason: Equatable, Sendable {
-        /// Reached from this neighbor row once it was matched.
-        case via(neighborID: String)
+        /// Reached from this neighbor row once it was matched, through the link this bridge records
+        /// (empty when the link is only implied).
+        case via(neighborID: String, bridgeID: String)
         /// Settling put this row's pair here because of this neighbor.
         case neighborPlaced(neighborID: String)
         /// Settling moved this row's pair because of this neighbor.
@@ -66,7 +67,7 @@ struct PromoteFlow: Equatable, Sendable {
         /// The neighbor the proposal reached this row from; nil when it did not.
         init?(via proposal: CatalogPromoteGraphAlignmentRow) {
             guard !proposal.viaNeighborSubjectID.isEmpty else { return nil }
-            self = .via(neighborID: proposal.viaNeighborSubjectID)
+            self = .via(neighborID: proposal.viaNeighborSubjectID, bridgeID: proposal.viaBridgeSubjectID)
         }
     }
 
@@ -355,9 +356,9 @@ struct PromoteFlow: Equatable, Sendable {
         }
     }
 
-    /// The first bridge on the page, in page order, that joins these two Subjects (either way round).
-    func bridge(between a: String, and b: String) -> BridgeFact? {
-        bridges.first { ($0.endA == a && $0.endB == b) || ($0.endA == b && $0.endB == a) }
+    /// The bridge on the page with this Subject id, or nil when it is not on the page.
+    func bridge(_ id: String) -> BridgeFact? {
+        bridges.first { $0.id == id }
     }
 
     /// The row for this Subject, or nil when it is not on the page.

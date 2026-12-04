@@ -8,7 +8,7 @@ import (
 	"testing"
 
 	"github.com/Jake-Robins-Studios/provenencia/core/database"
-	"github.com/Jake-Robins-Studios/provenencia/core/database/canonicalentities"
+	"github.com/Jake-Robins-Studios/provenencia/core/database/canonicalentities/canonicalentitiestest"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/conclusionsummaries"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/evidencelayer/evidencelayertest"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/observations"
@@ -484,11 +484,7 @@ func TestHandleSearchFindsOrganizations(t *testing.T) {
 	smith := f.promote(f.organization("Smith", "Smith family"), nil)
 	mary := f.promote(f.person("Mary Smith"), nil)
 	bare := f.promote(f.organization(), nil)
-	if _, err := writes.RunChanges(f.C, writes.Op{Action: "set_research_label", UserID: f.user}, func(tx *database.Tx) ([]rowchange.Change, error) {
-		return canonicalentities.SetLabel(tx, f.user, bare.Entity.ID, "the Brown household")
-	}); err != nil {
-		t.Fatal(err)
-	}
+	canonicalentitiestest.SetLabel(t, f.C, f.user, bare.Entity.ID, "the Brown household")
 
 	t.Run("the omnibar default lists it beside the people", func(t *testing.T) {
 		hits := f.search("Smith")

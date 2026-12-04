@@ -576,8 +576,8 @@ public nonisolated enum Provenencia_Engine_V1_ConclusionTitleSource: SwiftProtob
 
 }
 
-/// EventTitleRule is one row of the Event naming matrix (Spike 9 R4), in
-/// precedence order. Go chooses the rule; the app fills its L10n template.
+/// EventTitleRule is one row of the Event naming matrix (Spike 9 R4); the label
+/// row fires for the research label second or the card label fifth. Go chooses the rule; the app fills its L10n template.
 public nonisolated enum Provenencia_Engine_V1_EventTitleRule: SwiftProtobuf.Enum, Swift.CaseIterable {
   public typealias RawValue = Int
   case unspecified // = 0
@@ -5529,6 +5529,7 @@ public nonisolated struct Provenencia_Engine_V1_EventTitle: Sendable {
 
   public var recordedName: String = String()
 
+  /// the label that titled; empty unless rule is LABEL
   public var label: String = String()
 
   public var ref: String = String()
@@ -7712,6 +7713,10 @@ public nonisolated struct Provenencia_Engine_V1_PromoteGraphAlignmentRow: Sendab
 
   /// With move_reason: the layer neighbor that caused the move.
   public var moveNeighborSubjectID: String = String()
+
+  /// With via_neighbor_subject_id: the bridge Subject that records the link that
+  /// nominated this row; empty for a link only kinship implies.
+  public var viaBridgeSubjectID: String = String()
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
@@ -21982,7 +21987,7 @@ nonisolated extension Provenencia_Engine_V1_PromoteGraphAlignmentAlternative: Sw
 
 nonisolated extension Provenencia_Engine_V1_PromoteGraphAlignmentRow: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".PromoteGraphAlignmentRow"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}subject_id\0\u{1}kind\0\u{1}target\0\u{3}handle_id\0\u{3}handle_ref\0\u{2}\u{5}alternatives\0\u{3}conflict_with_fixed\0\u{3}possible_duplicate\0\u{1}summary\0\u{4}\u{3}via_neighbor_subject_id\0\u{4}\u{3}duplicate_of_subject_id\0\u{4}\u{5}move_reason\0\u{3}move_neighbor_subject_id\0\u{b}score\0\u{b}assessment\0\u{b}person\0\u{b}event\0\u{b}place\0\u{b}via_bridge_type\0\u{b}via_role\0\u{b}reason\0\u{b}reason_property_key\0\u{b}reason_property_origin\0\u{b}contested\0\u{c}\u{6}\u{1}\u{c}\u{7}\u{1}\u{c}\u{8}\u{1}\u{c}\u{9}\u{1}\u{c}\u{e}\u{1}\u{c}\u{f}\u{1}\u{c}\u{11}\u{1}\u{c}\u{12}\u{1}\u{c}\u{14}\u{1}\u{c}\u{15}\u{1}\u{c}\u{16}\u{1}\u{c}\u{17}\u{1}")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}subject_id\0\u{1}kind\0\u{1}target\0\u{3}handle_id\0\u{3}handle_ref\0\u{2}\u{5}alternatives\0\u{3}conflict_with_fixed\0\u{3}possible_duplicate\0\u{1}summary\0\u{4}\u{3}via_neighbor_subject_id\0\u{4}\u{3}duplicate_of_subject_id\0\u{4}\u{5}move_reason\0\u{3}move_neighbor_subject_id\0\u{3}via_bridge_subject_id\0\u{b}score\0\u{b}assessment\0\u{b}person\0\u{b}event\0\u{b}place\0\u{b}via_bridge_type\0\u{b}via_role\0\u{b}reason\0\u{b}reason_property_key\0\u{b}reason_property_origin\0\u{b}contested\0\u{c}\u{6}\u{1}\u{c}\u{7}\u{1}\u{c}\u{8}\u{1}\u{c}\u{9}\u{1}\u{c}\u{e}\u{1}\u{c}\u{f}\u{1}\u{c}\u{11}\u{1}\u{c}\u{12}\u{1}\u{c}\u{14}\u{1}\u{c}\u{15}\u{1}\u{c}\u{16}\u{1}\u{c}\u{17}\u{1}")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -22003,6 +22008,7 @@ nonisolated extension Provenencia_Engine_V1_PromoteGraphAlignmentRow: SwiftProto
       case 19: try { try decoder.decodeSingularStringField(value: &self.duplicateOfSubjectID) }()
       case 24: try { try decoder.decodeSingularStringField(value: &self.moveReason) }()
       case 25: try { try decoder.decodeSingularStringField(value: &self.moveNeighborSubjectID) }()
+      case 26: try { try decoder.decodeSingularStringField(value: &self.viaBridgeSubjectID) }()
       default: break
       }
     }
@@ -22052,6 +22058,9 @@ nonisolated extension Provenencia_Engine_V1_PromoteGraphAlignmentRow: SwiftProto
     if !self.moveNeighborSubjectID.isEmpty {
       try visitor.visitSingularStringField(value: self.moveNeighborSubjectID, fieldNumber: 25)
     }
+    if !self.viaBridgeSubjectID.isEmpty {
+      try visitor.visitSingularStringField(value: self.viaBridgeSubjectID, fieldNumber: 26)
+    }
     try unknownFields.traverse(visitor: &visitor)
   }
 
@@ -22069,6 +22078,7 @@ nonisolated extension Provenencia_Engine_V1_PromoteGraphAlignmentRow: SwiftProto
     if lhs.duplicateOfSubjectID != rhs.duplicateOfSubjectID {return false}
     if lhs.moveReason != rhs.moveReason {return false}
     if lhs.moveNeighborSubjectID != rhs.moveNeighborSubjectID {return false}
+    if lhs.viaBridgeSubjectID != rhs.viaBridgeSubjectID {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

@@ -21,15 +21,16 @@ func (st *state) proposal() Proposal {
 			sc := st.cands[sk][string(hid)]
 			row.HandleRef = st.canon.Handle(hid).Ref
 			row.Score = sc.score
-			via, viaKey := st.viaOf(sk, sc)
+			via := st.viaOf(sk, sc)
 			switch {
 			case st.fixedSet[sk]:
 				row.Reason = ReasonDecided
-			case len(via) > 0:
+			case via != nil:
 				row.Reason = ReasonVia
 				row.Via = &Via{
-					NeighborSubjectID: append([]byte(nil), via...),
-					Key:               viaKey,
+					NeighborSubjectID: bytes.Clone(via.NeighborSubjectID),
+					BridgeSubjectID:   bytes.Clone(via.BridgeSubjectID),
+					Key:               via.Key,
 				}
 			default:
 				row.Reason = ReasonAgrees
@@ -158,12 +159,12 @@ func (st *state) alikeNew(a, b *Subject) bool {
 // the best segment evidence per key.
 func (st *state) newPairSegments(a, b *Subject, own float64) (float64, bool) {
 	gb := map[vocabkey.BridgeKey][]adjLink{}
-	for _, link := range st.layerAdj[string(b.ID)] {
+	for link := range st.links(b.ID) {
 		gb[link.key] = append(gb[link.key], link)
 	}
 	seen := map[vocabkey.BridgeKey]bool{}
 	var total float64
-	for _, linkA := range st.layerAdj[string(a.ID)] {
+	for linkA := range st.links(a.ID) {
 		if seen[linkA.key] {
 			continue
 		}
@@ -173,7 +174,7 @@ func (st *state) newPairSegments(a, b *Subject, own float64) (float64, bool) {
 		}
 		seen[linkA.key] = true
 		best, ok := 0.0, false
-		for _, la := range st.layerAdj[string(a.ID)] {
+		for la := range st.links(a.ID) {
 			if la.key != linkA.key {
 				continue
 			}

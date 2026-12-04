@@ -498,8 +498,8 @@ func (ConclusionTitleSource) EnumDescriptor() ([]byte, []int) {
 	return file_engine_proto_rawDescGZIP(), []int{2}
 }
 
-// EventTitleRule is one row of the Event naming matrix (Spike 9 R4), in
-// precedence order. Go chooses the rule; the app fills its L10n template.
+// EventTitleRule is one row of the Event naming matrix (Spike 9 R4); the label
+// row fires for the research label second or the card label fifth. Go chooses the rule; the app fills its L10n template.
 type EventTitleRule int32
 
 const (
@@ -12403,7 +12403,7 @@ type EventTitle struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Rule          EventTitleRule         `protobuf:"varint,1,opt,name=rule,proto3,enum=provenencia.engine.v1.EventTitleRule" json:"rule,omitempty"`
 	RecordedName  string                 `protobuf:"bytes,2,opt,name=recorded_name,json=recordedName,proto3" json:"recorded_name,omitempty"`
-	Label         string                 `protobuf:"bytes,3,opt,name=label,proto3" json:"label,omitempty"`
+	Label         string                 `protobuf:"bytes,3,opt,name=label,proto3" json:"label,omitempty"` // the label that titled; empty unless rule is LABEL
 	Ref           string                 `protobuf:"bytes,4,opt,name=ref,proto3" json:"ref,omitempty"`
 	TypeKey       string                 `protobuf:"bytes,5,opt,name=type_key,json=typeKey,proto3" json:"type_key,omitempty"`
 	TypeLabel     string                 `protobuf:"bytes,6,opt,name=type_label,json=typeLabel,proto3" json:"type_label,omitempty"`
@@ -17088,8 +17088,11 @@ type PromoteGraphAlignmentRow struct {
 	MoveReason string `protobuf:"bytes,24,opt,name=move_reason,json=moveReason,proto3" json:"move_reason,omitempty"`
 	// With move_reason: the layer neighbor that caused the move.
 	MoveNeighborSubjectId string `protobuf:"bytes,25,opt,name=move_neighbor_subject_id,json=moveNeighborSubjectId,proto3" json:"move_neighbor_subject_id,omitempty"`
-	unknownFields         protoimpl.UnknownFields
-	sizeCache             protoimpl.SizeCache
+	// With via_neighbor_subject_id: the bridge Subject that records the link that
+	// nominated this row; empty for a link only kinship implies.
+	ViaBridgeSubjectId string `protobuf:"bytes,26,opt,name=via_bridge_subject_id,json=viaBridgeSubjectId,proto3" json:"via_bridge_subject_id,omitempty"`
+	unknownFields      protoimpl.UnknownFields
+	sizeCache          protoimpl.SizeCache
 }
 
 func (x *PromoteGraphAlignmentRow) Reset() {
@@ -17209,6 +17212,13 @@ func (x *PromoteGraphAlignmentRow) GetMoveReason() string {
 func (x *PromoteGraphAlignmentRow) GetMoveNeighborSubjectId() string {
 	if x != nil {
 		return x.MoveNeighborSubjectId
+	}
+	return ""
+}
+
+func (x *PromoteGraphAlignmentRow) GetViaBridgeSubjectId() string {
+	if x != nil {
+		return x.ViaBridgeSubjectId
 	}
 	return ""
 }
@@ -25097,7 +25107,7 @@ const file_engine_proto_rawDesc = "" +
 	"\asummary\x18\x04 \x01(\v2(.provenencia.engine.v1.ConclusionSummaryR\asummaryJ\x04\b\x03\x10\x04J\x04\b\a\x10\bJ\x04\b\b\x10\tJ\x04\b\t\x10\n" +
 	"J\x04\b\n" +
 	"\x10\vJ\x04\b\v\x10\fJ\x04\b\x05\x10\x06J\x04\b\x06\x10\aR\x05scoreR\n" +
-	"assessmentR\x06reasonR\x13reason_property_keyR\x16reason_property_originR\x17via_neighbor_subject_idR\x06personR\x05eventR\x05place\"\xb5\x06\n" +
+	"assessmentR\x06reasonR\x13reason_property_keyR\x16reason_property_originR\x17via_neighbor_subject_idR\x06personR\x05eventR\x05place\"\xe8\x06\n" +
 	"\x18PromoteGraphAlignmentRow\x12\x1d\n" +
 	"\n" +
 	"subject_id\x18\x01 \x01(\tR\tsubjectId\x12\x12\n" +
@@ -25115,7 +25125,8 @@ const file_engine_proto_rawDesc = "" +
 	"\x17duplicate_of_subject_id\x18\x13 \x01(\tR\x14duplicateOfSubjectId\x12\x1f\n" +
 	"\vmove_reason\x18\x18 \x01(\tR\n" +
 	"moveReason\x127\n" +
-	"\x18move_neighbor_subject_id\x18\x19 \x01(\tR\x15moveNeighborSubjectIdJ\x04\b\x06\x10\aJ\x04\b\a\x10\bJ\x04\b\b\x10\tJ\x04\b\t\x10\n" +
+	"\x18move_neighbor_subject_id\x18\x19 \x01(\tR\x15moveNeighborSubjectId\x121\n" +
+	"\x15via_bridge_subject_id\x18\x1a \x01(\tR\x12viaBridgeSubjectIdJ\x04\b\x06\x10\aJ\x04\b\a\x10\bJ\x04\b\b\x10\tJ\x04\b\t\x10\n" +
 	"J\x04\b\x0e\x10\x0fJ\x04\b\x0f\x10\x10J\x04\b\x11\x10\x12J\x04\b\x12\x10\x13J\x04\b\x14\x10\x15J\x04\b\x15\x10\x16J\x04\b\x16\x10\x17J\x04\b\x17\x10\x18R\x05scoreR\n" +
 	"assessmentR\x06personR\x05eventR\x05placeR\x0fvia_bridge_typeR\bvia_roleR\x06reasonR\x13reason_property_keyR\x16reason_property_originR\tcontested\"\x95\x01\n" +
 	"\x1fPromoteGraphAlignmentConnection\x12*\n" +

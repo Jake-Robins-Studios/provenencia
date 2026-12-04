@@ -1,6 +1,6 @@
 # S18-23 — Promote queues every nomination
 
-**Status:** Planned
+**Status:** Landed in #1147 (2026-12-04)
 **Spike / slice:** Spike 18 · Batch 6 — Search and Promote
 **Map row:** [`../deployment-plan.md`](../deployment-plan.md#pr-map)
 **Brief:** — (no chrome change: a via row reads as today, naming the role of the link that nominated it)
@@ -14,6 +14,7 @@
 **Context:** [audit M16](../app-audit.md#m16--promote-leaves-a-strong-match-blank-depending-on-bridge-order); working rule (Batch 6) "Alignment does not depend on the order of its inputs"; [`promote-graph-alignment.md`](../../../promote-graph-alignment.md) §5 steps 1 and 4; [`matching-model.md`](../../../matching-model.md) `alignment.TopK` row; [`docs/ideas/matching-test-suite.md`](../../../ideas/matching-test-suite.md) §2 first rule; bar 14
 **Planned:** 2026-12-04 against `main` @ `98d2bc0`
 **Review:** [`S18-23-promote-queues-every-nomination.review.md`](S18-23-promote-queues-every-nomination.review.md) — Fits with changes / Ready with changes, 2 rounds
+**Landed:** the version bump is 0.71.3 → 0.71.4, because `main` was at 0.71.3 when the PR branched. `state` gained `links(subjectID)` (an `iter.Seq` over a Subject's links, neighbour by neighbour, for `segments` and `newPairSegments`), `linksBetween` (for `supports`) and `nominate` (sets `via`, `viaKey`, `viaBridge`), none named in the plan. `shuffledInputs` takes `cfg` and lists candidates itself through `withCandidates`. `bothOrders` is a shared test helper. `PromoteModelTests` `viaReason` now wraps a general `viaReason(bridges:via:)` that `viaReasonOfTwoBridges` also uses, instead of a second copy. T-1 to T-3 were not run against the old code first (STEP-7 says no stash run). Otherwise as planned.
 
 ### Implementer — read this first
 

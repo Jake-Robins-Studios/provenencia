@@ -805,50 +805,87 @@ struct PromoteModelTests {
         #expect(L10n.Promote.updatedDetail("x") == "Updated · x")
     }
 
+    /// One bridge between Ada and Bea: the bridge Subject's id, its kind, the keys of its two ends, and the term it carries.
+    private struct ViaBridge {
+        var id: String
+        var kind: EvidenceBridgeKind
+        var edgeKeys: (String, String)
+        var term: (property: String, key: String, origin: String, label: String)?
+    }
+
+    /// Ada and Bea on one page, joined by `bridges` (in this order), Bea's row via Ada through `via`.
+    private func viaReason(bridges: [ViaBridge], via: String) async -> String {
+        var subjects = [subject("a", ref: "CPR-A", label: "Ada"), subject("b", ref: "CPR-B", label: "Bea")]
+        for (index, bridge) in bridges.enumerated() {
+            subjects.append(CatalogSubject(
+                id: bridge.id, ref: "CPA-\(index + 1)", sourceID: sourceID, subjectTypeID: "type-\(bridge.kind.rawValue)",
+                label: "", description: ""
+            ))
+        }
+        let store = store(subjects: subjects)
+        for kind in Set(bridges.map(\.kind)) {
+            store.subjectTypesByProject[projectDir]?.append(CatalogSubjectType(
+                id: "type-\(kind.rawValue)", key: kind.rawValue, origin: "provenencia", label: "Bridge",
+                description: "", refPrefix: "CPA", candidateRefPrefix: "CPA"
+            ))
+        }
+        var observations: [CatalogObservation] = []
+        for bridge in bridges {
+            func edge(_ key: String, _ subjectID: String) -> CatalogObservation {
+                var o = CatalogObservation(
+                    id: "o-\(bridge.id)-\(key)", ref: "OBS-\(bridge.id)-\(key)", citationID: "c", subjectID: bridge.id,
+                    propertyID: "p-\(key)", polarity: ObservationPolarity.positive.rawValue, valueText: "",
+                    valueInteger: nil, valueDateID: "", valueNameID: "", valueSubjectID: subjectID, valueTermID: "",
+                    propertyKey: key, propertyLabel: key, propertyValueType: PropertyValueType.subject.rawValue
+                )
+                o.valueSubjectID = subjectID
+                return o
+            }
+            observations += [edge(bridge.edgeKeys.0, "a"), edge(bridge.edgeKeys.1, "b")]
+            if let term = bridge.term {
+                var o = edge(term.property, "")
+                o.id = "o-\(bridge.id)-term"
+                o.valueText = term.label
+                o.valueTermID = "term-1"
+                o.valueTermKey = term.key
+                o.valueTermOrigin = term.origin
+                o.propertyValueType = PropertyValueType.term.rawValue
+                observations.append(o)
+            }
+        }
+        store.observationsByGraph[graphID] = observations
+        var viaA = row("b", handleID: "e2")
+        viaA.viaNeighborSubjectID = "a"
+        viaA.viaBridgeSubjectID = via
+        store.promoteProposals = [CatalogPromoteGraphAlignmentProposal(revision: 1, rows: [row("a", handleID: "e1"), viaA])]
+        let model = model(store: store, subjectID: "a")
+        await model.load()
+        let bea = model.flow.row("b")!
+        return model.reasonText(bea.caption!, on: bea)
+    }
+
     /// Ada and Bea on one page, joined by one bridge of `kind` that carries `term`.
     private func viaReason(
         kind: EvidenceBridgeKind,
         edgeKeys: (String, String),
         term: (property: String, key: String, origin: String, label: String)?
     ) async -> String {
-        let bridgeSubject = CatalogSubject(
-            id: "br", ref: "CPA-1", sourceID: sourceID, subjectTypeID: "type-bridge", label: "", description: ""
-        )
-        let subjects = [subject("a", ref: "CPR-A", label: "Ada"), subject("b", ref: "CPR-B", label: "Bea"), bridgeSubject]
-        let store = store(subjects: subjects)
-        store.subjectTypesByProject[projectDir]?.append(CatalogSubjectType(
-            id: "type-bridge", key: kind.rawValue, origin: "provenencia", label: "Bridge",
-            description: "", refPrefix: "CPA", candidateRefPrefix: "CPA"
-        ))
-        func edge(_ key: String, _ subjectID: String) -> CatalogObservation {
-            var o = CatalogObservation(
-                id: "o-\(key)", ref: "OBS-\(key)", citationID: "c", subjectID: "br", propertyID: "p-\(key)",
-                polarity: ObservationPolarity.positive.rawValue, valueText: "", valueInteger: nil, valueDateID: "",
-                valueNameID: "", valueSubjectID: subjectID, valueTermID: "", propertyKey: key,
-                propertyLabel: key, propertyValueType: PropertyValueType.subject.rawValue
-            )
-            o.valueSubjectID = subjectID
-            return o
-        }
-        var observations = [edge(edgeKeys.0, "a"), edge(edgeKeys.1, "b")]
-        if let term {
-            var o = edge(term.property, "")
-            o.id = "o-term"
-            o.valueText = term.label
-            o.valueTermID = "term-1"
-            o.valueTermKey = term.key
-            o.valueTermOrigin = term.origin
-            o.propertyValueType = PropertyValueType.term.rawValue
-            observations.append(o)
-        }
-        store.observationsByGraph[graphID] = observations
-        var viaA = row("b", handleID: "e2")
-        viaA.viaNeighborSubjectID = "a"
-        store.promoteProposals = [CatalogPromoteGraphAlignmentProposal(revision: 1, rows: [row("a", handleID: "e1"), viaA])]
-        let model = model(store: store, subjectID: "a")
-        await model.load()
-        let bea = model.flow.row("b")!
-        return model.reasonText(bea.caption!, on: bea)
+        await viaReason(bridges: [ViaBridge(id: "br", kind: kind, edgeKeys: edgeKeys, term: term)], via: "br")
+    }
+
+    /// Ada and Bea on one page, joined by a witness bridge listed first and a subject bridge; Bea's row via
+    /// Ada through `viaBridge`.
+    private func viaReasonOfTwoBridges(viaBridge: String) async -> String {
+        let provenencia = CatalogOrigin.provenencia
+        return await viaReason(bridges: [
+            ViaBridge(id: "br-witness", kind: .participation, edgeKeys: ("person", "event"), term: ("role", "witness", provenencia, "Witness")),
+            ViaBridge(id: "br-subject", kind: .participation, edgeKeys: ("person", "event"), term: ("role", "subject", provenencia, "Subject")),
+        ], via: viaBridge)
+    }
+
+    @Test func aViaReasonNamesTheBridgeItCameThrough() async {
+        #expect(await viaReasonOfTwoBridges(viaBridge: "br-subject") == L10n.Promote.via(neighbor: "Ada", ref: "PER-e1", role: "subject"))
+        #expect(await viaReasonOfTwoBridges(viaBridge: "") == L10n.Promote.viaNeighbor(neighbor: "Ada", ref: "PER-e1"))
     }
 
     @Test func aViaReasonNamesTheTermInLowercase() async {

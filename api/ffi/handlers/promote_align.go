@@ -94,6 +94,7 @@ func proposalProto(c *database.Catalog, prop graphalign.Proposal) (*engine.Propo
 		}
 		if r.Via != nil {
 			row.ViaNeighborSubjectId = database.UUIDString(r.Via.NeighborSubjectID)
+			row.ViaBridgeSubjectId = database.UUIDString(r.Via.BridgeSubjectID)
 		}
 		if r.Move != nil {
 			row.MoveReason = string(r.Move.Reason)
