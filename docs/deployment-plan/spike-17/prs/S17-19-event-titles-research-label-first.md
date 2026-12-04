@@ -9,7 +9,7 @@
 **Blocks:** —
 **Branch:** `s17-19-event-titles-research-label-first`
 **Version bump:** patch — a title-order fix in an existing feature; the `EventTitle.label` wire field narrows to the label that titled, and the app and the dylib ship together ([`docs/versioning.md`](../../../versioning.md))
-**Skills to load:** [`add-ffi-handler`](../../../../.agents/skills/add-ffi-handler/SKILL.md) (the proto mapping only), [`add-searchable-kind`](../../../../.agents/skills/add-searchable-kind/SKILL.md) (the Event matcher only), [`add-swift-test`](../../../../.agents/skills/add-swift-test/SKILL.md)
+**Skills to load:** [`add-ffi-handler`](../../../../.agents/skills/add-ffi-handler/SKILL.md) (the proto mapping only), [`add-searchable-kind`](../../../../.agents/skills/add-searchable-kind/SKILL.md) (the Event matcher only)
 **Rules that bind:** `.cursor/rules/go-tests.mdc`, `.cursor/rules/searchable-kinds.mdc`
 **Context:** [S17-19 scope entry](../deployment-plan.md#s17-19--event-titles-research-label-first); [working-labels.md § Event titles](../working-labels.md#event-titles-the-label-before-the-generated-title); working rule "A research label and a card label are separate inputs to the title rule"; [`macos-client-patterns.md`](../../../macos-client-patterns.md) "Go returns structures; Swift makes text"
 **Planned:** 2026-12-04 against `main` @ `c17f9ce`
@@ -30,11 +30,11 @@
 
 ## 1. Objective
 
-A researcher who gives an Event a research label on its page (S17-14) sees that label title the Event everywhere on the Conclusion side: the Event page, the Events list, the Person Timeline, Promote's anchor rows, the provenance sheet's owner line and omnibar search. Today the label titles an Event only when it has no recorded name and no subjects, so "James's baptism?" stays hidden behind "Birth of James Smith". The Evidence graph's cards title exactly as today.
+An Event's research label (S17-14) titles it on every Conclusion surface that reads the Event summary: page, Events list, Person Timeline, Promote's anchor rows, the provenance sheet's owner line and search. Today it titles an Event only with no recorded name and no subjects, so "James's baptism?" hides behind "Birth of James Smith". Graph cards title as today.
 
 **Why now.** S17-14 put a research label editor on every Conclusion page; on an Event with subjects the edit has no visible effect (user, 2026-12-03; decided 2026-12-04).
 
-**What stays.** The graph's order (recorded name, subjects, card label, type at place, type, ref). Italic for a label title. No subtitle under a label title. The Events list's sort (date, then ref). Search indexes no generated title as a secondary line. Promote's "titled by its ref" condition (S17-15).
+**What stays.** Everything [working-labels.md § What stays](../working-labels.md#event-titles-the-label-before-the-generated-title) lists, and the graph's order.
 
 ## 2. User stories
 
@@ -61,9 +61,8 @@ A researcher who gives an Event a research label on its page (S17-14) sees that 
 | In | Covered by |
 | --- | --- |
 | `eventtitle.Parts` holds `ResearchLabel` and `CardLabel`; `Choose` tries the research label after the recorded name through `conclusiontitle.Choose`, the card label where the label is tried today | STEP-1, AC-1.1, AC-1.2, AC-1.3, AC-1.4, AC-2.2, AC-2.3 |
-| `conclusionsummaries.eventTitle` fills only `ResearchLabel`; `grapheventtitles.assemble` fills only `CardLabel` | STEP-2, AC-1.1, AC-2.1 |
-| The wire `EventTitle.label` and search's `eventMatchTitle` read `Plan.Label()`, the label that titled | STEP-2, AC-1.5 |
-| A Swift test that a label-sourced summary draws the research label over its subjects | STEP-3, AC-1.1 |
+| Each caller fills its own layer's label; the wire carries the label that titled; search titles a label-titled Event through its shared label step (§6 Go core, FFI) | STEP-2, AC-1.1, AC-1.5, AC-2.1 |
+| A test helper for the research label write, used by the new test and the existing copies | STEP-2 |
 
 | Out | Home |
 | --- | --- |
@@ -71,21 +70,22 @@ A researcher who gives an Event a research label on its page (S17-14) sees that 
 | A subtitle showing the generated title under a label title | not planned (working-labels.md § What stays) |
 | Indexing the generated title or subject names as search secondary lines for a label-titled Event | not planned (working-labels.md § What stays) |
 | A kind-registry slot for a generated fallback title (a household titled from its members) | not planned; D-2 leaves the composition each such kind would copy |
-| Any Swift change to `EventTitleDisplay` | not planned: Swift draws what it is sent |
+| `eventMatchTitle`'s ref branch indexing the full ref as a title; delete impact titling an unlabelled Event by its ref, not its generated title | not planned here; logged in the review log for S17-99 triage |
 
 ## 4. Current state
 
 | Area | Where | Today |
 | --- | --- | --- |
-| Matrix | `core/eventtitle/eventtitle.go` `Parts.Label`, `Choose` | One label input, tried fifth after the subjects rules; package doc and `Choose` comment state that order |
+| Matrix | `core/eventtitle/eventtitle.go` `Parts.Label`, `Choose` | One label input, tried fifth after the subjects rules; the comments state that order |
 | Matrix tests | `core/eventtitle/eventtitle_test.go` `TestChoose` | "subjects win over the label" and "the label wins over type and place" use `Parts.Label` |
 | Shared rule | `core/conclusiontitle/conclusiontitle.go` `Choose(named, label)` | Name, else label, else ref; eventtitle reads only `Label` from it |
 | Conclusion caller | `core/database/conclusionsummaries/events.go` `eventTitle` | Passes `h.Entity.Label` (the research label) as `Parts.Label`, so it reaches the graph position |
 | Graph caller | `core/database/grapheventtitles/grapheventtitles.go` `assemble` | Passes `e.label` (`subjects.label`, the card label) as `Parts.Label` |
 | Wire | `api/ffi/handlers/event_titles.go` `eventTitleProto` | `Label: p.Parts.Label` |
-| Search | `core/database/searchindex/handles.go` `eventMatchTitle` | `RuleLabel` returns `p.Parts.Label` |
-| Swift | `macos/App/Platform/EventTitleDisplay.swift` `titleSource(_ summary:)` → `ConclusionSummaryDisplay.titleSource` | Draws `entity.label` when the engine's source is `.label`; graph path `titleSource(_ title:)` draws `title.label` on `.label`. Correct as is |
-| Tests | `core/database/conclusionsummaries/walks_test.go` "each event's title rule comes from its own parts"; `core/database/grapheventtitles/grapheventtitles_test.go` table with "the subject wins over the label"; `api/ffi/handlers/conclusion_summaries_test.go` `TestEventTitleProtoCarriesTheTypeOrigin`; `core/database/searchindex/searchindex_test.go` `TestEventMatchTitleCoupleUsesTypeWord`; `macos/ProvenenciaTests/EventTitleDisplayTests.swift` `labelIsItalicSourceAndRefIsMonoSource` | None covers a research label on an Event with subjects |
+| Search | `core/database/searchindex/handles.go` `eventMatchTitle`, `matchText` | `eventMatchTitle`'s `RuleLabel` returns `p.Parts.Label`, beside `matchText`'s shared step that titles a `SourceLabel` row from `h.label` when the matcher's title is empty |
+| Label write in tests | `core/database/canonicalentities/canonicalentities_test.go` `TestSetLabel` (`set` closure and three inline copies); `core/search/handles_test.go` `TestHandleSearchFindsOrganizations` | Each writes the audited label write by hand |
+| Swift | `macos/App/Platform/EventTitleDisplay.swift` `titleSource(_ summary:)` → `ConclusionSummaryDisplay.titleSource` | Draws `entity.label` for a `.label` source whatever the rule; the graph path draws `title.label`. Correct; only its doc comment goes false (§6 macOS) |
+| Tests | `core/database/conclusionsummaries/walks_test.go` "each event's title rule comes from its own parts"; `core/database/grapheventtitles/grapheventtitles_test.go` table with "the subject wins over the label"; `api/ffi/handlers/conclusion_summaries_test.go` `TestEventTitleProtoCarriesTheTypeOrigin`; `core/database/searchindex/searchindex_test.go` `TestMatchTextLabelFollowsTitleSource` | None covers a research label on an Event with subjects |
 
 **Precedent.** S17-16 (#1080) moved the name-label-ref choice into `conclusiontitle.Choose` and had every kind's summary call it (`PersonSummary.TitleSource`, `keptNamesTitleSource`). Copy that: eventtitle calls the shared rule for its first two steps instead of restating them.
 
@@ -93,12 +93,14 @@ A researcher who gives an Event a research label on its page (S17-14) sees that 
 
 | ID | Decision | Why | Rejected |
 | --- | --- | --- | --- |
-| D-1 | `Parts` gets two fields, `ResearchLabel` and `CardLabel`; `Label` goes. Each caller fills only its own layer's field | Working rule "A research label and a card label are separate inputs"; a removed `Label` makes the compiler find every caller | One `Label` plus a mode flag — a flag hides which data each layer passes |
-| D-2 | `Choose` opens with `conclusiontitle.Choose(p.RecordedName != "", p.ResearchLabel)`: `SourceName` → `RuleRecordedName`, `SourceLabel` → `RuleLabel`, `SourceRef` → the generated matrix (subjects, couple, subjects et al., `CardLabel`, type at place, type, ref) | The shared rule owns name-label; the Event's generated matrix stands where the ref would, so a later kind with a generated title composes the same way | A `vocabkey` registry slot for a generated fallback — `vocabkey` holds keys, no second kind has a generated title in the map or ideas |
-| D-3 | `RuleLabel` stays one rule for both labels; no new `EventTitleRule` wire value | Both draw as an italic label; the layer decides which label it is | `RuleResearchLabel`/`RuleCardLabel` — a proto and Swift change that draws nothing different |
-| D-4 | `func (p Plan) Label() string` *(new)*: for `RuleLabel`, `ResearchLabel` when non-blank, else `CardLabel`; for every other rule `""`. `eventTitleProto` and `eventMatchTitle` read it | One place says which label titled; the wire `label` field means "the label the rule reads" | Filling `label` with whichever field is non-empty — wrong when a test fills both |
+| D-1 | `Parts` gets two fields, `ResearchLabel` and `CardLabel`; `Label` goes. Each caller fills only its own (§6 Go core) | Working rule "A research label and a card label are separate inputs"; a removed `Label` makes the compiler find every caller | One `Label` plus a mode flag — a flag hides which data each layer passes |
+| D-2 | `Choose` opens with `conclusiontitle.Choose(p.RecordedName != "", p.ResearchLabel)`: `SourceName` → `RuleRecordedName`, `SourceLabel` → `RuleLabel`, `SourceRef` → the generated matrix (subjects, couple, subjects et al., `CardLabel`, type at place, type, ref) | The shared rule owns name-label; the Event's generated matrix stands where the ref would, so a later kind with a generated title composes the same way | A generated-fallback slot in the kind reader table (`conclusionsummaries` `readerOf`) — no second kind has a generated title in the map or ideas (a household's title is its working label, organizations.md) |
+| D-3 | One `RuleLabel` for both labels; no new wire value | Both draw as an italic label | Two rules — a proto and Swift change that draws nothing different |
+| D-4 | `func (p Plan) Label() string` *(new)*: for `RuleLabel`, `ResearchLabel` when non-blank, else `CardLabel`; for every other rule `""`. Only `eventTitleProto` reads it | The graph needs to know which label titled; the wire `label` field means "the label the rule reads" | Filling `label` with whichever field is non-empty — wrong when a test fills both |
 | D-5 | Trim both labels with `conclusiontitle.Label` in `Choose` | The one label normalizer (S17-16) | — |
-| D-6 | No Swift code change; one Swift test pins that a summary sourced `.label` draws the research label even with subjects in its title parts | Swift draws the engine's choice ([`macos-client-patterns.md`](../../../macos-client-patterns.md)) | — |
+| D-6 | No Swift code or test change; `eachSourceDrawsNameLabelOrRefForEveryKind` already pins that a `.label` source draws the research label whatever the rule. The map's `EventTitleDisplayTests` and `EventDetailTests` need no update | Swift draws the engine's choice ([`macos-client-patterns.md`](../../../macos-client-patterns.md)) | A new Swift test — it repeats that one |
+| D-7 | Search titles a label-titled Event through `matchText`'s shared label step: `eventMatchTitle` returns `""` for `RuleLabel` | One label-title path for every kind (`matcherByKind` comment) | `eventMatchTitle` returning `Plan.Label()` — a second path beside `matchText`'s |
+| D-8 | `canonicalentitiestest.SetLabel` *(new)* runs the audited label write for tests; T-4 uses it and `TestHandleSearchFindsOrganizations` and `TestSetLabel`'s `set` closure move onto it | This PR would add the third hand copy; the `<pkg>test` pattern (`subjectstest`, `promotetest`) | A third copy |
 
 **Rules this plan bends.** None.
 
@@ -110,9 +112,10 @@ A researcher who gives an Event a research label on its page (S17-14) sees that 
 | --- | --- | --- | --- |
 | `eventtitle.Parts.ResearchLabel`, `Parts.CardLabel` *(new; replace `Parts.Label`)* | field | `Parts.Label` | It is the one being split (D-1) |
 | `eventtitle.Plan.Label()` *(new)* | func | `Rule.TitleSource()` | That maps a rule to a source, not to the text a rule reads |
+| `core/database/canonicalentities/canonicalentitiestest` *(new)* `SetLabel(t testing.TB, c *database.Catalog, userID, entityID []byte, label string) writes.Result` | test helper | `core/database/subjects/subjectstest` | None for this write yet |
 
 **Builds on.** `conclusiontitle.Choose` and `conclusiontitle.Label` (S17-16); the existing `RuleLabel` wire value and Swift template.
-**Deletes.** `eventtitle.Parts.Label`. The precedence wording ("recorded name, then subjects, then label, then type and place, then ref") in the package doc and on `Choose` is rewritten to the two orders.
+**Deletes.** `eventtitle.Parts.Label`. `eventMatchTitle`'s label branch (D-7). The hand-written label writes in `TestHandleSearchFindsOrganizations` and `TestSetLabel`'s `set` closure (the three inline copies there that test refusals and changes stay). The precedence wording ("recorded name, then subjects, then label, then type and place, then ref") in the package doc and on `Choose` is rewritten to the two orders; the package doc's "can't title the same Event differently" becomes "titles an Event the same way within its layer: the Conclusion side and the Evidence graph each have their order".
 **Next adds.** A kind titled by a generated fallback calls `conclusiontitle.Choose` first and runs its fallback on `SourceRef`, as D-2 does.
 
 ### Reach
@@ -125,9 +128,9 @@ None — `Choose` does constant work per Event; no query, list or write changes.
 
 ### Edges
 
-- **Assumptions.** Every caller passes one label: the summary path never has a card label, the graph path never a research label. Held by T-4 and T-5. `Rule.TitleSource()` maps `RuleLabel` to `SourceLabel` whichever label fed it (unchanged; `TestRuleTitleSource`).
-- **Neighbors.** Recorded name with research label → recorded name (T-1). Research label with 1, 2, 3 subjects → label (T-1). Blank research label with a subject → subject (T-1). Card label with a subject → subject; card label alone → label (T-1, T-5). Both labels filled → research label at position two, `Plan.Label()` returns it (T-1, T-2).
-- **Removed inputs.** A label-titled Event's search title no longer carries its subjects' names, so "James Smith" stops finding "James's baptism?" by title; its places, dates and type stay as secondary match text. This is the decided "no search change" (working-labels.md § What stays), the same as a recorded-name Event today. Clearing the label restores the generated title (T-4).
+- **Assumptions.** Every caller passes one label: the summary path never has a card label, the graph path never a research label. Held by T-4 and T-5. `matchText` titles a `SourceLabel` row from `h.label` only when the matcher's title is empty (T-6). `Rule.TitleSource()` maps `RuleLabel` to `SourceLabel` whichever label fed it (unchanged; `TestRuleTitleSource`).
+- **Neighbors.** The T-1 rows: recorded name over research label; research label over 1, 2 and 3 subjects; a blank research label falls through; a card label stays fifth; both labels filled read the research label (T-2).
+- **Removed inputs.** A label-titled Event's search text loses its subjects' names: "James Smith" no longer finds "James's baptism?"; places, dates and type stay. This is the decided "no search change" (working-labels.md), as for a recorded-name Event today. Clearing the label restores the generated title (T-4).
 - **Real data.** None — no table or seed drives the rule.
 - **Untrusted size.** None — no list read from data the app did not write.
 
@@ -142,7 +145,8 @@ None — no catalog change.
 | `core/eventtitle` | `Parts{RecordedName, ResearchLabel, CardLabel, Ref, TypeKey, TypeOrigin, TypeLabel, Subjects, Place}`; `Choose` per D-2, D-5; `func (p Plan) Label() string` per D-4; package doc names both orders |
 | `core/database/conclusionsummaries` | `eventTitle`: `ResearchLabel: h.Entity.Label` |
 | `core/database/grapheventtitles` | `assemble`: `CardLabel: e.label` |
-| `core/database/searchindex` | `eventMatchTitle`: `RuleLabel` returns `p.Label()` |
+| `core/database/searchindex` | `eventMatchTitle`: `case eventtitle.RuleLabel: return ""` (D-7) |
+| `core/database/canonicalentities/canonicalentitiestest` *(new)* | `SetLabel` per Codebase fit: `writes.RunChanges(c, writes.Op{Action: "set_research_label", UserID: userID}, …canonicalentities.SetLabel…)`, `t.Fatal` on error |
 
 ### FFI
 
@@ -150,7 +154,7 @@ None — no proto change. `api/ffi/handlers/event_titles.go` `eventTitleProto` s
 
 ### macOS
 
-None — no view or model change (D-6).
+None — no view, model or test change (D-6). `macos/App/Platform/EventTitleDisplay.swift`'s type doc comment: "so every surface titles an Event the same way" becomes "so every surface of one layer titles an Event the same way".
 
 ### Strings
 
@@ -160,23 +164,18 @@ None — no copy changes.
 
 **STEP-1 — Split the label in the matrix**
 Files: `core/eventtitle/eventtitle.go`, `core/eventtitle/eventtitle_test.go`.
-Do: D-1, D-2, D-4, D-5. Rewrite the package doc, the `Choose` comment, the `Rule` type comment ("in precedence order" becomes "one row of the matrix; `RuleLabel` fires for the research label second or the card label fifth") and `RuleLabel`'s comment ("the research label or the card label, whichever titled"): Conclusion order "recorded name, research label, generated title, ref"; graph order "recorded name, subjects, card label, type at place, type, ref". Write T-1, T-2.
+Do: D-1, D-2, D-4, D-5. Rewrite the package doc (both orders and the "within its layer" sentence in Deletes), the `Choose` comment, the `Rule` type comment ("in precedence order" becomes "one row of the matrix; `RuleLabel` fires for the research label second or the card label fifth") and `RuleLabel`'s comment ("the research label or the card label, whichever titled"): Conclusion order "recorded name, research label, generated title, ref"; graph order "recorded name, subjects, card label, type at place, type, ref". Write T-1, T-2.
 Check: `CGO_ENABLED=1 go test -tags fts5 ./core/eventtitle/` passes. The other packages do not build yet; that is STEP-2.
 
 **STEP-2 — Each caller passes its own label**
-Files: `core/database/conclusionsummaries/events.go`, `core/database/grapheventtitles/grapheventtitles.go`, `api/ffi/handlers/event_titles.go`, `core/database/searchindex/handles.go`, the tests T-3 to T-6 name, and `core/database/searchindex/searchindex_test.go` `TestMatchTextLabelFollowsTitleSource` (its `fire.Title.Parts.Label = "the fire"` becomes `ResearchLabel`: a summary's label is the research label).
-Do: the Go core and FFI tables in §6. Write T-3 to T-6.
+Files: `core/database/conclusionsummaries/events.go`, `core/database/grapheventtitles/grapheventtitles.go`, `api/ffi/handlers/event_titles.go`, `core/database/searchindex/handles.go`, `core/database/canonicalentities/canonicalentitiestest/canonicalentitiestest.go` *(new)*, `core/database/canonicalentities/canonicalentities_test.go`, `core/search/handles_test.go`, `macos/App/Platform/EventTitleDisplay.swift` (doc comment only), and the tests T-3 to T-6 name.
+Do: the Go core, FFI and macOS rows in §6; D-8's moves. In `TestMatchTextLabelFollowsTitleSource` delete the `fire.Title.Parts.Label = "the fire"` line (search no longer reads it). Write T-3 to T-6.
 Check: `go build ./...` and `CGO_ENABLED=1 go test -tags fts5 ./core/... ./api/...` pass; `rg -n 'Parts\.Label\b' --type go` finds no hit (the compiler finds the `Parts{…}` literals).
 
-**STEP-3 — Pin the app's side**
-Files: `macos/ProvenenciaTests/EventTitleDisplayTests.swift`. Skill: `add-swift-test`.
-Do: T-7.
-Check: `scripts/check-pr.sh` prints `check-pr: PASS`. It runs Xcode tests, so it runs on macOS; on Linux, run the STEP-2 Go checks and report this box from a macOS run.
-
-**STEP-4 — Docs**
+**STEP-3 — Docs**
 Files: `docs/deployment-plan/spike-17/completed.md`, `deployment-plan.md` (map row), this plan (status), `working-labels.md` (§ Event titles: "Built in S17-19." becomes "Built in S17-19 (#N)." (#N is the draft PR [`implement-pr`](../../../../.agents/skills/implement-pr/SKILL.md) opens); the rest stays, it records the problem the PR fixed). No `macos-client-patterns.md` change: it states no Event order.
 Do: per the Definition of done. Bump `VERSION`, `core/version.go`, `MARKETING_VERSION` to the next patch.
-Check: links resolve; `python3 scripts/check-plan-docs.py docs/deployment-plan/spike-17/prs/S17-19-event-titles-research-label-first.md` reports no errors.
+Check: `scripts/check-pr.sh` prints `check-pr: PASS` (it runs Xcode tests, so on macOS; on Linux, run the STEP-2 Go checks and report this box from a macOS run); links resolve; `python3 scripts/check-plan-docs.py docs/deployment-plan/spike-17/prs/S17-19-event-titles-research-label-first.md` reports no errors.
 
 Commits: one per behavior. The subject is one full imperative sentence that says what changed for the researcher, ending in a period ("Title an Event by its research label before its generated title.").
 
@@ -187,14 +186,13 @@ Commits: one per behavior. The subject is one full imperative sentence that says
 | T-1 | Go | `core/eventtitle/eventtitle_test.go` `TestChoose` (rows replace the two `Label` rows) | research label + 1 subject → `label`; + 2 subjects → `label`; + 3 → `label`; recorded name + research label → `recorded_name`; research label "  " + 1 subject → `subject`; card label + 1 subject → `subject`; card label + type + place → `label`; both labels + 1 subject → `label` | AC-1.1, AC-1.2, AC-1.3, AC-1.4, AC-2.2, AC-2.3, D-2, D-5 |
 | T-2 | Go | `core/eventtitle/eventtitle_test.go` `TestPlanLabel` *(new)* | every case through `eventtitle.Choose`: both labels, rule `label` → research label; card label only → card label; recorded name + research label → `""`; " Mother " research label → "Mother" | D-4, D-5 |
 | T-3 | Go | `api/ffi/handlers/conclusion_summaries_test.go` `TestEventTitleProtoCarriesTheLabelThatTitled` *(new)* | `eventTitleProto(eventtitle.Choose(eventtitle.Parts{ResearchLabel: "James's baptism?", Subjects: []eventtitle.Subject{{}}}))` → rule `LABEL`, label "James's baptism?"; with a recorded name → label "" | D-4 |
-| T-4 | Go | `core/database/conclusionsummaries/walks_test.go` subtest "a research label titles the event before its subjects" *(new)*, right after "each event's title rule comes from its own parts"; imports `canonicalentities` | `canonicalentities.SetLabel` "James's baptism?" on `birthID` through `writes.RunChanges` with `writes.Op{Action: "set_research_label", UserID: userID}`, as `core/search/handles_test.go` `TestHandleSearchFindsOrganizations` does, then `f.events()` → rule `label`, `TitleSource()` `label`, `Title.Label()` "James's baptism?"; `SetLabel` "" → rule `subject`, leaving the shared fixture as it was | AC-1.1, AC-1.2 |
+| T-4 | Go | `core/database/conclusionsummaries/walks_test.go` subtest "a research label titles the event before its subjects" *(new)*, right after "each event's title rule comes from its own parts"; imports `canonicalentitiestest` | `canonicalentities.SetLabel` "James's baptism?" on `birthID` through `canonicalentitiestest.SetLabel(t, f.C, userID, birthID, …)`, then `f.events()` → rule `label`, `TitleSource()` `label`, `Title.Label()` "James's baptism?"; `SetLabel` "" → rule `subject`, leaving the shared fixture as it was | AC-1.1, AC-1.2 |
 | T-5 | Go | `core/database/grapheventtitles/grapheventtitles_test.go` existing table | rows unchanged ("the subject wins over the label" stays `subject`; "the label" stays `label`), now through `CardLabel` | AC-2.2, AC-2.3 |
-| T-6 | Go | `core/database/searchindex/searchindex_test.go` `TestEventMatchTitleIsTheLabelThatTitled` *(new)* | `eventMatchTitle` of a `eventtitle.Choose(eventtitle.Parts{ResearchLabel: "James's baptism?", TypeLabel: "Birth", Subjects: []eventtitle.Subject{{Name: &namevalue.Value{Form: "James"}}}})` plan, as `TestEventMatchTitleCoupleUsesTypeWord` builds subjects → "James's baptism?" | AC-1.5 |
-| T-7 | Swift | `macos/ProvenenciaTests/EventTitleDisplayTests.swift` `aLabelSourcedSummaryDrawsTheResearchLabelOverItsSubjects` *(new)* | `CatalogEventSummary` with `titleSource .label`, entity label "James's baptism?", `title` rule `.label` and one subject "James Smith" (its `title.label` empty) → `titleSource(summary)` == `.label("James's baptism?")` | AC-1.1, D-6 |
+| T-6 | Go | `core/database/searchindex/searchindex_test.go` `TestMatchTextLabelFollowsTitleSource` (new row) | Event summary with entity label "James's baptism?" and `Title` = `eventtitle.Choose(eventtitle.Parts{ResearchLabel: "James's baptism?", TypeLabel: "Birth", Subjects: []eventtitle.Subject{{Name: &namevalue.Value{Form: "James"}}}})`, head label the same → title "James's baptism?", no secondary | AC-1.5, D-7 |
 
 Must stay green: everything `scripts/check-pr.sh` runs. Most likely to break: `core/database/searchindex` and `core/search` ranking tests that fix an Event's title text, and `core/database/conclusionsummaries` tests that label an Event with subjects.
 
-AC-2.1 has no automated test across both layers; the manual check covers it.
+AC-2.1 has no automated test across both layers; the manual check covers it. Swift evidence for AC-1.1 is the existing `ConclusionSummaryDisplayTests` `eachSourceDrawsNameLabelOrRefForEveryKind` (D-6).
 
 ## 9. Definition of done
 
@@ -228,14 +226,13 @@ AC-2.1 has no automated test across both layers; the manual check covers it.
 | Risk | Mitigation |
 | --- | --- |
 | A search or summaries test outside §8 fixes the old order with a labelled, subjected Event | Update its expectation to the new order and name it in the PR body; it is the behavior this PR changes |
-| A label edit does not recompose the Event summary, so the title changes only after reload | T-4 reads after `SetLabel`; S17-14 already reaches the summaries |
 
 **Stop and report if:**
 
 - `eventtitle.Choose` or `conclusiontitle.Choose` no longer has the shape §4 states.
 - A caller of `eventtitle.Choose` exists besides `conclusionsummaries.eventTitle` and `grapheventtitles.assemble` (`rg -n 'eventtitle\.Choose' --type go`, tests aside).
 - T-4 fails because the Event summary keeps its old title after `SetLabel` (the summary cache does not follow a label write); fixing that is outside this plan.
-- Any Swift file other than the test in STEP-3 needs a change to pass AC-1.1.
+- Any Swift change other than the `EventTitleDisplay` doc comment is needed to pass AC-1.1.
 
 ## 12. Open questions
 
