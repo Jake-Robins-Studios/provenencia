@@ -100,6 +100,9 @@
 ### X-14 · nit · T-7's Source type "Book"
 **Answer:** Fixed — named as the Sources' type.
 
+## Refresh — 2026-12-04, after ship round 0 stopped
+Ship round 0 stopped on §11: T-1 passed on `main` @ `98d2bc0`. A probe on `main` showed AC-1.1's ten-Source fixture ties within 0.01 (6.84 / 6.83), so its order is a coin flip; thirty Robins Sources put "Quiet title" first by 8.87 / 5.45. Fixed: AC-1.1, T-1 and §4's measurement now use thirty Sources (hits 0–29, "Quiet title" 30; `DefaultHitLimit` 50 holds all 31). Version line moved to 0.71.2 → 0.71.3; planning base noted as refreshed at `98d2bc0` (S18-21Q added only the query cap). No Decision, Scope or other test changed, so no reviewer round was run.
+
 ## Cost
 Plan: 4,458 words at round 1, 4,986 after round 2, trimmed to 4,900 at the verdict (check-plan-docs info line).
 

@@ -3,11 +3,11 @@ package search
 import (
 	"context"
 	"database/sql"
-	"fmt"
 	"sort"
 	"strings"
 
 	"github.com/Jake-Robins-Studios/provenencia/core/database"
+	"github.com/Jake-Robins-Studios/provenencia/core/database/conclusionsummaries"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/searchindex"
 	"github.com/Jake-Robins-Studios/provenencia/core/valuecompare"
 	"github.com/Jake-Robins-Studios/provenencia/core/workspacelocation"
@@ -27,12 +27,10 @@ type docRow struct {
 	displayIconKey, displayThumbnailRelPath                   string
 	displayParentID, displayParentRef                         string
 	title, ref, secondary, body                               string
-	ftsRank                                                   float64
-	hasFTS                                                    bool
+	fromRef                                                   bool
 	fromFuzzy                                                 bool
 	fuzzySim                                                  float64
-	fuzzyReason                                               string
-	refMatch                                                  refMatchTier
+	fuzzyField                                                MatchField
 }
 
 // docColumns is the catalog_search_docs column list every hit query selects,
@@ -149,14 +147,7 @@ func (f *FTSSearcher) Search(ctx context.Context, c *database.Catalog, q Query) 
 		return nil, nil
 	}
 
-	// Score tokens: for pure ref queries, still tokenize the raw string so
-	// scoreFields can credit the ref field when present.
-	scoreTokens := tokens
-	if len(scoreTokens) == 0 {
-		scoreTokens = tokenize(strings.ToLower(raw))
-	}
-
-	qtoks := newQueryTokens(scoreTokens)
+	qtoks := newQueryTokens(tokens)
 
 	var hits []Hit
 	for _, d := range byKey {
@@ -167,42 +158,40 @@ func (f *FTSSearcher) Search(ctx context.Context, c *database.Catalog, q Query) 
 		if !ok || !containsKind(kinds, d.kind) {
 			continue
 		}
-		values := fieldValuesForKind(d.kind, d.title, searchindex.RefMatchText(d.ref), d.secondary, d.body)
-		score, reason, snippet := scoreFields(spec, values, qtoks)
-		if d.refMatch == refMatchExact || d.refMatch == refMatchPrefix {
+		var (
+			m               fieldMatch
+			reason, snippet string
+		)
+		if d.fromRef {
+			// A ref-path document matches by its ref, the one thing a ref-shaped
+			// query names.
+			m = fieldMatch{share: 1, role: RoleTitle, cover: 1}
 			reason = "ref"
-			snippet = ""
-			if score <= 0 {
-				score = 12 // ref field weight floor
+		} else {
+			values := fieldValuesForKind(d.kind, d.title, searchindex.RefMatchText(d.ref), d.secondary, d.body)
+			m, reason, snippet = matchFields(spec, values, qtoks)
+			switch {
+			case m.share > 0:
+				if field, line := alternateMatch(d.secondary, qtoks); reason == "other" && field != "" {
+					reason = field
+					snippet = line
+				}
+			case d.fromFuzzy && d.fuzzySim >= FuzzyShortlist.JaroWinklerMin:
+				// The matcher saw no word (a typo): the hit ranks below every hit
+				// that holds one, by the field its similarity came from.
+				m = fieldMatch{role: d.fuzzyField.Role, cover: d.fuzzySim}
+				reason = d.fuzzyField.Name
+				snippet = ""
+				if reason == "" {
+					reason = "fuzzy"
+				}
+			default:
+				// FTS matched (e.g. prefix) but no field holds a word: last of all.
+				m = fieldMatch{}
+				reason = "title"
+				snippet = ""
 			}
-		} else if field, line := alternateMatch(d.secondary, qtoks); reason == "other" && field != "" {
-			reason = field
-			snippet = line
-		} else if score <= 0 && d.fromFuzzy && d.fuzzySim >= FuzzyWeights.JaroWinklerMin {
-			// Substring scorer missed (typo); keep JW-gated fuzzy hit below exact FTS.
-			score = d.fuzzySim * 12 * FuzzyWeights.ScoreScale
-			reason = d.fuzzyReason
-			snippet = ""
-			if reason == "" {
-				reason = "fuzzy"
-			}
-		} else if score <= 0 {
-			// FTS matched (e.g. prefix) but scoreFields saw no substring — keep a floor.
-			score = 0.1
-			reason = "title"
-			snippet = ""
-		} else if d.fromFuzzy && !d.hasFTS {
-			score *= FuzzyWeights.ScoreScale
 		}
-		if d.hasFTS {
-			// bm25 is negative, and a more negative value is a stronger match.
-			// Scale the field score up by that strength. Dividing by it ranked
-			// the tightest hit last.
-			score *= 1 + absFloat(d.ftsRank)
-		}
-		score *= contextMultiplier(spec, q.Location.Section)
-		score *= refBoostFor(d.refMatch)
-		score = applyScoreMix(score, d.kind)
 
 		hits = append(hits, Hit{
 			Kind:             d.kind,
@@ -215,11 +204,16 @@ func (f *FTSSearcher) Search(ctx context.Context, c *database.Catalog, q Query) 
 			Location:         locationFor(d),
 			ThumbnailRelPath: d.displayThumbnailRelPath,
 			IconKey:          d.displayIconKey,
-			Score:            score,
+			rank: rankKey{
+				fieldMatch: m,
+				named:      named[d.kind],
+				section:    inSection(spec, q.Location.Section),
+				priority:   spec.Priority,
+			},
 		})
 	}
 
-	sortHits(hits, named)
+	sortHits(hits, limit)
 	if len(hits) > limit {
 		hits = hits[:limit]
 	}
@@ -229,43 +223,75 @@ func (f *FTSSearcher) Search(ctx context.Context, c *database.Catalog, q Query) 
 	return hits, nil
 }
 
-// sortHits orders the kinds the query names first, then by the mixed score,
-// then kind name, then title.
-func sortHits(hits []Hit, named map[string]bool) {
+// rankKey is a hit's place in the order, compared key by key and never summed:
+// a better value of an earlier key outranks any value of a later one.
+type rankKey struct {
+	fieldMatch
+	named    bool // a kind word in the query names this hit's kind
+	section  bool // the query's section is this hit's kind
+	priority int  // KindSpec.Priority
+}
+
+// less reports whether a ranks ahead of b: the share of the query's words
+// matched, the role of the best field matched, a kind word, the section, kind
+// priority, then cover; each higher first.
+func (a rankKey) less(b rankKey) bool {
+	switch {
+	case a.share != b.share:
+		return a.share > b.share
+	case a.role != b.role:
+		return a.role > b.role
+	case a.named != b.named:
+		return a.named
+	case a.section != b.section:
+		return a.section
+	case a.priority != b.priority:
+		return a.priority > b.priority
+	}
+	return a.cover > b.cover
+}
+
+// sortHits orders hits by rank, then kind name, then title as the lists order
+// it, then ID for the kinds whose hits carry no ref to tell equal titles apart.
+// Only the first limit hits are needed, so the title key (a collation key per
+// hit) is built just for the hits an equal rank and kind could still reorder
+// across that cut; the rest keep their rank and kind order.
+func sortHits(hits []Hit, limit int) {
 	sort.SliceStable(hits, func(i, j int) bool {
-		if ni, nj := named[hits[i].Kind], named[hits[j].Kind]; ni != nj {
-			return ni
+		a, b := hits[i], hits[j]
+		if a.rank != b.rank {
+			return a.rank.less(b.rank)
 		}
-		if hits[i].Score != hits[j].Score {
-			return hits[i].Score > hits[j].Score
-		}
-		if hits[i].Kind != hits[j].Kind {
-			return hits[i].Kind < hits[j].Kind
-		}
-		return hits[i].Title < hits[j].Title
+		return a.Kind < b.Kind
 	})
-}
-
-// applyScoreMix keeps ScoreMix.Text of the text score and adds up to
-// ScoreMix.Priority for the kind's registry priority.
-func applyScoreMix(text float64, kind string) float64 {
-	fraction := 0.0
-	if spec, ok := kindSpec(kind); ok {
-		if max := maxKindPriority(); max > 0 {
-			fraction = float64(spec.Priority) / float64(max)
+	end := len(hits)
+	if limit > 0 && limit < len(hits) {
+		last := hits[limit-1]
+		end = limit
+		for end < len(hits) && hits[end].rank == last.rank && hits[end].Kind == last.Kind {
+			end++
 		}
 	}
-	return text * (ScoreMix.Text + ScoreMix.Priority*fraction)
-}
-
-func maxKindPriority() int {
-	max := 0
-	for _, spec := range Registry {
-		if spec.Priority > max {
-			max = spec.Priority
-		}
+	prefix := hits[:end]
+	for i := range prefix {
+		prefix[i].titleKey = conclusionsummaries.TitleListKey(prefix[i].Title, prefix[i].Ref)
 	}
-	return max
+	sort.SliceStable(prefix, func(i, j int) bool {
+		a, b := prefix[i], prefix[j]
+		if a.rank != b.rank {
+			return a.rank.less(b.rank)
+		}
+		if a.Kind != b.Kind {
+			return a.Kind < b.Kind
+		}
+		if a.titleKey.Less(b.titleKey) {
+			return true
+		}
+		if b.titleKey.Less(a.titleKey) {
+			return false
+		}
+		return a.ID < b.ID
+	})
 }
 
 func kindSQL(kinds []string) string {
@@ -340,14 +366,11 @@ func mergeFTS(ctx context.Context, db *sql.DB, byKey map[string]docRow, match st
 	if err := errIfCancelled(ctx); err != nil {
 		return err
 	}
-	w := FTSBM25Weights
-	rows, err := db.QueryContext(ctx, fmt.Sprintf(`
-		SELECT %s,
-			bm25(catalog_search_fts, %f, %f, %f, %f, %f) AS rank
+	rows, err := db.QueryContext(ctx, `
+		SELECT `+docColumns+`
 		FROM catalog_search_fts
 		JOIN catalog_search_docs d ON d.rowid = catalog_search_fts.rowid
-		WHERE catalog_search_fts MATCH ?%s
-	`, docColumns, w.Title, w.Ref, w.Secondary, w.Body, w.Folded, kindSQL(kinds)), append([]any{match}, kindArgs(kinds)...)...)
+		WHERE catalog_search_fts MATCH ?`+kindSQL(kinds), append([]any{match}, kindArgs(kinds)...)...)
 	if err != nil {
 		return err
 	}
@@ -358,19 +381,10 @@ func mergeFTS(ctx context.Context, db *sql.DB, byKey map[string]docRow, match st
 			return err
 		}
 		var d docRow
-		if err := scanDoc(rows, &d, &d.ftsRank); err != nil {
+		if err := scanDoc(rows, &d); err != nil {
 			return err
 		}
-		d.hasFTS = true
-		key := candidateKey(d.kind, d.entityID)
-		if prev, ok := byKey[key]; ok {
-			d.refMatch = betterRefMatch(prev.refMatch, d.refMatch)
-			// bm25: more negative is stronger — keep the better rank across AND/OR passes.
-			if prev.hasFTS && prev.ftsRank < d.ftsRank {
-				d.ftsRank = prev.ftsRank
-			}
-		}
-		byKey[key] = d
+		byKey[candidateKey(d.kind, d.entityID)] = d
 	}
 	return rows.Err()
 }
@@ -378,7 +392,7 @@ func mergeFTS(ctx context.Context, db *sql.DB, byKey map[string]docRow, match st
 // mergeFuzzyShortlist expands candidates via trigram OR MATCH, then keeps only
 // rows that pass a Jaro–Winkler gate against identity fields.
 func mergeFuzzyShortlist(ctx context.Context, db *sql.DB, byKey map[string]docRow, tokens []string, limit int, kinds []string) error {
-	remaining := FuzzyWeights.CandidateCap
+	remaining := FuzzyShortlist.CandidateCap
 	if remaining <= 0 {
 		return nil
 	}
@@ -432,14 +446,18 @@ func mergeTrigramCandidates(ctx context.Context, db *sql.DB, byKey map[string]do
 			_ = prev
 			continue
 		}
+		spec, ok := kindSpec(d.kind)
+		if !ok {
+			continue
+		}
 		values := fieldValuesForKind(d.kind, d.title, searchindex.RefMatchText(d.ref), d.secondary, d.body)
-		sim, reason := bestFuzzyFieldScore(values, tokens)
-		if sim < FuzzyWeights.JaroWinklerMin {
+		sim, field := bestFuzzyFieldScore(spec, values, tokens)
+		if sim < FuzzyShortlist.JaroWinklerMin {
 			continue
 		}
 		d.fromFuzzy = true
 		d.fuzzySim = sim
-		d.fuzzyReason = reason
+		d.fuzzyField = field
 		byKey[key] = d
 		added++
 		if added >= capN {
@@ -591,11 +609,4 @@ func sanitizeFTSToken(tok string) string {
 		return ""
 	}
 	return tok
-}
-
-func absFloat(v float64) float64 {
-	if v < 0 {
-		return -v
-	}
-	return v
 }

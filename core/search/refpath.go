@@ -72,11 +72,7 @@ func lookUpRefDocs(ctx context.Context, db *sql.DB, key string, exact bool, limi
 		if err := scanDoc(rows, &d); err != nil {
 			return nil, err
 		}
-		if exact {
-			d.refMatch = refMatchExact
-		} else {
-			d.refMatch = refMatchPrefix
-		}
+		d.fromRef = true
 		out = append(out, d)
 	}
 	return out, rows.Err()
@@ -94,30 +90,4 @@ func escapeLike(s string) string {
 		}
 	}
 	return b.String()
-}
-
-type refMatchTier int
-
-const (
-	refMatchNone refMatchTier = iota
-	refMatchPrefix
-	refMatchExact
-)
-
-func refBoostFor(tier refMatchTier) float64 {
-	switch tier {
-	case refMatchExact:
-		return RefBoostWeights.Exact
-	case refMatchPrefix:
-		return RefBoostWeights.Prefix
-	default:
-		return RefBoostWeights.None
-	}
-}
-
-func betterRefMatch(a, b refMatchTier) refMatchTier {
-	if a > b {
-		return a
-	}
-	return b
 }

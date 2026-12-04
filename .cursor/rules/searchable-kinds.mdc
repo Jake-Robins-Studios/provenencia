@@ -9,7 +9,7 @@ alwaysApply: false
 Follow the project skill `.agents/skills/add-searchable-kind/SKILL.md`.
 Behavior: `docs/deployment-plan/archive/spike-3/omnibar-search.md`.
 
-- Register kinds in `core/search` (weights, context sections, location mapper).
+- Register kinds in `core/search` (field roles, context sections, location mapper).
 - Project documents via `core/database/searchindex`; reproject on writes; heal with `searchindex.EnsureCatalog`.
 - Do not put ad hoc SQL/`LIKE` search in FFI handlers or a permanent Swift engine.
 - Hits must include a navigable `WorkspaceLocation` (section + deep id).

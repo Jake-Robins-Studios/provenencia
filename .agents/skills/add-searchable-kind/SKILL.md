@@ -2,7 +2,7 @@
 name: add-searchable-kind
 description: >-
   Registers a Provenencia catalog entity as an omnibar SearchCatalog hit kind
-  (core/search registry, location mapper, field weights, FTS projector hooks,
+  (core/search registry, location mapper, field roles, FTS projector hooks,
   FakeStore, tests). Use when adding or changing searchable kinds,
   SearchHit.kind strings, WorkspaceLocation mapping for hits, Searcher
   implementations, FTS document projection for a kind, or omnibar-search.md
@@ -21,10 +21,10 @@ Authoritative behavior: [`docs/deployment-plan/archive/spike-3/omnibar-search.md
 
 ```
 - [ ] Kind id string stable (`source`, `source_type`, `metadata_field`, …)
-- [ ] Registry entry: fields + weights (title/ref/label ≫ description ≫ body)
+- [ ] Registry entry: fields + roles (title for title/ref/label, other name, descriptor for description/key, body for rolled-up child text)
 - [ ] Location mapper → WorkspaceLocation (section + deep id)
-- [ ] DefaultInEverything / ContextSections for ranking boosts
-- [ ] Priority share of the kind tenth (persons 4, events 3, places 2, organizations 2, sources 1, other 0: types, fields, Evidence graphs)
+- [ ] DefaultInEverything / ContextSections (the kind a section sorts first)
+- [ ] Priority orders kinds matched equally well (persons 4, events 3, places 2, organizations 2, sources 1, other 0: types, fields, Evidence graphs)
 - [ ] Kind words: a handle kind's `handle(kind, priority, words…)` names the words that sort its hits first when a query holds one beside another word, where they are not searched as text (`readKindWords`). They are query words, never document text
 - [ ] FTS projector in core/database/searchindex (Upsert/Delete/Rebuild; unicode61 **and** trigram indexes)
 - [ ] A `fieldValuesForKind` case (`core/search/fts.go`) mapping the document's columns onto every registry field the kind declares.
@@ -46,10 +46,9 @@ Add a `KindSpec`:
 | Field | Purpose |
 | --- | --- |
 | `Kind` | Stable wire id on `SearchHit.kind` |
-| `Fields` | Match targets + weights |
-| `ContextSections` | Sections that boost this kind (`sources`, `source-types`, …) |
-| `ContextBoost` | Multiplier when request location section matches |
-| `Priority` | Share of the kind tenth of the score (`ScoreMix`). Persons 4, events 3, places 2, organizations 2, sources 1, other 0 (types, fields, Evidence graphs). The searcher normalizes by the maximum and does not read the name. |
+| `Fields` | Match targets, each with a role (`RoleTitle`, `RoleOtherName`, `RoleDescriptor`, `RoleBody`); set `Typo` on the fields a misspelled word should still find |
+| `ContextSections` | Sections that sort this kind first among hits matched as well (`sources`, `source-types`, …) |
+| `Priority` | Orders kinds matched equally well, after the kind word and the section. Persons 4, events 3, places 2, organizations 2, sources 1, other 0 (types, fields, Evidence graphs). |
 | `Words` | Query words that name the kind ("person", "org"; a start of one at least four letters long counts). Beside another word, they sort the kind's hits first and match no text; alone, they are only text. Never written into a document. |
 | `Handle` | True for Conclusion handle kinds (the primary kinds). Set only by the `handle` helper in `init`; drives member counts and the handle field map. `TestHandleKindsArePrimaryKinds` ties it to `vocabkey.PrimaryKinds()`. |
 | `DefaultInEverything` | Include when no facet filter (Spike 3: true for Sources/types/fields) |
@@ -58,12 +57,14 @@ Kind constants live in `core/search/search.go`. Section strings must match
 macOS `WorkspaceSection` raw values.
 
 FTS documents map fields into columns `title` / `ref` / `secondary` / `body`
-(`core/database/searchindex`). Keep weights in this registry — do not fork
-weight tables in SQL migrations.
+(`core/database/searchindex`). Keep roles in this registry — do not fork
+role tables in SQL migrations. Ranking reads roles, never numbers: hits sort by
+the share of the query's words matched, the field role, a kind word, the
+section, kind priority, then cover (`rankKey`); BM25 and word rarity do not
+rank.
 
-Global knobs in the same file: `FTSBM25Weights` (SQL bm25 columns),
-`RefBoostWeights` (exact ≫ prefix ≫ none), and `FuzzyWeights` (trigram
-shortlist cap + Jaro–Winkler gate / score scale). Ref-shaped queries use the
+`FuzzyShortlist` is the one global knob left in the same file (trigram
+shortlist cap + Jaro–Winkler gate). Ref-shaped queries use the
 docs `ref` column fast path in `FTSSearcher` (hyphens break FTS MATCH).
 
 ### 2. Location mapping
@@ -102,7 +103,7 @@ destination UI.
    `docColumns`/`scanDoc`. A kind whose document fills `secondary` or `body`
    with a declared field also needs a case in `core/search/fts.go`
    `fieldValuesForKind`; without one the kind falls back to `title`, `ref` and
-   `body`, and a declared field such as `description` scores zero with no error.
+   `body`, and a declared field such as `description` matches nothing with no error.
 3. `FTSSearcher` (`DefaultEngine`) reads unicode61 FTS + docs; when the
    candidate map is still under the hit limit, expands via trigram OR shortlist
    + Jaro–Winkler gate (never full-catalog fuzzy). Empty / whitespace query →
@@ -129,7 +130,7 @@ Catalog RPCs use `withProjectCatalog` — see
 
 | Layer | Cover |
 | --- | --- |
-| `core/search` | Ranking (title > description), note rollup, context boost, location, empty query, EnsureCatalog heal, typo shortlist |
+| `core/search` | Ranking (title role > description role, share first), note rollup, section order, location, empty query, EnsureCatalog heal, typo shortlist |
 | `core/database/searchindex` | Migration / FTS + trigram smoke |
 | `api/ffi/handlers` | `runRPC` hit on new kind; location populated |
 | `ProvenenciaTests` | FakeStore title/ref hit + location ([`add-swift-test`](../add-swift-test/SKILL.md)) |

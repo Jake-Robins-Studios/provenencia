@@ -7,6 +7,7 @@ import (
 
 	"github.com/Jake-Robins-Studios/provenencia/core/database"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/catalogmodel"
+	"github.com/Jake-Robins-Studios/provenencia/core/database/conclusionsummaries"
 	"github.com/Jake-Robins-Studios/provenencia/core/vocabkey"
 	"github.com/Jake-Robins-Studios/provenencia/core/workspacelocation"
 )
@@ -52,7 +53,9 @@ type Hit struct {
 	ThumbnailRelPath string  // Source cover when a derivative already exists
 	IconKey          string  // Type icon (source type, or source's type)
 	MemberCount      int     // accepted members, for handle kinds
-	Score            float64 // internal; not exposed on the wire
+	rank             rankKey // internal; not exposed on the wire
+	// titleKey is the title's place in a list's order, built once: the tie key.
+	titleKey conclusionsummaries.ListKey
 }
 
 // Searcher retrieves and ranks hits.

@@ -39,9 +39,9 @@ func (k ListKey) Less(o ListKey) bool {
 	return k.Ref < o.Ref
 }
 
-// titleListKey is title order as a key: a row with no title last, then the root
+// TitleListKey is title order as a key: a row with no title last, then the root
 // collation key of the trimmed title, then the lowercased ref.
-func titleListKey(title, ref string) ListKey {
+func TitleListKey(title, ref string) ListKey {
 	title = strings.TrimSpace(title)
 	ref = strings.ToLower(ref)
 	if title == "" {
@@ -58,7 +58,7 @@ func titleListKey(title, ref string) ListKey {
 // titled only by its ref sorts last, by ref. Ties break by ref. This is the
 // one owner of title order; the app shows rows as given.
 func SortByTitle[T any](rows []T, title func(T) string, ref func(T) string) {
-	sortByKey(rows, func(row T) ListKey { return titleListKey(title(row), ref(row)) })
+	sortByKey(rows, func(row T) ListKey { return TitleListKey(title(row), ref(row)) })
 }
 
 // SortByBirth orders people by birth date: dated first, earliest first, then by
@@ -156,7 +156,7 @@ func sortByKey[T any](rows []T, key func(T) ListKey) {
 
 // personListKey is a Person row's place in the Persons list.
 func personListKey(h PersonSummary, profile nameformats.Profile) ListKey {
-	return titleListKey(personSortKey(h, profile), h.Entity.Ref)
+	return TitleListKey(personSortKey(h, profile), h.Entity.Ref)
 }
 
 // placeListKey is a Place row's place in the Places list.
@@ -168,7 +168,7 @@ func placeListKey(h PlaceSummary) ListKey {
 // or an Organization): by its first name, else its working label, else last by
 // its ref.
 func keptNamesListKey(names []string, entity canonicalentities.Entity) ListKey {
-	return titleListKey(keptNamesTitle(names, entity), entity.Ref)
+	return TitleListKey(keptNamesTitle(names, entity), entity.Ref)
 }
 
 // organizationListKey is an Organization row's place in the Organizations list.

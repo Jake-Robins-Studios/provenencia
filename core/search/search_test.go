@@ -118,8 +118,38 @@ func TestSearchRanksTitleOverDescriptionAndMapsLocation(t *testing.T) {
 	if hits[0].IconKey == "" {
 		t.Fatal("expected source hit icon_key from type")
 	}
-	if hits[0].Score <= hits[1].Score {
-		t.Fatalf("title score %v should beat description %v", hits[0].Score, hits[1].Score)
+	if !hits[0].rank.less(hits[1].rank) {
+		t.Fatalf("title rank %+v should beat description %+v", hits[0].rank, hits[1].rank)
+	}
+}
+
+// TestATitleWordOutranksARareDescriptionWord: a record titled with the common
+// word comes before one that holds only the rarer word in a description.
+func TestATitleWordOutranksARareDescriptionWord(t *testing.T) {
+	c, err := database.Create(t.TempDir(), "t.provenencia")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer c.Close()
+	userID := seedUser(t, c)
+	typeID := seedType(t, c, "Book", "")
+	for i := 0; i < 30; i++ {
+		addSource(t, c, userID, typeID, fmt.Sprintf("Robins family letters %d", i), "", "")
+	}
+	addSource(t, c, userID, typeID, "Quiet title", "mentions Ilminster only here", "")
+
+	hits, err := DefaultEngine().Search(context.Background(), c, Query{Text: "Robins Ilminster"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(hits) != 31 {
+		t.Fatalf("got %d hits, want 31", len(hits))
+	}
+	for i, h := range hits {
+		isQuiet := h.Title == "Quiet title"
+		if i < 30 && isQuiet || i == 30 && !isQuiet {
+			t.Fatalf("hit %d is %q, want the thirty Robins Sources then Quiet title", i, h.Title)
+		}
 	}
 }
 
@@ -156,8 +186,107 @@ func TestShorterTitleOutranksALongerTitle(t *testing.T) {
 	if len(hits) < 2 || hits[0].ID != uuidString(short.ID) {
 		t.Fatalf("shorter title should rank first, got %+v", hits)
 	}
-	if hits[0].Score <= hits[1].Score || hits[1].ID != uuidString(long.ID) {
-		t.Fatalf("scores %+v", hits)
+	if !hits[0].rank.less(hits[1].rank) || hits[1].ID != uuidString(long.ID) {
+		t.Fatalf("ranks %+v", hits)
+	}
+}
+
+// addSource creates a Source with an optional description and note.
+func addSource(t testing.TB, c *database.Catalog, userID, typeID []byte, title, description, note string) sources.Source {
+	t.Helper()
+	src, _, err := writes.Run(c, writes.Op{Action: "create_source", UserID: userID}, func(tx *database.Tx) (sources.Source, []rowchange.Change, error) {
+		return sources.Create(tx, userID, sources.CreateInput{SourceTypeID: typeID, Title: title, Description: description})
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if note != "" {
+		if _, _, err := writes.Run(c, writes.Op{Action: "create_source_note", UserID: userID}, func(tx *database.Tx) (sources.Note, []rowchange.Change, error) {
+			return sources.AddNote(tx, userID, src.ID, note)
+		}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	return src
+}
+
+// titlesOf is the hits' titles, in order.
+func titlesOf(hits []Hit) []string {
+	out := make([]string, len(hits))
+	for i, h := range hits {
+		out[i] = h.Title
+	}
+	return out
+}
+
+// TestADescriptionMatchRanksBelowTitles: a field that holds the word only in
+// its description follows the Sources titled with it, in its own section too.
+func TestADescriptionMatchRanksBelowTitles(t *testing.T) {
+	c, err := database.Create(t.TempDir(), "t.provenencia")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer c.Close()
+	userID := seedUser(t, c)
+	typeID := seedType(t, c, "Book", "")
+	addSource(t, c, userID, typeID, "Robins", "", "")
+	addSource(t, c, userID, typeID, "Robins Family Bible", "", "")
+	if _, err := runFieldCreate(c, "Homepage", "text", "the Robins family website"); err != nil {
+		t.Fatal(err)
+	}
+	for _, section := range []string{"", workspacelocation.Metadata} {
+		hits, err := DefaultEngine().Search(context.Background(), c, Query{Text: "Robins", Location: workspacelocation.Location{Section: section}})
+		if err != nil {
+			t.Fatal(err)
+		}
+		want := []string{"Robins", "Robins Family Bible", "Homepage"}
+		if fmt.Sprint(titlesOf(hits)) != fmt.Sprint(want) {
+			t.Fatalf("section %q: got %v, want %v", section, titlesOf(hits), want)
+		}
+	}
+}
+
+// TestATypoOnlyHitRanksBelowAWordMatch: a hit found only by similarity follows
+// every hit that holds the typed word.
+func TestATypoOnlyHitRanksBelowAWordMatch(t *testing.T) {
+	c, err := database.Create(t.TempDir(), "t.provenencia")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer c.Close()
+	userID := seedUser(t, c)
+	typeID := seedType(t, c, "Book", "")
+	addSource(t, c, userID, typeID, "Ilminster parish register", "", "")
+	addSource(t, c, userID, typeID, "Ilminstr notes", "", "")
+	hits, err := DefaultEngine().Search(context.Background(), c, Query{Text: "Ilminstr"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := []string{"Ilminstr notes", "Ilminster parish register"}
+	if fmt.Sprint(titlesOf(hits)) != fmt.Sprint(want) {
+		t.Fatalf("got %v, want %v", titlesOf(hits), want)
+	}
+}
+
+// TestAFullerShareOutranksABetterField: both words in a note come before one
+// word in a title.
+func TestAFullerShareOutranksABetterField(t *testing.T) {
+	c, err := database.Create(t.TempDir(), "t.provenencia")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer c.Close()
+	userID := seedUser(t, c)
+	typeID := seedType(t, c, "Book", "")
+	addSource(t, c, userID, typeID, "John Jones", "", "")
+	addSource(t, c, userID, typeID, "Quiet title", "", "John Smith")
+	hits, err := DefaultEngine().Search(context.Background(), c, Query{Text: "John Smith"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := []string{"Quiet title", "John Jones"}
+	if fmt.Sprint(titlesOf(hits)) != fmt.Sprint(want) {
+		t.Fatalf("got %v, want %v", titlesOf(hits), want)
 	}
 }
 
@@ -218,7 +347,7 @@ func TestSearchFindsTypesAndFields(t *testing.T) {
 	}
 }
 
-func TestContextBoostPrefersMatchingSection(t *testing.T) {
+func TestTheSectionSortsItsKindFirst(t *testing.T) {
 	c, err := database.Create(t.TempDir(), "t.provenencia")
 	if err != nil {
 		t.Fatal(err)
@@ -598,8 +727,8 @@ func TestTighterTitleOutranksALongerExactTitle(t *testing.T) {
 	if len(hits) < 2 || hits[0].ID != uuidString(tighter.ID) || hits[1].ID != uuidString(exact.ID) {
 		t.Fatalf("tighter title should rank first, got %+v", hits)
 	}
-	if hits[0].Score <= hits[1].Score {
-		t.Fatalf("scores %+v", hits)
+	if !hits[0].rank.less(hits[1].rank) {
+		t.Fatalf("ranks %+v", hits)
 	}
 }
 
@@ -657,7 +786,7 @@ func TestSearchAccentedPlaceTypo(t *testing.T) {
 	}
 }
 
-func TestFoldedQueryScoresLikeExact(t *testing.T) {
+func TestFoldedQueryRanksLikeExact(t *testing.T) {
 	c, err := database.Create(t.TempDir(), "t.provenencia")
 	if err != nil {
 		t.Fatal(err)
@@ -671,7 +800,7 @@ func TestFoldedQueryScoresLikeExact(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	var scores []float64
+	var ranks []rankKey
 	for _, text := range []string{"Montreal", "Montréal"} {
 		hits, err := DefaultEngine().Search(context.Background(), c, Query{Text: text})
 		if err != nil {
@@ -680,26 +809,73 @@ func TestFoldedQueryScoresLikeExact(t *testing.T) {
 		if len(hits) == 0 || hits[0].ID != uuidString(src.ID) || hits[0].MatchReason != "title" {
 			t.Fatalf("%q: want the Source first as a title hit, got %+v", text, hits)
 		}
-		scores = append(scores, hits[0].Score)
+		ranks = append(ranks, hits[0].rank)
 	}
-	if scores[0] != scores[1] {
-		t.Fatalf("scores differ: Montreal %v, Montréal %v", scores[0], scores[1])
+	if ranks[0] != ranks[1] {
+		t.Fatalf("ranks differ: Montreal %+v, Montréal %+v", ranks[0], ranks[1])
 	}
 }
 
-// TestScoreFieldsJoinsWordBreaks: rescoring keys fields, so a token matches
+// TestMatchFieldsJoinsWordBreaks: matching keys fields, so a token matches
 // across a word break. Retrieval is not involved.
-func TestScoreFieldsJoinsWordBreaks(t *testing.T) {
+func TestMatchFieldsJoinsWordBreaks(t *testing.T) {
 	spec, _ := kindSpec(KindSource)
-	score, field, _ := scoreFields(spec, map[string]string{"title": "Sainte-Anne register"}, newQueryTokens([]string{"sainteanne"}))
-	if score <= 0 || field != "title" {
-		t.Fatalf("score %v field %q", score, field)
+	m, field, _ := matchFields(spec, map[string]string{"title": "Sainte-Anne register"}, newQueryTokens([]string{"sainteanne"}))
+	if m.share != 1 || m.role != RoleTitle || field != "title" {
+		t.Fatalf("match %+v field %q", m, field)
 	}
 }
 
-// BenchmarkScoreFieldsSource is the per-candidate cost of rescoring one Source
+// TestMatchFieldsMeasuresCover: the share of the words a field holds, the role of
+// the best field, which field is named, and how much of that field the words
+// cover.
+func TestMatchFieldsMeasuresCover(t *testing.T) {
+	spec, _ := kindSpec(KindSource)
+	tests := []struct {
+		name      string
+		values    map[string]string
+		query     []string
+		want      fieldMatch
+		wantField string
+	}{
+		{"whole title", map[string]string{"title": "Robins"}, []string{"robins"}, fieldMatch{share: 1, role: RoleTitle, cover: 1}, "title"},
+		{"part of a title", map[string]string{"title": "Robins Family Bible"}, []string{"robins"}, fieldMatch{share: 1, role: RoleTitle, cover: 6.0 / 17}, "title"},
+		{"cover is capped", map[string]string{"title": "Robins"}, []string{"rob", "robins"}, fieldMatch{share: 1, role: RoleTitle, cover: 1}, "title"},
+		{"a repeated word counts once", map[string]string{"title": "Robins Bible"}, []string{"robins", "robins"}, fieldMatch{share: 1, role: RoleTitle, cover: 6.0 / 11}, "title"},
+		{"a description", map[string]string{"title": "Quiet", "description": "the Robins line"}, []string{"robins"}, fieldMatch{share: 1, role: RoleDescriptor, cover: 6.0 / 13}, "description"},
+		{"notes", map[string]string{"title": "Quiet", "notes": "Robins"}, []string{"robins"}, fieldMatch{share: 1, role: RoleBody, cover: 1}, "notes"},
+		{"notes and a filename", map[string]string{"title": "Quiet", "notes": "Robins", "filename": "robins.pdf"}, []string{"robins"}, fieldMatch{share: 1, role: RoleBody, cover: 1}, "notes"},
+		{"a filename", map[string]string{"title": "Quiet", "filename": "robins.pdf"}, []string{"robins"}, fieldMatch{share: 1, role: RoleBody, cover: 6.0 / 9}, "filename"},
+		{"one word in the title, one in a note", map[string]string{"title": "Robins", "notes": "Ilminster"}, []string{"robins", "ilminster"}, fieldMatch{share: 1, role: RoleBody, cover: 1}, "notes"},
+		{"no match", map[string]string{"title": "Quiet"}, []string{"robins"}, fieldMatch{}, ""},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			m, field, snippet := matchFields(spec, tt.values, newQueryTokens(tt.query))
+			if m != tt.want || field != tt.wantField {
+				t.Fatalf("match %+v field %q, want %+v field %q", m, field, tt.want, tt.wantField)
+			}
+			if (m.role == RoleBody) != (snippet != "") {
+				t.Fatalf("snippet %q for role %d", snippet, m.role)
+			}
+		})
+	}
+}
+
+// TestMatchFieldsNamesTheFirstDeclaredField: a word held by two fields of one
+// role is reported by the field the registry declares first.
+func TestMatchFieldsNamesTheFirstDeclaredField(t *testing.T) {
+	spec, _ := kindSpec(KindSourceType)
+	values := map[string]string{"label": "Quiet", "key": "robins", "description": "robins"}
+	m, field, _ := matchFields(spec, values, newQueryTokens([]string{"robins"}))
+	if m.role != RoleDescriptor || field != "key" {
+		t.Fatalf("match %+v field %q, want a descriptor match named key", m, field)
+	}
+}
+
+// BenchmarkMatchFieldsSource is the per-candidate cost of matching one Source
 // with long notes, the work done for every FTS candidate per query.
-func BenchmarkScoreFieldsSource(b *testing.B) {
+func BenchmarkMatchFieldsSource(b *testing.B) {
 	spec, _ := kindSpec(KindSource)
 	para := "Le père Noël a mangé des crêpes à l'église de Saint-Étienne, puis la famille Robins est partie. "
 	values := map[string]string{
@@ -713,7 +889,34 @@ func BenchmarkScoreFieldsSource(b *testing.B) {
 	q := newQueryTokens([]string{"robins"})
 	b.ReportAllocs()
 	for b.Loop() {
-		scoreFields(spec, values, q)
+		matchFields(spec, values, q)
+	}
+}
+
+// BenchmarkSearchCommonWord is a search whose word every Source holds: the
+// cost of ordering all the candidates before the page is cut.
+func BenchmarkSearchCommonWord(b *testing.B) {
+	for _, n := range []int{1000, 4000} {
+		b.Run(fmt.Sprint(n), func(b *testing.B) {
+			c, err := database.Create(b.TempDir(), "t.provenencia")
+			if err != nil {
+				b.Fatal(err)
+			}
+			defer c.Close()
+			userID := seedUser(b, c)
+			typeID := seedType(b, c, "Book", "")
+			for i := 0; i < n; i++ {
+				addSource(b, c, userID, typeID, fmt.Sprintf("Robins family letters from Ilminster %d", i), "", "")
+			}
+			engine := DefaultEngine()
+			b.ReportAllocs()
+			b.ResetTimer()
+			for b.Loop() {
+				if _, err := engine.Search(context.Background(), c, Query{Text: "Robins letters"}); err != nil {
+					b.Fatal(err)
+				}
+			}
+		})
 	}
 }
 

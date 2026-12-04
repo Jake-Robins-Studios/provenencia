@@ -1,6 +1,6 @@
 # S17-20 — Search ranks without word rarity
 
-**Status:** Planned
+**Status:** Landed in [#1145](https://github.com/Jake-Robins-Studios/provenencia/pull/1145) (2026-12-04)
 **Spike / slice:** Spike 17 · Slice 4 — Organizations as Conclusions
 **Map row:** [`../deployment-plan.md`](../deployment-plan.md#pr-map)
 **Brief:** — (no chrome change: the hit row, the omnibar and Promote's picker draw what they draw today; only the order of hits changes)
@@ -8,12 +8,14 @@
 **Depends on:** S17-10 (landed [#1141](https://github.com/Jake-Robins-Studios/provenencia/pull/1141))
 **Blocks:** —
 **Branch:** `s17-20-search-without-word-rarity`
-**Version bump:** patch — a ranking fix in an existing feature, no new feature or wire change ([`docs/versioning.md`](../../../versioning.md)); the next patch after `main`'s version (0.71.0 → 0.71.1 at planning)
+**Version bump:** patch — a ranking fix in an existing feature, no new feature or wire change ([`docs/versioning.md`](../../../versioning.md)); the next patch after `main`'s version (0.71.2 → 0.71.3 at the refresh)
 **Skills to load:** [`add-searchable-kind`](../../../../.agents/skills/add-searchable-kind/SKILL.md)
 **Rules that bind:** `.cursor/rules/searchable-kinds.mdc`, `.cursor/rules/go-tests.mdc`
 **Context:** [S17-20 scope entry](../deployment-plan.md#s17-20--search-ranks-without-word-rarity); [S17-10 ship log](S17-10-organizations-in-search.ship.md), user rounds 2 and 3; [`omnibar-search.md` § Ranking and context](../../archive/spike-3/omnibar-search.md#ranking-and-context), the live search contract
-**Planned:** 2026-12-04 against `main` @ `47c0eeb`
+**Planned:** 2026-12-04 against `main` @ `47c0eeb`; refreshed 2026-12-04 against `98d2bc0` (S18-21Q's query cap; no Current state row changed)
 **Review:** [`S17-20-search-without-word-rarity.review.md`](S17-20-search-without-word-rarity.review.md) — Fits with changes; Ready with changes (two rounds)
+
+**Landed:** Version 0.71.3 (main was 0.71.2). STEP-5's "main" run checked out `666031333`'s `core/` (code identical to `main`) on the branch and restored it, instead of a `git worktree`; the probe files are deleted. STEP-4's tests are their own commit. `mergeFTS` writes each row over the last pass's, as no field survives the passes, and `mergeTrigramCandidates` skips a row whose kind has no spec. `roleOf` was not needed: `matchFields` and `bestFuzzyFieldScore` read each field's `Role`. The `T-6` cases are one table-driven test. `sortHits` takes the limit and builds title keys only for the hits an equal rank and kind could reorder across the page cut, ends ties on the hit ID, and `MatchField.Typo` names the fields the typo pass reads. After hand-off (user, 2026-12-04, USR-1): a hit's role is the lowest of each matched word's best role, not the best field any word reached, so a title holding one word with the other in a description no longer ties a title holding both (`TestATitleHoldingEveryWordOutranksTheSection`).
 
 ### Implementer — read this first
 
@@ -44,7 +46,7 @@ Hits now sort key by key: the share of the query's words matched, the role of th
 
 | AC | Given / when | Then |
 | --- | --- | --- |
-| AC-1.1 | Ten Sources titled "Robins family letters 0" … "9"; Source "Quiet title" whose description mentions "Ilminster"; query "Robins Ilminster" | The ten Robins Sources are hits 0–9; "Quiet title" is hit 10 |
+| AC-1.1 | Thirty Sources titled "Robins family letters 0" … "29", no description; Source "Quiet title" with the description "mentions Ilminster only here"; query "Robins Ilminster" | The thirty Robins Sources are hits 0–29; "Quiet title" is hit 30 |
 | AC-1.2 | Sources "Robins" and "Robins Family Bible"; metadata field "Homepage" with description "the Robins family website"; query "Robins", in the Metadata section and in no section | Both Sources rank above the field in both cases |
 | AC-1.3 | The dogfood fixture (§8 T-7); each query in T-7's table | The fixture's records come back in the table's order |
 
@@ -102,7 +104,7 @@ Hits now sort key by key: the share of the query's words matched, the role of th
 | Tests | `core/search/search_test.go` `TestSearchRanksTitleOverDescriptionAndMapsLocation`, `TestShorterTitleOutranksALongerTitle`, `TestTighterTitleOutranksALongerExactTitle`, `TestFoldedQueryScoresLikeExact`, `TestScoreFieldsJoinsWordBreaks`, `BenchmarkScoreFieldsSource` | Compare `Score` or call `scoreFields` |
 | Tests | `core/search/handles_test.go` `TestKindPriorityIsATenthOfTheScore`, `TestSimilarTitlesRankThePersonAheadOfTheSource` | Call `applyScoreMix`; assert the order follows `Score` |
 
-At the planning base, the T-1 fixture on `main` puts "Quiet title" (description match) first, above every "Robins" title (measured with a throwaway probe).
+On `main` @ `98d2bc0`, the T-1 fixture puts "Quiet title" (description match) first: 8.87 against 5.45 for the best "Robins" title (throwaway probe). The defect needs the common word in most documents: with ten Robins Sources the two scores tie within 0.01 and either order comes out, and unrelated filler Sources raise "Robins"'s rarity instead.
 
 **Precedent.** `691a78618` and `05bfd0a5c` (S17-10 user rounds 2 and 3): one test per behavior, red on `main`, and a docs change to `omnibar-search.md`.
 
@@ -163,7 +165,7 @@ No write changes. Per candidate, `matchFields` adds one rune count per matched f
 
 ### Edges
 
-- **Assumptions.** `sort.SliceStable` needs a strict weak order: every key is a bool, int or float in [0, 1] with no NaN (a field key is never empty when it contains a query key, and the share's denominator is the non-empty key list), and `TitleListKey` ends in the ref, unique per record (T-4). `limit` truncates after the sort, as today.
+- **Assumptions.** `sort.SliceStable` needs a strict weak order: every key is a bool, int or float in [0, 1] with no NaN (a field key is never empty when it contains a query key, and the share's denominator is the non-empty key list), and `TitleListKey` ends in the ref, unique per record for the kinds that have one; for the kinds with no ref (source types, fields) the hit ID ends the order (T-4). `limit` truncates after the sort, as today.
 - **Neighbors.**
   - One query word in the title, another in the description: share 1, role title, cover from the title (T-7 "James Robins").
   - Both words in a note outrank one word in a title (share first, map row; T-9).
@@ -234,7 +236,7 @@ Do: a throwaway `zz_probe_test.go` in `core/search` builds T-7's fixture (copied
 Check: both tables and both benchmark lines are in the PR body; `git status` shows no probe file.
 
 **STEP-6 — Docs and version**
-Files: `VERSION`, `core/version.go`, `macos/Provenencia.xcodeproj/project.pbxproj` (`MARKETING_VERSION`, every occurrence) to 0.71.1; `docs/deployment-plan/archive/spike-3/omnibar-search.md` (every passage that teaches weights, a score or a boost: the goal's "Weighted field matching" and "boost kinds"; "register fields, weights" under the stack rules; the pipeline sketch's "90% text + 10% kind priority" line; the Registry table's **Weights** row; "weighted lower than title/ref" and "with lower weights" under associated entities; the results row's "ordered by engine score"; the resolved decisions on context ranking, multi-word queries and field weights; § Ranking and context; § Multi-word queries: the candidate table's "Why it ranks", the Product rule, and the Example ordering rewritten by D-2, where Person "John Smith" now ranks before Source type "Birth certificate"), `.agents/skills/add-searchable-kind/SKILL.md` (frontmatter "field weights", the checklist's "fields + weights" line, the checklist's "ContextSections for ranking boosts" line, the `Fields`, `ContextSections`, `ContextBoost`, `Priority` rows, "Keep weights", "Global knobs", the Tests table's "Ranking" line, `FuzzyWeights` → `FuzzyShortlist`), `.cursor/rules/searchable-kinds.mdc` ("weights"), `completed.md`, `deployment-plan.md` (map row), this plan.
+Files: `VERSION`, `core/version.go`, `macos/Provenencia.xcodeproj/project.pbxproj` (`MARKETING_VERSION`, every occurrence) to 0.71.3; `docs/deployment-plan/archive/spike-3/omnibar-search.md` (every passage that teaches weights, a score or a boost: the goal's "Weighted field matching" and "boost kinds"; "register fields, weights" under the stack rules; the pipeline sketch's "90% text + 10% kind priority" line; the Registry table's **Weights** row; "weighted lower than title/ref" and "with lower weights" under associated entities; the results row's "ordered by engine score"; the resolved decisions on context ranking, multi-word queries and field weights; § Ranking and context; § Multi-word queries: the candidate table's "Why it ranks", the Product rule, and the Example ordering rewritten by D-2, where Person "John Smith" now ranks before Source type "Birth certificate"), `.agents/skills/add-searchable-kind/SKILL.md` (frontmatter "field weights", the checklist's "fields + weights" line, the checklist's "ContextSections for ranking boosts" line, the `Fields`, `ContextSections`, `ContextBoost`, `Priority` rows, "Keep weights", "Global knobs", the Tests table's "Ranking" line, `FuzzyWeights` → `FuzzyShortlist`), `.cursor/rules/searchable-kinds.mdc` ("weights"), `completed.md`, `deployment-plan.md` (map row), this plan.
 Do: the contract states D-2's order and D-3's roles in place of the `score = text × …` formula; the skill teaches roles; the DoD lines.
 Check: `python3 scripts/check-guidance-names.py` and `python3 scripts/check-plan-docs.py docs/deployment-plan/spike-17/prs/S17-20-search-without-word-rarity.md` pass.
 
@@ -246,7 +248,7 @@ All in `core/search`, table-driven where the cases share a shape.
 
 | ID | Layer | File · test | Case: input → expected | Covers |
 | --- | --- | --- | --- | --- |
-| T-1 | Go | `search_test.go` `TestATitleWordOutranksARareDescriptionWord` *(new)* | AC-1.1's fixture → hits 0–9 are the Robins Sources, hit 10 "Quiet title". Red on `main` | AC-1.1, D-2 |
+| T-1 | Go | `search_test.go` `TestATitleWordOutranksARareDescriptionWord` *(new)* | AC-1.1's fixture → hits 0–29 are the Robins Sources, hit 30 "Quiet title". Red on `main` | AC-1.1, D-2 |
 | T-2 | Go | `search_test.go` `TestADescriptionMatchRanksBelowTitles` *(new)* | AC-1.2's fixture (`runFieldCreate` "Homepage"), section Metadata and none → both Sources before the field | AC-1.2, D-3 |
 | T-3 | Go | `handles_test.go` `TestHandleSearchReadsTheKindWord` | Last subtest, "a title match outranks the named kind's other name", on its own `newHandleFixture(t)`: `f.person("Robins")`, `f.organization("Jones", "Robins Farm")` (the first name titles it, as in `TestHandleSearchFindsOrganizations`); "Robins org" → the person, then the organization. Red on `main`. The existing subtests stay | AC-3.1, AC-3.2, D-2 |
 | T-4 | Go | `search_test.go` `TestRankOrdersKeyByKey` *(new; replaces `handles_test.go` `TestKindPriorityIsATenthOfTheScore`)* | Pairs of `rankKey`, the first `less` than the second (hand-built hits set `titleKey` themselves): share 1 role body over share 0.5 role title; role title over role other name with `named`; `named` over `section`; `section` over priority 4; priority 4 over priority 1 with cover 1; cover 0.6 over 0.5. Then `sortHits` on seven hits whose ranks are equal except `priority`, the raw `kindSpec(kind).Priority` → person, event, organization, place, source, evidence_graph, source_type; equal ranks of one kind: "émile Robins" before "Zoe Robins" (collated, not bytewise), and two "Robins" by ref | D-2, D-4 |
