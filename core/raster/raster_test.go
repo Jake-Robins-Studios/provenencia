@@ -77,6 +77,18 @@ func TestEncodeJPEGRejects(t *testing.T) {
 			wantIs: ErrTooLarge,
 		},
 		{
+			name:   "16-bit png 8000x8000 over the byte budget",
+			src:    func(t *testing.T) []byte { return rastertest.HeaderOnlyPNGDepth(t, 8000, 8000, 16) },
+			opts:   Options{MaxEdge: 256},
+			wantIs: ErrTooLarge,
+		},
+		{
+			name:   "16-bit png 8000x4000 at the byte budget reaches full decode",
+			src:    func(t *testing.T) []byte { return rastertest.HeaderOnlyPNGDepth(t, 8000, 4000, 16) },
+			opts:   Options{MaxEdge: 256},
+			wantIs: ErrUndecodable,
+		},
+		{
 			name:   "registered but not allowlisted format",
 			src:    func(*testing.T) []byte { return []byte("FAKEIMG!....") },
 			opts:   Options{MaxEdge: 256},

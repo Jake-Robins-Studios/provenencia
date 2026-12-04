@@ -17,17 +17,24 @@ import (
 	"testing"
 )
 
-// HeaderOnlyPNG returns a PNG signature plus a valid IHDR chunk declaring
-// w×h. image.DecodeConfig needs only this, so a decompression bomb stays a
-// few bytes long.
+// HeaderOnlyPNG returns a PNG signature plus a valid IHDR chunk declaring an
+// 8-bit RGBA w×h. image.DecodeConfig needs only this, so a decompression bomb
+// stays a few bytes long.
 func HeaderOnlyPNG(t *testing.T, w, h uint32) []byte {
+	t.Helper()
+	return HeaderOnlyPNGDepth(t, w, h, 8)
+}
+
+// HeaderOnlyPNGDepth is HeaderOnlyPNG with bitDepth bits per RGBA component
+// (8 or 16).
+func HeaderOnlyPNGDepth(t *testing.T, w, h uint32, bitDepth byte) []byte {
 	t.Helper()
 	var buf bytes.Buffer
 	buf.Write([]byte{0x89, 'P', 'N', 'G', '\r', '\n', 0x1a, '\n'})
 	data := make([]byte, 13)
 	binary.BigEndian.PutUint32(data[0:], w)
 	binary.BigEndian.PutUint32(data[4:], h)
-	data[8] = 8 // bit depth
+	data[8] = bitDepth
 	data[9] = 6 // color type RGBA
 	var length [4]byte
 	binary.BigEndian.PutUint32(length[:], 13)
