@@ -66,3 +66,26 @@ Plan: 3,705 words at round 1, 4,132 after the round-1 answers (check-plan-docs i
 | --- | --- | --- | --- |
 | 1 | maintainability | opus | 146k |
 | 1 | executability | sonnet | 107k |
+
+## Round 2 — executability (Ready with changes, no blocker)
+
+### X-1 · major · STEP-4's check never runs the Swift tests on a non-macOS runner
+**Answer:** Fixed — STEP-4 says to report T-7, T-8 and the Swift warning check as not run there, and say so in the PR body.
+
+### X-2 · minor · Two more three-kind comments (registry `init`, `inputs.go`)
+**Answer:** Fixed — STEP-3 names both.
+
+### X-3 · minor · `SearchHit.kind`'s comment in `engine.proto`
+**Answer:** Fixed — added to §6 FFI's comment list.
+
+### X-4 · minor · Matcher-input plumbing
+**Answer:** Fixed — D-2 says `handleDocument` and `matchText` take `cached`, the `string(key)` conversion, and that the bool needs no branch; `handleValueKeys` returns strings.
+
+### X-5 · minor · Paths in STEP-6
+**Answer:** Fixed — full paths, version files included.
+
+### X-6 · minor · A red commit between STEP-3 and STEP-4
+**Answer:** Fixed — the two steps are one commit.
+
+### X-7 · nit
+Logged.

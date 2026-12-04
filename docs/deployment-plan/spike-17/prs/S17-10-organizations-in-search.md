@@ -116,7 +116,7 @@ Organization becomes the fourth handle kind in the search layer, the last layer 
 | ID | Decision | Why | Rejected |
 | --- | --- | --- | --- |
 | D-1 | Organization's match text: title `Names[0]`; alternates from `Names[1:]` and cached `organization_name` values, tagged `SecondaryTagName`; no secondary of its own beyond them | The place shape without parents; `SecondaryTagName` gives the existing "Name:" match line | `SecondaryTagToponym` — would read "Place:" |
-| D-2 | Each matcher receives its kind's cached title values as `cached []string`; `reprojectHandleBatch` passes `values[id][TitleProperty(h.kind)]` | The SQL and the matchers read one fact (D-4) | Matchers keep `v handleValues` and a literal key each — a second home |
+| D-2 | Each matcher receives its kind's cached title values as `cached []string`; `handleDocument` and `matchText` take `cached` too, and `reprojectHandleBatch` passes `values[string(id)][string(key)]` for `key, _ := vocabkey.TitleProperty(h.kind)` (every `matcherByKind` kind has one) | The SQL and the matchers read one fact (D-4) | Matchers keep `v handleValues` and a literal key each — a second home |
 | D-3 | The organization type is not match text | "household" would match every household (2,000 at Scale); the type already shows on the row and the list | Index the type label |
 | D-4 | The handle values query reads the title Property (`vocabkey.TitleProperty`) of each kind in `matcherByKind`, as bound args, not a literal list (shape in Go core) | Working rule "kinds are data": no fourth key in a per-kind list; `kindFacts` is the fact's home | A literal `'organization_name'`; a key list on each matcher entry (a second home) |
 | D-9 | Summary rows are read by one generic `RowOf[H]`; `Person`, `Event` and `Place` become one-line calls to it; `NewSummaries` takes `...[]Row` built with `RowsOf` | Working rule "kinds are data"; S17-11's `persondetail` reads organization rows next | A fourth copied accessor; retiring the three accessors (20 callers, out of scope) |
@@ -136,7 +136,7 @@ Organization becomes the fourth handle kind in the search layer, the last layer 
 | `RowOf[H Row](s Summaries, id []byte) (H, bool)` *(new)* | generic func, `compose.go` | `Summaries.Place` | Reads the kind from `var zero H; zero.PrimaryKind()`; the three accessors call it |
 | `RowsOf[H Row](rows []H) []Row` | rename of `rowsOf`, exported | `rowsOf` | `NewSummaries`' callers build their lists with it |
 | `KindOrganization = vocabkey.Organization` *(new)* | const | `KindPlace` in `core/search/search.go` | One per kind |
-| `handleValueKeys() []any` *(new)*, the sorted title Property of each `matcherByKind` kind | func, `handles.go` | `sqlHandleValues`' literal list | Replaces it (Deletes) |
+| `handleValueKeys() []any` *(new)*, the sorted title Property of each `matcherByKind` kind, each as a `string` | func, `handles.go` | `sqlHandleValues`' literal list | Replaces it (Deletes) |
 | `handleFixture.organization(names ...string)` *(new)* | test helper, `core/search/handles_test.go` | `handleFixture.place`; `evidencelayertest.Records.Organization` | One `organization_name` Observation per name, as `place`; `Records.Organization` cites one name |
 | `case organization = "organization"` *(new)* | Swift enum case | `CatalogSearchKind.place` | — |
 
@@ -183,7 +183,7 @@ The values query: the `sqlHandleValues` const becomes `sqlHandleValuesHead` *(ne
 
 ### FFI
 
-None — `SearchCatalog` and `fillHitSummaries` already carry an organization hit and its summary. Comments only: `fillHitSummaries`, and in `api/proto/engine.proto` `kinds` ("sources, types, metadata fields, the primary kinds, and Evidence graphs"), `member_count` and `summary` ("a primary-kind hit"); regenerate with `./scripts/generate-proto.sh`.
+None — `SearchCatalog` and `fillHitSummaries` already carry an organization hit and its summary. Comments only: `fillHitSummaries`, and in `api/proto/engine.proto` `SearchHit.kind` (add `organization` to its list), `kinds` ("sources, types, metadata fields, the primary kinds, and Evidence graphs"), `member_count` and `summary` ("a primary-kind hit"); regenerate with `./scripts/generate-proto.sh`.
 
 ### macOS
 
@@ -213,13 +213,13 @@ Check: `CGO_ENABLED=1 go test -tags fts5 ./core/database/searchindex/...` passes
 
 **STEP-3 — The registry entry**
 Files: `core/search/search.go`, `registry.go`, `handles_test.go`; `core/vocabkey/vocabkeytest/vocabkeytest.go`.
-Do: `KindOrganization`; `handle(KindOrganization, 2)` after place; the `Handle` comment; `Unbuilt` empty; T-1, T-2, T-5; update the pinned 13 in `TestRebuildIndexesSummaryInputs`.
+Do: `KindOrganization`; `handle(KindOrganization, 2)` after place; the `KindSpec.Handle` comment and the `init` doc comment ("persons, events, places and organizations, then sources"); the `catalog_search_inputs` comment in `core/database/searchindex/inputs.go` ("each primary-kind summary"); `Unbuilt` empty; T-1, T-2, T-5; update the pinned 13 in `TestRebuildIndexesSummaryInputs`.
 Check: `CGO_ENABLED=1 go test -tags fts5 ./core/search/... ./core/database/searchindex/... ./core/vocabkey/...` passes.
 
 **STEP-4 — The Swift kind**
 Files: `macos/App/Platform/CatalogSearchKind.swift`, `macos/App/Features/Catalog/Search/CatalogSearchHitPresentation.swift`, `macos/App/Platform/GenealogyStore.swift` (two doc comments), `macos/ProvenenciaTests/CatalogSearchTests.swift`, `SearchCatalogStoreTests.swift`. Skill: `add-swift-test`.
 Do: the case; `.organization` joins both shared arms (the `kindLabel` one stays a `preconditionFailure`); the `leadThumbnail` doc comment and the `memberCount` and `summary` comments say "a primary-kind hit"; T-7, T-8.
-Check: `CGO_ENABLED=1 go test -tags fts5 ./api/ffi/...` passes, `TestSwiftVocabularyMatchesGo` included; `scripts/check-pr.sh` on macOS runs `xcode-test` with no failure or Swift warning.
+Check: `CGO_ENABLED=1 go test -tags fts5 ./api/ffi/...` passes, `TestSwiftVocabularyMatchesGo` included; `scripts/check-pr.sh` on macOS runs `xcode-test` with no failure or Swift warning. On a runner that is not macOS, report T-7, T-8 and the Swift warning check as not run, and say so in the PR body.
 
 **STEP-5 — FFI**
 Files: `api/ffi/handlers/search_catalog.go`, `search_catalog_test.go`.
@@ -227,11 +227,11 @@ Do: the `fillHitSummaries` and `engine.proto` comments, then `./scripts/generate
 Check: `CGO_ENABLED=1 go test -tags fts5 ./api/ffi/...` passes.
 
 **STEP-6 — Docs**
-Files: `.agents/skills/add-searchable-kind/SKILL.md`, `completed.md`, `deployment-plan.md` (map row), this plan (status).
+Files: `.agents/skills/add-searchable-kind/SKILL.md`, `docs/deployment-plan/spike-17/completed.md`, `docs/deployment-plan/spike-17/deployment-plan.md` (map row), this plan (status), `VERSION`, `core/version.go`, `macos/Provenencia.xcodeproj/project.pbxproj` (`MARKETING_VERSION`).
 Do: the version bump (header); the skill's priority lists read "persons 4, events 3, places 2, organizations 2, sources 1"; its `Handle` row says "Conclusion handle kinds (the primary kinds)"; per the Definition of done.
 Check: `scripts/check-pr.sh` prints `check-pr: PASS`.
 
-Commits: one per behavior. The subject is one full imperative sentence that says what changed for the researcher, ending in a period, like the rest of `git log` ("Restore list scroll after the sort is applied."). No WIP commits.
+Commits: one per behavior; STEP-3 and STEP-4 are one commit, since `TestSwiftVocabularyMatchesGo` fails between them. The subject is one full imperative sentence that says what changed for the researcher, ending in a period, like the rest of `git log` ("Restore list scroll after the sort is applied."). No WIP commits.
 
 ## 8. Tests
 
