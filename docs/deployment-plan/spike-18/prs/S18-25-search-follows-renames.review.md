@@ -36,3 +36,10 @@
 | X2-6 | minor | Imports after deleting `inputRows` | **Fixed** — STEP-1 prunes only the imports the compiler reports unused |
 | X2-7 | minor | "Same label" in gate rows | **Fixed** — §8 says the label current at that point |
 | — | check | Whether a Source holds a value of a field its type does not list | Confirmed at planning: `sourcemetadata.Set` checks no binding, and the Scale timing set unbound user fields on 3,000 Sources |
+| M2-9 | blocker | `Doc*` constants re-export catalog Kinds, which `add-catalog-model` forbids | **Fixed** — D-5: `SearchDoc.Kind` and `SearchIDs.Kind` are `catalogmodel.Kind`; the five `Doc*` constants go; DoD sweep names them |
+| M2-10 | blocker | A third private kind → table loop (`graphcache.mustTable`, `deleteimpact.tableByKind`), and the name `kindTable` already means a struct in `deleteimpact` | **Fixed** — D-9: `catalogmodel.TableOf` *(new)*; both loops call it; `kindTable` dropped |
+| M2-a | minor | `AssertDocsMatchRebuild` listing columns by hand would miss a later column | **Fixed** — it compares every column `PRAGMA table_info` lists except `rowid` |
+| M2-b | note | S18-29 also edits `registry.go`'s comment and `add-searchable-kind` | Noted: whichever lands second rebases; no map change |
+| M2-c | note | Map row still Draft | **Fixed** — map row Planned |
+
+**Verdict after round 2:** every blocker Fixed; nothing To user. The plan grew from 3,335 to about 4,100 words across both rounds (the fixture sketch, the row shape and the catalog-model lookup), within the 4,500 budget.
