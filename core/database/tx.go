@@ -51,14 +51,21 @@ func (t *Tx) AfterCommit(fn func()) {
 	t.after = append(t.after, fn)
 }
 
-// RunAfterCommit runs the registered callbacks. writes.Run calls it after commit.
-func (t *Tx) RunAfterCommit() {
+// RunAfterCommit runs the registered callbacks. writes.Run calls it after
+// commit. A callback that panics does not stop the others; the first panic
+// returns as an error, with its stack.
+func (t *Tx) RunAfterCommit() error {
 	if t == nil {
-		return
+		return nil
 	}
+	var first error
 	for _, fn := range t.after {
-		fn()
+		err := recovered(func() error { fn(); return nil })
+		if first == nil {
+			first = err
+		}
 	}
+	return first
 }
 
 // BeginWrite starts the transaction Run owns and marks the catalog busy.

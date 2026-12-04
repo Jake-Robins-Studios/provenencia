@@ -36,7 +36,7 @@ Template: [`template.md`](template.md). Copy it; keep every heading.
 | --- | --- |
 | Write the plan for a PR already in the map | **Yes** |
 | Refresh a plan whose dependencies landed differently, or whose `main` moved | **Yes** |
-| A small fix that passes the fit list in [`quick-pr`](../quick-pr/SKILL.md#fits-a-quick-pr) (one behavior, about 40 lines, no schema, FFI or chrome) | **No.** Recommend [`quick-pr`](../quick-pr/SKILL.md) to the user and stop. Plan it only if they ask for the full loop |
+| A small fix that passes the fit list in [`quick-pr`](../quick-pr/SKILL.md#fits-a-quick-pr) (one behavior, a minimal change one look in the app confirms, no schema, FFI or chrome) | **No.** Recommend [`quick-pr`](../quick-pr/SKILL.md) to the user and stop. Plan it only if they ask for the full loop |
 | Plan a one-off PR outside a spike (bugfix, chore) | **Yes**. Put it under the open even-numbered (odds-and-ends) spike's `prs/` with the next free ID, and add a map row in a batch ([odd and even spikes](../../../docs/deployment-plan/README.md#odd-and-even-spikes)) |
 | Split a spike or slice into PRs, or change the PR list | No — [`plan-spike`](../plan-spike/SKILL.md) |
 | Write the Claude Design brief the PR waits on | [`add-design-brief`](../add-design-brief/SKILL.md), called from step 3 below |

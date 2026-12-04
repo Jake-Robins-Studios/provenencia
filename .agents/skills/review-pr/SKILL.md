@@ -115,8 +115,8 @@ something calls it. Three framings never lower a severity:
   a second mechanism.
 
 `Fit: follow-up` is for the big stuff in code this PR does not add, change,
-or make worse: a product decision, a new feature, or work past about 40
-lines, a schema change or a new brief. A small fix whose right result is
+or make worse: a product decision, a new feature, work past the scope of the
+quick-pr fit list, a schema change or a new brief. A small fix whose right result is
 already settled, and that is easy to undo, is `Fit: this PR`, even in a file
 the PR did not touch, when it is in the views or packages the PR works on
 ([`ship-pr`](../ship-pr/SKILL.md#4-triage) "Small, agreed, reversible

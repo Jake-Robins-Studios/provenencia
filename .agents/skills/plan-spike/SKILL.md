@@ -200,8 +200,8 @@ Split rules:
 - **Another open spike.** A PR that changes code a PR in another open spike's
   map also changes names it in **Depends on**, in both maps.
 - **Mark the quick ones.** A PR that passes the fit list in [`quick-pr`](../quick-pr/SKILL.md#fits-a-quick-pr)
-  (one behavior, about 40 lines of non-test code, no schema, FFI, new package
-  or chrome) gets `quick-pr` in its **Plan** column and a `Q` on its ID
+  (one behavior, a minimal change one look in the app confirms, no schema,
+  FFI, new package or chrome) gets `quick-pr` in its **Plan** column and a `Q` on its ID
   (`S17-01Q`, IDs below). It skips `plan-pr` and
   `ship-pr`; its scope entry is still written, and states the wrong result and
   where it comes from. Do not merge a quick fix into a planned PR to save a

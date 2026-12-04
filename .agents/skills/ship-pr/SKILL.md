@@ -213,8 +213,9 @@ work the user has to schedule, so it is kept for the big stuff. A finding is
 **Fix now** when all of these hold, even in code this PR does not otherwise
 touch, as long as it is in the views or packages this PR works on:
 
-- **Small:** about 40 changed lines of non-test code, as the
-  [`quick-pr`](../quick-pr/SKILL.md#fits-a-quick-pr) fit list counts them.
+- **Small:** small in impact, as the
+  [`quick-pr`](../quick-pr/SKILL.md#fits-a-quick-pr) fit list judges it: by
+  scope, with about 40 changed lines of non-test code as a signal, not a rule.
 - **Agreed:** the right result is already settled by the plan, a working
   rule, a skill, the board, or plain correctness. No product decision is open.
 - **Reversible:** easy to undo in a later commit. No migration, catalog
