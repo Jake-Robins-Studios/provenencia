@@ -23,3 +23,16 @@
 | X-5 | major | A Source type description change stops reprojecting Sources; not said | **Fixed** — §4 Reproject row and §6 Edges Neighbors |
 | X-6 | minor | Version number, MARKETING_VERSION count, timing script location, status words | **Fixed** — header 0.71.5 → 0.71.6; DoD names every MARKETING_VERSION; timing from a throwaway test in the scratch folder; STEP-4 names the status values |
 | X-7 | minor | `docTable` placement, error text, `Reproject` comment, skill step number, README spot | **Fixed** — Go core gives the error strings and comment; STEP-4 names "### 3. Projection + retrieval" item 2 and the README paragraph |
+
+## Round 2
+
+| ID | Severity | Finding | Answer |
+| --- | --- | --- | --- |
+| X2-1 | blocker | STEP-2's `rg` check still hits migration 000022.sql | **Fixed** — STEP-2 check excludes `core/database/migrations/**`, as the DoD sweep does |
+| X2-2 | blocker | STEP-1's red test cannot build: `DocHandle` arrives in STEP-2 | **Fixed** — STEP-1 adds the `DocHandle` constant |
+| X2-3 | major | T-2's row shape and gate expectations left open | **Fixed** — §8 names the row struct, `want` as the whole expected `Search`, shared in-order fixture, holders per row |
+| X2-4 | major | Placeholders in the fixture sketch | **Fixed** — `sources.Create` call written out; holders named |
+| X2-5 | minor | Stop condition on older rebuild gaps ambiguous | **Fixed** — §11: a difference after STEP-1 before any path is older; a T-2 difference after STEP-3 is this PR's |
+| X2-6 | minor | Imports after deleting `inputRows` | **Fixed** — STEP-1 prunes only the imports the compiler reports unused |
+| X2-7 | minor | "Same label" in gate rows | **Fixed** — §8 says the label current at that point |
+| — | check | Whether a Source holds a value of a field its type does not list | Confirmed at planning: `sourcemetadata.Set` checks no binding, and the Scale timing set unbound user fields on 3,000 Sources |

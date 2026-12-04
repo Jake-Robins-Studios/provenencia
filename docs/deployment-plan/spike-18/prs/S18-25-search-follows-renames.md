@@ -181,13 +181,13 @@ None — no copy.
 
 **STEP-1 — The shared check and the copied-columns test (red)**
 Files: `core/database/searchindex/searchindextest/searchindextest.go` *(new)*, `core/database/autoreconciler/autoreconciler_test.go`, `core/database/effects/vocabulary_search_test.go` *(new)*, `core/database/effects/source_type_search_test.go` (deleted).
-Do: write `AssertDocsMatchRebuild`; `assertUpkeepEqualsRebuild` calls it after `AssertCacheMatchesRebuild`; delete `inputRows`. Write T-2 with every `TestSourceTypeSearchGates` case as rows, then delete that file.
+Do: write `AssertDocsMatchRebuild`; `assertUpkeepEqualsRebuild` calls it after `AssertCacheMatchesRebuild`; delete `inputRows` and prune only the imports the compiler then reports unused. Add the `DocHandle` constant to `registry.go` (D-5's form) so T-2 builds. Write T-2 with every `TestSourceTypeSearchGates` case as rows, then delete that file.
 Check: `CGO_ENABLED=1 go test -tags fts5 ./core/database/autoreconciler/` passes; T-2's `source_types` rows pass and its field and term rows fail (no path yet).
 
 **STEP-2 — Kinds from the catalog model; Reproject by kind**
 Files: `core/database/effects/registry.go`, `core/database/effects/registry_completeness_test.go`, `core/database/searchindex/searchindex.go`.
-Do: D-5, D-6 and the Go core rows for both packages; add T-1.
-Check: `CGO_ENABLED=1 go test -tags fts5 ./core/database/effects/ -run 'TestSearchValidate|TestEveryNonSkipTableHasAnEntry'` passes (package init validates every entry); `rg ReprojectSourcesForType core api` finds nothing.
+Do: the rest of D-5, D-6 and the Go core rows for both packages; add T-1.
+Check: `CGO_ENABLED=1 go test -tags fts5 ./core/database/effects/ -run 'TestSearchValidate|TestEveryNonSkipTableHasAnEntry'` passes (package init validates every entry); `rg ReprojectSourcesForType core api -g '!core/database/migrations/**'` finds nothing.
 
 **STEP-3 — The two paths**
 Files: `core/database/effects/registry.go`.
@@ -210,7 +210,10 @@ r := evidencelayertest.New(t)
 src, art := r.NewSource("Kilmore census") // type "book" (provenencia): the field and term rows use it
 // Source type rows: a user type and a Source of it, as TestSourceTypeSearchGates builds them today
 typeID, _ := sourcetypestest.Upsert(r.C, sourcetypes.Type{Key: "census", Origin: vocabkey.OriginUser, Label: "Census"})
-typed, _, _ := writes.Run(r.C, writes.Op{Action: "create_source", UserID: evidencelayertest.UserID}, /* sources.Create with CreateInput{SourceTypeID: typeID, Title: "Census 1851"} */)
+typed, _, _ := writes.Run(r.C, writes.Op{Action: "create_source", UserID: evidencelayertest.UserID},
+	func(tx *database.Tx) (sources.Source, []rowchange.Change, error) {
+		return sources.Create(tx, evidencelayertest.UserID, sources.CreateInput{SourceTypeID: typeID, Title: "Census 1851"})
+	})
 // Field: metadatafields.Create(tx, "Parish", "text", "", "") then sourcemetadata.Set(tx, evidencelayertest.UserID,
 //     sourcemetadata.Owner{Level: vocabkey.LevelSource, ID: src.ID}, sourcemetadata.Input{FieldID: field.ID, ValueText: "Kilmore"}), each through r.Run
 // A user term: var wedding propertyterms.Term, captured in an r.Run closure from
@@ -222,7 +225,9 @@ r.Cite(art, ev, observations.Input{PropertyID: r.Prop("event_type").ID, ValueTer
 // Promote both: promotetest.Save(t, r.C, evidencelayertest.UserID, promote.Input{SubjectID: s.ID})
 ```
 
-`Records.Term` and `Records.Organization` find only seeded terms, so user terms are made with `propertyterms.Create`. `metadatafields.Update` takes the field's existing data type, `"text"`; the gate rows pass the same label with a new description or unknown text. The term description row passes the same label with a new description.
+`Records.Term` and `Records.Organization` find only seeded terms, so user terms are made with `propertyterms.Create`. `metadatafields.Update` takes the field's existing data type, `"text"`. The rows share one fixture and run in order, so a gate row passes the label current at that point (the field's "Township", the term's "handfasting") with a new description or unknown text, and the Source type rows carry the type's label and icon forward.
+
+Row shape: `struct { name string; write func(tx *database.Tx) ([]rowchange.Change, error); want map[string][]byte }`, where `want` maps each document kind to its holder id and is the whole expected `Result.Effects.Search` (kind → ids); a nil `want` means no search document. A write that returns a value drops it in the closure (`_, ch, err := sourcetypes.Update(…); return ch, err`). The Source type rows' holder is `typed.ID` (and the type id for `DocSourceType`); the field rows' holder is `src.ID`; the term rows' holders are the promoted Event's and Organization's handle ids.
 
 | ID | Layer | File · test | Case: input → expected | Covers |
 | --- | --- | --- | --- | --- |
@@ -261,7 +266,7 @@ Must stay green: everything `scripts/check-pr.sh` runs. Most likely to break: `c
 **Stop and report if:**
 
 - Package init panics after STEP-2 on an existing entry's search path.
-- After STEP-1, an `autoreconciler` test fails because a document of a kind other than `person`, `event`, `place` or `organization`, or an `organization` document, differs from a rebuild (an older gap, not this PR's).
+- After STEP-1, before any path is added, an `autoreconciler` test fails because a document differs from a rebuild: that gap is older than this PR. (A T-2 row that differs after STEP-3 is this PR's to fix.)
 - A T-2 row's documents differ from a rebuild in a column other than the renamed label.
 - `propertyterms.Update` or `metadatafields.Update` no longer keep the key immutable.
 
