@@ -27,10 +27,13 @@ type Op struct {
 type Result = effects.Commit
 
 // RunChanges begins a transaction, runs fn, and on a non-empty change list
-// records audit, recomputes handles, reprojects search documents, commits, runs
+// resolves its effects, records audit and recomputes handles for the audited
+// changes, reprojects the search documents the effects name, commits, runs
 // AfterCommit, then notifies listeners. A closure error or an empty change
-// list rolls back and does not notify. A change list whose every row names a
-// None table commits with no revision and no notice, then runs AfterCommit.
+// list rolls back and does not notify. A change list whose every row names an
+// Unaudited table records no revision and sends no notice, but still
+// reprojects the search documents those tables declare, in the same
+// transaction.
 // A second write (Run or RunChanges) on the same catalog, including from
 // AfterCommit or a listener, returns database.ErrWriteReentry. RunChanges does
 // not take the catalog session lock.
@@ -49,43 +52,35 @@ func RunChanges(c *database.Catalog, op Op, fn func(tx *database.Tx) ([]rowchang
 	if len(changes) == 0 {
 		return Result{}, nil
 	}
-	noneOnly, err := effects.AllNone(changes)
+	audited, err := effects.WithoutUnaudited(changes)
 	if err != nil {
 		return Result{}, err
 	}
-	if noneOnly {
-		if err := tx.Commit(); err != nil {
-			return Result{}, err
-		}
-		tx.RunAfterCommit()
-		return Result{}, nil
-	}
-	changes, err = effects.WithoutNone(changes)
-	if err != nil {
-		return Result{}, err
-	}
-
 	set, err := effects.Resolve(tx.Tx, changes)
 	if err != nil {
 		return Result{}, err
 	}
-	at := project.NowUTC()
-	rev, err := audit.Record(tx.Tx, audit.Revision{
-		UserID:      op.UserID,
-		ActionType:  op.Action,
-		Description: op.Description,
-		CreatedAt:   at,
-		Changes:     changes,
-	}, set)
-	if err != nil {
-		return Result{}, err
-	}
-	if len(set.Handles) > 0 {
-		deps, err := autoreconciler.RecomputeReported(tx.Tx, set.Handles)
+	var rev int64
+	var at string
+	if len(audited) > 0 {
+		at = project.NowUTC()
+		rev, err = audit.Record(tx.Tx, audit.Revision{
+			UserID:      op.UserID,
+			ActionType:  op.Action,
+			Description: op.Description,
+			CreatedAt:   at,
+			Changes:     audited,
+		}, set)
 		if err != nil {
 			return Result{}, err
 		}
-		set.SummaryDeps = deps
+		if len(set.Handles) > 0 {
+			deps, err := autoreconciler.RecomputeReported(tx.Tx, set.Handles)
+			if err != nil {
+				return Result{}, err
+			}
+			set.SummaryDeps = deps
+		}
 	}
 	if len(set.Search) > 0 {
 		if err := searchindex.Reproject(tx.Tx, set.Search); err != nil {
@@ -96,6 +91,9 @@ func RunChanges(c *database.Catalog, op Op, fn func(tx *database.Tx) ([]rowchang
 		return Result{}, err
 	}
 	tx.RunAfterCommit()
+	if len(audited) == 0 {
+		return Result{}, nil
+	}
 	commit := Result{Activity: effects.Activity{Revision: rev, At: at}, Effects: set}
 	if err := c.Notify(commit); err != nil {
 		// The commit has landed and Notify has already dropped every listener.

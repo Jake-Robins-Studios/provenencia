@@ -1,6 +1,6 @@
 # Catalog caches
 
-Every cache the app keeps over the catalog, with what fills it, what updates it and what it costs. The Go caches are one registry (`core/database/graphcache/cache.go`): an owner registers a typed handle in `init()` and reads and writes only through it. `TestCacheDocListsEveryEntry` (`core/catalogsession/cache_doc_test.go`) holds the first table to the registry, so a PR that registers a cache adds its row here in the same change. `BenchmarkCacheSizes` (`core/database/promotealign/bench_test.go`) measures the sizes; a PR that adds an entry adds its fill to the benchmark.
+Every cache the app keeps over the catalog, with what fills it, what updates it and what it costs, and the process caches that are not over the catalog. The Go caches are one registry (`core/database/graphcache/cache.go`): an owner registers a typed handle in `init()` and reads and writes only through it. `TestCacheDocListsEveryEntry` (`core/catalogsession/cache_doc_test.go`) holds the first table to the registry, so a PR that registers a cache adds its row here in the same change. `BenchmarkCacheSizes` (`core/database/promotealign/bench_test.go`) measures the sizes; a PR that adds an entry adds its fill to the benchmark.
 
 Rule: every cache names the signal that updates it, and updates exactly. The signal is a field of `effects.Set` that the entry's Apply reads (`Handles` through the commit's roots, as the map's rule says), a moved key among its declared `Inputs` (the `InputKey`s summary rows use), a `DerivedFrom` declaration (the vocabulary, or an earlier whole entry), or, for a keyed entry derived from a whole entry patched in place, the change that entry reports with `Whole.Patched`, read by the reader's declared `Narrow`, or the inputs a value was built from, held beside it and compared on read (`promotealign.candidates` holds each Subject's kind and values). A cache that empties itself on any write would be a known exception, listed below.
 
@@ -43,6 +43,15 @@ These stay fields of `graphcache.Graph`, not registry entries, because each is e
 | Cache | Owner | Key | Lifetime |
 | --- | --- | --- | --- |
 | The held catalog (connection, graph and every entry above) | `core/catalogsession/session.go` · `reg` | project directory | until `Close`, `CloseAll`, opening another project, or a panic in `Do` |
+
+## Process caches
+
+Package-level `sync.Map` caches in Go that are not catalog caches: they hold answers about files on disk, not rows. `TestCacheDocListsProcessCaches` holds this table to every package-level `sync.Map` in non-test Go under `core/` and `api/`, by `<package>.<var>`.
+
+| Cache | Owner (path · symbol) | Key | Fill | Updated by | Lifetime | Cap |
+| --- | --- | --- | --- | --- | --- | --- |
+| `derivatives.refusals` | `core/derivatives/ensure.go` · `refusals` | checksum and derivative type | `refuse` | nothing: the answer changes with the decoder | the process | none |
+| `derivatives.corruptObjects` | `core/derivatives/ensure.go` · `corruptObjects` | checksum | `holdCorrupt` | the object's identity (same file, size and modification time), compared on read | the process | none |
 
 ## Swift caches
 

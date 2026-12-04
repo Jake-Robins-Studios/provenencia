@@ -65,7 +65,7 @@ struct ProvenenciaApp: App {
 
     var body: some Scene {
         Window(Text(verbatim: "Provenencia"), id: "workspace") {
-            OnboardingView()
+            OnboardingView(model: appDelegate.coordinators.model)
                 .environment(appDelegate.coordinators)
                 // `.hiddenTitleBar` alone still reserves the title bar's
                 // height as a top safe area, leaving a blank strip above

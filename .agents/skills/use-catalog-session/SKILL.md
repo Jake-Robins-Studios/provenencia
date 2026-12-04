@@ -70,7 +70,7 @@ func ListThings(in []byte) ([]byte, error) {
 Copying, hashing, decoding and encoding never run inside `Do`. A handler stages first, outside it, and enters the session only to look up, insert and install:
 
 - **Imports and depictions:** `withStaged(projectDir, stage, fn)` (and `withStagedDepictions`) in [`api/ffi/handlers/catalog.go`](../../../api/ffi/handlers/catalog.go). `stage` makes the request's `ingest.Stages` (`ingest.StageFile`, `StageDepictions`) from the normalized project folder; `fn` runs in the session with `stages.Settle(c)` deferred first. Temps live in `objects/` (`.ingest-`, `.stage-`).
-- **Thumbnails:** `thumbnailPass` (`api/ffi/handlers/thumbnail_pass.go`): `need` inside the first session (`derivatives.Plan`), `run` after it (`Job.Stage` outside, `derivatives.Commit` in batches of 16). `SetSourceCover` shares the last batch's session.
+- **Thumbnails:** `thumbnailPass` (`api/ffi/handlers/thumbnail_pass.go`): `need` inside the first session (`derivatives.Plan`), `run` after it (`Job.Stage` outside, `derivatives.Commit` in batches of 16). A job that fails is skipped and logged, so `run` fails nothing; `SetSourceCover` uses `runThen`, which shares the last batch's session and returns the cover write's own error.
 - **Install and purge only inside `Do`.** `Staged.Settle(c)` is the one in-session cleanup; `Staged.Discard()` runs outside. A purge and an import of the same bytes never interleave.
 - **Tests:** `catalogsessiontest.Hold(t, projectDir)` holds the session so a test can see the staged temp appear before the release. Build fixtures through `catalogsession.Do`, never on a `database.Open` catalog (`ErrAlreadyOpen`).
 

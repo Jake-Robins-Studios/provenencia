@@ -64,8 +64,8 @@ func TestGradeTablesHaveNoHandles(t *testing.T) {
 		if !ok {
 			t.Fatalf("missing %s", name)
 		}
-		if !eff.None || !eff.Handles.zero() || len(eff.Lists) > 0 {
-			t.Fatalf("%s should be an empty effect, got %+v", name, eff)
+		if !eff.Unaudited || !eff.Handles.zero() || len(eff.Lists) > 0 {
+			t.Fatalf("%s should be an Unaudited effect, got %+v", name, eff)
 		}
 	}
 }
@@ -199,8 +199,8 @@ func TestEvidenceGraphPathsEndAtGraphs(t *testing.T) {
 
 // TestListsValidate pins that a bad Lists declaration does not validate.
 func TestListsValidate(t *testing.T) {
-	if err := (Effect{None: true, Lists: []List{ListPropertyVocabulary}}).validate("x"); err == nil {
-		t.Fatal("a None entry with Lists validated")
+	if err := (Effect{Unaudited: true, Lists: []List{ListPropertyVocabulary}}).validate("x"); err == nil {
+		t.Fatal("an Unaudited entry with Lists validated")
 	}
 	if err := (Effect{Lists: []List{"nope"}}).validate("x"); err == nil {
 		t.Fatal("an undeclared list validated")
@@ -276,4 +276,31 @@ func TestMetadataEffects(t *testing.T) {
 		}()
 		metadataEffects(list, map[string]Effect{"source_metadata": {SourceScope: self()}})
 	})
+}
+
+// TestUnauditedMayDeclareSearchOnly pins that an Unaudited entry carries
+// Search and nothing else, and that its Search path is checked like any other.
+func TestUnauditedMayDeclareSearchOnly(t *testing.T) {
+	search := []SearchDoc{{Kind: DocSource, Path: chain(field("source_file_id"), inbound("artifacts", "file_id"), field("source_id"))}}
+	if err := (Effect{Unaudited: true, Search: search}).validate("file_derivatives"); err != nil {
+		t.Fatalf("an Unaudited entry with Search: %v", err)
+	}
+	for name, e := range map[string]Effect{
+		"Lists":       {Lists: []List{ListPropertyVocabulary}},
+		"Reads":       {Reads: []ReadPath{{ReadCitations, self()}}},
+		"Handles":     {Handles: self()},
+		"Deleted":     {Deleted: onDelete(self())},
+		"Structure":   {Structure: self()},
+		"SourceScope": {SourceScope: self()},
+		"HandleScope": {HandleScope: self()},
+	} {
+		e.Unaudited, e.Search = true, search
+		if err := e.validate("x"); err == nil {
+			t.Errorf("an Unaudited entry with %s validated", name)
+		}
+	}
+	bad := Effect{Unaudited: true, Search: []SearchDoc{{Kind: DocSource, Path: chain(field("source_file_id"), inbound("nope", "file_id"))}}}
+	if err := bad.validate("file_derivatives"); err == nil {
+		t.Error("an Unaudited Search path naming a missing edge validated")
+	}
 }

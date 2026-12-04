@@ -23,17 +23,17 @@ func errf(format string, args ...any) error {
 	return fmt.Errorf(format, args...)
 }
 
-// WithoutNone drops changes whose effect is None. An unknown entity type is
-// an error. Run records and resolves the result, so a position written beside
-// an audited row is stored with that revision and is not recorded.
-func WithoutNone(changes []rowchange.Change) ([]rowchange.Change, error) {
+// WithoutUnaudited drops changes whose effect is Unaudited. An unknown entity
+// type is an error. Run records and resolves the result, so a position written
+// beside an audited row is stored with that revision and is not recorded.
+func WithoutUnaudited(changes []rowchange.Change) ([]rowchange.Change, error) {
 	out := make([]rowchange.Change, 0, len(changes))
 	for _, ch := range changes {
 		table, ok := entityTable[ch.EntityType]
 		if !ok {
 			return nil, errf("effects: no entry for %s", ch.EntityType)
 		}
-		if registry[table].None {
+		if registry[table].Unaudited {
 			continue
 		}
 		out = append(out, ch)
@@ -41,23 +41,14 @@ func WithoutNone(changes []rowchange.Change) ([]rowchange.Change, error) {
 	return out, nil
 }
 
-// AllNone reports whether every change names a table whose effect is None.
-// An empty list is not None-only: Run rolls those back. An unknown entity
-// type is an error.
-func AllNone(changes []rowchange.Change) (bool, error) {
-	if len(changes) == 0 {
-		return false, nil
+// Unaudited reports whether the effect for an entity type is Unaudited. An
+// unknown entity type is an error.
+func Unaudited(entityType string) (bool, error) {
+	table, ok := entityTable[entityType]
+	if !ok {
+		return false, errf("effects: no entry for %s", entityType)
 	}
-	for _, ch := range changes {
-		table, ok := entityTable[ch.EntityType]
-		if !ok {
-			return false, errf("effects: no entry for %s", ch.EntityType)
-		}
-		if !registry[table].None {
-			return false, nil
-		}
-	}
-	return true, nil
+	return registry[table].Unaudited, nil
 }
 
 // Resolve is the whole effect of a batch: evidence graphs, keyed reads, source scopes, handles, search documents,

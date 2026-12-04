@@ -598,14 +598,6 @@ func ReprojectSourcesForType(q database.Execer, typeID []byte) error {
 	return nil
 }
 
-// SourceIDsForFile returns owning Source ids for artifacts that reference fileID.
-func SourceIDsForFile(q database.Querier, fileID []byte) ([][]byte, error) {
-	if len(fileID) != 16 {
-		return nil, nil
-	}
-	return database.QueryIDs(q, `SELECT DISTINCT source_id FROM artifacts WHERE file_id = ?`, fileID)
-}
-
 // EnsureCatalog rebuilds when needed. Prefer calling after Open/Create ensures.
 func EnsureCatalog(c *database.Catalog) error {
 	db, err := c.DB()

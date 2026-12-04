@@ -38,6 +38,11 @@ var ErrNotFound = apperr.New(apperr.CodeSourcesNotFound, apperr.KindNotFound)
 // ErrInUse is returned by Delete when Artifacts or Subjects still belong to the Source.
 var ErrInUse = apperr.New(apperr.CodeSourcesInUse, apperr.KindConflict)
 
+// ErrCoverNotImage is returned when the chosen cover Artifact's File has no
+// thumbnail: a PDF, an image that failed to decode, or an original that could
+// not be read.
+var ErrCoverNotImage = apperr.New(apperr.CodeSourcesCoverNotImage, apperr.KindUser)
+
 // Cover modes persisted on sources.cover_mode.
 const (
 	CoverModeTypeIcon = "type_icon"
@@ -788,7 +793,7 @@ func CoverArtifactFile(c *database.Catalog, sourceID, artifactID []byte) ([]byte
 // requireRasterCoverArtifact accepts a cover Artifact whose File already has a
 // thumbnail. It never decodes: the thumbnail is made before, outside the
 // session, so an Artifact with no thumbnail (a PDF, an image that failed to
-// decode, one deleted meanwhile) is ErrInvalid.
+// decode, an original that could not be read) is ErrCoverNotImage.
 func requireRasterCoverArtifact(c *database.Catalog, sourceID, artifactID []byte) error {
 	fileID, err := CoverArtifactFile(c, sourceID, artifactID)
 	if err != nil {
@@ -796,7 +801,7 @@ func requireRasterCoverArtifact(c *database.Catalog, sourceID, artifactID []byte
 	}
 	link, err := filederivatives.Lookup(c, fileID, filederivatives.TypeThumbnail)
 	if errors.Is(err, sql.ErrNoRows) {
-		return ErrInvalid
+		return ErrCoverNotImage
 	}
 	if err != nil {
 		return err

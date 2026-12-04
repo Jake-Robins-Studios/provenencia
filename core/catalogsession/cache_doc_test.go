@@ -1,6 +1,7 @@
 package catalogsession_test
 
 import (
+	"go/ast"
 	"go/parser"
 	"go/token"
 	"os"
@@ -80,4 +81,59 @@ func TestCacheDocSeesEveryOwner(t *testing.T) {
 			t.Errorf("cache_doc_test.go does not import %s, which registers a cache", owner)
 		}
 	}
+}
+
+// TestCacheDocListsProcessCaches holds the "Process caches" table to the
+// package-level sync.Map vars in non-test Go under core/ and api/, both ways,
+// each named <package>.<var>.
+func TestCacheDocListsProcessCaches(t *testing.T) {
+	rows := doctable.FirstColumn(t, "../../docs/catalog-caches.md", "Process caches")
+	var found []string
+	fset := token.NewFileSet()
+	for _, file := range gosrc.Files(t, "core", "api") {
+		if strings.HasSuffix(file.Rel, "_test.go") {
+			continue
+		}
+		parsed, err := parser.ParseFile(fset, file.Path, nil, 0)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, decl := range parsed.Decls {
+			gen, ok := decl.(*ast.GenDecl)
+			if !ok || gen.Tok != token.VAR {
+				continue
+			}
+			for _, spec := range gen.Specs {
+				vs := spec.(*ast.ValueSpec)
+				if !isSyncMap(vs.Type) {
+					continue
+				}
+				for _, name := range vs.Names {
+					found = append(found, parsed.Name.Name+"."+name.Name)
+				}
+			}
+		}
+	}
+	if len(found) == 0 {
+		t.Fatal("no package-level sync.Map found")
+	}
+	for _, name := range found {
+		if !slices.Contains(rows, name) {
+			t.Errorf("sync.Map %s has no row in docs/catalog-caches.md (## Process caches)", name)
+		}
+	}
+	for _, row := range rows {
+		if !slices.Contains(found, row) {
+			t.Errorf("docs/catalog-caches.md names process cache %s, which no package declares", row)
+		}
+	}
+}
+
+func isSyncMap(expr ast.Expr) bool {
+	sel, ok := expr.(*ast.SelectorExpr)
+	if !ok || sel.Sel.Name != "Map" {
+		return false
+	}
+	pkg, ok := sel.X.(*ast.Ident)
+	return ok && pkg.Name == "sync"
 }

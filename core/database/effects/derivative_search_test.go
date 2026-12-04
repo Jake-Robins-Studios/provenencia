@@ -1,0 +1,107 @@
+package effects_test
+
+import (
+	"testing"
+
+	"github.com/google/uuid"
+
+	"github.com/Jake-Robins-Studios/provenencia/core/database"
+	"github.com/Jake-Robins-Studios/provenencia/core/database/artifacts"
+	"github.com/Jake-Robins-Studios/provenencia/core/database/effects"
+	"github.com/Jake-Robins-Studios/provenencia/core/database/files"
+	"github.com/Jake-Robins-Studios/provenencia/core/database/rowchange"
+	"github.com/Jake-Robins-Studios/provenencia/core/database/sources"
+	"github.com/Jake-Robins-Studios/provenencia/core/database/sourcetypes"
+	"github.com/Jake-Robins-Studios/provenencia/core/database/sourcetypes/sourcetypestest"
+	"github.com/Jake-Robins-Studios/provenencia/core/database/users"
+	"github.com/Jake-Robins-Studios/provenencia/core/ref"
+	"github.com/Jake-Robins-Studios/provenencia/core/vocabkey"
+	"github.com/Jake-Robins-Studios/provenencia/core/writes"
+)
+
+// TestDerivativeSearch checks that a new derivative link, which is not
+// audited, still names the search documents of every Source whose Artifacts
+// hold its source File, and nothing else.
+func TestDerivativeSearch(t *testing.T) {
+	userID := []byte{1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16}
+	c, err := database.Create(t.TempDir(), "t.provenencia")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = c.Close() })
+	ur, err := ref.Mint(ref.PrefixUser)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := users.Upsert(c, userID, "Tester", ur); err != nil {
+		t.Fatal(err)
+	}
+	typeID, err := sourcetypestest.Upsert(c, sourcetypes.Type{Key: "census", Origin: vocabkey.OriginUser, Label: "Census"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var sourceIDs [][]byte
+	for _, title := range []string{"A", "B", "C"} {
+		s, _, err := writes.Run(c, writes.Op{Action: "create_source", UserID: userID},
+			func(tx *database.Tx) (sources.Source, []rowchange.Change, error) {
+				return sources.Create(tx, userID, sources.CreateInput{SourceTypeID: typeID, Title: title})
+			})
+		if err != nil {
+			t.Fatal(err)
+		}
+		sourceIDs = append(sourceIDs, s.ID)
+	}
+
+	tx, err := c.BeginWrite()
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(c.EndWrite)
+	t.Cleanup(func() { _ = tx.Rollback() })
+
+	newFile := func(checksum string) []byte {
+		id, err := files.NewID()
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := files.Insert(tx.Tx, files.File{ID: id, ChecksumSHA256: checksum, MediaType: "image/png", ByteSize: 1}); err != nil {
+			t.Fatal(err)
+		}
+		return id
+	}
+	source := newFile("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa")
+	derived := newFile("bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb")
+	for _, sourceID := range sourceIDs[:2] { // A and B hold the File; C does not
+		if _, _, err := artifacts.Create(tx, userID, artifacts.CreateInput{SourceID: sourceID, FileID: source, Label: "Scan"}); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	linkID, err := uuid.NewV7()
+	if err != nil {
+		t.Fatal(err)
+	}
+	sourceUUID, _ := uuid.FromBytes(source)
+	derivedUUID, _ := uuid.FromBytes(derived)
+	change := rowchange.Created("file_derivative", linkID[:], map[string]any{
+		"id":              linkID.String(),
+		"source_file_id":  sourceUUID.String(),
+		"derived_file_id": derivedUUID.String(),
+		"derivative_type": "thumbnail",
+	})
+	set, err := effects.Resolve(tx.Tx, []rowchange.Change{change})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(set.Search) != 1 || set.Search[0].Kind != effects.DocSource {
+		t.Fatalf("search %+v, want one DocSource entry", set.Search)
+	}
+	got := set.Search[0].IDs
+	if len(got) != 2 || !database.ContainsBlobID(got, sourceIDs[0]) || !database.ContainsBlobID(got, sourceIDs[1]) {
+		t.Fatalf("source docs %x, want Sources A and B", got)
+	}
+	set.Search = nil
+	if len(set.EvidenceGraphs)+len(set.SourceScopes)+len(set.Handles)+len(set.HandleScopes)+len(set.Reads)+len(set.Lists)+len(set.Deleted) != 0 || set.Structure {
+		t.Fatalf("set %+v, want only Search", set)
+	}
+}

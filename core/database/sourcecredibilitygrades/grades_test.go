@@ -100,7 +100,7 @@ func TestGrades(t *testing.T) {
 					t.Fatal(err)
 				}
 				if n := dbtest.Revisions(t, db); n != 0 {
-					t.Fatalf("revisions=%d, want 0: a grade write is None", n)
+					t.Fatalf("revisions=%d, want 0: a grade write is Unaudited", n)
 				}
 				got, err := sourcecredibilitygrades.Lookup(c, "custom", vocabkey.OriginProvenencia)
 				if err != nil || got.Label != "Renamed" {

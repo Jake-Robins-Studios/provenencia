@@ -97,7 +97,7 @@ Leaving a project and opening it again at once never says it is already open, an
 | Swift tests | `macos/ProvenenciaTests/OnboardingModelTests.swift` `closeProjectKeepsTheIdentityAndSelectsTheProject` (expects `heldCatalogProjectDir == nil`), `closeProjectThatFailsStaysInTheProject`, `signOutClearsIdentityActiveAndReturnsUnlockedChooseFile`; `WorkspaceSessionTests.swift`; `CatalogSessionStoreTests.swift` (lines 53, 61, 113) and `SubjectStoreTests.swift` (line 79) read `lastClosedCatalogProjectDir` | No test reads the held state after Close Project's read, or a close of the cache |
 | Docs | `.agents/skills/use-catalog-session/SKILL.md` Lifecycle "Mac leave", Tests (line 86); `docs/macos-client-patterns.md` § Catalog session "Leave" (line 63); `.cursor/rules/catalog-session.mdc` line 13 | Say `WorkspaceView.onDisappear` (or "leave") calls `closeCatalogSession`; name `lastClosedCatalogProjectDir` |
 
-**Precedent.** `runLocked` in `session.go` already closes before it forgets; copy its order and `forget`'s identity check. For a closure hook set by a view, `WorkspaceView.init` sets `session.onNavCountsMoved`, and `OnboardingView` sets `leaveCommands.closeProject.step`. For moving a fake method to the hook, S18-14 moved `removeActiveProject` (`add-swift-test`).
+**Precedent.** `runLocked` in `session.go` already closes before it forgets; copy its order and `forget`'s identity check. For a closure hook set by a view, `WorkspaceView.init` sets `session.onNavCountsMoved`, and `WindowCoordinators` builds `leaveCommands.closeProject`'s step over the window's `OnboardingModel` (S18-18 F-5 moved the model there; `OnboardingView` no longer sets it). For moving a fake method to the hook, S18-14 moved `removeActiveProject` (`add-swift-test`).
 
 ## 5. Decisions
 

@@ -20,6 +20,7 @@ import (
 	"github.com/Jake-Robins-Studios/provenencia/core/database/files"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/searchindex"
 	"github.com/Jake-Robins-Studios/provenencia/core/ingest"
+	"github.com/Jake-Robins-Studios/provenencia/core/objectstore"
 	"github.com/Jake-Robins-Studios/provenencia/core/raster"
 	"github.com/Jake-Robins-Studios/provenencia/core/raster/rastertest"
 	"github.com/Jake-Robins-Studios/provenencia/core/ref"
@@ -475,19 +476,11 @@ func TestEnsureCustomSpecAlongsideThumbnail(t *testing.T) {
 	}
 }
 
-func TestEnsureThumbnailCommitsWithoutRevisionAndRefreshesSearch(t *testing.T) {
-	c, err := database.Create(t.TempDir(), "t.provenencia")
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer c.Close()
-
-	pngBytes, err := os.ReadFile("testdata/tiny.png")
-	if err != nil {
-		t.Fatal(err)
-	}
-	fileID := installSourceFile(t, c, pngBytes, "image/png", "tiny.png")
-
+// coverSourceFixture is a Source whose cover is an Artifact holding a raster
+// File: its ids.
+func coverSourceFixture(t *testing.T, c *database.Catalog) (sourceID, fileID []byte) {
+	t.Helper()
+	fileID = installSourceFile(t, c, tinyPNG(t), "image/png", "tiny.png")
 	db := dbtest.MustDB(t, c)
 	typeID, sourceID, artID := newID(t), newID(t), newID(t)
 	sourceRef, err := ref.Mint(ref.PrefixSource)
@@ -522,6 +515,18 @@ func TestEnsureThumbnailCommitsWithoutRevisionAndRefreshesSearch(t *testing.T) {
 	); err != nil {
 		t.Fatal(err)
 	}
+	return sourceID, fileID
+}
+
+func TestEnsureThumbnailCommitsWithoutRevisionAndRefreshesSearch(t *testing.T) {
+	c, err := database.Create(t.TempDir(), "t.provenencia")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer c.Close()
+
+	sourceID, fileID := coverSourceFixture(t, c)
+	db := dbtest.MustDB(t, c)
 
 	before := dbtest.Revisions(t, dbtest.MustDB(t, c))
 	got, err := EnsureThumbnail(c, fileID)
@@ -787,4 +792,117 @@ func TestStageAfterPurge(t *testing.T) {
 	if !Refused(err) {
 		t.Fatalf("Stage err = %v, want Refused", err)
 	}
+}
+
+// TestThumbnailSearchWriteRollsBack pins that a new thumbnail's search document
+// is written inside its transaction: a search write that fails takes the link
+// with it, so nothing is left committed with a failed call.
+func TestThumbnailSearchWriteRollsBack(t *testing.T) {
+	c, err := database.Create(t.TempDir(), "t.provenencia")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer c.Close()
+	_, fileID := coverSourceFixture(t, c)
+	db := dbtest.MustDB(t, c)
+	if _, err := db.Exec(`CREATE TRIGGER search_down BEFORE INSERT ON catalog_search_docs
+		BEGIN SELECT RAISE(ABORT, 'search down'); END`); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := EnsureThumbnail(c, fileID); err == nil {
+		t.Fatal("EnsureThumbnail succeeded with the search write failing")
+	}
+	var n int
+	if err := db.QueryRow(`SELECT COUNT(*) FROM file_derivatives`).Scan(&n); err != nil || n != 0 {
+		t.Fatalf("links = %d, %v; want 0", n, err)
+	}
+}
+
+func TestCorruptObjectIsHeld(t *testing.T) {
+	good := tinyPNG(t)
+	sum := sha256.Sum256(good)
+	checksum := hex.EncodeToString(sum[:])
+	rel, err := files.StorageRelPath(checksum, "image/png")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { corruptObjects.Delete(checksum) })
+	tampered := append([]byte(nil), good...)
+	tampered[len(tampered)-1] ^= 0xff
+
+	// project installs the PNG in a project of its own, then overwrites its
+	// object in place with same-length wrong bytes.
+	project := func(t *testing.T) (dir, objPath string, plan func() *Job) {
+		dir = catalogsessiontest.Project(t)
+		var srcID []byte
+		if err := catalogsession.Do(dir, func(c *database.Catalog) error {
+			srcID = installSourceFile(t, c, good, "image/png", "tiny.png")
+			return nil
+		}); err != nil {
+			t.Fatal(err)
+		}
+		objPath = filepath.Join(dir, filepath.FromSlash(rel))
+		if err := os.WriteFile(objPath, tampered, 0o644); err != nil {
+			t.Fatal(err)
+		}
+		plan = func() *Job {
+			var job *Job
+			if err := catalogsession.Do(dir, func(c *database.Catalog) error {
+				_, j, err := Plan(c, srcID, ThumbnailSpec())
+				job = j
+				return err
+			}); err != nil || job == nil {
+				t.Fatalf("plan: %v, %v", job, err)
+			}
+			return job
+		}
+		return dir, objPath, plan
+	}
+
+	t.Run("held", func(t *testing.T) {
+		dir, objPath, plan := project(t)
+		if _, err := plan().Stage(dir); !errors.Is(err, ErrCorruptObject) {
+			t.Fatalf("first Stage err = %v, want ErrCorruptObject", err)
+		}
+		st, err := os.Stat(objPath)
+		if err != nil {
+			t.Fatal(err)
+		}
+		// The right bytes, in place, at the old size and mtime: the hold
+		// answers without reading them.
+		if err := os.Chmod(objPath, 0o600); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(objPath, good, 0o600); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.Chtimes(objPath, st.ModTime(), st.ModTime()); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := plan().Stage(dir); !errors.Is(err, ErrCorruptObject) {
+			t.Fatalf("second Stage err = %v, want ErrCorruptObject from the hold", err)
+		}
+	})
+
+	t.Run("replaced", func(t *testing.T) {
+		dir, _, plan := project(t)
+		if _, err := plan().Stage(dir); !errors.Is(err, ErrCorruptObject) {
+			t.Fatalf("first Stage err = %v, want ErrCorruptObject", err)
+		}
+		if _, held := corruptObjects.Load(checksum); !held {
+			t.Fatal("a corrupt object was not held")
+		}
+		wrote, err := objectstore.WriteIfAbsent(dir, rel, checksum, good)
+		if err != nil || !wrote {
+			t.Fatalf("WriteIfAbsent = %v, %v", wrote, err)
+		}
+		s, err := plan().Stage(dir)
+		if err != nil {
+			t.Fatalf("Stage after the object was replaced: %v", err)
+		}
+		s.Discard()
+		if _, held := corruptObjects.Load(checksum); held {
+			t.Fatal("the hold outlived the replaced object")
+		}
+	})
 }

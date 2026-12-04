@@ -1,13 +1,12 @@
 import SwiftUI
 
 struct OnboardingView: View {
-    @State private var model: OnboardingModel
+    let model: OnboardingModel
     @State private var toasts = PVToastList()
     @Environment(WorkspaceLeaveCheck.self) private var leaveCheck
-    @Environment(LeaveCommands.self) private var leaveCommands
 
-    init(store: any GenealogyStore = GoStore(), folders: OnboardingFolders? = nil) {
-        _model = State(initialValue: OnboardingModel(store: store, folders: folders))
+    init(model: OnboardingModel) {
+        self.model = model
     }
 
     var body: some View {
@@ -44,7 +43,7 @@ struct OnboardingView: View {
         // Sign out asks after the window's "Discard changes?": this confirm is on the window's
         // list, like every sheet; the check's own question below sits outside it.
         .pvConfirm(
-            item: $model.signOutAsk,
+            item: Bindable(model).signOutAsk,
             copy: { ask in
                 PVConfirmCopy(
                     title: L10n.Onboarding.signOutConfirmTitle(displayName: ask.displayName),
@@ -68,16 +67,6 @@ struct OnboardingView: View {
             onKeepEditing: { leaveCheck.keepEditing(showing: true) }
         )
         .overlay { PVToastStack(list: toasts, identifier: "onboarding.toasts") }
-        .onAppear {
-            leaveCommands.signOut.step = { [model] in model.askSignOut() }
-            leaveCommands.closeProject.step = { [model] in Task { await model.closeProject() } }
-        }
-        .onChange(of: model.canAskSignOut, initial: true) {
-            leaveCommands.signOut.isAvailable = model.canAskSignOut
-        }
-        .onChange(of: model.canCloseProject, initial: true) {
-            leaveCommands.closeProject.isAvailable = model.canCloseProject
-        }
         .onChange(of: model.error?.localizedDescription, initial: true) {
             guard let error = model.error else { return }
             toasts.add(tone: toastTone(for: error), title: nil, message: error.localizedDescription)
@@ -103,37 +92,41 @@ struct OnboardingView: View {
 
 #if DEBUG
 #Preview("Choose file") {
-    OnboardingView(store: FakeStore(), folders: .previewEmpty())
-        .environment(WindowCoordinators())
+    let coordinators = WindowCoordinators(store: FakeStore(), folders: .previewEmpty())
+    OnboardingView(model: coordinators.model)
+        .environment(coordinators)
 }
 
 #Preview("Identity, no active") {
-    OnboardingView(
+    let coordinators = WindowCoordinators(
         store: FakeStore(identity: PreviewFixture.identity),
         folders: .previewEmpty()
     )
-    .environment(WindowCoordinators())
+    OnboardingView(model: coordinators.model)
+        .environment(coordinators)
 }
 
 #Preview("Open picker") {
-    OnboardingView(
+    let coordinators = WindowCoordinators(
         store: FakeStore(identity: PreviewFixture.identity),
         folders: .previewWithProject()
     )
-    .environment(WindowCoordinators())
+    OnboardingView(model: coordinators.model)
+        .environment(coordinators)
 }
 
 #Preview("Returning") {
     let folders = OnboardingFolders.previewWithProject()
     let project = folders.documentsDirectory.appendingPathComponent("Smith Family.provenencia")
-    return OnboardingView(
+    let coordinators = WindowCoordinators(
         store: FakeStore(
             identity: PreviewFixture.identity,
             activeProjectDir: project.path
         ),
         folders: folders
     )
-    .environment(WindowCoordinators())
+    return OnboardingView(model: coordinators.model)
+        .environment(coordinators)
 }
 
 #Preview("Returning, project failed") {
@@ -147,7 +140,8 @@ struct OnboardingView: View {
         CoreMethod.getProjectInfo,
         with: CoreInvokeError.coded(status: 1, code: "catalog.already_open", kind: .conflict, params: [])
     )
-    return OnboardingView(store: store, folders: folders)
-        .environment(WindowCoordinators())
+    let coordinators = WindowCoordinators(store: store, folders: folders)
+    return OnboardingView(model: coordinators.model)
+        .environment(coordinators)
 }
 #endif

@@ -1530,39 +1530,30 @@ struct WorkspaceLeaveGuardInstallTests {
     }
 }
 
-/// T-6 (D-9, AC-1.2, AC-2.5): the window's list and its question are declared once, on the root.
-@Suite(.hostedWindows)
+/// T-6 (D-9, AC-1.2, AC-2.5): Sign out asks the window's one leave check, and its confirm follows.
+@Suite
 @MainActor
-struct WindowRootLeaveListTests {
-    @Test func windowRootOwnsTheListAndTheQuestion() async {
+struct LeaveCommandsListTests {
+    @Test func signOutGoesThroughTheWindowsListAndQuestion() async {
         let folders = OnboardingFolders.previewWithProject()
         let project = folders.documentsDirectory.appendingPathComponent("Smith Family.provenencia")
         let store = FakeStore(identity: PreviewFixture.identity, activeProjectDir: project.path)
-        let coordinators = WindowCoordinators(leaveCheck: .testing())
+        let coordinators = WindowCoordinators(store: store, folders: folders, leaveCheck: .testing())
         let check = coordinators.leaveCheck
         let signOut = coordinators.leaveCommands.signOut
-        let view = OnboardingView(store: store, folders: folders).environment(coordinators)
-        let (_, host) = hostInBorderlessWindow(view, windowSize: CGSize(width: 1100, height: 800))
-        host.layoutSubtreeIfNeeded()
-        func settle(_ condition: () -> Bool) async -> Bool {
-            await waitUntil(timeout: .seconds(10)) {
-                host.layoutSubtreeIfNeeded()
-                return condition()
-            }
-        }
-        #expect(await settle { coordinators.leaveCommands.closeProject.isAvailable })
+        await coordinators.model.load()
+        #expect(coordinators.leaveCommands.closeProject.isAvailable)
         let baseline = check.work.entries.count
 
         // A page's entry lands on the window's list; the check's question adds none of its own.
-        let draft = Draft()
-        check.work.add(draft.kind)
+        check.work.add(Draft().kind)
         signOut.run()
-        #expect(await settle { check.ask != nil })
+        #expect(check.ask != nil)
         #expect(check.work.entries.count == baseline + 1)
 
-        // Discard runs Sign out's step; its confirm is on the list.
+        // Discard runs Sign out's step: the model asks its confirm.
         check.discard()
-        #expect(await settle { check.work.entries.count == baseline + 2 })
         #expect(check.ask == nil)
+        #expect(coordinators.model.signOutAsk != nil)
     }
 }

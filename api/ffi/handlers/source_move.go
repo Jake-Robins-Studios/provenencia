@@ -73,7 +73,7 @@ func GetSourceMoveImpact(in []byte) ([]byte, error) {
 		return nil
 	})
 	if err == nil {
-		err = pass.run(req.GetProjectDir(), nil)
+		pass.run(req.GetProjectDir())
 	}
 	if err != nil {
 		return nil, err
