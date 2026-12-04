@@ -56,7 +56,7 @@ CON-1 Resolved (AC-1.2, T-1, step 3 and Landed note search "family"). UX-1 Resol
 Nits (logged): `MNT-6 · PVSearchHitRow.swift:100 · second preview draws a source type as .label (italic); the app draws it as .name` · `MNT-7 · PVSearchHitRow.swift:43-44 · emphasized: true and .semibold both set the weight` · `MNT-8 · PVTitleText.swift:4 · PVTitleSource doc names only Persons, Events and Places`
 
 ## Result
-Gate PASS · open: none · follow-ups: UX-2 (alternate-name match line when the alternate covers more of the query than the title, every kind) · to user: — (CON-1 answered 2026-12-04)
+Gate PASS · open: none · follow-ups: none (UX-2 dropped by the user, 2026-12-04) · to user: — (CON-1 answered 2026-12-04)
 
 ## User round 1 — quick fix
 Batch: USR-1, USR-2, USR-3 (user, 2026-12-04). Path chosen by the user: quick fix.
@@ -70,7 +70,7 @@ Batch: USR-1, USR-2, USR-3 (user, 2026-12-04). Path chosen by the user: quick fi
 Tests: `TestHandleSearchFindsTheType`, `TestHandleSearchReadsTheKindWord`, each red without its change. The first draft of the kind-word rank check passed without the change (`refsOf` sorts, and persons already outrank on "Smith person"); rewritten to "Smith organization" over a person and an organization both titled "Smith", red without the change.
 Gate PASS at `cb8df19c2`.
 
-Follow-ups from this round (ask the user at finish): place type searchable ("St. Mary's parish").
+Follow-ups: place type searchable — dropped by the user (2026-12-04; places have no type yet). UX-2's match-line change — dropped by the user (2026-12-04).
 
 ## Cost
 Plan: 4,231 words (check-plan-docs info line).
