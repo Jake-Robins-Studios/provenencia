@@ -83,4 +83,7 @@ func (t PlaceSummary) TitleSource() conclusiontitle.Source {
 	return keptNamesTitleSource(t.Names, t.Entity.Label)
 }
 
+// RowListKey is the row's ListKey.
+func (t PlaceSummary) RowListKey() ListKey { return t.ListKey }
+
 func (t PlaceSummary) isRow() {}

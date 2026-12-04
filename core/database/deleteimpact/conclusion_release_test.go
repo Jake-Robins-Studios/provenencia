@@ -11,6 +11,7 @@ import (
 	"github.com/Jake-Robins-Studios/provenencia/core/database/catalogmodel"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/citations"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/conclusionsummaries"
+	"github.com/Jake-Robins-Studios/provenencia/core/database/conclusionsummaries/conclusionsummariestest"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/dbtest"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/effects"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/evidencegraphs/evidencegraphstest"
@@ -174,10 +175,7 @@ func TestLastMemberDeleteEndToEnd(t *testing.T) {
 	entityID := promoted.Entity.ID
 	entityUUID := database.UUIDString(entityID)
 
-	persons, err := conclusionsummaries.ListPersons(c)
-	if err != nil {
-		t.Fatal(err)
-	}
+	persons := conclusionsummariestest.ListOf[conclusionsummaries.PersonSummary](t, c, vocabkey.Person, nil)
 	if len(persons) != 1 || persons[0].Entity.Ref != promoted.Entity.Ref {
 		t.Fatalf("%+v", persons)
 	}
@@ -203,10 +201,7 @@ func TestLastMemberDeleteEndToEnd(t *testing.T) {
 	if node != nil {
 		t.Fatalf("graph node still cached: %+v", node)
 	}
-	persons, err = conclusionsummaries.ListPersons(c)
-	if err != nil {
-		t.Fatal(err)
-	}
+	persons = conclusionsummariestest.ListOf[conclusionsummaries.PersonSummary](t, c, vocabkey.Person, nil)
 	if len(persons) != 0 {
 		t.Fatalf("persons list %+v", persons)
 	}

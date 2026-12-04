@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"os"
 	"reflect"
@@ -108,8 +109,7 @@ func (f *fixture) person(forms ...string) (subjects.Subject, []observations.Obse
 
 func (f *fixture) list() []conclusionsummaries.PersonSummary {
 	f.T.Helper()
-	h, err := conclusionsummaries.ListPersons(f.C)
-	must(f.T, err)
+	h := conclusionsummariestest.ListOf[conclusionsummaries.PersonSummary](f.T, f.C, vocabkey.Person, nil)
 	return h
 }
 
@@ -533,8 +533,7 @@ func (f *fixture) event(in ...observations.Input) []byte {
 
 func (f *fixture) events() []conclusionsummaries.EventSummary {
 	f.T.Helper()
-	h, err := conclusionsummaries.ListEvents(f.C)
-	must(f.T, err)
+	h := conclusionsummariestest.ListOf[conclusionsummaries.EventSummary](f.T, f.C, vocabkey.Event, nil)
 	return h
 }
 
@@ -761,8 +760,7 @@ func (f *fixture) organization(art artifacts.Artifact, typ string, names ...stri
 
 func (f *fixture) places() []conclusionsummaries.PlaceSummary {
 	f.T.Helper()
-	h, err := conclusionsummaries.ListPlaces(f.C)
-	must(f.T, err)
+	h := conclusionsummariestest.ListOf[conclusionsummaries.PlaceSummary](f.T, f.C, vocabkey.Place, nil)
 	return h
 }
 
@@ -1100,8 +1098,7 @@ func TestListSummariesCarryUpdated(t *testing.T) {
 	if got, ok := byID[string(raw[:])]; !ok || got != (effects.Activity{}) {
 		t.Fatalf("handle without scope rows: listed %v, updated %+v", ok, got)
 	}
-	evs, err := conclusionsummaries.ListEvents(f.C)
-	must(t, err)
+	evs := conclusionsummariestest.ListOf[conclusionsummaries.EventSummary](t, f.C, vocabkey.Event, nil)
 	if len(evs) != 1 || string(evs[0].Entity.ID) != string(fire) {
 		t.Fatalf("events %+v", evs)
 	}
@@ -1835,10 +1832,8 @@ func TestListPersonsOf(t *testing.T) {
 	f.person("Ada Lovelace")
 	place := f.place(f.Artifact, "York")
 
-	all, err := conclusionsummaries.ListPersons(f.C)
-	must(t, err)
-	got, err := conclusionsummaries.ListPersonsOf(f.C, [][]byte{mary, james, mary, place, make([]byte, 16)})
-	must(t, err)
+	all := conclusionsummariestest.ListOf[conclusionsummaries.PersonSummary](t, f.C, vocabkey.Person, nil)
+	got := conclusionsummariestest.ListOf[conclusionsummaries.PersonSummary](t, f.C, vocabkey.Person, [][]byte{mary, james, mary, place, make([]byte, 16)})
 	id := func(h conclusionsummaries.PersonSummary) []byte { return h.Entity.ID }
 	if len(got) != 2 || !bytes.Equal(got[0].Entity.ID, james) || !bytes.Equal(got[1].Entity.ID, mary) {
 		t.Fatalf("want James, Mary in list order: %+v", got)
@@ -1851,9 +1846,6 @@ func TestListPersonsOf(t *testing.T) {
 		if h.Updated.Revision == 0 || h.ListKey.Ref == "" {
 			t.Fatalf("list fields missing: %+v", h)
 		}
-	}
-	if got, err := conclusionsummaries.ListPersonsOf(f.C, nil); err != nil || got != nil {
-		t.Fatalf("no ids: %v %+v", err, got)
 	}
 	plain, err := conclusionsummaries.PersonsByIDs(f.C, [][]byte{mary})
 	must(t, err)
@@ -1869,8 +1861,7 @@ func TestListEventsOf(t *testing.T) {
 	f.event()
 	_, _, person := f.person("Ada Lovelace")
 	all := f.events()
-	got, err := conclusionsummaries.ListEventsOf(f.C, [][]byte{fire, person})
-	must(t, err)
+	got := conclusionsummariestest.ListOf[conclusionsummaries.EventSummary](t, f.C, vocabkey.Event, [][]byte{fire, person})
 	if len(got) != 1 || !bytes.Equal(got[0].Entity.ID, fire) {
 		t.Fatalf("want the Event only: %+v", got)
 	}
@@ -1886,8 +1877,7 @@ func TestListPlacesOf(t *testing.T) {
 	f.place(f.Artifact, "Toronto")
 	event := f.event()
 	all := f.places()
-	got, err := conclusionsummaries.ListPlacesOf(f.C, [][]byte{york, event})
-	must(t, err)
+	got := conclusionsummariestest.ListOf[conclusionsummaries.PlaceSummary](t, f.C, vocabkey.Place, [][]byte{york, event})
 	if len(got) != 1 || !bytes.Equal(got[0].Entity.ID, york) {
 		t.Fatalf("want the Place only: %+v", got)
 	}
@@ -2090,4 +2080,67 @@ func firstOr(names []string, fallback string) string {
 		return names[0]
 	}
 	return fallback
+}
+
+// List reads any kind through one call: every row in list order, the rows of
+// the ids asked for, and an error for a kind with no reader.
+func TestListConclusionKinds(t *testing.T) {
+	f := newFixture(t)
+	smith := f.organization(f.Artifact, "household", "Smith", "Smith family")
+	raf := f.organization(f.Artifact, "military", "Royal Air Force")
+	create := func(label string) []byte {
+		t.Helper()
+		in := canonicalentities.CreateInput{SubjectTypeID: f.typeID("organization"), Label: label}
+		e, err := writes.Call(f.C, writes.Op{Action: "create_canonical_entity", UserID: userID}, func(tx *database.Tx) (canonicalentities.Entity, []rowchange.Change, error) {
+			return canonicalentities.Create(tx, userID, in)
+		})
+		must(t, err)
+		return e.ID
+	}
+	brown, bare := create("the Brown household"), create("")
+
+	all := conclusionsummariestest.ListOf[conclusionsummaries.OrganizationSummary](t, f.C, vocabkey.Organization, nil)
+	var order [][]byte
+	for _, r := range all {
+		order = append(order, r.Entity.ID)
+	}
+	if want := [][]byte{raf, smith, brown, bare}; !slices.EqualFunc(order, want, bytes.Equal) {
+		t.Fatalf("order %x, want %x", order, want)
+	}
+	for i, r := range all {
+		if r.ListKey.Ref != strings.ToLower(r.Entity.Ref) || r.ListKey.Last != (i == 3) {
+			t.Errorf("row %d list key %+v", i, r.ListKey)
+		}
+		if i < 2 && r.Updated.Revision == 0 {
+			t.Errorf("row %d has no updated revision", i)
+		}
+		if r.RowListKey().Ref != r.ListKey.Ref {
+			t.Errorf("row %d RowListKey %+v", i, r.RowListKey())
+		}
+	}
+
+	got := conclusionsummariestest.ListOf[conclusionsummaries.OrganizationSummary](t, f.C, vocabkey.Organization, [][]byte{smith, make([]byte, 16)})
+	if len(got) != 1 || !bytes.Equal(got[0].Entity.ID, smith) || !reflect.DeepEqual(got[0], all[1]) {
+		t.Fatalf("ids filter: %+v", got)
+	}
+
+	if _, err := conclusionsummaries.List(f.C, "widget", nil); !errors.Is(err, conclusionsummaries.ErrUnknownKind) {
+		t.Fatalf("unknown kind: %v", err)
+	}
+
+	f.person("Mary Smith")
+	f.place(f.Artifact, "York")
+	f.event()
+	for _, kind := range conclusionsummariestest.Kinds {
+		rows, err := conclusionsummaries.List(f.C, kind, nil)
+		must(t, err)
+		if len(rows) == 0 {
+			t.Errorf("%s: no rows", kind)
+		}
+		for _, r := range rows {
+			if r.PrimaryKind() != kind || r.RowListKey().Ref == "" {
+				t.Errorf("%s: row %+v", kind, r)
+			}
+		}
+	}
 }

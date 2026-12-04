@@ -186,4 +186,7 @@ func (t EventSummary) EntityID() []byte { return t.Entity.ID }
 // TitleSource is the title source of the naming-matrix rule that titles the Event.
 func (t EventSummary) TitleSource() conclusiontitle.Source { return t.Title.Rule.TitleSource() }
 
+// RowListKey is the row's ListKey.
+func (t EventSummary) RowListKey() ListKey { return t.ListKey }
+
 func (t EventSummary) isRow() {}

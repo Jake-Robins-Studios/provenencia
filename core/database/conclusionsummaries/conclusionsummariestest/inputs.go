@@ -20,6 +20,21 @@ import (
 // summary reader.
 var Kinds = vocabkeytest.Built(vocabkeytest.LayerSummaries)
 
+// ListOf reads the list of kind among ids (every row with none) through
+// conclusionsummaries.List, as H rows.
+func ListOf[H conclusionsummaries.Row](t testing.TB, c *database.Catalog, kind string, ids [][]byte) []H {
+	t.Helper()
+	rows, err := conclusionsummaries.List(c, kind, ids)
+	if err != nil {
+		t.Fatalf("List %s: %v", kind, err)
+	}
+	out := make([]H, len(rows))
+	for i, r := range rows {
+		out[i] = r.(H)
+	}
+	return out
+}
+
 // HandleIDs returns the ids of every unmerged canonical entity of a subject
 // type key, in id order.
 func HandleIDs(t testing.TB, q database.Querier, kind string) [][]byte {

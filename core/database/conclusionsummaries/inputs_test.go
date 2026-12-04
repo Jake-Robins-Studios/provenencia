@@ -337,9 +337,9 @@ func TestListsRecordNoInputs(t *testing.T) {
 	want.Add(vocabkey.Event, w.birth)
 	want.Add(vocabkey.Place, w.town)
 	for name, read := range map[string]func() error{
-		"ListPersons": func() error { _, err := conclusionsummaries.ListPersons(f.C); return err },
-		"ListEvents":  func() error { _, err := conclusionsummaries.ListEvents(f.C); return err },
-		"ListPlaces":  func() error { _, err := conclusionsummaries.ListPlaces(f.C); return err },
+		"ListPersons": func() error { _, err := conclusionsummaries.List(f.C, vocabkey.Person, nil); return err },
+		"ListEvents":  func() error { _, err := conclusionsummaries.List(f.C, vocabkey.Event, nil); return err },
+		"ListPlaces":  func() error { _, err := conclusionsummaries.List(f.C, vocabkey.Place, nil); return err },
 		"ByIDs":       func() error { _, err := conclusionsummaries.ByIDs(f.C, want); return err },
 	} {
 		scopes = 0

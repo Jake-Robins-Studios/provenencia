@@ -171,9 +171,14 @@ func keptNamesListKey(names []string, entity canonicalentities.Entity) ListKey {
 	return titleListKey(keptNamesTitle(names, entity), entity.Ref)
 }
 
+// organizationListKey is an Organization row's place in the Organizations list.
+func organizationListKey(h OrganizationSummary) ListKey {
+	return keptNamesListKey(h.Names, h.Entity)
+}
+
 // sortOrganizations is the Organizations list order.
 func sortOrganizations(rows []OrganizationSummary) {
-	sortByKey(rows, func(h OrganizationSummary) ListKey { return keptNamesListKey(h.Names, h.Entity) })
+	sortByKey(rows, organizationListKey)
 }
 
 // sortPersons is the Persons list order.

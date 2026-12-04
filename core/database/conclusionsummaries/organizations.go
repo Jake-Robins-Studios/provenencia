@@ -38,6 +38,9 @@ func (t OrganizationSummary) TitleSource() conclusiontitle.Source {
 	return keptNamesTitleSource(t.Names, t.Entity.Label)
 }
 
+// RowListKey is the row's ListKey.
+func (t OrganizationSummary) RowListKey() ListKey { return t.ListKey }
+
 func (t OrganizationSummary) isRow() {}
 
 // OrganizationsByIDs returns the summaries of the given unmerged Organizations
