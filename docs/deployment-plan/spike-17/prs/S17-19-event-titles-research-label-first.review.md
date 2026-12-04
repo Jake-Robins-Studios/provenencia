@@ -10,7 +10,7 @@
 - D-2: `eventtitle.Choose` opens with `conclusiontitle.Choose(recorded name, research label)` and runs the Event's generated matrix where the ref would be. There is no kind-registry slot for a generated fallback, because no second kind has a generated title in the map or ideas. The map asked for this to be weighed against the generic-infrastructure preference.
 - D-3: one `RuleLabel` for both labels, with no new wire enum value.
 - D-4: the wire `EventTitle.label` now carries only the label that titled, and is empty for every other rule.
-- D-8: a new `canonicalentitiestest.SetLabel` test helper. It replaces two hand-written copies of the label write.
+- D-8: a new `canonicalentitiestest.SetLabel` test helper. `TestHandleSearchFindsOrganizations` moves onto it. `TestSetLabel` keeps its own calls because it tests the write's errors.
 
 ## Logged (outside this PR, for S17-99 triage)
 - `core/database/searchindex/handles.go` `eventMatchTitle` `default` branch: a ref-titled Event puts its full ref in `Title`. Every other kind leaves the title empty and lets `DisplayTitle` fall back to the ref (projection rule 16, `searchindex.go`). Fixing it changes search behaviour. (Maintainability, round 1.)
@@ -23,7 +23,7 @@
 **Answer:** Fixed. New D-7: `eventMatchTitle` returns `""` for `RuleLabel`. §6 Go core row; T-6 is now a row in `TestMatchTextLabelFollowsTitleSource`; `Plan.Label()` has one reader (D-4).
 
 ### M-2 · major · A third hand-written research-label write in tests
-**Answer:** Fixed. New D-8 and Codebase fit row: `canonicalentitiestest.SetLabel`. T-4 uses it, and `TestHandleSearchFindsOrganizations` and `TestSetLabel`'s `set` closure move onto it (STEP-2, Deletes).
+**Answer:** Fixed. New D-8 and Codebase fit row: `canonicalentitiestest.SetLabel`. T-4 and `TestHandleSearchFindsOrganizations` use it. Round 2 (X-10) narrowed this: `TestSetLabel` keeps its direct calls.
 
 ### M-3 · minor · T-7 repeats `eachSourceDrawsNameLabelOrRefForEveryKind`
 **Answer:** Fixed. T-7 and the Swift step are gone. D-6 cites the existing test and records that the map's two Swift test files need no update.
@@ -63,6 +63,18 @@
 
 ### X-9 · nit · T-7 fixture
 **Answer:** Moot. T-7 is gone (M-3).
+
+## Round 2
+
+### X-10 · major · How `TestSetLabel`'s `set` closure moves onto the helper
+Three call sites read `(res, err)`, and the helper calls `t.Fatal` on error.
+**Answer:** Fixed. D-8 and Deletes: `TestSetLabel` keeps its own calls. It is the unit test of the write and its errors, so only `TestHandleSearchFindsOrganizations` moves.
+
+### X-11 · minor · Row names in T-1 and T-6
+**Answer:** Fixed. T-1 says each row's name states its case. T-6 names its row and its own `baptism` summary.
+
+### X-12 · nit · The sweep and working-labels.md
+**Answer:** Fixed. The DoD sweep excepts working-labels.md's problem record.
 
 ## Cost
 Plan: 3,114 words at round 1.

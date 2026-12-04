@@ -100,7 +100,7 @@ An Event's research label (S17-14) titles it on every Conclusion surface that re
 | D-5 | Trim both labels with `conclusiontitle.Label` in `Choose` | The one label normalizer (S17-16) | — |
 | D-6 | No Swift code or test change; `eachSourceDrawsNameLabelOrRefForEveryKind` already pins that a `.label` source draws the research label whatever the rule. The map's `EventTitleDisplayTests` and `EventDetailTests` need no update | Swift draws the engine's choice ([`macos-client-patterns.md`](../../../macos-client-patterns.md)) | A new Swift test — it repeats that one |
 | D-7 | Search titles a label-titled Event through `matchText`'s shared label step: `eventMatchTitle` returns `""` for `RuleLabel` | One label-title path for every kind (`matcherByKind` comment) | `eventMatchTitle` returning `Plan.Label()` — a second path beside `matchText`'s |
-| D-8 | `canonicalentitiestest.SetLabel` *(new)* runs the audited label write for tests; T-4 uses it and `TestHandleSearchFindsOrganizations` and `TestSetLabel`'s `set` closure move onto it | This PR would add the third hand copy; the `<pkg>test` pattern (`subjectstest`, `promotetest`) | A third copy |
+| D-8 | `canonicalentitiestest.SetLabel` *(new)* runs the audited label write for tests; T-4 and `TestHandleSearchFindsOrganizations` use it; `TestSetLabel` keeps its own calls, since it tests the write's errors | This PR would add the third hand copy; the `<pkg>test` pattern (`subjectstest`, `promotetest`) | A third copy |
 
 **Rules this plan bends.** None.
 
@@ -115,7 +115,7 @@ An Event's research label (S17-14) titles it on every Conclusion surface that re
 | `core/database/canonicalentities/canonicalentitiestest` *(new)* `SetLabel(t testing.TB, c *database.Catalog, userID, entityID []byte, label string) writes.Result` | test helper | `core/database/subjects/subjectstest` | None for this write yet |
 
 **Builds on.** `conclusiontitle.Choose` and `conclusiontitle.Label` (S17-16); the existing `RuleLabel` wire value and Swift template.
-**Deletes.** `eventtitle.Parts.Label`. `eventMatchTitle`'s label branch (D-7). The hand-written label writes in `TestHandleSearchFindsOrganizations` and `TestSetLabel`'s `set` closure (the three inline copies there that test refusals and changes stay). The precedence wording ("recorded name, then subjects, then label, then type and place, then ref") in the package doc and on `Choose` is rewritten to the two orders; the package doc's "can't title the same Event differently" becomes "titles an Event the same way within its layer: the Conclusion side and the Evidence graph each have their order".
+**Deletes.** `eventtitle.Parts.Label`. `eventMatchTitle`'s label branch (D-7). The hand-written label write in `TestHandleSearchFindsOrganizations`. The precedence wording ("recorded name, then subjects, then label, then type and place, then ref") in the package doc and on `Choose` is rewritten to the two orders; the package doc's "can't title the same Event differently" becomes "titles an Event the same way within its layer: the Conclusion side and the Evidence graph each have their order".
 **Next adds.** A kind titled by a generated fallback calls `conclusiontitle.Choose` first and runs its fallback on `SourceRef`, as D-2 does.
 
 ### Reach
@@ -168,7 +168,7 @@ Do: D-1, D-2, D-4, D-5. Rewrite the package doc (both orders and the "within its
 Check: `CGO_ENABLED=1 go test -tags fts5 ./core/eventtitle/` passes. The other packages do not build yet; that is STEP-2.
 
 **STEP-2 — Each caller passes its own label**
-Files: `core/database/conclusionsummaries/events.go`, `core/database/grapheventtitles/grapheventtitles.go`, `api/ffi/handlers/event_titles.go`, `core/database/searchindex/handles.go`, `core/database/canonicalentities/canonicalentitiestest/canonicalentitiestest.go` *(new)*, `core/database/canonicalentities/canonicalentities_test.go`, `core/search/handles_test.go`, `macos/App/Platform/EventTitleDisplay.swift` (doc comment only), and the tests T-3 to T-6 name.
+Files: `core/database/conclusionsummaries/events.go`, `core/database/grapheventtitles/grapheventtitles.go`, `api/ffi/handlers/event_titles.go`, `core/database/searchindex/handles.go`, `core/database/canonicalentities/canonicalentitiestest/canonicalentitiestest.go` *(new)*, `core/search/handles_test.go`, `macos/App/Platform/EventTitleDisplay.swift` (doc comment only), and the tests T-3 to T-6 name.
 Do: the Go core, FFI and macOS rows in §6; D-8's moves. In `TestMatchTextLabelFollowsTitleSource` delete the `fire.Title.Parts.Label = "the fire"` line (search no longer reads it). Write T-3 to T-6.
 Check: `go build ./...` and `CGO_ENABLED=1 go test -tags fts5 ./core/... ./api/...` pass; `rg -n 'Parts\.Label\b' --type go` finds no hit (the compiler finds the `Parts{…}` literals).
 
@@ -183,12 +183,12 @@ Commits: one per behavior. The subject is one full imperative sentence that says
 
 | ID | Layer | File · test | Case: input → expected | Covers |
 | --- | --- | --- | --- | --- |
-| T-1 | Go | `core/eventtitle/eventtitle_test.go` `TestChoose` (rows replace the two `Label` rows) | research label + 1 subject → `label`; + 2 subjects → `label`; + 3 → `label`; recorded name + research label → `recorded_name`; research label "  " + 1 subject → `subject`; card label + 1 subject → `subject`; card label + type + place → `label`; both labels + 1 subject → `label` | AC-1.1, AC-1.2, AC-1.3, AC-1.4, AC-2.2, AC-2.3, D-2, D-5 |
+| T-1 | Go | `core/eventtitle/eventtitle_test.go` `TestChoose` (rows replace the two `Label` rows; each row's `name` states its case, as the existing rows do) | research label + 1 subject → `label`; + 2 subjects → `label`; + 3 → `label`; recorded name + research label → `recorded_name`; research label "  " + 1 subject → `subject`; card label + 1 subject → `subject`; card label + type + place → `label`; both labels + 1 subject → `label` | AC-1.1, AC-1.2, AC-1.3, AC-1.4, AC-2.2, AC-2.3, D-2, D-5 |
 | T-2 | Go | `core/eventtitle/eventtitle_test.go` `TestPlanLabel` *(new)* | every case through `eventtitle.Choose`: both labels, rule `label` → research label; card label only → card label; recorded name + research label → `""`; " Mother " research label → "Mother" | D-4, D-5 |
 | T-3 | Go | `api/ffi/handlers/conclusion_summaries_test.go` `TestEventTitleProtoCarriesTheLabelThatTitled` *(new)* | `eventTitleProto(eventtitle.Choose(eventtitle.Parts{ResearchLabel: "James's baptism?", Subjects: []eventtitle.Subject{{}}}))` → rule `LABEL`, label "James's baptism?"; with a recorded name → label "" | D-4 |
 | T-4 | Go | `core/database/conclusionsummaries/walks_test.go` subtest "a research label titles the event before its subjects" *(new)*, right after "each event's title rule comes from its own parts"; imports `canonicalentitiestest` | `canonicalentities.SetLabel` "James's baptism?" on `birthID` through `canonicalentitiestest.SetLabel(t, f.C, userID, birthID, …)`, then `f.events()` → rule `label`, `TitleSource()` `label`, `Title.Label()` "James's baptism?"; `SetLabel` "" → rule `subject`, leaving the shared fixture as it was | AC-1.1, AC-1.2 |
 | T-5 | Go | `core/database/grapheventtitles/grapheventtitles_test.go` existing table | rows unchanged ("the subject wins over the label" stays `subject`; "the label" stays `label`), now through `CardLabel` | AC-2.2, AC-2.3 |
-| T-6 | Go | `core/database/searchindex/searchindex_test.go` `TestMatchTextLabelFollowsTitleSource` (new row) | Event summary with entity label "James's baptism?" and `Title` = `eventtitle.Choose(eventtitle.Parts{ResearchLabel: "James's baptism?", TypeLabel: "Birth", Subjects: []eventtitle.Subject{{Name: &namevalue.Value{Form: "James"}}}})`, head label the same → title "James's baptism?", no secondary | AC-1.5, D-7 |
+| T-6 | Go | `core/database/searchindex/searchindex_test.go` `TestMatchTextLabelFollowsTitleSource` (new row "a labelled event with a subject is titled by the label", its own `baptism` summary) | Event summary with entity label "James's baptism?" and `Title` = `eventtitle.Choose(eventtitle.Parts{ResearchLabel: "James's baptism?", TypeLabel: "Birth", Subjects: []eventtitle.Subject{{Name: &namevalue.Value{Form: "James"}}}})`, head label the same → title "James's baptism?", no secondary | AC-1.5, D-7 |
 
 Must stay green: everything `scripts/check-pr.sh` runs. Most likely to break: `core/database/searchindex` and `core/search` ranking tests that fix an Event's title text, and `core/database/conclusionsummaries` tests that label an Event with subjects.
 
@@ -202,7 +202,7 @@ AC-2.1 has no automated test across both layers; the manual check covers it. Swi
 - [ ] scripts/check-pr.sh prints check-pr: PASS (gofmt, go vet, go test, Xcode tests with no Swift warning, catalog and plan-doc checks)
 - [ ] No Out line was implemented; no code outside §4 / §6 was refactored
 - [ ] New user-facing copy is in L10n + Localizable.xcstrings; no stale strings left (none expected)
-- [ ] Sweep: `Parts.Label` `rg`'d across `.agents/`, `.cursor/rules/`, `docs/*.md` and `L10n.swift` with no hit left; `scripts/check-guidance-names.py` passes (check-pr runs it)
+- [ ] Sweep: `Parts.Label` `rg`'d across `.agents/`, `.cursor/rules/`, `docs/*.md` and `L10n.swift` with no hit left (working-labels.md's problem record keeps it); `scripts/check-guidance-names.py` passes (check-pr runs it)
 - [ ] Every row of **Rules this plan bends** has the user's answer, and its rule is updated (none)
 - [ ] UI matches the brief inventory (no brief; no view changes)
 - [ ] Version bump: next patch in VERSION, core/version.go, MARKETING_VERSION together
