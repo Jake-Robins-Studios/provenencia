@@ -72,6 +72,15 @@ Gate PASS at `cb8df19c2`.
 
 Follow-ups: place type searchable — dropped by the user (2026-12-04; places have no type yet). UX-2's match-line change — dropped by the user (2026-12-04).
 
+## User round 2 — quick fix
+Batch: USR-4 (user, 2026-12-04). Path chosen by the user: quick fix.
+
+| ID | Note | Decision |
+| --- | --- | --- |
+| USR-4 | "Robins org" listed a household with no "Robins" above Robins people; a kind word should only float its kind within the real matches | Fixed in `05bfd0a5c`. Cause: every ref's prefix was FTS text, so "org" matched every `ORG-` ref at the ref weight (12, over the title's 10), and the USR-3 kind word was document text. Now the FTS ref columns and the scorer read a ref's token alone (`searchindex.RefMatchText`); whole and partial refs keep the ref path. The kind word left the documents: `KindSpec.Words` ("person", "people", "event", "place", "organization", "org", or a start at least four letters long), beside another word, sorts the kind's hits first (`namedKinds`, `sortHits`); alone it is only text. `ProjectionVersion` 16. Tests: `TestHandleSearchSkipsTheRefPrefix`, `TestHandleSearchReadsTheKindWord` (rewritten) |
+
+Gate at `05bfd0a5c`: FAIL in `SourcesOutlineHostedTests.theTablesOwnSelectionBecomesTheAnchor` (its harness timed out loading the table rows under the full gate; the suite passed alone in 6.8s; no Swift in the commit). The user chose to delete the test (Sources list to be reworked; gap accepted): `84db420d9`. Gate PASS at `84db420d9`.
+
 ## Cost
 Plan: 4,231 words (check-plan-docs info line).
 
@@ -88,4 +97,5 @@ Plan: 4,231 words (check-plan-docs info line).
 | 2 | MNT | opus | 44k |
 | 2 | UX | opus | 39k |
 | U1 | orchestrator (quick fix) | — | — |
+| U2 | orchestrator (quick fix) | — | — |
 | | **Total** | | **727k** |
