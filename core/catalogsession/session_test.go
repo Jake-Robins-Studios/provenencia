@@ -100,6 +100,63 @@ func TestDo(t *testing.T) {
 			},
 		},
 		{
+			name: "Do during Close waits",
+			run: func(t *testing.T, projectDir string) {
+				doDuringClose(t, projectDir, func() error { return catalogsession.Close(projectDir) })
+			},
+		},
+		{
+			name: "Do during CloseAll waits",
+			run: func(t *testing.T, projectDir string) {
+				doDuringClose(t, projectDir, catalogsession.CloseAll)
+			},
+		},
+		{
+			name: "Close of nothing held",
+			run: func(t *testing.T, projectDir string) {
+				if err := catalogsession.Close(projectDir); err != nil {
+					t.Fatal(err)
+				}
+				if err := catalogsession.Do(projectDir, func(*database.Catalog) error { return nil }); err != nil {
+					t.Fatal(err)
+				}
+			},
+		},
+		{
+			name: "Do after Close holds again",
+			run: func(t *testing.T, projectDir string) {
+				noop := func(*database.Catalog) error { return nil }
+				if err := catalogsession.Do(projectDir, noop); err != nil {
+					t.Fatal(err)
+				}
+				if err := catalogsession.Close(projectDir); err != nil {
+					t.Fatal(err)
+				}
+				if err := catalogsession.Do(projectDir, noop); err != nil {
+					t.Fatal(err)
+				}
+				if _, err := database.Open(projectDir); !errors.Is(err, database.ErrAlreadyOpen) {
+					t.Fatalf("Open while held: %v, want ErrAlreadyOpen", err)
+				}
+			},
+		},
+		{
+			name: "CloseAll releases the catalog",
+			run: func(t *testing.T, projectDir string) {
+				if err := catalogsession.Do(projectDir, func(*database.Catalog) error { return nil }); err != nil {
+					t.Fatal(err)
+				}
+				if err := catalogsession.CloseAll(); err != nil {
+					t.Fatal(err)
+				}
+				c, err := database.Open(projectDir)
+				if err != nil {
+					t.Fatal(err)
+				}
+				_ = c.Close()
+			},
+		},
+		{
 			name: "panic drops the session",
 			run: func(t *testing.T, projectDir string) {
 				var first *database.Catalog
@@ -217,26 +274,6 @@ func TestDo(t *testing.T) {
 	}
 }
 
-func TestCloseAll(t *testing.T) {
-	ident := t.TempDir()
-	parent := t.TempDir()
-	created, err := onboarding.Complete(ident, parent, "Jake", "Robins")
-	if err != nil {
-		t.Fatal(err)
-	}
-	if err := catalogsession.Do(created.ProjectDir, func(*database.Catalog) error { return nil }); err != nil {
-		t.Fatal(err)
-	}
-	if err := catalogsession.CloseAll(); err != nil {
-		t.Fatal(err)
-	}
-	c, err := database.Open(created.ProjectDir)
-	if err != nil {
-		t.Fatal(err)
-	}
-	_ = c.Close()
-}
-
 func TestHold(t *testing.T) {
 	projectDir := catalogsessiontest.Project(t)
 	release := catalogsessiontest.Hold(t, projectDir)
@@ -260,4 +297,35 @@ func TestHold(t *testing.T) {
 		t.Fatal("the second Do did not run after release")
 	}
 	release() // idempotent
+}
+
+// doDuringClose holds projectDir, starts closeFn, then starts a Do while the
+// first call still runs. Both wait for the release and neither fails.
+func doDuringClose(t *testing.T, projectDir string, closeFn func() error) {
+	t.Helper()
+	release := catalogsessiontest.Hold(t, projectDir)
+	closed := make(chan error, 1)
+	go func() { closed <- closeFn() }()
+	time.Sleep(50 * time.Millisecond)
+	did := make(chan error, 1)
+	go func() {
+		did <- catalogsession.Do(projectDir, func(c *database.Catalog) error {
+			_, err := c.DB()
+			return err
+		})
+	}()
+	// Longer than database.Open's 100 ms busy timeout, so a Do that opens a
+	// second catalog fails instead of waiting for the release.
+	time.Sleep(300 * time.Millisecond)
+	release()
+	for _, ch := range []chan error{closed, did} {
+		select {
+		case err := <-ch:
+			if err != nil {
+				t.Fatal(err)
+			}
+		case <-time.After(3 * time.Second):
+			t.Fatal("a call did not return in 3s")
+		}
+	}
 }
