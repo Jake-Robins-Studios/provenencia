@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"container/heap"
 	"iter"
+	"slices"
 	"sort"
 
 	"github.com/Jake-Robins-Studios/provenencia/core/kinship"
@@ -94,13 +95,11 @@ type cand struct {
 	handleID []byte
 	ref      string
 	score    float64
-	// via is the placed neighbor whose link nominated this handle, viaKey
-	// the layer link's key and viaBridge the least bridge Subject that records
-	// the link (nil for a link only kinship implies)
-	via       []byte
-	viaKey    vocabkey.BridgeKey
-	viaBridge []byte
-	version   int
+	// via is the placed neighbor whose link nominated this handle, the layer
+	// link's key and the least bridge Subject that records the link (nil
+	// BridgeSubjectID for a link only kinship implies)
+	via     *Via
+	version int
 }
 
 // A mark is why a placed Subject is dirty.
@@ -181,14 +180,7 @@ func (st *state) groupLinks() {
 				if ki, kj := links[i].key.String(), links[j].key.String(); ki != kj {
 					return ki < kj
 				}
-				var bi, bj []byte
-				if len(links[i].Bridges) > 0 {
-					bi = links[i].Bridges[0]
-				}
-				if len(links[j].Bridges) > 0 {
-					bj = links[j].Bridges[0]
-				}
-				return bytes.Compare(bi, bj) < 0
+				return bytes.Compare(links[i].bridge(), links[j].bridge()) < 0
 			})
 			groups = append(groups, neighborLinks{neighbor: []byte(nk), links: links})
 		}
@@ -381,8 +373,7 @@ func (st *state) corresponding(link adjLink, hid []byte) []adjLink {
 // TopK plus ties, at most TieCap, of the layer neighbor's kind that are not yet
 // its candidates become candidates of that neighbor, at any similarity, ranked
 // as Candidates ranks (keepTop). A handle two links reach is nominated by the
-// first of them, in key order, which a nominated candidate names (via,
-// viaKey, viaBridge). A neighbor that is already placed (and not fixed) is then
+// first of them, in key order, which a nominated candidate names (via). A neighbor that is already placed (and not fixed) is then
 // marked dirty once; one that is not placed has every candidate re-scored and
 // queued once.
 func (st *state) place(sk string, hid []byte) {
@@ -414,7 +405,7 @@ func (st *state) place(sk string, hid []byte) {
 				}
 				seen[string(g.ID)] = true
 				if c := st.cands[nk][string(g.ID)]; c != nil {
-					if st.fixedSet[nk] && len(c.via) == 0 {
+					if st.fixedSet[nk] && c.via == nil {
 						st.nominate(c, s.ID, link)
 					}
 					continue
@@ -442,12 +433,10 @@ func (st *state) place(sk string, hid []byte) {
 
 // nominate records that the placed Subject via nominated c through link.
 func (st *state) nominate(c *cand, via []byte, link adjLink) {
-	c.via, c.viaKey = append([]byte(nil), via...), link.key
-	c.viaBridge = nil
-	for _, b := range link.Bridges {
-		if c.viaBridge == nil || bytes.Compare(b, c.viaBridge) < 0 {
-			c.viaBridge = bytes.Clone(b)
-		}
+	c.via = &Via{
+		NeighborSubjectID: bytes.Clone(via),
+		BridgeSubjectID:   bytes.Clone(link.bridge()),
+		Key:               link.key,
 	}
 }
 
@@ -600,13 +589,23 @@ func (st *state) linksBetween(subjectID, neighbor []byte) []adjLink {
 	return nil
 }
 
-// viaOf is the neighbor that nominated c while it still supports the pair, the
-// layer link's key and the bridge that records it.
-func (st *state) viaOf(sk string, c *cand) ([]byte, vocabkey.BridgeKey, []byte) {
-	if len(c.via) > 0 && st.supports([]byte(sk), c.handleID, c.via) {
-		return c.via, c.viaKey, c.viaBridge
+// viaOf is the neighbor that nominated c, with the layer link's key and the
+// bridge that records it, while it still supports the pair; nil otherwise.
+func (st *state) viaOf(sk string, c *cand) *Via {
+	if c.via != nil && st.supports([]byte(sk), c.handleID, c.via.NeighborSubjectID) {
+		return c.via
 	}
-	return nil, vocabkey.BridgeKey{}, nil
+	return nil
+}
+
+// bridge is the least bridge Subject that records l, so the one a row names
+// does not depend on the order the bridges were added; nil when only kinship
+// implies the link.
+func (l adjLink) bridge() []byte {
+	if len(l.Bridges) == 0 {
+		return nil
+	}
+	return slices.MinFunc(l.Bridges, bytes.Compare)
 }
 
 // pair is subject compare of layer Subject s and handle h, computed once for

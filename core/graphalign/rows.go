@@ -21,16 +21,16 @@ func (st *state) proposal() Proposal {
 			sc := st.cands[sk][string(hid)]
 			row.HandleRef = st.canon.Handle(hid).Ref
 			row.Score = sc.score
-			via, viaKey, viaBridge := st.viaOf(sk, sc)
+			via := st.viaOf(sk, sc)
 			switch {
 			case st.fixedSet[sk]:
 				row.Reason = ReasonDecided
-			case len(via) > 0:
+			case via != nil:
 				row.Reason = ReasonVia
 				row.Via = &Via{
-					NeighborSubjectID: append([]byte(nil), via...),
-					BridgeSubjectID:   bytes.Clone(viaBridge),
-					Key:               viaKey,
+					NeighborSubjectID: bytes.Clone(via.NeighborSubjectID),
+					BridgeSubjectID:   bytes.Clone(via.BridgeSubjectID),
+					Key:               via.Key,
 				}
 			default:
 				row.Reason = ReasonAgrees
