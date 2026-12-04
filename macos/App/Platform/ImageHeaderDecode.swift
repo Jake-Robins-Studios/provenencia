@@ -30,6 +30,7 @@ enum ImageHeaderDecode {
     }
 
     /// Bytes per color component, at least 1: a 16-bit image counts twice, a 32-bit float image four times.
+    /// Go's `raster.budgetFactor` scales its thumbnail decode budget by bytes per pixel instead (16-bit color only).
     static func depthFactor(_ bitsPerComponent: Int) -> Int {
         max(1, bitsPerComponent / 8)
     }

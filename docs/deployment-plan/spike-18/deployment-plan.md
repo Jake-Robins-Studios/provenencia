@@ -183,7 +183,7 @@ These are the calls for this spike. PR plans treat them as binding.
 - **(Batch 5) Stored originals are read-only, and Open uses a copy.** `installTemp` sets the temp read-only before the rename. Open copies the object to a temporary folder outside the project and hands that copy, read-only, to the other app; the copies are removed at launch and at quit. Read-only alone is not enough: the owner can unlock the file in Preview. Existing objects are not migrated; the PR gives a one-off `chmod` for the dogfood project. Binds S18-16.
 - **(Batch 5) A commit is on disk when COMMIT returns.** `_sync=FULL` in `dsn` and full fsync on macOS. The plan measures a card drop and a Promote Done before and after, and reports both; a cost the user can feel goes back to the user before the PR ships. Binds S18-17.
 - **(Batch 5) After COMMIT, nothing fails the call.** A thumbnail that cannot be staged is that thumbnail skipped and logged, as `derivatives.refuse` logs. A panic in a commit listener or an after-commit step is handled as an error is: every listener dropped, the stack logged, the write returned as saved. A search document written for a new thumbnail is written inside the transaction. Binds S18-18, S18-19.
-- **(Batch 5) The decode budget is bytes, not pixels.** `raster.decode` scales its 64 MP budget by bytes per component from the colour model (the 16-bit models count double), the factor Swift's `ImageHeaderDecode.depthFactor` uses. Binds S18-20Q.
+- **(Batch 5) The decode budget is bytes, not pixels.** `raster.decode` scales its 64 MP budget by the decoded bytes a pixel from the colour model, against the 4 bytes it assumes: 16-bit colour (8 bytes a pixel) counts double, and 16-bit gray (2 bytes) does not (user, 2026-12-04: a 16-bit gray scan over 32 MP fits the 256 MB buffer). Swift's `ImageHeaderDecode.depthFactor` counts bytes per component, since ImageIO decodes into its own buffers. Binds S18-20Q.
 
 ### Batch 6 — Search and Promote
 
@@ -239,7 +239,7 @@ These are the calls for this spike. PR plans treat them as binding.
 | S18-17 | A commit is on disk before its files are purged | 5 | Go: full sync in `dsn`, asserted; the measured cost of a card drop and a Promote Done | — | — | quick-pr | Landed #1126 |
 | S18-18 | A hard original never fails the page or a saved edit | 5 | Go: a thumbnail that cannot be staged is skipped and logged; a corrupt object is remembered; the new thumbnail's search document is written in the transaction; the caches doc lists the refusals | — | — | [plan](prs/S18-18-hard-original-never-fails.md) | Landed #1133 |
 | S18-19 | A panic after commit is handled like an error | 5 | Go: `Notify` and the after-commit step recover a panic, drop every listener, log the stack and return the write as saved | — | — | quick-pr | Landed #1138 |
-| S18-20Q | The decode budget counts bit depth | 5 | An 8000×8000 16-bit PNG allocates 490 MiB for one thumbnail, because `raster.decode` caps pixels and assumes 4 bytes each; scale the budget by bytes per component | — | — | `quick-pr` | Scoped |
+| S18-20Q | The decode budget counts bit depth | 5 | An 8000×8000 16-bit PNG allocates 490 MiB for one thumbnail, because `raster.decode` caps pixels and assumes 4 bytes each; scale the budget by bytes per component | — | — | `quick-pr` | Landed #1142 |
 | S18-21Q | Search reads the first 16 words | 6 | A 2,000-word omnibar query holds the catalog session for 42 s to 2 min, because `tokenize` has no cap; keep the first 16 tokens and 512 characters, in Go | — | — | `quick-pr` | Scoped |
 | S18-22 | Promote keeps each Subject's ranking across a save | 6 | Go: the candidates memo keeps each ranking with the values it ranked and no longer drops per graph; a same-graph budget test | — | — | [plan](prs/S18-22-promote-keeps-rankings.md) | Landed #1121 |
 | S18-23 | Promote queues every nomination | 6 | Go: `graphalign.place` queues a second bridge's nominations; the invariant test shuffles each list | — | — | — | Scoped |
@@ -540,7 +540,7 @@ Design: [`unsaved-work.md`](unsaved-work.md#4-a-pages-own-save-changes-its-rows-
 
 #### S18-20Q — The decode budget counts bit depth
 
-**Ships.** The wrong result: an 8000×8000 16-bit PNG, a 2.3 MiB file, allocates 490 MiB for one thumbnail, because `raster.decode` caps `width*height` at 64 MP and assumes 4 bytes a pixel. The fix derives bytes per component from `cfg.ColorModel` (the 16-bit models count double), the factor Swift's `ImageHeaderDecode.depthFactor` uses, scales the budget by it, and corrects the "≈ 256 MiB" comment. A comment on each side names the other.
+**Ships.** The wrong result: an 8000×8000 16-bit PNG, a 2.3 MiB file, allocates 490 MiB for one thumbnail, because `raster.decode` caps `width*height` at 64 MP and assumes 4 bytes a pixel. The fix derives the decoded bytes a pixel from `cfg.ColorModel` (16-bit colour counts double; 16-bit gray, at 2 bytes, does not), scales the budget by it, and corrects the "≈ 256 MiB" comment. A comment on each side names the other.
 **Check.** Bar 10's last sentence.
 **Context.** Audit M20; rule "The decode budget is bytes, not pixels"; `core/raster/raster.go`. Updated here: [`source-layer-data-model.md`](../../source-layer-data-model.md) on the decode budget.
 
