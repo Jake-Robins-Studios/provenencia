@@ -407,7 +407,8 @@ func eventMatchSecondary(h conclusionsummaries.EventSummary) []string {
 
 // eventMatchTitle is the English list title, so a query for the words the
 // row shows ("Birth of James Robins") finds the Event. The app still formats
-// the visible row from the structured summary.
+// the visible row from the structured summary. It is empty for a label title,
+// which matchText fills.
 func eventMatchTitle(h conclusionsummaries.EventSummary) string {
 	p := h.Title
 	typeWord := strings.TrimSpace(p.Parts.TypeLabel)
@@ -436,7 +437,7 @@ func eventMatchTitle(h conclusionsummaries.EventSummary) string {
 	case eventtitle.RuleSubjects:
 		return typeWord + " of " + subject(0) + " et al."
 	case eventtitle.RuleLabel:
-		return p.Parts.Label
+		return ""
 	case eventtitle.RuleTypeAtPlace:
 		return typeWord + " at " + p.Parts.Place
 	case eventtitle.RuleType:

@@ -286,7 +286,9 @@ func TestMatchTextLabelFollowsTitleSource(t *testing.T) {
 	blank := conclusionsummaries.PlaceSummary{Entity: entity("  ")}
 	fire := conclusionsummaries.EventSummary{Entity: entity("the fire")}
 	fire.Title.Rule = eventtitle.RuleLabel
-	fire.Title.Parts.Label = "the fire"
+	baptism := conclusionsummaries.EventSummary{Entity: entity("James's baptism?")}
+	baptism.Title = eventtitle.Choose(eventtitle.Parts{ResearchLabel: "James's baptism?", TypeLabel: "Birth",
+		Subjects: []eventtitle.Subject{{Name: &namevalue.Value{Form: "James"}}}})
 	for _, tt := range []struct {
 		name          string
 		head          handleHead
@@ -301,6 +303,8 @@ func TestMatchTextLabelFollowsTitleSource(t *testing.T) {
 			places: []conclusionsummaries.PlaceSummary{named}, wantTitle: "Leeds", wantSecondary: []string{"Home"}},
 		{name: "a labelled event is titled by the label once", head: handleHead{id: "p", kind: vocabkey.Event, label: "the fire"},
 			events: []conclusionsummaries.EventSummary{fire}, wantTitle: "the fire"},
+		{name: "a labelled event with a subject is titled by the label", head: handleHead{id: "p", kind: vocabkey.Event, label: "James's baptism?"},
+			events: []conclusionsummaries.EventSummary{baptism}, wantTitle: "James's baptism?"},
 		{name: "a blank label is not the title", head: handleHead{id: "p", kind: vocabkey.Place, label: "  "},
 			places: []conclusionsummaries.PlaceSummary{blank}, wantTitle: ""},
 	} {

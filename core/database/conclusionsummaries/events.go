@@ -137,10 +137,10 @@ func rolesByNeighbor(links []graphcache.Link, label func(id []byte, key string) 
 // summary order, and the first named place.
 func eventTitle(h EventSummary) eventtitle.Plan {
 	parts := eventtitle.Parts{
-		RecordedName: h.EventName,
-		Label:        h.Entity.Label,
-		Ref:          h.Entity.Ref,
-		Place:        FirstPlaceName(h.Places),
+		RecordedName:  h.EventName,
+		ResearchLabel: h.Entity.Label,
+		Ref:           h.Entity.Ref,
+		Place:         FirstPlaceName(h.Places),
 	}
 	if t := h.Type.Term; t != nil {
 		parts.TypeKey, parts.TypeOrigin, parts.TypeLabel = t.Key, t.Origin, t.Label

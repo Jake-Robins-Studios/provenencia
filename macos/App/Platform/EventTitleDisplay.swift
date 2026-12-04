@@ -2,7 +2,8 @@ import Foundation
 
 /// Event titles from the naming matrix (R4). Go chooses the rule and its
 /// parts (`CatalogEventTitle`); this fills the rule's L10n template. It never
-/// chooses a rule or a title source, so every surface titles an Event the same way.
+/// chooses a rule or a title source, so every surface of one layer titles an
+/// Event the same way.
 enum EventTitleDisplay {
     /// The summary's event type fills a title plan that omitted it. List,
     /// detail, and promote all title through this, so they can't disagree.

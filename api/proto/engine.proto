@@ -1575,8 +1575,8 @@ enum ConclusionTitleSource {
   CONCLUSION_TITLE_SOURCE_REF = 3;
 }
 
-// EventTitleRule is one row of the Event naming matrix (Spike 9 R4), in
-// precedence order. Go chooses the rule; the app fills its L10n template.
+// EventTitleRule is one row of the Event naming matrix (Spike 9 R4); the label
+// row fires for the research label second or the card label fifth. Go chooses the rule; the app fills its L10n template.
 enum EventTitleRule {
   EVENT_TITLE_RULE_UNSPECIFIED = 0;
   EVENT_TITLE_RULE_RECORDED_NAME = 1; // event_name
@@ -1598,7 +1598,7 @@ message EventTitleSubject {
 message EventTitle {
   EventTitleRule rule = 1;
   string recorded_name = 2;
-  string label = 3;
+  string label = 3; // the label that titled; empty unless rule is LABEL
   string ref = 4;
   string type_key = 5;
   string type_label = 6;
