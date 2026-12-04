@@ -1,7 +1,7 @@
 # S17-08 — Organization page
 
 **Status:** Landed in [#1134](https://github.com/Jake-Robins-Studios/provenencia/pull/1134) (2026-12-03)
-**Landed:** The version went 0.68.1 → 0.69.0 (main moved past the plan's 0.67.0). T-9: an organization's inputs hold no key (a row never holds its own values), so the test asserts none. A Names or Type row keeps its field's property id as its row id. `ReconciledValueRowModel.recorded` and `ConclusionDetailGallery.none` landed as planned; `isListRoot` keeps an exhaustive switch naming the four Conclude sections. Otherwise the code matches the plan.
+**Landed:** The version went 0.68.1 → 0.69.0 (main moved past the plan's 0.67.0). T-9: an organization's inputs hold no key (a row never holds its own values), so the test asserts none. A Names or Type row keeps its field's property id as its row id. `ReconciledValueRowModel.recorded` and `ConclusionDetailGallery.none` landed as planned; `isListRoot` keeps an exhaustive switch naming the four Conclude sections. In review: a Conclude list's title and mark now default from `ConclusionListKind.primaryKind` (no per-list copies); `ConclusionSummaryDisplay.titleSource(_:entity:names:)` is the one kept-names title helper; the header mark's spoken label is `conclusions.organization.mark` / `L10n.Conclusions.organizationMark`, "Organization", in place of D-6's and the Strings table's `organizationNoImage` "No image recorded" (an organization never has an image). Otherwise the code matches the plan.
 **Spike / slice:** Spike 17 · Slice 4 — Organizations as Conclusions
 **Map row:** [`../deployment-plan.md`](../deployment-plan.md#pr-map)
 **Brief:** [S17-D4](../design/archive/S17-D4-organization-page.md) (Organization page)
