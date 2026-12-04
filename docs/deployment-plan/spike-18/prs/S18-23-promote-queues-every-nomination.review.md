@@ -1,7 +1,7 @@
 # Review — S18-23 Promote queues every nomination
 
-**Verdict:** round 1: Reshape — Ready with changes
-**Rounds:** 1. **Reviewers:** maintainability (opus), executability (sonnet)
+**Verdict:** Fits with changes — Ready with changes (round 2's blockers M-9, X-1, X-2 fixed; no open blocker)
+**Rounds:** 2. **Reviewers:** maintainability (opus), executability (sonnet)
 
 ## To user
 - M-1: how should the page name the role of a via row once two-bridge rows appear? Recommended: the engine sends the nominating bridge. **Answered (user, 2026-12-04): the engine sends the role's bridge** → D-5, D-6.
@@ -61,10 +61,51 @@
 ### X-7 · minor · Status and review fields disagree
 **Answer:** Fixed — the map row stays Scoped until the verdict.
 
+## Round 2
+
+### M-9 · blocker · "First association" names the wrong bridge: implied and merged layer links carry other links' bridge Subjects
+`kinship` gives an implied edge the associations of the edges it came from (`kinship.go` `slices.Concat(x.edge.Associations, …)`, `associationsOf`; `siblings.go`), and `LinkSet.Add` appends them to a recorded link with the same keys (`families_test.go` AC-1.4). The least association of a spouse link also implied by a marriage can be a marriage bridge; an implied-only link would name a parent bridge.
+**Answer:** Fixed — D-9: `kinship.Recording.Bridges`, set by `LinkSet.Add` for a link that is not only implied, unioned by `Merge`; D-1 and D-3 read it; STEP-4, T-8, T-9, AC-2.2, AC-2.4, the §4 row and the proto comment. Below the bar, also taken: `rows.go` `newPairSegments` joins STEP-1, and `refIDLess` is shared with `sortedSubjects`.
+
+### X-1 · blocker · "An implied-only link carries no bridge Subject" is false
+**Answer:** Fixed — the same defect as M-9; D-9.
+
+### X-2 · blocker · `rows.go` `newPairSegments` also reads `layerAdj`
+**Answer:** Fixed — D-1 and STEP-1 name it.
+
+### X-3 · major · STEP-2 asks for an assertion that cannot compile until later
+**Answer:** Fixed — STEP-2 writes T-2's target and reason; STEP-5 adds the bridge line; builders get `Recording.Bridges` in STEP-4.
+
+### X-4 · major · The stash check measures a compile error
+**Answer:** Fixed — dropped; STEP-2's failing tests are the proof.
+
+### X-5 · major · D-4 has no behaviour to check
+**Answer:** Fixed — D-4 says it is the rule's guard, with no test and no re-score.
+
+### X-6 · major · T-5 names a table that does not exist
+**Answer:** Fixed — `TestProposalProtoSendsVia` in the style of `TestProposalProtoSendsMove`, and T-10 in `TestProposeSeedFromPromotedNeighbor` for the loader's real bridge id.
+
+### X-7 · major · AC-2.3 needs a two-bridge page
+**Answer:** Fixed — T-7 names `viaReasonOfTwoBridges(viaBridge:)` and its data; `viaReason` keeps its assertions.
+
+### X-8 · minor · Fixture choices
+**Answer:** Fixed — ids, kinds, metas, how `Bridges` is set, `TopK` before `withCandidates`, the `NominatedForTest` call.
+
+### X-9 · minor · Generated files and checks that need the Mac
+**Answer:** Fixed — STEP-5 lists the generated files and says `generate-proto.sh` and `xcodebuild` run on the Mac. The `relationship·child·related_to` key and "3.88, taken" were observed in the planning trial.
+
+### X-10 · minor · STEP-1 is where a golden can move
+**Answer:** Fixed — said in STEP-1.
+
+### X-11 · nit · STEP-8 wording
+**Answer:** Fixed — the sentence is appended.
+
 ## Cost
-Plan: 3,127 words at round 1.
+Plan: 3,127 words at round 1, 4,130 after round 2. The growth is the scope the user's M-1 answer and M-9 added (proto, Swift, `kinship.Recording.Bridges`), not restated text.
 
 | Round | Reviewer | Model | Tokens |
 | --- | --- | --- | --- |
 | 1 | maintainability | opus | 146k |
 | 1 | executability | sonnet | — |
+| 2 | maintainability | opus | 130k |
+| 2 | executability | sonnet | 157k |
