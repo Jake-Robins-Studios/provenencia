@@ -3,6 +3,7 @@ package graphalign
 import (
 	"bytes"
 	"container/heap"
+	"iter"
 	"sort"
 
 	"github.com/Jake-Robins-Studios/provenencia/core/kinship"
@@ -40,8 +41,9 @@ type state struct {
 	metas subjectcompare.Metas
 
 	subjects map[string]*Subject
-	// undirected neighbors on the layer: subjectID → []neighborID
-	layerAdj map[string][]adjLink
+	// undirected neighbors on the layer: subjectID → its neighbors in ref, id
+	// order, each with the links it shares with the Subject
+	layerAdj map[string][]neighborLinks
 
 	// placed maps subjectID → handleID for fixed and accepted pairs
 	placed   map[string][]byte
@@ -79,17 +81,26 @@ type adjLink struct {
 	kinship.Recording
 }
 
+// neighborLinks are the links one Subject shares with one neighbor, in key
+// order.
+type neighborLinks struct {
+	neighbor []byte
+	links    []adjLink
+}
+
 // A cand is one Subject's candidate handle and its latest score. Every
 // re-score replaces the earlier one, so a score never outlives its neighbors.
 type cand struct {
 	handleID []byte
 	ref      string
 	score    float64
-	// via is the placed neighbor whose link nominated this handle, and viaKey
-	// the layer link's key
-	via     []byte
-	viaKey  vocabkey.BridgeKey
-	version int
+	// via is the placed neighbor whose link nominated this handle, viaKey
+	// the layer link's key and viaBridge the least bridge Subject that records
+	// the link (nil for a link only kinship implies)
+	via       []byte
+	viaKey    vocabkey.BridgeKey
+	viaBridge []byte
+	version   int
 }
 
 // A mark is why a placed Subject is dirty.
@@ -105,7 +116,7 @@ func newState(layer Layer, canon CanonView, fixed []Fixed, cfg Config) *state {
 		canon:        canon,
 		metas:        layer.Metas,
 		subjects:     map[string]*Subject{},
-		layerAdj:     map[string][]adjLink{},
+		layerAdj:     map[string][]neighborLinks{},
 		placed:       map[string][]byte{},
 		fixedSet:     map[string]bool{},
 		owner:        map[string]string{},
@@ -121,12 +132,7 @@ func newState(layer Layer, canon CanonView, fixed []Fixed, cfg Config) *state {
 		s := &layer.Subjects[i]
 		st.subjects[string(s.ID)] = s
 	}
-	for _, b := range layer.Bridges {
-		for _, end := range [][]byte{b.A, b.B} {
-			other, key, _ := b.From(end)
-			st.layerAdj[string(end)] = append(st.layerAdj[string(end)], adjLink{neighbor: other, key: key, Recording: b.Recording})
-		}
-	}
+	st.groupLinks()
 	for _, f := range fixed {
 		sk, hk := string(f.SubjectID), string(f.HandleID)
 		if _, ok := st.subjects[sk]; !ok {
@@ -146,6 +152,61 @@ func newState(layer Layer, canon CanonView, fixed []Fixed, cfg Config) *state {
 	return st
 }
 
+// groupLinks fills layerAdj: each Subject's neighbors in ref, id order (a
+// neighbor off the layer has an empty ref), each with its links in key order,
+// so nothing Align decides depends on the order of layer.Bridges.
+func (st *state) groupLinks() {
+	byNeighbor := map[string]map[string][]adjLink{}
+	for _, b := range st.layer.Bridges {
+		for _, end := range [][]byte{b.A, b.B} {
+			other, key, _ := b.From(end)
+			m := byNeighbor[string(end)]
+			if m == nil {
+				m = map[string][]adjLink{}
+				byNeighbor[string(end)] = m
+			}
+			m[string(other)] = append(m[string(other)], adjLink{neighbor: other, key: key, Recording: b.Recording})
+		}
+	}
+	refOf := func(id []byte) string {
+		if s := st.subjects[string(id)]; s != nil {
+			return s.Ref
+		}
+		return ""
+	}
+	for sk, m := range byNeighbor {
+		groups := make([]neighborLinks, 0, len(m))
+		for nk, links := range m {
+			sort.SliceStable(links, func(i, j int) bool {
+				if ki, kj := links[i].key.String(), links[j].key.String(); ki != kj {
+					return ki < kj
+				}
+				var bi, bj []byte
+				if len(links[i].Bridges) > 0 {
+					bi = links[i].Bridges[0]
+				}
+				if len(links[j].Bridges) > 0 {
+					bj = links[j].Bridges[0]
+				}
+				return bytes.Compare(bi, bj) < 0
+			})
+			groups = append(groups, neighborLinks{neighbor: []byte(nk), links: links})
+		}
+		sort.Slice(groups, func(i, j int) bool {
+			return refIDLess(refOf(groups[i].neighbor), groups[i].neighbor, refOf(groups[j].neighbor), groups[j].neighbor)
+		})
+		st.layerAdj[sk] = groups
+	}
+}
+
+// refIDLess orders by ref, then id.
+func refIDLess(refA string, idA []byte, refB string, idB []byte) bool {
+	if refA != refB {
+		return refA < refB
+	}
+	return bytes.Compare(idA, idB) < 0
+}
+
 // sortedSubjects is the layer in a stable order (ref, then id) so nothing
 // Align decides depends on map iteration.
 func (st *state) sortedSubjects() []*Subject {
@@ -154,10 +215,7 @@ func (st *state) sortedSubjects() []*Subject {
 		subs = append(subs, s)
 	}
 	sort.SliceStable(subs, func(i, j int) bool {
-		if subs[i].Ref != subs[j].Ref {
-			return subs[i].Ref < subs[j].Ref
-		}
-		return bytes.Compare(subs[i].ID, subs[j].ID) < 0
+		return refIDLess(subs[i].Ref, subs[i].ID, subs[j].Ref, subs[j].ID)
 	})
 	return subs
 }
@@ -182,7 +240,8 @@ func (st *state) anchor() {
 }
 
 // seed gives every Subject neither placed nor held the candidates the loader
-// listed for it, each scored and queued.
+// listed for it, each queued. A listed handle a placed neighbor already
+// nominated was scored then, and is queued as it stands.
 func (st *state) seed() {
 	for _, s := range st.sortedSubjects() {
 		sk := string(s.ID)
@@ -200,7 +259,8 @@ func (st *state) seed() {
 			if h == nil || h.Kind != s.Kind {
 				continue
 			}
-			if _, ok := st.cands[sk][string(hid)]; ok {
+			if c := st.cands[sk][string(hid)]; c != nil {
+				st.push(sk, c)
 				continue
 			}
 			st.push(sk, st.candidate(sk, h))
@@ -315,12 +375,16 @@ func (st *state) corresponding(link adjLink, hid []byte) []adjLink {
 	return out
 }
 
-// place puts s on h and tells its neighbors. Of the canon neighbors of h
-// through a corresponding link, the most similar TopK plus ties, at most
-// TieCap, of the layer neighbor's kind become candidates of that neighbor, at
-// any similarity, ranked as Candidates ranks (keepTop), with s as the one that
-// nominated them. A neighbor that is already placed (and not fixed) is marked
-// dirty; one that is not placed has every candidate re-scored and queued.
+// place puts s on h and tells its neighbors. Each neighbor of s on the layer
+// (not held) is nominated once, over every link s shares with it: of the canon
+// neighbors of h through a corresponding link of any of them, the most similar
+// TopK plus ties, at most TieCap, of the layer neighbor's kind that are not yet
+// its candidates become candidates of that neighbor, at any similarity, ranked
+// as Candidates ranks (keepTop). A handle two links reach is nominated by the
+// first of them, in key order, which a nominated candidate names (via,
+// viaKey, viaBridge). A neighbor that is already placed (and not fixed) is then
+// marked dirty once; one that is not placed has every candidate re-scored and
+// queued once.
 func (st *state) place(sk string, hid []byte) {
 	st.placed[sk] = append([]byte(nil), hid...)
 	st.owner[string(hid)] = sk
@@ -329,9 +393,8 @@ func (st *state) place(sk string, hid []byte) {
 		reason = ReasonNeighborMoved
 	}
 	s := st.subjects[sk]
-	done := map[string]bool{}
-	for _, link := range st.layerAdj[sk] {
-		nk := string(link.neighbor)
+	for _, ng := range st.layerAdj[sk] {
+		nk := string(ng.neighbor)
 		ns := st.subjects[nk]
 		if ns == nil {
 			continue
@@ -342,34 +405,48 @@ func (st *state) place(sk string, hid []byte) {
 		_, nPlaced := st.placed[nk]
 		var fresh []scored
 		seen := map[string]bool{}
-		for _, ce := range st.corresponding(link, hid) {
-			g := st.canon.Handle(ce.neighbor)
-			if g == nil || g.Kind != ns.Kind || seen[string(g.ID)] {
-				continue
-			}
-			seen[string(g.ID)] = true
-			if c := st.cands[nk][string(g.ID)]; c != nil {
-				if st.fixedSet[nk] && len(c.via) == 0 {
-					c.via, c.viaKey = append([]byte(nil), s.ID...), link.key
+		owning := map[string]adjLink{}
+		for _, link := range ng.links {
+			for _, ce := range st.corresponding(link, hid) {
+				g := st.canon.Handle(ce.neighbor)
+				if g == nil || g.Kind != ns.Kind || seen[string(g.ID)] {
+					continue
 				}
-				continue
+				seen[string(g.ID)] = true
+				if c := st.cands[nk][string(g.ID)]; c != nil {
+					if st.fixedSet[nk] && len(c.via) == 0 {
+						st.nominate(c, s.ID, link)
+					}
+					continue
+				}
+				owning[string(g.ID)] = link
+				r := st.pair(ns, g)
+				fresh = append(fresh, scored{h: *g, evidence: r.Evidence, similarity: r.Similarity})
 			}
-			r := st.pair(ns, g)
-			fresh = append(fresh, scored{h: *g, evidence: r.Evidence, similarity: r.Similarity})
 		}
 		for _, h := range keepTop(fresh, st.cfg.Alignment) {
 			// An unplaced neighbor is re-scored below, with the rest.
 			c := st.candidate(nk, st.canon.Handle(h.ID))
-			c.via, c.viaKey = append([]byte(nil), s.ID...), link.key
+			st.nominate(c, s.ID, owning[string(h.ID)])
 		}
-		if st.fixedSet[nk] || done[nk] {
+		if st.fixedSet[nk] {
 			continue
 		}
-		done[nk] = true
 		if nPlaced {
 			st.markDirty(nk, mark{reason: reason, neighbor: s.ID})
 		} else {
 			st.rescore(nk, true)
+		}
+	}
+}
+
+// nominate records that the placed Subject via nominated c through link.
+func (st *state) nominate(c *cand, via []byte, link adjLink) {
+	c.via, c.viaKey = append([]byte(nil), via...), link.key
+	c.viaBridge = nil
+	for _, b := range link.Bridges {
+		if c.viaBridge == nil || bytes.Compare(b, c.viaBridge) < 0 {
+			c.viaBridge = bytes.Clone(b)
 		}
 	}
 }
@@ -386,13 +463,11 @@ func (st *state) release(sk string, why mark) {
 	st.releasedFrom[sk] = hid
 	st.move[sk] = Move{Reason: why.reason, NeighborSubjectID: why.neighbor}
 	st.rescore(sk, true)
-	done := map[string]bool{}
-	for _, link := range st.layerAdj[sk] {
-		nk := string(link.neighbor)
-		if done[nk] || st.subjects[nk] == nil {
+	for _, ng := range st.layerAdj[sk] {
+		nk := string(ng.neighbor)
+		if st.subjects[nk] == nil {
 			continue
 		}
-		done[nk] = true
 		if _, held := st.held[nk]; held {
 			continue
 		}
@@ -492,10 +567,7 @@ func (st *state) supports(subjectID, handleID, neighbor []byte) bool {
 	if !ok {
 		return false
 	}
-	for _, link := range st.layerAdj[string(subjectID)] {
-		if !bytes.Equal(link.neighbor, neighbor) {
-			continue
-		}
+	for _, link := range st.linksBetween(subjectID, neighbor) {
 		for _, ce := range st.corresponding(link, handleID) {
 			if bytes.Equal(ce.neighbor, g) {
 				return true
@@ -505,12 +577,36 @@ func (st *state) supports(subjectID, handleID, neighbor []byte) bool {
 	return false
 }
 
-// viaOf is the neighbor that nominated c while it still supports the pair.
-func (st *state) viaOf(sk string, c *cand) ([]byte, vocabkey.BridgeKey) {
-	if len(c.via) > 0 && st.supports([]byte(sk), c.handleID, c.via) {
-		return c.via, c.viaKey
+// links is every layer link of the Subject, neighbor by neighbor.
+func (st *state) links(subjectID []byte) iter.Seq[adjLink] {
+	return func(yield func(adjLink) bool) {
+		for _, ng := range st.layerAdj[string(subjectID)] {
+			for _, l := range ng.links {
+				if !yield(l) {
+					return
+				}
+			}
+		}
 	}
-	return nil, vocabkey.BridgeKey{}
+}
+
+// linksBetween is the layer links two Subjects share, in key order.
+func (st *state) linksBetween(subjectID, neighbor []byte) []adjLink {
+	for _, ng := range st.layerAdj[string(subjectID)] {
+		if bytes.Equal(ng.neighbor, neighbor) {
+			return ng.links
+		}
+	}
+	return nil
+}
+
+// viaOf is the neighbor that nominated c while it still supports the pair, the
+// layer link's key and the bridge that records it.
+func (st *state) viaOf(sk string, c *cand) ([]byte, vocabkey.BridgeKey, []byte) {
+	if len(c.via) > 0 && st.supports([]byte(sk), c.handleID, c.via) {
+		return c.via, c.viaKey, c.viaBridge
+	}
+	return nil, vocabkey.BridgeKey{}, nil
 }
 
 // pair is subject compare of layer Subject s and handle h, computed once for
@@ -543,7 +639,7 @@ func (st *state) evaluate(kind string, a, b subjectcompare.Values) subjectcompar
 // no corresponding canon link, has no result.
 func (st *state) segments(subjectID []byte, h *Handle, own float64, placedOf func(subjectID []byte) ([]byte, bool)) []segmentcompare.Result {
 	var out []segmentcompare.Result
-	for _, link := range st.layerAdj[string(subjectID)] {
+	for link := range st.links(subjectID) {
 		ns := st.subjects[string(link.neighbor)]
 		if ns == nil {
 			continue

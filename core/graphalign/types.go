@@ -16,8 +16,8 @@ type Subject = subjectcompare.Subject
 type Handle = subjectcompare.Subject
 
 // Layer is one Source's primary Subjects and bridges, recorded or implied by
-// the kinship patterns. A bridge is a kinship.Link; its Edge's Associations are
-// the bridge Subjects behind it, which the layers never read.
+// the kinship patterns. A bridge is a kinship.Link; its Recording.Bridges are
+// the bridge Subjects that record it directly, which a via row names.
 type Layer struct {
 	Subjects []Subject
 	Bridges  []kinship.Link
@@ -69,9 +69,11 @@ const (
 )
 
 // Via is the layer edge that seeded this row's handle, when the walk
-// reached it from an already-decided neighbor.
+// reached it from an already-decided neighbor. BridgeSubjectID is the bridge
+// Subject that records that edge, empty for an edge only kinship implies.
 type Via struct {
 	NeighborSubjectID []byte
+	BridgeSubjectID   []byte
 	Key               vocabkey.BridgeKey
 }
 

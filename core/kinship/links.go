@@ -2,6 +2,7 @@ package kinship
 
 import (
 	"bytes"
+	"slices"
 
 	"github.com/Jake-Robins-Studios/provenencia/core/segmentcompare"
 	"github.com/Jake-Robins-Studios/provenencia/core/vocabkey"
@@ -48,8 +49,18 @@ func NewLinkSet() *LinkSet { return &LinkSet{at: map[linkKey]int{}} }
 func (s *LinkSet) Links() []Link { return s.links }
 
 // Add merges l into the link with the same ends and keys, or appends it. The
-// set holds its own copy of every end, association and pivot.
+// set holds its own copy of every end, association and pivot. A link that is
+// not only implied records itself through its Associations, which become its
+// Recording.Bridges.
 func (s *LinkSet) Add(l Link) {
+	if !l.OnlyImplied {
+		l.Recording.Bridges = nil
+		for _, a := range l.Associations {
+			if !slices.ContainsFunc(l.Recording.Bridges, func(x []byte) bool { return bytes.Equal(x, a) }) {
+				l.Recording.Bridges = append(l.Recording.Bridges, a)
+			}
+		}
+	}
 	k := linkKeyOf(l.A, l.B, l.KeyA, l.KeyB)
 	if i, ok := s.at[k]; ok {
 		have := &s.links[i]

@@ -100,4 +100,23 @@ func TestLinkSet(t *testing.T) {
 			t.Fatalf("links %+v, want one carrying %+v", got, imp.Recording())
 		}
 	})
+	t.Run("a link records itself through the bridges added as recorded, not the ones implied", func(t *testing.T) {
+		implied := func(assoc ...[]byte) kinship.Implied {
+			e := spouse(1, 2, 0).Edge
+			e.Associations = assoc
+			return kinship.Implied{Edge: e, Pattern: kinship.PatternMarriageSpouses, Event: event(1)}
+		}
+		s := kinship.NewLinkSet()
+		s.Add(spouse(1, 2, 1))
+		s.AddImplied(implied(bridgeID(2), bridgeID(3)))
+		got := s.Links()
+		if len(got) != 1 || !reflect.DeepEqual(got[0].Bridges, [][]byte{bridgeID(1)}) || len(got[0].Associations) != 3 {
+			t.Fatalf("links %+v, want one with Bridges [b1] and 3 associations", got)
+		}
+		only := kinship.NewLinkSet()
+		only.AddImplied(implied(bridgeID(2), bridgeID(3)))
+		if got := only.Links(); len(got) != 1 || len(got[0].Bridges) != 0 || len(got[0].Associations) != 2 {
+			t.Fatalf("links %+v, want one implied link with no Bridges", got)
+		}
+	})
 }
