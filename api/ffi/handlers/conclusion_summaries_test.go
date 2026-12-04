@@ -977,7 +977,7 @@ func TestSummaryByKindIsBuilt(t *testing.T) {
 func TestConclusionSummaryProtoMisses(t *testing.T) {
 	id := mustUUIDBytes(t)
 	place := conclusionsummaries.PlaceSummary{Entity: canonicalentities.Entity{ID: id}}
-	s := conclusionsummaries.NewSummaries(nil, nil, []conclusionsummaries.PlaceSummary{place})
+	s := conclusionsummaries.NewSummaries(conclusionsummaries.RowsOf([]conclusionsummaries.PlaceSummary{place}))
 	if got := conclusionSummaryProto(s, vocabkey.Place, id, nil); got.GetPlace() == nil {
 		t.Fatalf("a place id asked as place = %v, want the place", got)
 	}

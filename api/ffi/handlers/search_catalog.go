@@ -93,7 +93,7 @@ func locationToProto(loc workspacelocation.Location) *engine.WorkspaceLocation {
 	}
 }
 
-// fillHitSummaries attaches the list summary for each person, event, and place
+// fillHitSummaries attaches the list summary for each primary-kind
 // hit, with the lead picture path its list row shows.
 func fillHitSummaries(c *database.Catalog, hits []*engine.SearchHit) error {
 	var w conclusionsummaries.Want

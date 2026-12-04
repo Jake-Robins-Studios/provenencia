@@ -86,9 +86,13 @@ type KindSpec struct {
 	ContextSections []string
 	ContextBoost    float64
 	Fields          []FieldWeight
-	// Handle marks a Conclusion handle kind (person, event, place): its hits
+	// Handle marks a Conclusion handle kind (a primary kind): its hits
 	// carry member counts and read the handle field map.
 	Handle bool
+	// Words name the kind in a query ("person", "org"). Beside another word,
+	// one sorts the kind's hits first and is not searched as text
+	// (readKindWords).
+	Words []string
 }
 
 // Registry is the declarative searchable-kind table for Spike 3+.
@@ -144,15 +148,16 @@ var Registry = []KindSpec{
 }
 
 // Handle kinds join the omnibar default (S9-35). Priority, high to low:
-// persons, events, places, then sources (1, above). Types and fields stay at 0.
+// persons, events, places and organizations, then sources (1, above). Types and fields stay at 0.
 // Documents are match text from the list summaries.
 func init() {
-	handle := func(kind string, priority int) {
+	handle := func(kind string, priority int, words ...string) {
 		Registry = append(Registry, KindSpec{
 			Kind:                kind,
 			DefaultInEverything: true,
 			Priority:            priority,
 			Handle:              true,
+			Words:               words,
 			Fields: []FieldWeight{
 				{Name: "title", Weight: 10},
 				{Name: "ref", Weight: 12},
@@ -160,9 +165,43 @@ func init() {
 			},
 		})
 	}
-	handle(KindPerson, 4)
-	handle(KindEvent, 3)
-	handle(KindPlace, 2)
+	handle(KindPerson, 4, "person", "people")
+	handle(KindEvent, 3, "event")
+	handle(KindPlace, 2, "place")
+	handle(KindOrganization, 2, "organization", "org")
+}
+
+// kindWordMinPrefix is the shortest start of a kind word that names the kind
+// while it is typed ("orga"); a shorter one ("eve", "or") is only text.
+const kindWordMinPrefix = 4
+
+// readKindWords splits a query's tokens into the kinds its kind words name and
+// the tokens left to search as text. A kind word beside another word is only a
+// hint: its kind's hits sort first, and it matches no text. A query of kind
+// words alone names no kind and keeps them all as text.
+func readKindWords(tokens []string) (named map[string]bool, text []string) {
+	for _, tok := range tokens {
+		kind := ""
+		for _, spec := range Registry {
+			for _, w := range spec.Words {
+				if tok == w || (len(tok) >= kindWordMinPrefix && strings.HasPrefix(w, tok)) {
+					kind = spec.Kind
+				}
+			}
+		}
+		if kind == "" {
+			text = append(text, tok)
+			continue
+		}
+		if named == nil {
+			named = map[string]bool{}
+		}
+		named[kind] = true
+	}
+	if len(text) == 0 {
+		return nil, tokens
+	}
+	return named, text
 }
 
 // effectiveKinds is the kinds a query may return: q.Kinds that the registry

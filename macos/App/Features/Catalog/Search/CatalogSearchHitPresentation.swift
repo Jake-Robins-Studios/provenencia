@@ -9,7 +9,7 @@ enum CatalogSearchHitPresentation {
         case .source, nil: L10n.Workspace.omnibarKindSource
         case .sourceType: L10n.Workspace.omnibarKindType
         case .metadataField: L10n.Workspace.omnibarKindMetadataField
-        case .person, .event, .place: preconditionFailure("A primary kind returned above.")
+        case .person, .event, .place, .organization: preconditionFailure("A primary kind returned above.")
         case .evidenceGraph: L10n.Workspace.omnibarKindEvidenceGraph
         }
     }
@@ -54,7 +54,7 @@ enum CatalogSearchHitPresentation {
     /// VoiceOver label for a result row — title, kind, subtitle, ref, match context.
     static func accessibilityLabel(for hit: CatalogSearchHit, orders: NameFormatOrders = NameFormatOrders()) -> String {
         var parts = [
-            title(for: hit, orders: orders),
+            titleSource(for: hit, orders: orders).spokenText,
             L10n.string(kindLabel(for: hit.searchKind)),
         ]
         let subtitle = secondary(for: hit).trimmingCharacters(in: .whitespacesAndNewlines)
@@ -72,10 +72,16 @@ enum CatalogSearchHitPresentation {
         return L10n.list(parts)
     }
 
-    /// Title the list would show. Falls back to the indexed title when the hit
-    /// has no structured summary.
+    /// Title the list would show, with how it draws: a name plain, a research
+    /// label italic. Falls back to the indexed title when the hit has no
+    /// structured summary.
+    static func titleSource(for hit: CatalogSearchHit, orders: NameFormatOrders = NameFormatOrders()) -> PVTitleSource {
+        hit.summary.map { ConclusionSummaryDisplay.titleSource($0, style: .sorted, orders: orders) } ?? .name(hit.title)
+    }
+
+    /// The title's text, for a place that draws plain text (the record picker).
     static func title(for hit: CatalogSearchHit, orders: NameFormatOrders = NameFormatOrders()) -> String {
-        hit.summary.map { ConclusionSummaryDisplay.title($0, style: .sorted, orders: orders) } ?? hit.title
+        titleSource(for: hit, orders: orders).text
     }
 
     /// Secondary line the list would show.
@@ -96,7 +102,7 @@ enum CatalogSearchHitPresentation {
     }
 
     /// The lead thumbnail, or nil when `CatalogSearchHitRow` draws an image:
-    /// a `source` hit's cover, or a person/event/place hit's lead picture.
+    /// a `source` hit's cover, or a primary-kind hit's lead picture.
     static func leadThumbnail(for hit: CatalogSearchHit) -> PVThumbnail.Content? {
         if !(hit.summary?.pictureImageRelPath ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
             return nil
@@ -104,7 +110,7 @@ enum CatalogSearchHitPresentation {
         switch hit.searchKind {
         case .source:
             return nil
-        case .person, .event, .place:
+        case .person, .event, .place, .organization:
             return fallbackMark(for: hit).map { ConclusionListRow.thumbnail(mark: $0) }
         case .sourceType:
             if hit.iconKey.isEmpty { return PVThumbnail.Content(glyph: WorkspaceSection.sourceTypes.glyph) }

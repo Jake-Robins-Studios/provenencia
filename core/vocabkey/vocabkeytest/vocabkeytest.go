@@ -19,9 +19,7 @@ const (
 
 // Unbuilt lists, by primary kind, the layers that have no entry for it yet. A
 // PR that builds a layer for a kind adds the entry and removes the layer here.
-var Unbuilt = map[string][]string{
-	vocabkey.Organization: {LayerSearch},
-}
+var Unbuilt = map[string][]string{}
 
 // Built returns the primary kinds that layer has an entry for, in
 // vocabkey.PrimaryKinds order: every primary kind except those Unbuilt names

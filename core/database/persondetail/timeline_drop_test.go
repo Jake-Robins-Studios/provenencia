@@ -28,8 +28,8 @@ func TestDropUnreadEvents(t *testing.T) {
 	}
 	// Event 1 and participant 11 were not read; participant 12 was not read.
 	summaries := conclusionsummaries.NewSummaries(
-		[]conclusionsummaries.PersonSummary{person(10)},
-		[]conclusionsummaries.EventSummary{event(2), event(3)}, nil)
+		conclusionsummaries.RowsOf([]conclusionsummaries.PersonSummary{person(10)}),
+		conclusionsummaries.RowsOf([]conclusionsummaries.EventSummary{event(2), event(3)}))
 	got := dropUnreadEvents(rows, summaries)
 	if len(got) != 2 || !bytes.Equal(got[0].Event, id(2)) || len(got[0].Participants) != 1 || !bytes.Equal(got[0].Participants[0].ID, id(10)) {
 		t.Fatalf("got %+v", got)

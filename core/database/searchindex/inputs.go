@@ -12,7 +12,7 @@ import (
 	"github.com/Jake-Robins-Studios/provenencia/core/database/sqlbatch"
 )
 
-// catalog_search_inputs records what each person, event and place summary was
+// catalog_search_inputs records what each primary-kind summary was
 // composed from, and the handles at each association's ends, so a write can
 // find the rows it moved. This package writes it with the documents, in the
 // same transaction, and clears and rebuilds it with them.
@@ -34,7 +34,7 @@ const (
 )
 
 // writeInputs replaces the inputs of every id in the batch as a dependent: the
-// composed keys of a person, event or place that is not merged, and the ends
+// composed keys of a primary-kind handle that is not merged, and the ends
 // of an association handle. A gone or merged id keeps none.
 //
 // The IN list is bounded: ids is one sqlbatch.Each chunk from reprojectOn.

@@ -9,7 +9,7 @@ struct CatalogSearchHitRow: View {
     var body: some View {
         PVSearchHitRow(
             lead: { leadView },
-            title: CatalogSearchHitPresentation.title(for: hit, orders: session.nameFormat),
+            title: CatalogSearchHitPresentation.titleSource(for: hit, orders: session.nameFormat),
             kindLabel: CatalogSearchHitPresentation.kindLabel(for: hit.searchKind),
             secondary: CatalogSearchHitPresentation.secondary(for: hit),
             ref: hit.ref,

@@ -15,6 +15,7 @@ import (
 	"github.com/Jake-Robins-Studios/provenencia/core/database/catalogmodel"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/effects"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/files"
+	"github.com/Jake-Robins-Studios/provenencia/core/ref"
 	"github.com/Jake-Robins-Studios/provenencia/core/valuecompare"
 )
 
@@ -40,7 +41,12 @@ const (
 //	11: summary inputs beside the handle documents (S14-40).
 //	12: an Event's dating, as-ofs included (S16-42).
 //	13: an event's places are its location links' records reconciled (S16-80).
-const ProjectionVersion = 13
+//	14: Organization handles (S17-10).
+//	15: an Organization's and an Event's type, and each handle's kind word, as
+//	    match text (S17-10).
+//	16: a ref's token without its prefix in the FTS ref columns, and no kind
+//	    word: the query reads it instead (S17-10).
+const ProjectionVersion = 16
 
 // Tagged body line prefixes for Source rollups (parsed by core/search for
 // match field codes + snippets).
@@ -50,9 +56,9 @@ const (
 	BodyTagFilename = "filename:\t"
 )
 
-// Tagged secondary line prefixes for Person and Place handle documents
-// (parsed by core/search for match field codes + snippets, except the alias
-// tag, which only makes the line findable). Each tag is ASCII punctuation and
+// Tagged secondary line prefixes for handle documents (parsed by core/search
+// for match field codes + snippets, except the alias tag, which only makes the
+// line findable: folded-in nicknames, a type term, the kind word). Each tag is ASCII punctuation and
 // a tab, which the tokenizer and the value rules drop as separators, so no tag
 // word is searchable.
 const (
@@ -99,18 +105,30 @@ func Delete(q database.Execer, kind, entityID string) error {
 	}
 	if _, err := q.Exec(
 		`INSERT INTO catalog_search_fts(catalog_search_fts, rowid, title, ref, secondary, body, folded) VALUES('delete', ?, ?, ?, ?, ?, ?)`,
-		rowid, title, ref, secondary, body, folded,
+		rowid, title, RefMatchText(ref), secondary, body, folded,
 	); err != nil {
 		return err
 	}
 	if _, err := q.Exec(
 		`INSERT INTO catalog_search_fts_trigram(catalog_search_fts_trigram, rowid, title, ref, secondary, body) VALUES('delete', ?, ?, ?, ?, ?)`,
-		rowid, title, ref, secondary, body,
+		rowid, title, RefMatchText(ref), secondary, body,
 	); err != nil {
 		return err
 	}
 	_, err = q.Exec(`DELETE FROM catalog_search_docs WHERE rowid = ?`, rowid)
 	return err
+}
+
+// RefMatchText is a ref's match text in the FTS ref columns: its token without
+// the prefix, so a word like "org" or "per" does not match every ref of a kind.
+// A whole or partial ref still finds its document through the docs table's ref
+// (core/search ref path). A value that is not a ref is kept as it is.
+func RefMatchText(r string) string {
+	if !ref.Valid(strings.ToUpper(strings.TrimSpace(r))) {
+		return r
+	}
+	_, token, _ := strings.Cut(strings.TrimSpace(r), "-")
+	return token
 }
 
 // Upsert replaces the document for (kind, entity_id).
@@ -155,13 +173,13 @@ func Upsert(q database.Execer, doc Document) error {
 	}
 	if _, err = q.Exec(
 		`INSERT INTO catalog_search_fts(rowid, title, ref, secondary, body, folded) VALUES (?, ?, ?, ?, ?, ?)`,
-		rowid, doc.Title, doc.Ref, doc.Secondary, doc.Body, folded,
+		rowid, doc.Title, RefMatchText(doc.Ref), doc.Secondary, doc.Body, folded,
 	); err != nil {
 		return err
 	}
 	_, err = q.Exec(
 		`INSERT INTO catalog_search_fts_trigram(rowid, title, ref, secondary, body) VALUES (?, ?, ?, ?, ?)`,
-		rowid, doc.Title, doc.Ref, doc.Secondary, doc.Body,
+		rowid, doc.Title, RefMatchText(doc.Ref), doc.Secondary, doc.Body,
 	)
 	return err
 }

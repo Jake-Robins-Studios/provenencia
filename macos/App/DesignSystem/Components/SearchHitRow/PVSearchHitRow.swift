@@ -6,7 +6,7 @@ import SwiftUI
 /// Board: Spike 3 Omnibar Results / Omnibar Hit Row → `PVSearchHitRow`.
 struct PVSearchHitRow<Lead: View>: View {
     let lead: Lead
-    let title: String
+    let title: PVTitleSource
     let kindLabel: LocalizedStringResource
     let secondary: String
     let ref: String
@@ -16,7 +16,7 @@ struct PVSearchHitRow<Lead: View>: View {
 
     init(
         @ViewBuilder lead: () -> Lead,
-        title: String,
+        title: PVTitleSource,
         kindLabel: LocalizedStringResource,
         secondary: String,
         ref: String,
@@ -40,11 +40,9 @@ struct PVSearchHitRow<Lead: View>: View {
 
             VStack(alignment: .leading, spacing: 2) {
                 HStack(alignment: .firstTextBaseline, spacing: PVSpacing.space4) {
-                    Text(title)
+                    PVTitleText(title, emphasized: true)
                         .font(PVFont.body(size: PVTypeScale.bodySmall, weight: PVFontWeight.semibold))
                         .foregroundStyle(PVColor.textPrimary)
-                        .lineLimit(1)
-                        .truncationMode(.tail)
                         .frame(maxWidth: .infinity, alignment: .leading)
                     PVBadge(kindLabel, tone: .neutral, subtle: true)
                 }
@@ -90,7 +88,7 @@ struct PVSearchHitRow<Lead: View>: View {
     VStack(spacing: 0) {
         PVSearchHitRow(
             lead: { PVThumbnail(PVThumbnail.Content(glyph: .symbol(.scrollText)), size: 40) },
-            title: "Ilminster parish register, 1841–1852",
+            title: .name("Ilminster parish register, 1841–1852"),
             kindLabel: L10n.Workspace.omnibarKindSource,
             secondary: "Parish register",
             ref: "SRC-3K9M2",
@@ -99,7 +97,7 @@ struct PVSearchHitRow<Lead: View>: View {
         )
         PVSearchHitRow(
             lead: { PVThumbnail(PVThumbnail.Content(glyph: .symbol(.library)), size: 40) },
-            title: "Parish register",
+            title: .label("Parish register"),
             kindLabel: L10n.Workspace.omnibarKindType,
             secondary: "parish-register",
             ref: "",

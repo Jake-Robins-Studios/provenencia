@@ -10870,7 +10870,7 @@ type SearchCatalogRequest struct {
 	Query      string                 `protobuf:"bytes,2,opt,name=query,proto3" json:"query,omitempty"`
 	Location   *WorkspaceLocation     `protobuf:"bytes,3,opt,name=location,proto3" json:"location,omitempty"` // current place; at least section for context boosts
 	// Restrict hits to these kinds. Empty = the omnibar's default set
-	// (sources, types, metadata fields, persons, events, places, and Evidence graphs).
+	// (sources, types, metadata fields, the primary kinds, and Evidence graphs).
 	Kinds         []string `protobuf:"bytes,4,rep,name=kinds,proto3" json:"kinds,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -10936,7 +10936,7 @@ func (x *SearchCatalogRequest) GetKinds() []string {
 
 type SearchHit struct {
 	state    protoimpl.MessageState `protogen:"open.v1"`
-	Kind     string                 `protobuf:"bytes,1,opt,name=kind,proto3" json:"kind,omitempty"` // source | source_type | metadata_field | person | event | place | evidence_graph
+	Kind     string                 `protobuf:"bytes,1,opt,name=kind,proto3" json:"kind,omitempty"` // source | source_type | metadata_field | person | event | place | organization | evidence_graph
 	Id       string                 `protobuf:"bytes,2,opt,name=id,proto3" json:"id,omitempty"`
 	Ref      string                 `protobuf:"bytes,3,opt,name=ref,proto3" json:"ref,omitempty"`
 	Title    string                 `protobuf:"bytes,4,opt,name=title,proto3" json:"title,omitempty"`
@@ -10950,8 +10950,8 @@ type SearchHit struct {
 	IconKey          string `protobuf:"bytes,9,opt,name=icon_key,json=iconKey,proto3" json:"icon_key,omitempty"`                              // Source type icon, or type hit icon; empty for fields
 	// Optional raw snippet for body/rollup matches (notes/metadata/filename). No English prefix.
 	MatchSnippet string `protobuf:"bytes,10,opt,name=match_snippet,json=matchSnippet,proto3" json:"match_snippet,omitempty"`
-	MemberCount  int32  `protobuf:"varint,11,opt,name=member_count,json=memberCount,proto3" json:"member_count,omitempty"` // accepted members, for person / event / place hits
-	// The list summary for a person, event, or place hit. Title and subtitle
+	MemberCount  int32  `protobuf:"varint,11,opt,name=member_count,json=memberCount,proto3" json:"member_count,omitempty"` // accepted members, for primary-kind hits
+	// The list summary for a primary-kind hit. Title and subtitle
 	// stay match text; the app formats the row from this summary (S9-35).
 	Summary       *ConclusionSummary `protobuf:"bytes,12,opt,name=summary,proto3" json:"summary,omitempty"`
 	unknownFields protoimpl.UnknownFields

@@ -31,6 +31,11 @@ struct SearchCatalogStoreTests {
             projectDir: projectDir, query: "anything", location: nil, kinds: ["person", "place"]
         )
         #expect(some.map(\.id) == ["p1", "l1"])
+        store.seededSearchHits.append(.fixture(kind: "organization", id: "o1"))
+        let organizations = try await store.searchCatalog(
+            projectDir: projectDir, query: "anything", location: nil, kinds: ["organization"]
+        )
+        #expect(organizations.map(\.id) == ["o1"])
         let none = try await store.searchCatalog(
             projectDir: projectDir, query: "anything", location: nil, kinds: ["nonsense"]
         )

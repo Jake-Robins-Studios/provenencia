@@ -1,6 +1,6 @@
 # S17-10 — Organizations in search
 
-**Status:** Planned
+**Status:** Landed in [#1141](https://github.com/Jake-Robins-Studios/provenencia/pull/1141) (2026-12-04)
 **Spike / slice:** Spike 17 · Slice 4 — Organizations as Conclusions
 **Map row:** [`../deployment-plan.md`](../deployment-plan.md#pr-map)
 **Brief:** — (no chrome change: an organization hit is the existing hit row, with the organization mark, kind chip and second line S17-04 and S17-08 already ship)
@@ -14,6 +14,8 @@
 **Context:** working rule "Organization is a fourth primary kind, and kinds are data" ([map](../deployment-plan.md#kinds-and-vocabulary)); S17-01 D-3 (`vocabkeytest.Unbuilt`); S17-08's Next adds (`Summaries.Organization(id)`); S17-17's shared search arm (user, 2026-12-02)
 **Planned:** 2026-12-04 against `main` @ `1664da7`
 **Review:** [`S17-10-organizations-in-search.review.md`](S17-10-organizations-in-search.review.md) — Fits with changes; Ready with changes (two rounds)
+
+**Landed:** A query that also reads the title ("Smith family" against the title "Smith") reports reason `title`, not `name`, under the existing scorer, so AC-1.2, T-1 and the manual-check step 3 search "family" instead; the AC changed with the user's approval (2026-12-04), the scorer is unchanged. T-8 appends its `o1` hit inside the test, not in `seededStore()`. Version 0.71.0 (main was 0.70.2).
 
 ### Implementer — read this first
 
@@ -45,7 +47,7 @@ Organization becomes the fourth handle kind in the search layer, the last layer 
 | AC | Given / when | Then |
 | --- | --- | --- |
 | AC-1.1 | Promoted organization "Smith" (household; names Smith, Smith family) and person "Mary Smith"; omnibar "Smith" | Both hits. The organization hit: kind `organization`, title "Smith", chip "Organization", organization mark, second line "Household", its `ORG-` ref |
-| AC-1.2 | Omnibar "Smith family" | The organization hit, with the match line "Name: Smith family" |
+| AC-1.2 | Omnibar "family" | The organization hit, with the match line "Name: Smith family" |
 | AC-1.3 | Return on the organization hit | The Organization page opens; Back returns to where the omnibar was opened |
 | AC-1.4 | A label-only organization "the Brown household"; omnibar "Brown" | Its hit, titled by the label (italic, as the list draws it) |
 | AC-1.5 | Omnibar with the organization's ref | The hit, match reason `ref` |
@@ -237,7 +239,7 @@ Commits: one per behavior; STEP-3 and STEP-4 are one commit, since `TestSwiftVoc
 
 | ID | Layer | File · test | Case: input → expected | Covers |
 | --- | --- | --- | --- | --- |
-| T-1 | Go | `core/search/handles_test.go` `TestHandleSearchFindsOrganizations` *(new)*, table-driven over one fixture | Promoted "Smith" + "Smith family", "Mary Smith" person, an organization promoted with no names (`f.organization()`, as `TestHandleWithoutValuesIsFoundByRef` promotes a bare person), then labelled "the Brown household" with `writes.RunChanges(f.C, writes.Op{Action: "set_research_label", UserID: f.user}, …canonicalentities.SetLabel…)`, as the `SetResearchLabel` handler (`api/ffi/handlers/conclusion_detail.go`) does; the `canonical_entities` effect reprojects it (`TestSetResearchLabel` searches after it): "Smith" no kinds → `organization:` and `person:` refs; "Smith" kind organization → one hit, title "Smith", location section `organizations`, entity id, member count 1; "Smith family" → reason `name`, snippet "Smith family"; "Brown" → the labelled hit, title "the Brown household"; the ref → reason `ref`; a second "Smith" organization merged into the first (as `TestMergedHandleLeavesTheIndex`) → one hit | AC-1.1, AC-1.2, AC-1.4, AC-1.5, AC-1.6, D-1 |
+| T-1 | Go | `core/search/handles_test.go` `TestHandleSearchFindsOrganizations` *(new)*, table-driven over one fixture | Promoted "Smith" + "Smith family", "Mary Smith" person, an organization promoted with no names (`f.organization()`, as `TestHandleWithoutValuesIsFoundByRef` promotes a bare person), then labelled "the Brown household" with `writes.RunChanges(f.C, writes.Op{Action: "set_research_label", UserID: f.user}, …canonicalentities.SetLabel…)`, as the `SetResearchLabel` handler (`api/ffi/handlers/conclusion_detail.go`) does; the `canonical_entities` effect reprojects it (`TestSetResearchLabel` searches after it): "Smith" no kinds → `organization:` and `person:` refs; "Smith" kind organization → one hit, title "Smith", location section `organizations`, entity id, member count 1; "family" → reason `name`, snippet "Smith family"; "Brown" → the labelled hit, title "the Brown household"; the ref → reason `ref`; a second "Smith" organization merged into the first (as `TestMergedHandleLeavesTheIndex`) → one hit | AC-1.1, AC-1.2, AC-1.4, AC-1.5, AC-1.6, D-1 |
 | T-2 | Go | same file, `TestKindPriorityIsATenthOfTheScore` | Add an organization hit at equal text → order person, event, organization, place, source, evidence_graph, source_type | D-5 |
 | T-3 | Go | `core/database/searchindex/searchindex_test.go` `TestMatchTextListsEachAlternateOnce` | New rows, organization head: summary `Names` Smith, Smith family with `cached` Smith, smith, Smith family, Smyth → title "Smith", secondary `=\tSmith family`, `=\tSmyth`; no summary row with `cached` Smith, Smith family → title "", secondary `=\tSmith`, `=\tSmith family` | D-1, D-2, D-9 |
 | T-4 | Go | same file, `TestEventSecondaryIndexesDating` | Pinned version 14 | D-6 |
@@ -271,7 +273,7 @@ AC-1.3, AC-2.1 and AC-2.2 are manual (§10 steps 3 and 6): opening a hit and pic
 
 1. Open the dogfood project (indexed before this build). The first open rebuilds the index (AC-3.1).
 2. Omnibar "Smith": the Smith household is listed with the organization mark, "Organization" chip, "Household" second line and its `ORG-` ref, beside the Smith people (AC-1.1).
-3. Omnibar "Smith family" (or another of its names): the household, with "Name: Smith family" (AC-1.2). Return opens the Organization page; Back returns (AC-1.3).
+3. Omnibar "family" (or another of its alternate names): the household, with "Name: Smith family" (AC-1.2). Return opens the Organization page; Back returns (AC-1.3).
 4. Omnibar "Air Force": the Air Force organization. Omnibar the household's `ORG-` ref: the household (AC-1.5). The merged 1911 household is not listed (AC-1.6).
 5. Give an unnamed organization the research label "the Brown household"; omnibar "Brown": it is listed, titled in italics (AC-1.4).
 6. On a 1911 census graph, Promote, the household row, Find another record…, "Smith": the 1901 household is listed; pick it, then cancel (AC-2.1). "Jones": "No organizations match “Jones”" (AC-2.2).

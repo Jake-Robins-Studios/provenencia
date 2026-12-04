@@ -112,39 +112,52 @@ func TestEventMatchTitleCoupleUsesTypeWord(t *testing.T) {
 func TestMatchTextListsEachAlternateOnce(t *testing.T) {
 	place := conclusionsummaries.PlaceSummary{Names: []string{"Montréal", "Ville-Marie"}, Parents: []string{"Québec"}}
 	person := conclusionsummaries.PersonSummary{Name: &namevalue.Value{Form: "José Robins"}}
+	org := conclusionsummaries.OrganizationSummary{Names: []string{"Smith", "Smith family"}}
 	for _, tt := range []struct {
 		name          string
 		head          handleHead
-		v             handleValues
+		cached        []string
 		wantTitle     string
 		wantSecondary []string
 	}{
 		{
 			name: "place", head: handleHead{id: "p", kind: vocabkey.Place},
-			v:         handleValues{vocabkey.PropertyToponym: {"Montréal", "Montreal", "Ville-Marie", "Ville Marie"}},
+			cached:    []string{"Montréal", "Montreal", "Ville-Marie", "Ville Marie"},
 			wantTitle: "Montréal", wantSecondary: []string{"@\tVille-Marie", "Québec"},
 		},
 		{
 			name: "person", head: handleHead{id: "p", kind: vocabkey.Person},
-			v:         handleValues{vocabkey.PropertyName: {"José Robins", "Jose Robins", "JOSÉ ROBINS", "Joe Robins"}},
+			cached:    []string{"José Robins", "Jose Robins", "JOSÉ ROBINS", "Joe Robins"},
 			wantTitle: "José Robins", wantSecondary: []string{"=\tJoe Robins"},
 		},
 		{
 			name: "label reading like the title adds no line", head: handleHead{id: "p", kind: vocabkey.Place, label: "montreal"},
-			v:         handleValues{vocabkey.PropertyToponym: {"Montréal", "Montreal", "Ville-Marie", "Ville Marie"}},
+			cached:    []string{"Montréal", "Montreal", "Ville-Marie", "Ville Marie"},
 			wantTitle: "Montréal", wantSecondary: []string{"@\tVille-Marie", "Québec"},
 		},
 		{
 			name: "a spelling that differs by a word break stays", head: handleHead{id: "p", kind: vocabkey.Place},
-			v:         handleValues{vocabkey.PropertyToponym: {"Montréal", "Ville-Marie", "Villemarie"}},
+			cached:    []string{"Montréal", "Ville-Marie", "Villemarie"},
 			wantTitle: "Montréal", wantSecondary: []string{"@\tVille-Marie", "@\tVillemarie", "Québec"},
+		},
+		{
+			name: "organization", head: handleHead{id: "p", kind: vocabkey.Organization},
+			cached:    []string{"Smith", "smith", "Smith family", "Smyth"},
+			wantTitle: "Smith", wantSecondary: []string{"=\tSmith family", "=\tSmyth"},
+		},
+		{
+			name: "organization with no summary row", head: handleHead{id: "q", kind: vocabkey.Organization},
+			cached:    []string{"Smith", "Smith family"},
+			wantTitle: "", wantSecondary: []string{"=\tSmith", "=\tSmith family"},
 		},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
-			person.Entity.ID, place.Entity.ID = []byte("p"), []byte("p")
+			person.Entity.ID, place.Entity.ID, org.Entity.ID = []byte("p"), []byte("p"), []byte("p")
 			summaries := conclusionsummaries.NewSummaries(
-				[]conclusionsummaries.PersonSummary{person}, nil, []conclusionsummaries.PlaceSummary{place})
-			title, secondary := matchText(tt.head, []byte("p"), tt.v, summaries)
+				conclusionsummaries.RowsOf([]conclusionsummaries.PersonSummary{person}),
+				conclusionsummaries.RowsOf([]conclusionsummaries.PlaceSummary{place}),
+				conclusionsummaries.RowsOf([]conclusionsummaries.OrganizationSummary{org}))
+			title, secondary := matchText(tt.head, []byte(tt.head.id), tt.cached, summaries)
 			if title != tt.wantTitle || !reflect.DeepEqual(secondary, tt.wantSecondary) {
 				t.Fatalf("title %q secondary %q, want %q %q", title, secondary, tt.wantTitle, tt.wantSecondary)
 			}
@@ -195,8 +208,8 @@ func TestFoldedWords(t *testing.T) {
 func TestMatchTextDropsAlternateTheFoldedColumnCovers(t *testing.T) {
 	place := conclusionsummaries.PlaceSummary{Names: []string{"Søby", "Soby"}}
 	place.Entity.ID = []byte("p")
-	summaries := conclusionsummaries.NewSummaries(nil, nil, []conclusionsummaries.PlaceSummary{place})
-	title, secondary := matchText(handleHead{id: "p", kind: vocabkey.Place}, []byte("p"), handleValues{}, summaries)
+	summaries := conclusionsummaries.NewSummaries(conclusionsummaries.RowsOf([]conclusionsummaries.PlaceSummary{place}))
+	title, secondary := matchText(handleHead{id: "p", kind: vocabkey.Place}, []byte("p"), nil, summaries)
 	if title != "Søby" || len(secondary) != 0 {
 		t.Fatalf("title %q secondary %q", title, secondary)
 	}
@@ -204,21 +217,21 @@ func TestMatchTextDropsAlternateTheFoldedColumnCovers(t *testing.T) {
 
 func TestMatchTextCarriesFoldedInNicknames(t *testing.T) {
 	for _, tt := range []struct {
-		form string
-		v    handleValues
-		want []string
+		form   string
+		cached []string
+		want   []string
 	}{
-		{"Thomas Smith", handleValues{vocabkey.PropertyName: {"Thomas Smith", "Tomas Smyth"}},
+		{"Thomas Smith", []string{"Thomas Smith", "Tomas Smyth"},
 			[]string{"=\tTomas Smyth", "~\tthom", "~\tthos", "~\ttom", "~\ttommy"}},
-		{"Tom Smith", handleValues{}, []string{"~\ttommy"}},
-		{"Hannah Smith", handleValues{}, []string{"~\tanna", "~\tnan", "~\tnanny"}},
-		{"Smith", handleValues{}, nil},
+		{"Tom Smith", nil, []string{"~\ttommy"}},
+		{"Hannah Smith", nil, []string{"~\tanna", "~\tnan", "~\tnanny"}},
+		{"Smith", nil, nil},
 	} {
 		t.Run(tt.form, func(t *testing.T) {
 			person := conclusionsummaries.PersonSummary{Name: namevaluetest.Western(tt.form)}
 			person.Entity.ID = []byte("p")
-			summaries := conclusionsummaries.NewSummaries([]conclusionsummaries.PersonSummary{person}, nil, nil)
-			_, secondary := matchText(handleHead{id: "p", kind: vocabkey.Person}, []byte("p"), tt.v, summaries)
+			summaries := conclusionsummaries.NewSummaries(conclusionsummaries.RowsOf([]conclusionsummaries.PersonSummary{person}))
+			_, secondary := matchText(handleHead{id: "p", kind: vocabkey.Person}, []byte("p"), tt.cached, summaries)
 			if !reflect.DeepEqual(secondary, tt.want) {
 				t.Fatalf("secondary %q, want %q", secondary, tt.want)
 			}
@@ -247,8 +260,8 @@ func TestEventSecondaryIndexesDating(t *testing.T) {
 	if got := eventMatchSecondary(dated); !reflect.DeepEqual(got, []string{"1849"}) {
 		t.Errorf("a date indexed %q", got)
 	}
-	if ProjectionVersion != 13 {
-		t.Errorf("ProjectionVersion = %d, want 13", ProjectionVersion)
+	if ProjectionVersion != 16 {
+		t.Errorf("ProjectionVersion = %d, want 16", ProjectionVersion)
 	}
 }
 
@@ -292,8 +305,8 @@ func TestMatchTextLabelFollowsTitleSource(t *testing.T) {
 			places: []conclusionsummaries.PlaceSummary{blank}, wantTitle: ""},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
-			summaries := conclusionsummaries.NewSummaries(nil, tt.events, tt.places)
-			title, secondary := matchText(tt.head, []byte("p"), handleValues{}, summaries)
+			summaries := conclusionsummaries.NewSummaries(conclusionsummaries.RowsOf(tt.events), conclusionsummaries.RowsOf(tt.places))
+			title, secondary := matchText(tt.head, []byte("p"), nil, summaries)
 			if title != tt.wantTitle || !reflect.DeepEqual(secondary, tt.wantSecondary) {
 				t.Fatalf("title %q secondary %q, want %q %q", title, secondary, tt.wantTitle, tt.wantSecondary)
 			}
@@ -304,8 +317,8 @@ func TestMatchTextLabelFollowsTitleSource(t *testing.T) {
 // A handle with no summary row is titled the way a handle with no name is: by
 // its label when it has one.
 func TestMatchTextLabelTitlesWhenSummaryMissing(t *testing.T) {
-	summaries := conclusionsummaries.NewSummaries(nil, nil, nil)
-	title, _ := matchText(handleHead{id: "p", kind: vocabkey.Place, label: "the mill"}, []byte("p"), handleValues{}, summaries)
+	summaries := conclusionsummaries.NewSummaries()
+	title, _ := matchText(handleHead{id: "p", kind: vocabkey.Place, label: "the mill"}, []byte("p"), nil, summaries)
 	if title != "the mill" {
 		t.Fatalf("title %q, want the mill", title)
 	}

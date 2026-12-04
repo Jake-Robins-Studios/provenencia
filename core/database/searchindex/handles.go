@@ -1,7 +1,6 @@
 package searchindex
 
 import (
-	"database/sql"
 	"strings"
 
 	"github.com/Jake-Robins-Studios/provenencia/core/conclusiontitle"
@@ -27,13 +26,6 @@ const (
 	sqlHandleHeads = `SELECT e.id, e.ref, COALESCE(e.label, ''), st.key, st.origin, e.merged_into_id IS NOT NULL
 		FROM canonical_entities e JOIN subject_types st ON st.id = e.subject_type_id
 		WHERE e.id IN (`
-	// Cached values of the Properties handle documents read: the alternate
-	// names and toponyms a summary does not show.
-	sqlHandleValues = `SELECT r.entity_id, p.key, r.rank, r.value_text, r.value_name
-		FROM auto_reconciler_values r
-		JOIN properties p ON p.id = r.property_id AND p.origin = 'provenencia'
-		WHERE p.key IN ('name', 'toponym')
-		  AND r.entity_id IN (`
 	sqlAllHandles = `SELECT id FROM canonical_entities ORDER BY id`
 )
 
@@ -78,9 +70,6 @@ type handleHead struct {
 	merged               bool
 }
 
-// handleText values for one handle: Property key → values in rank order.
-type handleValues map[string][]string
-
 // reprojectHandleBatch writes one batch of handles. The IN list is bounded: ids is one sqlbatch.Each chunk from reprojectOn.
 func reprojectHandleBatch(q database.Execer, g *graphcache.Graph, ids [][]byte) error {
 	in := database.SQLInPlaceholders(len(ids)) + `)`
@@ -113,10 +102,6 @@ func reprojectHandleBatch(q database.Execer, g *graphcache.Graph, ids [][]byte) 
 		return err
 	}
 
-	values, err := loadHandleValues(q, in, args)
-	if err != nil {
-		return err
-	}
 	summaries, err := loadHandleSummaries(g, heads)
 	if err != nil {
 		return err
@@ -145,52 +130,55 @@ func reprojectHandleBatch(q database.Execer, g *graphcache.Graph, ids [][]byte) 
 		if _, ok := matcherByKind[h.kind]; !ok {
 			continue
 		}
-		if err := Upsert(q, handleDocument(h, id, values[string(id)], summaries)); err != nil {
+		cached, err := titleValues(g, h.kind, id)
+		if err != nil {
+			return err
+		}
+		if err := Upsert(q, handleDocument(h, id, cached, summaries)); err != nil {
 			return err
 		}
 	}
 	return writeInputs(q, g, ids, heads, summaries)
 }
 
-func loadHandleValues(q database.Querier, in string, args []any) (map[string]handleValues, error) {
-	rows, err := q.Query(sqlHandleValues+in+` ORDER BY r.entity_id, p.key, r.rank`, args...)
+// titleValues are the cached values of the kind's title Property (the names a
+// summary does not show) in rank order, trimmed, empties dropped. The node is
+// the one loadHandleSummaries has already put in g.
+func titleValues(g *graphcache.Graph, kind string, id []byte) ([]string, error) {
+	key, ok := vocabkey.TitleProperty(kind)
+	if !ok {
+		return nil, nil
+	}
+	vocab, err := g.Vocabulary()
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
-	out := map[string]handleValues{}
-	for rows.Next() {
-		var (
-			entityID []byte
-			key      string
-			rank     int
-			text     sql.NullString
-			nameBlob []byte
-		)
-		if err := rows.Scan(&entityID, &key, &rank, &text, &nameBlob); err != nil {
-			return nil, err
-		}
+	propID := vocab.PropertyID(string(key), vocabkey.OriginProvenencia)
+	if propID == nil {
+		return nil, nil
+	}
+	n, err := g.Node(id)
+	if err != nil || n == nil {
+		return nil, err
+	}
+	var out []string
+	for _, row := range n.Values[string(propID)] {
 		var v string
 		switch {
-		case nameBlob != nil:
-			n, err := valuecodec.UnmarshalName(nameBlob)
+		case row.Name != nil:
+			name, err := valuecodec.UnmarshalName(row.Name)
 			if err != nil {
 				return nil, err
 			}
-			v = n.Form
-		case text.Valid:
-			v = text.String
+			v = name.Form
+		case row.HasText:
+			v = row.Text
 		}
-		if v = strings.TrimSpace(v); v == "" {
-			continue
+		if v = strings.TrimSpace(v); v != "" {
+			out = append(out, v)
 		}
-		k := string(entityID)
-		if out[k] == nil {
-			out[k] = handleValues{}
-		}
-		out[k][key] = append(out[k][key], v)
 	}
-	return out, rows.Err()
+	return out, nil
 }
 
 func loadHandleSummaries(g *graphcache.Graph, heads map[string]handleHead) (conclusionsummaries.Summaries, error) {
@@ -205,9 +193,10 @@ func loadHandleSummaries(g *graphcache.Graph, heads map[string]handleHead) (conc
 }
 
 // handleDocument is match text from the summary the lists use. Other cached
-// names and toponyms stay searchable when they are not the displayed title.
-func handleDocument(h handleHead, id []byte, v handleValues, summaries conclusionsummaries.Summaries) Document {
-	title, secondary := matchText(h, id, v, summaries)
+// values of the kind's title Property stay searchable when they are not the
+// displayed title.
+func handleDocument(h handleHead, id []byte, cached []string, summaries conclusionsummaries.Summaries) Document {
+	title, secondary := matchText(h, id, cached, summaries)
 	display := title
 	if display == "" {
 		display = h.ref
@@ -229,8 +218,8 @@ func handleDocument(h handleHead, id []byte, v handleValues, summaries conclusio
 // (matchText then titles it by its label, else its ref, and gives the label to
 // a handle that source says the label titles). A kind with no entry gets no
 // document.
-var matcherByKind = map[string]func(id []byte, v handleValues, summaries conclusionsummaries.Summaries) (title string, secondary, alts []string, source conclusiontitle.Source){
-	vocabkey.Person: func(id []byte, v handleValues, summaries conclusionsummaries.Summaries) (title string, secondary, alts []string, source conclusiontitle.Source) {
+var matcherByKind = map[string]func(id []byte, cached []string, summaries conclusionsummaries.Summaries) (title string, secondary, alts []string, source conclusiontitle.Source){
+	vocabkey.Person: func(id []byte, cached []string, summaries conclusionsummaries.Summaries) (title string, secondary, alts []string, source conclusiontitle.Source) {
 		var folds []string
 		if p, ok := summaries.Person(id); ok {
 			source = p.TitleSource()
@@ -240,22 +229,41 @@ var matcherByKind = map[string]func(id []byte, v handleValues, summaries conclus
 			}
 			secondary = append(secondary, personLifeMatch(p)...)
 		}
-		alts = distinctAlternates(title, v[vocabkey.PropertyName])
+		alts = distinctAlternates(title, cached)
 		secondary = append(secondary, tagged(alts, SecondaryTagName)...)
 		// The names that fold into the shown name: the reconciler hid them
 		// behind it, so search restores them (not read back as a match line).
 		secondary = append(secondary, tagged(folds, SecondaryTagAlias)...)
 		return title, secondary, alts, source
 	},
-	vocabkey.Event: func(id []byte, v handleValues, summaries conclusionsummaries.Summaries) (title string, secondary, alts []string, source conclusiontitle.Source) {
+	// An event's alternate names are not match text, so `cached` is unread.
+	vocabkey.Event: func(id []byte, cached []string, summaries conclusionsummaries.Summaries) (title string, secondary, alts []string, source conclusiontitle.Source) {
 		if e, ok := summaries.Event(id); ok {
 			source = e.TitleSource()
 			title = eventMatchTitle(e)
 			secondary = append(secondary, eventMatchSecondary(e)...)
+			// Its type, whatever titles it: a recorded name or a label hides
+			// the type word the generated title carries.
+			secondary = append(secondary, tagged(termWords(e.Type), SecondaryTagAlias)...)
 		}
 		return title, secondary, nil, source
 	},
-	vocabkey.Place: func(id []byte, v handleValues, summaries conclusionsummaries.Summaries) (title string, secondary, alts []string, source conclusiontitle.Source) {
+	vocabkey.Organization: func(id []byte, cached []string, summaries conclusionsummaries.Summaries) (title string, secondary, alts []string, source conclusiontitle.Source) {
+		var names, types []string
+		if o, ok := conclusionsummaries.RowOf[conclusionsummaries.OrganizationSummary](summaries, id); ok {
+			source = o.TitleSource()
+			if len(o.Names) > 0 {
+				title = o.Names[0]
+				names = o.Names[1:]
+			}
+			types = termWords(o.Type)
+		}
+		alts = distinctAlternates(title, names, cached)
+		secondary = append(secondary, tagged(alts, SecondaryTagName)...)
+		secondary = append(secondary, tagged(types, SecondaryTagAlias)...)
+		return title, secondary, alts, source
+	},
+	vocabkey.Place: func(id []byte, cached []string, summaries conclusionsummaries.Summaries) (title string, secondary, alts []string, source conclusiontitle.Source) {
 		var names, parents []string
 		if p, ok := summaries.Place(id); ok {
 			source = p.TitleSource()
@@ -267,19 +275,19 @@ var matcherByKind = map[string]func(id []byte, v handleValues, summaries conclus
 			}
 			parents = p.Parents
 		}
-		alts = distinctAlternates(title, names, v[vocabkey.PropertyToponym])
+		alts = distinctAlternates(title, names, cached)
 		secondary = append(secondary, tagged(alts, SecondaryTagToponym)...)
 		secondary = append(secondary, parents...)
 		return title, secondary, alts, source
 	},
 }
 
-func matchText(h handleHead, id []byte, v handleValues, summaries conclusionsummaries.Summaries) (string, []string) {
+func matchText(h handleHead, id []byte, cached []string, summaries conclusionsummaries.Summaries) (string, []string) {
 	var title string
 	var secondary, alts []string
 	source := conclusiontitle.Choose(false, h.label)
 	if match, ok := matcherByKind[h.kind]; ok {
-		title, secondary, alts, source = match(id, v, summaries)
+		title, secondary, alts, source = match(id, cached, summaries)
 		if source == "" {
 			source = conclusiontitle.Choose(false, h.label)
 		}
@@ -292,6 +300,22 @@ func matchText(h handleHead, id []byte, v handleValues, summaries conclusionsumm
 		}
 	}
 	return title, secondary
+}
+
+// termWords are a type term's label as match text: findable, never a match
+// line, since the hit's type line already shows it. The key stands in for a
+// term with no label.
+func termWords(t conclusionsummaries.TermFacts) []string {
+	if t.Term == nil {
+		return nil
+	}
+	if label := strings.TrimSpace(t.Term.Label); label != "" {
+		return []string{label}
+	}
+	if key := strings.TrimSpace(t.Term.Key); key != "" {
+		return []string{key}
+	}
+	return nil
 }
 
 func tagged(vals []string, tag string) []string {

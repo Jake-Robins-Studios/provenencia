@@ -41,6 +41,27 @@ struct CatalogSearchModelTests {
         #expect(CatalogSearchHitPresentation.accessibilityLabel(for: hit).hasPrefix(CatalogSearchHitPresentation.title(for: hit)))
     }
 
+    @Test func aHitDrawsItsTitleThroughItsTitleSource() {
+        let entity = CatalogCanonicalEntity(id: "o1", ref: "ORG-1", subjectTypeID: "t", label: "the Brown household")
+        let labelled = CatalogOrganizationSummary(entity: entity, names: [], titleSource: .label)
+        let labelHit = CatalogSearchHit.fixture(
+            kind: "organization", id: "o1", ref: "ORG-1", title: "the Brown household", matchReason: "title",
+            location: .sectionRoot(.organizations), summary: .organization(labelled)
+        )
+        #expect(CatalogSearchHitPresentation.titleSource(for: labelHit) == .label("the Brown household"))
+        #expect(CatalogSearchHitPresentation.accessibilityLabel(for: labelHit).hasPrefix("the Brown household"))
+
+        let named = CatalogOrganizationSummary(entity: entity, names: ["Smith"], titleSource: .name)
+        let nameHit = CatalogSearchHit.fixture(
+            kind: "organization", id: "o1", ref: "ORG-1", title: "Smith", matchReason: "title",
+            location: .sectionRoot(.organizations), summary: .organization(named)
+        )
+        #expect(CatalogSearchHitPresentation.titleSource(for: nameHit) == .name("Smith"))
+
+        let source = CatalogSearchHit.fixture(kind: "source", title: "Parish register", location: .sectionRoot(.sources))
+        #expect(CatalogSearchHitPresentation.titleSource(for: source) == .name("Parish register"))
+    }
+
     @Test func modelKeepsEngineOrder() async {
         let store = FakeStore()
         store.seededSearchHits = [
@@ -302,8 +323,7 @@ struct CatalogSearchHitPresentationTests {
     }
 
     @Test func primaryHitsReadTheirDescriptor() {
-        // An organization has no search kind until S17-10 registers it; that PR removes this filter.
-        for kind in EvidencePrimaryKind.allCases where kind != .organization {
+        for kind in EvidencePrimaryKind.allCases {
             let hit = CatalogSearchHit.fixture(kind: kind.rawValue, location: .sectionRoot(.persons))
             #expect(CatalogSearchHitPresentation.kindLabel(for: hit.searchKind).key == kind.descriptor.copy.searchHit.key)
             #expect(CatalogSearchHitPresentation.fallbackMark(for: hit) == kind.markKey)
