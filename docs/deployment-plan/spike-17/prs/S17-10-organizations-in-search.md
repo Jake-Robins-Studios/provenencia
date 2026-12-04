@@ -1,6 +1,6 @@
 # S17-10 — Organizations in search
 
-**Status:** Planned
+**Status:** Landed in [#1141](https://github.com/Jake-Robins-Studios/provenencia/pull/1141) (2026-12-04)
 **Spike / slice:** Spike 17 · Slice 4 — Organizations as Conclusions
 **Map row:** [`../deployment-plan.md`](../deployment-plan.md#pr-map)
 **Brief:** — (no chrome change: an organization hit is the existing hit row, with the organization mark, kind chip and second line S17-04 and S17-08 already ship)
@@ -14,6 +14,8 @@
 **Context:** working rule "Organization is a fourth primary kind, and kinds are data" ([map](../deployment-plan.md#kinds-and-vocabulary)); S17-01 D-3 (`vocabkeytest.Unbuilt`); S17-08's Next adds (`Summaries.Organization(id)`); S17-17's shared search arm (user, 2026-12-02)
 **Planned:** 2026-12-04 against `main` @ `1664da7`
 **Review:** [`S17-10-organizations-in-search.review.md`](S17-10-organizations-in-search.review.md) — Fits with changes; Ready with changes (two rounds)
+
+**Landed:** A query that also reads the title ("Smith family" against the title "Smith") reports reason `title`, not `name`, under the existing scorer; T-1 and the match-line check search "family" instead. T-8 appends its `o1` hit inside the test, not in `seededStore()`. Version 0.71.0 (main was 0.70.2).
 
 ### Implementer — read this first
 
