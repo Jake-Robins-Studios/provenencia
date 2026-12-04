@@ -356,6 +356,7 @@ Which PRs can run in parallel: the batches are independent of each other except 
 
 **Spike 17 is open beside this one** ([map](../spike-17/deployment-plan.md)). Overlapping PRs, ordered in both maps:
 - S18-25 after S17-01, because both change `searchindex` `handles.go`.
+- S18-21Q and S17-20 both change `FTSSearcher.Search` in `core/search/fts.go`; neither needs the other, and the second to land rebases.
 - S18-38 after S17-02 and S17-16, because both change what `FakeStore` composes.
 - S17-17, S17-07 and S17-15 wait for S18-01, S18-22 and S18-04, because both spikes change Promote.
 
