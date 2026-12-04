@@ -1,6 +1,6 @@
 # S18-27 — The cache verify run is a gate
 
-**Status:** Draft
+**Status:** Planned
 **Spike / slice:** Spike 18 · Batch 8 — Cache self-checks
 **Map row:** [`../deployment-plan.md`](../deployment-plan.md#pr-map)
 **Brief:** — (no chrome change: Go, test fixtures, scripts and docs only)
@@ -124,7 +124,7 @@ A cache that disagrees with the catalog fails the gate. Today verify mode (`PROV
 
 Measured at the planning base (Xeon, 4 vCPU): the whole suite takes 176 s normally and 323 s in verify mode (`promotealign` 106 s → 267 s, `persondetail` 57 s → 177 s). With the fixture's search inputs filled by hand, W4 and W5's filtered reads take 117–122 ms; every other budget passes.
 
-**Precedent.** `SetDisplayCheck` / `checkDisplay` for the owner's hook. `graphcachetest.Canon` (`Entity`, `member`, `observe`, `Link`, `Bulk`) for the row shape of an observed handle and one recompute at the end. `TestActivity`'s `seedActivity` for an audit row in a test. `ceilingListRowsOfWrite`'s `decided:` comment for the new ceiling.
+**Precedent.** `checkDisplay`'s registration for the owner's hook. `graphcachetest.Canon` (`Entity`, `member`, `observe`, `Link`, `Bulk`) for the row shape of an observed handle and one recompute at the end. `TestActivity`'s `seedActivity` for an audit row in a test. `ceilingListRowsOfWrite`'s `decided:` comment for the new ceiling.
 
 ## 5. Decisions
 
@@ -133,7 +133,7 @@ Measured at the planning base (Xeon, 4 vCPU): the whole suite takes 176 s normal
 | D-1 | `verifyIfSet` wraps `Verify`'s error in `ErrVerify`; `RunChanges` logs a `Notify` error that `errors.Is` `ErrVerify` and returns `Result{}, err`; `Run[T]` returns its zero `T` with it. Every other after-commit failure stays logged (user, 2026-12-04) | Verify mode is test-only, and a mismatch must fail the test that made it | A panic — one mismatch stops the package; a cleanup check in fixture openers — misses catalogs opened elsewhere |
 | D-2 | `Verify` calls `verifyTyped` first: the vocabulary when `vocabOK`, each loaded activity scope type, then the owner checks (labels when `labelsOK`, then each stored display row); then nodes, kind indexes and entries as today | Vocabulary before labels, labels before displays: each later check reads the earlier field | — |
 | D-3 | The vocabulary compares with `loadVocabulary` after sorting copies of `Properties`, `Terms` and `Types` by id; `Bindings` compare as loaded | Those three selects have no `ORDER BY`; changing the load order could move readers | Adding `ORDER BY` to `loadVocabulary` |
-| D-4 | `loadVocab` projects `g.Vocabulary()` (properties and types with `Origin == vocabkey.OriginProvenencia`, every term) and runs no SQL. One owner hook, `SetSummaryChecks(display, labels)`, replaces `SetDisplayCheck`; the labels check compares the stored `vocab` with `loadVocab(g)` by `reflect.DeepEqual` | One read of labels; the vocabulary is already compared with the catalog (D-2); `graphcache` cannot import the type | A second set of selects in the check; dropping the label map (Out) |
+| D-4 | `labelsOf(v graphcache.Vocabulary) vocab` *(new)* projects a vocabulary (properties and types with `Origin == vocabkey.OriginProvenencia`, every term); `loadVocab(g)` is `labelsOf(g.Vocabulary())` and runs no SQL. One owner hook, `SetSummaryChecks(display, labels)`, replaces `SetDisplayCheck`; `verifyTyped` passes the labels check the vocabulary it just compared (or a fresh `loadVocabulary` when `vocabOK` is false), and the check compares the stored `vocab` with `labelsOf(v)` by `reflect.DeepEqual`, reading nothing itself | One read of labels; the vocabulary is already compared with the catalog (D-2); `graphcache` cannot import the type | A second set of selects in the check; dropping the label map (Out) |
 | D-5 | Each loaded activity map equals `loadActivity` for its type by `reflect.DeepEqual` | `audit_transaction_scopes.scope_id` has no foreign key, so a deleted entity's rows stay and both sides keep it | Comparing only the ids a commit names |
 | D-6 | A test that writes rows a held cache reads, outside a write, calls `Graph().Drop()` after them; a test that runs a write returns every change it made. `Canon.commit` sends a zero `Activity` (it writes no audit row). A graphcache test of the activity patch on input no write produces sets `PROVENENCIA_GRAPH_VERIFY=0` with a comment saying why; elsewhere only a test that compares verify on with off (`promotealign` `TestVerifyLeavesEntriesAlone`) sets it. `TestActivity` seeds each commit's audit rows with `seedActivity` first | Working rule (Batch 8): fixtures are valid under Verify | Turning verify off per failing test |
 | D-7 | `bulkCanon(tb, c, city, shape)` writes through `ScaleSeed` (Codebase fit), each handle as `Canon` does: a Subject with the handle's id and ref `SUB-<handle ref>`, an accepted identity claim `BenchID(0xB1, n)`, one Observation per value (`BenchID(0xB2, k)`, ref `benchRef("OBS", k)`) in the column the Go core table gives. Per handle: the `canonical_entities` row, the Subject (same type id), the claim (`id`, `subject_id`, `entity_id`, `subject_type_id`, `status = 'accepted'`), then its Observations. Every vocabulary id, the `witness` and `informant` terms included, is read before `NewScaleSeed` opens its transaction (one connection). Then one `autoreconciler.RecomputeReported(seed.Tx(), ids)` over every bulk handle id, its returned deps ignored | The rows a real write leaves, so Verify, `SummaryDeps` and the input index see a real catalog | Filling only search inputs — values still fail Verify; a second bulk writer beside `ScaleSeed` |
@@ -152,7 +152,7 @@ Measured at the planning base (Xeon, 4 vCPU): the whole suite takes 176 s normal
 | New *(this PR adds)* | Kind | Closest existing | Why not reuse or extend it |
 | --- | --- | --- | --- |
 | `graphcache.ErrVerify` *(new)* | var | `core/database/wholeread.go` `ErrWholeOnWrite` | Another sentinel; none marks a Verify mismatch |
-| `graphcache.SetSummaryChecks(display func(g *Graph, id []byte, stored any) error, labels func(g *Graph, stored any) error)` *(new)*, `labelsFn` *(new)* | func, var | `SetDisplayCheck` (deleted), `displayFn` | One owner registers both checks of the summary fields in one call |
+| `graphcache.SetSummaryChecks(display func(g *Graph, id []byte, stored any) error, labels func(g *Graph, v Vocabulary, stored any) error)` *(new)*, `labelsFn` *(new)* | func, var | `SetDisplayCheck` (deleted), `displayFn` | One owner registers both checks of the summary fields in one call |
 | `(*Graph).verifyTyped` *(new)* in `verify.go`, `sameVocabulary` *(new)* | func | `verifyIDs`, `sameLinks` | Holds every typed field's check, the `displays` loop moved in from `Verify` |
 | `conclusionsummaries.checkLabels` *(new)* in `display_register.go` | func | `checkDisplay` | Registered with it in one `SetSummaryChecks` call |
 | `graphcache.EntryInfo` *(new)*, `Entries` *(new)*, `Lifetime.String` *(new)* | type, func | `EntryNames` (deleted) | Names alone cannot hold Lifetime and Cap |
@@ -162,8 +162,8 @@ Measured at the planning base (Xeon, 4 vCPU): the whole suite takes 176 s normal
 
 The label map stays a typed field: as a whole entry of graph lifetime it could not be read on a write's graph (`ErrWholeOnWrite`), and the search projection composes rows on one.
 
-**Builds on.** The Verify hooks (`SetTruth`, `SetDisplayCheck`), `Canon`'s observed-handle shape, `check-pr.sh`'s `run`.
-**Deletes.** `graphcache.EntryNames`; `graphcache.SetDisplayCheck`; `loadVocab`'s selects and `scanVocab` if no other caller is left; in `bulkCanon` the `val`, `nameVal`, `dateVal` and `textVal` statements, the outcome `INSERT`, and `bulkTree`'s statement parameters.
+**Builds on.** The Verify hooks (`SetTruth`, the display check now registered through `SetSummaryChecks`), `Canon`'s observed-handle shape, `check-pr.sh`'s `run`.
+**Deletes.** `graphcache.EntryNames`; `graphcache.SetDisplayCheck`; `loadVocab`'s selects and `scanVocab`; the drops after `ScaleSeed.Commit` in `core/database/evidencegraphs/index_bench_test.go`, `core/database/graphfill/records_bench_test.go` and `newLargeFixtureWith`; in `bulkCanon` the `val`, `nameVal`, `dateVal` and `textVal` statements, the outcome `INSERT`, and `bulkTree`'s statement parameters.
 **Next adds.** S18-28's read-in-write error is caught by `go-verify` the first time a fixture hits it. A new typed field gets a check through the same `verifyTyped`.
 
 ### Reach
@@ -191,7 +191,8 @@ None — no catalog change.
 | Package | Change |
 | --- | --- |
 | `core/database/graphcache` | `ErrVerify`; `verifyIfSet` returns `fmt.Errorf("%w: %w", ErrVerify, err)`; `Verify` calls `verifyTyped` first (D-2); errors read `graphcache: vocabulary: …`, `graphcache: labels: …`, `graphcache: activity <scope type>: …`; `SetSummaryChecks` (D-4); `EntryInfo`, `Entries`, `Lifetime.String` (D-12) |
-| `core/database/conclusionsummaries` | `loadVocab` from `g.Vocabulary()`; `checkLabels` and `checkDisplay` registered by `SetSummaryChecks` in `display_register.go`'s `init` (D-4) |
+| `core/database/conclusionsummaries` | `labelsOf`; `loadVocab` from `g.Vocabulary()`; `checkLabels` and `checkDisplay` registered by `SetSummaryChecks` in `display_register.go`'s `init` (D-4) |
+| `core/writes` | `RunChanges` (D-1) |
 | `core/database/evidencegraphs/evidencegraphstest` | `SubjectOf`, `ObsOf`, `Tx`, the statement cache in `Exec` (D-7) |
 | `core/database/promotealign` (tests) | `bulkCanon`, `bulkTree` through `ScaleSeed` (D-7 to D-9) |
 
@@ -204,7 +205,6 @@ None — no catalog change.
 | A name | `value_name_id` | `namevalues.PutTx(seed.Tx(), nil, v)` |
 | A date | `value_date_id` | `datevalues.PutTx(seed.Tx(), nil, v)` |
 | A toponym or organization name | `value_text` | the string |
-| `core/writes` | `RunChanges` (D-1) |
 
 ### FFI
 
@@ -231,8 +231,8 @@ Do: D-6. Then run the whole suite in verify mode and fix each failure outside `p
 Check: `CGO_ENABLED=1 PROVENENCIA_NO_SYNC=1 PROVENENCIA_GRAPH_VERIFY=1 go test -tags fts5 -skip 'TestListMergeMatchesReload|TestLargeSourceBudgets|TestSameGraphBudgets|TestHouseholdBudgets' ./api/... ./core/...` passes; the normal suite passes.
 
 **STEP-3 — `ScaleSeed` writes any Subject and Observation**
-Files: `core/database/evidencegraphs/evidencegraphstest/scaleseed.go`.
-Do: `SubjectOf`, `ObsOf`, `Tx`, the statement cache in `Exec`; `Subject` and `Obs` call the new methods.
+Files: `core/database/evidencegraphs/evidencegraphstest/scaleseed.go`; `core/database/evidencegraphs/index_bench_test.go`, `core/database/graphfill/records_bench_test.go` (their drops go).
+Do: `SubjectOf`, `ObsOf`, `Tx`, the statement cache in `Exec`; `Subject` and `Obs` call the new methods; `Commit` calls `c.Graph().Drop()` after the commit, and the callers' own drops after `Commit` go.
 Check: `go test -tags fts5 ./core/database/evidencegraphs/... ./core/database/graphcache/...` passes (env as STEP-1).
 
 **STEP-4 — The large fixture writes Subjects and Observations**

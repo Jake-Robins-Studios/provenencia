@@ -11,7 +11,7 @@
 
 - D-1: `RunChanges` returns `Result{}, err` on a Verify mismatch; `Run[T]`'s zero `T` with it is accepted.
 - D-4: `loadVocab` becomes a projection of `g.Vocabulary()`; the label map stays a typed field. Dropping it would touch about ten `vocabulary(g)` callers, which is not this PR's job (Out, not planned).
-- D-4: one owner hook, `SetSummaryChecks(display, labels)`, replaces `SetDisplayCheck`.
+- D-4: one owner hook, `SetSummaryChecks(display, labels)`, replaces `SetDisplayCheck`; the labels check is handed the vocabulary Verify just compared.
 - D-7, D-8: the large fixture writes through an extended `evidencegraphstest.ScaleSeed` (`SubjectOf`, `ObsOf`, `Tx`, a statement cache), on `ScaleSeed.Source(1)`'s book type.
 - D-9: witnesses and informants are a fixed one event in ten; the count is logged, not asserted.
 - No `check-patterns.py` rule against turning verify off: `go-tests.mdc` carries the rule, and D-6's Stop condition catches a test that needs it.
@@ -67,3 +67,32 @@
 
 ### X-8 · nit · D-9 numbering and the `check-pr.sh` header
 **Answer:** Fixed. Scale says 800 holds at 6,000 city and 2,000 town events; STEP-8 widens the `--help` `sed` range.
+
+## Round 2
+
+Both reviewers confirmed every round-1 answer is in the plan. No new blocker.
+
+### M-9 · minor · The labels check can load the vocabulary during `Verify`
+**Answer:** Fixed. D-4: a pure `labelsOf(v)`; `verifyTyped` hands the check the vocabulary it just compared, so the check reads nothing.
+
+### M-10 · minor · `ScaleSeed.Commit` leaves the D-6 cache drop to each caller
+**Answer:** Fixed. STEP-3: `Commit` drops the graph; the callers' drops go (Deletes).
+
+### M-11 · minor · The `core/writes` row is in the column table
+**Answer:** Fixed. Moved back into the package table.
+
+### M-12 · nit · Leftover hedges and stale references after M-5
+**Answer:** Fixed. Deletes names `scanVocab` outright; Builds on and Precedent no longer name `SetDisplayCheck`.
+
+### X-9 · major · "No test outside `graphcache` turns verify off" is false today
+`promotealign` `TestVerifyLeavesEntriesAlone` runs with verify `"1"` and `"0"` on purpose.
+**Answer:** Fixed. D-6, the STEP-10 rule line and the Stop condition exempt a test that compares verify on with off.
+
+### X-10 · major · D-7 names the Observation columns but not the rows besides them
+**Answer:** Fixed. D-7: per handle, the entity row, the Subject (same type id), the claim's columns, then its Observations; every vocabulary id, the two role terms included, is read before `NewScaleSeed`.
+
+### X-11 · minor · D-4 leaves the origin filter open
+**Answer:** Fixed. D-4: properties and types of origin `provenencia`, every term.
+
+### X-12 · minor · `RecomputeReported`'s argument and the tx type are implicit
+**Answer:** Fixed. D-7: `RecomputeReported(seed.Tx(), ids)` over every bulk handle id; its returned deps are ignored.
