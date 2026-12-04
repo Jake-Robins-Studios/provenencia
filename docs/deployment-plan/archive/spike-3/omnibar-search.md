@@ -77,7 +77,7 @@ Grouped by layer; not all exist in the shipped catalog yet:
 
 Contributors (`USR-…` / display name) are optional later if “who added this” becomes a jump target.
 
-**Spike 3 first kinds:** Sources, source types, source fields (UI exists). Files / Artifacts as soon as project-wide listing or projection allows. Later layers register when their destinations ship — same pipeline. Person, Event, Place, and Organization shipped that way: one document per handle, match text taken from the list header, and the hit's location opens the detail page. Subjects are not hits. Evidence graphs shipped in S12-15: one document per graph, and the hit opens the graph's canvas from its Source's id and ref, projected on the document's parent columns.
+**Spike 3 first kinds:** Sources, source types, source fields (UI exists). Files / Artifacts as soon as project-wide listing or projection allows. Later layers register when their destinations ship — same pipeline. Person, Event, Place, and Organization shipped that way: one document per handle, match text taken from the list header, and the hit's location opens the detail page. A handle's kind word, and an Organization's or Event's type, are findable but never the match line: they lift the kind or type a query names and filter nothing out (S17-10). Subjects are not hits. Evidence graphs shipped in S12-15: one document per graph, and the hit opens the graph's canvas from its Source's id and ref, projected on the document's parent columns.
 
 ## Search architecture (end state)
 
