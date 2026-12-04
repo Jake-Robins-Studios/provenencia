@@ -11490,10 +11490,10 @@ enum L10n {
             comment: "Thumbnail placeholder on a Place page when no image is recorded"
         )
 
-        static let organizationNoImage = LocalizedStringResource(
-            "conclusions.organization.noImage",
-            defaultValue: "No image recorded",
-            comment: "Thumbnail placeholder on an Organization page; an organization has no pictures"
+        static let organizationMark = LocalizedStringResource(
+            "conclusions.organization.mark",
+            defaultValue: "Organization",
+            comment: "Spoken label of the organization mark in an Organization page's header; an organization has no pictures"
         )
 
         static let eventDate = LocalizedStringResource(

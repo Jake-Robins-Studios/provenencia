@@ -127,7 +127,7 @@ struct OrganizationDetailTests {
         #expect(page.gallery.choose == nil)
         #expect(page.gallery.fallbackMark == .subjectOrganization)
         #expect(page.thumbnail.mark == .subjectOrganization)
-        #expect(page.thumbnail.label == L10n.Conclusions.organizationNoImage)
+        #expect(page.thumbnail.label == L10n.Conclusions.organizationMark)
         #expect(page.thumbnail.imageRelPath == "")
     }
 }

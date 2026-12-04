@@ -30,7 +30,7 @@ struct OrganizationDetailContent: ConclusionDetailBody {
         gallery = .none(fallbackMark: .subjectOrganization)
         thumbnail = ConclusionDetailThumbnail(
             mark: .subjectOrganization,
-            label: L10n.Conclusions.organizationNoImage
+            label: L10n.Conclusions.organizationMark
         )
     }
 

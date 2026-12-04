@@ -18810,14 +18810,14 @@
         }
       }
     },
-    "conclusions.organization.noImage": {
-      "comment": "Thumbnail placeholder on an Organization page; an organization has no pictures",
+    "conclusions.organization.mark": {
+      "comment": "Spoken label of the organization mark in an Organization page's header; an organization has no pictures",
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "No image recorded"
+            "value": "Organization"
           }
         }
       }
