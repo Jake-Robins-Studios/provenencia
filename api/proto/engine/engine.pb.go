@@ -498,8 +498,8 @@ func (ConclusionTitleSource) EnumDescriptor() ([]byte, []int) {
 	return file_engine_proto_rawDescGZIP(), []int{2}
 }
 
-// EventTitleRule is one row of the Event naming matrix (Spike 9 R4), in
-// precedence order. Go chooses the rule; the app fills its L10n template.
+// EventTitleRule is one row of the Event naming matrix (Spike 9 R4); the label
+// row fires for the research label second or the card label fifth. Go chooses the rule; the app fills its L10n template.
 type EventTitleRule int32
 
 const (
@@ -12403,7 +12403,7 @@ type EventTitle struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Rule          EventTitleRule         `protobuf:"varint,1,opt,name=rule,proto3,enum=provenencia.engine.v1.EventTitleRule" json:"rule,omitempty"`
 	RecordedName  string                 `protobuf:"bytes,2,opt,name=recorded_name,json=recordedName,proto3" json:"recorded_name,omitempty"`
-	Label         string                 `protobuf:"bytes,3,opt,name=label,proto3" json:"label,omitempty"`
+	Label         string                 `protobuf:"bytes,3,opt,name=label,proto3" json:"label,omitempty"` // the label that titled; empty unless rule is LABEL
 	Ref           string                 `protobuf:"bytes,4,opt,name=ref,proto3" json:"ref,omitempty"`
 	TypeKey       string                 `protobuf:"bytes,5,opt,name=type_key,json=typeKey,proto3" json:"type_key,omitempty"`
 	TypeLabel     string                 `protobuf:"bytes,6,opt,name=type_label,json=typeLabel,proto3" json:"type_label,omitempty"`

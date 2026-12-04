@@ -36,8 +36,14 @@ func TestChoose(t *testing.T) {
 		{name: "two subjects of a travel", in: eventtitle.Parts{TypeKey: "travel", Subjects: named("A", "B")}, want: eventtitle.RuleCouple},
 		{name: "three subjects are et al.", in: eventtitle.Parts{TypeKey: "marriage", Subjects: named("A", "B", "C")}, want: eventtitle.RuleSubjects},
 		{name: "three subjects of a residence are et al.", in: eventtitle.Parts{TypeKey: "residence", Subjects: named("A", "B", "C")}, want: eventtitle.RuleSubjects},
-		{name: "subjects win over the label", in: eventtitle.Parts{Label: "Grandpa's birth", Subjects: named("A")}, want: eventtitle.RuleSubject},
-		{name: "the label wins over type and place", in: eventtitle.Parts{Label: "Grandpa's house fire", TypeKey: "fire", Place: "York"}, want: eventtitle.RuleLabel},
+		{name: "a research label wins over one subject", in: eventtitle.Parts{ResearchLabel: "James's baptism?", Subjects: named("James")}, want: eventtitle.RuleLabel},
+		{name: "a research label wins over two subjects", in: eventtitle.Parts{ResearchLabel: "The wedding?", Subjects: named("James", "Mary")}, want: eventtitle.RuleLabel},
+		{name: "a research label wins over three subjects", in: eventtitle.Parts{ResearchLabel: "The wedding?", Subjects: named("A", "B", "C")}, want: eventtitle.RuleLabel},
+		{name: "a recorded name wins over the research label", in: eventtitle.Parts{RecordedName: "The Great Fire", ResearchLabel: "Grandpa's fire"}, want: eventtitle.RuleRecordedName},
+		{name: "a blank research label falls through to the subject", in: eventtitle.Parts{ResearchLabel: "  ", Subjects: named("James")}, want: eventtitle.RuleSubject},
+		{name: "a card label loses to a subject", in: eventtitle.Parts{CardLabel: "Grandpa's birth", Subjects: named("A")}, want: eventtitle.RuleSubject},
+		{name: "a card label wins over type and place", in: eventtitle.Parts{CardLabel: "Grandpa's house fire", TypeKey: "fire", Place: "York"}, want: eventtitle.RuleLabel},
+		{name: "both labels with a subject read the research label", in: eventtitle.Parts{ResearchLabel: "R", CardLabel: "C", Subjects: named("A")}, want: eventtitle.RuleLabel},
 		{name: "type at place", in: eventtitle.Parts{TypeKey: "fire", TypeLabel: "Fire", Place: "York"}, want: eventtitle.RuleTypeAtPlace},
 		{name: "a place with no type is still at place", in: eventtitle.Parts{Place: "York"}, want: eventtitle.RuleTypeAtPlace},
 		{name: "type only", in: eventtitle.Parts{TypeLabel: "Fire"}, want: eventtitle.RuleType},
@@ -73,5 +79,25 @@ func TestRuleTitleSource(t *testing.T) {
 		if got := rule.TitleSource(); got != src {
 			t.Errorf("%s.TitleSource() = %q, want %q", rule, got, src)
 		}
+	}
+}
+
+func TestPlanLabel(t *testing.T) {
+	tests := []struct {
+		name string
+		in   eventtitle.Parts
+		want string
+	}{
+		{name: "both labels read the research label", in: eventtitle.Parts{ResearchLabel: "R", CardLabel: "C"}, want: "R"},
+		{name: "a card label alone", in: eventtitle.Parts{CardLabel: "C", TypeKey: "fire"}, want: "C"},
+		{name: "a recorded name leaves no label", in: eventtitle.Parts{RecordedName: "The Great Fire", ResearchLabel: "R"}, want: ""},
+		{name: "the research label is trimmed", in: eventtitle.Parts{ResearchLabel: " Mother "}, want: "Mother"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := eventtitle.Choose(tt.in).Label(); got != tt.want {
+				t.Fatalf("got %q want %q", got, tt.want)
+			}
+		})
 	}
 }

@@ -34,7 +34,7 @@ func eventTitleProto(p eventtitle.Plan) *engine.EventTitle {
 	out := &engine.EventTitle{
 		Rule:         eventTitleRules[p.Rule],
 		RecordedName: p.Parts.RecordedName,
-		Label:        p.Parts.Label,
+		Label:        p.Label(),
 		Ref:          p.Parts.Ref,
 		TypeKey:      p.Parts.TypeKey,
 		TypeOrigin:   p.Parts.TypeOrigin,

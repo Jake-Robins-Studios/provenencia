@@ -576,8 +576,8 @@ public nonisolated enum Provenencia_Engine_V1_ConclusionTitleSource: SwiftProtob
 
 }
 
-/// EventTitleRule is one row of the Event naming matrix (Spike 9 R4), in
-/// precedence order. Go chooses the rule; the app fills its L10n template.
+/// EventTitleRule is one row of the Event naming matrix (Spike 9 R4); the label
+/// row fires for the research label second or the card label fifth. Go chooses the rule; the app fills its L10n template.
 public nonisolated enum Provenencia_Engine_V1_EventTitleRule: SwiftProtobuf.Enum, Swift.CaseIterable {
   public typealias RawValue = Int
   case unspecified // = 0
@@ -5529,6 +5529,7 @@ public nonisolated struct Provenencia_Engine_V1_EventTitle: Sendable {
 
   public var recordedName: String = String()
 
+  /// the label that titled; empty unless rule is LABEL
   public var label: String = String()
 
   public var ref: String = String()

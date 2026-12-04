@@ -893,6 +893,19 @@ func TestEventTitleProtoCarriesTheTypeOrigin(t *testing.T) {
 	}
 }
 
+// The wire label is the label that titled: a recorded name leaves it empty.
+func TestEventTitleProtoCarriesTheLabelThatTitled(t *testing.T) {
+	subjects := []eventtitle.Subject{{}}
+	got := eventTitleProto(eventtitle.Choose(eventtitle.Parts{ResearchLabel: "James's baptism?", Subjects: subjects}))
+	if got.GetRule() != engine.EventTitleRule_EVENT_TITLE_RULE_LABEL || got.GetLabel() != "James's baptism?" {
+		t.Fatalf("rule %s label %q", got.GetRule(), got.GetLabel())
+	}
+	named := eventTitleProto(eventtitle.Choose(eventtitle.Parts{RecordedName: "The Great Fire", ResearchLabel: "James's baptism?", Subjects: subjects}))
+	if named.GetLabel() != "" {
+		t.Fatalf("recorded-name title carried label %q", named.GetLabel())
+	}
+}
+
 // listKeyBefore is whether a sorts before b on the wire.
 func listKeyBefore(a, b *engine.ListKey) bool {
 	return conclusionsummaries.ListKey{Last: a.GetLast(), Primary: a.GetPrimary(), Ref: a.GetRef()}.

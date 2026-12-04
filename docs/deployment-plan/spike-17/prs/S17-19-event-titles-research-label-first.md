@@ -1,6 +1,7 @@
 # S17-19 — Event titles: research label first
 
-**Status:** Planned
+**Status:** Landed in [#1153](https://github.com/Jake-Robins-Studios/provenencia/pull/1153) (2026-12-04)
+**Landed:** The version went to 0.71.6 as planned. Review added a `searchindex.ProjectionVersion` bump, 16 to 17, which the plan's Design did not name, so Open reprojects Events labelled before this PR.
 **Spike / slice:** Spike 17 · Slice 6 — Working labels
 **Map row:** [`../deployment-plan.md`](../deployment-plan.md#pr-map)
 **Brief:** — (no chrome change: every Conclusion surface already draws a label title in italic; only which Events get one changes)
@@ -206,7 +207,7 @@ AC-2.1 has no automated test across both layers; the manual check covers it. Swi
 - [ ] Every row of **Rules this plan bends** has the user's answer, and its rule is updated (none)
 - [ ] UI matches the brief inventory (no brief; no view changes)
 - [ ] Version bump: next patch in VERSION, core/version.go, MARKETING_VERSION together
-- [ ] This plan: Status → Landed in #N (date); a Landed note lists every difference from the plan
+- [x] This plan: Status → Landed in #N (date); a Landed note lists every difference from the plan
 - [ ] deployment-plan.md: map row status; completed.md: one short paragraph of what shipped
 - [ ] Brief moved to design/archive/ (not gated: none)
 - [ ] working-labels.md § Event titles: "Built in S17-19 (#N)."
