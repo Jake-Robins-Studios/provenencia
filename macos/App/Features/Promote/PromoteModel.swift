@@ -365,11 +365,11 @@ final class PromoteModel {
 
     func reasonText(_ reason: PromoteFlow.Reason, on row: PromoteFlow.Row) -> String {
         switch reason {
-        case .via(let neighborID):
+        case .via(let neighborID, let bridgeID):
             guard let neighbor = neighbor(neighborID) else {
                 return L10n.string(L10n.Promote.reasonVia)
             }
-            let role = flow.bridge(between: row.subjectID, and: neighborID)?.term ?? ""
+            let role = flow.bridge(bridgeID)?.term ?? ""
             return role.isEmpty
                 ? L10n.Promote.viaNeighbor(neighbor: neighbor.name, ref: neighbor.shownRef)
                 : L10n.Promote.via(neighbor: neighbor.name, ref: neighbor.shownRef, role: role)

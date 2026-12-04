@@ -397,6 +397,8 @@ struct CatalogPromoteGraphAlignmentRow: Sendable, Equatable, Identifiable {
     var duplicateOfSubjectID: String = ""
     /// The neighbor row this one was reached from; empty when it was not.
     var viaNeighborSubjectID: String = ""
+    /// With `viaNeighborSubjectID`, the bridge Subject that records the link that nominated this row; empty for a link only implied.
+    var viaBridgeSubjectID: String = ""
     /// A move reason when settling released an earlier pair of this row in this proposal; nil otherwise.
     var moveReason: PromoteMoveReason? = nil
     var moveNeighborSubjectID: String = ""
