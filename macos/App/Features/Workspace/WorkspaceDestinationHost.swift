@@ -131,6 +131,9 @@ struct WorkspaceDestinationHost: View {
         case .placeDetail:
             PlaceDetailView(session: session, entityId: navigation.currentLocation.entityId ?? "", userID: userID)
                 .accessibilityIdentifier("workspace.destination.placeDetail")
+        case .organizationsList:
+            OrganizationsListView(session: session)
+                .accessibilityIdentifier("workspace.destination.organizations")
         case .organizationDetail:
             OrganizationDetailView(session: session, entityId: navigation.currentLocation.entityId ?? "", userID: userID)
                 .accessibilityIdentifier("workspace.destination.organizationDetail")
@@ -163,7 +166,7 @@ struct WorkspaceDestinationHost: View {
             return .events
         case .placesList, .placeDetail:
             return .places
-        case .organizationDetail:
+        case .organizationsList, .organizationDetail:
             return .organizations
         }
     }

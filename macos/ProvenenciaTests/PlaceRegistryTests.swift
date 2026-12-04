@@ -248,12 +248,21 @@ struct PlaceRegistryTests {
             case .eventDetail: .eventDetail(entityId: "e1", ref: "EVT-1", title: "Fire at York")
             case .placesList: .sectionRoot(.places)
             case .placeDetail: .placeDetail(entityId: "e1", ref: "PLC-1", title: "York")
+            case .organizationsList: .sectionRoot(.organizations)
             case .organizationDetail: .organizationDetail(entityId: "e1", ref: "ORG-1", title: "Smith")
             }
             let place = resolve(location)
             #expect(place?.placeID == id)
             #expect(place != nil)
         }
+    }
+
+    @Test func organizationsRootResolvesTheList() {
+        let place = resolve(.sectionRoot(.organizations))
+        #expect(place?.placeID == .organizationsList)
+        #expect(place?.queryKeys == [.organizationsList(project: project)])
+        #expect(place?.viewIdentity == nil)
+        #expect(WorkspaceDestinationHost.destinationKind(for: .organizationsList) == .organizations)
     }
 
     @Test func promoteWithoutSubjectFallsBackToTheSourcePage() {

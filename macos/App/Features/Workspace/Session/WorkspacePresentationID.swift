@@ -17,5 +17,6 @@ enum WorkspacePresentationID: Hashable, Sendable, CaseIterable {
     case eventDetail
     case placesList
     case placeDetail
+    case organizationsList
     case organizationDetail
 }
