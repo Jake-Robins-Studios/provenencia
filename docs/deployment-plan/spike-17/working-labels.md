@@ -41,6 +41,43 @@ The prompt's condition is "this handle's title would fall back to its ref", whic
 3. **No dismiss.** The Promote prompt stays on the row; an empty field declines it (user, 2026-11-28).
 4. **Every kind.** One write and one editor serve all kinds (user, 2026-12-01).
 
+## Event titles: the label before the generated title
+
+Pulled in from `docs/ideas/event-title-label-priority.md` (user, 2026-12-03; decided 2026-12-04). Built in S17-19.
+
+**The problem.** Every kind's title is name, else label, else ref (`core/conclusiontitle.Choose`). Events are the odd one out. Their naming matrix (`core/eventtitle.Choose`) counts its generated titles as "name", so it tries the label fifth:
+
+1. recorded name (`event_name`): "The Great Fire of 1849"
+2. one subject: "Birth of James Smith"
+3. two subjects: "Marriage of James Smith and Mary Jones"
+4. three or more subjects: "Census of James Smith et al."
+5. label
+6. type at place: "Baptism at St Mary's"
+7. type: "Unspecified baptism"
+8. ref
+
+So a research label titles an Event only when it has no recorded name and no subjects. A researcher who labels an Event on its page (S17-14) expects to see the label.
+
+**Two labels, two inputs.** Both callers of `eventtitle.Choose` fill the one `Parts.Label` today, with different data:
+
+- `conclusionsummaries/events.go` (`eventTitle`) passes the research label, `canonical_entities.label`.
+- `grapheventtitles` passes the Evidence graph card's label, `subjects.label`.
+
+These are separate pieces of data ([above](#the-problem): the card label never reaches the Conclusion layer). They become separate inputs to the one rule, and each layer passes only its own:
+
+- **Conclusion side** (the Event page, the Events list, Promote's rows, search, delete impact, anything reading the Event summary): recorded name, **research label**, generated title (subjects, then type at place, then type), ref. A card label is never read. This is the shared name-label-ref rule, with the generated title as a fallback between label and ref.
+- **Evidence graph:** unchanged. Recorded name, subjects, **card label**, type at place, type, ref. A research label is never read.
+
+One function serves every surface; it works the same wherever it is called because each caller fills only the input that belongs to its layer.
+
+**What stays.**
+
+- The research label is drawn in italic, as on other kinds (`Rule.TitleSource()` maps the label rule to `SourceLabel`).
+- **No subtitle.** The Event page does not show the generated title under a label title.
+- **No search change.** `searchindex/handles.go` adds the label as a secondary line when it is not the title; the generated title is not indexed as a secondary line.
+- **List order.** The Events list sorts by date, then ref (`eventKeyOf`), not by title, so it does not move.
+- **Promote** titles an Event as the Conclusion side does, through the Event summary (`EventTitleDisplay`). Its label prompt still reads "titled by its ref" (S17-15): an Event with a generated title gets no prompt.
+
 ## For the design briefs
 
 The page has to make clear that the title is the researcher's label, not a name a record gave. Italic already does this on lists. The briefs ask the designer how the page header, the editor and the Promote prompt show it. Copy goes through [`add-localized-string`](../../../.agents/skills/add-localized-string/SKILL.md).
