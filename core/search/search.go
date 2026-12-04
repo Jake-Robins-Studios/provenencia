@@ -18,9 +18,10 @@ const (
 	KindMetadataField = "metadata_field"
 	// Conclusion handles (S9-34a). Not in the omnibar's default set until
 	// S9-35; callers ask for them with Query.Kinds.
-	KindPerson = vocabkey.Person
-	KindEvent  = vocabkey.Event
-	KindPlace  = vocabkey.Place
+	KindPerson       = vocabkey.Person
+	KindEvent        = vocabkey.Event
+	KindPlace        = vocabkey.Place
+	KindOrganization = vocabkey.Organization
 	// KindEvidenceGraph is declared by catalogmodel (S12-15).
 	KindEvidenceGraph = string(catalogmodel.KindEvidenceGraph)
 )

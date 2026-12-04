@@ -9,7 +9,7 @@ enum CatalogSearchHitPresentation {
         case .source, nil: L10n.Workspace.omnibarKindSource
         case .sourceType: L10n.Workspace.omnibarKindType
         case .metadataField: L10n.Workspace.omnibarKindMetadataField
-        case .person, .event, .place: preconditionFailure("A primary kind returned above.")
+        case .person, .event, .place, .organization: preconditionFailure("A primary kind returned above.")
         case .evidenceGraph: L10n.Workspace.omnibarKindEvidenceGraph
         }
     }
@@ -96,7 +96,7 @@ enum CatalogSearchHitPresentation {
     }
 
     /// The lead thumbnail, or nil when `CatalogSearchHitRow` draws an image:
-    /// a `source` hit's cover, or a person/event/place hit's lead picture.
+    /// a `source` hit's cover, or a primary-kind hit's lead picture.
     static func leadThumbnail(for hit: CatalogSearchHit) -> PVThumbnail.Content? {
         if !(hit.summary?.pictureImageRelPath ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
             return nil
@@ -104,7 +104,7 @@ enum CatalogSearchHitPresentation {
         switch hit.searchKind {
         case .source:
             return nil
-        case .person, .event, .place:
+        case .person, .event, .place, .organization:
             return fallbackMark(for: hit).map { ConclusionListRow.thumbnail(mark: $0) }
         case .sourceType:
             if hit.iconKey.isEmpty { return PVThumbnail.Content(glyph: WorkspaceSection.sourceTypes.glyph) }

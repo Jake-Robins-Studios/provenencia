@@ -10,6 +10,7 @@ enum CatalogSearchKind: String, CaseIterable, Sendable {
     case person = "person"
     case event = "event"
     case place = "place"
+    case organization = "organization"
     case evidenceGraph = "evidence_graph"
 
     /// The primary kind of a handle hit (Go's handle kinds are the primary kinds,

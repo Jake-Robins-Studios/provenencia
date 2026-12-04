@@ -305,9 +305,9 @@ struct CatalogSearchHit: Sendable, Equatable, Identifiable {
     var thumbnailRelPath: String = ""
     /// Source-type icon key (type hits and Source type fallback).
     var iconKey: String = ""
-    /// Accepted members, for `person` / `event` / `place` hits.
+    /// Accepted members, for primary-kind hits.
     var memberCount: Int = 0
-    /// The list summary for a person, event, or place hit. Title stays match text.
+    /// The list summary for a primary-kind hit. Title stays match text.
     var summary: CatalogConclusionSummary? = nil
 }
 

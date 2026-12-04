@@ -4966,7 +4966,7 @@ public nonisolated struct Provenencia_Engine_V1_SearchCatalogRequest: Sendable {
   public mutating func clearLocation() {self._location = nil}
 
   /// Restrict hits to these kinds. Empty = the omnibar's default set
-  /// (sources, types, metadata fields, persons, events, places, and Evidence graphs).
+  /// (sources, types, metadata fields, the primary kinds, and Evidence graphs).
   public var kinds: [String] = []
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()
@@ -4981,7 +4981,7 @@ public nonisolated struct Provenencia_Engine_V1_SearchHit: Sendable {
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
-  /// source | source_type | metadata_field | person | event | place | evidence_graph
+  /// source | source_type | metadata_field | person | event | place | organization | evidence_graph
   public var kind: String = String()
 
   public var id: String = String()
@@ -5014,10 +5014,10 @@ public nonisolated struct Provenencia_Engine_V1_SearchHit: Sendable {
   /// Optional raw snippet for body/rollup matches (notes/metadata/filename). No English prefix.
   public var matchSnippet: String = String()
 
-  /// accepted members, for person / event / place hits
+  /// accepted members, for primary-kind hits
   public var memberCount: Int32 = 0
 
-  /// The list summary for a person, event, or place hit. Title and subtitle
+  /// The list summary for a primary-kind hit. Title and subtitle
   /// stay match text; the app formats the row from this summary (S9-35).
   public var summary: Provenencia_Engine_V1_ConclusionSummary {
     get {_summary ?? Provenencia_Engine_V1_ConclusionSummary()}

@@ -1,6 +1,7 @@
 package handlers
 
 import (
+	"slices"
 	"testing"
 
 	"github.com/Jake-Robins-Studios/provenencia/api/proto/engine"
@@ -275,6 +276,25 @@ func TestSearchCatalogHandleKinds(t *testing.T) {
 		t.Fatal("person hit has no summary")
 	}
 	if loc := h.GetLocation(); loc.GetSection() != "persons" || loc.GetEntityId() != h.GetId() {
+		t.Fatalf("location %+v", loc)
+	}
+}
+
+func TestSearchCatalogOrganizationHit(t *testing.T) {
+	dir, id := citedOrganization(t)
+	var resp engine.SearchCatalogResponse
+	mustRPC(t, SearchCatalog, &engine.SearchCatalogRequest{ProjectDir: dir, Query: "Smith family", Kinds: []string{"organization"}}, &resp)
+	if len(resp.Hits) != 1 {
+		t.Fatalf("got %+v", resp.Hits)
+	}
+	h := resp.Hits[0]
+	if h.GetKind() != "organization" || h.GetId() != id {
+		t.Fatalf("hit %+v", h)
+	}
+	if got := h.GetSummary().GetOrganization().GetNames(); !slices.Equal(got, []string{"Smith", "Smith family"}) {
+		t.Fatalf("summary names %v", got)
+	}
+	if loc := h.GetLocation(); loc.GetSection() != workspacelocation.Organizations || loc.GetEntityId() != id {
 		t.Fatalf("location %+v", loc)
 	}
 }

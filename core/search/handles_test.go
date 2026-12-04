@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/Jake-Robins-Studios/provenencia/core/database"
+	"github.com/Jake-Robins-Studios/provenencia/core/database/canonicalentities"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/evidencelayer/evidencelayertest"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/observations"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/observations/observationstest"
@@ -69,6 +70,18 @@ func (f *handleFixture) place(toponyms ...string) subjects.Subject {
 		var in []observations.Input
 		for _, name := range toponyms {
 			in = append(in, observations.Input{SubjectID: s.ID, PropertyID: f.Prop("toponym").ID, Scalar: propertymeta.TextScalar(name)})
+		}
+		return in
+	})
+}
+
+// organization creates an organization Subject with one organization_name
+// Observation per name.
+func (f *handleFixture) organization(names ...string) subjects.Subject {
+	return f.subject("organization", func(s subjects.Subject) []observations.Input {
+		var in []observations.Input
+		for _, name := range names {
+			in = append(in, observations.Input{SubjectID: s.ID, PropertyID: f.Prop("organization_name").ID, Scalar: propertymeta.TextScalar(name)})
 		}
 		return in
 	})
@@ -340,9 +353,86 @@ func TestHandleWithoutValuesIsFoundByRef(t *testing.T) {
 	}
 }
 
+func TestHandleSearchFindsOrganizations(t *testing.T) {
+	f := newHandleFixture(t)
+	smith := f.promote(f.organization("Smith", "Smith family"), nil)
+	mary := f.promote(f.person("Mary Smith"), nil)
+	bare := f.promote(f.organization(), nil)
+	if _, err := writes.RunChanges(f.C, writes.Op{Action: "set_research_label", UserID: f.user}, func(tx *database.Tx) ([]rowchange.Change, error) {
+		return canonicalentities.SetLabel(tx, f.user, bare.Entity.ID, "the Brown household")
+	}); err != nil {
+		t.Fatal(err)
+	}
+
+	t.Run("the omnibar default lists it beside the people", func(t *testing.T) {
+		hits := f.search("Smith")
+		if refsOf(hits) != fmt.Sprint([]string{"organization:" + smith.Entity.Ref, "person:" + mary.Entity.Ref}) {
+			t.Fatalf("got %s", refsOf(hits))
+		}
+	})
+
+	t.Run("one hit with its location and member count", func(t *testing.T) {
+		hits := f.search("Smith", KindOrganization)
+		if len(hits) != 1 || hits[0].Ref != smith.Entity.Ref || hits[0].Title != "Smith" {
+			t.Fatalf("got %+v", hits)
+		}
+		loc := hits[0].Location
+		if loc.Section != workspacelocation.Organizations || loc.EntityID != uuidString(smith.Entity.ID) || loc.Ref != smith.Entity.Ref {
+			t.Fatalf("location %+v", loc)
+		}
+		if hits[0].MemberCount != 1 {
+			t.Fatalf("members %d", hits[0].MemberCount)
+		}
+	})
+
+	t.Run("another name is a name match", func(t *testing.T) {
+		// "Smith family" also reads the title, so the match line comes from the
+		// word only the alternate has.
+		hits := f.search("family", KindOrganization)
+		if len(hits) != 1 || hits[0].Ref != smith.Entity.Ref || hits[0].MatchReason != "name" || hits[0].MatchSnippet != "Smith family" {
+			t.Fatalf("got %+v", hits)
+		}
+	})
+
+	t.Run("a label-only organization is titled by its label", func(t *testing.T) {
+		hits := f.search("Brown", KindOrganization)
+		if len(hits) != 1 || hits[0].Ref != bare.Entity.Ref || hits[0].Title != "the Brown household" {
+			t.Fatalf("got %+v", hits)
+		}
+	})
+
+	t.Run("by ref", func(t *testing.T) {
+		hits := f.search(smith.Entity.Ref, KindOrganization)
+		if len(hits) == 0 || hits[0].Ref != smith.Entity.Ref || hits[0].MatchReason != "ref" {
+			t.Fatalf("got %+v", hits)
+		}
+	})
+
+	t.Run("a merged organization leaves the index", func(t *testing.T) {
+		later := f.promote(f.organization("Smith"), nil)
+		db, err := f.C.DB()
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := len(f.search("Smith", KindOrganization)); got != 2 {
+			t.Fatalf("%d hits before the merge, want 2", got)
+		}
+		if _, err := db.Exec(`UPDATE canonical_entities SET merged_into_id = ? WHERE id = ?`, smith.Entity.ID, later.Entity.ID); err != nil {
+			t.Fatal(err)
+		}
+		if err := searchindex.ReprojectHandles(db, [][]byte{later.Entity.ID}); err != nil {
+			t.Fatal(err)
+		}
+		if hits := f.search("Smith", KindOrganization); refsOf(hits) != fmt.Sprint([]string{"organization:" + smith.Entity.Ref}) {
+			t.Fatalf("got %s", refsOf(hits))
+		}
+	})
+}
+
 func TestRebuildIndexesHandles(t *testing.T) {
 	f := newHandleFixture(t)
 	james := f.promote(f.person("James Robins"), nil)
+	smith := f.promote(f.organization("Smith"), nil)
 	db, err := f.C.DB()
 	if err != nil {
 		t.Fatal(err)
@@ -350,7 +440,7 @@ func TestRebuildIndexesHandles(t *testing.T) {
 	if err := searchindex.ClearAll(db); err != nil {
 		t.Fatal(err)
 	}
-	if err := searchindex.SetProjectionVersion(db, 0); err != nil {
+	if err := searchindex.SetProjectionVersion(db, 13); err != nil {
 		t.Fatal(err)
 	}
 	if err := searchindex.EnsureCatalog(f.C); err != nil {
@@ -358,6 +448,12 @@ func TestRebuildIndexesHandles(t *testing.T) {
 	}
 	if hits := f.search("Robins", KindPerson); len(hits) != 1 || hits[0].Ref != james.Entity.Ref {
 		t.Fatalf("got %s", refsOf(hits))
+	}
+	if hits := f.search("Smith", KindOrganization); len(hits) != 1 || hits[0].Ref != smith.Entity.Ref {
+		t.Fatalf("organization: %s", refsOf(hits))
+	}
+	if v, err := searchindex.ProjectionVersionStored(db); err != nil || v != searchindex.ProjectionVersion {
+		t.Fatalf("projection version %d, err %v, want %d", v, err, searchindex.ProjectionVersion)
 	}
 }
 
@@ -382,8 +478,8 @@ func TestRebuildIndexesSummaryInputs(t *testing.T) {
 	if err := db.QueryRow(`SELECT COUNT(*) FROM catalog_search_inputs`).Scan(&n); err != nil || n == 0 {
 		t.Fatalf("the rebuild wrote %d input rows, err %v", n, err)
 	}
-	if v, err := searchindex.ProjectionVersionStored(db); err != nil || v != 13 {
-		t.Fatalf("projection version %d, err %v, want 13", v, err)
+	if v, err := searchindex.ProjectionVersionStored(db); err != nil || v != 14 {
+		t.Fatalf("projection version %d, err %v, want 14", v, err)
 	}
 }
 
@@ -392,6 +488,7 @@ func TestKindPriorityIsATenthOfTheScore(t *testing.T) {
 		{Kind: KindSourceType, Title: "T", Score: 10},
 		{Kind: KindSource, Title: "S", Score: 10},
 		{Kind: KindPlace, Title: "P", Score: 10},
+		{Kind: KindOrganization, Title: "O", Score: 10},
 		{Kind: KindEvent, Title: "E", Score: 10},
 		{Kind: KindPerson, Title: "N", Score: 10},
 		{Kind: KindEvidenceGraph, Title: "G", Score: 10},
@@ -400,7 +497,7 @@ func TestKindPriorityIsATenthOfTheScore(t *testing.T) {
 		equal[i].Score = applyScoreMix(equal[i].Score, equal[i].Kind)
 	}
 	sortHits(equal)
-	if got := kindsOf(equal); fmt.Sprint(got) != fmt.Sprint([]string{KindPerson, KindEvent, KindPlace, KindSource, KindEvidenceGraph, KindSourceType}) {
+	if got := kindsOf(equal); fmt.Sprint(got) != fmt.Sprint([]string{KindPerson, KindEvent, KindOrganization, KindPlace, KindSource, KindEvidenceGraph, KindSourceType}) {
 		t.Fatalf("equal text, got %v", got)
 	}
 

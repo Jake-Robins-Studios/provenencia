@@ -86,7 +86,7 @@ type KindSpec struct {
 	ContextSections []string
 	ContextBoost    float64
 	Fields          []FieldWeight
-	// Handle marks a Conclusion handle kind (person, event, place): its hits
+	// Handle marks a Conclusion handle kind (a primary kind): its hits
 	// carry member counts and read the handle field map.
 	Handle bool
 }
@@ -144,7 +144,7 @@ var Registry = []KindSpec{
 }
 
 // Handle kinds join the omnibar default (S9-35). Priority, high to low:
-// persons, events, places, then sources (1, above). Types and fields stay at 0.
+// persons, events, places and organizations, then sources (1, above). Types and fields stay at 0.
 // Documents are match text from the list summaries.
 func init() {
 	handle := func(kind string, priority int) {
@@ -163,6 +163,7 @@ func init() {
 	handle(KindPerson, 4)
 	handle(KindEvent, 3)
 	handle(KindPlace, 2)
+	handle(KindOrganization, 2)
 }
 
 // effectiveKinds is the kinds a query may return: q.Kinds that the registry
