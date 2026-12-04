@@ -157,19 +157,15 @@ func (r Recording) Clone() Recording {
 }
 
 // Merge folds another recording of the same link into r: it appends each shape
-// of o that r lacks (same Pattern and pivot), copying its pivot, and each
-// bridge it lacks, and the link stays only implied when both were.
+// of o that r lacks (same Pattern and pivot), copying its pivot, and the link
+// stays only implied when both were. It leaves Bridges alone: LinkSet, which
+// merges recordings of one link, dedupes them.
 func (r *Recording) Merge(o Recording) {
 	for _, s := range o.Shapes {
 		if !slices.ContainsFunc(r.Shapes, func(x Shape) bool {
 			return x.Pattern == s.Pattern && bytes.Equal(x.Pivot, s.Pivot)
 		}) {
 			r.Shapes = append(r.Shapes, s.Clone())
-		}
-	}
-	for _, b := range o.Bridges {
-		if !slices.ContainsFunc(r.Bridges, func(x []byte) bool { return bytes.Equal(x, b) }) {
-			r.Bridges = append(r.Bridges, bytes.Clone(b))
 		}
 	}
 	r.OnlyImplied = r.OnlyImplied && o.OnlyImplied

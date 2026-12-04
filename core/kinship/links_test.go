@@ -119,4 +119,16 @@ func TestLinkSet(t *testing.T) {
 			t.Fatalf("links %+v, want one implied link with no Bridges", got)
 		}
 	})
+	t.Run("a bridge is one however many times it records the link", func(t *testing.T) {
+		twice := spouse(1, 2, 1)
+		twice.Associations = append(twice.Associations, bridgeID(1))
+		s := kinship.NewLinkSet()
+		s.Add(twice)
+		s.Add(flip(spouse(1, 2, 1)))
+		s.Add(spouse(1, 2, 2))
+		got := s.Links()
+		if len(got) != 1 || !reflect.DeepEqual(got[0].Bridges, [][]byte{bridgeID(1), bridgeID(2)}) {
+			t.Fatalf("links %+v, want one with Bridges [b1 b2]", got)
+		}
+	})
 }
