@@ -289,7 +289,7 @@ func TestSummariesShowKeptValuesOnly(t *testing.T) {
 	}
 }
 
-func TestListPersonsQueryCountIsConstant(t *testing.T) {
+func TestPersonListQueryCountIsConstant(t *testing.T) {
 	f := newFixture(t)
 	// An open project holds its name format from open; a Drop leaves it.
 	must(t, nameformats.Warm(f.C))
@@ -641,7 +641,7 @@ func TestEventDatingProperties(t *testing.T) {
 	}
 }
 
-func TestListEventsQueryCountIsConstant(t *testing.T) {
+func TestEventListQueryCountIsConstant(t *testing.T) {
 	f := newFixture(t)
 	f.event()
 	f.C.Graph().Drop()
@@ -833,7 +833,7 @@ func TestPlaceSort(t *testing.T) {
 	}
 }
 
-func TestListPlacesQueryCountIsConstant(t *testing.T) {
+func TestPlaceListQueryCountIsConstant(t *testing.T) {
 	f := newFixture(t)
 	f.place(f.Artifact, "York")
 	f.C.Graph().Drop()
