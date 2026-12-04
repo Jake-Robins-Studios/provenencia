@@ -181,8 +181,8 @@ Default FTS `MATCH` is typically **AND** (all tokens must appear in that documen
 Example ordering for `John Smith's birth certificate` while browsing **Sources**:
 
 1. Source “John Smith's birth certificate” (full coverage + title + context)  
-2. Other Sources that mention both name and “birth certificate” in notes/metadata (rolled into Source doc, body role)  
-3. Person “John Smith” (partial coverage; kind priority puts it ahead of a type matched as well)  
+2. Other Sources that mention both name and “birth certificate” in notes/metadata (rolled into Source doc, body role)
+3. Person “John Smith” (partial coverage; kind priority puts it ahead of a type matched as well)
 4. Source type “Birth certificate” (partial coverage; lower unless context is types)
 
 ### Associated entities across the graph (later)
