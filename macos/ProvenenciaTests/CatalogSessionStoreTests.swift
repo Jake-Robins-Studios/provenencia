@@ -50,15 +50,21 @@ struct CatalogSessionStoreTests {
         #expect(store.heldCatalogProjectDir == projectDir)
 
         try await store.closeCatalogSession(projectDir: projectDir)
-        #expect(store.lastClosedCatalogProjectDir == projectDir)
+        #expect(store.script.calls(CoreMethod.closeCatalogSession).last?.arguments(as: String.self) == projectDir)
         #expect(store.heldCatalogProjectDir == nil)
+    }
+
+    @Test func projectInfoMarksSessionHeld() async throws {
+        let store = FakeStore()
+        _ = try await store.projectInfo(projectDir: projectDir)
+        #expect(store.heldCatalogProjectDir == projectDir)
     }
 
     @Test func closeOtherProjectLeavesHeldUntouched() async throws {
         let store = FakeStore()
         _ = try await store.workspaceNavCounts(projectDir: projectDir)
         try await store.closeCatalogSession(projectDir: "/tmp/other.provenencia")
-        #expect(store.lastClosedCatalogProjectDir == "/tmp/other.provenencia")
+        #expect(store.script.calls(CoreMethod.closeCatalogSession).last?.arguments(as: String.self) == "/tmp/other.provenencia")
         #expect(store.heldCatalogProjectDir == projectDir)
     }
 
@@ -110,7 +116,7 @@ struct CatalogSessionStoreTests {
 
         try await store.closeCatalogSession(projectDir: projectDir)
         #expect(store.heldCatalogProjectDir == nil)
-        #expect(store.lastClosedCatalogProjectDir == projectDir)
+        #expect(store.script.calls(CoreMethod.closeCatalogSession).last?.arguments(as: String.self) == projectDir)
     }
 
     @Test func getSourceWorkspaceMarksSessionHeld() async throws {

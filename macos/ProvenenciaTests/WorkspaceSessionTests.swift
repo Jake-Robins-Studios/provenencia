@@ -322,6 +322,83 @@ struct WorkspaceSessionTests {
         #expect(session.artifactIDsInNoGraph(sourceID: "s1", artifactIDs: ["a1", "a2"]) == [])
     }
 
+    // MARK: close
+
+    private func closeKey(_ session: WorkspaceSession) -> CatalogQueryKey {
+        CatalogQueryKey.metadataFieldsList(project: session.projectKey)
+    }
+
+    @Test func closeBeforeALoadStartsCallsNoStore() async {
+        let store = FakeStore()
+        let session = makeSession(store: store)
+        let key = closeKey(session)
+        let _: QueryHandle<[CatalogMetadataField]> = session.query(key)
+        await session.close()
+        #expect(store.script.calls(CoreMethod.listMetadataFields).isEmpty)
+    }
+
+    @Test func closeWaitsForALoadInFlightAndDropsIt() async {
+        let store = FakeStore()
+        let session = makeSession(store: store)
+        let key = closeKey(session)
+        let hold = store.script.hold(CoreMethod.listMetadataFields)
+        hold.isOn = true
+        let handle: QueryHandle<[CatalogMetadataField]> = session.query(key)
+        await hold.untilSuspended(1)
+        let closing = Task { await session.close() }
+        hold.release()
+        await closing.value
+        #expect(handle.value == nil)
+        #expect(store.script.calls(CoreMethod.closeCatalogSession).count == 1)
+    }
+
+    @Test func closedSessionStartsNoLoadOrRecount() async {
+        let store = FakeStore()
+        let session = makeSession(store: store)
+        let key = closeKey(session)
+        var recounts = 0
+        session.onNavCountsMoved = { recounts += 1 }
+        let _: QueryHandle<[CatalogMetadataField]> = session.query(key)
+        await session.settleWrites()
+        await session.close()
+        let baseline = store.script.calls(CoreMethod.listMetadataFields).count
+        let _: QueryHandle<[CatalogMetadataField]> = session.reread(key)
+        let _: QueryHandle<[CatalogMetadataField]> = session.query(key)
+        session.apply(CatalogWriteEffects(lists: [.counts]))
+        await session.loadOpeningReads()
+        await session.settleWrites()
+        #expect(store.script.calls(CoreMethod.listMetadataFields).count == baseline)
+        #expect(recounts == 0)
+    }
+
+    @Test func closeWaitsForTheOpeningReads() async {
+        let store = FakeStore()
+        let session = makeSession(store: store)
+        var resume: CheckedContinuation<Void, Never>?
+        session.onNavCountsMoved = {
+            await withCheckedContinuation { resume = $0 }
+        }
+        let opening = Task { await session.loadOpeningReads() }
+        while resume == nil { await Task.yield() }
+        let closing = Task { await session.close() }
+        for _ in 0 ..< 20 { await Task.yield() }
+        #expect(store.script.calls(CoreMethod.closeCatalogSession).isEmpty)
+        resume?.resume()
+        await closing.value
+        await opening.value
+        #expect(store.script.calls(CoreMethod.closeCatalogSession).count == 1)
+    }
+
+    @Test func closeClosesTheEngineSessionOnce() async {
+        let store = FakeStore()
+        let session = makeSession(store: store)
+        await session.close()
+        await session.close()
+        let calls = store.script.calls(CoreMethod.closeCatalogSession)
+        #expect(calls.count == 1)
+        #expect(calls.last?.arguments(as: String.self) == projectDir)
+    }
+
     @Test func queryReadAndProgressReads() async {
         struct TestFailure: Error {}
         let handle = QueryHandle<Int>()

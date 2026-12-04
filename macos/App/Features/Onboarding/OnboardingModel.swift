@@ -50,6 +50,10 @@ final class OnboardingModel {
     var displayName = ""
     var familyName = ""
     var isBusy = false
+    /// Closes the open workspace's cache and its engine session (`WorkspaceSession.close()`). The
+    /// workspace sets it when it appears; Close project and Sign out take it and await it, so the
+    /// read after Close project opens the session that stays held. Nil with no workspace.
+    @ObservationIgnored var closeWorkspace: (@MainActor () async -> Void)?
     var error: Error?
     var phase: Phase = .loading
     /// The Sign out question while it is up; `confirmSignOut()` answers yes, clearing it answers no.
@@ -321,11 +325,19 @@ final class OnboardingModel {
             present(error)
             return
         }
+        await takeCloseWorkspace()
         resetProjectChoice()
         selectedProject = URL(fileURLWithPath: dir)
         phase = .chooseFile
         await selectMode(.open)
         openRecoveryRevision += 1
+    }
+
+    /// Runs the attached workspace's close, once, and detaches it.
+    private func takeCloseWorkspace() async {
+        let close = closeWorkspace
+        closeWorkspace = nil
+        await close?()
     }
 
     private func signOut() async {
@@ -335,6 +347,7 @@ final class OnboardingModel {
         do {
             let identityDir = try identityDir()
             try await store.signOut(identityDir: identityDir.path)
+            await takeCloseWorkspace()
             displayName = ""
             familyName = ""
             session = nil

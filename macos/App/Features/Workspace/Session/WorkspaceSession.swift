@@ -68,12 +68,54 @@ final class WorkspaceSession {
         self.toasts = toasts
     }
 
-    func loadNameFormat() async {
-        do {
-            nameFormat = try await store.nameFormat(projectDir: projectKey.projectDir)
-        } catch {
-            nameFormat = NameFormatOrders()
+    /// Set by `close()`. Once true, the session starts no store call: loads, refreshes and recounts
+    /// all stop at it.
+    @ObservationIgnored
+    private(set) var isClosed = false
+
+    /// Ends the session: supersedes every load and refresh, waits for the ones already running to
+    /// end (a call already in Go finishes; its result is dropped), then closes the engine's catalog
+    /// session. A second call returns at once. Close Project and Sign out await this before they
+    /// read the folder or reset, so what the next read opens stays open.
+    func close() async {
+        guard !isClosed else { return }
+        isClosed = true
+        var pending: [Task<Void, Never>] = []
+        for key in Array(inFlight.keys) {
+            if let task = cancelLoad(key) { pending.append(task) }
         }
+        for entry in writeRefreshes.values {
+            entry.task.cancel()
+            pending.append(entry.task)
+        }
+        writeRefreshes = [:]
+        for task in pending {
+            await task.value
+        }
+        do {
+            try await store.closeCatalogSession(projectDir: projectKey.projectDir)
+        } catch {
+            #if DEBUG
+            assertionFailure("closeCatalogSession failed: \(error)")
+            #endif
+        }
+    }
+
+    /// What the workspace reads when it opens: the default name format, then the sidebar recount
+    /// (`onNavCountsMoved`). One tracked task, so `close()` waits for it.
+    func loadOpeningReads() async {
+        let task = trackWrite {
+            let orders: NameFormatOrders
+            do {
+                orders = try await self.store.nameFormat(projectDir: self.projectKey.projectDir)
+            } catch {
+                orders = NameFormatOrders()
+            }
+            guard !self.isClosed else { return }
+            self.nameFormat = orders
+            await self.onNavCountsMoved?()
+        }
+        await task?.value
     }
 
     func graphCamera(for graphID: String) -> GraphCanvasCamera? {
@@ -181,9 +223,7 @@ final class WorkspaceSession {
         let hadInFlight = inFlight[key] != nil
         let changed = install(handle)
         guard changed || hadInFlight else { return false }
-        bumpGeneration(key)
-        inFlight[key]?.task.cancel()
-        inFlight[key] = nil
+        cancelLoad(key)
         if changed, clearStale {
             handle.clearStale()
         }
@@ -230,14 +270,15 @@ final class WorkspaceSession {
         merge: @MainActor (inout Value, Part) -> Void,
         afterMerge: (@MainActor (Part, _ previousRevision: Int) -> Void)? = nil
     ) async {
-        guard let _: QueryHandle<Value> = queryHandle(key) else { return }
+        guard !isClosed, let _: QueryHandle<Value> = queryHandle(key) else { return }
         let part: Part
         do {
             part = try await read(ids)
         } catch {
-            applyHiddenPolicy(to: key)
+            if !isClosed { applyHiddenPolicy(to: key) }
             return
         }
+        guard !isClosed else { return }
         let previousRevision = queryHandle(key).map { (handle: QueryHandle<Value>) in handle.revision }
         let result = patchCached(key, as: Value.self) { value in
             merge(&value, part)
@@ -328,6 +369,7 @@ final class WorkspaceSession {
     /// call `apply`; they do not query afterward or tell sibling views to
     /// refresh.
     func apply(_ effects: CatalogWriteEffects = .empty, _ mutation: CatalogMutation? = nil) {
+        guard !isClosed else { return }
         for deleted in effects.deleted {
             evict(deleted.entity, ids: Set(deleted.ids))
         }
@@ -415,12 +457,20 @@ final class WorkspaceSession {
     /// A refresh names its key so `readyValue` can wait for the rows it merges.
     private var writeRefreshes: [UUID: (key: CatalogQueryKey?, task: Task<Void, Never>)] = [:]
 
-    private func trackWrite(for key: CatalogQueryKey? = nil, _ work: @escaping @MainActor () async -> Void) {
+    /// Starts `work` as a tracked task and returns it; nil, with nothing started, once closed.
+    @discardableResult
+    private func trackWrite(
+        for key: CatalogQueryKey? = nil,
+        _ work: @escaping @MainActor () async -> Void
+    ) -> Task<Void, Never>? {
+        guard !isClosed else { return nil }
         let id = UUID()
-        writeRefreshes[id] = (key, Task { @MainActor [weak self] in
+        let task = Task { @MainActor [weak self] in
             await work()
             self?.writeRefreshes[id] = nil
-        })
+        }
+        writeRefreshes[id] = (key, task)
+        return task
     }
 
     /// Returns once every refresh and recount `apply` started and every query
@@ -506,6 +556,7 @@ final class WorkspaceSession {
         loader: @Sendable @escaping () async throws -> Value
     ) -> QueryHandle<Value> {
         let handle = typedHandle(for: key, as: Value.self)
+        if isClosed { return handle }
 
         if handle.status == .ready, !handle.isStale, inFlight[key] == nil {
             return handle
@@ -514,9 +565,7 @@ final class WorkspaceSession {
             if !handle.isStale { return handle }
             // A write marked the key while its load was in flight: that load
             // may have read before the write, so start over.
-            bumpGeneration(key)
-            inFlight[key]?.task.cancel()
-            inFlight[key] = nil
+            cancelLoad(key)
         }
 
         let captured = bumpGeneration(key)
@@ -524,6 +573,7 @@ final class WorkspaceSession {
         handle.beginLoading(keepingValue: hadStaleValue)
 
         let task = Task { @MainActor in
+            guard !self.isClosed else { return }
             let outcome: Result<Value, Error>
             do {
                 outcome = .success(try await loader())
@@ -548,9 +598,7 @@ final class WorkspaceSession {
     }
 
     func invalidate(_ key: CatalogQueryKey) {
-        bumpGeneration(key)
-        inFlight[key]?.task.cancel()
-        inFlight[key] = nil
+        cancelLoad(key)
         handles[key]?.markStale()
     }
 
@@ -584,12 +632,21 @@ final class WorkspaceSession {
     /// Drops a key: its in-flight load is cancelled and its handle forgotten,
     /// so the next `query` starts fresh.
     private func evict(_ key: CatalogQueryKey) {
-        bumpGeneration(key)
-        inFlight[key]?.task.cancel()
-        inFlight[key] = nil
+        cancelLoad(key)
         handles[key] = nil
         valueTypes[key] = nil
         dropDerived(reading: key)
+    }
+
+    /// Supersedes the key's load: bumps its generation, cancels the load in flight and forgets it.
+    /// Returns that task, so `close()` can wait for it.
+    @discardableResult
+    private func cancelLoad(_ key: CatalogQueryKey) -> Task<Void, Never>? {
+        bumpGeneration(key)
+        let task = inFlight[key]?.task
+        task?.cancel()
+        inFlight[key] = nil
+        return task
     }
 
     @discardableResult
