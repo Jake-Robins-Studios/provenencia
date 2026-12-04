@@ -144,6 +144,7 @@ Input to [`plan-pr`](../../../.agents/skills/plan-pr/SKILL.md). Two to six lines
 **Not this PR.** … (S#-NN), … ([idea](../../ideas/….md)).
 **Check.** What a reviewer does and sees in the app. <!-- A backend-only PR (refactor, performance, bug fix): what the reviewer runs, or what stays the same. -->
 **Context.** Working rule "…"; [feature doc §](feature.md#section); [domain doc §](../../model.md#section).
+**Changes.** <!-- Fix-shaped rows only: the functions or component edited, read from the code, and the test that proves it. Files only read go in Context. -->
 ````
 
 ---

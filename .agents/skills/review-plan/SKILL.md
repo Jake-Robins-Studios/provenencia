@@ -267,6 +267,11 @@ review gate, with these questions in addition to the rubric:
   spike's map also changes? Name the dependency in both maps.
 - **One brief, one PR.** Does any brief ID gate more than one PR in the map?
   Give the later PR its own brief.
+- **Quick rows.** For each fix-shaped row without a `Q` that passes the
+  quick-pr fit list's scope lines, open the code its **Changes** line names.
+  Is the change small by the fit list's size lines? Then it is quick
+  ([`plan-spike`](../plan-spike/SKILL.md#4-cut-prs): when only size is in
+  doubt, mark it quick). For each `Q` row, does a scope line fail?
 - **Docs and skills per PR.** Does each PR that renames, re-keys or retires a
   pattern name the docs and skills it makes false?
 

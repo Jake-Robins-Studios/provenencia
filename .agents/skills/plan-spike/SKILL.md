@@ -205,9 +205,25 @@ Split rules:
   (`S17-01Q`, IDs below). It skips `plan-pr` and
   `ship-pr`; its scope entry is still written, and states the wrong result and
   where it comes from. Do not merge a quick fix into a planned PR to save a
-  row: it then pays for a plan it did not need. A PR you are unsure about is
-  not quick; `quick-pr` escalates when a fix outgrows it, but a plan cannot
-  shrink into one.
+  row: it then pays for a plan it did not need.
+- **Size a quick candidate from the code, not the scope line.** The fit list
+  has two kinds of line. The scope lines (no migration, FFI, new package or
+  registry, chrome, or open product call) show in the scope sentence; they are
+  hard gates at map time. The size lines (a minimal change, two or three tests
+  prove it, one look confirms it, it reuses existing code) need the code: open
+  the function behind the wrong result and write the row's **Changes** line
+  (§6) from what would be edited. Callers that are only read, and their tests,
+  are Context, not Changes. A scope sentence with two clauses is not two
+  behaviors when a researcher sees one result. Spike 18 mapped S18-12, S18-17
+  and S18-19 as planned; each turned out quick when `plan-pr` opened the code.
+  S18-12's Context listed five files, but only three changed.
+- **When only size is in doubt, mark it quick.** A row that passes every scope
+  line, where the doubt is only whether the change is small, gets the `Q`.
+  `quick-pr` checks the fit again before any code and escalates cheaply,
+  keeping its failing test, while a row wrongly planned pays for a `plan-pr`
+  session before §2 turns it back. A doubt about a scope line (a column, an FFI
+  field, a view that may look different, a product call) still means a
+  planned row.
 - **Descoping is a decision.** Keep the ID, mark it `Descoped (date)`, and say
   where the idea went.
 
@@ -250,6 +266,11 @@ spike.
   backend-only PR it is what they run or what stays the same. It is the
   input to `plan-pr`, not the plan. Enough that a later session knows what the
   PR is for and which rules and doc sections to read. Two to six lines.
+- A fix-shaped row, one with a wrong result to put right, adds **Changes**:
+  the functions or component it edits, read from the code, and the test that
+  proves it ("`identity.Load`, `writeJSONFile`; a corrupt-file test"). It is
+  the size the quick call (§4) was made on. **Context** stays the files and
+  docs to read.
 - Link, do not restate. A scope entry points at a working rule or a feature doc
   section instead of copying it.
 
@@ -270,6 +291,7 @@ spike.
 - [ ] Each PR that renames, re-keys or retires a pattern names the docs and skills it updates
 - [ ] No PR leaves a multi-write action or a rule the other layer owns in the client
 - [ ] Every PR that passes the quick-pr fit list says `quick-pr` in its Plan column and has a `Q` ID (`S#-NNQ`), and no `quick-pr` row fails it
+- [ ] Every fix-shaped row has a **Changes** line read from the code, and every fix-shaped row left planned names the fit line it fails, or the scope line in doubt
 ```
 
 Then run the **map review** in [`review-plan`](../review-plan/SKILL.md): a
@@ -299,6 +321,10 @@ The map changes as PRs land. When the user brings news (a PR landed, a board
 moved the design, an idea was dropped):
 
 - Update the row's status and the affected scope entries and working rules.
+- A row that changed weight (`plan-pr` turned it quick, or `quick-pr`
+  escalated it) gets one line in its scope entry: `Re-sized quick (date):` or
+  `Re-sized planned (date):`, and what the map missed (callers counted as
+  changes, a column it did not see). §4 is tuned from these lines.
 - Plans already written for affected PRs (`prs/`) get status `Blocked — re-plan`
   and are refreshed with `plan-pr`.
 - Keep the IDs. Record a descope with its date and its home.

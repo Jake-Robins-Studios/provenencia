@@ -44,7 +44,8 @@ you push.
 - [ ] One behavior, stated in one sentence a researcher would recognize
       ("Copy Source keeps the date's qualifier"), with a reproducible wrong result,
       or a seeded vocabulary change a researcher would recognize ("A map has its
-      own Source type")
+      own Source type"), or a test or tooling change that leaves the app as it
+      was ("The fake has one scripting hook")
 - [ ] Small in impact: a minimal change to a few functions or one component.
       One new or changed test proves it, two or three at most, and no broad
       QA pass is needed: after it lands, the user can open the app, look at
@@ -53,7 +54,7 @@ you push.
 - [ ] No migration, no catalog table or column, no catalogmodel change
 - [ ] No new or changed FFI method, proto message, or engine.proto field
 - [ ] No new package, registry, searchable kind, or workspace place. Seeded
-      vocabulary is fine as rows added to or changed in an existing seed
+      vocabulary is fine as rows added to, changed in or removed from an existing seed
       registry, following add-seeded-vocabulary (user, 2026-11-26); a new seed
       domain or Install is not
 - [ ] No chrome change: every view looks the same before and after, except
@@ -70,11 +71,31 @@ whether the change has grown a second behavior, a new mechanism or a wider QA
 surface. If it has not, the PR still fits; say the size in the PR body. Never
 trim working code or recount the diff to get under the number.
 
+Two shapes fit even when the diff is wider than the signal (user, 2026-12-04):
+
+- **A copy of an existing pattern.** The change gives one more case a shape
+  the code already has, in the same layers, and the PR body names the case it
+  copies ("`.metadataFieldsList` gets the row patch `.sourceTypesList` has").
+  It may span Go and Swift. It still changes no FFI method or proto message,
+  and it invents nothing the pattern does not already do. S18-09 was this.
+- **A test or tooling change.** Test helpers, fakes, scripts and checks that
+  leave the app as it was. The tests passing is the one look. When it changes
+  a pattern a skill or rule teaches, the same PR updates that skill or rule.
+  S18-39 was this.
+
+Neither covers chrome, timing or concurrency (a close path, a held leave, a
+wait), or a change that sets a cache key or another shape the plan would have
+decided: those keep the full loop, where its reviewers caught the majors in
+spikes 17 and 18.
+
 When one line is false, it is not a quick PR. Tell the user which line and
 recommend [`plan-pr`](../plan-pr/SKILL.md): a one-off PR goes to the open
 even-numbered spike as a new batch ([odd and even
 spikes](../../../docs/deployment-plan/README.md#odd-and-even-spikes)). Keep the
-failing test you wrote; it goes into that plan's Current state.
+failing test you wrote; it goes into that plan's Current state. When a map row
+named this PR, drop its `Q` and add the scope entry's `Re-sized planned
+(date):` line, saying what the map missed
+([`plan-spike`](../plan-spike/SKILL.md#re-plan)).
 
 Security-sensitive or hot paths do not disqualify a fix. They make the
 reviewer read more (step 5).
