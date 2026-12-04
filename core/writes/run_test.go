@@ -314,11 +314,15 @@ func TestRunPanicAfterCommitIsSaved(t *testing.T) {
 			c := newCatalog(t)
 			ok := &recListener{}
 			bad := &recListener{panics: tc.listener}
+			after := &recListener{}
 			c.Listen(ok)
 			c.Listen(bad)
+			c.Listen(after)
+			laterStep := false
 			got, res, err := writes.Run(c, writes.Op{Action: "test"}, func(tx *database.Tx) (string, []rowchange.Change, error) {
 				if !tc.listener {
 					tx.AfterCommit(func() { panic("after commit") })
+					tx.AfterCommit(func() { laterStep = true })
 				}
 				return "saved", oneChange(t), nil
 			})
@@ -328,8 +332,11 @@ func TestRunPanicAfterCommitIsSaved(t *testing.T) {
 			if got != "saved" || res.Revision == 0 {
 				t.Fatalf("got %q rev %d", got, res.Revision)
 			}
-			if ok.dropped != 1 || bad.dropped != 1 {
-				t.Fatalf("ok %+v bad %+v", ok, bad)
+			if ok.dropped != 1 || bad.dropped != 1 || after.dropped != 1 || after.notices != 0 {
+				t.Fatalf("ok %+v bad %+v after %+v", ok, bad, after)
+			}
+			if !tc.listener && !laterStep {
+				t.Fatal("a step after the panicking one did not run")
 			}
 			if n := dbtest.Revisions(t, dbtest.MustDB(t, c)); n != 1 {
 				t.Fatalf("audit rows %d", n)
