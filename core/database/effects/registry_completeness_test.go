@@ -316,7 +316,7 @@ func TestSearchValidate(t *testing.T) {
 	}{
 		{"a path that ends at its kind's table", "artifacts", SearchDoc{Kind: catalogmodel.KindSource, Path: field("source_id")}, true},
 		{"a path that ends at another table", "artifacts", SearchDoc{Kind: catalogmodel.KindSource, Path: self()}, false},
-		{"a kind's own table, whatever its projector", "artifacts", SearchDoc{Kind: catalogmodel.KindCitation, Path: inbound("citations", "artifact_id")}, true},
+		{"a kind's own table (projector not checked here: search-index-followups)", "artifacts", SearchDoc{Kind: catalogmodel.KindCitation, Path: inbound("citations", "artifact_id")}, true},
 		{"a kind whose table the path does not reach", "artifacts", SearchDoc{Kind: catalogmodel.KindCitation, Path: field("source_id")}, false},
 		{"a kind that names no table", "sources", SearchDoc{Kind: "nope", Path: self()}, false},
 		{"no kind", "sources", SearchDoc{Path: self()}, false},

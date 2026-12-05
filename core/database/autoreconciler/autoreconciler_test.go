@@ -1154,17 +1154,6 @@ func (f *fixture) promotedBirth(year int) (subjects.Subject, []byte) {
 	return e, f.promote(e)
 }
 
-// docOf is a handle's search document, as one string of its title and
-// secondary line.
-func (f *fixture) docOf(kind string, id []byte) (title, secondary string) {
-	f.T.Helper()
-	db, err := f.C.DB()
-	must(f.T, err)
-	must(f.T, db.QueryRow(`SELECT title, secondary FROM catalog_search_docs WHERE kind = ? AND entity_id = ?`,
-		kind, database.UUIDString(id)).Scan(&title, &secondary))
-	return title, secondary
-}
-
 // assertUpkeepEqualsRebuild fails when the incrementally maintained table
 // differs from a full rebuild (taken in a rolled-back transaction).
 func (f *fixture) assertUpkeepEqualsRebuild(at string) {
@@ -1172,29 +1161,13 @@ func (f *fixture) assertUpkeepEqualsRebuild(at string) {
 	autoreconcilertest.AssertCacheMatchesRebuild(f.T, f.C)
 	// The search documents ride on the same upkeep (RecomputeReported and the
 	// writes' Reproject), so they must equal a full search rebuild too.
+	failedBefore := f.T.Failed()
 	defer func() {
-		if f.T.Failed() {
+		if !failedBefore && f.T.Failed() {
 			f.T.Logf("search documents differ at %s", at)
 		}
 	}()
 	searchindextest.AssertDocsMatchRebuild(f.T, f.C)
-}
-
-// handleDocs is every person / event / place search document, as text.
-func handleDocs(t testing.TB, q database.Querier) []string {
-	t.Helper()
-	rows, err := q.Query(`SELECT kind, entity_id, display_ref, display_title, title, ref, secondary
-		FROM catalog_search_docs WHERE kind IN ('person', 'event', 'place') ORDER BY kind, entity_id`)
-	must(t, err)
-	defer rows.Close()
-	var out []string
-	for rows.Next() {
-		var kind, id, dref, dtitle, title, ref, secondary string
-		must(t, rows.Scan(&kind, &id, &dref, &dtitle, &title, &ref, &secondary))
-		out = append(out, strings.Join([]string{kind, id, dref, dtitle, title, ref, secondary}, "|"))
-	}
-	must(t, rows.Err())
-	return out
 }
 
 // Rebuild-equals-upkeep is the guard against silent upkeep misses (Gotcha 5).
@@ -1415,12 +1388,12 @@ func TestRebuildEqualsUpkeep_Scenarios(t *testing.T) {
 		}},
 		{"unpromote james leaves the birth unnamed", func(f *fixture) {
 			james, _, _, birthID := f.jamesAndBirth()
-			if title, _ := f.docOf("event", birthID); !strings.Contains(title, "James Robins") {
+			if title, _, _ := searchindextest.Doc(f.T, f.C, "event", birthID); !strings.Contains(title, "James Robins") {
 				f.T.Fatalf("before: birth title %q does not name James", title)
 			}
 			reported := f.unpromote(james)
 			f.assertUpkeepEqualsRebuild("after unpromoting james")
-			if title, _ := f.docOf("event", birthID); title != "Unspecified birth" {
+			if title, _, _ := searchindextest.Doc(f.T, f.C, "event", birthID); title != "Unspecified birth" {
 				f.T.Fatalf("birth title %q, want Unspecified birth", title)
 			}
 			if !database.ContainsBlobID(reported, birthID) {
@@ -1429,12 +1402,12 @@ func TestRebuildEqualsUpkeep_Scenarios(t *testing.T) {
 		}},
 		{"unpromote the birth leaves james undated", func(f *fixture) {
 			_, birth, jamesID, _ := f.jamesAndBirth()
-			if _, secondary := f.docOf("person", jamesID); !strings.Contains(secondary, "1885") {
+			if _, secondary, _ := searchindextest.Doc(f.T, f.C, "person", jamesID); !strings.Contains(secondary, "1885") {
 				f.T.Fatalf("before: James's document %q does not hold the birth's date", secondary)
 			}
 			reported := f.unpromote(birth)
 			f.assertUpkeepEqualsRebuild("after unpromoting the birth")
-			if _, secondary := f.docOf("person", jamesID); strings.Contains(secondary, "1885") {
+			if _, secondary, _ := searchindextest.Doc(f.T, f.C, "person", jamesID); strings.Contains(secondary, "1885") {
 				f.T.Fatalf("James's document %q still holds the birth's date", secondary)
 			}
 			if !database.ContainsBlobID(reported, jamesID) {
@@ -1655,7 +1628,9 @@ func TestRebuildEqualsUpkeep_SeededSequences(t *testing.T) {
 			}
 			db, err := f.C.DB()
 			must(t, err)
-			if len(handleDocs(t, db)) == 0 {
+			var indexed int
+			must(t, db.QueryRow(`SELECT COUNT(*) FROM catalog_search_docs WHERE kind IN ('person', 'event', 'place', 'organization')`).Scan(&indexed))
+			if indexed == 0 {
 				t.Fatal("sequence never indexed a handle; the search comparison is not exercised")
 			}
 		})
