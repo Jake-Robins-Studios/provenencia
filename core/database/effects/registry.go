@@ -533,7 +533,12 @@ var registry = map[string]Effect{
 		Entity:  "metadata_field",
 		Deleted: onDelete(self()),
 		Lists:   []List{ListSourceVocabulary},
-		Search:  []SearchDoc{{Kind: catalogmodel.KindMetadataField, Path: self()}},
+		Search: []SearchDoc{
+			{Kind: catalogmodel.KindMetadataField, Path: self()},
+			// A Source document copies the label into its metadata: lines
+			// (searchindex.ReprojectSource). The key is immutable.
+			{Kind: catalogmodel.KindSource, Path: onField("label", chain(inbound("source_metadata", "field_id"), field("source_id")))},
+		},
 		// Only an Unknown Citation value prints the unknown text, in a loaded graph.
 		EvidenceGraph: onField("unknown_text", sqlPath("evidence_graphs", sqlGraphsForUnknownFieldValues)),
 	},
@@ -550,6 +555,11 @@ var registry = map[string]Effect{
 		// A neutral term reconciles differently, so the handles that observe
 		// it are recomputed.
 		Handles: onField("neutral", sqlPath("canonical_entities", sqlHandlesForTerm)),
+		// A handle document copies a type term's label into an Event's title
+		// and alias line and an Organization's alias line
+		// (searchindex.ReprojectHandles). It moves no reconciled value, so the
+		// handles are reprojected, not recomputed.
+		Search: []SearchDoc{{Kind: catalogmodel.KindCanonicalEntity, Path: onField("label", sqlPath("canonical_entities", sqlHandlesForTerm))}},
 		Structure: union(
 			onField("directed", self()),
 			onField("inverse_key", self()),
