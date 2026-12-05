@@ -21,10 +21,9 @@ import (
 const summaryChainDepth = 8
 
 // maxInputKeysPerCall caps the place-chain keys one RowsForSearch call
-// records across all its rows, counted before the keys are copied. On the large
-// fixture the largest 500-row call counts 1,000 and holds 3,500 keys in all (a
-// whole-fixture call counts 16,102); the cap is above 50 times the larger. Only a
-// crafted catalog reaches it, such as a dense part_of mesh whose every row
+// records across all its rows, counted before the keys are copied. On the
+// large fixture (S18-41) the largest 500-row call holds 6,341 keys in all (the
+// person kind; events 5,726, places 2,000). Only a crafted catalog reaches it, such as a dense part_of mesh whose every row
 // copies its whole place closure. Over the cap the call counts nothing: no
 // row of that batch has inputs, so its index entries are empty and an edit to
 // its places does not invalidate it. S14-42 inherits that miss for a crafted
