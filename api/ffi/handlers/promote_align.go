@@ -35,7 +35,7 @@ func ProposePromoteGraphAlignment(in []byte) ([]byte, error) {
 		if err != nil {
 			return err
 		}
-		out, err = proposalProto(c, prop)
+		out, err = proposalProto(c, graphID, prop)
 		if err != nil {
 			return err
 		}
@@ -66,16 +66,22 @@ func fixedFromProto(in []*engine.PromoteGraphAlignmentFixed) ([]graphalign.Fixed
 	return fixed, nil
 }
 
-func proposalProto(c *database.Catalog, prop graphalign.Proposal) (*engine.ProposePromoteGraphAlignmentResponse, error) {
+func proposalProto(c *database.Catalog, graphID []byte, prop graphalign.Proposal) (*engine.ProposePromoteGraphAlignmentResponse, error) {
 	out := &engine.ProposePromoteGraphAlignmentResponse{}
 	var w conclusionsummaries.Want
 	for _, r := range prop.Rows {
 		w.Add(r.Kind, r.Start().HandleID)
+		w.Add(r.Kind, r.HandleID)
 		for _, a := range r.Alternatives {
 			w.Add(r.Kind, a.HandleID)
 		}
 	}
 	summaries, err := conclusionsummaries.ByIDs(c, w)
+	if err != nil {
+		return nil, err
+	}
+
+	titledByRef, err := promotealign.TitledByRefRows(c, graphID, prop, summaries)
 	if err != nil {
 		return nil, err
 	}
@@ -91,6 +97,12 @@ func proposalProto(c *database.Catalog, prop graphalign.Proposal) (*engine.Propo
 			ConflictWithFixed:    r.Flags.ConflictWithFixed,
 			PossibleDuplicate:    r.Flags.PossibleDuplicate,
 			DuplicateOfSubjectId: database.UUIDString(r.Flags.DuplicateOf),
+		}
+		if t, ok := titledByRef[string(r.SubjectID)]; ok {
+			row.NewTitledByRef = t.New
+			for _, id := range t.Handles {
+				row.TitledByRefHandleIds = append(row.TitledByRefHandleIds, database.UUIDString(id))
+			}
 		}
 		if r.Via != nil {
 			row.ViaNeighborSubjectId = database.UUIDString(r.Via.NeighborSubjectID)

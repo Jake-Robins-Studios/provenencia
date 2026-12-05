@@ -2405,6 +2405,14 @@ message PromoteGraphAlignmentRow {
   // With via_neighbor_subject_id: the bridge Subject that records the link that
   // nominated this row; empty for a link only kinship implies.
   string via_bridge_subject_id = 26;
+  // True when a record minted for this Subject (target new) would be titled by
+  // its ref: nothing the Subject cites names it. Promote then offers a research
+  // label. Not sent for a row whose Subject already has a claim.
+  bool new_titled_by_ref = 27;
+  // The record ids among handle_id and the alternatives that have no name or
+  // label and that this Subject would not name, so would stay titled by their
+  // ref when it joins them. Promote offers a research label on those targets.
+  repeated string titled_by_ref_handle_ids = 28;
 }
 
 // One unfiled bridge and what Done will do with it. outcome is a code: files,
@@ -2443,6 +2451,10 @@ message ApplyPromoteGraphAlignmentRow {
   string entity_id = 3;
   reserved 4, 5, 6, 7, 8; // pairs
   reserved "confidence_grade_id", "argument", "pin_ids", "default_pins";
+  // The research label the row names its record with: the minted record's, or
+  // the joined record's when it has none. Trimmed by the engine; empty writes
+  // none. A skip row with a label is promote.invalid.
+  string label = 9;
 }
 
 message ApplyPromoteGraphAlignmentResponse {

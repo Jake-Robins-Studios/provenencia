@@ -210,7 +210,7 @@ func TestProposalProtoSendsMove(t *testing.T) {
 	var resp *engine.ProposePromoteGraphAlignmentResponse
 	if err := withProjectCatalog(dir, func(c *database.Catalog) error {
 		var err error
-		resp, err = proposalProto(c, prop)
+		resp, err = proposalProto(c, make([]byte, 16), prop)
 		return err
 	}); err != nil {
 		t.Fatal(err)
@@ -240,7 +240,7 @@ func TestProposalProtoSendsVia(t *testing.T) {
 	var resp *engine.ProposePromoteGraphAlignmentResponse
 	if err := withProjectCatalog(dir, func(c *database.Catalog) error {
 		var err error
-		resp, err = proposalProto(c, prop)
+		resp, err = proposalProto(c, make([]byte, 16), prop)
 		return err
 	}); err != nil {
 		t.Fatal(err)
@@ -278,7 +278,7 @@ func TestProposalProtoStartsAWeakRow(t *testing.T) {
 		var resp *engine.ProposePromoteGraphAlignmentResponse
 		if err := withProjectCatalog(dir, func(c *database.Catalog) error {
 			var err error
-			resp, err = proposalProto(c, graphalign.Proposal{Rows: []graphalign.Row{rw}})
+			resp, err = proposalProto(c, make([]byte, 16), graphalign.Proposal{Rows: []graphalign.Row{rw}})
 			return err
 		}); err != nil {
 			t.Fatal(err)
@@ -365,5 +365,73 @@ func TestProposeSendsEachConnection(t *testing.T) {
 	}, &resp)
 	if err == nil {
 		t.Fatal("a scope id that is not an id was accepted")
+	}
+}
+
+// bareOnNewSource creates a person with no Observation on a fresh Source and
+// returns the Source and Subject ids.
+func bareOnNewSource(t *testing.T, dir, userID, typeID string) (sourceID, subjectID string) {
+	t.Helper()
+	uid := uuid.MustParse(userID)
+	tid := uuid.MustParse(typeID)
+	if err := withProjectCatalog(dir, func(c *database.Catalog) error {
+		db, err := c.DB()
+		if err != nil {
+			return err
+		}
+		var sourceTypeID []byte
+		if err := db.QueryRow(`SELECT source_type_id FROM sources LIMIT 1`).Scan(&sourceTypeID); err != nil {
+			return err
+		}
+		src, _, err := writes.Run(c, writes.Op{Action: "create_source", UserID: uid[:]}, func(tx *database.Tx) (sources.Source, []rowchange.Change, error) {
+			return sources.Create(tx, uid[:], sources.CreateInput{SourceTypeID: sourceTypeID, Title: "Register bare"})
+		})
+		if err != nil {
+			return err
+		}
+		s := subjectstest.OfType(t, c, uid[:], evidencegraphstest.SoleGraph(t, c, src.ID).ID, tid[:], "")
+		sourceID, subjectID = database.UUIDString(src.ID), database.UUIDString(s.ID)
+		return nil
+	}); err != nil {
+		t.Fatal(err)
+	}
+	return sourceID, subjectID
+}
+
+// The proposal says which targets would leave a record titled by its ref: a
+// nameless person's New row and the ref-titled record it is fixed onto; a named
+// person's row sends neither.
+func TestProposeSendsTitledByRef(t *testing.T) {
+	t.Cleanup(func() { _ = catalogsession.CloseAll() })
+	dir, userID, _, typeID := subjectFixture(t)
+	_, bareSubject := bareOnNewSource(t, dir, userID, typeID)
+	handle := database.UUIDString(promoteInDir(t, dir, userID, bareSubject, "").Entity.ID)
+
+	propose := func(sourceID, subject string, fixed ...*engine.PromoteGraphAlignmentFixed) *engine.PromoteGraphAlignmentRow {
+		t.Helper()
+		var resp engine.ProposePromoteGraphAlignmentResponse
+		mustRPC(t, ProposePromoteGraphAlignment, &engine.ProposePromoteGraphAlignmentRequest{ProjectDir: dir, GraphId: soleGraphID(t, dir, sourceID), Fixed: fixed}, &resp)
+		for _, row := range resp.GetRows() {
+			if row.GetSubjectId() == subject {
+				return row
+			}
+		}
+		t.Fatalf("no row for %s in %+v", subject, resp.GetRows())
+		return nil
+	}
+
+	nameless, namelessSubject := bareOnNewSource(t, dir, userID, typeID)
+	fixed := propose(nameless, namelessSubject, &engine.PromoteGraphAlignmentFixed{SubjectId: namelessSubject, HandleId: handle})
+	if fixed.GetHandleId() != "" {
+		t.Fatalf("fixed row %+v, want it unset: the pair has no band", fixed)
+	}
+	if !fixed.GetNewTitledByRef() || len(fixed.GetTitledByRefHandleIds()) != 1 || fixed.GetTitledByRefHandleIds()[0] != handle {
+		t.Fatalf("nameless row %+v, want New and the fixed record titled by its ref", fixed)
+	}
+
+	named, namedSubject := namedPersonOnNewSource(t, dir, userID, typeID, "Polly Jones", "male", observations.PolarityPositive)
+	row := propose(named, namedSubject)
+	if row.GetNewTitledByRef() || len(row.GetTitledByRefHandleIds()) != 0 {
+		t.Fatalf("named row %+v, want neither", row)
 	}
 }

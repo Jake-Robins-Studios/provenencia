@@ -17091,8 +17091,16 @@ type PromoteGraphAlignmentRow struct {
 	// With via_neighbor_subject_id: the bridge Subject that records the link that
 	// nominated this row; empty for a link only kinship implies.
 	ViaBridgeSubjectId string `protobuf:"bytes,26,opt,name=via_bridge_subject_id,json=viaBridgeSubjectId,proto3" json:"via_bridge_subject_id,omitempty"`
-	unknownFields      protoimpl.UnknownFields
-	sizeCache          protoimpl.SizeCache
+	// True when a record minted for this Subject (target new) would be titled by
+	// its ref: nothing the Subject cites names it. Promote then offers a research
+	// label. Not sent for a row whose Subject already has a claim.
+	NewTitledByRef bool `protobuf:"varint,27,opt,name=new_titled_by_ref,json=newTitledByRef,proto3" json:"new_titled_by_ref,omitempty"`
+	// The record ids among handle_id and the alternatives that have no name or
+	// label and that this Subject would not name, so would stay titled by their
+	// ref when it joins them. Promote offers a research label on those targets.
+	TitledByRefHandleIds []string `protobuf:"bytes,28,rep,name=titled_by_ref_handle_ids,json=titledByRefHandleIds,proto3" json:"titled_by_ref_handle_ids,omitempty"`
+	unknownFields        protoimpl.UnknownFields
+	sizeCache            protoimpl.SizeCache
 }
 
 func (x *PromoteGraphAlignmentRow) Reset() {
@@ -17221,6 +17229,20 @@ func (x *PromoteGraphAlignmentRow) GetViaBridgeSubjectId() string {
 		return x.ViaBridgeSubjectId
 	}
 	return ""
+}
+
+func (x *PromoteGraphAlignmentRow) GetNewTitledByRef() bool {
+	if x != nil {
+		return x.NewTitledByRef
+	}
+	return false
+}
+
+func (x *PromoteGraphAlignmentRow) GetTitledByRefHandleIds() []string {
+	if x != nil {
+		return x.TitledByRefHandleIds
+	}
+	return nil
 }
 
 // One unfiled bridge and what Done will do with it. outcome is a code: files,
@@ -17428,10 +17450,14 @@ func (x *ApplyPromoteGraphAlignmentRequest) GetGraphId() string {
 }
 
 type ApplyPromoteGraphAlignmentRow struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	SubjectId     string                 `protobuf:"bytes,1,opt,name=subject_id,json=subjectId,proto3" json:"subject_id,omitempty"`
-	Target        string                 `protobuf:"bytes,2,opt,name=target,proto3" json:"target,omitempty"` // handle, new, skip
-	EntityId      string                 `protobuf:"bytes,3,opt,name=entity_id,json=entityId,proto3" json:"entity_id,omitempty"`
+	state     protoimpl.MessageState `protogen:"open.v1"`
+	SubjectId string                 `protobuf:"bytes,1,opt,name=subject_id,json=subjectId,proto3" json:"subject_id,omitempty"`
+	Target    string                 `protobuf:"bytes,2,opt,name=target,proto3" json:"target,omitempty"` // handle, new, skip
+	EntityId  string                 `protobuf:"bytes,3,opt,name=entity_id,json=entityId,proto3" json:"entity_id,omitempty"`
+	// The research label the row names its record with: the minted record's, or
+	// the joined record's when it has none. Trimmed by the engine; empty writes
+	// none. A skip row with a label is promote.invalid.
+	Label         string `protobuf:"bytes,9,opt,name=label,proto3" json:"label,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -17483,6 +17509,13 @@ func (x *ApplyPromoteGraphAlignmentRow) GetTarget() string {
 func (x *ApplyPromoteGraphAlignmentRow) GetEntityId() string {
 	if x != nil {
 		return x.EntityId
+	}
+	return ""
+}
+
+func (x *ApplyPromoteGraphAlignmentRow) GetLabel() string {
+	if x != nil {
+		return x.Label
 	}
 	return ""
 }
@@ -25107,7 +25140,7 @@ const file_engine_proto_rawDesc = "" +
 	"\asummary\x18\x04 \x01(\v2(.provenencia.engine.v1.ConclusionSummaryR\asummaryJ\x04\b\x03\x10\x04J\x04\b\a\x10\bJ\x04\b\b\x10\tJ\x04\b\t\x10\n" +
 	"J\x04\b\n" +
 	"\x10\vJ\x04\b\v\x10\fJ\x04\b\x05\x10\x06J\x04\b\x06\x10\aR\x05scoreR\n" +
-	"assessmentR\x06reasonR\x13reason_property_keyR\x16reason_property_originR\x17via_neighbor_subject_idR\x06personR\x05eventR\x05place\"\xe8\x06\n" +
+	"assessmentR\x06reasonR\x13reason_property_keyR\x16reason_property_originR\x17via_neighbor_subject_idR\x06personR\x05eventR\x05place\"\xcb\a\n" +
 	"\x18PromoteGraphAlignmentRow\x12\x1d\n" +
 	"\n" +
 	"subject_id\x18\x01 \x01(\tR\tsubjectId\x12\x12\n" +
@@ -25126,7 +25159,9 @@ const file_engine_proto_rawDesc = "" +
 	"\vmove_reason\x18\x18 \x01(\tR\n" +
 	"moveReason\x127\n" +
 	"\x18move_neighbor_subject_id\x18\x19 \x01(\tR\x15moveNeighborSubjectId\x121\n" +
-	"\x15via_bridge_subject_id\x18\x1a \x01(\tR\x12viaBridgeSubjectIdJ\x04\b\x06\x10\aJ\x04\b\a\x10\bJ\x04\b\b\x10\tJ\x04\b\t\x10\n" +
+	"\x15via_bridge_subject_id\x18\x1a \x01(\tR\x12viaBridgeSubjectId\x12)\n" +
+	"\x11new_titled_by_ref\x18\x1b \x01(\bR\x0enewTitledByRef\x126\n" +
+	"\x18titled_by_ref_handle_ids\x18\x1c \x03(\tR\x14titledByRefHandleIdsJ\x04\b\x06\x10\aJ\x04\b\a\x10\bJ\x04\b\b\x10\tJ\x04\b\t\x10\n" +
 	"J\x04\b\x0e\x10\x0fJ\x04\b\x0f\x10\x10J\x04\b\x11\x10\x12J\x04\b\x12\x10\x13J\x04\b\x14\x10\x15J\x04\b\x15\x10\x16J\x04\b\x16\x10\x17J\x04\b\x17\x10\x18R\x05scoreR\n" +
 	"assessmentR\x06personR\x05eventR\x05placeR\x0fvia_bridge_typeR\bvia_roleR\x06reasonR\x13reason_property_keyR\x16reason_property_originR\tcontested\"\x95\x01\n" +
 	"\x1fPromoteGraphAlignmentConnection\x12*\n" +
@@ -25143,12 +25178,13 @@ const file_engine_proto_rawDesc = "" +
 	"\auser_id\x18\x02 \x01(\tR\x06userId\x12#\n" +
 	"\rseen_revision\x18\x04 \x01(\x03R\fseenRevision\x12H\n" +
 	"\x04rows\x18\x05 \x03(\v24.provenencia.engine.v1.ApplyPromoteGraphAlignmentRowR\x04rows\x12\x19\n" +
-	"\bgraph_id\x18\a \x01(\tR\agraphIdJ\x04\b\x03\x10\x04J\x04\b\x06\x10\aR\tsource_idR\x0fskip_bridge_ids\"\xc7\x01\n" +
+	"\bgraph_id\x18\a \x01(\tR\agraphIdJ\x04\b\x03\x10\x04J\x04\b\x06\x10\aR\tsource_idR\x0fskip_bridge_ids\"\xdd\x01\n" +
 	"\x1dApplyPromoteGraphAlignmentRow\x12\x1d\n" +
 	"\n" +
 	"subject_id\x18\x01 \x01(\tR\tsubjectId\x12\x16\n" +
 	"\x06target\x18\x02 \x01(\tR\x06target\x12\x1b\n" +
-	"\tentity_id\x18\x03 \x01(\tR\bentityIdJ\x04\b\x04\x10\x05J\x04\b\x05\x10\x06J\x04\b\x06\x10\aJ\x04\b\a\x10\bJ\x04\b\b\x10\tR\x13confidence_grade_idR\bargumentR\apin_idsR\fdefault_pins\"\x82\x01\n" +
+	"\tentity_id\x18\x03 \x01(\tR\bentityId\x12\x14\n" +
+	"\x05label\x18\t \x01(\tR\x05labelJ\x04\b\x04\x10\x05J\x04\b\x05\x10\x06J\x04\b\x06\x10\aJ\x04\b\a\x10\bJ\x04\b\b\x10\tR\x13confidence_grade_idR\bargumentR\apin_idsR\fdefault_pins\"\x82\x01\n" +
 	"\"ApplyPromoteGraphAlignmentResponse\x12=\n" +
 	"\aeffects\x18\x03 \x01(\v2#.provenencia.engine.v1.WriteEffectsR\aeffectsJ\x04\b\x01\x10\x02J\x04\b\x02\x10\x03R\brevisionR\awritten\"b\n" +
 	"\x13ListSubjectsRequest\x12\x1f\n" +

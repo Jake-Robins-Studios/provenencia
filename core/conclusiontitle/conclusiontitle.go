@@ -45,3 +45,10 @@ func Choose(named bool, label string) Source {
 		return SourceRef
 	}
 }
+
+// Names is the one rule for "a value titles a handle": it is a name value, or
+// text that Label leaves non-blank. Each reader passes its own test for the
+// name value (a kept row's Name, a graph Observation's NameID).
+func Names(hasName bool, text string) bool {
+	return hasName || Label(text) != ""
+}

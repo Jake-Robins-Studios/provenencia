@@ -66,23 +66,11 @@ func ListEvidenceGraphEventTitles(in []byte) ([]byte, error) {
 		if err != nil {
 			return err
 		}
-		props, err := loadPropertyInfo(c)
-		if err != nil {
-			return err
-		}
 		vocab, err := c.Graph().Vocabulary()
 		if err != nil {
 			return err
 		}
-		keys := map[string]string{}
-		for id, info := range props {
-			keys[id] = info.Key
-		}
-		termLookup := map[string]struct{ Key, Origin, Label string }{}
-		for id, info := range vocab.TermsByID() {
-			termLookup[id] = struct{ Key, Origin, Label string }{Key: info.Key, Origin: info.Origin, Label: info.Label}
-		}
-		for _, t := range grapheventtitles.FromStored(eg, keys, termLookup) {
+		for _, t := range grapheventtitles.FromVocabulary(eg, vocab) {
 			out.Titles = append(out.Titles, &engine.SourceEventTitle{
 				SubjectId: database.UUIDString(t.SubjectID),
 				Title:     eventTitleProto(t.Plan),
