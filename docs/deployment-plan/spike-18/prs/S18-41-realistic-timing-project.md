@@ -15,7 +15,7 @@
 **Landed:** as planned and amended. `maxInputKeysPerCall` stays 250,000 although the largest 500-row call now holds 7,271 keys on the nested-place project (50 times is 363,550); the comment states the figure (about 34 times the largest call) and the user kept the value (STEP-8, repeated in STEP-10). Writes at the country at 16,000 persons (worst of three alone): promote a town 600 ms, 2,525 rows, ceiling 1.5 s; cite a toponym 13.6 s, 40,285 rows, ceiling 34 s (D-17). `budgetOnePlaceCold` and `budgetOnePlaceWarm` are 1 s and 750 ms (391 / 304 ms worst of three alone at 2,000 events; user, 2026-12-05, review round 1), not D-7's "keep their values". The warm proposal at a busy place (≈300 ms) went to S18-40.
 **Planned:** 2026-12-05 against `main` @ `673afbcf3`
 **Review:** [`S18-41-realistic-timing-project.review.md`](S18-41-realistic-timing-project.review.md) — Fits with changes, Ready with changes; 2 rounds plus amendment round A1, no open blocker
-**Amended:** 2026-12-05 twice (round-0 stop; user round 1, nested places), per the [ship log](S18-41-realistic-timing-project.ship.md). STEP-1 to STEP-9 are done at `d464f4cc9`; resume at STEP-10. §4 rows those steps changed are expected false.
+**Amended:** 2026-12-05 twice (round-0 stop; user round 1, nested places), per the [ship log](S18-41-realistic-timing-project.ship.md). STEP-1 to STEP-11 are done at `2a7ec9a6d`. §4 rows those steps changed are expected false.
 
 ### Implementer — read this first
 

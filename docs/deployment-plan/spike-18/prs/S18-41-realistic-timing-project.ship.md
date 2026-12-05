@@ -1,7 +1,7 @@
 # Ship log — S18-41 The Promote timing project looks like real data
 
 **Plan:** [`S18-41-realistic-timing-project.md`](S18-41-realistic-timing-project.md) · **Branch:** `s18-41-realistic-timing-project` · **PR:** #1161
-**State:** user round 1 — plan amended (USR-1), re-review then implementer
+**State:** user round 1 done — gate PASS at `2a7ec9a6d`, quick review clean; follow-up for the country citation with the user
 
 ## Round 0 — implement
 Head `ebff8c66f` (local, not pushed; STEP-1 to STEP-4 committed). Gate not run. Stopped on:
@@ -96,6 +96,26 @@ Batch: USR-1 (user, 2026-12-05). Path chosen by the user: amend the plan, implem
 | --- | --- | --- |
 | USR-1 | Events at a country are mostly reached through nested places (city, state, country; a fourth level common). Dogfood nesting query: depth 0–4 (22/24/47/39/3 places); "Country" above 131 of 176 located events with 87 places below, 13 direct; 104 of 176 located events at a place with places below | Plan amended: D-16 nested places, D-17 writes at the country timed at 16,000 persons, STEP-10 and STEP-11 |
 
+Plan amendment review A2 (maintainability, executability): blockers fixed in the plan, see the review log.
+
+Implementer (STEP-10, STEP-11): head `2a7ec9a6d`. Gate PASS at `2a7ec9a6d` (against `f12fa7841`).
+
+| Figure | 4,000 persons | 16,000 persons |
+| --- | --- | --- |
+| Country: located events at or below it | 3,720 of 5,441 | 16,910 of 21,638 |
+| At a place with places below | 2,592 | 56% |
+| Deepest chain | 3 levels | 3 levels |
+| Promote a town under the country | — | 600 ms, 2,525 rows touched (ceiling 1.5 s) |
+| Cite a toponym on the country | — | 13.6 s, 40,285 rows touched (ceiling 34 s) |
+
+Package normal time 287 s against `main` 212.4 s: over the 10% condition, all from the two new subtests at 16,000 persons. Verify mode 166 s.
+
+Quick-lens review (`0c4702ed2...2a7ec9a6d`): no findings. Verified the country subtests in verify mode (500 persons: 279 ms / 83 rows, 610 ms / 1,318 rows).
+
+Nits (Logged): QCK-1 `bench_test.go:32` "the rest of a town" is missing "part_of". QCK-2 the plan's **Amended** line still said "resume at STEP-10" (fixed in this commit).
+
+Follow-up (to user): the 13.6 s toponym citation at the country — a map row "a write at the top of the tree re-reads less", beside S18-40 and S18-42.
+
 ## Cost
 Plan: 4,328 words (check-plan-docs info line).
 
@@ -114,3 +134,7 @@ Plan: 4,328 words (check-plan-docs info line).
 | 2 | CON | opus | 44k |
 | 2 | MNT | opus | 40k |
 | 2 | SEC+PRF | opus | 39k |
+| U1 | plan review A2: maintainability | opus | 76k |
+| U1 | plan review A2: executability | sonnet | 85k |
+| U1 | implementer (STEP-10, 11) | sonnet | 167k |
+| U1 | quick review | opus | 62k |
