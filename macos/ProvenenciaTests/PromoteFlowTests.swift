@@ -778,6 +778,111 @@ struct PromoteFlowTests {
         #expect(flow.decidedRows.count == 1)
         flow.load(entryID: "a", proposal: proposal(rows: []), subjects: [fact("a")], bridges: [])
         #expect(flow.hasUnsavedDecisions == false)
+
+        // A typed research label on a row that shows the field is unsaved work on its own.
+        var nameless = row(id: "b", target: .unplaced, handleID: "")
+        nameless.newTitledByRef = true
+        nameless.titledByRefHandleIDs = ["e2"]
+        flow.load(entryID: "b", proposal: proposal(rows: [nameless]), subjects: [fact("b")], bridges: [])
+        flow.setTarget(subjectID: "b", token: "new")
+        flow.manual = false
+        #expect(flow.hasUnsavedDecisions == false)
+        flow.setLabel(subjectID: "b", text: "Mother of James")
+        #expect(flow.hasUnsavedDecisions == true)
+        #expect(flow.unsavedCount == 1)
+    }
+
+    // MARK: - The research label field
+
+    /// A row for a nameless Subject: New titles by ref, and so does joining e2.
+    private func titledByRefRow(_ id: String, target: PromoteTargetCode = .unplaced, handleID: String = "") -> CatalogPromoteGraphAlignmentRow {
+        var nameless = row(id: id, target: target, handleID: handleID)
+        nameless.newTitledByRef = true
+        nameless.titledByRefHandleIDs = ["e2"]
+        return nameless
+    }
+
+    @Test func labelFieldFollowsTheTarget() {
+        var flow = PromoteFlow(entryID: "a")
+        flow.mappedRest = true
+        flow.load(
+            entryID: "a",
+            proposal: proposal(rows: [titledByRefRow("a"), row(id: "z")]),
+            subjects: [
+                fact("a"),
+                PromoteFlow.SubjectFact(
+                    id: "z", kind: .person, name: "z", ref: "CPR-z",
+                    anchor: PromoteFlow.Anchor(id: "e-anchor", ref: "PER-A", title: .name("Promoted"))
+                ),
+            ],
+            bridges: []
+        )
+        func shows() -> Bool { flow.row("a")?.offersLabel == true }
+        #expect(!shows())  // unset
+        flow.setTarget(subjectID: "a", token: "new")
+        #expect(shows())
+        flow.setLabel(subjectID: "a", text: "Mother of James")
+        flow.setTarget(subjectID: "a", token: "handle:e2")
+        #expect(shows())  // a record titled by its ref
+        flow.setTarget(subjectID: "a", token: "handle:e1")
+        #expect(!shows())  // a record titled by its label or name
+        flow.setTarget(subjectID: "a", token: "skip")
+        #expect(!shows())
+        flow.setTarget(subjectID: "a", token: "new")
+        #expect(shows())
+        #expect(flow.row("a")?.label == "Mother of James")
+        #expect(flow.row("z")?.offersLabel == false)  // an anchor never
+    }
+
+    @Test func labelSurvivesAProposal() {
+        var flow = PromoteFlow(entryID: "a")
+        flow.mappedRest = true
+        flow.load(
+            entryID: "a",
+            proposal: proposal(rows: [titledByRefRow("a"), titledByRefRow("b")]),
+            subjects: [fact("a"), fact("b")], bridges: []
+        )
+        flow.setTarget(subjectID: "a", token: "new")  // decided
+        flow.setLabel(subjectID: "a", text: "first")
+        flow.setLabel(subjectID: "b", text: "second")  // undecided
+        // The next proposal says only joining e2 titles by ref, and keeps both texts.
+        var next = titledByRefRow("a")
+        next.newTitledByRef = false
+        var other = titledByRefRow("b")
+        other.newTitledByRef = false
+        flow.merge(proposal(rows: [next, other], revision: 4), subjects: [fact("a"), fact("b")])
+        #expect(flow.row("a")?.titledByRef == PromoteFlow.TitledByRef(new: false, handles: ["e2"]))
+        #expect(flow.row("b")?.titledByRef == PromoteFlow.TitledByRef(new: false, handles: ["e2"]))
+        #expect(flow.row("a")?.label == "first")
+        #expect(flow.row("b")?.label == "second")
+        #expect(flow.row("a")?.decided == true)
+        #expect(flow.row("b")?.decided == false)
+    }
+
+    @Test func typingALabelDoesNotDecideTheRow() {
+        var flow = PromoteFlow(entryID: "a")
+        flow.load(entryID: "a", proposal: proposal(rows: [titledByRefRow("a")]), subjects: [fact("a")], bridges: [])
+        flow.setLabel(subjectID: "a", text: "Mother of James")
+        #expect(flow.rows[0].decided == false)
+        #expect(flow.manual)
+        #expect(flow.fixed(for: flow.decidedRows).isEmpty)
+    }
+
+    @Test func batchSendsOnlyAShownLabel() {
+        var flow = PromoteFlow(entryID: "a")
+        flow.mappedRest = true
+        flow.load(
+            entryID: "a",
+            proposal: proposal(rows: [titledByRefRow("a"), titledByRefRow("b"), titledByRefRow("c")]),
+            subjects: [fact("a"), fact("b"), fact("c")], bridges: []
+        )
+        flow.setTarget(subjectID: "a", token: "new")
+        flow.setTarget(subjectID: "b", token: "handle:e1")
+        flow.setTarget(subjectID: "c", token: "skip")
+        for id in ["a", "b", "c"] { flow.setLabel(subjectID: id, text: " typed ") }
+        let labels = flow.batchRows().map { [$0.fixed.subjectID, $0.label] }
+        // Row a shows the field; row b joins a record that is not titled by its ref; row c is Skip.
+        #expect(labels == [["a", " typed "], ["b", ""], ["c", ""]])
     }
 
     @Test func doneSendsATargetPerPromotedRow() {
@@ -798,9 +903,9 @@ struct PromoteFlowTests {
         flow.setTarget(subjectID: "b", token: "new")
         flow.setTarget(subjectID: "c", token: "skip")
         #expect(flow.batchRows() == [
-            CatalogPromoteGraphAlignmentFixed(subjectID: "a", handleID: "e1", target: .handle),
-            CatalogPromoteGraphAlignmentFixed(subjectID: "b", handleID: "", target: .new),
-            CatalogPromoteGraphAlignmentFixed(subjectID: "c", handleID: "", target: .skip),
+            CatalogPromoteBatchRow(fixed: CatalogPromoteGraphAlignmentFixed(subjectID: "a", handleID: "e1", target: .handle)),
+            CatalogPromoteBatchRow(fixed: CatalogPromoteGraphAlignmentFixed(subjectID: "b", handleID: "", target: .new)),
+            CatalogPromoteBatchRow(fixed: CatalogPromoteGraphAlignmentFixed(subjectID: "c", handleID: "", target: .skip)),
         ])
     }
 
@@ -890,9 +995,9 @@ struct PromoteFlowTests {
 
         let fixed = flow.fixed(for: flow.rows.filter(\.decided))
         #expect(fixed == [CatalogPromoteGraphAlignmentFixed(subjectID: "a", handleID: "e7")])
-        let batch = flow.batchRows().first { $0.subjectID == "a" }
-        #expect(batch?.target == .handle)
-        #expect(batch?.handleID == "e7")
+        let batch = flow.batchRows().first { $0.fixed.subjectID == "a" }
+        #expect(batch?.fixed.target == .handle)
+        #expect(batch?.fixed.handleID == "e7")
 
         var bare = started()
         let bareAccepted = bare.hold(subjectID: "a", id: "e7", ref: "PER-7", summary: nil)

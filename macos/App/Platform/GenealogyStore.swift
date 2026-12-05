@@ -376,6 +376,13 @@ struct CatalogPromoteGraphAlignmentFixed: Sendable, Equatable {
     var target: PromoteTargetCode = .handle
 }
 
+/// One row of a Done: the row's target as the page held it, and the research label the row names its
+/// handle with (empty names none). Go trims the label.
+struct CatalogPromoteBatchRow: Sendable, Equatable {
+    var fixed: CatalogPromoteGraphAlignmentFixed
+    var label: String = ""
+}
+
 /// A runner-up handle on a graph-alignment row.
 struct CatalogPromoteGraphAlignmentAlternative: Sendable, Equatable {
     var handleID: String
@@ -403,6 +410,12 @@ struct CatalogPromoteGraphAlignmentRow: Sendable, Equatable, Identifiable {
     var moveReason: PromoteMoveReason? = nil
     var moveNeighborSubjectID: String = ""
     var summary: CatalogConclusionSummary?
+    /// True when a record minted for this Subject would be titled by its ref, so Promote offers a
+    /// research label on New. False for an anchor.
+    var newTitledByRef: Bool = false
+    /// The handles among `handleID` and the alternatives that have no name or label and that this
+    /// Subject would not name, so a research label is offered when it joins one.
+    var titledByRefHandleIDs: Set<String> = []
 
     var id: String { subjectID }
 }
@@ -2324,7 +2337,7 @@ protocol GenealogyStore: Sendable {
         userID: String,
         graphID: String,
         seenRevision: Int64,
-        rows: [CatalogPromoteGraphAlignmentFixed]
+        rows: [CatalogPromoteBatchRow]
     ) async throws -> CatalogWriteEffects
     /// Accepted handle of every promoted Subject on one Evidence graph.
     func listSubjectMemberships(projectDir: String, graphID: String) async throws -> [CatalogSubjectMembership]

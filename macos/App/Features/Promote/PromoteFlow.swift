@@ -107,6 +107,15 @@ struct PromoteFlow: Equatable, Sendable {
         var subtitle: String = ""
     }
 
+    /// Which targets would leave a record titled by its ref, as the last proposal said: Promote then
+    /// offers a research label there.
+    struct TitledByRef: Equatable, Sendable {
+        /// A record minted for the row's Subject.
+        var new = false
+        /// The records the row can join.
+        var handles: Set<String> = []
+    }
+
     struct Row: Equatable, Sendable, Identifiable {
         var subjectID: String
         var kind: EvidencePrimaryKind
@@ -127,7 +136,27 @@ struct PromoteFlow: Equatable, Sendable {
         var caption: Reason? = nil
         /// An Event's date as the Events list lists it, without the source's words for it; empty for anything else.
         var date: String = ""
+        /// Which targets would leave the record titled by its ref (Go's call, rebuilt by every proposal).
+        var titledByRef = TitledByRef()
+        /// The research label as typed; kept whatever the target, sent only while the field shows.
+        var label = ""
         var id: String { subjectID }
+
+        /// Whether the row offers a research label: its target would leave the record titled by its ref.
+        /// An anchor, an unset row and Skip never do.
+        var offersLabel: Bool {
+            guard !anchor else { return false }
+            switch target {
+            case .newKind: return titledByRef.new
+            case .handle(let id, _, _): return titledByRef.handles.contains(id)
+            case .unset, .skip: return false
+            }
+        }
+
+        /// Whether leaving the page would lose this row's work: it is decided, or it shows a typed label.
+        var hasUnsavedWork: Bool {
+            decided || (offersLabel && PVInlineDraft<String>.textDiffers(label, ""))
+        }
 
         /// The menu item a record token names, the one decoder of `Target.handleToken`.
         func menuItem(forToken token: String) -> Alternative? {
@@ -220,9 +249,12 @@ struct PromoteFlow: Equatable, Sendable {
     /// The rows decided by hand or fixed: what Done sends as decided.
     var decidedRows: [Row] { rows.filter(\.decided) }
 
-    /// Decisions made by hand that Done has not saved; a decision whose row left the proposal is
-    /// nothing to lose.
-    var hasUnsavedDecisions: Bool { manual && !decidedRows.isEmpty }
+    /// The rows with work Done has not saved: a decision, or a typed research label on a row that shows
+    /// the field.
+    var unsavedCount: Int { rows.filter(\.hasUnsavedWork).count }
+
+    /// Work made by hand that Done has not saved; a row that left the proposal is nothing to lose.
+    var hasUnsavedDecisions: Bool { manual && unsavedCount > 0 }
 
     var visibleRows: [Row] {
         guard mappedRest else { return rows.filter { $0.subjectID == entryID } }
@@ -423,6 +455,14 @@ struct PromoteFlow: Equatable, Sendable {
         return select(.handle(id: item.id, ref: item.ref, title: item.title), at: index)
     }
 
+    /// Types a research label on a working row. It does not decide the row: the target stays the
+    /// proposal's, and no proposal is asked for.
+    mutating func setLabel(subjectID: String, text: String) {
+        guard let index = rows.firstIndex(where: { $0.subjectID == subjectID }), !rows[index].anchor else { return }
+        rows[index].label = text
+        manual = true
+    }
+
     /// Selects a target on a working row: the old target's caption goes, the
     /// row is decided. Returns true.
     private mutating func select(_ next: Target, at index: Int) -> Bool {
@@ -441,17 +481,19 @@ struct PromoteFlow: Equatable, Sendable {
     /// The targets for these rows as the page holds them, for a proposal: a handle, New, or Skip.
     /// An unset row has none.
     func fixed(for rows: [Row]) -> [CatalogPromoteGraphAlignmentFixed] {
-        rows.compactMap { row in
-            switch row.target {
-            case .handle(let id, _, _):
-                return CatalogPromoteGraphAlignmentFixed(subjectID: row.subjectID, handleID: id)
-            case .newKind:
-                return CatalogPromoteGraphAlignmentFixed(subjectID: row.subjectID, target: .new)
-            case .skip:
-                return CatalogPromoteGraphAlignmentFixed(subjectID: row.subjectID, target: .skip)
-            case .unset:
-                return nil
-            }
+        rows.compactMap { fixedTarget(of: $0) }
+    }
+
+    private func fixedTarget(of row: Row) -> CatalogPromoteGraphAlignmentFixed? {
+        switch row.target {
+        case .handle(let id, _, _):
+            return CatalogPromoteGraphAlignmentFixed(subjectID: row.subjectID, handleID: id)
+        case .newKind:
+            return CatalogPromoteGraphAlignmentFixed(subjectID: row.subjectID, target: .new)
+        case .skip:
+            return CatalogPromoteGraphAlignmentFixed(subjectID: row.subjectID, target: .skip)
+        case .unset:
+            return nil
         }
     }
 
@@ -468,9 +510,11 @@ struct PromoteFlow: Equatable, Sendable {
         noteDuplicates()
     }
 
-    /// The targets Done sends, one per row it promotes.
-    func batchRows() -> [CatalogPromoteGraphAlignmentFixed] {
-        fixed(for: promotedRows)
+    /// The rows Done sends, one per row it promotes, each with its research label while the field shows.
+    func batchRows() -> [CatalogPromoteBatchRow] {
+        promotedRows.compactMap { row in
+            fixedTarget(of: row).map { CatalogPromoteBatchRow(fixed: $0, label: row.offersLabel ? row.label : "") }
+        }
     }
 
     /// The rows Done promotes: visible, not already promoted, with a target.
@@ -542,6 +586,7 @@ struct PromoteFlow: Equatable, Sendable {
             kept.conflictNote = proposal.conflictWithFixed ? proposal.alternatives.first?.handleRef : nil
             kept.caption = caption
             kept.proposedDuplicateOf = duplicateOf(proposal)
+            kept.titledByRef = titledByRef(proposal)
             return kept
         }
         let updated = previous.map { !$0.anchor && $0.target != drafted } ?? false
@@ -551,8 +596,13 @@ struct PromoteFlow: Equatable, Sendable {
             target: drafted, menu: menu,
             decided: false, updated: updated, conflictNote: nil,
             proposedDuplicateOf: duplicateOf(proposal), duplicateNote: nil,
-            caption: caption, date: fact.date
+            caption: caption, date: fact.date,
+            titledByRef: titledByRef(proposal), label: previous?.label ?? ""
         )
+    }
+
+    private static func titledByRef(_ proposal: CatalogPromoteGraphAlignmentRow) -> TitledByRef {
+        TitledByRef(new: proposal.newTitledByRef, handles: proposal.titledByRefHandleIDs)
     }
 
     private static func duplicateOf(_ proposal: CatalogPromoteGraphAlignmentRow) -> String? {

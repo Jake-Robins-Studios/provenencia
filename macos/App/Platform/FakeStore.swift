@@ -181,7 +181,7 @@ final class FakeStore: GenealogyStore, @unchecked Sendable {
     /// The scope the last proposal call was sent: the one Subject the page is open on, nil for all.
     var lastPromoteOnlySubjectID: String?
     /// The last Done the page sent, for tests.
-    var lastPromoteBatch: [CatalogPromoteGraphAlignmentFixed]?
+    var lastPromoteBatch: [CatalogPromoteBatchRow]?
     /// Each kind's summaries as Go would compose them, seeded by tests in list order. FakeStore does
     /// not reconcile, walk, or title them; Go owns those rules (`conclusionsummaries`, `eventtitle`)
     /// and their tests. A kind with no entry lists nothing, except Persons, which compose from the
@@ -2132,13 +2132,14 @@ final class FakeStore: GenealogyStore, @unchecked Sendable {
         userID _: String,
         graphID: String,
         seenRevision: Int64,
-        rows: [CatalogPromoteGraphAlignmentFixed]
+        rows batch: [CatalogPromoteBatchRow]
     ) async throws -> CatalogWriteEffects {
         await applyPromoteGraphAlignmentHold.wait()
         return try withState {
             markCatalogSessionHeld(projectDir)
+            let rows = batch.map(\.fixed)
             recordedCalls.append("applyPromoteGraphAlignment graph=\(graphID) rows=\(rows.count)")
-            lastPromoteBatch = rows
+            lastPromoteBatch = batch
             if let applyPromoteGraphAlignmentError { throw applyPromoteGraphAlignmentError }
             guard seenRevision == nextAuditRevision - 1 else {
                 throw CoreInvokeError.coded(status: 1, code: "promote.stale", kind: .conflict, params: [])
