@@ -156,6 +156,9 @@ type largeFixture struct {
 	// city is the city's handle id and citySubject the Subject it was made from.
 	city        []byte
 	citySubject subjects.Subject
+	// country is the handle id of the project's top place, nil when the shape
+	// has no place besides the city.
+	country []byte
 	// names is the fixture's name stream, after the catalog's names.
 	names *zipfNames
 	// surname is the last word of person 0's name, which household 0 is named
@@ -241,7 +244,7 @@ func newLargeFixtureWith(t testing.TB, persons int, o largeOptions) *largeFixtur
 		}
 		return full
 	}
-	bulkCanon(t, f.c, cityID, shape)
+	country := bulkCanon(t, f.c, cityID, shape)
 
 	// Source A: 40 persons, 40 births and 20 deaths, none located.
 	asOf := rand.New(rand.NewPCG(3, 4))
@@ -281,7 +284,7 @@ func newLargeFixtureWith(t testing.TB, persons int, o largeOptions) *largeFixtur
 	}
 
 	otherSrc, otherArt := f.NewSource("Other")
-	return &largeFixture{fixture: f, a: f.source, onePlace: placeSrc, pageArt: pageArt, other: otherSrc, otherA: otherArt, city: cityID, citySubject: city, names: names, surname: surname}
+	return &largeFixture{fixture: f, a: f.source, onePlace: placeSrc, pageArt: pageArt, other: otherSrc, otherA: otherArt, city: cityID, citySubject: city, country: country, names: names, surname: surname}
 }
 
 // warmProposal is how long a warm proposal of Source A takes: the figure

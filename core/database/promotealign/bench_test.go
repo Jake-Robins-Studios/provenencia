@@ -43,10 +43,13 @@ import (
 // the person born in the generation after the first having filed parents with
 // probability 0.75 (the last person's pedigree is complete); a couple of one
 // generation that has a child has a marriage. A person has a birth, and a death
-// with probability DeathShare. Places holds regions and towns besides the
-// promoted City: a region for every fifty persons, each town part_of a region, the
-// City part_of the first. An event is located with probability LocatedShare, at
-// a place drawn by Zipf over the towns with the City first. Organizations are
+// with probability DeathShare. Places holds the places besides the promoted
+// City, nested as the dogfood project's are (D-16): 16% roots, the first the
+// country, 18% provinces part_of the country (one in eight part_of another
+// root), towns part_of a province, and 29% sites, the first eight part_of the
+// City and the rest of a town; the City is part_of the first province. An event
+// is located with probability LocatedShare, at a place drawn by Zipf over the
+// City then the other places in a random order. Organizations are
 // four households in five, named for a person's surname, the rest five other
 // types. With Dates, each event's date comes from fixtureDate. Every tenth
 // event also files a second participation, a witness or an informant by turns,
@@ -57,8 +60,8 @@ type catalogShape struct {
 	// Generations is how many generations the persons are born in; 0 files no
 	// parent, no couple and no marriage.
 	Generations int
-	// Places is how many places besides the City: min(Places, max(1, Persons/50)) of them
-	// are regions, the rest towns.
+	// Places is how many places besides the City: 16% roots, 18% provinces, 29%
+	// sites and the rest towns (see the shape's doc).
 	Places, Organizations    int
 	LocatedShare, DeathShare float64
 	// HouseholdMembers, when above 4, gives organization 0 (a household) that many
@@ -387,8 +390,9 @@ func (w *bulkWriter) date(id, property []byte, v datevalue.Value) {
 // leaves them, then one recompute of every handle, so the kept rows, the
 // outcomes and the search inputs are the ones the reconcile writes. Every draw
 // is from shape.Rand, in the order of S18-41 §6, except the as-of choice. It
-// logs the project's figures.
-func bulkCanon(tb testing.TB, c *database.Catalog, city []byte, shape catalogShape) {
+// logs the project's figures and returns the country's handle id, nil when the
+// shape has no other place.
+func bulkCanon(tb testing.TB, c *database.Catalog, city []byte, shape catalogShape) (country []byte) {
 	tb.Helper()
 	db, err := c.DB()
 	must(tb, err)
@@ -414,24 +418,75 @@ func bulkCanon(tb testing.TB, c *database.Catalog, city []byte, shape catalogSha
 		return i * g / p
 	}
 
-	// Places: regions, then towns each part_of a region, then the City.
-	regions := min(shape.Places, max(1, p/50))
-	places := make([][]byte, 1+shape.Places-regions)
-	places[0] = city
-	regionIDs := make([][]byte, regions)
-	for k := range regionIDs {
-		regionIDs[k] = w.entity("place", "PLC")
-		w.text(regionIDs[k], w.prop("toponym"), "Region"+letters(k))
+	// Places (D-16): the roots, the first the country, the provinces, the sites
+	// and the towns, then the part_of that nests them. all[0] is the City and
+	// parent[i] the index in all of the place i is part_of (-1 for none).
+	n := shape.Places
+	roots := min(n, max(1, n*16/100))
+	provinces := n * 18 / 100
+	sites := n * 29 / 100
+	towns := n - roots - provinces - sites
+	all := [][]byte{city}
+	parent := []int{-1}
+	file := func(count int, name func(k int) string) (firstAt int) {
+		firstAt = len(all)
+		for k := 0; k < count; k++ {
+			id := w.entity("place", "PLC")
+			w.text(id, w.prop("toponym"), name(k))
+			all = append(all, id)
+			parent = append(parent, -1)
+		}
+		return firstAt
 	}
-	for k := 1; k < len(places); k++ {
-		places[k] = w.entity("place", "PLC")
-		w.text(places[k], w.prop("toponym"), "Town"+letters(k-1))
+	rootAt := file(roots, func(k int) string {
+		if k == 0 {
+			return "Country"
+		}
+		return "Root" + letters(k)
+	})
+	provinceAt := file(provinces, func(k int) string { return "Province" + letters(k) })
+	siteAt := file(sites, func(k int) string { return "Site" + letters(k) })
+	townAt := file(towns, func(k int) string { return "Town" + letters(k) })
+	if roots > 0 {
+		// A level with no places is skipped: its children go to the level above.
+		inProvince := func(k int) int {
+			if provinces == 0 {
+				return rootAt
+			}
+			return provinceAt + k%provinces
+		}
+		for j := 0; j < provinces; j++ {
+			parent[provinceAt+j] = rootAt
+			if j%8 == 7 && roots > 1 {
+				parent[provinceAt+j] = rootAt + 1 + j%(roots-1)
+			}
+		}
+		for k := 0; k < towns; k++ {
+			parent[townAt+k] = inProvince(k)
+		}
+		for m := 0; m < sites; m++ {
+			switch {
+			case m < 8:
+				parent[siteAt+m] = 0
+			case towns > 0:
+				parent[siteAt+m] = townAt + m%towns
+			default:
+				parent[siteAt+m] = inProvince(m)
+			}
+		}
+		parent[0] = inProvince(0)
+		for at, up := range parent {
+			if up >= 0 {
+				w.assoc("place_relationship", "PRL", map[string][]byte{"from": all[at], "to": all[up]}, "place_relationship_type", "part_of")
+			}
+		}
 	}
-	for k := 1; k < len(places); k++ {
-		w.assoc("place_relationship", "PRL", map[string][]byte{"from": places[k], "to": regionIDs[(k-1)%regions]}, "place_relationship_type", "part_of")
-	}
-	if regions > 0 {
-		w.assoc("place_relationship", "PRL", map[string][]byte{"from": city, "to": regionIDs[0]}, "place_relationship_type", "part_of")
+	// order is the City, then the other places in a random order: the Zipf rank
+	// k draws order[k].
+	order := make([]int, 0, len(all))
+	order = append(order, 0)
+	for _, k := range r.Perm(len(all) - 1) {
+		order = append(order, 1+k)
 	}
 
 	// Persons, then their death years.
@@ -456,9 +511,9 @@ func bulkCanon(tb testing.TB, c *database.Catalog, city []byte, shape catalogSha
 	couples, hasChild, parentsOf := bulkFamilies(w, persons, g, r)
 
 	// Events: each person's birth and death, then the couples' marriages.
-	cum := cumulativeZipf(len(places), 1.0)
+	cum := cumulativeZipf(len(all), 1.0)
 	zipf := &zipfNames{r: r}
-	located := make([]int, len(places))
+	located := make([]int, len(all))
 	events := 0
 	event := func(typeKey, dateProp string, year int, who ...int) {
 		ev := w.entity("event", "EVT")
@@ -479,9 +534,9 @@ func bulkCanon(tb testing.TB, c *database.Catalog, city []byte, shape catalogSha
 			w.assoc("participation", "PAR", map[string][]byte{"person": persons[(who[0]+1)%p], "event": ev}, "role", role)
 		}
 		if r.Float64() < shape.LocatedShare {
-			k := zipf.draw(cum)
-			located[k]++
-			w.assoc("location", "LOC", map[string][]byte{"event": ev, "place": places[k]}, "", "")
+			at := order[zipf.draw(cum)]
+			located[at]++
+			w.assoc("location", "LOC", map[string][]byte{"event": ev, "place": all[at]}, "", "")
 		}
 		events++
 	}
@@ -545,13 +600,46 @@ func bulkCanon(tb testing.TB, c *database.Catalog, city []byte, shape catalogSha
 		}
 		return 1 + max(depth(couples[parentsOf[i]][0]), depth(couples[parentsOf[i]][1]))
 	}
-	tb.Logf("project: %d persons, %d events, %d places, %d organizations; %d events located, %d at the city, %d at the busiest other place; deepest filed pedigree %d generations",
-		p, events, len(places)+regions, shape.Organizations, locatedAll, located[0], busiestOther, depth(p-1))
+	// The nesting: how much of the located events the country holds at or below
+	// it, how many sit at a place with places below, and the longest chain of
+	// places above a place.
+	hasChildPlace := make([]bool, len(all))
+	for _, up := range parent {
+		if up >= 0 {
+			hasChildPlace[up] = true
+		}
+	}
+	inCountry, withBelow, chain := 0, 0, 0
+	for at := range all {
+		levels, top := 0, at
+		for parent[top] >= 0 {
+			top = parent[top]
+			levels++
+		}
+		chain = max(chain, levels)
+		if roots > 0 && top == rootAt {
+			inCountry += located[at]
+		}
+		if hasChildPlace[at] {
+			withBelow += located[at]
+		}
+	}
+	line := fmt.Sprintf("project: %d persons, %d events, %d places, %d organizations; %d events located, %d at the city, %d at the busiest other place; deepest filed pedigree %d generations",
+		p, events, len(all), shape.Organizations, locatedAll, located[0], busiestOther, depth(p-1))
+	if roots > 0 {
+		line += fmt.Sprintf("; country: %d of %d located at or below it, %d at a place with places below, deepest chain %d levels",
+			inCountry, locatedAll, withBelow, chain)
+	}
+	tb.Log(line)
 
 	if _, err := autoreconciler.RecomputeReported(seed.Tx(), w.ids, nil); err != nil {
 		tb.Fatal(err)
 	}
 	seed.Commit()
+	if roots == 0 {
+		return nil
+	}
+	return all[rootAt]
 }
 
 // bulkFamilies files the parent relationships of persons born in g generations
