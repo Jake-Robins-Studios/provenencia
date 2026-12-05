@@ -106,16 +106,23 @@ const (
 	// where a researcher puts a label (a family farm); the old 500 ms ceiling
 	// (user, 2026-12-05, S18-41, D-14).
 	budgetSetLabelAtNichePlace = 500 * time.Millisecond
-	// budgetPromoteUnderCountry and budgetToponymOnCountry: promoting a town
-	// filed part_of the country, and citing a second toponym on it, at 16,000
-	// persons, where the country holds 78% of the located events (S18-41 D-17).
-	// Measured alone, worst of three: 600 ms touching 2,525 rows to promote the
-	// town, 13.6 s touching 40,285 rows to cite the toponym, which re-reads
-	// every row under the country. The ceilings are 2.5 times those, rounded up
-	// to 100 ms. The citation's figure is not a target: what to do about a write
-	// at the top of the tree is the user's call from these figures.
-	budgetPromoteUnderCountry = 1500 * time.Millisecond
-	budgetToponymOnCountry    = 34 * time.Second
+	// budgetPromoteIntoCountry, budgetPromoteNewNameIntoCountry,
+	// budgetPromoteUnderCountry and budgetObservationOnCountry: at 16,000
+	// persons, where the country holds 78% of the located events (S18-41 D-17),
+	// promoting a new card named as the country is into it, promoting a card
+	// with a name new to the country into it, promoting a town filed part_of
+	// it, and adding a toponym observation to a card already promoted into it.
+	// Measured alone, worst of three: 66 ms touching 1 row; 15.6 s touching
+	// 40,282 rows; 728 ms touching 2,525 rows; 17.2 s touching 40,285 rows. A
+	// name new to the country re-reads every row under it. The ceilings are 2.5
+	// times those, rounded up to 100 ms. They are not targets: promoting into
+	// the country is the frequent write (user, 2026-12-05), and what to do
+	// about a write at the top of the tree is the user's call from these
+	// figures.
+	budgetPromoteIntoCountry        = 200 * time.Millisecond
+	budgetPromoteNewNameIntoCountry = 38900 * time.Millisecond
+	budgetPromoteUnderCountry       = 1900 * time.Millisecond
+	budgetObservationOnCountry      = 43100 * time.Millisecond
 	// budgetSecondPartOfAtCity: a second record's part_of from the city joins
 	// the association already filed, which moves no row, so the city's 2,000
 	// events are not reprojected. S14-33 measured 2.75 s before the walk
@@ -543,6 +550,26 @@ func TestLargeSourceBudgets(t *testing.T) {
 		// most of the project (S18-41 D-17).
 		countrySubject := big.Place(big.other, big.otherA, "Country")
 		big.join(countrySubject, big.country)
+		t.Run("promote a card into the country", func(t *testing.T) {
+			var set effects.Set
+			d := databasetest.Fastest(3, func() time.Duration {
+				card := big.Place(big.other, big.otherA, "Country")
+				return databasetest.Since(func() { set = promoteInto(t, big.c, card, big.country) })
+			})
+			t.Logf("promote a card into the country: %v, %d rows touched", d, len(touchedIDs(set)))
+			databasetest.WithinBudget(t, "promote a card into the country", d, budgetPromoteIntoCountry)
+		})
+		t.Run("promote a card with a new name into the country", func(t *testing.T) {
+			var set effects.Set
+			n := 0
+			d := databasetest.Fastest(3, func() time.Duration {
+				n++
+				card := big.Place(big.other, big.otherA, "Old Country "+letters(n))
+				return databasetest.Since(func() { set = promoteInto(t, big.c, card, big.country) })
+			})
+			t.Logf("promote a card with a new name into the country: %v, %d rows touched", d, len(touchedIDs(set)))
+			databasetest.WithinBudget(t, "promote a card with a new name into the country", d, budgetPromoteNewNameIntoCountry)
+		})
 		t.Run("promote a town under the country", func(t *testing.T) {
 			var set effects.Set
 			n := 0
@@ -555,15 +582,15 @@ func TestLargeSourceBudgets(t *testing.T) {
 			t.Logf("promote a town under the country: %v, %d rows touched", d, len(touchedIDs(set)))
 			databasetest.WithinBudget(t, "promote a town under the country", d, budgetPromoteUnderCountry)
 		})
-		t.Run("cite a toponym on the country", func(t *testing.T) {
+		t.Run("add an observation to a card promoted into the country", func(t *testing.T) {
 			var set effects.Set
 			n := 0
 			d := databasetest.Fastest(3, func() time.Duration {
 				n++
 				return databasetest.Since(func() { set = citeToponym(t, big.c, big.otherA, countrySubject, "Country "+letters(n)) })
 			})
-			t.Logf("cite a toponym on the country: %v, %d rows touched", d, len(touchedIDs(set)))
-			databasetest.WithinBudget(t, "cite a toponym on the country", d, budgetToponymOnCountry)
+			t.Logf("add an observation to a card promoted into the country: %v, %d rows touched", d, len(touchedIDs(set)))
+			databasetest.WithinBudget(t, "add an observation to a card promoted into the country", d, budgetObservationOnCountry)
 		})
 	})
 

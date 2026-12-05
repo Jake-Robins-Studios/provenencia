@@ -1,7 +1,7 @@
 # Ship log — S18-41 The Promote timing project looks like real data
 
 **Plan:** [`S18-41-realistic-timing-project.md`](S18-41-realistic-timing-project.md) · **Branch:** `s18-41-realistic-timing-project` · **PR:** #1161
-**State:** user round 1 done — gate PASS at `2a7ec9a6d`, quick review clean; follow-up for the country citation with the user
+**State:** user round 2 done (quick fix); follow-up for writes at the top of the tree with the user
 
 ## Round 0 — implement
 Head `ebff8c66f` (local, not pushed; STEP-1 to STEP-4 committed). Gate not run. Stopped on:
@@ -106,7 +106,7 @@ Implementer (STEP-10, STEP-11): head `2a7ec9a6d`. Gate PASS at `2a7ec9a6d` (agai
 | At a place with places below | 2,592 | 56% |
 | Deepest chain | 3 levels | 3 levels |
 | Promote a town under the country | — | 600 ms, 2,525 rows touched (ceiling 1.5 s) |
-| Cite a toponym on the country | — | 13.6 s, 40,285 rows touched (ceiling 34 s) |
+| Add an observation to a card promoted into the country | — | 13.6 s, 40,285 rows touched (ceiling 34 s) |
 
 Package normal time 287 s against `main` 212.4 s: over the 10% condition, all from the two new subtests at 16,000 persons. Verify mode 166 s.
 
@@ -114,7 +114,25 @@ Quick-lens review (`0c4702ed2...2a7ec9a6d`): no findings. Verified the country s
 
 Nits (Logged): QCK-1 `bench_test.go:32` "the rest of a town" is missing "part_of". QCK-2 the plan's **Amended** line still said "resume at STEP-10" (fixed in this commit).
 
-Follow-up (to user): the 13.6 s toponym citation at the country — a map row "a write at the top of the tree re-reads less", beside S18-40 and S18-42.
+Follow-up (to user): the 13.6 s observation on a card promoted into the country — a map row "a write at the top of the tree re-reads less", beside S18-40 and S18-42.
+
+## User round 2 — quick fix
+Batch: USR-2 (user, 2026-12-05). Path chosen by the user: quick fix.
+
+| ID | Note | Decision |
+| --- | --- | --- |
+| USR-2 | Promoting a new card into the existing country is far more frequent than an observation on a card already promoted into it; the performance focus belongs there | Two subtests time `promoteInto` into the country; the observation subtest renamed from "cite a toponym" (D-17, AC-3.5, T-8) |
+
+16,000 persons, worst of three alone (`-count=3`):
+
+| Write | Time | Rows touched | Ceiling |
+| --- | --- | --- | --- |
+| Promote a card named as the country into it | 66 ms | 1 | 200 ms |
+| Promote a card with a name new to the country into it | 15.6 s | 40,282 | 38.9 s |
+| Promote a town under the country | 728 ms | 2,525 | 1.9 s |
+| Add an observation to a card promoted into the country | 17.2 s | 40,285 | 43.1 s |
+
+A name new to the country re-reads every row under it, by promote or by observation. Follow-up (to user): a map row for that re-read, beside S18-40 and S18-42.
 
 ## Cost
 Plan: 4,328 words (check-plan-docs info line).

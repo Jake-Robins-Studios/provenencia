@@ -188,6 +188,15 @@ func promoteSubject(t testing.TB, c *database.Catalog, s subjects.Subject) effec
 	})
 }
 
+// promoteInto promotes s into the canonical entity entityID and returns what
+// the write reported.
+func promoteInto(t testing.TB, c *database.Catalog, s subjects.Subject, entityID []byte) effects.Set {
+	t.Helper()
+	return runWrite(t, c, "promote_subject", func(tx *database.Tx) (promote.Result, []rowchange.Change, error) {
+		return promote.Save(tx, userID, promote.Input{SubjectID: s.ID, EntityID: entityID})
+	})
+}
+
 // citeToponym cites the toponym text on place, on artifact art, as the app does
 // and returns what the write reported.
 func citeToponym(t testing.TB, c *database.Catalog, art artifacts.Artifact, place subjects.Subject, text string) effects.Set {
