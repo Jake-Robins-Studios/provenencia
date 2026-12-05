@@ -1,7 +1,7 @@
 # Ship log — S18-41 The Promote timing project looks like real data
 
 **Plan:** [`S18-41-realistic-timing-project.md`](S18-41-realistic-timing-project.md) · **Branch:** `s18-41-realistic-timing-project` · **PR:** #1161
-**State:** ready
+**State:** user round 1 — plan amended (USR-1), re-review then implementer
 
 ## Round 0 — implement
 Head `ebff8c66f` (local, not pushed; STEP-1 to STEP-4 committed). Gate not run. Stopped on:
@@ -88,6 +88,13 @@ Merged `origin/main` (`f12fa7841`, S17-11 plan docs) at `717c7ecef`; no conflict
 
 ## Result
 Gate PASS · open: none · follow-ups: none (PRF-2 written into S18-40) · to user: answered (CON-1 cap kept; PRF-1 1 s / 750 ms) · nits logged: MNT-3, MNT-4, MNT-6/CON-4, MNT-7, MNT-8.
+
+## User round 1 — implementer + review
+Batch: USR-1 (user, 2026-12-05). Path chosen by the user: amend the plan, implementer + review.
+
+| ID | Note | Decision |
+| --- | --- | --- |
+| USR-1 | Events at a country are mostly reached through nested places (city, state, country; a fourth level common). Dogfood nesting query: depth 0–4 (22/24/47/39/3 places); "Country" above 131 of 176 located events with 87 places below, 13 direct; 104 of 176 located events at a place with places below | Plan amended: D-16 nested places, D-17 writes at the country timed at 16,000 persons, STEP-10 and STEP-11 |
 
 ## Cost
 Plan: 4,328 words (check-plan-docs info line).

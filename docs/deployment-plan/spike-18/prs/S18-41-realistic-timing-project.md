@@ -15,7 +15,7 @@
 **Landed:** as planned and amended. `maxInputKeysPerCall` stays 250,000 although the largest 500-row call now holds 6,341 keys (50 times is 317,050); the comment states the figure (about 39 times the largest call) and the user kept the value (STEP-8). `budgetOnePlaceCold` and `budgetOnePlaceWarm` are 1 s and 750 ms (391 / 304 ms worst of three alone at 2,000 events; user, 2026-12-05, review round 1), not D-7's "keep their values". The warm proposal at a busy place (≈300 ms) went to S18-40.
 **Planned:** 2026-12-05 against `main` @ `673afbcf3`
 **Review:** [`S18-41-realistic-timing-project.review.md`](S18-41-realistic-timing-project.review.md) — Fits with changes, Ready with changes; 2 rounds plus amendment round A1, no open blocker
-**Amended:** 2026-12-05 after round 0 stopped on D-7 and AC-2.2 ([ship log](S18-41-realistic-timing-project.ship.md), user decisions). STEP-1 to STEP-6b and part of STEP-9 are committed on the branch at `31b310bad`; resume at STEP-6c. §4 rows those steps changed are expected false; check only the rows STEP-5 to STEP-9 touch.
+**Amended:** 2026-12-05 twice (round-0 stop; user round 1, nested places), per the [ship log](S18-41-realistic-timing-project.ship.md). STEP-1 to STEP-9 are done at `d464f4cc9`; resume at STEP-10. §4 rows those steps changed are expected false.
 
 ### Implementer — read this first
 
@@ -46,6 +46,7 @@ Promote's timing project stops being an artefact, and the large-project tests jo
 | --- | --- | --- |
 | AC-1.1 | `newLargeFixture(t, 4000)` in normal mode | `bulkCanon`'s log line gives counts within ±10% of 4,000 persons, 6,150 events, 4,000 places, 285 organizations |
 | AC-1.2 | The same log line | The city holds 5–15% of the bulk events located, more than any other place; 84–90% of events are located; the deepest filed pedigree is 10 generations |
+| AC-1.4 | The same log line (D-16) | The country has 65–85% of located events at or below it; 50–70% of located events sit at a place that has places below it; the deepest place chain is 3 levels above its place |
 | AC-1.3 | The same project | `Graph.Verify` passes after every kind is loaded (`fixture verifies`, unchanged) |
 
 **US-2.** As a contributor, when the gate runs in verify mode, the large-project tests run in it.
@@ -64,6 +65,7 @@ Promote's timing project stops being an artefact, and the large-project tests jo
 | AC-3.2 | `TestListMergeMatchesReload` on both projects | Every write's merged lists equal a fresh reload; each write passes its ceiling (D-7) |
 | AC-3.3 | `rg "S18-40 set it again\|S18-41 sets it\|valid large fixture" core` | No hit; each D-7 ceiling's comment names this PR's figure |
 | AC-3.4 | `TestLargeSourceBudgets/set a research label on a niche place`, normal mode, a place holding 30 located events | Passes `budgetSetLabelAtNichePlace` (D-14) |
+| AC-3.5 | `TestLargeSourceBudgets/at 16,000 persons`, normal mode | "promote a town under the country" and "cite a toponym on the country" each log their time and touched ids and pass their ceiling (D-17) |
 
 ## 3. Scope
 
@@ -78,11 +80,14 @@ Promote's timing project stops being an artefact, and the large-project tests jo
 | Verify-mode run inside the package timeout | STEP-7, AC-2.2 |
 | `BenchmarkCacheSizes` baselines; `maxInputKeysPerCall`'s figures | STEP-8 |
 | Docs that name the old fixture or the skip | STEP-9 |
+| Places nested to the dogfood depth under one country (D-16) | STEP-10, AC-1.4 |
+| Writes at the top of the tree timed at the Scale (D-17) | STEP-11, AC-3.5 |
 
 | Out | Home |
 | --- | --- |
 | A cheaper re-read at a busy place (locate, unpromote, delete, W2) | S18-40 |
 | A cheaper research-label edit at a busy place | not planned (labels go on niche places, user, 2026-12-05) |
+| A cheaper write at the top of the tree | decided after STEP-11's figures (user) |
 | Children taking a parent's surname, and other name realism | not planned |
 | Shared timing helpers, retries; one writer for `Canon` and `bulkWriter` | [`docs/ideas/performance-tests.md`](../../../ideas/performance-tests.md) |
 | The `MaxChainWork` comment's "copies 4" (S13-29's measurement; nothing logs it) | not planned |
@@ -129,6 +134,8 @@ Baseline (4 vCPU Linux, the four tests alone, normal mode): package 217 s; locat
 | D-12 | The project's figures are logged by `bulkCanon`, not asserted; AC-1.1/AC-1.2 are checked once and go in the PR body | Values of a fixed seed (user's standing preference: no lasting tests for fixed values) | A failing `fixture` assertion and a pedigree walk |
 | D-13 | On Linux, the gate's Go steps are `CGO_ENABLED=1 PROVENENCIA_NO_SYNC=1 go test -tags fts5 ./api/... ./core/...`, then the same with `PROVENENCIA_GRAPH_VERIFY=1`; `scripts/check-pr.sh` PASS is on the user's Mac (it runs Xcode) | The script has no per-step selector | — |
 | D-14 | The research label is timed at a niche place: `TestLargeSourceBudgets/set a research label on a niche place`, the last subtest, files `f.Place(lf.onePlace, lf.pageArt, "Farm")`, promotes it, calls `lf.locatedBirths(farm, 30)`, then times `canonicalentitiestest.SetLabel` with the city label subtest's `Fastest(3)` loop (labels `"Farm "+letters(n)`) against `budgetSetLabelAtNichePlace` = 500 ms | A label goes on the family farm, not a country (user, 2026-12-05); the dogfood's residence holds 27 events | Timing it only at the busy place |
+| D-16 | Places nest to the dogfood depth (user, 2026-12-05): of `Places`, 16% roots (root 0 the country), 18% provinces, 29% sites, the rest towns; three provinces in four part_of the country, the fourth part_of another root; each town part_of a province, each site part_of a town, the City part_of province 0 (§6 step 1). An event's place is drawn by Zipf over the City then a `Perm` of the other places | City, state, country is the norm; a fourth level (a hospital below, a county between) is common (user, 2026-12-05). Dogfood: depth 0–4 (22/24/47/39/3 places), "Country" above 131 of 176 located events, 104 of 176 at a place with places below | Towns under regions only |
+| D-17 | At 16,000 persons, two writes at the country are timed (§6 Tests): promoting a town filed part_of it, and citing a second toponym on it. Ceiling 2.5× the worst of three alone, rounded up to the next 100 ms; each comment gives the figure and the touched ids | A write under a country can reach 74% of the project (dogfood); no test measured it | A stop above a fixed figure: the user decides the follow-up from the figures |
 | D-15 | `TestLargeSourceBudgets/at 16,000 persons`' warm ratio check is 2.5× the 4,000 figure (`5*warm4/2`), with a `decided:` comment (user, 2026-12-05): the full package run read 2.32×, alone 1.42× | A fast test; the 16,000 figure drifts with what ran before it | Alternating the two measurements |
 
 **Rules this plan bends.** None. The `skipInVerifyMode` exception in `go-tests.mdc` and `catalog-caches.md` ends as written ("until S18-41").
@@ -184,16 +191,18 @@ None in production. Test code in `core/database/promotealign`.
 
 **`bulkCanon` order**, every draw from `shape.Rand` (D-10). P = `Persons`, G = `Generations`.
 
-1. Places: `R = min(Places, max(1, P/50))` regions (toponym `Region<letters(k)>`), `T = Places − R` towns (toponym `Town<letters(k)>`). Town k, then the city when `R > 0`, `part_of` region `k mod R` (the city: region 0).
+1. Places (D-16), N = `Places`: `R = max(1, N*16/100)` roots (root 0 toponym `Country`, the rest `Root<letters(k)>`), `V = N*18/100` provinces (`Province<letters(k)>`), `S = N*29/100` sites (`Site<letters(k)>`), `T = N − R − V − S` towns (`Town<letters(k)>`). Province j `part_of` root 0 when `j%4 != 3` or `R == 1`, else root `1 + j mod (R−1)`; town k `part_of` province `k mod V`; site m `part_of` town `m mod T`; the City `part_of` province 0. A level with no places is skipped and its children go to the level above (a town with no province is `part_of` root 0). Then `order = [City] + r.Perm` of the other places in creation order; the Zipf rank k is `order[k]`.
 2. Persons `i = 0 … P−1`: name `shape.Name(i)` (always called), replaced by `TreeRoot` for `i = P−1` when set; generation `g = i*G/P` (0 when G is 0); birth year `1700 + 25g + IntN(25)`. Then, as today, a second loop draws each death year (birth + `20 + IntN(60)`).
 3. Families (`bulkFamilies`, when G > 0). Couples of generation g are its persons at positions (2k, 2k+1) counted from its first person (the least i with `i*G/P == g`); an odd last person has no spouse. From generation G−1 down to 1, persons in index order: draw `Float64()`; the person has parents when it is below 0.75 or the person is forced (person P−1 is forced, and a forced person's parents are forced), and generation g−1 has a couple; then draw `IntN(couples)`. Each parent files a `relationship` from the parent to the child.
 4. Events, persons in index order: the birth, then a death when `Float64() < DeathShare` (as-of per `AsOfShare`). Then the marriages, couples in order, one per couple with a child, both spouses `subject`, year = the first spouse's birth year + 25. Each event: its type, its date when `Dates` (`fixtureDate`), its participations (every tenth event a witness or an informant as today), then `Float64() < LocatedShare` and, when located, a place drawn from `cumulativeZipf(T+1, 1.0)` (rank 0 the city).
 5. Organizations `i = 0 … Organizations−1`: `i%5 != 4` is a household (`<surname of person 4i mod P> household`, `household`, members `4i … 4i+3` mod P); else type `religious`, `company`, `school`, `military`, `club` by turns, name `Org<letters(i)>`, 3 members drawn with `IntN(P)`. `HouseholdMembers > 4` adds to organization 0 members `4 … HouseholdMembers−1` mod P.
-6. `tb.Logf` one line: persons, events, places, organizations, events located, the city's located events and the busiest other place's, the deepest filed pedigree (generations up from person P−1).
+6. `tb.Logf` one line: persons, events, places, organizations, events located, the city's located events and the busiest other place's, the deepest filed pedigree (generations up from person P−1); then the country's located events at or below it, the located events at a place with places below it, and the deepest place chain. `bulkCanon` returns the country's handle id (`largeFixture.country` *(new)*).
 
 **Shapes.** `realisticShape` sets `Persons`, `Name`, `Rand`, `Dates` true, `TreeRoot`, `Generations` 10, `Places` persons−1, `Organizations` persons/14, `LocatedShare` 0.87, `DeathShare` 0.2. `benchShape()` is `realisticShape(rand.New(rand.NewPCG(1, 2)), benchName, "", 20000)` with `Dates` false.
 
 **Fixture.** `newLargeFixtureWith(t, persons, o)`: `persons = projectPersons(persons)`; shape `realisticShape(r, names.next-based Name, filed[0], persons)` with `o.AsOfShare`, `o.HouseholdMembers`, then `o.Shape` if set; the rest as today (Source A, the one-place Source's 30 births at the city, `other`).
+
+**Tests at the country (D-17).** In `TestLargeSourceBudgets/at 16,000 persons`, on `big`: `country := big.Place(big.other, big.otherA, "Country")`, `big.join(country, big.country)`. "promote a town under the country": three times, file `big.Place(big.other, big.otherA, "Town "+letters(n))` and its `PlaceRel(…, town, country, "part_of")` untimed, then time its `promote.Save` through `runWrite`. "cite a toponym on the country": three times, time the `citations.CreateWithObservations` of a `toponym` on `country` (`"Country "+letters(n)`), as W5 does. Each logs `Fastest(3)` and the last write's `len(touchedIDs(set))`, then `WithinBudget` against `budgetPromoteUnderCountry` / `budgetToponymOnCountry` *(new)*.
 
 **Tests.** `TestBusyPlaceBudgets`: `newLargeFixtureWith(t, busyPlaceEvents, largeOptions{Shape: busyPlace})`, then the nine subtests moved from `TestLargeSourceBudgets` with their constants, in the same order. `TestListMergeMatchesReload` is a table over `realistic` (`newLargeFixture(t, 4000)`) and `busy place` (as above), each running `listWrites`; `BenchmarkListRowsOfWrite` drops `Households: 2000`. `TestHouseholdBudgets` cases: "the project's households" (`largeOptions{}`) and "a household of 500 members, the map's Scale" (`largeOptions{HouseholdMembers: 500}`).
 
@@ -266,19 +275,30 @@ Files: `.cursor/rules/go-tests.mdc`, `docs/catalog-caches.md`, `scripts/check-pr
 Do: every test runs in verify mode, where `newLargeFixtureWith` builds 500 persons; the rest per the Definition of done.
 Check: `python3 scripts/check-plan-docs.py docs/deployment-plan/spike-18/prs/S18-41-realistic-timing-project.md` and `python3 scripts/check-guidance-names.py` pass.
 
+**STEP-10 — Nested places**
+Files: `bench_test.go`, `perf_test.go`, `listmerge_test.go`.
+Do: §6 step 1 and step 6 (D-16); `catalogShape.Places` doc and `bulkCanon`'s say the levels; rewrite comments that name regions. Run `newLargeFixture(t, 4000)` and the 16,000 fixture with `-v`; check AC-1.1, AC-1.2 and AC-1.4; keep both lines for the PR body. Rerun STEP-8 on the new project (sizes, the `LargestBatch` figure and the cap's comment; stop if 250,000 is under 10 times the new largest).
+Check: STEP-6's check and the D-13 suite pass in both modes.
+
+**STEP-11 — Writes at the country**
+Files: `perf_test.go`.
+Do: §6 Tests at the country (D-17). Measure the worst of three alone with `-count=3 -run 'TestLargeSourceBudgets/at_16'`, set both ceilings, rerun STEP-7's two commands, and update the PR body (log lines, both country figures with their touched ids, package times, sizes).
+Check: the D-13 suite passes in normal mode; scripts/check-pr.sh PASS.
+
 Commits: one per behavior. The subject is one full imperative sentence ending in a period ("Build the Promote timing project in the dogfood shape.").
 
 ## 8. Tests
 
 | ID | Layer | File · test | Case: input → expected | Covers |
 | --- | --- | --- | --- | --- |
-| T-1 | Go | `perf_test.go` `TestLargeSourceBudgets/fixture` | 4,000 persons → `bulkCanon`'s line logged; checked once against AC-1.1/AC-1.2 | AC-1.1, AC-1.2, D-12 |
+| T-1 | Go | `perf_test.go` `TestLargeSourceBudgets/fixture` | 4,000 persons → `bulkCanon`'s line logged; checked once against AC-1.1/AC-1.2 | AC-1.1, AC-1.2, AC-1.4, D-12 |
 | T-2 | Go | `perf_test.go` `TestLargeSourceBudgets/fixture verifies` | Every kind loaded → `Verify` nil | AC-1.3 |
 | T-3 | Go | `perf_test.go` `TestBusyPlaceBudgets` *(new)* | Nine actions at a place of 2,000 events → each within its ceiling | AC-3.1, D-6, D-7 |
 | T-4 | Go | `listmerge_test.go` `TestListMergeMatchesReload` | Both projects, W1–W6 → merge equals reload; ceilings | AC-3.2 |
 | T-5 | Go | `memo_test.go` `TestProposeWarmIssuesNoQuery` | Warm proposal → 0 graph queries, 1 SELECT | D-8 |
 | T-6 | Go | the five tests of AC-2.1, verify mode | Run, pass, < 4 min | AC-2.1, AC-2.2, D-5 |
 | T-7 | Go | `perf_test.go` `TestLargeSourceBudgets/set a research label on a niche place` *(new)* | Label on a place of 30 located events → within 500 ms | AC-3.4, D-14 |
+| T-8 | Go | `perf_test.go` `TestLargeSourceBudgets/at 16,000 persons` | Promote a town under the country; cite a toponym on it → logged, within ceiling | AC-3.5, D-17 |
 
 Must stay green: everything `scripts/check-pr.sh` runs. Most likely to break: `TestSameGraphBudgets`, `TestHouseholdBudgets` (new candidates), `TestLargeSourceBudgets/the view reads…` (< 1,500 handles).
 
@@ -323,7 +343,7 @@ None in the app — nothing the app runs changes.
 - `Verify` fails on a project or after a write in verify mode: report test, write and message (a production mismatch is the user's call, as in S18-27).
 - The verify-mode package takes 4 minutes or more alone, or the normal-mode package grows more than 10% over `main` on the same machine: report per-test times.
 - A non-budget assertion (`fixture`'s 100 rows and 40 handles, the view's < 1,500 handles) fails at 500 persons in verify mode: report it; do not loosen it.
-- The log line falls outside AC-1.1 or AC-1.2 with the generator as §6 specifies it.
+- The log line falls outside AC-1.1, AC-1.2 or AC-1.4 with the generator as §6 specifies it.
 
 ## 12. Open questions
 
