@@ -40,6 +40,24 @@ X-6 and X-7 answers are superseded by M-1 below: `DatingListKey` is not added; `
 | M-10 | nit | D-2, D-7 restate design | **Fixed.** Trimmed to the choice and why |
 | M-11 | nit | `HandleDating` takes the Graph | **Fixed.** Takes `*database.Catalog` like `TermLabeler` |
 
+## Round 2
+
+### Maintainability — verdict: Fits
+
+Every round-1 answer checked against the code; no new finding. Two leftovers: the Sweep still named `eventDating` (**Fixed**: the sweep names the moved joins and "related places"), and `NameValueDraft.swift` `storedPartsLine` is a fourth " · " join (**Fixed**: Deletes says it stays, a token line, not a facts line). Nits: the hop's literal bridge key (kept, as its neighbors in `hops.go`); the Edges citation (**Fixed**).
+
+### Executability — verdict: Ready with changes
+
+| ID | Severity | Finding | Answer |
+| --- | --- | --- | --- |
+| X2-1 | blocker | `Canon` cannot name or label an organization | **Fixed.** Codebase fit adds `Canon.Text` and `Canon.Label`; T-1 and STEP-2 name them |
+| X2-2 | major | `spokenJoin` returns nil when every part is empty | **Fixed.** `?? title.spokenText` |
+| X2-3 | major | `factsJoin` call sites incomplete | **Fixed.** Deletes names both `SourcePageArtifactRow` joins and leaves `NameValueDraft` |
+| X2-4 | major | Sweep names `eventDating` | **Fixed** (as above) |
+| X2-5 | minor | T-5 fixture and package | **Fixed.** Package `conclusionsummaries_test`, the Canon build, and what the bindings case asserts |
+| X2-6 | minor | Bare doc paths in STEP-8 | **Fixed.** Spike-17 paths |
+| X2-7 | minor | Vitals siblings' container | **Fixed.** Siblings in the `@ViewBuilder` switch, spaced by the page's `VStack`, as `ConclusionDetailDefaultPageSections`; the rest follows the board |
+
 ## Verdict
 
-Round 1 had blockers (X-1, X-2, M-1), all Fixed in the plan's own sections; none needed the user. Round 2 (fresh reviewers on the revised plan and this log) follows.
+**Fits / Ready with changes**, the changes applied. Round 1 had blockers (X-1, X-2, M-1) and round 2 one (X2-1), all Fixed in the plan; none needed the user. No To user item is open. The plan stays `Blocked — on board S17-D6` until the board is agreed. Size: 4,283 words at round 1, 4,651 now (within 10%).

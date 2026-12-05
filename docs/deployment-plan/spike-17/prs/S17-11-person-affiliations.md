@@ -13,7 +13,7 @@
 **Rules that bind:** `.cursor/rules/go-tests.mdc`
 **Context:** [organizations.md § Membership](../organizations.md#membership-person-to-organization); working rules "Affiliations is a block on the Person page's Vitals section", "Every organization obeys the simple rule; households are a registry exception" (this PR's row leaves the slot), "Organization is a fourth primary kind, and kinds are data"
 **Planned:** 2026-12-05 against `main` @ `673afbc`
-**Review:** [`S17-11-person-affiliations.review.md`](S17-11-person-affiliations.review.md) — not reviewed yet
+**Review:** [`S17-11-person-affiliations.review.md`](S17-11-person-affiliations.review.md) — Fits / Ready with changes, round-2 changes applied; 2 rounds
 
 ### Implementer — read this first
 
@@ -134,7 +134,7 @@ A researcher who connects a person to a household, a regiment or an employer see
 
 | New *(this PR adds)* | Kind | Closest existing | Why not reuse or extend it |
 | --- | --- | --- | --- |
-| `hops.OrganizationsOfMember` *(new)* = `MustHop("organization_membership", "person", "organization", nil)` | var | `hops.EventsOfParticipant` | Extends the hop vocabulary, as the map named |
+| `hops.OrganizationsOfMember` *(new)* = `MustHop("organization_membership", "person", "organization", nil)`, literals as its neighbors | var | `hops.EventsOfParticipant` | Extends the hop vocabulary, as the map named |
 | `conclusionsummaries.HandleDating(c *database.Catalog, n *graphcache.Node) (valuecompare.Dating, error)` *(new)* | func | `eventDating` (unexported, unchanged) | Exports it: loads the vocab with `vocabulary(c.Graph())` and calls `eventDating`. Its comment says it reads any handle that binds `EventPeriod()`'s four Properties |
 | `conclusionsummaries.SortByDating[T any](rows []T, dating func(T) valuecompare.Dating)` *(new)* in `order.go` | func | `SortByBirth` | Same shape: `sortByDateKey` on `placeDating(d).key` with no ref, stable |
 | `persondetail.Affiliation` *(new)* `{ Association canonicalentities.Entity; Organization conclusionsummaries.OrganizationSummary; Role *conclusionsummaries.Term; Dating valuecompare.Dating }` | type | `persondetail.PersonEvent` | A membership row is its own shape |
@@ -145,10 +145,11 @@ A researcher who connects a person to a household, a regiment or an employer see
 | `PersonAffiliationRowModel` *(new)* `{ id: String; title: PVTitleSource; facts: String; accessibilityLabel: String; location: WorkspaceLocation }`, `PersonDetailContent.affiliations` *(new)* | Swift | `ConclusionDetailRelationship` | Pure model, so a test reaches it |
 | `PersonAffiliationsSection`, `PersonAffiliationRow` *(new)* in `macos/App/Features/Conclusions/PersonAffiliationsSection.swift` *(new)* | views | `ConclusionDetailRelationshipSection`, `PlaceRelationshipRow` (`PlaceRelationshipRow.swift`) | Place-typed; D-9 |
 | `L10n.DesignSystem.factsJoin(_ parts: [String]) -> String` *(new)* | func | `L10n.DesignSystem.spokenJoin(_ parts:)` | Drops empty parts and joins with " · " through the catalog (`designSystem.factsJoin`, "%1$@ · %2$@"); the three existing `joined(separator: " · ")` copies move onto it |
-| `graphcachetest.Canon.Membership(person, org []byte, role string) []byte` *(new)* = `k.Link("organization_membership", map[string][]byte{"person": person, "organization": org}, "membership_role", role)` | test helper | `Canon.Location`, `Canon.Join` | One-liner over `Canon.Link` |
+| `graphcachetest.Canon.Membership(person, org []byte, role string) []byte` *(new)* = `k.Link(vocabkey.BridgeOrganizationMembership, map[string][]byte{"person": person, "organization": org}, "membership_role", role)` | test helper | `Canon.Location`, `Canon.Join` | One-liner over `Canon.Link` |
+| `graphcachetest.Canon.Text(entity []byte, propKey, text string)` *(new)*, `Canon.Label(entity []byte, label string)` *(new)* | test helpers | `Canon.Date`, `Canon.Term` | No Canon helper files a text value or sets a research label today. `Text` is `observe(entity, propKey, "value_text", …)`; `Label` updates `canonical_entities.label` with `k.exec` and adds the id to the pending commit |
 
 **Builds on.** The hop vocabulary, the `summaryByKind` prepare hook, `TermLabeler`, `OrganizationsByIDs`, the event dating read, `order.go`'s sort owners, the Organizations list's wording, `DateRowDisplay`, `.related` anchors, `PVSectionHeader`'s `meta:`.
-**Deletes.** The hand-written `joined(separator: " · ")` in `L10n.Promote.doneSummary` (`L10n.swift`), `SourcePageArtifactRow.swift` and `CitationComposerEvidenceColumn.swift` (each becomes `factsJoin`; the text drawn is unchanged).
+**Deletes.** The hand-written `joined(separator: " · ")` in `L10n.Promote.doneSummary` (`L10n.swift`), `SourcePageArtifactRow.swift` (both, the drawn `shown` and the `.help` `all`) and `CitationComposerEvidenceColumn.swift` `locatorText` (each becomes `factsJoin`; the text drawn is unchanged). `NameValueDraft.swift` `storedPartsLine` stays: a token line for storage display, not a facts line.
 **Next adds.** S17-12 calls `Affiliations` for the memberships and their `Dating` (D-12) and adds `EventsOfOrganization`; its "via" rows sort with `SortByDating`. S17-13 adds an optional co-members field to the `Affiliation` message, filled from the type registry, and a line in `PersonAffiliationRow` under the facts line.
 
 ### Reach
@@ -217,9 +218,9 @@ The board is not agreed; until it is, the frames in words (brief § 5): Vitals r
 | Thumbnail | `PVThumbnail` | kit | `ConclusionListRow.thumbnail(mark: .subjectOrganization)` |
 | Title | `PVTitleText` | kit | The model's `title` |
 | Facts line | `ConclusionListTextLine(text:italic: false)` | `ConclusionListRow.swift` | Omitted when empty |
-| Vitals | `PersonDetailSections` `.vitals` | `PersonDetailView.swift` | Returns the rows section and `PersonAffiliationsSection(rows: content.affiliations)` as siblings |
+| Vitals | `PersonDetailSections` `.vitals` | `PersonDetailView.swift` | Returns the rows section and `PersonAffiliationsSection(rows: content.affiliations)` as siblings in the `@ViewBuilder` switch, which the page's `VStack` spaces, as `ConclusionDetailDefaultPageSections` does; no modifier of its own. Gap and measure beyond that follow the agreed board |
 
-Model: `PersonDetailContent.affiliations`, built in `init(detail:)` from `detail.affiliations` in the engine's order; `id` is the association id. Accessibility label: `L10n.DesignSystem.spokenJoin([title.spokenText, type, role, dating])`.
+Model: `PersonDetailContent.affiliations`, built in `init(detail:)` from `detail.affiliations` in the engine's order; `id` is the association id. Accessibility label: `L10n.DesignSystem.spokenJoin([title.spokenText, type, role, dating]) ?? title.spokenText`.
 
 States: loading, error and refreshing are the page's. None → no block. 20 → 20 rows.
 
@@ -235,7 +236,7 @@ Do: `OrganizationsOfMember`, `HandleDating`, `SortByDating`.
 Check: `CGO_ENABLED=1 go test -tags fts5 ./core/hops/... ./core/database/conclusionsummaries/...` passes (T-5).
 
 **STEP-2 — The read**
-Files: `core/database/persondetail/affiliations.go` *(new)*, `affiliations_test.go` *(new)*, `core/database/graphcache/graphcachetest/graphcachetest.go` (`Canon.Membership`).
+Files: `core/database/persondetail/affiliations.go` *(new)*, `affiliations_test.go` *(new)*, `core/database/graphcache/graphcachetest/graphcachetest.go` (`Canon.Membership`, `Text`, `Label`).
 Do: `Affiliation`, `Affiliations` per Go core.
 Check: `CGO_ENABLED=1 go test -tags fts5 ./core/database/persondetail/...` passes (T-1, T-2).
 
@@ -264,7 +265,7 @@ Do: `scripts/check-pr.sh`; the manual check.
 Check: `check-pr: PASS`.
 
 **STEP-8 — Docs**
-Files: `completed.md`, `deployment-plan.md` (map row), this plan (status, Landed note), `design/S17-D6-person-affiliations.md` → `design/archive/`, `design/README.md`; `.agents/skills/add-workspace-location/SKILL.md` ("related places" → "related handles (Place relationships, Person affiliations)"), `docs/macos-client-patterns.md` (the Person page's Vitals carries Affiliations, drawn from the detail read); a doc comment on `ConclusionSectionAnchor.Part.related` saying the same.
+Files: `docs/deployment-plan/spike-17/completed.md`, `docs/deployment-plan/spike-17/deployment-plan.md` (map row), this plan (status, Landed note), `docs/deployment-plan/spike-17/design/S17-D6-person-affiliations.md` → `docs/deployment-plan/spike-17/design/archive/`, `docs/deployment-plan/spike-17/design/README.md`; `.agents/skills/add-workspace-location/SKILL.md` ("related places" → "related handles (Place relationships, Person affiliations)"), `docs/macos-client-patterns.md` (the Person page's Vitals carries Affiliations, drawn from the detail read); a doc comment on `ConclusionSectionAnchor.Part.related` saying the same.
 Do: per the Definition of done.
 Check: `python3 scripts/check-plan-docs.py` on the changed plan docs passes; `scripts/check-guidance-names.py` passes.
 
@@ -274,11 +275,11 @@ Commits: one per behavior. The subject is one full imperative sentence that says
 
 | ID | Layer | File · test | Case: input → expected | Covers |
 | --- | --- | --- | --- | --- |
-| T-1 | Go | `core/database/persondetail/affiliations_test.go` `TestAffiliations` *(new)*, table on a `graphcachetest.NewCanon` world (`Entity("organization")`, `Term(org, "organization_type", …)`, `Membership`, `Date(assoc, "as_of", …)`, `UserTerm` for a researcher role, `Provisional`, `Merge`) | as-of 1911 / 1901 / undated → B, A, C; same date "Zeta Club", "Alpha Club" → Alpha first; two roles in one org → two rows; no type, role or date → zero values; researcher-added role → its label; participation only → none; another person's membership → none; provisional org or association → none; org merged into another → no row; no membership → empty | AC-1.2, AC-1.3, AC-1.4, AC-1.5, AC-1.6, AC-3.2, D-3, D-4, D-5, D-6 |
+| T-1 | Go | `core/database/persondetail/affiliations_test.go` `TestAffiliations` *(new)*, table on a `graphcachetest.NewCanon` world (`Entity("organization")`, `Text(org, "organization_name", …)`, `Label`, `Term(org, "organization_type", …)`, `Membership`, `Date(assoc, "as_of", …)`, `UserTerm` for a researcher role, `Provisional`, `Merge`) | as-of 1911 / 1901 / undated → B, A, C; same date "Zeta Club", "Alpha Club" → Alpha first; two roles in one org → two rows; no type, role or date → zero values; researcher-added role → its label; participation only → none; another person's membership → none; provisional org or association → none; org merged into another → no row; no membership → empty | AC-1.2, AC-1.3, AC-1.4, AC-1.5, AC-1.6, AC-3.2, D-3, D-4, D-5, D-6 |
 | T-2 | Go | same file `TestAffiliationsRecordInputs` *(new)* | after the read, `in`'s keys hold the association's and the organization's node keys, so an edit to the `as_of` or the org's label intersects them | AC-3.1 |
 | T-3 | Go | `api/ffi/handlers/conclusion_detail_test.go` `TestGetConclusionDetailAffiliations` *(new)*, a project from `onboarding.Complete` with a `graphcachetest.NewCanon` world inside `catalogsession.Do`, as `TestListPersonEvents` builds one | Person with a membership → one `Affiliation`: organization summary, role `member`, `as_of` dating; the Event, Place and Organization of the same world → empty | AC-1.1, AC-3.3 |
 | T-4 | Go | same file `TestGetConclusionDetailAffiliationsWarm` *(new)*, the counters of `TestGetConclusionDetailWarmReadsNoRecordSQL` | a Person with 20 memberships, second read → no record table read, 0 graph queries, 20 affiliations | AC-1.7 |
-| T-5 | Go | `core/database/conclusionsummaries/dating_test.go` *(new)* | an `organization_membership` node with `as_of` 1901 → `DatingAsOf`; `SortByDating`: dated before undated, equal datings keep order; `organization_membership`'s seeded bindings hold `EventPeriod()`'s four keys | D-5 |
+| T-5 | Go | `core/database/conclusionsummaries/dating_test.go` *(new)*, package `conclusionsummaries_test`, built with `graphcachetest.NewCanon` + `Membership` + `Date(assoc, "as_of", …)` + `Commit`, the node from `c.Graph().Node(id)` | that node → `DatingAsOf`; `SortByDating`: dated before undated, equal datings keep order; the `subjectvocab` registry binds every key of `matchregistry.Default().Subject.EventPeriod()` (lead, start, end, samples) to `organization_membership` | D-5 |
 | T-6 | Swift | `macos/ProvenenciaTests/PersonDetailTests.swift` `affiliationRowsWordTypeRoleAndDating` *(new)* | label-titled household as of 1911 → italic title, "Household · Member · as of 1911"; no type, role or dating → empty facts; order kept as sent; none → `[]` | AC-1.1, AC-1.5, AC-1.6, D-8 |
 | T-7 | Swift | same file `affiliationRowOpensTheOrganization` *(new)* | the row model's `location` is `.organizationDetail` of the org id | AC-2.1 |
 | T-8 | Swift | `macos/ProvenenciaTests/L10nResolutionTests.swift` `factsJoinDropsEmptyParts` *(new)* | ["Household", "", "as of 1901"] → "Household · as of 1901"; [] → "" | D-8 |
@@ -293,7 +294,7 @@ Must stay green: everything `scripts/check-pr.sh` runs; most likely to break: `p
 - [ ] scripts/check-pr.sh prints check-pr: PASS (gofmt, go vet, go test, Xcode tests with no Swift warning, catalog and plan-doc checks)
 - [ ] No Out line was implemented; no code outside §4 / §6 was refactored
 - [ ] New user-facing copy is in L10n + Localizable.xcstrings; no stale strings left
-- [ ] Sweep: each renamed or deleted name `rg`'d by its old, qualified name across `.agents/`, `.cursor/rules/`, `docs/*.md` and `L10n.swift` with no hit left (`eventDating`); `scripts/check-guidance-names.py` passes (check-pr runs it)
+- [ ] Sweep: each renamed or deleted name `rg`'d by its old, qualified name across `.agents/`, `.cursor/rules/`, `docs/*.md` and `L10n.swift` with no hit left (`joined(separator: " · ")` in the four moved sites; "related places"); `scripts/check-guidance-names.py` passes (check-pr runs it)
 - [ ] Every row of **Rules this plan bends** has the user's answer, and its rule is updated
 - [ ] UI matches the brief inventory; no new kit primitive unless the brief marks it New
 - [ ] Version bump as the header says (VERSION, core/version.go, MARKETING_VERSION together) — or none
