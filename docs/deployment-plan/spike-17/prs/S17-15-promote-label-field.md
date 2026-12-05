@@ -1,9 +1,10 @@
 # S17-15 — Working label on Promote
 
-**Status:** Planned
+**Status:** Landed in [#1158](https://github.com/Jake-Robins-Studios/provenencia/pull/1158) (2026-12-05)
+**Landed:** `PVInlineDraft.textDiffers` is `nonisolated` so the flow struct can call it (D-7). The version went 0.71.8 to 0.72.0. T-2 and T-3 build a bare person with `Bare` and `subjectstest.OfType`. `grapheventtitles.FromVocabulary` also replaced the map building in the `titlesFromStored` test helper. Everything else is as planned.
 **Spike / slice:** Spike 17 · Slice 6 — Working labels
 **Map row:** [`../deployment-plan.md`](../deployment-plan.md#pr-map)
-**Brief:** [S17-D10](../design/S17-D10-promote-label-field.md), board agreed 2026-12-04
+**Brief:** [S17-D10](../design/archive/S17-D10-promote-label-field.md), board agreed 2026-12-04
 **Board:** the Promote board, https://claude.ai/artifact/GpPt9dr1dvjtqdCYmZNAFj frames `pl-1a`, `pl-1b`, `pl-2`, `pl-2a`–`pl-2c`, `pl-3`, `rl-1`, `rl-2`, `pg-1`, `pg-1W`, `nd-3`, `nd-5`. Where the S17-D10 turn and the by-function turn differ, the by-function turn (`rl-*`, `pg-*`, `nd-*`) wins. The implementer runs locally and opens it
 **Depends on:** S17-19 (landed [#1153](https://github.com/Jake-Robins-Studios/provenencia/pull/1153)), S17-14 (landed [#1122](https://github.com/Jake-Robins-Studios/provenencia/pull/1122)), S17-16 (landed [#1080](https://github.com/Jake-Robins-Studios/provenencia/pull/1080)), S18-04 (landed [#1093](https://github.com/Jake-Robins-Studios/provenencia/pull/1093)), S17-D10
 **Blocks:** —
