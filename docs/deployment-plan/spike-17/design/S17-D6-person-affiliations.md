@@ -111,7 +111,7 @@ A researcher who connects a person to a household, a regiment or an employer nee
 
 | ID | Requirement |
 | --- | --- |
-| AF-1 | **Where.** On the Vitals section, below the Vitals rows: a section header "Affiliations" with the count of rows in its aside ("3"), then the rows. A person with no membership shows no Affiliations header and no rows: Vitals looks as it does today |
+| AF-1 | **Where.** On the Vitals section, below the Vitals rows: a section header "Affiliations" with the count of rows in the header's meta ("3"), as the Gallery section shows its count, then the rows. A person with no membership shows no Affiliations header and no rows: Vitals looks as it does today |
 | AF-2 | **Row.** One row per membership. At the left, the organization mark in its plum tint, in a small thumbnail. Then two lines: the organization's title (name plain, research label italic, ref mono), and under it the facts line "Household · Member · as of 1901": type, role, dates, joined by a middle dot. A part that is not recorded is left out with its dot ("Member · as of 1901"; "Household"); with none of the three, the row has the title alone. A trailing chevron. The whole row is one button that opens the Organization page |
 | AF-3 | **Order.** Rows are in date order, earliest first, by each membership's earliest date. Undated memberships come last. Rows with the same date go by organization title |
 | AF-4 | **Two roles.** A person who was a Private and then a Sergeant in one regiment has two rows, one per role, each with its own dates |
@@ -133,7 +133,7 @@ Draw the pane only; no app sidebar. Extend the existing Vitals frames of the Per
 
 | Frame | Shows |
 | --- | --- |
-| `af-1a` | Regular, 1102 × 900: Mary Smith, born 1905. Vitals rows as today, then Affiliations (aside "3"): "the Smith household" (italic, research label) · "Household · Member · as of 1911"; "Smith" · "Household · Member · as of 1901"; "St Mary's Church" · "Religious · Member". Scrolled so the block is in view |
+| `af-1a` | Regular, 1102 × 900: Mary Smith, born 1905. Vitals rows as today, then Affiliations (count "3"): "the Smith household" (italic, research label) · "Household · Member · as of 1911"; "Smith" · "Household · Member · as of 1901"; "St Mary's Church" · "Religious · Member". Scrolled so the block is in view |
 | `af-1b` | Wide, 2296 × 1440: the same page |
 | `af-2` | Regular: John Smith, 1895–1970: "Royal Air Force" · "Military · Private · 1917–1918", "Royal Air Force" · "Military · Sergeant · 1918–1919", an organization titled by its ref `ORG-7QW3D` with no type, role or dates (title alone) |
 | `af-3` | Regular, part of the page: a person with no membership. Vitals rows end the page; no Affiliations header |
@@ -146,11 +146,11 @@ Draw the pane only; no app sidebar. Extend the existing Vitals frames of the Per
 | Building block | Layer | Status | Home | Notes |
 | --- | --- | --- | --- | --- |
 | Person page, Vitals section | Snowflake | Ship | `macos/App/Features/Conclusions/PersonDetailView.swift` `PersonDetailSections` | Affiliations is drawn below `ConclusionDetailRowsSection`, in the same column |
-| Section header | Component | Ship | SectionHeader (`PVSectionHeader`) | "Affiliations", the count in the aside. Same header as Details on the Place page |
-| Affiliation row | Snowflake | New | `macos/App/Features/Conclusions/ConclusionLinkRow.swift` *(new)* | One button: thumbnail, title, facts line, chevron. Composes the kit pieces below; it is not a kit component. Built like the Place page's related-place row (`PlaceRelationshipRow`), with a thumbnail |
+| Section header | Component | Ship | SectionHeader (`PVSectionHeader`) | "Affiliations", the count in its meta slot, as the Gallery section's header shows its count |
+| Affiliation row | Snowflake | New | `PersonAffiliationRow` in `macos/App/Features/Conclusions/PersonAffiliationsSection.swift` *(new)* | One button: thumbnail, title, facts line, chevron. Composes the kit pieces below; feature-private, not a kit component. Built like the Place page's related-place row (`PlaceRelationshipRow`), with a thumbnail |
 | Thumbnail | Component | Ship | Thumbnail (`PVThumbnail`) | The organization mark (`PVMarkKey.subjectOrganization`), no image |
 | Title | Component | Ship | `PVTitleText` | Name plain, label italic, ref mono |
-| Facts line | Snowflake | Ship | `ConclusionListTextLine` | The Organizations list row's second line, one line, truncated |
+| Facts line | Snowflake | Ship | `ConclusionListTextLine` | The Organizations list row's second line, one line, truncated; parts joined by the one " · " join |
 | Chevron | Component | Ship | Icon (`PVIcon(.chevronForward)`) | As on the related-place row |
 | Focus ring | Component | Ship | `PVFocusRingButtonStyle` | Keyboard focus on the row |
 

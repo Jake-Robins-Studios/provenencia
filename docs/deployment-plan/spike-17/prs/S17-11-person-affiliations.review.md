@@ -21,3 +21,25 @@ Lint: `check-plan-docs.py` clean before round 1 (one warning on the brief: the i
 | X-9 | minor | `ConclusionDetailRelationshipSection` not found | **Declined.** It is in `macos/App/Features/Conclusions/PlaceRelationshipRow.swift:124` |
 | X-10 | minor | Provisional membership; nil node; `Cached` records keys | **Fixed.** D-4: both the membership and the organization must be canonical; both are read through `in.Cached`, which records them (T-2) |
 | X-11 | minor | Manual check needs the app | **Declined.** It is the reviewer's, run in the app |
+
+X-6 and X-7 answers are superseded by M-1 below: `DatingListKey` is not added; `SortByDating` orders.
+
+### Maintainability (round 1) — verdict: Fits with changes
+
+| ID | Severity | Finding | Answer |
+| --- | --- | --- | --- |
+| M-1 | blocker | Order reads `OrganizationSummary.ListKey`, zero on `OrganizationsByIDs`; a comparator outside `order.go` | **Fixed.** D-5: rows laid out in `OrganizationsByIDs` (title) order, then association ref, then `conclusionsummaries.SortByDating` *(new, `order.go`)*. No `DatingListKey`; §4 Org summaries row corrected |
+| M-2 | major | `ConclusionLinkRow` looks shared with one caller | **Fixed**, shape (a). D-9: `PersonAffiliationRow` in `PersonAffiliationsSection.swift`, no `mark:` parameter; brief inventory renamed to match |
+| M-3 | major | Count as a bare `Text` in `aside:` | **Fixed.** `PVSectionHeader(meta: L10n.Conclusions.affiliationsCount(n))` as `ConclusionGallerySection`; brief AF-1 and inventory say "meta" |
+| M-4 | major | S17-12 would re-walk memberships | **Fixed.** D-12 and Next adds: `Affiliations` is the one membership walk |
+| M-5 | minor | Rename buys nothing; Event-period coupling untested | **Fixed.** `eventDating` keeps its name; `HandleDating` exports it; T-5 pins `organization_membership`'s four date bindings |
+| M-6 | minor | `.related` guide text | **Fixed.** STEP-8 rewords the skill and `macos-client-patterns.md`, and documents `Part.related` |
+| M-7 | minor | Another hand-rolled " · " join | **Fixed.** `L10n.DesignSystem.factsJoin` *(new)*; the three existing copies move onto it (Deletes, T-8) |
+| M-8 | nit | Bare "membership" in names | **Fixed.** Go `Affiliation.Association`, proto `association = 1`, Swift `association` |
+| M-9 | nit | Key namespace | **Fixed.** `conclusions.detail.affiliations`, `conclusions.detail.affiliationsCount` |
+| M-10 | nit | D-2, D-7 restate design | **Fixed.** Trimmed to the choice and why |
+| M-11 | nit | `HandleDating` takes the Graph | **Fixed.** Takes `*database.Catalog` like `TermLabeler` |
+
+## Verdict
+
+Round 1 had blockers (X-1, X-2, M-1), all Fixed in the plan's own sections; none needed the user. Round 2 (fresh reviewers on the revised plan and this log) follows.
