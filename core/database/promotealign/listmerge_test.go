@@ -34,8 +34,10 @@ const ceilingListRowsOfWrite = 30 * time.Millisecond
 // events (117-122 ms measured on the planning machine): 250 ms, where a whole
 // compose is about 390 ms. W2 joined them on the valid large fixture (user,
 // 2026-12-05): a located birth reaches the city's events too, 99-135 ms on an
-// M1. S18-40 brings all three back down.
-const ceilingListRowsAtCity = 250 * time.Millisecond
+// M1. 750 ms covers the gate's parallel load (W4 534 ms worst seen under
+// check-pr.sh, 137-142 ms alone, M1; user, 2026-12-05). S18-41 and S18-40 set
+// it again.
+const ceilingListRowsAtCity = 750 * time.Millisecond
 
 // lists is every listed kind's rows, by kind, read whole.
 type lists map[string][]conclusionsummaries.Row
