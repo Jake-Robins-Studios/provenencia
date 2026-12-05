@@ -1,7 +1,7 @@
 # Ship log — S18-41 The Promote timing project looks like real data
 
-**Plan:** [`S18-41-realistic-timing-project.md`](S18-41-realistic-timing-project.md) · **Branch:** `s18-41-realistic-timing-project` · **PR:** —
-**State:** implementing (resumed at STEP-6c)
+**Plan:** [`S18-41-realistic-timing-project.md`](S18-41-realistic-timing-project.md) · **Branch:** `s18-41-realistic-timing-project` · **PR:** #1161
+**State:** review 1 — waiting on the user (CON-1, PRF-1)
 
 ## Round 0 — implement
 Head `ebff8c66f` (local, not pushed; STEP-1 to STEP-4 committed). Gate not run. Stopped on:
@@ -33,6 +33,26 @@ Head `31b310bad` (local). `1017a547b` D-15; `31b310bad` STEP-9 docs (part). Pack
 
 Stopped on "a D-7 ceiling fails in the D-13 suite": `TestListMergeMatchesReload/busy_place` W2 72.9 ms loaded against 65 ms (alone 36.2 ms; W4 80.8 / W5 51.3 ms loaded, pass 250 ms). STEP-8 and the rest of STEP-9 not started. Taken to the user. User (2026-12-05): W2 ceiling 150 ms (plan D-7, STEP-6c).
 
+## Round 0 (resumed at STEP-6c) — implement
+Head `0c5df3b04`, draft #1161. STEP-6c (W2 150 ms; D-13 suite passes normal mode), STEP-8, STEP-9 done. STEP-8: `LargestBatch` person 6,341 keys; 250,000 is 39× it, not above 50× (reported, value kept, comment's 50× clause dropped). Gate PASS (orchestrator, `0c5df3b04`; Go steps from the cache of the implementer's full run on the same code).
+
+## Round 1 — review
+Ship log: Reviewers: CON, MNT, SEC+PRF. Skipped: UX (no `macos/App/**`, strings, or error codes).
+
+| ID | Lens | Severity | Title | Decision | Evidence / reason |
+| --- | --- | --- | --- | --- | --- |
+| MNT-1 | MNT | major | `catalog-caches.md` places cell says the fixture has no `part_of` links | Fix now → F-1 | verified: `bulkCanon` files a `part_of` per town and for the city |
+| CON-1 | CON | major | `maxInputKeysPerCall` is 39× the largest call, not 50×; comment gives no reason for the value | To user | STEP-8's report case; SEC: still one high total cap |
+| PRF-1 | PRF | major | One-place proposal budgets (5 s / 3 s) are 10–13× the 380 / 301 ms measured at 2,000 events | To user | contradicts D-7 "the other busy-place budgets keep their values" |
+| PRF-2 | PRF | major | A warm proposal at a busy place costs ≈300 ms and no PR plans it | Later PR → S18-40 | written into S18-40's Ships line and map row |
+| CON-2 | CON | minor | `largeOptions.AsOfShare` and `BenchmarkLargeSourcePropose` still say "town deaths" | Fix now → F-2 | `rg -i 'town death'` hits both |
+| MNT-2 | MNT | nit→minor | `catalogShape.Places` doc says `Persons/50`, code `max(1, p/50)` | Fix now → F-2 | stale comment in a changed file |
+| CON-3 | CON | nit→minor | `completed.md` says four tests run in verify mode; five do | Fix now → F-2 | stale line this PR wrote |
+| MNT-5 | MNT | nit | D-15 `decided:` comment has no closing period | Fix now → F-2 | rides along |
+| CON-5 | CON | nit | ship log State stale | Fixed by orchestrator | this entry |
+
+Nits (logged): `MNT-3 · perf_test.go · busyPlaceEvents → busyPlacePersons` · `MNT-4 · perf_test.go, listmerge_test.go · newBusyPlaceFixture(t) for the two calls` · `MNT-6 / CON-4 · placechains.go:26, listmerge_test.go:39, perf_test.go:361 · re-wrap long comment lines`
+
 ## Cost
 Plan: 4,328 words (check-plan-docs info line).
 
@@ -43,3 +63,7 @@ Plan: 4,328 words (check-plan-docs info line).
 | A1 | plan review: executability | sonnet | 83k |
 | 0r | implementer (resume) | sonnet | 111k |
 | 0r2 | implementer (resume STEP-6b) | sonnet | 99k |
+| 0r3 | implementer (resume STEP-6c) | sonnet | 109k |
+| 1 | CON | opus | 116k |
+| 1 | MNT | opus | 97k |
+| 1 | SEC+PRF | opus | 96k |
