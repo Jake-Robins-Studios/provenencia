@@ -205,8 +205,7 @@ func touchedIDs(set effects.Set) [][]byte {
 // the lists read before it with the touched rows merged in equal the lists read
 // after it, row for row and in order.
 func TestListMergeMatchesReload(t *testing.T) {
-	skipInVerifyMode(t)
-	lf := newLargeFixtureWith(t, 4000, largeOptions{Households: 2000})
+	lf := newLargeFixture(t, 4000)
 	for _, w := range listWrites(t, lf) {
 		w.setup()
 		before := readLists(t, lf.c)
@@ -240,7 +239,7 @@ func TestListMergeMatchesReload(t *testing.T) {
 func BenchmarkListRowsOfWrite(b *testing.B) {
 	for _, persons := range []int{4000, 16000} {
 		b.Run(fmt.Sprintf("persons=%d", persons), func(b *testing.B) {
-			lf := newLargeFixtureWith(b, persons, largeOptions{Households: 2000})
+			lf := newLargeFixture(b, persons)
 			ms := func(f func()) float64 {
 				return float64(databasetest.Fastest(3, func() time.Duration { return databasetest.Since(f) }).Microseconds()) / 1000
 			}

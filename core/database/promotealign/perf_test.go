@@ -126,14 +126,14 @@ const (
 	ceilingForgetCandidates = 100 * time.Millisecond
 )
 
-// largeFixture is a realistic large catalog (largeShape) and the Sources the
+// largeFixture is a realistic large catalog (realisticShape) and the Sources the
 // budgets run on.
 type largeFixture struct {
 	*fixture
 	// a is Source A: 100 primary Subjects, none located.
 	a sources.Source
 	// onePlace is the Source whose 30 births are all located at one place, the
-	// city, which has 6,000 filed events.
+	// city.
 	onePlace sources.Source
 	// pageArt is the artifact the one-place Source's births are cited on.
 	pageArt artifacts.Artifact
@@ -145,7 +145,7 @@ type largeFixture struct {
 	// names is the fixture's name stream, after the catalog's names.
 	names *zipfNames
 	// surname is the last word of person 0's name, which household 0 is named
-	// for (catalogShape.Households).
+	// for (catalogShape.Organizations).
 	surname string
 }
 
@@ -159,17 +159,28 @@ type largeOptions struct {
 	// deaths dated by an as-of instead of a date. Each is chosen from a stream
 	// of its own, so at 0 the fixture is newLargeFixture's.
 	AsOfShare float64
-	// Households is how many named household organizations the catalog holds
-	// (catalogShape.Households).
-	Households int
 	// HouseholdMembers is how many Memberships household 0 holds
 	// (catalogShape.HouseholdMembers).
 	HouseholdMembers int
+	// Shape edits the catalog's shape; nil changes nothing.
+	Shape func(catalogShape) catalogShape
+}
+
+// projectPersons is the persons of a timing project asked to hold n: n, or 1,000
+// in verify mode, where every commit compares each loaded cache with the
+// catalog, so a commit costs the loaded handles and no budget is checked
+// (S18-41 D-5).
+func projectPersons(n int) int {
+	if graphcache.VerifyMode() {
+		return 1000
+	}
+	return n
 }
 
 // newLargeFixtureWith is newLargeFixture with the options.
 func newLargeFixtureWith(t testing.TB, persons int, o largeOptions) *largeFixture {
 	t.Helper()
+	persons = projectPersons(persons)
 	f := newFixture(t)
 	must(t, nameformats.Install(f.c))
 	must(t, namealiases.Install(f.c))
@@ -189,10 +200,12 @@ func newLargeFixtureWith(t testing.TB, persons int, o largeOptions) *largeFixtur
 		f.filedBirth(src, art, filed[n-1], 1850+n, nil, nil)
 	}
 
-	shape := largeShape(r, names, filed[0], persons)
+	shape := realisticShape(r, func(int) string { return names.next() }, filed[0], persons)
 	shape.AsOfShare = o.AsOfShare
-	shape.Households = o.Households
 	shape.HouseholdMembers = o.HouseholdMembers
+	if o.Shape != nil {
+		shape = o.Shape(shape)
+	}
 	var surname string
 	name := shape.Name
 	shape.Name = func(i int) string {
@@ -309,24 +322,11 @@ func (lf *largeFixture) addSave(n *int) func() {
 	}
 }
 
-// skipInVerifyMode skips a test that times a large project. Graph.Verify
-// recomputes every loaded node after each commit, about 20 s a commit on this
-// project, which runs a package past Go's 10-minute limit (user, 2026-12-05).
-// S18-41 reshapes the project and puts these tests back. It is for those four
-// tests only until then; no new caller.
-func skipInVerifyMode(t testing.TB) {
-	t.Helper()
-	if graphcache.VerifyMode() {
-		t.Skip("Verify recomputes every loaded node per commit; S18-41 puts this back")
-	}
-}
-
 // TestSameGraphBudgets holds a proposal right after a save to the proposed
 // graph itself to 1.75 times a warm one at 4,000 and 16,000 persons (S18-22
 // AC-1.5, AC-1.6): the memo keeps each Subject's ranking, so only a Subject that
 // is new or changed ranks again.
 func TestSameGraphBudgets(t *testing.T) {
-	skipInVerifyMode(t)
 	for _, persons := range []int{4000, 16000} {
 		t.Run(fmt.Sprintf("persons=%d", persons), func(t *testing.T) {
 			lf := newLargeFixture(t, persons)
@@ -345,13 +345,12 @@ func TestSameGraphBudgets(t *testing.T) {
 // map's largest organization (S17-07 D-2, D-6): TieCap and TopK bound the
 // candidates kept (every household handle is compared).
 func TestHouseholdBudgets(t *testing.T) {
-	skipInVerifyMode(t)
 	for _, c := range []struct {
 		name string
 		opts largeOptions
 	}{
-		{"2,000 households", largeOptions{Households: 2000}},
-		{"a household of 500 members, the map's Scale", largeOptions{Households: 2000, HouseholdMembers: 500}},
+		{"the project's households", largeOptions{}},
+		{"a household of 500 members, the map's Scale", largeOptions{HouseholdMembers: 500}},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			lf := newLargeFixtureWith(t, 4000, c.opts)
@@ -398,7 +397,6 @@ func TestHouseholdBudgets(t *testing.T) {
 // makes it slow fails here instead of in a dogfood session. Subtests share one
 // fixture and run in order.
 func TestLargeSourceBudgets(t *testing.T) {
-	skipInVerifyMode(t)
 	lf := newLargeFixture(t, 4000)
 	f := lf.fixture
 	aGraph := f.Graph(lf.a)
