@@ -146,6 +146,22 @@ Amended from the user's decisions in the ship log (dogfood measurement; D-1, D-3
 
 Outside-lens note (M): births on `onePlace` located at a place in `other` would be a cross-Source link. Answered by D-14's place on `lf.onePlace`.
 
+## Amendment round A2 (nested places, user round 1)
+
+Reviewers: maintainability (opus), executability (sonnet). Writer's own calls: seven provinces in eight under the country and the first 8 sites under the City, chosen with the executability reviewer's simulation of §6 (40 seeds: country 67–84%, at a place with places below 43–64%); AC-1.4's lower bound 40%; a county between town and province is not modelled separately (a site below the town gives the same four-place chain).
+
+| ID | Sev | Finding | Answer |
+| --- | --- | --- | --- |
+| M-1, X-2 | blocker | `R = max(1, …)` gives `busyPlace` (Places 0) a phantom country | Fixed — step 1: `R = min(N, …)`; N = 0 writes no place, no `part_of`, no country figures, nil country |
+| X-1 | blocker | D-16's proportions cannot reach AC-1.4 (simulated 33–57% at a place with places below; country 54–74%) | Fixed — D-16 and step 1: 7 in 8 provinces under the country, 8 sites under the City; AC-1.4 40–70% |
+| M-2 | major | Country writes copy W4/W5 | Fixed — `promoteSubject` and `citeToponym` in `listmerge_test.go`, used by W4, W5 and D-17. W7/W8 merge cases on the country: declined, same code path W4/W5 check |
+| M-4, X-3 | major | Step 4 draws over T+1 | Fixed — `order[k]`, `cumulativeZipf(N+1, 1.0)` |
+| X-4 | major | STEP-10 files and the cap rule | Fixed — `catalog-caches.md`, `placechains.go` in Files; the places row's region prose rewritten; the cap comment states the new multiple, stop under 10× |
+| X-5 | major | W4/W5 on the realistic project with a longer chain | Fixed — STEP-10: keep 250 ms, a failure is a stop; Edges says province 0 |
+| M-3 | minor | Country timings not subtests | Fixed — two subtests |
+| M-5 | minor | `country` names a Subject and a handle | Fixed — `countrySubject` |
+| X-6 | minor | Worst of three, rounding, names, log wording | Fixed — §6 Tests at the country and step 6 |
+
 ## Cost
 
 Plan: 3,944 words at round 1, 4,325 at the verdict (under the 4,500 budget) (check-plan-docs info line).
@@ -158,3 +174,5 @@ Plan: 3,944 words at round 1, 4,325 at the verdict (under the 4,500 budget) (che
 | 2 | executability | sonnet | 131k |
 | A1 | maintainability | opus | 111k |
 | A1 | executability | sonnet | 83k |
+| A2 | maintainability | opus | 76k |
+| A2 | executability | sonnet | 85k |
