@@ -293,6 +293,7 @@ private struct PromoteAlignmentRow: View {
         }
         .foregroundStyle(PVColor.textMuted)
         .lineLimit(1)
+        .help(row.offersLabel ? L10n.string(row.kind.descriptor.copy.promoteLabelPrompt) : "")
     }
 
     private var labelField: some View {
