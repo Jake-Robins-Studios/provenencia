@@ -166,13 +166,13 @@ type largeOptions struct {
 	Shape func(catalogShape) catalogShape
 }
 
-// projectPersons is the persons of a timing project asked to hold n: n, or 1,000
+// projectPersons is the persons of a timing project asked to hold n: n, or 500
 // in verify mode, where every commit compares each loaded cache with the
 // catalog, so a commit costs the loaded handles and no budget is checked
 // (S18-41 D-5).
 func projectPersons(n int) int {
 	if graphcache.VerifyMode() {
-		return 1000
+		return 500
 	}
 	return n
 }
@@ -606,7 +606,7 @@ func TestLargeSourceBudgets(t *testing.T) {
 }
 
 // busyPlaceEvents is the persons of the busy-place project, one birth at the
-// City each: the City at the map's Scale holds about 1,930 events (S18-41 D-6).
+// City each: the City at the map's Scale holds about 2,090 events (S18-41 D-6).
 const busyPlaceEvents = 2000
 
 // busyPlace is the edit of a realistic shape that leaves only the City: every

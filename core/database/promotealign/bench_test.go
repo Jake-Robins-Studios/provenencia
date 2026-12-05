@@ -36,7 +36,7 @@ import (
 )
 
 // catalogShape is the catalog bulkCanon writes, in the shape of the dogfood
-// project (S18-41): per person about 1.54 events, 1 place and 10/13 of an
+// project (S18-41): per person about 1.54 events, 1 place and 1/14 of an
 // organization.
 //
 // Persons are born in Generations generations of the same size, oldest first,
@@ -83,8 +83,8 @@ type catalogShape struct {
 // treeRoot.
 func realisticShape(r *rand.Rand, name func(int) string, treeRoot string, persons int) catalogShape {
 	return catalogShape{
-		Persons: persons, Generations: 10, Places: persons - 1, Organizations: persons * 10 / 13,
-		LocatedShare: 0.8, DeathShare: 0.2, Name: name, Rand: r, Dates: true, TreeRoot: treeRoot,
+		Persons: persons, Generations: 10, Places: persons - 1, Organizations: persons / 14,
+		LocatedShare: 0.87, DeathShare: 0.2, Name: name, Rand: r, Dates: true, TreeRoot: treeRoot,
 	}
 }
 
