@@ -1,7 +1,7 @@
 # S17-15 — Working label on Promote
 
 **Status:** Landed in [#1158](https://github.com/Jake-Robins-Studios/provenencia/pull/1158) (2026-12-05)
-**Landed:** `PVInlineDraft.textDiffers` is `nonisolated` so the flow struct can call it (D-7). The version went 0.71.8 to 0.72.0. T-2 and T-3 build a bare person with `Bare` and `subjectstest.OfType`. `grapheventtitles.FromVocabulary` also replaced the map building in the `titlesFromStored` test helper. Everything else is as planned.
+**Landed:** `PVInlineDraft.textDiffers` is `nonisolated` so the flow struct can call it (D-7). The version went 0.71.8 to 0.72.0. T-2 and T-3 build a bare person with `Bare` and `subjectstest.OfType`. `grapheventtitles.FromVocabulary` also replaced the map building in the `titlesFromStored` test helper. `FromStored` is unexported (`fromStored`), `readNaming` admits `event_type` and `vocabkey.IsTitleProperty` keys, and `graphalign.Row.HandleIDs()` lists the handles a row can end on. A later kind needs its `kindFacts` row and its copy line; nothing in `grapheventtitles`. Everything else is as planned.
 **Spike / slice:** Spike 17 · Slice 6 — Working labels
 **Map row:** [`../deployment-plan.md`](../deployment-plan.md#pr-map)
 **Brief:** [S17-D10](../design/archive/S17-D10-promote-label-field.md), board agreed 2026-12-04
