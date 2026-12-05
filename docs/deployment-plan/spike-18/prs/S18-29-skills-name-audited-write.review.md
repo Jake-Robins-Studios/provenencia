@@ -1,7 +1,7 @@
 # Review — S18-29 Skills name the audited write path
 
-**Verdict:** round 1: Reshape — Ready with changes. Round 2: pending.
-**Rounds:** 1. **Reviewers:** maintainability (opus), executability (sonnet)
+**Verdict:** Fits with changes — Ready with changes (round 1: Reshape — Ready with changes)
+**Rounds:** 2. **Reviewers:** maintainability (opus), executability (sonnet)
 
 ## To user
 
@@ -15,6 +15,8 @@
 - `TestBeginOnlyInDatabaseAndWrites` keeps its name: the working rule names it.
 - `date-values.mdc`, `seeded-vocabulary.md` and the quick lens example are corrected beyond the map row's file list.
 - Version bump: none.
+- Each moved read keeps its body in an unexported `…Tx` function behind a wrapper that returns zero values on an error; `GetFormats` now checks its id before the catalog is opened (`ErrInvalid` before `ErrClosed`).
+- `Catalog.Read` keeps its name although `effects.Read` names the cache-read vocabulary: one is a method on the catalog, the other a type.
 
 ## Round 1 — maintainability
 
@@ -45,6 +47,28 @@
 | X-11 | minor | Risk row overstated `check-guidance-names.py` | Fixed |
 | X-12 | nit | Lookup wording | Fixed: Out row says the skills do not name them |
 
+## Round 2 — maintainability
+
+Round-1 answers checked against the code: M-1 to M-6 hold; the M-7 decline holds.
+
+| ID | Severity | Finding | Answer |
+| --- | --- | --- | --- |
+| M-8 | blocker | `add-catalog-query:54` and `core/writes/README.md:15` would still teach `db.Begin` and the old exemption | Fixed: two Guidance rows, a §4 row, STEP-5 and its `db\.Begin` sweep |
+| — | minor | `Catalog.Read` shares a word with `effects.Read` | Declined: a method on `Catalog` and a type in `effects` do not collide in use; see Writer's own calls |
+| — | minor | "10 rows" against an 11-row table | Fixed: Edges says 10 at the base plus `Canon.Date` |
+
+## Round 2 — executability
+
+| ID | Severity | Finding | Answer |
+| --- | --- | --- | --- |
+| F-1 | major | No convention for captured results inside `func(tx) error` | Fixed: §6 Go core gives the wrapper and the `…Tx` body rule, with `RenderPreview` worked |
+| F-2 | major | A captured result could leak a partial value on error | Fixed: the wrapper returns zero values on an error |
+| F-3 | minor | `GetFormats` check order | Fixed: the change is stated and accepted |
+| F-4 | minor | `Snapshot` nil guard | Fixed: kept |
+| F-5 | minor | T-3 package and setup | Fixed: package `database`, `Create` as `TestCreateOpen` does |
+| F-6 | minor | `namevalues.go` package comment names `UpdateTx` | Fixed: Guidance row and sweep |
+| F-7 | nit | Counts and "§3 item 2" | Fixed |
+
 ## Cost
 
-Plan 4,042 words at round 1, 4,702 after (+16%): the growth is the read helper the user chose (D-3, STEP-2, T-3, the reads list), not answer text.
+Plan 4,042 words at round 1, 5,080 after round 2 (+26%): the growth is the read helper the user chose (D-3, STEP-2, T-3, the reads list and its wrapper rule) and the guidance it makes stale; inside the 5,500-word warning line.

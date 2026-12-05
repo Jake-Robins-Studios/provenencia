@@ -1,6 +1,6 @@
 # S18-29 — Skills name the audited write path
 
-**Status:** Draft
+**Status:** Planned
 **Spike / slice:** Spike 18 · Batch 9 — Guidance and gates
 **Map row:** [`../deployment-plan.md`](../deployment-plan.md#pr-map)
 **Brief:** — (no chrome change: the PR touches Go, a guard test and guidance only)
@@ -13,7 +13,7 @@
 **Rules that bind:** `.cursor/rules/go-tests.mdc`; `.cursor/rules/date-values.mdc`; `.cursor/rules/name-values.mdc`
 **Context:** [audit H14](../app-audit.md#h14--skills-teach-the-wrong-write-and-cache-patterns), audit L39 (part); working rule (Batch 9) "A skill names only what production calls"; bar 17
 **Planned:** 2026-12-05 against `main` @ `92f1c1a`
-**Review:** [`S18-29-skills-name-audited-write.review.md`](S18-29-skills-name-audited-write.review.md) — round 2 pending
+**Review:** [`S18-29-skills-name-audited-write.review.md`](S18-29-skills-name-audited-write.review.md) — Fits with changes / Ready with changes, 2 rounds
 
 ### Implementer — read this first
 
@@ -102,6 +102,7 @@ The next agent that stores a date or a name learns the write the app uses: `PutT
 | Rules | `.cursor/rules/date-values.mdc:11`, `name-values.mdc:11`, `:12` | "use `…Insert` / `Lookup` for storage"; "(and Insert) rejects" |
 | Comments | `api/proto/engine.proto` `DateValueInput`, `NameValueInput`; `core/namevalue/namevalue.go` `MaxPartBytes` | "maps to datevalues.Insert"; "Insert and Validate are not bounded" |
 | Docs | `docs/structured-name-model.md` §part types; `docs/seeded-vocabulary.md` §4.1; `docs/ideas/share-packages.md` row S14-26; `.agents/skills/review-pr/lenses/quick.md` "Good finding shape" | Name `Insert`, `InsertTx` or `UpdateTx` |
+| Read guidance | `.agents/skills/add-catalog-query/SKILL.md:54`; `core/writes/README.md:15`; `core/database/namevalues/namevalues.go` package comment | Teach `db.Begin` for a multi-query read and the old guard exemption; the comment names `UpdateTx` |
 | FFI skill | `.agents/skills/add-ffi-handler/SKILL.md` "Catalog RPCs" | "(a layout row, the type–field join) … takes no `user_id`": layout rows are audited (`effects.metadataEffects`) and `ReorderMetadataRequest` carries `user_id` |
 | Search skill | `.agents/skills/add-searchable-kind/SKILL.md` checklist "Write-path reproject on domain mutators (same tx when practical)" | Contradicts §3 item 2: `writes.Run` reprojects from the `Search` doc (`core/writes/run.go`, `searchindex.Reproject(tx.Tx, set.Search)`) |
 | Navigation skill | `.agents/skills/add-workspace-location/SKILL.md` §4 "(pattern: `SourcesListView`, `MetadataView`)" | `SourcesListView` has no `onAppear` or `onChange(of: navigation.currentLocation)` |
@@ -153,7 +154,7 @@ None — each moved read runs the same queries in one transaction, as now; the g
 - **Assumptions.** `Read` rolls back after `fn` returns, error or not, and returns `fn`'s error; a read that panics still rolls back (`defer`). The guard reads a `FuncDecl`'s body, closures included; a `Begin` at package level has no function and fails as unlisted with key `path#` (T-2 row 4).
 - **Neighbors.** `Catalog.Read` itself calls `Begin` in `core/database/tx.go`, which is exempt (AC-2.4). A function that calls `c.Read` is not a beginning site.
 - **Removed inputs.** None — no rule decides on data.
-- **Real data.** The 10 rows below and the 14 reads are every non-test `Begin` under `core/database/<pkg>/` at the base, from `rg -n "\.Begin\(|\.BeginTx\(" core/database --type go -g '!*_test.go'`, less `namevalues.Insert`.
+- **Real data.** The rows below (10 at the base, plus `Canon.Date` from D-2) and the 14 reads are every non-test `Begin` under `core/database/<pkg>/` at the base, from `rg -n "\.Begin\(|\.BeginTx\(" core/database --type go -g '!*_test.go'`, less `namevalues.Insert`.
 - **Untrusted size.** None — no input the app did not write.
 
 ### Schema
@@ -171,7 +172,23 @@ None — no catalog change.
 | The 14 reads | `c.Read(func(tx *sql.Tx) error { … })`; the body and the returned values stay. `deleteimpact.Snapshot(c *database.Catalog, kind, id)`; `GetDeleteImpact` and `graphImpact` pass `c` |
 | `core/writes/begin_test.go` | The guard below |
 
-The 14 reads: `citationrender` `RenderPreview` (`preview.go`), `RenderAll` (`render.go`); `deleteimpact` `Snapshot`, `UsedBy`, `UsedByAll` (`impact.go`); `evidencegraphs` `UnlinkImpact`; `metadatafields` `List`; `promote` `UnpromoteImpact` (`unpromote_impact.go`); `sourcemetadata` `ListCitationWorkspaces` (`annotation.go`), `ListWorkspaces`, `ListDraftWorkspace`; `sourcetypes` `GetFormats` (`formats.go`), `List`; `sourcevocab` `ListSuggestions`. A check that runs before the transaction today (an id length, an empty list) stays before `c.Read`.
+The 14 reads: `citationrender` `RenderPreview` (`preview.go`), `RenderAll` (`render.go`); `deleteimpact` `Snapshot`, `UsedBy`, `UsedByAll` (`impact.go`); `evidencegraphs` `UnlinkImpact`; `metadatafields` `List`; `promote` `UnpromoteImpact` (`unpromote_impact.go`); `sourcemetadata` `ListCitationWorkspaces` (`annotation.go`), `ListWorkspaces`, `ListDraftWorkspace`; `sourcetypes` `GetFormats` (`formats.go`), `List`; `sourcevocab` `ListSuggestions`. Each read keeps its exported signature and becomes a wrapper; its body moves unchanged into an unexported `…Tx(tx *sql.Tx, …) (T, error)` *(new)* in the same file, named for the function (`renderPreviewTx`), or calls the existing `…Tx` twin where the body is already one call (`UsedBy` → `InboundTotal`, `Snapshot` → `Impact`):
+
+```go
+func RenderPreview(c *database.Catalog, in PreviewInput) (Preview, error) {
+	var out Preview
+	err := c.Read(func(tx *sql.Tx) (err error) {
+		out, err = renderPreviewTx(tx, in)
+		return err
+	})
+	if err != nil {
+		return Preview{}, err
+	}
+	return out, nil
+}
+```
+
+A read with two results captures both the same way. On an error the wrapper returns the zero values, as today. A check that runs before `c.DB()` today (an id length, an empty list) stays before `c.Read`. `GetFormats` checks the id after `c.DB()` today; it now checks it first, so a closed catalog with a bad id returns `ErrInvalid` (accepted). `Snapshot` keeps `if c == nil { return Report{}, ErrInvalid }`.
 
 `beginSites` emits one site per top-level `FuncDecl` (key `rel#Name`, or `rel#Type.Method` with the receiver's base type name, `*` and type parameters dropped) and one site keyed `rel#` for a `Begin` outside any function; `begins` is a selector `Begin` or `BeginTx` anywhere in the body, closures included. `checkBegin` returns, sorted: each beginning site not in `allowed`; each `beginTestSupport` row whose `path.Dir` has no segment ending in `test`; each `allowed` key with no beginning site (stale). Each line names the key. The test walks `gosrc.Files(t, "core", "api")`, skips `_test.go`, files with `path.Dir(file.Rel) == "core/database"` and files with the prefix `core/writes/`, parses the rest, calls `checkBegin` once over every file's sites with `beginAllowed`, and fails listing the lines. The doc comment says a read uses `Catalog.Read`, a write `writes.Run`, and the two kinds are the rest.
 
@@ -219,8 +236,11 @@ The full owner-write rule stays where it is: `add-date-value` § Owning a DateVa
 | `core/namevalue/namevalue.go` `MaxPartBytes` | "Insert and Validate are not bounded here yet." | "PutTx and Validate do not bound it yet." |
 | `docs/structured-name-model.md` §part types | "Insert rejects unknown non-empty types." | "`Validate` rejects unknown non-empty types." |
 | `docs/ideas/share-packages.md` row S14-26 | "not in `namevalue` `Insert` or `Validate`" | "not in `namevalues.PutTx` or `namevalue.Validate`" |
+| `.agents/skills/add-catalog-query/SKILL.md:54` | "opens one read transaction (`db.Begin`, deferred `Rollback`), as `deleteimpact.Snapshot` does, so its queries see one state." | "runs inside `c.Read(func(tx *sql.Tx) error { … })`, which always rolls back, so its queries see one state; a function that begins its own transaction under `core/database` fails `TestBeginOnlyInDatabaseAndWrites`." (the rest of the paragraph stays) |
+| `core/writes/README.md:15` | "A test fails on `.Begin()` outside `core/database` and `core/writes`." | "A read takes one transaction through `Catalog.Read`; a test fails on any other `.Begin()` outside the `core/database` root and `core/writes`, except a named setup or test-support function." |
+| `core/database/namevalues/namevalues.go` package comment | "Observation saves call UpdateTx to rewrite a row an observation already points at, so value_name_id stays stable. Other callers attach a new row." | "An owner stores its name with PutTx, which rewrites the row it already points at, so value_name_id stays stable." |
 | `.agents/skills/add-ffi-handler/SKILL.md` "Catalog RPCs" | "(a layout row, the type–field join)" | "(a subject position, the type–field join)" |
-| `.agents/skills/add-searchable-kind/SKILL.md` checklist | "Write-path reproject on domain mutators (same tx when practical)" | "A `Search` doc on the table's `effects` entry: `writes.Run` reprojects the document in the write's transaction (§3 item 2); a mutator never reprojects itself" |
+| `.agents/skills/add-searchable-kind/SKILL.md` checklist | "Write-path reproject on domain mutators (same tx when practical)" | "A `Search` doc on the table's `effects` entry: `writes.Run` reprojects the document in the write's transaction (this skill's §3 item 2); a mutator never reprojects itself" |
 | `.agents/skills/add-workspace-location/SKILL.md` §4 | "(pattern: `SourcesListView`, `MetadataView`)" | "(pattern: `MetadataView`)" |
 | `core/database/effects/README.md` `Unaudited` sentence | "(`users`, layout rows, grade tables)" | "(`users`, subject positions, grade tables)" |
 | `core/database/effects/README.md` `Set.Reads` vocabulary | the seven entries, in their current order | the eight entries in the order of `effects.Reads` (`citations`, `citation_boards`, `evidence_graph_progress`, `evidence_graphs`, `inherited_values`, `property_terms`, `source_holdings`, `source_records`), the new one reading "`evidence_graphs` (a Source's graph list with each graph's linked Artifacts; moved by a graph row and by its Artifact links)"; the other entries' text stays |
@@ -247,14 +267,14 @@ Do: the guard in **Design → Go core**, and T-2.
 Check: `CGO_ENABLED=1 go test -tags fts5 ./core/writes/` passes.
 
 **STEP-4 — The value guidance names `PutTx`**
-Files: the value rows of **Design → Guidance**, `api/proto/engine.proto`, the regenerated `api/proto/engine/engine.pb.go` and `macos/App/Platform/Generated/engine.pb.swift`.
+Files: the value rows of **Design → Guidance** (the `namevalues.go` comment included), `api/proto/engine.proto`, the regenerated `api/proto/engine/engine.pb.go` and `macos/App/Platform/Generated/engine.pb.swift`.
 Do: the replacements; `./scripts/generate-proto.sh`. Where `protoc` or a plugin is missing, edit the same two comments by hand in `engine.pb.go` and `engine.pb.swift` (comment text only) and say so in the PR body.
 Check: the §10 step 1 commands print nothing; `python3 scripts/check-guidance-names.py` passes.
 
 **STEP-5 — The other stale lines**
-Files: the `add-ffi-handler`, `add-searchable-kind`, `add-workspace-location` and effects README rows of **Design → Guidance**.
+Files: the `add-catalog-query`, writes README, `add-ffi-handler`, `add-searchable-kind`, `add-workspace-location` and effects README rows of **Design → Guidance**.
 Do: the replacements.
-Check: `rg -n "a layout row, the type|domain mutators|SourcesListView\`, \`MetadataView|layout rows, grade" .agents core/database/effects` prints nothing.
+Check: `rg -n "a layout row, the type|domain mutators|SourcesListView\`, \`MetadataView|layout rows, grade" .agents core/database/effects` prints nothing; `rg -n "db\.Begin" .agents .cursor docs/*.md core --glob '*.md' --glob '*.mdc'` prints nothing.
 
 **STEP-6 — Docs**
 Files: `docs/deployment-plan/spike-18/completed.md`, `deployment-plan.md` (map row), this plan (status, Landed note).
@@ -269,7 +289,7 @@ Commits: one per behavior. The subject is one full imperative sentence ending in
 | --- | --- | --- | --- | --- |
 | T-1 | Go | `datevalues_test.go`, `namevalues_test.go` `TestPutLookup` (renamed), `TestPutTx` | Unchanged cases through `putNew` → pass | AC-2.6, D-1 |
 | T-2 | Go | `core/writes/begin_test.go` `TestBeginGuardRules` *(new)*, table-driven: each row a source string and a rel path, parsed with `parser.ParseFile(…, src, 0)`, through `beginSites`, then `checkBegin` with the row's own `allowed` map | 1: `func F() { db.Begin() }` at `p/x.go`, unlisted → one error `p/x.go#F`. 2: the same, listed `beginSetup` → none. 3: listed, body has no `Begin` → stale error. 4: `var _ = db.Begin` at package level → error `p/x.go#`. 5: `func (k *K) M() { db.BeginTx(ctx, nil) }` at `p/ptest/x.go` listed `beginTestSupport` as `p/ptest/x.go#K.M` → none. 6: the same at `p/x.go` listed `beginTestSupport` → error | AC-2.1, AC-2.2, AC-2.3, D-4, D-5 |
-| T-3 | Go | `core/database/tx_test.go` `TestReadRollsBack` *(new)* | `c.Read` with `fn` running `INSERT INTO users (id, display_name, ref)` as `core/writes/run_test.go` does and returning nil → the row is absent after; `fn` returning `errX` → `Read` returns `errX` | AC-2.5, D-3 |
+| T-3 | Go | `core/database/tx_test.go` `TestReadRollsBack` *(new)*, package `database`, catalog from `Create(t.TempDir(), …)` as `TestCreateOpen` does | `c.Read` with `fn` running `INSERT INTO users (id, display_name, ref)` as `core/writes/run_test.go` does and returning nil → the row is absent after; `fn` returning `errX` → `Read` returns `errX` | AC-2.5, D-3 |
 | T-4 | Go | `core/writes/begin_test.go` `TestBeginOnlyInDatabaseAndWrites` | The repo at this PR → pass | AC-2.4, AC-2.6 |
 
 Must stay green: everything `scripts/check-pr.sh` runs; the handler tests under `api/ffi/handlers` (delete impact, metadata, source types) are the suites most likely to break if a read's body moved wrong.
@@ -304,7 +324,7 @@ No app check: nothing the app shows changes.
    ```
 
    ```bash
-   rg -nw "Insert|InsertTx|UpdateTx" .agents/skills/add-date-value .agents/skills/add-name-value .agents/skills/review-pr/lenses/quick.md .cursor/rules/date-values.mdc .cursor/rules/name-values.mdc docs/structured-name-model.md docs/seeded-vocabulary.md core/namevalue/namevalue.go docs/ideas/share-packages.md
+   rg -nw "Insert|InsertTx|UpdateTx" .agents/skills/add-date-value .agents/skills/add-name-value .agents/skills/review-pr/lenses/quick.md .cursor/rules/date-values.mdc .cursor/rules/name-values.mdc docs/structured-name-model.md docs/seeded-vocabulary.md core/namevalue/namevalue.go core/database/namevalues/namevalues.go docs/ideas/share-packages.md
    ```
 
 2. AC-1.2, AC-1.3, AC-3.1, AC-3.2, AC-3.3, AC-3.4: open each file named in the AC and read the line against **Design → Guidance**; each reads as the With column.
