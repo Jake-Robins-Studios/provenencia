@@ -203,6 +203,7 @@ func touchedIDs(set effects.Set) [][]byte {
 // the lists read before it with the touched rows merged in equal the lists read
 // after it, row for row and in order.
 func TestListMergeMatchesReload(t *testing.T) {
+	skipInVerifyMode(t)
 	lf := newLargeFixtureWith(t, 4000, largeOptions{Households: 2000})
 	for _, w := range listWrites(t, lf) {
 		w.setup()

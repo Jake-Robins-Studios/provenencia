@@ -306,7 +306,19 @@ func (lf *largeFixture) addSave(n *int) func() {
 // graph itself to 1.75 times a warm one at 4,000 and 16,000 persons (S18-22
 // AC-1.5, AC-1.6): the memo keeps each Subject's ranking, so only a Subject that
 // is new or changed ranks again.
+// skipInVerifyMode skips a test that times a large project. Graph.Verify
+// recomputes every loaded node after each commit, about 20 s a commit on this
+// project, which runs a package past Go's 10-minute limit (user, 2026-12-05).
+// S18-41 reshapes the project and puts these tests back.
+func skipInVerifyMode(t testing.TB) {
+	t.Helper()
+	if graphcache.VerifyMode() {
+		t.Skip("Verify recomputes every loaded node per commit; S18-41 puts this back")
+	}
+}
+
 func TestSameGraphBudgets(t *testing.T) {
+	skipInVerifyMode(t)
 	for _, persons := range []int{4000, 16000} {
 		t.Run(fmt.Sprintf("persons=%d", persons), func(t *testing.T) {
 			lf := newLargeFixture(t, persons)
@@ -325,6 +337,7 @@ func TestSameGraphBudgets(t *testing.T) {
 // map's largest organization (S17-07 D-2, D-6): TieCap and TopK bound the
 // candidates kept (every household handle is compared).
 func TestHouseholdBudgets(t *testing.T) {
+	skipInVerifyMode(t)
 	for _, c := range []struct {
 		name string
 		opts largeOptions
@@ -377,6 +390,7 @@ func TestHouseholdBudgets(t *testing.T) {
 // makes it slow fails here instead of in a dogfood session. Subtests share one
 // fixture and run in order.
 func TestLargeSourceBudgets(t *testing.T) {
+	skipInVerifyMode(t)
 	lf := newLargeFixture(t, 4000)
 	f := lf.fixture
 	aGraph := f.Graph(lf.a)

@@ -17,7 +17,7 @@
 #   go-test       PROVENENCIA_NO_SYNC=1 go test -tags fts5 ./api/... ./core/...
 #   go-verify     the same suite with PROVENENCIA_GRAPH_VERIFY=1: every commit
 #                 compares each loaded cache with the catalog, and a mismatch
-#                 fails the write. Budgets skip in this run, so go-test stays.
+#                 fails the write. The four large-project timing tests skip in this run (S18-41).
 #   localizable   scripts/check-localizable-xcstrings.py
 #   guidance-names  scripts/check-guidance-names.py: every code name a skill or
 #                 Cursor rule cites still exists, and every kit Components or Recipes folder has a DesignSystem README row, and every non-Swift file in a synchronized Xcode folder is a membership exception
