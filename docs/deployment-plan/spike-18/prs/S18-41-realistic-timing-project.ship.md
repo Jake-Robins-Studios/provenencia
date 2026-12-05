@@ -1,7 +1,7 @@
 # Ship log — S18-41 The Promote timing project looks like real data
 
 **Plan:** [`S18-41-realistic-timing-project.md`](S18-41-realistic-timing-project.md) · **Branch:** `s18-41-realistic-timing-project` · **PR:** —
-**State:** implementing (resumed at STEP-5 after the plan amendment)
+**State:** implementing (resumed at STEP-6b)
 
 ## Round 0 — implement
 Head `ebff8c66f` (local, not pushed; STEP-1 to STEP-4 committed). Gate not run. Stopped on:
@@ -23,6 +23,11 @@ Dogfood measurement (`robins-family.provenencia`, read-only query): 135 persons,
 
 Plan amended and re-reviewed (review log, amendment round A1: one blocker and four majors, all fixed). The implementer resumes at STEP-5 from `ebff8c66f`.
 
+## Round 0 (resumed) — implement
+Head `9d7aa5fed` (local, not pushed). STEP-5 `b0e520896`, STEP-6 `9d7aa5fed` committed. Log line at 4,000: 4,000 persons, 6,186 events, 4,000 places, 285 organizations; 5,409 located (87.4%), 614 at the city, 308 next; pedigree 10. At 16,000: 24,916 events, 1,142 organizations, 21,698 located, 2,072 at the city, 1,066 next. Every D-7 and D-14 ceiling passed in the normal-mode package run (3:52 wall).
+
+Stopped on "any other budget fails in normal mode": `TestLargeSourceBudgets/at 16,000 persons`, "warm proposal at 16,000 persons, against twice the one at 4,000" — 42.4 ms vs 2 × 18.2 ms (2.32×) in the full package run. Orchestrator ran the subtest alone once to locate the cause: 28.6 ms vs 2 × 20.2 ms (1.42×), PASS. Both figures are already the fastest of five after `runtime.GC()` (`databasetest.Warm`); the 16,000 figure moves with what ran before it in the process, the 4,000 one barely does. Taken to the user. User (2026-12-05): raise the ratio to 2.5×, a fast test (plan D-15, STEP-6b).
+
 ## Cost
 Plan: 4,328 words (check-plan-docs info line).
 
@@ -31,3 +36,4 @@ Plan: 4,328 words (check-plan-docs info line).
 | 0 | implementer | sonnet | 175k |
 | A1 | plan review: maintainability | opus | 111k |
 | A1 | plan review: executability | sonnet | 83k |
+| 0r | implementer (resume) | sonnet | 111k |

@@ -14,7 +14,7 @@
 **Context:** [S18-27 ship log](S18-27-cache-verify-gate.ship.md) (user decisions 2–4), [`catalog-caches.md`](../../../catalog-caches.md), [`docs/ideas/performance-tests.md`](../../../ideas/performance-tests.md) ("Fixtures at Scale"), working rule (Batch 8) "Verify covers every cache and is a gate", bar 16
 **Planned:** 2026-12-05 against `main` @ `673afbcf3`
 **Review:** [`S18-41-realistic-timing-project.review.md`](S18-41-realistic-timing-project.review.md) — Fits with changes, Ready with changes; 2 rounds plus amendment round A1, no open blocker
-**Amended:** 2026-12-05 after round 0 stopped on D-7 and AC-2.2 ([ship log](S18-41-realistic-timing-project.ship.md), user decisions). STEP-1 to STEP-4 are committed on the branch at `ebff8c66f`; resume at STEP-5. §4 rows those steps changed are expected false; check only the rows STEP-5 to STEP-9 touch.
+**Amended:** 2026-12-05 after round 0 stopped on D-7 and AC-2.2 ([ship log](S18-41-realistic-timing-project.ship.md), user decisions). STEP-1 to STEP-6 are committed on the branch at `9d7aa5fed`; resume at STEP-6b. §4 rows those steps changed are expected false; check only the rows STEP-5 to STEP-9 touch.
 
 ### Implementer — read this first
 
@@ -128,6 +128,7 @@ Baseline (4 vCPU Linux, the four tests alone, normal mode): package 217 s; locat
 | D-12 | The project's figures are logged by `bulkCanon`, not asserted; AC-1.1/AC-1.2 are checked once and go in the PR body | Values of a fixed seed (user's standing preference: no lasting tests for fixed values) | A failing `fixture` assertion and a pedigree walk |
 | D-13 | On Linux, the gate's Go steps are `CGO_ENABLED=1 PROVENENCIA_NO_SYNC=1 go test -tags fts5 ./api/... ./core/...`, then the same with `PROVENENCIA_GRAPH_VERIFY=1`; `scripts/check-pr.sh` PASS is on the user's Mac (it runs Xcode) | The script has no per-step selector | — |
 | D-14 | The research label is timed at a niche place: `TestLargeSourceBudgets/set a research label on a niche place`, the last subtest, files `f.Place(lf.onePlace, lf.pageArt, "Farm")`, promotes it, calls `lf.locatedBirths(farm, 30)`, then times `canonicalentitiestest.SetLabel` with the city label subtest's `Fastest(3)` loop (labels `"Farm "+letters(n)`) against `budgetSetLabelAtNichePlace` = 500 ms | A label goes on the family farm, not a country (user, 2026-12-05); the dogfood's residence holds 27 events | Timing it only at the busy place |
+| D-15 | `TestLargeSourceBudgets/at 16,000 persons`' warm ratio check is 2.5× the 4,000 figure (`5*warm4/2`), with a `decided:` comment (user, 2026-12-05): the full package run read 2.32×, alone 1.42× | A fast test; the 16,000 figure drifts with what ran before it | Alternating the two measurements |
 
 **Rules this plan bends.** None. The `skipInVerifyMode` exception in `go-tests.mdc` and `catalog-caches.md` ends as written ("until S18-41").
 
@@ -238,6 +239,11 @@ Check: STEP-1's two commands pass.
 Files: `perf_test.go`, `listmerge_test.go`, `bench_test.go`.
 Do: apply D-7 and D-14 with `locatedBirths`; W2's `listWrite.ceiling` is `ceilingListRowsAtBusyPlace`. Each D-7 constant's comment names S18-41, a place of 2,000 events and the figure; locate, unpromote, delete and `ceilingListRowsAtBusyPlace` name S18-40 as what brings them down; `ceilingListRowsAtCity` cites S18-27 D-10 for W4 and W5 only; `budgetSetLabelAtCity` is a guard at a busy place, where labels are rare (user, 2026-12-05). Figures in rewritten comments come from STEP-5's log line. Rewrite the figures in every comment that names the old project: the busy-place constants (6,000 → 2,000), `largeFixture.onePlace`, `largeFixture.surname`, `TestLargeSourceBudgets`, `TestHouseholdBudgets`, `TestListMergeMatchesReload` and `catalogShape`/`largeOptions` `AsOfShare` doc comments, `benchShape`, `BenchmarkProposeColdCity`, `BenchmarkLargeSourcePropose`.
 Check: `CGO_ENABLED=1 PROVENENCIA_NO_SYNC=1 go test -tags fts5 ./core/database/promotealign/` passes; then the D-13 Go suite passes.
+
+**STEP-6b — The 16,000-person warm ratio**
+Files: `perf_test.go`.
+Do: D-15.
+Check: STEP-6's check passes.
 
 **STEP-7 — Verify run**
 Files: none.
