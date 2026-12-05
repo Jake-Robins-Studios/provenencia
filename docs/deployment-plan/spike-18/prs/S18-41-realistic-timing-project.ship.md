@@ -1,7 +1,7 @@
 # Ship log — S18-41 The Promote timing project looks like real data
 
 **Plan:** [`S18-41-realistic-timing-project.md`](S18-41-realistic-timing-project.md) · **Branch:** `s18-41-realistic-timing-project` · **PR:** #1161
-**State:** fixing 1
+**State:** ready
 
 ## Round 0 — implement
 Head `ebff8c66f` (local, not pushed; STEP-1 to STEP-4 committed). Gate not run. Stopped on:
@@ -76,6 +76,19 @@ Failing test first: none — a budget.
 Do: `budgetOnePlaceCold` = 1 s, `budgetOnePlaceWarm` = 750 ms. Measure the worst of three of `go test -tags fts5 -count=3 -run 'TestBusyPlaceBudgets' -v` alone; each comment names S18-41, a place of 2,000 events, that figure, and the suite-load headroom (as `ceilingListRowsAtBusyPlace` does); the warm comment names S18-40 as what brings it under `budgetWarm`. Stop and report if either ceiling is below 1.5× its worst alone, or fails in the D-13 suite.
 Check: the D-13 suite passes in normal mode; scripts/check-pr.sh PASS.
 
+## Round 1 — fix
+Head `b6c520458`. Gate PASS (orchestrator). F-1 to F-4 done; F-4 worst of three alone: cold 391 ms, warm 304 ms (2.56× / 2.47× headroom).
+
+## Round 2 — review
+Reviewers: CON, MNT, SEC+PRF (each had a Fix-now major). Scope `0c5df3b04...b6c520458`. CON-1, MNT-1, PRF-1: Resolved. No new blocker.
+
+Nits (logged): `MNT-7 · placechains.go:28 · re-wrap` · `MNT-8 · perf_test.go:370 · re-wrap` · `CON-6 · plan D-7 · one-place values only in the ship log` (orchestrator added them to the Landed note).
+
+Merged `origin/main` (`f12fa7841`, S17-11 plan docs) at `717c7ecef`; no conflict.
+
+## Result
+Gate PASS · open: none · follow-ups: none (PRF-2 written into S18-40) · to user: answered (CON-1 cap kept; PRF-1 1 s / 750 ms) · nits logged: MNT-3, MNT-4, MNT-6/CON-4, MNT-7, MNT-8.
+
 ## Cost
 Plan: 4,328 words (check-plan-docs info line).
 
@@ -90,3 +103,7 @@ Plan: 4,328 words (check-plan-docs info line).
 | 1 | CON | opus | 116k |
 | 1 | MNT | opus | 97k |
 | 1 | SEC+PRF | opus | 96k |
+| 1 | implementer (fix) | sonnet | 86k |
+| 2 | CON | opus | 44k |
+| 2 | MNT | opus | 40k |
+| 2 | SEC+PRF | opus | 39k |
