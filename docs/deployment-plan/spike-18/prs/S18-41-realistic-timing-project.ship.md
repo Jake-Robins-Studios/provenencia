@@ -1,7 +1,7 @@
 # Ship log — S18-41 The Promote timing project looks like real data
 
 **Plan:** [`S18-41-realistic-timing-project.md`](S18-41-realistic-timing-project.md) · **Branch:** `s18-41-realistic-timing-project` · **PR:** #1161
-**State:** review 1 — waiting on the user (CON-1, PRF-1)
+**State:** fixing 1
 
 ## Round 0 — implement
 Head `ebff8c66f` (local, not pushed; STEP-1 to STEP-4 committed). Gate not run. Stopped on:
@@ -42,8 +42,8 @@ Ship log: Reviewers: CON, MNT, SEC+PRF. Skipped: UX (no `macos/App/**`, strings,
 | ID | Lens | Severity | Title | Decision | Evidence / reason |
 | --- | --- | --- | --- | --- | --- |
 | MNT-1 | MNT | major | `catalog-caches.md` places cell says the fixture has no `part_of` links | Fix now → F-1 | verified: `bulkCanon` files a `part_of` per town and for the city |
-| CON-1 | CON | major | `maxInputKeysPerCall` is 39× the largest call, not 50×; comment gives no reason for the value | To user | STEP-8's report case; SEC: still one high total cap |
-| PRF-1 | PRF | major | One-place proposal budgets (5 s / 3 s) are 10–13× the 380 / 301 ms measured at 2,000 events | To user | contradicts D-7 "the other busy-place budgets keep their values" |
+| CON-1 | CON | major | `maxInputKeysPerCall` is 39× the largest call, not 50×; comment gives no reason for the value | To user → Fix now F-3 | user (2026-12-05): keep 250,000; comment says ≈39× the largest call, one high cap for a crafted catalog |
+| PRF-1 | PRF | major | One-place proposal budgets (5 s / 3 s) are 10–13× the 380 / 301 ms measured at 2,000 events | To user → Fix now F-4 | user (2026-12-05): 1 s cold, 750 ms warm |
 | PRF-2 | PRF | major | A warm proposal at a busy place costs ≈300 ms and no PR plans it | Later PR → S18-40 | written into S18-40's Ships line and map row |
 | CON-2 | CON | minor | `largeOptions.AsOfShare` and `BenchmarkLargeSourcePropose` still say "town deaths" | Fix now → F-2 | `rg -i 'town death'` hits both |
 | MNT-2 | MNT | nit→minor | `catalogShape.Places` doc says `Persons/50`, code `max(1, p/50)` | Fix now → F-2 | stale comment in a changed file |
@@ -52,6 +52,29 @@ Ship log: Reviewers: CON, MNT, SEC+PRF. Skipped: UX (no `macos/App/**`, strings,
 | CON-5 | CON | nit | ship log State stale | Fixed by orchestrator | this entry |
 
 Nits (logged): `MNT-3 · perf_test.go · busyPlaceEvents → busyPlacePersons` · `MNT-4 · perf_test.go, listmerge_test.go · newBusyPlaceFixture(t) for the two calls` · `MNT-6 / CON-4 · placechains.go:26, listmerge_test.go:39, perf_test.go:361 · re-wrap long comment lines`
+
+### Fix plan 1
+
+**F-1 — The places size cell describes the new project** (from MNT-1)
+Files: `docs/catalog-caches.md`.
+Do: in the `conclusionsummaries.places` size cell, replace "which has no `part_of` links" with "each town and the city `part_of` one of P/50 regions". Then `rg -n "no .part_of" docs/catalog-caches.md` and fix any other cell that says the same.
+Check: the `rg` prints nothing; `go test -tags fts5 ./core/catalogsession/ -run TestCacheDocListsEveryEntry` passes.
+
+**F-2 — Stale comments and lines** (from CON-2, MNT-2, CON-3, MNT-5; nits MNT-6/CON-4 ride along)
+Files: `core/database/promotealign/perf_test.go`, `bench_test.go`, `listmerge_test.go`, `core/database/conclusionsummaries/placechains.go`, `docs/deployment-plan/spike-18/completed.md`.
+Do: "the catalog's town deaths" → "the catalog's deaths" in `largeOptions.AsOfShare` and `BenchmarkLargeSourcePropose`, worded as `catalogShape.AsOfShare`; `catalogShape.Places` doc says `min(Places, max(1, Persons/50))` regions; `completed.md` says five large-project tests (naming `TestBusyPlaceBudgets`); close the D-15 `decided:` comment with a period; re-wrap the comment lines at `placechains.go` (the cap), `ceilingListRowsAtBusyPlace` and `TestHouseholdBudgets`' doc to the file's width.
+Check: `rg -n -i 'town death' core` prints nothing; `go vet -tags fts5 ./core/database/promotealign/ ./core/database/conclusionsummaries/` passes.
+
+**F-3 — The cap's comment gives its reason** (from CON-1; user, 2026-12-05)
+Files: `core/database/conclusionsummaries/placechains.go`, the plan's Landed note.
+Do: `maxInputKeysPerCall` stays 250,000. The comment says it is about 39 times the largest 500-row call on the realistic project (6,341 keys, the person kind), one high total cap that only a crafted catalog reaches (user, 2026-12-05). The Landed note's "the user decides (STEP-8)" says the user kept the value.
+Check: `go test -tags fts5 ./core/database/conclusionsummaries/` passes.
+
+**F-4 — One-place proposal budgets set at the busy place** (from PRF-1; user, 2026-12-05)
+Files: `core/database/promotealign/perf_test.go`.
+Failing test first: none — a budget.
+Do: `budgetOnePlaceCold` = 1 s, `budgetOnePlaceWarm` = 750 ms. Measure the worst of three of `go test -tags fts5 -count=3 -run 'TestBusyPlaceBudgets' -v` alone; each comment names S18-41, a place of 2,000 events, that figure, and the suite-load headroom (as `ceilingListRowsAtBusyPlace` does); the warm comment names S18-40 as what brings it under `budgetWarm`. Stop and report if either ceiling is below 1.5× its worst alone, or fails in the D-13 suite.
+Check: the D-13 suite passes in normal mode; scripts/check-pr.sh PASS.
 
 ## Cost
 Plan: 4,328 words (check-plan-docs info line).
