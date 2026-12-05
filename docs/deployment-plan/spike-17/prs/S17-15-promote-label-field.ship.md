@@ -86,6 +86,15 @@ Batch: USR-2 (user, 2026-12-05). Path chosen by the user: quick fix, no review.
 
 Gate PASS at `a2e4a9354`.
 
+## User round 3 — quick fix
+Batch: USR-3 (user, 2026-12-05). Path chosen by the user: quick fix.
+
+| ID | Note | Decision |
+| --- | --- | --- |
+| USR-3 | New research label tooltip copy, given verbatim | Fixed in `480e3fcd3` (`promote.researchLabel.help`) |
+
+Gate PASS at `480e3fcd3`.
+
 ## Cost
 Plan: 5,058 words (check-plan-docs info line).
 
@@ -101,3 +110,4 @@ Plan: 5,058 words (check-plan-docs info line).
 | | **Total** | | **824k** |
 | U1 | orchestrator (quick fix) | — | — |
 | U2 | orchestrator (quick fix) | — | — |
+| U3 | orchestrator (quick fix) | — | — |
