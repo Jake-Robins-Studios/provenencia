@@ -200,6 +200,13 @@ These are the calls for this spike. PR plans treat them as binding.
 - **(Batch 8) Verify covers every cache and is a gate.** `Verify` compares the vocabulary, the label map and each loaded activity map with a fresh read. Test fixtures are valid under Verify, and a test that claims "equals a reload" compares after `Graph().Drop()`. The gate is a `go-verify` step after `go-test` in `check-pr.sh` and in CI, over the same packages: budgets skip in verify mode, so the normal run stays (user, 2026-12-04; measured 323 s against 176 s on 4 vCPU). It adds no clean build (user, `check-pr` stays incremental). Binds S18-27.
 - **(Batch 8) A cache read inside a write is an error.** While a write is open, a read on the catalog's own graph or on `Catalog.DB()` returns an error instead of waiting for the connection the transaction holds. Binds S18-28.
 
+#### S18-40 — A write at a busy place re-reads less
+
+**Ships.** A write that reaches a place with thousands of events (locate an event at it, unpromote an event there, delete a location at it, promote a birth located there) no longer re-reads every event at that place through the search input index. `TestLargeSourceBudgets`' locate, unpromote and delete go back under 500 ms and `TestListMergeMatchesReload` W2 under 30 ms on the large fixture, and S18-27's raised ceilings for them are removed.
+**Not this PR.** W4 and W5's 250 ms ceiling (user, 2026-12-04), unless the same change brings them under 30 ms.
+**Check.** Bar 16; the four budgets at their old ceilings on the S18-27 fixture.
+**Context.** Found by S18-27 (user, 2026-12-05): once `bulkCanon` was valid, these took 1.19–1.32 s (500 ms ceiling) and 99–135 ms (30 ms) on an M1, against 36–39 ms and 0.4 ms on the old fixture; the city's ~6,000 events are reached through the filled input index. See the [S18-27 ship log](prs/S18-27-cache-verify-gate.ship.md). `core/database/promotealign/perf_test.go`, `listmerge_test.go`, `core/database/autoreconciler`.
+
 ### Batch 9 — Guidance and gates
 
 - **(Batch 9) A skill names only what production calls.** The value skills name `PutTx` inside `writes.Run`. `datevalues.Insert`, `datevalues.UpdateTx`, `namevalues.Insert` and `namevalues.UpdateTx` are deleted or moved to their test packages, and `TestBeginOnlyInDatabaseAndWrites` exempts `core/database` itself plus a named list, not every package under it. Binds S18-29.
@@ -248,6 +255,7 @@ These are the calls for this spike. PR plans treat them as binding.
 | S18-26Q | A credibility change reaches every member | 7 | A grade change leaves the old credibility on a handle whose Subject has no Observations, because the signal follows Observations and the stored value follows `subjects.source_id`; follow the Subject | — | — | `quick-pr` | Scoped |
 | S18-27 | The cache verify run is a gate | 8 | Go and scripts: the list-merge fixture valid under Verify and compared after a drop; Verify covers the vocabulary, labels and activity; the gate runs verify mode; the caches doc test holds Lifetime and Cap; the fixture files non-subject roles, with new baselines | — | — | [plan](prs/S18-27-cache-verify-gate.md) | Planned |
 | S18-28 | A cache read inside a write fails instead of hanging | 8 | Go: a read on the catalog's graph or `Catalog.DB()` while a write is open returns an error | — | — | — | Scoped |
+| S18-40 | A write at a busy place re-reads less | 8 | Go: locating, unpromoting or deleting a location at a place with thousands of events, and promoting a birth located there, re-read only what changed, so S18-27's raised ceilings come back down | — | S18-27 | — | Scoped |
 | S18-29 | Skills name the audited write path | 9 | Docs and Go: the value skills name `PutTx` in `writes.Run`; the unused `Insert` and `UpdateTx` go; the `Begin` test's exemption narrows; five stale skill and README lines corrected | — | — | — | Scoped |
 | S18-30 | Name formats and aliases update from a signal | 9 | Go and docs: an effect for the name tables that both entries drop on; `Invalidate` and `AddProductNicknames` go; `use-catalog-session` and the caches doc corrected | — | — | — | Scoped |
 | S18-31 | Suggested-field writes go through `writes.Run` | 9 | Go: `AppendSuggestion` and `RemoveSuggestion` take a transaction and return a change | — | — | — | Scoped |
@@ -327,6 +335,7 @@ BATCH 7 — Effects registry rows
 BATCH 8 — Cache self-checks
   S18-27  The cache verify run is a gate
   S18-28  A cache read inside a write fails instead of hanging
+  S18-40  A write at a busy place re-reads less
   Check: bar 16.
 
 BATCH 9 — Guidance and gates
