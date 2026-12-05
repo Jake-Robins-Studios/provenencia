@@ -6,13 +6,13 @@
 **Brief:** — (no chrome change: Go test fixtures, test budgets and docs only)
 **Board:** —
 **Depends on:** S18-27 (landed [#1157](https://github.com/Jake-Robins-Studios/provenencia/pull/1157))
-**Blocks:** S18-40
+**Blocks:** S18-40Q, S18-42
 **Branch:** `s18-41-realistic-timing-project`
 **Version bump:** none — test code and docs only, no behavior change ([`docs/versioning.md`](../../../versioning.md))
 **Skills to load:** [`add-match-rule`](../../../../.agents/skills/add-match-rule/SKILL.md) (the `decided:` budget comments in `core/database/promotealign`, the `MaxChainWork` comment)
 **Rules that bind:** `.cursor/rules/go-tests.mdc` (table-driven; the verify-mode paragraph STEP-9 rewrites)
 **Context:** [S18-27 ship log](S18-27-cache-verify-gate.ship.md) (user decisions 2–4), [`catalog-caches.md`](../../../catalog-caches.md), [`docs/ideas/performance-tests.md`](../../../ideas/performance-tests.md) ("Fixtures at Scale"), working rule (Batch 8) "Verify covers every cache and is a gate", bar 16
-**Landed:** as planned and amended. `maxInputKeysPerCall` stays 250,000 although the largest 500-row call now holds 7,271 keys on the nested-place project (50 times is 363,550); the comment states the figure (about 34 times the largest call) and the user kept the value (STEP-8, repeated in STEP-10). Writes at the country at 16,000 persons (worst of three alone, D-17): promote a card named as the country 66 ms, 1 row, ceiling 200 ms; promote a card with a new name 15.6 s, 40,282 rows, ceiling 38.9 s; promote a town under it 728 ms, 2,525 rows, ceiling 1.9 s; add an observation to a card promoted into it 17.2 s, 40,285 rows, ceiling 43.1 s. `budgetOnePlaceCold` and `budgetOnePlaceWarm` are 1 s and 750 ms (391 / 304 ms worst of three alone at 2,000 events; user, 2026-12-05, review round 1), not D-7's "keep their values". The warm proposal at a busy place (≈300 ms) went to S18-40.
+**Landed:** as planned and amended. `maxInputKeysPerCall` stays 250,000 although the largest 500-row call now holds 7,271 keys on the nested-place project (50 times is 363,550); the comment states the figure (about 34 times the largest call) and the user kept the value (STEP-8, repeated in STEP-10). Writes at the country at 16,000 persons (worst of three alone, D-17): promote a card named as the country 66 ms, 1 row, ceiling 200 ms; promote a card with a new name 15.6 s, 40,282 rows, ceiling 38.9 s; promote a town under it 728 ms, 2,525 rows, ceiling 1.9 s; add an observation to a card promoted into it 17.2 s, 40,285 rows, ceiling 43.1 s. `budgetOnePlaceCold` and `budgetOnePlaceWarm` are 1 s and 750 ms (391 / 304 ms worst of three alone at 2,000 events; user, 2026-12-05, review round 1), not D-7's "keep their values". The warm proposal at a busy place (≈300 ms) went to S18-42.
 **Planned:** 2026-12-05 against `main` @ `673afbcf3`
 **Review:** [`S18-41-realistic-timing-project.review.md`](S18-41-realistic-timing-project.review.md) — Fits with changes, Ready with changes; 2 rounds plus amendment round A1, no open blocker
 **Amended:** 2026-12-05 three times (round-0 stop; user round 1, nested places; user round 2, promoting into the country), per the [ship log](S18-41-realistic-timing-project.ship.md). STEP-1 to STEP-11 are done at `2a7ec9a6d`. §4 rows those steps changed are expected false.
@@ -34,7 +34,7 @@
 
 Promote's timing project stops being an artefact, and the large-project tests join the verify gate again. Today `bulkCanon` writes one city holding 6,000 of 8,000 events, 51 places, a perfect 12-generation tree beside the persons, and households only; nine of `TestLargeSourceBudgets`' timed actions are cost at that one city; and the four large-project tests skip verify mode because every commit there verifies ~43,000 loaded handles. This PR rebuilds the project in the dogfood project's shape (user, 2026-12-05), moves the busy-place actions to a project that holds only the busy place at its Scale size, runs every project at 500 persons in verify mode, sets the busy-place ceilings from the measured figures, and times the research label at a niche place.
 
-**Why now.** S18-27 left the four tests outside the gate and four ceilings raised for an artefact; S18-40 starts from these figures.
+**Why now.** S18-27 left the four tests outside the gate and four ceilings raised for an artefact; S18-40Q and S18-42 start from these figures.
 
 **What stays.** Every production file, and every budget value except D-7's ceilings and D-14's new one.
 
@@ -85,7 +85,7 @@ Promote's timing project stops being an artefact, and the large-project tests jo
 
 | Out | Home |
 | --- | --- |
-| A cheaper re-read at a busy place (locate, unpromote, delete, W2) | S18-40 |
+| A cheaper re-read at a busy place (locate, unpromote, delete, W2) | S18-40Q |
 | A cheaper research-label edit at a busy place | not planned (labels go on niche places, user, 2026-12-05) |
 | A cheaper write at the top of the tree | decided after STEP-11's figures (user) |
 | Children taking a parent's surname, and other name realism | not planned |
@@ -126,7 +126,7 @@ Baseline (4 vCPU Linux, the four tests alone, normal mode): package 217 s; locat
 | D-4 | 4 organizations in 5 are households of 4 consecutive persons, named for the first one's surname; the rest five other types with 3 members | Keeps `TestHouseholdBudgets`' naming; adds other kinds | Households only |
 | D-5 | Verify mode builds every project `newLargeFixtureWith` makes at 500 persons, whatever was asked (user, 2026-12-05) | Verify costs per commit × loaded handles; 1,000 persons took 5:37; budgets are not checked there | 1,000 persons; a longer limit |
 | D-6 | Cost at the busy place is timed on a busy-place project: `realisticShape` with every event a birth at the city, `busyPlaceEvents` = 2,000 persons: a country-level place at the Scale (§6 Scale; user, 2026-12-05) | That cost is the place's events, not the catalog's | The realistic project, whose city is ≈600 at 4,000 persons |
-| D-7 | Busy-place ceilings (user, 2026-12-05), each above 1.5× the worst of three alone: `budgetLocateAtCity` 1 s (635 ms), `budgetUnpromoteAtCity` 900 ms (586 ms), `budgetDeleteLocationAtCity` 750 ms (472 ms), `budgetSetLabelAtCity` 2 s (1,282 ms), `ceilingListRowsAtBusyPlace` *(new)* 150 ms for W2 (40.7 ms alone, 72.9 ms in the D-13 suite; user, 2026-12-05), `ceilingListRowsAtCity` 250 ms for W4, W5 (129, 65.9 ms). The other busy-place budgets keep their values; the D-13 suite in one run passes with them | Measured in round 0 on this branch; S18-40 brings locate, unpromote and delete under 500 ms and W2 back to `ceilingListRowsOfWrite`, deleting `ceilingListRowsAtBusyPlace` | The pre-S18-27 ceilings (none of the four fit) |
+| D-7 | Busy-place ceilings (user, 2026-12-05), each above 1.5× the worst of three alone: `budgetLocateAtCity` 1 s (635 ms), `budgetUnpromoteAtCity` 900 ms (586 ms), `budgetDeleteLocationAtCity` 750 ms (472 ms), `budgetSetLabelAtCity` 2 s (1,282 ms), `ceilingListRowsAtBusyPlace` *(new)* 150 ms for W2 (40.7 ms alone, 72.9 ms in the D-13 suite; user, 2026-12-05), `ceilingListRowsAtCity` 250 ms for W4, W5 (129, 65.9 ms). The other busy-place budgets keep their values; the D-13 suite in one run passes with them | Measured in round 0 on this branch; S18-40Q brings locate, unpromote and delete under 500 ms and W2 back to `ceilingListRowsOfWrite`, deleting `ceilingListRowsAtBusyPlace` | The pre-S18-27 ceilings (none of the four fit) |
 | D-8 | `warm queries`' SELECT count joins `TestProposeWarmIssuesNoQuery`; the subtest goes. The read-only whole-project checks stay | Reads cost nothing per commit in verify | — |
 | D-9 | One shape constructor, `realisticShape`; a variant is an edit (`largeOptions.Shape`); `benchShape` is `realisticShape` too | One place sets a shape's plumbing | A constructor per project |
 | D-10 | Everything draws from `shape.Rand` in §6's order, except the as-of choice (its own `rand.NewPCG(3, 4)`, as today) | Same seed, same project | — |
@@ -156,12 +156,12 @@ Baseline (4 vCPU Linux, the four tests alone, normal mode): package 217 s; locat
 | `bulkFamilies` *(new)* | func | `bulkTree` | Replaces it |
 | `TestBusyPlaceBudgets` *(new)* | test | `TestMatchIndexApplyFanOut` | One busy entity, named ceilings |
 | `budgetSetLabelAtNichePlace` *(new)*, its subtest in `TestLargeSourceBudgets` | const, subtest | `budgetSetLabelAtCity` | D-14 |
-| `ceilingListRowsAtBusyPlace` *(new)* | const | `ceilingListRowsAtCity` | W2 only; S18-40 deletes it (D-7) |
+| `ceilingListRowsAtBusyPlace` *(new)* | const | `ceilingListRowsAtCity` | W2 only; S18-40Q deletes it (D-7) |
 | `(lf largeFixture) locatedBirths(place subjects.Subject, n int) (events, locations []subjects.Subject)` *(new)*: n births on `lf.onePlace`/`lf.pageArt`, each promoted and located at place | method | the setup loops of "unpromote an event at the city" and "delete a location at the city" | Third copy (D-14); those two subtests call it with `lf.citySubject`, 3 |
 
 **Builds on.** `graphcache.Vocabulary` (`core/database/graphcache/vocab.go`), `evidencegraphstest.ScaleSeed`, `zipfNames`/`cumulativeZipf`, `fixtureDate`, `databasetest` timing helpers, `listWrites`.
 **Deletes.** `largeShape`, `bulkTree`, `treeIDs`, `householdOrgBase`, `idOf`, `termOf`, the read-ahead vocabulary block, `skipInVerifyMode`, `largeOptions.Households`, the nine busy subtests in `TestLargeSourceBudgets`, `TestLargeSourceBudgets/warm queries`, the "S18-40 brings it back down" comments.
-**Next adds.** S18-40 times its fix on `TestBusyPlaceBudgets`; a fixtures-at-Scale package ([idea](../../../ideas/performance-tests.md)) starts from `realisticShape` and `bulkWriter.assoc`.
+**Next adds.** S18-40Q times its fix on `TestBusyPlaceBudgets`; a fixtures-at-Scale package ([idea](../../../ideas/performance-tests.md)) starts from `realisticShape` and `bulkWriter.assoc`.
 
 ### Reach
 
@@ -247,7 +247,7 @@ Check: STEP-1's two commands pass.
 
 **STEP-6 — Ceilings and comments**
 Files: `perf_test.go`, `listmerge_test.go`, `bench_test.go`.
-Do: apply D-7 and D-14 with `locatedBirths`; W2's `listWrite.ceiling` is `ceilingListRowsAtBusyPlace`. Each D-7 constant's comment names S18-41, a place of 2,000 events and the figure; locate, unpromote, delete and `ceilingListRowsAtBusyPlace` name S18-40 as what brings them down; `ceilingListRowsAtCity` cites S18-27 D-10 for W4 and W5 only; `budgetSetLabelAtCity` is a guard at a busy place, where labels are rare (user, 2026-12-05). Figures in rewritten comments come from STEP-5's log line. Rewrite the figures in every comment that names the old project: the busy-place constants (6,000 → 2,000), `largeFixture.onePlace`, `largeFixture.surname`, `TestLargeSourceBudgets`, `TestHouseholdBudgets`, `TestListMergeMatchesReload` and `catalogShape`/`largeOptions` `AsOfShare` doc comments, `benchShape`, `BenchmarkProposeColdCity`, `BenchmarkLargeSourcePropose`.
+Do: apply D-7 and D-14 with `locatedBirths`; W2's `listWrite.ceiling` is `ceilingListRowsAtBusyPlace`. Each D-7 constant's comment names S18-41, a place of 2,000 events and the figure; locate, unpromote, delete and `ceilingListRowsAtBusyPlace` name S18-40Q as what brings them down; `ceilingListRowsAtCity` cites S18-27 D-10 for W4 and W5 only; `budgetSetLabelAtCity` is a guard at a busy place, where labels are rare (user, 2026-12-05). Figures in rewritten comments come from STEP-5's log line. Rewrite the figures in every comment that names the old project: the busy-place constants (6,000 → 2,000), `largeFixture.onePlace`, `largeFixture.surname`, `TestLargeSourceBudgets`, `TestHouseholdBudgets`, `TestListMergeMatchesReload` and `catalogShape`/`largeOptions` `AsOfShare` doc comments, `benchShape`, `BenchmarkProposeColdCity`, `BenchmarkLargeSourcePropose`.
 Check: `CGO_ENABLED=1 PROVENENCIA_NO_SYNC=1 go test -tags fts5 ./core/database/promotealign/` passes; then the D-13 Go suite passes.
 
 **STEP-6b — The 16,000-person warm ratio**
@@ -352,4 +352,4 @@ None.
 ## 13. PR
 
 **Title:** S18-41 — The Promote timing project looks like real data
-**Body:** objective in one sentence; the log line; the busy-place figures and D-7's outcome; S18-40's outcome; package times; deviations; `Plan: docs/deployment-plan/spike-18/prs/S18-41-realistic-timing-project.md`.
+**Body:** objective in one sentence; the log line; the busy-place figures and D-7's outcome; S18-40Q's outcome; package times; deviations; `Plan: docs/deployment-plan/spike-18/prs/S18-41-realistic-timing-project.md`.

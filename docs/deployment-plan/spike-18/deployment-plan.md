@@ -203,16 +203,25 @@ These are the calls for this spike. PR plans treat them as binding.
 #### S18-41 — The Promote timing project looks like real data
 
 **Ships.** `TestLargeSourceBudgets` is closer to end-to-end than integration: about twenty timed actions on one 4,000-person project. Each case a unit or integration test on a small catalog can cover moves to one, and the large project keeps only what needs its size. The project is rebuilt from the dogfood project's shape: 135 persons, 202 events, 135 places and 10 organizations, 87% of events located (user, 2026-12-05), at the map's Scale (16,000 persons: about 24,600 events, 16,000 places, 1,140 organizations), with a realistic tree depth in place of 12 generations, and no single place holding most events unless the plan chooses a busiest place on purpose. Budgets and `BenchmarkCacheSizes` baselines are set from it. The large-project timing tests (`TestLargeSourceBudgets`, `TestListMergeMatchesReload`, `TestSameGraphBudgets`, `TestHouseholdBudgets`) rejoin the verify run that S18-27 skips them in. S18-41 re-measures the city timings S18-27 raised on a place of 2,000 events (a country-level place at the Scale) and sets each from its figure; a research-label edit is timed at a niche place (user, 2026-12-05).
-**Not this PR.** A cheaper re-read at a busy place (S18-40).
+**Not this PR.** A cheaper re-read at a busy place (S18-40Q, S18-42).
 **Check.** Bar 16; `go-verify` runs the large-project tests inside the package timeout; normal `promotealign` time does not grow.
 **Context.** Found by S18-27 (user, 2026-12-05): in verify mode every commit on the large project costs about 20 s (`TestLargeSourceBudgets` 80 s normal, 386 s verify, M1), so the package passed Go's 10-minute limit; today's project has 51 places, one holding 6,000 of 8,000 events, and organizations only as households. The tree depth and the busiest place's size are open for the plan. See the [S18-27 ship log](prs/S18-27-cache-verify-gate.ship.md). `core/database/promotealign/perf_test.go`, `bench_test.go`, `listmerge_test.go`, `docs/catalog-caches.md`.
 
-#### S18-40 — A write at a busy place re-reads less
+#### S18-40Q — A write at a busy place re-reads less
 
-**Ships.** A write that reaches a place with thousands of events (locate an event at it, unpromote an event there, delete a location at it, promote a birth located there) no longer re-reads every event at that place through the search input index. `TestBusyPlaceBudgets`' locate, unpromote and delete go back under 500 ms and `TestListMergeMatchesReload` W2 under 30 ms, and S18-41's loose ceilings for them are removed. A repeat (warm) proposal of a Source whose births sit at the busy place re-reads less too: about 300 ms at 2,000 events against 18 ms on the realistic project (S18-41 review, PRF-2); it comes under `budgetWarm` (150 ms) on `TestBusyPlaceBudgets`.
-**Not this PR.** W4 and W5 (250 ms, S18-41), unless the same change brings them under 30 ms. A research-label edit at a busy place: labels go on niche places (user, 2026-12-05); S18-41 times it there and keeps a 2 s guard at the busy place.
-**Check.** Bar 16; the four budgets at their old ceilings on S18-41's busy-place project.
-**Context.** Found by S18-27 (user, 2026-12-05): once `bulkCanon` was valid, these took 1.19–1.32 s (500 ms ceiling) and 99–135 ms (30 ms) on an M1, against 36–39 ms and 0.4 ms on the old fixture; the city's ~6,000 events are reached through the filled input index. S18-41 measured it on a place of 2,000 events, the size of a country-level place at the Scale: locate 635 ms, unpromote 586 ms, delete 472 ms, W2 40.7 ms (M-series Mac, worst of three); the cost stays (user, 2026-12-05). See the [S18-27 ship log](prs/S18-27-cache-verify-gate.ship.md). `core/database/promotealign/perf_test.go`, `listmerge_test.go`, `core/database/autoreconciler`.
+**Ships.** The wrong cost: locating an event at a place with thousands of events, unpromoting one there or deleting a location at it re-reads every event at that place, because `searchindex` `dependentsOf` (`sqlDependentsOfKeys` in `core/database/searchindex/inputs.go`) returns every location association recorded against the place. The fix keeps location associations out of that lookup (`dependent_is_association = 0`), after a test shows an association's search text does not read the place it points at. `TestBusyPlaceBudgets`' locate, unpromote and delete go back under 500 ms and `TestListMergeMatchesReload` W2 under 30 ms, and S18-41's loose ceilings for them are removed.
+**Not this PR.** The warm proposal at a busy place (S18-42). W4 and W5 (250 ms, S18-41), unless the same change brings them under 30 ms. A research-label edit at a busy place: labels go on niche places (user, 2026-12-05); S18-41 times it there and keeps a 2 s guard at the busy place. A new name at the top of the tree (15–17 s at the country, S18-41 D-17): its cause is not traced yet.
+**Re-sized quick (2026-12-05):** the map scoped one re-read for the writes and the proposal; S18-41's research found two causes. The writes' cause is one filter in one query; the proposal's is the matcher (S18-42).
+**Check.** Bar 16; the four budgets at their old ceilings on S18-41's busy-place project; `TestListMergeMatchesReload` passes on both projects.
+**Context.** Found by S18-27 (user, 2026-12-05): once `bulkCanon` was valid, these took 1.19–1.32 s (500 ms ceiling) and 99–135 ms (30 ms) on an M1, against 36–39 ms and 0.4 ms on the old fixture; the city's ~6,000 events are reached through the filled input index. S18-41 measured it on a place of 2,000 events, the size of a country-level place at the Scale: locate 635 ms, unpromote 586 ms, delete 472 ms, W2 40.7 ms (M-series Mac, worst of three); the cost stays (user, 2026-12-05). See the [S18-27 ship log](prs/S18-27-cache-verify-gate.ship.md). With the filter in place, unpromote, delete and W2 came back under their old ceilings and `TestListMergeMatchesReload` passed (S18-41 research, not committed). `core/database/searchindex/inputs.go`, `core/database/promotealign/perf_test.go`, `listmerge_test.go`.
+
+#### S18-42 — A proposal at a busy place compares less
+
+**Ships.** A repeat (warm) proposal of a Source whose births sit at a place with thousands of events comes under `budgetWarm` (150 ms) on `TestBusyPlaceBudgets`: about 300 ms at 2,000 events against 18 ms on the realistic project (S18-41 review, PRF-2). `graphalign` compares an unplaced neighbor against every canonical link at the place (30 × 2,000 through `segmentcompare.CompareNeighbor`); it narrows those candidates before comparing.
+**Not this PR.** The writes at a busy place (S18-40Q).
+**Check.** Bar 16; the warm proposal under `budgetWarm` on S18-41's busy-place project, and S18-41's one-place proposal ceilings (1 s cold, 750 ms warm) back at their old values.
+**Context.** Split from S18-40 (2026-12-05). `core/graphalign/align.go` `corresponding`, `segments`, `compareSegments`; `core/segmentcompare`. Load `add-match-rule`.
+
 
 ### Batch 9 — Guidance and gates
 
@@ -263,7 +272,8 @@ These are the calls for this spike. PR plans treat them as binding.
 | S18-27 | The cache verify run is a gate | 8 | Go and scripts: the list-merge fixture valid under Verify and compared after a drop; Verify covers the vocabulary, labels and activity; the gate runs verify mode; the caches doc test holds Lifetime and Cap; the fixture files non-subject roles, with new baselines | — | — | [plan](prs/S18-27-cache-verify-gate.md) | Landed #1157 |
 | S18-28 | A cache read inside a write fails instead of hanging | 8 | Go: a read on the catalog's graph or `Catalog.DB()` while a write is open returns an error | — | — | — | Scoped |
 | S18-41 | The Promote timing project looks like real data | 8 | Go tests: `TestLargeSourceBudgets` splits into smaller tests where a unit or integration test covers the case; the large project is rebuilt in the dogfood project's shape at the Scale with a realistic tree depth; budgets are set from it; the large-project tests rejoin the verify run | — | S18-27 | [plan](prs/S18-41-realistic-timing-project.md) | Landed #1161 |
-| S18-40 | A write at a busy place re-reads less | 8 | Go: locating, unpromoting or deleting a location at a place with thousands of events, promoting a birth located there, and a warm proposal of a Source located there, re-read only what changed, so S18-41's busy-place ceilings come back down | — | S18-41 | — | Scoped |
+| S18-40Q | A write at a busy place re-reads less | 8 | Locating, unpromoting or deleting a location at a place with thousands of events re-reads every event there, because the search index's dependents lookup returns every location association at the place; leave associations out, in Go | — | S18-41 | `quick-pr` | Scoped |
+| S18-42 | A proposal at a busy place compares less | 8 | Go: `graphalign` narrows the canonical links it compares an unplaced neighbor against at a busy place, so a warm proposal located there comes under `budgetWarm` | — | S18-41 | — | Scoped |
 | S18-29 | Skills name the audited write path | 9 | Docs and Go: the value skills name `PutTx` in `writes.Run`; the unused `Insert` and `UpdateTx` go; the `Begin` test's exemption narrows; five stale skill and README lines corrected | — | — | [plan](prs/S18-29-skills-name-audited-write.md) | Planned |
 | S18-30 | Name formats and aliases update from a signal | 9 | Go and docs: an effect for the name tables that both entries drop on; `Invalidate` and `AddProductNicknames` go; `use-catalog-session` and the caches doc corrected | — | — | — | Scoped |
 | S18-31 | Suggested-field writes go through `writes.Run` | 9 | Go: `AppendSuggestion` and `RemoveSuggestion` take a transaction and return a change | — | — | — | Scoped |
@@ -344,7 +354,8 @@ BATCH 8 — Cache self-checks
   S18-27  The cache verify run is a gate
   S18-28  A cache read inside a write fails instead of hanging
   S18-41  The Promote timing project looks like real data
-  S18-40  A write at a busy place re-reads less
+  S18-40Q A write at a busy place re-reads less          (quick-pr)
+  S18-42  A proposal at a busy place compares less
   Check: bar 16.
 
 BATCH 9 — Guidance and gates

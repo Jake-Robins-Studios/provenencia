@@ -68,7 +68,7 @@ const (
 	//
 	// decided: 1 s cold and 750 ms warm (user, 2026-12-05, S18-41). The warm
 	// figure is over budgetWarm because the proposal reads the place's 2,000
-	// events; S18-40 brings it under budgetWarm.
+	// events; S18-42 brings it under budgetWarm.
 	budgetOnePlaceCold = 1 * time.Second
 	budgetOnePlaceWarm = 750 * time.Millisecond
 	// budgetJoinOntoCity: joining a second "City" toponym onto the city moves no
@@ -81,7 +81,7 @@ const (
 	//
 	// decided: raised from 500 ms to 1 s at a place of 2,000 events (user,
 	// 2026-12-05, S18-41): the filled input index makes a location at the city
-	// reach the city's events, 635 ms worst of three alone. S18-40 brings it
+	// reach the city's events, 635 ms worst of three alone. S18-40Q brings it
 	// back under 500 ms.
 	budgetLocateAtCity = 1 * time.Second
 	// budgetUnpromoteAtCity and budgetDeleteLocationAtCity: unpromoting a
@@ -91,7 +91,7 @@ const (
 	//
 	// decided: raised from 500 ms to 900 ms and 750 ms at a place of 2,000
 	// events (user, 2026-12-05, S18-41), as budgetLocateAtCity is: 586 ms and
-	// 472 ms worst of three alone. S18-40 brings them back under 500 ms.
+	// 472 ms worst of three alone. S18-40Q brings them back under 500 ms.
 	budgetUnpromoteAtCity      = 900 * time.Millisecond
 	budgetDeleteLocationAtCity = 750 * time.Millisecond
 	// budgetSetLabelAtCity: a research label edit reprojects every row that reads
