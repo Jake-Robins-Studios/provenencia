@@ -68,13 +68,22 @@ const (
 	// budgetLocateAtCity: filing a location between a new event and the city
 	// moves no row of the city's other 6,000 events, so none is reprojected.
 	// S14-33 measured 3.2 s before it walked from the event alone.
-	budgetLocateAtCity = 500 * time.Millisecond
+	//
+	// decided: raised from 500 ms to 2 s for the valid large fixture (user,
+	// 2026-12-05, S18-27): its filled input index makes a location at the city
+	// reach the city's events, 1.19-1.32 s measured on an M1. S18-40 brings it
+	// back down.
+	budgetLocateAtCity = 2 * time.Second
 	// budgetUnpromoteAtCity and budgetDeleteLocationAtCity: unpromoting a
 	// located event, and deleting the Subject of one event's location, touch
 	// the same rows as filing one location at the city: one event, one
 	// association, and the city reported but not reprojected (S14-42).
-	budgetUnpromoteAtCity      = 500 * time.Millisecond
-	budgetDeleteLocationAtCity = 500 * time.Millisecond
+	//
+	// decided: both raised from 500 ms to 2 s for the valid large fixture
+	// (user, 2026-12-05, S18-27), as budgetLocateAtCity is. S18-40 brings them
+	// back down.
+	budgetUnpromoteAtCity      = 2 * time.Second
+	budgetDeleteLocationAtCity = 2 * time.Second
 	// budgetSecondPartOfAtCity: a second record's part_of from the city joins
 	// the association already filed, which moves no row, so the city's 6,000
 	// events are not reprojected. S14-33 measured 2.75 s before the walk
@@ -173,8 +182,6 @@ func newLargeFixtureWith(t testing.TB, persons int, o largeOptions) *largeFixtur
 		f.filedBirth(src, art, filed[n-1], 1850+n, nil, nil)
 	}
 
-	db, err := f.c.DB()
-	must(t, err)
 	shape := largeShape(r, names, filed[0], persons)
 	shape.AsOfShare = o.AsOfShare
 	shape.Households = o.Households
@@ -188,8 +195,7 @@ func newLargeFixtureWith(t testing.TB, persons int, o largeOptions) *largeFixtur
 		}
 		return full
 	}
-	must(t, bulkCanon(db, cityID, shape))
-	f.c.Graph().Drop()
+	bulkCanon(t, f.c, cityID, shape)
 
 	// Source A: 40 persons, 40 births and 20 deaths, none located.
 	asOf := rand.New(rand.NewPCG(3, 4))
@@ -389,6 +395,32 @@ func TestLargeSourceBudgets(t *testing.T) {
 		t.Logf("rows %d, handle rows %d, strong rows %d", len(p.Rows), handles, strong)
 		if len(p.Rows) != 100 || handles < 40 {
 			t.Fatalf("Source A has %d rows, %d with a handle; want 100 and at least 40", len(p.Rows), handles)
+		}
+	})
+
+	// The fixture is a catalog the app could have written: every loaded cache
+	// agrees with it, and it files non-subject roles (S16-19 CON-5).
+	t.Run("fixture verifies", func(t *testing.T) {
+		g := f.c.Graph()
+		for _, kind := range vocabkey.PrimaryKinds() {
+			_, err := g.Kind(graphcachetest.SubjectTypeID(t, f.c, kind))
+			must(t, err)
+		}
+		if err := g.Verify(); err != nil {
+			t.Fatal(err)
+		}
+		db, err := f.c.DB()
+		must(t, err)
+		for _, role := range []string{"witness", "informant"} {
+			var n int
+			must(t, db.QueryRow(`SELECT COUNT(*) FROM observations o
+				JOIN property_terms t ON t.id = o.value_term_id
+				JOIN properties p ON p.id = o.property_id
+				WHERE p.key = 'role' AND p.origin = 'provenencia' AND t.key = ?`, role).Scan(&n))
+			t.Logf("%s participations: %d", role, n)
+			if n == 0 {
+				t.Errorf("the fixture files no %s participation", role)
+			}
 		}
 	})
 
@@ -673,13 +705,20 @@ func TestLargeSourceBudgets(t *testing.T) {
 			must(t, db.QueryRow(`SELECT COUNT(*) FROM catalog_search_inputs`).Scan(&n))
 			return n
 		}
-		t.Logf("catalog_search_inputs rows before the reindex: %d", count())
+		before := count()
+		t.Logf("catalog_search_inputs rows before the reindex: %d", before)
+		if before == 0 {
+			t.Fatal("the fixture's search inputs are empty")
+		}
 		var ids [][]byte
 		for _, kind := range conclusionsummariestest.Kinds {
 			ids = append(ids, handles(t, 0)[kind]...)
 		}
 		d := databasetest.Since(func() { must(t, searchindex.ReprojectHandles(db, ids)) })
 		t.Logf("reindex of %d handles: %v", len(ids), d)
+		if after := count(); after != before {
+			t.Errorf("catalog_search_inputs rows after the reindex: %d, before %d", after, before)
+		}
 		t.Logf("catalog_search_inputs rows after the reindex: %d", count())
 	})
 }

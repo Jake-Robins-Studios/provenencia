@@ -1,6 +1,7 @@
 package promotealign_test
 
 import (
+	"bytes"
 	"database/sql"
 	"fmt"
 	"math"
@@ -11,22 +12,27 @@ import (
 	"testing"
 	"time"
 
+	"github.com/Jake-Robins-Studios/provenencia/core/database"
+	"github.com/Jake-Robins-Studios/provenencia/core/database/autoreconciler"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/canonlinks"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/conclusionsummaries"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/conclusionsummaries/conclusionsummariestest"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/databasetest"
+	"github.com/Jake-Robins-Studios/provenencia/core/database/datevalues"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/evidencegraphs"
+	"github.com/Jake-Robins-Studios/provenencia/core/database/evidencegraphs/evidencegraphstest"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/graphcache"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/graphcache/graphcachetest"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/graphfill"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/namealiases"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/nameformats"
+	"github.com/Jake-Robins-Studios/provenencia/core/database/namevalues"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/promotealign"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/sources"
 	"github.com/Jake-Robins-Studios/provenencia/core/datevalue"
 	"github.com/Jake-Robins-Studios/provenencia/core/datevalue/datevaluetest"
+	"github.com/Jake-Robins-Studios/provenencia/core/namevalue"
 	"github.com/Jake-Robins-Studios/provenencia/core/namevalue/namevaluetest"
-	"github.com/Jake-Robins-Studios/provenencia/core/valuecodec"
 	"github.com/Jake-Robins-Studios/provenencia/core/vocabkey"
 )
 
@@ -172,9 +178,7 @@ func BenchmarkProposeColdCity(b *testing.B) {
 	city := f.Place(f.source, f.artifact, "City")
 	cityID := f.promote(city).Entity.ID
 	f.Person(f.source, f.artifact, benchName(7))
-	db, err := f.c.DB()
-	must(b, err)
-	must(b, bulkCanon(db, cityID, benchShape()))
+	bulkCanon(b, f.c, cityID, benchShape())
 
 	b.ResetTimer()
 	var heap float64
@@ -197,10 +201,8 @@ func BenchmarkProposeWarmCity(b *testing.B) {
 	city := f.Place(f.source, f.artifact, "City")
 	cityID := f.promote(city).Entity.ID
 	f.Person(f.source, f.artifact, benchName(7))
-	db, err := f.c.DB()
-	must(b, err)
-	must(b, bulkCanon(db, cityID, benchShape()))
-	_, _, err = promotealign.Propose(f.c, f.Graph(f.source), nil, nil)
+	bulkCanon(b, f.c, cityID, benchShape())
+	_, _, err := promotealign.Propose(f.c, f.Graph(f.source), nil, nil)
 	must(b, err)
 
 	b.ResetTimer()
@@ -219,9 +221,7 @@ func BenchmarkProposeAfterCommit(b *testing.B) {
 	city := f.Place(f.source, f.artifact, "City")
 	cityID := f.promote(city).Entity.ID
 	f.Person(f.source, f.artifact, benchName(7))
-	db, err := f.c.DB()
-	must(b, err)
-	must(b, bulkCanon(db, cityID, benchShape()))
+	bulkCanon(b, f.c, cityID, benchShape())
 
 	b.ResetTimer()
 	for i := 0; i < b.N; i++ {
@@ -251,208 +251,156 @@ func termOf(db *sql.DB, property, key string) ([]byte, error) {
 // householdOrgBase is the id offset of household 0's organization.
 const householdOrgBase = 5000000
 
-func bulkCanon(db *sql.DB, city []byte, shape catalogShape) error {
-	personT, err := idOf(db, "subject_types", "person")
-	if err != nil {
-		return err
+// bulkGraphSize is how many Subjects bulkCanon puts on one Evidence graph: the
+// map's Scale.
+const bulkGraphSize = 100
+
+// bulkWriter files the handles bulkCanon makes as a write leaves them: each
+// has the Subject of its own id, an accepted identity claim, and one
+// Observation per value, on graphs of bulkGraphSize Subjects in write order,
+// each with its own Citation.
+type bulkWriter struct {
+	tb   testing.TB
+	seed *evidencegraphstest.ScaleSeed
+	// city is the promoted City handle and citySubject its Subject; every
+	// other handle's Subject has the handle's id.
+	city, citySubject []byte
+	// ids is every handle written, which bulkCanon recomputes at the end.
+	ids                             [][]byte
+	subjects, graphs, claims, valID int
+}
+
+// entity files a handle with its Subject and accepted claim.
+func (w *bulkWriter) entity(id, typeID []byte, ref string) {
+	w.tb.Helper()
+	w.seed.Exec(`INSERT INTO canonical_entities (id, subject_type_id, ref) VALUES (?, ?, ?)`, id, typeID, ref)
+	if w.subjects%bulkGraphSize == 0 {
+		w.graphs++
+		w.seed.Graph(w.graphs, 1)
 	}
-	eventT, err := idOf(db, "subject_types", "event")
-	if err != nil {
-		return err
+	w.subjects++
+	w.claims++
+	w.seed.SubjectOf(id, "SUB-"+ref, typeID, databasetest.BenchID(3, w.graphs), databasetest.BenchID(1, 1))
+	w.seed.Exec(`INSERT INTO identity_claims (id, subject_id, entity_id, subject_type_id, status) VALUES (?, ?, ?, ?, 'accepted')`,
+		databasetest.BenchID(0xB1, w.claims), id, id, typeID)
+	w.ids = append(w.ids, id)
+}
+
+// value files one Observation on the handle just filed, in the column of its
+// value.
+func (w *bulkWriter) value(id, property []byte, column string, v any) {
+	w.tb.Helper()
+	w.valID++
+	w.seed.ObsOf(databasetest.BenchID(0xB2, w.valID), benchRef("OBS", w.valID), databasetest.BenchID(4, w.graphs), id, property, column, v)
+}
+
+func (w *bulkWriter) term(id, property, term []byte) { w.value(id, property, "value_term_id", term) }
+
+func (w *bulkWriter) text(id, property []byte, s string) { w.value(id, property, "value_text", s) }
+
+// link files an Observation naming the Subject of the handle end.
+func (w *bulkWriter) link(id, property, end []byte) {
+	w.tb.Helper()
+	if bytes.Equal(end, w.city) {
+		end = w.citySubject
 	}
-	placeT, err := idOf(db, "subject_types", "place")
+	w.value(id, property, "value_subject_id", end)
+}
+
+func (w *bulkWriter) name(id, property []byte, v namevalue.Value) {
+	w.tb.Helper()
+	nameID, _, err := namevalues.PutTx(w.seed.Tx(), nil, v)
 	if err != nil {
-		return err
+		w.tb.Fatal(err)
 	}
-	partT, err := idOf(db, "subject_types", "participation")
+	w.value(id, property, "value_name_id", nameID)
+}
+
+func (w *bulkWriter) date(id, property []byte, v datevalue.Value) {
+	w.tb.Helper()
+	dateID, _, err := datevalues.PutTx(w.seed.Tx(), nil, v)
 	if err != nil {
-		return err
+		w.tb.Fatal(err)
 	}
-	locT, err := idOf(db, "subject_types", "location")
-	if err != nil {
-		return err
+	w.value(id, property, "value_date_id", dateID)
+}
+
+// bulkCanon writes the catalog of shape around the promoted City handle city,
+// through a ScaleSeed: handles, Subjects, claims and Observations as a write
+// leaves them, then one recompute of every handle, so the kept rows, the
+// outcomes and the search inputs are the ones the reconcile writes.
+func bulkCanon(tb testing.TB, c *database.Catalog, city []byte, shape catalogShape) {
+	tb.Helper()
+	db, err := c.DB()
+	must(tb, err)
+	var citySubject []byte
+	must(tb, db.QueryRow(`SELECT subject_id FROM identity_claims WHERE entity_id = ? AND status = 'accepted'`, city).Scan(&citySubject))
+	id := func(table, key string) []byte {
+		tb.Helper()
+		v, err := idOf(db, table, key)
+		must(tb, err)
+		return v
 	}
-	personP, err := idOf(db, "properties", "person")
-	if err != nil {
-		return err
+	term := func(property, key string) []byte {
+		tb.Helper()
+		v, err := termOf(db, property, key)
+		must(tb, err)
+		return v
 	}
-	eventP, err := idOf(db, "properties", "event")
-	if err != nil {
-		return err
-	}
-	placeP, err := idOf(db, "properties", "place")
-	if err != nil {
-		return err
-	}
-	roleP, err := idOf(db, "properties", "role")
-	if err != nil {
-		return err
-	}
-	typeP, err := idOf(db, "properties", "event_type")
-	if err != nil {
-		return err
-	}
-	nameP, err := idOf(db, "properties", "name")
-	if err != nil {
-		return err
-	}
-	toponymP, err := idOf(db, "properties", "toponym")
-	if err != nil {
-		return err
-	}
-	dateP, err := idOf(db, "properties", "date")
-	if err != nil {
-		return err
-	}
-	asOfP, err := idOf(db, "properties", "as_of")
-	if err != nil {
-		return err
-	}
+	personT, eventT, placeT := id("subject_types", "person"), id("subject_types", "event"), id("subject_types", "place")
+	partT, locT := id("subject_types", "participation"), id("subject_types", "location")
+	personP, eventP, placeP := id("properties", "person"), id("properties", "event"), id("properties", "place")
+	roleP, typeP, nameP := id("properties", "role"), id("properties", "event_type"), id("properties", "name")
+	toponymP, dateP, asOfP := id("properties", "toponym"), id("properties", "date"), id("properties", "as_of")
 	var orgT, membT, orgP, orgNameP, orgTypeP, membRoleP, householdTerm, memberTerm []byte
 	if shape.Households > 0 {
-		for _, l := range []struct {
-			into       *[]byte
-			table, key string
-		}{
-			{&orgT, "subject_types", "organization"},
-			{&membT, "subject_types", "organization_membership"},
-			{&orgP, "properties", "organization"},
-			{&orgNameP, "properties", "organization_name"},
-			{&orgTypeP, "properties", "organization_type"},
-			{&membRoleP, "properties", "membership_role"},
-		} {
-			if *l.into, err = idOf(db, l.table, l.key); err != nil {
-				return err
-			}
-		}
-		if householdTerm, err = termOf(db, "organization_type", "household"); err != nil {
-			return err
-		}
-		if memberTerm, err = termOf(db, "membership_role", "member"); err != nil {
-			return err
-		}
+		orgT, membT = id("subject_types", "organization"), id("subject_types", "organization_membership")
+		orgP, orgNameP = id("properties", "organization"), id("properties", "organization_name")
+		orgTypeP, membRoleP = id("properties", "organization_type"), id("properties", "membership_role")
+		householdTerm, memberTerm = term("organization_type", "household"), term("membership_role", "member")
 	}
-	roleTerm, err := termOf(db, "role", "subject")
-	if err != nil {
-		return err
-	}
-	birthTerm, err := termOf(db, "event_type", "birth")
-	if err != nil {
-		return err
-	}
-	deathTerm, err := termOf(db, "event_type", "death")
-	if err != nil {
-		return err
-	}
-
+	roleTerm, witnessTerm, informantTerm := term("role", "subject"), term("role", "witness"), term("role", "informant")
+	birthTerm, deathTerm := term("event_type", "birth"), term("event_type", "death")
 	var tree treeIDs
 	if shape.TreeGenerations > 0 {
 		tree = treeIDs{
 			person: personT, event: eventT, participation: partT,
 			personP: personP, eventP: eventP, roleP: roleP, typeP: typeP, nameP: nameP,
-			subject: roleTerm,
-		}
-		for _, l := range []struct {
-			into       *[]byte
-			table, key string
-		}{
-			{&tree.relationship, "subject_types", "relationship"},
-			{&tree.relatedP, "properties", "related_to"},
-			{&tree.relTypeP, "properties", "relationship_type"},
-		} {
-			if *l.into, err = idOf(db, l.table, l.key); err != nil {
-				return err
-			}
-		}
-		if tree.marriage, err = termOf(db, "event_type", "marriage"); err != nil {
-			return err
-		}
-		if tree.parent, err = termOf(db, "relationship_type", "parent"); err != nil {
-			return err
+			subject:      roleTerm,
+			relationship: id("subject_types", "relationship"), relatedP: id("properties", "related_to"),
+			relTypeP: id("properties", "relationship_type"),
+			marriage: term("event_type", "marriage"), parent: term("relationship_type", "parent"),
 		}
 	}
-	tx, err := db.Begin()
-	if err != nil {
-		return err
-	}
-	defer func() { _ = tx.Rollback() }()
 
-	ent, err := tx.Prepare(`INSERT INTO canonical_entities (id, subject_type_id, ref) VALUES (?, ?, ?)`)
-	if err != nil {
-		return err
-	}
-	defer ent.Close()
-	val, err := tx.Prepare(`INSERT INTO auto_reconciler_values
-		(entity_id, property_id, rank, value_term_id, value_entity_id, support, against, reason)
-		VALUES (?, ?, 1, ?, ?, 1, 0, 'kept')`)
-	if err != nil {
-		return err
-	}
-	defer val.Close()
-
-	nameVal, err := tx.Prepare(`INSERT INTO auto_reconciler_values
-		(entity_id, property_id, rank, value_name, support, against, reason)
-		VALUES (?, ?, 1, ?, 1, 0, 'kept')`)
-	if err != nil {
-		return err
-	}
-	defer nameVal.Close()
-
-	dateVal, err := tx.Prepare(`INSERT INTO auto_reconciler_values
-		(entity_id, property_id, rank, value_date, support, against, reason)
-		VALUES (?, ?, 1, ?, 1, 0, 'kept')`)
-	if err != nil {
-		return err
-	}
-	defer dateVal.Close()
-
-	textVal, err := tx.Prepare(`INSERT INTO auto_reconciler_values
-		(entity_id, property_id, rank, value_text, support, against, reason)
-		VALUES (?, ?, 1, ?, 1, 0, 'kept')`)
-	if err != nil {
-		return err
-	}
-	defer textVal.Close()
+	// The seed opens the catalog's one connection's transaction, so every
+	// vocabulary id above is read before it.
+	seed := evidencegraphstest.NewScaleSeed(tb, c)
+	seed.Source(1)
+	w := &bulkWriter{tb: tb, seed: seed, city: city, citySubject: citySubject}
 
 	r := shape.Rand
 	cities := make([][]byte, shape.Cities)
 	cities[0] = city
 	for i := 1; i < shape.Cities; i++ {
-		id := databasetest.BenchID(0xB0, i)
-		if _, err := ent.Exec(id, placeT, benchRef("PLC", i)); err != nil {
-			return err
-		}
-		cities[i] = id
+		cities[i] = databasetest.BenchID(0xB0, i)
+		w.entity(cities[i], placeT, benchRef("PLC", i))
 	}
 	towns := make([][]byte, shape.Towns)
 	for k := range towns {
-		id := databasetest.BenchID(0xB0, 900000+k)
-		if _, err := ent.Exec(id, placeT, benchRef("PLC", 90000+k)); err != nil {
-			return err
-		}
-		if _, err := textVal.Exec(id, toponymP, "Town"+letters(k)); err != nil {
-			return err
-		}
-		towns[k] = id
+		towns[k] = databasetest.BenchID(0xB0, 900000+k)
+		w.entity(towns[k], placeT, benchRef("PLC", 90000+k))
+		w.text(towns[k], toponymP, "Town"+letters(k))
 	}
 	persons := make([][]byte, shape.Persons)
 	surnames := make([]string, shape.Persons)
 	birthYear := make([]int, shape.Persons)
 	for i := 0; i < shape.Persons; i++ {
-		id := databasetest.BenchID(0xB0, 100+i)
-		if _, err := ent.Exec(id, personT, benchRef("PER", i)); err != nil {
-			return err
-		}
-		persons[i] = id
+		persons[i] = databasetest.BenchID(0xB0, 100+i)
+		w.entity(persons[i], personT, benchRef("PER", i))
 		full := shape.Name(i)
 		surnames[i] = full[strings.LastIndex(full, " ")+1:]
-		name, err := valuecodec.MarshalName(*namevaluetest.Western(full))
-		if err != nil {
-			return err
-		}
-		if _, err := nameVal.Exec(id, nameP, name); err != nil {
-			return err
-		}
+		w.name(persons[i], nameP, *namevaluetest.Western(full))
 		if shape.Dates {
 			birthYear[i] = 1780 + r.IntN(120)
 		}
@@ -464,46 +412,35 @@ func bulkCanon(db *sql.DB, city []byte, shape catalogShape) error {
 		}
 	}
 	// event writes one event with its subject participation, its place and,
-	// when it has one, its date.
-	event := func(eventID, partID, locID, n, refN int, person, place, typeTerm, dateProp []byte, d *datevalue.Value) error {
+	// when it has one, its date. Every tenth event also files a second person
+	// (the next one) as a witness or an informant, by turns: nothing is drawn
+	// from r for it.
+	event := func(eventID, partID, locID, n, refN, person int, place, typeTerm, dateProp []byte, d *datevalue.Value) {
 		ev := databasetest.BenchID(0xB0, eventID+n)
-		if _, err := ent.Exec(ev, eventT, benchRef("EVT", refN)); err != nil {
-			return err
-		}
-		if _, err := val.Exec(ev, typeP, typeTerm, nil); err != nil {
-			return err
-		}
+		w.entity(ev, eventT, benchRef("EVT", refN))
+		w.term(ev, typeP, typeTerm)
 		if d != nil {
-			b, err := valuecodec.MarshalDate(*d)
-			if err != nil {
-				return err
+			w.date(ev, dateProp, *d)
+		}
+		part := func(id int, ref int, who int, role []byte) {
+			pid := databasetest.BenchID(0xB0, id)
+			w.entity(pid, partT, benchRef("PAR", ref))
+			w.link(pid, personP, persons[who])
+			w.link(pid, eventP, ev)
+			w.term(pid, roleP, role)
+		}
+		part(partID+n, refN, person, roleTerm)
+		if n%10 == 9 {
+			role := witnessTerm
+			if (n/10)%2 == 1 {
+				role = informantTerm
 			}
-			if _, err := dateVal.Exec(ev, dateProp, b); err != nil {
-				return err
-			}
-		}
-		part := databasetest.BenchID(0xB0, partID+n)
-		if _, err := ent.Exec(part, partT, benchRef("PAR", refN)); err != nil {
-			return err
-		}
-		if _, err := val.Exec(part, personP, nil, person); err != nil {
-			return err
-		}
-		if _, err := val.Exec(part, eventP, nil, ev); err != nil {
-			return err
-		}
-		if _, err := val.Exec(part, roleP, roleTerm, nil); err != nil {
-			return err
+			part(partID+50000+n, refN+50000, (person+1)%shape.Persons, role)
 		}
 		loc := databasetest.BenchID(0xB0, locID+n)
-		if _, err := ent.Exec(loc, locT, benchRef("LOC", refN)); err != nil {
-			return err
-		}
-		if _, err := val.Exec(loc, eventP, nil, ev); err != nil {
-			return err
-		}
-		_, err := val.Exec(loc, placeP, nil, place)
-		return err
+		w.entity(loc, locT, benchRef("LOC", refN))
+		w.link(loc, eventP, ev)
+		w.link(loc, placeP, place)
 	}
 	dateFor := func(year int) *datevalue.Value {
 		if !shape.Dates {
@@ -519,9 +456,7 @@ func bulkCanon(db *sql.DB, city []byte, shape catalogShape) error {
 			p, term = i%shape.Persons, deathTerm
 			year = deathYear[p]
 		}
-		if err := event(100000, 200000, 400000, i, i, persons[p], cities[i%shape.Cities], term, dateP, dateFor(year)); err != nil {
-			return err
-		}
+		event(100000, 200000, 400000, i, i, p, cities[i%shape.Cities], term, dateP, dateFor(year))
 	}
 	asOf := rand.New(rand.NewPCG(3, 4))
 	for j := 0; j < shape.TownEvents; j++ {
@@ -531,62 +466,35 @@ func bulkCanon(db *sql.DB, city []byte, shape catalogShape) error {
 		if asOf.Float64() < shape.AsOfShare {
 			dateProp = asOfP
 		}
-		if err := event(600000, 700000, 800000, j, 500000+j, persons[p], towns[k], deathTerm, dateProp, dateFor(deathYear[p])); err != nil {
-			return err
-		}
+		event(600000, 700000, 800000, j, 500000+j, p, towns[k], deathTerm, dateProp, dateFor(deathYear[p]))
 	}
-	member := func(n, person int, org []byte) error {
+	member := func(n, person int, org []byte) {
 		memb := databasetest.BenchID(0xB0, 6000000+n)
-		if _, err := ent.Exec(memb, membT, benchRef("MBR", n)); err != nil {
-			return err
-		}
-		if _, err := val.Exec(memb, personP, nil, persons[person%shape.Persons]); err != nil {
-			return err
-		}
-		if _, err := val.Exec(memb, orgP, nil, org); err != nil {
-			return err
-		}
-		_, err := val.Exec(memb, membRoleP, memberTerm, nil)
-		return err
+		w.entity(memb, membT, benchRef("MBR", n))
+		w.link(memb, personP, persons[person%shape.Persons])
+		w.link(memb, orgP, org)
+		w.term(memb, membRoleP, memberTerm)
 	}
 	for i := 0; i < shape.Households; i++ {
 		org := databasetest.BenchID(0xB0, householdOrgBase+i)
-		if _, err := ent.Exec(org, orgT, benchRef("ORG", i)); err != nil {
-			return err
-		}
-		if _, err := textVal.Exec(org, orgNameP, surnames[6*i%shape.Persons]+" household"); err != nil {
-			return err
-		}
-		if _, err := val.Exec(org, orgTypeP, householdTerm, nil); err != nil {
-			return err
-		}
+		w.entity(org, orgT, benchRef("ORG", i))
+		w.text(org, orgNameP, surnames[6*i%shape.Persons]+" household")
+		w.term(org, orgTypeP, householdTerm)
 		for j := 0; j < 6; j++ {
-			if err := member(6*i+j, 6*i+j, org); err != nil {
-				return err
-			}
+			member(6*i+j, 6*i+j, org)
 		}
 	}
 	// Household 0's extra Memberships take ids past every household's own.
 	for j := 6; shape.Households > 0 && j < shape.HouseholdMembers; j++ {
-		if err := member(6*shape.Households+j, j, databasetest.BenchID(0xB0, householdOrgBase)); err != nil {
-			return err
-		}
+		member(6*shape.Households+j, j, databasetest.BenchID(0xB0, householdOrgBase))
 	}
 	if shape.TreeGenerations > 0 {
-		if err := bulkTree(tree, ent, val, nameVal, shape); err != nil {
-			return err
-		}
+		bulkTree(w, tree, shape)
 	}
-	// Every bulk value has a record, so every bulk value gets its outcome row:
-	// one per value, the floor of a real catalog. A handle a real reconcile
-	// wrote keeps its own rows.
-	if _, err := tx.Exec(`INSERT INTO auto_reconciler_outcomes (entity_id, property_id, observation_id, reason, value_rank)
-		SELECT v.entity_id, v.property_id, randomblob(16), v.reason, v.rank
-		FROM auto_reconciler_values v
-		WHERE NOT EXISTS (SELECT 1 FROM auto_reconciler_outcomes o WHERE o.entity_id = v.entity_id)`); err != nil {
-		return err
+	if _, err := autoreconciler.RecomputeReported(seed.Tx(), w.ids, nil); err != nil {
+		tb.Fatal(err)
 	}
-	return tx.Commit()
+	seed.Commit()
 }
 
 // treeIDs are the vocabulary ids bulkTree writes with. bulkCanon reads them
@@ -598,69 +506,39 @@ type treeIDs struct {
 	subject, marriage, parent                  []byte
 }
 
-// bulkTree writes shape's parent tree (see catalogShape.TreeGenerations) in a
-// transaction. A person with parents also gets a marriage of the two, so a walk
-// through the tree has the spouse and chain patterns to read as well as the
-// filed links.
-func bulkTree(ids treeIDs, ent, val, nameVal *sql.Stmt, shape catalogShape) error {
+// bulkTree writes shape's parent tree (see catalogShape.TreeGenerations). A
+// person with parents also gets a marriage of the two, so a walk through the
+// tree has the spouse and chain patterns to read as well as the filed links.
+func bulkTree(w *bulkWriter, ids treeIDs, shape catalogShape) {
 	n := 1<<shape.TreeGenerations - 1 // persons 1..n
 	person := func(i int) []byte { return databasetest.BenchID(0xB0, 1000000+i) }
 	for i := 1; i <= n; i++ {
-		if _, err := ent.Exec(person(i), ids.person, benchRef("PER", 100000+i)); err != nil {
-			return err
-		}
+		w.entity(person(i), ids.person, benchRef("PER", 100000+i))
 		name := fmt.Sprintf("Tree%s Line%s", letters(i), letters(i%97))
 		if i == 1 {
 			name = shape.TreeRoot
 		}
-		v, err := valuecodec.MarshalName(*namevaluetest.Western(name))
-		if err != nil {
-			return err
-		}
-		if _, err := nameVal.Exec(person(i), ids.nameP, v); err != nil {
-			return err
-		}
+		w.name(person(i), ids.nameP, *namevaluetest.Western(name))
 	}
 	link := 0
 	for i := 1; 2*i+1 <= n; i++ {
 		ev := databasetest.BenchID(0xB0, 2000000+i)
-		if _, err := ent.Exec(ev, ids.event, benchRef("EVT", 100000+i)); err != nil {
-			return err
-		}
-		if _, err := val.Exec(ev, ids.typeP, ids.marriage, nil); err != nil {
-			return err
-		}
+		w.entity(ev, ids.event, benchRef("EVT", 100000+i))
+		w.term(ev, ids.typeP, ids.marriage)
 		for k, mate := range []int{2 * i, 2*i + 1} {
 			part := databasetest.BenchID(0xB0, 3000000+2*i+k)
-			if _, err := ent.Exec(part, ids.participation, benchRef("PAR", 100000+2*i+k)); err != nil {
-				return err
-			}
-			if _, err := val.Exec(part, ids.personP, nil, person(mate)); err != nil {
-				return err
-			}
-			if _, err := val.Exec(part, ids.eventP, nil, ev); err != nil {
-				return err
-			}
-			if _, err := val.Exec(part, ids.roleP, ids.subject, nil); err != nil {
-				return err
-			}
+			w.entity(part, ids.participation, benchRef("PAR", 100000+2*i+k))
+			w.link(part, ids.personP, person(mate))
+			w.link(part, ids.eventP, ev)
+			w.term(part, ids.roleP, ids.subject)
 			link++
 			rel := databasetest.BenchID(0xB0, 4000000+link)
-			if _, err := ent.Exec(rel, ids.relationship, benchRef("REL", 100000+link)); err != nil {
-				return err
-			}
-			if _, err := val.Exec(rel, ids.personP, nil, person(mate)); err != nil {
-				return err
-			}
-			if _, err := val.Exec(rel, ids.relatedP, nil, person(i)); err != nil {
-				return err
-			}
-			if _, err := val.Exec(rel, ids.relTypeP, ids.parent, nil); err != nil {
-				return err
-			}
+			w.entity(rel, ids.relationship, benchRef("REL", 100000+link))
+			w.link(rel, ids.personP, person(mate))
+			w.link(rel, ids.relatedP, person(i))
+			w.term(rel, ids.relTypeP, ids.parent)
 		}
 	}
-	return nil
 }
 
 // BenchmarkCacheSizes reports what each Go cache holds on the heap at 4,000 and
