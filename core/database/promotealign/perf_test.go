@@ -511,7 +511,10 @@ func TestLargeSourceBudgets(t *testing.T) {
 		after := big.proposalAfterCommit(&n)
 		t.Logf("warm proposal at 16,000 persons %v (4,000: %v), after a handle commit %v", warm, warm4, after)
 		databasetest.WithinBudget(t, "warm proposal at 16,000 persons", warm, budgetWarm)
-		databasetest.WithinBudget(t, "warm proposal at 16,000 persons, against twice the one at 4,000", warm, 2*warm4)
+		// decided: 2 → 2.5 times the 4,000 figure (user, 2026-12-05): the full package
+		// run read 2.32 times, the test alone 1.42 times; the 16,000 figure drifts with
+		// what ran before it
+		databasetest.WithinBudget(t, "warm proposal at 16,000 persons, against 2.5 times the one at 4,000", warm, 5*warm4/2)
 		databasetest.WithinBudget(t, "proposal after a handle commit at 16,000 persons, against 1.75 times a warm one", after, warm*7/4)
 	})
 
