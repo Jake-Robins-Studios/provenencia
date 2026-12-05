@@ -35,7 +35,7 @@ import (
 	"github.com/Jake-Robins-Studios/provenencia/core/database/properties/propertiestest"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/propertyterms"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/rowchange"
-	"github.com/Jake-Robins-Studios/provenencia/core/database/searchindex"
+	"github.com/Jake-Robins-Studios/provenencia/core/database/searchindex/searchindextest"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/sourcecredibility"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/sourcecredibilitygrades"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/sourcecredibilitygrades/sourcecredibilitygradestest"
@@ -1170,41 +1170,14 @@ func (f *fixture) docOf(kind string, id []byte) (title, secondary string) {
 func (f *fixture) assertUpkeepEqualsRebuild(at string) {
 	f.T.Helper()
 	autoreconcilertest.AssertCacheMatchesRebuild(f.T, f.C)
-	// The handle search documents ride on the same upkeep (RecomputeReported), so
-	// they must equal a full search rebuild too.
-	db, err := f.C.DB()
-	must(f.T, err)
-	got := handleDocs(f.T, db)
-	gotInputs := inputRows(f.T, db)
-	tx, err := db.Begin()
-	must(f.T, err)
-	defer func() { _ = tx.Rollback() }()
-	must(f.T, searchindex.RebuildAll(tx))
-	if want := handleDocs(f.T, tx); !reflect.DeepEqual(got, want) {
-		f.T.Fatalf("%s: handle search docs differ from a rebuild:\n upkeep  %v\n rebuild %v", at, got, want)
-	}
-	// So must the summary inputs beside them.
-	if want := inputRows(f.T, tx); !reflect.DeepEqual(gotInputs, want) {
-		f.T.Fatalf("%s: summary inputs differ from a rebuild:\n upkeep  %v\n rebuild %v", at, gotInputs, want)
-	}
-}
-
-// inputRows is every row of catalog_search_inputs, as text, sorted.
-func inputRows(t testing.TB, q database.Querier) []string {
-	t.Helper()
-	rows, err := q.Query(`SELECT hex(dependent_id), hex(input_id), bridge, endpoint, dependent_is_association FROM catalog_search_inputs
-		ORDER BY dependent_id, input_id, bridge, endpoint`)
-	must(t, err)
-	defer rows.Close()
-	var out []string
-	for rows.Next() {
-		var dep, input, bridge, endpoint string
-		var association int
-		must(t, rows.Scan(&dep, &input, &bridge, &endpoint, &association))
-		out = append(out, fmt.Sprintf("%s|%s|%s|%s|%d", dep, input, bridge, endpoint, association))
-	}
-	must(t, rows.Err())
-	return out
+	// The search documents ride on the same upkeep (RecomputeReported and the
+	// writes' Reproject), so they must equal a full search rebuild too.
+	defer func() {
+		if f.T.Failed() {
+			f.T.Logf("search documents differ at %s", at)
+		}
+	}()
+	searchindextest.AssertDocsMatchRebuild(f.T, f.C)
 }
 
 // handleDocs is every person / event / place search document, as text.
