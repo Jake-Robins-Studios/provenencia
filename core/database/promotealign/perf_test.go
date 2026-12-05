@@ -548,6 +548,98 @@ func TestLargeSourceBudgets(t *testing.T) {
 		}
 	})
 
+	t.Run("compose every summary", func(t *testing.T) {
+		g := f.c.Graph()
+		db, err := f.c.DB()
+		must(t, err)
+		w := conclusionsummariestest.Want(map[string][][]byte{
+			vocabkey.Person: conclusionsummariestest.HandleIDs(t, db, vocabkey.Person),
+			vocabkey.Event:  conclusionsummariestest.HandleIDs(t, db, vocabkey.Event),
+		})
+		_, err = conclusionsummaries.RowsForSearch(g, w)
+		must(t, err)
+		d := databasetest.Fastest(3, func() time.Duration {
+			return databasetest.Since(func() {
+				_, err := conclusionsummaries.RowsForSearch(g, w)
+				must(t, err)
+			})
+		})
+		databasetest.WithinBudget(t, "compose every person and event row", d, budgetComposeAll)
+	})
+
+	handles := func(t *testing.T, limit int) map[string][][]byte {
+		db, err := f.c.DB()
+		must(t, err)
+		ids := map[string][][]byte{}
+		for _, kind := range conclusionsummariestest.Kinds {
+			all := conclusionsummariestest.HandleIDs(t, db, kind)
+			if limit > 0 && len(all) > limit {
+				all = all[:limit]
+			}
+			ids[kind] = all
+		}
+		return ids
+	}
+
+	t.Run("inputs match isolated composition", func(t *testing.T) {
+		db, err := f.c.DB()
+		must(t, err)
+		stats := conclusionsummariestest.CheckMatchIsolated(t, db, handles(t, 0))
+		for _, kind := range conclusionsummariestest.Kinds {
+			s := stats[kind]
+			t.Logf("%s: %d rows, %d keys, median %d, max %d", kind, s.Rows, s.Keys, s.Median(), s.Max)
+		}
+		// The cap on keys one call records (conclusionsummaries
+		// maxInputKeysPerCall) is set from the largest 500-row call here.
+		t.Logf("largest keys in one 500-row call, by kind: %v", conclusionsummariestest.LargestBatch(t, db, handles(t, 0), 500))
+	})
+
+	t.Run("search inputs and reindex", func(t *testing.T) {
+		db, err := f.c.DB()
+		must(t, err)
+		count := func() int {
+			var n int
+			must(t, db.QueryRow(`SELECT COUNT(*) FROM catalog_search_inputs`).Scan(&n))
+			return n
+		}
+		before := count()
+		t.Logf("catalog_search_inputs rows before the reindex: %d", before)
+		if before == 0 {
+			t.Fatal("the fixture's search inputs are empty")
+		}
+		var ids [][]byte
+		for _, kind := range conclusionsummariestest.Kinds {
+			ids = append(ids, handles(t, 0)[kind]...)
+		}
+		d := databasetest.Since(func() { must(t, searchindex.ReprojectHandles(db, ids)) })
+		t.Logf("reindex of %d handles: %v", len(ids), d)
+		if after := count(); after != before {
+			t.Errorf("catalog_search_inputs rows after the reindex: %d, before %d", after, before)
+		}
+		t.Logf("catalog_search_inputs rows after the reindex: %d", count())
+	})
+}
+
+// busyPlaceEvents is the persons of the busy-place project, one birth at the
+// City each: the City at the map's Scale holds about 1,930 events (S18-41 D-6).
+const busyPlaceEvents = 2000
+
+// busyPlace is the edit of a realistic shape that leaves only the City: every
+// event a birth, filed at the City, with no pedigree, other place or
+// organization.
+func busyPlace(s catalogShape) catalogShape {
+	s.Generations, s.Places, s.Organizations = 0, 0, 0
+	s.DeathShare, s.LocatedShare = 0, 1
+	return s
+}
+
+// TestBusyPlaceBudgets holds what a write or a proposal costs at one busy place
+// to its ceilings, on a project that holds only that place at the map's Scale
+// (busyPlaceEvents events), so a change that makes cost at a place grow with its
+// events fails here. Subtests share one fixture and run in order.
+func TestBusyPlaceBudgets(t *testing.T) {
+	lf := newLargeFixtureWith(t, busyPlaceEvents, largeOptions{Shape: busyPlace})
+	f := lf.fixture
 	onePlaceGraph := f.Graph(lf.onePlace)
 	proposeOnePlace := func() { f.propose(onePlaceGraph, nil) }
 
@@ -681,77 +773,6 @@ func TestLargeSourceBudgets(t *testing.T) {
 		})
 		t.Logf("set a research label on the city: %v", d)
 		databasetest.WithinBudget(t, "set a research label on the city", d, budgetSetLabelAtCity)
-	})
-
-	t.Run("compose every summary", func(t *testing.T) {
-		g := f.c.Graph()
-		db, err := f.c.DB()
-		must(t, err)
-		w := conclusionsummariestest.Want(map[string][][]byte{
-			vocabkey.Person: conclusionsummariestest.HandleIDs(t, db, vocabkey.Person),
-			vocabkey.Event:  conclusionsummariestest.HandleIDs(t, db, vocabkey.Event),
-		})
-		_, err = conclusionsummaries.RowsForSearch(g, w)
-		must(t, err)
-		d := databasetest.Fastest(3, func() time.Duration {
-			return databasetest.Since(func() {
-				_, err := conclusionsummaries.RowsForSearch(g, w)
-				must(t, err)
-			})
-		})
-		databasetest.WithinBudget(t, "compose every person and event row", d, budgetComposeAll)
-	})
-
-	handles := func(t *testing.T, limit int) map[string][][]byte {
-		db, err := f.c.DB()
-		must(t, err)
-		ids := map[string][][]byte{}
-		for _, kind := range conclusionsummariestest.Kinds {
-			all := conclusionsummariestest.HandleIDs(t, db, kind)
-			if limit > 0 && len(all) > limit {
-				all = all[:limit]
-			}
-			ids[kind] = all
-		}
-		return ids
-	}
-
-	t.Run("inputs match isolated composition", func(t *testing.T) {
-		db, err := f.c.DB()
-		must(t, err)
-		stats := conclusionsummariestest.CheckMatchIsolated(t, db, handles(t, 0))
-		for _, kind := range conclusionsummariestest.Kinds {
-			s := stats[kind]
-			t.Logf("%s: %d rows, %d keys, median %d, max %d", kind, s.Rows, s.Keys, s.Median(), s.Max)
-		}
-		// The cap on keys one call records (conclusionsummaries
-		// maxInputKeysPerCall) is set from the largest 500-row call here.
-		t.Logf("largest keys in one 500-row call, by kind: %v", conclusionsummariestest.LargestBatch(t, db, handles(t, 0), 500))
-	})
-
-	t.Run("search inputs and reindex", func(t *testing.T) {
-		db, err := f.c.DB()
-		must(t, err)
-		count := func() int {
-			var n int
-			must(t, db.QueryRow(`SELECT COUNT(*) FROM catalog_search_inputs`).Scan(&n))
-			return n
-		}
-		before := count()
-		t.Logf("catalog_search_inputs rows before the reindex: %d", before)
-		if before == 0 {
-			t.Fatal("the fixture's search inputs are empty")
-		}
-		var ids [][]byte
-		for _, kind := range conclusionsummariestest.Kinds {
-			ids = append(ids, handles(t, 0)[kind]...)
-		}
-		d := databasetest.Since(func() { must(t, searchindex.ReprojectHandles(db, ids)) })
-		t.Logf("reindex of %d handles: %v", len(ids), d)
-		if after := count(); after != before {
-			t.Errorf("catalog_search_inputs rows after the reindex: %d, before %d", after, before)
-		}
-		t.Logf("catalog_search_inputs rows after the reindex: %d", count())
 	})
 }
 
