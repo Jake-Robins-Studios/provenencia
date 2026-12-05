@@ -33,3 +33,11 @@ jobs:
           PROVENENCIA_NO_SYNC: "1"
         # fts5: required for catalog_search_fts (go-sqlite3 amalgamation).
         run: go test -tags fts5 ./api/... ./core/...
+      - name: Run unit tests in verify mode
+        env:
+          CGO_ENABLED: "1"
+          PROVENENCIA_NO_SYNC: "1"
+          # Every commit compares each loaded cache with the catalog; budgets
+          # skip in this run, so the normal run stays.
+          PROVENENCIA_GRAPH_VERIFY: "1"
+        run: go test -tags fts5 ./api/... ./core/...
