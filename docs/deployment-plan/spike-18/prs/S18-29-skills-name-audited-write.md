@@ -60,7 +60,7 @@ The next agent that stores a date or a name learns the write the app uses: `PutT
 
 | AC | Given / when | Then |
 | --- | --- | --- |
-| AC-3.1 | `add-ffi-handler` "Catalog RPCs" | Its unaudited examples are a card position and the type–field join; no layout row |
+| AC-3.1 | `add-ffi-handler` "Catalog RPCs" | Its unaudited examples are a subject position and the type–field join; no layout row |
 | AC-3.2 | `add-searchable-kind` checklist | No "reproject on domain mutators" line; the line names the `effects` `Search` doc that `writes.Run` reprojects in the write's transaction |
 | AC-3.3 | `add-workspace-location` §4 | The pattern it cites is `MetadataView` alone |
 | AC-3.4 | `core/database/effects/README.md` | The read vocabulary describes all eight `effects.Reads`, `evidence_graphs` included; the `Unaudited` examples are no longer "layout rows" |
@@ -79,7 +79,7 @@ The next agent that stores a date or a name learns the write the app uses: `PutT
 | `namealiases.Invalidate`, `nameformats.Invalidate`, `AddProductNicknames`, `use-catalog-session` line 62, `catalog-caches.md` rows | S18-30 |
 | `sourcevocab.AppendSuggestion` / `RemoveSuggestion` through `writes.Run` | S18-31 |
 | `add-workspace-place` | S18-06 (landed) |
-| `datevalues.Lookup`, `namevalues.Lookup` (no production caller; the rest of L39) | not planned — dropped by the user, 2026-12-01 |
+| `datevalues.Lookup`, `namevalues.Lookup` (no production caller; the rest of L39); the skills do not name them | not planned — dropped by the user, 2026-12-01 |
 | `datevalues.InsertTx` (test-support callers only) | not planned — the rule names `Insert` and `UpdateTx`, and no guidance names it after this PR |
 | The value row owner check, the hardening caps | [`docs/ideas/value-row-owner-check.md`](../../../ideas/value-row-owner-check.md), [`docs/ideas/share-packages.md`](../../../ideas/share-packages.md) |
 | Moving the `beginRead` functions onto a shared read helper | not planned — the guard's kind check holds them; no read in the list commits today |
@@ -89,7 +89,7 @@ The next agent that stores a date or a name learns the write the app uses: `PutT
 | Area | Where | Today |
 | --- | --- | --- |
 | Date writes | `core/database/datevalues/datevalues.go` `Insert`, `UpdateTx` | No caller outside the package; `Insert` writes on `c.DB()` with no audit. `UpdateTx` has no caller at all. `PutTx`, `insert`, `update` stay |
-| Date tests | `core/database/datevalues/datevalues_test.go` `TestInsertLookup` (package `datevalues`) | 35 calls to `Insert(c, …)` |
+| Date tests | `core/database/datevalues/datevalues_test.go` `TestInsertLookup` (package `datevalues`) | 33 calls to `Insert(c, …)` |
 | Name writes | `core/database/namevalues/namevalues.go` `Insert`, `InsertTx`, `UpdateTx` | `Insert` calls `db.Begin()` and commits; `InsertTx`'s only caller is `Insert`; `UpdateTx` has no caller |
 | Name tests | `core/database/namevalues/namevalues_test.go` `TestInsertLookup` (package `namevalues`) | 12 calls to `Insert(c, …)` |
 | `InsertTx` users | `core/database/graphcache/graphcachetest/graphcachetest.go` `Canon.Date`, `core/database/deleteimpact/release_audit_test.go`, `core/database/sources/records_bench_test.go` | Call `datevalues.InsertTx`; unchanged |
@@ -111,7 +111,7 @@ The next agent that stores a date or a name learns the write the app uses: `PutT
 
 | ID | Decision | Why | Rejected |
 | --- | --- | --- | --- |
-| D-1 | Each value test file gets `putNew(c, v)` *(new, unexported)*: begin on `c.DB()`, `PutTx(tx, nil, v)`, commit. Every `Insert(c, ` in those tests becomes `putNew(c, ` | The tests then store through the production write | An exported `Insert` in `export_test.go` — keeps the name the skills must not teach |
+| D-1 | Each value test file gets `putNew(c *database.Catalog, v) ([]byte, error)` *(new, unexported)*: begin on `c.DB()`, defer rollback, `PutTx(tx, nil, v)`, drop the change, commit, return the id or the first error. Every `Insert(c, ` in those tests becomes `putNew(c, ` | The tests then store through the production write | An exported `Insert` in `export_test.go` — keeps the name the skills must not teach |
 | D-2 | `datevalues.UpdateTx`, `namevalues.UpdateTx` and `namevalues.InsertTx` are deleted; `datevalues.InsertTx` stays | The first three have no caller once D-1 lands; `InsertTx` has three test-support callers | Moving `InsertTx` callers to `PutTx` — `graphcachetest` holds a `*sql.DB`, not a transaction |
 | D-3 | The guard keys its list by `path#Func` (`path#Type.Method` for a method) with a kind: `beginRead`, `beginSetup`, `beginTestSupport` *(new)* | Per function, because `evidencegraphs.go` holds a read (`UnlinkImpact`) and a write (`EnsureRefs`) | Per file — cannot tell those apart; a `*test` folder rule — the working rule asks for a named list |
 | D-4 | A `beginRead` function that calls `.Commit()` fails; a listed function that calls neither `.Begin()` nor `.BeginTx()` fails as stale | The kind is checked, not trusted, and the list cannot rot | A reason string with no check |
@@ -130,7 +130,7 @@ The next agent that stores a date or a name learns the write the app uses: `PutT
 | --- | --- | --- | --- |
 | `putNew` *(new)* in `datevalues_test.go` and `namevalues_test.go` | test helper | `Insert` | `Insert` is the name leaving; the helper calls `PutTx` |
 | `beginAllowed` *(new)*, `beginKind` *(new)* with `beginRead`, `beginSetup`, `beginTestSupport` | test table, type | `TestNoLocalSQLSurface` `allowed` map | That map is a set of method names; this one needs a kind per entry |
-| `beginSites(t, file) []beginSite` *(new)* in `begin_test.go`: each function's key, whether it calls `Begin`/`BeginTx`, whether it calls `Commit` | test func | the inline `ast.Inspect` in `TestBeginOnlyInDatabaseAndWrites` | It gains the function key and the Commit flag; the test and T-2 both call it |
+| `beginSite` *(new)* `struct { key string; begins, commits bool }`; `beginSites(rel string, f *ast.File) []beginSite` *(new)*; `checkBegin(sites []beginSite, allowed map[string]beginEntry) []string` *(new)*, which returns the error lines; `beginEntry` *(new)* `struct { kind beginKind; why string }` | test type, funcs | the inline `ast.Inspect` in `TestBeginOnlyInDatabaseAndWrites` | The walk gains the function key and the Commit flag; the check is pure so T-2 feeds it a table-local list |
 
 **Builds on.** `core/internal/gosrc` `Files`; the guard's own `ast.Inspect`; `PutTx` as the one value write.
 **Deletes.** `datevalues.Insert`, `datevalues.UpdateTx`, `namevalues.Insert`, `namevalues.InsertTx`, `namevalues.UpdateTx`; the `core/database/` prefix skip in the guard; every stale line in §4.
@@ -174,13 +174,10 @@ const (
 )
 
 // beginAllowed: key "path#Func" or "path#Type.Method".
-var beginAllowed = map[string]struct {
-	kind beginKind
-	why  string
-}{ /* the rows below */ }
+var beginAllowed = map[string]beginEntry{ /* the rows below */ }
 ```
 
-The test walks `gosrc.Files(t, "core", "api")`, skips `_test.go`, files directly in `core/database/` and files under `core/writes/`, and for each function that calls `Begin` or `BeginTx`: unlisted → error; `beginRead` and calls `Commit` → error. Then every `beginAllowed` key not seen calling `Begin`/`BeginTx` → error (stale). Each error names the key. The doc comment says the three kinds and that a write outside them goes through `writes.Run`.
+`beginSites` emits one site per top-level `FuncDecl` (key `rel#Name`, or `rel#Type.Method` with the receiver's base type name, `*` and type parameters dropped) and one site keyed `rel#` for a `Begin` outside any function; `begins` is a selector `Begin` or `BeginTx` anywhere in the body, closures included, and `commits` a selector `Commit`. `checkBegin` returns, sorted: each beginning site not in `allowed`; each `beginRead` site that commits; each `allowed` key with no beginning site (stale). Each line names the key. The test walks `gosrc.Files(t, "core", "api")`, skips `_test.go`, files with `path.Dir(file.Rel) == "core/database"` and files with the prefix `core/writes/`, parses the rest, calls `checkBegin` once over every file's sites with `beginAllowed`, and fails listing the lines. The doc comment says the three kinds and that a write outside them goes through `writes.Run`.
 
 | Key | Kind | Why (the `why` string) |
 | --- | --- | --- |
@@ -225,6 +222,9 @@ None — the regenerated `engine.pb.swift` changes two comments only.
 | --- | --- | --- |
 | `.agents/skills/add-date-value/SKILL.md:30` | "Call sites for storage: `datevalues.Insert(c, v)` / `datevalues.Lookup(c, id)`." | "Storage: an owner (an Observation, a Source) stores its date inside `writes.Run` with `datevalues.PutTx(tx, prevID, v)`, which edits the row the owner holds in place or inserts one and returns the audit change, and releases a replaced date through `deleteimpact.ReleaseReplaced`; reads use `datevalues.LookupTx` / `LookupManyTx`." |
 | `.agents/skills/add-name-value/SKILL.md:30` | "Call sites for storage: `namevalues.Insert(c, v)` / `namevalues.Lookup(c, id)`." | The same sentence with "an owner (an Observation) stores its name", `namevalues.PutTx`, and reads `namevalues.LookupTx` / `LookupManyTx` |
+| `.agents/skills/add-date-value/SKILL.md` "Extending helpers" item 3 | "Functions take `*database.Catalog` today (same as `users`). Tx-scoped inserts wait until an audited write path needs them." | "Writes take the transaction of `writes.Run`: `datevalues.PutTx(tx, prevID, v)` edits the row the owner holds in place (or inserts) and returns the audit change; `RowMap` builds the audit row; a replaced date is released through `deleteimpact.ReleaseReplaced`." |
+| `docs/seeded-vocabulary.md` §4.1 | "Unknown non-empty keys are refused on Insert." | "`namevalue.Validate` refuses unknown non-empty keys." |
+| `.agents/skills/review-pr/lenses/quick.md` "Good finding shape" | `UpdateTx` (each mention) and `(line 114)`, `(line 126)` | `PutTx`, with no line numbers |
 | `.agents/skills/add-name-value/SKILL.md:47` | "`Validate` (and so Insert) **rejects**" | "`Validate` (and so `PutTx`) **rejects**" |
 | `.agents/skills/add-name-value/SKILL.md:55` | "Prefer **new** rows when a name assertion changes rather than mutating an existing NameValue." | "When an owner's name changes, `PutTx` edits the row the owner holds in place, so the id stays." |
 | `.agents/skills/add-name-value/SKILL.md:65` item 3 | "Functions take `*database.Catalog` today (same as `datevalues`). An owner on an audited write path uses the Tx forms:" | "Writes take the transaction of `writes.Run`:" (the rest of the item stays) |
@@ -234,10 +234,10 @@ None — the regenerated `engine.pb.swift` changes two comments only.
 | `core/namevalue/namevalue.go` `MaxPartBytes` | "Insert and Validate are not bounded here yet." | "PutTx and Validate do not bound it yet." |
 | `docs/structured-name-model.md` §part types | "Insert rejects unknown non-empty types." | "`Validate` rejects unknown non-empty types." |
 | `docs/ideas/share-packages.md` row S14-26 | "not in `namevalue` `Insert` or `Validate`" | "not in `namevalues.PutTx` or `namevalue.Validate`" |
-| `.agents/skills/add-ffi-handler/SKILL.md` "Catalog RPCs" | "(a layout row, the type–field join)" | "(a card position, the type–field join)" |
+| `.agents/skills/add-ffi-handler/SKILL.md` "Catalog RPCs" | "(a layout row, the type–field join)" | "(a subject position, the type–field join)" |
 | `.agents/skills/add-searchable-kind/SKILL.md` checklist | "Write-path reproject on domain mutators (same tx when practical)" | "A `Search` doc on the table's `effects` entry: `writes.Run` reprojects the document in the write's transaction (§3 item 2); a mutator never reprojects itself" |
 | `.agents/skills/add-workspace-location/SKILL.md` §4 | "(pattern: `SourcesListView`, `MetadataView`)" | "(pattern: `MetadataView`)" |
-| `core/database/effects/README.md` `Unaudited` sentence | "(`users`, layout rows, grade tables)" | "(`users`, card positions, grade tables)" |
+| `core/database/effects/README.md` `Unaudited` sentence | "(`users`, layout rows, grade tables)" | "(`users`, subject positions, grade tables)" |
 | `core/database/effects/README.md` `Set.Reads` vocabulary | after the `evidence_graph_progress` entry | add "`evidence_graphs` (a Source's graph list with each graph's linked Artifacts; moved by a graph row and by its Artifact links)" |
 
 ### Strings
@@ -249,7 +249,7 @@ None — no user-facing copy.
 **STEP-1 — The value writes leave production code**
 Files: `core/database/datevalues/datevalues.go`, `datevalues_test.go`, `core/database/namevalues/namevalues.go`, `namevalues_test.go`. Skills: `add-date-value`, `add-name-value`.
 Do: add `putNew` (D-1) to each test file and switch its `Insert(c, ` calls; delete the functions in **Deletes**; drop imports that go unused.
-Check: `CGO_ENABLED=1 go test -tags fts5 ./core/database/datevalues/ ./core/database/namevalues/` passes; `go vet ./...` passes; `rg -n "\b(Insert|UpdateTx)\(" core/database/datevalues core/database/namevalues` lists only `InsertTx` in `datevalues.go`.
+Check: `CGO_ENABLED=1 go test -tags fts5 ./core/database/datevalues/ ./core/database/namevalues/` passes; `go vet ./...` passes; `rg -n "\b(Insert|UpdateTx)\(" core/database/datevalues core/database/namevalues` prints nothing, and `rg -n "func InsertTx" core/database/datevalues` prints one line.
 
 **STEP-2 — The Begin guard names each transaction**
 Files: `core/writes/begin_test.go`.
@@ -258,7 +258,7 @@ Check: `CGO_ENABLED=1 go test -tags fts5 ./core/writes/` passes.
 
 **STEP-3 — The value guidance names `PutTx`**
 Files: the value rows of **Design → Guidance**, `api/proto/engine.proto`, the regenerated `api/proto/engine/engine.pb.go` and `macos/App/Platform/Generated/engine.pb.swift`.
-Do: the replacements; `./scripts/generate-proto.sh`.
+Do: the replacements; `./scripts/generate-proto.sh`. Where `protoc` or a plugin is missing, edit the same two comments by hand in `engine.pb.go` and `engine.pb.swift` (comment text only) and say so in the PR body.
 Check: the §10 step 1 commands print nothing; `python3 scripts/check-guidance-names.py` passes.
 
 **STEP-4 — The other stale lines**
@@ -278,7 +278,7 @@ Commits: one per behavior. The subject is one full imperative sentence ending in
 | ID | Layer | File · test | Case: input → expected | Covers |
 | --- | --- | --- | --- | --- |
 | T-1 | Go | `datevalues_test.go`, `namevalues_test.go` `TestInsertLookup`, `TestPutTx` | Unchanged cases through `putNew` → pass | AC-2.5, D-1 |
-| T-2 | Go | `core/writes/begin_test.go` `TestBeginGuardRules` *(new)*, table-driven over source strings parsed with `parser.ParseFile(…, src, 0)` through `beginSites` | 1: `func F() { db.Begin() }`, unlisted → one error `p#F`. 2: listed `beginRead`, body `tx, _ := db.Begin(); tx.Commit()` → error. 3: listed `beginSetup` with `Begin` and `Commit` → none. 4: listed, body has no `Begin` → stale error. 5: `var _ = db.Begin` at package level → error `p#`. 6: `func (k *K) M() { db.BeginTx(ctx, nil) }` listed as `p#K.M` → none | AC-2.1, AC-2.2, AC-2.3, AC-2.4, D-3, D-4, D-5 |
+| T-2 | Go | `core/writes/begin_test.go` `TestBeginGuardRules` *(new)*, table-driven: each row a source string (rel `p`) parsed with `parser.ParseFile(…, src, 0)`, through `beginSites`, then `checkBegin` with the row's own `allowed` map | 1: `func F() { db.Begin() }`, unlisted → one error `p#F`. 2: listed `beginRead`, body `tx, _ := db.Begin(); tx.Commit()` → error. 3: listed `beginSetup` with `Begin` and `Commit` → none. 4: listed, body has no `Begin` → stale error. 5: `var _ = db.Begin` at package level → error `p#`. 6: `func (k *K) M() { db.BeginTx(ctx, nil) }` listed as `p#K.M` → none | AC-2.1, AC-2.2, AC-2.3, AC-2.4, D-3, D-4, D-5 |
 | T-3 | Go | `core/writes/begin_test.go` `TestBeginOnlyInDatabaseAndWrites` | The repo at this PR → pass | AC-2.5 |
 
 Must stay green: everything `scripts/check-pr.sh` runs; `check-guidance-names.py` is the check most likely to fail if a line in **Design → Guidance** is missed.
@@ -313,7 +313,7 @@ No app check: nothing the app shows changes.
    ```
 
    ```bash
-   rg -nw Insert .agents/skills/add-date-value .agents/skills/add-name-value .cursor/rules/date-values.mdc .cursor/rules/name-values.mdc docs/structured-name-model.md core/namevalue/namevalue.go docs/ideas/share-packages.md
+   rg -nw Insert .agents/skills/add-date-value .agents/skills/add-name-value .cursor/rules/date-values.mdc .cursor/rules/name-values.mdc docs/structured-name-model.md docs/seeded-vocabulary.md core/namevalue/namevalue.go docs/ideas/share-packages.md
    ```
 
 2. AC-1.2, AC-1.3, AC-3.1, AC-3.2, AC-3.3, AC-3.4: open each file named in the AC and read the line against **Design → Guidance**; each reads as the With column.
@@ -324,7 +324,7 @@ No app check: nothing the app shows changes.
 | Risk | Mitigation |
 | --- | --- |
 | S18-30 lands first and deletes `add.go` | D-4 reports the row stale; drop it (§6 Go core) |
-| A missed guidance line | `check-guidance-names.py` catches `UpdateTx`; the §10 sweeps catch `Insert` |
+| A missed guidance line | The §10 sweeps; `check-guidance-names.py` does not catch them, since other packages keep an `UpdateTx` |
 
 **Stop and report if:**
 
