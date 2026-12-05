@@ -69,7 +69,7 @@ The catalog has one SQLite connection, and the transaction `writes.RunChanges` o
 | --- | --- |
 | A write's own graph (`graphcache.Over`) | not planned (map: unchanged) |
 | A cache hit inside a write | not planned (D-2) |
-| A `*sql.DB` fetched before the write and queried inside it | not planned: nothing outside `graphcache` keeps the handle (`rg "\*sql\.DB$" core api` finds only `graphcache.Graph.db` and `graphcachetest`) |
+| A `*sql.DB` fetched before the write and queried inside it | not planned: no non-test code outside `Catalog` and `graphcache` keeps the handle (`rg -n "\*sql\.DB\s*$" core api -g "!*_test.go"` lists `Catalog.db`, `Graph.db` and `graphcachetest`) |
 | `Catalog.Read` | S18-29 (it calls `c.DB()`, so it gains the error) |
 
 ## 4. Current state
@@ -153,8 +153,8 @@ None — no catalog change.
 | --- | --- |
 | `core/database` (`tx.go`) | `ErrReadInWrite` (D-5). `BeginWrite` sets `txOpen` under `c.mu` after `db.Begin()` succeeds. `func (t *Tx) Commit() error` and `func (t *Tx) Rollback() error` call the `*sql.Tx` method, then clear `txOpen` under `c.mu` when `t.catalog` is non-nil. `func (c *Catalog) readable() error`: `ErrReadInWrite` while `txOpen`. `Querier` comment: "A read inside writes.Run must use the Tx: the catalog has one connection, and a read on the catalog while the transaction is open returns ErrReadInWrite." |
 | `core/database` (`catalog.go`) | `DB()` returns `nil, err` from `readable()` after the closed check. `BeginWrite` already calls `DB()` before setting `txOpen`, so it is not refused. `attachGraph`: `graphcache.New(c.db, c.readable)` |
-| `core/database/graphcache` (`graph.go`) | `New(db *sql.DB, readable func() error)`; `readErr()` returns nil when `alt` is set or `readable` is nil, else `readable()`. `query` returns `nil, err`; `queryRow` returns `g.db.QueryRowContext(refusedContext{err}, …)`. `refusedContext` implements `context.Context`: `Done` a closed channel, `Err` the error, `Deadline` none, `Value` nil; its doc comment names `database/sql`'s expired-context check and T-1. `Over` calls `New(nil, nil)` |
-| `core/database/graphcache` (`load.go`, `verify.go`) | `LinkLoadSQL`: `New(nil, nil)`. `Verify`: after the nil check, `if err := g.readErr(); err != nil { return err }` |
+| `core/database/graphcache` (`graph.go`) | `New(db *sql.DB, readable func() error)`; `readErr()` returns nil when `alt` is set or `readable` is nil, else `readable()`. `query` and `queryRow` call `readErr()` before `g.note()`, so a refused read counts no query; `query` returns `nil, err`, `queryRow` returns `g.db.QueryRowContext(refusedContext{err}, …)`. `refusedContext` implements `context.Context`: `Done` a closed channel, `Err` the error, `Deadline` none, `Value` nil; its doc comment names `database/sql`'s expired-context check and T-1. `Over` calls `New(nil, nil)` |
+| `core/database/graphcache` (`load.go`, `verify.go`) | `LinkLoadSQL`: `New(nil, nil)`. `Verify`: after `g == nil` and before the `truthFn == nil` check, `if err := g.readErr(); err != nil { return err }` |
 
 ### FFI
 
@@ -178,11 +178,11 @@ Check: `CGO_ENABLED=1 PROVENENCIA_NO_SYNC=1 go test -tags fts5 ./core/database/`
 **STEP-2 — The catalog graph refuses a query while the transaction is open**
 Files: `core/database/graphcache/graph.go`, `load.go`, `verify.go`, `core/database/catalog.go` (`attachGraph`), `core/writes/run_test.go`.
 Do: the `graphcache` rows of §6 and `attachGraph`; T-1, T-2.
-Check: `CGO_ENABLED=1 PROVENENCIA_NO_SYNC=1 go test -tags fts5 ./core/writes/ ./core/database/graphcache/...` passes.
+Check: `CGO_ENABLED=1 PROVENENCIA_NO_SYNC=1 go test -tags fts5 ./core/writes/ ./core/database/graphcache/...` passes; `CGO_ENABLED=1 go vet -tags fts5 ./core/... ./api/...` passes (`New`'s only callers are `attachGraph`, `Over` and `LinkLoadSQL`).
 
 **STEP-3 — Docs**
 Files: `core/writes/README.md`, `.agents/skills/add-catalog-query/SKILL.md`, `docs/deployment-plan/spike-18/completed.md`, `docs/deployment-plan/spike-18/deployment-plan.md` (map row), this plan.
-Do: README paragraph 1, after "rather than `Catalog.DB`.": "A read on `Catalog.DB()` or a query on the catalog graph while the transaction is open returns `database.ErrReadInWrite`; `AfterCommit` steps and listeners run after the commit and read the catalog." Skill, "Reads inside a write" paragraph 1: replace "waits on the transaction that is already open" with "returns `database.ErrReadInWrite`, and so does a miss on `c.Graph()`". Then the DoD lines.
+Do: README paragraph 1, after "rather than `Catalog.DB`.": "A read on `Catalog.DB()` or a query on the catalog graph while the transaction is open returns `database.ErrReadInWrite`; `AfterCommit` steps and listeners run after the commit and read the catalog." Skill, "Reads inside a write" paragraph 1: replace "waits on the transaction that is already open" with "returns `database.ErrReadInWrite`, and so does a miss on `c.Graph()`". Map row status `Landed #N`; `completed.md` gets a paragraph at the top in the shape of the others (bold `**S18-28 — title** ([#N](…)).`, then two or three sentences); this plan's Status and a Landed note.
 Check: `scripts/check-pr.sh` prints `check-pr: PASS`.
 
 Commits: one per step. The subject is one full imperative sentence ending in a period ("Return an error for a catalog read inside a write.").
@@ -195,7 +195,7 @@ Commits: one per step. The subject is one full imperative sentence ending in a p
 | T-2 | Go | `core/writes/run_test.go` `TestRunReadsAfterCommit` *(new)* | Table: an `AfterCommit` step reading `c.Graph().Vocabulary()` (after a drop) and `QueryRow("SELECT 1")` on `c.DB()` → nil; a listener (`Listen`) whose `OnCommit` queries `c.DB()` → nil and `RunChanges` returns nil; a closure returning `errors.New("fail")` and one returning no changes, then `c.DB()` and a query → nil | AC-2.1, AC-2.2, AC-2.3, D-1 |
 | T-3 | Go | `core/database/catalog_test.go` `TestBeginWriteRefusesReads` *(new)* | Table over close = `Commit`, `Rollback`, `Commit` then `Rollback`: `Create` a catalog, `BeginWrite` → `DB()` is `ErrReadInWrite`; close → `DB()` and `SELECT 1` succeed before `EndWrite` | AC-2.4, D-1 |
 
-Must stay green: everything `scripts/check-pr.sh` runs, `go-verify` included (every commit there runs `Verify` from a listener, after COMMIT). Most likely to break: `core/database/graphcache` (the `New` signature) and the `deleteimpact` and `sourcetypes` tests that call `BeginWrite` directly.
+Must stay green: everything `scripts/check-pr.sh` runs, `go-verify` included (every commit there runs `Verify` from a listener, after COMMIT). Most likely to break: `core/database/graphcache` (the `New` signature) and every test that calls `BeginWrite` directly (`deleteimpact`, `sourcetypes`, `effects`).
 
 ## 9. Definition of done
 
