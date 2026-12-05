@@ -24,7 +24,6 @@ func BenchmarkGraphIndex(b *testing.B) {
 	seed.Commit()
 
 	g := c.Graph()
-	g.Drop()
 	var build time.Duration
 	heap := databasetest.HeapDelta(func() {
 		start := time.Now()
@@ -50,7 +49,6 @@ func BenchmarkGraphIndex(b *testing.B) {
 		craft.Exec(`INSERT INTO evidence_graphs (id, ref, source_id, name) VALUES (?, ?, ?, ?)`, databasetest.BenchID(3, heavy+i), "GPH-B"+strconv.Itoa(heavy+i), databasetest.BenchID(1, wide), "Wide "+strconv.Itoa(i))
 	}
 	craft.Commit()
-	g.Drop()
 	if _, err := evidencegraphs.IndexOf(g); err != nil {
 		b.Fatal(err)
 	}
