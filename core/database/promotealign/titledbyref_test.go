@@ -32,9 +32,8 @@ func TestTitledByRefRows(t *testing.T) {
 		prop := f.propose(f.Graph(srcB), fixed)
 		var w conclusionsummaries.Want
 		for _, r := range prop.Rows {
-			w.Add(r.Kind, r.HandleID)
-			for _, a := range r.Alternatives {
-				w.Add(r.Kind, a.HandleID)
+			for _, id := range r.HandleIDs() {
+				w.Add(r.Kind, id)
 			}
 		}
 		summaries, err := conclusionsummaries.ByIDs(f.c, w)
@@ -70,5 +69,41 @@ func TestTitledByRefRows(t *testing.T) {
 	onLabelled := titledByRef(graphalign.Fixed{SubjectID: nameless.ID, HandleID: labelled.Entity.ID})
 	if g := onLabelled[string(nameless.ID)]; !g.New || has(g.Handles, labelled.Entity.ID) {
 		t.Errorf("fixed onto a labelled handle: %+v", g)
+	}
+}
+
+// A nameless row whose proposal offers a ref-titled handle as an alternative
+// (not placed or fixed on it) still reports that handle.
+func TestTitledByRefRowsAlternative(t *testing.T) {
+	f := newFixture(t)
+	mother := f.Person(f.source, f.artifact, "Mary Smith")
+	son := f.SexOnly(f.source, f.artifact, "male")
+	f.Relationship(f.source, f.artifact, mother, son, "parent")
+	hMary := f.promote(mother).Entity.ID
+	hSon := f.promote(son).Entity.ID
+
+	src, art := f.NewSource("Baptism")
+	mother2 := f.Person(src, art, "Mary Smith")
+	son2 := f.SexOnly(src, art, "male")
+	f.Relationship(src, art, mother2, son2, "parent")
+
+	prop := f.propose(f.Graph(src), []graphalign.Fixed{{SubjectID: mother2.ID, HandleID: hMary}})
+	row := rowFor(prop, son2.ID)
+	if row.Target == graphalign.TargetHandle || len(row.Alternatives) == 0 || !bytes.Equal(row.Alternatives[0].HandleID, hSon) {
+		t.Fatalf("row %+v, want no placement and the son's handle as an alternative", row)
+	}
+	var w conclusionsummaries.Want
+	for _, r := range prop.Rows {
+		for _, id := range r.HandleIDs() {
+			w.Add(r.Kind, id)
+		}
+	}
+	summaries, err := conclusionsummaries.ByIDs(f.c, w)
+	must(t, err)
+	got, err := promotealign.TitledByRefRows(f.c, f.Graph(src), prop, summaries)
+	must(t, err)
+	g := got[string(son2.ID)]
+	if !g.New || len(g.Handles) != 1 || !bytes.Equal(g.Handles[0], hSon) {
+		t.Fatalf("row %+v, want New and the son's handle", g)
 	}
 }
