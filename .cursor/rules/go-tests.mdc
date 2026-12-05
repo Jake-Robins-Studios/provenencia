@@ -8,7 +8,7 @@ alwaysApply: false
 
 Run every `go test` with `PROVENENCIA_NO_SYNC=1`, as `scripts/check-pr.sh` and CI do: a catalog commit otherwise waits on a full drive flush, and the suite times out. A test that needs the app's sync clears it with `t.Setenv` (`TestCommitIsDurable`).
 
-`scripts/check-pr.sh` and CI also run the whole suite in verify mode (`PROVENENCIA_GRAPH_VERIFY=1`), where every commit compares each loaded cache with the catalog and a mismatch fails the write that made it. The four large-project timing tests in `promotealign` skip there (`skipInVerifyMode`) until S18-41.
+`scripts/check-pr.sh` and CI also run the whole suite in verify mode (`PROVENENCIA_GRAPH_VERIFY=1`), where every commit compares each loaded cache with the catalog and a mismatch fails the write that made it. The four large-project timing tests in `promotealign` skip there (`skipInVerifyMode`) until S18-41; the helper is for those four only, no new caller.
 
 - A test that writes rows a held cache reads, outside a write (raw SQL), calls `c.Graph().Drop()` after them.
 - A test that runs a write returns every change the write made.

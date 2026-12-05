@@ -94,9 +94,9 @@ func RunChanges(c *database.Catalog, op Op, fn func(tx *database.Tx) ([]rowchang
 	if err := tx.Commit(); err != nil {
 		return Result{}, err
 	}
-	// The commit has landed, so nothing after it fails the call: returning an
-	// error made the client retry a write that saved. A failure or a panic
-	// drops every listener and is logged.
+	// The commit has landed, so nothing after it fails the call, except a Verify
+	// mismatch in verify mode: returning an error made the client retry a write
+	// that saved. A failure or a panic drops every listener and is logged.
 	commit := Result{Activity: effects.Activity{Revision: rev, At: at}, Effects: set}
 	if err := tx.RunAfterCommit(); err != nil {
 		log.Printf("provenencia: after commit rev %d: %v", rev, err)
