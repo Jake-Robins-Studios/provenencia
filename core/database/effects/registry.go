@@ -7,23 +7,18 @@ import (
 	"github.com/Jake-Robins-Studios/provenencia/core/database/rowchange"
 )
 
-// Search document kinds. Nothing reads these until the write orchestrator does.
-const (
-	DocSource        = "source"
-	DocSourceType    = "source_type"
-	DocMetadataField = "metadata_field"
-	DocEvidenceGraph = string(catalogmodel.KindEvidenceGraph)
-)
-
 // SearchDoc is one reprojection: Kind says which document, Path says whose ids.
+// Kind is the catalog Kind of the ids a projector takes, not the kind column of
+// catalog_search_docs: KindCanonicalEntity ids are handles of four document
+// kinds. Path ends at the table of Kind.
 type SearchDoc struct {
-	Kind string
+	Kind catalogmodel.Kind
 	Path Path
 }
 
 // SearchIDs is a resolved search reprojection: one document kind and its ids.
 type SearchIDs struct {
-	Kind string
+	Kind catalogmodel.Kind
 	IDs  [][]byte
 }
 
@@ -390,8 +385,8 @@ var registry = map[string]Effect{
 		Reads:       []ReadPath{{ReadSourceRecords, self()}},
 		SourceScope: self(),
 		Search: []SearchDoc{
-			{Kind: DocSource, Path: self()},
-			{Kind: DocEvidenceGraph, Path: onField("title", graphsOfSource(self()))},
+			{Kind: catalogmodel.KindSource, Path: self()},
+			{Kind: catalogmodel.KindEvidenceGraph, Path: onField("title", graphsOfSource(self()))},
 		},
 		Deleted: onDelete(self()),
 		// A create, a delete or a type change moves the sidebar count and the
@@ -402,7 +397,7 @@ var registry = map[string]Effect{
 	"source_notes": {
 		Entity:      "source_note",
 		SourceScope: field("source_id"),
-		Search:      []SearchDoc{{Kind: DocSource, Path: field("source_id")}},
+		Search:      []SearchDoc{{Kind: catalogmodel.KindSource, Path: field("source_id")}},
 	},
 	// The metadata tables' Entity, SourceScope and Lists come from
 	// catalogmodel.MetadataTables (metadataEffects); only extras are listed.
@@ -413,7 +408,7 @@ var registry = map[string]Effect{
 			{ReadInheritedValues, field("source_id")},
 			{ReadCitationBoards, graphsOfSource(field("source_id"))},
 		},
-		Search: []SearchDoc{{Kind: DocSource, Path: field("source_id")}},
+		Search: []SearchDoc{{Kind: catalogmodel.KindSource, Path: field("source_id")}},
 	},
 	"artifact_metadata": {
 		Reads: []ReadPath{{ReadCitationBoards, from("artifact_id", chain(inbound("citations", "artifact_id"), field("graph_id")))}},
@@ -426,10 +421,10 @@ var registry = map[string]Effect{
 		Reads:       []ReadPath{{ReadSourceRecords, field("source_id")}},
 		SourceScope: field("source_id"),
 		Handles:     onField("credibility_grade_id", from("source_id", sqlPath("canonical_entities", sqlHandlesForSource))),
-		Search:      []SearchDoc{{Kind: DocSource, Path: field("source_id")}},
+		Search:      []SearchDoc{{Kind: catalogmodel.KindSource, Path: field("source_id")}},
 	},
 	"source_metadata_layout": {
-		Search: []SearchDoc{{Kind: DocSource, Path: field("source_id")}},
+		Search: []SearchDoc{{Kind: catalogmodel.KindSource, Path: field("source_id")}},
 	},
 	// A Citation's value names the graphs its Citation's Observations show.
 	"citation_metadata": {
@@ -451,7 +446,7 @@ var registry = map[string]Effect{
 			{ReadCitationBoards, onField("source_id", chain(inbound("citations", "artifact_id"), field("graph_id")))},
 		},
 		SourceScope: field("source_id"),
-		Search:      []SearchDoc{{Kind: DocSource, Path: field("source_id")}},
+		Search:      []SearchDoc{{Kind: catalogmodel.KindSource, Path: field("source_id")}},
 	},
 	"citations": {
 		Entity:        "citation",
@@ -499,7 +494,7 @@ var registry = map[string]Effect{
 			{ReadCitationBoards, onField("source_id", self())},
 		},
 		SourceScope: field("source_id"),
-		Search:      []SearchDoc{{Kind: DocEvidenceGraph, Path: self()}},
+		Search:      []SearchDoc{{Kind: catalogmodel.KindEvidenceGraph, Path: self()}},
 		Deleted:     onDelete(self()),
 	},
 	"evidence_graph_artifacts": {
@@ -510,7 +505,7 @@ var registry = map[string]Effect{
 	"files": {
 		Entity:      "file",
 		SourceScope: chain(inbound("artifacts", "file_id"), field("source_id")),
-		Search:      []SearchDoc{{Kind: DocSource, Path: chain(inbound("artifacts", "file_id"), field("source_id"))}},
+		Search:      []SearchDoc{{Kind: catalogmodel.KindSource, Path: chain(inbound("artifacts", "file_id"), field("source_id"))}},
 	},
 	"date_values":      ownedValue("date_value", "value_date_id", inbound("sources", "date_value_id")),
 	"name_values":      ownedValue("name_value", "value_name_id"),
@@ -527,9 +522,9 @@ var registry = map[string]Effect{
 		// change (citation_*) reprojects nothing. The type document is
 		// searchindex.ReprojectSourceType; the Source document, ReprojectSource.
 		Search: []SearchDoc{
-			{Kind: DocSourceType, Path: union(
+			{Kind: catalogmodel.KindSourceType, Path: union(
 				onField("label", self()), onField("description", self()), onField("icon_key", self()))},
-			{Kind: DocSource, Path: union(
+			{Kind: catalogmodel.KindSource, Path: union(
 				onField("label", inbound("sources", "source_type_id")),
 				onField("icon_key", inbound("sources", "source_type_id")))},
 		},
@@ -538,7 +533,12 @@ var registry = map[string]Effect{
 		Entity:  "metadata_field",
 		Deleted: onDelete(self()),
 		Lists:   []List{ListSourceVocabulary},
-		Search:  []SearchDoc{{Kind: DocMetadataField, Path: self()}},
+		Search: []SearchDoc{
+			{Kind: catalogmodel.KindMetadataField, Path: self()},
+			// A Source document copies the label into its metadata: lines
+			// (searchindex.ReprojectSource). The key is immutable.
+			{Kind: catalogmodel.KindSource, Path: onField("label", chain(inbound("source_metadata", "field_id"), field("source_id")))},
+		},
 		// Only an Unknown Citation value prints the unknown text, in a loaded graph.
 		EvidenceGraph: onField("unknown_text", sqlPath("evidence_graphs", sqlGraphsForUnknownFieldValues)),
 	},
@@ -555,6 +555,11 @@ var registry = map[string]Effect{
 		// A neutral term reconciles differently, so the handles that observe
 		// it are recomputed.
 		Handles: onField("neutral", sqlPath("canonical_entities", sqlHandlesForTerm)),
+		// A handle document copies a type term's label into an Event's title
+		// and alias line and an Organization's alias line
+		// (searchindex.ReprojectHandles). It moves no reconciled value, so the
+		// handles are reprojected, not recomputed.
+		Search: []SearchDoc{{Kind: catalogmodel.KindCanonicalEntity, Path: onField("label", sqlPath("canonical_entities", sqlHandlesForTerm))}},
 		Structure: union(
 			onField("directed", self()),
 			onField("inverse_key", self()),
@@ -598,7 +603,7 @@ var registry = map[string]Effect{
 		Unaudited: true,
 		// A new thumbnail moves the search documents of the Sources holding
 		// its source File, which show its path.
-		Search: []SearchDoc{{Kind: DocSource, Path: chain(field("source_file_id"), inbound("artifacts", "file_id"), field("source_id"))}},
+		Search: []SearchDoc{{Kind: catalogmodel.KindSource, Path: chain(field("source_file_id"), inbound("artifacts", "file_id"), field("source_id"))}},
 	},
 }
 
@@ -757,8 +762,16 @@ func (e Effect) validateSearch(table string) error {
 		if doc.Kind == "" || doc.Path.zero() {
 			return errf("%s: search doc is incomplete", table)
 		}
-		if _, err := doc.Path.check(table); err != nil {
+		docTable, ok := catalogmodel.TableOf(doc.Kind)
+		if !ok {
+			return errf("%s: search doc kind %q documents no table", table, doc.Kind)
+		}
+		end, err := doc.Path.check(table)
+		if err != nil {
 			return errf("%s search: %v", table, err)
+		}
+		if end != docTable.Name {
+			return errf("%s: search doc %s ends at %s, want %s", table, doc.Kind, end, docTable.Name)
 		}
 	}
 	return nil

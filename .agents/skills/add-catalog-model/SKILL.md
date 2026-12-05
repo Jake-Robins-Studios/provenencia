@@ -19,7 +19,7 @@ Update the model in the **same PR** as the migration that adds, changes, or drop
 ## Add
 
 1. One `Tables` row: `Name`, `PK` when the table has one, `Bucket`. Skip `sqlite_%` and `catalog_search_fts%`.
-2. A `Kind` constant when delete policy or a probe names the table. The value is the stable machine key (`source`), not the table name (`sources`). Set `Table.Kind` to that constant, and set `PK` to the primary-key column. `tableByKind` returns the row only when that kind is in `deleteimpact`'s deletable set; add it there only for an official delete lookup. The existence query is `SELECT 1 FROM <name> WHERE <pk> = ?`, taken from the table row. Facet, skip, and pool tables usually have a bucket and no kind.
+2. A `Kind` constant when delete policy or a probe names the table, or when an `effects` `SearchDoc` documents it (`validateSearch` requires the kind to name a table and the path to end there). The value is the stable machine key (`source`), not the table name (`sources`). Set `Table.Kind` to that constant, and set `PK` to the primary-key column. `catalogmodel.TableOf` is the one Kind-to-table lookup. `deleteimpact`'s `tableByKind` is `TableOf` plus the deletable check: it returns the row only when that kind is in `deleteimpact`'s deletable set; add it there only for an official delete lookup. The existence query is `SELECT 1 FROM <name> WHERE <pk> = ?`, taken from the table row. Facet, skip, and pool tables usually have a bucket and no kind.
 3. One `FKs` row per live FK: `From`, `Column` (the leading column), `To`, `OnDelete`, `Bucket`. A composite key sets `FromCols` to the full column tuple in `PRAGMA` order and is keyed by seq 0 (`identity_claims` `subject_id` + `subject_type_id`). `Audited: true` only on a `CASCADE` whose rows official deletes release and audit — not on `BucketOptional` `SET NULL` back-pointers (those use `optionalPointer` in `deleteimpact`). Empty and `RESTRICT` compare as `NO ACTION`.
 4. The leading column needs a covering index (explicit, `UNIQUE`, or primary key leftmost).
 5. A resource FK needs a list probe; an audited `CASCADE` needs one facet release; a deletable parent's `BucketOptional` `SET NULL` FK needs one `optionalPointer` release. Those stay in `deleteimpact`. An owned-outbound FK is the whole registration: `deleteimpact` derives the release from it, and an owned-outbound row table registers `PK`.
@@ -58,4 +58,5 @@ CGO_ENABLED=1 go test -tags fts5 ./core/database/catalogmodel ./core/database/de
 - Import `deleteimpact`, `audit`, or a domain package from `catalogmodel`.
 - Put `Exists` SQL, probes, or releases on `Table` or `FK`.
 - Register a kind, table, or FK for a table that does not exist yet.
+- Loop over `catalogmodel.Tables` by `Kind` yourself; call `catalogmodel.TableOf`.
 - Re-export `type Kind = catalogmodel.Kind` or `const KindSource = catalogmodel.KindSource`.

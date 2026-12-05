@@ -212,10 +212,8 @@ func New(db *sql.DB) *Graph {
 }
 
 func mustTable(kind catalogmodel.Kind) string {
-	for _, t := range catalogmodel.Tables {
-		if t.Kind == kind {
-			return t.Name
-		}
+	if t, ok := catalogmodel.TableOf(kind); ok {
+		return t.Name
 	}
 	panic("graphcache: catalog model missing " + string(kind))
 }

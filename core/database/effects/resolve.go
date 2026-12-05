@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"fmt"
 
+	"github.com/Jake-Robins-Studios/provenencia/core/database/catalogmodel"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/dbsql"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/rowchange"
 )
@@ -59,8 +60,8 @@ func Resolve(q dbsql.Querier, changes []rowchange.Change) (Set, error) {
 	}
 	ghosts := ghostsFrom(changes)
 	var set Set
-	search := map[string][][]byte{}
-	var searchOrder []string
+	search := map[catalogmodel.Kind][][]byte{}
+	var searchOrder []catalogmodel.Kind
 	listed := map[List]bool{}
 	reads := map[Read][][]byte{}
 	deleted := map[string][][]byte{}

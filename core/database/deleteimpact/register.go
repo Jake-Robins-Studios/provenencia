@@ -118,16 +118,14 @@ func tableByKind(kind catalogmodel.Kind) (kindTable, bool) {
 	if !deletableKinds[kind] {
 		return kindTable{}, false
 	}
-	for _, t := range catalogmodel.Tables {
-		if t.Kind != kind || t.Name == "" || t.PK == "" {
-			continue
-		}
-		return kindTable{
-			Table:  t,
-			Exists: fmt.Sprintf(`SELECT 1 FROM %s WHERE %s = ?`, t.Name, t.PK),
-		}, true
+	t, ok := catalogmodel.TableOf(kind)
+	if !ok || t.Name == "" || t.PK == "" {
+		return kindTable{}, false
 	}
-	return kindTable{}, false
+	return kindTable{
+		Table:  t,
+		Exists: fmt.Sprintf(`SELECT 1 FROM %s WHERE %s = ?`, t.Name, t.PK),
+	}, true
 }
 
 func inboundFor(kind catalogmodel.Kind) []inboundEdge {

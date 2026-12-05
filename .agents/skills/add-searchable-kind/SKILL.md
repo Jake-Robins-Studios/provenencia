@@ -29,6 +29,7 @@ Authoritative behavior: [`docs/deployment-plan/archive/spike-3/omnibar-search.md
 - [ ] FTS projector in core/database/searchindex (Upsert/Delete/Rebuild; unicode61 **and** trigram indexes)
 - [ ] A `fieldValuesForKind` case (`core/search/fts.go`) mapping the document's columns onto every registry field the kind declares.
 - [ ] Write-path reproject on domain mutators (same tx when practical)
+- [ ] A column the document copies from another table: an `onField` `Search` path on that table's `effects` entry and, for a vocabulary table, a row in `TestCopiedVocabularyColumnsHavePaths`
 - [ ] A handle kind's match text is a `matcherByKind` entry (`core/database/searchindex/handles.go`); its location comes from `workspacelocation.sectionByKind`, which `locationFor` reads. `TestMatcherByKindIsBuilt` and `TestHandleKindsArePrimaryKinds` hold the matcher and the `handle(…)` entry to `vocabkeytest.Built(vocabkeytest.LayerSearch)`; `TestSectionByKindIsBuilt` holds `sectionByKind` to `Built(LayerLocation)`.
 - [ ] A handle kind's composer records its inputs through `graphcache.InputScope` ([design](../../../docs/deployment-plan/archive/spike-14/summary-inputs.md)).
 - [ ] Tagged Source body rollup when contributing child text (`note:` / `metadata:` / `filename:`)
@@ -98,7 +99,13 @@ destination UI.
    columns.
 2. Add a `Search` doc on the table's `effects` registry entry (with the parent
    fan-out, as `source_types` and `sources` do), a case in
-   `searchindex.Reproject`, and a loop in `RebuildAll`. A new display column
+   `searchindex.Reproject`, and a loop in `RebuildAll`. A `SearchDoc.Kind` is
+   a `catalogmodel.Kind` and its path ends at `catalogmodel.TableOf` that kind.
+   A column the document copies from another table gets an `onField` path on
+   that table's entry (a Source document's metadata field label, a handle
+   document's term label), and a vocabulary table a row in
+   `TestCopiedVocabularyColumnsHavePaths`; prove a document with
+   `searchindextest.AssertDocsMatchRebuild`. A new display column
    goes through `searchindex.Document`/`Upsert` and `core/search`
    `docColumns`/`scanDoc`. A kind whose document fills `secondary` or `body`
    with a declared field also needs a case in `core/search/fts.go`

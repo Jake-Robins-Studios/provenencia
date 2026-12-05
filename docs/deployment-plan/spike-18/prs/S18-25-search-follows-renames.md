@@ -1,6 +1,6 @@
 # S18-25 — Search follows a renamed field or event type
 
-**Status:** Planned
+**Status:** Landed in #1154 (2026-12-04)
 **Spike / slice:** Spike 18 · Batch 7 — Effects registry rows
 **Map row:** [`../deployment-plan.md`](../deployment-plan.md#pr-map)
 **Brief:** — (no chrome change: the omnibar draws the same hits; only which words find them changes)
@@ -14,6 +14,7 @@
 **Context:** [audit M10](../app-audit.md#m10--renaming-a-metadata-field-or-an-event-type-leaves-search-stale); working rule (Batch 7) "A read, a search document and a handle path follow every write that changes what they show"; [`core/database/effects/README.md`](../../../../core/database/effects/README.md); [search index follow-ups](../../../ideas/search-index-followups.md)
 **Planned:** 2026-12-04 against `main` @ `73ddd14`
 **Review:** [`S18-25-search-follows-renames.review.md`](S18-25-search-follows-renames.review.md) — Fits with changes / Ready with changes, 1 round
+**Landed:** the version bump is 0.71.6 → 0.71.7, because `main` was at 0.71.6 when the PR branched. `ProjectionVersion` stays 17, not 16: S17-19 raised it after the plan. The field-rename timing used one value per Source, not three: 0.43 s over 3,000 Sources. `TestCopiedVocabularyColumnsHavePaths` reuses the package's `sameIDs` helper, and `TestSearchValidate` adds a case that a kind's own table is accepted whatever its projector. `autoreconciler_test.go` logs the step name when the shared check fails, since the shared check does not take it. T-2 was written against `Kind` strings in STEP-1 as planned. Otherwise as planned.
 
 ### Implementer — read this first
 

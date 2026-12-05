@@ -6,6 +6,7 @@ import (
 
 	"github.com/Jake-Robins-Studios/provenencia/core/database"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/artifacts"
+	"github.com/Jake-Robins-Studios/provenencia/core/database/catalogmodel"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/citations"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/effects"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/evidencegraphs"
@@ -275,7 +276,7 @@ func TestEvidenceGraphsResolve(t *testing.T) {
 	sameIDs("title edit", titleSet.EvidenceGraphs)
 	sameIDs("title edit source scopes", titleSet.SourceScopes, src.ID)
 	for _, doc := range titleSet.Search {
-		if doc.Kind == effects.DocEvidenceGraph {
+		if doc.Kind == catalogmodel.KindEvidenceGraph {
 			sameIDs("title edit graph search docs", doc.IDs, def, jones.ID)
 		}
 	}
