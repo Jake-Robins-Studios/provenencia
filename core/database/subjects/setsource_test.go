@@ -23,7 +23,8 @@ func TestSetSourceTx(t *testing.T) {
 		if err := tx.DeferForeignKeys(); err != nil {
 			return nil, err
 		}
-		if _, err := evidencegraphs.SetSourceTx(tx.Tx, [][]byte{graph}, other.ID); err != nil {
+		graphChanges, err := evidencegraphs.SetSourceTx(tx.Tx, [][]byte{graph}, other.ID)
+		if err != nil {
 			return nil, err
 		}
 		changes, err := subjects.SetSourceTx(tx.Tx, [][]byte{graph}, other.ID)
@@ -37,7 +38,7 @@ func TestSetSourceTx(t *testing.T) {
 		if _, err := subjects.SetSourceTx(tx.Tx, [][]byte{graph}, other.ID[:3]); !errors.Is(err, subjects.ErrInvalid) {
 			t.Fatalf("short source: %v", err)
 		}
-		return changes, nil
+		return append(graphChanges, changes...), nil
 	})
 	if got, err := subjects.Get(r.C, p.ID); err != nil || string(got.SourceID) != string(other.ID) {
 		t.Fatalf("Subject on %x (%v)", got.SourceID, err)

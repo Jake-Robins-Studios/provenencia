@@ -50,60 +50,42 @@ func vocabulary(g *graphcache.Graph) (vocab, error) {
 	return loaded, nil
 }
 
+// loadVocab is the label map of the graph's vocabulary, which holds the one
+// read of the catalog's labels.
 func loadVocab(g *graphcache.Graph) (vocab, error) {
-	v := vocab{
+	v, err := g.Vocabulary()
+	if err != nil {
+		return vocab{}, err
+	}
+	return labelsOf(v), nil
+}
+
+// labelsOf projects a vocabulary into the label map: the product's Properties
+// and subject types, and every term.
+func labelsOf(v graphcache.Vocabulary) vocab {
+	out := vocab{
 		propID:     map[string][]byte{},
 		propLabel:  map[string]string{},
 		termLabel:  map[string]string{},
 		termOrigin: map[string]string{},
 		typeID:     map[string][]byte{},
 	}
-	if err := scanVocab(g, `SELECT id, key, label FROM properties WHERE origin = ?`, []any{vocabkey.OriginProvenencia}, func(id []byte, cols []string) {
-		v.propID[cols[0]] = append([]byte(nil), id...)
-		v.propLabel[cols[0]] = cols[1]
-	}); err != nil {
-		return vocab{}, err
-	}
-	if err := scanVocab(g, `SELECT id, label, origin FROM property_terms`, nil, func(id []byte, cols []string) {
-		v.termLabel[string(id)] = cols[0]
-		v.termOrigin[string(id)] = cols[1]
-	}); err != nil {
-		return vocab{}, err
-	}
-	if err := scanVocab(g, `SELECT id, key FROM subject_types WHERE origin = ?`, []any{vocabkey.OriginProvenencia}, func(id []byte, cols []string) {
-		v.typeID[cols[0]] = append([]byte(nil), id...)
-	}); err != nil {
-		return vocab{}, err
-	}
-	return v, nil
-}
-
-// scanVocab runs query and hands each row to take: the id, then every further
-// column as a string.
-func scanVocab(g *graphcache.Graph, query string, args []any, take func(id []byte, cols []string)) error {
-	rows, err := g.Query(query, args...)
-	if err != nil {
-		return err
-	}
-	defer rows.Close()
-	names, err := rows.Columns()
-	if err != nil {
-		return err
-	}
-	for rows.Next() {
-		var id []byte
-		cols := make([]string, len(names)-1)
-		dest := make([]any, len(names))
-		dest[0] = &id
-		for i := range cols {
-			dest[i+1] = &cols[i]
+	for _, p := range v.Properties {
+		if p.Origin == vocabkey.OriginProvenencia {
+			out.propID[p.Key] = append([]byte(nil), p.ID...)
+			out.propLabel[p.Key] = p.Label
 		}
-		if err := rows.Scan(dest...); err != nil {
-			return err
-		}
-		take(id, cols)
 	}
-	return rows.Err()
+	for _, t := range v.Terms {
+		out.termLabel[string(t.ID)] = t.Label
+		out.termOrigin[string(t.ID)] = t.Origin
+	}
+	for _, t := range v.Types {
+		if t.Origin == vocabkey.OriginProvenencia {
+			out.typeID[t.Key] = append([]byte(nil), t.ID...)
+		}
+	}
+	return out
 }
 
 // TermLabeler returns a function that builds the summary-wire Term of a term

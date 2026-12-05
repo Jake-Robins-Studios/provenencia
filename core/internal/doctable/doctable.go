@@ -5,6 +5,7 @@ package doctable
 
 import (
 	"os"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -40,22 +41,74 @@ func Section(t testing.TB, path, section string) string {
 	return body
 }
 
-// FirstColumn returns the first backticked span of the first cell of each table
-// row in the section. It fails the test when the section has none.
-func FirstColumn(t testing.TB, path, section string) []string {
+// cells splits a table line on "|" and trims each cell.
+func cells(line string) []string {
+	parts := strings.Split(strings.Trim(strings.TrimSpace(line), "|"), "|")
+	for i := range parts {
+		parts[i] = strings.TrimSpace(parts[i])
+	}
+	return parts
+}
+
+// rows returns the table rows of the section whose first cell starts with a
+// backticked span: the span, and the row's cells split on "|", trimmed, the
+// first cell included.
+func rows(t testing.TB, path, section string) (keys []string, out [][]string) {
 	t.Helper()
-	var keys []string
 	for _, line := range strings.Split(Section(t, path, section), "\n") {
 		if !strings.HasPrefix(line, "| `") {
 			continue
 		}
 		cell := strings.TrimPrefix(line, "| `")
-		if end := strings.Index(cell, "`"); end >= 0 {
-			keys = append(keys, cell[:end])
+		end := strings.Index(cell, "`")
+		if end < 0 {
+			continue
 		}
+		keys = append(keys, cell[:end])
+		out = append(out, cells(line))
 	}
 	if len(keys) == 0 {
 		t.Fatalf("%s: no rows found under ## %s", path, section)
 	}
+	return keys, out
+}
+
+// FirstColumn returns the first backticked span of the first cell of each table
+// row in the section. It fails the test when the section has none.
+func FirstColumn(t testing.TB, path, section string) []string {
+	t.Helper()
+	keys, _ := rows(t, path, section)
 	return keys
+}
+
+// Columns returns, for each row's first backticked span, the cells under the
+// named headers, trimmed, in the order the headers are given. It fails the
+// test when a header is missing from the section's table or a row is short.
+func Columns(t testing.TB, path, section string, headers ...string) map[string][]string {
+	t.Helper()
+	var header []string
+	for _, line := range strings.Split(Section(t, path, section), "\n") {
+		if strings.HasPrefix(line, "| ") && !strings.HasPrefix(line, "| `") && !strings.HasPrefix(line, "| ---") {
+			header = cells(line)
+			break
+		}
+	}
+	at := make([]int, len(headers))
+	for i, h := range headers {
+		at[i] = slices.Index(header, h)
+		if at[i] < 0 {
+			t.Fatalf("%s: ## %s has no %q column", path, section, h)
+		}
+	}
+	keys, cells := rows(t, path, section)
+	out := map[string][]string{}
+	for r, key := range keys {
+		for _, i := range at {
+			if i >= len(cells[r]) {
+				t.Fatalf("%s: the row of %s has %d cells, short of column %d", path, key, len(cells[r]), i+1)
+			}
+			out[key] = append(out[key], cells[r][i])
+		}
+	}
+	return out
 }

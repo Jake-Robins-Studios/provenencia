@@ -26,7 +26,6 @@ func BenchmarkGraphRecords(b *testing.B) {
 	seed.Base()
 	seed.Commit()
 	g := c.Graph()
-	g.Drop()
 
 	var build time.Duration
 	heap := databasetest.HeapDelta(func() {

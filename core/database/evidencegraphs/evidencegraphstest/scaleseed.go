@@ -28,6 +28,9 @@ const (
 type ScaleSeed struct {
 	tb testing.TB
 	tx *sql.Tx
+	c  *database.Catalog
+	// stmts is one prepared statement per query text.
+	stmts map[string]*sql.Stmt
 	// PersonTypeID is the person subject type, PropID the remark Property and
 	// TypeID the book source type every Source takes.
 	PersonTypeID, PropID, TypeID []byte
@@ -45,7 +48,7 @@ func NewScaleSeed(tb testing.TB, c *database.Catalog) *ScaleSeed {
 	if err != nil {
 		tb.Fatal(err)
 	}
-	s := &ScaleSeed{tb: tb, TypeID: typeID, PersonTypeID: graphcachetest.SubjectTypeID(tb, c, "person")}
+	s := &ScaleSeed{tb: tb, c: c, stmts: map[string]*sql.Stmt{}, TypeID: typeID, PersonTypeID: graphcachetest.SubjectTypeID(tb, c, "person")}
 	if err := db.QueryRow(`SELECT id FROM properties WHERE key = 'remark' AND origin = 'provenencia'`).Scan(&s.PropID); err != nil {
 		tb.Fatal(err)
 	}
@@ -55,10 +58,21 @@ func NewScaleSeed(tb testing.TB, c *database.Catalog) *ScaleSeed {
 	return s
 }
 
-// Exec runs one statement in the transaction.
+// Tx is the seed's transaction, for a writer that takes one.
+func (s *ScaleSeed) Tx() *sql.Tx { return s.tx }
+
+// Exec runs one statement in the transaction. A query text is prepared once.
 func (s *ScaleSeed) Exec(q string, args ...any) {
 	s.tb.Helper()
-	if _, err := s.tx.Exec(q, args...); err != nil {
+	st, ok := s.stmts[q]
+	if !ok {
+		var err error
+		if st, err = s.tx.Prepare(q); err != nil {
+			s.tb.Fatal(err)
+		}
+		s.stmts[q] = st
+	}
+	if _, err := st.Exec(args...); err != nil {
 		s.tb.Fatal(err)
 	}
 }
@@ -82,14 +96,27 @@ func (s *ScaleSeed) Graph(i, source int) {
 // Subject files person Subject i on graph number graph, in Source number source.
 func (s *ScaleSeed) Subject(i, graph, source int) {
 	s.tb.Helper()
-	s.Exec(`INSERT INTO subjects (id, ref, source_id, graph_id, subject_type_id) VALUES (?, ?, ?, ?, ?)`, databasetest.BenchID(5, i), "SUB-B"+strconv.Itoa(i), databasetest.BenchID(1, source), databasetest.BenchID(3, graph), s.PersonTypeID)
+	s.SubjectOf(databasetest.BenchID(5, i), "SUB-B"+strconv.Itoa(i), s.PersonTypeID, databasetest.BenchID(3, graph), databasetest.BenchID(1, source))
+}
+
+// SubjectOf files a Subject of any type with the id and ref given.
+func (s *ScaleSeed) SubjectOf(id []byte, ref string, typeID, graphID, sourceID []byte) {
+	s.tb.Helper()
+	s.Exec(`INSERT INTO subjects (id, ref, source_id, graph_id, subject_type_id) VALUES (?, ?, ?, ?, ?)`, id, ref, sourceID, graphID, typeID)
 }
 
 // Obs files remark Observation i on Subject number subject, cited by the
 // Citation of graph number graph.
 func (s *ScaleSeed) Obs(i, subject, graph int) {
 	s.tb.Helper()
-	s.Exec(`INSERT INTO observations (id, ref, citation_id, subject_id, property_id, value_text) VALUES (?, ?, ?, ?, ?, 'x')`, databasetest.BenchID(6, i), "OBS-B"+strconv.Itoa(i), databasetest.BenchID(4, graph), databasetest.BenchID(5, subject), s.PropID)
+	s.ObsOf(databasetest.BenchID(6, i), "OBS-B"+strconv.Itoa(i), databasetest.BenchID(4, graph), databasetest.BenchID(5, subject), s.PropID, "value_text", "x")
+}
+
+// ObsOf files an Observation with the value in column, one of the value
+// columns of observations.
+func (s *ScaleSeed) ObsOf(id []byte, ref string, citationID, subjectID, propertyID []byte, column string, value any) {
+	s.tb.Helper()
+	s.Exec(`INSERT INTO observations (id, ref, citation_id, subject_id, property_id, `+column+`) VALUES (?, ?, ?, ?, ?, ?)`, id, ref, citationID, subjectID, propertyID, value)
 }
 
 // Base files the Scale: Sources 1 to ScaleSources+2 (the last two are left for
@@ -113,10 +140,15 @@ func (s *ScaleSeed) Base() {
 	}
 }
 
-// Commit commits the transaction.
+// Commit commits the transaction and drops the catalog's graph cache, which
+// the direct inserts did not tell.
 func (s *ScaleSeed) Commit() {
 	s.tb.Helper()
+	for _, st := range s.stmts {
+		_ = st.Close()
+	}
 	if err := s.tx.Commit(); err != nil {
 		s.tb.Fatal(err)
 	}
+	s.c.Graph().Drop()
 }

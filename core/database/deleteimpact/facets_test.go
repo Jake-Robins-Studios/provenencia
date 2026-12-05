@@ -201,6 +201,7 @@ func TestFacetReleaseAuditsSourceSide(t *testing.T) {
 		if _, err := dbtest.MustDB(t, c).Exec(`INSERT INTO evidence_graphs (id, source_id, name) VALUES (?, ?, 'Second')`, g2ID[:], src.ID); err != nil {
 			t.Fatal(err)
 		}
+		c.Graph().Drop()
 		g2 := sourcemetadata.Owner{Level: vocabkey.LevelGraph, ID: g2ID[:]}
 		runOwnerSet(t, c, userID, g1, fieldID, "1")
 		runOwnerSet(t, c, userID, g2, fieldID, "2")

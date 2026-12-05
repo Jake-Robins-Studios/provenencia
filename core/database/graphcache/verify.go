@@ -2,12 +2,15 @@ package graphcache
 
 import (
 	"bytes"
+	"errors"
 	"fmt"
 	"os"
+	"reflect"
 	"slices"
 	"sort"
 
 	"github.com/Jake-Robins-Studios/provenencia/core/database/dbsql"
+	"github.com/Jake-Robins-Studios/provenencia/core/database/effects"
 	"github.com/Jake-Robins-Studios/provenencia/core/propertymeta"
 )
 
@@ -15,6 +18,11 @@ import (
 func VerifyMode() bool {
 	return os.Getenv("PROVENENCIA_GRAPH_VERIFY") == "1"
 }
+
+// ErrVerify marks an error that says a cache differs from the catalog. In verify
+// mode a write returns it after COMMIT (writes.RunChanges); nothing else
+// after COMMIT fails the call.
+var ErrVerify = errors.New("graphcache: cache differs from the catalog")
 
 // TruthRow is one value a fresh reconcile would write for an entity.
 type TruthRow struct {
@@ -40,16 +48,21 @@ var truthFn TruthFunc
 // SetTruth registers the observation recompute Verify compares against.
 func SetTruth(fn TruthFunc) { truthFn = fn }
 
-// Verify rebuilds each loaded node from the catalog. Values come from the
-// registered truth recompute. Identity, members, and link endpoints are read
-// back from the committed rows. A loaded kind index must name every unmerged
-// handle of that type. Verify does not repair the store.
+// Verify compares each loaded typed field (the vocabulary, the label map, the
+// activity maps and the stored rows) and then rebuilds each loaded node from
+// the catalog. Values come from the registered truth recompute. Identity,
+// members, and link endpoints are read back from the committed rows. A loaded
+// kind index must name every unmerged handle of that type. Verify does not
+// repair the store.
 func (g *Graph) Verify() error {
 	if g == nil {
 		return nil
 	}
 	if truthFn == nil {
 		return fmt.Errorf("graphcache: truth recompute is not registered")
+	}
+	if err := g.verifyTyped(); err != nil {
+		return err
 	}
 	ids := make([][]byte, 0, len(g.nodes))
 	for _, n := range g.nodes {
@@ -63,6 +76,46 @@ func (g *Graph) Verify() error {
 			return err
 		}
 	}
+	return g.verifyEntries()
+}
+
+// verifyTyped compares the typed fields with the catalog: the vocabulary, then
+// each loaded activity scope type, then the owner's checks, the label map
+// before the stored rows, each reading the vocabulary just compared.
+func (g *Graph) verifyTyped() error {
+	var v Vocabulary
+	var err error
+	if g.vocabOK {
+		if v, err = g.loadVocabulary(); err != nil {
+			return fmt.Errorf("graphcache: vocabulary: %w", err)
+		}
+		if err := sameVocabulary(g.vocab, v); err != nil {
+			return fmt.Errorf("graphcache: vocabulary: %w", err)
+		}
+	}
+	for _, sc := range effects.Scopes {
+		stored, ok := g.activity[sc.Type]
+		if !ok {
+			continue
+		}
+		fresh, err := g.loadActivity(sc.Type)
+		if err != nil {
+			return fmt.Errorf("graphcache: activity %s: %w", sc.Type, err)
+		}
+		if !reflect.DeepEqual(stored, fresh) {
+			return fmt.Errorf("graphcache: activity %s: %d ids held, catalog has %d, or a revision differs", sc.Type, len(stored), len(fresh))
+		}
+	}
+	if labelsFn != nil && g.labelsOK {
+		if !g.vocabOK {
+			if v, err = g.loadVocabulary(); err != nil {
+				return fmt.Errorf("graphcache: labels: %w", err)
+			}
+		}
+		if err := labelsFn(g, v, g.labels); err != nil {
+			return fmt.Errorf("graphcache: labels: %w", err)
+		}
+	}
 	if displayFn != nil {
 		for key, stored := range g.displays {
 			if err := displayFn(g, []byte(key), stored); err != nil {
@@ -70,8 +123,30 @@ func (g *Graph) Verify() error {
 			}
 		}
 	}
-	if err := g.verifyEntries(); err != nil {
-		return err
+	return nil
+}
+
+// sameVocabulary compares the held vocabulary with a fresh load. The load has
+// no ORDER BY on properties, types and terms, so those compare sorted by id;
+// bindings compare as loaded.
+func sameVocabulary(got, want Vocabulary) error {
+	byID := func(a, b []byte) int { return bytes.Compare(a, b) }
+	sorted := func(v Vocabulary) Vocabulary {
+		v.Properties = slices.SortedFunc(slices.Values(v.Properties), func(a, b VocabProperty) int { return byID(a.ID, b.ID) })
+		v.Terms = slices.SortedFunc(slices.Values(v.Terms), func(a, b VocabTerm) int { return byID(a.ID, b.ID) })
+		v.Types = slices.SortedFunc(slices.Values(v.Types), func(a, b VocabType) int { return byID(a.ID, b.ID) })
+		return v
+	}
+	g, w := sorted(got), sorted(want)
+	switch {
+	case !reflect.DeepEqual(g.Properties, w.Properties):
+		return fmt.Errorf("properties differ from the catalog")
+	case !reflect.DeepEqual(g.Terms, w.Terms):
+		return fmt.Errorf("terms differ from the catalog")
+	case !reflect.DeepEqual(g.Types, w.Types):
+		return fmt.Errorf("subject types differ from the catalog")
+	case !reflect.DeepEqual(g.Bindings, w.Bindings):
+		return fmt.Errorf("type bindings differ from the catalog")
 	}
 	return nil
 }

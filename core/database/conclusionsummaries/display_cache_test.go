@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/Jake-Robins-Studios/provenencia/core/database"
+	"github.com/Jake-Robins-Studios/provenencia/core/database/canonicalentities/canonicalentitiestest"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/conclusionsummaries"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/graphcache/graphcachetest"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/observations"
@@ -164,6 +165,31 @@ func personDocsMentioning(t *testing.T, db *sql.DB, text string) int {
 	err := db.QueryRow(`SELECT COUNT(*) FROM catalog_search_docs WHERE kind = 'person' AND secondary LIKE ?`, "%"+text+"%").Scan(&n)
 	must(t, err)
 	return n
+}
+
+// An Event's research label shows on the person whose birth it is. Setting it
+// drops the stored person row, so the next People list shows the new label.
+func TestDisplayCacheFollowsAnEventLabel(t *testing.T) {
+	f := newFixture(t)
+	person := subjectstest.On(f.T, f.C, userID, f.graph, "person", "")
+	f.named(person, "Ada Label")
+	f.at(person, 8, 0)
+	birth := subjectstest.On(f.T, f.C, userID, f.graph, "event", "")
+	f.Cite(f.Artifact, birth,
+		observations.Input{PropertyID: f.Prop("event_type").ID, ValueTermID: f.Term("event_type", "birth").ID},
+	)
+	f.at(birth, 8, 2)
+	f.Participation(f.Source, f.Artifact, person, birth, "subject")
+	personID := f.promoteSubject(person)
+	birthID := f.promoteSubject(birth)
+
+	if got := personSummary(t, f, personID).Birth.Event.Label; got != "" {
+		t.Fatalf("label before %q", got)
+	}
+	canonicalentitiestest.SetLabel(t, f.C, userID, birthID, "Ada's arrival?")
+	if got := personSummary(t, f, personID).Birth.Event.Label; got != "Ada's arrival?" {
+		t.Fatalf("label after %q, want the new research label", got)
+	}
 }
 
 func personSummary(t *testing.T, f *fixture, id []byte) conclusionsummaries.PersonSummary {

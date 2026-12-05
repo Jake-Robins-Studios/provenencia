@@ -8,7 +8,20 @@ import (
 )
 
 func init() {
-	graphcache.SetDisplayCheck(checkDisplay)
+	graphcache.SetSummaryChecks(checkDisplay, checkLabels)
+}
+
+// checkLabels compares the stored label map with the projection of the
+// vocabulary Verify just compared with the catalog.
+func checkLabels(_ *graphcache.Graph, v graphcache.Vocabulary, stored any) error {
+	got, ok := stored.(vocab)
+	if !ok {
+		return fmt.Errorf("conclusionsummaries: stored labels have type %T", stored)
+	}
+	if !reflect.DeepEqual(got, labelsOf(v)) {
+		return fmt.Errorf("conclusionsummaries: stored labels differ from the catalog's")
+	}
+	return nil
 }
 
 func checkDisplay(g *graphcache.Graph, id []byte, stored any) error {

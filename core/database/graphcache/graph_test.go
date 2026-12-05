@@ -265,6 +265,9 @@ func seedActivity(t *testing.T, db *sql.DB, revision int64, at, scopeType string
 }
 
 func TestActivity(t *testing.T) {
+	// The cases count the queries a commit makes, and a verify run queries the
+	// catalog to compare each loaded map.
+	t.Setenv("PROVENENCIA_GRAPH_VERIFY", "0")
 	const (
 		t3 = "2026-10-15T13:00:00Z"
 		t5 = "2026-10-15T15:00:00Z"
@@ -375,6 +378,61 @@ func TestActivity(t *testing.T) {
 			var queries int
 			g.SetQueryCounterForTest(func() { queries++ })
 			tt.run(t, g, db, &queries)
+		})
+	}
+}
+
+// TestVerifyTypedFields: Verify compares each loaded typed field with the
+// catalog, and reads nothing it has not loaded.
+func TestVerifyTypedFields(t *testing.T) {
+	const t5 = "2026-10-15T15:00:00Z"
+	src := []byte{3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3}
+	tests := []struct {
+		name string
+		run  func(t *testing.T, g *graphcache.Graph, db *sql.DB)
+		want string
+	}{
+		{"vocabulary loaded, a label updated raw", func(t *testing.T, g *graphcache.Graph, db *sql.DB) {
+			if _, err := g.Vocabulary(); err != nil {
+				t.Fatal(err)
+			}
+			if _, err := db.Exec(`UPDATE properties SET label = 'X'`); err != nil {
+				t.Fatal(err)
+			}
+		}, "vocabulary"},
+		{"a Source scope loaded, a newer revision seeded raw", func(t *testing.T, g *graphcache.Graph, db *sql.DB) {
+			seedActivity(t, db, 5, t5, effects.ScopeSource, src)
+			if _, err := g.Activity(effects.ScopeSource, src); err != nil {
+				t.Fatal(err)
+			}
+			seedActivity(t, db, 6, t5, effects.ScopeSource, src)
+		}, "activity source"},
+		{"both loaded, nothing changed", func(t *testing.T, g *graphcache.Graph, db *sql.DB) {
+			seedActivity(t, db, 5, t5, effects.ScopeSource, src)
+			if _, err := g.Activity(effects.ScopeSource, src); err != nil {
+				t.Fatal(err)
+			}
+			if _, err := g.Vocabulary(); err != nil {
+				t.Fatal(err)
+			}
+		}, ""},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			c := graphcachetest.OpenCatalog(t)
+			db, err := c.DB()
+			if err != nil {
+				t.Fatal(err)
+			}
+			g := c.Graph()
+			tt.run(t, g, db)
+			err = g.Verify()
+			switch {
+			case tt.want == "" && err != nil:
+				t.Fatalf("Verify: %v", err)
+			case tt.want != "" && (err == nil || !strings.Contains(err.Error(), tt.want)):
+				t.Fatalf("Verify = %v, want an error naming %q", err, tt.want)
+			}
 		})
 	}
 }

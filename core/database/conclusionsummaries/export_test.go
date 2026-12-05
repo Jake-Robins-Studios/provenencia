@@ -114,3 +114,33 @@ func FillPlaceSuccessionsForTest(g *graphcache.Graph, ids ...[]byte) error {
 	_, err = placeSuccessions.of(g, v, ids)
 	return err
 }
+
+// LabelMap is the label map a graph holds, as its fields.
+type LabelMap struct {
+	PropID                        map[string][]byte
+	PropLabel, TermLabel, TermOrg map[string]string
+	TypeID                        map[string][]byte
+}
+
+// LabelMapForTest loads the label map g holds, as a summary read does.
+func LabelMapForTest(g *graphcache.Graph) (LabelMap, error) {
+	v, err := vocabulary(g)
+	if err != nil {
+		return LabelMap{}, err
+	}
+	return LabelMap{v.propID, v.propLabel, v.termLabel, v.termOrigin, v.typeID}, nil
+}
+
+// CorruptLabelsForTest stores a label map on g with one term label changed.
+func CorruptLabelsForTest(g *graphcache.Graph) error {
+	v, err := loadVocab(g)
+	if err != nil {
+		return err
+	}
+	for id := range v.termLabel {
+		v.termLabel[id] = "Changed"
+		break
+	}
+	g.SetLabels(v)
+	return nil
+}

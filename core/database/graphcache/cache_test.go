@@ -582,11 +582,15 @@ func TestEntryVerify(t *testing.T) {
 	k.Set(g, idA, "v")
 	if err := g.OnCommit(effects.Commit{}); !errors.Is(err, reject) {
 		t.Errorf("keyed Check: error = %v, want it returned", err)
+	} else if !errors.Is(err, graphcache.ErrVerify) {
+		t.Errorf("keyed Check: error = %v, want one wrapping ErrVerify", err)
 	}
 	k.Clear(g)
 	w.Set(g, "v")
 	if err := g.OnCommit(effects.Commit{}); !errors.Is(err, reject) {
 		t.Errorf("whole Check: error = %v, want it returned", err)
+	} else if !errors.Is(err, graphcache.ErrVerify) {
+		t.Errorf("whole Check: error = %v, want one wrapping ErrVerify", err)
 	}
 }
 

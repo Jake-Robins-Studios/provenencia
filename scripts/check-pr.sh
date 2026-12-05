@@ -15,6 +15,9 @@
 #   gofmt         gofmt -l on the Go files this branch changes
 #   go-vet        go vet -tags fts5 ./api/... ./core/...
 #   go-test       PROVENENCIA_NO_SYNC=1 go test -tags fts5 ./api/... ./core/...
+#   go-verify     the same suite with PROVENENCIA_GRAPH_VERIFY=1: every commit
+#                 compares each loaded cache with the catalog, and a mismatch
+#                 fails the write. The four large-project timing tests skip in this run (S18-41).
 #   localizable   scripts/check-localizable-xcstrings.py
 #   guidance-names  scripts/check-guidance-names.py: every code name a skill or
 #                 Cursor rule cites still exists, and every kit Components or Recipes folder has a DesignSystem README row, and every non-Swift file in a synchronized Xcode folder is a membership exception
@@ -42,7 +45,7 @@ base=""
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --base) base="$2"; shift 2 ;;
-    -h|--help) sed -n '2,30p' "$0"; exit 0 ;;
+    -h|--help) sed -n '2,39p' "$0"; exit 0 ;;
     *) echo "check-pr: unknown argument $1" >&2; exit 2 ;;
   esac
 done
@@ -122,6 +125,7 @@ run gofmt       gofmt_changed
 run go-vet      env CGO_ENABLED=1 go vet -tags fts5 ./api/... ./core/...
 # PROVENENCIA_NO_SYNC: fixture commits skip the drive flush (TestCommitIsDurable clears it).
 run go-test     env CGO_ENABLED=1 PROVENENCIA_NO_SYNC=1 go test -tags fts5 ./api/... ./core/...
+run go-verify   env CGO_ENABLED=1 PROVENENCIA_NO_SYNC=1 PROVENENCIA_GRAPH_VERIFY=1 go test -tags fts5 ./api/... ./core/...
 run localizable python3 scripts/check-localizable-xcstrings.py
 run guidance-names python3 scripts/check-guidance-names.py
 run plan-docs   plan_docs_changed

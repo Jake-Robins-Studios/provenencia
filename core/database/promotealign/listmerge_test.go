@@ -30,6 +30,15 @@ import (
 // upper range (28-73 ms).
 const ceilingListRowsOfWrite = 30 * time.Millisecond
 
+// decided: S18-27 D-10 (user, 2026-12-04). W4 and W5 re-read the city's ~6,000
+// events (117-122 ms measured on the planning machine): 250 ms, where a whole
+// compose is about 390 ms. W2 joined them on the valid large fixture (user,
+// 2026-12-05): a located birth reaches the city's events too, 99-135 ms on an
+// M1. 750 ms covers the gate's parallel load (W4 534 ms worst seen under
+// check-pr.sh, 137-142 ms alone, M1; user, 2026-12-05). S18-41 and S18-40 set
+// it again.
+const ceilingListRowsAtCity = 750 * time.Millisecond
+
 // lists is every listed kind's rows, by kind, read whole.
 type lists map[string][]conclusionsummaries.Row
 
@@ -118,6 +127,8 @@ type listWrite struct {
 	name  string
 	setup func()
 	write func() effects.Set
+	// ceiling is the filtered reads' budget.
+	ceiling time.Duration
 }
 
 // listWrites are the writes of S16-26 D-13 and S17-09's W6. They run in order on
@@ -136,7 +147,7 @@ func listWrites(t testing.TB, lf *largeFixture) []listWrite {
 	return []listWrite{
 		{"W1 promote a person",
 			func() { person = lf.Person(lf.other, lf.otherA, "Zed Newperson") },
-			func() effects.Set { return promoteOf(person)() }},
+			func() effects.Set { return promoteOf(person)() }, ceilingListRowsOfWrite},
 		{"W2 promote a located birth",
 			func() {
 				birth = lf.Birth(lf.onePlace, lf.pageArt)
@@ -144,7 +155,7 @@ func listWrites(t testing.TB, lf *largeFixture) []listWrite {
 				lf.Participation(lf.onePlace, lf.pageArt, q, birth, "subject")
 				lf.Locate(lf.onePlace, lf.pageArt, birth, lf.citySubject)
 			},
-			func() effects.Set { return promoteOf(birth)() }},
+			func() effects.Set { return promoteOf(birth)() }, ceilingListRowsAtCity},
 		{"W3 cite a name on a person",
 			func() {},
 			func() effects.Set {
@@ -153,13 +164,13 @@ func listWrites(t testing.TB, lf *largeFixture) []listWrite {
 						citations.CreateInput{ArtifactID: lf.otherA.ID, GraphID: person.GraphID, LocatorJSON: locator},
 						[]observations.Input{{SubjectID: person.ID, PropertyID: nameProp, Name: namevaluetest.Western("Aaron Newperson")}})
 				})
-			}},
+			}, ceilingListRowsOfWrite},
 		{"W4 promote a place under the city",
 			func() {
 				capital = lf.Place(lf.onePlace, lf.pageArt, "Capital")
 				lf.PlaceRel(lf.onePlace, lf.pageArt, lf.citySubject, capital, "part_of")
 			},
-			func() effects.Set { return promoteOf(capital)() }},
+			func() effects.Set { return promoteOf(capital)() }, ceilingListRowsAtCity},
 		{"W5 cite a toponym on the city",
 			func() {},
 			func() effects.Set {
@@ -168,10 +179,10 @@ func listWrites(t testing.TB, lf *largeFixture) []listWrite {
 						citations.CreateInput{ArtifactID: lf.pageArt.ID, GraphID: lf.citySubject.GraphID, LocatorJSON: locator},
 						[]observations.Input{{SubjectID: lf.citySubject.ID, PropertyID: topProp, Scalar: propertymeta.TextScalar("Aardvark City")}})
 				})
-			}},
+			}, ceilingListRowsAtCity},
 		{"W6 promote a household",
 			func() { household = lf.Organization(lf.other, lf.otherA, "", "Aardvark household", "household") },
-			func() effects.Set { return promoteOf(household)() }},
+			func() effects.Set { return promoteOf(household)() }, ceilingListRowsOfWrite},
 	}
 }
 
@@ -194,6 +205,7 @@ func touchedIDs(set effects.Set) [][]byte {
 // the lists read before it with the touched rows merged in equal the lists read
 // after it, row for row and in order.
 func TestListMergeMatchesReload(t *testing.T) {
+	skipInVerifyMode(t)
 	lf := newLargeFixtureWith(t, 4000, largeOptions{Households: 2000})
 	for _, w := range listWrites(t, lf) {
 		w.setup()
@@ -208,6 +220,8 @@ func TestListMergeMatchesReload(t *testing.T) {
 			t.Errorf("%s: the filtered reads returned no row", w.name)
 		}
 		got := before.merged(ids, fresh)
+		// A fresh read, not a cached one stale the same way as the merge.
+		lf.c.Graph().Drop()
 		after := readLists(t, lf.c)
 		t.Logf("%s: %d ids, filtered reads %v", w.name, len(ids), took)
 		for _, kind := range conclusionsummariestest.Kinds {
@@ -215,7 +229,7 @@ func TestListMergeMatchesReload(t *testing.T) {
 				t.Errorf("%s: merged %s list differs from a reload (%d rows, want %d)", w.name, kind, len(got[kind]), len(after[kind]))
 			}
 		}
-		databasetest.WithinBudget(t, w.name+": filtered list reads", took, ceilingListRowsOfWrite)
+		databasetest.WithinBudget(t, w.name+": filtered list reads", took, w.ceiling)
 	}
 }
 

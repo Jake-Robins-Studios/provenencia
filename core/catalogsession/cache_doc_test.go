@@ -7,6 +7,7 @@ import (
 	"os"
 	"path"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -26,25 +27,49 @@ import (
 
 // TestCacheDocListsEveryEntry holds docs/catalog-caches.md to the cache
 // registry both ways: every registered entry has a row in the "Registry
-// entries" table, and every row names a registered entry. This package imports
-// every owner (TestCacheDocSeesEveryOwner proves it), so its registry is the
-// app's. A PR that registers a cache adds its row in the same change.
+// entries" table, every row names a registered entry, and each row's Lifetime
+// and Cap equal the entry's. This package imports every owner
+// (TestCacheDocSeesEveryOwner proves it), so its registry is the app's. A PR
+// that registers a cache adds its row in the same change.
 func TestCacheDocListsEveryEntry(t *testing.T) {
-	rows := doctable.FirstColumn(t, "../../docs/catalog-caches.md", "Registry entries")
-	names := graphcache.EntryNames()
-	if len(names) == 0 {
+	rows := doctable.Columns(t, "../../docs/catalog-caches.md", "Registry entries", "Lifetime", "Cap")
+	entries := graphcache.Entries()
+	if len(entries) == 0 {
 		t.Fatal("no cache entry is registered")
 	}
-	for _, name := range names {
-		if !slices.Contains(rows, name) {
-			t.Errorf("cache entry %s has no row in docs/catalog-caches.md (## Registry entries)", name)
+	registered := map[string]bool{}
+	for _, e := range entries {
+		registered[e.Name] = true
+		row, ok := rows[e.Name]
+		if !ok {
+			t.Errorf("cache entry %s has no row in docs/catalog-caches.md (## Registry entries)", e.Name)
+			continue
+		}
+		if row[0] != e.Lifetime.String() {
+			t.Errorf("cache entry %s: the doc's Lifetime is %q, the registry's %q", e.Name, row[0], e.Lifetime)
+		}
+		if want := capText(e); row[1] != want {
+			t.Errorf("cache entry %s: the doc's Cap is %q, the registry's %q", e.Name, row[1], want)
 		}
 	}
-	for _, row := range rows {
-		if !slices.Contains(names, row) {
-			t.Errorf("docs/catalog-caches.md names cache entry %s, which nothing registers", row)
+	for name := range rows {
+		if !registered[name] {
+			t.Errorf("docs/catalog-caches.md names cache entry %s, which nothing registers", name)
 		}
 	}
+}
+
+// capText is an entry's Cap as the doc writes it: "none" for a whole entry,
+// else the number with thousands commas.
+func capText(e graphcache.EntryInfo) string {
+	if e.Whole {
+		return "none"
+	}
+	s := strconv.Itoa(e.Cap)
+	for i := len(s) - 3; i > 0; i -= 3 {
+		s = s[:i] + "," + s[i:]
+	}
+	return s
 }
 
 // TestCacheDocSeesEveryOwner holds this file's imports to the packages that

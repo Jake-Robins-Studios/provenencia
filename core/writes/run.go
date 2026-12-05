@@ -3,12 +3,14 @@
 package writes
 
 import (
+	"errors"
 	"log"
 
 	"github.com/Jake-Robins-Studios/provenencia/core/database"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/audit"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/autoreconciler"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/effects"
+	"github.com/Jake-Robins-Studios/provenencia/core/database/graphcache"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/project"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/rowchange"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/searchindex"
@@ -29,7 +31,9 @@ type Result = effects.Commit
 // RunChanges begins a transaction, runs fn, and on a non-empty change list
 // resolves its effects, records audit and recomputes handles for the audited
 // changes, reprojects the search documents the effects name, commits, runs
-// AfterCommit, then notifies listeners. A closure error or an empty change
+// AfterCommit, then notifies listeners. In verify mode
+// (PROVENENCIA_GRAPH_VERIFY=1) a listener error that wraps graphcache.ErrVerify
+// is returned; the rows are committed. A closure error or an empty change
 // list rolls back and does not notify. A change list whose every row names an
 // Unaudited table records no revision and sends no notice, but still
 // reprojects the search documents those tables declare, in the same
@@ -75,7 +79,7 @@ func RunChanges(c *database.Catalog, op Op, fn func(tx *database.Tx) ([]rowchang
 			return Result{}, err
 		}
 		if len(set.Handles) > 0 {
-			deps, err := autoreconciler.RecomputeReported(tx.Tx, set.Handles)
+			deps, err := autoreconciler.RecomputeReported(tx.Tx, set.Handles, set.Relabeled)
 			if err != nil {
 				return Result{}, err
 			}
@@ -90,9 +94,9 @@ func RunChanges(c *database.Catalog, op Op, fn func(tx *database.Tx) ([]rowchang
 	if err := tx.Commit(); err != nil {
 		return Result{}, err
 	}
-	// The commit has landed, so nothing after it fails the call: returning an
-	// error made the client retry a write that saved. A failure or a panic
-	// drops every listener and is logged.
+	// The commit has landed, so nothing after it fails the call, except a Verify
+	// mismatch in verify mode: returning an error made the client retry a write
+	// that saved. A failure or a panic drops every listener and is logged.
 	commit := Result{Activity: effects.Activity{Revision: rev, At: at}, Effects: set}
 	if err := tx.RunAfterCommit(); err != nil {
 		log.Printf("provenencia: after commit rev %d: %v", rev, err)
@@ -100,6 +104,11 @@ func RunChanges(c *database.Catalog, op Op, fn func(tx *database.Tx) ([]rowchang
 	} else if len(audited) > 0 {
 		if err := c.Notify(commit); err != nil {
 			log.Printf("provenencia: listener after commit rev %d: %v", rev, err)
+			// Verify mode runs only under test: a cache that differs from the
+			// catalog fails the write that made it.
+			if errors.Is(err, graphcache.ErrVerify) {
+				return Result{}, err
+			}
 		}
 	}
 	if len(audited) == 0 {
