@@ -299,7 +299,9 @@ func TestHandlePaths(t *testing.T) {
 		}
 	})
 
-	t.Run("a grade change names the handles citing the Source", func(t *testing.T) {
+	// Alice's Subject has no Observations: her node's credibility follows
+	// subjects.source_id, so a grade change reaches her too.
+	t.Run("a grade change names every member handle of the Source", func(t *testing.T) {
 		ch := rowchange.Change{
 			EntityType: "source_credibility_assessment", EntityID: []byte{2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2},
 			Action: rowchange.ActionUpdate,
@@ -308,8 +310,8 @@ func TestHandlePaths(t *testing.T) {
 				"credibility_grade_id": {Old: "a", New: "b"},
 			},
 		}
-		if got := mustHandles(t, tx, ch); !idSet(got, bostonRes.Entity.ID, bobRes.Entity.ID, eveRes.Entity.ID) || len(got) != 3 {
-			t.Fatalf("grade change resolved %d handles", len(got))
+		if got := mustHandles(t, tx, ch); !idSet(got, aliceRes.Entity.ID, bostonRes.Entity.ID, bobRes.Entity.ID, eveRes.Entity.ID) || len(got) != 4 {
+			t.Fatalf("grade change resolved %d handles, want 4", len(got))
 		}
 	})
 

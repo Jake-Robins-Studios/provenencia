@@ -135,14 +135,15 @@ const (
 	sqlHandlesForSubjects = `SELECT DISTINCT entity_id FROM identity_claims
 		WHERE status IN ('accepted', 'provisional') AND subject_id IN (`
 
-	// Handles with an accepted or provisional member that has an Observation
-	// citing the Source / the Citation.
+	// Handles with an accepted or provisional member whose Subject belongs to
+	// the Source, Observations or not: a member's credibility follows
+	// subjects.source_id.
 	sqlHandlesForSource = `SELECT DISTINCT ic.entity_id FROM identity_claims ic
-		JOIN observations o ON o.subject_id = ic.subject_id
-		JOIN citations c ON c.id = o.citation_id
-		JOIN artifacts a ON a.id = c.artifact_id
-		WHERE ic.status IN ('accepted', 'provisional') AND a.source_id = ?`
+		JOIN subjects s ON s.id = ic.subject_id
+		WHERE ic.status IN ('accepted', 'provisional') AND s.source_id = ?`
 
+	// Handles with an accepted or provisional member that has an Observation
+	// citing the Citation.
 	sqlHandlesForCitation = `SELECT DISTINCT ic.entity_id FROM identity_claims ic
 		JOIN observations o ON o.subject_id = ic.subject_id
 		WHERE ic.status IN ('accepted', 'provisional') AND o.citation_id = ?`
