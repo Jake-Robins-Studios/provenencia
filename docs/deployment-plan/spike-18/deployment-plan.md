@@ -220,6 +220,7 @@ These are the calls for this spike. PR plans treat them as binding.
 **Ships.** A repeat (warm) proposal of a Source whose births sit at a place with thousands of events comes under `budgetWarm` (150 ms) on `TestBusyPlaceBudgets`: about 300 ms at 2,000 events against 18 ms on the realistic project (S18-41 review, PRF-2). `graphalign` compares an unplaced neighbor against every canonical link at the place (30 × 2,000 through `segmentcompare.CompareNeighbor`); it narrows those candidates before comparing.
 **Not this PR.** The writes at a busy place (S18-40Q).
 **Check.** Bar 16; the warm proposal under `budgetWarm` on S18-41's busy-place project, and S18-41's one-place proposal ceilings (1 s cold, 750 ms warm) back at their old values.
+**Descoped (2026-12-05):** about 270 ms warm and 340 ms cold at a place of 2,000 events is fast enough (user). The finding is in [performance possibilities](../../ideas/performance-possibilities.md#a-proposal-at-a-busy-place-compares-every-canonical-link-there).
 **Context.** Split from S18-40 (2026-12-05). `core/graphalign/align.go` `corresponding`, `segments`, `compareSegments`; `core/segmentcompare`. Load `add-match-rule`.
 
 
@@ -272,8 +273,8 @@ These are the calls for this spike. PR plans treat them as binding.
 | S18-27 | The cache verify run is a gate | 8 | Go and scripts: the list-merge fixture valid under Verify and compared after a drop; Verify covers the vocabulary, labels and activity; the gate runs verify mode; the caches doc test holds Lifetime and Cap; the fixture files non-subject roles, with new baselines | — | — | [plan](prs/S18-27-cache-verify-gate.md) | Landed #1157 |
 | S18-28 | A cache read inside a write fails instead of hanging | 8 | Go: a read on the catalog's graph or `Catalog.DB()` while a write is open returns an error | — | — | — | Scoped |
 | S18-41 | The Promote timing project looks like real data | 8 | Go tests: `TestLargeSourceBudgets` splits into smaller tests where a unit or integration test covers the case; the large project is rebuilt in the dogfood project's shape at the Scale with a realistic tree depth; budgets are set from it; the large-project tests rejoin the verify run | — | S18-27 | [plan](prs/S18-41-realistic-timing-project.md) | Landed #1161 |
-| S18-40Q | A write at a busy place re-reads less | 8 | Locating, unpromoting or deleting a location at a place with thousands of events re-reads every event there, because the search index's dependents lookup returns every location association at the place; leave associations out, in Go | — | S18-41 | `quick-pr` | Scoped |
-| S18-42 | A proposal at a busy place compares less | 8 | Go: `graphalign` narrows the canonical links it compares an unplaced neighbor against at a busy place, so a warm proposal located there comes under `budgetWarm` | — | S18-41 | — | Scoped |
+| S18-40Q | A write at a busy place re-reads less | 8 | Locating, unpromoting or deleting a location at a place with thousands of events re-reads every event there, because the search index's dependents lookup returns every location association at the place; leave associations out, in Go | — | S18-41 | `quick-pr` | Landed #1162 |
+| S18-42 | A proposal at a busy place compares less | 8 | Go: `graphalign` narrows the canonical links it compares an unplaced neighbor against at a busy place, so a warm proposal located there comes under `budgetWarm` | — | S18-41 | — | Descoped (2026-12-05) |
 | S18-29 | Skills name the audited write path | 9 | Docs and Go: the value skills name `PutTx` in `writes.Run`; the unused `Insert` and `UpdateTx` go; the `Begin` test's exemption narrows; five stale skill and README lines corrected | — | — | [plan](prs/S18-29-skills-name-audited-write.md) | Planned |
 | S18-30 | Name formats and aliases update from a signal | 9 | Go and docs: an effect for the name tables that both entries drop on; `Invalidate` and `AddProductNicknames` go; `use-catalog-session` and the caches doc corrected | — | — | — | Scoped |
 | S18-31 | Suggested-field writes go through `writes.Run` | 9 | Go: `AppendSuggestion` and `RemoveSuggestion` take a transaction and return a change | — | — | — | Scoped |
@@ -355,7 +356,7 @@ BATCH 8 — Cache self-checks
   S18-28  A cache read inside a write fails instead of hanging
   S18-41  The Promote timing project looks like real data
   S18-40Q A write at a busy place re-reads less          (quick-pr)
-  S18-42  A proposal at a busy place compares less
+  S18-42  A proposal at a busy place compares less         (descoped)
   Check: bar 16.
 
 BATCH 9 — Guidance and gates

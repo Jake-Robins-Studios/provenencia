@@ -36,12 +36,6 @@ const ceilingListRowsOfWrite = 30 * time.Millisecond
 // ms, where a whole compose is about 390 ms.
 const ceilingListRowsAtCity = 250 * time.Millisecond
 
-// decided: W2 re-reads the city's events too, 40.7 ms worst of three alone at a
-// place of 2,000 events (S18-41), 72.9 ms in the full suite's load. 150 ms is
-// above twice the loaded figure (user, 2026-12-05). S18-40Q brings it back to
-// ceilingListRowsOfWrite and deletes this constant.
-const ceilingListRowsAtBusyPlace = 150 * time.Millisecond
-
 // lists is every listed kind's rows, by kind, read whole.
 type lists map[string][]conclusionsummaries.Row
 
@@ -153,7 +147,7 @@ func listWrites(t testing.TB, lf *largeFixture) []listWrite {
 				lf.Participation(lf.onePlace, lf.pageArt, q, birth, "subject")
 				lf.Locate(lf.onePlace, lf.pageArt, birth, lf.citySubject)
 			},
-			func() effects.Set { return promoteOf(birth)() }, ceilingListRowsAtBusyPlace},
+			func() effects.Set { return promoteOf(birth)() }, ceilingListRowsOfWrite},
 		{"W3 cite a name on a person",
 			func() {},
 			func() effects.Set {

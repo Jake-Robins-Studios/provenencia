@@ -36,6 +36,7 @@ A web API with its **own database of places and stable Provenencia place identif
   Every record carries its provider, provider identifier and licence.
 - **Operating it** means hosting, uptime, cost, security and abuse handling. The app must work fully without it.
 - **Privacy:** lookups reveal what a user is researching. Keep the service opt-in and say so.
+- **Performance:** a name new to a large place (a country) re-reads every row below it, about 13–17 s at 16,000 persons ([performance possibilities](performance-possibilities.md#a-new-name-at-the-top-of-a-place-tree-re-reads-everything-below-it)). Measure again if the service writes name variants onto large places.
 
 ## Candidate providers
 

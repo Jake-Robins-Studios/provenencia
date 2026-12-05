@@ -301,3 +301,44 @@ func TestUnpromoteReportsTheDeletedLinksEnds(t *testing.T) {
 		t.Fatalf("the birth's search title %q still names James", title)
 	}
 }
+
+// TestLocateReportsNoOtherLocationAtThePlace: an association has no search
+// document, so a new location at a place moves no other location there. At a
+// place of 2,000 events, reporting them re-read every one (S18-40Q).
+func TestLocateReportsNoOtherLocationAtThePlace(t *testing.T) {
+	r := evidencelayertest.New(t)
+	db, err := r.C.DB()
+	if err != nil {
+		t.Fatal(err)
+	}
+	save := func(s subjects.Subject) []byte {
+		return promotetest.Save(t, r.C, evidencelayertest.UserID, promote.Input{SubjectID: s.ID}).Entity.ID
+	}
+	place := r.Place(r.Source, r.Artifact, "Leeds")
+	save(place)
+	located := func() subjects.Subject {
+		birth := r.Birth(r.Source, r.Artifact)
+		r.Locate(r.Source, r.Artifact, birth, place)
+		return birth
+	}
+	for range 3 {
+		save(located())
+	}
+	others, err := database.QueryIDs(db, `SELECT e.id FROM canonical_entities e JOIN subject_types st ON st.id = e.subject_type_id
+		WHERE st.key = 'location'`)
+	if err != nil || len(others) != 3 {
+		t.Fatalf("location handles %x, err %v: want 3", others, err)
+	}
+	birth := located()
+	_, res, err := writes.Run(r.C, writes.Op{Action: "promote_subject", UserID: evidencelayertest.UserID}, func(tx *database.Tx) (promote.Result, []rowchange.Change, error) {
+		return promote.Save(tx, evidencelayertest.UserID, promote.Input{SubjectID: birth.ID})
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, id := range others {
+		if database.ContainsBlobID(res.Effects.SummaryDeps, id) {
+			t.Fatalf("SummaryDeps %x name another location at the place, %x", res.Effects.SummaryDeps, id)
+		}
+	}
+}
