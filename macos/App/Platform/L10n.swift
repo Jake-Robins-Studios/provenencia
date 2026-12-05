@@ -1810,7 +1810,7 @@ enum L10n {
         static let columnTarget = LocalizedStringResource("promote.page.column.target", defaultValue: "Promotes to", comment: "Promote row column: the handle the subject will promote to")
         static let columnResearchLabel = LocalizedStringResource("promote.column.researchLabel", defaultValue: "Research label", comment: "Name of the help icon beside a Promote research label field")
         static let columnResearchLabelOptional = LocalizedStringResource("promote.column.researchLabelOptional", defaultValue: "Research label (optional)", comment: "Promote section column header over the research label fields")
-        static let researchLabelHelp = LocalizedStringResource("promote.researchLabel.help", defaultValue: "Your own name for this record. It titles the record until a source names it, and is never read as evidence.", comment: "Help card on the Promote research label column")
+        static let researchLabelHelp = LocalizedStringResource("promote.researchLabel.help", defaultValue: "Add a custom label to help identify people, places, events, organizations who don't have documented names or whose documented names are not yet known.", comment: "Help card on the Promote research label column")
         static func sectionCount(_ count: Int) -> String {
             L10n.format(LocalizedStringResource("promote.section.count", defaultValue: "%lld", comment: "How many rows are in a Promote section"), count)
         }

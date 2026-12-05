@@ -21847,7 +21847,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Your own name for this record. It titles the record until a source names it, and is never read as evidence."
+            "value": "Add a custom label to help identify people, places, events, organizations who don't have documented names or whose documented names are not yet known."
           }
         }
       }
