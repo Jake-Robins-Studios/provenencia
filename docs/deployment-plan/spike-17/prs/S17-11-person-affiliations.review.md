@@ -60,4 +60,4 @@ Every round-1 answer checked against the code; no new finding. Two leftovers: th
 
 ## Verdict
 
-**Fits / Ready with changes**, the changes applied. Round 1 had blockers (X-1, X-2, M-1) and round 2 one (X2-1), all Fixed in the plan; none needed the user. No To user item is open. The plan stays `Blocked — on board S17-D6` until the board is agreed. Size: 4,283 words at round 1, 4,651 now (within 10%).
+**Fits / Ready with changes**, the changes applied. Round 1 had blockers (X-1, X-2, M-1) and round 2 one (X2-1), all Fixed in the plan; none needed the user. No To user item is open. Board agreed 2026-12-05 and checked against the plan (it adds a 32pt thumbnail and a 40pt gap above the header; nothing beyond the plan's scope): plan `Planned`. Size: 4,283 words at round 1, 4,651 now (within 10%).

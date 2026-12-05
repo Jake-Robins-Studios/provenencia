@@ -1,11 +1,11 @@
 # S17-11 — Affiliations on the Person page
 
-**Status:** Blocked — on board S17-D6
+**Status:** Planned
 **Spike / slice:** Spike 17 · Slice 5 — Organizations on the Person page
 **Map row:** [`../deployment-plan.md`](../deployment-plan.md#pr-map)
-**Brief:** [S17-D6](../design/S17-D6-person-affiliations.md), board not agreed yet
-**Board:** — (recorded here when agreed; until then **Design → macOS** describes each frame in words)
-**Depends on:** S17-08 (landed [#1134](https://github.com/Jake-Robins-Studios/provenencia/pull/1134)), S17-D6
+**Brief:** [S17-D6](../design/S17-D6-person-affiliations.md), board agreed 2026-12-05
+**Board:** the Person board [N9V52ewQjxeNvh3Az3YkXQ](https://claude.ai/artifact/N9V52ewQjxeNvh3Az3YkXQ), file `Person Detail - Vitals`, frames `af-1a`, `af-1b`, `af-2`, `af-3`, `af-4` (row states); agreed 2026-12-05. The implementer runs locally and opens it
+**Depends on:** S17-08 (landed [#1134](https://github.com/Jake-Robins-Studios/provenencia/pull/1134)), S17-D6 (board agreed 2026-12-05)
 **Blocks:** S17-12, S17-13
 **Branch:** `s17-11-person-affiliations`
 **Version bump:** minor — a new researcher-facing block on the Person page and an additive proto field ([`docs/versioning.md`](../../../versioning.md)); the next minor after `main`'s (0.72.0 → 0.73.0 at planning)
@@ -209,7 +209,7 @@ The Person `prepare` sets `out.Affiliations = affiliationsProto(rows)`, which us
 
 ### macOS
 
-The board is not agreed; until it is, the frames in words (brief § 5): Vitals rows, then a section header "Affiliations" with the count in its meta, then rows. A row: the organization mark in a small thumbnail, the title (`PVTitleText`), under it the facts line ("Household · Member · as of 1911"), a chevron at the right; the whole row a button. Wide: the same column at its Regular measure, centered.
+The board's frames, in words for an implementer without it: Vitals rows, then, `PVSpacing.space10` (40pt) below them, a section header "Affiliations" with the count in its meta, then rows. A row: the organization mark in a 32pt `PVThumbnail` on its neutral fill, as the Organizations list draws it, the title (`PVTitleText`), under it the facts line ("Household · Member · as of 1911"), a chevron at the right; the whole row a button. Wide: the same column at its Regular measure, centered.
 
 | Building block | Component | Home | Notes |
 | --- | --- | --- | --- |
@@ -218,7 +218,7 @@ The board is not agreed; until it is, the frames in words (brief § 5): Vitals r
 | Thumbnail | `PVThumbnail` | kit | `ConclusionListRow.thumbnail(mark: .subjectOrganization)` |
 | Title | `PVTitleText` | kit | The model's `title` |
 | Facts line | `ConclusionListTextLine(text:italic: false)` | `ConclusionListRow.swift` | Omitted when empty |
-| Vitals | `PersonDetailSections` `.vitals` | `PersonDetailView.swift` | Returns the rows section and `PersonAffiliationsSection(rows: content.affiliations)` as siblings in the `@ViewBuilder` switch, which the page's `VStack` spaces, as `ConclusionDetailDefaultPageSections` does; no modifier of its own. Gap and measure beyond that follow the agreed board |
+| Vitals | `PersonDetailSections` `.vitals` | `PersonDetailView.swift` | Returns the rows section and `PersonAffiliationsSection(rows: content.affiliations)` as siblings in the `@ViewBuilder` switch, which the page's `VStack` spaces, as `ConclusionDetailDefaultPageSections` does; no modifier of its own. The block's top padding is `PVSpacing.space10` (board `af-1a`); its measure is the Vitals column's |
 
 Model: `PersonDetailContent.affiliations`, built in `init(detail:)` from `detail.affiliations` in the engine's order; `id` is the association id. Accessibility label: `L10n.DesignSystem.spokenJoin([title.spokenText, type, role, dating]) ?? title.spokenText`.
 

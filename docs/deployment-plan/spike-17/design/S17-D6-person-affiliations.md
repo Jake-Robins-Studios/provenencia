@@ -4,7 +4,7 @@
 **Spike:** Provenencia Spike 17, slice 5
 **View:** the Person page, Vitals section
 **Implements later as:** PR **S17-11**
-**Board:** — (not drawn yet). Start from the Person board [N9V52ewQjxeNvh3Az3YkXQ](https://claude.ai/artifact/N9V52ewQjxeNvh3Az3YkXQ) (S17-D9's Person frames)
+**Board:** the Person board [N9V52ewQjxeNvh3Az3YkXQ](https://claude.ai/artifact/N9V52ewQjxeNvh3Az3YkXQ), `Person Detail - Vitals`, frames `af-1a`–`af-4` (agreed 2026-12-05)
 **Review:** with the plan, in [`../prs/S17-11-person-affiliations.review.md`](../prs/S17-11-person-affiliations.review.md)
 **Depends on:** S17-08 (landed [#1134](https://github.com/Jake-Robins-Studios/provenencia/pull/1134)): the Organization page a row opens; S17-D2 (archived): the organization mark and plum kind colors; S17-D5 (archived): the Organizations list row, whose title and type line a row here reads like
 **Related:** working rule "Affiliations is a block on the Person page's Vitals section" in [`../deployment-plan.md`](../deployment-plan.md#conclusions-and-pages); [`../organizations.md`](../organizations.md); [`macos-client-patterns.md` § 9](../../../macos-client-patterns.md#9-window-widths-regular-and-wide)
