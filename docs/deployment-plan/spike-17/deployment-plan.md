@@ -132,7 +132,7 @@ These are the calls for this spike. PR plans treat them as binding. The design b
 
 - **A working label is one audited write for every kind.** One `canonicalentities.SetLabel`, shaped like `SetPreferredLikeness`, sharing `InsertTx`'s trim through one helper (`conclusiontitle.Label`, S17-16). One FFI handler and one dialog opened from the shared Conclusion page header. The write's effects reach the graph cache and the search index. Promote passes a new handle's label through the existing `CreateInput.Label` and calls `SetLabel` for an existing one, in the same batch. Binds S17-14, S17-15.
 - **The app calls a handle's label a research label.** Copy, L10n keys and the RPC say "research label"; the Evidence graph card's label keeps "working label" (user, 2026-12-03). These docs keep "working label" as the feature's name. Binds S17-14, S17-15.
-- **Promote's label prompt reads the title rule.** A row shows the field when its handle's title would fall back to the ref. That is the title rule itself, not a per-kind check for `name` or `toponym`. The label is written in the Promote batch at Done. Binds S17-15.
+- **Promote's label prompt reads the title Property.** A row shows the field unless its record has its kind's title Property (from the kind registry) or a research label. An Event is named by `event_name` alone: a title composed from its type, people or place does not hide the field (user, 2026-12-05). There is no per-kind branch. The label is written in the Promote batch at Done. Binds S17-15.
 - **A research label and a card label are separate inputs to the title rule.** The research label (`canonical_entities.label`) and the Evidence graph card label (`subjects.label`) are different data. Both can title something, but each layer passes only its own to the one rule. The Evidence graph never reads a research label, and the Conclusion side (pages, lists, Promote, search, delete impact) never reads a card label (user, 2026-12-04). On the Conclusion side an Event is titled by recorded name, research label, generated title, then ref: the same name-label-ref rule as every kind, with the generated title before the ref. The graph's order stays as it is. Binds S17-19.
 
 ### Refused and parked
@@ -159,7 +159,7 @@ These are the calls for this spike. PR plans treat them as binding. The design b
 | S17-10 | Organizations in search | 4 | Organizations are a searchable kind; a hit opens the Organization page | — | S17-08 | [plan](prs/S17-10-organizations-in-search.md) | Landed [#1141](https://github.com/Jake-Robins-Studios/provenencia/pull/1141) |
 | S17-20 | Search ranks without word rarity | 4 | Hits rank by the share of words matched, the field role, kind priority and the section, then how much of the matched field the words cover; BM25 leaves the score. Every search reorders | — | S17-10 | [plan](prs/S17-20-search-without-word-rarity.md) | Landed [#1145](https://github.com/Jake-Robins-Studios/provenencia/pull/1145) |
 | S17-14 | Working label editor | 6 | Edit a handle's label on every Conclusion page; one audited write | S17-D9 | S17-D9 | [plan](prs/S17-14-working-label-editor.md) | Landed #1122 |
-| S17-15 | Working label on Promote | 6 | A row that would be titled by its ref offers a label field, written at Done | S17-D10 | S17-14, S17-16, S17-19, S17-D10, S18-04 | [plan](prs/S17-15-promote-label-field.md) | Landed #1158 |
+| S17-15 | Working label on Promote | 6 | A row whose record has no name or research label offers a label field, written at Done | S17-D10 | S17-14, S17-16, S17-19, S17-D10, S18-04 | [plan](prs/S17-15-promote-label-field.md) | Landed #1158 |
 | S17-19 | Event titles: research label first | 6 | On the Conclusion side an Event's research label titles it before the generated title; the graph's card titles stay as they are | — | S17-14, S17-16 | [plan](prs/S17-19-event-titles-research-label-first.md) | Landed #1153 |
 | S17-11 | Affiliations on the Person page | 5 | Section under Vitals: each membership's organization, role and dates | S17-D6 | S17-08, S17-D6 | — | Scoped |
 | S17-12 | Organization events on the Timeline | 5 | Events reached through memberships by the window rule, marked via the organization | S17-D7 | S17-11, S17-D7 | — | Scoped |
@@ -463,9 +463,9 @@ Input to [`plan-pr`](../../../.agents/skills/plan-pr/SKILL.md).
 
 #### S17-15 — Working label on Promote
 
-**Ships.** The engine flags each Promote row and target whose handle would be titled by its ref, through S17-16's title rule (moved here from S17-16, user 2026-12-01). A flagged row shows a label field. Its copy names the missing title Property. The label rides in the Promote batch and is written at Done, in the same revision: a new handle's label through `CreateInput.Label`, an existing handle's through `SetLabel`. Cancel writes nothing.
+**Ships.** The engine flags each Promote row and target whose handle would have neither its kind's title Property nor a research label (moved here from S17-16, user 2026-12-01; an Event's composed title does not count, user 2026-12-05). A flagged row shows a label field. Its copy names the missing title Property. The label rides in the Promote batch and is written at Done, in the same revision: a new handle's label through `CreateInput.Label`, an existing handle's through `SetLabel`. Cancel writes nothing.
 **Check.** Promote a new household with no recorded name. Type "the Smith household" and press Done. The new handle is titled by the label. A named person's row shows no field.
-**Context.** Working rule "Promote's label prompt reads the title rule"; [working-labels.md § One rule](working-labels.md#one-rule-not-one-per-kind).
+**Context.** Working rule "Promote's label prompt reads the title Property"; [working-labels.md § One rule](working-labels.md#one-rule-not-one-per-kind).
 
 #### S17-19 — Event titles: research label first
 

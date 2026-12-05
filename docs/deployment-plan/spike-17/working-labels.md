@@ -27,11 +27,11 @@ A handle with no recorded name is titled by its ref.
 ## Shape
 
 1. **Edit the label on every Conclusion page.** There is one audited update in `canonicalentities` and one FFI handler, the same for every kind. The page header has an editable label. The graph cache and the search index already read the column, so the write's effects must reach both ([`catalog-caches.md`](../../catalog-caches.md)). Because the shared page shell holds the editor, the Person, Event, Place and Organization pages all get it.
-2. **Prompt for a label on the Promote page.** When a row would leave its handle titled by its ref, the row shows an inline field: "This place has no toponym. Add a working label?" The field starts empty, and an empty field promotes as today. The label rides in the Promote batch and is written with **Done**, in the same revision as the Identity Claims. Cancel or a stale-catalog refusal writes no label.
+2. **Prompt for a label on the Promote page.** When a row would leave its handle with no name and no label, the row shows an inline field: "This place has no toponym. Add a working label?" The field starts empty, and an empty field promotes as today. The label rides in the Promote batch and is written with **Done**, in the same revision as the Identity Claims. Cancel or a stale-catalog refusal writes no label.
 
 ## One rule, not one per kind
 
-The prompt's condition is "this handle's title would fall back to its ref", which is the title rule itself: name, else label, else ref. It is not a check for `name` on persons and `toponym` on places. The engine owns that rule (S17-16): its kind registry names each kind's title Property, and it flags a Promote row titled by its ref (S17-15), so a new kind gets the prompt without a new branch. The copy names the missing thing per kind ("no name", "no toponym", "no organization name"), so each kind's title Property needs a label to show.
+The prompt's condition is "this handle has neither its kind's title Property nor a research label". It is not a check for `name` on persons and `toponym` on places: the engine's kind registry names each kind's title Property (S17-16), and the engine flags each Promote row whose handle has neither (S17-15), so a new kind gets the prompt without a new branch. For a person, place or organization this is the same as "titled by its ref". An Event's title Property is `event_name`: a title composed from its type, people or place does not hide the prompt (user, 2026-12-05). The copy names the missing thing per kind ("no name", "no toponym", "no organization name"), so each kind's title Property needs a label to show.
 
 ## Decided
 
@@ -75,7 +75,7 @@ One function serves every surface; it works the same wherever it is called becau
 - **No subtitle.** The Event page does not show the generated title under a label title.
 - **No search change.** `searchindex/handles.go` adds the label as a secondary line when it is not the title; the generated title is not indexed as a secondary line.
 - **List order.** The Events list sorts by date, then ref (`eventKeyOf`), not by title, so it does not move.
-- **Promote** titles an Event as the Conclusion side does, through the Event summary (`EventTitleDisplay`). Its label prompt still reads "titled by its ref" (S17-15): an Event with a generated title gets no prompt.
+- **Promote** titles an Event as the Conclusion side does, through the Event summary (`EventTitleDisplay`). Its label prompt reads the title Property, not the generated title (S17-15, user 2026-12-05): an Event with no `event_name` and no research label gets the prompt even when its type, people or place compose a title.
 
 ## For the design briefs
 
