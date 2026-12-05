@@ -193,7 +193,7 @@ func Open(dir string) (*Catalog, error) {
 }
 
 func attachGraph(c *Catalog) *Catalog {
-	c.graph = graphcache.New(c.db)
+	c.graph = graphcache.New(catalogQuerier{c})
 	c.Listen(c.graph)
 	return c
 }
