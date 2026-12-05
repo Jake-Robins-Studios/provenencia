@@ -77,6 +77,15 @@ Batch: USR-1 (user, 2026-12-05). Path chosen by the user: quick fix.
 
 Gate PASS at `f8596dd75`.
 
+## User round 2 — quick fix
+Batch: USR-2 (user, 2026-12-05). Path chosen by the user: quick fix, no review.
+
+| ID | Note | Decision |
+| --- | --- | --- |
+| USR-2 | Column header reads "Research label (optional)" | Fixed in `a2e4a9354`: new key `promote.column.researchLabelOptional` for the header; the help icon keeps "Research label" as its spoken name |
+
+Gate PASS at `a2e4a9354`.
+
 ## Cost
 Plan: 5,058 words (check-plan-docs info line).
 
@@ -91,3 +100,4 @@ Plan: 5,058 words (check-plan-docs info line).
 | 2 | MNT | opus | 39k |
 | | **Total** | | **824k** |
 | U1 | orchestrator (quick fix) | — | — |
+| U2 | orchestrator (quick fix) | — | — |
