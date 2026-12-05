@@ -45,7 +45,7 @@ Endpoints `organization` and `event`, with no Properties and no disambiguation. 
 
 ### Names in code
 
-The bare word "membership" already means a Subject's place in a Conclusion handle (Identity Claims; `identityclaims/membership.go`; `SubjectMembership` on the wire). The bridge types are therefore keyed `organization_membership` and `organization_participation`. Their labels are "Membership" and "Organization participation". The Person page section is "Affiliations".
+The bare word "membership" already means a Subject's place in a Conclusion handle (Identity Claims; `identityclaims/membership.go`; `SubjectMembership` on the wire). The bridge types are therefore keyed `organization_membership` and `organization_participation`. Their labels are "Membership" and "Organization participation". On the Person page the memberships are "Affiliations", a block on Vitals.
 
 ## The membership window
 

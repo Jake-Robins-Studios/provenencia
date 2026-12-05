@@ -17,7 +17,7 @@ Spike 17 adds organizations as a fourth Conclusion kind, households as the one o
 1. **The four kinds read apart.** Person, event, place and organization cards on an Evidence graph each have their own color. The colors stay distinct under protanopia, deuteranopia and tritanopia; person and place no longer read as the same blue-green. The colors are design-system tokens, not feature-code exceptions.
 2. **A census household goes in as a household.** On a 1901 census graph, the researcher adds "the Smith household" (type household), connects four people to it by Membership (role member, as of the census day), and connects it by Organization participation to a residence event at the dwelling's Place.
 3. **Organizations are Conclusions.** The household promotes like a place. The 1911 census's Smith household is offered as the same household and merges at Promote. It appears in the Organizations list and in omnibar search, and opens on a placeholder Organization page with its Properties and the provenance sheet.
-4. **The Person page shows affiliations.** Under Vitals, Affiliations lists each organization the person belongs to, with role and dates. A household's row says who else was in it: "Also in this household: Mary (as of 1901), John (as of 1911)".
+4. **The Person page shows affiliations.** On Vitals, below its rows, Affiliations lists each organization the person belongs to, with role and dates. A household's row says who else was in it: "Also in this household: Mary (as of 1901), John (as of 1911)".
 5. **The Timeline shows an organization's events.** A child born in 1905 who is a household member as of 1911 shows the household's 1911 residence, marked via the household, and not its 1901 residence. John, a member of the Air Force with no dates, born 1895 and died 1970, shows WWI and WWII.
 6. **Unnamed things have working labels.** A researcher types "the Smith household" or "Mother of James" as a working label on any Conclusion page, and the italic label titles it in lists and search. Promote offers the field on a row whose handle would otherwise be titled by its ref. A labelled Event is titled by its label before the generated "Birth of James Smith", while Evidence graph cards title as before.
 7. **New catalogs seed the new vocabulary.** A new catalog has `organization`, both bridges, the seeded organization types and membership roles, no `census` event type, and the reworded `occupation`. The dogfood project got the same from the one-off scripts.
@@ -106,7 +106,7 @@ These are the calls for this spike. PR plans treat them as binding. The design b
 
 - **Organizations promote like places.** Identity Claims file the handle, and the bridges file onto association handles through the existing generic path. Matching gets the smallest `matchregistry` entry that works: name and type. Merging two households is an ordinary Promote. Labels are not evidence: an unnamed household merges through its members, by the existing segment and accept numbers: two shared members place it, one only offers it, and a type conflict stops it (user, 2026-12-03). Until S17-08 a promoted organization has no summary or location: Promote shows its ref alone, and Open on its card does nothing (user, 2026-12-03). Binds S17-07.
 - **The Organization page is a placeholder.** It shows its Properties and the provenance sheet, like the Place and Event pages, and nothing else. There is no members list (user, 2026-12-01). Binds S17-08.
-- **Affiliations is a Person page section under Vitals, filled by the person detail read.** One row per membership: the organization's title, the role, and the membership's dating, sent by the engine. It is a new `ConclusionPageSection` case with no query key of its own: it draws from the detail read Vitals already uses, so it follows that read's invalidation. Binds S17-11, S17-13.
+- **Affiliations is a block on the Person page's Vitals section, below its rows, filled by the person detail read.** One row per membership: the organization's title, mark and type, the role, and the membership's dating, sent by the engine. It is no `ConclusionPageSection` case and has no query key of its own: it draws from the detail read Vitals already uses, so it follows that read's invalidation. A person with no membership shows no Affiliations block (user, 2026-12-05). Binds S17-11, S17-13.
 
 ### The Timeline and households
 
@@ -161,7 +161,7 @@ These are the calls for this spike. PR plans treat them as binding. The design b
 | S17-14 | Working label editor | 6 | Edit a handle's label on every Conclusion page; one audited write | S17-D9 | S17-D9 | [plan](prs/S17-14-working-label-editor.md) | Landed #1122 |
 | S17-15 | Working label on Promote | 6 | A row whose record has no name or research label offers a label field, written at Done | S17-D10 | S17-14, S17-16, S17-19, S17-D10, S18-04 | [plan](prs/S17-15-promote-label-field.md) | Landed #1158 |
 | S17-19 | Event titles: research label first | 6 | On the Conclusion side an Event's research label titles it before the generated title; the graph's card titles stay as they are | — | S17-14, S17-16 | [plan](prs/S17-19-event-titles-research-label-first.md) | Landed #1153 |
-| S17-11 | Affiliations on the Person page | 5 | Section under Vitals: each membership's organization, role and dates | S17-D6 | S17-08, S17-D6 | — | Scoped |
+| S17-11 | Affiliations on the Person page | 5 | Block on Vitals below its rows: each membership's organization, type, role and dates; none when the person has no membership | S17-D6 | S17-08, S17-D6 | [plan](prs/S17-11-person-affiliations.md) | Blocked — on board S17-D6 |
 | S17-12 | Organization events on the Timeline | 5 | Events reached through memberships by the window rule, marked via the organization | S17-D7 | S17-11, S17-D7 | — | Scoped |
 | S17-13 | Also in this household | 5 | A household row lists the other members whose windows overlap | S17-D8 | S17-12, S17-D8 | — | Scoped |
 | S17-99 | Spike close / docs | — | The ship logs' follow-ups triaged, [`archive-docs`](../../../.agents/skills/archive-docs/SKILL.md) | — | all | — | Scoped |
@@ -175,7 +175,7 @@ These are the calls for this spike. PR plans treat them as binding. The design b
 | S17-D3 | Promote page: the organizations section | **S17-07** | The existing row anatomy |
 | S17-D4 | Organization page | **S17-08** | Copies the Place page's placeholder shape |
 | S17-D5 | Organizations list and sidebar entry | **S17-09** | Copies the Places list |
-| S17-D6 | Person page: Affiliations section | **S17-11** | Under Vitals |
+| S17-D6 | Person page: Affiliations section | **S17-11** | A block on Vitals, below its rows |
 | S17-D7 | Person page Timeline: a row reached through an organization | **S17-12** | The "via" mark |
 | S17-D8 | Person page Affiliations: the household line | **S17-13** | Iterates on S17-D6's board |
 | S17-D9 | Conclusion page header: research label slot and dialog | **S17-14** | Agreed 2026-12-03 |
@@ -483,12 +483,13 @@ Input to [`plan-pr`](../../../.agents/skills/plan-pr/SKILL.md).
 #### S17-11 — Affiliations on the Person page
 
 **Ships.**
-- An Affiliations section under Vitals: a new `ConclusionPageSection` case drawn from the person detail read, with no query key of its own.
-- One row per membership: the organization's title and mark, the role, and the membership's dating, sent by the engine (`persondetail`). A row opens the organization.
+- An Affiliations block on the Vitals section, below its rows, drawn from the person detail read, with no query key of its own and no `ConclusionPageSection` case. A person with no membership shows none.
+- One row per membership: the organization's title, mark and type, the role, and the membership's dating, sent by the engine (`persondetail`). A row opens the organization.
+- Re-sized (2026-12-05): a Vitals block, not a page section, and the row adds the organization's type (user, while planning).
 - A hop named by role, `OrganizationsOfMember`, in `core/hops`.
 
 **Not this PR.** The household line (S17-13). Timeline rows (S17-12).
-**Check.** Each of the Smith children shows "Smith household · member · as of 1901". A person with 20 memberships shows 20 rows in date order.
+**Check.** Each of the Smith children shows "the Smith household" with "Household · Member · as of 1901". A person with 20 memberships shows 20 rows in date order.
 **Context.** Working rule "Affiliations is a Person page section under Vitals"; `ConclusionPageSection`.
 
 #### S17-12 — Organization events on the Timeline
