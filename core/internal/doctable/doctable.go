@@ -41,10 +41,19 @@ func Section(t testing.TB, path, section string) string {
 	return body
 }
 
+// cells splits a table line on "|" and trims each cell.
+func cells(line string) []string {
+	parts := strings.Split(strings.Trim(strings.TrimSpace(line), "|"), "|")
+	for i := range parts {
+		parts[i] = strings.TrimSpace(parts[i])
+	}
+	return parts
+}
+
 // rows returns the table rows of the section whose first cell starts with a
 // backticked span: the span, and the row's cells split on "|", trimmed, the
 // first cell included.
-func rows(t testing.TB, path, section string) (keys []string, cells [][]string) {
+func rows(t testing.TB, path, section string) (keys []string, out [][]string) {
 	t.Helper()
 	for _, line := range strings.Split(Section(t, path, section), "\n") {
 		if !strings.HasPrefix(line, "| `") {
@@ -55,17 +64,13 @@ func rows(t testing.TB, path, section string) (keys []string, cells [][]string) 
 		if end < 0 {
 			continue
 		}
-		parts := strings.Split(strings.Trim(strings.TrimSpace(line), "|"), "|")
-		for i := range parts {
-			parts[i] = strings.TrimSpace(parts[i])
-		}
 		keys = append(keys, cell[:end])
-		cells = append(cells, parts)
+		out = append(out, cells(line))
 	}
 	if len(keys) == 0 {
 		t.Fatalf("%s: no rows found under ## %s", path, section)
 	}
-	return keys, cells
+	return keys, out
 }
 
 // FirstColumn returns the first backticked span of the first cell of each table
@@ -84,10 +89,7 @@ func Columns(t testing.TB, path, section string, headers ...string) map[string][
 	var header []string
 	for _, line := range strings.Split(Section(t, path, section), "\n") {
 		if strings.HasPrefix(line, "| ") && !strings.HasPrefix(line, "| `") && !strings.HasPrefix(line, "| ---") {
-			header = nil
-			for _, h := range strings.Split(strings.Trim(strings.TrimSpace(line), "|"), "|") {
-				header = append(header, strings.TrimSpace(h))
-			}
+			header = cells(line)
 			break
 		}
 	}
