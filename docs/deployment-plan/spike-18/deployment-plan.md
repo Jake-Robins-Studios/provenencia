@@ -200,12 +200,19 @@ These are the calls for this spike. PR plans treat them as binding.
 - **(Batch 8) Verify covers every cache and is a gate.** `Verify` compares the vocabulary, the label map and each loaded activity map with a fresh read. Test fixtures are valid under Verify, and a test that claims "equals a reload" compares after `Graph().Drop()`. The gate is a `go-verify` step after `go-test` in `check-pr.sh` and in CI, over the same packages: budgets skip in verify mode, so the normal run stays (user, 2026-12-04; measured 323 s against 176 s on 4 vCPU). It adds no clean build (user, `check-pr` stays incremental). Binds S18-27.
 - **(Batch 8) A cache read inside a write is an error.** While a write is open, a read on the catalog's own graph or on `Catalog.DB()` returns an error instead of waiting for the connection the transaction holds. Binds S18-28.
 
+#### S18-41 — The Promote timing project looks like real data
+
+**Ships.** `TestLargeSourceBudgets` is closer to end-to-end than integration: about twenty timed actions on one 4,000-person project. Each case a unit or integration test on a small catalog can cover moves to one, and the large project keeps only what needs its size. The project is rebuilt from the dogfood project's shape: about 1.3 persons to 2 events to 1.3 places to 1 organization (user, 2026-12-05), at the map's Scale (16,000 persons: about 24,600 events, 16,000 places, 12,300 organizations), with a realistic tree depth in place of 12 generations, and no single place holding most events unless the plan chooses a busiest place on purpose. Budgets and `BenchmarkCacheSizes` baselines are set from it. The large-project timing tests (`TestLargeSourceBudgets`, `TestListMergeMatchesReload`, `TestSameGraphBudgets`, `TestHouseholdBudgets`) rejoin the verify run that S18-27 skips them in.
+**Not this PR.** A cheaper re-read at a busy place (S18-40).
+**Check.** Bar 16; `go-verify` runs the large-project tests inside the package timeout; normal `promotealign` time does not grow.
+**Context.** Found by S18-27 (user, 2026-12-05): in verify mode every commit on the large project costs about 20 s (`TestLargeSourceBudgets` 80 s normal, 386 s verify, M1), so the package passed Go's 10-minute limit; today's project has 51 places, one holding 6,000 of 8,000 events, and organizations only as households. The tree depth and the busiest place's size are open for the plan. See the [S18-27 ship log](prs/S18-27-cache-verify-gate.ship.md). `core/database/promotealign/perf_test.go`, `bench_test.go`, `listmerge_test.go`, `docs/catalog-caches.md`.
+
 #### S18-40 — A write at a busy place re-reads less
 
 **Ships.** A write that reaches a place with thousands of events (locate an event at it, unpromote an event there, delete a location at it, promote a birth located there) no longer re-reads every event at that place through the search input index. `TestLargeSourceBudgets`' locate, unpromote and delete go back under 500 ms and `TestListMergeMatchesReload` W2 under 30 ms on the large fixture, and S18-27's raised ceilings for them are removed.
 **Not this PR.** W4 and W5's 250 ms ceiling (user, 2026-12-04), unless the same change brings them under 30 ms.
 **Check.** Bar 16; the four budgets at their old ceilings on the S18-27 fixture.
-**Context.** Found by S18-27 (user, 2026-12-05): once `bulkCanon` was valid, these took 1.19–1.32 s (500 ms ceiling) and 99–135 ms (30 ms) on an M1, against 36–39 ms and 0.4 ms on the old fixture; the city's ~6,000 events are reached through the filled input index. See the [S18-27 ship log](prs/S18-27-cache-verify-gate.ship.md). `core/database/promotealign/perf_test.go`, `listmerge_test.go`, `core/database/autoreconciler`.
+**Context.** Found by S18-27 (user, 2026-12-05): once `bulkCanon` was valid, these took 1.19–1.32 s (500 ms ceiling) and 99–135 ms (30 ms) on an M1, against 36–39 ms and 0.4 ms on the old fixture; the city's ~6,000 events are reached through the filled input index. That city is an artefact of S18-27's project (one place holding 6,000 of 8,000 events): plan this only if S18-41's realistic project still shows the cost, and drop it otherwise. See the [S18-27 ship log](prs/S18-27-cache-verify-gate.ship.md). `core/database/promotealign/perf_test.go`, `listmerge_test.go`, `core/database/autoreconciler`.
 
 ### Batch 9 — Guidance and gates
 
@@ -255,7 +262,8 @@ These are the calls for this spike. PR plans treat them as binding.
 | S18-26Q | A credibility change reaches every member | 7 | A grade change leaves the old credibility on a handle whose Subject has no Observations, because the signal follows Observations and the stored value follows `subjects.source_id`; follow the Subject | — | — | `quick-pr` | Scoped |
 | S18-27 | The cache verify run is a gate | 8 | Go and scripts: the list-merge fixture valid under Verify and compared after a drop; Verify covers the vocabulary, labels and activity; the gate runs verify mode; the caches doc test holds Lifetime and Cap; the fixture files non-subject roles, with new baselines | — | — | [plan](prs/S18-27-cache-verify-gate.md) | Planned |
 | S18-28 | A cache read inside a write fails instead of hanging | 8 | Go: a read on the catalog's graph or `Catalog.DB()` while a write is open returns an error | — | — | — | Scoped |
-| S18-40 | A write at a busy place re-reads less | 8 | Go: locating, unpromoting or deleting a location at a place with thousands of events, and promoting a birth located there, re-read only what changed, so S18-27's raised ceilings come back down | — | S18-27 | — | Scoped |
+| S18-41 | The Promote timing project looks like real data | 8 | Go tests: `TestLargeSourceBudgets` splits into smaller tests where a unit or integration test covers the case; the large project is rebuilt at 1.3 persons : 2 events : 1.3 places : 1 organization at the Scale with a realistic tree depth; budgets are set from it; the large-project tests rejoin the verify run | — | S18-27 | — | Scoped |
+| S18-40 | A write at a busy place re-reads less | 8 | Go: locating, unpromoting or deleting a location at a place with thousands of events, and promoting a birth located there, re-read only what changed, so S18-27's raised ceilings come back down, if S18-41's project still shows the cost | — | S18-41 | — | Scoped |
 | S18-29 | Skills name the audited write path | 9 | Docs and Go: the value skills name `PutTx` in `writes.Run`; the unused `Insert` and `UpdateTx` go; the `Begin` test's exemption narrows; five stale skill and README lines corrected | — | — | — | Scoped |
 | S18-30 | Name formats and aliases update from a signal | 9 | Go and docs: an effect for the name tables that both entries drop on; `Invalidate` and `AddProductNicknames` go; `use-catalog-session` and the caches doc corrected | — | — | — | Scoped |
 | S18-31 | Suggested-field writes go through `writes.Run` | 9 | Go: `AppendSuggestion` and `RemoveSuggestion` take a transaction and return a change | — | — | — | Scoped |
@@ -335,6 +343,7 @@ BATCH 7 — Effects registry rows
 BATCH 8 — Cache self-checks
   S18-27  The cache verify run is a gate
   S18-28  A cache read inside a write fails instead of hanging
+  S18-41  The Promote timing project looks like real data
   S18-40  A write at a busy place re-reads less
   Check: bar 16.
 
