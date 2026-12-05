@@ -1,6 +1,6 @@
 # S18-27 — The cache verify run is a gate
 
-**Status:** Planned
+**Status:** Landed in #1157 (2026-12-05)
 **Spike / slice:** Spike 18 · Batch 8 — Cache self-checks
 **Map row:** [`../deployment-plan.md`](../deployment-plan.md#pr-map)
 **Brief:** — (no chrome change: Go, test fixtures, scripts and docs only)
@@ -14,6 +14,7 @@
 **Context:** [audit M3](../app-audit.md#m3--the-cache-verify-run-is-not-a-gate), audit L2; S16-19 CON-5 (the large fixture files only `subject` roles); working rules (Batch 8) "Verify covers every cache and is a gate" and (Batch 5) "After COMMIT, nothing fails the call"; [`catalog-caches.md`](../../../catalog-caches.md); bar 16
 **Planned:** 2026-12-04 against `main` @ `7b2238f`
 **Review:** [review log](S18-27-cache-verify-gate.review.md)
+**Landed:** setting an Event's research label drops the stored summaries that show it (`effects.Effect.Relabeled`, `autoreconciler.RecomputeReported` third argument; user, 2026-12-05). T-2 is `labels_test.go` with `export_test.go` hooks; `TestActivity` sets verify off; `Canon.commit` sends zero Activity; `ScaleSeed.Commit` drops the graph cache; `bulkCanon(tb, c, ...)` has no error return. The `TestLargeSourceBudgets` locate, unpromote and delete at the city have a 2 s ceiling and `ceilingListRowsAtCity` is 750 ms (S18-40 map row); the four large-project timing tests skip in verify mode through `skipInVerifyMode` (S18-41 map row). AC-3.4 event key count is 87,192. Otherwise as planned.
 
 ### Implementer — read this first
 
