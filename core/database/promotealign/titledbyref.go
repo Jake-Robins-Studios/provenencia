@@ -11,7 +11,7 @@ import (
 
 // TitledByRef says which targets of one row would leave a handle titled by its
 // ref, so Promote offers a research label there: New, when the row's Subject
-// does not title the handle it mints, and each handle the row can join that has
+// does not name the handle it mints, and each handle the row can join that has
 // no name or label and that the Subject would not name.
 type TitledByRef struct {
 	New     bool
@@ -22,8 +22,8 @@ type TitledByRef struct {
 // Subject id. s holds the summaries of every handle the rows name (their
 // placed handle and alternatives). A Subject the graph does not hold, and an
 // anchor (a Subject with an accepted claim), has no entry. The title rule is
-// the engine's: a Subject titles its handle by
-// grapheventtitles.NamedSubjects, a handle by its summary's TitleSource.
+// the engine's: a Subject names its handle by grapheventtitles.NamedSubjects,
+// a handle by its kind's title Property or its research label.
 func TitledByRefRows(c *database.Catalog, graphID []byte, prop graphalign.Proposal, s conclusionsummaries.Summaries) (map[string]TitledByRef, error) {
 	eg, err := graphfill.EvidenceGraph(c.Graph(), graphID)
 	if err != nil {
@@ -65,9 +65,20 @@ func refTitledHandles(r graphalign.Row, s conclusionsummaries.Summaries) [][]byt
 			continue
 		}
 		seen[string(id)] = true
-		if row, ok := s.Row(r.Kind, id); ok && row.TitleSource() == conclusiontitle.SourceRef {
+		if row, ok := s.Row(r.Kind, id); ok && !namedOrLabelled(row) {
 			out = append(out, id)
 		}
 	}
 	return out
+}
+
+// namedOrLabelled says whether a handle has its kind's title Property or a
+// research label. For a Person, Place or Organization that is its title source
+// short of the ref. An Event's title composed from its type, people or place
+// does not count: only its event name names it (user, 2026-12-05).
+func namedOrLabelled(row conclusionsummaries.Row) bool {
+	if e, ok := row.(conclusionsummaries.EventSummary); ok {
+		return conclusiontitle.Choose(e.EventName != "", e.Entity.Label) != conclusiontitle.SourceRef
+	}
+	return row.TitleSource() != conclusiontitle.SourceRef
 }

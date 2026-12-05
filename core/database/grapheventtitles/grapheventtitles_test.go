@@ -293,7 +293,14 @@ func TestNamedSubjects(t *testing.T) {
 		{"an organization with an organization name", vocabkey.Organization, func() subjects.Subject {
 			return f.Organization(f.Source, f.Artifact, "", "Smith household", "")
 		}, true},
-		{"an event with a type", vocabkey.Event, func() subjects.Subject { return f.Birth(f.Source, f.Artifact) }, true},
+		{"an event with a name", vocabkey.Event, func() subjects.Subject {
+			s := f.Bare(f.Source, "event")
+			f.Cite(f.Artifact, s, observations.Input{PropertyID: f.Prop(vocabkey.PropertyEventName).ID, Scalar: propertymeta.TextScalar("The Great Fire")})
+			return s
+		}, true},
+		// An event is named by its event name alone: a type, people or a place
+		// compose a title, but Promote still offers a research label (user, 2026-12-05).
+		{"an event with a type and no name", vocabkey.Event, func() subjects.Subject { return f.Birth(f.Source, f.Artifact) }, false},
 		{"an event with only a card label", vocabkey.Event, func() subjects.Subject { return f.Labelled(f.Source, "event", "the fire") }, false},
 		{"an event with nothing", vocabkey.Event, func() subjects.Subject { return f.Bare(f.Source, "event") }, false},
 	}

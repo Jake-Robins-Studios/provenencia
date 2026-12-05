@@ -21715,7 +21715,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "This event has no name, people, type or place. Add a research label?"
+            "value": "This event has no name. Add a research label?"
           }
         }
       }
@@ -21727,7 +21727,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "no name, people, type or place"
+            "value": "no name"
           }
         }
       }

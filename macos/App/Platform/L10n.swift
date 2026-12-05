@@ -167,8 +167,8 @@ enum L10n {
                 defaultValue: "A custom label to help identify events whose researched name is unknown or non-existent.",
                 comment: "Subtitle of the research label dialog on an Event page"
             ),
-            promoteLabelPrompt: LocalizedStringResource("promote.label.prompt.event", defaultValue: "This event has no name, people, type or place. Add a research label?", comment: "VoiceOver label of the Promote research label field on event rows"),
-            promoteLabelMissing: LocalizedStringResource("promote.label.missing.event", defaultValue: "no name, people, type or place", comment: "Promote row, after the ref: what the event card lacks, so a research label is offered; follows a middle dot"),
+            promoteLabelPrompt: LocalizedStringResource("promote.label.prompt.event", defaultValue: "This event has no name. Add a research label?", comment: "VoiceOver label of the Promote research label field on event rows"),
+            promoteLabelMissing: LocalizedStringResource("promote.label.missing.event", defaultValue: "no name", comment: "Promote row, after the ref: what the event card lacks, so a research label is offered; follows a middle dot"),
             promoteLabelPlaceholder: LocalizedStringResource("promote.label.placeholder.event", defaultValue: "e.g. The Smith wedding", comment: "Placeholder of the Promote research label field on event rows")
         )
 

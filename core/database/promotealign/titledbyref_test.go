@@ -107,3 +107,40 @@ func TestTitledByRefRowsAlternative(t *testing.T) {
 		t.Fatalf("row %+v, want New and the son's handle", g)
 	}
 }
+
+// An event is named by its event name alone (user, 2026-12-05): a typed event
+// with no name, and the typed event handle it would join, both offer a research
+// label, though a type composes their titles. A labelled event handle does not.
+func TestTitledByRefRowsEvent(t *testing.T) {
+	f := newFixture(t)
+	typed := f.promote(f.Birth(f.source, f.artifact)).Entity.ID
+	labelled := f.promote(f.Bare(f.source, "event")).Entity.ID
+	_, err := writes.RunChanges(f.c, writes.Op{Action: "set_label", UserID: userID}, func(tx *database.Tx) ([]rowchange.Change, error) {
+		return canonicalentities.SetLabel(tx, userID, labelled, "the christening")
+	})
+	must(t, err)
+
+	src, art := f.NewSource("Baptism")
+	birth := f.Birth(src, art)
+	titledByRef := func(handle []byte) promotealign.TitledByRef {
+		t.Helper()
+		prop := f.propose(f.Graph(src), []graphalign.Fixed{{SubjectID: birth.ID, HandleID: handle}})
+		var w conclusionsummaries.Want
+		for _, r := range prop.Rows {
+			for _, id := range r.HandleIDs() {
+				w.Add(r.Kind, id)
+			}
+		}
+		summaries, err := conclusionsummaries.ByIDs(f.c, w)
+		must(t, err)
+		got, err := promotealign.TitledByRefRows(f.c, f.Graph(src), prop, summaries)
+		must(t, err)
+		return got[string(birth.ID)]
+	}
+	if g := titledByRef(typed); !g.New || len(g.Handles) != 1 || !bytes.Equal(g.Handles[0], typed) {
+		t.Errorf("a typed event fixed onto a typed event handle: %+v, want New and that handle", g)
+	}
+	if g := titledByRef(labelled); !g.New || len(g.Handles) != 0 {
+		t.Errorf("a typed event fixed onto a labelled event handle: %+v, want New and no handle", g)
+	}
+}
