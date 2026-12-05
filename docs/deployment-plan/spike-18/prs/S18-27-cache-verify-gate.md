@@ -8,13 +8,13 @@
 **Depends on:** —
 **Blocks:** —
 **Branch:** `s18-27-cache-verify-gate`
-**Version bump:** none — verify mode runs only under `PROVENENCIA_GRAPH_VERIFY=1`, which the app never sets, so nothing the app does changes ([`docs/versioning.md`](../../../versioning.md))
+**Version bump:** patch: setting an Event's research label now updates the rows that show it (a bugfix, user decision 1) ([`docs/versioning.md`](../../../versioning.md))
 **Skills to load:** [`add-match-rule`](../../../../.agents/skills/add-match-rule/SKILL.md) (the `decided:` budget comments in `core/database/promotealign`), [`add-audit-scope`](../../../../.agents/skills/add-audit-scope/SKILL.md) (what `audit_transaction_scopes` holds, which the activity check reads)
 **Rules that bind:** `.cursor/rules/go-tests.mdc` (STEP-10 adds the verify-mode lines)
 **Context:** [audit M3](../app-audit.md#m3--the-cache-verify-run-is-not-a-gate), audit L2; S16-19 CON-5 (the large fixture files only `subject` roles); working rules (Batch 8) "Verify covers every cache and is a gate" and (Batch 5) "After COMMIT, nothing fails the call"; [`catalog-caches.md`](../../../catalog-caches.md); bar 16
 **Planned:** 2026-12-04 against `main` @ `7b2238f`
 **Review:** [review log](S18-27-cache-verify-gate.review.md)
-**Landed:** setting an Event's research label drops the stored summaries that show it (`effects.Effect.Relabeled`, `autoreconciler.RecomputeReported` third argument; user, 2026-12-05). T-2 is `labels_test.go` with `export_test.go` hooks; `TestActivity` sets verify off; `Canon.commit` sends zero Activity; `ScaleSeed.Commit` drops the graph cache; `bulkCanon(tb, c, ...)` has no error return. The `TestLargeSourceBudgets` locate, unpromote and delete at the city have a 2 s ceiling and `ceilingListRowsAtCity` is 750 ms (S18-40 map row); the four large-project timing tests skip in verify mode through `skipInVerifyMode` (S18-41 map row). AC-3.4 event key count is 87,192. Otherwise as planned.
+**Landed:** setting an Event's research label drops the stored summaries that show it (`effects.Effect.Relabeled`, `autoreconciler.RecomputeReported` third argument; user, 2026-12-05). T-2 is `labels_test.go` with `export_test.go` hooks; `TestActivity` sets verify off; `Canon.commit` sends zero Activity; `ScaleSeed.Commit` drops the graph cache; `bulkCanon(tb, c, ...)` has no error return. The `TestLargeSourceBudgets` locate, unpromote and delete at the city have a 2 s ceiling `TestLargeSourceBudgets` has a "set a research label on the city" subtest at 5 s, and `ceilingListRowsAtCity` is 750 ms, shared by W2, W4 and W5 (user, 2026-12-05; S18-40 map row); the four large-project timing tests skip in verify mode through `skipInVerifyMode` (S18-41 map row). AC-3.4 event key count is 87,192. Otherwise as planned.
 
 ### Implementer — read this first
 
@@ -300,7 +300,7 @@ Must stay green: everything `scripts/check-pr.sh` runs. Most likely to break: `c
 - [ ] Sweep: `EntryNames` and `SetDisplayCheck` `rg`'d across `.agents/`, `.cursor/rules/`, `docs/*.md` and `L10n.swift` with no hit left; `scripts/check-guidance-names.py` passes (check-pr runs it)
 - [ ] Every row of **Rules this plan bends** has the user's answer, and its rule is updated (done in planning: the Batch 5 rule in the map)
 - [ ] UI matches the brief inventory — no UI in this PR
-- [ ] Version bump as the header says — none
+- [ ] Version bump as the header says — patch
 - [ ] This plan: Status → Landed in #N (date); a Landed note lists every difference from the plan
 - [ ] deployment-plan.md: map row status; completed.md: one short paragraph of what shipped
 - [ ] Brief moved to design/archive/ and design/README.md updated — not gated
