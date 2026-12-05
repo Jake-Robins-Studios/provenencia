@@ -173,9 +173,9 @@ func newLargeFixture(t testing.TB, persons int) *largeFixture {
 
 // largeOptions are what newLargeFixtureWith adds to newLargeFixture's catalog.
 type largeOptions struct {
-	// AsOfShare is the share of the catalog's town deaths and of Source A's
-	// deaths dated by an as-of instead of a date. Each is chosen from a stream
-	// of its own, so at 0 the fixture is newLargeFixture's.
+	// AsOfShare is the share of the catalog's deaths and of Source A's
+	// deaths whose date is written on the as_of Property instead of date. Each is
+	// chosen from a stream of its own, so at 0 the fixture is newLargeFixture's.
 	AsOfShare float64
 	// HouseholdMembers is how many Memberships household 0 holds
 	// (catalogShape.HouseholdMembers).
@@ -358,8 +358,8 @@ func TestSameGraphBudgets(t *testing.T) {
 }
 
 // TestHouseholdBudgets holds a census graph of a household to the budgets in a
-// catalog of about 230 named households (4,000 persons), whose word "household" every one of them
-// shares, and again when the household it meets holds 500 Memberships, the
+// catalog of about 230 named households (4,000 persons), whose word "household"
+// every one of them shares, and again when the household it meets holds 500 Memberships, the
 // map's largest organization (S17-07 D-2, D-6): TieCap and TopK bound the
 // candidates kept (every household handle is compared).
 func TestHouseholdBudgets(t *testing.T) {
@@ -513,7 +513,7 @@ func TestLargeSourceBudgets(t *testing.T) {
 		databasetest.WithinBudget(t, "warm proposal at 16,000 persons", warm, budgetWarm)
 		// decided: 2 → 2.5 times the 4,000 figure (user, 2026-12-05): the full package
 		// run read 2.32 times, the test alone 1.42 times; the 16,000 figure drifts with
-		// what ran before it
+		// what ran before it.
 		databasetest.WithinBudget(t, "warm proposal at 16,000 persons, against 2.5 times the one at 4,000", warm, 5*warm4/2)
 		databasetest.WithinBudget(t, "proposal after a handle commit at 16,000 persons, against 1.75 times a warm one", after, warm*7/4)
 	})

@@ -57,7 +57,7 @@ type catalogShape struct {
 	// Generations is how many generations the persons are born in; 0 files no
 	// parent, no couple and no marriage.
 	Generations int
-	// Places is how many places besides the City: min(Places, Persons/50) of them
+	// Places is how many places besides the City: min(Places, max(1, Persons/50)) of them
 	// are regions, the rest towns.
 	Places, Organizations    int
 	LocatedShare, DeathShare float64
@@ -687,7 +687,7 @@ func BenchmarkCacheSizes(b *testing.B) {
 
 // BenchmarkLargeSourcePropose reports Promote's proposal of Source A on the
 // large fixture at 4,000 and 16,000 persons, with none and with 30% of the
-// deaths (the town deaths in the catalog, Source A's own deaths) dated by an
+// deaths (the catalog's deaths, Source A's own deaths) dated by an
 // as-of instead of a date: warm, right after a handle commit, and right after a
 // save to Source A's own graph (a promote, a Subject added). Reported, not
 // gated: TestLargeSourceBudgets gates the figures at 4,000 persons. It ignores
