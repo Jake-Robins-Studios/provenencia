@@ -77,23 +77,15 @@ const (
 	budgetJoinOntoCity = 1 * time.Second
 	// budgetLocateAtCity: filing a location between a new event and the city
 	// moves no row of the city's other 2,000 events, so none is reprojected.
-	// S14-33 measured 3.2 s before it walked from the event alone.
-	//
-	// decided: raised from 500 ms to 1 s at a place of 2,000 events (user,
-	// 2026-12-05, S18-41): the filled input index makes a location at the city
-	// reach the city's events, 635 ms worst of three alone. S18-40Q brings it
-	// back under 500 ms.
-	budgetLocateAtCity = 1 * time.Second
+	// S14-33 measured 3.2 s before it walked from the event alone; the input
+	// index's lookup skips the city's other locations (S18-40Q).
+	budgetLocateAtCity = 500 * time.Millisecond
 	// budgetUnpromoteAtCity and budgetDeleteLocationAtCity: unpromoting a
 	// located event, and deleting the Subject of one event's location, touch
 	// the same rows as filing one location at the city: one event, one
 	// association, and the city reported but not reprojected (S14-42).
-	//
-	// decided: raised from 500 ms to 900 ms and 750 ms at a place of 2,000
-	// events (user, 2026-12-05, S18-41), as budgetLocateAtCity is: 586 ms and
-	// 472 ms worst of three alone. S18-40Q brings them back under 500 ms.
-	budgetUnpromoteAtCity      = 900 * time.Millisecond
-	budgetDeleteLocationAtCity = 750 * time.Millisecond
+	budgetUnpromoteAtCity      = 500 * time.Millisecond
+	budgetDeleteLocationAtCity = 500 * time.Millisecond
 	// budgetSetLabelAtCity: a research label edit reprojects every row that reads
 	// the handle (S18-27 F-0), so at a place of 2,000 events it reaches them and
 	// their people, 1,282 ms worst of three alone.

@@ -23,9 +23,12 @@ const (
 	inputRowsPerInsert = 160
 
 	// dependentsOf reads the exact keys; oldEnds and dependentsOfHandles read by
-	// one column through sqlbatch.
+	// one column through sqlbatch. dependentsOf skips association rows: they
+	// record an association's ends, not a document's inputs, and an association
+	// has no document, so a link key moves none of them. Without the skip, a new
+	// location at a place reported every other location there.
 	sqlDependentsOfKeys = `SELECT DISTINCT dependent_id FROM catalog_search_inputs
-		WHERE (input_id, bridge, endpoint) IN (VALUES `
+		WHERE dependent_is_association = 0 AND (input_id, bridge, endpoint) IN (VALUES `
 	sqlDependentsOfHandles = `SELECT DISTINCT dependent_id FROM catalog_search_inputs WHERE input_id IN (`
 	sqlOldEnds             = `SELECT dependent_id, input_id, bridge, endpoint FROM catalog_search_inputs
 		WHERE dependent_is_association = 1 AND dependent_id IN (`
@@ -184,7 +187,7 @@ func ReprojectChanged(q database.Execer, written, moved [][]byte) ([][]byte, err
 	return out, nil
 }
 
-// dependentsOf is the rows whose inputs hold any of the exact keys.
+// dependentsOf is the summary rows whose inputs hold any of the exact keys.
 func dependentsOf(q database.Querier, keys []graphcache.InputKey) ([][]byte, error) {
 	unique := graphcache.UniqueInputKeys(keys)
 	var out [][]byte
