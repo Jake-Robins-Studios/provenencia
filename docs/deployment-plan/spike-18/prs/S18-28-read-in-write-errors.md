@@ -1,6 +1,6 @@
 # S18-28 — A cache read inside a write fails instead of hanging
 
-**Status:** Planned
+**Status:** Landed in #1165 (2026-12-05)
 **Spike / slice:** Spike 18 · Batch 8 — Cache self-checks
 **Map row:** [`../deployment-plan.md`](../deployment-plan.md#pr-map)
 **Brief:** — (no chrome change: Go core and docs only)
