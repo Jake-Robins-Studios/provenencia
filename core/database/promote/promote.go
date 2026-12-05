@@ -14,6 +14,7 @@ import (
 	"github.com/Jake-Robins-Studios/provenencia/core/vocabkey"
 
 	"github.com/Jake-Robins-Studios/provenencia/core/apperr"
+	"github.com/Jake-Robins-Studios/provenencia/core/conclusiontitle"
 	"github.com/Jake-Robins-Studios/provenencia/core/database"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/canonicalentities"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/identityclaims"
@@ -68,7 +69,7 @@ func Save(tx *database.Tx, userID []byte, in Input) (Result, []rowchange.Change,
 		return Result{}, nil, err
 	}
 
-	entity, claim, changes, err := fileSubject(q, subject, in.EntityID)
+	entity, claim, changes, err := fileSubject(tx, userID, subject, in.EntityID, "")
 	if err != nil {
 		return Result{}, nil, err
 	}
@@ -95,30 +96,33 @@ func requirePrimary(tx *sql.Tx, subject subjects.Subject) error {
 
 // fileSubject files one Subject that has no accepted claim: a new handle of
 // its type (entityID nil) or a join onto entityID, and the accepted claim.
-// Callers check the primary type (requirePrimary) and membership first and
-// keep their own follow-up (Save appends the filing of bridges; SaveBatch
-// files them once for the whole graph).
-func fileSubject(tx *sql.Tx, subject subjects.Subject, entityID []byte) (canonicalentities.Entity, identityclaims.Claim, []rowchange.Change, error) {
+// label names the handle: a mint is created with it, a join sets it only when
+// the joined handle has none (a label is never overwritten). Callers check the
+// primary type (requirePrimary) and membership first and keep their own
+// follow-up (Save appends the filing of bridges; SaveBatch files them once for
+// the whole graph).
+func fileSubject(tx *database.Tx, userID []byte, subject subjects.Subject, entityID []byte, label string) (canonicalentities.Entity, identityclaims.Claim, []rowchange.Change, error) {
 	var (
 		entity  canonicalentities.Entity
 		changes []rowchange.Change
 		err     error
 	)
 	if entityID == nil {
-		minted, change, err := canonicalentities.InsertTx(tx, canonicalentities.CreateInput{
+		minted, change, err := canonicalentities.InsertTx(tx.Tx, canonicalentities.CreateInput{
 			SubjectTypeID: subject.SubjectTypeID,
+			Label:         label,
 		})
 		if err != nil {
 			return canonicalentities.Entity{}, identityclaims.Claim{}, nil, err
 		}
 		entity, changes = minted, append(changes, change)
 	} else {
-		entity, err = joinTarget(tx, entityID, subject.SubjectTypeID)
+		entity, err = joinTarget(tx.Tx, entityID, subject.SubjectTypeID)
 		if err != nil {
 			return canonicalentities.Entity{}, identityclaims.Claim{}, nil, err
 		}
 	}
-	claim, claimChange, err := identityclaims.InsertTx(tx, identityclaims.CreateInput{
+	claim, claimChange, err := identityclaims.InsertTx(tx.Tx, identityclaims.CreateInput{
 		SubjectID: subject.ID,
 		EntityID:  entity.ID,
 		Status:    identityclaims.StatusAccepted,
@@ -126,7 +130,16 @@ func fileSubject(tx *sql.Tx, subject subjects.Subject, entityID []byte) (canonic
 	if err != nil {
 		return canonicalentities.Entity{}, identityclaims.Claim{}, nil, err
 	}
-	return entity, claim, append(changes, claimChange), nil
+	changes = append(changes, claimChange)
+	if entityID != nil && entity.Label == "" && conclusiontitle.Label(label) != "" {
+		labelled, err := canonicalentities.SetLabel(tx, userID, entity.ID, label)
+		if err != nil {
+			return canonicalentities.Entity{}, identityclaims.Claim{}, nil, err
+		}
+		changes = append(changes, labelled...)
+		entity.Label = conclusiontitle.Label(label)
+	}
+	return entity, claim, changes, nil
 }
 
 // joinTarget loads an existing handle for a join. A missing or merged handle

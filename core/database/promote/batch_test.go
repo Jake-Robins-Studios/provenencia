@@ -10,6 +10,7 @@ import (
 	"github.com/Jake-Robins-Studios/provenencia/core/database"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/artifacts/artifactstest"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/autoreconciler/autoreconcilertest"
+	"github.com/Jake-Robins-Studios/provenencia/core/database/canonicalentities"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/evidencelayer/evidencelayertest"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/identityclaims"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/observations"
@@ -369,4 +370,155 @@ func TestSaveBatchKeepsABridgeFiledOnCreate(t *testing.T) {
 	if n := f.bridgeClaims("participation"); n != 1 {
 		t.Fatalf("participation claims %d after the Done, want 1", n)
 	}
+}
+
+func TestSaveBatchWritesLabels(t *testing.T) {
+	// batch runs one Done and returns its changes and error.
+	batch := func(f *batchFixture, rows ...promote.BatchRow) ([]rowchange.Change, error) {
+		var changes []rowchange.Change
+		seen := f.revision()
+		_, err := writes.RunChanges(f.C, writes.Op{Action: "promote_batch", UserID: userID}, func(tx *database.Tx) ([]rowchange.Change, error) {
+			var err error
+			changes, err = promote.SaveBatch(tx, userID, promote.Batch{GraphID: f.graph, SeenRevision: seen, Rows: rows})
+			return changes, err
+		})
+		return changes, err
+	}
+	labelOf := func(f *batchFixture, subjectID []byte) string {
+		f.T.Helper()
+		claim, err := identityclaims.AcceptedEntityForSubject(f.C, subjectID)
+		if err != nil {
+			f.T.Fatal(err)
+		}
+		e, err := canonicalentities.Get(f.C, claim.EntityID)
+		if err != nil {
+			f.T.Fatal(err)
+		}
+		return e.Label
+	}
+	promoted := func(f *batchFixture, label string) []byte {
+		f.T.Helper()
+		s := f.Bare(f.Source, "person")
+		id := promotetest.Save(f.T, f.C, userID, promote.Input{SubjectID: s.ID}).Entity.ID
+		if label != "" {
+			_, err := writes.RunChanges(f.C, writes.Op{Action: "set_label", UserID: userID}, func(tx *database.Tx) ([]rowchange.Change, error) {
+				return canonicalentities.SetLabel(tx, userID, id, label)
+			})
+			if err != nil {
+				f.T.Fatal(err)
+			}
+		}
+		return id
+	}
+	revisions := func(f *batchFixture) int {
+		f.T.Helper()
+		db, err := f.C.DB()
+		if err != nil {
+			f.T.Fatal(err)
+		}
+		var n int
+		if err := db.QueryRow(`SELECT COUNT(*) FROM audit_transactions WHERE action_type = 'promote_batch'`).Scan(&n); err != nil {
+			f.T.Fatal(err)
+		}
+		return n
+	}
+
+	t.Run("a new row mints its handle with the trimmed label", func(t *testing.T) {
+		f := newBatchFixture(t)
+		s := f.Bare(f.Source, "organization")
+		changes, err := batch(f, promote.BatchRow{SubjectID: s.ID, Target: promote.TargetNew, Label: " the Smith household "})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := labelOf(f, s.ID); got != "the Smith household" {
+			t.Fatalf("label %q", got)
+		}
+		var created bool
+		for _, c := range changes {
+			if c.EntityType == "canonical_entity" && c.Action == rowchange.ActionCreate && c.Fields["label"].New == database.NullString("the Smith household") {
+				created = true
+			}
+		}
+		if !created {
+			t.Fatalf("no Created change carries the label: %+v", changes)
+		}
+	})
+
+	t.Run("a join onto an unlabelled handle sets its label in the same revision", func(t *testing.T) {
+		f := newBatchFixture(t)
+		handle := promoted(f, "")
+		s := f.Bare(f.Source, "person")
+		before := revisions(f)
+		changes, err := batch(f, promote.BatchRow{SubjectID: s.ID, Target: promote.TargetHandle, EntityID: handle, Label: "Mother of James"})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := labelOf(f, s.ID); got != "Mother of James" {
+			t.Fatalf("label %q", got)
+		}
+		var updated bool
+		for _, c := range changes {
+			if c.EntityType == "canonical_entity" && c.Action == rowchange.ActionUpdate {
+				updated = true
+			}
+		}
+		if !updated {
+			t.Fatalf("no Updated change for the label: %+v", changes)
+		}
+		if got := revisions(f) - before; got != 1 {
+			t.Fatalf("revisions %d, want 1", got)
+		}
+	})
+
+	t.Run("a join onto a labelled handle keeps its label", func(t *testing.T) {
+		f := newBatchFixture(t)
+		handle := promoted(f, "X")
+		s := f.Bare(f.Source, "person")
+		if _, err := batch(f, promote.BatchRow{SubjectID: s.ID, Target: promote.TargetHandle, EntityID: handle, Label: "Y"}); err != nil {
+			t.Fatal(err)
+		}
+		if got := labelOf(f, s.ID); got != "X" {
+			t.Fatalf("label %q, want X", got)
+		}
+	})
+
+	t.Run("the first of two rows joining one unlabelled handle names it", func(t *testing.T) {
+		f := newBatchFixture(t)
+		handle := promoted(f, "")
+		a, b := f.Bare(f.Source, "person"), f.Bare(f.Source, "person")
+		_, err := batch(f,
+			promote.BatchRow{SubjectID: a.ID, Target: promote.TargetHandle, EntityID: handle, Label: "A"},
+			promote.BatchRow{SubjectID: b.ID, Target: promote.TargetHandle, EntityID: handle, Label: "B"})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := labelOf(f, b.ID); got != "A" {
+			t.Fatalf("label %q, want A", got)
+		}
+	})
+
+	t.Run("a blank label writes none", func(t *testing.T) {
+		f := newBatchFixture(t)
+		s := f.Bare(f.Source, "person")
+		if _, err := batch(f, promote.BatchRow{SubjectID: s.ID, Target: promote.TargetNew, Label: "  "}); err != nil {
+			t.Fatal(err)
+		}
+		if got := labelOf(f, s.ID); got != "" {
+			t.Fatalf("label %q", got)
+		}
+	})
+
+	t.Run("a skip row with a label is refused and writes nothing", func(t *testing.T) {
+		f := newBatchFixture(t)
+		s, other := f.Bare(f.Source, "person"), f.Bare(f.Source, "person")
+		_, err := batch(f,
+			promote.BatchRow{SubjectID: other.ID, Target: promote.TargetNew},
+			promote.BatchRow{SubjectID: s.ID, Target: promote.TargetSkip, Label: "Y"})
+		if !errors.Is(err, promote.ErrInvalid) {
+			t.Fatalf("err %v, want ErrInvalid", err)
+		}
+		if f.hasClaim(other.ID) || f.hasClaim(s.ID) {
+			t.Fatal("a claim was written")
+		}
+	})
 }

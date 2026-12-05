@@ -33,7 +33,7 @@ func ApplyPromoteGraphAlignment(in []byte) ([]byte, error) {
 		if err != nil {
 			return nil, err
 		}
-		rows = append(rows, promote.BatchRow{SubjectID: subjectID, Target: row.GetTarget(), EntityID: entityID})
+		rows = append(rows, promote.BatchRow{SubjectID: subjectID, Target: row.GetTarget(), EntityID: entityID, Label: row.GetLabel()})
 	}
 
 	var out *engine.ApplyPromoteGraphAlignmentResponse
