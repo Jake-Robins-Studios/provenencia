@@ -155,7 +155,7 @@ struct PromoteView: View {
             columnLabel(L10n.Promote.columnTarget)
         } freed: {
             if showsLabel {
-                columnLabel(L10n.Promote.columnResearchLabel)
+                columnLabel(L10n.Promote.columnResearchLabelOptional)
             } else {
                 Color.clear.frame(height: 1)
             }

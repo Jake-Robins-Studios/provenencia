@@ -21817,13 +21817,25 @@
       }
     },
     "promote.column.researchLabel": {
-      "comment": "Promote section column header over the research label fields; also the help icon's name",
+      "comment": "Name of the help icon beside a Promote research label field",
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Research label"
+          }
+        }
+      }
+    },
+    "promote.column.researchLabelOptional": {
+      "comment": "Promote section column header over the research label fields",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Research label (optional)"
           }
         }
       }

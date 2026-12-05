@@ -1808,7 +1808,8 @@ enum L10n {
         static let mapRestHint = LocalizedStringResource("promote.page.mapRestHint", defaultValue: "Adds a row for every other person, event, place and organization on this Evidence graph", comment: "Beside the control that maps the rest of the graph")
         static let columnSource = LocalizedStringResource("promote.page.column.source", defaultValue: "On this Source", comment: "Promote row column: the subject on this Source")
         static let columnTarget = LocalizedStringResource("promote.page.column.target", defaultValue: "Promotes to", comment: "Promote row column: the handle the subject will promote to")
-        static let columnResearchLabel = LocalizedStringResource("promote.column.researchLabel", defaultValue: "Research label", comment: "Promote section column header over the research label fields; also the help icon's name")
+        static let columnResearchLabel = LocalizedStringResource("promote.column.researchLabel", defaultValue: "Research label", comment: "Name of the help icon beside a Promote research label field")
+        static let columnResearchLabelOptional = LocalizedStringResource("promote.column.researchLabelOptional", defaultValue: "Research label (optional)", comment: "Promote section column header over the research label fields")
         static let researchLabelHelp = LocalizedStringResource("promote.researchLabel.help", defaultValue: "Your own name for this record. It titles the record until a source names it, and is never read as evidence.", comment: "Help card on the Promote research label column")
         static func sectionCount(_ count: Int) -> String {
             L10n.format(LocalizedStringResource("promote.section.count", defaultValue: "%lld", comment: "How many rows are in a Promote section"), count)
