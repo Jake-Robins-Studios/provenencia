@@ -10,7 +10,7 @@
   - **Absolute**, such as Promote's 2.5 s cold and 150 ms warm (S11-21 D-1), and the Person page budgets.
   - **Ratio**: one figure against another taken in the same run. `TestSameGraphBudgets` holds 1.75 times warm. `sameGraphBudget` already takes the two figures in pairs, five times, and keeps the fastest of each, so load affects both sides of the ratio.
 - CI runs every timing test inside the ordinary `go test ./api/... ./core/...` on a `blacksmith-4vcpu` Ubuntu runner, beside every other package's tests. Nothing marks a test as a timing test. Nothing runs timing tests alone, or uses `-short`.
-- The budget fixtures are each built by hand: Promote's `largeShape`/`bulkCanon`, the Person page fixtures, `citationrender/scale_test.go`. Whether a fixture matches the map's **Scale** is checked only in review ("a deferral is not a measurement", ship-pr).
+- The budget fixtures are each built by hand: Promote's `realisticShape`/`bulkCanon`, the Person page fixtures, `citationrender/scale_test.go`. Whether a fixture matches the map's **Scale** is checked only in review ("a deferral is not a measurement", ship-pr).
 
 ## What went wrong in the S17-07 run
 
@@ -30,7 +30,7 @@ Ideas to weigh, most promising first:
 - **A margin band.** Report "over by under 5%" as a warning in the log, not a failure, and fail beyond that. The risk is that a slow creep stays inside the band. It could pair with the retry rule: a fail in the band retries, a fail beyond it fails at once.
 - **Mark timing tests.** A name suffix or a helper call (`perftest.Budget(t)`) would let CI run them in their own step, after the other tests, so they do not share the runner with parallel package tests. It would also let `check-pr` report their times in one place. `go test -run 'Budgets$'` already nearly works by name.
 - **Record times over runs.** CI could write each budget's figure to the job summary. A slow creep would then be visible before it fails. This is the same idea as the ship log's Cost table, applied to the code.
-- **Fixtures at Scale.** Shared builders for the map's Scale shapes (persons, events with one large place, households, one large organization), so a budget test states the Scale it holds and review does not have to check it by hand. Promote's `largeShape` and `largeOptions` are the starting point.
+- **Fixtures at Scale.** Shared builders for the map's Scale shapes (persons, events with one large place, households, one large organization), so a budget test states the Scale it holds and review does not have to check it by hand. Promote's `realisticShape` and `largeOptions` are the starting point. `bulkWriter` and `graphcachetest.Canon` could share one writer.
 - **Calibrate absolute budgets to the machine.** Scale an absolute budget by a reference loop timed on the same runner. This is less important if ratio budgets replace absolute ones where they can.
 
 ## Open questions
