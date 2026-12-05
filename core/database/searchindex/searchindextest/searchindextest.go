@@ -87,3 +87,18 @@ func dumpTable(t testing.TB, q database.Querier, b *strings.Builder, table, cols
 		t.Fatal(err)
 	}
 }
+
+// Doc is the search document of one entity: its title, secondary line and
+// body. It fails the test when the document is missing.
+func Doc(t testing.TB, c *database.Catalog, kind string, id []byte) (title, secondary, body string) {
+	t.Helper()
+	db, err := c.DB()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := db.QueryRow(`SELECT title, secondary, body FROM catalog_search_docs WHERE kind = ? AND entity_id = ?`,
+		kind, database.UUIDString(id)).Scan(&title, &secondary, &body); err != nil {
+		t.Fatalf("%s %x document: %v", kind, id, err)
+	}
+	return title, secondary, body
+}

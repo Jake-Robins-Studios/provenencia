@@ -137,7 +137,7 @@ func TestCopiedVocabularyColumnsHavePaths(t *testing.T) {
 			},
 			want: docs{catalogmodel.KindMetadataField: {field.ID}, catalogmodel.KindSource: {src.ID}},
 			check: func(t *testing.T) {
-				_, _, body := docText(t, r.C, "source", src.ID)
+				_, _, body := searchindextest.Doc(t, r.C, "source", src.ID)
 				if !strings.Contains(body, "metadata:\tTownship: Kilmore") || strings.Contains(body, "Parish") {
 					t.Errorf("Source body %q, want Township and no Parish", body)
 				}
@@ -161,7 +161,7 @@ func TestCopiedVocabularyColumnsHavePaths(t *testing.T) {
 			},
 			want: docs{catalogmodel.KindCanonicalEntity: {evHandle}},
 			check: func(t *testing.T) {
-				title, _, _ := docText(t, r.C, "event", evHandle)
+				title, _, _ := searchindextest.Doc(t, r.C, "event", evHandle)
 				if title != "Unspecified handfasting" {
 					t.Errorf("Event title %q, want Unspecified handfasting", title)
 				}
@@ -173,7 +173,7 @@ func TestCopiedVocabularyColumnsHavePaths(t *testing.T) {
 			},
 			want: docs{catalogmodel.KindCanonicalEntity: {orgHandle}},
 			check: func(t *testing.T) {
-				_, secondary, _ := docText(t, r.C, "organization", orgHandle)
+				_, secondary, _ := searchindextest.Doc(t, r.C, "organization", orgHandle)
 				if !strings.Contains(secondary, "~\tguild") || strings.Contains(secondary, "lodge") {
 					t.Errorf("Organization secondary %q, want guild and no lodge", secondary)
 				}
@@ -224,18 +224,4 @@ func TestCopiedVocabularyColumnsHavePaths(t *testing.T) {
 			t.Errorf("vocabulary table %s is not classified: add a row above if a search document copies a column of it, else list it in notCopied", table.Name)
 		}
 	}
-}
-
-// docText is a search document's title, secondary and body.
-func docText(t *testing.T, c *database.Catalog, kind string, id []byte) (title, secondary, body string) {
-	t.Helper()
-	db, err := c.DB()
-	if err != nil {
-		t.Fatal(err)
-	}
-	if err := db.QueryRow(`SELECT title, secondary, body FROM catalog_search_docs WHERE kind = ? AND entity_id = ?`,
-		kind, database.UUIDString(id)).Scan(&title, &secondary, &body); err != nil {
-		t.Fatalf("%s %x document: %v", kind, id, err)
-	}
-	return title, secondary, body
 }
