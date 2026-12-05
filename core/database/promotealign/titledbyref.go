@@ -58,13 +58,9 @@ func TitledByRefRows(c *database.Catalog, graphID []byte, prop graphalign.Propos
 // refTitledHandles is the handles a row can end on (its placed or fixed handle
 // and its alternatives) whose summary is titled by its ref, once each.
 func refTitledHandles(r graphalign.Row, s conclusionsummaries.Summaries) [][]byte {
-	ids := [][]byte{r.HandleID, r.Start().HandleID}
-	for _, a := range r.Alternatives {
-		ids = append(ids, a.HandleID)
-	}
 	var out [][]byte
 	seen := map[string]bool{}
-	for _, id := range ids {
+	for _, id := range r.HandleIDs() {
 		if len(id) != 16 || seen[string(id)] {
 			continue
 		}

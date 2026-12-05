@@ -70,10 +70,8 @@ func proposalProto(c *database.Catalog, graphID []byte, prop graphalign.Proposal
 	out := &engine.ProposePromoteGraphAlignmentResponse{}
 	var w conclusionsummaries.Want
 	for _, r := range prop.Rows {
-		w.Add(r.Kind, r.Start().HandleID)
-		w.Add(r.Kind, r.HandleID)
-		for _, a := range r.Alternatives {
-			w.Add(r.Kind, a.HandleID)
+		for _, id := range r.HandleIDs() {
+			w.Add(r.Kind, id)
 		}
 	}
 	summaries, err := conclusionsummaries.ByIDs(c, w)
