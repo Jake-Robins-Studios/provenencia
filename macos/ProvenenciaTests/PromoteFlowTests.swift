@@ -312,16 +312,16 @@ struct PromoteFlowTests {
         #expect(flow.rows.first { $0.subjectID == "a" }?.target == PromoteFlow.Target.unset)
         #expect(flow.targetsChosen == false)
         flow.mapRest()
-        #expect(flow.batchRows().map(\.subjectID) == ["b"])
+        #expect(flow.batchRows().map(\.fixed.subjectID) == ["b"])
 
         flow.setTarget(subjectID: "a", token: "new")
         #expect(flow.rows.first { $0.subjectID == "a" }?.target == .newKind)
         #expect(flow.targetsChosen)
-        #expect(flow.batchRows().first { $0.subjectID == "a" }?.target == .new)
+        #expect(flow.batchRows().first { $0.fixed.subjectID == "a" }?.fixed.target == .new)
 
         flow.setTarget(subjectID: "a", token: "skip")
         #expect(flow.rows.first { $0.subjectID == "a" }?.target == .skip)
-        #expect(flow.batchRows().first { $0.subjectID == "a" }?.target == .skip)
+        #expect(flow.batchRows().first { $0.fixed.subjectID == "a" }?.fixed.target == .skip)
     }
 
     @Test func decidedRowsSurviveAReproposal() {
@@ -475,8 +475,8 @@ struct PromoteFlowTests {
         )
         #expect(flow.connections.first?.state == .waits(endID: "b", why: .skipped))
         let batch = flow.batchRows()
-        #expect(batch.map(\.subjectID) == ["a", "b"])
-        #expect(batch[1].target == .skip)
+        #expect(batch.map(\.fixed.subjectID) == ["a", "b"])
+        #expect(batch[1].fixed.target == .skip)
     }
 
     @Test func aConnectionGoDidNotDecideIsNotShown() {

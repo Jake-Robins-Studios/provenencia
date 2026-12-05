@@ -152,7 +152,7 @@ final class PVInlineDraft<Value: Equatable> {
 extension PVInlineDraft where Value == String {
     /// Whether two texts differ once trimmed, as a Save treats them. Every text-bearing draft
     /// passes it (or builds on it) as its `differs`.
-    static func textDiffers(_ a: String, _ b: String) -> Bool {
+    nonisolated static func textDiffers(_ a: String, _ b: String) -> Bool {
         a.trimmingCharacters(in: .whitespacesAndNewlines)
             != b.trimmingCharacters(in: .whitespacesAndNewlines)
     }
