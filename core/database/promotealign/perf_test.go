@@ -56,10 +56,10 @@ import (
 // 950, 150 ms. A proposal that creeps toward 150 ms is a real slowdown to
 // investigate, not a reason to raise it.
 const (
-	budgetWarmOnOpen   = 2500 * time.Millisecond
-	budgetCold         = 2500 * time.Millisecond
-	budgetWarm         = 150 * time.Millisecond
-	budgetAfterCommit  = 2500 * time.Millisecond
+	budgetWarmOnOpen  = 2500 * time.Millisecond
+	budgetCold        = 2500 * time.Millisecond
+	budgetWarm        = 150 * time.Millisecond
+	budgetAfterCommit = 2500 * time.Millisecond
 	// budgetOnePlaceCold and budgetOnePlaceWarm: a proposal whose Source files
 	// its births at one place of 2,000 events (S18-41), 391 ms cold and 304 ms
 	// warm, worst of three alone. The ceilings leave about 2.5 times that for the
