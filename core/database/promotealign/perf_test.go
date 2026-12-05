@@ -20,6 +20,7 @@ import (
 	"github.com/Jake-Robins-Studios/provenencia/core/database/conclusionsummaries"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/conclusionsummaries/conclusionsummariestest"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/databasetest"
+	"github.com/Jake-Robins-Studios/provenencia/core/database/effects"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/graphcache"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/graphcache/graphcachetest"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/namealiases"
@@ -105,6 +106,16 @@ const (
 	// where a researcher puts a label (a family farm); the old 500 ms ceiling
 	// (user, 2026-12-05, S18-41, D-14).
 	budgetSetLabelAtNichePlace = 500 * time.Millisecond
+	// budgetPromoteUnderCountry and budgetToponymOnCountry: promoting a town
+	// filed part_of the country, and citing a second toponym on it, at 16,000
+	// persons, where the country holds 78% of the located events (S18-41 D-17).
+	// Measured alone, worst of three: 600 ms touching 2,525 rows to promote the
+	// town, 13.6 s touching 40,285 rows to cite the toponym, which re-reads
+	// every row under the country. The ceilings are 2.5 times those, rounded up
+	// to 100 ms. The citation's figure is not a target: what to do about a write
+	// at the top of the tree is the user's call from these figures.
+	budgetPromoteUnderCountry = 1500 * time.Millisecond
+	budgetToponymOnCountry    = 34 * time.Second
 	// budgetSecondPartOfAtCity: a second record's part_of from the city joins
 	// the association already filed, which moves no row, so the city's 2,000
 	// events are not reprojected. S14-33 measured 2.75 s before the walk
@@ -527,6 +538,33 @@ func TestLargeSourceBudgets(t *testing.T) {
 		// what ran before it.
 		databasetest.WithinBudget(t, "warm proposal at 16,000 persons, against 2.5 times the one at 4,000", warm, 5*warm4/2)
 		databasetest.WithinBudget(t, "proposal after a handle commit at 16,000 persons, against 1.75 times a warm one", after, warm*7/4)
+
+		// Writes at the top of the tree: a write under the country can reach
+		// most of the project (S18-41 D-17).
+		countrySubject := big.Place(big.other, big.otherA, "Country")
+		big.join(countrySubject, big.country)
+		t.Run("promote a town under the country", func(t *testing.T) {
+			var set effects.Set
+			n := 0
+			d := databasetest.Fastest(3, func() time.Duration {
+				n++
+				town := big.Place(big.other, big.otherA, "Town "+letters(n))
+				big.PlaceRel(big.other, big.otherA, town, countrySubject, "part_of")
+				return databasetest.Since(func() { set = promoteSubject(t, big.c, town) })
+			})
+			t.Logf("promote a town under the country: %v, %d rows touched", d, len(touchedIDs(set)))
+			databasetest.WithinBudget(t, "promote a town under the country", d, budgetPromoteUnderCountry)
+		})
+		t.Run("cite a toponym on the country", func(t *testing.T) {
+			var set effects.Set
+			n := 0
+			d := databasetest.Fastest(3, func() time.Duration {
+				n++
+				return databasetest.Since(func() { set = citeToponym(t, big.c, big.otherA, countrySubject, "Country "+letters(n)) })
+			})
+			t.Logf("cite a toponym on the country: %v, %d rows touched", d, len(touchedIDs(set)))
+			databasetest.WithinBudget(t, "cite a toponym on the country", d, budgetToponymOnCountry)
+		})
 	})
 
 	t.Run("the view reads the Source's neighbourhood", func(t *testing.T) {
