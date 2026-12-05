@@ -42,22 +42,27 @@ func (c *Catalog) readErr() error {
 	return nil
 }
 
-// catalogQuerier is the catalog graph's handle: it reads c.db, and refuses
-// while a write's transaction is open.
-type catalogQuerier struct{ c *Catalog }
+// catalogQuerier is the catalog graph's handle. It holds the *sql.DB the graph
+// was attached with, so a read after Close returns the closed-database error,
+// and it asks the catalog only for the write phase: it refuses while a write's
+// transaction is open.
+type catalogQuerier struct {
+	c  *Catalog
+	db *sql.DB
+}
 
 func (q catalogQuerier) Query(query string, args ...any) (*sql.Rows, error) {
 	if err := q.c.readErr(); err != nil {
 		return nil, err
 	}
-	return q.c.db.Query(query, args...)
+	return q.db.Query(query, args...)
 }
 
 func (q catalogQuerier) QueryRow(query string, args ...any) *sql.Row {
 	if err := q.c.readErr(); err != nil {
-		return q.c.db.QueryRowContext(refusedContext{err}, query, args...)
+		return q.db.QueryRowContext(refusedContext{err}, query, args...)
 	}
-	return q.c.db.QueryRow(query, args...)
+	return q.db.QueryRow(query, args...)
 }
 
 // refusedContext is a context that is already done with err. A *sql.Row
@@ -93,7 +98,8 @@ type Tx struct {
 // Querier is the read surface that *sql.DB and *sql.Tx share. A package writes
 // one read function over it and exposes a Catalog entry point and a Tx twin, so
 // the SQL and scan exist once. A read inside writes.Run must use the Tx: the
-// catalog has one connection.
+// catalog has one connection, and a read on the catalog while the transaction
+// is open returns ErrReadInWrite.
 type Querier = dbsql.Querier
 
 // Execer is Querier plus Exec: the surface a write takes.
@@ -138,7 +144,8 @@ func (t *Tx) RunAfterCommit() error {
 	return first
 }
 
-// BeginWrite starts the transaction Run owns and marks the catalog busy.
+// BeginWrite opens the write's transaction (phase open). A read on the catalog
+// returns ErrReadInWrite until Tx.Commit or Tx.Rollback closes the phase.
 // Only writes.Run calls this.
 func (c *Catalog) BeginWrite() (*Tx, error) {
 	if c == nil {
@@ -187,8 +194,9 @@ func (t *Tx) closed() {
 	c.mu.Unlock()
 }
 
-// EndWrite clears the busy flag. Run defers it so AfterCommit and listeners
-// still count as inside the write.
+// EndWrite ends the write (phase idle). Run defers it so AfterCommit and
+// listeners, which run after the close, still count as inside the write and
+// refuse a second write.
 func (c *Catalog) EndWrite() {
 	if c == nil {
 		return

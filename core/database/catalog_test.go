@@ -419,3 +419,20 @@ func TestBeginWriteRefusesReads(t *testing.T) {
 		})
 	}
 }
+
+// A graph read after Close returns an error: the graph's querier holds the
+// handle it was attached with, and Close does not turn the read into a panic.
+func TestGraphReadAfterClose(t *testing.T) {
+	c, err := Create(t.TempDir(), "x.provenencia")
+	if err != nil {
+		t.Fatal(err)
+	}
+	g := c.Graph()
+	g.Drop()
+	if err := c.Close(); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := g.Vocabulary(); err == nil {
+		t.Fatal("Vocabulary after Close returned nil error")
+	}
+}
