@@ -89,7 +89,7 @@ func TestForEvidenceGraph(t *testing.T) {
 	must(t, err)
 	fire := f.subject("event", "", observations.Input{PropertyID: f.Prop("event_type").ID, ValueTermID: fireTerm.ID})
 	f.Locate(f.Source, f.Artifact, fire, york)
-	named := f.subject("event", "Grandpa's fire", text("event_name", "The Great Fire"))
+	named := f.subject("event", "Grandpa's fire", text(vocabkey.PropertyEventName, "The Great Fire"))
 	labelled := f.subject("event", "Grandpa's house fire")
 	typed := f.subject("event", "", f.eventType("death"))
 
@@ -201,7 +201,7 @@ func TestForEvidenceGraph(t *testing.T) {
 		jonesEvent := subjectstest.On(t, f.C, userID, jones.ID, "event", "Jones event")
 		eg, err := graphfill.EvidenceGraph(f.C.Graph(), jones.ID)
 		must(t, err)
-		got := grapheventtitles.FromStored(eg, nil, nil)
+		got := grapheventtitles.FromVocabulary(eg, graphcache.Vocabulary{})
 		if len(got) != 1 || string(got[0].SubjectID) != string(jonesEvent.ID) {
 			t.Fatalf("titles %+v, want one for %x", got, jonesEvent.ID)
 		}
@@ -231,7 +231,7 @@ func TestForEvidenceGraph(t *testing.T) {
 	})
 
 	t.Run("an empty Source has no titles", func(t *testing.T) {
-		got := grapheventtitles.FromStored(graphcache.EvidenceGraph{}, nil, nil)
+		got := grapheventtitles.FromVocabulary(graphcache.EvidenceGraph{}, graphcache.Vocabulary{})
 		if len(got) != 0 {
 			t.Fatalf("titled %d", len(got))
 		}
