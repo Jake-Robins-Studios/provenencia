@@ -497,21 +497,6 @@ func TestLargeSourceBudgets(t *testing.T) {
 		databasetest.WithinBudget(t, "proposal after a handle commit at 16,000 persons, against 1.75 times a warm one", after, warm*7/4)
 	})
 
-	t.Run("warm queries", func(t *testing.T) {
-		propose()
-		n := 0
-		f.c.Graph().SetQueryCounterForTest(func() { n++ })
-		defer f.c.Graph().SetQueryCounterForTest(nil)
-		selects := databasetest.CountSelects(t, f.c)
-		propose()
-		if n != 0 {
-			t.Errorf("a warm Propose issued %d graph queries, want 0", n)
-		}
-		if selects.N() != 1 {
-			t.Errorf("a warm Propose issued %d SELECTs, want 1 (MAX(revision))", selects.N())
-		}
-	})
-
 	t.Run("the view reads the Source's neighbourhood", func(t *testing.T) {
 		links, err := promotealign.ViewLinksForTest(f.c, aGraph)
 		must(t, err)

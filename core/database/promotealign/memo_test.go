@@ -12,6 +12,7 @@ import (
 
 	"github.com/Jake-Robins-Studios/provenencia/core/database"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/artifacts"
+	"github.com/Jake-Robins-Studios/provenencia/core/database/databasetest"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/effects"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/evidencegraphs"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/evidencegraphs/evidencegraphstest"
@@ -60,15 +61,20 @@ func newWarmFixture(t *testing.T) *warmFixture {
 }
 
 // T-18 (AC-4.2): a second Propose on one Source, with no commit between,
-// issues no query through the graph. The first built the shortlist index.
+// issues no query through the graph and one SELECT (MAX(revision)). The first
+// built the shortlist index.
 func TestProposeWarmIssuesNoQuery(t *testing.T) {
 	w := newWarmFixture(t)
 	cold := w.f.propose(w.f.Graph(w.srcB), nil)
 	n := 0
 	w.f.c.Graph().SetQueryCounterForTest(func() { n++ })
+	selects := databasetest.CountSelects(t, w.f.c)
 	warm := w.f.propose(w.f.Graph(w.srcB), nil)
 	if n != 0 {
 		t.Fatalf("the second Propose issued %d graph queries", n)
+	}
+	if selects.N() != 1 {
+		t.Fatalf("the second Propose issued %d SELECTs, want 1 (MAX(revision))", selects.N())
 	}
 	if !reflect.DeepEqual(cold, warm) {
 		t.Fatalf("warm Propose differs from cold:\ncold %+v\nwarm %+v", cold, warm)
