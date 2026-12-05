@@ -144,6 +144,10 @@ var Lists = []List{ListSourceVocabulary, ListPropertyVocabulary, ListPropertyUsa
 // job has nothing to do. Lists and Structure are the catalog-wide fields.
 type Set struct {
 	Handles [][]byte
+	// Relabeled are the handles whose research label the batch changed
+	// (Effect.Relabeled); a subset of Handles. No recompute moves it, yet the
+	// rows composed from the handle show it, so they are treated as moved.
+	Relabeled [][]byte
 	// EvidenceGraphs are the Evidence graphs whose loaded rows changed
 	// (Effect.EvidenceGraph): graphcache drops each.
 	EvidenceGraphs [][]byte
@@ -189,6 +193,11 @@ type Effect struct {
 	// change moves.
 	SourceScope Path
 	Handles     Path
+	// Relabeled is the handles whose research label this change sets or
+	// clears. The input index finds the rows composed from them as it does for
+	// a handle whose values moved (searchindex.ReprojectChanged), because a
+	// label is no value row for the recompute to compare.
+	Relabeled Path
 	// HandleScope is the handles whose canonical_entity audit scope this
 	// change moves; Handles is the recompute set.
 	HandleScope Path
@@ -568,7 +577,8 @@ var registry = map[string]Effect{
 	},
 	"canonical_entities": {
 		Entity: "canonical_entity", Handles: self(), HandleScope: self(),
-		Deleted: onDelete(self()),
+		Relabeled: onField("label", self()),
+		Deleted:   onDelete(self()),
 		// The sidebar counts filter merged_into_id IS NULL, so a merge moves
 		// them; an update of any other field does not.
 		Lists: []List{ListCounts}, ListsOnField: "merged_into_id",
@@ -688,7 +698,7 @@ func init() {
 
 // paths lists every path field of the effect.
 func (e Effect) paths() []Path {
-	out := []Path{e.EvidenceGraph, e.SourceScope, e.Handles, e.HandleScope, e.Deleted, e.Structure}
+	out := []Path{e.EvidenceGraph, e.SourceScope, e.Handles, e.Relabeled, e.HandleScope, e.Deleted, e.Structure}
 	for _, r := range e.Reads {
 		out = append(out, r.Path)
 	}

@@ -130,3 +130,47 @@ func TestResolveLists(t *testing.T) {
 		})
 	}
 }
+
+// TestResolveRelabeled pins that a handle's label write, and only that write,
+// reports the handle as relabeled.
+func TestResolveRelabeled(t *testing.T) {
+	c, err := database.Create(t.TempDir(), "t.provenencia")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = c.Close() })
+	db, err := c.DB()
+	if err != nil {
+		t.Fatal(err)
+	}
+	tx, err := db.Begin()
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = tx.Rollback() }()
+
+	id := []byte{8, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15}
+	update := func(fields map[string]rowchange.FieldDiff) []rowchange.Change {
+		return []rowchange.Change{{EntityType: "canonical_entity", EntityID: id, Action: rowchange.ActionUpdate, Fields: fields}}
+	}
+	label := map[string]rowchange.FieldDiff{"label": {Old: nil, New: "James's baptism?"}}
+	preferred := map[string]rowchange.FieldDiff{"preferred_likeness_observation_id": {Old: id, New: nil}}
+	for name, tt := range map[string]struct {
+		changes []rowchange.Change
+		want    [][]byte
+	}{
+		"a label write":    {update(label), [][]byte{id}},
+		"another field":    {update(preferred), nil},
+		"a handle created": {[]rowchange.Change{rowchange.Created("canonical_entity", id, map[string]any{"ref": "PER-1"})}, nil},
+	} {
+		t.Run(name, func(t *testing.T) {
+			set, err := effects.Resolve(tx, tt.changes)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if !reflect.DeepEqual(set.Relabeled, tt.want) {
+				t.Fatalf("Relabeled = %v, want %v", set.Relabeled, tt.want)
+			}
+		})
+	}
+}

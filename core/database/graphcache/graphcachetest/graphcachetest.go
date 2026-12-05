@@ -214,7 +214,7 @@ func (k *Canon) Bulk(build func()) {
 	for id := range set {
 		ids = append(ids, []byte(id))
 	}
-	reported, err := autoreconciler.RecomputeReported(k.db, ids)
+	reported, err := autoreconciler.RecomputeReported(k.db, ids, nil)
 	if err != nil {
 		k.t.Fatal(err)
 	}
@@ -261,7 +261,7 @@ func (k *Canon) observe(entity []byte, propKey, column string, value []byte) {
 		k.bulk[string(entity)] = true
 		return
 	}
-	reported, err := autoreconciler.RecomputeReported(k.db, [][]byte{entity})
+	reported, err := autoreconciler.RecomputeReported(k.db, [][]byte{entity}, nil)
 	if err != nil {
 		k.t.Fatal(err)
 	}
@@ -427,7 +427,7 @@ func (k *Canon) Retype(entity []byte, propKey, termKey string) {
 // reported, as Run's SummaryDeps.
 func (k *Canon) Commit(ids ...[]byte) {
 	k.t.Helper()
-	reported, err := autoreconciler.RecomputeReported(k.db, ids)
+	reported, err := autoreconciler.RecomputeReported(k.db, ids, nil)
 	if err != nil {
 		k.t.Fatal(err)
 	}

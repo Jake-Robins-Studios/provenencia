@@ -161,13 +161,16 @@ const (
 // (searchindex.ReprojectChanged). It returns those rows plus the ends of the
 // links that changed: the handles whose stored rows and open pages the commit
 // drops. A removed member updates the rows that named it because Run passes the
-// released handles through this call after the rows are gone.
-func RecomputeReported(q database.Execer, entityIDs [][]byte) ([][]byte, error) {
+// released handles through this call after the rows are gone. relabeled are
+// handles whose research label changed (Set.Relabeled): no value row moves for
+// them, yet the rows composed from them show the label, so they count as moved.
+func RecomputeReported(q database.Execer, entityIDs, relabeled [][]byte) ([][]byte, error) {
 	ids := database.UniqueBlobIDs(entityIDs)
 	moved, err := recompute(q, ids)
 	if err != nil {
 		return nil, err
 	}
+	moved = append(moved, relabeled...)
 	return searchindex.ReprojectChanged(q, ids, moved)
 }
 

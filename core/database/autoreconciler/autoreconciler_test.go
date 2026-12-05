@@ -2001,7 +2001,7 @@ func TestOutOfDomainBooleanReadsAbsent(t *testing.T) {
 	}
 	tx, err := db.Begin()
 	must(t, err)
-	_, err = autoreconciler.RecomputeReported(tx, [][]byte{h})
+	_, err = autoreconciler.RecomputeReported(tx, [][]byte{h}, nil)
 	must(t, err)
 	must(t, tx.Commit())
 	var stored int

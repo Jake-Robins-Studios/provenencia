@@ -75,7 +75,7 @@ func RunChanges(c *database.Catalog, op Op, fn func(tx *database.Tx) ([]rowchang
 			return Result{}, err
 		}
 		if len(set.Handles) > 0 {
-			deps, err := autoreconciler.RecomputeReported(tx.Tx, set.Handles)
+			deps, err := autoreconciler.RecomputeReported(tx.Tx, set.Handles, set.Relabeled)
 			if err != nil {
 				return Result{}, err
 			}

@@ -91,6 +91,10 @@ func Resolve(q dbsql.Querier, changes []rowchange.Change) (Set, error) {
 		if err != nil {
 			return Set{}, err
 		}
+		set.Relabeled, err = appendPath(w, table, eff.Relabeled, set.Relabeled)
+		if err != nil {
+			return Set{}, err
+		}
 		set.HandleScopes, err = appendPath(w, table, eff.HandleScope, set.HandleScopes)
 		if err != nil {
 			return Set{}, err
