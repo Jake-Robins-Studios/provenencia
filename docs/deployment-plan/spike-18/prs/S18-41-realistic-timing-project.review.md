@@ -1,0 +1,137 @@
+# Review — S18-41 The Promote timing project looks like real data
+
+**Verdict:** Fits with changes — Ready with changes. No open blocker after round 2.
+**Rounds:** 2. **Reviewers:** maintainability (opus), executability (sonnet)
+
+## To user
+
+None. The four product calls were asked before writing (user, 2026-12-05): verify mode builds every project at 1,000 persons; the busiest place by Zipf over towns (≈10%); 10 generations; city ceilings restored where they fit with 1.5× headroom, else stop.
+
+## Writer's own calls
+
+- Event mix per person: a birth each, a death for one in five, a marriage per couple with a child (D-1); parents with probability 0.75 (D-2); one region per 50 persons, 0.8 of events located (D-3); 4 in 5 organizations households of 4, the rest five other types with 3 members (D-4).
+- `busyPlaceEvents` = 2,000, the city's size at the Scale (D-6); the nine busy-place actions, the one-place proposals included, move to `TestBusyPlaceBudgets`.
+- `TestListMergeMatchesReload` runs on both projects.
+- `warm queries` folds into `TestProposeWarmIssuesNoQuery` (D-8).
+- The project's figures are logged, not asserted (D-12), following the user's standing preference.
+- The `MaxChainWork` comment's figure is left as S13-29 measured it (Out).
+
+## Round 1
+
+### X-1 · minor · Review link is dead
+**Answer:** Fixed — this log.
+
+### X-2 · minor · `completed.md` path
+**Answer:** Fixed — STEP-8 names full paths.
+
+### X-3 · minor · Stale line range
+**Answer:** Fixed — §4 names the subtests by title, not lines.
+
+### X-4 · blocker · D-7 gives two ceilings for one constant; figure source ambiguous
+**Answer:** Fixed — D-7 names the constant per write (W2 `ceilingListRowsOfWrite` 30 ms; W4, W5 `ceilingListRowsAtCity` 250 ms) and the figure (worst of `-count=3` alone), then the gate must pass. `check-pr.sh` does not log passing tests' figures, so they cannot come from it.
+
+### X-5 · blocker · D-5 contradicts D-6 / AC-3.1 in verify mode
+**Answer:** Fixed — AC-2.1 says verify-mode projects are 1,000 persons and no budget is checked; AC-3.1 is normal mode.
+
+### X-6 · blocker · Generator details left open
+**Answer:** Fixed — §6 Go core gives the tree root's name, in-generation couples and odd persons, draw order and forcing, the marriage year, generation-0 years, ids by counter (D-11, M-1), organization members and `HouseholdMembers`, and the place relationships' vocabulary.
+
+### X-7 · blocker · `benchShape` and the three benchmarks
+**Answer:** Fixed — §6 Shapes gives `benchShape()`'s seed, name function, empty root and `Dates` false. No doc cites the three benchmarks' figures (`rg`). The `BenchmarkDerive` sentence goes with `TreeGenerations`.
+
+### X-8 · major · AC-1.2 has no measure
+**Answer:** Fixed — `bulkCanon` logs the figures it wrote (step 6), so no SQL or walk is needed (D-12).
+
+### X-9 · major · `MaxChainWork` figure has no log
+**Answer:** Fixed — the comment is Out (S13-29's measurement); STEP-7 keeps `maxInputKeysPerCall`, which has a log.
+
+### X-10 · major · Loose ceilings during STEP-2–4
+**Answer:** Fixed — STEP-2 says constants keep their values until STEP-5.
+
+### X-11 · minor · Comments and sweeps
+**Answer:** Fixed — STEP-5 lists every comment that names the old project; the DoD sweep covers `docs/**/*.md` and `core/`.
+
+### X-12 · minor · AC-2.2 unrepeatable
+**Answer:** Fixed — "alone, on the implementer's machine"; normal time compares with `main` on the same machine.
+
+### X-13 · minor · `second part_of` on the new city
+**Answer:** Fixed — Edges, Neighbors.
+
+### X-14 · minor · City share at 1,000 persons
+**Answer:** Fixed — the figures are logged, not asserted (D-12); AC-1.1/1.2 are checked at 4,000 only.
+
+### X-15 · blocker · STEP-1 cannot pass `go vet` alone
+**Answer:** Fixed — the generator and the fixture are one step (STEP-1).
+
+### M-1 · major · `bulkWriter` mints ids by hand per kind
+**Answer:** Fixed — D-11; `bulkWriter.entity` mints, `assoc` writes every association, vocabulary read by key through `seed.Tx()`. Converging `Canon` and `bulkWriter` is logged to the idea file (Out).
+
+### M-2 · major · Sweep misses docs; comments left false
+**Answer:** Fixed — STEP-8 adds `promote-graph-alignment.md` and `ideas/performance-tests.md`; STEP-5 rewrites the comments.
+
+### M-3 · major · One-place proposals stay on a city below the Scale
+**Answer:** Fixed — they move to `TestBusyPlaceBudgets` (renamed from `TestBusyPlaceWriteBudgets`, since it now times proposals too).
+
+### M-4 · minor · `Shape` option type and plumbing
+**Answer:** Fixed — `largeOptions.Shape func(catalogShape) catalogShape`; `busyPlace` is an edit of `realisticShape` (D-9).
+
+### M-5 · minor · `Places: 0` special case
+**Answer:** Fixed — `R = min(Places, max(1, P/50))`; the Zipf draw over one town picks the city.
+
+### M-6 · minor · The city's new `part_of`
+**Answer:** Fixed — Edges, Neighbors.
+
+### M-7 · minor · T-1 pins a fixed seed's counts
+**Answer:** Fixed — D-12.
+
+### M-8 · nit · Two names; one shared ceiling
+**Answer:** Logged. "Busy place" names the project, "city" the handle in it, as `lf.city` already does; the realistic city (≈490 events) passes a ceiling set at 2,000.
+
+### M-9 · nit · Repeated facts
+**Answer:** Fixed — D-9 and §1 "What stays" trimmed.
+
+## Round 2
+
+### X-16 · blocker · A ceiling that fits D-7 but fails under the gate has no instruction
+**Answer:** Fixed — D-7: the ceiling must also pass the whole Go suite in one run, or the PR stops with alone and loaded figures and sets nothing.
+
+### X-17 · major · W2/W4/W5 figures from two projects
+**Answer:** Fixed — D-7: the larger of the two projects' figures.
+
+### X-18 · major · `maxInputKeysPerCall` figures
+**Answer:** Fixed — STEP-7 gives the command, the figure that replaces which words, drops the whole-fixture clause, and stops if the 50-times claim fails.
+
+### X-19 · minor · `check-pr.sh` off a Mac
+**Answer:** Fixed — D-13.
+
+### X-20 · minor · STEP-1 call sites
+**Answer:** Fixed — STEP-1 names them.
+
+### X-21 · minor · Small `bulkCanon` choices
+**Answer:** Fixed — §6: the Zipf draw, the relationship ends, the city mapping in `link`, the generation's first index.
+
+### X-22 · minor · Non-budget assertions at 1,000 persons
+**Answer:** Fixed — stop condition. Source A's 100 rows and its 40 filed handles do not depend on the project's size.
+
+### M-10 · blocker · A private vocabulary memo beside `graphcache.Vocabulary`
+**Answer:** Fixed — D-11 and Codebase fit: `bulkWriter` holds `c.Graph().Vocabulary()`, taken before the seed; `idOf` and `termOf` are deleted.
+
+### M-1 (check) · The Out line's home had no line
+**Answer:** Fixed — STEP-8 adds the line to `docs/ideas/performance-tests.md` under "Fixtures at Scale".
+
+### M-2 (check) · `largeFixture.surname` and `catalogShape.Households`
+**Answer:** Fixed — STEP-5 and the DoD sweep.
+
+### Not raised: `projectPersons` beside `WithinBudget`; `HouseholdMembers` beside `Shape`
+**Answer:** Logged. The user chose the verify size (D-5); one package uses it. `HouseholdMembers` stays an option because `TestHouseholdBudgets` names it as the Scale case.
+
+## Cost
+
+Plan: 3,944 words at round 1, 4,325 at the verdict (under the 4,500 budget) (check-plan-docs info line).
+
+| Round | Reviewer | Model | Tokens |
+| --- | --- | --- | --- |
+| 1 | maintainability | opus | 179k |
+| 1 | executability | sonnet | 123k |
+| 2 | maintainability | opus | 158k |
+| 2 | executability | sonnet | 131k |
