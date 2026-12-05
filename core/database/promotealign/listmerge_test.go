@@ -201,34 +201,47 @@ func touchedIDs(set effects.Set) [][]byte {
 }
 
 // TestListMergeMatchesReload holds S16-26 AC-2.1 and S17-09 AC-2.5: after each
-// of six real writes on the large fixture (4,000 persons, 2,000 households),
-// the lists read before it with the touched rows merged in equal the lists read
-// after it, row for row and in order.
+// of six real writes on the realistic project (4,000 persons) and on the
+// busy-place project (the City with 2,000 events), the lists read before it
+// with the touched rows merged in equal the lists read after it, row for row and
+// in order.
 func TestListMergeMatchesReload(t *testing.T) {
-	lf := newLargeFixture(t, 4000)
-	for _, w := range listWrites(t, lf) {
-		w.setup()
-		before := readLists(t, lf.c)
-		set := w.write()
-		ids := touchedIDs(set)
-		if len(ids) == 0 {
-			t.Fatalf("%s reported no handles", w.name)
-		}
-		fresh, took := readListsOf(t, lf.c, ids)
-		if fresh.rowCount() == 0 {
-			t.Errorf("%s: the filtered reads returned no row", w.name)
-		}
-		got := before.merged(ids, fresh)
-		// A fresh read, not a cached one stale the same way as the merge.
-		lf.c.Graph().Drop()
-		after := readLists(t, lf.c)
-		t.Logf("%s: %d ids, filtered reads %v", w.name, len(ids), took)
-		for _, kind := range conclusionsummariestest.Kinds {
-			if !reflect.DeepEqual(got[kind], after[kind]) {
-				t.Errorf("%s: merged %s list differs from a reload (%d rows, want %d)", w.name, kind, len(got[kind]), len(after[kind]))
+	for _, c := range []struct {
+		name string
+		fix  func(t *testing.T) *largeFixture
+	}{
+		{"realistic", func(t *testing.T) *largeFixture { return newLargeFixture(t, 4000) }},
+		{"busy place", func(t *testing.T) *largeFixture {
+			return newLargeFixtureWith(t, busyPlaceEvents, largeOptions{Shape: busyPlace})
+		}},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			lf := c.fix(t)
+			for _, w := range listWrites(t, lf) {
+				w.setup()
+				before := readLists(t, lf.c)
+				set := w.write()
+				ids := touchedIDs(set)
+				if len(ids) == 0 {
+					t.Fatalf("%s reported no handles", w.name)
+				}
+				fresh, took := readListsOf(t, lf.c, ids)
+				if fresh.rowCount() == 0 {
+					t.Errorf("%s: the filtered reads returned no row", w.name)
+				}
+				got := before.merged(ids, fresh)
+				// A fresh read, not a cached one stale the same way as the merge.
+				lf.c.Graph().Drop()
+				after := readLists(t, lf.c)
+				t.Logf("%s: %d ids, filtered reads %v", w.name, len(ids), took)
+				for _, kind := range conclusionsummariestest.Kinds {
+					if !reflect.DeepEqual(got[kind], after[kind]) {
+						t.Errorf("%s: merged %s list differs from a reload (%d rows, want %d)", w.name, kind, len(got[kind]), len(after[kind]))
+					}
+				}
+				databasetest.WithinBudget(t, w.name+": filtered list reads", took, w.ceiling)
 			}
-		}
-		databasetest.WithinBudget(t, w.name+": filtered list reads", took, w.ceiling)
+		})
 	}
 }
 
