@@ -60,8 +60,16 @@ const (
 	budgetCold         = 2500 * time.Millisecond
 	budgetWarm         = 150 * time.Millisecond
 	budgetAfterCommit  = 2500 * time.Millisecond
-	budgetOnePlaceCold = 5 * time.Second
-	budgetOnePlaceWarm = 3 * time.Second
+	// budgetOnePlaceCold and budgetOnePlaceWarm: a proposal whose Source files
+	// its births at one place of 2,000 events (S18-41), 391 ms cold and 304 ms
+	// warm, worst of three alone. The ceilings leave about 2.5 times that for the
+	// full suite's load.
+	//
+	// decided: 1 s cold and 750 ms warm (user, 2026-12-05, S18-41). The warm
+	// figure is over budgetWarm because the proposal reads the place's 2,000
+	// events; S18-40 brings it under budgetWarm.
+	budgetOnePlaceCold = 1 * time.Second
+	budgetOnePlaceWarm = 750 * time.Millisecond
 	// budgetJoinOntoCity: joining a second "City" toponym onto the city moves no
 	// shown value, so only the city's document is reprojected, not its 2,000
 	// events and their people. B-10 measured 6.06 s before S14-21.
