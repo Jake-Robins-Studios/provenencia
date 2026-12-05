@@ -264,12 +264,6 @@ const (
 		JOIN observations o ON o.subject_id = ic.subject_id
 		WHERE ic.status IN ('accepted', 'provisional') AND o.citation_id = ?`
 
-	sqlHandlesForSource = `SELECT DISTINCT ic.entity_id FROM identity_claims ic
-		JOIN observations o ON o.subject_id = ic.subject_id
-		JOIN citations c ON c.id = o.citation_id
-		JOIN artifacts a ON a.id = c.artifact_id
-		WHERE ic.status IN ('accepted', 'provisional') AND a.source_id = ?`
-
 	sqlHandlesForProperty = `SELECT DISTINCT ic.entity_id FROM identity_claims ic
 		JOIN observations o ON o.subject_id = ic.subject_id
 		WHERE ic.status IN ('accepted', 'provisional') AND o.property_id = ?`
@@ -429,7 +423,7 @@ var registry = map[string]Effect{
 		Entity:      "source_credibility_assessment",
 		Reads:       []ReadPath{{ReadSourceRecords, field("source_id")}},
 		SourceScope: field("source_id"),
-		Handles:     onField("credibility_grade_id", from("source_id", sqlPath("canonical_entities", sqlHandlesForSource))),
+		Handles:     onField("credibility_grade_id", from("source_id", chain(inbound("subjects", "source_id"), membersOf))),
 		Search:      []SearchDoc{{Kind: catalogmodel.KindSource, Path: field("source_id")}},
 	},
 	"source_metadata_layout": {
