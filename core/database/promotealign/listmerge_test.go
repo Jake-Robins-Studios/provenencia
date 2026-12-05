@@ -30,14 +30,16 @@ import (
 // upper range (28-73 ms).
 const ceilingListRowsOfWrite = 30 * time.Millisecond
 
-// decided: S18-27 D-10 (user, 2026-12-04). W4 and W5 re-read the city's ~6,000
-// events (117-122 ms measured on the planning machine): 250 ms, where a whole
-// compose is about 390 ms. W2 joined them on the valid large fixture (user,
-// 2026-12-05): a located birth reaches the city's events too, 99-135 ms on an
-// M1. 750 ms covers the gate's parallel load (W4 534 ms worst seen under
-// check-pr.sh, 137-142 ms alone, M1; user, 2026-12-05). S18-41 and S18-40 set
-// it again.
-const ceilingListRowsAtCity = 750 * time.Millisecond
+// decided: S18-27 D-10 (user, 2026-12-04). W4 and W5 re-read the city's events
+// (129 and 65.9 ms worst of three alone at a place of 2,000 events, S18-41): 250
+// ms, where a whole compose is about 390 ms.
+const ceilingListRowsAtCity = 250 * time.Millisecond
+
+// decided: W2 re-reads the city's events too, 40.7 ms worst of three alone at a
+// place of 2,000 events (S18-41). 65 ms is above 1.5 times that (user,
+// 2026-12-05). S18-40 brings it back to ceilingListRowsOfWrite and deletes this
+// constant.
+const ceilingListRowsAtBusyPlace = 65 * time.Millisecond
 
 // lists is every listed kind's rows, by kind, read whole.
 type lists map[string][]conclusionsummaries.Row
@@ -155,7 +157,7 @@ func listWrites(t testing.TB, lf *largeFixture) []listWrite {
 				lf.Participation(lf.onePlace, lf.pageArt, q, birth, "subject")
 				lf.Locate(lf.onePlace, lf.pageArt, birth, lf.citySubject)
 			},
-			func() effects.Set { return promoteOf(birth)() }, ceilingListRowsAtCity},
+			func() effects.Set { return promoteOf(birth)() }, ceilingListRowsAtBusyPlace},
 		{"W3 cite a name on a person",
 			func() {},
 			func() effects.Set {

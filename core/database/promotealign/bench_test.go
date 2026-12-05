@@ -175,7 +175,7 @@ func benchName(i int) string {
 }
 
 // BenchmarkProposeColdCity times a cold proposal against a catalog of about
-// 20k persons, 30k events, and a few cities, and reports the heap afterward.
+// 20k persons, 31k events and 20k places, and reports the heap afterward.
 func BenchmarkProposeColdCity(b *testing.B) {
 	f := newFixture(b)
 	city := f.Place(f.source, f.artifact, "City")

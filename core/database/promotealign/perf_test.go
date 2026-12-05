@@ -63,42 +63,48 @@ const (
 	budgetOnePlaceCold = 5 * time.Second
 	budgetOnePlaceWarm = 3 * time.Second
 	// budgetJoinOntoCity: joining a second "City" toponym onto the city moves no
-	// shown value, so only the city's document is reprojected, not its 6,000
+	// shown value, so only the city's document is reprojected, not its 2,000
 	// events and their people. B-10 measured 6.06 s before S14-21.
 	budgetJoinOntoCity = 1 * time.Second
 	// budgetLocateAtCity: filing a location between a new event and the city
-	// moves no row of the city's other 6,000 events, so none is reprojected.
+	// moves no row of the city's other 2,000 events, so none is reprojected.
 	// S14-33 measured 3.2 s before it walked from the event alone.
 	//
-	// decided: raised from 500 ms to 2 s for the valid large fixture (user,
-	// 2026-12-05, S18-27): its filled input index makes a location at the city
-	// reach the city's events, 1.19-1.32 s measured on an M1. S18-40 brings it
-	// back down.
-	budgetLocateAtCity = 2 * time.Second
+	// decided: raised from 500 ms to 1 s at a place of 2,000 events (user,
+	// 2026-12-05, S18-41): the filled input index makes a location at the city
+	// reach the city's events, 635 ms worst of three alone. S18-40 brings it
+	// back under 500 ms.
+	budgetLocateAtCity = 1 * time.Second
 	// budgetUnpromoteAtCity and budgetDeleteLocationAtCity: unpromoting a
 	// located event, and deleting the Subject of one event's location, touch
 	// the same rows as filing one location at the city: one event, one
 	// association, and the city reported but not reprojected (S14-42).
 	//
-	// decided: both raised from 500 ms to 2 s for the valid large fixture
-	// (user, 2026-12-05, S18-27), as budgetLocateAtCity is. S18-40 brings them
-	// back down.
-	budgetUnpromoteAtCity      = 2 * time.Second
-	budgetDeleteLocationAtCity = 2 * time.Second
+	// decided: raised from 500 ms to 900 ms and 750 ms at a place of 2,000
+	// events (user, 2026-12-05, S18-41), as budgetLocateAtCity is: 586 ms and
+	// 472 ms worst of three alone. S18-40 brings them back under 500 ms.
+	budgetUnpromoteAtCity      = 900 * time.Millisecond
+	budgetDeleteLocationAtCity = 750 * time.Millisecond
 	// budgetSetLabelAtCity: a research label edit reprojects every row that reads
-	// the handle (S18-27 F-0), so on the busy city it reaches its 6,000 events and
-	// their people, 3.1-3.5 s measured on an M1. Raised for the busy city like
-	// budgetLocateAtCity (orchestrator call in review, 2026-12-05); S18-41 and
-	// S18-40 set it again.
-	budgetSetLabelAtCity = 5 * time.Second
+	// the handle (S18-27 F-0), so at a place of 2,000 events it reaches them and
+	// their people, 1,282 ms worst of three alone.
+	//
+	// decided: a guard at a busy place, where labels are rare (user,
+	// 2026-12-05, S18-41); a label goes on a niche place, which
+	// budgetSetLabelAtNichePlace holds to 500 ms.
+	budgetSetLabelAtCity = 2 * time.Second
+	// budgetSetLabelAtNichePlace: the same edit at a place of 30 located events,
+	// where a researcher puts a label (a family farm); the old 500 ms ceiling
+	// (user, 2026-12-05, S18-41, D-14).
+	budgetSetLabelAtNichePlace = 500 * time.Millisecond
 	// budgetSecondPartOfAtCity: a second record's part_of from the city joins
-	// the association already filed, which moves no row, so the city's 6,000
+	// the association already filed, which moves no row, so the city's 2,000
 	// events are not reprojected. S14-33 measured 2.75 s before the walk
 	// followed only the associations that moved.
 	budgetSecondPartOfAtCity = 500 * time.Millisecond
 	// budgetClearPortraitAtCity: the city has no portrait, so the clear is a
 	// no-op that commits nothing. The budget holds the write's one-shot graph
-	// loading the city's node, with its 6,000 location links (S16-11).
+	// loading the city's node, with its 2,000 location links (S16-11).
 	budgetClearPortraitAtCity = 500 * time.Millisecond
 	// budgetComposeAll: composing every person and every event row once, warm.
 	// S14-40 measured 220 ms before the rows recorded their inputs; 600 ms
@@ -133,7 +139,7 @@ type largeFixture struct {
 	// a is Source A: 100 primary Subjects, none located.
 	a sources.Source
 	// onePlace is the Source whose 30 births are all located at one place, the
-	// city.
+	// city (a project of 4,000 persons holds about 600 more events there).
 	onePlace sources.Source
 	// pageArt is the artifact the one-place Source's births are cited on.
 	pageArt artifacts.Artifact
@@ -147,6 +153,18 @@ type largeFixture struct {
 	// surname is the last word of person 0's name, which household 0 is named
 	// for (catalogShape.Organizations).
 	surname string
+}
+
+// locatedBirths files n births on the one-place Source, each promoted and
+// located at place, and returns the events and the locations.
+func (lf *largeFixture) locatedBirths(place subjects.Subject, n int) (events, locations []subjects.Subject) {
+	for i := 0; i < n; i++ {
+		e := lf.Birth(lf.onePlace, lf.pageArt)
+		lf.promote(e)
+		events = append(events, e)
+		locations = append(locations, lf.Locate(lf.onePlace, lf.pageArt, e, place))
+	}
+	return events, locations
 }
 
 func newLargeFixture(t testing.TB, persons int) *largeFixture {
@@ -340,7 +358,7 @@ func TestSameGraphBudgets(t *testing.T) {
 }
 
 // TestHouseholdBudgets holds a census graph of a household to the budgets in a
-// catalog of 2,000 named households, whose word "household" every one of them
+// catalog of about 230 named households (4,000 persons), whose word "household" every one of them
 // shares, and again when the household it meets holds 500 Memberships, the
 // map's largest organization (S17-07 D-2, D-6): TieCap and TopK bound the
 // candidates kept (every household handle is compared).
@@ -393,7 +411,7 @@ func TestHouseholdBudgets(t *testing.T) {
 }
 
 // TestLargeSourceBudgets holds Promote to the times of S11-21 D-1 on a catalog
-// of 4,000 persons and 8,000 events (one city with 6,000), so a change that
+// of 4,000 persons and 6,200 events (the city holds 600), so a change that
 // makes it slow fails here instead of in a dogfood session. Subtests share one
 // fixture and run in order.
 func TestLargeSourceBudgets(t *testing.T) {
@@ -603,6 +621,21 @@ func TestLargeSourceBudgets(t *testing.T) {
 		}
 		t.Logf("catalog_search_inputs rows after the reindex: %d", count())
 	})
+
+	t.Run("set a research label on a niche place", func(t *testing.T) {
+		farm := f.Place(lf.onePlace, lf.pageArt, "Farm")
+		farmID := f.promote(farm).Entity.ID
+		lf.locatedBirths(farm, 30)
+		n := 0
+		d := databasetest.Fastest(3, func() time.Duration {
+			n++
+			return databasetest.Since(func() {
+				canonicalentitiestest.SetLabel(t, f.c, userID, farmID, "Farm "+letters(n))
+			})
+		})
+		t.Logf("set a research label on a niche place of 30 located events: %v", d)
+		databasetest.WithinBudget(t, "set a research label on a niche place", d, budgetSetLabelAtNichePlace)
+	})
 }
 
 // busyPlaceEvents is the persons of the busy-place project, one birth at the
@@ -669,13 +702,7 @@ func TestBusyPlaceBudgets(t *testing.T) {
 		databasetest.WithinBudget(t, "file one location at the city", d, budgetLocateAtCity)
 	})
 	t.Run("unpromote an event at the city", func(t *testing.T) {
-		var events []subjects.Subject
-		for i := 0; i < 3; i++ {
-			e := f.Birth(lf.onePlace, lf.pageArt)
-			f.promote(e)
-			f.Locate(lf.onePlace, lf.pageArt, e, lf.citySubject)
-			events = append(events, e)
-		}
+		events, _ := lf.locatedBirths(lf.citySubject, 3)
 		i := 0
 		d := databasetest.Fastest(3, func() time.Duration {
 			e := events[i]
@@ -689,12 +716,7 @@ func TestBusyPlaceBudgets(t *testing.T) {
 	})
 
 	t.Run("delete a location at the city", func(t *testing.T) {
-		var locations []subjects.Subject
-		for i := 0; i < 3; i++ {
-			e := f.Birth(lf.onePlace, lf.pageArt)
-			f.promote(e)
-			locations = append(locations, f.Locate(lf.onePlace, lf.pageArt, e, lf.citySubject))
-		}
+		_, locations := lf.locatedBirths(lf.citySubject, 3)
 		i := 0
 		d := databasetest.Fastest(3, func() time.Duration {
 			loc := locations[i]
