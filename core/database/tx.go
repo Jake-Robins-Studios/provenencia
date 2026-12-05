@@ -1,7 +1,10 @@
 package database
 
 import (
+	"context"
 	"database/sql"
+	"errors"
+	"time"
 
 	"github.com/Jake-Robins-Studios/provenencia/core/apperr"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/dbsql"
@@ -10,6 +13,73 @@ import (
 // ErrWriteReentry is a second writes.Run on a catalog that is already inside
 // one, including from AfterCommit or a commit listener.
 var ErrWriteReentry = apperr.New(apperr.CodeWritesReentry, apperr.KindInternal)
+
+// ErrReadInWrite is a read on the catalog (Catalog.DB, or a query on the
+// catalog graph) while a write's transaction is open: the catalog has one
+// connection and the transaction holds it, so the read would wait forever. A
+// read inside a write uses the Tx. It has no wire code, unlike
+// ErrWriteReentry, because no production path reaches it.
+var ErrReadInWrite = errors.New("database: a read inside a write must use its transaction")
+
+// writePhase is where a write stands: idle, transaction open, or closed
+// (after COMMIT or rollback, still inside writes.RunChanges). Only the open
+// phase refuses reads.
+type writePhase int
+
+const (
+	writeIdle writePhase = iota
+	writeOpen
+	writeClosed
+)
+
+// readErr is ErrReadInWrite while a write's transaction is open.
+func (c *Catalog) readErr() error {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if c.phase == writeOpen {
+		return ErrReadInWrite
+	}
+	return nil
+}
+
+// catalogQuerier is the catalog graph's handle: it reads c.db, and refuses
+// while a write's transaction is open.
+type catalogQuerier struct{ c *Catalog }
+
+func (q catalogQuerier) Query(query string, args ...any) (*sql.Rows, error) {
+	if err := q.c.readErr(); err != nil {
+		return nil, err
+	}
+	return q.c.db.Query(query, args...)
+}
+
+func (q catalogQuerier) QueryRow(query string, args ...any) *sql.Row {
+	if err := q.c.readErr(); err != nil {
+		return q.c.db.QueryRowContext(refusedContext{err}, query, args...)
+	}
+	return q.c.db.QueryRow(query, args...)
+}
+
+// refusedContext is a context that is already done with err. A *sql.Row
+// cannot be built with an error, so a refused QueryRow runs on this context:
+// database/sql returns the context's Err() before it takes a connection (T-1,
+// TestRunRefusesReadInWrite), and Scan returns err.
+type refusedContext struct{ err error }
+
+func (refusedContext) Deadline() (time.Time, bool) { return time.Time{}, false }
+func (r refusedContext) Done() <-chan struct{} {
+	return closedChan
+}
+func (r refusedContext) Err() error  { return r.err }
+func (refusedContext) Value(any) any { return nil }
+
+var closedChan = func() chan struct{} {
+	ch := make(chan struct{})
+	close(ch)
+	return ch
+}()
+
+var _ context.Context = refusedContext{}
 
 // Tx is the transaction writes.Run owns. It embeds *sql.Tx so callers can
 // query and pass the inner transaction to packages that still take *sql.Tx.
@@ -75,24 +145,46 @@ func (c *Catalog) BeginWrite() (*Tx, error) {
 		return nil, ErrWriteReentry
 	}
 	c.mu.Lock()
-	if c.writing {
-		c.mu.Unlock()
+	defer c.mu.Unlock()
+	if c.phase != writeIdle {
 		return nil, ErrWriteReentry
 	}
-	c.writing = true
-	c.mu.Unlock()
-
-	db, err := c.DB()
+	if c.db == nil {
+		return nil, ErrClosed
+	}
+	sqlTx, err := c.db.Begin()
 	if err != nil {
-		c.EndWrite()
 		return nil, err
 	}
-	sqlTx, err := db.Begin()
-	if err != nil {
-		c.EndWrite()
-		return nil, err
-	}
+	c.phase = writeOpen
 	return &Tx{Tx: sqlTx, catalog: c}, nil
+}
+
+// Commit commits the transaction and moves the write to its closed phase,
+// whatever the commit returned: database/sql has released the connection.
+func (t *Tx) Commit() error {
+	err := t.Tx.Commit()
+	t.closed()
+	return err
+}
+
+// Rollback rolls the transaction back and moves the write to its closed phase.
+func (t *Tx) Rollback() error {
+	err := t.Tx.Rollback()
+	t.closed()
+	return err
+}
+
+func (t *Tx) closed() {
+	c := t.catalog
+	if c == nil {
+		return
+	}
+	c.mu.Lock()
+	if c.phase == writeOpen {
+		c.phase = writeClosed
+	}
+	c.mu.Unlock()
 }
 
 // EndWrite clears the busy flag. Run defers it so AfterCommit and listeners
@@ -102,7 +194,7 @@ func (c *Catalog) EndWrite() {
 		return
 	}
 	c.mu.Lock()
-	c.writing = false
+	c.phase = writeIdle
 	c.mu.Unlock()
 }
 

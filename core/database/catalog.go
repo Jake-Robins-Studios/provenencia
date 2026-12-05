@@ -32,7 +32,7 @@ type Catalog struct {
 	graph *graphcache.Graph
 
 	mu        sync.Mutex
-	writing   bool
+	phase     writePhase
 	listeners []CommitListener
 }
 
@@ -247,6 +247,9 @@ func (c *Catalog) Close() error {
 func (c *Catalog) DB() (*sql.DB, error) {
 	if c == nil || c.db == nil {
 		return nil, ErrClosed
+	}
+	if err := c.readErr(); err != nil {
+		return nil, err
 	}
 	return c.db, nil
 }
