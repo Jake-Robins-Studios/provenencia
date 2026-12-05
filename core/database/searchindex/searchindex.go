@@ -314,28 +314,29 @@ func NeedsRebuild(q database.Querier) (bool, error) {
 	return docs != fts || docs != trigram, nil
 }
 
-// Reproject refreshes the documents effects.Resolve named. A source-type id
-// also refreshes every Source that uses that type.
+// Reproject refreshes the documents effects.Resolve named, one kind at a time.
 func Reproject(q database.Execer, docs []effects.SearchIDs) error {
 	for _, doc := range docs {
-		for _, id := range doc.IDs {
-			var err error
-			switch doc.Kind {
-			case effects.DocSource:
-				err = ReprojectSource(q, id)
-			case effects.DocSourceType:
-				err = ReprojectSourceType(q, id)
-				if err == nil {
-					err = ReprojectSourcesForType(q, id)
-				}
-			case effects.DocMetadataField:
-				err = ReprojectMetadataField(q, id)
-			case effects.DocEvidenceGraph:
-				err = ReprojectEvidenceGraph(q, id)
-			default:
-				return fmt.Errorf("searchindex: unknown search document %q", doc.Kind)
+		var one func(database.Execer, []byte) error
+		switch doc.Kind {
+		case catalogmodel.KindCanonicalEntity:
+			if err := ReprojectHandles(q, doc.IDs); err != nil {
+				return err
 			}
-			if err != nil {
+			continue
+		case catalogmodel.KindSource:
+			one = ReprojectSource
+		case catalogmodel.KindSourceType:
+			one = ReprojectSourceType
+		case catalogmodel.KindMetadataField:
+			one = ReprojectMetadataField
+		case catalogmodel.KindEvidenceGraph:
+			one = ReprojectEvidenceGraph
+		default:
+			return fmt.Errorf("searchindex: unknown search document %q", doc.Kind)
+		}
+		for _, id := range doc.IDs {
+			if err := one(q, id); err != nil {
 				return err
 			}
 		}
@@ -597,24 +598,6 @@ func RebuildAll(q database.Execer) error {
 		return err
 	}
 	return SetProjectionVersion(q, ProjectionVersion)
-}
-
-// ReprojectSourcesForType refreshes every Source document that uses typeID
-// (type label rolls into Source secondary / subtitle).
-func ReprojectSourcesForType(q database.Execer, typeID []byte) error {
-	if len(typeID) != 16 {
-		return nil
-	}
-	ids, err := database.QueryIDs(q, `SELECT id FROM sources WHERE source_type_id = ?`, typeID)
-	if err != nil {
-		return err
-	}
-	for _, id := range ids {
-		if err := ReprojectSource(q, id); err != nil {
-			return err
-		}
-	}
-	return nil
 }
 
 // EnsureCatalog rebuilds when needed. Prefer calling after Open/Create ensures.

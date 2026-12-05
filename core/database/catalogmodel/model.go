@@ -134,6 +134,20 @@ var Tables = []Table{
 	{Name: "auto_reconciler_outcomes", Bucket: BucketSkip},
 }
 
+// TableOf is the table a Kind names, the first row of Tables that carries it.
+// A table with no Kind is named by no Kind, so the empty Kind finds none.
+func TableOf(kind Kind) (Table, bool) {
+	if kind == "" {
+		return Table{}, false
+	}
+	for _, t := range Tables {
+		if t.Kind == kind {
+			return t, true
+		}
+	}
+	return Table{}, false
+}
+
 // FKs is every live catalog foreign key. The honesty test compares this to
 // PRAGMA foreign_key_list.
 var FKs = []FK{

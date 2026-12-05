@@ -7,6 +7,7 @@ import (
 
 	"github.com/Jake-Robins-Studios/provenencia/core/database"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/artifacts"
+	"github.com/Jake-Robins-Studios/provenencia/core/database/catalogmodel"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/effects"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/files"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/rowchange"
@@ -93,8 +94,8 @@ func TestDerivativeSearch(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(set.Search) != 1 || set.Search[0].Kind != effects.DocSource {
-		t.Fatalf("search %+v, want one DocSource entry", set.Search)
+	if len(set.Search) != 1 || set.Search[0].Kind != catalogmodel.KindSource {
+		t.Fatalf("search %+v, want one KindSource entry", set.Search)
 	}
 	got := set.Search[0].IDs
 	if len(got) != 2 || !database.ContainsBlobID(got, sourceIDs[0]) || !database.ContainsBlobID(got, sourceIDs[1]) {

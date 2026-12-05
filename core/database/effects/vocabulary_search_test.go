@@ -191,7 +191,7 @@ func TestCopiedVocabularyColumnsHavePaths(t *testing.T) {
 			}
 			got := docs{}
 			for _, s := range res.Effects.Search {
-				got[catalogmodel.Kind(s.Kind)] = s.IDs
+				got[s.Kind] = s.IDs
 			}
 			if len(got) != len(tc.want) {
 				t.Fatalf("search documents %x, want %x", got, tc.want)

@@ -222,7 +222,7 @@ func TestListsValidate(t *testing.T) {
 // TestMetadataEffects checks the entries built from catalogmodel.MetadataTables:
 // the owned fields, the scope's end, and that a partial literal's extras stay.
 func TestMetadataEffects(t *testing.T) {
-	searchSource := []SearchDoc{{Kind: DocSource, Path: field("source_id")}}
+	searchSource := []SearchDoc{{Kind: catalogmodel.KindSource, Path: field("source_id")}}
 	for _, e := range catalogmodel.MetadataTables {
 		for _, table := range []string{e.Values, e.Layout} {
 			eff, ok := registry[table]
@@ -250,8 +250,8 @@ func TestMetadataEffects(t *testing.T) {
 				t.Errorf("%s Search = %v, want %d docs", table, eff.Search, wantSearch)
 			}
 			if wantSearch > 0 {
-				if eff.Search[0].Kind != DocSource {
-					t.Errorf("%s Search[0].Kind = %q, want %q", table, eff.Search[0].Kind, DocSource)
+				if eff.Search[0].Kind != catalogmodel.KindSource {
+					t.Errorf("%s Search[0].Kind = %q, want %q", table, eff.Search[0].Kind, catalogmodel.KindSource)
 				}
 				if end, err := eff.Search[0].Path.check(table); err != nil || end != "sources" {
 					t.Errorf("%s Search[0] Path ends at %q, %v; want sources", table, end, err)
@@ -281,7 +281,7 @@ func TestMetadataEffects(t *testing.T) {
 // TestUnauditedMayDeclareSearchOnly pins that an Unaudited entry carries
 // Search and nothing else, and that its Search path is checked like any other.
 func TestUnauditedMayDeclareSearchOnly(t *testing.T) {
-	search := []SearchDoc{{Kind: DocSource, Path: chain(field("source_file_id"), inbound("artifacts", "file_id"), field("source_id"))}}
+	search := []SearchDoc{{Kind: catalogmodel.KindSource, Path: chain(field("source_file_id"), inbound("artifacts", "file_id"), field("source_id"))}}
 	if err := (Effect{Unaudited: true, Search: search}).validate("file_derivatives"); err != nil {
 		t.Fatalf("an Unaudited entry with Search: %v", err)
 	}
@@ -299,8 +299,33 @@ func TestUnauditedMayDeclareSearchOnly(t *testing.T) {
 			t.Errorf("an Unaudited entry with %s validated", name)
 		}
 	}
-	bad := Effect{Unaudited: true, Search: []SearchDoc{{Kind: DocSource, Path: chain(field("source_file_id"), inbound("nope", "file_id"))}}}
+	bad := Effect{Unaudited: true, Search: []SearchDoc{{Kind: catalogmodel.KindSource, Path: chain(field("source_file_id"), inbound("nope", "file_id"))}}}
 	if err := bad.validate("file_derivatives"); err == nil {
 		t.Error("an Unaudited Search path naming a missing edge validated")
+	}
+}
+
+// TestSearchValidate pins that a search document's kind names a table and its
+// path ends there.
+func TestSearchValidate(t *testing.T) {
+	for _, tc := range []struct {
+		name  string
+		table string
+		doc   SearchDoc
+		ok    bool
+	}{
+		{"a path that ends at its kind's table", "artifacts", SearchDoc{Kind: catalogmodel.KindSource, Path: field("source_id")}, true},
+		{"a path that ends at another table", "artifacts", SearchDoc{Kind: catalogmodel.KindSource, Path: self()}, false},
+		{"a kind's own table, whatever its projector", "artifacts", SearchDoc{Kind: catalogmodel.KindCitation, Path: inbound("citations", "artifact_id")}, true},
+		{"a kind whose table the path does not reach", "artifacts", SearchDoc{Kind: catalogmodel.KindCitation, Path: field("source_id")}, false},
+		{"a kind that names no table", "sources", SearchDoc{Kind: "nope", Path: self()}, false},
+		{"no kind", "sources", SearchDoc{Path: self()}, false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			err := (Effect{Unaudited: true, Search: []SearchDoc{tc.doc}}).validate(tc.table)
+			if (err == nil) != tc.ok {
+				t.Fatalf("validate = %v, want ok %v", err, tc.ok)
+			}
+		})
 	}
 }
