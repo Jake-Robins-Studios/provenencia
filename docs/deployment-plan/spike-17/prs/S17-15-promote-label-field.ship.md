@@ -68,6 +68,15 @@ Minors read by the orchestrator: MNT-2 **Resolved** (`Row.HandleIDs()` used by h
 ## Result
 Gate PASS at `65e9f02ad` · `origin/main` unchanged since the branch was cut · open: none · follow-ups: none · to user: —
 
+## User round 1 — quick fix
+Batch: USR-1 (user, 2026-12-05). Path chosen by the user: quick fix.
+
+| ID | Note | Decision |
+| --- | --- | --- |
+| USR-1 | Events always get a generated title, so the field almost never showed on an event row. Offer it unless the event has a researched name (`event_name`) or a research label, like the other three kinds | Fixed in `c4b1369ea` (code, tests first: `TestNamedSubjects` typed-event case, `TestTitledByRefRowsEvent`; event copy now "no name") and `f8596dd75` (working rule renamed "Promote's label prompt reads the title Property"; plan D-2, D-3, AC-1.8, AC-2.2, copy row; `working-labels.md`; `promote-graph-alignment.md`). Proto fields keep their `titled_by_ref` names |
+
+Gate PASS at `f8596dd75`.
+
 ## Cost
 Plan: 5,058 words (check-plan-docs info line).
 
@@ -81,3 +90,4 @@ Plan: 5,058 words (check-plan-docs info line).
 | 1 | implementer (fix) | sonnet | 104k |
 | 2 | MNT | opus | 39k |
 | | **Total** | | **824k** |
+| U1 | orchestrator (quick fix) | — | — |
