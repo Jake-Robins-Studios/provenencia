@@ -227,6 +227,7 @@ func (f fixture) newArtifact(t *testing.T, src sources.Source, label string) []b
 	if _, err := db.Exec(`DELETE FROM evidence_graph_artifacts WHERE artifact_id = ?`, a.ID); err != nil {
 		t.Fatal(err)
 	}
+	f.c.Graph().Drop()
 	return a.ID
 }
 

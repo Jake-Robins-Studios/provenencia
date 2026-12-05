@@ -54,11 +54,10 @@ func OpenCatalog(t testing.TB) *database.Catalog {
 // the cache equal to the catalog. A Subject has the id of its entity. Rows go
 // in directly, not through a write, so nothing reaches the graph until Commit.
 type Canon struct {
-	t   testing.TB
-	c   *database.Catalog
-	db  *sql.DB
-	n   int
-	rev int64
+	t  testing.TB
+	c  *database.Catalog
+	db *sql.DB
+	n  int
 	// pending is what observe's recomputes reported since the last Commit.
 	pending [][]byte
 	// bulk is the entities Bulk observed and has not recomputed yet; nil outside Bulk.
@@ -444,8 +443,8 @@ func (k *Canon) CommitVocabulary() {
 
 func (k *Canon) commit(set effects.Set) {
 	k.t.Helper()
-	k.rev++
-	if err := k.c.Graph().OnCommit(effects.Commit{Activity: effects.Activity{Revision: k.rev}, Effects: set}); err != nil {
+	// Canon writes no audit row, so its commits carry no activity.
+	if err := k.c.Graph().OnCommit(effects.Commit{Effects: set}); err != nil {
 		k.t.Fatal(err)
 	}
 }

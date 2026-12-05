@@ -223,6 +223,7 @@ func TestImpact(t *testing.T) {
 		if _, err := dbtest.MustDB(t, w.C).Exec(`DELETE FROM evidence_graph_artifacts WHERE graph_id = ?`, def); err != nil {
 			t.Fatal(err)
 		}
+		w.C.Graph().Drop()
 		subjectstest.On(t, w.C, userID, def, "person", "Ada")
 		rep, err := sourcemove.Impact(w.C, evidencegraphs.Seed{GraphID: def}, nil)
 		if err != nil {

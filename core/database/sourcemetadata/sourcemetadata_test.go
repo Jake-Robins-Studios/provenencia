@@ -1960,6 +1960,7 @@ func newLevelOwner(t testing.TB, c *database.Catalog, userID []byte, src sources
 		if _, err := db.Exec(`INSERT INTO evidence_graphs (id, source_id, name) VALUES (?, ?, ?)`, id[:], src.ID, "Household"); err != nil {
 			t.Fatal(err)
 		}
+		c.Graph().Drop()
 		return Owner{Level: level, ID: id[:]}
 	case vocabkey.LevelCitation:
 		a, err := artifactstest.Create(c, userID, artifacts.CreateInput{SourceID: src.ID, Label: "Page"})
