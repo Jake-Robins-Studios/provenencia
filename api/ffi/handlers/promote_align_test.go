@@ -36,25 +36,11 @@ func personOnNewSource(t *testing.T, dir, userID, typeID, sexKey, polarity strin
 // namedPersonOnNewSource is personOnNewSource for a person with the given name.
 func namedPersonOnNewSource(t *testing.T, dir, userID, typeID, personName, sexKey, polarity string) (sourceID, subjectID string) {
 	t.Helper()
+	sourceID, subjectID = bareOnNewSource(t, dir, userID, typeID)
 	uid := uuid.MustParse(userID)
-	tid := uuid.MustParse(typeID)
+	src, sub := uuid.MustParse(sourceID), uuid.MustParse(subjectID)
 	if err := withProjectCatalog(dir, func(c *database.Catalog) error {
-		db, err := c.DB()
-		if err != nil {
-			return err
-		}
-		var sourceTypeID []byte
-		if err := db.QueryRow(`SELECT source_type_id FROM sources LIMIT 1`).Scan(&sourceTypeID); err != nil {
-			return err
-		}
-		src, _, err := writes.Run(c, writes.Op{Action: "create_source", UserID: uid[:]}, func(tx *database.Tx) (sources.Source, []rowchange.Change, error) {
-			return sources.Create(tx, uid[:], sources.CreateInput{SourceTypeID: sourceTypeID, Title: "Register " + polarity})
-		})
-		if err != nil {
-			return err
-		}
-		graph := evidencegraphstest.SoleGraph(t, c, src.ID).ID
-		s := subjectstest.OfType(t, c, uid[:], graph, tid[:], "")
+		graph := evidencegraphstest.SoleGraph(t, c, src[:]).ID
 		name, err := properties.Lookup(c, "name", vocabkey.OriginProvenencia)
 		if err != nil {
 			return err
@@ -67,15 +53,14 @@ func namedPersonOnNewSource(t *testing.T, dir, userID, typeID, personName, sexKe
 		if err != nil {
 			return err
 		}
-		art, err := artifactstest.Create(c, uid[:], artifacts.CreateInput{SourceID: src.ID, Label: "Scan"})
+		art, err := artifactstest.Create(c, uid[:], artifacts.CreateInput{SourceID: src[:], Label: "Scan"})
 		if err != nil {
 			return err
 		}
-		_, _, err = observationstest.Cite(c, uid[:], s.GraphID, art.ID, depictionvaluetest.Locator, []observations.Input{
-			{SubjectID: s.ID, PropertyID: name.ID, Name: namevaluetest.Western(personName)},
-			{SubjectID: s.ID, PropertyID: sex.ID, ValueTermID: term.ID, Polarity: polarity},
+		_, _, err = observationstest.Cite(c, uid[:], graph, art.ID, depictionvaluetest.Locator, []observations.Input{
+			{SubjectID: sub[:], PropertyID: name.ID, Name: namevaluetest.Western(personName)},
+			{SubjectID: sub[:], PropertyID: sex.ID, ValueTermID: term.ID, Polarity: polarity},
 		}...)
-		sourceID, subjectID = database.UUIDString(src.ID), database.UUIDString(s.ID)
 		return err
 	}); err != nil {
 		t.Fatal(err)
