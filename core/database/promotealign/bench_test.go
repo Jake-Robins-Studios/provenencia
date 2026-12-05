@@ -2,7 +2,6 @@ package promotealign_test
 
 import (
 	"bytes"
-	"database/sql"
 	"fmt"
 	"math"
 	"math/rand/v2"
@@ -36,63 +35,67 @@ import (
 	"github.com/Jake-Robins-Studios/provenencia/core/vocabkey"
 )
 
-// catalogShape is the catalog bulkCanon writes. City event i is the birth of
-// person i when i < Persons, else the death of person i % Persons; city events
-// go round-robin over the cities. Town event j is a death of a random person at a
-// random town. With Dates, person i is born in 1780 + Rand.IntN(120) and dies
-// 20 + Rand.IntN(60) years later, and each event's date comes from fixtureDate.
-// Every tenth city and town event also files a second participation, a witness
-// or an informant by turns (D-9), and the Subjects go onto graphs of
-// bulkGraphSize (100), each with its own Citation (D-8).
+// catalogShape is the catalog bulkCanon writes, in the shape of the dogfood
+// project (S18-41): per person about 1.54 events, 1 place and 1/14 of an
+// organization.
+//
+// Persons are born in Generations generations of the same size, oldest first,
+// the person born in the generation after the first having filed parents with
+// probability 0.75 (the last person's pedigree is complete); a couple of one
+// generation that has a child has a marriage. A person has a birth, and a death
+// with probability DeathShare. Places holds the places besides the promoted
+// City, nested as the dogfood project's are (D-16): 16% roots, the first the
+// country, 18% provinces part_of the country (one in eight part_of another
+// root), towns part_of a province, and 29% sites, the first eight part_of the
+// City and the rest of a town; the City is part_of the first province. An event
+// is located with probability LocatedShare, at a place drawn by Zipf over the
+// City then the other places in a random order. Organizations are
+// four households in five, named for a person's surname, the rest five other
+// types. With Dates, each event's date comes from fixtureDate. Every tenth
+// event also files a second participation, a witness or an informant by turns,
+// and the Subjects go onto graphs of bulkGraphSize (100), each with its own
+// Citation.
 type catalogShape struct {
-	Persons, Cities, CityEvents, Towns, TownEvents int
-	// Households is how many named household organizations bulkCanon writes.
-	// Household i (0 <= i < Households) has organization_name "<last word of
-	// person (6i mod Persons)'s name> household", organization_type household,
-	// and a Membership (role member) from each of persons (6i + j) mod Persons
-	// for j from 0 to 5. Households overlap in members past Persons/6.
-	Households int
-	// HouseholdMembers, when above 6, gives household 0 that many Memberships
-	// in all: the six above and one more from each of persons 6 to
+	Persons int
+	// Generations is how many generations the persons are born in; 0 files no
+	// parent, no couple and no marriage.
+	Generations int
+	// Places is how many places besides the City: 16% roots, 18% provinces, 29%
+	// sites and the rest towns (see the shape's doc).
+	Places, Organizations    int
+	LocatedShare, DeathShare float64
+	// HouseholdMembers, when above 4, gives organization 0 (a household) that many
+	// Memberships in all: its four and one more from each of persons 4 to
 	// HouseholdMembers-1 (mod Persons), so one organization has a large fan-out.
 	HouseholdMembers int
 	Name             func(i int) string
 	Rand             *rand.Rand
 	Dates            bool
-	// AsOfShare is the share of town deaths whose date is written on the as_of
+	// AsOfShare is the share of deaths whose date is written on the as_of
 	// Property instead of date. Each is chosen from a stream of its own, so the
 	// catalog at 0 is the catalog without the field, byte for byte.
 	AsOfShare float64
-	// TreeGenerations, when above 0, adds a parent tree of 2^TreeGenerations - 1
-	// persons whose root is named TreeRoot: person n has parents 2n and 2n+1,
-	// each as a filed parent relationship, and each couple has a marriage with
-	// two subject participations. Generations 12 is the tree BenchmarkDerive
-	// reads: 8,190 parent links.
-	TreeGenerations int
-	TreeRoot        string
+	// TreeRoot, when set, is the name of the last person, the youngest of the
+	// last generation, whose pedigree is complete: a proposal that reaches it runs
+	// the kinship patterns up Generations generations.
+	TreeRoot string
 }
 
-// benchShape is the catalog the reported benchmarks run on: 20k persons and 30k
-// events over 5 cities, undated (events 20,000 and up are second births of
-// persons 0-9,999, written as deaths).
+// realisticShape is the catalog the timing tests run on: persons persons, the
+// dogfood project's shape (D-1 to D-4), dated, with the last person named
+// treeRoot.
+func realisticShape(r *rand.Rand, name func(int) string, treeRoot string, persons int) catalogShape {
+	return catalogShape{
+		Persons: persons, Generations: 10, Places: persons - 1, Organizations: persons / 14,
+		LocatedShare: 0.87, DeathShare: 0.2, Name: name, Rand: r, Dates: true, TreeRoot: treeRoot,
+	}
+}
+
+// benchShape is the catalog the reported benchmarks run on: 20k persons, undated.
 func benchShape() catalogShape {
-	return catalogShape{
-		Persons: 20000, Cities: 5, CityEvents: 30000, Name: benchName,
-		Rand: rand.New(rand.NewPCG(1, 2)),
-	}
-}
-
-// largeShape is the catalog TestLargeSourceBudgets runs on (4,000 persons) and
-// BenchmarkCacheSizes grows to 16,000: persons persons, one
-// city of 6,000 events, 50 towns of 2,000 events, Zipf names, dated, and a
-// parent tree of 12 generations whose root is named treeRoot, so a proposal
-// that reaches it runs the kinship patterns over about 8,000 parent links.
-func largeShape(r *rand.Rand, names *zipfNames, treeRoot string, persons int) catalogShape {
-	return catalogShape{
-		Persons: persons, Cities: 1, CityEvents: 6000, Towns: 50, TownEvents: 2000,
-		Name: func(int) string { return names.next() }, Rand: r, Dates: true,
-		TreeGenerations: 12, TreeRoot: treeRoot,
-	}
+	s := realisticShape(rand.New(rand.NewPCG(1, 2)), benchName, "", 20000)
+	s.Dates = false
+	return s
 }
 
 // benchRef is a canonical entity ref the fixture writes. The "U" cannot appear
@@ -175,7 +178,7 @@ func benchName(i int) string {
 }
 
 // BenchmarkProposeColdCity times a cold proposal against a catalog of about
-// 20k persons, 30k events, and a few cities, and reports the heap afterward.
+// 20k persons, 31k events and 20k places, and reports the heap afterward.
 func BenchmarkProposeColdCity(b *testing.B) {
 	f := newFixture(b)
 	city := f.Place(f.source, f.artifact, "City")
@@ -236,24 +239,6 @@ func BenchmarkProposeAfterCommit(b *testing.B) {
 	}
 }
 
-// idOf is the id of the provenencia row with this key in a vocabulary table.
-func idOf(db *sql.DB, table, key string) ([]byte, error) {
-	var id []byte
-	err := db.QueryRow(`SELECT id FROM `+table+` WHERE key = ? AND origin = 'provenencia'`, key).Scan(&id)
-	return append([]byte(nil), id...), err
-}
-
-// termOf is the id of a provenencia property's term with this key.
-func termOf(db *sql.DB, property, key string) ([]byte, error) {
-	var id []byte
-	err := db.QueryRow(`SELECT t.id FROM property_terms t JOIN properties p ON p.id = t.property_id
-		WHERE p.key = ? AND p.origin = 'provenencia' AND t.key = ?`, property, key).Scan(&id)
-	return append([]byte(nil), id...), err
-}
-
-// householdOrgBase is the id offset of household 0's organization.
-const householdOrgBase = 5000000
-
 // bulkGraphSize is how many Subjects bulkCanon puts on one Evidence graph: the
 // map's Scale.
 const bulkGraphSize = 100
@@ -261,21 +246,71 @@ const bulkGraphSize = 100
 // bulkWriter files the handles bulkCanon makes as a write leaves them: each
 // has the Subject of its own id, an accepted identity claim, and one
 // Observation per value, on graphs of bulkGraphSize Subjects in write order,
-// each with its own Citation.
+// each with its own Citation. Ids and refs come from counters; the vocabulary
+// is the app's own cache of it.
 type bulkWriter struct {
-	tb   testing.TB
-	seed *evidencegraphstest.ScaleSeed
+	tb    testing.TB
+	seed  *evidencegraphstest.ScaleSeed
+	vocab graphcache.Vocabulary
+	// types, props and terms are the provenencia vocabulary by key; terms by
+	// "property/term".
+	types map[string][]byte
+	props map[string][]byte
+	terms map[string][]byte
 	// city is the promoted City handle and citySubject its Subject; every
 	// other handle's Subject has the handle's id.
 	city, citySubject []byte
 	// ids is every handle written, which bulkCanon recomputes at the end.
-	ids                             [][]byte
+	ids [][]byte
+	// entities counts the handles written; refs counts them by ref prefix.
+	entities                        int
+	refs                            map[string]int
 	subjects, graphs, claims, valID int
 }
 
-// entity files a handle with its Subject and accepted claim.
-func (w *bulkWriter) entity(id, typeID []byte, ref string) {
+// prop is the id of the provenencia property with this key.
+func (w *bulkWriter) prop(key string) []byte {
 	w.tb.Helper()
+	id, ok := w.props[key]
+	if !ok {
+		if id = w.vocab.PropertyID(key, vocabkey.OriginProvenencia); id == nil {
+			w.tb.Fatalf("the catalog has no property %q", key)
+		}
+		w.props[key] = id
+	}
+	return id
+}
+
+// termOf is the id of the provenencia term with this key of the property.
+func (w *bulkWriter) termOf(propKey, termKey string) []byte {
+	w.tb.Helper()
+	id, ok := w.terms[propKey+"/"+termKey]
+	if !ok {
+		for _, t := range w.vocab.Terms {
+			if t.PropertyKey == propKey && t.Key == termKey && t.Origin == vocabkey.OriginProvenencia {
+				id = t.ID
+			}
+		}
+		if id == nil {
+			w.tb.Fatalf("the catalog has no term %q of property %q", termKey, propKey)
+		}
+		w.terms[propKey+"/"+termKey] = id
+	}
+	return id
+}
+
+// entity files a handle of the subject type with its Subject and accepted claim
+// and returns its id. The ref is refPrefix's next number.
+func (w *bulkWriter) entity(typeKey, refPrefix string) []byte {
+	w.tb.Helper()
+	typeID, ok := w.types[typeKey]
+	if !ok {
+		w.tb.Fatalf("the catalog has no subject type %q", typeKey)
+	}
+	w.entities++
+	id := databasetest.BenchID(0xB0, w.entities)
+	ref := benchRef(refPrefix, w.refs[refPrefix])
+	w.refs[refPrefix]++
 	w.seed.Exec(`INSERT INTO canonical_entities (id, subject_type_id, ref) VALUES (?, ?, ?)`, id, typeID, ref)
 	if w.subjects%bulkGraphSize == 0 {
 		w.graphs++
@@ -287,6 +322,28 @@ func (w *bulkWriter) entity(id, typeID []byte, ref string) {
 	w.seed.Exec(`INSERT INTO identity_claims (id, subject_id, entity_id, subject_type_id, status) VALUES (?, ?, ?, ?, 'accepted')`,
 		databasetest.BenchID(0xB1, w.claims), id, id, typeID)
 	w.ids = append(w.ids, id)
+	return id
+}
+
+// assoc files an association handle as Canon.Link does: ends maps each endpoint
+// property key (person, event, place) to the handle it joins, written in key
+// order; termProp and termKey are the disambiguating term (role,
+// relationship_type), or empty for none.
+func (w *bulkWriter) assoc(typeKey, refPrefix string, ends map[string][]byte, termProp, termKey string) []byte {
+	w.tb.Helper()
+	id := w.entity(typeKey, refPrefix)
+	keys := make([]string, 0, len(ends))
+	for k := range ends {
+		keys = append(keys, k)
+	}
+	sort.Strings(keys)
+	for _, k := range keys {
+		w.link(id, w.prop(k), ends[k])
+	}
+	if termProp != "" {
+		w.term(id, w.prop(termProp), w.termOf(termProp, termKey))
+	}
+	return id
 }
 
 // value files one Observation on the handle just filed, in the column of its
@@ -331,217 +388,303 @@ func (w *bulkWriter) date(id, property []byte, v datevalue.Value) {
 // bulkCanon writes the catalog of shape around the promoted City handle city,
 // through a ScaleSeed: handles, Subjects, claims and Observations as a write
 // leaves them, then one recompute of every handle, so the kept rows, the
-// outcomes and the search inputs are the ones the reconcile writes.
-func bulkCanon(tb testing.TB, c *database.Catalog, city []byte, shape catalogShape) {
+// outcomes and the search inputs are the ones the reconcile writes. Every draw
+// is from shape.Rand, in the order of S18-41 §6, except the as-of choice. It
+// logs the project's figures and returns the country's handle id, nil when the
+// shape has no other place.
+func bulkCanon(tb testing.TB, c *database.Catalog, city []byte, shape catalogShape) (country []byte) {
 	tb.Helper()
 	db, err := c.DB()
 	must(tb, err)
 	var citySubject []byte
 	must(tb, db.QueryRow(`SELECT subject_id FROM identity_claims WHERE entity_id = ? AND status = 'accepted'`, city).Scan(&citySubject))
-	id := func(table, key string) []byte {
-		tb.Helper()
-		v, err := idOf(db, table, key)
-		must(tb, err)
-		return v
-	}
-	term := func(property, key string) []byte {
-		tb.Helper()
-		v, err := termOf(db, property, key)
-		must(tb, err)
-		return v
-	}
-	personT, eventT, placeT := id("subject_types", "person"), id("subject_types", "event"), id("subject_types", "place")
-	partT, locT := id("subject_types", "participation"), id("subject_types", "location")
-	personP, eventP, placeP := id("properties", "person"), id("properties", "event"), id("properties", "place")
-	roleP, typeP, nameP := id("properties", "role"), id("properties", "event_type"), id("properties", "name")
-	toponymP, dateP, asOfP := id("properties", "toponym"), id("properties", "date"), id("properties", "as_of")
-	var orgT, membT, orgP, orgNameP, orgTypeP, membRoleP, householdTerm, memberTerm []byte
-	if shape.Households > 0 {
-		orgT, membT = id("subject_types", "organization"), id("subject_types", "organization_membership")
-		orgP, orgNameP = id("properties", "organization"), id("properties", "organization_name")
-		orgTypeP, membRoleP = id("properties", "organization_type"), id("properties", "membership_role")
-		householdTerm, memberTerm = term("organization_type", "household"), term("membership_role", "member")
-	}
-	roleTerm, witnessTerm, informantTerm := term("role", "subject"), term("role", "witness"), term("role", "informant")
-	birthTerm, deathTerm := term("event_type", "birth"), term("event_type", "death")
-	var tree treeIDs
-	if shape.TreeGenerations > 0 {
-		tree = treeIDs{
-			person: personT, event: eventT, participation: partT,
-			personP: personP, eventP: eventP, roleP: roleP, typeP: typeP, nameP: nameP,
-			subject:      roleTerm,
-			relationship: id("subject_types", "relationship"), relatedP: id("properties", "related_to"),
-			relTypeP: id("properties", "relationship_type"),
-			marriage: term("event_type", "marriage"), parent: term("relationship_type", "parent"),
-		}
-	}
-
-	// The seed opens the catalog's one connection's transaction, so every
-	// vocabulary id above is read before it.
+	// The seed opens the catalog's one connection's transaction, so the
+	// vocabulary is read before it.
+	vocab, err := c.Graph().Vocabulary()
+	must(tb, err)
 	seed := evidencegraphstest.NewScaleSeed(tb, c)
 	seed.Source(1)
-	w := &bulkWriter{tb: tb, seed: seed, city: city, citySubject: citySubject}
+	w := &bulkWriter{
+		tb: tb, seed: seed, vocab: vocab, types: vocab.TypeIDsByKey(), props: map[string][]byte{},
+		terms: map[string][]byte{}, city: city, citySubject: citySubject, refs: map[string]int{},
+	}
 
 	r := shape.Rand
-	cities := make([][]byte, shape.Cities)
-	cities[0] = city
-	for i := 1; i < shape.Cities; i++ {
-		cities[i] = databasetest.BenchID(0xB0, i)
-		w.entity(cities[i], placeT, benchRef("PLC", i))
-	}
-	towns := make([][]byte, shape.Towns)
-	for k := range towns {
-		towns[k] = databasetest.BenchID(0xB0, 900000+k)
-		w.entity(towns[k], placeT, benchRef("PLC", 90000+k))
-		w.text(towns[k], toponymP, "Town"+letters(k))
-	}
-	persons := make([][]byte, shape.Persons)
-	surnames := make([]string, shape.Persons)
-	birthYear := make([]int, shape.Persons)
-	for i := 0; i < shape.Persons; i++ {
-		persons[i] = databasetest.BenchID(0xB0, 100+i)
-		w.entity(persons[i], personT, benchRef("PER", i))
-		full := shape.Name(i)
-		surnames[i] = full[strings.LastIndex(full, " ")+1:]
-		w.name(persons[i], nameP, *namevaluetest.Western(full))
-		if shape.Dates {
-			birthYear[i] = 1780 + r.IntN(120)
+	p, g := shape.Persons, shape.Generations
+	generation := func(i int) int {
+		if g == 0 {
+			return 0
 		}
+		return i * g / p
 	}
-	deathYear := make([]int, shape.Persons)
-	if shape.Dates {
-		for i := range deathYear {
-			deathYear[i] = birthYear[i] + 20 + r.IntN(60)
+
+	// Places (D-16): the roots, the first the country, the provinces, the sites
+	// and the towns, then the part_of that nests them. all[0] is the City and
+	// parent[i] the index in all of the place i is part_of (-1 for none).
+	n := shape.Places
+	roots := min(n, max(1, n*16/100))
+	provinces := n * 18 / 100
+	sites := n * 29 / 100
+	towns := n - roots - provinces - sites
+	all := [][]byte{city}
+	parent := []int{-1}
+	file := func(count int, name func(k int) string) (firstAt int) {
+		firstAt = len(all)
+		for k := 0; k < count; k++ {
+			id := w.entity("place", "PLC")
+			w.text(id, w.prop("toponym"), name(k))
+			all = append(all, id)
+			parent = append(parent, -1)
 		}
+		return firstAt
 	}
-	// event writes one event with its subject participation, its place and,
-	// when it has one, its date. Every tenth event also files a second person
-	// (the next one) as a witness or an informant, by turns: nothing is drawn
-	// from r for it.
-	event := func(eventID, partID, locID, n, refN, person int, place, typeTerm, dateProp []byte, d *datevalue.Value) {
-		ev := databasetest.BenchID(0xB0, eventID+n)
-		w.entity(ev, eventT, benchRef("EVT", refN))
-		w.term(ev, typeP, typeTerm)
-		if d != nil {
-			w.date(ev, dateProp, *d)
+	rootAt := file(roots, func(k int) string {
+		if k == 0 {
+			return "Country"
 		}
-		part := func(id int, ref int, who int, role []byte) {
-			pid := databasetest.BenchID(0xB0, id)
-			w.entity(pid, partT, benchRef("PAR", ref))
-			w.link(pid, personP, persons[who])
-			w.link(pid, eventP, ev)
-			w.term(pid, roleP, role)
-		}
-		part(partID+n, refN, person, roleTerm)
-		if n%10 == 9 {
-			role := witnessTerm
-			if (n/10)%2 == 1 {
-				role = informantTerm
+		return "Root" + letters(k)
+	})
+	provinceAt := file(provinces, func(k int) string { return "Province" + letters(k) })
+	siteAt := file(sites, func(k int) string { return "Site" + letters(k) })
+	townAt := file(towns, func(k int) string { return "Town" + letters(k) })
+	if roots > 0 {
+		// A level with no places is skipped: its children go to the level above.
+		inProvince := func(k int) int {
+			if provinces == 0 {
+				return rootAt
 			}
-			part(partID+50000+n, refN+50000, (person+1)%shape.Persons, role)
+			return provinceAt + k%provinces
 		}
-		loc := databasetest.BenchID(0xB0, locID+n)
-		w.entity(loc, locT, benchRef("LOC", refN))
-		w.link(loc, eventP, ev)
-		w.link(loc, placeP, place)
+		for j := 0; j < provinces; j++ {
+			parent[provinceAt+j] = rootAt
+			if j%8 == 7 && roots > 1 {
+				parent[provinceAt+j] = rootAt + 1 + j%(roots-1)
+			}
+		}
+		for k := 0; k < towns; k++ {
+			parent[townAt+k] = inProvince(k)
+		}
+		for m := 0; m < sites; m++ {
+			switch {
+			case m < 8:
+				parent[siteAt+m] = 0
+			case towns > 0:
+				parent[siteAt+m] = townAt + m%towns
+			default:
+				parent[siteAt+m] = inProvince(m)
+			}
+		}
+		parent[0] = inProvince(0)
+		for at, up := range parent {
+			if up >= 0 {
+				w.assoc("place_relationship", "PRL", map[string][]byte{"from": all[at], "to": all[up]}, "place_relationship_type", "part_of")
+			}
+		}
 	}
-	dateFor := func(year int) *datevalue.Value {
-		if !shape.Dates {
-			return nil
-		}
-		return fixtureDate(r, year)
+	// order is the City, then the other places in a random order: the Zipf rank
+	// k draws order[k].
+	order := make([]int, 0, len(all))
+	order = append(order, 0)
+	for _, k := range r.Perm(len(all) - 1) {
+		order = append(order, 1+k)
 	}
-	for i := 0; i < shape.CityEvents; i++ {
-		p, term, year := i, birthTerm, 0
-		if i < shape.Persons {
-			year = birthYear[p]
-		} else {
-			p, term = i%shape.Persons, deathTerm
-			year = deathYear[p]
+
+	// Persons, then their death years.
+	persons := make([][]byte, p)
+	surnames := make([]string, p)
+	birthYear := make([]int, p)
+	for i := range persons {
+		persons[i] = w.entity("person", "PER")
+		full := shape.Name(i)
+		if i == p-1 && shape.TreeRoot != "" {
+			full = shape.TreeRoot
 		}
-		event(100000, 200000, 400000, i, i, p, cities[i%shape.Cities], term, dateP, dateFor(year))
+		surnames[i] = full[strings.LastIndex(full, " ")+1:]
+		w.name(persons[i], w.prop("name"), *namevaluetest.Western(full))
+		birthYear[i] = 1700 + 25*generation(i) + r.IntN(25)
+	}
+	deathYear := make([]int, p)
+	for i := range deathYear {
+		deathYear[i] = birthYear[i] + 20 + r.IntN(60)
+	}
+
+	couples, hasChild, parentsOf := bulkFamilies(w, persons, g, r)
+
+	// Events: each person's birth and death, then the couples' marriages.
+	cum := cumulativeZipf(len(all), 1.0)
+	zipf := &zipfNames{r: r}
+	located := make([]int, len(all))
+	events := 0
+	event := func(typeKey, dateProp string, year int, who ...int) {
+		ev := w.entity("event", "EVT")
+		w.term(ev, w.prop("event_type"), w.termOf("event_type", typeKey))
+		if shape.Dates {
+			if d := fixtureDate(r, year); d != nil {
+				w.date(ev, w.prop(dateProp), *d)
+			}
+		}
+		for _, who := range who {
+			w.assoc("participation", "PAR", map[string][]byte{"person": persons[who], "event": ev}, "role", "subject")
+		}
+		if events%10 == 9 {
+			role := "witness"
+			if (events/10)%2 == 1 {
+				role = "informant"
+			}
+			w.assoc("participation", "PAR", map[string][]byte{"person": persons[(who[0]+1)%p], "event": ev}, "role", role)
+		}
+		if r.Float64() < shape.LocatedShare {
+			at := order[zipf.draw(cum)]
+			located[at]++
+			w.assoc("location", "LOC", map[string][]byte{"event": ev, "place": all[at]}, "", "")
+		}
+		events++
 	}
 	asOf := rand.New(rand.NewPCG(3, 4))
-	for j := 0; j < shape.TownEvents; j++ {
-		p := r.IntN(shape.Persons)
-		k := r.IntN(shape.Towns)
-		dateProp := dateP
-		if asOf.Float64() < shape.AsOfShare {
-			dateProp = asOfP
-		}
-		event(600000, 700000, 800000, j, 500000+j, p, towns[k], deathTerm, dateProp, dateFor(deathYear[p]))
-	}
-	member := func(n, person int, org []byte) {
-		memb := databasetest.BenchID(0xB0, 6000000+n)
-		w.entity(memb, membT, benchRef("MBR", n))
-		w.link(memb, personP, persons[person%shape.Persons])
-		w.link(memb, orgP, org)
-		w.term(memb, membRoleP, memberTerm)
-	}
-	for i := 0; i < shape.Households; i++ {
-		org := databasetest.BenchID(0xB0, householdOrgBase+i)
-		w.entity(org, orgT, benchRef("ORG", i))
-		w.text(org, orgNameP, surnames[6*i%shape.Persons]+" household")
-		w.term(org, orgTypeP, householdTerm)
-		for j := 0; j < 6; j++ {
-			member(6*i+j, 6*i+j, org)
+	for i := range persons {
+		event("birth", "date", birthYear[i], i)
+		if r.Float64() < shape.DeathShare {
+			dateProp := "date"
+			if asOf.Float64() < shape.AsOfShare {
+				dateProp = "as_of"
+			}
+			event("death", dateProp, deathYear[i], i)
 		}
 	}
-	// Household 0's extra Memberships take ids past every household's own.
-	for j := 6; shape.Households > 0 && j < shape.HouseholdMembers; j++ {
-		member(6*shape.Households+j, j, databasetest.BenchID(0xB0, householdOrgBase))
+	for k, cp := range couples {
+		if hasChild[k] {
+			event("marriage", "date", birthYear[cp[0]]+25, cp[0], cp[1])
+		}
 	}
-	if shape.TreeGenerations > 0 {
-		bulkTree(w, tree, shape)
+
+	// Organizations: four households in five, the rest of five other types.
+	otherTypes := []string{"religious", "company", "school", "military", "club"}
+	member := func(person int, org []byte) {
+		w.assoc("organization_membership", "MBR", map[string][]byte{"person": persons[person%p], "organization": org}, "membership_role", "member")
 	}
+	var firstOrg []byte
+	for i := 0; i < shape.Organizations; i++ {
+		org := w.entity("organization", "ORG")
+		if i == 0 {
+			firstOrg = org
+		}
+		if i%5 != 4 {
+			w.text(org, w.prop("organization_name"), surnames[4*i%p]+" household")
+			w.term(org, w.prop("organization_type"), w.termOf("organization_type", "household"))
+			for j := 0; j < 4; j++ {
+				member(4*i+j, org)
+			}
+			continue
+		}
+		w.text(org, w.prop("organization_name"), "Org"+letters(i))
+		w.term(org, w.prop("organization_type"), w.termOf("organization_type", otherTypes[i/5%len(otherTypes)]))
+		for j := 0; j < 3; j++ {
+			member(r.IntN(p), org)
+		}
+	}
+	for j := 4; firstOrg != nil && j < shape.HouseholdMembers; j++ {
+		member(j, firstOrg)
+	}
+
+	locatedAll, busiestOther := 0, 0
+	for k, n := range located {
+		locatedAll += n
+		if k > 0 {
+			busiestOther = max(busiestOther, n)
+		}
+	}
+	var depth func(i int) int
+	depth = func(i int) int {
+		if parentsOf[i] < 0 {
+			return 1
+		}
+		return 1 + max(depth(couples[parentsOf[i]][0]), depth(couples[parentsOf[i]][1]))
+	}
+	// The nesting: how much of the located events the country holds at or below
+	// it, how many sit at a place with places below, and the longest chain of
+	// places above a place.
+	hasChildPlace := make([]bool, len(all))
+	for _, up := range parent {
+		if up >= 0 {
+			hasChildPlace[up] = true
+		}
+	}
+	inCountry, withBelow, chain := 0, 0, 0
+	for at := range all {
+		levels, top := 0, at
+		for parent[top] >= 0 {
+			top = parent[top]
+			levels++
+		}
+		chain = max(chain, levels)
+		if roots > 0 && top == rootAt {
+			inCountry += located[at]
+		}
+		if hasChildPlace[at] {
+			withBelow += located[at]
+		}
+	}
+	line := fmt.Sprintf("project: %d persons, %d events, %d places, %d organizations; %d events located, %d at the city, %d at the busiest other place; deepest filed pedigree %d generations",
+		p, events, len(all), shape.Organizations, locatedAll, located[0], busiestOther, depth(p-1))
+	if roots > 0 {
+		line += fmt.Sprintf("; country: %d of %d located at or below it, %d at a place with places below, deepest chain %d levels",
+			inCountry, locatedAll, withBelow, chain)
+	}
+	tb.Log(line)
+
 	if _, err := autoreconciler.RecomputeReported(seed.Tx(), w.ids, nil); err != nil {
 		tb.Fatal(err)
 	}
 	seed.Commit()
+	if roots == 0 {
+		return nil
+	}
+	return all[rootAt]
 }
 
-// treeIDs are the vocabulary ids bulkTree writes with. bulkCanon reads them
-// before its transaction, because the catalog has one connection.
-type treeIDs struct {
-	person, event, participation, relationship []byte
-	personP, eventP, roleP, relatedP, relTypeP []byte
-	typeP, nameP                               []byte
-	subject, marriage, parent                  []byte
-}
-
-// bulkTree writes shape's parent tree (see catalogShape.TreeGenerations). A
-// person with parents also gets a marriage of the two, so a walk through the
-// tree has the spouse and chain patterns to read as well as the filed links.
-func bulkTree(w *bulkWriter, ids treeIDs, shape catalogShape) {
-	n := 1<<shape.TreeGenerations - 1 // persons 1..n
-	person := func(i int) []byte { return databasetest.BenchID(0xB0, 1000000+i) }
-	for i := 1; i <= n; i++ {
-		w.entity(person(i), ids.person, benchRef("PER", 100000+i))
-		name := fmt.Sprintf("Tree%s Line%s", letters(i), letters(i%97))
-		if i == 1 {
-			name = shape.TreeRoot
-		}
-		w.name(person(i), ids.nameP, *namevaluetest.Western(name))
+// bulkFamilies files the parent relationships of persons born in g generations
+// (see catalogShape) and returns the couples (pairs of person indexes), which
+// of them have a child, and each person's parents' couple (-1 for none).
+func bulkFamilies(w *bulkWriter, persons [][]byte, g int, r *rand.Rand) (couples [][2]int, hasChild []bool, parentsOf []int) {
+	p := len(persons)
+	parentsOf = make([]int, p)
+	for i := range parentsOf {
+		parentsOf[i] = -1
 	}
-	link := 0
-	for i := 1; 2*i+1 <= n; i++ {
-		ev := databasetest.BenchID(0xB0, 2000000+i)
-		w.entity(ev, ids.event, benchRef("EVT", 100000+i))
-		w.term(ev, ids.typeP, ids.marriage)
-		for k, mate := range []int{2 * i, 2*i + 1} {
-			part := databasetest.BenchID(0xB0, 3000000+2*i+k)
-			w.entity(part, ids.participation, benchRef("PAR", 100000+2*i+k))
-			w.link(part, ids.personP, person(mate))
-			w.link(part, ids.eventP, ev)
-			w.term(part, ids.roleP, ids.subject)
-			link++
-			rel := databasetest.BenchID(0xB0, 4000000+link)
-			w.entity(rel, ids.relationship, benchRef("REL", 100000+link))
-			w.link(rel, ids.personP, person(mate))
-			w.link(rel, ids.relatedP, person(i))
-			w.term(rel, ids.relTypeP, ids.parent)
+	if g == 0 {
+		return nil, nil, parentsOf
+	}
+	// Generation n is persons first[n] up to first[n+1]; its couples are its
+	// persons two by two from the first, and the last odd one has no spouse.
+	first := make([]int, g+1)
+	for n := range first {
+		first[n] = sort.Search(p, func(i int) bool { return i*g/p >= n })
+	}
+	byGeneration := make([][]int, g)
+	for n := 0; n < g; n++ {
+		for i := first[n]; i+1 < first[n+1]; i += 2 {
+			byGeneration[n] = append(byGeneration[n], len(couples))
+			couples = append(couples, [2]int{i, i + 1})
 		}
 	}
+	hasChild = make([]bool, len(couples))
+	forced := make([]bool, p)
+	forced[p-1] = true
+	for n := g - 1; n >= 1; n-- {
+		for i := first[n]; i < first[n+1]; i++ {
+			draw := r.Float64()
+			if (draw >= 0.75 && !forced[i]) || len(byGeneration[n-1]) == 0 {
+				continue
+			}
+			k := byGeneration[n-1][r.IntN(len(byGeneration[n-1]))]
+			parentsOf[i], hasChild[k] = k, true
+			for _, parent := range couples[k] {
+				forced[parent] = forced[parent] || forced[i]
+				w.assoc("relationship", "REL", map[string][]byte{"person": persons[parent], "related_to": persons[i]}, "relationship_type", "parent")
+			}
+		}
+	}
+	return couples, hasChild, parentsOf
 }
 
 // BenchmarkCacheSizes reports what each Go cache holds on the heap at 4,000 and
@@ -632,7 +775,7 @@ func BenchmarkCacheSizes(b *testing.B) {
 
 // BenchmarkLargeSourcePropose reports Promote's proposal of Source A on the
 // large fixture at 4,000 and 16,000 persons, with none and with 30% of the
-// deaths (the town deaths in the catalog, Source A's own deaths) dated by an
+// deaths (the catalog's deaths, Source A's own deaths) dated by an
 // as-of instead of a date: warm, right after a handle commit, and right after a
 // save to Source A's own graph (a promote, a Subject added). Reported, not
 // gated: TestLargeSourceBudgets gates the figures at 4,000 persons. It ignores
