@@ -36,10 +36,10 @@ const ceilingListRowsOfWrite = 30 * time.Millisecond
 const ceilingListRowsAtCity = 250 * time.Millisecond
 
 // decided: W2 re-reads the city's events too, 40.7 ms worst of three alone at a
-// place of 2,000 events (S18-41). 65 ms is above 1.5 times that (user,
-// 2026-12-05). S18-40 brings it back to ceilingListRowsOfWrite and deletes this
+// place of 2,000 events (S18-41), 72.9 ms in the full suite's load. 150 ms is
+// above twice the loaded figure (user, 2026-12-05). S18-40 brings it back to ceilingListRowsOfWrite and deletes this
 // constant.
-const ceilingListRowsAtBusyPlace = 65 * time.Millisecond
+const ceilingListRowsAtBusyPlace = 150 * time.Millisecond
 
 // lists is every listed kind's rows, by kind, read whole.
 type lists map[string][]conclusionsummaries.Row
