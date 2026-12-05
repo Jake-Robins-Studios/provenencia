@@ -799,6 +799,7 @@ struct PromoteFlowTests {
         var nameless = row(id: id, target: target, handleID: handleID)
         nameless.newTitledByRef = true
         nameless.titledByRefHandleIDs = ["e2"]
+        nameless.alternatives.append(CatalogPromoteGraphAlignmentAlternative(handleID: "e1", handleRef: "PER-1"))
         return nameless
     }
 
