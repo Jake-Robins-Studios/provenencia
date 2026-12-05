@@ -1,6 +1,8 @@
 package graphcache
 
 import (
+	"fmt"
+
 	"github.com/Jake-Robins-Studios/provenencia/core/connectrules"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/effects"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/sqlbatch"
@@ -182,5 +184,8 @@ func (g *Graph) verifyIfSet() error {
 	if !VerifyMode() {
 		return nil
 	}
-	return g.Verify()
+	if err := g.Verify(); err != nil {
+		return fmt.Errorf("%w: %w", ErrVerify, err)
+	}
+	return nil
 }

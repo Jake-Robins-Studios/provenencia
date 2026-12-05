@@ -1,9 +1,16 @@
 package graphcache
 
-var displayFn func(g *Graph, id []byte, stored any) error
+var (
+	displayFn func(g *Graph, id []byte, stored any) error
+	labelsFn  func(g *Graph, v Vocabulary, stored any) error
+)
 
-// SetDisplayCheck registers the stored-row comparison Verify runs.
-func SetDisplayCheck(fn func(g *Graph, id []byte, stored any) error) { displayFn = fn }
+// SetSummaryChecks registers the owner's two comparisons Verify runs: display
+// for each stored row, and labels for the stored label map, which gets the
+// vocabulary Verify just compared with the catalog.
+func SetSummaryChecks(display func(g *Graph, id []byte, stored any) error, labels func(g *Graph, v Vocabulary, stored any) error) {
+	displayFn, labelsFn = display, labels
+}
 
 // Display returns the stored row for id.
 func (g *Graph) Display(id []byte) (any, bool) {

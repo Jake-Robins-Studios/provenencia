@@ -4,12 +4,14 @@ import (
 	"bytes"
 	"database/sql"
 	"errors"
+	"fmt"
 	"testing"
 
 	"github.com/Jake-Robins-Studios/provenencia/core/database"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/dbtest"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/effects"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/evidencegraphs/evidencegraphstest"
+	"github.com/Jake-Robins-Studios/provenencia/core/database/graphcache"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/properties"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/propertyterms"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/rowchange"
@@ -296,6 +298,26 @@ func TestRunDropsListeners(t *testing.T) {
 	}
 	if n := dbtest.Revisions(t, dbtest.MustDB(t, c)); n != 1 {
 		t.Fatalf("audit rows %d", n)
+	}
+}
+
+// TestRunReturnsVerifyMismatch: in verify mode a listener error that wraps
+// graphcache.ErrVerify fails the call; the revision stays committed.
+func TestRunReturnsVerifyMismatch(t *testing.T) {
+	t.Setenv("PROVENENCIA_GRAPH_VERIFY", "1")
+	c := newCatalog(t)
+	c.Listen(&recListener{fail: fmt.Errorf("%w: %w", graphcache.ErrVerify, errors.New("labels differ"))})
+	got, res, err := writes.Run(c, writes.Op{Action: "test"}, func(tx *database.Tx) (string, []rowchange.Change, error) {
+		return "saved", oneChange(t), nil
+	})
+	if !errors.Is(err, graphcache.ErrVerify) {
+		t.Fatalf("err %v, want one wrapping ErrVerify", err)
+	}
+	if got != "" || res.Revision != 0 {
+		t.Fatalf("got %q rev %d, want zero values with the error", got, res.Revision)
+	}
+	if n := dbtest.Revisions(t, dbtest.MustDB(t, c)); n != 1 {
+		t.Fatalf("audit rows %d, want the commit kept", n)
 	}
 }
 
