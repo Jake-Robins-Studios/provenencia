@@ -13,7 +13,7 @@
 **Rules that bind:** `.cursor/rules/go-tests.mdc` (table-driven; the verify-mode paragraph STEP-9 rewrites)
 **Context:** [S18-27 ship log](S18-27-cache-verify-gate.ship.md) (user decisions 2–4), [`catalog-caches.md`](../../../catalog-caches.md), [`docs/ideas/performance-tests.md`](../../../ideas/performance-tests.md) ("Fixtures at Scale"), working rule (Batch 8) "Verify covers every cache and is a gate", bar 16
 **Planned:** 2026-12-05 against `main` @ `3b9443e`
-**Review:** [`S18-41-realistic-timing-project.review.md`](S18-41-realistic-timing-project.review.md) — Fits with changes, Ready with changes; 1 round
+**Review:** [`S18-41-realistic-timing-project.review.md`](S18-41-realistic-timing-project.review.md) — Fits with changes, Ready with changes; 2 rounds, no open blocker
 
 ### Implementer — read this first
 
@@ -116,12 +116,13 @@ Baseline (4 vCPU Linux, the four tests alone, normal mode): package 217 s; locat
 | D-4 | 4 organizations in 5 are households of 4 consecutive persons, named for the first one's surname; the rest five other types with 3 members | Keeps `TestHouseholdBudgets`' naming; adds other kinds | Households only |
 | D-5 | Verify mode builds every project `newLargeFixtureWith` makes at 1,000 persons, whatever was asked (user, 2026-12-05) | Verify costs per commit × loaded handles; budgets are not checked there | Full or 4,000-person sizes |
 | D-6 | Cost at the busy place is timed on a busy-place project: `realisticShape` with every event a birth at the city, `busyPlaceEvents` = 2,000 persons (the city at the Scale, §6 Scale) | That cost is the place's events, not the catalog's | The realistic project, whose city is ≈490 at 4,000 persons |
-| D-7 | City ceilings (user, 2026-12-05). A figure is the worst of `go test -count=3 -run <test> -v` alone. It fits when 1.5× it is at most the pre-S18-27 ceiling: locate, unpromote, delete, research label 500 ms; W2 30 ms (`ceilingListRowsOfWrite`); W4, W5 250 ms (`ceilingListRowsAtCity`). Each that fits gets it; then `scripts/check-pr.sh` must pass. All fit → S18-40 descoped. Any does not → stop with every figure. The other busy-place budgets keep their values | The user sets raised ceilings | Twice the worst seen |
+| D-7 | City ceilings (user, 2026-12-05). A figure is the worst of `go test -count=3 -run <test> -v` alone; a list write's is the larger of its two projects'. It fits when 1.5× it is at most the pre-S18-27 ceiling: locate, unpromote, delete, research label 500 ms; W2 30 ms (`ceilingListRowsOfWrite`); W4, W5 250 ms (`ceilingListRowsAtCity`). Each that fits gets it; then the whole Go suite in one `go test` run (D-13) must pass with it, or the PR stops with the alone and loaded figures and sets nothing. All fit → S18-40 descoped. Any does not → stop with every figure. The other busy-place budgets keep their values | The user sets raised ceilings | Twice the worst seen |
 | D-8 | `warm queries`' SELECT count joins `TestProposeWarmIssuesNoQuery`; the subtest goes. The read-only whole-project checks stay | Reads cost nothing per commit in verify | — |
 | D-9 | One shape constructor, `realisticShape`; a variant is an edit (`largeOptions.Shape`); `benchShape` is `realisticShape` too | One place sets a shape's plumbing | A constructor per project |
 | D-10 | Everything draws from `shape.Rand` in §6's order, except the as-of choice (its own `rand.NewPCG(3, 4)`, as today) | Same seed, same project | — |
-| D-11 | `bulkWriter` mints ids and refs from counters, reads vocabulary by key through `seed.Tx()` (memoized), and writes every association through one `assoc` | One id scheme; a new kind is one call | Nine id bases and read-ahead locals |
+| D-11 | `bulkWriter` mints ids and refs from counters, resolves vocabulary from `c.Graph().Vocabulary()` taken once before `NewScaleSeed`, and writes every association through one `assoc` | One id scheme, the app's own vocabulary cache; a new kind is one call | Nine id bases, read-ahead locals, hand SQL |
 | D-12 | The project's figures are logged by `bulkCanon`, not asserted; AC-1.1/AC-1.2 are checked once and go in the PR body | Values of a fixed seed (user's standing preference: no lasting tests for fixed values) | A failing `fixture` assertion and a pedigree walk |
+| D-13 | On Linux, the gate's Go steps are `CGO_ENABLED=1 PROVENENCIA_NO_SYNC=1 go test -tags fts5 ./api/... ./core/...`, then the same with `PROVENENCIA_GRAPH_VERIFY=1`; `scripts/check-pr.sh` PASS is on the user's Mac (it runs Xcode) | The script has no per-step selector | — |
 
 **Rules this plan bends.** None. The `skipInVerifyMode` exception in `go-tests.mdc` and `catalog-caches.md` ends as written ("until S18-41").
 
@@ -137,12 +138,12 @@ Baseline (4 vCPU Linux, the four tests alone, normal mode): package 217 s; locat
 | `busyPlaceEvents` = 2000 *(new)* | const | — | — |
 | `largeOptions.Shape func(catalogShape) catalogShape` *(new)*; nil changes nothing. `largeOptions.Households` goes | field | `largeOptions` | — |
 | `projectPersons(n int) int` *(new)*: n, or 1,000 in verify mode | func | `skipInVerifyMode` | Replaces it |
-| `bulkWriter.entity(typeKey, refPrefix string) []byte` (changed: mints), `bulkWriter.prop(key)`, `bulkWriter.termOf(propKey, termKey)`, `bulkWriter.assoc(typeKey, refPrefix string, ends map[string][]byte, termProp, termKey string) []byte` *(new)* | methods | `graphcachetest.Canon.Link`, `bulkWriter` counters | D-11 |
+| `bulkWriter.vocab graphcache.Vocabulary` *(new field)*; `bulkWriter.entity(typeKey, refPrefix string) []byte` (changed: mints; type from `TypeIDsByKey()`), `bulkWriter.prop(key)` (`PropertyID(key, vocabkey.OriginProvenencia)`), `bulkWriter.termOf(propKey, termKey)` (the provenencia `VocabTerm` with that `PropertyKey` and `Key`), `bulkWriter.assoc(typeKey, refPrefix string, ends map[string][]byte, termProp, termKey string) []byte` *(new)* | methods | `graphcachetest.Canon.Link`, `bulkWriter` counters | D-11 |
 | `bulkFamilies` *(new)* | func | `bulkTree` | Replaces it |
 | `TestBusyPlaceBudgets` *(new)* | test | `TestMatchIndexApplyFanOut` | One busy entity, named ceilings |
 
-**Builds on.** `evidencegraphstest.ScaleSeed`, `zipfNames`/`cumulativeZipf`, `fixtureDate`, `databasetest` timing helpers, `listWrites`.
-**Deletes.** `largeShape`, `bulkTree`, `treeIDs`, `householdOrgBase`, `idOf` and `termOf` if no caller is left, the read-ahead vocabulary block, `skipInVerifyMode`, `largeOptions.Households`, the nine busy subtests in `TestLargeSourceBudgets`, `TestLargeSourceBudgets/warm queries`, the "S18-40 brings it back down" comments.
+**Builds on.** `graphcache.Vocabulary` (`core/database/graphcache/vocab.go`), `evidencegraphstest.ScaleSeed`, `zipfNames`/`cumulativeZipf`, `fixtureDate`, `databasetest` timing helpers, `listWrites`.
+**Deletes.** `largeShape`, `bulkTree`, `treeIDs`, `householdOrgBase`, `idOf`, `termOf`, the read-ahead vocabulary block, `skipInVerifyMode`, `largeOptions.Households`, the nine busy subtests in `TestLargeSourceBudgets`, `TestLargeSourceBudgets/warm queries`, the "S18-40 brings it back down" comments.
 **Next adds.** S18-40 times its fix on `TestBusyPlaceBudgets`; a fixtures-at-Scale package ([idea](../../../ideas/performance-tests.md)) starts from `realisticShape` and `bulkWriter.assoc`.
 
 ### Reach
@@ -169,13 +170,13 @@ None — no catalog change.
 
 None in production. Test code in `core/database/promotealign`.
 
-**`bulkWriter` (D-11).** `entity(typeKey, prefix)` mints `databasetest.BenchID(0xB0, n)` from one counter and the ref `benchRef(prefix, k)` from a counter per prefix, files the Subject and claim as today, and returns the id. `assoc` is `entity` plus one `link` per end (in sorted end-key order) and the term when `termProp` is set, as `Canon.Link`. Prefixes: `PLC`, `PER`, `EVT`, `PAR`, `LOC`, `REL`, `PRL`, `ORG`, `MBR`. Kinds and keys: `location` (`event`, `place`), `participation` (`person`, `event`; `role`), `relationship` (`person`, `related_to`; `relationship_type` `parent`), `place_relationship` (`from`, `to`; `place_relationship_type` `part_of`), `organization_membership` (`person`, `organization`; `membership_role` `member`).
+**`bulkWriter` (D-11).** `entity(typeKey, prefix)` mints `databasetest.BenchID(0xB0, n)` from one counter and the ref `benchRef(prefix, k)` from a counter per prefix, files the Subject and claim as today, and returns the id. `assoc` is `entity` plus one `link` per end (in sorted end-key order) and the term when `termProp` is set, as `Canon.Link`; `link` keeps mapping the city handle to its Subject. The Zipf draws use `(&zipfNames{r: shape.Rand}).draw`. Prefixes: `PLC`, `PER`, `EVT`, `PAR`, `LOC`, `REL`, `PRL`, `ORG`, `MBR`. Kinds and keys: `location` (`event`, `place`), `participation` (`person`, `event`; `role`), `relationship` (`person` the parent, `related_to` the child; `relationship_type` `parent`), `place_relationship` (`from`, `to`; `place_relationship_type` `part_of`), `organization_membership` (`person`, `organization`; `membership_role` `member`).
 
 **`bulkCanon` order**, every draw from `shape.Rand` (D-10). P = `Persons`, G = `Generations`.
 
 1. Places: `R = min(Places, max(1, P/50))` regions (toponym `Region<letters(k)>`), `T = Places − R` towns (toponym `Town<letters(k)>`). Town k, then the city when `R > 0`, `part_of` region `k mod R` (the city: region 0).
 2. Persons `i = 0 … P−1`: name `shape.Name(i)` (always called), replaced by `TreeRoot` for `i = P−1` when set; generation `g = i*G/P` (0 when G is 0); birth year `1700 + 25g + IntN(25)`. Then, as today, a second loop draws each death year (birth + `20 + IntN(60)`).
-3. Families (`bulkFamilies`, when G > 0). Couples of a generation are its persons at in-generation positions (2k, 2k+1); an odd last person has no spouse. From generation G−1 down to 1, persons in index order: draw `Float64()`; the person has parents when it is below 0.75 or the person is forced (person P−1 is forced, and a forced person's parents are forced), and generation g−1 has a couple; then draw `IntN(couples)`. Each parent files a `relationship` from the parent to the child.
+3. Families (`bulkFamilies`, when G > 0). Couples of generation g are its persons at positions (2k, 2k+1) counted from its first person (the least i with `i*G/P == g`); an odd last person has no spouse. From generation G−1 down to 1, persons in index order: draw `Float64()`; the person has parents when it is below 0.75 or the person is forced (person P−1 is forced, and a forced person's parents are forced), and generation g−1 has a couple; then draw `IntN(couples)`. Each parent files a `relationship` from the parent to the child.
 4. Events, persons in index order: the birth, then a death when `Float64() < DeathShare` (as-of per `AsOfShare`). Then the marriages, couples in order, one per couple with a child, both spouses `subject`, year = the first spouse's birth year + 25. Each event: its type, its date when `Dates` (`fixtureDate`), its participations (every tenth event a witness or an informant as today), then `Float64() < LocatedShare` and, when located, a place drawn from `cumulativeZipf(T+1, 1.0)` (rank 0 the city).
 5. Organizations `i = 0 … Organizations−1`: `i%5 != 4` is a household (`<surname of person 4i mod P> household`, `household`, members `4i … 4i+3` mod P); else type `religious`, `company`, `school`, `military`, `club` by turns, name `Org<letters(i)>`, 3 members drawn with `IntN(P)`. `HouseholdMembers > 4` adds to organization 0 members `4 … HouseholdMembers−1` mod P.
 6. `tb.Logf` one line: persons, events, places, organizations, events located, the city's located events and the busiest other place's, the deepest filed pedigree (generations up from person P−1).
@@ -202,7 +203,7 @@ None — no user-facing copy.
 
 **STEP-1 — The project in the dogfood shape, small in verify mode**
 Files: `bench_test.go`, `perf_test.go`, `listmerge_test.go`.
-Do: §6 `bulkWriter`, `bulkCanon`, shapes and fixture; `projectPersons`, `largeOptions.Shape`; delete per Deletes (not yet the subtests); `TestHouseholdBudgets` cases. Run `newLargeFixture(t, 4000)` once with `-v` and check AC-1.1 and AC-1.2 against the log line; keep the line for the PR body.
+Do: §6 `bulkWriter`, `bulkCanon`, shapes and fixture; `projectPersons`, `largeOptions.Shape`; delete per Deletes (not yet the subtests), with their call sites: `Households: 2000` in `TestListMergeMatchesReload` and `BenchmarkListRowsOfWrite`, and the four `skipInVerifyMode` calls; `TestHouseholdBudgets` cases. Run `newLargeFixture(t, 4000)` once with `-v` and check AC-1.1 and AC-1.2 against the log line; keep the line for the PR body.
 Check: `CGO_ENABLED=1 PROVENENCIA_NO_SYNC=1 go vet -tags fts5 ./core/database/promotealign/` passes; `go test -tags fts5 -run 'TestLargeSourceBudgets/fixture' -v ./core/database/promotealign/` passes and logs the line.
 
 **STEP-2 — Busy-place actions on their own project**
@@ -222,8 +223,8 @@ Check: `go test -tags fts5 -run TestListMergeMatchesReload -v ./core/database/pr
 
 **STEP-5 — Ceilings and comments**
 Files: `perf_test.go`, `listmerge_test.go`, `bench_test.go`.
-Do: apply D-7 (W2's `listWrite.ceiling` becomes `ceilingListRowsOfWrite` when it fits). Every restored constant's comment names S18-41, a place of 2,000 events and the figure. Rewrite the figures in every comment that names the old project: the busy-place constants (6,000 → 2,000), `largeFixture.onePlace`, `TestLargeSourceBudgets`, `TestHouseholdBudgets`, `TestListMergeMatchesReload` and `catalogShape`/`largeOptions` `AsOfShare` doc comments, `benchShape`, `BenchmarkProposeColdCity`, `BenchmarkLargeSourcePropose`.
-Check: `CGO_ENABLED=1 PROVENENCIA_NO_SYNC=1 go test -tags fts5 ./core/database/promotealign/` passes; then `scripts/check-pr.sh` go-test passes.
+Do: apply D-7 (W2's `listWrite.ceiling` becomes `ceilingListRowsOfWrite` when it fits). Every restored constant's comment names S18-41, a place of 2,000 events and the figure. Rewrite the figures in every comment that names the old project: the busy-place constants (6,000 → 2,000), `largeFixture.onePlace`, `largeFixture.surname`, `TestLargeSourceBudgets`, `TestHouseholdBudgets`, `TestListMergeMatchesReload` and `catalogShape`/`largeOptions` `AsOfShare` doc comments, `benchShape`, `BenchmarkProposeColdCity`, `BenchmarkLargeSourcePropose`.
+Check: `CGO_ENABLED=1 PROVENENCIA_NO_SYNC=1 go test -tags fts5 ./core/database/promotealign/` passes; then the D-13 Go suite passes.
 
 **STEP-6 — Verify run**
 Files: none.
@@ -232,11 +233,11 @@ Check: verify passes in under 4 minutes; normal is within 10% of the same machin
 
 **STEP-7 — Baselines and cited figures**
 Files: `docs/catalog-caches.md`, `core/database/conclusionsummaries/placechains.go`.
-Do: `go test -tags fts5 -run '^$' -bench BenchmarkCacheSizes -benchtime 1x ./core/database/promotealign/`; replace the size columns at 4,000 / 16,000 and the sizes line (machine, date, "the realistic project, S18-41"). From the `inputs match isolated composition` log, rewrite `maxInputKeysPerCall`'s figures; its value stays.
+Do: `go test -tags fts5 -run '^$' -bench BenchmarkCacheSizes -benchtime 1x ./core/database/promotealign/`; replace the size columns at 4,000 / 16,000 and the sizes line (machine, date, "the realistic project, S18-41"). Run `go test -tags fts5 -run 'TestLargeSourceBudgets/inputs_match' -v ./core/database/promotealign/`; the `LargestBatch` line's largest 500-row call replaces "counts 1,000 and holds 3,500 keys"; the whole-fixture clause goes; the value stays. If 250,000 is not above 50 times the new largest, report it and change nothing.
 Check: `go test -tags fts5 ./core/catalogsession/ -run TestCacheDocListsEveryEntry` passes.
 
 **STEP-8 — Docs**
-Files: `.cursor/rules/go-tests.mdc`, `docs/catalog-caches.md`, `scripts/check-pr.sh` (header), `docs/promote-graph-alignment.md` (cite `TestProposeWarmIssuesNoQuery`), `docs/ideas/performance-tests.md` (`realisticShape`), `docs/deployment-plan/spike-18/completed.md`, `docs/deployment-plan/spike-18/deployment-plan.md`, this plan.
+Files: `.cursor/rules/go-tests.mdc`, `docs/catalog-caches.md`, `scripts/check-pr.sh` (header), `docs/promote-graph-alignment.md` (cite `TestProposeWarmIssuesNoQuery`), `docs/ideas/performance-tests.md` (`realisticShape`; under "Fixtures at Scale", one line: `bulkWriter` and `graphcachetest.Canon` could share one writer), `docs/deployment-plan/spike-18/completed.md`, `docs/deployment-plan/spike-18/deployment-plan.md`, this plan.
 Do: every test runs in verify mode, where `newLargeFixtureWith` builds 1,000 persons; the rest per the Definition of done.
 Check: `python3 scripts/check-plan-docs.py docs/deployment-plan/spike-18/prs/S18-41-realistic-timing-project.md` and `python3 scripts/check-guidance-names.py` pass.
 
@@ -260,10 +261,10 @@ Must stay green: everything `scripts/check-pr.sh` runs. Most likely to break: `T
 ```
 - [ ] Every AC in §2 is true: test name or command output for each
 - [ ] Every T-# in §8 exists and passes
-- [ ] scripts/check-pr.sh prints check-pr: PASS
+- [ ] The D-13 Go suite passes in both modes; scripts/check-pr.sh prints check-pr: PASS on the user's Mac
 - [ ] No Out line was implemented; no code outside §4 / §6 was refactored
 - [ ] New user-facing copy: none
-- [ ] Sweep: skipInVerifyMode, largeShape, bulkTree, treeIDs, householdOrgBase, TreeGenerations, "warm queries" rg'd across .agents/, .cursor/rules/, docs/**/*.md (archive excluded) and core/ with no stale hit; scripts/check-guidance-names.py passes
+- [ ] Sweep: skipInVerifyMode, largeShape, bulkTree, treeIDs, householdOrgBase, TreeGenerations, catalogShape.Households, "warm queries" rg'd across .agents/, .cursor/rules/, docs/**/*.md (archive excluded) and core/ with no stale hit; scripts/check-guidance-names.py passes
 - [ ] Rules this plan bends: none
 - [ ] UI: none
 - [ ] Version bump: none
@@ -295,6 +296,7 @@ None in the app — nothing the app runs changes.
 - Any other budget fails on the new projects in normal mode: report test, figure, budget; do not raise it.
 - `Verify` fails on a project or after a write in verify mode: report test, write and message (a production mismatch is the user's call, as in S18-27).
 - The verify-mode package takes 4 minutes or more alone, or the normal-mode package grows more than 10% over `main` on the same machine: report per-test times.
+- A non-budget assertion (`fixture`'s 100 rows and 40 handles, the view's < 1,500 handles) fails at 1,000 persons in verify mode: report it; do not loosen it.
 - The log line falls outside AC-1.1 or AC-1.2 with the generator as §6 specifies it.
 
 ## 12. Open questions

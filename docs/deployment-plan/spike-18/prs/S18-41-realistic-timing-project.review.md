@@ -1,6 +1,6 @@
 # Review — S18-41 The Promote timing project looks like real data
 
-**Verdict:** Fits with changes — Ready with changes (round 1); round 2 below
+**Verdict:** Fits with changes — Ready with changes. No open blocker after round 2.
 **Rounds:** 2. **Reviewers:** maintainability (opus), executability (sonnet)
 
 ## To user
@@ -90,11 +90,48 @@ None. The four product calls were asked before writing (user, 2026-12-05): verif
 ### M-9 · nit · Repeated facts
 **Answer:** Fixed — D-9 and §1 "What stays" trimmed.
 
+## Round 2
+
+### X-16 · blocker · A ceiling that fits D-7 but fails under the gate has no instruction
+**Answer:** Fixed — D-7: the ceiling must also pass the whole Go suite in one run, or the PR stops with alone and loaded figures and sets nothing.
+
+### X-17 · major · W2/W4/W5 figures from two projects
+**Answer:** Fixed — D-7: the larger of the two projects' figures.
+
+### X-18 · major · `maxInputKeysPerCall` figures
+**Answer:** Fixed — STEP-7 gives the command, the figure that replaces which words, drops the whole-fixture clause, and stops if the 50-times claim fails.
+
+### X-19 · minor · `check-pr.sh` off a Mac
+**Answer:** Fixed — D-13.
+
+### X-20 · minor · STEP-1 call sites
+**Answer:** Fixed — STEP-1 names them.
+
+### X-21 · minor · Small `bulkCanon` choices
+**Answer:** Fixed — §6: the Zipf draw, the relationship ends, the city mapping in `link`, the generation's first index.
+
+### X-22 · minor · Non-budget assertions at 1,000 persons
+**Answer:** Fixed — stop condition. Source A's 100 rows and its 40 filed handles do not depend on the project's size.
+
+### M-10 · blocker · A private vocabulary memo beside `graphcache.Vocabulary`
+**Answer:** Fixed — D-11 and Codebase fit: `bulkWriter` holds `c.Graph().Vocabulary()`, taken before the seed; `idOf` and `termOf` are deleted.
+
+### M-1 (check) · The Out line's home had no line
+**Answer:** Fixed — STEP-8 adds the line to `docs/ideas/performance-tests.md` under "Fixtures at Scale".
+
+### M-2 (check) · `largeFixture.surname` and `catalogShape.Households`
+**Answer:** Fixed — STEP-5 and the DoD sweep.
+
+### Not raised: `projectPersons` beside `WithinBudget`; `HouseholdMembers` beside `Shape`
+**Answer:** Logged. The user chose the verify size (D-5); one package uses it. `HouseholdMembers` stays an option because `TestHouseholdBudgets` names it as the Scale case.
+
 ## Cost
 
-Plan: 3,944 words at round 1, 4,095 at the verdict (check-plan-docs info line).
+Plan: 3,944 words at round 1, 4,325 at the verdict (under the 4,500 budget) (check-plan-docs info line).
 
 | Round | Reviewer | Model | Tokens |
 | --- | --- | --- | --- |
 | 1 | maintainability | opus | 179k |
 | 1 | executability | sonnet | 123k |
+| 2 | maintainability | opus | 158k |
+| 2 | executability | sonnet | 131k |
