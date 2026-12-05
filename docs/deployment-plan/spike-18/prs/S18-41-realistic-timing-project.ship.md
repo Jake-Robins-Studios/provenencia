@@ -1,0 +1,33 @@
+# Ship log — S18-41 The Promote timing project looks like real data
+
+**Plan:** [`S18-41-realistic-timing-project.md`](S18-41-realistic-timing-project.md) · **Branch:** `s18-41-realistic-timing-project` · **PR:** —
+**State:** implementing (resumed at STEP-5 after the plan amendment)
+
+## Round 0 — implement
+Head `ebff8c66f` (local, not pushed; STEP-1 to STEP-4 committed). Gate not run. Stopped on:
+
+1. **D-7: no city ceiling fits.** Worst of `-count=3`, alone, 1.5× vs pre-S18-27 ceiling: locate 635 ms (952 vs 500), unpromote 586 ms (878 vs 500), delete a location 472 ms (708 vs 500), research label 1,282 ms (1.92 s vs 500), W2 busy place 40.7 ms (61 vs 30). W4 129 ms (194 vs 250) and W5 65.9 ms (99 vs 250) fit. Realistic project W2/W4/W5: 16.5 / 16.4 / 21.1 ms.
+2. **AC-2.2: verify-mode package 5:37 wall** (limit 4 min). SameGraph 77.9 s, LargeSource 63.3 s, ListMerge 53.4 s, BusyPlace 39.8 s, Household 37.3 s, rest ~14 s. The plan's Scale assumed ≈1 s per verified commit at 1,000 persons; measured is higher.
+
+AC-1 evidence at 4,000 persons: 4,000 persons, 6,155 events, 4,000 places, 3,076 organizations; 4,912 located, 537 at the city (10.9%), 270 at the busiest other place; deepest pedigree 10 generations. Normal-mode timing against `main` not run. Upstream tracks `origin/main`; push with `-u origin s18-41-realistic-timing-project`.
+
+## User decisions after the stop (user, 2026-12-05)
+
+Dogfood measurement (`robins-family.provenencia`, read-only query): 135 persons, 202 events, 135 places, 10 organizations; 176 events located (87%) over 94 places; busiest "Robins Residence" 27 (15.3%), then Country, Province, England 13 each (7.4%), "Mother's Province of Birth" 10 (5.7%); 5 places hold ≥ 10 events; 1.43 participants per event; 225 relationships, 128 place relationships, 20 organization memberships.
+
+1. **The generator matches the dogfood project.** Located share 87%; the place curve has one busiest place near 15% and a few broad places (country, province) near 7% each; organizations about 0.07 per person. Busy places in research are broad ones (a country), which grow with the tree; a residence does not.
+2. **The busy place stays at 2,000 events** (a country-level place at the 16,000-person Scale).
+3. **Verify mode builds 500 persons, not 1,000,** for the 4-minute limit.
+4. **Ceilings at the busy place are set loose from the measured worst ×1.5:** locate and unpromote ≈ 950 ms, delete ≈ 750 ms, W2 ≈ 60 ms; W4 and W5 return to 250 ms. S18-40 brings locate, unpromote and delete back under 500 ms.
+5. **The research label is timed at a niche place** (sized like the residence, ~30 events) at the old 500 ms ceiling; the busy-place label keeps one loose 2 s guard. A label goes on "the family farm", not England. S18-40 drops the label edit from its scope.
+
+Plan amended and re-reviewed (review log, amendment round A1: one blocker and four majors, all fixed). The implementer resumes at STEP-5 from `ebff8c66f`.
+
+## Cost
+Plan: 4,328 words (check-plan-docs info line).
+
+| Round | Agent | Model | Tokens |
+| --- | --- | --- | --- |
+| 0 | implementer | sonnet | 175k |
+| A1 | plan review: maintainability | opus | 111k |
+| A1 | plan review: executability | sonnet | 83k |

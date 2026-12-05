@@ -1,7 +1,7 @@
 # Review — S18-41 The Promote timing project looks like real data
 
-**Verdict:** Fits with changes — Ready with changes. No open blocker after round 2.
-**Rounds:** 2. **Reviewers:** maintainability (opus), executability (sonnet)
+**Verdict:** Fits with changes — Ready with changes. No open blocker after round 2; amendment round A1 fixed its one blocker.
+**Rounds:** 2, then amendment round A1 (2026-12-05). **Reviewers:** maintainability (opus), executability (sonnet)
 
 ## To user
 
@@ -125,6 +125,27 @@ None. The four product calls were asked before writing (user, 2026-12-05): verif
 ### Not raised: `projectPersons` beside `WithinBudget`; `HouseholdMembers` beside `Shape`
 **Answer:** Logged. The user chose the verify size (D-5); one package uses it. `HouseholdMembers` stays an option because `TestHouseholdBudgets` names it as the Scale case.
 
+## Amendment round A1 (after the round-0 stop)
+
+Amended from the user's decisions in the ship log (dogfood measurement; D-1, D-3, D-5, D-6, D-7, D-14 new). Reviewers on the amendment: maintainability (opus), executability (sonnet).
+
+**Writer's own calls in the amendment.** The Zipf place curve is kept rather than fixed shares for broad places: at the dogfood's 94 places it gives the top five 44.5% of located events, against the dogfood's 43.2%. Organizations 1/14 per person (dogfood 10/135). W2's ceiling is 65 ms, the first 5 ms step above 1.5 × 40.7 ms (the user's "≈60 ms"). The niche place is "Farm" on `lf.onePlace`, the same Source as its births. The normal-mode baseline at `main` is run on the same Mac by a detached switch, no worktree.
+
+| ID | Sev | Finding | Answer |
+| --- | --- | --- | --- |
+| X-1 | blocker | §4 rows describe pre-STEP-1 code; Planned hash `3b9443e` does not exist | Fixed — Planned is `673afbcf3`; Amended line says rows STEP-1–4 changed are expected false |
+| M-1, X-5 | major | W2 shares `ceilingListRowsAtCity` at 250 ms against the user's ≈60 ms; "rounded up" fits no single rule | Fixed — D-7: `ceilingListRowsAtBusyPlace` 65 ms for W2, `ceilingListRowsAtCity` 250 ms for W4/W5 citing S18-27 D-10 only; "each above 1.5×" replaces "rounded up"; S18-40 deletes the new constant |
+| M-2, X-2 | major | D-14 leaves position, name, Source and loop open, and adds a third promote-and-locate loop | Fixed — `largeFixture.locatedBirths` in Codebase fit, used by unpromote, delete and D-14; D-14 names last position, "Farm" on `lf.onePlace`/`pageArt`, the city label subtest's `Fastest(3)` loop |
+| X-3 | major | No method for the normal-mode run at `main` | Fixed — STEP-7 Check: commit, detached switch to `673afbcf3`, run, switch back |
+| X-4 | major | `LargestBatch` logs "holds" only | Fixed — STEP-8: the comment keeps the holds figure, drops "counts"; 50× against it |
+| M-3, X-6 | minor | `projectPersons` row says 1,000; Scope states 500 twice; D-14 out of order | Fixed — row says 500 (D-5); Scope row 1 says "a smaller project"; D-14 after D-13 |
+| M-4, X-7 | minor | `busyPlaceEvents` comment keeps 1,930 | Fixed — STEP-5 names it (≈2,090) |
+| X-8 | minor | AC-3.3's grep misses a line-split comment; comment figures unsourced | Fixed — pattern `S18-40 set it again`; STEP-6: figures come from STEP-5's log line |
+| X-9 | minor | Size-cell mapping and machine label open | Fixed — STEP-8: replace numbers only, keep prose; machine from `sysctl -n machdep.cpu.brand_string` |
+| M-5 | nit | `budgetSetLabelAtCity` becomes an unowned guard | Taken — STEP-6 says its comment calls it a guard |
+
+Outside-lens note (M): births on `onePlace` located at a place in `other` would be a cross-Source link. Answered by D-14's place on `lf.onePlace`.
+
 ## Cost
 
 Plan: 3,944 words at round 1, 4,325 at the verdict (under the 4,500 budget) (check-plan-docs info line).
@@ -135,3 +156,5 @@ Plan: 3,944 words at round 1, 4,325 at the verdict (under the 4,500 budget) (che
 | 1 | executability | sonnet | 123k |
 | 2 | maintainability | opus | 158k |
 | 2 | executability | sonnet | 131k |
+| A1 | maintainability | opus | 111k |
+| A1 | executability | sonnet | 83k |
