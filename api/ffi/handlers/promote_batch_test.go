@@ -52,7 +52,7 @@ func TestApplyPromoteGraphAlignment(t *testing.T) {
 		applied, err := ApplyPromoteGraphAlignment(marshalProto(t, &engine.ApplyPromoteGraphAlignmentRequest{
 			ProjectDir: dir, UserId: userID, GraphId: soleGraphID(t, dir, sourceID), SeenRevision: proposal.GetRevision(),
 			Rows: []*engine.ApplyPromoteGraphAlignmentRow{{
-				SubjectId: created.Subject.GetId(), Target: "new",
+				SubjectId: created.Subject.GetId(), Target: "new", Label: " Mother of James ",
 			}},
 		}))
 		if err != nil {
@@ -73,6 +73,11 @@ func TestApplyPromoteGraphAlignment(t *testing.T) {
 		mustRPC(t, GetConclusionDetail, &engine.GetConclusionDetailRequest{ProjectDir: dir, EntityId: eff.GetHandles()[0]}, &detail)
 		if !strings.HasPrefix(detail.GetEntity().GetRef(), "PER-") {
 			t.Fatalf("ref = %q", detail.GetEntity().GetRef())
+		}
+		if detail.GetEntity().GetLabel() != "Mother of James" ||
+			detail.GetSummary().GetPerson().GetTitleSource() != engine.ConclusionTitleSource_CONCLUSION_TITLE_SOURCE_LABEL {
+			t.Fatalf("label = %q, title_source = %v, want the trimmed label to title the handle",
+				detail.GetEntity().GetLabel(), detail.GetSummary().GetPerson().GetTitleSource())
 		}
 		graphID := soleGraphID(t, dir, sourceID)
 		if !contains(eff.GetEvidenceGraphs(), graphID) {

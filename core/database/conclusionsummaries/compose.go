@@ -150,7 +150,7 @@ func follow(in *graphcache.InputScope, id []byte, hop hops.Hop) ([]graphcache.Li
 func keptName(n *graphcache.Node, propID []byte) (*namevalue.Value, int, error) {
 	rows := n.Kept(propID)
 	row, ok := graphcache.Rank1(rows)
-	if !ok || len(row.Name) == 0 {
+	if !ok || !conclusiontitle.Names(len(row.Name) > 0, "") {
 		return nil, len(rows), nil
 	}
 	name, err := valuecodec.UnmarshalName(row.Name)
@@ -163,10 +163,10 @@ func keptName(n *graphcache.Node, propID []byte) (*namevalue.Value, int, error) 
 func keptText(n *graphcache.Node, propID []byte) (string, int) {
 	rows := n.Kept(propID)
 	row, ok := graphcache.Rank1(rows)
-	if !ok || !row.HasText {
+	if !ok || !row.HasText || !conclusiontitle.Names(false, row.Text) {
 		return "", len(rows)
 	}
-	return strings.TrimSpace(row.Text), len(rows)
+	return conclusiontitle.Label(row.Text), len(rows)
 }
 
 func keptTerm(n *graphcache.Node, propID []byte) (id []byte, key string, nkept int) {
@@ -242,9 +242,8 @@ func datingProperties(kind valuecompare.DatingKind) []DatingProperty {
 func keptTexts(n *graphcache.Node, propID []byte) []string {
 	var names []string
 	for _, row := range n.Kept(propID) {
-		name := strings.TrimSpace(row.Text)
-		if row.HasText && name != "" {
-			names = append(names, name)
+		if row.HasText && conclusiontitle.Names(false, row.Text) {
+			names = append(names, conclusiontitle.Label(row.Text))
 		}
 	}
 	return names

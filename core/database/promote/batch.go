@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"errors"
 
+	"github.com/Jake-Robins-Studios/provenencia/core/conclusiontitle"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/rowchange"
 
 	"github.com/Jake-Robins-Studios/provenencia/core/database"
@@ -21,11 +22,14 @@ const (
 )
 
 // BatchRow is one Subject on a Done. Skip writes nothing. New mints a handle.
-// Handle joins EntityID.
+// Handle joins EntityID. Label is the research label the row names its handle
+// with: the minted handle's, or the joined handle's when it has none. A Skip
+// row carries none.
 type BatchRow struct {
 	SubjectID []byte
 	Target    string
 	EntityID  []byte
+	Label     string
 }
 
 // Batch is one Done for an Evidence graph. SeenRevision is the audit revision
@@ -65,7 +69,7 @@ func SaveBatch(tx *database.Tx, userID []byte, in Batch) ([]rowchange.Change, er
 
 	var changes []rowchange.Change
 	for _, row := range in.Rows {
-		rowChanges, err := applyRow(q, in.GraphID, row)
+		rowChanges, err := applyRow(tx, userID, in.GraphID, row)
 		if err != nil {
 			return nil, err
 		}
@@ -87,11 +91,12 @@ func latestRevision(tx *sql.Tx) (int64, error) {
 }
 
 // applyRow files one claim and returns its changes;
-// an anchor or a skip files nothing and returns nil.
-func applyRow(tx *sql.Tx, graphID []byte, row BatchRow) ([]rowchange.Change, error) {
+// an anchor or a skip files nothing and returns nil. A row already on its
+// handle writes nothing, label included.
+func applyRow(tx *database.Tx, userID, graphID []byte, row BatchRow) ([]rowchange.Change, error) {
 	switch row.Target {
 	case TargetSkip:
-		if len(row.EntityID) != 0 {
+		if len(row.EntityID) != 0 || conclusiontitle.Label(row.Label) != "" {
 			return nil, ErrInvalid
 		}
 		return nil, nil
@@ -110,7 +115,7 @@ func applyRow(tx *sql.Tx, graphID []byte, row BatchRow) ([]rowchange.Change, err
 		return nil, ErrInvalid
 	}
 
-	subject, err := subjects.GetTx(tx, row.SubjectID)
+	subject, err := subjects.GetTx(tx.Tx, row.SubjectID)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, ErrInvalid
 	}
@@ -120,10 +125,10 @@ func applyRow(tx *sql.Tx, graphID []byte, row BatchRow) ([]rowchange.Change, err
 	if !bytes.Equal(subject.GraphID, graphID) {
 		return nil, ErrInvalid
 	}
-	if err := requirePrimary(tx, subject); err != nil {
+	if err := requirePrimary(tx.Tx, subject); err != nil {
 		return nil, err
 	}
-	existing, err := identityclaims.AcceptedEntityForSubjectTx(tx, subject.ID)
+	existing, err := identityclaims.AcceptedEntityForSubjectTx(tx.Tx, subject.ID)
 	if err == nil {
 		if row.Target == TargetHandle && bytes.Equal(existing.EntityID, row.EntityID) {
 			return nil, nil
@@ -138,7 +143,7 @@ func applyRow(tx *sql.Tx, graphID []byte, row BatchRow) ([]rowchange.Change, err
 	if row.Target == TargetHandle {
 		entityID = row.EntityID
 	}
-	_, _, changes, err := fileSubject(tx, subject, entityID)
+	_, _, changes, err := fileSubject(tx, userID, subject, entityID, row.Label)
 	if err != nil {
 		return nil, err
 	}

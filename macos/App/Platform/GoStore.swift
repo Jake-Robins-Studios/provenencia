@@ -1268,7 +1268,9 @@ struct GoStore: GenealogyStore {
                 viaBridgeSubjectID: r.viaBridgeSubjectID,
                 moveReason: r.moveReason.isEmpty ? nil : PromoteMoveReason(wire: r.moveReason),
                 moveNeighborSubjectID: r.moveNeighborSubjectID,
-                summary: Self.mapConclusionSummary(r.summary)
+                summary: Self.mapConclusionSummary(r.summary),
+                newTitledByRef: r.newTitledByRef,
+                titledByRefHandleIDs: Set(r.titledByRefHandleIds)
             )
         }
         let connections = resp.connections.map { c in
@@ -1294,18 +1296,19 @@ struct GoStore: GenealogyStore {
         userID: String,
         graphID: String,
         seenRevision: Int64,
-        rows: [CatalogPromoteGraphAlignmentFixed]
+        rows: [CatalogPromoteBatchRow]
     ) async throws -> CatalogWriteEffects {
         var req = Provenencia_Engine_V1_ApplyPromoteGraphAlignmentRequest()
         req.projectDir = projectDir
         req.userID = userID
         req.graphID = graphID
         req.seenRevision = seenRevision
-        req.rows = rows.map { fixed in
+        req.rows = rows.map { row in
             var proto = Provenencia_Engine_V1_ApplyPromoteGraphAlignmentRow()
-            proto.subjectID = fixed.subjectID
-            proto.target = fixed.target.wire
-            if !fixed.handleID.isEmpty { proto.entityID = fixed.handleID }
+            proto.subjectID = row.fixed.subjectID
+            proto.target = row.fixed.target.wire
+            if !row.fixed.handleID.isEmpty { proto.entityID = row.fixed.handleID }
+            proto.label = row.label
             return proto
         }
         let resp: Provenencia_Engine_V1_ApplyPromoteGraphAlignmentResponse = try await provenenciaCall(

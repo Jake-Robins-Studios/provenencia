@@ -11,8 +11,8 @@ package grapheventtitles
 import (
 	"slices"
 	"sort"
-	"strings"
 
+	"github.com/Jake-Robins-Studios/provenencia/core/conclusiontitle"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/graphcache"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/observations"
 	"github.com/Jake-Robins-Studios/provenencia/core/datevalue"
@@ -54,9 +54,59 @@ type titledEvent struct {
 	ref, label string
 }
 
-// FromStored chooses titles from a loaded Evidence graph. Term labels are
-// applied here; they are not stored on the graph.
-func FromStored(eg graphcache.EvidenceGraph, propKey map[string]string, terms map[string]struct{ Key, Origin, Label string }) []Title {
+// FromVocabulary is fromStored with the property keys and terms read from the
+// catalog's vocabulary: the one converter between the two.
+func FromVocabulary(eg graphcache.EvidenceGraph, vocab graphcache.Vocabulary) []Title {
+	return fromStored(eg, propertyKeys(vocab), termsOf(vocab))
+}
+
+func propertyKeys(vocab graphcache.Vocabulary) map[string]string {
+	keys := make(map[string]string, len(vocab.Properties))
+	for id, p := range vocab.PropertiesByID() {
+		keys[id] = p.Key
+	}
+	return keys
+}
+
+func termsOf(vocab graphcache.Vocabulary) map[string]struct{ Key, Origin, Label string } {
+	terms := make(map[string]struct{ Key, Origin, Label string }, len(vocab.Terms))
+	for id, t := range vocab.TermsByID() {
+		terms[id] = struct{ Key, Origin, Label string }{Key: t.Key, Origin: t.Origin, Label: t.Label}
+	}
+	return terms
+}
+
+// NamedSubjects is the Subjects of the graph that name their handle, by Subject
+// id: a Subject whose first positive Observation of its kind's title Property
+// names (a Place by its first toponym). An Event is named by its event name
+// alone; a title composed from its type, people or place does not count, so
+// Promote still asks for a research label (user, 2026-12-05). Promote asks
+// where a Subject is not named. It reads the loaded graph and issues no query.
+func NamedSubjects(eg graphcache.EvidenceGraph, vocab graphcache.Vocabulary) map[string]bool {
+	first, toponyms := readNaming(eg, propertyKeys(vocab), termsOf(vocab))
+	out := map[string]bool{}
+	for _, s := range eg.Subjects {
+		if s.TypeOrigin != vocabkey.OriginProvenencia {
+			continue
+		}
+		prop, primary := vocabkey.TitleProperty(s.TypeKey)
+		if !primary {
+			continue
+		}
+		var named bool
+		switch s.TypeKey {
+		case vocabkey.Place:
+			named = observations.FirstText(toponyms[string(s.ID)]) != ""
+		default:
+			_, named = first[key(s.ID, string(prop))]
+		}
+		out[string(s.ID)] = named
+	}
+	return out
+}
+
+// eventsOf is the graph's Event Subjects by ref, each with its card label.
+func eventsOf(eg graphcache.EvidenceGraph) []titledEvent {
 	var events []titledEvent
 	for _, s := range eg.Subjects {
 		if s.TypeKey != vocabkey.Event || s.TypeOrigin != vocabkey.OriginProvenencia {
@@ -65,6 +115,12 @@ func FromStored(eg graphcache.EvidenceGraph, propKey map[string]string, terms ma
 		events = append(events, titledEvent{id: s.ID, ref: s.Ref, label: s.Label})
 	}
 	sort.Slice(events, func(i, j int) bool { return events[i].ref < events[j].ref })
+	return events
+}
+
+// readNaming is the first usable positive Observation of each naming Property
+// of each Subject, and the toponym records of each Place.
+func readNaming(eg graphcache.EvidenceGraph, propKey map[string]string, terms map[string]struct{ Key, Origin, Label string }) (map[string]naming, map[string][]observations.TextRecord) {
 	first := map[string]naming{}
 	toponyms := map[string][]observations.TextRecord{}
 	for _, o := range eg.Observations {
@@ -72,25 +128,39 @@ func FromStored(eg graphcache.EvidenceGraph, propKey map[string]string, terms ma
 			continue
 		}
 		keyName := propKey[string(o.PropertyID)]
-		switch keyName {
-		case "event_name", vocabkey.PropertyEventType, vocabkey.PropertyName, vocabkey.PropertyToponym:
-		default:
+		if keyName != vocabkey.PropertyEventType && !vocabkey.IsTitleProperty(keyName) {
 			continue
 		}
 		if keyName == vocabkey.PropertyToponym {
 			toponyms[string(o.SubjectID)] = append(toponyms[string(o.SubjectID)], observations.TextRecord{Ref: o.Ref, Polarity: o.Polarity, Text: o.Text})
 			continue
 		}
-		n := naming{text: strings.TrimSpace(o.Text), nameID: o.NameID}
+		n := naming{text: conclusiontitle.Label(o.Text), nameID: o.NameID}
 		if t, ok := terms[string(o.TermID)]; ok {
 			n.termKey, n.termOrigin, n.termText = t.Key, t.Origin, t.Label
 		}
-		usable := n.text != "" || len(n.nameID) > 0 || n.termKey != ""
+		usable := conclusiontitle.Names(len(n.nameID) > 0, n.text) || n.termKey != ""
 		k := key(o.SubjectID, keyName)
 		if _, done := first[k]; usable && !done {
 			first[k] = n
 		}
 	}
+	return first, toponyms
+}
+
+func firstToponyms(toponyms map[string][]observations.TextRecord) map[string]string {
+	out := make(map[string]string, len(toponyms))
+	for id, records := range toponyms {
+		out[id] = observations.FirstText(records)
+	}
+	return out
+}
+
+// fromStored chooses titles from a loaded Evidence graph. Term labels are
+// applied here; they are not stored on the graph.
+func fromStored(eg graphcache.EvidenceGraph, propKey map[string]string, terms map[string]struct{ Key, Origin, Label string }) []Title {
+	events := eventsOf(eg)
+	first, toponyms := readNaming(eg, propKey, terms)
 	dates := map[string]*eventDates{}
 	for _, o := range eg.Observations {
 		if o.Polarity != "positive" || len(o.Date) == 0 {
@@ -138,11 +208,7 @@ func FromStored(eg graphcache.EvidenceGraph, propKey map[string]string, terms ma
 		}
 		names[string(o.NameID)] = n
 	}
-	placeNames := make(map[string]string, len(toponyms))
-	for id, records := range toponyms {
-		placeNames[id] = observations.FirstText(records)
-	}
-	return assemble(events, first, placeNames, eg.EventPeople, places, names, dates)
+	return assemble(events, first, firstToponyms(toponyms), eg.EventPeople, places, names, dates)
 }
 
 func assemble(events []titledEvent, first map[string]naming, placeNames map[string]string, people, places []graphcache.EvidenceEdge, names map[string]namevalue.Value, dates map[string]*eventDates) []Title {
@@ -183,7 +249,7 @@ func assemble(events []titledEvent, first map[string]naming, placeNames map[stri
 			Subjects:  peopleOf[string(e.id)],
 			Place:     placeOf[string(e.id)],
 		}
-		if n, ok := first[key(e.id, "event_name")]; ok {
+		if n, ok := first[key(e.id, vocabkey.PropertyEventName)]; ok {
 			parts.RecordedName = n.text
 		}
 		if n, ok := first[key(e.id, vocabkey.PropertyEventType)]; ok {

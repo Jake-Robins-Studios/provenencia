@@ -21431,7 +21431,7 @@
       }
     },
     "promote.unsaved.decisions": {
-      "comment": "Names the Promote decisions a leave would discard, mid-sentence; argument is how many rows were decided",
+      "comment": "Names the Promote decisions a leave would discard, mid-sentence; argument is how many rows were decided or hold a typed research label",
       "extractionState": "manual",
       "localizations": {
         "en": {
@@ -21668,6 +21668,186 @@
           "stringUnit": {
             "state": "translated",
             "value": "Promotes to"
+          }
+        }
+      }
+    },
+    "promote.label.prompt.person": {
+      "comment": "VoiceOver label of the Promote research label field on person rows",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This person has no name. Add a research label?"
+          }
+        }
+      }
+    },
+    "promote.label.missing.person": {
+      "comment": "Promote row, after the ref: what the person card lacks, so a research label is offered; follows a middle dot",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "no name"
+          }
+        }
+      }
+    },
+    "promote.label.placeholder.person": {
+      "comment": "Placeholder of the Promote research label field on person rows",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "e.g. Mother of James"
+          }
+        }
+      }
+    },
+    "promote.label.prompt.event": {
+      "comment": "VoiceOver label of the Promote research label field on event rows",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This event has no name. Add a research label?"
+          }
+        }
+      }
+    },
+    "promote.label.missing.event": {
+      "comment": "Promote row, after the ref: what the event card lacks, so a research label is offered; follows a middle dot",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "no name"
+          }
+        }
+      }
+    },
+    "promote.label.placeholder.event": {
+      "comment": "Placeholder of the Promote research label field on event rows",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "e.g. The Smith wedding"
+          }
+        }
+      }
+    },
+    "promote.label.prompt.place": {
+      "comment": "VoiceOver label of the Promote research label field on place rows",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This place has no toponym. Add a research label?"
+          }
+        }
+      }
+    },
+    "promote.label.missing.place": {
+      "comment": "Promote row, after the ref: what the place card lacks, so a research label is offered; follows a middle dot",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "no toponym"
+          }
+        }
+      }
+    },
+    "promote.label.placeholder.place": {
+      "comment": "Placeholder of the Promote research label field on place rows",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "e.g. The family farm"
+          }
+        }
+      }
+    },
+    "promote.label.prompt.organization": {
+      "comment": "VoiceOver label of the Promote research label field on organization rows",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This organization has no organization name. Add a research label?"
+          }
+        }
+      }
+    },
+    "promote.label.missing.organization": {
+      "comment": "Promote row, after the ref: what the organization card lacks, so a research label is offered; follows a middle dot",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "no organization name"
+          }
+        }
+      }
+    },
+    "promote.label.placeholder.organization": {
+      "comment": "Placeholder of the Promote research label field on organization rows",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "e.g. The Smith household"
+          }
+        }
+      }
+    },
+    "promote.column.researchLabel": {
+      "comment": "Name of the help icon beside a Promote research label field",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Research label"
+          }
+        }
+      }
+    },
+    "promote.column.researchLabelOptional": {
+      "comment": "Promote section column header over the research label fields",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Research label (optional)"
+          }
+        }
+      }
+    },
+    "promote.researchLabel.help": {
+      "comment": "Help card on the Promote research label column",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add a custom label to help identify people, places, events, organizations who don't have documented names or whose documented names are not yet known."
           }
         }
       }

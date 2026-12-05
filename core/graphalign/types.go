@@ -162,6 +162,17 @@ type RowStart struct {
 	Ref      string
 }
 
+// HandleIDs is every handle the row can end on: its placed or fixed handle,
+// the one it starts on, then each alternative, in that order. It does not
+// dedupe and may hold empty ids; callers filter.
+func (r Row) HandleIDs() [][]byte {
+	ids := [][]byte{r.HandleID, r.Start().HandleID}
+	for _, a := range r.Alternatives {
+		ids = append(ids, a.HandleID)
+	}
+	return ids
+}
+
 // Start is what the page starts the row on: a placed row's handle when it
 // has a band; a held New or Skip as given; an unplaced row's best candidate
 // when it is in the weak band and no other row took it; otherwise nothing.

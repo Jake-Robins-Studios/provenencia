@@ -119,7 +119,7 @@ struct PromoteView: View {
         VStack(alignment: .leading, spacing: 0) {
             PVSectionHeader(title: section.title, meta: section.meta)
             if !section.rows.isEmpty {
-                columnHeaders
+                columnHeaders(showsLabel: section.rows.contains(where: \.offersLabel))
                 ForEach(section.rows) { row in
                     PromoteAlignmentRow(
                         row: row,
@@ -146,7 +146,7 @@ struct PromoteView: View {
         }
     }
 
-    private var columnHeaders: some View {
+    private func columnHeaders(showsLabel: Bool) -> some View {
         PromoteGridRow(showsArrow: false, tileHeight: 1) {
             Color.clear.frame(height: 1)
         } source: {
@@ -154,7 +154,11 @@ struct PromoteView: View {
         } target: { _ in
             columnLabel(L10n.Promote.columnTarget)
         } freed: {
-            Color.clear.frame(height: 1)
+            if showsLabel {
+                columnLabel(L10n.Promote.columnResearchLabelOptional)
+            } else {
+                Color.clear.frame(height: 1)
+            }
         } badges: {
             Color.clear.frame(height: 1)
         }
@@ -213,9 +217,7 @@ private struct PromoteAlignmentRow: View {
                     Text(verbatim: row.name)
                         .font(PVFont.body(size: PVTypeScale.bodySmall, weight: PVFontWeight.medium))
                         .lineLimit(1)
-                    Text(verbatim: row.ref)
-                        .font(PVFont.mono(size: PVTypeScale.caption))
-                        .foregroundStyle(PVColor.textMuted)
+                    refLine
                 }
             } target: { width in
                 if model.recordSearch?.subjectID == row.subjectID {
@@ -224,8 +226,13 @@ private struct PromoteAlignmentRow: View {
                     targetSelect(width: width)
                 }
             } freed: {
-                // Empty on a working row; an Already promoted row holds its caption here.
-                Color.clear.frame(height: 1)
+                // The research label field when the target would leave the record titled by its ref;
+                // an Already promoted row holds its caption here.
+                if row.offersLabel {
+                    labelField
+                } else {
+                    Color.clear.frame(height: 1)
+                }
             } badges: {
                 HStack(spacing: PVSpacing.space2) {
                     if row.updated {
@@ -271,6 +278,45 @@ private struct PromoteAlignmentRow: View {
                 DispatchQueue.main.async { targetFocus = true }
             }
         }
+    }
+
+    /// The Source ref, then what the card lacks while a research label is offered.
+    private var refLine: some View {
+        HStack(spacing: 0) {
+            Text(verbatim: row.ref)
+                .font(PVFont.mono(size: PVTypeScale.caption))
+            if row.offersLabel {
+                Text(verbatim: " · \(L10n.string(row.kind.descriptor.copy.promoteLabelMissing))")
+                    .font(PVFont.body(size: PVTypeScale.caption))
+                    .italic()
+            }
+        }
+        .foregroundStyle(PVColor.textMuted)
+        .lineLimit(1)
+        .help(row.offersLabel ? L10n.string(row.kind.descriptor.copy.promoteLabelPrompt) : "")
+    }
+
+    private var labelField: some View {
+        let copy = row.kind.descriptor.copy
+        return HStack(spacing: PVSpacing.space2) {
+            PVInput(
+                text: Binding(
+                    get: { row.label },
+                    set: { model.setLabel(subjectID: row.subjectID, text: $0) }
+                ),
+                size: .sm,
+                prompt: copy.promoteLabelPlaceholder
+            )
+            .accessibilityLabel(L10n.string(copy.promoteLabelPrompt))
+            .accessibilityIdentifier("promote.row.\(row.ref).label")
+            PVHelpIcon(
+                icon: .info,
+                label: L10n.Promote.columnResearchLabel,
+                help: L10n.Promote.researchLabelHelp,
+                cardEdge: .trailing
+            )
+        }
+        .frame(maxWidth: PromoteLayout.labelField, alignment: .leading)
     }
 
     private func duplicateTitle(_ note: PromoteFlow.DuplicateNote) -> String {
@@ -540,6 +586,8 @@ private enum PromoteLayout {
     static let listMaxRegular: CGFloat = 1120
     static let targetColumnRegular: CGFloat = 330
     static let targetColumnWide: CGFloat = 460
+    /// The most the research label field and its help icon take of the free slot.
+    static let labelField: CGFloat = 340
 
     static func listMax(_ widthClass: PVWidthClass) -> CGFloat {
         widthClass == .wide ? PVSpacing.widthListWideMax : listMaxRegular

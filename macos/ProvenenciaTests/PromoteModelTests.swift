@@ -229,7 +229,7 @@ struct PromoteModelTests {
         #expect(promoted)
         #expect(store.recordedCalls.contains("proposePromoteGraphAlignment graph=g-2"))
         #expect(store.recordedCalls.contains("applyPromoteGraphAlignment graph=g-2 rows=1"))
-        #expect((store.lastPromoteBatch ?? []).map(\.subjectID) == ["z"])
+        #expect((store.lastPromoteBatch ?? []).map(\.fixed.subjectID) == ["z"])
     }
 
     /// The Done's effects drive the reload: the canvas on screen revalidates and the sidebar recounts once.
@@ -305,8 +305,8 @@ struct PromoteModelTests {
         let promoted = await waitUntil { store.lastPromoteBatch != nil && store.claimBySubject["a"] != nil }
         #expect(promoted)
         #expect(store.lastPromoteBatch == [
-            CatalogPromoteGraphAlignmentFixed(subjectID: "a", target: .new),
-            CatalogPromoteGraphAlignmentFixed(subjectID: "b", target: .skip),
+            CatalogPromoteBatchRow(fixed: CatalogPromoteGraphAlignmentFixed(subjectID: "a", target: .new)),
+            CatalogPromoteBatchRow(fixed: CatalogPromoteGraphAlignmentFixed(subjectID: "b", target: .skip)),
         ])
         #expect(store.claimBySubject["a"]?.status == "accepted")
         #expect(store.claimBySubject["b"] == nil)
@@ -621,9 +621,9 @@ struct PromoteModelTests {
         model.done()
         let promoted = await waitUntil { store.lastPromoteBatch != nil }
         #expect(promoted)
-        let batch = store.lastPromoteBatch?.first { $0.subjectID == "a" }
-        #expect(batch?.target == .handle)
-        #expect(batch?.handleID == "e-far")
+        let batch = store.lastPromoteBatch?.first { $0.fixed.subjectID == "a" }
+        #expect(batch?.fixed.target == .handle)
+        #expect(batch?.fixed.handleID == "e-far")
     }
 
     @Test func anchorTitlesThroughTheSummary() async {
@@ -749,7 +749,7 @@ struct PromoteModelTests {
         model.done()
         let promoted = await waitUntil { store.lastPromoteBatch != nil }
         #expect(promoted)
-        #expect(store.lastPromoteBatch?.first { $0.subjectID == "a" }?.handleID == "e-far")
+        #expect(store.lastPromoteBatch?.first { $0.fixed.subjectID == "a" }?.fixed.handleID == "e-far")
     }
 
     @Test func aRecordSearchShowsFailuresAndIgnoresUnknownHits() async {
@@ -975,6 +975,51 @@ struct PromoteModelTests {
         model.setTarget(subjectID: "a", token: "handle:other")
         entry.discard()
         #expect(entry.state() == nil)
+    }
+
+    /// T-7 (D-7, AC-1.6, AC-1.7): a typed research label is unsaved work that decides nothing and
+    /// proposes nothing; a blank one is not.
+    @Test func aTypedLabelIsUnsavedWork() async {
+        let store = store(subjects: [subject("a", ref: "CPR-A", label: "Ada")])
+        var suggested = row("a", handleID: "e1")
+        suggested.titledByRefHandleIDs = ["e1"]
+        store.promoteProposals = [CatalogPromoteGraphAlignmentProposal(revision: 1, rows: [suggested])]
+        let model = model(store: store, subjectID: "a")
+        await model.load()
+        let entry = model.unsavedEntry
+        let proposals = store.recordedCalls.filter { $0.hasPrefix("proposePromoteGraphAlignment") }.count
+        #expect(model.flow.row("a")?.offersLabel == true)
+        #expect(entry.state() == nil)
+
+        model.setLabel(subjectID: "a", text: "   ")
+        #expect(entry.state() == nil)
+        model.setLabel(subjectID: "a", text: "Mother of James")
+        #expect(entry.state() == .dirty)
+        #expect(entry.label() == "1 Promote decision")
+        #expect(model.flow.row("a")?.decided == false)
+        #expect(!model.isProposing)
+        #expect(store.recordedCalls.filter { $0.hasPrefix("proposePromoteGraphAlignment") }.count == proposals)
+    }
+
+    /// T-7 (D-5, AC-1.2): Done sends the label as typed.
+    @Test func doneSendsTheLabel() async {
+        let store = store(subjects: [subject("a", ref: "CPR-A", label: "Ada")])
+        var nameless = row("a", handleID: "e1")
+        nameless.newTitledByRef = true
+        store.promoteProposals = [CatalogPromoteGraphAlignmentProposal(revision: 1, rows: [nameless])]
+        let model = model(store: store, subjectID: "a")
+        await model.load()
+        model.setTarget(subjectID: "a", token: "new")
+        _ = await waitUntil { !model.isProposing }
+        model.setLabel(subjectID: "a", text: " the Smith household ")
+        model.done()
+        #expect(await waitUntil { store.lastPromoteBatch != nil })
+        #expect(store.lastPromoteBatch == [
+            CatalogPromoteBatchRow(
+                fixed: CatalogPromoteGraphAlignmentFixed(subjectID: "a", target: .new),
+                label: " the Smith household "
+            ),
+        ])
     }
 
     /// A model on an attached navigation at its Promote place, its entry on the window's list and

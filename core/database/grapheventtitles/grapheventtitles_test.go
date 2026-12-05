@@ -8,6 +8,7 @@ import (
 	"github.com/Jake-Robins-Studios/provenencia/core/datevalue/datevaluetest"
 	"github.com/Jake-Robins-Studios/provenencia/core/propertymeta"
 	"github.com/Jake-Robins-Studios/provenencia/core/valuecompare"
+	"github.com/Jake-Robins-Studios/provenencia/core/vocabkey"
 
 	"github.com/Jake-Robins-Studios/provenencia/core/database"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/artifacts/artifactstest"
@@ -88,7 +89,7 @@ func TestForEvidenceGraph(t *testing.T) {
 	must(t, err)
 	fire := f.subject("event", "", observations.Input{PropertyID: f.Prop("event_type").ID, ValueTermID: fireTerm.ID})
 	f.Locate(f.Source, f.Artifact, fire, york)
-	named := f.subject("event", "Grandpa's fire", text("event_name", "The Great Fire"))
+	named := f.subject("event", "Grandpa's fire", text(vocabkey.PropertyEventName, "The Great Fire"))
 	labelled := f.subject("event", "Grandpa's house fire")
 	typed := f.subject("event", "", f.eventType("death"))
 
@@ -200,7 +201,7 @@ func TestForEvidenceGraph(t *testing.T) {
 		jonesEvent := subjectstest.On(t, f.C, userID, jones.ID, "event", "Jones event")
 		eg, err := graphfill.EvidenceGraph(f.C.Graph(), jones.ID)
 		must(t, err)
-		got := grapheventtitles.FromStored(eg, nil, nil)
+		got := grapheventtitles.FromVocabulary(eg, graphcache.Vocabulary{})
 		if len(got) != 1 || string(got[0].SubjectID) != string(jonesEvent.ID) {
 			t.Fatalf("titles %+v, want one for %x", got, jonesEvent.ID)
 		}
@@ -230,7 +231,7 @@ func TestForEvidenceGraph(t *testing.T) {
 	})
 
 	t.Run("an empty Source has no titles", func(t *testing.T) {
-		got := grapheventtitles.FromStored(graphcache.EvidenceGraph{}, nil, nil)
+		got := grapheventtitles.FromVocabulary(graphcache.EvidenceGraph{}, graphcache.Vocabulary{})
 		if len(got) != 0 {
 			t.Fatalf("titled %d", len(got))
 		}
@@ -243,15 +244,7 @@ func titlesFromStored(t *testing.T, f *fixture) []grapheventtitles.Title {
 	must(t, err)
 	v, err := f.C.Graph().Vocabulary()
 	must(t, err)
-	propKey := map[string]string{}
-	for _, p := range v.Properties {
-		propKey[string(p.ID)] = p.Key
-	}
-	terms := map[string]struct{ Key, Origin, Label string }{}
-	for _, term := range v.Terms {
-		terms[string(term.ID)] = struct{ Key, Origin, Label string }{Key: term.Key, Origin: term.Origin, Label: term.Label}
-	}
-	return grapheventtitles.FromStored(eg, propKey, terms)
+	return grapheventtitles.FromVocabulary(eg, v)
 }
 
 func sameSet(got, want []string) bool {
@@ -269,4 +262,69 @@ func sameSet(got, want []string) bool {
 		seen[w]--
 	}
 	return true
+}
+
+func TestNamedSubjects(t *testing.T) {
+	f := newFixture(t)
+	nameOf := func(form string) observations.Input {
+		return observations.Input{PropertyID: f.Prop("name").ID, Name: namevaluetest.Western(form)}
+	}
+	cases := []struct {
+		name string
+		kind string
+		make func() subjects.Subject
+		want bool
+	}{
+		{"a named person", vocabkey.Person, func() subjects.Subject { return f.Person(f.Source, f.Artifact, "Mary Smith") }, true},
+		{"a person with no Observation", vocabkey.Person, func() subjects.Subject { return f.Bare(f.Source, "person") }, false},
+		{"a person with only a card label", vocabkey.Person, func() subjects.Subject { return f.Labelled(f.Source, "person", "the mother") }, false},
+		{"a person whose name is cited negatively", vocabkey.Person, func() subjects.Subject {
+			s := f.Bare(f.Source, "person")
+			in := nameOf("Mary Smith")
+			in.Polarity = observations.PolarityNegative
+			f.Cite(f.Artifact, s, in)
+			return s
+		}, false},
+		{"a place with a toponym", vocabkey.Place, func() subjects.Subject { return f.Place(f.Source, f.Artifact, "Leeds") }, true},
+		{"a place with no toponym", vocabkey.Place, func() subjects.Subject { return f.Bare(f.Source, "place") }, false},
+		{"an organization with only a card label", vocabkey.Organization, func() subjects.Subject {
+			return f.Organization(f.Source, f.Artifact, "the Smith household", "", "household")
+		}, false},
+		{"an organization with an organization name", vocabkey.Organization, func() subjects.Subject {
+			return f.Organization(f.Source, f.Artifact, "", "Smith household", "")
+		}, true},
+		{"an event with a name", vocabkey.Event, func() subjects.Subject {
+			s := f.Bare(f.Source, "event")
+			f.Cite(f.Artifact, s, observations.Input{PropertyID: f.Prop(vocabkey.PropertyEventName).ID, Scalar: propertymeta.TextScalar("The Great Fire")})
+			return s
+		}, true},
+		// An event is named by its event name alone: a type, people or a place
+		// compose a title, but Promote still offers a research label (user, 2026-12-05).
+		{"an event with a type and no name", vocabkey.Event, func() subjects.Subject { return f.Birth(f.Source, f.Artifact) }, false},
+		{"an event with only a card label", vocabkey.Event, func() subjects.Subject { return f.Labelled(f.Source, "event", "the fire") }, false},
+		{"an event with nothing", vocabkey.Event, func() subjects.Subject { return f.Bare(f.Source, "event") }, false},
+	}
+	made := make([]subjects.Subject, len(cases))
+	kinds := map[string]bool{}
+	for i, tc := range cases {
+		made[i] = tc.make()
+		kinds[tc.kind] = true
+	}
+	for _, kind := range vocabkey.PrimaryKinds() {
+		if !kinds[kind] {
+			t.Errorf("no case for the primary kind %q", kind)
+		}
+	}
+	eg, err := graphfill.EvidenceGraph(f.C.Graph(), evidencegraphstest.SoleGraph(t, f.C, f.Source.ID).ID)
+	must(t, err)
+	v, err := f.C.Graph().Vocabulary()
+	must(t, err)
+	named := grapheventtitles.NamedSubjects(eg, v)
+	for i, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			if got := named[string(made[i].ID)]; got != tc.want {
+				t.Errorf("named = %v, want %v", got, tc.want)
+			}
+		})
+	}
 }

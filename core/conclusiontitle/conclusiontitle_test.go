@@ -37,3 +37,24 @@ func TestSources(t *testing.T) {
 		t.Fatal("Sources shares its backing slice between calls")
 	}
 }
+
+func TestNames(t *testing.T) {
+	tests := []struct {
+		name    string
+		hasName bool
+		text    string
+		want    bool
+	}{
+		{"name value", true, "", true},
+		{"padded text", false, " x ", true},
+		{"blank text", false, "  ", false},
+		{"no text", false, "", false},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			if got := Names(tc.hasName, tc.text); got != tc.want {
+				t.Errorf("Names(%v, %q) = %v, want %v", tc.hasName, tc.text, got, tc.want)
+			}
+		})
+	}
+}

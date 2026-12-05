@@ -247,6 +247,16 @@ func TitleProperty(kind string) (PropertyKey, bool) {
 	return "", false
 }
 
+// IsTitleProperty reports whether key is the title Property of a primary kind.
+func IsTitleProperty(key string) bool {
+	for _, f := range kindFacts {
+		if string(f.titleProperty) == key {
+			return true
+		}
+	}
+	return false
+}
+
 // IsPrimaryKind reports whether kind is a primary kind. Use it for keys whose
 // origin is already known to be provenencia.
 func IsPrimaryKind(kind string) bool {

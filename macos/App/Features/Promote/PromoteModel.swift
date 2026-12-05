@@ -246,6 +246,11 @@ final class PromoteModel {
         proposeAfterDecision()
     }
 
+    /// Types a research label on a row. It decides nothing, so it proposes nothing.
+    func setLabel(subjectID: String, text: String) {
+        flow.setLabel(subjectID: subjectID, text: text)
+    }
+
     /// A decision changed the fixed pairs: propose again.
     private func proposeAfterDecision() {
         flow.staleNote = nil
@@ -347,7 +352,7 @@ final class PromoteModel {
                 return .of(saving: isSaving, dirty: flow.hasUnsavedDecisions)
             },
             label: { [weak self] in
-                L10n.Promote.unsavedDecisions(count: self?.flow.decidedRows.count ?? 0)
+                L10n.Promote.unsavedDecisions(count: self?.flow.unsavedCount ?? 0)
             },
             discard: { [weak self] in self?.flow.manual = false },
             show: {},

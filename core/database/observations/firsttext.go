@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"strings"
 
+	"github.com/Jake-Robins-Studios/provenencia/core/conclusiontitle"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/graphcache"
 )
 
@@ -21,8 +22,8 @@ type TextRecord struct {
 func FirstText(records []TextRecord) string {
 	best, found := TextRecord{}, false
 	for _, r := range records {
-		text := strings.TrimSpace(r.Text)
-		if r.Polarity != PolarityPositive || text == "" {
+		text := conclusiontitle.Label(r.Text)
+		if r.Polarity != PolarityPositive || !conclusiontitle.Names(false, text) {
 			continue
 		}
 		r.Text = text

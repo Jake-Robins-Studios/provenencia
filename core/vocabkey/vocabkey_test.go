@@ -174,3 +174,17 @@ func TestKindFactsArePrimaryKinds(t *testing.T) {
 		t.Error("TitleProperty(location) is declared")
 	}
 }
+
+func TestIsTitleProperty(t *testing.T) {
+	for _, kind := range PrimaryKinds() {
+		key, _ := TitleProperty(kind)
+		if !IsTitleProperty(string(key)) {
+			t.Errorf("IsTitleProperty(%q) = false for kind %q", key, kind)
+		}
+	}
+	for _, key := range []string{PropertyEventType, "no_such_key", ""} {
+		if IsTitleProperty(key) {
+			t.Errorf("IsTitleProperty(%q) = true", key)
+		}
+	}
+}

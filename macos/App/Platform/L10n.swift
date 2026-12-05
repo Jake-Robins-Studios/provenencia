@@ -112,6 +112,9 @@ enum L10n {
         let sectionTitle: LocalizedStringResource
         /// The research label dialog's subtitle: the one sentence with the kind's noun.
         let researchLabelSubtitle: LocalizedStringResource
+        /// Promote's research label field: its spoken label, what the row's record lacks (after the ref),
+        /// and the placeholder.
+        let promoteLabelPrompt, promoteLabelMissing, promoteLabelPlaceholder: LocalizedStringResource
 
         static let person = PrimaryKindCopy(
             promoteSection: LocalizedStringResource("promote.page.kind.person", defaultValue: "People", comment: "Promote section of person rows"),
@@ -135,7 +138,10 @@ enum L10n {
                 "conclusions.researchLabel.subtitle.persons",
                 defaultValue: "A custom label to help identify persons whose researched name is unknown or non-existent.",
                 comment: "Subtitle of the research label dialog on a Person page"
-            )
+            ),
+            promoteLabelPrompt: LocalizedStringResource("promote.label.prompt.person", defaultValue: "This person has no name. Add a research label?", comment: "VoiceOver label of the Promote research label field on person rows"),
+            promoteLabelMissing: LocalizedStringResource("promote.label.missing.person", defaultValue: "no name", comment: "Promote row, after the ref: what the person card lacks, so a research label is offered; follows a middle dot"),
+            promoteLabelPlaceholder: LocalizedStringResource("promote.label.placeholder.person", defaultValue: "e.g. Mother of James", comment: "Placeholder of the Promote research label field on person rows")
         )
 
         static let event = PrimaryKindCopy(
@@ -160,7 +166,10 @@ enum L10n {
                 "conclusions.researchLabel.subtitle.events",
                 defaultValue: "A custom label to help identify events whose researched name is unknown or non-existent.",
                 comment: "Subtitle of the research label dialog on an Event page"
-            )
+            ),
+            promoteLabelPrompt: LocalizedStringResource("promote.label.prompt.event", defaultValue: "This event has no name. Add a research label?", comment: "VoiceOver label of the Promote research label field on event rows"),
+            promoteLabelMissing: LocalizedStringResource("promote.label.missing.event", defaultValue: "no name", comment: "Promote row, after the ref: what the event card lacks, so a research label is offered; follows a middle dot"),
+            promoteLabelPlaceholder: LocalizedStringResource("promote.label.placeholder.event", defaultValue: "e.g. The Smith wedding", comment: "Placeholder of the Promote research label field on event rows")
         )
 
         static let place = PrimaryKindCopy(
@@ -185,7 +194,10 @@ enum L10n {
                 "conclusions.researchLabel.subtitle.places",
                 defaultValue: "A custom label to help identify places whose researched name is unknown or non-existent.",
                 comment: "Subtitle of the research label dialog on a Place page"
-            )
+            ),
+            promoteLabelPrompt: LocalizedStringResource("promote.label.prompt.place", defaultValue: "This place has no toponym. Add a research label?", comment: "VoiceOver label of the Promote research label field on place rows"),
+            promoteLabelMissing: LocalizedStringResource("promote.label.missing.place", defaultValue: "no toponym", comment: "Promote row, after the ref: what the place card lacks, so a research label is offered; follows a middle dot"),
+            promoteLabelPlaceholder: LocalizedStringResource("promote.label.placeholder.place", defaultValue: "e.g. The family farm", comment: "Placeholder of the Promote research label field on place rows")
         )
 
         static let organization = PrimaryKindCopy(
@@ -210,7 +222,10 @@ enum L10n {
                 "conclusions.researchLabel.subtitle.organizations",
                 defaultValue: "A custom label to help identify organizations whose researched name is unknown or non-existent.",
                 comment: "Subtitle of the research label dialog on an Organization page"
-            )
+            ),
+            promoteLabelPrompt: LocalizedStringResource("promote.label.prompt.organization", defaultValue: "This organization has no organization name. Add a research label?", comment: "VoiceOver label of the Promote research label field on organization rows"),
+            promoteLabelMissing: LocalizedStringResource("promote.label.missing.organization", defaultValue: "no organization name", comment: "Promote row, after the ref: what the organization card lacks, so a research label is offered; follows a middle dot"),
+            promoteLabelPlaceholder: LocalizedStringResource("promote.label.placeholder.organization", defaultValue: "e.g. The Smith household", comment: "Placeholder of the Promote research label field on organization rows")
         )
     }
 
@@ -1776,7 +1791,7 @@ enum L10n {
             L10n.format(LocalizedStringResource("promote.toast.promotedBody", defaultValue: "%lld subjects are still on the graph, not promoted yet", comment: "Toast body after Done; skipped subjects are not a rejection"), skipped)
         }
         static func unsavedDecisions(count: Int) -> String {
-            L10n.format(LocalizedStringResource("promote.unsaved.decisions", defaultValue: "%#@decisions@", comment: "Names the Promote decisions a leave would discard, mid-sentence; argument is how many rows were decided"), count)
+            L10n.format(LocalizedStringResource("promote.unsaved.decisions", defaultValue: "%#@decisions@", comment: "Names the Promote decisions a leave would discard, mid-sentence; argument is how many rows were decided or hold a typed research label"), count)
         }
         static func openedFrom(name: String) -> String {
             L10n.format(LocalizedStringResource("promote.page.openedFrom", defaultValue: "Opened from %@", comment: "Shown once the rest of the graph is mapped; argument is the subject the page opened on"), name)
@@ -1793,6 +1808,9 @@ enum L10n {
         static let mapRestHint = LocalizedStringResource("promote.page.mapRestHint", defaultValue: "Adds a row for every other person, event, place and organization on this Evidence graph", comment: "Beside the control that maps the rest of the graph")
         static let columnSource = LocalizedStringResource("promote.page.column.source", defaultValue: "On this Source", comment: "Promote row column: the subject on this Source")
         static let columnTarget = LocalizedStringResource("promote.page.column.target", defaultValue: "Promotes to", comment: "Promote row column: the handle the subject will promote to")
+        static let columnResearchLabel = LocalizedStringResource("promote.column.researchLabel", defaultValue: "Research label", comment: "Name of the help icon beside a Promote research label field")
+        static let columnResearchLabelOptional = LocalizedStringResource("promote.column.researchLabelOptional", defaultValue: "Research label (optional)", comment: "Promote section column header over the research label fields")
+        static let researchLabelHelp = LocalizedStringResource("promote.researchLabel.help", defaultValue: "Add a custom label to help identify people, places, events, organizations who don't have documented names or whose documented names are not yet known.", comment: "Help card on the Promote research label column")
         static func sectionCount(_ count: Int) -> String {
             L10n.format(LocalizedStringResource("promote.section.count", defaultValue: "%lld", comment: "How many rows are in a Promote section"), count)
         }

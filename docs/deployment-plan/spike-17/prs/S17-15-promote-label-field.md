@@ -1,9 +1,10 @@
 # S17-15 — Working label on Promote
 
-**Status:** Planned
+**Status:** Landed in [#1158](https://github.com/Jake-Robins-Studios/provenencia/pull/1158) (2026-12-05)
+**Landed:** `PVInlineDraft.textDiffers` is `nonisolated` so the flow struct can call it (D-7). The version went 0.71.8 to 0.72.0. T-2 and T-3 build a bare person with `Bare` and `subjectstest.OfType`. `grapheventtitles.FromVocabulary` also replaced the map building in the `titlesFromStored` test helper. `FromStored` is unexported (`fromStored`), `readNaming` admits `event_type` and `vocabkey.IsTitleProperty` keys, and `graphalign.Row.HandleIDs()` lists the handles a row can end on. A later kind needs its `kindFacts` row and its copy line; nothing in `grapheventtitles`. After hand-off the user changed the event rule (USR-1, 2026-12-05): an Event is named by `event_name` or its research label alone, so a title composed from its type, people or place no longer hides the field, and the event copy reads "no name". D-2, D-3, AC-1.8, AC-2.2 and the event copy row are amended below; the proto fields keep their `titled_by_ref` names. Everything else is as planned.
 **Spike / slice:** Spike 17 · Slice 6 — Working labels
 **Map row:** [`../deployment-plan.md`](../deployment-plan.md#pr-map)
-**Brief:** [S17-D10](../design/S17-D10-promote-label-field.md), board agreed 2026-12-04
+**Brief:** [S17-D10](../design/archive/S17-D10-promote-label-field.md), board agreed 2026-12-04
 **Board:** the Promote board, https://claude.ai/artifact/GpPt9dr1dvjtqdCYmZNAFj frames `pl-1a`, `pl-1b`, `pl-2`, `pl-2a`–`pl-2c`, `pl-3`, `rl-1`, `rl-2`, `pg-1`, `pg-1W`, `nd-3`, `nd-5`. Where the S17-D10 turn and the by-function turn differ, the by-function turn (`rl-*`, `pg-*`, `nd-*`) wins. The implementer runs locally and opens it
 **Depends on:** S17-19 (landed [#1153](https://github.com/Jake-Robins-Studios/provenencia/pull/1153)), S17-14 (landed [#1122](https://github.com/Jake-Robins-Studios/provenencia/pull/1122)), S17-16 (landed [#1080](https://github.com/Jake-Robins-Studios/provenencia/pull/1080)), S18-04 (landed [#1093](https://github.com/Jake-Robins-Studios/provenencia/pull/1093)), S17-D10
 **Blocks:** —
@@ -11,7 +12,7 @@
 **Version bump:** minor — a new researcher-facing field and additive proto fields old clients ignore ([`docs/versioning.md`](../../../versioning.md))
 **Skills to load:** [`add-ffi-handler`](../../../../.agents/skills/add-ffi-handler/SKILL.md), [`add-audit-scope`](../../../../.agents/skills/add-audit-scope/SKILL.md), [`add-ui-component`](../../../../.agents/skills/add-ui-component/SKILL.md), [`add-localized-string`](../../../../.agents/skills/add-localized-string/SKILL.md), [`add-swift-test`](../../../../.agents/skills/add-swift-test/SKILL.md)
 **Rules that bind:** `.cursor/rules/go-tests.mdc`, `.cursor/rules/macos-client.mdc`, `.cursor/rules/swift-tests.mdc`
-**Context:** [`../working-labels.md`](../working-labels.md) (§ Shape 2, § One rule); [`promote-graph-alignment.md`](../../../promote-graph-alignment.md) §3; working rules "Promote's label prompt reads the title rule", "A working label is one audited write for every kind", "The app calls a handle's label a research label", "A research label and a card label are separate inputs to the title rule"
+**Context:** [`../working-labels.md`](../working-labels.md) (§ Shape 2, § One rule); [`promote-graph-alignment.md`](../../../promote-graph-alignment.md) §3; working rules "Promote's label prompt reads the title Property", "A working label is one audited write for every kind", "The app calls a handle's label a research label", "A research label and a card label are separate inputs to the title rule"
 **Planned:** 2026-12-04 against `main` @ `c17f9ce`; refreshed 2026-12-04 against `6c2fb82` (S17-19 and the board)
 **Review:** [`S17-15-promote-label-field.review.md`](S17-15-promote-label-field.review.md) — fits with changes, all answered; 2 rounds; no open blocker
 
@@ -49,14 +50,14 @@ A researcher promoting a card that no record names (a census household, "the mot
 | AC-1.5 | AC-1.4's row: pick a record titled by its research label, then a named record, then Skip, then New | Field hidden, hidden, hidden, shown with `Mother of James` kept |
 | AC-1.6 | A row with the field left empty, or holding `   `, Done | Promotes as today; no label is written |
 | AC-1.7 | Type in a field, then Cancel or Back | The window's leave question asks, naming "1 Promote decision" |
-| AC-1.8 | Event card with no `event_name`, no subject-role person, no type, no place, on New Event | The field shows; "· no name, people, type or place" follows the ref; spoken label "This event has no name, people, type or place. Add a research label?" |
+| AC-1.8 | Event card with no `event_name`, no subject-role person, no type, no place, on New Event | The field shows; "· no name" follows the ref; spoken label "This event has no name. Add a research label?" (amended, USR-1) |
 
 **US-2.** As the engine, Promote's proposal says which targets would leave a handle titled by its ref, and Done writes each label with the claims.
 
 | AC | Given / when | Then |
 | --- | --- | --- |
 | AC-2.1 | Propose: a nameless person row, a named person row, a nameless person row fixed onto a labelled handle | `new_titled_by_ref` true, false, true; the labelled handle is not in `titled_by_ref_handle_ids`; a ref-titled alternative is |
-| AC-2.2 | Propose: an event card with a type and nothing else; an event card with nothing but a card label | `new_titled_by_ref` false; true (the card label is not the record's) |
+| AC-2.2 | Propose: an event card with a type and nothing else; an event card with nothing but a card label; an event card with an `event_name` | `new_titled_by_ref` true (amended, USR-1: a type does not name); true (the card label is not the record's); false |
 | AC-2.3 | `SaveBatch` row New with label ` the Smith household ` | The minted handle's label is `the Smith household`, in the batch's changes |
 | AC-2.4 | `SaveBatch` row joining a handle with no label, label `Mother of James` | Claim filed, then the handle's label set; one revision |
 | AC-2.5 | `SaveBatch` row joining a handle that has label `X`, label `Y` | Claim filed; label stays `X`; no error |
@@ -111,8 +112,8 @@ A researcher promoting a card that no record names (a census household, "the mot
 | ID | Decision | Why | Rejected |
 | --- | --- | --- | --- |
 | D-1 | One predicate, `conclusiontitle.Names(hasName bool, text string) bool` *(new)*: a name value, or text that `Label` leaves non-blank. `keptName`, `keptText`, `keptTexts`, `observations.FirstText` and `FromStored`'s `usable` call it; each passes its own name test (`len(Name) > 0` for a summary row, `len(NameID) > 0` for a graph Observation) | One rule for "a value titles": the prompt cannot disagree with the title the record gets | A second inline check in `promotealign` |
-| D-2 | A Subject **titles its handle** when `grapheventtitles.NamedSubjects` has it: its first positive Observation of `vocabkey.TitleProperty(kind)` passes `Names`, read by the scan `FromStored` already runs (a place through `FirstText`), or when it is an Event whose `assemble` Plan, built with its card label blanked, is not `RuleRef`. `NamedSubjects` makes that call; the graph path never fills `ResearchLabel` | Working rules "Promote's label prompt reads the title rule" and "A research label and a card label are separate inputs" | A per-kind table; reading `evidencelayer` values, whose text is `NormalizeForm`ed for matching, not trimmed for titles |
-| D-3 | `promotealign.TitledByRef` owns the flag: New is flagged when the Subject does not title its handle; a handle is flagged when its summary's `TitleSource()` is `SourceRef` and the Subject does not. A handle with no summary is not flagged. Every non-anchor row is computed; the handler sends it | Engine owns the title rule; Swift draws what it is sent | Swift combining `title_source` with a subject bit |
+| D-2 | A Subject **titles its handle** when `grapheventtitles.NamedSubjects` has it: its first positive Observation of `vocabkey.TitleProperty(kind)` passes `Names`, read by the scan `FromStored` already runs (a place through `FirstText`), an Event included, through `event_name` (amended, USR-1: a composed Event title no longer counts). `NamedSubjects` makes that call; the graph path never fills `ResearchLabel` | Working rules "Promote's label prompt reads the title Property" and "A research label and a card label are separate inputs" | A per-kind table; reading `evidencelayer` values, whose text is `NormalizeForm`ed for matching, not trimmed for titles |
+| D-3 | `promotealign.TitledByRef` owns the flag: New is flagged when the Subject does not title its handle; a handle is flagged when it has neither its kind's title Property nor a research label (its summary's `TitleSource()` is `SourceRef`; for an Event, no `EventName` and no label, amended USR-1) and the Subject does not. A handle with no summary is not flagged. Every non-anchor row is computed; the handler sends it | Engine owns the title rule; Swift draws what it is sent | Swift combining `title_source` with a subject bit |
 | D-4 | `fileSubject` owns the label: a mint passes it to `CreateInput.Label`; a join calls `canonicalentities.SetLabel` with the entity `joinTarget` returned, only when that entity's label is blank and the row's is not. `applyRow` refuses a non-blank label on Skip (`ErrInvalid`). A row already on its handle writes nothing, label included. `SaveBatch` does not recheck the flag: `ErrStale` proves the catalog is as proposed | Working rule (Working labels) one write; never overwrite a label | Refusing a join onto a labelled handle — two rows on one handle would fail Done |
 | D-5 | Done rows are `CatalogPromoteBatchRow { fixed: CatalogPromoteGraphAlignmentFixed; label: String }` *(new)*, as Go and proto split them (`promote.BatchRow`, `ApplyPromoteGraphAlignmentRow`); proposals keep the fixed type | The next Done field (`status`, `docs/ideas/provisional-identity-claims.md`) gets a slot | A Done-only field on the proposal's type |
 | D-6 | A row's flag is rebuilt from every proposal, decided rows included; its typed label is carried on every merge, decided or not, whatever the target. The field shows when the row is not an anchor and its target is New with `titledByRef.new`, or a handle in `titledByRef.handles`; `.unset` and Skip never show it. A held search hit shows it once the next proposal returns | Every decision re-proposes; Done waits for it | Per-alternative flags only — a fixed low-band row has no start |
@@ -198,7 +199,7 @@ New, from the board (PL-1, PL-2). Per kind, each a `PrimaryKindCopy` field, keys
 | Kind | `promoteLabelPrompt` (spoken) | `promoteLabelMissing` | `promoteLabelPlaceholder` |
 | --- | --- | --- | --- |
 | person | `This person has no name. Add a research label?` | `no name` | `e.g. Mother of James` |
-| event | `This event has no name, people, type or place. Add a research label?` | `no name, people, type or place` | `e.g. The Smith wedding` |
+| event | `This event has no name. Add a research label?` (amended, USR-1) | `no name` | `e.g. The Smith wedding` |
 | place | `This place has no toponym. Add a research label?` | `no toponym` | `e.g. The family farm` |
 | organization | `This organization has no organization name. Add a research label?` | `no organization name` | `e.g. The Smith household` |
 
