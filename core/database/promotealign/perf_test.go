@@ -16,6 +16,7 @@ import (
 	"github.com/Jake-Robins-Studios/provenencia/core/database/artifacts"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/artifacts/artifactstest"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/canonicalentities"
+	"github.com/Jake-Robins-Studios/provenencia/core/database/canonicalentities/canonicalentitiestest"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/conclusionsummaries"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/conclusionsummaries/conclusionsummariestest"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/databasetest"
@@ -84,6 +85,12 @@ const (
 	// back down.
 	budgetUnpromoteAtCity      = 2 * time.Second
 	budgetDeleteLocationAtCity = 2 * time.Second
+	// budgetSetLabelAtCity: a research label edit reprojects every row that reads
+	// the handle (S18-27 F-0), so on the busy city it reaches its 6,000 events and
+	// their people, 3.1-3.5 s measured on an M1. Raised for the busy city like
+	// budgetLocateAtCity (orchestrator call in review, 2026-12-05); S18-41 and
+	// S18-40 set it again.
+	budgetSetLabelAtCity = 5 * time.Second
 	// budgetSecondPartOfAtCity: a second record's part_of from the city joins
 	// the association already filed, which moves no row, so the city's 6,000
 	// events are not reprojected. S14-33 measured 2.75 s before the walk
@@ -302,14 +309,11 @@ func (lf *largeFixture) addSave(n *int) func() {
 	}
 }
 
-// TestSameGraphBudgets holds a proposal right after a save to the proposed
-// graph itself to 1.75 times a warm one at 4,000 and 16,000 persons (S18-22
-// AC-1.5, AC-1.6): the memo keeps each Subject's ranking, so only a Subject that
-// is new or changed ranks again.
 // skipInVerifyMode skips a test that times a large project. Graph.Verify
 // recomputes every loaded node after each commit, about 20 s a commit on this
 // project, which runs a package past Go's 10-minute limit (user, 2026-12-05).
-// S18-41 reshapes the project and puts these tests back.
+// S18-41 reshapes the project and puts these tests back. It is for those four
+// tests only until then; no new caller.
 func skipInVerifyMode(t testing.TB) {
 	t.Helper()
 	if graphcache.VerifyMode() {
@@ -317,6 +321,10 @@ func skipInVerifyMode(t testing.TB) {
 	}
 }
 
+// TestSameGraphBudgets holds a proposal right after a save to the proposed
+// graph itself to 1.75 times a warm one at 4,000 and 16,000 persons (S18-22
+// AC-1.5, AC-1.6): the memo keeps each Subject's ranking, so only a Subject that
+// is new or changed ranks again.
 func TestSameGraphBudgets(t *testing.T) {
 	skipInVerifyMode(t)
 	for _, persons := range []int{4000, 16000} {
@@ -663,6 +671,18 @@ func TestLargeSourceBudgets(t *testing.T) {
 			})
 		})
 		databasetest.WithinBudget(t, "clear the portrait at the city", d, budgetClearPortraitAtCity)
+	})
+
+	t.Run("set a research label on the city", func(t *testing.T) {
+		n := 0
+		d := databasetest.Fastest(3, func() time.Duration {
+			n++
+			return databasetest.Since(func() {
+				canonicalentitiestest.SetLabel(t, f.c, userID, lf.city, "City "+letters(n))
+			})
+		})
+		t.Logf("set a research label on the city: %v", d)
+		databasetest.WithinBudget(t, "set a research label on the city", d, budgetSetLabelAtCity)
 	})
 
 	t.Run("compose every summary", func(t *testing.T) {
