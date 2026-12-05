@@ -1,7 +1,7 @@
 # Ship log — S18-41 The Promote timing project looks like real data
 
 **Plan:** [`S18-41-realistic-timing-project.md`](S18-41-realistic-timing-project.md) · **Branch:** `s18-41-realistic-timing-project` · **PR:** —
-**State:** implementing (resumed at STEP-6b)
+**State:** implementing (resumed at STEP-6c)
 
 ## Round 0 — implement
 Head `ebff8c66f` (local, not pushed; STEP-1 to STEP-4 committed). Gate not run. Stopped on:
@@ -28,6 +28,11 @@ Head `9d7aa5fed` (local, not pushed). STEP-5 `b0e520896`, STEP-6 `9d7aa5fed` com
 
 Stopped on "any other budget fails in normal mode": `TestLargeSourceBudgets/at 16,000 persons`, "warm proposal at 16,000 persons, against twice the one at 4,000" — 42.4 ms vs 2 × 18.2 ms (2.32×) in the full package run. Orchestrator ran the subtest alone once to locate the cause: 28.6 ms vs 2 × 20.2 ms (1.42×), PASS. Both figures are already the fastest of five after `runtime.GC()` (`databasetest.Warm`); the 16,000 figure moves with what ran before it in the process, the 4,000 one barely does. Taken to the user. User (2026-12-05): raise the ratio to 2.5×, a fast test (plan D-15, STEP-6b).
 
+## Round 0 (resumed at STEP-6b) — implement
+Head `31b310bad` (local). `1017a547b` D-15; `31b310bad` STEP-9 docs (part). Package normal alone 212.0 s (main `673afbcf3` 212.4 s); verify alone 159 s (AC-2.2 met); verify-mode D-13 suite passes.
+
+Stopped on "a D-7 ceiling fails in the D-13 suite": `TestListMergeMatchesReload/busy_place` W2 72.9 ms loaded against 65 ms (alone 36.2 ms; W4 80.8 / W5 51.3 ms loaded, pass 250 ms). STEP-8 and the rest of STEP-9 not started. Taken to the user. User (2026-12-05): W2 ceiling 150 ms (plan D-7, STEP-6c).
+
 ## Cost
 Plan: 4,328 words (check-plan-docs info line).
 
@@ -37,3 +42,4 @@ Plan: 4,328 words (check-plan-docs info line).
 | A1 | plan review: maintainability | opus | 111k |
 | A1 | plan review: executability | sonnet | 83k |
 | 0r | implementer (resume) | sonnet | 111k |
+| 0r2 | implementer (resume STEP-6b) | sonnet | 99k |

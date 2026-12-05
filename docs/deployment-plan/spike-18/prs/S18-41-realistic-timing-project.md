@@ -14,7 +14,7 @@
 **Context:** [S18-27 ship log](S18-27-cache-verify-gate.ship.md) (user decisions 2–4), [`catalog-caches.md`](../../../catalog-caches.md), [`docs/ideas/performance-tests.md`](../../../ideas/performance-tests.md) ("Fixtures at Scale"), working rule (Batch 8) "Verify covers every cache and is a gate", bar 16
 **Planned:** 2026-12-05 against `main` @ `673afbcf3`
 **Review:** [`S18-41-realistic-timing-project.review.md`](S18-41-realistic-timing-project.review.md) — Fits with changes, Ready with changes; 2 rounds plus amendment round A1, no open blocker
-**Amended:** 2026-12-05 after round 0 stopped on D-7 and AC-2.2 ([ship log](S18-41-realistic-timing-project.ship.md), user decisions). STEP-1 to STEP-6 are committed on the branch at `9d7aa5fed`; resume at STEP-6b. §4 rows those steps changed are expected false; check only the rows STEP-5 to STEP-9 touch.
+**Amended:** 2026-12-05 after round 0 stopped on D-7 and AC-2.2 ([ship log](S18-41-realistic-timing-project.ship.md), user decisions). STEP-1 to STEP-6b and part of STEP-9 are committed on the branch at `31b310bad`; resume at STEP-6c. §4 rows those steps changed are expected false; check only the rows STEP-5 to STEP-9 touch.
 
 ### Implementer — read this first
 
@@ -120,7 +120,7 @@ Baseline (4 vCPU Linux, the four tests alone, normal mode): package 217 s; locat
 | D-4 | 4 organizations in 5 are households of 4 consecutive persons, named for the first one's surname; the rest five other types with 3 members | Keeps `TestHouseholdBudgets`' naming; adds other kinds | Households only |
 | D-5 | Verify mode builds every project `newLargeFixtureWith` makes at 500 persons, whatever was asked (user, 2026-12-05) | Verify costs per commit × loaded handles; 1,000 persons took 5:37; budgets are not checked there | 1,000 persons; a longer limit |
 | D-6 | Cost at the busy place is timed on a busy-place project: `realisticShape` with every event a birth at the city, `busyPlaceEvents` = 2,000 persons: a country-level place at the Scale (§6 Scale; user, 2026-12-05) | That cost is the place's events, not the catalog's | The realistic project, whose city is ≈600 at 4,000 persons |
-| D-7 | Busy-place ceilings (user, 2026-12-05), each above 1.5× the worst of three alone: `budgetLocateAtCity` 1 s (635 ms), `budgetUnpromoteAtCity` 900 ms (586 ms), `budgetDeleteLocationAtCity` 750 ms (472 ms), `budgetSetLabelAtCity` 2 s (1,282 ms), `ceilingListRowsAtBusyPlace` *(new)* 65 ms for W2 (40.7 ms), `ceilingListRowsAtCity` 250 ms for W4, W5 (129, 65.9 ms). The other busy-place budgets keep their values; the D-13 suite in one run passes with them | Measured in round 0 on this branch; S18-40 brings locate, unpromote and delete under 500 ms and W2 back to `ceilingListRowsOfWrite`, deleting `ceilingListRowsAtBusyPlace` | The pre-S18-27 ceilings (none of the four fit) |
+| D-7 | Busy-place ceilings (user, 2026-12-05), each above 1.5× the worst of three alone: `budgetLocateAtCity` 1 s (635 ms), `budgetUnpromoteAtCity` 900 ms (586 ms), `budgetDeleteLocationAtCity` 750 ms (472 ms), `budgetSetLabelAtCity` 2 s (1,282 ms), `ceilingListRowsAtBusyPlace` *(new)* 150 ms for W2 (40.7 ms alone, 72.9 ms in the D-13 suite; user, 2026-12-05), `ceilingListRowsAtCity` 250 ms for W4, W5 (129, 65.9 ms). The other busy-place budgets keep their values; the D-13 suite in one run passes with them | Measured in round 0 on this branch; S18-40 brings locate, unpromote and delete under 500 ms and W2 back to `ceilingListRowsOfWrite`, deleting `ceilingListRowsAtBusyPlace` | The pre-S18-27 ceilings (none of the four fit) |
 | D-8 | `warm queries`' SELECT count joins `TestProposeWarmIssuesNoQuery`; the subtest goes. The read-only whole-project checks stay | Reads cost nothing per commit in verify | — |
 | D-9 | One shape constructor, `realisticShape`; a variant is an edit (`largeOptions.Shape`); `benchShape` is `realisticShape` too | One place sets a shape's plumbing | A constructor per project |
 | D-10 | Everything draws from `shape.Rand` in §6's order, except the as-of choice (its own `rand.NewPCG(3, 4)`, as today) | Same seed, same project | — |
@@ -244,6 +244,11 @@ Check: `CGO_ENABLED=1 PROVENENCIA_NO_SYNC=1 go test -tags fts5 ./core/database/p
 Files: `perf_test.go`.
 Do: D-15.
 Check: STEP-6's check passes.
+
+**STEP-6c — W2 under the suite's load**
+Files: `listmerge_test.go`.
+Do: `ceilingListRowsAtBusyPlace` = 150 ms per D-7; its comment gives both figures.
+Check: the D-13 suite passes in normal mode.
 
 **STEP-7 — Verify run**
 Files: none.
