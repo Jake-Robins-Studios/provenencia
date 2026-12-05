@@ -25,7 +25,8 @@ type Object struct {
 // AfterCommit callback runs inside the write that scheduled it), which runs a
 // project's operations one at a time; that is what keeps a purge from falling
 // between another operation's object write and its row's commit. Never call it
-// inside a write function: its lookup waits for the connection the write holds.
+// inside a write function: there its lookup returns database.ErrReadInWrite
+// and nothing is purged.
 // Inside a write, use PurgeAfterCommit.
 func PurgeUnreferenced(c *database.Catalog, objs []Object) {
 	for _, obj := range objs {
