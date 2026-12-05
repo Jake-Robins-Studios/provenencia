@@ -28,6 +28,14 @@ const (
 	LifeCatalog
 )
 
+// String is the lifetime as the cache doc names it: "graph" or "catalog".
+func (l Lifetime) String() string {
+	if l == LifeCatalog {
+		return "catalog"
+	}
+	return "graph"
+}
+
 // Source is what an entry can be derived from: the vocabulary, or a Whole
 // handle registered earlier.
 type Source interface{ source() int }
@@ -227,11 +235,21 @@ func RegisterWhole[T any](e WholeEntry[T]) Whole[T] {
 	return w
 }
 
-// EntryNames returns every registered entry's Name in registration order.
-func EntryNames() []string {
-	out := make([]string, len(registry))
+// EntryInfo is what the registry holds about an entry that a doc names.
+type EntryInfo struct {
+	Name string
+	// Whole is true for a whole entry, which has no Cap.
+	Whole    bool
+	Lifetime Lifetime
+	// Cap is a keyed entry's Cap; 0 for a whole entry.
+	Cap int
+}
+
+// Entries returns every registered entry in registration order.
+func Entries() []EntryInfo {
+	out := make([]EntryInfo, len(registry))
 	for i, e := range registry {
-		out[i] = e.name
+		out[i] = EntryInfo{Name: e.name, Whole: e.whole, Lifetime: e.life, Cap: e.cap}
 	}
 	return out
 }
