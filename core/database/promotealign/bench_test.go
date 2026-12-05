@@ -41,6 +41,9 @@ import (
 // go round-robin over the cities. Town event j is a death of a random person at a
 // random town. With Dates, person i is born in 1780 + Rand.IntN(120) and dies
 // 20 + Rand.IntN(60) years later, and each event's date comes from fixtureDate.
+// Every tenth city and town event also files a second participation, a witness
+// or an informant by turns (D-9), and the Subjects go onto graphs of
+// bulkGraphSize (100), each with its own Citation (D-8).
 type catalogShape struct {
 	Persons, Cities, CityEvents, Towns, TownEvents int
 	// Households is how many named household organizations bulkCanon writes.
