@@ -36,16 +36,39 @@ func (l Lifetime) String() string {
 	return "graph"
 }
 
-// Source is what an entry can be derived from: the vocabulary, or a Whole
-// handle registered earlier.
+// Source is what an entry can be derived from: a catalog-wide list (OnList;
+// Vocabulary{} is the property_vocabulary list), or a Whole handle registered
+// earlier.
 type Source interface{ source() int }
 
-// vocabularySource is the id Vocabulary reports as a Source.
-const vocabularySource = -1
+// listSource is the negative id a catalog-wide list reports as a Source:
+// -1 - i for l = effects.Lists[i]. It panics on a list not in effects.Lists.
+func listSource(l effects.List) int {
+	i := slices.Index(effects.Lists, l)
+	if i < 0 {
+		panic("graphcache: " + string(l) + " is not a catalog-wide list")
+	}
+	return -1 - i
+}
+
+type listOf effects.List
+
+func (l listOf) source() int { return listSource(effects.List(l)) }
+
+// OnList makes a catalog-wide list a Source: an entry derived from it is
+// emptied by a commit that carries the list, and by Drop. Vocabulary{} is the
+// only spelling of the property_vocabulary list, so OnList panics on it.
+func OnList(l effects.List) Source {
+	if l == effects.ListPropertyVocabulary {
+		panic("graphcache: use Vocabulary{} for the " + string(l) + " list")
+	}
+	listSource(l)
+	return listOf(l)
+}
 
 // source makes Vocabulary{} a Source: an entry derived from it is emptied by a
 // vocabulary commit.
-func (Vocabulary) source() int { return vocabularySource }
+func (Vocabulary) source() int { return listSource(effects.ListPropertyVocabulary) }
 
 // KeyedEntry registers a cache with one value of type T per 16-byte id (a
 // handle's, or a graph's for entries whose Apply is DropNamedGraphs or
@@ -64,7 +87,8 @@ type KeyedEntry[T any] struct {
 	// the link's bridge. A removed association moves only its own {assoc}, so
 	// an entry that reads a link lists its association's values. Optional.
 	Inputs func(id []byte, v T) []InputKey
-	// DerivedFrom lists what a change empties this entry for.
+	// DerivedFrom lists what a change empties this entry for: a whole entry, the
+	// vocabulary, or a catalog-wide list (OnList).
 	DerivedFrom []Source
 	// Check rebuilds one stored value and compares it. Nil: Verify skips.
 	Check func(g *Graph, id []byte, stored T) error
@@ -137,8 +161,8 @@ func register(e *entry, from []Source) int {
 			panic("graphcache: entry " + e.name + " is derived from nil")
 		}
 		id := s.source()
-		if id == vocabularySource {
-			if e.life == LifeCatalog {
+		if id < 0 {
+			if id == listSource(effects.ListPropertyVocabulary) && e.life == LifeCatalog {
 				panic("graphcache: catalog entry " + e.name + " cannot derive from the vocabulary")
 			}
 			e.from = append(e.from, id)
@@ -167,7 +191,7 @@ func RegisterKeyed[T any](e KeyedEntry[T]) Keyed[T] {
 	if e.Narrow != nil {
 		fromWhole := false
 		for _, s := range e.DerivedFrom {
-			if s != nil && s.source() != vocabularySource {
+			if s != nil && s.source() > 0 {
 				fromWhole = true
 			}
 		}

@@ -109,6 +109,63 @@ func TestEntryDerivedFrom(t *testing.T) {
 	})
 }
 
+// TestEntryDerivedFromList: a catalog-wide list is a source; a commit that
+// carries it, and a Drop, empty what derives from it.
+func TestEntryDerivedFromList(t *testing.T) {
+	defer graphcache.SnapshotRegistryForTest()()
+	l := graphcache.RegisterWhole(graphcache.WholeEntry[string]{Name: "t.l", Lifetime: graphcache.LifeCatalog, DerivedFrom: []graphcache.Source{graphcache.OnList(effects.ListNameRules)}})
+	k := graphcache.RegisterKeyed(graphcache.KeyedEntry[string]{Name: "t.lk", DerivedFrom: []graphcache.Source{l}, Apply: noApply[string], Cap: 4})
+	p := graphcache.RegisterWhole(graphcache.WholeEntry[string]{Name: "t.lp", Lifetime: graphcache.LifeCatalog})
+	g := graphcachetest.OpenCatalog(t).Graph()
+	held := func() string {
+		var out []byte
+		if _, ok, _ := l.Get(g); ok {
+			out = append(out, 'L')
+		}
+		if _, ok := k.Peek(g, idA); ok {
+			out = append(out, 'K')
+		}
+		if _, ok, _ := p.Get(g); ok {
+			out = append(out, 'P')
+		}
+		return string(out)
+	}
+	commit := func(set effects.Set) func() {
+		return func() {
+			if err := g.OnCommit(effects.Commit{Effects: set}); err != nil {
+				t.Fatal(err)
+			}
+		}
+	}
+	rules := []effects.List{effects.ListNameRules}
+	tests := []struct {
+		name string
+		do   func()
+		want string
+	}{
+		{"a name rules commit", commit(effects.Set{Lists: rules}), "P"},
+		{"a counts commit", commit(effects.Set{Lists: []effects.List{effects.ListCounts}}), "LKP"},
+		{"a vocabulary commit", commit(effects.Set{Lists: []effects.List{effects.ListPropertyVocabulary}}), "LKP"},
+		{"a Structure commit with name rules", commit(effects.Set{Structure: true, Lists: rules}), "P"},
+		{"a Structure commit alone", commit(effects.Set{Structure: true}), "LP"},
+		{"Drop", g.Drop, "P"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			l.Set(g, "l")
+			k.Set(g, idA, "k")
+			p.Set(g, "p")
+			if got := held(); got != "LKP" {
+				t.Fatalf("held = %q after fill", got)
+			}
+			tt.do()
+			if got := held(); got != tt.want {
+				t.Fatalf("held = %q, want %q", got, tt.want)
+			}
+		})
+	}
+}
+
 // TestKeyedUpdate: Update replaces every held value, counts no use and keeps
 // the use order, so the key least recently used before it is still the one that
 // leaves.
@@ -626,6 +683,19 @@ func TestRegisterRejects(t *testing.T) {
 		}},
 		{"a repeated Name", func() {
 			graphcache.RegisterWhole(graphcache.WholeEntry[string]{Name: "t.dup"})
+		}},
+		{"Narrow with only a list in DerivedFrom", func() {
+			graphcache.RegisterKeyed(graphcache.KeyedEntry[string]{
+				Name: "t.narrowlist", Apply: noApply[string], Cap: 1,
+				DerivedFrom: []graphcache.Source{graphcache.OnList(effects.ListNameRules)},
+				Narrow:      func(*graphcache.Graph, graphcache.Keyed[string], any) {},
+			})
+		}},
+		{"OnList of the vocabulary list", func() {
+			graphcache.OnList(effects.ListPropertyVocabulary)
+		}},
+		{"OnList of an unknown list", func() {
+			graphcache.OnList(effects.List("nope"))
 		}},
 		{"Narrow with no whole entry in DerivedFrom", func() {
 			graphcache.RegisterKeyed(graphcache.KeyedEntry[string]{

@@ -244,12 +244,17 @@ func (g *Graph) clear() {
 }
 
 // Drop empties nodes, holders, kind indexes and the graph-lifetime cache
-// entries. The next read fills them. EnsureCatalog calls this after a rebuild, which does not go through Run.
+// entries, then every entry derived from a catalog-wide list, so a dropped
+// listener holds nothing a commit outdated. The next read fills them.
+// EnsureCatalog calls this after a rebuild, which does not go through Run.
 func (g *Graph) Drop() {
 	if g == nil {
 		return
 	}
 	g.clear()
+	for _, l := range effects.Lists {
+		g.readers(listSource(l), nil, false)
+	}
 }
 
 // Nodes loads ids that are not already cached, in batches.

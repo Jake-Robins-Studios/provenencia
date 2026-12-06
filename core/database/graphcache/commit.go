@@ -8,7 +8,8 @@ import (
 	"github.com/Jake-Robins-Studios/provenencia/core/database/sqlbatch"
 )
 
-// OnCommit applies a committed write. Structure drops the store. A handle
+// OnCommit applies a committed write. Each catalog-wide list the set carries
+// empties the entries derived from it (OnList). Structure drops the store. A handle
 // already loaded is replaced. A handle whose kind index is loaded is inserted
 // when it is new. Associations in the set drop their holders, then every
 // endpoint that was loaded or that the committed rows name is reloaded once.
@@ -28,10 +29,14 @@ func (g *Graph) OnCommit(c effects.Commit) error {
 		g.DropLabels()
 		g.vocabOK = false
 		g.vocab = Vocabulary{}
-		g.readers(vocabularySource, nil, false)
+	}
+	for _, l := range effects.Lists {
+		if set.Has(l) {
+			g.readers(listSource(l), nil, false)
+		}
 	}
 	if set.Structure {
-		g.Drop()
+		g.clear()
 		return g.verifyIfSet()
 	}
 	ids := uniqueIDs(set.Handles)
