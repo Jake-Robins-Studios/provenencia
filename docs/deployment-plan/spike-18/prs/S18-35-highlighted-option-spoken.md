@@ -1,6 +1,6 @@
 # S18-35 — The highlighted option is spoken in Find and combo boxes
 
-**Status:** Draft
+**Status:** Planned
 **Spike / slice:** Spike 18 · Batch 10 — Kit VoiceOver
 **Map row:** [`../deployment-plan.md`](../deployment-plan.md#pr-map)
 **Brief:** — (no chrome change: the PR changes what VoiceOver speaks and where a remote combo box's highlight starts, which `PVPopupListRow` already draws; the map's Design track says S18-35 is not gated)
@@ -13,7 +13,7 @@
 **Rules that bind:** `.cursor/rules/design-system-layers.mdc`, `.cursor/rules/macos-l10n.mdc`, `.cursor/rules/swift-tests.mdc`
 **Context:** [audit M25](../app-audit.md#m25--voiceover-never-hears-the-highlighted-option-in-find-or-a-combo-box); working rules: "(Batch 10) The kit speaks; call sites do not opt in", spike-wide "The Citation composer is frozen"; the map's scope entry for S18-35 (the remote combo box note from `docs/ideas/kit-layering.md`, the `option` helper note from `docs/ideas/swift-test-fixtures.md`, both moved into the map); [S18-34](S18-34-errors-spoken-by-default.md) (landed #1087), whose danger callouts already speak a failed search
 **Planned:** 2026-12-06 against `main` @ `8286827`
-**Review:** [`S18-35-highlighted-option-spoken.review.md`](S18-35-highlighted-option-spoken.review.md) — round 2 pending
+**Review:** [`S18-35-highlighted-option-spoken.review.md`](S18-35-highlighted-option-spoken.review.md) — Fits with changes, Ready with changes; 2 rounds
 
 ### Implementer — read this first
 
@@ -30,11 +30,11 @@
 
 ## 1. Objective
 
-With VoiceOver on, every kit popup list speaks what it shows: the number of results or the empty line when results land, and the highlighted row's spoken label with its position when the highlight moves. Focus stays in the field and the list's window never becomes key, so today Find and the combo boxes say nothing (audit M25), and the citation format editor's completion list speaks through a call-site opt-in of its own. The kit's popup list speaks once, by one rule, for its three callers. A remote combo box (Promote's record picker) also lands on its first hit when its results arrive, as the omnibar does, so Return takes it and there is a row to speak.
+With VoiceOver on, every kit popup list speaks the result count or its empty line when results land, and the highlighted row with its position when the highlight moves. Today Find and the combo boxes say nothing, since focus stays in the field (audit M25), and the format editor's completion list speaks through a call-site opt-in. The kit speaks by one rule for all three. A remote combo box (Promote's record picker) also lands on its first hit when results arrive, as the omnibar does.
 
 **Why now.** Batch 10's dogfood bar: "↓ in Find speaks each highlighted hit and its position".
 
-**What stays.** Nothing drawn changes, except that a remote combo box draws its first hit highlighted after results arrive. A failed omnibar search is spoken by its danger callout, as since S18-34. Keys, Return, Escape and the local combo box's landing are unchanged. The format completion list still says "<name> inserted" after a pick.
+**What stays.** Nothing drawn changes but a remote box's first-hit highlight. A failed omnibar search is spoken by its callout (S18-34). Keys and the local box's landing are unchanged.
 
 ## 2. User stories
 
@@ -52,11 +52,11 @@ With VoiceOver on, every kit popup list speaks what it shows: the number of resu
 
 | AC | Given / when | Then |
 | --- | --- | --- |
-| AC-2.1 | A local combo box over Author, Publication date, Publisher (the `PVComboBox` preview's pool); click the field | "3 results" (a browse list: nothing highlighted) |
+| AC-2.1 | The `PVComboBox` preview's local box (Author, Publication date, Publisher, Repository); click the field | "4 results" (a browse list: nothing highlighted) |
 | AC-2.2 | Then type `pub` | "2 results, Publication date, 1 of 2" |
 | AC-2.3 | Then ↓ | "Publisher, 2 of 2" |
 | AC-2.4 | Then type `pubz`, then `pubzz` | The box's empty line is spoken once, not again on the second key |
-| AC-2.5 | Promote's record picker: one letter typed; then a search that fails | The hint line it draws is spoken; then the failure message it draws |
+| AC-2.5 | Promote's record picker: one letter typed; then a search that fails | The hint line it draws is spoken; then, after the search's loading, the failure message it draws |
 | AC-2.6 | Promote's record picker, a hit highlighted | Its spoken label is the search hit's full label, as in Find |
 
 **US-3.** As a researcher, when Promote's record picker returns results, the first is highlighted and Return takes it.
@@ -78,12 +78,11 @@ With VoiceOver on, every kit popup list speaks what it shows: the number of resu
 
 | In | Covered by |
 | --- | --- |
-| The kit speaks a popup list's changes from a `PVPopupListSpeech` its caller builds | D-1, D-2, D-3, D-4, STEP-1, STEP-2, AC-1.1, AC-1.5, AC-2.1 |
-| The count, the empty line and the highlighted row's spoken label with its position | D-4, D-5, D-6, STEP-1, AC-1.1, AC-1.2, AC-1.3, AC-1.4, AC-2.2, AC-2.3, AC-2.4 |
-| `PVComboBoxOption.spokenLabel`; Promote and the format list set it | D-7, STEP-2, STEP-4, AC-2.6, AC-4.1 |
+| The kit speaks the count, the empty line and the highlighted row from a `PVPopupListSpeech` its caller builds | D-1 to D-6, STEP-1, STEP-2, AC-1.1, AC-1.2, AC-1.3, AC-1.5, AC-2.1, AC-2.2, AC-2.3, AC-2.4 |
+| `PVComboBoxOption.spokenLabel`, the one spoken label of a row: announced and read by the VoiceOver cursor | D-7, STEP-2, STEP-4, AC-2.6, AC-4.1 |
 | `PVComboBox`'s empty line is text it draws and speaks; the view-typed general init goes | D-8, STEP-3, AC-2.4, AC-2.5 |
 | A remote combo box lands on its first hit when its options change | D-9, STEP-3, AC-3.1, AC-3.2 |
-| The omnibar builds its speech from its hits | D-6, STEP-5, AC-1.1, AC-1.2, AC-1.3, AC-1.4, AC-1.5 |
+| The omnibar builds its speech from its hits | D-6, STEP-5, AC-1.4 |
 | The text area's completion list speaks through the kit; its `announce` opt-in goes | D-10, STEP-4, AC-4.1, AC-4.2, AC-4.3 |
 | The two private test `option` helpers go | STEP-6 |
 | The kit README and `add-ui-component` say the popup list speaks | STEP-7 |
@@ -97,37 +96,35 @@ With VoiceOver on, every kit popup list speaks what it shows: the number of resu
 
 | Area | Where | Today |
 | --- | --- | --- |
-| Popup list | `macos/App/DesignSystem/Components/PopupList/PVPopupList.swift` `View.pvPopupList(isPresented:isMeasured:maxHeight:contentHeight:optionCount:width:alignment:anchorRect:content:)` | Says nothing to VoiceOver; takes the row count as `optionCount` |
-| Line rule | same file, `PVPopupListLineKind.of(rowCount:isLoading:)` | The kit's one rule for rows, searching line or empty line |
+| Popup list | `macos/App/DesignSystem/Components/PopupList/PVPopupList.swift` `View.pvPopupList(…optionCount:…)`, `PVPopupListRow`, `PVPopupListLineKind.of(rowCount:isLoading:)` | Silent; the row count comes in as `optionCount`; the row shell carries no label |
 | Announce | `macos/App/DesignSystem/Components/Announce/PVAnnounce.swift` `pvAnnounce(_:priority:)`, `pvAnnounce(_:trigger:priority:)` | Neither sees the previous value |
 | Option | `macos/App/DesignSystem/Components/ComboBox/PVComboBox.swift` `PVComboBoxOption` | `value`, `label`, `subtext`, `isDisabled`; no spoken label |
 | Combo box | same file, `PVComboBox<Row, Empty>` (`typedText`, `open()`, `resetActiveRow()`, `rowsStack`; the memberwise init and three extension inits) | Silent. `empty` is a caller view. `typedText`'s setter calls `resetActiveRow()` before `onQueryChange`, so a remote box lands on stale options and nothing re-lands when results arrive |
 | Remote caller | `macos/App/Features/Promote/PromoteView.swift` the record search `PVComboBox(…)` (line 487), `emptyLine(_:)` (line 525) | The only caller of the view-typed general init; its empty view is `Text(verbatim: emptyLine(search))`; options carry the hit title only |
-| Omnibar | `macos/App/Features/Workspace/OmnibarResultsModel.swift` `OmnibarResultsModel` (`highlight`, `landHighlight()`); `OmnibarResultsHost.swift` `OmnibarResultsHost` | Lands on the first hit; silent. `.failed` draws a danger `PVCallout`, which speaks. The host does not read `WorkspaceSession`; `CatalogSearchHitRow` inside its popup does, through the host's environment |
-| Hit label | `macos/App/Features/Catalog/Search/CatalogSearchHitPresentation.swift` `accessibilityLabel(for:orders:)`, `title(for:orders:)` | The spoken label each hit row carries |
+| Omnibar | `macos/App/Features/Workspace/OmnibarResultsModel.swift` `OmnibarResultsModel` (`landHighlight()`); `OmnibarResultsHost.swift`; `Features/Catalog/Search/CatalogSearchHitRow.swift`, `CatalogSearchHitPresentation.accessibilityLabel(for:orders:)` | Lands on the first hit; silent. `.failed` draws a danger callout, which speaks. The row labels itself; the host reads no `WorkspaceSession` (the row does, through the host's environment) |
 | Search state | `macos/App/Features/Catalog/Search/CatalogSearchModel.swift` `line`, `isLoading`, `hits`, `trimmedQuery` | Sets `hits` and `isLoading = false` in one apply; keeps hits on screen while the next search runs |
-| Text area list | `macos/App/DesignSystem/Components/TextArea/PVTextArea.swift` `PVTextAreaCompletion` (`Announcement`, `announce`), `PVTextAreaCompletionSession` (`evaluate`, `move`, `accept(at:)`, `speak`), the `.pvPopupList(…)` call (line 210) | Speaks only when the caller passes `announce`: the rules D-4 states, by hand |
-| Format list | `macos/App/Features/SourceTypes/SourceTypeFormatsSection.swift` `makeCompletion()` `announce:`; `SourceTypeFormatsModel.swift` `completionOptions(_:query:)`, `spokenLabel(of:)` | The one `announce` caller; options carry `label(of:)` |
+| Text area list | `macos/App/DesignSystem/Components/TextArea/PVTextArea.swift` `PVTextAreaCompletion` (`Announcement`, `announce`), `PVTextAreaCompletionSession` (`evaluate`, `move`, `accept(at:)`, `speak`), `PVTextAreaCompletionRows` | Speaks only through the caller's `announce` opt-in |
+| Format list | `macos/App/Features/SourceTypes/SourceTypeFormatsSection.swift` `makeCompletion()`, `SourceTypeFormatCompletionRow`; `SourceTypeFormatsModel.swift` `completionOptions(_:query:)`, `spokenLabel(of:)` | The one `announce` caller; its row labels itself |
 | Copy | `macos/App/Platform/L10n.swift` `L10n.DesignSystem.selectOptionPosition(current:count:)`, `spokenJoin(_:)`; `L10n.Workspace.omnibarNoMatchesTitle(query:)`; `L10n.SourceTypes.Formats.completionOpened(count:)`, `completionOpenedEmpty`, `completionInserted(name:)` | "%1$lld of %2$lld", commented as PVSelect's; no result count string |
 | Tests | `macos/ProvenenciaTests/PVPopupListTests.swift` (private `option`); `PVComboBoxTests.swift` (private `option`); `PVTextAreaCompletionTests.swift` `completion(accepted:announced:)`, `narrowingAnOpenListToNoRowsAnnouncesTheEmptyListOnce`; `OmnibarResultsModelTests.swift` `landed(query:)` | No speech test outside the text area |
 
-**Precedent.** `PVTextAreaCompletionSession.evaluate` and `move` hold the rules this PR moves into the kit: the count when the list opens, the highlighted row on a move, the empty line once when an open list narrows to nothing. `PVSelect`'s `PVSelectPositionContent` is where "1 of 3" comes from. The plural copy shape is `conclusions.recordLinks.groupAccessibility` (`L10n.swift` `recordLinksGroupAccessibility(count:)` and its `Localizable.xcstrings` entry).
+**Precedent.** `PVTextAreaCompletionSession.evaluate` and `move` hold the rules this PR moves into the kit. The plural copy shape is `recordLinksGroupAccessibility(count:)` and its `Localizable.xcstrings` entry.
 
 ## 5. Decisions
 
 | ID | Decision | Why | Rejected |
 | --- | --- | --- | --- |
-| D-1 | A value type `PVPopupListSpeech` describes what a list shows; a pure `utterance(from:to:)` decides what to say (§6 sketch). | One rule for every caller, testable without a view | Posting from each caller — the opt-in the working rule removes |
+| D-1 | `PVPopupListSpeech` describes what a list shows; a pure `utterance(from:to:)` decides what to say (§6 sketch). | One rule, testable without a view | Posting from each caller |
 | D-2 | `pvPopupList` takes a required `speech: PVPopupListSpeech`, and `optionCount` goes (the count is `speech.rowIDs.count`). It announces `isPresented && isMeasured ? speech : nil`, nil meaning closed. | A caller cannot forget it; speech follows what is drawn; one count | An optional or defaulted `speech` — a silent caller |
-| D-3 | A new `pvAnnounce(changesOf:priority:utterance:)` in `PVAnnounce.swift` speaks a value's changes. It coalesces: a change records the value and schedules one post on the next main-queue turn, comparing the last value it spoke from with the newest, so two changes in one update post once. No `initial:` post. Priority `.medium`. | One file for how the kit speaks; a remote box's options and its landing arrive one update apart | Posting in `onChange` directly — speaks the stale highlight, then again; `.high` — cannot be interrupted, so held ↓ queues |
+| D-3 | A new `pvAnnounce(changesOf:priority:utterance:)` in `PVAnnounce.swift` speaks a value's changes. It coalesces: a change records the value and schedules one post on the next main-queue turn, comparing the last value it spoke from with the newest, so two changes in one update post once. No `initial:` post. Priority `.medium`. | One announce file; a remote box's options and its landing arrive one update apart | Posting in `onChange` — a stale row, then again; `.high` — held ↓ queues |
 | D-4 | `utterance` returns nil while `isLoading`. A **landing** is the list opening, its row ids changing, or loading ending: by `PVPopupListLineKind.of(rowCount:isLoading:)`, `.empty` speaks `emptyLine` (nil says nothing) and `.rows` speaks the count, joined with the highlighted row when there is one. Otherwise a changed, non-nil highlighted row speaks its label and position; a highlight going to nil says nothing. | The text area's rules; what is spoken follows what is drawn | Speaking the count on every keystroke — chatter |
-| D-5 | `Row.index` is 0-based (`highlight.current(count:)`); `utterance` speaks `selectOptionPosition(current: index + 1, count: rowIDs.count)`, whose comment widens to the popup list. The count is the new plural `popupListResultCount(count:)`. Parts join through `spokenJoin(_:)`. | Reuse the existing position and join copy | A popup-list copy of "%lld of %lld" |
-| D-6 | The spoken empty line is the line drawn. Omnibar: `.noMatches` → `omnibarNoMatchesTitle(query: search.trimmedQuery)` (not the hint); every other `CatalogSearchLine` → nil (a failure's callout speaks). | VoiceOver hears what is shown; a failure is never "no matches" | A generic kit "No matches" — wrong for Promote's failure and hint lines |
-| D-7 | `PVComboBoxOption` gains `spokenLabel: String`, defaulting to `label`. Rows speak it. Promote sets it to `accessibilityLabel(for:orders:)`; `completionOptions` sets it to `SourceTypeFormatsModel.spokenLabel(of:)`. | The same hit sounds the same in Find and Promote; the format rows keep their level | A `spokenLabel` closure on each control — two homes for one fact |
+| D-5 | `Row.index` is 0-based (`highlight.current(count:)`); `utterance` speaks `selectOptionPosition(current: index + 1, count: rowIDs.count)`, whose comment widens to the popup list. The count is the new plural `popupListResultCount(count:)`. Parts join through `spokenJoin(_:)`. | Reuse the copy | A second "%lld of %lld" |
+| D-6 | The spoken empty line is the line drawn. Omnibar: `.noMatches` → `omnibarNoMatchesTitle(query: search.trimmedQuery)` (not the hint); every other `CatalogSearchLine` → nil (a failure's callout speaks). | VoiceOver hears what is shown | A kit "No matches" — wrong for failure and hint lines |
+| D-7 | A row's spoken label has one home. `PVComboBoxOption` gains `spokenLabel` (init parameter `spokenLabel: String? = nil` after `isDisabled`, stored as `spokenLabel ?? label`). `PVPopupListRow` takes a required `spokenLabel: String` and applies `.accessibilityElement(children: .ignore)` and `.accessibilityLabel` with it; the speech's `Row.label` is the same value. The combo box and the text area pass `option.spokenLabel`, the omnibar `accessibilityLabel(for:orders:)`; `CatalogSearchHitRow` and `SourceTypeFormatCompletionRow` lose their own labels. Promote sets `spokenLabel` to `accessibilityLabel(for:orders:)`, `completionOptions` to `SourceTypeFormatsModel.spokenLabel(of:)`. | The announcement and the VoiceOver cursor cannot drift; a hit sounds the same in Find and Promote | A closure on each control, or labels in the row views — two homes |
 | D-8 | `PVComboBox` drops its `Empty` generic: the empty line is `emptyText: (String) -> String`, given the typed query, drawn as `Text(verbatim:)` in the existing line styling and spoken as is. The `emptyLabel` inits set it from the resource; the view-typed general init becomes one taking `emptyText`, and Promote passes `{ _ in emptyLine(search) }`. | Drawn and spoken text from one closure; the only view caller draws plain text | A separate `emptySpoken` beside the view — two sources |
-| D-9 | A remote `PVComboBox` calls `resetActiveRow()` when `options.map(\.id)` changes while open. A local box is unchanged. | The map's scope; the omnibar's `landHighlight()` shape; `resetActiveRow` keeps the browse rule | Re-landing a local box on a pool change — moves a highlight the researcher chose |
-| D-10 | The text area passes `PVTextAreaCompletionSession.speech`; `Announcement`, `announce` and `speak` go. After a pick it posts `L10n.DesignSystem.completionInserted(name: option.label)` itself, the key moved from `SourceTypes.Formats`. The kit count replaces the format list's opening sentence (user, 2026-12-06). | Working rule (Batch 10): no call-site opt-in | Keeping `announce` for the format list — a second speech mechanism |
-| D-11 | The posts reaching VoiceOver, D-3's coalescing and D-9's landing are checked by hand; the rules, the three speech builders and the text area's sequence are unit tests. | A post has no observable result in tests, and the landing sits in `@State` | A hosted test typing into the field — `TextField` input is not drivable in the unit suite |
+| D-9 | A remote `PVComboBox` calls `resetActiveRow()` when `options.map(\.id)` changes while open. A local box is unchanged. | The omnibar's `landHighlight()`; `resetActiveRow` keeps the browse rule | Re-landing a local box — moves a chosen highlight |
+| D-10 | The text area passes `PVTextAreaCompletionSession.speech`; `Announcement`, `announce` and `speak` go. A pick sets the session's `insertedLine` (`L10n.DesignSystem.completionInserted(name: option.label)`, the key moved from `SourceTypes.Formats`) and bumps `insertCount`; `PVTextArea` applies `.pvAnnounce(session.insertedLine, trigger: session.insertCount)`. Nothing in the session posts. The kit count replaces the format list's opening sentence (user, 2026-12-06). | Working rule (Batch 10); one announce file | Keeping `announce`, or a direct post for the insert — a second path |
+| D-11 | The posts reaching VoiceOver, D-3's coalescing and D-9's landing are checked by hand; the rules, the three speech builders and the text area's sequence are unit tests. | A post is not observable in tests; the landing is `@State` | A hosted typing test — `TextField` input is not drivable |
 
 **Rules this plan bends.** None.
 
@@ -139,15 +136,16 @@ With VoiceOver on, every kit popup list speaks what it shows: the number of resu
 | --- | --- | --- | --- |
 | `PVPopupListSpeech` *(new)*, `Row` *(new)*, `utterance(from:to:)` *(new)* | type | `PVTextAreaCompletion.Announcement` | Replaces it with list state every caller can build |
 | `pvAnnounce(changesOf:priority:utterance:)` *(new)* | modifier | `pvAnnounce(_:trigger:priority:)` | Extends the announce file; D-3 |
-| `PVComboBoxOption.spokenLabel` *(new)* | property | `PVComboBoxOption.label` | Extends the option every list row already uses |
+| `PVComboBoxOption.spokenLabel` *(new)*, `PVPopupListRow.spokenLabel` *(new)* | property, parameter | `CatalogSearchHitRow`'s and `SourceTypeFormatCompletionRow`'s `.accessibilityLabel` | Replaces them: D-7 |
+| `PVTextAreaCompletionSession.insertedLine`, `insertCount` *(new)* | properties | `pvAnnounce(_:trigger:priority:)` | Feed it: D-10 |
 | `PVComboBox.emptyText` *(new)* | property | `PVComboBox.empty` | Replaces it |
 | `OmnibarResultsModel.speech(orders:)` *(new)*, `PVComboBox.speech` *(new, private)*, `PVTextAreaCompletionSession.speech` *(new)* | builders | `OmnibarResultsModel.highlightedHit` | Each list's owner builds its speech beside its highlight |
 | `L10n.DesignSystem.popupListResultCount(count:)` *(new)* | key | `recordLinksGroupAccessibility(count:)` (plural shape) | No count string exists |
 | `L10n.DesignSystem.completionInserted(name:)` *(new key name)* | key | `L10n.SourceTypes.Formats.completionInserted(name:)` | Moves it: the kit posts it now |
 
-**Builds on.** `AccessibilityAnnouncement.post`, `pvAnnounceSuppressed` (the new modifier keeps the guard the other two have), `PVPopupListHighlight`, `PVPopupListLineKind`, `spokenJoin`, `selectOptionPosition`.
+**Builds on.** `AccessibilityAnnouncement.post` and the `pvAnnounceSuppressed` guard, `PVPopupListHighlight`, `PVPopupListLineKind`, `spokenJoin`, `selectOptionPosition`.
 
-**Deletes.** `pvPopupList`'s `optionCount:` parameter and its three arguments; `PVComboBox`'s `Empty` generic and `empty` closure; `PVTextAreaCompletion.Announcement`, `.announce` and its init parameter; `PVTextAreaCompletionSession.speak` and its four calls; `SourceTypeFormatsSection`'s `announce:` closure; `L10n.SourceTypes.Formats.completionOpened(count:)`, `completionOpenedEmpty`, `completionInserted(name:)` and their three `Localizable.xcstrings` entries (`completionHighlighted` stays: `spokenLabel(of:)` uses it); the private `option` helpers in `PVPopupListTests.swift` and `PVComboBoxTests.swift` (tests call `PVComboBoxOption(value:label:…)`); the `announced:` parameter of `PVTextAreaCompletionTests.completion(…)`.
+**Deletes.** `pvPopupList`'s `optionCount:` parameter and its three arguments; `PVComboBox`'s `Empty` generic and `empty` closure; `PVTextAreaCompletion.Announcement`, `.announce` and its init parameter; `PVTextAreaCompletionSession.speak` and its four calls (no `AccessibilityAnnouncement` call is left in `PVTextArea.swift`); the `.accessibilityLabel` lines of `CatalogSearchHitRow.body` and `SourceTypeFormatCompletionRow.body` (and the latter's `.accessibilityElement(children: .ignore)`); `SourceTypeFormatsSection`'s `announce:` closure; `L10n.SourceTypes.Formats.completionOpened(count:)`, `completionOpenedEmpty`, `completionInserted(name:)` and their three `Localizable.xcstrings` entries (`completionHighlighted` stays: `spokenLabel(of:)` uses it); the private `option` helpers in `PVPopupListTests.swift` and `PVComboBoxTests.swift` (tests call `PVComboBoxOption(value:label:…)`); in `PVTextAreaCompletionTests`, the `announced:` parameter of `completion(…)` and of `attached(_:announced:)`, and the `Box` fifth member of `attached`'s tuple, every destructure updated to four members.
 
 **Next adds.** A fourth popup list supplies a speech by signature. S18-36's field errors can use `pvAnnounce(changesOf:)`.
 
@@ -160,13 +158,13 @@ With VoiceOver on, every kit popup list speaks what it shows: the number of resu
 
 ### Scale
 
-At the map's Scale the omnibar holds at most `search.DefaultHitLimit` (50) hits; the longest local pool is the Metadata vocabulary in the assign-field box. Each render builds the row id array the card already builds and compares it once: O(rows). At most one post per main-queue turn. A 2,000-word omnibar query is spoken whole in its no-match line, as the line is drawn; VoiceOver's stop key cuts it.
+The omnibar holds at most `search.DefaultHitLimit` (50) hits; the longest local pool is the Metadata vocabulary. Each render builds the row id array the card already builds and compares it: O(rows). At most one post per main-queue turn. A 2,000-word query is spoken whole in the no-match line, as drawn; VoiceOver's stop key cuts it.
 
 ### Edges
 
-- **Assumptions.** Row ids are unique per list (hit ids, option values, placeholder ids). The omnibar and a remote box keep stale rows while loading; D-4 holds the count until they land. A highlight moved while loading over stale rows is not spoken until loading ends (accepted).
-- **Neighbors.** Same ids after a completed search land again: the count speaks once per search. A list that narrows from rows to none speaks its empty line once; keys that keep it empty say nothing, even as a drawn line with the query changes (AC-2.4, AC-4.2). A browse list speaks its count only. The text area lands its first row on every edit, so it now speaks the count on each edit that changes its rows; one that keeps them speaks a changed highlight only.
-- **Removed inputs.** Closing sets the announced value to nil; reopening is a landing. A failed omnibar search clears its hits and has a nil empty line.
+- **Assumptions.** Row ids are unique per list. Stale rows stay while loading; a highlight moved over them is not spoken until loading ends (accepted).
+- **Neighbors.** Each completed search speaks the count once, same ids or not. An empty list stays silent while its drawn line changes (AC-2.4, AC-4.2). A browse list speaks its count only. The text area now speaks the count on each edit that changes its rows.
+- **Removed inputs.** Closing announces nil; reopening is a landing.
 - **Real data / Untrusted size.** None — no data-driven rule; hits are capped in Go.
 
 ### Schema
@@ -186,11 +184,11 @@ None —
 | Building block | Component | Home | Notes |
 | --- | --- | --- | --- |
 | Speech state and rules | `PVPopupListSpeech` | `PVPopupList.swift`, beside `PVPopupListLineKind` | D-1, D-4, D-5 |
-| Announce a value's changes | `pvAnnounce(changesOf:)` | `PVAnnounce.swift` | D-3; a private reference-type holder in `@State` keeps the last spoken value and the scheduled flag |
+| Announce a value's changes | `pvAnnounce(changesOf:)` | `PVAnnounce.swift` | D-3; a reference-type holder in `@State` keeps the last spoken value and the scheduled flag |
 | Popup list | `pvPopupList(…speech:…)` | `PVPopupList.swift` | D-2 |
 | Combo box | `PVComboBox<Row>` | `PVComboBox.swift` | `speech` from `visibleOptions`, `highlight`, `isLoading`, `emptyText(highlightQuery)` when no rows; D-8, D-9 |
-| Text area | `PVTextAreaCompletionSession.speech` | `PVTextArea.swift` | Rows `options`, highlight `currentIndex`, `isLoading: false`, empty line `completion.emptyLabel(context.query)`; closed or no context → the list is not presented |
-| Omnibar | `OmnibarResultsModel.speech(orders:)` | `OmnibarResultsModel.swift` | Rows `search.hits`, row label `accessibilityLabel(for:orders:)`, `isLoading` `search.isLoading`, D-6; the host adds `@Environment(WorkspaceSession.self)` and passes `session.nameFormat` |
+| Text area | `PVTextAreaCompletionSession.speech`, `insertedLine`, `insertCount` | `PVTextArea.swift` | Rows `options`, highlight `currentIndex`, `isLoading: false`, empty line `completion.emptyLabel(context.query)`; D-10 |
+| Omnibar | `OmnibarResultsModel.speech(orders:)` | `OmnibarResultsModel.swift` | Row label `accessibilityLabel(for:orders:)`; D-6; the host reads `@Environment(WorkspaceSession.self)` for `nameFormat` |
 
 ```swift
 /// What a popup list shows, for VoiceOver. Its owner builds one per render.
@@ -238,12 +236,12 @@ Check: `scripts/check-pr.sh` passes (`L10nPluralTests` covers the new plural).
 
 **STEP-2 — The popup list announces; the option has a spoken label**
 Files: `PVPopupList.swift`, `PVComboBox.swift`, `OmnibarResultsHost.swift`, `PVTextArea.swift`.
-Do: D-2 (`speech:` in, `optionCount:` out; each caller passes a speech, `PVTextArea` and the omnibar host a placeholder built from their rows with no highlight until STEP-4 and STEP-5); D-7's `spokenLabel` with its default.
+Do: D-2 (`speech:` in, `optionCount:` out; all three callers pass a placeholder speech of their row ids alone, replaced in STEP-3, STEP-4 and STEP-5); D-7 (`spokenLabel` on the option and on `PVPopupListRow`, every caller passing it; the two feature rows lose their labels).
 Check: `scripts/check-pr.sh` passes; `rg -n "optionCount:" macos/App` finds nothing.
 
 **STEP-3 — The combo box speaks, draws its empty text and lands remote results**
 Files: `PVComboBox.swift`, `PromoteView.swift`. Skill: `add-ui-component`.
-Do: the combo box's speech; D-8 across the memberwise init and its three extension inits; D-9; Promote passes `emptyText` and options with `spokenLabel`; T-2.
+Do: the combo box's speech; D-8 across the memberwise init and its three extension inits, and the type doc comment's `empty` lines; D-9; Promote passes `emptyText` and options with `spokenLabel`; T-2.
 Check: `scripts/check-pr.sh` passes; `git diff --stat main -- macos/App/Features/CitationComposer` is empty.
 
 **STEP-4 — The text area speaks through the kit**
@@ -262,8 +260,8 @@ Do: the two private `option` helpers go; each call becomes `PVComboBoxOption(val
 Check: `rg -n "func option\(" macos/ProvenenciaTests` finds nothing; `scripts/check-pr.sh` passes.
 
 **STEP-7 — Docs and version**
-Files: `macos/App/DesignSystem/README.md` (Popup, TextArea, ComboBox, Announce rows, "The combo box subset"), `.agents/skills/add-ui-component/SKILL.md` (the "Kit components announce themselves" line), `docs/deployment-plan/spike-18/deployment-plan.md` (map row; the S18-35 scope entry's last sentence becomes "The tests' two private `option` helpers go."), `docs/deployment-plan/spike-18/completed.md`, `VERSION`, `core/version.go`, `MARKETING_VERSION` in `macos/Provenencia.xcodeproj/project.pbxproj`, this plan.
-Do: Popup row: a popup list speaks its count or drawn empty line when results land and its highlighted row's `spokenLabel` with position, from the `PVPopupListSpeech` each caller passes. ComboBox row: the empty line is `emptyText`, drawn and spoken; a remote box lands on its first hit when results arrive. TextArea row: no `announce`. Announce row: `pvAnnounce(changesOf:)`. The skill line adds "a popup list speaks its results and highlighted row". Patch bump from the `VERSION` on `main` at the time (0.72.2 → 0.72.3 at the planning base). Then the Definition of done.
+Files: `macos/App/DesignSystem/README.md` (Popup, TextArea, ComboBox, Announce rows, "The combo box subset"), `.agents/skills/add-ui-component/SKILL.md` (the "Kit components announce themselves" line), `docs/deployment-plan/spike-18/deployment-plan.md` (map row), `docs/deployment-plan/spike-18/completed.md`, `VERSION`, `core/version.go`, `MARKETING_VERSION` in `macos/Provenencia.xcodeproj/project.pbxproj`, this plan.
+Do: each row says what this PR changed in it (`speech:`, `spokenLabel`, `emptyText`, the remote landing, no `announce`, `pvAnnounce(changesOf:)`); the skill line adds "a popup list speaks its results and highlighted row". Patch bump from the `VERSION` on `main` at the time (0.72.2 → 0.72.3 at the planning base). Then the Definition of done.
 Check: `scripts/check-pr.sh` prints `check-pr: PASS`.
 
 Commits: one per behavior; the subject is one full imperative sentence ending in a period ("Speak a popup list's results and highlighted row to VoiceOver.", "Land a remote combo box on its first hit when results arrive.").
@@ -272,12 +270,12 @@ Commits: one per behavior; the subject is one full imperative sentence ending in
 
 | ID | Layer | File · test | Case: input → expected | Covers |
 | --- | --- | --- | --- | --- |
-| T-1 | Swift | `PVPopupListTests.swift` `PVPopupListSpeechTests` *(new suite)*, one parameterized `utterance` test over (old, new) → text | nil → rows a,b,c, row 0 "A" → `spokenJoin([count 3, "A", "1 of 3"])`; same ids, row 1 "B" → "B, 2 of 3"; same ids and row → nil; same ids, row → nil highlight → nil; nil → rows a,b,c, no row → count 3 alone; rows → `isLoading` → nil; loading → same ids not loading → count again; rows → no rows, line "No match" → "No match"; no rows → no rows, line changed → nil; nil → no rows, line nil → nil | AC-1.1, AC-1.2, AC-1.5, AC-2.1, AC-2.2, AC-2.3, AC-2.4, D-4, D-5 |
+| T-1 | Swift | `PVPopupListTests.swift` `PVPopupListSpeechTests` *(new suite)*, one parameterized `utterance` test over (old, new) → text | nil → rows a,b,c, row 0 "A" → `spokenJoin([count 3, "A", "1 of 3"])`; same ids, row 1 "B" → "B, 2 of 3"; same ids and row → nil; same ids, row → nil highlight → nil; nil → rows a,b,c, no row → count 3 alone; rows → `isLoading` → nil; loading → same ids not loading → count again; rows → no rows, line "No match" → "No match"; no rows → no rows, line changed → nil; nil → no rows, line nil → nil; no rows, line "Hint" → loading, no rows → not loading, no rows, line "Failed" → "Failed" | AC-1.1, AC-1.2, AC-1.5, AC-2.1, AC-2.2, AC-2.3, AC-2.4, D-4, D-5 |
 | T-2 | Swift | `PVComboBoxTests` `optionSpokenLabelDefaultsToLabel` *(new)* | `PVComboBoxOption(value: "a", label: "A").spokenLabel == "A"`; with `spokenLabel: "A, person"` → that | D-7 |
-| T-3 | Swift | `PVTextAreaCompletionTests` `narrowingAnOpenListToNoRowsSpeaksTheEmptyLineOnce` (renamed from `…AnnouncesTheEmptyListOnce`) | `{a` → `session.speech` has 1 row, row 0; `z` → no rows, line "No match", `utterance` from the previous → "No match"; `z` again → `utterance` → nil | AC-4.1, AC-4.2, D-10 |
+| T-3 | Swift | `PVTextAreaCompletionTests` `narrowingAnOpenListToNoRowsSpeaksTheEmptyLineOnce` (renamed from `…AnnouncesTheEmptyListOnce`) | `{a` → `session.speech` has 1 row, row 0; `z` → no rows, line "No match", `utterance` from the previous → "No match"; `z` again → `utterance` → nil; accepting a row → `insertedLine == completionInserted(name:)`, `insertCount` 1 | AC-4.1, AC-4.2, AC-4.3, D-10 |
 | T-4 | Swift | `OmnibarResultsModelTests` `speechFollowsTheHitsAndHighlight` *(new)* | `landed()` → ids a,b,c, row 0 labelled `accessibilityLabel(for: hit a)`; ↓ → row 1; a no-match search → `emptyLine == omnibarNoMatchesTitle(query:)`; a failed search (`searchCatalogError`) → no rows, `emptyLine == nil`; `search.isLoading = true` → `isLoading` | AC-1.1, AC-1.2, AC-1.3, AC-1.4, AC-1.5, D-6 |
 
-AC-2.5, AC-2.6, AC-3.1, AC-3.2, AC-4.3 and every post reaching VoiceOver are the manual check (D-11). Must stay green: everything `scripts/check-pr.sh` runs; most at risk, `PVTextAreaCompletionTests`, `OmnibarResultsModelTests`, `PVComboBoxTests`, `SourceTypeFormatsModelTests`, `L10nPluralTests`.
+AC-2.5, AC-2.6, AC-3.1, AC-3.2 and every post reaching VoiceOver are the manual check (D-11). Must stay green: everything `scripts/check-pr.sh` runs; most at risk, `PVTextAreaCompletionTests`, `OmnibarResultsModelTests`, `PVComboBoxTests`, `SourceTypeFormatsModelTests`, `L10nPluralTests`.
 
 ## 9. Definition of done
 
@@ -314,7 +312,6 @@ With VoiceOver on (⌘F5), on a project with Sources named Ilminster:
 | Risk | Mitigation |
 | --- | --- |
 | A medium post queues behind the previous one on held ↓ | Manual step 1 checks it |
-| The text area speaks the count on each edit that changes its rows | D-4; manual step 5 |
 
 **Stop and report if:**
 

@@ -1,7 +1,7 @@
 # Review — S18-35 The highlighted option is spoken in Find and combo boxes
 
-**Verdict:** pending round 2
-**Rounds:** 1 of 2. **Reviewers:** maintainability (opus), executability (sonnet)
+**Verdict:** Fits with changes — Ready with changes
+**Rounds:** 2. **Reviewers:** maintainability (opus), executability (sonnet)
 
 ## To user
 
@@ -15,6 +15,7 @@
 - The count is spoken again after every completed search, even with the same rows (D-4).
 - The remote landing, the coalescing and the posts themselves are checked by hand, not by a hosted test (D-11).
 - The tests' `option` helpers go without a shared fixture: tests call the option's init.
+- `PVComboBoxOption.init` takes `spokenLabel: String? = nil` last; the row shell, not the row views, labels a row (D-7).
 
 ## Round 1
 
@@ -35,7 +36,7 @@
 **Answer:** Fixed — D-4 switches on `PVPopupListLineKind.of`.
 
 ### M-6 · minor · The option fixture only renames arguments
-**Answer:** Fixed — the helpers go and tests call the init (STEP-6); the map's scope sentence is updated in STEP-7.
+**Answer:** Fixed — the helpers go and tests call the init (STEP-6); the map's scope sentence is updated.
 
 ### M-7 · minor · T-2 repeats the plural check
 **Answer:** Fixed — the count test is dropped; `L10nPluralTests` covers the key.
@@ -71,11 +72,47 @@ The options change and the landing (`onChange`) are one update apart.
 ### X-8 · nit · Current state verified
 Logged.
 
+## Round 2
+
+Both reviewers found the round-1 answers hold (M-2, M-3, M-4, M-5, M-1, X-1 to X-7 checked against the code).
+
+### M-10 · blocker · `spokenLabel` adds a second home for a row's spoken label
+`CatalogSearchHitRow` and `SourceTypeFormatCompletionRow` label themselves, so the announcement and the VoiceOver cursor would read two sources.
+**Answer:** Fixed — D-7: `PVPopupListRow` takes a required `spokenLabel` and labels the row; both feature rows lose their labels (Deletes); the omnibar passes the hit's label.
+
+### M-11 · blocker · The text area keeps a direct post for "inserted"
+**Answer:** Fixed — D-10: the session holds `insertedLine` and `insertCount`; `PVTextArea` applies `pvAnnounce(_:trigger:)`; no post is left in the session; T-3 asserts both.
+
+### Seen, not raised (maintainability)
+- `emptyText` (combo box) beside `emptyLabel` (text area) for the same closure shape: Logged — renaming the text area's is outside this PR's behaviour.
+- `PVComboBox`'s type doc comment on `empty`: Fixed — STEP-3.
+- `PVPopupListCard(rowIDs:activeID:)` could derive from the speech: Logged — the card's ids also drive scroll reset; left as is.
+- The `optionPosition` comment's other callers: Logged (nit).
+- AC-2.1's preview pool has four options: Fixed — AC-2.1.
+- Word growth: trimmed from 4,953 to 4,585 (Cost).
+
+### X-9 · major · The map sentence STEP-7 rewrites
+**Answer:** Fixed — the scope entry was updated at planning (with the text area's scope change), and STEP-7 no longer edits it.
+
+### X-10 · major · `attached(_:announced:)`
+**Answer:** Fixed — Deletes: the parameter and the tuple's fifth member go; destructures become four members.
+
+### X-11 · minor · The option init
+**Answer:** Fixed — D-7 gives it.
+
+### X-12 · minor · STEP-2's combo box placeholder
+**Answer:** Fixed — STEP-2: all three callers pass a placeholder of their row ids.
+
+### X-13 · minor · Hint, loading, failure
+**Answer:** Fixed — a T-1 case and AC-2.5's wording.
+
 ## Cost
 
-Plan: 4,159 words at round 1, 4,774 after the answers (the text area joins: US-4, D-10, STEP-4).
+Plan: 4,159 words at round 1, 4,953 after round 2's answers, trimmed to 4,585 at the verdict (+10%; the growth is the text area the user brought in: US-4, D-10, STEP-4).
 
 | Round | Reviewer | Model | Tokens |
 | --- | --- | --- | --- |
 | 1 | maintainability | opus | — |
 | 1 | executability | sonnet | 112k |
+| 2 | maintainability | opus | 154k |
+| 2 | executability | sonnet | 121k |
