@@ -15,7 +15,6 @@ import (
 	"github.com/Jake-Robins-Studios/provenencia/core/database/conclusionsummaries/conclusionsummariestest"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/connect"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/graphcache/graphcachetest"
-	"github.com/Jake-Robins-Studios/provenencia/core/database/nameformats"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/observations"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/propertyterms"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/subjects"
@@ -781,9 +780,6 @@ func TestPersonDerivedRows(t *testing.T) {
 				t.Helper()
 				g := f.C.Graph()
 				g.Drop()
-				// The name format lives with the connection: Drop leaves it,
-				// and the person row's sort loads it once.
-				must(t, nameformats.Invalidate(f.C))
 				_, err := g.Vocabulary()
 				must(t, err)
 				n := 0

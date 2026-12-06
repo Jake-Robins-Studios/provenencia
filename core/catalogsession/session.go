@@ -81,8 +81,9 @@ func warmGraph(c *database.Catalog) error {
 // WarmOnOpen loads what Promote and the lists read on every call onto the
 // catalog graph when a project opens: the built alias index and the default
 // name format (warmGraph), then matching's match index. Both
-// registry entries live with the catalog connection, so a Drop or a
-// vocabulary commit leaves them and nothing warms them again. Matching's error
+// registry entries live with the catalog connection, so a vocabulary commit
+// leaves them and nothing warms them again; a Drop empties them and the next
+// read rebuilds them. Matching's error
 // is ignored: a value that does not decode leaves the match index unbuilt,
 // and the next proposal builds it and reports the error. WarmOnOpen returns
 // warmGraph's error only. One list, so a catalog opened for a test warms what

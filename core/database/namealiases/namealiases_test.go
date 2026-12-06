@@ -10,6 +10,7 @@ import (
 
 	"github.com/Jake-Robins-Studios/provenencia/core/database"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/dbtest"
+	"github.com/Jake-Robins-Studios/provenencia/core/database/effects"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/graphcache"
 	"github.com/Jake-Robins-Studios/provenencia/core/matchregistry"
 	"github.com/Jake-Robins-Studios/provenencia/core/namevalue/namevaluetest"
@@ -59,7 +60,7 @@ func TestInstallAndLoad(t *testing.T) {
 	}
 }
 
-func TestWarmHoldsAliasTablesUntilInvalidated(t *testing.T) {
+func TestWarmHoldsAliasTablesUntilNameRulesCommit(t *testing.T) {
 	c := newCatalog(t)
 	if err := Install(c); err != nil {
 		t.Fatal(err)
@@ -77,7 +78,7 @@ func TestWarmHoldsAliasTablesUntilInvalidated(t *testing.T) {
 	}
 	assertScore(t, rules, "Jas.", "James", matchregistry.Default().Value.Words.AliasCredit)
 
-	if err := Invalidate(c); err != nil {
+	if err := c.Graph().OnCommit(effects.Commit{Activity: effects.Activity{Revision: 1 << 40}, Effects: effects.Set{Lists: []effects.List{effects.ListNameRules}}}); err != nil {
 		t.Fatal(err)
 	}
 	rules, err = Rules(c.Graph(), matchregistry.Default().Value)
@@ -86,7 +87,7 @@ func TestWarmHoldsAliasTablesUntilInvalidated(t *testing.T) {
 	}
 	got, ok := compareGiven(rules, "Jas.", "James")
 	if ok && math.Abs(got-matchregistry.Default().Value.Words.AliasCredit) < 1e-9 {
-		t.Fatal("invalidate left the deleted token in the cache")
+		t.Fatal("a name rules commit left the deleted token in the cache")
 	}
 
 	insertTable(t, db, "xyzzy", "user", "nickname", [][]string{{"xyzzy", "plugh"}})
@@ -96,10 +97,10 @@ func TestWarmHoldsAliasTablesUntilInvalidated(t *testing.T) {
 	}
 	got, ok = compareGiven(rules, "Plugh", "Xyzzy")
 	if ok && math.Abs(got-matchregistry.Default().Value.Words.AliasCredit) < 1e-9 {
-		t.Fatal("a new table scored before invalidate")
+		t.Fatal("a new table scored before a name rules commit")
 	}
 
-	if err := Invalidate(c); err != nil {
+	if err := c.Graph().OnCommit(effects.Commit{Activity: effects.Activity{Revision: 1 << 40}, Effects: effects.Set{Lists: []effects.List{effects.ListNameRules}}}); err != nil {
 		t.Fatal(err)
 	}
 	rules, err = Rules(c.Graph(), matchregistry.Default().Value)
@@ -278,96 +279,6 @@ func assertScore(t *testing.T, rules valuecompare.Rules, a, b string, want float
 	}
 }
 
-func TestAddProductNicknamesFillsAnEmptyCatalog(t *testing.T) {
-	c := newCatalog(t)
-	added, err := AddProductNicknames(c)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if added.Sets < 1000 || added.Tokens < added.Sets {
-		t.Fatalf("added %+v", added)
-	}
-	again, err := AddProductNicknames(c)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if again.Sets != 0 || again.Tokens != 0 {
-		t.Fatalf("second add %+v", again)
-	}
-	tables, err := Load(dbtest.MustDB(t, c))
-	if err != nil {
-		t.Fatal(err)
-	}
-	if len(tables) != 1 || tables[0].Key != "nicknames" || tables[0].Origin != vocabkey.OriginProvenencia {
-		t.Fatalf("tables %+v", tables)
-	}
-	if !hasSet(tables[0], "chris", "christine") || hasSet(tables[0], "tina", "christopher") {
-		t.Fatal("christine and christopher were joined or chris was missed")
-	}
-}
-
-func TestAddProductNicknamesGrowsTheShortList(t *testing.T) {
-	c := newCatalog(t)
-	db := dbtest.MustDB(t, c)
-	insertTable(t, db, "nicknames", vocabkey.OriginProvenencia, "nickname", [][]string{{"james", "jim", "jimmy"}})
-	insertTable(t, db, "nicknames", "user", "nickname", [][]string{{"xyzzy", "plugh"}})
-
-	added, err := AddProductNicknames(c)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if added.Tokens == 0 {
-		t.Fatal("short list gained nothing")
-	}
-	tables, err := Load(db)
-	if err != nil {
-		t.Fatal(err)
-	}
-	product := tableByKey(t, tables, "nicknames")
-	// Load orders by key, origin. Both tables share the key. Take provenencia.
-	for _, table := range tables {
-		if table.Key == "nicknames" && table.Origin == vocabkey.OriginProvenencia {
-			product = table
-		}
-	}
-	if setsWithAll(product, "james", "jim", "jimmy") != 1 || !hasSet(product, "james", "jamie") {
-		t.Fatalf("james set was duplicated or not grown")
-	}
-	if !hasSet(product, "chris", "christine") || hasSet(product, "tina", "christopher") {
-		t.Fatal("shared nickname joined two formal names")
-	}
-	user := valuecompare.AliasTable{}
-	for _, table := range tables {
-		if table.Origin == "user" {
-			user = table
-		}
-	}
-	if len(user.Sets) != 1 || !hasSet(user, "xyzzy", "plugh") {
-		t.Fatalf("user table changed: %+v", user.Sets)
-	}
-}
-
-func setsWithAll(table valuecompare.AliasTable, tokens ...string) int {
-	n := 0
-	for _, set := range table.Sets {
-		have := map[string]bool{}
-		for _, tok := range set {
-			have[tok] = true
-		}
-		ok := true
-		for _, token := range tokens {
-			if !have[token] {
-				ok = false
-				break
-			}
-		}
-		if ok {
-			n++
-		}
-	}
-	return n
-}
-
 // given is a name value of one given part.
 func given(text string) valuecompare.Value {
 	return valuecompare.Value{Type: propertymeta.ValueTypeName, Name: namevaluetest.Given(text)}
@@ -509,8 +420,5 @@ func TestWarmClosedCatalog(t *testing.T) {
 	}
 	if err := Warm(c); !errors.Is(err, database.ErrClosed) {
 		t.Fatalf("Warm on a closed catalog = %v, want ErrClosed", err)
-	}
-	if err := Invalidate(c); !errors.Is(err, database.ErrClosed) {
-		t.Fatalf("Invalidate on a closed catalog = %v, want ErrClosed", err)
 	}
 }

@@ -35,7 +35,6 @@ var beginAllowed = map[string]beginEntry{
 	"core/database/evidencegraphs/evidencegraphstest/scaleseed.go#NewScaleSeed": {beginTestSupport, "seeds the scale fixture"},
 	"core/database/graphcache/graphcachetest/graphcachetest.go#Canon.Members":   {beginTestSupport, "seeds a handle's members"},
 	"core/database/graphcache/graphcachetest/graphcachetest.go#Canon.Date":      {beginTestSupport, "stores a kept date"},
-	"core/database/namealiases/add.go#AddProductNicknames":                      {beginSetup, "no caller; S18-30 deletes it"},
 	"core/database/namealiases/namealiases.go#Install":                          {beginSetup, "catalog create"},
 	"core/database/nameformats/registry.go#Install":                             {beginSetup, "catalog create"},
 	"core/database/searchindex/searchindex.go#EnsureCatalog":                    {beginSetup, "rebuilds the index on open"},

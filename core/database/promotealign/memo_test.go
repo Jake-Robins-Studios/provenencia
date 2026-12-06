@@ -264,6 +264,97 @@ func (e entriesWorld) candidates(id []byte) bool {
 	return promotealign.CandidatesHeldForTest(e.w.f.c.Graph(), id)
 }
 
+// TestNameRulesDropTheirEntries: a write that reports a name alias table or a
+// name format profile, and a commit that carries name_rules, empty the alias
+// index, the name format, the match index and what derives from them; a
+// vocabulary commit leaves the name entries and a Structure commit alone does
+// too.
+func TestNameRulesDropTheirEntries(t *testing.T) {
+	rulesSet := effects.Set{Lists: []effects.List{effects.ListNameRules}}
+	commitSet := func(set effects.Set) func(t *testing.T, e entriesWorld) {
+		return func(t *testing.T, e entriesWorld) {
+			t.Helper()
+			if err := e.w.f.c.Graph().OnCommit(effects.Commit{Activity: effects.Activity{Revision: 1 << 40}, Effects: set}); err != nil {
+				t.Fatal(err)
+			}
+		}
+	}
+	tests := []struct {
+		name      string
+		step      func(t *testing.T, e entriesWorld)
+		wantRules bool // the alias index and name format are held afterwards
+		wantIndex bool // the match index is held afterwards
+	}{
+		{"an alias member write", func(t *testing.T, e entriesWorld) {
+			t.Helper()
+			var tableID []byte
+			_, err := writes.RunChanges(e.w.f.c, writes.Op{Action: "edit_name_aliases", UserID: userID}, func(tx *database.Tx) ([]rowchange.Change, error) {
+				if err := tx.QueryRow(`SELECT id FROM name_alias_tables WHERE key = 'abbreviations' AND origin = 'provenencia'`).Scan(&tableID); err != nil {
+					return nil, err
+				}
+				if _, err := tx.Exec(`INSERT INTO name_alias_members (table_id, set_idx, token) VALUES (?, 99, 'plugh')`, tableID); err != nil {
+					return nil, err
+				}
+				return []rowchange.Change{{EntityType: "name_alias_table", EntityID: tableID, Action: rowchange.ActionUpdate,
+					Fields: map[string]rowchange.FieldDiff{"members": {Old: nil, New: "plugh"}}}}, nil
+			})
+			if err != nil {
+				t.Fatal(err)
+			}
+		}, false, false},
+		{"a name format label write", func(t *testing.T, e entriesWorld) {
+			t.Helper()
+			_, err := writes.RunChanges(e.w.f.c, writes.Op{Action: "edit_name_format", UserID: userID}, func(tx *database.Tx) ([]rowchange.Change, error) {
+				loaded, err := nameformats.Load(tx)
+				if err != nil {
+					return nil, err
+				}
+				id := loaded.Profile.ID
+				var old string
+				if err := tx.QueryRow(`SELECT label FROM name_format_profiles WHERE id = ?`, id).Scan(&old); err != nil {
+					return nil, err
+				}
+				if _, err := tx.Exec(`UPDATE name_format_profiles SET label = 'Edited' WHERE id = ?`, id); err != nil {
+					return nil, err
+				}
+				return []rowchange.Change{*rowchange.Updated("name_format_profile", id, map[string]any{"label": old}, map[string]any{"label": "Edited"})}, nil
+			})
+			if err != nil {
+				t.Fatal(err)
+			}
+		}, false, false},
+		{"a vocabulary commit", commitSet(effects.Set{Lists: []effects.List{effects.ListPropertyVocabulary}}), true, false},
+		{"a Structure commit with name rules", commitSet(effects.Set{Structure: true, Lists: rulesSet.Lists}), false, false},
+		{"a Structure commit alone", commitSet(effects.Set{Structure: true}), true, false},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			e := newEntriesWorld(t)
+			g := e.w.f.c.Graph()
+			held := func() (aliases, format, index bool) {
+				_, aliases = namealiases.Index.Peek(g)
+				_, format = nameformats.Default.Peek(g)
+				_, index = promotealign.MatchIndex.Peek(g)
+				return
+			}
+			if a, f, i := held(); !a || !f || !i {
+				t.Fatalf("before the step: alias index %v, name format %v, match index %v, want all held", a, f, i)
+			}
+			tt.step(t, e)
+			a, f, i := held()
+			if a != tt.wantRules || f != tt.wantRules || i != tt.wantIndex {
+				t.Errorf("alias index %v, name format %v, match index %v, want %v, %v, %v", a, f, i, tt.wantRules, tt.wantRules, tt.wantIndex)
+			}
+			if !tt.wantRules {
+				counts := g.KeyCounts()
+				if counts["evidencelayer.layers"] != 0 || counts["promotealign.candidates"] != 0 {
+					t.Errorf("held %d layers and %d candidates, want none", counts["evidencelayer.layers"], counts["promotealign.candidates"])
+				}
+			}
+		})
+	}
+}
+
 // AC-4.1, AC-4.2, AC-4.3, AC-4.8: the Layers and candidates entries empty on
 // a vocabulary commit and a name format change, drop only a deleted graph's
 // candidates (a write that names a graph drops its layer alone), and pass
@@ -285,9 +376,11 @@ func TestEntriesFollowSignals(t *testing.T) {
 		}
 		none(t, e)
 	})
-	t.Run("a name format change", func(t *testing.T) {
+	t.Run("a name rules commit", func(t *testing.T) {
 		e := newEntriesWorld(t)
-		if err := nameformats.Invalidate(e.w.f.c); err != nil {
+		if err := e.w.f.c.Graph().OnCommit(effects.Commit{
+			Activity: effects.Activity{Revision: 1 << 40}, Effects: effects.Set{Lists: []effects.List{effects.ListNameRules}},
+		}); err != nil {
 			t.Fatal(err)
 		}
 		none(t, e)
@@ -833,8 +926,10 @@ func TestCandidatesMemoFollowsCommits(t *testing.T) {
 			}
 			return nil
 		}},
-		{"a name format change", func(w *warmFixture) []byte {
-			if err := nameformats.Invalidate(w.f.c); err != nil {
+		{"a name rules commit", func(w *warmFixture) []byte {
+			if err := w.f.c.Graph().OnCommit(effects.Commit{
+				Activity: effects.Activity{Revision: 1 << 40}, Effects: effects.Set{Lists: []effects.List{effects.ListNameRules}},
+			}); err != nil {
 				t.Fatal(err)
 			}
 			return nil
