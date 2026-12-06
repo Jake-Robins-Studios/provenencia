@@ -85,3 +85,7 @@ Maintainability (fresh `pr-reviewer`): **Fits**. M-1 checked against `timeline.g
 **Fits / Ready with changes**, every finding applied, 2 rounds, no open blocker, no To user item. Plan status stays `Blocked — on board S17-D11` until the board is agreed. Plan grew from 4,789 to 5,210 words (9%), under the 10% trim line.
 
 Cost: round 1 two reviewers (~115k + ~68k tokens); round 2 two reviewers (~77k + ~53k).
+
+## Board check (2026-12-06)
+
+The user handed over the Person board ([N9V52ewQjxeNvh3Az3YkXQ](https://claude.ai/artifact/N9V52ewQjxeNvh3Az3YkXQ)), `Person Detail - Vitals`. It draws `ab-1a`, `ab-1b`, `ab-2`, `ab-3`, `ab-4` and keeps `af-4`. It agrees with the plan: Households above Affiliations, no type line on a household row, type line then membership lines on an Affiliations row, lines in date order, no fold, a block with no rows drawn nowhere. One difference: the board speaks a row's lines without the " · ", so the plan's accessibility label words each line with `spokenJoin([role, dating])` (macOS Row model, T-7). Status → Planned.

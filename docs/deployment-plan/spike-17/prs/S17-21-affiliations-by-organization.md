@@ -1,11 +1,11 @@
 # S17-21 — Affiliations by organization; Households block
 
-**Status:** Blocked — on board S17-D11
+**Status:** Planned
 **Spike / slice:** Spike 17 · Slice 5 — Organizations on the Person page
 **Map row:** [`../deployment-plan.md`](../deployment-plan.md#pr-map)
-**Brief:** [S17-D11](../design/S17-D11-affiliations-by-organization.md), board not agreed yet
-**Board:** the Person board [N9V52ewQjxeNvh3Az3YkXQ](https://claude.ai/artifact/N9V52ewQjxeNvh3Az3YkXQ), file `Person Detail - Vitals`, frames `ab-1a`, `ab-1b`, `ab-2`, `ab-3`, `ab-4` once drawn; the implementer runs locally and opens it, as for S17-11 and S17-12
-**Depends on:** S17-11 (landed [#1167](https://github.com/Jake-Robins-Studios/provenencia/pull/1167)), S17-D11
+**Brief:** [S17-D11](../design/S17-D11-affiliations-by-organization.md), board agreed 2026-12-06
+**Board:** the Person board [N9V52ewQjxeNvh3Az3YkXQ](https://claude.ai/artifact/N9V52ewQjxeNvh3Az3YkXQ), file `Person Detail - Vitals`, frames `ab-1a`, `ab-1b`, `ab-2`, `ab-3`, `ab-4` and `af-4` (row states), agreed 2026-12-06; the implementer runs locally and opens it, as for S17-11 and S17-12
+**Depends on:** S17-11 (landed [#1167](https://github.com/Jake-Robins-Studios/provenencia/pull/1167)), S17-D11 (board agreed 2026-12-06)
 **Blocks:** S17-13
 **Branch:** `s17-21-affiliations-by-organization`
 **Version bump:** minor — the Person page's Vitals changes for the researcher and the `Affiliation` wire message changes shape ([`docs/versioning.md`](../../../versioning.md)); `main` is 0.74.0 at planning, STEP-4 bumps it to 0.75.0
@@ -235,7 +235,7 @@ The frames in words, for an implementer without the board: Vitals rows; then the
 | Vitals | `PersonDetailSections` `.vitals` | `PersonDetailView.swift` | `ForEach(content.affiliationBlocks) { PersonAffiliationsSection(block: $0) }` after `ConclusionDetailRowsSection` |
 | Block | `PersonAffiliationsSection(block:)` | `PersonAffiliationsSection.swift` | Header title `block.block.descriptor.title`, meta `L10n.Conclusions.organizationRowsCount(rows.count)`; accessibility label the title; its own `@FocusState` and `conclusionAnchorRestore([.related])` over its rows' ids |
 | Row | `PersonAffiliationRow` | same file | S17-11's row; `ForEach` of `ConclusionListTextLine` over `[typeLine]` (when not empty) + `lines`, enumerated for ids; identifier `persons.detail.affiliation.<organization id>`; Back stop `ConclusionSectionAnchor(part: .related, id: model.id)` |
-| Row model | `PersonAffiliationRowModel(_:descriptor:locale:)` | same file | `id` = `affiliation.organization.entity.id`; `title`, `location` as today; `typeLine` = `OrganizationTypeDisplay.line` when `descriptor.showsType`, else ""; each line = `L10n.DesignSystem.factsJoin([role, dating])` worded as today, empty lines dropped; `accessibilityLabel` = `L10n.DesignSystem.spokenJoin([title.spokenText, typeLine] + lines) ?? title.spokenText` |
+| Row model | `PersonAffiliationRowModel(_:descriptor:locale:)` | same file | `id` = `affiliation.organization.entity.id`; `title`, `location` as today; `typeLine` = `OrganizationTypeDisplay.line` when `descriptor.showsType`, else ""; each line = `L10n.DesignSystem.factsJoin([role, dating])` worded as today, empty lines dropped; `accessibilityLabel` = `L10n.DesignSystem.spokenJoin([title.spokenText, typeLine] + spokenLines) ?? title.spokenText`, where each spoken line is `L10n.DesignSystem.spokenJoin([role, dating])`, never the " · " line |
 | Content | `PersonDetailContent.affiliationBlocks` | `PersonDetailContent.swift` | `CatalogAffiliationBlock.allCases.compactMap { block in` the detail's affiliations with `.block == block`, in the engine's order, each `PersonAffiliationRowModel($0, descriptor: block.descriptor, locale:)`; nil when none `}` |
 
 States: loading, error and refreshing are the page's. No membership → no block.
@@ -259,7 +259,7 @@ Check: `CGO_ENABLED=1 go test -tags fts5 ./api/...` passes (T-4, T-5, T-6). The 
 **STEP-3 — Swift: model, content and blocks**
 Files: `macos/App/Platform/GenealogyStore.swift`, `macos/App/Platform/GoStore.swift`, `PersonDetailContent.swift`, `PersonAffiliationsSection.swift`, `PersonDetailView.swift`, `L10n.swift`, `Localizable.xcstrings`, `macos/ProvenenciaTests/PersonDetailTests.swift`. Skills: `add-localized-string`, `add-swift-test`, `add-ui-component`, `add-workspace-location`.
 Do: the Swift rows of Codebase fit and macOS, with `affiliations: resp.affiliations.compactMap(Self.mapAffiliation)`; the test helper `affiliation(...)` builds the new `CatalogAffiliation` (organization, block, memberships).
-Check: `xcodebuild test -project macos/Provenencia.xcodeproj -scheme Provenencia -destination 'platform=macOS' -only-testing:ProvenenciaTests/PersonDetailTests` passes (T-7, T-8, T-9); once the board is agreed, the app shows `ab-1a`, and Back from an organization opened from either block puts the keyboard on its row.
+Check: `xcodebuild test -project macos/Provenencia.xcodeproj -scheme Provenencia -destination 'platform=macOS' -only-testing:ProvenenciaTests/PersonDetailTests` passes (T-7, T-8, T-9); the app shows `ab-1a`, and Back from an organization opened from either block puts the keyboard on its row.
 
 **STEP-4 — Version and whole check**
 Files: `VERSION`, `core/version.go`, the four `MARKETING_VERSION` lines in `macos/Provenencia.xcodeproj/project.pbxproj`.
@@ -283,7 +283,7 @@ Commits: one per behavior. The subject is one full imperative sentence that says
 | T-4 | Go | `api/ffi/handlers/conclusion_detail_test.go` `TestGetConclusionDetailAffiliations` (changed) | one row: organization, block AFFILIATIONS, one membership with an association id, role `member`, `as_of`; Event, Place, Organization → empty | AC-2.4 |
 | T-5 | Go | same file `TestAffiliationBlocksCoverEveryBlock` *(new)*, as `TestDerivedRowKindsCoverEveryLifeRow` | every `persondetail.AffiliationBlocks` entry maps to a value other than UNSPECIFIED, and no two to the same | AC-4.2 |
 | T-6 | Go | same file `TestGetConclusionDetailAffiliationsWarm` (unchanged assertions) | 20 orgs × 1 membership, second read → 20 rows, no record table read, 0 graph queries | AC-4.4 |
-| T-7 | Swift | `macos/ProvenenciaTests/PersonDetailTests.swift` `affiliationBlocksGroupRowsByEngineBlock` (replaces `affiliationRowsWordTypeRoleAndDating`) | a households row (label title, member as of 1911) and two affiliations rows (RAF: military, Private 1917–1918, Sergeant 1918–1919; a ref-titled org, one bare membership) → blocks [households, affiliations]; household row `typeLine` "" and lines ["Member · as of 1911"]; RAF `typeLine` "Military", lines in order; ref row title `.ref`, no lines; accessibility label "Royal Air Force, Military, Private · 1917–1918, Sergeant · 1918–1919"; no affiliations → `[]`; only a household → one block | AC-1.1, AC-1.4, AC-2.1, AC-2.2, AC-2.5, D-7, D-8 |
+| T-7 | Swift | `macos/ProvenenciaTests/PersonDetailTests.swift` `affiliationBlocksGroupRowsByEngineBlock` (replaces `affiliationRowsWordTypeRoleAndDating`) | a households row (label title, member as of 1911) and two affiliations rows (RAF: military, Private 1917–1918, Sergeant 1918–1919; a ref-titled org, one bare membership) → blocks [households, affiliations]; household row `typeLine` "" and lines ["Member · as of 1911"]; RAF `typeLine` "Military", lines in order; ref row title `.ref`, no lines; accessibility label "Royal Air Force, Military, Private, 1917–1918, Sergeant, 1918–1919"; no affiliations → `[]`; only a household → one block | AC-1.1, AC-1.4, AC-2.1, AC-2.2, AC-2.5, D-7, D-8 |
 | T-8 | Swift | same file `affiliationRowOpensTheOrganization` (changed) | `id` is the organization id; `location` is `.organizationDetail` of it | AC-3.1, D-9 |
 | T-9 | Swift | same file `affiliationBlockWireMapsEveryBlock` *(new)* | every `Provenencia_Engine_V1_AffiliationBlock.allCases` but `.unspecified` → a block whose `wire` is that value; `.unspecified`, `.UNRECOGNIZED(9)` → nil | AC-4.3 |
 
