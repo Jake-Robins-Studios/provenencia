@@ -1042,7 +1042,7 @@ func neighborsOf(links []graphcache.Link) [][]byte {
 
 func composeEvents(g *graphcache.Graph, v vocab, nodes []*graphcache.Node, store bool, rec *inputBudget) ([]EventSummary, map[string][]graphcache.InputKey, error) {
 	need := needed[EventSummary](g, nodes, store)
-	var personIDs, placeIDs [][]byte
+	var neighborIDs, placeIDs [][]byte
 	scopes := map[string]*graphcache.InputScope{}
 	locationsOf := map[string][]graphcache.Link{}
 	collect := g.NoInputs()
@@ -1053,14 +1053,14 @@ func composeEvents(g *graphcache.Graph, v vocab, nodes []*graphcache.Node, store
 			return nil, nil, err
 		}
 		for _, l := range subjects {
-			personIDs = append(personIDs, l.Neighbor)
+			neighborIDs = append(neighborIDs, l.Neighbor)
 		}
 		orgs, err := follow(collect, n.ID, eventOrganizations)
 		if err != nil {
 			return nil, nil, err
 		}
 		for _, l := range orgs {
-			personIDs = append(personIDs, l.Neighbor)
+			neighborIDs = append(neighborIDs, l.Neighbor)
 		}
 		locations, err := eventLocations(scopes[string(n.ID)], n.ID)
 		if err != nil {
@@ -1069,7 +1069,7 @@ func composeEvents(g *graphcache.Graph, v vocab, nodes []*graphcache.Node, store
 		locationsOf[string(n.ID)] = locations
 		placeIDs = append(placeIDs, neighborsOf(locations)...)
 	}
-	if err := g.Nodes(personIDs); err != nil {
+	if err := g.Nodes(neighborIDs); err != nil {
 		return nil, nil, err
 	}
 	pg, err := buildPlaceGraph(g, v, placeIDs)

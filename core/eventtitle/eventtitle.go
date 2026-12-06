@@ -123,8 +123,9 @@ func trimmed(texts []string) []string {
 }
 
 // Choose applies the shared rule first: recorded name, else research label,
-// else the generated matrix where the ref would stand: subjects, couple,
-// subjects et al., organization, organizations, et al., card label, type at place, type, ref.
+// else the generated matrix where the ref would stand: one subject, two
+// subjects, subjects et al., one organization, two organizations,
+// organizations et al., card label, type at place, type, ref.
 func Choose(p Parts) Plan {
 	p.RecordedName = strings.TrimSpace(p.RecordedName)
 	p.ResearchLabel = conclusiontitle.Label(p.ResearchLabel)
