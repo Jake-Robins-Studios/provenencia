@@ -90,14 +90,38 @@ CON-1 Resolved (verified by the reviewer, `TestPersonEventsQueryCount/organizati
 Gate PASS at `4421ddf64` (`8090cbc14` changes plan text only; check-plan-docs PASS; `main` unmoved at `2823196b9`) · open: none · follow-ups: none · to user: CON-1 AC-3.2 wording (answered 2026-12-06)
 
 
-## User round 1 — board first
-Batch: USR-1 – USR-3 (user, 2026-12-06). Path chosen by the user: a design brief first; the user updates the board, then the change lands on this PR.
+## User round 1 — implementer + review
+Batch: USR-1 – USR-3 (user, 2026-12-06). The user asked for a design brief first ([S17-D12](../design/S17-D12-timeline-span-top-and-label-italic.md), board agreed 2026-12-06), then chose implementer + review.
 
 | ID | Note | Decision |
 | --- | --- | --- |
 | USR-1 | A span event's row should sit at the top of its range, not lower down | Brief [S17-D12](../design/S17-D12-timeline-span-top-and-label-italic.md) TS-1 – TS-3; board agreed 2026-12-06 |
 | USR-2 | An event titled by its research label should be italic on the Timeline | S17-D12 TS-4: the display face (Newsreader) ships no italic, so the page header's label gains it too; board agreed 2026-12-06 |
 | USR-3 | A via row should show the organization's other members at the time as people on the row, as a direct event shows its participants | S17-D12 TS-5; board agreed 2026-12-06 |
+
+### Fix plan U1
+Brief: [`S17-D12`](../design/S17-D12-timeline-span-top-and-label-italic.md) is binding (TS-1 – TS-5, TS-W1; § 6 inventory; § 7 "For the builder"). Board: the Person board, file `Person Detail - Timeline`, frames `tv-1a`, `tv-2`, `tv-4`, `tv-5`. Load `add-swift-test`, `add-ui-component`.
+
+**U-1 — A closed bar's tether at its top** (USR-1; TS-1 – TS-3)
+Files: `macos/App/Features/Conclusions/PersonTimelineLifeline.swift` (`Mark.pointY`), `macos/ProvenenciaTests/PersonTimelineLifelineTests.swift`, `macos/ProvenenciaTests/PersonTimelinePlacementTests.swift`.
+Failing test first: the closed-bar point check in `PersonTimelineLifelineTests` expects `from` (today the middle); a year-only bar's point is its `from`; a bar open at both ends stays at its middle; open start `to - inset`, open end `from + inset`.
+Do: split `openStart == openEnd` into closed (`from`) and both-open (middle). Name the 8pt inset once (e.g. `openEndPointInset`); update `pointY`'s doc comment. Add the TS-3 test (two closed spans a year apart: the second row's top at or below the first's bottom, its anchor at the second bar's top). `PersonTimelinePlacementTests` read `pointY`; a failure there is a defect, not a value to update. The target check (`hit.contains(mark.pointY)`) must still pass.
+Check: Swift tests pass.
+
+**U-2 — Newsreader's italic** (USR-2; TS-4)
+Files: `macos/App/Resources/Fonts/Newsreader-500-Italic.ttf` (new), `macos/App/DesignSystem/README.md` § Fonts, `macos/ProvenenciaTests/TextEmphasisRenderingTests.swift`.
+Failing test first: the same string as `.label` and as `.name` draws differently at `.heading` and at `.display` (today identical); a `.name` with an emphasized run differs from the plain `.name` at `.heading`; `NSFontDescriptor` for family Newsreader, weight medium, italic trait resolves to the bundled italic face.
+Do: fetch the static weight-500 italic from Google Fonts as README § Fonts says (not the variable font), named as the others are; correct the README's "regular only". Keep `PVTitleText` and `italicizingEmphasis` on `font.italic()`. Only if the tests stay red with the file registered: add `italic:` to `PVFont.display` / `nsDisplay`, and say so in the report.
+Check: the tests pass.
+
+**U-3 — A via row lists the organization's members** (USR-3; TS-5)
+Files: `core/hops/hops.go` (`MembersOfOrganization = OrganizationsOfMember.Reverse()`), `core/database/persondetail/timeline.go` (`PersonEvents`, `orgEvents`), `core/database/persondetail/timeline_test.go`, `api/ffi/handlers/person_detail_test.go` if the wire changes (it should not: members are `EventParticipant`s with the membership role as their roles).
+Failing test first: in `TestPersonEventsViaOrganization`, Mary (member as of 1911) sees the 1911 residence with John (Head) and Anne (Wife) as participants, each with the membership role; Mary is not among them; a member whose window misses the event is absent; a member who is also a direct participant appears once with their direct roles; a row via two organizations lists each member once; direct participants first, then members.
+Do: for each organization on a via row, follow `MembersOfOrganization` once per organization (not per event), read the members' summaries in the existing `PersonsByIDs` load, compute each membership's window with `membershipWindow` (the one window function), and keep members whose window overlaps the event's days, as `orgEvents` tests the person. Use the membership's role term as the participant's roles (the role `Affiliations` reads). Keep canonical, person-typed members only, as participants are today.
+Check: extend `TestPersonEventsQueryCount/organization events` with members (an organization with 1 vs 40 members: equal counts) so loads grow per organization and per `sqlbatch.Size` batch, never per event or member; `TestTimelineBudgets` still within budget; scripts/check-pr.sh PASS.
+
+**U-4 — Docs**
+Files: the plan's Landed note (one line per U-#), `docs/deployment-plan/spike-17/completed.md` if it lists S17-12's scope. Move the S17-D12 brief and its review log to `design/archive/` and its README row to Archived (as S17-D7's), with "Landed in S17-12 #1176".
 
 ## Cost
 Plan: 4,785 words (check-plan-docs info line).
