@@ -8,7 +8,7 @@ Briefs are written one at a time, just before the PR they gate. Design track and
 
 | Brief | View | Board | Gates |
 | --- | --- | --- | --- |
-| S17-D11 | Person page Vitals: Affiliations by organization and the Households block | — | S17-21 |
+| [S17-D11](S17-D11-affiliations-by-organization.md) | Person page Vitals: Affiliations by organization and the Households block | [agreed 2026-12-06](https://claude.ai/artifact/N9V52ewQjxeNvh3Az3YkXQ) | S17-21 |
 | S17-D8 | Person page Households: the household line | — | S17-13 |
 
 ## Archived
