@@ -71,3 +71,17 @@ Executability (fresh `pr-reviewer`): **Ready with changes**; round-1 answers hol
 
 ### X-12 · nit · Checks that need macOS or the board
 **Answer:** Logged; the plan is Blocked on the board.
+
+Maintainability (fresh `pr-reviewer`): **Fits**. M-1 checked against `timeline.go`: `byOrganization` yields `orgEvents`' `orgs`/`windows` pair and `viaOrganizations`' order exactly; no other caller. No new blocker.
+
+### M-8 · minor · `PersonTimeline` does not exist
+**Answer:** Fixed. §4 and Go core name `PersonEvents`, the caller.
+
+### M-9 · nit · `byOrganization`'s rows carry a zero `Block`
+**Answer:** Fixed in Codebase fit: its doc comment says only `AffiliationRows` sets it.
+
+## Verdict
+
+**Fits / Ready with changes**, every finding applied, 2 rounds, no open blocker, no To user item. Plan status stays `Blocked — on board S17-D11` until the board is agreed. Plan grew from 4,789 to 5,210 words (9%), under the 10% trim line.
+
+Cost: round 1 two reviewers (~115k + ~68k tokens); round 2 two reviewers (~77k + ~53k).

@@ -13,7 +13,7 @@
 **Rules that bind:** `.cursor/rules/go-tests.mdc`
 **Context:** [organizations.md § Households](../organizations.md#households); working rules "Affiliations is a block on the Person page's Vitals section" (one row per organization, the grouping is display only, households are a block of their own), "Every organization obeys the simple rule; households are a registry exception" (this PR adds the registry), "Organization is a fourth primary kind, and kinds are data" (the block reaches Swift as an enum mapped onto descriptors)
 **Planned:** 2026-12-06 against `main` @ `221e719`
-**Review:** [`S17-21-affiliations-by-organization.review.md`](S17-21-affiliations-by-organization.review.md) — round 1: Fits with changes / Ready with changes, all applied
+**Review:** [`S17-21-affiliations-by-organization.review.md`](S17-21-affiliations-by-organization.review.md) — Fits / Ready with changes, every finding applied; 2 rounds
 
 ### Implementer — read this first
 
@@ -101,7 +101,7 @@ A soldier who was a Private and then a Sergeant in one regiment shows the regime
 | Area | Where | Today |
 | --- | --- | --- |
 | Membership walk | `core/database/persondetail/affiliations.go` `Affiliation`, `Affiliations` | One entry per membership, in date order (earliest dating, undated last; ties by the Organizations list's title order, then association ref). Stays as it is; this PR groups its output |
-| Timeline reader | `core/database/persondetail/timeline.go` `PersonTimeline` (calls `Affiliations`), `orgEvents`, `viaOrganizations` | `orgEvents` groups the affiliations by organization in first-appearance order by hand (`orgs`, `windows`); `viaOrganizations` walks them again for each organization once. A second copy of the grouping this PR needs |
+| Timeline reader | `core/database/persondetail/timeline.go` `PersonEvents` (calls `Affiliations`), `orgEvents`, `viaOrganizations` | `orgEvents` groups the affiliations by organization in first-appearance order by hand (`orgs`, `windows`); `viaOrganizations` walks them again for each organization once. A second copy of the grouping this PR needs |
 | Org type | `conclusionsummaries.OrganizationSummary.Type` (`TermFacts`, `.Term *Term`); `Term.ProductKey()` in `core/database/conclusionsummaries/events.go` | The kept type's key, "" for a researcher term or none |
 | Term keys | `core/vocabkey/vocabkey.go` (`EventType`, `Role`, `BridgeTerm` typed keys); `core/database/subjectvocab/vocabkey_test.go` seeded-term table | No organization type key |
 | Seed | `core/database/subjectvocab/registry.go` `organization_type` `household` | Seeded |
@@ -145,7 +145,7 @@ A soldier who was a Private and then a Sergeant in one regiment shows the regime
 | `vocabkey.OrganizationType` *(new)* string type, `OrganizationHousehold OrganizationType = "household"` *(new)* | const | `vocabkey.EventType`, `EventBurial` | Same shape for the organization_type term |
 | `core/database/persondetail/organizationtypes.go` *(new)*: `type AffiliationBlock int` with `BlockAffiliations`, `BlockHouseholds` (iota + 1), `var AffiliationBlocks = []AffiliationBlock{BlockAffiliations, BlockHouseholds}`; `type organizationRule struct{ block AffiliationBlock }` with `func (r organizationRule) Block() AffiliationBlock` (zero → `BlockAffiliations`); `type organizationTypes map[vocabkey.OrganizationType]organizationRule`; `var orgTypes = organizationTypes{vocabkey.OrganizationHousehold: {block: BlockHouseholds}}`; `func (t organizationTypes) rule(org conclusionsummaries.OrganizationSummary) organizationRule` = `t[vocabkey.OrganizationType(org.Type.Term.ProductKey())]` (the zero rule on a miss; no entry is keyed "") | registry | `lifelineTypes` | Keyed by organization type, not event-and-role |
 | `persondetail.AffiliationRow` *(new)* `{ Organization conclusionsummaries.OrganizationSummary; Block AffiliationBlock; Memberships []Affiliation }`, in `affiliations.go` | type | `Affiliation` | One organization's row (D-6) |
-| `byOrganization(affiliations []Affiliation) []AffiliationRow` *(new)*, in `affiliations.go` | func | `orgEvents`' `orgs`/`windows` loop | Moves that loop to one owner: rows in first-appearance order, `Organization` from the first entry, `Block` unset; nil for no entries |
+| `byOrganization(affiliations []Affiliation) []AffiliationRow` *(new)*, in `affiliations.go` | func | `orgEvents`' `orgs`/`windows` loop | Moves that loop to one owner: rows in first-appearance order, `Organization` from the first entry, `Block` unset (its doc comment says only `AffiliationRows` sets it); nil for no entries |
 | `persondetail.AffiliationRows(c *database.Catalog, entityID []byte, in *graphcache.PageInputs) ([]AffiliationRow, error)` *(new)*, in `affiliations.go`, and unexported `organizationTypes.affiliationRows(affiliations []Affiliation) []AffiliationRow` it calls with `orgTypes` | func | `Affiliations` | `Affiliations`, `byOrganization`, then `Block = t.rule(row.Organization).Block()` per row. Tests call `affiliationRows` on a fake registry |
 | `AffiliationBlock` enum, `AffiliationMembership` message *(new)*; `Affiliation` regrouped | proto | `DerivedRowKind`, `DerivedRow` | Sketch under FFI |
 | `affiliationBlocks map[persondetail.AffiliationBlock]engine.AffiliationBlock` *(new)*; `affiliationsProto` takes `[]persondetail.AffiliationRow` | Go | `derivedRowKinds`, `derivedRowsProto` | Same pattern |
@@ -188,7 +188,7 @@ None — no catalog change.
 | --- | --- |
 | `core/vocabkey` | `OrganizationType`, `OrganizationHousehold` |
 | `core/database/subjectvocab` | `vocabkey_test.go` seeded-term table gains `{vocabkey.PropertyOrganizationType, string(vocabkey.OrganizationHousehold)}` |
-| `core/database/persondetail` | `organizationtypes.go` *(new)*; `AffiliationRow`, `byOrganization`, `AffiliationRows` in `affiliations.go`, per Codebase fit. `timeline.go`: `PersonTimeline` passes `byOrganization(affiliations)` to `orgEvents`, which takes `[]AffiliationRow` and builds a row's windows with `membershipWindow` over `row.Memberships`; `viaOrganizations` takes the rows and returns `row.Organization` for each named one, in row order |
+| `core/database/persondetail` | `organizationtypes.go` *(new)*; `AffiliationRow`, `byOrganization`, `AffiliationRows` in `affiliations.go`, per Codebase fit. `timeline.go`: `PersonEvents` passes `byOrganization(affiliations)` to `orgEvents`, which takes `[]AffiliationRow` and builds a row's windows with `membershipWindow` over `row.Memberships`; `viaOrganizations` takes the rows and returns `row.Organization` for each named one, in row order |
 
 Errors: none new.
 
