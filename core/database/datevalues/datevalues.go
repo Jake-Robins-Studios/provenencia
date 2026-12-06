@@ -52,24 +52,6 @@ const (
 		FROM date_values WHERE id IN (`
 )
 
-// Insert mints a UUIDv7 id, validates, inserts, and returns the id.
-func Insert(c *database.Catalog, v datevalue.Value) ([]byte, error) {
-	db, err := c.DB()
-	if err != nil {
-		return nil, err
-	}
-	return InsertTx(db, v)
-}
-
-// InsertTx validates and inserts on an existing connection or transaction.
-func InsertTx(q database.Execer, v datevalue.Value) ([]byte, error) {
-	v = normalize(v)
-	if err := datevalue.Validate(v); err != nil {
-		return nil, err
-	}
-	return insert(q, v)
-}
-
 // insert stores a value already normalized and validated.
 func insert(q database.Execer, v datevalue.Value) ([]byte, error) {
 	id, err := uuid.NewV7()
@@ -104,18 +86,6 @@ func insert(q database.Execer, v datevalue.Value) ([]byte, error) {
 		return nil, err
 	}
 	return id[:], nil
-}
-
-// UpdateTx rewrites the date_values row id. The id stays the same.
-func UpdateTx(tx *sql.Tx, id []byte, v datevalue.Value) error {
-	if tx == nil || len(id) != 16 {
-		return datevalue.ErrInvalid
-	}
-	v = normalize(v)
-	if err := datevalue.Validate(v); err != nil {
-		return err
-	}
-	return update(tx, id, v)
 }
 
 // update rewrites row id with a value already normalized and validated.

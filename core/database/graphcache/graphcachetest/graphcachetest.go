@@ -308,8 +308,16 @@ func (k *Canon) Label(entity []byte, label string) {
 // to v.
 func (k *Canon) Date(entity []byte, propKey string, v datevalue.Value) {
 	k.t.Helper()
-	id, err := datevalues.InsertTx(k.db, v)
+	tx, err := k.db.Begin()
 	if err != nil {
+		k.t.Fatal(err)
+	}
+	defer func() { _ = tx.Rollback() }()
+	id, _, err := datevalues.PutTx(tx, nil, v)
+	if err != nil {
+		k.t.Fatal(err)
+	}
+	if err := tx.Commit(); err != nil {
 		k.t.Fatal(err)
 	}
 	k.observe(entity, propKey, "value_date_id", id)
