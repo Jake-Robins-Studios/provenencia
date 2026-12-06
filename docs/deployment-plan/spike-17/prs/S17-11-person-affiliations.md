@@ -34,6 +34,8 @@
 - `Canon.Text` and the plan's `observe` helper needed `observe`'s value parameter widened from `[]byte` to `any`, since a text value is a string column.
 - The `factsJoin` move shares the Swift commit with the Affiliations block; `L10n.Conclusions.affiliationsCount` and `designSystem.factsJoin` are the two new catalog keys beside `conclusions.detail.affiliations`.
 - The Person `prepare` reads `Affiliations` after the derived rows; no other call site reads it yet.
+- Review folded the two existing catalog " · " joins onto `factsJoin` (a same-pass cleanup; supersedes the Codebase fit row that named only the three `joined(separator:)` copies): `PVDatePlaceLine.text` and the provenance sheet summary now call it, and `L10n.Conclusions.lineJoin` / `conclusions.line.join` and `L10n.ProvenanceSheet.summaryJoin` / `provenanceSheet.summaryJoin` are deleted.
+- `PersonAffiliationRowModel` lives in `PersonAffiliationsSection.swift` beside its row, as `PlaceRelationshipRow.swift` keeps its model. The block is a named VoiceOver group, and each row's help text is its full spoken label.
 
 ## 1. Objective
 
