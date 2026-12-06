@@ -413,21 +413,17 @@ func (w *kinWorld) lived(p []byte, born, died int) {
 	}
 }
 
-// viaPeople writes the one row's participants as Name:roles, in order.
+// viaPeople writes every row's participants as Name:roles, in order.
 func (w *kinWorld) viaPeople(id []byte) []string {
 	w.t.Helper()
 	var out []string
-	for _, r := range w.eventsNamed(id) {
+	rows, _ := w.events(id)
+	for _, r := range rows {
 		for _, p := range r.Participants {
 			out = append(out, w.name(p.ID)+":"+keys(p.Roles))
 		}
 	}
 	return out
-}
-
-func (w *kinWorld) eventsNamed(id []byte) []persondetail.PersonEvent {
-	rows, _ := w.events(id)
-	return rows
 }
 
 func TestPersonEventsViaOrganization(t *testing.T) {
