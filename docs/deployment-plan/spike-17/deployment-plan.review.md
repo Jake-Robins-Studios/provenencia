@@ -62,8 +62,37 @@ The switches are the Promote, open-handle and Unpromote strings in `L10n`, `Evid
 
 **Answer:** Fixed. Affiliations is a new `ConclusionPageSection` case drawn from the person detail read, with no query key of its own. This is written as a working rule.
 
+## Map review: S17-21 (2026-12-06)
+
+Fresh maintainability reviewer on the edit that adds S17-21 (Affiliations by organization; Households block).
+
+### K-11 · major · The unknown-block fallback hides a key mismatch
+
+**Answer:** Fixed. The block is a proto enum, `AffiliationBlock`, mapped exhaustively in Swift; UNSPECIFIED fails a parity test. No fallback block.
+
+### K-12 · minor · Where grouping and block assignment live
+
+**Answer:** Fixed. A `persondetail` function beside the registry groups and assigns blocks; the handler only maps.
+
+### K-13 · minor · Co-members have no level once rows group
+
+**Answer:** Fixed. S17-21 fixes the wire shape (row with repeated memberships); co-members attach to the organization row, over any of the person's windows in it.
+
+### K-14 · minor · "S17-11: the row has the slot" was false
+
+**Answer:** Fixed. S17-13 adds the optional co-members field.
+
+### K-15 · minor · Docs and skill S17-21 makes false
+
+**Answer:** Fixed. S17-21 names `macos-client-patterns.md`, `add-workspace-location` and `organizations.md`; `organizations.md` is updated now.
+
+### K-16 · minor · S17-12's plan put the type registry in S17-13
+
+**Answer:** Fixed in its Not-this-PR table. Nothing else in S17-12 goes stale: it reads the Go `Affiliations` walk, which S17-21 leaves per membership.
+
 ## Cost
 
 | Round | Reviewer | Model | Tokens |
 | --- | --- | --- | --- |
 | 1 | maintainability | pr-reviewer | 131k |
+| Map review S17-21 | maintainability | pr-reviewer | 55k |
