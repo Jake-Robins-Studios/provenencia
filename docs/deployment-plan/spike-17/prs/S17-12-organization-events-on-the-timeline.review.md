@@ -1,6 +1,6 @@
 # Review — S17-12 Organization events on the Timeline (with brief S17-D7)
 
-**Verdict:** round 1: Fits with changes — Not ready; round 2 below
+**Verdict:** Fits — Ready (after round-2 fixes)
 **Rounds:** 2. **Reviewers:** maintainability (opus), executability (sonnet)
 
 ## To user
@@ -78,10 +78,32 @@
 ### M-10 · nit · Hop literal
 **Answer:** Fixed — `vocabkey.BridgeOrganizationParticipation`.
 
+## Round 2
+
+### X2-1 · blocker · Own and via events have no stated merge order
+**Answer:** Declined — `EventsByIDs` → `readerByKind[...].read` composes rows "in list order" (`compose.go:293`), the Events list's date order; today's Timeline already passes ids in link order and relies on it. The stop condition's wording was corrected.
+
+### X2-2 · major · Person summary not read
+**Answer:** Fixed — Edges (Removed inputs) and a T-2 case: no life dates, open sides stay open.
+
+### X2-3 · major · `in.Nodes` counts contradict
+**Answer:** Fixed — Scale: one load per organization, never per event.
+
+### X2-4 · minor · T-3's page person
+**Answer:** Fixed — Mary's Timeline, born 1905.
+
+### X2-5 · minor · Proof of the `Affiliations` move
+**Answer:** Fixed — STEP-1's check adds an `rg`.
+
+### M2-1 · blocker · A second dating-to-days window
+**Answer:** Fixed — `placedSides` holds `placeDating`'s side picks; `DatingWindow(d, aboutUnits)` is the one dating-to-days rule; `EventSpanAndAge` reads it with 0 units; units are passed in (D-4); T-7 adds the out-of-window year.
+
 ## Cost
-Plan: 4,270 words at round 1, 4,640 after round 1.
+Plan: 4,270 words at round 1, about 4,750 at the verdict (11% growth, mostly fixture and edge detail the dry runs asked for; within the 5,500 warning).
 
 | Round | Reviewer | Model | Tokens |
 | --- | --- | --- | --- |
 | 1 | maintainability | opus | 173k |
 | 1 | executability | sonnet | 136k |
+| 2 | maintainability | opus | 133k |
+| 2 | executability | sonnet | 117k |
