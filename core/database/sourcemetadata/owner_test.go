@@ -51,8 +51,8 @@ func TestOwnersAbove(t *testing.T) {
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			if got := OwnersAbove(tc.level, tc.upIDs, tc.sourceID); !reflect.DeepEqual(got, tc.want) {
-				t.Fatalf("OwnersAbove = %v, want %v", got, tc.want)
+			if got := ownersAbove(tc.level, tc.upIDs, tc.sourceID); !reflect.DeepEqual(got, tc.want) {
+				t.Fatalf("ownersAbove = %v, want %v", got, tc.want)
 			}
 		})
 	}

@@ -179,12 +179,12 @@ func storeFor(o Owner) (*store, error) {
 	return st, nil
 }
 
-// OwnersAbove are the owners above one at level: those its row names in its up
+// ownersAbove are the owners above one at level: those its row names in its up
 // columns (upIDs, by level), in its level's order, then its Source when
 // sourceID is set and no up is the Source. A nil id is no owner. A Source, and
 // a level that keeps no metadata, have none. A Citation's are its graph, its
 // Artifact and its Source; an Artifact's and a graph's are their Source.
-func OwnersAbove(level vocabkey.Level, upIDs map[vocabkey.Level][]byte, sourceID []byte) []Owner {
+func ownersAbove(level vocabkey.Level, upIDs map[vocabkey.Level][]byte, sourceID []byte) []Owner {
 	st, ok := stores[level]
 	if !ok || level == vocabkey.LevelSource {
 		return nil

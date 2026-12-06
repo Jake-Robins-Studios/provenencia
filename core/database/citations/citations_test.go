@@ -872,7 +872,7 @@ func createCitation(c *database.Catalog, userID []byte, in CreateInput, obs []ob
 	})
 }
 
-func TestListCitedTx(t *testing.T) {
+func TestGetManyTx(t *testing.T) {
 	userID := []byte{16, 15, 14, 13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1}
 	c, err := database.Create(t.TempDir(), "t.provenencia")
 	if err != nil {
@@ -910,62 +910,31 @@ func TestListCitedTx(t *testing.T) {
 		cits = append(cits, res.Citation)
 	}
 	db := dbtest.MustDB(t, c)
-	listCited := func(ids [][]byte) (map[string]Cited, error) {
+	getMany := func(ids [][]byte) map[string]Citation {
+		t.Helper()
 		tx, err := db.Begin()
 		if err != nil {
 			t.Fatal(err)
 		}
 		defer func() { _ = tx.Rollback() }()
-		return ListCitedTx(tx, ids)
+		got, err := GetManyTx(tx, ids)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return got
 	}
-
-	t.Run("each Citation with its Artifact, graph and Source", func(t *testing.T) {
-		got, err := listCited([][]byte{cits[0].ID, cits[1].ID})
-		if err != nil {
-			t.Fatal(err)
+	got := getMany([][]byte{cits[0].ID, cits[1].ID, cits[0].ID, make([]byte, 16)})
+	if len(got) != 2 {
+		t.Fatalf("got %d, want 2: %+v", len(got), got)
+	}
+	for _, want := range cits {
+		if !reflect.DeepEqual(got[string(want.ID)], want) {
+			t.Errorf("%s = %+v, want %+v", want.Ref, got[string(want.ID)], want)
 		}
-		if len(got) != 2 {
-			t.Fatalf("got %d, want 2: %+v", len(got), got)
-		}
-		for _, want := range cits {
-			g := got[string(want.ID)]
-			if !reflect.DeepEqual(g.Citation, want) || g.ArtifactLabel != "Scan" || g.GraphName != graph.Name || !bytes.Equal(g.SourceID, src.ID) {
-				t.Errorf("%s = %+v, want %+v with Artifact Scan, graph %q, Source %x", want.Ref, g, want, graph.Name, src.ID)
-			}
-		}
-	})
-	t.Run("a repeated id once and a missing id absent", func(t *testing.T) {
-		got, err := listCited([][]byte{cits[0].ID, cits[0].ID, make([]byte, 16)})
-		if err != nil || len(got) != 1 {
-			t.Fatalf("got %+v, %v; want one entry", got, err)
-		}
-	})
-	t.Run("no ids", func(t *testing.T) {
-		got, err := listCited(nil)
-		if err != nil || got == nil || len(got) != 0 {
-			t.Fatalf("got %+v, %v; want an empty map", got, err)
-		}
-	})
-	t.Run("a Citation whose Artifact row is gone reads an empty label", func(t *testing.T) {
-		// The catalog holds one connection, so the pragma is set outside any
-		// transaction.
-		if _, err := db.Exec(`PRAGMA foreign_keys=OFF`); err != nil {
-			t.Fatal(err)
-		}
-		defer func() { _, _ = db.Exec(`PRAGMA foreign_keys=ON`) }()
-		gone := bytes.Repeat([]byte{9}, 16)
-		if _, err := db.Exec(`UPDATE citations SET artifact_id = ? WHERE id = ?`, gone, cits[1].ID); err != nil {
-			t.Fatal(err)
-		}
-		got, err := listCited([][]byte{cits[1].ID})
-		if err != nil {
-			t.Fatal(err)
-		}
-		g, ok := got[string(cits[1].ID)]
-		if !ok || g.ArtifactLabel != "" || g.GraphName != graph.Name || !bytes.Equal(g.ArtifactID, gone) {
-			t.Fatalf("got %+v, want the Citation with no Artifact label", g)
-		}
-	})
+	}
+	if got := getMany(nil); got == nil || len(got) != 0 {
+		t.Fatalf("no ids: got %+v, want an empty map", got)
+	}
 }
 
 func TestFirstOfSource(t *testing.T) {

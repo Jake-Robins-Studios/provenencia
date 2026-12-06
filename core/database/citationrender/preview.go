@@ -120,7 +120,7 @@ func renderPreviewTx(tx *sql.Tx, in PreviewInput) (Preview, error) {
 
 	text := typed
 	if in.Format == nil {
-		if id := sub.typeID(); id != nil {
+		if id := sub.path.TypeID; id != nil {
 			formats, err := sourcetypes.StoredFormatsTx(tx, [][]byte{id})
 			if err != nil {
 				return Preview{}, err

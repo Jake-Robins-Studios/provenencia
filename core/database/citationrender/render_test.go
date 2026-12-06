@@ -29,6 +29,7 @@ import (
 	"github.com/Jake-Robins-Studios/provenencia/core/database/users"
 	"github.com/Jake-Robins-Studios/provenencia/core/datevalue"
 	"github.com/Jake-Robins-Studios/provenencia/core/datevalue/datevaluetest"
+	"github.com/Jake-Robins-Studios/provenencia/core/depictionvalue/depictionvaluetest"
 	"github.com/Jake-Robins-Studios/provenencia/core/ref"
 	"github.com/Jake-Robins-Studios/provenencia/core/valuemark"
 	"github.com/Jake-Robins-Studios/provenencia/core/vocabkey"
@@ -493,7 +494,7 @@ func TestRender(t *testing.T) {
 			t.Errorf("full = %q", r.Full.Plain())
 		}
 	})
-	t.Run("a Citation's Source is its graph's", func(t *testing.T) {
+	t.Run("a Citation's Source comes through its Artifact", func(t *testing.T) {
 		w := newWorld(t)
 		k := w.userField("k")
 		typ := w.newType("Book of hours", sourcetypes.Formats{Full: `{source.title}: {meta.k}`})
@@ -505,17 +506,17 @@ func TestRender(t *testing.T) {
 		var id []byte
 		w.craft(func() { id = w.cite(artB.ID, graphA.ID, "", pageLocator("1")) })
 		r := one(t, w, id)
-		if r.Full.Plain() != "Source A: from B" {
+		if r.Full.Plain() != "Source B: from B" {
 			t.Errorf("full = %q", r.Full.Plain())
 		}
 	})
-	t.Run("a Citation with a missing graph row has no format to render", func(t *testing.T) {
+	t.Run("a Citation with a missing graph row still renders from its Artifact's Source", func(t *testing.T) {
 		w, _, _, art, _ := base(t, `{source.title}`, "")
 		var id []byte
 		w.craft(func() { id = w.cite(art.ID, databasetest.BenchID(3, 99), "", pageLocator("1")) })
 		r := one(t, w, id)
-		if len(r.Full.Runs) != 0 {
-			t.Errorf("full = %q", r.Full.Plain())
+		if r.Full.Plain() != "Family Bible" {
+			t.Errorf("full = %q, want the Source's title", r.Full.Plain())
 		}
 	})
 
@@ -701,5 +702,61 @@ func TestRenderAll(t *testing.T) {
 	}
 	if rs, err := RenderAll(w.c, ids, w.c.Graph().PageInputs()); err != nil || len(rs) != len(ids) {
 		t.Fatalf("RenderAll over %d ids: %d, %v", len(ids), len(rs), err)
+	}
+}
+
+// TestBoardAgreesWithRender: a Citation's metadata board counts a built-in as an
+// answer exactly when its rendered citation prints it.
+func TestBoardAgreesWithRender(t *testing.T) {
+	for _, tc := range []struct {
+		name, format        string
+		label, locator      string
+		date                bool
+		wantPlain, wantNone string
+	}{
+		{"label", `{meta.leaf|citation.label}.`, "Entry 12", pageLocator("1"), false, "Entry 12.", "."},
+		{"image", `{meta.leaf|citation.image}.`, "", depictionvaluetest.Locator, false, "1.", "."},
+		{"date", `{meta.leaf|source.date:year}.`, "", pageLocator("1"), true, "1880.", "."},
+	} {
+		for _, set := range []bool{true, false} {
+			t.Run(tc.name+" set="+strconv.FormatBool(set), func(t *testing.T) {
+				w := newWorld(t)
+				w.userField("leaf")
+				typ := w.newType("Entry", sourcetypes.Formats{Full: tc.format})
+				src := w.source(typ.ID, "Family Bible")
+				label, loc := "", pageLocator("14")
+				if set {
+					label, loc = tc.label, tc.locator
+					if tc.date {
+						w.setDate(src.ID, datevaluetest.YMD(1880, 0, 0), valuemark.Mark{})
+					}
+				}
+				id := w.cite(w.artifact(src.ID, "Scan").ID, w.graph(src.ID).ID, label, loc)
+				got := w.render(id)
+				if len(got) != 1 {
+					t.Fatalf("got %d results", len(got))
+				}
+				want := tc.wantNone
+				if set {
+					want = tc.wantPlain
+				}
+				if got[0].Full.Plain() != want {
+					t.Errorf("full = %q, want %q", got[0].Full.Plain(), want)
+				}
+				boards, err := sourcemetadata.ListWorkspaces(w.c, []sourcemetadata.Owner{{Level: vocabkey.LevelCitation, ID: id}})
+				if err != nil {
+					t.Fatal(err)
+				}
+				var met, found bool
+				for _, e := range boards[0].Entries {
+					if e.Field.Key == "leaf" {
+						met, found = e.Annotation.MetElsewhere, true
+					}
+				}
+				if !found || met != set {
+					t.Errorf("leaf on the board: found %v, met elsewhere %v; want met elsewhere %v", found, met, set)
+				}
+			})
+		}
 	}
 }

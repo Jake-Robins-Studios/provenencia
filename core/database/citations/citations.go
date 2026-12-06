@@ -97,12 +97,7 @@ var (
 		WHERE g.source_id = ? ORDER BY c.id LIMIT 1`
 
 	// Binds: ids, in sqlbatch batches.
-	sqlListCitedIn = `SELECT ` + columns("c") + `,
-		COALESCE(a.label, ''), COALESCE(g.name, ''), g.source_id
-		FROM citations c
-		LEFT JOIN artifacts a ON a.id = c.artifact_id
-		LEFT JOIN evidence_graphs g ON g.id = c.graph_id
-		WHERE c.id IN (`
+	sqlGetManyIn = `SELECT ` + columns("") + ` FROM citations WHERE id IN (`
 )
 
 // columns is the nine citations columns scanRow reads, each prefixed with
@@ -124,17 +119,6 @@ type Citation struct {
 	Label                  string
 	TranscriptionUncertain bool
 	TranscriptionNote      string
-}
-
-// Cited is a Citation with what a citation renders from beside it: its
-// Artifact's label, its Evidence graph's name and that graph's Source, which is
-// the Citation's Source (a Citation never leaves its graph). A missing row
-// reads as empty.
-type Cited struct {
-	Citation
-	ArtifactLabel string
-	GraphName     string
-	SourceID      []byte
 }
 
 // ListedCitation is a Citation plus its Observation count and the people it names.
@@ -485,24 +469,21 @@ func GetTx(tx *sql.Tx, id []byte) (Citation, error) {
 	return scanOne(tx.QueryRow(sqlGet, id))
 }
 
-// ListCitedTx returns the Citations with the given ids, each with its
-// Artifact's label, its graph's name and the graph's Source id, keyed by
-// string(id). A repeated id counts once and an id with no Citation is absent;
-// no ids returns an empty map and runs no query.
-func ListCitedTx(tx *sql.Tx, ids [][]byte) (map[string]Cited, error) {
+// GetManyTx returns the Citations with the given ids, keyed by string(id). A
+// repeated id counts once and an id with no Citation is absent; no ids returns
+// an empty map and runs no query.
+func GetManyTx(tx *sql.Tx, ids [][]byte) (map[string]Citation, error) {
 	ids = database.UniqueBlobIDs(ids)
-	out := make(map[string]Cited, len(ids))
+	out := make(map[string]Citation, len(ids))
 	if len(ids) == 0 {
 		return out, nil
 	}
-	err := sqlbatch.Query(tx, sqlListCitedIn, ")", nil, ids, func(rows *sql.Rows) error {
-		var cited Cited
-		c, err := scanRow(rows, &cited.ArtifactLabel, &cited.GraphName, &cited.SourceID)
+	err := sqlbatch.Query(tx, sqlGetManyIn, ")", nil, ids, func(rows *sql.Rows) error {
+		c, err := scanRow(rows)
 		if err != nil {
 			return err
 		}
-		cited.Citation = c
-		out[string(c.ID)] = cited
+		out[string(c.ID)] = c
 		return nil
 	})
 	if err != nil {

@@ -4810,3 +4810,91 @@ func TestSeededDraftBoardMatchesCreate(t *testing.T) {
 		})
 	}
 }
+
+// pageLabelLocator is a Citation locator stored before S15-59, with a page_label
+// alone: reads ignore the label, so the selector is no file page.
+const pageLabelLocator = `{"version":1,"selectors":[{"type":"page","page_label":"14"}]}`
+
+// citedOf is a Citation of src with the label and locator, and the Artifact and
+// graph it sits on.
+type citedOf struct {
+	citation, artifact, graph Owner
+}
+
+func newCited(t testing.TB, c *database.Catalog, userID []byte, src sources.Source, label, locatorJSON string) citedOf {
+	t.Helper()
+	cit := newLevelOwner(t, c, userID, src, vocabkey.LevelCitation)
+	db := dbtest.MustDB(t, c)
+	if _, err := db.Exec(`UPDATE citations SET label = ?, locator_json = ? WHERE id = ?`, database.NullString(label), locatorJSON, cit.ID); err != nil {
+		t.Fatal(err)
+	}
+	c.Graph().Drop()
+	var artID, graphID []byte
+	if err := db.QueryRow(`SELECT artifact_id, graph_id FROM citations WHERE id = ?`, cit.ID).Scan(&artID, &graphID); err != nil {
+		t.Fatal(err)
+	}
+	return citedOf{
+		citation: cit,
+		artifact: Owner{Level: vocabkey.LevelArtifact, ID: artID},
+		graph:    Owner{Level: vocabkey.LevelGraph, ID: graphID},
+	}
+}
+
+// TestCitationBoardBuiltins: a Citation's board counts the Citation's label and
+// image as answers, as its rendered citation does; the boards that hold no
+// Citation do not.
+func TestCitationBoardBuiltins(t *testing.T) {
+	c, userID := vocabWorld(t)
+	for _, format := range []struct{ name, full string }{
+		{"label", "{meta.leaf|citation.label}."},
+		{"image", "{meta.leaf|citation.image}."},
+	} {
+		ty := testType(t, c, userID, "Entry "+format.name, sourcetypes.Formats{Full: format.full}, "leaf")
+		src := newSource(t, c, userID, ty.ID, "Entry book "+format.name)
+		for _, set := range []bool{true, false} {
+			label, loc := "", pageLabelLocator
+			switch {
+			case set && format.name == "label":
+				label, loc = "Entry 12", citationstest.PageLocator
+			case set:
+				loc = citationstest.PageLocator
+			case format.name == "image":
+				label = "Entry 12"
+			}
+			cited := newCited(t, c, userID, src, label, loc)
+			boards := map[string]func() Board{
+				"saved Citation": func() Board { return boardOf(t, c, cited.citation) },
+				"draft with Owner": func() Board {
+					b, err := ListDraftWorkspace(c, DraftBoard{Level: vocabkey.LevelCitation, Owner: &cited.citation})
+					if err != nil {
+						t.Fatal(err)
+					}
+					return b
+				},
+				"Artifact": func() Board { return boardOf(t, c, cited.artifact) },
+				"draft with Parents": func() Board {
+					b, err := ListDraftWorkspace(c, DraftBoard{Level: vocabkey.LevelCitation, Parents: []Owner{cited.graph, cited.artifact}})
+					if err != nil {
+						t.Fatal(err)
+					}
+					return b
+				},
+			}
+			for name, board := range boards {
+				t.Run(format.name+" set="+strconv.FormatBool(set)+" "+name, func(t *testing.T) {
+					e, ok := entryOf(board().Entries, "leaf")
+					if !ok || e.Annotation.Need != citationformat.NeedNeeded {
+						t.Fatalf("leaf entry = %+v, %v; want needed", e.Annotation, ok)
+					}
+					want := set && (name == "saved Citation" || name == "draft with Owner")
+					if e.Annotation.MetElsewhere != want {
+						t.Errorf("MetElsewhere = %v, want %v", e.Annotation.MetElsewhere, want)
+					}
+					if want && (len(e.Annotation.Alternatives) != 1 || e.Annotation.Alternatives[0].Builtin != format.name || e.Annotation.Alternatives[0].Level != vocabkey.LevelCitation) {
+						t.Errorf("alternatives = %+v, want citation.%s", e.Annotation.Alternatives, format.name)
+					}
+				})
+			}
+		}
+	}
+}

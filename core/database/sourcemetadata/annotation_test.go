@@ -144,7 +144,7 @@ func TestAnnotate(t *testing.T) {
 		}
 		v.Rows[owner] = own
 		if date != nil {
-			v.Builtins = map[citationformat.Target]citationformat.Value{citationformat.SourceDate: *date}
+			v.builtins = map[citationformat.Target]citationformat.Value{citationformat.SourceDate: *date}
 		}
 		return v
 	}
@@ -284,7 +284,7 @@ func TestCitationValuesResolve(t *testing.T) {
 		return CitationValues{
 			Rows:     rows,
 			Fields:   map[string]metadatafields.Field{string(a[:]): loaded},
-			Builtins: map[citationformat.Target]citationformat.Value{citationformat.SourceDate: dated},
+			builtins: map[citationformat.Target]citationformat.Value{citationformat.SourceDate: dated},
 		}
 	}
 	tests := []struct {
@@ -331,7 +331,7 @@ func TestCitationValuesResolve(t *testing.T) {
 	t.Run("Without copies", func(t *testing.T) {
 		v := build(map[vocabkey.Level]map[string]Row{src: rows("9", supplied)})
 		_ = v.Without(src)
-		if _, ok := v.Rows[src]; !ok || len(v.Builtins) != 1 {
+		if _, ok := v.Rows[src]; !ok || len(v.builtins) != 1 {
 			t.Errorf("Without changed its receiver: %+v", v)
 		}
 	})

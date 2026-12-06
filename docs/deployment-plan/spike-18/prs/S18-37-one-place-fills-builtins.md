@@ -1,6 +1,7 @@
 # S18-37 — A board and its citation fill built-ins from one place
 
-**Status:** Planned
+**Status:** Landed in [#1179](https://github.com/Jake-Robins-Studios/provenencia/pull/1179) (2026-12-06)
+**Landed:** The version bump is 0.74.1 → 0.74.2 (the base had moved on). The two `TestRender` fixtures that crafted a graph and Artifact on different Sources were rewritten to D-3 (the Source comes through the Artifact; a missing graph row still renders), by the user's decision.
 **Spike / slice:** Spike 18 · Batch 11 — Boards and the test fake
 **Map row:** [`../deployment-plan.md`](../deployment-plan.md#pr-map)
 **Brief:** — (no chrome change: the boards draw the same rows; only what a Citation board's flag says changes)
@@ -8,7 +9,7 @@
 **Depends on:** —
 **Blocks:** —
 **Branch:** `s18-37-one-place-fills-builtins`
-**Version bump:** patch, 0.72.2 → 0.72.3 (STEP-5) — a Citation's board stops flagging a field its citation already prints ([`docs/versioning.md`](../../../versioning.md))
+**Version bump:** patch, 0.74.1 → 0.74.2 (STEP-5) — a Citation's board stops flagging a field its citation already prints ([`docs/versioning.md`](../../../versioning.md))
 **Skills to load:** [`add-catalog-query`](../../../../.agents/skills/add-catalog-query/SKILL.md), [`add-catalog-model`](../../../../.agents/skills/add-catalog-model/SKILL.md)
 **Rules that bind:** `.cursor/rules/go-tests.mdc`
 **Context:** [audit M7](../app-audit.md#m7--a-citations-board-and-its-rendered-citation-disagree), audit L13; [`citation-formats.md` Rendering](../../../citation-formats.md#rendering); working rules: "(Batch 11) One place fills a citation's built-ins", "The Citation composer gets no new work"; bar 19

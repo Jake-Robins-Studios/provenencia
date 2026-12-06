@@ -175,7 +175,7 @@ func listCitationWorkspacesTx(tx *sql.Tx, owners []Owner) ([]Board, []string, er
 // CitationValues answers a format's targets from what one render or board
 // loaded: a field named by id from the rows of the nearest level that holds it
 // (or, when the target names a level, from that level's rows alone), and a
-// built-in from Builtins. Any other target answers the zero Value: a field
+// built-in from the Path it was built from. Any other target answers the zero Value: a field
 // named by key (stored formats name fields by id), a built-in nothing set, a
 // level with no rows. A board and a render both build it, so they cannot
 // disagree about what answers. Nearest is the one place the levels are walked;
@@ -187,14 +187,14 @@ type CitationValues struct {
 	// Fields holds the field rows that loaded; a value whose field row did not
 	// load still answers, with no unknown text.
 	Fields map[string]metadatafields.Field
-	// Builtins holds the value of each built-in the caller can answer.
-	Builtins map[citationformat.Target]citationformat.Value
+	// builtins holds the value of each built-in the Path's rows answer.
+	builtins map[citationformat.Target]citationformat.Value
 }
 
 // Resolve implements citationformat.Resolver.
 func (v CitationValues) Resolve(t citationformat.Target) citationformat.Value {
 	if t.Builtin != "" {
-		return v.Builtins[t]
+		return v.builtins[t]
 	}
 	if !t.Field.ByID() {
 		return citationformat.Value{}
@@ -226,22 +226,22 @@ func (v CitationValues) Nearest(id uuid.UUID) (Row, bool) {
 }
 
 // Without is the values as if level l held nothing: a copy whose Rows lack l
-// and whose Builtins lack every target at l. It shares Fields. A board asks it
+// and whose built-ins lack every target at l. It shares Fields. A board asks it
 // what the levels above the owner answer.
 func (v CitationValues) Without(l vocabkey.Level) CitationValues {
 	out := CitationValues{
 		Rows:     make(map[vocabkey.Level]map[string]Row, len(v.Rows)),
 		Fields:   v.Fields,
-		Builtins: make(map[citationformat.Target]citationformat.Value, len(v.Builtins)),
+		builtins: make(map[citationformat.Target]citationformat.Value, len(v.builtins)),
 	}
 	for level, rows := range v.Rows {
 		if level != l {
 			out.Rows[level] = rows
 		}
 	}
-	for t, val := range v.Builtins {
+	for t, val := range v.builtins {
 		if t.Level != l {
-			out.Builtins[t] = val
+			out.builtins[t] = val
 		}
 	}
 	return out
@@ -436,11 +436,19 @@ type ownerAbove struct {
 	// date, when set, is the Source date in place of the Source row's: the
 	// board's Source has no row yet.
 	date *citationformat.Value
+	// builtins are the built-ins the rows on the owner's path answer, set by
+	// readBuiltinsTx.
+	builtins map[citationformat.Target]citationformat.Value
 }
 
-// ancestors are the owners above this one, nearest first (OwnersAbove).
+// ancestors are the owners above this one, nearest first (ownersAbove).
 func (a ownerAbove) ancestors() []Owner {
-	return OwnersAbove(a.owner.Level, a.upIDs, a.sourceID)
+	return ownersAbove(a.owner.Level, a.upIDs, a.sourceID)
+}
+
+// owners is the owner, then the owners above it, nearest first.
+func (a ownerAbove) owners() []Owner {
+	return append([]Owner{a.owner}, a.ancestors()...)
 }
 
 // typesIn reads each owner's Source type, Source and up ids at one level,
@@ -468,17 +476,21 @@ func typesIn(tx *sql.Tx, st *store, ids [][]byte, fn func(ownerAbove)) error {
 	})
 }
 
-// ValuesOf is the resolver over the stored rows of the owners given, one level
-// each, and the field rows that loaded. Its Builtins are empty: each caller
-// sets those it can answer.
-func ValuesOf(rows OwnerRows, owners []Owner, fields map[string]metadatafields.Field) CitationValues {
+// ValuesOf is the resolver over the stored rows of the owners on a Path, one
+// level each, the field rows that loaded, and the built-ins the Path's rows
+// answer. A board and a render both build their values here, so a built-in
+// reaches both at once.
+func ValuesOf(rows OwnerRows, p Path, fields map[string]metadatafields.Field) CitationValues {
 	v := CitationValues{
-		Rows:     make(map[vocabkey.Level]map[string]Row, len(owners)),
+		Rows:     make(map[vocabkey.Level]map[string]Row, len(p.Owners)),
 		Fields:   fields,
-		Builtins: map[citationformat.Target]citationformat.Value{},
+		builtins: make(map[citationformat.Target]citationformat.Value, len(p.builtins)),
 	}
-	for _, o := range owners {
+	for _, o := range p.Owners {
 		v.Rows[o.Level] = rows.Of(o)
+	}
+	for t, val := range p.builtins {
+		v.builtins[t] = val
 	}
 	return v
 }

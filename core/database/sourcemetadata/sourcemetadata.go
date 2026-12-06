@@ -1182,13 +1182,22 @@ func listWorkspaces(tx *sql.Tx, owners []Owner) (map[string]Board, error) {
 	return out, nil
 }
 
-// readAbove reads each owner's Source type, Source and up ids, one query per
-// level per batch, keyed by Owner.key. An owner with no row is ErrInvalid.
-func readAbove(tx *sql.Tx, owners []Owner) (map[string]ownerAbove, error) {
+// readAboveFound reads each owner's Source type, Source and up ids, one query
+// per level per batch, keyed by Owner.key. An owner with no row is absent.
+func readAboveFound(tx *sql.Tx, owners []Owner) (map[string]ownerAbove, error) {
 	out := make(map[string]ownerAbove, len(owners))
 	err := eachLevel(owners, func(st *store, ids [][]byte) error {
 		return typesIn(tx, st, ids, func(a ownerAbove) { out[a.owner.key()] = a })
 	})
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// readAbove is readAboveFound, with an owner that has no row ErrInvalid.
+func readAbove(tx *sql.Tx, owners []Owner) (map[string]ownerAbove, error) {
+	out, err := readAboveFound(tx, owners)
 	if err != nil {
 		return nil, err
 	}
@@ -1217,7 +1226,6 @@ func buildBoards(tx *sql.Tx, boards []ownerAbove) ([]Board, error) {
 		}
 	}
 	keys := make([]typeLevel, 0, len(boards))
-	var sourceIDs [][]byte
 	for _, b := range boards {
 		if b.draft == nil {
 			own = append(own, b.owner)
@@ -1227,9 +1235,6 @@ func buildBoards(tx *sql.Tx, boards []ownerAbove) ([]Board, error) {
 			add(a)
 		}
 		keys = append(keys, typeLevel{string(b.typeID), b.owner.Level})
-		if b.date == nil {
-			sourceIDs = append(sourceIDs, b.sourceID)
-		}
 	}
 	needsOf, suggestionsOf, err := readTypeNeedsAndSuggestions(tx, keys)
 	if err != nil {
@@ -1239,18 +1244,9 @@ func buildBoards(tx *sql.Tx, boards []ownerAbove) ([]Board, error) {
 	if err != nil {
 		return nil, err
 	}
-	valuesOf := GroupByOwner(valueRows)
-	srcs, err := sources.GetManyTx(tx, sourceIDs)
-	if err != nil {
+	rowsOf := GroupByOwner(valueRows)
+	if err := readBuiltinsTx(tx, boards); err != nil {
 		return nil, err
-	}
-	dateOf := make(map[string]citationformat.Value, len(srcs))
-	for _, id := range sourceIDs {
-		src, ok := srcs[string(id)]
-		if !ok {
-			return nil, sources.ErrNotFound
-		}
-		dateOf[string(id)] = sources.CitationDate(src)
 	}
 	layoutOf, err := listLayoutByOwners(tx, own)
 	if err != nil {
@@ -1258,7 +1254,7 @@ func buildBoards(tx *sql.Tx, boards []ownerAbove) ([]Board, error) {
 	}
 	for _, b := range boards {
 		if b.draft != nil {
-			valuesOf[b.owner.key()] = draftRows(b.owner, *b.draft)
+			rowsOf[b.owner.key()] = draftRows(b.owner, *b.draft)
 			layoutOf[b.owner.key()] = b.draft.Layout
 		}
 	}
@@ -1269,7 +1265,7 @@ func buildBoards(tx *sql.Tx, boards []ownerAbove) ([]Board, error) {
 		for _, s := range suggestionsOf[string(b.typeID)] {
 			inSuggestions[string(s.Field.ID)] = struct{}{}
 		}
-		for _, v := range valuesOf[b.owner.key()] {
+		for _, v := range rowsOf[b.owner.key()] {
 			if _, ok := inSuggestions[string(v.FieldID)]; !ok {
 				extraIDs = append(extraIDs, v.FieldID)
 			}
@@ -1291,17 +1287,11 @@ func buildBoards(tx *sql.Tx, boards []ownerAbove) ([]Board, error) {
 	for i, b := range boards {
 		k := typeLevel{string(b.typeID), b.owner.Level}
 		ln := needsOf[k]
-		in := append([]Owner{b.owner}, b.ancestors()...)
-		r := ValuesOf(valuesOf, in, fields)
-		if b.date != nil {
-			r.Builtins[citationformat.SourceDate] = *b.date
-		} else {
-			r.Builtins[citationformat.SourceDate] = dateOf[string(b.sourceID)]
-		}
+		r := ValuesOf(rowsOf, b.path(), fields)
 		above := r.Without(b.owner.Level)
 		out[i] = Board{Entries: buildEntries(boardInput{
 			suggestions: suggestionsOf[k.typeID],
-			values:      valuesOf[b.owner.key()],
+			values:      rowsOf[b.owner.key()],
 			layout:      layoutOf[b.owner.key()],
 			needs:       ln,
 			fields:      fields,
