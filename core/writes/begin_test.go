@@ -30,17 +30,15 @@ type beginEntry struct {
 // beginAllowed names every function under core/database/<pkg>/ and outside
 // core/writes that begins a transaction, by path#Func (path#Type.Method).
 var beginAllowed = map[string]beginEntry{
-	"core/database/autoreconciler/autoreconciler.go#EnsureCatalog":                                    {beginSetup, "rebuilds the stale cache on open"},
-	"core/database/autoreconciler/autoreconcilertest/autoreconcilertest.go#AssertCacheMatchesRebuild": {beginTestSupport, "compares the cache to a rebuild"},
-	"core/database/evidencegraphs/evidencegraphs.go#EnsureRefs":                                       {beginSetup, "mints missing refs on open"},
-	"core/database/evidencegraphs/evidencegraphstest/scaleseed.go#NewScaleSeed":                       {beginTestSupport, "seeds the scale fixture"},
-	"core/database/graphcache/graphcachetest/graphcachetest.go#Canon.Members":                         {beginTestSupport, "seeds a handle's members"},
-	"core/database/graphcache/graphcachetest/graphcachetest.go#Canon.Date":                            {beginTestSupport, "stores a kept date"},
-	"core/database/namealiases/add.go#AddProductNicknames":                                            {beginSetup, "no caller; S18-30 deletes it"},
-	"core/database/namealiases/namealiases.go#Install":                                                {beginSetup, "catalog create"},
-	"core/database/nameformats/registry.go#Install":                                                   {beginSetup, "catalog create"},
-	"core/database/searchindex/searchindex.go#EnsureCatalog":                                          {beginSetup, "rebuilds the index on open"},
-	"core/database/searchindex/searchindextest/searchindextest.go#AssertDocsMatchRebuild":             {beginTestSupport, "compares documents to a rebuild"},
+	"core/database/autoreconciler/autoreconciler.go#EnsureCatalog":              {beginSetup, "rebuilds the stale cache on open"},
+	"core/database/evidencegraphs/evidencegraphs.go#EnsureRefs":                 {beginSetup, "mints missing refs on open"},
+	"core/database/evidencegraphs/evidencegraphstest/scaleseed.go#NewScaleSeed": {beginTestSupport, "seeds the scale fixture"},
+	"core/database/graphcache/graphcachetest/graphcachetest.go#Canon.Members":   {beginTestSupport, "seeds a handle's members"},
+	"core/database/graphcache/graphcachetest/graphcachetest.go#Canon.Date":      {beginTestSupport, "stores a kept date"},
+	"core/database/namealiases/add.go#AddProductNicknames":                      {beginSetup, "no caller; S18-30 deletes it"},
+	"core/database/namealiases/namealiases.go#Install":                          {beginSetup, "catalog create"},
+	"core/database/nameformats/registry.go#Install":                             {beginSetup, "catalog create"},
+	"core/database/searchindex/searchindex.go#EnsureCatalog":                    {beginSetup, "rebuilds the index on open"},
 }
 
 // beginSite is one function (or the package level, key "rel#") and whether
