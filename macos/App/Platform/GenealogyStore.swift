@@ -689,6 +689,9 @@ struct CatalogEventTitle: Sendable, Equatable {
         case subject
         case couple
         case subjects
+        case organization
+        case organizationCouple
+        case organizations
         case label
         case typeAtPlace
         case type
@@ -706,6 +709,8 @@ struct CatalogEventTitle: Sendable, Equatable {
     /// Subject-role persons in stable order; `nil` reads "unnamed person".
     var subjects: [CatalogNameValue?] = []
     var place: String = ""
+    /// Each organization's title text, in order; read after the subject persons.
+    var organizations: [String] = []
 }
 
 /// One Place as a row, composed by Go from the auto-reconciler cache (S9-25).

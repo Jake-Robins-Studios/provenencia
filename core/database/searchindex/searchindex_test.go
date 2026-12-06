@@ -109,6 +109,28 @@ func TestEventMatchTitleCoupleUsesTypeWord(t *testing.T) {
 	}
 }
 
+func TestEventMatchTitleOrganizations(t *testing.T) {
+	tests := []struct {
+		rule eventtitle.Rule
+		orgs []string
+		want string
+	}{
+		{eventtitle.RuleOrganization, []string{"Acme"}, "Residence of Acme"},
+		{eventtitle.RuleOrganizationCouple, []string{"Acme", "Bolt"}, "Residence of Acme and Bolt"},
+		{eventtitle.RuleOrganizations, []string{"Acme", "Bolt", "Cog"}, "Residence of Acme et al."},
+	}
+	for _, tt := range tests {
+		t.Run(string(tt.rule), func(t *testing.T) {
+			got := eventMatchTitle(conclusionsummaries.EventSummary{
+				Title: eventtitle.Plan{Rule: tt.rule, Parts: eventtitle.Parts{TypeLabel: "Residence", Organizations: tt.orgs}},
+			})
+			if got != tt.want {
+				t.Fatalf("got %q want %q", got, tt.want)
+			}
+		})
+	}
+}
+
 func TestMatchTextListsEachAlternateOnce(t *testing.T) {
 	place := conclusionsummaries.PlaceSummary{Names: []string{"Montréal", "Ville-Marie"}, Parents: []string{"Québec"}}
 	person := conclusionsummaries.PersonSummary{Name: &namevalue.Value{Form: "José Robins"}}

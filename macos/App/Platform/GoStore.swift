@@ -1373,6 +1373,9 @@ struct GoStore: GenealogyStore {
         case .subject: rule = .subject
         case .couple: rule = .couple
         case .subjects: rule = .subjects
+        case .organization: rule = .organization
+        case .organizationCouple: rule = .organizationCouple
+        case .organizations: rule = .organizations
         case .label: rule = .label
         case .typeAtPlace: rule = .typeAtPlace
         case .type: rule = .type
@@ -1387,7 +1390,8 @@ struct GoStore: GenealogyStore {
             typeOrigin: t.typeOrigin,
             typeLabel: t.typeLabel,
             subjects: t.subjects.map { $0.hasName ? mapNameValue($0.name) : nil },
-            place: t.place
+            place: t.place,
+            organizations: t.organizations
         )
     }
 
