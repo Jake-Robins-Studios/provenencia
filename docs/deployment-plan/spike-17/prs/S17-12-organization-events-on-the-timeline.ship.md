@@ -229,6 +229,26 @@ Batch: USR-6 (user, 2026-12-06).
 | --- | --- | --- |
 | USR-6 | When the person took part in an event directly and one of their organizations took part in it too, the row hides the organization ("own row wins"). Common when one source records a household's residence and another records the person's own, promoted into one event | User, 2026-12-06: combine them. One row: the person's own role badges, the via link per organization, direct participants then the organization's members at the time (each person once, a direct participant keeps their direct role), spoken "…, as Subject, via the Smith household". The row shows whatever the window says; the window still picks which other members are listed. Reverses the plan's "own row wins"; composes pieces the S17-D7 and S17-D12 boards already draw, so no new brief |
 
+Path chosen by the user: implementer + review (2026-12-06).
+
+### Fix plan U6
+Load `add-swift-test`, `add-localized-string`.
+
+**X-1 — An own event an organization reaches carries the via mark and the members** (USR-6)
+Files: `core/database/persondetail/timeline.go` (`orgEvents`, `PersonEvents`), `core/database/persondetail/timeline_test.go`; the FFI handler test only if the wire changes (it should not: `PersonEvent.via` and participants already exist).
+Failing test first, in `TestPersonEventsViaOrganization`: Mary took part in R1911 directly as subject and is a member of H as of 1911, H took part in R1911 → one R1911 row with Mary's roles (`subject`), `Via` = [H], and H's other members after the direct participants, each person once (a member who is also a direct participant keeps the direct role). An own event whose organization's window does not reach it (Mary left H in 1920; R1930 own and H's) → her own row, no via, no members. An own event no organization took part in → unchanged. Replace the old "own row wins" assertions; do not keep both.
+Do: `orgEvents` stops skipping own events. It tests them by the same window rule; an own event that passes gains the organizations in `via` and the members in `people`, but is not added to the returned event ids (it is already read). `PersonEvents` keeps the person's roles from the direct participation and merges members as it does for via rows (direct first, each person once). Update the `orgEvents` and `PersonEvent` doc comments ("own row wins" goes).
+Check: `TestPersonEventsQueryCount` counts unchanged; `TestTimelineBudgets` within budget.
+
+**X-2 — A row draws its role badges and its via links together** (USR-6)
+Files: `macos/App/Features/Conclusions/PersonTimelineContent.swift`, `PersonTimelineSection.swift`, `macos/ProvenenciaTests/PersonTimelineContentTests.swift`, preview data.
+Failing test first: a `CatalogPersonEvent` with roles and `via` builds a row with both `roles` and `via`, and its spoken label reads "…, as Subject, via the Smith household" (roles tail, then via tail, then age, as today's order puts each). Change `viaRowHasLinksAndNoRoles` to assert what the data sends, not that roles are absent.
+Do: remove any rule that hides roles when `via` is non-empty (or via when roles are), in content and view. The date and place line keeps the role badges before the date as on any direct row; the via links stay on their own line under it (S17-D7 TV-1). Add a preview row with both.
+Check: Swift tests pass.
+
+**X-3 — Docs**
+The plan's Landed note: the "own row wins" rule is replaced by the combined row (user, 2026-12-06), one line. `docs/deployment-plan/spike-17/organizations.md` § The membership window: if it states "own row wins", correct it.
+
 ## Cost
 Plan: 4,785 words (check-plan-docs info line).
 
