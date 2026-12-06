@@ -208,10 +208,10 @@ struct PersonTimelineContentTests {
             CatalogEventParticipant(person: Data.person("p\($0)", "P \($0) Weber"), roles: [Data.role("mourner")])
         }
         let shown = content(timeline)
-        #expect(shown.row(holdingCard: "big-p1") == "big")
-        #expect(shown.row(holdingCard: "big") == nil)
-        #expect(shown.row(holdingCard: "big-p20") == nil)
-        #expect(shown.row(holdingCard: "unknown") == nil)
+        #expect(shown.row(holdingStop: "big-p1") == "big")
+        #expect(shown.row(holdingStop: "big") == nil)
+        #expect(shown.row(holdingStop: "big-p20") == nil)
+        #expect(shown.row(holdingStop: "unknown") == nil)
     }
 
     /// T-7 (AC-2.1 – AC-2.4, D-9): an anchor resolves to the row, the card, or the Show more of the
@@ -400,7 +400,7 @@ struct PersonTimelineContentTests {
         let link = PersonTimelineContent.viaID(eventId: "m2", organizationId: "smith")
         #expect(target(shown, link, row: "m2") == link)
         #expect(shown.isShown(link))
-        #expect(shown.row(holdingCard: link) == "m2")
+        #expect(shown.row(holdingStop: link) == "m2")
         let gone = PersonTimelineContent.viaID(eventId: "m2", organizationId: "gone")
         #expect(target(shown, gone, row: "m2") == nil)
         #expect(!shown.isShown(gone))
@@ -417,6 +417,13 @@ struct PersonTimelineContentTests {
         #expect(!folded.isShown(hidden))
         #expect(target(folded, PersonTimelineContent.viaID(eventId: hidden, organizationId: "smith"), row: hidden)
             == PersonTimelineContent.moreID(.dated))
+    }
+
+    /// F-2: a via link gone from a row that hides people has no stop, not the participants' Show more.
+    @Test func goneViaLinkHasNoStopOnARowWithHiddenPeople() {
+        let big = content(Data.largeEvent)
+        let gone = PersonTimelineContent.viaID(eventId: "big", organizationId: "gone")
+        #expect(big.anchorStop(for: ConclusionSectionAnchor(part: .timeline, id: gone, row: "big")!) == nil)
     }
 
     @Test func rolesLocationsAndSpoken() {

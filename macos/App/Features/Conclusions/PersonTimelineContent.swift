@@ -70,6 +70,11 @@ struct PersonTimelineContent: Equatable {
 
         /// The flag's tooltip.
         var ageHelp: String { PersonTimelineContent.ageWords(age).help }
+
+        /// Whether `id` is a participant card or a via link drawn on this row.
+        func holdsStop(_ id: String) -> Bool {
+            participants.contains { $0.id == id } || via.contains { $0.id == id }
+        }
     }
 
     struct Marker: Equatable {
@@ -203,12 +208,10 @@ struct PersonTimelineContent: Equatable {
         guard anchor.part == .timeline else { return nil }
         let eventID = anchor.row ?? anchor.id
         if let row = items.compactMap(\.eventRow).first(where: { $0.id == eventID }) {
-            if anchor.row == nil
-                || row.participants.contains(where: { $0.id == anchor.id })
-                || row.via.contains(where: { $0.id == anchor.id }) {
+            if anchor.row == nil || row.holdsStop(anchor.id) {
                 return anchor.id
             }
-            guard row.participantsHidden > 0 else { return nil }
+            guard !Self.isViaID(anchor.id), row.participantsHidden > 0 else { return nil }
             return Self.participantsMoreID(eventId: row.id)
         }
         if hiddenUndatedIDs.contains(eventID) {
@@ -222,17 +225,13 @@ struct PersonTimelineContent: Equatable {
 
     /// Whether `id` (a row's event id, a participant card's id or a via link's id) is drawn.
     func isShown(_ id: String) -> Bool {
-        items.compactMap(\.eventRow).contains {
-            $0.id == id || $0.participants.contains { $0.id == id } || $0.via.contains { $0.id == id }
-        }
+        items.compactMap(\.eventRow).contains { $0.id == id || $0.holdsStop(id) }
     }
 
     /// The event id of the row that shows the card or via link `id`; nil for a row's title or an
     /// unknown id.
-    func row(holdingCard id: String) -> String? {
-        items.compactMap(\.eventRow).first {
-            $0.participants.contains { $0.id == id } || $0.via.contains { $0.id == id }
-        }?.id
+    func row(holdingStop id: String) -> String? {
+        items.compactMap(\.eventRow).first { $0.holdsStop(id) }?.id
     }
 
     init(
@@ -402,7 +401,12 @@ struct PersonTimelineContent: Equatable {
 
     /// The stop id of the link from a row to an organization it was reached through; its prefix
     /// keeps it apart from a participant card's id.
-    static func viaID(eventId: String, organizationId: String) -> String { "via.\(eventId).\(organizationId)" }
+    static func viaID(eventId: String, organizationId: String) -> String { "\(viaPrefix)\(eventId).\(organizationId)" }
+
+    private static let viaPrefix = "via."
+
+    /// Whether `id` was made by `viaID(eventId:organizationId:)`.
+    static func isViaID(_ id: String) -> Bool { id.hasPrefix(viaPrefix) }
 
     private static func row(
         _ event: CatalogPersonEvent,
