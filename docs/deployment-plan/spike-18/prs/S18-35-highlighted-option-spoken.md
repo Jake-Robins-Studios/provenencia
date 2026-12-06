@@ -1,6 +1,6 @@
 # S18-35 — The highlighted option is spoken in Find and combo boxes
 
-**Status:** Planned
+**Status:** Landed in #1171 (2026-12-05)
 **Spike / slice:** Spike 18 · Batch 10 — Kit VoiceOver
 **Map row:** [`../deployment-plan.md`](../deployment-plan.md#pr-map)
 **Brief:** — (no chrome change: the PR changes what VoiceOver speaks and where a remote combo box's highlight starts, which `PVPopupListRow` already draws; the map's Design track says S18-35 is not gated)
@@ -13,6 +13,7 @@
 **Rules that bind:** `.cursor/rules/design-system-layers.mdc`, `.cursor/rules/macos-l10n.mdc`, `.cursor/rules/swift-tests.mdc`
 **Context:** [audit M25](../app-audit.md#m25--voiceover-never-hears-the-highlighted-option-in-find-or-a-combo-box); working rules: "(Batch 10) The kit speaks; call sites do not opt in", spike-wide "The Citation composer is frozen"; the map's scope entry for S18-35 (the remote combo box note from `docs/ideas/kit-layering.md`, the `option` helper note from `docs/ideas/swift-test-fixtures.md`, both moved into the map); [S18-34](S18-34-errors-spoken-by-default.md) (landed #1087), whose danger callouts already speak a failed search
 **Planned:** 2026-12-06 against `main` @ `8286827`
+**Landed:** `main` was at 0.73.0, so the bump is 0.73.0 to 0.73.1. `attached(_:)` in `PVTextAreaCompletionTests` keeps its five-member tuple: the fifth is `accepted`, which a test still reads (the plan named an `announced` member that was not in the tuple). Otherwise as planned.
 **Review:** [`S18-35-highlighted-option-spoken.review.md`](S18-35-highlighted-option-spoken.review.md) — Fits with changes, Ready with changes; 2 rounds
 
 ### Implementer — read this first
