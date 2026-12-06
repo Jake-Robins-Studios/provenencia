@@ -50,8 +50,9 @@ type Timeline struct {
 // membership window reaches it, it also gains Via and the members as below. A
 // row the person did not take part in has no roles. Via lists each organization
 // whose membership window passes, once, in Affiliations order. Besides the
-// event's own other participants a row lists, last, the other members of those organizations whose
-// membership window overlaps the event, each once, with the membership's role.
+// event's own other participants a row lists, last, the other members of
+// those organizations whose membership window overlaps the event, each once,
+// with the membership's role.
 //
 // It records on in the person, its participation links, every event they reach
 // and every other participant on the event rows, whether or not it shows them,
@@ -244,11 +245,12 @@ func PersonEvents(c *database.Catalog, entityID []byte, in *graphcache.PageInput
 // and keeps an event that is undated or overlaps any window of the person's
 // memberships in that organization (an event is read at its widest), one the
 // person took part in themselves (own) included. It returns the passing event
-// ids in first-seen order, own events left out (they are already read), and, for each, the organizations it passed through, once each, in
-// affiliations' order, and, for each, the other members of those organizations whose
-// membership window overlaps the event (or any, for an undated event), as participants
-// with the membership's role (orgMembers), and those members' summaries, once each. A candidate
-// is read from its node, not composed.
+// ids in first-seen order, own events left out (they are already read); for
+// each passing event, own or not, the organizations it passed through, once
+// each, in affiliations' order, and the other members of those organizations
+// whose membership window overlaps the event (or any, for an undated event), as
+// participants with the membership's role (orgMembers); and those members'
+// summaries, once each. A candidate is read from its node, not composed.
 func orgEvents(c *database.Catalog, in *graphcache.PageInputs, affiliations []Affiliation, own map[string]bool, self []byte, me conclusionsummaries.PersonSummary,
 	label func(id []byte, key string) (conclusionsummaries.Term, bool), types map[string][]byte) ([][]byte, map[string][][]byte, map[string][]conclusionsummaries.EventParticipant, []conclusionsummaries.PersonSummary, error) {
 	participationType, eventType := types[vocabkey.BridgeOrganizationParticipation], types[vocabkey.Event]
