@@ -332,8 +332,7 @@ func TestPersonEvents(t *testing.T) {
 
 // org adds an organization titled by its name.
 func (w *kinWorld) org(name string) []byte {
-	id := w.k.Entity("organization")
-	w.k.Text(id, "organization_name", name)
+	id := w.k.Organization(name)
 	w.names[string(id)] = name
 	return id
 }
@@ -684,11 +683,16 @@ func TestPersonEventsQueryCount(t *testing.T) {
 			}
 			return queries
 		}
-		// Loads go in batches of sqlbatch.Size ids, so the counts are compared below
-		// one batch: they grow with batches, never with events.
+		// Loads go in batches of sqlbatch.Size ids, so counts are equal within the
+		// same number of batches: they grow with batches, never with events.
 		a, b := count(1), count(100)
 		if a == 0 || a != b {
 			t.Fatalf("queries: one organization event %d, 100 events %d", a, b)
+		}
+		// 300 and 400 events each load their 2 ids apiece in two sqlbatch.Size batches.
+		c3, c4 := count(300), count(400)
+		if c3 == 0 || c3 != c4 {
+			t.Fatalf("queries: 300 organization events %d, 400 events %d", c3, c4)
 		}
 	})
 	t.Run("AC-2.3", func(t *testing.T) {

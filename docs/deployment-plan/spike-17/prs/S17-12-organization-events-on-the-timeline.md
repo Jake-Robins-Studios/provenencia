@@ -30,7 +30,7 @@
 
 ## Landed
 
-- T-5 compares 1 and 100 organization events, not 1 and 300: at 300 events `in.Nodes` loads 600 ids in two `sqlbatch.Size` (500) batches, 28 loads against 34. Loads grow per batch, not per event, so AC-3.2's "equal at 300" cannot hold; the test holds it equal below one batch.
+- AC-3.2 was reworded (user, 2026-12-06): at 300 events `in.Nodes` loads 600 ids in two `sqlbatch.Size` (500) batches, 28 loads against 34 for one event, so the count is equal within the same number of batches. T-5 compares 1 vs 100 events (one batch) and 300 vs 400 events (two batches).
 - `main` was 0.73.1 at implementation, not 0.73.0; the bump is to 0.74.0 as planned.
 - `TestTimelineBudgets` takes about 190 s to build its fixture, so `persondetail` runs nearer its 600 s package timeout.
 - T-10 is a subtest of `TestListPersonEvents`.
@@ -72,7 +72,7 @@ A researcher who records a household's residence, a regiment's battles or a cong
 | AC | Given / when | Then |
 | --- | --- | --- |
 | AC-3.1 | A person with 20 memberships, one organization holding 300 events | The Timeline read stays within the detail read's budgets (`budgetDetailCold`, `budgetDetailWarm`) |
-| AC-3.2 | 1 vs 300 organization events | The read issues the same number of graph queries |
+| AC-3.2 | Any number of organization events within the same number of `sqlbatch.Size` (500-id) batches (user, 2026-12-06) | The read issues the same number of graph queries; the count never grows per event |
 
 ## 3. Scope
 
@@ -170,7 +170,7 @@ A researcher who records a household's residence, a regiment's battles or a cong
 
 ### Scale
 
-At the map's Scale (20 memberships, one organization with 300 events): `Affiliations` loads the organizations; per distinct organization (≤ 20), one in-memory `Follow` and one `in.Nodes` over its associations and events (`canonicalLinks`): the number of loads grows with organizations, never with events; `HandleDating` + `DatingWindow` per candidate (≤ 300 + 19 × a few) against ≤ 20 windows: at most 20 × 300 overlap tests. Only passing events go to `EventsByIDs`. No write; no cache entry; invalidation through recorded inputs. T-6 measures it.
+At the map's Scale (20 memberships, one organization with 300 events): `Affiliations` loads the organizations; per distinct organization (≤ 20), one in-memory `Follow` and one `in.Nodes` over its associations and events (`canonicalLinks`): the number of loads grows with organizations and with `sqlbatch.Size` (500-id) batches, never per event; `HandleDating` + `DatingWindow` per candidate (≤ 300 + 19 × a few) against ≤ 20 windows: at most 20 × 300 overlap tests. Only passing events go to `EventsByIDs`. No write; no cache entry; invalidation through recorded inputs. T-6 measures it.
 
 ### Edges
 
@@ -268,7 +268,7 @@ Commits: one per behavior; subjects are full imperative sentences ending in a pe
 | T-2 | Go | `core/database/persondetail/timeline_test.go` `TestPersonEventsViaOrganization` *(new)*, table | each Given of AC-1.1 – AC-1.7 → its Then; ABT 1904 household residence, Mary born 1905 → shown; Mary's summary absent from the read → windows with open sides, no error; order: Mary's own events 1910 and 1930 with a via event 1905 and one 1920 → 1905, 1910, 1920, 1930; provisional organization → no via rows; provisional participation association → no row; merged organization → none; via row only → events non-empty, no markers placed on it | AC-1.1, AC-1.2, AC-1.3, AC-1.4, AC-1.5, AC-1.6, AC-1.7, D-7, D-8, D-9 |
 | T-3 | Go | `TestPersonEventsViaOrganization` "row anatomy" | Mary's Timeline (born 1905, member of H as of 1911); R1911 via H with Anne as subject → `Roles` empty, Anne in `Participants`, `Age` 6, `Span` set | AC-1.8 |
 | T-4 | Go | `TestPersonEventsRecordsInputs` (extend) | handles hold H, its participation associations and R1901 (filtered out) as well as R1911 | D-9 |
-| T-5 | Go | `TestPersonEventsQueryCount` (extend) "organization events" | person 1895–1970, one undated membership; organization with 1 event (1900) vs 300 events (one a year from 1800, 76 inside the window) → equal query counts | AC-3.2 |
+| T-5 | Go | `TestPersonEventsQueryCount` (extend) "organization events" | person 1895–1970, one undated membership; organization with 1 event (1900) vs 100 events, and 300 vs 400 events (one a year from 1800; both two batches) → equal query counts within each pair | AC-3.2 |
 | T-6 | Go | `core/database/persondetail/timeline_budget_test.go` `TestTimelineBudgets` *(new)*, built with `kinWorld` and STEP-4's helpers inside `Canon.Bulk` | budgets `budgetDetailCold` / `budgetDetailWarm` from `detail_budget_test.go`; person 1895–1970, 20 undated memberships: one organization with 300 events (one a year from 1800, 76 pass), 19 with 15 events each (1880–1894, none pass) → 76 via rows; within both (`catalogsessiontest.Cold`, `databasetest.Warm`, `WithinBudget`) | AC-3.1 |
 | T-7 | Go | `core/database/conclusionsummaries/dating_test.go` `TestDatingWindow` *(new)*, table | none → not ok; occurrence 1917 → [1917-01-01, 1917-12-31]; ABT 1904 → [1903-01-01, 1905-12-31]; span 1917–1919; as-of 1901 alone → 1901; start BEF 1900 alone → low open; Low unplaceable, High 1919 → 1919 both sides; a year outside `datevalue.YearInWindow` → not ok; for each case, 0 units equals today's `EventSpanAndAge(...).Days` | D-3, D-4 |
 | T-8 | Swift | `PersonTimelineContentTests` `viaRowHasLinksAndNoRoles` *(new)* | event with `via` [H "the Smith household" (label), C] → `row.roles` empty, two `ViaLink`s in order, titles italic/plain, spoken label ends "via the Smith household, St Mary's Church" | AC-1.5, AC-1.8, AC-2.2 |
