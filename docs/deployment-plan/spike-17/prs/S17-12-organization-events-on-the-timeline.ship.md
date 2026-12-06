@@ -1,0 +1,106 @@
+# Ship log — S17-12 Organization events on the Timeline
+
+**Plan:** [`S17-12-organization-events-on-the-timeline.md`](S17-12-organization-events-on-the-timeline.md) · **Branch:** `s17-12-organization-events-on-the-timeline` · **PR:** #1176
+**State:** ready
+
+## Round 0 — implement
+Head `3d0614594`. Implementer cut off during its own gate run (no PR, Step 8 docs commit not done, Swift never compiled); orchestrator stopped that run and gated the head itself. Report deviations:
+1. T-5 compares 1 vs 100 events, not 1 vs 300: at 300 events `in.Nodes` loads 600 ids, two `sqlbatch.Size` (500) batches, 28 vs 34 loads. Loads grow per batch, not per event; the plan's AC-3.2 / Scale wording "equal at 300" cannot hold.
+2. `main` is 0.73.1, not 0.73.0; bump still to 0.74.0.
+3. `TestTimelineBudgets` fixture takes ~190 s to build; `persondetail` may near the 600 s package timeout.
+4. T-10 is a new subtest of `TestListPersonEvents`.
+5. The "via" spoken tail sits where the role tail goes, before age (AC-2.2).
+T-2 (summary absent from the read) has no test. T-6 timings: cold 14.3 ms, warm 1.35 ms.
+
+Orchestrator gate on `3d0614594`: PASS (go-test 331 s, go-verify 207 s, xcode-test 202 s). A second implementer finished round 0: T-2 has no test (only seam is `PersonsByIDs` returning no row for an existing person, which no catalog fixture reaches; zero-summary window covered by `TestMembershipWindow`), opened draft #1176, Step 8 docs commit `f8e88e79f`. The delta `3d0614594..f8e88e79f` is docs only; check-plan-docs passes on the plan. Head `f8e88e79f`, gate PASS.
+
+## Round 1 — review
+Reviewers: CON, MNT, UX, SEC+PRF (route-reviewers.py).
+
+| ID | Lens | Severity | Title | Decision | Evidence / reason |
+| --- | --- | --- | --- | --- | --- |
+| CON-1 | CON | major | AC-3.2 reworded without the user; Scale (300 events) untested | Fix now → F-1; wording To user → answered | User, 2026-12-06: reword AC-3.2 to "equal within the same number of 500-id batches; never grows per event" and add a 300 vs 400 test |
+| CON-2, UX-1 | CON, UX | minor | Back to a gone via link lands on the participants' "Show more" | Fix now → F-2 | verified: `anchorStop` falls through to `participantsMoreID` when the id is a via id not on the row; T-9 only covers `m2` (no hidden people) |
+| UX-2 | UX | minor | Via link title cut to one line, no `.help` | Fix now → F-3 | verified: `PVTitleText(.rowLink)` defaults to `lineLimit 1`; Sources title passes `lineLimit: 2` and `.help` |
+| CON-3 | CON | minor | T-7's 0-unit check compares `DatingWindow` with itself | Fix now → F-4 | verified: `order.go:113` sets `Days` from `DatingWindow(h.Dating, 0)` |
+| MNT-1 | MNT | minor | Three in-row stop checks; `row(holdingCard:)` name now wrong | Fix now → F-5 | verified: the same `participants || via` clause in `anchorStop`, `isShown`, `row(holdingCard:)` |
+| MNT-2 | MNT | minor | Fourth inline organization fixture | Fix now → F-6 (same-pass cleanup) | this PR adds two of the four `Text(…, "organization_name", …)` copies |
+| MNT-3 | MNT | minor | `haveMe` and `me` from two reads | Fix now → F-7 | verified: `timeline.go` 71–80 and 171 |
+| MNT outside → PRF | PRF | — | `persondetail` near the 600 s package timeout (190 s fixture) | Rejected | orchestrator gate on an idle Mac: `persondetail` 49.7 s (go-test.log); the 190 s was under a concurrent `go test` |
+| SEC+PRF | — | — | No findings | — | — |
+
+Nits (logged): `UX-3 · PersonTimelineContent.swift:431 · join several via titles with "and" (ListFormatter)` · `MNT-4 · timeline.go:163 · slices.Concat over the three-index append` · `MNT-5 · timeline.go:258-260 · comment why checking only the last org suffices` · `MNT-6 · compose.go:1239 · name DatingWindow in the comment` · `MNT-7 · order.go:110-113 · EventSpanAndAge places the dating twice`
+
+### Fix plan 1
+
+**F-1 — Prove AC-3.2 at Scale and reword it** (from CON-1)
+Files: `core/database/persondetail/timeline_test.go`, the plan (AC-3.2, T-5, § Scale, Landed note).
+Failing test first: in `TestPersonEventsQueryCount/organization events`, add `count(300)` vs `count(400)` and require them equal (both two `sqlbatch.Size` batches; 76 events pass in each).
+Do: keep the 1 vs 100 check. Reword AC-3.2 (and T-5, the Scale line) to "the graph query count is equal for any number of organization events within the same number of `sqlbatch.Size` (500-id) batches; it never grows per event", noting "(user, 2026-12-06)". Replace the Landed note's "cannot hold" deviation with that answer.
+Check: the test passes; scripts/check-pr.sh PASS.
+
+**F-2 — Back to a gone via link has no stop** (from CON-2, UX-1)
+Files: `macos/App/Features/Conclusions/PersonTimelineContent.swift`, `macos/ProvenenciaTests/PersonTimelineContentTests.swift`. Skill: `add-swift-test`.
+Failing test first: `goneViaLinkHasNoStopOnARowWithHiddenPeople` (CON-2's test: `Data.largeEvent` at Regular, a via id for organization "gone" on row "big" → `nil`; today `"more.big"`).
+Do: in `anchorStop`, return `nil` for a via id that is not on the row, before the participants fallback. Recognise a via id with a small static helper beside `viaID(eventId:organizationId:)`, so the `via.` prefix is written once.
+Check: the test passes; T-9 still passes.
+
+**F-3 — Via link title wraps and shows its full title on hover** (from UX-2)
+Files: `macos/App/Features/Conclusions/PersonTimelineSection.swift` (`PersonTimelineVia`).
+Do: as the Source title in `PersonSourcesSection.swift:392-396`: `PVTitleText(link.title, style: .rowLink, lineLimit: 2)` and `.help(link.title.text)` (use whatever plain-text accessor the Sources row uses).
+Check: scripts/check-pr.sh PASS.
+
+**F-4 — T-7 checks the 0-unit window against an independent value** (from CON-3)
+Files: `core/database/conclusionsummaries/dating_test.go`.
+Do: compare `DatingWindow(d, 0)` with `valuecompare.EndsWindow` built from `DateEnds(*Low)` first and `DateEnds(*High)` last, with the same open-side borrowing, over the table's cases plus ABT month and day dates. Drop the comparison against `EventSpanAndAge(...).Days`.
+Check: `TestDatingWindow` passes.
+
+**F-5 — One in-row stop check** (from MNT-1)
+Files: `PersonTimelineContent.swift`, `PersonTimelineSection.swift:129`.
+Do: add `Row.holdsStop(_ id: String) -> Bool` (participants or via) and use it in `anchorStop`, `isShown` and the renamed `row(holdingStop:)`; update its one caller. Do F-2 on top of it.
+Check: Swift tests pass.
+
+**F-6 — `Canon.Organization`** (from MNT-2; same-pass cleanup)
+Files: `core/database/graphcache/graphcachetest/graphcachetest.go`, `core/database/persondetail/timeline_test.go` (`kinWorld.org`), `core/database/persondetail/affiliations_test.go` (`affWorld.org`), `api/ffi/handlers/person_detail_test.go:495-496`, `api/ffi/handlers/conclusion_detail_test.go:470`.
+Do: add `Canon.Organization(name string) []byte` beside `Canon.Person`; move every site onto it.
+Check: `rg -n '"organization_name"' --type go -g '*_test.go' core api` and `rg -n '"organization_name"' core/database/graphcache/graphcachetest` print only the helper's own line (plus any test that asserts on the key itself, not one that builds an organization); scripts/check-pr.sh PASS.
+
+**F-7 — `haveMe` from the same read as `me`** (from MNT-3)
+Files: `core/database/persondetail/timeline.go`.
+Do: `haveMe := len(meRows) > 0` where `me` is set; drop the `summaries.Person(entityID)` lookup.
+Check: the persondetail tests pass.
+
+Calls made in review: F-3 takes the Sources title's two lines plus `.help` over unlimited wrapping.
+
+## Round 1 — fix
+Head `4421ddf64`. Gate PASS (orchestrator; Go results cached from the implementer's uncached run: go-test 306 s, go-verify 184 s). F-1 to F-7 done. F-1's 300 vs 400 test passed first time (proof of existing behavior); AC-3.2, T-5, Scale and the Landed note reworded (user, 2026-12-06). F-2's test was written after the change, not seen red; the trace was verified in triage. F-4 adds ABT month and day cases; a year outside the placeable range expects no 0-unit window. F-6 leaves only property lookups on `"organization_name"`.
+Minors read by the orchestrator: CON-2/UX-1 Resolved (`isViaID` guard before the participants fallback), UX-2 Resolved (`lineLimit: 2`, `.help`), CON-3 Resolved (`writtenWindow` from `DateEnds`/`EndsWindow`), MNT-1 Resolved (`Row.holdsStop`, `row(holdingStop:)`), MNT-2 Resolved (`Canon.Organization`), MNT-3 Resolved.
+
+## Round 2 — review
+Reviewers: CON (CON-1 major). Scope `f8e88e79f...4421ddf64`.
+
+CON-1 Resolved (verified by the reviewer, `TestPersonEventsQueryCount/organization` run: PASS). No new findings.
+
+| ID | Lens | Severity | Title | Decision | Evidence / reason |
+| --- | --- | --- | --- | --- | --- |
+| CON-4 | CON | nit | Plan T-7 row still names `EventSpanAndAge(...).Days` | Fix now (stale text in a file this PR changes) | orchestrator, `8090cbc14` |
+| CON-5 | CON | nit | Landed note keeps the rejected 190 s timing | Fix now (stale text) | orchestrator, `8090cbc14`: now 49.7 s package time |
+
+## Result
+Gate PASS at `4421ddf64` (`8090cbc14` changes plan text only; check-plan-docs PASS; `main` unmoved at `2823196b9`) · open: none · follow-ups: none · to user: CON-1 AC-3.2 wording (answered 2026-12-06)
+
+
+## Cost
+Plan: 4,785 words (check-plan-docs info line).
+
+| Round | Agent | Model | Tokens |
+| --- | --- | --- | --- |
+| 0 | implementer (cut off) | sonnet | 247k |
+| 0 | implementer (finish) | sonnet | 92k |
+| 1 | CON | opus | 116k |
+| 1 | MNT | opus | 85k |
+| 1 | UX | opus | 65k |
+| 1 | SEC+PRF | opus | 71k |
+| 1 | implementer (fix) | sonnet | 100k |
+| 2 | CON | opus | 36k |
+| | **Total** | | **882k** |
