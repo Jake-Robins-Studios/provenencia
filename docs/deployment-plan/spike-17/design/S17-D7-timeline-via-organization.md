@@ -113,19 +113,19 @@ A household's residence, a regiment's battle or a congregation's founding is an 
 
 | ID | Requirement |
 | --- | --- |
-| TV-1 | **Where.** On a via row, the via link sits where a direct row's role badges sit: on the date and place line, before the date. A via row has no role badges |
+| TV-1 | **Where.** On a via row, the via link sits on its own line under the date and place line. A via row has no role badges, so its date and place line starts with the date |
 | TV-2 | **The link.** The organization mark, small, in its plum ink; the word "via"; the organization's title (name plain, research label italic, ref mono). One ink link (the kit's InkLink in secondary ink) per organization: "via the Smith household". Activating it opens the Organization page; Back returns the keyboard to that link |
-| TV-3 | **Several organizations.** One link per organization, in the order the engine sends, separated by the facts join (" · "): "via the Smith household · via St Mary's Church". Each is its own link |
+| TV-3 | **Several organizations.** One link per organization, one per line, in the order the engine sends: "via the Smith household", then "via St Mary's Church" under it. Each is its own link |
 | TV-4 | **The rest of the row.** The age flag, picture, title, date and place line and the other people's cards are exactly as on a direct row. The row's title opens the Event page as today. The row's dot on the lifeline of years is the same as every row's |
 | TV-5 | **Undated.** A via row with no date sits in the undated group, with its via link, as any undated row |
 | TV-6 | **Spoken.** VoiceOver reads the row as today, with "via the Smith household" where a direct row says "as Subject". Each link reads "Open the Smith household" |
-| TV-W1 | **Wide.** The Timeline keeps its Wide arrangement. The via link stays on the date and place line; the people's cards keep their Wide grid. No new column |
+| TV-W1 | **Wide.** The Timeline keeps its Wide arrangement. The via links stay under the date and place line; the people's cards keep their Wide grid. No new column |
 
 ### 4.1 Wide layout
 
 | View | Regular (pane below 1600 pt) | Wide (pane 1600 pt and up) | What moves where |
 | --- | --- | --- | --- |
-| Person page, Timeline | Lifeline, rows with the via link on their date and place line | The same, with the people's cards in their three-column grid | Nothing moves (the row's line has no more to show) |
+| Person page, Timeline | Lifeline, rows with their via links under the date and place line | The same, with the people's cards in their three-column grid | Nothing moves (the row's line has no more to show) |
 
 ---
 
@@ -137,7 +137,7 @@ Draw the pane only; no app sidebar. Extend the existing Timeline frames of the P
 | --- | --- |
 | `tv-1a` | Regular, 1102 × 900: Mary Smith, born 1905, a member of "the Smith household" (research label) as of 1911. Her own Birth row (1905, as Subject), then the household's Residence row (1911, via the Smith household, with John and Anne Smith's cards at the right). The household's 1901 residence is not on her Timeline |
 | `tv-1b` | Wide, 2296 × 1440: the same page |
-| `tv-2` | Regular: John Smith, 1895–1970, a member of "Royal Air Force" with no dates: rows "First World War" (1914–1918, via Royal Air Force) and "Second World War" (1939–1945, via Royal Air Force) between his own events; one row reached through two organizations: "via the Smith household · via St Mary's Church"; one undated via row in the undated group |
+| `tv-2` | Regular: John Smith, 1895–1970, a member of "Royal Air Force" with no dates: rows "First World War" (1914–1918, via Royal Air Force) and "Second World War" (1939–1945, via Royal Air Force) between his own events; one row reached through two organizations: "via the Smith household" and "via St Mary's Church", one per line; one undated via row in the undated group |
 | `tv-3` | The via link alone, in its states: rest, hover, keyboard focus, pressed; and titled by a name, a research label (italic) and a ref (mono) |
 
 ---
@@ -146,11 +146,10 @@ Draw the pane only; no app sidebar. Extend the existing Timeline frames of the P
 
 | Building block | Layer | Status | Home | Notes |
 | --- | --- | --- | --- | --- |
-| Timeline event row | Snowflake | Extend | `PersonTimelineEventRow` in `macos/App/Features/Conclusions/PersonTimelineSection.swift` | The via links take the role badges' place on the date and place line; nothing else changes |
+| Timeline event row | Snowflake | Extend | `PersonTimelineEventRow` in `macos/App/Features/Conclusions/PersonTimelineSection.swift` | The via links stack under the date and place line; nothing else changes |
 | Via link | Component | Ship | InkLink (`PVInkLink`, secondary ink) | One per organization. Label: the mark, "via", the title. Not a Badge, not a Chip, not a new control |
 | Organization mark | Recipe | Ship | Marks (`PVMark`, `PVMarkKey.subjectOrganization`) | Small, in the organization ink |
 | Title | Component | Ship | `PVTitleText` (`.rowLink`) | Name plain, label italic, ref mono; takes the link's ink |
-| Join | Snowflake | Ship | `L10n.DesignSystem.factsJoin` | " · " between links |
 | Role badges | Component | Ship | Badge (`PVBadge`) | Unchanged on a direct row; absent on a via row |
 | Lifeline dot | Snowflake | Ship | `PersonTimelineLine` | Unchanged; a via row's dot is like every row's |
 
