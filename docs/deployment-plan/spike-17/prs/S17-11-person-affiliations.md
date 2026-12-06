@@ -1,9 +1,9 @@
 # S17-11 — Affiliations on the Person page
 
-**Status:** Planned
+**Status:** Landed in [#1167](https://github.com/Jake-Robins-Studios/provenencia/pull/1167) (2026-12-05)
 **Spike / slice:** Spike 17 · Slice 5 — Organizations on the Person page
 **Map row:** [`../deployment-plan.md`](../deployment-plan.md#pr-map)
-**Brief:** [S17-D6](../design/S17-D6-person-affiliations.md), board agreed 2026-12-05
+**Brief:** [S17-D6](../design/archive/S17-D6-person-affiliations.md), board agreed 2026-12-05
 **Board:** the Person board [N9V52ewQjxeNvh3Az3YkXQ](https://claude.ai/artifact/N9V52ewQjxeNvh3Az3YkXQ), file `Person Detail - Vitals`, frames `af-1a`, `af-1b`, `af-2`, `af-3`, `af-4` (row states); agreed 2026-12-05. The implementer runs locally and opens it
 **Depends on:** S17-08 (landed [#1134](https://github.com/Jake-Robins-Studios/provenencia/pull/1134)), S17-D6 (board agreed 2026-12-05)
 **Blocks:** S17-12, S17-13
@@ -27,6 +27,13 @@
 8. **Docs-only lines in the DoD are part of the PR.** Do not skip them.
 
 ---
+
+## Landed
+
+- The gap above the block is the page's own spacing between sections (`PVSpacing.space9`, 36pt), not the 40pt `space10` the brief names: the plan said the block takes no modifier of its own, and the page's `VStack` spaces it.
+- `Canon.Text` and the plan's `observe` helper needed `observe`'s value parameter widened from `[]byte` to `any`, since a text value is a string column.
+- The `factsJoin` move shares the Swift commit with the Affiliations block; `L10n.Conclusions.affiliationsCount` and `designSystem.factsJoin` are the two new catalog keys beside `conclusions.detail.affiliations`.
+- The Person `prepare` reads `Affiliations` after the derived rows; no other call site reads it yet.
 
 ## 1. Objective
 
@@ -265,7 +272,7 @@ Do: `scripts/check-pr.sh`; the manual check.
 Check: `check-pr: PASS`.
 
 **STEP-8 — Docs**
-Files: `docs/deployment-plan/spike-17/completed.md`, `docs/deployment-plan/spike-17/deployment-plan.md` (map row), this plan (status, Landed note), `docs/deployment-plan/spike-17/design/S17-D6-person-affiliations.md` → `docs/deployment-plan/spike-17/design/archive/`, `docs/deployment-plan/spike-17/design/README.md`; `.agents/skills/add-workspace-location/SKILL.md` ("related places" → "related handles (Place relationships, Person affiliations)"), `docs/macos-client-patterns.md` (the Person page's Vitals carries Affiliations, drawn from the detail read); a doc comment on `ConclusionSectionAnchor.Part.related` saying the same.
+Files: `docs/deployment-plan/spike-17/completed.md`, `docs/deployment-plan/spike-17/deployment-plan.md` (map row), this plan (status, Landed note), `design/S17-D6-person-affiliations.md` → `design/archive/`, `docs/deployment-plan/spike-17/design/README.md`; `.agents/skills/add-workspace-location/SKILL.md` ("related places" → "related handles (Place relationships, Person affiliations)"), `docs/macos-client-patterns.md` (the Person page's Vitals carries Affiliations, drawn from the detail read); a doc comment on `ConclusionSectionAnchor.Part.related` saying the same.
 Do: per the Definition of done.
 Check: `python3 scripts/check-plan-docs.py` on the changed plan docs passes; `scripts/check-guidance-names.py` passes.
 
