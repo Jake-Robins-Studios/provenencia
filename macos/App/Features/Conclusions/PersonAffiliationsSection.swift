@@ -21,6 +21,8 @@ struct PersonAffiliationsSection: View {
             .conclusionAnchorRestore([.related], isReady: true, focus: $focused) { anchor in
                 rows.contains { $0.id == anchor.id } ? anchor.id : nil
             }
+            .accessibilityElement(children: .contain)
+            .accessibilityLabel(L10n.Conclusions.affiliationsSection)
         }
     }
 }
@@ -36,7 +38,7 @@ struct PersonAffiliationRow: View {
     var body: some View {
         Button(action: open) {
             HStack(alignment: .center, spacing: PVSpacing.space4) {
-                PVThumbnail(ConclusionListRow.thumbnail(mark: .subjectOrganization), size: 32)
+                PVThumbnail(ConclusionListRow.thumbnail(mark: OrganizationsList.mark), size: 32)
                 VStack(alignment: .leading, spacing: PVSpacing.space1) {
                     PVTitleText(model.title)
                         .foregroundStyle(PVColor.textPrimary)
@@ -57,11 +59,39 @@ struct PersonAffiliationRow: View {
         .id(model.id)
         .focused(focus, equals: model.id)
         .pvActivatesOnReturn(when: focus.wrappedValue == model.id, open)
+        .help(model.accessibilityLabel)
         .accessibilityLabel(Text(verbatim: model.accessibilityLabel))
         .accessibilityIdentifier("persons.detail.affiliation.\(model.id)")
     }
 
     private func open() {
         navigation.go(to: model.location, from: ConclusionSectionAnchor(part: .related, id: model.id))
+    }
+}
+
+/// One membership as the Affiliations block draws it (S17-11): the organization's
+/// title, a facts line of its type, the person's role and the dating, and where
+/// a click goes. Worded from the engine's summary; the engine sends no copy.
+struct PersonAffiliationRowModel: Equatable, Identifiable {
+    /// The membership's association id: the row's stop for Back.
+    var id: String
+    var title: PVTitleSource
+    /// "Household · Member · as of 1911"; empty when the membership has none of the three.
+    var facts: String
+    var accessibilityLabel: String
+    var location: WorkspaceLocation
+
+    init(_ affiliation: CatalogAffiliation, locale: Locale = .autoupdatingCurrent) {
+        let organization = affiliation.organization
+        let type = OrganizationTypeDisplay.line(organization)
+        let role = affiliation.role.flatMap {
+            PropertyTermDisplay.name($0, propertyKey: SeededPropertyKey.membershipRole)
+        } ?? ""
+        let dating = DateRowDisplay.line(dating: affiliation.dating, locale: locale)
+        id = affiliation.association.id
+        title = OrganizationsList.titleSource(organization)
+        facts = L10n.DesignSystem.factsJoin([type, role, dating])
+        accessibilityLabel = L10n.DesignSystem.spokenJoin([title.spokenText, type, role, dating]) ?? title.spokenText
+        location = OrganizationsList.location(organization)
     }
 }

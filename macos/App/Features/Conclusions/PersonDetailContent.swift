@@ -134,30 +134,3 @@ struct PersonDetailContent: ConclusionDetailBody {
         return rows
     }
 }
-
-/// One membership as the Affiliations block draws it (S17-11): the organization's
-/// title, a facts line of its type, the person's role and the dating, and where
-/// a click goes. Worded from the engine's summary; the engine sends no copy.
-struct PersonAffiliationRowModel: Equatable, Identifiable {
-    /// The membership's association id: the row's stop for Back.
-    var id: String
-    var title: PVTitleSource
-    /// "Household · Member · as of 1911"; empty when the membership has none of the three.
-    var facts: String
-    var accessibilityLabel: String
-    var location: WorkspaceLocation
-
-    init(_ affiliation: CatalogAffiliation, locale: Locale = .autoupdatingCurrent) {
-        let organization = affiliation.organization
-        let type = OrganizationTypeDisplay.line(organization)
-        let role = affiliation.role.flatMap {
-            PropertyTermDisplay.name($0, propertyKey: SeededPropertyKey.membershipRole)
-        } ?? ""
-        let dating = DateRowDisplay.line(dating: affiliation.dating, locale: locale)
-        id = affiliation.association.id
-        title = OrganizationsList.titleSource(organization)
-        facts = L10n.DesignSystem.factsJoin([type, role, dating])
-        accessibilityLabel = L10n.DesignSystem.spokenJoin([title.spokenText, type, role, dating]) ?? title.spokenText
-        location = OrganizationsList.location(organization)
-    }
-}
