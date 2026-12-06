@@ -1,6 +1,6 @@
 # Review — S18-30 Name formats and aliases update from a signal
 
-**Verdict:** pending round 2
+**Verdict:** Fits with changes — Ready with changes
 **Rounds:** 2. **Reviewers:** maintainability (opus), executability (sonnet)
 
 ## To user
@@ -10,6 +10,7 @@
 - The signal is a wire list (`name_rules`) with a Swift `CatalogList` case nothing follows yet, not an engine-only `Set` field (D-1). Widens the map row from "Go and docs" by one Swift enum case.
 - Only the two parent tables are audited; facets and `project_settings` report as parent updates with a field named for the facet, and a default switch as `default` on the new default profile (D-2).
 - An `effects.List` becomes a graphcache `Source`, and the vocabulary is folded in as the `property_vocabulary` list (D-3, after M-1).
+- `Graph.Drop` empties every list-derived entry, so the two name entries now rebuild after a failed write's reset or a test's `Drop` (D-7, after M-6); `TestDoKeepsWarmEntries` flips for "drop" and "failed call".
 - The app's cached name format, the Conclusion lists and the stored summary rows do not follow `name_rules`; left to the first editor's plan (Out).
 
 ## Round 1
@@ -50,10 +51,38 @@
 ### X-6 · minor · Registry row lines; default switch shape
 **Answer:** Fixed. §4 row says lines 596–604 and lists the tables; D-2 gives the `default` field.
 
+## Round 2
+
+Both reviewers confirmed the round-1 answers.
+
+### M-6 · blocker · The failure reset (`DropListeners` → `Graph.Drop`) leaves list-derived catalog entries stale
+`RunChanges` drops listeners instead of notifying when `RunAfterCommit` fails; `Drop` keeps catalog entries, and the name entries are the first a commit can outdate.
+**Answer:** Fixed. D-7: `Drop` runs `clear` and then empties every list's readers; `OnCommit`'s `Structure` branch calls `clear`. AC-1.6, T-6 `Drop` row, T-7, Edges assumption, `WarmOnOpen` doc and `use-catalog-session` wording added; the redundant `Invalidate` lines after `g.Drop()` in two tests are deleted instead of rewritten.
+
+### M-6b · minor (not raised) · Two spellings of the vocabulary source
+**Answer:** Fixed. `OnList` panics on `property_vocabulary`; `Vocabulary{}` stays the one spelling (D-3), T-6 row.
+
+### X-7 · major · T-6 not writable from its row
+**Answer:** Fixed. T-6 is a new `TestEntryDerivedFromList` with its own `L`/`K`/`P` fixture and want strings.
+
+### X-8 · minor · `register`'s rule for a negative id; `OnCommit` on an unknown list
+**Answer:** Fixed. D-4 (negative id is a list source), D-3 (skip an unknown list; `OnList` panics on one).
+
+### X-9 · minor · T-3 row ids
+**Answer:** Fixed. T-3 gives the alias table query with origin and takes the profile id from `nameformats.Load`.
+
+### X-10 · minor · seeded-vocabulary sentences and SKILL:31 wording
+**Answer:** Fixed. STEP-5 quotes the sentence replaced and the three that go; SKILL:31's sentence given.
+
+### X-11 · minor · imports of moved helpers; X-12 · info · STEP-3 leaves other packages' tests uncompiled until STEP-4; X-13 · info · bench environment
+**Answer:** Logged. The compiler settles imports; each step's check is scoped to its packages; the bench stop condition carries a tolerance.
+
 ## Cost
-Plan: 3,516 words at round 1, 3,888 after round 1 (+10.6%: the exact change literals and doc text X-1, X-4 and X-5 asked for).
+Plan: 3,516 words at round 1, 4,317 at the verdict (+23%): the change literals and doc text X-1, X-4, X-5 and X-10 asked for, and M-6's new rule (D-7, AC-1.6, T-7). Not trimmed back: each addition is content the implementer needs; still under the 4,500 budget.
 
 | Round | Reviewer | Model | Tokens |
 | --- | --- | --- | --- |
 | 1 | maintainability | opus | 129k |
 | 1 | executability | sonnet | 145k |
+| 2 | maintainability | opus | 144k |
+| 2 | executability | sonnet | 152k |
