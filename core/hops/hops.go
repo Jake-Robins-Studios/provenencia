@@ -68,6 +68,9 @@ var (
 	SuccessorsOfPlace = MustHop("place_relationship", "from", "to",
 		&TermFilter{PropertyKey: connectrules.DisambiguationPlaceRelationshipType, TermKey: string(vocabkey.TermSucceededBy)})
 	PredecessorsOfPlace = SuccessorsOfPlace.Reverse()
+	// OrganizationsOfMember: from = person, to = organization (a membership;
+	// role stays off the association's identity, as a participation's does).
+	OrganizationsOfMember = MustHop("organization_membership", "person", "organization", nil)
 )
 
 // MustHop is NewHop for package-level hops over product bridges.

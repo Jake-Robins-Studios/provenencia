@@ -252,7 +252,7 @@ func (k *Canon) propID(key string) []byte {
 
 // observe files one Observation on an entity's Subject and rewrites the
 // entity's kept rows from its Observations.
-func (k *Canon) observe(entity []byte, propKey, column string, value []byte) {
+func (k *Canon) observe(entity []byte, propKey, column string, value any) {
 	k.t.Helper()
 	k.exec(`INSERT INTO observations (id, ref, citation_id, subject_id, property_id, `+column+`) VALUES (?, ?, ?, ?, ?, ?)`,
 		k.next(4), fmt.Sprintf("OBS-TST-%d", k.n), k.citation, entity, k.propID(propKey), value)
@@ -290,6 +290,20 @@ func (k *Canon) UserTerm(entity []byte, propKey, termKey string) {
 	k.observe(entity, propKey, "value_term_id", termID)
 }
 
+// Text sets the kept text of one property of an entity (an organization's name,
+// say).
+func (k *Canon) Text(entity []byte, propKey, text string) {
+	k.t.Helper()
+	k.observe(entity, propKey, "value_text", text)
+}
+
+// Label sets the entity's research label. Commit the entity to tell the graph.
+func (k *Canon) Label(entity []byte, label string) {
+	k.t.Helper()
+	k.exec(`UPDATE canonical_entities SET label = ? WHERE id = ?`, label, entity)
+	k.pending = append(k.pending, entity)
+}
+
 // Date sets the kept date of one property of an entity (an event's date, say)
 // to v.
 func (k *Canon) Date(entity []byte, propKey string, v datevalue.Value) {
@@ -315,6 +329,13 @@ func (k *Canon) Link(kind string, ends map[string][]byte, termProp, termKey stri
 		k.Term(id, termProp, termKey)
 	}
 	return id
+}
+
+// Membership files person as a member of org under a role and returns the
+// membership's id.
+func (k *Canon) Membership(person, org []byte, role string) []byte {
+	k.t.Helper()
+	return k.Link(vocabkey.BridgeOrganizationMembership, map[string][]byte{"person": person, "organization": org}, "membership_role", role)
 }
 
 // Location files the event as held at the place and returns the location's id.

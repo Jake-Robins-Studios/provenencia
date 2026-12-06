@@ -68,6 +68,13 @@ func SortByBirth[T any](rows []T, summary func(T) PersonSummary) {
 	sortByDateKey(rows, func(row T) dateKey { return birthKeyOf(summary(row)) })
 }
 
+// SortByDating orders rows by the dating the caller supplies: earliest low end
+// first, undated last. It is the one owner of dating order; rows with equal
+// datings keep their order.
+func SortByDating[T any](rows []T, dating func(T) valuecompare.Dating) {
+	sortByDateKey(rows, func(row T) dateKey { return placeDating(dating(row)).key })
+}
+
 // PlacedBirth is a birth date placed once, to age many events by.
 type PlacedBirth struct{ placed placedDate }
 

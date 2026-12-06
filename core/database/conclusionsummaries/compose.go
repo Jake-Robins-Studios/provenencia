@@ -1112,6 +1112,17 @@ func eventDating(n *graphcache.Node, v vocab) (valuecompare.Dating, error) {
 	return valuecompare.DatingOf(date, start, end, keptDates(n, v.prop(string(eventPeriod.Samples)))), nil
 }
 
+// HandleDating is the dating of any handle that binds EventPeriod()'s four
+// Properties (date, start_date, end_date and as_of): an Event, or a
+// membership. It is eventDating, read off a node a caller holds.
+func HandleDating(c *database.Catalog, n *graphcache.Node) (valuecompare.Dating, error) {
+	v, err := vocabulary(c.Graph())
+	if err != nil {
+		return valuecompare.Dating{}, err
+	}
+	return eventDating(n, v)
+}
+
 // oneEvent composes an Event's row. dating is eventDating's and prep the first
 // half of its place vote, made at that dating's fold date.
 func oneEvent(in *graphcache.InputScope, v vocab, n *graphcache.Node, dating valuecompare.Dating, prep placePrep) (EventSummary, error) {
