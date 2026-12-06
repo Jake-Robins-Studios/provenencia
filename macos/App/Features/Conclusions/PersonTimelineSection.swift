@@ -126,7 +126,7 @@ struct PersonTimelineList: View {
             $keeper,
             focus: $focused,
             isShown: { content.isShown($0) },
-            fallback: { content.row(holdingCard: $0) },
+            fallback: { content.row(holdingStop: $0) },
             map: { $0 },
             scroll: { _ in }
         )
@@ -393,11 +393,12 @@ private struct PersonTimelineVia: View {
             HStack(spacing: 4) {
                 PVMark(OrganizationsList.mark, size: 12, decorative: true)
                 Text(L10n.Conclusions.timelineVia)
-                PVTitleText(link.title, style: .rowLink)
+                PVTitleText(link.title, style: .rowLink, lineLimit: 2)
             }
         }
         .accessibilityLabel(Text(verbatim: link.spokenLabel))
         .accessibilityIdentifier("\(accessibilityIdentifierRoot).via.\(link.id)")
+        .help(link.title.text)
     }
 }
 
