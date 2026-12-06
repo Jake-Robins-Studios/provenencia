@@ -16,6 +16,8 @@ struct PersonDetailContent: ConclusionDetailBody {
     /// Leads with the gallery's lead likeness.
     var thumbnail: ConclusionDetailThumbnail
     var badge: ConclusionDetailBadge? { treatment.map(Self.badge) }
+    /// The person's memberships, in the engine's date order; empty draws no block.
+    var affiliations: [PersonAffiliationRowModel]
 
     /// The header's gender badge: the value, with "at birth" when only sex at
     /// birth stands in, in the treatment's ink.
@@ -40,6 +42,7 @@ struct PersonDetailContent: ConclusionDetailBody {
         lifeLines = PersonLifeDisplay.lifeLines(summary, locale: locale, missing: .stated)
         rows = Self.rows(detail.fields, summary: summary, derivedRows: detail.derivedRows, locale: locale, orders: orders)
         treatment = PVGenderTreatment.read(summary)
+        affiliations = detail.affiliations.map { PersonAffiliationRowModel($0, locale: locale) }
         let likenesses = ConclusionDetailGallery.tiles(
             from: detail,
             tileLabel: L10n.Conclusions.likenessLabel,

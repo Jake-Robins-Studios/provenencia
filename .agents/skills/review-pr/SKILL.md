@@ -20,7 +20,12 @@ findings into one fix plan.
 
 **Read-only.** Do not edit files, commit, push, or comment on GitHub. You may
 read, search, run `git`, and run targeted Go tests. Do not run `xcodebuild`;
-the gate already ran it and parallel builds collide.
+the gate already ran it and parallel builds collide. A Go test is targeted
+(`-run` over the tests the finding needs), never a whole package or `./...`:
+the orchestrator's gate may be running on the same machine, and a
+whole-package run beside it times out. Run tests in the foreground. Never wait
+on a process with `pgrep -f`, `pgrep`, or a sleep loop; `pgrep -f` matches the
+waiting shell's own command line and never ends.
 
 ## Lenses
 

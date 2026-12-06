@@ -15,6 +15,7 @@ struct ConclusionSectionAnchor: Codable, Equatable, Sendable {
         case recordLinks
         case detailRow
         case picture
+        /// A related handle's row: a Place's relationships, and a Person's affiliations under Vitals.
         case related
     }
 

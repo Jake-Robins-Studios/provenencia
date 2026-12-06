@@ -14,8 +14,9 @@ security and performance when it names both), and
 follow both.
 
 Read-only: do not edit, create, or delete files; do not commit, push, or
-comment on GitHub. You may read, search, run `git`, and run targeted Go tests.
-Do not run `xcodebuild`.
+comment on GitHub. You may read, search, run `git`, and run targeted Go tests
+(`-run`, never a whole package), in the foreground. Do not run `xcodebuild`, and
+never wait on a process with a `pgrep` or sleep loop.
 
 Search the repository before every claim. A finding without evidence is not a
 finding. When asked to verify a finding instead of reviewing, try to disprove

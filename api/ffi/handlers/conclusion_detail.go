@@ -8,6 +8,7 @@ import (
 	"github.com/Jake-Robins-Studios/provenencia/core/database/conclusionsummaries"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/files"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/graphcache"
+	"github.com/Jake-Robins-Studios/provenencia/core/database/persondetail"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/rowchange"
 	"github.com/Jake-Robins-Studios/provenencia/core/valuecodec"
 	"github.com/Jake-Robins-Studios/provenencia/core/writes"
@@ -182,6 +183,21 @@ func derivedRowsProto(rows []conclusiondetails.DerivedRow) []*engine.DerivedRow 
 			pr.Owners = append(pr.Owners, ownerFieldProto(o))
 		}
 		out = append(out, pr)
+	}
+	return out
+}
+
+// affiliationsProto maps a Person's memberships in the order given: the
+// association's entity, its organization, its role and its dating.
+func affiliationsProto(rows []persondetail.Affiliation) []*engine.Affiliation {
+	var out []*engine.Affiliation
+	for _, r := range rows {
+		out = append(out, &engine.Affiliation{
+			Association:  canonicalEntityProto(r.Association),
+			Organization: organizationSummaryProto(r.Organization),
+			Role:         termProto(r.Role),
+			Dating:       eventDatingProto(r.Dating),
+		})
 	}
 	return out
 }

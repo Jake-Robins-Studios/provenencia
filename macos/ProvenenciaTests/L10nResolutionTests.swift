@@ -27,6 +27,11 @@ struct L10nResolutionTests {
         #expect(L10n.DesignSystem.spokenJoin(["", ""]) == nil)
     }
 
+    @Test func factsJoinDropsEmptyParts() {
+        #expect(L10n.DesignSystem.factsJoin(["Household", "", "as of 1901"]) == "Household · as of 1901")
+        #expect(L10n.DesignSystem.factsJoin([]) == "")
+    }
+
     @Test func formatFillsCatalogFormat() {
         #expect(
             L10n.EvidenceGraph.deleteAccessibility(kind: "Person", label: "Ada Lovelace", ref: "PER-1")
