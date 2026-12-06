@@ -15764,7 +15764,7 @@ type PersonEvent struct {
 	Span         *TimelineSpan          `protobuf:"bytes,5,opt,name=span,proto3" json:"span,omitempty"`
 	Age          *AgeRange              `protobuf:"bytes,6,opt,name=age,proto3" json:"age,omitempty"`
 	// via is the person's organizations this row was reached through, in
-	// Affiliations order; empty on the person's own row.
+	// Affiliations order; empty on a row no organization reached.
 	Via           []*OrganizationSummary `protobuf:"bytes,7,rep,name=via,proto3" json:"via,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache

@@ -2148,7 +2148,7 @@ message PersonEvent {
   TimelineSpan span = 5;
   AgeRange age = 6;
   // via is the person's organizations this row was reached through, in
-  // Affiliations order; empty on the person's own row.
+  // Affiliations order; empty on a row no organization reached.
   repeated OrganizationSummary via = 7;
 }
 

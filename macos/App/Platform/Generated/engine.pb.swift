@@ -7191,7 +7191,7 @@ public nonisolated struct Provenencia_Engine_V1_PersonEvent: Sendable {
   public mutating func clearAge() {self._age = nil}
 
   /// via is the person's organizations this row was reached through, in
-  /// Affiliations order; empty on the person's own row.
+  /// Affiliations order; empty on a row no organization reached.
   public var via: [Provenencia_Engine_V1_OrganizationSummary] = []
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()
