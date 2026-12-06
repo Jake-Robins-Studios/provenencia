@@ -55,3 +55,19 @@ Executability (fresh `pr-reviewer`, implementer model): **Ready with changes**.
 
 ### X-8 · minor · Temptations and edges
 **Answer:** Declined. An empty type line is already omitted (macOS Row); an organization with no names titles by label or ref through `OrganizationsList.titleSource`, as today (AC-1.4).
+
+## Round 2 (2026-12-06)
+
+Executability (fresh `pr-reviewer`): **Ready with changes**; round-1 answers hold; no new blocker.
+
+### X-9 · minor · `MARKETING_VERSION` is on four lines
+**Answer:** Fixed in STEP-4.
+
+### X-10 · minor · T-1's researcher-term fixture
+**Answer:** Fixed in T-1: `vocabkey.OriginProvenencia` vs `vocabkey.OriginUser`.
+
+### X-11 · minor · The `macos-client-patterns.md` clause to replace
+**Answer:** Fixed in STEP-5: the old and new clause quoted.
+
+### X-12 · nit · Checks that need macOS or the board
+**Answer:** Logged; the plan is Blocked on the board.
