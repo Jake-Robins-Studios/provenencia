@@ -305,7 +305,7 @@ func TestSourceMetadata(t *testing.T) {
 				if err != nil {
 					t.Fatal(err)
 				}
-				if err := sourcevocab.AppendSuggestion(c, src.SourceTypeID, fieldID); err != nil {
+				if err := sourcevocabtest.Append(c, src.SourceTypeID, fieldID); err != nil {
 					t.Fatal(err)
 				}
 				ws, err := ListWorkspace(c, sourceOwner(src.ID))
@@ -1021,7 +1021,7 @@ func seedBirthCertificate(t *testing.T, c *database.Catalog) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if err := sourcevocab.AppendSuggestion(c, typeID, fieldID); err != nil {
+		if err := sourcevocabtest.Append(c, typeID, fieldID); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -1250,7 +1250,7 @@ func TestListWorkspaces(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, f := range []metadatafields.Field{f2, f1} {
-		if err := sourcevocab.AppendSuggestion(c, other.ID, f.ID); err != nil {
+		if err := sourcevocabtest.Append(c, other.ID, f.ID); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -1994,11 +1994,11 @@ func TestOwnerTables(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			if err := sourcevocab.AppendSuggestion(c, cert.ID, doc.ID); err != nil {
+			if err := sourcevocabtest.Append(c, cert.ID, doc.ID); err != nil {
 				t.Fatal(err)
 			}
 			// The type's one list reaches every owner: f2 is suggested too.
-			if err := sourcevocab.AppendSuggestion(c, cert.ID, f2.ID); err != nil {
+			if err := sourcevocabtest.Append(c, cert.ID, f2.ID); err != nil {
 				t.Fatal(err)
 			}
 			if _, err := artifactstest.Create(c, userID, artifacts.CreateInput{SourceID: src.ID, Label: "Anchor"}); err != nil {
@@ -2155,7 +2155,7 @@ func TestListWorkspacesExported(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := sourcevocab.AppendSuggestion(c, cert.ID, doc.ID); err != nil {
+	if err := sourcevocabtest.Append(c, cert.ID, doc.ID); err != nil {
 		t.Fatal(err)
 	}
 	s := sourceOwner(src.ID)
@@ -2952,7 +2952,7 @@ func testType(t testing.TB, c *database.Catalog, userID []byte, label string, f 
 		t.Fatal(err)
 	}
 	for _, key := range suggested {
-		if err := sourcevocab.AppendSuggestion(c, ty.ID, vocabField(t, c, key).ID); err != nil {
+		if err := sourcevocabtest.Append(c, ty.ID, vocabField(t, c, key).ID); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -3026,7 +3026,7 @@ func newLedger(t *testing.T, c *database.Catalog, userID []byte) ledger {
 		t.Fatal(err)
 	}
 	l.typeID = ty.ID
-	if err := sourcevocab.AppendSuggestion(c, ty.ID, l.line.ID); err != nil {
+	if err := sourcevocabtest.Append(c, ty.ID, l.line.ID); err != nil {
 		t.Fatal(err)
 	}
 	l.setFormats(t, c, userID, sourcetypes.Formats{Full: "{meta.line-number}."})
@@ -3183,7 +3183,7 @@ func TestListWorkspacesAnnotations(t *testing.T) {
 	t.Run("a valued unsuggested head is annotated once", func(t *testing.T) {
 		other := newTally(t, c, userID, "Second tally")
 		item := vocabField(t, c, "item")
-		if err := sourcevocab.DeleteSuggestion(c, other.ID, item.ID); err != nil {
+		if err := sourcevocabtest.Delete(c, other.ID, item.ID); err != nil {
 			t.Fatal(err)
 		}
 		src := newSource(t, c, userID, other.ID, "1920 tally")
@@ -3239,7 +3239,7 @@ func TestListWorkspacesAnnotations(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if err := sourcevocab.AppendSuggestion(c, ty.ID, vocabField(t, c, "folio").ID); err != nil {
+		if err := sourcevocabtest.Append(c, ty.ID, vocabField(t, c, "folio").ID); err != nil {
 			t.Fatal(err)
 		}
 		src := newSource(t, c, userID, ty.ID, "Plain")
@@ -3519,7 +3519,7 @@ func TestEveryBoardOffersTheTypeList(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, f := range []metadatafields.Field{doc, f2} {
-		if err := sourcevocab.AppendSuggestion(c, ty.ID, f.ID); err != nil {
+		if err := sourcevocabtest.Append(c, ty.ID, f.ID); err != nil {
 			t.Fatal(err)
 		}
 	}

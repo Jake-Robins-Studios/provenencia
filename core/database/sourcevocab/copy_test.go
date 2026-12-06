@@ -68,7 +68,7 @@ func newCopyFixture(t *testing.T) *copyFixture {
 	}
 	// Parish, Line, Enumerator (stored order is not label order).
 	for _, i := range []int{1, 0, 2} {
-		if err := AppendSuggestion(c, f.census, f.fieldIDs[i]); err != nil {
+		if _, err := appendSuggestion(c, f.census, f.fieldIDs[i]); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -266,7 +266,7 @@ func TestCopyType(t *testing.T) {
 				if err != nil {
 					t.Fatal(err)
 				}
-				if err := DeleteSuggestion(f.c, got.ID, f.fieldIDs[0]); err != nil {
+				if _, err := deleteSuggestion(f.c, got.ID, f.fieldIDs[0]); err != nil {
 					t.Fatal(err)
 				}
 				if n := len(f.ids(t, f.census)); n != 3 {

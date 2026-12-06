@@ -36,6 +36,8 @@ const (
 		ON CONFLICT(source_type_id, field_id) DO UPDATE SET sort_order = excluded.sort_order`
 	sqlDeleteSuggestion = `DELETE FROM source_type_metadata_fields
 		WHERE source_type_id = ? AND field_id = ?`
+	sqlSuggestionOrder = `SELECT sort_order FROM source_type_metadata_fields
+		WHERE source_type_id = ? AND field_id = ?`
 	// The next sort_order is computed inside the INSERT so concurrent
 	// appends cannot read the same MAX and share a slot. (The WHERE clause
 	// is also what lets SQLite parse INSERT…SELECT with an upsert clause.)
@@ -70,34 +72,61 @@ func ensureSuggestionTx(tx *database.Tx, typeID, fieldID []byte, sortOrder int) 
 	return err
 }
 
-// AppendSuggestion attaches a field to a type at the end of its existing
-// order. Re-attaching a field the type already suggests leaves its place
-// alone — the join is a set, so assigning twice is not an error.
-func AppendSuggestion(c *database.Catalog, typeID, fieldID []byte) error {
-	db, err := c.DB()
-	if err != nil {
-		return err
-	}
-	if len(typeID) != 16 || len(fieldID) != 16 {
-		return ErrInvalid
+// suggestionEntity is the change entity type of a source_type_metadata_fields
+// row, keyed by its field id. The table is Unaudited: writes.Run commits the
+// change with no revision.
+const suggestionEntity = "source_type_metadata_field"
+
+// AppendSuggestion attaches a field to a type at the end of its existing order
+// on tx and returns the create change. Re-attaching a field the type already
+// suggests leaves its place alone and returns no change — the join is a set,
+// so assigning twice is not an error. The caller records the changes
+// (writes.Run).
+func AppendSuggestion(tx *database.Tx, typeID, fieldID []byte) ([]rowchange.Change, error) {
+	if tx == nil || len(typeID) != 16 || len(fieldID) != 16 {
+		return nil, ErrInvalid
 	}
 	// Verify both join sides name real rows. Without this a stale id dies
 	// on the FK constraint, which the FFI layer can only report as an
 	// internal error rather than a user one.
-	if _, err := sourcetypes.GetByID(c, typeID); err != nil {
+	if _, err := sourcetypes.GetByIDTx(tx.Tx, typeID); err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
-			return ErrInvalid
+			return nil, ErrInvalid
 		}
-		return err
+		return nil, err
 	}
-	if _, err := metadatafields.GetByID(c, fieldID); err != nil {
-		if errors.Is(err, sql.ErrNoRows) {
-			return ErrInvalid
-		}
-		return err
+	fields, err := metadatafields.ListByIDsTx(tx.Tx, [][]byte{fieldID})
+	if err != nil {
+		return nil, err
 	}
-	_, err = db.Exec(sqlAppendSuggestion, typeID, fieldID, typeID)
-	return err
+	if len(fields) == 0 {
+		return nil, ErrInvalid
+	}
+	res, err := tx.Exec(sqlAppendSuggestion, typeID, fieldID, typeID)
+	if err != nil {
+		return nil, err
+	}
+	n, err := res.RowsAffected()
+	if err != nil {
+		return nil, err
+	}
+	if n == 0 {
+		return nil, nil
+	}
+	var order int
+	if err := tx.QueryRow(sqlSuggestionOrder, typeID, fieldID).Scan(&order); err != nil {
+		return nil, err
+	}
+	return []rowchange.Change{rowchange.Created(suggestionEntity, fieldID, suggestionFields(typeID, fieldID, order))}, nil
+}
+
+// suggestionFields is a suggestion row's columns.
+func suggestionFields(typeID, fieldID []byte, sortOrder int) map[string]any {
+	return map[string]any{
+		"source_type_id": database.UUIDJSON(typeID),
+		"field_id":       database.UUIDJSON(fieldID),
+		"sort_order":     sortOrder,
+	}
 }
 
 // ListSuggestions returns a type's suggested fields, ordered by sort_order. An
@@ -147,18 +176,26 @@ func ListSuggestionsTx(tx *sql.Tx, typeIDs [][]byte) (map[string][]Suggestion, e
 	return out, nil
 }
 
-// DeleteSuggestion removes one join row — the detach behind the RemoveTypeField
-// RPC. The field itself stays in the vocabulary.
-func DeleteSuggestion(c *database.Catalog, typeID, fieldID []byte) error {
-	db, err := c.DB()
+// DeleteSuggestion removes one join row on tx — the detach behind the
+// RemoveTypeField RPC — and returns the delete change; a pair that is not
+// joined returns no change. The field itself stays in the vocabulary. The
+// caller records the changes (writes.Run).
+func DeleteSuggestion(tx *database.Tx, typeID, fieldID []byte) ([]rowchange.Change, error) {
+	if tx == nil || len(typeID) != 16 || len(fieldID) != 16 {
+		return nil, ErrInvalid
+	}
+	var order int
+	err := tx.QueryRow(sqlSuggestionOrder, typeID, fieldID).Scan(&order)
+	if errors.Is(err, sql.ErrNoRows) {
+		return nil, nil
+	}
 	if err != nil {
-		return err
+		return nil, err
 	}
-	if len(typeID) != 16 || len(fieldID) != 16 {
-		return ErrInvalid
+	if _, err := tx.Exec(sqlDeleteSuggestion, typeID, fieldID); err != nil {
+		return nil, err
 	}
-	_, err = db.Exec(sqlDeleteSuggestion, typeID, fieldID)
-	return err
+	return []rowchange.Change{rowchange.Deleted(suggestionEntity, fieldID, suggestionFields(typeID, fieldID, order))}, nil
 }
 
 // Install writes the provenencia seed registry into a new catalog on tx and
