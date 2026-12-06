@@ -29,6 +29,21 @@ final class OmnibarResultsModel {
         highlight.current(count: search.hits.count).map { search.hits[$0] }
     }
 
+    /// What the list shows, for VoiceOver: the hits, the highlighted one labelled as its row is,
+    /// and the no-matches title as the empty line (a failure's callout speaks itself).
+    func speech(orders: NameFormatOrders) -> PVPopupListSpeech {
+        let hits = search.hits
+        let emptyLine: String? = if case .noMatches = search.line {
+            L10n.Workspace.omnibarNoMatchesTitle(query: search.trimmedQuery)
+        } else {
+            nil
+        }
+        return PVPopupListSpeech(
+            rows: hits, highlight: highlight, isLoading: search.isLoading, emptyLine: emptyLine,
+            label: { CatalogSearchHitPresentation.accessibilityLabel(for: $0, orders: orders) }
+        )
+    }
+
     func closePanel() {
         userDismissed = true
         search.cancel()

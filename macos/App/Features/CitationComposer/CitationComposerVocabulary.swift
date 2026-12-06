@@ -101,12 +101,18 @@ struct CitationComposerVocabulary: Equatable {
                 PVComboBoxOption(
                     value: term.id,
                     label: PropertyTermDisplay.name(term: term, propertyKey: propertyKey),
-                    subtext: term.key
+                    subtext: term.key,
+                    spokenLabel: L10n.DesignSystem.spokenJoin([
+                        PropertyTermDisplay.name(term: term, propertyKey: propertyKey), term.key,
+                    ])
                 )
             }
         }
         let subjectComboOptions = graphSubjects.map {
-            PVComboBoxOption(value: $0.id, label: $0.label, subtext: $0.ref)
+            PVComboBoxOption(
+                value: $0.id, label: $0.label, subtext: $0.ref,
+                spokenLabel: L10n.DesignSystem.spokenJoin([$0.label, $0.ref])
+            )
         } + fields.placeableTypesInPaletteOrder.map { type in
             PVComboBoxOption(
                 value: CitationComposerModel.newSubjectPrefix + type.key,

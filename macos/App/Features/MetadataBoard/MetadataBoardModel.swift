@@ -83,7 +83,12 @@ final class MetadataBoardModel {
         let used = Set(entries.map(\.field.id))
         return host.fields
             .filter { !used.contains($0.id) }
-            .map { PVComboBoxOption(value: $0.id, label: $0.label, subtext: $0.key) }
+            .map {
+                PVComboBoxOption(
+                    value: $0.id, label: $0.label, subtext: $0.key,
+                    spokenLabel: L10n.DesignSystem.spokenJoin([$0.label, $0.key])
+                )
+            }
     }
 
     /// Seeds edit buffers for saved values and drops buffers for rows that no

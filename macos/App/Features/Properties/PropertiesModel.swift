@@ -154,7 +154,8 @@ final class PropertiesModel {
                 PVComboBoxOption(
                     value: $0.id,
                     label: $0.label,
-                    subtext: "\($0.key) · \($0.valueType) · \($0.origin)"
+                    subtext: "\($0.key) · \($0.valueType) · \($0.origin)",
+                    spokenLabel: L10n.DesignSystem.spokenJoin([$0.label, $0.key, $0.valueType, $0.origin])
                 )
             }
     }

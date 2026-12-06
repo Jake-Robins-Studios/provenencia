@@ -487,7 +487,11 @@ private struct PromoteRecordSearch: View {
                 PVComboBox(
                     selection: .constant(""),
                     options: search.hits.map {
-                        PVComboBoxOption(value: $0.id, label: CatalogSearchHitPresentation.title(for: $0, orders: model.session.nameFormat))
+                        PVComboBoxOption(
+                            value: $0.id,
+                            label: CatalogSearchHitPresentation.title(for: $0, orders: model.session.nameFormat),
+                            spokenLabel: CatalogSearchHitPresentation.accessibilityLabel(for: $0, orders: model.session.nameFormat)
+                        )
                     },
                     size: .sm,
                     placeholder: row.kind.descriptor.copy.promoteSearchPlaceholder,
@@ -507,9 +511,7 @@ private struct PromoteRecordSearch: View {
                             EmptyView()
                         }
                     },
-                    empty: { _ in
-                        Text(verbatim: emptyLine(search))
-                    }
+                    emptyText: { _ in emptyLine(search) }
                 )
                 .onAppear { DispatchQueue.main.async { focus = .query } }
                 PVIconButton(.dismiss, label: L10n.Promote.searchCancel, size: .sm) {

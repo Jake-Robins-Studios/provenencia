@@ -476,7 +476,10 @@ struct CitationPropertyFields: View {
             keeping: values.propertyID,
             capabilities: model.depictionCapabilities
         ).map {
-            PVComboBoxOption(value: $0.id, label: $0.label, subtext: $0.key)
+            PVComboBoxOption(
+                value: $0.id, label: $0.label, subtext: $0.key,
+                spokenLabel: L10n.DesignSystem.spokenJoin([$0.label, $0.key])
+            )
         }
     }
 

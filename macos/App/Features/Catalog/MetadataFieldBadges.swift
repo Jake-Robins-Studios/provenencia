@@ -41,6 +41,15 @@ enum CatalogFieldDataType {
 struct CatalogFieldDataTypeBadge: View {
     let dataType: String
 
+    /// What the badge says, for a row that speaks it.
+    static func spokenName(for dataType: String) -> String {
+        switch dataType {
+        case CatalogFieldDataType.date: L10n.string(L10n.Metadata.dataTypeDate)
+        case CatalogFieldDataType.url: L10n.string(L10n.Metadata.dataTypeUrl)
+        default: L10n.string(L10n.Metadata.dataTypeText)
+        }
+    }
+
     var body: some View {
         switch dataType {
         case CatalogFieldDataType.date:

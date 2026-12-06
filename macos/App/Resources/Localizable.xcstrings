@@ -609,6 +609,52 @@
         }
       }
     },
+    "designSystem.popupList.resultCount": {
+      "comment": "Spoken when a popup list's results land; argument is the number of rows",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%#@results@"
+          },
+          "substitutions": {
+            "results": {
+              "argNum": 1,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg result"
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg results"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "designSystem.textArea.completionInserted": {
+      "comment": "Spoken after a completion row is put in the text; the argument is its name",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ inserted"
+          }
+        }
+      }
+    },
     "designSystem.popupList.searching": {
       "comment": "Kit popup list line while a remote search runs and no results are in yet",
       "extractionState": "manual",
@@ -1695,7 +1741,7 @@
       }
     },
     "designSystem.select.optionPosition": {
-      "comment": "VoiceOver position of the highlighted PVSelect option; arguments are 1-based index and count",
+      "comment": "VoiceOver position of the highlighted option in a PVSelect or a popup list; arguments are 1-based index and count",
       "extractionState": "manual",
       "localizations": {
         "en": {
@@ -25302,30 +25348,6 @@
         }
       }
     },
-    "sourceTypes.formats.completion.opened": {
-      "comment": "Spoken when the completion list opens; the argument is the number of rows",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Field suggestions, %lld. Up and down to choose, Return to insert."
-          }
-        }
-      }
-    },
-    "sourceTypes.formats.completion.openedEmpty": {
-      "comment": "Spoken when the completion list opens with no rows",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "No field suggestions match."
-          }
-        }
-      }
-    },
     "sourceTypes.formats.completion.highlighted": {
       "comment": "Spoken for the highlighted completion row, for a row with a level; arguments are the placeholder name then its level",
       "extractionState": "manual",
@@ -25334,18 +25356,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "%1$@, %2$@"
-          }
-        }
-      }
-    },
-    "sourceTypes.formats.completion.inserted": {
-      "comment": "Spoken after a completion row is put in the format; the argument is its name",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ inserted"
           }
         }
       }

@@ -5,12 +5,8 @@ import Testing
 
 @Suite
 struct PVPopupListHighlightTests {
-    private func option(_ value: String, _ label: String, disabled: Bool = false) -> PVComboBoxOption {
-        PVComboBoxOption(value: value, label: label, isDisabled: disabled)
-    }
-
     private var pool: [PVComboBoxOption] {
-        [option("f1", "Author"), option("f2", "Publication date"), option("f3", "Publisher")]
+        [PVComboBoxOption(value: "f1", label: "Author"), PVComboBoxOption(value: "f2", label: "Publication date"), PVComboBoxOption(value: "f3", label: "Publisher")]
     }
 
     /// One key from `index` over `rows`, and where the highlight lands.
@@ -31,16 +27,16 @@ struct PVPopupListHighlightTests {
     // MARK: Spotlight landing
 
     @Test func firstEnabledSkipsDisabledLeadingRows() {
-        #expect(landed(in: [option("a", "A", disabled: true), option("b", "B")]) == 1)
+        #expect(landed(in: [PVComboBoxOption(value: "a", label: "A", isDisabled: true), PVComboBoxOption(value: "b", label: "B")]) == 1)
     }
 
     @Test func firstEnabledIsNegativeWhenEveryRowIsDisabled() {
-        #expect(landed(in: [option("a", "A", disabled: true), option("b", "B", disabled: true)]) == -1)
+        #expect(landed(in: [PVComboBoxOption(value: "a", label: "A", isDisabled: true), PVComboBoxOption(value: "b", label: "B", isDisabled: true)]) == -1)
         #expect(landed(in: []) == -1)
     }
 
     @Test func hoverTakesOnlyAnEnabledRowInRange() {
-        let rows = [option("a", "A"), option("b", "B", disabled: true), option("c", "C")]
+        let rows = [PVComboBoxOption(value: "a", label: "A"), PVComboBoxOption(value: "b", label: "B", isDisabled: true), PVComboBoxOption(value: "c", label: "C")]
         var highlight = PVPopupListHighlight(index: 0)
         highlight.hover(at: 1, count: rows.count, isDisabled: { rows[$0].isDisabled })
         #expect(highlight.index == 0)
@@ -78,13 +74,13 @@ struct PVPopupListHighlightTests {
     }
 
     @Test func movementStepsOverDisabledRows() {
-        let rows = [option("a", "A"), option("b", "B", disabled: true), option("c", "C")]
+        let rows = [PVComboBoxOption(value: "a", label: "A"), PVComboBoxOption(value: "b", label: "B", isDisabled: true), PVComboBoxOption(value: "c", label: "C")]
         #expect(moved(from: 0, .downArrow, in: rows) == 2)
         #expect(moved(from: 2, .upArrow, in: rows) == 0)
     }
 
     @Test func movementStaysPutWhenOnlyDisabledRowsRemain() {
-        let rows = [option("a", "A"), option("b", "B", disabled: true)]
+        let rows = [PVComboBoxOption(value: "a", label: "A"), PVComboBoxOption(value: "b", label: "B", isDisabled: true)]
         #expect(moved(from: 0, .downArrow, in: rows) == 0)
     }
 
@@ -96,10 +92,10 @@ struct PVPopupListHighlightTests {
         #expect(moved(from: 0, .downArrow, command: true, in: pool) == 2)
         #expect(moved(from: 2, .upArrow, command: true, in: pool) == 0)
         #expect(moved(from: 2, .pageUp, in: pool) == 0)
-        let twelve = (0..<12).map { option("o\($0)", "Option \($0)") }
+        let twelve = (0..<12).map { PVComboBoxOption(value: "o\($0)", label: "Option \($0)") }
         #expect(moved(from: 0, .pageDown, in: twelve) == 8)
 
-        let leadingDisabled = [option("a", "A", disabled: true), option("b", "B"), option("c", "C")]
+        let leadingDisabled = [PVComboBoxOption(value: "a", label: "A", isDisabled: true), PVComboBoxOption(value: "b", label: "B"), PVComboBoxOption(value: "c", label: "C")]
         #expect(moved(from: -1, .upArrow, command: true, in: leadingDisabled) == 1)
         #expect(moved(from: -1, .home, in: leadingDisabled) == 1)
 
@@ -275,5 +271,104 @@ struct PVPopupListCommitKeyTests {
         #expect(PVPopupListHighlight.isCommitKey(KeyEquivalent("\u{3}")))
         #expect(!PVPopupListHighlight.isCommitKey(.escape))
         #expect(!PVPopupListHighlight.isCommitKey(.downArrow))
+    }
+}
+
+@Suite
+struct PVPopupListSpeechTests {
+    struct Case: CustomTestStringConvertible, Sendable {
+        let name: String
+        let old: PVPopupListSpeech?
+        let new: PVPopupListSpeech
+        let expected: String?
+
+        var testDescription: String { name }
+    }
+
+    private static func speech(
+        _ ids: [String], row: Int? = nil, loading: Bool = false, line: String? = nil
+    ) -> PVPopupListSpeech {
+        PVPopupListSpeech(
+            rowIDs: ids,
+            highlighted: row.map { .init(index: $0, label: ["A", "B", "C"][$0]) },
+            isLoading: loading,
+            emptyLine: line
+        )
+    }
+
+    private static func count(_ n: Int) -> String { L10n.DesignSystem.popupListResultCount(count: n) }
+    private static func position(_ n: Int, of count: Int) -> String {
+        L10n.DesignSystem.selectOptionPosition(current: n, count: count)
+    }
+    private static func joined(_ parts: String...) -> String { L10n.DesignSystem.spokenJoin(parts) ?? "" }
+
+    private static let abc = ["a", "b", "c"]
+
+    static let cases: [Case] = [
+        Case(
+            name: "opening on rows says the count, the first row and its position",
+            old: nil, new: speech(abc, row: 0), expected: joined(count(3), "A", position(1, of: 3))
+        ),
+        Case(
+            name: "moving the highlight says the row and its position",
+            old: speech(abc, row: 0), new: speech(abc, row: 1), expected: joined("B", position(2, of: 3))
+        ),
+        Case(name: "the same list says nothing", old: speech(abc, row: 0), new: speech(abc, row: 0), expected: nil),
+        Case(name: "a highlight going away says nothing", old: speech(abc, row: 0), new: speech(abc), expected: nil),
+        Case(name: "a browse list opening says the count alone", old: nil, new: speech(abc), expected: count(3)),
+        Case(
+            name: "loading says nothing", old: speech(abc, row: 0), new: speech(abc, row: 0, loading: true), expected: nil
+        ),
+        Case(
+            name: "loading ending on the same rows says the count again",
+            old: speech(abc, row: 0, loading: true), new: speech(abc, row: 0),
+            expected: joined(count(3), "A", position(1, of: 3))
+        ),
+        Case(
+            name: "rows narrowing to none says the empty line",
+            old: speech(abc, row: 0), new: speech([], line: "No match"), expected: "No match"
+        ),
+        Case(
+            name: "the empty line changing says nothing",
+            old: speech([], line: "No match"), new: speech([], line: "No match for more"), expected: nil
+        ),
+        Case(name: "opening empty with no line says nothing", old: nil, new: speech([]), expected: nil),
+        Case(
+            name: "a failed search after loading says the failure line",
+            old: speech([], loading: true), new: speech([], line: "Failed"), expected: "Failed"
+        ),
+        Case(
+            name: "a hint, then a search that ends in a failure",
+            old: speech([], loading: true, line: "Hint"), new: speech([], line: "Failed"), expected: "Failed"
+        ),
+    ]
+
+    @Test(arguments: cases)
+    func utteranceFollowsTheListsChange(_ c: Case) {
+        #expect(PVPopupListSpeech.utterance(from: c.old, to: c.new) == c.expected)
+    }
+
+    private struct Item: Identifiable {
+        let id: String
+        let name: String
+    }
+
+    @Test
+    func builtFromRowsAndAHighlight() {
+        let items = ["a", "b", "c"].map { Item(id: $0, name: $0.uppercased()) }
+        let built = PVPopupListSpeech(
+            rows: items, highlight: PVPopupListHighlight(index: 1), emptyLine: nil, label: \.name
+        )
+        #expect(built.rowIDs == ["a", "b", "c"])
+        #expect(built.highlighted == .init(index: 1, label: "B"))
+        #expect(!built.isLoading)
+
+        let empty = PVPopupListSpeech(
+            rows: [Item](), highlight: PVPopupListHighlight(index: 0), isLoading: true,
+            emptyLine: "No match", label: \.name
+        )
+        #expect(empty.emptyLine == "No match")
+        #expect(empty.highlighted == nil)
+        #expect(empty.isLoading)
     }
 }

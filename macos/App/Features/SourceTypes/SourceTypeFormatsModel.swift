@@ -279,7 +279,8 @@ final class SourceTypeFormatsModel {
                 value: row.id,
                 label: Self.label(of: row),
                 subtext: [row.level.map(L10n.CitationFormats.levelName), row.field?.key, row.ref]
-                    .compactMap { $0 }.joined(separator: " ")
+                    .compactMap { $0 }.joined(separator: " "),
+                spokenLabel: Self.spokenLabel(of: row)
             )
         }
         return PVComboBoxMatch.filter(rows, query: query)

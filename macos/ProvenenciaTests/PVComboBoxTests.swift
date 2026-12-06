@@ -5,15 +5,16 @@ import Testing
 
 @Suite
 struct PVComboBoxTests {
-    private func option(_ value: String, _ label: String, subtext: String = "", disabled: Bool = false) -> PVComboBoxOption {
-        PVComboBoxOption(value: value, label: label, subtext: subtext, isDisabled: disabled)
+    @Test func optionSpokenLabelDefaultsToLabel() {
+        #expect(PVComboBoxOption(value: "a", label: "A").spokenLabel == "A")
+        #expect(PVComboBoxOption(value: "a", label: "A", spokenLabel: "A, person").spokenLabel == "A, person")
     }
 
     private var pool: [PVComboBoxOption] {
         [
-            option("f1", "Author", subtext: "author"),
-            option("f2", "Publication date", subtext: "publication-date"),
-            option("f3", "Publisher", subtext: "publisher"),
+            PVComboBoxOption(value: "f1", label: "Author", subtext: "author"),
+            PVComboBoxOption(value: "f2", label: "Publication date", subtext: "publication-date"),
+            PVComboBoxOption(value: "f3", label: "Publisher", subtext: "publisher"),
         ]
     }
 
@@ -32,13 +33,13 @@ struct PVComboBoxTests {
     }
 
     @Test func filterIgnoresCaseAndDiacritics() {
-        let accented = [option("p1", "Ó Riain"), option("p2", "Smith")]
+        let accented = [PVComboBoxOption(value: "p1", label: "Ó Riain"), PVComboBoxOption(value: "p2", label: "Smith")]
         #expect(PVComboBoxMatch.filter(accented, query: "o ri").map(\.value) == ["p1"])
         #expect(PVComboBoxMatch.filter(accented, query: "SMITH").map(\.value) == ["p2"])
     }
 
     @Test func filterIgnoresWordBreaksAndPunctuation() {
-        let rows = [option("a", "Godfather"), option("b", "Godmother")]
+        let rows = [PVComboBoxOption(value: "a", label: "Godfather"), PVComboBoxOption(value: "b", label: "Godmother")]
         #expect(PVComboBoxMatch.filter(rows, query: "god-f").map(\.value) == ["a"])
         #expect(PVComboBoxMatch.filter(rows, query: "-").map(\.value) == ["a", "b"])
     }
@@ -49,20 +50,20 @@ struct PVComboBoxTests {
 
     @Test func prefixOutranksALaterWordWhichOutranksAMidWordMatch() {
         let rows = [
-            option("g", "grandparent"),
-            option("p", "parent"),
-            option("s", "step-parent"),
-            option("k", "kinship", subtext: "parental"),
+            PVComboBoxOption(value: "g", label: "grandparent"),
+            PVComboBoxOption(value: "p", label: "parent"),
+            PVComboBoxOption(value: "s", label: "step-parent"),
+            PVComboBoxOption(value: "k", label: "kinship", subtext: "parental"),
         ]
         #expect(PVComboBoxMatch.filter(rows, query: "par").map(\.value) == ["p", "s", "g", "k"])
     }
 
     @Test func orderInsideABandStaysTheCallerOrder() {
         let rows = [
-            option("a", "parentage"),
-            option("b", "parent"),
-            option("c", "step parent"),
-            option("d", "foster-parent"),
+            PVComboBoxOption(value: "a", label: "parentage"),
+            PVComboBoxOption(value: "b", label: "parent"),
+            PVComboBoxOption(value: "c", label: "step parent"),
+            PVComboBoxOption(value: "d", label: "foster-parent"),
         ]
         #expect(PVComboBoxMatch.filter(rows, query: "par").map(\.value) == ["a", "b", "c", "d"])
     }

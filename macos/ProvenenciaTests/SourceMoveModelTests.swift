@@ -249,6 +249,14 @@ struct SourceMoveModelTests {
         #expect(model.targetsLoadState == .ready)
     }
 
+    @Test
+    func targetsAlikeInTitleSpeakDifferently() async {
+        let store = makeStore(sources: [source("s1", "Census"), source("s2", "1851 census"), source("s3", "1851 census")])
+        let (model, _) = await openedModel(store: store)
+        #expect(model.targetOptions.count == 2)
+        #expect(Set(model.targetOptions.map(\.spokenLabel)).count == 2)
+    }
+
     // MARK: Picking
 
     @Test

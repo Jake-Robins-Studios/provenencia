@@ -487,7 +487,7 @@ enum L10n {
             return L10n.format(LocalizedStringResource(
                 "designSystem.select.optionPosition",
                 defaultValue: "%1$lld of %2$lld",
-                comment: "VoiceOver position of the highlighted PVSelect option; arguments are 1-based index and count"
+                comment: "VoiceOver position of the highlighted option in a PVSelect or a popup list; arguments are 1-based index and count"
             ), current, count)
         }
 
@@ -510,6 +510,22 @@ enum L10n {
             defaultValue: "Loading",
             comment: "Accessibility label for a PVList skeleton shown on first load"
         )
+
+        static func completionInserted(name: String) -> String {
+            L10n.format(LocalizedStringResource(
+                "designSystem.textArea.completionInserted",
+                defaultValue: "%@ inserted",
+                comment: "Spoken after a completion row is put in the text; the argument is its name"
+            ), name)
+        }
+
+        static func popupListResultCount(count: Int) -> String {
+            L10n.format(LocalizedStringResource(
+                "designSystem.popupList.resultCount",
+                defaultValue: "%#@results@",
+                comment: "Spoken when a popup list's results land; argument is the number of rows"
+            ), count)
+        }
 
         static let popupListSearching = LocalizedStringResource(
             "designSystem.popupList.searching",
@@ -13129,34 +13145,12 @@ extension L10n.SourceTypes {
         ), query)
         }
 
-        static func completionOpened(count: Int) -> String {
-            return L10n.format(LocalizedStringResource(
-            "sourceTypes.formats.completion.opened",
-            defaultValue: "Field suggestions, %lld. Up and down to choose, Return to insert.",
-            comment: "Spoken when the completion list opens; the argument is the number of rows"
-        ), count)
-        }
-
-        static let completionOpenedEmpty = LocalizedStringResource(
-            "sourceTypes.formats.completion.openedEmpty",
-            defaultValue: "No field suggestions match.",
-            comment: "Spoken when the completion list opens with no rows"
-        )
-
         static func completionHighlighted(name: String, level: String) -> String {
             return L10n.format(LocalizedStringResource(
             "sourceTypes.formats.completion.highlighted",
             defaultValue: "%1$@, %2$@",
             comment: "Spoken for the highlighted completion row, for a row with a level; arguments are the placeholder name then its level"
         ), name, level)
-        }
-
-        static func completionInserted(name: String) -> String {
-            return L10n.format(LocalizedStringResource(
-            "sourceTypes.formats.completion.inserted",
-            defaultValue: "%@ inserted",
-            comment: "Spoken after a completion row is put in the format; the argument is its name"
-        ), name)
         }
 
         static func countLine(used: String, limit: String) -> String {

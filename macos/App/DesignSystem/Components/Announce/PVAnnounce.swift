@@ -41,6 +41,51 @@ private struct PVTriggeredAnnounceModifier<Trigger: Equatable>: ViewModifier {
     }
 }
 
+/// Holds what `pvAnnounce(changesOf:)` last spoke from and whether a post is already queued.
+@MainActor
+private final class PVChangesAnnouncer<Value> {
+    private var spokenFrom: Value?
+    private var newest: Value?
+    private var isScheduled = false
+
+    /// Records `value` as the newest and queues one post for the next main-queue turn. Changes that
+    /// land before it runs share that post, compared with the value last spoken from.
+    func change(
+        to value: Value?,
+        isSame: @escaping (Value, Value) -> Bool,
+        suppressed: Bool,
+        priority: NSAccessibilityPriorityLevel,
+        utterance: @escaping (Value?, Value) -> String?
+    ) {
+        newest = value
+        guard !isScheduled else { return }
+        isScheduled = true
+        DispatchQueue.main.async { @MainActor [self] in
+            isScheduled = false
+            let old = spokenFrom
+            spokenFrom = newest
+            guard let new = newest, !suppressed, old.map({ !isSame($0, new) }) ?? true,
+                  let text = utterance(old, new) else { return }
+            AccessibilityAnnouncement.post(text, priority: priority)
+        }
+    }
+}
+
+/// Speaks what `utterance` returns for each change of `value`, at most once per main-queue turn.
+private struct PVChangesAnnounceModifier<Value: Equatable>: ViewModifier {
+    @Environment(\.pvAnnounceSuppressed) private var suppressed
+    let value: Value?
+    let priority: NSAccessibilityPriorityLevel
+    let utterance: (Value?, Value) -> String?
+    @State private var announcer = PVChangesAnnouncer<Value>()
+
+    func body(content: Content) -> some View {
+        content.onChange(of: value) { _, new in
+            announcer.change(to: new, isSame: { $0 == $1 }, suppressed: suppressed, priority: priority, utterance: utterance)
+        }
+    }
+}
+
 private struct PVAnnounceSuppressedKey: EnvironmentKey {
     static let defaultValue = false
 }
@@ -62,6 +107,17 @@ extension View {
         priority: NSAccessibilityPriorityLevel = .medium
     ) -> some View {
         modifier(PVTriggeredAnnounceModifier(text: text, trigger: trigger, priority: priority))
+    }
+
+    /// Speaks what `utterance(old, new)` returns for each change of `value`, at most once per
+    /// main-queue turn, from the value it last spoke from (nil before the first). A nil `value` is
+    /// recorded and says nothing; the view's first value is not spoken.
+    func pvAnnounce<Value: Equatable>(
+        changesOf value: Value?,
+        priority: NSAccessibilityPriorityLevel = .medium,
+        utterance: @escaping (Value?, Value) -> String?
+    ) -> some View {
+        modifier(PVChangesAnnounceModifier(value: value, priority: priority, utterance: utterance))
     }
 
     /// Speaks `text` (nothing when nil) when the view appears or the text changes.

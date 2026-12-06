@@ -19,7 +19,6 @@ struct CatalogSearchHitRow: View {
                 snippet: hit.matchSnippet
             )
         )
-        .accessibilityLabel(CatalogSearchHitPresentation.accessibilityLabel(for: hit, orders: session.nameFormat))
     }
 
     @ViewBuilder

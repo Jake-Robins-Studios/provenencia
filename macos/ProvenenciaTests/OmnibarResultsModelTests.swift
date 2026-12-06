@@ -216,6 +216,38 @@ struct OmnibarResultsModelTests {
         return (model, store)
     }
 
+    @Test func speechFollowsTheHitsAndHighlight() async {
+        let orders = NameFormatOrders()
+        let (model, store) = await landed()
+        let first = model.search.hits[0]
+        var speech = model.speech(orders: orders)
+        #expect(speech.rowIDs == ["a", "b", "c"])
+        #expect(speech.highlighted == .init(
+            index: 0, label: CatalogSearchHitPresentation.accessibilityLabel(for: first, orders: orders)
+        ))
+        #expect(!speech.isLoading)
+        _ = model.handleKey(.downArrow, command: false) { _ in }
+        #expect(model.speech(orders: orders).highlighted?.index == 1)
+
+        store.seededSearchHits = []
+        model.search.query = "zzqx"
+        model.scheduleSearch(projectDir: projectDir, location: .sectionRoot(.sources), store: store)
+        await waitForSearch(model.search)
+        speech = model.speech(orders: orders)
+        #expect(speech.rowIDs.isEmpty && speech.highlighted == nil)
+        #expect(speech.emptyLine == L10n.Workspace.omnibarNoMatchesTitle(query: "zzqx"))
+
+        store.searchCatalogError = CoreInvokeError.coded(status: 1, code: "catalog.closed", kind: .user, params: [])
+        model.search.query = "zzqxy"
+        model.scheduleSearch(projectDir: projectDir, location: .sectionRoot(.sources), store: store)
+        await waitForSearch(model.search)
+        speech = model.speech(orders: orders)
+        #expect(speech.rowIDs.isEmpty && speech.emptyLine == nil)
+
+        model.search.isLoading = true
+        #expect(model.speech(orders: orders).isLoading)
+    }
+
     @Test func resultsLandOnTheFirstHit() async {
         let (model, store) = await landed()
         #expect(model.highlightedHit?.id == "a")
