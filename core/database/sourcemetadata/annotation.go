@@ -436,6 +436,9 @@ type ownerAbove struct {
 	// date, when set, is the Source date in place of the Source row's: the
 	// board's Source has no row yet.
 	date *citationformat.Value
+	// builtins are the built-ins the rows on the owner's path answer, set by
+	// readBuiltinsTx.
+	builtins map[citationformat.Target]citationformat.Value
 }
 
 // ancestors are the owners above this one, nearest first (OwnersAbove).
@@ -479,6 +482,15 @@ func ValuesOf(rows OwnerRows, owners []Owner, fields map[string]metadatafields.F
 	}
 	for _, o := range owners {
 		v.Rows[o.Level] = rows.Of(o)
+	}
+	return v
+}
+
+// valuesOf is ValuesOf with the built-ins of a Path (readBuiltinsTx set them).
+func valuesOf(rows OwnerRows, p Path, fields map[string]metadatafields.Field) CitationValues {
+	v := ValuesOf(rows, p.Owners, fields)
+	for t, val := range p.builtins {
+		v.Builtins[t] = val
 	}
 	return v
 }
