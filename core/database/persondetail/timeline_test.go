@@ -549,6 +549,42 @@ func TestPersonEventsViaOrganization(t *testing.T) {
 			t.Fatalf("got %v, want %v", got, want)
 		}
 	})
+	t.Run("members of one role list in Persons-list order, not filing order", func(t *testing.T) {
+		w := newKinWorld(t)
+		mary, zoe, bob, anne, h := w.person("Mary"), w.person("Zoe"), w.person("Bob"), w.person("Anne"), w.org("H")
+		w.lived(mary, 1905, 0)
+		w.memberOf(mary, h, asOf(1911))
+		w.memberOf(zoe, h, nil)
+		w.memberOf(bob, h, nil)
+		w.memberOf(anne, h, nil)
+		// Zoe is also a direct participant of another row, so the plain read holds her too.
+		own := w.event("O1906", residence, 1906)
+		w.k.Join(mary, own, "subject")
+		w.k.Join(zoe, own, "witness")
+		w.orgEvent(h, "R1911", residence, on(1911))
+		tl, _ := w.timeline(mary)
+		var got []string
+		for _, r := range tl.Events {
+			if len(r.Via) == 0 {
+				continue
+			}
+			for _, p := range r.Participants {
+				got = append(got, w.name(p.ID))
+			}
+		}
+		// The test people have no names, so the Persons list orders them by ref.
+		listed, err := conclusionsummaries.PersonsByIDs(w.c, [][]byte{zoe, bob, anne})
+		if err != nil {
+			t.Fatal(err)
+		}
+		var want []string
+		for _, p := range listed {
+			want = append(want, w.name(p.Entity.ID))
+		}
+		if !reflect.DeepEqual(got, want) {
+			t.Fatalf("got %v, want %v", got, want)
+		}
+	})
 	t.Run("an about date is read at its widest and drawn as written", func(t *testing.T) {
 		w := newKinWorld(t)
 		mary, h := w.person("Mary"), w.org("H")

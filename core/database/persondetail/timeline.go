@@ -175,17 +175,25 @@ func PersonEvents(c *database.Catalog, entityID []byte, in *graphcache.PageInput
 		return Timeline{}, none, err
 	}
 	// The members' summaries are the ones orgMembers read; a member who is also a
-	// direct participant of another row is already in personRows.
-	index := make(map[string]int, len(personRows))
-	for i, p := range personRows {
-		index[string(p.Entity.ID)] = i
+	// direct participant of another row is already in personRows. The joined rows
+	// are put back in Persons-list order, which index ranks participants by.
+	read := make(map[string]bool, len(personRows))
+	for _, p := range personRows {
+		read[string(p.Entity.ID)] = true
 	}
 	personRows = personRows[:len(personRows):len(personRows)]
 	for _, p := range viaRows {
-		if _, there := index[string(p.Entity.ID)]; !there && memberIDs[string(p.Entity.ID)] {
-			index[string(p.Entity.ID)] = len(personRows)
+		if !read[string(p.Entity.ID)] && memberIDs[string(p.Entity.ID)] {
+			read[string(p.Entity.ID)] = true
 			personRows = append(personRows, p)
 		}
+	}
+	if err := conclusionsummaries.SortByPersonsList(c, personRows); err != nil {
+		return Timeline{}, none, err
+	}
+	index := make(map[string]int, len(personRows))
+	for i, p := range personRows {
+		index[string(p.Entity.ID)] = i
 	}
 	orgRows := viaOrganizations(affiliations, via)
 	summaries := conclusionsummaries.NewSummaries(

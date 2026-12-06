@@ -249,6 +249,17 @@ func keptTexts(n *graphcache.Node, propID []byte) []string {
 	return names
 }
 
+// SortByPersonsList puts rows in Persons-list order, as PersonsByIDs returns them:
+// for a caller that joins rows from more than one read.
+func SortByPersonsList(c *database.Catalog, rows []PersonSummary) error {
+	key, err := personKeyer(c)
+	if err != nil {
+		return err
+	}
+	sortByKey(rows, key)
+	return nil
+}
+
 // personKeyer keys a Person row by the catalog's name profile, loaded once.
 func personKeyer(c *database.Catalog) (func(PersonSummary) ListKey, error) {
 	loaded, err := nameformats.LoadFor(c.Graph())
