@@ -37,6 +37,28 @@ struct PersonTimelinePlacementTests {
         #expect(placement.tops["bur"]! >= placement.tops["d"]! + 120 - 0.001)
     }
 
+    @Test func aSpansRowBendsUpToItsBarsTopWhenTheRowBeforeReachesPastIt() throws {
+        // Two closed spans a year apart: the second row is pushed under the first, its anchor stays at its bar's top.
+        let life = Data.timeline(
+            [
+                Data.event("a", type: "residence", when: .years(1920, 1955)),
+                Data.event("b", type: "employment", when: .years(1921, 1950)),
+            ],
+            birth: CatalogLifeMarker(), death: CatalogLifeMarker()
+        )
+        let c = content(life)
+        let placement = PersonTimelinePlacement(content: c, heights: heights(c, 120), viewportHeight: 900)
+        let line = try #require(placement.lifeline)
+        let second = try #require(line.mark("b"))
+        guard case .bar(let from, _, false, false) = second.shape else {
+            Issue.record("a closed bar")
+            return
+        }
+        #expect(second.pointY == from)
+        #expect(placement.tops["b"]! >= placement.tops["a"]! + 120 - 0.001)
+        #expect(placement.anchors["b"]! > second.pointY)
+    }
+
     @Test func rowsSitByTheirPoints() throws {
         let johann = content(Data.johann)
         let placement = PersonTimelinePlacement(content: johann, heights: heights(johann, 120), viewportHeight: 900)

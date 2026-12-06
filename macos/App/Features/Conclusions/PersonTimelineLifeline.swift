@@ -44,6 +44,8 @@ struct PersonTimelineLifeline: Equatable {
 
     /// The bar a day with an open side is drawn as: two of the 16 pt fades.
     static let openDayLength: CGFloat = 32
+    /// How far in from its known end a tether leaves a bar open at one end.
+    static let openEndPointInset: CGFloat = 8
     /// A day is a dot, or the short bar when a side is open: at most 1/365 of a year (1/366 in a leap year), so this catches both.
     private static let dayInYears = 1.0 / 365.0 + 1e-9
 
@@ -67,13 +69,17 @@ struct PersonTimelineLifeline: Equatable {
             }
         }
 
-        /// Where a tether leaves it: a dot or cap at its y, a closed bar or one open at both
-        /// ends at its middle, a bar open at one end 8pt in from its known end.
+        /// Where a tether leaves it: a dot or cap at its y, a closed bar at its top (an event's
+        /// row sits at its start), a bar open at both ends at its middle, a bar open at one end
+        /// `openEndPointInset` in from its known end.
         var pointY: CGFloat {
             switch shape {
             case .dot(let y), .cap(let y, _): y
             case .bar(let from, let to, let openStart, let openEnd):
-                if openStart == openEnd { (from + to) / 2 } else if openStart { to - 8 } else { from + 8 }
+                if !openStart && !openEnd { from }
+                else if openStart && openEnd { (from + to) / 2 }
+                else if openStart { to - PersonTimelineLifeline.openEndPointInset }
+                else { from + PersonTimelineLifeline.openEndPointInset }
             }
         }
     }

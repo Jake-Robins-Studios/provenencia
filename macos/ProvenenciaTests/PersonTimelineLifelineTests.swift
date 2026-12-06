@@ -52,9 +52,11 @@ struct PersonTimelineLifelineTests {
         let (thin, _) = lifeline(Data.lise, ppy: 10, unfolded: [.dated])
         #expect(thin.ticks.compactMap(\.year).prefix(2).map { $0 % 5 } == [0, 0])
 
-        // A tether leaves a closed bar at its middle, an open bar 8pt in from its known end.
-        if case .bar(let from, let to, _, _) = line.mark("3")?.shape { #expect(line.mark("3")?.pointY == (from + to) / 2) }
-        if case .bar(_, let to, true, _) = lise.mark("l119")?.shape { #expect(lise.mark("l119")?.pointY == to - 8) } else { Issue.record("bef. is an open start") }
+        // A tether leaves a closed bar at its top, an open bar its inset in from its known end.
+        if case .bar(let from, _, false, false) = line.mark("3")?.shape { #expect(line.mark("3")?.pointY == from) } else { Issue.record("a closed bar") }
+        if case .bar(_, let to, true, _) = lise.mark("l119")?.shape {
+            #expect(lise.mark("l119")?.pointY == to - PersonTimelineLifeline.openEndPointInset)
+        } else { Issue.record("bef. is an open start") }
 
         // A bigger scale scales the line's points from its start.
         let (double, _) = lifeline(Data.johann, ppy: 86)
@@ -324,14 +326,28 @@ struct PersonTimelineLifelineTests {
         let dot = y(line.mark("c"))
         #expect(abs(dot - (from + to) / 2 - CGFloat(4.0 - 0.5 / 366) * 43) < 0.01)
         #expect(both.pointY == (from + to) / 2)
+        #expect(PersonTimelineLifeline.openEndPointInset == 8)
         let bef = try #require(line.mark("b"))
         guard case .bar(let bFrom, let bTo, true, false) = bef.shape else {
             Issue.record("a bef day is the same bar, faded at its start only")
             return
         }
         #expect(abs((bTo - bFrom) - length) < 0.001)
-        #expect(bef.pointY == bTo - 8)
+        #expect(bef.pointY == bTo - PersonTimelineLifeline.openEndPointInset)
         if case .dot = line.mark("c")?.shape {} else { Issue.record("a closed day stays a dot") }
+    }
+
+    @Test func aYearAloneIsTetheredAtItsTop() throws {
+        let (line, _) = lifeline(
+            Data.timeline([Data.event("y", type: "residence", when: .year(1905))], birth: CatalogLifeMarker(), death: CatalogLifeMarker()), ppy: 43
+        )
+        let mark = try #require(line.mark("y"))
+        guard case .bar(let from, let to, false, false) = mark.shape else {
+            Issue.record("a year is a closed bar")
+            return
+        }
+        #expect(to > from)
+        #expect(mark.pointY == from)
     }
 
     @Test func tickCountIsCapped() {
