@@ -596,7 +596,7 @@ var registry = map[string]Effect{
 	"users":                       {Unaudited: true},
 	"subject_positions":           {Entity: "subject_position", Unaudited: true},
 	"subject_type_properties":     {Entity: "subject_type_property", Lists: []List{ListPropertyVocabulary}},
-	"source_type_metadata_fields": {Unaudited: true},
+	"source_type_metadata_fields": {Entity: "source_type_metadata_field", Unaudited: true},
 	"name_value_parts":            {Unaudited: true},
 	"name_format_profiles":        {Entity: "name_format_profile", Lists: []List{ListNameRules}},
 	"name_format_profile_parts":   {Unaudited: true},

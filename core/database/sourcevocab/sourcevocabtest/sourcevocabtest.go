@@ -15,3 +15,21 @@ func Install(c *database.Catalog) error {
 	})
 	return err
 }
+
+// Append suggests a field on a type through the write pipeline, as the
+// AssignTypeField handler does.
+func Append(c *database.Catalog, typeID, fieldID []byte) error {
+	_, err := writes.RunChanges(c, writes.Op{}, func(tx *database.Tx) ([]rowchange.Change, error) {
+		return sourcevocab.AppendSuggestion(tx, typeID, fieldID)
+	})
+	return err
+}
+
+// Delete removes a type's suggestion of a field through the write pipeline,
+// as the RemoveTypeField handler does.
+func Delete(c *database.Catalog, typeID, fieldID []byte) error {
+	_, err := writes.RunChanges(c, writes.Op{}, func(tx *database.Tx) ([]rowchange.Change, error) {
+		return sourcevocab.DeleteSuggestion(tx, typeID, fieldID)
+	})
+	return err
+}

@@ -114,7 +114,7 @@ Labels are the audit's ([`app-audit.md`](app-audit.md)).
 | L13 A fifth metadata level would drop from renders | S18-37 | — |
 | L18 A corrupt object is re-read on every page load | S18-18 | — |
 | L22 A new thumbnail re-projects search outside a transaction | S18-18 | — |
-| L23 Suggested-field writes skip `writes.Run` | S18-31 | — |
+| L23 Suggested-field writes skip `writes.Run` | S18-31Q | — |
 | L29 Promote's Done is live before the first load | S18-04 | — |
 | L32 The Metadata fields page has no leave guard | S18-05 | — |
 | L36, L38 Onboarding failures are toasts that say "catalog" | S18-13 | S18-D1 |
@@ -228,7 +228,7 @@ These are the calls for this spike. PR plans treat them as binding.
 
 - **(Batch 9) A skill names only what production calls.** The value skills name `PutTx` inside `writes.Run`. `datevalues.Insert`, `datevalues.UpdateTx`, `namevalues.Insert` and `namevalues.UpdateTx` are deleted or moved to their test packages, and `TestBeginOnlyInDatabaseAndWrites` exempts `core/database` itself plus a named list, not every package under it. Binds S18-29.
 - **(Batch 9) Every cache updates from a signal; none is dropped by hand.** The name format and name alias tables report an effect, and `namealiases.index` and `nameformats.default` drop on it; the match index and the layers follow through `DerivedFrom`. Both `Invalidate` functions and `AddProductNicknames` go. Nothing writes these tables after create today; the signal exists so the first editor cannot skip it, and that editor's plan weighs the match index rebuild it causes. Binds S18-30.
-- **(Batch 9) Every handler write goes through `writes.Run`.** The suggested-field writes return a change through `RunChanges`. Binds S18-31.
+- **(Batch 9) Every handler write goes through `writes.Run`.** The suggested-field writes return a change through `RunChanges`. Binds S18-31Q.
 - **(Batch 9) An unrouted folder is a finding against the table.** `route-reviewers.py` routes by folder where a concern lives in one, and `ship-pr` says so. Binds S18-32.
 
 ### Batch 10 — Kit VoiceOver
@@ -277,7 +277,7 @@ These are the calls for this spike. PR plans treat them as binding.
 | S18-42 | A proposal at a busy place compares less | 8 | Go: `graphalign` narrows the canonical links it compares an unplaced neighbor against at a busy place, so a warm proposal located there comes under `budgetWarm` | — | S18-41 | — | Descoped (2026-12-05) |
 | S18-29 | Skills name the audited write path | 9 | Docs and Go: the value skills name `PutTx` in `writes.Run`; the unused `Insert` and `UpdateTx` go; the `Begin` test's exemption narrows; five stale skill and README lines corrected | — | — | [plan](prs/S18-29-skills-name-audited-write.md) | Landed #1169 |
 | S18-30 | Name formats and aliases update from a signal | 9 | Go and docs: a `name_rules` list on the name tables that both entries drop on (and its Swift `CatalogList` case); `Invalidate` and `AddProductNicknames` go; `use-catalog-session` and the caches doc corrected | — | — | [plan](prs/S18-30-name-rules-signal.md) | Landed #1175 |
-| S18-31 | Suggested-field writes go through `writes.Run` | 9 | Go: `AppendSuggestion` and `RemoveSuggestion` take a transaction and return a change | — | — | — | Scoped |
+| S18-31Q | Suggested-field writes go through `writes.Run` | 9 | Go: `AppendSuggestion` and `DeleteSuggestion` take a transaction and return a change | — | — | `quick-pr` | Landed #1177 |
 | S18-32 | Reviewer routing and the lenses learn from the audit | 9 | Scripts and skills: routes for the session cache, the Swift decoders and `core/citationformat`; an unrouted folder is a finding; the audit's review classes added to the lenses' Known traps | — | — | — | Scoped |
 | S18-33 | The guidance check resolves paths and reads the client docs | 9 | Scripts: `check-guidance-names.py` resolves backticked repo paths and reads the patterns doc, the layers doc and the kit README | — | — | — | Scoped |
 | S18-34 | Errors are spoken by default | 10 | Preparatory, Swift kit: danger callouts, error text and a field's error announce unless told not to; the per-site opt-ins go | — | — | [plan](prs/S18-34-errors-spoken-by-default.md) | Landed #1087 |
@@ -362,7 +362,7 @@ BATCH 8 — Cache self-checks
 BATCH 9 — Guidance and gates
   S18-29  Skills name the audited write path
   S18-30  Name formats and aliases update from a signal
-  S18-31  Suggested-field writes go through writes.Run
+  S18-31Q Suggested-field writes go through writes.Run
   S18-32  Reviewer routing and the lenses learn from the audit
   S18-33  The guidance check resolves paths and reads the client docs
   Check: bar 17.
@@ -650,9 +650,9 @@ Design: [`unsaved-work.md`](unsaved-work.md#4-a-pages-own-save-changes-its-rows-
 **Check.** Bar 17's second clause; a write to an alias table in a test drops both entries and the match index.
 **Context.** Audit H14; rule "Every cache updates from a signal; none is dropped by hand"; `core/database/namealiases/namealiases.go`, `add.go`, `core/database/nameformats/nameformats.go`, `core/database/effects/registry.go`, `core/database/graphcache/commit.go`.
 
-#### S18-31 — Suggested-field writes go through `writes.Run`
+#### S18-31Q — Suggested-field writes go through `writes.Run`
 
-**Ships.** `sourcevocab.AppendSuggestion` and `RemoveSuggestion` take a transaction and return a `source_type_metadata_fields` change; their handlers call `RunChanges`. Behavior is the same.
+**Ships.** `sourcevocab.AppendSuggestion` and `DeleteSuggestion` take a transaction and return a `source_type_metadata_fields` change; their handlers call `RunChanges`. Behavior is the same.
 **Check.** `rg -n "db\.Exec" core` lists only the open-time fix-ups; the handler tests pass unchanged.
 **Context.** Audit L23; rule "Every handler write goes through `writes.Run`"; `core/database/sourcevocab/sourcevocab.go`, `api/ffi/handlers/source_defs.go`. Updated here: `core/writes/README.md`.
 

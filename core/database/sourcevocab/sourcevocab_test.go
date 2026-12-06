@@ -253,7 +253,7 @@ func TestInstall(t *testing.T) {
 				if err != nil {
 					t.Fatal(err)
 				}
-				if err := DeleteSuggestion(c, census.ID, field.ID); err != nil {
+				if _, err := deleteSuggestion(c, census.ID, field.ID); err != nil {
 					t.Fatal(err)
 				}
 				if err := install(c); err != nil {
@@ -359,7 +359,7 @@ func TestInstall(t *testing.T) {
 				if err != nil {
 					t.Fatal(err)
 				}
-				if err := DeleteSuggestion(c, census.ID, field.ID); err != nil {
+				if _, err := deleteSuggestion(c, census.ID, field.ID); err != nil {
 					t.Fatal(err)
 				}
 				sugs, err := ListSuggestions(c, census.ID)
@@ -493,14 +493,20 @@ func TestAppendSuggestion(t *testing.T) {
 				typeID, ids := suggestionFixture(t, c, "Author", "Publisher")
 				// Assigned second first, so a plain label sort would disagree
 				// with the stored order the UI has to preserve.
-				for _, id := range [][]byte{ids[1], ids[0]} {
-					if err := AppendSuggestion(c, typeID, id); err != nil {
+				for i, id := range [][]byte{ids[1], ids[0]} {
+					changes, err := appendSuggestion(c, typeID, id)
+					if err != nil {
 						t.Fatal(err)
 					}
+					want := rowchange.Created(suggestionEntity, id, suggestionFields(typeID, id, i))
+					if len(changes) != 1 || !reflect.DeepEqual(changes[0], want) {
+						t.Fatalf("append %d changes = %+v, want %+v", i, changes, want)
+					}
 				}
-				// Re-assigning an existing pair is no error and must not move it.
-				if err := AppendSuggestion(c, typeID, ids[1]); err != nil {
-					t.Fatal(err)
+				// Re-assigning an existing pair is no error, no change, and must
+				// not move it.
+				if changes, err := appendSuggestion(c, typeID, ids[1]); err != nil || len(changes) != 0 {
+					t.Fatalf("re-append = %+v, %v", changes, err)
 				}
 				got, err := ListSuggestions(c, typeID)
 				if err != nil {
@@ -514,13 +520,28 @@ func TestAppendSuggestion(t *testing.T) {
 		{
 			name: "bad ids are rejected",
 			run: func(t *testing.T, c *database.Catalog) {
-				if err := AppendSuggestion(c, []byte{1}, []byte{2}); !errors.Is(err, ErrInvalid) {
+				if _, err := appendSuggestion(c, []byte{1}, []byte{2}); !errors.Is(err, ErrInvalid) {
 					t.Fatalf("got %v", err)
+				}
+				// Well-formed ids that name no row are the user's error, not a
+				// foreign key failure.
+				typeID, ids := suggestionFixture(t, c, "Author")
+				if _, err := appendSuggestion(c, typeID, make([]byte, 16)); !errors.Is(err, ErrInvalid) {
+					t.Fatalf("missing field = %v", err)
+				}
+				if _, err := appendSuggestion(c, make([]byte, 16), ids[0]); !errors.Is(err, ErrInvalid) {
+					t.Fatalf("missing type = %v", err)
+				}
+				if _, err := AppendSuggestion(nil, typeID, ids[0]); !errors.Is(err, ErrInvalid) {
+					t.Fatalf("nil tx append = %v", err)
+				}
+				if _, err := DeleteSuggestion(nil, typeID, ids[0]); !errors.Is(err, ErrInvalid) {
+					t.Fatalf("nil tx delete = %v", err)
 				}
 				if _, err := ListSuggestions(c, make([]byte, 15)); !errors.Is(err, ErrInvalid) {
 					t.Fatalf("ListSuggestions = %v", err)
 				}
-				if err := DeleteSuggestion(c, []byte{1}, []byte{2}); !errors.Is(err, ErrInvalid) {
+				if _, err := deleteSuggestion(c, []byte{1}, []byte{2}); !errors.Is(err, ErrInvalid) {
 					t.Fatalf("DeleteSuggestion = %v", err)
 				}
 			},
@@ -546,11 +567,11 @@ func TestAppendSuggestion(t *testing.T) {
 					if err != nil {
 						t.Fatal(err)
 					}
-					if err := AppendSuggestion(c, typeID, f.ID); err != nil {
+					if _, err := appendSuggestion(c, typeID, f.ID); err != nil {
 						t.Fatal(err)
 					}
 					if label == "Author" {
-						if err := AppendSuggestion(c, otherID, f.ID); err != nil {
+						if _, err := appendSuggestion(c, otherID, f.ID); err != nil {
 							t.Fatal(err)
 						}
 					}
@@ -634,14 +655,23 @@ func TestDeleteSuggestion(t *testing.T) {
 	defer c.Close()
 	typeID, ids := suggestionFixture(t, c, "Author", "Publisher")
 	for _, id := range ids {
-		if err := AppendSuggestion(c, typeID, id); err != nil {
+		if _, err := appendSuggestion(c, typeID, id); err != nil {
 			t.Fatal(err)
 		}
 	}
-	// Twice: the second delete finds nothing and is no error.
-	for range 2 {
-		if err := DeleteSuggestion(c, typeID, ids[1]); err != nil {
+	// Twice: the second delete finds nothing, is no error and returns no
+	// change.
+	for i := range 2 {
+		changes, err := deleteSuggestion(c, typeID, ids[1])
+		if err != nil {
 			t.Fatal(err)
+		}
+		var want []rowchange.Change
+		if i == 0 {
+			want = []rowchange.Change{rowchange.Deleted(suggestionEntity, ids[1], suggestionFields(typeID, ids[1], 1))}
+		}
+		if !reflect.DeepEqual(changes, want) {
+			t.Fatalf("delete %d changes = %+v, want %+v", i, changes, want)
 		}
 		got, err := ListSuggestions(c, typeID)
 		if err != nil || !slices.Equal(suggestionLabels(got), []string{"Author"}) {
@@ -651,6 +681,35 @@ func TestDeleteSuggestion(t *testing.T) {
 	if _, err := metadatafields.GetByID(c, ids[1]); err != nil {
 		t.Fatalf("field should survive: %v", err)
 	}
+}
+
+// appendSuggestion runs AppendSuggestion through writes.RunChanges as the
+// AssignTypeField handler does, fails the test's write if the join is
+// recorded as a revision, and returns the changes.
+func appendSuggestion(c *database.Catalog, typeID, fieldID []byte) ([]rowchange.Change, error) {
+	return runSuggestion(c, func(tx *database.Tx) ([]rowchange.Change, error) {
+		return AppendSuggestion(tx, typeID, fieldID)
+	})
+}
+
+// deleteSuggestion is appendSuggestion for DeleteSuggestion.
+func deleteSuggestion(c *database.Catalog, typeID, fieldID []byte) ([]rowchange.Change, error) {
+	return runSuggestion(c, func(tx *database.Tx) ([]rowchange.Change, error) {
+		return DeleteSuggestion(tx, typeID, fieldID)
+	})
+}
+
+func runSuggestion(c *database.Catalog, fn func(tx *database.Tx) ([]rowchange.Change, error)) ([]rowchange.Change, error) {
+	var changes []rowchange.Change
+	res, err := writes.RunChanges(c, writes.Op{}, func(tx *database.Tx) ([]rowchange.Change, error) {
+		cs, err := fn(tx)
+		changes = cs
+		return cs, err
+	})
+	if err == nil && res.Revision != 0 {
+		return nil, fmt.Errorf("suggestion write recorded revision %d; the join is not audited", res.Revision)
+	}
+	return changes, err
 }
 
 func runSourceTypeDelete(c *database.Catalog, userID, id []byte) error {

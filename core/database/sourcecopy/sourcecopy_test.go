@@ -24,7 +24,7 @@ import (
 	"github.com/Jake-Robins-Studios/provenencia/core/database/sources"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/sourcetypes"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/sourcetypes/sourcetypestest"
-	"github.com/Jake-Robins-Studios/provenencia/core/database/sourcevocab"
+	"github.com/Jake-Robins-Studios/provenencia/core/database/sourcevocab/sourcevocabtest"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/subjects/subjectstest"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/subjectvocab/subjectvocabtest"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/users"
@@ -86,7 +86,7 @@ func seedObituary(t *testing.T) (c *database.Catalog, userID []byte, orig source
 	link := field("url", metadatafields.DataTypeURL)
 	page := field("page", metadatafields.DataTypeText)
 	for _, f := range [][]byte{publication, link, page} {
-		if err := sourcevocab.AppendSuggestion(c, obit, f); err != nil {
+		if err := sourcevocabtest.Append(c, obit, f); err != nil {
 			t.Fatal(err)
 		}
 	}

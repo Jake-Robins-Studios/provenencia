@@ -272,7 +272,10 @@ func AssignTypeField(in []byte) ([]byte, error) {
 	}
 	var out *engine.AssignTypeFieldResponse
 	err = withProjectCatalog(req.GetProjectDir(), func(c *database.Catalog) error {
-		if err := sourcevocab.AppendSuggestion(c, typeID, fieldID); err != nil {
+		_, err := writes.RunChanges(c, writes.Op{}, func(tx *database.Tx) ([]rowchange.Change, error) {
+			return sourcevocab.AppendSuggestion(tx, typeID, fieldID)
+		})
+		if err != nil {
 			return err
 		}
 		suggestions, err := suggestionsProto(c, typeID)
@@ -303,7 +306,10 @@ func RemoveTypeField(in []byte) ([]byte, error) {
 	}
 	var out *engine.RemoveTypeFieldResponse
 	err = withProjectCatalog(req.GetProjectDir(), func(c *database.Catalog) error {
-		if err := sourcevocab.DeleteSuggestion(c, typeID, fieldID); err != nil {
+		_, err := writes.RunChanges(c, writes.Op{}, func(tx *database.Tx) ([]rowchange.Change, error) {
+			return sourcevocab.DeleteSuggestion(tx, typeID, fieldID)
+		})
+		if err != nil {
 			return err
 		}
 		suggestions, err := suggestionsProto(c, typeID)
@@ -324,7 +330,8 @@ func RemoveTypeField(in []byte) ([]byte, error) {
 }
 
 // parseSuggestionJoin validates both join sides — the shared preamble of
-// assign and remove. The join is not audited, so it takes no user.
+// assign and remove. The join is Unaudited (writes.Run records no revision),
+// so it takes no user.
 func parseSuggestionJoin(typeID, fieldID string) ([]byte, []byte, error) {
 	tid, err := parseID(typeID)
 	if err != nil {
