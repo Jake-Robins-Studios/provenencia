@@ -249,6 +249,17 @@ Check: Swift tests pass.
 **X-3 — Docs**
 The plan's Landed note: the "own row wins" rule is replaced by the combined row (user, 2026-12-06), one line. `docs/deployment-plan/spike-17/organizations.md` § The membership window: if it states "own row wins", correct it.
 
+### User round 6 — result
+Implementer: X-1..X-3 done at `7bcea047e`. The Go failing test was red first. Swift needed no product change: no rule hid roles on a via row. The work is a test (`ownEventViaOrganizationKeepsRolesAndLinks`) and the preview row `m4`. Gate on `7bcea047e`: PASS (run by the orchestrator).
+
+Quick-lens review: clean, one minor, one nit. Taken to the user.
+
+| ID | Sev | Finding | Decision |
+| --- | --- | --- | --- |
+| R6-QCK-1 | minor | The plan's AC-1.4 Then, D-7 and the `orgEvents` sketch still state "own row wins"; the subtests named AC-1.4 assert the combined row | To user |
+
+Nits: R6-QCK-2 · `timeline.go` `orgEvents` and `PersonEvents` doc comments have one over-long line each; rewrap.
+
 ## Cost
 Plan: 4,785 words (check-plan-docs info line).
 
@@ -272,4 +283,6 @@ Plan: 4,785 words (check-plan-docs info line).
 | U4 | implementer | sonnet | 169k |
 | U4 | quick-lens reviewer | opus | — |
 | U5 | orchestrator (quick fix) | — | — |
-| | **Total** | | **1,613k** |
+| U6 | implementer | sonnet | 107k |
+| U6 | quick-lens reviewer | opus | 42k |
+| | **Total** | | **1,762k** |
