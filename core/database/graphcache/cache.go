@@ -24,7 +24,8 @@ type Lifetime int
 const (
 	// LifeGraph entries live with the graph's nodes: Drop empties them.
 	LifeGraph Lifetime = iota
-	// LifeCatalog entries live with the catalog connection: Drop leaves them.
+	// LifeCatalog entries live with the catalog connection: Drop leaves them, except an
+	// entry derived from a catalog-wide list (OnList), which Drop empties.
 	LifeCatalog
 )
 
