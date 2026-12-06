@@ -305,6 +305,19 @@ private struct PersonTimelineEventRow: View {
                     .accessibilityHidden(true)
                     EventSecondaryLine(content: row.line, dateSize: PVTypeScale.body)
                 }
+                if !row.via.isEmpty {
+                    VStack(alignment: .leading, spacing: 4) {
+                        ForEach(row.via) { link in
+                            PersonTimelineVia(
+                                link: link,
+                                eventId: row.id,
+                                accessibilityIdentifierRoot: accessibilityIdentifierRoot,
+                                open: open,
+                                focused: focused
+                            )
+                        }
+                    }
+                }
                 if stacksPeople && !row.participants.isEmpty { people.padding(.top, 4) }
             }
             .frame(maxWidth: PersonTimelinePlacement.textCap, alignment: .leading)
@@ -357,6 +370,34 @@ private struct PersonTimelineEventRow: View {
         .frame(height: PVTileCardSize.compact.height)
         .focused(focused, equals: link.id)
         .accessibilityIdentifier("\(accessibilityIdentifierRoot).tile.\(link.id)")
+    }
+}
+
+/// "via the Smith household" under a row's date line (S17-D7 TV-1): the organization the
+/// row was reached through, one link per organization. Back returns the keyboard to it.
+/// A Timeline snowflake: one caller.
+private struct PersonTimelineVia: View {
+    let link: PersonTimelineContent.ViaLink
+    /// The event row the link is on, for Back.
+    let eventId: String
+    let accessibilityIdentifierRoot: String
+    let open: (WorkspaceLocation, ConclusionSectionAnchor?) -> Void
+    let focused: FocusState<String?>.Binding
+
+    var body: some View {
+        PVInkLink(
+            ink: .secondary,
+            focus: PVFieldFocus(focused, equals: link.id),
+            action: { open(link.location, ConclusionSectionAnchor(part: .timeline, id: link.id, row: eventId)) }
+        ) {
+            HStack(spacing: 4) {
+                PVMark(OrganizationsList.mark, size: 12, decorative: true)
+                Text(L10n.Conclusions.timelineVia)
+                PVTitleText(link.title, style: .rowLink)
+            }
+        }
+        .accessibilityLabel(Text(verbatim: link.spokenLabel))
+        .accessibilityIdentifier("\(accessibilityIdentifierRoot).via.\(link.id)")
     }
 }
 
@@ -630,5 +671,6 @@ private struct PersonTimelinePreview: View {
     }())
 }
 #Preview("Long life") { PersonTimelinePreview(timeline: PersonTimelinePreviewData.lise) }
+#Preview("Organization events") { PersonTimelinePreview(timeline: PersonTimelinePreviewData.mary) }
 #Preview("Only undated") { PersonTimelinePreview(timeline: PersonTimelinePreviewData.ida) }
 #endif

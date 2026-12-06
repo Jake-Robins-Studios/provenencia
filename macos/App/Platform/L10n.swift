@@ -11352,6 +11352,28 @@ enum L10n {
             ), roles)
         }
 
+        static let timelineVia = LocalizedStringResource(
+            "conclusions.timeline.via",
+            defaultValue: "via",
+            comment: "The word before an organization's title on a Timeline row reached through that organization"
+        )
+
+        static func timelineViaSpoken(_ titles: String) -> String {
+            L10n.format(LocalizedStringResource(
+                "conclusions.timeline.viaSpoken",
+                defaultValue: "via %@",
+                comment: "VoiceOver tail of a Timeline row reached through organizations; argument is their titles"
+            ), titles)
+        }
+
+        static func timelineOpenOrganization(_ title: String) -> String {
+            L10n.format(LocalizedStringResource(
+                "conclusions.timeline.openOrganization",
+                defaultValue: "Open %@",
+                comment: "Spoken label of an organization's link on a Timeline row; argument is the organization's title"
+            ), title)
+        }
+
         static let timelineBirthUnknown = LocalizedStringResource(
             "conclusions.timeline.birthUnknown",
             defaultValue: "Birth unknown",

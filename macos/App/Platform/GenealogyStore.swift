@@ -956,6 +956,10 @@ struct CatalogPersonEvent: Sendable, Equatable, Identifiable {
     var participants: [CatalogEventParticipant]
     var span: CatalogTimelineSpan? = nil
     var age: CatalogAgeRange? = nil
+    /// The person's organizations this row was reached through, in the order the
+    /// Affiliations block lists them; empty on a row the person took part in
+    /// themselves, which has `roles`.
+    var via: [CatalogOrganizationSummary] = []
 
     var id: String { event.entity.id }
 
