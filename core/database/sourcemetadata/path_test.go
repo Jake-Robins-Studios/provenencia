@@ -70,7 +70,7 @@ func TestReadPathsTx(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		v := valuesOf(OwnerRows{}, got[0], nil)
+		v := ValuesOf(OwnerRows{}, got[0], nil)
 		want := map[citationformat.Target]string{
 			citationformat.SourceTitle: "Family Bible", citationformat.SourceType: "Entry",
 			citationformat.ArtifactLabel: artifactLabel, citationformat.GraphName: graphName,

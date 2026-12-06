@@ -15,6 +15,7 @@ import (
 	"github.com/Jake-Robins-Studios/provenencia/core/database/citations"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/graphcache"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/sourcetypes"
+	"github.com/Jake-Robins-Studios/provenencia/core/vocabkey"
 )
 
 const (
@@ -98,17 +99,17 @@ func render(tx *sql.Tx, citationIDs [][]byte, in *graphcache.PageInputs, limit i
 		return nil, 0, err
 	}
 	for _, s := range subs {
-		in.AddEvidenceGraphs(s.cited.GraphID)
-		if s.cited.SourceID != nil {
-			in.AddSources(s.cited.SourceID)
+		for _, o := range s.path.Owners {
+			if o.Level == vocabkey.LevelGraph {
+				in.AddEvidenceGraphs(o.ID)
+			}
 		}
+		in.AddSources(s.path.SourceID)
 	}
 
 	var typeIDs [][]byte
 	for _, s := range subs {
-		if id := s.typeID(); id != nil {
-			typeIDs = append(typeIDs, id)
-		}
+		typeIDs = append(typeIDs, s.path.TypeID)
 	}
 	stored, err := sourcetypes.StoredFormatsTx(tx, typeIDs)
 	if err != nil {
@@ -129,8 +130,8 @@ func render(tx *sql.Tx, citationIDs [][]byte, in *graphcache.PageInputs, limit i
 	out := make([]RenderedCitation, 0, len(subs))
 	total := 0
 	for _, s := range subs {
-		r := RenderedCitation{CitationID: s.cited.ID}
-		if t, ok := byType[string(s.typeID())]; ok {
+		r := RenderedCitation{CitationID: s.path.Owners[0].ID}
+		if t, ok := byType[string(s.path.TypeID)]; ok {
 			if t.full != nil {
 				r.Full = citationformat.Render(t.full, s.values)
 			}

@@ -1287,7 +1287,7 @@ func buildBoards(tx *sql.Tx, boards []ownerAbove) ([]Board, error) {
 	for i, b := range boards {
 		k := typeLevel{string(b.typeID), b.owner.Level}
 		ln := needsOf[k]
-		r := valuesOf(rowsOf, b.path(), fields)
+		r := ValuesOf(rowsOf, b.path(), fields)
 		above := r.Without(b.owner.Level)
 		out[i] = Board{Entries: buildEntries(boardInput{
 			suggestions: suggestionsOf[k.typeID],
