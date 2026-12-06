@@ -59,7 +59,10 @@ Plan Landed note updated by the orchestrator with the join fold and the row-mode
 Reviewers: MNT only (the one Fix-now major). Scope `ba1038bff...cb32bca05`. MNT-1 Resolved; no new findings. No Fix plan 2.
 
 ## Result
-Gate PASS at `cb32bca05` · `origin/main` unmoved since the branch was cut · open: none · follow-ups: none · to user: the 36pt vs 40pt block gap (plan said no modifier; brief says `space10`), for the manual check against `af-1a`.
+Gate PASS at `cb32bca05` · `origin/main` unmoved since the branch was cut · open: none · follow-ups: none · to user: the 36pt vs 40pt block gap (plan said no modifier; brief says `space10`). The user accepted 36pt (2026-12-05).
+
+## After hand-off
+Three subagent wait loops (`while pgrep -f "scripts/check-pr.sh"; do sleep 5; done`) never ended: `pgrep -f` matched each loop's own shell. Killed; the user asked for the rule on this PR: `implement-pr`, `review-pr` and both agent definitions now say to run the gate and tests in the foreground or wait for the completion notice, never a `pgrep`/sleep loop, and reviewers run `-run` targeted Go tests only.
 
 ## Cost
 Plan: 4,674 words (check-plan-docs info line).
