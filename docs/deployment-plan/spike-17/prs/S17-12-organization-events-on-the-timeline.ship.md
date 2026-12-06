@@ -154,6 +154,15 @@ Check: `TestPersonEventsQueryCount/organization members` still equal at 1 vs 40 
 **V-3 — Test comment** (QCK-3, nit)
 Files: `timeline_test.go`. Fix `viaPeople`'s comment ("every row"), inline `eventsNamed` if it has one caller.
 
+### User round 2 — result
+Head `e75c7edd1`. Gate PASS (orchestrator; Go cached from the implementer's run). V-1 – V-3 done. V-1's 500-member fixture passed on the old code (not reproduced): warm 38.3 ms before the fix, 19.4 ms after (budget 50 ms); cold 61.3 → 42.5 ms. `persondetail` package 87.3 s in the implementer's gate (49.7 s before this round's fixture; inside the 600 s default). V-2 passes members' summaries out of `orgEvents`; the implementer flagged the ordering change below as a deviation.
+
+Review (quick lens): QCK-1 Resolved, QCK-2 Resolved, QCK-3 Resolved.
+
+| ID | Severity | Finding | Decision |
+| --- | --- | --- | --- |
+| QCK-4 | blocker | Same-role members on a via row now list in membership-link order, not Persons-list (name) order: `index` comes from `personRows` then `viaRows` appended | To user (step 9): verified by the reviewer's probe against base and head; the implementer's report names the same change |
+
 ## Cost
 Plan: 4,785 words (check-plan-docs info line).
 
@@ -171,4 +180,6 @@ Plan: 4,785 words (check-plan-docs info line).
 | U1 | S17-D12 review r2 MNT / EXE | opus / sonnet | 42k / 58k |
 | U1 | implementer | sonnet | 152k |
 | U1 | quick-lens reviewer | opus | 73k |
-| | **Total** | | **1,299k** |
+| U2 | implementer | sonnet | 92k |
+| U2 | quick-lens reviewer | opus | 53k+ |
+| | **Total** | | **1,444k** |
