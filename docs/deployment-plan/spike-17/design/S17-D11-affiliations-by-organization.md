@@ -4,7 +4,7 @@
 **Spike:** Provenencia Spike 17, slice 5
 **View:** the Person page, Vitals section
 **Implements later as:** PR **S17-21**
-**Board:** — (not drawn yet). Extends the Person board [N9V52ewQjxeNvh3Az3YkXQ](https://claude.ai/artifact/N9V52ewQjxeNvh3Az3YkXQ), file `Person Detail - Vitals`, frames `af-1a`, `af-1b`, `af-2`, `af-3`, `af-4`
+**Board:** — (not drawn yet). Extends the Person board [N9V52ewQjxeNvh3Az3YkXQ](https://claude.ai/artifact/N9V52ewQjxeNvh3Az3YkXQ), file `Person Detail - Vitals`: frames `ab-1a`, `ab-1b`, `ab-2`, `ab-3`, `ab-4` replace S17-D6's `af-1a` – `af-3`; `af-4` (row states) stays
 **Review:** with the plan, in [`../prs/S17-21-affiliations-by-organization.review.md`](../prs/S17-21-affiliations-by-organization.review.md)
 **Depends on:** S17-D6 (archived): the Affiliations block and row this board regroups; S17-11 (landed [#1167](https://github.com/Jake-Robins-Studios/provenencia/pull/1167))
 **Related:** working rules "Affiliations is a block on the Person page's Vitals section" and "Every organization obeys the simple rule; households are a registry exception" in [`../deployment-plan.md`](../deployment-plan.md#conclusions-and-pages); [`../organizations.md` § Households](../organizations.md#households); [`S17-D6`](archive/S17-D6-person-affiliations.md); [`macos-client-patterns.md` § 9](../../../macos-client-patterns.md#9-window-widths-regular-and-wide)

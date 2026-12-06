@@ -6,3 +6,52 @@ Process: [`review-plan`](../../../../.agents/skills/review-plan/SKILL.md).
 ## Round 1 (2026-12-06)
 
 Lint: `check-plan-docs.py` on the plan and the brief, no errors.
+
+Maintainability (fresh `pr-reviewer`): **Fits with changes**. Brief S17-D11 (Q1, Q3, Q5, Q6): no findings.
+Executability (fresh `pr-reviewer`, implementer model): **Ready with changes**.
+
+### M-1 · blocker · The by-organization grouping already exists in `orgEvents`
+`timeline.go` `orgEvents` groups the same `[]Affiliation` by organization in first-appearance order (`orgs`, `windows`); `viaOrganizations` walks them again. S17-13 needs the same group.
+**Answer:** Fixed. One `byOrganization` in `affiliations.go` (Codebase fit); `AffiliationRows` and `orgEvents` both read it, `viaOrganizations` takes the rows (Go core, D-3, Deletes); Current state, Edges, Risks and a Stop condition updated; STEP-1 owns `timeline.go`.
+
+### M-2 · major · A lookup per capability
+**Answer:** Fixed. The registry has one lookup, `rule(org) organizationRule`; the default lives in `organizationRule.Block()` (D-1, D-2, Codebase fit). T-1 splits into `TestOrganizationTypes` and `TestByOrganization`.
+
+### M-3 · minor · `affiliationsCount` counts Households too
+**Answer:** Fixed. Renamed `organizationRowsCount` (D-11, Strings, DoD sweep).
+
+### M-4 · minor · A `showsType` Bool on the row model
+**Answer:** Fixed. `init(_:descriptor:locale:)` (D-8, Codebase fit, macOS).
+
+### M-5 · minor · `ConclusionDetailRelationshipSection` is the precedent for a block drawn per section
+**Answer:** Fixed. Named in Current state, Precedent, D-10 and Codebase fit. The model stays `{ block, rows }`: the title comes from the descriptor, and `ConclusionDetailSection` carries Place-only fields.
+
+### M-6 · minor · Decisions restate other sections
+**Answer:** Fixed. D-9, D-11 trimmed to the choice; D-12 dropped (the Out row holds it); Rules this plan bends is "None."
+
+### M-7 · nit · Organization held on the row and on each membership
+**Answer:** Fixed in D-6 ("the same value from one read").
+
+### X-1 · blocker · STEP-3's check cannot pass before STEP-5
+**Answer:** Fixed. The Swift model, content and views are one step (STEP-3) with one check; STEP-2 says the Swift target builds again only when STEP-3 ends.
+
+### X-2 · major · No Swift test command; generators may be missing
+**Answer:** Fixed. STEP-3 names the `xcodebuild … -only-testing:ProvenenciaTests/PersonDetailTests` command from `add-swift-test`; STEP-2 names both generated files and stops if a generator is missing.
+
+### X-3 · major · "per Go core / macOS" leaves choices
+**Answer:** Fixed. Codebase fit and Go core now say: `Organization` from the first entry, nil for no entries, the default in `Block()`, the key conversion, the fake registry injected through unexported `affiliationRows`; macOS gives the content's `compactMap` over `allCases` and the row model's fields.
+
+### X-4 · minor · T-2 helpers
+**Answer:** Fixed. STEP-1 adds `affWorld.rows()`; T-2 builds the second role as `TestAffiliations` does.
+
+### X-5 · minor · AC-2.6 reload untested
+**Answer:** Fixed. T-2 cites `TestAffiliationsRecordInputs`, which already holds the organization's key in the inputs; the retype case re-reads.
+
+### X-6 · minor · Header inconsistencies
+**Answer:** Fixed. The plan's Review line links this log; the brief's Board line names `ab-*` and which `af-*` frames they replace. STEP-3's app check waits on the board, which the plan's Blocked status already says.
+
+### X-7 · minor · Doc comment wording, sweep scope, completed.md format
+**Answer:** Fixed. STEP-5 gives the three doc comments' wording, scopes the sweep phrase to `docs/macos-client-patterns.md`, and the paragraph follows S17-11's.
+
+### X-8 · minor · Temptations and edges
+**Answer:** Declined. An empty type line is already omitted (macOS Row); an organization with no names titles by label or ref through `OrganizationsList.titleSource`, as today (AC-1.4).

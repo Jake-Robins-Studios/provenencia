@@ -8,12 +8,12 @@
 **Depends on:** S17-11 (landed [#1167](https://github.com/Jake-Robins-Studios/provenencia/pull/1167)), S17-D11
 **Blocks:** S17-13
 **Branch:** `s17-21-affiliations-by-organization`
-**Version bump:** minor — the Person page's Vitals changes for the researcher and the `Affiliation` wire message changes shape ([`docs/versioning.md`](../../../versioning.md)); `main` is 0.74.0 at planning, STEP-6 bumps it to 0.75.0
+**Version bump:** minor — the Person page's Vitals changes for the researcher and the `Affiliation` wire message changes shape ([`docs/versioning.md`](../../../versioning.md)); `main` is 0.74.0 at planning, STEP-4 bumps it to 0.75.0
 **Skills to load:** [`add-ffi-handler`](../../../../.agents/skills/add-ffi-handler/SKILL.md), [`add-ui-component`](../../../../.agents/skills/add-ui-component/SKILL.md), [`add-localized-string`](../../../../.agents/skills/add-localized-string/SKILL.md), [`add-swift-test`](../../../../.agents/skills/add-swift-test/SKILL.md), [`add-workspace-location`](../../../../.agents/skills/add-workspace-location/SKILL.md) (the Back stop moves to the organization)
 **Rules that bind:** `.cursor/rules/go-tests.mdc`
 **Context:** [organizations.md § Households](../organizations.md#households); working rules "Affiliations is a block on the Person page's Vitals section" (one row per organization, the grouping is display only, households are a block of their own), "Every organization obeys the simple rule; households are a registry exception" (this PR adds the registry), "Organization is a fourth primary kind, and kinds are data" (the block reaches Swift as an enum mapped onto descriptors)
 **Planned:** 2026-12-06 against `main` @ `221e719`
-**Review:** — (not reviewed yet)
+**Review:** [`S17-21-affiliations-by-organization.review.md`](S17-21-affiliations-by-organization.review.md) — round 1: Fits with changes / Ready with changes, all applied
 
 ### Implementer — read this first
 
@@ -80,12 +80,12 @@ A soldier who was a Private and then a Sergeant in one regiment shows the regime
 | In | Covered by |
 | --- | --- |
 | The organization type registry and its `household` entry; `vocabkey.OrganizationHousehold` | STEP-1, AC-2.1, AC-2.3, AC-2.4, AC-4.1 |
-| Grouping memberships into one row per organization, with its block (AB-3, AB-5) | STEP-1, AC-1.1 – AC-1.5 |
+| Grouping memberships into one row per organization, with its block (AB-3, AB-5); the Timeline reads the same grouping | STEP-1, AC-1.1 – AC-1.5 |
 | The `Affiliation` wire message regrouped; `AffiliationBlock` enum | STEP-2, AC-4.2 |
-| Swift model, wire mapping, block descriptors | STEP-3, STEP-4, AC-4.3 |
-| Households and Affiliations blocks, row with type line and membership lines (AB-1, AB-2, AB-4, AB-6, AB-W1) | STEP-4, STEP-5, AC-2.1, AC-2.2, AC-2.5 |
-| The Back stop is the organization (AB-7) | STEP-5, AC-3.1, AC-3.2 |
-| Version, docs | STEP-6, STEP-7 |
+| Swift model, wire mapping, block descriptors | STEP-3, AC-4.3 |
+| Households and Affiliations blocks, row with type line and membership lines (AB-1, AB-2, AB-4, AB-6, AB-W1) | STEP-3, AC-2.1, AC-2.2, AC-2.5 |
+| The Back stop is the organization (AB-7) | STEP-3, AC-3.1, AC-3.2 |
+| Version, docs | STEP-4, STEP-5 |
 
 | Out | Home |
 | --- | --- |
@@ -101,8 +101,7 @@ A soldier who was a Private and then a Sergeant in one regiment shows the regime
 | Area | Where | Today |
 | --- | --- | --- |
 | Membership walk | `core/database/persondetail/affiliations.go` `Affiliation`, `Affiliations` | One entry per membership, in date order (earliest dating, undated last; ties by the Organizations list's title order, then association ref). Stays as it is; this PR groups its output |
-| Timeline reader | `core/database/persondetail/timeline.go` `orgEvents`, `viaOrganizations` | Read `Affiliations` per membership; unchanged |
-| Registry pattern | `core/database/persondetail/lifeline.go` `lifelineTypes`, `var lifeline`; tests build their own value (`lifeline_test.go`) | The shape to copy: an unexported struct type, one package var, tests pass a fake |
+| Timeline reader | `core/database/persondetail/timeline.go` `PersonTimeline` (calls `Affiliations`), `orgEvents`, `viaOrganizations` | `orgEvents` groups the affiliations by organization in first-appearance order by hand (`orgs`, `windows`); `viaOrganizations` walks them again for each organization once. A second copy of the grouping this PR needs |
 | Org type | `conclusionsummaries.OrganizationSummary.Type` (`TermFacts`, `.Term *Term`); `Term.ProductKey()` in `core/database/conclusionsummaries/events.go` | The kept type's key, "" for a researcher term or none |
 | Term keys | `core/vocabkey/vocabkey.go` (`EventType`, `Role`, `BridgeTerm` typed keys); `core/database/subjectvocab/vocabkey_test.go` seeded-term table | No organization type key |
 | Seed | `core/database/subjectvocab/registry.go` `organization_type` `household` | Seeded |
@@ -110,34 +109,32 @@ A soldier who was a Private and then a Sergeant in one regiment shows the regime
 | Mapper | `api/ffi/handlers/conclusion_detail.go` `affiliationsProto`; `derivedRowKinds` map | One wire row per membership. `derivedRowKinds` is the enum-map precedent |
 | Wire | `api/proto/engine.proto` `ConclusionDetail.affiliations = 10`, `message Affiliation` (fields 1–4) | Per membership. `MetadataWorkspaceEntry`'s `reserved 3, 8;` is the precedent for retiring fields |
 | Swift model | `macos/App/Platform/GenealogyStore.swift` `CatalogAffiliation`; `macos/App/Platform/GoStore.swift` `mapAffiliation`, `CatalogDerivedRowKind.init?(wire:)` / `wire` | Per membership. `CatalogDerivedRowKind` is the Swift enum-map precedent, and `compactMap(Self.mapDerivedRow)` drops an unmapped row |
-| Descriptor pattern | `macos/App/Features/Workspace/Session/PrimaryKindDescriptor.swift` | A struct per case, read through an exhaustive `switch` |
 | Content | `macos/App/Features/Conclusions/PersonDetailContent.swift` `affiliations` | `[PersonAffiliationRowModel]`, one per membership |
 | Block and row | `macos/App/Features/Conclusions/PersonAffiliationsSection.swift` `PersonAffiliationsSection`, `PersonAffiliationRow`, `PersonAffiliationRowModel` | One block titled "Affiliations"; row `id` is the association id; one `facts` line |
 | Vitals | `macos/App/Features/Conclusions/PersonDetailView.swift` `PersonDetailSections` `.vitals` | Draws `PersonAffiliationsSection(rows:)` once |
-| Anchor restore | `macos/App/Features/Conclusions/ConclusionAnchorRestore.swift` | Each section resolves the anchor against its own rows, once per mount; two blocks with disjoint ids each resolve only their own |
-| Copy | `macos/App/Platform/L10n.swift` `L10n.Conclusions.affiliationsSection`, `affiliationsCount(_:)` | "Affiliations"; the count comment says membership count |
+| Copy | `macos/App/Platform/L10n.swift` `L10n.Conclusions.affiliationsSection`, `affiliationsCount(_:)` | "Affiliations"; the count is named for and commented as memberships |
+| Section precedent | `macos/App/Features/Conclusions/PlaceRelationshipRow.swift` `ConclusionDetailSection`, `ConclusionDetailRelationshipSection` | A titled list of related rows drawn once per section, each with its own `@FocusState` and `conclusionAnchorRestore([.related])` |
 | Tests | `core/database/persondetail/affiliations_test.go` `TestAffiliations`, `TestAffiliationsRecordInputs`; `api/ffi/handlers/conclusion_detail_test.go` `TestGetConclusionDetailAffiliations`, `TestGetConclusionDetailAffiliationsWarm`, `affiliationsWorld`; `api/ffi/handlers/provenance_records_test.go` `TestDerivedRowKindsCoverEveryLifeRow`; `macos/ProvenenciaTests/PersonDetailTests.swift` `affiliation(...)`, `affiliationRowsWordTypeRoleAndDating`, `affiliationRowOpensTheOrganization` | The two handler tests and the two Swift tests read the per-membership wire and change |
 
-**Precedent.** `lifelineTypes` for the registry (struct type, package var, fake in tests). `derivedRowKinds` + `TestDerivedRowKindsCoverEveryLifeRow` for the Go enum map and its parity test; `CatalogDerivedRowKind(wire:)` for Swift. `PrimaryKindDescriptor` for the block descriptor. S17-11 ([#1167](https://github.com/Jake-Robins-Studios/provenencia/pull/1167)) for everything else in the row.
+**Precedent.** `lifelineTypes` in `core/database/persondetail/lifeline.go` for the registry (an unexported type, one package var, tests pass a fake). `derivedRowKinds` + `TestDerivedRowKindsCoverEveryLifeRow` for the Go enum map and its parity test; `CatalogDerivedRowKind(wire:)` for Swift. `PrimaryKindDescriptor` (`macos/App/Features/Workspace/Session/PrimaryKindDescriptor.swift`) for the block descriptor. `ConclusionDetailRelationshipSection` for one view drawn per block. S17-11 ([#1167](https://github.com/Jake-Robins-Studios/provenencia/pull/1167)) for everything else in the row.
 
 ## 5. Decisions
 
 | ID | Decision | Why | Rejected |
 | --- | --- | --- | --- |
-| D-1 | The registry lives in `persondetail`, keyed by `vocabkey.OrganizationType`, read off the organization's kept type through `Term.ProductKey()` | Working rule; a researcher term keyed `household` is not the product's (AC-2.3) | A `household` check in the handler or Swift |
-| D-2 | A type with no entry, an entry with no block, or no type gets `BlockAffiliations` | Working rule's default; S17-13 may register a capability without a block | A fallback in Swift |
-| D-3 | `AffiliationRows` groups `Affiliations`' output by organization in first-appearance order, memberships in the order given | `Affiliations`' order already gives AB-3 and AB-5: earliest membership first, title ties, undated last; no second sort | A new comparator |
+| D-1 | The registry lives in `persondetail`, keyed by `vocabkey.OrganizationType`, looked up through `Term.ProductKey()` of the organization's kept type; it has one lookup, `rule`, returning a whole `organizationRule` | Working rule; a researcher term keyed `household` is not the product's (AC-2.3); a later capability is a field, not another lookup | A `household` check in the handler or Swift; one method per capability |
+| D-2 | No entry, no type, or a rule with no block reads as `BlockAffiliations`, in `organizationRule.Block()` | Working rule's default; S17-13 may register a capability without a block | A fallback in Swift |
+| D-3 | One grouping, `byOrganization`: first-appearance order, memberships in the order given. `AffiliationRows` and `orgEvents` both use it | `Affiliations`' order already gives AB-3 and AB-5; `orgEvents` holds the same grouping by hand today | A new comparator; a second grouping beside `orgEvents`' |
 | D-4 | The handler calls `persondetail.AffiliationRows` alone and maps it | Working rule: the handler only maps | Grouping in the handler |
 | D-5 | The wire regroups `Affiliation` in place: fields 1, 3, 4 reserved, the memberships in a new message | Field 10 and the message name stay; the dylib and app ship together | A second `ConclusionDetail` field beside the old one |
-| D-6 | The Go block reuses `Affiliation` for a row's memberships (each carries its organization) | No near-copy type in Go; the wire drops the repeat | A Go `AffiliationMembership` type |
+| D-6 | A Go row's memberships are `Affiliation` values; each carries the row's organization, the same value from one read | No near-copy type in Go; the wire drops the repeat | A Go `AffiliationMembership` type |
 | D-7 | Swift's block enum lists households first; its case order is the draw order. An unmapped wire block drops its row | Households above Affiliations (user, 2026-12-06); as `mapDerivedRow` drops an unknown kind | Order sent by the engine |
-| D-8 | The descriptor carries the heading and `showsType`; Households hides the type line (user, 2026-12-06). No view reads an organization type | Working rule: Swift draws what it is sent | A type check in the row |
-| D-9 | The row's `id`, Back stop and accessibility identifier are the organization id | Working rule: the stop is the organization; an organization sits in one block | The first membership's association id |
-| D-10 | One view per block: `PersonAffiliationsSection` drawn once per block model, each with its own focus state and anchor restore | Ids are disjoint across blocks, so each resolves only its own | One view with two headers |
-| D-11 | Both counts use `L10n.Conclusions.affiliationsCount`, whose comment becomes "rows in an Affiliations or Households block" | One "%lld" key; the number is organizations in both | A second count key |
-| D-12 | No fold, at both levels | Map Scale: at most 20 memberships | `PagedFold` |
+| D-8 | The block descriptor carries the heading and `showsType`, and the row model reads the descriptor; Households hides the type line (user, 2026-12-06). No view reads an organization type | Working rule: Swift draws what it is sent | A type check in the row; a Bool parameter |
+| D-9 | The row's id is the organization id | Working rule: the stop is the organization; an organization sits in one block | The first membership's association id |
+| D-10 | One view per block, as `ConclusionDetailRelationshipSection` is drawn per Place section | Ids are disjoint across blocks, so each block's restore resolves only its own | One view with two headers |
+| D-11 | One count key for both blocks, renamed for what it counts: organization rows | One "%lld" string; "affiliations" would misname the Households count | A second count key |
 
-**Rules this plan bends.** None. The working rule names the block order, one column, and the Households row's missing type line (user, 2026-12-06).
+**Rules this plan bends.** None.
 
 ## 6. Design
 
@@ -146,20 +143,21 @@ A soldier who was a Private and then a Sergeant in one regiment shows the regime
 | New *(this PR adds)* | Kind | Closest existing | Why not reuse or extend it |
 | --- | --- | --- | --- |
 | `vocabkey.OrganizationType` *(new)* string type, `OrganizationHousehold OrganizationType = "household"` *(new)* | const | `vocabkey.EventType`, `EventBurial` | Same shape for the organization_type term |
-| `core/database/persondetail/organizationtypes.go` *(new)*: `type AffiliationBlock int` with `BlockAffiliations`, `BlockHouseholds` (iota + 1), `var AffiliationBlocks = []AffiliationBlock{…}`; `type organizationRule struct{ block AffiliationBlock }`; `type organizationTypes map[vocabkey.OrganizationType]organizationRule`; `var orgTypes = organizationTypes{vocabkey.OrganizationHousehold: {block: BlockHouseholds}}`; `func (t organizationTypes) block(org conclusionsummaries.OrganizationSummary) AffiliationBlock`; `func (t organizationTypes) rows(affiliations []Affiliation) []AffiliationRow` | registry | `lifelineTypes` | Keyed by organization type, not event-and-role |
+| `core/database/persondetail/organizationtypes.go` *(new)*: `type AffiliationBlock int` with `BlockAffiliations`, `BlockHouseholds` (iota + 1), `var AffiliationBlocks = []AffiliationBlock{BlockAffiliations, BlockHouseholds}`; `type organizationRule struct{ block AffiliationBlock }` with `func (r organizationRule) Block() AffiliationBlock` (zero → `BlockAffiliations`); `type organizationTypes map[vocabkey.OrganizationType]organizationRule`; `var orgTypes = organizationTypes{vocabkey.OrganizationHousehold: {block: BlockHouseholds}}`; `func (t organizationTypes) rule(org conclusionsummaries.OrganizationSummary) organizationRule` = `t[vocabkey.OrganizationType(org.Type.Term.ProductKey())]` (the zero rule on a miss; no entry is keyed "") | registry | `lifelineTypes` | Keyed by organization type, not event-and-role |
 | `persondetail.AffiliationRow` *(new)* `{ Organization conclusionsummaries.OrganizationSummary; Block AffiliationBlock; Memberships []Affiliation }`, in `affiliations.go` | type | `Affiliation` | One organization's row (D-6) |
-| `persondetail.AffiliationRows(c *database.Catalog, entityID []byte, in *graphcache.PageInputs) ([]AffiliationRow, error)` *(new)*, in `affiliations.go` | func | `Affiliations` | `Affiliations`, then `orgTypes.rows` |
+| `byOrganization(affiliations []Affiliation) []AffiliationRow` *(new)*, in `affiliations.go` | func | `orgEvents`' `orgs`/`windows` loop | Moves that loop to one owner: rows in first-appearance order, `Organization` from the first entry, `Block` unset; nil for no entries |
+| `persondetail.AffiliationRows(c *database.Catalog, entityID []byte, in *graphcache.PageInputs) ([]AffiliationRow, error)` *(new)*, in `affiliations.go`, and unexported `organizationTypes.affiliationRows(affiliations []Affiliation) []AffiliationRow` it calls with `orgTypes` | func | `Affiliations` | `Affiliations`, `byOrganization`, then `Block = t.rule(row.Organization).Block()` per row. Tests call `affiliationRows` on a fake registry |
 | `AffiliationBlock` enum, `AffiliationMembership` message *(new)*; `Affiliation` regrouped | proto | `DerivedRowKind`, `DerivedRow` | Sketch under FFI |
 | `affiliationBlocks map[persondetail.AffiliationBlock]engine.AffiliationBlock` *(new)*; `affiliationsProto` takes `[]persondetail.AffiliationRow` | Go | `derivedRowKinds`, `derivedRowsProto` | Same pattern |
 | `CatalogAffiliationBlock` *(new)* `enum: String, CaseIterable, Sendable { case households, affiliations }`, `init?(wire:)` and `wire` in `GoStore.swift`; `CatalogAffiliationMembership` *(new)* `{ association, role, dating }` (the three fields `CatalogAffiliation` has today); `CatalogAffiliation` becomes `{ organization; block: CatalogAffiliationBlock; memberships: [CatalogAffiliationMembership] }`; `mapAffiliation` returns `CatalogAffiliation?` | Swift | `CatalogDerivedRowKind`, `mapDerivedRow` | Same pattern |
 | `PersonAffiliationBlockDescriptor` *(new)* `{ title: LocalizedStringResource; showsType: Bool }`, `extension CatalogAffiliationBlock { var descriptor }` (one arm per case), in `PersonAffiliationsSection.swift` | Swift | `PrimaryKindDescriptor` | A block's copy and row options |
-| `PersonAffiliationBlockModel` *(new)* `{ block: CatalogAffiliationBlock; rows: [PersonAffiliationRowModel] }`, `Identifiable` by `block`; `PersonDetailContent.affiliationBlocks` replaces `affiliations` | Swift | `PersonAffiliationRowModel` | The content per block |
-| `PersonAffiliationRowModel`: `facts` replaced by `typeLine: String` and `lines: [String]`; `init(_:showsType:locale:)` | Swift | itself | Row shape changes |
-| `L10n.Conclusions.householdsSection` *(new)* | key | `affiliationsSection` | The second heading |
+| `PersonAffiliationBlockModel` *(new)* `{ block: CatalogAffiliationBlock; rows: [PersonAffiliationRowModel] }`, `Identifiable` by `block`; `PersonDetailContent.affiliationBlocks` replaces `affiliations` | Swift | `ConclusionDetailSection` | That model carries Place copy (aside, empty text, omitted count); here the title is the descriptor's |
+| `PersonAffiliationRowModel`: `facts` replaced by `typeLine: String` and `lines: [String]`; `init(_ affiliation: CatalogAffiliation, descriptor: PersonAffiliationBlockDescriptor, locale: Locale = .autoupdatingCurrent)` | Swift | itself | Row shape changes |
+| `L10n.Conclusions.householdsSection` *(new)*; `affiliationsCount(_:)` renamed `organizationRowsCount(_:)` | key | `affiliationsSection`, `picturesCount` | The second heading; the count names what it counts |
 
-**Builds on.** `persondetail.Affiliations` (unchanged), the `lifelineTypes` registry shape, the `derivedRowKinds` and `CatalogDerivedRowKind` enum maps, `PrimaryKindDescriptor`, S17-11's row and `factsJoin`.
-**Deletes.** `PersonAffiliationRowModel.facts`; `PersonDetailContent.affiliations`; the per-membership fields of `CatalogAffiliation` (moved to `CatalogAffiliationMembership`); `affiliationsProto`'s per-membership body; wire fields `Affiliation.association`, `role`, `dating` (reserved).
-**Next adds.** S17-13 adds `coMembers bool` to `organizationRule`, sets it on the `household` entry, adds an optional co-members field to `AffiliationRow` and to the wire `Affiliation`, and a line in `PersonAffiliationRow` drawn when present. A later type exception (institutions) is one map entry.
+**Builds on.** `persondetail.Affiliations` (unchanged), `ConclusionDetailRelationshipSection`'s per-section shape, the `lifelineTypes` registry shape, the `derivedRowKinds` and `CatalogDerivedRowKind` enum maps, `PrimaryKindDescriptor`, S17-11's row and `factsJoin`.
+**Deletes.** `orgEvents`' hand grouping (`orgs`, the `windows` build loop) and `viaOrganizations`' walk over `[]Affiliation` (both read `byOrganization`'s rows); `PersonAffiliationRowModel.facts`; `PersonDetailContent.affiliations`; the per-membership fields of `CatalogAffiliation` (moved to `CatalogAffiliationMembership`); `affiliationsProto`'s per-membership body; wire fields `Affiliation.association`, `role`, `dating` (reserved).
+**Next adds.** S17-13 adds `coMembers bool` to `organizationRule`, read off the same `rule` lookup, sets it on the `household` entry, computes a row's windows from its `Memberships`, adds an optional co-members field to `AffiliationRow` and to the wire `Affiliation`, and a line in `PersonAffiliationRow` drawn when present. A later type exception (institutions) is one map entry.
 
 ### Reach
 
@@ -170,11 +168,11 @@ A soldier who was a Private and then a Sergeant in one regiment shows the regime
 
 ### Scale
 
-At the map's Scale (a person with 20 memberships): the walk is S17-11's, unchanged; the grouping is one pass over 20 entries with a map by organization id. No write changes; the recorded inputs are `Affiliations`' own (T-4).
+At the map's Scale (a person with 20 memberships): the walk is S17-11's, unchanged; the grouping is one pass over 20 entries with a map by organization id; the Timeline does the same work it does today, through `byOrganization`. No write changes; the recorded inputs are `Affiliations`' own (T-4).
 
 ### Edges
 
-- **Assumptions.** `Affiliations` returns rows sorted by dating, stable over title order (`SortByDating` is stable); D-3 relies on it, T-2 pins it with the AC-1.2 and AC-1.3 data. An organization appears in one block: the block is a function of the organization alone.
+- **Assumptions.** `Affiliations` returns rows sorted by dating, stable over title order (`SortByDating` is stable); D-3 relies on it, T-2 pins it with the AC-1.2 and AC-1.3 data. The Timeline's `orgEvents` already relied on first-appearance order; moving it onto `byOrganization` keeps that order (the timeline tests pin it). An organization appears in one block: the block is a function of the organization alone.
 - **Neighbors.** Product `household` → Households; researcher term keyed `household` → Affiliations; no type → Affiliations; an organization with two kept types → its rank-1 type, as `OrganizationSummary.Type` holds (T-1, T-2).
 - **Removed inputs.** A merged or provisional organization or association: no entry from `Affiliations`, so no row and no line. A retyped organization moves block on reload (T-2 retype case).
 - **Real data.** The seed has nine organization types; only `household` has an entry, so eight seeded types and every researcher type fall to Affiliations.
@@ -190,7 +188,7 @@ None — no catalog change.
 | --- | --- |
 | `core/vocabkey` | `OrganizationType`, `OrganizationHousehold` |
 | `core/database/subjectvocab` | `vocabkey_test.go` seeded-term table gains `{vocabkey.PropertyOrganizationType, string(vocabkey.OrganizationHousehold)}` |
-| `core/database/persondetail` | `organizationtypes.go` *(new)* per Codebase fit; `block` returns the entry's block for `org.Type.Term.ProductKey()`, else `BlockAffiliations`; `rows` groups by `string(org.Entity.ID)`. `AffiliationRow`, `AffiliationRows` in `affiliations.go` |
+| `core/database/persondetail` | `organizationtypes.go` *(new)*; `AffiliationRow`, `byOrganization`, `AffiliationRows` in `affiliations.go`, per Codebase fit. `timeline.go`: `PersonTimeline` passes `byOrganization(affiliations)` to `orgEvents`, which takes `[]AffiliationRow` and builds a row's windows with `membershipWindow` over `row.Memberships`; `viaOrganizations` takes the rows and returns `row.Organization` for each named one, in row order |
 
 Errors: none new.
 
@@ -235,52 +233,42 @@ The frames in words, for an implementer without the board: Vitals rows; then the
 | Building block | Component | Home | Notes |
 | --- | --- | --- | --- |
 | Vitals | `PersonDetailSections` `.vitals` | `PersonDetailView.swift` | `ForEach(content.affiliationBlocks) { PersonAffiliationsSection(block: $0) }` after `ConclusionDetailRowsSection` |
-| Block | `PersonAffiliationsSection(block:)` | `PersonAffiliationsSection.swift` | Header title `block.block.descriptor.title`, meta `L10n.Conclusions.affiliationsCount(rows.count)`; accessibility label the title; its own `@FocusState` and `conclusionAnchorRestore([.related])` over its rows' ids |
-| Row | `PersonAffiliationRow` | same file | S17-11's row; `ForEach` of `ConclusionListTextLine` over `[typeLine]` (when not empty) + `lines`; identifier `persons.detail.affiliation.<organization id>` |
-| Row model | `PersonAffiliationRowModel(_:showsType:locale:)` | same file | `typeLine` = `OrganizationTypeDisplay.line` when `showsType`, else ""; each line = `L10n.DesignSystem.factsJoin([role, dating])` worded as today, empty lines dropped; `accessibilityLabel` = `L10n.DesignSystem.spokenJoin([title.spokenText, typeLine] + lines) ?? title.spokenText` |
-| Content | `PersonDetailContent.affiliationBlocks` | `PersonDetailContent.swift` | For each `CatalogAffiliationBlock.allCases`, the detail's affiliations of that block in the engine's order; a block with none is left out |
+| Block | `PersonAffiliationsSection(block:)` | `PersonAffiliationsSection.swift` | Header title `block.block.descriptor.title`, meta `L10n.Conclusions.organizationRowsCount(rows.count)`; accessibility label the title; its own `@FocusState` and `conclusionAnchorRestore([.related])` over its rows' ids |
+| Row | `PersonAffiliationRow` | same file | S17-11's row; `ForEach` of `ConclusionListTextLine` over `[typeLine]` (when not empty) + `lines`, enumerated for ids; identifier `persons.detail.affiliation.<organization id>`; Back stop `ConclusionSectionAnchor(part: .related, id: model.id)` |
+| Row model | `PersonAffiliationRowModel(_:descriptor:locale:)` | same file | `id` = `affiliation.organization.entity.id`; `title`, `location` as today; `typeLine` = `OrganizationTypeDisplay.line` when `descriptor.showsType`, else ""; each line = `L10n.DesignSystem.factsJoin([role, dating])` worded as today, empty lines dropped; `accessibilityLabel` = `L10n.DesignSystem.spokenJoin([title.spokenText, typeLine] + lines) ?? title.spokenText` |
+| Content | `PersonDetailContent.affiliationBlocks` | `PersonDetailContent.swift` | `CatalogAffiliationBlock.allCases.compactMap { block in` the detail's affiliations with `.block == block`, in the engine's order, each `PersonAffiliationRowModel($0, descriptor: block.descriptor, locale:)`; nil when none `}` |
 
 States: loading, error and refreshing are the page's. No membership → no block.
 
 ### Strings
 
-L10n keys *(new)*: `L10n.Conclusions.householdsSection` = "Households" (`conclusions.detail.households`). Changed: the comment on `conclusions.detail.affiliationsCount` (D-11). Removed: none. The Affiliations heading now covers organizations rather than memberships; its copy, "Affiliations", already says that.
+L10n keys *(new)*: `L10n.Conclusions.householdsSection` = "Households" (`conclusions.detail.households`). Renamed: `L10n.Conclusions.affiliationsCount` / `conclusions.detail.affiliationsCount` → `organizationRowsCount` / `conclusions.detail.organizationRowsCount`, "%lld", comment "rows in an Affiliations or Households block on a Person page; argument is organization count". Removed: none.
 
 ## 7. Steps
 
 **STEP-1 — Registry and grouping**
-Files: `core/vocabkey/vocabkey.go`, `core/database/subjectvocab/vocabkey_test.go`, `core/database/persondetail/organizationtypes.go` *(new)*, `organizationtypes_test.go` *(new)*, `affiliations.go`, `affiliations_test.go`.
-Do: per Go core.
-Check: `CGO_ENABLED=1 go test -tags fts5 ./core/vocabkey/... ./core/database/subjectvocab/... ./core/database/persondetail/...` passes (T-1, T-2, T-3).
+Files: `core/vocabkey/vocabkey.go`, `core/database/subjectvocab/vocabkey_test.go`, `core/database/persondetail/organizationtypes.go` *(new)*, `organizationtypes_test.go` *(new)*, `affiliations.go`, `affiliations_test.go`, `timeline.go`.
+Do: per Go core; in `affiliations_test.go` add `affWorld.rows()` beside `read()`, calling `persondetail.AffiliationRows`.
+Check: `CGO_ENABLED=1 go test -tags fts5 ./core/vocabkey/... ./core/database/subjectvocab/... ./core/database/persondetail/...` passes (T-1, T-2, T-3, and the unchanged timeline tests).
 
 **STEP-2 — Wire**
-Files: `api/proto/engine.proto`, generated code, `api/ffi/handlers/conclusion_summaries.go`, `api/ffi/handlers/conclusion_detail.go`, `api/ffi/handlers/conclusion_detail_test.go`. Skill: `add-ffi-handler`.
-Do: per FFI; `./scripts/generate-proto.sh`.
-Check: `CGO_ENABLED=1 go test -tags fts5 ./api/...` passes (T-4, T-5, T-6).
+Files: `api/proto/engine.proto`, `api/proto/engine/engine.pb.go` and `macos/App/Platform/Generated/engine.pb.swift` (both regenerated), `api/ffi/handlers/conclusion_summaries.go`, `api/ffi/handlers/conclusion_detail.go`, `api/ffi/handlers/conclusion_detail_test.go`. Skill: `add-ffi-handler`.
+Do: per FFI; `./scripts/generate-proto.sh`. If `protoc`, `protoc-gen-go` or `protoc-gen-swift` is missing, stop and report.
+Check: `CGO_ENABLED=1 go test -tags fts5 ./api/...` passes (T-4, T-5, T-6). The Swift target does not build again until STEP-3 ends.
 
-**STEP-3 — Swift model**
-Files: `macos/App/Platform/GenealogyStore.swift`, `macos/App/Platform/GoStore.swift`.
-Do: the types and mapping per Codebase fit; `affiliations: resp.affiliations.compactMap(Self.mapAffiliation)`.
-Check: the app target builds.
+**STEP-3 — Swift: model, content and blocks**
+Files: `macos/App/Platform/GenealogyStore.swift`, `macos/App/Platform/GoStore.swift`, `PersonDetailContent.swift`, `PersonAffiliationsSection.swift`, `PersonDetailView.swift`, `L10n.swift`, `Localizable.xcstrings`, `macos/ProvenenciaTests/PersonDetailTests.swift`. Skills: `add-localized-string`, `add-swift-test`, `add-ui-component`, `add-workspace-location`.
+Do: the Swift rows of Codebase fit and macOS, with `affiliations: resp.affiliations.compactMap(Self.mapAffiliation)`; the test helper `affiliation(...)` builds the new `CatalogAffiliation` (organization, block, memberships).
+Check: `xcodebuild test -project macos/Provenencia.xcodeproj -scheme Provenencia -destination 'platform=macOS' -only-testing:ProvenenciaTests/PersonDetailTests` passes (T-7, T-8, T-9); once the board is agreed, the app shows `ab-1a`, and Back from an organization opened from either block puts the keyboard on its row.
 
-**STEP-4 — Content, descriptors and copy**
-Files: `PersonDetailContent.swift`, `PersonAffiliationsSection.swift`, `L10n.swift`, `Localizable.xcstrings`, `macos/ProvenenciaTests/PersonDetailTests.swift`. Skills: `add-localized-string`, `add-swift-test`.
-Do: descriptor, block and row models, the key.
-Check: T-7, T-8, T-9 pass.
-
-**STEP-5 — The blocks**
-Files: `PersonAffiliationsSection.swift`, `PersonDetailView.swift`. Skills: `add-ui-component`, `add-workspace-location`.
-Do: per macOS.
-Check: the app shows `ab-1a`; Back from an organization opened from either block puts the keyboard on its row.
-
-**STEP-6 — Version and whole check**
+**STEP-4 — Version and whole check**
 Files: `VERSION`, `core/version.go`, `MARKETING_VERSION` in the Xcode project.
 Do: 0.74.0 → 0.75.0; `scripts/check-pr.sh`; the manual check.
 Check: `check-pr: PASS`.
 
-**STEP-7 — Docs**
-Files: `docs/deployment-plan/spike-17/completed.md`, `deployment-plan.md` (map row), this plan (status, Landed note), `design/S17-D11-affiliations-by-organization.md` → `design/archive/`, `design/README.md`; `docs/macos-client-patterns.md` (the Vitals sentence: "Vitals ends with the Households and Affiliations blocks, one row per organization, drawn from the detail read"); `.agents/skills/add-workspace-location/SKILL.md` ("Person affiliations" → "Person affiliations and households"); the doc comments on `ConclusionSectionAnchor.Part.related`, `CatalogConclusionDetail.affiliations` and `PersonAffiliationsSection`.
-Do: per the Definition of done.
+**STEP-5 — Docs**
+Files: `docs/deployment-plan/spike-17/completed.md`, `deployment-plan.md` (map row), this plan (status, Landed note), `design/S17-D11-affiliations-by-organization.md` → `design/archive/`, `design/README.md`; `docs/macos-client-patterns.md` (the Vitals sentence: "Vitals ends with the Households and Affiliations blocks, one row per organization, drawn from the detail read"); `.agents/skills/add-workspace-location/SKILL.md` ("Person affiliations" → "Person affiliations and households"); doc comments: `ConclusionSectionAnchor.Part.related` → "A related handle's row: a Place's relationships, and a Person's Households and Affiliations rows under Vitals."; `CatalogConclusionDetail.affiliations` → "A Person's organizations, one per organization, each with its Vitals block (S17-21). Empty for every other kind."; `PersonAffiliationsSection` → "A Households or Affiliations block under a Person's Vitals rows (S17-21, board S17-D11): one row per organization, in the engine's order. Nothing draws when the block has no rows."
+Do: per the Definition of done; the `completed.md` paragraph follows S17-11's.
 Check: `python3 scripts/check-plan-docs.py` on the changed plan docs passes; `scripts/check-guidance-names.py` passes.
 
 Commits: one per behavior. The subject is one full imperative sentence that says what changed for the researcher, ending in a period, like the rest of `git log` ("Restore list scroll after the sort is applied."). No WIP commits.
@@ -289,8 +277,8 @@ Commits: one per behavior. The subject is one full imperative sentence that says
 
 | ID | Layer | File · test | Case: input → expected | Covers |
 | --- | --- | --- | --- | --- |
-| T-1 | Go | `core/database/persondetail/organizationtypes_test.go` `TestOrganizationTypesRows` *(new)*, package `persondetail`, `Affiliation` values built in the test, registry `organizationTypes{"club": {block: BlockHouseholds}}` | product `club` → Households; researcher term keyed `club` → Affiliations; nil type → Affiliations; empty registry → all Affiliations; an entry with zero block → Affiliations; entries A(1899), B(1901), A(1911), C(undated) → rows A[1899, 1911], B, C; no entries → nil | AC-1.2, AC-4.1, D-2, D-3 |
-| T-2 | Go | `core/database/persondetail/affiliations_test.go` `TestAffiliationRows` *(new)*, on `newAffWorld` with `k.Term(org, "organization_type", …)`, `UserTerm`, `Retype` | seeded household → Households; researcher `household` → Affiliations; Private 1917 + Sergeant 1918 in one org → one row, two memberships in order; undated + 1905 in one org → 1905 first; same earliest date "Zeta Club", "Alpha Club" → Alpha first; retype the church to household, `Commit`, read again → Households; no membership → empty | AC-1.1, AC-1.3, AC-1.5, AC-2.1, AC-2.3, AC-2.4, AC-2.6 |
+| T-1 | Go | `core/database/persondetail/organizationtypes_test.go` `TestOrganizationTypes` *(new)* and `TestByOrganization` *(new)*, package `persondetail`, `Affiliation` values built in the test | registry `organizationTypes{"club": {block: BlockHouseholds}, "school": {}}` through `affiliationRows`: product `club` → Households; researcher term keyed `club` → Affiliations; nil type → Affiliations; `school` (rule, no block) → Affiliations; empty registry → all Affiliations. `byOrganization`: entries A(1899), B(1901), A(1911), C(undated) → rows A[1899, 1911], B, C; no entries → nil | AC-1.2, AC-4.1, D-2, D-3 |
+| T-2 | Go | `core/database/persondetail/affiliations_test.go` `TestAffiliationRows` *(new)*, on `newAffWorld` with `w.rows()`, `k.Term(org, "organization_type", …)`, `UserTerm`, `Retype`; the second role built as `TestAffiliations`' "two roles in one organization" case does | seeded household → Households; researcher `household` → Affiliations; Private 1917 + Sergeant 1918 in one org → one row, two memberships in order; undated + 1905 in one org → 1905 first; same earliest date "Zeta Club", "Alpha Club" → Alpha first; retype the church to household, `Commit`, read again → Households (the reload itself rests on `TestAffiliationsRecordInputs`, which holds the organization's key in the inputs); no membership → empty | AC-1.1, AC-1.3, AC-1.5, AC-2.1, AC-2.3, AC-2.4, AC-2.6 |
 | T-3 | Go | `core/database/subjectvocab/vocabkey_test.go` (seeded-term table) | `organization_type`/`household` is seeded | D-1 |
 | T-4 | Go | `api/ffi/handlers/conclusion_detail_test.go` `TestGetConclusionDetailAffiliations` (changed) | one row: organization, block AFFILIATIONS, one membership with an association id, role `member`, `as_of`; Event, Place, Organization → empty | AC-2.4 |
 | T-5 | Go | same file `TestAffiliationBlocksCoverEveryBlock` *(new)*, as `TestDerivedRowKindsCoverEveryLifeRow` | every `persondetail.AffiliationBlocks` entry maps to a value other than UNSPECIFIED, and no two to the same | AC-4.2 |
@@ -299,7 +287,7 @@ Commits: one per behavior. The subject is one full imperative sentence that says
 | T-8 | Swift | same file `affiliationRowOpensTheOrganization` (changed) | `id` is the organization id; `location` is `.organizationDetail` of it | AC-3.1, D-9 |
 | T-9 | Swift | same file `affiliationBlockWireMapsEveryBlock` *(new)* | every `Provenencia_Engine_V1_AffiliationBlock.allCases` but `.unspecified` → a block whose `wire` is that value; `.unspecified`, `.UNRECOGNIZED(9)` → nil | AC-4.3 |
 
-Must stay green: everything `scripts/check-pr.sh` runs; most likely to break: `persondetail` timeline tests (they read `Affiliations`, untouched), `TestGetConclusionDetail*`, `PersonDetailTests`.
+Must stay green: everything `scripts/check-pr.sh` runs; most likely to break: `persondetail` timeline tests (`orgEvents` moves onto `byOrganization`), `TestGetConclusionDetail*`, `PersonDetailTests`.
 
 ## 9. Definition of done
 
@@ -309,14 +297,14 @@ Must stay green: everything `scripts/check-pr.sh` runs; most likely to break: `p
 - [ ] scripts/check-pr.sh prints check-pr: PASS (gofmt, go vet, go test, Xcode tests with no Swift warning, catalog and plan-doc checks)
 - [ ] No Out line was implemented; no code outside §4 / §6 was refactored
 - [ ] New user-facing copy is in L10n + Localizable.xcstrings; no stale strings left
-- [ ] Sweep: each renamed or deleted name `rg`'d by its old, qualified name across `.agents/`, `.cursor/rules/`, `docs/*.md` and `L10n.swift` with no hit left (`PersonDetailContent.affiliations`, `PersonAffiliationRowModel.facts`, "one row per membership"); `scripts/check-guidance-names.py` passes (check-pr runs it)
+- [ ] Sweep: each renamed or deleted name `rg`'d by its old, qualified name across `.agents/`, `.cursor/rules/`, `docs/*.md` and `L10n.swift` with no hit left (`PersonDetailContent.affiliations`, `PersonAffiliationRowModel.facts`, `affiliationsCount`, "one row per membership" in `docs/macos-client-patterns.md`); `scripts/check-guidance-names.py` passes (check-pr runs it)
 - [ ] Every row of **Rules this plan bends** has the user's answer, and its rule is updated
 - [ ] UI matches the brief inventory; no new kit primitive unless the brief marks it New
 - [ ] Version bump as the header says (VERSION, core/version.go, MARKETING_VERSION together)
 - [ ] This plan: Status → Landed in #N (date); a Landed note lists every difference from the plan
 - [ ] deployment-plan.md: map row status; completed.md: one short paragraph of what shipped
 - [ ] Brief moved to design/archive/ and design/README.md updated
-- [ ] Domain doc updated if a rule in docs/*.md changed: macos-client-patterns.md (STEP-7)
+- [ ] Domain doc updated if a rule in docs/*.md changed: macos-client-patterns.md (STEP-5)
 - [ ] PR description: what shipped, AC evidence, deviations, manual check
 ```
 
@@ -334,11 +322,12 @@ Must stay green: everything `scripts/check-pr.sh` runs; most likely to break: `p
 | Risk | Mitigation |
 | --- | --- |
 | A second sort in the grouping disturbs `Affiliations`' order | D-3; T-1 and T-2 pin first-appearance order |
-| The Timeline's via rows change | `Affiliations` is untouched; its tests must stay green |
+| The Timeline's via rows change when `orgEvents` moves onto `byOrganization` | The timeline tests stay green unchanged |
 
 **Stop and report if:**
 
 - `Affiliations` no longer returns rows sorted by dating with title-order ties (D-3 depends on it).
+- A timeline test needs a changed expectation after `orgEvents` moves onto `byOrganization`.
 - `OrganizationSummary.Type.Term` is not the rank-1 kept type, or `ProductKey()` is not "" for a researcher term.
 - The agreed board draws something this plan does not: a fold, a household line, side-by-side blocks at Wide, a type line in Households, or a block order other than Households then Affiliations.
 - The warm detail read's tests fail and the cause is this PR.
