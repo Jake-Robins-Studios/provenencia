@@ -18,6 +18,8 @@ The check already kept the fastest of five runs. A single slow sample still fail
 
 It happened again on the Mac on 2026-12-04, during S17-19's first fix round (#1153), which does not touch `promotealign`. A `check-pr` run failed the same subtest, `persons=4000`, at 42.5 ms against a 39.4 ms budget. The next run passed with no code change. In the same session, a hand-run `go test` timed out in `promotealign` `TestHouseholdBudgets` at the 600 s package limit while other jobs loaded the CPU. So the noise is not only on CI runners: a busy Mac also fails these budgets.
 
+A third case came up on 2026-12-06, during S18-30 (#1175), which does not touch `conclusionsummaries`. `TestCraftedEventPlaces/4,000_places` takes about 323 s by itself on `main`, more than half of Go's default 600 s per-package timeout. A `check-pr` run that shared the Mac with other test runs went over that timeout and failed both `go-test` and `go-verify`. The next run, on an idle machine, passed. This is not a budget miss. One test's own running time leaves the package so little headroom that machine load decides whether the gate passes. `check-pr.sh` runs `go test` with no `-timeout`, so it gets the default.
+
 ## Possible shape
 
 A small package of shared timing utilities, such as `core/internal/perftest` or an extension of `databasetest/budget.go`, so it can serve packages without cgo too. A test file would then state what it measures and its budget. It would no longer pick a sample count and a statistic itself.
@@ -31,6 +33,7 @@ Ideas to weigh, most promising first:
 - **Mark timing tests.** A name suffix or a helper call (`perftest.Budget(t)`) would let CI run them in their own step, after the other tests, so they do not share the runner with parallel package tests. It would also let `check-pr` report their times in one place. `go test -run 'Budgets$'` already nearly works by name.
 - **Record times over runs.** CI could write each budget's figure to the job summary. A slow creep would then be visible before it fails. This is the same idea as the ship log's Cost table, applied to the code.
 - **Fixtures at Scale.** Shared builders for the map's Scale shapes (persons, events with one large place, households, one large organization), so a budget test states the Scale it holds and review does not have to check it by hand. Promote's `realisticShape` and `largeOptions` are the starting point. `bulkWriter` and `graphcachetest.Canon` could share one writer.
+- **Keep slow scale tests inside the package timeout.** A test whose own run takes minutes, such as `TestCraftedEventPlaces/4,000_places`, could be made faster (a smaller fixture that still exercises the crafted-catalog cap, or a shared built fixture), moved behind the timing-test mark above so it runs in its own step, or given an explicit `-timeout` in `check-pr.sh` and CI. Raising the timeout alone only hides the cost. `check-pr` could also print each package's time, so a package creeping toward the limit is visible before it fails.
 - **Calibrate absolute budgets to the machine.** Scale an absolute budget by a reference loop timed on the same runner. This is less important if ratio budgets replace absolute ones where they can.
 
 ## Open questions

@@ -12,7 +12,6 @@ import (
 	"github.com/Jake-Robins-Studios/provenencia/core/database/evidencelayer/evidencelayertest"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/graphcache"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/graphfill"
-	"github.com/Jake-Robins-Studios/provenencia/core/database/nameformats"
 	"github.com/Jake-Robins-Studios/provenencia/core/kinship"
 	"github.com/Jake-Robins-Studios/provenencia/core/vocabkey"
 	"github.com/Jake-Robins-Studios/provenencia/core/vocabkey/vocabkeytest"
@@ -142,13 +141,11 @@ func TestLayersEntry(t *testing.T) {
 			t.Fatalf("%d layers held after a vocabulary commit", n)
 		}
 	})
-	t.Run("a name format change empties it", func(t *testing.T) {
+	t.Run("a name rules commit empties it", func(t *testing.T) {
 		w := newWorld(t)
-		if err := nameformats.Invalidate(w.r.C); err != nil {
-			t.Fatal(err)
-		}
+		commit(t, w, effects.Set{Lists: []effects.List{effects.ListNameRules}})
 		if n := w.g.KeyCounts()["evidencelayer.layers"]; n != 0 {
-			t.Fatalf("%d layers held after Invalidate", n)
+			t.Fatalf("%d layers held after a name rules commit", n)
 		}
 	})
 	t.Run("a write that names a graph drops that graph's layer", func(t *testing.T) {

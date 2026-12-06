@@ -1,6 +1,7 @@
 # S18-30 — Name formats and aliases update from a signal
 
-**Status:** Planned
+**Status:** Landed in [#1175](https://github.com/Jake-Robins-Studios/provenencia/pull/1175) (2026-12-06)
+**Landed:** `TestNameRulesDropTheirEntries` installs the name rows (`namealiases.Install`, `nameformats.Install`) in its two write steps, since the warm fixture catalog holds none.
 **Spike / slice:** Spike 18 · Batch 9 — Guidance and gates
 **Map row:** [`../deployment-plan.md`](../deployment-plan.md#pr-map)
 **Brief:** — (no chrome change: the PR touches Go, one Swift enum case nothing draws, and guidance)

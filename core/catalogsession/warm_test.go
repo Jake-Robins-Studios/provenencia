@@ -81,18 +81,19 @@ func TestDoKeepsWarmEntries(t *testing.T) {
 		wantErr   bool
 		wantIndex bool // the match index is present afterwards
 		kinds     bool // the shortlist kinds are not loaded afterwards
+		wantRules bool // the alias index and name format are still held afterwards
 	}{
 		{"vocabulary commit", func(c *database.Catalog) error {
 			return c.Graph().OnCommit(effects.Commit{Effects: effects.Set{Lists: []effects.List{effects.ListPropertyVocabulary}}})
-		}, false, false, false},
-		{"drop", func(c *database.Catalog) error { c.Graph().Drop(); return nil }, false, false, true},
+		}, false, false, false, true},
+		{"drop", func(c *database.Catalog) error { c.Graph().Drop(); return nil }, false, false, true, false},
 		{"handle commit", func(c *database.Catalog) error {
 			return c.Graph().OnCommit(effects.Commit{Effects: effects.Set{Handles: [][]byte{handle}}})
-		}, false, true, false},
+		}, false, true, false, true},
 		{"source vocabulary commit", func(c *database.Catalog) error {
 			return c.Graph().OnCommit(effects.Commit{Effects: effects.Set{Lists: []effects.List{effects.ListSourceVocabulary}}})
-		}, false, true, false},
-		{"failed call", func(c *database.Catalog) error { c.Graph().Drop(); return errors.New("boom") }, true, false, false},
+		}, false, true, false, true},
+		{"failed call", func(c *database.Catalog) error { c.Graph().Drop(); return errors.New("boom") }, true, false, false, false},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -113,8 +114,8 @@ func TestDoKeepsWarmEntries(t *testing.T) {
 				if _, _, err := valuerules.Load(g); err != nil {
 					return err
 				}
-				if n := selects.N(); n != 0 {
-					t.Errorf("valuerules.Load issued %d SELECTs, want 0 (the alias index and name format survive)", n)
+				if n := selects.N(); (n == 0) != tc.wantRules {
+					t.Errorf("valuerules.Load issued %d SELECTs, want held = %v (a Drop empties the alias index and name format)", n, tc.wantRules)
 				}
 				if tc.kinds {
 					// A drop empties the kinds; the next proposal loads them.

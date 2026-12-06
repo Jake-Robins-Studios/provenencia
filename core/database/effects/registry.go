@@ -135,10 +135,14 @@ const (
 	// ListCounts: a Source or a handle (of any type) was created, deleted or
 	// merged, so a sidebar count may have changed.
 	ListCounts List = "counts"
+	// ListNameRules: a name alias table or a name format profile changed (a
+	// member, role, part, weight or default switch is reported as an update of
+	// its parent). Nothing in the app follows it yet.
+	ListNameRules List = "name_rules"
 )
 
 // Lists is every catalog-wide list, in the order Set.Lists reports them.
-var Lists = []List{ListSourceVocabulary, ListPropertyVocabulary, ListPropertyUsage, ListMetadataFieldUsage, ListSourceTypeUsage, ListCounts}
+var Lists = []List{ListSourceVocabulary, ListPropertyVocabulary, ListPropertyUsage, ListMetadataFieldUsage, ListSourceTypeUsage, ListCounts, ListNameRules}
 
 // Set is what a batch of changes touches. Empty Handles or Search means that
 // job has nothing to do. Lists and Structure are the catalog-wide fields.
@@ -594,11 +598,11 @@ var registry = map[string]Effect{
 	"subject_type_properties":     {Entity: "subject_type_property", Lists: []List{ListPropertyVocabulary}},
 	"source_type_metadata_fields": {Unaudited: true},
 	"name_value_parts":            {Unaudited: true},
-	"name_format_profiles":        {Unaudited: true},
+	"name_format_profiles":        {Entity: "name_format_profile", Lists: []List{ListNameRules}},
 	"name_format_profile_parts":   {Unaudited: true},
 	"name_format_profile_roles":   {Unaudited: true},
 	"name_format_profile_weights": {Unaudited: true},
-	"name_alias_tables":           {Unaudited: true},
+	"name_alias_tables":           {Entity: "name_alias_table", Lists: []List{ListNameRules}},
 	"name_alias_members":          {Unaudited: true},
 	"name_alias_roles":            {Unaudited: true},
 	"project_settings":            {Unaudited: true},

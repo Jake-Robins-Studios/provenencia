@@ -702,10 +702,6 @@ func BenchmarkCacheSizes(b *testing.B) {
 			db, err := c.DB()
 			must(b, err)
 			g.Drop()
-			// The alias index and name format live with the connection: Drop
-			// leaves them, so drop them too to measure their fill.
-			must(b, namealiases.Invalidate(c))
-			must(b, nameformats.Invalidate(c))
 
 			measure := func(metric string, fill func()) {
 				b.ReportMetric(databasetest.HeapDelta(fill), metric+"-B")
