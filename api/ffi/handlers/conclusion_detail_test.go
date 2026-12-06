@@ -3,6 +3,7 @@ package handlers
 import (
 	"bytes"
 	"errors"
+	"fmt"
 	"slices"
 	"strings"
 	"testing"
@@ -15,13 +16,16 @@ import (
 	"github.com/Jake-Robins-Studios/provenencia/core/database/canonicalentities"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/conclusiondetails"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/databasetest"
+	"github.com/Jake-Robins-Studios/provenencia/core/database/graphcache/graphcachetest"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/promote"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/rowchange"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/subjecttypes"
 	"github.com/Jake-Robins-Studios/provenencia/core/datevalue"
+	"github.com/Jake-Robins-Studios/provenencia/core/datevalue/datevaluetest"
 	"github.com/Jake-Robins-Studios/provenencia/core/depictionvalue/depictionvaluetest"
 	"github.com/Jake-Robins-Studios/provenencia/core/namevalue"
 	"github.com/Jake-Robins-Studios/provenencia/core/namevalue/namevaluetest"
+	"github.com/Jake-Robins-Studios/provenencia/core/onboarding"
 	"github.com/Jake-Robins-Studios/provenencia/core/search"
 	"github.com/Jake-Robins-Studios/provenencia/core/vocabkey"
 	"github.com/Jake-Robins-Studios/provenencia/core/workspacelocation"
@@ -443,6 +447,95 @@ func TestGetConclusionDetailWarmReadsNoRecordSQL(t *testing.T) {
 	}
 	if !bytes.Equal(first, second) {
 		t.Error("the second read answers other bytes")
+	}
+}
+
+// affiliationsWorld files n memberships for one person, each in its own
+// organization titled "Org <i>", as of 1900+i, in a fresh project, and returns
+// the project, the person, and an event, a place and the last organization of
+// the same world.
+func affiliationsWorld(t *testing.T, n int) (dir string, person, event, place, org []byte) {
+	t.Helper()
+	created, err := onboarding.Complete(t.TempDir(), t.TempDir(), "Jake", "Robins")
+	if err != nil {
+		t.Fatal(err)
+	}
+	dir = created.ProjectDir
+	if err := catalogsession.Do(dir, func(c *database.Catalog) error {
+		k := graphcachetest.NewCanon(t, c)
+		person, event, place = k.Person(), k.Event(vocabkey.EventBirth), k.Entity("place")
+		ids := [][]byte{person, event, place}
+		for i := 0; i < n; i++ {
+			org = k.Entity("organization")
+			k.Text(org, "organization_name", fmt.Sprintf("Org %02d", i))
+			m := k.Membership(person, org, "member")
+			k.Date(m, vocabkey.PropertyAsOf, *datevaluetest.YMD(1900+i, 0, 0))
+			ids = append(ids, org, m)
+		}
+		k.Commit(ids...)
+		return nil
+	}); err != nil {
+		t.Fatal(err)
+	}
+	return dir, person, event, place, org
+}
+
+func conclusionDetail(t *testing.T, dir string, id []byte) *engine.ConclusionDetail {
+	t.Helper()
+	var d engine.ConclusionDetail
+	mustRPC(t, GetConclusionDetail, &engine.GetConclusionDetailRequest{ProjectDir: dir, EntityId: database.UUIDString(id)}, &d)
+	return &d
+}
+
+func TestGetConclusionDetailAffiliations(t *testing.T) {
+	t.Cleanup(func() { _ = catalogsession.CloseAll() })
+	dir, person, event, place, org := affiliationsWorld(t, 1)
+
+	got := conclusionDetail(t, dir, person).GetAffiliations()
+	if len(got) != 1 {
+		t.Fatalf("%d affiliations, want 1: %+v", len(got), got)
+	}
+	a := got[0]
+	if a.GetOrganization().GetEntity().GetId() != database.UUIDString(org) || a.GetOrganization().GetNames()[0] != "Org 00" {
+		t.Errorf("organization = %+v", a.GetOrganization())
+	}
+	if a.GetAssociation().GetId() == "" || a.GetRole().GetKey() != "member" {
+		t.Errorf("association %q, role %+v", a.GetAssociation().GetId(), a.GetRole())
+	}
+	if a.GetDating().GetKind() != engine.EventDatingKind_EVENT_DATING_KIND_AS_OF {
+		t.Errorf("dating = %+v, want as of", a.GetDating())
+	}
+	for name, id := range map[string][]byte{"event": event, "place": place, "organization": org} {
+		if n := len(conclusionDetail(t, dir, id).GetAffiliations()); n != 0 {
+			t.Errorf("%s detail has %d affiliations, want none", name, n)
+		}
+	}
+}
+
+func TestGetConclusionDetailAffiliationsWarm(t *testing.T) {
+	t.Cleanup(func() { _ = catalogsession.CloseAll() })
+	dir, person, _, _, _ := affiliationsWorld(t, 20)
+	conclusionDetail(t, dir, person)
+	var sel *databasetest.Selects
+	var graphQueries int
+	if err := catalogsession.Do(dir, func(c *database.Catalog) error {
+		sel = databasetest.CountSelects(t, c)
+		c.Graph().SetQueryCounterForTest(func() { graphQueries++ })
+		return nil
+	}); err != nil {
+		t.Fatal(err)
+	}
+	d := conclusionDetail(t, dir, person)
+	if n := len(d.GetAffiliations()); n != 20 {
+		t.Errorf("%d affiliations, want 20", n)
+	}
+	for _, table := range warmReadTables {
+		if sel.Read(table) {
+			t.Errorf("a warm open read %s", table)
+		}
+	}
+	if graphQueries != 0 {
+		t.Errorf("a warm open issued %d graph queries", graphQueries)
 	}
 }
 

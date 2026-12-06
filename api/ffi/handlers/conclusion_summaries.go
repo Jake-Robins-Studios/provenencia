@@ -7,6 +7,7 @@ import (
 	"github.com/Jake-Robins-Studios/provenencia/core/database/conclusionsummaries"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/files"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/graphcache"
+	"github.com/Jake-Robins-Studios/provenencia/core/database/persondetail"
 	"github.com/Jake-Robins-Studios/provenencia/core/valuecodec"
 	"github.com/Jake-Robins-Studios/provenencia/core/valuecompare"
 	"github.com/Jake-Robins-Studios/provenencia/core/vocabkey"
@@ -89,6 +90,11 @@ var summaryByKind = map[string]conclusionKind{
 				return nil, err
 			}
 			out.DerivedRows = derivedRowsProto(rows)
+			affiliations, err := persondetail.Affiliations(c, d.Entity.ID, inputs)
+			if err != nil {
+				return nil, err
+			}
+			out.Affiliations = affiliationsProto(affiliations)
 			return row, nil
 		},
 	},

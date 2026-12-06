@@ -2308,6 +2308,18 @@ message ConclusionDetail {
   repeated DerivedRow derived_rows = 8;
   // inputs is what this value was built from.
   PageInputs inputs = 9;
+  // affiliations are a Person's memberships, in date order. Empty for every
+  // other kind.
+  repeated Affiliation affiliations = 10;
+}
+
+// Affiliation is one membership of a Person (S17-11): the membership's
+// association handle, its organization, its role and its dating.
+message Affiliation {
+  CanonicalEntity association = 1;
+  OrganizationSummary organization = 2;
+  ConclusionTerm role = 3;   // absent when the membership has no role
+  EventDating dating = 4;    // kind UNSPECIFIED when undated
 }
 
 // DerivedRowKind names a Person life row.
