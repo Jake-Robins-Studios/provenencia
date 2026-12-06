@@ -413,6 +413,23 @@ func (w *kinWorld) lived(p []byte, born, died int) {
 	}
 }
 
+// viaPeople writes the one row's participants as Name:roles, in order.
+func (w *kinWorld) viaPeople(id []byte) []string {
+	w.t.Helper()
+	var out []string
+	for _, r := range w.eventsNamed(id) {
+		for _, p := range r.Participants {
+			out = append(out, w.name(p.ID)+":"+keys(p.Roles))
+		}
+	}
+	return out
+}
+
+func (w *kinWorld) eventsNamed(id []byte) []persondetail.PersonEvent {
+	rows, _ := w.events(id)
+	return rows
+}
+
 func TestPersonEventsViaOrganization(t *testing.T) {
 	residence := vocabkey.EventType("residence")
 	war := vocabkey.EventType("travel")
@@ -490,6 +507,49 @@ func TestPersonEventsViaOrganization(t *testing.T) {
 		w.memberOf(mary, h, map[string]datevalue.Value{vocabkey.PropertyEndDate: *datevaluetest.YMD(1900, 0, 0)})
 		w.orgEvent(h, "R1911", residence, on(1911))
 		if got, want := w.viaLines(mary), []string{"Birth", "R1911[H]"}; !reflect.DeepEqual(got, want) {
+			t.Fatalf("got %v, want %v", got, want)
+		}
+	})
+	t.Run("a via row lists the organization's other members at the time", func(t *testing.T) {
+		w := newKinWorld(t)
+		w.userTerm("membership_role", "lodger", "Lodger")
+		mary, john, anne, bob, h := w.person("Mary"), w.person("John"), w.person("Anne"), w.person("Bob"), w.org("H")
+		w.lived(mary, 1905, 0)
+		w.memberOf(mary, h, asOf(1911))
+		w.memberOf(john, h, asOf(1911))
+		w.k.Membership(anne, h, "lodger")
+		w.datesOf(w.k.Membership(bob, h, "member"), between(1920, 1930))
+		w.orgEvent(h, "R1911", residence, on(1911))
+		got := w.viaPeople(mary)
+		if want := []string{"Anne:lodger", "John:member"}; !reflect.DeepEqual(got, want) {
+			t.Fatalf("got %v, want %v", got, want)
+		}
+	})
+	t.Run("a member who also took part keeps their direct roles, once", func(t *testing.T) {
+		w := newKinWorld(t)
+		mary, john, h := w.person("Mary"), w.person("John"), w.org("H")
+		w.lived(mary, 1905, 0)
+		w.memberOf(mary, h, asOf(1911))
+		w.memberOf(john, h, nil)
+		r := w.orgEvent(h, "R1911", residence, on(1911))
+		w.k.Join(john, r, "witness")
+		if got, want := w.viaPeople(mary), []string{"John:witness"}; !reflect.DeepEqual(got, want) {
+			t.Fatalf("got %v, want %v", got, want)
+		}
+	})
+	t.Run("a row via two organizations lists each member once, direct participants first", func(t *testing.T) {
+		w := newKinWorld(t)
+		mary, anne, john, zed, a, b := w.person("Mary"), w.person("Anne"), w.person("John"), w.person("Zed"), w.org("Alpha"), w.org("Beta")
+		w.lived(mary, 1905, 0)
+		w.memberOf(mary, a, asOf(1911))
+		w.memberOf(mary, b, asOf(1911))
+		w.memberOf(anne, a, nil)
+		w.memberOf(anne, b, nil)
+		w.memberOf(john, b, nil)
+		r := w.orgEvent(a, "R1911", residence, on(1911))
+		w.k.OrganizationParticipation(b, r)
+		w.k.Join(zed, r, "witness")
+		if got, want := w.viaPeople(mary), []string{"Zed:witness", "Anne:member", "John:member"}; !reflect.DeepEqual(got, want) {
 			t.Fatalf("got %v, want %v", got, want)
 		}
 	})
@@ -693,6 +753,37 @@ func TestPersonEventsQueryCount(t *testing.T) {
 		c3, c4 := count(300), count(400)
 		if c3 == 0 || c3 != c4 {
 			t.Fatalf("queries: 300 organization events %d, 400 events %d", c3, c4)
+		}
+	})
+	t.Run("organization members", func(t *testing.T) {
+		count := func(members int) int {
+			w := newKinWorld(t)
+			pat, h := w.person("Pat"), w.org("H")
+			w.lived(pat, 1895, 1970)
+			w.memberOf(pat, h, nil)
+			w.k.Bulk(func() {
+				for i := 0; i < members; i++ {
+					w.memberOf(w.person(fmt.Sprintf("M%d", i)), h, nil)
+				}
+				w.orgEvent(h, "R", vocabkey.EventType("residence"), on(1900))
+			})
+			w.k.Commit(h)
+			var queries int
+			w.c.Graph().SetQueryCounterForTest(func() { queries++ })
+			rows, _ := w.events(pat)
+			shown := 0
+			for _, r := range rows {
+				if len(r.Via) > 0 {
+					shown = len(r.Participants)
+				}
+			}
+			if shown != members {
+				t.Fatalf("the via row lists %d members, want %d", shown, members)
+			}
+			return queries
+		}
+		if a, b := count(1), count(40); a == 0 || a != b {
+			t.Fatalf("queries: 1 member %d, 40 members %d", a, b)
 		}
 	})
 	t.Run("AC-2.3", func(t *testing.T) {

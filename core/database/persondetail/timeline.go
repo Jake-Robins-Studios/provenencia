@@ -2,6 +2,7 @@ package persondetail
 
 import (
 	"bytes"
+	"slices"
 
 	"github.com/Jake-Robins-Studios/provenencia/core/database"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/canonicalentities"
@@ -47,7 +48,9 @@ type Timeline struct {
 //
 // An event the person took part in is never a via row: it keeps their roles and
 // no Via. A via row has no roles and lists each organization whose membership
-// window passes, once, in Affiliations order.
+// window passes, once, in Affiliations order. Besides the event's own other
+// participants it lists, last, the other members of those organizations whose
+// membership window overlaps the event, each once, with the membership's role.
 //
 // It records on in the person, its participation links, every event they reach
 // and every other participant on the event rows, whether or not it shows them,
@@ -103,7 +106,7 @@ func PersonEvents(c *database.Catalog, entityID []byte, in *graphcache.PageInput
 	if err != nil {
 		return Timeline{}, none, err
 	}
-	viaIDs, via, err := orgEvents(c, in, affiliations, own, me, types[vocabkey.BridgeOrganizationParticipation], eventType)
+	viaIDs, via, viaMembers, err := orgEvents(c, in, affiliations, own, entityID, me, label, types)
 	if err != nil {
 		return Timeline{}, none, err
 	}
@@ -140,6 +143,8 @@ func PersonEvents(c *database.Catalog, entityID []byte, in *graphcache.PageInput
 	}
 	rows := make([]PersonEvent, 0, len(eventRows))
 	var people [][]byte
+	// A via row's members who took part directly are already listed with their own roles.
+	members := map[string][]conclusionsummaries.EventParticipant{}
 	for _, h := range eventRows {
 		row := PersonEvent{Event: h.Entity.ID, Via: via[string(h.Entity.ID)]}
 		for _, p := range h.Participants {
@@ -152,6 +157,12 @@ func PersonEvents(c *database.Catalog, entityID []byte, in *graphcache.PageInput
 			}
 			people = append(people, p.ID)
 			row.Participants = append(row.Participants, conclusionsummaries.EventParticipant{ID: p.ID, Roles: labelled(p.Roles)})
+		}
+		for _, m := range viaMembers[string(row.Event)] {
+			if !slices.ContainsFunc(row.Participants, func(p conclusionsummaries.EventParticipant) bool { return bytes.Equal(p.ID, m.ID) }) {
+				people = append(people, m.ID)
+				members[string(row.Event)] = append(members[string(row.Event)], m)
+			}
 		}
 		rows = append(rows, row)
 	}
@@ -182,8 +193,12 @@ func PersonEvents(c *database.Catalog, entityID []byte, in *graphcache.PageInput
 			rows[i].Age = &placing.Age
 		}
 	}
+	// Direct participants first, then the members, each in the row's participant order.
 	for i := range rows {
 		sortParticipants(rows[i].Participants, index)
+		m := members[string(rows[i].Event)]
+		sortParticipants(m, index)
+		rows[i].Participants = append(rows[i].Participants, m...)
 	}
 
 	var birth, death []byte
@@ -207,8 +222,13 @@ func PersonEvents(c *database.Catalog, entityID []byte, in *graphcache.PageInput
 // that is undated or overlaps any window of the person's memberships in that
 // organization (an event is read at its widest). It returns the passing event
 // ids in first-seen order and, for each, the organizations it passed through, once each, in
-// affiliations' order. A candidate is read from its node, not composed.
-func orgEvents(c *database.Catalog, in *graphcache.PageInputs, affiliations []Affiliation, own map[string]bool, me conclusionsummaries.PersonSummary, participationType, eventType []byte) ([][]byte, map[string][][]byte, error) {
+// affiliations' order, and, for each, the other members of those organizations whose
+// membership window overlaps the event (or any, for an undated event), as participants
+// with the membership's role (orgMembers). A candidate is read from its node, not composed.
+func orgEvents(c *database.Catalog, in *graphcache.PageInputs, affiliations []Affiliation, own map[string]bool, self []byte, me conclusionsummaries.PersonSummary,
+	label func(id []byte, key string) (conclusionsummaries.Term, bool), types map[string][]byte) ([][]byte, map[string][][]byte, map[string][]conclusionsummaries.EventParticipant, error) {
+	participationType, eventType := types[vocabkey.BridgeOrganizationParticipation], types[vocabkey.Event]
+	membershipType, personType := types[vocabkey.BridgeOrganizationMembership], types[vocabkey.Person]
 	var orgs [][]byte
 	windows := map[string][]valuecompare.Window{}
 	for _, a := range affiliations {
@@ -226,10 +246,12 @@ func orgEvents(c *database.Catalog, in *graphcache.PageInputs, affiliations []Af
 	days := map[string]placed{}
 	var ids [][]byte
 	via := map[string][][]byte{}
+	people := map[string][]conclusionsummaries.EventParticipant{}
+	membersOf := map[string][]orgMember{}
 	for _, org := range orgs {
 		links, err := canonicalLinks(in, org, hops.EventsOfOrganization, participationType, eventType)
 		if err != nil {
-			return nil, nil, err
+			return nil, nil, nil, err
 		}
 		for _, l := range links {
 			if own[string(l.Neighbor)] {
@@ -240,7 +262,7 @@ func orgEvents(c *database.Catalog, in *graphcache.PageInputs, affiliations []Af
 				n, _ := in.Cached(l.Neighbor)
 				dating, err := conclusionsummaries.HandleDating(c, n)
 				if err != nil {
-					return nil, nil, err
+					return nil, nil, nil, err
 				}
 				d.w, d.ok = conclusionsummaries.DatingWindow(dating, units)
 				days[string(l.Neighbor)] = d
@@ -260,10 +282,23 @@ func orgEvents(c *database.Catalog, in *graphcache.PageInputs, affiliations []Af
 			}
 			if got := via[string(l.Neighbor)]; len(got) == 0 || !bytes.Equal(got[len(got)-1], org) {
 				via[string(l.Neighbor)] = append(got, org)
+				// The organization's other members whose window reaches the event, as its participants.
+				if _, read := membersOf[string(org)]; !read {
+					ms, err := orgMembers(c, in, org, self, membershipType, personType, label)
+					if err != nil {
+						return nil, nil, nil, err
+					}
+					membersOf[string(org)] = ms
+				}
+				for _, m := range membersOf[string(org)] {
+					if !d.ok || m.Window.Overlaps(d.w) {
+						people[string(l.Neighbor)] = addMember(people[string(l.Neighbor)], m)
+					}
+				}
 			}
 		}
 	}
-	return ids, via, nil
+	return ids, via, people, nil
 }
 
 // viaOrganizations is the organization summary of every organization a via row
