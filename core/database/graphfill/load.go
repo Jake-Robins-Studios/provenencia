@@ -75,21 +75,22 @@ func LoadEvidenceGraph(g *graphcache.Graph, graphID []byte) (graphcache.Evidence
 	if err != nil {
 		return graphcache.EvidenceGraph{}, err
 	}
-	people, places, err := loadTitleEdges(g, graphcache.EvidenceGraph{GraphID: graphID, SourceID: head.sourceID, Subjects: subjects, Observations: observations})
+	people, places, organizations, err := loadTitleEdges(g, graphcache.EvidenceGraph{GraphID: graphID, SourceID: head.sourceID, Subjects: subjects, Observations: observations})
 	if err != nil {
 		return graphcache.EvidenceGraph{}, err
 	}
 	return graphcache.EvidenceGraph{
-		GraphID:      append([]byte(nil), graphID...),
-		GraphRef:     head.ref,
-		GraphName:    head.name,
-		SourceID:     head.sourceID,
-		Found:        true,
-		Subjects:     subjects,
-		Observations: observations,
-		Members:      members,
-		EventPeople:  people,
-		EventPlaces:  places,
+		GraphID:            append([]byte(nil), graphID...),
+		GraphRef:           head.ref,
+		GraphName:          head.name,
+		SourceID:           head.sourceID,
+		Found:              true,
+		Subjects:           subjects,
+		Observations:       observations,
+		Members:            members,
+		EventPeople:        people,
+		EventPlaces:        places,
+		EventOrganizations: organizations,
 	}, nil
 }
 
@@ -302,7 +303,7 @@ func loadGraphMembers(q database.Querier, graphID []byte) ([]graphcache.Evidence
 	return out, rows.Err()
 }
 
-func loadTitleEdges(g *graphcache.Graph, eg graphcache.EvidenceGraph) ([]graphcache.EvidenceEdge, []graphcache.EvidenceEdge, error) {
+func loadTitleEdges(g *graphcache.Graph, eg graphcache.EvidenceGraph) (people, places, organizations []graphcache.EvidenceEdge, err error) {
 	var events [][]byte
 	for _, s := range eg.Subjects {
 		if s.TypeKey == vocabkey.Event && s.TypeOrigin == vocabkey.OriginProvenencia {
@@ -310,17 +311,18 @@ func loadTitleEdges(g *graphcache.Graph, eg graphcache.EvidenceGraph) ([]graphca
 		}
 	}
 	if len(events) == 0 {
-		return nil, nil, nil
+		return nil, nil, nil, nil
 	}
-	people, err := g.WalkEvidenceGraph(eg, hops.SubjectsOfEvent, events)
-	if err != nil {
-		return nil, nil, err
+	if people, err = g.WalkEvidenceGraph(eg, hops.SubjectsOfEvent, events); err != nil {
+		return nil, nil, nil, err
 	}
-	places, err := g.WalkEvidenceGraph(eg, hops.PlacesOfEvent, events)
-	if err != nil {
-		return nil, nil, err
+	if places, err = g.WalkEvidenceGraph(eg, hops.PlacesOfEvent, events); err != nil {
+		return nil, nil, nil, err
 	}
-	return people, places, nil
+	if organizations, err = g.WalkEvidenceGraph(eg, hops.EventsOfOrganization.Reverse(), events); err != nil {
+		return nil, nil, nil, err
+	}
+	return people, places, organizations, nil
 }
 
 func checkEvidenceGraph(g *graphcache.Graph, graphID []byte, stored graphcache.EvidenceGraph) error {

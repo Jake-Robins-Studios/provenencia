@@ -1,8 +1,8 @@
 // Package grapheventtitles titles and dates every Event Subject on one Evidence
 // graph, from what that graph cites: the event's own event_name and
-// event_type, the people its subject-role participations name, and the places
-// its locations name. The rule is eventtitle's, the same one canonical Event
-// summaries use, so a card and the Event it is promoted to title themselves by
+// event_type, the people its subject-role participations name, the
+// organizations that take part in it, and the places its locations name. The rule is eventtitle's, the same
+// one canonical Event summaries use, so a card and the Event it is promoted to title themselves by
 // one matrix.
 //
 // It reads the loaded Evidence graph and issues no query.
@@ -208,10 +208,23 @@ func fromStored(eg graphcache.EvidenceGraph, propKey map[string]string, terms ma
 		}
 		names[string(o.NameID)] = n
 	}
-	return assemble(events, first, firstToponyms(toponyms), eg.EventPeople, places, names, dates)
+	labels := make(map[string]string, len(eg.Subjects))
+	for _, s := range eg.Subjects {
+		labels[string(s.ID)] = s.Label
+	}
+	return assemble(events, first, firstToponyms(toponyms), labels, eg.EventPeople, places, slices.Clone(eg.EventOrganizations), names, dates)
 }
 
-func assemble(events []titledEvent, first map[string]naming, placeNames map[string]string, people, places []graphcache.EvidenceEdge, names map[string]namevalue.Value, dates map[string]*eventDates) []Title {
+// titleText is a place's or an organization's part of a title: its first kept
+// name, else its card label, else "".
+func titleText(name, label string) string {
+	if name != "" {
+		return name
+	}
+	return conclusiontitle.Label(label)
+}
+
+func assemble(events []titledEvent, first map[string]naming, placeNames, labels map[string]string, people, places, organizations []graphcache.EvidenceEdge, names map[string]namevalue.Value, dates map[string]*eventDates) []Title {
 	peopleOf := map[string][]eventtitle.Subject{}
 	seen := map[string]bool{}
 	for _, e := range people {
@@ -228,26 +241,46 @@ func assemble(events []titledEvent, first map[string]naming, placeNames map[stri
 		}
 		peopleOf[string(e.From)] = append(peopleOf[string(e.From)], subject)
 	}
-	// A place's name is its first toponym (observations.FirstText); the
-	// event's place is the first named one by place ref.
+	// A place's name is its first toponym (observations.FirstText), else its
+	// card label; the event's place is the first one with either, by place ref.
 	sort.SliceStable(places, func(i, j int) bool { return places[i].ToRef < places[j].ToRef })
 	placeOf := map[string]string{}
 	for _, e := range places {
 		if _, done := placeOf[string(e.From)]; done {
 			continue
 		}
-		if name := placeNames[string(e.To)]; name != "" {
+		if name := titleText(placeNames[string(e.To)], labels[string(e.To)]); name != "" {
 			placeOf[string(e.From)] = name
+		}
+	}
+	// An organization's text is its first organization_name, else its card
+	// label; an event's organizations are in organization-ref order.
+	sort.SliceStable(organizations, func(i, j int) bool { return organizations[i].ToRef < organizations[j].ToRef })
+	organizationsOf := map[string][]string{}
+	listed := map[string]bool{}
+	for _, e := range organizations {
+		pair := string(e.From) + "\x00" + string(e.To)
+		if listed[pair] {
+			continue
+		}
+		listed[pair] = true
+		var name string
+		if n, ok := first[key(e.To, vocabkey.PropertyOrganizationName)]; ok {
+			name = n.text
+		}
+		if text := titleText(name, labels[string(e.To)]); text != "" {
+			organizationsOf[string(e.From)] = append(organizationsOf[string(e.From)], text)
 		}
 	}
 
 	out := make([]Title, 0, len(events))
 	for _, e := range events {
 		parts := eventtitle.Parts{
-			CardLabel: e.label,
-			Ref:       e.ref,
-			Subjects:  peopleOf[string(e.id)],
-			Place:     placeOf[string(e.id)],
+			CardLabel:     e.label,
+			Ref:           e.ref,
+			Subjects:      peopleOf[string(e.id)],
+			Place:         placeOf[string(e.id)],
+			Organizations: organizationsOf[string(e.id)],
 		}
 		if n, ok := first[key(e.id, vocabkey.PropertyEventName)]; ok {
 			parts.RecordedName = n.text

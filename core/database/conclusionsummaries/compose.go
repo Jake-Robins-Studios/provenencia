@@ -1001,6 +1001,10 @@ const maxLifeOwners = 64
 // decided: user, 2026-11-08 (Spike 16 rule "Crafted fan-out is capped, not engineered"): a real event names one to three places
 const maxEventPlaces = 20
 
+// eventOrganizations is the hop from an event to the organizations that take
+// part in it.
+var eventOrganizations = hops.EventsOfOrganization.Reverse()
+
 // eventLocations follows an event's locations through in and keeps the first
 // maxLifeOwners links, in link order, and of those every link whose place is
 // among the first maxEventPlaces distinct places (by Link.Neighbor, whether or
@@ -1049,6 +1053,13 @@ func composeEvents(g *graphcache.Graph, v vocab, nodes []*graphcache.Node, store
 			return nil, nil, err
 		}
 		for _, l := range subjects {
+			personIDs = append(personIDs, l.Neighbor)
+		}
+		orgs, err := follow(collect, n.ID, eventOrganizations)
+		if err != nil {
+			return nil, nil, err
+		}
+		for _, l := range orgs {
 			personIDs = append(personIDs, l.Neighbor)
 		}
 		locations, err := eventLocations(scopes[string(n.ID)], n.ID)
@@ -1177,6 +1188,28 @@ func oneEvent(in *graphcache.InputScope, v vocab, n *graphcache.Node, dating val
 		return EventSummary{}, err
 	}
 	h.Participants = append(h.Participants, rolesByNeighbor(participantLinks, v.term)...)
+	orgLinks, err := follow(in, n.ID, eventOrganizations)
+	if err != nil {
+		return EventSummary{}, err
+	}
+	seen = map[string]bool{}
+	for _, l := range orgLinks {
+		if seen[string(l.Neighbor)] {
+			continue
+		}
+		seen[string(l.Neighbor)] = true
+		org, err := in.Node(l.Neighbor)
+		if err != nil {
+			return EventSummary{}, err
+		}
+		if org == nil {
+			continue
+		}
+		h.Organizations = append(h.Organizations, EventOrganization{
+			Entity: canonicalentities.FromNode(org),
+			Names:  keptTexts(org, v.prop(vocabkey.PropertyOrganizationName)),
+		})
+	}
 	return h, nil
 }
 

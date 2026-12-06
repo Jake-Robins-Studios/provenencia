@@ -56,7 +56,10 @@ type EventSummary struct {
 	// roles, in the order their participations are linked. The roles are not
 	// finished: a reader that shows them labels them (TermLabeler).
 	Participants []EventParticipant
-	Places       []ChainedPlace
+	// Organizations are the organizations that take part in the event, in the
+	// order their participations are linked.
+	Organizations []EventOrganization
+	Places        []ChainedPlace
 	// PictureImageFileID is the image of the picture the Event leads with;
 	// nil when none. Preferred when set and in the gallery, else earliest.
 	PictureImageFileID []byte
@@ -91,6 +94,30 @@ type EventSubject struct {
 	Entity         canonicalentities.Entity
 	Name           *namevalue.Value
 	NameValueCount int
+}
+
+// EventOrganization is one organization on an event through its organization
+// participation: its kept organization_name values in rank order.
+type EventOrganization struct {
+	Entity canonicalentities.Entity
+	Names  []string
+}
+
+// titleText is the organization's part of an event title: its first kept
+// name, else its research label, else "".
+func (o EventOrganization) titleText() string {
+	return titleText(o.Names, o.Entity.Label)
+}
+
+// titleText is the first kept name, else the research label, else "": what an
+// organization or a place reads as inside a composed title.
+func titleText(names []string, label string) string {
+	for _, n := range names {
+		if n = strings.TrimSpace(n); n != "" {
+			return n
+		}
+	}
+	return conclusiontitle.Label(label)
 }
 
 // EventParticipant is one entity on an event through its participations and the
@@ -134,13 +161,19 @@ func rolesByNeighbor(links []graphcache.Link, label func(id []byte, key string) 
 }
 
 // eventTitle chooses the summary's title from its own parts: subjects in
-// summary order, and the first named place.
+// summary order, the organizations in link order, and the first place with a
+// name or a label.
 func eventTitle(h EventSummary) eventtitle.Plan {
 	parts := eventtitle.Parts{
 		RecordedName:  h.EventName,
 		ResearchLabel: h.Entity.Label,
 		Ref:           h.Entity.Ref,
-		Place:         FirstPlaceName(h.Places),
+		Place:         firstPlaceTitle(h.Places),
+	}
+	for _, o := range h.Organizations {
+		if text := o.titleText(); text != "" {
+			parts.Organizations = append(parts.Organizations, text)
+		}
 	}
 	if t := h.Type.Term; t != nil {
 		parts.TypeKey, parts.TypeOrigin, parts.TypeLabel = t.Key, t.Origin, t.Label
@@ -151,13 +184,12 @@ func eventTitle(h EventSummary) eventtitle.Plan {
 	return eventtitle.Choose(parts)
 }
 
-// FirstPlaceName is the first kept name of the first named Place.
-func FirstPlaceName(places []ChainedPlace) string {
+// firstPlaceTitle is the first Place that has a title text: its first kept
+// name, else its research label. A place with neither is skipped.
+func firstPlaceTitle(places []ChainedPlace) string {
 	for _, p := range places {
-		for _, n := range p.Names {
-			if n = strings.TrimSpace(n); n != "" {
-				return n
-			}
+		if text := titleText(p.Names, p.Entity.Label); text != "" {
+			return text
 		}
 	}
 	return ""

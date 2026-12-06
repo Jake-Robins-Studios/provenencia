@@ -238,6 +238,72 @@ func TestForEvidenceGraph(t *testing.T) {
 	})
 }
 
+func TestOrganizationsAndLabelsInTitles(t *testing.T) {
+	f := newFixture(t)
+	toponym := func(v string) observations.Input {
+		return observations.Input{PropertyID: f.Prop("toponym").ID, Scalar: propertymeta.TextScalar(v)}
+	}
+	residence := func() subjects.Subject { return f.subject("event", "", f.eventType("residence")) }
+	byEvent := func(titles []grapheventtitles.Title, e subjects.Subject) eventtitle.Plan {
+		for _, title := range titles {
+			if string(title.SubjectID) == string(e.ID) {
+				return title.Plan
+			}
+		}
+		t.Fatal("not titled")
+		return eventtitle.Plan{}
+	}
+
+	labelled := f.Organization(f.Source, f.Artifact, "the Smith household", "", "")
+	named := f.Organization(f.Source, f.Artifact, "the firm", "Acme", "")
+	other := f.Organization(f.Source, f.Artifact, "", "Bolt", "")
+	byLabel := residence()
+	f.OrganizationParticipation(f.Source, f.Artifact, labelled, byLabel)
+	byName := residence()
+	f.OrganizationParticipation(f.Source, f.Artifact, named, byName)
+	pair := residence()
+	f.OrganizationParticipation(f.Source, f.Artifact, other, pair)
+	f.OrganizationParticipation(f.Source, f.Artifact, named, pair)
+
+	home := f.subject("place", "the home")
+	york := f.subject("place", "", toponym("York"))
+	atHome := residence()
+	f.Locate(f.Source, f.Artifact, atHome, home)
+	bare := f.subject("place", "")
+	atBare := residence()
+	f.Locate(f.Source, f.Artifact, atBare, bare)
+	both := residence()
+	f.Locate(f.Source, f.Artifact, both, home)
+	f.Locate(f.Source, f.Artifact, both, york)
+	// The dogfood case: an organization with a label takes part in a residence at a labelled home.
+	dogfood := residence()
+	f.Locate(f.Source, f.Artifact, dogfood, home)
+	f.OrganizationParticipation(f.Source, f.Artifact, labelled, dogfood)
+
+	titles := titlesFromStored(t, f)
+	if p := byEvent(titles, byLabel); p.Rule != eventtitle.RuleOrganization || len(p.Parts.Organizations) != 1 || p.Parts.Organizations[0] != "the Smith household" {
+		t.Fatalf("a label stands in for a missing name: rule %s organizations %v", p.Rule, p.Parts.Organizations)
+	}
+	if p := byEvent(titles, byName); p.Rule != eventtitle.RuleOrganization || p.Parts.Organizations[0] != "Acme" {
+		t.Fatalf("a kept name wins over the label: rule %s organizations %v", p.Rule, p.Parts.Organizations)
+	}
+	if p := byEvent(titles, pair); p.Rule != eventtitle.RuleOrganizationCouple || len(p.Parts.Organizations) != 2 {
+		t.Fatalf("two organizations: rule %s organizations %v", p.Rule, p.Parts.Organizations)
+	}
+	if p := byEvent(titles, atHome); p.Rule != eventtitle.RuleTypeAtPlace || p.Parts.Place != "the home" {
+		t.Fatalf("a place's label stands in for a missing toponym: rule %s place %q", p.Rule, p.Parts.Place)
+	}
+	if p := byEvent(titles, atBare); p.Rule != eventtitle.RuleType {
+		t.Fatalf("a place with neither is skipped: rule %s place %q", p.Rule, p.Parts.Place)
+	}
+	if p := byEvent(titles, both); p.Parts.Place == "" {
+		t.Fatalf("an event at two places is titled by one: rule %s", p.Rule)
+	}
+	if p := byEvent(titles, dogfood); p.Rule != eventtitle.RuleOrganization || p.Parts.Organizations[0] != "the Smith household" {
+		t.Fatalf("an organization wins over a labelled place: rule %s organizations %v", p.Rule, p.Parts.Organizations)
+	}
+}
+
 func titlesFromStored(t *testing.T, f *fixture) []grapheventtitles.Title {
 	t.Helper()
 	eg, err := graphfill.EvidenceGraph(f.C.Graph(), evidencegraphstest.SoleGraph(t, f.C, f.Source.ID).ID)
