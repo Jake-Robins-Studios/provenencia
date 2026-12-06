@@ -594,7 +594,8 @@ Real font files are bundled (not a system-font placeholder) at
 `macos/App/Resources/Fonts/`, downloaded from `fonts.gstatic.com` (the same
 files Google Fonts serves the web version — SIL Open Font License):
 
-- **Newsreader** (display/headings): weights 300/400/500/600/700, regular only
+- **Newsreader** (display/headings): weights 300/400/500/600/700 regular, plus 500
+  italic (a research label's title in the display face)
 - **Spectral** (body/UI): weights 300/400/500/600/700 regular, plus 400/600
   italic (italic is a real content convention — hedged statements, place
   lines — not decorative)
