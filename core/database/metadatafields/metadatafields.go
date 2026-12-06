@@ -347,15 +347,19 @@ func Lookup(c *database.Catalog, key, origin string) (Field, error) {
 // List returns all source_metadata_fields rows, each with its UsedBy total,
 // read in one transaction.
 func List(c *database.Catalog) ([]Field, error) {
-	db, err := c.DB()
+	var out []Field
+	err := c.Read(func(tx *sql.Tx) (err error) {
+		out, err = listTx(tx)
+		return err
+	})
 	if err != nil {
 		return nil, err
 	}
-	tx, err := db.Begin()
-	if err != nil {
-		return nil, err
-	}
-	defer func() { _ = tx.Rollback() }()
+	return out, nil
+}
+
+// listTx is List on an open read transaction.
+func listTx(tx *sql.Tx) ([]Field, error) {
 	rows, err := tx.Query(sqlList)
 	if err != nil {
 		return nil, err

@@ -503,15 +503,19 @@ func UnlinkImpact(c *database.Catalog, pairs []Pair) ([]UnlinkBlock, error) {
 	if err := requireDistinctPairs(pairs); err != nil {
 		return nil, err
 	}
-	db, err := c.DB()
+	var out []UnlinkBlock
+	err := c.Read(func(tx *sql.Tx) (err error) {
+		out, err = unlinkImpactTx(tx, pairs)
+		return err
+	})
 	if err != nil {
 		return nil, err
 	}
-	tx, err := db.Begin()
-	if err != nil {
-		return nil, err
-	}
-	defer tx.Rollback()
+	return out, nil
+}
+
+// unlinkImpactTx is UnlinkImpact on an open read transaction.
+func unlinkImpactTx(tx *sql.Tx, pairs []Pair) ([]UnlinkBlock, error) {
 	var out []UnlinkBlock
 	for _, p := range pairs {
 		if _, err := getTx(tx, p.GraphID); err != nil {

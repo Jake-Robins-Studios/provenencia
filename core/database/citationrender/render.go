@@ -54,16 +54,15 @@ func RenderAll(c *database.Catalog, citationIDs [][]byte, in *graphcache.PageInp
 	if len(citationIDs) == 0 {
 		return nil, nil
 	}
-	db, err := c.DB()
+	var out []RenderedCitation
+	err := c.Read(func(tx *sql.Tx) (err error) {
+		out, err = renderAll(tx, citationIDs, in, MaxCitations, MaxBatchBytes)
+		return err
+	})
 	if err != nil {
 		return nil, err
 	}
-	tx, err := db.Begin()
-	if err != nil {
-		return nil, err
-	}
-	defer func() { _ = tx.Rollback() }()
-	return renderAll(tx, citationIDs, in, MaxCitations, MaxBatchBytes)
+	return out, nil
 }
 
 // renderAll renders the ids a batch at a time, dropping a repeated id (the first

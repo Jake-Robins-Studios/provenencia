@@ -237,15 +237,19 @@ func Lookup(c *database.Catalog, key, origin string) (Type, error) {
 // List returns all source_types rows, each with its UsedBy total, read in one
 // transaction.
 func List(c *database.Catalog) ([]Type, error) {
-	db, err := c.DB()
+	var out []Type
+	err := c.Read(func(tx *sql.Tx) (err error) {
+		out, err = listTx(tx)
+		return err
+	})
 	if err != nil {
 		return nil, err
 	}
-	tx, err := db.Begin()
-	if err != nil {
-		return nil, err
-	}
-	defer func() { _ = tx.Rollback() }()
+	return out, nil
+}
+
+// listTx is List on an open read transaction.
+func listTx(tx *sql.Tx) ([]Type, error) {
 	rows, err := tx.Query(sqlList)
 	if err != nil {
 		return nil, err
