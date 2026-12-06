@@ -12,12 +12,13 @@ import (
 	"github.com/Jake-Robins-Studios/provenencia/core/vocabkey"
 )
 
-// PersonEvent is one event a person took part in directly: the person's roles
-// on it, the other canonical participants (most important role first), and its
+// PersonEvent is one event a person took part in directly or an organization
+// of theirs did: the person's roles on it (none on a row only an organization
+// reached), the other canonical participants (most important role first), and its
 // span on the line of years, nil when it is undated, and the person's age on
 // it, nil when no age can be told. Via is the person's organizations the row
-// was reached through, in Affiliations order; it is empty on a row the person
-// took part in themselves, which has Roles.
+// was reached through, in Affiliations order; it is empty on a row no
+// organization reached.
 type PersonEvent struct {
 	Event        []byte
 	Roles        []conclusionsummaries.Term
@@ -45,10 +46,11 @@ type Timeline struct {
 // summary of every event and participant it names. An unknown or merged handle, or one
 // that is no Person, is conclusiondetails.ErrNotFound.
 //
-// An event the person took part in is never a via row: it keeps their roles and
-// no Via. A via row has no roles and lists each organization whose membership
-// window passes, once, in Affiliations order. Besides the event's own other
-// participants it lists, last, the other members of those organizations whose
+// An event the person took part in keeps their roles; when an organization's
+// membership window reaches it, it also gains Via and the members as below. A
+// row the person did not take part in has no roles. Via lists each organization
+// whose membership window passes, once, in Affiliations order. Besides the
+// event's own other participants a row lists, last, the other members of those organizations whose
 // membership window overlaps the event, each once, with the membership's role.
 //
 // It records on in the person, its participation links, every event they reach
@@ -238,11 +240,11 @@ func PersonEvents(c *database.Catalog, entityID []byte, in *graphcache.PageInput
 
 // orgEvents reads the events the person's organizations took part in that the
 // person's membership windows reach. For each distinct organization in
-// affiliations' order it follows the canonical participations (canonicalLinks),
-// skips an event the person took part in themselves (own), and keeps an event
-// that is undated or overlaps any window of the person's memberships in that
-// organization (an event is read at its widest). It returns the passing event
-// ids in first-seen order and, for each, the organizations it passed through, once each, in
+// affiliations' order it follows the canonical participations (canonicalLinks)
+// and keeps an event that is undated or overlaps any window of the person's
+// memberships in that organization (an event is read at its widest), one the
+// person took part in themselves (own) included. It returns the passing event
+// ids in first-seen order, own events left out (they are already read), and, for each, the organizations it passed through, once each, in
 // affiliations' order, and, for each, the other members of those organizations whose
 // membership window overlaps the event (or any, for an undated event), as participants
 // with the membership's role (orgMembers), and those members' summaries, once each. A candidate
@@ -280,9 +282,6 @@ func orgEvents(c *database.Catalog, in *graphcache.PageInputs, affiliations []Af
 			return nil, nil, nil, nil, err
 		}
 		for _, l := range links {
-			if own[string(l.Neighbor)] {
-				continue
-			}
 			d, seen := days[string(l.Neighbor)]
 			if !seen {
 				n, _ := in.Cached(l.Neighbor)
@@ -303,7 +302,7 @@ func orgEvents(c *database.Catalog, in *graphcache.PageInputs, affiliations []Af
 			if !passes {
 				continue
 			}
-			if len(via[string(l.Neighbor)]) == 0 {
+			if len(via[string(l.Neighbor)]) == 0 && !own[string(l.Neighbor)] {
 				ids = append(ids, l.Neighbor)
 			}
 			if got := via[string(l.Neighbor)]; len(got) == 0 || !bytes.Equal(got[len(got)-1], org) {

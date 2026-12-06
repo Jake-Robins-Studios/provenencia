@@ -464,14 +464,44 @@ func TestPersonEventsViaOrganization(t *testing.T) {
 			t.Fatalf("got %v, want %v", got, want)
 		}
 	})
-	t.Run("AC-1.4 the person's own row wins", func(t *testing.T) {
+	t.Run("AC-1.4 an own event an organization reaches keeps the roles and gains the via and members", func(t *testing.T) {
 		w := newKinWorld(t)
-		mary, h := w.person("Mary"), w.org("H")
+		mary, john, anne, h := w.person("Mary"), w.person("John"), w.person("Anne"), w.org("H")
+		w.lived(mary, 1905, 0)
 		w.memberOf(mary, h, asOf(1911))
+		w.memberOf(john, h, nil)
+		w.memberOf(anne, h, nil)
 		r := w.orgEvent(h, "R1911", residence, on(1911))
 		w.k.Join(mary, r, "subject")
+		w.k.Join(john, r, "witness")
 		rows, _ := w.events(mary)
-		if len(rows) != 1 || len(rows[0].Via) != 0 || keys(rows[0].Roles) != "subject" {
+		if len(rows) != 2 || !bytes.Equal(rows[1].Event, r) || keys(rows[1].Roles) != "subject" || len(rows[1].Via) != 1 || !bytes.Equal(rows[1].Via[0], h) {
+			t.Fatalf("rows %+v", rows)
+		}
+		if got, want := w.viaPeople(mary), []string{"John:witness", "Anne:member"}; !reflect.DeepEqual(got, want) {
+			t.Fatalf("got %v, want %v", got, want)
+		}
+	})
+	t.Run("AC-1.4 an own event the window does not reach has no via and no members", func(t *testing.T) {
+		w := newKinWorld(t)
+		mary, john, h := w.person("Mary"), w.person("John"), w.org("H")
+		w.memberOf(mary, h, between(1900, 1920))
+		w.memberOf(john, h, nil)
+		r := w.orgEvent(h, "R1930", residence, on(1930))
+		w.k.Join(mary, r, "subject")
+		rows, _ := w.events(mary)
+		if len(rows) != 1 || keys(rows[0].Roles) != "subject" || len(rows[0].Via) != 0 || len(rows[0].Participants) != 0 {
+			t.Fatalf("rows %+v", rows)
+		}
+	})
+	t.Run("an own event no organization took part in is unchanged", func(t *testing.T) {
+		w := newKinWorld(t)
+		mary, h := w.person("Mary"), w.org("H")
+		w.memberOf(mary, h, nil)
+		r := w.event("R1911", residence, 1911)
+		w.k.Join(mary, r, "subject")
+		rows, _ := w.events(mary)
+		if len(rows) != 1 || keys(rows[0].Roles) != "subject" || len(rows[0].Via) != 0 || len(rows[0].Participants) != 0 {
 			t.Fatalf("rows %+v", rows)
 		}
 	})
