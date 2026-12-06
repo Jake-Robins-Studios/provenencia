@@ -320,7 +320,8 @@ enum PersonTimelinePreviewData {
 
     /// Born 1905: her own census row, the 1911 residence of the Smith household (TV-1a), the
     /// same residence of the household and a church (TV-2), and an undated event of the
-    /// household (TV-3).
+    /// household (TV-3), and one she took part in herself that the household also took part in
+    /// (her roles and its link together).
     static var mary: CatalogPersonTimeline {
         CatalogPersonTimeline(
             events: [
@@ -329,6 +330,8 @@ enum PersonTimelinePreviewData {
                       participants: [participant(otto, "subject")], age: age(5, 6), via: [smithHousehold]),
                 event("m3", type: "residence", when: .year(1921), place: "Hamburg", roles: [],
                       age: age(15, 16), via: [smithHousehold, stMarys]),
+                event("m4", type: "residence", when: .year(1925), place: "Hamburg",
+                      participants: [participant(otto, "member")], age: age(19, 20), via: [smithHousehold]),
                 event("mu", type: "residence", place: "Altona", roles: [], via: [smithHousehold]),
             ],
             birth: CatalogLifeMarker(eventId: "m1"),

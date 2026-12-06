@@ -68,7 +68,7 @@ The life dates follow the existing rule: a birth or a death is dated by its kept
 2. the person is a member of that organization,
 3. and the event's dating overlaps the window, reading each date at its widest. An undated event always passes; it goes to the Timeline's undated group (the easiest behavior; user, 2026-12-01).
 
-**It shows once.** If the person also takes part in the event directly, only their own row shows. Several memberships in one organization pass the event if any window passes. A row reached through an organization is marked with the organization ("via Royal Air Force"). It is derived when the page is read and never stored as if a record said it.
+**It shows once.** If the person also takes part in the event directly, it is one row: their own roles, with the organization's "via" mark and its members when a membership window reaches it. Several memberships in one organization pass the event if any window passes. A row reached through an organization is marked with the organization ("via Royal Air Force"). It is derived when the page is read and never stored as if a record said it.
 
 **Examples:**
 

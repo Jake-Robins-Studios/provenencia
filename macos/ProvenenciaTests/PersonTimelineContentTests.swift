@@ -364,9 +364,9 @@ struct PersonTimelineContentTests {
         if case .marker(let death) = unknownContent.items[2] { #expect(death.place == nil) } else { Issue.record("death marker") }
     }
 
-    /// T-8 (AC-1.5, AC-1.8, AC-2.2): a via row has no role badges, one link per organization in the
-    /// read's order, and says "via" where a direct row says "as".
-    @Test func viaRowHasLinksAndNoRoles() {
+    /// T-8 (AC-1.5, AC-1.8, AC-2.2): a via row has one link per organization in the read's order and
+    /// says "via" where a direct row says "as"; it has role badges only when the data sends roles.
+    @Test func viaRowHasLinksAndRolesOnlyWhenSent() {
         var timeline = Data.mary
         timeline.events = timeline.events.map { event in
             var event = event
@@ -388,6 +388,16 @@ struct PersonTimelineContentTests {
         // The age flag reads her age, and a direct row has no via.
         #expect(row(shown, "m2")?.ageText == "5–6")
         #expect(row(shown, "m1")?.via.isEmpty == true)
+    }
+
+    /// An own event an organization reached draws its role badges and its via links together, and
+    /// speaks the roles, then the via, then the age.
+    @Test func ownEventViaOrganizationKeepsRolesAndLinks() {
+        let shown = content(Data.mary)
+        let both = row(shown, "m4")
+        #expect(both?.roles.map(\.text) == ["Subject"])
+        #expect(both?.via.map(\.title) == [.label("the Smith household")])
+        #expect(both?.spokenLabel.contains(", as Subject, via the Smith household") == true)
     }
 
     /// T-9 (AC-2.1): Back puts the keyboard on the via link it opened, else on the fold that
