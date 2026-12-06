@@ -75,7 +75,8 @@ func PersonEvents(c *database.Catalog, entityID []byte, in *graphcache.PageInput
 		return Timeline{}, none, err
 	}
 	var me conclusionsummaries.PersonSummary
-	if len(meRows) > 0 {
+	haveMe := len(meRows) > 0
+	if haveMe {
 		me = meRows[0]
 	}
 	links, err := in.Follow(entityID, hops.EventsOfParticipant)
@@ -168,7 +169,6 @@ func PersonEvents(c *database.Catalog, entityID []byte, in *graphcache.PageInput
 	}
 
 	rows = dropUnreadEvents(rows, summaries)
-	_, haveMe := summaries.Person(entityID)
 	placedBirth, hasBirth := conclusionsummaries.PlaceBirth(me.Birth.Date)
 	days := map[string]valuecompare.Window{}
 	for i := range rows {
