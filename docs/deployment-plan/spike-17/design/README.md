@@ -8,7 +8,7 @@ Briefs are written one at a time, just before the PR they gate. Design track and
 
 | Brief | View | Board | Gates |
 | --- | --- | --- | --- |
-| S17-D7 | Person page Timeline: a row reached through an organization | — | S17-12 |
+| [S17-D7](S17-D7-timeline-via-organization.md) | Person page Timeline: a row reached through an organization | written 2026-12-06, not agreed | S17-12 |
 | S17-D8 | Person page Affiliations: the household line | — | S17-13 |
 
 ## Archived
