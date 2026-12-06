@@ -254,6 +254,13 @@ struct SourceTypeSuggestedFields: View {
     /// Label and key are both searchable, so the key rides along as the
     /// option's subtext rather than being flattened into the label.
     private func poolOptions(_ pool: [CatalogMetadataField]) -> [PVComboBoxOption] {
-        pool.map { PVComboBoxOption(value: $0.id, label: $0.label, subtext: $0.key) }
+        pool.map {
+            PVComboBoxOption(
+                value: $0.id, label: $0.label, subtext: $0.key,
+                spokenLabel: L10n.DesignSystem.spokenJoin([
+                    $0.label, $0.key, CatalogFieldDataTypeBadge.spokenName(for: $0.dataType),
+                ])
+            )
+        }
     }
 }

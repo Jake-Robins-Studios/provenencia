@@ -74,7 +74,12 @@ final class SourceMoveModel {
         let originID = origin.id
         return session.derived(.sourceMoveTargets(originID: originID), inputs: [.derived(.sourcesByUpdated)]) {
             sources.filter { $0.id != originID }
-                .map { PVComboBoxOption(value: $0.id, label: $0.title, subtext: $0.ref) }
+                .map {
+                    PVComboBoxOption(
+                        value: $0.id, label: $0.title, subtext: $0.ref,
+                        spokenLabel: L10n.DesignSystem.spokenJoin([$0.title, $0.ref])
+                    )
+                }
         }
     }
 
