@@ -1,9 +1,9 @@
 # S17-12 — Organization events on the Timeline
 
-**Status:** Planned
+**Status:** Landed in [#1176](https://github.com/Jake-Robins-Studios/provenencia/pull/1176) (2026-12-06)
 **Spike / slice:** Spike 17 · Slice 5 — Organizations on the Person page
 **Map row:** [`../deployment-plan.md`](../deployment-plan.md#pr-map)
-**Brief:** [S17-D7](../design/S17-D7-timeline-via-organization.md), board agreed 2026-12-06
+**Brief:** [S17-D7](../design/archive/S17-D7-timeline-via-organization.md), board agreed 2026-12-06
 **Board:** the Person board [N9V52ewQjxeNvh3Az3YkXQ](https://claude.ai/artifact/N9V52ewQjxeNvh3Az3YkXQ), file `Person Detail - Timeline`, frames `tv-1a`, `tv-1b`, `tv-2`, `tv-3` (link states), agreed 2026-12-06; the implementer runs locally and opens it (user, 2026-12-06)
 **Depends on:** S17-11 (landed [#1167](https://github.com/Jake-Robins-Studios/provenencia/pull/1167)), S17-D7 (board agreed 2026-12-06)
 **Blocks:** S17-13
@@ -27,6 +27,15 @@
 8. **Docs-only lines in the DoD are part of the PR.** Do not skip them.
 
 ---
+
+## Landed
+
+- T-5 compares 1 and 100 organization events, not 1 and 300: at 300 events `in.Nodes` loads 600 ids in two `sqlbatch.Size` (500) batches, 28 loads against 34. Loads grow per batch, not per event, so AC-3.2's "equal at 300" cannot hold; the test holds it equal below one batch.
+- `main` was 0.73.1 at implementation, not 0.73.0; the bump is to 0.74.0 as planned.
+- `TestTimelineBudgets` takes about 190 s to build its fixture, so `persondetail` runs nearer its 600 s package timeout.
+- T-10 is a subtest of `TestListPersonEvents`.
+- The "via" spoken tail sits where the role tail goes, before age (AC-2.2).
+- T-2's "person's summary absent from the read" has no test of its own: a person always has a summary row. `TestMembershipWindow` covers the zero summary ("undated, no life", "start before, no birth"). T-6 measured cold 14.3 ms, warm 1.35 ms.
 
 ## 1. Objective
 
