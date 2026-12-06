@@ -287,6 +287,10 @@ func TestNameRulesDropTheirEntries(t *testing.T) {
 	}{
 		{"an alias member write", func(t *testing.T, e entriesWorld) {
 			t.Helper()
+			// The fixture catalog is not seeded: install the product rows the write edits.
+			if err := namealiases.Install(e.w.f.c); err != nil {
+				t.Fatal(err)
+			}
 			var tableID []byte
 			_, err := writes.RunChanges(e.w.f.c, writes.Op{Action: "edit_name_aliases", UserID: userID}, func(tx *database.Tx) ([]rowchange.Change, error) {
 				if err := tx.QueryRow(`SELECT id FROM name_alias_tables WHERE key = 'abbreviations' AND origin = 'provenencia'`).Scan(&tableID); err != nil {
@@ -304,6 +308,9 @@ func TestNameRulesDropTheirEntries(t *testing.T) {
 		}, false, false},
 		{"a name format label write", func(t *testing.T, e entriesWorld) {
 			t.Helper()
+			if err := nameformats.Install(e.w.f.c); err != nil {
+				t.Fatal(err)
+			}
 			_, err := writes.RunChanges(e.w.f.c, writes.Op{Action: "edit_name_format", UserID: userID}, func(tx *database.Tx) ([]rowchange.Change, error) {
 				loaded, err := nameformats.Load(tx)
 				if err != nil {
