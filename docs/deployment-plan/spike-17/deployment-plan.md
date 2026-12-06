@@ -184,7 +184,7 @@ These are the calls for this spike. PR plans treat them as binding. The design b
 | S17-D6 | Person page: Affiliations section | **S17-11** | A block on Vitals, below its rows |
 | S17-D11 | Person page Vitals: Affiliations by organization and the Households block | **S17-21** | Iterates on S17-D6's board |
 | S17-D7 | Person page Timeline: a row reached through an organization | **S17-12** | The "via" mark |
-| S17-D12 | Person page Timeline: a span's row at its start, a research label in italic | **S17-12** (user round) | Iterates on S17-D7's board (user, 2026-12-06) |
+| S17-D12 | Person page Timeline: a span's row at its start, a research label in italic, a via row's members | **S17-12** (user round) | Iterates on S17-D7's board (user, 2026-12-06) |
 | S17-D8 | Person page Households: the household line | **S17-13** | Iterates on S17-D11's board |
 | S17-D9 | Conclusion page header: research label slot and dialog | **S17-14** | Agreed 2026-12-03 |
 | S17-D10 | Promote page: the label field on a row | **S17-15** | Iterates on S17-D3's board |

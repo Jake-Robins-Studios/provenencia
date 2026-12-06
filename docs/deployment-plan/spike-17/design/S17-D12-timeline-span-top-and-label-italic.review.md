@@ -31,3 +31,7 @@ Maintainability: Fits with changes (round-1 answers hold). Executability: Ready 
 | X-3 | minor | No placement test hard-codes a middle | Fixed: § 7 says none is expected to change; a failure is a defect |
 | X-4 | minor | Frames: Wide, which S17-D7 rows, scale, header size | Fixed: § 5 lists the rows, uses `tv-2`'s scale, names the Event page header, and says why `tv-4`/`tv-5` have no Wide frame |
 | X-5 | minor | The target check, and who builds the italic font | Fixed: § 7 names the target check; M-4 settles the font |
+
+## After review
+
+TS-5 (a via row's members) was added at the user's request after round 2 (user, 2026-12-06). The writer checked it against the code: `PersonEvents` in `core/database/persondetail/timeline.go` takes a row's people only from the event's own participants; `hops.OrganizationsOfMember` exists to reverse; `membershipWindow` is the one window function; the participant card already shows a role. Not sent to a third review round (the loop's cap); the S17-12 user round's review covers it.

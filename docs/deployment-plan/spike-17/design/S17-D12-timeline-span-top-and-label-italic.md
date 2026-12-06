@@ -1,4 +1,4 @@
-# S17-D12 — Person page Timeline: a span's row at its start, a research label in italic
+# S17-D12 — Person page Timeline: a span's row at its start, a research label in italic, a via row's members
 
 **Kind:** Claude Design board (**enhancement** of the Person board's Timeline frames: where a dated span's row sits against the lifeline, and the display face's italic, which a research label in the Timeline's row title and the page header both need. The switcher, the lifeline's marks, the via links, the folds and every other part of the row stay as they are)
 **Spike:** Provenencia Spike 17, slice 5
@@ -75,10 +75,11 @@ This board is an **enhancement**: change the Person page's existing Timeline fra
 
 ## 1. Objective
 
-Two small changes to how the Timeline reads.
+Three small changes to how the Timeline reads.
 
 1. **A span's row sits at its start.** An event that covers a range of years (a war, a residence, a term of service) draws a bar on the lifeline from its first year to its last. Today its row is tethered to the middle of the bar, so a long span's row lands well down the range, near the years of later events. The row belongs where the event begins: tethered to the top of its bar, beside the year it started.
 2. **A research label reads as a label.** An event with no name of its own can be titled by its research label ("the Smith household's move to Leeds"). In lists, menus and cards a label is set in italic so it is not mistaken for a recorded name. The Timeline's row title and the page header are set in the display face, Newsreader, which ships no italic, so a label there reads upright. The display face gains its italic, and a label in either place reads italic.
+3. **A via row shows the organization's members.** A household's residence names the household, not each person in it. On a member's Timeline that row (reached via the household) shows no other people today, though S17-D7's `tv-1a` drew John and Anne Smith's cards on it. The row should show the organization's other members at the time as people on the row, exactly as a direct event shows its other participants (user, 2026-12-06).
 
 **What stays.** The order of the rows (earliest start first, as today), the bars, dots and caps on the lifeline, the row anatomy (age flag, picture, title, date and place line, via links, people at the right), the folds and the undated group. Nothing on this board is a new kit component.
 
@@ -89,6 +90,9 @@ Two small changes to how the Timeline reads.
 | Span | An event whose dating covers more than one day: "1914–1918", "1901 to 1911". The lifeline draws it as a bar from its first year to its last |
 | Open side | A span with one side unknown: "from 1939", "until 1945". Its bar fades out on the open side. A span open on both sides has no start to sit at |
 | Point | Where the tether from the lifeline to the row's age flag leaves the line. Today: a dot or cap at its y; a closed bar (or one open at both ends) at its middle; a bar open at one end 8pt in from its known end |
+| Members on a via row | An organization's member at the event is a person whose membership in it has a window (its dates, open sides closed by their birth and death: S17-12's membership window) that overlaps the event's days, the same rule that put the event on this person's Timeline. The person whose Timeline it is never appears as their own card. A member who also took part directly keeps their direct roles |
+| A member's card | The same person card the row draws for any other participant: picture, name, life years. Where a direct participant's card names their role on the event ("Witness"), a member's card names their role in the organization when the membership records one ("Daughter", "Lodger"), else no role line |
+| Many members | A regiment can have hundreds of members at a battle. The row's existing people fold ("Show N more") covers them, as it does a large direct event |
 | Year or month alone | A date known only to its year ("1905") or month is a closed bar too: the days it could be. It moves to its top with every closed bar |
 | Row order | The engine orders rows by their earliest start, undated last. This board does not change the order; it changes only where on the bar each row's tether leaves |
 | Crowding | Rows never overlap. When several events start close together, each row is pushed below the one before it, and the tether bends to reach it. That stays |
@@ -106,7 +110,7 @@ Two small changes to how the Timeline reads.
 
 | PR | Ships | Not that PR |
 | --- | --- | --- |
-| **S17-12** (user round) | TS-1 – TS-4, TS-W1 | Anything in § 2.1 |
+| **S17-12** (user round) | TS-1 – TS-5, TS-W1 | Anything in § 2.1 |
 
 ---
 
@@ -118,6 +122,7 @@ Two small changes to how the Timeline reads.
 | TS-2 | **An open span.** A span open at its end ("from 1939") is tethered at its known start, 8pt into the bar, as today. A span open at its start ("until 1945") keeps its tether 8pt in from its known end: it has no start to sit at. A span open on both sides keeps its tether at its middle |
 | TS-3 | **Crowding.** When the row before a span's row reaches below the span's start, the span's row sits just under it and its tether bends up to the top of the bar, as tethers bend today |
 | TS-4 | **A label in italic.** A row titled by its research label draws that title in the display face's italic, at the row title's size and weight (Newsreader medium italic); a name stays upright, a ref stays mono. The page header, which uses the same face, draws a label in italic too. VoiceOver reads it as today |
+| TS-5 | **A via row's people.** A row reached through an organization lists, beside the event's own other participants, every other member of that organization whose membership window overlaps the event, as the same person cards in the same place, ordered as the row orders participants today (direct participants first, by role, then members). Each member card names the membership's role, if any. A row reached through two organizations lists the members of both, each person once. The fold and "Show N more" apply as today |
 | TS-W1 | **Wide.** The Timeline keeps its Wide arrangement. Nothing moves; the tether and the italic title are the same at both widths |
 
 ### 4.1 Wide layout
@@ -135,6 +140,7 @@ Draw the pane only; no app sidebar. Change the existing Timeline frames of the P
 | Frame | Shows |
 | --- | --- |
 | `tv-1a`, `tv-1b`, `tv-2`, `tv-3` | Keep S17-D7's content (Mary Smith's household via row; John Smith's Royal Air Force via rows; the via link's states). Redraw the Residence (1911), First World War (1914–1918) and Second World War (1939–1945) rows tethered at the top of their bars, and any year-only birth at the top of its bar. "the Smith household" in the via links stays italic as drawn |
+| `tv-1a` (TS-5) | Mary Smith's Timeline: the 1911 residence via the Smith household shows John Smith ("Head") and Anne Smith ("Wife") as person cards at the right, as S17-D7 already drew it; Mary is not among them |
 | `tv-4` | Regular, 1102 × 900: John Smith, born 1895 (a year alone, tethered at the top of its bar), died 1970. Rows: "Residence, Leeds" (1920–1955, closed, at 1920); "Employment, Leeds Mill" (1921–1950, closed; its row pushed under the residence's, its tether bending up to 1921); "Service, Royal Air Force" (from 1939, open end, 8pt into its bar); "Lodging, York" (until 1945, open start, 8pt in from 1945); "Membership, Leeds Choral Society" (after 1925 and before 1960, both sides open, at its middle). One lifeline, the same scale as `tv-2` (John's Timeline in S17-D7). No Wide frame: TS-W1, nothing moves at Wide, and `tv-1b` already shows the Wide arrangement |
 | `tv-5` | The row title alone at the Timeline's heading size, three rows: a name ("Marriage of John Smith and Anne Ward"), a research label in italic ("the Smith household's move to Leeds"), a ref in mono (`EVT-7KQ2M`); and the Event page's header for that event, its title at the header's display size, with the same label in italic. No Wide frame, for the same reason as `tv-4` |
 
@@ -149,7 +155,8 @@ Draw the pane only; no app sidebar. Change the existing Timeline frames of the P
 | Tether | Snowflake | Ship | `PersonTimelineTethers` | Unchanged; bends from the point to the row's flag |
 | Display face | Token | Extend | `macos/App/Resources/Fonts/Newsreader-500-Italic.ttf` *(new)* (the static weight-500 italic from Google Fonts, as the README's § Fonts says to fetch; not the variable font); `macos/App/DesignSystem/README.md` § Fonts | An italic is a font-file fact: `PVFontRegistration` registers every `.ttf` in the folder, and `font.italic()` then resolves to it, as Spectral's italic files do. The README's "regular only" for Newsreader is corrected. Add an `italic:` parameter to `PVFont.display` / `nsDisplay` only if the rendering test shows `font.italic()` still upright with the file registered |
 | Row title | Component | Ship | `PVTitleText` (`.heading`, `.display`), `italicizingEmphasis` | Unchanged: its `.label` case and an italicized run already ask for `font.italic()`; they draw italic once the face exists |
-| Event row | Snowflake | Ship | `PersonTimelineEventRow` in `PersonTimelineSection.swift` | Unchanged |
+| Event row | Snowflake | Ship | `PersonTimelineEventRow` in `PersonTimelineSection.swift` | Unchanged; a via row's members arrive as participants |
+| Person card | Recipe | Ship | the row's existing participant card | A member is drawn by the same card; its role line carries the membership role (TS-5). No new card, no "member" badge |
 
 **Non-goals.** No new kit component. No new mark shape. No change to row order. No second title style for the Timeline.
 
@@ -161,6 +168,7 @@ When the board is agreed: the Board line here and [`README.md`](README.md) recor
 
 For the builder (not for Claude Design):
 - **Point.** `PersonTimelineLifelineTests`' closed-bar check (a closed bar's point at its middle) moves to its top; "a year is a bar" and the open-start and both-open checks stay. The target check (`targets.last { $0.mark.hit.contains(mark.pointY) }`) must still pass: a bar's `hit` reaches 6pt past its top. `PersonTimelinePlacementTests` read `pointY` rather than hard-coding a middle, so none of their assertions is expected to change; a failure there is a defect in the change, not a value to update. Add a TS-3 test: two closed spans a year apart, the second row's top at or below the first row's bottom, its anchor still at the second bar's top.
+- **Members (TS-5).** Engine work in `core/database/persondetail` `PersonEvents`: a `MembersOfOrganization` hop (`hops.OrganizationsOfMember.Reverse()` in `core/hops/hops.go`), each member's window through the one window function `membershipWindow` (`core/database/persondetail/window.go`), overlap with the event's days as `orgEvents` already tests it. Members join the row's participants with the membership role; the person themself and duplicates are dropped. The query count still grows per organization and per `sqlbatch.Size` batch, never per event or per member (AC-3.2's rule).
 - **Italic.** In `TextEmphasisRenderingTests`, beside `anEmphasizedRunInACompactCardTitleDrawsItalic`: the same string as `.label` and as `.name` draws differently at `.heading` and at `.display`; a `.name` with an emphasized run draws differently from the plain `.name` at `.heading`. And `NSFontDescriptor` for family Newsreader, weight medium, italic trait resolves to the bundled italic face, not a synthesized slant.
 
 ### Claude Design — when you are done: distill the board
