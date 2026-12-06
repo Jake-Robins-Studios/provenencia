@@ -180,6 +180,26 @@ Batch: USR-4, USR-5 (user, 2026-12-06). The user chose to fix both on this PR an
 | USR-4 | An event an organization takes part in reads "Residence at <place>"; it should be "Residence of <organization>" | To fix on this PR: organizations join the title rule after subject-role people |
 | USR-5 | `EVT-GPJGK` reads "Unspecified residence": its surviving place (`PLC-J6E0D`) and its organization (`ORG-VA9FH`) have a research label and no name, and the title reads names only | To fix on this PR: an organization's or a place's part of a title is its kept name, else its research label (user, 2026-12-06: option A). A ref-only place is still skipped |
 
+Path chosen by the user: implementer + review (2026-12-06). Calls made (listed in the idea file for the review): people before organizations; a label inside a composed title stays plain.
+
+### Fix plan U4
+Load `add-ffi-handler`, `add-localized-string`, `add-swift-test`.
+
+**W-1 — Organizations in the title rule** (USR-4)
+Files: `core/eventtitle/eventtitle.go`, its test; `api/proto/engine.proto` (`EventTitleRule`, `EventTitle`), regenerated Go and Swift (`scripts/generate-proto.sh`); `api/ffi/handlers/event_titles.go`; `macos/App/Platform/EventTitleDisplay.swift`, `GoStore.swift` mapping, `CatalogEventTitle`; `core/database/searchindex/handles.go` (its English per rule).
+Failing test first: `eventtitle` table cases: one organization → `RuleOrganization`, two → `RuleOrganizationCouple`, three → `RuleOrganizations`; a subject person and an organization → `RuleSubject` (people first); an organization and a named place → the organization rule; a recorded name or research label still wins.
+Do: `Parts.Organizations []string` (each organization's title text, in a stable order: the summary's participant link order; the graph's by organization ref). In `Choose`, after the subject rules and before the card label: one, two, more than two organizations, each rule its own `Rule` (`organization`, `organization_couple`, `organizations`), all `SourceName`. Proto: `EVENT_TITLE_RULE_ORGANIZATION = 9`, `_ORGANIZATION_COUPLE = 10`, `_ORGANIZATIONS = 11`, and `repeated string organizations = 10` on `EventTitle` (additive). Swift: the three rules fill the existing `ofOne`, `couple` and `etAl` templates with the organization strings (no new copy); `searchindex` spells them as it spells the subject rules.
+Check: tests pass.
+
+**W-2 — A label stands in for a name** (USR-5)
+Files: `core/database/conclusionsummaries/events.go` (`eventTitle`, `FirstPlaceName`), `core/database/grapheventtitles/grapheventtitles.go` (`assemble`, the graph's place and organization parts), their tests.
+Failing test first: summary: an event at one place with a research label and no name → `RuleTypeAtPlace` with the label; an event whose only participant is an organization with a label and no name → `RuleOrganization` with the label; a place with neither → skipped (`RuleType`). Graph: the same with a place card's and an organization card's card label (`subjects.label`) standing in for a missing toponym or `organization_name`. The dogfood case as a summary test: an organization (label only) taking part in a residence located at a labelled home inside a named town → "of" the organization.
+Do: one helper per path that gives a place's or an organization's title text: its first kept name, else its research label (summary: `Entity.Label`; graph: the card label), else "". `FirstPlaceName` keeps its name-only meaning for its other readers if any (check `rg FirstPlaceName`); the title reads the new helper. The summary's organizations come from the event's organization participations (`hops.EventsOfOrganization` reversed, canonical organizations only, in link order) with their composed titles; read them with the event's other reads, not per event. The graph's from its organization participation edges (add an `EventOrganizations` beside `EvidenceGraph.EventPeople` if none exists, built where `EventPeople` is).
+Check: tests pass; `TestPersonEventsQueryCount` and the Events list budget tests unchanged in count; scripts/check-pr.sh PASS.
+
+**W-3 — Docs**
+The plan's Landed note: one line for the round. If `docs/ideas/event-titles-review.md`'s rule table disagrees with what shipped (rule names, order), correct the table.
+
 ## Cost
 Plan: 4,785 words (check-plan-docs info line).
 
