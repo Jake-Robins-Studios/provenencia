@@ -71,6 +71,9 @@ enum CatalogList: String, Sendable, CaseIterable {
     /// sidebar count may have changed. It names no cache key: the session
     /// recounts (`WorkspaceSession.onNavCountsMoved`).
     case counts = "counts"
+    /// A name format or alias table changed. No key follows it yet: a name rules
+    /// editor's plan decides what the app reloads.
+    case nameRules = "name_rules"
 }
 
 /// A vocabulary kind whose rows' used-by counts are read apart from the rows
