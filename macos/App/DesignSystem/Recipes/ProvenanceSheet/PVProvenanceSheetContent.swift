@@ -570,9 +570,8 @@ extension PVProvenanceSheetContent {
 
     /// The summary's parts, in order, joined with the summary separator; nil when none.
     private static func joinSummary(_ parts: [String?]) -> String? {
-        let parts = parts.compactMap { $0 }
-        guard let first = parts.first else { return nil }
-        return parts.dropFirst().reduce(first) { L10n.ProvenanceSheet.summaryJoin($0, $1) }
+        let summary = L10n.DesignSystem.factsJoin(parts.compactMap { $0 })
+        return summary.isEmpty ? nil : summary
     }
 }
 

@@ -63,11 +63,7 @@ struct PVDatePlaceLine: View {
     /// The date and place as one plain-text line, "3 May 1790 · Bremen". A nil
     /// or empty half is left out, with its dot; empty when neither is recorded.
     nonisolated static func text(date: String?, place: String?) -> String {
-        let date = date ?? ""
-        let place = place ?? ""
-        if date.isEmpty { return place }
-        if place.isEmpty { return date }
-        return L10n.Conclusions.lineJoin(first: date, rest: place)
+        L10n.DesignSystem.factsJoin([date ?? "", place ?? ""])
     }
 
     private var drawsDate: Bool { date != nil || missing == .stated }

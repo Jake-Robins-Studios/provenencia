@@ -405,7 +405,7 @@ enum L10n {
             ), first, second)
         }
 
-        /// The non-empty facts of one line (a type, a role, a date) joined with " · "
+        /// The non-empty facts of one line (a type, a role, a date, a place, a summary part) joined with " · "
         /// two at a time through the catalog; "" when none is left.
         static func factsJoin(_ parts: [String]) -> String {
             let facts = parts.filter { !$0.isEmpty }
@@ -414,7 +414,7 @@ enum L10n {
                 L10n.format(LocalizedStringResource(
                     "designSystem.factsJoin",
                     defaultValue: "%1$@ · %2$@",
-                    comment: "Join of two facts on one line (a type, a role, a date); the non-empty facts are joined two at a time"
+                    comment: "Join of two facts on one line (a type, a role, a date, a place, a provenance summary part); the non-empty facts are joined two at a time"
                 ), joined, next)
             }
         }
@@ -9789,14 +9789,6 @@ enum L10n {
             ), sources)
         }
 
-        static func summaryJoin(_ first: String, _ second: String) -> String {
-            L10n.format(LocalizedStringResource(
-                "provenanceSheet.summaryJoin",
-                defaultValue: "%1$@ · %2$@",
-                comment: "Joins two parts of the provenance sheet summary (state, disagreement, record count)"
-            ), first, second)
-        }
-
         static let badgeMerged = LocalizedStringResource(
             "provenanceSheet.badge.merged",
             defaultValue: "Merged",
@@ -10601,15 +10593,6 @@ enum L10n {
                 comment: "Persons row: birth place, then death place. Arguments are the two place names."
             )
             return L10n.format(resource, born, died)
-        }
-
-        static func lineJoin(first: String, rest: String) -> String {
-            let resource = LocalizedStringResource(
-                "conclusions.line.join",
-                defaultValue: "%1$@ · %2$@",
-                comment: "Joins two parts of one secondary line (dates · places, a date · its phrase). Arguments are the two parts."
-            )
-            return L10n.format(resource, first, rest)
         }
 
         static let chainSeparator = LocalizedStringResource(

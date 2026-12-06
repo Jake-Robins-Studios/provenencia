@@ -1851,7 +1851,7 @@
       }
     },
     "designSystem.factsJoin": {
-      "comment": "Join of two facts on one line (a type, a role, a date); the non-empty facts are joined two at a time",
+      "comment": "Join of two facts on one line (a type, a role, a date, a place, a provenance summary part); the non-empty facts are joined two at a time",
       "extractionState": "manual",
       "localizations": {
         "en": {
@@ -18218,18 +18218,6 @@
         }
       }
     },
-    "conclusions.line.join": {
-      "comment": "Joins two parts of one secondary line (dates · places, a date · its phrase). Arguments are the two parts.",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%1$@ · %2$@"
-          }
-        }
-      }
-    },
     "conclusions.place.chainSeparator": {
       "comment": "Separator between a Place and its parents in the parent chain (York, Upper Canada)",
       "extractionState": "manual",
@@ -19732,18 +19720,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Loading records"
-          }
-        }
-      }
-    },
-    "provenanceSheet.summaryJoin": {
-      "comment": "Joins two parts of the provenance sheet summary (state, disagreement, record count)",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%1$@ · %2$@"
           }
         }
       }
