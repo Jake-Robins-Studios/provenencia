@@ -1,6 +1,7 @@
 package conclusionsummaries_test
 
 import (
+	"github.com/Jake-Robins-Studios/provenencia/core/database/canonicalentities"
 	"testing"
 
 	"github.com/Jake-Robins-Studios/provenencia/core/database/conclusionsummaries"
@@ -55,6 +56,19 @@ func TestEventTitleOrganizationsAndLabels(t *testing.T) {
 		p := title(event)
 		if p.Rule != eventtitle.RuleTypeAtPlace || p.Parts.Place != "the home" {
 			t.Fatalf("rule %s place %q", p.Rule, p.Parts.Place)
+		}
+	})
+
+	t.Run("a labelled place before a named one titles the event: name and label are equal candidates", func(t *testing.T) {
+		places := []conclusionsummaries.ChainedPlace{
+			{Entity: canonicalentities.Entity{Label: "the home"}},
+			{Entity: canonicalentities.Entity{Label: "the town"}, Names: []string{"Yorkville"}},
+		}
+		if got := conclusionsummaries.FirstPlaceTitle(places); got != "the home" {
+			t.Fatalf("got %q, want the first place's label", got)
+		}
+		if got := conclusionsummaries.FirstPlaceTitle(places[1:]); got != "Yorkville" {
+			t.Fatalf("got %q, want the name over the label", got)
 		}
 	})
 

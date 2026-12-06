@@ -296,8 +296,13 @@ func TestOrganizationsAndLabelsInTitles(t *testing.T) {
 	if p := byEvent(titles, atBare); p.Rule != eventtitle.RuleType {
 		t.Fatalf("a place with neither is skipped: rule %s place %q", p.Rule, p.Parts.Place)
 	}
-	if p := byEvent(titles, both); p.Parts.Place == "" {
-		t.Fatalf("an event at two places is titled by one: rule %s", p.Rule)
+	// Labelled and named places are equal candidates: the first by place ref titles.
+	wantBoth := "York"
+	if home.Ref < york.Ref {
+		wantBoth = "the home"
+	}
+	if p := byEvent(titles, both); p.Rule != eventtitle.RuleTypeAtPlace || p.Parts.Place != wantBoth {
+		t.Fatalf("an event at a labelled and a named place: rule %s place %q, want %q", p.Rule, p.Parts.Place, wantBoth)
 	}
 	if p := byEvent(titles, dogfood); p.Rule != eventtitle.RuleOrganization || p.Parts.Organizations[0] != "the Smith household" {
 		t.Fatalf("an organization wins over a labelled place: rule %s organizations %v", p.Rule, p.Parts.Organizations)
