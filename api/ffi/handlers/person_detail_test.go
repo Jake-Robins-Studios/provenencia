@@ -482,6 +482,46 @@ func TestListPersonEvents(t *testing.T) {
 		}
 	})
 
+	t.Run("a via row carries its organizations", func(t *testing.T) {
+		created, err := onboarding.Complete(t.TempDir(), t.TempDir(), "Jake", "Robins")
+		if err != nil {
+			t.Fatal(err)
+		}
+		dir := created.ProjectDir
+		var mary, own, shared []byte
+		err = catalogsession.Do(dir, func(c *database.Catalog) error {
+			k := graphcachetest.NewCanon(t, c)
+			mary = k.Person()
+			org := k.Entity("organization")
+			k.Text(org, "organization_name", "Smith")
+			m := k.Membership(mary, org, "member")
+			own = k.Event(vocabkey.EventType("residence"))
+			k.Date(own, vocabkey.PropertyDate, *datevaluetest.YMD(1901, 0, 0))
+			j := k.Join(mary, own, "subject")
+			shared = k.Event(vocabkey.EventType("residence"))
+			k.Date(shared, vocabkey.PropertyDate, *datevaluetest.YMD(1911, 0, 0))
+			p := k.OrganizationParticipation(org, shared)
+			k.Commit(mary, org, m, own, j, shared, p)
+			return nil
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+		var res engine.ListPersonEventsResponse
+		mustRPC(t, ListPersonEvents, &engine.ListPersonEventsRequest{ProjectDir: dir, EntityId: database.UUIDString(mary)}, &res)
+		if len(res.Events) != 2 {
+			t.Fatalf("events %+v", res.Events)
+		}
+		if got := res.Events[0]; got.GetEvent().GetEntity().GetId() != database.UUIDString(own) || len(got.GetVia()) != 0 {
+			t.Errorf("own row %+v", got)
+		}
+		via := res.Events[1]
+		if via.GetEvent().GetEntity().GetId() != database.UUIDString(shared) || len(via.GetVia()) != 1 ||
+			len(via.GetVia()[0].GetNames()) != 1 || via.GetVia()[0].GetNames()[0] != "Smith" || len(via.GetRoles()) != 0 {
+			t.Errorf("via row %+v", via)
+		}
+	})
+
 	for _, id := range []string{"not-an-id", "00000000-0000-7000-8000-000000000000", database.UUIDString(u)} {
 		err := rpc(t, ListPersonEvents, &engine.ListPersonEventsRequest{ProjectDir: dir, EntityId: id}, &engine.ListPersonEventsResponse{})
 		var ae *apperr.Error

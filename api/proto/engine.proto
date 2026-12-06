@@ -2143,6 +2143,9 @@ message PersonEvent {
   repeated EventParticipant participants = 3;
   TimelineSpan span = 5;
   AgeRange age = 6;
+  // via is the person's organizations this row was reached through, in
+  // Affiliations order; empty on the person's own row.
+  repeated OrganizationSummary via = 7;
 }
 
 // GetPersonRecordLinksRequest names one Person. An unknown or merged handle, or

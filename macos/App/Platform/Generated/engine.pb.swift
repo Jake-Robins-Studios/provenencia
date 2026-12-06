@@ -7169,6 +7169,10 @@ public nonisolated struct Provenencia_Engine_V1_PersonEvent: Sendable {
   /// Clears the value of `age`. Subsequent reads from it will return its default value.
   public mutating func clearAge() {self._age = nil}
 
+  /// via is the person's organizations this row was reached through, in
+  /// Affiliations order; empty on the person's own row.
+  public var via: [Provenencia_Engine_V1_OrganizationSummary] = []
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
@@ -21147,7 +21151,7 @@ nonisolated extension Provenencia_Engine_V1_AgeRange: SwiftProtobuf.Message, Swi
 
 nonisolated extension Provenencia_Engine_V1_PersonEvent: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".PersonEvent"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}event\0\u{1}roles\0\u{1}participants\0\u{2}\u{2}span\0\u{1}age\0\u{b}dated\0\u{c}\u{4}\u{1}")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}event\0\u{1}roles\0\u{1}participants\0\u{2}\u{2}span\0\u{1}age\0\u{1}via\0\u{b}dated\0\u{c}\u{4}\u{1}")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -21160,6 +21164,7 @@ nonisolated extension Provenencia_Engine_V1_PersonEvent: SwiftProtobuf.Message, 
       case 3: try { try decoder.decodeRepeatedMessageField(value: &self.participants) }()
       case 5: try { try decoder.decodeSingularMessageField(value: &self._span) }()
       case 6: try { try decoder.decodeSingularMessageField(value: &self._age) }()
+      case 7: try { try decoder.decodeRepeatedMessageField(value: &self.via) }()
       default: break
       }
     }
@@ -21185,6 +21190,9 @@ nonisolated extension Provenencia_Engine_V1_PersonEvent: SwiftProtobuf.Message, 
     try { if let v = self._age {
       try visitor.visitSingularMessageField(value: v, fieldNumber: 6)
     } }()
+    if !self.via.isEmpty {
+      try visitor.visitRepeatedMessageField(value: self.via, fieldNumber: 7)
+    }
     try unknownFields.traverse(visitor: &visitor)
   }
 
@@ -21194,6 +21202,7 @@ nonisolated extension Provenencia_Engine_V1_PersonEvent: SwiftProtobuf.Message, 
     if lhs.participants != rhs.participants {return false}
     if lhs._span != rhs._span {return false}
     if lhs._age != rhs._age {return false}
+    if lhs.via != rhs.via {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }
