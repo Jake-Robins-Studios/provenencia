@@ -208,9 +208,19 @@ Review (quick lens; IDs prefixed R4 to keep them apart from earlier rounds):
 | ID | Severity | Finding | Decision |
 | --- | --- | --- | --- |
 | R4-QCK-1 | minor | The summary's organizations are not filtered to canonical ones, against Fix plan U4's "canonical organizations only" | Plan line corrected, code stands: the summary keeps provisional participants on purpose (`TestEventParticipants` "a participant with no accepted member is listed") and subject people are not filtered either; the fix plan's wording was the orchestrator's, not a Decision |
-| R4-QCK-2 | minor | The graph's labelled-vs-named place test asserts only "not empty"; no summary case for a labelled place before a named one | To user (step 9) |
+| R4-QCK-2 | minor | The graph's labelled-vs-named place test asserts only "not empty"; no summary case for a labelled place before a named one | Quick fix (user round 5) |
 
 Nits (logged): `R4-QCK-3 · compose.go:1058 · organization ids in personIDs; rename` · `R4-QCK-4 · eventtitle.go:127 · Choose doc line wording` · `R4-QCK-5 · grapheventtitles.go:2-5 · rewrap the package comment`
+
+## User round 5 — quick fix
+Batch: R4-QCK-2 and the R4 nits (user, 2026-12-06). Path chosen by the user: quick fix.
+
+| ID | Note | Decision |
+| --- | --- | --- |
+| R4-QCK-2 | Pin which place titles an event at a labelled and a named place | Fixed in `5f3465c0b`: the graph test asserts the place the ref order gives; a summary case through `FirstPlaceTitle` (test export) shows a labelled place before a named one titles the event, and a name beats its own label. Test-only: no behavior to see red |
+| R4-QCK-3 – 5 | Nits | Fixed in `79fba9aba`: `neighborIDs`, the `Choose` doc line, the package comment rewrapped |
+
+Gate PASS at `79fba9aba` (uncached: go-test 348 s, go-verify 213 s).
 
 ## Cost
 Plan: 4,785 words (check-plan-docs info line).
@@ -234,4 +244,5 @@ Plan: 4,785 words (check-plan-docs info line).
 | U3 | orchestrator (quick fix) | — | — |
 | U4 | implementer | sonnet | 169k |
 | U4 | quick-lens reviewer | opus | — |
+| U5 | orchestrator (quick fix) | — | — |
 | | **Total** | | **1,613k** |
