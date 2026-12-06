@@ -9,7 +9,7 @@
 **Depends on:** —
 **Blocks:** —
 **Branch:** `s18-37-one-place-fills-builtins`
-**Version bump:** patch, 0.72.2 → 0.72.3 (STEP-5) — a Citation's board stops flagging a field its citation already prints ([`docs/versioning.md`](../../../versioning.md))
+**Version bump:** patch, 0.74.1 → 0.74.2 (STEP-5) — a Citation's board stops flagging a field its citation already prints ([`docs/versioning.md`](../../../versioning.md))
 **Skills to load:** [`add-catalog-query`](../../../../.agents/skills/add-catalog-query/SKILL.md), [`add-catalog-model`](../../../../.agents/skills/add-catalog-model/SKILL.md)
 **Rules that bind:** `.cursor/rules/go-tests.mdc`
 **Context:** [audit M7](../app-audit.md#m7--a-citations-board-and-its-rendered-citation-disagree), audit L13; [`citation-formats.md` Rendering](../../../citation-formats.md#rendering); working rules: "(Batch 11) One place fills a citation's built-ins", "The Citation composer gets no new work"; bar 19
