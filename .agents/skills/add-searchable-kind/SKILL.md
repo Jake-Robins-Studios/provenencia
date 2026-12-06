@@ -28,7 +28,7 @@ Authoritative behavior: [`docs/deployment-plan/archive/spike-3/omnibar-search.md
 - [ ] Kind words: a handle kind's `handle(kind, priority, words…)` names the words that sort its hits first when a query holds one beside another word, where they are not searched as text (`readKindWords`). They are query words, never document text
 - [ ] FTS projector in core/database/searchindex (Upsert/Delete/Rebuild; unicode61 **and** trigram indexes)
 - [ ] A `fieldValuesForKind` case (`core/search/fts.go`) mapping the document's columns onto every registry field the kind declares.
-- [ ] Write-path reproject on domain mutators (same tx when practical)
+- [ ] A `Search` doc on the table's `effects` entry: `writes.Run` reprojects the document in the write's transaction (this skill's §3 item 2); a mutator never reprojects itself
 - [ ] A column the document copies from another table: an `onField` `Search` path on that table's `effects` entry and, for a vocabulary table, a row in `TestCopiedVocabularyColumnsHavePaths`
 - [ ] A handle kind's match text is a `matcherByKind` entry (`core/database/searchindex/handles.go`); its location comes from `workspacelocation.sectionByKind`, which `locationFor` reads. `TestMatcherByKindIsBuilt` and `TestHandleKindsArePrimaryKinds` hold the matcher and the `handle(…)` entry to `vocabkeytest.Built(vocabkeytest.LayerSearch)`; `TestSectionByKindIsBuilt` holds `sectionByKind` to `Built(LayerLocation)`.
 - [ ] A handle kind's composer records its inputs through `graphcache.InputScope` ([design](../../../docs/deployment-plan/archive/spike-14/summary-inputs.md)).

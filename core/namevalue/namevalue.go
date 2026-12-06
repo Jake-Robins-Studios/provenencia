@@ -29,7 +29,7 @@ const (
 )
 
 // MaxPartBytes is the largest part value the reconciler will copy into an
-// assembled name. Insert and Validate are not bounded here yet.
+// assembled name. PutTx and Validate do not bound it yet.
 const MaxPartBytes = 1024
 
 // PartValueOK reports whether s is small enough to copy during assemble.

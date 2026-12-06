@@ -3415,7 +3415,7 @@ func (x *CitationRequirementOption) GetBuiltin() string {
 	return ""
 }
 
-// DateValueInput maps to datevalues.Insert (kind point|range; see docs/structured-date-model.md).
+// DateValueInput is an owner's date; the engine stores it with datevalues.PutTx (kind point|range; see docs/structured-date-model.md).
 type DateValueInput struct {
 	state            protoimpl.MessageState `protogen:"open.v1"`
 	Kind             string                 `protobuf:"bytes,1,opt,name=kind,proto3" json:"kind,omitempty"`
@@ -19751,7 +19751,7 @@ func (x *NameValuePartInput) GetType() string {
 	return ""
 }
 
-// NameValueInput maps to namevalues.Insert (form + optional parts).
+// NameValueInput is an owner's name; the engine stores it with namevalues.PutTx (form + optional parts).
 type NameValueInput struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Form          string                 `protobuf:"bytes,1,opt,name=form,proto3" json:"form,omitempty"`

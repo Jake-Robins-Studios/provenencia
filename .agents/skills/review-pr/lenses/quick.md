@@ -109,15 +109,15 @@ Use the `Fit:` line from the finding format, with one more value:
 
 ## Good finding shape
 
-For a fix that added a missing-qualifier guard to `datevalues.InsertTx` only
+For a fix that added a missing-qualifier guard to `datevalues.PutTx` only
 (an illustration, not a known bug):
 
 ```markdown
 ### QCK-1 · major · The guard covers new dates but not edited ones
-**Where:** `core/database/datevalues/datevalues.go:65`
+**Where:** `core/database/datevalues/datevalues.go`
 **Plan:** PR body, Fix
-**Problem:** The qualifier check runs on insert, but `UpdateTx` writes through `update` without it, so editing a Source date to `ABT` with no year still saves.
-**Evidence:** `UpdateTx` (line 114) → `update` (line 126) never calls the new check; probe: update a stored date to qualifier `ABT`, empty year, read it back, row saved.
+**Problem:** The qualifier check runs on `PutTx`, but an edit through `update` writes without it, so editing a Source date to `ABT` with no year still saves.
+**Evidence:** An edit through `update` never calls the new check; probe: update a stored date to qualifier `ABT`, empty year, read it back, row saved.
 **Fix:** Move the check into `normalize`, which both paths already call, and test both.
 **Fit:** this PR
 **Confidence:** high

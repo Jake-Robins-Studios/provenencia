@@ -458,7 +458,7 @@ message CitationRequirementOption {
   string builtin = 3;      // set for a built-in
 }
 
-// DateValueInput maps to datevalues.Insert (kind point|range; see docs/structured-date-model.md).
+// DateValueInput is an owner's date; the engine stores it with datevalues.PutTx (kind point|range; see docs/structured-date-model.md).
 message DateValueInput {
   string kind = 1;
   string qualifier = 2;
@@ -2701,7 +2701,7 @@ message NameValuePartInput {
   string type = 2;
 }
 
-// NameValueInput maps to namevalues.Insert (form + optional parts).
+// NameValueInput is an owner's name; the engine stores it with namevalues.PutTx (form + optional parts).
 message NameValueInput {
   string form = 1;
   repeated NameValuePartInput parts = 2;
