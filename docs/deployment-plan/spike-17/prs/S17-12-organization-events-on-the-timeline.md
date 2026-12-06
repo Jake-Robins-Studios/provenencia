@@ -1,11 +1,11 @@
 # S17-12 — Organization events on the Timeline
 
-**Status:** Blocked — on board S17-D7
+**Status:** Planned
 **Spike / slice:** Spike 17 · Slice 5 — Organizations on the Person page
 **Map row:** [`../deployment-plan.md`](../deployment-plan.md#pr-map)
-**Brief:** [S17-D7](../design/S17-D7-timeline-via-organization.md), board not agreed yet
-**Board:** the Person board [N9V52ewQjxeNvh3Az3YkXQ](https://claude.ai/artifact/N9V52ewQjxeNvh3Az3YkXQ), its Timeline frames `tv-1a`, `tv-1b`, `tv-2`, `tv-3` (link states); the implementer runs locally and opens it (user, 2026-12-06)
-**Depends on:** S17-11 (landed [#1167](https://github.com/Jake-Robins-Studios/provenencia/pull/1167)), S17-D7 (board)
+**Brief:** [S17-D7](../design/S17-D7-timeline-via-organization.md), board agreed 2026-12-06
+**Board:** the Person board [N9V52ewQjxeNvh3Az3YkXQ](https://claude.ai/artifact/N9V52ewQjxeNvh3Az3YkXQ), file `Person Detail - Timeline`, frames `tv-1a`, `tv-1b`, `tv-2`, `tv-3` (link states), agreed 2026-12-06; the implementer runs locally and opens it (user, 2026-12-06)
+**Depends on:** S17-11 (landed [#1167](https://github.com/Jake-Robins-Studios/provenencia/pull/1167)), S17-D7 (board agreed 2026-12-06)
 **Blocks:** S17-13
 **Branch:** `s17-12-organization-events-on-the-timeline`
 **Version bump:** minor — new researcher-facing rows on the Timeline and an additive proto field ([`docs/versioning.md`](../../../versioning.md)); `main` is 0.73.0 at planning; STEP-9 bumps it to 0.74.0
@@ -193,7 +193,7 @@ None — no catalog change.
 
 | Building block | Component | Home | Notes |
 | --- | --- | --- | --- |
-| Via link | `PVInkLink(ink: .secondary)` | `PersonTimelineVia` *(new, private)* in `PersonTimelineSection.swift` | Label: `PVMark(OrganizationsList.mark, size: .inline, decorative: true)`, `Text(L10n.Conclusions.timelineVia)`, `PVTitleText(title, style: .rowLink)`; `focus: PVFieldFocus(focused, equals: link.id)`; `.accessibilityLabel(L10n.Conclusions.timelineOpenOrganization(title.spokenText))`; identifier `"\(root).via.\(link.id)"` |
+| Via link | `PVInkLink(ink: .secondary)` | `PersonTimelineVia` *(new, private)* in `PersonTimelineSection.swift` | Label: `PVMark(OrganizationsList.mark, size: 12, decorative: true)` (a template image: it takes the link's ink, as the board draws it), `Text(L10n.Conclusions.timelineVia)`, `PVTitleText(title, style: .rowLink)`; `focus: PVFieldFocus(focused, equals: link.id)`; `.accessibilityLabel(L10n.Conclusions.timelineOpenOrganization(title.spokenText))`; identifier `"\(root).via.\(link.id)"` |
 | Row | `PersonTimelineEventRow` | `PersonTimelineSection.swift` | The date line's `HStack` is unchanged. Under it, a `VStack(alignment: .leading, spacing: 4)` of `PersonTimelineVia`, one per link, only when `row.via` is non-empty |
 | Content | `PersonTimelineContent.row` | `PersonTimelineContent.swift` | Builds `via` from `event.via` (mapped in `GoStore.listPersonEvents` with `GoStore.mapOrganizationSummary`): title `OrganizationsList.titleSource`, location `OrganizationsList.location`; spoken label appends `L10n.Conclusions.timelineViaSpoken(joined titles)` where the role tail goes |
 | Back | `anchorStop`, `isShown`, `row(holdingCard:)` | same | Treat via ids as cards are treated: drawn when their row is; a via link is never folded |
@@ -314,7 +314,7 @@ On the dogfood project (or a scratch catalog):
 
 ## 12. Open questions
 
-None. The plan is Blocked only on the S17-D7 board.
+None.
 
 ## 13. PR
 

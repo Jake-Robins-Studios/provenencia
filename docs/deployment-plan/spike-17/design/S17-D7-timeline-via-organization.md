@@ -4,9 +4,9 @@
 **Spike:** Provenencia Spike 17, slice 5
 **View:** the Person page, Timeline section
 **Implements later as:** PR **S17-12**
-**Board:** the Person board [N9V52ewQjxeNvh3Az3YkXQ](https://claude.ai/artifact/N9V52ewQjxeNvh3Az3YkXQ), its Timeline frames — not agreed yet
+**Board:** the Person board [N9V52ewQjxeNvh3Az3YkXQ](https://claude.ai/artifact/N9V52ewQjxeNvh3Az3YkXQ), file `Person Detail - Timeline`, frames `tv-1a`, `tv-1b`, `tv-2`, `tv-3` (agreed 2026-12-06)
 **Review:** with the plan, in [`../prs/S17-12-organization-events-on-the-timeline.review.md`](../prs/S17-12-organization-events-on-the-timeline.review.md)
-**Depends on:** S17-11 (landed [#1167](https://github.com/Jake-Robins-Studios/provenencia/pull/1167)): Affiliations, whose row title and organization mark the via link reads like; S17-D2 (archived): the organization mark and plum kind colors
+**Depends on:** S17-11 (landed [#1167](https://github.com/Jake-Robins-Studios/provenencia/pull/1167)): Affiliations, whose row title and organization mark the via link reads like; S17-D2 (archived): the organization mark and kind colors
 **Related:** working rule "An organization's event reaches a member's Timeline through the membership window" in [`../deployment-plan.md`](../deployment-plan.md#the-timeline-and-households); [`../organizations.md` § The membership window](../organizations.md#the-membership-window); [`macos-client-patterns.md` § 9](../../../macos-client-patterns.md#9-window-widths-regular-and-wide)
 **Design system layers:** [`docs/design-system-layers.md`](../../../design-system-layers.md)
 **Skill:** [`add-design-brief`](../../../../.agents/skills/add-design-brief/SKILL.md); [`add-ui-component`](../../../../.agents/skills/add-ui-component/SKILL.md)
@@ -91,7 +91,7 @@ A household's residence, a regiment's battle or a congregation's founding is an 
 | Organization title | First kept name ("Smith"); with no name, its research label in italic ("the Smith household"); with neither, its ref in mono (`ORG-5HS2K`). As on Affiliations |
 | Undated | An organization event with no date goes to the Timeline's undated group, as any undated event does |
 | Scale | Most people reach none to five via rows. A heavy case: a member of an organization with 300 events, of which a lifetime's share passes; the Timeline's existing fold ("Show N more" after 50) covers it |
-| Kind look | The organization mark in plum (S17-D2), as on Affiliations |
+| Kind look | The organization mark in the link's ink, as the Affiliations rows draw it (neutral since 2026-12-05) |
 
 ### 2.1 What this board is not
 
@@ -114,7 +114,7 @@ A household's residence, a regiment's battle or a congregation's founding is an 
 | ID | Requirement |
 | --- | --- |
 | TV-1 | **Where.** On a via row, the via link sits on its own line under the date and place line. A via row has no role badges, so its date and place line starts with the date |
-| TV-2 | **The link.** The organization mark, small, in its plum ink; the word "via"; the organization's title (name plain, research label italic, ref mono). One ink link (the kit's InkLink in secondary ink) per organization: "via the Smith household". Activating it opens the Organization page; Back returns the keyboard to that link |
+| TV-2 | **The link.** The organization mark, 12pt, in the link's ink (not plum: Affiliations rows went neutral on 2026-12-05 because plum reads as the female gender tint); the word "via"; the organization's title (name plain, research label italic, ref mono). One ink link (the kit's InkLink in secondary ink) per organization: "via the Smith household". Activating it opens the Organization page; Back returns the keyboard to that link |
 | TV-3 | **Several organizations.** One link per organization, one per line, in the order the engine sends: "via the Smith household", then "via St Mary's Church" under it. Each is its own link |
 | TV-4 | **The rest of the row.** The age flag, picture, title, date and place line and the other people's cards are exactly as on a direct row. The row's title opens the Event page as today. The row's dot on the lifeline of years is the same as every row's |
 | TV-5 | **Undated.** A via row with no date sits in the undated group, with its via link, as any undated row |
@@ -148,7 +148,7 @@ Draw the pane only; no app sidebar. Extend the existing Timeline frames of the P
 | --- | --- | --- | --- | --- |
 | Timeline event row | Snowflake | Extend | `PersonTimelineEventRow` in `macos/App/Features/Conclusions/PersonTimelineSection.swift` | The via links stack under the date and place line; nothing else changes |
 | Via link | Component | Ship | InkLink (`PVInkLink`, secondary ink) | One per organization. Label: the mark, "via", the title. Not a Badge, not a Chip, not a new control |
-| Organization mark | Recipe | Ship | Marks (`PVMark`, `PVMarkKey.subjectOrganization`) | Small, in the organization ink |
+| Organization mark | Recipe | Ship | Marks (`PVMark`, `PVMarkKey.subjectOrganization`) | 12pt, in the link's ink (template image) |
 | Title | Component | Ship | `PVTitleText` (`.rowLink`) | Name plain, label italic, ref mono; takes the link's ink |
 | Role badges | Component | Ship | Badge (`PVBadge`) | Unchanged on a direct row; absent on a via row |
 | Lifeline dot | Snowflake | Ship | `PersonTimelineLine` | Unchanged; a via row's dot is like every row's |
