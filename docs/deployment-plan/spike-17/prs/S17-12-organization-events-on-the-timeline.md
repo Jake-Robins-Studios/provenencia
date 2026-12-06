@@ -79,7 +79,7 @@ A researcher who records a household's residence, a regiment's battles or a cong
 
 | Out | Home |
 | --- | --- |
-| The household line, the type registry, `MembersOfOrganization` | S17-13 |
+| The type registry and the Households block | S17-21; the household line, `MembersOfOrganization` | S17-13 |
 | Life bounds beyond the window (capping a person's own events) | [`docs/ideas/organizations-later.md`](../../../ideas/organizations-later.md#life-bounds-beyond-the-membership-window) (heading "Life bounds beyond the membership window") |
 | A filter that hides via rows; a quieter via row style | not planned (user, 2026-12-06) |
 | Via marks on the Event page, Organization page or Events list | not planned |
