@@ -1236,6 +1236,8 @@ type placedDate struct {
 	at          valuecompare.DateKey
 	span        TimelineSpan
 	first, last valuecompare.DateEnd
+	// value is the date placed, for a caller that reads it another way.
+	value *datevalue.Value
 }
 
 // datePlace is where a date sits: valuecompare.DateKeyOf's key and ends, and
@@ -1248,7 +1250,7 @@ func datePlace(v *datevalue.Value) (placedDate, bool) {
 	if !ok {
 		return placedDate{}, false
 	}
-	p := placedDate{at: at, first: first, last: last}
+	p := placedDate{at: at, first: first, last: last, value: v}
 	switch at.Side {
 	case -1:
 		p.span = TimelineSpan{From: last.From, To: last.To, OpenStart: true}
@@ -1295,21 +1297,31 @@ type placedDating struct {
 	first, last valuecompare.DateEnd
 }
 
-// placeDating places d: the order key is Low's (High's when Low has no place),
-// the span runs from Low's From to High's To with a side open when d is open on
-// it or the date there is, and first and last are Low's first end and High's
-// last end. A side with no date, or no place, borrows the other's.
-func placeDating(d valuecompare.Dating) placedDating {
+// placedSides places d's two sides: Low's and High's, a side with no date, or
+// no place, borrowing the other's. ok is false when neither has a place.
+func placedSides(d valuecompare.Dating) (low, high placedDate, ok bool) {
 	low, lowOK := datePlace(d.Low)
 	high, highOK := datePlace(d.High)
 	if !lowOK && !highOK {
-		return placedDating{}
+		return placedDate{}, placedDate{}, false
 	}
 	if !lowOK {
 		low = high
 	}
 	if !highOK {
 		high = low
+	}
+	return low, high, true
+}
+
+// placeDating places d: the order key is Low's (High's when Low has no place),
+// the span runs from Low's From to High's To with a side open when d is open on
+// it or the date there is, and first and last are Low's first end and High's
+// last end. A side with no date, or no place, borrows the other's.
+func placeDating(d valuecompare.Dating) placedDating {
+	low, high, ok := placedSides(d)
+	if !ok {
+		return placedDating{}
 	}
 	key := low.at
 	return placedDating{

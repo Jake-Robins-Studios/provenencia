@@ -72,6 +72,9 @@ var (
 	// Its role (membership_role) is on the association's key, so two roles in
 	// one organization are two memberships, and walks read it off the link.
 	OrganizationsOfMember = MustHop("organization_membership", "person", "organization", nil)
+	// EventsOfOrganization: from = organization, to = event (organization
+	// participation).
+	EventsOfOrganization = MustHop(vocabkey.BridgeOrganizationParticipation, "organization", "event", nil)
 )
 
 // MustHop is NewHop for package-level hops over product bridges.

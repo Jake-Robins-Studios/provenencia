@@ -110,7 +110,7 @@ func EventSpanAndAge(h EventSummary, birth PlacedBirth, hasBirth bool) EventPlac
 	ev := placeDating(h.Dating)
 	placing := EventPlacing{Span: ev.span, Dated: ev.key.ok}
 	if placing.Dated {
-		placing.Days = valuecompare.EndsWindow(ev.first, ev.last)
+		placing.Days, _ = DatingWindow(h.Dating, 0)
 	}
 	if !hasBirth || !placing.Dated {
 		return placing
@@ -133,6 +133,27 @@ func EventSpanAndAge(h EventSummary, birth PlacedBirth, hasBirth bool) EventPlac
 	}
 	placing.Age, placing.Aged = age, true
 	return placing
+}
+
+// DatingWindow is the days d covers: Low's first end to High's last end, each
+// date read by valuecompare.AboutEnds at aboutUnits (0 reads it as written), an
+// open end leaving that side open. A side with no date, or no place, borrows
+// the other's, as the order and the span do. ok is false when d has no place
+// or a widened date has none.
+func DatingWindow(d valuecompare.Dating, aboutUnits int) (valuecompare.Window, bool) {
+	low, high, ok := placedSides(d)
+	if !ok {
+		return valuecompare.Window{}, false
+	}
+	first, _, ok := valuecompare.AboutEnds(*low.value, aboutUnits)
+	if !ok {
+		return valuecompare.Window{}, false
+	}
+	_, last, ok := valuecompare.AboutEnds(*high.value, aboutUnits)
+	if !ok {
+		return valuecompare.Window{}, false
+	}
+	return valuecompare.EndsWindow(first, last), true
 }
 
 // sortByDateKey orders rows by their date key: dated first, earliest first,
