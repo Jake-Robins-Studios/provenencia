@@ -4,7 +4,7 @@
 **Spike:** Provenencia Spike 17, slice 5
 **View:** the Person page, Timeline section
 **Implements later as:** PR **S17-12** (a user round after hand-off on [#1176](https://github.com/Jake-Robins-Studios/provenencia/pull/1176); user, 2026-12-06)
-**Board:** the Person board [N9V52ewQjxeNvh3Az3YkXQ](https://claude.ai/artifact/N9V52ewQjxeNvh3Az3YkXQ), file `Person Detail - Timeline` (S17-D7's frames are agreed there; this brief's changes are not yet drawn)
+**Board:** the Person board [N9V52ewQjxeNvh3Az3YkXQ](https://claude.ai/artifact/N9V52ewQjxeNvh3Az3YkXQ), file `Person Detail - Timeline`, frames `tv-1a`, `tv-2` (TS-5 members, TS-1 spans), `tv-4` (TS-1 – TS-3), `tv-5` (TS-4), agreed 2026-12-06
 **Review:** [`S17-D12-timeline-span-top-and-label-italic.review.md`](S17-D12-timeline-span-top-and-label-italic.review.md)
 **Depends on:** S17-D7 (archived): the Timeline frames `tv-1a`, `tv-1b`, `tv-2`, `tv-3` this board extends
 **Related:** [`S17-D7`](archive/S17-D7-timeline-via-organization.md); [`S17-D9`](archive/S17-D9-working-label-editor.md) (the research label); [`macos-client-patterns.md` § 9](../../../macos-client-patterns.md#9-window-widths-regular-and-wide)

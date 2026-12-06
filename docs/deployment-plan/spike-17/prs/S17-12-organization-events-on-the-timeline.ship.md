@@ -95,9 +95,9 @@ Batch: USR-1 – USR-3 (user, 2026-12-06). Path chosen by the user: a design bri
 
 | ID | Note | Decision |
 | --- | --- | --- |
-| USR-1 | A span event's row should sit at the top of its range, not lower down | Brief [S17-D12](../design/S17-D12-timeline-span-top-and-label-italic.md) TS-1 – TS-3; waiting on the board |
-| USR-2 | An event titled by its research label should be italic on the Timeline | S17-D12 TS-4: the display face (Newsreader) ships no italic, so the page header's label gains it too; waiting on the board |
-| USR-3 | A via row should show the organization's other members at the time as people on the row, as a direct event shows its participants | S17-D12 TS-5; waiting on the board |
+| USR-1 | A span event's row should sit at the top of its range, not lower down | Brief [S17-D12](../design/S17-D12-timeline-span-top-and-label-italic.md) TS-1 – TS-3; board agreed 2026-12-06 |
+| USR-2 | An event titled by its research label should be italic on the Timeline | S17-D12 TS-4: the display face (Newsreader) ships no italic, so the page header's label gains it too; board agreed 2026-12-06 |
+| USR-3 | A via row should show the organization's other members at the time as people on the row, as a direct event shows its participants | S17-D12 TS-5; board agreed 2026-12-06 |
 
 ## Cost
 Plan: 4,785 words (check-plan-docs info line).
