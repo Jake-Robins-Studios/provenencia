@@ -1,6 +1,6 @@
 # S18-29 — Skills name the audited write path
 
-**Status:** Planned
+**Status:** Landed in [#1169](https://github.com/Jake-Robins-Studios/provenencia/pull/1169) (2026-12-05)
 **Spike / slice:** Spike 18 · Batch 9 — Guidance and gates
 **Map row:** [`../deployment-plan.md`](../deployment-plan.md#pr-map)
 **Brief:** — (no chrome change: the PR touches Go, a guard test and guidance only)
