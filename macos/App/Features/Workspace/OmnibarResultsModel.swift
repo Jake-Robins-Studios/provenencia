@@ -39,15 +39,8 @@ final class OmnibarResultsModel {
             nil
         }
         return PVPopupListSpeech(
-            rowIDs: hits.map(\.id),
-            highlighted: highlight.current(count: hits.count).map {
-                PVPopupListSpeech.Row(
-                    index: $0,
-                    label: CatalogSearchHitPresentation.accessibilityLabel(for: hits[$0], orders: orders)
-                )
-            },
-            isLoading: search.isLoading,
-            emptyLine: emptyLine
+            rows: hits, highlight: highlight, isLoading: search.isLoading, emptyLine: emptyLine,
+            label: { CatalogSearchHitPresentation.accessibilityLabel(for: $0, orders: orders) }
         )
     }
 

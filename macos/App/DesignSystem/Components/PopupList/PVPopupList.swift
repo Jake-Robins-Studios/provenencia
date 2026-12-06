@@ -8,7 +8,7 @@ extension View {
     /// holds the window down until the caller has measured its rows. The field
     /// keeps focus and its keys (`keysStayInField`) and stays open on a click in
     /// its own area (`staysOpenOnFieldClick`); it holds one `PVPopupListHighlight`.
-    /// It speaks: `speech` says what the list shows, and VoiceOver hears the
+    /// It speaks: `speech` (nil while closed, so a closed list builds none) says what the list shows, and VoiceOver hears the
     /// count or the empty line when results land and each highlighted row
     /// (`PVPopupListSpeech`), so no caller opts in.
     /// `PVComboBox`, `PVTextArea`'s completion list and the omnibar's results all
@@ -20,7 +20,7 @@ extension View {
         isMeasured: Bool = true,
         maxHeight: CGFloat,
         contentHeight: CGFloat,
-        speech: PVPopupListSpeech,
+        speech: PVPopupListSpeech?,
         width: CGFloat? = nil,
         alignment: HorizontalEdge = .leading,
         anchorRect: (() -> CGRect?)? = nil,
@@ -31,7 +31,7 @@ extension View {
                 isPresented: isPresented.wrappedValue && isMeasured,
                 maxHeight: maxHeight,
                 contentHeight: contentHeight,
-                optionCount: speech.rowIDs.count,
+                optionCount: speech?.rowIDs.count ?? 0,
                 width: width,
                 alignment: alignment,
                 anchorRect: anchorRect,
@@ -404,6 +404,27 @@ struct PVPopupListSpeech: Equatable {
     var isLoading: Bool
     /// The line drawn in place of rows; nil when it says nothing or speaks itself.
     var emptyLine: String?
+
+    init(rowIDs: [String], highlighted: Row?, isLoading: Bool, emptyLine: String?) {
+        self.rowIDs = rowIDs
+        self.highlighted = highlighted
+        self.isLoading = isLoading
+        self.emptyLine = emptyLine
+    }
+
+    /// The speech of a list of `rows` under `highlight`: each row is spoken as `label` says, and
+    /// `emptyLine` is the line drawn when there are none.
+    init<R: Identifiable>(
+        rows: [R], highlight: PVPopupListHighlight, isLoading: Bool = false, emptyLine: String?,
+        label: (R) -> String
+    ) where R.ID == String {
+        self.init(
+            rowIDs: rows.map(\.id),
+            highlighted: highlight.current(count: rows.count).map { Row(index: $0, label: label(rows[$0])) },
+            isLoading: isLoading,
+            emptyLine: emptyLine
+        )
+    }
 
     /// What to say going from `old` (nil: the list was closed) to `new`, or nil. Nothing while
     /// results load. A landing (the list opens, its rows change, loading ends) says the count with

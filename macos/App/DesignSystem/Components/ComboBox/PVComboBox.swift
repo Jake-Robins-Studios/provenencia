@@ -183,7 +183,7 @@ enum PVComboCommitVia: Equatable {
 ///
 /// **Content is the caller's.** The box owns the field, the list window,
 /// keyboard and pointer, highlight and the row / empty-line chrome; what a row
-/// and the empty line *say* comes in through `row` and `empty`. The kit ships
+/// and the empty line *say* comes in through `row` and `emptyText`. The kit ships
 /// one generic row (`PVComboBoxPlainRow`: label + subtext) and a plain-text
 /// empty line (`emptyLabel` inits); anything domain-shaped — a person row, a
 /// type mark — is a feature view passed as `row`, and an empty line that
@@ -301,7 +301,7 @@ struct PVComboBox<Row: View>: View {
                 // and re-framing the window that often tore down click
                 // handling inside it.
                 contentHeight: desiredPopupHeight,
-                speech: speech
+                speech: isOpen ? speech : nil
             ) {
                 openList
             }
@@ -332,8 +332,9 @@ struct PVComboBox<Row: View>: View {
                 highlight.clear()
                 measurement.reset()
             }
-            .onChange(of: options.map(\.id)) {
-                // Remote results arriving land on their first hit, as the omnibar's do.
+            .onChange(of: isOpen && onQueryChange != nil ? options.map(\.id) : []) {
+                // Remote results arriving land on their first hit, as the omnibar's do. A closed or
+                // local box keys on nothing, so it computes no ids.
                 if isOpen, onQueryChange != nil { resetActiveRow() }
             }
     }
@@ -342,12 +343,8 @@ struct PVComboBox<Row: View>: View {
     private var speech: PVPopupListSpeech {
         let options = visibleOptions
         return PVPopupListSpeech(
-            rowIDs: options.map(\.id),
-            highlighted: highlight.current(count: options.count).map {
-                PVPopupListSpeech.Row(index: $0, label: options[$0].spokenLabel)
-            },
-            isLoading: isLoading,
-            emptyLine: options.isEmpty ? emptyText(highlightQuery) : nil
+            rows: options, highlight: highlight, isLoading: isLoading,
+            emptyLine: options.isEmpty ? emptyText(highlightQuery) : nil, label: \.spokenLabel
         )
     }
 

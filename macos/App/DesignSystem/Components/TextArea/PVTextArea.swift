@@ -538,7 +538,7 @@ final class PVTextAreaCompletion {
     /// Runs after a row's text is in, with that row.
     let didAccept: (PVComboBoxOption) -> Void
     /// The line shown, and spoken, when no row matches the query.
-    let emptyLabel: (String) -> String
+    let emptyText: (String) -> String
 
     init(
         context: @escaping (String, Int) -> Context?,
@@ -546,14 +546,14 @@ final class PVTextAreaCompletion {
         row: @escaping (PVComboBoxOption, String) -> AnyView,
         accept: @escaping (PVComboBoxOption, Context) -> (text: String, caretAfter: Int)?,
         didAccept: @escaping (PVComboBoxOption) -> Void = { _ in },
-        emptyLabel: @escaping (String) -> String
+        emptyText: @escaping (String) -> String
     ) {
         self.context = context
         self.options = options
         self.row = row
         self.accept = accept
         self.didAccept = didAccept
-        self.emptyLabel = emptyLabel
+        self.emptyText = emptyText
     }
 }
 
@@ -614,10 +614,9 @@ final class PVTextAreaCompletionSession {
     /// What the open list shows, for VoiceOver (`PVPopupListSpeech`).
     var speech: PVPopupListSpeech {
         PVPopupListSpeech(
-            rowIDs: options.map(\.id),
-            highlighted: currentIndex.map { PVPopupListSpeech.Row(index: $0, label: options[$0].spokenLabel) },
-            isLoading: false,
-            emptyLine: options.isEmpty ? completion?.emptyLabel(context?.query ?? "") : nil
+            rows: options, highlight: highlight,
+            emptyLine: options.isEmpty ? completion?.emptyText(context?.query ?? "") : nil,
+            label: \.spokenLabel
         )
     }
 
@@ -730,7 +729,7 @@ private struct PVTextAreaCompletionRows: View {
                 }
                 if options.isEmpty {
                     PVPopupListLine(minHeight: PVTextAreaCompletionList.rowHeight) {
-                        Text(verbatim: completion.emptyLabel(query))
+                        Text(verbatim: completion.emptyText(query))
                             .font(PVFont.body(size: PVTypeScale.bodySmall, italic: true))
                             .foregroundStyle(PVColor.textMuted)
                     }

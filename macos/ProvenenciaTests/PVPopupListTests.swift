@@ -347,4 +347,28 @@ struct PVPopupListSpeechTests {
     func utteranceFollowsTheListsChange(_ c: Case) {
         #expect(PVPopupListSpeech.utterance(from: c.old, to: c.new) == c.expected)
     }
+
+    private struct Item: Identifiable {
+        let id: String
+        let name: String
+    }
+
+    @Test
+    func builtFromRowsAndAHighlight() {
+        let items = ["a", "b", "c"].map { Item(id: $0, name: $0.uppercased()) }
+        let built = PVPopupListSpeech(
+            rows: items, highlight: PVPopupListHighlight(index: 1), emptyLine: nil, label: \.name
+        )
+        #expect(built.rowIDs == ["a", "b", "c"])
+        #expect(built.highlighted == .init(index: 1, label: "B"))
+        #expect(!built.isLoading)
+
+        let empty = PVPopupListSpeech(
+            rows: [Item](), highlight: PVPopupListHighlight(index: 0), isLoading: true,
+            emptyLine: "No match", label: \.name
+        )
+        #expect(empty.emptyLine == "No match")
+        #expect(empty.highlighted == nil)
+        #expect(empty.isLoading)
+    }
 }
