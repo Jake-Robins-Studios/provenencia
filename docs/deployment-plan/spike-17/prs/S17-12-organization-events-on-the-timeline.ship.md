@@ -90,6 +90,14 @@ CON-1 Resolved (verified by the reviewer, `TestPersonEventsQueryCount/organizati
 Gate PASS at `4421ddf64` (`8090cbc14` changes plan text only; check-plan-docs PASS; `main` unmoved at `2823196b9`) · open: none · follow-ups: none · to user: CON-1 AC-3.2 wording (answered 2026-12-06)
 
 
+## User round 1 — board first
+Batch: USR-1, USR-2 (user, 2026-12-06). Path chosen by the user: a design brief first; the user updates the board, then the change lands on this PR.
+
+| ID | Note | Decision |
+| --- | --- | --- |
+| USR-1 | A span event's row should sit at the top of its range, not lower down | Brief [S17-D12](../design/S17-D12-timeline-span-top-and-label-italic.md) TS-1 – TS-3; waiting on the board |
+| USR-2 | An event titled by its research label should be italic on the Timeline | S17-D12 TS-4: the display face (Newsreader) ships no italic, so the page header's label gains it too; waiting on the board |
+
 ## Cost
 Plan: 4,785 words (check-plan-docs info line).
 
@@ -103,4 +111,6 @@ Plan: 4,785 words (check-plan-docs info line).
 | 1 | SEC+PRF | opus | 71k |
 | 1 | implementer (fix) | sonnet | 100k |
 | 2 | CON | opus | 36k |
-| | **Total** | | **882k** |
+| U1 | S17-D12 review r1 MNT / EXE | opus / sonnet | 52k / 40k |
+| U1 | S17-D12 review r2 MNT / EXE | opus / sonnet | 42k / 58k |
+| | **Total** | | **1,074k** |
