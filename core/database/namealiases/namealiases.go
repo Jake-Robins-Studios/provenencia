@@ -1,19 +1,24 @@
 // Package namealiases stores abbreviation and nickname tables. The product
 // lists are in registry.go. Install writes them once when a catalog is
-// created. AddProductNicknames copies the current product nickname sets into
-// a catalog that already exists. Matching reads these rows and no other list;
-// the reconciler cache reads the product seed through valuerules.Product.
+// created. Matching reads these rows and no other list; the reconciler cache
+// reads the product seed through valuerules.Product.
 // An open project keeps the alias index built from those rows on the catalog
-// graph until the project closes; Invalidate drops it and the next read rebuilds it.
+// graph until the project closes. The index drops when a commit carries
+// name_rules (effects.ListNameRules), and the next read rebuilds it; a writer
+// reports a member or role write as an update of its table
+// (name_alias_table, with a members or roles field).
 package namealiases
 
 import (
+	"database/sql"
 	"errors"
 	"reflect"
 	"sort"
 
 	"github.com/Jake-Robins-Studios/provenencia/core/database"
+	"github.com/Jake-Robins-Studios/provenencia/core/database/effects"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/graphcache"
+	"github.com/Jake-Robins-Studios/provenencia/core/matchregistry"
 	"github.com/Jake-Robins-Studios/provenencia/core/valuecompare"
 	"github.com/google/uuid"
 )
@@ -174,8 +179,9 @@ var Index graphcache.Whole[valuecompare.AliasIndex]
 
 func init() {
 	Index = graphcache.RegisterWhole(graphcache.WholeEntry[valuecompare.AliasIndex]{
-		Name:     "namealiases.index",
-		Lifetime: graphcache.LifeCatalog,
+		Name:        "namealiases.index",
+		Lifetime:    graphcache.LifeCatalog,
+		DerivedFrom: []graphcache.Source{graphcache.OnList(effects.ListNameRules)},
 		Build: func(g *graphcache.Graph) (valuecompare.AliasIndex, error) {
 			tables, err := Load(g)
 			if err != nil {
@@ -210,20 +216,6 @@ func Warm(c *database.Catalog) error {
 	return err
 }
 
-// Invalidate drops the alias index; the next read rebuilds it. A future editor
-// calls this after inserting, changing, or deleting a table.
-func Invalidate(c *database.Catalog) error {
-	if _, err := c.DB(); err != nil {
-		return err
-	}
-	g := c.Graph()
-	if g == nil {
-		return database.ErrClosed
-	}
-	Index.Drop(g)
-	return nil
-}
-
 // Rules is base with the catalog's alias index in Names.Aliases. The graph
 // supplies its built index, which is shared and read-only, including an index
 // of no tables. A nil graph is database.ErrClosed. The index replaces whatever
@@ -248,4 +240,34 @@ func ProductIndex() valuecompare.AliasIndex { return buildIndex(ProductTables())
 // one rule.
 func buildIndex(tables []valuecompare.AliasTable) valuecompare.AliasIndex {
 	return valuecompare.NewAliasIndex(tables, valueWords)
+}
+
+// valueWords are the shipped registry's word rules, never catalog data: a text
+// key reads nothing else.
+var valueWords = matchregistry.Default().Value.Words
+
+// aliasTokens are the distinct comparison tokens of tokens, in first-seen
+// order, with the ones that have none dropped.
+func aliasTokens(tokens []string) []string {
+	var out []string
+	seen := make(map[string]bool, len(tokens))
+	for _, token := range tokens {
+		if k, ok := valuecompare.AliasToken(token, valueWords); ok && !seen[k] {
+			seen[k] = true
+			out = append(out, k)
+		}
+	}
+	return out
+}
+
+func insertSet(tx *sql.Tx, tableID []byte, idx int, tokens []string) (int, error) {
+	n := 0
+	for _, token := range aliasTokens(tokens) {
+		if _, err := tx.Exec(`INSERT INTO name_alias_members (table_id, set_idx, token) VALUES (?, ?, ?)`,
+			tableID, idx, token); err != nil {
+			return 0, err
+		}
+		n++
+	}
+	return n, nil
 }

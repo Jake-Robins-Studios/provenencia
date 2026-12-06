@@ -2,10 +2,10 @@
 // roles, and role weights. A name value does not point at a profile. The
 // create-time rows live in registry.go. Install writes that list once when
 // a catalog is created. Load reads the project default, or the built-in
-// Western pattern when that row is missing. A future writer of the catalog's
-// default name format calls Invalidate, which drops the open project's warm
-// copy and, through the registry, the match index: shortlist keys read its
-// part roles.
+// Western pattern when that row is missing. A writer reports a part, role,
+// weight or default switch as a name_format_profile update; the entry and,
+// through the registry, the match index drop on name_rules
+// (effects.ListNameRules): shortlist keys read its part roles.
 package nameformats
 
 import (
@@ -19,6 +19,7 @@ import (
 	"strings"
 
 	"github.com/Jake-Robins-Studios/provenencia/core/database"
+	"github.com/Jake-Robins-Studios/provenencia/core/database/effects"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/graphcache"
 	"github.com/Jake-Robins-Studios/provenencia/core/namevalue"
 	"github.com/Jake-Robins-Studios/provenencia/core/valuecompare"
@@ -164,9 +165,10 @@ var Default graphcache.Whole[Loaded]
 
 func init() {
 	Default = graphcache.RegisterWhole(graphcache.WholeEntry[Loaded]{
-		Name:     "nameformats.default",
-		Lifetime: graphcache.LifeCatalog,
-		Build:    func(g *graphcache.Graph) (Loaded, error) { return Load(g) },
+		Name:        "nameformats.default",
+		Lifetime:    graphcache.LifeCatalog,
+		DerivedFrom: []graphcache.Source{graphcache.OnList(effects.ListNameRules)},
+		Build:       func(g *graphcache.Graph) (Loaded, error) { return Load(g) },
 		Check: func(g *graphcache.Graph, stored Loaded) error {
 			fresh, err := Load(g)
 			if err != nil {
@@ -193,20 +195,6 @@ func Warm(c *database.Catalog) error {
 	}
 	_, _, err := Default.Get(g)
 	return err
-}
-
-// Invalidate drops the catalog's default name format; the next read reloads
-// it. A future writer calls this after changing it.
-func Invalidate(c *database.Catalog) error {
-	if _, err := c.DB(); err != nil {
-		return err
-	}
-	g := c.Graph()
-	if g == nil {
-		return database.ErrClosed
-	}
-	Default.Drop(g)
-	return nil
 }
 
 // LoadFor is the catalog's default name format from the graph: no query when

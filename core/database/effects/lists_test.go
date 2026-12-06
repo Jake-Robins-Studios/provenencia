@@ -61,6 +61,12 @@ func TestResolveLists(t *testing.T) {
 		changes []rowchange.Change
 		want    []effects.List
 	}{
+		{"name alias table members", []rowchange.Change{held("name_alias_table", 30, rowchange.ActionUpdate, map[string]rowchange.FieldDiff{"members": {Old: nil, New: "plugh"}})},
+			[]effects.List{effects.ListNameRules}},
+		{"name format profile create", []rowchange.Change{rowchange.Created("name_format_profile", id(30), map[string]any{"label": "Western"})},
+			[]effects.List{effects.ListNameRules}},
+		{"name format profile then source type", []rowchange.Change{rowchange.Created("name_format_profile", id(30), map[string]any{"label": "Western"}), sourceType},
+			[]effects.List{effects.ListSourceVocabulary, effects.ListNameRules}},
 		{"graph then source vocabulary", []rowchange.Change{graph, sourceType},
 			[]effects.List{effects.ListSourceVocabulary}},
 		{"repeated change adds one key", []rowchange.Change{sourceType, sourceType},

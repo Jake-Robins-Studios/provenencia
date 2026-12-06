@@ -291,8 +291,6 @@ func TestSummariesShowKeptValuesOnly(t *testing.T) {
 
 func TestPersonListQueryCountIsConstant(t *testing.T) {
 	f := newFixture(t)
-	// An open project holds its name format from open; a Drop leaves it.
-	must(t, nameformats.Warm(f.C))
 	gender := func(s subjects.Subject) {
 		f.Cite(f.Artifact, s, observations.Input{PropertyID: f.Prop("gender").ID, ValueTermID: f.Term("gender", "woman").ID})
 	}

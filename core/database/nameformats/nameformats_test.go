@@ -327,7 +327,4 @@ func TestWarmClosedCatalog(t *testing.T) {
 	if err := Warm(c); !errors.Is(err, database.ErrClosed) {
 		t.Fatalf("Warm on a closed catalog = %v, want ErrClosed", err)
 	}
-	if err := Invalidate(c); !errors.Is(err, database.ErrClosed) {
-		t.Fatalf("Invalidate on a closed catalog = %v, want ErrClosed", err)
-	}
 }

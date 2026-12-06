@@ -18,7 +18,7 @@ Source schema: [`docs/source-layer-data-model.md`](../../../docs/source-layer-da
 
 ## Create-time seed domains (today)
 
-Each domain owns a declarative `registry.go` + an `Install`: `Install(tx) ([]rowchange.Change, error)` with an `ActionInstall`, run through `installSeed` in `createCatalog` (atomic; audited unless every table is `Unaudited`, as the grades are). `nameformats` and `namealiases` still use `Install(c) error` only because S16-62's Out line left them; new domains do not follow them. Wire every
+Each domain owns a declarative `registry.go` + an `Install`: `Install(tx) ([]rowchange.Change, error)` with an `ActionInstall`, run through `installSeed` in `createCatalog` (atomic; audited unless every table is `Unaudited`, as the grades are). `nameformats` and `namealiases` still use `Install(c) error` by choice (S16-62, kept 2026-12-06), though their parent tables are audited; new domains do not follow them. Wire every
 new Install into **`onboarding.createCatalog` only**.
 
 | Package | Registry | What it seeds |
@@ -28,7 +28,7 @@ new Install into **`onboarding.createCatalog` only**.
 | `core/connectrules/` | `productBridges` / `productRefusals` (`Bridge.Endpoints` + `Disambiguation` + `Pairs` + `AcyclicTerms`); `All()` / `Register` | Product connect matrix: which Properties on which bridge types are endpoints or disambiguation. Impact, edge-lock, Connect, and Install bridge bindings loop `All()` / `BridgeBindings()`. Future plugins append via `Register`. |
 | `core/database/subjectvocab/` | `registry.go` (`seedTypes` / `seedProperties` / `seedBindings` / `seedTerms`) | Interpretation Subject types, Properties, non-bridge `subject_type_properties`, **`property_terms`** (S7-01b), plus compiled presentation. Bridge bindings are derived from `connectrules.BridgeBindings()` (product origin only at create). |
 | `core/database/nameformats/` | `registry.go` (`seedProfiles`) | Name format profiles: part order, roles, weights, and which profile is the project default. Install writes the list. Load and Format do not branch on the profile key. |
-| `core/database/namealiases/` | `registry.go` (`productAliasTables`, with `nicknames_seed.go` and `third_party/nicknames/`); `Register` appends | Abbreviation and nickname tables. Install writes the registered list. Matching reads the catalog rows; the reconciler cache reads the product seed, so a seed edit bumps `CacheVersion`. Each product set is a head and the names that stand for it (`FormalFirst`); `nicknameDirections` says which name a fold keeps where the list pairs two names both ways (S11-28). An empty catalog makes no alias hits. Opening a project stores that read on the catalog graph until close. `Invalidate` reloads it. Origin does not filter scoring. |
+| `core/database/namealiases/` | `registry.go` (`productAliasTables`, with `nicknames_seed.go` and `third_party/nicknames/`); `Register` appends | Abbreviation and nickname tables. Install writes the registered list. Matching reads the catalog rows; the reconciler cache reads the product seed, so a seed edit bumps `CacheVersion`. Each product set is a head and the names that stand for it (`FormalFirst`); `nicknameDirections` says which name a fold keeps where the list pairs two names both ways (S11-28). An empty catalog makes no alias hits. Opening a project stores that read on the catalog graph until close. A `name_rules` write drops it. Origin does not filter scoring. |
 
 ### Source vocabulary (`sourcevocab`)
 
@@ -160,7 +160,7 @@ Mirror Source / Subject types — do **not** build a generic multi-domain seed f
 
 1. Migration for definition tables (`origin`, `UNIQUE (key, origin)`). Follow `.agents/skills/add-catalog-migration/SKILL.md`.
 2. Nested query package(s) under `core/database/<domain>/`. Follow `.agents/skills/add-catalog-query/SKILL.md`.
-3. Package owning the seed: `registry` lists + `Install(tx) ([]rowchange.Change, error)` and `ActionInstall`, run through `installSeed` in `createCatalog` (atomic; audited unless every table is `Unaudited`). Do not copy `nameformats` / `namealiases`, which keep `Install(c) error` only because S16-62's Out line left them.
+3. Package owning the seed: `registry` lists + `Install(tx) ([]rowchange.Change, error)` and `ActionInstall`, run through `installSeed` in `createCatalog` (atomic; audited unless every table is `Unaudited`). Do not copy `nameformats` / `namealiases`, which keep `Install(c) error` by choice (S16-62, kept 2026-12-06), though their parent tables are audited.
 4. Wire install into `createCatalog` in `ready.go` (through `installSeed` for a tx Install) when create-time-only is correct for that domain.
 5. Document intended keys in `docs/seeded-vocabulary.md`; implement only the dogfood slice needed now.
    Prefer mirroring `subjectvocab` (or `sourcevocab`) rather than inventing a generic multi-domain framework.
