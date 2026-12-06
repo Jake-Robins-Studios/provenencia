@@ -1,6 +1,6 @@
 # S18-37 — A board and its citation fill built-ins from one place
 
-**Status:** Landed #1179 (2026-12-06)
+**Status:** Landed in [#1179](https://github.com/Jake-Robins-Studios/provenencia/pull/1179) (2026-12-06)
 **Landed:** The version bump is 0.74.1 → 0.74.2 (the base had moved on). The two `TestRender` fixtures that crafted a graph and Artifact on different Sources were rewritten to D-3 (the Source comes through the Artifact; a missing graph row still renders), by the user's decision.
 **Spike / slice:** Spike 18 · Batch 11 — Boards and the test fake
 **Map row:** [`../deployment-plan.md`](../deployment-plan.md#pr-map)
