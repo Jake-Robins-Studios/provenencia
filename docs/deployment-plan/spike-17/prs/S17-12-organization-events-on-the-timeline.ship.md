@@ -200,6 +200,18 @@ Check: tests pass; `TestPersonEventsQueryCount` and the Events list budget tests
 **W-3 — Docs**
 The plan's Landed note: one line for the round. If `docs/ideas/event-titles-review.md`'s rule table disagrees with what shipped (rule names, order), correct the table.
 
+### User round 4 — result
+Head `a51094804`. Gate PASS (orchestrator; Go cached from the implementer's uncached run, go-test 616 s for the step). W-1 – W-3 done; each failing test run red first. `FirstPlaceName` had no other reader and became `firstPlaceTitle`.
+
+Review (quick lens; IDs prefixed R4 to keep them apart from earlier rounds):
+
+| ID | Severity | Finding | Decision |
+| --- | --- | --- | --- |
+| R4-QCK-1 | minor | The summary's organizations are not filtered to canonical ones, against Fix plan U4's "canonical organizations only" | Plan line corrected, code stands: the summary keeps provisional participants on purpose (`TestEventParticipants` "a participant with no accepted member is listed") and subject people are not filtered either; the fix plan's wording was the orchestrator's, not a Decision |
+| R4-QCK-2 | minor | The graph's labelled-vs-named place test asserts only "not empty"; no summary case for a labelled place before a named one | To user (step 9) |
+
+Nits (logged): `R4-QCK-3 · compose.go:1058 · organization ids in personIDs; rename` · `R4-QCK-4 · eventtitle.go:127 · Choose doc line wording` · `R4-QCK-5 · grapheventtitles.go:2-5 · rewrap the package comment`
+
 ## Cost
 Plan: 4,785 words (check-plan-docs info line).
 
@@ -220,4 +232,6 @@ Plan: 4,785 words (check-plan-docs info line).
 | U2 | implementer | sonnet | 92k |
 | U2 | quick-lens reviewer | opus | 53k+ |
 | U3 | orchestrator (quick fix) | — | — |
-| | **Total** | | **1,444k** |
+| U4 | implementer | sonnet | 169k |
+| U4 | quick-lens reviewer | opus | — |
+| | **Total** | | **1,613k** |
