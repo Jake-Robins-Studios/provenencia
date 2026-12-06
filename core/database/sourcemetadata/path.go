@@ -27,7 +27,7 @@ type Path struct {
 // path is the owner, the owners above it, and what readBuiltinsTx filled.
 func (a ownerAbove) path() Path {
 	return Path{
-		Owners:   append([]Owner{a.owner}, a.ancestors()...),
+		Owners:   a.owners(),
 		TypeID:   a.typeID,
 		SourceID: a.sourceID,
 		builtins: a.builtins,
@@ -77,8 +77,10 @@ func ReadPathsTx(tx *sql.Tx, owners []Owner) ([]Path, error) {
 func readBuiltinsTx(tx *sql.Tx, boards []ownerAbove) error {
 	ids := map[vocabkey.Level][][]byte{}
 	var typeIDs [][]byte
-	for _, b := range boards {
-		for _, o := range append([]Owner{b.owner}, b.ancestors()...) {
+	owners := make([][]Owner, len(boards))
+	for i, b := range boards {
+		owners[i] = b.owners()
+		for _, o := range owners[i] {
 			if o.ID != nil && o.Level != vocabkey.LevelSource {
 				ids[o.Level] = append(ids[o.Level], o.ID)
 			}
@@ -113,7 +115,7 @@ func readBuiltinsTx(tx *sql.Tx, boards []ownerAbove) error {
 	for i := range boards {
 		b := &boards[i]
 		b.builtins = map[citationformat.Target]citationformat.Value{}
-		for _, o := range append([]Owner{b.owner}, b.ancestors()...) {
+		for _, o := range owners[i] {
 			if o.ID == nil {
 				continue
 			}

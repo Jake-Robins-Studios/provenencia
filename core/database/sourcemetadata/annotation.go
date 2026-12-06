@@ -446,6 +446,11 @@ func (a ownerAbove) ancestors() []Owner {
 	return ownersAbove(a.owner.Level, a.upIDs, a.sourceID)
 }
 
+// owners is the owner, then the owners above it, nearest first.
+func (a ownerAbove) owners() []Owner {
+	return append([]Owner{a.owner}, a.ancestors()...)
+}
+
 // typesIn reads each owner's Source type, Source and up ids at one level,
 // calling fn per owner. ids are bounded by the caller as sqlbatch.Query
 // batches them.
