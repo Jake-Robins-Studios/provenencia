@@ -371,6 +371,14 @@ func (k *Canon) Person() []byte {
 	return k.Entity("person")
 }
 
+// Organization adds a canonical Organization titled by name and returns its id.
+func (k *Canon) Organization(name string) []byte {
+	k.t.Helper()
+	id := k.Entity("organization")
+	k.Text(id, "organization_name", name)
+	return id
+}
+
 // Event adds a canonical Event of an event type and returns its id.
 func (k *Canon) Event(eventType vocabkey.EventType) []byte {
 	k.t.Helper()

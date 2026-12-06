@@ -492,8 +492,7 @@ func TestListPersonEvents(t *testing.T) {
 		err = catalogsession.Do(dir, func(c *database.Catalog) error {
 			k := graphcachetest.NewCanon(t, c)
 			mary = k.Person()
-			org := k.Entity("organization")
-			k.Text(org, "organization_name", "Smith")
+			org := k.Organization("Smith")
 			m := k.Membership(mary, org, "member")
 			own = k.Event(vocabkey.EventType("residence"))
 			k.Date(own, vocabkey.PropertyDate, *datevaluetest.YMD(1901, 0, 0))

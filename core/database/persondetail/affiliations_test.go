@@ -33,9 +33,7 @@ func newAffWorld(t *testing.T) *affWorld {
 
 // org adds an organization titled by its name.
 func (w *affWorld) org(name string) []byte {
-	id := w.k.Entity("organization")
-	w.k.Text(id, "organization_name", name)
-	return id
+	return w.k.Organization(name)
 }
 
 // member files Mary as a member of org, as of year (0 for undated).
