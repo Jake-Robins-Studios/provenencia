@@ -118,7 +118,7 @@ struct SourcePageArtifactRow: View {
             HStack(spacing: PVSpacing.space3) {
                 PVIcon(.gitBranch, size: 13)
                     .foregroundStyle(PVColor.textMuted)
-                Text(verbatim: shown.joined(separator: " · "))
+                Text(verbatim: L10n.DesignSystem.factsJoin(shown))
                     .font(PVFont.body(size: PVTypeScale.caption))
                     .foregroundStyle(PVColor.textMuted)
                     .lineLimit(1)
@@ -127,7 +127,7 @@ struct SourcePageArtifactRow: View {
                         .layoutPriority(1)
                 }
             }
-            .help(all.joined(separator: " · "))
+            .help(L10n.DesignSystem.factsJoin(all))
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(L10n.Sources.artifactGraphsSpoken(names: L10n.DesignSystem.spokenJoin(all) ?? ""))
             .accessibilityIdentifier("sources.page.artifact.\(id).graphs")

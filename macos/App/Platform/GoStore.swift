@@ -1786,7 +1786,17 @@ struct GoStore: GenealogyStore {
                 )
             },
             derivedRows: resp.derivedRows.compactMap(Self.mapDerivedRow),
+            affiliations: resp.affiliations.map(Self.mapAffiliation),
             inputs: Self.mapPageInputs(resp.inputs)
+        )
+    }
+
+    private static func mapAffiliation(_ a: Provenencia_Engine_V1_Affiliation) -> CatalogAffiliation {
+        CatalogAffiliation(
+            association: mapCanonicalEntity(a.association),
+            organization: mapOrganizationSummary(a.organization),
+            role: a.hasRole ? mapConclusionTerm(a.role) : nil,
+            dating: mapEventDating(a.dating)
         )
     }
 

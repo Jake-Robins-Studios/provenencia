@@ -16,6 +16,8 @@ struct PersonDetailContent: ConclusionDetailBody {
     /// Leads with the gallery's lead likeness.
     var thumbnail: ConclusionDetailThumbnail
     var badge: ConclusionDetailBadge? { treatment.map(Self.badge) }
+    /// The person's memberships, in the engine's date order; empty draws no block.
+    var affiliations: [PersonAffiliationRowModel]
 
     /// The header's gender badge: the value, with "at birth" when only sex at
     /// birth stands in, in the treatment's ink.
@@ -40,6 +42,7 @@ struct PersonDetailContent: ConclusionDetailBody {
         lifeLines = PersonLifeDisplay.lifeLines(summary, locale: locale, missing: .stated)
         rows = Self.rows(detail.fields, summary: summary, derivedRows: detail.derivedRows, locale: locale, orders: orders)
         treatment = PVGenderTreatment.read(summary)
+        affiliations = detail.affiliations.map { PersonAffiliationRowModel($0, locale: locale) }
         let likenesses = ConclusionDetailGallery.tiles(
             from: detail,
             tileLabel: L10n.Conclusions.likenessLabel,
@@ -129,5 +132,32 @@ struct PersonDetailContent: ConclusionDetailBody {
             rows.append(ReconciledValueRowModel(field: field, locale: locale, orders: orders))
         }
         return rows
+    }
+}
+
+/// One membership as the Affiliations block draws it (S17-11): the organization's
+/// title, a facts line of its type, the person's role and the dating, and where
+/// a click goes. Worded from the engine's summary; the engine sends no copy.
+struct PersonAffiliationRowModel: Equatable, Identifiable {
+    /// The membership's association id: the row's stop for Back.
+    var id: String
+    var title: PVTitleSource
+    /// "Household · Member · as of 1911"; empty when the membership has none of the three.
+    var facts: String
+    var accessibilityLabel: String
+    var location: WorkspaceLocation
+
+    init(_ affiliation: CatalogAffiliation, locale: Locale = .autoupdatingCurrent) {
+        let organization = affiliation.organization
+        let type = OrganizationTypeDisplay.line(organization)
+        let role = affiliation.role.flatMap {
+            PropertyTermDisplay.name($0, propertyKey: SeededPropertyKey.membershipRole)
+        } ?? ""
+        let dating = DateRowDisplay.line(dating: affiliation.dating, locale: locale)
+        id = affiliation.association.id
+        title = OrganizationsList.titleSource(organization)
+        facts = L10n.DesignSystem.factsJoin([type, role, dating])
+        accessibilityLabel = L10n.DesignSystem.spokenJoin([title.spokenText, type, role, dating]) ?? title.spokenText
+        location = OrganizationsList.location(organization)
     }
 }

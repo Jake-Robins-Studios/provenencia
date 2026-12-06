@@ -40,6 +40,7 @@ private struct PersonDetailSections: View {
                 refreshing: context.refreshing,
                 title: nil
             )
+            PersonAffiliationsSection(rows: content.affiliations)
         case .gallery:
             if content.gallery.tiles.isEmpty {
                 PVEmptyState(

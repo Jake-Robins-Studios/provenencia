@@ -405,6 +405,20 @@ enum L10n {
             ), first, second)
         }
 
+        /// The non-empty facts of one line (a type, a role, a date) joined with " · "
+        /// two at a time through the catalog; "" when none is left.
+        static func factsJoin(_ parts: [String]) -> String {
+            let facts = parts.filter { !$0.isEmpty }
+            guard let first = facts.first else { return "" }
+            return facts.dropFirst().reduce(first) { joined, next in
+                L10n.format(LocalizedStringResource(
+                    "designSystem.factsJoin",
+                    defaultValue: "%1$@ · %2$@",
+                    comment: "Join of two facts on one line (a type, a role, a date); the non-empty facts are joined two at a time"
+                ), joined, next)
+            }
+        }
+
         /// The non-empty parts spoken as one line, joined two at a time through the
         /// catalog; nil when none is left.
         static func spokenJoin(_ parts: [String]) -> String? {
@@ -1774,7 +1788,7 @@ enum L10n {
                 parts.append(L10n.format(LocalizedStringResource("promote.done.unselected", defaultValue: "%lld unselected", comment: "Footer part: how many rows have no target yet"), unselected))
             }
             parts.append(L10n.format(LocalizedStringResource("promote.done.connections", defaultValue: "%lld connections", comment: "Footer part: how many connections Done promotes"), connections))
-            return parts.joined(separator: " · ")
+            return L10n.DesignSystem.factsJoin(parts)
         }
         static let promoting = LocalizedStringResource("promote.done.promoting", defaultValue: "Promoting", comment: "Done button while the batch is writing")
         static let done = LocalizedStringResource("promote.done.action", defaultValue: "Done", comment: "Promotes the rows on the Promote page")
@@ -11421,6 +11435,20 @@ enum L10n {
             defaultValue: "Pictures",
             comment: "Section heading over an Event's or Place's picture crops"
         )
+
+        static let affiliationsSection = LocalizedStringResource(
+            "conclusions.detail.affiliations",
+            defaultValue: "Affiliations",
+            comment: "Section heading over a Person's memberships in organizations"
+        )
+
+        static func affiliationsCount(_ count: Int) -> String {
+            return L10n.format(LocalizedStringResource(
+                "conclusions.detail.affiliationsCount",
+                defaultValue: "%lld",
+                comment: "Affiliations section count on a Person page; argument is membership count"
+            ), count)
+        }
 
         static func picturesCount(_ count: Int) -> String {
             return L10n.format(LocalizedStringResource(

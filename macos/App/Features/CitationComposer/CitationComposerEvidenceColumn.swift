@@ -527,7 +527,7 @@ struct CitationStepMenuRow: View {
         if locator.region != nil {
             parts.append(L10n.string(L10n.CitationComposer.menuRegion))
         }
-        return parts.joined(separator: " · ")
+        return L10n.DesignSystem.factsJoin(parts)
     }
 
     var body: some View {
