@@ -260,6 +260,12 @@ Quick-lens review: clean, one minor, one nit. Taken to the user.
 
 Nits: R6-QCK-2 · `timeline.go` `orgEvents` and `PersonEvents` doc comments have one over-long line each; rewrap.
 
+## User round 7 — quick fix
+Path chosen by the user: quick fix (2026-12-06), for R6-QCK-1 and R6-QCK-2.
+- R6-QCK-1 → `9723d4e29`: the plan's AC-1.4 Then, the D-7 row (marked replaced), the scope line, the `orgEvents` sketch and T-10 now describe the combined row. The proto `via` comment no longer says "empty on the person's own row"; it is regenerated (comment-only diff).
+- R6-QCK-2 → `21529b405`: rewrapped the `PersonEvents` and `orgEvents` doc comments.
+Gate: PASS.
+
 ## Cost
 Plan: 4,785 words (check-plan-docs info line).
 
@@ -285,4 +291,5 @@ Plan: 4,785 words (check-plan-docs info line).
 | U5 | orchestrator (quick fix) | — | — |
 | U6 | implementer | sonnet | 107k |
 | U6 | quick-lens reviewer | opus | 42k |
+| U7 | orchestrator (quick fix) | — | — |
 | | **Total** | | **1,762k** |
