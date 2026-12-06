@@ -16,7 +16,7 @@ Reviewers: CON, MNT, SEC+PRF. Skipped: UX (no `macos/App/**`, strings, or error 
 | MNT-1, CON-5 | MNT, CON | minor | `BeginWrite`/`EndWrite` comments still describe the deleted busy flag | Fix now → F-2 | stale comment in a changed file; tx.go:141,190 |
 | CON-3 | CON | major | Plan has no Landed note (STEP-3, DoD) | Fix now → F-3 | verified: only the Status line changed in 78b125af6; F-1 is now a difference from the plan |
 | CON-4 | CON | minor | T-2 rollback rows read after `EndWrite`, cannot see the closed phase | Rejected | `RunChanges` runs no step between the deferred `Rollback` and `EndWrite` (run.go:48-49), so no T-2 row can observe it; T-3 `TestBeginWriteRefusesReads` covers the rollback phase directly (AC-2.3) |
-| MNT-3 | MNT | minor | `Graph` holds `db` and `alt` of one type; fold `alt` into `db` with a write-graph marker | Follow-up | D-3 chose to keep `alt`; the change reaches `cache.go`, outside In. Home to ask the user |
+| MNT-3 | MNT | minor | `Graph` holds `db` and `alt` of one type; fold `alt` into `db` with a write-graph marker | Follow-up | D-3 chose to keep `alt`; the change reaches `cache.go`, outside In. Dropped by the user (2026-12-05) |
 
 Nits (logged): `MNT-4 · core/database/tx.go:70 · drop unused receiver r on refusedContext.Done, one line` · `MNT-5 · core/database/tx.go:76 · closedChan → refusedDone`
 
@@ -47,7 +47,7 @@ Reviewers: CON (Scope `78b125af6...854815fb0`). Not re-sent: MNT, SEC+PRF (minor
 No findings. CON-1, CON-2, CON-3 **Resolved** (verified by the round-2 reviewer; targeted tests pass).
 
 ## Result
-Gate PASS at `854815fb0` · open: none · follow-ups: MNT-3 (home pending the user) · to user: —
+Gate PASS at `854815fb0` · open: none · follow-ups: MNT-3 (dropped by the user) · to user: —
 
 ## Cost
 Plan: 3,094 words (check-plan-docs info line).
