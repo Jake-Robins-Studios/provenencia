@@ -1,7 +1,7 @@
 # Ship log — S18-35 The highlighted option is spoken in Find and combo boxes
 
 **Plan:** [`S18-35-highlighted-option-spoken.md`](S18-35-highlighted-option-spoken.md) · **Branch:** `s18-35-highlighted-option-spoken` · **PR:** #1171
-**State:** fixing 1
+**State:** ready
 
 ## Round 0 — implement
 Head `d46cd6269`. Gate PASS (orchestrator re-run). Report deviations: `attached(_:)` keeps a five-member tuple (fifth is `accepted`; only the `announced:` parameters went); version 0.73.0 → 0.73.1; speech change and remote-box landing (D-9) share one commit since they do not compile apart; `PVChangesAnnouncer` is unconstrained over `Value` with equality passed as a closure (avoids an `#IsolatedConformances` warning). Manual check (§10) not run: needs VoiceOver.
@@ -53,6 +53,18 @@ Failing test first: `SourceMoveModelTests` — two targets titled "1851 census",
 Do: where a caller's row draws more than its label (a subtext, a badge such as the suggested-fields data type, any custom `row` content), pass `spokenLabel` that reads what the row shows, joined with `L10n.DesignSystem.spokenJoin` (or the caller's existing accessibility text). A caller whose row shows only its label passes nothing. Say in the README ComboBox row and `add-ui-component` that a caller whose row shows more than its label passes `spokenLabel`, because `PVPopupListRow` reads that one label and hides the row's children.
 Check: the test passes; for each file listed, every `PVComboBoxOption(` with a non-empty `subtext:` or custom row content passes `spokenLabel:` (list them in the report); scripts/check-pr.sh PASS.
 
+## Round 1 — fix
+Head `913a39d30`. Gate PASS (orchestrator re-run). F-1 to F-6 done. F-6 added `spokenLabel` to Move Source, Metadata, Source type rows, suggested fields (with `CatalogFieldDataTypeBadge.spokenName(for:)`), the format preview's Source picker, Properties, and the composer's term, subject and field options (restores what this PR took away). F-3's test was written with the initializer (would not compile first).
+Minors read by the orchestrator: PRF-1 Resolved (`speech: isOpen ? speech : nil`; landing key empty when closed or local). MNT-1 Resolved (`PVPopupListSpeech.init(rows:highlight:…)`; `Row(index:` only inside it). MNT-2 Resolved (`PVTextAreaCompletion.emptyText`; remaining `emptyLabel:` hits are `PVComboBox`'s own fixed-resource inits). CON-3 Resolved.
+
+## Round 2 — review
+Reviewers: CON, UX (Fix-now blocker or major in round 1). Scope `d46cd6269...913a39d30`.
+
+CON: CON-1 Resolved, CON-2 Resolved; no new findings. UX: UX-1 Resolved; no new findings.
+
+## Result
+Gate PASS at `913a39d30` · open: none · follow-ups: none · to user: CON-2/UX-1 answered (each caller passes `spokenLabel`; D-7 stands).
+
 ## Cost
 Plan: 4,556 words (check-plan-docs info line).
 
@@ -63,3 +75,7 @@ Plan: 4,556 words (check-plan-docs info line).
 | 1 | MNT | opus | 91k |
 | 1 | UX | opus | 90k |
 | 1 | SEC+PRF | opus | 77k |
+| F1 | implementer | sonnet | 107k |
+| 2 | CON | opus | 62k |
+| 2 | UX | opus | 55k |
+| | **Total** | | **803k** |
