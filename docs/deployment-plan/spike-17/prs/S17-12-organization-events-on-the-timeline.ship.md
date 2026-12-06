@@ -135,6 +135,25 @@ Review (quick lens):
 
 Nits (logged): `QCK-3 · timeline_test.go:416 · viaPeople's comment says "the one row"; eventsNamed has one caller`
 
+## User round 2 — implementer + review
+Batch: QCK-1, QCK-2, QCK-3 from user round 1's review. Path chosen by the user (2026-12-06): implementer + review.
+
+### Fix plan U2
+
+**V-1 — Members merge in linear time; Scale measured** (QCK-1)
+Files: `core/database/persondetail/members.go` (`addMember`, `orgMembers`), `core/database/persondetail/timeline.go` (`orgEvents`), `core/database/persondetail/timeline_budget_test.go`.
+Failing test first: add 500 members with no life dates (their windows reach every event) to the `heavy` organization in `TestTimelineBudgets`; keep its cold and warm budgets. Record the timings before and after the fix in the report.
+Do: no per-member scan of an event's participants. Merge a person's memberships in one organization once, in `orgMembers` (one entry per person, roles collected, since a person's memberships in an organization do not depend on the event; an entry carries each membership's window so overlap is still tested per membership), and keep a per-event `map[string]int` from person id to position for the merge across organizations and with direct participants. Build the 500 members without one Canon transaction each if a batch helper exists or can be added beside `Canon.Organization` in `graphcachetest`; the fixture must not add minutes to the `persondetail` package (report its package time from the gate).
+Check: `TestTimelineBudgets` within budget with the 500 members; `TestPersonEventsViaOrganization` and `TestPersonEventsQueryCount` pass.
+
+**V-2 — One read of the members' summaries** (QCK-2)
+Files: `members.go`, `timeline.go` (`PersonEvents`).
+Do: the members' `PersonSummary` rows read in `orgMembers` reach `PersonEvents`, which does not read them again: either pass them out with the members and append them to the rows `NewSummaries` gets, or collect candidate members and filter after the single existing `PersonsByIDs`. Pick the one with fewer moving parts; say which in the report.
+Check: `TestPersonEventsQueryCount/organization members` still equal at 1 vs 40 members, and its count does not rise.
+
+**V-3 — Test comment** (QCK-3, nit)
+Files: `timeline_test.go`. Fix `viaPeople`'s comment ("every row"), inline `eventsNamed` if it has one caller.
+
 ## Cost
 Plan: 4,785 words (check-plan-docs info line).
 
