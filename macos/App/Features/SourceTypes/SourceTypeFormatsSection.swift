@@ -96,7 +96,12 @@ private struct SourceTypeFormatsPreviewPicker: View {
                             get: { formats.effectivePickID ?? "" },
                             set: { formats.pick(sourceID: $0.isEmpty ? nil : $0) }
                         ),
-                        options: sources.map { PVComboBoxOption(value: $0.id, label: $0.title, subtext: $0.ref) },
+                        options: sources.map {
+                            PVComboBoxOption(
+                                value: $0.id, label: $0.title, subtext: $0.ref,
+                                spokenLabel: L10n.DesignSystem.spokenJoin([$0.title, $0.ref])
+                            )
+                        },
                         placeholder: L10n.SourceTypes.Formats.previewPlaceholder(type: typeLabel),
                         emptyLabel: L10n.SourceTypes.Formats.previewNoMatch,
                         label: L10n.SourceTypes.Formats.previewWith,
@@ -242,7 +247,7 @@ private struct SourceTypeFormatEditor: View {
                 guard let row = formats.placeholder(form, id: option.value) else { return }
                 formats.didComplete(row, into: form)
             },
-            emptyLabel: { L10n.SourceTypes.Formats.completionEmpty(query: $0) }
+            emptyText: { L10n.SourceTypes.Formats.completionEmpty(query: $0) }
         )
     }
 }

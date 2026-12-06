@@ -31,7 +31,7 @@ struct PVTextAreaCompletionTests {
                 accepted.value.append(option.value)
                 return (text: option.value + "}", caretAfter: context.range.location + option.value.count + 1)
             },
-            emptyLabel: { _ in "No match" }
+            emptyText: { _ in "No match" }
         )
     }
 
