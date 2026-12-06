@@ -36,6 +36,7 @@
 - T-10 is a subtest of `TestListPersonEvents`.
 - The "via" spoken tail sits where the role tail goes, before age (AC-2.2).
 - T-2's "person's summary absent from the read" has no test of its own: a person always has a summary row. `TestMembershipWindow` covers the zero summary ("undated, no life", "start before, no birth"). T-6 measured cold 14.3 ms, warm 1.35 ms.
+- User round 1 (brief S17-D12, archived): U-1 a closed bar's tether leaves its top (`Mark.pointY`; `openEndPointInset` names the 8pt). U-2 the static Newsreader 500 italic is bundled; `font.italic()` resolves to it with no `italic:` parameter on `PVFont.display`. U-3 a via row lists the organization's other members whose membership window overlaps the event, with the membership role, after the direct participants (`orgMembers`, `hops.MembersOfOrganization`). U-4 the brief and its review log are archived.
 
 ## 1. Objective
 

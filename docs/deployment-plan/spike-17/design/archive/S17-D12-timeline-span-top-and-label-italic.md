@@ -3,13 +3,13 @@
 **Kind:** Claude Design board (**enhancement** of the Person board's Timeline frames: where a dated span's row sits against the lifeline, and the display face's italic, which a research label in the Timeline's row title and the page header both need. The switcher, the lifeline's marks, the via links, the folds and every other part of the row stay as they are)
 **Spike:** Provenencia Spike 17, slice 5
 **View:** the Person page, Timeline section
-**Implements later as:** PR **S17-12** (a user round after hand-off on [#1176](https://github.com/Jake-Robins-Studios/provenencia/pull/1176); user, 2026-12-06)
+**Implements later as:** PR **S17-12** (a user round after hand-off on [#1176](https://github.com/Jake-Robins-Studios/provenencia/pull/1176); user, 2026-12-06). Landed in S17-12 [#1176](https://github.com/Jake-Robins-Studios/provenencia/pull/1176)
 **Board:** the Person board [N9V52ewQjxeNvh3Az3YkXQ](https://claude.ai/artifact/N9V52ewQjxeNvh3Az3YkXQ), file `Person Detail - Timeline`, frames `tv-1a`, `tv-2` (TS-5 members, TS-1 spans), `tv-4` (TS-1 – TS-3), `tv-5` (TS-4), agreed 2026-12-06
 **Review:** [`S17-D12-timeline-span-top-and-label-italic.review.md`](S17-D12-timeline-span-top-and-label-italic.review.md)
 **Depends on:** S17-D7 (archived): the Timeline frames `tv-1a`, `tv-1b`, `tv-2`, `tv-3` this board extends
-**Related:** [`S17-D7`](archive/S17-D7-timeline-via-organization.md); [`S17-D9`](archive/S17-D9-working-label-editor.md) (the research label); [`macos-client-patterns.md` § 9](../../../macos-client-patterns.md#9-window-widths-regular-and-wide)
-**Design system layers:** [`docs/design-system-layers.md`](../../../design-system-layers.md)
-**Skill:** [`add-design-brief`](../../../../.agents/skills/add-design-brief/SKILL.md); [`add-ui-component`](../../../../.agents/skills/add-ui-component/SKILL.md)
+**Related:** [`S17-D7`](S17-D7-timeline-via-organization.md); [`S17-D9`](S17-D9-working-label-editor.md) (the research label); [`macos-client-patterns.md` § 9](../../../../macos-client-patterns.md#9-window-widths-regular-and-wide)
+**Design system layers:** [`docs/design-system-layers.md`](../../../../design-system-layers.md)
+**Skill:** [`add-design-brief`](../../../../../.agents/skills/add-design-brief/SKILL.md); [`add-ui-component`](../../../../../.agents/skills/add-ui-component/SKILL.md)
 
 Paste this entire document into Claude Design as the requirements for one board. This file is the whole prompt.
 
@@ -164,7 +164,7 @@ Draw the pane only; no app sidebar. Change the existing Timeline frames of the P
 
 ## 7. Handoff
 
-When the board is agreed: the Board line here and [`README.md`](README.md) record it, and the S17-12 ship log opens a user round that carries TS-1 – TS-4 and TS-W1 to the PR. When S17-12 lands, this brief moves to the spike's design archive.
+When the board is agreed: the Board line here and [`README.md`](../README.md) record it, and the S17-12 ship log opens a user round that carries TS-1 – TS-4 and TS-W1 to the PR. When S17-12 lands, this brief moves to the spike's design archive.
 
 For the builder (not for Claude Design):
 - **Point.** `PersonTimelineLifelineTests`' closed-bar check (a closed bar's point at its middle) moves to its top; "a year is a bar" and the open-start and both-open checks stay. The target check (`targets.last { $0.mark.hit.contains(mark.pointY) }`) must still pass: a bar's `hit` reaches 6pt past its top. `PersonTimelinePlacementTests` read `pointY` rather than hard-coding a middle, so none of their assertions is expected to change; a failure there is a defect in the change, not a value to update. Add a TS-3 test: two closed spans a year apart, the second row's top at or below the first row's bottom, its anchor still at the second bar's top.
