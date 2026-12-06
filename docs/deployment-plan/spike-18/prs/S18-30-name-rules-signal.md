@@ -13,7 +13,7 @@
 **Rules that bind:** `.cursor/rules/go-tests.mdc`
 **Context:** [audit H14](../app-audit.md#h14--skills-teach-the-wrong-write-and-cache-patterns), audit L39 (part); working rule (Batch 9) "Every cache updates from a signal; none is dropped by hand"; bar 17's second clause; [`docs/catalog-caches.md`](../../../catalog-caches.md); [`core/database/effects/README.md`](../../../../core/database/effects/README.md)
 **Planned:** 2026-12-06 against `main` @ `be44598`
-**Review:** — (not reviewed yet)
+**Review:** [`S18-30-name-rules-signal.review.md`](S18-30-name-rules-signal.review.md) — Fits with changes / Ready with changes, 1 round
 
 ### Implementer — read this first
 
@@ -30,11 +30,11 @@
 
 ## 1. Objective
 
-The alias index (`namealiases.index`) and the default name format (`nameformats.default`) are the only cache entries a writer must drop by hand: each package exports an `Invalidate` that nothing in production calls, and the name tables are `Unaudited` in the effects registry, so a write to them reports nothing. This PR gives the name tables a catalog-wide list, `name_rules`, and both entries drop on it; the match index and the Evidence layers follow through their `DerivedFrom`. Both `Invalidate` functions and the unused `AddProductNicknames` go, and the skill and caches doc that teach the hand drop say what the code does. Audit H14; working rule (Batch 9) "Every cache updates from a signal".
+The alias index (`namealiases.index`) and the default name format (`nameformats.default`) are the only cache entries a writer must drop by hand: each package exports an `Invalidate` that nothing in production calls, and the name tables are `Unaudited` in the effects registry, so a write to them reports nothing. This PR gives the name tables a catalog-wide list, `name_rules`, and lets a cache entry derive from a list as it derives from the vocabulary; the match index and Evidence layers follow through their own `DerivedFrom`. Both `Invalidate` functions and the unused `AddProductNicknames` go, and the docs that teach the hand drop are corrected.
 
 **Why now.** Nothing writes these tables after create today. The signal exists so the first name format or alias editor reports its change through `writes.Run` like every other write, instead of remembering a call.
 
-**What stays.** Install, Load, Warm, `Rules`, `LoadFor` and what every read returns. The tables' schema. The match index rebuild a name rules change causes is the first editor's to weigh.
+**What stays.** Install (still `Install(c) error`, user 2026-12-06), Load, Warm, `Rules`, `LoadFor` and what every read returns. The tables' schema. What a vocabulary commit empties. The match index rebuild a name rules change causes is the first editor's to weigh.
 
 ## 2. User stories
 
@@ -42,9 +42,9 @@ The alias index (`namealiases.index`) and the default name format (`nameformats.
 
 | AC | Given / when | Then |
 | --- | --- | --- |
-| AC-1.1 | A warmed catalog with a proposal made; a `writes.RunChanges` that inserts a `name_alias_members` row and returns a `name_alias_table` update of its table | `namealiases.Index`, `nameformats.Default` and `promotealign.MatchIndex` hold nothing; no Evidence layer or candidates key is held |
-| AC-1.2 | The same catalog; a `writes.RunChanges` that updates a `name_format_profiles` row's label and returns a `name_format_profile` update | The same three entries and the two keyed entries hold nothing |
-| AC-1.3 | The same catalog; `Graph.OnCommit` with `Lists: [property_vocabulary]` (a vocabulary commit, no name table) | `namealiases.Index` and `nameformats.Default` are still held; the match index drops (it is derived from the vocabulary) |
+| AC-1.1 | A warmed catalog with a proposal made; a `writes.RunChanges` that inserts a `name_alias_members` row and returns a `name_alias_table` update of its table (D-2's `members` field) | `namealiases.Index`, `nameformats.Default` and `promotealign.MatchIndex` hold nothing; no `evidencelayer.layers` or `promotealign.candidates` key is held |
+| AC-1.2 | The same catalog; a `writes.RunChanges` that updates the default `name_format_profiles` row's label and returns its `name_format_profile` update | The same as AC-1.1 |
+| AC-1.3 | The same catalog; `Graph.OnCommit` with `Lists: [property_vocabulary]` | `namealiases.Index` and `nameformats.Default` are still held; the match index holds nothing |
 | AC-1.4 | `Graph.OnCommit` with a set holding `Structure` and `name_rules` | `namealiases.Index` and `nameformats.Default` hold nothing |
 | AC-1.5 | `effects.Resolve` on a `name_alias_table` update, and on a `name_format_profile` create | `Lists` is `[name_rules]` for each |
 
@@ -53,7 +53,7 @@ The alias index (`namealiases.index`) and the default name format (`nameformats.
 | AC | Given / when | Then |
 | --- | --- | --- |
 | AC-2.1 | `rg -n "func Invalidate" core` | No hit |
-| AC-2.2 | `rg -n "Invalidate\b\|AddProductNicknames" .agents .cursor docs/*.md core --glob '!*_test.go'` | No hit naming the removed functions |
+| AC-2.2 | `rg -n "namealiases\.Invalidate|nameformats\.Invalidate|AddProductNicknames|NicknameAdd" .agents .cursor docs/*.md core api macos` | No hit outside `docs/deployment-plan/` |
 
 ## 3. Scope
 
@@ -61,10 +61,11 @@ The alias index (`namealiases.index`) and the default name format (`nameformats.
 | --- | --- |
 | `effects.ListNameRules` and its Swift `CatalogList` case | STEP-1, AC-1.5 |
 | `name_alias_tables` and `name_format_profiles` become audited entries that move `name_rules` | STEP-1, AC-1.5 |
-| Both whole entries drop on `name_rules`; a `Structure` commit still reaches catalog-lifetime entries | STEP-2, AC-1.1, AC-1.2, AC-1.3, AC-1.4 |
+| A catalog-wide list is a graphcache `Source`; the vocabulary becomes the `property_vocabulary` list source | STEP-2, AC-1.3, AC-1.4 |
+| Both name entries derive from `name_rules` | STEP-2, AC-1.1, AC-1.2 |
 | `namealiases.Invalidate`, `nameformats.Invalidate`, `AddProductNicknames` and its helpers go; the `Begin` guard row goes | STEP-3, AC-2.1 |
 | Tests that called `Invalidate` use the signal or drop the entry directly | STEP-3, STEP-4 |
-| `use-catalog-session` line 62, `catalog-caches.md` rows, `add-seeded-vocabulary`, `seeded-vocabulary.md`, effects README, package docs | STEP-5, AC-2.2 |
+| `use-catalog-session`, `catalog-caches.md`, `add-seeded-vocabulary`, `seeded-vocabulary.md`, effects README, package docs | STEP-2, STEP-5, AC-2.2 |
 
 | Out | Home |
 | --- | --- |
@@ -72,51 +73,48 @@ The alias index (`namealiases.index`) and the default name format (`nameformats.
 | The app reloading `WorkspaceSession.nameFormat`, the Conclusion lists or any page on `name_rules` | the first name format editor's plan; not planned |
 | The stored Conclusion summary rows (`displays`), which read the name format and do not drop on `name_rules` | the first name format editor's plan; not planned |
 | Audit entries of their own for the facet tables and `project_settings` (D-2) | not planned |
-| Folding the vocabulary's special case in `OnCommit` into the same list mechanism | not planned |
+| Converting `nameformats.Install` and `namealiases.Install` to `Install(tx)` through `installSeed` | not planned (user, 2026-12-06) |
+| The three unrelated "Invalidate" words in `add-workspace-place` (lines 64, 204) and `review-pr/lenses/maintainability.md:186` | not planned: they name the Swift session's invalidation |
 
 ## 4. Current state
 
 | Area | Where | Today |
 | --- | --- | --- |
-| Effects | `core/database/effects/registry.go` `registry` (lines 595–604) | The seven name tables and `project_settings` are `{Unaudited: true}`: a write to them resolves no list and sends no notice |
+| Effects | `core/database/effects/registry.go` `registry` (lines 596–604) | The name tables (`name_value_parts`, the four `name_format_profile*`, the three `name_alias_*`) and `project_settings` are `{Unaudited: true}`: a write to them resolves no list and sends no notice |
 | Effects | `core/database/effects/registry.go` `Lists`, `List` constants | Six lists; none for the name tables |
-| Effects | `core/database/effects/registry.go` `Effect.validate` | An `Unaudited` entry may declare only `Search` |
 | Write path | `core/writes/run.go` `RunChanges` | A batch of only `Unaudited` changes records no revision and notifies no listener, so `graphcache.OnCommit` never sees it |
-| Cache | `core/database/namealiases/namealiases.go` `Index` (`init`), `Invalidate` | Catalog-lifetime whole entry with no Apply; `Invalidate` drops it by hand and has no production caller |
-| Cache | `core/database/nameformats/nameformats.go` `Default` (`init`), `Invalidate`, package doc | Same shape; the package doc tells a future writer to call `Invalidate` |
-| Cache | `core/database/graphcache/commit.go` `OnCommit` | A `Structure` set calls `g.Drop()` and returns before `applyEntries`, so a catalog-lifetime entry never sees that commit |
-| Cache | `core/database/graphcache/cache.go` `DropNamedGraphs`, `DropDeletedGraphs` | Exported Apply helpers for keyed entries; none for a whole entry |
+| Cache | `core/database/graphcache/cache.go` `Source`, `vocabularySource`, `Vocabulary.source`, `register`, `RegisterKeyed` (the Narrow check) | The vocabulary is the one source that is not an entry; `register` refuses it for a catalog entry |
+| Cache | `core/database/graphcache/commit.go` `OnCommit` | `set.Has(ListPropertyVocabulary)` resets the vocabulary and calls `g.readers(vocabularySource, …)`, before the `Structure` early return. No other list reaches an entry |
+| Cache | `core/database/namealiases/namealiases.go` `Index` (`init`), `Invalidate`, package doc (lines 1–7) | Catalog-lifetime whole entry with no `DerivedFrom`; `Invalidate` drops it by hand and has no production caller; the doc names both removed functions |
+| Cache | `core/database/nameformats/nameformats.go` `Default` (`init`), `Invalidate`, package doc (lines 1–8) | Same shape; the doc tells a future writer to call `Invalidate` |
 | Derived | `core/database/promotealign/index.go` `MatchIndex`; `core/database/evidencelayer/evidencelayer.go` `Layers` | `DerivedFrom` `namealiases.Index` and/or `nameformats.Default`: they empty when those drop. Correct as is |
 | Unused | `core/database/namealiases/add.go` `AddProductNicknames`, `NicknameAdd`, `productNicknames`, `addProductNicknames`, `memberSet`, `loadMemberSets`, `tokenSet`, `supersetCount`, `isSubset`, `setContains`, `soleSmallerSet`, `insertMissing`, `insertNicknameTable` | No production caller; commits through `db.Begin()`. `insertSet`, `aliasTokens` and `valueWords` in the same file are used by `Install` |
-| Guard | `core/writes/begin_test.go` `beginRows` row `core/database/namealiases/add.go#AddProductNicknames` | `{beginSetup, "no caller; S18-30 deletes it"}`; the stale check fails once the function goes |
-| Swift | `macos/App/Features/Workspace/Session/CatalogMutation.swift` `CatalogList` | Mirrors `effects.Lists`; `api/ffi/swift_vocabulary_test.go` "catalog-wide lists" holds the two equal |
+| Guard | `core/writes/begin_test.go` row `core/database/namealiases/add.go#AddProductNicknames` | `{beginSetup, "no caller; S18-30 deletes it"}`; the stale check fails once the function goes |
+| Swift | `macos/App/Features/Workspace/Session/CatalogMutation.swift` `CatalogList` | Mirrors `effects.Lists`; `api/ffi/swift_vocabulary_test.go` `TestSwiftVocabularyMatchesGo` "catalog-wide lists" holds the two equal |
 | Docs | `.agents/skills/use-catalog-session/SKILL.md:62` | "a writer calls the owning package's `Invalidate`" |
-| Docs | `docs/catalog-caches.md` rows `namealiases.index`, `nameformats.default`, Swift row "Name format" | "none; `Invalidate` drops it"; the Swift row says "a name format write" updates it, which nothing does. "Known exceptions: None" is false until this PR |
-| Docs | `docs/seeded-vocabulary.md:563`, `.agents/skills/add-seeded-vocabulary/SKILL.md:31` | Name `Invalidate` and `AddProductNicknames` |
+| Docs | `docs/catalog-caches.md:5` (the Rule), rows `namealiases.index`, `nameformats.default`, Swift row "Name format" | The Rule names the vocabulary as the only non-entry source; the two rows say "none; `Invalidate` drops it"; the Swift row says "a name format write" updates it, which nothing does. "Known exceptions: None" becomes true with this PR and stays as written |
+| Docs | `docs/seeded-vocabulary.md:563`, `.agents/skills/add-seeded-vocabulary/SKILL.md:21`, `:31`, `:163` | 563 and 31 name `Invalidate` and `AddProductNicknames`; 21 and 163 justify the two `Install(c)` seeds by the tables being unaudited |
 | Docs | `core/database/effects/README.md:17` | Lists the six lists |
-| Tests | `core/database/namealiases/namealiases_test.go` `TestWarmHoldsAliasTablesUntilInvalidated`, `TestAddProductNicknamesFillsAnEmptyCatalog`, `TestAddProductNicknamesGrowsTheShortList`, `TestWarmClosedCatalog` | Call `Invalidate` or `AddProductNicknames` |
+| Tests | `core/database/namealiases/namealiases_test.go` `TestWarmHoldsAliasTablesUntilInvalidated`, `TestAddProductNicknamesFillsAnEmptyCatalog`, `TestAddProductNicknamesGrowsTheShortList`, `TestWarmClosedCatalog`, helper `setsWithAll` | Call `Invalidate` or `AddProductNicknames`; `setsWithAll` has no other caller |
 | Tests | `core/database/nameformats/nameformats_test.go` `TestWarmClosedCatalog` | Calls `Invalidate` on a closed catalog |
 | Tests | `core/database/promotealign/memo_test.go` `TestEntriesFollowSignals` "a name format change" (line 290), the warm-fixture case "a name format change" (line 837) | Call `nameformats.Invalidate` to stand for a name format write |
 | Tests | `core/database/evidencelayer/evidencelayer_test.go` "a name format change empties it" (line 145) | Same |
 | Tests | `core/database/promotealign/bench_test.go` `BenchmarkCacheSizes` (707–708), `core/database/conclusionsummaries/placechains_test.go` (786) | Call `Invalidate` to empty the entries before a measured fill |
-| Tests | `core/database/effects/lists_test.go` `TestResolveLists` | Table of changes → lists |
 
-**Precedent.** The vocabulary commit is the same shape one level up: `ListPropertyVocabulary` on the vocab entries, and `OnCommit` empties what is derived from the vocabulary; the tests stand a commit up with `OnCommit(effects.Commit{…Lists: …})` (`memo_test.go:283`). Copy that for the tests. Facets reported as their parent's change: `name_value_parts` stays `Unaudited` and a parts write is a `name_value` change. Copy that for D-2.
+**Precedent.** The vocabulary is today's one non-entry `Source`; this PR makes it one case of a list source. The tests stand a commit up with `OnCommit(effects.Commit{Activity: effects.Activity{Revision: 1 << 40}, Effects: effects.Set{Lists: …}})` (`memo_test.go:283`). A facet reported as its parent's change: `core/database/namevalues/namevalues.go:178` reports parts as a `name_value` update with a `parts` field.
 
 ## 5. Decisions
 
 | ID | Decision | Why | Rejected |
 | --- | --- | --- | --- |
-| D-1 | The signal is a catalog-wide list, `ListNameRules = "name_rules"`, last in `Lists`, with its Swift `CatalogList` case | A name format or alias table is a catalog-wide fact no row id names: the definition of a `List`; the client will need it to reload names | A Set field read only by graphcache — a second mechanism for the same kind of fact |
-| D-2 | Only `name_alias_tables` (`Entity: "name_alias_table"`) and `name_format_profiles` (`Entity: "name_format_profile"`) become audited entries, each `Lists: []List{ListNameRules}`. The facets and `project_settings` stay `Unaudited`; a write to a facet, or a change of which profile is the default, is reported as a change of its parent table or profile | As `name_value_parts` under `name_value`; facet rows have no 16-byte id `audit.Record` needs | Facet entries — their CASCADE FKs would turn `Audited` and need deleteimpact facet releases for tables nothing deletes |
-| D-3 | `graphcache.DropOnList[T any](l effects.List)` *(new)* returns a whole entry's Apply that calls `w.Drop(g)` when `set.Has(l)`; both entries set `Apply` to `DropOnList` over `effects.ListNameRules` | One helper beside `DropNamedGraphs`; `Whole.Drop` already empties every reader | A `WholeEntry` field — new registry surface for two users |
-| D-4 | In `OnCommit`'s `Structure` branch, after `g.Drop()`, run `g.applyEntries(nil, set, nil)` before `verifyIfSet` | `Drop` keeps catalog-lifetime entries, so they must still see the commit; after `Drop` only those are held | A name-rules special case in `OnCommit` |
-| D-5 | `add.go` is deleted; `insertSet`, `aliasTokens` and `valueWords` move to `namealiases.go` beside `Install`, unchanged | They are `Install`'s helpers; everything else in `add.go` dies with `AddProductNicknames` | Keeping `add.go` for three helpers — its name says what is gone |
-| D-6 | Tests that stood for a name format write call `OnCommit` with a `name_rules` set; tests that only reset before a measured fill call `namealiases.Index.Drop(c.Graph())` / `nameformats.Default.Drop(c.Graph())` | The first exercise the signal; the second are not about a write (map scope) | — |
-| D-7 | `TestWarmClosedCatalog` in both packages keeps its `Warm` check and loses the `Invalidate` check | `Warm` still exists | — |
-| D-8 | The `name_rules` doc comment says what moves it and that nothing in the app follows it yet; the Swift case says the same | No key follows it until an editor exists (Out) | — |
+| D-1 | The signal is a catalog-wide list, `ListNameRules = "name_rules"`, last in `Lists`, with its Swift case; its doc says nothing in the app follows it yet | A name rule set is a catalog-wide fact no row id names: the definition of a `List` | A `Set` field read only by graphcache: a second mechanism |
+| D-2 | Only `name_alias_tables` (`Entity: "name_alias_table"`) and `name_format_profiles` (`Entity: "name_format_profile"`) become audited, `Lists: []List{ListNameRules}`. Facets and `project_settings` stay `Unaudited`; a writer reports a facet write as an update of its parent with a field named for the facet (`members`, `roles`; `parts`, `roles`, `weights`), and a default switch as an update of the new default profile with field `default` (`false` → `true`) | The `namevalues` `parts` precedent; facet rows have no 16-byte id | Facet entries: their CASCADE FKs would turn `Audited` and need deleteimpact releases |
+| D-3 | An `effects.List` is a `graphcache.Source` through `graphcache.OnList(l)`; `Vocabulary{}` is the `property_vocabulary` list source; `OnCommit` empties the readers of every list in `set.Lists` before the `Structure` return | One way to derive from a catalog-wide fact, declared in `DerivedFrom`; reaches catalog entries on a `Structure` commit as the vocabulary already does | An `Apply` helper plus a `Structure`-branch call: two shapes for one job |
+| D-4 | `register` refuses the vocabulary list source for a catalog entry, as today, and allows any other list source | The vocabulary lives with the graph; the name rules do not | — |
+| D-5 | `add.go` is deleted; its three surviving helpers move unchanged to `namealiases.go` beside `Install` | Everything else in it dies with `AddProductNicknames` | — |
+| D-6 | Tests that stood for a name format write commit `name_rules`; tests that reset before a measured fill call `Drop` on the entry | The first exercise the signal; the second are not about a write | — |
 
-**Rules this plan bends.** None.
+**Rules this plan bends.** `add-seeded-vocabulary` (lines 21, 163): a seed runs through `installSeed`, and `nameformats` / `namealiases` keep `Install(c) error` only because their tables were outside audit. D-2 makes the two parent tables audited, so their create-time rows now commit without a revision → the user kept the exception (2026-12-06) → STEP-5 rewords both lines to say the two seeds stay outside `installSeed` by that choice.
 
 ## 6. Design
 
@@ -124,54 +122,54 @@ The alias index (`namealiases.index`) and the default name format (`nameformats.
 
 | New *(this PR adds)* | Kind | Closest existing | Why not reuse or extend it |
 | --- | --- | --- | --- |
-| `effects.ListNameRules` *(new)* | const | `ListPropertyVocabulary` | A different fact; a list per fact is the registry's shape |
-| `CatalogList.nameRules` *(new)* | Swift case | `CatalogList.counts` | Mirror required by the parity test |
-| `graphcache.DropOnList` *(new)* | func | `graphcache.DropNamedGraphs` | That one is keyed and reads graph ids |
-| `TestNameRulesDropTheirEntries` *(new)* | test | `TestEntriesFollowSignals` (`memo_test.go`) | Its `none` helper checks keyed entries only; this one checks the whole entries through a real write. It reuses `newEntriesWorld` |
+| `effects.ListNameRules` *(new)* | const | `ListPropertyVocabulary` | A different fact; one list per fact is the registry's shape |
+| `CatalogList.nameRules` *(new)* | Swift case | `CatalogList.counts` | Mirror the parity test requires |
+| `graphcache.OnList` *(new)*, `listSource` *(new, unexported)* | func | `Vocabulary.source`, `vocabularySource` | Extends it: the vocabulary becomes one list source, and the constant goes |
+| `TestNameRulesDropTheirEntries` *(new)* | test | `TestEntriesFollowSignals` (`memo_test.go`) | That test's `none` checks keyed entries; this one checks the whole entries through a real write, on the same `newEntriesWorld` |
 
-**Builds on.** The effects registry's lists (`effects.Lists`, `Effect.Lists`), the graphcache registry's `Apply` and `DerivedFrom`, the parent-carries-facet pattern of `name_values`.
-**Deletes.** `namealiases.Invalidate`; `nameformats.Invalidate`; `core/database/namealiases/add.go` with every symbol §4 lists as unused; the `begin_test.go` row for it; `TestAddProductNicknamesFillsAnEmptyCatalog`, `TestAddProductNicknamesGrowsTheShortList`, and any `namealiases_test.go` helper left with no caller once they go (`rg -w` each helper they use).
-**Next adds.** A name format or alias editor returns a `name_format_profile` or `name_alias_table` change through `writes.Run` and gets the drop; its client side follows `.list(.nameRules)`. A third catalog-lifetime entry that reads catalog-wide rows uses `DropOnList`.
+**Builds on.** The effects lists (`effects.Lists`, `Effect.Lists`), graphcache's `DerivedFrom` and `readers`, the `namevalues` parent-carries-facet pattern.
+**Deletes.** `vocabularySource`; `namealiases.Invalidate`; `nameformats.Invalidate`; `core/database/namealiases/add.go` with every symbol §4 lists as unused; the `begin_test.go` row; `TestAddProductNicknamesFillsAnEmptyCatalog`, `TestAddProductNicknamesGrowsTheShortList` and `setsWithAll` (`insertTable`, `hasSet` and `tableByKey` keep other callers).
+**Next adds.** A name format or alias editor returns D-2's change through `writes.Run` and gets the drop; its client side follows `.list(.nameRules)`. Any later entry derived from a catalog-wide list declares `DerivedFrom: OnList(l)`.
 
 ### Reach
 
-None — no write reaches the name tables today; the new `Structure` branch call reaches only catalog-lifetime entries, and the two that exist gain Apply in this PR.
+None — no production write reaches the name tables; the list loop in `OnCommit` reaches only entries that declare a list source, which are the vocabulary's readers (unchanged) and the two name entries.
 
 ### Scale
 
-At the map's Scale (16,000 persons): a `name_rules` commit drops the alias index (0.77 MB), the name format (1.5 KB) and, through `DerivedFrom`, the match index (111.7 MB, rebuilt on the next proposal), every Evidence layer and every candidates key. No write makes that commit in this PR; the editor's plan weighs it (working rule). A commit without `name_rules` costs one `set.Has` per held name entry.
+At the map's Scale (16,000 persons): a `name_rules` commit drops the alias index (0.77 MB), the name format (1.5 KB) and, through `DerivedFrom`, the match index (111.7 MB, rebuilt on the next proposal), every Evidence layer and every candidates key. No write makes that commit in this PR; the editor's plan weighs it (working rule). A commit costs one `readers` walk per list it carries.
 
 ### Edges
 
-- **Assumptions.** `applyEntries` runs in registration order and skips an entry no longer held; both name entries register before `MatchIndex` and `Layers` (their `DerivedFrom` requires it), so a drop empties the readers before their own Apply would run. T-3 holds it.
-- **Neighbors.** A vocabulary commit drops the match index but not the catalog entries (AC-1.3, T-3). A `Structure` commit with `name_rules` drops them (AC-1.4, T-3); a `Structure` commit without it keeps them (T-3).
-- **Removed inputs.** None — no row is decided, excluded or deleted by this PR.
+- **Assumptions.** `readers` walks entries derived from a source, then their readers; a list source has no entry id, so it is never derived from (as the vocabulary today). `register` checks each source in `DerivedFrom`; the Narrow check in `RegisterKeyed` must count only entry sources (`source() > 0`), so a keyed entry derived from a list alone still panics with Narrow. T-6 holds both.
+- **Neighbors.** A vocabulary commit empties what it empties today and leaves the name entries (AC-1.3); a `Structure` commit with `name_rules` empties them (AC-1.4); a `Structure` commit without it keeps them (T-3 e); a commit with an unrelated list (`counts`) keeps them (T-6).
+- **Removed inputs.** None — no row is decided, excluded or deleted.
 - **Real data.** None — no table-driven rule changes.
 - **Untrusted size.** None — no new list is read.
 
 ### Schema
 
-None — no catalog change; the tables keep their buckets and FKs.
+None — no catalog change; buckets and FKs stay.
 
 ### Go core
 
 | Package | Change |
 | --- | --- |
-| `core/database/effects` | `ListNameRules List = "name_rules"` *(new)*, appended to `Lists`; doc per D-8. Registry: the two entries of D-2. `README.md` names the list |
-| `core/database/graphcache` | `func DropOnList[T any](l effects.List) func(g *Graph, w Whole[T], roots [][]byte, set effects.Set) error` *(new)* in `cache.go` beside `DropNamedGraphs`. `OnCommit` per D-4 |
-| `core/database/namealiases` | `Index` gets `Apply` = `DropOnList` over `effects.ListNameRules` (type `valuecompare.AliasIndex`); `Invalidate` goes; D-5; package doc: a write reports a member or role as a change of its table, and the index drops on `name_rules` |
-| `core/database/nameformats` | `Default` gets `Apply` = `DropOnList` over `effects.ListNameRules` (type `Loaded`); `Invalidate` goes; package doc: a write reports a part, role, weight or default switch as a `name_format_profile` change, and the entry drops on `name_rules` |
+| `core/database/effects` | `ListNameRules List = "name_rules"` *(new)*, appended to `Lists`. D-2's two entries. `README.md:17` names the list beside the others |
+| `core/database/graphcache` | `func OnList(l effects.List) Source` *(new)*: a source whose id is `listSource(l)`, `-1 - i` for `l = effects.Lists[i]`; an unknown list panics. `Vocabulary.source()` returns `listSource(effects.ListPropertyVocabulary)`; `vocabularySource` goes. `register`: D-4. `RegisterKeyed`: the Narrow check per Edges. `OnCommit`: the `ListPropertyVocabulary` branch keeps `DropLabels` and the vocabulary reset and loses its `readers` call; then, before `if set.Structure`, `for _, l := range set.Lists { g.readers(listSource(l), nil, false) }`. The `Source` and `DerivedFrom` comments name a list |
+| `core/database/namealiases` | `Index` gets `DerivedFrom: []graphcache.Source{graphcache.OnList(effects.ListNameRules)}`; `Invalidate` goes; D-5. Package doc lines 3–7 become: the index drops when a commit carries `name_rules`; a writer reports a member or role write as an update of its table (D-2) |
+| `core/database/nameformats` | `Default` gets the same `DerivedFrom`; `Invalidate` goes. Package doc lines 5–8 become: a writer reports a part, role, weight or default switch as a `name_format_profile` update (D-2); the entry and, through the registry, the match index drop on `name_rules` |
 | `core/writes` | `begin_test.go`: the `add.go#AddProductNicknames` row goes |
 
 ### FFI
 
-None — `WriteEffects.lists` already carries any list string; no proto change.
+None — `WriteEffects.lists` carries any list string; no proto change.
 
 ### macOS
 
 | Building block | Component | Home | Notes |
 | --- | --- | --- | --- |
-| `case nameRules = "name_rules"` *(new)* | `CatalogList` | `macos/App/Features/Workspace/Session/CatalogMutation.swift` | After `counts`; doc per D-8. No descriptor follows it |
+| `case nameRules = "name_rules"` *(new)* | `CatalogList` | `macos/App/Features/Workspace/Session/CatalogMutation.swift` | After `counts`. Doc: "A name format or alias table changed. No key follows it yet: a name rules editor's plan decides what the app reloads." |
 
 ### Strings
 
@@ -181,28 +179,33 @@ None — no user-facing copy.
 
 **STEP-1 — The list and the two entries**
 Files: `core/database/effects/registry.go`, `core/database/effects/lists_test.go`, `macos/App/Features/Workspace/Session/CatalogMutation.swift`. Skill: `add-audit-scope`.
-Do: D-1, D-2, D-8. Add T-1.
+Do: D-1, D-2, the macOS row; T-1.
 Check: `CGO_ENABLED=1 go test -tags fts5 ./core/database/effects/ ./core/database/audit/ ./core/database/deleteimpact/ ./api/ffi/` passes.
 
-**STEP-2 — Both entries drop on the list**
-Files: `core/database/graphcache/cache.go`, `commit.go`, `core/database/namealiases/namealiases.go`, `core/database/nameformats/nameformats.go`.
-Do: D-3, D-4.
-Check: `CGO_ENABLED=1 go test -tags fts5 ./core/database/graphcache/ ./core/database/namealiases/ ./core/database/nameformats/` passes.
+**STEP-2 — A list is a cache source**
+Files: `core/database/graphcache/cache.go`, `commit.go`, `cache_test.go`, `core/database/namealiases/namealiases.go`, `core/database/nameformats/nameformats.go`.
+Do: D-3, D-4, the §6 Go core rows for `graphcache`, `namealiases` (`DerivedFrom`, package doc) and `nameformats` (`DerivedFrom`, package doc); T-6.
+Check: `CGO_ENABLED=1 go test -tags fts5 ./core/database/graphcache/ ./core/database/namealiases/ ./core/database/nameformats/ ./core/database/promotealign/ ./core/database/evidencelayer/` passes (the vocabulary's readers behave as before).
 
 **STEP-3 — The hand drops go**
 Files: `core/database/namealiases/add.go` (deleted), `namealiases.go`, `namealiases_test.go`, `core/database/nameformats/nameformats.go`, `nameformats_test.go`, `core/writes/begin_test.go`.
-Do: D-5, D-7; delete `Invalidate` in both packages; T-4; delete the two `AddProductNicknames` tests and their orphan helpers; drop the guard row.
+Do: D-5; delete `Invalidate` in both packages; in both `TestWarmClosedCatalog` delete the `Invalidate` check and keep the `Warm` check; T-4; the deletes §6 names; drop the guard row.
 Check: `rg -n "func Invalidate|AddProductNicknames" core` finds nothing; `CGO_ENABLED=1 go test -tags fts5 ./core/database/namealiases/ ./core/database/nameformats/ ./core/writes/` passes.
 
 **STEP-4 — The other callers use the signal**
 Files: `core/database/promotealign/memo_test.go`, `bench_test.go`, `core/database/evidencelayer/evidencelayer_test.go`, `core/database/conclusionsummaries/placechains_test.go`.
-Do: D-6; T-2, T-3, T-5.
-Check: `CGO_ENABLED=1 go test -tags fts5 ./core/database/promotealign/ ./core/database/evidencelayer/ ./core/database/conclusionsummaries/` passes, and `CGO_ENABLED=1 go test -tags fts5 -run XXX -bench BenchmarkCacheSizes -benchtime 1x ./core/database/promotealign/` compiles and runs.
+Do: D-6: T-2, T-3, T-5; in `bench_test.go` lines 707–708 use `namealiases.Index.Drop(c.Graph())` and `nameformats.Default.Drop(c.Graph())`, and in `placechains_test.go:786` `nameformats.Default.Drop(f.C.Graph())`.
+Check: `CGO_ENABLED=1 go test -tags fts5 ./core/database/promotealign/ ./core/database/evidencelayer/ ./core/database/conclusionsummaries/` passes; `CGO_ENABLED=1 go test -tags fts5 -run XXX -bench BenchmarkCacheSizes -benchtime 1x ./core/database/promotealign/` reports the alias index and name format fills near `catalog-caches.md`'s 0.77 MB and 1.5 KB.
 
 **STEP-5 — Docs**
-Files: `.agents/skills/use-catalog-session/SKILL.md` (line 62: a write to a name alias table or name format profile reports `name_rules` and both entries drop on it; the next read rebuilds them), `docs/catalog-caches.md` (the two rows' Updated by: "Apply drops it on `effects.Set.Lists` `name_rules` (`DropOnList`); its readers follow through `DerivedFrom`"; the Swift "Name format" row's Updated by: "none: loaded at open; `name_rules` is the signal an editor follows"), `docs/seeded-vocabulary.md:563`, `.agents/skills/add-seeded-vocabulary/SKILL.md:31` (the index drops on `name_rules`; the `AddProductNicknames` sentences go), `core/database/effects/README.md:17` (add `name_rules`), `completed.md`, `deployment-plan.md` (map row), this plan (status).
-Do: per the Definition of done.
-Check: `python3 scripts/check-guidance-names.py` passes; `CGO_ENABLED=1 go test -tags fts5 ./core/catalogsession/` passes (the caches doc test).
+Files and text:
+- `.agents/skills/use-catalog-session/SKILL.md:62`: replace "a writer calls the owning package's `Invalidate`, which drops the entry so the next read rebuilds it" with "both derive from the `name_rules` list (`graphcache.OnList`): a write to a name alias table or name format profile reports it, both entries drop, and the next read rebuilds them".
+- `docs/catalog-caches.md`: line 5 names "a catalog-wide list (`graphcache.OnList`; the vocabulary is the `property_vocabulary` list)" among the signals; the two rows' Updated by: "`DerivedFrom` the `name_rules` list (a name alias table or name format profile write)"; the Swift "Name format" row's Updated by: "none: loaded at open; `name_rules` is the signal an editor follows". Known exceptions unchanged.
+- `docs/seeded-vocabulary.md:563` and `.agents/skills/add-seeded-vocabulary/SKILL.md:31`: the sentences naming `Invalidate` and `AddProductNicknames` become "A write to the tables reports `name_rules`, and the open project's index drops on it."
+- `.agents/skills/add-seeded-vocabulary/SKILL.md:21` and `:163`: "only because S16-62's Out line left them" becomes "by choice (S16-62, kept 2026-12-06), though their parent tables are audited".
+- `core/database/effects/README.md:17`: add `name_rules` (a name alias table or name format profile changed) after `counts`.
+- `docs/deployment-plan/spike-18/completed.md`, `docs/deployment-plan/spike-18/deployment-plan.md` (the S18-30 row), this plan (status).
+Check: `python3 scripts/check-guidance-names.py` passes; `CGO_ENABLED=1 go test -tags fts5 ./core/catalogsession/` passes; AC-2.2's command prints nothing outside `docs/deployment-plan/`.
 
 Commits: one per behavior. The subject is one full imperative sentence ending in a period ("Drop the name caches on a name rules write.").
 
@@ -210,13 +213,14 @@ Commits: one per behavior. The subject is one full imperative sentence ending in
 
 | ID | Layer | File · test | Case: input → expected | Covers |
 | --- | --- | --- | --- | --- |
-| T-1 | Go | `core/database/effects/lists_test.go` `TestResolveLists` | New rows: `name_alias_table` update → `[name_rules]`; `name_format_profile` create → `[name_rules]`; `name_alias_table` update then `source_type` create → `[source_vocabulary, name_rules]` | AC-1.5, D-1, D-2 |
-| T-2 | Go | `core/database/promotealign/memo_test.go` `TestEntriesFollowSignals` subtest renamed "a name rules commit", and the warm-fixture case of the same name | `OnCommit` with `Lists: [name_rules]` → `none` holds | D-6 |
-| T-3 | Go | `core/database/promotealign/memo_test.go` `TestNameRulesDropTheirEntries` *(new)*, table-driven on `newEntriesWorld`, asserting `namealiases.Index.Peek`, `nameformats.Default.Peek`, `promotealign.MatchIndex.Peek` and `KeyCounts` | (a) `writes.RunChanges` (`writes.Op{Action: …, UserID: userID}`, as `titledbyref_test.go` does) inserting a `name_alias_members` row, returning a `name_alias_table` update → all empty; (b) updating a `name_format_profiles` label, returning a `name_format_profile` update → all empty; (c) `OnCommit` with `Lists: [property_vocabulary]` → both name entries held, match index empty; (d) `OnCommit{Structure, name_rules}` → both name entries empty; (e) `OnCommit{Structure}` → both name entries held. Each case asserts the entries were held first | AC-1.1, AC-1.2, AC-1.3, AC-1.4, D-3, D-4 |
-| T-4 | Go | `core/database/namealiases/namealiases_test.go` `TestWarmHoldsAliasTablesUntilNameRulesCommit` (renamed) | Each `Invalidate(c)` becomes `c.Graph().OnCommit` with a `name_rules` set; same expectations | D-6 |
-| T-5 | Go | `core/database/evidencelayer/evidencelayer_test.go` subtest "a name rules commit empties it" | `commit(t, w, effects.Set{Lists: [name_rules]})` → 0 layers | D-6 |
+| T-1 | Go | `core/database/effects/lists_test.go` `TestResolveLists` | New rows: `name_alias_table` update with `Fields` `{"members": {Old: nil, New: "plugh"}}` → `[name_rules]`; `rowchange.Created("name_format_profile", id(30), {"label": "Western"})` → `[name_rules]`; that update then `sourceType` → `[source_vocabulary, name_rules]` | AC-1.5, D-1, D-2 |
+| T-2 | Go | `core/database/promotealign/memo_test.go` `TestEntriesFollowSignals` subtest "a name format change" → "a name rules commit"; the warm-fixture case of the same name | The body of the neighbouring "a vocabulary commit" subtest or case, with `Lists: []effects.List{effects.ListNameRules}` | D-6 |
+| T-3 | Go | `core/database/promotealign/memo_test.go` `TestNameRulesDropTheirEntries` *(new)*, table-driven on `newEntriesWorld`; each case first asserts `namealiases.Index.Peek`, `nameformats.Default.Peek` and `promotealign.MatchIndex.Peek` hold, then after the step asserts per case and checks `KeyCounts()["evidencelayer.layers"]` and `["promotealign.candidates"]` | (a) `writes.RunChanges(c, writes.Op{Action: "edit_name_aliases", UserID: userID}, …)` (as `titledbyref_test.go` calls it) inserting `name_alias_members (table_id, set_idx, token)` = (the `abbreviations` table's id, 99, `'plugh'`) and returning `rowchange.Change{EntityType: "name_alias_table", EntityID: <that id>, Action: rowchange.ActionUpdate, Fields: {"members": {Old: nil, New: "plugh"}}}` → all empty, 0 keys; (b) `Action: "edit_name_format"`, `UPDATE name_format_profiles SET label = 'Edited' WHERE id = <default profile id>`, returning `*rowchange.Updated("name_format_profile", id, {"label": old}, {"label": "Edited"})` → all empty, 0 keys; (c) `OnCommit` with `Lists: [property_vocabulary]` → name entries held, match index empty; (d) `OnCommit{Structure: true, Lists: [name_rules]}` → name entries empty; (e) `OnCommit{Structure: true}` → name entries held | AC-1.1, AC-1.2, AC-1.3, AC-1.4 |
+| T-4 | Go | `core/database/namealiases/namealiases_test.go` `TestWarmHoldsAliasTablesUntilNameRulesCommit` (renamed) | Each `Invalidate(c)` becomes `c.Graph().OnCommit(effects.Commit{Activity: effects.Activity{Revision: 1 << 40}, Effects: effects.Set{Lists: []effects.List{effects.ListNameRules}}})`; same expectations | D-6 |
+| T-5 | Go | `core/database/evidencelayer/evidencelayer_test.go` subtest renamed "a name rules commit empties it" | `commit(t, w, effects.Set{Lists: []effects.List{effects.ListNameRules}})` → 0 layers | D-6 |
+| T-6 | Go | `core/database/graphcache/cache_test.go` `TestEntryDerivedFrom` new rows; `TestRegisterRejects` new rows | A catalog whole entry `DerivedFrom: OnList(ListNameRules)` with a keyed reader: a `name_rules` commit empties both; a `counts` commit keeps both; a `Structure` + `name_rules` commit empties both. Rejects: a catalog entry derived from `Vocabulary{}` (`t.cv`, unchanged), a keyed entry with Narrow derived only from a list source; accepts a catalog entry derived from `OnList(ListNameRules)` | D-3, D-4 |
 
-Must stay green: everything `scripts/check-pr.sh` runs. Most likely to break: `core/database/audit` `TestResolversCoverEveryEntityType`, `core/database/deleteimpact` pragma tests, `api/ffi` `TestSwiftVocabularyMatchesGo`, `core/catalogsession` `TestCacheDocListsEveryEntry`, and the verify run (`go-verify`).
+Must stay green: everything `scripts/check-pr.sh` runs. Most likely to break: `core/database/audit` `TestResolversCoverEveryEntityType`, `core/database/deleteimpact` pragma tests, `api/ffi` `TestSwiftVocabularyMatchesGo`, `core/catalogsession` `TestCacheDocListsEveryEntry`, the vocabulary tests in `graphcache`, and the verify run (`go-verify`).
 
 ## 9. Definition of done
 
@@ -225,35 +229,34 @@ Must stay green: everything `scripts/check-pr.sh` runs. Most likely to break: `c
 - [ ] Every T-# in §8 exists and passes
 - [ ] scripts/check-pr.sh prints check-pr: PASS (gofmt, go vet, go test, go-verify, Xcode tests with no Swift warning, catalog and plan-doc checks)
 - [ ] No Out line was implemented; no code outside §4 / §6 was refactored
-- [ ] Sweep: `Invalidate`, `namealiases.Invalidate`, `nameformats.Invalidate`, `AddProductNicknames`, `NicknameAdd` `rg`'d across `.agents/`, `.cursor/rules/`, `docs/*.md`, `core/` and `L10n.swift` with no hit left naming them; `scripts/check-guidance-names.py` passes
+- [ ] Sweep: AC-2.2's command and `rg -n "vocabularySource" core` print nothing outside docs/deployment-plan/; scripts/check-guidance-names.py passes
+- [ ] Rules this plan bends: add-seeded-vocabulary lines 21 and 163 reworded (STEP-5)
 - [ ] Version bump: none
 - [ ] This plan: Status → Landed in #N (date); a Landed note lists every difference from the plan
-- [ ] deployment-plan.md: map row status; completed.md: one short paragraph of what shipped
-- [ ] catalog-caches.md, use-catalog-session, add-seeded-vocabulary, seeded-vocabulary.md and the effects README updated as STEP-5 says
+- [ ] docs/deployment-plan/spike-18/deployment-plan.md: S18-30 row status; docs/deployment-plan/spike-18/completed.md: one short paragraph of what shipped
+- [ ] STEP-5's doc edits are in the PR
 - [ ] PR description: what shipped, AC evidence, deviations, manual check
 ```
 
 ## 10. Manual check
 
-1. Open the dogfood project. Run Promote on a Source with a proposal: it proposes as before (the warmed alias index and name format are used, and nothing drops them).
+1. Open the dogfood project. Run Promote on a Source with a proposal: it proposes as before.
 2. AC-2.1: `rg -n "func Invalidate" core` prints nothing.
-3. AC-2.2: the sweep command in §2 prints no line naming a removed function.
+3. AC-2.2: the command in §2 prints nothing outside `docs/deployment-plan/`.
 
 ## 11. Risks and stop conditions
 
 | Risk | Mitigation |
 | --- | --- |
-| An audited entry with an `Entity` and no scope trips a registry or audit test | STEP-1 runs `effects`, `audit` and `deleteimpact` first |
-| `Whole.Drop` from inside Apply changes what `applyEntries` iterates | It deletes map entries only; the loop checks `held` per entry. T-3 holds it |
-| Verify mode fails after a name rules commit | `Check` skips an entry not held; `go-verify` runs T-3 |
+| Folding the vocabulary into a list source changes what a vocabulary commit empties | STEP-2's check; AC-1.3 |
 
 **Stop and report if:**
 
-- A test outside §8 fails because a name table entry is now audited (a registry, audit or deleteimpact rule that wants a scope, a Kind or a facet release).
+- A test outside §8 fails because a name table entry is now audited (a rule that wants a scope, a Kind or a facet release).
 - `TestSwiftVocabularyMatchesGo` needs more than the one `CatalogList` case.
-- Running `applyEntries` after `Drop` in the `Structure` branch makes any test other than T-3 change behavior.
-- A non-test caller of `Invalidate`, `AddProductNicknames` or an `add.go` helper exists at your base.
-- `BenchmarkCacheSizes`' name-entry fill figures change by more than noise after D-6.
+- Any test of a vocabulary commit changes result after STEP-2.
+- A non-test caller of `Invalidate`, `AddProductNicknames`, `vocabularySource` or an `add.go` helper exists at your base.
+- `BenchmarkCacheSizes`' alias index or name format fill is more than twice or less than half the figure in `catalog-caches.md`.
 
 ## 12. Open questions
 
