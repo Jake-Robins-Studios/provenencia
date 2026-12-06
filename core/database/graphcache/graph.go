@@ -252,8 +252,16 @@ func (g *Graph) Drop() {
 		return
 	}
 	g.clear()
+	g.emptyListEntries(func(effects.List) bool { return true })
+}
+
+// emptyListEntries empties the entries derived from each catalog-wide list
+// keep accepts, in the order of effects.Lists.
+func (g *Graph) emptyListEntries(keep func(effects.List) bool) {
 	for _, l := range effects.Lists {
-		g.readers(listSource(l), nil, false)
+		if keep(l) {
+			g.readers(listSource(l), nil, false)
+		}
 	}
 }
 

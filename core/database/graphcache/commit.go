@@ -30,11 +30,7 @@ func (g *Graph) OnCommit(c effects.Commit) error {
 		g.vocabOK = false
 		g.vocab = Vocabulary{}
 	}
-	for _, l := range effects.Lists {
-		if set.Has(l) {
-			g.readers(listSource(l), nil, false)
-		}
-	}
+	g.emptyListEntries(set.Has)
 	if set.Structure {
 		g.clear()
 		return g.verifyIfSet()
