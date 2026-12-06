@@ -280,15 +280,29 @@ func Get(c *database.Catalog, id []byte) (Artifact, error) {
 // GetMany returns Artifacts keyed by id string. Missing ids are omitted.
 func GetMany(c *database.Catalog, ids [][]byte) (map[string]Artifact, error) {
 	ids = database.UniqueBlobIDs(ids)
-	out := make(map[string]Artifact, len(ids))
 	if len(ids) == 0 {
-		return out, nil
+		return map[string]Artifact{}, nil
 	}
 	db, err := c.DB()
 	if err != nil {
 		return nil, err
 	}
-	err = sqlbatch.Query(db, sqlGetMany, `)`, nil, ids, func(rows *sql.Rows) error {
+	return getMany(db, ids)
+}
+
+// GetManyTx is GetMany on an open transaction.
+func GetManyTx(tx *sql.Tx, ids [][]byte) (map[string]Artifact, error) {
+	return getMany(tx, database.UniqueBlobIDs(ids))
+}
+
+// getMany reads the Artifacts with the given ids, already unique; no ids runs
+// no query.
+func getMany(q database.Querier, ids [][]byte) (map[string]Artifact, error) {
+	out := make(map[string]Artifact, len(ids))
+	if len(ids) == 0 {
+		return out, nil
+	}
+	err := sqlbatch.Query(q, sqlGetMany, `)`, nil, ids, func(rows *sql.Rows) error {
 		a, err := scanArtifact(rows)
 		if err != nil {
 			return err

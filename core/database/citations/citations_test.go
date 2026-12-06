@@ -968,6 +968,71 @@ func TestListCitedTx(t *testing.T) {
 	})
 }
 
+func TestGetManyTx(t *testing.T) {
+	userID := []byte{16, 15, 14, 13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1}
+	c, err := database.Create(t.TempDir(), "t.provenencia")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = c.Close() })
+	ur, err := ref.Mint(ref.PrefixUser)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := users.Upsert(c, userID, "Tester", ur); err != nil {
+		t.Fatal(err)
+	}
+	typeID, err := sourcetypestest.Upsert(c, sourcetypes.Type{Key: "book", Origin: vocabkey.OriginProvenencia, Label: "Book"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	src, _, err := writes.Run(c, writes.Op{Action: "create_source", UserID: userID}, func(tx *database.Tx) (sources.Source, []rowchange.Change, error) {
+		return sources.Create(tx, userID, sources.CreateInput{SourceTypeID: typeID, Title: "Family Bible"})
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	art, err := artifactstest.Create(c, userID, artifacts.CreateInput{SourceID: src.ID, Label: "Scan"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	graph := evidencegraphstest.SoleGraph(t, c, src.ID)
+	var cits []Citation
+	for _, label := range []string{"first", "second"} {
+		res, err := createCitation(c, userID, CreateInput{GraphID: graph.ID, ArtifactID: art.ID, LocatorJSON: depictionvaluetest.Locator, Label: label}, nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		cits = append(cits, res.Citation)
+	}
+	db := dbtest.MustDB(t, c)
+	getMany := func(ids [][]byte) map[string]Citation {
+		t.Helper()
+		tx, err := db.Begin()
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer func() { _ = tx.Rollback() }()
+		got, err := GetManyTx(tx, ids)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return got
+	}
+	got := getMany([][]byte{cits[0].ID, cits[1].ID, cits[0].ID, make([]byte, 16)})
+	if len(got) != 2 {
+		t.Fatalf("got %d, want 2: %+v", len(got), got)
+	}
+	for _, want := range cits {
+		if !reflect.DeepEqual(got[string(want.ID)], want) {
+			t.Errorf("%s = %+v, want %+v", want.Ref, got[string(want.ID)], want)
+		}
+	}
+	if got := getMany(nil); got == nil || len(got) != 0 {
+		t.Fatalf("no ids: got %+v, want an empty map", got)
+	}
+}
+
 func TestFirstOfSource(t *testing.T) {
 	userID := []byte{16, 15, 14, 13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1}
 	c, err := database.Create(t.TempDir(), "t.provenencia")

@@ -97,6 +97,9 @@ var (
 		WHERE g.source_id = ? ORDER BY c.id LIMIT 1`
 
 	// Binds: ids, in sqlbatch batches.
+	sqlGetManyIn = `SELECT ` + columns("") + ` FROM citations WHERE id IN (`
+
+	// Binds: ids, in sqlbatch batches.
 	sqlListCitedIn = `SELECT ` + columns("c") + `,
 		COALESCE(a.label, ''), COALESCE(g.name, ''), g.source_id
 		FROM citations c
@@ -483,6 +486,29 @@ func GetTx(tx *sql.Tx, id []byte) (Citation, error) {
 		return Citation{}, ErrInvalid
 	}
 	return scanOne(tx.QueryRow(sqlGet, id))
+}
+
+// GetManyTx returns the Citations with the given ids, keyed by string(id). A
+// repeated id counts once and an id with no Citation is absent; no ids returns
+// an empty map and runs no query.
+func GetManyTx(tx *sql.Tx, ids [][]byte) (map[string]Citation, error) {
+	ids = database.UniqueBlobIDs(ids)
+	out := make(map[string]Citation, len(ids))
+	if len(ids) == 0 {
+		return out, nil
+	}
+	err := sqlbatch.Query(tx, sqlGetManyIn, ")", nil, ids, func(rows *sql.Rows) error {
+		c, err := scanRow(rows)
+		if err != nil {
+			return err
+		}
+		out[string(c.ID)] = c
+		return nil
+	})
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
 }
 
 // ListCitedTx returns the Citations with the given ids, each with its

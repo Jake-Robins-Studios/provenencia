@@ -12,6 +12,7 @@ import (
 	"github.com/Jake-Robins-Studios/provenencia/core/database/catalogmodel"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/deleteimpact"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/rowchange"
+	"github.com/Jake-Robins-Studios/provenencia/core/database/sqlbatch"
 	"github.com/Jake-Robins-Studios/provenencia/core/ref"
 	"github.com/google/uuid"
 )
@@ -307,6 +308,29 @@ func Update(tx *database.Tx, userID, graphID []byte, in UpdateInput) ([]rowchang
 		return nil, err
 	}
 	return append(changes, linked...), nil
+}
+
+// GetManyTx returns the graphs with the given ids, keyed by string(id). A
+// repeated id counts once and an id with no graph is absent; no ids returns an
+// empty map and runs no query. ArtifactIDs is nil.
+func GetManyTx(tx *sql.Tx, ids [][]byte) (map[string]Graph, error) {
+	ids = database.UniqueBlobIDs(ids)
+	out := make(map[string]Graph, len(ids))
+	if len(ids) == 0 {
+		return out, nil
+	}
+	err := sqlbatch.Query(tx, sqlListSelect+` WHERE id IN (`, ")", nil, ids, func(rows *sql.Rows) error {
+		g, err := scanGraph(rows)
+		if err != nil {
+			return err
+		}
+		out[string(g.ID)] = g
+		return nil
+	})
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
 }
 
 // getTx loads one graph row; sql.ErrNoRows when there is none. It does not fill

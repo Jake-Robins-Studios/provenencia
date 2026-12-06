@@ -1668,3 +1668,39 @@ func TestListQueryPlan(t *testing.T) {
 		}
 	}
 }
+
+func TestGetManyTx(t *testing.T) {
+	f := newFixture(t)
+	a, _ := f.createSource(t, "First")
+	b, _ := f.createSource(t, "Second")
+	ga := evidencegraphstest.SoleGraph(t, f.c, a.ID)
+	gb := evidencegraphstest.SoleGraph(t, f.c, b.ID)
+	db := dbtest.MustDB(t, f.c)
+	getMany := func(ids [][]byte) map[string]evidencegraphs.Graph {
+		t.Helper()
+		tx, err := db.Begin()
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer func() { _ = tx.Rollback() }()
+		got, err := evidencegraphs.GetManyTx(tx, ids)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return got
+	}
+	got := getMany([][]byte{ga.ID, gb.ID, ga.ID, make([]byte, 16)})
+	if len(got) != 2 {
+		t.Fatalf("got %d, want 2: %+v", len(got), got)
+	}
+	for _, want := range []evidencegraphs.Graph{ga, gb} {
+		g := got[string(want.ID)]
+		want.ArtifactIDs = nil
+		if !reflect.DeepEqual(g, want) {
+			t.Errorf("%s = %+v, want %+v", want.Ref, g, want)
+		}
+	}
+	if got := getMany(nil); got == nil || len(got) != 0 {
+		t.Fatalf("no ids: got %+v, want an empty map", got)
+	}
+}
