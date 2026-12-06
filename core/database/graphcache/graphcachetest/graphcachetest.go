@@ -346,6 +346,13 @@ func (k *Canon) Membership(person, org []byte, role string) []byte {
 	return k.Link(vocabkey.BridgeOrganizationMembership, map[string][]byte{"person": person, "organization": org}, "membership_role", role)
 }
 
+// OrganizationParticipation files the organization as taking part in the event
+// and returns the participation's id.
+func (k *Canon) OrganizationParticipation(org, event []byte) []byte {
+	k.t.Helper()
+	return k.Link(vocabkey.BridgeOrganizationParticipation, map[string][]byte{"organization": org, "event": event}, "", "")
+}
+
 // Location files the event as held at the place and returns the location's id.
 func (k *Canon) Location(event, place []byte) []byte {
 	k.t.Helper()

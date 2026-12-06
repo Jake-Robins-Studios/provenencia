@@ -330,6 +330,263 @@ func TestPersonEvents(t *testing.T) {
 	})
 }
 
+// org adds an organization titled by its name.
+func (w *kinWorld) org(name string) []byte {
+	id := w.k.Entity("organization")
+	w.k.Text(id, "organization_name", name)
+	w.names[string(id)] = name
+	return id
+}
+
+// datesOf files each date under its property key on the entity.
+func (w *kinWorld) datesOf(id []byte, dates map[string]datevalue.Value) {
+	keys := make([]string, 0, len(dates))
+	for k := range dates {
+		keys = append(keys, k)
+	}
+	sort.Strings(keys)
+	for _, k := range keys {
+		w.k.Date(id, k, dates[k])
+	}
+}
+
+// memberOf files the person as a member of the organization, dated by the
+// property keys of dates (date, start_date, end_date, as_of).
+func (w *kinWorld) memberOf(person, org []byte, dates map[string]datevalue.Value) []byte {
+	m := w.k.Membership(person, org, "member")
+	w.datesOf(m, dates)
+	return m
+}
+
+// orgEvent adds an event the organization took part in.
+func (w *kinWorld) orgEvent(org []byte, name string, typ vocabkey.EventType, dates map[string]datevalue.Value) []byte {
+	id := w.k.Event(typ)
+	w.names[string(id)] = name
+	w.datesOf(id, dates)
+	w.k.OrganizationParticipation(org, id)
+	return id
+}
+
+// viaLine writes a row as Event or Event[Org,Org] for a via row.
+func (w *kinWorld) viaLine(r persondetail.PersonEvent) string {
+	if len(r.Via) == 0 {
+		return w.name(r.Event)
+	}
+	var orgs []string
+	for _, o := range r.Via {
+		orgs = append(orgs, w.name(o))
+	}
+	return w.name(r.Event) + "[" + strings.Join(orgs, ",") + "]"
+}
+
+func (w *kinWorld) viaLines(id []byte) []string {
+	w.t.Helper()
+	rows, _ := w.events(id)
+	var out []string
+	for _, r := range rows {
+		out = append(out, w.viaLine(r))
+	}
+	return out
+}
+
+func on(year int) map[string]datevalue.Value {
+	return map[string]datevalue.Value{vocabkey.PropertyDate: *datevaluetest.YMD(year, 0, 0)}
+}
+
+func asOf(year int) map[string]datevalue.Value {
+	return map[string]datevalue.Value{vocabkey.PropertyAsOf: *datevaluetest.YMD(year, 0, 0)}
+}
+
+func between(from, to int) map[string]datevalue.Value {
+	return map[string]datevalue.Value{
+		vocabkey.PropertyStartDate: *datevaluetest.YMD(from, 0, 0),
+		vocabkey.PropertyEndDate:   *datevaluetest.YMD(to, 0, 0),
+	}
+}
+
+// lived gives the person a dated birth, and a dated death when death is not zero.
+func (w *kinWorld) lived(p []byte, born, died int) {
+	b := w.event("Birth", vocabkey.EventBirth, born)
+	w.k.Join(p, b, "subject")
+	if died != 0 {
+		d := w.event("Death", vocabkey.EventDeath, died)
+		w.k.Join(p, d, "subject")
+	}
+}
+
+func TestPersonEventsViaOrganization(t *testing.T) {
+	residence := vocabkey.EventType("residence")
+	war := vocabkey.EventType("travel")
+	t.Run("AC-1.1 a membership as of a year reaches from birth", func(t *testing.T) {
+		w := newKinWorld(t)
+		mary, h := w.person("Mary"), w.org("H")
+		w.lived(mary, 1905, 0)
+		w.memberOf(mary, h, asOf(1911))
+		w.orgEvent(h, "R1901", residence, on(1901))
+		w.orgEvent(h, "R1911", residence, on(1911))
+		if got, want := w.viaLines(mary), []string{"Birth", "R1911[H]"}; !reflect.DeepEqual(got, want) {
+			t.Fatalf("got %v, want %v", got, want)
+		}
+	})
+	t.Run("AC-1.2 an undated membership is the whole life", func(t *testing.T) {
+		w := newKinWorld(t)
+		john, af := w.person("John"), w.org("Air Force")
+		w.lived(john, 1895, 1970)
+		w.memberOf(john, af, nil)
+		w.orgEvent(af, "WWI", war, between(1914, 1918))
+		w.orgEvent(af, "WWII", war, between(1939, 1945))
+		w.orgEvent(af, "E1990", residence, on(1990))
+		want := []string{"Birth", "WWI[Air Force]", "WWII[Air Force]", "Death"}
+		if got := w.viaLines(john); !reflect.DeepEqual(got, want) {
+			t.Fatalf("got %v, want %v", got, want)
+		}
+	})
+	t.Run("AC-1.3 a dated membership reaches only its window", func(t *testing.T) {
+		w := newKinWorld(t)
+		john, af := w.person("John"), w.org("Air Force")
+		w.lived(john, 1895, 1970)
+		w.memberOf(john, af, between(1917, 1919))
+		w.orgEvent(af, "WWI", war, between(1914, 1918))
+		w.orgEvent(af, "WWII", war, between(1939, 1945))
+		if got, want := w.viaLines(john), []string{"Birth", "WWI[Air Force]", "Death"}; !reflect.DeepEqual(got, want) {
+			t.Fatalf("got %v, want %v", got, want)
+		}
+	})
+	t.Run("AC-1.4 the person's own row wins", func(t *testing.T) {
+		w := newKinWorld(t)
+		mary, h := w.person("Mary"), w.org("H")
+		w.memberOf(mary, h, asOf(1911))
+		r := w.orgEvent(h, "R1911", residence, on(1911))
+		w.k.Join(mary, r, "subject")
+		rows, _ := w.events(mary)
+		if len(rows) != 1 || len(rows[0].Via) != 0 || keys(rows[0].Roles) != "subject" {
+			t.Fatalf("rows %+v", rows)
+		}
+	})
+	t.Run("AC-1.5 each organization once, in Affiliations order", func(t *testing.T) {
+		w := newKinWorld(t)
+		mary, h, c := w.person("Mary"), w.org("Alpha household"), w.org("Beta church")
+		w.memberOf(mary, c, asOf(1911))
+		w.memberOf(mary, h, asOf(1911))
+		r := w.orgEvent(h, "R1911", residence, on(1911))
+		w.k.OrganizationParticipation(c, r)
+		if got, want := w.viaLines(mary), []string{"R1911[Alpha household,Beta church]"}; !reflect.DeepEqual(got, want) {
+			t.Fatalf("got %v, want %v", got, want)
+		}
+	})
+	t.Run("AC-1.6 an undated event always passes", func(t *testing.T) {
+		w := newKinWorld(t)
+		mary, h := w.person("Mary"), w.org("H")
+		w.memberOf(mary, h, between(1910, 1912))
+		w.orgEvent(h, "U", residence, nil)
+		if got, want := w.viaLines(mary), []string{"U[H]"}; !reflect.DeepEqual(got, want) {
+			t.Fatalf("got %v, want %v", got, want)
+		}
+	})
+	t.Run("AC-1.7 two memberships in one organization list it once", func(t *testing.T) {
+		w := newKinWorld(t)
+		mary, h := w.person("Mary"), w.org("H")
+		w.lived(mary, 1905, 0)
+		w.memberOf(mary, h, asOf(1911))
+		w.memberOf(mary, h, map[string]datevalue.Value{vocabkey.PropertyEndDate: *datevaluetest.YMD(1900, 0, 0)})
+		w.orgEvent(h, "R1911", residence, on(1911))
+		if got, want := w.viaLines(mary), []string{"Birth", "R1911[H]"}; !reflect.DeepEqual(got, want) {
+			t.Fatalf("got %v, want %v", got, want)
+		}
+	})
+	t.Run("an about date is read at its widest and drawn as written", func(t *testing.T) {
+		w := newKinWorld(t)
+		mary, h := w.person("Mary"), w.org("H")
+		w.lived(mary, 1905, 0)
+		w.memberOf(mary, h, asOf(1911))
+		w.orgEvent(h, "R1904", residence, map[string]datevalue.Value{vocabkey.PropertyDate: *datevaluetest.About(1904, 0, 0)})
+		tl, _ := w.timeline(mary)
+		if got, want := eventOrder(w, tl.Events), []string{"R1904", "Birth"}; !reflect.DeepEqual(got, want) {
+			t.Fatalf("order %v, want %v", got, want)
+		}
+		if tl.Events[0].Span == nil || tl.Events[0].Span.From < 1903.9 || tl.Events[0].Span.From > 1904.1 {
+			t.Fatalf("span %+v", tl.Events[0].Span)
+		}
+	})
+	t.Run("via rows sort with the person's own", func(t *testing.T) {
+		w := newKinWorld(t)
+		mary, h := w.person("Mary"), w.org("H")
+		w.memberOf(mary, h, nil)
+		for _, y := range []int{1910, 1930} {
+			e := w.event(fmt.Sprintf("O%d", y), residence, y)
+			w.k.Join(mary, e, "subject")
+		}
+		w.orgEvent(h, "V1905", residence, on(1905))
+		w.orgEvent(h, "V1920", residence, on(1920))
+		if got, want := eventOrder(w, mustRows(w.events(mary))), []string{"V1905", "O1910", "V1920", "O1930"}; !reflect.DeepEqual(got, want) {
+			t.Fatalf("order %v, want %v", got, want)
+		}
+	})
+	t.Run("a provisional organization has no via rows", func(t *testing.T) {
+		w := newKinWorld(t)
+		mary, h := w.person("Mary"), w.org("H")
+		w.memberOf(mary, h, nil)
+		w.orgEvent(h, "R", residence, on(1911))
+		w.k.Provisional(h)
+		w.k.Commit(h)
+		w.expectEvents(mary)
+	})
+	t.Run("a provisional participation has no row", func(t *testing.T) {
+		w := newKinWorld(t)
+		mary, h := w.person("Mary"), w.org("H")
+		w.memberOf(mary, h, nil)
+		r := w.orgEvent(h, "R", residence, on(1911))
+		p := w.k.OrganizationParticipation(h, w.event("Q", residence, 1912))
+		w.k.Provisional(p)
+		w.k.Commit(p)
+		if got, want := w.viaLines(mary), []string{"R[H]"}; !reflect.DeepEqual(got, want) {
+			t.Fatalf("got %v, want %v (%x)", got, want, r)
+		}
+	})
+	t.Run("a merged organization has no via rows", func(t *testing.T) {
+		w := newKinWorld(t)
+		mary, h, into := w.person("Mary"), w.org("H"), w.org("Into")
+		w.memberOf(mary, h, nil)
+		w.orgEvent(h, "R", residence, on(1911))
+		w.k.Merge(h, into)
+		w.k.Commit(h, into)
+		w.expectEvents(mary)
+	})
+	t.Run("a via row alone is a timeline and places no markers", func(t *testing.T) {
+		w := newKinWorld(t)
+		mary, h := w.person("Mary"), w.org("H")
+		w.memberOf(mary, h, nil)
+		w.orgEvent(h, "R", residence, on(1911))
+		tl, _ := w.timeline(mary)
+		if len(tl.Events) != 1 || tl.Birth.Event != nil || tl.Death.Event != nil {
+			t.Fatalf("timeline %+v", tl)
+		}
+	})
+	t.Run("AC-1.8 row anatomy", func(t *testing.T) {
+		w := newKinWorld(t)
+		mary, anne, h := w.person("Mary"), w.person("Anne"), w.org("H")
+		w.lived(mary, 1905, 0)
+		w.memberOf(mary, h, asOf(1911))
+		r := w.orgEvent(h, "R1911", residence, on(1911))
+		w.k.Join(anne, r, "subject")
+		rows, _ := w.events(mary)
+		var row persondetail.PersonEvent
+		for _, x := range rows {
+			if bytes.Equal(x.Event, r) {
+				row = x
+			}
+		}
+		if len(row.Roles) != 0 || len(row.Participants) != 1 || !bytes.Equal(row.Participants[0].ID, anne) ||
+			row.Age == nil || row.Age.Lo != 5 || row.Age.Hi != 6 || row.Span == nil {
+			t.Fatalf("row %+v", row)
+		}
+	})
+}
+
+func mustRows(rows []persondetail.PersonEvent, _ conclusionsummaries.Summaries) []persondetail.PersonEvent {
+	return rows
+}
+
 // located gives an event its own Place.
 func (w *kinWorld) located(event []byte) {
 	w.k.Location(event, w.k.Entity("place"))
@@ -405,6 +662,33 @@ func TestPersonEventsQueryCount(t *testing.T) {
 		a, b := count(1, 1, 1), count(12, 3, 41)
 		if a == 0 || a != b {
 			t.Fatalf("queries: small timeline %d, large timeline %d", a, b)
+		}
+	})
+	t.Run("organization events", func(t *testing.T) {
+		count := func(events int) int {
+			w := newKinWorld(t)
+			pat, h := w.person("Pat"), w.org("H")
+			w.lived(pat, 1895, 1970)
+			w.memberOf(pat, h, nil)
+			w.k.Bulk(func() {
+				for i := 0; i < events; i++ {
+					w.orgEvent(h, fmt.Sprintf("E%d", i), vocabkey.EventType("residence"), on(1880+i))
+				}
+			})
+			w.k.Commit(h)
+			var queries int
+			w.c.Graph().SetQueryCounterForTest(func() { queries++ })
+			rows, _ := w.events(pat)
+			if events > 1 && len(rows) <= 2 {
+				t.Fatalf("%d rows: no organization event shown", len(rows))
+			}
+			return queries
+		}
+		// Loads go in batches of sqlbatch.Size ids, so the counts are compared below
+		// one batch: they grow with batches, never with events.
+		a, b := count(1), count(100)
+		if a == 0 || a != b {
+			t.Fatalf("queries: one organization event %d, 100 events %d", a, b)
 		}
 	})
 	t.Run("AC-2.3", func(t *testing.T) {
@@ -804,6 +1088,14 @@ func TestPersonEventsRecordsInputs(t *testing.T) {
 	w.k.Join(ghost, u, "witness")
 	w.k.Provisional(ghost)
 	w.k.Commit(ghost)
+	// An organization Pat belonged to as of 1911: its 1901 event is filtered out
+	// and still recorded, as are the participations.
+	h := w.org("H")
+	member := w.memberOf(pat, h, asOf(1911))
+	r1901 := w.event("R1901", vocabkey.EventType("residence"), 1901)
+	r1911 := w.event("R1911", vocabkey.EventType("residence"), 1911)
+	part1901 := w.k.OrganizationParticipation(h, r1901)
+	part1911 := w.k.OrganizationParticipation(h, r1911)
 
 	in := w.c.Graph().PageInputs()
 	_, _, err := persondetail.PersonEvents(w.c, pat, in)
@@ -811,7 +1103,7 @@ func TestPersonEventsRecordsInputs(t *testing.T) {
 		t.Fatal(err)
 	}
 	handles, graphs, srcs := in.Lists()
-	holdsIDs(t, "handles", handles, false, pat, cs, u, kid, ned, ghost, patCS, patU)
+	holdsIDs(t, "handles", handles, false, pat, cs, u, kid, ned, ghost, patCS, patU, h, member, r1901, r1911, part1901, part1911)
 	if len(graphs) != 0 || len(srcs) != 0 {
 		t.Errorf("graphs %x, sources %x: the Timeline shows no records", graphs, srcs)
 	}

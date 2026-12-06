@@ -7,7 +7,6 @@ import (
 	"github.com/Jake-Robins-Studios/provenencia/core/database/canonicalentities"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/conclusionsummaries"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/graphcache"
-	"github.com/Jake-Robins-Studios/provenencia/core/datevalue"
 	"github.com/Jake-Robins-Studios/provenencia/core/hops"
 	"github.com/Jake-Robins-Studios/provenencia/core/valuecompare"
 	"github.com/Jake-Robins-Studios/provenencia/core/vocabkey"
@@ -16,13 +15,16 @@ import (
 // PersonEvent is one event a person took part in directly: the person's roles
 // on it, the other canonical participants (most important role first), and its
 // span on the line of years, nil when it is undated, and the person's age on
-// it, nil when no age can be told.
+// it, nil when no age can be told. Via is the person's organizations the row
+// was reached through, in Affiliations order; it is empty on a row the person
+// took part in themselves, which has Roles.
 type PersonEvent struct {
 	Event        []byte
 	Roles        []conclusionsummaries.Term
 	Participants []conclusionsummaries.EventParticipant
 	Span         *conclusionsummaries.TimelineSpan
 	Age          *conclusionsummaries.AgeRange
+	Via          [][]byte
 }
 
 // Timeline is the Timeline section's read: the person's events in the
@@ -34,15 +36,22 @@ type Timeline struct {
 }
 
 // PersonEvents is the Timeline section's read: every canonical event the
-// person took part in, in any role, in the Timeline's order (event date order,
+// person took part in, in any role, and every canonical event of an
+// organization they were a member of while it took part (membershipWindow, an
+// undated event always passing), in the Timeline's order (event date order,
 // then lifelineTypes.order's moves), each with its span on
 // the line of years, the birth and death markers (the header's birth and death
 // when they are among the events, else placed after or before a dated event), and the
 // summary of every event and participant it names. An unknown or merged handle, or one
 // that is no Person, is conclusiondetails.ErrNotFound.
 //
+// An event the person took part in is never a via row: it keeps their roles and
+// no Via. A via row has no roles and lists each organization whose membership
+// window passes, once, in Affiliations order.
+//
 // It records on in the person, its participation links, every event they reach
-// and every other participant on the event rows, whether or not it shows them: a
+// and every other participant on the event rows, whether or not it shows them,
+// and the memberships, organizations, their participations and events: a
 // provisional event or participant turning canonical must reach the read.
 func PersonEvents(c *database.Catalog, entityID []byte, in *graphcache.PageInputs) (Timeline, conclusionsummaries.Summaries, error) {
 	none := conclusionsummaries.Summaries{}
@@ -60,6 +69,15 @@ func PersonEvents(c *database.Catalog, entityID []byte, in *graphcache.PageInput
 	if err != nil {
 		return Timeline{}, none, err
 	}
+	// The window needs the person's birth and death before the events are read.
+	meRows, err := conclusionsummaries.PersonsByIDs(c, [][]byte{entityID})
+	if err != nil {
+		return Timeline{}, none, err
+	}
+	var me conclusionsummaries.PersonSummary
+	if len(meRows) > 0 {
+		me = meRows[0]
+	}
 	links, err := in.Follow(entityID, hops.EventsOfParticipant)
 	if err != nil {
 		return Timeline{}, none, err
@@ -72,12 +90,23 @@ func PersonEvents(c *database.Catalog, entityID []byte, in *graphcache.PageInput
 	if err := in.Nodes(eventIDs); err != nil {
 		return Timeline{}, none, err
 	}
+	own := make(map[string]bool, len(eventIDs))
 	var events [][]byte
 	for _, id := range eventIDs {
+		own[string(id)] = true
 		if e, _ := in.Cached(id); e.Canonical(eventType) {
 			events = append(events, id)
 		}
 	}
+	affiliations, err := Affiliations(c, entityID, in)
+	if err != nil {
+		return Timeline{}, none, err
+	}
+	viaIDs, via, err := orgEvents(c, in, affiliations, own, me, types[vocabkey.BridgeOrganizationParticipation], eventType)
+	if err != nil {
+		return Timeline{}, none, err
+	}
+	events = append(events, viaIDs...)
 	eventRows, err := conclusionsummaries.EventsByIDs(c, events)
 	if err != nil {
 		return Timeline{}, none, err
@@ -111,7 +140,7 @@ func PersonEvents(c *database.Catalog, entityID []byte, in *graphcache.PageInput
 	rows := make([]PersonEvent, 0, len(eventRows))
 	var people [][]byte
 	for _, h := range eventRows {
-		row := PersonEvent{Event: h.Entity.ID}
+		row := PersonEvent{Event: h.Entity.ID, Via: via[string(h.Entity.ID)]}
 		for _, p := range h.Participants {
 			if bytes.Equal(p.ID, entityID) {
 				row.Roles = labelled(p.Roles)
@@ -125,23 +154,22 @@ func PersonEvents(c *database.Catalog, entityID []byte, in *graphcache.PageInput
 		}
 		rows = append(rows, row)
 	}
-	personRows, err := conclusionsummaries.PersonsByIDs(c, append(people, entityID))
+	personRows, err := conclusionsummaries.PersonsByIDs(c, people)
 	if err != nil {
 		return Timeline{}, none, err
 	}
-	summaries := conclusionsummaries.NewSummaries(conclusionsummaries.RowsOf(personRows), conclusionsummaries.RowsOf(eventRows))
+	orgRows := viaOrganizations(affiliations, via)
+	summaries := conclusionsummaries.NewSummaries(
+		conclusionsummaries.RowsOf(append(personRows[:len(personRows):len(personRows)], meRows...)),
+		conclusionsummaries.RowsOf(eventRows), conclusionsummaries.RowsOf(orgRows))
 	index := make(map[string]int, len(personRows))
 	for i, p := range personRows {
 		index[string(p.Entity.ID)] = i
 	}
 
 	rows = dropUnreadEvents(rows, summaries)
-	me, haveMe := summaries.Person(entityID)
-	var birthDate *datevalue.Value
-	if haveMe {
-		birthDate = me.Birth.Date
-	}
-	placedBirth, hasBirth := conclusionsummaries.PlaceBirth(birthDate)
+	_, haveMe := summaries.Person(entityID)
+	placedBirth, hasBirth := conclusionsummaries.PlaceBirth(me.Birth.Date)
 	days := map[string]valuecompare.Window{}
 	for i := range rows {
 		h, _ := summaries.Event(rows[i].Event)
@@ -170,6 +198,91 @@ func PersonEvents(c *database.Catalog, entityID []byte, in *graphcache.PageInput
 	}
 	daysOf := func(id []byte) (valuecompare.Window, bool) { w, ok := days[string(id)]; return w, ok }
 	return lifeline.timeline(rows, typeOf, daysOf, birth, death), summaries, nil
+}
+
+// orgEvents reads the events the person's organizations took part in that the
+// person's membership windows reach. For each distinct organization in
+// affiliations' order it follows the canonical participations (canonicalLinks),
+// skips an event the person took part in themselves (own), and keeps an event
+// that is undated or overlaps any window of the person's memberships in that
+// organization (an event is read at its widest). It returns the passing event
+// ids in first-seen order and, for each, the organizations it passed through, once each, in
+// affiliations' order. A candidate is read from its node, not composed.
+func orgEvents(c *database.Catalog, in *graphcache.PageInputs, affiliations []Affiliation, own map[string]bool, me conclusionsummaries.PersonSummary, participationType, eventType []byte) ([][]byte, map[string][][]byte, error) {
+	var orgs [][]byte
+	windows := map[string][]valuecompare.Window{}
+	for _, a := range affiliations {
+		id := string(a.Organization.Entity.ID)
+		if _, seen := windows[id]; !seen {
+			orgs = append(orgs, a.Organization.Entity.ID)
+		}
+		windows[id] = append(windows[id], membershipWindow(a.Dating, me))
+	}
+	units := aboutUnits()
+	type placed struct {
+		w  valuecompare.Window
+		ok bool
+	}
+	days := map[string]placed{}
+	var ids [][]byte
+	via := map[string][][]byte{}
+	for _, org := range orgs {
+		links, err := canonicalLinks(in, org, hops.EventsOfOrganization, participationType, eventType)
+		if err != nil {
+			return nil, nil, err
+		}
+		for _, l := range links {
+			if own[string(l.Neighbor)] {
+				continue
+			}
+			d, seen := days[string(l.Neighbor)]
+			if !seen {
+				n, _ := in.Cached(l.Neighbor)
+				dating, err := conclusionsummaries.HandleDating(c, n)
+				if err != nil {
+					return nil, nil, err
+				}
+				d.w, d.ok = conclusionsummaries.DatingWindow(dating, units)
+				days[string(l.Neighbor)] = d
+			}
+			passes := !d.ok
+			for _, w := range windows[string(org)] {
+				if passes {
+					break
+				}
+				passes = w.Overlaps(d.w)
+			}
+			if !passes {
+				continue
+			}
+			if len(via[string(l.Neighbor)]) == 0 {
+				ids = append(ids, l.Neighbor)
+			}
+			if got := via[string(l.Neighbor)]; len(got) == 0 || !bytes.Equal(got[len(got)-1], org) {
+				via[string(l.Neighbor)] = append(got, org)
+			}
+		}
+	}
+	return ids, via, nil
+}
+
+// viaOrganizations is the organization summary of every organization a via row
+// names, once each.
+func viaOrganizations(affiliations []Affiliation, via map[string][][]byte) []conclusionsummaries.OrganizationSummary {
+	named := map[string]bool{}
+	for _, orgs := range via {
+		for _, o := range orgs {
+			named[string(o)] = true
+		}
+	}
+	var out []conclusionsummaries.OrganizationSummary
+	for _, a := range affiliations {
+		if id := string(a.Organization.Entity.ID); named[id] {
+			out = append(out, a.Organization)
+			delete(named, id)
+		}
+	}
+	return out
 }
 
 // recorded is the id of pick when it is one of the timeline's rows, else nil:
