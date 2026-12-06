@@ -4,19 +4,26 @@ import SwiftUI
 /// One row in a `PVComboBox` list. `subtext` is the secondary line the
 /// default row renders under the label; it is matched by the filter too, so
 /// a caller can put a machine key there and let the researcher type either.
+/// `spokenLabel` is what VoiceOver says for the row, both when the list speaks
+/// it highlighted and when the cursor reads it; it is the label unless the row
+/// says more (a record's kind, its ref).
 struct PVComboBoxOption: Identifiable, Equatable {
     let value: String
     let label: String
     let subtext: String
     let isDisabled: Bool
+    let spokenLabel: String
 
     var id: String { value }
 
-    init(value: String, label: String, subtext: String = "", isDisabled: Bool = false) {
+    init(
+        value: String, label: String, subtext: String = "", isDisabled: Bool = false, spokenLabel: String? = nil
+    ) {
         self.value = value
         self.label = label
         self.subtext = subtext
         self.isDisabled = isDisabled
+        self.spokenLabel = spokenLabel ?? label
     }
 }
 
@@ -180,8 +187,12 @@ enum PVComboCommitVia: Equatable {
 /// one generic row (`PVComboBoxPlainRow`: label + subtext) and a plain-text
 /// empty line (`emptyLabel` inits); anything domain-shaped — a person row, a
 /// type mark — is a feature view passed as `row`, and an empty line that
-/// changes with the caller's state (a hint, a failure's message) is a view
-/// passed as `empty` through the general init. It never grows row kinds.
+/// changes with the caller's state (a hint, a failure's message) is text passed
+/// as `emptyText` through the general init. It never grows row kinds.
+///
+/// **The list speaks** (`pvPopupList`): the count, or the empty line, when
+/// results land, and each highlighted option with its position
+/// (`PVPopupListSpeech`); a row says its option's `spokenLabel`.
 ///
 /// **Remote results** (S9-11): set `onQueryChange` and the box stops
 /// filtering — the caller runs the search and passes the results as
@@ -189,15 +200,16 @@ enum PVComboCommitVia: Equatable {
 /// the field. `isLoading` is true while that search runs: with no options in
 /// yet the list shows a searching line in place of the empty line, and
 /// options already in stay on screen until the new ones replace them
-/// (`PVPopupListLineKind`). A failed search is the caller's `empty`
-/// line. When the box resets the field itself (a click away, the second
+/// (`PVPopupListLineKind`). A failed search is the caller's `emptyText`
+/// line. When the options change while the list is open the box lands on the
+/// first hit again, as the omnibar does. When the box resets the field itself (a click away, the second
 /// Escape) it reports the restored text through `onQueryChange` too, so the
 /// caller's query and results follow the field (`PVComboBoxMatch.reportsRestore`).
 ///
 /// **Not ported** (add here on demand, the way `PVSidebarNav` was): the
 /// multi-select token field and the "use what you typed" create row. No call
 /// site needs them yet.
-struct PVComboBox<Row: View, Empty: View>: View {
+struct PVComboBox<Row: View>: View {
     /// The committed option's `value`; empty means nothing is chosen.
     @Binding var selection: String
     let options: [PVComboBoxOption]
@@ -223,8 +235,8 @@ struct PVComboBox<Row: View, Empty: View>: View {
     /// One option's row content, given the typed query to highlight.
     @ViewBuilder var row: (PVComboBoxOption, String) -> Row
     /// The list's line when no option shows, given the typed query (empty
-    /// when nothing is typed). The box sets its type and frame.
-    @ViewBuilder var empty: (String) -> Empty
+    /// when nothing is typed). The box draws it and VoiceOver hears the same text.
+    let emptyText: (String) -> String
 
     @State private var query = ""
     /// Whether the current text came from the keyboard rather than from
@@ -289,7 +301,7 @@ struct PVComboBox<Row: View, Empty: View>: View {
                 // and re-framing the window that often tore down click
                 // handling inside it.
                 contentHeight: desiredPopupHeight,
-                optionCount: visibleOptions.count
+                speech: speech
             ) {
                 openList
             }
@@ -320,6 +332,23 @@ struct PVComboBox<Row: View, Empty: View>: View {
                 highlight.clear()
                 measurement.reset()
             }
+            .onChange(of: options.map(\.id)) {
+                // Remote results arriving land on their first hit, as the omnibar's do.
+                if isOpen, onQueryChange != nil { resetActiveRow() }
+            }
+    }
+
+    /// What the list shows, for VoiceOver.
+    private var speech: PVPopupListSpeech {
+        let options = visibleOptions
+        return PVPopupListSpeech(
+            rowIDs: options.map(\.id),
+            highlighted: highlight.current(count: options.count).map {
+                PVPopupListSpeech.Row(index: $0, label: options[$0].spokenLabel)
+            },
+            isLoading: isLoading,
+            emptyLine: options.isEmpty ? emptyText(highlightQuery) : nil
+        )
     }
 
     /// The list's presentation. The presenter (`.pvPopup`, through
@@ -437,7 +466,7 @@ struct PVComboBox<Row: View, Empty: View>: View {
                     .accessibilityIdentifier(identifier("loading") ?? "")
             case .empty:
                 PVPopupListLine(gutter: Self.checkGutter) {
-                    empty(highlightQuery)
+                    Text(verbatim: emptyText(highlightQuery))
                         .font(PVFont.body(size: PVTypeScale.bodySmall, italic: true))
                         .foregroundStyle(PVColor.textMuted)
                         .fixedSize(horizontal: false, vertical: true)
@@ -460,6 +489,7 @@ struct PVComboBox<Row: View, Empty: View>: View {
     private func rowView(_ option: PVComboBoxOption, index: Int) -> some View {
         PVPopupListRow(
             isActive: index == highlight.index,
+            spokenLabel: option.spokenLabel,
             isSelected: option.value == selection,
             isDisabled: option.isDisabled,
             onHighlight: {
@@ -603,7 +633,7 @@ struct PVComboBox<Row: View, Empty: View>: View {
 }
 
 extension PVComboBox {
-    /// Caller-built rows and a caller-built empty line, given the typed query.
+    /// Caller-built rows and a caller-built empty text, given the typed query.
     init(
         selection: Binding<String>,
         options: [PVComboBoxOption],
@@ -618,7 +648,7 @@ extension PVComboBox {
         onQueryChange: ((String) -> Void)? = nil,
         isLoading: Bool = false,
         @ViewBuilder row: @escaping (PVComboBoxOption, String) -> Row,
-        @ViewBuilder empty: @escaping (String) -> Empty
+        emptyText: @escaping (String) -> String
     ) {
         self.init(
             selection: selection,
@@ -634,12 +664,12 @@ extension PVComboBox {
             onQueryChange: onQueryChange,
             isLoading: isLoading,
             row: row,
-            empty: empty
+            emptyText: emptyText
         )
     }
 }
 
-extension PVComboBox where Empty == Text {
+extension PVComboBox {
     /// Caller-built rows with a plain-text empty line.
     init(
         selection: Binding<String>,
@@ -671,12 +701,12 @@ extension PVComboBox where Empty == Text {
             onQueryChange: onQueryChange,
             isLoading: isLoading,
             row: row,
-            empty: { _ in Text(emptyLabel) }
+            emptyText: { _ in L10n.string(emptyLabel) }
         )
     }
 }
 
-extension PVComboBox where Row == PVComboBoxPlainRow, Empty == Text {
+extension PVComboBox where Row == PVComboBoxPlainRow {
     /// The generic row (label plus optional muted subtext) and a plain-text
     /// empty line.
     init(

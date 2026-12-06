@@ -8,9 +8,7 @@ import Testing
 @MainActor
 struct PVTextAreaCompletionTests {
     /// A completion that opens on a `{` and takes the word after it, offering three rows.
-    private func completion(
-        accepted: Box<[String]> = Box([]), announced: Box<[String]> = Box([])
-    ) -> PVTextAreaCompletion {
+    private func completion(accepted: Box<[String]> = Box([])) -> PVTextAreaCompletion {
         let rows = [
             PVComboBoxOption(value: "a", label: "Alpha", subtext: "a"),
             PVComboBoxOption(value: "b", label: "Beta", subtext: "b"),
@@ -33,15 +31,7 @@ struct PVTextAreaCompletionTests {
                 accepted.value.append(option.value)
                 return (text: option.value + "}", caretAfter: context.range.location + option.value.count + 1)
             },
-            emptyLabel: { _ in "No match" },
-            announce: { event in
-                switch event {
-                case .opened(let count, _): announced.value.append("opened \(count)")
-                case .highlighted(let option): announced.value.append("highlighted \(option.value)")
-                case .inserted(let option): announced.value.append("inserted \(option.value)")
-                }
-                return nil
-            }
+            emptyLabel: { _ in "No match" }
         )
     }
 
@@ -50,9 +40,7 @@ struct PVTextAreaCompletionTests {
         init(_ value: T) { self.value = value }
     }
 
-    private func attached(
-        _ text: String = "", announced: Box<[String]> = Box([])
-    ) -> (NSTextView, PVTextAreaCompletionSession, PVTextAreaTabRouter, PVTextAreaCursor, Box<[String]>) {
+    private func attached(_ text: String = "") -> (NSTextView, PVTextAreaCompletionSession, PVTextAreaTabRouter, PVTextAreaCursor, Box<[String]>) {
         let textView = NSTextView(frame: NSRect(x: 0, y: 0, width: 300, height: 100))
         textView.isEditable = true
         textView.string = text
@@ -61,7 +49,7 @@ struct PVTextAreaCompletionTests {
         hostInBorderlessWindow(nsView: textView, size: CGSize(width: 300, height: 100)).makeFirstResponder(textView)
         let accepted = Box<[String]>([])
         let session = PVTextAreaCompletionSession()
-        session.completion = completion(accepted: accepted, announced: announced)
+        session.completion = completion(accepted: accepted)
         session.textView = textView
         let router = PVTextAreaTabRouter()
         router.completionSession = session
@@ -175,16 +163,26 @@ struct PVTextAreaCompletionTests {
         #expect(!session.isOpen)
     }
 
-    @Test func narrowingAnOpenListToNoRowsAnnouncesTheEmptyListOnce() {
-        let announced = Box<[String]>([])
-        let (textView, session, _, _, _) = attached(announced: announced)
+    @Test func narrowingAnOpenListToNoRowsSpeaksTheEmptyLineOnce() {
+        let (textView, session, router, _, _) = attached()
         textView.insertText("{a", replacementRange: textView.selectedRange())
-        #expect(announced.value == ["opened 1"])
+        let opened = session.speech
+        #expect(opened.rowIDs == ["a"])
+        #expect(opened.highlighted == .init(index: 0, label: "Alpha"))
         textView.insertText("z", replacementRange: textView.selectedRange())
-        #expect(session.isOpen && session.options.isEmpty)
-        #expect(announced.value == ["opened 1", "opened 0"])
+        let narrowed = session.speech
+        #expect(narrowed.rowIDs.isEmpty && narrowed.emptyLine == "No match")
+        #expect(PVPopupListSpeech.utterance(from: opened, to: narrowed) == "No match")
         textView.insertText("z", replacementRange: textView.selectedRange())
-        #expect(announced.value == ["opened 1", "opened 0"])
+        #expect(PVPopupListSpeech.utterance(from: narrowed, to: session.speech) == nil)
+
+        textView.insertText(" ", replacementRange: textView.selectedRange())
+        textView.string = ""
+        textView.insertText("{", replacementRange: textView.selectedRange())
+        #expect(session.insertedLine == nil && session.insertCount == 0)
+        #expect(router.textView(textView, doCommandBy: #selector(NSResponder.insertNewline(_:))))
+        #expect(session.insertedLine == L10n.DesignSystem.completionInserted(name: "Alpha"))
+        #expect(session.insertCount == 1)
     }
 
     @Test func aSpaceClosesTheList() {

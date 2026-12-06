@@ -180,6 +180,7 @@ struct PVTextArea: View {
                 )
             }
             .background(completionPopup)
+            .pvAnnounce(completionSession.insertedLine, trigger: completionSession.insertCount)
             .modifier(
                 PVTextAreaChrome(
                     typography: typography,
@@ -211,7 +212,7 @@ extension PVTextArea {
                 isPresented: completionPresented,
                 maxHeight: PVTextAreaCompletionList.maxHeight,
                 contentHeight: PVTextAreaCompletionList.height(rows: completionSession.options.count),
-                optionCount: completionSession.options.count,
+                speech: completionSession.speech,
                 width: PVTextAreaCompletionList.width,
                 anchorRect: { [session = completionSession] in session.caretRect() }
             ) {
@@ -524,13 +525,6 @@ final class PVTextAreaCompletion {
         var query: String
     }
 
-    /// What the list tells VoiceOver.
-    enum Announcement {
-        case opened(count: Int, first: PVComboBoxOption?)
-        case highlighted(PVComboBoxOption)
-        case inserted(PVComboBoxOption)
-    }
-
     /// The text and the caret (a UTF-16 offset) to the context being typed there, or nil
     /// when nothing completable sits at the caret.
     let context: (String, Int) -> Context?
@@ -543,10 +537,8 @@ final class PVTextAreaCompletion {
     let accept: (PVComboBoxOption, Context) -> (text: String, caretAfter: Int)?
     /// Runs after a row's text is in, with that row.
     let didAccept: (PVComboBoxOption) -> Void
-    /// The line shown when no row matches the query.
+    /// The line shown, and spoken, when no row matches the query.
     let emptyLabel: (String) -> String
-    /// The text VoiceOver is told, or nil for nothing.
-    let announce: (Announcement) -> String?
 
     init(
         context: @escaping (String, Int) -> Context?,
@@ -554,8 +546,7 @@ final class PVTextAreaCompletion {
         row: @escaping (PVComboBoxOption, String) -> AnyView,
         accept: @escaping (PVComboBoxOption, Context) -> (text: String, caretAfter: Int)?,
         didAccept: @escaping (PVComboBoxOption) -> Void = { _ in },
-        emptyLabel: @escaping (String) -> String,
-        announce: @escaping (Announcement) -> String? = { _ in nil }
+        emptyLabel: @escaping (String) -> String
     ) {
         self.context = context
         self.options = options
@@ -563,7 +554,6 @@ final class PVTextAreaCompletion {
         self.accept = accept
         self.didAccept = didAccept
         self.emptyLabel = emptyLabel
-        self.announce = announce
     }
 }
 
@@ -582,6 +572,9 @@ final class PVTextAreaCompletionSession {
     /// The highlighted row's index when it is one of the open rows.
     var currentIndex: Int? { highlight.current(count: options.count) }
     private(set) var context: PVTextAreaCompletion.Context?
+    /// What VoiceOver hears after a row is put in, and how many rows have been (`pvAnnounce` triggers on it).
+    private(set) var insertedLine: String?
+    private(set) var insertCount = 0
 
     @ObservationIgnored var completion: PVTextAreaCompletion?
     @ObservationIgnored weak var textView: NSTextView? {
@@ -612,20 +605,20 @@ final class PVTextAreaCompletionSession {
         }
         guard isOpen || (mayOpen && !escaped) else { return }
         let rows = completion.options(found.query)
-        let wasOpen = isOpen
-        let hadRows = !options.isEmpty
         context = found
         options = rows
         highlight.land(count: rows.count, isDisabled: { rows[$0].isDisabled })
         isOpen = true
-        if !wasOpen {
-            speak(.opened(count: rows.count, first: rows.first))
-        } else if let current = currentIndex {
-            speak(.highlighted(rows[current]))
-        } else if hadRows {
-            // The open list narrowed to nothing: say so once, not on every further key.
-            speak(.opened(count: 0, first: nil))
-        }
+    }
+
+    /// What the open list shows, for VoiceOver (`PVPopupListSpeech`).
+    var speech: PVPopupListSpeech {
+        PVPopupListSpeech(
+            rowIDs: options.map(\.id),
+            highlighted: currentIndex.map { PVPopupListSpeech.Row(index: $0, label: options[$0].spokenLabel) },
+            isLoading: false,
+            emptyLine: options.isEmpty ? completion?.emptyLabel(context?.query ?? "") : nil
+        )
     }
 
     func close() {
@@ -663,13 +656,10 @@ final class PVTextAreaCompletionSession {
     }
 
     private func move(_ delta: Int) {
-        let before = highlight.index
         highlight.move(
             delta > 0 ? .downArrow : .upArrow, command: false,
             count: options.count, isDisabled: { options[$0].isDisabled }
         )
-        guard highlight.index != before, let current = currentIndex else { return }
-        speak(.highlighted(options[current]))
     }
 
     /// Puts row `index` in at the context and closes the list.
@@ -683,7 +673,8 @@ final class PVTextAreaCompletionSession {
         accepting = false
         completion.didAccept(row)
         close()
-        speak(.inserted(row))
+        insertedLine = L10n.DesignSystem.completionInserted(name: row.label)
+        insertCount += 1
     }
 
     /// The caret's line in AppKit screen coordinates, where the list anchors.
@@ -692,11 +683,6 @@ final class PVTextAreaCompletionSession {
         let caret = NSRange(location: textView.selectedRange().location, length: 0)
         let rect = textView.firstRect(forCharacterRange: caret, actualRange: nil)
         return rect == .zero ? nil : rect
-    }
-
-    private func speak(_ event: PVTextAreaCompletion.Announcement) {
-        guard let text = completion?.announce(event) else { return }
-        AccessibilityAnnouncement.post(text)
     }
 }
 
@@ -731,6 +717,7 @@ private struct PVTextAreaCompletionRows: View {
                 ForEach(Array(options.enumerated()), id: \.element.id) { index, option in
                     PVPopupListRow(
                         isActive: index == session.activeIndex,
+                        spokenLabel: option.spokenLabel,
                         isSelected: index == session.activeIndex,
                         onHighlight: { session.highlight(at: index) },
                         onCommit: { session.accept(at: index) }

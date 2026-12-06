@@ -242,23 +242,7 @@ private struct SourceTypeFormatEditor: View {
                 guard let row = formats.placeholder(form, id: option.value) else { return }
                 formats.didComplete(row, into: form)
             },
-            emptyLabel: { L10n.SourceTypes.Formats.completionEmpty(query: $0) },
-            announce: { event in
-                switch event {
-                case .opened(let count, _):
-                    count == 0
-                        ? L10n.string(L10n.SourceTypes.Formats.completionOpenedEmpty)
-                        : L10n.SourceTypes.Formats.completionOpened(count: count)
-                case .highlighted(let option):
-                    formats.placeholder(form, id: option.value).map {
-                        SourceTypeFormatsModel.spokenLabel(of: $0)
-                    }
-                case .inserted(let option):
-                    formats.placeholder(form, id: option.value).map {
-                        L10n.SourceTypes.Formats.completionInserted(name: SourceTypeFormatsModel.label(of: $0))
-                    }
-                }
-            }
+            emptyLabel: { L10n.SourceTypes.Formats.completionEmpty(query: $0) }
         )
     }
 }
@@ -288,8 +272,6 @@ private struct SourceTypeFormatCompletionRow: View {
                 .lineLimit(1)
                 .truncationMode(.middle)
         }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(SourceTypeFormatsModel.spokenLabel(of: row))
     }
 }
 

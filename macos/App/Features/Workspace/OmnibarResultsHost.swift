@@ -13,6 +13,7 @@ struct OmnibarResultsHost: ViewModifier {
     let contentWidth: CGFloat
     let onActivate: (CatalogSearchHit) -> Void
 
+    @Environment(WorkspaceSession.self) private var session
     @State private var measurement = PVPopupListMeasurement()
 
     /// The list's width: preferred, narrowed to stay inside the content column,
@@ -49,7 +50,7 @@ struct OmnibarResultsHost: ViewModifier {
                 isMeasured: measurement.isMeasured,
                 maxHeight: OmnibarResultsModel.maxListHeight,
                 contentHeight: PVPopupListCard<EmptyView>.height(rows: measurement.height),
-                optionCount: results.search.hits.count,
+                speech: results.speech(orders: session.nameFormat),
                 width: listWidth,
                 alignment: .trailing
             ) {
@@ -85,6 +86,7 @@ struct OmnibarResultsHost: ViewModifier {
                 ForEach(Array(results.search.hits.enumerated()), id: \.element.id) { index, hit in
                     PVPopupListRow(
                         isActive: index == results.highlight.index,
+                        spokenLabel: CatalogSearchHitPresentation.accessibilityLabel(for: hit, orders: session.nameFormat),
                         onHighlight: { results.hover(at: index) },
                         onCommit: { onActivate(hit) }
                     ) {

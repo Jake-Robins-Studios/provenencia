@@ -8,6 +8,9 @@ extension View {
     /// holds the window down until the caller has measured its rows. The field
     /// keeps focus and its keys (`keysStayInField`) and stays open on a click in
     /// its own area (`staysOpenOnFieldClick`); it holds one `PVPopupListHighlight`.
+    /// It speaks: `speech` says what the list shows, and VoiceOver hears the
+    /// count or the empty line when results land and each highlighted row
+    /// (`PVPopupListSpeech`), so no caller opts in.
     /// `PVComboBox`, `PVTextArea`'s completion list and the omnibar's results all
     /// present through it. A list wider than its field passes `width`, and
     /// `alignment` says which of the field's edges it keeps (`.trailing`: the
@@ -17,7 +20,7 @@ extension View {
         isMeasured: Bool = true,
         maxHeight: CGFloat,
         contentHeight: CGFloat,
-        optionCount: Int,
+        speech: PVPopupListSpeech,
         width: CGFloat? = nil,
         alignment: HorizontalEdge = .leading,
         anchorRect: (() -> CGRect?)? = nil,
@@ -28,7 +31,7 @@ extension View {
                 isPresented: isPresented.wrappedValue && isMeasured,
                 maxHeight: maxHeight,
                 contentHeight: contentHeight,
-                optionCount: optionCount,
+                optionCount: speech.rowIDs.count,
                 width: width,
                 alignment: alignment,
                 anchorRect: anchorRect,
@@ -39,6 +42,9 @@ extension View {
             isPresented: isPresented,
             options: PVPopupOptions(keysStayInField: true, staysOpenOnFieldClick: true)
         )
+        .pvAnnounce(changesOf: isPresented.wrappedValue && isMeasured ? speech : nil) { old, new in
+            PVPopupListSpeech.utterance(from: old, to: new)
+        }
     }
 }
 
@@ -267,6 +273,8 @@ struct PVPopupListCard<Stack: View>: View {
 /// caller draws the row inside it, padding and all.
 struct PVPopupListRow<Content: View>: View {
     let isActive: Bool
+    /// What VoiceOver says for the row, and what the list's speech says when it is highlighted.
+    let spokenLabel: String
     /// The committed or selected row, for VoiceOver.
     var isSelected = false
     var isDisabled = false
@@ -288,6 +296,8 @@ struct PVPopupListRow<Content: View>: View {
             // The sole commit path for a click. The popup window never becomes
             // key, but mouse events still reach the window under the pointer.
             .onTapGesture(perform: onCommit)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(spokenLabel)
             .accessibilityAction(.default, onCommit)
             .accessibilityAddTraits(isSelected ? [.isSelected] : [])
     }
@@ -376,6 +386,54 @@ enum PVPopupListLineKind: Equatable {
     static func of(rowCount: Int, isLoading: Bool) -> PVPopupListLineKind {
         if rowCount > 0 { return .rows }
         return isLoading ? .loading : .empty
+    }
+}
+
+/// What a popup list shows, for VoiceOver. Its owner builds one per render; `pvPopupList` speaks
+/// the change from one to the next.
+struct PVPopupListSpeech: Equatable {
+    struct Row: Equatable {
+        /// 0-based.
+        let index: Int
+        /// The row's spoken label.
+        let label: String
+    }
+
+    var rowIDs: [String]
+    var highlighted: Row?
+    var isLoading: Bool
+    /// The line drawn in place of rows; nil when it says nothing or speaks itself.
+    var emptyLine: String?
+
+    /// What to say going from `old` (nil: the list was closed) to `new`, or nil. Nothing while
+    /// results load. A landing (the list opens, its rows change, loading ends) says the count with
+    /// the highlighted row, or the empty line; otherwise a moved highlight says its row.
+    static func utterance(from old: PVPopupListSpeech?, to new: PVPopupListSpeech) -> String? {
+        guard !new.isLoading else { return nil }
+        let landed = old.map { $0.isLoading || $0.rowIDs != new.rowIDs } ?? true
+        if landed {
+            switch PVPopupListLineKind.of(rowCount: new.rowIDs.count, isLoading: false) {
+            case .rows:
+                return L10n.DesignSystem.spokenJoin(
+                    [L10n.DesignSystem.popupListResultCount(count: new.rowIDs.count)] + new.rowParts
+                )
+            case .empty:
+                return new.emptyLine
+            case .loading:
+                return nil
+            }
+        }
+        guard let row = new.highlighted, row != old?.highlighted else { return nil }
+        return L10n.DesignSystem.spokenJoin(new.rowParts)
+    }
+
+    /// The highlighted row's label and position, or nothing.
+    private var rowParts: [String] {
+        guard let highlighted else { return [] }
+        return [
+            highlighted.label,
+            L10n.DesignSystem.selectOptionPosition(current: highlighted.index + 1, count: rowIDs.count),
+        ]
     }
 }
 
