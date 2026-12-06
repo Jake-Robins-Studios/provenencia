@@ -95,4 +95,48 @@ struct TextEmphasisRenderingTests {
         let italic = try #require(bitmap(Text(PVTitleText.italicizingEmphasis(styled, font: font)), font: font))
         #expect(plain != italic)
     }
+
+    private func titleBitmap(_ source: PVTitleSource, style: PVTitleText.Style) -> Data? {
+        let renderer = ImageRenderer(
+            content: PVTitleText(source, style: style, lineLimit: 1).padding(4).background(Color.white)
+        )
+        renderer.scale = 2
+        guard let image = renderer.cgImage,
+              let data = image.dataProvider?.data as Data? else { return nil }
+        return data
+    }
+
+    /// A research label in the display face is italic: the same string as a label and as a name differs.
+    @Test(arguments: [PVTitleText.Style.heading, .display])
+    func aLabelInTheDisplayFaceDrawsItalic(style: PVTitleText.Style) throws {
+        let text = "the Smith household's move to Leeds"
+        let label = try #require(titleBitmap(.label(text), style: style))
+        let name = try #require(titleBitmap(.name(text), style: style))
+        #expect(label != name)
+    }
+
+    @Test func anEmphasizedRunInAHeadingNameDrawsItalic() throws {
+        var styled = AttributedString("Mary (Smith) Jones")
+        let smith = try #require(styled.range(of: "Smith"))
+        styled[smith][AttributeScopes.FoundationAttributes.InlinePresentationIntentAttribute.self] = .emphasized
+        let plain = try #require(titleBitmap(.name("Mary (Smith) Jones"), style: .heading))
+        let italic = try #require(titleBitmap(.name("Mary (Smith) Jones", styled: styled), style: .heading))
+        #expect(plain != italic)
+    }
+
+    /// The italic is the bundled face, not a slant synthesized from the upright one.
+    @Test func newsreaderMediumItalicResolvesToTheBundledFace() throws {
+        _ = PVFont.nsDisplay(size: 20, weight: PVFontWeight.medium)
+        let descriptor = NSFontDescriptor(fontAttributes: [
+            .family: PVFontFamily.display,
+            .traits: [
+                NSFontDescriptor.TraitKey.weight: NSFont.Weight.medium.rawValue,
+                NSFontDescriptor.TraitKey.symbolic: NSFontDescriptor.SymbolicTraits.italic.rawValue,
+            ],
+        ])
+        let font = try #require(NSFont(descriptor: descriptor, size: 20))
+        #expect(font.fontDescriptor.symbolicTraits.contains(.italic))
+        #expect(font.fontName.lowercased().contains("italic"))
+        #expect(font.fontName.hasPrefix("Newsreader"))
+    }
 }

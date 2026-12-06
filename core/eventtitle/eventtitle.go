@@ -8,7 +8,7 @@
 // way within its layer: the Conclusion side and the
 // Evidence graph each have their order. The Conclusion order is recorded name,
 // research label, generated title, ref. The graph order is recorded name,
-// subjects, card label, type at place, type, ref.
+// subjects, organizations, card label, type at place, type, ref.
 package eventtitle
 
 import (
@@ -31,6 +31,13 @@ const (
 	RuleCouple Rule = "couple"
 	// RuleSubjects: {Type} of {first} et al., for three or more subjects.
 	RuleSubjects Rule = "subjects"
+	// RuleOrganization: {Type} of {organization}, for exactly one organization
+	// and no subject person.
+	RuleOrganization Rule = "organization"
+	// RuleOrganizationCouple: {Type} of {a} and {b}, for exactly two organizations.
+	RuleOrganizationCouple Rule = "organization_couple"
+	// RuleOrganizations: {Type} of {first} et al., for three or more organizations.
+	RuleOrganizations Rule = "organizations"
 	// RuleLabel: the research label or the card label, whichever titled.
 	RuleLabel Rule = "label"
 	// RuleTypeAtPlace: {Type} at {place}; Event at {place} with no type.
@@ -76,6 +83,10 @@ type Parts struct {
 	TypeOrigin string
 	TypeLabel  string
 	Subjects   []Subject
+	// Organizations are the title texts of the organizations on the event
+	// (each one's kept name, else its label), in stable order. They read
+	// after the subject people.
+	Organizations []string
 	// Place is the first named place; chains are not part of a title.
 	Place string
 }
@@ -100,9 +111,21 @@ func (p Plan) Label() string {
 	return p.Parts.CardLabel
 }
 
+// trimmed is texts trimmed with the blank ones dropped.
+func trimmed(texts []string) []string {
+	var out []string
+	for _, t := range texts {
+		if t = strings.TrimSpace(t); t != "" {
+			out = append(out, t)
+		}
+	}
+	return out
+}
+
 // Choose applies the shared rule first: recorded name, else research label,
-// else the generated matrix where the ref would stand: subjects, couple,
-// subjects et al., card label, type at place, type, ref.
+// else the generated matrix where the ref would stand: one subject, two
+// subjects, subjects et al., one organization, two organizations,
+// organizations et al., card label, type at place, type, ref.
 func Choose(p Parts) Plan {
 	p.RecordedName = strings.TrimSpace(p.RecordedName)
 	p.ResearchLabel = conclusiontitle.Label(p.ResearchLabel)
@@ -112,6 +135,7 @@ func Choose(p Parts) Plan {
 	p.TypeOrigin = strings.TrimSpace(p.TypeOrigin)
 	p.TypeLabel = strings.TrimSpace(p.TypeLabel)
 	p.Place = strings.TrimSpace(p.Place)
+	p.Organizations = trimmed(p.Organizations)
 	switch conclusiontitle.Choose(p.RecordedName != "", p.ResearchLabel) {
 	case conclusiontitle.SourceName:
 		return Plan{Rule: RuleRecordedName, Parts: p}
@@ -125,6 +149,12 @@ func Choose(p Parts) Plan {
 		return Plan{Rule: RuleCouple, Parts: p}
 	case len(p.Subjects) > 2:
 		return Plan{Rule: RuleSubjects, Parts: p}
+	case len(p.Organizations) == 1:
+		return Plan{Rule: RuleOrganization, Parts: p}
+	case len(p.Organizations) == 2:
+		return Plan{Rule: RuleOrganizationCouple, Parts: p}
+	case len(p.Organizations) > 2:
+		return Plan{Rule: RuleOrganizations, Parts: p}
 	case p.CardLabel != "":
 		return Plan{Rule: RuleLabel, Parts: p}
 	case p.Place != "":

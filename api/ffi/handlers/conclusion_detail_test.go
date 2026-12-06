@@ -466,8 +466,7 @@ func affiliationsWorld(t *testing.T, n int) (dir string, person, event, place, o
 		person, event, place = k.Person(), k.Event(vocabkey.EventBirth), k.Entity("place")
 		ids := [][]byte{person, event, place}
 		for i := 0; i < n; i++ {
-			org = k.Entity("organization")
-			k.Text(org, "organization_name", fmt.Sprintf("Org %02d", i))
+			org = k.Organization(fmt.Sprintf("Org %02d", i))
 			m := k.Membership(person, org, "member")
 			k.Date(m, vocabkey.PropertyAsOf, *datevaluetest.YMD(1900+i, 0, 0))
 			ids = append(ids, org, m)

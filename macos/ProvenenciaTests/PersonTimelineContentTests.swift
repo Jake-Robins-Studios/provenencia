@@ -208,10 +208,10 @@ struct PersonTimelineContentTests {
             CatalogEventParticipant(person: Data.person("p\($0)", "P \($0) Weber"), roles: [Data.role("mourner")])
         }
         let shown = content(timeline)
-        #expect(shown.row(holdingCard: "big-p1") == "big")
-        #expect(shown.row(holdingCard: "big") == nil)
-        #expect(shown.row(holdingCard: "big-p20") == nil)
-        #expect(shown.row(holdingCard: "unknown") == nil)
+        #expect(shown.row(holdingStop: "big-p1") == "big")
+        #expect(shown.row(holdingStop: "big") == nil)
+        #expect(shown.row(holdingStop: "big-p20") == nil)
+        #expect(shown.row(holdingStop: "unknown") == nil)
     }
 
     /// T-7 (AC-2.1 – AC-2.4, D-9): an anchor resolves to the row, the card, or the Show more of the
@@ -362,6 +362,78 @@ struct PersonTimelineContentTests {
         let unknownContent = content(unknown)
         #expect(ids(unknownContent) == ["birth", "x", "death"])
         if case .marker(let death) = unknownContent.items[2] { #expect(death.place == nil) } else { Issue.record("death marker") }
+    }
+
+    /// T-8 (AC-1.5, AC-1.8, AC-2.2): a via row has one link per organization in the read's order and
+    /// says "via" where a direct row says "as"; it has role badges only when the data sends roles.
+    @Test func viaRowHasLinksAndRolesOnlyWhenSent() {
+        var timeline = Data.mary
+        timeline.events = timeline.events.map { event in
+            var event = event
+            if event.id == "m3" { event.age = nil }
+            return event
+        }
+        let shown = content(timeline)
+        let via = row(shown, "m3")
+        #expect(via?.roles.isEmpty == true)
+        #expect(via?.via.map(\.title) == [.label("the Smith household"), .name("St Mary's Church")])
+        #expect(via?.via.map(\.id) == [
+            PersonTimelineContent.viaID(eventId: "m3", organizationId: "smith"),
+            PersonTimelineContent.viaID(eventId: "m3", organizationId: "stmarys"),
+        ])
+        #expect(via?.via.first?.spokenLabel == "Open the Smith household")
+        #expect(via?.via.first?.location == OrganizationsList.location(Data.smithHousehold))
+        #expect(via?.spokenLabel.hasSuffix(", via the Smith household, St Mary's Church") == true)
+        #expect(via?.spokenLabel.contains(", as ") == false)
+        // The age flag reads her age, and a direct row has no via.
+        #expect(row(shown, "m2")?.ageText == "5–6")
+        #expect(row(shown, "m1")?.via.isEmpty == true)
+    }
+
+    /// An own event an organization reached draws its role badges and its via links together, and
+    /// speaks the roles, then the via, then the age.
+    @Test func ownEventViaOrganizationKeepsRolesAndLinks() {
+        let shown = content(Data.mary)
+        let both = row(shown, "m4")
+        #expect(both?.roles.map(\.text) == ["Subject"])
+        #expect(both?.via.map(\.title) == [.label("the Smith household")])
+        #expect(both?.spokenLabel.contains(", as Subject, via the Smith household") == true)
+    }
+
+    /// T-9 (AC-2.1): Back puts the keyboard on the via link it opened, else on the fold that
+    /// hides its row, and a gone organization has no stop.
+    @Test func anchorStopReturnsViaLink() {
+        func target(_ content: PersonTimelineContent, _ id: String, row: String) -> String? {
+            content.anchorStop(for: ConclusionSectionAnchor(part: .timeline, id: id, row: row)!)
+        }
+        let shown = content(Data.mary)
+        let link = PersonTimelineContent.viaID(eventId: "m2", organizationId: "smith")
+        #expect(target(shown, link, row: "m2") == link)
+        #expect(shown.isShown(link))
+        #expect(shown.row(holdingStop: link) == "m2")
+        let gone = PersonTimelineContent.viaID(eventId: "m2", organizationId: "gone")
+        #expect(target(shown, gone, row: "m2") == nil)
+        #expect(!shown.isShown(gone))
+
+        // A row in the hidden dated fold: the Show more stands for its link.
+        var long = Data.lise
+        let hidden = "l110"
+        long.events = long.events.map { event in
+            var event = event
+            if event.id == hidden { event.via = [Data.smithHousehold] }
+            return event
+        }
+        let folded = content(long)
+        #expect(!folded.isShown(hidden))
+        #expect(target(folded, PersonTimelineContent.viaID(eventId: hidden, organizationId: "smith"), row: hidden)
+            == PersonTimelineContent.moreID(.dated))
+    }
+
+    /// F-2: a via link gone from a row that hides people has no stop, not the participants' Show more.
+    @Test func goneViaLinkHasNoStopOnARowWithHiddenPeople() {
+        let big = content(Data.largeEvent)
+        let gone = PersonTimelineContent.viaID(eventId: "big", organizationId: "gone")
+        #expect(big.anchorStop(for: ConclusionSectionAnchor(part: .timeline, id: gone, row: "big")!) == nil)
     }
 
     @Test func rolesLocationsAndSpoken() {

@@ -144,3 +144,6 @@ func CorruptLabelsForTest(g *graphcache.Graph) error {
 	g.SetLabels(v)
 	return nil
 }
+
+// FirstPlaceTitle is the place text an event title reads from its places.
+var FirstPlaceTitle = firstPlaceTitle

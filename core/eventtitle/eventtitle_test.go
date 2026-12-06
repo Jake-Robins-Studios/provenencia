@@ -44,6 +44,14 @@ func TestChoose(t *testing.T) {
 		{name: "a card label loses to a subject", in: eventtitle.Parts{CardLabel: "Grandpa's birth", Subjects: named("A")}, want: eventtitle.RuleSubject},
 		{name: "a card label wins over type and place", in: eventtitle.Parts{CardLabel: "Grandpa's house fire", TypeKey: "fire", Place: "York"}, want: eventtitle.RuleLabel},
 		{name: "both labels with a subject read the research label", in: eventtitle.Parts{ResearchLabel: "R", CardLabel: "C", Subjects: named("A")}, want: eventtitle.RuleLabel},
+		{name: "one organization", in: eventtitle.Parts{TypeKey: "residence", Organizations: []string{"Acme"}}, want: eventtitle.RuleOrganization},
+		{name: "two organizations", in: eventtitle.Parts{TypeKey: "residence", Organizations: []string{"Acme", "Bolt"}}, want: eventtitle.RuleOrganizationCouple},
+		{name: "three organizations", in: eventtitle.Parts{TypeKey: "residence", Organizations: []string{"Acme", "Bolt", "Cog"}}, want: eventtitle.RuleOrganizations},
+		{name: "a subject person wins over an organization", in: eventtitle.Parts{TypeKey: "residence", Subjects: named("James"), Organizations: []string{"Acme"}}, want: eventtitle.RuleSubject},
+		{name: "an organization wins over a named place", in: eventtitle.Parts{TypeKey: "residence", Place: "York", Organizations: []string{"Acme"}}, want: eventtitle.RuleOrganization},
+		{name: "a recorded name wins over an organization", in: eventtitle.Parts{RecordedName: "The Great Fire", Organizations: []string{"Acme"}}, want: eventtitle.RuleRecordedName},
+		{name: "a research label wins over an organization", in: eventtitle.Parts{ResearchLabel: "The wedding?", Organizations: []string{"Acme"}}, want: eventtitle.RuleLabel},
+		{name: "a card label loses to an organization", in: eventtitle.Parts{CardLabel: "C", Organizations: []string{"Acme"}}, want: eventtitle.RuleOrganization},
 		{name: "type at place", in: eventtitle.Parts{TypeKey: "fire", TypeLabel: "Fire", Place: "York"}, want: eventtitle.RuleTypeAtPlace},
 		{name: "a place with no type is still at place", in: eventtitle.Parts{Place: "York"}, want: eventtitle.RuleTypeAtPlace},
 		{name: "type only", in: eventtitle.Parts{TypeLabel: "Fire"}, want: eventtitle.RuleType},
@@ -66,14 +74,17 @@ func TestChoose(t *testing.T) {
 
 func TestRuleTitleSource(t *testing.T) {
 	want := map[eventtitle.Rule]conclusiontitle.Source{
-		eventtitle.RuleRecordedName: conclusiontitle.SourceName,
-		eventtitle.RuleSubject:      conclusiontitle.SourceName,
-		eventtitle.RuleCouple:       conclusiontitle.SourceName,
-		eventtitle.RuleSubjects:     conclusiontitle.SourceName,
-		eventtitle.RuleLabel:        conclusiontitle.SourceLabel,
-		eventtitle.RuleTypeAtPlace:  conclusiontitle.SourceName,
-		eventtitle.RuleType:         conclusiontitle.SourceName,
-		eventtitle.RuleRef:          conclusiontitle.SourceRef,
+		eventtitle.RuleRecordedName:       conclusiontitle.SourceName,
+		eventtitle.RuleSubject:            conclusiontitle.SourceName,
+		eventtitle.RuleCouple:             conclusiontitle.SourceName,
+		eventtitle.RuleSubjects:           conclusiontitle.SourceName,
+		eventtitle.RuleOrganization:       conclusiontitle.SourceName,
+		eventtitle.RuleOrganizationCouple: conclusiontitle.SourceName,
+		eventtitle.RuleOrganizations:      conclusiontitle.SourceName,
+		eventtitle.RuleLabel:              conclusiontitle.SourceLabel,
+		eventtitle.RuleTypeAtPlace:        conclusiontitle.SourceName,
+		eventtitle.RuleType:               conclusiontitle.SourceName,
+		eventtitle.RuleRef:                conclusiontitle.SourceRef,
 	}
 	for rule, src := range want {
 		if got := rule.TitleSource(); got != src {

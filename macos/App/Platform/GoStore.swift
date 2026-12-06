@@ -1373,6 +1373,9 @@ struct GoStore: GenealogyStore {
         case .subject: rule = .subject
         case .couple: rule = .couple
         case .subjects: rule = .subjects
+        case .organization: rule = .organization
+        case .organizationCouple: rule = .organizationCouple
+        case .organizations: rule = .organizations
         case .label: rule = .label
         case .typeAtPlace: rule = .typeAtPlace
         case .type: rule = .type
@@ -1387,7 +1390,8 @@ struct GoStore: GenealogyStore {
             typeOrigin: t.typeOrigin,
             typeLabel: t.typeLabel,
             subjects: t.subjects.map { $0.hasName ? mapNameValue($0.name) : nil },
-            place: t.place
+            place: t.place,
+            organizations: t.organizations
         )
     }
 
@@ -1661,7 +1665,8 @@ struct GoStore: GenealogyStore {
                 span: e.hasSpan
                     ? CatalogTimelineSpan(from: e.span.from, to: e.span.to, openStart: e.span.openStart, openEnd: e.span.openEnd)
                     : nil,
-                age: e.hasAge ? CatalogAgeRange(lo: Int(e.age.lo), hi: Int(e.age.hi), openLo: e.age.openLo, openHi: e.age.openHi) : nil
+                age: e.hasAge ? CatalogAgeRange(lo: Int(e.age.lo), hi: Int(e.age.hi), openLo: e.age.openLo, openHi: e.age.openHi) : nil,
+                via: e.via.map(Self.mapOrganizationSummary)
             )
         }
         return CatalogPersonTimeline(

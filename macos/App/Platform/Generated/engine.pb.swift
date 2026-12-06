@@ -603,6 +603,15 @@ public nonisolated enum Provenencia_Engine_V1_EventTitleRule: SwiftProtobuf.Enum
   /// Unspecified {type}
   case type // = 7
   case ref // = 8
+
+  /// {Type} of {organization}
+  case organization // = 9
+
+  /// {Type} of {a} and {b}, organizations
+  case organizationCouple // = 10
+
+  /// {Type} of {first} et al., organizations
+  case organizations // = 11
   case UNRECOGNIZED(Int)
 
   public init() {
@@ -620,6 +629,9 @@ public nonisolated enum Provenencia_Engine_V1_EventTitleRule: SwiftProtobuf.Enum
     case 6: self = .typeAtPlace
     case 7: self = .type
     case 8: self = .ref
+    case 9: self = .organization
+    case 10: self = .organizationCouple
+    case 11: self = .organizations
     default: self = .UNRECOGNIZED(rawValue)
     }
   }
@@ -635,6 +647,9 @@ public nonisolated enum Provenencia_Engine_V1_EventTitleRule: SwiftProtobuf.Enum
     case .typeAtPlace: return 6
     case .type: return 7
     case .ref: return 8
+    case .organization: return 9
+    case .organizationCouple: return 10
+    case .organizations: return 11
     case .UNRECOGNIZED(let i): return i
     }
   }
@@ -650,6 +665,9 @@ public nonisolated enum Provenencia_Engine_V1_EventTitleRule: SwiftProtobuf.Enum
     .typeAtPlace,
     .type,
     .ref,
+    .organization,
+    .organizationCouple,
+    .organizations,
   ]
 
 }
@@ -5545,6 +5563,9 @@ public nonisolated struct Provenencia_Engine_V1_EventTitle: Sendable {
   /// with type_key: the term's origin
   public var typeOrigin: String = String()
 
+  /// each organization's title text, in order
+  public var organizations: [String] = []
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
@@ -7168,6 +7189,10 @@ public nonisolated struct Provenencia_Engine_V1_PersonEvent: Sendable {
   public var hasAge: Bool {self._age != nil}
   /// Clears the value of `age`. Subsequent reads from it will return its default value.
   public mutating func clearAge() {self._age = nil}
+
+  /// via is the person's organizations this row was reached through, in
+  /// Affiliations order; empty on a row no organization reached.
+  public var via: [Provenencia_Engine_V1_OrganizationSummary] = []
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
@@ -10156,7 +10181,7 @@ nonisolated extension Provenencia_Engine_V1_ConclusionTitleSource: SwiftProtobuf
 }
 
 nonisolated extension Provenencia_Engine_V1_EventTitleRule: SwiftProtobuf._ProtoNameProviding {
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0EVENT_TITLE_RULE_UNSPECIFIED\0\u{1}EVENT_TITLE_RULE_RECORDED_NAME\0\u{1}EVENT_TITLE_RULE_SUBJECT\0\u{1}EVENT_TITLE_RULE_COUPLE\0\u{1}EVENT_TITLE_RULE_SUBJECTS\0\u{1}EVENT_TITLE_RULE_LABEL\0\u{1}EVENT_TITLE_RULE_TYPE_AT_PLACE\0\u{1}EVENT_TITLE_RULE_TYPE\0\u{1}EVENT_TITLE_RULE_REF\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0EVENT_TITLE_RULE_UNSPECIFIED\0\u{1}EVENT_TITLE_RULE_RECORDED_NAME\0\u{1}EVENT_TITLE_RULE_SUBJECT\0\u{1}EVENT_TITLE_RULE_COUPLE\0\u{1}EVENT_TITLE_RULE_SUBJECTS\0\u{1}EVENT_TITLE_RULE_LABEL\0\u{1}EVENT_TITLE_RULE_TYPE_AT_PLACE\0\u{1}EVENT_TITLE_RULE_TYPE\0\u{1}EVENT_TITLE_RULE_REF\0\u{1}EVENT_TITLE_RULE_ORGANIZATION\0\u{1}EVENT_TITLE_RULE_ORGANIZATION_COUPLE\0\u{1}EVENT_TITLE_RULE_ORGANIZATIONS\0")
 }
 
 nonisolated extension Provenencia_Engine_V1_EventDatingRole: SwiftProtobuf._ProtoNameProviding {
@@ -18616,7 +18641,7 @@ nonisolated extension Provenencia_Engine_V1_EventTitleSubject: SwiftProtobuf.Mes
 
 nonisolated extension Provenencia_Engine_V1_EventTitle: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".EventTitle"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}rule\0\u{3}recorded_name\0\u{1}label\0\u{1}ref\0\u{3}type_key\0\u{3}type_label\0\u{1}subjects\0\u{1}place\0\u{3}type_origin\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}rule\0\u{3}recorded_name\0\u{1}label\0\u{1}ref\0\u{3}type_key\0\u{3}type_label\0\u{1}subjects\0\u{1}place\0\u{3}type_origin\0\u{1}organizations\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -18633,6 +18658,7 @@ nonisolated extension Provenencia_Engine_V1_EventTitle: SwiftProtobuf.Message, S
       case 7: try { try decoder.decodeRepeatedMessageField(value: &self.subjects) }()
       case 8: try { try decoder.decodeSingularStringField(value: &self.place) }()
       case 9: try { try decoder.decodeSingularStringField(value: &self.typeOrigin) }()
+      case 10: try { try decoder.decodeRepeatedStringField(value: &self.organizations) }()
       default: break
       }
     }
@@ -18666,6 +18692,9 @@ nonisolated extension Provenencia_Engine_V1_EventTitle: SwiftProtobuf.Message, S
     if !self.typeOrigin.isEmpty {
       try visitor.visitSingularStringField(value: self.typeOrigin, fieldNumber: 9)
     }
+    if !self.organizations.isEmpty {
+      try visitor.visitRepeatedStringField(value: self.organizations, fieldNumber: 10)
+    }
     try unknownFields.traverse(visitor: &visitor)
   }
 
@@ -18679,6 +18708,7 @@ nonisolated extension Provenencia_Engine_V1_EventTitle: SwiftProtobuf.Message, S
     if lhs.subjects != rhs.subjects {return false}
     if lhs.place != rhs.place {return false}
     if lhs.typeOrigin != rhs.typeOrigin {return false}
+    if lhs.organizations != rhs.organizations {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }
@@ -21147,7 +21177,7 @@ nonisolated extension Provenencia_Engine_V1_AgeRange: SwiftProtobuf.Message, Swi
 
 nonisolated extension Provenencia_Engine_V1_PersonEvent: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".PersonEvent"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}event\0\u{1}roles\0\u{1}participants\0\u{2}\u{2}span\0\u{1}age\0\u{b}dated\0\u{c}\u{4}\u{1}")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}event\0\u{1}roles\0\u{1}participants\0\u{2}\u{2}span\0\u{1}age\0\u{1}via\0\u{b}dated\0\u{c}\u{4}\u{1}")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -21160,6 +21190,7 @@ nonisolated extension Provenencia_Engine_V1_PersonEvent: SwiftProtobuf.Message, 
       case 3: try { try decoder.decodeRepeatedMessageField(value: &self.participants) }()
       case 5: try { try decoder.decodeSingularMessageField(value: &self._span) }()
       case 6: try { try decoder.decodeSingularMessageField(value: &self._age) }()
+      case 7: try { try decoder.decodeRepeatedMessageField(value: &self.via) }()
       default: break
       }
     }
@@ -21185,6 +21216,9 @@ nonisolated extension Provenencia_Engine_V1_PersonEvent: SwiftProtobuf.Message, 
     try { if let v = self._age {
       try visitor.visitSingularMessageField(value: v, fieldNumber: 6)
     } }()
+    if !self.via.isEmpty {
+      try visitor.visitRepeatedMessageField(value: self.via, fieldNumber: 7)
+    }
     try unknownFields.traverse(visitor: &visitor)
   }
 
@@ -21194,6 +21228,7 @@ nonisolated extension Provenencia_Engine_V1_PersonEvent: SwiftProtobuf.Message, 
     if lhs.participants != rhs.participants {return false}
     if lhs._span != rhs._span {return false}
     if lhs._age != rhs._age {return false}
+    if lhs.via != rhs.via {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

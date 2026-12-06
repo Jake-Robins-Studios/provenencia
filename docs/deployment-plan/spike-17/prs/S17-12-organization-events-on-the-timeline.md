@@ -1,9 +1,9 @@
 # S17-12 — Organization events on the Timeline
 
-**Status:** Planned
+**Status:** Landed in [#1176](https://github.com/Jake-Robins-Studios/provenencia/pull/1176) (2026-12-06)
 **Spike / slice:** Spike 17 · Slice 5 — Organizations on the Person page
 **Map row:** [`../deployment-plan.md`](../deployment-plan.md#pr-map)
-**Brief:** [S17-D7](../design/S17-D7-timeline-via-organization.md), board agreed 2026-12-06
+**Brief:** [S17-D7](../design/archive/S17-D7-timeline-via-organization.md), board agreed 2026-12-06
 **Board:** the Person board [N9V52ewQjxeNvh3Az3YkXQ](https://claude.ai/artifact/N9V52ewQjxeNvh3Az3YkXQ), file `Person Detail - Timeline`, frames `tv-1a`, `tv-1b`, `tv-2`, `tv-3` (link states), agreed 2026-12-06; the implementer runs locally and opens it (user, 2026-12-06)
 **Depends on:** S17-11 (landed [#1167](https://github.com/Jake-Robins-Studios/provenencia/pull/1167)), S17-D7 (board agreed 2026-12-06)
 **Blocks:** S17-13
@@ -28,6 +28,18 @@
 
 ---
 
+## Landed
+
+- AC-3.2 was reworded (user, 2026-12-06): at 300 events `in.Nodes` loads 600 ids in two `sqlbatch.Size` (500) batches, 28 loads against 34 for one event, so the count is equal within the same number of batches. T-5 compares 1 vs 100 events (one batch) and 300 vs 400 events (two batches).
+- `main` was 0.73.1 at implementation, not 0.73.0; the bump is to 0.74.0 as planned.
+- The whole `persondetail` package, `TestTimelineBudgets` included, ran in 49.7 s in the gate on an idle Mac; an earlier 190 s fixture time was measured beside a second `go test`.
+- T-10 is a subtest of `TestListPersonEvents`.
+- User round 6: the "own row wins" rule (D-7) is replaced by the combined row (user, 2026-12-06): an own event an organization's membership window reaches keeps the person's roles and also carries `Via` and the members.
+- The "via" spoken tail sits where the role tail goes, before age (AC-2.2).
+- T-2's "person's summary absent from the read" has no test of its own: a person always has a summary row. `TestMembershipWindow` covers the zero summary ("undated, no life", "start before, no birth"). T-6 measured cold 14.3 ms, warm 1.35 ms.
+- User round 1 (brief S17-D12, archived): U-1 a closed bar's tether leaves its top (`Mark.pointY`; `openEndPointInset` names the 8pt). U-2 the static Newsreader 500 italic is bundled; `font.italic()` resolves to it with no `italic:` parameter on `PVFont.display`. U-3 a via row lists the organization's other members whose membership window overlaps the event, with the membership role, after the direct participants (`orgMembers`, `hops.MembersOfOrganization`). U-4 the brief and its review log are archived.
+- User round 4: an event an organization takes part in titles "of <organization>" (`eventtitle` `RuleOrganization`, `RuleOrganizationCouple`, `RuleOrganizations`, after the subject persons; `Parts.Organizations`; wire rules 9 – 11 and `EventTitle.organizations`; the existing `ofOne`, `couple` and `etAl` templates), and an organization's or a place's part of a title is its kept name, else its research label (card label on the graph). The graph reads organizations from a new `EvidenceGraph.EventOrganizations`; the summary from `EventSummary.Organizations`. `FirstPlaceName` (no other reader) became the unexported `firstPlaceTitle`.
+
 ## 1. Objective
 
 A researcher who records a household's residence, a regiment's battles or a congregation's events once, on the organization, sees each on the Timeline of every member who belonged at the time. The Person Timeline gains rows for events the person's organizations took part in, filtered by the membership window, each marked "via" the organization with a link to its page. Bar outcome 5.
@@ -45,7 +57,7 @@ A researcher who records a household's residence, a regiment's battles or a cong
 | AC-1.1 | Mary, born 1905, is a `member` of household H `as_of` 1911. H takes part in residences R1901 (`as_of` 1901) and R1911 (`as_of` 1911) | Mary's Timeline has R1911, via H; no R1901 |
 | AC-1.2 | John, born 1895, died 1970, is a member of the Air Force with no dates. The Air Force takes part in WWI (1914–1918), WWII (1939–1945) and E1990 (1990) | WWI and WWII via the Air Force; no E1990 |
 | AC-1.3 | The same membership with `start_date` 1917, `end_date` 1919 | WWI only |
-| AC-1.4 | Mary is a subject of R1911 herself and H takes part in it | One R1911 row, her own (roles kept, no via) |
+| AC-1.4 | Mary is a subject of R1911 herself and H takes part in it | One R1911 row: her roles kept, `Via` = [H], and H's other members after the direct participants (D-7) |
 | AC-1.5 | H and church C both take part in R1911; Mary is a member of both, H first in Affiliations order | One R1911 row, via H then C |
 | AC-1.6 | H takes part in an undated event U | U in the undated group, via H |
 | AC-1.7 | Mary has two memberships in H, one `as_of` 1911 (passes) and one with `end_date` 1900 | R1911 once, via H once |
@@ -63,7 +75,7 @@ A researcher who records a household's residence, a regiment's battles or a cong
 | AC | Given / when | Then |
 | --- | --- | --- |
 | AC-3.1 | A person with 20 memberships, one organization holding 300 events | The Timeline read stays within the detail read's budgets (`budgetDetailCold`, `budgetDetailWarm`) |
-| AC-3.2 | 1 vs 300 organization events | The read issues the same number of graph queries |
+| AC-3.2 | Any number of organization events within the same number of `sqlbatch.Size` (500-id) batches (user, 2026-12-06) | The read issues the same number of graph queries; the count never grows per event |
 
 ## 3. Scope
 
@@ -71,7 +83,7 @@ A researcher who records a household's residence, a regiment's battles or a cong
 | --- | --- |
 | `hops.EventsOfOrganization` | STEP-1 |
 | The window function, `DatingWindow`, `canonicalLinks` | STEP-1 |
-| Timeline rows via memberships, own row wins, `Via` on the row | STEP-4, AC-1.1–1.8 |
+| Timeline rows via memberships, an own row combined with its via (D-7), `Via` on the row | STEP-4, AC-1.1–1.8 |
 | Budget and query-count tests | STEP-5, AC-3.1, AC-3.2 |
 | `PersonEvent.via` on the wire | STEP-6 |
 | The via link on the row (TV-1 – TV-6, TV-W1), Back to it | STEP-7, STEP-8, AC-2.1, AC-2.2 |
@@ -118,7 +130,7 @@ A researcher who records a household's residence, a regiment's battles or a cong
 | D-4 | The window test reads each date at its widest: `DatingWindow(d, matchregistry.Default().Value.Dates.AboutUnits)`, passed by `membershipWindow` and `orgEvents`, so an ABT date widens by one unit each side. The drawn span and `Days` read it with 0 units, as written | Working rule "read at its widest"; leans toward showing an event; an event the Timeline calls undated is never tested | Dates as written — bends the working rule |
 | D-5 | Candidates are filtered on their nodes (`HandleDating` → `DatingWindow`) before `EventsByIDs`; only passing events are composed | At 300 events, composing every candidate costs place votes for rows that never show | Compose all, filter after |
 | D-6 | The person's summary is read before the events (`PersonsByIDs(c, [][]byte{entityID})`), and the participants' read no longer appends `entityID`; `NewSummaries` gets both | The window needs birth and death before the filter (D-5) | Reading life dates through a second path |
-| D-7 | The person's own participation wins: an event they reach directly is never a via row | Working rule | — |
+| D-7 | *Replaced in user round 6 (user, 2026-12-06):* an event the person reaches directly and through an organization is one row: their roles, plus `Via` and the members when the membership window reaches it | Working rule | — |
 | D-8 | `Via` lists every organization whose window passes, in `Affiliations` order, each once (user, 2026-12-06) | Says where each came from | First only |
 | D-9 | Organization participation association and event must both be canonical, through `canonicalLinks` (Codebase fit), which `Affiliations` moves onto | A provisional end turning canonical reaches the read through recorded inputs; one canonical-pair walk for S17-11, this PR and S17-13 | A second inline copy of `Affiliations`' walk |
 | D-10 | The via link is one `PVInkLink(ink: .secondary, focus: PVFieldFocus(focused, equals: link.id))` per organization, a Timeline stop with id `PersonTimelineContent.viaID(eventId:organizationId:)` and anchor `row` = the event id; it opens `OrganizationsList.location` (user, 2026-12-06). The links stack, one per line, under the date and place line (S17-D7 TV-1) | Same shape as participant cards; `PVInkLink` fills its line's width, so it cannot share the date line's `HStack` | A Badge; a new control; links inside the date line |
@@ -161,7 +173,7 @@ A researcher who records a household's residence, a regiment's battles or a cong
 
 ### Scale
 
-At the map's Scale (20 memberships, one organization with 300 events): `Affiliations` loads the organizations; per distinct organization (≤ 20), one in-memory `Follow` and one `in.Nodes` over its associations and events (`canonicalLinks`): the number of loads grows with organizations, never with events; `HandleDating` + `DatingWindow` per candidate (≤ 300 + 19 × a few) against ≤ 20 windows: at most 20 × 300 overlap tests. Only passing events go to `EventsByIDs`. No write; no cache entry; invalidation through recorded inputs. T-6 measures it.
+At the map's Scale (20 memberships, one organization with 300 events): `Affiliations` loads the organizations; per distinct organization (≤ 20), one in-memory `Follow` and one `in.Nodes` over its associations and events (`canonicalLinks`): the number of loads grows with organizations and with `sqlbatch.Size` (500-id) batches, never per event; `HandleDating` + `DatingWindow` per candidate (≤ 300 + 19 × a few) against ≤ 20 windows: at most 20 × 300 overlap tests. Only passing events go to `EventsByIDs`. No write; no cache entry; invalidation through recorded inputs. T-6 measures it.
 
 ### Edges
 
@@ -183,7 +195,7 @@ None — no catalog change.
 | `core/database/conclusionsummaries` | `placedSides` *(new)*, `DatingWindow` *(new)*; `placeDating` and `EventSpanAndAge` read them |
 | `core/database/persondetail` | `window.go` *(new)*: `membershipWindow`, `canonicalLinks`; `Affiliations` uses `canonicalLinks`. `timeline.go`: `PersonEvent.Via`; `PersonEvents` order: person node check → person summary (D-6) → own event links → `Affiliations` → `orgEvents` (D-5, D-7, D-9) → one `in.Nodes`/`EventsByIDs` over own + passing ids → participants → `NewSummaries(personRows + me, eventRows)` → span/age → set `Via` on via rows from `orgEvents` → `lifeline.timeline`. Doc comment gains the via rule and what it records |
 
-`orgEvents(c, in, affiliations, own map[string]bool, me PersonSummary, participationType, eventType)` sketch: for each distinct organization in `Affiliations` order, its windows (`membershipWindow`); `canonicalLinks(in, org, hops.EventsOfOrganization, participationType, eventType)` (D-9); per link, skip an event in `own` (D-7); `HandleDating(c, node)`, `DatingWindow`; record the organization index when undated or any window overlaps. A `HandleDating` error is returned. Returns passing event ids in first-seen order and, per id, organization indexes in Affiliations order, deduplicated.
+`orgEvents(c, in, affiliations, own map[string]bool, me PersonSummary, participationType, eventType)` sketch: for each distinct organization in `Affiliations` order, its windows (`membershipWindow`); `canonicalLinks(in, org, hops.EventsOfOrganization, participationType, eventType)` (D-9); per link, `HandleDating(c, node)`, `DatingWindow`; record the organization index when undated or any window overlaps. A `HandleDating` error is returned. Returns passing event ids in first-seen order (an event in `own` passes but is left out of the ids, D-7) and, per id, organization indexes in Affiliations order, deduplicated.
 
 ### FFI
 
@@ -259,12 +271,12 @@ Commits: one per behavior; subjects are full imperative sentences ending in a pe
 | T-2 | Go | `core/database/persondetail/timeline_test.go` `TestPersonEventsViaOrganization` *(new)*, table | each Given of AC-1.1 – AC-1.7 → its Then; ABT 1904 household residence, Mary born 1905 → shown; Mary's summary absent from the read → windows with open sides, no error; order: Mary's own events 1910 and 1930 with a via event 1905 and one 1920 → 1905, 1910, 1920, 1930; provisional organization → no via rows; provisional participation association → no row; merged organization → none; via row only → events non-empty, no markers placed on it | AC-1.1, AC-1.2, AC-1.3, AC-1.4, AC-1.5, AC-1.6, AC-1.7, D-7, D-8, D-9 |
 | T-3 | Go | `TestPersonEventsViaOrganization` "row anatomy" | Mary's Timeline (born 1905, member of H as of 1911); R1911 via H with Anne as subject → `Roles` empty, Anne in `Participants`, `Age` 6, `Span` set | AC-1.8 |
 | T-4 | Go | `TestPersonEventsRecordsInputs` (extend) | handles hold H, its participation associations and R1901 (filtered out) as well as R1911 | D-9 |
-| T-5 | Go | `TestPersonEventsQueryCount` (extend) "organization events" | person 1895–1970, one undated membership; organization with 1 event (1900) vs 300 events (one a year from 1800, 76 inside the window) → equal query counts | AC-3.2 |
+| T-5 | Go | `TestPersonEventsQueryCount` (extend) "organization events" | person 1895–1970, one undated membership; organization with 1 event (1900) vs 100 events, and 300 vs 400 events (one a year from 1800; both two batches) → equal query counts within each pair | AC-3.2 |
 | T-6 | Go | `core/database/persondetail/timeline_budget_test.go` `TestTimelineBudgets` *(new)*, built with `kinWorld` and STEP-4's helpers inside `Canon.Bulk` | budgets `budgetDetailCold` / `budgetDetailWarm` from `detail_budget_test.go`; person 1895–1970, 20 undated memberships: one organization with 300 events (one a year from 1800, 76 pass), 19 with 15 events each (1880–1894, none pass) → 76 via rows; within both (`catalogsessiontest.Cold`, `databasetest.Warm`, `WithinBudget`) | AC-3.1 |
-| T-7 | Go | `core/database/conclusionsummaries/dating_test.go` `TestDatingWindow` *(new)*, table | none → not ok; occurrence 1917 → [1917-01-01, 1917-12-31]; ABT 1904 → [1903-01-01, 1905-12-31]; span 1917–1919; as-of 1901 alone → 1901; start BEF 1900 alone → low open; Low unplaceable, High 1919 → 1919 both sides; a year outside `datevalue.YearInWindow` → not ok; for each case, 0 units equals today's `EventSpanAndAge(...).Days` | D-3, D-4 |
+| T-7 | Go | `core/database/conclusionsummaries/dating_test.go` `TestDatingWindow` *(new)*, table | none → not ok; occurrence 1917 → [1917-01-01, 1917-12-31]; ABT 1904 → [1903-01-01, 1905-12-31]; span 1917–1919; as-of 1901 alone → 1901; start BEF 1900 alone → low open; Low unplaceable, High 1919 → 1919 both sides; a year outside `datevalue.YearInWindow` → not ok; ABT month and ABT day widen by one unit; for each case, 0 units equals the window built from `valuecompare.DateEnds` and `EndsWindow` alone | D-3, D-4 |
 | T-8 | Swift | `PersonTimelineContentTests` `viaRowHasLinksAndNoRoles` *(new)* | event with `via` [H "the Smith household" (label), C] → `row.roles` empty, two `ViaLink`s in order, titles italic/plain, spoken label ends "via the Smith household, St Mary's Church" | AC-1.5, AC-1.8, AC-2.2 |
 | T-9 | Swift | `PersonTimelineContentTests` `anchorStopReturnsViaLink` *(new)* | anchor `.timeline`, id = viaID, row = event → via id; event in hidden dated fold → `more.dated`; organization gone from row → nil | AC-2.1 |
-| T-10 | Go | `api/ffi/handlers/person_detail_test.go` `TestListPersonEvents` (extend) | a via row's `via[0].names` = ["Smith"]; an own row's `via` empty | AC-1.4, D-8 |
+| T-10 | Go | `api/ffi/handlers/person_detail_test.go` `TestListPersonEvents` (extend) | a via row's `via[0].names` = ["Smith"]; an own row no organization reached has `via` empty | AC-1.4, D-8 |
 
 Must stay green: everything `scripts/check-pr.sh` runs. Most likely to break: `TestPersonEvents`, `TestPersonEventsLifeline`, `PersonTimelineContentTests`.
 

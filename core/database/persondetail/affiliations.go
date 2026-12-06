@@ -56,27 +56,13 @@ func Affiliations(c *database.Catalog, entityID []byte, in *graphcache.PageInput
 	if err != nil {
 		return nil, err
 	}
-	links, err := in.Follow(entityID, hops.OrganizationsOfMember)
+	kept, err := canonicalLinks(in, entityID, hops.OrganizationsOfMember, membershipType, organizationType)
 	if err != nil {
 		return nil, err
 	}
-	ids := make([][]byte, 0, 2*len(links))
-	for _, l := range links {
-		ids = append(ids, l.Association, l.Neighbor)
-	}
-	if err := in.Nodes(database.UniqueBlobIDs(ids)); err != nil {
-		return nil, err
-	}
-	var kept []graphcache.Link
-	var orgIDs [][]byte
-	for _, l := range links {
-		a, _ := in.Cached(l.Association)
-		o, _ := in.Cached(l.Neighbor)
-		if a == nil || o == nil || !a.Canonical(membershipType) || !o.Canonical(organizationType) {
-			continue
-		}
-		kept = append(kept, l)
-		orgIDs = append(orgIDs, l.Neighbor)
+	orgIDs := make([][]byte, len(kept))
+	for i, l := range kept {
+		orgIDs[i] = l.Neighbor
 	}
 	orgs, err := conclusionsummaries.OrganizationsByIDs(c, database.UniqueBlobIDs(orgIDs))
 	if err != nil {

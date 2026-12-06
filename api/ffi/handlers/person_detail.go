@@ -333,6 +333,13 @@ func personEventProto(r persondetail.PersonEvent, summaries conclusionsummaries.
 		}
 		out.Participants = append(out.Participants, &engine.EventParticipant{Person: personSummaryProto(ph, paths), Roles: termsProto(p.Roles)})
 	}
+	for _, id := range r.Via {
+		oh, ok := conclusionsummaries.RowOf[conclusionsummaries.OrganizationSummary](summaries, id)
+		if !ok {
+			return nil, fmt.Errorf("list_person_events: organization %s has no summary", database.UUIDString(id))
+		}
+		out.Via = append(out.Via, organizationSummaryProto(oh))
+	}
 	return out, nil
 }
 

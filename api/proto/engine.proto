@@ -1587,6 +1587,9 @@ enum EventTitleRule {
   EVENT_TITLE_RULE_TYPE_AT_PLACE = 6; // {Type} at {place}
   EVENT_TITLE_RULE_TYPE = 7;          // Unspecified {type}
   EVENT_TITLE_RULE_REF = 8;
+  EVENT_TITLE_RULE_ORGANIZATION = 9;        // {Type} of {organization}
+  EVENT_TITLE_RULE_ORGANIZATION_COUPLE = 10; // {Type} of {a} and {b}, organizations
+  EVENT_TITLE_RULE_ORGANIZATIONS = 11;       // {Type} of {first} et al., organizations
 }
 
 // EventTitleSubject is one subject-role person; no name reads "unnamed person".
@@ -1605,6 +1608,7 @@ message EventTitle {
   repeated EventTitleSubject subjects = 7;
   string place = 8;
   string type_origin = 9; // with type_key: the term's origin
+  repeated string organizations = 10; // each organization's title text, in order
 }
 
 // ListEvidenceGraphEventTitles titles every Event Subject on one Evidence
@@ -2143,6 +2147,9 @@ message PersonEvent {
   repeated EventParticipant participants = 3;
   TimelineSpan span = 5;
   AgeRange age = 6;
+  // via is the person's organizations this row was reached through, in
+  // Affiliations order; empty on a row no organization reached.
+  repeated OrganizationSummary via = 7;
 }
 
 // GetPersonRecordLinksRequest names one Person. An unknown or merged handle, or

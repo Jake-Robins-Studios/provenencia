@@ -168,7 +168,7 @@ These are the calls for this spike. PR plans treat them as binding. The design b
 | S17-19 | Event titles: research label first | 6 | On the Conclusion side an Event's research label titles it before the generated title; the graph's card titles stay as they are | — | S17-14, S17-16 | [plan](prs/S17-19-event-titles-research-label-first.md) | Landed #1153 |
 | S17-11 | Affiliations on the Person page | 5 | Block on Vitals below its rows: each membership's organization, type, role and dates; none when the person has no membership | S17-D6 | S17-08, S17-D6 | [plan](prs/S17-11-person-affiliations.md) | Landed [#1167](https://github.com/Jake-Robins-Studios/provenencia/pull/1167) |
 | S17-21 | Affiliations by organization; Households block | 5 | One Affiliations row per organization, a facts line per role; household memberships move to a Households block on Vitals, chosen by a new organization type registry | S17-D11 | S17-11, S17-D11 | — | Scoped |
-| S17-12 | Organization events on the Timeline | 5 | Events reached through memberships by the window rule, marked via the organization | S17-D7 | S17-11, S17-D7 | [plan](prs/S17-12-organization-events-on-the-timeline.md) | Planned |
+| S17-12 | Organization events on the Timeline | 5 | Events reached through memberships by the window rule, marked via the organization | S17-D7 | S17-11, S17-D7 | [plan](prs/S17-12-organization-events-on-the-timeline.md) | Landed [#1176](https://github.com/Jake-Robins-Studios/provenencia/pull/1176) |
 | S17-13 | Also in this household | 5 | A household row lists the other members whose windows overlap | S17-D8 | S17-12, S17-21, S17-D8 | — | Scoped |
 | S17-99 | Spike close / docs | — | The ship logs' follow-ups triaged, [`archive-docs`](../../../.agents/skills/archive-docs/SKILL.md) | — | all | — | Scoped |
 
@@ -184,6 +184,7 @@ These are the calls for this spike. PR plans treat them as binding. The design b
 | S17-D6 | Person page: Affiliations section | **S17-11** | A block on Vitals, below its rows |
 | S17-D11 | Person page Vitals: Affiliations by organization and the Households block | **S17-21** | Iterates on S17-D6's board |
 | S17-D7 | Person page Timeline: a row reached through an organization | **S17-12** | The "via" mark |
+| S17-D12 | Person page Timeline: a span's row at its start, a research label in italic, a via row's members | **S17-12** (user round) | Iterates on S17-D7's board (user, 2026-12-06) |
 | S17-D8 | Person page Households: the household line | **S17-13** | Iterates on S17-D11's board |
 | S17-D9 | Conclusion page header: research label slot and dialog | **S17-14** | Agreed 2026-12-03 |
 | S17-D10 | Promote page: the label field on a row | **S17-15** | Iterates on S17-D3's board |

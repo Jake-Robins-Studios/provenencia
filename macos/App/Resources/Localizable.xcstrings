@@ -20728,6 +20728,42 @@
         }
       }
     },
+    "conclusions.timeline.via": {
+      "comment": "The word before an organization's title on a Timeline row reached through that organization",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "via"
+          }
+        }
+      }
+    },
+    "conclusions.timeline.viaSpoken": {
+      "comment": "VoiceOver tail of a Timeline row reached through organizations; argument is their titles",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "via %@"
+          }
+        }
+      }
+    },
+    "conclusions.timeline.openOrganization": {
+      "comment": "Spoken label of an organization's link on a Timeline row; argument is the organization's title",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open %@"
+          }
+        }
+      }
+    },
     "conclusions.a11y.ref": {
       "comment": "VoiceOver label of a handle's ref (PER-…)",
       "extractionState": "manual",

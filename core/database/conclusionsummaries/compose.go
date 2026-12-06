@@ -249,6 +249,17 @@ func keptTexts(n *graphcache.Node, propID []byte) []string {
 	return names
 }
 
+// SortByPersonsList puts rows in Persons-list order, as PersonsByIDs returns them:
+// for a caller that joins rows from more than one read.
+func SortByPersonsList(c *database.Catalog, rows []PersonSummary) error {
+	key, err := personKeyer(c)
+	if err != nil {
+		return err
+	}
+	sortByKey(rows, key)
+	return nil
+}
+
 // personKeyer keys a Person row by the catalog's name profile, loaded once.
 func personKeyer(c *database.Catalog) (func(PersonSummary) ListKey, error) {
 	loaded, err := nameformats.LoadFor(c.Graph())
@@ -990,6 +1001,10 @@ const maxLifeOwners = 64
 // decided: user, 2026-11-08 (Spike 16 rule "Crafted fan-out is capped, not engineered"): a real event names one to three places
 const maxEventPlaces = 20
 
+// eventOrganizations is the hop from an event to the organizations that take
+// part in it.
+var eventOrganizations = hops.EventsOfOrganization.Reverse()
+
 // eventLocations follows an event's locations through in and keeps the first
 // maxLifeOwners links, in link order, and of those every link whose place is
 // among the first maxEventPlaces distinct places (by Link.Neighbor, whether or
@@ -1027,7 +1042,7 @@ func neighborsOf(links []graphcache.Link) [][]byte {
 
 func composeEvents(g *graphcache.Graph, v vocab, nodes []*graphcache.Node, store bool, rec *inputBudget) ([]EventSummary, map[string][]graphcache.InputKey, error) {
 	need := needed[EventSummary](g, nodes, store)
-	var personIDs, placeIDs [][]byte
+	var neighborIDs, placeIDs [][]byte
 	scopes := map[string]*graphcache.InputScope{}
 	locationsOf := map[string][]graphcache.Link{}
 	collect := g.NoInputs()
@@ -1038,7 +1053,14 @@ func composeEvents(g *graphcache.Graph, v vocab, nodes []*graphcache.Node, store
 			return nil, nil, err
 		}
 		for _, l := range subjects {
-			personIDs = append(personIDs, l.Neighbor)
+			neighborIDs = append(neighborIDs, l.Neighbor)
+		}
+		orgs, err := follow(collect, n.ID, eventOrganizations)
+		if err != nil {
+			return nil, nil, err
+		}
+		for _, l := range orgs {
+			neighborIDs = append(neighborIDs, l.Neighbor)
 		}
 		locations, err := eventLocations(scopes[string(n.ID)], n.ID)
 		if err != nil {
@@ -1047,7 +1069,7 @@ func composeEvents(g *graphcache.Graph, v vocab, nodes []*graphcache.Node, store
 		locationsOf[string(n.ID)] = locations
 		placeIDs = append(placeIDs, neighborsOf(locations)...)
 	}
-	if err := g.Nodes(personIDs); err != nil {
+	if err := g.Nodes(neighborIDs); err != nil {
 		return nil, nil, err
 	}
 	pg, err := buildPlaceGraph(g, v, placeIDs)
@@ -1166,6 +1188,28 @@ func oneEvent(in *graphcache.InputScope, v vocab, n *graphcache.Node, dating val
 		return EventSummary{}, err
 	}
 	h.Participants = append(h.Participants, rolesByNeighbor(participantLinks, v.term)...)
+	orgLinks, err := follow(in, n.ID, eventOrganizations)
+	if err != nil {
+		return EventSummary{}, err
+	}
+	seen = map[string]bool{}
+	for _, l := range orgLinks {
+		if seen[string(l.Neighbor)] {
+			continue
+		}
+		seen[string(l.Neighbor)] = true
+		org, err := in.Node(l.Neighbor)
+		if err != nil {
+			return EventSummary{}, err
+		}
+		if org == nil {
+			continue
+		}
+		h.Organizations = append(h.Organizations, EventOrganization{
+			Entity: canonicalentities.FromNode(org),
+			Names:  keptTexts(org, v.prop(vocabkey.PropertyOrganizationName)),
+		})
+	}
 	return h, nil
 }
 
@@ -1236,6 +1280,8 @@ type placedDate struct {
 	at          valuecompare.DateKey
 	span        TimelineSpan
 	first, last valuecompare.DateEnd
+	// value is the date placed, for a caller that reads it another way.
+	value *datevalue.Value
 }
 
 // datePlace is where a date sits: valuecompare.DateKeyOf's key and ends, and
@@ -1248,7 +1294,7 @@ func datePlace(v *datevalue.Value) (placedDate, bool) {
 	if !ok {
 		return placedDate{}, false
 	}
-	p := placedDate{at: at, first: first, last: last}
+	p := placedDate{at: at, first: first, last: last, value: v}
 	switch at.Side {
 	case -1:
 		p.span = TimelineSpan{From: last.From, To: last.To, OpenStart: true}
@@ -1295,21 +1341,31 @@ type placedDating struct {
 	first, last valuecompare.DateEnd
 }
 
-// placeDating places d: the order key is Low's (High's when Low has no place),
-// the span runs from Low's From to High's To with a side open when d is open on
-// it or the date there is, and first and last are Low's first end and High's
-// last end. A side with no date, or no place, borrows the other's.
-func placeDating(d valuecompare.Dating) placedDating {
+// placedSides places d's two sides: Low's and High's, a side with no date, or
+// no place, borrowing the other's. ok is false when neither has a place.
+func placedSides(d valuecompare.Dating) (low, high placedDate, ok bool) {
 	low, lowOK := datePlace(d.Low)
 	high, highOK := datePlace(d.High)
 	if !lowOK && !highOK {
-		return placedDating{}
+		return placedDate{}, placedDate{}, false
 	}
 	if !lowOK {
 		low = high
 	}
 	if !highOK {
 		high = low
+	}
+	return low, high, true
+}
+
+// placeDating places d: the order key is Low's (High's when Low has no place),
+// the span runs from Low's From to High's To with a side open when d is open on
+// it or the date there is, and first and last are Low's first end and High's
+// last end. A side with no date, or no place, borrows the other's.
+func placeDating(d valuecompare.Dating) placedDating {
+	low, high, ok := placedSides(d)
+	if !ok {
+		return placedDating{}
 	}
 	key := low.at
 	return placedDating{

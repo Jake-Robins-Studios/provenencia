@@ -54,6 +54,17 @@ enum EventTitleDisplay {
             ))
         case .subjects:
             return .name(L10n.EventTitle.etAl(type: type, first: subjectName(title, at: 0, orders: orders), locale: locale))
+        case .organization:
+            return .name(L10n.EventTitle.ofOne(type: type, subject: organizationName(title, at: 0), locale: locale))
+        case .organizationCouple:
+            return .name(L10n.EventTitle.couple(
+                type: type,
+                a: organizationName(title, at: 0),
+                b: organizationName(title, at: 1),
+                locale: locale
+            ))
+        case .organizations:
+            return .name(L10n.EventTitle.etAl(type: type, first: organizationName(title, at: 0), locale: locale))
         case .label:
             return .label(title.label)
         case .typeAtPlace:
@@ -81,6 +92,11 @@ enum EventTitleDisplay {
         let text = NameValueDisplay.string(for: name, style: .natural, orders: orders)
             .trimmingCharacters(in: .whitespacesAndNewlines)
         return text.isEmpty ? L10n.string(L10n.EventTitle.unnamedPerson) : text
+    }
+
+    /// An organization's title text; the rule is chosen only when it has one.
+    private static func organizationName(_ title: CatalogEventTitle, at index: Int) -> String {
+        title.organizations.indices.contains(index) ? title.organizations[index] : ""
     }
 
     /// Product name for the type key, else the catalog label, else the key.

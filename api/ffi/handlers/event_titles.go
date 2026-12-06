@@ -12,14 +12,17 @@ import (
 )
 
 var eventTitleRules = map[eventtitle.Rule]engine.EventTitleRule{
-	eventtitle.RuleRecordedName: engine.EventTitleRule_EVENT_TITLE_RULE_RECORDED_NAME,
-	eventtitle.RuleSubject:      engine.EventTitleRule_EVENT_TITLE_RULE_SUBJECT,
-	eventtitle.RuleCouple:       engine.EventTitleRule_EVENT_TITLE_RULE_COUPLE,
-	eventtitle.RuleSubjects:     engine.EventTitleRule_EVENT_TITLE_RULE_SUBJECTS,
-	eventtitle.RuleLabel:        engine.EventTitleRule_EVENT_TITLE_RULE_LABEL,
-	eventtitle.RuleTypeAtPlace:  engine.EventTitleRule_EVENT_TITLE_RULE_TYPE_AT_PLACE,
-	eventtitle.RuleType:         engine.EventTitleRule_EVENT_TITLE_RULE_TYPE,
-	eventtitle.RuleRef:          engine.EventTitleRule_EVENT_TITLE_RULE_REF,
+	eventtitle.RuleRecordedName:       engine.EventTitleRule_EVENT_TITLE_RULE_RECORDED_NAME,
+	eventtitle.RuleSubject:            engine.EventTitleRule_EVENT_TITLE_RULE_SUBJECT,
+	eventtitle.RuleCouple:             engine.EventTitleRule_EVENT_TITLE_RULE_COUPLE,
+	eventtitle.RuleSubjects:           engine.EventTitleRule_EVENT_TITLE_RULE_SUBJECTS,
+	eventtitle.RuleOrganization:       engine.EventTitleRule_EVENT_TITLE_RULE_ORGANIZATION,
+	eventtitle.RuleOrganizationCouple: engine.EventTitleRule_EVENT_TITLE_RULE_ORGANIZATION_COUPLE,
+	eventtitle.RuleOrganizations:      engine.EventTitleRule_EVENT_TITLE_RULE_ORGANIZATIONS,
+	eventtitle.RuleLabel:              engine.EventTitleRule_EVENT_TITLE_RULE_LABEL,
+	eventtitle.RuleTypeAtPlace:        engine.EventTitleRule_EVENT_TITLE_RULE_TYPE_AT_PLACE,
+	eventtitle.RuleType:               engine.EventTitleRule_EVENT_TITLE_RULE_TYPE,
+	eventtitle.RuleRef:                engine.EventTitleRule_EVENT_TITLE_RULE_REF,
 }
 
 // titleSourceWire maps each title source to its wire value; TestTitleSourceWireCoversSources
@@ -32,14 +35,15 @@ var titleSourceWire = map[conclusiontitle.Source]engine.ConclusionTitleSource{
 
 func eventTitleProto(p eventtitle.Plan) *engine.EventTitle {
 	out := &engine.EventTitle{
-		Rule:         eventTitleRules[p.Rule],
-		RecordedName: p.Parts.RecordedName,
-		Label:        p.Label(),
-		Ref:          p.Parts.Ref,
-		TypeKey:      p.Parts.TypeKey,
-		TypeOrigin:   p.Parts.TypeOrigin,
-		TypeLabel:    p.Parts.TypeLabel,
-		Place:        p.Parts.Place,
+		Rule:          eventTitleRules[p.Rule],
+		RecordedName:  p.Parts.RecordedName,
+		Label:         p.Label(),
+		Ref:           p.Parts.Ref,
+		TypeKey:       p.Parts.TypeKey,
+		TypeOrigin:    p.Parts.TypeOrigin,
+		TypeLabel:     p.Parts.TypeLabel,
+		Place:         p.Parts.Place,
+		Organizations: p.Parts.Organizations,
 	}
 	for _, s := range p.Parts.Subjects {
 		sub := &engine.EventTitleSubject{}

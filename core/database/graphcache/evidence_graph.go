@@ -102,6 +102,8 @@ type EvidenceGraph struct {
 	Members      []EvidenceMember
 	EventPeople  []EvidenceEdge
 	EventPlaces  []EvidenceEdge
+	// EventOrganizations join an event to each organization that takes part in it.
+	EventOrganizations []EvidenceEdge
 }
 
 // maxWalkEdges is the most edges one walk builds. A graph over it is

@@ -11,14 +11,17 @@ import (
 )
 
 // roleTerm adds a researcher's own role term.
-func (w *kinWorld) roleTerm(key, label string) {
+func (w *kinWorld) roleTerm(key, label string) { w.userTerm("role", key, label) }
+
+// userTerm adds a researcher's own term under the product property propertyKey.
+func (w *kinWorld) userTerm(propertyKey, key, label string) {
 	w.t.Helper()
 	db, err := w.c.DB()
 	if err != nil {
 		w.t.Fatal(err)
 	}
 	var propID []byte
-	if err := db.QueryRow(`SELECT id FROM properties WHERE key = 'role' AND origin = 'provenencia'`).Scan(&propID); err != nil {
+	if err := db.QueryRow(`SELECT id FROM properties WHERE key = ? AND origin = 'provenencia'`, propertyKey).Scan(&propID); err != nil {
 		w.t.Fatal(err)
 	}
 	termID := []byte(fmt.Sprintf("%016s", key))[:16]

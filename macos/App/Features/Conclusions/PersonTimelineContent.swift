@@ -34,6 +34,17 @@ struct PersonTimelineContent: Equatable {
         var isSubject: Bool
     }
 
+    /// "via the Smith household": the organization a row was reached through, and where
+    /// its link goes.
+    struct ViaLink: Equatable, Identifiable {
+        /// The link's stop: `PersonTimelineContent.viaID(eventId:organizationId:)`.
+        var id: String
+        var title: PVTitleSource
+        var location: WorkspaceLocation
+        /// "Open the Smith household".
+        var spokenLabel: String
+    }
+
     struct Row: Equatable, Identifiable {
         /// The event id.
         var id: String
@@ -48,6 +59,9 @@ struct PersonTimelineContent: Equatable {
         /// The other people shown, in the read's order (most important role first).
         var participants: [PersonCardLink]
         var participantsHidden: Int
+        /// The organizations the row was reached through, in the read's order; none on a row
+        /// the person took part in themselves.
+        var via: [ViaLink]
         /// "Birth of Johann Weber, 12 Mar 1817, Bremen, as Subject, age 0".
         var spokenLabel: String
 
@@ -56,6 +70,11 @@ struct PersonTimelineContent: Equatable {
 
         /// The flag's tooltip.
         var ageHelp: String { PersonTimelineContent.ageWords(age).help }
+
+        /// Whether `id` is a participant card or a via link drawn on this row.
+        func holdsStop(_ id: String) -> Bool {
+            participants.contains { $0.id == id } || via.contains { $0.id == id }
+        }
     }
 
     struct Marker: Equatable {
@@ -189,10 +208,10 @@ struct PersonTimelineContent: Equatable {
         guard anchor.part == .timeline else { return nil }
         let eventID = anchor.row ?? anchor.id
         if let row = items.compactMap(\.eventRow).first(where: { $0.id == eventID }) {
-            if anchor.row == nil || row.participants.contains(where: { $0.id == anchor.id }) {
+            if anchor.row == nil || row.holdsStop(anchor.id) {
                 return anchor.id
             }
-            guard row.participantsHidden > 0 else { return nil }
+            guard !Self.isViaID(anchor.id), row.participantsHidden > 0 else { return nil }
             return Self.participantsMoreID(eventId: row.id)
         }
         if hiddenUndatedIDs.contains(eventID) {
@@ -204,14 +223,15 @@ struct PersonTimelineContent: Equatable {
         return nil
     }
 
-    /// Whether `id` (a row's event id or a participant card's id) is drawn.
+    /// Whether `id` (a row's event id, a participant card's id or a via link's id) is drawn.
     func isShown(_ id: String) -> Bool {
-        items.compactMap(\.eventRow).contains { $0.id == id || $0.participants.contains { $0.id == id } }
+        items.compactMap(\.eventRow).contains { $0.id == id || $0.holdsStop(id) }
     }
 
-    /// The event id of the row that shows the card `id`; nil for a row's title or an unknown id.
-    func row(holdingCard id: String) -> String? {
-        items.compactMap(\.eventRow).first { $0.participants.contains { $0.id == id } }?.id
+    /// The event id of the row that shows the card or via link `id`; nil for a row's title or an
+    /// unknown id.
+    func row(holdingStop id: String) -> String? {
+        items.compactMap(\.eventRow).first { $0.holdsStop(id) }?.id
     }
 
     init(
@@ -379,6 +399,15 @@ struct PersonTimelineContent: Equatable {
 
     private static func participantLinkID(eventId: String, personId: String) -> String { "\(eventId)-\(personId)" }
 
+    /// The stop id of the link from a row to an organization it was reached through; its prefix
+    /// keeps it apart from a participant card's id.
+    static func viaID(eventId: String, organizationId: String) -> String { "\(viaPrefix)\(eventId).\(organizationId)" }
+
+    private static let viaPrefix = "via."
+
+    /// Whether `id` was made by `viaID(eventId:organizationId:)`.
+    static func isViaID(_ id: String) -> Bool { id.hasPrefix(viaPrefix) }
+
     private static func row(
         _ event: CatalogPersonEvent,
         folds: PagedFoldState<Fold>,
@@ -390,9 +419,21 @@ struct PersonTimelineContent: Equatable {
         let roles = event.roles.compactMap { value -> RoleBadge? in
             roleNames([value]).first.map { RoleBadge(text: $0, isSubject: value.productKey == SeededRoleTerm.subject) }
         }
+        let via = event.via.map { organization -> ViaLink in
+            let title = OrganizationsList.titleSource(organization)
+            return ViaLink(
+                id: viaID(eventId: summary.id, organizationId: organization.entity.id),
+                title: title,
+                location: OrganizationsList.location(organization),
+                spokenLabel: L10n.Conclusions.timelineOpenOrganization(title.spokenText)
+            )
+        }
         var spoken = EventsList.spokenLine(summary, orders: orders, locale: locale)
         if let joined = L10n.DesignSystem.spokenJoin(roles.map(\.text)) {
             spoken = L10n.DesignSystem.spokenJoin(spoken, L10n.Conclusions.timelineAsRole(joined))
+        }
+        if let joined = L10n.DesignSystem.spokenJoin(via.map(\.title.spokenText)) {
+            spoken = L10n.DesignSystem.spokenJoin(spoken, L10n.Conclusions.timelineViaSpoken(joined))
         }
         if let tail = ageWords(event.age).spoken {
             spoken = L10n.DesignSystem.spokenJoin(spoken, tail)
@@ -420,6 +461,7 @@ struct PersonTimelineContent: Equatable {
                 )
             },
             participantsHidden: event.participants.count - shown.count,
+            via: via,
             spokenLabel: spoken
         )
     }

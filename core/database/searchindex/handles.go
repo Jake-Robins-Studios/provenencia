@@ -427,6 +427,12 @@ func eventMatchTitle(h conclusionsummaries.EventSummary) string {
 		}
 		return "unnamed person"
 	}
+	organization := func(i int) string {
+		if i >= len(p.Parts.Organizations) {
+			return ""
+		}
+		return p.Parts.Organizations[i]
+	}
 	switch p.Rule {
 	case eventtitle.RuleRecordedName:
 		return p.Parts.RecordedName
@@ -436,6 +442,12 @@ func eventMatchTitle(h conclusionsummaries.EventSummary) string {
 		return typeWord + " of " + subject(0) + " and " + subject(1)
 	case eventtitle.RuleSubjects:
 		return typeWord + " of " + subject(0) + " et al."
+	case eventtitle.RuleOrganization:
+		return typeWord + " of " + organization(0)
+	case eventtitle.RuleOrganizationCouple:
+		return typeWord + " of " + organization(0) + " and " + organization(1)
+	case eventtitle.RuleOrganizations:
+		return typeWord + " of " + organization(0) + " et al."
 	case eventtitle.RuleLabel:
 		return ""
 	case eventtitle.RuleTypeAtPlace:

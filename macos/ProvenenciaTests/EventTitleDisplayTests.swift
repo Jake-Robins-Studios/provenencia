@@ -15,7 +15,8 @@ struct EventTitleDisplayTests {
         typeOrigin: String? = nil,
         typeLabel: String = "",
         subjects: [String?] = [],
-        place: String = ""
+        place: String = "",
+        organizations: [String] = []
     ) -> CatalogEventTitle {
         CatalogEventTitle(
             rule: rule,
@@ -26,7 +27,8 @@ struct EventTitleDisplayTests {
             typeOrigin: typeOrigin ?? (typeKey.isEmpty ? "" : CatalogOrigin.provenencia),
             typeLabel: typeLabel,
             subjects: subjects.map { $0.map { CatalogNameValue(form: $0) } },
-            place: place
+            place: place,
+            organizations: organizations
         )
     }
 
@@ -68,6 +70,21 @@ struct EventTitleDisplayTests {
         #expect(
             EventTitleDisplay.title(title(.subjects, typeLabel: "Census Enumeration", subjects: ["James Robins", "Mary Smith"]), locale: en)
                 == L10n.EventTitle.etAl(type: "Census Enumeration", first: "James Robins", locale: en)
+        )
+    }
+
+    @Test func organizationsFillTheSubjectTemplates() {
+        #expect(
+            EventTitleDisplay.title(title(.organization, typeLabel: "Residence", organizations: ["Acme"]), locale: en)
+                == L10n.EventTitle.ofOne(type: "Residence", subject: "Acme", locale: en)
+        )
+        #expect(
+            EventTitleDisplay.title(title(.organizationCouple, typeLabel: "Residence", organizations: ["Acme", "Bolt"]), locale: en)
+                == L10n.EventTitle.couple(type: "Residence", a: "Acme", b: "Bolt", locale: en)
+        )
+        #expect(
+            EventTitleDisplay.title(title(.organizations, typeLabel: "Residence", organizations: ["Acme", "Bolt", "Cog"]), locale: en)
+                == L10n.EventTitle.etAl(type: "Residence", first: "Acme", locale: en)
         )
     }
 

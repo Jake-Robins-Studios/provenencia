@@ -165,7 +165,8 @@ enum PersonTimelinePreviewData {
         picture: Bool = false,
         roles: [String] = ["subject"],
         participants: [CatalogEventParticipant] = [],
-        age: CatalogAgeRange? = nil
+        age: CatalogAgeRange? = nil,
+        via: [CatalogOrganizationSummary] = []
     ) -> CatalogPersonEvent {
         var summary = eventSummary(id, type: type, subjects: subjects, place: place, picture: picture)
         when?.apply(to: &summary)
@@ -174,9 +175,22 @@ enum PersonTimelinePreviewData {
             roles: roles.map { role($0) },
             participants: participants,
             span: when?.span,
-            age: age
+            age: age,
+            via: via
         )
     }
+
+    /// An organization, titled by its name (a household) or, with `name` nil, by its working label.
+    static func organization(_ id: String, name: String?, label: String = "") -> CatalogOrganizationSummary {
+        CatalogOrganizationSummary(
+            entity: CatalogCanonicalEntity(id: id, ref: "ORG-\(id.uppercased())", subjectTypeID: "t", label: label),
+            names: name.map { [$0] } ?? [],
+            titleSource: name == nil ? .label : .name
+        )
+    }
+
+    static let smithHousehold = organization("smith", name: nil, label: "the Smith household")
+    static let stMarys = organization("stmarys", name: "St Mary's Church")
 
     // MARK: - Johann
 
@@ -300,6 +314,27 @@ enum PersonTimelinePreviewData {
                 event("i2", type: "migration", participants: [participant(sophie, "subject")]),
             ],
             birth: CatalogLifeMarker(),
+            death: CatalogLifeMarker()
+        )
+    }
+
+    /// Born 1905: her own census row, the 1911 residence of the Smith household (TV-1a), the
+    /// same residence of the household and a church (TV-2), and an undated event of the
+    /// household (TV-3), and one she took part in herself that the household also took part in
+    /// (her roles and its link together).
+    static var mary: CatalogPersonTimeline {
+        CatalogPersonTimeline(
+            events: [
+                event("m1", type: "birth", subjects: ["Mary Smith"], when: .year(1905), place: "Bremen", age: age(0)),
+                event("m2", type: "residence", when: .year(1911), place: "Hamburg", roles: [],
+                      participants: [participant(otto, "subject")], age: age(5, 6), via: [smithHousehold]),
+                event("m3", type: "residence", when: .year(1921), place: "Hamburg", roles: [],
+                      age: age(15, 16), via: [smithHousehold, stMarys]),
+                event("m4", type: "residence", when: .year(1925), place: "Hamburg",
+                      participants: [participant(otto, "member")], age: age(19, 20), via: [smithHousehold]),
+                event("mu", type: "residence", place: "Altona", roles: [], via: [smithHousehold]),
+            ],
+            birth: CatalogLifeMarker(eventId: "m1"),
             death: CatalogLifeMarker()
         )
     }

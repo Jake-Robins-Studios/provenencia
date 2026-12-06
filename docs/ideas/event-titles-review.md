@@ -1,0 +1,34 @@
+# Event titles review
+
+**Status:** idea only, not on the roadmap. Raised by the user on 2026-12-06, during S17-12's manual check ([#1176](https://github.com/Jake-Robins-Studios/provenencia/pull/1176)): the event title rule has grown one case at a time, and its permutations are now hard to hold in mind. S17-12 adds two more cases (below) to fix what the dogfood project showed; this review looks at the whole rule after it.
+
+## The rule as S17-12 leaves it
+
+`core/eventtitle` `Choose`, first match wins:
+
+| # | When | Title |
+| --- | --- | --- |
+| 1 | A recorded event name | "The Great Fire of 1849" |
+| 2 | A research label on the event | *its label* (italic) |
+| 3 – 5 | One, two, or three or more people in the **subject** role | "Residence of John Smith"; "… of A and B"; "… of A et al." |
+| new | One, two, or more organizations taking part (S17-12, USR-4) | "Residence of Don and Patti Robins" |
+| 6 | A card label (graph cards only) | *the card label* |
+| 7 | A place with a kept name, else its research label (S17-12, USR-5) | "Residence at La Paz" |
+| 8 | A type | "Unspecified residence" |
+| 9 | Nothing | the ref |
+
+An organization's or a place's part of the title is its kept name, else its research label (USR-5). Nested places fold to the most specific one first, so a home inside La Paz titles the event, not La Paz.
+
+## Questions for the review
+
+- **One rule or several.** Is the title on the Timeline the same as on the Event page, in search, in menus and on graph cards? The Timeline sits beside the person, so "Residence of Don and Patti Robins" or "Residence at Home of Don Robins and Patricia Chavez" repeats what the row already shows. A shorter Timeline title (the type, the place, or "Residence, La Paz") may read better there, while the Event page and search keep the full title that names the record on its own (user, 2026-12-06).
+- **Wordy names.** Households and places are often named by researchers with long labels. How long can a title part be before it is cut, and where?
+- **Roles.** Only the subject role counts. Should a head of household, a witness or an informant ever title an event when no subject is recorded?
+- **People and organizations together.** S17-12 puts people before organizations. Is that right for every event type (a regiment's battle with one named soldier)?
+- **Labels in a composed title.** A label alone is italic; a label inside "Residence of …" is plain. Should that part be italic?
+- **Place depth.** A place with neither a name nor a label (a ref only) is skipped, and the title falls to "Unspecified". Should the title climb to a named place above it instead?
+- **Two builders.** The graph (`core/database/grapheventtitles`) and the summary (`core/database/conclusionsummaries` `eventTitle`) fill `eventtitle.Parts` apart; the card label (row 6) exists on the graph only. `core/database/searchindex/handles.go` spells each rule's English again. Can one builder and one template set serve all three?
+
+## Cases from the dogfood project
+
+- `EVT-GPJGK`, a residence whose only participant is an organization (`ORG-VA9FH`, label "Don and Patti Robins", no name), at two places: La Paz (`PLC-77A38`, named) and a home inside it (`PLC-J6E0D`, label only). Before S17-12 it read "Unspecified residence".

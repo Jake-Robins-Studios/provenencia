@@ -15,3 +15,6 @@ var (
 	MarkerAfter     = markerAfter
 	SameMarkerPlace = sameMarkerPlace
 )
+
+// MembershipWindow is membershipWindow, for the window tests.
+var MembershipWindow = membershipWindow
