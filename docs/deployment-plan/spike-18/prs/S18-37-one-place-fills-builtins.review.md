@@ -1,7 +1,7 @@
 # Review — S18-37 A board and its citation fill built-ins from one place
 
-**Verdict:** Fits with changes — Ready with changes (round 1; round 2 below)
-**Rounds:** 1. **Reviewers:** maintainability (opus), executability (sonnet)
+**Verdict:** Fits — Ready with changes (round 2's executability findings answered)
+**Rounds:** 2. **Reviewers:** maintainability (opus), executability (sonnet)
 
 ## To user
 - **M-1: one read per level, or take the Artifact label and graph name from the Citation join?** Answered (user, 2026-12-06): one read per level. D-4 rewritten; renders cost 13 and 19 SELECTs in `TestRenderScale` (10 and 14 today).
@@ -62,10 +62,32 @@ A Citation join and the per-table reads both answered the same two columns; a ne
 ### X-8 · minor · `check-pr.sh` cannot pass off a Mac
 **Answer:** Fixed — the DoD says what to report off a Mac.
 
+## Round 2
+
+Maintainability: no new findings; every round-1 answer checked against the code. Verdict Fits.
+
+### X-1 · blocker · STEP-3's temporary state cannot compile in `citationrender`
+With `builtins` unexported in STEP-3, `citationrender.fillValues` (another package) could not build values until STEP-5.
+**Answer:** Fixed — STEP-3 now switches the boards through an unexported `valuesOf`, leaving the exported `ValuesOf` and `Builtins` to the renderer; STEP-4 moves the renderer and makes `valuesOf` the exported `ValuesOf` with the field unexported in the same step. No shim.
+
+### X-2 · major · `readBuiltinsTx` leaves four choices open
+**Answer:** Fixed — STEP-2 states `readAboveFound`'s signature, that `readBuiltinsTx` fills the slice it is given, which ids each board reads, what a missing row does, and that it returns `sources.ErrNotFound` (unreachable from `ReadPathsTx`).
+
+### X-3 · major · The version bump has no step
+**Answer:** Fixed — STEP-5 bumps 0.72.2 to 0.72.3 in `VERSION`, `core/version.go` and every `MARKETING_VERSION` line (four, not two).
+
+### X-4 · minor · T-2 and T-4 fixtures not pinned
+**Answer:** Fixed — T-2 names `newWorld`, `w.newType`, `w.cite`, `w.setDate` and the exact `Plain()` strings; T-4 names how the Source is dated.
+
+### X-5 · minor · Small renderer choices
+**Answer:** Fixed — STEP-4: zero paths are dropped, the graph id is an inline loop; STEP-3: T-1 is written first and seen failing; checks name `./core/database/citationrender -run`.
+
 ## Cost
-Plan: 3,685 words at round 1.
+Plan: 3,685 words at round 1, 4,060 at the verdict (+10%: the re-cut steps and fixtures the dry runs asked for; within the 4,500 budget).
 
 | Round | Reviewer | Model | Tokens |
 | --- | --- | --- | --- |
 | 1 | maintainability | opus | — |
 | 1 | executability | sonnet | 146k |
+| 2 | maintainability | opus | 148k |
+| 2 | executability | sonnet | 152k |

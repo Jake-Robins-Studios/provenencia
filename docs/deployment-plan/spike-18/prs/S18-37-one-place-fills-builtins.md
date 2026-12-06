@@ -1,6 +1,6 @@
 # S18-37 — A board and its citation fill built-ins from one place
 
-**Status:** Draft
+**Status:** Planned
 **Spike / slice:** Spike 18 · Batch 11 — Boards and the test fake
 **Map row:** [`../deployment-plan.md`](../deployment-plan.md#pr-map)
 **Brief:** — (no chrome change: the boards draw the same rows; only what a Citation board's flag says changes)
@@ -8,12 +8,12 @@
 **Depends on:** —
 **Blocks:** —
 **Branch:** `s18-37-one-place-fills-builtins`
-**Version bump:** patch — a Citation's board stops flagging a field its citation already prints ([`docs/versioning.md`](../../../versioning.md))
+**Version bump:** patch, 0.72.2 → 0.72.3 (STEP-5) — a Citation's board stops flagging a field its citation already prints ([`docs/versioning.md`](../../../versioning.md))
 **Skills to load:** [`add-catalog-query`](../../../../.agents/skills/add-catalog-query/SKILL.md), [`add-catalog-model`](../../../../.agents/skills/add-catalog-model/SKILL.md)
 **Rules that bind:** `.cursor/rules/go-tests.mdc`
 **Context:** [audit M7](../app-audit.md#m7--a-citations-board-and-its-rendered-citation-disagree), audit L13; [`citation-formats.md` Rendering](../../../citation-formats.md#rendering); working rules: "(Batch 11) One place fills a citation's built-ins", "The Citation composer gets no new work"; bar 19
 **Planned:** 2026-12-06 against `main` @ `340ef4b`
-**Review:** [`S18-37-one-place-fills-builtins.review.md`](S18-37-one-place-fills-builtins.review.md) — Fits with changes / Ready with changes, 1 round
+**Review:** [`S18-37-one-place-fills-builtins.review.md`](S18-37-one-place-fills-builtins.review.md) — Fits / Ready with changes, 2 rounds
 
 ### Implementer — read this first
 
@@ -61,11 +61,11 @@ A Citation's metadata board and its rendered citation answer every built-in plac
 
 | In | Covered by |
 | --- | --- |
-| One path type and one read of each owner's path and built-ins (`Path`, `ReadPathsTx`, `readBuiltinsTx`) | STEP-2, STEP-3, AC-2.2, AC-2.3 |
+| One path type and one read of each owner's path and built-ins (`Path`, `ReadPathsTx`, `readBuiltinsTx`) | STEP-2, AC-2.2, AC-2.3 |
 | `ValuesOf` takes a `Path`; `CitationValues.builtins` unexported | STEP-3, STEP-4 |
-| Boards (saved and draft) fill every built-in | STEP-4, AC-1.1–1.5 |
-| The renderer reads owners and built-ins through `ReadPathsTx` | STEP-5, AC-2.1, AC-2.4 |
-| `citations.GetManyTx`, `artifacts.GetManyTx`, `evidencegraphs.GetManyTx`; `ListCitedTx` and `Cited` go | STEP-1, STEP-5 |
+| Boards (saved and draft) fill every built-in | STEP-3, AC-1.1–1.5 |
+| The renderer reads owners and built-ins through `ReadPathsTx` | STEP-4, AC-2.1, AC-2.4 |
+| `citations.GetManyTx`, `artifacts.GetManyTx`, `evidencegraphs.GetManyTx`; `ListCitedTx` and `Cited` go | STEP-1, STEP-4 |
 | `add-catalog-model` step 7 and `citation-formats.md` Rendering | STEP-6 |
 
 | Out | Home |
@@ -197,28 +197,28 @@ Every step's check also runs `go build ./... && go vet -tags fts5 ./core/...`.
 
 **STEP-1 — Batch reads by id**
 Files: `core/database/citations/citations.go`, `core/database/artifacts/artifacts.go`, `core/database/evidencegraphs/evidencegraphs.go`, their tests. Skill: `add-catalog-query`.
-Do: the three `GetManyTx` (Codebase fit). `ListCitedTx` stays until STEP-5. T-6.
+Do: the three `GetManyTx` (Codebase fit). `ListCitedTx` stays until STEP-4. T-6.
 Check: `CGO_ENABLED=1 go test -tags fts5 ./core/database/citations/... ./core/database/artifacts/... ./core/database/evidencegraphs/...` passes.
 
 **STEP-2 — Paths and their built-ins**
 Files: `core/database/sourcemetadata/path.go` *(new)*, `annotation.go` (`ownerAbove`), `sourcemetadata.go` (`readAbove`), `path_test.go` *(new)*.
-Do: `readAboveFound`, `ownerAbove.builtins`, `readBuiltinsTx` (D-4, D-5), `path()`, `Path`, `ReadPathsTx` (D-7). Nothing calls them outside the tests yet. T-4 except its `ValuesOf` case.
-Check: `go test -tags fts5 ./core/database/sourcemetadata/ -run 'TestReadPathsTx'` passes.
+Do: `readAboveFound(tx, owners) (map[string]ownerAbove, error)` is today's `readAbove` without the missing-owner check, and `readAbove` calls it. `ownerAbove.builtins`; `readBuiltinsTx(tx, boards []ownerAbove) error` allocates and fills `boards[i].builtins` in the slice it is given, reading for each board its owner's id at its level (when not nil), each id from `ancestors()`, and its `sourceID`; a row that does not read sets none of its level's built-ins, and a board with no `date` whose Source row did not read is `sources.ErrNotFound`. `path()`, `Path`, `ReadPathsTx` (D-7; owners `readAboveFound` did not find are zero `Path`s, so its `sources.ErrNotFound` cannot arise there). Nothing outside the tests calls them yet. T-4 except its `ValuesOf` case.
+Check: `go test -tags fts5 ./core/database/sourcemetadata/ -run TestReadPathsTx` passes.
 
-**STEP-3 — One fill**
-Files: `annotation.go`, `annotation_test.go`, `sourcemetadata.go` `buildBoards`, `core/database/citationrender/load.go` `fillValues`.
-Do: `ValuesOf(rows, p Path, fields)`; unexport `builtins` (D-1). In this step `buildBoards` builds its `Path` with `b.path()` after setting only `SourceDate` as today, and `fillValues` builds a `Path` from its `subject` with the seven built-ins it sets today, so behavior is unchanged; STEP-4 and STEP-5 replace both. T-4's `ValuesOf` case.
-Check: `go test -tags fts5 ./core/database/sourcemetadata/... ./core/database/citationrender/...` passes.
-
-**STEP-4 — Boards fill every built-in**
-Files: `sourcemetadata.go` `buildBoards`, `sourcemetadata_test.go`.
-Do: replace the Source-date block with one `readBuiltinsTx` call; T-1. Fixture: `newLevelOwner(…, LevelCitation)`, then `UPDATE citations SET label = ?, locator_json = ? WHERE id = ?` and `c.Graph().Drop()`, as `newLevelOwner` does for its raw inserts; file page 1 is `citationstest.PageLocator`, no page is `{"version":1,"selectors":[{"type":"page","page_label":"14"}]}`.
+**STEP-3 — Boards fill every built-in**
+Files: `sourcemetadata.go` `buildBoards`, `annotation.go`, `sourcemetadata_test.go`.
+Do: write T-1 first and see its set cases fail. Then add unexported `valuesOf(rows, p Path, fields)`; `buildBoards` replaces its Source-date block with one `readBuiltinsTx` call over its `boards` slice and builds each board's values with `valuesOf(…, b.path(), …)`. The exported `ValuesOf` and `CitationValues.Builtins` stay as they are for the renderer until STEP-4. T-1 fixture: `newLevelOwner(…, LevelCitation)`, then `UPDATE citations SET label = ?, locator_json = ? WHERE id = ?` and `c.Graph().Drop()`, as `newLevelOwner` does for its raw inserts; file page 1 is `citationstest.PageLocator`, no page is `{"version":1,"selectors":[{"type":"page","page_label":"14"}]}`.
 Check: `go test -tags fts5 ./core/database/sourcemetadata/ -run 'TestCitationBoardBuiltins|TestSourceBoardBuiltins|TestListWorkspacesCitationsScale|TestDraftBoardScenarios'` passes.
 
-**STEP-5 — The renderer reads through `ReadPathsTx`**
-Files: `core/database/citationrender/load.go`, `render.go`, `preview.go`, `render_test.go`, `scale_test.go`; `core/database/citations/citations.go`, `citations_test.go`; `core/database/sourcemetadata/owner.go`, `owner_test.go`.
-Do: as §6 Go core; the Deletes, including `ListCitedTx`, `Cited` and the `OwnersAbove` rename (its last outside caller goes here). T-2; T-5.
-Check: `go test -tags fts5 ./core/database/citationrender/... ./core/database/citations/... ./core/database/sourcemetadata/...` passes with every rendered text unchanged.
+**STEP-4 — The renderer reads through `ReadPathsTx`; one fill**
+Files: `core/database/citationrender/load.go`, `render.go`, `preview.go`, `render_test.go`, `scale_test.go`; `core/database/citations/citations.go`, `citations_test.go`; `core/database/sourcemetadata/annotation.go`, `annotation_test.go`, `owner.go`, `owner_test.go`.
+Do: as §6 Go core. `valuesOf` becomes the exported `ValuesOf(rows, p Path, fields)` (the old signature goes) and the field becomes `builtins` (D-1, T-3). `loadCitations` drops zero paths, so every `subject` has owners; `render` finds the graph id with an inline loop over `path.Owners` for the `LevelGraph` owner. The Deletes, including `ListCitedTx`, `Cited` and the `OwnersAbove` rename. T-2; T-4's `ValuesOf` case; T-5.
+Check: `go test -tags fts5 ./core/database/citationrender/ ./core/database/citations/... ./core/database/sourcemetadata/...` passes with every rendered text unchanged (`go test -tags fts5 ./core/database/citationrender -run 'TestRender$|TestRenderPreview|TestRenderAll'`).
+
+**STEP-5 — Version**
+Files: `VERSION`, `core/version.go`, `macos/Provenencia.xcodeproj/project.pbxproj` (every `MARKETING_VERSION` line).
+Do: 0.72.2 → 0.72.3 in all of them.
+Check: `rg -n "0\.72\.2" VERSION core/version.go macos/Provenencia.xcodeproj/project.pbxproj` finds nothing.
 
 **STEP-6 — Docs**
 Files: [`docs/citation-formats.md`](../../../citation-formats.md) Rendering; [`.agents/skills/add-catalog-model/SKILL.md`](../../../../.agents/skills/add-catalog-model/SKILL.md) step 7; `deployment-plan.md` (map row); `completed.md`; this plan.
@@ -231,14 +231,14 @@ Commits: one per behavior. The subject is one full imperative sentence that says
 
 | ID | Layer | File · test | Case: input → expected | Covers |
 | --- | --- | --- | --- | --- |
-| T-1 | Go | `sourcemetadata_test.go` `TestCitationBoardBuiltins` *(new; the audit's case)* | Table: format (`{meta.leaf|citation.label}.`, `{meta.leaf|citation.image}.`) × value (set, unset, per STEP-4's fixture) × board (saved Citation, draft with `Owner`, Artifact, draft with `Parents`) → Leaf `needed`; `MetElsewhere` true only on a Citation board with the value set | AC-1.1, AC-1.2, AC-1.3, AC-1.4, AC-1.5 |
-| T-2 | Go | `core/database/citationrender/render_test.go` `TestBoardAgreesWithRender` *(new)* | For `source.date` (set: `w.setDate` to 1880; unset: undated), `citation.image`, `citation.label` (as T-1), format `{meta.leaf|<built-in>}.` → the `RenderAll` text holds a value ⇔ `sourcemetadata.ListWorkspaces`' Citation board says Leaf met elsewhere; every set case → both true | AC-2.1, D-1, D-2 |
+| T-1 | Go | `sourcemetadata_test.go` `TestCitationBoardBuiltins` *(new; the audit's case)* | Table: format (`{meta.leaf|citation.label}.`, `{meta.leaf|citation.image}.`) × value (set, unset, per STEP-3's fixture) × board (saved Citation, draft with `Owner`, Artifact, draft with `Parents`) → Leaf `needed`; `MetElsewhere` true only on a Citation board with the value set | AC-1.1, AC-1.2, AC-1.3, AC-1.4, AC-1.5 |
+| T-2 | Go | `core/database/citationrender/render_test.go` `TestBoardAgreesWithRender` *(new)* | World from `newWorld`; type by `w.newType`; Citation by `w.cite(artifactID, graphID, label, locatorJSON)`; date by `w.setDate`. Formats `{meta.leaf|citation.label}.`, `{meta.leaf|citation.image}.`, `{meta.leaf|source.date:year}.`; set → full `Plain()` "Entry 12.", "1.", "1880." and the Citation's `sourcemetadata.ListWorkspaces` board says Leaf met elsewhere; unset (empty label, `page_label` locator, undated) → `Plain()` "." and not met elsewhere | AC-2.1, D-1, D-2 |
 | T-3 | Go | `core/database/sourcemetadata/annotation_test.go` (changed literals) | Existing cases, built through `ValuesOf` or the unexported field | D-1 |
-| T-4 | Go | `path_test.go` `TestReadPathsTx` *(new)* | Citation → owners [Citation, graph, Artifact, Source], `SourceID` = graph's Source; `ValuesOf` on AC-2.2's Citation answers every `citationformat.Builtins()` target; Artifact and graph owners → their own built-ins only; missing id → zero `Path`; 15-byte id → `ErrInvalid`; Source → [Source] | AC-2.2, AC-2.3, D-3, D-7 |
+| T-4 | Go | `path_test.go` `TestReadPathsTx` *(new)* | Citation → owners [Citation, graph, Artifact, Source], `SourceID` = graph's Source; `ValuesOf` on AC-2.2's Citation (Source dated through `writes.Run` and `sources.SetDate`, as `citationrender`'s `world.setDate` does; label and `PageLocator` as STEP-3's fixture) answers every `citationformat.Builtins()` target; Artifact and graph owners → their own built-ins only; missing id → zero `Path`; 15-byte id → `ErrInvalid`; Source → [Source] | AC-2.2, AC-2.3, D-3, D-7 |
 | T-5 | Go | `core/database/citationrender/scale_test.go` `TestRenderScale` (changed) | SELECTs 13 for 300 and 19 for 1,200 (10 and 14 today: `ListCitedTx` goes; the type read and `citations.GetManyTx` per 500 ids and one Artifact and one graph read come); texts unchanged | AC-2.4, D-4 |
 | T-6 | Go | `citations`, `artifacts`, `evidencegraphs` `TestGetManyTx` *(new)* | two ids + a repeat + one missing → two rows; no ids → empty map, no query | D-4 |
 
-Must stay green: everything `scripts/check-pr.sh` runs. Most likely to break: `TestDraftBoardScenarios`, `TestListWorkspacesCitationsScale`, `TestRender`, `TestRenderPreview`.
+Must stay green: everything `scripts/check-pr.sh` runs. Most likely to break: `TestDraftBoardScenarios`, `TestListWorkspacesCitationsScale`, and `core/database/citationrender`'s `TestRender` and `TestRenderPreview`.
 
 ## 9. Definition of done
 
