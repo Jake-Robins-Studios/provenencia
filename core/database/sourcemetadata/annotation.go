@@ -134,15 +134,21 @@ func ListCitationWorkspaces(c *database.Catalog, citationIDs [][]byte) ([]Board,
 	for i, id := range citationIDs {
 		owners[i] = Owner{Level: vocabkey.LevelCitation, ID: id}
 	}
-	db, err := c.DB()
+	var boards []Board
+	var pages []string
+	err := c.Read(func(tx *sql.Tx) (err error) {
+		boards, pages, err = listCitationWorkspacesTx(tx, owners)
+		return err
+	})
 	if err != nil {
 		return nil, nil, err
 	}
-	tx, err := db.Begin()
-	if err != nil {
-		return nil, nil, err
-	}
-	defer func() { _ = tx.Rollback() }()
+	return boards, pages, nil
+}
+
+// listCitationWorkspacesTx is ListCitationWorkspaces on an open read
+// transaction.
+func listCitationWorkspacesTx(tx *sql.Tx, owners []Owner) ([]Board, []string, error) {
 	byOwner, err := listWorkspaces(tx, owners)
 	if err != nil {
 		return nil, nil, err

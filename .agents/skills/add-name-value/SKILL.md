@@ -27,7 +27,7 @@ core/database/namevalues/    # queries
   namevalues_test.go
 ```
 
-Types and checks: `namevalue.Value`, `namevalue.Validate(v)`. Call sites for storage: `namevalues.Insert(c, v)` / `namevalues.Lookup(c, id)`. Minted id is UUIDv7 BLOB. Domain errors: `namevalue.ErrInvalid` (`namevalues.invalid`). Matching layers import `core/namevalue`, never `core/database/namevalues`.
+Types and checks: `namevalue.Value`, `namevalue.Validate(v)`. Storage: an owner writes its name with `namevalues.PutTx` inside `writes.Run` (Extending helpers, item 3); reads use `namevalues.LookupTx` / `LookupManyTx`. Minted id is UUIDv7 BLOB. Domain errors: `namevalue.ErrInvalid` (`namevalues.invalid`). Matching layers import `core/namevalue`, never `core/database/namevalues`.
 
 `TestLayerPackages` in `core/matchregistry/guard_test.go` keeps this package pure; a new pure value package adds a row.
 
@@ -44,7 +44,7 @@ Absence of parts is valid when further segmentation is unnecessary or culturally
 
 ### Part types
 
-`type` is a **product-known key** from the compiled registry in `namevalue` (`PartTypes()` / `KnownPartType`). Keys match [`seeded-vocabulary.md`](../../../docs/seeded-vocabulary.md) §4.1 (`prefix`, `given`, `surname`, …). Empty type = untyped segment (allowed). `Validate` (and so Insert) **rejects** unknown non-empty types.
+`type` is a **product-known key** from the compiled registry in `namevalue` (`PartTypes()` / `KnownPartType`). Keys match [`seeded-vocabulary.md`](../../../docs/seeded-vocabulary.md) §4.1 (`prefix`, `given`, `surname`, …). Empty type = untyped segment (allowed). `Validate` (and so `PutTx`) **rejects** unknown non-empty types.
 
 UI (S7-02b) picks from the registry with **localized labels** (`L10nKey`). Do **not** offer free-text type entry. User-minted part types / a catalog `name_part_types` table are a later extensibility PR — keep DDL as open TEXT until then.
 
@@ -52,7 +52,7 @@ Culture-specific *display order* is `name_format_profiles` (out of this package;
 
 ### Identity
 
-NameValues are value objects (UUID for persistence only). Prefer **new** rows when a name assertion changes rather than mutating an existing NameValue.
+NameValues are value objects (UUID for persistence only). When an owner's name changes, `PutTx` edits the row it holds in place (item 3).
 
 ## Cross-layer use
 
@@ -62,7 +62,7 @@ Referencing tables use `name_value_id BLOB REFERENCES name_values(id)`. Observat
 
 1. Prefer extending validation + the part-type **registry** in `namevalue` (pure) and queries in `namevalues` over ad-hoc SQL elsewhere.
 2. Keep `apperr` codes in `core/apperr`; `core/namevalue` owns `ErrInvalid`.
-3. Functions take `*database.Catalog` today (same as `datevalues`). An owner on an audited write path uses the Tx forms: `namevalues.PutTx(tx, prevID, v)` edits the row it holds in place (or inserts) and returns the audit change, trimming form and parts first (`normalize`); `RowMap` builds the audit row; `rowchange.Created` makes the create change and `UpdateChange` the update, which diffs `form` and `parts` itself; a replaced name is released through `deleteimpact.ReleaseReplaced`.
+3. Writes take the transaction of `writes.Run`: `namevalues.PutTx(tx, prevID, v)` edits the row it holds in place (or inserts) and returns the audit change, trimming form and parts first (`normalize`); `RowMap` builds the audit row; `rowchange.Created` makes the create change and `UpdateChange` the update, which diffs `form` and `parts` itself; a replaced name is released through `deleteimpact.ReleaseReplaced`.
 4. Pure checks: table-driven tests in `core/namevalue/validate_test.go` (no catalog); run `go test ./core/namevalue/...`. Query tests: `namevalues_test.go`; run `CGO_ENABLED=1 go test ./core/database/namevalues/`.
 5. Do **not** add shipped-SQL substring greps in `migrate_test.go`.
 6. Adding a product part type (not a migration): the Go const and `partTypeRegistry` row (`core/namevalue`); the Western seed parts in both styles and its role (`core/database/nameformats/registry.go`); the role in `core/matchregistry/value.go` `Western.PartRoles`; the Swift `NamePartType` case with its raw value, `label`, and a `decoration` arm when the type is displayed with punctuation (display only — never in `nameformats.Profile.Format`); decide whether the type belongs in `sortKeyOmits` (`core/database/nameformats/nameformats.go`); the L10n key and xcstrings entry; seeded-vocabulary §4.1 and §4.3. The guard row in `api/ffi/swift_vocabulary_test.go` fails until Go and Swift agree.

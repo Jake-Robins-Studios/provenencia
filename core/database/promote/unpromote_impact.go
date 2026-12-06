@@ -28,15 +28,19 @@ func UnpromoteImpact(c *database.Catalog, subjectID []byte) (UnpromoteReport, er
 	if c == nil || len(subjectID) != 16 {
 		return UnpromoteReport{}, ErrInvalid
 	}
-	db, err := c.DB()
+	var out UnpromoteReport
+	err := c.Read(func(tx *sql.Tx) (err error) {
+		out, err = unpromoteImpactTx(tx, subjectID)
+		return err
+	})
 	if err != nil {
 		return UnpromoteReport{}, err
 	}
-	tx, err := db.Begin()
-	if err != nil {
-		return UnpromoteReport{}, err
-	}
-	defer func() { _ = tx.Rollback() }()
+	return out, nil
+}
+
+// unpromoteImpactTx is UnpromoteImpact on an open read transaction.
+func unpromoteImpactTx(tx *sql.Tx, subjectID []byte) (UnpromoteReport, error) {
 	subject, _, filed, err := loadFiledPrimary(tx, subjectID)
 	if err != nil || !filed {
 		return UnpromoteReport{}, err

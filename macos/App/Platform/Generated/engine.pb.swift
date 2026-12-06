@@ -1923,7 +1923,7 @@ public nonisolated struct Provenencia_Engine_V1_CitationRequirementOption: Senda
   fileprivate var _field: Provenencia_Engine_V1_MetadataField? = nil
 }
 
-/// DateValueInput maps to datevalues.Insert (kind point|range; see docs/structured-date-model.md).
+/// DateValueInput is an owner's date; the engine stores it with datevalues.PutTx (kind point|range; see docs/structured-date-model.md).
 public nonisolated struct Provenencia_Engine_V1_DateValueInput: @unchecked Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
@@ -8597,7 +8597,7 @@ public nonisolated struct Provenencia_Engine_V1_NameValuePartInput: Sendable {
   public init() {}
 }
 
-/// NameValueInput maps to namevalues.Insert (form + optional parts).
+/// NameValueInput is an owner's name; the engine stores it with namevalues.PutTx (form + optional parts).
 public nonisolated struct Provenencia_Engine_V1_NameValueInput: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for

@@ -167,6 +167,22 @@ func (c *Catalog) BeginWrite() (*Tx, error) {
 	return &Tx{Tx: sqlTx, catalog: c}, nil
 }
 
+// Read runs fn on one transaction of its own, so every query in fn sees one
+// consistent state, and always rolls the transaction back: a read cannot
+// commit. A write goes through writes.Run.
+func (c *Catalog) Read(fn func(tx *sql.Tx) error) error {
+	db, err := c.DB()
+	if err != nil {
+		return err
+	}
+	tx, err := db.Begin()
+	if err != nil {
+		return err
+	}
+	defer func() { _ = tx.Rollback() }()
+	return fn(tx)
+}
+
 // Commit commits the transaction and moves the write to its closed phase,
 // whatever the commit returned: database/sql has released the connection.
 func (t *Tx) Commit() error {

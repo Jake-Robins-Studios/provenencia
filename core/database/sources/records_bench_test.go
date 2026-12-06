@@ -51,7 +51,7 @@ func BenchmarkSourceRecords(b *testing.B) {
 	seed := func(src, artifacts int) {
 		sid := databasetest.BenchID(1, src)
 		year := 1800 + src%200
-		dateID, err := datevalues.InsertTx(tx, datevalue.Value{Kind: datevalue.KindPoint, StartYear: &year})
+		dateID, _, err := datevalues.PutTx(tx, nil, datevalue.Value{Kind: datevalue.KindPoint, StartYear: &year})
 		if err != nil {
 			b.Fatal(err)
 		}

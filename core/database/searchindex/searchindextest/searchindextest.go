@@ -3,6 +3,7 @@
 package searchindextest
 
 import (
+	"database/sql"
 	"fmt"
 	"strings"
 	"testing"
@@ -22,16 +23,17 @@ func AssertDocsMatchRebuild(t testing.TB, c *database.Catalog) {
 		t.Fatal(err)
 	}
 	before := dump(t, db)
-	tx, err := db.Begin()
+	err = c.Read(func(tx *sql.Tx) error {
+		if err := searchindex.RebuildAll(tx); err != nil {
+			return err
+		}
+		if after := dump(t, tx); after != before {
+			t.Fatalf("search documents differ from a rebuild\nupkeep:\n%s\nrebuild:\n%s", before, after)
+		}
+		return nil
+	})
 	if err != nil {
 		t.Fatal(err)
-	}
-	defer func() { _ = tx.Rollback() }()
-	if err := searchindex.RebuildAll(tx); err != nil {
-		t.Fatal(err)
-	}
-	if after := dump(t, tx); after != before {
-		t.Fatalf("search documents differ from a rebuild\nupkeep:\n%s\nrebuild:\n%s", before, after)
 	}
 }
 

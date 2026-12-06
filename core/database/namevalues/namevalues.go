@@ -2,9 +2,9 @@
 // part-type registry and validation live in the pure package core/namevalue;
 // this package holds the queries.
 //
-// NameValues are value objects (UUID for persistence only). Observation saves
-// call UpdateTx to rewrite a row an observation already points at, so
-// value_name_id stays stable. Other callers attach a new row.
+// NameValues are value objects (UUID for persistence only). An owner stores its
+// name with PutTx, which rewrites the row it already points at, so
+// value_name_id stays stable.
 package namevalues
 
 import (
@@ -41,40 +41,6 @@ const (
 		FROM name_value_parts WHERE name_value_id IN (`
 )
 
-// Insert mints UUIDv7 ids, validates, inserts form + parts in one transaction,
-// and returns the parent id.
-func Insert(c *database.Catalog, v namevalue.Value) ([]byte, error) {
-	db, err := c.DB()
-	if err != nil {
-		return nil, err
-	}
-	tx, err := db.Begin()
-	if err != nil {
-		return nil, err
-	}
-	defer func() { _ = tx.Rollback() }()
-	id, err := InsertTx(tx, v)
-	if err != nil {
-		return nil, err
-	}
-	if err := tx.Commit(); err != nil {
-		return nil, err
-	}
-	return id, nil
-}
-
-// InsertTx validates and inserts form + parts on an existing transaction.
-func InsertTx(tx *sql.Tx, v namevalue.Value) ([]byte, error) {
-	if tx == nil {
-		return nil, namevalue.ErrInvalid
-	}
-	v = normalize(v)
-	if err := namevalue.Validate(v); err != nil {
-		return nil, err
-	}
-	return insert(tx, v)
-}
-
 // insert stores a value already normalized and validated.
 func insert(tx *sql.Tx, v namevalue.Value) ([]byte, error) {
 	id, err := uuid.NewV7()
@@ -102,18 +68,6 @@ func insert(tx *sql.Tx, v namevalue.Value) ([]byte, error) {
 		}
 	}
 	return idBytes, nil
-}
-
-// UpdateTx rewrites form and replaces parts for an existing name_values id.
-func UpdateTx(tx *sql.Tx, id []byte, v namevalue.Value) error {
-	if tx == nil || len(id) != 16 {
-		return namevalue.ErrInvalid
-	}
-	v = normalize(v)
-	if err := namevalue.Validate(v); err != nil {
-		return err
-	}
-	return update(tx, id, v)
 }
 
 // update rewrites row id with a value already normalized and validated.

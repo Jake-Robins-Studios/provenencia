@@ -1322,11 +1322,7 @@ func (f fixture) deleteGraph(t *testing.T, graphID []byte) ([]rowchange.Change, 
 
 func graphImpact(t *testing.T, c *database.Catalog, graphID []byte) deleteimpact.Report {
 	t.Helper()
-	db, err := c.DB()
-	if err != nil {
-		t.Fatal(err)
-	}
-	report, err := deleteimpact.Snapshot(db, catalogmodel.KindEvidenceGraph, graphID)
+	report, err := deleteimpact.Snapshot(c, catalogmodel.KindEvidenceGraph, graphID)
 	if err != nil {
 		t.Fatal(err)
 	}

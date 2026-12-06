@@ -1,6 +1,8 @@
 package citationrender
 
 import (
+	"database/sql"
+
 	"github.com/Jake-Robins-Studios/provenencia/core/citationformat"
 	"github.com/Jake-Robins-Studios/provenencia/core/database"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/citations"
@@ -58,16 +60,21 @@ func RenderPreview(c *database.Catalog, in PreviewInput) (Preview, error) {
 	if (t.CitationID != nil && len(t.CitationID) != 16) || (t.SourceID != nil && len(t.SourceID) != 16) {
 		return Preview{}, citations.ErrInvalid
 	}
-	db, err := c.DB()
+	var out Preview
+	err := c.Read(func(tx *sql.Tx) (err error) {
+		out, err = renderPreviewTx(tx, in)
+		return err
+	})
 	if err != nil {
 		return Preview{}, err
 	}
-	tx, err := db.Begin()
-	if err != nil {
-		return Preview{}, err
-	}
-	defer func() { _ = tx.Rollback() }()
+	return out, nil
+}
 
+// renderPreviewTx is RenderPreview on an open read transaction.
+func renderPreviewTx(tx *sql.Tx, in PreviewInput) (Preview, error) {
+	t := in.Target
+	var err error
 	var typed string
 	if in.Format != nil {
 		stored, diags, err := sourcetypes.ToStored(tx, sourcetypes.Formats{}.With(in.Form, *in.Format), in.Choices, "")

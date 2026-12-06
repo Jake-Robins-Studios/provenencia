@@ -906,15 +906,19 @@ func ListWorkspaces(c *database.Catalog, owners []Owner) ([]Board, error) {
 	if len(owners) == 0 {
 		return nil, nil
 	}
-	db, err := c.DB()
+	var out []Board
+	err := c.Read(func(tx *sql.Tx) (err error) {
+		out, err = listWorkspacesOf(tx, owners)
+		return err
+	})
 	if err != nil {
 		return nil, err
 	}
-	tx, err := db.Begin()
-	if err != nil {
-		return nil, err
-	}
-	defer func() { _ = tx.Rollback() }()
+	return out, nil
+}
+
+// listWorkspacesOf is ListWorkspaces on an open read transaction.
+func listWorkspacesOf(tx *sql.Tx, owners []Owner) ([]Board, error) {
 	byOwner, err := listWorkspaces(tx, owners)
 	if err != nil {
 		return nil, err
@@ -1014,16 +1018,22 @@ func ListDraftWorkspace(c *database.Catalog, b DraftBoard) (Board, error) {
 			seenLevel[p.Level] = struct{}{}
 		}
 	}
-	db, err := c.DB()
+	var out Board
+	err := c.Read(func(tx *sql.Tx) (err error) {
+		out, err = draftWorkspaceTx(tx, b)
+		return err
+	})
 	if err != nil {
 		return Board{}, err
 	}
-	tx, err := db.Begin()
-	if err != nil {
-		return Board{}, err
-	}
-	defer func() { _ = tx.Rollback() }()
+	return out, nil
+}
 
+// draftWorkspaceTx is ListDraftWorkspace on an open read transaction, after
+// its checks of b.
+func draftWorkspaceTx(tx *sql.Tx, b DraftBoard) (Board, error) {
+	parents := b.Parents
+	var err error
 	var board ownerAbove
 	var held Draft
 	switch {

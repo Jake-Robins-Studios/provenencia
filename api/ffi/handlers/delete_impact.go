@@ -23,11 +23,7 @@ func GetDeleteImpact(in []byte) ([]byte, error) {
 	}
 	var out *engine.GetDeleteImpactResponse
 	err = withProjectCatalog(req.GetProjectDir(), func(c *database.Catalog) error {
-		db, err := c.DB()
-		if err != nil {
-			return err
-		}
-		report, err := deleteimpact.Snapshot(db, kind, id)
+		report, err := deleteimpact.Snapshot(c, kind, id)
 		if err != nil {
 			return err
 		}

@@ -20,16 +20,19 @@ func ParseKind(s string) (catalogmodel.Kind, error) {
 
 // Snapshot reports Impact inside a read transaction and rolls it back.
 // GetDeleteImpact is not a write, so it does not go through writes.Run.
-func Snapshot(db *sql.DB, kind catalogmodel.Kind, id []byte) (Report, error) {
-	if db == nil {
+func Snapshot(c *database.Catalog, kind catalogmodel.Kind, id []byte) (Report, error) {
+	if c == nil {
 		return Report{}, ErrInvalid
 	}
-	tx, err := db.Begin()
+	var out Report
+	err := c.Read(func(tx *sql.Tx) (err error) {
+		out, err = Impact(tx, kind, id)
+		return err
+	})
 	if err != nil {
 		return Report{}, err
 	}
-	defer func() { _ = tx.Rollback() }()
-	return Impact(tx, kind, id)
+	return out, nil
 }
 
 // Impact reports whether id of kind can be erased and, if not, the inbound list.
@@ -204,16 +207,15 @@ func InboundTotals(tx *sql.Tx, kind catalogmodel.Kind, ids [][]byte) (map[string
 // UsedBy is InboundTotal read in its own transaction: the "used by" count of
 // one vocabulary row, the number that blocks its delete.
 func UsedBy(c *database.Catalog, kind catalogmodel.Kind, id []byte) (int, error) {
-	db, err := c.DB()
+	var out int
+	err := c.Read(func(tx *sql.Tx) (err error) {
+		out, err = InboundTotal(tx, kind, id)
+		return err
+	})
 	if err != nil {
 		return 0, err
 	}
-	tx, err := db.Begin()
-	if err != nil {
-		return 0, err
-	}
-	defer func() { _ = tx.Rollback() }()
-	return InboundTotal(tx, kind, id)
+	return out, nil
 }
 
 // UsedByKind reports whether UsedByAll reads kind: a delete-impact kind of the
@@ -231,16 +233,20 @@ func UsedByAll(c *database.Catalog, kind catalogmodel.Kind) (map[string]int, err
 	if !UsedByKind(kind) {
 		return nil, ErrInvalid
 	}
+	var out map[string]int
+	err := c.Read(func(tx *sql.Tx) (err error) {
+		out, err = usedByAllTx(tx, kind)
+		return err
+	})
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// usedByAllTx is UsedByAll on an open read transaction.
+func usedByAllTx(tx *sql.Tx, kind catalogmodel.Kind) (map[string]int, error) {
 	spec, _ := tableByKind(kind)
-	db, err := c.DB()
-	if err != nil {
-		return nil, err
-	}
-	tx, err := db.Begin()
-	if err != nil {
-		return nil, err
-	}
-	defer func() { _ = tx.Rollback() }()
 	rows, err := tx.Query(fmt.Sprintf(`SELECT %s FROM %s`, spec.PK, spec.Name))
 	if err != nil {
 		return nil, err

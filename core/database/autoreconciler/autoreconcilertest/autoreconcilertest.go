@@ -3,6 +3,7 @@
 package autoreconcilertest
 
 import (
+	"database/sql"
 	"fmt"
 	"strings"
 	"testing"
@@ -21,16 +22,17 @@ func AssertCacheMatchesRebuild(t testing.TB, c *database.Catalog) {
 		t.Fatal(err)
 	}
 	before := dump(t, db)
-	tx, err := db.Begin()
+	err = c.Read(func(tx *sql.Tx) error {
+		if err := autoreconciler.Rebuild(tx); err != nil {
+			return err
+		}
+		if after := dump(t, tx); after != before {
+			t.Fatalf("upkeep differs from a rebuild\nupkeep:\n%s\nrebuild:\n%s", before, after)
+		}
+		return nil
+	})
 	if err != nil {
 		t.Fatal(err)
-	}
-	defer func() { _ = tx.Rollback() }()
-	if err := autoreconciler.Rebuild(tx); err != nil {
-		t.Fatal(err)
-	}
-	if after := dump(t, tx); after != before {
-		t.Fatalf("upkeep differs from a rebuild\nupkeep:\n%s\nrebuild:\n%s", before, after)
 	}
 }
 

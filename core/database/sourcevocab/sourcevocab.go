@@ -106,20 +106,16 @@ func ListSuggestions(c *database.Catalog, typeID []byte) ([]Suggestion, error) {
 	if len(typeID) != 16 {
 		return nil, ErrInvalid
 	}
-	db, err := c.DB()
+	var out []Suggestion
+	err := c.Read(func(tx *sql.Tx) error {
+		byType, err := ListSuggestionsTx(tx, [][]byte{typeID})
+		out = byType[string(typeID)]
+		return err
+	})
 	if err != nil {
 		return nil, err
 	}
-	tx, err := db.Begin()
-	if err != nil {
-		return nil, err
-	}
-	defer func() { _ = tx.Rollback() }()
-	byType, err := ListSuggestionsTx(tx, [][]byte{typeID})
-	if err != nil {
-		return nil, err
-	}
-	return byType[string(typeID)], nil
+	return out, nil
 }
 
 // ListSuggestionsTx reads the suggestions of the given types on an open

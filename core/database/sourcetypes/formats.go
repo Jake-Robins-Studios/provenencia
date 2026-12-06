@@ -166,19 +166,18 @@ func RequirementsTx(tx *sql.Tx, typeIDs [][]byte) (map[string][]citationformat.R
 // that does not parse comes back as stored, with its diagnostics. A type that
 // does not exist is ErrInvalid.
 func GetFormats(c *database.Catalog, typeID []byte) (FormatsView, error) {
-	db, err := c.DB()
-	if err != nil {
-		return FormatsView{}, err
-	}
 	if len(typeID) != 16 {
 		return FormatsView{}, ErrInvalid
 	}
-	tx, err := db.Begin()
+	var out FormatsView
+	err := c.Read(func(tx *sql.Tx) (err error) {
+		out, err = viewTx(tx, typeID)
+		return err
+	})
 	if err != nil {
 		return FormatsView{}, err
 	}
-	defer func() { _ = tx.Rollback() }()
-	return viewTx(tx, typeID)
+	return out, nil
 }
 
 // viewTx reads a type's stored formats and shows them by key (the read half of

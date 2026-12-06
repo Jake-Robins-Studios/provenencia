@@ -11,7 +11,28 @@ import (
 	"github.com/Jake-Robins-Studios/provenencia/core/namevalue"
 )
 
-func TestInsertLookup(t *testing.T) {
+// putNew stores v through PutTx on its own transaction and returns the new id.
+func putNew(c *database.Catalog, v namevalue.Value) ([]byte, error) {
+	db, err := c.DB()
+	if err != nil {
+		return nil, err
+	}
+	tx, err := db.Begin()
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = tx.Rollback() }()
+	id, _, err := PutTx(tx, nil, v)
+	if err != nil {
+		return nil, err
+	}
+	if err := tx.Commit(); err != nil {
+		return nil, err
+	}
+	return id, nil
+}
+
+func TestPutLookup(t *testing.T) {
 	tests := []struct {
 		name string
 		run  func(t *testing.T, c *database.Catalog)
@@ -43,7 +64,7 @@ func TestInsertLookup(t *testing.T) {
 		{
 			name: "form only round trip",
 			run: func(t *testing.T, c *database.Catalog) {
-				id, err := Insert(c, namevalue.Value{Form: "蒋浩"})
+				id, err := putNew(c, namevalue.Value{Form: "蒋浩"})
 				if err != nil {
 					t.Fatal(err)
 				}
@@ -62,7 +83,7 @@ func TestInsertLookup(t *testing.T) {
 		{
 			name: "form with typed parts round trip",
 			run: func(t *testing.T, c *database.Catalog) {
-				id, err := Insert(c, namevalue.Value{
+				id, err := putNew(c, namevalue.Value{
 					Form: "James K. Robins",
 					Parts: []namevalue.Part{
 						{Idx: 0, Value: "James", Type: namevalue.PartTypeGiven},
@@ -95,7 +116,7 @@ func TestInsertLookup(t *testing.T) {
 		{
 			name: "untyped part and gapped idx",
 			run: func(t *testing.T, c *database.Catalog) {
-				id, err := Insert(c, namevalue.Value{
+				id, err := putNew(c, namevalue.Value{
 					Form: "Maria da Silva Costa",
 					Parts: []namevalue.Part{
 						{Idx: 0, Value: "Maria"},
@@ -119,7 +140,7 @@ func TestInsertLookup(t *testing.T) {
 		{
 			name: "trims form and part fields",
 			run: func(t *testing.T, c *database.Catalog) {
-				id, err := Insert(c, namevalue.Value{
+				id, err := putNew(c, namevalue.Value{
 					Form: "  James Robins  ",
 					Parts: []namevalue.Part{
 						{Idx: 0, Value: "  James  ", Type: "  given  "},
@@ -141,7 +162,7 @@ func TestInsertLookup(t *testing.T) {
 		{
 			name: "rejects unknown part type",
 			run: func(t *testing.T, c *database.Catalog) {
-				_, err := Insert(c, namevalue.Value{
+				_, err := putNew(c, namevalue.Value{
 					Form:  "James",
 					Parts: []namevalue.Part{{Idx: 0, Value: "James", Type: "first_name"}},
 				})
@@ -153,7 +174,7 @@ func TestInsertLookup(t *testing.T) {
 		{
 			name: "rejects blank form",
 			run: func(t *testing.T, c *database.Catalog) {
-				_, err := Insert(c, namevalue.Value{Form: "   "})
+				_, err := putNew(c, namevalue.Value{Form: "   "})
 				if !errors.Is(err, namevalue.ErrInvalid) {
 					t.Fatalf("got %v", err)
 				}
@@ -162,7 +183,7 @@ func TestInsertLookup(t *testing.T) {
 		{
 			name: "rejects blank part value",
 			run: func(t *testing.T, c *database.Catalog) {
-				_, err := Insert(c, namevalue.Value{
+				_, err := putNew(c, namevalue.Value{
 					Form:  "James",
 					Parts: []namevalue.Part{{Idx: 0, Value: "  "}},
 				})
@@ -174,7 +195,7 @@ func TestInsertLookup(t *testing.T) {
 		{
 			name: "rejects negative idx",
 			run: func(t *testing.T, c *database.Catalog) {
-				_, err := Insert(c, namevalue.Value{
+				_, err := putNew(c, namevalue.Value{
 					Form:  "James",
 					Parts: []namevalue.Part{{Idx: -1, Value: "James"}},
 				})
@@ -186,7 +207,7 @@ func TestInsertLookup(t *testing.T) {
 		{
 			name: "rejects duplicate idx",
 			run: func(t *testing.T, c *database.Catalog) {
-				_, err := Insert(c, namevalue.Value{
+				_, err := putNew(c, namevalue.Value{
 					Form: "James Robins",
 					Parts: []namevalue.Part{
 						{Idx: 0, Value: "James"},
@@ -220,7 +241,7 @@ func TestInsertLookup(t *testing.T) {
 		{
 			name: "lookup many hydrates parts and skips missing",
 			run: func(t *testing.T, c *database.Catalog) {
-				id1, err := Insert(c, namevalue.Value{
+				id1, err := putNew(c, namevalue.Value{
 					Form: "James K. Robins",
 					Parts: []namevalue.Part{
 						{Idx: 0, Value: "James", Type: namevalue.PartTypeGiven},
@@ -230,7 +251,7 @@ func TestInsertLookup(t *testing.T) {
 				if err != nil {
 					t.Fatal(err)
 				}
-				id2, err := Insert(c, namevalue.Value{Form: "蒋浩"})
+				id2, err := putNew(c, namevalue.Value{Form: "蒋浩"})
 				if err != nil {
 					t.Fatal(err)
 				}
@@ -257,7 +278,7 @@ func TestInsertLookup(t *testing.T) {
 			name: "rejects closed catalog",
 			run: func(t *testing.T, c *database.Catalog) {
 				c.Close()
-				_, err := Insert(c, namevalue.Value{Form: "James"})
+				_, err := putNew(c, namevalue.Value{Form: "James"})
 				if !errors.Is(err, database.ErrClosed) {
 					t.Fatalf("got %v", err)
 				}

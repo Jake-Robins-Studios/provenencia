@@ -14,7 +14,28 @@ import (
 
 func intVal(n int) *int { return &n }
 
-func TestInsertLookup(t *testing.T) {
+// putNew stores v through PutTx on its own transaction and returns the new id.
+func putNew(c *database.Catalog, v datevalue.Value) ([]byte, error) {
+	db, err := c.DB()
+	if err != nil {
+		return nil, err
+	}
+	tx, err := db.Begin()
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = tx.Rollback() }()
+	id, _, err := PutTx(tx, nil, v)
+	if err != nil {
+		return nil, err
+	}
+	if err := tx.Commit(); err != nil {
+		return nil, err
+	}
+	return id, nil
+}
+
+func TestPutLookup(t *testing.T) {
 	tests := []struct {
 		name string
 		run  func(t *testing.T, c *database.Catalog)
@@ -22,7 +43,7 @@ func TestInsertLookup(t *testing.T) {
 		{
 			name: "point day round trip",
 			run: func(t *testing.T, c *database.Catalog) {
-				id, err := Insert(c, datevalue.Value{
+				id, err := putNew(c, datevalue.Value{
 					Kind:       datevalue.KindPoint,
 					StartYear:  intVal(1985),
 					StartMonth: intVal(5),
@@ -51,7 +72,7 @@ func TestInsertLookup(t *testing.T) {
 		{
 			name: "point year only",
 			run: func(t *testing.T, c *database.Catalog) {
-				id, err := Insert(c, datevalue.Value{
+				id, err := putNew(c, datevalue.Value{
 					Kind:      datevalue.KindPoint,
 					StartYear: intVal(1985),
 				})
@@ -74,7 +95,7 @@ func TestInsertLookup(t *testing.T) {
 			// SQLite binds at most 32,766 values per statement.
 			name: "lookup many past the bind limit",
 			run: func(t *testing.T, c *database.Catalog) {
-				id, err := Insert(c, datevalue.Value{Kind: datevalue.KindPoint, StartYear: intVal(1850)})
+				id, err := putNew(c, datevalue.Value{Kind: datevalue.KindPoint, StartYear: intVal(1850)})
 				if err != nil {
 					t.Fatal(err)
 				}
@@ -99,7 +120,7 @@ func TestInsertLookup(t *testing.T) {
 		{
 			name: "point month precision",
 			run: func(t *testing.T, c *database.Catalog) {
-				id, err := Insert(c, datevalue.Value{
+				id, err := putNew(c, datevalue.Value{
 					Kind:       datevalue.KindPoint,
 					StartYear:  intVal(1985),
 					StartMonth: intVal(5),
@@ -119,7 +140,7 @@ func TestInsertLookup(t *testing.T) {
 		{
 			name: "point with time through millisecond",
 			run: func(t *testing.T, c *database.Catalog) {
-				id, err := Insert(c, datevalue.Value{
+				id, err := putNew(c, datevalue.Value{
 					Kind:             datevalue.KindPoint,
 					StartYear:        intVal(2020),
 					StartMonth:       intVal(1),
@@ -147,7 +168,7 @@ func TestInsertLookup(t *testing.T) {
 		{
 			name: "point with hour only",
 			run: func(t *testing.T, c *database.Catalog) {
-				id, err := Insert(c, datevalue.Value{
+				id, err := putNew(c, datevalue.Value{
 					Kind:       datevalue.KindPoint,
 					StartYear:  intVal(2020),
 					StartMonth: intVal(6),
@@ -169,7 +190,7 @@ func TestInsertLookup(t *testing.T) {
 		{
 			name: "point with free-text timezone",
 			run: func(t *testing.T, c *database.Catalog) {
-				id, err := Insert(c, datevalue.Value{
+				id, err := putNew(c, datevalue.Value{
 					Kind:        datevalue.KindPoint,
 					StartYear:   intVal(1985),
 					StartMonth:  intVal(5),
@@ -193,7 +214,7 @@ func TestInsertLookup(t *testing.T) {
 		{
 			name: "point phrase only",
 			run: func(t *testing.T, c *database.Catalog) {
-				id, err := Insert(c, datevalue.Value{
+				id, err := putNew(c, datevalue.Value{
 					Kind:   datevalue.KindPoint,
 					Phrase: "Christmas",
 				})
@@ -212,7 +233,7 @@ func TestInsertLookup(t *testing.T) {
 		{
 			name: "point phrase with year",
 			run: func(t *testing.T, c *database.Catalog) {
-				id, err := Insert(c, datevalue.Value{
+				id, err := putNew(c, datevalue.Value{
 					Kind:      datevalue.KindPoint,
 					StartYear: intVal(1887),
 					Phrase:    "Christmas",
@@ -232,7 +253,7 @@ func TestInsertLookup(t *testing.T) {
 		{
 			name: "range with distinct free-text timezones",
 			run: func(t *testing.T, c *database.Catalog) {
-				id, err := Insert(c, datevalue.Value{
+				id, err := putNew(c, datevalue.Value{
 					Kind:       datevalue.KindRange,
 					StartYear:  intVal(2020),
 					StartMonth: intVal(1),
@@ -260,7 +281,7 @@ func TestInsertLookup(t *testing.T) {
 		{
 			name: "rejects end_tz on point",
 			run: func(t *testing.T, c *database.Catalog) {
-				_, err := Insert(c, datevalue.Value{
+				_, err := putNew(c, datevalue.Value{
 					Kind:       datevalue.KindPoint,
 					StartYear:  intVal(1985),
 					StartMonth: intVal(5),
@@ -275,7 +296,7 @@ func TestInsertLookup(t *testing.T) {
 		{
 			name: "rejects empty point without phrase",
 			run: func(t *testing.T, c *database.Catalog) {
-				_, err := Insert(c, datevalue.Value{Kind: datevalue.KindPoint})
+				_, err := putNew(c, datevalue.Value{Kind: datevalue.KindPoint})
 				if !errors.Is(err, datevalue.ErrInvalid) {
 					t.Fatalf("got %v", err)
 				}
@@ -284,7 +305,7 @@ func TestInsertLookup(t *testing.T) {
 		{
 			name: "rejects phrase-only point with start_tz",
 			run: func(t *testing.T, c *database.Catalog) {
-				_, err := Insert(c, datevalue.Value{
+				_, err := putNew(c, datevalue.Value{
 					Kind:    datevalue.KindPoint,
 					Phrase:  "Christmas",
 					StartTZ: "UTC",
@@ -297,7 +318,7 @@ func TestInsertLookup(t *testing.T) {
 		{
 			name: "rejects legacy exact kind",
 			run: func(t *testing.T, c *database.Catalog) {
-				_, err := Insert(c, datevalue.Value{
+				_, err := putNew(c, datevalue.Value{
 					Kind:       "exact",
 					StartYear:  intVal(1985),
 					StartMonth: intVal(5),
@@ -311,7 +332,7 @@ func TestInsertLookup(t *testing.T) {
 		{
 			name: "rejects legacy year kind",
 			run: func(t *testing.T, c *database.Catalog) {
-				_, err := Insert(c, datevalue.Value{
+				_, err := putNew(c, datevalue.Value{
 					Kind:      "year",
 					StartYear: intVal(1985),
 				})
@@ -323,7 +344,7 @@ func TestInsertLookup(t *testing.T) {
 		{
 			name: "point with ABT",
 			run: func(t *testing.T, c *database.Catalog) {
-				id, err := Insert(c, datevalue.Value{
+				id, err := putNew(c, datevalue.Value{
 					Kind:      datevalue.KindPoint,
 					Qualifier: datevalue.QualifierABT,
 					StartYear: intVal(1890),
@@ -343,7 +364,7 @@ func TestInsertLookup(t *testing.T) {
 		{
 			name: "point day with ABT",
 			run: func(t *testing.T, c *database.Catalog) {
-				id, err := Insert(c, datevalue.Value{
+				id, err := putNew(c, datevalue.Value{
 					Kind:       datevalue.KindPoint,
 					Qualifier:  datevalue.QualifierABT,
 					StartYear:  intVal(1985),
@@ -365,7 +386,7 @@ func TestInsertLookup(t *testing.T) {
 		{
 			name: "point with BEF",
 			run: func(t *testing.T, c *database.Catalog) {
-				id, err := Insert(c, datevalue.Value{
+				id, err := putNew(c, datevalue.Value{
 					Kind:      datevalue.KindPoint,
 					Qualifier: datevalue.QualifierBEF,
 					StartYear: intVal(1900),
@@ -385,7 +406,7 @@ func TestInsertLookup(t *testing.T) {
 		{
 			name: "point with AFT",
 			run: func(t *testing.T, c *database.Catalog) {
-				id, err := Insert(c, datevalue.Value{
+				id, err := putNew(c, datevalue.Value{
 					Kind:       datevalue.KindPoint,
 					Qualifier:  datevalue.QualifierAFT,
 					StartYear:  intVal(1872),
@@ -407,7 +428,7 @@ func TestInsertLookup(t *testing.T) {
 		{
 			name: "year range round trip",
 			run: func(t *testing.T, c *database.Catalog) {
-				id, err := Insert(c, datevalue.Value{
+				id, err := putNew(c, datevalue.Value{
 					Kind:      datevalue.KindRange,
 					StartYear: intVal(1880),
 					EndYear:   intVal(1885),
@@ -429,7 +450,7 @@ func TestInsertLookup(t *testing.T) {
 		{
 			name: "datetime range round trip",
 			run: func(t *testing.T, c *database.Catalog) {
-				id, err := Insert(c, datevalue.Value{
+				id, err := putNew(c, datevalue.Value{
 					Kind:        datevalue.KindRange,
 					StartYear:   intVal(2020),
 					StartMonth:  intVal(1),
@@ -458,7 +479,7 @@ func TestInsertLookup(t *testing.T) {
 		{
 			name: "month range round trip",
 			run: func(t *testing.T, c *database.Catalog) {
-				id, err := Insert(c, datevalue.Value{
+				id, err := putNew(c, datevalue.Value{
 					Kind:       datevalue.KindRange,
 					StartYear:  intVal(1880),
 					StartMonth: intVal(1),
@@ -481,7 +502,7 @@ func TestInsertLookup(t *testing.T) {
 		{
 			name: "rejects unknown kind",
 			run: func(t *testing.T, c *database.Catalog) {
-				_, err := Insert(c, datevalue.Value{Kind: "phrase", StartYear: intVal(1900)})
+				_, err := putNew(c, datevalue.Value{Kind: "phrase", StartYear: intVal(1900)})
 				if !errors.Is(err, datevalue.ErrInvalid) {
 					t.Fatalf("got %v", err)
 				}
@@ -490,7 +511,7 @@ func TestInsertLookup(t *testing.T) {
 		{
 			name: "rejects ABT on range",
 			run: func(t *testing.T, c *database.Catalog) {
-				_, err := Insert(c, datevalue.Value{
+				_, err := putNew(c, datevalue.Value{
 					Kind:      datevalue.KindRange,
 					Qualifier: datevalue.QualifierABT,
 					StartYear: intVal(1880),
@@ -504,7 +525,7 @@ func TestInsertLookup(t *testing.T) {
 		{
 			name: "rejects BEF on range",
 			run: func(t *testing.T, c *database.Catalog) {
-				_, err := Insert(c, datevalue.Value{
+				_, err := putNew(c, datevalue.Value{
 					Kind:      datevalue.KindRange,
 					Qualifier: datevalue.QualifierBEF,
 					StartYear: intVal(1880),
@@ -518,7 +539,7 @@ func TestInsertLookup(t *testing.T) {
 		{
 			name: "rejects unknown qualifier",
 			run: func(t *testing.T, c *database.Catalog) {
-				_, err := Insert(c, datevalue.Value{
+				_, err := putNew(c, datevalue.Value{
 					Kind:      datevalue.KindPoint,
 					Qualifier: "CIR",
 					StartYear: intVal(1900),
@@ -531,7 +552,7 @@ func TestInsertLookup(t *testing.T) {
 		{
 			name: "accepts minute without hour",
 			run: func(t *testing.T, c *database.Catalog) {
-				id, err := Insert(c, datevalue.Value{
+				id, err := putNew(c, datevalue.Value{
 					Kind:        datevalue.KindPoint,
 					StartYear:   intVal(2020),
 					StartMonth:  intVal(1),
@@ -553,7 +574,7 @@ func TestInsertLookup(t *testing.T) {
 		{
 			name: "accepts day without month",
 			run: func(t *testing.T, c *database.Catalog) {
-				id, err := Insert(c, datevalue.Value{
+				id, err := putNew(c, datevalue.Value{
 					Kind:      datevalue.KindPoint,
 					StartYear: intVal(1985),
 					StartDay:  intVal(14),
@@ -573,7 +594,7 @@ func TestInsertLookup(t *testing.T) {
 		{
 			name: "accepts hour without year",
 			run: func(t *testing.T, c *database.Catalog) {
-				id, err := Insert(c, datevalue.Value{
+				id, err := putNew(c, datevalue.Value{
 					Kind:      datevalue.KindPoint,
 					StartHour: intVal(12),
 				})
@@ -592,7 +613,7 @@ func TestInsertLookup(t *testing.T) {
 		{
 			name: "accepts month only",
 			run: func(t *testing.T, c *database.Catalog) {
-				id, err := Insert(c, datevalue.Value{
+				id, err := putNew(c, datevalue.Value{
 					Kind:       datevalue.KindPoint,
 					StartMonth: intVal(5),
 				})
@@ -611,7 +632,7 @@ func TestInsertLookup(t *testing.T) {
 		{
 			name: "rejects range end before start",
 			run: func(t *testing.T, c *database.Catalog) {
-				_, err := Insert(c, datevalue.Value{
+				_, err := putNew(c, datevalue.Value{
 					Kind:      datevalue.KindRange,
 					StartYear: intVal(1885),
 					EndYear:   intVal(1880),
@@ -624,7 +645,7 @@ func TestInsertLookup(t *testing.T) {
 		{
 			name: "rejects range end time before start time",
 			run: func(t *testing.T, c *database.Catalog) {
-				_, err := Insert(c, datevalue.Value{
+				_, err := putNew(c, datevalue.Value{
 					Kind:       datevalue.KindRange,
 					StartYear:  intVal(2020),
 					StartMonth: intVal(1),
@@ -663,7 +684,7 @@ func TestInsertLookup(t *testing.T) {
 			name: "rejects closed catalog",
 			run: func(t *testing.T, c *database.Catalog) {
 				c.Close()
-				_, err := Insert(c, datevalue.Value{Kind: datevalue.KindPoint, StartYear: intVal(1900)})
+				_, err := putNew(c, datevalue.Value{Kind: datevalue.KindPoint, StartYear: intVal(1900)})
 				if !errors.Is(err, database.ErrClosed) {
 					t.Fatalf("got %v", err)
 				}

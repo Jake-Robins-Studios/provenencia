@@ -33,7 +33,7 @@ func TestReleaseReplacedAudits(t *testing.T) {
 		t.Fatal(err)
 	}
 	year := 1880
-	dateID, err := datevalues.InsertTx(sqlTx, datevalue.Value{Kind: datevalue.KindPoint, StartYear: &year})
+	dateID, _, err := datevalues.PutTx(sqlTx, nil, datevalue.Value{Kind: datevalue.KindPoint, StartYear: &year})
 	if err != nil {
 		t.Fatal(err)
 	}
