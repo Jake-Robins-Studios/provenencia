@@ -161,13 +161,13 @@ A researcher who records a household's residence, a regiment's battles or a cong
 
 ### Scale
 
-At the map's Scale (20 memberships, one organization with 300 events): `Affiliations` loads the organizations; one in-memory `Follow` per distinct organization (≤ 20); one `in.Nodes` for every candidate event and association; `HandleDating` + `DatingWindow` per candidate (≤ 300 + 19 × a few) against ≤ 20 windows: at most 20 × 300 overlap tests. Only passing events go to `EventsByIDs`. No write; no cache entry; invalidation through recorded inputs. T-6 measures it.
+At the map's Scale (20 memberships, one organization with 300 events): `Affiliations` loads the organizations; per distinct organization (≤ 20), one in-memory `Follow` and one `in.Nodes` over its associations and events (`canonicalLinks`): the number of loads grows with organizations, never with events; `HandleDating` + `DatingWindow` per candidate (≤ 300 + 19 × a few) against ≤ 20 windows: at most 20 × 300 overlap tests. Only passing events go to `EventsByIDs`. No write; no cache entry; invalidation through recorded inputs. T-6 measures it.
 
 ### Edges
 
 - **Assumptions.** `lifeline.order` wants date order: candidates join `events` before the one `EventsByIDs`, which returns list order as today. `dropUnreadEvents` handles via rows (no `Participants` change). `recorded()` only finds subject-role birth/death events, never a via row (T-2).
 - **Neighbors.** Window low exactly on the event's last day passes; one day before fails (T-1). An ABT 1904 residence for a child born 1905 passes (widened to 1903–1905, D-4) and is drawn at 1904, before the birth marker (T-2). As-of membership with birth unknown: low side open (T-1). Occurrence membership (`date` 1917): window is 1917 only (T-1). Membership with `start_date` only and death 1970: [1917, 1970] (T-1).
-- **Removed inputs.** A provisional or merged organization: no affiliation, no via rows (T-2). A provisional participation association or event: no row (T-2). Contradictory life dates (death before an as-of's birth-closed low): the window is empty, `Overlaps` false, only undated rows pass (T-1, T-2). The person's own participation added later: the row turns own (T-2 via inputs).
+- **Removed inputs.** The person's own summary not read (a node dropped mid-read): no life dates, so open sides stay open; the next read is right (T-2). A provisional or merged organization: no affiliation, no via rows (T-2). A provisional participation association or event: no row (T-2). Contradictory life dates (death before an as-of's birth-closed low): the window is empty, `Overlaps` false, only undated rows pass (T-1, T-2). The person's own participation added later: the row turns own (T-2 via inputs).
 - **Real data.** None — no table or seed drives the rule.
 - **Untrusted size.** Memberships per person, organizations' events: bounded by the catalog; the work is linear in memberships × candidates (Scale). No new cap.
 
@@ -212,7 +212,7 @@ L10n keys *(new)*, under `L10n.Conclusions`:
 **STEP-1 — Hop, `DatingWindow`, window, canonical walk**
 Files: `core/hops/hops.go`, `core/database/conclusionsummaries/order.go`, `core/database/persondetail/window.go` *(new)*, `persondetail/export_test.go`, `persondetail/window_test.go` *(new)*, `conclusionsummaries/dating_test.go`.
 Do: D-2, D-4, `canonicalLinks`; move `Affiliations` onto it.
-Check: `CGO_ENABLED=1 go test -tags fts5 ./core/hops/... ./core/database/conclusionsummaries/... ./core/database/persondetail/...` passes with T-1, T-7 and every `TestAffiliations*` unchanged.
+Check: `CGO_ENABLED=1 go test -tags fts5 ./core/hops/... ./core/database/conclusionsummaries/... ./core/database/persondetail/...` passes with T-1, T-7 and every `TestAffiliations*` unchanged; `rg -n 'Canonical\(membershipType\)' core/database/persondetail/affiliations.go` finds nothing.
 
 **STEP-2 — Fixture helper**
 Files: `graphcachetest.go`. Do: `Canon.OrganizationParticipation`. Check: builds.
@@ -256,8 +256,8 @@ Commits: one per behavior; subjects are full imperative sentences ending in a pe
 | ID | Layer | File · test | Case: input → expected | Covers |
 | --- | --- | --- | --- | --- |
 | T-1 | Go | `core/database/persondetail/window_test.go` `TestMembershipWindow` *(new)*, table | as-of 1911, birth 1905 → [1905-01-01, open); + death 1970 → [1905-01-01, 1970-12-31]; undated, birth 1895, death 1970 → [1895-01-01, 1970-12-31]; undated, no life → `Always()`; `date` 1917 → [1917-01-01, 1917-12-31]; start 1917, end 1919 → 1917–1919; start 1917, death 1970 → [1917-01-01, 1970-12-31]; birth BEF 1900 → low open; `start_date` BEF 1900, no birth → low open; `end_date` 1919 alone, birth 1895 → [1895-01-01, 1919-12-31]; undated, birth nil, death 1970 → (open, 1970-12-31]; as-of 1911, birth 1915, death 1909 → `Overlaps` false with 1912; each checked with `Window.Overlaps` against a day inside and the day just outside | D-2, AC-1.1–1.3 |
-| T-2 | Go | `core/database/persondetail/timeline_test.go` `TestPersonEventsViaOrganization` *(new)*, table | each Given of AC-1.1 – AC-1.7 → its Then; ABT 1904 household residence, Mary born 1905 → shown; order: Mary's own events 1910 and 1930 with a via event 1905 and one 1920 → 1905, 1910, 1920, 1930; provisional organization → no via rows; provisional participation association → no row; merged organization → none; via row only → events non-empty, no markers placed on it | AC-1.1, AC-1.2, AC-1.3, AC-1.4, AC-1.5, AC-1.6, AC-1.7, D-7, D-8, D-9 |
-| T-3 | Go | `TestPersonEventsViaOrganization` "row anatomy" | R1911 via H with Anne as subject → `Roles` empty, Anne in `Participants`, `Age` 6, `Span` set | AC-1.8 |
+| T-2 | Go | `core/database/persondetail/timeline_test.go` `TestPersonEventsViaOrganization` *(new)*, table | each Given of AC-1.1 – AC-1.7 → its Then; ABT 1904 household residence, Mary born 1905 → shown; Mary's summary absent from the read → windows with open sides, no error; order: Mary's own events 1910 and 1930 with a via event 1905 and one 1920 → 1905, 1910, 1920, 1930; provisional organization → no via rows; provisional participation association → no row; merged organization → none; via row only → events non-empty, no markers placed on it | AC-1.1, AC-1.2, AC-1.3, AC-1.4, AC-1.5, AC-1.6, AC-1.7, D-7, D-8, D-9 |
+| T-3 | Go | `TestPersonEventsViaOrganization` "row anatomy" | Mary's Timeline (born 1905, member of H as of 1911); R1911 via H with Anne as subject → `Roles` empty, Anne in `Participants`, `Age` 6, `Span` set | AC-1.8 |
 | T-4 | Go | `TestPersonEventsRecordsInputs` (extend) | handles hold H, its participation associations and R1901 (filtered out) as well as R1911 | D-9 |
 | T-5 | Go | `TestPersonEventsQueryCount` (extend) "organization events" | person 1895–1970, one undated membership; organization with 1 event (1900) vs 300 events (one a year from 1800, 76 inside the window) → equal query counts | AC-3.2 |
 | T-6 | Go | `core/database/persondetail/timeline_budget_test.go` `TestTimelineBudgets` *(new)*, built with `kinWorld` and STEP-4's helpers inside `Canon.Bulk` | budgets `budgetDetailCold` / `budgetDetailWarm` from `detail_budget_test.go`; person 1895–1970, 20 undated memberships: one organization with 300 events (one a year from 1800, 76 pass), 19 with 15 events each (1880–1894, none pass) → 76 via rows; within both (`catalogsessiontest.Cold`, `databasetest.Warm`, `WithinBudget`) | AC-3.1 |
@@ -307,7 +307,7 @@ On the dogfood project (or a scratch catalog):
 **Stop and report if:**
 
 - `Affiliations` no longer returns each membership's `Dating` and organization summary.
-- `EventsByIDs` does not return list (date) order, so candidates cannot join the one read.
+- `EventsByIDs` no longer composes rows in the Events list's order, so candidates cannot join the one read.
 - T-6 exceeds its budget after D-5's filter.
 - `TestPersonEventsQueryCount` AC-2.2 fails because the person's summary read moved (D-6).
 - The agreed board draws the via link other than as `PVInkLink`, or adds a row style (D-10, D-11).
