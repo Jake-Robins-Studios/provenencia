@@ -222,6 +222,13 @@ Batch: R4-QCK-2 and the R4 nits (user, 2026-12-06). Path chosen by the user: qui
 
 Gate PASS at `79fba9aba` (uncached: go-test 348 s, go-verify 213 s).
 
+## User round 6
+Batch: USR-6 (user, 2026-12-06).
+
+| ID | Note | Decision |
+| --- | --- | --- |
+| USR-6 | When the person took part in an event directly and one of their organizations took part in it too, the row hides the organization ("own row wins"). Common when one source records a household's residence and another records the person's own, promoted into one event | User, 2026-12-06: combine them. One row: the person's own role badges, the via link per organization, direct participants then the organization's members at the time (each person once, a direct participant keeps their direct role), spoken "…, as Subject, via the Smith household". The row shows whatever the window says; the window still picks which other members are listed. Reverses the plan's "own row wins"; composes pieces the S17-D7 and S17-D12 boards already draw, so no new brief |
+
 ## Cost
 Plan: 4,785 words (check-plan-docs info line).
 
