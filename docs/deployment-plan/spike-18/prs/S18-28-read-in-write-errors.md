@@ -1,6 +1,7 @@
 # S18-28 — A cache read inside a write fails instead of hanging
 
-**Status:** Planned
+**Status:** Landed in #1165 (2026-12-05)
+**Landed:** `catalogQuerier` holds the `*sql.DB` it was attached with (`catalogQuerier{c, db}`), not only the catalog, so a graph read after `Close` returns `sql: database is closed` instead of panicking on a nil `c.db`; `TestGraphReadAfterClose` covers it. `BeginWrite` checks `c.db == nil` under `c.mu` and returns `ErrClosed` (§6). The `PurgeUnreferenced` comment is wrapped. The writes docs change rides in its own commit, apart from the code commits.
 **Spike / slice:** Spike 18 · Batch 8 — Cache self-checks
 **Map row:** [`../deployment-plan.md`](../deployment-plan.md#pr-map)
 **Brief:** — (no chrome change: Go core and docs only)

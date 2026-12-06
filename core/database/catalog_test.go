@@ -382,3 +382,57 @@ func TestRequireProject(t *testing.T) {
 		t.Fatal("RequireProject created the folder")
 	}
 }
+
+func TestBeginWriteRefusesReads(t *testing.T) {
+	closes := []struct {
+		name  string
+		close func(tx *Tx)
+	}{
+		{"Commit", func(tx *Tx) { _ = tx.Commit() }},
+		{"Rollback", func(tx *Tx) { _ = tx.Rollback() }},
+		{"Commit then Rollback", func(tx *Tx) { _ = tx.Commit(); _ = tx.Rollback() }},
+	}
+	for _, tt := range closes {
+		t.Run(tt.name, func(t *testing.T) {
+			c, err := Create(t.TempDir(), "t.provenencia")
+			if err != nil {
+				t.Fatal(err)
+			}
+			t.Cleanup(func() { _ = c.Close() })
+			tx, err := c.BeginWrite()
+			if err != nil {
+				t.Fatal(err)
+			}
+			if _, err := c.DB(); !errors.Is(err, ErrReadInWrite) {
+				t.Fatalf("open: %v", err)
+			}
+			tt.close(tx)
+			db, err := c.DB()
+			if err != nil {
+				t.Fatalf("closed: %v", err)
+			}
+			var n int
+			if err := db.QueryRow("SELECT 1").Scan(&n); err != nil {
+				t.Fatal(err)
+			}
+			c.EndWrite()
+		})
+	}
+}
+
+// A graph read after Close returns an error: the graph's querier holds the
+// handle it was attached with, and Close does not turn the read into a panic.
+func TestGraphReadAfterClose(t *testing.T) {
+	c, err := Create(t.TempDir(), "x.provenencia")
+	if err != nil {
+		t.Fatal(err)
+	}
+	g := c.Graph()
+	g.Drop()
+	if err := c.Close(); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := g.Vocabulary(); err == nil {
+		t.Fatal("Vocabulary after Close returned nil error")
+	}
+}

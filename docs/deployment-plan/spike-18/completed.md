@@ -2,6 +2,8 @@
 
 One short paragraph per landed PR, newest first. Written by the PR that lands it.
 
+**S18-28 — A cache read inside a write fails instead of hanging** ([#1165](https://github.com/Jake-Robins-Studios/provenencia/pull/1165)). A read on `Catalog.DB()` or a query on the catalog's graph while a write's transaction is open returns `database.ErrReadInWrite` at once instead of waiting forever for the one connection. The write keeps a phase (idle, open, closed) in place of the `writing` flag; reads in `AfterCommit` steps and commit listeners run after COMMIT and read as before, and a write's own graph (`graphcache.Over`) is unchanged.
+
 **S18-26Q — A credibility change reaches every member** ([#1163](https://github.com/Jake-Robins-Studios/provenencia/pull/1163)). A credibility grade change reloads every handle with an accepted or provisional member Subject in the Source, following `subjects.source_id` as the graph cache's stored credibility does, so a person promoted from a Subject with no Observations no longer keeps the old grade on its node. The effects registry's Observation-walking `sqlHandlesForSource` is gone, and `autoreconciler.HandlesForSource`, the test oracle, follows the Subject too.
 
 **S18-40Q — A write at a busy place re-reads less** ([#1162](https://github.com/Jake-Robins-Studios/provenencia/pull/1162)). The search input index's key lookup skips association rows, which record an association's ends and have no document, so locating, unpromoting or deleting a location at a place no longer reprojects and reports every other location there. At a place of 2,000 events locate, unpromote and delete take 15–18 ms (472–635 ms before), and W2's filtered reads 0.6 ms; the 500 ms and 30 ms ceilings S18-41 raised are back.

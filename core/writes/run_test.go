@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"testing"
+	"time"
 
 	"github.com/Jake-Robins-Studios/provenencia/core/database"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/dbtest"
@@ -277,6 +278,155 @@ func TestRunRefusesReentry(t *testing.T) {
 		t.Fatalf("inner %v", inner)
 	}
 }
+
+func TestRunRefusesReadInWrite(t *testing.T) {
+	tests := []struct {
+		name string
+		warm bool
+		read func(c *database.Catalog, tx *database.Tx) error
+		want error
+	}{
+		{"graph vocabulary", false, func(c *database.Catalog, tx *database.Tx) error {
+			_, err := c.Graph().Vocabulary()
+			return err
+		}, database.ErrReadInWrite},
+		{"catalog handle", false, func(c *database.Catalog, tx *database.Tx) error {
+			_, err := c.DB()
+			return err
+		}, database.ErrReadInWrite},
+		{"graph QueryRow", false, func(c *database.Catalog, tx *database.Tx) error {
+			var n int
+			return c.Graph().QueryRow("SELECT 1").Scan(&n)
+		}, database.ErrReadInWrite},
+		{"graph Query", false, func(c *database.Catalog, tx *database.Tx) error {
+			rows, err := c.Graph().Query("SELECT 1")
+			if rows != nil {
+				_ = rows.Close()
+			}
+			return err
+		}, database.ErrReadInWrite},
+		{"graph Verify", true, func(c *database.Catalog, tx *database.Tx) error {
+			return c.Graph().Verify()
+		}, database.ErrReadInWrite},
+		{"write's own graph", false, func(c *database.Catalog, tx *database.Tx) error {
+			_, err := graphcache.Over(tx.Tx).Vocabulary()
+			return err
+		}, nil},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			c := newCatalog(t)
+			if tt.warm {
+				if _, err := c.Graph().Vocabulary(); err != nil {
+					t.Fatal(err)
+				}
+			} else {
+				c.Graph().Drop()
+			}
+			var got error
+			done := make(chan error, 1)
+			go func() {
+				_, err := writes.RunChanges(c, writes.Op{Action: "test"}, func(tx *database.Tx) ([]rowchange.Change, error) {
+					got = tt.read(c, tx)
+					return oneChange(t), nil
+				})
+				done <- err
+			}()
+			select {
+			case err := <-done:
+				if err != nil {
+					t.Fatal(err)
+				}
+			case <-time.After(time.Second):
+				t.Fatal("hung")
+			}
+			if tt.want == nil && got != nil {
+				t.Fatalf("read %v", got)
+			}
+			if tt.want != nil && !errors.Is(got, tt.want) {
+				t.Fatalf("read %v, want %v", got, tt.want)
+			}
+		})
+	}
+}
+
+func TestRunReadsAfterCommit(t *testing.T) {
+	readCatalog := func(c *database.Catalog) error {
+		if _, err := c.Graph().Vocabulary(); err != nil {
+			return err
+		}
+		return queryOne(c)
+	}
+	t.Run("after commit step", func(t *testing.T) {
+		c := newCatalog(t)
+		c.Graph().Drop()
+		var got error
+		_, err := writes.RunChanges(c, writes.Op{Action: "test"}, func(tx *database.Tx) ([]rowchange.Change, error) {
+			tx.AfterCommit(func() { got = readCatalog(c) })
+			return oneChange(t), nil
+		})
+		if err != nil || got != nil {
+			t.Fatalf("err %v read %v", err, got)
+		}
+	})
+	t.Run("commit listener", func(t *testing.T) {
+		c := newCatalog(t)
+		l := &queryListener{c: c}
+		c.Listen(l)
+		if _, err := writes.RunChanges(c, writes.Op{Action: "test"}, func(tx *database.Tx) ([]rowchange.Change, error) {
+			return oneChange(t), nil
+		}); err != nil {
+			t.Fatal(err)
+		}
+		if l.calls != 1 || l.err != nil {
+			t.Fatalf("calls %d err %v", l.calls, l.err)
+		}
+	})
+	rollbacks := []struct {
+		name string
+		fn   func(tx *database.Tx) ([]rowchange.Change, error)
+		want string
+	}{
+		{"closure error", func(tx *database.Tx) ([]rowchange.Change, error) { return oneChange(t), errors.New("fail") }, "fail"},
+		{"no changes", func(tx *database.Tx) ([]rowchange.Change, error) { return nil, nil }, ""},
+	}
+	for _, tt := range rollbacks {
+		t.Run(tt.name, func(t *testing.T) {
+			c := newCatalog(t)
+			_, err := writes.RunChanges(c, writes.Op{Action: "test"}, tt.fn)
+			if tt.want == "" && err != nil || tt.want != "" && (err == nil || err.Error() != tt.want) {
+				t.Fatalf("err %v", err)
+			}
+			if err := queryOne(c); err != nil {
+				t.Fatal(err)
+			}
+		})
+	}
+}
+
+func queryOne(c *database.Catalog) error {
+	db, err := c.DB()
+	if err != nil {
+		return err
+	}
+	var n int
+	return db.QueryRow("SELECT 1").Scan(&n)
+}
+
+// queryListener reads the catalog from OnCommit, which runs after COMMIT.
+type queryListener struct {
+	c     *database.Catalog
+	calls int
+	err   error
+}
+
+func (q *queryListener) OnCommit(effects.Commit) error {
+	q.calls++
+	q.err = queryOne(q.c)
+	return nil
+}
+
+func (q *queryListener) Drop() {}
 
 func TestRunDropsListeners(t *testing.T) {
 	c := newCatalog(t)

@@ -18,7 +18,7 @@ import (
 // replaces the pointer in the map. catalogsession.Do serializes the process,
 // so Graph has no lock of its own.
 type Graph struct {
-	db *sql.DB
+	db dbsql.Querier
 
 	nodes   map[string]*Node
 	holders map[string][][]byte // association id -> loaded endpoint ids
@@ -200,7 +200,7 @@ type Link struct {
 }
 
 // New returns an empty graph bound to db. Open and Create attach it and Listen.
-func New(db *sql.DB) *Graph {
+func New(db dbsql.Querier) *Graph {
 	g := &Graph{db: db}
 	g.entityTable = mustTable(catalogmodel.KindCanonicalEntity)
 	g.claimTable = mustTable(catalogmodel.KindIdentityClaim)
