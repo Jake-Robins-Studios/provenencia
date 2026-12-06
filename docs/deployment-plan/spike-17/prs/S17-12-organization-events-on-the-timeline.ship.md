@@ -91,16 +91,16 @@ Gate PASS at `4421ddf64` (`8090cbc14` changes plan text only; check-plan-docs PA
 
 
 ## User round 1 — implementer + review
-Batch: USR-1 – USR-3 (user, 2026-12-06). The user asked for a design brief first ([S17-D12](../design/S17-D12-timeline-span-top-and-label-italic.md), board agreed 2026-12-06), then chose implementer + review.
+Batch: USR-1 – USR-3 (user, 2026-12-06). The user asked for a design brief first ([S17-D12](../design/archive/S17-D12-timeline-span-top-and-label-italic.md), board agreed 2026-12-06), then chose implementer + review.
 
 | ID | Note | Decision |
 | --- | --- | --- |
-| USR-1 | A span event's row should sit at the top of its range, not lower down | Brief [S17-D12](../design/S17-D12-timeline-span-top-and-label-italic.md) TS-1 – TS-3; board agreed 2026-12-06 |
+| USR-1 | A span event's row should sit at the top of its range, not lower down | Brief [S17-D12](../design/archive/S17-D12-timeline-span-top-and-label-italic.md) TS-1 – TS-3; board agreed 2026-12-06 |
 | USR-2 | An event titled by its research label should be italic on the Timeline | S17-D12 TS-4: the display face (Newsreader) ships no italic, so the page header's label gains it too; board agreed 2026-12-06 |
 | USR-3 | A via row should show the organization's other members at the time as people on the row, as a direct event shows its participants | S17-D12 TS-5; board agreed 2026-12-06 |
 
 ### Fix plan U1
-Brief: [`S17-D12`](../design/S17-D12-timeline-span-top-and-label-italic.md) is binding (TS-1 – TS-5, TS-W1; § 6 inventory; § 7 "For the builder"). Board: the Person board, file `Person Detail - Timeline`, frames `tv-1a`, `tv-2`, `tv-4`, `tv-5`. Load `add-swift-test`, `add-ui-component`.
+Brief: [`S17-D12`](../design/archive/S17-D12-timeline-span-top-and-label-italic.md) is binding (TS-1 – TS-5, TS-W1; § 6 inventory; § 7 "For the builder"). Board: the Person board, file `Person Detail - Timeline`, frames `tv-1a`, `tv-2`, `tv-4`, `tv-5`. Load `add-swift-test`, `add-ui-component`.
 
 **U-1 — A closed bar's tether at its top** (USR-1; TS-1 – TS-3)
 Files: `macos/App/Features/Conclusions/PersonTimelineLifeline.swift` (`Mark.pointY`), `macos/ProvenenciaTests/PersonTimelineLifelineTests.swift`, `macos/ProvenenciaTests/PersonTimelinePlacementTests.swift`.
@@ -123,6 +123,18 @@ Check: extend `TestPersonEventsQueryCount/organization events` with members (an 
 **U-4 — Docs**
 Files: the plan's Landed note (one line per U-#), `docs/deployment-plan/spike-17/completed.md` if it lists S17-12's scope. Move the S17-D12 brief and its review log to `design/archive/` and its README row to Archived (as S17-D7's), with "Landed in S17-12 #1176".
 
+### User round 1 — result
+Head `82a63fa73`. Gate PASS (orchestrator; Go cached from the implementer's uncached run: go-test 313 s, go-verify 192 s). U-1 – U-4 done. U-1's tests were written after the change (not seen red). U-2: `aLabelInTheDisplayFaceDrawsItalic` passes without the font (tracking differs); the emphasized-run and descriptor tests failed without it. No `italic:` parameter was needed.
+
+Review (quick lens):
+
+| ID | Severity | Finding | Decision |
+| --- | --- | --- | --- |
+| QCK-1 | major | `addMember` scans the event's member list per member: O(members²) per event; the map's Scale (500 members × 300 events) is untested, the budget fixture's heavy organization has one member | To user (step 9): verified, `members.go` `addMember` linear scan inside the per-event member loop in `orgEvents` |
+| QCK-2 | minor | Members' summaries read in a second `PersonsByIDs` (`orgMembers`) beside the existing load, against U-3's Do | To user (step 9): verified, `members.go:39` |
+
+Nits (logged): `QCK-3 · timeline_test.go:416 · viaPeople's comment says "the one row"; eventsNamed has one caller`
+
 ## Cost
 Plan: 4,785 words (check-plan-docs info line).
 
@@ -138,4 +150,6 @@ Plan: 4,785 words (check-plan-docs info line).
 | 2 | CON | opus | 36k |
 | U1 | S17-D12 review r1 MNT / EXE | opus / sonnet | 52k / 40k |
 | U1 | S17-D12 review r2 MNT / EXE | opus / sonnet | 42k / 58k |
-| | **Total** | | **1,074k** |
+| U1 | implementer | sonnet | 152k |
+| U1 | quick-lens reviewer | opus | 73k |
+| | **Total** | | **1,299k** |
