@@ -163,6 +163,15 @@ Review (quick lens): QCK-1 Resolved, QCK-2 Resolved, QCK-3 Resolved.
 | --- | --- | --- | --- |
 | QCK-4 | blocker | Same-role members on a via row now list in membership-link order, not Persons-list (name) order: `index` comes from `personRows` then `viaRows` appended | To user (step 9): verified by the reviewer's probe against base and head; the implementer's report names the same change |
 
+## User round 3 — quick fix
+Batch: QCK-4 (user, 2026-12-06). Path chosen by the user: quick fix.
+
+| ID | Note | Decision |
+| --- | --- | --- |
+| QCK-4 | Members on a via row in filing order, not Persons-list order | Fixed in `1103bc8dc`: `conclusionsummaries.SortByPersonsList` (beside `personKeyer`) re-sorts the joined direct and member rows before they index participants. Test `TestPersonEventsViaOrganization/members of one role list in Persons-list order, not filing order` red on the old code, green after |
+
+Gate PASS at `1103bc8dc`. (A first run failed go-vet: the new function first took the name of the test-only export `SortPersons`; renamed before the commit.)
+
 ## Cost
 Plan: 4,785 words (check-plan-docs info line).
 
@@ -182,4 +191,5 @@ Plan: 4,785 words (check-plan-docs info line).
 | U1 | quick-lens reviewer | opus | 73k |
 | U2 | implementer | sonnet | 92k |
 | U2 | quick-lens reviewer | opus | 53k+ |
+| U3 | orchestrator (quick fix) | — | — |
 | | **Total** | | **1,444k** |
