@@ -172,6 +172,14 @@ Batch: QCK-4 (user, 2026-12-06). Path chosen by the user: quick fix.
 
 Gate PASS at `1103bc8dc`. (A first run failed go-vet: the new function first took the name of the test-only export `SortPersons`; renamed before the commit.)
 
+## User round 4
+Batch: USR-4, USR-5 (user, 2026-12-06). The user chose to fix both on this PR and to leave a review of the whole event title rule to [`docs/ideas/event-titles-review.md`](../../../ideas/event-titles-review.md), including a shorter Timeline title.
+
+| ID | Note | Decision |
+| --- | --- | --- |
+| USR-4 | An event an organization takes part in reads "Residence at <place>"; it should be "Residence of <organization>" | To fix on this PR: organizations join the title rule after subject-role people |
+| USR-5 | `EVT-GPJGK` reads "Unspecified residence": its surviving place (`PLC-J6E0D`) and its organization (`ORG-VA9FH`) have a research label and no name, and the title reads names only | To fix on this PR: an organization's or a place's part of a title is its kept name, else its research label (user, 2026-12-06: option A). A ref-only place is still skipped |
+
 ## Cost
 Plan: 4,785 words (check-plan-docs info line).
 
