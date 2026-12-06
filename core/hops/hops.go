@@ -68,8 +68,9 @@ var (
 	SuccessorsOfPlace = MustHop("place_relationship", "from", "to",
 		&TermFilter{PropertyKey: connectrules.DisambiguationPlaceRelationshipType, TermKey: string(vocabkey.TermSucceededBy)})
 	PredecessorsOfPlace = SuccessorsOfPlace.Reverse()
-	// OrganizationsOfMember: from = person, to = organization (a membership;
-	// role stays off the association's identity, as a participation's does).
+	// OrganizationsOfMember: from = person, to = organization (a membership).
+	// Its role (membership_role) is on the association's key, so two roles in
+	// one organization are two memberships, and walks read it off the link.
 	OrganizationsOfMember = MustHop("organization_membership", "person", "organization", nil)
 )
 

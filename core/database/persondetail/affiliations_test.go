@@ -5,6 +5,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/Jake-Robins-Studios/provenencia/core/conclusiontitle"
 	"github.com/Jake-Robins-Studios/provenencia/core/database"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/graphcache"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/graphcache/graphcachetest"
@@ -118,6 +119,24 @@ func TestAffiliations(t *testing.T) {
 		r := rows[0]
 		if r.Role != nil || r.Dating.Kind != valuecompare.DatingNone || len(r.Organization.Names) != 0 || r.Organization.Type.Term != nil {
 			t.Errorf("row = %+v, want no role, dating, name or type", r)
+		}
+	})
+	t.Run("label-titled typed organization", func(t *testing.T) {
+		w := newAffWorld(t)
+		org := w.k.Entity("organization")
+		w.k.Label(org, "the Smith household")
+		w.k.Term(org, "organization_type", "household")
+		w.member(org, 0)
+		rows, _ := w.read()
+		if len(rows) != 1 {
+			t.Fatalf("rows = %d, want 1", len(rows))
+		}
+		o := rows[0].Organization
+		if o.TitleSource() != conclusiontitle.SourceLabel || o.Entity.Label != "the Smith household" {
+			t.Errorf("title source = %q, label = %q, want the label", o.TitleSource(), o.Entity.Label)
+		}
+		if o.Type.Term == nil || o.Type.Term.Key != "household" {
+			t.Errorf("type = %+v, want household", o.Type)
 		}
 	})
 	t.Run("a participation is no membership", func(t *testing.T) {
