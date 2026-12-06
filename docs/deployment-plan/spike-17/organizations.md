@@ -45,7 +45,7 @@ Endpoints `organization` and `event`, with no Properties and no disambiguation. 
 
 ### Names in code
 
-The bare word "membership" already means a Subject's place in a Conclusion handle (Identity Claims; `identityclaims/membership.go`; `SubjectMembership` on the wire). The bridge types are therefore keyed `organization_membership` and `organization_participation`. Their labels are "Membership" and "Organization participation". On the Person page the memberships are "Affiliations", a block on Vitals.
+The bare word "membership" already means a Subject's place in a Conclusion handle (Identity Claims; `identityclaims/membership.go`; `SubjectMembership` on the wire). The bridge types are therefore keyed `organization_membership` and `organization_participation`. Their labels are "Membership" and "Organization participation". On the Person page the memberships are "Affiliations", a block on Vitals with one row per organization; household memberships show in a "Households" block beside it (S17-21).
 
 ## The membership window
 
@@ -84,7 +84,7 @@ A household is the one organization type with a rule of its own: the Person page
 
 **How the exception is built.**
 - Every organization type gets the simple rule: membership rows, the window and the Timeline, with no type named anywhere in them.
-- Behavior that belongs to a type is an entry in one registry keyed by the `organization_type` term, like `lifelineTypes` for event types. `household` is the only entry and has one capability, co-members. Any other type, including one a researcher adds, gets the default.
+- Behavior that belongs to a type is an entry in one registry keyed by the `organization_type` term, like `lifelineTypes` for event types. `household` is the only entry and has two capabilities: its own block on the Person page's Vitals, beside Affiliations, and co-members (user, 2026-12-06). Any other type, including one a researcher adds, gets the default: its rows under Affiliations.
 - The engine sends the capability's result as optional data on the row, and Swift draws it when present. No view checks for `household`.
 - A later exception, say institutions, is another entry, not another branch.
 
