@@ -31,10 +31,10 @@ struct CatalogSessionStoreTests {
         let reply = try await store.getProvenanceRecords(projectDir: projectDir, request: asked)
         #expect(reply.owners.map(\.entity.id) == ["P"])
         #expect(reply.citations.keys.sorted() == ["a"])
-        #expect(store.provenanceRecordsCalls == [asked])
+        #expect(store.script.calls(CoreMethod.getProvenanceRecords).map { $0.arguments(as: CatalogProvenanceRequest.self) } == [asked])
         let unlisted = try await store.getProvenanceRecords(projectDir: projectDir, request: .derived(personID: "P", kind: .birthDate))
         #expect(unlisted.owners.isEmpty && unlisted.citations.isEmpty && unlisted.inputs == .init())
-        #expect(store.provenanceRecordsCalls.count == 2)
+        #expect(store.script.calls(CoreMethod.getProvenanceRecords).count == 2)
     }
 
     private func sampleField() -> CatalogConclusionField {

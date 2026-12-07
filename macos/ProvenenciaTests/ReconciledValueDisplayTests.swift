@@ -70,13 +70,6 @@ struct ReconciledValueDisplayTests {
         )
     }
 
-    /// `field` with the counts the engine would send for it: the same rule as the engine's, in FakeStore.
-    static func withEngineCounts(_ field: CatalogConclusionField) -> CatalogConclusionField {
-        var field = field
-        field.recordCounts = FakeStore.recordCounts(of: field)
-        return field
-    }
-
     /// What a sheet's read answers for a field row: the field with its records, under the page's entity.
     static func readOf(_ field: CatalogConclusionField, entity: String = "e1") -> [CatalogOwnerField] {
         [CatalogOwnerField(entity: CatalogCanonicalEntity(id: entity, ref: "PER-7KD45", subjectTypeID: "t", label: ""), field: field)]

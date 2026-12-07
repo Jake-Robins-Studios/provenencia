@@ -529,7 +529,7 @@ struct WorkspaceSessionTests {
             Issue.record("expected .loaded before the write")
         }
 
-        store.listPersonClaimsError = ReloadFailure()
+        store.script.fail(CoreMethod.listPersonClaims, with: ReloadFailure())
         session.apply(CatalogWriteEffects(handles: ["per-1"]))
         await session.settleWrites()
         return (seeded, session, key, handle)
@@ -547,7 +547,7 @@ struct WorkspaceSessionTests {
         #expect(refreshFailure is ReloadFailure)
         #expect(handle.failureRevision == 1)
 
-        (session.store as? FakeStore)?.listPersonClaimsError = nil
+        (session.store as? FakeStore)?.script.fail(CoreMethod.listPersonClaims, with: nil)
         let _: QueryHandle<CatalogPersonClaims> = session.reread(key)
         await session.settleWrites()
         guard case .loaded(_, let after) = handle.reading else {
@@ -993,6 +993,9 @@ struct WorkspaceSessionTests {
         #expect(handle.value?.isEmpty == true)
 
         let promoted = store.seedPromotion(projectDir: projectDir, subjectID: "sub-1")
+        var row = keyedPerson(promoted.entity.id, 1)
+        row.entity = promoted.entity
+        store.seededConclusionSummaries[.person] = [.person(row)]
         session.apply(CatalogWriteEffects(handles: [promoted.entity.id], evidenceGraphs: ["g-1"]))
         await session.settleWrites()
         #expect(handle.value?.map(\.entity.ref) == [promoted.entity.ref])
@@ -1034,6 +1037,27 @@ struct WorkspaceSessionTests {
         ]
         let first = store.seedPromotion(projectDir: projectDir, subjectID: "sub-1")
         let second = store.seedPromotion(projectDir: projectDir, subjectID: "sub-2")
+        // What Go would compose: both Persons unnamed, then the second named Jim Robins and listed first.
+        func person(_ entity: CatalogCanonicalEntity, position: UInt8, named name: CatalogNameValue? = nil) -> CatalogConclusionSummary {
+            var row = CatalogPersonSummary(
+                entity: entity, name: name, nameValueCount: name == nil ? 0 : 1, titleSource: name == nil ? .ref : .name
+            )
+            row.listKey = CatalogListKey(last: name == nil, primary: Data([position]), ref: entity.id)
+            return .person(row)
+        }
+        func detail(_ entity: CatalogCanonicalEntity, named name: CatalogNameValue? = nil) -> CatalogConclusionDetail {
+            let field = name.map {
+                ReconciledValueDisplayTests.field("single", [ReconciledValueDisplayTests.value(1, "kept", .name($0))])
+            } ?? ReconciledValueDisplayTests.field("")
+            return CatalogConclusionDetail(entity: entity, fields: [field], memberCount: 1)
+        }
+        let jim = CatalogNameValue(
+            form: "Jim Robins",
+            parts: [CatalogNameValuePart(value: "Jim", type: "given"), CatalogNameValuePart(value: "Robins", type: "surname")]
+        )
+        store.seededConclusionDetails[first.entity.id] = detail(first.entity)
+        store.seededConclusionDetails[second.entity.id] = detail(second.entity)
+        store.seededConclusionSummaries[.person] = [person(first.entity, position: 1), person(second.entity, position: 2)]
         let session = makeSession(store: store)
         let firstKey = CatalogQueryKey.conclusionDetail(project: session.projectKey, entityId: first.entity.id)
         let secondKey = CatalogQueryKey.conclusionDetail(project: session.projectKey, entityId: second.entity.id)
@@ -1049,19 +1073,8 @@ struct WorkspaceSessionTests {
         await waitForQuery(secondHandle)
         #expect(secondHandle.value?.fields.first?.state == .empty)
 
-        store.observationsByGraph["g-1"] = [
-            CatalogObservation(
-                id: "o1", ref: "OBS-1", citationID: "c1", subjectID: "sub-2", propertyID: "p-name",
-                polarity: "positive", valueText: "Jim Robins", valueInteger: nil, valueDateID: "",
-                valueNameID: "n-1", nameForm: "Jim Robins",
-                nameParts: [
-                    CatalogNameValuePart(value: "Jim", type: "given"),
-                    CatalogNameValuePart(value: "Robins", type: "surname"),
-                ],
-                valueSubjectID: "", valueTermID: "",
-                propertyKey: "name", propertyLabel: "Name", propertyValueType: "name"
-            ),
-        ]
+        store.seededConclusionDetails[second.entity.id] = detail(second.entity, named: jim)
+        store.seededConclusionSummaries[.person] = [person(second.entity, position: 1, named: jim), person(first.entity, position: 2)]
         session.apply(CatalogWriteEffects(handles: [first.entity.id, second.entity.id], evidenceGraphs: ["g-1"]))
 
         // Off screen: stale with its value kept, so it reloads only when next visited.
@@ -1280,7 +1293,7 @@ struct WorkspaceSessionTests {
         session.apply(CatalogWriteEffects(handles: ["o3"]))
         await session.settleWrites()
         #expect(handle.value?.map(\.id) == ["o1", "o3", "o2"])
-        let last = try #require(store.listConclusionSummariesCalls.last)
+        let last = try #require(store.script.calls(CoreMethod.listConclusionSummaries).last?.arguments(as: ListCall.self))
         #expect(last.kind == .organization && last.ids == ["o3"])
     }
 
@@ -1327,7 +1340,7 @@ struct WorkspaceSessionTests {
         session.apply(location: .sectionRoot(.persons))
         let handle: QueryHandle<CatalogListRows<CatalogPersonSummary>> = try #require(session.queryHandle(people))
         await waitForQuery(handle)
-        store.listConclusionSummariesError[.person] = Boom()
+        store.script.fail(CoreMethod.listConclusionSummaries, with: Boom())
         session.apply(CatalogWriteEffects(handles: ["p2"]))
         await session.settleWrites()
         #expect(listCalls(store, .person) == [nil, ["p2"], nil])
@@ -1337,7 +1350,7 @@ struct WorkspaceSessionTests {
         // Off screen: the list is marked stale and reloads on its next showing.
         let hiddenStore = FakeStore()
         seedStore(hiddenStore)
-        hiddenStore.listConclusionSummariesError[.person] = Boom()
+        hiddenStore.script.fail(CoreMethod.listConclusionSummaries, with: Boom())
         let hiddenSession = makeSession(store: hiddenStore)
         let hiddenKey = CatalogQueryKey.personsList(project: hiddenSession.projectKey)
         hiddenSession.setQueryValue(hiddenKey, value: CatalogListRows([keyedPerson("p1", 1), keyedPerson("p2", 2)]))
@@ -1361,7 +1374,7 @@ struct WorkspaceSessionTests {
         session.apply(location: .sectionRoot(.persons))
         let handle: QueryHandle<CatalogListRows<CatalogPersonSummary>> = try #require(session.queryHandle(people))
         await waitForQuery(handle)
-        store.listConclusionSummariesError[.person] = Boom()
+        store.script.fail(CoreMethod.listConclusionSummaries, with: Boom())
         session.apply(CatalogWriteEffects(lists: [.propertyVocabulary]))
         await session.settleWrites()
         #expect(handle.status == .error)
@@ -1377,7 +1390,7 @@ struct WorkspaceSessionTests {
         #expect(handle.failure is Boom)
         #expect(handle.isStale)
 
-        store.listConclusionSummariesError[.person] = nil
+        store.script.fail(CoreMethod.listConclusionSummaries, with: nil)
         let reads = listCalls(store, .person).count
         let _: QueryHandle<CatalogListRows<CatalogPersonSummary>> = session.query(people)
         await waitForQuery(handle)
@@ -1591,6 +1604,10 @@ struct WorkspaceSessionTests {
         let a = store.seedPromotion(projectDir: projectDir, subjectID: "sub-1").entity
         let b = store.seedPromotion(projectDir: projectDir, subjectID: "sub-2").entity
         store.seededPersonClaims = [a.id: [], b.id: []]
+        store.seededConclusionDetails = [
+            a.id: CatalogConclusionDetail(entity: a, fields: [], memberCount: 1),
+            b.id: CatalogConclusionDetail(entity: b, fields: [], memberCount: 1),
+        ]
         let session = makeSession(store: store)
         let aDetail = CatalogQueryKey.conclusionDetail(project: session.projectKey, entityId: a.id)
         let bDetail = CatalogQueryKey.conclusionDetail(project: session.projectKey, entityId: b.id)
@@ -2143,7 +2160,7 @@ struct WorkspaceSessionTests {
         await waitForQuery(counts)
         await waitForQuery(workspace)
         #expect(counts.value == ["prop-name": 2])
-        let workspaceCalls = store.getPropertiesWorkspaceCalls
+        let workspaceCalls = store.script.calls(CoreMethod.getPropertiesWorkspace).count
 
         store.usedByByKind[.property] = ["prop-name": 1]
         session.apply(CatalogWriteEffects(evidenceGraphs: ["g-1"], lists: [.propertyUsage]))
@@ -2152,7 +2169,7 @@ struct WorkspaceSessionTests {
 
         #expect(counts.value == ["prop-name": 1])
         #expect(store.getUsedByCalls == [.property, .property])
-        #expect(store.getPropertiesWorkspaceCalls == workspaceCalls)
+        #expect(store.script.calls(CoreMethod.getPropertiesWorkspace).count == workspaceCalls)
     }
 
     @Test func readyValueIgnoresStaleCache() async {
@@ -2387,13 +2404,13 @@ struct WorkspaceSessionTests {
         let session = makeSession(store: store)
         let propertiesKey = CatalogQueryKey.propertiesWorkspace(project: session.projectKey)
         session.setQueryValue(propertiesKey, value: PropertiesSnapshot.empty)
-        let propertiesCalls = store.getPropertiesWorkspaceCalls
+        let propertiesCalls = store.script.calls(CoreMethod.getPropertiesWorkspace).count
         var calls = 0
         session.onNavCountsMoved = { calls += 1 }
         session.apply(CatalogWriteEffects(lists: [.counts]))
         await session.settleWrites()
         #expect(calls == 1)
-        #expect(store.getPropertiesWorkspaceCalls == propertiesCalls)
+        #expect(store.script.calls(CoreMethod.getPropertiesWorkspace).count == propertiesCalls)
         let handle: QueryHandle<PropertiesSnapshot>? = session.queryHandle(propertiesKey)
         #expect(handle?.isStale == false)
 
@@ -2937,29 +2954,32 @@ struct ProvenanceSheetSessionTests {
         #expect((session.queryHandle(key) as QueryHandle<CatalogProvenanceSheetRead>?) == nil)
         let second: QueryHandle<CatalogProvenanceSheetRead> = session.query(key)
         await waitForQuery(second)
-        #expect(store.provenanceRecordsCalls.count == 2)
+        #expect(store.script.calls(CoreMethod.getProvenanceRecords).count == 2)
         #expect(second !== first)
     }
 
     @Test func releaseDuringALoadNeverLandsOnTheNewHandle() async {
         let store = makeStore()
         store.provenanceRecordsReplies = [Self.request: CatalogProvenanceSheetRead(citations: ["a": renderedCitation("a", full: "released")])]
-        store.provenanceRecordsHold.isOn = true
+        let hold = store.script.hold(CoreMethod.getProvenanceRecords)
+        hold.isOn = true
         let session = WorkspaceSession(projectKey: projectKey, store: store)
         let key = makeKey()
         let first: QueryHandle<CatalogProvenanceSheetRead> = session.query(key)
-        await store.provenanceRecordsHold.untilSuspended(1)
+        await hold.untilSuspended(1)
         session.release(key)
         let second: QueryHandle<CatalogProvenanceSheetRead> = session.query(key)
-        await store.provenanceRecordsHold.untilSuspended(2)
+        await hold.untilSuspended(2)
         // The released load answers first, with its own reply; the new load answers after, with another.
-        store.provenanceRecordsHold.release()
-        while store.provenanceRecordsCalls.isEmpty { await Task.yield() }
+        // A call holds the catalog session as it reads its reply, which is how the test sees it answer.
+        store.heldCatalogProjectDir = nil
+        hold.release()
+        while store.heldCatalogProjectDir == nil { await Task.yield() }
         store.provenanceRecordsReplies = [Self.request: CatalogProvenanceSheetRead(citations: ["a": renderedCitation("a", full: "current")])]
-        store.provenanceRecordsHold.isOn = false
-        store.provenanceRecordsHold.release()
+        hold.isOn = false
+        hold.release()
         await waitForQuery(second)
-        #expect(store.provenanceRecordsCalls.count == 2)
+        #expect(store.script.calls(CoreMethod.getProvenanceRecords).count == 2)
         #expect(second.value?.citations["a"]?.full.plain == "current")
         #expect(second.revision == 1)
         #expect(first.value == nil)
@@ -2986,11 +3006,11 @@ struct ProvenanceSheetSessionTests {
         host.layoutSubtreeIfNeeded()
 
         var waited = 0
-        while store.provenanceRecordsCalls.isEmpty, waited < 300 {
+        while store.script.calls(CoreMethod.getProvenanceRecords).isEmpty, waited < 300 {
             try await Task.sleep(for: .milliseconds(10))
             waited += 1
         }
-        #expect(store.provenanceRecordsCalls == [request])
+        #expect(store.script.calls(CoreMethod.getProvenanceRecords).map { $0.arguments(as: CatalogProvenanceRequest.self) } == [request])
         let key = CatalogQueryKey.provenanceSheet(project: projectKey, request: request)
         let handle = try #require(session.queryHandle(key) as QueryHandle<CatalogProvenanceSheetRead>?)
         await waitForQuery(handle)
@@ -3011,19 +3031,20 @@ struct ProvenanceSheetSessionTests {
     /// T-9 (D-4, D-6, AC-4.1, AC-4.2).
     @Test func provenanceSheetLoadStates() async {
         let store = makeStore()
-        store.provenanceRecordsHold.isOn = true
+        let hold = store.script.hold(CoreMethod.getProvenanceRecords)
+        hold.isOn = true
         let session = WorkspaceSession(projectKey: projectKey, store: store)
         let key = makeKey()
         let handle: QueryHandle<CatalogProvenanceSheetRead> = session.query(key)
         #expect(handle.read.formLoadState == .loading)
-        await store.provenanceRecordsHold.untilSuspended(1)
-        store.provenanceRecordsHold.isOn = false
-        store.provenanceRecordsHold.release()
+        await hold.untilSuspended(1)
+        hold.isOn = false
+        hold.release()
         await waitForQuery(handle)
         #expect(handle.read.formLoadState == .ready)
 
         let failing = makeStore()
-        failing.provenanceRecordsError = RenderBoom()
+        failing.script.fail(CoreMethod.getProvenanceRecords, with: RenderBoom())
         let other = WorkspaceSession(projectKey: projectKey, store: failing)
         let failed: QueryHandle<CatalogProvenanceSheetRead> = other.query(key)
         await waitForQuery(failed)
@@ -3033,13 +3054,13 @@ struct ProvenanceSheetSessionTests {
     /// T-10 (AC-4.3).
     @Test func provenanceSheetReadAgainAfterFailure() async {
         let store = makeStore()
-        store.provenanceRecordsError = RenderBoom()
+        store.script.fail(CoreMethod.getProvenanceRecords, with: RenderBoom())
         let session = WorkspaceSession(projectKey: projectKey, store: store)
         let key = makeKey()
         let failed: QueryHandle<CatalogProvenanceSheetRead> = session.query(key)
         await waitForQuery(failed)
         #expect(failed.read.isFailed)
-        store.provenanceRecordsError = nil
+        store.script.fail(CoreMethod.getProvenanceRecords, with: nil)
         let again: QueryHandle<CatalogProvenanceSheetRead> = session.reread(key)
         await waitForQuery(again)
         #expect(again.value?.citations["a"] != nil)
@@ -3080,5 +3101,9 @@ private final class Gate {
 
 /// The `entityIDs` of each `listConclusionSummaries` call for `kind`, in order (nil: the whole read).
 private func listCalls(_ store: FakeStore, _ kind: EvidencePrimaryKind) -> [[String]?] {
-    store.listConclusionSummariesCalls.filter { $0.kind == kind }.map(\.ids)
+    store.script.calls(CoreMethod.listConclusionSummaries).map { $0.arguments(as: ListCall.self) }
+        .filter { $0.kind == kind }.map(\.ids)
 }
+
+/// The arguments `FakeStore.listConclusionSummaries` records for a call.
+private typealias ListCall = (kind: EvidencePrimaryKind, ids: [String]?)

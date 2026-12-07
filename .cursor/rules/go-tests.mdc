@@ -50,6 +50,7 @@ func TestFoo(t *testing.T) {
 - One `TestX` per behavior family, not `TestXSuccess` / `TestXEmpty` / `TestXError` as separate functions unless the setup cannot share a table.
 - Name rows so `go test -v` reads as a spec.
 - Keep `t.Helper()` on shared marshal/setup funcs.
+- A `testdata` file Go writes for a Swift test is pinned with `goldenfile.JSON(t, path, want)` (`TestListKeysFile` is the example).
 
 ## Fuzz targets
 

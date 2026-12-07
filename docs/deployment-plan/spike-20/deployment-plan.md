@@ -48,7 +48,7 @@ Spike 20 is an odds-and-ends spike ([odd and even spikes](../README.md#odd-and-e
 
 **Batch 7 — Guidance and gates** (user, 2026-12-07):
 
-15. **The documents, guides and gates know organizations.** The conclusion layer document describes organizations and memberships; `add-seeded-vocabulary` lists every registry a kind joins; `route-reviewers.py` sends `core/writes`, `core/connectrules`, `core/eventtitle`, `core/onboarding` and `api/libprovenencia` to a security or performance reviewer; a new folder under `core/` or `api/` that no reviewer route names fails the gate.
+15. **The documents, guides and gates know organizations.** The interpretation layer document and the caches document name organizations, as the conclusion layer document does from S17-99; `add-seeded-vocabulary` lists every registry a kind joins; `route-reviewers.py` sends `core/writes`, `core/connectrules`, `core/eventtitle`, `core/onboarding` and `api/libprovenencia` to a security or performance reviewer; a new folder under `core/` or `api/` that no reviewer route names fails the gate.
 
 **Scale.** 16,000 persons; 3,000 Sources; a census Source with 60 household graphs of about 6 members each; an organization with 500 members and 300 events; a person in 20 organizations; a Source page with 500 Artifacts and 300 Citations; a PDF of 2,000 pages; a note of 10,000 characters. Plans write their fan-out against it.
 
@@ -62,7 +62,7 @@ Labels are the audit's ([`app-audit.md`](app-audit.md)).
 | H2 A web address is stored in lower case | S20-02Q | — |
 | H3 One shared person with two roles counts as two members | S20-05 | — |
 | H5 A link inside a PDF opens with no check | S20-06 | — |
-| H6 The domain documents do not know organizations | S20-15Q | — |
+| H6 The domain documents do not know organizations | S17-99 (the conclusion layer document's section, as Spike 17 closes), S20-15Q (the interpretation layer document and the caches document) | — |
 | M1 Two organizations with the same name merge at the strong band | S20-05 | — |
 | M2 A typed name that starts like a kind word is not searched | S20-01 | — |
 | M3 The breadcrumb and the history menu keep an old title | S20-07Q | — |
@@ -134,13 +134,13 @@ These are the calls for this spike. PR plans treat them as binding.
 
 ### Batch 6 — Kinds are data
 
-- **(Batch 6) These PRs change how kinds are listed, not what the app does.** Spike 17's rule is "Organization is a fourth primary kind, and kinds are data" ([map](../spike-17/deployment-plan.md#working-rules)). Each PR here removes a per-kind list and leaves every page, title and list as it reads today. None adds a per-kind type: a kind's place facts go on `PrimaryKindDescriptor`, and its summary facts on `conclusionsummaries`' `kindReader`. Binds S20-12, S20-13, S20-14.
+- **(Batch 6) These PRs change how kinds are listed, not what the app does.** Spike 17's rule is "Organization is a fourth primary kind, and kinds are data". Each PR here removes a per-kind list and leaves every page, title and list as it reads today. None adds a per-kind type: a kind's place facts go on `PrimaryKindDescriptor`, and its summary facts on `conclusionsummaries`' `kindReader`. Binds S20-12, S20-13, S20-14.
 - **(Batch 6) A per-kind table has a `vocabkeytest` layer and a guard test.** That is the one mechanism for "a kind joins every registry" (`core/vocabkey/vocabkeytest`, five layers today); no regex stands in for it. Binds S20-17Q.
 - **(Batch 6) The event title rule's product questions stay in the review.** A shorter Timeline title, roles, italic labels and place depth are in [`ideas/event-titles-review.md`](../../ideas/event-titles-review.md) (user, 2026-12-06). S20-14 takes only its last question, one builder for the graph and the summary, and changes no title's words. Binds S20-14.
 
 ### Batch 7 — Guidance and gates
 
-- **(Batch 7) A domain rule lives in the domain document.** The membership window, its one owner and the organization type registry move from Spike 17's plan folder into the conclusion layer document before S17-99 archives the folder. Binds S20-15Q.
+- **(Batch 7) A domain rule lives in the domain document, written once.** S17-99 moves the organization model from Spike 17's plan folder into the conclusion layer document as it closes the spike ("Organizations and households": the shape, the membership window, households and the type registry). S20-15Q does not write it again. It corrects the two documents S17-99 leaves, the interpretation layer document and the caches document, and links them to that section. Binds S20-15Q.
 - **(Batch 7) An unrouted folder is a finding against the table** (S18-32). S20-16Q routes the folders the audit found, makes the script hold the rule (every folder with Go code under `core/` and `api/` is routed or on an exempt list, checked by the gate), and writes each of the audit's [review classes](app-audit.md#review-classes) into its lens's Known traps.
 
 ## PR map
@@ -161,7 +161,7 @@ These are the calls for this spike. PR plans treat them as binding.
 | S20-12 | Record places come from the kind list | 6 | Preparatory, Swift: one `.conclusionList(kind)` and `.conclusionDetail(kind)` place, key and location built from `EvidencePrimaryKind.allCases` and `PrimaryKindDescriptor`, with no new per-kind type; the page section and the gone notice read the descriptor. The app behaves as today | — | — | — | Scoped |
 | S20-13 | A kind's list summary is one entry | 6 | Preparatory, Go: `conclusionsummaries`' `kindReader` takes a kind's sort and a shared row head, so the four sort functions and the row methods repeated in four files go; `PlacesByIDs`, which only tests call, goes or moves to test support. Lists read as today | — | — | — | Scoped |
 | S20-14 | An event's title has one builder and one count rule | 6 | Go, proto and Swift: the graph and the summary fill `eventtitle.Parts` through one builder; one, a couple and et al. are one rule with the participants' kind as a part; `core/eventtitle` renders the match text search indexes; an event's organizations have one declared order | — | — | — | Scoped |
-| S20-15Q | The domain documents and the kind guides cover organizations | 7 | Docs and skills: an Organizations and memberships section in the conclusion layer document; the two stale passages and the caches rows; `add-seeded-vocabulary`'s table and the seeded-vocabulary rule file; stale comments | — | — | `quick-pr` | Scoped |
+| S20-15Q | The domain documents and the kind guides cover organizations | 7 | Docs and skills: the interpretation layer document's association passage and the caches document's rows name organizations (S17-99 writes the conclusion layer document's section); `add-seeded-vocabulary`'s table and the seeded-vocabulary rule file; stale comments | — | S17-99 | `quick-pr` | Scoped |
 | S20-16Q | Reviewer routing and the lenses learn from the audit | 7 | Scripts and skills: routes for eleven engine folders and security for `core/search`; a gate check that every Go folder under `core/` and `api/` is routed or exempt; the audit's review classes in the lenses' Known traps; `__pycache__/` ignored | — | — | `quick-pr` | Scoped |
 | S20-17Q | A kind missing from a registry fails a test | 6 | Go tests: a `vocabkeytest` layer and a guard test for each per-kind table that has none (the shortlist's keys, the gallery keys, the connect rules). The app is as it was | — | — | `quick-pr` | Scoped |
 | S20-99 | Spike close / docs | — | The ship logs' follow-ups triaged, [`archive-docs`](../../../.agents/skills/archive-docs/SKILL.md) | — | all | — | Scoped |
@@ -223,21 +223,20 @@ BATCH 7 — Guidance and gates
 S20-99 — Spike close / docs
 ```
 
-Which PRs can run in parallel: the batches are independent of each other, and so are the PRs inside one, except for one link. S20-06 waits on S20-02Q, because a PDF's link opens through `OpenHref` and must keep its case. The six quick PRs (S20-02Q, S20-07Q, S20-09Q, S20-15Q, S20-16Q, S20-17Q) can ship at once. Three PRs wait on an answer from the user before they are planned: S20-01 (how a kind word is read), S20-05 (how a shared name stops placing) and S20-08 (whether an Event's row changes too). Files two PRs edit, where whichever lands second rebases: `macos/App/Platform/L10n.swift` and the string catalog (S20-08, S20-09Q, S20-12); `docs/catalog-caches.md` (S20-11, S20-15Q); `add-workspace-place` (S20-11, S20-12); `add-seeded-vocabulary`'s kind table (S20-12, S20-14, S20-15Q, S20-17Q); `WorkspaceLocationLabels.swift` (S20-07Q, S20-12); `conclusionsummaries`' `compose.go` and `events.go` (S20-13, S20-14).
+Which PRs can run in parallel: the batches are independent of each other, and so are the PRs inside one, except for one link inside the spike. S20-06 waits on S20-02Q, because a PDF's link opens through `OpenHref` and must keep its case. Five quick PRs (S20-02Q, S20-07Q, S20-09Q, S20-16Q, S20-17Q) can ship at once; S20-15Q ships once S17-99 has landed. Three PRs wait on an answer from the user before they are planned: S20-01 (how a kind word is read), S20-05 (how a shared name stops placing) and S20-08 (whether an Event's row changes too). Files two PRs edit, where whichever lands second rebases: `macos/App/Platform/L10n.swift` and the string catalog (S20-08, S20-09Q, S20-12); `docs/catalog-caches.md` (S20-11, S20-15Q); `add-workspace-place` (S20-11, S20-12); `add-seeded-vocabulary`'s kind table (S20-12, S20-14, S20-15Q, S20-17Q); `WorkspaceLocationLabels.swift` (S20-07Q, S20-12); `conclusionsummaries`' `compose.go` and `events.go` (S20-13, S20-14).
 
-**Spikes 17 and 18 are open beside this one** ([Spike 17's map](../spike-17/deployment-plan.md), [Spike 18's map](../spike-18/deployment-plan.md)). Overlapping PRs, ordered in both maps:
+**Spike 18 is open beside this one, and Spike 17 is closing** ([Spike 18's map](../spike-18/deployment-plan.md); S17-99, planned 2026-12-07).
 
-- S17-13 after S20-08: its co-member line shows each member's dating in the Households block of `PersonAffiliationsSection.swift`, and uses the one-sided wording S20-08 adds.
-- S17-99 after S20-15Q: the domain rules leave Spike 17's plan folder before it is archived.
-- S18-33 and S20-15Q both touch what `check-guidance-names.py` reads; neither needs the other. If S18-33 lands first, its path check fails on the stale file name in `.cursor/rules/seeded-vocabulary.mdc` until S20-15Q corrects it, so S18-33's plan allows that line or S20-15Q goes first.
-- S18-38 rewrites what `FakeStore` composes and the tests that seed it: `EvidenceGraphModelTests`, `PromoteModelTests`, `PropertiesModelTests`, `WorkspaceSessionTests`, `SourceMoveModelTests`, `CatalogQueryRegistryTests` and `CitationComposerModelTests`. S20-07Q, S20-09Q, S20-10, S20-11 and S20-12 add tests to those files and add no rule to the fake; neither side needs the other, and the second to land rebases.
+- S20-15Q after S17-99. S17-99 adds "Organizations and households" to the conclusion layer document, corrects its kinds list and deletes Spike 17's folder. S20-15Q reads that section and adds only what the other two documents lack.
+- S17-99 also adds, to the builder question in [`ideas/event-titles-review.md`](../../ideas/event-titles-review.md), two readers that title an Event outside the rule. S20-14 takes the builder and leaves the two readers there.
+- A Context line that names a Spike 17 plan or decision (S17-07's D-5, S17-08's D-12) means that plan in git history from before S17-99, or the decision as Spike 17's decisions note records it.
+- No open Spike 18 PR shares a file with a PR here. S18-33 and S18-38 landed on 2026-12-07; S18-36 changes the kit's text controls, which no PR here edits.
 
 ### Dependencies at a glance
 
 ```text
 S20-02Q ──▶ S20-06
-S20-08  ──▶ S17-13
-S20-15Q ──▶ S17-99
+S17-99  ──▶ S20-15Q
 ```
 
 ---
@@ -315,7 +314,7 @@ Input to [`plan-pr`](../../../.agents/skills/plan-pr/SKILL.md). Each names its a
 **Ships.** A membership with one known end reads "from 1985" or "until 2015", through the two strings a dated event's row already uses (`L10n.Dates.rowFromFormat`, `rowUntilFormat`, by `DateRowDisplay.line(date:role:)`); no new date strings. The Timeline's "via" line is one string with its members as arguments; Promote's "· no organization name" and "This organization has no organization name" read "no name" once; `promote.page.mapRestHint` builds its list of kinds from the kind list; "1 Promote decision" no longer counts a typed label as a decision; the stale translator comments are corrected.
 **Not this PR.** The whole event title rule ([idea](../../ideas/event-titles-review.md)); a research label read as a name by VoiceOver ([idea](../../ideas/voiceover-followups.md)).
 **Check.** Bar 10; `aOneSidedMembershipSaysWhichSideItBounds` passes; the strings lint passes.
-**Context.** Audit M4, L13; [`add-localized-string`](../../../.agents/skills/add-localized-string/SKILL.md); `core/valuecompare/dating.go` `DatingSpan` (read only). Open question for the user: whether an Event's row with one known end changes the same way ([the review](deployment-plan.review.md#to-user)). S17-13 draws its co-member line with the same call and lands after.
+**Context.** Audit M4, L13; [`add-localized-string`](../../../.agents/skills/add-localized-string/SKILL.md); `core/valuecompare/dating.go` `DatingSpan` (read only). Open question for the user: whether an Event's row with one known end changes the same way ([the review](deployment-plan.review.md#to-user)).
 **Changes.** The one-sided arms of `span` and the `.span` case in `macos/App/Platform/DateRowDisplay.swift`; `PersonAffiliationsSection.swift`; the via line in `PersonTimelineSection.swift`; `PromoteView.swift:289`; the named keys in `L10n.swift` and the catalog; `DateRowDisplayTests`. Left planned: it fails "one behavior" (a date rule and six strings), and the Event row is an open product call.
 
 #### S20-09Q — Back to a deleted Evidence graph says so
@@ -340,7 +339,7 @@ Input to [`plan-pr`](../../../.agents/skills/plan-pr/SKILL.md). Each names its a
 **Not this PR.** A cap by memory size; the client mutations sent beside a write's effects ([idea](../../ideas/catalog-query-layer.md)).
 **Check.** Bar 13; `hiddenSourcePagesCountTowardTheCap` passes; a Source page on screen is never evicted.
 **Context.** Audit M11, L17, L15; rule "Every key that is deleted with an entity counts toward the hidden cap"; S18-10's plan, which added graphs; [`catalog-caches.md`](../../catalog-caches.md); [`macos-client-patterns.md`](../../macos-client-patterns.md). At 3,000 Sources visited, 50 pages of up to 500 Artifacts stay; the plan says what a return to an evicted page costs.
-**Changes.** `countsTowardHiddenCap` and `isHiddenCapped` (`CatalogMutation.swift:143`); `SourceMoveModel.swift:71` and the derived key in `WorkspaceSession+Derived.swift`; `invalidateAll(matching:)` in `WorkspaceSession.swift:667` and `resetForInvalidation()` in `QueryHandle.swift:205`, with its callers at `WorkspaceSessionTests.swift:499` and `CitationComposerModelTests.swift:1036` and `:2509`; one new test in `WorkspaceSessionTests`. Left planned: a cap is a cache shape the plan decides, which the quick loop does not cover.
+**Changes.** `countsTowardHiddenCap` and `isHiddenCapped` (`CatalogMutation.swift:143`); `SourceMoveModel.swift:71` and the derived key in `WorkspaceSession+Derived.swift`; `invalidateAll(matching:)` in `WorkspaceSession.swift:667` and `resetForInvalidation()` in `QueryHandle.swift:205`, with its callers at `WorkspaceSessionTests.swift:499` and `CitationComposerModelTests.swift:1036` and `:2510`; one new test in `WorkspaceSessionTests`. Left planned: a cap is a cache shape the plan decides, which the quick loop does not cover.
 
 ### Batch 6 — Kinds are data
 
@@ -376,10 +375,10 @@ Input to [`plan-pr`](../../../.agents/skills/plan-pr/SKILL.md). Each names its a
 
 #### S20-15Q — The domain documents and the kind guides cover organizations
 
-**Ships.** `conclusion-layer-data-model.md` gains "Organizations and memberships": the fourth primary kind, the two association kinds, the membership window and its one owner, and the organization type registry with its household entry. The passage at `interpretation-layer-data-model.md:778` and the kinds list at `conclusion-layer-data-model.md:312` are corrected, and `catalog-caches.md` names what an organization's writes move. `add-seeded-vocabulary`'s table lists every registry a kind joins (`LayerMatch`, the shortlist, event titles, `GalleryKeys`, `kindFacts`, `connectrules`); `.cursor/rules/seeded-vocabulary.mdc` names `core/database/subjectvocab/registry.go` and globs `subjectvocab`, `vocabkey` and `connectrules`. The comments that say three kinds or leave out `membership_role`, and `use-catalog-session` line 62, are corrected. The app is as it was.
-**Check.** Bar 15's first two clauses; `check-guidance-names.py` passes; a reader of the conclusion layer document can say when a member's window reaches an event without opening Spike 17's folder.
-**Context.** Audit H6, M13, L15; rule "A domain rule lives in the domain document"; [Spike 17's organizations design](../spike-17/organizations.md) and its working rules, which are the source; `core/database/persondetail/organizationtypes.go`. Lands before S17-99.
-**Changes.** The three documents, one skill table, one rule file, and comments in `core/connectrules`, `core/workspacelocation`, `add-audit-scope`, `ConclusionDetailPage.swift`, `CatalogQueryFollows.swift`, `GenealogyStore.swift`; no test changes, since nothing the app runs does.
+**Ships.** S17-99 gives `conclusion-layer-data-model.md` its "Organizations and households" section and corrects its kinds list. This PR corrects what that leaves: the passage at `interpretation-layer-data-model.md:778`, which lists what an association can model and never says organization, and `catalog-caches.md`, which gains what an organization's and a membership's writes move. Both link to the section and do not restate it. `add-seeded-vocabulary`'s table lists every registry a kind joins (`LayerMatch`, the shortlist, event titles, `GalleryKeys`, `kindFacts`, `connectrules`); `.cursor/rules/seeded-vocabulary.mdc` names `core/database/subjectvocab/registry.go` and globs `subjectvocab`, `vocabkey` and `connectrules`. The comments that say three kinds or leave out `membership_role`, and `use-catalog-session` line 62, are corrected. The app is as it was.
+**Check.** Bar 15's first two clauses; `check-guidance-names.py` passes; a reader of the caches document can say what a new membership moves.
+**Context.** Audit H6, M13, L15; rule "A domain rule lives in the domain document, written once"; the conclusion layer document's organization section as S17-99 writes it; `core/database/effects/registry.go` for what an organization's writes move; `core/database/persondetail/organizationtypes.go`. Lands after S17-99.
+**Changes.** The two documents, one skill table, one rule file, and comments in `core/connectrules`, `core/workspacelocation`, `add-audit-scope`, `ConclusionDetailPage.swift`, `CatalogQueryFollows.swift`, `GenealogyStore.swift`; no test changes, since nothing the app runs does.
 
 #### S20-16Q — Reviewer routing and the lenses learn from the audit
 

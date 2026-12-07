@@ -28,7 +28,7 @@ Decisions the writer made that no source dictated, so the user can veto them.
 - **Stored addresses are not repaired.** An address already stored in lower case stays so (S20-02Q).
 - **S20-14 takes one question** from the user's event title review, the two builders, and leaves the rest there.
 - **Six new idea files,** one for each theme with no existing file: `text-input-rules.md`, `voiceover-followups.md`, `unsaved-work-followups.md`, `project-open-and-close.md`, `file-quarantine.md`, `unknown-wire-values.md`.
-- **Other spikes.** S17-13 lands after S20-08, and S17-99 after S20-15Q, written in both maps.
+- **Other spikes.** S20-15Q lands after S17-99 and leaves the conclusion layer document's organization section to it ([After round 1](#after-round-1-2026-12-07)).
 - **No brief.** Every PR leaves its views as they look or changes only words.
 
 ## Round 1
@@ -138,7 +138,7 @@ Verdict: Fits with changes; four blockers (K-1 to K-4). Each finding is as the r
 **Plan:** S20-04 removes `ReleaseOwned`'s lines in three guides. The parallel-files list and the Spike 17/18 list.
 **Codebase:** `ReleaseSnapshot`'s signature is taught at `.agents/skills/add-catalog-delete/SKILL.md:53, :84`, `docs/catalog-deletes.md:100` and `.cursor/rules/catalog-deletes.mdc:11`. `ReleaseReplaced` is taught at `add-depiction-value/SKILL.md:39`, `add-date-value/SKILL.md:66`, `add-name-value/SKILL.md:65`, `.cursor/rules/date-values.mdc:11` and `name-values.mdc:11`. `add-seeded-vocabulary`'s kind table is edited by S20-15Q and made stale by S20-12 and S20-14. S18-38's plan changes seven test files that S20-09Q, S20-10, S20-11 and S20-12 also edit.
 **Better shape:** S20-04 names those guide lines. `add-seeded-vocabulary` joins the "files two PRs edit" list. The S18-38 line names the rows in both maps.
-**Answer:** Fixed — S20-04's Context; the rebase list in the parallel paragraph; the S18-38 line in this map and in Spike 18's.
+**Answer:** Fixed — S20-04's Context; the rebase list in the parallel paragraph. The S18-38 line was written in both maps, then removed when S18-38 landed ([After round 1](#after-round-1-2026-12-07)).
 
 ### K-16 · minor · Changes lines that do not match the code
 
@@ -148,6 +148,16 @@ Verdict: Fits with changes; four blockers (K-1 to K-4). Each finding is as the r
 **Answer:** Fixed — S20-02Q's and S20-05's Changes; the Batch 3 rule says no second grouping is added.
 
 The reviewer's notes with no finding: the Scale line is present and the rows that add a write or a list state their fan-out; every batch has a Check and no row leaves an engine rule in the client; no brief gates two PRs; S20-02Q, S20-07Q and S20-15Q pass the quick fit list, S20-09Q passes once K-5 is fixed and S20-16Q once K-7 is.
+
+## After round 1 (2026-12-07)
+
+`main` moved while the review ran: S18-33 and S18-38 landed, S17-13 was descoped, and S17-99 was planned with its PR open. S17-99 moves the organization model into the conclusion layer document as "Organizations and households", corrects that document's kinds list, and deletes Spike 17's folder. The map follows, and these changes were not sent through a review round:
+
+- **H6 is shared.** S17-99 writes the conclusion layer document's section. S20-15Q keeps what S17-99 leaves, the interpretation layer document's passage and the caches document's rows, and now depends on S17-99 instead of the other way round. Bar 15, the Batch 7 rule, the map row, the scope entry and the audit's H6 Fix line say so.
+- **S17-13 is gone from the map.** S20-08 no longer orders it.
+- **No edit to Spike 17's or Spike 18's map.** The first is deleted by S17-99; the second had only the S18-33 and S18-38 lines, and both PRs landed. Links into Spike 17's folder became plain text.
+- **The event title idea file keeps its builder question as `main` has it,** since S17-99 rewrites that bullet; the pointer to S20-14 is under the file's Status line.
+- **One line number** moved with S18-38: `CitationComposerModelTests.swift:2510` in S20-11.
 
 ## Cost
 

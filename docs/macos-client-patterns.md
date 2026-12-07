@@ -171,7 +171,7 @@ That is the same split as “don’t put fetch and SQL in the JSX.”
 
 ## 3. Protocol + fake for the Go core
 
-Do not call the dylib from every view. Introduce a small Swift protocol for application operations, for example `GenealogyStore` with `createProject`, `currentUser`, and so on.
+Do not call the dylib from every view. Introduce a small Swift protocol for application operations, for example `GenealogyStore` with `createProject`, `installIdentity`, and so on.
 
 - **Production:** type that talks protobuf/FFI.
 - **Previews and tests:** `FakeStore` in memory.

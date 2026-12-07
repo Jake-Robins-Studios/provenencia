@@ -233,7 +233,7 @@ enum PersonSourcesPreviewData {
     }
 
     /// A session over a `FakeStore` that serves the record links of `entityId`: the given
-    /// links, a failure, or (with neither) an answer an hour late, so the column shows its
+    /// links, a failure, or (with neither) an answer held and never released, so the column shows its
     /// spinner. `claims` are the Sources the Sources section reads; nil leaves the person
     /// unknown to that read (gone).
     @MainActor
@@ -244,11 +244,11 @@ enum PersonSourcesPreviewData {
         let store = FakeStore()
         if let claims { store.seededPersonClaims[entityId] = claims }
         if failure {
-            store.getPersonRecordLinksError = previewFailure
+            store.script.fail(CoreMethod.getPersonRecordLinks, with: previewFailure)
         } else if let recordLinks {
             store.seededPersonRecordLinks[entityId] = recordLinks
         } else {
-            store.personRecordLinksDelayNanoseconds = 3_600_000_000_000
+            store.script.hold(CoreMethod.getPersonRecordLinks).isOn = true
         }
         return WorkspaceSession(projectKey: ProjectKey(projectDir: "/tmp/preview.provenencia"), store: store)
     }

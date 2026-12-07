@@ -45,7 +45,7 @@ Items keep the audit's labels: `H` high, `M` medium, `L` low. The user triaged t
 - **Where.** `docs/interpretation-layer-data-model.md:778` (lists what an association can model "without adding bridge tables", and never says "organization"); `docs/conclusion-layer-data-model.md:312` ("Primary kinds (`person`, `event`, `place`)… Association kinds (`location`, `participation`, `relationship`)"); `docs/catalog-caches.md` (no mention of an organization).
 - **Wrong result.** The rules Spike 17 decided live only in its plan folder: the membership window and its one owner (`persondetail` `membershipWindow`), and the organization type registry (`core/database/persondetail/organizationtypes.go`, "nothing outside the registry compares a type to `household`"). When S17-99 archives the folder, the next planner reads domain documents that describe three kinds and no memberships.
 - **Proof.** Verified.
-- **Fix.** An "Organizations and memberships" section in the conclusion layer document, the two passages corrected, and the caches document's rows for what an organization's writes move. Before S17-99.
+- **Fix.** S17-99, planned the same day, moves the organization model into the conclusion layer document as "Organizations and households" and corrects its kinds list as it closes Spike 17. What it leaves is S20-15Q's: the passage in the interpretation layer document, and the caches document's rows for what an organization's writes move.
 - **Origin.** Spike 17.
 
 ### M1 — Two organizations with the same name merge at the strong band

@@ -1,5 +1,6 @@
-# Names a skill or Cursor rule mentions on purpose although no code defines them.
-# One name per line; say why after a #. scripts/check-guidance-names.py reads it.
+# Names and paths a guide mentions on purpose although no code defines them
+# or the repo does not hold them.
+# One per line; say why after a #. scripts/check-guidance-names.py reads it.
 # Every entry excuses a guide's mention of a name no code defines; the entries
 # under the last heading (Kit check) also excuse design-system code that names
 # a feature type.
@@ -17,6 +18,7 @@ DepictionChanges        # same trap
 nullStr                 # copies of one helper, cited by ship-pr
 nullJSON                # same
 emptyAsNil              # same
+VocabularyHeader        # the kit README's ListPageHeader row says the header moved from it
 
 # Illustrative names in "Good finding shape" examples and templates
 SourcesListModel        # review-pr lens examples, marked illustrative
@@ -38,6 +40,32 @@ NavigationPath          # SwiftUI
 StringProtocol          # Swift standard library
 accessibilityRepresentation  # SwiftUI modifier
 sync_with_base_branch   # a CI tool name ship-pr cites
+
+# Paths: anti-patterns and wrong layouts a guide shows
+core/database/queries   # add-catalog-query: do not add the folder
+Extensions.swift        # maintainability lens: a file name not to use
+package.json            # versioning rule: do not add one
+1.sql                   # add-catalog-migration: a migration name Init rejects
+Components/Forms/PVInput.swift      # design-system-layers: incorrect folder layout
+Components/PVInput.swift            # same
+Components/Research/PVMark.swift    # same
+Components/PVButton    # design-system-layers: a folder name may not carry PV
+ideas/archive           # archive-docs: there is no such folder; do not keep one
+
+# Paths: files outside the repo
+macos/Core              # the dylib's build folder; gitignored
+macos/Core/libprovenencia.dylib  # the built dylib; gitignored
+identity.json           # an install's identity file, on the researcher's disk
+active-project.json     # same
+ProvenenciaTokens.swift # the Claude Design kit's Swift reference, not in this repo
+ProvenenciaCore.swift   # same
+swift/ProvenenciaConfirm.swift   # same
+components/data/Table.prompt.md  # the Claude Design kit's prompt file
+prompt.md               # same
+
+# Paths: placeholders in templates and examples
+../deployment-plan.md   # plan-pr template: a plan's link to its spike map
+docs/ideas/x.md         # review-plan finding shape
 
 # Kit check: feature types design-system code may name
 WorkspaceLocation       # PVDeleteImpact navigates to a delete's referrers; logged as structural debt (S13-34)

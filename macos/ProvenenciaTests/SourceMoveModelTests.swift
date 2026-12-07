@@ -5,6 +5,9 @@ import Testing
 @Suite
 @MainActor
 struct SourceMoveModelTests {
+    /// The arguments `FakeStore.moveToSource` records for a call.
+    private typealias MoveCall = (seed: CatalogSourceMoveSeed, target: String)
+
     private let projectDir = "/tmp/source-move.provenencia"
     private let userID = "00000000-0000-7000-8000-000000000001"
 
@@ -107,11 +110,20 @@ struct SourceMoveModelTests {
 
         #expect(store.getSourceMoveImpactCalls.map(\.seed) == [.artifact("a1")])
         #expect(store.getSourceMoveImpactCalls.map(\.target) == ["s2"])
-        #expect(store.moveToSourceCalls.map(\.target) == ["s2"])
+        #expect(store.script.calls(CoreMethod.moveToSource).map { $0.arguments(as: MoveCall.self).target } == ["s2"])
         #expect(result.artifactIDs == ["a1"])
         #expect(store.artifactsBySource["s2"]?.map(\.id) == ["a1"])
         #expect(store.artifactsBySource["s2"]?.first?.sourceID == "s2")
         #expect(store.artifactsBySource["s1"]?.map(\.id) == ["a2"])
+    }
+
+    @Test
+    func aMoveComposesNoEffects() async throws {
+        let store = makeStore()
+        let result = try await store.moveToSource(
+            projectDir: projectDir, userID: userID, seed: .artifact("a1"), targetSourceID: "s2"
+        )
+        #expect(result.effects == .empty)
     }
 
     // MARK: Opening
@@ -381,6 +393,11 @@ struct SourceMoveModelTests {
     @Test
     func aMoveReturnsItsTargetAndKeepsVisibleKeys() async {
         let store = makeStore()
+        // The effects Go would return for this move: both Sources' holdings changed.
+        var effects = CatalogWriteEffects()
+        effects.sourceScopes = ["s1", "s2"]
+        effects.reads = [CatalogWriteEffectsRead(read: .sourceHoldings, ids: ["s1", "s2"])]
+        store.moveToSourceEffects = effects
         let (model, session) = await openedModel(store: store)
         // Both Sources' pages are cached, as a Back visit would find them.
         let s1Page: QueryHandle<CatalogSourceWorkspace> = session.query(.sourceWorkspace(project: session.projectKey, sourceId: "s1"))
@@ -401,8 +418,9 @@ struct SourceMoveModelTests {
         // shown place's keys visible (T-12).
         #expect(moved?.id == "s2")
         #expect(session.visibleKeys == visible)
-        #expect(store.moveToSourceCalls.count == 1)
-        #expect(store.moveToSourceCalls.first?.target == "s2")
+        let moves = store.script.calls(CoreMethod.moveToSource).map { $0.arguments(as: MoveCall.self) }
+        #expect(moves.count == 1)
+        #expect(moves.first?.target == "s2")
         #expect(s2Page.isStale)
         #expect(session.toasts.cards == [ToastCard(
             .success,
@@ -426,7 +444,7 @@ struct SourceMoveModelTests {
         let (model, session) = await openedModel(store: store)
         model.pick(targetID: "s2")
         await model.settleReads()
-        store.moveToSourceError = failure()
+        store.script.fail(CoreMethod.moveToSource, with: failure())
         let moved = await model.move()
 
         #expect(moved == nil)

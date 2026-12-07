@@ -599,7 +599,7 @@ private struct PersonSourcesPreview: View {
         let key = CatalogQueryKey.personClaims(project: session.projectKey, entityId: Self.entityId)
         await PersonSourcesPreviewData.failAfterFirstAnswer(
             key, as: CatalogPersonClaims.self, session: session
-        ) { $0.listPersonClaimsError = PersonSourcesPreviewData.previewFailure }
+        ) { $0.script.fail(CoreMethod.listPersonClaims, with: PersonSourcesPreviewData.previewFailure) }
     }
 }
 

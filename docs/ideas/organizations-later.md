@@ -94,7 +94,7 @@ None of these are seeded. A researcher creates them as their own Properties.
 
 From the [2026-12-07 app-wide audit](../deployment-plan/spike-20/app-audit.md), parked 2026-12-07. Spike 17 closes a membership's open sides with the person's birth and death (`core/database/persondetail/window.go:17`). When the membership is recorded after the death, or before the birth, the closed window has its start after its end. The overlap tests in `timeline.go:276` and `members.go:89` compare the two ends separately, so an organization's event that spans the whole inverted window still counts as inside it and reaches the person's Timeline.
 
-Fix shape: a `Window.Intersect` that answers "empty" for an inverted window, used by both readers. Failing subtest, written against the window tests: "a membership after the death reaches nothing". S17-13's co-member line reads the same windows; pull this in with it, or with [life bounds](#life-bounds-beyond-the-membership-window).
+Fix shape: a `Window.Intersect` that answers "empty" for an inverted window, used by both readers. Failing subtest, written against the window tests: "a membership after the death reaches nothing". Pull this in with [life bounds](#life-bounds-beyond-the-membership-window).
 
 ## Tests Spike 17 did not write (audit L16)
 

@@ -2,6 +2,8 @@
 
 **Status:** idea only, not on the roadmap. Raised by the user on 2026-12-06, during S17-12's manual check ([#1176](https://github.com/Jake-Robins-Studios/provenencia/pull/1176)): the event title rule has grown one case at a time, and its permutations are now hard to hold in mind. S17-12 adds two more cases (below) to fix what the dogfood project showed; this review looks at the whole rule after it.
 
+**Scheduled in part** (2026-12-07): Spike 20's [S20-14](../deployment-plan/spike-20/deployment-plan.md#s20-14--an-events-title-has-one-builder-and-one-count-rule) takes the builder question at the end of [Questions for the review](#questions-for-the-review): one builder for the graph and the summary, one count rule for people and organizations, and one Go rendering of the text search matches. It changes no title's words; the other questions stay here.
+
 ## The rule as S17-12 leaves it
 
 `core/eventtitle` `Choose`, first match wins:
@@ -27,7 +29,7 @@ An organization's or a place's part of the title is its kept name, else its rese
 - **People and organizations together.** S17-12 puts people before organizations. Is that right for every event type (a regiment's battle with one named soldier)?
 - **Labels in a composed title.** A label alone is italic; a label inside "Residence of …" is plain. Should that part be italic?
 - **Place depth.** A place with neither a name nor a label (a ref only) is skipped, and the title falls to "Unspecified". Should the title climb to a named place above it instead?
-- **Two builders.** Scheduled as Spike 20's [S20-14](../deployment-plan/spike-20/deployment-plan.md#s20-14--an-events-title-has-one-builder-and-one-count-rule) (2026-12-07): one builder for the graph and the summary, one count rule for people and organizations, and search reading the same template set. It changes no title's words; the questions above stay here.
+- **Two builders.** The graph (`core/database/grapheventtitles`) and the summary (`core/database/conclusionsummaries` `eventTitle`) fill `eventtitle.Parts` apart; the card label (row 6) exists on the graph only. `core/database/searchindex/handles.go` spells each rule's English again. Can one builder and one template set serve all three?
 
 ## Cases from the dogfood project
 
