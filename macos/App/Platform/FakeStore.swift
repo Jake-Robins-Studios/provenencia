@@ -1259,7 +1259,7 @@ final class FakeStore: GenealogyStore, @unchecked Sendable {
         targetSourceID: String
     ) async throws -> CatalogSourceMoveResult {
         try await script.enter(CoreMethod.moveToSource, (seed: seed, target: targetSourceID))
-        return try withState {
+        return withState {
             markCatalogSessionHeld(projectDir)
             guard let impact = sourceMoveImpacts[seed.id] else {
                 preconditionFailure("no scripted move impact for \(seed.id)")
