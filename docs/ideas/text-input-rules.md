@@ -10,7 +10,7 @@
 - **Titles, crumbs and menus are one line.** A label with a line break draws as two lines or is cut, differently in each place.
 - **Direction marks.** A right-to-left override in a label can make a title read as other text. Nothing strips or flags them.
 
-Spike 20's S20-01 drops control characters from a search query only.
+Spike 20's S20-01 handles a search query only: `search.tokenize` breaks words at a control character, as at a space. The rule below drops one inside a word instead (`a\x00b` → `ab`, not two words), so when it lands `tokenize` adopts it rather than keeping a second rule.
 
 ## Shape
 
