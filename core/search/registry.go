@@ -422,7 +422,12 @@ func snippetAround(value string, keys []queryKey, maxLen int) string {
 		return out
 	}
 	end = min(end, hi)
-	before, cutBefore := valuecompare.LastLetters(value[lo:start], 8)
+	// Leading context shrinks so a span that fits the cut keeps its end.
+	context := 8
+	if n := utf8.RuneCountInString(value[start:end]); n <= maxLen {
+		context = min(context, maxLen-n)
+	}
+	before, cutBefore := valuecompare.LastLetters(value[lo:start], context)
 	after, cutAfter := valuecompare.FirstLetters(value[end:hi], 24)
 	out, cutOut := valuecompare.FirstLetters(before+value[start:end]+after, maxLen)
 	if cutOut {

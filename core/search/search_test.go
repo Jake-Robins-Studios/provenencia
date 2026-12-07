@@ -21,6 +21,7 @@ import (
 	"github.com/Jake-Robins-Studios/provenencia/core/database/sourcetypes/sourcetypestest"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/users"
 	"github.com/Jake-Robins-Studios/provenencia/core/ref"
+	"github.com/Jake-Robins-Studios/provenencia/core/valuecompare"
 	"github.com/Jake-Robins-Studios/provenencia/core/vocabkey"
 	"github.com/Jake-Robins-Studios/provenencia/core/workspacelocation"
 	"github.com/Jake-Robins-Studios/provenencia/core/writes"
@@ -1149,6 +1150,12 @@ func TestSnippetAround(t *testing.T) {
 			}
 		})
 	}
+	t.Run("leading context leaves room for a fitting match", func(t *testing.T) {
+		got := snippetAround("00000AAAA"+strings.Repeat(" ", 39)+"B", keys(nil, "ab"), 48)
+		if k, _ := valuecompare.TextKey(strings.Trim(got, "…"), valuecompare.Equivalent, valueWords); !strings.Contains(k, "ab") {
+			t.Fatalf("snippet %q lost the match", got)
+		}
+	})
 	t.Run("a long note", func(t *testing.T) {
 		got := snippetAround(long, keys(nil, "quebec"), 48)
 		core := strings.Trim(got, "…")
