@@ -20,8 +20,8 @@
 #                 fails the write. The large-project timing tests run in it
 #                 on 500 persons and check no budget.
 #   localizable   scripts/check-localizable-xcstrings.py
-#   guidance-names  scripts/check-guidance-names.py: every code name a skill or
-#                 Cursor rule cites still exists, and every kit Components or Recipes folder has a DesignSystem README row, and every non-Swift file in a synchronized Xcode folder is a membership exception
+#   guidance-names  scripts/check-guidance-names.py: every code name and repo path a
+#                 skill, Cursor rule or client doc cites still exists, and every kit Components or Recipes folder has a DesignSystem README row, and every non-Swift file in a synchronized Xcode folder is a membership exception
 #   plan-docs     scripts/check-plan-docs.py on the plans and open briefs this branch changes
 #   patterns      scripts/check-patterns.py: no line this branch adds has the
 #                 shape of a known review trap (SQL built from a value, a bare

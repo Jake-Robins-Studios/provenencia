@@ -148,7 +148,7 @@ lens ([`review-pr`](../SKILL.md) "Close the loop").
 - **An old name left behind.** For each symbol the diff renames or deletes,
   `rg` the old name, qualified (`Effect.Source`), across `.agents/`,
   `.cursor/rules/` and `docs/*.md`. `scripts/check-guidance-names.py` catches
-  the distinct names, not the short ones. A hit in a skill or rule is a
+  the distinct names and the moved paths, not the short names. A hit in a skill or rule is a
   blocker: it trains the next agent wrong.
 - **A re-scoped action, unchanged copy.** When a PR changes what an action
   covers (Promote per Source → per graph), `rg` `L10n.swift` in the touched
