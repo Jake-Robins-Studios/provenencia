@@ -1,6 +1,6 @@
 # Organizations, households and places: later
 
-**Status:** idea, not scheduled. These are the parts of the 2026-11-28/29 organizations and residences idea that Spike 17 left out, scoped with the user on 2026-12-01. What ships is in [`spike-17/organizations.md`](../deployment-plan/spike-17/organizations.md) and [`spike-17/working-labels.md`](../deployment-plan/spike-17/working-labels.md). Several items below were decided in the original discussion. They are kept here so they aren't argued again, not because they are scheduled.
+**Status:** idea, not scheduled. These are the parts of the 2026-11-28/29 organizations and residences idea that Spike 17 left out, scoped with the user on 2026-12-01. What shipped is in [`conclusion-layer-data-model.md`](../conclusion-layer-data-model.md#9-organizations-and-households) and the Spike 17 [decisions](../deployment-plan/archive/spike-17/README.md#decisions). Several items below were decided in the original discussion. They are kept here so they aren't argued again, not because they are scheduled.
 
 ## Organization structure (parked, 2026-12-01)
 

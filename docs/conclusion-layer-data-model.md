@@ -305,11 +305,11 @@ members(entity) =
 Rules:
 
 - `merged_into_id`, when set, should reference another entity of the same Subject type.
-- `label` is an optional researcher working identifier (for example `Mother of James`). It is not a genealogical name and must not substitute for NameValue Observations or name Reconciliation Claims. The researcher sets and clears it from the Conclusion page header's dialog (`canonicalentities.SetLabel`). A Promote row can name a handle it files, in the same Done (`promote.SaveBatch`).
+- `label` is the handle's research label, an optional researcher working identifier (for example `Mother of James`). It is not a genealogical name and must not substitute for NameValue Observations or name Reconciliation Claims. The researcher sets and clears it from the Conclusion page header's dialog (`canonicalentities.SetLabel`). A Promote row can name a handle it files, in the same Done (`promote.SaveBatch`).
 - `ref` is the stable short public reference, assigned on insert as `{ref_prefix}-{token}`. After merge, old refs keep resolving to the surviving entity.
 - Members are accepted Identity Claims. Do not list member Subjects on the entity row.
 - Creating one handle does not auto-create related kinds. Reification `source` subjects are not typically given canonical rows.
-- Primary kinds (`person`, `event`, `place`) may be created with no Identity Claims, no `argument`, and no Reconciliations (stubs). Association kinds (`location`, `participation`, `relationship`) are edges: **conventionally** they are not shown as complete until endpoint Properties are known (see §7.3). Incomplete Location handles still persist.
+- Primary kinds (`person`, `event`, `place`, `organization`) may be created with no Identity Claims, no `argument`, and no Reconciliations (stubs). Association kinds (`location`, `participation`, `relationship`) are edges: **conventionally** they are not shown as complete until endpoint Properties are known (see §7.3). Incomplete Location handles still persist.
 
 ```sql
 CREATE TABLE canonical_entity_notes (
@@ -429,7 +429,7 @@ CREATE TABLE reconciliation_claim_evidence (
 
 Evidence rows are pointers to Observations in the claim's exhibit list. Individual Observations do not carry a stance toward the claim; `argument` and the concluded value express the conclusion over the set.
 
-**Open:** this table is not built. Identity Claims dropped their exhibit (§5); whether Reconciliation Claims keep one is §13 item 5.
+**Open:** this table is not built. Identity Claims dropped their exhibit (§5); whether Reconciliation Claims keep one is §14 item 5.
 
 ## 7.2 Example (person dates)
 
@@ -523,7 +523,42 @@ An extra Observation on the original York Citation that asserts Upper Canada **w
 
 ---
 
-# 9. Canonical merge
+# 9. Organizations and households
+
+An organization is a body a person belonged to: a regiment, an employer, a congregation, a school, a household. It is a fourth primary kind beside person, event and place, and is promoted, listed, searched and opened like them. Its Properties, bridges and terms are in [`seeded-vocabulary.md`](seeded-vocabulary.md) §3.12 – §3.13.
+
+## 9.1 Shape
+
+- **An organization has a name and a type:** `organization_name` (text, multiple) and `organization_type` (term). It has no period, no `part_of` and no `succeeded_by`.
+- **A person belongs through a membership.** `organization_membership` joins a person to an organization, with a `membership_role` and the four event date Properties. The role is on the association key: a change of role is a new membership, and two records of one role in one organization merge at Promote. The key avoids the bare word "membership", which means a Subject's place in a handle (§5).
+- **An organization takes part in an event through organization participation,** a bridge of its own with no Properties, not person participation with another end.
+- **Organizations reach places only through events.** No organization-to-place bridge exists; `connectrules` refuses the pair. A household at a house is a `residence` event the household takes part in, at the dwelling's Place.
+- **Promote treats an organization like a place.** Matching reads the name and the type ([`matching-model.md`](matching-model.md)). An unnamed household merges through its members: two shared members place it, one only offers it, and a type conflict stops it.
+
+## 9.2 The membership window
+
+An organization's event reaches a member's Timeline through the membership's window. The rule leans toward showing an event; a researcher narrows a window with Reconciliation Claims on the membership's dates.
+
+- **The window** is the membership's dating (`valuecompare.DatingOf`), each date read at its widest. A side the dating leaves open takes the person's birth (low) or death (high), and stays open without one. An undated membership spans the person's life.
+- **An event passes** when the organization takes part in it and its dating overlaps any of the person's windows in that organization. An undated event always passes and goes to the undated group.
+- **It shows once.** An event the person also took part in keeps their roles. The row names each organization it came through ("via") and lists the other members whose windows overlap the event.
+- **It is derived when the page is read,** never stored as if a record said it, and is the same for every organization type (`core/database/persondetail` `membershipWindow`, `orgEvents`).
+
+John, born 1895, died 1970, an Air Force member with no dates: WWI and WWII show, and an Air Force event in 1990 does not. With `start_date` 1917 and `end_date` 1919, only WWI shows. A child born in 1905 and a household member as of 1911 sees the household's 1911 residence, not its 1901 one.
+
+## 9.3 Households
+
+A household is an organization of type `household`: the people under one roof. It is not a family; family is kinship.
+
+- **Type exceptions live in one registry.** An exception is an entry in `core/database/persondetail` `orgTypes`, keyed by the product's `organization_type` term; every other type, a researcher's own included, gets the simple rule. The engine sends each row's block (`AffiliationBlock`), and no view checks a type. `household`'s entry puts its rows in a Households block on Vitals; the blocks' layout is in [`macos-client-patterns.md`](macos-client-patterns.md).
+- **Its name is a research label.** "The Smith household" is the handle's label (§6), never a cited `organization_name`.
+- **A person's own residence stays theirs.** Promote does not claim it onto a household's residence, and the Timeline lists both.
+- **A census household** is a household, a membership per person (role `member`, `as_of` the census day), and a `residence` event the household takes part in at the dwelling's Place. There is no census event type and no seeded household role (head, wife, son): who is whose child is kinship.
+- **Boundaries are the researcher's call.** Living alone needs no household. A household that moves stays one household with a new residence event; a person who leaves ends a membership and starts another.
+
+---
+
+# 10. Canonical merge
 
 When two canonical entities of the same `kind` should become one working subject:
 
@@ -539,9 +574,11 @@ Typical trigger: the researcher decides two handles are one historical thing (tw
 
 Old ids and human refs should continue resolving to the surviving entity. Merge remains explicit and auditable. Identity Claims and Reconciliation Claims on the absorbed entity are re-pointed onto the survivor by application rules (§2.3). The merge write declares no extra effects for the in-memory graph: `effects.Resolve` names the merged handle (`canonical_entities`) and the survivor (re-pointed `identity_claims.entity_id`), and the graph drops the merged handle's links from its loaded neighbors itself. A subject that already has a row for the survivor updates that row; an accepted claim wins over a provisional or rejected one.
 
+When handle merge is built, it has a control for which research label survives (user, 2026-11-28).
+
 ---
 
-# 10. Schema and application invariants
+# 11. Schema and application invariants
 
 These are **schema and application invariants** (see §1). Grain, gazetteer use, and interpolation are conventions in §8, not items here.
 
@@ -571,7 +608,7 @@ These are **schema and application invariants** (see §1). Grain, gazetteer use,
 
 ---
 
-# 11. Claims scope note
+# 12. Claims scope note
 
 This draft's Conclusion Claims are:
 
@@ -582,9 +619,9 @@ The entity insert is origination of a **handle**, not a third claim kind. The ol
 
 ---
 
-# 12. Cross-layer examples
+# 13. Cross-layer examples
 
-## 12.1 Photograph and testimony
+## 13.1 Photograph and testimony
 
 ```text
 Photograph Source
@@ -606,7 +643,7 @@ Conclusion
   members(E1) = {N1, N2}
 ```
 
-## 12.2 Conflicting certificate and letter
+## 13.2 Conflicting certificate and letter
 
 ```text
 Birth certificate Source C
@@ -630,7 +667,7 @@ Conclusion
     argument → why the letter's correction is preferred
 ```
 
-## 12.3 DNA evidence
+## 13.3 DNA evidence
 
 ```text
 Source: DNA match report
@@ -646,7 +683,7 @@ Conclusion
   that claim is explicit for ND; other members are not pulled in by a path through ND
 ```
 
-## 12.4 Asserted Place (Canada)
+## 13.4 Asserted Place (Canada)
 
 ```text
 PLC-canada
@@ -658,7 +695,7 @@ PLC-canada
 
 Optional later: gazetteer Source → place subject → accepted Identity Claim onto `PLC-canada`. Events appear in Canada only via Location handles, not by this insert alone.
 
-## 12.5 Inferred extra Location (siblings)
+## 13.5 Inferred extra Location (siblings)
 
 ```text
 Interpretation (unchanged, honest)
@@ -679,7 +716,7 @@ Conclusion
 
 ---
 
-# 13. Open schema questions
+# 14. Open schema questions
 
 1. **Gazetteer runtime** — which editioned packs to ship or download (WOF vs GeoNames SQLite, Newberry, OHM extracts), license and ingest-as-Source UX. Product, not a third identity model.
 2. **Place containment** — answered for Spike 9 by place relationships (`part_of`). Several Locations on one Event that share a containment graph fold into one display chain; unrealted Places stay competing values. Optional concluded `contained_in` vs search-only gazetteer parents, and any place-nature vocabulary, remain open for later. **Convention:** do not infer containment from two Locations alone — only from filed `part_of` (or a later gazetteer write of the same).
@@ -689,7 +726,7 @@ Conclusion
 
 ---
 
-# 14. Documentation ownership
+# 15. Documentation ownership
 
 To avoid competing schema definitions:
 

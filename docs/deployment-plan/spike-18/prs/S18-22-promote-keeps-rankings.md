@@ -6,7 +6,7 @@
 **Brief:** — (no chrome change: Promote shows the same suggestions sooner)
 **Board:** —
 **Depends on:** —
-**Blocks:** S17-07 (waits on this PR, [Spike 17 map](../../spike-17/deployment-plan.md))
+**Blocks:** S17-07 (waits on this PR; S17-07 landed in #1127)
 **Branch:** `s18-22-promote-keeps-rankings`
 **Version bump:** patch — a proposal after a same-graph save stops re-ranking every Subject ([`docs/versioning.md`](../../../versioning.md))
 **Skills to load:** [`add-match-rule`](../../../../.agents/skills/add-match-rule/SKILL.md) (the rules for `core/database/promotealign` and its budgets)

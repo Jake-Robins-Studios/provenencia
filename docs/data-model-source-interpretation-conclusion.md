@@ -227,7 +227,7 @@ Generic persistence bookkeeping such as `created_at`, `updated_at`, and user att
 
 # 3. Cross-layer examples
 
-See also the worked examples in [`conclusion-layer-data-model.md`](conclusion-layer-data-model.md#12-cross-layer-examples).
+See also the worked examples in [`conclusion-layer-data-model.md`](conclusion-layer-data-model.md#13-cross-layer-examples).
 
 ## 3.1 Photograph and testimony
 
