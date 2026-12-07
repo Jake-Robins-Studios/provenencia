@@ -94,9 +94,12 @@ callbacks on `GraphCanvasPointerController`.
 
 **Derive hit rects from measured paint, not constants.** A host's rects must
 come from the laid-out views they cover, or they drift as text wraps. The
-Evidence graph's `EvidenceCardView` measures its pieces into an `EvidenceCardLayout`
-and paints from the same measurement; hit targets and edge anchors are built from
-it (constants only before a card is built). Verify against drawn pixels,
+Evidence graph lays each card out as pure values (`EvidenceSubjectCardLayout`,
+`EvidenceBridgeCardLayout`, stacking `EvidenceCardHeaderLayout`, `EvidenceCardRowLayout`,
+`EvidenceCardAddRowLayout` and `EvidenceCardFooterLayout`) from its content and
+width; `EvidenceCardView` only paints them, and each layout's hit map
+(`EvidenceCardLayout`) is what hit targets and edge anchors are built from. A card
+with no recorded layout has no hits or edges yet; there is no constants fallback. Verify against drawn pixels,
 not `fittingSize`, which over-reports wrapped text. Do not attach SwiftUI
 `DragGesture` / `.onTapGesture` / `.focusable()` to cards — that fought
 first-responder and cancelled mid-drag under magnification.

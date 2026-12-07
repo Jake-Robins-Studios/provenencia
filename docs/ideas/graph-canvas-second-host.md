@@ -6,9 +6,9 @@ The [GraphCanvas](../../macos/App/Features/GraphCanvas/README.md) module now car
 
 ## Hit targets from measured layout
 
-Today the Evidence graph measures each card (`EvidenceCardLayout`, `EvidenceCardLayoutStore`). It records the layout as a side effect of building the view, and rebuilds every hit target in `publishHitTargets()` from five separate `onChange` triggers and a refresh token. Before a card is measured, frames fall back to hand-written constants.
+Today the Evidence graph lays out each card as pure values (`EvidenceSubjectCardLayout`, `EvidenceBridgeCardLayout`) and keeps each card's hit map (`EvidenceCardLayout`) in `EvidenceCardLayoutStore`. It records the hit map as a side effect of building the view, and rebuilds every hit target in `publishHitTargets()` from five separate `onChange` triggers and a refresh token. A card with no recorded layout has no hit target or edge yet.
 
-**Shape:** a `GraphCanvasItemLayout` (content size and named regions) on `GraphCanvasItemView`. `GraphCanvasItemLayer` derives `GraphCanvasHitTarget`s and edge anchors from the views it owns, in its own z-order. The host keeps only region ids, their meaning, and connect policy. This removes the layout store, the side-effect recording, the refresh token and the constants fallback. When the layer derives targets itself, S11-21's `stackIndex(of:)` seam (hit order following paint order) and the `stackIndex:` parameter of `topmostTarget` go away.
+**Shape:** a `GraphCanvasItemLayout` (content size and named regions) on `GraphCanvasItemView`. `GraphCanvasItemLayer` derives `GraphCanvasHitTarget`s and edge anchors from the views it owns, in its own z-order. The host keeps only region ids, their meaning, and connect policy. This removes the layout store, the side-effect recording and the refresh token. When the layer derives targets itself, S11-21's `stackIndex(of:)` seam (hit order following paint order) and the `stackIndex:` parameter of `topmostTarget` go away.
 
 ## A generic edge layer, with tree routing
 

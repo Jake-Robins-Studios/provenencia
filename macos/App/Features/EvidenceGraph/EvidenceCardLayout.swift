@@ -1,14 +1,15 @@
 import Observation
 import SwiftUI
 
-/// Painted geometry of one graph card, measured by ``EvidenceCardView``.
+/// The hit map of one graph card: its size and the rect of each piece, which
+/// ``EvidenceSubjectCardLayout`` and ``EvidenceBridgeCardLayout`` produce as
+/// their `hitMap` from the same parts ``EvidenceCardView`` paints.
 ///
 /// Cards are paint-only: AppKit (``GraphCanvasPointerController``) owns every
 /// click and routes it through grid-space hit rects. Those rects come
-/// from this measured layout, not from row-height constants, so a hit target
-/// moves with the painted piece it belongs to — wrapped titles, wrapped values,
-/// and taller rows included. Coordinates are card-local (origin = the card's
-/// top-leading corner, before any drag offset).
+/// from this layout, so a hit target moves with the painted piece it belongs
+/// to — wrapped titles, wrapped values, and taller rows included. Coordinates
+/// are card-local (origin = the card's top-leading corner, before any drag offset).
 struct EvidenceCardLayout: Equatable, Sendable {
     /// Painted card size.
     var size: CGSize
@@ -82,9 +83,9 @@ enum EvidenceCardShape: Equatable, Sendable {
     }
 }
 
-/// Latest measured layout per card id for one graph. Hit targets, edges and
-/// the connect rubber band read it; the row-height constants are only the
-/// first-frame fallback before its view is built.
+/// Latest hit map per card id for one graph. Hit targets, edges and the connect
+/// rubber band read it; a card whose view is not built yet has none, and no
+/// target, edge or rubber band touches it.
 @MainActor
 @Observable
 final class EvidenceCardLayoutStore {
