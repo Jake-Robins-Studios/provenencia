@@ -8,7 +8,7 @@ Briefs are written one at a time, just before the PR they gate. Design track and
 
 | Brief | View | Board | Gates |
 | --- | --- | --- | --- |
-| S17-D8 | Person page Households: the household line | — | S17-13 |
+| S17-D8 | Person page Households: the household line | — (descoped with S17-13, 2026-12-07) | S17-13 |
 
 ## Archived
 
