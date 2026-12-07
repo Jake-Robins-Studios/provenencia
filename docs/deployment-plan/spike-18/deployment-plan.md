@@ -390,7 +390,7 @@ Which PRs can run in parallel: the batches are independent of each other except 
 - S18-38 after S17-02 and S17-16, because both change what `FakeStore` composes.
 - S17-17, S17-07 and S17-15 wait for S18-01, S18-22 and S18-04, because both spikes change Promote.
 
-**Spike 20 is open beside this one** ([map](../spike-20/deployment-plan.md)). S18-33 and S20-15Q both touch what `check-guidance-names.py` reads, and neither needs the other: if S18-33 lands first, its path check fails on the stale file name in `.cursor/rules/seeded-vocabulary.mdc` until S20-15Q corrects it, so S18-33's plan allows that line or S20-15Q goes first.
+**Spike 20 is open beside this one** ([map](../spike-20/deployment-plan.md)). S18-33 and S20-15Q both touch what `check-guidance-names.py` reads, and neither needs the other: if S18-33 lands first, its path check fails on the stale file name in `.cursor/rules/seeded-vocabulary.mdc` until S20-15Q corrects it, so S18-33's plan allows that line or S20-15Q goes first. S18-38 rewrites what `FakeStore` composes and the tests that seed it; S20-07Q, S20-09Q, S20-10, S20-11 and S20-12 add tests to the same files (`EvidenceGraphModelTests`, `PromoteModelTests`, `PropertiesModelTests`, `WorkspaceSessionTests`, `SourceMoveModelTests`, `CatalogQueryRegistryTests`, `CitationComposerModelTests`) and add no rule to the fake. Neither side needs the other, and the second to land rebases.
 
 ### Dependencies at a glance
 

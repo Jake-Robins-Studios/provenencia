@@ -13,7 +13,7 @@ Items keep the audit's labels: `H` high, `M` medium, `L` low. The user triaged t
 - **Where.** `core/search/registry.go:355` (`snippetAround`, reached from `matchFields` at `:328`); `api/ffi/handlers/search_catalog.go:41`.
 - **Wrong result.** `snippetAround` finds the query word in `strings.ToLower(value)` and cuts the original text at those byte offsets, and it cuts a long value at `value[:maxLen]`. Lower-casing changes the byte length of some letters, and a byte cut can fall inside a letter, so the snippet is not valid UTF-8. `proto.Marshal` then refuses the whole reply: every search whose results include that note fails with an error, for any query that reaches it.
 - **Proof.** Proved. A Source note "Registres paroissial: sépulture d'Hélène Côté, née à Québec en 1802" and the query `quebec`: `err=string field contains invalid UTF-8 code=internal.unknown`. A note of `"İ"×12 + " zemblanity"` gives an invalid snippet; `"Ⱥ"×30 + " zemblanity"` panics with `slice bounds out of range [83:71]`.
-- **Fix.** Find the word in the original text (a rune walk with `EqualFold`, or the folded matcher the field match already uses) and cut on rune boundaries, as `firstChars` does in `core/search/fts.go:74`. `hitToProto` passes text through `strings.ToValidUTF8` so one bad value never fails a reply. Failing test: `TestNoteSnippetIsValidUTF8`, the three notes above, expecting a reply and `utf8.ValidString(snippet)`.
+- **Fix.** Find the word by walking the original text with the fold the field match already uses (`valuecompare.TextKey`), and cut between letters, as `firstChars` does in `core/search/fts.go:74`. The cut itself is valid text, so no handler repairs a string afterwards. Failing test: `TestNoteSnippetIsValidUTF8`, the three notes above, expecting a reply and `utf8.ValidString(snippet)`.
 - **Origin.** Older than Spike 17.
 
 ### H2 — A web address is stored in lower case, path and all
@@ -29,7 +29,7 @@ Items keep the audit's labels: `H` high, `M` medium, `L` low. The user triaged t
 - **Where.** `core/graphalign/align.go:639` (`segments` adds one `segmentcompare.Result` for each layer link); `core/connectrules/connectrules.go:109` (`membership_role` is part of the association key, so two roles are two links).
 - **Wrong result.** S17-07's rule (D-5) is that one shared member only offers a household and two place it. A person recorded in a household as both "member" and "head" reaches the bar alone: the 1911 household is placed on the 1901 one at 3.250 on one shared person. A stranger's household that shares that one person merges without the researcher choosing it.
 - **Proof.** Proved: score 3.250, placed; with the role recorded once, 1.875, offered.
-- **Fix.** Keep the best result for each neighbour: group a Subject's layer links by neighbour (as S18-23's nominations do) and add one result a neighbour. Re-run the `promotealign` and `graphalign` ranking tests. Failing test: a row in `TestOrganizationsPromote`, "one shared member in two roles offers it", which needs a membership helper that takes a role term and a second role created with `propertyterms.Create`; it expects the household not placed and offered at 1.875.
+- **Fix.** Keep the best result for each neighbour: `segments` reads the groups `groupLinks` already builds in `layerAdj` and adds one result for each neighbour. Re-run the `promotealign` and `graphalign` ranking tests. Failing test: a row in `TestOrganizationsPromote`, "one shared member in two roles offers it", which uses `evidencelayertest`'s `Membership(src, art, person, org, role)` with a second role created with `propertyterms.Create`; it expects the household not placed and offered at 1.875.
 - **Origin.** S17-07 ([#1127](https://github.com/Jake-Robins-Studios/provenencia/pull/1127)); S18-23 ([#1147](https://github.com/Jake-Robins-Studios/provenencia/pull/1147)) grouped nominations by neighbour and left the scoring per link.
 
 ### H5 — A link inside a PDF opens with no check
@@ -77,7 +77,7 @@ Items keep the audit's labels: `H` high, `M` medium, `L` low. The user triaged t
 - **Where.** `macos/App/Platform/DateRowDisplay.swift:71` (`span`'s one-sided arms) and `:103` (`.span` ignores `openLow` and `openHigh`); `macos/App/Features/Conclusions/PersonAffiliationsSection.swift:121`; Go sends `DatingSpan{Low, OpenHigh: true}` (`core/valuecompare/dating.go:59`); `DateRowDisplayTests.swift:42` holds "1985" and "2015".
 - **Wrong result.** A membership known only to have begun in 1985 reads "1985", the same as one dated to that year. A researcher cannot tell "joined in 1985 and still a member" from "a member in 1985".
 - **Proof.** Traced. Failing test: `aOneSidedMembershipSaysWhichSideItBounds`.
-- **Fix.** "from 1985" and "until 2015" in `L10n.Dates`, beside `rowFromAsOf` and `rowAsOfUntil`. Whether an Event's row changes the same way is the user's call.
+- **Fix.** "from 1985" and "until 2015" through the two strings a dated event's row already uses (`L10n.Dates.rowFromFormat`, `rowUntilFormat`); no new date strings. Whether an Event's row changes the same way is the user's call.
 - **Origin.** S17-11, S17-21.
 
 ### M5 — Back to a deleted Evidence graph shows nothing, or the wrong error
@@ -85,7 +85,7 @@ Items keep the audit's labels: `H` high, `M` medium, `L` low. The user triaged t
 - **Where.** `macos/App/Features/EvidenceGraph/EvidenceGraphView.swift:77` (`.leavesForSectionRoot(when: model.graphIsGone)` with no notice); `Promote/PromoteModel.swift:155` and `PromoteView.swift:67` (no gone check); `core/database/promotealign/promotealign.go:125` (a missing graph is `promote.ErrInvalid`, shown as "This subject can't be promoted.").
 - **Wrong result.** Delete a graph from its Source page, then go Back to it: the page jumps to the Sources list without a word. Back to its Promote page stays there with an error about a subject and a Try again that can never work.
 - **Proof.** Traced.
-- **Fix.** Both pages read `session.evidenceGraphPresence(id:).isGone` and leave through `leavesForSectionRoot(when:notice:)` with a notice that names the graph, as a deleted Source type's page does.
+- **Fix.** Both pages read `session.evidenceGraphPresence(id:).isGone` and leave through `leavesForSectionRoot(when:notice:)` with a notice that says the Evidence graph was deleted, as a deleted Source type's page does when it cannot name its type (`goneNoticeUnnamed`). The notice cannot name the graph: a page reached by Back is built new, and the name is gone with the graph.
 - **Origin.** Older than Spike 17.
 
 ### M6 — Creating a Property cancels a held leave
@@ -101,15 +101,15 @@ Items keep the audit's labels: `H` high, `M` medium, `L` low. The user triaged t
 - **Where.** `macos/App/Features/Metadata/MetadataModel.swift:238` (`openAdd` calls `draft.close()`); `MetadataView.swift:117` (the button is disabled only while adding); the same for a row click, `MetadataListPane.swift:68` and `MetadataModel.swift:204`.
 - **Wrong result.** On the Metadata fields page, edit a field's name, then press Add field (or click another row): the typed text is gone with no question.
 - **Proof.** Traced. Failing test for `MetadataModelTests`: `addFieldKeepsAnEditsTypedChanges`.
-- **Fix.** When `draft.isDirty || draft.isSaving`, show the open editor and do not switch, as `SourceNotesSection.beginEdit` does (`:98`): refuse, show the editor, announce.
+- **Fix.** When `draft.isDirty || draft.isSaving`, show the open editor and do not switch, as `SourceNotesSection.beginEdit` does (`:98`): refuse, show the editor, announce. The refusal becomes one method on `PVInlineDraft`, which `SourceNotesSection` moves onto, so no page copies it by hand.
 - **Origin.** Older; S18-05 moved the draft and left the two ways in.
 
 ### M8 — A delete does not record the child rows it removes
 
-- **Where.** `core/database/deleteimpact/release.go:60` (`ReleaseSnapshot` returns no changes) and `:288` (`releaseFile`); callers `core/database/observations/write.go:101`, `core/database/sources/sources.go:450`, `core/database/deleteimpact/facets.go:425` (`eraseObservation`) and the Artifact delete. `ReleaseReplaced` (`release.go:114`) does return a change.
+- **Where.** `core/database/deleteimpact/release.go:60` (`ReleaseSnapshot` returns no changes) and `:288` (`releaseFile`); callers `core/database/observations/write.go:101`, `core/database/sources/sources.go:450`, `core/database/deleteimpact/facets.go:425` (`eraseObservation`) and the Artifact delete. `ReleaseReplaced` (`release.go:114`) returns a change for a value row, from an entity and a row map each caller passes, and none for a File.
 - **Wrong result.** Deleting an Observation, a Source or an Artifact removes its date, name and depiction rows and its File row, and the audit log holds their creation with no deletion. `docs/audit-revision-history.md` §10 (rules 5 and 7) and `docs/catalog-deletes.md:30` say every removed row is recorded. History reads as if the values still exist.
 - **Proof.** Proved: `date value row after delete: rows=0 audit creates=1 deletes=0`. Failing test: `TestValueRowDeleteIsAudited` deletes an Observation that owns a date value and expects an `audit_changes` delete row for the value's id.
-- **Fix.** `ReleaseSnapshot` returns a `rowchange.Deleted` for each child row and file it removes (from `datevalues.RowMapTx`, `namevalues.RowMapTx`, `depictionvalues.RowMapTx`), and its callers pass them on. A gate so it stays fixed: a `core/writes` test that runs the write-path suites under SQLite's update hook and fails when an audited table changes with no change recorded for that row.
+- **Fix.** Each owned table is declared once beside `ownedPlan`: its entity, from `effects`, and its row map (`datevalues.RowMapTx`, `namevalues.RowMapTx`, `depictionvalues.RowMapTx`, and a File's field map). `ReleaseSnapshot` and `ReleaseReplaced` read the declaration and return a `rowchange.Deleted` for each child row and File they remove, and their callers pass them on. A gate so it stays fixed: in verify mode, SQLite's update hook fails a write that changes an audited row with no change recorded for it, in the `go-verify` leg the gate already runs over every suite.
 - **Origin.** Older than Spike 17.
 
 ### M9 — One damaged File row hides its Source page
@@ -117,7 +117,7 @@ Items keep the audit's labels: `H` high, `M` medium, `L` low. The user triaged t
 - **Where.** `api/ffi/handlers/artifacts.go:288` (`artifactProto` returns the error of `files.Lookup` and `files.ReadRelPath`); `core/database/files/files.go:58`; `UpdateArtifact` calls it after its commit.
 - **Wrong result.** With one File row whose checksum is not a checksum, or an Artifact pointing at a File row that is gone, the Source page does not open, and renaming that Artifact saves and then reports failure. S18-18 fixed this for an original that cannot be read; a damaged row takes the same path and was missed.
 - **Proof.** Proved: `bad checksum: UpdateArtifact err=files.invalid ; stored label="Renamed" ; GetSourceWorkspace err=files.invalid`; a dangling file id gives `sql: no rows in result set` on both.
-- **Fix.** A bad or missing File reads like a stored type off the allowlist: the Artifact row shows with no file path and a plain tile. A write handler never returns an error for a read it makes after its commit.
+- **Fix.** A bad or missing File reads like a stored type off the allowlist: one read in `core/database/files`, the single-row twin of `RelPaths`, gives no path and no error, and every reader of a File's path uses it. The Artifact row then shows with a plain tile, and the read `UpdateArtifact` makes after its commit succeeds. Whether every write handler that reads after its commit gets one helper is a question for the user ([the review](deployment-plan.review.md#to-user)).
 - **Origin.** Older; S18-18 ([#1133](https://github.com/Jake-Robins-Studios/provenencia/pull/1133)) covered one of the ways.
 
 ### M10 — Opening a PDF reads every page's text on the main thread
@@ -133,15 +133,15 @@ Items keep the audit's labels: `H` high, `M` medium, `L` low. The user triaged t
 - **Where.** `macos/App/Features/Workspace/Session/CatalogMutation.swift:143` (`isHiddenCapped` is true for a handle and an Evidence graph only); `CatalogQueryRegistry.swift:287` (`.sourceWorkspace`, deleted with `.source`) and `:396` (`.typeSuggestions`); `WorkspaceSession.swift:338` (`trimHiddenEntities`).
 - **Wrong result.** The cap of 50 hidden entities counts persons, events, places, organizations and graphs. A Source page's cached value, which can hold 500 Artifacts, stays for the life of the window: a session that walks 3,000 Sources keeps them all, and every write is applied to each.
 - **Proof.** Traced. Failing test for `WorkspaceSessionTests`: `hiddenSourcePagesCountTowardTheCap`.
-- **Fix.** `.source` and `.sourceType` count toward the cap. `docs/catalog-caches.md`'s Cap column, `docs/macos-client-patterns.md:103` and `add-workspace-place` say so.
+- **Fix.** Every key that is deleted with an entity counts toward the cap (`deletedWith != nil`, read from the registry), so `.source` and `.sourceType` count and the hand list `isHiddenCapped` goes. `docs/catalog-caches.md`'s Cap column, `docs/macos-client-patterns.md:103` and `add-workspace-place` say so.
 - **Origin.** Spike 16's cap (D-5); S18-10 ([#1106](https://github.com/Jake-Robins-Studios/provenencia/pull/1106)) added graphs and left Sources out.
 
 ### M12 — A kind is still a hand-kept entry in three places
 
 Spike 17's rule is that kinds are data. Three parts of the code still list them by hand, and share no files:
 
-- **(a) Swift record places.** About fifteen entries for each kind: `Session/PlaceID.swift:20`, `WorkspacePresentationID.swift:20`, `PlaceRegistry.swift:182`, `WorkspaceDestinationHost.swift:116`, `:163` and `:184`, `CatalogQueryKey.swift:67` and `:155`, `CatalogQueryRegistry.swift:545`, `WorkspaceLocation.swift:207`. `PrimaryKindDescriptor.swift:4` still says there are four. S17-08 (D-12) and S17-09 (D-4) chose the per-kind shape. Fix: `.conclusionList(EvidencePrimaryKind)` and `.conclusionDetail(…)`, specs built from `allCases`, one `ConclusionPageKind` protocol, one `WorkspaceLocation.conclusion(kind:…)`, and a checklist in `add-workspace-place`.
-- **(b) The list summaries.** `core/database/conclusionsummaries`: `compose.go:547` (persons), `:598` (events), `:625` (places), `organizations.go:58`; `compose.go:385` (`readerByKind`); `order.go:207`; seven row methods repeated in four files. Fix: one `kindSpec[H]{kind, compose, key}` and an embedded row head.
+- **(a) Swift record places.** About fifteen entries for each kind: `Session/PlaceID.swift:20`, `WorkspacePresentationID.swift:20`, `PlaceRegistry.swift:182`, `WorkspaceDestinationHost.swift:116`, `:163` and `:184`, `CatalogQueryKey.swift:67` and `:155`, `CatalogQueryRegistry.swift:545`, `WorkspaceLocation.swift:207`. `PrimaryKindDescriptor.swift:4` still says there are four. S17-08 (D-12) and S17-09 (D-4) chose the per-kind shape. Fix: `.conclusionList(EvidencePrimaryKind)` and `.conclusionDetail(…)`, specs and locations built from `allCases`, a kind's place facts on `PrimaryKindDescriptor` with no new per-kind type, and the checklist kept in `add-seeded-vocabulary`'s "Adding a primary kind".
+- **(b) The list summaries.** `core/database/conclusionsummaries`: `compose.go:547` (persons), `:598` (events), `:625` (places), `organizations.go:58`; `compose.go:385` (`readerByKind`); `order.go:207`; seven row methods repeated in four files. `kindReader` and `readerOf` (`compose.go:303`) already compose the four kinds. Fix: a kind's sort and a shared row head move onto that entry, with no second spec type.
 - **(c) Event title rules, once for each kind of participant.** `core/eventtitle/eventtitle.go:28` and `:146`, `api/ffi/handlers/event_titles.go:16`, `core/database/searchindex/handles.go:439`, `macos/App/Platform/EventTitleDisplay.swift:47`, and `EventTitleRule` values 9 to 11 in `api/proto/engine.proto`. Fix: one count rule (one, a couple, et al.) with the participants' kind as a part of the title.
 
 - **Wrong result.** None a researcher sees. The next kind costs the same forty hand edits the fourth did, and a missed one is a page that does not open or a title that reads differently in search.
@@ -153,7 +153,7 @@ Spike 17's rule is that kinds are data. Three parts of the code still list them 
 - **Where.** `.agents/skills/add-seeded-vocabulary/SKILL.md:145` (its table leaves out `LayerMatch` (`core/vocabkey/vocabkeytest/vocabkeytest.go:12`), the shortlist, event titles, `GalleryKeys`, `kindFacts` and `connectrules`); `.cursor/rules/seeded-vocabulary.mdc:3` and `:11` (names a `subjecttypes/` registry file that does not exist; the seed is `core/database/subjectvocab/registry.go`; the globs miss `core/database/subjectvocab/**`, `core/vocabkey/**` and `core/connectrules/**`); `scripts/check-patterns.py` (no trap for `case vocabkey.Person` and its siblings).
 - **Wrong result.** An agent adding a fifth kind follows the skill, misses six registries, and the rule file that should load for those folders does not.
 - **Proof.** Verified.
-- **Fix.** The table lists every registry a kind joins; the rule names the real file and globs; a `check-patterns` trap for a `case` on a kind key outside the registries.
+- **Fix.** The table lists every registry a kind joins; the rule names the real file and globs; a `vocabkeytest` layer and a guard test for each per-kind table that has none (S20-17Q). The map review dropped a `check-patterns` trap for a `case` on a kind key: ten correct comparisons would match it, and it would not see a table with a missing entry.
 - **Origin.** Spike 17.
 
 ### M14 — Reviewer routing misses engine folders
@@ -161,7 +161,7 @@ Spike 17's rule is that kinds are data. Three parts of the code still list them 
 - **Where.** `scripts/route-reviewers.py:43`.
 - **Wrong result.** A PR that changes only `api/libprovenencia`, `core/onboarding`, `core/writes`, `core/eventtitle`, `core/connectrules`, `core/hops`, `core/vocabkey`, `core/workspacelocation`, `core/datevalue`, `core/namevalue` or `core/ref` gets no security or performance reviewer, and `core/search` gets performance only though it parses typed text. S18-32 made an unrouted folder a finding; these were not in its list.
 - **Proof.** Verified against the tables.
-- **Fix.** Route them; add this audit's [review classes](#review-classes) to the lenses.
+- **Fix.** Route them, and have the script check that every folder with Go code under `core/` and `api/` is routed or on an exempt list; add this audit's [review classes](#review-classes) to the lenses.
 - **Origin.** Older than Spike 17.
 
 ### Low items that ride a kept PR
@@ -174,8 +174,8 @@ Spike 17's rule is that kinds are data. Three parts of the code still list them 
 | L9, in part | (a) The first metadata value on a Source creates its layout row with no audit change (`core/database/sourcemetadata/sourcemetadata.go:169`, `Set` and `layoutAppend`). (b) Attaching a file is two commits (`api/ffi/handlers/artifacts.go:221`, `IngestArtifactFile`): a stop between them leaves a File row no Artifact points at | (a) S20-04, (b) S20-03 |
 | L13 | Copy that cannot be translated or reads wrong: the Timeline's "via" line is built from two views (`PersonTimelineSection.swift:393`); Promote's "· no organization name" (`PromoteView.swift:289`); "This organization has no organization name" (`L10n.swift:226`); `promote.page.mapRestHint` lists the kinds by hand (`:1838`); "1 Promote decision" for a typed label (`:1824`); stale translator comments (`:11838`, `:130`, `:158`, `:186`, `:214`) | S20-08 |
 | L14, in part | One-off kind checks: `grapheventtitles.go:96` and `:136` special-case a place; `promotealign/titledbyref.go:76` asserts an event's row type; `ConclusionPageSection.swift:48` compares to `.person`; `L10n.swift:10735` `goneNotice(section:)` switches on the section | S20-14, S20-13, S20-12, S20-12 |
-| L15 | Dead code and stale comments: `deleteimpact.ReleaseOwned` (`release.go:84`), taught by `add-catalog-delete/SKILL.md:90`, `.cursor/rules/catalog-deletes.mdc:11` and `docs/catalog-deletes.md:10`; `conclusionsummaries.PlacesByIDs` (`compose.go:622`), which nothing calls; `invalidateAll(matching:)` and `resetForInvalidation()` (`WorkspaceSession.swift:667`, `QueryHandle.swift:205`); comments that leave out `membership_role` (`connectrules/filing.go:56`, `connectrules.go:333` and `:366`); comments that say three kinds (`workspacelocation.go:45`, `add-audit-scope/SKILL.md:28`, `ConclusionDetailPage.swift:84`, `CatalogQueryFollows.swift:7`, `GenealogyStore.swift:1128`); `use-catalog-session/SKILL.md:62` | S20-04, S20-13, S20-11, S20-15Q |
-| L17, in part | The omnibar clears its query after Keep editing (`OmnibarResultsModel.swift:79`); a failed Property create is announced twice (`PropertiesView.swift:486` and `:831`); the Move dialog's target memo is kept for each origin Source (`SourceMoveModel.swift:71`, `WorkspaceSession+Derived.swift:21` and `:149`) | S20-10, S20-10, S20-11 |
+| L15 | Dead code and stale comments: `deleteimpact.ReleaseOwned` (`release.go:84`), taught by `add-catalog-delete/SKILL.md:90`, `.cursor/rules/catalog-deletes.mdc:11` and `docs/catalog-deletes.md:10`; `conclusionsummaries.PlacesByIDs` (`compose.go:622`), which only tests call; `invalidateAll(matching:)`, which nothing calls, and `resetForInvalidation()`, which only three tests call (`WorkspaceSession.swift:667`, `QueryHandle.swift:205`); comments that leave out `membership_role` (`connectrules/filing.go:56`, `connectrules.go:333` and `:366`); comments that say three kinds (`workspacelocation.go:45`, `add-audit-scope/SKILL.md:28`, `ConclusionDetailPage.swift:84`, `CatalogQueryFollows.swift:7`, `GenealogyStore.swift:1128`); `use-catalog-session/SKILL.md:62` | S20-04, S20-13, S20-11, S20-15Q |
+| L17, in part | The omnibar clears its query after Keep editing (`OmnibarResultsModel.swift:79`); a failed Property create is announced twice (`PropertiesView.swift:486` and `:831`); deleting a note while another is being added does nothing and says nothing (`SourceNotesSection.swift:151`); the Move dialog's target memo is kept for each origin Source (`SourceMoveModel.swift:71`, `WorkspaceSession+Derived.swift:21` and `:149`) | S20-10, S20-10, S20-10, S20-11 |
 | L19 | `scripts/__pycache__/route-reviewers.cpython-39.pyc` is tracked, and nothing ignores `__pycache__/` | S20-16Q |
 
 ## Parked
@@ -196,7 +196,7 @@ Parked by the user's rule, 2026-12-07: an item no Spike 20 PR overlaps goes to a
 | L12 | A value the client does not know reads as a safe default: an unknown delete gate as "ok", an unknown section as Sources, an unknown hit kind as "Source" | [`unknown-wire-values.md`](../../ideas/unknown-wire-values.md) |
 | L14, the composer's part | The Citation composer orders Subject types by a hand-kept rank | [`citation-composer-followups.md`](../../ideas/citation-composer-followups.md) |
 | L16 | No Go test drives a cited bridge through a membership; no budget for the Organizations list, a 60-graph Done or a hub un-promote | [`organizations-later.md`](../../ideas/organizations-later.md), [`performance-tests.md`](../../ideas/performance-tests.md) |
-| L17, the rest | Deleting a note while another is being added does nothing and says nothing; saving a credibility assessment with no grades says nothing | [`source-page-followups.md`](../../ideas/source-page-followups.md) |
+| L17, the rest | Saving a credibility assessment with no grades says nothing | [`source-page-followups.md`](../../ideas/source-page-followups.md) |
 
 ## Review classes
 
@@ -205,7 +205,7 @@ Each kept item that a plan or PR review should have caught, as the class its len
 | Class | Item | Lens |
 | --- | --- | --- |
 | A rule stated for each neighbour, tested with one link a neighbour: test a neighbour joined twice with different keys | H3 | conformance |
-| Offsets found in a transformed copy of a string and used on the original | H1 | security; `check-patterns` |
+| Offsets found in a transformed copy of a string and used on the original | H1 | security |
 | A trap added to a lens without a grep for the guard it asks for | H5 | security |
 | A normalizer that changes what a value means, not only how it is written | H2 | conformance |
 | A write that changes a record's title: list every place the title is drawn, a `WorkspaceLocation`'s carried title included | M3 | conformance |

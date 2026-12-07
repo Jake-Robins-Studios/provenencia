@@ -26,11 +26,8 @@ After S15-42 the Source page header reads a marked date as the citation prints i
 
 Four sheet models copy the board's pre-save guard (`unconfirmedInputMessage` → error, scroll to top, return): `ArtifactSheetModel.save`, `SourceGraphFormModel`, `CitationMetadataSheetModel` and `SourceCopyModel.copy()`; only the Copy sheet puts the stop under the save-failure prefix (`copySourceSaveErrorMessage`). One shared board guard would fix it for all. The Copy sheet's type-change re-read also dims the board (`SourceCopyDialog`, `.disabled(model.isReadingBoard …)`) with nothing for VoiceOver.
 
-## Two actions that do nothing and say nothing
+## A credibility save with no grades says nothing
 
-From the [2026-12-07 app-wide audit](../deployment-plan/spike-20/app-audit.md) (L17), parked 2026-12-07.
+From the [2026-12-07 app-wide audit](../deployment-plan/spike-20/app-audit.md) (L17), parked 2026-12-07. Save returns at `SourceCredibilitySection.swift:79` without a word when no grade is chosen. Either disable Save until a grade is chosen, or say what is missing. It is small; pull it in when the section is next touched.
 
-- **Deleting a note while another is being added.** `SourceNotesSection` returns early (`SourceNotesSection.swift:151`) when an add is open: the delete does not happen, and nothing is shown or spoken. `beginEdit` in the same file (`:98`) is the pattern to copy: refuse, show the open editor, announce.
-- **Saving a credibility assessment with no grades.** Save returns at `SourceCredibilitySection.swift:79` without a word. Either disable Save until a grade is chosen, or say what is missing.
-
-Both are small; pull them in when the section is next touched.
+The audit's other silent action, a note delete during an add, ships in Spike 20's S20-10 with the draft refusal `PVInlineDraft` gains.
