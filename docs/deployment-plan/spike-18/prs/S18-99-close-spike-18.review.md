@@ -5,7 +5,7 @@
 
 ## To user
 
-- **M-2, the close's order** — answered (user, 2026-12-07): the close lands after #1187, so its new `project-open-and-close.md` and `unsaved-work-followups.md` take the Close project and unsaved-work leftovers. The plan is `Blocked — on #1187` until it merges.
+- **M-2, the close's order** — answered (user, 2026-12-07): the close lands after #1187, so its new `project-open-and-close.md` and `unsaved-work-followups.md` take the Close project and unsaved-work leftovers. #1187 merged 2026-12-07 (`df905a2`, with Spike 19's plan).
 
 ## Writer's own calls
 
@@ -13,6 +13,15 @@
 - The follow-up triage in §6 Leftovers, against the code at `973812f`: six items re-homed (the canvas's first-open drop, Close project re-warming the catalog, a cancelled search running in Go, a once-failed Swift timing test, the board's stale refusal, Close project's busy state untested) and the composer's saves in flight; the rest dropped as nits or as the user's own drops. S18-10 UX-2 and S18-15 PRF-1 were left for the user at hand-off with no recorded answer; both are re-homed, not dropped.
 - `unsaved-work.md` is deleted rather than kept; its refusals move into the note's Refused with their reasons (M-3).
 - The stale "S18-42 brings it under budgetWarm" comment in `promotealign/perf_test.go` is recorded in the busy-place idea section, not fixed: the close stays docs-only (M-6).
+
+## Refresh after #1187 (2026-12-07)
+
+#1187 merged with Spike 19's plan, so the plan was refreshed against `df905a2` (plan-pr "Refresh an existing plan"), with no new review round: the changes are retargets and homes checked by `rg`, not new design.
+
+- Spike 19's map and feature doc link `unsaved-work.md` four times (one to "The Citation composer"). They need the rules, which `macos-client-patterns.md` holds, the composer bridge included, so every `unsaved-work.md` link now targets that section; S20-10's too, in place of the note's `#refused`. Four Retarget rows added.
+- Spike 19's S19-17 already takes the composer's saves in flight, so R-7 is gone and the note's Leftovers names S19-17.
+- Spike 19 (S19-16) and Spike 20 (S20-11) pulled in three items the note had as "already in `evidence-graph-followups.md`"; the note names those PRs instead.
+- § Current keeps the Spike 19 and Spike 20 paragraphs (D-5).
 
 ## Round 1
 

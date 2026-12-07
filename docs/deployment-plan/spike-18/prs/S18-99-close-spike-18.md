@@ -1,18 +1,18 @@
 # S18-99 — Close Spike 18 as a decisions note
 
-**Status:** Blocked — on #1187 (the Spike 20 plan) merging
+**Status:** Planned
 **Spike / slice:** Spike 18 · Spike close
 **Map row:** [`../deployment-plan.md`](../deployment-plan.md#pr-map)
 **Brief:** — (no chrome change: docs only; no view changes)
 **Board:** —
-**Depends on:** every other Spike 18 row, all Landed or Descoped at the planning base (last landed: S18-38, [#1184](https://github.com/Jake-Robins-Studios/provenencia/pull/1184); S18-36 descoped 2026-12-07); the Spike 20 plan, [#1187](https://github.com/Jake-Robins-Studios/provenencia/pull/1187), merged (user, 2026-12-07: the close lands after it, so its two new idea files take the leftovers)
+**Depends on:** every other Spike 18 row, all Landed or Descoped at the planning base (last landed: S18-38, [#1184](https://github.com/Jake-Robins-Studios/provenencia/pull/1184); S18-36 descoped 2026-12-07); the Spike 20 plan, [#1187](https://github.com/Jake-Robins-Studios/provenencia/pull/1187), merged 2026-12-07 (user: the close lands after it, so its two new idea files take the leftovers)
 **Blocks:** —
 **Branch:** `s18-99-close-spike-18`
 **Version bump:** none — docs only; no product change ([`docs/versioning.md`](../../../versioning.md))
 **Skills to load:** [`archive-docs`](../../../../.agents/skills/archive-docs/SKILL.md)
 **Rules that bind:** —
 **Context:** [`archive-docs`](../../../../.agents/skills/archive-docs/SKILL.md) "Spike close — checklist" and "Retarget"; [`ship-pr`](../../../../.agents/skills/ship-pr/SKILL.md) § 8 "Finish" step 2 (the close's last commit); working rule "Dropped means dropped"; precedent commits `9131d48` (the S17-99 plan), `3ab72f3` (its close) and `68ade3d` (its ship-pr step 2); [`archive/spike-16/README.md`](../../archive/spike-16/README.md) (the last odds-and-ends note, shape to match)
-**Planned:** 2026-12-07 against `main` @ `973812f` with #1187 at `e7ed51c`
+**Planned:** 2026-12-07 against `main` @ `df905a2` (Spikes 19 and 20 open)
 **Review:** [`S18-99-close-spike-18.review.md`](S18-99-close-spike-18.review.md) — Fits with changes / Ready with changes, one round, no blocker open
 
 ### Implementer — read this first
@@ -30,9 +30,9 @@
 
 ## 1. Objective
 
-Spike 18 is finished: every row of its map has landed or been descoped. This PR closes it as Spike 17 was closed. `docs/deployment-plan/spike-18/` becomes `docs/deployment-plan/archive/spike-18/README.md` *(new)*, a short decisions note and nothing beside it. Nothing graduates: the unsaved-work design's rules are already in `docs/macos-client-patterns.md` and the kit README, and the other batches' rules are in the live docs the note names. The six open ship-log follow-ups move to idea files, two of them created by the Spike 20 plan; the rest are dropped with a reason. Every link into the deleted folder is retargeted.
+Spike 18 is finished: every row of its map has landed or been descoped. This PR closes it as Spike 17 was closed. `docs/deployment-plan/spike-18/` becomes `docs/deployment-plan/archive/spike-18/README.md` *(new)*, a short decisions note and nothing beside it. Nothing graduates: the unsaved-work design's rules, the composer bridge included, are already in `docs/macos-client-patterns.md` and the kit README, and the other batches' rules are in the live docs the note names. Six open ship-log follow-ups move to idea files, two of them created by the Spike 20 plan; three are already rows in the open Spikes 19 and 20; the rest are dropped with a reason. Every link into the deleted folder is retargeted.
 
-**Why now.** S18-38 (#1184) was the last open feature row, and the user dropped S18-36 on 2026-12-07 ("not planned"). The branch is cut from `origin/main` after #1187 merges.
+**Why now.** S18-38 (#1184) was the last open feature row, and the user dropped S18-36 on 2026-12-07 ("not planned"). #1187 merged the same day.
 
 **What stays.** No product code, test, string or schema changes. Code comments that name a Spike 18 PR, brief or audit item stay: they link nothing.
 
@@ -86,21 +86,21 @@ Spike 18 is finished: every row of its map has landed or been descoped. This PR 
 | Map | `docs/deployment-plan/spike-18/deployment-plan.md` | Every PR row Landed or Descoped except S18-99. Its Working rules are the source of the note's Decisions |
 | Spike folder | `docs/deployment-plan/spike-18/` | `README.md`, `deployment-plan.md`, `deployment-plan.review.md`, `completed.md`, `unsaved-work.md`, `app-audit.md`, `design/` (`README.md`, `archive/` with three briefs), `prs/` (28 plans besides this one, each with a review log and a ship log) |
 | Unsaved-work rules | `docs/macos-client-patterns.md` (paragraph "Unsaved work and row commits" under `### Workspace session & place registry (Spike 4)`); `macos/App/DesignSystem/README.md` (sheet close and leave check) | Already hold the list, the leave check, inline drafts and the page patch; nothing outside the spike folder links `unsaved-work.md` at the base |
-| Inbound links | `rg -n -o '\[[^]]*\]\([^)]*spike-18/[^)]*\)' --glob '!docs/deployment-plan/spike-18/**' .` | With #1187 merged, 6 links in 3 files, each in §6 Retarget. Plain-text mentions (`docs/ideas/README.md:73`, `scripts/check-guidance-names.py:11`) link nothing and stay |
-| Index | `docs/deployment-plan/README.md` § Current | With #1187 merged: the Spike 18 paragraph, then the Spike 20 paragraph. § Completed starts at Spike 17 |
-| Ideas | `docs/ideas/evidence-graph-followups.md`, `performance-possibilities.md`, `performance-tests.md`, `metadata-board-redesign.md`; `project-open-and-close.md` and `unsaved-work-followups.md` *(new)* in #1187 | None names the six follow-ups in §6 Re-home. `performance-possibilities.md` ends with #1187's "## Un-promoting a hub, and a new spelling on a busy organization"; its "## A proposal at a busy place compares every canonical link there" section does not mention the stale comment |
+| Inbound links | `rg -n -o '\[[^]]*\]\([^)]*spike-18/[^)]*\)' --glob '!docs/deployment-plan/spike-18/**' .` | 10 links in 5 files, each in §6 Retarget: the index (3), Spike 20's map (2), Spike 19's map (3) and feature doc (1), `unsaved-work-followups.md` (1). Plain-text mentions (`docs/ideas/README.md:73`, `scripts/check-guidance-names.py:11`) link nothing and stay |
+| Index | `docs/deployment-plan/README.md` § Current | The Spike 19, Spike 18 and Spike 20 paragraphs, in that order. § Completed starts at Spike 17 |
+| Ideas | `docs/ideas/evidence-graph-followups.md`, `performance-possibilities.md`, `performance-tests.md`, `metadata-board-redesign.md`; `project-open-and-close.md`, `unsaved-work-followups.md` | None names the six follow-ups in §6 Re-home. Spike 19 took the rows reading positions (S19-16) and the composer's saves in flight (S19-17); Spike 20 took a deleted graph's citation lists and camera (S20-11). `performance-possibilities.md` ends with #1187's "## Un-promoting a hub, and a new spelling on a busy organization"; its "## A proposal at a busy place compares every canonical link there" section does not mention the stale comment |
 
-**Precedent.** `3ab72f3` and `68ade3d` closed Spike 17 the same way: one `archive/spike-N/README.md` with Decisions, Refused, Leftovers; re-homes; retargets; one Completed row; the folder emptied but for the plan and its review log. Spike 18 graduates no domain section, so S17-99's STEP-1 has no counterpart here. Paths into #1187's files are read at the branch base, after it merges.
+**Precedent.** `3ab72f3` and `68ade3d` closed Spike 17 the same way: one `archive/spike-N/README.md` with Decisions, Refused, Leftovers; re-homes; retargets; one Completed row; the folder emptied but for the plan and its review log. Spike 18 graduates no domain section, so S17-99's STEP-1 has no counterpart here.
 
 ## 5. Decisions
 
 | ID | Decision | Why | Rejected |
 | --- | --- | --- | --- |
-| D-1 | The archive holds `README.md` only; `unsaved-work.md` and `app-audit.md` are deleted. The note's Refused carries the unsaved-work design's refused options with their reasons, and links to the design point there. | Its rules are in `macos-client-patterns.md` and the kit README; only its refusals were not; the audit is triaged. | Keeping `unsaved-work.md`: three refusals do not need a file |
+| D-1 | The archive holds `README.md` only; `unsaved-work.md` and `app-audit.md` are deleted. The note's Refused carries the design's refused options with their reasons; links to the design point at its rules in `macos-client-patterns.md`. | Its rules are in `macos-client-patterns.md` and the kit README; only its refusals were not; the audit is triaged. | Keeping `unsaved-work.md`: three refusals do not need a file |
 | D-2 | The note is §6 Decisions note, copied as written; `YYYY-MM-DD` is the date the file is written. | Distilled from the map's Working rules; the implementer transcribes. | Distilling during the PR |
 | D-3 | Follow-ups are re-homed and dropped exactly as §6 Leftovers says. | Triaged against the code at the planning base. | Re-triaging during the PR |
-| D-4 | Retargets follow §6 Retarget in `archive-docs` "Retarget"'s forms. A link T-1 or T-2 finds that §6 does not list is fixed the same way: the map → the note's `#decisions`; `unsaved-work.md` → the note's `#refused`; `app-audit.md` → plain text "the 2026-12-01 app-wide audit (at `973812f`; deleted when Spike 18 closed, in git history)"; a plan, brief or ship log → plain text naming its PR. | Plans and briefs have no archive copy. | Linking git commits |
-| D-5 | § Current loses the Spike 18 paragraph and its blank line; the Spike 20 paragraph stays unchanged. § Completed gets §6 Index text as its first row. | Spike 20 is open. | — |
+| D-4 | Retargets follow §6 Retarget in `archive-docs` "Retarget"'s forms. A link T-1 or T-2 finds that §6 does not list is fixed the same way: the map → the note's `#decisions`; `unsaved-work.md` (any anchor) → `macos-client-patterns.md#workspace-session--place-registry-spike-4`, the section holding the paragraph "Unsaved work and row commits"; `app-audit.md` → plain text "the 2026-12-01 app-wide audit (at `973812f`; deleted when Spike 18 closed, in git history)"; a plan, brief or ship log → plain text naming its PR. | Plans and briefs have no archive copy. | Linking git commits |
+| D-5 | § Current loses the Spike 18 paragraph and its blank line; the Spike 19 and Spike 20 paragraphs stay unchanged. § Completed gets §6 Index text as its first row. | Spikes 19 and 20 are open. | — |
 | D-6 | Commits: STEP-1 to STEP-5 "Close Spike 18 as a decisions note."; a STEP-6 fix is its own commit. The last commit is `ship-pr` § 8 step 2's, which records the ship log and removes `docs/deployment-plan/spike-18/` with this plan. The implementer does not delete this plan. | `ship-pr` owns that commit. | A separate delete commit |
 | D-7 | This plan reaches `main` before the branch is cut from `origin/main`, and the implementer does not edit it. `YYYY-MM-DD` in the note and in §6 Retarget is one date, the day the note is written. Gate evidence: `scripts/check-pr.sh` PASS on macOS; elsewhere every step but xcode-test and swift-warnings, plus CI's macOS job green. | No Swift change; xcode-test fails off macOS by design. | Requiring a Mac for a docs PR |
 
@@ -192,13 +192,14 @@ STEP-1. Write `docs/deployment-plan/archive/spike-18/README.md` *(new)* with thi
 | --- | --- |
 | A card dropped before the graph's positions load snaps back with no loading sign | [`evidence-graph-followups.md`](../../../ideas/evidence-graph-followups.md) |
 | Close project can re-warm the catalog it is closing | [`project-open-and-close.md`](../../../ideas/project-open-and-close.md) |
-| Close project's busy state untested; the composer's saves in flight do not hold a leave | [`unsaved-work-followups.md`](../../../ideas/unsaved-work-followups.md) |
+| Close project's busy state untested | [`unsaved-work-followups.md`](../../../ideas/unsaved-work-followups.md) |
+| The composer's saves in flight; the graph rows reading positions | Spike 19 (S19-17, S19-16) |
+| A deleted graph's citation lists and camera | Spike 20 (S20-11) |
 | A cancelled omnibar search still runs in Go | [`performance-possibilities.md`](../../../ideas/performance-possibilities.md) |
 | A timing test in `CatalogListMergeTests` that failed once | [`performance-tests.md`](../../../ideas/performance-tests.md) |
 | A leave reporting the metadata board's earlier refusal | [`metadata-board-redesign.md`](../../../ideas/metadata-board-redesign.md) |
 | A second form draft on the Source type page; a successful Try again dropping the keyboard | Already in [`kit-layering.md`](../../../ideas/kit-layering.md) |
 | The Artifact delete's client mutation; a format write's field usage | Already in [`catalog-query-layer.md`](../../../ideas/catalog-query-layer.md) |
-| A deleted graph's lists and camera; rows reading positions | Already in [`evidence-graph-followups.md`](../../../ideas/evidence-graph-followups.md) |
 | A silent "Used on" failure | Already in [`properties-and-terms.md`](../../../ideas/properties-and-terms.md) |
 | The common-surname re-rank | Already in [`promote-ranking.md`](../../../ideas/promote-ranking.md) |
 | Search kinds owning their columns | Already in [`search-index-followups.md`](../../../ideas/search-index-followups.md) |
@@ -220,12 +221,12 @@ STEP-1. Write `docs/deployment-plan/archive/spike-18/README.md` *(new)* with thi
 | File · where | Do | Key |
 | --- | --- | --- |
 | `docs/ideas/evidence-graph-followups.md`, section "## No reloading sign on a revisited canvas" | Replace the section's heading and paragraph with Block R-1 | `A drop before the positions load snaps back` |
-| `docs/ideas/project-open-and-close.md` *(new)* in #1187, at the end | Add Block R-2 | `Close project can re-warm the catalog it is closing` |
+| `docs/ideas/project-open-and-close.md`, at the end | Add Block R-2 | `Close project can re-warm the catalog it is closing` |
 | `docs/ideas/performance-possibilities.md`, at the end | Add Block R-3 | `A cancelled omnibar search still runs in Go` |
 | `docs/ideas/performance-possibilities.md`, section "## A proposal at a busy place compares every canonical link there", its paragraph's last sentence "It was map row S18-42, descoped that day." | Append " The comment on `TestBusyPlaceBudgets`' proposal ceilings in `core/database/promotealign/perf_test.go` still says S18-42 brings it under `budgetWarm`." | `still says S18-42` |
 | `docs/ideas/performance-tests.md`, section "## What went wrong in the S17-07 run", after its last paragraph | Add Block R-4 as a new paragraph | `listRowsLargeWriteTakesTheOnePass` |
 | `docs/ideas/metadata-board-redesign.md`, before "## Parked scope: S15-51" | Add Block R-5 | `A leave can report an earlier refusal` |
-| `docs/ideas/unsaved-work-followups.md` *(new)* in #1187, at the end | Add Blocks R-6 and R-7 | `Close project's busy state is untested`; `The composer's saves in flight do not hold a leave` |
+| `docs/ideas/unsaved-work-followups.md`, at the end | Add Block R-6 | `Close project's busy state is untested` |
 
 R-1:
 
@@ -265,16 +266,12 @@ R-5:
 The Source page's unsaved-work entry for the live board reads `MetadataBoardModel.fieldError` to say a save failed, and `clear(fieldID:)` never clears it, so a leave after a later save can report an older field's refusal. The leave ends as Keep editing with the board's standing error shown; nothing is lost. The fix is in `Features/MetadataBoard`, which Spike 18 left unchanged. (S18-04 review)
 ```
 
-R-6 and R-7:
+R-6:
 
 ```markdown
 ## Close project's busy state is untested
 
 `LeaveCommandsTests.leaveCommandsFollowTheModel` checks that Sign out and Close project are available after the model loads, but not that they are off while `OnboardingModel.isBusy`. The case was skipped for want of a store hold, and `FakeStore`'s scripting hook now holds a call. (S18-18)
-
-## The composer's saves in flight do not hold a leave
-
-The Citation composer joins the window's list of unsaved work only as an entry that asks itself, through `WorkspaceLeaveGuard`, so a leave during one of its saves does not wait for it (Spike 18: no new composer work). The editor that replaces it ([`evidence-entry-on-cards.md`](evidence-entry-on-cards.md)) joins the list as every page does: its drafts are entries and its saves in flight hold a leave.
 ```
 
 **`docs/ideas/README.md` summaries** (STEP-2):
@@ -283,7 +280,7 @@ The Citation composer joins the window's list of unsaved work only as an entry t
 | --- | --- |
 | `evidence-graph-followups.md` | `reloading sign` becomes `a loading sign on first open or revisit` |
 | `project-open-and-close.md` | Insert `, Close project re-warming the catalog` before ` (2026-12-07 audit)` |
-| `unsaved-work-followups.md` | Insert `; Close project's busy state untested; the composer's saves in flight` at the end of the line |
+| `unsaved-work-followups.md` | Insert `; Close project's busy state untested` at the end of the line |
 | `performance-possibilities.md` | Append `; a cancelled search still running in Go` at the end of the line |
 | `metadata-board-redesign.md` | Append `; a leave reporting an earlier refusal` at the end of the line |
 
@@ -298,9 +295,12 @@ The Citation composer joins the window's list of unsaved work only as an entry t
 | File · where | Today | Becomes |
 | --- | --- | --- |
 | `docs/deployment-plan/README.md` § Current | The Spike 18 paragraph, three links | Removed; STEP-4 (D-5) |
-| `docs/deployment-plan/spike-20/deployment-plan.md` *(new)* in #1187, the line starting "**Spike 18 is open beside this one" | "**Spike 18 is open beside this one; Spike 17 closed on 2026-12-07** (" + link "Spike 18's map" → `../spike-18/deployment-plan.md` + ", " | "**Spike 18 closed on YYYY-MM-DD and Spike 17 on 2026-12-07** (" + link "Spike 18's decisions" → `../archive/spike-18/README.md#decisions` + ", " — the rest of the line stays |
-| `docs/deployment-plan/spike-20/deployment-plan.md` *(new)* in #1187, S20-10's **Context.** line | link "Spike 18's unsaved-work design" → `../spike-18/unsaved-work.md` + " and S18-05's plan, whose Out line said" | link "Spike 18's unsaved-work decisions" → `../archive/spike-18/README.md#refused` + " and S18-05's plan (in git with #1101), whose Out line said" |
-| `docs/ideas/unsaved-work-followups.md` *(new)* in #1187, the **Status:** line | "unsaved-work batch (" + link "design" → `../deployment-plan/spike-18/unsaved-work.md` + ")" | "unsaved-work batch (" + link "decisions" → `../deployment-plan/archive/spike-18/README.md#decisions` + ")" |
+| `docs/deployment-plan/spike-20/deployment-plan.md`, the line starting "**Spike 18 is open beside this one" | "**Spike 18 is open beside this one; Spike 17 closed on 2026-12-07** (" + link "Spike 18's map" → `../spike-18/deployment-plan.md` + ", " | "**Spike 18 closed on YYYY-MM-DD and Spike 17 on 2026-12-07** (" + link "Spike 18's decisions" → `../archive/spike-18/README.md#decisions` + ", " — the rest of the line stays |
+| `docs/deployment-plan/spike-20/deployment-plan.md`, S20-10's **Context.** line | link "Spike 18's unsaved-work design" → `../spike-18/unsaved-work.md` + " and S18-05's plan, whose Out line said" | link "the unsaved-work rules" → `../../macos-client-patterns.md#workspace-session--place-registry-spike-4` + " and S18-05's plan (in git with #1101), whose Out line said" |
+| `docs/deployment-plan/spike-19/deployment-plan.md`, the working rule "The row's key flow…" and S19-08's **Context.** line | link "`unsaved-work.md`" → `../spike-18/unsaved-work.md`, in each | link "unsaved-work rules" → `../../macos-client-patterns.md#workspace-session--place-registry-spike-4`, in each |
+| `docs/deployment-plan/spike-19/deployment-plan.md`, S19-17's **Context.** line | link "`unsaved-work.md` \"The Citation composer\"" → `../spike-18/unsaved-work.md#the-citation-composer` | link "the composer bridge" → `../../macos-client-patterns.md#workspace-session--place-registry-spike-4` |
+| `docs/deployment-plan/spike-19/evidence-entry-on-cards.md`, item 5 "**Clicking off closes it.**" | link "Spike 18" → `../spike-18/unsaved-work.md` | link "the unsaved-work rules" → `../../macos-client-patterns.md#workspace-session--place-registry-spike-4` |
+| `docs/ideas/unsaved-work-followups.md`, the **Status:** line | "unsaved-work batch (" + link "design" → `../deployment-plan/spike-18/unsaved-work.md` + ")" | "unsaved-work batch (" + link "decisions" → `../deployment-plan/archive/spike-18/README.md#decisions` + ")" |
 
 ### Index text
 
@@ -322,8 +322,8 @@ Files: the seven idea files of §6 Re-home, `docs/ideas/README.md`.
 Do: §6 Leftovers Re-home and the README changes (D-3).
 Check: T-3. Links are compared against the base by T-1 at STEP-6.
 
-**STEP-3 — Retarget the Spike 20 links**
-Files: `docs/deployment-plan/spike-20/deployment-plan.md`, `docs/ideas/unsaved-work-followups.md` (both *(new)* in #1187).
+**STEP-3 — Retarget the Spike 19 and 20 links**
+Files: `docs/deployment-plan/spike-20/deployment-plan.md`, `docs/deployment-plan/spike-19/deployment-plan.md`, `docs/deployment-plan/spike-19/evidence-entry-on-cards.md`, `docs/ideas/unsaved-work-followups.md`.
 Do: their §6 Retarget rows, and D-4 for any other T-2 hit outside `docs/deployment-plan/README.md`.
 Check: T-2 lists only `docs/deployment-plan/README.md` hits.
 
@@ -376,18 +376,18 @@ Must stay green: everything `scripts/check-pr.sh` runs (D-7). Most likely to bre
 
 1. Open `docs/deployment-plan/README.md` on the branch in GitHub's file view. Spike 18 is the first Completed row, and its link opens the decisions note.
 2. In the note, open each Live models link and each Leftovers link. Each opens.
-3. Open `docs/ideas/unsaved-work-followups.md` and follow the Status line's link: it opens the note's Decisions (the file is *(new)* in #1187).
+3. Open `docs/ideas/unsaved-work-followups.md` and follow the Status line's link: it opens the note's Decisions.
 
 ## 11. Risks and stop conditions
 
 | Risk | Mitigation |
 | --- | --- |
 | A link into `spike-18/` added on `main` after the planning base | T-1 and T-2 run on the branch; D-4's forms |
-| #1187 merged with text other than its `e7ed51c` head | The Retarget and Re-home anchors are checked at the base (Stop conditions) |
+| A Spike 19 or 20 PR edits a Retarget or Re-home line before this branch is cut | The anchors are checked at the base (Stop conditions); T-1 and T-2 catch a moved link |
 
 **Stop and report if:**
 
-- #1187 is not merged into the branch's base, or any PR-map row other than S18-99 is not `Landed …` or `Descoped …` there.
+- Any PR-map row other than S18-99 is not `Landed …` or `Descoped …` on the branch's base.
 - A place §6 Re-home or §6 Retarget names (a heading, a sentence, a "Today" cell) does not match its file at the base.
 - A symbol a Re-home block quotes no longer exists at the base (`rg` it): skip that block, leave its note row out, and list it in the PR body.
 - T-1 shows a broken link that D-4 does not decide.
