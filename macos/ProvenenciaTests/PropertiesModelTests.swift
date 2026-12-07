@@ -215,7 +215,7 @@ struct PropertiesModelTests {
         struct Row: Decodable { var typeKey: String }
         struct File: Decodable { var types: [Row] }
         let file = try JSONDecoder().decode(
-            File.self, from: Data(contentsOf: repoFileURL("api/ffi/handlers/testdata/subject_type_presentations.json"))
+            File.self, from: Data(contentsOf: repoFileURL(subjectTypePresentationsPath))
         )
         let presentations = try goSubjectTypePresentations()
         #expect(Set(presentations.keys) == Set(file.types.map(\.typeKey)))

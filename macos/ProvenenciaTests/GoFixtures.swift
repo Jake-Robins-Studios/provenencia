@@ -11,7 +11,7 @@ func repoFileURL(_ path: String) -> URL {
 }
 
 /// Where Go's `TestSubjectTypePresentationsFile` pins the presentations the engine sends.
-private let subjectTypePresentationsPath = "api/ffi/handlers/testdata/subject_type_presentations.json"
+let subjectTypePresentationsPath = "api/ffi/handlers/testdata/subject_type_presentations.json"
 
 private struct GoPresentationsFile: Decodable {
     struct Row: Decodable {
