@@ -18,14 +18,14 @@ Use this folder when something useful pops up mid-work and would otherwise get l
 
 ### Evidence graph and canvas
 
-- [`evidence-graph-followups.md`](evidence-graph-followups.md) — card image memory, upward shadows, P3 color drift, keyboard multi-select, reloading sign
-- [`evidence-graph-structure-shortcuts.md`](evidence-graph-structure-shortcuts.md) — place or paste a common cluster; field hints from transcription
+- [`evidence-graph-followups.md`](evidence-graph-followups.md) — card image memory, keyboard multi-select, reloading sign, primary subject, stale caches
+- [`evidence-graph-structure-shortcuts.md`](evidence-graph-structure-shortcuts.md) — place or paste a common cluster (meant for Spike 21); field hints from transcription
 - [`graph-canvas-second-host.md`](graph-canvas-second-host.md) — what a family-tree canvas host still needs from GraphCanvas
 
 ### Citation composer and media
 
-- [`evidence-entry-on-cards.md`](evidence-entry-on-cards.md) — arm a Citation on the graph and type Observations into the Subject cards; the composer shrinks to a Citation editor (dogfood 2026-12-01)
-- [`citation-composer-followups.md`](citation-composer-followups.md) — bridge-mode subject filter; cropped citation preview; a citation preview beside each metadata board (from S15-65)
+- [`citation-window.md`](citation-window.md) — a read-only window showing a Citation's page and region beside the graph (parked from Spike 19)
+- [`citation-composer-followups.md`](citation-composer-followups.md) — a citation preview beside each metadata board (from S15-65)
 - [`depictions-and-likenesses.md`](depictions-and-likenesses.md) — Spike 10 / 14 leftovers (page-change confirm, PDF Artifact thumbnails, audit items)
 - [`gallery-viewer-whole-image.md`](gallery-viewer-whole-image.md) — the picture viewer shows the whole source image with the likeness outlined on hover; PDF pages through the crop code (user, 2026-12-03)
 - [`audio-video-sources.md`](audio-video-sources.md)

@@ -1,0 +1,296 @@
+# Evidence entry on the cards
+
+**Status:** design for [Spike 19](README.md). Started 2026-12-01 from dogfooding as an idea; pulled into Spike 19 on 2026-12-07, when the user reshaped the Citations sidebar into a floating Citations control, settled the row's key flow and the composer's two columns, and took keyboard navigation and Move to Citation into the spike. PR order is the [map](deployment-plan.md), not this file. It replaces parts of what Spikes 7 and 8 built ([Spike 7](../archive/spike-7/README.md), [Spike 8](../archive/spike-8/README.md)).
+
+**In one line:** pick a Citation in a floating control on the Evidence graph, then type Observations straight into the Subject cards. The Citation composer shrinks to the Citation itself: locator, transcription, citation fields and its metadata board. It stops being a second place to read and write Observations.
+
+## What dogfooding showed
+
+1. **Few Citations, many Observations.** We assumed the two would be roughly even. In practice a Source usually has one Citation, or a handful. A single-page document rarely needs more than one. A census page gets one Evidence graph per household, so a graph rarely has more than about five Citations on one Artifact. Most of the typing goes into Observations.
+2. **Too much travel between two places.** Adding a property means leaving the graph for the composer, filling in a modal dialog, saving, and going Back. The researcher keeps crossing between two views of the same Observations.
+3. **Observations are shown twice.** The cards show a Subject's Observations, and the composer's right-hand column (`CitationComposerSubjectGroups`) shows them again, grouped by Subject. The cards are the better of the two: they are clear, and working with them feels good.
+4. **The fastest rhythm is one Subject at a time.** Pick a person, then type name, birth date, age and residence one after another. Today every property is its own trip through the New observation dialog.
+5. **The composer's narrow layout is bad.** Below a width (`CitationComposerColumnLayout.panel`) the evidence column moves above the Artifact viewer and takes 55% of the height. The user wants it gone (2026-12-07).
+
+## How it works today
+
+- **Evidence graph** (`EvidenceGraphView`, `EvidenceGraphModel`). Each card is painted into a cached image (`GraphCanvasItemView`, since S11-21). A card has a header, a ruled row for each cited property, an Add property row and the Promote footer. The canvas already has armed tools (`armedKind`, `armedConnect`, `armedSelect`) and an input mode (`EvidenceCanvasInputMode`). The header at the top right lists the Source's files (`EvidenceGraphFiles`) with an **Open** button (`openSelectedFile`, `ProjectFiles.openObject`) that hands the file to its default app.
+- **Citation composer** (`CitationComposerView`). A workspace place (Spike 7, Option B). Three columns: the Artifact viewer, the evidence column (440 pt: locator, transcription, citation fields, depictions, and an Edit metadata… line that opens `CitationMetadataSheet`), and the 520 pt observations column, which lists every Observation on the Citation grouped by Subject. A new Observation is entered in a 520 pt form dialog (`CitationComposerAuthoringBox`) with property and bridge modes. Below a width, the evidence column stacks above the viewer (`CitationComposerColumnLayout.panel`).
+- **Ways in** (`CitationComposerEntry`): `addProperty` (a card's Add property row), `edit` (a row's pencil), and `connect` (the Connect tool, which writes a cited bridge).
+- **Citations on an Artifact** are listed by `sqlListByArtifact` in `core/database/citations`, sorted by ref.
+- **The rules that stay** (Spike 8): the Citation is the document; Observations commit one row at a time; nothing is deleted by omission; Connect writes the bridge and its edges in one transaction.
+
+## 1. Split the composer's two jobs
+
+The composer does two things today:
+
+- **It edits the Citation:** where on the Artifact (page, region), the transcription, the citation fields, and its metadata.
+- **It edits the Observations on that Citation.**
+
+The cards do the second job better. The composer keeps the first and becomes a **Citation editor**. Because Citations are few, a heavier and more deliberate place for them is fine. Observations are where speed matters. Section 6 has the editor's layout.
+
+## 2. The Citations control
+
+Described by the user 2026-12-07; it replaces the right-edge sidebar of the 2026-12-01 idea.
+
+**A floating control on the graph,** like the add-card toolbar at the top left today. It is unobtrusive and sits over the canvas rather than as a panel bolted onto the side. It holds everything about Citations and files in one place:
+
+- **The Artifact switcher,** moved from the header at the top right, with a control to step through the Source's file-bearing Artifacts (`EvidenceGraphFiles.fileBearing`).
+- **The Open button,** moved with it. It still hands the file to its default app.
+- **The Artifact's Citations,** for this graph (Citations carry a `graph_id`).
+- **New Citation,** always visible.
+
+**The list.**
+
+- **Oldest first, and fixed.** Citations are listed in the order they were made, so a researcher learns where each sits and can click one without reading it. Citation IDs are UUIDv7, so `ORDER BY c.id` gives that order with no new column (`sqlFirstOfSource` already relies on it). `sqlListByArtifact` changes from `ORDER BY c.ref`, everywhere it is read.
+- **Expanded,** each Citation shows its label and the start of its transcription, cut to fit.
+- **Collapsed,** the control takes less room, and every Citation is still there as a condensed button that can be clicked. The collapsed shape is the designer's call.
+- **One Citation is selected.** Clicking a Citation selects it. Nothing else happens: no dialog, no navigation.
+
+**Which Citation is selected.**
+
+- **Per Artifact, the last one used.** Switching to another Artifact selects the Citation last selected on that Artifact (user, 2026-12-07). An Artifact never visited this visit selects its only Citation if it has one, and otherwise none.
+- **A new or saved Citation is selected.** New Citation opens the composer; its Save comes back to the graph with that Citation selected. The same after Edit.
+- **Remembered on Back,** like other workspace state (`WorkspaceRevisit`).
+- **Not a tool.** The selected Citation does not change the input mode. It sets context for the tools: Add property, Connect and placing a card all cite it.
+- **For new rows only.** Decided 2026-12-01. A card keeps showing every Observation from every Citation together, with nothing marking which Citation backs which row, as today.
+- **No Citation.** When the Artifact has none, the control shows only New Citation, and a card's Add property says a Citation is needed first and points at New Citation.
+
+**Edit and Delete live in a context menu.** Right-click a Citation for **Edit** (opens the composer on it, the same screen as New Citation with the fields filled in) and **Delete** (with its Impact, as the composer's Delete does today). The control carries no Edit or Delete buttons.
+
+## 3. Entry on the Subject card
+
+### The row's key flow
+
+Settled by the user 2026-12-07.
+
+1. **Add property.** Click a card's Add property row, or press Return on it from the keyboard. The row becomes a **property picker**: a type-ahead combo box with the cursor in it, filtered by the Subject type's bindings (`subject_type_properties`), with properties not yet used on this card first.
+2. **Enter picks the property.** The row changes again: the property's name becomes the row's title, as a saved row shows it, and a **value field** opens under it with the cursor in it. Text, integer, term and boolean are typed in the row.
+3. **Enter saves the value.** The row commits (one row-level write, as in Spike 8) and a **fresh Add property row opens** on the same card, with the cursor in its property picker. So the rhythm is property, Enter, value, Enter, property, Enter, value, Enter.
+4. **Escape goes back one step.** In the value field, Escape returns to the property picker with the property still chosen. In an empty property picker, Escape closes the row.
+5. **Clicking off closes it.** Clicking anywhere off the card turns an open row back into the Add property button, discarding what was typed. Cancelling must be that easy (user, 2026-12-07). Leaving the graph with a typed value in an open row goes through the window's unsaved-work check, as every inline draft does ([Spike 18](../spike-18/unsaved-work.md)).
+
+**Polarity.** A small toggle on the row makes a negative Observation. Its look is the designer's.
+
+**Complex values open a sheet.** Names, dates and other structured values open a sheet from the row, with their existing editor in it and the cursor in its first field. Enter (or Save) saves the row, the sheet closes, and a fresh row opens on the card. Because of this, the row never has to fit a name or date form, so the card's width isn't driven by them.
+
+**Pictures open a tight sheet with a draw tool.** A likeness or picture value (a depiction value) opens a minimal sheet: the Citation's page and a draw tool for the region, nothing else. This replaces drawing a depiction in the composer.
+
+**No links to other Subjects in the row.** A property whose value is another Subject is a connection, and Connect makes it ([section 5](#5-connections)).
+
+**Editing a saved row.** Click its value and it opens inline, the same way. This replaces the pencil → composer → edit dialog path.
+
+### The row's context menu
+
+Decided 2026-12-07. Right-click a saved row:
+
+- **Delete.** A confirm sheet, then the existing `DeleteObservation` write.
+- **Move to Citation…** A small sheet with an Artifact selector and a Citation selector (this graph's Citations, oldest first). It is for a row added to the wrong Citation by mistake.
+
+**The move is a true move**, decided 2026-12-01: one audited write that changes the Observation's `citation_id`, keeping its ID and ref. A delete and re-add would lose what points at the Observation:
+
+- its `observation_notes` (cascade-deleted);
+- Identity Claim pins in `identity_claim_evidence` (cascade-deleted, which weakens the claims that pinned it);
+- a person's chosen portrait, `canonical_entities.preferred_likeness_observation_id` (set to null);
+- one continuous audit history, and the `OBS-` ref.
+
+The move checks three things:
+
+- **Same graph.** Already enforced by the writes (`requireSameGraph`), and the sheet only lists this graph's Citations.
+- **Connection rows.** A bridge's edge Observations are locked to it (`edge_locked`). On a bridge card, Move to Citation moves all of that connection's rows together, in the one write.
+- **Pictures.** A depiction's region is validated against its Citation's locator (`ValidateDepictionRegion`). The move runs that check against the new Citation and refuses if it fails.
+
+There is no such write today: the Observation update matches on `id` **and** `citation_id` (`core/database/observations/update.go`), so it can't change the Citation. The move is a new write and RPC, with its audit scope ([`add-audit-scope`](../../../.agents/skills/add-audit-scope/SKILL.md)) and its effects.
+
+### Built in AppKit, by hand
+
+Decided 2026-12-01. The form is AppKit, not SwiftUI. The canvas already is: `GraphCanvasItemView` is an `NSView` that paints itself into a cached image, and `EvidenceCardView` paints the cards with `PVPainter`. The form is low-level and hand-built: its own field views, its own key handling (Return, Tab, Escape) and its own focus ring. That costs more up front. It pays off because nothing sits between us and the responder chain, which is where SwiftUI and `List` caused trouble before.
+
+**The canvas constraint:** cards are cached images, not live views. While a card is being edited, it stops showing its cached image and hosts real AppKit controls in its own subviews. When editing ends, it goes back to the image. Only one card is live at a time. While it is live, the card grows downward, and its edges follow its measured height. `EvidenceSubjectCard.edgeFrame` already reads a measured layout.
+
+**Learn from the metadata board.** [`metadata-board-redesign.md`](../../ideas/metadata-board-redesign.md) records why an inline row editor inside a SwiftUI `List` kept producing focus, height and Tab bugs. Building in AppKit by hand avoids the table. The other lessons still apply: one owner of the draft, one way to enter a value (not four), and Tab order and focus proven in hosted-window tests and the running app before anything is built on top of them.
+
+### 3a. The card's design is open
+
+The cards were designed for reading, before inline entry was on the table. **The look they have today is not a requirement.** If a ground-up card makes the form simpler, easier to build or better to use, redesign the card. Don't fit the form around the current layout.
+
+The parts of today's card that were drawn for reading and may not survive editing:
+
+- **The fixed 264 pt width** (`EvidenceSubjectCard.width`). Names and dates open sheets, so the width only has to suit the simple row; the designer may still change it.
+- **The 46 pt ruled property rows,** with a label above the value and a conflict gutter.
+- **The quiet Add property row and the dashed uncited footer.** With a selected Citation, every card can always take a new row, so the empty state may change.
+- **The polarity toggle** is new to the row and needs a place.
+- **The Promote footer.** It may need to move or hide while a card is live, so the form doesn't end in a button that does something unrelated.
+
+Ideally the painted card and the live card are the same layout, one painted and one with controls in it. Then switching between them moves nothing. If one layout can't serve both, the brief says how the card changes when it becomes live.
+
+### 3b. One brief for the whole card
+
+Decided 2026-12-01. **One design brief covers every change this spike makes to how a Subject or bridge card looks.** The card is designed once, as a whole. It is not reshaped a little by each PR.
+
+This is a deliberate exception to [`add-design-brief`](../../../.agents/skills/add-design-brief/SKILL.md)'s "one brief, one PR" rule. That rule exists because a requirement in a brief that no PR ships gets missed (S15-D1). So each card requirement in this brief names the PR that ships it, and the [map](deployment-plan.md#design-track) lists the brief against every one of those PRs. Views that are not the card (the Citations control, the value sheets, the picture sheet, the Move sheet, the Connect sheet, the composer) keep their own briefs.
+
+The card brief covers every state and part of the card that this spike touches:
+
+- **Painted and live:** the reading card and the editing card, ideally one layout.
+- **Rows:** a saved row, the Add property row, the open row in its property step and its value step, a row being edited, a row with an error, and a row saving.
+- **Value editors in a row:** text, integer, term and boolean typed inline; how a name, date or picture row shows that it opens a sheet.
+- **Polarity:** the toggle, and how a negative row reads.
+- **A row's context menu:** Delete and Move to Citation….
+- **Conflicts:** today's conflict bracket and negated marks, redrawn for the new row.
+- **Empty and uncited states:** a new card with no rows, and a card when no Citation is selected.
+- **Footer:** Promote and the promoted membership row, and what happens to them while the card is live. Since S17-16 the membership row shows the handle's title on one line, so a long event title or place name is cut off, and the canvas has no hover tooltip. The brief decides how a long title fits.
+- **Bridge cards:** the cited sentence, and extra properties on a bridge. The bridge's Edit action and its description go ([section 5](#5-connections)).
+- **Selection, focus and hover:** the selected card, the live card's focus ring, and how a card shows keyboard focus when arrows will move it ([section 7](#7-keyboard-and-voiceover)).
+- **Width and growth:** the card's width (fixed or not), and how it grows downward while edges follow it.
+- **Paint fixes:** shadows that fall downward in the flipped canvas, and cached images in the same color space as the live views ([`evidence-graph-followups.md`](../../ideas/evidence-graph-followups.md) had both).
+- **Light and dark,** and what VoiceOver reads for each state.
+
+## 4. Seeing the Artifact while typing
+
+The reason to visit the composer today is that it puts the Artifact next to the form. In practice the researcher opens the Source's file in its default app with **Open** and types beside it. Open moves into the Citations control, next to the Artifact it opens.
+
+**A Citation window is not this spike** (user, 2026-12-07): a read-only window showing a Citation's page with its region outlined, opened from the control. It is parked in [`ideas/citation-window.md`](../../ideas/citation-window.md).
+
+## 5. Connections
+
+Connect works as today: arm it, click one card, click the other (user, 2026-12-07). The bridge is written onto the selected Citation, with no trip through the composer. When the bridge type needs more (a role, a term, a required property), **a small sheet** asks for it before the write. When it needs nothing, the bridge is saved at once. Extra properties on a bridge (a date on a marriage) use the same inline form as a Subject card.
+
+**The bridge edit sheet goes** (user, 2026-12-02, at the S17-D2 board review). A bridge card's Edit opens a sheet with only a Description field, which is never used. A bridge's Observations are edited on the card and the card can be deleted, which is enough. Dropping it removes the Description field for bridges, the Edit action on bridge cards, `EvidenceGraphModel.editingBridgeKind` and `L10n.BridgeKindCopy.editTitle`.
+
+## 6. The Citation editor
+
+Described by the user 2026-12-07. The composer keeps the Artifact viewer on the left and, **always to its right at every window width**, two columns:
+
+1. **The Citation's fields:** label, locator, transcription, Auto Transcribe and Paste from selection, uncertain transcription and its note, description, notes, and Delete Citation.
+2. **The metadata board** for the Citation's level, shown in the column instead of today's `CitationMetadataSheet`.
+
+**Collapsible, for one screen.** The metadata board column collapses so a researcher on one screen can see the Artifact. Whether only the board collapses or the two columns become an accordion where one is open at a time is the designer's call.
+
+**No stacked layout.** `CitationComposerColumnLayout.panel` and the stacking it drives go.
+
+**Room for the board's changes.** The user expects the design board to bring small changes of its own (moving buttons, adjusting column widths and the like). They are in scope for the composer layout PR once the board is agreed.
+
+| Keeps (Citation editor) | Goes or moves |
+| --- | --- |
+| Artifact viewer and the locator (page, region) | The observations column (`CitationComposerObservationsColumn`, `CitationComposerSubjectGroups`, `CitationObservationRows`) |
+| Transcription, Auto Transcribe, Paste from selection | The New observation dialog (`CitationComposerAuthoringBox`), replaced by the card form |
+| Citation fields and metadata, now a column | The `addProperty`, `edit` (of an Observation) and `connect` entries; new entries for a new Citation and editing one |
+| Delete Citation, with its Impact | Drawing a depiction moves to the picture sheet |
+| | The metadata sheet, replaced by the column |
+| | The narrow stacked layout |
+
+**What else the reshape settles.** The composer's two scrolling columns each remember their scroll on Back (`pvRemembersScroll` needs a second y on the entry). The composer awaits the graph's positions key, so the rows stop reading positions (`EvidenceGraphRows.positions`, kept by S18-10 only for the composer).
+
+## 7. Keyboard and VoiceOver
+
+Agreed with the user 2026-12-01 and taken into this spike 2026-12-07.
+
+**Two audiences.**
+
+- **Everyone** gets the typing loop inside a card ([section 3](#the-rows-key-flow)).
+- **Keyboard navigation users** get everything below. This follows the system setting (System Settings → Keyboard → Keyboard navigation, read as `NSApp.isFullKeyboardAccessEnabled`). With it off, Tab reaches only text fields, as everywhere else on macOS.
+
+Today none of this exists. The canvas turns down keyboard focus (`GraphCanvasDocumentView.acceptsFirstResponder` is `false`), so cards can't be reached from the keyboard (Spike 18's audit M15). VoiceOver reaches them only through the canvas's custom rotors.
+
+**Three levels.** macOS has no ARIA-style landmarks. The same shape is built from AppKit's Tab order (the key view loop), views that handle their own keys once focused, and VoiceOver groups: one stop per group, and keys move inside it.
+
+1. **Regions.** The add-card toolbar (top left), the Citations control, and the cards. Control-Tab and Control-Shift-Tab move between regions; Tab does too outside the graph. Each region remembers its last focused item.
+2. **Items in a region.**
+   - In the toolbar, Left and Right move between buttons; Space or Return arms the tool.
+   - In the Citations control, Up and Down move between Citations; Space or Return selects the Citation.
+   - On the graph, **Tab and Shift-Tab move between cards** (top to bottom, then left to right). **Arrows move the focused card** on the grid. Because the graph keeps Tab, **Control-Tab** leaves it for the next region, the macOS convention for views that use Tab.
+3. **Inside a card.** Return enters the focused card. Tab and Shift-Tab then cycle inside it: the saved rows, the Add property row, then Delete, Promote and Unpromote. Return on a saved row opens it for editing.
+
+**Escape always goes up one level:** value step to property step, an empty open row to the card, the card back to the graph with the card still focused.
+
+**Placing a card by keyboard.** Arm a tool from the keyboard. A ghost card appears beside the focused card or in the middle of the view. Arrows move it a grid cell at a time, Return places it, Escape cancels. The canvas's placement preview already draws a ghost for the mouse; the keyboard moves the same one.
+
+**Connecting by keyboard.** Decided 2026-12-01. Armed by a mouse click, Connect works as today. Armed by keyboard (the shortcut, or Space on the focused toolbar button) with keyboard navigation on, a picker opens: the focused card is the first end, the picker lists the cards it can connect to (the connect matrix already says which kinds pair), and Return makes the connection on the selected Citation, through the sheet of section 5 when the type needs more. With no card focused, the picker asks for both ends.
+
+**Moving a card by keyboard.** Arrows move the focused card one grid cell; **Shift-arrow** moves it one card's width. A run of presses is one move, written once the keys stop or focus leaves. Edges follow as the card moves.
+
+**The Graph menu.** Every shortcut is a menu item first. A **Graph** menu in the menu bar (between View and Window) holds the graph's commands with their shortcuts. Its items are enabled only while an Evidence graph is on screen, through the graph view publishing its model to the menu (SwiftUI's focused scene values), not a shared coordinator. Watch the known issue on Back / Forward in `ProvenenciaApp`: a Scene command kept its first enabled state.
+
+Proposed keys (2026-12-01; the PR that builds the menu checks them against the app's menus as they are then, and against macOS's list):
+
+| Command | Proposed | Why this key |
+| --- | --- | --- |
+| Add Person | ⌥⌘P | P for Person |
+| Add Event | ⌥⌘E | E for Event |
+| Add Place | ⌥⌘L | L for Location; P is taken |
+| Add Organization | (to choose) | Spike 17 added a fourth kind after the table was drawn |
+| Connect | ⌥⌘K | ⌘K is the omnibar, so the Option form |
+| New Citation… | ⌥⌘N | N for New |
+| Next Citation / Previous Citation | ⌥⌘↓ / ⌥⌘↑ | Down and up the control's list |
+| Show / Hide Citations (collapse the control) | ⌥⌘I | The Mac convention for an inspector |
+| Delete (the focused card or row) | ⌘⌫ | The standard Delete |
+| Select All cards | ⌘A | The standard Select All |
+
+Kept clear: the standard menus' ⌘ keys; ⌥⌘ with C, V, F, T, H, M, W, D, 8, = or Esc; ⌃⌘ with F, Q, S, D, Space; everything on ⌃⌥ (VoiceOver); the app's own ⌘[ ⌘] ⌘K ⌘F ⌘N; ⌥↑ / ⌥↓ in the name editor (Spike 18's audit M27: they fire window-wide, which matters once the name sheet sits over the graph); bare arrows and Shift-arrows (they move the card).
+
+**VoiceOver reads the same structure.** Each region is an accessibility group with a label ("Add cards", "Citations", "Evidence graph"). A card is a group whose children are its rows and controls. The live card reads as a form. Keep the existing rotors. The floating control and the sheets need labels and a sensible reading order too.
+
+**One focus model.** The levels are one plain Swift type in `GraphCanvas`, separate from any view: regions contain items, items contain parts, and the rules above say where each key goes.
+
+- Key moves are pure functions ("from card A, Tab goes to card B") with unit tests.
+- The AppKit views draw the focus ring where the model says and pass keys to it.
+- VoiceOver's groups and children come from the same tree.
+- Another canvas (a family tree, [`graph-canvas-second-host.md`](../../ideas/graph-canvas-second-host.md)) gets the same navigation by describing its own regions.
+
+## 8. An AppKit component library for the canvas
+
+Decided 2026-12-01. **The card's AppKit pieces are built as a small, contained component library, with clean separation of concerns and unit tests for each piece.** Every piece (a text field in a row, a type-ahead property picker, a toggle, a focus ring, a row that opens and saves) is hand-built, so they are built well from the start, with real time set aside.
+
+**Two layers, like the rest of the app** ([`design-system-layers.md`](../../design-system-layers.md)):
+
+| Layer | Holds | Rule |
+| --- | --- | --- |
+| **Canvas kit** (content-agnostic, beside `GraphCanvas`) | The field, the type-ahead picker, the toggle, the button, the focus ring, the live-item host (swapping a painted item for live controls and back), the focus model ([section 7](#7-keyboard-and-voiceover)) | No Evidence, catalog or store types, like `GraphCanvas` today |
+| **Evidence card** (in `EvidenceGraph`) | The card's layout, the row (saved, open, editing, saving, error), the add-row form, the footer, the bridge card | Composes the canvas kit. Knows about Observations; never talks to the store directly |
+
+Both layers use the kit's tokens (`PVColor`, `PVSpacing`, type styles) and paint through `PVPainter`. Where a piece looks like an existing `PV*` component, it looks the same: the AppKit version is a second implementation of the same design, not a new design.
+
+**Each component splits the same way:**
+
+- **Layout:** a value type that computes frames from content and width. Pure and unit-tested. The painted card and the live card read the same layout.
+- **State:** a value type for the component's states and the moves between them (a row: rest → property → value → saving → saved or error). Pure, unit-tested for each move.
+- **View:** a thin `NSView` that draws the state at the layout's frames and passes events up.
+- **Controller:** the one place that talks to the store and the session, at the Evidence card layer only.
+
+**Testing.**
+
+- Layout, state and the focus model: plain unit tests ([`add-swift-test`](../../../.agents/skills/add-swift-test/SKILL.md)).
+- Views: hosted in an offscreen window (`hostInBorderlessWindow` in `HostedWindow.swift`), sent real key events (`NSEvent.keyEvent`, as `SourcesOutlineHostedTests` and `PVPopupTests` do), and checked for first responder, Tab order and what was saved.
+- A debug-only gallery window that shows each component on its own, in each state, in light and dark. The card brief's frames can be checked against it.
+
+**Existing code is in scope.** Decided 2026-12-01. Where today's Evidence graph code doesn't meet these standards, refactoring it comes first. What stands out:
+
+- **Layout and paint are one function.** `EvidenceCardView.subject(…)` and `.bridge(…)` measure a card by running the paint code with an optional `PVPainter`. Splitting these into a layout value and a painter that reads it is what lets the live card share the painted card's layout.
+- **Geometry is spread across constants and measurement.** `EvidenceSubjectCard` holds fixed heights (row 46, header 28, footer 36) beside the measured layout. One layout type should own them.
+- **The graph model does many jobs.** `EvidenceGraphModel` (about 1,400 lines) holds the files row, armed tools, create and edit sheets, Promote and Unpromote, composer locations and the graph read. Split it by concern first, so the selected Citation and the focus model have a home.
+- **Tool and sheet state are loose flags** (`armedKind`, `armedConnect`, `armedSelect`, `isCreating`, `editingSubjectID`). One tool enum and one sheet enum replace them (A-32, S12-37).
+- **`EvidenceGraphView`** (about 1,200 lines) holds the header, files row, callouts, palette and sheets together. The Citations control and the Graph menu aren't added to it as is.
+
+**Documented like `GraphCanvas`.** The canvas kit gets a README with a table of its types and a reuse contract, like [`GraphCanvas/README.md`](../../../macos/App/Features/GraphCanvas/README.md). [`add-ui-component`](../../../.agents/skills/add-ui-component/SKILL.md) and `design-system-layers.md` get a line on where AppKit canvas components go.
+
+## One Observation entry model
+
+The composer's authoring path holds model state the cards need: the vocabulary, duplicate checks, custom terms and creating a property. That logic moves into one Observation entry model the card hosts, not a copy (`CitationComposerModel+Authoring`, `CitationComposerVocabulary`, `CitationComposerAuthoring`). Anything later (a Person page "add a fact", Promote) can host it too.
+
+## Data model
+
+No schema change. Every Observation already has exactly one Citation ([`interpretation-layer-data-model.md`](../../interpretation-layer-data-model.md) §7), and the write RPCs already take a Citation ID. The selected Citation is UI state. The engine changes are the Citation list's order and the Move write and RPC.
+
+## What this makes moot
+
+- In [`citation-composer-followups.md`](../../ideas/citation-composer-followups.md): the bridge-mode subject filter, the cropped preview in the New observation dialog, saved lines rebuilding on each keystroke, and the draft state on observation rows. They go with the dialog and the column.
+- The handoff problem in [`evidence-graph-structure-shortcuts.md`](../../ideas/evidence-graph-structure-shortcuts.md): with a selected Citation, a placed cluster is cited when it is created. Those shortcuts are planned for Spike 21.
+- A Property rename leaving the canvas on an old label ([`evidence-graph-followups.md`](../../ideas/evidence-graph-followups.md)) matters more, because the cards become the only place Observations are read. It stays an idea.
+
+## Open questions
+
+Product calls left for the PR plans; `plan-pr` asks them again:
+
+- **Editing a saved row from another Citation** (S19-10). The 2026-12-01 idea selected the row's Citation while it is open. With the control now listing one Artifact's Citations, that may switch the Artifact under the researcher. Select it, or leave the selection alone?
+- **The collapsed control's shape, and whether the composer's columns are an accordion.** The boards decide (S19-D1, S19-D9).
