@@ -1,6 +1,6 @@
 # S17-99 — Close Spike 17 as a decisions note
 
-**Status:** Draft
+**Status:** Planned
 **Spike / slice:** Spike 17 · Spike close
 **Map row:** [`../deployment-plan.md`](../deployment-plan.md#pr-map)
 **Brief:** — (no chrome change: docs only; no view changes)
@@ -13,7 +13,7 @@
 **Rules that bind:** —
 **Context:** [`archive-docs`](../../../../.agents/skills/archive-docs/SKILL.md) "Spike close — checklist" and "Retarget"; [`ship-pr`](../../../../.agents/skills/ship-pr/SKILL.md) § 8 "Finish" step 2 (the close's last commit); precedent commits `85f3cc3cc` (the S16-99 plan) and `659bd0d1f` (its close); [`archive/spike-16/README.md`](../../archive/spike-16/README.md) (shape to match)
 **Planned:** 2026-12-07 against `main` @ `c806063`
-**Review:** — (not reviewed yet)
+**Review:** [`S17-99-close-spike-17.review.md`](S17-99-close-spike-17.review.md) — Fits with changes / Ready with changes, one round, no blocker open
 
 ### Implementer — read this first
 
@@ -98,7 +98,7 @@ Spike 17 is finished: every row of its map has landed or been descoped. This PR 
 | Domain doc | `docs/conclusion-layer-data-model.md` | Sections `# 8. Places and Locations` then `# 9. Canonical merge` … `# 14. Documentation ownership`; line 432 cites "§13 item 5". `docs/data-model-source-interpretation-conclusion.md:230` links `conclusion-layer-data-model.md#12-cross-layer-examples` |
 | Inbound links | `rg -n -o '\[[^]]*\]\([^)]*spike-17/[^)]*\)' --glob '!docs/deployment-plan/spike-17/**' .` | 7 links in 5 files, each in §6 Retarget |
 | Index | `docs/deployment-plan/README.md:53` | § Current: the Spike 17 paragraph (two links), then the Spike 18 paragraph. § Completed starts at Spike 15 |
-| Ideas | `docs/ideas/event-titles-review.md`; `docs/ideas/README.md:49` | The rule table and review questions; no section on readers that title an Event outside `eventtitle.Choose` |
+| Ideas | `docs/ideas/event-titles-review.md`; `docs/ideas/README.md:49` | Its "Two builders" bullet names `handles.go` but not `eventMatchTitle`'s ref branch or `projectCanonicalEntity` |
 | Ideas sweep | `rg -n 'S17-[0-9]+' docs/ideas/` | No idea file is finished by Spike 17; every line naming a Spike 17 PR is past tense |
 
 **Precedent.** `659bd0d1f` and `44d055dc5` closed Spike 16 the same way: one `archive/spike-N/README.md` with Decisions, Refused, Leftovers; re-homes; retargets; one Completed row; the folder emptied but for the plan and its review log. Do not copy its Known traps or Skill changes sections: this spike has no audit and no skill change.
@@ -129,7 +129,7 @@ Spike 17 is finished: every row of its map has landed or been descoped. This PR 
 
 **Builds on.** `archive-docs` close checklist and its link comparison; `ship-pr` step 2; `85f3cc3cc`.
 **Deletes.** Everything in `docs/deployment-plan/spike-17/` but this plan and its review log; the Spike 17 paragraph of `docs/deployment-plan/README.md`.
-**Next adds.** Spike 18's close follows `archive-docs` the same way. A later organization type exception adds a bullet to §9.3 and an `orgTypes` entry.
+**Next adds.** Spike 18's close follows `archive-docs` the same way. A later organization type exception is an `orgTypes` entry.
 
 ### Reach
 
@@ -195,13 +195,22 @@ John, born 1895, died 1970, an Air Force member with no dates: WWI and WWII show
 
 A household is an organization of type `household`: the people under one roof. It is not a family; family is kinship.
 
-- **Type exceptions live in one registry.** `core/database/persondetail` `orgTypes` keys rules by the product's `organization_type` term. `household` is the one entry: its rows go in a Households block on the Person page's Vitals, above Affiliations. Every other type, a researcher's own included, gets the simple rule. The engine sends each row's block (`AffiliationBlock`), and no view checks a type. A later exception is another entry.
-- **Affiliations has one row per organization,** with a facts line per membership. The grouping is display only.
+- **Type exceptions live in one registry.** An exception is an entry in `core/database/persondetail` `orgTypes`, keyed by the product's `organization_type` term; every other type, a researcher's own included, gets the simple rule. The engine sends each row's block (`AffiliationBlock`), and no view checks a type. `household`'s entry puts its rows in a Households block on Vitals; the blocks' layout is in [`macos-client-patterns.md`](macos-client-patterns.md).
 - **Its name is a research label.** "The Smith household" is the handle's label (§6), never a cited `organization_name`.
 - **A person's own residence stays theirs.** Promote does not claim it onto a household's residence, and the Timeline lists both.
 - **A census household** is a household, a membership per person (role `member`, `as_of` the census day), and a `residence` event the household takes part in at the dwelling's Place. There is no census event type and no seeded household role (head, wife, son): who is whose child is kinship.
 - **Boundaries are the researcher's call.** Living alone needs no household. A household that moves stays one household with a new residence event; a person who leaves ends a membership and starts another.
 ```
+
+### Existing sections
+
+STEP-1, in `docs/conclusion-layer-data-model.md`, so the file agrees with §9:
+
+| Where | Today | Becomes |
+| --- | --- | --- |
+| §6 Rules, the bullet starting "Primary kinds" | "Primary kinds (`person`, `event`, `place`) may be created" | "Primary kinds (`person`, `event`, `place`, `organization`) may be created" |
+| §6 Rules, the bullet starting "`label` is" | "`label` is an optional researcher working identifier (for example `Mother of James`)." | "`label` is the handle's research label, an optional researcher working identifier (for example `Mother of James`)." |
+| `# 9. Canonical merge`, after its last paragraph, which ends "an accepted claim wins over a provisional or rejected one." | — | A new paragraph: "When handle merge is built, it has a control for which research label survives (user, 2026-11-28)." |
 
 ### Renumber
 
@@ -226,7 +235,7 @@ STEP-2. Write `docs/deployment-plan/archive/spike-17/README.md` *(new)* with thi
 ```markdown
 # Spike 17 — Organizations and households
 
-**Done** (closed YYYY-MM-DD). Organizations became a fourth Conclusion kind, households first: a researcher records memberships, an organization's events reach a member's Timeline, and households have their own block on the Person page. Every Conclusion handle can carry a research label. The household line ("Also in this household") was dropped. Live models: [`conclusion-layer-data-model.md`](../../../conclusion-layer-data-model.md) §9 and §6, [`seeded-vocabulary.md`](../../../seeded-vocabulary.md), [`matching-model.md`](../../../matching-model.md), [`macos-client-patterns.md`](../../../macos-client-patterns.md), [`promote-graph-alignment.md`](../../../promote-graph-alignment.md), the kit's [`README.md`](../../../../macos/App/DesignSystem/README.md).
+**Done** (closed YYYY-MM-DD). Organizations became a fourth Conclusion kind, households first: a researcher records memberships, an organization's events reach a member's Timeline, and households have their own block on the Person page. Every Conclusion handle can carry a research label. The household line ("Also in this household") was dropped. Live models: [`conclusion-layer-data-model.md`](../../../conclusion-layer-data-model.md) §9 and §6, [`seeded-vocabulary.md`](../../../seeded-vocabulary.md), [`matching-model.md`](../../../matching-model.md), [`macos-client-patterns.md`](../../../macos-client-patterns.md), [`promote-graph-alignment.md`](../../../promote-graph-alignment.md), the kit's [`README.md`](../../../../macos/App/DesignSystem/README.md), [`add-seeded-vocabulary`](../../../../.agents/skills/add-seeded-vocabulary/SKILL.md), [`add-searchable-kind`](../../../../.agents/skills/add-searchable-kind/SKILL.md), [`macos-client.mdc`](../../../../.cursor/rules/macos-client.mdc).
 
 ## Decisions
 
@@ -235,25 +244,21 @@ STEP-2. Write `docs/deployment-plan/archive/spike-17/README.md` *(new)* with thi
 - **The engine owns the title rule.** A handle is titled by its kind's title Property, else its research label, else its ref; each summary sends its title source, and Swift draws it.
 - **Four kind colors are one set,** distinct in light and dark and under three color-vision deficiencies. The values are checked once when chosen; no test keeps them.
 - **A bridge borrows its ends' colors.** Its card is neutral, and each spoke takes the ink of the card it leaves.
-- **Organizations are a fourth kind,** with a name and a type and no structure yet. People join through Membership, with the role on the association key; organizations join events through a bridge of their own and reach places only through events.
-- **Organizations promote like places,** matched on name and type. An unnamed household merges through its members.
-- **The membership window brings an organization's events to a member's Timeline,** derived on read and the same for every type.
-- **Type exceptions live in one registry keyed by the type term.** Households are its one entry, with their own Vitals block; the engine sends the block, and no view checks a type.
-- **Affiliations shows one row per organization,** a facts line per membership; the grouping is display only.
+- **Organizations are a fourth kind,** with no structure yet; the model is `conclusion-layer-data-model.md` §9. The membership window is derived on read and the same for every type; type exceptions are registry entries, and no view checks a type.
 - **A research label is one audited write for every kind,** edited from the Conclusion page header and offered at Promote on a row with neither its kind's title Property nor a label. The app says "research label".
 - **A research label and a card label are separate inputs.** The Conclusion side titles an Event by recorded name, research label, generated title, then ref; the Evidence graph's order is unchanged.
-- **Search ranks without word rarity:** by the share of words matched, the field role, kind priority and the section, then how much of the field the words cover.
+- **Search ranks without word rarity;** BM25 is gone, and the order is `rankKey`'s (`add-searchable-kind`).
 - **Seed changes reach new catalogs only,** each with a one-off script for the dogfood project. The `census` event type left the seed; `occupation` steers a job to a membership in the employer.
 
 ## Refused
 
-A "passes to members" flag on event types. Census household roles. A screen for entering Reconciliation Claims. The household line: a household row listing the other members whose windows overlap (dropped by the user, 2026-12-07).
+A "passes to members" flag on event types. Census household roles. The household line: a household row listing the other members whose windows overlap (dropped by the user, 2026-12-07).
 
 ## Leftovers
 
 | Item | Home |
 | --- | --- |
-| Search and delete impact titling an Event outside the rule | [`event-titles-review.md`](../../../ideas/event-titles-review.md) |
+| Search and delete impact titling an Event outside the rule | [`event-titles-review.md`](../../../ideas/event-titles-review.md) "Two builders" |
 | A review of the whole event title rule | Already in [`event-titles-review.md`](../../../ideas/event-titles-review.md) |
 | Organization structure, members on the Organization page, institutions, household entry shortcuts, entering Reconciliation Claims, life bounds, `place_type` and `address` | Already in [`organizations-later.md`](../../../ideas/organizations-later.md) |
 | A long title cut off in a card footer | Already in [`evidence-entry-on-cards.md`](../../../ideas/evidence-entry-on-cards.md) |
@@ -266,13 +271,13 @@ A "passes to members" flag on event types. Census household roles. A screen for 
 
 ### Leftovers
 
-**Re-home** (STEP-3). Add as a new `## Two readers title an Event outside the rule` section after the last section (`## Cases from the dogfood project`) of `docs/ideas/event-titles-review.md`, with this paragraph:
+**Re-home** (STEP-3). In `docs/ideas/event-titles-review.md` § Questions for the review, replace the bullet that starts "- **Two builders.**" with:
 
 ```markdown
-Two readers title an Event without `eventtitle.Choose`. `core/database/searchindex/handles.go` `eventMatchTitle`'s `default` branch puts a ref-titled Event's full ref in the hit's title; every other kind leaves the title empty and lets `DisplayTitle` fall back to the ref. `core/database/deleteimpact/projectors.go` `projectCanonicalEntity` titles every handle by its research label, else its ref, so the location title of an unlabelled Event is its ref, not its generated title, and a named but unlabelled Person's is its ref too. Swift's delete-impact lines draw the summary instead (`PVDeleteImpact`). (S17-19 review)
+- **Two builders, and two readers outside the rule.** The graph (`core/database/grapheventtitles`) and the summary (`core/database/conclusionsummaries` `eventTitle`) fill `eventtitle.Parts` apart; the card label (row 6) exists on the graph only. `core/database/searchindex/handles.go` spells each rule's English again, and its `eventMatchTitle` `default` branch puts a ref-titled Event's full ref in the hit's title, where every other kind leaves it empty for `DisplayTitle`. `core/database/deleteimpact/projectors.go` `projectCanonicalEntity` titles every handle by its research label, else its ref, so the location title of an unlabelled Event is its ref, not its generated title, and a named but unlabelled Person's is its ref too; Swift's delete-impact lines draw the summary instead (`PVDeleteImpact`). Can one builder and one template set serve all of them? (S17-19 review for the two readers.)
 ```
 
-Key for T-4: `Two readers title an Event outside the rule`.
+Key for T-4: `Two builders, and two readers outside the rule`.
 
 `docs/ideas/README.md:49`: insert `; two readers that title an Event outside the rule` just before ` (user, 2026-12-06)`.
 
@@ -289,7 +294,7 @@ Key for T-4: `Two readers title an Event outside the rule`.
 | `docs/ideas/organizations-later.md:3` | "What ships is in " + link "`spike-17/organizations.md`" → `../deployment-plan/spike-17/organizations.md` + " and " + link "`spike-17/working-labels.md`" → `../deployment-plan/spike-17/working-labels.md` + "." | "What shipped is in " + link "`conclusion-layer-data-model.md`" → `../conclusion-layer-data-model.md#9-organizations-and-households` + " and the Spike 17 " + link "decisions" → `../deployment-plan/archive/spike-17/README.md#decisions` + "." |
 | `docs/ideas/properties-and-terms.md:31` | "See " + link "`spike-17/organizations.md`" → `../deployment-plan/spike-17/organizations.md#vocabulary-changes-that-ride-along` + "." | "See `occupation` in " + link "`seeded-vocabulary.md`" → `../seeded-vocabulary.md` + " §3.2." |
 | `docs/deployment-plan/README.md:53` | The Spike 17 paragraph, two links | Removed; STEP-5 |
-| `docs/deployment-plan/spike-18/deployment-plan.md:387` | "**Spike 17 is open beside this one** (" + link "map" → `../spike-17/deployment-plan.md` + ")." | "**Spike 17 ran beside this one** (" + link "decisions" → `../archive/spike-17/README.md#decisions` + ")." |
+| `docs/deployment-plan/spike-18/deployment-plan.md:387` | "**Spike 17 is open beside this one** (" + link "map" → `../spike-17/deployment-plan.md` + "). Overlapping PRs, ordered in both maps:" | "**Spike 17 ran beside this one** (" + link "decisions" → `../archive/spike-17/README.md#decisions` + "); these overlaps were ordered while both were open:" — the four bullets after it stay |
 | `docs/deployment-plan/spike-18/prs/S18-22-promote-keeps-rankings.md:9` | "**Blocks:** S17-07 (waits on this PR, " + link "Spike 17 map" → `../../spike-17/deployment-plan.md` + ")" | "**Blocks:** S17-07 (waits on this PR; S17-07 landed in #1127)" |
 
 ### Index text
@@ -304,7 +309,7 @@ Key for T-4: `Two readers title an Event outside the rule`.
 
 **STEP-1 — Graduate the organization model**
 Files: `docs/conclusion-layer-data-model.md`, `docs/data-model-source-interpretation-conclusion.md`.
-Do: §6 Domain section, then §6 Renumber (D-1, D-2).
+Do: §6 Domain section, §6 Existing sections, then §6 Renumber (D-1, D-2).
 Check: T-3; `python3 scripts/check-plan-docs.py --links docs/conclusion-layer-data-model.md docs/data-model-source-interpretation-conclusion.md` exits 0.
 
 **STEP-2 — Write the decisions note**
@@ -346,7 +351,7 @@ Commits: as D-7 says, which replaces one per behavior here. T-3 to T-7 run on th
 | T-1 | Script | The comparison block of `archive-docs` "Retarget", then `grep -v '^docs/deployment-plan/spike-17/'` on its output | Prints nothing | AC-3.1, D-5 |
 | T-2 | Script | `rg --hidden -n '\]\([^)]*spike-17/' --glob '!.git/**' --glob '!docs/deployment-plan/spike-17/**' --glob '!docs/deployment-plan/archive/spike-17/**' .` | Every hit's target contains `archive/spike-17` | AC-3.2 |
 | T-3 | Script | `grep -n '^#' docs/conclusion-layer-data-model.md`; `rg -c -F '#13-cross-layer-examples' docs/data-model-source-interpretation-conclusion.md`; `rg -F -c '§14 item 5' docs/conclusion-layer-data-model.md` | AC-2.1's headings in order, 9 – 15 with no repeat; 1; 1 | AC-2.1, AC-2.2, D-1, D-2 |
-| T-4 | Script | `rg -F -c 'Two readers title an Event outside the rule' docs/ideas/event-titles-review.md`; `rg -F -c 'two readers that title an Event outside the rule' docs/ideas/README.md` | 1; 1 | AC-4.1, D-4 |
+| T-4 | Script | `rg -F -c 'Two builders, and two readers outside the rule' docs/ideas/event-titles-review.md`; `rg -F -c '**Two builders.**' docs/ideas/event-titles-review.md`; `rg -F -c 'two readers that title an Event outside the rule' docs/ideas/README.md` | 1; 0; 1 | AC-4.1, D-4 |
 | T-5 | Script | `rg -F` each §6 Drop phrase in the note | Each found | AC-4.2, D-4 |
 | T-6 | Script | `ls docs/deployment-plan/archive/spike-17/`; `wc -l` and `grep '^## '` on the note; after STEP-6, `find docs/deployment-plan/spike-17 -type f` | `README.md` only; 30 – 80 lines; Decisions, Refused, Leftovers; only this plan and its review log | AC-1.1, AC-1.2, AC-1.4, D-3 |
 | T-7 | Script | `sed -n '/^## Current/,/^## Completed/p' docs/deployment-plan/README.md`, and the first two rows under `## Completed` | No "Spike 17" in Current; "Spike 18 — Odds and ends" found; first Completed row Spike 17, second Spike 15 | AC-1.3, D-6 |
@@ -361,7 +366,7 @@ Must stay green: everything `scripts/check-pr.sh` runs (D-8). Most likely to bre
 - [ ] Every T-# in §8 passes
 - [ ] Gate per D-8: check-pr.sh PASS on macOS, or every step but xcode-test and swift-warnings elsewhere plus CI's macOS job green
 - [ ] No Out line was implemented; no file outside §6 was changed
-- [ ] Sweep: T-1 and T-2 at STEP-7; `rg -n 'conclusion-layer-data-model.{0,6}§ ?(9|1[0-4])\b' .agents docs core macos` shows no reference left on an old number; scripts/check-guidance-names.py passes (check-pr runs it)
+- [ ] Sweep: T-1 and T-2 at STEP-7; `rg -n 'conclusion-layer-data-model.{0,6}§ ?(9|1[0-4])\b|conclusion-layer-data-model\.md#(9|1[0-4])-' .agents docs core macos` shows no reference left on an old number; scripts/check-guidance-names.py passes (check-pr runs it)
 - [ ] Version bump: none
 - [ ] Domain section, Renumber, note, Re-home, README insert, Retarget rows and Index text applied as §6 says
 - [ ] This plan and its review log left in place for ship-pr step 2; no Landed note, no completed.md paragraph, no map status change (archive-docs)
