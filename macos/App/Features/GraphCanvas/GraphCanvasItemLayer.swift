@@ -15,8 +15,9 @@ struct GraphCanvasItem {
     var isRaised: Bool = false
     /// The VoiceOver rotor that lists this item, if any.
     var rotor: GraphCanvasRotorEntry?
-    /// Everything the view draws. The view is rebuilt only when this changes,
-    /// so a host can push every item on any state change.
+    /// Everything the view draws. The view is rebuilt only when this changes
+    /// (a live item is rebuilt when it stops being live), so a host can push
+    /// every item on any state change.
     var model: any Equatable
     /// Builds the item's view for ``model``: a ``GraphCanvasItemView`` that
     /// paints in `paint()` and calls `invalidatePaint()` when its content
@@ -35,6 +36,19 @@ struct GraphCanvasPreview {
     var model: any Equatable
     /// Builds the preview's view for ``model``.
     var makeView: @MainActor () -> GraphCanvasItemView
+}
+
+/// The live controls one item hosts over its image: a text input in a card, say.
+/// See ``GraphCanvasItemLayer/live``.
+struct GraphCanvasLive {
+    /// The id of the item that hosts the content.
+    var id: String
+    /// The controls; the host's ``GraphCanvasLiveContentView``. It fills the
+    /// item's content rect and grows with it.
+    var content: NSView
+    /// The content height while live, when taller than the built height; nil
+    /// is the built height.
+    var height: CGFloat? = nil
 }
 
 /// An item's entry in a document-level VoiceOver rotor.
@@ -99,6 +113,25 @@ final class GraphCanvasItemLayer {
     /// The preview's view, for tests.
     private(set) var previewView: GraphCanvasItemView?
 
+    /// The one item that hosts live controls over its image, set by the host
+    /// from its own state, as ``preview`` is. Applied on set and after each
+    /// ``update(_:)``; nil returns the item to its image.
+    ///
+    /// While an item is live its view is not rebuilt, whatever model is pushed,
+    /// so the controls keep first responder; the latest pushed item is held and
+    /// the view is rebuilt from it when live leaves the item, only if its model
+    /// differs from the one the view was built from. A live item keeps its
+    /// built width and never goes below its built height
+    /// (``GraphCanvasItemView/liveContentSize(height:built:)``). The layer
+    /// reports no sizes: the host knows each from that function.
+    var live: GraphCanvasLive? {
+        didSet { applyLive(replacing: oldValue) }
+    }
+
+    /// The latest item pushed with the live item's id, held for the rebuild
+    /// when live leaves it.
+    private var heldLiveItem: GraphCanvasItem?
+
     init(container: NSView) {
         self.container = container
     }
@@ -110,9 +143,11 @@ final class GraphCanvasItemLayer {
         let ids = Set(items.map(\.id))
         let stack = items.filter { !$0.isRaised }.map(\.id) + items.filter(\.isRaised).map(\.id)
         for (id, view) in views where !ids.contains(id) {
+            if live?.id == id { view.removeLive() }
             view.removeFromSuperview()
             views[id] = nil
             models[id] = nil
+            if live?.id == id { heldLiveItem = nil }
             origins[id] = nil
             dragOffsets[id] = nil
             rotorEntries[id] = nil
@@ -120,8 +155,10 @@ final class GraphCanvasItemLayer {
 
         for item in items {
             let view: GraphCanvasItemView
+            let isLive = live?.id == item.id
+            if isLive { heldLiveItem = item }
             if let existing = views[item.id] {
-                if let previous = models[item.id], !item.model.isEqual(to: previous) {
+                if !isLive, let previous = models[item.id], !item.model.isEqual(to: previous) {
                     existing.removeFromSuperview()
                     view = insert(item.makeView(), forID: item.id, in: stack)
                 } else {
@@ -130,10 +167,12 @@ final class GraphCanvasItemLayer {
             } else {
                 view = insert(item.makeView(), forID: item.id, in: stack)
             }
+            let isNewView = views[item.id] !== view
             views[item.id] = view
-            models[item.id] = item.model
+            if !isLive || isNewView { models[item.id] = item.model }
             origins[item.id] = item.origin
             rotorEntries[item.id] = item.rotor
+            if isLive, isNewView, let live { enter(live, view: view) }
             place(item.id)
         }
         order = items.map(\.id)
@@ -230,6 +269,61 @@ final class GraphCanvasItemLayer {
         view.layer?.contentsScale = contentsScale
         previewView = view
         place(view, at: item.origin, offset: .zero)
+    }
+
+    /// Hosts, resizes, swaps or removes the live content for the new ``live``.
+    private func applyLive(replacing previous: GraphCanvasLive?) {
+        if let previous, let live, previous.id == live.id {
+            guard let view = views[live.id] else { return }
+            if previous.content !== live.content {
+                view.removeLive()
+                enter(live, view: view)
+            } else if previous.height != live.height {
+                view.resizeContent(to: GraphCanvasItemView.liveContentSize(
+                    height: live.height, built: view.builtContentSize
+                ))
+            }
+            return
+        }
+        if let previous { leave(previous) }
+        if let live, let view = views[live.id] { enter(live, view: view) }
+    }
+
+    /// Hosts the content in `view` and sizes it for the live height.
+    private func enter(_ live: GraphCanvasLive, view: GraphCanvasItemView) {
+        view.hostLive(live.content)
+        view.resizeContent(to: GraphCanvasItemView.liveContentSize(
+            height: live.height, built: view.builtContentSize
+        ))
+    }
+
+    /// Takes the content off the item, then rebuilds it from the latest pushed
+    /// item if its model changed while live, else returns it to its built size.
+    private func leave(_ previous: GraphCanvasLive) {
+        let held = heldLiveItem
+        heldLiveItem = nil
+        guard let view = views[previous.id] else { return }
+        view.removeLive()
+        if let held, let built = models[previous.id], !held.model.isEqual(to: built) {
+            view.removeFromSuperview()
+            let rebuilt = insert(held.makeView(), forID: previous.id, in: stack)
+            views[previous.id] = rebuilt
+            models[previous.id] = held.model
+            place(previous.id)
+            settlePreview()
+        } else {
+            view.resizeContent(to: view.builtContentSize)
+        }
+    }
+
+    /// The live content's own hit-test result at a point in the container's
+    /// coordinates, nil when nothing is live or the point is over no control.
+    /// The document view lets a click over a live control reach it.
+    func liveHitView(atDocumentPoint point: CGPoint) -> NSView? {
+        guard let live, let view = views[live.id], let content = view.liveContent,
+              let container, view.superview === container
+        else { return nil }
+        return content.hitTest(view.convert(point, from: container))
     }
 
     /// Moves items by live drag offsets (a delta, the same in grid and document space). Items missing from

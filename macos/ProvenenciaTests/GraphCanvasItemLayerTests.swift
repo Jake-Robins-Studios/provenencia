@@ -401,4 +401,180 @@ struct GraphCanvasItemLayerTests {
         #expect(search.result(for: next) == nil)
         #expect(selected == ["s1", "s2"])
     }
+
+    // MARK: Live
+
+    /// An item whose view is `SizedView` at 100x80, so a live item has room to grow.
+    private func liveItem(
+        _ id: String,
+        at origin: CGPoint = .zero,
+        model: String = "v1",
+        counter: BuildCounter? = nil
+    ) -> GraphCanvasItem {
+        GraphCanvasItem(id: id, origin: origin, model: model, makeView: {
+            counter?.counts[id, default: 0] += 1
+            return SizedView(contentSize: CGSize(width: 100, height: 80))
+        })
+    }
+
+    @Test func liveHostsTheContent() throws {
+        let container = flippedContainer()
+        let layer = GraphCanvasItemLayer(container: container)
+        let outset = GraphCanvasItemView.paintOutset
+        layer.update([liveItem("a"), liveItem("b")])
+        let content = NSView()
+        layer.live = GraphCanvasLive(id: "a", content: content)
+        let view = try #require(layer.view(for: "a"))
+        #expect(content.superview === view)
+        #expect(content.frame == CGRect(x: outset, y: outset, width: 100, height: 80))
+        #expect(view.isLive)
+        #expect(try #require(layer.view(for: "b")).isLive == false)
+    }
+
+    @Test func liveHeightResizes() throws {
+        let container = flippedContainer()
+        let layer = GraphCanvasItemLayer(container: container)
+        let outset = GraphCanvasItemView.paintOutset
+        layer.update([liveItem("a", at: CGPoint(x: 50, y: 60))])
+        let view = try #require(layer.view(for: "a"))
+        let origin = view.frame.origin
+        let content = NSView()
+
+        layer.live = GraphCanvasLive(id: "a", content: content, height: 140)
+        #expect(content.frame == CGRect(x: outset, y: outset, width: 100, height: 140))
+        #expect(view.frame.origin == origin)
+
+        layer.live = GraphCanvasLive(id: "a", content: content, height: 60)
+        #expect(content.frame == CGRect(x: outset, y: outset, width: 100, height: 80))
+        #expect(view.frame.origin == origin)
+        #expect(content.superview === view)
+    }
+
+    @Test func liveHoldsAModelChangeUntilItLeaves() throws {
+        let container = flippedContainer()
+        let layer = GraphCanvasItemLayer(container: container)
+        let counter = BuildCounter()
+        layer.update([liveItem("a", counter: counter)])
+        let first = try #require(layer.view(for: "a"))
+        let content = NSView()
+        layer.live = GraphCanvasLive(id: "a", content: content)
+
+        layer.update([liveItem("a", model: "v2", counter: counter)])
+        #expect(layer.view(for: "a") === first)
+        #expect(content.superview === first)
+        #expect(counter.counts["a"] == 1)
+
+        layer.live = nil
+        let rebuilt = try #require(layer.view(for: "a"))
+        #expect(rebuilt !== first)
+        #expect(rebuilt.subviews.isEmpty)
+        #expect(counter.counts["a"] == 2)
+        #expect(container.subviews == [rebuilt])
+    }
+
+    @Test func liveABAIsNotRebuilt() throws {
+        let container = flippedContainer()
+        let layer = GraphCanvasItemLayer(container: container)
+        let counter = BuildCounter()
+        layer.update([liveItem("a", counter: counter)])
+        let first = try #require(layer.view(for: "a"))
+        layer.live = GraphCanvasLive(id: "a", content: NSView(), height: 120)
+
+        layer.update([liveItem("a", model: "v2", counter: counter)])
+        layer.update([liveItem("a", model: "v1", counter: counter)])
+        layer.live = nil
+        #expect(layer.view(for: "a") === first)
+        #expect(counter.counts["a"] == 1)
+    }
+
+    @Test func leavingLiveReturnsToBuiltSize() throws {
+        let container = flippedContainer()
+        let layer = GraphCanvasItemLayer(container: container)
+        let counter = BuildCounter()
+        layer.update([liveItem("a", counter: counter)])
+        let view = try #require(layer.view(for: "a"))
+        let content = NSView()
+        layer.live = GraphCanvasLive(id: "a", content: content, height: 140)
+        #expect(view.contentSize.height == 140)
+
+        layer.live = nil
+        #expect(layer.view(for: "a") === view)
+        #expect(view.subviews.isEmpty)
+        #expect(content.superview == nil)
+        #expect(view.contentSize == CGSize(width: 100, height: 80))
+        #expect(view.frame.height == 80 + 2 * GraphCanvasItemView.paintOutset)
+        #expect(counter.counts["a"] == 1)
+    }
+
+    @Test func removingTheLiveItemDropsItsView() throws {
+        let container = flippedContainer()
+        let layer = GraphCanvasItemLayer(container: container)
+        layer.update([liveItem("a"), liveItem("b")])
+        let content = NSView()
+        layer.live = GraphCanvasLive(id: "a", content: content)
+        let old = try #require(layer.view(for: "a"))
+
+        layer.update([liveItem("b")])
+        #expect(layer.view(for: "a") == nil)
+        #expect(old.superview == nil)
+        #expect(content.superview == nil)
+        #expect(layer.live?.id == "a")
+
+        layer.update([liveItem("a"), liveItem("b")])
+        let fresh = try #require(layer.view(for: "a"))
+        #expect(fresh !== old)
+        #expect(content.superview === fresh)
+    }
+
+    @Test func liveMovesToAnotherItem() throws {
+        let container = flippedContainer()
+        let layer = GraphCanvasItemLayer(container: container)
+        layer.update([liveItem("a"), liveItem("b")])
+        let first = NSView()
+        let second = NSView()
+        layer.live = GraphCanvasLive(id: "a", content: first, height: 140)
+        layer.live = GraphCanvasLive(id: "b", content: second)
+        let a = try #require(layer.view(for: "a"))
+        let b = try #require(layer.view(for: "b"))
+        #expect(a.subviews.isEmpty)
+        #expect(a.contentSize == CGSize(width: 100, height: 80))
+        #expect(second.superview === b)
+
+        // The same id with another content swaps it.
+        let third = NSView()
+        layer.live = GraphCanvasLive(id: "b", content: third)
+        #expect(second.superview == nil)
+        #expect(third.superview === b)
+    }
+
+    @Test func liveForAnUnknownIDHostsOnPush() throws {
+        let container = flippedContainer()
+        let layer = GraphCanvasItemLayer(container: container)
+        layer.update([liveItem("a")])
+        let content = NSView()
+        layer.live = GraphCanvasLive(id: "z", content: content)
+        #expect(content.superview == nil)
+
+        layer.update([liveItem("a"), liveItem("z")])
+        let z = try #require(layer.view(for: "z"))
+        #expect(content.superview === z)
+        #expect(try #require(layer.view(for: "a")).subviews.isEmpty)
+    }
+
+    @Test func liveMovesWithTheContentOrigin() throws {
+        let container = flippedContainer()
+        let layer = GraphCanvasItemLayer(container: container)
+        layer.contentOrigin = { CGPoint(x: 100, y: 0) }
+        layer.update([liveItem("a", at: CGPoint(x: 300, y: 50))])
+        let content = NSView()
+        layer.live = GraphCanvasLive(id: "a", content: content)
+        let view = try #require(layer.view(for: "a"))
+        let viewX = view.frame.minX
+        let contentX = content.convert(CGPoint.zero, to: container).x
+
+        layer.contentOrigin = { CGPoint(x: 50, y: 0) }
+        layer.placeAll()
+        #expect(view.frame.minX == viewX + 50)
+        #expect(content.convert(CGPoint.zero, to: container).x == contentX + 50)
+    }
 }

@@ -131,4 +131,60 @@ struct GraphCanvasItemViewTests {
         #expect(alpha(line - 1) < 5.0 / 255)
         #expect(alpha(line + 1) < 5.0 / 255)
     }
+
+    // MARK: Live controls
+
+    /// A subview that counts how often it is asked to draw.
+    private final class DrawCounter: NSView {
+        var draws = 0
+        override func draw(_ dirtyRect: NSRect) { draws += 1 }
+    }
+
+    @Test func liveContentSizeKeepsWidthAndBuiltHeight() {
+        let built = CGSize(width: 100, height: 80)
+        #expect(GraphCanvasItemView.liveContentSize(height: 140, built: built) == CGSize(width: 100, height: 140))
+        #expect(GraphCanvasItemView.liveContentSize(height: 60, built: built) == CGSize(width: 100, height: 80))
+        #expect(GraphCanvasItemView.liveContentSize(height: nil, built: built) == CGSize(width: 100, height: 80))
+    }
+
+    @Test func resizeKeepsTheTopLeft() {
+        let outset = GraphCanvasItemView.paintOutset
+        let view = view(contentSize: CGSize(width: 100, height: 80))
+        view.setFrameOrigin(CGPoint(x: 10, y: 10))
+        view.updateLayer()
+        let paints = view.paints
+
+        view.resizeContent(to: CGSize(width: 100, height: 140))
+        view.updateLayer()
+        #expect(view.frame.origin == CGPoint(x: 10, y: 10))
+        #expect(view.frame.size == CGSize(width: 100 + 2 * outset, height: 140 + 2 * outset))
+        #expect(view.contentSize == CGSize(width: 100, height: 140))
+        #expect(view.builtContentSize == CGSize(width: 100, height: 80))
+        #expect(view.paints == paints + 1)
+    }
+
+    @Test func hostLiveAddsTheContentAtTheContentFrame() {
+        let outset = GraphCanvasItemView.paintOutset
+        let view = view(contentSize: CGSize(width: 100, height: 80))
+        let content = NSView()
+        view.hostLive(content)
+        #expect(view.isLive)
+        #expect(content.superview === view)
+        #expect(content.frame == CGRect(x: outset, y: outset, width: 100, height: 80))
+
+        view.resizeContent(to: CGSize(width: 100, height: 140))
+        #expect(content.frame == CGRect(x: outset, y: outset, width: 100, height: 140))
+
+        view.removeLive()
+        #expect(!view.isLive)
+        #expect(content.superview == nil)
+    }
+
+    @Test func liveControlsAreNotInTheImage() {
+        let view = view()
+        let counter = DrawCounter(frame: CGRect(x: 24, y: 24, width: 10, height: 10))
+        view.hostLive(counter)
+        _ = view.renderImage(scale: 1)
+        #expect(counter.draws == 0)
+    }
 }
