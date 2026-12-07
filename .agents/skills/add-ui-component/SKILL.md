@@ -30,7 +30,7 @@ macOS thin-client rules: [`.cursor/rules/macos-client.mdc`](../../../.cursor/rul
 ```
 
 **Hand-built AppKit canvas controls are not `DesignSystem/`.** A control drawn and keyed
-by hand for the graph canvas (the field, the live-item host, the focus ring) goes in
+by hand for the graph canvas (the field, the live content view, the focus ring) goes in
 `Features/GraphCanvas/Kit/` when it is content-agnostic, or in the feature folder when it
 is a card (see [`Kit/README.md`](../../../macos/App/Features/GraphCanvas/Kit/README.md)).
 
