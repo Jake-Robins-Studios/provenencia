@@ -97,21 +97,7 @@ struct GraphCanvasEdgeGeometryTests {
     }
 
     @Test func primaryEdgeFrameSharesLayoutTop() {
-        let placed = EvidenceGraphPlacedSubject(
-            subject: CatalogSubject(
-                id: "s1",
-                ref: "CPR-1",
-                sourceID: "src",
-                subjectTypeID: "t",
-                label: "A",
-                description: ""
-            ),
-            kind: .person,
-            typeLabel: "Person",
-            gridX: 2,
-            gridY: 3,
-            isCited: false
-        )
+        let placed = placedSubject()
         let layout = restingHitMap(placed)
         let frame = EvidenceSubjectCard.edgeFrame(for: placed, layout: layout)
         let offset = EvidenceSubjectCard.topLeadingOffset(gridX: 2, gridY: 3)
@@ -122,21 +108,7 @@ struct GraphCanvasEdgeGeometryTests {
     }
 
     @Test func uncitedCardExposesDeleteTargetWithoutPropertyEdit() {
-        let placed = EvidenceGraphPlacedSubject(
-            subject: CatalogSubject(
-                id: "s1",
-                ref: "CPR-1",
-                sourceID: "src",
-                subjectTypeID: "t",
-                label: "A",
-                description: ""
-            ),
-            kind: .person,
-            typeLabel: "Person",
-            gridX: 0,
-            gridY: 0,
-            isCited: false
-        )
+        let placed = placedSubject()
         let actions = EvidenceSubjectCard.actionTargets(for: placed, canCite: true, layout: restingHitMap(placed))
         #expect(actions.contains(where: { $0.id == EvidenceSubjectCard.deleteActionID }))
         #expect(actions.contains(where: { $0.id == EvidenceSubjectCard.editActionID }))
@@ -144,64 +116,18 @@ struct GraphCanvasEdgeGeometryTests {
     }
 
     @Test func citedCardExposesPropertyEditAndDelete() {
-        let observation = CatalogObservation(
-            id: "obs-1",
-            ref: "OBS-1",
-            citationID: "cit-1",
-            subjectID: "s1",
-            propertyID: "p1",
-            polarity: "positive",
-            valueText: "Farmer",
-            valueInteger: nil,
-            valueDateID: "",
-            valueNameID: "",
-            valueSubjectID: "",
-            valueTermID: "",
-            propertyKey: "occupation",
-            propertyLabel: "Occupation",
-            propertyValueType: "text"
-        )
-        let placed = EvidenceGraphPlacedSubject(
-            subject: CatalogSubject(
-                id: "s1",
-                ref: "CPR-1",
-                sourceID: "src",
-                subjectTypeID: "t",
-                label: "A",
-                description: ""
-            ),
-            kind: .person,
-            typeLabel: "Person",
-            gridX: 0,
-            gridY: 0,
-            isCited: true,
-            observations: [observation]
-        )
+        let placed = placedSubject(rows: 1)
         let actions = EvidenceSubjectCard.actionTargets(for: placed, canCite: true, layout: restingHitMap(placed))
         #expect(actions.contains(where: { $0.id == EvidenceSubjectCard.deleteActionID }))
         #expect(actions.contains(where: {
-            $0.id == EvidenceSubjectCard.editPropertyActionID(observationID: "obs-1")
+            $0.id == EvidenceSubjectCard.editPropertyActionID(observationID: "o0")
         }))
         #expect(EvidenceSubjectCard.width == 264)
         #expect(restingHitMap(placed).size.height > restingHitMap(placedSubject(rows: 0)).size.height)
     }
 
     @Test func headerActionHitsCenterOnTrailingIcons() throws {
-        let placed = EvidenceGraphPlacedSubject(
-            subject: CatalogSubject(
-                id: "s1",
-                ref: "CPR-1",
-                sourceID: "src",
-                subjectTypeID: "t",
-                label: "A",
-                description: ""
-            ),
-            kind: .person,
-            typeLabel: "Person",
-            gridX: 0,
-            gridY: 0,
-            isCited: false
-        )
+        let placed = placedSubject()
         let layout = restingHitMap(placed)
         let frame = EvidenceSubjectCard.edgeFrame(for: placed, layout: layout)
         let actions = EvidenceSubjectCard.actionTargets(for: placed, canCite: true, layout: layout)
@@ -464,22 +390,7 @@ struct GraphCanvasEdgeGeometryTests {
     }
 
     @Test func bridgeOmitsCitationEditWhenCannotCite() {
-        let placed = EvidenceGraphPlacedBridge(
-            subject: CatalogSubject(
-                id: "b1",
-                ref: "CPA-1",
-                sourceID: "src",
-                subjectTypeID: "t",
-                label: "Working",
-                description: ""
-            ),
-            kind: .participation,
-            typeLabel: "Participation",
-            gridX: 0,
-            gridY: 0,
-            isCited: true,
-            rule: CatalogConnectRule.bridge(EvidenceBridgeKind.participation.rawValue, in: CatalogConnectRule.productMatrix)
-        )
+        let placed = placedBridge(extraRows: 0)
         let layout = restingHitMap(placed, in: snapshot(for: placed))
         let actions = EvidenceBridgeCard.actionTargets(for: placed, canCite: false, layout: layout)
         #expect(actions.contains(where: { $0.id == EvidenceBridgeCard.editActionID }))
@@ -711,22 +622,7 @@ struct GraphCanvasEdgeGeometryTests {
     }
 
     @Test func citedBridgeOmitsAddPropertyHitWhenCannotCite() {
-        let placed = EvidenceGraphPlacedBridge(
-            subject: CatalogSubject(
-                id: "b1",
-                ref: "CPA-1",
-                sourceID: "src",
-                subjectTypeID: "t",
-                label: "Working",
-                description: ""
-            ),
-            kind: .participation,
-            typeLabel: "Participation",
-            gridX: 0,
-            gridY: 0,
-            isCited: true,
-            rule: CatalogConnectRule.bridge(EvidenceBridgeKind.participation.rawValue, in: CatalogConnectRule.productMatrix)
-        )
+        let placed = placedBridge(extraRows: 0)
         let actions = EvidenceBridgeCard.actionTargets(
             for: placed,
             canCite: false,
@@ -737,22 +633,7 @@ struct GraphCanvasEdgeGeometryTests {
     }
 
     @Test func uncitedBridgeAddPropertySitsOnTheCardWhenCanCite() {
-        let placed = EvidenceGraphPlacedBridge(
-            subject: CatalogSubject(
-                id: "b1",
-                ref: "CPA-1",
-                sourceID: "src",
-                subjectTypeID: "t",
-                label: "Working",
-                description: ""
-            ),
-            kind: .participation,
-            typeLabel: "Participation",
-            gridX: 0,
-            gridY: 0,
-            isCited: false,
-            rule: CatalogConnectRule.bridge(EvidenceBridgeKind.participation.rawValue, in: CatalogConnectRule.productMatrix)
-        )
+        let placed = placedBridge(cited: false)
         let layout = restingHitMap(placed, in: snapshot(for: placed))
         let withCite = EvidenceBridgeCard.actionTargets(for: placed, canCite: true, layout: layout)
         #expect(withCite.contains(where: { $0.id == EvidenceSubjectCard.addPropertyActionID }))
