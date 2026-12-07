@@ -39,15 +39,16 @@ struct OrganizationDetailTests {
         )
     }
 
-    private func typeField(_ types: [(String, String)]) -> CatalogConclusionField {
-        D.withEngineCounts(D.field(
+    private func typeField(_ types: [(String, String)], counts: CatalogFieldRecordCounts) -> CatalogConclusionField {
+        D.field(
             types.count > 1 ? "mixed" : "single",
             key: "organization_type", label: "Organization type", valueType: "term",
             types.enumerated().map { D.value($0.offset + 1, "kept", term($0.element.0, $0.element.1)) },
             outcomes: types.enumerated().map {
                 D.outcome("t\($0.offset)", "kept", rank: $0.offset + 1, source: "ts\($0.offset)", recorded: term($0.element.0, $0.element.1))
-            }
-        ))
+            },
+            counts: counts
+        )
     }
 
     private func summary(
@@ -68,7 +69,7 @@ struct OrganizationDetailTests {
     /// the kept names and the type.
     @Test func aNamedHouseholdShowsItsNamesAndType() {
         let page = content(detail(
-            fields: [namesField(["Smith", "Smith family"]), typeField([("household", "Household")])],
+            fields: [namesField(["Smith", "Smith family"]), typeField([("household", "Household")], counts: .init(records: 1, sources: 1))],
             summary: summary(names: ["Smith", "Smith family"], type: term("household", "Household"))
         ))
         #expect(page.title == .name("Smith"))
@@ -110,7 +111,7 @@ struct OrganizationDetailTests {
     /// AC-1.4: two records that give different types read mixed; the line shows the first, and
     /// the Type row's sheet lists both records.
     @Test func twoTypesReadMixedAndTheLineShowsTheFirst() {
-        let field = typeField([("military", "Military"), ("government", "Government")])
+        let field = typeField([("military", "Military"), ("government", "Government")], counts: .init(records: 2, sources: 2))
         let page = content(detail(
             fields: [field],
             summary: summary(names: ["Regiment"], type: term("military", "Military"))

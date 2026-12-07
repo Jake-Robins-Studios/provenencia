@@ -30,11 +30,12 @@ struct EventDetailTests {
         _ date: CatalogDateValueInput,
         id: String = "rec"
     ) -> CatalogConclusionField {
-        D.withEngineCounts(D.field(
+        D.field(
             "single", key: key, label: key, valueType: "date",
             [D.value(1, "kept", .date(date))],
-            outcomes: [D.outcome(id, "kept", title: "Census", recorded: .date(date))]
-        ))
+            outcomes: [D.outcome(id, "kept", title: "Census", recorded: .date(date))],
+            counts: .init(records: 1, sources: 1)
+        )
     }
 
     /// The Properties Go names behind each kind of dating (the event period registry's four keys).
@@ -70,21 +71,23 @@ struct EventDetailTests {
     }
 
     /// A multi-valued field of dates: each displayed value with its Source count, one record each, plus
-    /// `denied` records that read as a date but went into no value.
+    /// `denied` records that read as a date but went into no value. `counts` are the ones Go would send.
     private func multiDateField(
         _ key: String,
         _ values: [(date: CatalogDateValueInput, support: Int)],
-        denied: [CatalogDateValueInput] = []
+        denied: [CatalogDateValueInput] = [],
+        counts: CatalogFieldRecordCounts
     ) -> CatalogConclusionField {
-        D.withEngineCounts(D.field(
+        D.field(
             "multiple", key: key, label: key, valueType: "date",
             values.enumerated().map { D.value($0.offset + 1, "kept", support: $0.element.support, .date($0.element.date)) },
             outcomes: values.enumerated().map {
                 D.outcome("\(key)-\($0.offset + 1)", "kept", rank: $0.offset + 1, title: "Census", recorded: .date($0.element.date))
             } + denied.enumerated().map {
                 D.outcome("\(key)-denied-\($0.offset)", "denied", rank: nil, title: "Directory", recorded: .date($0.element))
-            }
-        ))
+            },
+            counts: counts
+        )
     }
 
     private var asOfDating: (low: CatalogDateValueInput, high: CatalogDateValueInput) { (day(1990, 1, 10), day(2015, 2, 10)) }
@@ -143,7 +146,7 @@ struct EventDetailTests {
         let fields = [
             dateField("date", point, id: "point"),
             dateField("start_date", year(1849), id: "start"),
-            multiDateField("as_of", [(year(1820), 1)]),
+            multiDateField("as_of", [(year(1820), 1)], counts: .init(records: 1, sources: 1)),
         ]
         let page = content(detail(fields: fields, summary: dated(dating: dating, properties: [occurrence])))
         #expect(page.rows.map(\.label) == ["Date", "Place"])
@@ -198,10 +201,11 @@ struct EventDetailTests {
         let start = year(1849)
         let end = year(1851)
         let fallFields = [
-            D.withEngineCounts(D.field(
+            D.field(
                 "single", key: SeededPropertyKey.date, label: "Date", valueType: "date", [],
-                outcomes: [D.outcome("rec", "kept", title: "Census", recorded: .date(start))]
-            )),
+                outcomes: [D.outcome("rec", "kept", title: "Census", recorded: .date(start))],
+                counts: .init(records: 1, sources: 0)
+            ),
             dateField("start_date", start, id: "start"),
             dateField("end_date", end, id: "end"),
         ]
@@ -241,10 +245,11 @@ struct EventDetailTests {
             dating: CatalogEventDating(kind: .span, low: start, high: end), properties: [startProperty, endProperty]
         )
         let spanned = content(detail(
-            fields: [D.withEngineCounts(D.field(
+            fields: [D.field(
                 "single", key: SeededPropertyKey.date, label: "Date", valueType: "date", [],
-                outcomes: [D.outcome("rec", "kept", title: "Census", recorded: .date(start))]
-            ))],
+                outcomes: [D.outcome("rec", "kept", title: "Census", recorded: .date(start))],
+                counts: .init(records: 1, sources: 0)
+            )],
             summary: span
         ))
         #expect(spanned.secondaryDate == EventSecondaryDisplay.content(span, locale: en).date)
@@ -266,7 +271,7 @@ struct EventDetailTests {
     }
 
     @Test func asOfRowListsEachAsOfEarliestFirst() {
-        let asOfField = multiDateField("as_of", [(asOfDating.low, 1), (asOfDating.high, 2)], denied: [year(1970)])
+        let asOfField = multiDateField("as_of", [(asOfDating.low, 1), (asOfDating.high, 2)], denied: [year(1970)], counts: .init(records: 3, sources: 2))
         let row = asOfPage(
             fields: [asOfField],
             dating: openBoth()
@@ -299,7 +304,7 @@ struct EventDetailTests {
         let end = dateField("end_date", ys.y2015, id: "end")
 
         let fromAndTwo = row(
-            fields: [start, multiDateField("as_of", [(ys.y1990, 1), (day(2015, 2, 10), 1)])],
+            fields: [start, multiDateField("as_of", [(ys.y1990, 1), (day(2015, 2, 10), 1)], counts: .init(records: 2, sources: 2))],
             dating: CatalogEventDating(kind: .asOf, low: ys.y1985, high: day(2015, 2, 10), openLow: false, openHigh: true)
         )
         #expect(fromAndTwo.lines == ["from 1985", "as of 1990", "as of 10 Feb 2015"])
@@ -309,7 +314,7 @@ struct EventDetailTests {
         ))
 
         let untilOnly = row(
-            fields: [multiDateField("as_of", [(ys.y1990, 1)]), end],
+            fields: [multiDateField("as_of", [(ys.y1990, 1)], counts: .init(records: 1, sources: 1)), end],
             dating: CatalogEventDating(kind: .asOf, low: ys.y1990, high: ys.y2015, openLow: true, openHigh: false)
         )
         #expect(untilOnly.lines == ["as of 1990", "until 2015"])
@@ -317,13 +322,13 @@ struct EventDetailTests {
 
         // An as-of before the start: lines keep the order Go sends, whatever the dates say.
         let before = row(
-            fields: [start, multiDateField("as_of", [(year(1980), 1)])],
+            fields: [start, multiDateField("as_of", [(year(1980), 1)], counts: .init(records: 1, sources: 1))],
             dating: CatalogEventDating(kind: .asOf, low: year(1980), high: ys.y1985, openLow: true, openHigh: false)
         )
         #expect(before.lines == ["from 1985", "as of 1980"])
 
         let closed = row(
-            fields: [start, multiDateField("as_of", [(ys.y1990, 1)]), end],
+            fields: [start, multiDateField("as_of", [(ys.y1990, 1)], counts: .init(records: 1, sources: 1)), end],
             dating: CatalogEventDating(kind: .asOf, low: ys.y1985, high: ys.y2015)
         )
         #expect(closed.lines == ["from 1985", "as of 1990", "until 2015"])
@@ -332,14 +337,15 @@ struct EventDetailTests {
     }
 
     @Test func anAsOfFieldThatIsNotMultipleListsItsFirstValue() {
-        let two = D.withEngineCounts(D.field(
+        let two = D.field(
             "mixed", key: "as_of", label: "as_of", valueType: "date",
             [D.value(1, "kept", .date(asOfDating.low)), D.value(2, "kept", .date(asOfDating.high))],
             outcomes: [
                 D.outcome("as_of-1", "kept", rank: 1, title: "Census", recorded: .date(asOfDating.low)),
                 D.outcome("as_of-2", "kept", rank: 2, title: "Census", recorded: .date(asOfDating.high)),
-            ]
-        ))
+            ],
+            counts: .init(records: 2, sources: 2)
+        )
         let row = asOfPage(fields: [two], dating: openBoth())
         #expect(row.shown.listedValues.map(\.text) == ["as of 10 Jan 1990"])
     }
@@ -348,7 +354,7 @@ struct EventDetailTests {
         let row = asOfPage(
             fields: [
                 dateField("start_date", year(1985), id: "start"),
-                multiDateField("as_of", [(year(1990), 1), (year(2015), 1)]),
+                multiDateField("as_of", [(year(1990), 1), (year(2015), 1)], counts: .init(records: 2, sources: 2)),
             ],
             dating: CatalogEventDating(kind: .asOf, low: year(1985), high: year(2015), openLow: false, openHigh: true)
         )
@@ -360,12 +366,12 @@ struct EventDetailTests {
         let about = CatalogDateValueInput(kind: "point", qualifier: "ABT", startYear: 1990)
         let before = CatalogDateValueInput(kind: "point", qualifier: "BEF", startYear: 2015)
         let two = asOfPage(
-            fields: [multiDateField("as_of", [(about, 1), (before, 1)])],
+            fields: [multiDateField("as_of", [(about, 1), (before, 1)], counts: .init(records: 2, sources: 2))],
             dating: CatalogEventDating(kind: .asOf, low: about, high: before, openLow: true, openHigh: true)
         )
         #expect(two.shown.listedValues.map(\.text) == ["as of abt 1990", "as of bef 2015"])
         let one = asOfPage(
-            fields: [multiDateField("as_of", [(asOfDating.low, 1)])],
+            fields: [multiDateField("as_of", [(asOfDating.low, 1)], counts: .init(records: 1, sources: 1))],
             dating: CatalogEventDating(kind: .asOf, low: asOfDating.low, openLow: true, openHigh: true)
         )
         #expect(one.shown.listedValues.map(\.text) == ["as of 10 Jan 1990"])
@@ -378,20 +384,22 @@ struct EventDetailTests {
             content(detail(fields: fields, summary: dated(properties: all))).rows[0]
         }
         func unshown(_ key: String, _ id: String) -> CatalogConclusionField {
-            D.withEngineCounts(D.field(
+            D.field(
                 "single", key: key, label: key, valueType: "date", [],
-                outcomes: [D.outcome(id, "kept", title: "Census", recorded: .date(year(1849)))]
-            ))
+                outcomes: [D.outcome(id, "kept", title: "Census", recorded: .date(year(1849)))],
+                counts: .init(records: 1, sources: 0)
+            )
         }
         let dField = unshown("date", "d"), sField = unshown("start_date", "s")
         let one = page([dField])
         #expect(one.label == "Date" && one.shown.emptyText == "Nothing recorded")
         #expect(one.provenanceContent(records: D.readOf(dField)).records.map(\.id) == ["d"])
 
-        let asOfField = D.withEngineCounts(D.field(
+        let asOfField = D.field(
             "multiple", key: "as_of", label: "As of", valueType: "date", [],
-            outcomes: [D.outcome("a", "denied", rank: nil, title: "Census", recorded: .date(year(1849)))]
-        ))
+            outcomes: [D.outcome("a", "denied", rank: nil, title: "Census", recorded: .date(year(1849)))],
+            counts: .init(records: 1, sources: 0)
+        )
         let asOf = page([asOfField])
         #expect(asOf.label == "Date" && asOf.shown.emptyText == "Nothing recorded")
         #expect(asOf.provenanceContent(records: D.readOf(asOfField)).records.map(\.id) == ["a"])
@@ -422,7 +430,7 @@ struct EventDetailTests {
         func lines(_ label: String) -> Int { label.split(separator: ";").count }
         let years = (0..<900).map { (date: year(Int32(1100 + $0)), support: 1) }
         let dates = asOfPage(
-            fields: [multiDateField("as_of", years)],
+            fields: [multiDateField("as_of", years, counts: .init(records: 900, sources: 900))],
             dating: CatalogEventDating(kind: .asOf, low: year(1100), high: year(1999), openLow: true, openHigh: true)
         )
         #expect(lines(dates.accessibilityLabel(pages: 0)) == 20)
@@ -430,7 +438,7 @@ struct EventDetailTests {
         #expect(dates.accessibilityLabel(pages: 0) == dates.accessibilityLabel)
 
         let twentyOne = asOfPage(
-            fields: [multiDateField("as_of", (0..<21).map { (date: year(Int32(1100 + $0)), support: 1) })],
+            fields: [multiDateField("as_of", (0..<21).map { (date: year(Int32(1100 + $0)), support: 1) }, counts: .init(records: 21, sources: 21))],
             dating: CatalogEventDating(kind: .asOf, low: year(1100), high: year(1120), openLow: true, openHigh: true)
         )
         #expect(lines(twentyOne.accessibilityLabel(pages: 0)) == 21)
@@ -447,11 +455,12 @@ struct EventDetailTests {
         #expect(empty.accessibilityLabel(pages: 0) == empty.accessibilityLabel)
 
         let ranks: [Int] = Array(1...25)
-        let names = D.withEngineCounts(D.field(
+        let names = D.field(
             "multiple", key: "toponym", label: "Name", valueType: "text",
             ranks.map { D.value($0, "kept", .text("Name \($0)")) },
-            outcomes: ranks.map { D.outcome("n\($0)", "kept", rank: $0, recorded: .text("Name \($0)")) }
-        ))
+            outcomes: ranks.map { D.outcome("n\($0)", "kept", rank: $0, recorded: .text("Name \($0)")) },
+            counts: .init(records: 25, sources: 25)
+        )
         let place = PlaceDetailContent.namesRow(names, locale: en)
         #expect(lines(place.accessibilityLabel(pages: 0)) == 20)
         #expect(lines(place.accessibilityLabel(pages: 1)) == 25)
