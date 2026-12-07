@@ -49,6 +49,8 @@ package.json            # versioning rule: do not add one
 Components/Forms/PVInput.swift      # design-system-layers: incorrect folder layout
 Components/PVInput.swift            # same
 Components/Research/PVMark.swift    # same
+Components/PVButton    # design-system-layers: a folder name may not carry PV
+ideas/archive           # archive-docs: there is no such folder; do not keep one
 
 # Paths: files outside the repo
 macos/Core              # the dylib's build folder; gitignored

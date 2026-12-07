@@ -61,7 +61,7 @@ APPLE = re.compile(r"^(NS|UI|CG|CF|PDF|AV|QL|VN|CA|PBX|XC)[A-Z]")
 CLIENT_DOCS = ("docs/macos-client-patterns.md", "docs/design-system-layers.md", "macos/App/DesignSystem/README.md")
 PATHISH = re.compile(r"^[A-Za-z0-9_.\-/]+$")
 LINE_SUFFIX = re.compile(r":\d+(?:-\d+)?$")
-PLACEHOLDER = re.compile(r"(?:^|[/-])(?:N+|0+N)(?:[./]|$)")
+PLACEHOLDER = re.compile(r"(?:^|[/-])(?:N+|0+N)(?:[._/]|$)")
 GO_QUALIFIED = re.compile(r"\.[A-Z]\w*$")
 
 
@@ -115,19 +115,27 @@ def kit_allowed():
 
 
 def repo_paths():
-    """Every file git tracks or would add, and every folder above one, repo-relative."""
+    """(paths, folder names): every file git tracks or would add and every folder
+    above one, repo-relative, and the last segment of each such folder.
+
+    An untracked file that is not ignored counts, so a guide may name a file the
+    same branch adds before it is staged.
+    """
     out = subprocess.run(
         ["git", "ls-files", "--cached", "--others", "--exclude-standard"],
         cwd=ROOT, capture_output=True, text=True, check=True,
     ).stdout.split("\n")
-    paths = set()
+    paths, folders = set(), set()
     for f in filter(None, out):
         parts = f.split("/")
-        paths.update("/".join(parts[:i]) for i in range(1, len(parts) + 1))
-    return paths
+        paths.add(f)
+        for i in range(1, len(parts)):
+            paths.add("/".join(parts[:i]))
+            folders.add(parts[i - 1])
+    return paths, folders
 
 
-def missing_path(span, rel, paths, allow):
+def missing_path(span, rel, paths, folders, allow):
     """The path a backticked span names when nothing in the repo answers to it, else None.
 
     A span is a path when it has a slash or a file extension. It resolves from
@@ -135,8 +143,9 @@ def missing_path(span, rel, paths, allow):
     folder named under its layer, `Components/Button/`), or, with no slash, as
     any file's name. `:42` and a trailing slash are dropped, and a Go
     package-qualified name (`core/x.Name`) is read as its package. A span is
-    reported only when it names a file or starts at a folder that the repo root
-    or the guide's folder holds: `origin/main` and `TestX/case` are not paths.
+    reported only when it names a file or starts with a folder name the repo
+    holds somewhere (`Features/Catalog/` in the patterns doc): `origin/main` and
+    `TestX/case` are not paths.
     A bare extension, an absolute path, `path/to/…` and an `N` placeholder
     (`NNNNNN.sql`, `spike-N/`) are skipped; a path a guide names on purpose
     goes in the allow file.
@@ -151,8 +160,7 @@ def missing_path(span, rel, paths, allow):
             or re.fullmatch(r"\.\w+", p) or PLACEHOLDER.search(p) or p in allow or span in allow):
         return None
     here = os.path.dirname(rel)
-    first = p.split("/", 1)[0]
-    if not has_ext and first not in paths and os.path.normpath(os.path.join(here, first)) not in paths:
+    if not has_ext and p.split("/", 1)[0] not in folders:
         return None
     if p in paths or os.path.normpath(os.path.join(here, p)) in paths:
         return None
@@ -319,7 +327,8 @@ def synced_folders_unlisted():
 
 
 def main():
-    words, allow, paths = code_words(), allowed(), repo_paths()
+    words, allow = code_words(), allowed()
+    paths, folders = repo_paths()
     problems = []
     for path in guide_files():
         rel = os.path.relpath(path, ROOT)
@@ -327,7 +336,7 @@ def main():
             for lineno, line in enumerate(fh, 1):
                 for span in SPAN.findall(line):
                     span = span.strip()
-                    missing = missing_path(span, rel, paths, allow)
+                    missing = missing_path(span, rel, paths, folders, allow)
                     if missing:
                         problems.append(f"{rel}:{lineno}: `{span}` names {missing}, which is not in the repo")
                     if FILE_EXT.search(span) or not NAMEISH.match(span):
