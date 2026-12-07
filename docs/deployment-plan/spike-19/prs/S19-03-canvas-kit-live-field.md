@@ -1,6 +1,6 @@
 # S19-03 — Canvas kit: live-item host, field and focus ring
 
-**Status:** Planned
+**Status:** Landed #1200
 **Spike / slice:** Spike 19 · Slice 1 — Foundations
 **Map row:** [`../deployment-plan.md`](../deployment-plan.md#pr-map)
 **Brief:** — (no chrome change: nothing a researcher sees changes; the canvas kit is drawn only in a Debug-build gallery window, per the map)
@@ -14,6 +14,8 @@
 **Context:** [feature §3 "Built in AppKit, by hand"](../evidence-entry-on-cards.md#built-in-appkit-by-hand), [feature §7](../evidence-entry-on-cards.md#7-keyboard-and-voiceover), [feature §8](../evidence-entry-on-cards.md#8-an-appkit-component-library-for-the-canvas), [`GraphCanvas/README.md`](../../../../macos/App/Features/GraphCanvas/README.md); working rules: "The canvas form is hand-built AppKit", "The canvas controls are bespoke where the card needs them"
 **Planned:** 2026-12-07 against `main` @ `1276d2f`
 **Review:** [`S19-03-canvas-kit-live-field.review.md`](S19-03-canvas-kit-live-field.review.md) — Fits with changes / Ready with changes, 2 rounds, no open blocker; 5,778 words, over budget with the user's agreement (2026-12-07)
+
+**Landed:** differences from the plan. The version is 0.75.5, not 0.75.4: `main` was already at 0.75.4 when this began, so the patch bump is the next patch, and all four `MARKETING_VERSION` lines in `project.pbxproj` moved (the plan counted three). A single-stop `GraphCanvasLiveContentView` leaves its stop's `nextKeyView` nil instead of looping it to itself. The gallery's model wires the pointer and pushes items, `live` and hit targets itself, in the order Escape needs, instead of through `.onChange` handlers.
 
 ### Implementer — read this first
 
