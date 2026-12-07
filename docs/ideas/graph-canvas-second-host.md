@@ -27,9 +27,9 @@ A tree also needs:
 
 ## Selection, group drag and keys
 
-Selection, toggling, marquee finish, activation, group drag and arrow-key moves live in `EvidenceGraphModel`, and the key bridge lives in `EvidenceGraphView.handleKey`.
+`GraphCanvasSelection` holds selection, toggling, marquee finish, activation and the group-drag set (`select`, `toggle`, `finishMarquee(_:additive:within:)`, `dragSet(anchor:order:)`). Group drag's write (`EvidenceGraphModel.commitGroupDrag`, `EvidenceGraphPositionWriter`), arrow-key moves and the key bridge (`EvidenceGraphView.handleKey`) stay in the Evidence graph.
 
-**Shape:** a `GraphCanvasSelection` value type (`select`, `toggle`, `finishMarquee(_:additive:)`, `dragSet(anchor:)`) and a `GraphCanvasKeyCommand` mapping. What Return or Space does, snapping and persistence stay product-side.
+**Shape:** a `GraphCanvasKeyCommand` mapping. What Return or Space does, snapping and persistence stay product-side.
 
 ## Growable document bounds
 

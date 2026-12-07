@@ -172,6 +172,28 @@ struct EvidenceGraphModelTests {
         )
     }
 
+    /// One card's move by `dx`, `dy` cells from its cell.
+    private func cellMove(
+        _ id: String, _ gridX: Int64, _ gridY: Int64, by dx: Int64, _ dy: Int64
+    ) -> EvidenceGraphPositionWriter.Move {
+        EvidenceGraphPositionWriter.Move(
+            subjectID: id,
+            from: CatalogGridCell(gridX: gridX, gridY: gridY),
+            to: CatalogGridCell(
+                gridX: EvidenceGraphPlacement.offsetCell(gridX, by: dx),
+                gridY: EvidenceGraphPlacement.offsetCell(gridY, by: dy)
+            )
+        )
+    }
+
+    private func hasCreateSheet(_ model: EvidenceGraphModel) -> Bool {
+        if case .create = model.sheet { true } else { false }
+    }
+
+    private func createCell(_ model: EvidenceGraphModel) -> CatalogGridCell? {
+        if case .create(_, let cell, _) = model.sheet { cell } else { nil }
+    }
+
     @Test func canvasLabelNamesTheGraph() {
         let store = makeStore()
         let model = makeModel(store: store)
@@ -182,7 +204,7 @@ struct EvidenceGraphModelTests {
         ])
         #expect(model.canvasAccessibilityLabel == "Evidence graph, Jones household")
 
-        model.armedConnect = true
+        model.tool = .connect(origin: nil)
         #expect(model.canvasAccessibilityLabel == L10n.string(model.connectArmedHint))
     }
 
@@ -276,16 +298,15 @@ struct EvidenceGraphModelTests {
         model.beginCreate(at: CGPoint(x: 4_100, y: 4_140))
         let gridX = 2 + EvidenceGraphPlacement.originReserveCells
         let gridY = 3 + EvidenceGraphPlacement.originReserveCells
-        #expect(model.isCreating)
-        #expect(model.pendingGridX == gridX)
-        #expect(model.pendingGridY == gridY)
-        model.draft.label = "Alice"
+        #expect(hasCreateSheet(model))
+        #expect(createCell(model) == CatalogGridCell(gridX: gridX, gridY: gridY))
+        model.sheet?.form?.draft.label = "Alice"
         store.recordedCalls = []
 
         let id = await model.confirmCreate()
         #expect(id != nil)
-        #expect(model.armedKind == nil)
-        #expect(model.isCreating == false)
+        #expect(model.tool == nil)
+        #expect(hasCreateSheet(model) == false)
         #expect(store.recordedCalls.contains {
             $0.hasPrefix("createSubject") && $0.contains("placement=\(gridX),\(gridY)")
         })
@@ -315,9 +336,33 @@ struct EvidenceGraphModelTests {
         model.toggleArm(.event)
         model.beginCreate(at: .zero)
         model.cancelCreate()
-        #expect(model.isCreating == false)
-        #expect(model.armedKind == nil)
+        #expect(hasCreateSheet(model) == false)
+        #expect(model.tool == nil)
         #expect(model.inputMode == .idle)
+    }
+
+    @Test func switchingPlaceKindClearsTheHoverCell() async {
+        let model = makeModel(store: makeStore())
+        await model.prepare()
+        model.toggleArm(.person)
+        model.updateHover(gridPoint: CGPoint(x: 400, y: 400))
+        #expect(model.hoverGridX != nil)
+        #expect(model.ghostPlacedSubject() != nil)
+        model.toggleArm(.event)
+        #expect(model.hoverGridX == nil)
+        #expect(model.hoverGridY == nil)
+        #expect(model.ghostPlacedSubject() == nil)
+    }
+
+    @Test func switchingToConnectClearsTheConnectHoverPoint() async {
+        let model = makeModel(store: makeStore())
+        await model.prepare()
+        model.toggleConnect()
+        model.tool = .connect(origin: "p1")
+        model.updateConnectHover(gridPoint: CGPoint(x: 400, y: 400))
+        #expect(model.connectHoverPoint != nil)
+        model.toggleConnect()
+        #expect(model.connectHoverPoint == nil)
     }
 
     @Test func inputModePlacingWhenArmedIdleWhenCreating() async {
@@ -327,23 +372,64 @@ struct EvidenceGraphModelTests {
         #expect(model.inputMode == .idle)
         model.toggleArm(.person)
         #expect(model.inputMode == .placing(.person))
-        model.beginCreate(at: CGPoint(x: 40, y: 40))
+        let point = CGPoint(x: 130, y: 70)
+        model.beginCreate(at: point)
+        let cell = EvidenceGraphPlacement.cell(at: point)
+        let draft = EvidenceGraphModel.CreateDraft(
+            label: L10n.string(EvidencePrimaryKind.person.descriptor.copy.graphDefaultLabel),
+            description: ""
+        )
+        #expect(model.sheet == .create(
+            .person,
+            at: CatalogGridCell(gridX: cell.gridX, gridY: cell.gridY),
+            form: EvidenceGraphCardForm(draft: draft)
+        ))
+        #expect(model.tool == .place(.person))
         #expect(model.inputMode == .idle)
+    }
+
+    @Test func inputModeProjectsToolShiftAndSheet() async {
+        let store = makeStore()
+        let model = makeModel(store: store)
+        await model.prepare()
+        model.setShiftSelectHeld(true)
+        #expect(model.inputMode == .selecting)
+        model.tool = .connect(origin: nil)
+        #expect(model.inputMode == .connecting)
+        model.setShiftSelectHeld(false)
+        model.tool = .place(.person)
+        model.beginCreate(at: CGPoint(x: 40, y: 40))
+        #expect(model.sheet != nil)
+        #expect(model.inputMode == .idle)
+    }
+
+    @Test func aSheetBlocksTheOther() {
+        let (_, model) = groupModel()
+        model.tool = .place(.person)
+        model.beginCreate(at: CGPoint(x: 40, y: 40))
+        model.beginEdit(subjectID: "p1")
+        #expect(hasCreateSheet(model))
+
+        let (_, editing) = groupModel()
+        editing.beginEdit(subjectID: "p1")
+        editing.tool = .place(.person)
+        editing.beginCreate(at: CGPoint(x: 40, y: 40))
+        #expect(editing.sheet?.editingSubjectID == "p1")
     }
 
     @Test func activateSubjectThenSelectOtherClearsActivation() {
         let store = makeStore()
         let model = makeModel(store: store)
         model.activateSubject(id: "a")
-        #expect(model.selectedSubjectID == "a")
-        #expect(model.activatedSubjectID == "a")
+        #expect(model.selection.single == "a")
+        #expect(model.selection.activated == "a")
         model.selectSubject(id: "b")
-        #expect(model.selectedSubjectID == "b")
-        #expect(model.activatedSubjectID == nil)
+        #expect(model.selection.single == "b")
+        #expect(model.selection.activated == nil)
         model.activateSubject(id: "b")
         model.deactivateSubject()
-        #expect(model.activatedSubjectID == nil)
-        #expect(model.selectedSubjectID == "b")
+        #expect(model.selection.activated == nil)
+        #expect(model.selection.single == "b")
     }
 
     @Test func moveSubjectPersistFailureRevertsAndToasts() async {
@@ -377,14 +463,8 @@ struct EvidenceGraphModelTests {
         store.setSubjectPositionError = CoreInvokeError.coded(
             status: 1, code: "internal.unknown", kind: .internal, params: []
         )
-        let result = await model.moveSubject(
-            subjectID: "s1",
-            fromGridX: 1,
-            fromGridY: 2,
-            deltaX: 1,
-            deltaY: 0
-        )
-        #expect(result == nil)
+        model.moveSubjects([cellMove("s1", 1, 2, by: 1, 0)])
+        await model.positions.lastWrite?.value
         #expect(model.displaySnapshot.subjects.first?.gridX == 1)
         #expect(model.displaySnapshot.subjects.first?.gridY == 2)
         #expect(model.session.toasts.cards.first?.tone == .danger)
@@ -411,7 +491,7 @@ struct EvidenceGraphModelTests {
         let (store, _) = seeded()
         let model = makeModel(store: store, openingSubjectID: "s2")
         await model.prepare()
-        #expect(model.selectedSubjectID == "s2")
+        #expect(model.selection.single == "s2")
         let key = CatalogQueryKey.evidenceGraph(project: model.session.projectKey, graphId: graphID)
         let handle: QueryHandle<EvidenceGraphRows>? = model.session.queryHandle(key)
         let types = model.session.queryHandle(CatalogQueryKey.propertiesWorkspace(project: model.session.projectKey)) as QueryHandle<PropertiesSnapshot>?
@@ -426,12 +506,12 @@ struct EvidenceGraphModelTests {
         // The user selects s1; running prepare() again leaves it.
         model.selectSubject(id: "s1")
         await model.prepare()
-        #expect(model.selectedSubjectID == "s1")
+        #expect(model.selection.single == "s1")
 
         let (bridgeStore, _) = seeded()
         let bridgeModel = makeModel(store: bridgeStore, openingSubjectID: "b1")
         await bridgeModel.prepare()
-        #expect(bridgeModel.selectedSubjectID == "b1")
+        #expect(bridgeModel.selection.single == "b1")
         let bridgeHandle: QueryHandle<EvidenceGraphRows>? = bridgeModel.session.queryHandle(key)
         let bridgeSnapshot = EvidenceGraphSnapshot.build(
             rows: bridgeHandle?.value ?? EvidenceGraphRows(graphId: graphID), types: types?.value?.types ?? [], rules: []
@@ -444,13 +524,13 @@ struct EvidenceGraphModelTests {
         let (goneStore, _) = seeded()
         let goneModel = makeModel(store: goneStore, openingSubjectID: "gone")
         await goneModel.prepare()
-        #expect(goneModel.selectedSubjectID == nil)
+        #expect(goneModel.selection.single == nil)
         #expect(goneModel.openingFocus == nil)
 
         let (plainStore, _) = seeded()
         let plainModel = makeModel(store: plainStore)
         await plainModel.prepare()
-        #expect(plainModel.selectedSubjectID == nil)
+        #expect(plainModel.selection.single == nil)
         #expect(plainModel.openingFocus == nil)
     }
 
@@ -474,19 +554,13 @@ struct EvidenceGraphModelTests {
                 positions: [CatalogSubjectPosition(subjectID: "s1", gridX: limit, gridY: 2)]
             )
         )
-        let result = await model.moveSubject(
-            subjectID: "s1", fromGridX: limit, fromGridY: 2, deltaX: 1, deltaY: 0
-        )
-        #expect(result?.gridX == limit)
+        model.moveSubjects([cellMove("s1", limit, 2, by: 1, 0)])
+        await model.positions.lastWrite?.value
         #expect(model.displaySnapshot.subjects.first?.gridX == limit)
         #expect(store.subjectPositionsBySubject["s1"]?.gridX == limit)
         #expect(model.session.toasts.cards.isEmpty)
 
-        model.moveSubjects([
-            EvidenceGraphModel.KeyEffect.SubjectMove(
-                subjectID: "s1", fromX: Int64.max, fromY: Int64.min, deltaX: 1, deltaY: -1
-            ),
-        ])
+        model.moveSubjects([cellMove("s1", Int64.max, Int64.min, by: 1, -1)])
         #expect(model.displaySnapshot.subjects.first?.gridX == limit)
         #expect(model.displaySnapshot.subjects.first?.gridY == -limit)
     }
@@ -516,9 +590,9 @@ struct EvidenceGraphModelTests {
 
         _ = model.displayText
         _ = model.displaySnapshot
-        _ = model.commitDrag(subjectID: "s1", originGridX: 0, originGridY: 0, delta: CGSize(width: 120, height: 40))
+        _ = model.commitGroupDrag(anchor: "s1", delta: CGSize(width: 120, height: 40))
         _ = model.displayText
-        await model.lastPositionWrite?.value
+        await model.positions.lastWrite?.value
         _ = model.displayText
         let moved = try #require(model.displaySnapshot.subjects.first { $0.id == "s1" })
         #expect(moved.gridX == 3 && moved.gridY == 1)
@@ -530,7 +604,7 @@ struct EvidenceGraphModelTests {
         _ = model.beginGroupDrag(anchor: "s1")
         store.recordedCalls = []
         _ = model.commitGroupDrag(anchor: "s1", delta: CGSize(width: 40, height: 0))
-        await model.lastPositionWrite?.value
+        await model.positions.lastWrite?.value
         _ = model.displayText
         #expect(store.recordedCalls.filter { $0.hasPrefix("setSubjectPosition") }.count == 2)
         #expect(session.derivedBuildCount(text) == 1)
@@ -554,11 +628,9 @@ struct EvidenceGraphModelTests {
                 positions: [CatalogSubjectPosition(subjectID: "s1", gridX: 0, gridY: 0)]
             )
         )
-        let result = model.commitDrag(
-            subjectID: "s1", originGridX: 0, originGridY: 0, delta: CGSize(width: 120, height: 40)
-        )
-        #expect(result == nil)
-        #expect(model.lastPositionWrite == nil)
+        let moves = model.commitGroupDrag(anchor: "s1", delta: CGSize(width: 120, height: 40))
+        #expect(moves.isEmpty)
+        #expect(model.positions.lastWrite == nil)
         #expect(store.recordedCalls.filter { $0.hasPrefix("setSubjectPosition") }.isEmpty)
         #expect(model.displaySnapshot.subjects.first?.gridX == 0)
     }
@@ -588,9 +660,9 @@ struct EvidenceGraphModelTests {
     /// T-17 (AC-1.4): every location the canvas builds names its graph and its Source.
     @Test func graphLocationsCarryTheGraph() async {
         let (_, model) = await promotableModel()
-        let card = model.promoteLocation(for: "s-james")
-        let all = model.promoteAllLocation()
-        let composer = model.composerLocation(for: "s-james")
+        let card = model.locations.promoteLocation(for: "s-james")
+        let all = model.locations.promoteAllLocation()
+        let composer = model.locations.composerLocation(for: "s-james")
         for location in [card, all, composer] {
             #expect(location?.graphId == graphID)
             #expect(location?.sourceId == sourceID)
@@ -644,14 +716,14 @@ struct EvidenceGraphModelTests {
         model.toggleConnect()
         #expect(model.inputMode == .connecting)
         model.toggleArm(.person)
-        #expect(model.armedConnect == false)
+        #expect(model.tool == .place(.person))
         #expect(model.inputMode == .placing(.person))
 
         model.toggleConnect()
         await model.handleConnectPick(subjectID: "p1", kind: .person, label: "Alice")
-        #expect(model.connectOriginID == "p1")
+        #expect(model.tool?.connectOrigin == "p1")
         await model.handleConnectPick(subjectID: "e1", kind: .event, label: "Birth")
-        #expect(model.isCreating == false)
+        #expect(hasCreateSheet(model) == false)
         let handoff = model.consumeComposerHandoff()
         #expect(handoff?.isConnectPrefill == true)
         #expect(handoff?.subjectId == nil)
@@ -700,7 +772,7 @@ struct EvidenceGraphModelTests {
         model.toggleConnect()
         await model.handleConnectPick(subjectID: "e1", kind: .event, label: "Birth")
         await model.handleConnectPick(subjectID: "pl1", kind: .place, label: "Leeds")
-        #expect(model.isCreating == false)
+        #expect(hasCreateSheet(model) == false)
         let handoff = model.consumeComposerHandoff()
         #expect(handoff?.isConnectPrefill == true)
         #expect(handoff?.connectBridgeTypeKey == "location")
@@ -745,9 +817,9 @@ struct EvidenceGraphModelTests {
         model.toggleConnect()
         await model.handleConnectPick(subjectID: "p1", kind: .person, label: "Alice")
         await model.handleConnectPick(subjectID: "pl1", kind: .place, label: "Town")
-        #expect(model.isCreating == false)
-        #expect(model.armedConnect == true)
-        #expect(model.connectOriginID == "p1")
+        #expect(hasCreateSheet(model) == false)
+        #expect(model.tool == .connect(origin: "p1"))
+        #expect(model.tool?.connectOrigin == "p1")
         #expect(model.session.toasts.cards.first?.tone == .danger)
         let refusal = model.session.toasts.cards.first
         #expect(refusal?.title == L10n.string(L10n.CitationComposer.personPlaceTitle))
@@ -851,8 +923,8 @@ struct EvidenceGraphModelTests {
         model.toggleConnect()
         await model.handleConnectPick(subjectID: "e1", kind: .event, label: "A")
         await model.handleConnectPick(subjectID: "e2", kind: .event, label: "B")
-        #expect(model.isCreating == false)
-        #expect(model.connectOriginID == "e1")
+        #expect(hasCreateSheet(model) == false)
+        #expect(model.tool?.connectOrigin == "e1")
         #expect(model.session.toasts.cards.first?.tone == .danger)
     }
 
@@ -883,13 +955,13 @@ struct EvidenceGraphModelTests {
         )
 
         model.beginEdit(subjectID: "p1")
-        #expect(model.editingSubjectID == "p1")
-        #expect(model.draft.label == "Old")
-        model.draft.label = "New name"
-        model.draft.description = "Updated"
+        #expect(model.sheet?.editingSubjectID == "p1")
+        #expect(model.sheet?.form?.draft.label == "Old")
+        model.sheet?.form?.draft.label = "New name"
+        model.sheet?.form?.draft.description = "Updated"
         let id = await model.confirmEdit()
         #expect(id == "p1")
-        #expect(model.editingSubjectID == nil)
+        #expect(model.sheet == nil)
         #expect(store.subjectsByGraph[graphID]?.first?.label == "New name")
         #expect(store.subjectsByGraph[graphID]?.first?.description == "Updated")
     }
@@ -920,8 +992,8 @@ struct EvidenceGraphModelTests {
             )
         )
         model.beginEdit(subjectID: "b1")
-        model.draft.label = "Changed in the dialog"
-        model.draft.description = "New note"
+        model.sheet?.form?.draft.label = "Changed in the dialog"
+        model.sheet?.form?.draft.description = "New note"
         store.recordedCalls = []
         let id = await model.confirmEdit()
         #expect(id == "b1")
@@ -960,21 +1032,11 @@ struct EvidenceGraphModelTests {
             nil,
         ]
         store.setSubjectPositionHold.isOn = true
-        _ = model.commitDrag(
-            subjectID: "s1",
-            originGridX: 1,
-            originGridY: 2,
-            delta: CGSize(width: 160, height: 0)
-        )
-        let olderWrite = model.lastPositionWrite
+        _ = model.commitGroupDrag(anchor: "s1", delta: CGSize(width: 160, height: 0))
+        let olderWrite = model.positions.lastWrite
         await store.setSubjectPositionHold.untilSuspended(1)
-        _ = model.commitDrag(
-            subjectID: "s1",
-            originGridX: 5,
-            originGridY: 2,
-            delta: CGSize(width: 160, height: 0)
-        )
-        let newerWrite = model.lastPositionWrite
+        _ = model.commitGroupDrag(anchor: "s1", delta: CGSize(width: 160, height: 0))
+        let newerWrite = model.positions.lastWrite
         await store.setSubjectPositionHold.untilSuspended(2)
         // Settle the older write (fails) before the newer one (succeeds).
         store.setSubjectPositionHold.release()
@@ -1016,21 +1078,11 @@ struct EvidenceGraphModelTests {
             CoreInvokeError.coded(status: 1, code: "internal.unknown", kind: .internal, params: []),
         ]
         store.setSubjectPositionHold.isOn = true
-        _ = model.commitDrag(
-            subjectID: "s1",
-            originGridX: 1,
-            originGridY: 2,
-            delta: CGSize(width: 160, height: 0)
-        )
-        let olderWrite = model.lastPositionWrite
+        _ = model.commitGroupDrag(anchor: "s1", delta: CGSize(width: 160, height: 0))
+        let olderWrite = model.positions.lastWrite
         await store.setSubjectPositionHold.untilSuspended(1)
-        _ = model.commitDrag(
-            subjectID: "s1",
-            originGridX: 5,
-            originGridY: 2,
-            delta: CGSize(width: 160, height: 0)
-        )
-        let newerWrite = model.lastPositionWrite
+        _ = model.commitGroupDrag(anchor: "s1", delta: CGSize(width: 160, height: 0))
+        let newerWrite = model.positions.lastWrite
         await store.setSubjectPositionHold.untilSuspended(2)
         // Settle the older write (succeeds) before the newer one (fails).
         store.setSubjectPositionHold.release()
@@ -1053,8 +1105,8 @@ struct EvidenceGraphModelTests {
         await model.prepare()
         #expect(model.canCite == false)
         model.toggleArm(.person)
-        #expect(model.armedKind == nil)
-        #expect(model.composerLocation(for: "p1") == nil)
+        #expect(model.tool == nil)
+        #expect(model.locations.composerLocation(for: "p1") == nil)
     }
 
     @Test func canCiteNeedsALinkedArtifact() async {
@@ -1063,7 +1115,7 @@ struct EvidenceGraphModelTests {
         // No graph list value yet: unknown, so the tools stay usable.
         #expect(model.canCite)
         model.toggleArm(.person)
-        #expect(model.armedKind != nil)
+        #expect(model.tool == .place(.person))
 
         store.evidenceGraphsByProject[projectDir] = [
             CatalogEvidenceGraph(
@@ -1072,7 +1124,7 @@ struct EvidenceGraphModelTests {
         ]
         await model.prepare()
         #expect(!model.canCite)
-        #expect(model.armedKind == nil)
+        #expect(model.tool == nil)
 
         // A loaded list without this graph cannot be cited either.
         model.session.setQueryValue(model.session.evidenceGraphsKey, value: [CatalogEvidenceGraph]())
@@ -1249,11 +1301,11 @@ struct EvidenceGraphModelTests {
         #expect(ok.canvasNotice == nil)
 
         // (d) Armed.
-        ok.armedKind = .person
+        ok.tool = .place(.person)
         #expect(ok.canvasNotice == .placing(.person))
 
         // (e) The No-artifact callout outranks the placing banner.
-        noArtifact.armedKind = .person
+        noArtifact.tool = .place(.person)
         #expect(noArtifact.canvasNotice == .noArtifact)
 
         // (f) A failed delete and a missing file, which the researcher just asked for, show ahead of the read error.
@@ -1264,7 +1316,7 @@ struct EvidenceGraphModelTests {
             Issue.record("expected the delete error, got \(String(describing: failed.canvasNotice))")
         }
         failed.deleteImpact.cancel()
-        failed.fileOpenError = "File not found"
+        failed.artifact.fileOpenError = "File not found"
         if case .fileOpenFailed = failed.canvasNotice {} else {
             Issue.record("expected the file-open-failed notice, got \(String(describing: failed.canvasNotice))")
         }
@@ -1295,7 +1347,7 @@ struct EvidenceGraphModelTests {
                 credibility: nil
             )
         )
-        #expect(model.fileRows.map(\.id) == ["P3"])
+        #expect(model.artifact.fileRows.map(\.id) == ["P3"])
     }
 
     @Test func deleteUncitedSubjectSucceeds() async throws {
@@ -1335,6 +1387,7 @@ struct EvidenceGraphModelTests {
                 positions: [CatalogSubjectPosition(subjectID: "s-uncited", gridX: 0, gridY: 0)]
             )
         )
+        model.activateSubject(id: "s-uncited")
         await model.beginDelete(subjectID: "s-uncited")
         #expect(model.pendingImpact?.target.kind == "subject")
         #expect(model.pendingImpact?.target.ref == "CPR-1")
@@ -1343,6 +1396,8 @@ struct EvidenceGraphModelTests {
         let ok = await model.confirmPendingImpact()
         #expect(ok)
         #expect(model.pendingImpact == nil)
+        #expect(model.selection.ids.contains("s-uncited") == false)
+        #expect(model.selection.activated == nil)
         #expect(store.subjectsByGraph[graphID]?.isEmpty == true)
         // Wait for the invalidated evidenceGraph query to finish reloading.
         let handle: QueryHandle<EvidenceGraphRows>? = model.session.queryHandle(
@@ -1720,15 +1775,15 @@ struct EvidenceGraphModelTests {
                 observations: [obsA, obsB]
             )
         )
-        let locA = model.composerLocation(forObservationID: "obs-a", subjectID: "s1")
-        let locB = model.composerLocation(forObservationID: "obs-b", subjectID: "s1")
+        let locA = model.locations.composerLocation(forObservationID: "obs-a", subjectID: "s1")
+        let locB = model.locations.composerLocation(forObservationID: "obs-b", subjectID: "s1")
         #expect(locA != locB)
         #expect(locA?.citationId == "cit-shared")
         #expect(locB?.citationId == "cit-shared")
         #expect(locA?.observationId == "obs-a")
         #expect(locB?.observationId == "obs-b")
         #expect(locA?.subjectId == "s1")
-        #expect(model.composerLocation(for: "s1")?.citationId == nil)
+        #expect(model.locations.composerLocation(for: "s1")?.citationId == nil)
     }
 
     @Test func bridgeCitationEditOpensExistingCitation() async {
@@ -1792,17 +1847,17 @@ struct EvidenceGraphModelTests {
                 observations: [observation]
             )
         )
-        let location = model.composerLocationForBridgeCitation(subjectID: "b1")
+        let location = model.locations.composerLocationForBridgeCitation(subjectID: "b1")
         #expect(location?.citationId == "cit-bridge")
         #expect(location?.subjectId == "b1")
         #expect(location?.observationId == "obs-edge")
-        #expect(model.composerLocation(for: "b1")?.citationId == nil)
+        #expect(model.locations.composerLocation(for: "b1")?.citationId == nil)
         #expect(
-            model.composerLocation(forObservationID: "obs-edge", subjectID: "b1")?.citationId
+            model.locations.composerLocation(forObservationID: "obs-edge", subjectID: "b1")?.citationId
                 == "cit-bridge"
         )
         #expect(
-            model.composerLocation(forObservationID: "obs-edge", subjectID: "b1")?.observationId
+            model.locations.composerLocation(forObservationID: "obs-edge", subjectID: "b1")?.observationId
                 == "obs-edge"
         )
     }
@@ -1825,7 +1880,7 @@ struct EvidenceGraphModelTests {
         #expect(model.connectRules.isEmpty)
         #expect(model.connectRulesError != nil)
         model.toggleConnect()
-        #expect(model.armedConnect == false)
+        #expect(model.tool == nil)
         #expect(model.session.toasts.cards.first?.tone == .danger)
     }
 
@@ -1834,10 +1889,10 @@ struct EvidenceGraphModelTests {
         let model = makeModel(store: store)
         await model.prepare()
         model.toggleConnect()
-        #expect(model.armedConnect)
+        #expect(model.tool == .connect(origin: nil))
         let effect = model.handleKey(.escape, hasFocus: false)
         #expect(effect.handled)
-        #expect(model.armedConnect == false)
+        #expect(model.tool == nil)
     }
 
     @Test func arrowRequestsMoveOfSelectedSubject() {
@@ -1869,9 +1924,7 @@ struct EvidenceGraphModelTests {
         let effect = model.handleKey(.arrow(dx: 1, dy: 0), hasFocus: false)
         #expect(effect.handled)
         #expect(effect.moves == [
-            EvidenceGraphModel.KeyEffect.SubjectMove(
-                subjectID: "p1", fromX: 2, fromY: 3, deltaX: 1, deltaY: 0
-            ),
+            cellMove("p1", 2, 3, by: 1, 0),
         ])
     }
 
@@ -1901,18 +1954,7 @@ struct EvidenceGraphModelTests {
             actionID: EvidenceSubjectCard.editActionID
         )
         #expect(location == nil)
-        #expect(model.editingSubjectID == "p1")
-    }
-
-    @Test func sourcePageLocationUsesSameSourceAndPageSurface() {
-        let model = makeModel(store: makeStore())
-        let location = model.sourcePageLocation(title: "1851 England Census", ref: "SRC-1")
-        #expect(location.section == .sources)
-        #expect(location.sourceId == sourceID)
-        #expect(location.sourceSurface == .page)
-        #expect(location.title == "1851 England Census")
-        #expect(location.ref == "SRC-1")
-        #expect(location.sourceSurface != .graph)
+        #expect(model.sheet?.editingSubjectID == "p1")
     }
 
     // MARK: Promote (S9-04)
@@ -1957,8 +1999,8 @@ struct EvidenceGraphModelTests {
     /// when the card itself is already filed.
     @Test func promoteAllOpensTheExpandedPromotePlace() async {
         let (_, model) = await promotableModel()
-        let card = model.promoteLocation(for: "s-james")
-        let location = model.promoteAllLocation()
+        let card = model.locations.promoteLocation(for: "s-james")
+        let location = model.locations.promoteAllLocation()
         #expect(location?.promoteAll == true)
         #expect(location?.sourceSurface == .promote)
         #expect(location?.sourceId == sourceID)
@@ -1995,8 +2037,8 @@ struct EvidenceGraphModelTests {
                 ]
             )
         )
-        #expect(model.promoteLocation(for: "s-james") == nil)
-        let location = model.promoteAllLocation()
+        #expect(model.locations.promoteLocation(for: "s-james") == nil)
+        let location = model.locations.promoteAllLocation()
         #expect(location?.promoteAll == true)
         #expect(location?.subjectId == "s-james")
     }
@@ -2029,7 +2071,7 @@ struct EvidenceGraphModelTests {
                     observations: observations
                 )
             )
-            return model.promoteLocation(for: "s-james")?.title
+            return model.locations.promoteLocation(for: "s-james")?.title
         }
         #expect(title(label: "James", observations: [name("o1", form: "James Henry Robins")]) == "James Henry Robins")
         #expect(title(label: "James", observations: [name("o1", form: "Not James", polarity: "negative")]) == "James")
@@ -2302,7 +2344,7 @@ struct EvidenceGraphModelTests {
     /// and shows the handle's auto-reconciled name.
     @Test func promotedPersonOpensItsPageAndShowsItsName() async {
         let (store, model) = await promotableModel()
-        #expect(model.openHandle(subjectID: "s-james") == nil)
+        #expect(model.locations.openHandle(subjectID: "s-james") == nil)
         try? await promoteJames(store, model)
         // The summary Go would send with the membership: the Person named James Robins.
         let james = store.membershipBySubject["s-james"]
@@ -2327,7 +2369,7 @@ struct EvidenceGraphModelTests {
         let membership = handle?.value?.memberships.first
         #expect(membership.flatMap { ConclusionSummaryDisplay.namedTitle(membership: $0)?.text } == "James Robins")
 
-        let location = model.openHandle(subjectID: "s-james")
+        let location = model.locations.openHandle(subjectID: "s-james")
         #expect(location?.section == .persons)
         #expect(location?.entityId == membership?.entity.id)
         #expect(location?.ref == membership?.entity.ref)
@@ -2350,7 +2392,7 @@ struct EvidenceGraphModelTests {
         store.subjectPositionsBySubject["s-york"] = CatalogSubjectPosition(subjectID: "s-york", gridX: 4, gridY: 1)
         let model = makeModel(store: store)
         await model.prepare()
-        #expect(model.openHandle(subjectID: "s-fire") == nil)
+        #expect(model.locations.openHandle(subjectID: "s-fire") == nil)
 
         store.seedPromotion(projectDir: projectDir, subjectID: "s-fire", pageSection: .events)
         store.seedPromotion(projectDir: projectDir, subjectID: "s-york", pageSection: .places)
@@ -2363,12 +2405,12 @@ struct EvidenceGraphModelTests {
         #expect(loaded)
         let handle: QueryHandle<EvidenceGraphRows>? = model.session.queryHandle(key)
         let membership = handle?.value?.memberships.first { $0.subjectID == "s-fire" }
-        let location = model.openHandle(subjectID: "s-fire")
+        let location = model.locations.openHandle(subjectID: "s-fire")
         #expect(location?.section == .events)
         #expect(location?.entityId == membership?.entity.id)
         #expect(location?.title == "Fire at York")
         let york = handle?.value?.memberships.first { $0.subjectID == "s-york" }
-        let yorkPage = model.openHandle(subjectID: "s-york")
+        let yorkPage = model.locations.openHandle(subjectID: "s-york")
         #expect(yorkPage?.section == .places)
         #expect(yorkPage?.entityId == york?.entity.id)
         #expect(yorkPage?.title == "York")
@@ -2406,12 +2448,12 @@ struct EvidenceGraphModelTests {
             return handle?.value?.memberships.count == 2
         }
         #expect(loaded)
-        let location = model.openHandle(subjectID: "s-fire")
+        let location = model.locations.openHandle(subjectID: "s-fire")
         #expect(location?.section == .events)
         #expect(location?.entityId == fire.entity.id)
         #expect(location?.ref == fire.entity.ref)
         #expect(location?.title == "The Great Fire")
-        #expect(model.openHandle(subjectID: "s-bare") == nil)
+        #expect(model.locations.openHandle(subjectID: "s-bare") == nil)
     }
 
     @Test func promotedCardShowsMembershipAndNoLongerOffersPromote() async throws {
@@ -2434,7 +2476,7 @@ struct EvidenceGraphModelTests {
         let ids = card.map { EvidenceSubjectCard.actionTargets(for: $0, canCite: true).map(\.id) } ?? []
         #expect(ids.contains(EvidenceSubjectCard.openHandleActionID))
         // Promote is not offered again.
-        #expect(model.promoteLocation(for: "s-james") == nil)
+        #expect(model.locations.promoteLocation(for: "s-james") == nil)
     }
 
     @Test func openHandleHasNoPageYet() async {
@@ -2508,15 +2550,15 @@ struct EvidenceGraphModelTests {
                 credibility: nil
             )
         )
-        #expect(model.fileRows.map(\.id) == ["b", "a"])
-        #expect(model.resolvedFileArtifactID == "a")
-        model.selectedFileArtifactID = "missing"
-        #expect(model.resolvedFileArtifactID == "a")
-        model.fileOpenError = "File not found"
-        model.selectFile("b")
-        #expect(model.fileOpenError == nil)
-        #expect(model.resolvedFileArtifactID == "b")
-        #expect(model.citationCount(for: "b") == 0)
+        #expect(model.artifact.fileRows.map(\.id) == ["b", "a"])
+        #expect(model.artifact.resolvedFileArtifactID == "a")
+        model.artifact.selectedFileArtifactID = "missing"
+        #expect(model.artifact.resolvedFileArtifactID == "a")
+        model.artifact.fileOpenError = "File not found"
+        model.artifact.selectFile("b")
+        #expect(model.artifact.fileOpenError == nil)
+        #expect(model.artifact.resolvedFileArtifactID == "b")
+        #expect(model.artifact.citationCount(for: "b") == 0)
     }
 
     /// A model whose Source has the given file-bearing Artifacts. The project folder does
@@ -2556,18 +2598,18 @@ struct EvidenceGraphModelTests {
 
     @Test func openSelectedFileReportsAMissingFileAndKeepsTheSelection() async {
         let model = await fileModel(artifactIDs: ["a", "b"])
-        model.selectFile("b")
-        await model.openSelectedFile()
+        model.artifact.selectFile("b")
+        await model.artifact.openSelectedFile()
         #expect(
-            model.fileOpenError
+            model.artifact.fileOpenError
                 == L10n.EvidenceGraph.fileNotFoundMessage(name: "Page b", filename: "b.jpg")
         )
-        #expect(model.selectedFileArtifactID == "b")
-        #expect(model.resolvedFileArtifactID == "b")
+        #expect(model.artifact.selectedFileArtifactID == "b")
+        #expect(model.artifact.resolvedFileArtifactID == "b")
 
-        model.selectFile("a")
-        #expect(model.fileOpenError == nil)
-        #expect(model.selectedFileArtifactID == "a")
+        model.artifact.selectFile("a")
+        #expect(model.artifact.fileOpenError == nil)
+        #expect(model.artifact.selectedFileArtifactID == "a")
     }
 
     @Test func openSelectedFileRefusesAScriptByItsTypeAndNamesTheFile() async throws {
@@ -2575,9 +2617,9 @@ struct EvidenceGraphModelTests {
         let rel = "objects/aa/bb/aabb.sh"
         try ArtifactFileFixtures.write(Data("x".utf8), projectDir: projectDir, relPath: rel, mode: 0o644)
         let model = await fileModel(artifactIDs: ["a"], relPath: rel)
-        let row = try #require(model.fileRows.first)
-        await model.openSelectedFile()
-        #expect(model.fileOpenError == L10n.ObjectOpen.refused(filename: row.displayFilename))
+        let row = try #require(model.artifact.fileRows.first)
+        await model.artifact.openSelectedFile()
+        #expect(model.artifact.fileOpenError == L10n.ObjectOpen.refused(filename: row.displayFilename))
         if case .fileOpenFailed = model.canvasNotice {} else {
             Issue.record("canvasNotice \(String(describing: model.canvasNotice)), want .fileOpenFailed")
         }
@@ -2586,39 +2628,39 @@ struct EvidenceGraphModelTests {
     @Test func openSelectedFileIgnoresASecondPressWhileOpening() async {
         let model = await fileModel(artifactIDs: ["a"])
         let opener = SuspendedOpener()
-        model.openObject = { await opener.open($0, $1) }
-        let first = Task { await model.openSelectedFile() }
+        model.artifact.openObject = { await opener.open($0, $1) }
+        let first = Task { await model.artifact.openSelectedFile() }
         await opener.untilCalled()
-        #expect(model.isOpeningFile)
-        await model.openSelectedFile()
+        #expect(model.artifact.isOpeningFile)
+        await model.artifact.openSelectedFile()
         #expect(opener.calls == 1)
         opener.resume(with: .notOpened)
         await first.value
-        #expect(!model.isOpeningFile)
-        #expect(model.fileOpenError != nil)
+        #expect(!model.artifact.isOpeningFile)
+        #expect(model.artifact.fileOpenError != nil)
     }
 
     @Test func armingAToolClearsTheMissingFileError() async {
         let model = await fileModel(artifactIDs: ["a"])
         func missingFileError() async -> String? {
-            await model.openSelectedFile()
-            return model.fileOpenError
+            await model.artifact.openSelectedFile()
+            return model.artifact.fileOpenError
         }
 
         #expect(await missingFileError() != nil)
         model.toggleArm(.person)
-        #expect(model.armedKind == .person)
-        #expect(model.fileOpenError == nil)
+        #expect(model.tool == .place(.person))
+        #expect(model.artifact.fileOpenError == nil)
 
         #expect(await missingFileError() != nil)
         model.toggleConnect()
-        #expect(model.armedConnect)
-        #expect(model.fileOpenError == nil)
+        #expect(model.tool == .connect(origin: nil))
+        #expect(model.artifact.fileOpenError == nil)
 
         #expect(await missingFileError() != nil)
         model.toggleSelect()
-        #expect(model.armedSelect)
-        #expect(model.fileOpenError == nil)
+        #expect(model.tool == .select)
+        #expect(model.artifact.fileOpenError == nil)
     }
 
     // MARK: Box select and group move (S10-20)
@@ -2666,17 +2708,17 @@ struct EvidenceGraphModelTests {
         let (_, model) = groupModel()
         model.selectSubject(id: "p1")
         model.toggleSubjectInSelection(id: "p2")
-        #expect(model.selectedSubjectIDs == ["p1", "p2"])
+        #expect(model.selection.ids == ["p1", "p2"])
         model.toggleSubjectInSelection(id: "b1")
-        #expect(model.selectedSubjectIDs == ["p1", "p2", "b1"])
+        #expect(model.selection.ids == ["p1", "p2", "b1"])
         model.toggleSubjectInSelection(id: "p1")
-        #expect(model.selectedSubjectIDs == ["p2", "b1"])
+        #expect(model.selection.ids == ["p2", "b1"])
         model.toggleSubjectInSelection(id: "ghost")
-        #expect(model.selectedSubjectIDs == ["p2", "b1"])
+        #expect(model.selection.ids == ["p2", "b1"])
         model.activateSubject(id: "p3")
         model.toggleSubjectInSelection(id: "p3")
-        #expect(model.selectedSubjectIDs.isEmpty)
-        #expect(model.activatedSubjectID == nil)
+        #expect(model.selection.ids.isEmpty)
+        #expect(model.selection.activated == nil)
         model.replacePrimarySelection(["p1", "p2"])
         #expect(model.beginGroupDrag(anchor: "p1") == ["p1", "p2"])
     }
@@ -2685,33 +2727,33 @@ struct EvidenceGraphModelTests {
         let (_, model) = groupModel()
         model.toggleSelect()
         model.finishRectangleSelection(["p1", "p2"], additive: false)
-        #expect(model.selectedSubjectIDs == ["p1", "p2"])
-        #expect(model.armedSelect == false)
+        #expect(model.selection.ids == ["p1", "p2"])
+        #expect(model.tool == nil)
         model.selectSubject(id: "p3")
         model.finishRectangleSelection(["p1"], additive: true)
-        #expect(model.selectedSubjectIDs == ["p1", "p3"])
+        #expect(model.selection.ids == ["p1", "p3"])
         model.toggleSelect()
         model.finishRectangleSelection([], additive: false)
-        #expect(model.selectedSubjectIDs.isEmpty)
-        #expect(model.armedSelect == false)
+        #expect(model.selection.ids.isEmpty)
+        #expect(model.tool == nil)
         model.toggleSelect()
         model.selectSubject(id: "p1")
         model.selectSubject(id: nil)
-        #expect(model.armedSelect == true)
+        #expect(model.tool == .select)
     }
 
     @Test func rectangleSelectionKeepsBridges() {
         let (_, model) = groupModel()
         model.replacePrimarySelection(["p1", "b1"])
-        #expect(model.selectedSubjectIDs == ["p1", "b1"])
+        #expect(model.selection.ids == ["p1", "b1"])
         model.selectSubject(id: "b1")
-        #expect(model.selectedSubjectID == "b1")
+        #expect(model.selection.single == "b1")
         model.replacePrimarySelection(["p1", "p2"])
-        #expect(model.selectedSubjectID == nil)
-        model.armedSelect = true
+        #expect(model.selection.single == nil)
+        model.tool = .select
         model.selectSubject(id: nil)
-        #expect(model.armedSelect)
-        #expect(model.selectedSubjectIDs.isEmpty)
+        #expect(model.tool == .select)
+        #expect(model.selection.ids.isEmpty)
     }
 
     @Test func groupDragKeepsTheSet() {
@@ -2719,26 +2761,26 @@ struct EvidenceGraphModelTests {
         model.replacePrimarySelection(["p1", "p2"])
         #expect(model.beginGroupDrag(anchor: "p1") == ["p1", "p2"])
         #expect(model.groupDragIDs == ["p1", "p2"])
-        #expect(model.selectedSubjectIDs == ["p1", "p2"])
+        #expect(model.selection.ids == ["p1", "p2"])
         model.replacePrimarySelection(["p1", "b1"])
         #expect(model.beginGroupDrag(anchor: "b1") == ["b1", "p1"])
         #expect(model.groupDragIDs == ["b1", "p1"])
-        #expect(model.selectedSubjectIDs == ["b1", "p1"])
+        #expect(model.selection.ids == ["b1", "p1"])
         #expect(model.beginGroupDrag(anchor: "p3") == ["p3"])
         #expect(model.groupDragIDs == ["p3"])
-        #expect(model.selectedSubjectIDs == ["p3"])
+        #expect(model.selection.ids == ["p3"])
     }
 
     @Test func arrowMovesEachSelectedSubject() {
         let (_, model) = groupModel()
         model.replacePrimarySelection(["p2", "p1", "b1"])
-        model.armedSelect = true
+        model.tool = .select
         let effect = model.handleKey(.arrow(dx: 1, dy: 0), hasFocus: false)
         #expect(effect.handled)
         #expect(effect.moves == [
-            EvidenceGraphModel.KeyEffect.SubjectMove(subjectID: "p1", fromX: 2, fromY: 3, deltaX: 1, deltaY: 0),
-            EvidenceGraphModel.KeyEffect.SubjectMove(subjectID: "p2", fromX: 4, fromY: 3, deltaX: 1, deltaY: 0),
-            EvidenceGraphModel.KeyEffect.SubjectMove(subjectID: "b1", fromX: 3, fromY: 3, deltaX: 1, deltaY: 0),
+            cellMove("p1", 2, 3, by: 1, 0),
+            cellMove("p2", 4, 3, by: 1, 0),
+            cellMove("b1", 3, 3, by: 1, 0),
         ])
         // Return and Space do nothing while Select is armed or several are selected.
         #expect(model.handleKey(.return, hasFocus: false) == EvidenceGraphModel.KeyEffect())
@@ -2750,10 +2792,10 @@ struct EvidenceGraphModelTests {
         model.replacePrimarySelection(["p1", "p2"])
         let effect = model.handleKey(.arrow(dx: 1, dy: 0), hasFocus: false)
         model.moveSubjects(effect.moves)
-        await model.lastPositionWrite?.value
-        #expect(model.gridCell(for: "p1")?.x == 3)
-        #expect(model.gridCell(for: "p2")?.x == 5)
-        #expect(model.gridCell(for: "p3")?.x == 8)
+        await model.positions.lastWrite?.value
+        #expect(model.gridCell(for: "p1")?.gridX == 3)
+        #expect(model.gridCell(for: "p2")?.gridX == 5)
+        #expect(model.gridCell(for: "p3")?.gridX == 8)
         #expect(store.subjectPositionsBySubject["p1"]?.gridX == 3)
         #expect(store.subjectPositionsBySubject["p2"]?.gridX == 5)
     }
@@ -2764,15 +2806,15 @@ struct EvidenceGraphModelTests {
         _ = model.beginGroupDrag(anchor: "p1")
         let moved = model.commitGroupDrag(anchor: "p1", delta: CGSize(width: 40, height: 0))
         #expect(moved.map(\.subjectID) == ["p1", "p2"])
-        #expect(moved.map(\.gridX) == [3, 5])
-        #expect(moved.map(\.gridY) == [3, 3])
-        #expect(model.lastPositionWrite != nil)
+        #expect(moved.map(\.to.gridX) == [3, 5])
+        #expect(moved.map(\.to.gridY) == [3, 3])
+        #expect(model.positions.lastWrite != nil)
         #expect(model.groupDragIDs.isEmpty)
-        await model.lastPositionWrite?.value
+        await model.positions.lastWrite?.value
         #expect(store.subjectPositionsBySubject["p1"]?.gridX == 3)
         #expect(store.subjectPositionsBySubject["p2"]?.gridX == 5)
         // b1 was not selected, so the relationship stays on its cell.
-        #expect(model.gridCell(for: "b1")?.x == 3)
+        #expect(model.gridCell(for: "b1")?.gridX == 3)
         #expect(store.subjectPositionsBySubject["b1"]?.gridX == 3)
     }
 
@@ -2782,8 +2824,8 @@ struct EvidenceGraphModelTests {
         _ = model.beginGroupDrag(anchor: "p1")
         let moved = model.commitGroupDrag(anchor: "p1", delta: CGSize(width: 40, height: 0))
         #expect(moved.map(\.subjectID) == ["p1", "b1"])
-        #expect(moved.map(\.gridX) == [3, 4])
-        await model.lastPositionWrite?.value
+        #expect(moved.map(\.to.gridX) == [3, 4])
+        await model.positions.lastWrite?.value
         #expect(store.subjectPositionsBySubject["p1"]?.gridX == 3)
         #expect(store.subjectPositionsBySubject["b1"]?.gridX == 4)
         #expect(store.subjectPositionsBySubject["p2"]?.gridX == 4)
@@ -2801,11 +2843,10 @@ struct EvidenceGraphModelTests {
         #expect(model.canCite == false)
         model.replacePrimarySelection([])
         model.toggleSelect()
-        #expect(model.armedSelect)
+        #expect(model.tool == .select)
         #expect(model.inputMode == .selecting)
         model.toggleArm(.person)
-        #expect(model.armedKind == nil)
-        #expect(model.armedSelect)
+        #expect(model.tool == .select)
 
         // The cards chosen before Escape stay chosen.
         let (_, grouped) = groupModel()
@@ -2813,8 +2854,8 @@ struct EvidenceGraphModelTests {
         grouped.toggleSelect()
         let effect = grouped.handleKey(.escape, hasFocus: false)
         #expect(effect.handled)
-        #expect(grouped.armedSelect == false)
-        #expect(grouped.selectedSubjectIDs == ["p1", "p2"])
+        #expect(grouped.tool == nil)
+        #expect(grouped.selection.ids == ["p1", "p2"])
         #expect(L10n.string(L10n.EvidenceGraph.toolSelectHelp) == "Hold Shift to select")
     }
 
@@ -2824,7 +2865,7 @@ struct EvidenceGraphModelTests {
         await model.prepare()
         model.setShiftSelectHeld(true)
         #expect(model.inputMode == .selecting)
-        #expect(model.armedSelect == false)
+        #expect(model.tool == nil)
         model.setShiftSelectHeld(false)
         #expect(model.inputMode == .idle)
         model.toggleArm(.person)
@@ -2835,11 +2876,11 @@ struct EvidenceGraphModelTests {
         model.toggleSelect()
         model.setShiftSelectHeld(true)
         model.setShiftSelectHeld(false)
-        #expect(model.armedSelect == true)
+        #expect(model.tool == .select)
         #expect(model.inputMode == .selecting)
         model.setShiftSelectHeld(true)
         model.finishRectangleSelection([], additive: false)
-        #expect(model.armedSelect == false)
+        #expect(model.tool == nil)
         #expect(model.inputMode == .selecting)
         model.setShiftSelectHeld(false)
         #expect(model.inputMode == .idle)
@@ -2851,22 +2892,22 @@ struct EvidenceGraphModelTests {
         await model.prepare()
         model.toggleSelect()
         model.toggleArm(.person)
-        #expect(model.armedSelect == false)
+        #expect(model.tool == .place(.person))
         #expect(model.inputMode == .placing(.person))
         model.toggleSelect()
-        #expect(model.armedKind == nil)
+        #expect(model.tool == .select)
         #expect(model.inputMode == .selecting)
         model.toggleConnect()
-        #expect(model.armedSelect == false)
+        #expect(model.tool == .connect(origin: nil))
         #expect(model.inputMode == .connecting)
         model.toggleSelect()
-        #expect(model.armedConnect == false)
+        #expect(model.tool == .select)
         // Pressing Select again disarms it. Disarm clears it as well.
         model.toggleSelect()
         #expect(model.inputMode == .idle)
         model.toggleSelect()
         model.disarm()
-        #expect(model.armedSelect == false)
+        #expect(model.tool == nil)
     }
 }
 

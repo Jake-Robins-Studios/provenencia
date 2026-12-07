@@ -1,6 +1,7 @@
 # S19-01 — The graph model and view split by concern
 
-**Status:** Planned
+**Status:** Landed in #1193 (2026-12-07)
+**Landed:** `EvidenceGraphSheet.Field` carries the form's field order (D-7), `EvidenceGraphCardForm` has one `init(draft:)` that makes the draft its baseline, and `EvidenceGraphArtifactModel.projectDir` gives the picker the thumbnails' folder. `cancelEdit` and `cancelCreate` clear `sheet` only when it is their own case, so each keeps today's guard; `cancelSheet` with no sheet still disarms. The header shows `EvidenceGraphArtifactPicker` only when the Artifact has file rows, so its spacing is the old row's. D-13 made `currentSnapshot()`, `primary(in:id:)`, `graphKey`, `positionsKey`, `allowsCardMoves` and the setters of `shiftSelectHeld`, `pendingComposerHandoff` and `groupDragIDs` internal; `sourceRow` stayed `private` (nothing outside the model file reads it). `selection` is a plain `var`. STEP-2 changed no line of `EvidenceCanvasCard.swift`. The suite's tests that read the old names read the new paths, and `moveSubjectPersistFailureRevertsAndToasts` and `arrowAtTheGridEdgeStays` drive `moveSubjects` and await `positions.lastWrite`. Version 0.75.1. Review round 1 changed three things: `EvidenceGraphSheet` owns `canConfirm` and its no-sheet title, confirm label and identifier prefix, and the form shows a view-held `lastSheet` while the sheet closes; `EvidenceGraphSnapshot.primary(id:)` and `bridge(id:)` replace `primary(in:id:)` and the other by-id lookups; `formSheetIsDirty` and `confirmPrimaryCreate` are gone (the view reads `sheet?.form?.isDirty`, `confirmCreate` holds the create). Built on `a82cac4bd`, with the §4 rows still true.
 **Spike / slice:** Spike 19 · Slice 1 — Foundations
 **Map row:** [`../deployment-plan.md`](../deployment-plan.md#pr-map)
 **Brief:** — (no chrome change: a refactor; every view draws what it draws today)
@@ -366,6 +367,7 @@ On the dogfood Source's graph (110 Subjects):
 5. Arm Select and drag a rectangle over three cards; drag them; press an arrow key. They move and stay after Back and return.
 6. Promote, then Unpromote a card; delete a selected uncited card.
 7. Switch the header's file and press Open; narrow the window: the buttons turn to glyphs as before.
+8. Edit a Person, type in the label, Cancel, Discard; then Add Person, Save. The closing sheet keeps its text. Edit a bridge and close it: no label field appears while it closes.
 
 ## 11. Risks and stop conditions
 

@@ -61,7 +61,7 @@ These are the calls for this spike. PR plans treat them as binding.
 - **Observations are entered on the cards; the composer edits only the Citation.** The composer loses its observations column, the New observation dialog, depiction drawing and the `addProperty`, `edit` (of an Observation) and `connect` entries ([feature §1](evidence-entry-on-cards.md#1-split-the-composers-two-jobs), [§6](evidence-entry-on-cards.md#6-the-citation-editor)). Until S19-16 both paths work. Binds S19-16.
 - **The Citations control floats over the canvas and holds the Artifact switcher, Open, the Artifact's Citations and New Citation.** The switcher and Open move out of the top-right header. Edit and Delete are only on a Citation's context menu. Collapsed, every Citation is still a button that can be clicked ([feature §2](evidence-entry-on-cards.md#2-the-citations-control)). Binds S19-06, S19-07.
 - **Citations are listed oldest first.** `sqlListByArtifact` in `core/database/citations` orders by `c.id` (UUIDv7) instead of `c.ref`, for every reader, the composer's pickers included. No new column. Binds S19-24Q.
-- **An Observation write patches its graph; it does not reload it.** Today the `observations` effect names the graph (`observationGraph` in `core/database/effects/registry.go`) and `.evidenceGraph` has no `CatalogQueryPatch`, so every row write reloads all of a 110-Subject graph's lists. One declared patch on `.evidenceGraph` applies the rows a write returns and drops deleted ones; every row PR in slice 3 and the composer use it. No feature-side patch beside it (`EvidenceGraphModel.applyPositionPatch` is the position precedent). Binds S19-23, and S19-08 to S19-15.
+- **An Observation write patches its graph; it does not reload it.** Today the `observations` effect names the graph (`observationGraph` in `core/database/effects/registry.go`) and `.evidenceGraph` has no `CatalogQueryPatch`, so every row write reloads all of a 110-Subject graph's lists. One declared patch on `.evidenceGraph` applies the rows a write returns and drops deleted ones; every row PR in slice 3 and the composer use it. No feature-side patch beside it (`EvidenceGraphPositionWriter` is the position precedent). Binds S19-23, and S19-08 to S19-15.
 - **The selected Citation is UI state, remembered per Artifact.** Switching Artifact selects the Citation last selected on it, else its only Citation, else none (user, 2026-12-07). A Citation made or saved in the composer is selected on return. The selection survives Back through `WorkspaceRevisit`. It is not a tool: it changes no input mode, and Add property, Connect and placing a card cite it. It applies to new rows only; cards keep showing every Citation's rows unmarked. No schema change. Binds S19-06, S19-07.
 - **The open row's draft is a `PVInlineDraft`.** The card controller holds it, as `docs/macos-client-patterns.md` requires of every editor's draft; the row's own state holds only its step (property or value). Saving, the save error and joining the unsaved-work check come from the draft. Binds S19-08, S19-10.
 - **The row's key flow is property, Enter, value, Enter, and a fresh row.** Escape in the value step returns to the property step with the property kept; Escape in an empty property step closes the row; a click off the card closes an open row and discards what was typed, with no confirm. Leaving the graph with a typed value goes through Spike 18's unsaved-work check as an inline draft ([unsaved-work rules](../../macos-client-patterns.md#workspace-session--place-registry-spike-4)). Names, dates and other structured values open a sheet from the row; pictures open the picture sheet; a saved sheet finishes the row and opens the next ([feature §3](evidence-entry-on-cards.md#the-rows-key-flow)). Binds S19-08, S19-11, S19-12.
@@ -83,7 +83,7 @@ These are the calls for this spike. PR plans treat them as binding.
 
 | PR | Title | Slice | Scope | Brief | Depends on | Plan | Status |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| S19-01 | The graph model and view split by concern | 1 | Swift refactor: `EvidenceGraphModel` and `EvidenceGraphView` split by job; one tool enum and one sheet enum replace the loose flags | — | — | [Plan](prs/S19-01-graph-model-split.md) | Planned |
+| S19-01 | The graph model and view split by concern | 1 | Swift refactor: `EvidenceGraphModel` and `EvidenceGraphView` split by job; one tool enum and one sheet enum replace the loose flags | — | — | [Plan](prs/S19-01-graph-model-split.md) | Landed #1193 |
 | S19-02 | A card's layout apart from its paint | 1 | Swift refactor: one layout value per card kind owns its geometry; the painter reads it | — | S19-01 | — | Scoped |
 | S19-03 | Canvas kit: live-item host, field and focus ring | 1 | Swift: the kit's first pieces, the gallery window and the README | — | S19-02 | — | Scoped |
 | S19-04 | Canvas kit: type-ahead picker and toggle | 1 | Swift: two more kit pieces, in the gallery | — | S19-03 | — | Scoped |
@@ -217,7 +217,7 @@ Input to [`plan-pr`](../../../.agents/skills/plan-pr/SKILL.md). Link, do not res
 
 #### S19-01 — The graph model and view split by concern
 
-**Ships.** `EvidenceGraphModel` (about 1,400 lines) and `EvidenceGraphView` (about 1,200) split by job: the graph read, the files row, tools, card sheets, Promote and Unpromote, composer locations. The armed tool is stored as one enum in place of `armedKind`, `armedConnect` and `armedSelect`, and `EvidenceCanvasInputMode` stays the projection that adds Shift and sheet state (not a second near-identical enum). One sheet enum replaces `isCreating`, `editingSubjectID`, `editingBridgeKind` and their kin, and is where the spike's later sheets (value, picture, Move, Connect, Delete confirm) become cases. Each new part leaves a clear home for the selected Citation (S19-06) and the focus model (S19-18). The `EvidenceGraph` names in `docs/` that move are updated.
+**Ships.** `EvidenceGraphModel` (about 1,400 lines) and `EvidenceGraphView` (about 1,200) split by job: the graph read, the files row, tools, card sheets, Promote and Unpromote, composer locations. The armed tool is stored as one enum, `EvidenceGraphTool`, the selection as one value, `GraphCanvasSelection`, and `EvidenceCanvasInputMode` stays the projection that adds Shift and sheet state (not a second near-identical enum). One sheet enum, `EvidenceGraphSheet`, replaces the create and edit flags and is where the spike's later sheets (value, picture, Move, Connect) become cases. Each new part leaves a clear home for the selected Citation (S19-06) and the focus model (S19-18). The `EvidenceGraph` names in `docs/` that move are updated.
 **Not this PR.** Any behavior change; the card's layout (S19-02).
 **Check.** The graph behaves as before: arm and place each kind, Connect, Select, open and save a card's sheet, Promote, Open a file, Back. Existing tests pass, and new ones cover the tool and sheet enums' moves.
 **Context.** Working rule "Refactor before building"; [feature §8](evidence-entry-on-cards.md#8-an-appkit-component-library-for-the-canvas); `macos/App/Features/EvidenceGraph/`.
@@ -255,7 +255,7 @@ Input to [`plan-pr`](../../../.agents/skills/plan-pr/SKILL.md). Link, do not res
 **Ships.** The `observations` effect stops naming its graph for a reload when the write returns its rows; one declared `CatalogQueryPatch` on `.evidenceGraph` applies the returned rows (`updateObservation`, `addObservationsToCitation` already return `[CatalogObservation]`) and drops deleted ones. Today's composer saves use it.
 **Not this PR.** Card entry (S19-08).
 **Check.** On the 110-Subject Source, a composer save changes one card and the graph's lists are not read again; Promote and the Person page still follow the write.
-**Context.** Working rule "An Observation write patches its graph"; `core/database/effects/registry.go` (`observationGraph`), `CatalogQueryRegistry.swift` (`.evidenceGraph`), `EvidenceGraphModel.applyPositionPatch`; [`add-workspace-place`](../../../.agents/skills/add-workspace-place/SKILL.md) and `docs/catalog-caches.md` updated.
+**Context.** Working rule "An Observation write patches its graph"; `core/database/effects/registry.go` (`observationGraph`), `CatalogQueryRegistry.swift` (`.evidenceGraph`), `EvidenceGraphPositionWriter`; [`add-workspace-place`](../../../.agents/skills/add-workspace-place/SKILL.md) and `docs/catalog-caches.md` updated.
 
 ### Slice 2 — The Citations control
 
@@ -334,7 +334,7 @@ Input to [`plan-pr`](../../../.agents/skills/plan-pr/SKILL.md). Link, do not res
 
 #### S19-15 — Connect onto the selected Citation
 
-**Ships.** Connect writes the bridge onto the selected Citation with no composer trip; a sheet asks for a role, term or required property only when the type needs one. A bridge card takes extra properties through the inline row. The bridge edit sheet, its Edit action, `editingBridgeKind` and `L10n.BridgeKindCopy.editTitle` go.
+**Ships.** Connect writes the bridge onto the selected Citation with no composer trip; a sheet asks for a role, term or required property only when the type needs one. A bridge card takes extra properties through the inline row. The bridge edit sheet, its Edit action, `EvidenceGraphSheet.CardKind.bridge` and `L10n.BridgeKindCopy.editTitle` go.
 **Not this PR.** The keyboard Connect picker (S19-21).
 **Check.** Bar 7: a Person–Event connection asks for the role; a bridge needing nothing saves at once; a marriage takes a date in its row.
 **Context.** Working rule "Connect stays arm-and-click"; [feature §5](evidence-entry-on-cards.md#5-connections); `CitationConnections.swift`, `BridgeComposerWording.swift`.
@@ -394,7 +394,7 @@ Input to [`plan-pr`](../../../.agents/skills/plan-pr/SKILL.md). Link, do not res
 
 #### S19-20 — Arrows move a card
 
-**Ships.** Arrows move the focused card one grid cell, Shift-arrows one card's width; edges follow; a run of presses is one position write when keys stop or focus leaves, through the drag's own path (`persistPositions`, `PositionWrite`, `persistPositionOrRevert`, `bumpPositionGeneration`) with only the batching new.
+**Ships.** Arrows move the focused card one grid cell, Shift-arrows one card's width; edges follow; a run of presses is one position write when keys stop or focus leaves, through the drag's own path (`EvidenceGraphPositionWriter.patchAndPersist`) with only the batching new.
 **Not this PR.** Moving a multi-selection by keyboard ([idea](../../ideas/evidence-graph-followups.md)).
 **Check.** Ten presses write once, and Back and Forward show one move.
 **Context.** As S19-18; S18-10's position key.

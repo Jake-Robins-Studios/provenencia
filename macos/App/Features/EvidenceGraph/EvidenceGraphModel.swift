@@ -17,35 +17,23 @@ final class EvidenceGraphModel {
     let session: WorkspaceSession
     let store: any GenealogyStore
     let userID: String
+    /// The files row: the Artifact files the header lists and opens.
+    let artifact: EvidenceGraphArtifactModel
+    /// Writes the cells cards move to.
+    let positions: EvidenceGraphPositionWriter
 
-    var armedKind: EvidencePrimaryKind?
-    /// Connect tool armed (mutually exclusive with `armedKind`).
-    var armedConnect = false
-    /// Select tool armed from the palette: an empty-canvas drag draws a rectangle,
-    /// and its release disarms it (exclusive with Place and Connect). Holding Shift
-    /// engages the same mode without arming it.
-    var armedSelect = false
+    /// The palette tool armed, if any. Holding Shift engages Select without arming it.
+    var tool: EvidenceGraphTool?
     /// Shift is down over the graph. Engages Select without arming it.
-    private(set) var shiftSelectHeld = false
-    /// First primary chosen while connecting.
-    var connectOriginID: String?
+    var shiftSelectHeld = false
 
-    var isCreating = false
-    /// Edit label/description sheet open for this subject (mutually exclusive with create).
-    var editingSubjectID: String?
-    /// Kind used for edit dialog title when editing a primary; nil when editing a bridge.
-    var editingPrimaryKind: EvidencePrimaryKind?
-    var editingBridgeKind: EvidenceBridgeKind?
+    /// The create or edit sheet, if one is open. Place stays armed while the create sheet is open.
+    var sheet: EvidenceGraphSheet?
     /// After a valid pair, consumed once to open the composer.
-    private(set) var pendingComposerHandoff: WorkspaceLocation?
-    private var positionGeneration: [String: Int] = [:]
-    private var confirmedPositions: [String: CatalogGridCell] = [:]
-    /// Store write started by the latest `commitDrag`; tests await it instead of sleeping.
-    @ObservationIgnored
-    private(set) var lastPositionWrite: Task<Void, Never>?
+    var pendingComposerHandoff: WorkspaceLocation?
     /// Cards a drag in flight moves: the anchor first, then the other selected
     /// subjects in snapshot order. Cleared when the drop commits.
-    private(set) var groupDragIDs: [String] = []
+    var groupDragIDs: [String] = []
     /// The Unpromote confirm's state, bound with `.unpromoteConfirm(flow:…)`.
     let unpromote = UnpromoteFlow()
     /// Subject pending DeleteImpact confirm or notice.
@@ -56,42 +44,14 @@ final class EvidenceGraphModel {
     }
     var isDeleting: Bool { deleteImpact.isRunning }
     var deleteError: String? { deleteImpact.error }
-    var pendingGridX: Int64 = 0
-    var pendingGridY: Int64 = 0
-    var draft = CreateDraft()
-
-    /// Differs from the seed: the default create label, or the subject as it
-    /// was when Edit opened. An untouched sheet is clean.
-    var formSheetIsDirty: Bool {
-        draft != formSheetBaseline
-    }
     var isSaving = false
-    var labelError: String?
-    var createError: String?
     var hoverGridX: Int64?
     var hoverGridY: Int64?
     /// Grid-space point for the connect rubber-band (under cursor).
     var connectHoverPoint: CGPoint?
-    /// Selected cards. A click or a rotor pick holds one; a rectangle holds several.
-    private(set) var selectedSubjectIDs: Set<String> = []
-    /// The only selected card, or nil when none or several are selected. Return,
-    /// Space, and the bridge highlight read this.
-    var selectedSubjectID: String? {
-        selectedSubjectIDs.count == 1 ? selectedSubjectIDs.first : nil
-    }
-    /// Space/Return opened this card for inner controls (cleared on Esc / other select).
-    var activatedSubjectID: String?
-    /// The Artifact file the header select shows. May name a file that is gone;
-    /// read ``resolvedFileArtifactID``.
-    var selectedFileArtifactID = ""
-    /// Set when Open could not find the selected file. Cleared by choosing a file.
-    var fileOpenError: String?
-    /// True while Open makes the copy it hands to the file's app; a second Open waits for it.
-    private(set) var isOpeningFile = false
-    /// Replaced by tests.
-    var openObject: @MainActor (String, String) async -> ProjectFiles.ObjectRefusal? = {
-        await ProjectFiles.openObject(projectDir: $0, relPath: $1)
-    }
+    /// The selected cards, and the one Space or Return opened for its inner controls.
+    /// A click or a rotor pick selects one; a rectangle selects several.
+    var selection = GraphCanvasSelection()
     /// Canvas while a drag has carried a card past the resting document.
     /// Cleared when the drop lands; the snapshot's own fit takes over.
     var liveCanvas: EvidenceGraphCanvas?
@@ -162,12 +122,6 @@ final class EvidenceGraphModel {
         handle?.failure.map(L10n.Errors.message(for:))
     }
 
-    var isSheetPresented: Bool {
-        isCreating || editingSubjectID != nil
-    }
-
-    var isEditingBridge: Bool { editingBridgeKind != nil }
-
     var sourceTitle: String { sourceRow?.title ?? "" }
 
     var sourceRef: String? {
@@ -175,11 +129,11 @@ final class EvidenceGraphModel {
         return ref.isEmpty ? nil : ref
     }
 
-    private var graphKey: CatalogQueryKey {
+    var graphKey: CatalogQueryKey {
         CatalogQueryKey.evidenceGraph(project: session.projectKey, graphId: graphID)
     }
 
-    private var positionsKey: CatalogQueryKey {
+    var positionsKey: CatalogQueryKey {
         EvidenceGraphSnapshotKeys(project: session.projectKey, graphId: graphID).positions
     }
 
@@ -195,20 +149,24 @@ final class EvidenceGraphModel {
         CatalogQueryKey.connectRules(project: session.projectKey)
     }
 
-    private var workspaceKey: CatalogQueryKey {
-        CatalogQueryKey.sourceWorkspace(project: session.projectKey, sourceId: sourceID)
-    }
-
-    private var citationCountsKey: CatalogQueryKey {
-        CatalogQueryKey.citationCounts(project: session.projectKey, graphId: graphID)
-    }
-
     private var fieldsSnapshot: PropertiesSnapshot? {
         let handle: QueryHandle<PropertiesSnapshot>? = session.queryHandle(fieldsKey)
         return handle?.value
     }
 
     private var sourceRow: CatalogSource? { session.source(id: sourceID) }
+
+    /// The places the cards lead to, from the graph as it stands.
+    var locations: EvidenceGraphLocations {
+        EvidenceGraphLocations(
+            snapshot: currentSnapshot(),
+            graphID: graphID,
+            sourceID: sourceID,
+            sourceTitle: sourceRow?.title,
+            orders: session.nameFormat,
+            canCite: canCite
+        )
+    }
 
     private var primaryAndBridgeTypes: [CatalogSubjectType] {
         (fieldsSnapshot?.types ?? []).filter {
@@ -237,6 +195,12 @@ final class EvidenceGraphModel {
         self.session = session
         self.store = store
         self.userID = userID
+        artifact = EvidenceGraphArtifactModel(graphID: graphID, sourceID: sourceID, session: session)
+        positions = EvidenceGraphPositionWriter(
+            session: session,
+            store: store,
+            positionsKey: EvidenceGraphSnapshotKeys(project: session.projectKey, graphId: graphID).positions
+        )
     }
 
     /// Snapshot as loaded. Edges come from cited observations.
@@ -263,16 +227,14 @@ final class EvidenceGraphModel {
         let _: QueryHandle<PropertiesSnapshot> = session.query(fieldsKey)
         let _: QueryHandle<[CatalogSource]> = session.query(sourcesListKey)
         let _: QueryHandle<[CatalogEvidenceGraph]> = session.query(session.evidenceGraphsKey)
-        let _: QueryHandle<CatalogSourceWorkspace> = session.query(workspaceKey)
-        let _: QueryHandle<[String: Int]> = session.query(citationCountsKey)
+        artifact.warm()
         _ = await session.readyValue(graphKey) as EvidenceGraphRows?
         _ = await session.readyValue(positionsKey) as [String: CatalogGridCell]?
         _ = await session.readyValue(fieldsKey) as PropertiesSnapshot?
         _ = await session.readyValue(connectRulesKey) as [CatalogConnectRule]?
         _ = await session.readyValue(sourcesListKey) as [CatalogSource]?
         _ = await session.readyValue(session.evidenceGraphsKey) as [CatalogEvidenceGraph]?
-        _ = await session.readyValue(workspaceKey) as CatalogSourceWorkspace?
-        _ = await session.readyValue(citationCountsKey) as [String: Int]?
+        await artifact.ready()
         guard !Task.isCancelled else { return }
         if let message = connectRulesError {
             session.toasts.add(
@@ -295,9 +257,9 @@ final class EvidenceGraphModel {
         openingSubjectID = nil
         guard let snapshot = currentSnapshot() else { return }
         let frame: CGRect
-        if let placed = snapshot.subjects.first(where: { $0.id == id }) {
+        if let placed = snapshot.primary(id: id) {
             frame = EvidenceSubjectCard.edgeFrame(for: placed)
-        } else if let bridge = snapshot.bridges.first(where: { $0.id == id }) {
+        } else if let bridge = snapshot.bridge(id: id) {
             frame = EvidenceBridgeCard.contentFrame(for: bridge, in: snapshot)
         } else {
             return
@@ -306,1102 +268,16 @@ final class EvidenceGraphModel {
         openingFocus = CGPoint(x: frame.midX, y: frame.midY)
     }
 
-    // MARK: Files (S10-20)
-
-    /// The Artifacts this graph links that have a file, in page order. Empty
-    /// until the workspace loads and when it fails to, and while the graph list
-    /// has no value.
-    var fileRows: [EvidenceGraphFiles.Row] {
-        guard let handle: QueryHandle<CatalogSourceWorkspace> = session.queryHandle(workspaceKey),
-              handle.status == .ready,
-              let workspace = handle.value
-        else { return [] }
-        return EvidenceGraphFiles.fileBearing(
-            session.linkedArtifacts(graphID: graphID, artifacts: workspace.artifacts) ?? [],
-            coverArtifactID: sourceRow?.coverArtifactID
-        )
-    }
-
-    /// The selected file when it is still listed, otherwise the cover or the first file.
-    var resolvedFileArtifactID: String {
-        let rows = fileRows
-        if rows.contains(where: { $0.id == selectedFileArtifactID }) {
-            return selectedFileArtifactID
-        }
-        return EvidenceGraphFiles.initialID(in: rows, coverArtifactID: sourceRow?.coverArtifactID) ?? ""
-    }
-
-    func citationCount(for artifactID: String) -> Int {
-        let handle: QueryHandle<[String: Int]>? = session.queryHandle(citationCountsKey)
-        return handle?.value?[artifactID] ?? 0
-    }
-
-    func selectFile(_ id: String) {
-        selectedFileArtifactID = id
-        fileOpenError = nil
-    }
-
-    /// Opens the selected file in its own app. Leaves the card selection and camera alone.
-    func openSelectedFile() async {
-        guard !isOpeningFile else { return }
-        let id = resolvedFileArtifactID
-        guard let row = fileRows.first(where: { $0.id == id }) else { return }
-        selectedFileArtifactID = id
-        fileOpenError = nil
-        isOpeningFile = true
-        defer { isOpeningFile = false }
-        guard let refusal = await openObject(session.projectKey.projectDir, row.relPath) else { return }
-        fileOpenError = L10n.ObjectOpen.message(
-            for: refusal,
-            filename: row.displayFilename,
-            missing: L10n.EvidenceGraph.fileNotFoundMessage(name: row.title, filename: row.displayFilename)
-        )
-    }
-
     /// The kinds the palette offers: the engine's placeable types in palette order. With
     /// no snapshot, or one that names no placeable type, every primary kind.
     var paletteKinds: [EvidencePrimaryKind] {
         PropertiesSnapshot.primaryKindsInPaletteOrder(fieldsSnapshot)
     }
 
-    func toggleArm(_ kind: EvidencePrimaryKind) {
-        guard canCite else { return }
-        if armedKind == kind {
-            disarm()
-        } else {
-            clearConnectState()
-            armedSelect = false
-            fileOpenError = nil
-            armedKind = kind
-            hoverGridX = nil
-            hoverGridY = nil
-        }
-    }
-
-    func toggleConnect() {
-        guard canCite else { return }
-        if let connectRulesError {
-            session.toasts.add(
-                tone: .danger,
-                title: L10n.string(L10n.EvidenceGraph.connectRulesUnavailableTitle),
-                message: connectRulesError
-            )
-            return
-        }
-        if armedConnect {
-            disarm()
-        } else {
-            armedKind = nil
-            armedSelect = false
-            fileOpenError = nil
-            hoverGridX = nil
-            hoverGridY = nil
-            armedConnect = true
-            connectOriginID = nil
-            connectHoverPoint = nil
-        }
-    }
-
-    /// Arms or disarms Select. Available when the Source cannot be cited:
-    /// selecting cards writes nothing to the catalog. Arming it disarms Place and Connect.
-    func toggleSelect() {
-        if armedSelect {
-            armedSelect = false
-        } else {
-            disarmCiteTools()
-            fileOpenError = nil
-            armedSelect = true
-        }
-    }
-
-    /// Disarms every tool.
-    func disarm() {
-        disarmCiteTools()
-        armedSelect = false
-    }
-
-    /// Disarms Place and Connect and leaves Select as it is.
-    func disarmCiteTools() {
-        armedKind = nil
-        hoverGridX = nil
-        hoverGridY = nil
-        clearConnectState()
-    }
-
-    private func clearConnectState() {
-        armedConnect = false
-        connectOriginID = nil
-        connectHoverPoint = nil
-    }
-
-    /// Replaces the selection with one card (a bridge is allowed), or empties it.
-    /// Leaves the Select tool as it was.
-    func selectSubject(id: String?) {
-        selectedSubjectIDs = id.map { [$0] } ?? []
-        if activatedSubjectID != id {
-            activatedSubjectID = nil
-        }
-    }
-
-    /// Replaces the selection with the cards among `ids` that are on this graph,
-    /// including relationship bridges.
-    func replacePrimarySelection(_ ids: Set<String>) {
-        let snapshot = currentSnapshot()
-        let cardIDs = Set(
-            (snapshot?.subjects ?? []).map(\.id) + (snapshot?.bridges ?? []).map(\.id)
-        )
-        selectedSubjectIDs = ids.intersection(cardIDs)
-        if let activated = activatedSubjectID, !selectedSubjectIDs.contains(activated) {
-            activatedSubjectID = nil
-        }
-    }
-
-    func setShiftSelectHeld(_ held: Bool) {
-        shiftSelectHeld = held
-    }
-
-    /// Shift-click: adds a card (a bridge is allowed) to the selection, or removes it.
-    func toggleSubjectInSelection(id: String) {
-        var next = selectedSubjectIDs
-        if next.contains(id) {
-            next.remove(id)
-        } else {
-            next.insert(id)
-        }
-        replacePrimarySelection(next)
-    }
-
-    /// A rectangle was released: replaces the selection with its cards, or adds
-    /// them when Shift was down. One rectangle per arm, even one that caught nothing.
-    func finishRectangleSelection(_ ids: Set<String>, additive: Bool) {
-        replacePrimarySelection(additive ? selectedSubjectIDs.union(ids) : ids)
-        armedSelect = false
-    }
-
-    func activateSubject(id: String) {
-        selectedSubjectIDs = [id]
-        activatedSubjectID = id
-    }
-
-    func deactivateSubject() {
-        activatedSubjectID = nil
-    }
-
-    enum Key: Equatable {
-        case escape
-        case `return`
-        case space
-        case arrow(dx: Int64, dy: Int64)
-    }
-
-    struct KeyEffect: Equatable {
-        var handled = false
-        var clearFocus = false
-        /// Cells to move, in snapshot subject order. Empty when nothing moves.
-        var moves: [SubjectMove] = []
-
-        struct SubjectMove: Equatable {
-            var subjectID: String
-            var fromX: Int64
-            var fromY: Int64
-            var deltaX: Int64
-            var deltaY: Int64
-        }
-    }
-
-    /// Keyboard policy for the graph. The view forwards `KeyPress` and applies focus.
-    func handleKey(_ key: Key, hasFocus: Bool) -> KeyEffect {
-        if isSheetPresented { return KeyEffect() }
-        switch key {
-        case .escape:
-            if armedConnect || armedKind != nil {
-                disarm()
-                return KeyEffect(handled: true)
-            }
-            if armedSelect {
-                armedSelect = false
-                return KeyEffect(handled: true)
-            }
-            if activatedSubjectID != nil {
-                deactivateSubject()
-                return KeyEffect(handled: true)
-            }
-            if !selectedSubjectIDs.isEmpty || hasFocus {
-                selectSubject(id: nil)
-                return KeyEffect(handled: true, clearFocus: true)
-            }
-            return KeyEffect()
-        case .return, .space:
-            guard inputMode == .idle, let selectedID = selectedSubjectID else {
-                return KeyEffect()
-            }
-            if key == .return {
-                beginEdit(subjectID: selectedID)
-            } else {
-                activateSubject(id: selectedID)
-            }
-            return KeyEffect(handled: true)
-        case .arrow(let dx, let dy):
-            guard allowsCardMoves, let snapshot = currentSnapshot() else { return KeyEffect() }
-            // Subjects first, then bridges, in snapshot order.
-            let selected = selectedSubjectIDs
-            var moves = snapshot.subjects
-                .filter { selected.contains($0.id) }
-                .map {
-                    KeyEffect.SubjectMove(
-                        subjectID: $0.id, fromX: $0.gridX, fromY: $0.gridY, deltaX: dx, deltaY: dy
-                    )
-                }
-            moves += snapshot.bridges
-                .filter { selected.contains($0.id) }
-                .map {
-                    KeyEffect.SubjectMove(
-                        subjectID: $0.id, fromX: $0.gridX, fromY: $0.gridY, deltaX: dx, deltaY: dy
-                    )
-                }
-            guard !moves.isEmpty else { return KeyEffect() }
-            return KeyEffect(handled: true, moves: moves)
-        }
-    }
-
-    /// Card action id from the pointer layer. Returns a composer place when the action navigates.
-    func performCardAction(subjectID: String, actionID: String) -> WorkspaceLocation? {
-        switch actionID {
-        case EvidenceSubjectCard.editActionID, EvidenceBridgeCard.editActionID:
-            beginEdit(subjectID: subjectID)
-            return nil
-        case EvidenceBridgeCard.editCitationActionID:
-            return composerLocationForBridgeCitation(subjectID: subjectID)
-        case EvidenceSubjectCard.deleteActionID, EvidenceBridgeCard.deleteActionID:
-            Task { await beginDelete(subjectID: subjectID) }
-            return nil
-        case EvidenceSubjectCard.addPropertyActionID:
-            return composerLocation(for: subjectID)
-        case EvidenceSubjectCard.promoteActionID:
-            return promoteLocation(for: subjectID)
-        case EvidenceSubjectCard.openHandleActionID:
-            return openHandle(subjectID: subjectID)
-        case EvidenceSubjectCard.unpromoteActionID:
-            Task { await beginUnpromote(subjectID: subjectID) }
-            return nil
-        default:
-            guard let observationID = EvidenceSubjectCard.observationID(fromEditPropertyAction: actionID)
-            else { return nil }
-            return composerLocation(forObservationID: observationID, subjectID: subjectID)
-        }
-    }
-
-    func gridCell(for subjectID: String) -> (x: Int64, y: Int64)? {
-        let snapshot = currentSnapshot()
-        if let placed = snapshot?.subjects.first(where: { $0.id == subjectID }) {
-            return (placed.gridX, placed.gridY)
-        }
-        if let bridge = snapshot?.bridges.first(where: { $0.id == subjectID }) {
-            return (bridge.gridX, bridge.gridY)
-        }
-        return nil
-    }
-
-    /// Connect pick resolved from the current snapshot (primaries only).
-    func handleConnectPick(subjectID: String) async {
-        guard let placed = currentSnapshot()?.subjects.first(where: { $0.id == subjectID }) else { return }
-        await handleConnectPick(subjectID: placed.id, kind: placed.kind, label: placed.subject.label)
-    }
-
-    /// Pointer / keyboard pick while Connect is armed.
-    func handleConnectPick(subjectID: String, kind: EvidencePrimaryKind, label: String) async {
-        guard canCite, armedConnect, !isCreating, !isSaving, editingSubjectID == nil
-        else { return }
-        if connectOriginID == nil {
-            connectOriginID = subjectID
-            selectSubject(id: subjectID)
-            return
-        }
-        guard let originID = connectOriginID, originID != subjectID else { return }
-        await completeConnectPair(
-            originID: originID,
-            targetID: subjectID,
-            targetKind: kind,
-            targetLabel: label
-        )
-    }
-
-    func updateHover(gridPoint: CGPoint) {
-        guard armedKind != nil, !isCreating else { return }
-        let cell = EvidenceGraphPlacement.cell(at: gridPoint)
-        hoverGridX = cell.gridX
-        hoverGridY = cell.gridY
-    }
-
-    func updateConnectHover(gridPoint: CGPoint) {
-        guard armedConnect, connectOriginID != nil, !isCreating else {
-            connectHoverPoint = nil
-            return
-        }
-        connectHoverPoint = gridPoint
-    }
-
-    func clearHover() {
-        hoverGridX = nil
-        hoverGridY = nil
-        connectHoverPoint = nil
-    }
-
-    /// Opens the create dialog at the snapped cell (tool must be armed).
-    func beginCreate(at gridPoint: CGPoint) {
-        guard canCite, let kind = armedKind, !isCreating, !isSaving, editingSubjectID == nil else { return }
-        let cell = EvidenceGraphPlacement.cell(at: gridPoint)
-        pendingGridX = cell.gridX
-        pendingGridY = cell.gridY
-        draft = CreateDraft(
-            label: L10n.string(kind.descriptor.copy.graphDefaultLabel),
-            description: ""
-        )
-        labelError = nil
-        createError = nil
-        isCreating = true
-        clearHover()
-    }
-
-    /// Opens the shared create/edit sheet prefilled for an existing subject.
-    func beginEdit(subjectID: String) {
-        guard !isCreating, !isSaving, editingSubjectID == nil else { return }
-        let snapshot = currentSnapshot()
-        if let primary = primary(in: snapshot, id: subjectID) {
-            editingSubjectID = subjectID
-            editingPrimaryKind = primary.kind
-            editingBridgeKind = nil
-            draft = CreateDraft(
-                label: primary.subject.label,
-                description: primary.subject.description
-            )
-        } else if let bridge = snapshot?.bridges.first(where: { $0.id == subjectID }) {
-            editingSubjectID = subjectID
-            editingPrimaryKind = nil
-            editingBridgeKind = bridge.kind
-            draft = CreateDraft(
-                label: bridge.subject.label,
-                description: bridge.subject.description
-            )
-        } else {
-            return
-        }
-        selectSubject(id: subjectID)
-        labelError = nil
-        createError = nil
-        disarm()
-    }
-
-    func completeConnectPair(
-        originID: String,
-        targetID: String,
-        targetKind: EvidencePrimaryKind,
-        targetLabel: String
-    ) async {
-        guard canCite else { return }
-        guard let origin = primary(in: currentSnapshot(), id: originID) else { return }
-        let rule = CatalogConnectRule.match(
-            from: origin.kind.rawValue,
-            to: targetKind.rawValue,
-            in: connectRules
-        )
-        if rule.refuse || rule.bridgeTypeKey.isEmpty {
-            let refusal = ConnectRefusalCopy.copy(
-                fromTypeKey: origin.kind.rawValue, fromLabel: origin.subject.label,
-                toTypeKey: targetKind.rawValue, toLabel: targetLabel,
-                fallbackMessage: L10n.EvidenceGraph.connectRefusedPairBody
-            )
-            session.toasts.add(tone: .danger, title: refusal.title, message: refusal.message)
-            return
-        }
-
-        connectHoverPoint = nil
-        pendingComposerHandoff = connectComposerLocation(
-            fromID: originID,
-            toID: targetID,
-            fromKind: origin.kind,
-            toKind: targetKind,
-            fromLabel: origin.subject.label,
-            toLabel: targetLabel,
-            rule: rule
-        )
-    }
-
-    func cancelSheet() {
-        if editingSubjectID != nil {
-            cancelEdit()
-        } else {
-            cancelCreate()
-        }
-    }
-
-    func cancelEdit() {
-        guard !isSaving else { return }
-        editingSubjectID = nil
-        editingPrimaryKind = nil
-        editingBridgeKind = nil
-        labelError = nil
-        createError = nil
-    }
-
-    func cancelCreate() {
-        guard !isSaving else { return }
-        isCreating = false
-        labelError = nil
-        createError = nil
-        disarm()
-    }
-
-    /// Creates a primary subject + position.
-    @discardableResult
-    func confirmCreate() async -> String? {
-        await confirmPrimaryCreate()
-    }
-
-    @discardableResult
-    func confirmEdit() async -> String? {
-        guard let subjectID = editingSubjectID, !isSaving else { return nil }
-        let snapshot = currentSnapshot()
-        let storedLabel: String
-        if let bridge = snapshot?.bridges.first(where: { $0.id == subjectID }) {
-            storedLabel = bridge.subject.label
-        } else {
-            let trimmed = draft.label.trimmingCharacters(in: .whitespacesAndNewlines)
-            if trimmed.isEmpty {
-                labelError = L10n.string(L10n.EvidenceGraph.labelRequired)
-                return nil
-            }
-            storedLabel = trimmed
-        }
-
-        isSaving = true
-        defer { isSaving = false }
-        labelError = nil
-        createError = nil
-        do {
-            let (_, effects) = try await store.updateSubject(
-                projectDir: session.projectKey.projectDir,
-                userID: userID,
-                subjectID: subjectID,
-                label: storedLabel,
-                description: draft.description.trimmingCharacters(in: .whitespacesAndNewlines)
-            )
-            session.apply(effects)
-            editingSubjectID = nil
-            editingPrimaryKind = nil
-            editingBridgeKind = nil
-            selectSubject(id: subjectID)
-            return subjectID
-        } catch {
-            createError = L10n.Errors.message(for: error)
-            return nil
-        }
-    }
-
-    /// Citation composer place for Add property.
-    func composerLocation(for subjectID: String) -> WorkspaceLocation? {
-        composerLocation(for: subjectID, citationID: nil)
-    }
-
-    /// Consumes a Connect handoff into the citation composer (subjectId is nil).
-    func consumeComposerHandoff() -> WorkspaceLocation? {
-        guard canCite, let handoff = pendingComposerHandoff else { return nil }
-        pendingComposerHandoff = nil
-        return handoff
-    }
-
-    /// Citation composer place for editing an existing citation (property row pencil).
-    func composerLocation(
-        for subjectID: String,
-        citationID: String?,
-        observationID: String? = nil,
-        artifactID: String? = nil
-    ) -> WorkspaceLocation? {
-        guard canCite else { return nil }
-        let snapshot = currentSnapshot()
-        let title: String?
-        let ref: String?
-        if let primary = primary(in: snapshot, id: subjectID) {
-            title = primary.subject.label
-            ref = primary.subject.ref
-        } else if let snapshot, let bridge = snapshot.bridges.first(where: { $0.id == subjectID }) {
-            title = EvidenceBridgeEdgeSummary.sentence(for: bridge, in: snapshot, orders: session.nameFormat)
-            ref = bridge.subject.ref
-        } else {
-            title = nil
-            ref = nil
-        }
-        return .citationComposer(
-            sourceId: sourceID,
-            graphId: graphID,
-            subjectId: subjectID,
-            citationId: citationID,
-            artifactId: artifactID,
-            observationId: observationID,
-            ref: ref,
-            title: title,
-            sourceTitle: sourceRow?.title
-        )
-    }
-
-    /// Opens the citation composer for the Observation's citation (shared across rows).
-    func composerLocation(forObservationID observationID: String, subjectID: String) -> WorkspaceLocation? {
-        let snapshot = currentSnapshot()
-        if let primary = primary(in: snapshot, id: subjectID),
-           let observation = primary.observations.first(where: { $0.id == observationID })
-        {
-            return composerLocation(
-                for: subjectID,
-                citationID: observation.citationID,
-                observationID: observation.id
-            )
-        }
-        if let bridge = snapshot?.bridges.first(where: { $0.id == subjectID }),
-           let observation = bridge.observations.first(where: { $0.id == observationID })
-        {
-            return composerLocation(
-                for: subjectID,
-                citationID: observation.citationID,
-                observationID: observation.id
-            )
-        }
-        return nil
-    }
-
-    /// Opens the citation that cites this bridge's edge Observations (or a new cite).
-    func composerLocationForBridgeCitation(subjectID: String) -> WorkspaceLocation? {
-        let snapshot = currentSnapshot()
-        guard let bridge = snapshot?.bridges.first(where: { $0.id == subjectID }) else {
-            return nil
-        }
-        let first = bridge.observations.first
-        return composerLocation(
-            for: subjectID,
-            citationID: first?.citationID,
-            observationID: first?.id
-        )
-    }
-
-    /// Fetches Impact and presents the DeleteImpact recipe. The card never gates.
-    func beginDelete(subjectID: String) async {
-        let snapshot = currentSnapshot()
-        let title: String
-        let ref: String
-        if let primary = primary(in: snapshot, id: subjectID) {
-            title = primary.subject.label.isEmpty ? primary.subject.ref : primary.subject.label
-            ref = primary.subject.ref
-        } else if let snapshot, let bridge = snapshot.bridges.first(where: { $0.id == subjectID }) {
-            title = EvidenceBridgeEdgeSummary.sentence(for: bridge, in: snapshot, orders: session.nameFormat)
-            ref = bridge.subject.ref
-        } else {
-            return
-        }
-        await deleteImpact.ask(kind: "subject", id: subjectID, ref: ref, title: title, orders: session.nameFormat) {
-            try await self.store.getDeleteImpact(
-                projectDir: self.session.projectKey.projectDir,
-                kind: "subject",
-                id: subjectID
-            )
-        }
-    }
-
-    // MARK: Promote (S9-04 v1)
-
-    /// The Promote place for an unpromoted primary (S9-11): the card's Promote
-    /// opens the flow, which files the subject and returns here. Nil for a
-    /// promoted or unknown subject.
-    func promoteLocation(for subjectID: String) -> WorkspaceLocation? {
-        guard let placed = primary(in: currentSnapshot(), id: subjectID),
-              placed.membership == nil
-        else { return nil }
-        return .promote(
-            sourceId: sourceID,
-            graphId: graphID,
-            subjectId: placed.id,
-            kind: placed.kind,
-            ref: placed.subject.ref,
-            title: placed.displayName(orders: session.nameFormat),
-            sourceTitle: sourceRow?.title
-        )
-    }
-
-    /// Promote with every subject expanded. Promote stays open after the cards
-    /// are filed, so a bridge left unfiled by an older catalog or a refused
-    /// filing can be filed from this page.
-    /// Nil when the graph has no primary subjects.
-    func promoteAllLocation() -> WorkspaceLocation? {
-        let subjects = currentSnapshot()?.subjects ?? []
-        let placed = subjects
-            .filter { $0.membership == nil }
-            .min { $0.id < $1.id }
-            ?? subjects.min { $0.id < $1.id }
-        guard let placed else { return nil }
-        return .promote(
-            sourceId: sourceID,
-            graphId: graphID,
-            subjectId: placed.id,
-            kind: placed.kind,
-            ref: placed.subject.ref,
-            title: placed.displayName(orders: session.nameFormat),
-            sourceTitle: sourceRow?.title,
-            mapAll: true
-        )
-    }
-
-    // MARK: Unpromote (S10-44)
-
-    /// Opens the Unpromote confirm for a promoted primary. The connections it
-    /// lists come from the engine's preflight (`UnpromoteFlow.open`). Does
-    /// nothing otherwise.
-    func beginUnpromote(subjectID: String) async {
-        guard let snapshot = currentSnapshot(),
-              let placed = primary(in: snapshot, id: subjectID),
-              placed.membership != nil
-        else { return }
-        await unpromote.open(
-            subjectID: placed.id,
-            name: placed.displayName(orders: session.nameFormat),
-            kind: placed.kind,
-            handleID: placed.membership?.entity.id,
-            graphID: graphID,
-            session: session
-        )
-    }
-
-    /// Location of a promoted subject's handle page, as the engine sent it, titled by the handle's
-    /// name or label, else the card's name. Nil for a handle with no page.
-    func openHandle(subjectID: String) -> WorkspaceLocation? {
-        guard let placed = primary(in: currentSnapshot(), id: subjectID),
-              let membership = placed.membership,
-              var location = membership.location
-        else { return nil }
-        location.title = ConclusionSummaryDisplay.namedTitle(membership: membership, orders: session.nameFormat)?.text
-            ?? placed.displayName(orders: session.nameFormat)
-        return location
-    }
-
-    @discardableResult
-    func confirmPendingImpact() async -> Bool {
-        return await deleteImpact.confirm { target in
-            let effects = try await store.deleteSubject(
-                projectDir: session.projectKey.projectDir,
-                userID: userID,
-                subjectID: target.id
-            )
-            session.apply(effects)
-            selectedSubjectIDs.remove(target.id)
-            if activatedSubjectID == target.id {
-                activatedSubjectID = nil
-            }
-        }
-    }
-
-    /// Source page recovery target when the graph has no Artifacts.
-    func sourcePageLocation(title: String, ref: String?) -> WorkspaceLocation {
-        .sourcePage(sourceId: sourceID, ref: ref, title: title)
-    }
-
-    @discardableResult
-    private func confirmPrimaryCreate() async -> String? {
-        guard let kind = armedKind, !isSaving else { return nil }
-        let trimmed = draft.label.trimmingCharacters(in: .whitespacesAndNewlines)
-        if trimmed.isEmpty {
-            labelError = L10n.string(L10n.EvidenceGraph.labelRequired)
-            return nil
-        }
-        guard let typeID = typeIDByKind[kind.rawValue] else {
-            createError = L10n.string(L10n.EvidenceGraph.typesUnavailable)
-            return nil
-        }
-
-        isSaving = true
-        defer { isSaving = false }
-        labelError = nil
-        createError = nil
-        do {
-            let (created, effects) = try await store.createSubject(
-                projectDir: session.projectKey.projectDir,
-                userID: userID,
-                graphID: graphID,
-                subjectTypeID: typeID,
-                label: trimmed,
-                description: draft.description.trimmingCharacters(in: .whitespacesAndNewlines),
-                placement: CatalogGridCell(gridX: pendingGridX, gridY: pendingGridY)
-            )
-            session.apply(effects)
-            isCreating = false
-            disarm()
-            return created.id
-        } catch {
-            createError = L10n.Errors.message(for: error)
-            return nil
-        }
-    }
-
-    private func connectComposerLocation(
-        fromID: String,
-        toID: String,
-        fromKind: EvidencePrimaryKind,
-        toKind: EvidencePrimaryKind,
-        fromLabel: String,
-        toLabel: String,
-        rule: CatalogConnectRule
-    ) -> WorkspaceLocation {
-        let sentence = ConnectEndpointBinding.pendingSentence(
-            rule: rule,
-            fromID: fromID,
-            fromTypeKey: fromKind.rawValue,
-            fromLabel: fromLabel,
-            toID: toID,
-            toTypeKey: toKind.rawValue,
-            toLabel: toLabel
-        )
-        return .citationComposer(
-            sourceId: sourceID,
-            graphId: graphID,
-            connectFromSubjectId: fromID,
-            connectToSubjectId: toID,
-            connectBridgeTypeKey: rule.bridgeTypeKey,
-            title: sentence,
-            sourceTitle: sourceRow?.title
-        )
-    }
-
-    /// Cards move (drag, arrow keys) while no sheet is up, no Place or
-    /// Connect tool is armed, and the graph's positions have loaded. Select
-    /// armed still moves them.
-    private var allowsCardMoves: Bool {
-        (inputMode == .idle || inputMode == .selecting)
-            && (session.queryHandle(positionsKey) as QueryHandle<[String: CatalogGridCell]>?)?.hasValue == true
-    }
-
-    /// Starts a card drag. Keeps the selection when the anchor is a selected
-    /// card (a person, event, place, or bridge), otherwise the anchor alone
-    /// becomes the selection. Returns the cards that move, anchor included.
-    @discardableResult
-    func beginGroupDrag(anchor: String) -> Set<String> {
-        let handle: QueryHandle<EvidenceGraphRows>? = session.queryHandle(graphKey)
-        guard handle?.value != nil, let snapshot = currentSnapshot() else {
-            selectSubject(id: anchor)
-            groupDragIDs = [anchor]
-            return [anchor]
-        }
-        let cardIDs = snapshot.subjects.map(\.id) + snapshot.bridges.map(\.id)
-        if cardIDs.contains(anchor), selectedSubjectIDs.contains(anchor) {
-            groupDragIDs = [anchor] + cardIDs.filter {
-                $0 != anchor && selectedSubjectIDs.contains($0)
-            }
-        } else {
-            selectSubject(id: anchor)
-            groupDragIDs = [anchor]
-        }
-        return Set(groupDragIDs)
-    }
-
-    /// Snaps a completed card drag. Patches the session cache **synchronously**
-    /// so `@GestureState` can clear onto the new cell, then writes the store.
-    @discardableResult
-    func commitDrag(
-        subjectID: String,
-        originGridX: Int64,
-        originGridY: Int64,
-        delta: CGSize
-    ) -> (gridX: Int64, gridY: Int64)? {
-        guard allowsCardMoves else { return nil }
-        let snapped = snapAndPatch(
-            subjectID: subjectID,
-            originGridX: originGridX,
-            originGridY: originGridY,
-            delta: delta
-        )
-        persistPositions([
-            PositionWrite(
-                subjectID: subjectID,
-                generation: snapped.generation,
-                gridX: snapped.gridX,
-                gridY: snapped.gridY
-            ),
-        ])
-        return (snapped.gridX, snapped.gridY)
-    }
-
-    /// Snaps a completed drag of the anchor and every card that moved with it,
-    /// each from its own cell by the same document delta. One write task
-    /// persists them in ``groupDragIDs`` order.
-    @discardableResult
-    func commitGroupDrag(
-        anchor: String,
-        delta: CGSize
-    ) -> [(subjectID: String, gridX: Int64, gridY: Int64)] {
-        let ids = groupDragIDs.isEmpty ? [anchor] : groupDragIDs
-        groupDragIDs = []
-        guard allowsCardMoves else { return [] }
-        var writes: [PositionWrite] = []
-        for id in ids {
-            guard let cell = gridCell(for: id) else { continue }
-            let snapped = snapAndPatch(
-                subjectID: id,
-                originGridX: cell.x,
-                originGridY: cell.y,
-                delta: delta
-            )
-            writes.append(
-                PositionWrite(
-                    subjectID: id,
-                    generation: snapped.generation,
-                    gridX: snapped.gridX,
-                    gridY: snapped.gridY
-                )
-            )
-        }
-        persistPositions(writes)
-        return writes.map { ($0.subjectID, $0.gridX, $0.gridY) }
-    }
-
-    @discardableResult
-    func moveSubject(
-        subjectID: String,
-        fromGridX: Int64,
-        fromGridY: Int64,
-        deltaX: Int64,
-        deltaY: Int64
-    ) async -> (gridX: Int64, gridY: Int64)? {
-        guard allowsCardMoves else { return nil }
-        let nextX = EvidenceGraphPlacement.offsetCell(fromGridX, by: deltaX)
-        let nextY = EvidenceGraphPlacement.offsetCell(fromGridY, by: deltaY)
-        let generation = bumpPositionGeneration(subjectID: subjectID)
-        applyPositionPatch(subjectID: subjectID, gridX: nextX, gridY: nextY)
-        let ok = await persistPositionOrRevert(
-            subjectID: subjectID,
-            generation: generation,
-            gridX: nextX,
-            gridY: nextY
-        )
-        return ok ? (nextX, nextY) : nil
-    }
-
-    /// Arrow-key move of every selected card by one cell step. Patches each
-    /// cell synchronously, then one task persists them in order.
-    func moveSubjects(_ moves: [KeyEffect.SubjectMove]) {
-        guard allowsCardMoves else { return }
-        var writes: [PositionWrite] = []
-        for move in moves {
-            let nextX = EvidenceGraphPlacement.offsetCell(move.fromX, by: move.deltaX)
-            let nextY = EvidenceGraphPlacement.offsetCell(move.fromY, by: move.deltaY)
-            let generation = bumpPositionGeneration(subjectID: move.subjectID)
-            applyPositionPatch(subjectID: move.subjectID, gridX: nextX, gridY: nextY)
-            writes.append(
-                PositionWrite(
-                    subjectID: move.subjectID,
-                    generation: generation,
-                    gridX: nextX,
-                    gridY: nextY
-                )
-            )
-        }
-        persistPositions(writes)
-    }
-
-    func ghostPlacedSubject() -> EvidenceGraphPlacedSubject? {
-        guard let kind = armedKind,
-              let x = hoverGridX,
-              let y = hoverGridY,
-              !isCreating
-        else { return nil }
-        let label = typeLabelByKind[kind.rawValue] ?? kind.rawValue
-        return EvidenceGraphPlacedSubject(
-            subject: CatalogSubject(
-                id: "ghost",
-                ref: "",
-                sourceID: sourceID,
-                subjectTypeID: typeIDByKind[kind.rawValue] ?? "",
-                label: L10n.string(kind.descriptor.copy.graphDefaultLabel),
-                description: ""
-            ),
-            kind: kind,
-            typeLabel: label,
-            gridX: x,
-            gridY: y,
-            isCited: false
-        )
-    }
-
-    func createDialogTitle() -> LocalizedStringResource {
-        if editingSubjectID != nil {
-            return editDialogTitle()
-        }
-        return (armedKind ?? .person).descriptor.copy.graphAddTitle
-    }
-
-    func editDialogTitle() -> LocalizedStringResource {
-        if let kind = editingPrimaryKind {
-            return kind.descriptor.copy.graphEditTitle
-        }
-        if let kind = editingBridgeKind {
-            return kind.descriptor.copy.editTitle
-        }
-        return EvidencePrimaryKind.person.descriptor.copy.graphEditTitle
-    }
-
-    func sheetConfirmLabel() -> LocalizedStringResource {
-        editingSubjectID != nil
-            ? L10n.EvidenceGraph.editConfirm
-            : L10n.EvidenceGraph.createConfirm
-    }
-
-    /// Spoken label of a palette tool: `name, tool, on|off`.
-    func toolAccessibilityLabel(name: LocalizedStringResource, armed: Bool) -> String {
-        let state = armed
-            ? L10n.string(L10n.EvidenceGraph.toolOn)
-            : L10n.string(L10n.EvidenceGraph.toolOff)
-        return "\(L10n.string(name)), \(L10n.string(L10n.EvidenceGraph.toolRole)), \(state)"
-    }
-
-    /// What VoiceOver says for the canvas: the armed tool's hint, else the
-    /// graph's name ("Evidence graph, Jones household"), else just "Evidence graph".
-    var canvasAccessibilityLabel: String {
-        if armedConnect { return L10n.string(connectArmedHint) }
-        if let kind = armedKind { return L10n.string(kind.descriptor.copy.graphArmedHint) }
-        if let name = WorkspaceLocationLabels.graphName(graphID: graphID, names: LocationNames(session: session)) {
-            return L10n.EvidenceGraph.canvasAccessibility(graph: name)
-        }
-        return L10n.string(L10n.Workspace.evidenceGraphTitle)
-    }
-
-    var connectArmedHint: LocalizedStringResource {
-        if connectOriginID != nil {
-            return L10n.EvidenceGraph.armedHintConnectPickB
-        }
-        return L10n.EvidenceGraph.armedHintConnect
-    }
-
-    private var formSheetBaseline: CreateDraft {
-        if let id = editingSubjectID {
-            let snapshot = currentSnapshot()
-            if let primary = primary(in: snapshot, id: id) {
-                return CreateDraft(
-                    label: primary.subject.label,
-                    description: primary.subject.description
-                )
-            }
-            if let bridge = snapshot?.bridges.first(where: { $0.id == id }) {
-                return CreateDraft(
-                    label: bridge.subject.label,
-                    description: bridge.subject.description
-                )
-            }
-        }
-        if isCreating, let kind = armedKind {
-            return CreateDraft(label: L10n.string(kind.descriptor.copy.graphDefaultLabel), description: "")
-        }
-        return CreateDraft()
-    }
-
-    private func currentSnapshot() -> EvidenceGraphSnapshot? {
+    func currentSnapshot() -> EvidenceGraphSnapshot? {
         guard let _: QueryHandle<EvidenceGraphRows> = session.queryHandle(graphKey) else {
             return nil
         }
         return displaySnapshot
-    }
-
-    private func primary(in snapshot: EvidenceGraphSnapshot?, id: String) -> EvidenceGraphPlacedSubject? {
-        snapshot?.subjects.first { $0.id == id }
-    }
-
-    private struct PositionWrite {
-        var subjectID: String
-        var generation: Int
-        var gridX: Int64
-        var gridY: Int64
-    }
-
-    /// Drops a card at `origin + delta`, snapped to the grid, and patches
-    /// the session cache. The store write is the caller's.
-    private func snapAndPatch(
-        subjectID: String,
-        originGridX: Int64,
-        originGridY: Int64,
-        delta: CGSize
-    ) -> (gridX: Int64, gridY: Int64, generation: Int) {
-        let origin = GraphCanvasGridMapping.gridPoint(gridX: originGridX, gridY: originGridY)
-        let dropped = CGPoint(
-            x: origin.x + delta.width,
-            y: origin.y + delta.height
-        )
-        let cell = EvidenceGraphPlacement.cell(at: dropped)
-        let generation = bumpPositionGeneration(subjectID: subjectID)
-        applyPositionPatch(subjectID: subjectID, gridX: cell.gridX, gridY: cell.gridY)
-        return (cell.gridX, cell.gridY, generation)
-    }
-
-    /// One store task for a move: the writes persist in order.
-    private func persistPositions(_ writes: [PositionWrite]) {
-        lastPositionWrite = Task {
-            for write in writes {
-                _ = await persistPositionOrRevert(
-                    subjectID: write.subjectID,
-                    generation: write.generation,
-                    gridX: write.gridX,
-                    gridY: write.gridY
-                )
-            }
-        }
-    }
-
-    private func bumpPositionGeneration(subjectID: String) -> Int {
-        if confirmedPositions[subjectID] == nil, let cell = gridCell(for: subjectID) {
-            confirmedPositions[subjectID] = CatalogGridCell(gridX: cell.x, gridY: cell.y)
-        }
-        let next = (positionGeneration[subjectID] ?? 0) + 1
-        positionGeneration[subjectID] = next
-        return next
-    }
-
-    /// Puts one card's cell in the positions key; a cell it already holds bumps nothing.
-    private func applyPositionPatch(subjectID: String, gridX: Int64, gridY: Int64) {
-        let cell = CatalogGridCell(gridX: gridX, gridY: gridY)
-        _ = session.patchCached(positionsKey, as: [String: CatalogGridCell].self) { cells in
-            guard cells[subjectID] != cell else { return false }
-            cells[subjectID] = cell
-            return true
-        }
-    }
-
-    @discardableResult
-    private func persistPositionOrRevert(
-        subjectID: String,
-        generation: Int,
-        gridX: Int64,
-        gridY: Int64
-    ) async -> Bool {
-        do {
-            _ = try await store.setSubjectPosition(
-                projectDir: session.projectKey.projectDir,
-                subjectID: subjectID,
-                gridX: gridX,
-                gridY: gridY
-            )
-            confirmedPositions[subjectID] = CatalogGridCell(gridX: gridX, gridY: gridY)
-            if positionGeneration[subjectID] == generation {
-                applyPositionPatch(subjectID: subjectID, gridX: gridX, gridY: gridY)
-            }
-            return true
-        } catch {
-            if positionGeneration[subjectID] == generation,
-               let confirmed = confirmedPositions[subjectID]
-            {
-                applyPositionPatch(
-                    subjectID: subjectID,
-                    gridX: confirmed.gridX,
-                    gridY: confirmed.gridY
-                )
-                session.toasts.add(
-                    tone: .danger,
-                    title: L10n.string(L10n.EvidenceGraph.positionPersistFailedTitle),
-                    message: L10n.Errors.message(for: error)
-                )
-            }
-            return false
-        }
     }
 }

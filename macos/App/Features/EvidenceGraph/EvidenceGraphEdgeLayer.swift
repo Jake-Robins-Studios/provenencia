@@ -25,8 +25,8 @@ struct EvidenceGraphEdgeLayer: View {
             for bridge in snapshot.bridges {
                 guard let aID = bridge.endpointAID,
                       let bID = bridge.endpointBID,
-                      let a = snapshot.subjects.first(where: { $0.id == aID }),
-                      let b = snapshot.subjects.first(where: { $0.id == bID })
+                      let a = snapshot.primary(id: aID),
+                      let b = snapshot.primary(id: bID)
                 else { continue }
 
                 let selected = selectedBridgeID == bridge.id

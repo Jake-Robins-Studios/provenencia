@@ -43,7 +43,7 @@ struct EvidenceGraphPalette: View {
         let style = PVKindColors(typeKey: kind.rawValue)
         return paletteTool(
             title: kind.descriptor.copy.graphTool,
-            armed: model.armedKind == kind,
+            armed: model.tool == .place(kind),
             enabled: model.canCite,
             focusCase: .tool(kind),
             identifier: "evidenceGraph.palette.\(kind.rawValue)",
@@ -55,9 +55,11 @@ struct EvidenceGraphPalette: View {
     }
 
     private var connectTool: some View {
-        paletteTool(
+        let armed: Bool
+        if case .connect = model.tool { armed = true } else { armed = false }
+        return paletteTool(
             title: L10n.EvidenceGraph.toolConnect,
-            armed: model.armedConnect,
+            armed: armed,
             enabled: model.canCite,
             focusCase: .toolConnect,
             identifier: "evidenceGraph.palette.connect",
