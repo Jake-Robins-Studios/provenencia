@@ -8,13 +8,13 @@ Briefs are written one at a time, just before the PR they gate. Design track and
 
 | Brief | View | Board | Gates |
 | --- | --- | --- | --- |
-| [S17-D11](S17-D11-affiliations-by-organization.md) | Person page Vitals: Affiliations by organization and the Households block | [agreed 2026-12-06](https://claude.ai/artifact/N9V52ewQjxeNvh3Az3YkXQ) | S17-21 |
 | S17-D8 | Person page Households: the household line | — | S17-13 |
 
 ## Archived
 
 | Brief | View | Board | Landed in |
 | --- | --- | --- | --- |
+| [S17-D11](archive/S17-D11-affiliations-by-organization.md) | Person page Vitals: Affiliations by organization and the Households block | [agreed 2026-12-06](https://claude.ai/artifact/N9V52ewQjxeNvh3Az3YkXQ) | S17-21 [#1180](https://github.com/Jake-Robins-Studios/provenencia/pull/1180) |
 | [S17-D12](archive/S17-D12-timeline-span-top-and-label-italic.md) | Person page Timeline: a span's row at its start, a research label in italic, a via row's members | [agreed 2026-12-06](https://claude.ai/artifact/N9V52ewQjxeNvh3Az3YkXQ) | S17-12 [#1176](https://github.com/Jake-Robins-Studios/provenencia/pull/1176) |
 | [S17-D7](archive/S17-D7-timeline-via-organization.md) | Person page Timeline: a row reached through an organization | [agreed 2026-12-06](https://claude.ai/artifact/N9V52ewQjxeNvh3Az3YkXQ) | S17-12 [#1176](https://github.com/Jake-Robins-Studios/provenencia/pull/1176) |
 | [S17-D6](archive/S17-D6-person-affiliations.md) | Person page: Affiliations block on Vitals | [agreed 2026-12-05](https://claude.ai/artifact/N9V52ewQjxeNvh3Az3YkXQ) | S17-11 [#1167](https://github.com/Jake-Robins-Studios/provenencia/pull/1167) |
