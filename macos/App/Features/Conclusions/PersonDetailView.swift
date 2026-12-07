@@ -40,7 +40,7 @@ private struct PersonDetailSections: View {
                 refreshing: context.refreshing,
                 title: nil
             )
-            PersonAffiliationsSection(rows: content.affiliations)
+            ForEach(content.affiliationBlocks) { PersonAffiliationsSection(block: $0) }
         case .gallery:
             if content.gallery.tiles.isEmpty {
                 PVEmptyState(

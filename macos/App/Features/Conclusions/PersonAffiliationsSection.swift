@@ -1,34 +1,61 @@
 import SwiftUI
 
-/// The Affiliations block under a Person's Vitals rows (S17-11, board S17-D6): one row per
-/// membership, in the engine's date order. Nothing draws when the person has none.
-struct PersonAffiliationsSection: View {
-    let rows: [PersonAffiliationRowModel]
+/// The copy and row options of a Vitals block on a Person page (S17-21): what its header
+/// says and whether its rows show the organization's type. Swift draws what the engine
+/// sends; no view reads an organization type.
+struct PersonAffiliationBlockDescriptor {
+    var title: LocalizedStringResource
+    var showsType: Bool
+}
 
-    @FocusState private var focused: String?
-
-    var body: some View {
-        if !rows.isEmpty {
-            VStack(alignment: .leading, spacing: 0) {
-                PVSectionHeader(
-                    title: L10n.Conclusions.affiliationsSection,
-                    meta: L10n.Conclusions.affiliationsCount(rows.count)
-                )
-                ForEach(rows) { row in
-                    PersonAffiliationRow(model: row, focus: $focused)
-                }
-            }
-            .conclusionAnchorRestore([.related], isReady: true, focus: $focused) { anchor in
-                rows.contains { $0.id == anchor.id } ? anchor.id : nil
-            }
-            .accessibilityElement(children: .contain)
-            .accessibilityLabel(L10n.Conclusions.affiliationsSection)
+extension CatalogAffiliationBlock {
+    var descriptor: PersonAffiliationBlockDescriptor {
+        switch self {
+        case .households:
+            PersonAffiliationBlockDescriptor(title: L10n.Conclusions.householdsSection, showsType: false)
+        case .affiliations:
+            PersonAffiliationBlockDescriptor(title: L10n.Conclusions.affiliationsSection, showsType: true)
         }
     }
 }
 
-/// One membership: the organization's mark, its title, a facts line (type, role, dating) and a
-/// chevron; the whole row opens the Organization page. Built as `PlaceRelationshipRow`.
+/// One block's rows: a Households or Affiliations block's content (S17-21).
+struct PersonAffiliationBlockModel: Equatable, Identifiable {
+    var block: CatalogAffiliationBlock
+    var rows: [PersonAffiliationRowModel]
+
+    var id: CatalogAffiliationBlock { block }
+}
+
+/// A Households or Affiliations block under a Person's Vitals rows (S17-21, board S17-D11): one
+/// row per organization, in the engine's order. Nothing draws when the block has no rows.
+struct PersonAffiliationsSection: View {
+    let block: PersonAffiliationBlockModel
+
+    @FocusState private var focused: String?
+
+    var body: some View {
+        if !block.rows.isEmpty {
+            VStack(alignment: .leading, spacing: 0) {
+                PVSectionHeader(
+                    title: block.block.descriptor.title,
+                    meta: L10n.Conclusions.organizationRowsCount(block.rows.count)
+                )
+                ForEach(block.rows) { row in
+                    PersonAffiliationRow(model: row, focus: $focused)
+                }
+            }
+            .conclusionAnchorRestore([.related], isReady: true, focus: $focused) { anchor in
+                block.rows.contains { $0.id == anchor.id } ? anchor.id : nil
+            }
+            .accessibilityElement(children: .contain)
+            .accessibilityLabel(block.block.descriptor.title)
+        }
+    }
+}
+
+/// One organization: its mark, its title, a type line (when the block shows it), a line per
+/// membership (role, dating) and a chevron; the whole row opens the Organization page. Built as `PlaceRelationshipRow`.
 struct PersonAffiliationRow: View {
     let model: PersonAffiliationRowModel
     /// The section's focus: `model.id` when this row has the keyboard.
@@ -42,8 +69,8 @@ struct PersonAffiliationRow: View {
                 VStack(alignment: .leading, spacing: PVSpacing.space1) {
                     PVTitleText(model.title)
                         .foregroundStyle(PVColor.textPrimary)
-                    if !model.facts.isEmpty {
-                        ConclusionListTextLine(text: model.facts, italic: false)
+                    ForEach(Array(model.textLines.enumerated()), id: \.offset) { _, line in
+                        ConclusionListTextLine(text: line, italic: false)
                             .font(PVFont.body(size: PVTypeScale.caption))
                             .foregroundStyle(PVColor.textSecondary)
                     }
@@ -69,29 +96,38 @@ struct PersonAffiliationRow: View {
     }
 }
 
-/// One membership as the Affiliations block draws it (S17-11): the organization's
-/// title, a facts line of its type, the person's role and the dating, and where
-/// a click goes. Worded from the engine's summary; the engine sends no copy.
+/// One organization as a Households or Affiliations block draws it (S17-21): its title, a type
+/// line when the block shows one, a line per membership of the person's role and dating, and
+/// where a click goes. Worded from the engine's summary; the engine sends no copy.
 struct PersonAffiliationRowModel: Equatable, Identifiable {
-    /// The membership's association id: the row's stop for Back.
+    /// The organization's id: the row's stop for Back.
     var id: String
     var title: PVTitleSource
-    /// "Household · Member · as of 1911"; empty when the membership has none of the three.
-    var facts: String
+    /// "Military"; empty when the block hides the type or the organization has none.
+    var typeLine: String
+    /// "Private · 1917–1918": one per membership with a role or a dating, in the engine's order.
+    var lines: [String]
     var accessibilityLabel: String
     var location: WorkspaceLocation
 
-    init(_ affiliation: CatalogAffiliation, locale: Locale = .autoupdatingCurrent) {
+    /// The type line, then the membership lines: what the row draws under its title.
+    var textLines: [String] { (typeLine.isEmpty ? [] : [typeLine]) + lines }
+
+    init(_ affiliation: CatalogAffiliation, descriptor: PersonAffiliationBlockDescriptor, locale: Locale = .autoupdatingCurrent) {
         let organization = affiliation.organization
-        let type = OrganizationTypeDisplay.line(organization)
-        let role = affiliation.role.flatMap {
-            PropertyTermDisplay.name($0, propertyKey: SeededPropertyKey.membershipRole)
-        } ?? ""
-        let dating = DateRowDisplay.line(dating: affiliation.dating, locale: locale)
-        id = affiliation.association.id
+        let type = descriptor.showsType ? OrganizationTypeDisplay.line(organization) : ""
+        let parts: [(role: String, dating: String)] = affiliation.memberships.map {
+            (
+                $0.role.flatMap { PropertyTermDisplay.name($0, propertyKey: SeededPropertyKey.membershipRole) } ?? "",
+                DateRowDisplay.line(dating: $0.dating, locale: locale)
+            )
+        }
+        id = organization.entity.id
         title = OrganizationsList.titleSource(organization)
-        facts = L10n.DesignSystem.factsJoin([type, role, dating])
-        accessibilityLabel = L10n.DesignSystem.spokenJoin([title.spokenText, type, role, dating]) ?? title.spokenText
+        typeLine = type
+        lines = parts.map { L10n.DesignSystem.factsJoin([$0.role, $0.dating]) }.filter { !$0.isEmpty }
+        let spokenLines = parts.compactMap { L10n.DesignSystem.spokenJoin([$0.role, $0.dating]) }
+        accessibilityLabel = L10n.DesignSystem.spokenJoin([title.spokenText, type] + spokenLines) ?? title.spokenText
         location = OrganizationsList.location(organization)
     }
 }

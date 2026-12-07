@@ -1140,19 +1140,32 @@ struct CatalogConclusionDetail: Sendable, Equatable {
     /// A Person's life rows: the records of each field a row reads off another
     /// handle, keyed by that handle (S13-06). Empty for every other kind.
     var derivedRows: [CatalogDerivedRow] = []
-    /// A Person's memberships, in date order (S17-11). Empty for every other kind.
+    /// A Person's organizations, one per organization, each with its Vitals block (S17-21). Empty for every other kind.
     var affiliations: [CatalogAffiliation] = []
     var inputs = CatalogPageInputs()
 }
 
-/// One membership of a Person: the membership's association handle, its
-/// organization, the person's role in it (nil when it has none) and its dating
-/// (`.none` when undated).
+/// One organization a Person belongs to: the organization, the Vitals block its
+/// row goes in and the person's memberships in it, in date order.
 struct CatalogAffiliation: Sendable, Equatable {
-    var association: CatalogCanonicalEntity
     var organization: CatalogOrganizationSummary
+    var block: CatalogAffiliationBlock
+    var memberships: [CatalogAffiliationMembership]
+}
+
+/// One membership: its association handle, the person's role in it (nil when it
+/// has none) and its dating (`.none` when undated).
+struct CatalogAffiliationMembership: Sendable, Equatable {
+    var association: CatalogCanonicalEntity
     var role: CatalogConclusionValue?
     var dating: CatalogEventDating
+}
+
+/// The Person page Vitals block an organization's row goes in. The case order is
+/// the draw order: households above affiliations.
+enum CatalogAffiliationBlock: String, Sendable, Equatable, CaseIterable {
+    case households
+    case affiliations
 }
 
 /// A Person life row whose value is read off other handles.

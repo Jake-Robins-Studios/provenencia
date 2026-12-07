@@ -1791,17 +1791,24 @@ struct GoStore: GenealogyStore {
                 )
             },
             derivedRows: resp.derivedRows.compactMap(Self.mapDerivedRow),
-            affiliations: resp.affiliations.map(Self.mapAffiliation),
+            affiliations: resp.affiliations.compactMap(Self.mapAffiliation),
             inputs: Self.mapPageInputs(resp.inputs)
         )
     }
 
-    private static func mapAffiliation(_ a: Provenencia_Engine_V1_Affiliation) -> CatalogAffiliation {
-        CatalogAffiliation(
-            association: mapCanonicalEntity(a.association),
+    /// A row whose block this build doesn't know is dropped.
+    private static func mapAffiliation(_ a: Provenencia_Engine_V1_Affiliation) -> CatalogAffiliation? {
+        guard let block = CatalogAffiliationBlock(wire: a.block) else { return nil }
+        return CatalogAffiliation(
             organization: mapOrganizationSummary(a.organization),
-            role: a.hasRole ? mapConclusionTerm(a.role) : nil,
-            dating: mapEventDating(a.dating)
+            block: block,
+            memberships: a.memberships.map {
+                CatalogAffiliationMembership(
+                    association: mapCanonicalEntity($0.association),
+                    role: $0.hasRole ? mapConclusionTerm($0.role) : nil,
+                    dating: mapEventDating($0.dating)
+                )
+            }
         )
     }
 
@@ -3119,6 +3126,25 @@ extension CatalogDerivedRowKind {
         case .birthPlace: return .birthPlace
         case .deathDate: return .deathDate
         case .deathPlace: return .deathPlace
+        }
+    }
+}
+
+extension CatalogAffiliationBlock {
+    /// The block a wire value carries; nil for UNSPECIFIED and one this build doesn't know.
+    init?(wire: Provenencia_Engine_V1_AffiliationBlock) {
+        switch wire {
+        case .households: self = .households
+        case .affiliations: self = .affiliations
+        case .unspecified, .UNRECOGNIZED: return nil
+        }
+    }
+
+    /// The wire value of this block.
+    var wire: Provenencia_Engine_V1_AffiliationBlock {
+        switch self {
+        case .households: return .households
+        case .affiliations: return .affiliations
         }
     }
 }
