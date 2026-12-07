@@ -5,8 +5,8 @@
 
 ## To user
 
-- **The key that leaves the graph.** The graph keeps Tab for moving between cards, so another key has to leave it for the Citations control and the toolbar. The 2026-12-01 idea proposed Control-Tab, the macOS convention for leaving a view that keeps Tab (a text view). [`ideas/keyboard-regions.md`](../../ideas/keyboard-regions.md) (2026-12-05) lists Control-Tab as ruled out for a window-wide "next region" key, because it already leaves text areas. **Recommendation:** Control-Tab, for the graph only. Leaving the cards is the very case macOS gives that key to, so it agrees with the convention rather than changing it. A window-wide region key, if one is ever wanted, stays the regions idea's call (it leans to ⌃`). Binds S19-19.
-- **Two PRs the review added.** S19-23 (an Observation write patches its graph, instead of reloading a 110-Subject graph on every row) is a preparatory PR ahead of the card work. S19-24Q (Citations oldest first) split from S19-06 as a quick fix. **Recommendation:** keep both.
+- **The key that leaves the graph.** Answered 2026-12-07: the user took [keyboard regions](keyboard-regions.md) into the spike (S19-25 to S19-27). ⌃` moves between the window's regions everywhere; ⌃Tab leaves the graph's cards for the page's next section.
+- **Two PRs the review added.** S19-23 and S19-24Q. Answered 2026-12-07: kept.
 
 ## Writer's own calls
 
@@ -19,7 +19,7 @@ Every Observation write reloads the whole graph today: the `observations` effect
 **Answer:** Fixed — new working rule "An Observation write patches its graph"; preparatory PR S19-23 declares one patch on `.evidenceGraph` and updates `add-workspace-place` and `docs/catalog-caches.md`; S19-08 depends on it. To user as a preparatory PR.
 
 ### K-2 · blocker · Keyboard regions duplicate an existing focus owner and ignore the regions idea
-`EvidenceGraphPalette` already owns toolbar focus with `FocusState<EvidenceGraphFocus?>`; `ideas/keyboard-regions.md` plans `.focusSection()` regions window-wide and calls the canvas "one region whose stops are its own business".
+`EvidenceGraphPalette` already owns toolbar focus with `FocusState<EvidenceGraphFocus?>`; the keyboard regions idea plans `.focusSection()` regions window-wide and calls the canvas "one region whose stops are its own business".
 **Answer:** Fixed — the working rule is now "The canvas's focus model owns the cards; the floats are SwiftUI focus sections". S19-19 links the regions idea. The Control-Tab choice is To user.
 
 ### K-3 · blocker · The canvas type-ahead picker re-solves `PVComboBox`'s rules

@@ -1,6 +1,6 @@
 # Deployment plan — Spike 19
 
-This spike takes [evidence entry on the cards](evidence-entry-on-cards.md) (from `docs/ideas/`, dogfood 2026-12-01, reshaped with the user 2026-12-07), what it settles in [`evidence-graph-followups.md`](../../ideas/evidence-graph-followups.md) and [`citation-composer-followups.md`](../../ideas/citation-composer-followups.md), and Spike 18's audit item M15 (the canvas cannot be used from the keyboard). Feature PRs are vertical slices with something to see in the app; the exceptions are the foundation slice, whose refactors show nothing new and whose canvas kit is checked in a debug gallery (user, 2026-12-07).
+This spike takes [evidence entry on the cards](evidence-entry-on-cards.md) (from `docs/ideas/`, dogfood 2026-12-01, reshaped with the user 2026-12-07), [keyboard regions](keyboard-regions.md) (from `docs/ideas/`, 2026-12-05, taken in 2026-12-07 so the window and the graph share one keyboard model), what it settles in [`evidence-graph-followups.md`](../../ideas/evidence-graph-followups.md) and [`citation-composer-followups.md`](../../ideas/citation-composer-followups.md), and Spike 18's audit item M15 (the canvas cannot be used from the keyboard). Feature PRs are vertical slices with something to see in the app; the exceptions are the foundation slice, whose refactors show nothing new and whose canvas kit is checked in a debug gallery (user, 2026-12-07).
 
 **A brief covers one view, with one exception.** A PR that adds, changes or removes chrome waits on a brief for each view it touches; a removal is gated too. The card brief S19-D3 gates every PR that changes how a card looks ([working rule](#working-rules)). Briefs and PR plans are written just before the PR ([`add-design-brief`](../../../.agents/skills/add-design-brief/SKILL.md), [`plan-pr`](../../../.agents/skills/plan-pr/SKILL.md)). Only a PR whose views look the same before and after is not gated.
 
@@ -8,7 +8,7 @@ This spike takes [evidence entry on the cards](evidence-entry-on-cards.md) (from
 
 **Open.** Per-PR status is the [PR map](#pr-map).
 
-> **Goal of this spike:** a researcher records Observations straight onto the Subject cards, citing the Citation picked in a floating Citations control; the whole graph works from the keyboard; the Citation composer becomes a two-column Citation editor.
+> **Goal of this spike:** a researcher records Observations straight onto the Subject cards, citing the Citation picked in a floating Citations control; the window's regions and the whole graph work from the keyboard; the Citation composer becomes a two-column Citation editor.
 
 ## Goal (dogfood bar)
 
@@ -22,8 +22,9 @@ This spike takes [evidence entry on the cards](evidence-entry-on-cards.md) (from
 6. **A row's context menu fixes mistakes.** Right-click a row: Delete asks to confirm; Move to Citation… moves it, keeping its ref, its notes and any Identity Claim pinned to it.
 7. **Connect writes onto the selected Citation.** Connecting a Person to an Event asks for the role in a small sheet; a bridge that needs nothing saves at once.
 8. **The control gets out of the way.** Collapsed, it takes little room and every Citation is still one click.
-9. **The graph works from the keyboard.** With macOS keyboard navigation on: Control-Tab moves between the toolbar, the Citations control and the cards; Tab moves between cards; arrows move the focused card; Return enters a card and Escape leaves; a tool armed from the keyboard places a ghost card with arrows and Return; every command is in a Graph menu with its shortcut. VoiceOver reads the same regions.
+9. **The graph works from the keyboard.** With macOS keyboard navigation on: Control-Tab leaves the cards for the add-card toolbar and the Citations control; Tab moves between cards; arrows move the focused card; Return enters a card and Escape leaves; a tool armed from the keyboard places a ghost card with arrows and Return; every command is in a Graph menu with its shortcut. VoiceOver reads the same regions.
 10. **The composer is a Citation editor.** The Artifact viewer on the left, the Citation's fields and its metadata board in two columns to its right at every window width; the metadata board collapses; no Observations are listed or entered there.
+11. **The window has regions.** On any page, Tab from the selected sidebar item stays in the sidebar and arrows move within it; ⌃` moves sidebar → toolbar → page and round, with a brief cue on the region reached, and is in the menu bar; VoiceOver names the three regions and reads page titles as headings.
 
 **Scale.** 110 Subjects on one graph (the dogfood Source) and about 5 Citations on one Artifact. A census page gets one graph per household. A row's write patches one card, not the graph; the control reads one Artifact's Citations.
 
@@ -38,6 +39,9 @@ This spike takes [evidence entry on the cards](evidence-entry-on-cards.md) (from
 | §3a, §3b The card's design, one card brief | S19-08, -09, -10, -13, -15, -18, -20 | S19-D3 |
 | §5 Connections | S19-15 | S19-D7, S19-D3 |
 | §7 Keyboard and VoiceOver; Spike 18 audit M15 | S19-18 to S19-22 | S19-D3, S19-D10 |
+| Keyboard regions: focus sections and VoiceOver region names | S19-25 | — |
+| Keyboard regions: the sidebar as one stop | S19-26 | — |
+| Keyboard regions: the "next region" command and its cue | S19-27 | S19-D11 |
 | §8 Canvas kit and the refactors first | S19-01 to S19-04 | — |
 | One Observation entry model | S19-05 | — |
 | Graph follow-ups: card shadows fall upward; card colors on wide-gamut screens | S19-08 | S19-D3 |
@@ -68,9 +72,10 @@ These are the calls for this spike. PR plans treat them as binding.
 - **One brief covers the whole card.** S19-D3 draws every card change in the spike at once and names, for each requirement, the PR that ships it; the map lists it against each of those PRs. This is a deliberate exception to "one brief, one PR" ([feature §3b](evidence-entry-on-cards.md#3b-one-brief-for-the-whole-card)). Every other view keeps its own brief. Binds S19-08, -09, -10, -13, -15, -18, -20.
 - **One Observation entry model, not a copy.** The vocabulary, duplicate, custom-term and new-property logic and the bridge drafts (`beginBridgeDraft`, `saveBridgeDraft`, `swapBridgeEnds`, `CitationComposerVocabulary.connectRules`) leave `CitationComposerModel+Authoring` for a model the card hosts. The depiction draft (`depictionPageCheck`, `depictionNeedsCut`, `viewerRegionTools`, `depictionImageBlocksSave` in `CitationComposerModel+Depiction`) leaves for a model the picture sheet hosts. The composer uses both until S19-16 removes its authoring; no sheet hosts a `CitationComposerModel` ([feature](evidence-entry-on-cards.md#one-observation-entry-model)). Binds S19-05, S19-12.
 - **The Citation editor keeps two columns beside the viewer at every width.** The Citation's fields and the metadata board, which replaces `CitationMetadataSheet`. The board column collapses (an accordion if the board says so). `CitationComposerColumnLayout.panel` goes. The S19-D9 board's small changes (buttons moved, column widths) are in S19-17's scope once agreed (user, 2026-12-07). The board's own UI is hosted as it is. Binds S19-17.
-- **The canvas's focus model owns the cards; the floats are SwiftUI focus sections.** A plain Swift type in the canvas kit holds the cards region (cards, then each card's parts) with pure key rules; views draw the ring where it says; VoiceOver groups for the cards come from the same tree. The add-card toolbar (whose focus `EvidenceGraphPalette` already owns through `FocusState<EvidenceGraphFocus?>`) and the Citations control are `.focusSection()` regions, the mechanism [`ideas/keyboard-regions.md`](../../ideas/keyboard-regions.md) plans for the whole window, so the app gets one region mechanism and the canvas is "one region whose stops are its own business". Keyboard navigation follows `NSApp.isFullKeyboardAccessEnabled`. Return goes down a level, Escape up ([feature §7](evidence-entry-on-cards.md#7-keyboard-and-voiceover)). The key that leaves the graph, which keeps Tab for its cards, is open (see the [review log](deployment-plan.review.md#to-user)). Binds S19-18 to S19-21.
+- **The canvas's focus model owns the cards; the floats are SwiftUI focus sections.** A plain Swift type in the canvas kit holds the cards region (cards, then each card's parts) with pure key rules; views draw the ring where it says; VoiceOver groups for the cards come from the same tree. The add-card toolbar (whose focus `EvidenceGraphPalette` already owns through `FocusState<EvidenceGraphFocus?>`) and the Citations control are `.focusSection()` regions, the mechanism [keyboard regions](keyboard-regions.md) uses for the whole window, so the app gets one region mechanism and the canvas is "one region whose stops are its own business". Keyboard navigation follows `NSApp.isFullKeyboardAccessEnabled`. Return goes down a level, Escape up ([feature §7](evidence-entry-on-cards.md#7-keyboard-and-voiceover)). ⌃Tab leaves the cards for the page's next section, its macOS meaning for a view that keeps Tab; ⌃` moves between the window's regions (settled 2026-12-07). Binds S19-18 to S19-21.
 - **Every graph shortcut is a Graph menu item first.** The menu reads the graph's model through focused scene values (as `ConclusionSectionsFocusedKey` does), not a shared coordinator, and S19-22 records this in `docs/macos-client-patterns.md` as the pattern for page-scoped commands, beside the window-wide `WindowCoordinators` one. Add-card items come from `EvidencePrimaryKind`, so a new kind adds its item. S19-22 checks the proposed keys against the app's menus and macOS's list. Binds S19-22.
 - **The canvas controls are bespoke where the card needs them.** The card has its own visual style and its own key path, so the canvas field, picker and toggle may look and behave differently from `PVInput`, `PVComboBox` and the kit's toggle; today's kit controls are not a constraint (user, 2026-12-07). They still use the kit's tokens and `PVPainter`, and they reuse the kit's pure rules where those fit (the combo box's matching and the popup list's speech), so a matching or speech fix reaches both. A row's error shows a mark that is not colour alone and is spoken; S19-D3 draws it. Binds S19-03, S19-04, S19-08.
+- **The window has three keyboard regions, moved between with ⌃`.** Sidebar, toolbar and page are focus sections; the kit's page layouts (`PVPageColumns`, `ConclusionDetailPage`, `PVListPage`) make their own slots sections, so every page gets them without asking. The sidebar is one Tab stop with arrows inside. Next Region (⌃`) and Previous Region (⌃⇧`) are menu items, built like the omnibar's focus coordinator (`OmnibarFocusCoordinator`) with a `WorkspaceRegion` enum, and show a brief cue on the region reached. ⌃Tab is not rebound anywhere ([keyboard regions](keyboard-regions.md#settled-for-spike-19)). Focus sections must not break `FocusKeeper` across a width change ([`macos-client-patterns.md` §9](../../macos-client-patterns.md#9-window-widths-regular-and-wide)). Binds S19-25 to S19-27, S19-19.
 - **No Citation window.** Open in new window is out (user, 2026-12-07) → [`ideas/citation-window.md`](../../ideas/citation-window.md).
 - **No structure shortcuts.** Placing or pasting a cluster is Spike 21 (user, 2026-12-07).
 
@@ -98,7 +103,10 @@ These are the calls for this spike. PR plans treat them as binding.
 | S19-16 | Observations leave the composer | 4 | Swift: the observations column, the dialog, depiction drawing and three entries removed; the composer awaits the positions key | S19-D8 | S19-09 to S19-13, S19-15, S19-D8 | — | Scoped |
 | S19-17 | The composer's two columns | 4 | Swift: fields and metadata board beside the viewer at every width; the board collapses; no stacked layout; the board's small changes | S19-D9 | S19-16, S19-D9 | — | Scoped |
 | S19-18 | Tab between cards | 5 | Swift: the focus model in `GraphCanvas`; Tab between cards; Return into a card, Escape out | S19-D3 | S19-08 | — | Scoped |
-| S19-19 | Regions and VoiceOver groups | 5 | Swift: toolbar and Citations control as focus sections, the cards as the canvas's region; the key that leaves the graph; each region remembers its place; VoiceOver groups from the model | — | S19-18, S19-06 | — | Scoped |
+| S19-25 | The window's regions | 5 | Swift: sidebar, toolbar and page as focus sections, through the kit's page layouts; VoiceOver region names and heading traits | — | — | — | Scoped |
+| S19-26 | The sidebar as one stop | 5 | Swift: the sidebar is one Tab stop; arrows move, Return or Space opens | — | S19-25 | — | Scoped |
+| S19-27 | Next Region | 5 | Swift: Next and Previous Region menu items on ⌃` and ⌃⇧`, and the cue on the region reached | S19-D11 | S19-25, S19-D11 | — | Scoped |
+| S19-19 | Regions and VoiceOver groups | 5 | Swift: toolbar and Citations control as focus sections in the graph page, the cards as the canvas's section; ⌃Tab leaves the cards; each region remembers its place; VoiceOver groups from the model | — | S19-18, S19-06, S19-25 | — | Scoped |
 | S19-20 | Arrows move a card | 5 | Swift: arrows and Shift-arrows move the focused card, written once per run | S19-D3 | S19-18 | — | Scoped |
 | S19-21 | Place and connect from the keyboard | 5 | Swift: a ghost card placed with arrows and Return; the keyboard Connect picker | S19-D10 | S19-19, S19-15, S19-D10 | — | Scoped |
 | S19-22 | The Graph menu | 5 | Swift: a Graph menu with every command and its shortcut | — | S19-19, S19-07 | — | Scoped |
@@ -118,8 +126,9 @@ These are the calls for this spike. PR plans treat them as binding.
 | S19-D8 | The composer without Observations | **S19-16** | A removal; the layout itself is S19-D9 |
 | S19-D9 | The composer's two columns | **S19-17** | Leaves room for the board's own small changes |
 | S19-D10 | The keyboard ghost card and the Connect picker | **S19-21** | |
+| S19-D11 | The cue on a region reached by Next Region | **S19-27** | Window-wide: sidebar, toolbar, page |
 
-S19-19 and S19-22 add no drawn chrome: system focus rings on existing controls, and a menu bar menu. If S19-19's plan finds a drawn ring is needed on the control, it adds a brief.
+S19-19, S19-22, S19-25 and S19-26 add no drawn chrome: focus sections, system focus rings on existing controls, and menu bar menus. If a plan finds a drawn ring is needed (the Citations control, the sidebar as one stop), it adds a brief.
 
 ## Slices
 
@@ -159,17 +168,20 @@ SLICE 4 — The Citation editor
   Check: bar 10.
 
 SLICE 5 — Keyboard
+               S19-25  The window's regions
+               S19-26  The sidebar as one stop
+  ✎ S19-D11 ─▶ S19-27  Next Region
                S19-18  Tab between cards
                S19-19  Regions and VoiceOver groups
                S19-20  Arrows move a card
   ✎ S19-D10 ─▶ S19-21  Place and connect from the keyboard
                S19-22  The Graph menu
-  Check: bar 9.
+  Check: bar 9, 11.
 
 S19-99 — Spike close / docs
 ```
 
-Which PRs can run in parallel: S19-05, S19-23 and S19-24Q beside S19-01 to S19-04; slice 2 beside S19-02 to S19-05 once S19-01 lands; in slice 3, S19-09 to S19-13 beside each other once S19-08 lands; slices 4 and 5 beside each other.
+Which PRs can run in parallel: S19-05, S19-23 and S19-24Q beside S19-01 to S19-04; S19-25 to S19-27 at any time, since they touch no graph code; slice 2 beside S19-02 to S19-05 once S19-01 lands; in slice 3, S19-09 to S19-13 beside each other once S19-08 lands; slices 4 and 5 beside each other.
 
 ### Dependencies at a glance
 
@@ -187,6 +199,9 @@ S19-09..S19-13 + S19-15 ──▶ S19-16 ──▶ S19-17
 S19-08 ──▶ S19-18 ──▶ S19-19 ──▶ S19-21, S19-22
            S19-18 ──▶ S19-20
 S19-06 ──▶ S19-19     S19-15 ──▶ S19-21     S19-07 ──▶ S19-22
+S19-25 ──▶ S19-26
+S19-25 ──▶ S19-27
+S19-25 ──▶ S19-19
 S19-D# ──▶ the PR it gates (Design track)
 ```
 
@@ -340,6 +355,27 @@ Input to [`plan-pr`](../../../.agents/skills/plan-pr/SKILL.md). Link, do not res
 
 ### Slice 5 — Keyboard
 
+#### S19-25 — The window's regions
+
+**Ships.** `.focusSection()` on `WorkspaceSidebar`, `WorkspaceToolbar` and the destination host; the kit's page layouts (`PVPageColumns`, `ConclusionDetailPage`, `PVListPage`) make their own slots sections. Each region is a named accessibility group ("Navigation", "Toolbar", "Page"), and page and section titles carry the header trait.
+**Not this PR.** The sidebar as one stop (S19-26); Next Region (S19-27); the graph's sections (S19-19).
+**Check.** With keyboard navigation on, Tab from the selected sidebar item no longer jumps into the page by height; on the Person page Tab finishes the header before the section body. VoiceOver lists the three regions. A width change keeps the keyboard where it was.
+**Context.** Working rule "The window has three keyboard regions"; [keyboard regions](keyboard-regions.md); [`macos-client-patterns.md` §9](../../macos-client-patterns.md#9-window-widths-regular-and-wide) (`FocusKeeper`); `docs/macos-client-patterns.md` gets the region rule.
+
+#### S19-26 — The sidebar as one stop
+
+**Ships.** The sidebar takes one Tab stop; Up and Down move within it, Return or Space opens, and today's selection and collapsed mode are kept. The plan decides whether this is `PVSidebarNav` as it is or a native `List`.
+**Not this PR.** Other long lists.
+**Check.** Bar 11's first clause; with keyboard navigation off, the sidebar behaves as today.
+**Context.** [Keyboard regions](keyboard-regions.md#directions); `PVSidebarNav`; [`add-ui-component`](../../../.agents/skills/add-ui-component/SKILL.md).
+
+#### S19-27 — Next Region
+
+**Ships.** Next Region (⌃`) and Previous Region (⌃⇧`) in the menu bar move the keyboard sidebar → toolbar → page and round, through a `WorkspaceRegion` enum and a coordinator like `OmnibarFocusCoordinator`, landing on each region's remembered or default stop, with S19-D11's cue. The plan checks on a Mac that macOS doesn't take ⌃`.
+**Not this PR.** The graph page's inner sections (S19-19).
+**Check.** Bar 11's second clause on the Sources list, a Person page and the Evidence graph.
+**Context.** Working rule "The window has three keyboard regions"; [keyboard regions](keyboard-regions.md#settled-for-spike-19); `OmnibarFocusCoordinator`; the Graph menu's pattern note (S19-22) for page-scoped vs window-wide commands.
+
 #### S19-18 — Tab between cards
 
 **Ships.** The focus model in `GraphCanvas` (regions, items, parts; pure key rules with unit tests). The canvas accepts first responder when keyboard navigation is on. Tab and Shift-Tab move between cards in reading order; Return enters a card and Tab cycles its rows and buttons; Escape leaves, card still focused. The card's focus look is S19-D3's.
@@ -349,10 +385,10 @@ Input to [`plan-pr`](../../../.agents/skills/plan-pr/SKILL.md). Link, do not res
 
 #### S19-19 — Regions and VoiceOver groups
 
-**Ships.** The add-card toolbar and the Citations control become `.focusSection()` regions beside the canvas's cards region; the agreed key leaves the graph for the next region; each region remembers its last item; arrows inside the toolbar and the control; VoiceOver groups and labels, the cards' from the focus model, with the existing rotors kept.
+**Ships.** Inside the graph page, the add-card toolbar and the Citations control become `.focusSection()` sections beside the canvas's cards; ⌃Tab leaves the cards for the next section, and S19-27's ⌃` still moves between window regions; each region remembers its last item; arrows inside the toolbar and the control; VoiceOver groups and labels, the cards' from the focus model, with the existing rotors kept.
 **Not this PR.** Placing by keyboard (S19-21).
 **Check.** Bar 9's first part, and VoiceOver steps into and out of each region.
-**Context.** As S19-18; [`ideas/keyboard-regions.md`](../../ideas/keyboard-regions.md) (the window-wide regions this anticipates).
+**Context.** As S19-18; [keyboard regions](keyboard-regions.md) (S19-25's window regions, which this nests inside).
 
 #### S19-20 — Arrows move a card
 

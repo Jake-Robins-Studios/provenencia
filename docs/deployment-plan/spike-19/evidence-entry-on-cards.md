@@ -195,11 +195,11 @@ Today none of this exists. The canvas turns down keyboard focus (`GraphCanvasDoc
 
 **Three levels.** macOS has no ARIA-style landmarks. The same shape is built from AppKit's Tab order (the key view loop), views that handle their own keys once focused, and VoiceOver groups: one stop per group, and keys move inside it.
 
-1. **Regions.** The add-card toolbar (top left), the Citations control, and the cards. The toolbar and the control are SwiftUI focus sections, the mechanism [`keyboard-regions.md`](../../ideas/keyboard-regions.md) plans for the whole window; the cards are the canvas's own region. Each region remembers its last focused item. The key that leaves the cards for the next region is open: this file proposed Control-Tab (the macOS convention for leaving a view that keeps Tab), and `keyboard-regions.md` (2026-12-05) lists Control-Tab as ruled out for a window-wide region key.
+1. **Regions.** The graph page sits in the window's regions ([`keyboard-regions.md`](keyboard-regions.md): sidebar, toolbar, page, moved between with ⌃`). Inside the page, the add-card toolbar (top left), the Citations control and the cards are sections. The toolbar and the control are SwiftUI focus sections; the cards are the canvas's own. Each remembers its last focused item. ⌃Tab leaves the cards for the next section, the macOS meaning of ⌃Tab for a view that keeps Tab (settled 2026-12-07).
 2. **Items in a region.**
    - In the toolbar, Left and Right move between buttons; Space or Return arms the tool.
    - In the Citations control, Up and Down move between Citations; Space or Return selects the Citation.
-   - On the graph, **Tab and Shift-Tab move between cards** (top to bottom, then left to right). **Arrows move the focused card** on the grid. Because the graph keeps Tab, another key leaves it for the next region (open, above).
+   - On the graph, **Tab and Shift-Tab move between cards** (top to bottom, then left to right). **Arrows move the focused card** on the grid. Because the graph keeps Tab, ⌃Tab leaves it for the next section, and ⌃` for the next window region.
 3. **Inside a card.** Return enters the focused card. Tab and Shift-Tab then cycle inside it: the saved rows, the Add property row, then Delete, Promote and Unpromote. Return on a saved row opens it for editing.
 
 **Escape always goes up one level:** value step to property step, an empty open row to the card, the card back to the graph with the card still focused.

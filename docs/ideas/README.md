@@ -82,6 +82,5 @@ Use this folder when something useful pops up mid-work and would otherwise get l
 ### App shell and collaboration
 
 - [`multiple-windows-and-sync.md`](multiple-windows-and-sync.md) — what a return to several workspace windows needs, and what sync between two researchers' copies adds on top
-- [`keyboard-regions.md`](keyboard-regions.md) — Tab crosses from the sidebar into the page by geometry; focus sections per region, the sidebar as one stop, a "next region" command (user, 2026-12-05)
 
 Closed spikes (decisions, not PR order): [`docs/deployment-plan/archive/`](../deployment-plan/archive/).
