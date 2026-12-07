@@ -21,3 +21,5 @@ macos/Core/libprovenencia.h
 macos/Core/libprovenencia.dylib
 
 *.profraw
+
+__pycache__/
