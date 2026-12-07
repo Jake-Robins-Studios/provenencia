@@ -77,7 +77,7 @@ Spike 17 is finished: every row of its map has landed or been descoped. This PR 
 | Open follow-ups re-homed; `docs/ideas/README.md` summary | STEP-3, AC-4.1 |
 | Inbound links retargeted | STEP-3, STEP-4, AC-3.1, AC-3.2 |
 | `docs/deployment-plan/README.md` Current and Completed | STEP-5, AC-1.3 |
-| Delete the rest of `spike-17/`: map, map review log, `README.md`, `completed.md`, `organizations.md`, `working-labels.md`, `design/`, the 18 other plans with their review and ship logs | STEP-6, AC-1.2 |
+| Delete the rest of `spike-17/`: map, map review log, `README.md`, `completed.md`, `organizations.md`, `working-labels.md`, `design/`, the 19 other plans with their review and ship logs | STEP-6, AC-1.2 |
 
 | Out | Home |
 | --- | --- |
@@ -93,7 +93,7 @@ Spike 17 is finished: every row of its map has landed or been descoped. This PR 
 | Area | Where | Today |
 | --- | --- | --- |
 | Map | `docs/deployment-plan/spike-17/deployment-plan.md` | Every PR row Landed or Descoped except S17-99. Its Working rules are the source of the note's Decisions |
-| Spike folder | `docs/deployment-plan/spike-17/` | `README.md`, `deployment-plan.md`, `deployment-plan.review.md`, `completed.md`, `organizations.md`, `working-labels.md`, `design/` (`README.md`, `archive/` with 12 briefs and one review log), `prs/` (18 plans besides this one, each with a review log and a ship log) |
+| Spike folder | `docs/deployment-plan/spike-17/` | `README.md`, `deployment-plan.md`, `deployment-plan.review.md`, `completed.md`, `organizations.md`, `working-labels.md`, `design/` (`README.md`, `archive/` with 11 briefs and one review log), `prs/` (19 plans besides this one, each with a review log and a ship log) |
 | Organization model | `docs/deployment-plan/spike-17/organizations.md` | The only prose home of the bridges' shape, the membership window and the household exception. The code holds them in `core/database/persondetail/window.go` `membershipWindow`, `timeline.go` `orgEvents` and `organizationtypes.go` `orgTypes`; the vocabulary is already in `docs/seeded-vocabulary.md` §3.12 – §3.13 |
 | Domain doc | `docs/conclusion-layer-data-model.md` | Sections `# 8. Places and Locations` then `# 9. Canonical merge` … `# 14. Documentation ownership`; line 432 cites "§13 item 5". `docs/data-model-source-interpretation-conclusion.md:230` links `conclusion-layer-data-model.md#12-cross-layer-examples` |
 | Inbound links | `rg -n -o '\[[^]]*\]\([^)]*spike-17/[^)]*\)' --glob '!docs/deployment-plan/spike-17/**' .` | 7 links in 5 files, each in §6 Retarget |
@@ -266,7 +266,7 @@ A "passes to members" flag on event types. Census household roles. A screen for 
 
 ### Leftovers
 
-**Re-home** (STEP-3). Add as a new `## Two readers title an Event outside the rule` section at the end of `docs/ideas/event-titles-review.md`, with this paragraph:
+**Re-home** (STEP-3). Add as a new `## Two readers title an Event outside the rule` section after the last section (`## Cases from the dogfood project`) of `docs/ideas/event-titles-review.md`, with this paragraph:
 
 ```markdown
 Two readers title an Event without `eventtitle.Choose`. `core/database/searchindex/handles.go` `eventMatchTitle`'s `default` branch puts a ref-titled Event's full ref in the hit's title; every other kind leaves the title empty and lets `DisplayTitle` fall back to the ref. `core/database/deleteimpact/projectors.go` `projectCanonicalEntity` titles every handle by its research label, else its ref, so the location title of an unlabelled Event is its ref, not its generated title, and a named but unlabelled Person's is its ref too. Swift's delete-impact lines draw the summary instead (`PVDeleteImpact`). (S17-19 review)
@@ -294,7 +294,7 @@ Key for T-4: `Two readers title an Event outside the rule`.
 
 ### Index text
 
-§ Completed in `docs/deployment-plan/README.md` gets, as its first row, above Spike 15:
+§ Completed in `docs/deployment-plan/README.md` gets, as its first row, above Spike 15; the other rows keep their order:
 
 ```markdown
 | [Spike 17](archive/spike-17/) | Organizations are a fourth Conclusion kind: memberships, a membership window onto the Timeline, households in their own block. Kinds are data in Go and Swift; four colorblind-safe kind colors; research labels on every handle. |
@@ -337,7 +337,7 @@ Files: none, unless the sweep finds a miss.
 Do: run T-1 and T-2, which leave out `docs/deployment-plan/spike-17/` (this plan and its log still link the deleted map; `ship-pr` step 2 removes them and reruns T-1). Run T-8.
 Check: all pass. A miss D-5 decides is fixed in its own commit; otherwise stop (§11). `ship-pr` step 2 makes the last commit (D-7).
 
-Commits: one per behavior. The subject is one full imperative sentence ending in a period. No WIP commits.
+Commits: as D-7 says, which replaces one per behavior here. T-3 to T-7 run on the working tree; T-1 reads git, so it runs only at STEP-7, after the STEP-6 commit. The subject is one full imperative sentence ending in a period. No WIP commits.
 
 ## 8. Tests
 
@@ -386,7 +386,7 @@ Must stay green: everything `scripts/check-pr.sh` runs (D-8). Most likely to bre
 - Any PR-map row other than S17-99 is not `Landed …` or `Descoped …` on the branch's base.
 - A "Text today" cell of §6 Retarget, a heading in §6 Renumber, or line 432's "§13 item 5" does not match its file at the base.
 - `conclusion-layer-data-model.md` already has a section titled "Organizations and households".
-- A §6 Domain section sentence contradicts `core/database/persondetail` at the base (`membershipWindow`, `orgEvents`, `orgTypes`): name the sentence and the code.
+- A §9.2 or §9.3 bullet contradicts the doc comment of `membershipWindow` (`window.go`), `PersonEvents` or `orgEvents` (`timeline.go`), or `orgTypes` (`organizationtypes.go`) at the base: name the sentence and the comment.
 - T-1 shows a broken link §6 Retarget does not cover and D-5 does not decide.
 - The Re-home item is fixed in code at the branch's base: skip it and list it in the PR body.
 
