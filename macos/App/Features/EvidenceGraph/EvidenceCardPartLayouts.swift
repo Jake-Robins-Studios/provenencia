@@ -49,26 +49,23 @@ struct EvidenceCardHeaderLayout: Equatable, Sendable {
         var titleSize: CGFloat
         var typeSize: CGFloat
         var typeKern: CGFloat
-        /// What the header's title block measures its width less: the card width less
-        /// both paddings less this. The title paints in a narrower slot beside the icons.
-        var blockInset: CGFloat
-        /// The gap the header's title block measures between the title and the type line.
-        var blockGap: CGFloat
 
         static let subject = Style(
-            chipSize: 28, markSize: 15, titleSize: 16, typeSize: 10, typeKern: 0.6, blockInset: 78, blockGap: 2
+            chipSize: 28, markSize: 15, titleSize: 16, typeSize: 10, typeKern: 0.6
         )
         static let bridgeCited = Style(
-            chipSize: 22, markSize: 12, titleSize: 14, typeSize: 9.5, typeKern: 0.6, blockInset: 20, blockGap: 1
+            chipSize: 22, markSize: 12, titleSize: 14, typeSize: 9.5, typeKern: 0.6
         )
         static let bridgeUncited = Style(
-            chipSize: 22, markSize: 12, titleSize: 14, typeSize: 9.5, typeKern: 1, blockInset: 20, blockGap: 1
+            chipSize: 22, markSize: 12, titleSize: 14, typeSize: 9.5, typeKern: 1
         )
     }
 
     nonisolated static let iconSize: CGFloat = 12
     nonisolated static let iconSpacing: CGFloat = 6
     nonisolated static let hitSize: CGFloat = 28
+    /// The gap between the title and the type line under it.
+    nonisolated static let typeLineGap: CGFloat = 2
 
     var style: Style
     var height: CGFloat
@@ -98,16 +95,14 @@ struct EvidenceCardHeaderLayout: Equatable, Sendable {
         let typeFont = EvidenceCardFonts.typeLine(size: style.typeSize)
         if let title {
             let titleFont = EvidenceCardFonts.title(size: style.titleSize)
-            let block = PVTextMetrics.textHeight(
-                title, width: width - paddingX * 2 - style.blockInset, font: titleFont, maxLines: 2
-            ) + style.blockGap + PVTextMetrics.fontLineHeight(typeFont)
-            height = max(minHeight, block)
+            // The header holds the title as it paints, in its slot beside the icons, and the type line below it.
             let titleHeight = PVTextMetrics.textHeight(title, width: titleWidth, font: titleFont, maxLines: 2)
+            height = max(minHeight, titleHeight + Self.typeLineGap + PVTextMetrics.fontLineHeight(typeFont))
             self.title = EvidenceCardTextSlot(
                 text: title, rect: CGRect(x: titleX, y: 0, width: titleWidth, height: titleHeight)
             )
             self.typeLine = EvidenceCardTextSlot(
-                text: typeLine, rect: CGRect(x: titleX, y: titleHeight + 2, width: titleWidth, height: 14)
+                text: typeLine, rect: CGRect(x: titleX, y: titleHeight + Self.typeLineGap, width: titleWidth, height: 14)
             )
         } else {
             height = minHeight

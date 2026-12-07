@@ -56,6 +56,19 @@ struct EvidenceCardPartLayoutTests {
         #expect(slot.rect.height == grown.height - 30)
     }
 
+    @Test func headerHoldsTheTitleItPaints() throws {
+        // Wraps in the bridge's painted title slot (142pt) but not at the full block width (194pt).
+        let header = EvidenceCardHeaderLayout(
+            title: "Baptism witness, St Mary's", typeLine: "Participation", style: .bridgeCited,
+            width: 236, paddingX: 11, minHeight: 22
+        )
+        let title = try #require(header.title)
+        let oneLine = PVTextMetrics.fontLineHeight(EvidenceCardFonts.title(size: 14))
+        #expect(title.rect.height > oneLine)
+        let typeLineEnd = header.typeLine.rect.minY + PVTextMetrics.fontLineHeight(EvidenceCardFonts.typeLine(size: 9.5))
+        #expect(header.height >= typeLineEnd)
+    }
+
     @Test func headerHitsCentreOnIcons() {
         let subject = EvidenceCardHeaderLayout(
             title: "James Robins", typeLine: "Person", style: .subject, width: 264, paddingX: 13, minHeight: 28
