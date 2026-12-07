@@ -91,9 +91,7 @@ struct CatalogListMergeTests {
     /// (`core/database/conclusionsummaries/testdata/list_keys.json`, which Go's `TestListKeysFile`
     /// holds), order the same here.
     @Test func listKeyOrderMatchesGo() throws {
-        let root = URL(fileURLWithPath: #filePath)
-            .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
-        let url = root.appendingPathComponent("core/database/conclusionsummaries/testdata/list_keys.json")
+        let url = repoFileURL("core/database/conclusionsummaries/testdata/list_keys.json")
         let file = try JSONDecoder().decode(KeysFile.self, from: Data(contentsOf: url))
         #expect(file.titles.count == 5 && file.dates.count == 5)
         for rows in [file.titles, file.dates] {

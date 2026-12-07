@@ -35,8 +35,8 @@ private struct PersonDetailNoticePreview: View {
         store.seededPersonEvents[Self.entityId] = CatalogPersonTimeline()
         store.seededPersonClaims[Self.entityId] = []
         switch failure {
-        case .page: store.getConclusionDetailError = PersonSourcesPreviewData.previewFailure
-        case .family: store.getPersonFamilyError = PersonSourcesPreviewData.previewFailure
+        case .page: store.script.fail(CoreMethod.getConclusionDetail, with: PersonSourcesPreviewData.previewFailure)
+        case .family: store.script.fail(CoreMethod.getPersonFamily, with: PersonSourcesPreviewData.previewFailure)
         case .pageStale: break
         }
         // A page that shows sections is on a Person location; the default location offers none.
@@ -66,7 +66,7 @@ private struct PersonDetailNoticePreview: View {
         let key = CatalogQueryKey.conclusionDetail(project: session.projectKey, entityId: Self.entityId)
         await PersonSourcesPreviewData.failAfterFirstAnswer(
             key, as: CatalogConclusionDetail.self, session: session
-        ) { $0.getConclusionDetailError = PersonSourcesPreviewData.previewFailure }
+        ) { $0.script.fail(CoreMethod.getConclusionDetail, with: PersonSourcesPreviewData.previewFailure) }
     }
 }
 

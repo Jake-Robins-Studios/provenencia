@@ -406,16 +406,15 @@ struct CatalogQueryRegistryTests {
             CatalogSubject(id: "sub-1", ref: "CPR-1", sourceID: "s1", subjectTypeID: "type-person", label: "", description: ""),
             CatalogSubject(id: "sub-2", ref: "CPR-2", sourceID: "s1", subjectTypeID: "type-person", label: "", description: ""),
         ]
-        store.observationsByGraph["g-1"] = [
-            nameObservation(id: "o1", subjectID: "sub-1", form: "James Robins",
-                            parts: [part("James", "given"), part("Robins", "surname")]),
-            nameObservation(id: "o2", subjectID: "sub-1", form: "Jim Robins",
-                            parts: [part("Jim", "given"), part("Robins", "surname")]),
-            nameObservation(id: "o3", subjectID: "sub-1", form: "ROBINS, James",
-                            parts: [part("ROBINS", "surname"), part("James", "given")]),
-        ]
         let james = store.seedPromotion(projectDir: projectDir, subjectID: "sub-1")
         let bare = store.seedPromotion(projectDir: projectDir, subjectID: "sub-2")
+        let jamesName = CatalogNameValue(
+            form: "James Robins", parts: [part("James", "given"), part("Robins", "surname")]
+        )
+        store.seededConclusionSummaries[.person] = [
+            .person(CatalogPersonSummary(entity: james.entity, name: jamesName, nameValueCount: 1, titleSource: .name)),
+            .person(CatalogPersonSummary(entity: bare.entity, name: nil, nameValueCount: 0)),
+        ]
 
         let session = makeSession(store: store)
         let handle: QueryHandle<CatalogListRows<CatalogPersonSummary>> = session.query(
@@ -425,15 +424,15 @@ struct CatalogQueryRegistryTests {
 
         let summaries = try #require(handle.value)
         #expect(summaries.map(\.entity.ref) == [james.entity.ref, bare.entity.ref])
-        #expect(summaries[0].name == CatalogNameValue(
-            form: "James Robins", parts: [part("James", "given"), part("Robins", "surname")]
-        ))
-        #expect(summaries[0].nameValueCount == 2)
+        #expect(summaries[0].name == jamesName)
         #expect(summaries[1].name == nil && PersonTitleDisplay.title(summaries[1]) == bare.entity.ref)
         #expect(store.heldCatalogProjectDir == projectDir)
     }
 
-    @Test func personsListKeepsAccentVariantsApart() async throws {
+    /// The fake composes nothing: with nothing seeded, a promoted Person's reads answer what Go
+    /// answers for nothing, and a scripted failure is the one the test gives.
+    @Test func personReadsComposeNothing() async throws {
+        struct Scripted: Error {}
         let store = FakeStore()
         seedStore(store)
         store.subjectTypesByProject[projectDir] = [
@@ -441,28 +440,51 @@ struct CatalogQueryRegistryTests {
                 id: "type-person", key: "person", origin: "provenencia", label: "Person",
                 description: "", refPrefix: "PER", candidateRefPrefix: "CPR"
             ),
+            CatalogSubjectType(
+                id: "type-event", key: "event", origin: "provenencia", label: "Event",
+                description: "", refPrefix: "EVT", candidateRefPrefix: "CEV"
+            ),
         ]
         store.subjectsByGraph["g-1"] = [
             CatalogSubject(id: "sub-1", ref: "CPR-1", sourceID: "s1", subjectTypeID: "type-person", label: "", description: ""),
         ]
-        store.observationsByGraph["g-1"] = [
-            nameObservation(id: "o1", subjectID: "sub-1", form: "José Robins",
-                            parts: [part("José", "given"), part("Robins", "surname")]),
-            nameObservation(id: "o2", subjectID: "sub-1", form: "Jose Robins",
-                            parts: [part("Jose", "given"), part("Robins", "surname")]),
-        ]
-        _ = store.seedPromotion(projectDir: projectDir, subjectID: "sub-1")
-
-        let session = makeSession(store: store)
-        let handle: QueryHandle<CatalogListRows<CatalogPersonSummary>> = session.query(
-            CatalogQueryKey.personsList(project: session.projectKey)
+        var name = CatalogObservation(
+            id: "o1", ref: "OBS-o1", citationID: "c1", subjectID: "sub-1", propertyID: "p-name",
+            polarity: "positive", valueText: "James Robins", valueInteger: nil, valueDateID: "",
+            valueNameID: "n-o1", nameForm: "James Robins", valueSubjectID: "", valueTermID: "",
+            propertyKey: "name", propertyLabel: "Name", propertyValueType: "name"
         )
-        await waitForQuery(handle)
+        name.nameParts = [part("James", "given"), part("Robins", "surname")]
+        store.observationsByGraph["g-1"] = [name]
+        let james = store.seedPromotion(projectDir: projectDir, subjectID: "sub-1")
 
-        #expect(try #require(handle.value)[0].nameValueCount == 2)
+        #expect(try await store.listConclusionSummaries(projectDir: projectDir, kind: .person, entityIDs: nil).isEmpty)
+        do {
+            _ = try await store.getConclusionDetail(projectDir: projectDir, entityID: james.entity.id)
+            Issue.record("the detail answered with nothing seeded")
+        } catch {
+            #expect((error as? CoreInvokeError)?.engineCode == .conclusionNotFound)
+        }
+        let read = try await store.getProvenanceRecords(
+            projectDir: projectDir,
+            request: .fields([CatalogProvenancePair(ownerID: james.entity.id, propertyID: "p-name")])
+        )
+        #expect(read == CatalogProvenanceSheetRead())
+        let memberships = try await store.listSubjectMemberships(projectDir: projectDir, graphID: "g-1")
+        #expect(memberships.map(\.subjectID) == ["sub-1"] && memberships.allSatisfy { $0.summary == nil })
+        let workspace = try await store.getPropertiesWorkspace(projectDir: projectDir)
+        #expect(workspace.types.count == 2 && workspace.presentationsByKey.isEmpty)
+
+        store.script.fail(CoreMethod.getPersonFamily, with: Scripted())
+        do {
+            _ = try await store.getPersonFamily(projectDir: projectDir, entityID: james.entity.id)
+            Issue.record("a scripted failure did not throw")
+        } catch {
+            #expect(error is Scripted)
+        }
     }
 
-    @Test func conclusionDetailLoadsAPersonsNameValuesAndOutcomes() async throws {
+    @Test func conclusionDetailLoadsWhatTheStoreSeeds() async throws {
         let store = FakeStore()
         seedStore(store)
         store.subjectTypesByProject[projectDir] = [
@@ -471,22 +493,13 @@ struct CatalogQueryRegistryTests {
                 description: "", refPrefix: "PER", candidateRefPrefix: "CPR"
             ),
         ]
-        store.evidenceGraphsByProject[projectDir] = [
-            CatalogEvidenceGraph(id: "g-1", ref: "GPH-1", sourceID: "s1", name: "Default", description: "", artifactIDs: []),
-        ]
         store.subjectsByGraph["g-1"] = [
             CatalogSubject(id: "sub-1", ref: "CPR-1", sourceID: "s1", subjectTypeID: "type-person", label: "", description: ""),
         ]
-        store.observationsByGraph["g-1"] = [
-            nameObservation(id: "o1", subjectID: "sub-1", form: "James Robins",
-                            parts: [part("James", "given"), part("Robins", "surname")]),
-            nameObservation(id: "o2", subjectID: "sub-1", form: "Jim Robins",
-                            parts: [part("Jim", "given"), part("Robins", "surname")]),
-            nameObservation(id: "o3", subjectID: "sub-1", form: "ROBINS, James",
-                            parts: [part("ROBINS", "surname"), part("James", "given")]),
-            nameObservation(id: "o4", subjectID: "sub-1", form: "J. Robins", parts: []),
-        ]
         let james = store.seedPromotion(projectDir: projectDir, subjectID: "sub-1")
+        store.seededConclusionDetails[james.entity.id] = CatalogConclusionDetail(
+            entity: james.entity, fields: [], memberCount: 1
+        )
 
         let session = makeSession(store: store)
         let handle: QueryHandle<CatalogConclusionDetail> = session.query(
@@ -496,26 +509,6 @@ struct CatalogQueryRegistryTests {
 
         let detail = try #require(handle.value)
         #expect(detail.entity == james.entity)
-        let name = try #require(detail.fields.first { $0.propertyKey == "name" })
-        // One Source: o1 and o3 are one value by parts, o2 another; o4 has no parts.
-        #expect(name.state == .single)
-        #expect(name.values.map(\.reason) == [.kept, .outvoted])
-        let james1 = CatalogNameValue(form: "James Robins", parts: [part("James", "given"), part("Robins", "surname")])
-        #expect(name.displayedValues.map(\.value) == [.name(james1)])
-        // The detail read sends counts; the sheet's read of the field carries the records.
-        #expect(name.outcomes.isEmpty && name.recordCounts == CatalogFieldRecordCounts(records: 4, sources: 1))
-        let read = try await store.getProvenanceRecords(
-            projectDir: projectDir,
-            request: .fields([CatalogProvenancePair(ownerID: james.entity.id, propertyID: name.propertyID)])
-        )
-        let records = try #require(read.owners.first?.field)
-        #expect(records.outcomes.map(\.observationRef) == ["OBS-o1", "OBS-o3", "OBS-o2", "OBS-o4"])
-        #expect(records.outcomes.map(\.valueRank) == [1, 1, 2, nil])
-        #expect(records.outcomes.map(\.reason) == [.kept, .kept, .outvoted, .noEvidence])
-        #expect(records.outcomes.allSatisfy { $0.subjectRef == "CPR-1" && $0.sourceID == "s1" })
-        // One Source voted, so the outvoted Jim lost 1 of 1.
-        #expect(records.outcomes.map(\.voteSupport) == [0, 0, 1, 0])
-        #expect(records.outcomes.map(\.voteTotal) == [0, 0, 1, 0])
         #expect(detail.memberCount == 1)
         #expect(store.heldCatalogProjectDir == projectDir)
     }
@@ -626,18 +619,6 @@ struct CatalogQueryRegistryTests {
         #expect(!typeFollows.contains(.handle) && !typeFollows.contains(.source))
     }
 
-    @Test func conclusionDetailOfAnUnknownHandleIsCodedNotFound() async throws {
-        let store = FakeStore()
-        seedStore(store)
-        await #expect(throws: CoreInvokeError.coded(status: 1, code: "conclusiondetails.not_found", kind: .user, params: [])) {
-            _ = try await store.getConclusionDetail(projectDir: projectDir, entityID: "nope")
-        }
-        #expect(
-            CoreInvokeError.coded(status: 1, code: "conclusiondetails.not_found", kind: .user, params: []).localizedDescription
-                == "This record no longer exists. It may have been merged into another."
-        )
-    }
-
     @Test func eventAndPlaceListsAreGosRowsAsGiven() async throws {
         let store = FakeStore()
         let late = CatalogEventSummary(
@@ -674,19 +655,6 @@ struct CatalogQueryRegistryTests {
 
     private func part(_ value: String, _ type: String) -> CatalogNameValuePart {
         CatalogNameValuePart(value: value, type: type)
-    }
-
-    private func nameObservation(
-        id: String, subjectID: String, form: String, parts: [CatalogNameValuePart]
-    ) -> CatalogObservation {
-        var observation = CatalogObservation(
-            id: id, ref: "OBS-\(id)", citationID: "c1", subjectID: subjectID, propertyID: "p-name",
-            polarity: "positive", valueText: form, valueInteger: nil, valueDateID: "",
-            valueNameID: "n-\(id)", nameForm: form, valueSubjectID: "", valueTermID: "",
-            propertyKey: "name", propertyLabel: "Name", propertyValueType: "name"
-        )
-        observation.nameParts = parts
-        return observation
     }
 
     @Test func registryBackedQueryDoesNotRecallLoader() async {
@@ -1804,11 +1772,11 @@ struct CatalogQueryRegistryTests {
         #expect(session.visibleKeys.contains(key))
         let handle: QueryHandle<PropertiesSnapshot> = session.query(key)
         await waitForQuery(handle)
-        let baseline = store.getPropertiesWorkspaceCalls
+        let baseline = store.script.calls(CoreMethod.getPropertiesWorkspace).count
 
         session.apply(CatalogWriteEffects(lists: tc.lists, structure: tc.structure))
         await session.settleWrites()
-        #expect(store.getPropertiesWorkspaceCalls == baseline + 1)
+        #expect(store.script.calls(CoreMethod.getPropertiesWorkspace).count == baseline + 1)
     }
 
     @Test func hiddenPropertiesWorkspaceIsMarkedStaleByAList() {
@@ -1816,11 +1784,11 @@ struct CatalogQueryRegistryTests {
         let session = makeSession(store: store)
         let key = CatalogQueryKey.propertiesWorkspace(project: session.projectKey)
         session.setQueryValue(key, value: PropertiesSnapshot.empty)
-        let baseline = store.getPropertiesWorkspaceCalls
+        let baseline = store.script.calls(CoreMethod.getPropertiesWorkspace).count
         session.apply(CatalogWriteEffects(lists: [.propertyVocabulary]))
         let handle: QueryHandle<PropertiesSnapshot>? = session.queryHandle(key)
         #expect(handle?.isStale == true)
-        #expect(store.getPropertiesWorkspaceCalls == baseline)
+        #expect(store.script.calls(CoreMethod.getPropertiesWorkspace).count == baseline)
     }
 
     /// An Observation write reloads the graph once and leaves the Properties
@@ -1838,13 +1806,13 @@ struct CatalogQueryRegistryTests {
         let graph: QueryHandle<EvidenceGraphRows> = session.query(graphKey)
         await waitForQuery(properties)
         await waitForQuery(graph)
-        let baseline = store.getPropertiesWorkspaceCalls
+        let baseline = store.script.calls(CoreMethod.getPropertiesWorkspace).count
 
         session.apply(CatalogWriteEffects(evidenceGraphs: ["g1"], lists: [.propertyUsage]))
         #expect(graph.isFetching)
         #expect(!properties.isFetching && !properties.isStale)
         await session.settleWrites()
-        #expect(store.getPropertiesWorkspaceCalls == baseline)
+        #expect(store.script.calls(CoreMethod.getPropertiesWorkspace).count == baseline)
     }
 
     /// A used-by key follows only its own kind's usage list.
@@ -2017,66 +1985,43 @@ struct CatalogQueryRegistryTests {
         #expect(CatalogQueryRegistry.standard.hiddenPolicy(.evidenceGraphsList(project: project)) == .markStale)
     }
 
-    /// A write that touches a handle revalidates the cached `personClaims` key through `touchedHandles`;
-    /// the key is marked stale while hidden.
-    @Test func personClaimsRevalidateOnTouchedHandle() {
-        let session = makeSession()
-        let project = session.projectKey
-        let key = CatalogQueryKey.personClaims(project: project, entityId: "e1")
-        session.setQueryValue(key, value: CatalogPersonClaims())
-        #expect(session.revalidatedKeys(for: CatalogWriteEffects(handles: ["e1"])) == [key])
-        #expect(key.kind == .personClaims)
-        #expect(key.project == project)
-        #expect(CatalogQueryRegistry.standard.hiddenPolicy(key) == .markStale)
-    }
-
-    /// T-11 (AC-2.4): the key loads through the store; an unseeded handle is
-    /// coded not found, as Go answers for an unknown handle.
-    @Test func personClaimsLoadThroughTheStore() async throws {
+    /// The Persons list, the detail and the four Person sections load what the store seeds, as given;
+    /// an id the store holds nothing for is the engine's coded not-found, for every per-entity read.
+    @Test func personKeysLoadWhatTheStoreSeeds() async throws {
         let store = FakeStore()
+        let session = makeSession(store: store)
+        let project = session.projectKey
+        func check<Value: Equatable & Sendable>(_ key: CatalogQueryKey, _ seed: Value) async {
+            let handle: QueryHandle<Value> = session.query(key)
+            await waitForQuery(handle)
+            #expect(handle.value == seed, "\(key)")
+        }
+
+        let person = CatalogCanonicalEntity(id: "e2", ref: "PER-2", subjectTypeID: "t-person", label: "")
+        let first = CatalogPersonSummary(entity: person, name: nil, nameValueCount: 0)
+        let second = CatalogPersonSummary(
+            entity: CatalogCanonicalEntity(id: "e3", ref: "PER-3", subjectTypeID: "t-person", label: ""),
+            name: nil, nameValueCount: 0
+        )
+        store.seededConclusionSummaries[.person] = [second, first].map { .person($0) }
+        let list: CatalogListRows<CatalogPersonSummary> = [second, first]
+        await check(.personsList(project: project), list)
+
+        let detail = CatalogConclusionDetail(entity: person, fields: [], memberCount: 2)
+        store.seededConclusionDetails["e1"] = detail
+        await check(.conclusionDetail(project: project, entityId: "e1"), detail)
+
         let group = CatalogPersonClaimGroup(
             sourceID: "s1", sourceRef: "SRC-1", title: "Alpha", sourceTypeID: "t1", claims: []
         )
-        store.seededPersonClaims = ["e1": [group], "e2": []]
-        let session = makeSession(store: store)
-        let handle: QueryHandle<CatalogPersonClaims> = session.query(
-            .personClaims(project: session.projectKey, entityId: "e1")
-        )
-        await waitForQuery(handle)
-        #expect(handle.value?.groups == [group])
-        let none = try await store.listPersonClaims(projectDir: projectDir, entityID: "e2")
-        #expect(none.groups.isEmpty)
-        await #expect(throws: CoreInvokeError.coded(status: 1, code: "conclusiondetails.not_found", kind: .user, params: [])) {
-            _ = try await store.listPersonClaims(projectDir: projectDir, entityID: "e9")
-        }
-    }
+        store.seededPersonClaims["e1"] = [group]
+        await check(.personClaims(project: project, entityId: "e1"), CatalogPersonClaims(groups: [group]))
 
-    /// A write that touches a handle revalidates the cached `personFamily` key through its own handle;
-    /// the key is marked stale while hidden.
-    @Test func personFamilyRevalidateOnTouchedHandle() {
-        let session = makeSession()
-        let project = session.projectKey
-        let key = CatalogQueryKey.personFamily(project: project, entityId: "e1")
-        session.setQueryValue(key, value: CatalogPersonFamily(units: []))
-        #expect(session.revalidatedKeys(for: CatalogWriteEffects(handles: ["e1"])) == [key])
-        #expect(key.kind == .personFamily)
-        #expect(key.project == project)
-        #expect(CatalogQueryRegistry.standard.hiddenPolicy(key) == .markStale)
-        #expect(CatalogQueryKey.Kind.personFamily.descriptor.refreshes.map(\.follows) == [
-            .touchedHandles, .evidenceGraphs, .reads(.sourceRecords), .touchedHandles, .list(.propertyVocabulary),
-        ])
-    }
-
-    /// T-7 (AC-4.1): the key loads through the store; an unseeded handle is
-    /// coded not found, as Go answers for an unknown handle.
-    @Test func personFamilyLoadsThroughTheStore() async throws {
-        let store = FakeStore()
-        let entity = CatalogCanonicalEntity(id: "e2", ref: "PER-2", subjectTypeID: "t-person", label: "")
         let family = CatalogPersonFamily(units: [
             CatalogFamilyUnit(
                 kind: .partner,
                 partners: [CatalogFamilyMember(
-                    person: CatalogPersonSummary(entity: entity, name: nil, nameValueCount: 0),
+                    person: first,
                     link: CatalogFamilyLink(
                         recorded: false,
                         associationIDs: ["a1"],
@@ -2086,32 +2031,93 @@ struct CatalogQueryRegistryTests {
                 children: []
             ),
         ])
-        store.seededPersonFamilies = ["e1": family]
-        let session = makeSession(store: store)
-        let handle: QueryHandle<CatalogPersonFamily> = session.query(
-            .personFamily(project: session.projectKey, entityId: "e1")
+        store.seededPersonFamilies["e1"] = family
+        await check(.personFamily(project: project, entityId: "e1"), family)
+
+        let event = CatalogCanonicalEntity(id: "ev1", ref: "EVT-1", subjectTypeID: "t-event", label: "")
+        let witness = CatalogConclusionValue.term(id: "r1", key: "witness", label: "Witness", origin: CatalogOrigin.provenencia)
+        let timeline = CatalogPersonTimeline(
+            events: [
+                CatalogPersonEvent(
+                    event: CatalogEventSummary(entity: event, title: CatalogEventTitle(rule: .ref, ref: "EVT-1")),
+                    roles: [witness],
+                    participants: [CatalogEventParticipant(person: first, roles: [witness])],
+                    span: CatalogTimelineSpan(from: 1880, to: 1881, openStart: true, openEnd: false)
+                ),
+                CatalogPersonEvent(
+                    event: CatalogEventSummary(entity: event, title: CatalogEventTitle(rule: .ref, ref: "EVT-2")),
+                    roles: [],
+                    participants: []
+                ),
+            ],
+            birth: CatalogLifeMarker(eventId: nil, place: .before(eventId: "ev1")),
+            death: CatalogLifeMarker(eventId: "ev1", place: nil)
         )
-        await waitForQuery(handle)
-        #expect(handle.value == family)
-        await #expect(throws: CoreInvokeError.coded(status: 1, code: "conclusiondetails.not_found", kind: .user, params: [])) {
-            _ = try await store.getPersonFamily(projectDir: projectDir, entityID: "e9")
+        store.seededPersonEvents["e1"] = timeline
+        await check(.personEvents(project: project, entityId: "e1"), timeline)
+        #expect(timeline.events.map(\.dated) == [true, false])
+        #expect(CatalogPersonTimeline().birth == CatalogLifeMarker(eventId: nil, place: nil))
+        #expect(CatalogPersonTimeline().death == CatalogLifeMarker(eventId: nil, place: nil))
+
+        let links = CatalogPersonRecordLinks(
+            graphs: [
+                CatalogRecordLinksGraph(graphID: "g1", graphRef: "EG-1", graphName: "Default", sourceID: "s1", sourceTitle: "A"),
+                CatalogRecordLinksGraph(graphID: "g2", graphRef: "", graphName: "Default", sourceID: "s2", sourceTitle: "B"),
+            ],
+            pairs: [CatalogRecordLinksPair(
+                graphAID: "g1", graphBID: "g2",
+                lines: [CatalogRecordLink(entityID: "e2", strength: .weak), CatalogRecordLink(entityID: "e3", strength: .strong)]
+            )]
+        )
+        store.seededPersonRecordLinks["e1"] = links
+        await check(.personRecordLinks(project: project, entityId: "e1"), links)
+        #expect(store.heldCatalogProjectDir == projectDir)
+
+        // An empty claims list is a Person with none; an id no test seeded is unknown to every read.
+        store.seededPersonClaims["e2"] = []
+        #expect(try await store.listPersonClaims(projectDir: projectDir, entityID: "e2").groups.isEmpty)
+        let reads: [(String, () async throws -> Void)] = [
+            ("detail", { _ = try await store.getConclusionDetail(projectDir: projectDir, entityID: "e9") }),
+            ("claims", { _ = try await store.listPersonClaims(projectDir: projectDir, entityID: "e9") }),
+            ("family", { _ = try await store.getPersonFamily(projectDir: projectDir, entityID: "e9") }),
+            ("events", { _ = try await store.listPersonEvents(projectDir: projectDir, entityID: "e9") }),
+            ("record links", { _ = try await store.getPersonRecordLinks(projectDir: projectDir, entityID: "e9") }),
+        ]
+        for (name, read) in reads {
+            do {
+                try await read()
+                Issue.record("\(name) answered for an id no test seeded")
+            } catch {
+                #expect((error as? CoreInvokeError)?.engineCode == .conclusionNotFound, "\(name)")
+            }
         }
+        #expect(
+            FakeStore.conclusionNotFound.localizedDescription
+                == "This record no longer exists. It may have been merged into another."
+        )
     }
 
-    /// A write that touches a handle revalidates the cached `personEvents` key through its own handle;
-    /// the key is marked stale while hidden.
-    @Test func personEventsRevalidateOnTouchedHandle() {
-        let session = makeSession()
-        let project = session.projectKey
-        let key = CatalogQueryKey.personEvents(project: project, entityId: "e1")
-        session.setQueryValue(key, value: CatalogPersonTimeline())
-        #expect(session.revalidatedKeys(for: CatalogWriteEffects(handles: ["e1"])) == [key])
-        #expect(key.kind == .personEvents)
-        #expect(key.project == project)
-        #expect(CatalogQueryRegistry.standard.hiddenPolicy(key) == .markStale)
-        #expect(CatalogQueryKey.Kind.personEvents.descriptor.refreshes.map(\.follows) == [
-            .touchedHandles, .evidenceGraphs, .reads(.sourceRecords), .touchedHandles, .list(.propertyVocabulary),
-        ])
+    /// A write that touches a handle revalidates each per-entity key through its own handle, the
+    /// value being empty or not; the key is marked stale while hidden.
+    @Test func personKeysFollowTheirOwnHandle() {
+        func check<Value: Sendable>(_ kind: CatalogQueryKey.Kind, _ make: (ProjectKey) -> CatalogQueryKey, empty: Value) {
+            let session = makeSession()
+            let key = make(session.projectKey)
+            session.setQueryValue(key, value: empty)
+            #expect(session.revalidatedKeys(for: CatalogWriteEffects(handles: ["e1"])) == [key], "\(kind)")
+            #expect(key.kind == kind)
+            #expect(CatalogQueryRegistry.standard.hiddenPolicy(key) == .markStale, "\(kind)")
+            #expect(kind.descriptor.refreshes.map(\.follows) == [
+                .touchedHandles, .evidenceGraphs, .reads(.sourceRecords), .touchedHandles, .list(.propertyVocabulary),
+            ], "\(kind)")
+        }
+        let entity = CatalogCanonicalEntity(id: "e1", ref: "PER-1", subjectTypeID: "t", label: "")
+        check(.conclusionDetail, { .conclusionDetail(project: $0, entityId: "e1") },
+              empty: CatalogConclusionDetail(entity: entity, fields: [], memberCount: 0))
+        check(.personClaims, { .personClaims(project: $0, entityId: "e1") }, empty: CatalogPersonClaims())
+        check(.personFamily, { .personFamily(project: $0, entityId: "e1") }, empty: CatalogPersonFamily(units: []))
+        check(.personEvents, { .personEvents(project: $0, entityId: "e1") }, empty: CatalogPersonTimeline())
+        check(.personRecordLinks, { .personRecordLinks(project: $0, entityId: "e1") }, empty: CatalogPersonRecordLinks())
     }
 
     /// A write that names a graph or Source the value holds, or the Person's own handle,
@@ -2146,75 +2152,6 @@ struct CatalogQueryRegistryTests {
                 == [.touchedHandles, .evidenceGraphs, .reads(.sourceRecords), .touchedHandles, .list(.propertyVocabulary)]
         )
     }
-
-    /// The key loads through the store; an unseeded handle is coded not found,
-    /// as Go answers for an unknown handle.
-    @Test func personRecordLinksLoadThroughTheStore() async throws {
-        let store = FakeStore()
-        let links = CatalogPersonRecordLinks(
-            graphs: [
-                CatalogRecordLinksGraph(graphID: "g1", graphRef: "EG-1", graphName: "Default", sourceID: "s1", sourceTitle: "A"),
-                CatalogRecordLinksGraph(graphID: "g2", graphRef: "", graphName: "Default", sourceID: "s2", sourceTitle: "B"),
-            ],
-            pairs: [CatalogRecordLinksPair(
-                graphAID: "g1", graphBID: "g2",
-                lines: [CatalogRecordLink(entityID: "e2", strength: .weak), CatalogRecordLink(entityID: "e3", strength: .strong)]
-            )]
-        )
-        store.seededPersonRecordLinks = ["e1": links]
-        let session = makeSession(store: store)
-        let handle: QueryHandle<CatalogPersonRecordLinks> = session.query(
-            .personRecordLinks(project: session.projectKey, entityId: "e1")
-        )
-        await waitForQuery(handle)
-        #expect(handle.value == links)
-        await #expect(throws: CoreInvokeError.coded(status: 1, code: "conclusiondetails.not_found", kind: .user, params: [])) {
-            _ = try await store.getPersonRecordLinks(projectDir: projectDir, entityID: "e9")
-        }
-    }
-
-    /// T-7 (AC-4.1): the key loads through the store; an unseeded handle is
-    /// coded not found, as Go answers for an unknown handle.
-    @Test func personEventsLoadThroughTheStore() async throws {
-        let store = FakeStore()
-        let person = CatalogCanonicalEntity(id: "e2", ref: "PER-2", subjectTypeID: "t-person", label: "")
-        let event = CatalogCanonicalEntity(id: "ev1", ref: "EVT-1", subjectTypeID: "t-event", label: "")
-        let witness = CatalogConclusionValue.term(id: "r1", key: "witness", label: "Witness", origin: CatalogOrigin.provenencia)
-        let events = [
-            CatalogPersonEvent(
-                event: CatalogEventSummary(entity: event, title: CatalogEventTitle(rule: .ref, ref: "EVT-1")),
-                roles: [witness],
-                participants: [CatalogEventParticipant(
-                    person: CatalogPersonSummary(entity: person, name: nil, nameValueCount: 0),
-                    roles: [witness]
-                )],
-                span: CatalogTimelineSpan(from: 1880, to: 1881, openStart: true, openEnd: false)
-            ),
-            CatalogPersonEvent(
-                event: CatalogEventSummary(entity: event, title: CatalogEventTitle(rule: .ref, ref: "EVT-2")),
-                roles: [],
-                participants: []
-            ),
-        ]
-        let timeline = CatalogPersonTimeline(
-            events: events,
-            birth: CatalogLifeMarker(eventId: nil, place: .before(eventId: "ev1")),
-            death: CatalogLifeMarker(eventId: "ev1", place: nil)
-        )
-        store.seededPersonEvents = ["e1": timeline]
-        let session = makeSession(store: store)
-        let handle: QueryHandle<CatalogPersonTimeline> = session.query(
-            .personEvents(project: session.projectKey, entityId: "e1")
-        )
-        await waitForQuery(handle)
-        #expect(handle.value == timeline)
-        #expect(handle.value?.events.map(\.dated) == [true, false])
-        #expect(CatalogPersonTimeline().birth == CatalogLifeMarker(eventId: nil, place: nil))
-        #expect(CatalogPersonTimeline().death == CatalogLifeMarker(eventId: nil, place: nil))
-        await #expect(throws: CoreInvokeError.coded(status: 1, code: "conclusiondetails.not_found", kind: .user, params: [])) {
-            _ = try await store.listPersonEvents(projectDir: projectDir, entityID: "e9")
-        }
-    }
 }
 
 @Suite(.serialized)
@@ -2245,12 +2182,12 @@ struct ProvenanceSheetKeyTests {
         let session = WorkspaceSession(projectKey: projectKey, store: store)
         let handle: QueryHandle<CatalogProvenanceSheetRead> = session.query(key)
         await waitForQuery(handle)
-        #expect(store.provenanceRecordsCalls == [key.provenanceRequest])
+        #expect(store.script.calls(CoreMethod.getProvenanceRecords).map { $0.arguments(as: CatalogProvenanceRequest.self) } == [key.provenanceRequest])
         #expect(handle.value?.citations.count == 1)
 
         session.apply(CatalogWriteEffects(reads: [CatalogWriteEffectsRead(read: .sourceRecords, ids: ["s1"])]))
         await session.settleWrites()
-        #expect(store.provenanceRecordsCalls.count == 2)
+        #expect(store.script.calls(CoreMethod.getProvenanceRecords).count == 2)
     }
 }
 

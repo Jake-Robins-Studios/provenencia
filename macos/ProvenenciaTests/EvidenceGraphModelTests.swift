@@ -243,9 +243,9 @@ struct EvidenceGraphModelTests {
     @Test func duplicateTypeKeysKeepTheFirstAndNeverRepeatInThePalette() async throws {
         let store = makeStore()
         store.subjectTypePresentations = [
-            "person": catalogSubjectTypePresentation("person", role: "root", sort: 0),
-            "event": catalogSubjectTypePresentation("event", role: "root", sort: 1),
-            "place": catalogSubjectTypePresentation("place", role: "root", sort: 2),
+            "person": catalogSubjectTypePresentation("person", sort: 0),
+            "event": catalogSubjectTypePresentation("event", sort: 1),
+            "place": catalogSubjectTypePresentation("place", sort: 2),
         ]
         store.subjectTypesByProject[projectDir]?.append(
             CatalogSubjectType(
@@ -2302,21 +2302,21 @@ struct EvidenceGraphModelTests {
     /// and shows the handle's auto-reconciled name.
     @Test func promotedPersonOpensItsPageAndShowsItsName() async {
         let (store, model) = await promotableModel()
-        store.observationsByGraph[graphID] = [
-            CatalogObservation(
-                id: "o-name", ref: "OBS-1", citationID: "c1", subjectID: "s-james", propertyID: "p-name",
-                polarity: "positive", valueText: "James Robins", valueInteger: nil, valueDateID: "",
-                valueNameID: "n1", nameForm: "James Robins",
-                nameParts: [
-                    CatalogNameValuePart(value: "James", type: "given"),
-                    CatalogNameValuePart(value: "Robins", type: "surname"),
-                ],
-                valueSubjectID: "", valueTermID: "",
-                propertyKey: "name", propertyLabel: "Name", propertyValueType: "name"
-            ),
-        ]
         #expect(model.openHandle(subjectID: "s-james") == nil)
         try? await promoteJames(store, model)
+        // The summary Go would send with the membership: the Person named James Robins.
+        let james = store.membershipBySubject["s-james"]
+        store.membershipBySubject["s-james"]?.summary = james.map {
+            .person(CatalogPersonSummary(
+                entity: $0.entity,
+                name: CatalogNameValue(
+                    form: "James Robins",
+                    parts: [CatalogNameValuePart(value: "James", type: "given"), CatalogNameValuePart(value: "Robins", type: "surname")]
+                ),
+                nameValueCount: 1, titleSource: .name
+            ))
+        }
+        model.session.apply(CatalogWriteEffects(evidenceGraphs: [graphID]))
         let key = CatalogQueryKey.evidenceGraph(project: model.session.projectKey, graphId: graphID)
         let loaded = await waitUntil(timeout: .seconds(5)) {
             let handle: QueryHandle<EvidenceGraphRows>? = model.session.queryHandle(key)

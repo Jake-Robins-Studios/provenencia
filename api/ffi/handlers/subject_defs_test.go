@@ -3,10 +3,13 @@ package handlers
 import (
 	"errors"
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/Jake-Robins-Studios/provenencia/api/proto/engine"
 	"github.com/Jake-Robins-Studios/provenencia/core/apperr"
+	"github.com/Jake-Robins-Studios/provenencia/core/database/subjectvocab"
+	"github.com/Jake-Robins-Studios/provenencia/core/goldenfile"
 	"github.com/Jake-Robins-Studios/provenencia/core/propertymeta"
 	"google.golang.org/protobuf/proto"
 )
@@ -279,4 +282,42 @@ func TestGetPropertiesWorkspaceValueTypes(t *testing.T) {
 			}
 		}
 	}
+}
+
+// presentationRow is one subject type's presentation as the Swift fixture helper reads it.
+type presentationRow struct {
+	TypeKey                  string `json:"typeKey"`
+	L10nKey                  string `json:"l10nKey"`
+	IconSymbol               string `json:"iconSymbol"`
+	Role                     string `json:"role"`
+	Placeable                bool   `json:"placeable"`
+	PaletteSort              int32  `json:"paletteSort"`
+	RequiresCitationAtCreate bool   `json:"requiresCitationAtCreate"`
+	Label                    string `json:"label"`
+}
+
+type presentationsFile struct {
+	Types []presentationRow `json:"types"`
+}
+
+// TestSubjectTypePresentationsFile pins testdata/subject_type_presentations.json, which the
+// macOS tests read as the presentations Go sends, to subjectvocab through the handler's mapping.
+func TestSubjectTypePresentationsFile(t *testing.T) {
+	types := subjectvocab.AllTypes()
+	slices.SortFunc(types, func(a, b subjectvocab.TypeInfo) int {
+		if a.PaletteSort != b.PaletteSort {
+			return a.PaletteSort - b.PaletteSort
+		}
+		return strings.Compare(a.Key, b.Key)
+	})
+	var want presentationsFile
+	for _, info := range types {
+		p := subjectTypePresentationProto(info)
+		want.Types = append(want.Types, presentationRow{
+			TypeKey: p.GetTypeKey(), L10nKey: p.GetL10NKey(), IconSymbol: p.GetIconSymbol(), Role: p.GetRole(),
+			Placeable: p.GetPlaceable(), PaletteSort: p.GetPaletteSort(),
+			RequiresCitationAtCreate: p.GetRequiresCitationAtCreate(), Label: p.GetLabel(),
+		})
+	}
+	goldenfile.JSON(t, "testdata/subject_type_presentations.json", want)
 }
