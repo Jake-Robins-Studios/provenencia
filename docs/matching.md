@@ -12,7 +12,7 @@ The six layers, their packages and what each says are in the stack ([`matching-m
 
 **The reconciler** groups values with value compare under its own policy ([conclusion-reconciliation.md](conclusion-reconciliation.md)).
 
-**Search, the search index and term dedupe** key text with `valuecompare.TextKey`.
+**Search, the search index and term dedupe** key text with `valuecompare.TextKey`. A cut of display text goes through `valuecompare.FirstLetters` and `LastLetters`; a key's range in its text comes from `valuecompare.TextKeySpans` (`KeySpans.Index`, `KeySpans.TextRange`), never a separate lowercase or rune walk.
 
 ## Not built yet
 
