@@ -90,6 +90,16 @@ None of these are seeded. A researcher creates them as their own Properties.
 | The household's occupancy | owned or rented, rent, value of the home | a Property on the residence event |
 | A person | age, birthplace, occupation | the person, their birth event |
 
+## A membership window whose start is after its end (audit L2)
+
+From the [2026-12-07 app-wide audit](../deployment-plan/spike-20/app-audit.md), parked 2026-12-07. Spike 17 closes a membership's open sides with the person's birth and death (`core/database/persondetail/window.go:17`). When the membership is recorded after the death, or before the birth, the closed window has its start after its end. The overlap tests in `timeline.go:276` and `members.go:89` compare the two ends separately, so an organization's event that spans the whole inverted window still counts as inside it and reaches the person's Timeline.
+
+Fix shape: a `Window.Intersect` that answers "empty" for an inverted window, used by both readers. Failing subtest, written against the window tests: "a membership after the death reaches nothing". S17-13's co-member line reads the same windows; pull this in with it, or with [life bounds](#life-bounds-beyond-the-membership-window).
+
+## Tests Spike 17 did not write (audit L16)
+
+From the [2026-12-07 app-wide audit](../deployment-plan/spike-20/app-audit.md), parked 2026-12-07. No Go test drives `CreateCitedBridge` through a Membership or an Organization participation, or through the refusals those bridges have (a membership between two persons, a participation from a person). The bridges are covered where they are read (`TestLoadCoversEveryConnectRule`, `TestOrganizationsPromote`), not where the composer writes them. Add rows to the cited-bridge handler tests when that handler is next changed. The missing timing budgets are in [`performance-tests.md`](performance-tests.md).
+
 ## Refused
 
 - **A "passes to members" flag on event types** (2026-12-01). Spike 17's membership window filters an organization's events for every type.

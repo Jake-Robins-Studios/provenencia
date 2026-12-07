@@ -1,0 +1,26 @@
+# Spike 20 — Odds and ends
+
+## Status
+
+**Open.** Batches 1 to 7 are cut (2026-12-07) from the app-wide audit of the same day; no PR is planned yet. PR map: [`deployment-plan.md`](deployment-plan.md). Finished steps: [`completed.md`](completed.md).
+
+The fourth odds-and-ends spike ([odd and even spikes](../README.md#odd-and-even-spikes)). Spike 17 added organizations, memberships and working labels; Spike 18 fixed what its own audit found in unsaved work, the Source page cache and project open. An audit of the whole app after both found search failing on accented notes, web addresses stored in lower case, households merging on one person or a shared name, PDF links opened unchecked, deletes that leave no record of the rows they remove, typed work lost on two vocabulary pages, and kinds still listed by hand in three places. This spike fixes every high and medium item the user kept.
+
+## Documents
+
+| Doc | Role |
+| --- | --- |
+| [**Deployment plan**](deployment-plan.md) | Goal, working rules, PR map, order |
+| [Map review](deployment-plan.review.md) | The map review's findings and answers; what is left for the user |
+| [**App-wide audit**](app-audit.md) | The 2026-12-07 findings behind Batches 1 to 7, with evidence and failing tests; what was parked and where |
+| [**Completed**](completed.md) | Finished steps |
+| [**Design briefs**](design/README.md) | None scheduled; the folder is here for a PR that turns out to need one |
+| PR plans (`prs/`) | One per PR, written just before the PR |
+
+## Not this spike
+
+- **The metadata board's UI.** H4, the board discarding typed text, waits for its redesign: [`ideas/metadata-board-redesign.md`](../../ideas/metadata-board-redesign.md) (user, 2026-12-07).
+- **The Citation composer.** It is redesigned in a later spike (user, 2026-12-01); its one item here is parked in [`ideas/citation-composer-followups.md`](../../ideas/citation-composer-followups.md).
+- **The event title rule's wording.** S20-14 builds titles in one place and changes none; the questions about what a title should say are in [`ideas/event-titles-review.md`](../../ideas/event-titles-review.md).
+- **Low audit items no PR here overlaps.** Each is parked in an idea file of its theme, listed in [the audit](app-audit.md#parked).
+- **Large new features.** Those go to the next odd-numbered spike.

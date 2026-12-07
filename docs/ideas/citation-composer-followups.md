@@ -45,3 +45,7 @@ Parked from Spike 15 (S15-65, descoped 2026-11-22: "skip the previews for now").
 ## The composer's two scrolling columns remember their scroll
 
 S16-72 made every main page's one scroll view remember its y on Back (`pvRemembersScroll`, `WorkspaceRevisit.scrollOffset`). The composer has two scrolling columns, so it needs a second y on the entry. Pull it in when the composer's layout next changes.
+
+## Subject types are ordered by a hand-kept rank
+
+From the [2026-12-07 app-wide audit](../deployment-plan/spike-20/app-audit.md) (L14), parked 2026-12-07 because the composer gets no new work until its redesign. `CitationComposerAuthoring.swift:439` orders Subject types with a `typeRank` that names each kind. Spike 20's S20-12 moves the other per-kind lists in Swift onto the kind descriptors; the redesigned composer should read its order from the same place.

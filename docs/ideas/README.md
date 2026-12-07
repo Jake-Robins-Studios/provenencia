@@ -18,14 +18,14 @@ Use this folder when something useful pops up mid-work and would otherwise get l
 
 ### Evidence graph and canvas
 
-- [`evidence-graph-followups.md`](evidence-graph-followups.md) — card image memory, upward shadows, P3 color drift, keyboard multi-select, reloading sign
+- [`evidence-graph-followups.md`](evidence-graph-followups.md) — card image memory, upward shadows, P3 color drift, keyboard multi-select, reloading sign, a deleted graph leaving to its Source
 - [`evidence-graph-structure-shortcuts.md`](evidence-graph-structure-shortcuts.md) — place or paste a common cluster; field hints from transcription
 - [`graph-canvas-second-host.md`](graph-canvas-second-host.md) — what a family-tree canvas host still needs from GraphCanvas
 
 ### Citation composer and media
 
 - [`evidence-entry-on-cards.md`](evidence-entry-on-cards.md) — arm a Citation on the graph and type Observations into the Subject cards; the composer shrinks to a Citation editor (dogfood 2026-12-01)
-- [`citation-composer-followups.md`](citation-composer-followups.md) — bridge-mode subject filter; cropped citation preview; a citation preview beside each metadata board (from S15-65)
+- [`citation-composer-followups.md`](citation-composer-followups.md) — bridge-mode subject filter; cropped citation preview; a citation preview beside each metadata board (from S15-65); Subject types ordered by a hand-kept rank
 - [`depictions-and-likenesses.md`](depictions-and-likenesses.md) — Spike 10 / 14 leftovers (page-change confirm, PDF Artifact thumbnails, audit items)
 - [`gallery-viewer-whole-image.md`](gallery-viewer-whole-image.md) — the picture viewer shows the whole source image with the likeness outlined on hover; PDF pages through the crop code (user, 2026-12-03)
 - [`audio-video-sources.md`](audio-video-sources.md)
@@ -38,23 +38,23 @@ Use this folder when something useful pops up mid-work and would otherwise get l
 - [`matching-test-suite.md`](matching-test-suite.md) — scenario goldens, invariants, simulated world, scoreboard, labeler; remember researcher decisions
 - [`international-names.md`](international-names.md) — other name patterns, transliteration, calendars, impossible dates, Daitch–Mokotoff
 - [`kinship-view.md`](kinship-view.md) — family trees reading every kinship shape as one fact, and patterns beyond spouse, parent and grandparent
-- [`organizations-later.md`](organizations-later.md) — what Spike 17 left out: organization structure, members on the Organization page, institutions, household entry shortcuts, entering Reconciliation Claims, life bounds, `place_type` and `address`
+- [`organizations-later.md`](organizations-later.md) — what Spike 17 left out: organization structure, members on the Organization page, institutions, household entry shortcuts, entering Reconciliation Claims, life bounds, `place_type` and `address`; an inverted membership window and the bridge tests Spike 17 did not write (2026-12-07 audit)
 - [`one-bridge-cardinality.md`](one-bridge-cardinality.md) — one declaration of "one per bridge" that matching and reconciliation both read, once matching knows place containment (from S16-80)
 - [`place-gazetteer-service.md`](place-gazetteer-service.md)
 
 ### Conclusion pages and provenance
 
-- [`person-page-performance.md`](person-page-performance.md) — record links memo and a household-sized budget, Timeline participants sent once, lazy Timeline cards, siblings sent once
+- [`person-page-performance.md`](person-page-performance.md) — record links memo and a household-sized budget, Timeline participants sent once, lazy Timeline cards, siblings sent once, the Timeline's reads for each organization
 - [`person-page-followups.md`](person-page-followups.md) — the Conclusion lists' silent refresh failure, partial record-links lines, a cap on graphs per person, the Family content's inline groups, a value row's unnamed Show more
-- [`event-titles-review.md`](event-titles-review.md) — the whole event title rule after S17-12's organizations and labels: a shorter Timeline title than the Event page's and search's, wordy names, roles, people and organizations together, one builder for graph and summary (user, 2026-12-06)
+- [`event-titles-review.md`](event-titles-review.md) — the whole event title rule after S17-12's organizations and labels: a shorter Timeline title than the Event page's and search's, wordy names, roles, people and organizations together (user, 2026-12-06); its one-builder question is Spike 20's S20-14
 - [`conclusion-list-name-badge.md`](conclusion-list-name-badge.md) — drop the +N badges from Conclusion list rows (other names on Places and Organizations, competing places on People and Events); a row shows only what the reconciler chose (user, 2026-12-06)
 - [`wide-layout.md`](wide-layout.md) — pages still waiting for a Wide frame (the Persons, Events and Places lists, Properties, Metadata, Event and Place pages) and the Person Sources rows at narrow widths
 
 ### Properties, vocabulary, Sources
 
-- [`metadata-board-redesign.md`](metadata-board-redesign.md) — redesigning the board: why it keeps hitting focus, height and keyboard bugs (the saved rows' `List`, four ways to enter a value; from closed S15-51), and S15-73's parked field help and Return scope
+- [`metadata-board-redesign.md`](metadata-board-redesign.md) — redesigning the board: why it keeps hitting focus, height and keyboard bugs (the saved rows' `List`, four ways to enter a value; from closed S15-51), S15-73's parked field help and Return scope, and typed text discarded when another row opens (2026-12-07 audit, H4)
 - [`download-files.md`](download-files.md) — save all of a Source's files as a zip from the page menu; an ellipsis menu on each Artifact row (Edit, Move, Delete, Download file) (user, 2026-12-03)
-- [`source-page-followups.md`](source-page-followups.md) — missing-Source errors outside the page context, delete after a delete elsewhere, the Copy sheet's board stops
+- [`source-page-followups.md`](source-page-followups.md) — missing-Source errors outside the page context, delete after a delete elsewhere, the Copy sheet's board stops, a note delete and a credibility save that do nothing and say nothing
 - [`source-type-packages.md`](source-type-packages.md) — citation styles as installable packages of types, fields and formats; raised in Spike 15, which seeds the *Evidence Explained*-style set as the product default
 - [`citation-formats-apart-from-types.md`](citation-formats-apart-from-types.md) — formats as their own vocabulary: shared formats, a type's default, a Source's own choice (Spike 15 slice 12, descoped 2026-11-26)
 - [`event-as-of-followups.md`](event-as-of-followups.md) — Spike 16 Batch 5 leftovers: as-of on a Place, hide as-of on instantaneous event types
@@ -63,11 +63,13 @@ Use this folder when something useful pops up mid-work and would otherwise get l
 - [`registry-source-import.md`](registry-source-import.md) — paste a record URL from Ancestry, FamilySearch and similar; access unproven
 - [`source-structure-later.md`](source-structure-later.md) — what Spike 12 parked: nested Sources, derivation links, named templates, per-graph credibility
 - [`share-packages.md`](share-packages.md) — also holds the crafted-project hardening parked when Spike 12 closed
+- [`file-quarantine.md`](file-quarantine.md) — an ingested file loses its quarantine mark, and so does the copy Open hands to another app (2026-12-07 audit)
+- [`text-input-rules.md`](text-input-rules.md) — one rule for line breaks, control characters and direction marks in one-line text; a research label takes them today (2026-12-07 audit)
 
 ### Kit, tooling and refactors
 
-- [`performance-possibilities.md`](performance-possibilities.md) — small speed-ups reviews found in untouched code: the formats preview picker's options rebuilt on every redraw; a depiction's locator parsed per Observation
-- [`performance-tests.md`](performance-tests.md) — shared timing-test utilities: retry a fail with more samples, a ratio helper, medians, timing tests in their own CI step, fixtures at the map's Scale (user, 2026-12-03)
+- [`performance-possibilities.md`](performance-possibilities.md) — small speed-ups reviews found in untouched code: the formats preview picker's options rebuilt on every redraw; a depiction's locator parsed per Observation; un-promoting a hub, and a new spelling on a busy organization
+- [`performance-tests.md`](performance-tests.md) — shared timing-test utilities: retry a fail with more samples, a ratio helper, medians, timing tests in their own CI step, fixtures at the map's Scale (user, 2026-12-03); the budgets the organization work has none of
 - [`kit-layering.md`](kit-layering.md) — the kit's delete impact taking a Features type, hand-built hover focus rings, page-column metrics and diagram options with one caller, the focus-ring button's pressed dim, a successful Try again dropping the keyboard
 - [`value-formatting.md`](value-formatting.md) — two date formatters, editor flags in the date draft, integer text, event formatting in Features, a Platform formatter importing SwiftUI
 - [`catalog-query-layer.md`](catalog-query-layer.md) — Swift mutations still sent beside a write's effects (Source create and retype, field relabel and delete); the rest went to Spike 16 slice 6g and Spike 18
@@ -77,11 +79,15 @@ Use this folder when something useful pops up mid-work and would otherwise get l
 - [`plan-docs-tooling.md`](plan-docs-tooling.md) — the spike-close link comparison as a script; anchors and a gate over every doc
 - [`workflow-token-reduction.md`](workflow-token-reduction.md) — per-lens plan slices, a middle review tier, more of the plan gate and the ship log as scripts
 - [`history-menu-labels.md`](history-menu-labels.md) — the Back/Forward history menu's rows: a long name loses its section, graph rows do not name their Source
+- [`unknown-wire-values.md`](unknown-wire-values.md) — a delete gate, a section or a hit kind the client does not know reads as a safe default (2026-12-07 audit)
 - [`value-row-owner-check.md`](value-row-owner-check.md) — a date or name row shared by two owners in a crafted catalog; `PutTx` edits it in place for both
 
 ### App shell and collaboration
 
 - [`multiple-windows-and-sync.md`](multiple-windows-and-sync.md) — what a return to several workspace windows needs, and what sync between two researchers' copies adds on top
+- [`project-open-and-close.md`](project-open-and-close.md) — the thumbnail pass reopening a closed project, an identity file that cannot be read, migrating before the lock (2026-12-07 audit)
+- [`unsaved-work-followups.md`](unsaved-work-followups.md) — Sign out and Close project discard drafts before their own question (2026-12-07 audit)
+- [`voiceover-followups.md`](voiceover-followups.md) — a research label is read as if it were a name (2026-12-07 audit)
 - [`keyboard-regions.md`](keyboard-regions.md) — Tab crosses from the sidebar into the page by geometry; focus sections per region, the sidebar as one stop, a "next region" command (user, 2026-12-05)
 
 Closed spikes (decisions, not PR order): [`docs/deployment-plan/archive/`](../deployment-plan/archive/).

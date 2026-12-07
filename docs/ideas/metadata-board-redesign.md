@@ -131,3 +131,11 @@ Moved out of Spike 15 on 2026-12-01 (user), with its brief S15-D40 (not written)
 - Return saves a saved value's edit, and ⌥Return types a line break there.
 - The Source description and credibility areas still take Return as a newline.
 - The same holds on the Artifact sheet, the graph form and the composer's Citation board.
+
+## Parked scope: opening another row discards typed text (audit H4)
+
+Found by the [2026-12-07 app-wide audit](../deployment-plan/spike-20/app-audit.md) as its H4, and deferred to this redesign by the user the same day; Spike 20 does not change the board.
+
+On any metadata board, start typing a value in one row or in the add row, then begin editing another row: the typed text is gone with no question. `MetadataBoardModel.beginEdit` (`macos/App/Features/MetadataBoard/MetadataBoardModel.swift:175`) calls `closeAddRow()` and then `cancelEdit()` before it opens the new editor; the add row's opener (`:191`) and `:370` do the same in the other direction. The board's unsaved-work entry (Spike 18, S18-02) guards leaving the page, not an action inside it.
+
+A redesigned board should meet the rule Spike 20 gives the other pages: an action inside a page never replaces an open draft. `SourceNotesSection.beginEdit` (`SourceNotesSection.swift:98`) is the pattern: refuse, show the editor that is open, announce why. A failing test was written for `MetadataBoardModelTests`, `openingAnotherRowKeepsTypedWork`: type into the add row, call `beginEdit` on a saved row, and expect the add row still open with its text.

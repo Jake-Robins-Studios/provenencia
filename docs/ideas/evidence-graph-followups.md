@@ -72,3 +72,7 @@ S18-10 keeps `EvidenceGraphRows.positions` as the cells read with the content, a
 ## Drop the bridge edit sheet
 
 Raised at the S17-D2 board review (user, 2026-12-02). A bridge card's Edit opens the shared sheet with only a Description field. The user has never used a bridge's description and sees no reason for it. A bridge needs no edit button at all: its Observations are edited on the card and the card can be deleted, and that is enough. Dropping it removes the Description field for bridges, the Edit action on bridge cards, `EvidenceGraphModel.editingBridgeKind` and each bridge's edit title (`L10n.BridgeKindCopy.editTitle`). The S17-D2 board drew a richer sheet (a subtitle, a required Label defaulting to the card's phrase); that sheet is not wanted either.
+
+## A deleted graph leaves to the Sources list, not to its Source
+
+Spike 20's S20-09Q gives a deleted graph's page and its Promote page a notice and leaves to the section root, the Sources list, as every gone record does. The graph's own Source page would be a better place to land: it is where the graph was deleted from, and it lists the Source's other graphs. It needs the Source's id on the gone path (the graph's cached value is already dropped) and a second kind of leave beside `leavesForSectionRoot`. ([2026-12-07 app-wide audit](../deployment-plan/spike-20/app-audit.md), M5)

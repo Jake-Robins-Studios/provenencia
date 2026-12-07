@@ -27,7 +27,7 @@ An organization's or a place's part of the title is its kept name, else its rese
 - **People and organizations together.** S17-12 puts people before organizations. Is that right for every event type (a regiment's battle with one named soldier)?
 - **Labels in a composed title.** A label alone is italic; a label inside "Residence of …" is plain. Should that part be italic?
 - **Place depth.** A place with neither a name nor a label (a ref only) is skipped, and the title falls to "Unspecified". Should the title climb to a named place above it instead?
-- **Two builders.** The graph (`core/database/grapheventtitles`) and the summary (`core/database/conclusionsummaries` `eventTitle`) fill `eventtitle.Parts` apart; the card label (row 6) exists on the graph only. `core/database/searchindex/handles.go` spells each rule's English again. Can one builder and one template set serve all three?
+- **Two builders.** Scheduled as Spike 20's [S20-14](../deployment-plan/spike-20/deployment-plan.md#s20-14--an-events-title-has-one-builder-and-one-count-rule) (2026-12-07): one builder for the graph and the summary, one count rule for people and organizations, and search reading the same template set. It changes no title's words; the questions above stay here.
 
 ## Cases from the dogfood project
 

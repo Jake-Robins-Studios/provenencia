@@ -169,8 +169,8 @@ These are the calls for this spike. PR plans treat them as binding. The design b
 | S17-11 | Affiliations on the Person page | 5 | Block on Vitals below its rows: each membership's organization, type, role and dates; none when the person has no membership | S17-D6 | S17-08, S17-D6 | [plan](prs/S17-11-person-affiliations.md) | Landed [#1167](https://github.com/Jake-Robins-Studios/provenencia/pull/1167) |
 | S17-21 | Affiliations by organization; Households block | 5 | One Affiliations row per organization, a facts line per role; household memberships move to a Households block on Vitals, chosen by a new organization type registry | S17-D11 | S17-11, S17-D11 | [plan](prs/S17-21-affiliations-by-organization.md) | Landed [#1180](https://github.com/Jake-Robins-Studios/provenencia/pull/1180) |
 | S17-12 | Organization events on the Timeline | 5 | Events reached through memberships by the window rule, marked via the organization | S17-D7 | S17-11, S17-D7 | [plan](prs/S17-12-organization-events-on-the-timeline.md) | Landed [#1176](https://github.com/Jake-Robins-Studios/provenencia/pull/1176) |
-| S17-13 | Also in this household | 5 | A household row lists the other members whose windows overlap | S17-D8 | S17-12, S17-21, S17-D8 | — | Scoped |
-| S17-99 | Spike close / docs | — | The ship logs' follow-ups triaged, [`archive-docs`](../../../.agents/skills/archive-docs/SKILL.md) | — | all | — | Scoped |
+| S17-13 | Also in this household | 5 | A household row lists the other members whose windows overlap | S17-D8 | S17-12, S17-21, S20-08, S17-D8 | — | Scoped |
+| S17-99 | Spike close / docs | — | The ship logs' follow-ups triaged, [`archive-docs`](../../../.agents/skills/archive-docs/SKILL.md) | — | all, S20-15Q | — | Scoped |
 
 ## Design track
 
@@ -255,6 +255,10 @@ S17-99 — Spike close / docs
 - S17-20 and S18-21Q both change `FTSSearcher.Search` in `core/search/fts.go`; neither needs the other, and the second to land rebases.
 - S18-38 after S17-02 and S17-16, because both change what `FakeStore` composes: kind presentation and titles.
 
+**Spike 20 is open beside this one** ([map](../spike-20/deployment-plan.md)), named in both maps:
+- S17-13 after S20-08: its co-member line shows each member's dating in `PersonAffiliationsSection.swift`, with the one-sided wording S20-08 adds.
+- S17-99 after S20-15Q, which moves the membership window and the organization type registry from this folder into the conclusion layer document before the folder is archived.
+
 ### Dependencies at a glance
 
 ```text
@@ -268,6 +272,8 @@ S17-02 ──▶ S17-03 ──────────┴──▶ S17-04 ──
 S17-14 ──▶ S17-15 (also after S17-16 and S17-19)
 S17-14 ──▶ S17-19 (also after S17-16)
 S17-06: none
+S20-08 ──▶ S17-13
+S20-15Q ──▶ S17-99
 ```
 
 ---

@@ -36,6 +36,17 @@ Ideas to weigh, most promising first:
 - **Keep slow scale tests inside the package timeout.** A test whose own run takes minutes, such as `TestCraftedEventPlaces/4,000_places`, could be made faster (a smaller fixture that still exercises the crafted-catalog cap, or a shared built fixture), moved behind the timing-test mark above so it runs in its own step, or given an explicit `-timeout` in `check-pr.sh` and CI. Raising the timeout alone only hides the cost. `check-pr` could also print each package's time, so a package creeping toward the limit is visible before it fails.
 - **Calibrate absolute budgets to the machine.** Scale an absolute budget by a reference loop timed on the same runner. This is less important if ratio budgets replace absolute ones where they can.
 
+## Budgets the organization work has none of
+
+From the [2026-12-07 app-wide audit](../deployment-plan/spike-20/app-audit.md) (L16), parked 2026-12-07. Spike 17 shipped these paths with no timing test:
+
+- the Organizations list and an organization search at 2,000 organizations;
+- Promote's Done on a census Source of 60 household graphs;
+- un-promoting a hub, a person or an organization with hundreds of links ([what it costs today](performance-possibilities.md#un-promoting-a-hub-and-a-new-spelling-on-a-busy-organization));
+- a person's Timeline where every one of 20 organizations has events inside the membership window ([`person-page-performance.md`](person-page-performance.md#the-timeline-reads-each-organization-apart-audit-l3)).
+
+They fit the shared fixture at a map's Scale described above.
+
 ## Open questions
 
 - Is a retry an honest test, or does it hide a real regression that is intermittent? Using more samples, not the same count again, is what makes it a measurement and not "run it again and hope". It fits the rule against repeat runs for flaky tests only if the retry rule is written into the helper and applies to every budget.
