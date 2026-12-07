@@ -1,0 +1,41 @@
+import Foundation
+
+/// The palette tool armed on the Evidence graph: at most one. Place and Connect
+/// are the cite tools; Select writes nothing. Holding Shift engages the same
+/// pointer mode as Select without arming it (``EvidenceCanvasInputMode``).
+enum EvidenceGraphTool: Equatable {
+    /// Place armed for one kind: a click on the empty canvas opens its create sheet.
+    case place(EvidencePrimaryKind)
+    /// Connect armed. `origin` is the first card picked, once there is one.
+    case connect(origin: String?)
+    /// Select armed: an empty-canvas drag draws a rectangle, and its release disarms it.
+    case select
+
+    var placingKind: EvidencePrimaryKind? {
+        if case .place(let kind) = self { return kind }
+        return nil
+    }
+
+    var connectOrigin: String? {
+        if case .connect(let origin) = self { return origin }
+        return nil
+    }
+
+    /// Place or Connect: the tools that cite, and that need an Artifact.
+    var isCiteTool: Bool {
+        switch self {
+        case .place, .connect: true
+        case .select: false
+        }
+    }
+
+    /// nil when `next` is the tool armed (same place kind, any connect, select); else `next`.
+    static func toggling(_ current: EvidenceGraphTool?, to next: EvidenceGraphTool) -> EvidenceGraphTool? {
+        switch (current, next) {
+        case (.place(let armed)?, .place(let kind)) where armed == kind: nil
+        case (.connect?, .connect): nil
+        case (.select?, .select): nil
+        default: next
+        }
+    }
+}

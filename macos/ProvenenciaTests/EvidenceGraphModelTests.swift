@@ -182,7 +182,7 @@ struct EvidenceGraphModelTests {
         ])
         #expect(model.canvasAccessibilityLabel == "Evidence graph, Jones household")
 
-        model.armedConnect = true
+        model.tool = .connect(origin: nil)
         #expect(model.canvasAccessibilityLabel == L10n.string(model.connectArmedHint))
     }
 
@@ -284,7 +284,7 @@ struct EvidenceGraphModelTests {
 
         let id = await model.confirmCreate()
         #expect(id != nil)
-        #expect(model.armedKind == nil)
+        #expect(model.tool == nil)
         #expect(model.isCreating == false)
         #expect(store.recordedCalls.contains {
             $0.hasPrefix("createSubject") && $0.contains("placement=\(gridX),\(gridY)")
@@ -316,7 +316,7 @@ struct EvidenceGraphModelTests {
         model.beginCreate(at: .zero)
         model.cancelCreate()
         #expect(model.isCreating == false)
-        #expect(model.armedKind == nil)
+        #expect(model.tool == nil)
         #expect(model.inputMode == .idle)
     }
 
@@ -644,12 +644,12 @@ struct EvidenceGraphModelTests {
         model.toggleConnect()
         #expect(model.inputMode == .connecting)
         model.toggleArm(.person)
-        #expect(model.armedConnect == false)
+        #expect(model.tool == .place(.person))
         #expect(model.inputMode == .placing(.person))
 
         model.toggleConnect()
         await model.handleConnectPick(subjectID: "p1", kind: .person, label: "Alice")
-        #expect(model.connectOriginID == "p1")
+        #expect(model.tool?.connectOrigin == "p1")
         await model.handleConnectPick(subjectID: "e1", kind: .event, label: "Birth")
         #expect(model.isCreating == false)
         let handoff = model.consumeComposerHandoff()
@@ -746,8 +746,8 @@ struct EvidenceGraphModelTests {
         await model.handleConnectPick(subjectID: "p1", kind: .person, label: "Alice")
         await model.handleConnectPick(subjectID: "pl1", kind: .place, label: "Town")
         #expect(model.isCreating == false)
-        #expect(model.armedConnect == true)
-        #expect(model.connectOriginID == "p1")
+        #expect(model.tool == .connect(origin: "p1"))
+        #expect(model.tool?.connectOrigin == "p1")
         #expect(model.session.toasts.cards.first?.tone == .danger)
         let refusal = model.session.toasts.cards.first
         #expect(refusal?.title == L10n.string(L10n.CitationComposer.personPlaceTitle))
@@ -852,7 +852,7 @@ struct EvidenceGraphModelTests {
         await model.handleConnectPick(subjectID: "e1", kind: .event, label: "A")
         await model.handleConnectPick(subjectID: "e2", kind: .event, label: "B")
         #expect(model.isCreating == false)
-        #expect(model.connectOriginID == "e1")
+        #expect(model.tool?.connectOrigin == "e1")
         #expect(model.session.toasts.cards.first?.tone == .danger)
     }
 
@@ -1053,7 +1053,7 @@ struct EvidenceGraphModelTests {
         await model.prepare()
         #expect(model.canCite == false)
         model.toggleArm(.person)
-        #expect(model.armedKind == nil)
+        #expect(model.tool == nil)
         #expect(model.composerLocation(for: "p1") == nil)
     }
 
@@ -1063,7 +1063,7 @@ struct EvidenceGraphModelTests {
         // No graph list value yet: unknown, so the tools stay usable.
         #expect(model.canCite)
         model.toggleArm(.person)
-        #expect(model.armedKind != nil)
+        #expect(model.tool == .place(.person))
 
         store.evidenceGraphsByProject[projectDir] = [
             CatalogEvidenceGraph(
@@ -1072,7 +1072,7 @@ struct EvidenceGraphModelTests {
         ]
         await model.prepare()
         #expect(!model.canCite)
-        #expect(model.armedKind == nil)
+        #expect(model.tool == nil)
 
         // A loaded list without this graph cannot be cited either.
         model.session.setQueryValue(model.session.evidenceGraphsKey, value: [CatalogEvidenceGraph]())
@@ -1249,11 +1249,11 @@ struct EvidenceGraphModelTests {
         #expect(ok.canvasNotice == nil)
 
         // (d) Armed.
-        ok.armedKind = .person
+        ok.tool = .place(.person)
         #expect(ok.canvasNotice == .placing(.person))
 
         // (e) The No-artifact callout outranks the placing banner.
-        noArtifact.armedKind = .person
+        noArtifact.tool = .place(.person)
         #expect(noArtifact.canvasNotice == .noArtifact)
 
         // (f) A failed delete and a missing file, which the researcher just asked for, show ahead of the read error.
@@ -1825,7 +1825,7 @@ struct EvidenceGraphModelTests {
         #expect(model.connectRules.isEmpty)
         #expect(model.connectRulesError != nil)
         model.toggleConnect()
-        #expect(model.armedConnect == false)
+        #expect(model.tool == nil)
         #expect(model.session.toasts.cards.first?.tone == .danger)
     }
 
@@ -1834,10 +1834,10 @@ struct EvidenceGraphModelTests {
         let model = makeModel(store: store)
         await model.prepare()
         model.toggleConnect()
-        #expect(model.armedConnect)
+        #expect(model.tool == .connect(origin: nil))
         let effect = model.handleKey(.escape, hasFocus: false)
         #expect(effect.handled)
-        #expect(model.armedConnect == false)
+        #expect(model.tool == nil)
     }
 
     @Test func arrowRequestsMoveOfSelectedSubject() {
@@ -2607,17 +2607,17 @@ struct EvidenceGraphModelTests {
 
         #expect(await missingFileError() != nil)
         model.toggleArm(.person)
-        #expect(model.armedKind == .person)
+        #expect(model.tool == .place(.person))
         #expect(model.fileOpenError == nil)
 
         #expect(await missingFileError() != nil)
         model.toggleConnect()
-        #expect(model.armedConnect)
+        #expect(model.tool == .connect(origin: nil))
         #expect(model.fileOpenError == nil)
 
         #expect(await missingFileError() != nil)
         model.toggleSelect()
-        #expect(model.armedSelect)
+        #expect(model.tool == .select)
         #expect(model.fileOpenError == nil)
     }
 
@@ -2686,18 +2686,18 @@ struct EvidenceGraphModelTests {
         model.toggleSelect()
         model.finishRectangleSelection(["p1", "p2"], additive: false)
         #expect(model.selectedSubjectIDs == ["p1", "p2"])
-        #expect(model.armedSelect == false)
+        #expect(model.tool == nil)
         model.selectSubject(id: "p3")
         model.finishRectangleSelection(["p1"], additive: true)
         #expect(model.selectedSubjectIDs == ["p1", "p3"])
         model.toggleSelect()
         model.finishRectangleSelection([], additive: false)
         #expect(model.selectedSubjectIDs.isEmpty)
-        #expect(model.armedSelect == false)
+        #expect(model.tool == nil)
         model.toggleSelect()
         model.selectSubject(id: "p1")
         model.selectSubject(id: nil)
-        #expect(model.armedSelect == true)
+        #expect(model.tool == .select)
     }
 
     @Test func rectangleSelectionKeepsBridges() {
@@ -2708,9 +2708,9 @@ struct EvidenceGraphModelTests {
         #expect(model.selectedSubjectID == "b1")
         model.replacePrimarySelection(["p1", "p2"])
         #expect(model.selectedSubjectID == nil)
-        model.armedSelect = true
+        model.tool = .select
         model.selectSubject(id: nil)
-        #expect(model.armedSelect)
+        #expect(model.tool == .select)
         #expect(model.selectedSubjectIDs.isEmpty)
     }
 
@@ -2732,7 +2732,7 @@ struct EvidenceGraphModelTests {
     @Test func arrowMovesEachSelectedSubject() {
         let (_, model) = groupModel()
         model.replacePrimarySelection(["p2", "p1", "b1"])
-        model.armedSelect = true
+        model.tool = .select
         let effect = model.handleKey(.arrow(dx: 1, dy: 0), hasFocus: false)
         #expect(effect.handled)
         #expect(effect.moves == [
@@ -2801,11 +2801,10 @@ struct EvidenceGraphModelTests {
         #expect(model.canCite == false)
         model.replacePrimarySelection([])
         model.toggleSelect()
-        #expect(model.armedSelect)
+        #expect(model.tool == .select)
         #expect(model.inputMode == .selecting)
         model.toggleArm(.person)
-        #expect(model.armedKind == nil)
-        #expect(model.armedSelect)
+        #expect(model.tool == .select)
 
         // The cards chosen before Escape stay chosen.
         let (_, grouped) = groupModel()
@@ -2813,7 +2812,7 @@ struct EvidenceGraphModelTests {
         grouped.toggleSelect()
         let effect = grouped.handleKey(.escape, hasFocus: false)
         #expect(effect.handled)
-        #expect(grouped.armedSelect == false)
+        #expect(grouped.tool == nil)
         #expect(grouped.selectedSubjectIDs == ["p1", "p2"])
         #expect(L10n.string(L10n.EvidenceGraph.toolSelectHelp) == "Hold Shift to select")
     }
@@ -2824,7 +2823,7 @@ struct EvidenceGraphModelTests {
         await model.prepare()
         model.setShiftSelectHeld(true)
         #expect(model.inputMode == .selecting)
-        #expect(model.armedSelect == false)
+        #expect(model.tool == nil)
         model.setShiftSelectHeld(false)
         #expect(model.inputMode == .idle)
         model.toggleArm(.person)
@@ -2835,11 +2834,11 @@ struct EvidenceGraphModelTests {
         model.toggleSelect()
         model.setShiftSelectHeld(true)
         model.setShiftSelectHeld(false)
-        #expect(model.armedSelect == true)
+        #expect(model.tool == .select)
         #expect(model.inputMode == .selecting)
         model.setShiftSelectHeld(true)
         model.finishRectangleSelection([], additive: false)
-        #expect(model.armedSelect == false)
+        #expect(model.tool == nil)
         #expect(model.inputMode == .selecting)
         model.setShiftSelectHeld(false)
         #expect(model.inputMode == .idle)
@@ -2851,22 +2850,22 @@ struct EvidenceGraphModelTests {
         await model.prepare()
         model.toggleSelect()
         model.toggleArm(.person)
-        #expect(model.armedSelect == false)
+        #expect(model.tool == .place(.person))
         #expect(model.inputMode == .placing(.person))
         model.toggleSelect()
-        #expect(model.armedKind == nil)
+        #expect(model.tool == .select)
         #expect(model.inputMode == .selecting)
         model.toggleConnect()
-        #expect(model.armedSelect == false)
+        #expect(model.tool == .connect(origin: nil))
         #expect(model.inputMode == .connecting)
         model.toggleSelect()
-        #expect(model.armedConnect == false)
+        #expect(model.tool == .select)
         // Pressing Select again disarms it. Disarm clears it as well.
         model.toggleSelect()
         #expect(model.inputMode == .idle)
         model.toggleSelect()
         model.disarm()
-        #expect(model.armedSelect == false)
+        #expect(model.tool == nil)
     }
 }
 

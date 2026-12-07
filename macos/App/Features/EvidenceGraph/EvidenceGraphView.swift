@@ -75,22 +75,17 @@ struct EvidenceGraphView: View {
             await model.prepare()
         }
         .leavesForSectionRoot(when: model.graphIsGone)
-        .onChange(of: model.armedKind) { _, kind in
-            if kind != nil {
-                NSCursor.crosshair.push()
-            } else if !model.armedConnect {
-                NSCursor.pop()
-            }
-        }
-        .onChange(of: model.armedConnect) { _, armed in
+        // One push per arm and one pop per disarm: switching between Place and
+        // Connect keeps the crosshair already pushed.
+        .onChange(of: model.tool?.isCiteTool == true) { _, armed in
             if armed {
                 NSCursor.crosshair.push()
-            } else if model.armedKind == nil {
+            } else {
                 NSCursor.pop()
             }
         }
         .onDisappear {
-            if model.armedKind != nil || model.armedConnect {
+            if model.tool?.isCiteTool == true {
                 NSCursor.pop()
             }
         }
@@ -384,7 +379,7 @@ private struct EvidenceGraphCreateForm: View {
     var body: some View {
         let order: [Field] = model.isEditingBridge ? [.description] : [.label, .description]
         VStack(alignment: .leading, spacing: PVSpacing.space6) {
-            if model.editingSubjectID == nil, let kind = model.armedKind {
+            if model.editingSubjectID == nil, let kind = model.tool?.placingKind {
                 let style = PVKindColors(typeKey: kind.rawValue)
                 HStack(spacing: 8) {
                     ZStack {
@@ -821,7 +816,7 @@ private struct EvidenceGraphDocumentBody: View {
             .frame(width: contentSize.width, height: contentSize.height)
 
             if case .connecting = inputMode,
-               let originID = model.connectOriginID,
+               let originID = model.tool?.connectOrigin,
                let origin = subjects.first(where: { $0.id == originID }),
                let cursor = model.connectHoverPoint
             {
@@ -1008,7 +1003,7 @@ private struct EvidenceGraphDocumentBody: View {
             EvidenceCanvasCard.State(
                 isSelected: model.selectedSubjectIDs.contains(id),
                 isActivated: model.activatedSubjectID == id,
-                isConnectingFrom: model.connectOriginID == id,
+                isConnectingFrom: model.tool?.connectOrigin == id,
                 isDragging: pointer.draggingItemID == id || pointer.draggingPeerIDs.contains(id),
                 canCite: model.canCite,
                 hoveredActionID: hovered?.itemID == id ? hovered?.actionID : nil,

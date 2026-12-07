@@ -18,17 +18,10 @@ final class EvidenceGraphModel {
     let store: any GenealogyStore
     let userID: String
 
-    var armedKind: EvidencePrimaryKind?
-    /// Connect tool armed (mutually exclusive with `armedKind`).
-    var armedConnect = false
-    /// Select tool armed from the palette: an empty-canvas drag draws a rectangle,
-    /// and its release disarms it (exclusive with Place and Connect). Holding Shift
-    /// engages the same mode without arming it.
-    var armedSelect = false
+    /// The palette tool armed, if any. Holding Shift engages Select without arming it.
+    var tool: EvidenceGraphTool?
     /// Shift is down over the graph. Engages Select without arming it.
     private(set) var shiftSelectHeld = false
-    /// First primary chosen while connecting.
-    var connectOriginID: String?
 
     var isCreating = false
     /// Edit label/description sheet open for this subject (mutually exclusive with create).
@@ -366,16 +359,9 @@ final class EvidenceGraphModel {
 
     func toggleArm(_ kind: EvidencePrimaryKind) {
         guard canCite else { return }
-        if armedKind == kind {
-            disarm()
-        } else {
-            clearConnectState()
-            armedSelect = false
-            fileOpenError = nil
-            armedKind = kind
-            hoverGridX = nil
-            hoverGridY = nil
-        }
+        tool = .toggling(tool, to: .place(kind))
+        clearHover()
+        if tool != nil { fileOpenError = nil }
     }
 
     func toggleConnect() {
@@ -388,50 +374,31 @@ final class EvidenceGraphModel {
             )
             return
         }
-        if armedConnect {
-            disarm()
-        } else {
-            armedKind = nil
-            armedSelect = false
-            fileOpenError = nil
-            hoverGridX = nil
-            hoverGridY = nil
-            armedConnect = true
-            connectOriginID = nil
-            connectHoverPoint = nil
-        }
+        tool = .toggling(tool, to: .connect(origin: nil))
+        clearHover()
+        if tool != nil { fileOpenError = nil }
     }
 
     /// Arms or disarms Select. Available when the Source cannot be cited:
     /// selecting cards writes nothing to the catalog. Arming it disarms Place and Connect.
     func toggleSelect() {
-        if armedSelect {
-            armedSelect = false
-        } else {
-            disarmCiteTools()
+        tool = .toggling(tool, to: .select)
+        if tool != nil {
+            clearHover()
             fileOpenError = nil
-            armedSelect = true
         }
     }
 
     /// Disarms every tool.
     func disarm() {
-        disarmCiteTools()
-        armedSelect = false
+        tool = nil
+        clearHover()
     }
 
     /// Disarms Place and Connect and leaves Select as it is.
     func disarmCiteTools() {
-        armedKind = nil
-        hoverGridX = nil
-        hoverGridY = nil
-        clearConnectState()
-    }
-
-    private func clearConnectState() {
-        armedConnect = false
-        connectOriginID = nil
-        connectHoverPoint = nil
+        if tool?.isCiteTool == true { tool = nil }
+        clearHover()
     }
 
     /// Replaces the selection with one card (a bridge is allowed), or empties it.
@@ -475,7 +442,7 @@ final class EvidenceGraphModel {
     /// them when Shift was down. One rectangle per arm, even one that caught nothing.
     func finishRectangleSelection(_ ids: Set<String>, additive: Bool) {
         replacePrimarySelection(additive ? selectedSubjectIDs.union(ids) : ids)
-        armedSelect = false
+        if tool == .select { tool = nil }
     }
 
     func activateSubject(id: String) {
@@ -514,12 +481,12 @@ final class EvidenceGraphModel {
         if isSheetPresented { return KeyEffect() }
         switch key {
         case .escape:
-            if armedConnect || armedKind != nil {
+            if tool?.isCiteTool == true {
                 disarm()
                 return KeyEffect(handled: true)
             }
-            if armedSelect {
-                armedSelect = false
+            if tool == .select {
+                tool = nil
                 return KeyEffect(handled: true)
             }
             if activatedSubjectID != nil {
@@ -610,14 +577,14 @@ final class EvidenceGraphModel {
 
     /// Pointer / keyboard pick while Connect is armed.
     func handleConnectPick(subjectID: String, kind: EvidencePrimaryKind, label: String) async {
-        guard canCite, armedConnect, !isCreating, !isSaving, editingSubjectID == nil
+        guard canCite, case .connect(let origin) = tool, !isCreating, !isSaving, editingSubjectID == nil
         else { return }
-        if connectOriginID == nil {
-            connectOriginID = subjectID
+        guard let originID = origin else {
+            tool = .connect(origin: subjectID)
             selectSubject(id: subjectID)
             return
         }
-        guard let originID = connectOriginID, originID != subjectID else { return }
+        guard originID != subjectID else { return }
         await completeConnectPair(
             originID: originID,
             targetID: subjectID,
@@ -627,14 +594,14 @@ final class EvidenceGraphModel {
     }
 
     func updateHover(gridPoint: CGPoint) {
-        guard armedKind != nil, !isCreating else { return }
+        guard tool?.placingKind != nil, !isCreating else { return }
         let cell = EvidenceGraphPlacement.cell(at: gridPoint)
         hoverGridX = cell.gridX
         hoverGridY = cell.gridY
     }
 
     func updateConnectHover(gridPoint: CGPoint) {
-        guard armedConnect, connectOriginID != nil, !isCreating else {
+        guard tool?.connectOrigin != nil, !isCreating else {
             connectHoverPoint = nil
             return
         }
@@ -649,7 +616,7 @@ final class EvidenceGraphModel {
 
     /// Opens the create dialog at the snapped cell (tool must be armed).
     func beginCreate(at gridPoint: CGPoint) {
-        guard canCite, let kind = armedKind, !isCreating, !isSaving, editingSubjectID == nil else { return }
+        guard canCite, let kind = tool?.placingKind, !isCreating, !isSaving, editingSubjectID == nil else { return }
         let cell = EvidenceGraphPlacement.cell(at: gridPoint)
         pendingGridX = cell.gridX
         pendingGridY = cell.gridY
@@ -1003,7 +970,7 @@ final class EvidenceGraphModel {
 
     @discardableResult
     private func confirmPrimaryCreate() async -> String? {
-        guard let kind = armedKind, !isSaving else { return nil }
+        guard let kind = tool?.placingKind, !isSaving else { return nil }
         let trimmed = draft.label.trimmingCharacters(in: .whitespacesAndNewlines)
         if trimmed.isEmpty {
             labelError = L10n.string(L10n.EvidenceGraph.labelRequired)
@@ -1203,7 +1170,7 @@ final class EvidenceGraphModel {
     }
 
     func ghostPlacedSubject() -> EvidenceGraphPlacedSubject? {
-        guard let kind = armedKind,
+        guard let kind = tool?.placingKind,
               let x = hoverGridX,
               let y = hoverGridY,
               !isCreating
@@ -1230,7 +1197,7 @@ final class EvidenceGraphModel {
         if editingSubjectID != nil {
             return editDialogTitle()
         }
-        return (armedKind ?? .person).descriptor.copy.graphAddTitle
+        return (tool?.placingKind ?? .person).descriptor.copy.graphAddTitle
     }
 
     func editDialogTitle() -> LocalizedStringResource {
@@ -1260,8 +1227,8 @@ final class EvidenceGraphModel {
     /// What VoiceOver says for the canvas: the armed tool's hint, else the
     /// graph's name ("Evidence graph, Jones household"), else just "Evidence graph".
     var canvasAccessibilityLabel: String {
-        if armedConnect { return L10n.string(connectArmedHint) }
-        if let kind = armedKind { return L10n.string(kind.descriptor.copy.graphArmedHint) }
+        if case .connect = tool { return L10n.string(connectArmedHint) }
+        if let kind = tool?.placingKind { return L10n.string(kind.descriptor.copy.graphArmedHint) }
         if let name = WorkspaceLocationLabels.graphName(graphID: graphID, names: LocationNames(session: session)) {
             return L10n.EvidenceGraph.canvasAccessibility(graph: name)
         }
@@ -1269,7 +1236,7 @@ final class EvidenceGraphModel {
     }
 
     var connectArmedHint: LocalizedStringResource {
-        if connectOriginID != nil {
+        if tool?.connectOrigin != nil {
             return L10n.EvidenceGraph.armedHintConnectPickB
         }
         return L10n.EvidenceGraph.armedHintConnect
@@ -1291,7 +1258,7 @@ final class EvidenceGraphModel {
                 )
             }
         }
-        if isCreating, let kind = armedKind {
+        if isCreating, let kind = tool?.placingKind {
             return CreateDraft(label: L10n.string(kind.descriptor.copy.graphDefaultLabel), description: "")
         }
         return CreateDraft()

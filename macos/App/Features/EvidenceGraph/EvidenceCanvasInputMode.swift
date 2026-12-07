@@ -13,9 +13,12 @@ extension EvidenceGraphModel {
     /// Idle when no tool is armed (or while a create/edit dialog is open).
     var inputMode: EvidenceCanvasInputMode {
         guard !isSheetPresented else { return .idle }
-        if armedConnect { return .connecting }
-        if let kind = armedKind { return .placing(kind) }
-        return (armedSelect || shiftSelectHeld) ? .selecting : .idle
+        switch tool {
+        case .connect: return .connecting
+        case .place(let kind): return .placing(kind)
+        case .select: return .selecting
+        case nil: return shiftSelectHeld ? .selecting : .idle
+        }
     }
 }
 
