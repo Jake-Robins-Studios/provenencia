@@ -45,7 +45,7 @@ Items keep the audit's labels: `H` high, `M` medium, `L` low. The user triaged t
 - **Where.** `docs/interpretation-layer-data-model.md:778` (lists what an association can model "without adding bridge tables", and never says "organization"); `docs/conclusion-layer-data-model.md:312` ("Primary kinds (`person`, `event`, `place`)… Association kinds (`location`, `participation`, `relationship`)"); `docs/catalog-caches.md` (no mention of an organization).
 - **Wrong result.** The rules Spike 17 decided live only in its plan folder: the membership window and its one owner (`persondetail` `membershipWindow`), and the organization type registry (`core/database/persondetail/organizationtypes.go`, "nothing outside the registry compares a type to `household`"). When S17-99 archives the folder, the next planner reads domain documents that describe three kinds and no memberships.
 - **Proof.** Verified.
-- **Fix.** S17-99, planned the same day, moves the organization model into the conclusion layer document as "Organizations and households" and corrects its kinds list as it closes Spike 17. What it leaves is S20-15Q's: the passage in the interpretation layer document, and the caches document's rows for what an organization's writes move.
+- **Fix.** Spike 17's close, the same day, moved the organization model into the conclusion layer document as ["Organizations and households"](../../conclusion-layer-data-model.md#9-organizations-and-households) and corrected its kinds list. What it left is S20-15Q's: the passage in the interpretation layer document, and the caches document's rows for what an organization's writes move.
 - **Origin.** Spike 17.
 
 ### M1 — Two organizations with the same name merge at the strong band
@@ -61,7 +61,7 @@ Items keep the audit's labels: `H` high, `M` medium, `L` low. The user triaged t
 - **Where.** `core/search/registry.go:140` (`readKindWords`; `kindWordMinPrefix = 4`); `.agents/skills/add-searchable-kind/SKILL.md:53`.
 - **Wrong result.** A word that is a kind word, or the first four letters of one, is taken as a hint and matched against no text. "Even Hansen" returns Ada Hansen beside Even Hansen as equal matches ("even" starts "event"); "Mary Place" treats Mary Smith as a full match. Names such as Even, Place, Peop… and Orga… cannot be searched for.
 - **Proof.** Proved with four promoted persons.
-- **Fix.** A product decision, listed in the map's report. Either the word stays text as well as a hint, or only a whole kind word is a hint.
+- **Fix.** Decided (user, 2026-12-07): the word stays text as well as a hint, and the start of a kind word keeps working. A record whose own text holds the word ranks above one that matches only the other words. Reading only a whole kind word as a hint was refused.
 - **Origin.** S17-10 ([#1141](https://github.com/Jake-Robins-Studios/provenencia/pull/1141), USR-4 and USR-5).
 
 ### M3 — The breadcrumb and the history menu keep a record's old title
@@ -77,7 +77,7 @@ Items keep the audit's labels: `H` high, `M` medium, `L` low. The user triaged t
 - **Where.** `macos/App/Platform/DateRowDisplay.swift:71` (`span`'s one-sided arms) and `:103` (`.span` ignores `openLow` and `openHigh`); `macos/App/Features/Conclusions/PersonAffiliationsSection.swift:121`; Go sends `DatingSpan{Low, OpenHigh: true}` (`core/valuecompare/dating.go:59`); `DateRowDisplayTests.swift:42` holds "1985" and "2015".
 - **Wrong result.** A membership known only to have begun in 1985 reads "1985", the same as one dated to that year. A researcher cannot tell "joined in 1985 and still a member" from "a member in 1985".
 - **Proof.** Traced. Failing test: `aOneSidedMembershipSaysWhichSideItBounds`.
-- **Fix.** "from 1985" and "until 2015" through the two strings a dated event's row already uses (`L10n.Dates.rowFromFormat`, `rowUntilFormat`); no new date strings. Whether an Event's row changes the same way is the user's call.
+- **Fix.** "from 1985" and "until 2015" through the two strings a dated event's row already uses (`L10n.Dates.rowFromFormat`, `rowUntilFormat`); no new date strings. An Event's row with one known end reads the same way (user, 2026-12-07).
 - **Origin.** S17-11, S17-21.
 
 ### M5 — Back to a deleted Evidence graph shows nothing, or the wrong error
@@ -117,7 +117,7 @@ Items keep the audit's labels: `H` high, `M` medium, `L` low. The user triaged t
 - **Where.** `api/ffi/handlers/artifacts.go:288` (`artifactProto` returns the error of `files.Lookup` and `files.ReadRelPath`); `core/database/files/files.go:58`; `UpdateArtifact` calls it after its commit.
 - **Wrong result.** With one File row whose checksum is not a checksum, or an Artifact pointing at a File row that is gone, the Source page does not open, and renaming that Artifact saves and then reports failure. S18-18 fixed this for an original that cannot be read; a damaged row takes the same path and was missed.
 - **Proof.** Proved: `bad checksum: UpdateArtifact err=files.invalid ; stored label="Renamed" ; GetSourceWorkspace err=files.invalid`; a dangling file id gives `sql: no rows in result set` on both.
-- **Fix.** A bad or missing File reads like a stored type off the allowlist: one tolerant parse in `core/database/files`, the one `RelPaths` already makes for each row, gives no path and no error, and every reader of a File's path uses it. The Artifact row then shows with a plain tile, and the read `UpdateArtifact` makes after its commit succeeds. Whether every write handler that reads after its commit gets one helper is a question for the user ([the review](deployment-plan.review.md#to-user)).
+- **Fix.** A bad or missing File reads like a stored type off the allowlist: one tolerant parse in `core/database/files`, the one `RelPaths` already makes for each row, gives no path and no error, and every reader of a File's path uses it. The Artifact row then shows with a plain tile, and the read `UpdateArtifact` makes after its commit succeeds. Every other write handler that reads after its commit gets one helper in S20-19 (user, 2026-12-07).
 - **Origin.** Older; S18-18 ([#1133](https://github.com/Jake-Robins-Studios/provenencia/pull/1133)) covered one of the ways.
 
 ### M10 — Opening a PDF reads every page's text on the main thread

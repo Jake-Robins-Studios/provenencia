@@ -1,16 +1,16 @@
 # Review — Spike 20 PR map
 
-**Verdict:** Fits with changes. No blocker is open; four questions are with the user.
+**Verdict:** Fits with changes. No blocker is open; one question is with the user.
 **Rounds:** 2. **Reviewers:** maintainability, a fresh one each round
 
 ## To user
 
-Three product questions the map leaves open, and one preparatory PR a reviewer proposed. A PR that depends on one stays `Scoped` until it is answered.
+One product question is open, and S20-05 stays `Scoped` until it is answered. The other three were answered on 2026-12-07.
 
-- **S20-01: how is a kind word in a search read?** Today "Even Hansen" drops "Even" as the word for events, and "Mary Place" drops "Place". Choices: (a) the word stays text as well as a hint, and a prefix of a kind word keeps working ("org smith" still lists organizations first); (b) only a whole kind word is a hint, and it is still dropped from the text. Recommendation: (a). It never hides a person whose name is a kind word, and it keeps the prefixes S17-10 added.
-- **S20-05: how does a shared name stop placing two organizations?** Two households with the same name and no shared member are placed on each other today. Choices: (a) a membership whose person is placed on a different person counts against the pair; (b) an organization's name agrees below the accept bar, so a name alone only offers. Recommendation: (b). (a) cannot tell a regiment, whose members differ between two records, from two households of one name.
-- **S20-08: does an Event's row with one known end change too?** A membership known from 1985 will read "from 1985". The same one-sided shape on an Event's row reads as a bare year today. Recommendation: yes, one rule for the shape, since both rows are drawn by `DateRowDisplay`.
-- **K-11: should a planned row give every write handler that reads after its commit one helper?** About 24 of 56 write handlers read the catalog after their write and return that read's error, so a write that landed can be reported as failed. S20-03 makes the one read the audit found succeed. Recommendation: add it as a planned row in Batch 2 after S20-03 (one helper in `api/ffi/handlers`, taught by `add-ffi-handler`), so the rule holds for every handler and not for two. It is not in the map until you say so.
+- **S20-05: what does Promote do when a card's organization shares only its name with one already in the project?** On the Promote page each organization card is a row. Its target is an organization already in the project, "New Organization", or "Skip — not promoted yet", and Promote fills the target in when it is sure enough. Today a matching name is enough: a card named "Smith household" gets the project's other "Smith household" as its target with no member in common, and Done joins the two. Choices: (a) a name still fills in the target, unless the card's members are matched to people who are not in the existing organization; (b) a name alone, even with the same type, never fills in the target: the existing organization is in the row's menu, the row stays on "Select where this promotes", and the target is filled in only when something else agrees, such as a shared member. Recommendation: (b). (a) still joins two households of one name whose people are all new to the project, and it holds back a regiment or an employer when one of its members is already in the project outside it. (b) costs one pick for an organization matched by its name only.
+- **S20-01: how is a kind word in a search read?** **Answered** (user, 2026-12-07): the word stays text as well as a hint, and the start of a kind word keeps working. It is the Batch 1 rule "A kind word is a hint, and it is still searched as text".
+- **S20-08: does an Event's row with one known end change too?** **Answered** (user, 2026-12-07): yes. It is the Batch 5 rule "A date range with one known end says which end, on every row".
+- **K-11: should a planned row give every write handler that reads after its commit one helper?** **Answered** (user, 2026-12-07): yes. It is S20-19, with the Batch 2 rule "A write that saved is never reported as failed" and bar 16.
 
 ## Writer's own calls
 
@@ -22,7 +22,7 @@ Decisions the writer made that no source dictated, so the user can veto them.
 - **M13 is in two rows.** The guides are in S20-15Q with H6; the guard tests are S20-17Q, a row the review added (K-7).
 - **M8 is in two rows.** S20-04 records the changes; S20-18 adds the verify check (K-17). The check was split off because what it finds in other suites is not known until it runs, and S20-04 was already the largest row.
 - **The verify check counts rows** instead of matching each by its id (K-17). Matching needs SQLite's pre-update hook, which is compiled only under a build tag, so the verify leg would build SQLite a second way. The count misses one case: a write that leaves one row unrecorded and records another it did not touch.
-- **S20-15Q is quick** though it writes a section of a domain document: it changes no code, and its rules were decided in Spike 17.
+- **S20-15Q is quick:** it changes no code, and its rules were decided in Spike 17.
 - **The per-neighbour rule binds every kind,** not only organizations (S20-05).
 - **A PDF's link.** A link that is not a web address is dropped with no prompt, and a web address opens with no confirm (S20-06).
 - **A deleted graph** leaves to the Sources list, with a notice that names no graph (S20-09Q, K-5).
@@ -30,7 +30,11 @@ Decisions the writer made that no source dictated, so the user can veto them.
 - **Stored addresses are not repaired.** An address already stored in lower case stays so (S20-02Q).
 - **S20-14 takes one question** from the user's event title review, the two builders, and leaves the rest there.
 - **Six new idea files,** one for each theme with no existing file: `text-input-rules.md`, `voiceover-followups.md`, `unsaved-work-followups.md`, `project-open-and-close.md`, `file-quarantine.md`, `unknown-wire-values.md`.
-- **Other spikes.** S20-15Q lands after S17-99 and leaves the conclusion layer document's organization section to it ([After round 1](#after-round-1-2026-12-07)).
+- **Other spikes.** Spike 17's close wrote the conclusion layer document's organization section; S20-15Q links to it and waits on nothing ([After the verdict](#after-the-verdict-2026-12-07)).
+- **S20-19 waits on S20-03,** which changes the read `UpdateArtifact` makes after its commit; the helper then adopts that handler with the rest.
+- **Bar 16 has its own short list** after Batch 2's outcomes, so outcomes 6 to 15 keep their numbers.
+- **How a reply says "saved, not read"** (a field on `WriteEffects`, or an error code that carries the effects) is left to S20-19's plan, which stops for the user if the client cannot handle it in one place.
+- **"Places" and "offers" are defined once,** in a Batch 3 rule, by what the Promote page shows, after the user could not read the question about S20-05.
 - **No brief.** Every PR leaves its views as they look or changes only words.
 
 ## Round 1
@@ -179,9 +183,19 @@ A fresh reviewer checked each round-1 answer against the map and the code, befor
 - **The event title idea file keeps its builder question as `main` has it,** since S17-99 rewrites that bullet; the pointer to S20-14 is under the file's Status line.
 - **One line number** moved with S18-38: `CitationComposerModelTests.swift:2510` in S20-11.
 
+## After the verdict (2026-12-07)
+
+The user answered three of the four questions, and Spike 17 closed ([#1186](https://github.com/Jake-Robins-Studios/provenencia/pull/1186)); `main` was merged into the branch. These changes were not sent through a review round:
+
+- **S20-01 and S20-08 carry their answers as rules,** and their scope entries no longer hold a question. S20-08's row, Ships and Check include an Event's row.
+- **S20-19 is a new planned row** in Batch 2 with its rule, bar 16, a scope entry and a line in "Where the notes went". It is K-11's proposal as the reviewer wrote it; its Context names the code read for it.
+- **S20-15Q waits on nothing.** The conclusion layer document's section is on `main`, and the row, bar 15, the Batch 7 rule and the audit's H6 Fix line say so. Its scope did not grow or shrink: the interpretation layer document's passage and the caches document's rows were already all it kept.
+- **S20-05's question is rewritten** in the Promote page's words, and bar 6, the row and the scope entry with it. The choice itself is unchanged.
+- **The paragraph on other spikes** points at Spike 17's decisions note instead of its deleted folder.
+
 ## Cost
 
-Map: 7,179 words at round 1, 9,229 at the verdict. The growth is two new rows with their scope entries (S20-17Q, S20-18), the caller and guide lines the reviewers asked the Changes and Context lines to name, and the verify rule. It was not trimmed.
+Map: 7,179 words at round 1, 9,229 at the verdict, 10,079 after the user's answers (S20-19 with its scope entry, and four rules). The growth is two new rows with their scope entries (S20-17Q, S20-18), the caller and guide lines the reviewers asked the Changes and Context lines to name, and the verify rule. It was not trimmed.
 
 | Round | Reviewer | Model | Tokens |
 | --- | --- | --- | --- |
