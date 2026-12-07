@@ -37,6 +37,9 @@ final class EvidenceGraphArtifactModel {
         CatalogQueryKey.citationCounts(project: session.projectKey, graphId: graphID)
     }
 
+    /// The project folder the thumbnails and files are in.
+    var projectDir: String { session.projectKey.projectDir }
+
     private var coverArtifactID: String? {
         session.source(id: sourceID)?.coverArtifactID
     }
