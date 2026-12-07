@@ -15,7 +15,7 @@
 **Planned:** 2026-12-07 against `main` @ `1276d2f`
 **Review:** [`S19-03-canvas-kit-live-field.review.md`](S19-03-canvas-kit-live-field.review.md) — Fits with changes / Ready with changes, 2 rounds, no open blocker; 5,778 words, over budget with the user's agreement (2026-12-07)
 
-**Landed:** differences from the plan. The version is 0.75.5, not 0.75.4: `main` was already at 0.75.4 when this began, so the patch bump is the next patch, and all four `MARKETING_VERSION` lines in `project.pbxproj` moved (the plan counted three). The gallery's model wires the pointer and pushes items, `live` and hit targets itself, in the order Escape needs, instead of through `.onChange` handlers.
+**Landed:** differences from the plan. The version is 0.75.5, not 0.75.4: `main` was already at 0.75.4 when this began, so the patch bump is the next patch, and all four `MARKETING_VERSION` lines in `project.pbxproj` moved (the plan counted three). The gallery's model wires the pointer and pushes items, `live` and hit targets itself, in the order Escape needs, instead of through `.onChange` handlers. After the user's manual check, the gallery's live item opens with one input and Return adds one below the input it was pressed in (a card never opens with two fields).
 
 ### Implementer — read this first
 
@@ -372,7 +372,7 @@ T-4 and T-8 build their items with their own file-private `GraphCanvasItemView` 
 Debug build. Do 1 to 3 in light and dark (the gallery's Appearance control).
 
 1. (AC-4.1) Window → Canvas Kit Gallery. The window shows Appearance, Input, Focus ring and Live item.
-2. (AC-4.2) Live item: click "Test item". Two inputs appear, cursor in the first. Type "Farmer"; Tab moves to the second and back to the first; Shift-Tab reverses. Return twice: two inputs are added, the item grows downward twice, the edge to "Anchor" follows, and a click on the grown part keeps it live. Escape: the item paints "Farmer" and any other typed lines at its new height. Click it again, type, click empty canvas: it ends the same way. Pinch to 0.5× and 1.25× while live: clicks reach the inputs and the caret stays in place.
+2. (AC-4.2) Live item: click "Test item". One input appears with the cursor in it; Tab keeps the cursor and ring there. Type "Farmer"; Return adds an input below it with the cursor in it; Tab and Shift-Tab cycle the two. Click the first and press Return: the new input goes between them and gets the cursor. The item grows downward each time, the edge to "Anchor" follows, and a click on the grown part keeps it live. Escape: the item paints "Farmer" and any other typed lines at its new height. Click it again, type, click empty canvas: it ends the same way. Pinch to 0.5× and 1.25× while live: clicks reach the inputs and the caret stays in place.
 3. Input: each of the four reads as labelled; click "Empty" and see the ring outside its border; Tab cycles the three enabled inputs; the long text scrolls inside its 120pt input; "Disabled" takes no click. Focus ring: three rings sit outside their targets.
 4. (AC-4.3) Release build (`xcodebuild … -configuration Release build`, then run it): the Window menu has no Canvas Kit Gallery.
 5. The Evidence graph on the 110-Subject Source: arm and place, Connect, select, drag a card, hover a row; all as before.

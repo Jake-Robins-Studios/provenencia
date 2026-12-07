@@ -3,8 +3,9 @@ import AppKit
 import SwiftUI
 
 /// The gallery's live-item section: a canvas with two items. Clicking "Test
-/// item" makes it live with two inputs; Return adds one, Escape or a click on
-/// empty canvas returns it to its image showing what was typed.
+/// item" makes it live with one input; Return adds one below the input it was
+/// pressed in and moves the caret there; Escape or a click on empty canvas
+/// returns it to its image showing what was typed.
 @MainActor
 @Observable
 final class GraphCanvasKitGalleryModel {
@@ -95,7 +96,7 @@ final class GraphCanvasKitGalleryModel {
 
     private func beginLive() {
         guard !isLive else { return }
-        liveInputs = (0..<2).map { makeInput(at: $0) }
+        liveInputs = [makeInput()]
         syncContent()
         refresh()
         content.focus(stopAt: 0)
@@ -112,37 +113,41 @@ final class GraphCanvasKitGalleryModel {
         publishHitTargets()
     }
 
-    private func submit() {
-        guard isLive, liveInputs.count < Self.maxInputs else { return }
-        liveInputs.append(makeInput(at: liveInputs.count))
+    /// Adds an input directly below `input` and moves the caret to it.
+    private func submit(from input: GraphCanvasInputView) {
+        guard isLive, liveInputs.count < Self.maxInputs,
+              let index = liveInputs.firstIndex(where: { $0 === input }) else { return }
+        liveInputs.insert(makeInput(), at: index + 1)
         syncContent()
         refresh()
-        content.focus(stopAt: liveInputs.count - 1)
+        content.focus(stopAt: index + 1)
     }
 
-    private func makeInput(at index: Int) -> GraphCanvasInputView {
+    private func makeInput() -> GraphCanvasInputView {
         let layout = GraphCanvasInputLayout(width: Self.inputWidth, font: Self.inputFont)
         let input = GraphCanvasInputView(
             layout: layout, font: Self.inputFont, text: "",
-            placeholder: "Line", accessibilityLabel: "Line \(index + 1)"
+            placeholder: "Line", accessibilityLabel: "Line"
         )
-        input.frame.origin = CGPoint(x: 12, y: 36 + CGFloat(index) * (Self.inputHeight + 6))
-        input.onCommand = { [weak self] command in
+        input.onCommand = { [weak self, weak input] command in
             switch command {
-            case .submit: self?.submit()
+            case .submit: if let input { self?.submit(from: input) }
             case .cancel: self?.endLive()
             }
         }
         return input
     }
 
-    /// Puts exactly the live inputs in the content view, in tab order.
+    /// Puts exactly the live inputs in the content view, stacked and labelled
+    /// in tab order.
     private func syncContent() {
         for view in content.subviews where !liveInputs.contains(where: { $0 === view }) {
             view.removeFromSuperview()
         }
-        for input in liveInputs where input.superview !== content {
-            content.addSubview(input)
+        for (index, input) in liveInputs.enumerated() {
+            if input.superview !== content { content.addSubview(input) }
+            input.frame.origin = CGPoint(x: 12, y: 36 + CGFloat(index) * (Self.inputHeight + 6))
+            input.keyView.setAccessibilityLabel("Line \(index + 1)")
         }
         content.stops = liveInputs.map(\.keyView)
     }
