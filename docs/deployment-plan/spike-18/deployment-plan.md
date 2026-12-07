@@ -282,18 +282,18 @@ These are the calls for this spike. PR plans treat them as binding.
 | S18-33 | The guidance check resolves paths and reads the client docs | 9 | Scripts: `check-guidance-names.py` resolves backticked repo paths and reads the patterns doc, the layers doc and the kit README | — | — | `quick-pr` | Landed #1183 |
 | S18-34 | Errors are spoken by default | 10 | Preparatory, Swift kit: danger callouts, error text and a field's error announce unless told not to; the per-site opt-ins go | — | — | [plan](prs/S18-34-errors-spoken-by-default.md) | Landed #1087 |
 | S18-35 | The highlighted option is spoken in Find and combo boxes | 10 | Swift kit: the shared popup list speaks the highlighted row, its position and the result count, for the omnibar, every combo box and the format completion list; a remote combo box highlights its first hit when results arrive | — | — | [plan](prs/S18-35-highlighted-option-spoken.md) | Landed #1171 |
-| S18-36 | An invalid field says so | 10 | Swift kit: a text control in a `PVField` exposes its error to VoiceOver and shows a mark that is not colour | S18-D2 | S18-D2, S18-34 | — | Scoped |
+| S18-36 | An invalid field says so | 10 | Swift kit: a text control in a `PVField` exposes its error to VoiceOver and shows a mark that is not colour | S18-D2 | S18-D2, S18-34 | — | Descoped (2026-12-07) |
 | S18-37 | A board and its citation fill built-ins from one place | 11 | Go: one `sourcemetadata` helper fills the built-ins for boards and renders; a Citation's owners come from `catalogmodel` | — | — | [plan](prs/S18-37-one-place-fills-builtins.md) | Landed #1179 |
 | S18-38 | The fake seeds what Go composes | 11 | Swift tests: `FakeStore`'s name reconciliation, title choice (S17-16), record counts, list order, composed move effects, Property delete rules (S18-11) and invented subject type presentations (S17-02) go; tests seed values or read a Go-written fixture; one seeded read and the typed not-found code | — | S17-02, S17-16 | [plan](prs/S18-38-fake-seeds-what-go-composes.md) | Landed #1184 |
 | S18-39 | One scripting hook for the fake | 11 | Preparatory, Swift tests: an error, hold and call hook keyed by `CoreMethod`; `add-swift-test` names it | — | — | [plan](prs/S18-39-fake-script-hook.md) | Landed #1103 |
-| S18-99 | Spike close / docs | — | The ship logs' follow-ups triaged, [`archive-docs`](../../../.agents/skills/archive-docs/SKILL.md) | — | all | — | Scoped |
+| S18-99 | Spike close / docs | — | The ship logs' follow-ups triaged, [`archive-docs`](../../../.agents/skills/archive-docs/SKILL.md) | — | all | [plan](prs/S18-99-close-spike-18.md) | Planned |
 
 ## Design track
 
 | Brief | View | Gates | Notes |
 | --- | --- | --- | --- |
 | S18-D1 | Onboarding choose-file: the state after the saved project failed to open (the folder named, the reason, the way forward), in place of the toast | **S18-13** | Reuses the kit callout |
-| S18-D2 | The kit's text controls when invalid: a mark that is not colour, on `PVInput`, `PVTextArea`, `PVSelect` and `PVComboBox` | **S18-36** | Kit only. S18-34 and S18-35 change what is spoken and nothing drawn, and are not gated |
+| S18-D2 | The kit's text controls when invalid: a mark that is not colour, on `PVInput`, `PVTextArea`, `PVSelect` and `PVComboBox` | **S18-36** | Dropped with S18-36 (user, 2026-12-07), never written. Kit only. S18-34 and S18-35 change what is spoken and nothing drawn, and are not gated |
 | [S18-D3](design/archive/S18-D3-source-page-read-failure.md) | Source page: the state when its read failed for a reason other than "not found", first read or reload behind the page (where the error and Try again sit, at Regular and Wide) | **S18-08** | Reuses `PVRetryCallout`. The Source page has no section host to place it, as the Conclusion pages have |
 | [S18-D4](design/archive/S18-D4-sign-out-and-close-project.md) | Sign out: its confirm, over the workspace and over onboarding's footer; the Close project command | **S18-14** | The kit confirm with new copy, and a menu item |
 
@@ -690,6 +690,7 @@ Design: [`unsaved-work.md`](unsaved-work.md#4-a-pages-own-save-changes-its-rows-
 **Not this PR.** The inline name editor's one-off hint, which the composer hosts (composer: no new work).
 **Check.** Bar 18's last clause.
 **Context.** Audit M26; rule as S18-34; `macos/App/DesignSystem/Components/Input/PVInput.swift`, `Field/PVField.swift`.
+**Descoped (2026-12-07):** dropped by the user, not planned. Brief S18-D2 was never written. Recorded under the Spike 18 decisions note's Refused (S18-99).
 
 ### Batch 11 — Boards and the test fake
 
