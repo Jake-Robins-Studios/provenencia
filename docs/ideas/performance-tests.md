@@ -24,6 +24,8 @@ A fourth Go case came up on 2026-12-07, in CI for S20-01 (#1195), which does not
 
 A fifth Go case came up on 2026-12-07, in CI for S19-02 (#1196), whose only Go change was `core/version.go`. Two tests failed in one run. `TestTimelineBudgets/warm` took 64.1 ms against its 50 ms budget, and `promotealign` `TestListMergeMatchesReload/busy_place` failed too. Both passed in four `check-pr` runs on the user's Mac the same day and in the PR's first CI run, so the runner, not the code, missed the budgets. `TestTimelineBudgets/warm` has now failed CI twice in one day.
 
+A sixth Go case came up on 2026-12-07, in CI for S20-02Q (#1197), which touches neither package: `TestTimelineBudgets/warm` at 55.7 ms against 50 ms, and `TestListMergeMatchesReload/busy_place` W4 at 310 ms against 250 ms. Both subtests are now skipped with `t.Skip` (user, 2026-12-07), so CI stops failing on them until this idea is taken up. Skipping `busy_place` also skips its check that the merged lists equal a reload at a busy place; the `realistic` case still runs that check. Re-enable both when this idea lands: `rg -n 'disabled 2026-12-07' core`.
+
 A Swift case came up on 2026-12-03, during S18-12 (#1113), which does not touch list merging: `CatalogListMergeTests.listRowsLargeWriteTakesTheOnePass` failed once on the gate and passed on the next run.
 
 ## Possible shape
