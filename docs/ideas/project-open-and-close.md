@@ -13,3 +13,7 @@ S18-12 made a damaged `identity.json` read as no identity. A file that exists an
 ## `database.Open` migrates before it locks and verifies (L18)
 
 `Open` (`core/database/catalog.go:177`) checks the application id, runs migrations, then takes the exclusive lock and verifies the schema. Two processes that open the same old-format project at once can both start migrating before either holds the lock. The single-window app does not do this today; a second window or a helper process would ([`multiple-windows-and-sync.md`](multiple-windows-and-sync.md)). Fix shape: take the lock first.
+
+## Close project can re-warm the catalog it is closing
+
+`OnboardingModel.closeProject()` closes the workspace (`takeCloseWorkspace()`) only after `removeActiveProject` returns, so a load the workspace starts during that call can open and warm the catalog again before the workspace closes. The end state is right; the cost is a wasted open, as with the thumbnail pass above. Closing the workspace before the call reverses S18-15's order, which waits for the call to succeed so a failed call leaves the workspace working. (S18-15 review)

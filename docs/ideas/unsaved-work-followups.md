@@ -1,6 +1,6 @@
 # Unsaved work follow-ups
 
-**Status:** idea only, not on the roadmap. What Spike 18's unsaved-work batch ([design](../deployment-plan/spike-18/unsaved-work.md)) and Spike 20's S20-10 leave.
+**Status:** idea only, not on the roadmap. What Spike 18's unsaved-work batch ([decisions](../deployment-plan/archive/spike-18/README.md#decisions)) and Spike 20's S20-10 leave.
 
 ## Sign out and Close project discard drafts before their own question
 
@@ -12,3 +12,7 @@ S18-14 chose this order on purpose (AC-2.3): one check for every way of leaving,
 - **Discard last.** The leave check holds the drafts until the second question is answered, and drops them only when the leave goes ahead.
 
 Either way the sheets that ask for themselves, and the composer, keep their own question.
+
+## Close project's busy state is untested
+
+`LeaveCommandsTests.leaveCommandsFollowTheModel` checks that Sign out and Close project are available after the model loads, but not that they are off while `OnboardingModel.isBusy`. The case was skipped for want of a store hold, and `FakeStore`'s scripting hook now holds a call. (S18-18)

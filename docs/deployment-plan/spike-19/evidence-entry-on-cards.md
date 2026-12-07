@@ -68,7 +68,7 @@ Settled by the user 2026-12-07.
 2. **Enter picks the property.** The row changes again: the property's name becomes the row's title, as a saved row shows it, and a **value field** opens under it with the cursor in it. Text, integer, term and boolean are typed in the row.
 3. **Enter saves the value.** The row commits (one row-level write, as in Spike 8) and a **fresh Add property row opens** on the same card, with the cursor in its property picker. So the rhythm is property, Enter, value, Enter, property, Enter, value, Enter.
 4. **Escape goes back one step.** In the value field, Escape returns to the property picker with the property still chosen. In an empty property picker, Escape closes the row.
-5. **Clicking off closes it.** Clicking anywhere off the card turns an open row back into the Add property button, discarding what was typed. Cancelling must be that easy (user, 2026-12-07). Leaving the graph with a typed value in an open row goes through the window's unsaved-work check, as every inline draft does ([Spike 18](../spike-18/unsaved-work.md)).
+5. **Clicking off closes it.** Clicking anywhere off the card turns an open row back into the Add property button, discarding what was typed. Cancelling must be that easy (user, 2026-12-07). Leaving the graph with a typed value in an open row goes through the window's unsaved-work check, as every inline draft does ([the unsaved-work rules](../../macos-client-patterns.md#workspace-session--place-registry-spike-4)).
 
 **Polarity.** A small toggle on the row makes a negative Observation. Its look is the designer's.
 

@@ -56,6 +56,10 @@ The state behind those four (`drafts`, `typedFieldIDs`, `markDrafts`, `editingFi
 - Should the four ways to enter a value become fewer, and which ones?
 - Does a saved row's order need dragging at all, or would move commands (a row menu, keys) be enough?
 
+## A leave can report an earlier refusal
+
+The Source page's unsaved-work entry for the live board reads `MetadataBoardModel.fieldError` to say a save failed, and `clear(fieldID:)` never clears it, so a leave after a later save can report an older field's refusal. The leave ends as Keep editing with the board's standing error shown; nothing is lost. The fix is in `Features/MetadataBoard`, which Spike 18 left unchanged. (S18-04 review)
+
 ## Parked scope: S15-51
 
 Moved out of Spike 15 on 2026-12-01 (user). Earlier it was `ideas/keyboard-reorder.md` (from the S15-09 review, UX-4), then `spike-15/keyboard-reorder.md`, then a plan (deleted with this move; it is in git and on the closed branch). These are the requirements and the user's decisions. "The handle takes focus" is the look that failed in the app (see above), so a redesign should meet the requirement another way.
