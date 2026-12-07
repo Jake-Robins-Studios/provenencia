@@ -20,6 +20,8 @@ It happened again on the Mac on 2026-12-04, during S17-19's first fix round (#11
 
 A third case came up on 2026-12-06, during S18-30 (#1175), which does not touch `conclusionsummaries`. `TestCraftedEventPlaces/4,000_places` takes about 323 s by itself on `main`, more than half of Go's default 600 s per-package timeout. A `check-pr` run that shared the Mac with other test runs went over that timeout and failed both `go-test` and `go-verify`. The next run, on an idle machine, passed. This is not a budget miss. One test's own running time leaves the package so little headroom that machine load decides whether the gate passes. `check-pr.sh` runs `go test` with no `-timeout`, so it gets the default.
 
+A Swift case came up on 2026-12-03, during S18-12 (#1113), which does not touch list merging: `CatalogListMergeTests.listRowsLargeWriteTakesTheOnePass` failed once on the gate and passed on the next run.
+
 ## Possible shape
 
 A small package of shared timing utilities, such as `core/internal/perftest` or an extension of `databasetest/budget.go`, so it can serve packages without cgo too. A test file would then state what it measures and its budget. It would no longer pick a sample count and a statistic itself.

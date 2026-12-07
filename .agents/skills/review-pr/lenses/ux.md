@@ -13,7 +13,7 @@ do; leave how it looks to the agreed board and the user's manual check.
 
 - The plan's **User stories**, **Design → macOS**, **Strings**, and **Manual check**.
 - The brief and its **UI building-block inventory**, if the PR is gated
-  (`design/archive/S#-D#-<slug>.md`). The inventory is binding.
+  (`spike-N/design/archive/S#-D#-<slug>.md`). The inventory is binding.
 - [`docs/macos-client-patterns.md`](../../../../docs/macos-client-patterns.md)
   §5 accessibility, §6 localization; [`docs/design-system-layers.md`](../../../../docs/design-system-layers.md).
 - [`add-localized-string`](../../add-localized-string/SKILL.md), `.cursor/rules/macos-l10n.mdc`.

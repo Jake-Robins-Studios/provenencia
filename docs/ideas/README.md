@@ -18,7 +18,7 @@ Use this folder when something useful pops up mid-work and would otherwise get l
 
 ### Evidence graph and canvas
 
-- [`evidence-graph-followups.md`](evidence-graph-followups.md) — card image memory, keyboard multi-select, reloading sign, primary subject, a stale label after a Property rename, a deleted graph's notice naming it and leaving to its Source
+- [`evidence-graph-followups.md`](evidence-graph-followups.md) — card image memory, keyboard multi-select, a loading sign on first open or revisit, primary subject, a stale label after a Property rename, a deleted graph's notice naming it and leaving to its Source
 - [`evidence-graph-structure-shortcuts.md`](evidence-graph-structure-shortcuts.md) — place or paste a common cluster (meant for Spike 21); field hints from transcription
 - [`graph-canvas-second-host.md`](graph-canvas-second-host.md) — what a family-tree canvas host still needs from GraphCanvas
 
@@ -52,7 +52,7 @@ Use this folder when something useful pops up mid-work and would otherwise get l
 
 ### Properties, vocabulary, Sources
 
-- [`metadata-board-redesign.md`](metadata-board-redesign.md) — redesigning the board: why it keeps hitting focus, height and keyboard bugs (the saved rows' `List`, four ways to enter a value; from closed S15-51), S15-73's parked field help and Return scope, and typed text discarded when another row opens (2026-12-07 audit, H4)
+- [`metadata-board-redesign.md`](metadata-board-redesign.md) — redesigning the board: why it keeps hitting focus, height and keyboard bugs (the saved rows' `List`, four ways to enter a value; from closed S15-51), S15-73's parked field help and Return scope, and typed text discarded when another row opens (2026-12-07 audit, H4); a leave reporting an earlier refusal
 - [`download-files.md`](download-files.md) — save all of a Source's files as a zip from the page menu; an ellipsis menu on each Artifact row (Edit, Move, Delete, Download file) (user, 2026-12-03)
 - [`source-page-followups.md`](source-page-followups.md) — missing-Source errors outside the page context, delete after a delete elsewhere, the Copy sheet's board stops, a credibility save with no grades that says nothing
 - [`source-type-packages.md`](source-type-packages.md) — citation styles as installable packages of types, fields and formats; raised in Spike 15, which seeds the *Evidence Explained*-style set as the product default
@@ -68,7 +68,7 @@ Use this folder when something useful pops up mid-work and would otherwise get l
 
 ### Kit, tooling and refactors
 
-- [`performance-possibilities.md`](performance-possibilities.md) — small speed-ups reviews found in untouched code: the formats preview picker's options rebuilt on every redraw; a depiction's locator parsed per Observation; un-promoting a hub, and a new spelling on a busy organization
+- [`performance-possibilities.md`](performance-possibilities.md) — small speed-ups reviews found in untouched code: the formats preview picker's options rebuilt on every redraw; a depiction's locator parsed per Observation; un-promoting a hub, and a new spelling on a busy organization; a cancelled search still running in Go
 - [`performance-tests.md`](performance-tests.md) — shared timing-test utilities: retry a fail with more samples, a ratio helper, medians, timing tests in their own CI step, fixtures at the map's Scale (user, 2026-12-03); the budgets the organization work has none of
 - [`kit-layering.md`](kit-layering.md) — the kit's delete impact taking a Features type, one hand-built hover focus ring, page-column metrics and diagram options with one caller, the focus-ring button's pressed dim, a successful Try again dropping the keyboard
 - [`value-formatting.md`](value-formatting.md) — two date formatters, an editor flag in the date draft, integer text, the Timeline reading the Events list's formatting, a Platform formatter importing SwiftUI
@@ -85,8 +85,8 @@ Use this folder when something useful pops up mid-work and would otherwise get l
 ### App shell and collaboration
 
 - [`multiple-windows-and-sync.md`](multiple-windows-and-sync.md) — what a return to several workspace windows needs, and what sync between two researchers' copies adds on top
-- [`project-open-and-close.md`](project-open-and-close.md) — the thumbnail pass reopening a closed project, an identity file that cannot be read, migrating before the lock (2026-12-07 audit)
-- [`unsaved-work-followups.md`](unsaved-work-followups.md) — Sign out and Close project discard drafts before their own question (2026-12-07 audit)
+- [`project-open-and-close.md`](project-open-and-close.md) — the thumbnail pass reopening a closed project, an identity file that cannot be read, migrating before the lock, Close project re-warming the catalog (2026-12-07 audit)
+- [`unsaved-work-followups.md`](unsaved-work-followups.md) — Sign out and Close project discard drafts before their own question (2026-12-07 audit); Close project's busy state untested
 - [`voiceover-followups.md`](voiceover-followups.md) — a research label is read as if it were a name (2026-12-07 audit)
 
 Closed spikes (decisions, not PR order): [`docs/deployment-plan/archive/`](../deployment-plan/archive/).

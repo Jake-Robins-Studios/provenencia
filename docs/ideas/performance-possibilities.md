@@ -24,7 +24,7 @@ The same cost appears at city size and is accepted (user, 2026-12-05). At a plac
 
 ## A proposal at a busy place compares every canonical link there
 
-A warm proposal of a Source whose births sit at a place of 2,000 events takes about 270 ms, cold about 340 ms (`TestBusyPlaceBudgets`, budgets 750 ms and 1 s), against 26 ms on the realistic project. `graphalign` compares each unplaced neighbor against every canonical link at the place (30 × 2,000 through `segmentcompare.CompareNeighbor`; `core/graphalign/align.go` `corresponding`, `segments`, `compareSegments`). Fix shape: narrow the candidates before comparing. The speed is accepted for now (user, 2026-12-05). It was map row S18-42, descoped that day.
+A warm proposal of a Source whose births sit at a place of 2,000 events takes about 270 ms, cold about 340 ms (`TestBusyPlaceBudgets`, budgets 750 ms and 1 s), against 26 ms on the realistic project. `graphalign` compares each unplaced neighbor against every canonical link at the place (30 × 2,000 through `segmentcompare.CompareNeighbor`; `core/graphalign/align.go` `corresponding`, `segments`, `compareSegments`). Fix shape: narrow the candidates before comparing. The speed is accepted for now (user, 2026-12-05). It was map row S18-42, descoped that day. The comment on `TestBusyPlaceBudgets`' proposal ceilings in `core/database/promotealign/perf_test.go` still says S18-42 brings it under `budgetWarm`.
 
 ## Un-promoting a hub, and a new spelling on a busy organization
 
@@ -32,3 +32,7 @@ From the [2026-12-07 app-wide audit](../deployment-plan/spike-20/app-audit.md) (
 
 - **Un-promoting a person or an organization with hundreds of links takes 0.8 to 1.4 s.** `identityclaims.UnfileBridges` (`core/database/identityclaims/bridgefile.go:159`) and the facet release (`core/database/deleteimpact/facets.go:86` and `:266`) work one bridge at a time, each with its own reads. A batched read of the bridges to unfile would cut it.
 - **A new spelling or label on an organization with 300 events re-indexes every event.** Each event's search document holds the organization's name through its title (`core/database/conclusionsummaries/compose.go:1191`, `core/database/searchindex/inputs.go:118`), so every one is written again, as a place's new name does for its events (above). S18-40Q narrowed a lookup of the same kind at a busy place.
+
+## A cancelled omnibar search still runs in Go
+
+A Find query the researcher has typed past is cancelled in Swift, but its `SearchCatalog` call still runs to the end in Go and holds the catalog session meanwhile. The 16-word cap bounds each call; cancelling would also drop the stale ones. (S18-21Q)
