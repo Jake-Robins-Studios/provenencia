@@ -17,7 +17,7 @@ Spike 17 adds organizations as a fourth Conclusion kind, households as the one o
 1. **The four kinds read apart.** Person, event, place and organization cards on an Evidence graph each have their own color. The colors stay distinct under protanopia, deuteranopia and tritanopia; person and place no longer read as the same blue-green. The colors are design-system tokens, not feature-code exceptions.
 2. **A census household goes in as a household.** On a 1901 census graph, the researcher adds "the Smith household" (type household), connects four people to it by Membership (role member, as of the census day), and connects it by Organization participation to a residence event at the dwelling's Place.
 3. **Organizations are Conclusions.** The household promotes like a place. The 1911 census's Smith household is offered as the same household and merges at Promote. It appears in the Organizations list and in omnibar search, and opens on a placeholder Organization page with its Properties and the provenance sheet.
-4. **The Person page shows affiliations and households.** On Vitals, below its rows, Affiliations lists each organization the person belongs to, once, with each role and its dates. Households have a block of their own beside it, and a household's row says who else was in it: "Also in this household: Mary (as of 1901), John (as of 1911)".
+4. **The Person page shows affiliations and households.** On Vitals, below its rows, Affiliations lists each organization the person belongs to, once, with each role and its dates. Households have a block of their own beside it. The household line ("Also in this household") was descoped (user, 2026-12-07).
 5. **The Timeline shows an organization's events.** A child born in 1905 who is a household member as of 1911 shows the household's 1911 residence, marked via the household, and not its 1901 residence. John, a member of the Air Force with no dates, born 1895 and died 1970, shows WWI and WWII.
 6. **Unnamed things have working labels.** A researcher types "the Smith household" or "Mother of James" as a working label on any Conclusion page, and the italic label titles it in lists and search. Promote offers the field on a row whose handle would otherwise be titled by its ref. A labelled Event is titled by its label before the generated "Birth of James Smith", while Evidence graph cards title as before.
 7. **New catalogs seed the new vocabulary.** A new catalog has `organization`, both bridges, the seeded organization types and membership roles, no `census` event type, and the reworded `occupation`. The dogfood project got the same from the one-off scripts.
@@ -30,7 +30,7 @@ Spike 17 adds organizations as a fourth Conclusion kind, households as the one o
 - One organization with 500 members and 300 events (the Air Force case; rare).
 - 2,000 organizations in a catalog, mostly households from several census years.
 
-The Timeline's organization rows compare at most 20 windows × 300 events per person. The household line reads one household's members, at most 12. The Organizations list and the search index hold up to 2,000 organizations.
+The Timeline's organization rows compare at most 20 windows × 300 events per person. The Organizations list and the search index hold up to 2,000 organizations.
 
 ## Where the notes went
 
@@ -48,7 +48,6 @@ The Timeline's organization rows compare at most 20 windows × 300 events per pe
 | Affiliations on the Person page (user, 2026-12-01) | S17-11 | S17-D6 |
 | Affiliations: one row per organization, households in their own block (user, 2026-12-06) | S17-21 | S17-D11 |
 | Organization events on the Timeline (user, 2026-12-01) | S17-12 | S17-D7 |
-| Where and with whom: the household line | S17-13 | S17-D8 |
 | Dropping the `census` event type; rewording `occupation` (employment is a membership) | S17-06 | — |
 | Working label editor | S17-14 | S17-D9 |
 | Working label prompt on Promote | S17-15 | S17-D10 |
@@ -58,6 +57,7 @@ The Timeline's organization rows compare at most 20 windows × 300 events per pe
 
 - organization period, `part_of` and `succeeded_by`
 - members on the Organization page
+- the household line, "Also in this household" (S17-13, descoped 2026-12-07)
 - graded roles and elected office
 - institutions
 - household entry shortcuts
@@ -107,9 +107,9 @@ These are the calls for this spike. PR plans treat them as binding. The design b
 
 - **Organizations promote like places.** Identity Claims file the handle, and the bridges file onto association handles through the existing generic path. Matching gets the smallest `matchregistry` entry that works: name and type. Merging two households is an ordinary Promote. Labels are not evidence: an unnamed household merges through its members, by the existing segment and accept numbers: two shared members place it, one only offers it, and a type conflict stops it (user, 2026-12-03). Until S17-08 a promoted organization has no summary or location: Promote shows its ref alone, and Open on its card does nothing (user, 2026-12-03). Binds S17-07.
 - **The Organization page is a placeholder.** It shows its Properties and the provenance sheet, like the Place and Event pages, and nothing else. There is no members list (user, 2026-12-01). Binds S17-08.
-- **Affiliations is a block on the Person page's Vitals section, below its rows, filled by the person detail read.** It is no `ConclusionPageSection` case and has no query key of its own: it draws from the detail read Vitals already uses, so it follows that read's invalidation. A person with no membership shows no Affiliations block (user, 2026-12-05). Binds S17-11, S17-13, S17-21.
+- **Affiliations is a block on the Person page's Vitals section, below its rows, filled by the person detail read.** It is no `ConclusionPageSection` case and has no query key of its own: it draws from the detail read Vitals already uses, so it follows that read's invalidation. A person with no membership shows no Affiliations block (user, 2026-12-05). Binds S17-11, S17-21.
   - **One row per organization** (user, 2026-12-06). Its title, mark and type, then one facts line per membership: the role and that membership's dating, in date order. S17-11 shipped one row per membership; S17-21 groups them.
-  - **The grouping is display only.** The role stays on the association key, so a change of role is still a new membership and the Promote rule is unchanged. `persondetail.Affiliations` stays the one walk, one entry per membership, which S17-12's window and S17-13's co-members read; a `persondetail` function beside the registry groups its rows by organization and assigns each its block; the FFI handler only maps. Rows are ordered by their earliest membership dating, undated last. A row's stop for Back is the organization, not an association.
+  - **The grouping is display only.** The role stays on the association key, so a change of role is still a new membership and the Promote rule is unchanged. `persondetail.Affiliations` stays the one walk, one entry per membership, which S17-12's window reads; a `persondetail` function beside the registry groups its rows by organization and assigns each its block; the FFI handler only maps. Rows are ordered by their earliest membership dating, undated last. A row's stop for Back is the organization, not an association.
   - **Households are a block of their own on Vitals**, beside Affiliations, drawn from the same read, with the same row (user, 2026-12-06). A household is a kind of membership with its own place on the page, not a different bridge: the data stays `organization_membership`. Which block a row goes in is the organization type registry's call (next section): the engine sends each row with its block, a proto enum (`AffiliationBlock`), and Swift maps the enum exhaustively onto one descriptor per block for its heading. There is no fallback block: UNSPECIFIED fails a parity test, as kinds do. A person with no household shows no Households block. Households sit above Affiliations, in one column at both widths; a household row shows no type line, which the block's Swift descriptor says, never a type check (user, 2026-12-06). Binds S17-21.
 
 ### The Timeline and households
@@ -119,19 +119,17 @@ These are the calls for this spike. PR plans treat them as binding. The design b
   - The event passes when its dating, read at its widest, overlaps the window. An undated event passes and goes to the undated group.
   - The person's own participation in the same event wins, and the event shows once.
   - The row names the organization it came through. It is derived on read and never stored.
-  - **One owner.** S17-12 adds one window function in `persondetail`. It takes the membership's `DatingOf`, with open sides closed from the life dating the Timeline already reads (`conclusionsummaries.lifeDating`), and is tested with `valuecompare.Window.Overlaps`. S17-13 calls it; nothing else computes a window.
+  - **One owner.** S17-12 adds one window function in `persondetail`. It takes the membership's `DatingOf`, with open sides closed from the life dating the Timeline already reads (`conclusionsummaries.lifeDating`), and is tested with `valuecompare.Window.Overlaps`. Nothing else computes a window.
   - The rule is the same for every organization type, with no flag.
   - Households are the case this is built for. Other organizations get exactly this and nothing more: the easiest behavior (user, 2026-12-01).
   - Binds S17-12.
 - **Every organization obeys the simple rule; households are a registry exception.** Membership rows, the window and the Timeline are one code path for every organization type, and none of them names a type.
   - Type-specific behavior lives in one registry keyed by the `organization_type` term (`vocabkey` constants), the way `persondetail`'s `lifelineTypes` keys event types and `eventtitle` keys the couple rule.
-  - A type with no entry, including every researcher-added type, gets the default: nothing extra, and its rows in Affiliations. Spike 17 registers one entry, `household`, with two capabilities: its own Vitals block (S17-21, which adds the registry) and list co-members (S17-13).
+  - A type with no entry, including every researcher-added type, gets the default: nothing extra, and its rows in Affiliations. Spike 17 registers one entry, `household`, with one capability: its own Vitals block (S17-21, which adds the registry). Co-members, a second capability, was descoped with S17-13 (user, 2026-12-07).
   - Nothing outside the registry compares a type to `household`.
-  - **The app never decides an exception.** The engine sends the capability's result as optional data on the Affiliations row, and Swift draws the household line whenever that data is present. No Swift view switches on an organization type, in the same way kinds reach Swift as descriptors and the engine sends title sources.
-  - A test registers a fake type with each capability and sees its block or its line, and a researcher-added type sees neither.
-  - Co-members attach to the organization row, not to one membership: one line per household row, listing members whose windows overlap any of this person's windows in it.
-  - Binds S17-21 (the registry, the household entry and its block), S17-13 (the co-members capability and its optional field on the row).
-- **The household line reads the same windows.** For a membership in a household, the engine lists the household's other members whose windows overlap this person's, each with their own membership dating. The wording says what the evidence says ("Also in this household"), never "lived with". A person's own residence events stay theirs: they are not claimed onto the household's residence. Binds S17-13.
+  - **The app never decides an exception.** The engine sends the capability's result as optional data on the Affiliations row, and Swift draws it whenever that data is present. No Swift view switches on an organization type, in the same way kinds reach Swift as descriptors and the engine sends title sources.
+  - A test registers a fake type with the capability and sees its block, and a researcher-added type does not.
+  - Binds S17-21 (the registry, the household entry and its block).
 
 ### Working labels
 
@@ -169,7 +167,7 @@ These are the calls for this spike. PR plans treat them as binding. The design b
 | S17-11 | Affiliations on the Person page | 5 | Block on Vitals below its rows: each membership's organization, type, role and dates; none when the person has no membership | S17-D6 | S17-08, S17-D6 | [plan](prs/S17-11-person-affiliations.md) | Landed [#1167](https://github.com/Jake-Robins-Studios/provenencia/pull/1167) |
 | S17-21 | Affiliations by organization; Households block | 5 | One Affiliations row per organization, a facts line per role; household memberships move to a Households block on Vitals, chosen by a new organization type registry | S17-D11 | S17-11, S17-D11 | [plan](prs/S17-21-affiliations-by-organization.md) | Landed [#1180](https://github.com/Jake-Robins-Studios/provenencia/pull/1180) |
 | S17-12 | Organization events on the Timeline | 5 | Events reached through memberships by the window rule, marked via the organization | S17-D7 | S17-11, S17-D7 | [plan](prs/S17-12-organization-events-on-the-timeline.md) | Landed [#1176](https://github.com/Jake-Robins-Studios/provenencia/pull/1176) |
-| S17-13 | Also in this household | 5 | A household row lists the other members whose windows overlap | S17-D8 | S17-12, S17-21, S17-D8 | — | Scoped |
+| S17-13 | Also in this household | 5 | A household row lists the other members whose windows overlap | S17-D8 | S17-12, S17-21, S17-D8 | — | Descoped (2026-12-07) |
 | S17-99 | Spike close / docs | — | The ship logs' follow-ups triaged, [`archive-docs`](../../../.agents/skills/archive-docs/SKILL.md) | — | all | — | Scoped |
 
 ## Design track
@@ -185,7 +183,7 @@ These are the calls for this spike. PR plans treat them as binding. The design b
 | S17-D11 | Person page Vitals: Affiliations by organization and the Households block | **S17-21** | Iterates on S17-D6's board |
 | S17-D7 | Person page Timeline: a row reached through an organization | **S17-12** | The "via" mark |
 | S17-D12 | Person page Timeline: a span's row at its start, a research label in italic, a via row's members | **S17-12** (user round) | Iterates on S17-D7's board (user, 2026-12-06) |
-| S17-D8 | Person page Households: the household line | **S17-13** | Iterates on S17-D11's board |
+| S17-D8 | Person page Households: the household line | **S17-13** | Descoped with S17-13 (2026-12-07) |
 | S17-D9 | Conclusion page header: research label slot and dialog | **S17-14** | Agreed 2026-12-03 |
 | S17-D10 | Promote page: the label field on a row | **S17-15** | Iterates on S17-D3's board |
 
@@ -231,7 +229,7 @@ SLICE 5 — Organizations on the Person page
   ✎ S17-D6 ──▶ S17-11  Affiliations on the Person page
   ✎ S17-D11 ──▶ S17-21  Affiliations by organization; Households block
   ✎ S17-D7 ──▶ S17-12  Organization events on the Timeline
-  ✎ S17-D8 ──▶ S17-13  Also in this household
+  ✎ S17-D8 ──▶ S17-13  Also in this household  (descoped)
   Check: bar outcomes 4 and 5 on the Smith household and an Air Force membership
 
 S17-99 — Spike close / docs
@@ -241,7 +239,7 @@ S17-99 — Spike close / docs
 
 - Slice 6 runs after slice 4 and before slice 5; neither slice depends on the other, so the order is a choice, not a dependency. S17-14 landed before S17-08, so the Organization page has the editor from the shared header.
 - S17-06 can ship at any time.
-- S17-21 can run beside S17-12: S17-12 changes how `Affiliations` walks, S17-21 groups its rows and draws them; the second to land rebases. S17-13 waits for both.
+- S17-21 can run beside S17-12: S17-12 changes how `Affiliations` walks, S17-21 groups its rows and draws them; the second to land rebases.
 - S17-01 → S17-16 and S17-02, S17-17 are two parallel tracks.
 - S17-10 can run beside S17-09.
 - S17-20 runs after S17-10 and beside any other slice.
@@ -263,7 +261,7 @@ S17-17 ─────────────────────┤
 S17-18 ─────────────────────┤
 S17-02 ──▶ S17-03 ──────────┴──▶ S17-04 ──▶ S17-07 ──▶ S17-08 ──▶ S17-09
                                               ├──▶ S17-10 ──▶ S17-20
-                                              └──▶ S17-11 ──▶ S17-12 ──▶ S17-13
+                                              └──▶ S17-11 ──▶ S17-12 ──▶ S17-13 (descoped)
                                                          └──▶ S17-21 ──────┘
 S17-14 ──▶ S17-15 (also after S17-16 and S17-19)
 S17-14 ──▶ S17-19 (also after S17-16)
@@ -529,6 +527,7 @@ Input to [`plan-pr`](../../../.agents/skills/plan-pr/SKILL.md).
 #### S17-13 — Also in this household
 
 **Ships.** A second capability on S17-21's `household` registry entry: co-members. For a row whose type has it, the engine lists the organization's other members whose windows overlap this person's, each with their own dating. It uses S17-12's window function, through `MembersOfOrganization`, on the person detail read, and fills the row's optional co-members data. Swift draws the line when the data is present and checks no type. Whether it needs a registered cache entry is the plan's call, against "no Go cache for a view that is one query".
+**Descoped (2026-12-07):** the Households block is enough for this spike (user). The line is in [organizations later](../../ideas/organizations-later.md#the-household-line).
 **Check.** Bar outcome 4: the 1905 child's row in the Households block lists the members whose windows reach theirs.
 Re-scoped (2026-12-06): the registry and the household entry move to S17-21; the line draws in the Households block.
 **Context.** Working rules "Every organization obeys the simple rule; households are a registry exception" and "The household line reads the same windows"; `core/database/persondetail/lifeline.go` `lifelineTypes` as the pattern; [organizations.md § Households](organizations.md#households); [`catalog-caches.md`](../../catalog-caches.md) if it caches.

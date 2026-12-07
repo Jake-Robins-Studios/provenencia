@@ -80,15 +80,14 @@ The life dates follow the existing rule: a birth or a death is dated by its kept
 
 ## Households
 
-A household is the one organization type with a rule of its own: the Person page says who else lived in it.
+A household is the one organization type with a rule of its own: its memberships have their own block on the Person page.
 
 **How the exception is built.**
 - Every organization type gets the simple rule: membership rows, the window and the Timeline, with no type named anywhere in them.
-- Behavior that belongs to a type is an entry in one registry keyed by the `organization_type` term, like `lifelineTypes` for event types. `household` is the only entry and has two capabilities: its own block on the Person page's Vitals, beside Affiliations, and co-members (user, 2026-12-06). Any other type, including one a researcher adds, gets the default: its rows under Affiliations.
+- Behavior that belongs to a type is an entry in one registry keyed by the `organization_type` term, like `lifelineTypes` for event types. `household` is the only entry and has one capability: its own block on the Person page's Vitals, beside Affiliations (user, 2026-12-06). A second, co-members, was descoped (user, 2026-12-07; [later](../../ideas/organizations-later.md#the-household-line)). Any other type, including one a researcher adds, gets the default: its rows under Affiliations.
 - The engine sends the capability's result as optional data on the row, and Swift draws it when present. No view checks for `household`.
 - A later exception, say institutions, is another entry, not another branch.
 
-- **"Also in this household".** On the Person page, the household line lists the other members whose windows overlap this person's, each with their own membership dates. The wording says what the evidence says: "Also in this household: Mary (as of 1901), John (as of 1911)", not "Lived with Mary". The engine computes it; Swift only shows it.
 - **Boundaries are the researcher's call.** Start a household, end a membership, start another. A household that moves stays one household and gets a new residence event.
 - **Living alone needs no household.** A person's own residence event covers it.
 - **A person's own residence stays their own.** A phone book's "John at 12 Mill Street" isn't evidence of the household's residence. Promote doesn't claim one onto the other; the Timeline lists both.

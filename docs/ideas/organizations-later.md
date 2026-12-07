@@ -38,6 +38,16 @@ Acceptance scenarios:
 
 Merging different people's residences asserts that they arrived and left together. When people come and go, use a household.
 
+## The household line
+
+Descoped from Spike 17 as S17-13 (user, 2026-12-07); its brief S17-D8 was never drawn. What was decided:
+
+- **"Also in this household".** On the Person page, a household row lists the household's other members whose membership windows overlap this person's, each with their own membership dating: "Also in this household: Mary (as of 1901), John (as of 1911)". The wording says what the evidence says, never "lived with".
+- **A registry capability.** Co-members is a second capability on the `household` entry of the organization type registry (`persondetail`, S17-21). The engine fills an optional co-members field on the Affiliations row; Swift draws the line when it is present and checks no type.
+- **One line per household row,** listing members whose windows overlap any of this person's windows in it.
+- **The same windows.** It calls `persondetail.membershipWindow` (S17-12) for each co-member, found through a new `MembersOfOrganization` hop and `canonicalLinks`, on the person detail read. Whether it needs a registered cache entry is the plan's call, against "no Go cache for a view that is one query".
+- **A person's own residence stays their own.** It is not claimed onto the household's residence.
+
 ## Life bounds beyond the membership window
 
 Spike 17 closes a membership window's open sides with the person's birth and death. The general rule was also decided (2026-11-29): a dated birth and death cap every event in a life.
