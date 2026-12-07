@@ -3,17 +3,17 @@
 **Status:** Draft
 **Spike / slice:** Spike 19 · Slice 1 — Foundations
 **Map row:** [`../deployment-plan.md`](../deployment-plan.md#pr-map)
-**Brief:** — (no chrome change: nothing a researcher sees changes; the kit is drawn only in a Debug-build gallery window, per the map)
+**Brief:** — (no chrome change: nothing a researcher sees changes; the canvas kit is drawn only in a Debug-build gallery window, per the map)
 **Board:** —
 **Depends on:** S19-02 (landed [#1196](https://github.com/Jake-Robins-Studios/provenencia/pull/1196))
 **Blocks:** S19-04, S19-08
 **Branch:** `s19-03-canvas-kit-live-field`
 **Version bump:** patch — the shipped canvas gains a code path no researcher reaches yet, as S19-01 and S19-02 ([`docs/versioning.md`](../../../versioning.md))
-**Skills to load:** [`add-ui-component`](../../../../.agents/skills/add-ui-component/SKILL.md), [`add-swift-test`](../../../../.agents/skills/add-swift-test/SKILL.md), [`add-localized-string`](../../../../.agents/skills/add-localized-string/SKILL.md) (for `Text(verbatim:)` only)
-**Rules that bind:** `.cursor/rules/macos-client.mdc`, `.cursor/rules/swift-tests.mdc`, `.cursor/rules/design-system-layers.mdc`
-**Context:** [feature §3 "Built in AppKit, by hand"](../evidence-entry-on-cards.md#built-in-appkit-by-hand), [feature §8](../evidence-entry-on-cards.md#8-an-appkit-component-library-for-the-canvas), [`Features/GraphCanvas/README.md`](../../../../macos/App/Features/GraphCanvas/README.md); working rules: "The canvas form is hand-built AppKit", "The canvas controls are bespoke where the card needs them"
+**Skills to load:** [`add-ui-component`](../../../../.agents/skills/add-ui-component/SKILL.md), [`add-swift-test`](../../../../.agents/skills/add-swift-test/SKILL.md), [`add-localized-string`](../../../../.agents/skills/add-localized-string/SKILL.md)
+**Rules that bind:** `.cursor/rules/macos-client.mdc`, `.cursor/rules/swift-tests.mdc`, `.cursor/rules/design-system-layers.mdc`, `.cursor/rules/macos-l10n.mdc`
+**Context:** [feature §3 "Built in AppKit, by hand"](../evidence-entry-on-cards.md#built-in-appkit-by-hand), [feature §7](../evidence-entry-on-cards.md#7-keyboard-and-voiceover), [feature §8](../evidence-entry-on-cards.md#8-an-appkit-component-library-for-the-canvas), [`GraphCanvas/README.md`](../../../../macos/App/Features/GraphCanvas/README.md); working rules: "The canvas form is hand-built AppKit", "The canvas controls are bespoke where the card needs them"
 **Planned:** 2026-12-07 against `main` @ `1276d2f`
-**Review:** — (not reviewed yet)
+**Review:** [`S19-03-canvas-kit-live-field.review.md`](S19-03-canvas-kit-live-field.review.md) — in progress
 
 ### Implementer — read this first
 
@@ -30,9 +30,9 @@
 
 ## 1. Objective
 
-The canvas gets its first hand-built AppKit pieces: an item that swaps its cached image for live controls and back and grows while live, a single-line text field with its own Return and Escape handling, and a focus ring. A Debug-only gallery window shows each piece and lets you type into a live test item. Nothing on the Evidence graph changes ([feature §8](../evidence-entry-on-cards.md#8-an-appkit-component-library-for-the-canvas)).
+The canvas gets the first pieces of the **canvas kit** (`Features/GraphCanvas/Kit/`, distinct from the `PV*` design system): an item that swaps its cached image for live controls and back and grows while live, a single-line text input with its own Return and Escape handling, and a focus ring. A Debug-only gallery shows each piece. Nothing on the Evidence graph changes ([feature §8](../evidence-entry-on-cards.md#8-an-appkit-component-library-for-the-canvas)).
 
-**Why now.** S19-04 adds the picker and toggle into the same kit and gallery, and S19-08 makes a card live with these pieces; both need the live path and its key handling proven in hosted-window tests first, which is the lesson the metadata board taught ([`metadata-board-redesign.md`](../../../ideas/metadata-board-redesign.md)).
+**Why now.** S19-04 adds the picker and toggle into the same canvas kit and gallery, and S19-08 makes a card live with these pieces; both need the live path and its key handling proven in hosted-window tests first, the lesson of [`metadata-board-redesign.md`](../../../ideas/metadata-board-redesign.md).
 
 **What stays.** Every Evidence graph card, its paint, hits, drag, rotors and accessibility; `GraphCanvasDocumentView` refusing first responder; the item contract for items that never go live.
 
@@ -42,95 +42,102 @@ The canvas gets its first hand-built AppKit pieces: an item that swaps its cache
 
 | AC | Given / when | Then |
 | --- | --- | --- |
-| AC-1.1 | Item `a` (content 100×80) and `beginLive("a", content: v)` | Returns true; `v` is a subview of `a`'s view at (24, 24, 100, 80) and fills it as the item grows |
-| AC-1.2 | `resizeLiveItem(to: 100×140)`, then `(to: 60×60)` | Content size 100×140 with the view's top-left unmoved, `onItemContentSizeChange("a", 100×140)`; then 100×80 (never below built height, width kept) |
-| AC-1.3 | `update` pushes `a` with a changed model while live | `a`'s view is not rebuilt and `v` keeps first responder; `endLive()` rebuilds it once from the latest item |
-| AC-1.4 | `endLive()` with no model change | `a`'s view has no subviews, its content size is back to 100×80 (reported), and its image is repainted |
-| AC-1.5 | `update` without `a` while `a` is live | Live ends; `onLiveEnded("a")` |
-| AC-1.6 | `beginLive("b", …)` while `a` is live | `onLiveEnded("a")`, then `b` is live; `beginLive("zz", …)` for an unknown id returns false and changes nothing |
-| AC-1.7 | `GraphCanvasDocumentView.hitTest` at a point over a live field, over the live content's background, and over a non-live item | The field's text field; the document view; the document view |
+| AC-1.1 | Item `a` (content 100×80); set `live = GraphCanvasLive(id: "a", content: v)` | `v` is a subview of `a`'s view at (24, 24, 100, 80) and fills it as the item grows |
+| AC-1.2 | Set `live` with `height: 140`, then `height: 60` | Content size 100×140 with the view's top-left unmoved and `onItemContentSizeChange("a", 100×140)`; then 100×80, reported |
+| AC-1.3 | `update` pushes `a` with a changed model while live | `a`'s view is not rebuilt and `v` keeps first responder; setting `live = nil` rebuilds it once from the latest item |
+| AC-1.4 | `live = nil` with no model change, or with a model pushed A → B → A | `a`'s view has no subviews, is not rebuilt, its content size is back to 100×80 (reported) and its image repainted |
+| AC-1.5 | `update` without `a` while `live.id == "a"` | `a`'s view and `v` leave the canvas; `live` is unchanged; pushing `a` again hosts `v` in the new view |
+| AC-1.6 | `live` moves from `a` to `b`; `live.id` names an id with no item | `a` ends as AC-1.4 and `b` hosts its content; the unknown id hosts nothing until an item with that id is pushed |
+| AC-1.7 | `GraphCanvasDocumentView.hitTest` at a point over a live input, over the live content's background, and over a non-live item, at magnification 1 and 0.5 | The input's text field; the document view; the document view |
 
-**US-2.** As a contributor, I put a canvas text field in live content and hear what the researcher pressed.
-
-| AC | Given / when | Then |
-| --- | --- | --- |
-| AC-2.1 | A focused field; key presses F, a, r, m, e, r | `text == "Farmer"`; `onTextChange` last heard "Farmer" |
-| AC-2.2 | Return, then Escape | `onCommand(.submit)` once, text kept, the field still focused; then `onCommand(.cancel)` once |
-| AC-2.3 | The field takes focus, then focus moves away; a disabled field is asked to take focus | `state.showsRing` true, then false; the disabled field refuses and its ring never shows |
-| AC-2.4 | `GraphCanvasFieldLayout(width: 200, font: f)` | `size.height == lineHeight(f) + 2 × paddingY + 2 × ringMargin`; `text` inside `chrome`; the ring's stroke inside (0, 0, `size`) |
-| AC-2.5 | A field built with accessibility label "Occupation" | Its text field's `accessibilityLabel()` is "Occupation" |
-
-**US-3.** As a researcher in a live card, Tab and Shift-Tab cycle its fields and never leave it.
+**US-2.** As a contributor, I put a canvas input in live content and hear what the researcher pressed.
 
 | AC | Given / when | Then |
 | --- | --- | --- |
-| AC-3.1 | Live content with fields 1, 2, 3; field 1 focused | Tab → 2 → 3 → 1; Shift-Tab from 1 → 3 |
+| AC-2.1 | A focused input; typed "Farmer" | `text == "Farmer"`; `onTextChange` last heard "Farmer" |
+| AC-2.2 | Return, then Escape | `onCommand(.submit)` once, text kept, still focused; then `onCommand(.cancel)` once |
+| AC-2.3 | The input takes focus, then focus moves away; a disabled input is asked to take focus | `state.showsRing` true, then false; the disabled one refuses and never shows its ring |
+| AC-2.4 | `GraphCanvasInputLayout(width: 200, font: f)` | `size.height == ceil(lineHeight(f) + 2 × paddingY + 2 × ringMargin)`; `text` inside `chrome`; the ring's stroke inside (0, 0, `size`) |
+| AC-2.5 | An input built with accessibility label "Occupation" | Its text field's `accessibilityLabel()` is "Occupation" |
 
-**US-4.** As the user, I check the kit's pieces in a gallery before any card uses them.
+**US-3.** As a researcher in a live card, Tab and Shift-Tab cycle its inputs and never leave it.
 
 | AC | Given / when | Then |
 | --- | --- | --- |
-| AC-4.1 | Debug build, Window → Canvas Kit Gallery | The gallery opens with Field, Focus ring and Live item sections (manual check 1) |
-| AC-4.2 | Click the test item; type; Tab; Return twice; Escape | Live, typing shows, Tab cycles, each Return adds a field and the item and its edge grow, Escape returns it to an image showing the typed lines (manual check 2) |
+| AC-3.1 | Live content with inputs 1, 2, 3; input 1 focused | Tab → 2 → 3 → 1; Shift-Tab from 1 → 3 |
+
+**US-4.** As the user, I check the canvas kit's pieces in a gallery before any card uses them.
+
+| AC | Given / when | Then |
+| --- | --- | --- |
+| AC-4.1 | Debug build, Window → Canvas Kit Gallery | The gallery opens with Appearance, Input, Focus ring and Live item sections (manual check 1) |
+| AC-4.2 | Click the test item; type; Tab; Return twice; Escape | Live, typing shows, Tab cycles, each Return adds an input and the item, its hit area and its edge grow, Escape returns it to an image showing the typed lines (manual check 2) |
 | AC-4.3 | Release build | No gallery command and no gallery window (manual check 4) |
 
 ## 3. Scope
 
 | In | Covered by |
 | --- | --- |
-| Live-item host: `GraphCanvasLiveItemState`, live and resize on `GraphCanvasItemView`, `beginLive` / `resizeLiveItem` / `endLive` on `GraphCanvasItemLayer`, the document's hit test | STEP-1, STEP-2, AC-1.1 to AC-1.7 |
-| Field: command, state, layout, view | STEP-3, STEP-4, AC-2.1 to AC-2.5 |
+| Live-item host: `GraphCanvasLive` and `GraphCanvasItemLayer.live`, live and resize on `GraphCanvasItemView`, the document's hit test | STEP-1, STEP-2, AC-1.1 to AC-1.7 |
+| Input: command, state, layout, view | STEP-3, STEP-4, AC-2.1 to AC-2.5 |
 | Focus ring: layout and paint | STEP-3, AC-2.4 |
 | Live content view: the closed Tab loop, background clicks to the canvas | STEP-5, AC-3.1, AC-1.7 |
+| One shared key sender for hosted tests, with the two existing senders moved onto it | STEP-4 |
 | Debug-only gallery window and its Window menu command | STEP-6, AC-4.1 to AC-4.3 |
-| Kit README; `Features/GraphCanvas/README.md` item contract; `add-ui-component`, `design-system-layers.md`, `add-swift-test` lines | STEP-7 |
+| Canvas kit README; GraphCanvas README and comments; skill and rule lines | STEP-7 |
 
 | Out | Home |
 | --- | --- |
 | Type-ahead picker, toggle | S19-04 |
 | Any Evidence card going live, the card controller, click-off closing a card | S19-08 |
-| The field's final look and its error mark | S19-08, drawn by S19-D3 |
+| The input's final look and its error mark | S19-08, drawn by S19-D3 |
 | Paint fixes (shadows downward, live color space) | S19-08 |
-| The cards' focus model, Tab between cards, VoiceOver groups for cards | S19-18, S19-19 |
-| Moving the private key-press helpers in `SourcesOutlineHostedTests` and `ConclusionAnchorRestoreTests` onto the new shared one | not planned (their key codes and flags differ per test) |
+| The cards' focus model, the order of a live card's stops, Tab between cards, VoiceOver groups for cards | S19-18, S19-19 |
+| Hit targets derived by the layer from live sizes | [`ideas/graph-canvas-second-host.md`](../../../ideas/graph-canvas-second-host.md) "Hit targets from measured layout" |
+| A live item's own accessibility children beyond AppKit's default (its subviews) | S19-19 |
 
 ## 4. Current state
 
 | Area | Where | Today |
 | --- | --- | --- |
-| Item base | `macos/App/Features/GraphCanvas/GraphCanvasItemView.swift` `GraphCanvasItemView` | `contentSize` is a `let`, so an item cannot grow; `frameSize(for:)` is private; `displayIgnoringOpacity` says "Item views have no subviews" |
-| Item layer | `GraphCanvasItemLayer.swift` `GraphCanvasItemLayer.update(_:)` | Rebuilds a view whenever its model changes, which would drop live controls and their first responder; no live item, no size report |
-| Document | `GraphCanvasDocumentView.swift` `hitTest(_:)` | Returns `self` for every point, so no subview can take a click |
-| Item contract | `Features/GraphCanvas/README.md` "The item contract, in one place" | "Add no subviews" |
-| Key commands | `DesignSystem/Components/TextArea/PVTextArea.swift` `PVTextAreaTabRouting`, `PVTextAreaCompletionSession.handle(_:)` | Map `doCommandBy` selectors to moves; text-area specific |
-| Input look | `DesignSystem/Components/Input/PVInput.swift` `PVInputChrome` | The tokens a field uses (`surfaceRaised`, `borderDefault`, `borderFocus`, `PVRadius.sm`) |
-| Focus ring | `DesignSystem/Tokens/PVElevation.swift` `focusRingWidth`, `focusRingOpacity`, `pvFocusRing` | SwiftUI only |
-| Scenes | `macos/App/App/ProvenenciaApp.swift` `ProvenenciaApp.body` | One `Window` scene; `.commands` holds the app's command groups |
-| Debug-only code | `macos/App/Platform/PreviewFixtures.swift` | A whole file under `#if DEBUG`; `scripts/check-patterns.py` `swift-debug-only-in-release` fails a reference outside one |
-| Xcode | `macos/Provenencia.xcodeproj/project.pbxproj` "Exceptions for \"Features\" folder" | Lists `Features/GraphCanvas/README.md`; a new README needs a line |
-| Tests | `macos/ProvenenciaTests/GraphCanvasItemLayerTests.swift`, `GraphCanvasItemViewTests.swift`, `HostedWindow.swift`, `SourcesOutlineHostedTests.swift` `press(_:_:)` | Layer and view contracts; hosted windows; a private key-press sender |
+| Item base | `macos/App/Features/GraphCanvas/GraphCanvasItemView.swift` `GraphCanvasItemView` | `contentSize` is a `let`; `frameSize(for:)` is private; `displayIgnoringOpacity` says "Item views have no subviews" |
+| Item layer | `GraphCanvasItemLayer.swift` `GraphCanvasItemLayer.update(_:)`, `preview` | Rebuilds a view when `item.model.isEqual(to: models[id])` fails, dropping live controls and first responder; `preview` is the declarative shape `live` copies |
+| Document | `GraphCanvasDocumentView.swift` `hitTest(_:)`, type doc, `syncToolTip` doc | `bounds.contains(point) ? self : nil`; the docs say hit-testing always returns this view |
+| Item contract | `Features/GraphCanvas/README.md` "The item contract, in one place", "Pointer ownership" | "Add no subviews"; "AppKit owns all canvas mouse sequences" |
+| Input look | `DesignSystem/Components/Input/PVInput.swift` `PVInputChrome` | A SwiftUI modifier; the `PVColor` and `PVRadius` tokens it uses are the ones the canvas input uses |
+| Scenes | `macos/App/App/ProvenenciaApp.swift` `ProvenenciaApp.body`, `applicationShouldTerminateAfterLastWindowClosed` | One `Window` scene with `.commands`; the app quits when its last window closes |
+| Debug-only code | `macos/App/Platform/PreviewFixtures.swift`; `scripts/check-patterns.py` `swift-debug-only-in-release` | A whole file under `#if DEBUG`; a reference outside `#if DEBUG` fails |
+| Xcode | `macos/Provenencia.xcodeproj/project.pbxproj` "Exceptions for \"Features\" folder" | Lists `GraphCanvas/README.md` |
+| Tests | `GraphCanvasItemLayerTests.swift` (private `BuildCounter`), `GraphCanvasItemViewTests.swift`, `HostedWindow.swift`, `SourcesOutlineHostedTests.swift` `press(_:_:)`, `ConclusionAnchorRestoreTests.swift` (inline `NSEvent.keyEvent`, Return) | Two private key senders |
 
-**Precedent.** S19-02 ([#1196](https://github.com/Jake-Robins-Studios/provenencia/pull/1196)) split card parts into pure layout values (`EvidenceCardRowLayout`) the painter reads: copy that shape for `GraphCanvasFieldLayout`. `GraphCanvasSelection` (S19-01, `Features/GraphCanvas/GraphCanvasSelection.swift`) is the pure-state precedent. `SourcesOutlineHostedTests.press` is how a real key event reaches a hosted view. `EvidenceGraphDocument` is how a host pushes items and wires the pointer: the gallery's canvas copies it, smaller.
+**Precedent.** S19-02 ([#1196](https://github.com/Jake-Robins-Studios/provenencia/pull/1196)) split card parts into pure layout values (`EvidenceCardRowLayout`) the painter reads: copy that shape for `GraphCanvasInputLayout`. `GraphCanvasItemLayer.preview` is the shape for `live`. `EvidenceGraphDocumentBody` (`wirePointer()` on appear, `items.update` in `.onChange(of: cards, initial: true)`, `pointer.hitTargets`) is how the gallery's canvas host is built.
 
 ## 5. Decisions
 
 | ID | Decision | Why | Rejected |
 | --- | --- | --- | --- |
-| D-1 | The live mechanism is in `Features/GraphCanvas/` (item view, item layer, hit test, `GraphCanvasLiveItemState`); the pieces on it are in `Features/GraphCanvas/Kit/` *(new)* | Only the item types can host subviews; the core must not depend on the kit | All in the kit |
-| D-2 | One live item at a time; `beginLive` on another id ends the current one. `onLiveEnded(id)` fires on every end, whoever ended it | Feature §3; one callback keeps the host in step | A callback for layer-initiated ends only |
-| D-3 | While live, a model change does not rebuild the view; the layer keeps the latest item and rebuilds once at `endLive` | A rebuild drops the controls and their first responder mid-typing | Moving the content into a rebuilt view — that resigns its first responder |
-| D-4 | A live item keeps its built width and never goes below its built height; `endLive` without a rebuild returns it to its built size | The grid places by width; the card grows downward (feature §3) | Free resizing |
+| D-1 | The live mechanism is in `Features/GraphCanvas/` (item view, item layer, hit test); the pieces on it are in `Features/GraphCanvas/Kit/` *(new)* | Only the item types can host subviews; the core must not depend on the canvas kit | All in the canvas kit |
+| D-2 | Live is one declarative property, `GraphCanvasItemLayer.live: GraphCanvasLive?`, set by the host from its own state, as `preview` is; applied on set and after each `update` | The host is the one owner of the open card | `beginLive`/`endLive` and an ended callback |
+| D-3 | While live, `models[id]` stays the model the view was built from and the latest pushed item is held; when live leaves the item, it is rebuilt from the held item only if `!held.model.isEqual(to: models[id])` | One change test, the existing one; the first responder survives typing | A model-changed flag — rebuilds for A → B → A |
+| D-4 | A live item keeps its built width and never goes below its built height (`GraphCanvasItemView.liveContentSize(height:built:)`); leaving live without a rebuild returns it to its built size | The grid places by width; the card grows downward (feature §3) | Free resizing |
 | D-5 | While live, the item still shows its painted image (repainted on each resize) under the live content; `isLive` lets a subclass leave out what the controls draw; `renderImage` stays paint-only | One paint path | A second draw path while live |
-| D-6 | The document's `hitTest` returns a live control under the point; the live content view returns nil for its own background, so those clicks reach the pointer | Selecting and dragging a live card stay the pointer's | Content swallowing every click |
-| D-7 | The field is an `NSTextField` (no bezel, background or system focus ring) in a thin view that paints chrome and ring; a private subclass reports focus from `becomeFirstResponder` and `textDidEndEditing` | The field editor brings IME, undo and VoiceOver; `controlTextDidBeginEditing` fires only on the first key | A custom `NSTextInputClient` view |
-| D-8 | The field claims only Return (`insertNewline:` → `.submit`) and Escape (`cancelOperation:` → `.cancel`); Tab follows AppKit's key view loop | The loop Full Keyboard Access follows; it reaches text fields with keyboard navigation off | A kit Tab model — S19-18 owns moves between cards |
-| D-9 | `GraphCanvasLiveContentView` closes the key view loop over its stops, so Tab never leaves the live item | Feature §7: Tab cycles inside a card | An open loop into the window |
-| D-10 | The focus ring is a layout with a paint method, no view or state of its own: it strokes outside its target, and the owner of focus decides when to paint it | A painted card and a live field draw it alike | A ring `NSView` overlay |
-| D-11 | The field's look is the kit's input look (`PVInputChrome` tokens, §6 macOS); S19-08 restyles it from S19-D3 | No brief gates S19-03 (map) | A card look ahead of S19-D3 |
-| D-12 | The gallery is Debug-only: files wrapped in `#if DEBUG`, a `Window` scene and a Window menu command added under `#if DEBUG`, strings `Text(verbatim:)` | Never ships, nothing to translate | A SwiftUI preview — it cannot take real typing |
-| D-13 | Canvas kit view tests send real key events through a hosted window (user, 2026-12-07) | The key path through the field editor is the behavior under test | Testing only handlers |
+| D-6 | `hitTest` converts the point from the superview, keeps the bounds guard, and returns the live content's own `hitTest` result when non-nil; `GraphCanvasLiveContentView.hitTest` returns nil for itself, so background clicks reach the pointer | Selecting and dragging a live card stay the pointer's | Content swallowing every click |
+| D-7 | The input is an `NSTextField` in a thin view that paints chrome and ring; a private subclass reports focus from `becomeFirstResponder` and `textDidEndEditing`; the view is its delegate | The field editor brings IME, undo, VoiceOver | A custom `NSTextInputClient` view |
+| D-8 | The input claims only Return (`insertNewline:` → `.submit`) and Escape (`cancelOperation:` → `.cancel`); Tab follows AppKit's key view loop | The loop Full Keyboard Access follows; it reaches text fields with keyboard navigation off | A canvas kit Tab rule |
+| D-9 | `GraphCanvasLiveContentView.stops` is an ordered input the host supplies (S19-18's focus model for a card); the view only closes the `nextKeyView` loop over it | One order, applied by AppKit (feature §7) | An order rule in the view |
+| D-10 | The focus ring is a layout with a paint method, no view or state of its own. It strokes outside its target (`pvFocusRing` strokes inside), so it never covers text; the owner of focus decides when to paint it | A painted card and a live input draw it alike | A ring `NSView` overlay |
+| D-11 | The input's look is the design system's input look (§6 macOS); S19-08 restyles it from S19-D3 | No brief gates S19-03 (map) | A card look ahead of S19-D3 |
+| D-12 | The gallery is Debug-only: files wrapped in `#if DEBUG`, its scene and command added under `#if DEBUG`, strings `Text(verbatim:)` (user, 2026-12-07) | Never ships | A SwiftUI preview: no real typing |
+| D-13 | Hosted-window tests send real key events when the responder chain or field editor is the behavior under test, through one shared `pressKey` (user, 2026-12-07) | The key path is what breaks | Testing only handlers |
+| D-14 | The text control is `GraphCanvasInput…`, after `PVInput` | `PVField` is the label wrapper | — |
 
-**Rules this plan bends.** `add-swift-test` says "Do not synthesize mouse or key events through a window". D-13 does it for canvas kit views; the user chose that on 2026-12-07; STEP-7 adds the exception to the skill.
+**Rules this plan bends.**
+
+| Rule | Decision | User's answer | Step |
+| --- | --- | --- | --- |
+| `add-swift-test`: "Do not synthesize mouse or key events through a window" | D-13 | Real keys for the canvas kit (2026-12-07) | STEP-7 words the exception by case |
+| `add-localized-string`: verbatim is for numbers, glyphs, refs, punctuation, brand | D-12 | Debug-only windows may use `Text(verbatim:)` (2026-12-07) | STEP-7 |
+| `design-system-layers.mdc`, `macos-client.mdc`: controls in `DesignSystem/`, prefer SwiftUI | D-1 | Working rule "The canvas form is hand-built AppKit" (2026-12-07) | STEP-7 |
 
 ## 6. Design
 
@@ -138,45 +145,45 @@ The canvas gets its first hand-built AppKit pieces: an item that swaps its cache
 
 | New *(this PR adds)* | Kind | Closest existing | Why not reuse or extend it |
 | --- | --- | --- | --- |
-| `Features/GraphCanvas/GraphCanvasLiveItemState.swift` `GraphCanvasLiveItemState` *(new)* | type | `GraphCanvasSelection` | Different job (the live item's size and held model); same pure shape |
-| `GraphCanvasItemView` `resizeContent(to:)`, `hostLive(_:)`, `removeLive()`, `isLive`, `liveContent`, `static liveContentFrame(contentSize:)` *(new)*; `contentSize` becomes `private(set) var`, `frameSize(for:)` internal | func | — | Extends the base every item already uses |
-| `GraphCanvasItemLayer` `beginLive(_:content:)`, `resizeLiveItem(to:)`, `endLive()`, `liveItemID`, `onLiveEnded`, `onItemContentSizeChange`, `liveHitView(atDocumentPoint:)` *(new)* | func | `GraphCanvasItemLayer.preview` | The preview is a stand-in with no id; live is an item's own view |
-| `Features/GraphCanvas/Kit/GraphCanvasField.swift`: `GraphCanvasFieldCommand`, `GraphCanvasFieldState`, `GraphCanvasFieldLayout` *(new)* | type | `PVTextAreaTabRouting`, `PVInputChrome` | Text-area and SwiftUI specific; the kit field is AppKit and claims two commands |
-| `Features/GraphCanvas/Kit/GraphCanvasFieldView.swift` `GraphCanvasFieldView` *(new)* | component | `PVInput` | SwiftUI; the canvas needs AppKit and its own key path (working rule) |
-| `Features/GraphCanvas/Kit/GraphCanvasFocusRing.swift` `GraphCanvasFocusRing` *(new)* | type | `View.pvFocusRing` | SwiftUI only; same tokens |
-| `Features/GraphCanvas/Kit/GraphCanvasLiveContentView.swift` `GraphCanvasLiveContentView` *(new)* | component | — | No AppKit container with a closed key view loop exists |
-| `Features/GraphCanvas/Kit/Gallery/GraphCanvasKitGallery.swift`, `GraphCanvasKitGalleryCanvas.swift` *(new, `#if DEBUG`)* | file | `EvidenceGraphDocument` | The gallery copies its host shape with two test items |
-| `Features/GraphCanvas/Kit/README.md` *(new)* | doc | `Features/GraphCanvas/README.md` | One README per module, as the feature asks |
-| `HostedWindow.swift` `pressKey(_:in:modifiers:)` *(new)* | helper | `SourcesOutlineHostedTests.press` (private) | Shared by three new suites |
+| `GraphCanvasLive` *(new)* and `GraphCanvasItemLayer.live`, `onItemContentSizeChange`, `liveHitView(atDocumentPoint:)` *(new)*, in `GraphCanvasItemLayer.swift` | type / func | `GraphCanvasItemLayer.preview` | Same declarative shape; the preview has no id, live is an item's own view |
+| `GraphCanvasItemView` `builtContentSize`, `resizeContent(to:)`, `hostLive(_:)`, `removeLive()`, `liveContent`, `isLive`, `static liveContentFrame(contentSize:)`, `static liveContentSize(height:built:)` *(new)*; `contentSize` becomes `private(set) var`, `frameSize(for:)` internal | func | — | Extends the base every item uses |
+| `Kit/GraphCanvasInput.swift`: `GraphCanvasInputCommand`, `GraphCanvasInputState`, `GraphCanvasInputLayout` *(new)* | type | `PVTextAreaTabRouting`, `PVInputChrome` | Text-area and SwiftUI specific |
+| `Kit/GraphCanvasInputView.swift` `GraphCanvasInputView`, private `GraphCanvasInputTextField` *(new)* | component | `PVInput` | SwiftUI; the canvas needs AppKit and its own key path (working rule) |
+| `Kit/GraphCanvasFocusRing.swift` `GraphCanvasFocusRing` *(new)* | type | `View.pvFocusRing` | SwiftUI only; same tokens |
+| `Kit/GraphCanvasLiveContentView.swift` `GraphCanvasLiveContentView` *(new)* | component | — | No AppKit container closes a key view loop |
+| `Kit/Gallery/GraphCanvasKitGallery.swift`, `Kit/Gallery/GraphCanvasKitGalleryCanvas.swift` *(new, `#if DEBUG`)* | file | `EvidenceGraphDocumentBody` | The gallery host copies its shape with two test items |
+| `Kit/README.md` *(new)* | doc | `GraphCanvas/README.md` | One README per module (feature §8); links the core live API, does not repeat it |
+| `HostedWindow.swift` `pressKey(_:keyCode:modifiers:in:)`, `typeText(_:in:)` *(new)* | helper | `SourcesOutlineHostedTests.press`, `ConclusionAnchorRestoreTests` inline sender | Third sender: extract; both move onto it |
 
-**Builds on.** `GraphCanvasItemView`'s cached image, `GraphCanvasItemLayer`, `PVPainter` and kit tokens, `PVTextMetrics`, `hostInBorderlessWindow(nsView:size:)` and the `.hostedWindows` trait.
-**Deletes.** None — nothing becomes dead; the README sentence "Add no subviews" and the `displayIgnoringOpacity` comment are rewritten (STEP-1, STEP-7).
-**Next adds.** S19-04 adds the picker and toggle as kit pieces with the same split, as stops of `GraphCanvasLiveContentView`, and as gallery sections. S19-08's card controller calls `beginLive` / `resizeLiveItem` / `endLive`, records each grown layout in `EvidenceCardLayoutStore` from `onItemContentSizeChange`, and restyles the field from S19-D3. S19-18 paints `GraphCanvasFocusRing` on a focused card.
+Paths in this table are under `macos/App/Features/GraphCanvas/`, except `HostedWindow.swift` in `macos/ProvenenciaTests/`.
+
+**Builds on.** `GraphCanvasItemLayer.preview`'s shape, `PVPainter`, `PVTextMetrics`, `hostInBorderlessWindow(nsView:size:)`.
+**Deletes.** The two private key senders (moved onto `pressKey`). The comments and README lines the live path makes false are rewritten: `GraphCanvasItemView.displayIgnoringOpacity`, `GraphCanvasItem` and `GraphCanvasItemLayer` "rebuilt only when `model` changes", `GraphCanvasDocumentView` type doc and `syncToolTip`, README "Add no subviews" and "Pointer ownership".
+**Next adds.** S19-04's picker and toggle: canvas kit pieces with the same split, stops of `GraphCanvasLiveContentView`, gallery sections. S19-08: the card controller derives `live` from its open row, records each grown layout from `onItemContentSizeChange`, republishes hit targets, restyles the input from S19-D3. S19-18: its focus model orders a live card's `stops` and paints `GraphCanvasFocusRing` on a focused card.
 
 Signatures that cross files:
 
 ```swift
-struct GraphCanvasLiveItemState: Equatable {
-    let id: String
-    let builtSize: CGSize
-    private(set) var size: CGSize
-    private(set) var modelChanged: Bool
-    init(id: String, builtSize: CGSize)
-    mutating func resize(to requested: CGSize) -> CGSize   // width = builtSize.width, height ≥ builtSize.height
-    mutating func noteModelChange()
-    var endsWithRebuild: Bool { modelChanged }
+struct GraphCanvasLive {
+    var id: String
+    var content: NSView            // the host's GraphCanvasLiveContentView
+    var height: CGFloat? = nil     // nil: the built height
 }
+// GraphCanvasItemLayer
+var live: GraphCanvasLive? { didSet { applyLive(replacing: oldValue) } }
+var onItemContentSizeChange: ((String, CGSize) -> Void)?   // a live item's size changed: grown, back to built, or rebuilt
+func liveHitView(atDocumentPoint point: CGPoint) -> NSView?
 
-enum GraphCanvasFieldCommand: Equatable { case submit, cancel
-    init?(selector: Selector) }                            // insertNewline: → submit, cancelOperation: → cancel
+enum GraphCanvasInputCommand: Equatable { case submit, cancel
+    init?(selector: Selector) }
 
-struct GraphCanvasFieldState: Equatable {
+struct GraphCanvasInputState: Equatable {
     var isFocused = false
     var isEnabled = true
     var showsRing: Bool { isFocused && isEnabled }
 }
 
-struct GraphCanvasFieldLayout: Equatable {
+struct GraphCanvasInputLayout: Equatable {
     static let paddingX: CGFloat = 8, paddingY: CGFloat = 4
     static let ringMargin = PVElevation.focusRingWidth
     init(width: CGFloat, font: NSFont)
@@ -184,26 +191,35 @@ struct GraphCanvasFieldLayout: Equatable {
 }
 
 struct GraphCanvasFocusRing: Equatable {
-    init(around target: CGRect, cornerRadius: CGFloat)     // rect = target outset by width / 2
-    let rect: CGRect; let cornerRadius: CGFloat; let width: CGFloat   // width = PVElevation.focusRingWidth
-    @MainActor func paint(_ painter: PVPainter)            // PVColor.borderFocus at focusRingOpacity
+    static let width = PVElevation.focusRingWidth
+    init(around target: CGRect, cornerRadius: CGFloat)       // rect = target outset by width / 2; radius + width / 2
+    let rect: CGRect; let cornerRadius: CGFloat
+    @MainActor func paint(_ painter: PVPainter)              // PVColor.borderFocus at focusRingOpacity
 }
 
-final class GraphCanvasFieldView: NSView {                 // flipped
-    init(layout: GraphCanvasFieldLayout, font: NSFont, text: String, placeholder: String, accessibilityLabel: String)
+final class GraphCanvasInputView: NSView {                   // flipped
+    init(layout: GraphCanvasInputLayout, font: NSFont, text: String, placeholder: String, accessibilityLabel: String)
     var text: String { get set }
     var isEnabled: Bool { get set }
-    private(set) var state: GraphCanvasFieldState
-    var keyView: NSView { get }                            // the text field, a stop for the live content
-    var onCommand: ((GraphCanvasFieldCommand) -> Void)?
+    private(set) var state: GraphCanvasInputState
+    var keyView: NSView { get }                              // the text field
+    var onCommand: ((GraphCanvasInputCommand) -> Void)?
     var onTextChange: ((String) -> Void)?
 }
 
-final class GraphCanvasLiveContentView: NSView {           // flipped
-    var stops: [NSView] { get set }                        // sets nextKeyView 0 → 1 → … → last → 0
-    func focus(stopAt index: Int)                          // makeFirstResponder; out of range does nothing
+final class GraphCanvasLiveContentView: NSView {             // flipped
+    var stops: [NSView] { get set }                          // nextKeyView 0 → 1 → … → last → 0
+    func focus(stopAt index: Int)
 }
 ```
+
+**`live` rules** (STEP-2, T-3):
+
+- Setting `live` to its current id and the same `content` object with another `height` only resizes. The same id with another `content` swaps the content.
+- Leaving an item (nil, or another id): `removeLive()`; then rebuild per D-3 or `resizeContent(to: builtContentSize)`; report the size if it changed.
+- Entering an item whose view exists: `hostLive(content)`, then size per D-4, reported if changed. No view for the id: nothing is hosted; the next `update` that builds that view hosts it.
+- `update` while live: a removed live id removes its view (the content goes with it), `live` is left as the host set it; a pushed live id is held, not rebuilt.
+- `onItemContentSizeChange` fires only when a size changes; setting `live` to what it already is does nothing.
 
 ### Reach
 
@@ -211,18 +227,17 @@ final class GraphCanvasLiveContentView: NSView {           // flipped
 | --- | --- | --- |
 | An item view with subviews | `GraphCanvasItemView.renderImage(scale:)` | Draws `paint()` only (T-2) |
 | A click that is not the document's | `GraphCanvasDocumentView.hitTest` | Only over a live control; no Evidence item goes live here (T-4) |
-| An item removed or rebuilt while live | `GraphCanvasItemLayer.update(_:)` | Removal ends live (AC-1.5); a model change is held (AC-1.3) |
 | Content origin moves while live | `placeAll()` | Subviews move with the item (T-3) |
 
 ### Scale
 
-None — one live item at a time; `update` adds one id comparison, and a resize repaints one item. The map's 110-card graph is untouched in this PR.
+None — one live item at a time; `update` adds one id comparison and a resize repaints one item. The map's 110-card graph is untouched here.
 
 ### Edges
 
-- **Assumptions.** `update` assumed a changed model means a new view; a live item breaks that, so D-3 holds the change (T-3 `liveModelChangeIsHeldUntilEnd`). The item frame assumed a fixed `contentSize`; resize keeps the top-left, so `place` stays right (T-2 `resizeKeepsTheTopLeft`).
-- **Neighbors.** A request below the built height → built height; above → as asked; a different width → built width (T-1). Ending with no model change → built size; with one → rebuilt at the latest model's size (T-3).
-- **Removed inputs.** An item removed while live loses what was typed in its controls; the host hears `onLiveEnded` (AC-1.5). `beginLive` for an unknown id changes nothing (AC-1.6).
+- **Assumptions.** A changed model meant a new view (D-3, T-3); `contentSize` was fixed (T-2); `hitTest` took superview coordinates as its own (D-6, T-4 at 0.5).
+- **Neighbors.** T-1 (heights around built), T-3 (A → B → A).
+- **Removed inputs.** An item removed while live loses what was typed in its controls; the host still holds `live` and its content view (AC-1.5).
 - **Real data.** None — no table or seed drives a rule.
 - **Untrusted size.** None — no data the app did not write is read.
 
@@ -240,64 +255,73 @@ None —
 
 ### macOS
 
-Homes are in Codebase fit. The field's look (D-11): `surfaceRaised` fill, 1pt `borderDefault` (`borderFocus` when focused), `PVRadius.sm`; text `textPrimary`, placeholder `textMuted`, disabled text `textFaint`; the font is the host's (gallery: `PVFont.nsBody(size: 13)`).
+**The input's look (D-11).** Chrome `PVPainter.fillRound(layout.chrome, radius: PVRadius.sm, PVColor.surfaceRaised)` and `strokeRound(layout.chrome.insetBy(dx: 0.5, dy: 0.5), radius: PVRadius.sm, borderDefault or borderFocus when focused, width: 1)`; ring `layout.ring.paint` when `state.showsRing`. The text field: `isBordered`, `drawsBackground`, `isBezeled` false; `focusRingType = .none`; cell `usesSingleLineMode`, `isScrollable` true, `wraps` false, `lineBreakMode = .byClipping`; `textColor` `PVPainter.color(PVColor.textPrimary)`, or `textFaint` while disabled; `placeholderAttributedString` in `textMuted`; font from the host (gallery: `PVFont.nsBody(size: 13)`). Colors resolve again on `viewDidChangeEffectiveAppearance`. A `mouseDown` on the input's padding focuses its text field when enabled. Setting `isEnabled` false while focused calls `window?.makeFirstResponder(nil)`.
 
-**The gallery window** (`Window` id `canvasKitGallery`, title "Canvas Kit Gallery", 900×700, scrolls vertically), top to bottom:
+**The gallery window** (`Window` id `canvasKitGallery`, title "Canvas Kit Gallery", standard title bar, default size 900×760, content in a vertical `ScrollView`). It needs no app environment. Closing it leaves the app running while the workspace window is open (`applicationShouldTerminateAfterLastWindowClosed` stays as is). Sections, top to bottom, each under a `Text(verbatim:)` heading:
 
-1. **Appearance**: a segmented control System / Light / Dark that sets `.preferredColorScheme` on the window's content.
-2. **Field**: one `GraphCanvasLiveContentView` (an `NSViewRepresentable`) holding four 240pt fields, each with a mono caption above it: "Empty" (placeholder "Placeholder"), "Filled" ("Farmer"), "Long text in 120pt" (a 120pt field holding "Occupation of the head of household"), "Disabled" ("Farmer", disabled). The first three are stops, so Tab cycles them; clicking shows the focused state.
-3. **Focus ring**: three painted targets with their rings: a 240×30 field-sized rect at `PVRadius.sm`, a 220×120 card-sized rect at 10, and a 24×24 circle.
-4. **Live item**: a 700×360 `GraphCanvasScrollView` holding two items 220pt wide on the grid: "Test item" at (40, 40) and "Anchor" at (400, 200), joined by one edge drawn in the base layer with `GraphCanvasEdgeGeometry` from the items' current content sizes (updated from `onItemContentSizeChange`). Each item paints a `surfaceRaised` card with a `borderDefault` border at radius 10, its title, and one line per saved text. Clicking "Test item" (pointer `onSelect`) makes it live: a `GraphCanvasLiveContentView` with two fields, cursor in the first. Return in any field appends a field at the bottom (up to 5), resizes the live item by one field height, and focuses the new field. Escape, or a click on empty canvas (`onDeselect`), ends live and pushes the item with the non-empty field texts as its lines. Under the canvas, one caption line reads "Live: Test item" or "Live: none".
+1. **Appearance**: a segmented `Picker` System / Light / Dark setting `.preferredColorScheme` (nil, `.light`, `.dark`) on the window's root view; AppKit items follow through their effective appearance.
+2. **Input**: an `NSViewRepresentable` holding one `GraphCanvasLiveContentView` (560×220) with four inputs at x 0, a mono 11pt caption painted 16pt above each: "Empty" (240pt, placeholder "Placeholder"), "Filled" (240pt, "Farmer"), "Long text in 120pt" (120pt, "Occupation of the head of household"), "Disabled" (240pt, "Farmer", disabled). Stops are the first three.
+3. **Focus ring**: an `NSView` painting three targets (`borderDefault` stroke) and their rings: 240×30 at `PVRadius.sm`, 220×120 at radius 10, 24×24 at radius 12.
+4. **Live item**: `GraphCanvasKitGalleryCanvas`, a `GraphCanvasScrollView` (`contentSize` 1000×600, `contentID` "canvasKitGallery", `accessibilityLabel` "Gallery canvas") 700×360, and under it a caption "Live: Test item" or "Live: none" read from the model.
 
-**`GraphCanvasKitGalleryCommands`**: a `CommandGroup(after: .windowList)` button "Canvas Kit Gallery" that calls `openWindow(id: "canvasKitGallery")`, added to `ProvenenciaApp.body`'s `.commands` and the `Window` scene added to `body`, both inside `#if DEBUG`.
+**The live item section** (`GraphCanvasKitGalleryCanvas.swift`):
 
-States: a field empty, filled, focused, disabled, overflowing; an item at rest, live, grown, and back. Accessibility: each field's text field carries its host's label; while live, the item's subviews are its accessibility children (AppKit's default).
+- `GraphCanvasKitGalleryModel` (`@MainActor @Observable`): `lines: [String]` (empty at start), `liveInputs: [GraphCanvasInputView]` (empty when not live), `content: GraphCanvasLiveContentView`, `sizes: [String: CGSize]`.
+- Items `"test"` at grid (40, 40) and `"anchor"` at (400, 200), both 220 wide. `GraphCanvasKitGalleryItemView` paints a card: `fillRound` `surfaceRaised` radius 10, a 1pt `borderDefault` stroke, the title ("Test item" / "Anchor") in `PVFont.nsDisplay(size: 14)` at (12, 10), and, unless `isLive`, each line in `PVFont.nsBody(size: 13)` 20pt apart from y 36. Built height: `max(64, 36 + 20 × lines.count + 12)`. Model: `[title] + lines`.
+- Live content: inputs 196 wide at x 12, from y 36, each `GraphCanvasInputLayout.size.height + 6` apart; `live.height` = 36 + that stack + 6. Stops are the inputs in order.
+- The base layer (`GraphCanvasKitGalleryEdge`, SwiftUI `Canvas`) draws one edge between the items' grid frames (`origin` + `sizes[id]`, else the built size): `GraphCanvasEdgeGeometry.attachmentPoint`, `tuckInside`, `cubicPath`, converted with `GraphCanvasCoordinates.documentRect(_:origin:)`, stroked `PVColor.borderDefault` at 1.5. It pushes the items in `.onChange(of:initial:)` on the model's lines and sets `items.live` from the model; it wires the pointer on appear.
+- `pointer.hitTargets`: both items' grid frames from the same sizes, `acceptsConnect: false`, republished on every `onItemContentSizeChange`. No `onDragBegan`/`onDragEnded`: a drag moves an item until release, then it returns.
+- `onSelect("test")` when not live: two empty inputs, `live` set, focus stop 0. When live, or `onSelect("anchor")`: nothing.
+- An input's `.submit`: with fewer than 5 inputs, append one, raise `live.height`, focus it; at 5, nothing. `.cancel`, or `onDeselect`: `lines` = the non-empty input texts, push the items (held while live), then `live = nil` (rebuilt from the held item).
+
+**`GraphCanvasKitGalleryCommands`**: a `Commands` struct with `@Environment(\.openWindow)` and `CommandGroup(after: .windowList)` holding a button `Text(verbatim: "Canvas Kit Gallery")` that calls `openWindow(id: "canvasKitGallery")`.
 
 ### Strings
 
-None — the kit takes its labels from the host; the gallery is Debug-only (D-12).
+None — the canvas kit takes labels from its host; the gallery is Debug-only (D-12).
 
 ## 7. Steps
 
-**STEP-1 — The live item's state and view**
-Files: `Features/GraphCanvas/GraphCanvasLiveItemState.swift` *(new)*, `Features/GraphCanvas/GraphCanvasItemView.swift`, `macos/ProvenenciaTests/GraphCanvasLiveItemStateTests.swift` *(new)*, `GraphCanvasItemViewTests.swift`. Skill: `add-swift-test`.
-Do: the state and the view API in Codebase fit. `resizeContent(to:)` keeps the frame origin and calls `invalidatePaint()`; `hostLive(_:)` adds the content at `liveContentFrame` with `autoresizingMask = [.width, .height]`; `hostLive` and `removeLive` repaint. Rewrite the `displayIgnoringOpacity` comment: live controls are never in the image.
+**STEP-1 — A canvas item can host live content and grow**
+Files: `GraphCanvas/GraphCanvasItemView.swift`, `macos/ProvenenciaTests/GraphCanvasItemViewTests.swift`. Skill: `add-swift-test`.
+Do: the view API in Codebase fit. `builtContentSize` is the `init` size. `resizeContent(to:)` keeps the frame origin and calls `invalidatePaint()`; `hostLive(_:)` adds the content at `liveContentFrame` with `autoresizingMask = [.width, .height]` (so it follows every resize); `hostLive` and `removeLive` repaint. Rewrite the `displayIgnoringOpacity` comment: live controls are never in the image.
 Check: T-1, T-2 pass.
 
-**STEP-2 — The item layer hosts one live item; the document lets its controls take clicks**
-Files: `GraphCanvasItemLayer.swift`, `GraphCanvasDocumentView.swift`, `GraphCanvasItemLayerTests.swift`, `macos/ProvenenciaTests/GraphCanvasLiveItemHostedTests.swift` *(new)*.
-Do: the layer API in Codebase fit, per D-2 to D-4. The layer keeps a `GraphCanvasLiveItemState` and the latest pushed `GraphCanvasItem` for the live id; `endLive` removes the content, then rebuilds from that item or resizes to the built size, reports a changed size, and calls `onLiveEnded`. `GraphCanvasDocumentView.hitTest` returns `items.liveHitView(atDocumentPoint:)` when non-nil, else `self`.
+**STEP-2 — The item layer's `live`; the document lets live controls take clicks**
+Files: `GraphCanvas/GraphCanvasItemLayer.swift`, `GraphCanvas/GraphCanvasDocumentView.swift`, `GraphCanvasItemLayerTests.swift`, `macos/ProvenenciaTests/GraphCanvasLiveItemHostedTests.swift` *(new)*.
+Do: `GraphCanvasLive`, `live` and the **`live` rules** in Design; `liveHitView` converts the document point into the live item view's coordinates and returns `content.hitTest` of it. `hitTest` per D-6: `let local = convert(point, from: superview)`; outside `bounds` → nil; else `items.liveHitView(atDocumentPoint: local) ?? self`. Rewrite the `GraphCanvasItem`, `GraphCanvasItemLayer`, `GraphCanvasDocumentView` and `syncToolTip` comments listed under Deletes.
 Check: T-3, T-4 pass; `GraphCanvasItemLayerTests` and `GraphCanvasItemViewTests` stay green.
 
-**STEP-3 — Field and focus ring values**
-Files: `Features/GraphCanvas/Kit/GraphCanvasField.swift` *(new)*, `Features/GraphCanvas/Kit/GraphCanvasFocusRing.swift` *(new)*, `macos/ProvenenciaTests/GraphCanvasFieldTests.swift` *(new)*.
-Do: the command, state, layout and ring as in Design. Layout: `chrome` is (0, 0, width, height) inset by `ringMargin`; `text` is `chrome` inset by `paddingX`, `paddingY`; `ring` is `GraphCanvasFocusRing(around: chrome, cornerRadius: PVRadius.sm)`; height = `PVTextMetrics.fontLineHeight(font) + 2 × paddingY + 2 × ringMargin`, rounded up to whole points.
+**STEP-3 — Input and focus ring values**
+Files: `GraphCanvas/Kit/GraphCanvasInput.swift` *(new)*, `GraphCanvas/Kit/GraphCanvasFocusRing.swift` *(new)*, `macos/ProvenenciaTests/GraphCanvasInputTests.swift` *(new)*.
+Do: as in Design. `chrome` is (0, 0, width, height) inset by `ringMargin`; `text` is `chrome` inset by `paddingX`, `paddingY`; `ring` is `GraphCanvasFocusRing(around: chrome, cornerRadius: PVRadius.sm)`; height = `ceil(PVTextMetrics.fontLineHeight(font) + 2 × paddingY + 2 × ringMargin)`.
 Check: T-5 passes.
 
-**STEP-4 — The field view**
-Files: `Features/GraphCanvas/Kit/GraphCanvasFieldView.swift` *(new)*, `HostedWindow.swift`, `macos/ProvenenciaTests/GraphCanvasFieldHostedTests.swift` *(new)*.
-Do: per D-7 and the macOS table. The text field sits at `layout.text`; `draw(_:)` paints the chrome through `PVPainter`, and the ring through `layout.ring.paint` when `state.showsRing`; a focus change updates `state` and sets `needsDisplay`. The delegate's `control(_:textView:doCommandBy:)` returns true only for a `GraphCanvasFieldCommand`; `controlTextDidChange` calls `onTextChange`. A disabled field's text field has `isEnabled = false`. Add `pressKey(_ characters: String, in window: NSWindow, keyCode: UInt16, modifiers: NSEvent.ModifierFlags = [])` to `HostedWindow.swift`, sending a `keyDown` through `window.sendEvent` as `SourcesOutlineHostedTests.press` does (Return 36, Tab 48, Escape 53).
-Check: T-6 passes.
+**STEP-4 — The input view and the shared key sender**
+Files: `GraphCanvas/Kit/GraphCanvasInputView.swift` *(new)*, `macos/ProvenenciaTests/HostedWindow.swift`, `SourcesOutlineHostedTests.swift`, `ConclusionAnchorRestoreTests.swift`, `macos/ProvenenciaTests/GraphCanvasInputHostedTests.swift` *(new)*.
+Do: the view per D-7 and §6 macOS: the text field at `layout.text`; `draw(_:)` builds a `PVPainter()` and paints; a focus change updates `state` and sets `needsDisplay`; `control(_:textView:doCommandBy:)` returns true only for a `GraphCanvasInputCommand`; `controlTextDidChange` calls `onTextChange`. In `HostedWindow.swift`: `pressKey(_ characters: String, keyCode: UInt16, modifiers: NSEvent.ModifierFlags = [], in window: NSWindow)` sends one `keyDown` (no `keyUp`) through `window.sendEvent` with `characters` and `charactersIgnoringModifiers` both `characters`, and does not set first responder; `typeText(_ text: String, in window: NSWindow)` sends `pressKey(String(c), keyCode: 0, in:)` per character. Keys: Return `"\r"` 36, Tab `"\t"` 48, Shift-Tab `"\u{19}"` 48 `.shift`, Escape `"\u{1b}"` 53. `SourcesOutlineHostedTests.press` keeps its first-responder line and key-code map and calls `pressKey`; `ConclusionAnchorRestoreTests` calls `pressKey("\r", keyCode: 36, in: window)`.
+Check: T-6 passes; `SourcesOutlineHostedTests` and `ConclusionAnchorRestoreTests` stay green.
 
 **STEP-5 — The live content view**
-Files: `Features/GraphCanvas/Kit/GraphCanvasLiveContentView.swift` *(new)*, `macos/ProvenenciaTests/GraphCanvasLiveContentHostedTests.swift` *(new)*.
-Do: per D-6 and D-9 and the Design signature.
+Files: `GraphCanvas/Kit/GraphCanvasLiveContentView.swift` *(new)*, `macos/ProvenenciaTests/GraphCanvasLiveContentHostedTests.swift` *(new)*.
+Do: per D-6 and D-9. `hitTest` returns `super.hitTest` unless that is `self`, then nil. `focus(stopAt:)` does nothing out of range or with no window.
 Check: T-7, T-8 pass.
 
 **STEP-6 — The gallery**
-Files: `Features/GraphCanvas/Kit/Gallery/GraphCanvasKitGallery.swift` *(new)*, `Features/GraphCanvas/Kit/Gallery/GraphCanvasKitGalleryCanvas.swift` *(new)*, `macos/App/App/ProvenenciaApp.swift`. Skill: `add-localized-string` (`Text(verbatim:)`).
-Do: as **The gallery window** in Design. Both files are wrapped whole in `#if DEBUG`; `ProvenenciaApp` adds the scene and `GraphCanvasKitGalleryCommands` inside `#if DEBUG`.
-Check: a Debug build opens the gallery from the Window menu; `xcodebuild -project macos/Provenencia.xcodeproj -scheme Provenencia -configuration Release build` succeeds; `python3 scripts/check-patterns.py` passes.
+Files: `GraphCanvas/Kit/Gallery/GraphCanvasKitGallery.swift` *(new)*, `GraphCanvas/Kit/Gallery/GraphCanvasKitGalleryCanvas.swift` *(new)*, `macos/App/App/ProvenenciaApp.swift`.
+Do: as Design. Both files are wrapped whole in `#if DEBUG`; `ProvenenciaApp.body` adds the `Window` scene and `.commands` adds `GraphCanvasKitGalleryCommands()`, each inside `#if DEBUG`.
+Check: Debug build opens the gallery from the Window menu; `xcodebuild -project macos/Provenencia.xcodeproj -scheme Provenencia -configuration Release build` succeeds; `python3 scripts/check-patterns.py` passes.
 
-**STEP-7 — Docs**
-Files: `Features/GraphCanvas/Kit/README.md` *(new)*, `Features/GraphCanvas/README.md`, `macos/Provenencia.xcodeproj/project.pbxproj`, `.agents/skills/add-ui-component/SKILL.md`, `docs/design-system-layers.md`, `.agents/skills/add-swift-test/SKILL.md`.
+**STEP-7 — Docs, skills and rules**
+Files: `GraphCanvas/Kit/README.md` *(new)*, `GraphCanvas/README.md`, `macos/Provenencia.xcodeproj/project.pbxproj`, `.agents/skills/add-ui-component/SKILL.md`, `docs/design-system-layers.md`, `.cursor/rules/design-system-layers.mdc`, `.cursor/rules/macos-client.mdc`, `.agents/skills/add-swift-test/SKILL.md`, `.agents/skills/add-localized-string/SKILL.md`.
 Do:
-- Kit README: a type table (every Kit type plus the live-item host's core types), the split (layout, state, thin view; a controller only at the card layer), the reuse contract (no Evidence, catalog or store types; kit tokens and `PVPainter`; pure rules shared with `PV*` controls where they fit), testing (pure tests; hosted-window real-key tests; the gallery gets a section for every piece).
-- `Features/GraphCanvas/README.md`: "Add no subviews" becomes "Add no subviews; a live item hosts its controls through `GraphCanvasItemLayer.beginLive` (the Kit README)"; the `GraphCanvasItemView` and `GraphCanvasItemLayer` table rows name the live API; "Pointer ownership" says a live control takes its own clicks.
-- `project.pbxproj`: add `Features/GraphCanvas/Kit/README.md` to the Features exceptions.
-- `add-ui-component` "Decision": one line — hand-built AppKit controls for the canvas go in `macos/App/Features/GraphCanvas/Kit/` *(new)* (content-agnostic) or the feature folder (card layer), not `DesignSystem/`.
-- `design-system-layers.md` "Folder layout": the same line, linking the Kit README.
-- `add-swift-test`: after "Do not synthesize mouse or key events through a window", add "except canvas kit views (`Features/GraphCanvas/Kit/`), whose hosted-window tests send real key events with `pressKey` (user, 2026-12-07)".
+- Canvas kit README: a type table of the canvas kit's types; the split (layout, state, thin view; a controller only at the card layer); the reuse contract (no Evidence, catalog or store types; design-system tokens and `PVPainter`; pure rules shared with `PV*` controls where they fit); D-9 and D-10 in a sentence each; testing (pure tests; hosted real-key tests through `pressKey`; a gallery section for every piece). It links the GraphCanvas README for `live`.
+- `GraphCanvas/README.md`: rows for `GraphCanvasLive` and the item view's and layer's live API; "Add no subviews" becomes "Add no subviews; a live item hosts its controls through `GraphCanvasItemLayer.live`"; "Pointer ownership" says a live control takes its own clicks; a link to the canvas kit README.
+- `project.pbxproj`: `GraphCanvas/Kit/README.md` in the Features exceptions.
+- `add-ui-component` "Decision", after its code block, `docs/design-system-layers.md` "Folder layout", after the tree, and `.cursor/rules/design-system-layers.mdc`, a layer-table row: hand-built AppKit canvas controls go in `Features/GraphCanvas/Kit/` (content-agnostic) or the feature folder (card layer), not `DesignSystem/`.
+- `.cursor/rules/macos-client.mdc`, after "Prefer SwiftUI": "except the canvas form, hand-built AppKit in `Features/GraphCanvas/Kit/`".
+- `add-swift-test`: the sentence becomes "Do not synthesize mouse or key events through a window, unless the responder chain or field editor path is the behavior under test (canvas kit views, the Sources outline, page anchors); then send them with `pressKey` / `typeText` from `HostedWindow.swift` (user, 2026-12-07)."
+- `add-localized-string` "Verbatim vs L10n": a row "Debug-only windows (a file wrapped whole in `#if DEBUG`) | `Text(verbatim:)` (user, 2026-12-07)".
 Check: `python3 scripts/check-guidance-names.py` passes; links resolve.
 
 **STEP-8 — Close out**
@@ -305,22 +329,22 @@ Files: `VERSION`, `core/version.go`, `MARKETING_VERSION` (Debug and Release), `c
 Do: bump to 0.75.4; per the Definition of done.
 Check: `scripts/check-pr.sh` prints `check-pr: PASS`.
 
-Commits: one per behavior. The subject is one full imperative sentence that says what changed, ending in a period, like the rest of `git log` ("Let a canvas item host live controls and grow."). No WIP commits.
+Commits: one per behavior, each subject one full imperative sentence ending in a period ("Let a canvas item host live controls and grow."). No WIP commits.
 
 ## 8. Tests
 
 | ID | Layer | File · test | Case: input → expected | Covers |
 | --- | --- | --- | --- | --- |
-| T-1 | Swift | `GraphCanvasLiveItemStateTests` *(new)* `resizeKeepsWidthAndNeverShrinksBelowBuilt`, `modelChangeEndsWithRebuild` | Built 100×80: request 300×140 → 100×140; 100×60 → 100×80. No note → `endsWithRebuild` false; after `noteModelChange` → true | AC-1.2, D-3, D-4 |
-| T-2 | Swift | `GraphCanvasItemViewTests` `resizeKeepsTheTopLeft`, `hostLiveAddsTheContentAtTheContentFrame`, `liveControlsAreNotInTheImage` *(new)* | Frame at (10, 10), resize to 100×140 → origin (10, 10), size 148×188, paint count +1. `hostLive` → subview frame (24, 24, 100, 80). A live subview that counts its `draw(_:)` calls → `renderImage(scale: 1)` leaves the count at 0 | AC-1.1, D-5 |
-| T-3 | Swift | `GraphCanvasItemLayerTests` `beginLiveOnUnknownIDDoesNothing`, `liveModelChangeIsHeldUntilEnd`, `endLiveWithoutChangeReturnsToBuiltSize`, `removingTheLiveItemEndsIt`, `beginningAnotherEndsTheFirst`, `resizeReportsTheNewSize`, `liveItemMovesWithTheContentOrigin` *(new)* | As AC-1.2 to AC-1.6 (AC-1.5: `update` without `a` → no subviews, `onLiveEnded("a")`), counting builds with `BuildCounter`; `contentOrigin` moved by (50, 0) → the live view and its content move 50 | AC-1.2, AC-1.3, AC-1.4, AC-1.5, AC-1.6 |
-| T-4 | Swift | `GraphCanvasLiveItemHostedTests` *(new)* `hitTestReturnsALiveControl`, `aModelChangeKeepsTheFieldFocused` | A `GraphCanvasDocumentView` in a hosted window, item `a` live with a field: hit over the field → its text field; over the content's background and over a non-live item → the document. Field focused, `update` with a new model → field still first responder | AC-1.3, AC-1.7, D-6 |
-| T-5 | Swift | `GraphCanvasFieldTests` *(new)* `commandsMapReturnAndEscapeOnly`, `layoutStacksPaddingAndRing`, `ringShowsOnlyWhenFocusedAndEnabled` | `insertNewline:` → submit, `cancelOperation:` → cancel, `insertTab:`, `insertBacktab:`, `moveUp:` → nil. Width 200, `PVFont.nsBody(size: 13)` → height per AC-2.4, `text` ⊂ `chrome`, `ring.rect.insetBy(-width / 2)` ⊂ bounds. State table of focused × enabled → `showsRing` only for true × true | AC-2.3, AC-2.4, D-8, D-10 |
-| T-6 | Swift | `GraphCanvasFieldHostedTests` *(new)* `typingReachesTheField`, `returnSubmitsAndEscapeCancels`, `focusShowsTheRing`, `aDisabledFieldRefusesFocus`, `theLabelIsSpoken` | AC-2.1, AC-2.2, AC-2.3, AC-2.5 through `pressKey` on a `.hostedWindows` suite | AC-2.1 to AC-2.3, AC-2.5, D-13 |
-| T-7 | Swift | `GraphCanvasLiveContentHostedTests` *(new)* `tabCyclesTheStopsAndWraps`, `shiftTabGoesBack`, `backgroundClicksPassThrough` | Three fields, focus 0: Tab ×3 → 1, 2, 0; Shift-Tab → 2. `hitTest` on the background → nil; on a field → its text field | AC-3.1, D-6, D-9 |
-| T-8 | Swift | `GraphCanvasLiveItemHostedTests` `typeThenEscapeEndsLive` *(new)* | Live item with a field; type "abc", Escape; the test's `onCommand` calls `endLive()` → no subviews, first responder outside the item, `onLiveEnded("a")` | AC-1.4, AC-2.2 |
+| T-1 | Swift | `GraphCanvasItemViewTests` `liveContentSizeKeepsWidthAndBuiltHeight` *(new)* | Built 100×80: height 140 → 100×140; 60 → 100×80; nil → 100×80 | AC-1.2, D-4 |
+| T-2 | Swift | `GraphCanvasItemViewTests` `resizeKeepsTheTopLeft`, `hostLiveAddsTheContentAtTheContentFrame`, `liveControlsAreNotInTheImage` *(new)* | Frame at (10, 10), resize to 100×140 → origin (10, 10), size 148×188, paint count +1. `hostLive` → subview frame (24, 24, 100, 80), then (24, 24, 100, 140) after the resize. A file-private `DrawCounter: NSView` subview → `renderImage(scale: 1)` leaves its count at 0 | AC-1.1, D-5 |
+| T-3 | Swift | `GraphCanvasItemLayerTests` `liveHostsTheContent`, `liveHeightResizesAndReports`, `liveHoldsAModelChangeUntilItLeaves`, `liveABAIsNotRebuilt`, `leavingLiveReturnsToBuiltSize`, `removingTheLiveItemDropsItsView`, `liveMovesToAnotherItem`, `liveForAnUnknownIDHostsOnPush`, `liveMovesWithTheContentOrigin` *(new)* | AC-1.1 to AC-1.6, builds counted with `BuildCounter`; `contentOrigin` moved by (50, 0) → the live view and its content move 50 | AC-1.1, AC-1.2, AC-1.3, AC-1.4, AC-1.5, AC-1.6 |
+| T-4 | Swift | `GraphCanvasLiveItemHostedTests` *(new)* `hitTestReturnsALiveControl`, `aModelChangeKeepsTheInputFocused` | A `GraphCanvasDocumentView` as the document view of a `GraphCanvasNSScrollView` in a hosted window, item `a` live with an input; at magnification 1 and 0.5: hit over the input → its text field; over the background and over a non-live item → the document. Input focused, `update` with a new model → still first responder | AC-1.3, AC-1.7, D-6 |
+| T-5 | Swift | `GraphCanvasInputTests` *(new)* `commandsMapReturnAndEscapeOnly`, `layoutStacksPaddingAndRing`, `ringShowsOnlyWhenFocusedAndEnabled` | `insertNewline:` → submit, `cancelOperation:` → cancel; `insertTab:`, `insertBacktab:`, `moveUp:` → nil. Width 200, `PVFont.nsBody(size: 13)` → AC-2.4. Focused × enabled → `showsRing` only for true × true | AC-2.3, AC-2.4, D-8, D-10 |
+| T-6 | Swift | `GraphCanvasInputHostedTests` *(new)* `typingReachesTheInput`, `returnSubmitsAndEscapeCancels`, `focusShowsTheRing`, `aDisabledInputRefusesFocus`, `theLabelIsSpoken` | AC-2.1, AC-2.2, AC-2.3, AC-2.5 through `typeText` / `pressKey` on a `.hostedWindows` suite | AC-2.1, AC-2.2, AC-2.3, AC-2.5, D-13 |
+| T-7 | Swift | `GraphCanvasLiveContentHostedTests` *(new)* `tabCyclesTheStopsAndWraps`, `shiftTabGoesBack`, `backgroundClicksPassThrough` | Three inputs, focus 0: Tab ×3 → 1, 2, 0; Shift-Tab → 2. `hitTest` on the background → nil; on an input → its text field | AC-3.1, D-6, D-9 |
+| T-8 | Swift | `GraphCanvasLiveItemHostedTests` `typeThenEscapeLeavesLive` *(new)* | Live item with an input; type "abc", Escape; the test's `onCommand` sets `live = nil` → no subviews, first responder outside the item | AC-1.4, AC-2.2 |
 
-Must stay green: everything `scripts/check-pr.sh` runs. Most likely to break: `GraphCanvasItemLayerTests`, `GraphCanvasItemViewTests`, `EvidenceCardLayoutTests` (they build item views).
+T-4 and T-8 build their items with their own file-private `GraphCanvasItemView` subclass, as `GraphCanvasItemLayerTests.SizedView` does. Must stay green: everything `scripts/check-pr.sh` runs; most likely to break: `GraphCanvasItemLayerTests`, `GraphCanvasItemViewTests`, `EvidenceCardLayoutTests`, `SourcesOutlineHostedTests`, `ConclusionAnchorRestoreTests`.
 
 ## 9. Definition of done
 
@@ -330,9 +354,9 @@ Must stay green: everything `scripts/check-pr.sh` runs. Most likely to break: `G
 - [ ] scripts/check-pr.sh prints check-pr: PASS (gofmt, go vet, go test, Xcode tests with no Swift warning, catalog and plan-doc checks)
 - [ ] No Out line was implemented; no code outside §4 / §6 was refactored
 - [ ] New user-facing copy is in L10n + Localizable.xcstrings; no stale strings left (none: D-12)
-- [ ] Sweep: each renamed or deleted name `rg`'d by its old, qualified name across `.agents/`, `.cursor/rules/`, `docs/*.md` and `L10n.swift` with no hit left; `scripts/check-guidance-names.py` passes (check-pr runs it)
-- [ ] Every row of **Rules this plan bends** has the user's answer, and its rule is updated (STEP-7, add-swift-test)
-- [ ] UI matches the brief inventory; no new kit primitive unless the brief marks it New (no brief: §6 macOS table)
+- [ ] Sweep: each renamed or deleted name `rg`'d by its old, qualified name across `.agents/`, `.cursor/rules/`, `docs/*.md` and `L10n.swift` with no hit left ("Add no subviews", "Hit-testing always returns this view"); `scripts/check-guidance-names.py` passes (check-pr runs it)
+- [ ] Every row of **Rules this plan bends** has the user's answer, and its rule is updated (STEP-7)
+- [ ] UI matches the brief inventory; no new kit primitive unless the brief marks it New (no brief: §6 macOS)
 - [ ] Release build succeeds with no gallery (STEP-6)
 - [ ] Version bump as the header says (VERSION, core/version.go, MARKETING_VERSION together)
 - [ ] This plan: Status → Landed in #N (date); a Landed note lists every difference from the plan
@@ -344,28 +368,27 @@ Must stay green: everything `scripts/check-pr.sh` runs. Most likely to break: `G
 
 ## 10. Manual check
 
-Debug build. Do each in light and dark (the gallery's Appearance control).
+Debug build. Do 1 to 3 in light and dark (the gallery's Appearance control).
 
-1. (AC-4.1) Window → Canvas Kit Gallery. The window shows Appearance, Field, Focus ring and Live item.
-2. (AC-4.2) Live item: click "Test item". Two fields appear, cursor in the first. Type "Farmer"; Tab moves to the second and Tab again back to the first; Shift-Tab reverses. Return twice: two fields are added, the item grows downward twice, and the edge to "Anchor" follows its new height. Escape: the fields go, and the item paints "Farmer" and any other typed lines at its new height. Click it again, type, click empty canvas: it ends the same way.
-3. Field: each of the four reads as labelled; click "Empty" and see the ring outside its border; Tab cycles the three enabled fields; the long text scrolls inside its 120pt field; "Disabled" takes no click.
+1. (AC-4.1) Window → Canvas Kit Gallery. The window shows Appearance, Input, Focus ring and Live item.
+2. (AC-4.2) Live item: click "Test item". Two inputs appear, cursor in the first. Type "Farmer"; Tab moves to the second and back to the first; Shift-Tab reverses. Return twice: two inputs are added, the item grows downward twice, the edge to "Anchor" follows, and a click on the grown part keeps it live. Escape: the item paints "Farmer" and any other typed lines at its new height. Click it again, type, click empty canvas: it ends the same way. Pinch to 0.5× and 1.25× while live: clicks reach the inputs and the caret stays in place.
+3. Input: each of the four reads as labelled; click "Empty" and see the ring outside its border; Tab cycles the three enabled inputs; the long text scrolls inside its 120pt input; "Disabled" takes no click. Focus ring: three rings sit outside their targets.
 4. (AC-4.3) Release build (`xcodebuild … -configuration Release build`, then run it): the Window menu has no Canvas Kit Gallery.
 5. The Evidence graph on the 110-Subject Source: arm and place, Connect, select, drag a card, hover a row; all as before.
-6. VoiceOver on, gallery live item: each field reads its label.
+6. VoiceOver on, gallery live item: each input reads its label.
 
 ## 11. Risks and stop conditions
 
 | Risk | Mitigation |
 | --- | --- |
 | Key events sent to a never-shown borderless window do not reach the field editor | T-6 first; Stop condition |
-| A field under canvas magnification draws soft or puts its caret off | Manual check 2 at 0.5× and 1.25× (pinch in the gallery) |
-| Holding a model change while live hides a real update | Rebuild at `endLive` (D-3, T-3) |
+| A SwiftUI-hosted window recalculates the key view loop and opens the closed loop | Manual check 2; Stop condition |
 
 **Stop and report if:**
 
 - `GraphCanvasItemLayer.update(_:)` or `GraphCanvasDocumentView.hitTest(_:)` no longer does what §4 says.
-- A `pressKey` keyDown sent through `window.sendEvent` to a field in a `hostInBorderlessWindow(nsView:size:)` window does not change its text, or Escape arrives at `doCommandBy` as a selector other than `cancelOperation:` (D-8, D-13).
-- Tab from the last stop leaves the live content even with the loop closed (D-9).
+- `typeText` into an input in a `hostInBorderlessWindow(nsView:size:)` window does not change its text, or Escape arrives at `doCommandBy` as a selector other than `cancelOperation:` (D-8, D-13).
+- Tab from the last stop leaves the live content in the gallery window although `stops` closed the loop (D-9): report `window.autorecalculatesKeyViewLoop` there.
 - An Evidence graph test or manual check 5 changes behavior.
 - A Release build fails on a gallery type (D-12).
 
