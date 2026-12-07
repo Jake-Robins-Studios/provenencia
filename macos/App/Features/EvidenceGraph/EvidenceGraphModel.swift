@@ -256,16 +256,51 @@ final class EvidenceGraphModel {
         guard let id = openingSubjectID else { return }
         openingSubjectID = nil
         guard let snapshot = currentSnapshot() else { return }
-        let frame: CGRect
-        if let placed = snapshot.primary(id: id) {
-            frame = EvidenceSubjectCard.edgeFrame(for: placed)
+        let placed: EvidenceCanvasCard.Placed
+        if let primary = snapshot.primary(id: id) {
+            placed = .subject(primary)
         } else if let bridge = snapshot.bridge(id: id) {
-            frame = EvidenceBridgeCard.contentFrame(for: bridge, in: snapshot)
+            placed = .bridge(bridge)
         } else {
             return
         }
+        // The painted card's frame, as a resting card, not an estimate.
+        let card = canvasCard(placed, text: displayText, state: .resting, snapshot: snapshot, cardinalityByKey: [:])
+        let frame = EvidenceCardShape(card: card).hitMap.cardFrame(origin: card.origin)
         replacePrimarySelection([id])
         openingFocus = CGPoint(x: frame.midX, y: frame.midY)
+    }
+
+    /// What one graph card draws: its copy from the graph's `text` (read once by the
+    /// caller for a whole pass), the session's name format (subjects only, as bridge
+    /// rows keep default orders) and project folder.
+    func canvasCard(
+        _ placed: EvidenceCanvasCard.Placed,
+        text: EvidenceGraphText,
+        state: EvidenceCanvasCard.State,
+        snapshot: EvidenceGraphSnapshot,
+        cardinalityByKey: [String: PropertyCardinality]
+    ) -> EvidenceCanvasCard {
+        let projectDir = session.projectKey.projectDir
+        switch placed {
+        case .bridge(let bridge):
+            return EvidenceCanvasCard(
+                placed: placed,
+                text: text[bridge: bridge, in: snapshot],
+                state: state,
+                projectDir: projectDir,
+                cardinalityByKey: cardinalityByKey
+            )
+        case .subject(let subject):
+            return EvidenceCanvasCard(
+                placed: placed,
+                text: text[subject: subject],
+                state: state,
+                nameOrders: session.nameFormat,
+                projectDir: projectDir,
+                cardinalityByKey: cardinalityByKey
+            )
+        }
     }
 
     /// The kinds the palette offers: the engine's placeable types in palette order. With

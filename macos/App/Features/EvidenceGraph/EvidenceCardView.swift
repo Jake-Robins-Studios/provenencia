@@ -3,11 +3,13 @@ import SwiftUI
 
 /// Subject and bridge cards drawn in AppKit.
 ///
-/// The canvas hosts one of these per card. Text measurement
-/// here is also the hit layout edges and the pointer read, so a wrapped title
-/// or value moves its band with the paint. The placement preview is this view built with ``init(ghostOf:)``.
+/// The canvas hosts one of these per card. It lays the card out once, from its
+/// content (``EvidenceCardShape``), and paints that layout; the layout's hit map is
+/// what edges and the pointer read, so a wrapped title or value moves its band
+/// with the paint. The placement preview is this view built with ``init(ghostOf:)``.
 final class EvidenceCardView: GraphCanvasItemView {
     let layout: EvidenceCardLayout
+    private let shape: EvidenceCardShape
     private let card: EvidenceCanvasCard
     private let isGhost: Bool
     private var loads: [String: Task<Void, Never>] = [:]
@@ -25,7 +27,9 @@ final class EvidenceCardView: GraphCanvasItemView {
     private init(card: EvidenceCanvasCard, actions: [NSAccessibilityCustomAction], isGhost: Bool) {
         self.card = card
         self.isGhost = isGhost
-        self.layout = Self.measure(card)
+        let shape = EvidenceCardShape(card: card)
+        self.shape = shape
+        self.layout = shape.hitMap
         super.init(contentSize: layout.size)
         if isGhost {
             setAccessibilityElement(false)
@@ -63,7 +67,7 @@ final class EvidenceCardView: GraphCanvasItemView {
     private func loadMissingLikenesses() {
         guard !isGhost, !card.projectDir.isEmpty else { return }
         let projectDir = card.projectDir
-        for relPath in Self.likenessRelPaths(card) where loads[relPath] == nil {
+        for relPath in likenessRelPaths where loads[relPath] == nil {
             guard ThumbnailCache.shared.cachedImage(projectDir: projectDir, relPath: relPath) == nil else { continue }
             loads[relPath] = Task { @MainActor [weak self] in
                 _ = await ThumbnailCache.shared.image(projectDir: projectDir, relPath: relPath)
@@ -82,25 +86,22 @@ final class EvidenceCardView: GraphCanvasItemView {
         }()
         NSGraphicsContext.saveGraphicsState()
         NSGraphicsContext.current?.cgContext.setAlpha(alpha)
-        _ = Self.measure(card, painter: PVPainter())
+        let painter = PVPainter()
+        switch (shape, card.placed) {
+        case (.subject(let layout), .subject(let placed)):
+            Self.paintSubject(layout, placed: placed, card: card, painter: painter)
+        case (.bridge(let layout), .bridge(let placed)):
+            Self.paintBridge(layout, placed: placed, card: card, painter: painter)
+        case (.subject, .bridge), (.bridge, .subject):
+            break
+        }
         NSGraphicsContext.restoreGraphicsState()
     }
 
     /// The images of the card's likeness rows, in row order.
-    private static func likenessRelPaths(_ card: EvidenceCanvasCard) -> [String] {
-        let observations: [CatalogObservation] = switch card.placed {
-        case .subject(let placed): placed.observations
-        case .bridge(let placed): EvidenceBridgeCard.extraObservations(for: placed)
-        }
-        return observations.compactMap(likenessRelPath)
-    }
-
-    private static func measure(_ card: EvidenceCanvasCard, painter: PVPainter? = nil) -> EvidenceCardLayout {
-        switch card.placed {
-        case .subject(let placed):
-            subject(placed, card: card, painter: painter)
-        case .bridge(let placed):
-            bridge(placed, card: card, painter: painter)
+    private var likenessRelPaths: [String] {
+        shape.rows.compactMap {
+            if case .likeness(let relPath, _) = $0.part.value { relPath } else { nil }
         }
     }
 }
@@ -127,106 +128,63 @@ extension PVPainter {
     }
 }
 
-// MARK: - Layout and paint
+// MARK: - Paint
 
 private extension EvidenceCardView {
-    static func subject(
-        _ placed: EvidenceGraphPlacedSubject,
+    static func paintSubject(
+        _ layout: EvidenceSubjectCardLayout,
+        placed: EvidenceGraphPlacedSubject,
         card: EvidenceCanvasCard,
-        painter: PVPainter?
-    ) -> EvidenceCardLayout {
+        painter: PVPainter
+    ) {
         let style = PVKindColors(typeKey: placed.kind.rawValue)
-        let width = EvidenceSubjectCard.width
         let state = card.state
         let selected = state.isSelected || state.isActivated || state.isConnectingFrom || state.isDragging
-        var regions: [String: CGRect] = [:]
-        var y = EvidenceSubjectCard.shellPaddingTop
-        let headerHeight = max(EvidenceSubjectCard.headerHeight, titleBlockHeight(placed))
-        let headerRect = CGRect(x: 0, y: y, width: width, height: headerHeight)
-        y += headerHeight
 
-        if state.isConnectingFrom {
-            y += EvidenceSubjectCard.headerToBodyGap
-            let line = PVTextMetrics.fontLineHeight(PVFont.nsMono(size: 11))
-            painter?.text(
-                L10n.string(L10n.EvidenceGraph.connectingFrom),
-                in: CGRect(x: EvidenceSubjectCard.shellPaddingX, y: y, width: width - 26, height: line),
-                font: PVFont.nsMono(size: 11), color: PVColor.accent, lines: 1
-            )
-            y += line
-        } else {
-            let description = placed.subject.description.trimmingCharacters(in: .whitespacesAndNewlines)
-            if !description.isEmpty {
-                y += EvidenceSubjectCard.headerToBodyGap
-                let bodyWidth = width - EvidenceSubjectCard.shellPaddingX * 2
-                let font = PVFont.nsBody(size: 12.5, italic: true)
-                let height = PVTextMetrics.textHeight(description, width: bodyWidth, font: font, maxLines: 3)
-                painter?.text(
-                    description,
-                    in: CGRect(x: EvidenceSubjectCard.shellPaddingX, y: y, width: bodyWidth, height: height),
-                    font: font, color: PVColor.textSecondary, lines: 3
-                )
-                y += height
-            }
-        }
-
-        var rowRects: [(CatalogObservation, CGRect)] = []
-        let addRect: CGRect
-        let footerRect: CGRect
-        if placed.isCited {
-            y += EvidenceSubjectCard.headerToBodyGap + EvidenceSubjectCard.stackHairline
-            for observation in placed.observations {
-                let rowHeight = propertyRowHeight(observation, valueWidth: subjectValueWidth, orders: card.nameOrders)
-                let rect = CGRect(x: 0, y: y, width: width, height: rowHeight)
-                rowRects.append((observation, rect))
-                regions[EvidenceSubjectCard.editPropertyActionID(observationID: observation.id)] = rect
-                y += rowHeight + EvidenceSubjectCard.stackHairline
-            }
-            addRect = CGRect(x: 0, y: y, width: width, height: addPropertyRowHeight)
-            regions[EvidenceSubjectCard.addPropertyActionID] = addRect
-            y += addPropertyRowHeight + EvidenceSubjectCard.stackHairline
-            footerRect = recordFooter(placed: placed, y: &y, width: width, regions: &regions)
-        } else {
-            y += EvidenceSubjectCard.headerToBodyGap
-            addRect = CGRect(x: 0, y: y, width: width, height: EvidenceSubjectCard.addPropertyQuietHeight)
-            regions[EvidenceSubjectCard.addPropertyActionID] = addRect
-            y += EvidenceSubjectCard.addPropertyQuietHeight
-                + EvidenceSubjectCard.headerToBodyGap
-                + EvidenceSubjectCard.uncitedFooterTopMargin
-                + EvidenceSubjectCard.uncitedFooterRule
-            footerRect = recordFooter(placed: placed, y: &y, width: width, regions: &regions)
-        }
-
-        paintSubjectShell(placed: placed, style: style, selected: selected, dragging: state.isDragging, height: y, painter: painter)
-        let cardRect = CGRect(x: 0, y: 0, width: width, height: y)
-        painter?.beginClip(cardRect, radius: PVRadius.md)
+        paintSubjectShell(
+            placed: placed, style: style, selected: selected, dragging: state.isDragging,
+            width: layout.size.width, height: layout.size.height, painter: painter
+        )
+        let cardRect = CGRect(origin: .zero, size: layout.size)
+        painter.beginClip(cardRect, radius: PVRadius.md)
         paintHeader(
-            title: placed.titleOrTypeLabel, typeLine: typeLine(placed),
+            layout.header,
             chipFill: style.chip, chipInk: style.ink,
             chipLine: placed.isCited ? style.line : PVColor.borderDefault,
-            mark: placed.kind.markKey, chipSize: 28, markSize: 15, citedChip: placed.isCited,
-            header: headerRect, width: width, paddingX: EvidenceSubjectCard.shellPaddingX,
-            titleCited: placed.isCited,
+            mark: placed.kind.markKey, citedChip: placed.isCited, titleCited: placed.isCited,
             deleteHovered: state.hoveredActionID == EvidenceSubjectCard.deleteActionID,
             painter: painter
         )
+        // Over the card's fill, so the line reads at full strength.
+        if let line = layout.connectingLine {
+            painter.text(
+                L10n.string(L10n.EvidenceGraph.connectingFrom),
+                in: line, font: EvidenceCardFonts.connecting, color: PVColor.accent, lines: 1
+            )
+        } else if let description = layout.description {
+            painter.text(
+                description.text, in: description.rect,
+                font: EvidenceCardFonts.description, color: PVColor.textSecondary, lines: 3
+            )
+        }
         // The line color behind the rows, Add property and the footer's top, so
         // every 1pt gap between them reads as a hairline, as the board stacks them.
-        if placed.isCited, let first = rowRects.first {
-            painter?.fill(
-                CGRect(x: 0, y: first.1.minY - 1, width: width, height: footerRect.minY - first.1.minY + 1),
-                style.line
-            )
-        }
-        paintRows(rowRects, tint: style.tint, chip: style.chip, ink: style.ink, hovered: state.hoveredActionID, width: width, valueWidth: subjectValueWidth, leading: EvidenceCitedPropertyMarks.leadingInset(shell: EvidenceSubjectCard.shellPaddingX), trailing: EvidenceSubjectCard.shellPaddingX, orders: card.nameOrders, projectDir: card.projectDir, cardinalityByKey: card.cardinalityByKey, painter: painter)
-        paintAdd(addRect, quiet: !placed.isCited, canCite: state.canCite, hovered: state.hoveredActionID == EvidenceSubjectCard.addPropertyActionID, tint: style.tint, chip: style.chip, ink: style.ink, paddingX: EvidenceSubjectCard.shellPaddingX, painter: painter)
-        if !placed.isCited {
-            painter?.fill(
-                CGRect(x: 0, y: footerRect.minY - EvidenceSubjectCard.uncitedFooterRule, width: width, height: EvidenceSubjectCard.uncitedFooterRule),
-                style.line
-            )
-        }
-        paintFooter(footerRect, placed: placed, style: style, hovered: state.hoveredActionID, pressed: state.pressedActionID, orders: card.nameOrders, painter: painter)
+        if let fill = layout.stackFill { painter.fill(fill, style.line) }
+        paintRows(
+            layout.rows, observations: placed.isCited ? placed.observations : [],
+            tint: style.tint, chip: style.chip, ink: style.ink, hovered: state.hoveredActionID,
+            projectDir: card.projectDir, cardinalityByKey: card.cardinalityByKey, painter: painter
+        )
+        paintAdd(
+            layout.add, canCite: state.canCite,
+            hovered: state.hoveredActionID == EvidenceSubjectCard.addPropertyActionID,
+            tint: style.tint, chip: style.chip, ink: style.ink, painter: painter
+        )
+        if let rule = layout.footerRule { painter.fill(rule, style.line) }
+        paintFooter(
+            layout.footer, placed: placed, style: style,
+            hovered: state.hoveredActionID, pressed: state.pressedActionID, orders: card.nameOrders, painter: painter
+        )
         strokeCard(
             cardRect,
             color: selected ? PVColor.accent : (placed.isCited ? style.line : PVColor.borderDefault),
@@ -234,101 +192,62 @@ private extension EvidenceCardView {
             dash: (placed.isCited || selected) ? [] : PVStroke.dashPattern,
             painter: painter
         )
-        painter?.endClip()
-        return EvidenceCardLayout(size: CGSize(width: width, height: y), regions: regions)
+        painter.endClip()
     }
 
-    static func bridge(_ placed: EvidenceGraphPlacedBridge, card: EvidenceCanvasCard, painter: PVPainter?) -> EvidenceCardLayout {
-        let width = EvidenceBridgeCard.width
+    static func paintBridge(
+        _ layout: EvidenceBridgeCardLayout,
+        placed: EvidenceGraphPlacedBridge,
+        card: EvidenceCanvasCard,
+        painter: PVPainter
+    ) {
         let state = card.state
         let selected = state.isSelected || state.isActivated || state.isDragging
-        let body = placed.isCited ? (card.text.summary ?? "") : L10n.string(L10n.EvidenceGraph.bridgeHonestyBody)
-        let bodyFont = placed.isCited
-            ? PVFont.nsDisplay(size: 14.5, weight: PVFontWeight.medium)
-            : PVFont.nsBody(size: 11.5, italic: true)
-        let bodyHeight = PVTextMetrics.textHeight(body, width: bridgeBodyWidth, font: bodyFont, maxLines: 3)
-        let headerHeight = placed.isCited
-            ? EvidenceBridgeCard.headerContentHeightCited
-            : max(EvidenceBridgeCard.headerContentHeightUncited, bridgeTitleBlock(placed))
-        var y = EvidenceBridgeCard.shellPaddingTop
-        let headerRect = CGRect(x: 0, y: y, width: width, height: headerHeight)
-        y += headerHeight + EvidenceBridgeCard.headerToBodySpacing
-        let bodyRect = CGRect(x: EvidenceBridgeCard.shellPaddingX, y: y, width: bridgeBodyWidth, height: bodyHeight)
-        var regions: [String: CGRect] = [:]
-        if state.canCite {
-            let iconX = width - EvidenceBridgeCard.shellPaddingX - 12 - (placed.isCited ? 0 : 18)
-            regions[EvidenceBridgeCard.editCitationActionID] = CGRect(x: iconX, y: y + 2, width: 12, height: 12)
-        }
-        y += bodyHeight + EvidenceBridgeCard.headerToBodySpacing
-        var rowRects: [(CatalogObservation, CGRect)] = []
-        let addRect: CGRect
-        if placed.isCited {
-            y += EvidenceSubjectCard.stackHairline
-            for observation in EvidenceBridgeCard.extraObservations(for: placed) {
-                let rowHeight = propertyRowHeight(observation, valueWidth: bridgeValueWidth, orders: card.nameOrders)
-                let rect = CGRect(x: 0, y: y, width: width, height: rowHeight)
-                rowRects.append((observation, rect))
-                regions[EvidenceSubjectCard.editPropertyActionID(observationID: observation.id)] = rect
-                y += rowHeight + EvidenceSubjectCard.stackHairline
-            }
-            addRect = CGRect(x: 0, y: y, width: width, height: addPropertyRowHeight)
-            regions[EvidenceSubjectCard.addPropertyActionID] = addRect
-            y += addPropertyRowHeight
-        } else {
-            addRect = CGRect(x: 0, y: y, width: width, height: 26)
-            regions[EvidenceSubjectCard.addPropertyActionID] = addRect
-            y += 26 + EvidenceBridgeCard.shellPaddingTop
-        }
-
-        let rect = CGRect(x: 0, y: 0, width: width, height: y)
-        if selected { painter?.fillRound(rect.insetBy(dx: -3, dy: -3), radius: PVRadius.md + 2, PVColor.graphRing) }
-        painter?.fillRound(
+        let rect = CGRect(origin: .zero, size: layout.size)
+        if selected { painter.fillRound(rect.insetBy(dx: -3, dy: -3), radius: PVRadius.md + 2, PVColor.graphRing) }
+        painter.fillRound(
             rect, radius: PVRadius.md, PVColor.surfaceCard,
             shadow: cardShadow(selected: selected, dragging: state.isDragging, restingAlpha: placed.isCited ? 0.08 : 0.06, restingBlur: 4, restingY: 1)
         )
-        painter?.beginClip(rect, radius: PVRadius.md)
-
-        let working = placed.titleOrTypeLabel
-        if placed.isCited {
-            paintHeader(
-                title: nil, typeLine: typeRef(placed),
-                chipFill: PVColor.surfaceSunken, chipInk: PVColor.textMuted, chipLine: PVColor.borderSubtle,
-                mark: placed.kind.markKey, chipSize: 22, markSize: 12, citedChip: true,
-                header: headerRect, width: width, paddingX: EvidenceBridgeCard.shellPaddingX,
-                titleCited: true, deleteHovered: state.hoveredActionID == EvidenceBridgeCard.deleteActionID,
-                titleSize: 14, typeSize: 9.5, typeKern: 0.6, painter: painter
-            )
-        } else {
-            paintHeader(
-                title: working, typeLine: placed.typeLabel,
-                chipFill: PVColor.surfaceSunken, chipInk: PVColor.textMuted, chipLine: PVColor.borderSubtle,
-                mark: placed.kind.markKey, chipSize: 22, markSize: 12, citedChip: true,
-                header: headerRect, width: width, paddingX: EvidenceBridgeCard.shellPaddingX,
-                titleCited: false, deleteHovered: state.hoveredActionID == EvidenceBridgeCard.deleteActionID,
-                titleSize: 14, typeSize: 9.5, typeKern: 1, painter: painter
-            )
-        }
-        painter?.text(body, in: bodyRect, font: bodyFont, color: placed.isCited ? PVColor.textPrimary : PVColor.textMuted, lines: 3)
-        if let pencil = regions[EvidenceBridgeCard.editCitationActionID] {
-            painter?.symbol(
-                PVSymbol.penLine, in: pencil,
+        painter.beginClip(rect, radius: PVRadius.md)
+        paintHeader(
+            layout.header,
+            chipFill: PVColor.surfaceSunken, chipInk: PVColor.textMuted, chipLine: PVColor.borderSubtle,
+            mark: placed.kind.markKey, citedChip: true, titleCited: placed.isCited,
+            deleteHovered: state.hoveredActionID == EvidenceBridgeCard.deleteActionID,
+            painter: painter
+        )
+        painter.text(
+            layout.body.text, in: layout.body.rect,
+            font: EvidenceCardFonts.bridgeBody(cited: placed.isCited),
+            color: placed.isCited ? PVColor.textPrimary : PVColor.textMuted, lines: 3
+        )
+        if state.canCite {
+            painter.symbol(
+                PVSymbol.penLine, in: layout.editCitationIcon,
                 state.hoveredActionID == EvidenceBridgeCard.editCitationActionID ? PVColor.accent : PVColor.textMuted
             )
         }
         // Behind the rows and the gap above Add property, so each reads as a hairline.
-        if let first = rowRects.first {
-            painter?.fill(CGRect(x: 0, y: first.1.minY - 1, width: width, height: addRect.minY - first.1.minY + 1), PVColor.borderSubtle)
-        }
-        paintRows(rowRects, tint: PVColor.surfaceCard, chip: PVColor.surfaceHover, ink: PVColor.textMuted, hovered: state.hoveredActionID, width: width, valueWidth: bridgeValueWidth, leading: EvidenceCitedPropertyMarks.leadingInset(shell: EvidenceBridgeCard.shellPaddingX), trailing: EvidenceBridgeCard.shellPaddingX, orders: card.nameOrders, projectDir: card.projectDir, cardinalityByKey: card.cardinalityByKey, painter: painter)
-        paintAdd(addRect, quiet: !placed.isCited, canCite: state.canCite, hovered: state.hoveredActionID == EvidenceSubjectCard.addPropertyActionID, tint: PVColor.surfaceCard, chip: PVColor.surfaceHover, ink: PVColor.textMuted, paddingX: EvidenceBridgeCard.shellPaddingX, painter: painter)
+        if let fill = layout.stackFill { painter.fill(fill, PVColor.borderSubtle) }
+        paintRows(
+            layout.rows, observations: placed.isCited ? EvidenceBridgeCard.extraObservations(for: placed) : [],
+            tint: PVColor.surfaceCard, chip: PVColor.surfaceHover, ink: PVColor.textMuted,
+            hovered: state.hoveredActionID, projectDir: card.projectDir,
+            cardinalityByKey: card.cardinalityByKey, painter: painter
+        )
+        paintAdd(
+            layout.add, canCite: state.canCite,
+            hovered: state.hoveredActionID == EvidenceSubjectCard.addPropertyActionID,
+            tint: PVColor.surfaceCard, chip: PVColor.surfaceHover, ink: PVColor.textMuted, painter: painter
+        )
         strokeCard(
             rect,
             color: selected ? PVColor.accent : PVColor.borderSubtle,
             width: selected ? 1.5 : 1,
             painter: painter
         )
-        painter?.endClip()
-        return EvidenceCardLayout(size: CGSize(width: width, height: y), regions: regions)
+        painter.endClip()
     }
 
     static func paintSubjectShell(
@@ -336,18 +255,19 @@ private extension EvidenceCardView {
         style: PVKindColors,
         selected: Bool,
         dragging: Bool,
+        width: CGFloat,
         height: CGFloat,
-        painter: PVPainter?
+        painter: PVPainter
     ) {
-        let rect = CGRect(x: 0, y: 0, width: EvidenceSubjectCard.width, height: height)
+        let rect = CGRect(x: 0, y: 0, width: width, height: height)
         if selected {
-            painter?.fillRound(rect.insetBy(dx: -3, dy: -3), radius: PVRadius.md + 2, PVColor.graphRing)
+            painter.fillRound(rect.insetBy(dx: -3, dy: -3), radius: PVRadius.md + 2, PVColor.graphRing)
         }
-        painter?.fillRound(
+        painter.fillRound(
             rect, radius: PVRadius.md, placed.isCited ? style.tint : PVColor.surfaceCard,
             shadow: cardShadow(selected: selected, dragging: dragging, restingAlpha: placed.isCited ? 0.06 : 0, restingBlur: 6, restingY: 2)
         )
-        if !placed.isCited { painter?.fillRound(rect, radius: PVRadius.md, style.tint.opacity(0.38)) }
+        if !placed.isCited { painter.fillRound(rect, radius: PVRadius.md, style.tint.opacity(0.38)) }
     }
 
     /// The selection halo is the selected card's edge. A drop shadow on top of
@@ -371,10 +291,10 @@ private extension EvidenceCardView {
         color: Color,
         width: CGFloat,
         dash: [CGFloat] = [],
-        painter: PVPainter?
+        painter: PVPainter
     ) {
         let inset = width / 2
-        painter?.strokeRound(
+        painter.strokeRound(
             rect.insetBy(dx: inset, dy: inset),
             radius: max(PVRadius.md - inset, 0),
             color,
@@ -384,33 +304,25 @@ private extension EvidenceCardView {
     }
 
     static func paintHeader(
-        title: String?,
-        typeLine: String,
+        _ placed: EvidenceCardPlaced<EvidenceCardHeaderLayout>,
         chipFill: Color,
         chipInk: Color,
         chipLine: Color,
         mark: PVMarkKey,
-        chipSize: CGFloat,
-        markSize: CGFloat,
         citedChip: Bool,
-        header: CGRect,
-        width: CGFloat,
-        paddingX: CGFloat,
         titleCited: Bool,
         deleteHovered: Bool,
-        titleSize: CGFloat = 16,
-        typeSize: CGFloat = 10,
-        typeKern: CGFloat = 0.6,
-        painter: PVPainter?
+        painter: PVPainter
     ) {
-        guard let painter else { return }
-        let chipRect = CGRect(x: paddingX, y: header.minY, width: chipSize, height: chipSize)
-        let radius: CGFloat = chipSize > 24 ? 4 : 3
+        let header = placed.part
+        let style = header.style
+        let chipRect = placed.frame(header.chip)
+        let radius: CGFloat = style.chipSize > 24 ? 4 : 3
         painter.fillRound(chipRect, radius: radius, chipFill)
         painter.strokeRound(chipRect, radius: radius, chipLine, width: 1, dash: citedChip ? [] : [3, 2])
-        painter.mark(mark, in: CGRect(x: chipRect.midX - markSize / 2, y: chipRect.midY - markSize / 2, width: markSize, height: markSize), chipInk)
-        if chipSize >= 28 {
-            let badge = CGRect(x: chipRect.minX - 5, y: chipRect.maxY - 9, width: 14, height: 14)
+        painter.mark(mark, in: placed.frame(header.mark), chipInk)
+        if let badgeLocal = header.badge {
+            let badge = placed.frame(badgeLocal)
             painter.fillRound(badge, radius: 7, citedChip ? chipInk : PVColor.surfaceCard)
             painter.strokeRound(badge, radius: 7, PVColor.surfaceCard, width: 1.5)
             if citedChip {
@@ -419,147 +331,124 @@ private extension EvidenceCardView {
                 painter.symbol(PVSymbol.circleDashed, in: badge.insetBy(dx: 1, dy: 1), PVColor.evidenceUndocumented)
             }
         }
-        let titleX = chipRect.maxX + 10
-        let titleWidth = width - titleX - paddingX - 40
-        if let title {
-            let titleFont = PVFont.nsDisplay(size: titleSize, weight: PVFontWeight.medium)
-            let titleHeight = PVTextMetrics.textHeight(title, width: titleWidth, font: titleFont, maxLines: 2)
-            painter.text(title, in: CGRect(x: titleX, y: header.minY, width: titleWidth, height: titleHeight), font: titleFont, color: titleCited ? PVColor.textPrimary : PVColor.textSecondary, lines: 2)
-            painter.text(typeLine, in: CGRect(x: titleX, y: header.minY + titleHeight + 2, width: titleWidth, height: 14), font: PVFont.nsMono(size: typeSize), color: chipInk, lines: 1, kern: typeKern, uppercased: true)
+        let typeFont = EvidenceCardFonts.typeLine(size: style.typeSize)
+        if let title = header.title {
+            painter.text(
+                title.text, in: placed.frame(title.rect),
+                font: EvidenceCardFonts.title(size: style.titleSize),
+                color: titleCited ? PVColor.textPrimary : PVColor.textSecondary, lines: 2
+            )
+            painter.text(
+                header.typeLine.text, in: placed.frame(header.typeLine.rect),
+                font: typeFont, color: chipInk, lines: 1, kern: style.typeKern, uppercased: true
+            )
         } else {
-            painter.text(typeLine, in: CGRect(x: titleX, y: header.midY - 6, width: titleWidth, height: 14), font: PVFont.nsMono(size: typeSize), color: PVColor.textMuted, lines: 1, kern: typeKern, uppercased: true)
+            painter.text(
+                header.typeLine.text, in: placed.frame(header.typeLine.rect),
+                font: typeFont, color: PVColor.textMuted, lines: 1, kern: style.typeKern, uppercased: true
+            )
         }
-        let iconY = header.minY + 2
-        let deleteX = width - paddingX - 12
-        painter.symbol(PVSymbol.penLine, in: CGRect(x: deleteX - 18, y: iconY, width: 12, height: 12), PVColor.textMuted)
-        painter.symbol(PVSymbol.trash, in: CGRect(x: deleteX, y: iconY, width: 12, height: 12), deleteHovered ? PVColor.danger : PVColor.textMuted)
+        painter.symbol(PVSymbol.penLine, in: placed.frame(header.editIcon), PVColor.textMuted)
+        painter.symbol(PVSymbol.trash, in: placed.frame(header.deleteIcon), deleteHovered ? PVColor.danger : PVColor.textMuted)
     }
 
     static func paintRows(
-        _ rows: [(CatalogObservation, CGRect)],
+        _ rows: [EvidenceCardPlaced<EvidenceCardRowLayout>],
+        observations: [CatalogObservation],
         tint: Color,
         chip: Color,
         ink: Color,
         hovered: String?,
-        width: CGFloat,
-        valueWidth: CGFloat,
-        leading: CGFloat,
-        trailing: CGFloat,
-        orders: NameFormatOrders,
         projectDir: String,
         cardinalityByKey: [String: PropertyCardinality],
-        painter: PVPainter?
+        painter: PVPainter
     ) {
-        guard let painter else { return }
-        for (observation, rect) in rows {
-            let id = EvidenceSubjectCard.editPropertyActionID(observationID: observation.id)
-            let hot = hovered == id
+        for placed in rows {
+            let row = placed.part
+            let rect = placed.frame(row.rect)
+            let hot = hovered == EvidenceSubjectCard.editPropertyActionID(observationID: row.observationID)
             painter.fill(rect, hot ? chip : tint)
             if hot { painter.fill(CGRect(x: 0, y: rect.minY, width: 2, height: rect.height), ink) }
-            let label = observation.propertyLabel.trimmingCharacters(in: .whitespacesAndNewlines)
             painter.text(
-                label.isEmpty ? observation.propertyKey : label,
-                in: CGRect(x: leading, y: rect.minY + 8, width: valueWidth, height: 12),
-                font: PVFont.nsMono(size: 9), color: PVColor.textMuted, lines: 1, kern: 0.7, uppercased: true
+                row.label.text, in: placed.frame(row.label.rect),
+                font: EvidenceCardFonts.rowLabel, color: PVColor.textMuted, lines: 1, kern: 0.7, uppercased: true
             )
-            let negated = EvidenceCitedPropertyMarks.isNegated(observation)
-            let inset = valueInset(observation)
-            let valueX = leading + inset
-            if negated {
+            if let tag = row.negatedTag {
                 painter.text(
-                    negatedTag,
-                    in: CGRect(x: leading, y: rect.minY + 22, width: inset - PVSpacing.space2, height: 14),
-                    font: negatedTagFont, color: PVColor.danger, lines: 1, kern: PVMicroCaps.tracking
+                    tag.text, in: placed.frame(tag.rect),
+                    font: PVMicroCaps.nsFont, color: PVColor.danger, lines: 1, kern: PVMicroCaps.tracking
                 )
             }
-            if let relPath = likenessRelPath(observation) {
+            switch row.value {
+            case .likeness(let relPath, let tile):
                 let image = ThumbnailCache.shared.cachedImage(projectDir: projectDir, relPath: relPath)
-                painter.tile(image, in: CGRect(x: valueX, y: rect.minY + 22, width: likenessTile, height: likenessTile), radius: 4)
-            } else {
+                painter.tile(image, in: placed.frame(tile), radius: 4)
+            case .text(let value):
                 painter.text(
-                    ObservationValueDisplay.string(for: observation, orders: orders),
-                    in: CGRect(x: valueX, y: rect.minY + 22, width: max(valueWidth - inset, 20), height: rect.height - 30),
-                    font: valueFont(observation),
-                    color: negated ? PVColor.danger : PVColor.textPrimary, lines: 2
+                    value.text, in: placed.frame(value.rect),
+                    font: EvidenceCardFonts.value(negated: row.isNegated),
+                    color: row.isNegated ? PVColor.danger : PVColor.textPrimary, lines: 2
                 )
             }
-            painter.symbol(PVSymbol.penLine, in: CGRect(x: width - trailing - 12, y: rect.midY - 6, width: 12, height: 12), PVColor.textFaint)
+            painter.symbol(PVSymbol.penLine, in: placed.frame(row.pencil), PVColor.textFaint)
         }
-        let observations = rows.map(\.0)
         for run in EvidenceCitedPropertyMarks.conflictRuns(in: observations, cardinalityByKey: cardinalityByKey) {
             guard rows.indices.contains(run.lowerBound), rows.indices.contains(run.upperBound - 1) else { continue }
-            let start = rows[run.lowerBound].1
-            let end = rows[run.upperBound - 1].1
-            painter.bracket(CGRect(x: 0, y: start.minY, width: 20, height: end.maxY - start.minY))
+            let start = rows[run.lowerBound]
+            let end = rows[run.upperBound - 1]
+            painter.bracket(CGRect(x: 0, y: start.origin.y, width: 20, height: end.origin.y + end.part.height - start.origin.y))
         }
     }
 
     static func paintAdd(
-        _ rect: CGRect,
-        quiet: Bool,
+        _ placed: EvidenceCardPlaced<EvidenceCardAddRowLayout>,
         canCite: Bool,
         hovered: Bool,
         tint: Color,
         chip: Color,
         ink: Color,
-        paddingX: CGFloat,
-        painter: PVPainter?
+        painter: PVPainter
     ) {
-        guard let painter else { return }
+        let add = placed.part
+        let rect = placed.frame(add.rect)
         let hot = hovered && canCite
-        if !quiet { painter.fill(rect, hot ? chip : tint) }
+        if !add.isQuiet { painter.fill(rect, hot ? chip : tint) }
         if hot { painter.fill(CGRect(x: 0, y: rect.minY, width: 2, height: rect.height), ink) }
         let color: Color = canCite ? (hovered ? PVColor.textPrimary : PVColor.textMuted) : PVColor.textFaint
-        let y = quiet ? rect.minY + 4 : rect.minY + 9
-        painter.symbol(PVSymbol.plus, in: CGRect(x: paddingX, y: y, width: 12, height: 12), color)
+        painter.symbol(PVSymbol.plus, in: placed.frame(add.icon), color)
         painter.text(
             L10n.string(L10n.EvidenceGraph.addProperty),
-            in: CGRect(x: paddingX + 18, y: y - 1, width: rect.width - paddingX - 24, height: 16),
-            font: PVFont.nsBody(size: 12), color: color, lines: 1
+            in: placed.frame(add.label),
+            font: EvidenceCardFonts.add, color: color, lines: 1
         )
     }
 
-    /// Records the footer's hit regions at `y` and advances `y` past it. An
-    /// unpromoted card records Promote over the whole footer; a promoted one
-    /// records the handle row and the Unpromote square from the same parts the
-    /// paint reads. Returns the whole footer rect.
-    private static func recordFooter(
-        placed: EvidenceGraphPlacedSubject,
-        y: inout CGFloat,
-        width: CGFloat,
-        regions: inout [String: CGRect]
-    ) -> CGRect {
-        let footer = CGRect(x: 0, y: y, width: width, height: EvidenceSubjectCard.footerHeight)
-        y += EvidenceSubjectCard.footerHeight
-        if placed.membership == nil {
-            regions[EvidenceSubjectCard.promoteActionID] = footer
-        } else {
-            let parts = EvidenceSubjectCard.promotedFooterParts(footer: footer)
-            regions[EvidenceSubjectCard.openHandleActionID] = parts.handle
-            regions[EvidenceSubjectCard.unpromoteActionID] = parts.slot
-        }
-        return footer
-    }
-
     static func paintFooter(
-        _ rect: CGRect,
-        placed: EvidenceGraphPlacedSubject,
+        _ footer: EvidenceCardPlaced<EvidenceCardFooterLayout>,
+        placed subject: EvidenceGraphPlacedSubject,
         style: PVKindColors,
         hovered: String?,
         pressed: String?,
         orders: NameFormatOrders,
-        painter: PVPainter?
+        painter: PVPainter
     ) {
-        guard let painter else { return }
+        let rect = footer.frame(footer.part.rect)
         painter.fill(rect, style.band)
-        if let membership = placed.membership {
-            let parts = EvidenceSubjectCard.promotedFooterParts(footer: rect)
+        switch footer.part.content {
+        case .promoted(let handleLocal, let hairline, let slotLocal, let refLocal, let nameLocal, let chevronLocal):
+            guard let membership = subject.membership else { return }
+            let handle = footer.frame(handleLocal)
+            let slot = footer.frame(slotLocal)
             let down = pressed == EvidenceSubjectCard.openHandleActionID
             let hot = hovered == EvidenceSubjectCard.openHandleActionID
-            if hot || down { painter.fill(parts.handle, style.ink.opacity(down ? 0.18 : 0.10)) }
-            painter.text(membership.entity.ref, in: CGRect(x: EvidenceSubjectCard.shellPaddingX, y: rect.midY - 7, width: 72, height: 14), font: PVFont.nsMono(size: 10), color: style.ink, lines: 1)
+            if hot || down { painter.fill(handle, style.ink.opacity(down ? 0.18 : 0.10)) }
+            painter.text(
+                membership.entity.ref,
+                in: footer.frame(refLocal),
+                font: EvidenceCardFonts.footerRef, color: style.ink, lines: 1
+            )
             let stored = ConclusionSummaryDisplay.namedTitle(membership: membership, orders: orders)
-            let name = stored?.text ?? L10n.string(placed.kind.descriptor.copy.openPage)
+            let name = stored?.text ?? L10n.string(subject.kind.descriptor.copy.openPage)
             var italic = true
             switch stored {
             case .name?: italic = false
@@ -567,120 +456,37 @@ private extension EvidenceCardView {
             }
             painter.text(
                 name,
-                in: CGRect(x: EvidenceSubjectCard.shellPaddingX + 78, y: rect.midY - 8, width: parts.handle.width - 120, height: 16),
-                font: PVFont.nsBody(size: 12.5, italic: italic), color: style.ink, lines: 1
+                in: footer.frame(nameLocal),
+                font: EvidenceCardFonts.footerName(italic: italic), color: style.ink, lines: 1
             )
-            painter.symbol(PVSymbol.chevronForward, in: CGRect(x: parts.handle.maxX - 27, y: rect.midY - 7, width: 14, height: 14), style.ink)
-            painter.fill(parts.hairline, style.line)
+            painter.symbol(PVSymbol.chevronForward, in: footer.frame(chevronLocal), style.ink)
+            painter.fill(footer.frame(hairline), style.line)
             let unpromoteDown = pressed == EvidenceSubjectCard.unpromoteActionID
             if unpromoteDown || hovered == EvidenceSubjectCard.unpromoteActionID {
                 let side = PVControlSize.sm.height
                 painter.fillRound(
-                    CGRect(x: parts.slot.midX - side / 2, y: parts.slot.midY - side / 2, width: side, height: side),
+                    CGRect(x: slot.midX - side / 2, y: slot.midY - side / 2, width: side, height: side),
                     radius: PVRadius.sm, style.ink.opacity(unpromoteDown ? 0.18 : 0.10)
                 )
             }
             let glyph = PVControlSize.sm.iconGlyphSize
             painter.symbol(
                 PVSymbol.unpromote,
-                in: CGRect(x: parts.slot.midX - glyph / 2, y: parts.slot.midY - glyph / 2, width: glyph, height: glyph),
+                in: CGRect(x: slot.midX - glyph / 2, y: slot.midY - glyph / 2, width: glyph, height: glyph),
                 style.ink
             )
-        } else {
+        case .promote(let icon, let label):
             let hot = hovered == EvidenceSubjectCard.promoteActionID
                 || pressed == EvidenceSubjectCard.promoteActionID
             if hot {
                 painter.fill(rect, style.chip)
                 painter.fill(CGRect(x: 0, y: rect.minY, width: 2, height: rect.height), style.ink)
             }
-            let font = PVFont.nsBody(size: 13, weight: PVFontWeight.medium)
-            let line = PVTextMetrics.fontLineHeight(font)
-            let icon: CGFloat = 13
-            let x = EvidenceSubjectCard.shellPaddingX
-            painter.symbol(
-                PVSymbol.promote,
-                in: CGRect(x: x, y: rect.midY - icon / 2, width: icon, height: icon),
-                style.ink
-            )
+            painter.symbol(PVSymbol.promote, in: footer.frame(icon), style.ink)
             painter.text(
-                L10n.string(L10n.EvidenceGraph.promote),
-                in: CGRect(x: x + icon + 6, y: rect.midY - line / 2, width: rect.width - x - icon - 20, height: line),
-                font: font, color: style.ink, lines: 1
+                L10n.string(L10n.EvidenceGraph.promote), in: footer.frame(label),
+                font: EvidenceCardFonts.promote, color: style.ink, lines: 1
             )
         }
-    }
-}
-
-// MARK: - Text measurement
-
-private extension EvidenceCardView {
-    static var subjectValueWidth: CGFloat {
-        EvidenceSubjectCard.width - EvidenceCitedPropertyMarks.leadingInset(shell: EvidenceSubjectCard.shellPaddingX) - EvidenceSubjectCard.shellPaddingX - 20
-    }
-    static var bridgeValueWidth: CGFloat {
-        EvidenceBridgeCard.width - EvidenceCitedPropertyMarks.leadingInset(shell: EvidenceBridgeCard.shellPaddingX) - EvidenceBridgeCard.shellPaddingX - 20
-    }
-    static var bridgeBodyWidth: CGFloat {
-        EvidenceBridgeCard.width - EvidenceBridgeCard.shellPaddingX * 2 - 20
-    }
-    static var addPropertyRowHeight: CGFloat { PVTextMetrics.fontLineHeight(PVFont.nsBody(size: 12)) + 20 }
-
-    static func typeLine(_ placed: EvidenceGraphPlacedSubject) -> String {
-        typeAndRef(typeLabel: placed.typeLabel, ref: placed.subject.ref)
-    }
-    static func typeRef(_ placed: EvidenceGraphPlacedBridge) -> String {
-        typeAndRef(typeLabel: placed.typeLabel, ref: placed.subject.ref)
-    }
-    private static func typeAndRef(typeLabel: String, ref: String) -> String {
-        let ref = ref.trimmingCharacters(in: .whitespacesAndNewlines)
-        return ref.isEmpty ? typeLabel : "\(typeLabel) · \(ref)"
-    }
-    static func titleBlockHeight(_ placed: EvidenceGraphPlacedSubject) -> CGFloat {
-        let width = EvidenceSubjectCard.width - EvidenceSubjectCard.shellPaddingX * 2 - 78
-        let title = PVTextMetrics.textHeight(placed.titleOrTypeLabel, width: width, font: PVFont.nsDisplay(size: 16, weight: PVFontWeight.medium), maxLines: 2)
-        return title + 2 + PVTextMetrics.fontLineHeight(PVFont.nsMono(size: 10))
-    }
-    static func bridgeTitleBlock(_ placed: EvidenceGraphPlacedBridge) -> CGFloat {
-        PVTextMetrics.textHeight(placed.titleOrTypeLabel, width: bridgeBodyWidth, font: PVFont.nsDisplay(size: 14, weight: PVFontWeight.medium), maxLines: 2) + 1 + PVTextMetrics.fontLineHeight(PVFont.nsMono(size: 9.5))
-    }
-    /// Side of a likeness row's image tile.
-    static var likenessTile: CGFloat { 32 }
-
-    /// The image path when the row holds a depiction, else nil.
-    static func likenessRelPath(_ observation: CatalogObservation) -> String? {
-        guard let path = observation.depiction?.imageRelPath.trimmingCharacters(in: .whitespacesAndNewlines),
-              !path.isEmpty else { return nil }
-        return path
-    }
-
-    static var negatedTag: String { L10n.string(L10n.EvidenceGraph.negatedPrefix).localizedUppercase }
-    static var negatedTagFont: NSFont { PVFont.nsBody(size: PVTypeScale.micro, weight: PVFontWeight.semibold) }
-
-    /// How far a row's value moves right for the negated tag and its gap; 0
-    /// without one. The row's height and its paint both read it.
-    static func valueInset(_ observation: CatalogObservation) -> CGFloat {
-        guard EvidenceCitedPropertyMarks.isNegated(observation) else { return 0 }
-        return PVTextMetrics.textWidth(negatedTag, font: negatedTagFont, kern: PVMicroCaps.tracking) + PVSpacing.space2
-    }
-
-    static func valueFont(_ observation: CatalogObservation) -> NSFont {
-        PVFont.nsBody(size: 13, italic: EvidenceCitedPropertyMarks.isNegated(observation))
-    }
-
-    static func propertyRowHeight(
-        _ observation: CatalogObservation,
-        valueWidth: CGFloat,
-        orders: NameFormatOrders
-    ) -> CGFloat {
-        if likenessRelPath(observation) != nil {
-            return max(EvidenceSubjectCard.propertyRowHeight, PVTextMetrics.fontLineHeight(PVFont.nsMono(size: 9)) + 3 + likenessTile + 16)
-        }
-        let valueHeight = PVTextMetrics.textHeight(
-            ObservationValueDisplay.string(for: observation, orders: orders),
-            width: max(valueWidth - valueInset(observation), 20),
-            font: valueFont(observation),
-            maxLines: 2
-        )
-        return max(EvidenceSubjectCard.propertyRowHeight, PVTextMetrics.fontLineHeight(PVFont.nsMono(size: 9)) + 3 + valueHeight + 16)
     }
 }

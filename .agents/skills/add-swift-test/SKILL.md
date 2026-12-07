@@ -23,6 +23,7 @@ Product logic under test lives in `macos/App/`. Tests live in **`macos/Provenenc
 - To wait on an event the code always reaches, use `waitForEvent` (no deadline); use `waitUntil` for a bounded wait.
 - **No** `GoStore`, `provenencia_call`, dylib, or generated `engine.pb.swift`.
 - **No** XCUITest / view snapshots unless the user asks.
+- **No committed look tests.** A test that renders a view or asserts colour, style, opacity, font or an exact pixel size does not stay in the suite: it draws unlike the app the user sees, costs a build every run, and the user checks the look by hand on every PR (the plan's **Manual check**). While you build a new component or change a look, a throwaway render or pixel capture that proves the change is fine; delete it before you commit. Committed tests cover behavior other code builds on: hit targets and their frames, restack and grow contracts, focus, accessibility, and text that must fit its slot.
 
 Domain, SQLite, and identity stay in `go test`.
 

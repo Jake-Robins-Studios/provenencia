@@ -51,3 +51,7 @@ Spike 20's S20-09Q (scoped, not landed yet) gives a deleted graph's page and its
 
 - **A notice that names the graph.** The notice says an Evidence graph was deleted and not which. A page reached by Back is built new, the graph's name is read from the session and is gone with the graph, and the stored location carries the Source's label, not the graph's. Naming it needs the graph's name on the stored location.
 - **Leaving to the graph's Source page.** It is where the graph was deleted from, and it lists the Source's other graphs. It needs the Source's id on the gone path (the graph's cached value is already dropped) and a second kind of leave beside `leavesForSectionRoot`.
+
+## Bridge cards paint their extra rows with default name orders
+
+Found in S19-02. `EvidenceGraphModel.canvasCard` passes the session's name format to a Subject card's rows but none to a bridge card's, so a bridge's extra property rows format name values with the default orders, not the researcher's profile. This is how `cards` has always built them, and S19-02 kept it so no card changed. Open: whether a bridge's rows should follow the profile as a Subject's do, and if so, where the bridge's summary sentence (built from the snapshot, with its own orders) should read it from.

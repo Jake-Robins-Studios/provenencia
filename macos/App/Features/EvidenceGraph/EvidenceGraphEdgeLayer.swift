@@ -32,9 +32,14 @@ struct EvidenceGraphEdgeLayer: View {
                 let selected = selectedBridgeID == bridge.id
                 let lineWidth: CGFloat = (selected ? 2 : 1.5) * pixel
 
-                let aRect = primaryFrame(a, offset: dragOffsets[a.id] ?? .zero)
-                let bridgeRect = bridgeFrame(bridge, offset: dragOffsets[bridge.id] ?? .zero)
-                let bRect = primaryFrame(b, offset: dragOffsets[b.id] ?? .zero)
+                // A card with no recorded layout has no frame yet, so no segment touches it.
+                guard let aRect = Self.primaryFrame(a, offset: dragOffsets[a.id] ?? .zero, layouts: layouts)
+                    .map({ GraphCanvasCoordinates.documentRect($0, origin: origin) }),
+                    let bridgeRect = Self.bridgeFrame(bridge, offset: dragOffsets[bridge.id] ?? .zero, layouts: layouts)
+                    .map({ GraphCanvasCoordinates.documentRect($0, origin: origin) }),
+                    let bRect = Self.primaryFrame(b, offset: dragOffsets[b.id] ?? .zero, layouts: layouts)
+                    .map({ GraphCanvasCoordinates.documentRect($0, origin: origin) })
+                else { continue }
 
                 // Always primary → bridge so gradient mapping stays unambiguous.
                 strokePrimaryToBridge(
@@ -110,18 +115,22 @@ struct EvidenceGraphEdgeLayer: View {
         )
     }
 
-    private func primaryFrame(_ placed: EvidenceGraphPlacedSubject, offset: CGSize) -> CGRect {
-        GraphCanvasCoordinates.documentRect(
-            EvidenceSubjectCard.edgeFrame(for: placed, dragOffset: offset, layout: layouts[placed.id]),
-            origin: origin
-        )
+    /// Grid-space frame of a primary card at its drag `offset`; nil until its layout is recorded.
+    static func primaryFrame(
+        _ placed: EvidenceGraphPlacedSubject,
+        offset: CGSize,
+        layouts: [String: EvidenceCardLayout]
+    ) -> CGRect? {
+        layouts[placed.id].map { EvidenceSubjectCard.edgeFrame(for: placed, dragOffset: offset, layout: $0) }
     }
 
-    private func bridgeFrame(_ placed: EvidenceGraphPlacedBridge, offset: CGSize) -> CGRect {
-        GraphCanvasCoordinates.documentRect(
-            EvidenceBridgeCard.contentFrame(for: placed, in: snapshot, dragOffset: offset, layout: layouts[placed.id]),
-            origin: origin
-        )
+    /// Grid-space frame of a bridge card at its drag `offset`; nil until its layout is recorded.
+    static func bridgeFrame(
+        _ placed: EvidenceGraphPlacedBridge,
+        offset: CGSize,
+        layouts: [String: EvidenceCardLayout]
+    ) -> CGRect? {
+        layouts[placed.id].map { EvidenceBridgeCard.contentFrame(for: placed, dragOffset: offset, layout: $0) }
     }
 }
 
@@ -158,6 +167,8 @@ struct EvidenceGraphConnectRubberBand: View {
         )
         let cursor = GraphCanvasCoordinates.documentPoint(gridCursor, origin: contentOrigin)
         Canvas { context, _ in
+            // Nothing to leave from until the card's layout is recorded.
+            guard let layout else { return }
             let fromRect = GraphCanvasCoordinates.documentRect(
                 EvidenceSubjectCard.edgeFrame(for: origin, layout: layout),
                 origin: contentOrigin

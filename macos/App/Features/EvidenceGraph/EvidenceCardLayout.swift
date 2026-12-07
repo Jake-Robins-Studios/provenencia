@@ -1,14 +1,15 @@
 import Observation
 import SwiftUI
 
-/// Painted geometry of one graph card, measured by ``EvidenceCardView``.
+/// The hit map of one graph card: its size and the rect of each piece, which
+/// ``EvidenceSubjectCardLayout`` and ``EvidenceBridgeCardLayout`` produce as
+/// their `hitMap` from the same parts ``EvidenceCardView`` paints.
 ///
 /// Cards are paint-only: AppKit (``GraphCanvasPointerController``) owns every
 /// click and routes it through grid-space hit rects. Those rects come
-/// from this measured layout, not from row-height constants, so a hit target
-/// moves with the painted piece it belongs to — wrapped titles, wrapped values,
-/// and taller rows included. Coordinates are card-local (origin = the card's
-/// top-leading corner, before any drag offset).
+/// from this layout, so a hit target moves with the painted piece it belongs
+/// to — wrapped titles, wrapped values, and taller rows included. Coordinates
+/// are card-local (origin = the card's top-leading corner, before any drag offset).
 struct EvidenceCardLayout: Equatable, Sendable {
     /// Painted card size.
     var size: CGSize
@@ -27,31 +28,54 @@ struct EvidenceCardLayout: Equatable, Sendable {
         return CGRect(x: origin.x, y: origin.y + rect.minY, width: size.width, height: rect.height)
     }
 
-    /// Grid-space hit centered on a control. Grows to `minSize` on
-    /// each axis when the painted piece is smaller than the hit. `nil` when
-    /// the region is not painted.
-    func centeredHit(_ id: String, origin: CGPoint, minSize: CGFloat) -> CGRect? {
-        guard let rect = regions[id] else { return nil }
-        let translated = rect.offsetBy(dx: origin.x, dy: origin.y)
-        let width = max(translated.width, minSize)
-        let height = max(translated.height, minSize)
-        return CGRect(
-            x: translated.midX - width / 2,
-            y: translated.midY - height / 2,
-            width: width,
-            height: height
-        )
-    }
-
-    /// Ids of regions whose id starts with `prefix` (e.g. property rows).
-    func regionIDs(withPrefix prefix: String) -> [String] {
-        regions.keys.filter { $0.hasPrefix(prefix) }.sorted()
+    /// Grid-space hit for a region, the region itself translated to the card's `origin`.
+    /// `nil` when the region is not painted.
+    func hit(_ id: String, origin: CGPoint) -> CGRect? {
+        regions[id]?.offsetBy(dx: origin.x, dy: origin.y)
     }
 }
 
-/// Latest measured layout per card id for one graph. Hit targets, edges and
-/// the connect rubber band read it; the row-height constants are only the
-/// first-frame fallback before its view is built.
+/// A card's layout, by kind: the one way from an ``EvidenceCanvasCard`` to its
+/// laid-out parts. ``EvidenceCardView`` paints it, and its ``hitMap`` is what hit
+/// targets, edges and the pointer read.
+enum EvidenceCardShape: Equatable, Sendable {
+    case subject(EvidenceSubjectCardLayout)
+    case bridge(EvidenceBridgeCardLayout)
+
+    @MainActor
+    init(card: EvidenceCanvasCard) {
+        switch card.placed {
+        case .subject(let placed):
+            self = .subject(EvidenceSubjectCardLayout(
+                placed: placed, connectingFrom: card.state.isConnectingFrom, orders: card.nameOrders
+            ))
+        case .bridge(let placed):
+            self = .bridge(EvidenceBridgeCardLayout(
+                placed: placed, summary: card.text.summary ?? "", orders: card.nameOrders
+            ))
+        }
+    }
+
+    /// The property rows of the card, in order.
+    var rows: [EvidenceCardPlaced<EvidenceCardRowLayout>] {
+        switch self {
+        case .subject(let layout): layout.rows
+        case .bridge(let layout): layout.rows
+        }
+    }
+
+    @MainActor
+    var hitMap: EvidenceCardLayout {
+        switch self {
+        case .subject(let layout): layout.hitMap
+        case .bridge(let layout): layout.hitMap
+        }
+    }
+}
+
+/// Latest hit map per card id for one graph. Hit targets, edges and the connect
+/// rubber band read it; a card whose view is not built yet has none, and no
+/// target, edge or rubber band touches it.
 @MainActor
 @Observable
 final class EvidenceCardLayoutStore {

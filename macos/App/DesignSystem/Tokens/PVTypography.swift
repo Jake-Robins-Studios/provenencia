@@ -200,6 +200,8 @@ enum PVFontRegistration {
 /// table's column titles read these.
 enum PVMicroCaps {
     static let font = PVFont.body(size: PVTypeScale.micro, weight: PVFontWeight.semibold)
+    /// The AppKit face of ``font``, for painted and measured text.
+    static var nsFont: NSFont { PVFont.nsBody(size: PVTypeScale.micro, weight: PVFontWeight.semibold) }
     static let tracking = PVTypeScale.micro * PVTracking.caps
 
     /// A column title as `Text`, which a `TableColumn` takes and which has no `textCase`: the words

@@ -114,11 +114,6 @@ struct EvidenceGraphDocumentBody: View {
         snapshot.bridges
     }
 
-    /// Card copy formatted with the snapshot; card views format nothing.
-    private var text: EvidenceGraphText {
-        model.displayText
-    }
-
     private var inputMode: EvidenceCanvasInputMode {
         model.inputMode
     }
@@ -283,49 +278,46 @@ struct EvidenceGraphDocumentBody: View {
     /// Hit rects at rest. Mid-drag the pointer owns the gesture and never
     /// hit-tests, and offsets are cleared before the drop's update.
     private func publishHitTargets() {
+        pointer.hitTargets = Self.hitTargets(
+            subjects: subjects, bridges: bridges, layouts: cardLayouts.layouts, canCite: model.canCite
+        )
+    }
+
+    /// One target per card whose layout is recorded, bridges first; a card without one has none yet.
+    static func hitTargets(
+        subjects: [EvidenceGraphPlacedSubject],
+        bridges: [EvidenceGraphPlacedBridge],
+        layouts: [String: EvidenceCardLayout],
+        canCite: Bool
+    ) -> [GraphCanvasHitTarget] {
         var targets: [GraphCanvasHitTarget] = []
         for placed in bridges {
+            guard let layout = layouts[placed.id] else { continue }
             targets.append(
                 GraphCanvasHitTarget(
                     id: placed.id,
-                    frame: EvidenceBridgeCard.contentFrame(
-                        for: placed,
-                        in: snapshot,
-                        layout: cardLayouts.layout(for: placed.id)
-                    ),
+                    frame: EvidenceBridgeCard.contentFrame(for: placed, layout: layout),
                     acceptsConnect: false,
-                    actions: EvidenceBridgeCard.actionTargets(
-                        for: placed,
-                        in: snapshot,
-                        canCite: model.canCite,
-                        layout: cardLayouts.layout(for: placed.id)
-                    )
+                    actions: EvidenceBridgeCard.actionTargets(for: placed, canCite: canCite, layout: layout)
                 )
             )
         }
         for placed in subjects {
+            guard let layout = layouts[placed.id] else { continue }
             targets.append(
                 GraphCanvasHitTarget(
                     id: placed.id,
-                    frame: EvidenceSubjectCard.edgeFrame(
-                        for: placed,
-                        layout: cardLayouts.layout(for: placed.id)
-                    ),
+                    frame: EvidenceSubjectCard.edgeFrame(for: placed, layout: layout),
                     acceptsConnect: true,
-                    actions: EvidenceSubjectCard.actionTargets(
-                        for: placed,
-                        canCite: model.canCite,
-                        layout: cardLayouts.layout(for: placed.id)
-                    )
+                    actions: EvidenceSubjectCard.actionTargets(for: placed, canCite: canCite, layout: layout)
                 )
             )
         }
-        pointer.hitTargets = targets
+        return targets
     }
 
     /// What every card draws, bridges first so subjects paint above them.
     private var cards: [EvidenceCanvasCard] {
-        let text = text
         let hovered = pointer.hoveredItemAction
         let pressed = pointer.pressedItemAction
         func state(_ id: String) -> EvidenceCanvasCard.State {
@@ -340,23 +332,12 @@ struct EvidenceGraphDocumentBody: View {
             )
         }
         let cardinalityByKey = fieldsHandle.value?.cardinalityByKey ?? [:]
+        let snapshot = snapshot
+        let text = model.displayText
         return bridges.map { placed in
-            EvidenceCanvasCard(
-                placed: .bridge(placed),
-                text: text[bridge: placed, in: snapshot],
-                state: state(placed.id),
-                projectDir: model.session.projectKey.projectDir,
-                cardinalityByKey: cardinalityByKey
-            )
+            model.canvasCard(.bridge(placed), text: text, state: state(placed.id), snapshot: snapshot, cardinalityByKey: cardinalityByKey)
         } + subjects.map { placed in
-            EvidenceCanvasCard(
-                placed: .subject(placed),
-                text: text[subject: placed],
-                state: state(placed.id),
-                nameOrders: model.session.nameFormat,
-                projectDir: model.session.projectKey.projectDir,
-                cardinalityByKey: cardinalityByKey
-            )
+            model.canvasCard(.subject(placed), text: text, state: state(placed.id), snapshot: snapshot, cardinalityByKey: cardinalityByKey)
         }
     }
 

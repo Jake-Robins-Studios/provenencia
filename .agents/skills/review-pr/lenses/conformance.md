@@ -126,7 +126,7 @@ test can reach; then give exact manual steps.
 | Severity | Use when |
 | --- | --- |
 | **blocker** | An AC not met; an Out line implemented; a regression in an existing flow; data written wrong or lost; a Decision ignored |
-| **major** | A missing test for an AC or a boundary; an edge case the old code handled; a DoD docs line skipped |
+| **major** | A missing test for an AC or a boundary (not for a purely visual AC: that is a manual check, and a committed look test is itself a finding, per `add-swift-test`); an edge case the old code handled; a DoD docs line skipped |
 | **minor** | A weak test; scope noise with no behavior change |
 | **nit** | Test naming, commit wording |
 

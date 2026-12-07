@@ -266,8 +266,8 @@ Both layers use the kit's tokens (`PVColor`, `PVSpacing`, type styles) and paint
 
 **Existing code is in scope.** Decided 2026-12-01. Where today's Evidence graph code doesn't meet these standards, refactoring it comes first. What stands out:
 
-- **Layout and paint are one function.** `EvidenceCardView.subject(…)` and `.bridge(…)` measure a card by running the paint code with an optional `PVPainter`. Splitting these into a layout value and a painter that reads it is what lets the live card share the painted card's layout.
-- **Geometry is spread across constants and measurement.** `EvidenceSubjectCard` holds fixed heights (row 46, header 28, footer 36) beside the measured layout. One layout type should own them.
+- **Layout and paint are one function.** Done in S19-02: each part of a card (header, row, Add property row, footer) is a layout value built from content and width, `EvidenceSubjectCardLayout` and `EvidenceBridgeCardLayout` stack them, and `EvidenceCardView` only paints them. The live card can now share the painted card's layout.
+- **Geometry is spread across constants and measurement.** Done in S19-02: the part layouts and the kind layouts own the heights (row minimum 46, header, footer 36), and `EvidenceSubjectCard` and `EvidenceBridgeCard` keep only the card width, the action ids and the frame and hit reads from a recorded layout.
 - **The graph model does many jobs.** `EvidenceGraphModel` (about 1,400 lines) holds the files row, armed tools, create and edit sheets, Promote and Unpromote, composer locations and the graph read. Split it by concern first, so the selected Citation and the focus model have a home.
 - **Tool and sheet state are two enums.** The loose flags became `EvidenceGraphTool` and `EvidenceGraphSheet`, and the selection became `GraphCanvasSelection` (A-32, S12-37, S19-01).
 - **`EvidenceGraphView`** (about 1,200 lines) holds the header, files row, callouts, palette and sheets together. The Citations control and the Graph menu aren't added to it as is.

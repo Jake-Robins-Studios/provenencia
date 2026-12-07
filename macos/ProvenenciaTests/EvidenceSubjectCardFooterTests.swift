@@ -8,60 +8,29 @@ import Testing
 @Suite
 @MainActor
 struct EvidenceSubjectCardFooterTests {
-    private let membership = CatalogSubjectMembership(
-        subjectID: "s1",
-        claimID: "c1",
-        entity: CatalogCanonicalEntity(id: "e1", ref: "PER-7KD45", subjectTypeID: "type-person", label: ""),
-        kind: "person"
-    )
-
-    private func placed(cited: Bool, promoted: Bool, kind: EvidencePrimaryKind = .person) -> EvidenceGraphPlacedSubject {
-        let observations: [CatalogObservation] = cited ? [
-            CatalogObservation(
-                id: "o1", ref: "OBS-1", citationID: "c-1", subjectID: "s1", propertyID: "p1",
-                polarity: "positive", valueText: "James Robins", valueInteger: nil,
-                valueDateID: "", valueNameID: "", valueSubjectID: "", valueTermID: "",
-                propertyKey: "name", propertyLabel: "Name", propertyValueType: "text"
-            ),
-        ] : []
-        return EvidenceGraphPlacedSubject(
-            subject: CatalogSubject(
-                id: "s1", ref: "CPR-2AB91", sourceID: "src", subjectTypeID: "type-\(kind.rawValue)",
-                label: "James Robins", description: ""
-            ),
-            kind: kind,
-            typeLabel: "Person",
-            gridX: 3,
-            gridY: 3,
-            isCited: cited,
-            observations: observations,
-            membership: promoted ? membership : nil
-        )
-    }
-
     @Test(arguments: [true, false])
     func promotingNeverChangesCardHeight(cited: Bool) {
-        let before = EvidenceSubjectCard.contentHeight(for: placed(cited: cited, promoted: false))
-        let after = EvidenceSubjectCard.contentHeight(for: placed(cited: cited, promoted: true))
+        let before = restingHitMap(placedSubject(rows: cited ? 1 : 0, promoted: false)).size.height
+        let after = restingHitMap(placedSubject(rows: cited ? 1 : 0, promoted: true)).size.height
         #expect(before == after)
     }
 
     @Test func citedFooterAddsHairlineAndSlot() {
-        var noFooter = EvidenceSubjectCard.shellPaddingTop + EvidenceSubjectCard.headerHeight
-        noFooter += EvidenceSubjectCard.headerToBodyGap + EvidenceSubjectCard.stackHairline
-            + EvidenceSubjectCard.propertyRowHeight + EvidenceSubjectCard.stackHairline
-            + EvidenceSubjectCard.addPropertyInStackHeight
-        let height = EvidenceSubjectCard.contentHeight(for: placed(cited: true, promoted: false))
-        #expect(height == noFooter + EvidenceSubjectCard.stackHairline + EvidenceSubjectCard.footerHeight)
+        let layout = EvidenceSubjectCardLayout(
+            placed: placedSubject(rows: 1, promoted: false), connectingFrom: false, orders: NameFormatOrders()
+        )
+        #expect(layout.footer.origin.y == layout.add.origin.y + layout.add.part.height + EvidenceCardRowLayout.hairline)
+        #expect(layout.size.height == layout.footer.origin.y + EvidenceCardFooterLayout.height)
     }
 
     @Test(arguments: [true, false])
     func footerTargetIsFullWidthAtTheBottom(cited: Bool) {
-        let card = placed(cited: cited, promoted: false)
-        let frame = EvidenceSubjectCard.edgeFrame(for: card)
-        let targets = EvidenceSubjectCard.actionTargets(for: card, canCite: true)
+        let card = placedSubject(rows: cited ? 1 : 0, promoted: false)
+        let layout = restingHitMap(card)
+        let frame = EvidenceSubjectCard.edgeFrame(for: card, layout: layout)
+        let targets = EvidenceSubjectCard.actionTargets(for: card, canCite: true, layout: layout)
         let promote = targets.first { $0.id == EvidenceSubjectCard.promoteActionID }
-        #expect(EvidenceSubjectCard.footerHeight == 36)
+        #expect(EvidenceCardFooterLayout.height == 36)
         #expect(promote?.frame == CGRect(
             x: frame.minX, y: frame.maxY - 36, width: EvidenceSubjectCard.width, height: 36
         ))
@@ -73,9 +42,10 @@ struct EvidenceSubjectCardFooterTests {
     }
 
     @Test func promotedFooterSplitsHandleAndUnpromote() throws {
-        let card = placed(cited: true, promoted: true)
-        let frame = EvidenceSubjectCard.edgeFrame(for: card)
-        let targets = EvidenceSubjectCard.actionTargets(for: card, canCite: true, layout: nil)
+        let card = placedSubject(rows: 1, promoted: true)
+        let layout = restingHitMap(card)
+        let frame = EvidenceSubjectCard.edgeFrame(for: card, layout: layout)
+        let targets = EvidenceSubjectCard.actionTargets(for: card, canCite: true, layout: layout)
         let handle = try #require(targets.first { $0.id == EvidenceSubjectCard.openHandleActionID })
         let unpromote = try #require(targets.first { $0.id == EvidenceSubjectCard.unpromoteActionID })
         #expect(!handle.frame.intersects(unpromote.frame))
@@ -87,8 +57,8 @@ struct EvidenceSubjectCardFooterTests {
         #expect(unpromote.help == "Unpromote")
         #expect(handle.help == nil)
 
-        for other in [placed(cited: true, promoted: false), placed(cited: false, promoted: false)] {
-            let ids = EvidenceSubjectCard.actionTargets(for: other, canCite: true).map(\.id)
+        for other in [placedSubject(rows: 1, promoted: false), placedSubject(rows: 0, promoted: false)] {
+            let ids = EvidenceSubjectCard.actionTargets(for: other, canCite: true, layout: restingHitMap(other)).map(\.id)
             #expect(!ids.contains(EvidenceSubjectCard.unpromoteActionID))
         }
 
@@ -115,27 +85,30 @@ struct EvidenceSubjectCardFooterTests {
             rule: CatalogConnectRule.bridge(EvidenceBridgeKind.relationship.rawValue, in: CatalogConnectRule.productMatrix)
         )
         let snapshot = EvidenceGraphSnapshot(graphId: "x", bridges: [bridge])
-        let bridgeIDs = EvidenceBridgeCard.actionTargets(for: bridge, in: snapshot, canCite: true).map(\.id)
+        let bridgeIDs = EvidenceBridgeCard.actionTargets(
+            for: bridge, canCite: true, layout: restingHitMap(bridge, in: snapshot)
+        ).map(\.id)
         #expect(!bridgeIDs.contains(EvidenceSubjectCard.unpromoteActionID))
     }
 
     @Test func membershipSwapsPromoteForOpenHandle() {
-        let card = placed(cited: true, promoted: true)
-        let ids = EvidenceSubjectCard.actionTargets(for: card, canCite: true).map(\.id)
+        let card = placedSubject(rows: 1, promoted: true)
+        let ids = EvidenceSubjectCard.actionTargets(for: card, canCite: true, layout: restingHitMap(card)).map(\.id)
         #expect(ids.contains(EvidenceSubjectCard.openHandleActionID))
         #expect(!ids.contains(EvidenceSubjectCard.promoteActionID))
     }
 
     @Test func promoteNeedsNoArtifact() {
-        let ids = EvidenceSubjectCard.actionTargets(for: placed(cited: false, promoted: false), canCite: false).map(\.id)
+        let card = placedSubject(rows: 0, promoted: false)
+        let ids = EvidenceSubjectCard.actionTargets(for: card, canCite: false, layout: restingHitMap(card)).map(\.id)
         #expect(ids.contains(EvidenceSubjectCard.promoteActionID))
         #expect(!ids.contains(EvidenceSubjectCard.addPropertyActionID))
     }
 
     @Test func footerAccessibilityNames() {
-        #expect(EvidenceSubjectCard.footerAccessibilityActionName(for: placed(cited: true, promoted: false))
+        #expect(EvidenceSubjectCard.footerAccessibilityActionName(for: placedSubject(rows: 1, promoted: false))
             == L10n.EvidenceGraph.promoteAccessibility(label: "James Robins", ref: "CPR-2AB91"))
-        #expect(EvidenceSubjectCard.footerAccessibilityActionName(for: placed(cited: true, promoted: true))
+        #expect(EvidenceSubjectCard.footerAccessibilityActionName(for: placedSubject(rows: 1, promoted: true))
             == L10n.EvidenceGraph.openHandleAccessibility(kind: .person, ref: "PER-7KD45"))
     }
 

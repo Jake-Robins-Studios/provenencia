@@ -83,9 +83,9 @@ struct EvidenceCanvasCardContent {
     let navigation: WorkspaceNavigation
     let layouts: EvidenceCardLayoutStore
 
-    /// The subject or bridge card's view. Records the measured hit layout
-    /// before the canvas sizes the view, so edges and pointer targets exist
-    /// for the opening batch.
+    /// The subject or bridge card's view. Records its hit map before the
+    /// canvas sizes the view, so edges and pointer targets exist for the
+    /// opening batch.
     func cardView(for card: EvidenceCanvasCard) -> EvidenceCardView {
         let view = EvidenceCardView(card: card, actions: accessibilityActions(for: card))
         layouts.record(view.layout, for: card.id)
