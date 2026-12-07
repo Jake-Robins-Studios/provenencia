@@ -1731,8 +1731,9 @@ struct CitationComposerModelTests {
         #expect(model.phase == .subjectMissing)
     }
 
-    @Test func newSubjectOptionsComeFromPlaceableTypes() async {
+    @Test func newSubjectOptionsComeFromPlaceableTypes() async throws {
         let store = makeStore()
+        store.subjectTypePresentations = try goSubjectTypePresentations()
         seedArtifact(store)
         let model = makeModel(store: store)
         await model.prepare()
@@ -1825,7 +1826,7 @@ struct CitationComposerModelTests {
         ))
         model.session.setQueryValue(canvasKey, value: EvidenceGraphRows(graphId: graphID))
         model.session.setQueryValue(propertiesKey, value: PropertiesSnapshot.empty)
-        let propertiesBefore = store.getPropertiesWorkspaceCalls
+        let propertiesBefore = store.script.calls(CoreMethod.getPropertiesWorkspace).count
 
         model.beginPropertyDraft(subjectID: subjectID)
         model.mutateProperty { $0.values.propertyID = occupationPropertyID }
@@ -1847,7 +1848,7 @@ struct CitationComposerModelTests {
         let canvas: QueryHandle<EvidenceGraphRows> = try #require(model.session.queryHandle(canvasKey))
         #expect(!canvas.isStale)
         let properties: QueryHandle<PropertiesSnapshot> = try #require(model.session.queryHandle(propertiesKey))
-        #expect(properties.isStale || store.getPropertiesWorkspaceCalls > propertiesBefore)
+        #expect(properties.isStale || store.script.calls(CoreMethod.getPropertiesWorkspace).count > propertiesBefore)
         #expect(model.customTermDraft == nil)
         if case .property(let draft) = model.authoring {
             #expect(draft.values.valueFields.valueTermID.isEmpty == false)

@@ -155,11 +155,9 @@ final class FakeStore: GenealogyStore, @unchecked Sendable {
     var getSourceMoveImpactError: Error?
     /// While on, `getSourceMoveImpact` suspends after recording the call and before it replies.
     let getSourceMoveImpactHold = FakeHold()
-    var moveToSourceCalls: [(seed: CatalogSourceMoveSeed, target: String)] = []
-    var moveToSourceError: Error?
-    /// The effects a successful `moveToSource` returns; the default names both Sources in
-    /// `sourceScopes` and `source_holdings`. A test of a move the default does not describe scripts them.
-    var moveToSourceEffects: CatalogWriteEffects?
+    /// The effects a successful `moveToSource` returns, as Go would compose them; a test that reads
+    /// what a move touched seeds them. The fake composes none.
+    var moveToSourceEffects: CatalogWriteEffects = .empty
     var credibilityBySource: [String: CatalogCredibilityAssessment] = [:]
     /// What `getSourceWorkspace` reports as each Source's date requirement.
     var dateRequirementBySource: [String: CatalogCitationRequirement] = [:]
@@ -183,35 +181,23 @@ final class FakeStore: GenealogyStore, @unchecked Sendable {
     /// The last Done the page sent, for tests.
     var lastPromoteBatch: [CatalogPromoteBatchRow]?
     /// Each kind's summaries as Go would compose them, seeded by tests in list order. FakeStore does
-    /// not reconcile, walk, or title them; Go owns those rules (`conclusionsummaries`, `eventtitle`)
-    /// and their tests. A kind with no entry lists nothing, except Persons, which compose from the
-    /// memberships as `personSummaries()` does; an entry for Persons returns its rows (keys as the
-    /// test gives them) in their place.
+    /// not reconcile, walk, order or title them; Go owns those rules (`conclusionsummaries`,
+    /// `eventtitle`) and their tests. A kind with no entry lists nothing.
     var seededConclusionSummaries: [EvidencePrimaryKind: [CatalogConclusionSummary]] = [:]
     /// Event card titles Go would choose, per Evidence graph then Subject id.
     var eventTitlesByGraph: [String: [String: CatalogSourceEventTitle]] = [:]
-    /// A handle's detail as Go would compose it, seeded by tests. Persons
-    /// without a seed fall back to the name mirror below.
+    /// A handle's detail as Go would compose it, seeded by tests. An id with no seed is unknown:
+    /// `getConclusionDetail` throws `conclusionNotFound`.
     var seededConclusionDetails: [String: CatalogConclusionDetail] = [:]
     /// A Person's claims as Go would group them, seeded by tests. An entity
-    /// with no seed is unknown (an empty list is a seeded Person with none).
+    /// with no seed is unknown, `conclusionNotFound` (an empty list is a seeded Person with none).
     var seededPersonClaims: [String: [CatalogPersonClaimGroup]] = [:]
-    /// A Person's family by entity id; an unseeded id throws `conclusiondetails.not_found`.
+    /// A Person's family by entity id; an unseeded id throws `conclusionNotFound`.
     var seededPersonFamilies: [String: CatalogPersonFamily] = [:]
-    /// A Person's timeline events by entity id; an unseeded id throws `conclusiondetails.not_found`.
+    /// A Person's timeline events by entity id; an unseeded id throws `conclusionNotFound`.
     var seededPersonEvents: [String: CatalogPersonTimeline] = [:]
-    /// A Person's record links by entity id; an unseeded id throws `conclusiondetails.not_found`.
+    /// A Person's record links by entity id; an unseeded id throws `conclusionNotFound`.
     var seededPersonRecordLinks: [String: CatalogPersonRecordLinks] = [:]
-    /// When set, `getPersonRecordLinks` throws it instead of answering.
-    var getPersonRecordLinksError: Error?
-    /// When set, `getConclusionDetail` throws it instead of answering (a seed still answers once it is nil).
-    var getConclusionDetailError: Error?
-    /// When set, `getPersonFamily` throws it instead of answering.
-    var getPersonFamilyError: Error?
-    /// When set, `listPersonClaims` throws it instead of answering.
-    var listPersonClaimsError: Error?
-    /// Optional delay before each `getPersonRecordLinks` answers (previews of the loading state).
-    var personRecordLinksDelayNanoseconds: UInt64 = 0
     /// The Identity Claim Promote wrote per Subject id.
     var claimBySubject: [String: CatalogIdentityClaim] = [:]
     var subjectPositionsBySubject: [String: CatalogSubjectPosition] = [:]
@@ -228,6 +214,8 @@ final class FakeStore: GenealogyStore, @unchecked Sendable {
     var valueTypeRules: [CatalogPropertyValueTypeRule] = []
     var propertyTermsByProperty: [String: [CatalogPropertyTerm]] = [:]
     var subjectTypePropertiesByType: [String: [CatalogSubjectTypeProperty]] = [:]
+    /// What `getPropertiesWorkspace` returns per type key; a type with no entry has none. A test
+    /// that needs Go's presentations seeds `goSubjectTypePresentations()`.
     var subjectTypePresentations: [String: CatalogSubjectTypePresentation] = [:]
     var connectRules: [CatalogConnectRule] = CatalogConnectRule.productMatrix
     /// Observations by the Evidence graph of their Subject.
@@ -245,7 +233,12 @@ final class FakeStore: GenealogyStore, @unchecked Sendable {
     var recordedCalls: [String] = []
     /// Scripts failures, holds and the call log by `CoreMethod`. A method joins by calling
     /// `try await script.enter(CoreMethod.x, arguments)` first and adding its `CoreMethod` to `wired`.
-    let script = FakeScript(wired: [CoreMethod.getInstallIdentity, CoreMethod.getProjectInfo, CoreMethod.listMetadataFields, CoreMethod.removeActiveProject, CoreMethod.closeCatalogSession])
+    let script = FakeScript(wired: [
+        CoreMethod.getInstallIdentity, CoreMethod.getProjectInfo, CoreMethod.listMetadataFields, CoreMethod.removeActiveProject, CoreMethod.closeCatalogSession,
+        CoreMethod.listConclusionSummaries, CoreMethod.getConclusionDetail, CoreMethod.listPersonClaims, CoreMethod.getPersonFamily,
+        CoreMethod.getPersonRecordLinks, CoreMethod.listPersonEvents, CoreMethod.getProvenanceRecords, CoreMethod.listSubjectMemberships,
+        CoreMethod.moveToSource, CoreMethod.deleteProperty, CoreMethod.getDeleteImpact, CoreMethod.getPropertiesWorkspace,
+    ])
     /// Optional delay before each `createCitationWithObservations` (race tests).
     var createCitationDelayNanoseconds: UInt64 = 0
     /// When set, `listSources` throws instead of returning the in-memory list.
@@ -253,12 +246,6 @@ final class FakeStore: GenealogyStore, @unchecked Sendable {
     /// The graph id of each `listSubjects` call, in order.
     var listSubjectsGraphIDs: [String] = []
     var getSourceWorkspaceCalls = 0
-    /// Each `listConclusionSummaries` call's kind and `entityIDs`, in order (nil ids: the whole read).
-    var listConclusionSummariesCalls: [(kind: EvidencePrimaryKind, ids: [String]?)] = []
-    /// When a kind is set, `listConclusionSummaries` throws on every call for it.
-    var listConclusionSummariesError: [EvidencePrimaryKind: Error] = [:]
-    var getPropertiesWorkspaceCalls = 0
-    var getPropertiesWorkspaceError: Error?
     /// What `getUsedBy` returns, per kind: seeded counts, not a rule.
     var usedByByKind: [CatalogUsedByKind: [String: Int]] = [:]
     /// The kind of each `getUsedBy` call, in order.
@@ -360,8 +347,6 @@ final class FakeStore: GenealogyStore, @unchecked Sendable {
     var listEvidenceGraphsSourceIDs: [String?] = []
     /// While on, `listEvidenceGraphs` suspends after recording the call and before it reads.
     let listEvidenceGraphsHold = FakeHold()
-    /// While on, `getConclusionDetail` suspends before it reads.
-    let getConclusionDetailHold = FakeHold()
     /// How many times `listSources` was called.
     var listSourcesCalls = 0
     /// The ids of every `listSources(projectDir:sourceIDs:)` call, in order.
@@ -464,14 +449,9 @@ final class FakeStore: GenealogyStore, @unchecked Sendable {
     /// When set, an `updateSourceType` that carries formats answers this reply and
     /// saves nothing (a refused write); otherwise it stores them in `citationFormatsByType`.
     var updateSourceTypeFormatsReply: CatalogCitationFormatsReply?
-    /// What `getProvenanceRecords` answers, by request; an unlisted request answers no owners, no citations and empty inputs.
+    /// What `getProvenanceRecords` answers, by request, as Go would compose it; an unlisted request
+    /// answers no owners, no citations and empty inputs.
     var provenanceRecordsReplies: [CatalogProvenanceRequest: CatalogProvenanceSheetRead] = [:]
-    /// Awaited before a `getProvenanceRecords` reply.
-    let provenanceRecordsHold = FakeHold()
-    /// The request of every `getProvenanceRecords` call, in order.
-    private(set) var provenanceRecordsCalls: [CatalogProvenanceRequest] = []
-    /// When set, `getProvenanceRecords` throws.
-    var provenanceRecordsError: Error?
     /// What `renderCitationPreview` answers, by form; a form with no entry renders nothing.
     var previewReplies: [CitationForm: CatalogCitationPreview] = [:]
     /// The arguments of every `renderCitationPreview` call, in order.
@@ -862,6 +842,11 @@ final class FakeStore: GenealogyStore, @unchecked Sendable {
 
     /// The create time `insertSource` gives a Source that has none, as the engine reads it back.
     static let createdAtStamp = "2026-11-24T10:00:00Z"
+
+    /// The engine's answer for a Person (or other handle) it does not know, merged or deleted.
+    static let conclusionNotFound: Error = CoreInvokeError.coded(
+        status: 1, code: "conclusiondetails.not_found", kind: .user, params: []
+    )
 
     /// The engine's answer for a deleted Source.
     static let sourceNotFound: Error = CoreInvokeError.coded(
@@ -1273,10 +1258,9 @@ final class FakeStore: GenealogyStore, @unchecked Sendable {
         seed: CatalogSourceMoveSeed,
         targetSourceID: String
     ) async throws -> CatalogSourceMoveResult {
-        try withState {
-            moveToSourceCalls.append((seed, targetSourceID))
+        try await script.enter(CoreMethod.moveToSource, (seed: seed, target: targetSourceID))
+        return try withState {
             markCatalogSessionHeld(projectDir)
-            if let moveToSourceError { throw moveToSourceError }
             guard let impact = sourceMoveImpacts[seed.id] else {
                 preconditionFailure("no scripted move impact for \(seed.id)")
             }
@@ -1310,17 +1294,11 @@ final class FakeStore: GenealogyStore, @unchecked Sendable {
             } else if impact.leavesNoGraph {
                 defaultGraphID = "default-\(origin)"
             }
-            let effects = moveToSourceEffects ?? {
-                var e = CatalogWriteEffects()
-                e.sourceScopes = [origin, targetSourceID]
-                e.reads = [CatalogWriteEffectsRead(read: .sourceHoldings, ids: [origin, targetSourceID])]
-                return e
-            }()
             return CatalogSourceMoveResult(
                 artifactIDs: impact.artifacts.map(\.id),
                 graphIDs: impact.graphs.map(\.id),
                 defaultGraphID: defaultGraphID,
-                effects: effects
+                effects: moveToSourceEffects
             )
         }
     }
@@ -1538,22 +1516,10 @@ final class FakeStore: GenealogyStore, @unchecked Sendable {
     func getProvenanceRecords(projectDir: String, request: CatalogProvenanceRequest) async throws
         -> CatalogProvenanceSheetRead
     {
-        await provenanceRecordsHold.wait()
-        return try withState {
+        try await script.enter(CoreMethod.getProvenanceRecords, request)
+        return withState {
             markCatalogSessionHeld(projectDir)
-            provenanceRecordsCalls.append(request)
-            if let provenanceRecordsError { throw provenanceRecordsError }
-            if let reply = provenanceRecordsReplies[request] { return reply }
-            // A field row's read: the name field of each owner asked, with its records.
-            guard case .fields(let pairs) = request else { return CatalogProvenanceSheetRead() }
-            let sources = sourcesByProject[projectDir] ?? []
-            let owners = pairs.compactMap { pair -> CatalogOwnerField? in
-                let group = membershipBySubject.values.filter { $0.entity.id == pair.ownerID }
-                guard let entity = group.first?.entity else { return nil }
-                let field = nameField(memberIDs: Set(group.map(\.subjectID)), sources: sources)
-                return field.propertyID == pair.propertyID ? CatalogOwnerField(entity: entity, field: field) : nil
-            }
-            return CatalogProvenanceSheetRead(owners: owners)
+            return provenanceRecordsReplies[request] ?? CatalogProvenanceSheetRead()
         }
     }
 
@@ -2174,22 +2140,12 @@ final class FakeStore: GenealogyStore, @unchecked Sendable {
     }
 
     func listSubjectMemberships(projectDir: String, graphID: String) async throws -> [CatalogSubjectMembership] {
+        try await script.enter(CoreMethod.listSubjectMemberships, graphID)
         // Reads do not append to `recordedCalls`: graph reads run as parallel
         // `async let`s beside position writes that log their calls.
         return withState {
             markCatalogSessionHeld(projectDir)
-            let summaries = Dictionary(
-                personSummaries().map { ($0.entity.id, $0) },
-                uniquingKeysWith: { first, _ in first }
-            )
-            return (subjectsByGraph[graphID] ?? []).compactMap { subject -> CatalogSubjectMembership? in
-                guard var membership = membershipBySubject[subject.id] else { return nil }
-                // A seeded summary stands; a person's is otherwise the composed one.
-                if membership.summary == nil {
-                    membership.summary = summaries[membership.entity.id].map { .person($0) }
-                }
-                return membership
-            }
+            return (subjectsByGraph[graphID] ?? []).compactMap { membershipBySubject[$0.id] }
         }
     }
 
@@ -2202,13 +2158,11 @@ final class FakeStore: GenealogyStore, @unchecked Sendable {
         kind: EvidencePrimaryKind,
         entityIDs: [String]?
     ) async throws -> [CatalogConclusionSummary] {
+        try await script.enter(CoreMethod.listConclusionSummaries, (kind: kind, ids: entityIDs))
         // A read: no `recordedCalls`.
-        try withState {
-            listConclusionSummariesCalls.append((kind, entityIDs))
-            if let error = listConclusionSummariesError[kind] { throw error }
+        return withState {
             markCatalogSessionHeld(projectDir)
-            let whole = seededConclusionSummaries[kind] ?? (kind == .person ? personSummaries().map { .person($0) } : [])
-            return Self.filtered(whole, to: entityIDs)
+            return Self.filtered(seededConclusionSummaries[kind] ?? [], to: entityIDs)
         }
     }
 
@@ -2219,246 +2173,56 @@ final class FakeStore: GenealogyStore, @unchecked Sendable {
         return rows.filter { wanted.contains($0.id) }
     }
 
-    /// Mirrors the Go composer closely enough for UI tests: members' name
-    /// Observations group by parts (`nameField`), the most-supported value
-    /// (then the earliest) is rank 1, and named Persons sort by name before
-    /// unnamed ones by ref. Call inside `withState`.
-    private func personSummaries() -> [CatalogPersonSummary] {
-        let members = membershipBySubject.values.filter { $0.kind == "person" }
-        let byEntity = Dictionary(grouping: members, by: \.entity.id)
-        let summaries = byEntity.values.compactMap { group -> CatalogPersonSummary? in
-            guard let entity = group.first?.entity else { return nil }
-            let field = nameField(memberIDs: Set(group.map(\.subjectID)), sources: [])
-            var top: CatalogNameValue?
-            if case let .name(name)? = field.values.first?.value { top = name }
-            var row = CatalogPersonSummary(
-                entity: entity,
-                name: top,
-                nameValueCount: field.values.count,
-                titleSource: Self.titleSource(named: top != nil, label: entity.label)
-            )
-            row.listKey = CatalogListKey(
-                last: top == nil,
-                primary: Data((top?.form.lowercased() ?? "").utf8),
-                ref: entity.ref.lowercased()
-            )
-            return row
-        }
-        return summaries.sorted { $0.listKey < $1.listKey }
-    }
-
-    /// The title choice for a fake person summary: name, else label, else ref. The engine owns the
-    /// rule (`core/conclusiontitle`); the fake keeps this copy until it composes like Go (S18-38).
-    private static func titleSource(named: Bool, label: String) -> CatalogTitleSource {
-        if named { return .name }
-        return label.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? .ref : .label
+    /// The seeded answer for `entityID`, or the engine's not-found for an id no test seeded.
+    /// Call inside `withState`.
+    private func seededRead<Value>(_ seeds: [String: Value], entityID: String) throws -> Value {
+        guard let seeded = seeds[entityID] else { throw Self.conclusionNotFound }
+        return seeded
     }
 
     func listPersonClaims(projectDir: String, entityID: String) async throws -> CatalogPersonClaims {
+        try await script.enter(CoreMethod.listPersonClaims, entityID)
         // A read: no `recordedCalls`.
-        try withState {
+        return try withState {
             markCatalogSessionHeld(projectDir)
-            if let listPersonClaimsError { throw listPersonClaimsError }
-            guard let seeded = seededPersonClaims[entityID] else {
-                throw CoreInvokeError.coded(status: 1, code: "conclusiondetails.not_found", kind: .user, params: [])
-            }
-            return CatalogPersonClaims(groups: seeded)
+            return CatalogPersonClaims(groups: try seededRead(seededPersonClaims, entityID: entityID))
         }
     }
 
     func getPersonFamily(projectDir: String, entityID: String) async throws -> CatalogPersonFamily {
+        try await script.enter(CoreMethod.getPersonFamily, entityID)
         // A read: no `recordedCalls`.
-        try withState {
+        return try withState {
             markCatalogSessionHeld(projectDir)
-            if let getPersonFamilyError { throw getPersonFamilyError }
-            guard let seeded = seededPersonFamilies[entityID] else {
-                throw CoreInvokeError.coded(status: 1, code: "conclusiondetails.not_found", kind: .user, params: [])
-            }
-            return seeded
+            return try seededRead(seededPersonFamilies, entityID: entityID)
         }
     }
 
     func getPersonRecordLinks(projectDir: String, entityID: String) async throws -> CatalogPersonRecordLinks {
+        try await script.enter(CoreMethod.getPersonRecordLinks, entityID)
         // A read: no `recordedCalls`.
-        let delay = withState { personRecordLinksDelayNanoseconds }
-        if delay > 0 {
-            try await Task.sleep(nanoseconds: delay)
-        }
         return try withState {
             markCatalogSessionHeld(projectDir)
-            if let getPersonRecordLinksError { throw getPersonRecordLinksError }
-            guard let seeded = seededPersonRecordLinks[entityID] else {
-                throw CoreInvokeError.coded(status: 1, code: "conclusiondetails.not_found", kind: .user, params: [])
-            }
-            return seeded
+            return try seededRead(seededPersonRecordLinks, entityID: entityID)
         }
     }
 
     func listPersonEvents(projectDir: String, entityID: String) async throws -> CatalogPersonTimeline {
+        try await script.enter(CoreMethod.listPersonEvents, entityID)
         // A read: no `recordedCalls`.
-        try withState {
+        return try withState {
             markCatalogSessionHeld(projectDir)
-            guard let seeded = seededPersonEvents[entityID] else {
-                throw CoreInvokeError.coded(status: 1, code: "conclusiondetails.not_found", kind: .user, params: [])
-            }
-            return seeded
+            return try seededRead(seededPersonEvents, entityID: entityID)
         }
     }
 
     func getConclusionDetail(projectDir: String, entityID: String) async throws -> CatalogConclusionDetail {
+        try await script.enter(CoreMethod.getConclusionDetail, entityID)
         // A read: no `recordedCalls`.
-        await getConclusionDetailHold.wait()
         return try withState {
             markCatalogSessionHeld(projectDir)
-            if let getConclusionDetailError { throw getConclusionDetailError }
-            if let seeded = seededConclusionDetails[entityID] {
-                return seeded
-            }
-            guard var detail = conclusionDetail(projectDir: projectDir, entityID: entityID) else {
-                throw CoreInvokeError.coded(status: 1, code: "conclusiondetails.not_found", kind: .user, params: [])
-            }
-            if let person = personSummaries().first(where: { $0.entity.id == entityID }) {
-                detail.summary = .person(person)
-            }
-            // The detail read sends counts, not the records behind them.
-            for i in detail.fields.indices { detail.fields[i].outcomes = [] }
-            return detail
+            return try seededRead(seededConclusionDetails, entityID: entityID)
         }
-    }
-
-    /// A Person's conclusion detail: the name field only. Call inside `withState`.
-    private func conclusionDetail(projectDir: String, entityID: String) -> CatalogConclusionDetail? {
-        let group = membershipBySubject.values.filter { $0.entity.id == entityID }
-        guard let entity = group.first?.entity else { return nil }
-        let field = nameField(memberIDs: Set(group.map(\.subjectID)), sources: sourcesByProject[projectDir] ?? [])
-        return CatalogConclusionDetail(entity: entity, fields: [field], memberCount: group.count)
-    }
-
-    /// A Person's name field, grouped by parts (`nameKey`): one value per
-    /// group, supported by distinct Sources; rank 1 displayed (`kept`) and the
-    /// rest `outvoted`, each Observation an outcome. A name with no part word
-    /// is an outcome with no value (`noEvidence`). Other Properties are left
-    /// out. Call inside `withState`.
-    private func nameField(memberIDs: Set<String>, sources: [CatalogSource]) -> CatalogConclusionField {
-        var values: [CatalogReconciledValue] = []
-        var outcomes: [CatalogReconcilerOutcome] = []
-        var keys: [String] = []
-        var supportingSources: [Set<String>] = []
-        var propertyID = ""
-        for (graphID, list) in observationsByGraph.sorted(by: { $0.key < $1.key }) {
-            let sourceID = sourceOfGraph(graphID) ?? ""
-            for o in list where o.propertyKey == "name" && memberIDs.contains(o.subjectID) && !o.nameForm.isEmpty {
-                propertyID = o.propertyID
-                let name = CatalogNameValue(form: o.nameForm, parts: o.nameParts)
-                let key = Self.nameKey(o.nameParts)
-                if let key {
-                    if let i = keys.firstIndex(of: key) {
-                        supportingSources[i].insert(sourceID)
-                        values[i].support = supportingSources[i].count
-                    } else {
-                        keys.append(key)
-                        supportingSources.append([sourceID])
-                        values.append(CatalogReconciledValue(rank: 0, reason: .noEvidence, support: 1, against: 0, value: .name(name)))
-                    }
-                }
-                outcomes.append(CatalogReconcilerOutcome(
-                    observationID: o.id,
-                    observationRef: o.ref,
-                    reason: .noEvidence,
-                    valueRank: key.flatMap { keys.firstIndex(of: $0) },
-                    deniedByObservationID: "",
-                    recorded: .name(name),
-                    subjectID: o.subjectID,
-                    subjectRef: subjectsByGraph[graphID]?.first { $0.id == o.subjectID }?.ref ?? "",
-                    graphID: graphID,
-                    citationID: o.citationID,
-                    sourceID: sourceID,
-                    sourceTitle: sources.first { $0.id == sourceID }?.title ?? "",
-                    credibilityKey: "",
-                    transcriptionUncertain: false
-                ))
-            }
-        }
-        // Rank by support, then first seen; outcomes point at the new ranks.
-        let order = values.indices.sorted { values[$0].support != values[$1].support ? values[$0].support > values[$1].support : $0 < $1 }
-        var rankOf: [Int: Int] = [:]
-        var ranked: [CatalogReconciledValue] = []
-        for (n, i) in order.enumerated() {
-            rankOf[i] = n + 1
-            var v = values[i]
-            v.rank = n + 1
-            v.reason = n == 0 ? .kept : .outvoted
-            ranked.append(v)
-        }
-        // Every Source that voted, for the vote an outvoted record lost.
-        let voters = Set(supportingSources.flatMap { $0 }).count
-        for i in outcomes.indices {
-            // A name with no value keeps `noEvidence` and zero votes.
-            guard let rank = outcomes[i].valueRank.flatMap({ rankOf[$0] }) else { continue }
-            outcomes[i].valueRank = rank
-            outcomes[i].reason = rank == 1 ? .kept : .outvoted
-            outcomes[i].groupRank = rank == 1 ? 1 : 0
-            if rank != 1 {
-                outcomes[i].voteSupport = ranked.first?.support ?? 0
-                outcomes[i].voteTotal = voters
-            }
-        }
-        let state: ReconciledState
-        if ranked.isEmpty {
-            state = .empty
-        } else if (ranked.first?.support ?? 0) > 1 {
-            state = .merged
-        } else {
-            state = .single
-        }
-        var field = CatalogConclusionField(
-            propertyID: propertyID,
-            propertyKey: SeededPropertyKey.name,
-            label: "Name",
-            valueType: .name,
-            state: state,
-            values: ranked,
-            outcomes: outcomes.sorted {
-                (Self.lastIfNone($0.groupRank), $0.valueRank ?? .max, $0.observationID)
-                    < (Self.lastIfNone($1.groupRank), $1.valueRank ?? .max, $1.observationID)
-            }
-        )
-        field.recordCounts = Self.recordCounts(of: field)
-        return field
-    }
-
-    /// The counts the engine sends for a field (Go `conclusiondetails.recordCounts`): one record per
-    /// outcome; one displayed value's Sources are its Support, several are the distinct Sources of
-    /// the outcomes counted under a displayed value, else their summed Support.
-    static func recordCounts(of field: CatalogConclusionField) -> CatalogFieldRecordCounts {
-        var counts = CatalogFieldRecordCounts(records: field.outcomes.count, sources: 0)
-        let shown = field.displayedValues
-        if shown.count == 1 {
-            counts.sources = shown[0].support
-        } else if shown.count > 1 {
-            let counted = Set(field.outcomes.filter { $0.groupRank > 0 }.map(\.sourceID))
-            counts.sources = counted.isEmpty ? shown.reduce(0) { $0 + $1.support } : counted.count
-        }
-        return counts
-    }
-
-    /// A group rank sorts after every real one when it is 0 (none).
-    private static func lastIfNone(_ rank: Int) -> Int { rank == 0 ? .max : rank }
-
-    /// Go `autoreconcile` `nameModule.split`, simplified: by part type, untyped
-    /// words at `Same`, so case and punctuation never matter and accents do
-    /// (S11-06 policy); a name with no part word is not a value. No
-    /// generation, initials, folds or outvoting.
-    private static func nameKey(_ parts: [CatalogNameValuePart]) -> String? {
-        var wordsByType: [String: [String]] = [:]
-        for part in parts {
-            let type = part.type.trimmingCharacters(in: .whitespaces)
-            wordsByType[type, default: []].append(contentsOf: TextMatch.words(part.value, at: .same, locale: TextMatch.posix))
-        }
-        let groups = wordsByType.filter { !$0.value.isEmpty }
-            .sorted { $0.key < $1.key }
-            .map { "\($0.key)=\($0.value.sorted().joined(separator: " "))" }
-        return groups.isEmpty ? nil : groups.joined(separator: "|")
     }
 
     func deleteSubject(
@@ -2621,28 +2385,13 @@ final class FakeStore: GenealogyStore, @unchecked Sendable {
     }
 
     func deleteProperty(projectDir: String, userID _: String, propertyID: String) async throws -> CatalogWriteEffects {
+        try await script.enter(CoreMethod.deleteProperty, propertyID)
+        // The engine refuses a Property its origin locks or Observations and terms hold; a test that
+        // needs a refusal scripts it with `script.fail`.
         return try withState {
             markCatalogSessionHeld(projectDir)
-            guard let property = (propertiesByProject[projectDir] ?? []).first(where: { $0.id == propertyID }) else {
+            guard (propertiesByProject[projectDir] ?? []).contains(where: { $0.id == propertyID }) else {
                 throw CoreInvokeError.coded(status: 1, code: "properties.invalid", kind: .user, params: [])
-            }
-            if CatalogOrigin.isPlugin(property.origin) || property.origin == CatalogOrigin.provenencia {
-                throw CoreInvokeError.coded(
-                    status: 1,
-                    code: "properties.origin_locked",
-                    kind: .conflict,
-                    params: []
-                )
-            }
-            let observations = observationsHoldingProperty(propertyID: propertyID)
-            let terms = propertyTermsByProperty[propertyID] ?? []
-            if !observations.isEmpty || !terms.isEmpty {
-                throw CoreInvokeError.coded(
-                    status: 1,
-                    code: "properties.in_use",
-                    kind: .conflict,
-                    params: []
-                )
             }
             propertiesByProject[projectDir]?.removeAll { $0.id == propertyID }
             propertyTermsByProperty[propertyID] = nil
@@ -2735,35 +2484,6 @@ final class FakeStore: GenealogyStore, @unchecked Sendable {
             subjectTypePropertiesByType[subjectTypeID]?.removeAll { $0.property.id == propertyID }
             return nextWriteEffects
         }
-    }
-
-    private static func syntheticPresentation(typeKey: String) -> CatalogSubjectTypePresentation {
-        let role: String
-        let sort: Int
-        switch typeKey {
-        case "person": role = "root"; sort = 0
-        case "event": role = "root"; sort = 1
-        case "place": role = "root"; sort = 2
-        case "organization": role = "root"; sort = 3
-        case "relationship": role = "bridge"; sort = 4
-        case "participation": role = "bridge"; sort = 5
-        case "location": role = "bridge"; sort = 6
-        case "place_relationship": role = "bridge"; sort = 7
-        case "organization_membership": role = "bridge"; sort = 8
-        case "organization_participation": role = "bridge"; sort = 9
-        case "source": role = "reification"; sort = 10
-        default: role = "root"; sort = 99
-        }
-        return CatalogSubjectTypePresentation(
-            typeKey: typeKey,
-            l10nKey: "subjectType.\(typeKey)",
-            iconSymbol: typeKey,
-            role: role,
-            placeable: role == "root",
-            paletteSort: sort,
-            requiresCitationAtCreate: role == "bridge",
-            label: typeKey.replacingOccurrences(of: "_", with: " ").capitalized
-        )
     }
 
     func listConnectRules() async throws -> [CatalogConnectRule] {
@@ -3154,17 +2874,15 @@ final class FakeStore: GenealogyStore, @unchecked Sendable {
     }
 
     func getPropertiesWorkspace(projectDir: String) async throws -> PropertiesSnapshot {
-        return try withState {
-            getPropertiesWorkspaceCalls += 1
+        try await script.enter(CoreMethod.getPropertiesWorkspace, projectDir)
+        return withState {
             markCatalogSessionHeld(projectDir)
-            if let getPropertiesWorkspaceError { throw getPropertiesWorkspaceError }
             let types = subjectTypesByProject[projectDir] ?? []
             var propertiesByTypeID: [String: [CatalogSubjectTypeProperty]] = [:]
             var presentationsByKey: [String: CatalogSubjectTypePresentation] = [:]
             for type in types {
                 propertiesByTypeID[type.id] = subjectTypePropertiesByType[type.id] ?? []
                 presentationsByKey[type.key] = subjectTypePresentations[type.key]
-                    ?? Self.syntheticPresentation(typeKey: type.key)
             }
             return PropertiesSnapshot(
                 properties: propertiesByProject[projectDir] ?? [],
@@ -3235,6 +2953,7 @@ final class FakeStore: GenealogyStore, @unchecked Sendable {
     }
 
     func getDeleteImpact(projectDir: String, kind: String, id: String) async throws -> CatalogDeleteImpact {
+        try await script.enter(CoreMethod.getDeleteImpact, (kind: kind, id: id))
         return withState {
             markCatalogSessionHeld(projectDir)
             if let override = deleteImpactByID[id] {
@@ -3345,59 +3064,11 @@ final class FakeStore: GenealogyStore, @unchecked Sendable {
             if kind == "metadata_field" {
                 return metadataFieldDeleteImpact(projectDir: projectDir, id: id)
             }
-            if kind == "property" {
-                return propertyDeleteImpact(projectDir: projectDir, id: id)
-            }
             if fixtureContains(projectDir: projectDir, id: id) {
                 return CatalogDeleteImpact(allowed: true, gate: .ok, groups: [])
             }
             return CatalogDeleteImpact(allowed: false, gate: .notFound, groups: [])
         }
-    }
-
-    private func observationsHoldingProperty(propertyID: String) -> [CatalogObservation] {
-        observationsByGraph.values.flatMap { $0 }.filter { $0.propertyID == propertyID }
-    }
-
-    private func propertyDeleteImpact(projectDir: String, id: String) -> CatalogDeleteImpact {
-        guard let property = (propertiesByProject[projectDir] ?? []).first(where: { $0.id == id }) else {
-            return CatalogDeleteImpact(allowed: false, gate: .notFound, groups: [])
-        }
-        if CatalogOrigin.isPlugin(property.origin) || property.origin == CatalogOrigin.provenencia {
-            return CatalogDeleteImpact(allowed: false, gate: .originLocked, groups: [])
-        }
-        let observations = observationsHoldingProperty(propertyID: id)
-        let terms = propertyTermsByProperty[id] ?? []
-        var groups: [CatalogDeleteImpactGroup] = []
-        if !observations.isEmpty {
-            groups.append(observationImpactGroup(via: "observations.property_id", observations: observations))
-        }
-        if !terms.isEmpty {
-            groups.append(
-                CatalogDeleteImpactGroup(
-                    via: "property_terms.property_id",
-                    kind: "property_term",
-                    total: terms.count,
-                    listed: terms.prefix(20).map {
-                        CatalogDeleteImpactListed(
-                            id: $0.id,
-                            ref: $0.key,
-                            title: $0.label.isEmpty ? $0.key : $0.label,
-                            location: WorkspaceLocation(
-                                section: .properties,
-                                propertyId: id,
-                                ref: $0.key,
-                                title: $0.label.isEmpty ? $0.key : $0.label
-                            )
-                        )
-                    }
-                )
-            )
-        }
-        if groups.isEmpty {
-            return CatalogDeleteImpact(allowed: true, gate: .ok, groups: [])
-        }
-        return CatalogDeleteImpact(allowed: false, gate: .inbound, groups: groups)
     }
 
     private func sourcesHoldingField(projectDir: String, fieldID: String) -> [CatalogSource] {

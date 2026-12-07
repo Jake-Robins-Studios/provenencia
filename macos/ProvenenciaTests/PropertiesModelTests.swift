@@ -451,7 +451,7 @@ struct PropertiesModelTests {
     @Test func createRefusesAfterAFailedLoad() async {
         struct LoadFailed: Error {}
         let store = FakeStore()
-        store.getPropertiesWorkspaceError = LoadFailed()
+        store.script.fail(CoreMethod.getPropertiesWorkspace, with: LoadFailed())
         let (model, session, _) = makeModel(store: store, types: [personType()])
         await warm(model, session: session)
         model.openCreate()
@@ -485,7 +485,7 @@ struct PropertiesModelTests {
         ))
         session.setQueryValue(listKey, value: CatalogListRows<CatalogPersonSummary>())
         _ = await showProperties(model, session: session)
-        let baseline = store.getPropertiesWorkspaceCalls
+        let baseline = store.script.calls(CoreMethod.getPropertiesWorkspace).count
 
         store.nextWriteEffects = CatalogWriteEffects(lists: [.propertyVocabulary])
         model.selectProperty(property.id)
@@ -496,7 +496,7 @@ struct PropertiesModelTests {
         #expect(detail?.isStale == true)
         let list: QueryHandle<CatalogListRows<CatalogPersonSummary>>? = session.queryHandle(listKey)
         #expect(list?.isStale == true)
-        #expect(store.getPropertiesWorkspaceCalls == baseline + 1)
+        #expect(store.script.calls(CoreMethod.getPropertiesWorkspace).count == baseline + 1)
     }
 
     /// T-9 (D-7): the create flow applies the create's effects before the binds,
@@ -510,7 +510,7 @@ struct PropertiesModelTests {
         store.nextWriteEffects = CatalogWriteEffects(lists: [.propertyVocabulary])
         struct BindFailed: Error {}
         store.assignSubjectTypePropertyErrors[event.id] = BindFailed()
-        let baseline = store.getPropertiesWorkspaceCalls
+        let baseline = store.script.calls(CoreMethod.getPropertiesWorkspace).count
 
         model.openCreate()
         model.draft = PropertiesModel.Draft(
@@ -522,7 +522,7 @@ struct PropertiesModelTests {
         #expect(location == nil)
         #expect(model.formError != nil)
         #expect(store.propertiesByProject[projectDir]?.contains { $0.key == "custom-fact" } == true)
-        #expect(store.getPropertiesWorkspaceCalls == baseline + 1)
+        #expect(store.script.calls(CoreMethod.getPropertiesWorkspace).count == baseline + 1)
     }
 
     @Test func createDefaultsToOneValueAndCanSubmitSeveral() async {
@@ -666,9 +666,11 @@ struct PropertiesModelTests {
         #expect(store.propertiesByProject[projectDir]?.first { $0.id == other.id }?.cardinality == "single")
     }
 
-    @Test func typesFollowPaletteOrderNotAlphabetical() async {
+    @Test func typesFollowPaletteOrderNotAlphabetical() async throws {
+        let store = FakeStore()
+        store.subjectTypePresentations = try goSubjectTypePresentations()
         let (model, session, _) = makeModel(
-            types: [eventType(), personType()]
+            store: store, types: [eventType(), personType()]
         )
         await warm(model, session: session)
         #expect(model.types.map(\.key) == ["person", "event"])
@@ -855,10 +857,19 @@ struct PropertiesModelTests {
         let store = FakeStore()
         let property = userProperty()
         store.usedByByKind[.property] = [property.id: 2]
-        store.observationsByGraph["g-1"] = [
-            observation(id: "obs-1", ref: "OBS-AAAAA", propertyID: property.id, title: "accidental"),
-            observation(id: "obs-2", ref: "OBS-BBBBB", propertyID: property.id, title: "natural"),
-        ]
+        // The report Go gives for a Property two Observations hold.
+        func held(_ id: String, _ ref: String, _ title: String) -> CatalogDeleteImpactListed {
+            CatalogDeleteImpactListed(
+                id: id, ref: ref, title: title, location: WorkspaceLocation(section: .properties, propertyId: property.id)
+            )
+        }
+        store.deleteImpactByID[property.id] = CatalogDeleteImpact(
+            allowed: false, gate: .inbound,
+            groups: [CatalogDeleteImpactGroup(
+                via: "observations.property_id", kind: "observation", total: 2,
+                listed: [held("obs-1", "OBS-AAAAA", "Outcome: accidental"), held("obs-2", "OBS-BBBBB", "Outcome: natural")]
+            )]
+        )
         let (model, session, _) = makeModel(store: store, properties: [property], types: [personType()])
         await warm(model, session: session)
         model.selectProperty(property.id)
@@ -880,16 +891,17 @@ struct PropertiesModelTests {
     @Test func unusedTermsShowInboundNotice() async {
         let store = FakeStore()
         let property = userProperty()
-        store.propertyTermsByProperty[property.id] = [
-            CatalogPropertyTerm(
-                id: "term-1",
-                propertyID: property.id,
-                key: "lodger",
-                origin: "user",
-                label: "Lodger",
-                description: ""
-            ),
-        ]
+        // The report Go gives for a Property one term holds.
+        store.deleteImpactByID[property.id] = CatalogDeleteImpact(
+            allowed: false, gate: .inbound,
+            groups: [CatalogDeleteImpactGroup(
+                via: "property_terms.property_id", kind: "property_term", total: 1,
+                listed: [CatalogDeleteImpactListed(
+                    id: "term-1", ref: "lodger", title: "Lodger",
+                    location: WorkspaceLocation(section: .properties, propertyId: property.id)
+                )]
+            )]
+        )
         let (model, session, _) = makeModel(store: store, properties: [property], types: [personType()])
         await warm(model, session: session)
         model.selectProperty(property.id)
@@ -900,17 +912,13 @@ struct PropertiesModelTests {
         #expect(report?.gate == .inbound)
         #expect(report?.groups.first?.via == "property_terms.property_id")
         #expect(report?.groups.first?.listed.map(\.ref) == ["lodger"])
-        // Term rows deep-link to the parent property's inspector row, as the Go projector does.
-        #expect(
-            report?.groups.first?.listed.first?.location
-                == WorkspaceLocation(section: .properties, propertyId: property.id)
-        )
         #expect(await model.confirmPendingImpact() == false)
         #expect(store.propertiesByProject[projectDir]?.map(\.id) == [property.id])
     }
 
     @Test func seededPropertyOriginLockedTrashStillOffered() async {
         let store = FakeStore()
+        store.deleteImpactByID[nameProperty().id] = CatalogDeleteImpact(allowed: false, gate: .originLocked, groups: [])
         let (model, session, _) = makeModel(store: store, properties: [nameProperty()], types: [personType()])
         await warm(model, session: session)
         model.selectProperty(nameProperty().id)
@@ -925,6 +933,7 @@ struct PropertiesModelTests {
 
     @Test func pluginPropertyOriginLockedTrashStillOffered() async {
         let store = FakeStore()
+        store.deleteImpactByID[pluginProperty().id] = CatalogDeleteImpact(allowed: false, gate: .originLocked, groups: [])
         let (model, session, _) = makeModel(store: store, properties: [pluginProperty()], types: [personType()])
         await warm(model, session: session)
         model.selectProperty(pluginProperty().id)
@@ -935,6 +944,26 @@ struct PropertiesModelTests {
         #expect(model.pendingImpact?.report.gate == .originLocked)
         #expect(await model.confirmPendingImpact() == false)
         #expect(store.propertiesByProject[projectDir]?.map(\.id) == [pluginProperty().id])
+    }
+
+    /// The fake refuses no Property delete itself: Go's `deleteimpact` and delete own the origin and
+    /// in-use rules, so an unseeded report is the fixture default and a refusal is scripted.
+    @Test func theFakeHoldsNoPropertyDeleteRule() async throws {
+        let store = FakeStore()
+        let held = userProperty()
+        let seeded = nameProperty()
+        store.propertiesByProject[projectDir] = [held, seeded]
+        store.observationsByGraph["g-1"] = [
+            observation(id: "obs-1", ref: "OBS-AAAAA", propertyID: held.id, title: "accidental"),
+            observation(id: "obs-2", ref: "OBS-BBBBB", propertyID: held.id, title: "natural"),
+        ]
+        let impact = try await store.getDeleteImpact(projectDir: projectDir, kind: "property", id: held.id)
+        #expect(impact.allowed && impact.gate == .ok)
+
+        _ = try await store.deleteProperty(projectDir: projectDir, userID: "u", propertyID: held.id)
+        #expect(store.propertiesByProject[projectDir]?.map(\.id) == [seeded.id])
+        _ = try await store.deleteProperty(projectDir: projectDir, userID: "u", propertyID: seeded.id)
+        #expect(store.propertiesByProject[projectDir]?.isEmpty == true)
     }
 
     @Test func isDirtyTracksUnsavedEditsAndMatchingValuesClearThem() async {

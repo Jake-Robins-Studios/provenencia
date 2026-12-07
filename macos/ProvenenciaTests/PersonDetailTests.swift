@@ -29,7 +29,7 @@ struct PersonDetailTests {
         ) == .loading)
         // A handle that is gone, deleted or merged.
         #expect(ReadPresentation<PersonDetailContent>(
-            .failed(CoreInvokeError.coded(status: 1, code: "conclusiondetails.not_found", kind: .user, params: [])),
+            .failed(FakeStore.conclusionNotFound),
             isFetching: false, gone: .conclusionNotFound,
             content: { PersonDetailContent(detail: $0) }
         ) == .gone)
@@ -58,7 +58,7 @@ struct PersonDetailTests {
             .loaded(detail(), refreshFailure: generic), isFetching: false, gone: .conclusionNotFound, content: { PersonDetailContent(detail: $0) }
         ) == .content(content, refreshing: false, refreshFailure: L10n.Errors.message(for: generic)))
         // A person gone behind a shown page reads as gone, like a first load.
-        let gone = CoreInvokeError.coded(status: 1, code: "conclusiondetails.not_found", kind: .user, params: [])
+        let gone = FakeStore.conclusionNotFound
         #expect(ReadPresentation<PersonDetailContent>(
             .loaded(detail(), refreshFailure: gone), isFetching: false, gone: .conclusionNotFound, content: { PersonDetailContent(detail: $0) }
         ) == .gone)
@@ -355,14 +355,15 @@ struct PersonDetailTests {
         let model = ConclusionLeadModel(session: session, userID: "user-1", entityId: "per-1")
         let tile = censusTile()
 
-        store.getConclusionDetailHold.isOn = true
+        let hold = store.script.hold(CoreMethod.getConclusionDetail)
+        hold.isOn = true
         let save = Task { await model.choose(tile, copy: .personPortrait) }
-        await store.getConclusionDetailHold.untilSuspended(1)
+        await hold.untilSuspended(1)
         #expect(model.savingID == tile.id)
         #expect(model.isSaving)
 
-        store.getConclusionDetailHold.isOn = false
-        store.getConclusionDetailHold.release()
+        hold.isOn = false
+        hold.release()
         #expect(await save.value)
         #expect(model.savingID == nil)
         #expect(!model.isSaving)
