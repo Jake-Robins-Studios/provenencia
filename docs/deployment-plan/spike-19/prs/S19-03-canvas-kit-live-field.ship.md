@@ -96,6 +96,15 @@ Head `7c5f7df4d`. Gate PASS (orchestrator run, `origin/main` unchanged since the
 ## Result
 Gate PASS · open: none · follow-ups: none · to user: —
 
+## User round 1 — quick fix
+Batch: USR-1 (user, 2026-12-07). Path chosen by the user: quick fix.
+
+| ID | Note | Decision |
+| --- | --- | --- |
+| USR-1 | Live Test item opened with two inputs; Return from the first added a third at the bottom and the caret skipped the empty second. A card never opens with two fields, so build it that way | Fixed in `db3a81c73`: gallery opens with one input; Return inserts below the input it was pressed in and focuses it; inputs restacked and relabelled in tab order. Plan manual check 2 and Landed note updated. No test reaches the Debug-only gallery; manual check 2 covers it |
+
+Gate PASS at `db3a81c73`.
+
 ## Cost
 Plan: 5,797 words (check-plan-docs info line).
 
@@ -111,4 +120,5 @@ Plan: 5,797 words (check-plan-docs info line).
 | 2 | MNT | opus | 41k |
 | 2 | UX | opus | 31k |
 | 2 | implementer (fix) | sonnet | 71k |
-| | **Total** | | **859k** |
+| U1 | orchestrator (quick fix) | — | — |
+| | **Total** | | **860k** |
