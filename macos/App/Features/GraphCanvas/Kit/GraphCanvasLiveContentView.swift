@@ -5,7 +5,7 @@ import AppKit
 /// It closes the key view loop over its ``stops`` so Tab and Shift-Tab cycle
 /// them and never leave the card, and it lets a click on its background reach the
 /// canvas pointer, so selecting and dragging a live card stay the pointer's.
-final class GraphCanvasLiveContentView: NSView {
+class GraphCanvasLiveContentView: NSView {
     /// The views Tab visits, in order, supplied by the host: `nextKeyView` goes
     /// 0 → 1 → … → last → 0. AppKit applies the order; this view only closes the loop.
     var stops: [NSView] = [] {

@@ -84,6 +84,9 @@ struct ProvenenciaApp: App {
         .defaultSize(WindowSizing.fittedDefaultSize)
         .windowStyle(.hiddenTitleBar)
         .commands {
+            #if DEBUG
+            GraphCanvasKitGalleryCommands()
+            #endif
             CommandGroup(after: .appInfo) {
                 Button {
                     appDelegate.coordinators.leaveCommands.signOut.run()
@@ -128,5 +131,11 @@ struct ProvenenciaApp: App {
                 .keyboardShortcut("k", modifiers: .command)
             }
         }
+        #if DEBUG
+        Window(Text(verbatim: "Canvas Kit Gallery"), id: "canvasKitGallery") {
+            GraphCanvasKitGallery()
+        }
+        .defaultSize(width: 900, height: 760)
+        #endif
     }
 }
