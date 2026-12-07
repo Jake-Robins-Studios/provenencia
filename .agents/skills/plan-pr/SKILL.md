@@ -380,7 +380,7 @@ The implementer's DoD does this; check it was done:
   that records only where the code differs from the plan. Later plans read it.
 - A deviation that a better plan would have avoided becomes a line in
   `review-plan` **Known traps** (see "Learn from landings" there).
-- Map row status, `completed.md` entry, brief moved to `design/archive/`.
+- Map row status, `completed.md` entry, brief moved to `spike-N/design/archive/`.
 
 At spike close, [`archive-docs`](../archive-docs/SKILL.md) deletes `prs/` with
 the rest of the operational docs. Decisions worth keeping go in the distilled README.

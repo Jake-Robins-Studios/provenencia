@@ -143,7 +143,7 @@ A board keeps every frame each brief asked for, so by the end of a spike it
 holds the same view three times (one per brief) and the same page fifteen times
 with a different toast on top. That makes it slow to read and easy to build the
 wrong frame from. **The board is the current design, not its history**: the
-brief's history is in git and in `design/archive/`.
+brief's history is in git and in `spike-N/design/archive/`.
 
 So every brief ends with this block. Claude Design runs it after it draws the
 brief's frames, over the **whole board**, not only this brief's frames. It
@@ -230,12 +230,12 @@ Match an open spike brief (rethink vs enhancement):
 8. Wide layout table
 9. Suggested frames (Regular and Wide for each view)
 10. Inventory + non-goals
-11. Handoff (archive under `design/archive/`, `completed.md`, then the PR)
+11. Handoff (archive under `spike-N/design/archive/`, `completed.md`, then the PR)
 12. Distill block (verbatim, always last)
 
 ## After the board
 
-- Archive the brief under the **open** spike’s `design/archive/`; write `completed.md`
+- Archive the brief under the **open** spike’s `spike-N/design/archive/`; write `completed.md`
 - The PR plan (`prs/S#-NN-<slug>.md`, [`plan-pr`](../plan-pr/SKILL.md)) copies the requirement IDs and the inventory, then moves from `Blocked — on board` to `Planned`
 - Implement against the board + inventory (kit first)
 - Later briefs on the same surface **extend the new frames**, not the discarded ones
