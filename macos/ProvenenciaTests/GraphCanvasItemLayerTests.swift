@@ -6,7 +6,11 @@ import Testing
 @Suite
 @MainActor
 struct GraphCanvasItemLayerTests {
-    private final class SizedView: GraphCanvasItemView {}
+    private final class SizedView: GraphCanvasItemView {
+        private(set) var paints = 0
+
+        override func paint() { paints += 1 }
+    }
 
     private final class BuildCounter {
         var counts: [String: Int] = [:]
@@ -485,6 +489,11 @@ struct GraphCanvasItemLayerTests {
         layer.live = nil
         #expect(layer.view(for: "a") === first)
         #expect(counter.counts["a"] == 1)
+        #expect(first.subviews.isEmpty)
+        #expect(first.contentSize == CGSize(width: 100, height: 80))
+        let painted = try #require(first as? SizedView).paints
+        first.updateLayer()
+        #expect(try #require(first as? SizedView).paints > painted)
     }
 
     @Test func leavingLiveReturnsToBuiltSize() throws {
