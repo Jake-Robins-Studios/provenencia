@@ -141,17 +141,6 @@ private extension EvidenceCardView {
         let state = card.state
         let selected = state.isSelected || state.isActivated || state.isConnectingFrom || state.isDragging
 
-        if let line = layout.connectingLine {
-            painter.text(
-                L10n.string(L10n.EvidenceGraph.connectingFrom),
-                in: line, font: EvidenceCardFonts.connecting, color: PVColor.accent, lines: 1
-            )
-        } else if let description = layout.description {
-            painter.text(
-                description.text, in: description.rect,
-                font: EvidenceCardFonts.description, color: PVColor.textSecondary, lines: 3
-            )
-        }
         paintSubjectShell(
             placed: placed, style: style, selected: selected, dragging: state.isDragging,
             width: layout.size.width, height: layout.size.height, painter: painter
@@ -166,6 +155,18 @@ private extension EvidenceCardView {
             deleteHovered: state.hoveredActionID == EvidenceSubjectCard.deleteActionID,
             painter: painter
         )
+        // Over the card's fill, so the line reads at full strength.
+        if let line = layout.connectingLine {
+            painter.text(
+                L10n.string(L10n.EvidenceGraph.connectingFrom),
+                in: line, font: EvidenceCardFonts.connecting, color: PVColor.accent, lines: 1
+            )
+        } else if let description = layout.description {
+            painter.text(
+                description.text, in: description.rect,
+                font: EvidenceCardFonts.description, color: PVColor.textSecondary, lines: 3
+            )
+        }
         // The line color behind the rows, Add property and the footer's top, so
         // every 1pt gap between them reads as a hairline, as the board stacks them.
         if let fill = layout.stackFill { painter.fill(fill, style.line) }
