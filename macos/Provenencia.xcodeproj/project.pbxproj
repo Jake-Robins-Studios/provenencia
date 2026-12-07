@@ -64,6 +64,7 @@
 		AA15150000000000000000E2 /* Exceptions for "Features" folder in "Provenencia" target */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
+				GraphCanvas/Kit/README.md,
 				GraphCanvas/README.md,
 			);
 			target = AA0000000000000000000050 /* Provenencia */;

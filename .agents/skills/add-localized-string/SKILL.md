@@ -42,6 +42,7 @@ Do **not** edit only `L10n.swift` or only the catalog.
 | User-facing words (titles, buttons, hints, errors) | `Text(L10n.…)` / `L10n.string(L10n.…)` |
 | User-facing words with arguments | `L10n` helper + `%@` in the catalog — **not** `"\(name)"` inside `Text` |
 | Numbers, ordinals, refs, paths, punctuation, brand | `Text(verbatim: "\(index + 1)")`, `Text(verbatim: "—")`, `Text(verbatim: "Provenencia")` |
+| Debug-only windows (a file wrapped whole in `#if DEBUG`) | `Text(verbatim:)` (user, 2026-12-07) |
 | Optional String in `Text` | `if let s = value { Text(verbatim: s) }` — **never** `Text(value ?? "")` or even `Text(verbatim: value ?? "")` (the `""` literal can still be extracted as catalog key `""`) |
 | Unlabeled `TextField` / `Picker` (label elsewhere) | `TextField(text:prompt:) { EmptyView() }` / `Picker(selection:) { … } label: { EmptyView() }` — **never** `TextField("", …)` / `Picker("", …)` (extracts catalog key `""`) |
 

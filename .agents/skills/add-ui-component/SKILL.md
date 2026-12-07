@@ -29,6 +29,11 @@ macOS thin-client rules: [`.cursor/rules/macos-client.mdc`](../../../.cursor/rul
    → Snowflake under Features/<Feature>/ (prefer private) or DesignSystem/Snowflakes/<Name>/.
 ```
 
+**Hand-built AppKit canvas controls are not `DesignSystem/`.** A control drawn and keyed
+by hand for the graph canvas (the field, the live-item host, the focus ring) goes in
+`Features/GraphCanvas/Kit/` when it is content-agnostic, or in the feature folder when it
+is a card (see [`Kit/README.md`](../../../macos/App/Features/GraphCanvas/Kit/README.md)).
+
 **Stop at the highest layer you need.** A view may call `.pvConfirm` / `PVButton`
 directly. Do not invent a recipe or snowflake shell for completeness.
 
