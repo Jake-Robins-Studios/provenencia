@@ -22,6 +22,8 @@ A third case came up on 2026-12-06, during S18-30 (#1175), which does not touch 
 
 A fourth Go case came up on 2026-12-07, in CI for S20-01 (#1195), which does not touch `persondetail`. `TestTimelineBudgets/warm` took 66.3 ms against its 50 ms absolute budget on the runner. On the user's Mac it reads in about 19 ms on both the branch and `main` (three runs each), so the runner, not the code, missed the budget. It is the case the open question "should absolute budgets run on CI at all" is about.
 
+A fifth Go case came up on 2026-12-07, in CI for S19-02 (#1196), whose only Go change was `core/version.go`. Two tests failed in one run. `TestTimelineBudgets/warm` took 64.1 ms against its 50 ms budget, and `promotealign` `TestListMergeMatchesReload/busy_place` failed too. Both passed in four `check-pr` runs on the user's Mac the same day and in the PR's first CI run, so the runner, not the code, missed the budgets. `TestTimelineBudgets/warm` has now failed CI twice in one day.
+
 A Swift case came up on 2026-12-03, during S18-12 (#1113), which does not touch list merging: `CatalogListMergeTests.listRowsLargeWriteTakesTheOnePass` failed once on the gate and passed on the next run.
 
 ## Possible shape
