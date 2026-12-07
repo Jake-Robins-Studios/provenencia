@@ -29,9 +29,13 @@ struct GraphCanvasLiveContentHostedTests {
         rig.content.focus(stopAt: 0)
         #expect(focused(rig) == 0)
         var seen: [Int?] = []
-        for _ in 0..<3 {
+        for step in 0..<3 {
             pressKey(.tab, in: rig.window)
             seen.append(focused(rig))
+            if step == 0 {
+                #expect(!rig.inputs[0].state.showsRing && rig.inputs[1].state.showsRing)
+                #expect(!rig.inputs[0].state.isFocused)
+            }
         }
         #expect(seen == [1, 2, 0])
     }
