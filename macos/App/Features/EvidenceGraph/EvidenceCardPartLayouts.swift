@@ -123,6 +123,12 @@ struct EvidenceCardHeaderLayout: Equatable, Sendable {
         deleteHit = Self.hit(on: deleteIcon)
     }
 
+    /// The type line of a card with a ref: "Person · CPR-2AB91"; the type alone without one.
+    static func typeAndRef(typeLabel: String, ref: String) -> String {
+        let ref = ref.trimmingCharacters(in: .whitespacesAndNewlines)
+        return ref.isEmpty ? typeLabel : "\(typeLabel) · \(ref)"
+    }
+
     /// A hit is `hitSize` wide, centred on its icon, from the header's top.
     private static func hit(on icon: CGRect) -> CGRect {
         CGRect(x: icon.midX - hitSize / 2, y: 0, width: hitSize, height: hitSize)

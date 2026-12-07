@@ -1,0 +1,93 @@
+import AppKit
+import Testing
+@testable import Provenencia
+
+/// A subject card's layout is a function of its content and width, with no view.
+@Suite
+@MainActor
+struct EvidenceSubjectCardLayoutTests {
+    private func layout(
+        _ placed: EvidenceGraphPlacedSubject,
+        connectingFrom: Bool = false
+    ) -> EvidenceSubjectCardLayout {
+        EvidenceSubjectCardLayout(placed: placed, connectingFrom: connectingFrom, orders: NameFormatOrders())
+    }
+
+    @Test func citedRowsStackOnHairlines() {
+        let card = layout(placedSubject(rows: 3))
+        #expect(card.rows.count == 3)
+        for (previous, row) in zip(card.rows, card.rows.dropFirst()) {
+            #expect(row.origin.y == previous.origin.y + previous.part.height + 1)
+        }
+        let last = card.rows[2]
+        #expect(card.add.origin.y == last.origin.y + last.part.height + 1)
+        #expect(card.footer.origin.y == card.add.origin.y + card.add.part.height + 1)
+        #expect(card.footer.origin.y + 36 == card.size.height)
+        #expect(card.footerRule == nil)
+        let fill = card.stackFill
+        #expect(fill?.minY == card.rows[0].origin.y - 1)
+        #expect(fill?.maxY == card.footer.origin.y)
+    }
+
+    @Test func promotingKeepsTheHeight() {
+        let plain = layout(placedSubject(rows: 2))
+        let promoted = layout(placedSubject(rows: 2, promoted: true))
+        #expect(plain.size == promoted.size)
+        #expect(plain.hitMap.regions[EvidenceSubjectCard.promoteActionID] != nil)
+        #expect(promoted.hitMap.regions[EvidenceSubjectCard.openHandleActionID] != nil)
+        #expect(promoted.hitMap.regions[EvidenceSubjectCard.unpromoteActionID] != nil)
+    }
+
+    @Test func uncitedCardHasQuietAddAndRule() throws {
+        let card = layout(placedSubject(rows: 0, description: "Son, age 14, line 13"))
+        #expect(card.description?.text == "Son, age 14, line 13")
+        #expect(card.rows.isEmpty)
+        #expect(card.stackFill == nil)
+        #expect(card.add.part.isQuiet)
+        #expect(card.add.part.height == 26)
+        let rule = try #require(card.footerRule)
+        #expect(rule.height == 1)
+        #expect(rule.maxY == card.footer.origin.y)
+        #expect(card.footer.origin.y + 36 == card.size.height)
+    }
+
+    @Test func connectingLineReplacesDescription() throws {
+        let placed = placedSubject(rows: 0, description: "Son, age 14, line 13")
+        let resting = layout(placed)
+        let connecting = layout(placed, connectingFrom: true)
+        #expect(connecting.description == nil)
+        let line = try #require(connecting.connectingLine)
+        #expect(line.height == PVTextMetrics.fontLineHeight(PVFont.nsMono(size: 11)))
+        let described = try #require(resting.description).rect.height
+        #expect(abs(connecting.size.height - (resting.size.height + line.height - described)) < 1e-9)
+    }
+
+    @Test func restackingMovesThePartsBelow() {
+        let card = layout(placedSubject(rows: 3))
+        var rows = card.rows.map(\.part)
+        rows[0].height += 20
+        let grown = card.restacked(rows: rows, add: card.add.part)
+        #expect(grown.rows[0].origin == card.rows[0].origin)
+        for index in 1..<3 {
+            #expect(abs(grown.rows[index].origin.y - (card.rows[index].origin.y + 20)) < 1e-9)
+        }
+        #expect(abs(grown.add.origin.y - (card.add.origin.y + 20)) < 1e-9)
+        #expect(abs(grown.footer.origin.y - (card.footer.origin.y + 20)) < 1e-9)
+        #expect(abs(grown.size.height - (card.size.height + 20)) < 1e-9)
+
+        var add = card.add.part
+        add.height += 20
+        let taller = card.restacked(rows: card.rows.map(\.part), add: add)
+        #expect(taller.rows == card.rows)
+        #expect(taller.add.origin == card.add.origin)
+        #expect(abs(taller.footer.origin.y - (card.footer.origin.y + 20)) < 1e-9)
+        #expect(abs(taller.size.height - (card.size.height + 20)) < 1e-9)
+    }
+
+    @Test func restackingUnchangedPartsIsIdentity() {
+        for placed in [placedSubject(rows: 3), placedSubject(rows: 0, description: "A line")] {
+            let card = layout(placed)
+            #expect(card.restacked(rows: card.rows.map(\.part), add: card.add.part) == card)
+        }
+    }
+}
