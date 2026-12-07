@@ -1,9 +1,7 @@
 package handlers
 
 import (
-	"encoding/json"
 	"errors"
-	"os"
 	"slices"
 	"strings"
 	"testing"
@@ -11,6 +9,7 @@ import (
 	"github.com/Jake-Robins-Studios/provenencia/api/proto/engine"
 	"github.com/Jake-Robins-Studios/provenencia/core/apperr"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/subjectvocab"
+	"github.com/Jake-Robins-Studios/provenencia/core/goldenfile"
 	"github.com/Jake-Robins-Studios/provenencia/core/propertymeta"
 	"google.golang.org/protobuf/proto"
 )
@@ -320,13 +319,5 @@ func TestSubjectTypePresentationsFile(t *testing.T) {
 			RequiresCitationAtCreate: p.GetRequiresCitationAtCreate(), Label: p.GetLabel(),
 		})
 	}
-	raw, err := os.ReadFile("testdata/subject_type_presentations.json")
-	var got presentationsFile
-	if err == nil {
-		err = json.Unmarshal(raw, &got)
-	}
-	if err != nil || !slices.Equal(got.Types, want.Types) {
-		wantJSON, _ := json.MarshalIndent(want, "", "  ")
-		t.Fatalf("testdata/subject_type_presentations.json (%v) is not Go's presentations; it should be:\n%s\n", err, wantJSON)
-	}
+	goldenfile.JSON(t, "testdata/subject_type_presentations.json", want)
 }

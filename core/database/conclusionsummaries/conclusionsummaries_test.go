@@ -3,10 +3,8 @@ package conclusionsummaries_test
 import (
 	"bytes"
 	"encoding/hex"
-	"encoding/json"
 	"errors"
 	"fmt"
-	"os"
 	"reflect"
 	"slices"
 	"sort"
@@ -45,6 +43,7 @@ import (
 	"github.com/Jake-Robins-Studios/provenencia/core/database/subjectvocab/subjectvocabtest"
 	"github.com/Jake-Robins-Studios/provenencia/core/datevalue"
 	"github.com/Jake-Robins-Studios/provenencia/core/datevalue/datevaluetest"
+	"github.com/Jake-Robins-Studios/provenencia/core/goldenfile"
 	"github.com/Jake-Robins-Studios/provenencia/core/matchregistry"
 	"github.com/Jake-Robins-Studios/provenencia/core/namevalue"
 	"github.com/Jake-Robins-Studios/provenencia/core/namevalue/namevaluetest"
@@ -1800,15 +1799,7 @@ func TestListKeysFile(t *testing.T) {
 			}
 		}
 	}
-	raw, err := os.ReadFile("testdata/list_keys.json")
-	var got listKeysFile
-	if err == nil {
-		err = json.Unmarshal(raw, &got)
-	}
-	if err != nil || !slices.Equal(got.Titles, want.Titles) || !slices.Equal(got.Dates, want.Dates) {
-		wantJSON, _ := json.MarshalIndent(want, "", "  ")
-		t.Fatalf("testdata/list_keys.json (%v) is not Go's keys; it should be:\n%s\n", err, wantJSON)
-	}
+	goldenfile.JSON(t, "testdata/list_keys.json", want)
 }
 
 // listRowOf is the row of the whole list with id.
