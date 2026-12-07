@@ -1,6 +1,6 @@
 # S20-23 — Timing tests run on the Mac, and CI checks no time
 
-**Status:** Draft
+**Status:** Planned
 **Spike / slice:** Spike 20 · Slice 8 — Timing tests
 **Map row:** [`../deployment-plan.md`](../deployment-plan.md#pr-map)
 **Brief:** — (no chrome change: tests, the gate script and engine counters only)
@@ -13,7 +13,7 @@
 **Rules that bind:** `.cursor/rules/go-tests.mdc`
 **Context:** [`docs/ideas/performance-tests.md`](../../../ideas/performance-tests.md#direction-user-2026-12-07) (the direction and the five failures that led to it); working rules (Batch 8): "Time is checked on the Mac, once, alone", "A guard on an algorithm counts, it does not time", "One decision rule for every budget, in one helper"
 **Planned:** 2026-12-07 against `origin/main` @ `36a9f01`
-**Review:** [`S20-23-timing-tests-on-the-mac.review.md`](S20-23-timing-tests-on-the-mac.review.md) — round 1 answered
+**Review:** [`S20-23-timing-tests-on-the-mac.review.md`](S20-23-timing-tests-on-the-mac.review.md) — Fits with changes / Ready with changes after fixes; 2 rounds
 
 ### Implementer — read this first
 
@@ -119,17 +119,17 @@ Time budgets stop failing PRs that do not touch the code they time. Every Go tim
 | --- | --- | --- | --- |
 | D-1 | Time is checked only when `PROVENENCIA_PERF=1`. Otherwise `Within` and `WithinRatio` run each side once (after the warm-up when `Warm`), log, check nothing; `Measure` runs once. `perftest` does not read verify mode; `go-perf` unsets `PROVENENCIA_GRAPH_VERIFY` | Working rule (Batch 8) "Time is checked on the Mac, once, alone"; `perftest` stays a stdlib leaf | Skipping in verify mode as today |
 | D-2 | A timing test's top-level name ends in `Perf`; `Within` and `WithinRatio` enforce it (AC-2.6). `go-perf` selects `-run 'Perf$'`. Names in Go core | The marker enforces itself | A grep-built `-run` list |
-| D-3 | `perftest.Size(full, small)` is `full` only when `On()`. `newLargeFixtureWith` applies `Size(persons, 500)`; `busyPlaceEvents` becomes a func returning `Size(2000, 500)`, read by every user of it; `TestCraftedEventPlacesPerf` uses `Size(4000, 200)` (cap 20). No other fixture shrinks | The fixtures that shrink today, and the 323 s one | Shrinking every crafted fixture — sizes are part of their cap asserts |
-| D-4 | Median of 7 runs, each `Setup` (untimed), `runtime.GC()`, timed `Run`; `Warm` adds one untimed `Run` first. Over budget → the median of 21 decides | Working rule (Batch 8) "One decision rule for every budget, in one helper" | Fastest-of-n; a plain retry |
-| D-5 | `WithinRatio` runs 7 interleaved pairs, takes each side's median, checks `num ≤ ratio × den`; over → 21 pairs. A ratio across fixtures (16,000 against 4,000 persons) is `Within` with a budget computed from a `Measure` | One home for the interleaving | Keeping `sameGraphBudget` |
-| D-6 | Ten `promotealign` budgets become counts and lose their time. A write's touched rows are `len(touchedIDs(set))` of its `effects.Set`; the bound is `< n/10`, `n` = `busyPlaceEvents()`: `budgetJoinOntoCity`, `budgetLocateAtCity`, `budgetUnpromoteAtCity`, `budgetDeleteLocationAtCity`, `budgetSecondPartOfAtCity`. Counters for work no write reports: `budgetClearPortraitAtCity` → `graphcache.NodesBuilt < n/10`; `budgetComposeAll` → `conclusionsummaries.PlaceGraphsBuilt < rows/10`, `rows` = the rows `RowsForSearch` returns; `ceilingEditEventOf500` → `promotealign.ProfilesMade ≤ 1002`; `ceilingEditFatherOf2000` → `ProfilesMade < 200`; `ceilingForgetCandidates` → `promotealign.CandidateKeysChecked ≤ 2 × (10000 + 63×100) × 7` | Working rule (Batch 8) "A guard on an algorithm counts, it does not time" as reworded (user, 2026-12-07); the client reloads what the write reports, so the report is the count | A `searchindex` reprojection counter — a second answer to "what did this write touch" |
-| D-7 | A counter is a `*workcount.Counter` package variable in the package that does the work, always counting (one atomic add). It counts work inside a write or a pure function. Work on one graph stays on that graph's hooks (`SetQueryCounterForTest`); statements stay on `databasetest.CountSelects` | One mechanism per question; no `t.Parallel` in the repo | One package hook each |
-| D-8 | When `PROVENENCIA_PERF_LOG` is set, every figure `perftest` decides appends one JSON line: `commit`, `dirty`, `at`, `test`, `what`, `ns`, `budget_ns` (0 for `Measure`), `ratio`, `den_ns`, `runs`, `retried`, `count` (from `Timed.Count`, else omitted). check-pr sets it to `$(git rev-parse --path-format=absolute --git-common-dir)/provenencia-perf.jsonl`. A log that cannot be opened fails the test | One file for every worktree, outside the tree; `go test` runs in each package's folder, so the path is absolute | A file in the repo |
-| D-9 | `scripts/perf-report.py --log <file> --commit <sha> --base <ref>` prints AC-4.2's table: the latest record of each `test`+`what` at `--commit` against the newest record whose commit `git merge-base --is-ancestor` puts under `--base`. Exit 0, also on a missing or empty log (it prints "no figures"); 2 on bad arguments | Creep is information, not a gate | Failing on creep |
-| D-10 | On Darwin, before `go-perf`, check-pr reads `sysctl -n vm.loadavg` (first number) and `sysctl -n hw.logicalcpu`; when either fails, no busy line is printed. On a `go-perf` FAIL with load above half the cores, it prints AC-2.5's line | The Mac failures were a busy machine | Passing on a busy machine |
+| D-3 | `perftest.Size(full, small)` is `full` only when `On()`. Tests pass it at their call sites: `newLargeFixture(t, perftest.Size(4000, 500))` and the 16,000-person calls with `Size(16000, 500)`; `busyPlaceEvents` becomes a func returning `Size(2000, 500)` for the tests; `TestCraftedEventPlacesPerf` uses `Size(4000, 200)` (cap 20). Benchmarks keep their full sizes. No other fixture shrinks | The fixtures that shrink today, and the 323 s one | Shrinking every crafted fixture — sizes are part of their cap asserts |
+| D-4 | Median of 7 runs, each `Setup` (untimed), `runtime.GC()`, timed `Run`; `Warm` adds one untimed `Run` first. Over budget → the median of 21 decides. When the first timed run takes over 5 s, 3 and then 7 runs. A `Run` that yields a result assigns it outside, and the result asserts read the last run's | Working rule (Batch 8) "One decision rule for every budget, in one helper" | Fastest-of-n; a plain retry |
+| D-5 | `WithinRatio` runs 7 interleaved pairs, takes each side's median, checks `num ≤ ratio × den`; over → 21 pairs. Every ratio goes through it, the 16,000-against-4,000-persons one included (both fixtures are live together) | One home for the interleaving | Keeping `sameGraphBudget` |
+| D-6 | Ten `promotealign` budgets become counts and lose their time. A write's touched rows are `len(touchedIDs(set))` of its `effects.Set`; the bound is `< n/10`, `n` = `busyPlaceEvents()`: `budgetJoinOntoCity`, `budgetLocateAtCity`, `budgetUnpromoteAtCity`, `budgetDeleteLocationAtCity`, `budgetSecondPartOfAtCity`, each one write over one prepared item. Counters for work no write reports: `budgetClearPortraitAtCity` → `graphcache.NodesBuilt < n/10`; `budgetComposeAll` → `conclusionsummaries.PlaceGraphsBuilt < rows/10`, `rows` = the rows `RowsForSearch` returns; `ceilingEditEventOf500` → `promotealign.ProfilesMade ≤ 1002`; `ceilingEditFatherOf2000` → `ProfilesMade < 200`; `ceilingForgetCandidates` → `promotealign.CandidateKeysChecked ≤ 2 × (10000 + 63×100) × 7` | Working rule (Batch 8) "A guard on an algorithm counts, it does not time" as reworded (user, 2026-12-07); the client reloads what the write reports, so the report is the count | A `searchindex` reprojection counter — a second answer to "what did this write touch" |
+| D-7 | A counter is a `*workcount.Counter` package variable in the package that does the work, always counting (one atomic add). It counts work inside a write or a pure function. Work on one graph stays on that graph's hooks (`SetQueryCounterForTest`); statements stay on `databasetest.CountSelects`. `(*Graph).verifyIfSet` runs `Verify` inside `workcount.Paused`, so verify mode's rebuilds count nothing and `go-verify` keeps every count guard | One mechanism per question; no `t.Parallel` in the repo | One package hook each |
+| D-8 | When `PROVENENCIA_PERF_LOG` is set, every figure `perftest` decides appends one JSON line: `commit` (from `PROVENENCIA_PERF_COMMIT`), `dirty` (`PROVENENCIA_PERF_DIRTY=1`), `at`, `test`, `what`, `ns`, `budget_ns` (0 for `Measure`), `ratio`, `den_ns`, `runs`, `retried`, `count` (from `Timed.Count`, else omitted). check-pr sets it to `$(git rev-parse --path-format=absolute --git-common-dir)/provenencia-perf.jsonl`. A log that cannot be opened fails the test | One file for every worktree, outside the tree; `go test` runs in each package's folder, so the path is absolute | A file in the repo |
+| D-9 | `scripts/perf-report.py --log <file> --commit <sha> --base <ref>` prints AC-4.2's table: the latest record of each `test`+`what` at `--commit` against the newest record (by `at`) whose commit `git merge-base --is-ancestor` puts under `--base`. check-pr passes `HEAD`'s sha and `$base`. Exit 0, also on a missing or empty log (it prints "no figures"); 2 on bad arguments | Creep is information, not a gate | Failing on creep |
+| D-10 | On Darwin, before `go-perf`, check-pr reads `sysctl -n vm.loadavg` (`{ 1.23 1.45 1.50 }`: the second field, through `awk`) and `sysctl -n hw.logicalcpu`, compared in `awk`; when either fails, no busy line is printed. On a `go-perf` FAIL with load above half the cores, it prints AC-2.5's line | The Mac failures were a busy machine | Passing on a busy machine |
 | D-11 | Every `Within` budget is re-set to 2.5 × the largest of three `go-perf` medians on an idle Mac, rounded up to 10 ms under 1 s and to 100 ms above, never under 5 ms; every `WithinRatio` ratio to 1.25 × the largest of three median ratios, rounded up to 0.05 (user, 2026-12-07). Each comment becomes one line (median, date, factor); raise histories go; labels state the new ratio | The user's answer | Keeping today's values |
 | D-12 | `check-patterns.py` rule `test-clock`: `tests_too`, files `core/*_test.go` and `api/*_test.go`, exclude `core/perftest/*`; an added `time.Since(` is a finding: "time a test through `core/perftest` (`Within`; `Since` in a benchmark)". Source "S20-23 D-12" | Keeps the next timing on the helper | Matching `time.Now()` — deadlines (`harness_test.go`) |
-| D-13 | The kinship and recordlinks algorithm guards count (user, 2026-12-07): `perftest.Linear` runs the work at `n/2` and `n` (n = today's size) and fails when the count at `n` is over 2.5 × the count at `n/2`. `kinship.Work` adds 1 per association read in `associationsOf`, per edge in `edgesOf`, per chain in `eachChain`, per child visited in `Siblings`; `recordlinks.Work` adds 1 per `walk` and per `links` call. The five kinship tests and `TestLinesWorkCap`, `TestPairsReadCap` use it and keep their names; `TestLinesValueSize`, `TestCapLines`, `TestValidateDocCapBeforeCrossing`, `TestEncodeJPEGOversized` stay timed | Quadratic work reads four times at double size; no machine figure | Absolute bounds per test — each needs its own number |
+| D-13 | The kinship and recordlinks algorithm guards count (user, 2026-12-07). Kinship: `perftest.Linear` runs the work at `n/2` and `n` (n = today's size) and fails when the count at `n` is 0 or over 2.5 × the count at `n/2`; `kinship.Work` adds 1 per association read in `associationsOf`, per edge in `edgesOf`, per chain in `eachChain`, per child visited in `Siblings`; `TestDeriveManyAssociations`, `TestDeriveManyDuplicateParentSteps`, `TestDeriveManyDuplicatesTimesGrandchildren`, `TestSiblingsManyDuplicatesTimesChildren` use it. Recordlinks: `recordlinks.Work` adds 1 per link pair `links` compares and per property key `properties` compares; each over-the-cap call in `TestLinesWorkCap` (the `!counts` legs) and `TestPairsReadCap` asserts `Work.During(call) ≤` the cap it passed (`MaxPairWork`, `MaxReadWork`), `During` wrapping only `Lines` or `Pairs`. These keep their names. `TestSiblingsParentBound`, `TestLinesValueSize`, `TestCapLines`, `TestValidateDocCapBeforeCrossing`, `TestEncodeJPEGOversized` stay timed | Quadratic work reads four times at double size; a cap's own knob bounds what passes it; a count of 0 means the counter misses the work | Counting `walk` and `links` calls — flat whatever the work |
 
 **Rules this plan bends.** `.cursor/rules/go-tests.mdc` says verify mode runs the large timing tests on 500 persons; after this PR they shrink outside `go-perf` (D-3). The user chose the direction on 2026-12-07; STEP-11 updates the rule. Batch 8's rule "A guard on an algorithm counts, it does not time" is reworded to allow a count from the write's report (user, 2026-12-07, D-6).
 
@@ -161,8 +161,8 @@ At the map's Scale (16,000 persons; a place of 2,000 events) `go-perf` builds th
 
 ### Edges
 
-- **Assumptions.** Counters are process-wide and a package's tests run serially, so `During` sees only its call. Every counted call returns before `During` does: `k.Commit` runs `OnCommit` synchronously (T-10).
-- **Neighbors.** A `…Perf` test that calls only `Measure` runs in `go-perf` and is allowed. A subtest named `…Perf` does not count: the check reads the top-level name. A capped function's count stays flat from `n/2` to `n`, which `Linear` passes.
+- **Assumptions.** Counters are process-wide and a package's tests run serially, so `During` sees only its call. Every counted call returns before `During` does: `k.Commit` runs `OnCommit` synchronously (T-10). Verify mode's rebuild inside a commit is paused (D-7, T-13).
+- **Neighbors.** A `…Perf` test that calls only `Measure` runs in `go-perf` and is allowed. A subtest named `…Perf` does not count: the check reads the top-level name. Over a cap, recordlinks' count is held to the cap's own knob, not to growth, since capped work stays flat.
 - **Removed inputs.** None — no data rule changes.
 - **Real data.** STEP-7 logs each D-6 count beside its bound at both sizes; STEP-3 logs each `Linear` pair.
 - **Untrusted size.** None — `perf-report.py` reads only what check-pr writes and skips a line that does not parse.
@@ -199,6 +199,7 @@ type Counter struct{ /* name string; n atomic.Int64 */ }
 func New(name string) *Counter
 func (c *Counter) Add(n int)
 func (c *Counter) During(fn func()) int64 // what Add added while fn ran
+func Paused(fn func())                     // no counter counts while fn runs
 ```
 
 | Package | Change |
@@ -208,12 +209,13 @@ func (c *Counter) During(fn func()) int64 // what Add added while fn ran
 | `core/database/promotealign` | `var ProfilesMade` (`(*profiler).subject` adds 1); `var CandidateKeysChecked` (`forgetCandidates` adds 1 per held key it checks) |
 | `core/database/identityclaims` | `var FilingReads` replaces `readCount`; `countRead`'s callers call `FilingReads.Add(1)` |
 | `core/kinship`, `core/recordlinks` | `var Work`, per D-13 |
+| `core/database/graphcache` `(*Graph).verifyIfSet` | `Verify` inside `workcount.Paused` (D-7) |
 | `core/catalogsession/catalogsessiontest` | `func ColdStart(t testing.TB, c *database.Catalog) func()` *(new)* |
 | `core/database/evidencelayer/evidencelayertest` | `Records.Effects effects.Set`, set beside `Reported` |
 
-**Count windows.** Each D-6 write runs once inside the count, with its setup outside: `f.join` and `f.unpromote` and the delete run through `runWrite` with the function they call today (`promote.Save` as `promotetest.Save` calls it, `promote.Unpromote`, `subjects.Delete`); `f.Locate` and `f.PlaceRel` read `f.Effects`. `TestMatchIndexApplyFanOut`'s `During` wraps one `k.Commit`, after its `k.Date` or `k.Retype`. `TestCandidatesForgetFanOut`'s wraps `ForgetForTest`, after one `hold()`.
+**Count windows.** Each D-6 write runs once, over one prepared item (one joining place, one located birth, one location, one part_of pair), with its setup outside, and the `Fastest` repeats go. The join is `promoteInto` (`listmerge_test.go`); the unpromote and the delete are `runWrite[struct{}]` around `promote.Unpromote` and `subjects.Delete`; `f.Locate` and `f.PlaceRel` read `f.Effects`; the clear portrait's `During` wraps its `writes.RunChanges` once. Compose-all's `During` wraps the first `RowsForSearch` call, whose result gives `rows`. `TestMatchIndexApplyFanOut`'s `During` wraps one `k.Commit`, after its `k.Date` or `k.Retype`. `TestCandidatesForgetFanOut`'s wraps `ForgetForTest`, after one `hold()`.
 
-**Renames** (top-level; a trailing `Budgets`, `Budget` or `Scale` becomes `Perf`, else `Perf` is appended): `TestProvenanceRecordsPerf`, `TestRenderPerf`, `TestListWorkspacesCitationsPerf`, `TestCraftedLifeOwnersPerf`, `TestEventPlaceVoteCapPerf`, `TestEventDatingManyAsOfsPerf`, `TestClaimsPerf`, `TestDetailPerf`, `TestTimelinePerf`, `TestCraftedFamilyPerf`, `TestCraftedMarriagesPerf`, `TestCraftedClaimsPerf`, `TestLifelineOrderLargePerf`, `TestRecordLinksPerf`, `TestSameGraphPerf`, `TestHouseholdPerf`, `TestLargeSourcePerf`, `TestBusyPlacePerf`, `TestListMergeMatchesReloadPerf`, `TestValidateDocCapBeforeCrossingPerf`, `TestEncodeJPEGOversizedPerf`, `TestLinesValueSizePerf`, `TestCapLinesPerf`, and the log-only `TestListCitationsByArtifactPerf`, `TestGetDraftMetadataBoardPerf`, `TestGetDraftMetadataBoardSeedPerf`, `TestForEntityManyAsOfsPerf`, which call `Measure`. `TestMatchIndexApplyFanOut`, `TestCandidatesForgetFanOut`, the five kinship tests, `TestLinesWorkCap` and `TestPairsReadCap` keep their names: they time nothing.
+**Renames** (top-level; a trailing `Budgets`, `Budget` or `Scale` becomes `Perf`, else `Perf` is appended): `TestProvenanceRecordsPerf`, `TestRenderPerf`, `TestListWorkspacesCitationsPerf`, `TestCraftedLifeOwnersPerf`, `TestEventPlaceVoteCapPerf`, `TestEventDatingManyAsOfsPerf`, `TestClaimsPerf`, `TestDetailPerf`, `TestTimelinePerf`, `TestCraftedFamilyPerf`, `TestCraftedMarriagesPerf`, `TestCraftedClaimsPerf`, `TestLifelineOrderLargePerf`, `TestRecordLinksPerf`, `TestSameGraphPerf`, `TestHouseholdPerf`, `TestLargeSourcePerf`, `TestBusyPlacePerf`, `TestListMergeMatchesReloadPerf`, `TestValidateDocCapBeforeCrossingPerf`, `TestEncodeJPEGOversizedPerf`, `TestLinesValueSizePerf`, `TestCapLinesPerf`, `TestSiblingsParentBoundPerf`, and the log-only `TestListCitationsByArtifactPerf`, `TestGetDraftMetadataBoardPerf`, `TestGetDraftMetadataBoardSeedPerf`, `TestForEntityManyAsOfsPerf`, which call `Measure`. `TestMatchIndexApplyFanOut`, `TestCandidatesForgetFanOut`, the four counted kinship tests, `TestLinesWorkCap` and `TestPairsReadCap` keep their names: they time nothing.
 
 **The split.** `TestCraftedEventPlaces` keeps its table subtests. `TestCraftedEventPlacesPerf` *(new)* holds the "4,000 places" subtest's body with `p := perftest.Size(4000, 200)`, its result asserts kept, its labels `fmt.Sprintf("… at %d places", p)`, and its doc comment naming both sizes.
 
@@ -243,7 +245,7 @@ go_perf() {
 }
 ```
 
-`perf_commit` is `git rev-parse HEAD`, with `+dirty` when `git status --porcelain` prints anything. After the PASS/FAIL line, check-pr prints `perf-report.py`'s output when `go-perf` ran. The header documents `go-perf`; `--help` prints the header with `awk 'NR > 1 && /^set -uo pipefail/ { exit } NR > 1' "$0"` in place of the hard-coded range.
+Just before it, in the Darwin branch: `perf_log="$(git rev-parse --path-format=absolute --git-common-dir)/provenencia-perf.jsonl"`, `perf_commit="$(git rev-parse HEAD)"`, and `PROVENENCIA_PERF_DIRTY=1` in `go_perf`'s environment when `git status --porcelain` prints anything; then the load read (D-10). After the PASS/FAIL line, check-pr prints `perf-report.py`'s output when `go-perf` ran. The header documents `go-perf`; `--help` prints the header with `awk 'NR > 1 && /^set -uo pipefail/ { exit } NR > 1' "$0"` in place of the hard-coded range.
 
 ## 7. Steps
 
@@ -259,8 +261,8 @@ Check: `CGO_ENABLED=1 PROVENENCIA_NO_SYNC=1 go test -tags fts5 ./core/...` passe
 
 **STEP-3 — Pure packages**
 Files: `core/locator/validate_test.go`, `core/raster/raster_test.go`, `core/kinship/kinship_test.go`, `core/kinship/siblings_test.go`, `core/recordlinks/recordlinks_test.go`.
-Do: D-13: each counted test builds its input from `n` and calls `Linear` beside its result asserts; the other four call `Within` with today's limit and are renamed.
-Check: `go test ./core/locator/ ./core/raster/ ./core/kinship/ ./core/recordlinks/` passes; each `Linear` logs its two counts.
+Do: D-13: each counted kinship test builds its input from `n` and calls `Linear` beside its result asserts; the recordlinks cap legs assert their count; the five timed tests call `Within` with today's limit and are renamed.
+Check: `go test ./core/locator/ ./core/raster/ ./core/kinship/ ./core/recordlinks/` passes; each count is logged; a throwaway edit that skips the cap check in `pairLines` fails `TestLinesWorkCap`; reverted.
 
 **STEP-4 — `promotealign`**
 Files: `core/database/promotealign/perf_test.go`, `listmerge_test.go`, `bench_test.go`.
@@ -313,12 +315,13 @@ Commits: one per behavior; the subject is one full imperative sentence ending in
 | T-3 | Go | same · `TestWithinNeedsPerfName` *(new)* | top-level `TestX` → AC-2.6's failure; `TestXPerf` → passes | AC-2.6, D-2 |
 | T-4 | Go | same · `TestWithinRatioInterleaves` *(new)* | calls alternate num, den; medians against `ratio` | D-5 |
 | T-5 | Go | same · `TestRecord` *(new)* | `LogEnv` a temp file → one line with D-8's fields, `count` from `Timed.Count`; unset → no file; an unopenable path → the test fails | AC-4.1, D-8 |
-| T-6 | Go | same · `TestSize`, `TestLinear` *(new)* | `Size` per `On()`; `Linear` on work n → passes, n² → fails, constant → passes | AC-1.2, D-3, D-13 |
+| T-6 | Go | same · `TestSize`, `TestLinear` *(new)* | `Size` per `On()`; `Linear` on work n → passes, n² → fails, constant → passes, 0 → fails | AC-1.2, D-3, D-13 |
 | T-7 | Go | `core/workcount/workcount_test.go` `TestDuring` *(new)* | `Add(3)` inside, `Add(5)` outside → 3 | D-7 |
 | T-8 | Go | `core/database/promote/bridges_test.go` (its read-count case) | the same count through `FilingReads.During` | D-7 |
 | T-9 | Go | `TestBusyPlacePerf` (join, locate, unpromote, delete location, second part_of) | D-6's touched-rows bound | AC-3.1, AC-3.2, D-6 |
 | T-10 | Go | `TestBusyPlacePerf` clear portrait; `TestLargeSourcePerf` compose all; `TestMatchIndexApplyFanOut`; `TestCandidatesForgetFanOut` | D-6's counter bounds | AC-3.1, D-6 |
-| T-11 | Go | the five kinship tests, `TestLinesWorkCap`, `TestPairsReadCap` | `Linear` passes | AC-3.1, D-13 |
+| T-11 | Go | the four counted kinship tests; `TestLinesWorkCap`, `TestPairsReadCap` | `Linear` passes; over the cap, `Work` within the cap | AC-3.1, D-13 |
+| T-13 | Go | `core/workcount/workcount_test.go` `TestPaused` *(new)*; `TestMatchIndexApplyFanOut` under `PROVENENCIA_GRAPH_VERIFY=1` | `Add` inside `Paused` counts nothing; the fan-out bounds hold in `go-verify` | D-7 |
 | T-12 | Script | `scripts/check-patterns.py` (STEP-9's check) | an added `time.Since(` in a test → finding | D-12 |
 
 Must stay green: everything `scripts/check-pr.sh` runs, now with `go-perf`. Most likely to break: `promotealign` and `go-verify`, which now runs every `…Perf` test small.
@@ -358,7 +361,7 @@ Must stay green: everything `scripts/check-pr.sh` runs, now with `go-perf`. Most
 - A D-6 count is not below its bound on `main`'s code at either size, or a `Linear` check fails on `main`'s code.
 - A D-13 test cannot build its input from one `n` without changing what it asserts.
 - A median in STEP-10 differs by more than 30% between two of the three idle runs.
-- `go-perf` takes more than 30 minutes (its timeout is 45), or `go-test` takes over a minute longer than on `main`.
+- `go-perf` takes more than 30 minutes (its timeout is 45; the country writes alone take about 3 minutes at 3 runs), or `go-test` takes over a minute longer than on `main`.
 - A test asserts a result that depends on a size D-3 shrinks.
 - A counted function runs on a goroutine its caller does not wait for.
 

@@ -1,7 +1,7 @@
 # Review — S20-23 Timing tests run on the Mac, and CI checks no time
 
-**Verdict:** round 1 answered; round 2 pending
-**Rounds:** 1. **Reviewers:** maintainability (general-purpose agent), executability (general-purpose agent, the implementing model).
+**Verdict:** Fits with changes (round 2) / Not ready → fixed; every finding answered, no blocker open
+**Rounds:** 2, the cap. **Reviewers:** maintainability (general-purpose agent), executability (general-purpose agent, the implementing model).
 
 ## To user
 
@@ -75,3 +75,37 @@
 
 ### X-11 · minor · Paths and counts
 **Answer:** Fixed. Full `completed.md` path; `bench_test.go`'s comment in STEP-4.
+
+## Round 2
+
+Round 2's blockers were in text new in round 1 (D-6's windows, D-13); each is fixed by rewriting the Decision it names. Round 2 is the last round, so these fixes are not re-reviewed by an agent.
+
+### M-9 / X-13 · blocker · `recordlinks.Work` counted calls, so the cap tests could not fail
+**Answer:** Fixed. D-13: `Work` counts link pairs and property keys compared; each over-the-cap call asserts its count within the cap's knob (`MaxPairWork`, `MaxReadWork`); STEP-3 proves it with a throwaway edit that skips the cap.
+
+### M-10 / X-14 · blocker · `TestSiblingsParentBound`'s work is not where the counter is
+**Answer:** Fixed. It stays timed as `TestSiblingsParentBoundPerf`; `Linear` fails on a zero count (T-6).
+
+### M-11 · blocker · Two ways to check a ratio
+**Answer:** Fixed. D-5: every ratio is `WithinRatio`, the cross-fixture one included; D-11's ratio rule covers it.
+
+### X-12 · blocker · Verify mode's rebuild inflates the counts
+**Answer:** Fixed. D-7: `verifyIfSet` runs `Verify` inside `workcount.Paused`; T-13.
+
+### X-15 · major · Where `Linear` goes in the recordlinks tests
+**Answer:** Fixed by M-9: no `Linear` there; `During` wraps only `Lines` or `Pairs`.
+
+### X-16 · major · Compose-all and clear-portrait windows
+**Answer:** Fixed. Count windows.
+
+### X-17 · major · `Size` inside `newLargeFixtureWith` shrinks the benchmarks
+**Answer:** Fixed. D-3: `Size` at the tests' call sites; benchmarks keep full sizes.
+
+### X-18 · minor · Window setup, `runWrite`'s type, computed budgets, results under repeated runs
+**Answer:** Fixed. Count windows (one item, `promoteInto`, `runWrite[struct{}]`); D-5; D-4's last sentence.
+
+### X-19 · minor · Gate variables, load parsing, commit and dirty, report ordering
+**Answer:** Fixed. Gate; D-8's `PROVENENCIA_PERF_DIRTY`; D-9 orders by `at`; D-10's parse. The long country writes run 3 then 7 times (D-4).
+
+### Below the bar (writer)
+- `Records.Effects` beside `Reported` keeps `SummaryDeps` twice; replacing `Reported` touches 12 reads in 4 files outside this PR's work, so it stays.
