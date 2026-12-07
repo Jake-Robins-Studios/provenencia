@@ -35,8 +35,7 @@ struct PVTextAreaChrome: ViewModifier {
     }
 
     private var borderColor: Color {
-        if isInvalid { return PVColor.danger }
-        return isFocused ? PVColor.borderFocus : PVColor.borderDefault
+        PVInputChrome.borderColor(focused: isFocused, invalid: isInvalid)
     }
 }
 
