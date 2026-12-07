@@ -40,6 +40,25 @@ struct GraphCanvasLiveContentHostedTests {
         #expect(seen == [1, 2, 0])
     }
 
+    @Test func tabWithOneStopStaysInTheContent() {
+        let font = PVFont.nsBody(size: 13)
+        let content = GraphCanvasLiveContentView(frame: CGRect(x: 0, y: 0, width: 240, height: 60))
+        let input = GraphCanvasInputView(
+            layout: GraphCanvasInputLayout(width: 200, font: font),
+            font: font, text: "", placeholder: "", accessibilityLabel: "Only line"
+        )
+        input.frame.origin = CGPoint(x: 12, y: 12)
+        content.addSubview(input)
+        content.stops = [input.keyView]
+        let window = hostInBorderlessWindow(nsView: content, size: content.frame.size)
+        content.focus(stopAt: 0)
+        pressKey("\t", keyCode: 48, in: window)
+        let editor = window.firstResponder as? NSText
+        #expect(editor?.delegate as? NSView === input.keyView)
+        #expect(input.state.isFocused)
+        #expect(input.state.showsRing)
+    }
+
     @Test func shiftTabGoesBack() {
         let rig = rig()
         rig.content.focus(stopAt: 0)

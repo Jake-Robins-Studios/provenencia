@@ -30,10 +30,6 @@ class GraphCanvasLiveContentView: NSView {
     }
 
     private func closeLoop() {
-        guard stops.count > 1 else {
-            stops.first?.nextKeyView = nil
-            return
-        }
         for (index, stop) in stops.enumerated() {
             stop.nextKeyView = stops[(index + 1) % stops.count]
         }

@@ -26,7 +26,7 @@ which owns what the pieces mean together.
 - No Evidence, catalog or store types. Labels, text and order come from the host.
 - Colors, radii and fonts are the design system's tokens, drawn with `PVPainter`; pure rules (matching, speech) are shared with the `PV*` controls where they fit.
 - Live content goes on a canvas item through `GraphCanvasItemLayer.live` (see the [GraphCanvas README](../README.md#items-appkit-owns-where-items-are)).
-- Tab order is the host's: it sets `GraphCanvasLiveContentView.stops`, and AppKit's key view loop applies it.
+- Tab order is the host's: it sets `GraphCanvasLiveContentView.stops`, and AppKit's key view loop applies it. Tab on a card with one stop stays in its field.
 - The focus ring is painted by whoever owns focus, outside its target, so it never covers text.
 
 ## Testing

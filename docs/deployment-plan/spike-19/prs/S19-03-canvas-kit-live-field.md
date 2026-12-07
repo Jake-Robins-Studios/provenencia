@@ -15,7 +15,7 @@
 **Planned:** 2026-12-07 against `main` @ `1276d2f`
 **Review:** [`S19-03-canvas-kit-live-field.review.md`](S19-03-canvas-kit-live-field.review.md) — Fits with changes / Ready with changes, 2 rounds, no open blocker; 5,778 words, over budget with the user's agreement (2026-12-07)
 
-**Landed:** differences from the plan. The version is 0.75.5, not 0.75.4: `main` was already at 0.75.4 when this began, so the patch bump is the next patch, and all four `MARKETING_VERSION` lines in `project.pbxproj` moved (the plan counted three). A single-stop `GraphCanvasLiveContentView` leaves its stop's `nextKeyView` nil instead of looping it to itself. The gallery's model wires the pointer and pushes items, `live` and hit targets itself, in the order Escape needs, instead of through `.onChange` handlers.
+**Landed:** differences from the plan. The version is 0.75.5, not 0.75.4: `main` was already at 0.75.4 when this began, so the patch bump is the next patch, and all four `MARKETING_VERSION` lines in `project.pbxproj` moved (the plan counted three). The gallery's model wires the pointer and pushes items, `live` and hit targets itself, in the order Escape needs, instead of through `.onChange` handlers.
 
 ### Implementer — read this first
 

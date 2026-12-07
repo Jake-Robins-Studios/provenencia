@@ -148,6 +148,7 @@ private final class GraphCanvasInputTextField: NSTextField {
 
     override func textDidEndEditing(_ notification: Notification) {
         super.textDidEndEditing(notification)
-        onFocusChange?(false)
+        // Tab on a one-stop loop hands focus straight back to this field.
+        onFocusChange?(currentEditor() != nil)
     }
 }
