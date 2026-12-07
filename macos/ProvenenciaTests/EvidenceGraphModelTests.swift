@@ -172,6 +172,14 @@ struct EvidenceGraphModelTests {
         )
     }
 
+    private func isCreating(_ model: EvidenceGraphModel) -> Bool {
+        if case .create = model.sheet { true } else { false }
+    }
+
+    private func createCell(_ model: EvidenceGraphModel) -> CatalogGridCell? {
+        if case .create(_, let cell, _) = model.sheet { cell } else { nil }
+    }
+
     @Test func canvasLabelNamesTheGraph() {
         let store = makeStore()
         let model = makeModel(store: store)
@@ -276,16 +284,15 @@ struct EvidenceGraphModelTests {
         model.beginCreate(at: CGPoint(x: 4_100, y: 4_140))
         let gridX = 2 + EvidenceGraphPlacement.originReserveCells
         let gridY = 3 + EvidenceGraphPlacement.originReserveCells
-        #expect(model.isCreating)
-        #expect(model.pendingGridX == gridX)
-        #expect(model.pendingGridY == gridY)
-        model.draft.label = "Alice"
+        #expect(isCreating(model))
+        #expect(createCell(model) == CatalogGridCell(gridX: gridX, gridY: gridY))
+        model.sheet?.form?.draft.label = "Alice"
         store.recordedCalls = []
 
         let id = await model.confirmCreate()
         #expect(id != nil)
         #expect(model.tool == nil)
-        #expect(model.isCreating == false)
+        #expect(isCreating(model) == false)
         #expect(store.recordedCalls.contains {
             $0.hasPrefix("createSubject") && $0.contains("placement=\(gridX),\(gridY)")
         })
@@ -315,7 +322,7 @@ struct EvidenceGraphModelTests {
         model.toggleArm(.event)
         model.beginCreate(at: .zero)
         model.cancelCreate()
-        #expect(model.isCreating == false)
+        #expect(isCreating(model) == false)
         #expect(model.tool == nil)
         #expect(model.inputMode == .idle)
     }
@@ -327,8 +334,49 @@ struct EvidenceGraphModelTests {
         #expect(model.inputMode == .idle)
         model.toggleArm(.person)
         #expect(model.inputMode == .placing(.person))
-        model.beginCreate(at: CGPoint(x: 40, y: 40))
+        let point = CGPoint(x: 130, y: 70)
+        model.beginCreate(at: point)
+        let cell = EvidenceGraphPlacement.cell(at: point)
+        let draft = EvidenceGraphModel.CreateDraft(
+            label: L10n.string(EvidencePrimaryKind.person.descriptor.copy.graphDefaultLabel),
+            description: ""
+        )
+        #expect(model.sheet == .create(
+            .person,
+            at: CatalogGridCell(gridX: cell.gridX, gridY: cell.gridY),
+            form: EvidenceGraphCardForm(draft: draft)
+        ))
+        #expect(model.tool == .place(.person))
         #expect(model.inputMode == .idle)
+    }
+
+    @Test func inputModeProjectsToolShiftAndSheet() async {
+        let store = makeStore()
+        let model = makeModel(store: store)
+        await model.prepare()
+        model.setShiftSelectHeld(true)
+        #expect(model.inputMode == .selecting)
+        model.tool = .connect(origin: nil)
+        #expect(model.inputMode == .connecting)
+        model.setShiftSelectHeld(false)
+        model.tool = .place(.person)
+        model.beginCreate(at: CGPoint(x: 40, y: 40))
+        #expect(model.sheet != nil)
+        #expect(model.inputMode == .idle)
+    }
+
+    @Test func aSheetBlocksTheOther() {
+        let (_, model) = groupModel()
+        model.tool = .place(.person)
+        model.beginCreate(at: CGPoint(x: 40, y: 40))
+        model.beginEdit(subjectID: "p1")
+        #expect(isCreating(model))
+
+        let (_, editing) = groupModel()
+        editing.beginEdit(subjectID: "p1")
+        editing.tool = .place(.person)
+        editing.beginCreate(at: CGPoint(x: 40, y: 40))
+        #expect(editing.sheet?.editingSubjectID == "p1")
     }
 
     @Test func activateSubjectThenSelectOtherClearsActivation() {
@@ -651,7 +699,7 @@ struct EvidenceGraphModelTests {
         await model.handleConnectPick(subjectID: "p1", kind: .person, label: "Alice")
         #expect(model.tool?.connectOrigin == "p1")
         await model.handleConnectPick(subjectID: "e1", kind: .event, label: "Birth")
-        #expect(model.isCreating == false)
+        #expect(isCreating(model) == false)
         let handoff = model.consumeComposerHandoff()
         #expect(handoff?.isConnectPrefill == true)
         #expect(handoff?.subjectId == nil)
@@ -700,7 +748,7 @@ struct EvidenceGraphModelTests {
         model.toggleConnect()
         await model.handleConnectPick(subjectID: "e1", kind: .event, label: "Birth")
         await model.handleConnectPick(subjectID: "pl1", kind: .place, label: "Leeds")
-        #expect(model.isCreating == false)
+        #expect(isCreating(model) == false)
         let handoff = model.consumeComposerHandoff()
         #expect(handoff?.isConnectPrefill == true)
         #expect(handoff?.connectBridgeTypeKey == "location")
@@ -745,7 +793,7 @@ struct EvidenceGraphModelTests {
         model.toggleConnect()
         await model.handleConnectPick(subjectID: "p1", kind: .person, label: "Alice")
         await model.handleConnectPick(subjectID: "pl1", kind: .place, label: "Town")
-        #expect(model.isCreating == false)
+        #expect(isCreating(model) == false)
         #expect(model.tool == .connect(origin: "p1"))
         #expect(model.tool?.connectOrigin == "p1")
         #expect(model.session.toasts.cards.first?.tone == .danger)
@@ -851,7 +899,7 @@ struct EvidenceGraphModelTests {
         model.toggleConnect()
         await model.handleConnectPick(subjectID: "e1", kind: .event, label: "A")
         await model.handleConnectPick(subjectID: "e2", kind: .event, label: "B")
-        #expect(model.isCreating == false)
+        #expect(isCreating(model) == false)
         #expect(model.tool?.connectOrigin == "e1")
         #expect(model.session.toasts.cards.first?.tone == .danger)
     }
@@ -883,13 +931,13 @@ struct EvidenceGraphModelTests {
         )
 
         model.beginEdit(subjectID: "p1")
-        #expect(model.editingSubjectID == "p1")
-        #expect(model.draft.label == "Old")
-        model.draft.label = "New name"
-        model.draft.description = "Updated"
+        #expect(model.sheet?.editingSubjectID == "p1")
+        #expect(model.sheet?.form?.draft.label == "Old")
+        model.sheet?.form?.draft.label = "New name"
+        model.sheet?.form?.draft.description = "Updated"
         let id = await model.confirmEdit()
         #expect(id == "p1")
-        #expect(model.editingSubjectID == nil)
+        #expect(model.sheet == nil)
         #expect(store.subjectsByGraph[graphID]?.first?.label == "New name")
         #expect(store.subjectsByGraph[graphID]?.first?.description == "Updated")
     }
@@ -920,8 +968,8 @@ struct EvidenceGraphModelTests {
             )
         )
         model.beginEdit(subjectID: "b1")
-        model.draft.label = "Changed in the dialog"
-        model.draft.description = "New note"
+        model.sheet?.form?.draft.label = "Changed in the dialog"
+        model.sheet?.form?.draft.description = "New note"
         store.recordedCalls = []
         let id = await model.confirmEdit()
         #expect(id == "b1")
@@ -1904,7 +1952,7 @@ struct EvidenceGraphModelTests {
             actionID: EvidenceSubjectCard.editActionID
         )
         #expect(location == nil)
-        #expect(model.editingSubjectID == "p1")
+        #expect(model.sheet?.editingSubjectID == "p1")
     }
 
     @Test func sourcePageLocationUsesSameSourceAndPageSurface() {

@@ -23,12 +23,8 @@ final class EvidenceGraphModel {
     /// Shift is down over the graph. Engages Select without arming it.
     private(set) var shiftSelectHeld = false
 
-    var isCreating = false
-    /// Edit label/description sheet open for this subject (mutually exclusive with create).
-    var editingSubjectID: String?
-    /// Kind used for edit dialog title when editing a primary; nil when editing a bridge.
-    var editingPrimaryKind: EvidencePrimaryKind?
-    var editingBridgeKind: EvidenceBridgeKind?
+    /// The create or edit sheet, if one is open. Place stays armed while the create sheet is open.
+    var sheet: EvidenceGraphSheet?
     /// After a valid pair, consumed once to open the composer.
     private(set) var pendingComposerHandoff: WorkspaceLocation?
     private var positionGeneration: [String: Int] = [:]
@@ -49,18 +45,13 @@ final class EvidenceGraphModel {
     }
     var isDeleting: Bool { deleteImpact.isRunning }
     var deleteError: String? { deleteImpact.error }
-    var pendingGridX: Int64 = 0
-    var pendingGridY: Int64 = 0
-    var draft = CreateDraft()
 
     /// Differs from the seed: the default create label, or the subject as it
     /// was when Edit opened. An untouched sheet is clean.
     var formSheetIsDirty: Bool {
-        draft != formSheetBaseline
+        sheet?.form?.isDirty ?? false
     }
     var isSaving = false
-    var labelError: String?
-    var createError: String?
     var hoverGridX: Int64?
     var hoverGridY: Int64?
     /// Grid-space point for the connect rubber-band (under cursor).
@@ -148,12 +139,6 @@ final class EvidenceGraphModel {
     private func errorMessage<Value>(_ handle: QueryHandle<Value>?) -> String? {
         handle?.failure.map(L10n.Errors.message(for:))
     }
-
-    var isSheetPresented: Bool {
-        isCreating || editingSubjectID != nil
-    }
-
-    var isEditingBridge: Bool { editingBridgeKind != nil }
 
     var sourceTitle: String { sourceRow?.title ?? "" }
 
@@ -461,7 +446,7 @@ final class EvidenceGraphModel {
 
     /// Keyboard policy for the graph. The view forwards `KeyPress` and applies focus.
     func handleKey(_ key: Key, hasFocus: Bool) -> KeyEffect {
-        if isSheetPresented { return KeyEffect() }
+        if sheet != nil { return KeyEffect() }
         switch key {
         case .escape:
             if tool?.isCiteTool == true {
@@ -560,7 +545,7 @@ final class EvidenceGraphModel {
 
     /// Pointer / keyboard pick while Connect is armed.
     func handleConnectPick(subjectID: String, kind: EvidencePrimaryKind, label: String) async {
-        guard canCite, case .connect(let origin) = tool, !isCreating, !isSaving, editingSubjectID == nil
+        guard canCite, case .connect(let origin) = tool, sheet == nil, !isSaving
         else { return }
         guard let originID = origin else {
             tool = .connect(origin: subjectID)
@@ -577,14 +562,14 @@ final class EvidenceGraphModel {
     }
 
     func updateHover(gridPoint: CGPoint) {
-        guard tool?.placingKind != nil, !isCreating else { return }
+        guard tool?.placingKind != nil, sheet == nil else { return }
         let cell = EvidenceGraphPlacement.cell(at: gridPoint)
         hoverGridX = cell.gridX
         hoverGridY = cell.gridY
     }
 
     func updateConnectHover(gridPoint: CGPoint) {
-        guard tool?.connectOrigin != nil, !isCreating else {
+        guard tool?.connectOrigin != nil, sheet == nil else {
             connectHoverPoint = nil
             return
         }
@@ -599,36 +584,34 @@ final class EvidenceGraphModel {
 
     /// Opens the create dialog at the snapped cell (tool must be armed).
     func beginCreate(at gridPoint: CGPoint) {
-        guard canCite, let kind = tool?.placingKind, !isCreating, !isSaving, editingSubjectID == nil else { return }
+        guard canCite, let kind = tool?.placingKind, sheet == nil, !isSaving else { return }
         let cell = EvidenceGraphPlacement.cell(at: gridPoint)
-        pendingGridX = cell.gridX
-        pendingGridY = cell.gridY
-        draft = CreateDraft(
+        let draft = CreateDraft(
             label: L10n.string(kind.descriptor.copy.graphDefaultLabel),
             description: ""
         )
-        labelError = nil
-        createError = nil
-        isCreating = true
+        sheet = .create(
+            kind,
+            at: CatalogGridCell(gridX: cell.gridX, gridY: cell.gridY),
+            form: EvidenceGraphCardForm(draft: draft)
+        )
         clearHover()
     }
 
     /// Opens the shared create/edit sheet prefilled for an existing subject.
     func beginEdit(subjectID: String) {
-        guard !isCreating, !isSaving, editingSubjectID == nil else { return }
+        guard sheet == nil, !isSaving else { return }
         let snapshot = currentSnapshot()
+        let kind: EvidenceGraphSheet.CardKind
+        let draft: CreateDraft
         if let primary = primary(in: snapshot, id: subjectID) {
-            editingSubjectID = subjectID
-            editingPrimaryKind = primary.kind
-            editingBridgeKind = nil
+            kind = .primary(primary.kind)
             draft = CreateDraft(
                 label: primary.subject.label,
                 description: primary.subject.description
             )
         } else if let bridge = snapshot?.bridges.first(where: { $0.id == subjectID }) {
-            editingSubjectID = subjectID
-            editingPrimaryKind = nil
-            editingBridgeKind = bridge.kind
+            kind = .bridge(bridge.kind)
             draft = CreateDraft(
                 label: bridge.subject.label,
                 description: bridge.subject.description
@@ -637,8 +620,7 @@ final class EvidenceGraphModel {
             return
         }
         selectSubject(id: subjectID)
-        labelError = nil
-        createError = nil
+        sheet = .edit(subjectID: subjectID, kind: kind, form: EvidenceGraphCardForm(draft: draft))
         disarm()
     }
 
@@ -678,7 +660,7 @@ final class EvidenceGraphModel {
     }
 
     func cancelSheet() {
-        if editingSubjectID != nil {
+        if case .edit = sheet {
             cancelEdit()
         } else {
             cancelCreate()
@@ -687,18 +669,12 @@ final class EvidenceGraphModel {
 
     func cancelEdit() {
         guard !isSaving else { return }
-        editingSubjectID = nil
-        editingPrimaryKind = nil
-        editingBridgeKind = nil
-        labelError = nil
-        createError = nil
+        if case .edit = sheet { sheet = nil }
     }
 
     func cancelCreate() {
         guard !isSaving else { return }
-        isCreating = false
-        labelError = nil
-        createError = nil
+        if case .create = sheet { sheet = nil }
         disarm()
     }
 
@@ -710,15 +686,15 @@ final class EvidenceGraphModel {
 
     @discardableResult
     func confirmEdit() async -> String? {
-        guard let subjectID = editingSubjectID, !isSaving else { return nil }
+        guard case .edit(let subjectID, _, let form) = sheet, !isSaving else { return nil }
         let snapshot = currentSnapshot()
         let storedLabel: String
         if let bridge = snapshot?.bridges.first(where: { $0.id == subjectID }) {
             storedLabel = bridge.subject.label
         } else {
-            let trimmed = draft.label.trimmingCharacters(in: .whitespacesAndNewlines)
+            let trimmed = form.draft.label.trimmingCharacters(in: .whitespacesAndNewlines)
             if trimmed.isEmpty {
-                labelError = L10n.string(L10n.EvidenceGraph.labelRequired)
+                sheet?.form?.labelError = L10n.string(L10n.EvidenceGraph.labelRequired)
                 return nil
             }
             storedLabel = trimmed
@@ -726,24 +702,22 @@ final class EvidenceGraphModel {
 
         isSaving = true
         defer { isSaving = false }
-        labelError = nil
-        createError = nil
+        sheet?.form?.labelError = nil
+        sheet?.form?.saveError = nil
         do {
             let (_, effects) = try await store.updateSubject(
                 projectDir: session.projectKey.projectDir,
                 userID: userID,
                 subjectID: subjectID,
                 label: storedLabel,
-                description: draft.description.trimmingCharacters(in: .whitespacesAndNewlines)
+                description: form.draft.description.trimmingCharacters(in: .whitespacesAndNewlines)
             )
             session.apply(effects)
-            editingSubjectID = nil
-            editingPrimaryKind = nil
-            editingBridgeKind = nil
+            sheet = nil
             selectSubject(id: subjectID)
             return subjectID
         } catch {
-            createError = L10n.Errors.message(for: error)
+            sheet?.form?.saveError = L10n.Errors.message(for: error)
             return nil
         }
     }
@@ -950,21 +924,21 @@ final class EvidenceGraphModel {
 
     @discardableResult
     private func confirmPrimaryCreate() async -> String? {
-        guard let kind = tool?.placingKind, !isSaving else { return nil }
-        let trimmed = draft.label.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard case .create(let kind, let cell, let form) = sheet, !isSaving else { return nil }
+        let trimmed = form.draft.label.trimmingCharacters(in: .whitespacesAndNewlines)
         if trimmed.isEmpty {
-            labelError = L10n.string(L10n.EvidenceGraph.labelRequired)
+            sheet?.form?.labelError = L10n.string(L10n.EvidenceGraph.labelRequired)
             return nil
         }
         guard let typeID = typeIDByKind[kind.rawValue] else {
-            createError = L10n.string(L10n.EvidenceGraph.typesUnavailable)
+            sheet?.form?.saveError = L10n.string(L10n.EvidenceGraph.typesUnavailable)
             return nil
         }
 
         isSaving = true
         defer { isSaving = false }
-        labelError = nil
-        createError = nil
+        sheet?.form?.labelError = nil
+        sheet?.form?.saveError = nil
         do {
             let (created, effects) = try await store.createSubject(
                 projectDir: session.projectKey.projectDir,
@@ -972,15 +946,15 @@ final class EvidenceGraphModel {
                 graphID: graphID,
                 subjectTypeID: typeID,
                 label: trimmed,
-                description: draft.description.trimmingCharacters(in: .whitespacesAndNewlines),
-                placement: CatalogGridCell(gridX: pendingGridX, gridY: pendingGridY)
+                description: form.draft.description.trimmingCharacters(in: .whitespacesAndNewlines),
+                placement: cell
             )
             session.apply(effects)
-            isCreating = false
+            sheet = nil
             disarm()
             return created.id
         } catch {
-            createError = L10n.Errors.message(for: error)
+            sheet?.form?.saveError = L10n.Errors.message(for: error)
             return nil
         }
     }
@@ -1148,7 +1122,7 @@ final class EvidenceGraphModel {
         guard let kind = tool?.placingKind,
               let x = hoverGridX,
               let y = hoverGridY,
-              !isCreating
+              sheet == nil
         else { return nil }
         let label = typeLabelByKind[kind.rawValue] ?? kind.rawValue
         return EvidenceGraphPlacedSubject(
@@ -1166,29 +1140,6 @@ final class EvidenceGraphModel {
             gridY: y,
             isCited: false
         )
-    }
-
-    func createDialogTitle() -> LocalizedStringResource {
-        if editingSubjectID != nil {
-            return editDialogTitle()
-        }
-        return (tool?.placingKind ?? .person).descriptor.copy.graphAddTitle
-    }
-
-    func editDialogTitle() -> LocalizedStringResource {
-        if let kind = editingPrimaryKind {
-            return kind.descriptor.copy.graphEditTitle
-        }
-        if let kind = editingBridgeKind {
-            return kind.descriptor.copy.editTitle
-        }
-        return EvidencePrimaryKind.person.descriptor.copy.graphEditTitle
-    }
-
-    func sheetConfirmLabel() -> LocalizedStringResource {
-        editingSubjectID != nil
-            ? L10n.EvidenceGraph.editConfirm
-            : L10n.EvidenceGraph.createConfirm
     }
 
     /// Spoken label of a palette tool: `name, tool, on|off`.
@@ -1215,28 +1166,6 @@ final class EvidenceGraphModel {
             return L10n.EvidenceGraph.armedHintConnectPickB
         }
         return L10n.EvidenceGraph.armedHintConnect
-    }
-
-    private var formSheetBaseline: CreateDraft {
-        if let id = editingSubjectID {
-            let snapshot = currentSnapshot()
-            if let primary = primary(in: snapshot, id: id) {
-                return CreateDraft(
-                    label: primary.subject.label,
-                    description: primary.subject.description
-                )
-            }
-            if let bridge = snapshot?.bridges.first(where: { $0.id == id }) {
-                return CreateDraft(
-                    label: bridge.subject.label,
-                    description: bridge.subject.description
-                )
-            }
-        }
-        if isCreating, let kind = tool?.placingKind {
-            return CreateDraft(label: L10n.string(kind.descriptor.copy.graphDefaultLabel), description: "")
-        }
-        return CreateDraft()
     }
 
     private func currentSnapshot() -> EvidenceGraphSnapshot? {

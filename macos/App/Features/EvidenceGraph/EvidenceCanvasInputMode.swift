@@ -12,7 +12,7 @@ enum EvidenceCanvasInputMode: Equatable {
 extension EvidenceGraphModel {
     /// Idle when no tool is armed (or while a create/edit dialog is open).
     var inputMode: EvidenceCanvasInputMode {
-        guard !isSheetPresented else { return .idle }
+        guard sheet == nil else { return .idle }
         switch tool {
         case .connect: return .connecting
         case .place(let kind): return .placing(kind)

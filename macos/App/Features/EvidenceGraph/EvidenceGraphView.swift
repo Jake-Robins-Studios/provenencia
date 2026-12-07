@@ -134,7 +134,7 @@ private struct EvidenceGraphContent: View {
 
     private var sheetPresented: Binding<Bool> {
         Binding(
-            get: { model.isSheetPresented },
+            get: { model.sheet != nil },
             set: { newValue in
                 if !newValue { model.cancelSheet() }
             }
@@ -156,18 +156,16 @@ private struct EvidenceGraphContent: View {
         .pvFormDialog(
             isPresented: sheetPresented,
             copy: PVFormDialogCopy(
-                title: model.createDialogTitle(),
-                confirm: model.sheetConfirmLabel(),
+                title: model.sheet?.title ?? EvidencePrimaryKind.person.descriptor.copy.graphAddTitle,
+                confirm: model.sheet?.confirmLabel ?? L10n.EvidenceGraph.createConfirm,
                 cancel: L10n.EvidenceGraph.createCancel
             ),
             isRunning: model.isSaving,
             isDirty: model.formSheetIsDirty,
-            confirmDisabled: model.isEditingBridge
-                ? false
-                : model.draft.label.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
-            accessibilityIdentifierPrefix: model.editingSubjectID != nil
-                ? "evidenceGraph.edit"
-                : "evidenceGraph.create",
+            confirmDisabled: model.sheet.map {
+                !$0.isBridge && ($0.form?.draft.label ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            } ?? false,
+            accessibilityIdentifierPrefix: model.sheet?.identifierPrefix ?? "evidenceGraph.create",
             onSave: { await saveSheet() }
         ) {
             EvidenceGraphCreateForm(model: model)
@@ -192,7 +190,7 @@ private struct EvidenceGraphContent: View {
     /// The create/edit dialog's save: nil keeps the sheet open; the step runs once it has gone.
     private func saveSheet() async -> (@MainActor () -> Void)? {
         let goAfter = navigation.goAfterSaveFromHere()
-        if model.editingSubjectID != nil {
+        if case .edit = model.sheet {
             guard await model.confirmEdit() != nil else { return nil }
             return {}
         }
@@ -371,31 +369,13 @@ private struct EvidenceGraphContent: View {
 /// inside the dialog's window.
 private struct EvidenceGraphCreateForm: View {
     @Bindable var model: EvidenceGraphModel
-    @FocusState private var focus: Field?
-
-    private enum Field: Hashable { case label, description }
+    @FocusState private var focus: EvidenceGraphSheet.Field?
 
     @ViewBuilder
     var body: some View {
-        let order: [Field] = model.isEditingBridge ? [.description] : [.label, .description]
+        let order = model.sheet?.fields ?? [.label, .description]
         VStack(alignment: .leading, spacing: PVSpacing.space6) {
-            if model.editingSubjectID == nil, let kind = model.tool?.placingKind {
-                let style = PVKindColors(typeKey: kind.rawValue)
-                HStack(spacing: 8) {
-                    ZStack {
-                        RoundedRectangle(cornerRadius: 4, style: .continuous)
-                            .fill(style.chip)
-                        PVMark(kind.markKey, size: 15)
-                            .foregroundStyle(style.ink)
-                    }
-                    .frame(width: 28, height: 28)
-                    Text(verbatim: styleTypeLabel(kind))
-                        .font(PVFont.mono(size: 10, weight: PVFontWeight.medium))
-                        .tracking(1)
-                        .textCase(.uppercase)
-                        .foregroundStyle(style.ink)
-                }
-            } else if let kind = model.editingPrimaryKind {
+            if let kind = model.sheet?.badgeKind {
                 let style = PVKindColors(typeKey: kind.rawValue)
                 HStack(spacing: 8) {
                     ZStack {
@@ -412,22 +392,22 @@ private struct EvidenceGraphCreateForm: View {
                         .foregroundStyle(style.ink)
                 }
             }
-            if let createError = model.createError {
-                PVErrorText(createError, size: .caption)
+            if let saveError = model.sheet?.form?.saveError {
+                PVErrorText(saveError, size: .caption)
             }
-            if !model.isEditingBridge {
+            if model.sheet?.isBridge != true {
                 PVField(
                     label: L10n.EvidenceGraph.labelField,
                     hint: L10n.EvidenceGraph.workingLabelHint,
-                    error: model.labelError,
+                    error: model.sheet?.form?.labelError,
                     marker: .required
                 ) {
                     PVInput(
                         text: Binding(
-                            get: { model.draft.label },
-                            set: { model.draft.label = $0 }
+                            get: { model.sheet?.form?.draft.label ?? "" },
+                            set: { model.sheet?.form?.draft.label = $0 }
                         ),
-                        isInvalid: model.labelError != nil,
+                        isInvalid: model.sheet?.form?.labelError != nil,
                         focus: PVFieldFocus($focus, equals: .label, in: order)
                     )
                 }
@@ -435,8 +415,8 @@ private struct EvidenceGraphCreateForm: View {
             PVField(label: L10n.EvidenceGraph.descriptionField) {
                 PVTextArea(
                     text: Binding(
-                        get: { model.draft.description },
-                        set: { model.draft.description = $0 }
+                        get: { model.sheet?.form?.draft.description ?? "" },
+                        set: { model.sheet?.form?.draft.description = $0 }
                     ),
                     focus: PVFieldFocus($focus, equals: .description, in: order)
                 )
