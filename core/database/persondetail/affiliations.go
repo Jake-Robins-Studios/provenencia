@@ -96,3 +96,51 @@ func Affiliations(c *database.Catalog, entityID []byte, in *graphcache.PageInput
 	conclusionsummaries.SortByDating(rows, func(r Affiliation) valuecompare.Dating { return r.Dating })
 	return rows, nil
 }
+
+// AffiliationRow is one organization a person belongs to, with the Vitals block
+// its row goes in and the person's memberships in it, in date order. Every
+// membership carries the row's Organization.
+type AffiliationRow struct {
+	Organization conclusionsummaries.OrganizationSummary
+	Block        AffiliationBlock
+	Memberships  []Affiliation
+}
+
+// byOrganization groups affiliations by organization, in the order each
+// organization first appears, its memberships in the order given. Block is
+// left unset: only AffiliationRows sets it. It is nil for no entries.
+func byOrganization(affiliations []Affiliation) []AffiliationRow {
+	var rows []AffiliationRow
+	at := map[string]int{}
+	for _, a := range affiliations {
+		id := string(a.Organization.Entity.ID)
+		i, seen := at[id]
+		if !seen {
+			i = len(rows)
+			at[id] = i
+			rows = append(rows, AffiliationRow{Organization: a.Organization})
+		}
+		rows[i].Memberships = append(rows[i].Memberships, a)
+	}
+	return rows
+}
+
+// AffiliationRows is Affiliations grouped by organization, in the date order of
+// each organization's earliest membership, each row with its block from the
+// organization type registry. It records what Affiliations does.
+func AffiliationRows(c *database.Catalog, entityID []byte, in *graphcache.PageInputs) ([]AffiliationRow, error) {
+	affiliations, err := Affiliations(c, entityID, in)
+	if err != nil {
+		return nil, err
+	}
+	return orgTypes.affiliationRows(affiliations), nil
+}
+
+// affiliationRows groups affiliations and sets each row's block from t.
+func (t organizationTypes) affiliationRows(affiliations []Affiliation) []AffiliationRow {
+	rows := byOrganization(affiliations)
+	for i := range rows {
+		rows[i].Block = t.rule(rows[i].Organization).Block()
+	}
+	return rows
+}

@@ -108,7 +108,8 @@ func PersonEvents(c *database.Catalog, entityID []byte, in *graphcache.PageInput
 	if err != nil {
 		return Timeline{}, none, err
 	}
-	viaIDs, via, viaMembers, viaRows, err := orgEvents(c, in, affiliations, own, entityID, me, label, types)
+	orgs := byOrganization(affiliations)
+	viaIDs, via, viaMembers, viaRows, err := orgEvents(c, in, orgs, own, entityID, me, label, types)
 	if err != nil {
 		return Timeline{}, none, err
 	}
@@ -198,7 +199,7 @@ func PersonEvents(c *database.Catalog, entityID []byte, in *graphcache.PageInput
 	for i, p := range personRows {
 		index[string(p.Entity.ID)] = i
 	}
-	orgRows := viaOrganizations(affiliations, via)
+	orgRows := viaOrganizations(orgs, via)
 	summaries := conclusionsummaries.NewSummaries(
 		conclusionsummaries.RowsOf(append(personRows[:len(personRows):len(personRows)], meRows...)),
 		conclusionsummaries.RowsOf(eventRows), conclusionsummaries.RowsOf(orgRows))
@@ -240,29 +241,26 @@ func PersonEvents(c *database.Catalog, entityID []byte, in *graphcache.PageInput
 }
 
 // orgEvents reads the events the person's organizations took part in that the
-// person's membership windows reach. For each distinct organization in
-// affiliations' order it follows the canonical participations (canonicalLinks)
-// and keeps an event that is undated or overlaps any window of the person's
+// person's membership windows reach. For each organization in rows' order it
+// follows the canonical participations (canonicalLinks) and keeps an event that is undated or overlaps any window of the person's
 // memberships in that organization (an event is read at its widest), one the
 // person took part in themselves (own) included. It returns the passing event
 // ids in first-seen order, own events left out (they are already read); for
 // each passing event, own or not, the organizations it passed through, once
-// each, in affiliations' order, and the other members of those organizations
+// each, in rows' order, and the other members of those organizations
 // whose membership window overlaps the event (or any, for an undated event), as
 // participants with the membership's role (orgMembers); and those members'
 // summaries, once each. A candidate is read from its node, not composed.
-func orgEvents(c *database.Catalog, in *graphcache.PageInputs, affiliations []Affiliation, own map[string]bool, self []byte, me conclusionsummaries.PersonSummary,
+func orgEvents(c *database.Catalog, in *graphcache.PageInputs, rows []AffiliationRow, own map[string]bool, self []byte, me conclusionsummaries.PersonSummary,
 	label func(id []byte, key string) (conclusionsummaries.Term, bool), types map[string][]byte) ([][]byte, map[string][][]byte, map[string][]conclusionsummaries.EventParticipant, []conclusionsummaries.PersonSummary, error) {
 	participationType, eventType := types[vocabkey.BridgeOrganizationParticipation], types[vocabkey.Event]
 	membershipType, personType := types[vocabkey.BridgeOrganizationMembership], types[vocabkey.Person]
-	var orgs [][]byte
-	windows := map[string][]valuecompare.Window{}
-	for _, a := range affiliations {
-		id := string(a.Organization.Entity.ID)
-		if _, seen := windows[id]; !seen {
-			orgs = append(orgs, a.Organization.Entity.ID)
+	windows := make(map[string][]valuecompare.Window, len(rows))
+	for _, r := range rows {
+		id := string(r.Organization.Entity.ID)
+		for _, m := range r.Memberships {
+			windows[id] = append(windows[id], membershipWindow(m.Dating, me))
 		}
-		windows[id] = append(windows[id], membershipWindow(a.Dating, me))
 	}
 	units := aboutUnits()
 	type placed struct {
@@ -276,9 +274,10 @@ func orgEvents(c *database.Catalog, in *graphcache.PageInputs, affiliations []Af
 	membersOf := map[string][]orgMember{}
 	// Where each member sits in an event's participants, for the merge across organizations.
 	at := map[string]map[string]int{}
-	var rows []conclusionsummaries.PersonSummary
+	var members []conclusionsummaries.PersonSummary
 	listed := map[string]bool{}
-	for _, org := range orgs {
+	for _, r := range rows {
+		org := r.Organization.Entity.ID
 		links, err := canonicalLinks(in, org, hops.EventsOfOrganization, participationType, eventType)
 		if err != nil {
 			return nil, nil, nil, nil, err
@@ -319,7 +318,7 @@ func orgEvents(c *database.Catalog, in *graphcache.PageInputs, affiliations []Af
 					for _, m := range ms {
 						if !listed[string(m.Person.Entity.ID)] {
 							listed[string(m.Person.Entity.ID)] = true
-							rows = append(rows, m.Person)
+							members = append(members, m.Person)
 						}
 					}
 				}
@@ -332,12 +331,12 @@ func orgEvents(c *database.Catalog, in *graphcache.PageInputs, affiliations []Af
 			}
 		}
 	}
-	return ids, via, people, rows, nil
+	return ids, via, people, members, nil
 }
 
 // viaOrganizations is the organization summary of every organization a via row
 // names, once each.
-func viaOrganizations(affiliations []Affiliation, via map[string][][]byte) []conclusionsummaries.OrganizationSummary {
+func viaOrganizations(rows []AffiliationRow, via map[string][][]byte) []conclusionsummaries.OrganizationSummary {
 	named := map[string]bool{}
 	for _, orgs := range via {
 		for _, o := range orgs {
@@ -345,10 +344,9 @@ func viaOrganizations(affiliations []Affiliation, via map[string][][]byte) []con
 		}
 	}
 	var out []conclusionsummaries.OrganizationSummary
-	for _, a := range affiliations {
-		if id := string(a.Organization.Entity.ID); named[id] {
-			out = append(out, a.Organization)
-			delete(named, id)
+	for _, r := range rows {
+		if id := string(r.Organization.Entity.ID); named[id] {
+			out = append(out, r.Organization)
 		}
 	}
 	return out
