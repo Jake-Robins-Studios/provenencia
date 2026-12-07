@@ -333,10 +333,11 @@ struct EvidenceGraphDocumentBody: View {
         }
         let cardinalityByKey = fieldsHandle.value?.cardinalityByKey ?? [:]
         let snapshot = snapshot
+        let text = model.displayText
         return bridges.map { placed in
-            model.canvasCard(.bridge(placed), state: state(placed.id), snapshot: snapshot, cardinalityByKey: cardinalityByKey)
+            model.canvasCard(.bridge(placed), text: text, state: state(placed.id), snapshot: snapshot, cardinalityByKey: cardinalityByKey)
         } + subjects.map { placed in
-            model.canvasCard(.subject(placed), state: state(placed.id), snapshot: snapshot, cardinalityByKey: cardinalityByKey)
+            model.canvasCard(.subject(placed), text: text, state: state(placed.id), snapshot: snapshot, cardinalityByKey: cardinalityByKey)
         }
     }
 

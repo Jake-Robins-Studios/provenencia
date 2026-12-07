@@ -495,7 +495,7 @@ struct EvidenceGraphModelTests {
         /// The centre of the card the canvas paints for `placed`: its laid-out frame at its origin.
         func paintedCenter(_ model: EvidenceGraphModel, _ placed: EvidenceCanvasCard.Placed) throws -> CGPoint {
             let snapshot = try #require(model.currentSnapshot())
-            let card = model.canvasCard(placed, state: .resting, snapshot: snapshot, cardinalityByKey: [:])
+            let card = model.canvasCard(placed, text: model.displayText, state: .resting, snapshot: snapshot, cardinalityByKey: [:])
             let frame = EvidenceCardShape(card: card).hitMap.cardFrame(origin: card.origin)
             return CGPoint(x: frame.midX, y: frame.midY)
         }
