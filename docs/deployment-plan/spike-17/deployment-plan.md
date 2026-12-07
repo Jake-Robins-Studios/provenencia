@@ -169,8 +169,8 @@ These are the calls for this spike. PR plans treat them as binding. The design b
 | S17-11 | Affiliations on the Person page | 5 | Block on Vitals below its rows: each membership's organization, type, role and dates; none when the person has no membership | S17-D6 | S17-08, S17-D6 | [plan](prs/S17-11-person-affiliations.md) | Landed [#1167](https://github.com/Jake-Robins-Studios/provenencia/pull/1167) |
 | S17-21 | Affiliations by organization; Households block | 5 | One Affiliations row per organization, a facts line per role; household memberships move to a Households block on Vitals, chosen by a new organization type registry | S17-D11 | S17-11, S17-D11 | [plan](prs/S17-21-affiliations-by-organization.md) | Landed [#1180](https://github.com/Jake-Robins-Studios/provenencia/pull/1180) |
 | S17-12 | Organization events on the Timeline | 5 | Events reached through memberships by the window rule, marked via the organization | S17-D7 | S17-11, S17-D7 | [plan](prs/S17-12-organization-events-on-the-timeline.md) | Landed [#1176](https://github.com/Jake-Robins-Studios/provenencia/pull/1176) |
-| S17-13 | Also in this household | 5 | A household row lists the other members whose windows overlap | S17-D8 | S17-12, S17-21, S17-D8 | — | Scoped |
-| S17-99 | Spike close / docs | — | The ship logs' follow-ups triaged, [`archive-docs`](../../../.agents/skills/archive-docs/SKILL.md) | — | all | — | Scoped |
+| S17-13 | Also in this household | 5 | A household row lists the other members whose windows overlap | S17-D8 | S17-12, S17-21, S17-D8 | — | Descoped (2026-12-07): dropped by the user |
+| S17-99 | Spike close / docs | — | The ship logs' follow-ups triaged, [`archive-docs`](../../../.agents/skills/archive-docs/SKILL.md) | — | all | [plan](prs/S17-99-close-spike-17.md) | Planned |
 
 ## Design track
 
@@ -185,7 +185,7 @@ These are the calls for this spike. PR plans treat them as binding. The design b
 | S17-D11 | Person page Vitals: Affiliations by organization and the Households block | **S17-21** | Iterates on S17-D6's board |
 | S17-D7 | Person page Timeline: a row reached through an organization | **S17-12** | The "via" mark |
 | S17-D12 | Person page Timeline: a span's row at its start, a research label in italic, a via row's members | **S17-12** (user round) | Iterates on S17-D7's board (user, 2026-12-06) |
-| S17-D8 | Person page Households: the household line | **S17-13** | Iterates on S17-D11's board |
+| S17-D8 | Person page Households: the household line | **S17-13** | Descoped with S17-13 (2026-12-07); never written |
 | S17-D9 | Conclusion page header: research label slot and dialog | **S17-14** | Agreed 2026-12-03 |
 | S17-D10 | Promote page: the label field on a row | **S17-15** | Iterates on S17-D3's board |
 
@@ -531,4 +531,5 @@ Input to [`plan-pr`](../../../.agents/skills/plan-pr/SKILL.md).
 **Ships.** A second capability on S17-21's `household` registry entry: co-members. For a row whose type has it, the engine lists the organization's other members whose windows overlap this person's, each with their own dating. It uses S17-12's window function, through `MembersOfOrganization`, on the person detail read, and fills the row's optional co-members data. Swift draws the line when the data is present and checks no type. Whether it needs a registered cache entry is the plan's call, against "no Go cache for a view that is one query".
 **Check.** Bar outcome 4: the 1905 child's row in the Households block lists the members whose windows reach theirs.
 Re-scoped (2026-12-06): the registry and the household entry move to S17-21; the line draws in the Households block.
+Descoped (2026-12-07): dropped by the user; recorded under Refused in the Spike 17 decisions note at close.
 **Context.** Working rules "Every organization obeys the simple rule; households are a registry exception" and "The household line reads the same windows"; `core/database/persondetail/lifeline.go` `lifelineTypes` as the pattern; [organizations.md § Households](organizations.md#households); [`catalog-caches.md`](../../catalog-caches.md) if it caches.
