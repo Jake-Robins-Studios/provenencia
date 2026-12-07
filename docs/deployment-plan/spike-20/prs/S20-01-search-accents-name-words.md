@@ -1,6 +1,7 @@
 # S20-01 — Search survives accents and keeps name words
 
-**Status:** Planned
+**Status:** Landed in #1195 (2026-12-07)
+**Landed:** `valuecompare.TextKeySpans`, `FirstLetters` and `LastLetters` carry the cut as planned; `KeySpans.Index` and `KeySpans.TextRange` own the key-to-text mapping and its marks, so `core/search` holds no mark test outside its tests (which use `unicode.IsMark`). The version went 0.75.1 to 0.75.2, because `main` was already at 0.75.1. D-11 shipped: `matchFields` ranks and names the field, and only the hits on the page build a snippet; the 2x `BenchmarkMatchFieldsSource` limit is withdrawn and the 1.5x limit holds (medians in the PR body). `keyedField` holds a field's text, key and lazy spans, and `matchFields` and `alternateMatch` call its `holds`. Review round 1 fixes F-1 to F-5: the page-only snippet, `heldAtWordStart` dropped, the owners named in guidance, `FuzzSnippetAround` over invalid UTF-8 and kind keys, and the repeat check compares the key text. Review round 2 fix F-6: D-3's leading context shrinks when the match span would not otherwise fit the cut. STEP-2 to STEP-5 are one commit. Built on `d0a7cf333`.
 **Spike / slice:** Spike 20 · Slice 1 — Search and web addresses
 **Map row:** [`../deployment-plan.md`](../deployment-plan.md#pr-map)
 **Brief:** — (no chrome change: the omnibar's rows draw what they draw today; only which rows come back, their order and the snippet's words change)
@@ -112,7 +113,8 @@ The omnibar stops failing on accented notes and stops dropping name words. A Sou
 | D-4 | `queryTokens.keys` is `[]queryKey{key, kindWord}`, in query order. `snippetAround` takes the first plain key found, else the first kind key found at a word start | A snippet centres on the name, not on "event" | Parallel `keys`/`kind` slices; priority by sort order |
 | D-5 | `readKindWords` returns the named kinds and which tokens are kind words; every token stays text. Kind words alone → no named kind and no token marked | Working rule "A kind word is a hint, and it is still searched as text" (user, 2026-12-07); AC-2.5 | — |
 | D-6 | A kind key is held by a field only at an occurrence whose first key byte starts a word (D-1); every occurrence is checked. A plain key keeps containment. `matchFields` and `alternateMatch` call one helper | Containment makes "org smith" list George Smith first (probed); the rule's "a record whose own text holds the word" means the word | Containment for kind words — that regression; word starts for every key — Out |
-| D-7 | `matchFields` keys fields with `TextKey`, as today; it builds `TextKeySpans` for a field only when that field's key contains a kind key, once per field, and the snippet reuses it for its field | One keying path; spans cost only where a kind key appears | Spans for every field of every candidate |
+| D-7 | `matchFields` keys fields with `TextKey`, as today; it builds `TextKeySpans` for a field only when that field's key contains a kind key, once per field. *(Amended 2026-12-07, user: the snippet no longer reuses these spans; D-11)* | One keying path; spans cost only where a kind key appears | Spans for every field of every candidate |
+| D-11 | *(Added 2026-12-07, user, from review PRF-1.)* `Search` ranks, then presents. Ranking (`matchFields`, `alternateMatch`'s field choice) builds no snippet: `matchFields` returns the matched field's name with the rank. After `sortHits` and the page cut, `Search` builds each page hit's snippet (`snippetAround` on its matched field, or `alternateMatch`'s line) from the hit's values. The key→text range and its marks are read through one `valuecompare` method on `KeySpans`, and `core/search` holds no mark test | A snippet is shown, never ranked; its cost is bounded by the page, whatever the note length or catalog size. Measured: a body-role candidate with a 10 KB note cost 1.70× and 5.4× the bytes when every candidate built its snippet | A non-allocating walk to the match for every candidate — a patch that still pays per candidate; storing offsets in the index — schema, 9× the text |
 | D-8 | `tokenize` splits at `unicode.IsSpace` or `unicode.IsControl`, so a control character is dropped and breaks words | Every reader of tokens shares it (FTS, trigram, kind words) | Stripping in `sanitizeFTSToken` — the trigram pass and `readKindWords` keep the NUL |
 | D-9 | `matchTerm` offers a token's parts when it has two or more parts or one folded part; a one-part unfolded token stays `"tok"` | Working rule "A hyphenated query word also matches as its parts" | — |
 | D-10 | The H1 test drives `SearchCatalog` through `mustRPC`, one Source per note (`sourceFixture`, `CreateSource`, `AddSourceNote`) | `proto.Marshal` refused the reply | —  |
@@ -144,7 +146,7 @@ None — no new path into existing code. The omnibar gets more hits for a kind-w
 
 ### Scale
 
-At the map's Scale (16,000 persons; 3,000 Sources; notes of 10,000 characters), a query's candidates are every document FTS returns, all of them for a common word, as today. Per candidate: keying is unchanged (D-7); a field whose key contains a kind key adds one `TextKeySpans` pass with two slices (9 bytes per key byte); a body-role hit adds that pass for its snippet field, where today it lower-cases the field. A snippet is at most 48 characters whatever the note's length. A kind word adds its term to the AND and OR FTS queries, as any second word does today. The cost is linear per candidate, so §8's benchmark ratios hold at Scale; STEP-6 records them.
+At the map's Scale (16,000 persons; 3,000 Sources; notes of 10,000 characters), a query's candidates are every document FTS returns, all of them for a common word, as today. Per candidate: keying is unchanged (D-7); a field whose key contains a kind key adds one `TextKeySpans` pass with two slices (9 bytes per key byte); only the hits on the page build a snippet (D-11): one `TextKeySpans` pass over the matched field each, at most `limit` per query, whatever the catalog's size. A snippet is at most 48 characters whatever the note's length. Not this PR: every candidate's fields are still re-folded per keystroke, as at the base (≈178 µs per candidate with a 10 KB note). A kind word adds its term to the AND and OR FTS queries, as any second word does today. The cost is linear per candidate, so §8's benchmark ratios hold at Scale; STEP-6 records them.
 
 ### Edges
 
@@ -208,7 +210,7 @@ Check: `CGO_ENABLED=1 go test -tags fts5 ./core/search` passes.
 
 **STEP-6 — Cost**
 Files: `core/search/search_test.go`.
-Do: `BenchmarkMatchFieldsKindWord` (T-10). Run the STEP-1 command again with `-bench 'MatchFieldsSource|SearchCommonWord|MatchFieldsKindWord'`; compare the median ns/op of the 5 runs; put both outputs in the PR body.
+Do: `BenchmarkMatchFieldsKindWord` (T-10), `BenchmarkSearchCommonWordInNotes` (T-12; its base is the same benchmark run on the base commit). Run the STEP-1 command again with `-bench 'MatchFieldsSource|SearchCommonWord|MatchFieldsKindWord'`; compare the median ns/op of the 5 runs; put both outputs in the PR body.
 Check: the medians are inside the Stop conditions.
 
 **STEP-7 — Docs and version**
@@ -232,6 +234,8 @@ Commits: one per behavior. The subject is one full imperative sentence that says
 | T-8 | Go | `core/search/search_test.go` `TestTokenize` | `"smith\x00"` → `[smith]`; `"a\x00b"` → `[a b]`; `"\x00"` → `nil` | AC-3.4, D-8 |
 | T-9 | Go | `core/search/search_test.go` `TestSearchSurvivesHostileQueries` *(new)* | `"smith\x00"`, `"\x00"`, `"a\x00b"`, `"\""`, `"*"`, `"a-"×250`, `"rock-and-roll"`, `"SRC-\x00"` over a catalog with one Source "Smith" → no error; `"smith\x00"` finds it | AC-3.4 |
 | T-10 | Go | `core/search/search_test.go` `BenchmarkMatchFieldsKindWord` *(new)* | `BenchmarkMatchFieldsSource`'s values with notes of 10,000 characters; sub-benchmarks "plain" (`robins`) and "kind word" (`robins`, `event`) | D-7 |
+| T-12 | Go | `core/search/search_test.go` `BenchmarkSearchCommonWordInNotes` *(new)* | `BenchmarkSearchCommonWord`'s shape, 1,000 and 3,000 Sources whose titles do not hold the word and whose 10,000-character notes do, query `robins` | D-11 |
+| T-13 | Go | `core/search/search_test.go` `TestSnippetOnlyForThePage` *(new)* | 30 Sources whose notes hold the word, `Limit` 5 → 5 hits, each with its snippet; the order equals the order with no limit cut to 5 | D-11 |
 | T-11 | Go | `core/valuecompare/words_test.go` `TestFirstLetters` *(new)*; `core/database/deleteimpact/release_test.go` `listedSnippet` cases | "abcdef", 3 → "abc", true; "ab", 3 → "ab", false; "Que" + U+0301 + "bec", 3 → "Qu", true (the cut would part the mark from its "e", so it moves before the "e"); `LastLetters` mirror rows; `listedSnippet`'s existing cases unchanged | D-2 |
 
 Must stay green: everything `scripts/check-pr.sh` runs. Most likely to break: `core/search` ranking tests (`TestDogfoodQueriesRank`, `TestHandleSearch*`), `TestSearchReadsTheFirstSixteenWords`, `api/ffi/handlers/search_catalog_test.go`, `deleteimpact`'s delete-report tests.
@@ -272,7 +276,7 @@ Must stay green: everything `scripts/check-pr.sh` runs. Most likely to break: `c
 **Stop and report if:**
 
 - `TextKeySpans`'s key differs from `TextKey`'s for any T-4 row or fuzz input.
-- Median ns/op: `BenchmarkSearchCommonWord/4000` over 1.25× its STEP-1 base, `BenchmarkMatchFieldsSource` over 1.5× its base, or T-10's "kind word" over 2× its "plain".
+- Median ns/op: `BenchmarkSearchCommonWord/4000` over 1.25× its STEP-1 base, `BenchmarkMatchFieldsSource` over 1.5× its base (D-11 removes the snippet from ranking; the user's 2× of 2026-12-07 is withdrawn), T-12 over 1.25× its base, or T-10's "kind word" over 2× its "plain".
 - An existing ranking test other than T-5 and T-6's named subtests and rows changes order.
 - A query other than those in T-9 still returns an FTS syntax error after STEP-3 and STEP-4.
 - A `listedSnippet` caller's expected text changes for a value with no combining mark.

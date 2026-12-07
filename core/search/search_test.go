@@ -4,8 +4,11 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"slices"
 	"strings"
 	"testing"
+	"unicode"
+	"unicode/utf8"
 
 	"github.com/Jake-Robins-Studios/provenencia/core/database"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/evidencegraphs"
@@ -18,6 +21,7 @@ import (
 	"github.com/Jake-Robins-Studios/provenencia/core/database/sourcetypes/sourcetypestest"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/users"
 	"github.com/Jake-Robins-Studios/provenencia/core/ref"
+	"github.com/Jake-Robins-Studios/provenencia/core/valuecompare"
 	"github.com/Jake-Robins-Studios/provenencia/core/vocabkey"
 	"github.com/Jake-Robins-Studios/provenencia/core/workspacelocation"
 	"github.com/Jake-Robins-Studios/provenencia/core/writes"
@@ -820,7 +824,7 @@ func TestFoldedQueryRanksLikeExact(t *testing.T) {
 // across a word break. Retrieval is not involved.
 func TestMatchFieldsJoinsWordBreaks(t *testing.T) {
 	spec, _ := kindSpec(KindSource)
-	m, field, _ := matchFields(spec, map[string]string{"title": "Sainte-Anne register"}, newQueryTokens([]string{"sainteanne"}))
+	m, field := matchFields(spec, map[string]string{"title": "Sainte-Anne register"}, newQueryTokens([]string{"sainteanne"}, nil))
 	if m.share != 1 || m.role != RoleTitle || field != "title" {
 		t.Fatalf("match %+v field %q", m, field)
 	}
@@ -837,26 +841,25 @@ func TestMatchFieldsMeasuresCover(t *testing.T) {
 		query     []string
 		want      fieldMatch
 		wantField string
+		kindWord  []bool
 	}{
-		{"whole title", map[string]string{"title": "Robins"}, []string{"robins"}, fieldMatch{share: 1, role: RoleTitle, cover: 1}, "title"},
-		{"part of a title", map[string]string{"title": "Robins Family Bible"}, []string{"robins"}, fieldMatch{share: 1, role: RoleTitle, cover: 6.0 / 17}, "title"},
-		{"cover is capped", map[string]string{"title": "Robins"}, []string{"rob", "robins"}, fieldMatch{share: 1, role: RoleTitle, cover: 1}, "title"},
-		{"a repeated word counts once", map[string]string{"title": "Robins Bible"}, []string{"robins", "robins"}, fieldMatch{share: 1, role: RoleTitle, cover: 6.0 / 11}, "title"},
-		{"a description", map[string]string{"title": "Quiet", "description": "the Robins line"}, []string{"robins"}, fieldMatch{share: 1, role: RoleDescriptor, cover: 6.0 / 13}, "description"},
-		{"notes", map[string]string{"title": "Quiet", "notes": "Robins"}, []string{"robins"}, fieldMatch{share: 1, role: RoleBody, cover: 1}, "notes"},
-		{"notes and a filename", map[string]string{"title": "Quiet", "notes": "Robins", "filename": "robins.pdf"}, []string{"robins"}, fieldMatch{share: 1, role: RoleBody, cover: 1}, "notes"},
-		{"a filename", map[string]string{"title": "Quiet", "filename": "robins.pdf"}, []string{"robins"}, fieldMatch{share: 1, role: RoleBody, cover: 6.0 / 9}, "filename"},
-		{"one word in the title, one in a note", map[string]string{"title": "Robins", "notes": "Ilminster"}, []string{"robins", "ilminster"}, fieldMatch{share: 1, role: RoleBody, cover: 1}, "notes"},
-		{"no match", map[string]string{"title": "Quiet"}, []string{"robins"}, fieldMatch{}, ""},
+		{"whole title", map[string]string{"title": "Robins"}, []string{"robins"}, fieldMatch{share: 1, role: RoleTitle, cover: 1}, "title", nil},
+		{"part of a title", map[string]string{"title": "Robins Family Bible"}, []string{"robins"}, fieldMatch{share: 1, role: RoleTitle, cover: 6.0 / 17}, "title", nil},
+		{"cover is capped", map[string]string{"title": "Robins"}, []string{"rob", "robins"}, fieldMatch{share: 1, role: RoleTitle, cover: 1}, "title", nil},
+		{"a repeated word counts once", map[string]string{"title": "Robins Bible"}, []string{"robins", "robins"}, fieldMatch{share: 1, role: RoleTitle, cover: 6.0 / 11}, "title", nil},
+		{"a description", map[string]string{"title": "Quiet", "description": "the Robins line"}, []string{"robins"}, fieldMatch{share: 1, role: RoleDescriptor, cover: 6.0 / 13}, "description", nil},
+		{"notes", map[string]string{"title": "Quiet", "notes": "Robins"}, []string{"robins"}, fieldMatch{share: 1, role: RoleBody, cover: 1}, "notes", nil},
+		{"notes and a filename", map[string]string{"title": "Quiet", "notes": "Robins", "filename": "robins.pdf"}, []string{"robins"}, fieldMatch{share: 1, role: RoleBody, cover: 1}, "notes", nil},
+		{"a filename", map[string]string{"title": "Quiet", "filename": "robins.pdf"}, []string{"robins"}, fieldMatch{share: 1, role: RoleBody, cover: 6.0 / 9}, "filename", nil},
+		{"one word in the title, one in a note", map[string]string{"title": "Robins", "notes": "Ilminster"}, []string{"robins", "ilminster"}, fieldMatch{share: 1, role: RoleBody, cover: 1}, "notes", nil},
+		{"a key read as a kind word and as text counts once", map[string]string{"title": "Org Bible"}, []string{"org", "o-rg"}, fieldMatch{share: 1, role: RoleTitle, cover: 3.0 / 8}, "title", []bool{true, false}},
+		{"no match", map[string]string{"title": "Quiet"}, []string{"robins"}, fieldMatch{}, "", nil},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			m, field, snippet := matchFields(spec, tt.values, newQueryTokens(tt.query))
+			m, field := matchFields(spec, tt.values, newQueryTokens(tt.query, tt.kindWord))
 			if m != tt.want || field != tt.wantField {
 				t.Fatalf("match %+v field %q, want %+v field %q", m, field, tt.want, tt.wantField)
-			}
-			if (m.role == RoleBody) != (snippet != "") {
-				t.Fatalf("snippet %q for role %d", snippet, m.role)
 			}
 		})
 	}
@@ -867,7 +870,7 @@ func TestMatchFieldsMeasuresCover(t *testing.T) {
 func TestMatchFieldsNamesTheFirstDeclaredField(t *testing.T) {
 	spec, _ := kindSpec(KindSourceType)
 	values := map[string]string{"label": "Quiet", "key": "robins", "description": "robins"}
-	m, field, _ := matchFields(spec, values, newQueryTokens([]string{"robins"}))
+	m, field := matchFields(spec, values, newQueryTokens([]string{"robins"}, nil))
 	if m.role != RoleDescriptor || field != "key" {
 		t.Fatalf("match %+v field %q, want a descriptor match named key", m, field)
 	}
@@ -886,10 +889,41 @@ func BenchmarkMatchFieldsSource(b *testing.B) {
 		"metadata":    strings.Repeat("Repository: Archives nationales du Québec. ", 9),
 		"filename":    "sainte-anne-register-1790.pdf",
 	}
-	q := newQueryTokens([]string{"robins"})
+	q := newQueryTokens([]string{"robins"}, nil)
 	b.ReportAllocs()
 	for b.Loop() {
 		matchFields(spec, values, q)
+	}
+}
+
+// BenchmarkMatchFieldsKindWord is the per-candidate cost of a kind word beside
+// a name: the field's spans are built where its key holds the kind word.
+func BenchmarkMatchFieldsKindWord(b *testing.B) {
+	spec, _ := kindSpec(KindSource)
+	para := "Le père Noël a mangé des crêpes à l'église de Saint-Étienne, puis la famille Robins est partie. "
+	values := map[string]string{
+		"title":       "Parish register of Sainte-Anne, Montréal",
+		"ref":         "SRC-F4N2P",
+		"description": strings.Repeat("Baptisms and burials. ", 14),
+		"notes":       strings.Repeat(para, 105),
+		"metadata":    strings.Repeat("Repository: Archives nationales du Québec. ", 9),
+		"filename":    "sainte-anne-register-1790.pdf",
+	}
+	for _, bench := range []struct {
+		name     string
+		tokens   []string
+		kindWord []bool
+	}{
+		{"plain", []string{"robins"}, nil},
+		{"kind word", []string{"robins", "event"}, []bool{false, true}},
+	} {
+		q := newQueryTokens(bench.tokens, bench.kindWord)
+		b.Run(bench.name, func(b *testing.B) {
+			b.ReportAllocs()
+			for b.Loop() {
+				matchFields(spec, values, q)
+			}
+		})
 	}
 }
 
@@ -917,6 +951,71 @@ func BenchmarkSearchCommonWord(b *testing.B) {
 				}
 			}
 		})
+	}
+}
+
+// BenchmarkSearchCommonWordInNotes is a search whose word every Source holds
+// only in a 10,000-character note: every candidate is a body-role match, and
+// only the page builds snippets.
+func BenchmarkSearchCommonWordInNotes(b *testing.B) {
+	para := "Le père Noël a mangé des crêpes à l'église de Saint-Étienne, puis la famille Robins est partie. "
+	note := strings.Repeat(para, 105)
+	for _, n := range []int{1000, 3000} {
+		b.Run(fmt.Sprint(n), func(b *testing.B) {
+			c, err := database.Create(b.TempDir(), "t.provenencia")
+			if err != nil {
+				b.Fatal(err)
+			}
+			defer c.Close()
+			userID := seedUser(b, c)
+			typeID := seedType(b, c, "Book", "")
+			for i := 0; i < n; i++ {
+				addSource(b, c, userID, typeID, fmt.Sprintf("Parish letters %d", i), "", note)
+			}
+			engine := DefaultEngine()
+			b.ReportAllocs()
+			b.ResetTimer()
+			for b.Loop() {
+				if _, err := engine.Search(context.Background(), c, Query{Text: "robins"}); err != nil {
+					b.Fatal(err)
+				}
+			}
+		})
+	}
+}
+
+// TestSnippetOnlyForThePage: with a limit, the hits on the page are the first
+// hits of the order with no limit, each with its snippet.
+func TestSnippetOnlyForThePage(t *testing.T) {
+	c, err := database.Create(t.TempDir(), "t.provenencia")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer c.Close()
+	userID := seedUser(t, c)
+	typeID := seedType(t, c, "Book", "")
+	for i := 0; i < 30; i++ {
+		addSource(t, c, userID, typeID, fmt.Sprintf("Parish letters %02d", i), "", strings.Repeat("x ", i*7)+"Québec register")
+	}
+	engine := DefaultEngine()
+	all, err := engine.Search(context.Background(), c, Query{Text: "quebec", Limit: 30})
+	if err != nil {
+		t.Fatal(err)
+	}
+	page, err := engine.Search(context.Background(), c, Query{Text: "quebec", Limit: 5})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(all) != 30 || len(page) != 5 {
+		t.Fatalf("%d hits unlimited, %d on the page", len(all), len(page))
+	}
+	for i, h := range page {
+		if h.ID != all[i].ID {
+			t.Fatalf("hit %d: %s on the page, %s unlimited", i, h.Title, all[i].Title)
+		}
+		if h.MatchReason != "notes" || !strings.Contains(h.MatchSnippet, "Québec") {
+			t.Fatalf("hit %d: reason %q snippet %q", i, h.MatchReason, h.MatchSnippet)
+		}
 	}
 }
 
@@ -976,6 +1075,102 @@ func TestTokenize(t *testing.T) {
 	if tokenize("") != nil {
 		t.Fatal("empty")
 	}
+	for in, want := range map[string][]string{
+		"smith\x00": {"smith"},
+		"a\x00b":    {"a", "b"},
+		"\x00":      nil,
+	} {
+		if got := tokenize(in); !slices.Equal(got, want) {
+			t.Errorf("tokenize(%q) = %q, want %q", in, got, want)
+		}
+	}
+}
+
+// TestSearchSurvivesHostileQueries: a pasted control character, a quote or a
+// run of dashes returns hits or none, never an FTS syntax error.
+func TestSearchSurvivesHostileQueries(t *testing.T) {
+	c, err := database.Create(t.TempDir(), "t.provenencia")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer c.Close()
+	userID := seedUser(t, c)
+	typeID := seedType(t, c, "Book", "")
+	src, _, err := writes.Run(c, writes.Op{Action: "create_source", UserID: userID}, func(tx *database.Tx) (sources.Source, []rowchange.Change, error) {
+		return sources.Create(tx, userID, sources.CreateInput{SourceTypeID: typeID, Title: "Smith"})
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, text := range []string{"smith\x00", "\x00", "a\x00b", `"`, "*", strings.Repeat("a-", 250), "rock-and-roll", "SRC-\x00"} {
+		hits, err := DefaultEngine().Search(context.Background(), c, Query{Text: text})
+		if err != nil {
+			t.Errorf("%q: %v", text, err)
+			continue
+		}
+		if text == "smith\x00" && (len(hits) == 0 || hits[0].ID != uuidString(src.ID)) {
+			t.Errorf("%q: want the Source, got %+v", text, hits)
+		}
+	}
+}
+
+// TestSnippetAround: the snippet is cut from the original text between
+// letters, found with the match's own fold.
+func TestSnippetAround(t *testing.T) {
+	keys := func(kindWord []bool, tokens ...string) []queryKey {
+		return newQueryTokens(tokens, kindWord).keys
+	}
+	const quebec = "Registres paroissial: sépulture d'Hélène Côté, née à Québec en 1802"
+	long := strings.Repeat("x ", 2500) + "Québec" + strings.Repeat(" y", 2497)
+	decomposed := "Registre de Que\u0301bec en 1802"
+	tests := []struct {
+		name   string
+		value  string
+		keys   []queryKey
+		want   string
+		maxLen int
+	}{
+		{"accented note", quebec, keys(nil, "quebec"), "…, née à Québec en 1802", 48},
+		{"no key", strings.Repeat("abcdefghij", 6), nil, strings.Repeat("abcdefghij", 4) + "abcdefgh…", 48},
+		{"a short value", "Robins", keys(nil, "zzz"), "Robins", 48},
+		{"at the start", "Québec en 1802", keys(nil, "quebec"), "Québec en 1802", 48},
+		{"the end is cut first", "Québec" + strings.Repeat(" y", 40), keys(nil, "quebec"), "Québec" + strings.Repeat(" y", 12) + "…", 48},
+		{"a decomposed accent", decomposed, keys(nil, "quebec"), "…stre de Que\u0301bec en 1802", 48},
+		{"a span over the limit keeps its start", "a" + strings.Repeat(" ", 60) + "b", keys(nil, "ab"), "a" + strings.Repeat(" ", 47) + "…", 48},
+		{"a kind word is found after a name", "event register of the Robins family", keys([]bool{true, false}, "event", "robins"), "… of the Robins family", 48},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got := snippetAround(tt.value, tt.keys, tt.maxLen)
+			if got != tt.want {
+				t.Fatalf("got %q, want %q", got, tt.want)
+			}
+			if !utf8.ValidString(got) {
+				t.Fatalf("invalid UTF-8 %q", got)
+			}
+		})
+	}
+	t.Run("leading context leaves room for a fitting match", func(t *testing.T) {
+		got := snippetAround("00000AAAA"+strings.Repeat(" ", 39)+"B", keys(nil, "ab"), 48)
+		if k, _ := valuecompare.TextKey(strings.Trim(got, "…"), valuecompare.Equivalent, valueWords); !strings.Contains(k, "ab") {
+			t.Fatalf("snippet %q lost the match", got)
+		}
+	})
+	t.Run("a long note", func(t *testing.T) {
+		got := snippetAround(long, keys(nil, "quebec"), 48)
+		core := strings.Trim(got, "…")
+		if !strings.HasPrefix(got, "…") || !strings.HasSuffix(got, "…") || utf8.RuneCountInString(core) > 48 || !strings.Contains(core, "Québec") {
+			t.Fatalf("got %q", got)
+		}
+	})
+	t.Run("a cut never parts a mark", func(t *testing.T) {
+		for n := 1; n < 12; n++ {
+			got := snippetAround(decomposed, keys(nil, "quebec"), n+8)
+			if r, _ := utf8.DecodeRuneInString(strings.TrimPrefix(got, "…")); unicode.IsMark(r) {
+				t.Fatalf("starts with a mark: %q", got)
+			}
+		}
+	})
 }
 
 func seedUser(t testing.TB, c *database.Catalog) []byte {
@@ -1085,6 +1280,9 @@ func TestBuildMatchQueryAddsFoldedSpelling(t *testing.T) {
 		{[]string{"soby"}, false, `"soby"*`},
 		{[]string{"søby", "kirke"}, false, `("søby" OR ("soby")) AND "kirke"*`},
 		{[]string{"søby-kirke"}, false, `("søby-kirke"* OR ("soby" AND "kirke"*))`},
+		{[]string{"soby-kirke"}, false, `("soby-kirke"* OR ("soby" AND "kirke"*))`},
+		{[]string{"mary-ann"}, false, `("mary-ann"* OR ("mary" AND "ann"*))`},
+		{[]string{"rock-and-roll"}, false, `("rock-and-roll"* OR ("rock" AND "and" AND "roll"*))`},
 		{[]string{"montréal"}, false, `"montréal"*`},
 		{[]string{"o'brien"}, false, `"obrien"*`},
 	} {
@@ -1106,12 +1304,14 @@ func TestBuildMatchQueryAddsFoldedSpelling(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	hits, err := DefaultEngine().Search(context.Background(), c, Query{Text: "Søby-Kirke"})
-	if err != nil {
-		t.Fatal(err)
-	}
-	if len(hits) == 0 || hits[0].ID != uuidString(src.ID) {
-		t.Fatalf("want the Source, got %+v", hits)
+	for _, text := range []string{"Søby-Kirke", "Soby-Kirke", src.Ref} {
+		hits, err := DefaultEngine().Search(context.Background(), c, Query{Text: text})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(hits) == 0 || hits[0].ID != uuidString(src.ID) {
+			t.Fatalf("%q: want the Source first, got %+v", text, hits)
+		}
 	}
 }
 

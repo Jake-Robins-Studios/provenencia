@@ -25,7 +25,7 @@ Authoritative behavior: [`docs/deployment-plan/archive/spike-3/omnibar-search.md
 - [ ] Location mapper → WorkspaceLocation (section + deep id)
 - [ ] DefaultInEverything / ContextSections (the kind a section sorts first)
 - [ ] Priority orders kinds matched equally well (persons 4, events 3, places 2, organizations 2, sources 1, other 0: types, fields, Evidence graphs)
-- [ ] Kind words: a handle kind's `handle(kind, priority, words…)` names the words that sort its hits first when a query holds one beside another word, where they are not searched as text (`readKindWords`). They are query words, never document text
+- [ ] Kind words: a handle kind's `handle(kind, priority, words…)` names the words that sort its hits first when a query holds one beside another word; each is also searched as text, held only where a word starts (`readKindWords`). They are query words, never document text
 - [ ] FTS projector in core/database/searchindex (Upsert/Delete/Rebuild; unicode61 **and** trigram indexes)
 - [ ] A `fieldValuesForKind` case (`core/search/fts.go`) mapping the document's columns onto every registry field the kind declares.
 - [ ] A `Search` doc on the table's `effects` entry: `writes.Run` reprojects the document in the write's transaction (this skill's §3 item 2); a mutator never reprojects itself
@@ -50,7 +50,7 @@ Add a `KindSpec`:
 | `Fields` | Match targets, each with a role (`RoleTitle`, `RoleOtherName`, `RoleDescriptor`, `RoleBody`); set `Typo` on the fields a misspelled word should still find |
 | `ContextSections` | Sections that sort this kind first among hits matched as well (`sources`, `source-types`, …) |
 | `Priority` | Orders kinds matched equally well, after the kind word and the section. Persons 4, events 3, places 2, organizations 2, sources 1, other 0 (types, fields, Evidence graphs). |
-| `Words` | Query words that name the kind ("person", "org"; a start of one at least four letters long counts). Beside another word, they sort the kind's hits first and match no text; alone, they are only text. Never written into a document. |
+| `Words` | Query words that name the kind ("person", "org"; a start of one at least four letters long counts). Beside another word, they sort the kind's hits first and are also searched as text, held only where a word starts; alone, they are only text. Never written into a document. |
 | `Handle` | True for Conclusion handle kinds (the primary kinds). Set only by the `handle` helper in `init`; drives member counts and the handle field map. `TestHandleKindsArePrimaryKinds` ties it to `vocabkey.PrimaryKinds()`. |
 | `DefaultInEverything` | Include when no facet filter (Spike 3: true for Sources/types/fields) |
 

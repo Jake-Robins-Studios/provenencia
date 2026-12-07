@@ -167,6 +167,10 @@ func TestListedSnippet(t *testing.T) {
 	if got != strings.Repeat("a", 80)+"…" {
 		t.Fatalf("trunc %q", got)
 	}
+	// A cut never parts a combining mark from its letter.
+	if got := listedSnippet("Que\u0301bec", 3); got != "Qu…" {
+		t.Fatalf("mark %q", got)
+	}
 }
 
 // fileFixture inserts a File with the given checksum and returns its id.

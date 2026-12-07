@@ -2,7 +2,9 @@ package handlers
 
 import (
 	"slices"
+	"strings"
 	"testing"
+	"unicode/utf8"
 
 	"github.com/Jake-Robins-Studios/provenencia/api/proto/engine"
 	"github.com/Jake-Robins-Studios/provenencia/core/search"
@@ -366,5 +368,42 @@ func TestSearchHitCarriesPersonPicture(t *testing.T) {
 	}
 	if got := resp.Hits[0].GetSummary().GetPerson().GetPictureImageRelPath(); got != want {
 		t.Fatalf("hit picture %q, want %q", got, want)
+	}
+}
+
+// TestNoteSnippetIsValidUTF8: a note with accented or unusual letters is
+// searched and replied to; its snippet reads as text. proto.Marshal refuses a
+// reply with a string that is not valid UTF-8.
+func TestNoteSnippetIsValidUTF8(t *testing.T) {
+	notes := []struct {
+		note    string
+		queries []string
+		want    string // the whole snippet; or, with exact false, a word it holds
+		exact   bool
+	}{
+		{"Registres paroissial: sépulture d'Hélène Côté, née à Québec en 1802", []string{"quebec", "Québec"}, "…, née à Québec en 1802", true},
+		{strings.Repeat("İ", 12) + " zemblanity", []string{"zemblanity"}, "zemblanity", false},
+		{strings.Repeat("Ⱥ", 30) + " zemblanity", []string{"zemblanity"}, "zemblanity", false},
+	}
+	for _, tt := range notes {
+		dir, userID, typeID := sourceFixture(t)
+		var created engine.CreateSourceResponse
+		mustRPC(t, CreateSource, &engine.CreateSourceRequest{ProjectDir: dir, UserId: userID, SourceTypeId: typeID, Title: "Parish register"}, &created)
+		var noted engine.AddSourceNoteResponse
+		mustRPC(t, AddSourceNote, &engine.AddSourceNoteRequest{ProjectDir: dir, UserId: userID, SourceId: created.GetSource().GetId(), Body: tt.note}, &noted)
+		for _, query := range tt.queries {
+			var resp engine.SearchCatalogResponse
+			mustRPC(t, SearchCatalog, &engine.SearchCatalogRequest{ProjectDir: dir, Query: query}, &resp)
+			if len(resp.Hits) == 0 {
+				t.Fatalf("%q: no hits", query)
+			}
+			snippet := resp.Hits[0].GetMatchSnippet()
+			if !utf8.ValidString(snippet) {
+				t.Fatalf("%q: snippet %q is not valid UTF-8", query, snippet)
+			}
+			if tt.exact && snippet != tt.want || !strings.Contains(snippet, strings.TrimPrefix(tt.want, "…")) {
+				t.Fatalf("%q: snippet %q, want %q", query, snippet, tt.want)
+			}
+		}
 	}
 }

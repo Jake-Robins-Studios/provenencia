@@ -3,6 +3,7 @@ package valuecompare
 import (
 	"slices"
 	"strings"
+	"unicode/utf8"
 
 	"github.com/Jake-Robins-Studios/provenencia/core/propertymeta"
 )
@@ -110,22 +111,99 @@ func mustKey(s string, fold bool, w WordRules) string {
 // break and which particles rejoin cannot change it. The bool is false when s
 // has no word.
 func joinedKey(s string, fold bool, w WordRules) (string, bool) {
+	spans, has := joinedKeySpans(s, fold, w, false)
+	return spans.Key, has
+}
+
+// KeySpans is a text key with, per key byte, where it came from in the text.
+type KeySpans struct {
+	Key string
+	// From[i] is the byte offset in the text of the rune key byte i came from.
+	From []int
+	// Start[i] is whether key byte i is the first of a rune that opens the text
+	// or follows a rune that breaks a word or is dropped. A rune that wordRune
+	// keeps (a letter, a digit, a mark) never makes a start of what follows it.
+	Start []bool
+}
+
+// Index is the first byte of Key where key occurs (at a word start when
+// atWordStart is set), or -1. Every occurrence is checked. An empty key occurs
+// nowhere.
+func (k KeySpans) Index(key string, atWordStart bool) int {
+	if key == "" {
+		return -1
+	}
+	for from := 0; from < len(k.Key); {
+		j := strings.Index(k.Key[from:], key)
+		if j < 0 {
+			return -1
+		}
+		if !atWordStart || k.Start[from+j] {
+			return from + j
+		}
+		from += j + 1
+	}
+	return -1
+}
+
+// TextRange is the range [from, to) of text the n key bytes from at came
+// from: the first rune's start to the end of the last rune and the combining
+// marks that follow it. text is the string the spans were built from.
+func (k KeySpans) TextRange(text string, at, n int) (from, to int) {
+	from = k.From[at]
+	last := k.From[at+n-1]
+	_, size := utf8.DecodeRuneInString(text[last:])
+	return from, markEnd(text, last+size)
+}
+
+// TextKeySpans is TextKey with the offsets of KeySpans: Key is the key
+// TextKey returns, and the two run one loop. Like TextKey, a level other than
+// Same or Equivalent has no key.
+func TextKeySpans(s string, level Relation, w WordRules) (KeySpans, bool) {
+	if level != Same && level != Equivalent {
+		return KeySpans{}, false
+	}
+	return joinedKeySpans(s, level == Equivalent, w, true)
+}
+
+// joinedKeySpans is the one loop behind joinedKey and TextKeySpans; it fills
+// From and Start only when record is set.
+func joinedKeySpans(s string, fold bool, w WordRules, record bool) (KeySpans, bool) {
 	var b strings.Builder
 	b.Grow(len(s))
+	var out KeySpans
+	if record {
+		out.From = make([]int, 0, len(s))
+		out.Start = make([]bool, 0, len(s))
+	}
 	has := false
-	for _, r := range s {
+	atStart := true
+	for i, r := range s {
 		keep, _, ok := wordRune(r)
 		if !ok {
+			atStart = true
 			continue
 		}
 		has = true
+		before := b.Len()
 		if fold {
 			appendFolded(&b, keep, w.Folds)
 		} else {
 			b.WriteRune(keep)
 		}
+		if !record {
+			continue
+		}
+		for n := before; n < b.Len(); n++ {
+			out.From = append(out.From, i)
+			out.Start = append(out.Start, atStart && n == before)
+		}
+		if b.Len() > before {
+			atStart = false
+		}
 	}
-	return b.String(), has
+	out.Key = b.String()
+	return out, has
 }
 
 func foldWords(words []string, w WordRules) []string {

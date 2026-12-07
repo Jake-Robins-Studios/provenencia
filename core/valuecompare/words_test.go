@@ -216,3 +216,44 @@ func TestAliasIndexExpands(t *testing.T) {
 		}
 	}
 }
+
+func TestFirstLetters(t *testing.T) {
+	mark := "Que\u0301bec"
+	first := []struct {
+		in   string
+		n    int
+		want string
+		cut  bool
+	}{
+		{"abcdef", 3, "abc", true},
+		{"ab", 3, "ab", false},
+		{"abc", 3, "abc", false},
+		{mark, 3, "Qu", true},
+		{mark, 4, "Que\u0301", true},
+		{"Québec", 0, "", true},
+		{"", 3, "", false},
+	}
+	for _, tt := range first {
+		if got, cut := valuecompare.FirstLetters(tt.in, tt.n); got != tt.want || cut != tt.cut {
+			t.Errorf("FirstLetters(%q, %d) = %q, %v; want %q, %v", tt.in, tt.n, got, cut, tt.want, tt.cut)
+		}
+	}
+	last := []struct {
+		in   string
+		n    int
+		want string
+		cut  bool
+	}{
+		{"abcdef", 3, "def", true},
+		{"ab", 3, "ab", false},
+		{mark, 4, "bec", true},
+		{mark, 5, "e\u0301bec", true},
+		{mark, 7, mark, false},
+		{"", 3, "", false},
+	}
+	for _, tt := range last {
+		if got, cut := valuecompare.LastLetters(tt.in, tt.n); got != tt.want || cut != tt.cut {
+			t.Errorf("LastLetters(%q, %d) = %q, %v; want %q, %v", tt.in, tt.n, got, cut, tt.want, tt.cut)
+		}
+	}
+}
