@@ -1,6 +1,7 @@
 # S19-01 — The graph model and view split by concern
 
-**Status:** Planned
+**Status:** Landed in #1193 (2026-12-07)
+**Landed:** `EvidenceGraphSheet.Field` carries the form's field order (D-7), `EvidenceGraphCardForm` has one `init(draft:)` that makes the draft its baseline, and `EvidenceGraphArtifactModel.projectDir` gives the picker the thumbnails' folder. `cancelEdit` and `cancelCreate` clear `sheet` only when it is their own case, so each keeps today's guard; `cancelSheet` with no sheet still disarms. The header shows `EvidenceGraphArtifactPicker` only when the Artifact has file rows, so its spacing is the old row's. D-13 made `currentSnapshot()`, `primary(in:id:)`, `graphKey`, `positionsKey`, `allowsCardMoves` and the setters of `shiftSelectHeld`, `pendingComposerHandoff` and `groupDragIDs` internal; `sourceRow` stayed `private` (nothing outside the model file reads it). `selection` is a plain `var`. STEP-2 changed no line of `EvidenceCanvasCard.swift`. The suite's tests that read the old names read the new paths, and `moveSubjectPersistFailureRevertsAndToasts` and `arrowAtTheGridEdgeStays` drive `moveSubjects` and await `positions.lastWrite`. Version 0.75.1. Built on `a82cac4bd`, with the §4 rows still true.
 **Spike / slice:** Spike 19 · Slice 1 — Foundations
 **Map row:** [`../deployment-plan.md`](../deployment-plan.md#pr-map)
 **Brief:** — (no chrome change: a refactor; every view draws what it draws today)

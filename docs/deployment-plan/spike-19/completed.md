@@ -1,3 +1,5 @@
 # Spike 19 — Completed
 
 One short paragraph per landed PR, newest first.
+
+**S19-01 — The graph model and view split by concern** ([#1193](https://github.com/Jake-Robins-Studios/provenencia/pull/1193)). The Evidence graph draws and behaves as before. The armed tool is `EvidenceGraphTool` (Place with its kind, Connect with its origin, Select), the selection and activation are `GraphCanvasSelection` (pure, in `GraphCanvas/`), and the open card sheet is `EvidenceGraphSheet`, whose cases carry the form, its baseline and its errors. The header's files row is `EvidenceGraphArtifactModel`, position writes are `EvidenceGraphPositionWriter.patchAndPersist` taking one `Move`, and the composer, Promote and handle locations are `EvidenceGraphLocations`. `EvidenceGraphModel` is 287 lines with `+Tools`, `+Selection`, `+Sheets`, `+Moves` and `+CardActions`; the view is the header, Artifact picker, create form, document, canvas notices and row-marks legend files. One fix: the crosshair is pushed once per arm and popped once per disarm.
