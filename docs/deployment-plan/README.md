@@ -50,7 +50,11 @@ Spike 10 and earlier cut each PR as an In / Out / Testable table inside `deploym
 
 ## Current
 
+[Spike 19 — Evidence entry on the cards](spike-19/) is open: [PR map](spike-19/deployment-plan.md). Observations are typed on the Subject cards against a Citation picked in a floating control, the window and the graph work from the keyboard, and the composer becomes a Citation editor.
+
 [Spike 18 — Odds and ends](spike-18/) is open: [PR map](spike-18/deployment-plan.md). Batches 1 to 11 take what the user kept from the 2026-12-01 [app-wide audit](spike-18/app-audit.md). A one-off PR goes to it as a new batch or into an open one; a small fix that passes the [`quick-pr`](../../.agents/skills/quick-pr/SKILL.md#fits-a-quick-pr) fit list needs no map row.
+
+[Spike 20 — Odds and ends](spike-20/) is open: [PR map](spike-20/deployment-plan.md). Batches 1 to 7 take the 2026-12-07 [app-wide audit](spike-20/app-audit.md): every high and medium item but one, with the low items that overlap them.
 
 Ideas: [`ideas/`](../ideas/). Claude Design briefs: [`add-design-brief`](../../.agents/skills/add-design-brief/SKILL.md).
 

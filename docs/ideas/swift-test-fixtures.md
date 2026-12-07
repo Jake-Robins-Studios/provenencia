@@ -4,7 +4,7 @@
 
 ## Artifact file fixtures
 
-Fold leftover test PNG / PDF writers and `seedArtifact` into `ArtifactFileFixtures`. `waitUntil` already lives in `QueryHandleWaiting`. Still private: `ArtifactViewerModelTests` (`minimalPNGData` / `minimalPDFData` / `textPDFData`), `CitationComposerModelTests.seedArtifact`. Touch with the next artifact or composer test edit. (S10-34 / dogfood 2026-10-17)
+Fold `CitationComposerModelTests.seedArtifact` into `ArtifactFileFixtures`; it is still private. The viewer tests' PNG and PDF writers move there with Spike 20's S20-06. `waitUntil` already lives in `QueryHandleWaiting`. Touch with the next composer test edit. (S10-34 / dogfood 2026-10-17)
 
 ## The fake's saved observations near-copy
 

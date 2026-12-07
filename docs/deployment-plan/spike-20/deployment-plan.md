@@ -1,0 +1,462 @@
+# Deployment plan — Spike 20
+
+Spike 20 is an odds-and-ends spike ([odd and even spikes](../README.md#odd-and-even-spikes)): fixes and refactors in batches, each a slice with its own Check. Batches 1 to 7 (2026-12-07) take the [app-wide audit](app-audit.md) of the same day: an area audit of the whole app through the five [`review-pr`](../../../.agents/skills/review-pr/SKILL.md) lenses, weighted toward Spike 17's organizations. The user's triage (2026-12-07): every high and medium item gets a PR except H4, which waits for the metadata board's redesign, and M1, which the user left as it is after the map review; items that share files or one concern are one PR; a low item ships only inside a PR it overlaps; every other low item is parked in an idea file of its own theme. The map review's findings and answers are in [the review](deployment-plan.review.md).
+
+**A brief covers one view.** A PR that adds, changes or removes chrome waits on a brief for each view it touches; a removal is gated too. Briefs and PR plans are written just before the PR ([`add-design-brief`](../../../.agents/skills/add-design-brief/SKILL.md), [`plan-pr`](../../../.agents/skills/plan-pr/SKILL.md)). A bugfix or a behavior change with no new chrome is not gated. No PR in this map is gated ([Design track](#design-track)).
+
+## Status
+
+**Open.** Per-PR status is the [PR map](#pr-map).
+
+> **Goal of this spike:** what the 2026-12-07 audit found is put right, each batch landing on its own.
+
+## Goal (dogfood bar)
+
+**By spike close**, each of these is true on a real project. A batch adds its outcomes here when it is cut.
+
+**Batch 1 — Search and web addresses** (user, 2026-12-07):
+
+1. **Search finds a note with accents.** A Source whose note reads "sépulture d'Hélène Côté, née à Québec en 1802" is found by `quebec` and by `Québec`, with a snippet that reads as text. No query returns an error because of what a note, a title or the query itself holds. "Soby-Kirke" finds a Source titled "Søby Kirke register".
+2. **A name that looks like a kind word is searched.** "Even Hansen" lists Even Hansen above Ada Hansen, and "Mary Place" lists Mary Place above Mary Smith.
+3. **A web address keeps its case.** `https://drive.google.com/file/d/1AbCdEfGhIjK/view` typed into a URL field is stored and opened exactly so; `HTTPS://Example.COM/Record` is stored as `https://example.com/Record`.
+
+**Batch 2 — File rows and the audit trail** (user, 2026-12-07):
+
+4. **A damaged File row costs one tile.** With one File row whose checksum is not a checksum, or an Artifact whose File row is gone, the Source page opens with a plain tile for that Artifact, and renaming it saves with no error. An attach that is stopped halfway leaves the Artifact with its file, or neither.
+5. **History records what a delete removed.** After deleting an Observation that has a date, a Source that has Artifacts, or an Artifact, the audit log holds a delete for each date, name, depiction and File row that went. The first metadata value on a Source records its layout row. The suite's verify run fails when a write adds or removes an audited row with no change recorded.
+
+**Batch 2, added from the map review** (user, 2026-12-07):
+
+16. **A save that landed is never shown as failed.** When a write's commit lands and the read for its reply then fails, the app treats the save as done: the page reloads what it shows, and no error asks the researcher to save again.
+
+**Batch 3 — Organizations in Promote** (user, 2026-12-07):
+
+6. **Promote auto-selects a household on two shared people, not on one.** On the Promote page, a 1911 household that shares one person with a household already in the project, recorded there as both member and head, lists that household among the row's choices and leaves the row on "Select where this promotes".
+
+**Batch 4 — PDF viewer** (user, 2026-12-07):
+
+7. **A PDF's link opens only a web address.** In a PDF Artifact, a click on an `https:` link opens that address in the browser as written; a click on a `file:` link, or any other scheme, does nothing.
+8. **A scanned book opens without a stall.** A 2,000-page PDF with no text layer shows its first page with no page text read on the main thread.
+
+**Batch 5 — Titles, dates and typed work** (user, 2026-12-07):
+
+9. **A new title shows in the crumbs and in history.** Open an organization that reads `ORG-…`, give it a research label: the breadcrumb and the Back menu read the label. The same for a person, an event and a place. Two Sources whose graphs are both named "Default" read apart in the Back menu: each graph's row names its Source.
+10. **A membership says which side it bounds.** A membership known from 1985 reads "from 1985", and one known to end in 2015 reads "until 2015"; an Event with one known end reads the same way. The Timeline's "via" line, Promote's unnamed organization and the Promote hints read as whole sentences a translator can reorder.
+11. **A deleted graph says so.** Delete an Evidence graph, then go Back to it or to its Promote page: the app shows the Sources list with a notice that says the graph was deleted.
+12. **The Properties and Metadata fields pages keep typed work.** With a field's name being edited on the Metadata fields page, Add field and a click on another row leave the edit open and say so. With a leave held behind the Property create sheet, finishing the sheet goes where the leave asked. Keep editing leaves the omnibar's query as it was typed. A new Property and the types ticked for it are saved together: when that save fails nothing is created, and Retry reports no duplicate.
+13. **Source pages count toward the cache cap.** After visiting 60 Sources in one session, at most 50 hidden Source pages are cached. A deleted Evidence graph's cached citation lists and its pan and zoom go with it.
+
+**Batch 6 — Kinds are data** (user, 2026-12-07):
+
+14. **A kind is one entry, and an event's title is built once.** The app behaves as before. The record places in Swift, the list summaries in Go and the event title rule each read the kind list instead of naming each kind. A kind left out of a per-kind table (the shortlist's keys, the connect rules) fails a test.
+
+**Batch 7 — Guidance and gates** (user, 2026-12-07):
+
+15. **The documents, guides and gates know organizations.** The interpretation layer document and the caches document name organizations, as the conclusion layer document does since Spike 17 closed; `add-seeded-vocabulary` lists every registry a kind joins; `route-reviewers.py` sends `core/writes`, `core/connectrules`, `core/eventtitle`, `core/onboarding` and `api/libprovenencia` to a security or performance reviewer; a new folder under `core/` or `api/` that no reviewer route names fails the gate.
+
+**Scale.** 16,000 persons; 3,000 Sources; a census Source with 60 household graphs of about 6 members each; an organization with 500 members and 300 events; a person in 20 organizations; a Source page with 500 Artifacts and 300 Citations; a PDF of 2,000 pages; a note of 10,000 characters. Plans write their fan-out against it.
+
+## Where the notes went
+
+Labels are the audit's ([`app-audit.md`](app-audit.md)).
+
+| Audit item | PR | Brief |
+| --- | --- | --- |
+| H1 Search fails on a note with accented letters | S20-01 | — |
+| H2 A web address is stored in lower case | S20-02Q | — |
+| H3 One shared person with two roles counts as two members | S20-05 | — |
+| H5 A link inside a PDF opens with no check | S20-06 | — |
+| H6 The domain documents do not know organizations | Landed with Spike 17's close (the conclusion layer document's section, [#1186](https://github.com/Jake-Robins-Studios/provenencia/pull/1186)); S20-15Q (the interpretation layer document and the caches document) | — |
+| M1 Two organizations with the same name merge at the strong band | Left as it is (user, 2026-12-07); parked in [`ideas/organizations-later.md`](../../ideas/organizations-later.md#a-name-alone-auto-selects-an-organization-audit-m1) | — |
+| M2 A typed name that starts like a kind word is not searched | S20-01 | — |
+| M3 The breadcrumb and the history menu keep an old title | S20-07Q | — |
+| M4 A membership with one known end shows a bare year | S20-08 | — |
+| M5 Back to a deleted Evidence graph | S20-09Q | — |
+| M6 Creating a Property cancels a held leave | S20-10 | — |
+| M7 "Add field" discards a field being edited | S20-10 | — |
+| M8 A delete does not record the child rows it removes | S20-04 (the changes), S20-18 (the verify check) | — |
+| M9 One damaged File row hides its Source page | S20-03 | — |
+| M10 Opening a PDF reads every page's text on the main thread | S20-06 | — |
+| M11 Visited Source pages are never dropped from the cache | S20-11 | — |
+| M12 A kind is still a hand-kept entry: (a) Swift record places, (b) the list summaries, (c) event title rules | S20-12, S20-13, S20-14 | — |
+| M13 The guides for adding a kind are out of date | S20-15Q (the skill and the rule file), S20-17Q (the guard tests, in place of the audit's `check-patterns` trap) | — |
+| M14 Reviewer routing misses engine folders | S20-16Q | — |
+| L1 An event's organizations are ordered two ways | S20-14 | — |
+| L5 The member rule ignores an organization's size, undocumented | S20-05 | — |
+| L6 A NUL in a query returns a raw SQLite error | S20-01 | — |
+| L9 (a) The first metadata value's layout row is not audited | S20-04 | — |
+| L9 (b) Attaching a file is two commits | S20-03 | — |
+| L13 Organization copy that cannot be translated | S20-08 | — |
+| L14 One-off kind checks | S20-12, S20-13, S20-14 | — |
+| L15 Dead code and stale comments | S20-04, S20-11, S20-13, S20-15Q | — |
+| L17 The omnibar's query after Keep editing; a Property create failure spoken twice; a note delete that does nothing during an add | S20-10 | — |
+| L17 The Move dialog's memo for each origin | S20-11 | — |
+| L19 A tracked `.pyc` | None: `c13f37d` (S18-33) had already removed it on `main` | — |
+| A write handler returns the error of a read made after its commit (map review K-11; user, 2026-12-07) | S20-19 | — |
+| Two builders of an event's title (from [`ideas/event-titles-review.md`](../../ideas/event-titles-review.md), 2026-12-07) | S20-14 | — |
+| L16 No Go test drives a cited bridge through a membership (parked until S20-19 was cut; pulled in 2026-12-07) | S20-19 | — |
+| A hyphenated spelling typed without its accent finds nothing (from [`ideas/international-names.md`](../../ideas/international-names.md), 2026-12-07) | S20-01 | — |
+| The viewer tests' private PDF and PNG writers (from [`ideas/swift-test-fixtures.md`](../../ideas/swift-test-fixtures.md), 2026-12-07) | S20-06 | — |
+| A deleted graph's citation lists and camera stay cached (from [`ideas/evidence-graph-followups.md`](../../ideas/evidence-graph-followups.md), 2026-12-07) | S20-11 | — |
+| Retry after a failed bind creates the Property again (from [`ideas/properties-and-terms.md`](../../ideas/properties-and-terms.md), 2026-12-07) | S20-20 | — |
+| Graph rows in the Back menu do not name their Source (from [`ideas/history-menu-labels.md`](../../ideas/history-menu-labels.md), 2026-12-07) | S20-21Q | — |
+
+**Deferred** (user, 2026-12-07) — H4, the metadata board discarding typed text, waits for the board's redesign: [`ideas/metadata-board-redesign.md`](../../ideas/metadata-board-redesign.md).
+
+**Parked in the ideas folder** (user, 2026-12-07: a low item no PR here overlaps goes to an idea file of its theme, an existing one or a new one, never a general file) — L2 an inverted membership window ([`organizations-later.md`](../../ideas/organizations-later.md)); L3 the Timeline's queries for each organization ([`person-page-performance.md`](../../ideas/person-page-performance.md)); L4 a hub's un-promote and a busy organization's new spelling ([`performance-possibilities.md`](../../ideas/performance-possibilities.md)); L16's missing budgets ([`performance-tests.md`](../../ideas/performance-tests.md)); L17's empty credibility save ([`source-page-followups.md`](../../ideas/source-page-followups.md)); L6 control characters in labels ([`text-input-rules.md`](../../ideas/text-input-rules.md)); L7 a research label read as a name ([`voiceover-followups.md`](../../ideas/voiceover-followups.md)); L8 Sign out and Close project discarding drafts first ([`unsaved-work-followups.md`](../../ideas/unsaved-work-followups.md)); L9 (c), L11 and L18 ([`project-open-and-close.md`](../../ideas/project-open-and-close.md)); L10 the quarantine mark ([`file-quarantine.md`](../../ideas/file-quarantine.md)); L12 unknown wire values ([`unknown-wire-values.md`](../../ideas/unknown-wire-values.md)).
+
+## Working rules
+
+These are the calls for this spike. PR plans treat them as binding.
+
+### Spike-wide
+
+- **Every high and medium item ships, less H4 and M1; a low item rides or is parked** (user, 2026-12-07). M1 left the spike after the map review (Batch 3's rule). Items that share files or one concern are one PR. A PR that finds a parked item in its way says so in its ship log and leaves it.
+- **The Citation composer gets no new work** (user, 2026-12-01, Spike 18's rule, in force until the composer's redesign, which is Spike 19). No PR here changes a file under `Features/CitationComposer` except where its own work needs it.
+- **The metadata board's UI is not changed** (user, 2026-12-07: H4 waits for the redesign). S20-10's rule about open drafts binds the Metadata fields page, the Properties page and the omnibar, not `Features/MetadataBoard`.
+- **No migration carries stored data** (user, 2026-11-22). S20-02Q changes what is stored from now on: an address already stored in lower case stays as it is, since its typed case is gone. S20-04 writes no audit rows for deletes made before it.
+
+### Batch 1 — Search and web addresses
+
+- **(Batch 1) A snippet is cut from the original text, between letters.** The word is found by walking the original text with the fold the match itself uses (`valuecompare`), so no offset from a transformed copy is used on the original and no cut falls inside a letter. Validity belongs to the cut, in `core/search`; no handler repairs a string after the fact. Binds S20-01.
+- **(Batch 1) A kind word is a hint, and it is still searched as text** (user, 2026-12-07). A word that is a kind word, or the start of one, still puts that kind first, and a record whose own text holds the word is found and ranks above records that match only the other words. Reading only whole kind words as hints was refused: it drops the prefixes S17-10 added. Binds S20-01.
+- **(Batch 1) A hyphenated query word also matches as its parts** (user, 2026-12-07: pulled in from the ideas folder). The index splits a word at a dash or a slash (`valuecompare.RawTokens`). The query offers the parts beside the whole word only when one of them has a folded spelling, so "Søby-Kirke" finds what "Soby-Kirke" does not; it now offers them every time. A ref typed with its dash still lists its record first. Binds S20-01.
+- **(Batch 1) Only the scheme and the host of an address are folded.** `urlshape.Canonical` lower-cases those two and keeps the path, query and fragment as typed; `OpenHref` builds on it. Binds S20-02Q, S20-06.
+
+### Batch 2 — File rows and the audit trail
+
+- **(Batch 2) A File row that cannot be read is a file the app will not show, and `core/database/files` says so once.** A missing row, or one whose checksum or path does not parse, reads like a stored type off the allowlist: no path and no error, so the Artifact stays with a plain tile (S18-18's rule for an original that cannot be read, widened to the row). The rule is one tolerant parse in `files`, the one `RelPaths` already makes for each row, and every reader of a File's path goes through it, whether it holds a File's id or columns read by a join. Binds S20-03.
+- **(Batch 2) A write that saved is never reported as failed** (user, 2026-12-07; map review K-11). `core/writes` holds this after COMMIT: nothing there fails the call. The handlers do not: about 24 of them read the catalog after their write to build the reply and return that read's error, and the client then shows a failed save beside a draft the researcher saves again. One helper in `api/ffi/handlers` makes that read, and one place on the client handles a save whose row could not be read. No handler and no call site handles it alone. Binds S20-19.
+- **(Batch 2) An owned child's release returns its change, from one declaration.** Each owned table is declared once beside `ownedPlan` in `deleteimpact`: its entity, read from `effects`, and its row map. `ReleaseSnapshot` and `ReleaseReplaced` both read it and return a change for every row and File they remove, less a derived File (next rule), so `ReleaseReplaced` stops taking an entity and a row map from each caller, and a replaced File is audited by the same code as a deleted one. Binds S20-04.
+- **(Batch 2) The audit gate is verify mode, and it counts rows.** With `PROVENENCIA_GRAPH_VERIFY=1`, `setUpConn` registers SQLite's update hook, which reports a table and a rowid, never a row's id. So `writes.RunChanges` compares counts: for each audited table, the rows a write added and the rows it removed (a row added and removed in one write counts for neither) against the created and deleted changes recorded for that table's entity, read from `effects`. Updates are not compared: the hook fires for an UPDATE that changes no value, and `rowchange.Updated` records none. The pre-update hook would match each row by its id, but it needs the `sqlite_preupdate_hook` build tag, a second build of SQLite for one test leg; it is refused. A derived File stays unaudited on create and on delete, and the code that writes one says so: it returns the File's change marked unaudited (`derivatives.Commit` on create, `releaseFile` in `released` on delete), which the check counts and the audit and `effects.Resolve` skip. The exemptions are `effects`' `Unaudited` tables and those marked changes, with no list kept beside them. The check runs in the `go-verify` leg the gate and CI already have, over every suite. Binds S20-18.
+
+### Batch 3 — Organizations in Promote
+
+- **(Batch 3) Evidence is counted once for each neighbour.** However many links join a Subject to one neighbour, that neighbour adds its best result once. It holds for every kind and every bridge, not only memberships: it is what S17-07's D-5 says ("each shared member earns 1.375, so two place it and one only offers it"), written as a rule of `graphalign` instead of a case for roles. `segments` reads the groups `groupLinks` already builds in `layerAdj`; no second grouping is added. [`matching-model.md`](../../matching-model.md) states it. Binds S20-05.
+- **(Batch 3) "Places" and "offers" are what the Promote page shows.** Promote places a row when it fills in the row's target with a record already in the project. It offers a record when it lists it among the row's choices and leaves the row on "Select where this promotes". The user's words for the two are an auto-selection and a suggestion (2026-12-07). "Places" and "offers" are the words of [`promote-graph-alignment.md`](../../promote-graph-alignment.md); a question to the user uses the user's words and says what the page shows.
+- **(Batch 3) A matching name alone still auto-selects an organization** (user, 2026-12-07: "leave it for now"). S17-07's AC-1.5 stands: an organization card whose cited name matches one in the project gets it as its target with no member in common. Two changes were weighed and not taken: a name that is only a suggestion until something else agrees, and members that can veto the name. The case and both changes are parked in [`ideas/organizations-later.md`](../../ideas/organizations-later.md#a-name-alone-auto-selects-an-organization-audit-m1). S20-05 changes no name weight, and every AC-1 row keeps its score.
+
+### Batch 4 — PDF viewer
+
+- **(Batch 4) A PDF link opens only as a web address the engine built.** The viewer takes every link click. A web address goes through the engine's `urlshape.OpenHref`, the same path a metadata value's link takes; a link with any other scheme, or one that does not parse, is dropped without a prompt. A link inside the document (a page jump) still works. Binds S20-06.
+- **(Batch 4) The viewer reads page text off the main actor.** Whether a PDF has a text layer is asked off the main actor, and stops at the first page with text. Binds S20-06.
+
+### Batch 5 — Titles, dates and typed work
+
+- **(Batch 5) A record's name in the chrome is the live one, else the carried one.** `WorkspaceLocationLabels.liveLabel(live:carried:)` is the one rule, and `LocationNames` has a slot for every kind of record a location can name. Binds S20-07Q.
+- **(Batch 5) A date range with one known end says which end, on every row** (user, 2026-12-07). `DateRowDisplay` draws a membership's row and an Event's row, and both read "from 1985" or "until 2015". Binds S20-08.
+- **(Batch 5) A gone record leaves with a notice, on every page that can show it.** The page reads the session's presence for its record and leaves through `leavesForSectionRoot(when:notice:)`. The notice names the record when the page can still know its name and says what was deleted when it cannot: a page reached by Back is built new and a deleted graph's name is gone, so its notice names no graph. Binds S20-09Q.
+- **(Batch 5) An action inside a page never replaces an open draft, and `PVInlineDraft` holds the refusal.** When a draft is dirty or saving, an action that would open another editor is refused: the open editor is shown and the refusal is announced. That is one method on `PVInlineDraft`, taken from `SourceNotesSection.beginEdit`, which moves onto it; no page copies it by hand, and the metadata board's redesign gets it for nothing. A navigation after a save goes through `goAfterSaveFromHere()`, so a held leave wins. Binds S20-10.
+- **(Batch 5) Every key that is deleted with an entity counts toward the hidden cap.** `countsTowardHiddenCap` becomes `deletedWith != nil`, read from the registry, and the hand list `isHiddenCapped` goes, so a Source page and a Source type page count and the next page kind cannot be left out. A key with two ids declares in the registry which one is the entity's, so a graph's citation lists are evicted and counted with the graph, and no caller picks the id by hand. Binds S20-11.
+- **(Batch 5) A new Property and its types are one write** (pulled in from the ideas folder, 2026-12-07). The create sheet sends the types ticked for the Property with the create, and the engine writes them in the create's transaction (`properties.Create`, then `subjectvocab.AppendBinding`, in one `writes.Run`). A bind that fails leaves no Property behind, so Retry is the same save. Keeping the made Property in the sheet and sending only the missing binds on Retry was refused: it leaves a save of several writes in the client, with a rule for the half-done state that only the client knows. Binds S20-20.
+- **(Batch 5) A graph's row in the Back menu names its Source, as the crumbs do** (user, 2026-12-07: pulled in from the ideas folder). The row reads the Source's title, then the graph's name and the surface, from the label the breadcrumb reads, so the crumbs and the menu keep one rule. How a long row is cut stays in the idea file: it changes how the row looks and needs a brief. Binds S20-21Q.
+
+### Batch 6 — Kinds are data
+
+- **(Batch 6) These PRs change how kinds are listed, not what the app does.** Spike 17's rule is "Organization is a fourth primary kind, and kinds are data" ([decisions](../archive/spike-17/README.md#decisions)). Each PR here removes a per-kind list and leaves every page, title and list as it reads today. None adds a per-kind type: a kind's place facts go on `PrimaryKindDescriptor`, and its summary facts on `conclusionsummaries`' `kindReader`. Binds S20-12, S20-13, S20-14.
+- **(Batch 6) A per-kind table has a `vocabkeytest` layer and a guard test.** That is the one mechanism for "a kind joins every registry" (`core/vocabkey/vocabkeytest`, five layers today); no regex stands in for it. Binds S20-17Q.
+- **(Batch 6) The event title rule's product questions stay in the review.** A shorter Timeline title, roles, italic labels and place depth are in [`ideas/event-titles-review.md`](../../ideas/event-titles-review.md) (user, 2026-12-06). S20-14 takes only its last question, one builder for the graph and the summary, and changes no title's words. Binds S20-14.
+
+### Batch 7 — Guidance and gates
+
+- **(Batch 7) A domain rule lives in the domain document, written once.** Spike 17's close moved the organization model into the conclusion layer document ([§9](../../conclusion-layer-data-model.md#9-organizations-and-households): the shape, the membership window, households and the type registry). S20-15Q does not write it again. It corrects the two documents the close left, the interpretation layer document and the caches document, and links them to that section. Binds S20-15Q.
+- **(Batch 7) An unrouted folder is a finding against the table** (S18-32). S20-16Q routes the folders the audit found, makes the script hold the rule (every folder with Go code under `core/` and `api/` is routed or on an exempt list, checked by the gate), and writes each of the audit's [review classes](app-audit.md#review-classes) into its lens's Known traps.
+
+## PR map
+
+| PR | Title | Slice | Scope | Brief | Depends on | Plan | Status |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| S20-01 | Search survives accents and keeps name words | 1 | Go: a snippet is cut from the original text between letters, found with the match's own fold; a word that looks like a kind word is still searched as text; a hyphenated word also matches as its parts; a NUL in a query is dropped | — | — | — | Scoped |
+| S20-02Q | A web address keeps the case it was typed in | 1 | `https://…/1AbCdEf/view` is stored and opened as `…/1abcdef/view`, because `urlshape.Canonical` lower-cases the whole address; lower-case the scheme and host only | — | — | `quick-pr` | Scoped |
+| S20-03 | A damaged File row never hides a page | 2 | Go: one read in `files` gives a missing or unparsable File row no path and no error, and every reader of a File's path uses it; an attach is one commit | — | — | — | Scoped |
+| S20-04 | A delete records every row it removes | 2 | Go: `ReleaseSnapshot` and `ReleaseReplaced` return a change for each child row and File, from one declaration of the owned tables; the first metadata value's layout row is audited; `ReleaseOwned` goes; the delete and value guides are corrected | — | — | — | Scoped |
+| S20-05 | A shared member counts once, whatever their roles | 3 | Go: a neighbour adds its best result once, so one person in two roles is one member; the matching document states the rule and that it does not weigh an organization's size | — | — | — | Scoped |
+| S20-06 | A PDF's links are checked and its text is read off the main thread | 4 | Swift: a `PDFViewDelegate` takes link clicks, opens a web address through the engine's href and drops the rest; the text-layer question leaves the main actor | — | S20-02Q | — | Scoped |
+| S20-07Q | The crumbs and history read a record's live title | 5 | After a research label is saved, the breadcrumb and the Back menu still read the old title, because `LocationNames` has no slot for a person, event, place or organization; add one that reads the cached page summary | — | — | `quick-pr` | Scoped |
+| S20-08 | Organization lines say what they mean | 5 | Swift: a membership or an Event with one known end reads "from 1985" or "until 2015"; the Timeline's via line, Promote's unnamed organization and hints become whole strings | — | — | — | Scoped |
+| S20-09Q | Back to a deleted Evidence graph says so | 5 | Back to a deleted graph leaves with no word, and Back to its Promote page stays on an error that cannot be retried, because neither page gives a notice or reads the graph's presence; both leave with a notice that says the graph was deleted | — | — | `quick-pr` | Scoped |
+| S20-10 | The Properties and Metadata fields pages keep typed work | 5 | Swift: `PVInlineDraft` holds the refusal of an action over an open draft; Add field, a row click and a note delete use it; the Property create sheet and combo add go through `goAfterSaveFromHere()`; the omnibar keeps its query after Keep editing; a failed create is spoken once | — | — | — | Scoped |
+| S20-11 | Hidden Source pages count toward the cache cap | 5 | Swift: every key deleted with an entity counts toward the 50 hidden entities, read from the registry; a deleted graph's citation lists and camera go with it; the Move dialog keeps one memo; `invalidateAll(matching:)` goes; the caches document, the patterns document and `add-workspace-place` say so | — | — | — | Scoped |
+| S20-12 | Record places come from the kind list | 6 | Preparatory, Swift: one `.conclusionList(kind)` and `.conclusionDetail(kind)` place, key and location built from `EvidencePrimaryKind.allCases` and `PrimaryKindDescriptor`, with no new per-kind type; the page section and the gone notice read the descriptor. The app behaves as today | — | — | — | Scoped |
+| S20-13 | A kind's list summary is one entry | 6 | Preparatory, Go: `conclusionsummaries`' `kindReader` takes a kind's sort and a shared row head, so the four sort functions and the row methods repeated in four files go; `PlacesByIDs`, which only tests call, goes or moves to test support. Lists read as today | — | — | — | Scoped |
+| S20-14 | An event's title has one builder and one count rule | 6 | Go, proto and Swift: the graph and the summary fill `eventtitle.Parts` through one builder; one, a couple and et al. are one rule with the participants' kind as a part; `core/eventtitle` renders the match text search indexes; an event's organizations have one declared order | — | — | — | Scoped |
+| S20-15Q | The domain documents and the kind guides cover organizations | 7 | Docs and skills: the interpretation layer document's association passage and the caches document's rows name organizations (the conclusion layer document's section landed with Spike 17's close); `add-seeded-vocabulary`'s table and the seeded-vocabulary rule file; stale comments | — | — | `quick-pr` | Scoped |
+| S20-16Q | Reviewer routing and the lenses learn from the audit | 7 | Scripts and skills: routes for eleven engine folders and security for `core/search`; a gate check that every Go folder under `core/` and `api/` is routed or exempt; the audit's review classes in the lenses' Known traps | — | — | `quick-pr` | Scoped |
+| S20-17Q | A kind missing from a registry fails a test | 6 | Go tests: a `vocabkeytest` layer and a guard test for each per-kind table that has none (the shortlist's keys, the connect rules). The app is as it was | — | — | `quick-pr` | Scoped |
+| S20-18 | Verify mode fails on an unrecorded row | 2 | Go: in verify mode an update hook counts the rows each write adds and removes, and the write fails when an audited table's counts differ from its recorded changes; a derived File's change is marked unaudited by the code that writes it; what the check finds in other suites is fixed | — | S20-04 | — | Scoped |
+| S20-19 | A write that saved is never reported as failed | 2 | Go, proto and Swift: one helper makes a write handler's read after its commit; when that read fails the reply still carries the write's effects and says the row was not read, and the client handles it in one place: it applies the effects and reloads instead of showing a failed save | — | S20-03 | — | Scoped |
+| S20-20 | A new Property and its types are one save | 5 | Go, proto and Swift: `CreateProperty` takes the types to add the Property to and writes them in the create's transaction, so a failed bind leaves no Property behind and Retry is the same save; the sheet's loop of writes goes | — | S20-10 | — | Scoped |
+| S20-21Q | A graph's row in the Back menu names its Source | 5 | Two Sources whose graphs are both "Default" give Back menu rows that read the same, because a graph's row is built from the graph's name and the surface alone; put the Source's title first, from the label the breadcrumb reads | — | S20-07Q | `quick-pr` | Scoped |
+| S20-99 | Spike close / docs | — | The ship logs' follow-ups triaged, [`archive-docs`](../../../.agents/skills/archive-docs/SKILL.md) | — | all | — | Scoped |
+
+## Design track
+
+No brief is scheduled. Every PR here either leaves its views as they look today or changes only words:
+
+- S20-08 changes copy (a corrected string through [`add-localized-string`](../../../.agents/skills/add-localized-string/SKILL.md)).
+- S20-09Q shows the notice a deleted Source type's page already shows, with new words.
+- S20-10 refuses an action and shows the editor that is already open; it draws nothing new.
+- S20-06 adds no prompt: a link opens or does nothing.
+- S20-19 treats a save as saved; if it says anything, it is a notice the app already shows, with new words.
+- S20-20 sends one write from a sheet that looks the same.
+- S20-21Q adds the Source's title to the words of a Back menu row; the row's layout is as it was.
+
+A plan that finds it needs a view to look different stops and asks for a brief ([`plan-pr`](../../../.agents/skills/plan-pr/SKILL.md)).
+
+## Slices
+
+**Check** = what you can verify in the app when the slice lands.
+
+```text
+BATCH 1 — Search and web addresses
+  S20-01  Search survives accents and keeps name words
+  S20-02Q A web address keeps the case it was typed in      (quick-pr)
+  Check: bar 1, 2 and 3.
+
+BATCH 2 — File rows and the audit trail
+  S20-03  A damaged File row never hides a page
+  S20-04  A delete records every row it removes
+  S20-18  Verify mode fails on an unrecorded row
+  S20-19  A write that saved is never reported as failed
+  Check: bar 4, 5 and 16.
+
+BATCH 3 — Organizations in Promote
+  S20-05  A shared member counts once, whatever their roles
+  Check: bar 6.
+
+BATCH 4 — PDF viewer
+  S20-06  A PDF's links are checked and its text is read off the main thread
+  Check: bar 7 and 8.
+
+BATCH 5 — Titles, dates and typed work
+  S20-07Q The crumbs and history read a record's live title (quick-pr)
+  S20-08  Organization lines say what they mean
+  S20-09Q Back to a deleted Evidence graph says so          (quick-pr)
+  S20-10  The Properties and Metadata fields pages keep typed work
+  S20-11  Hidden Source pages count toward the cache cap
+  S20-20  A new Property and its types are one save
+  S20-21Q A graph's row in the Back menu names its Source   (quick-pr)
+  Check: bar 9 to 13.
+
+BATCH 6 — Kinds are data
+  S20-12  Record places come from the kind list             (preparatory)
+  S20-13  A kind's list summary is one entry                (preparatory)
+  S20-14  An event's title has one builder and one count rule
+  S20-17Q A kind missing from a registry fails a test       (quick-pr)
+  Check: bar 14.
+
+BATCH 7 — Guidance and gates
+  S20-15Q The domain documents and the kind guides cover organizations (quick-pr)
+  S20-16Q Reviewer routing and the lenses learn from the audit         (quick-pr)
+  Check: bar 15.
+
+S20-99 — Spike close / docs
+```
+
+Which PRs can run in parallel: the batches are independent of each other, and so are the PRs inside one, except for five links. S20-06 waits on S20-02Q, because a PDF's link opens through `OpenHref` and must keep its case; S20-18 waits on S20-04, whose changes its check counts; S20-19 waits on S20-03, which changes `UpdateArtifact`'s read first; S20-20 waits on S20-10, which changes how the Property create sheet saves; S20-21Q waits on S20-07Q, which changes the same label rule. Six of the seven quick PRs (S20-02Q, S20-07Q, S20-09Q, S20-15Q, S20-16Q, S20-17Q) can ship at once. No PR waits on an answer from the user. Files two PRs edit, where whichever lands second rebases: `macos/App/Platform/L10n.swift` and the string catalog (S20-08, S20-09Q, S20-12); `docs/catalog-caches.md` (S20-11, S20-15Q); `add-workspace-place` (S20-11, S20-12); `add-seeded-vocabulary`'s kind table (S20-12, S20-14, S20-15Q, S20-17Q); `WorkspaceLocationLabels.swift` (S20-07Q, S20-12, S20-21Q); `WorkspaceToolbar.swift` (S20-07Q, S20-21Q); `PropertiesModel.swift` and `PropertiesModelTests` (S20-10, S20-20); `conclusionsummaries`' `compose.go` and `events.go` (S20-13, S20-14).
+
+**Spike 18 is open beside this one; Spike 17 closed on 2026-12-07** ([Spike 18's map](../spike-18/deployment-plan.md), [Spike 17's decisions](../archive/spike-17/README.md#decisions)).
+
+- Spike 17's close wrote "Organizations and households" in the conclusion layer document, corrected its kinds list and deleted the spike's folder. S20-15Q links to that section and adds only what the other two documents lack.
+- The close also added, to the builder question in [`ideas/event-titles-review.md`](../../ideas/event-titles-review.md), two readers that title an Event outside the rule. S20-14 takes the builder and leaves the two readers there.
+- A Context line that names a Spike 17 plan or decision (S17-07's D-5, S17-08's D-12) means that plan in git history before `973812f`, or the decision as Spike 17's decisions note records it.
+- No open Spike 18 PR shares a file with a PR here. S18-33 and S18-38 landed on 2026-12-07; S18-36 changes the kit's text controls, which no PR here edits.
+
+**Spike 19 opened on 2026-12-07, after this map was reviewed** ([Spike 19's map](../spike-19/deployment-plan.md)). It puts Observation entry on the Evidence graph's cards and makes the Citation composer a Citation editor, so it is the composer redesign the spike-wide rule waits for. No PR here waits on one of its PRs. These rows share a file with one, and whichever lands second rebases:
+
+- **S20-11 and S19-23** both edit `CatalogQueryRegistry.swift`, `catalog-caches.md` and `add-workspace-place`: S19-23 declares a patch on `.evidenceGraph`, and S20-11 changes what `deletedWith` declares, on the `.citationsByArtifact` entry among others. S20-11 also moves two tests in `CitationComposerModelTests`, a file S19-16 cuts down; S20-11's plan reads that file as it stands then.
+- **S20-04 and S19-23** both read or edit `core/database/effects/registry.go`: S20-04 reads its declaration of the owned tables, and S19-23 changes the Observation effect.
+- **S20-09Q and S19-01** both edit `EvidenceGraphView.swift`, which S19-01 splits by job. S20-09Q is quick and can land first; after S19-01 its one line is in whichever file reads the graph's presence.
+- **S20-10 and S19-08** both use `PVInlineDraft`: S20-10 adds the refusal, and S19-08's card row holds a draft of that type. Spike 19 decided that a click off a card closes an open row and discards what was typed, with no question, so a card does not call the refusal. This spike's rule, "An action inside a page never replaces an open draft", binds the pages S20-10 names; the card row is Spike 19's exception.
+- **S20-07Q, S20-21Q and S19-25** all edit `WorkspaceToolbar.swift`; S19-25 adds a focus section to it.
+- **S20-19 and S19-14.** S19-14 adds a write handler (Move to Citation). If S20-19 has landed, that handler makes its read after the commit through S20-19's helper, as `add-ffi-handler` will say.
+
+### Dependencies at a glance
+
+```text
+S20-02Q ──▶ S20-06
+S20-04  ──▶ S20-18
+S20-03  ──▶ S20-19
+S20-10  ──▶ S20-20
+S20-07Q ──▶ S20-21Q
+```
+
+---
+
+## PR scopes
+
+Input to [`plan-pr`](../../../.agents/skills/plan-pr/SKILL.md). Each names its audit items; the evidence, the failing tests and the line numbers are in [the audit](app-audit.md).
+
+### Batch 1 — Search and web addresses
+
+#### S20-01 — Search survives accents and keeps name words
+
+**Ships.** A body snippet is cut from the original text between letters: `snippetAround` finds the word by walking the original with the fold the match uses, so a note with accents is found, its snippet is valid text, and `quebec` centres the snippet on "Québec". A word that is a kind word, or starts like one, is still searched as text: "Even Hansen" and "Mary Place" rank the person of that name first. `tokenize` drops NUL and other control characters, so a pasted NUL no longer returns SQLite's error. A query word with a dash or a slash is matched as its parts as well as whole, whether or not a part has a folded spelling: `matchTerm` adds the parts every time, as it does today only when one folds, so "Soby-Kirke" finds "Søby Kirke register".
+**Not this PR.** Control characters in stored labels ([idea](../../ideas/text-input-rules.md)); search kinds owning their columns ([idea](../../ideas/search-index-followups.md)).
+**Check.** Bar 1 and 2; the audit's `TestNoteSnippetIsValidUTF8` passes with its three notes, and a fuzz over `snippetAround` holds `utf8.ValidString`; "org smith" still lists organizations first; "Soby-Kirke" finds the Source that "Søby-Kirke" finds today, and a ref typed with its dash still lists its record first.
+**Context.** Audit H1, M2, L6, and the hyphen item pulled in from [`ideas/international-names.md`](../../ideas/international-names.md) (2026-12-07); rules "A snippet is cut from the original text, between letters" and "A hyphenated query word also matches as its parts"; `matchTerm` (`core/search/fts.go:573`) and `searchindex.QueryPart`, which spell a query word as the index does; `valuecompare.TextKey` (`core/valuecompare/text.go`), the fold `matchFields` uses at `registry.go:270`; `firstChars` (`core/search/fts.go:74`), which already cuts between letters; [`add-searchable-kind`](../../../.agents/skills/add-searchable-kind/SKILL.md) line 53, updated here for the kind-word rule; rule "A kind word is a hint, and it is still searched as text". A snippet is at most 48 characters whatever the note's length, so a 10,000-character note costs one pass.
+**Changes.** `snippetAround`, `readKindWords` and `tokenize` in `core/search/registry.go`; `matchTerm` in `core/search/fts.go`; `TestNoteSnippetIsValidUTF8`, the fuzz and kind-word rows in the registry tests, and a "Soby-Kirke" row in `TestBuildMatchQueryAddsFoldedSpelling`. Left planned: it fails "one behavior" (a failing search and a ranking rule).
+
+#### S20-02Q — A web address keeps the case it was typed in
+
+**Ships.** The wrong result: `https://drive.google.com/file/d/1AbCdEfGhIjK/view` is stored and opened as `…/1abcdefghijk/view`, because `urlshape.Canonical` lower-cases the whole string and `sourcemetadata.normalizeValue` stores what it returns. The fix lower-cases the scheme and the host and keeps the rest; `OpenHref` builds on it.
+**Check.** Bar 3.
+**Context.** Audit H2; rule "Only the scheme and the host of an address are folded"; `core/database/sourcemetadata/sourcemetadata.go` `normalizeValue` (read only).
+**Changes.** `Canonical` in `core/urlshape/urlshape.go`; `TestCanonicalLowercases` and the mixed-case row of `TestOpenHref` rewritten to hold the new rule, with a path, a query and a scheme-less host.
+
+### Batch 2 — File rows and the audit trail
+
+#### S20-03 — A damaged File row never hides a page
+
+**Ships.** `core/database/files` gains one tolerant parse, the one `RelPaths` makes for each row: a File whose checksum or path does not parse reads as no path and no error, and so does a row that is missing. The four callers of `files.ReadRelPath` use it, or the plan says why one keeps its error: `artifactProto` (`api/ffi/handlers/artifacts.go:303`), `derivedRelPath` (`thumbnails.go:29`, through which `existingThumbnailRelPath` and the thumbnail pass read), `existingSourceCoverThumb` (`core/database/searchindex/searchindex.go:656`, which holds columns from a join and no File id) and `core/derivatives/ensure.go:173`. With it the Source page opens, and the read `UpdateArtifact` makes after its commit succeeds. The attach becomes one transaction through `Staged.InsertTx`, which already finds a File stored under the same checksum; it gains the two things only `CommitFile` does, the reuse's `ingested_as` change and `Reused`. A new or reused File is then a change in the attach's revision. `CommitFile` goes, and with it the separate `reuse_file` revision; `ingest.File`, the tests' and fixtures' helper, calls the same path. `add-ffi-handler` line 69 teaches it.
+**Not this PR.** One helper for every handler that reads after its commit (to the user, in [the review](deployment-plan.review.md#to-user)); a refused image's glyph ([idea](../../ideas/depictions-and-likenesses.md)); the thumbnail pass reopening a closed project ([idea](../../ideas/project-open-and-close.md)).
+**Check.** Bar 4, with the audit's two damaged catalogs: `GetSourceWorkspace` answers, `UpdateArtifact` returns the renamed Artifact, and the Source's cover thumbnail and the thumbnail pass do not fail on the same row.
+**Context.** Audit M9, L9 (b); rule "A File row that cannot be read is a file the app will not show, and `core/database/files` says so once"; S18-18's plan and ship log for the first half of this fix; `core/database/files/files.go` `ReadRelPath` (`:58`) and `RelPaths` (`:104`); `core/ingest/file.go` `CommitFile` (`:173`), `recordReuse` (`:284`) and `File` (`:151`); `core/ingest/stage.go:186` `InsertTx`. Both commit paths install the object through `s.install()`, so nothing about the stored bytes changes. A Source page of 500 Artifacts still reads each File row once.
+**Changes.** The parse in `core/database/files`; `artifactProto` and `IngestArtifactFile` in `api/ffi/handlers/artifacts.go`; the three other callers named above; `InsertTx`, `CommitFile` and `File` in `core/ingest`; a handler test for each damaged row and one for a stopped attach. Left planned: it fails "one behavior" (a read that tolerates damage and an attach in one commit), and the attach changes a transaction's shape.
+
+#### S20-04 — A delete records every row it removes
+
+**Ships.** Each owned table is declared once beside `ownedPlan` (`core/database/deleteimpact/register.go:31`): its entity, read from `effects` (`registry.go:512`), and its row map (`datevalues.RowMapTx`, `namevalues.RowMapTx`, `depictionvalues.RowMapTx`, and a File's field map, which moves from `core/ingest/file.go` `insertFile` to `core/database/files` so create and delete share it). `releaseSnapItem` and `releaseFile` return `released`, the type `facets.go` already uses for what a release removed. `ReleaseSnapshot` and `ReleaseReplaced` read the declaration and return a change for each row and File; `ReleaseReplaced` drops its `entity` and `rowMap` parameters. The Observation, Source, Artifact and facet deletes pass the changes to the write, and `sourcemetadata.Set` returns the layout row it creates. A derived File removed with its source records nothing, as its create records nothing. `ReleaseOwned`, which nothing calls, goes.
+**Not this PR.** Audit rows for deletes made before it (rule "No migration carries stored data"); the check that keeps it fixed (S20-18); a derived File's change, which stays unrecorded until S20-18 marks it.
+**Check.** Bar 5's first two sentences; the audit's `TestValueRowDeleteIsAudited` passes; a metadata value saved on a Source with none records the layout row.
+**Context.** Audit M8, L9 (a), L15; rule "An owned child's release returns its change, from one declaration"; [`audit-revision-history.md`](../../audit-revision-history.md) §10; [`catalog-deletes.md`](../../catalog-deletes.md). Fan-out: deleting a Source with 500 Artifacts and 300 Citations records one change for each removed row, a few thousand; the plan times that delete before and after. Updated here, because the signatures they teach change: `add-catalog-delete` lines 53, 84, 90 and 106, `docs/catalog-deletes.md` lines 10 and 100, `.cursor/rules/catalog-deletes.mdc:11`; `add-depiction-value:39`, `add-date-value:66`, `add-name-value:65`, `.cursor/rules/date-values.mdc:11` and `name-values.mdc:11`.
+**Changes.** `ReleaseSnapshot`, `ReleaseReplaced`, `releaseSnapItem` and `releaseFile` in `core/database/deleteimpact/release.go`, and the declaration in `register.go`; their callers at `observations/write.go:108`, `observations/update.go:99`, `sources/sources.go:330` and `:457`, `deleteimpact/facets.go:441` (`eraseObservation`) and `artifacts/artifacts.go:248`; `Set` and `layoutAppend` in `sourcemetadata.go`. Left planned: a signature change across five packages is more than "a few functions".
+
+#### S20-18 — Verify mode fails on an unrecorded row
+
+**Ships.** In verify mode, `setUpConn` registers SQLite's update hook on each connection, and `writes.RunChanges` fails a write whose added or removed rows in an audited table differ in number from the created and deleted changes it recorded for that table. The code that writes a derived File returns its change marked unaudited (`derivatives.Commit`, `releaseFile`), which the check counts and the audit and `effects.Resolve` skip, so the app records what it records today. Whatever the check finds in other suites is fixed here; if that is more than a missing return in a helper, the plan stops and asks for a row.
+**Not this PR.** Updates, and matching a row by its id (rule "The audit gate is verify mode, and it counts rows"); auditing a derived File.
+**Check.** Bar 5's last sentence: with S20-04's change to `ReleaseSnapshot` taken out, `go-verify` fails on the Observation delete. `go-verify` passes over `./api/...` and `./core/...` with the hook on, and its run time is reported against today's.
+**Context.** Audit M8's gate; rule "The audit gate is verify mode, and it counts rows"; `core/database/graphcache/verify.go` `VerifyMode`; `core/database/driver.go` `setUpConn`, which already registers `uuid7` on each connection: a second function over the same per-connection counts lets a write read them through its own transaction; `core/writes/run.go:97`; `core/database/effects/resolve.go:30` `WithoutUnaudited`; `core/derivatives/ensure.go:246`; `scripts/check-pr.sh:129`; [`add-audit-scope`](../../../.agents/skills/add-audit-scope/SKILL.md), which gains the check. The hook is not called for a table without a rowid; `catalog_search_inputs` is the only one, and it is a derived index.
+**Changes.** The hook and the counts in `core/database/driver.go`; the comparison in `core/writes/run.go`; the mark on `rowchange.Change` and its two readers in `core/database/effects/resolve.go`; `core/derivatives/ensure.go` and `releaseFile`; `docs/audit-revision-history.md` and `add-audit-scope`. Left planned: a new check on every write is a mechanism, not a fix.
+
+#### S20-19 — A write that saved is never reported as failed
+
+**Ships.** A write handler that reads the catalog after its commit, to build its reply, does it through one helper in `api/ffi/handlers`. When that read fails, the call does not return the read's error: the failure is logged, and the reply carries the write's effects and says the row could not be read. The client handles that in one place: it applies the effects, treats the save as done and reloads what it shows, instead of showing a failed save beside a draft the researcher then saves a second time. `add-ffi-handler` teaches the helper. The cited-bridge handler is one of those it changes, so its tests gain the rows Spike 17 did not write: `CreateCitedBridge` through a Membership and through an Organization participation, and the refusals those bridges have (a membership between two persons, a participation from a person).
+**Not this PR.** A read that fails before the commit, which still fails the call and rolls the write back.
+**Check.** Bar 16: a handler test fails the read after the commit for each write method the helper serves, and each reply carries the effects and is not the read's error; one Swift test shows the client applying the effects and showing no error.
+**Context.** Map review K-11 (user, 2026-12-07); audit L16's bridge tests, which waited for this handler's next change (pulled in 2026-12-07); rule "A write that saved is never reported as failed"; `core/writes/run.go:97` and `core/writes/README.md`, which hold the rule one layer down; `UpdateSource` in `api/ffi/handlers/sources.go` as the shape today (`writes.RunChanges`, then `sources.Get` and `enrichSourceProto`, each returning its error); `writeEffectsProto` in `api/ffi/handlers/write_effects.go`; `provenenciaCall` in `macos/App/Platform/CoreInvoke.swift` and `GoStore.swift`, where a reply or an error reaches the client; `SourceIdentitySection.swift:193` as a call site, whose `catch` keeps the draft. Fan-out: about 24 of the 56 write handlers read after their write, by a regex count; the plan lists them from the code. The plan chooses how the reply says "saved, not read" (a field on `WriteEffects`, or an error code of its own that carries the effects) from how the client's call sites use the row, and stops for the user if neither can be handled in one place on the client. [`add-ffi-handler`](../../../.agents/skills/add-ffi-handler/SKILL.md).
+**Changes.** The helper and the handlers that adopt it in `api/ffi/handlers`; the reply's mark in `api/proto/engine.proto`; its one reader on the client; the two tests; rows in `TestCreateCitedBridge` (`api/ffi/handlers/connect_test.go`); `add-ffi-handler`. Left planned: Go, proto and Swift, and more handlers than "a few functions".
+
+### Batch 3 — Organizations in Promote
+
+#### S20-05 — A shared member counts once, whatever their roles
+
+**Ships.** `graphalign` `segments` adds one result for each neighbour, the best of its links, reading the groups `groupLinks` already builds in `layerAdj`, so a person recorded in a household under two roles counts as one shared member: the household is offered at 1.875 and not placed. `matching-model.md` states the per-neighbour rule, and that the member rule does not weigh an organization's size.
+**Not this PR.** A name alone auto-selecting an organization, which stays as it is (audit M1; [idea](../../ideas/organizations-later.md#a-name-alone-auto-selects-an-organization-audit-m1)); a bar for each kind, and label matching (refused in S17-07 D-5); ranking quality ([idea](../../ideas/promote-ranking.md)).
+**Check.** Bar 6; the audit's row "one shared member in two roles offers it" passes in `TestOrganizationsPromote`; S17-07's AC-1 rows keep their scores; `TestAlignInvariants` passes.
+**Context.** Audit H3, L5; rules "Evidence is counted once for each neighbour" and "A matching name alone still auto-selects an organization"; S17-07's plan, D-4 and D-5; [`matching-model.md`](../../matching-model.md); [`promote-graph-alignment.md`](../../promote-graph-alignment.md) §5; [`add-match-rule`](../../../.agents/skills/add-match-rule/SKILL.md); `evidencelayertest` `Membership(src, art, person, org, role)`, which already takes a role. The grouping adds no comparison: at 60 household graphs of 6 members it compares the same links and keeps fewer results.
+**Changes.** `segments` in `core/graphalign/align.go` (`:640`), over `layerAdj` (`:154`); rows in `TestOrganizationsPromote`. Left planned: the per-neighbour rule is read by every kind, so the ranking tables of `promotealign` and `graphalign` are re-run (more than "two or three tests").
+
+### Batch 4 — PDF viewer
+
+#### S20-06 — A PDF's links are checked and its text is read off the main thread
+
+**Ships.** The PDF viewport sets a `PDFViewDelegate` that takes every link click. A web address is opened through the href the engine builds; any other scheme is dropped; a jump inside the document still works. `documentHasTextLayer` runs off the main actor and stops at the first page with text, and the viewer shows the first page without waiting for it; Find reads the answer when it has arrived.
+**Not this PR.** Find's own search on the main actor (the composer's item, dropped in Spike 18); PDF Artifact thumbnails ([idea](../../ideas/depictions-and-likenesses.md)); the composer tests' `seedArtifact` ([idea](../../ideas/swift-test-fixtures.md)).
+**Check.** Bar 7 and 8, on a Mac, with a PDF holding one `https:` link, one `file:` link and one page jump, and a 2,000-page scan with no text.
+**Context.** Audit H5, M10; rules "A PDF link opens only as a web address the engine built" and "The viewer reads page text off the main actor"; the security lens's line on the sink (`lenses/security.md:129`); how a metadata value's link reaches `OpenHref` (`sourcemetadata.go:92`), which the plan reuses or exposes without a Swift copy of the rule. The traced finding is confirmed in the app before the fix is written.
+**Changes.** `ArtifactPDFViewport.swift` (the delegate); `documentHasTextLayer`, `applyLoaded` and the second caller in `ArtifactViewerModel.swift`; a test that a non-web link is refused and that the text-layer answer arrives off the main actor. Those tests need a PDF with links, so the viewer tests' private writers (`minimalPNGData`, `minimalPDFData`, `textPDFData` in `ArtifactViewerModelTests`) move to `ArtifactFileFixtures` with it (pulled in from [`ideas/swift-test-fixtures.md`](../../ideas/swift-test-fixtures.md), 2026-12-07). Left planned: it fails "no new or changed FFI method" if the href needs a call of its own, and "timing or concurrency" for the move off the main actor.
+
+### Batch 5 — Titles, dates and typed work
+
+#### S20-07Q — The crumbs and history read a record's live title
+
+**Ships.** The wrong result: after a research label is saved, or a title changes while its page is in history, the breadcrumb and the Back menu read the old title or the ref, because `LocationNames` has live names for a Source, a graph and a Source type only, and `WorkspaceToolbar` builds one of its labels without `names`. The fix adds a `conclusionTitle` slot that reads the cached page summary through `ConclusionSummaryDisplay.titleSource`, joined by `liveLabel(live:carried:)`.
+**Check.** Bar 9.
+**Context.** Audit M3; rule "A record's name in the chrome is the live one, else the carried one"; [`add-workspace-location`](../../../.agents/skills/add-workspace-location/SKILL.md). It reads a cached value and loads none: a record with no cached summary keeps its carried title.
+**Changes.** `LocationNames` and `labels(for:names:)` in `WorkspaceLocationLabels.swift`; the call at `WorkspaceToolbar.swift:232`; `organizationCrumbReadsTheLiveTitle` in `WorkspaceToolbarBreadcrumbTests`.
+
+#### S20-08 — Organization lines say what they mean
+
+**Ships.** A membership or an Event with one known end reads "from 1985" or "until 2015", through the two strings a dated event's row already uses (`L10n.Dates.rowFromFormat`, `rowUntilFormat`, by `DateRowDisplay.line(date:role:)`); no new date strings. The Timeline's "via" line is one string with its members as arguments; Promote's "· no organization name" and "This organization has no organization name" read "no name" once; `promote.page.mapRestHint` builds its list of kinds from the kind list; "1 Promote decision" no longer counts a typed label as a decision; the stale translator comments are corrected.
+**Not this PR.** The whole event title rule ([idea](../../ideas/event-titles-review.md)); a research label read as a name by VoiceOver ([idea](../../ideas/voiceover-followups.md)).
+**Check.** Bar 10; `aOneSidedMembershipSaysWhichSideItBounds` passes, with a row for an Event; the strings lint passes.
+**Context.** Audit M4, L13; [`add-localized-string`](../../../.agents/skills/add-localized-string/SKILL.md); `core/valuecompare/dating.go` `DatingSpan` (read only); rule "A date range with one known end says which end, on every row"; `DateValueDisplay`, the app's other date formatter ([idea](../../ideas/value-formatting.md)): the plan checks that a range with one known end reads the same wherever that one draws it.
+**Changes.** The one-sided arms of `span` and the `.span` case in `macos/App/Platform/DateRowDisplay.swift`; `PersonAffiliationsSection.swift`; the via line in `PersonTimelineSection.swift`; `PromoteView.swift:289`; the named keys in `L10n.swift` and the catalog; `DateRowDisplayTests`. Left planned: it fails "one behavior" (a date rule and six strings).
+
+#### S20-09Q — Back to a deleted Evidence graph says so
+
+**Ships.** The wrong result: Back to a deleted graph jumps to the Sources list with no word, and Back to its Promote page stays on "This subject can't be promoted." with a Try again that cannot work, because the graph page leaves without a notice and the Promote page never reads the graph's presence. Both pages now leave through `leavesForSectionRoot(when:notice:)` with one notice that says the Evidence graph was deleted. It names no graph: a page reached by Back is built new, the graph's name is read from the session and is gone with the graph, and the location carries the Source's label, not the graph's.
+**Not this PR.** A notice that names the graph, which needs the name on the stored location, and leaving to the graph's Source page instead of the Sources list ([idea](../../ideas/evidence-graph-followups.md)).
+**Check.** Bar 11.
+**Context.** Audit M5; rule "A gone record leaves with a notice, on every page that can show it"; `SourceTypePageView.swift:46` and `SourceTypePageModel.swift:110` as the pattern, whose `goneNoticeUnnamed` is this case; `WorkspaceSession+EvidenceGraphs.swift` `evidenceGraphPresence(id:)`.
+**Changes.** `EvidenceGraphView.swift:77`; a gone check on `PromoteModel` and the modifier on `PromoteView`; one string; one test for each page.
+
+#### S20-10 — The Properties and Metadata fields pages keep typed work
+
+**Ships.** `PVInlineDraft` gains the refusal as one method: when the draft is dirty or saving it shows the open editor, counts the refusal and reports it. `SourceNotesSection.beginEdit` moves onto it and drops its own counter, and a note delete during an add is refused the same way instead of doing nothing. On the Metadata fields page, Add field and a click on another row call it, so a dirty edit stays open. The Property create sheet saves through `pvFormDialog(isPresented:…onSave:)` and navigates through `goAfterSaveFromHere()`, and the combo box's add captures it before its task, so a leave held behind either wins. Keep editing leaves the omnibar's query as typed. A failed Property create is announced once. The kit README states the method.
+**Not this PR.** The metadata board's own rows (H4, [idea](../../ideas/metadata-board-redesign.md)), which take the method when the board is redesigned; Sign out and Close project discarding drafts before their question ([idea](../../ideas/unsaved-work-followups.md)); a credibility save with no grades ([idea](../../ideas/source-page-followups.md)).
+**Check.** Bar 12; `addFieldKeepsAnEditsTypedChanges` passes; editing a note while another is dirty still refuses as it does today.
+**Context.** Audit M6, M7, L17; rule "An action inside a page never replaces an open draft, and `PVInlineDraft` holds the refusal"; [Spike 18's unsaved-work design](../spike-18/unsaved-work.md) and S18-05's plan, whose Out line said Properties had no such caller; the kit README on `goAfterSaveFromHere()`; [`add-ui-component`](../../../.agents/skills/add-ui-component/SKILL.md).
+**Changes.** `macos/App/DesignSystem/Components/InlineEdit/PVInlineDraft.swift` and a kit test; `SourceNotesSection.swift` (`beginEdit` at `:98`, the delete at `:151`, `refusedEditCount` at `:28`) and the counter's two readers, `SourcePageNotesView.swift:41` and `SourcePageModelTests.swift:3853`; `openAdd` (`:238`) and `applySelection` (`:225`) in `MetadataModel.swift`; `PropertiesView.swift:742` and `:101`, and one of its two announcements (`:486`, `:831`); `OmnibarResultsModel.swift:79`; tests in `MetadataModelTests`, `PropertiesModelTests` and `OmnibarResultsModelTests`. Left planned: it fails "one behavior" (a kit method and four pages), and a held leave is timing the quick loop does not cover.
+
+#### S20-11 — Hidden Source pages count toward the cache cap
+
+**Ships.** `countsTowardHiddenCap` (`CatalogQueryRegistry.swift:34`) becomes `deletedWith != nil`, and `CatalogDeletedEntity.isHiddenCapped` goes with its two readers in `WorkspaceSession.swift` (`:339`, `:622`), so a hidden Source page's and Source type page's keys are evicted past 50 hidden entities with the rest. A `.citationsByArtifact` key holds a graph id and an Artifact id, so it has no `ownId` and declares no `deletedWith` today: it now declares `.evidenceGraph` and which of its ids is the graph's, `warmedKeys(deletedWith:)` reads that id, and a deleted graph's citation lists go with its other keys and count with it toward the cap. A deleted graph's entry in `graphCameras` is dropped with them. The Move dialog's target list is one memo, not one for each origin Source. `invalidateAll(matching:)`, which nothing calls, goes; `resetForInvalidation()`, which only three tests call, goes with those tests moved onto a path the app uses, or stays if the plan finds none. `catalog-caches.md`'s Cap column, `macos-client-patterns.md` and `add-workspace-place` say that a key deleted with an entity counts, and how a key with two ids names the one that is its entity's.
+**Not this PR.** A cap by memory size; the client mutations sent beside a write's effects ([idea](../../ideas/catalog-query-layer.md)).
+**Check.** Bar 13; `hiddenSourcePagesCountTowardTheCap` passes; a Source page on screen is never evicted; after a graph is deleted the session holds none of its citation lists and no camera for it.
+**Context.** Audit M11, L17, L15; rule "Every key that is deleted with an entity counts toward the hidden cap"; S18-10's plan, which added graphs and left the two-id key and the camera to [`ideas/evidence-graph-followups.md`](../../ideas/evidence-graph-followups.md) (pulled in 2026-12-07); [`catalog-caches.md`](../../catalog-caches.md); [`macos-client-patterns.md`](../../macos-client-patterns.md). At 3,000 Sources visited, 50 pages of up to 500 Artifacts stay; the plan says what a return to an evicted page costs. A graph's citation lists are one key for each Artifact opened in its composer, at most the Source's 500.
+**Changes.** `countsTowardHiddenCap` and `isHiddenCapped` (`CatalogMutation.swift:143`); the `.citationsByArtifact` entry and what `deletedWith` declares in `CatalogQueryRegistry.swift`, `warmedKeys(deletedWith:)` and `evict(_:ids:)` in `WorkspaceSession.swift`, and `graphCameras`; `SourceMoveModel.swift:71` and the derived key in `WorkspaceSession+Derived.swift`; `invalidateAll(matching:)` in `WorkspaceSession.swift:667` and `resetForInvalidation()` in `QueryHandle.swift:205`, with its callers at `WorkspaceSessionTests.swift:499` and `CitationComposerModelTests.swift:1036` and `:2510`; `CatalogQueryRegistryTests.swift:558` and `:559`, whose two expectations flip; two new tests in `WorkspaceSessionTests` (the cap, and a deleted graph's lists and camera). Left planned: a cap is a cache shape the plan decides, which the quick loop does not cover.
+
+#### S20-20 — A new Property and its types are one save
+
+**Ships.** `CreatePropertyRequest` carries the Subject types the new Property is added to, and `CreateProperty` writes the Property and each binding in one `writes.Run`, so the reply's effects cover both. The create sheet sends one call; `PropertiesModel.submitCreate` loses its loop of `assignSubjectTypeProperty` calls and the half-done state after it. When a bind is refused nothing is created, the sheet stays open with the error, and Retry is the same save. Today the create and each bind are separate writes from Swift: a failed bind leaves the Property made, and Retry sends the create again, which fails on the duplicate key.
+**Not this PR.** Adding or removing a type on an existing Property, which stays one write for each toggle; the order of a type's properties ([idea](../../ideas/properties-and-terms.md)).
+**Check.** Bar 12's last sentence: a handler test in which one bind is refused finds no Property and no binding; a Swift test finds one call for a create with two types ticked.
+**Context.** Pulled in from [`ideas/properties-and-terms.md`](../../ideas/properties-and-terms.md) (2026-12-07); rule "A new Property and its types are one write"; `CreateProperty` and `AssignSubjectTypeProperty` in `api/ffi/handlers/subject_defs.go`; `properties.Create` and `subjectvocab.AppendBinding`, which both take the transaction; `createAppliesEachWriteAsItLands` in `PropertiesModelTests`, which pins the two-write flow and is replaced; S20-10 lands first, because it moves this sheet's save onto `pvFormDialog(isPresented:…onSave:)` and `goAfterSaveFromHere()`; [`add-ffi-handler`](../../../.agents/skills/add-ffi-handler/SKILL.md). The sheet has one caller of `createProperty`. A Property is added to at most one binding for each Subject type, so the write is a handful of rows.
+**Changes.** A repeated type id field on `CreatePropertyRequest` in `api/proto/engine.proto`; `CreateProperty` in `subject_defs.go` and its handler test; `createProperty` on `GenealogyStore`, `GoStore` and `FakeStore`; `submitCreate` in `macos/App/Features/Properties/PropertiesModel.swift`; the replaced test. Left planned: it fails "no new or changed FFI method".
+
+#### S20-21Q — A graph's row in the Back menu names its Source
+
+**Ships.** The wrong result: two Sources whose Evidence graphs are both named "Default" give two Back menu rows that read "Sources" and "Default", and their composer and Promote rows read alike too. The menu's `rows(_:names:)` builds a graph's row from `labels(for:names:)`, whose leaf for a graph is the graph's name alone; the breadcrumb names the Source and the menu does not. The fix puts the Source's title first in the row's label, read through `WorkspaceLocationLabels.sourceTitle(sourceID:carried:names:)` as the breadcrumb's Source crumb is, and joined as a record's section is (`conclusions.section.leaf`).
+**Not this PR.** How a long row is cut, a section that never truncates, and two-line rows ([idea](../../ideas/history-menu-labels.md)): they change how the row looks and need a brief.
+**Check.** Bar 9's last sentence, for a graph, its composer and its Promote page.
+**Context.** Pulled in from [`ideas/history-menu-labels.md`](../../ideas/history-menu-labels.md) (2026-12-07); rule "A graph's row in the Back menu names its Source, as the crumbs do"; `WorkspaceToolbar.breadcrumbItems`, which already reads the Source's title for a graph (`evidenceGraphCrumbsNameSourceAndGraph` in `WorkspaceToolbarBreadcrumbTests`); S20-07Q lands first, because it changes `LocationNames` and `labels(for:names:)`.
+**Changes.** The row's label, as one function in `WorkspaceLocationLabels.swift` that `rows(_:names:)` (`WorkspaceToolbar.swift:327`) calls, since `rows` is private to the menu and a test cannot reach it; one test of a graph row's label there. The canvas's VoiceOver label is left as it reads.
+
+### Batch 6 — Kinds are data
+
+#### S20-12 — Record places come from the kind list
+
+**Ships.** The four list places and four detail places become `.conclusionList(EvidencePrimaryKind)` and `.conclusionDetail(EvidencePrimaryKind)`: the place ids, presentation ids, registry specs, destination host, query keys and `WorkspaceLocation` cases are built from `EvidencePrimaryKind.allCases`. A kind's place facts go on `PrimaryKindDescriptor`, and its page parts stay on `ConclusionListKind` and `ConclusionDetailBody`; no fourth per-kind type is added. `ConclusionPageSection` and `goneNotice(section:)` read the descriptor instead of comparing to `.person` or switching on the section. The checklist for a kind stays in `add-seeded-vocabulary`'s "Adding a primary kind", whose Swift row is rewritten for the one place; `add-workspace-place` (line 183) links to it. `PrimaryKindDescriptor`'s comment is corrected. Saved history still restores: a stored location decodes to the same place.
+**Not this PR.** Pages waiting for a Wide frame ([idea](../../ideas/wide-layout.md)).
+**Check.** Bar 14: every list, page, breadcrumb and restored history entry for the four kinds behaves as before; `rg "personDetail|eventDetail|placeDetail|organizationDetail" macos/App` finds only the kind list and the location's coding.
+**Context.** Audit M12 (a), L14; rule "These PRs change how kinds are listed, not what the app does"; S17-08 D-12 and S17-09 D-4, which chose the per-kind shape; S17-17's descriptors (`Session/PrimaryKindDescriptor.swift`); `ConclusionListPage.swift:41` `ConclusionListKind`; `ConclusionDetailPage.swift:48` `ConclusionDetailBody`; [`add-workspace-place`](../../../.agents/skills/add-workspace-place/SKILL.md), [`add-seeded-vocabulary`](../../../.agents/skills/add-seeded-vocabulary/SKILL.md), and [`add-workspace-location`](../../../.agents/skills/add-workspace-location/SKILL.md) for the stored form of a location.
+
+#### S20-13 — A kind's list summary is one entry
+
+**Ships.** `conclusionsummaries` already composes the four kinds through `kindReader`, `readerOf` and `readerByKind` (`compose.go:303`). This PR moves the rest of a kind onto that entry: its sort, in place of the four `sortX` functions (`order.go:207`), and a shared row head, in place of the seven row methods repeated in four files. No second spec type is added. `promotealign`'s titled-by-ref read no longer asserts an event's row type. `PlacesByIDs`, which only tests call (fifteen sites, `TestPlacesByIDs` among them), goes with those tests reading through the kind reader, or moves to the package's test support. Every list and summary reads as today.
+**Not this PR.** Search kinds owning their columns ([idea](../../ideas/search-index-followups.md)); value columns repeated across readers ([idea](../../ideas/graph-cache-followups.md)).
+**Check.** Bar 14: the list budgets and every test that does not call `PlacesByIDs` pass unchanged, in verify mode too; `TestReaderByKindIsBuilt` still guards the table.
+**Context.** Audit M12 (b), L14, L15; rule "These PRs change how kinds are listed, not what the app does"; `core/database/conclusionsummaries/compose.go`, `organizations.go`, `order.go`; `core/database/promotealign/titledbyref.go`; S17-01's engine kind registry; [`catalog-caches.md`](../../catalog-caches.md) for the entries the readers fill. The plan times the Persons list at 16,000 before and after.
+
+#### S20-14 — An event's title has one builder and one count rule
+
+**Ships.** One builder fills `eventtitle.Parts` for the graph card and the summary, so the two no longer special-case a place apart, and an event's organizations have one declared order, the organization's ref, as the card orders them today. One, a couple and et al. are one count rule that takes the participants' kind as a part, in `eventtitle.Choose`, the handler, the proto's `EventTitleRule` and `EventTitleDisplay`. `core/eventtitle` owns the one Go rendering of a plan's English match text, beside `Choose`, and `searchindex`'s `eventMatchTitle` calls it instead of switching on the rules again. No title's words change.
+**Not this PR.** A shorter Timeline title, roles, italic labels inside a title, place depth and whether participants are ordered by name ([idea](../../ideas/event-titles-review.md)).
+**Check.** Bar 14: every title in the title tests and every event's search text reads as before.
+**Context.** Audit M12 (c), L1, L14; rule "The event title rule's product questions stay in the review"; `core/eventtitle/eventtitle.go`; `core/database/grapheventtitles/grapheventtitles.go`; `core/database/conclusionsummaries/events.go:166` `eventTitle`; `core/database/searchindex/handles.go:412` `eventMatchTitle`; `api/ffi/handlers/event_titles.go`; `macos/App/Platform/EventTitleDisplay.swift`; [`add-ffi-handler`](../../../.agents/skills/add-ffi-handler/SKILL.md). The proto's rule values change, so Go and Swift land together. Updated here: the event title row of `add-seeded-vocabulary`'s kind table.
+
+#### S20-17Q — A kind missing from a registry fails a test
+
+**Ships.** `vocabkeytest` gains a layer and a guard test for each per-kind table that has none. There are two: the shortlist's `Words` and `Dated` maps in `matchregistry`'s alignment section (`alignment.go:13`; a kind in neither is never keyed), whose tests walk the map's own keys, and the endpoints of `productBridges` (`core/connectrules/connectrules.go:65`), where `TestOrganizationBridges` pins one kind. Each guard copies `TestReaderByKindIsBuilt`. `add-seeded-vocabulary`'s kind table names the new layers. The app is as it was.
+**Check.** Bar 14's last clause: removing the organization entry from one of the tables fails its guard.
+**Context.** Audit M13; rule "A per-kind table has a `vocabkeytest` layer and a guard test"; `core/vocabkey/vocabkeytest/vocabkeytest.go` (`LayerLocation` to `LayerMatch`, `Built`, `Unbuilt`); `TestWeightsAreBuilt` (`core/matchregistry/subject_test.go:14`) as the guard's shape beside the alignment section. Three lists need none: `kindFacts` (`core/vocabkey/vocabkey.go:228`) is the declared list the layers are checked against; `vocabkey.GalleryKeys` is a list of Property keys, and an organization has no picture Property by decision (S17-08 D-6); the event title rule keeps no per-kind list after S20-14.
+**Changes.** Layer names in `vocabkeytest.go`; one guard test in `core/matchregistry` and one in `core/connectrules`. The tests passing is the look.
+
+### Batch 7 — Guidance and gates
+
+#### S20-15Q — The domain documents and the kind guides cover organizations
+
+**Ships.** Spike 17's close gave `conclusion-layer-data-model.md` its "Organizations and households" section and corrected its kinds list. This PR corrects what that left: the passage at `interpretation-layer-data-model.md:778`, which lists what an association can model and never says organization, and `catalog-caches.md`, which gains what an organization's and a membership's writes move. Both link to the section and do not restate it. `add-seeded-vocabulary`'s table lists every registry a kind joins (`LayerMatch`, the shortlist, event titles, `GalleryKeys`, `kindFacts`, `connectrules`); `.cursor/rules/seeded-vocabulary.mdc` names `core/database/subjectvocab/registry.go` and globs `subjectvocab`, `vocabkey` and `connectrules`. The comments that say three kinds or leave out `membership_role`, and `use-catalog-session` line 62, are corrected. The app is as it was.
+**Check.** Bar 15's first two clauses; `check-guidance-names.py` passes; a reader of the caches document can say what a new membership moves.
+**Context.** Audit H6, M13, L15; rule "A domain rule lives in the domain document, written once"; the conclusion layer document's [§9](../../conclusion-layer-data-model.md#9-organizations-and-households); `core/database/effects/registry.go` for what an organization's writes move; `core/database/persondetail/organizationtypes.go`.
+**Changes.** The two documents, one skill table, one rule file, and comments in `core/connectrules`, `core/workspacelocation`, `add-audit-scope`, `ConclusionDetailPage.swift`, `CatalogQueryFollows.swift`, `GenealogyStore.swift`; no test changes, since nothing the app runs does.
+
+#### S20-16Q — Reviewer routing and the lenses learn from the audit
+
+**Ships.** `route-reviewers.py` routes `api/libprovenencia`, `core/onboarding`, `core/writes`, `core/eventtitle`, `core/connectrules`, `core/hops`, `core/vocabkey`, `core/workspacelocation`, `core/datevalue`, `core/namevalue` and `core/ref` to the lens each needs, and `core/search` to security as well as performance. The script gains an exempt list and a check that every folder with Go code under `core/` and `api/` is routed or exempt (`core/conclusiontitle`, `core/depictionvalue`, `core/propertymeta`, `core/slug` and `core/valuemark` are the ones still unrouted after the eleven); `check-pr.sh` runs it. Each [review class](app-audit.md#review-classes) is one line in its lens's Known traps, or in `review-plan` for the classes that name it.
+**Check.** Bar 15's last two clauses, by running the script's `path_hits` over the named folders and its new check with a folder added under `core/`.
+**Context.** Audit M14 and the review classes; rule "An unrouted folder is a finding against the table"; S18-32's PR as the pattern (`eca6793`, which touched `review-plan/SKILL.md` and four lenses); [`review-pr`](../../../.agents/skills/review-pr/SKILL.md) lenses; [`workflow-token-reduction.md`](../../ideas/workflow-token-reduction.md) for more trap shapes, which stay there.
+**Changes.** `SECURITY_PATHS`, `PERFORMANCE_PATHS`, the exempt list and the check in `scripts/route-reviewers.py`; one line in `scripts/check-pr.sh`; the lens files and `.agents/skills/review-plan/SKILL.md`. Running the script is the look.

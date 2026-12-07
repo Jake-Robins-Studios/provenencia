@@ -1,19 +1,19 @@
 # Promote matching: ranking, performance and quality
 
-**Status:** parked 2026-10-29 when Spike 12 closed; "Name index on commit" and "Narrower canon walk" moved to Spike 16 Batch 2 on 2026-11-08 (S16-20, S16-22, [decisions](../deployment-plan/archive/spike-16/README.md#decisions)); consolidated 2026-11-04 from this file plus `name-index-on-commit.md`, `narrower-canon-walk.md` and `coverage-aware-similarity.md`. Promote's suggestions are still ranked by graph alignment's score, unseen since Spike 13's S13-23 ([`conclusion-layer-data-model.md`](../conclusion-layer-data-model.md) §5.3). This note collects the matching work that waits until that ranking is rebuilt, likely on the Evidence graph scoring of [Spike 13's requirements](../deployment-plan/archive/spike-13/evidence-graph-comparison.md) once it has proven itself.
+**Status:** parked 2026-10-29 when Spike 12 closed; consolidated 2026-11-04 from this file plus `coverage-aware-similarity.md`. The name index kept on commit and the narrower canon walk shipped in Spike 16 and are no longer here. Promote's suggestions are still ranked by graph alignment's score, unseen since Spike 13's S13-23 ([`conclusion-layer-data-model.md`](../conclusion-layer-data-model.md) §5.3). This note collects the matching work that waits until that ranking is rebuilt, likely on the Evidence graph scoring of [Spike 13's requirements](../deployment-plan/archive/spike-13/evidence-graph-comparison.md) once it has proven itself.
 
 Audit items below are from the second app-health audit (2026-10-28, at `3cc609c`; deleted when Spike 14 closed, in git history). Budgets were to be measured at Spike 12's Scale: 37,000 canonical records, 100 member Sources on one record, 100 new people on one Source, 6,000 events on one place.
 
 ## The direction
 
-Rank a Source Subject's candidate records with the same scoring the handle pages use to show how records connect, instead of a second number tuned only for proposing. Until then, graph alignment keeps ranking and nothing extends it.
+Rank a Source Subject's candidate records with the same scoring the handle pages use to show how records connect, instead of a second number tuned only for proposing. Until then, graph alignment keeps ranking. It has only been extended for new kinds and fixes (organization weights in Spike 17, one result for each neighbour in Spike 20's S20-05), not for ranking quality.
 
 ## Inventory (audit leftovers)
 
 | Item | Was | Problem |
 | --- | --- | --- |
 | B-2 | S12-41 | Setting a Source person to New or Skip, or another row taking a record, can make a one-cardinality conflict (their birth) vanish from the neighbors' scores. |
-| B-11 | S12-51 | Each proposal compares would-be-new rows against each other more than once (2.29 s per decision at 200 new people): the alike pairs within one Evidence graph could be kept on the graph's memo. Its other half, the whole-canon walk, went to Spike 16 S16-22. |
+| B-11 | S12-51 | Each proposal compares would-be-new rows against each other more than once (2.29 s per decision at 200 new people): the alike pairs within one Evidence graph could be kept on the graph's memo. |
 | B-19, B-20, B-22 | S12-46 | Names compare differently depending on how they are written: initials and aliases on folded tokens, NFC and compatibility forms, format characters. Also mirrored in Swift's `TextMatch`. |
 
 ## Memoise a person's composed kinship
@@ -40,7 +40,7 @@ Graph alignment gates candidates on similarity ≥ `alignment.MinSimilarity` (0.
 
 In Promote the real case is a surname-only record against a full name. The shortlist's name word keys match, so every surname-only record with that surname reaches `Candidates` and ties at 1, up to `alignment.TieCap` (20). The row then shows up to `alignment.Alternatives` (3) entries with nothing behind them but the surname. Raising `MinSimilarity` does not help, because the tie is at 1.
 
-The same rule makes an undated event against an undated event of the same type a candidate in `graphalign`. Promote does not reach this today: `shortlist.Keys` gives an event with no date no keys. It would appear if a later shortlist change keyed undated events.
+The same rule makes an undated event against an undated event of the same type a candidate in `graphalign`. Promote reaches this only in part today: `shortlist.Keys` keys an event dated by as-ofs alone, and gives an event with no date and no as-of no keys. It would appear in full if a later shortlist change keyed undated events.
 
 ### Shape
 

@@ -12,7 +12,7 @@
   - an old household → a new one after a move or a marriage
 - **No membership up the chain.** Membership in B Company doesn't imply membership in the regiment. `part_of` and `succeeded_by` describe the organizations, not their members (decided, 2026-11-29).
 - **A members list on the Organization page.** Spike 17's page is a placeholder: Properties and the provenance sheet (user, 2026-12-01). A members list, the organization's events, and roles ordered by what's been used with that type come with a later enhancement.
-- **Graded roles.** Roles that say how strong the link is: `affiliated` (a census says so), `baptized`, `communicant`, `student`, `soldier`. The Source decides the role, so "R.C." on a census never claims membership. Spike 17 seeds only a small generic set.
+- **Graded roles.** Roles that say how strong the link is: `affiliated` (a census says so), `baptized`, `communicant`, `student`, `soldier`. The Source decides the role, so "R.C." on a census never claims membership. Spike 17 seeds one role, `member`; a researcher adds the rest.
 - **Elected office is a membership.** An MP is a `member` of the House of Commons, dated for the term. Offices within a body (Speaker, mayor, churchwarden) are roles in the organization that holds them. A party is a separate membership. The constituency is a researcher's Property on the membership.
 - **Institutions.** A workhouse, asylum, prison, barracks, school or boarding house is an organization whose residents are members (`inmate`, `patient`, `pupil`, `resident`). It needs rules like a household's.
 
@@ -89,6 +89,25 @@ None of these are seeded. A researcher creates them as their own Properties.
 | The dwelling | class of house, building material, rooms | a Property on the Place |
 | The household's occupancy | owned or rented, rent, value of the home | a Property on the residence event |
 | A person | age, birthplace, occupation | the person, their birth event |
+
+## A membership window whose start is after its end (audit L2)
+
+From the [2026-12-07 app-wide audit](../deployment-plan/spike-20/app-audit.md), parked 2026-12-07. Spike 17 closes a membership's open sides with the person's birth and death (`membershipWindow` in `core/database/persondetail/window.go`). When the membership is recorded after the death, or before the birth, the closed window has its start after its end. The overlap tests in `timeline.go:301` and `members.go:91` call `Window.Overlaps`, which compares the two ends separately, so an organization's event that spans the whole inverted window still counts as inside it and reaches the person's Timeline.
+
+Fix shape: `membershipWindow` reports an inverted window as empty, or both readers call `Window.Intersect` (`core/valuecompare/datewindow.go`), which already answers "empty" for one. The function's comment says contradictory life dates overlap nothing; that is the behavior to make true. Failing subtest, written against the window tests: "a membership after the death reaches nothing". Pull this in with [life bounds](#life-bounds-beyond-the-membership-window).
+
+## A name alone auto-selects an organization (audit M1)
+
+From the [2026-12-07 app-wide audit](../deployment-plan/spike-20/app-audit.md), left as it is by the user on 2026-12-07 ("leave it for now"). On the Promote page, an organization card whose cited name matches an organization already in the project gets that organization auto-selected as its target, with no member in common. The name agrees at 3, over the accept bar of 2 (`core/matchregistry/subject.go:27`; S17-07's AC-1.5). A card for "St Mary's Church" in Bristol gets the project's "St Mary's Church" in Leeds, and Done joins the two unless the researcher changes the row.
+
+A person and a place are auto-selected on a name alone too, but a person's dates and a place's parent can contradict the name. An organization has only its type. A membership is a link an organization has many of, so members that differ say nothing ([edge comparisons](../promote-graph-alignment.md)). A household is not affected: its name is a research label, which Promote does not compare, so it is auto-selected only through shared members.
+
+Two changes were weighed:
+
+- **A name alone is only a suggestion.** The name agrees below the accept bar, and the organization is auto-selected when something else agrees, such as one shared member (1.375). The audit's recommendation. It costs one pick each time an organization recurs with no member in common.
+- **Members can veto.** A membership whose person is matched to someone outside the other organization counts against the pair. Wrong for a regiment or an employer, whose records list different people.
+
+Reopen this if dogfood joins two organizations of one name by mistake. The rows that hold today's numbers are AC-1.5 to AC-1.7 in `TestOrganizationsPromote`.
 
 ## Refused
 

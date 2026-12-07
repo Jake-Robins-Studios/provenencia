@@ -4,7 +4,7 @@
 
 ## The Conclusion lists hide a refresh failure too (map review K-2)
 
-`ConclusionListPresentation` (`ConclusionListPage.swift` 5–24), behind the Persons, Events and Places lists, is built from `QueryHandle.read` and `isFetching` like the detail page was, so a failed reload behind a list keeps the old rows and says nothing, and its error `PVCallout` (158–159) has nothing to press. Spike 16's S16-04 adds a `QueryHandle` reading with the refresh failure beside the value and moves the Conclusion detail page onto it; the lists adopt the same reading and the kit's `PVRetryCallout`. It changes chrome on three list pages, so it needs a brief.
+`ConclusionListPresentation` (`ConclusionListPage.swift`), behind the four Conclusion lists, is built from `QueryHandle.read` and `isFetching` like the detail page was, so a failed reload behind a list keeps the old rows and says nothing, and its error `PVCallout` (`PVListPageArea.failureArea` in `PVListPage.swift`) has nothing to press. Spike 16's S16-04 added a `QueryHandle` reading with the refresh failure beside the value and moved the Conclusion detail page onto it (`QueryHandle+RetryCallout.swift`). **Shape:** the lists adopt the same reading and the kit's `PVRetryCallout`. It changes chrome on four list pages, so it needs a brief.
 
 ## A record links line over a pair or entity cap is silent (S16-01)
 

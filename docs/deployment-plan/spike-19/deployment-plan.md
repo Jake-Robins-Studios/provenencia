@@ -1,0 +1,414 @@
+# Deployment plan — Spike 19
+
+This spike takes [evidence entry on the cards](evidence-entry-on-cards.md) (from `docs/ideas/`, dogfood 2026-12-01, reshaped with the user 2026-12-07), [keyboard regions](keyboard-regions.md) (from `docs/ideas/`, 2026-12-05, taken in 2026-12-07 so the window and the graph share one keyboard model), what it settles in [`evidence-graph-followups.md`](../../ideas/evidence-graph-followups.md) and [`citation-composer-followups.md`](../../ideas/citation-composer-followups.md), and Spike 18's audit item M15 (the canvas cannot be used from the keyboard). Feature PRs are vertical slices with something to see in the app; the exceptions are the foundation slice, whose refactors show nothing new and whose canvas kit is checked in a debug gallery (user, 2026-12-07).
+
+**A brief covers one view, with one exception.** A PR that adds, changes or removes chrome waits on a brief for each view it touches; a removal is gated too. The card brief S19-D3 gates every PR that changes how a card looks ([working rule](#working-rules)). Briefs and PR plans are written just before the PR ([`add-design-brief`](../../../.agents/skills/add-design-brief/SKILL.md), [`plan-pr`](../../../.agents/skills/plan-pr/SKILL.md)). Only a PR whose views look the same before and after is not gated.
+
+## Status
+
+**Open.** Per-PR status is the [PR map](#pr-map).
+
+> **Goal of this spike:** a researcher records Observations straight onto the Subject cards, citing the Citation picked in a floating Citations control; the window's regions and the whole graph work from the keyboard; the Citation composer becomes a two-column Citation editor.
+
+## Goal (dogfood bar)
+
+**By spike close**, each of these is true on a real project:
+
+1. **The Citations control follows the Artifact.** On a Source with two Artifacts, switching Artifacts in the floating control lists that Artifact's Citations, oldest first and always in the same order, and selects the Citation last used there.
+2. **A new Citation is ready to use.** New Citation → fill it in → Save returns to the graph with the new Citation selected; Add property on a card cites it with no other dialog.
+3. **A property is typed in the card.** Add property → type "occ" → Enter on Occupation → type "Farmer" → Enter. The row saves and a fresh Add property row opens on the same card. Escape while typing the value goes back to the property name; clicking off the card turns the open row back into the Add property button.
+4. **A name, date or picture opens a sheet.** The sheet opens with the cursor in its first field; saving it finishes the row and opens the next one.
+5. **A saved row is edited on the card.** Click its value; it opens inline. The pencil that went to the composer is gone. A row can be made negative with its polarity toggle.
+6. **A row's context menu fixes mistakes.** Right-click a row: Delete asks to confirm; Move to Citation… moves it, keeping its ref, its notes and any Identity Claim pinned to it.
+7. **Connect writes onto the selected Citation.** Connecting a Person to an Event asks for the role in a small sheet; a bridge that needs nothing saves at once.
+8. **The control gets out of the way.** Collapsed, it takes little room and every Citation is still one click.
+9. **The graph works from the keyboard.** With macOS keyboard navigation on: Control-Tab leaves the cards for the add-card toolbar and the Citations control; Tab moves between cards; arrows move the focused card; Return enters a card and Escape leaves; a tool armed from the keyboard places a ghost card with arrows and Return; every command is in a Graph menu with its shortcut. VoiceOver reads the same regions.
+10. **The composer is a Citation editor.** The Artifact viewer on the left, the Citation's fields and its metadata board in two columns to its right at every window width; the metadata board collapses; no Observations are listed or entered there.
+11. **The window has regions.** On any page, Tab from the selected sidebar item stays in the sidebar and arrows move within it; ⌃` moves sidebar → toolbar → page and round, with a brief cue on the region reached, and is in the menu bar; VoiceOver names the three regions and reads page titles as headings.
+
+**Scale.** 110 Subjects on one graph (the dogfood Source) and about 5 Citations on one Artifact. A census page gets one graph per household. A row's write patches one card, not the graph; the control reads one Artifact's Citations.
+
+## Where the notes went
+
+| Dogfood note or idea | PR | Brief |
+| --- | --- | --- |
+| Evidence entry on the cards §1, §6 (composer splits; Citation editor) | S19-16, S19-17 | S19-D8, S19-D9 |
+| §2 The Citations control | S19-06, S19-07 | S19-D1, S19-D2 |
+| §3 The row's key flow, polarity, sheets, pictures, editing | S19-08 to S19-12 | S19-D3, S19-D4, S19-D5 |
+| §3 The row's context menu: Delete, Move to Citation | S19-13, S19-14 | S19-D3, S19-D6 |
+| §3a, §3b The card's design, one card brief | S19-08, -09, -10, -13, -15, -18, -20 | S19-D3 |
+| §5 Connections | S19-15 | S19-D7, S19-D3 |
+| §7 Keyboard and VoiceOver; Spike 18 audit M15 | S19-18 to S19-22 | S19-D3, S19-D10 |
+| Keyboard regions: focus sections and VoiceOver region names | S19-25 | — |
+| Keyboard regions: the sidebar as one stop | S19-26 | — |
+| Keyboard regions: the "next region" command and its cue | S19-27 | S19-D11 |
+| §8 Canvas kit and the refactors first | S19-01 to S19-04 | — |
+| One Observation entry model | S19-05 | — |
+| Graph follow-ups: card shadows fall upward; card colors on wide-gamut screens | S19-08 | S19-D3 |
+| Graph follow-ups: tool and sheet state are loose flags | S19-01 | — |
+| Graph follow-ups: the rows still read positions | S19-16 | — |
+| Graph follow-ups: drop the bridge edit sheet | S19-15 | S19-D3 |
+| Composer follow-ups: the two scrolling columns remember their scroll | S19-17 | — |
+| Composer follow-ups: bridge-mode subject filter, cropped preview, saved lines rebuilding, row draft state | Moot: removed with the dialog and the column in S19-16 | — |
+
+**Back in the ideas folder** — [`ideas/citation-window.md`](../../ideas/citation-window.md): Open in new window, a read-only Citation window (user, 2026-12-07). [`ideas/evidence-graph-structure-shortcuts.md`](../../ideas/evidence-graph-structure-shortcuts.md): planned for Spike 21. [`ideas/evidence-graph-followups.md`](../../ideas/evidence-graph-followups.md) keeps card image memory, keyboard add to a multi-selection, the reloading sign, the primary subject, the rename label, the deleted graph's cached Citation lists and the remembered camera. [`ideas/citation-composer-followups.md`](../../ideas/citation-composer-followups.md) keeps the citation preview beside each metadata board. [`ideas/metadata-board-redesign.md`](../../ideas/metadata-board-redesign.md): the board's own UI is hosted as it is.
+
+## Working rules
+
+These are the calls for this spike. PR plans treat them as binding.
+
+- **What a place remembers on Back has one shape.** `WorkspaceRevisit` holds `listSelection`, one `scrollOffset` and `sectionAnchor`; this spike adds a selected Citation per Artifact (S19-06) and a second scroll view (S19-17). S19-06 settles the shape once (scroll offsets keyed by a scroll id, and one per-place payload) and updates [`add-workspace-location`](../../../.agents/skills/add-workspace-location/SKILL.md) and `PVScrollMemory`'s "one scroll view per page"; S19-17 uses it. Binds S19-06, S19-17.
+- **Observations are entered on the cards; the composer edits only the Citation.** The composer loses its observations column, the New observation dialog, depiction drawing and the `addProperty`, `edit` (of an Observation) and `connect` entries ([feature §1](evidence-entry-on-cards.md#1-split-the-composers-two-jobs), [§6](evidence-entry-on-cards.md#6-the-citation-editor)). Until S19-16 both paths work. Binds S19-16.
+- **The Citations control floats over the canvas and holds the Artifact switcher, Open, the Artifact's Citations and New Citation.** The switcher and Open move out of the top-right header. Edit and Delete are only on a Citation's context menu. Collapsed, every Citation is still a button that can be clicked ([feature §2](evidence-entry-on-cards.md#2-the-citations-control)). Binds S19-06, S19-07.
+- **Citations are listed oldest first.** `sqlListByArtifact` in `core/database/citations` orders by `c.id` (UUIDv7) instead of `c.ref`, for every reader, the composer's pickers included. No new column. Binds S19-24Q.
+- **An Observation write patches its graph; it does not reload it.** Today the `observations` effect names the graph (`observationGraph` in `core/database/effects/registry.go`) and `.evidenceGraph` has no `CatalogQueryPatch`, so every row write reloads all of a 110-Subject graph's lists. One declared patch on `.evidenceGraph` applies the rows a write returns and drops deleted ones; every row PR in slice 3 and the composer use it. No feature-side patch beside it (`EvidenceGraphModel.applyPositionPatch` is the position precedent). Binds S19-23, and S19-08 to S19-15.
+- **The selected Citation is UI state, remembered per Artifact.** Switching Artifact selects the Citation last selected on it, else its only Citation, else none (user, 2026-12-07). A Citation made or saved in the composer is selected on return. The selection survives Back through `WorkspaceRevisit`. It is not a tool: it changes no input mode, and Add property, Connect and placing a card cite it. It applies to new rows only; cards keep showing every Citation's rows unmarked. No schema change. Binds S19-06, S19-07.
+- **The open row's draft is a `PVInlineDraft`.** The card controller holds it, as `docs/macos-client-patterns.md` requires of every editor's draft; the row's own state holds only its step (property or value). Saving, the save error and joining the unsaved-work check come from the draft. Binds S19-08, S19-10.
+- **The row's key flow is property, Enter, value, Enter, and a fresh row.** Escape in the value step returns to the property step with the property kept; Escape in an empty property step closes the row; a click off the card closes an open row and discards what was typed, with no confirm. Leaving the graph with a typed value goes through Spike 18's unsaved-work check as an inline draft ([`unsaved-work.md`](../spike-18/unsaved-work.md)). Names, dates and other structured values open a sheet from the row; pictures open the picture sheet; a saved sheet finishes the row and opens the next ([feature §3](evidence-entry-on-cards.md#the-rows-key-flow)). Binds S19-08, S19-11, S19-12.
+- **A row's context menu holds Delete and Move to Citation….** Delete confirms, then calls the existing `DeleteObservation`. Move is one new audited write and RPC that changes `citation_id` and keeps the Observation's ID and ref; it stays in the graph, moves every row of a bridge together, and checks a depiction's region against the new Citation ([feature §3](evidence-entry-on-cards.md#the-rows-context-menu)). Binds S19-13, S19-14.
+- **Connect stays arm-and-click and writes onto the selected Citation.** A sheet asks for a role, term or required property only when the bridge type needs one; otherwise the bridge saves at once. The bridge edit sheet and the bridge description go ([feature §5](evidence-entry-on-cards.md#5-connections)). Binds S19-15.
+- **The canvas form is hand-built AppKit, in a canvas kit in `macos/App/Features/GraphCanvas/Kit/`.** Two layers: a content-agnostic canvas kit (field, type-ahead picker, toggle, focus ring, live-item host, and the cards' focus model) and the Evidence card that composes it. Each component is a pure layout, a pure state, a thin view and, at the card layer only, a controller. Each kit piece has hosted-window key tests and a state in a debug-only gallery window. The kit has a README; `add-ui-component` and `design-system-layers.md` say where AppKit canvas components go ([feature §8](evidence-entry-on-cards.md#8-an-appkit-component-library-for-the-canvas)). Binds S19-03, S19-04, and every card PR.
+- **Refactor before building.** S19-01 and S19-02 change nothing a researcher sees; their tests show behavior held. The paint fixes (shadows downward, cached images in the live views' color space) ship with the new card in S19-08, not in the refactor. Binds S19-01, S19-02, S19-08.
+- **One brief covers the whole card.** S19-D3 draws every card change in the spike at once and names, for each requirement, the PR that ships it; the map lists it against each of those PRs. This is a deliberate exception to "one brief, one PR" ([feature §3b](evidence-entry-on-cards.md#3b-one-brief-for-the-whole-card)). Every other view keeps its own brief. Binds S19-08, -09, -10, -13, -15, -18, -20.
+- **One Observation entry model, not a copy.** The vocabulary, duplicate, custom-term and new-property logic and the bridge drafts (`beginBridgeDraft`, `saveBridgeDraft`, `swapBridgeEnds`, `CitationComposerVocabulary.connectRules`) leave `CitationComposerModel+Authoring` for a model the card hosts. The depiction draft (`depictionPageCheck`, `depictionNeedsCut`, `viewerRegionTools`, `depictionImageBlocksSave` in `CitationComposerModel+Depiction`) leaves for a model the picture sheet hosts. The composer uses both until S19-16 removes its authoring; no sheet hosts a `CitationComposerModel` ([feature](evidence-entry-on-cards.md#one-observation-entry-model)). Binds S19-05, S19-12.
+- **The Citation editor keeps two columns beside the viewer at every width.** The Citation's fields and the metadata board, which replaces `CitationMetadataSheet`. The board column collapses (an accordion if the board says so). `CitationComposerColumnLayout.panel` goes. The S19-D9 board's small changes (buttons moved, column widths) are in S19-17's scope once agreed (user, 2026-12-07). The board's own UI is hosted as it is. Binds S19-17.
+- **The canvas's focus model owns the cards; the floats are SwiftUI focus sections.** A plain Swift type in the canvas kit holds the cards region (cards, then each card's parts) with pure key rules; views draw the ring where it says; VoiceOver groups for the cards come from the same tree. The add-card toolbar (whose focus `EvidenceGraphPalette` already owns through `FocusState<EvidenceGraphFocus?>`) and the Citations control are `.focusSection()` regions, the mechanism [keyboard regions](keyboard-regions.md) uses for the whole window, so the app gets one region mechanism and the canvas is "one region whose stops are its own business". Keyboard navigation follows `NSApp.isFullKeyboardAccessEnabled`. Return goes down a level, Escape up ([feature §7](evidence-entry-on-cards.md#7-keyboard-and-voiceover)). ⌃Tab leaves the cards for the page's next section, its macOS meaning for a view that keeps Tab; ⌃` moves between the window's regions (settled 2026-12-07). Binds S19-18 to S19-21.
+- **Every graph shortcut is a Graph menu item first.** The menu reads the graph's model through focused scene values (as `ConclusionSectionsFocusedKey` does), not a shared coordinator, and S19-22 records this in `docs/macos-client-patterns.md` as the pattern for page-scoped commands, beside the window-wide `WindowCoordinators` one. Add-card items come from `EvidencePrimaryKind`, so a new kind adds its item. S19-22 checks the proposed keys against the app's menus and macOS's list. Binds S19-22.
+- **The canvas controls are bespoke where the card needs them.** The card has its own visual style and its own key path, so the canvas field, picker and toggle may look and behave differently from `PVInput`, `PVComboBox` and the kit's toggle; today's kit controls are not a constraint (user, 2026-12-07). They still use the kit's tokens and `PVPainter`, and they reuse the kit's pure rules where those fit (the combo box's matching and the popup list's speech), so a matching or speech fix reaches both. A row's error shows a mark that is not colour alone and is spoken; S19-D3 draws it. Binds S19-03, S19-04, S19-08.
+- **The window has three keyboard regions, moved between with ⌃`.** Sidebar, toolbar and page are focus sections; the kit's page layouts (`PVPageColumns`, `ConclusionDetailPage`, `PVListPage`) make their own slots sections, so every page gets them without asking. The sidebar is one Tab stop with arrows inside. Next Region (⌃`) and Previous Region (⌃⇧`) are menu items, built like the omnibar's focus coordinator (`OmnibarFocusCoordinator`) with a `WorkspaceRegion` enum, and show a brief cue on the region reached. ⌃Tab is not rebound anywhere ([keyboard regions](keyboard-regions.md#settled-for-spike-19)). Focus sections must not break `FocusKeeper` across a width change ([`macos-client-patterns.md` §9](../../macos-client-patterns.md#9-window-widths-regular-and-wide)). Binds S19-25 to S19-27, S19-19.
+- **No Citation window.** Open in new window is out (user, 2026-12-07) → [`ideas/citation-window.md`](../../ideas/citation-window.md).
+- **No structure shortcuts.** Placing or pasting a cluster is Spike 21 (user, 2026-12-07).
+
+## PR map
+
+| PR | Title | Slice | Scope | Brief | Depends on | Plan | Status |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| S19-01 | The graph model and view split by concern | 1 | Swift refactor: `EvidenceGraphModel` and `EvidenceGraphView` split by job; one tool enum and one sheet enum replace the loose flags | — | — | — | Scoped |
+| S19-02 | A card's layout apart from its paint | 1 | Swift refactor: one layout value per card kind owns its geometry; the painter reads it | — | S19-01 | — | Scoped |
+| S19-03 | Canvas kit: live-item host, field and focus ring | 1 | Swift: the kit's first pieces, the gallery window and the README | — | S19-02 | — | Scoped |
+| S19-04 | Canvas kit: type-ahead picker and toggle | 1 | Swift: two more kit pieces, in the gallery | — | S19-03 | — | Scoped |
+| S19-05 | One Observation entry model | 1 | Swift refactor: the composer's authoring logic moves to a model the card can host | — | — | — | Scoped |
+| S19-23 | An Observation write patches its graph | 1 | Go and Swift: the Observation effect stops reloading the graph; one declared patch on `.evidenceGraph` applies the written rows; the composer's saves use it | — | — | — | Scoped |
+| S19-24Q | Citations listed oldest first | 2 | Go: `sqlListByArtifact` orders by `c.id`; the composer's pickers follow | — | — | `quick-pr` | Scoped |
+| S19-06 | The Citations control | 2 | Swift: floating control with Artifact switcher, Open, Citations, selection per Artifact, collapse; Add property opens the composer on the selected Citation | S19-D1 | S19-01, S19-24Q, S19-D1 | — | Scoped |
+| S19-07 | New, Edit and Delete Citation from the control | 2 | Swift: New Citation and the context menu; composer entries for a new and an edited Citation; Save returns with it selected | S19-D2 | S19-06, S19-D2 | — | Scoped |
+| S19-08 | Add property on the card | 3 | Swift: the new card and the live row for text, integer, term and boolean; Enter, Escape, click-off and the fresh row | S19-D3 | S19-02, S19-04, S19-05, S19-06, S19-23, S19-D3 | — | Scoped |
+| S19-09 | A negative row | 3 | Swift: the polarity toggle on the open row, and how a negative row reads | S19-D3 | S19-08 | — | Scoped |
+| S19-10 | Edit a saved row on the card | 3 | Swift: clicking a value opens the row inline; the pencil-to-composer path goes | S19-D3 | S19-08 | — | Scoped |
+| S19-11 | Name, date and structured values in a sheet | 3 | Swift: the row opens a sheet with the existing editor; saving finishes the row | S19-D4 | S19-08, S19-D4 | — | Scoped |
+| S19-12 | The picture sheet | 3 | Swift: a depiction value opens a page-and-draw sheet from the row | S19-D5 | S19-08, S19-D5 | — | Scoped |
+| S19-13 | Delete from a row's context menu | 3 | Swift: the row's context menu and Delete with a confirm | S19-D3 | S19-08 | — | Scoped |
+| S19-14 | Move to Citation | 3 | Go and Swift: the move write, RPC and audit scope; the menu item and its sheet | S19-D6 | S19-13, S19-D6 | — | Scoped |
+| S19-15 | Connect onto the selected Citation | 3 | Swift: Connect writes on the selected Citation, a sheet when the type needs more, bridge properties inline, the bridge edit sheet removed | S19-D7, S19-D3 | S19-08, S19-11, S19-D7 | — | Scoped |
+| S19-16 | Observations leave the composer | 4 | Swift: the observations column, the dialog, depiction drawing and three entries removed; the composer awaits the positions key | S19-D8 | S19-09 to S19-13, S19-15, S19-D8 | — | Scoped |
+| S19-17 | The composer's two columns | 4 | Swift: fields and metadata board beside the viewer at every width; the board collapses; no stacked layout; the board's small changes | S19-D9 | S19-16, S19-D9 | — | Scoped |
+| S19-18 | Tab between cards | 5 | Swift: the focus model in `GraphCanvas`; Tab between cards; Return into a card, Escape out | S19-D3 | S19-08 | — | Scoped |
+| S19-25 | The window's regions | 5 | Swift: sidebar, toolbar and page as focus sections, through the kit's page layouts; VoiceOver region names and heading traits | — | — | — | Scoped |
+| S19-26 | The sidebar as one stop | 5 | Swift: the sidebar is one Tab stop; arrows move, Return or Space opens | — | S19-25 | — | Scoped |
+| S19-27 | Next Region | 5 | Swift: Next and Previous Region menu items on ⌃` and ⌃⇧`, and the cue on the region reached | S19-D11 | S19-25, S19-D11 | — | Scoped |
+| S19-19 | Regions and VoiceOver groups | 5 | Swift: toolbar and Citations control as focus sections in the graph page, the cards as the canvas's section; ⌃Tab leaves the cards; each region remembers its place; VoiceOver groups from the model | — | S19-18, S19-06, S19-25 | — | Scoped |
+| S19-20 | Arrows move a card | 5 | Swift: arrows and Shift-arrows move the focused card, written once per run | S19-D3 | S19-18 | — | Scoped |
+| S19-21 | Place and connect from the keyboard | 5 | Swift: a ghost card placed with arrows and Return; the keyboard Connect picker | S19-D10 | S19-19, S19-15, S19-D10 | — | Scoped |
+| S19-22 | The Graph menu | 5 | Swift: a Graph menu with every command and its shortcut | — | S19-19, S19-07 | — | Scoped |
+| S19-99 | Spike close / docs | — | The ship logs' follow-ups triaged, [`archive-docs`](../../../.agents/skills/archive-docs/SKILL.md) | — | all | — | Scoped |
+
+## Design track
+
+| Brief | View | Gates | Notes |
+| --- | --- | --- | --- |
+| S19-D1 | The Citations control: expanded and collapsed, the Artifact switcher, Open, the selected Citation, no Citations | **S19-06** | Floats like the add-card toolbar |
+| S19-D2 | The Citations control: New Citation, a Citation's context menu | **S19-07** | Iterates on S19-D1's board |
+| S19-D3 | The Subject and bridge card, every state the spike adds | **S19-08, -09, -10, -13, -15, -18, -20** | The one exception to one brief, one PR; each requirement names its PR |
+| S19-D4 | The value sheet from a row (name, date, structured) | **S19-11** | Reuses today's editors |
+| S19-D5 | The picture sheet | **S19-12** | Page and draw tool only |
+| S19-D6 | The Move to Citation sheet | **S19-14** | Artifact and Citation selectors |
+| S19-D7 | The Connect sheet | **S19-15** | Role, term, required property |
+| S19-D8 | The composer without Observations | **S19-16** | A removal; the layout itself is S19-D9 |
+| S19-D9 | The composer's two columns | **S19-17** | Leaves room for the board's own small changes |
+| S19-D10 | The keyboard ghost card and the Connect picker | **S19-21** | |
+| S19-D11 | The cue on a region reached by Next Region | **S19-27** | Window-wide: sidebar, toolbar, page |
+
+S19-19, S19-22, S19-25 and S19-26 add no drawn chrome: focus sections, system focus rings on existing controls, and menu bar menus. If a plan finds a drawn ring is needed (the Citations control, the sidebar as one stop), it adds a brief.
+
+## Slices
+
+**✎ = design brief**, just before the PR it gates. **Check** = what you can verify in the app when the slice lands.
+
+```text
+SLICE 1 — Foundations
+  S19-01  The graph model and view split by concern
+  S19-02  A card's layout apart from its paint
+  S19-03  Canvas kit: live-item host, field and focus ring
+  S19-04  Canvas kit: type-ahead picker and toggle
+  S19-05  One Observation entry model
+  S19-23  An Observation write patches its graph
+  Check: the graph and composer behave as before, and a composer save no longer reloads the graph; the debug gallery shows each kit
+         piece in each state, light and dark, and Tab and Return work in it.
+
+SLICE 2 — The Citations control
+               S19-24Q Citations listed oldest first
+  ✎ S19-D1 ──▶ S19-06  The Citations control
+  ✎ S19-D2 ──▶ S19-07  New, Edit and Delete Citation from the control
+  Check: bar 1, 2 (through the composer for now), 8.
+
+SLICE 3 — Entry on the cards
+  ✎ S19-D3 ──▶ S19-08  Add property on the card
+               S19-09  A negative row
+               S19-10  Edit a saved row on the card
+  ✎ S19-D4 ──▶ S19-11  Name, date and structured values in a sheet
+  ✎ S19-D5 ──▶ S19-12  The picture sheet
+               S19-13  Delete from a row's context menu
+  ✎ S19-D6 ──▶ S19-14  Move to Citation
+  ✎ S19-D7 ──▶ S19-15  Connect onto the selected Citation
+  Check: bar 2, 3, 4, 5, 6, 7.
+
+SLICE 4 — The Citation editor
+  ✎ S19-D8 ──▶ S19-16  Observations leave the composer
+  ✎ S19-D9 ──▶ S19-17  The composer's two columns
+  Check: bar 10.
+
+SLICE 5 — Keyboard
+               S19-25  The window's regions
+               S19-26  The sidebar as one stop
+  ✎ S19-D11 ─▶ S19-27  Next Region
+               S19-18  Tab between cards
+               S19-19  Regions and VoiceOver groups
+               S19-20  Arrows move a card
+  ✎ S19-D10 ─▶ S19-21  Place and connect from the keyboard
+               S19-22  The Graph menu
+  Check: bar 9, 11.
+
+S19-99 — Spike close / docs
+```
+
+Which PRs can run in parallel: S19-05, S19-23 and S19-24Q beside S19-01 to S19-04; S19-25 to S19-27 at any time, since they touch no graph code; slice 2 beside S19-02 to S19-05 once S19-01 lands; in slice 3, S19-09 to S19-13 beside each other once S19-08 lands; slices 4 and 5 beside each other.
+
+**Spike 20 is open beside this one.** Its map lists the files the two spikes share and which row rebases ([Spike 20's map](../spike-20/deployment-plan.md#slices)): S19-23 with S20-11 and S20-04, S19-01 with S20-09Q, S19-08 with S20-10, S19-25 with S20-07Q and S20-21Q, S19-14 with S20-19. No PR here waits on one of its PRs.
+
+### Dependencies at a glance
+
+```text
+S19-01 ──▶ S19-02 ──▶ S19-03 ──▶ S19-04 ──┐
+S19-05 ───────────────────────────────────┤
+S19-23 ───────────────────────────────────┤
+S19-24Q ─▶ S19-06
+S19-01 ──▶ S19-06 ──▶ S19-07              │
+           S19-06 ────────────────────────┴──▶ S19-08
+S19-08 ──▶ S19-09, S19-10, S19-11, S19-12, S19-13
+S19-13 ──▶ S19-14
+S19-08 + S19-11 ──▶ S19-15
+S19-09..S19-13 + S19-15 ──▶ S19-16 ──▶ S19-17
+S19-08 ──▶ S19-18 ──▶ S19-19 ──▶ S19-21, S19-22
+           S19-18 ──▶ S19-20
+S19-06 ──▶ S19-19     S19-15 ──▶ S19-21     S19-07 ──▶ S19-22
+S19-25 ──▶ S19-26
+S19-25 ──▶ S19-27
+S19-25 ──▶ S19-19
+S19-D# ──▶ the PR it gates (Design track)
+```
+
+---
+
+## PR scopes
+
+Input to [`plan-pr`](../../../.agents/skills/plan-pr/SKILL.md). Link, do not restate.
+
+### Slice 1 — Foundations
+
+#### S19-01 — The graph model and view split by concern
+
+**Ships.** `EvidenceGraphModel` (about 1,400 lines) and `EvidenceGraphView` (about 1,200) split by job: the graph read, the files row, tools, card sheets, Promote and Unpromote, composer locations. The armed tool is stored as one enum in place of `armedKind`, `armedConnect` and `armedSelect`, and `EvidenceCanvasInputMode` stays the projection that adds Shift and sheet state (not a second near-identical enum). One sheet enum replaces `isCreating`, `editingSubjectID`, `editingBridgeKind` and their kin, and is where the spike's later sheets (value, picture, Move, Connect, Delete confirm) become cases. Each new part leaves a clear home for the selected Citation (S19-06) and the focus model (S19-18). The `EvidenceGraph` names in `docs/` that move are updated.
+**Not this PR.** Any behavior change; the card's layout (S19-02).
+**Check.** The graph behaves as before: arm and place each kind, Connect, Select, open and save a card's sheet, Promote, Open a file, Back. Existing tests pass, and new ones cover the tool and sheet enums' moves.
+**Context.** Working rule "Refactor before building"; [feature §8](evidence-entry-on-cards.md#8-an-appkit-component-library-for-the-canvas); `macos/App/Features/EvidenceGraph/`.
+
+#### S19-02 — A card's layout apart from its paint
+
+**Ships.** A pure layout value for the Subject card and the bridge card that computes every frame from content and width, owning today's fixed heights (row 46, header 28, footer 36). `EvidenceCardView` paints from it instead of measuring by running the paint code with an optional painter. `EvidenceSubjectCard.edgeFrame` reads it.
+**Not this PR.** Any change to how a card looks; the paint fixes (S19-08).
+**Check.** Cards look the same, pixel for pixel, on the 110-Subject Source. Layout unit tests cover each part.
+**Context.** [Feature §8 "Existing code is in scope"](evidence-entry-on-cards.md#8-an-appkit-component-library-for-the-canvas); `EvidenceCardView.swift`, `EvidenceCardLayout.swift`, `EvidenceSubjectCard.swift`, `EvidenceBridgeCard.swift`.
+
+#### S19-03 — Canvas kit: live-item host, field and focus ring
+
+**Ships.** The canvas kit's first pieces in `GraphCanvas/Kit/`: the live-item host (a `GraphCanvasItemView` swaps its cached image for live subviews and back, and its edges follow a growing height), a text field and a focus ring, each split into layout, state and view. A debug-only gallery window shows each piece in each state; the kit's README has a type table and a reuse contract; `add-ui-component` and `design-system-layers.md` get their line on AppKit canvas components, and `GraphCanvas/README.md`'s item contract ("Add no subviews") says how a live item may.
+**Not this PR.** The type-ahead picker and toggle (S19-04); any change on the Evidence graph.
+**Check.** In the gallery, a test item goes live, takes typing, Tab and Escape, grows, and goes back to its image; light and dark look right. Hosted-window tests send real key events and check first responder and Tab order.
+**Context.** Working rule "The canvas form is hand-built AppKit"; [feature §8](evidence-entry-on-cards.md#8-an-appkit-component-library-for-the-canvas); [`GraphCanvas/README.md`](../../../macos/App/Features/GraphCanvas/README.md); `HostedWindow.swift`, `PVPopupTests`.
+
+#### S19-04 — Canvas kit: type-ahead picker and toggle
+
+**Ships.** A type-ahead picker (typing filters, arrows move, Enter picks, Escape clears then leaves) and a toggle, in the kit with layout, state, view and hosted-window tests, and in the gallery. Its look and its key path are the card's, not `PVComboBox`'s. It calls the kit's pure rules where they fit rather than re-solving them: `PVComboBoxMatch.filter`, `PVComboBoxHighlight`, and `PVPopupListHighlight` / `PVPopupListSpeech`. Where the card's path needs a different rule, the plan says which and why. Whether its list presents through `pvPopupList` is the plan's call.
+**Not this PR.** Property lists or any Evidence type (S19-08).
+**Check.** In the gallery, type to filter a list of 300 items, pick with Enter, clear with Escape, and flip the toggle with Space; the README lists both.
+**Context.** Same as S19-03; `PVComboBox.swift`, `PVPopupList.swift`.
+
+#### S19-05 — One Observation entry model
+
+**Ships.** The authoring logic the card needs (the Subject type's properties with the unused first, duplicate checks, custom terms, creating a property, the row-level save, and the bridge drafts with their connect rules) moves out of `CitationComposerModel+Authoring` and `CitationComposerVocabulary` into one Observation entry model with no view in it. The composer's dialog uses it, so it behaves as before.
+**Not this PR.** Any card UI (S19-08); removing the dialog (S19-16).
+**Check.** The composer's New observation dialog and edit sheet behave as before. The model's unit tests cover each rule it took over.
+**Context.** Working rule "One Observation entry model"; [feature](evidence-entry-on-cards.md#one-observation-entry-model); `CitationComposerModel+Authoring.swift`, `CitationComposerAuthoring.swift`, `CitationComposerVocabulary.swift`.
+
+#### S19-23 — An Observation write patches its graph
+
+**Ships.** The `observations` effect stops naming its graph for a reload when the write returns its rows; one declared `CatalogQueryPatch` on `.evidenceGraph` applies the returned rows (`updateObservation`, `addObservationsToCitation` already return `[CatalogObservation]`) and drops deleted ones. Today's composer saves use it.
+**Not this PR.** Card entry (S19-08).
+**Check.** On the 110-Subject Source, a composer save changes one card and the graph's lists are not read again; Promote and the Person page still follow the write.
+**Context.** Working rule "An Observation write patches its graph"; `core/database/effects/registry.go` (`observationGraph`), `CatalogQueryRegistry.swift` (`.evidenceGraph`), `EvidenceGraphModel.applyPositionPatch`; [`add-workspace-place`](../../../.agents/skills/add-workspace-place/SKILL.md) and `docs/catalog-caches.md` updated.
+
+### Slice 2 — The Citations control
+
+#### S19-24Q — Citations listed oldest first
+
+**Ships.** `sqlListByArtifact` orders by `c.id` instead of `c.ref COLLATE NOCASE`, so every list of an Artifact's Citations is in the order they were made.
+**Check.** Make CIT-B then CIT-A on one Artifact; the composer's Citation picker lists CIT-B first.
+**Context.** Working rule "Citations are listed oldest first"; `sqlFirstOfSource` already relies on UUIDv7 order.
+**Changes.** `sqlListByArtifact` in `core/database/citations/citations.go`; a Go test that two Citations made in order list in that order.
+
+
+#### S19-06 — The Citations control
+
+**Ships.** A floating control on the graph holds the Artifact switcher and Open (moved from the header), the Artifact's Citations (label and the start of the transcription) and the selection: per Artifact, the last one used, else its only Citation; remembered on Back. It collapses to a condensed row of buttons, still clickable. Until S19-08, a card's Add property opens the composer on the selected Citation. It settles what a place remembers on Back, and updates `add-workspace-location` and `PVScrollMemory`.
+**Not this PR.** New Citation and the context menu (S19-07); entry on the card (S19-08); the list's order (S19-24Q).
+**Check.** Bar 1 and 8 on a two-Artifact Source; Back to the graph keeps the selection.
+**Context.** Working rules "The Citations control floats", "The selected Citation is UI state", "What a place remembers on Back has one shape"; [feature §2](evidence-entry-on-cards.md#2-the-citations-control); `EvidenceGraphFiles.swift`, `core/database/citations/citations.go`, `WorkspaceRevisit`.
+
+#### S19-07 — New, Edit and Delete Citation from the control
+
+**Ships.** New Citation in the control, and a Citation's context menu with Edit and Delete (its Impact, as the composer's Delete today). The composer gains entries for a new Citation on an Artifact and for editing one; its Save returns to the graph with that Citation selected.
+**Not this PR.** The composer's layout (S19-17).
+**Check.** Bar 2 through the composer: New Citation, Save, and the graph shows it selected; Edit from the menu opens it filled in; Delete removes it after its Impact.
+**Context.** Working rules as S19-06; `CitationComposerEntry.swift`, `CitationComposerContext.swift`.
+
+### Slice 3 — Entry on the cards
+
+#### S19-08 — Add property on the card
+
+**Ships.** The card from S19-D3, painted from S19-02's layout, with shadows falling downward and cached images in the live views' color space. Add property makes the card live: the property picker, then the value field for text, integer, term and boolean, through the S19-05 model onto the selected Citation. Enter saves and opens a fresh row; Escape steps back; a click off the card closes the row. The open row's draft is a `PVInlineDraft` held by the card controller, so it joins the unsaved-work check. A save goes through S19-23's patch. A row's error shows S19-D3's mark, which is not colour alone, and is spoken.
+**Not this PR.** Polarity (S19-09), editing (S19-10), sheets (S19-11, S19-12), the context menu (S19-13).
+**Check.** Bar 3 on the 110-Subject Source; with no Citation, Add property points at New Citation.
+**Context.** Working rules "The row's key flow", "The canvas form is hand-built AppKit", "Refactor before building"; [feature §3, §3a](evidence-entry-on-cards.md#3-entry-on-the-subject-card); [`unsaved-work.md`](../spike-18/unsaved-work.md).
+
+#### S19-09 — A negative row
+
+**Ships.** The polarity toggle on the open row, saved with the row, and the negative row's look from S19-D3.
+**Not this PR.** Conflict marks beyond what S19-D3 redraws.
+**Check.** Bar 5's second half: a negative row saves and reads as negative on the card and on Promote.
+**Context.** [Feature §3](evidence-entry-on-cards.md#the-rows-key-flow).
+
+#### S19-10 — Edit a saved row on the card
+
+**Ships.** Clicking a saved row's value opens it inline with the same flow; Enter saves, Escape cancels. The row's pencil, and the composer `edit` path it opened, go from the card.
+**Not this PR.** Removing the composer's edit entry itself (S19-16).
+**Check.** Bar 5. Edit a row from a Citation other than the selected one; the selection behaves as the plan settles.
+**Context.** [Feature open questions](evidence-entry-on-cards.md#open-questions) (editing a row from another Citation).
+
+#### S19-11 — Name, date and structured values in a sheet
+
+**Ships.** Picking a property whose value is a name, a date or another structured value opens a sheet from the row with today's editor and the cursor in its first field; saving finishes the row and opens a fresh one.
+**Not this PR.** Pictures (S19-12).
+**Check.** Bar 4 for a name and a date. Escape closes the sheet back to the row's property step.
+**Context.** [Feature §3](evidence-entry-on-cards.md#the-rows-key-flow); [`add-name-value`](../../../.agents/skills/add-name-value/SKILL.md), [`add-date-value`](../../../.agents/skills/add-date-value/SKILL.md); Spike 18's audit M27 (⌥↑ / ⌥↓ fire window-wide).
+
+#### S19-12 — The picture sheet
+
+**Ships.** The depiction draft moves out of `CitationComposerModel+Depiction` into a model the sheet hosts (the composer uses it until S19-16). A depiction-valued property opens a minimal sheet from the row: the selected Citation's page and a draw tool for the region. Saving writes the depiction value and finishes the row. `add-depiction-value` (which names `viewerRegionTools`) and `docs/catalog-caches.md` (which names `depictionPreviewMemo`) follow the move.
+**Not this PR.** Removing the composer's depiction drawing (S19-16).
+**Check.** Bar 4 for a likeness: draw a region, save, and the person's gallery shows it.
+**Context.** [`add-depiction-value`](../../../.agents/skills/add-depiction-value/SKILL.md); `CitationComposerModel+Depiction.swift`, `CitationComposerViewerPane.swift` (reused, not copied).
+
+#### S19-13 — Delete from a row's context menu
+
+**Ships.** Right-click a saved row for its context menu; Delete confirms, then calls `DeleteObservation`; a failed delete shows its error (Spike 18's audit M11 was the composer's silent failure).
+**Not this PR.** Move to Citation (S19-14).
+**Check.** Bar 6's first half; the card patches without reloading the graph.
+**Context.** Working rule "A row's context menu"; [feature §3](evidence-entry-on-cards.md#the-rows-context-menu).
+
+#### S19-14 — Move to Citation
+
+**Ships.** A `MoveObservation` write and RPC that changes `citation_id` in one audited transaction with its audit scope and effects, keeping ID and ref; it refuses another graph, moves a bridge's rows together and checks a depiction's region. The row menu's Move to Citation… opens a sheet with Artifact and Citation selectors.
+**Not this PR.** Moving between graphs.
+**Check.** Bar 6's second half: a row with a note and an Identity Claim pin moves and keeps both; a picture row moved to a Citation on another page is refused with a reason.
+**Context.** [Feature §3](evidence-entry-on-cards.md#the-rows-context-menu); [`add-ffi-handler`](../../../.agents/skills/add-ffi-handler/SKILL.md), [`add-audit-scope`](../../../.agents/skills/add-audit-scope/SKILL.md); `core/database/observations/update.go`.
+
+#### S19-15 — Connect onto the selected Citation
+
+**Ships.** Connect writes the bridge onto the selected Citation with no composer trip; a sheet asks for a role, term or required property only when the type needs one. A bridge card takes extra properties through the inline row. The bridge edit sheet, its Edit action, `editingBridgeKind` and `L10n.BridgeKindCopy.editTitle` go.
+**Not this PR.** The keyboard Connect picker (S19-21).
+**Check.** Bar 7: a Person–Event connection asks for the role; a bridge needing nothing saves at once; a marriage takes a date in its row.
+**Context.** Working rule "Connect stays arm-and-click"; [feature §5](evidence-entry-on-cards.md#5-connections); `CitationConnections.swift`, `BridgeComposerWording.swift`.
+
+### Slice 4 — The Citation editor
+
+#### S19-16 — Observations leave the composer
+
+**Ships.** The composer's observations column, the New observation dialog, the edit sheet, depiction drawing and the `addProperty`, `edit` (of an Observation) and `connect` entries go, with the code only they used and the moot follow-ups. The composer awaits the graph's positions key, so `EvidenceGraphRows` stops reading positions.
+**Not this PR.** The new two-column layout (S19-17).
+**Check.** The composer shows the viewer and the Citation's fields only; every Observation task is done on the cards; no caller names a removed entry.
+**Context.** Working rule "Observations are entered on the cards"; [feature §6](evidence-entry-on-cards.md#6-the-citation-editor); S18-10 kept `EvidenceGraphRows.positions` only for the composer (`CitationComposerContext.waitForGraph`, `CitationComposerModel.warmCatalogHandles`).
+
+#### S19-17 — The composer's two columns
+
+**Ships.** The viewer with two columns to its right at every width: the Citation's fields and the metadata board, which replaces `CitationMetadataSheet`. The board column collapses, or the columns are an accordion, as S19-D9 says. `CitationComposerColumnLayout.panel` goes. Each column remembers its scroll on Back. The board's small changes are included. The composer joins the unsaved-work check for its saves in flight.
+**Not this PR.** The metadata board's own redesign ([idea](../../ideas/metadata-board-redesign.md)).
+**Check.** Bar 10 at the narrowest window and a wide one; a researcher on one screen collapses the board and reads the Artifact.
+**Context.** Working rule "The Citation editor keeps two columns"; [feature §6](evidence-entry-on-cards.md#6-the-citation-editor); `CitationComposerView.swift`, `CitationMetadataSheet.swift`; [`unsaved-work.md` "The Citation composer"](../spike-18/unsaved-work.md#the-citation-composer).
+
+### Slice 5 — Keyboard
+
+#### S19-25 — The window's regions
+
+**Ships.** `.focusSection()` on `WorkspaceSidebar`, `WorkspaceToolbar` and the destination host; the kit's page layouts (`PVPageColumns`, `ConclusionDetailPage`, `PVListPage`) make their own slots sections. Each region is a named accessibility group ("Navigation", "Toolbar", "Page"), and page and section titles carry the header trait.
+**Not this PR.** The sidebar as one stop (S19-26); Next Region (S19-27); the graph's sections (S19-19).
+**Check.** With keyboard navigation on, Tab from the selected sidebar item no longer jumps into the page by height; on the Person page Tab finishes the header before the section body. VoiceOver lists the three regions. A width change keeps the keyboard where it was.
+**Context.** Working rule "The window has three keyboard regions"; [keyboard regions](keyboard-regions.md); [`macos-client-patterns.md` §9](../../macos-client-patterns.md#9-window-widths-regular-and-wide) (`FocusKeeper`); `docs/macos-client-patterns.md` gets the region rule.
+
+#### S19-26 — The sidebar as one stop
+
+**Ships.** The sidebar takes one Tab stop; Up and Down move within it, Return or Space opens, and today's selection and collapsed mode are kept. The plan decides whether this is `PVSidebarNav` as it is or a native `List`.
+**Not this PR.** Other long lists.
+**Check.** Bar 11's first clause; with keyboard navigation off, the sidebar behaves as today.
+**Context.** [Keyboard regions](keyboard-regions.md#directions); `PVSidebarNav`; [`add-ui-component`](../../../.agents/skills/add-ui-component/SKILL.md).
+
+#### S19-27 — Next Region
+
+**Ships.** Next Region (⌃`) and Previous Region (⌃⇧`) in the menu bar move the keyboard sidebar → toolbar → page and round, through a `WorkspaceRegion` enum and a coordinator like `OmnibarFocusCoordinator`, landing on each region's remembered or default stop, with S19-D11's cue. The plan checks on a Mac that macOS doesn't take ⌃`.
+**Not this PR.** The graph page's inner sections (S19-19).
+**Check.** Bar 11's second clause on the Sources list, a Person page and the Evidence graph.
+**Context.** Working rule "The window has three keyboard regions"; [keyboard regions](keyboard-regions.md#settled-for-spike-19); `OmnibarFocusCoordinator`; the Graph menu's pattern note (S19-22) for page-scoped vs window-wide commands.
+
+#### S19-18 — Tab between cards
+
+**Ships.** The focus model in `GraphCanvas` (regions, items, parts; pure key rules with unit tests). The canvas accepts first responder when keyboard navigation is on. Tab and Shift-Tab move between cards in reading order; Return enters a card and Tab cycles its rows and buttons; Escape leaves, card still focused. The card's focus look is S19-D3's.
+**Not this PR.** Regions and Control-Tab (S19-19); moving cards (S19-20).
+**Check.** With keyboard navigation on, Tab through the 110-Subject graph, enter a card, add a row, Escape out.
+**Context.** Working rule "One focus model in `GraphCanvas`"; [feature §7](evidence-entry-on-cards.md#7-keyboard-and-voiceover); `GraphCanvasDocumentView.swift`.
+
+#### S19-19 — Regions and VoiceOver groups
+
+**Ships.** Inside the graph page, the add-card toolbar and the Citations control become `.focusSection()` sections beside the canvas's cards; ⌃Tab leaves the cards for the next section, and S19-27's ⌃` still moves between window regions; each region remembers its last item; arrows inside the toolbar and the control; VoiceOver groups and labels, the cards' from the focus model, with the existing rotors kept.
+**Not this PR.** Placing by keyboard (S19-21).
+**Check.** Bar 9's first part, and VoiceOver steps into and out of each region.
+**Context.** As S19-18; [keyboard regions](keyboard-regions.md) (S19-25's window regions, which this nests inside).
+
+#### S19-20 — Arrows move a card
+
+**Ships.** Arrows move the focused card one grid cell, Shift-arrows one card's width; edges follow; a run of presses is one position write when keys stop or focus leaves, through the drag's own path (`persistPositions`, `PositionWrite`, `persistPositionOrRevert`, `bumpPositionGeneration`) with only the batching new.
+**Not this PR.** Moving a multi-selection by keyboard ([idea](../../ideas/evidence-graph-followups.md)).
+**Check.** Ten presses write once, and Back and Forward show one move.
+**Context.** As S19-18; S18-10's position key.
+
+#### S19-21 — Place and connect from the keyboard
+
+**Ships.** A tool armed from the keyboard shows a ghost card beside the focused card or mid-view; arrows move it, Return places it on the selected Citation, Escape cancels. Connect armed from the keyboard opens a picker of cards the focused card can connect to, then S19-15's sheet when needed.
+**Not this PR.** Structure shortcuts (Spike 21).
+**Check.** Bar 9's placing part, and connecting two cards without the mouse.
+**Context.** [Feature §7](evidence-entry-on-cards.md#7-keyboard-and-voiceover); the canvas placement preview; the connect matrix.
+
+#### S19-22 — The Graph menu
+
+**Ships.** A Graph menu between View and Window with every graph command and its shortcut (add each kind, Connect, New Citation, Next and Previous Citation, Show / Hide Citations, Delete, Select All), enabled only while a graph is on screen, through focused scene values; tooltips show the same keys. `docs/macos-client-patterns.md` records focused scene values as the pattern for page-scoped commands.
+**Not this PR.** New commands not in the feature's table.
+**Check.** Bar 9's last part: every item works from the menu and its key, and is off on other pages.
+**Context.** Working rule "Every graph shortcut is a Graph menu item first"; [feature §7 table](evidence-entry-on-cards.md#7-keyboard-and-voiceover); `ProvenenciaApp` (the Back / Forward enabled-state note); [`add-localized-string`](../../../.agents/skills/add-localized-string/SKILL.md).

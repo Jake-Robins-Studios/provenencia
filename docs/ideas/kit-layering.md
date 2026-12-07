@@ -8,7 +8,7 @@
 
 ## Hovering focus rings built by hand
 
-The Sources list graph button and its ring are gone (S16-66). S13-28 added a bare-button ring, `CircularLinkNodeStyle` / `CircularLinkNodeStyleBody` (`CircularLinkDiagram.swift` 306–336), with the same `PVHoverEffect`, `isFocused` and `.pvFocusRing` (Person page audit P-25): give `PVFocusRingButtonStyle` a hover variant (`hoverFill:`, `onHoverChange:`) and move both onto it. (A-41, S13-35) `PVFocusRingButtonStyle` also never reads `configuration.isPressed`, so its six callers (`PersonTimelineSection`, `ConclusionGallerySection`, `PlaceRelationshipRow`, `SourceTypeFormatsSection`, `SourcePageArtifactRow`, `PVTileCard`) lose the pressed dimming `.plain` gave them. (S16-46 review)
+One hand-built ring is left: `CircularLinkNodeStyle` / `CircularLinkNodeStyleBody` (`CircularLinkDiagram.swift`), added by S13-28 with the same `PVHoverEffect`, `isFocused` and `.pvFocusRing` (Person page audit P-25). Give `PVFocusRingButtonStyle` a hover variant (`hoverFill:`, `onHoverChange:`) and move it onto that. (A-41, S13-35) `PVFocusRingButtonStyle` also never reads `configuration.isPressed`, so its seven callers (`PersonTimelineSection`, `PersonAffiliationsSection`, `ConclusionGallerySection`, `PlaceRelationshipRow`, `SourceTypeFormatsSection`, `SourcePageArtifactRow`, `PVTileCard`) lose the pressed dimming `.plain` gave them. (S16-46 review)
 
 ## The bound-list overflow repeats the badge's count
 
@@ -40,7 +40,7 @@ The combo box's row padding and `PVSearchHitRow`'s own both apply, so a hit row 
 
 ## Feature controls that hand-build the field focus handle
 
-`PersonTimelineSection.swift`, `PlaceRelationshipRow.swift`, `ReconciledValueRow.swift` and `ConclusionGallerySection.swift` each put `.focused(binding, equals: …)` beside `.pvActivatesOnReturn(when: binding.wrappedValue == …)` on a control by hand. After S16-84 each is one `.pvFieldFocus(PVFieldFocus(binding, equals: …), returnAction:, alwaysFocusable: false)` call, with no Tab order change. (S16-84 review M-2)
+`PersonTimelineSection.swift`, `PersonAffiliationsSection.swift`, `PlaceRelationshipRow.swift`, `ReconciledValueRow.swift` and `ConclusionGallerySection.swift` each put `.focused(binding, equals: …)` beside `.pvActivatesOnReturn(when: binding.wrappedValue == …)` on a control by hand. After S16-84 each is one `.pvFieldFocus(PVFieldFocus(binding, equals: …), returnAction:, alwaysFocusable: false)` call, with no Tab order change. (S16-84 review M-2)
 
 ## The Source type page's Details draft is a second form draft
 
