@@ -166,7 +166,7 @@ These are the calls for this spike. PR plans treat them as binding.
 
 | PR | Title | Slice | Scope | Brief | Depends on | Plan | Status |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| S20-01 | Search survives accents and keeps name words | 1 | Go: a snippet is cut from the original text between letters, found with the match's own fold; a word that looks like a kind word is still searched as text; a hyphenated word also matches as its parts; a NUL in a query is dropped | — | — | [Plan](prs/S20-01-search-accents-name-words.md) | Draft |
+| S20-01 | Search survives accents and keeps name words | 1 | Go: a snippet is cut from the original text between letters, found with the match's own fold; a word that looks like a kind word is still searched as text; a hyphenated word also matches as its parts; a NUL in a query is dropped | — | — | [Plan](prs/S20-01-search-accents-name-words.md) | Planned |
 | S20-02Q | A web address keeps the case it was typed in | 1 | `https://…/1AbCdEf/view` is stored and opened as `…/1abcdef/view`, because `urlshape.Canonical` lower-cases the whole address; lower-case the scheme and host only | — | — | `quick-pr` | Scoped |
 | S20-03 | A damaged File row never hides a page | 2 | Go: one read in `files` gives a missing or unparsable File row no path and no error, and every reader of a File's path uses it; an attach is one commit | — | — | — | Scoped |
 | S20-04 | A delete records every row it removes | 2 | Go: `ReleaseSnapshot` and `ReleaseReplaced` return a change for each child row and File, from one declaration of the owned tables; the first metadata value's layout row is audited; `ReleaseOwned` goes; the delete and value guides are corrected | — | — | — | Scoped |
