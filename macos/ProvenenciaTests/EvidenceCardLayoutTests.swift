@@ -69,21 +69,23 @@ struct EvidenceCardLayoutTests {
             #expect(abs(slot.maxX - layout.size.width) < 0.5)
             #expect(abs(slot.maxY - layout.size.height) < 0.5)
             let handle = try #require(layout.regions[EvidenceSubjectCard.openHandleActionID])
-            let parts = EvidenceSubjectCard.promotedFooterParts(
-                footer: CGRect(x: 0, y: slot.minY, width: layout.size.width, height: EvidenceSubjectCard.footerHeight)
-            )
-            #expect(abs(handle.minX - parts.handle.minX) < 0.5 && abs(handle.width - parts.handle.width) < 0.5)
+            let footer = EvidenceCardFooterLayout(promoted: true, width: layout.size.width, paddingX: EvidenceSubjectCardLayout.paddingX)
+            guard case .promoted(let part, _, _) = footer.content else {
+                Issue.record("a promoted footer holds a handle")
+                return
+            }
+            #expect(abs(handle.minX - part.minX) < 0.5 && abs(handle.width - part.width) < 0.5)
             #expect(handle.maxX <= slot.minX)
         }
         let footer = try #require(layout.regions[footerID])
-        #expect(abs(footer.height - EvidenceSubjectCard.footerHeight) < 0.5)
+        #expect(abs(footer.height - EvidenceCardFooterLayout.height) < 0.5)
         #expect(abs(footer.maxY - layout.size.height) < 0.5)
 
         let frame = EvidenceSubjectCard.edgeFrame(for: card, layout: layout)
         let targets = EvidenceSubjectCard.actionTargets(for: card, canCite: true, layout: layout)
         let footerHit = try #require(targets.first { $0.id == footerID })
         #expect(abs(footerHit.frame.maxY - frame.maxY) < 0.5)
-        #expect(abs(footerHit.frame.height - EvidenceSubjectCard.footerHeight) < 0.5)
+        #expect(abs(footerHit.frame.height - EvidenceCardFooterLayout.height) < 0.5)
         if card.membership != nil {
             #expect(targets.contains { $0.id == EvidenceSubjectCard.unpromoteActionID })
         }
@@ -111,9 +113,9 @@ struct EvidenceCardLayoutTests {
             EvidenceCanvasCard(placed: .bridge(bridge), text: EvidenceCardText(bridge: bridge, in: snapshot), state: .resting)
         )
         #expect(abs(layout.size.height - drawn) < 0.5)
-        let frame = EvidenceBridgeCard.contentFrame(for: bridge, in: snapshot, layout: layout)
+        let frame = EvidenceBridgeCard.contentFrame(for: bridge, layout: layout)
         #expect(frame.height == layout.size.height)
-        let targets = EvidenceBridgeCard.actionTargets(for: bridge, in: snapshot, canCite: true, layout: layout)
+        let targets = EvidenceBridgeCard.actionTargets(for: bridge, canCite: true, layout: layout)
         let add = try #require(targets.first { $0.id == EvidenceSubjectCard.addPropertyActionID })
         let addPaint = try #require(layout.regions[EvidenceSubjectCard.addPropertyActionID])
         #expect(abs(add.frame.minY - (frame.minY + addPaint.minY)) < 0.5)
@@ -131,7 +133,7 @@ struct EvidenceCardLayoutTests {
         let (layout, drawn) = try measureSubject(p)
         let rect = try #require(layout.regions[EvidenceSubjectCard.editPropertyActionID(observationID: likeness.id)])
         #expect(rect.height >= 9 + 3 + 32 + 16)
-        #expect(rect.height > EvidenceSubjectCard.propertyRowHeight)
+        #expect(rect.height > EvidenceCardRowLayout.minHeight)
         #expect(abs(layout.size.height - drawn) < 0.5)
         let targets = EvidenceSubjectCard.actionTargets(for: p, canCite: true, layout: layout)
         let hit = try #require(targets.first { $0.id == EvidenceSubjectCard.editPropertyActionID(observationID: likeness.id) })

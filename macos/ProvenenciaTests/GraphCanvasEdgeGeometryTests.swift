@@ -112,11 +112,12 @@ struct GraphCanvasEdgeGeometryTests {
             gridY: 3,
             isCited: false
         )
-        let frame = EvidenceSubjectCard.edgeFrame(for: placed)
+        let layout = restingHitMap(placed)
+        let frame = EvidenceSubjectCard.edgeFrame(for: placed, layout: layout)
         let offset = EvidenceSubjectCard.topLeadingOffset(gridX: 2, gridY: 3)
         #expect(abs(frame.minX - offset.width) < 0.01)
         #expect(abs(frame.minY - offset.height) < 0.01)
-        #expect(frame.height >= EvidenceSubjectCard.edgeLayoutHeight)
+        #expect(frame.height == layout.size.height)
         #expect(frame.width == EvidenceSubjectCard.width)
     }
 
@@ -136,7 +137,7 @@ struct GraphCanvasEdgeGeometryTests {
             gridY: 0,
             isCited: false
         )
-        let actions = EvidenceSubjectCard.actionTargets(for: placed, canCite: true)
+        let actions = EvidenceSubjectCard.actionTargets(for: placed, canCite: true, layout: restingHitMap(placed))
         #expect(actions.contains(where: { $0.id == EvidenceSubjectCard.deleteActionID }))
         #expect(actions.contains(where: { $0.id == EvidenceSubjectCard.editActionID }))
         #expect(!actions.contains(where: { $0.id.hasPrefix("editProperty.") }))
@@ -176,13 +177,13 @@ struct GraphCanvasEdgeGeometryTests {
             isCited: true,
             observations: [observation]
         )
-        let actions = EvidenceSubjectCard.actionTargets(for: placed, canCite: true)
+        let actions = EvidenceSubjectCard.actionTargets(for: placed, canCite: true, layout: restingHitMap(placed))
         #expect(actions.contains(where: { $0.id == EvidenceSubjectCard.deleteActionID }))
         #expect(actions.contains(where: {
             $0.id == EvidenceSubjectCard.editPropertyActionID(observationID: "obs-1")
         }))
         #expect(EvidenceSubjectCard.width == 264)
-        #expect(EvidenceSubjectCard.contentHeight(for: placed) > EvidenceSubjectCard.edgeLayoutHeight)
+        #expect(restingHitMap(placed).size.height > restingHitMap(placedSubject(rows: 0)).size.height)
     }
 
     @Test func headerActionHitsCenterOnTrailingIcons() throws {
@@ -201,14 +202,15 @@ struct GraphCanvasEdgeGeometryTests {
             gridY: 0,
             isCited: false
         )
-        let frame = EvidenceSubjectCard.edgeFrame(for: placed)
-        let actions = EvidenceSubjectCard.actionTargets(for: placed, canCite: true)
+        let layout = restingHitMap(placed)
+        let frame = EvidenceSubjectCard.edgeFrame(for: placed, layout: layout)
+        let actions = EvidenceSubjectCard.actionTargets(for: placed, canCite: true, layout: layout)
         let edit = try #require(actions.first { $0.id == EvidenceSubjectCard.editActionID })
         let delete = try #require(actions.first { $0.id == EvidenceSubjectCard.deleteActionID })
 
-        let trailing = frame.maxX - EvidenceSubjectCard.shellPaddingX
-        let iconSize = EvidenceCardHeaderActionHits.iconSize
-        let spacing = EvidenceCardHeaderActionHits.iconSpacing
+        let trailing = frame.maxX - EvidenceSubjectCardLayout.paddingX
+        let iconSize = EvidenceCardHeaderLayout.iconSize
+        let spacing = EvidenceCardHeaderLayout.iconSpacing
         let deleteIconMidX = trailing - iconSize / 2
         let editIconMidX = trailing - iconSize - spacing - iconSize / 2
 
@@ -252,18 +254,18 @@ struct GraphCanvasEdgeGeometryTests {
             observations: [observation],
             rule: CatalogConnectRule.bridge(EvidenceBridgeKind.participation.rawValue, in: CatalogConnectRule.productMatrix)
         )
-        let snap = snapshot(for: placed)
-        let frame = EvidenceBridgeCard.contentFrame(for: placed, in: snap)
-        let actions = EvidenceBridgeCard.actionTargets(for: placed, in: snap, canCite: true)
+        let layout = restingHitMap(placed, in: snapshot(for: placed))
+        let frame = EvidenceBridgeCard.contentFrame(for: placed, layout: layout)
+        let actions = EvidenceBridgeCard.actionTargets(for: placed, canCite: true, layout: layout)
         let edit = try #require(actions.first { $0.id == EvidenceBridgeCard.editActionID })
         let citation = try #require(actions.first { $0.id == EvidenceBridgeCard.editCitationActionID })
         #expect(actions.contains(where: { $0.id == EvidenceBridgeCard.deleteActionID }))
 
-        let iconTrailing = frame.maxX - EvidenceBridgeCard.shellPaddingX
-        let citationMidX = iconTrailing - EvidenceCardHeaderActionHits.iconSize / 2
+        let iconTrailing = frame.maxX - EvidenceBridgeCardLayout.paddingX
+        let citationMidX = iconTrailing - EvidenceCardHeaderLayout.iconSize / 2
         #expect(abs(citation.frame.midX - citationMidX) < 0.5)
         #expect(citation.frame.midX > edit.frame.midX)
-        #expect(citation.frame.minY > edit.frame.maxY)
+        #expect(citation.frame.midY > edit.frame.midY)
     }
 
     @Test func wrappedBridgePhraseGrowsTheHitFrame() {
@@ -360,10 +362,11 @@ struct GraphCanvasEdgeGeometryTests {
         }
         let shortPlaced = withPerson("Al")
         let longPlaced = withPerson(String(repeating: "great-grandparent ", count: 24))
-        let short = EvidenceBridgeCard.contentHeight(for: shortPlaced, in: snapshot(for: shortPlaced))
-        let long = EvidenceBridgeCard.contentHeight(for: longPlaced, in: snapshot(for: longPlaced))
+        let short = restingHitMap(shortPlaced, in: snapshot(for: shortPlaced)).size.height
+        let longLayout = restingHitMap(longPlaced, in: snapshot(for: longPlaced))
+        let long = longLayout.size.height
         #expect(long > short)
-        #expect(EvidenceBridgeCard.contentFrame(for: longPlaced, in: snapshot(for: longPlaced)).height == long)
+        #expect(EvidenceBridgeCard.contentFrame(for: longPlaced, layout: longLayout).height == long)
     }
 
     /// Regression for #183: a frame floor taller than the painted bridge left
@@ -412,13 +415,13 @@ struct GraphCanvasEdgeGeometryTests {
         }
         let shortPlaced = placed(person: "Al", event: "X")
         let longPlaced = placed(person: "Bartholomew", event: "the Baptism")
-        let oneLine = EvidenceBridgeCard.contentHeight(for: shortPlaced, in: snapshot(for: shortPlaced))
-        let wrapped = EvidenceBridgeCard.contentHeight(for: longPlaced, in: snapshot(for: longPlaced))
-        let shell = EvidenceBridgeCard.shellPaddingTop
-            + EvidenceBridgeCard.headerContentHeightCited
-            + EvidenceBridgeCard.headerToBodySpacing
-            + EvidenceSubjectCard.stackHairline
-            + EvidenceSubjectCard.addPropertyInStackHeight
+        let oneLine = restingHitMap(shortPlaced, in: snapshot(for: shortPlaced)).size.height
+        let wrapped = restingHitMap(longPlaced, in: snapshot(for: longPlaced)).size.height
+        let shell = EvidenceBridgeCardLayout.paddingTop
+            + EvidenceBridgeCardLayout.headerHeightCited
+            + EvidenceBridgeCardLayout.bodyGap
+            + EvidenceCardRowLayout.hairline
+            + EvidenceCardAddRowLayout.inStackHeight
         // Shell plus a single body line — the old 88 pt floor pinned both cases to 88.
         #expect(oneLine > shell)
         #expect(oneLine < shell + 30)
@@ -443,16 +446,17 @@ struct GraphCanvasEdgeGeometryTests {
             rule: CatalogConnectRule.bridge(EvidenceBridgeKind.location.rawValue, in: CatalogConnectRule.productMatrix)
         )
         let snap = snapshot(for: bridge)
-        let bridgeRect = EvidenceBridgeCard.contentFrame(for: bridge, in: snap)
+        let bridgeLayout = restingHitMap(bridge, in: snap)
+        let bridgeRect = EvidenceBridgeCard.contentFrame(for: bridge, layout: bridgeLayout)
         // Primary card directly below the bridge, so the edge climbs into its bottom.
         let primaryRect = CGRect(
             x: bridgeRect.midX - EvidenceSubjectCard.width / 2,
             y: bridgeRect.maxY + 160,
             width: EvidenceSubjectCard.width,
-            height: EvidenceSubjectCard.edgeLayoutHeight
+            height: restingHitMap(placedSubject(rows: 0)).size.height
         )
         let seg = GraphCanvasEdgeGeometry.segment(fromRect: primaryRect, toRect: bridgeRect)
-        let paintedBottom = bridgeRect.minY + EvidenceBridgeCard.contentHeight(for: bridge, in: snap)
+        let paintedBottom = bridgeRect.minY + bridgeLayout.size.height
         #expect(abs(bridgeRect.maxY - paintedBottom) < 0.01)
         #expect(abs(seg.end.y - (paintedBottom - GraphCanvasEdgeGeometry.endpointTuck)) < 0.01)
         #expect(seg.end.y > bridgeRect.midY)
@@ -476,7 +480,8 @@ struct GraphCanvasEdgeGeometryTests {
             isCited: true,
             rule: CatalogConnectRule.bridge(EvidenceBridgeKind.participation.rawValue, in: CatalogConnectRule.productMatrix)
         )
-        let actions = EvidenceBridgeCard.actionTargets(for: placed, in: snapshot(for: placed), canCite: false)
+        let layout = restingHitMap(placed, in: snapshot(for: placed))
+        let actions = EvidenceBridgeCard.actionTargets(for: placed, canCite: false, layout: layout)
         #expect(actions.contains(where: { $0.id == EvidenceBridgeCard.editActionID }))
         #expect(!actions.contains(where: { $0.id == EvidenceBridgeCard.editCitationActionID }))
     }
@@ -561,10 +566,10 @@ struct GraphCanvasEdgeGeometryTests {
         #expect(EvidenceBridgeCard.accessibilityLabel(for: placed, in: snap).contains("Jerry"))
         #expect(EvidenceBridgeCard.accessibilityLabel(for: placed, in: snap).contains("Birth"))
         #expect(
-            EvidenceBridgeCard.contentHeight(for: placed, in: snap)
-                > EvidenceBridgeCard.shellPaddingTop * 2
-                + EvidenceBridgeCard.headerContentHeightCited
-                + EvidenceBridgeCard.headerToBodySpacing
+            restingHitMap(placed, in: snap).size.height
+                > EvidenceBridgeCardLayout.paddingTop * 2
+                + EvidenceBridgeCardLayout.headerHeightCited
+                + EvidenceBridgeCardLayout.bodyGap
         )
     }
 
@@ -683,7 +688,8 @@ struct GraphCanvasEdgeGeometryTests {
         let snap = snapshot(for: placed)
         let extras = EvidenceBridgeCard.extraObservations(for: placed)
         #expect(extras.map(\.propertyKey) == ["remark"])
-        let actions = EvidenceBridgeCard.actionTargets(for: placed, in: snap, canCite: true)
+        let layout = restingHitMap(placed, in: snap)
+        let actions = EvidenceBridgeCard.actionTargets(for: placed, canCite: true, layout: layout)
         #expect(actions.contains(where: { $0.id == EvidenceSubjectCard.addPropertyActionID }))
         #expect(actions.contains(where: {
             $0.id == EvidenceSubjectCard.editPropertyActionID(observationID: "obs-note")
@@ -701,10 +707,7 @@ struct GraphCanvasEdgeGeometryTests {
             observations: placed.observations.filter { $0.propertyKey != "remark" },
             rule: placed.rule
         )
-        #expect(
-            EvidenceBridgeCard.contentHeight(for: placed, in: snap)
-                > EvidenceBridgeCard.contentHeight(for: baseline, in: snapshot(for: baseline))
-        )
+        #expect(layout.size.height > restingHitMap(baseline, in: snapshot(for: baseline)).size.height)
     }
 
     @Test func citedBridgeOmitsAddPropertyHitWhenCannotCite() {
@@ -726,8 +729,8 @@ struct GraphCanvasEdgeGeometryTests {
         )
         let actions = EvidenceBridgeCard.actionTargets(
             for: placed,
-            in: snapshot(for: placed),
-            canCite: false
+            canCite: false,
+            layout: restingHitMap(placed, in: snapshot(for: placed))
         )
         #expect(!actions.contains(where: { $0.id == EvidenceSubjectCard.addPropertyActionID }))
         #expect(!actions.contains(where: { $0.id.hasPrefix("editProperty.") }))
@@ -750,10 +753,23 @@ struct GraphCanvasEdgeGeometryTests {
             isCited: false,
             rule: CatalogConnectRule.bridge(EvidenceBridgeKind.participation.rawValue, in: CatalogConnectRule.productMatrix)
         )
-        let snap = snapshot(for: placed)
-        let withCite = EvidenceBridgeCard.actionTargets(for: placed, in: snap, canCite: true)
+        let layout = restingHitMap(placed, in: snapshot(for: placed))
+        let withCite = EvidenceBridgeCard.actionTargets(for: placed, canCite: true, layout: layout)
         #expect(withCite.contains(where: { $0.id == EvidenceSubjectCard.addPropertyActionID }))
-        let noCite = EvidenceBridgeCard.actionTargets(for: placed, in: snap, canCite: false)
+        let noCite = EvidenceBridgeCard.actionTargets(for: placed, canCite: false, layout: layout)
         #expect(!noCite.contains(where: { $0.id == EvidenceSubjectCard.addPropertyActionID }))
+    }
+
+    @Test func cardWithoutLayoutHasNoTargetsOrEdges() {
+        let subject = placedSubject(rows: 1)
+        let bridge = placedBridge()
+        #expect(EvidenceGraphEdgeLayer.primaryFrame(subject, offset: .zero, layouts: [:]) == nil)
+        #expect(EvidenceGraphEdgeLayer.bridgeFrame(bridge, offset: .zero, layouts: [:]) == nil)
+        #expect(EvidenceGraphDocumentBody.hitTargets(subjects: [subject], bridges: [bridge], layouts: [:], canCite: true).isEmpty)
+
+        let layouts = [subject.id: restingHitMap(subject)]
+        #expect(EvidenceGraphEdgeLayer.primaryFrame(subject, offset: .zero, layouts: layouts) != nil)
+        let targets = EvidenceGraphDocumentBody.hitTargets(subjects: [subject], bridges: [bridge], layouts: layouts, canCite: true)
+        #expect(targets.map(\.id) == [subject.id])
     }
 }

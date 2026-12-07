@@ -42,11 +42,6 @@ struct EvidenceCardLayout: Equatable, Sendable {
             height: height
         )
     }
-
-    /// Ids of regions whose id starts with `prefix` (e.g. property rows).
-    func regionIDs(withPrefix prefix: String) -> [String] {
-        regions.keys.filter { $0.hasPrefix(prefix) }.sorted()
-    }
 }
 
 /// A card's layout, by kind: the one way from an ``EvidenceCanvasCard`` to its

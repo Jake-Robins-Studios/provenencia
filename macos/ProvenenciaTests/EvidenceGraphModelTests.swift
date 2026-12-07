@@ -473,7 +473,7 @@ struct EvidenceGraphModelTests {
 
     /// A location that names a Subject or a bridge selects it on open and records where its
     /// card stands; an id the graph lacks selects nothing; a second `prepare()` does not reselect.
-    @Test func openingSubjectIsSelected() async {
+    @Test func openingSubjectIsSelected() async throws {
         func seeded() -> (FakeStore, [CatalogSubject]) {
             let store = makeStore()
             let subjects = [
@@ -492,16 +492,16 @@ struct EvidenceGraphModelTests {
         let model = makeModel(store: store, openingSubjectID: "s2")
         await model.prepare()
         #expect(model.selection.single == "s2")
-        let key = CatalogQueryKey.evidenceGraph(project: model.session.projectKey, graphId: graphID)
-        let handle: QueryHandle<EvidenceGraphRows>? = model.session.queryHandle(key)
-        let types = model.session.queryHandle(CatalogQueryKey.propertiesWorkspace(project: model.session.projectKey)) as QueryHandle<PropertiesSnapshot>?
-        let snapshot = EvidenceGraphSnapshot.build(
-            rows: handle?.value ?? EvidenceGraphRows(graphId: graphID), types: types?.value?.types ?? [], rules: []
-        )
-        let s2 = snapshot.subjects.first { $0.id == "s2" }
-        let expected = s2.map { EvidenceSubjectCard.edgeFrame(for: $0) }
-        #expect(expected != nil)
-        #expect(model.openingFocus == expected.map { CGPoint(x: $0.midX, y: $0.midY) })
+        /// The centre of the card the canvas paints for `placed`: its laid-out frame at its origin.
+        func paintedCenter(_ model: EvidenceGraphModel, _ placed: EvidenceCanvasCard.Placed) throws -> CGPoint {
+            let snapshot = try #require(model.currentSnapshot())
+            let card = model.canvasCard(placed, state: .resting, snapshot: snapshot, cardinalityByKey: [:])
+            let frame = EvidenceCardShape(card: card).hitMap.cardFrame(origin: card.origin)
+            return CGPoint(x: frame.midX, y: frame.midY)
+        }
+        let s2 = try #require(model.currentSnapshot()?.primary(id: "s2"))
+        let expected = try paintedCenter(model, .subject(s2))
+        #expect(model.openingFocus == expected)
 
         // The user selects s1; running prepare() again leaves it.
         model.selectSubject(id: "s1")
@@ -512,14 +512,9 @@ struct EvidenceGraphModelTests {
         let bridgeModel = makeModel(store: bridgeStore, openingSubjectID: "b1")
         await bridgeModel.prepare()
         #expect(bridgeModel.selection.single == "b1")
-        let bridgeHandle: QueryHandle<EvidenceGraphRows>? = bridgeModel.session.queryHandle(key)
-        let bridgeSnapshot = EvidenceGraphSnapshot.build(
-            rows: bridgeHandle?.value ?? EvidenceGraphRows(graphId: graphID), types: types?.value?.types ?? [], rules: []
-        )
-        let bridge = bridgeSnapshot.bridges.first { $0.id == "b1" }
-        let bridgeFrame = bridge.map { EvidenceBridgeCard.contentFrame(for: $0, in: bridgeSnapshot) }
-        #expect(bridgeFrame != nil)
-        #expect(bridgeModel.openingFocus == bridgeFrame.map { CGPoint(x: $0.midX, y: $0.midY) })
+        let bridge = try #require(bridgeModel.currentSnapshot()?.bridge(id: "b1"))
+        let bridgeCenter = try paintedCenter(bridgeModel, .bridge(bridge))
+        #expect(bridgeModel.openingFocus == bridgeCenter)
 
         let (goneStore, _) = seeded()
         let goneModel = makeModel(store: goneStore, openingSubjectID: "gone")
@@ -2473,7 +2468,7 @@ struct EvidenceGraphModelTests {
         )
         let card = snapshot.subjects.first { $0.id == "s-james" }
         #expect(card?.membership?.entity.ref.hasPrefix("PER-") == true)
-        let ids = card.map { EvidenceSubjectCard.actionTargets(for: $0, canCite: true).map(\.id) } ?? []
+        let ids = card.map { EvidenceSubjectCard.actionTargets(for: $0, canCite: true, layout: restingHitMap($0)).map(\.id) } ?? []
         #expect(ids.contains(EvidenceSubjectCard.openHandleActionID))
         // Promote is not offered again.
         #expect(model.locations.promoteLocation(for: "s-james") == nil)
