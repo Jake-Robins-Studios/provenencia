@@ -1,6 +1,7 @@
 import AppKit
 import SwiftUI
 import Testing
+@testable import Provenencia
 
 /// Hosts `view` in a borderless window so layout, `.task` and geometry
 /// callbacks run. The hosting view is sized after it becomes the content view.

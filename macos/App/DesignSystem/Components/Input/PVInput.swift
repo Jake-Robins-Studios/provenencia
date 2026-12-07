@@ -6,7 +6,7 @@ import SwiftUI
 /// § "Interaction state").
 struct PVInputChrome: ViewModifier {
     /// Horizontal inset when there is no leading icon (matches trailing padding).
-    static let horizontalInset: CGFloat = 10
+    nonisolated static let horizontalInset: CGFloat = 10
     /// Leading overlay glyph size — must match `PVInput`'s icon overlay.
     static let iconSize: CGFloat = 14
     /// Gap between the leading icon and the text.
