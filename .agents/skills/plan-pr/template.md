@@ -190,7 +190,7 @@ Check: ….
 
 **STEP-N — Docs**
 <!-- A spike close (S#-99) drops this step and the DoD lines for this plan's status and completed.md: archive-docs "Spike close — checklist". -->
-Files: `completed.md`, `deployment-plan.md` (map row), this plan (status), `design/` (brief → `spike-N/design/archive/`), `docs/*.md` if a domain rule changed.
+Files: `completed.md`, `deployment-plan.md` (map row), this plan (status), `spike-N/design/` (brief → `spike-N/design/archive/`), `docs/*.md` if a domain rule changed.
 Do: per the Definition of done.
 Check: links resolve.
 
@@ -221,7 +221,7 @@ Must stay green: everything `scripts/check-pr.sh` runs. Name any suite this PR i
 - [ ] Version bump as the header says (VERSION, core/version.go, MARKETING_VERSION together) — or none
 - [ ] This plan: Status → Landed in #N (date); a Landed note lists every difference from the plan
 - [ ] deployment-plan.md: map row status; completed.md: one short paragraph of what shipped
-- [ ] Brief moved to spike-N/design/archive/ and design/README.md updated (if gated)
+- [ ] Brief moved to spike-N/design/archive/ and spike-N/design/README.md updated (if gated)
 - [ ] Domain doc updated if a rule in docs/*.md changed: …
 - [ ] PR description: what shipped, AC evidence, deviations, manual check
 ```

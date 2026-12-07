@@ -69,7 +69,7 @@ Either way the kept file cites no plan, test or decision id from the deleted pla
 
 - `completed.md` step write-ups
 - `deployment-plan.md` gates, ASCII PR trees, dogfood bars
-- `design/` and `spike-N/design/archive/` Claude Design prompts
+- `design/` Claude Design prompts, its `archive/` included
 - `prs/` PR plans (their Landed notes feed the decisions note first)
 - App-health audits, once their items are triaged or the user drops them
 - Shipped dogfood notes (`ux/`)

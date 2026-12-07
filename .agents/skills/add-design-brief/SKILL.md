@@ -235,7 +235,7 @@ Match an open spike brief (rethink vs enhancement):
 
 ## After the board
 
-- Archive the brief under the **open** spike’s `spike-N/design/archive/`; write `completed.md`
+- Archive the brief under the open spike's folder, `spike-N/design/archive/`; write `completed.md`
 - The PR plan (`prs/S#-NN-<slug>.md`, [`plan-pr`](../plan-pr/SKILL.md)) copies the requirement IDs and the inventory, then moves from `Blocked — on board` to `Planned`
 - Implement against the board + inventory (kit first)
 - Later briefs on the same surface **extend the new frames**, not the discarded ones
