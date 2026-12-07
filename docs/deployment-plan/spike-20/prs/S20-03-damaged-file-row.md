@@ -1,6 +1,6 @@
 # S20-03 — A damaged File row never hides a page
 
-**Status:** Draft
+**Status:** Planned
 **Spike / slice:** Spike 20 · Slice 2 — File rows and the audit trail
 **Map row:** [`../deployment-plan.md`](../deployment-plan.md#pr-map)
 **Brief:** — (no chrome change: a damaged File's Artifact shows the plain tile a file off the allowlist already shows; the attach sheet is unchanged)
@@ -13,7 +13,7 @@
 **Rules that bind:** `.cursor/rules/go-tests.mdc`
 **Context:** [audit M9 and L9 (b)](../app-audit.md#m9--one-damaged-file-row-hides-its-source-page); working rule (Batch 2) "A File row that cannot be read is a file the app will not show, and `core/database/files` says so once"; the map's [S20-03 scope entry](../deployment-plan.md#s20-03--a-damaged-file-row-never-hides-a-page); S18-18 ([#1133](https://github.com/Jake-Robins-Studios/provenencia/pull/1133)), which gave a stored type off the allowlist no path
 **Planned:** 2026-12-07 against `main` @ `36a9f01`
-**Review:** [`S20-03-damaged-file-row.review.md`](S20-03-damaged-file-row.review.md) — round 2 pending
+**Review:** [`S20-03-damaged-file-row.review.md`](S20-03-damaged-file-row.review.md) — Fits with changes / Ready with changes, fixed; 2 rounds
 
 ### Implementer — read this first
 
@@ -42,11 +42,11 @@ One damaged File row costs one tile, not a page. Today a File row whose checksum
 
 | AC | Given / when | Then |
 | --- | --- | --- |
-| AC-1.1 | A Source with one PNG Artifact; its File row's `checksum_sha256` set to `not-a-checksum`; `GetSourceWorkspace` | Replies. The Artifact has a file ref with its name, type and size, `rel_path` empty, `thumbnail_rel_path` empty |
-| AC-1.2 | The same Source with the Artifact's File row deleted (its `file_id` kept); `GetSourceWorkspace` | Replies. The Artifact has a file ref holding only its File id: name, type, `rel_path` and `thumbnail_rel_path` empty |
+| AC-1.1 | A Source with one PNG Artifact and its thumbnail; the Artifact's File row's `checksum_sha256` set to `not-a-checksum`; `GetSourceWorkspace` | Replies. The Artifact has a file ref with its name, type and size and an empty `rel_path`; its stored thumbnail still shows (`thumbnail_rel_path` as before the damage) |
+| AC-1.2 | The same Source with the Artifact's File row deleted (its `file_id` and thumbnail link kept); `GetSourceWorkspace` | Replies. The Artifact has a file ref holding only its File id (name, type and `rel_path` empty); its stored thumbnail still shows |
 | AC-1.3 | Each damage of AC-1.1 and AC-1.2; `UpdateArtifact` with label "Renamed" | Replies with the Artifact labelled "Renamed"; the stored label is "Renamed" |
 | AC-1.4 | A Source whose cover is an Artifact; the cover thumbnail's File row (`derived_file_id`) given checksum `not-a-checksum`; `ListSources`, `GetSourceWorkspace`, then `UpdateSource` with a new title | All three reply; the cover's `thumbnail_rel_path` is empty |
-| AC-1.5 | A Source with one PNG Artifact and its thumbnail; the Artifact's File row's checksum set to `not-a-checksum`; `SetSourceCover` to that Artifact | Replies; no thumbnail is made or returned |
+| AC-1.5 | The Source of AC-1.1 with its `file_derivatives` rows deleted; `GetSourceWorkspace`, then `SetSourceCover` to that Artifact | The page replies with an empty `thumbnail_rel_path` (no thumbnail is made); `SetSourceCover` returns `sources.ErrCoverNotImage`, as for any Artifact with no thumbnail, not `files.invalid` |
 
 **US-2.** As a researcher, when I attach a file to an Artifact, the attach is saved whole or not at all.
 
@@ -67,7 +67,6 @@ One damaged File row costs one tile, not a page. Today a File row whose checksum
 | Out | Home |
 | --- | --- |
 | One helper for the read every write handler makes after its commit | S20-19 |
-| A cover whose Artifact's original is damaged still shows its existing thumbnail: list and page reads take the link lookup-only, not through `Plan` | not planned: the cover never opens the original |
 | One batched read of a Source page's File rows in place of one per Artifact | [performance possibilities idea](../../../ideas/performance-possibilities.md) |
 | A refused image's glyph | [depictions and likenesses idea](../../../ideas/depictions-and-likenesses.md) |
 | The thumbnail pass reopening a closed project (audit L9 (c)) | [project open and close idea](../../../ideas/project-open-and-close.md) |
@@ -104,16 +103,16 @@ One damaged File row costs one tile, not a page. Today a File row whose checksum
 
 | ID | Decision | Why | Rejected |
 | --- | --- | --- | --- |
-| D-1 | `ReadRelPath(f File) string` drops its error: a type off the allowlist, a checksum or a path that does not parse, all give `""`. It is the one tolerant parse; `RelPaths`, `existingSourceCoverThumb` and `Plan` call it | Working rule (Batch 2): one parse, no path and no error | A second function beside `ReadRelPath` — two read rules |
+| D-1 | `ReadRelPath(f File) string` drops its error: a type off the allowlist, a checksum or path that does not parse, all give `""`. Every path reader calls it | Working rule (Batch 2): one parse, no path and no error | A second function beside `ReadRelPath` — two read rules |
 | D-2 | `files.LookupWithPath` *(new)* reads one File by id with its path: a missing row is `File{ID: id}` with no path and no error. Errors only from the database, or `ErrInvalid` for an id not 16 bytes | The one-row twin of `RelPaths` | Each caller mapping `ErrNoRows` (today's three ways) |
 | D-3 | A missing row gives the Artifact a file ref holding only the File id | It reads as a file off the allowlist does (Reach); Add file, which the engine would refuse, is not offered | No file ref — Swift would offer Add file, which the engine refuses |
-| D-4 | `derivatives.Plan` reads the source File's path right after `raster.Supported` and before the existing-link lookup: a source with no path is `ErrUnprocessable`, a refusal, whether or not a thumbnail exists | One core rule for every `need` caller: a File the app will not show gets no preview | A path check in `artifactProto` — `SetSourceCover` would miss it |
+| D-4 | `derivatives.Plan` returns a stored link first, right after its spec check: a stored thumbnail is its own File and shows whatever the source row holds. With none stored, a missing source row is refused (`ErrInvalid`), a type that is not raster is `Skipped`, and a source with no path (D-1) is `ErrUnprocessable`; `need` records no job for any | The tile then agrees with the cover, list, search and cover check, which read the stored link | Source checks first — the tile would hide what the cover shows |
 | D-5 | `derivedRelPath(c, link) (string, error)`: `""` is no path; the `skipped` result goes | With D-2 it is `rel == ""` in both callers | — |
-| D-6 | `InsertTx` holds the reuse rule: when it finds the checksum on a `StageFile` stage (filename set), it records `reused` on the stage and appends `reuseChange`. Signature unchanged | One install path, one reuse rule; depictions and thumbnails have no filename | A rule in `FileTx` only — a picked file committed through `InsertTx` would drop it |
+| D-6 | `InsertTx` holds the reuse rule: finding the checksum on a stage with a filename (`StageFile`), it sets `reused` and appends `reuseChange`. Signature unchanged | One install path, one reuse rule; depictions and thumbnails have no filename | A rule in `FileTx` only — a picked file committed through `InsertTx` would drop it |
 | D-7 | `Staged.FileTx` *(new)* replaces `CommitFile`: `InsertTx` plus the `Result`, no rule of its own. A stage with no filename is `ErrInvalid` | The handler and `ingest.File` need `Reused` and `IngestedAs` | Changing `InsertTx`'s result — the interface cannot name `ingest.Result` |
 | D-8 | `artifacts.AttachFile` *(new)* holds the attach rule inside the write: it reads the row with `getTx`, refuses an Artifact that has a File (`ErrFileAlreadyAttached`), checks the File exists (`requireFile`) and sets `file_id` with the change `Update` records | The rule is read inside the write that acts on it | Keeping the preflight — two derivations of one rule |
-| D-9 | `artifacts.Update` no longer changes `file_id`: it keeps the stored one, refuses a different `FileID` (`ErrFileAlreadyAttached` when one is stored, `ErrInvalid` when none), and drops `requireFile` | Attaching is `AttachFile`'s; a rename never depends on a File row it does not change (AC-1.3) | Checking only a new File in `Update` — two attach paths |
-| D-10 | `IngestArtifactFile` is one `writes.Run[ingest.Result]`, action `update_artifact`: `FileTx`, then `AttachFile`; changes in that order | As today's last revision is named | A new action name — nothing reads action names but tests |
+| D-9 | `artifacts.Update` no longer changes `file_id` and drops `requireFile`. `FileID` not 0 or 16 bytes → `ErrInvalid` (first, as today). With a File stored: empty → `ErrInvalid` (as today), equal → saved, different → `ErrFileAlreadyAttached` (as today). Fileless: empty → saved, set → `ErrInvalid` (new) | Attaching is `AttachFile`'s; a rename never depends on a File row it does not change (AC-1.3) | Checking only a new File in `Update` — two attach paths |
+| D-10 | `IngestArtifactFile` is one `writes.Run[ingest.Result]`, action `update_artifact`: `FileTx`, then `AttachFile`; changes in that order. A missing Artifact is `ErrInvalid` (today `sql.ErrNoRows`), a second attach `ErrFileAlreadyAttached`; either rolls the File back and `Settle` purges an object this stage installed | As today's last revision is named | A new action name — nothing reads action names but tests |
 | D-11 | `ingest.File` stages, then one `writes.Run` with action `create_file` whose closure is `FileTx`. A reuse is a `create_file` revision holding the `ingested_as` change | Tests and fixtures only | Looking up the checksum first to pick `reuse_file` — a second reuse decision |
 | D-12 | `damageCatalog` runs its statement through `dbtest.Damage` | A dangling `file_id` needs foreign keys off | A second harness helper |
 
@@ -132,15 +131,15 @@ One damaged File row costs one tile, not a page. Today a File row whose checksum
 | `reuseChange(existing files.File, filename string) rowchange.Change` *(new)* | func | `recordReuse` (goes) | The same change, without the `Tx` and `Result` |
 
 **Builds on.** `RelPaths`' tolerance (D-1 moves it into `ReadRelPath`); `resolveDepiction`'s in-write `InsertTx`; `latestRevisionTypes` and `dbtest.LatestRevision` for revision asserts; `dbtest.Damage`.
-**Deletes.** The handler's preflight `artifacts.Get` and hand-built `updated` Artifact in `IngestArtifactFile`; `Update`'s attach branch and its `requireFile` call; `Staged.CommitFile`, `reuseFile`, `recordReuse` (`core/ingest/file.go`); the `reuse_file` action; `derivedRelPath`'s `skipped` result; `existingSourceCoverThumb`'s "bad checksum for object path" error; `artifactProto`'s and `derivedRelPath`'s `ErrNoRows` handling; the keep/overwrite sentence of the `ingest` package doc; the `errChecksumTaken` fallback in `CommitFile` (the sentinel stays for `insertFile`; its doc says the write fails).
-**Next adds.** S20-19's helper wraps `UpdateArtifact`'s and `IngestArtifactFile`'s reads, which no longer fail on a damaged row. A later reader of one File's path calls `files.LookupWithPath`; a later `need` caller gets D-4's rule.
+**Deletes.** The handler's preflight `artifacts.Get` and hand-built `updated` Artifact in `IngestArtifactFile`; `Update`'s attach branch and its `requireFile` call; `Staged.CommitFile`, `reuseFile`, `recordReuse` (`core/ingest/file.go`); the `reuse_file` action; `derivedRelPath`'s `skipped` result; `existingSourceCoverThumb`'s "bad checksum for object path" error; `derivedRelPath`'s `ErrNoRows` handling; the keep/overwrite sentence of the `ingest` package doc; the `errChecksumTaken` fallback in `CommitFile` (the sentinel stays for `insertFile`; its doc says the write fails).
+**Next adds.** S20-19's helper wraps `UpdateArtifact`'s and `IngestArtifactFile`'s reads, which no longer fail on a damaged row. A later reader of one File's path calls `files.LookupWithPath`; a later reader of a source's thumbnail reads the stored link, as every reader does now.
 
 ### Reach
 
 | New path or state | Destination | Checked |
 | --- | --- | --- |
-| A file ref with an id and nothing else (D-3) | `macos/App/Platform/GenealogyStore.swift` `CatalogArtifact.hasFile`, `openableRelPath`, `fileDisplayName`; `SourceArtifactsSection.open` | `hasFile` true; `openableRelPath` nil, so `open` shows `L10n.ObjectOpen.refused` with the ref as the name (`fileDisplayName` falls back to it) — the path a file off the allowlist takes since S18-18 |
-| A File with no path reaching `Plan` (D-4) | `thumbnailPass.need` from `artifactProto` and `SetSourceCover` | Refused (`derivatives.Refused`), so `need` returns nil and records no job, even with a thumbnail link stored |
+| A file ref with an id and nothing else (D-3) | `macos/App/Platform/GenealogyStore.swift` `CatalogArtifact.hasFile`, `openableRelPath`, `fileDisplayName`; `SourceArtifactsSection.open` | `openableRelPath` nil, so `open` shows `L10n.ObjectOpen.refused` named by the ref — S18-18's path for a file off the allowlist |
+| A File with no path or no row, and no thumbnail, reaching `Plan` (D-4) | `thumbnailPass.need` from `artifactProto` and `SetSourceCover` | Refused (`derivatives.Refused`), so `need` returns nil and records no job; `SetSourceCover` then refuses the cover in `requireRasterCoverArtifact` (`ErrCoverNotImage`) |
 | An attach revision holding a File change | `effects.Resolve` for `files` (`core/database/effects/registry.go`) | Its Source scope resolves through `artifacts.file_id` in the same write; the Source is reprojected already |
 
 ### Scale
@@ -150,7 +149,7 @@ At the map's Scale (a Source page of 500 Artifacts): `artifactProto` still reads
 ### Edges
 
 - **Assumptions.** `fileRefProto` given `File{ID}` (D-3) fills the id and no type identifiers (T-5). `InsertTx`'s lookup and insert share one transaction in the held session; a checksum taken between them fails the attach with `errChecksumTaken`, as it fails a depiction today.
-- **Neighbors.** A type off the allowlist and a good row: as today (S18-18's rows stay green). A bad checksum on the derived File only: the Artifact keeps its file path and shows no thumbnail (T-4). A damaged original with a good thumbnail: no thumbnail on the page (D-4), while the Source's cover, read lookup-only from the link, keeps it (Out). Mixed-case checksum from a legacy row in the cover join: still lower-cased and read.
+- **Neighbors.** A type off the allowlist and a good row: as today (S18-18's rows stay green). A bad checksum on the derived File only: the Artifact keeps its file path and shows no thumbnail (T-4). A damaged or missing original with a stored thumbnail: the thumbnail shows on the tile, the cover, the list and search alike (AC-1.1, AC-1.2); with none stored, none is made (AC-1.5). A source whose type is off the allowlist but has a stored thumbnail (only by damage) now shows it on the tile too, as its cover already does. Mixed-case checksum from a legacy row in the cover join: still lower-cased and read.
 - **Removed inputs.** A File row deleted under an Artifact (AC-1.2) keeps the Artifact's `file_id`; nothing repairs it, and Add file stays refused. A derivative link whose source File is gone: `Plan` refuses it (`ErrInvalid` is a refusal), as today.
 - **Real data.** None — no table- or seed-driven rule.
 - **Untrusted size.** None — no new list or loop over stored data.
@@ -166,7 +165,7 @@ None — no catalog change.
 | `core/database/files` | `ReadRelPath(f File) string` (D-1). `LookupWithPath` *(new)* (D-2). `RelPaths` drops its error branch for `ReadRelPath` |
 | `core/database/artifacts` | `AttachFile` *(new)* (D-8); `Update` (D-9) |
 | `core/database/searchindex` | `existingSourceCoverThumb` calls `ReadRelPath` with no error, lower-casing kept; its doc says a thumbnail row that cannot be read gives no cover thumbnail |
-| `core/derivatives` | `Plan` (D-4); its doc comment says a source with no path is refused |
+| `core/derivatives` | `Plan` (D-4); its doc comment states the order |
 | `core/ingest` | `InsertTx` (D-6). `FileTx` *(new)* (D-7). `File` (D-11). `CommitFile`, `reuseFile`, `recordReuse` go |
 
 ```go
@@ -177,7 +176,7 @@ func (s *Staged) FileTx(tx *sql.Tx) (Result, []rowchange.Change, error)
 
 `reuseChange` returns the change `recordReuse` returns today: entity `file`, `ActionUpdate`, field `ingested_as` with `Old` the stored name and `New` the picked name. `Result` is `{File, RelPath: s.rel, Reused: s.reused, IngestedAs: s.filename}`. A reuse under the same name still records the change, as today. A second `FileTx` on the stage returns the same `Result` and no changes, as `InsertTx` does.
 
-`AttachFile` refuses an id not 16 bytes and a missing Artifact with `ErrInvalid`. Its change is `rowchange.Updated("artifact", …)` over the same three fields `Update` records, with only `file_id` moving.
+`AttachFile` checks `tx`, both ids and `RequireUserID` as `Update` does, and refuses a missing Artifact with `ErrInvalid`. `FileTx` takes no user. Its change is `rowchange.Updated("artifact", …)` over the same three fields `Update` records, with only `file_id` moving.
 
 Errors: none new.
 
@@ -208,7 +207,7 @@ Check: `go build ./...` succeeds; `CGO_ENABLED=1 go test -tags fts5 ./core/datab
 
 **STEP-2 — The search cover and the thumbnail plan read through it**
 Files: `core/database/searchindex/searchindex.go`, `core/derivatives/ensure.go`.
-Do: D-4; the searchindex row in Go core. A `core/derivatives` test (`thumbnail_test.go`, beside "raster type off the allowlist has no object path") gains a row: a stored link and a source checksum `not-a-checksum` → `Plan` returns `ErrUnprocessable`.
+Do: D-4; the searchindex row in Go core (drop `fmt` from its imports if nothing else uses it). A `core/derivatives` test (`thumbnail_test.go`, beside "raster type off the allowlist has no object path") gains rows: no stored link and a source checksum `not-a-checksum` → `ErrUnprocessable`; a stored link and the source row deleted → the link; a stored link and the source type `application/x-sh` → the link.
 Check: `CGO_ENABLED=1 go test -tags fts5 ./core/database/searchindex/ ./core/derivatives/` passes.
 
 **STEP-3 — The handlers read a damaged File as no path**
@@ -218,17 +217,17 @@ Check: `CGO_ENABLED=1 go test -tags fts5 ./api/ffi/handlers/ -run 'TestGetSource
 
 **STEP-4 — A picked file is written inside the caller's write**
 Files: `core/ingest/stage.go`, `file.go`, `file_test.go`, `stage_test.go`.
-Do: D-6, D-7, D-11; delete `CommitFile`, `reuseFile`, `recordReuse`; T-7, T-8; the "CommitFile on a stage Go made is invalid" subtest calls `FileTx` inside a `writes.RunChanges` and expects `ErrInvalid`.
+Do: D-6, D-7, D-11; delete `CommitFile`, `reuseFile`, `recordReuse`. Rewrite the `core/ingest/file.go` package doc (a reuse records `ingested_as` in the caller's revision; the keep/overwrite sentence goes), the `File` doc, `SetFilename`'s doc (no keep/overwrite choice), and the `StageFile` bullet of the `Staged` doc in `stage.go` (it names `FileTx`); T-7, T-8; the "CommitFile on a stage Go made is invalid" subtest calls `FileTx` inside a `writes.RunChanges` and expects `ErrInvalid`.
 Check: `CGO_ENABLED=1 go test -tags fts5 ./core/ingest/` passes.
 
 **STEP-5 — The attach is one commit, and a rename never reads the File**
 Files: `core/database/artifacts/artifacts.go`, `artifacts_test.go`; `core/database/sourcemove/sourcemove_test.go` (its attach moves to `AttachFile`); `api/ffi/handlers/artifacts.go`, `artifacts_test.go`.
-Do: D-8, D-9, D-10; T-5, T-9, T-10, T-11. Any other test that attaches through `Update` moves to `AttachFile`.
+Do: D-8, D-9, D-10; T-5, T-9, T-10, T-11. Two tests attach through `Update` and move to `AttachFile`: `artifacts_test.go` "attach first file then reject replace" (its replace now goes to `AttachFile` too) and `sourcemove_test.go` line 872. Every other `Update` call in tests only relabels.
 Check: `CGO_ENABLED=1 go test -tags fts5 ./core/database/... ./api/ffi/handlers/` passes; `rg -n 'CommitFile|reuse_file|recordReuse|reuseFile' core api` prints nothing.
 
 **STEP-6 — Guidance**
-Files: `.agents/skills/add-ffi-handler/SKILL.md` line 69; `core/ingest/file.go` package doc and `File` doc; `core/ingest/stage.go` `Staged` doc (the `StageFile` bullet names `FileTx`); `core/database/files/files.go` `ReadRelPath` doc; `docs/application-stack.md` "Read path"; `docs/source-layer-data-model.md` the object-path paragraph (its sentence on a `media_type` off the allowlist) and the derivative-Files paragraph.
-Do: line 69 says the write installs the object through `Staged.FileTx` (a picked file) or `InsertTx` (an image or derived bytes), and a one-File path comes from `files.LookupWithPath` or `files.ReadRelPath`. The two domain docs say: a File row that is missing, or whose checksum, path or type does not parse, has no path and no error, and its original gets no thumbnail. The package doc says a reuse records `ingested_as` in the caller's revision, and drops the keep/overwrite sentence.
+Files: `.agents/skills/add-ffi-handler/SKILL.md` line 69; `core/database/files/files.go` `ReadRelPath` doc; `docs/application-stack.md` "Read path"; `docs/source-layer-data-model.md` the object-path paragraph (its sentence on a `media_type` off the allowlist) and the derivative-Files paragraph (line 557).
+Do: line 69 says the write installs the object through `Staged.FileTx` (a picked file) or `InsertTx` (an image or derived bytes), and a one-File path comes from `files.LookupWithPath` or `files.ReadRelPath`. The two domain docs say: a File row that is missing, or whose checksum, path or type does not parse, has no path and no error, and its original gets no thumbnail. 
 Check: `python3 scripts/check-guidance-names.py` passes.
 
 **STEP-7 — Docs**
@@ -243,17 +242,17 @@ Commits: one per behavior. The subject is one full imperative sentence that says
 | ID | Layer | File · test | Case: input → expected | Covers |
 | --- | --- | --- | --- | --- |
 | T-1 | Go | `core/database/files/files_test.go` `TestReadRelPath` | Rows: png → path; type off allowlist → `""`; empty type → `""`; checksum `abcd` → `""`; 64 × `z` → `""` | D-1 |
-| T-2 | Go | `files_test.go` `TestRead` *(new)* | Stored png → its File and path; stored row with checksum `zz…` → its File, `""`; unknown id → `File{ID: id}`, `""`, nil; 3-byte id → `ErrInvalid` | D-2 |
-| T-3 | Go | `api/ffi/handlers/sources_test.go` `TestGetSourceWorkspace` new rows "a checksum that does not parse keeps the file and drops its path" and "a missing File row keeps its id and drops the rest" | Damage of AC-1.1 / AC-1.2 → as AC-1.1 / AC-1.2 | AC-1.1, AC-1.2, D-3, D-4 (a thumbnail link exists in the fixture) |
+| T-2 | Go | `files_test.go` `TestLookupWithPath` *(new)* | Stored png → its File and path; stored row with checksum `zz…` → its File, `""`; unknown id → `File{ID: id}`, `""`, nil; 3-byte id → `ErrInvalid` | D-2 |
+| T-3 | Go | `api/ffi/handlers/sources_test.go` `TestGetSourceWorkspace` new rows "a checksum that does not parse keeps the file and drops its path" and "a missing File row keeps its id and drops the rest" | `UPDATE files SET checksum_sha256 = 'not-a-checksum' WHERE id IN (SELECT file_id FROM artifacts)` / `DELETE FROM files WHERE id IN (SELECT file_id FROM artifacts)` (the thumbnail link and its derived File stay) → as AC-1.1 / AC-1.2: `thumbnail_rel_path` equals the one read before the damage | AC-1.1, AC-1.2, D-3, D-4 |
 | T-4 | Go | `sources_test.go` row "cover thumbnail with a checksum that does not parse has no path" in `TestListSources` and in `TestGetSourceWorkspace` | Damage of AC-1.4 → replies, cover `thumbnail_rel_path` empty; the Artifact's own file keeps its path | AC-1.4 |
-| T-5 | Go | `api/ffi/handlers/artifacts_test.go` `TestUpdateArtifactDamagedFile` *(new)* | Table over the damages of AC-1.1 and AC-1.2: `UpdateArtifact` label "Renamed" → reply label "Renamed", stored label "Renamed", `File.TypeIdentifiers` empty in the missing case | AC-1.3 |
-| T-6 | Go | `api/ffi/handlers/search_catalog_test.go` `TestSearchHitHidesDamagedCoverThumbnail` becomes a table over two damages of the cover's derived File (`WHERE id IN (SELECT derived_file_id FROM file_derivatives)`): type `application/x-sh` (today's) and checksum `not-a-checksum`; `api/ffi/handlers/cover_test.go` `TestSetSourceCover` gains the AC-1.5 row (`UPDATE files SET checksum_sha256 = 'not-a-checksum' WHERE id IN (SELECT file_id FROM artifacts)`, the thumbnail link kept) | `UpdateSource` and `SetSourceCover` reply; the hit and the Source have no thumbnail | AC-1.4, AC-1.5, D-4 |
+| T-5 | Go | `api/ffi/handlers/artifacts_test.go` `TestUpdateArtifactDamagedFile` *(new)* | Table over T-3's two statements: `UpdateArtifact` label "Renamed" → reply label "Renamed", stored label "Renamed", `File.TypeIdentifiers` empty in the missing case | AC-1.3 |
+| T-6 | Go | `api/ffi/handlers/search_catalog_test.go` `TestSearchHitHidesDamagedCoverThumbnail` becomes a table over two damages of the cover's derived File: type `application/x-sh` (today's) and checksum `not-a-checksum`; `api/ffi/handlers/cover_test.go` `TestSetSourceCover` gains the AC-1.5 row (`DELETE FROM file_derivatives`, then `UPDATE files SET checksum_sha256 = 'not-a-checksum' WHERE id IN (SELECT file_id FROM artifacts)`) | As AC-1.4 and AC-1.5 | AC-1.4, AC-1.5, D-4 |
 | T-7 | Go | `core/ingest/file_test.go` `TestFile` "dedup same bytes records the reuse in its revision" | Second `File` of the same bytes → `Reused`, `IngestedAs` "b.bin", stored name "a.bin"; two `create_file` revisions, none `reuse_file`; the latest holds one `file update` with `ingested_as` "a.bin" → "b.bin" | D-6, D-11 |
 | T-8 | Go | `core/ingest/stage_test.go` `TestStagedSettle` "a failed picked-file write leaves no row and no object" *(new)* | `StageFile`; `writes.RunChanges` whose closure calls `FileTx` and then returns an error; `Settle` → no `files` row, no object, no temp | AC-2.3, D-7 |
 | T-9 | Go | `artifacts_test.go` `TestCreateArtifactAndIngest` | `latestRevisionTypes` after the ingest → exactly `["file create", "artifact update"]`; line 78's `assertAuditActionPresent(…, "create_file")` becomes a check that no `create_file` revision exists | AC-2.1 |
 | T-10 | Go | `artifacts_test.go` `TestIngestArtifactFileReuse` *(new)* | Ingest "a.png" on one Artifact, the same bytes as "b.png" on another → second reply `Reused`, name "a.png"; latest revision `update_artifact` holds `file update` (`ingested_as` "a.png" → "b.png") and `artifact update`; no `reuse_file` revision | AC-2.2 |
 
-| T-11 | Go | `core/database/artifacts/artifacts_test.go` `TestArtifactAttachFile` *(new)* | Table. `AttachFile`: fileless Artifact + stored File → `file_id` set, one `artifact update` change; Artifact with a File → `ErrFileAlreadyAttached`; id with no File row → `ErrInvalid`. `Update`: Artifact whose File row is deleted (`dbtest.Damage`), new label → saved; fileless Artifact given a `FileID` → `ErrInvalid`; Artifact with a File given another → `ErrFileAlreadyAttached` | D-8, D-9, AC-1.3 |
+| T-11 | Go | `core/database/artifacts/artifacts_test.go` `TestArtifactAttachFile` *(new)* | Table. `AttachFile`: fileless Artifact + stored File → `file_id` set, one `artifact update` change; Artifact with a File → `ErrFileAlreadyAttached`; id with no File row → `ErrInvalid`. `Update`: Artifact whose File row is deleted (`dbtest.Damage` with T-3's `DELETE`), new label → saved; fileless Artifact given a `FileID` → `ErrInvalid`; Artifact with a File given another → `ErrFileAlreadyAttached` | D-8, D-9, AC-1.3 |
 
 Must stay green: everything `scripts/check-pr.sh` runs. Most likely to break: the `ingest.File` callers that count revisions (`core/database/artifacts`, `sources`, `sourcecopy`, `sourcemove`, `audit` `TestSourceScopes`, `effects`); `TestIngestStagesBeforeSession`; `TestEveryAuditedWriteReturnsEffects`.
 
@@ -264,7 +263,7 @@ Must stay green: everything `scripts/check-pr.sh` runs. Most likely to break: th
 - [ ] Every T-# in §8 exists and passes
 - [ ] scripts/check-pr.sh prints check-pr: PASS (gofmt, go vet, go test, Xcode tests with no Swift warning, catalog and plan-doc checks)
 - [ ] No Out line was implemented; no code outside §4 / §6 was refactored
-- [ ] Sweep: `CommitFile`, `recordReuse`, `reuseFile`, `reuse_file` and `derivedRelPath`'s `skipped` `rg`'d across `.agents/`, `.cursor/rules/`, `docs/*.md`, `core/`, `api/` with no hit left; `scripts/check-guidance-names.py` passes (check-pr runs it)
+- [ ] Sweep: `CommitFile`, `recordReuse`, `reuseFile`, `reuse_file`, `files.Read(` and the `existingSourceCoverThumb` doc at `searchindex.go:629` `rg`'d across `.agents/`, `.cursor/rules/`, `docs/*.md`, `core/`, `api/` with no hit left; `scripts/check-guidance-names.py` passes (check-pr runs it)
 - [ ] Version bump: patch (VERSION, core/version.go, MARKETING_VERSION together)
 - [ ] This plan: Status → Landed in #N (date); a Landed note lists every difference from the plan
 - [ ] deployment-plan.md: map row status; completed.md: one short paragraph of what shipped
@@ -286,6 +285,8 @@ Must stay green: everything `scripts/check-pr.sh` runs. Most likely to break: th
 
 - `observations.StagedFile` must change for D-6 or D-7 to work.
 - A production caller other than `IngestArtifactFile` sets `file_id` through `artifacts.Update` (D-9 assumes none).
+- A `core/derivatives` test expects a refusal or `Skipped` while a thumbnail link is stored for the source (D-4 returns the link).
+- T-5's missing-row case fails in a read the plan does not name (the Source's reprojection or `effects` reading the Artifact's File row).
 - `latestRevisionTypes` after an ingest shows any change beside `file` and `artifact` (an audit scope or effect the plan did not name).
 - A test outside §8 fails because a damaged row now reads as no path where it expected an error, and the expectation was not about a damaged row.
 - `TestEveryAuditedWriteReturnsEffects` fails on `IngestArtifactFile`.

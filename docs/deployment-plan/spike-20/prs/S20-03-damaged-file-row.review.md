@@ -1,7 +1,7 @@
 # Review — S20-03 A damaged File row never hides a page
 
-**Verdict:** pending round 2
-**Rounds:** 1. **Reviewers:** maintainability (opus), executability (sonnet)
+**Verdict:** Fits with changes — Ready with changes; every finding answered
+**Rounds:** 2. **Reviewers:** maintainability (opus), executability (sonnet)
 
 ## To user
 
@@ -12,7 +12,7 @@ None.
 - A missing File row gives the Artifact a file ref holding only its id, so it reads like a file off the allowlist (plain tile; Open says it cannot be opened) and Add file is not offered (D-3).
 - The attach revision keeps the action name `update_artifact`; the fixtures' `ingest.File` keeps `create_file`, also for a reuse (D-10, D-11).
 - `artifacts.Update` no longer attaches: `AttachFile` is the one attach path, and a rename never checks the File row (D-8, D-9). This came from X-1 and M-3.
-- A damaged original gets no thumbnail on the Source page even when one is stored, through `derivatives.Plan`. The Source's cover still reads its stored thumbnail, because cover reads never go through `Plan` (D-4, Out).
+- A stored thumbnail shows wherever it is read, even when its original is damaged or missing: `derivatives.Plan` returns the stored link first (D-4). So the tile, the cover, the list and search agree. With no thumbnail stored, a damaged original gets none and cannot become the cover (`ErrCoverNotImage`). Hiding a damaged original's thumbnail everywhere is the other choice. It would need one rule that every thumbnail reader goes through. Say if you want that instead.
 - `ingest.SetFilename` and `lookupFile` have no production caller (M-7). The plan leaves them alone. Deleting them is a small quick PR if you want it.
 
 ## Round 1
@@ -68,11 +68,49 @@ None.
 ### M-8 · nit · A reuse through `ingest.File` is a `create_file` revision
 **Answer:** Logged; tests and fixtures only (D-11).
 
+## Round 2
+
+Fresh reviewers checked the round-1 answers against the code. Every answer holds except X-3, whose AC-1.5 claim came from round 1's `Plan` reorder (M-9).
+
+### M-9 · blocker · D-4's reorder made the tile and the Source cover disagree
+Only `thumbnailPass.need` goes through `Plan`. `existingThumbnailRelPath`, `sourceCoverThumbnails`, `existingSourceCoverThumb` and `requireRasterCoverArtifact` read the stored link alone, so a damaged original would show its thumbnail on the cover and not on its tile, and T-6 could not pass.
+**Answer:** Fixed. D-4 now has `Plan` return a stored link first, so every reader agrees. A missing original's stored thumbnail now shows on its tile as it does on the cover. AC-1.1, AC-1.2 and AC-1.5, T-3 and T-6, the `core/derivatives` rows, Neighbors and Reach are rewritten, and the Out row is gone. AC-1.5 now expects `ErrCoverNotImage` for an Artifact with no thumbnail. The choice is in Writer's own calls.
+
+### X-9 · blocker · `Update`'s `FileID` cases left open
+**Answer:** Fixed — D-9 gives every case; only "fileless, set" changes (to `ErrInvalid`).
+
+### X-10 · blocker · STEP-5's `rg` cannot pass before the `ingest` docs change
+**Answer:** Fixed — the `ingest` doc rewrites moved into STEP-4.
+
+### X-11 · major · Which tests attach through `Update`
+**Answer:** Fixed — STEP-5 names the two (`artifacts_test.go` "attach first file then reject replace", `sourcemove_test.go` line 872). The other calls only relabel (`scopes_test.go` `runArtifactUpdate`, `conclusiondetails_test.go`, `records_test.go`, `evidence_graphs_test.go`).
+
+### X-12 · major · `AttachFile` input checks
+**Answer:** Fixed — Go core.
+
+### X-13 · major · A missing Artifact in `IngestArtifactFile`
+**Answer:** Fixed — D-10 names both errors and the rollback; `TestIngestStagesBeforeSession`'s "refuses and leaves nothing" holds, because `Settle` purges an object only this stage installed.
+
+### X-14 · minor · Damage statements
+**Answer:** Fixed — T-3 gives both statements; T-5 and T-11 use them.
+
+### X-15 · minor · A read the plan does not name; STEP-3's size
+**Answer:** Fixed for the read (a Stop condition). Declined for the split: STEP-3 is one behavior (the handlers read a damaged File as no path) and runs one check.
+
+### X-16 · minor · Wording
+**Answer:** Fixed — Deletes, `TestLookupWithPath`, the `fmt` import, the sweep, line 557.
+
+### Leftovers in M-reviewer's answer lines
+- `UpdateArtifact`'s preflight `artifacts.Get`: Declined here. The handler builds the updated Artifact from that row (ref, Source, File). S20-19 reshapes this handler's reads next.
+- `SetFilename`'s own doc keeps the keep/overwrite promise: Fixed in STEP-4.
+
 ## Cost
 
-Plan: 4,127 words at round 1; 4,553 after the answers (10.3% more, after a trim).
+Plan: 4,127 words at round 1; 4,779 at the verdict (16% more after two trims). Most of the growth is the two new decisions the blockers needed: the attach in `artifacts.AttachFile` with `Update`'s cases, and `Plan`'s order. The plan is still under check-plan-docs' 5,500 warning.
 
 | Round | Reviewer | Model | Tokens |
 | --- | --- | --- | --- |
 | 1 | maintainability | opus | 155k |
 | 1 | executability | sonnet | 110k |
+| 2 | maintainability | opus | 155k |
+| 2 | executability | sonnet | 129k |
