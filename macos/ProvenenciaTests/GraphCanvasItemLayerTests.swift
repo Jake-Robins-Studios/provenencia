@@ -486,12 +486,13 @@ struct GraphCanvasItemLayerTests {
 
         layer.update([liveItem("a", model: "v2", counter: counter)])
         layer.update([liveItem("a", model: "v1", counter: counter)])
+        first.updateLayer()
+        let painted = try #require(first as? SizedView).paints
         layer.live = nil
         #expect(layer.view(for: "a") === first)
         #expect(counter.counts["a"] == 1)
         #expect(first.subviews.isEmpty)
         #expect(first.contentSize == CGSize(width: 100, height: 80))
-        let painted = try #require(first as? SizedView).paints
         first.updateLayer()
         #expect(try #require(first as? SizedView).paints > painted)
     }
