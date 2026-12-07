@@ -112,7 +112,7 @@ These are the calls for this spike. PR plans treat them as binding.
 ### Spike-wide
 
 - **Every high and medium item ships, less H4 and M1; a low item rides or is parked** (user, 2026-12-07). M1 left the spike after the map review (Batch 3's rule). Items that share files or one concern are one PR. A PR that finds a parked item in its way says so in its ship log and leaves it.
-- **The Citation composer gets no new work** (user, 2026-12-01, Spike 18's rule, in force until the composer's redesign). No PR here changes a file under `Features/CitationComposer` except where its own work needs it.
+- **The Citation composer gets no new work** (user, 2026-12-01, Spike 18's rule, in force until the composer's redesign, which is Spike 19). No PR here changes a file under `Features/CitationComposer` except where its own work needs it.
 - **The metadata board's UI is not changed** (user, 2026-12-07: H4 waits for the redesign). S20-10's rule about open drafts binds the Metadata fields page, the Properties page and the omnibar, not `Features/MetadataBoard`.
 - **No migration carries stored data** (user, 2026-11-22). S20-02Q changes what is stored from now on: an address already stored in lower case stays as it is, since its typed case is gone. S20-04 writes no audit rows for deletes made before it.
 
@@ -261,6 +261,15 @@ Which PRs can run in parallel: the batches are independent of each other, and so
 - The close also added, to the builder question in [`ideas/event-titles-review.md`](../../ideas/event-titles-review.md), two readers that title an Event outside the rule. S20-14 takes the builder and leaves the two readers there.
 - A Context line that names a Spike 17 plan or decision (S17-07's D-5, S17-08's D-12) means that plan in git history before `973812f`, or the decision as Spike 17's decisions note records it.
 - No open Spike 18 PR shares a file with a PR here. S18-33 and S18-38 landed on 2026-12-07; S18-36 changes the kit's text controls, which no PR here edits.
+
+**Spike 19 opened on 2026-12-07, after this map was reviewed** ([Spike 19's map](../spike-19/deployment-plan.md)). It puts Observation entry on the Evidence graph's cards and makes the Citation composer a Citation editor, so it is the composer redesign the spike-wide rule waits for. No PR here waits on one of its PRs. These rows share a file with one, and whichever lands second rebases:
+
+- **S20-11 and S19-23** both edit `CatalogQueryRegistry.swift`, `catalog-caches.md` and `add-workspace-place`: S19-23 declares a patch on `.evidenceGraph`, and S20-11 changes what `deletedWith` declares, on the `.citationsByArtifact` entry among others. S20-11 also moves two tests in `CitationComposerModelTests`, a file S19-16 cuts down; S20-11's plan reads that file as it stands then.
+- **S20-04 and S19-23** both read or edit `core/database/effects/registry.go`: S20-04 reads its declaration of the owned tables, and S19-23 changes the Observation effect.
+- **S20-09Q and S19-01** both edit `EvidenceGraphView.swift`, which S19-01 splits by job. S20-09Q is quick and can land first; after S19-01 its one line is in whichever file reads the graph's presence.
+- **S20-10 and S19-08** both use `PVInlineDraft`: S20-10 adds the refusal, and S19-08's card row holds a draft of that type. Spike 19 decided that a click off a card closes an open row and discards what was typed, with no question, so a card does not call the refusal. This spike's rule, "An action inside a page never replaces an open draft", binds the pages S20-10 names; the card row is Spike 19's exception.
+- **S20-07Q, S20-21Q and S19-25** all edit `WorkspaceToolbar.swift`; S19-25 adds a focus section to it.
+- **S20-19 and S19-14.** S19-14 adds a write handler (Move to Citation). If S20-19 has landed, that handler makes its read after the commit through S20-19's helper, as `add-ffi-handler` will say.
 
 ### Dependencies at a glance
 

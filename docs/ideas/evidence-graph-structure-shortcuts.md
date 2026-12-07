@@ -1,6 +1,6 @@
 # Evidence authoring shortcuts
 
-**Status:** idea, 2026-10-12 (structure clusters) / 2026-09-23 (field hints). Structure shortcuts considered for Spike 14 Batch 7 (2026-11-04) and left here — too large for an odds-and-ends batch (modal patterns, composer handoff, paste). Not scheduled.
+**Status:** idea, 2026-10-12 (structure clusters) / 2026-09-23 (field hints). Structure shortcuts considered for Spike 14 Batch 7 (2026-11-04) and left here — too large for an odds-and-ends batch (modal patterns, composer handoff, paste). Not scheduled; the user means to take the structure shortcuts in Spike 21, on top of [Spike 19](../deployment-plan/spike-19/evidence-entry-on-cards.md)'s selected Citation, which settles the composer handoff (user, 2026-12-07).
 
 Two ways to cut retyping when building an Evidence graph: place a common cluster in one action (or paste one already on the canvas), and cheap field hints from transcription after the Artifact has text.
 

@@ -18,14 +18,14 @@ Use this folder when something useful pops up mid-work and would otherwise get l
 
 ### Evidence graph and canvas
 
-- [`evidence-graph-followups.md`](evidence-graph-followups.md) — card image memory, upward shadows, P3 color drift, keyboard multi-select, reloading sign, a deleted graph's notice naming it and leaving to its Source
-- [`evidence-graph-structure-shortcuts.md`](evidence-graph-structure-shortcuts.md) — place or paste a common cluster; field hints from transcription
+- [`evidence-graph-followups.md`](evidence-graph-followups.md) — card image memory, keyboard multi-select, reloading sign, primary subject, a stale label after a Property rename, a deleted graph's notice naming it and leaving to its Source
+- [`evidence-graph-structure-shortcuts.md`](evidence-graph-structure-shortcuts.md) — place or paste a common cluster (meant for Spike 21); field hints from transcription
 - [`graph-canvas-second-host.md`](graph-canvas-second-host.md) — what a family-tree canvas host still needs from GraphCanvas
 
 ### Citation composer and media
 
-- [`evidence-entry-on-cards.md`](evidence-entry-on-cards.md) — arm a Citation on the graph and type Observations into the Subject cards; the composer shrinks to a Citation editor (dogfood 2026-12-01)
-- [`citation-composer-followups.md`](citation-composer-followups.md) — bridge-mode subject filter; cropped citation preview; a citation preview beside each metadata board (from S15-65); the composer's two columns remembering their scroll
+- [`citation-window.md`](citation-window.md) — a read-only window showing a Citation's page and region beside the graph (parked from Spike 19)
+- [`citation-composer-followups.md`](citation-composer-followups.md) — a citation preview beside each metadata board (from S15-65)
 - [`depictions-and-likenesses.md`](depictions-and-likenesses.md) — Spike 10 / 14 leftovers (page-change confirm, PDF Artifact thumbnails, audit items)
 - [`gallery-viewer-whole-image.md`](gallery-viewer-whole-image.md) — the picture viewer shows the whole source image with the likeness outlined on hover; PDF pages through the crop code (user, 2026-12-03)
 - [`audio-video-sources.md`](audio-video-sources.md)
@@ -88,6 +88,5 @@ Use this folder when something useful pops up mid-work and would otherwise get l
 - [`project-open-and-close.md`](project-open-and-close.md) — the thumbnail pass reopening a closed project, an identity file that cannot be read, migrating before the lock (2026-12-07 audit)
 - [`unsaved-work-followups.md`](unsaved-work-followups.md) — Sign out and Close project discard drafts before their own question (2026-12-07 audit)
 - [`voiceover-followups.md`](voiceover-followups.md) — a research label is read as if it were a name (2026-12-07 audit)
-- [`keyboard-regions.md`](keyboard-regions.md) — Tab crosses from the sidebar into the page by geometry; focus sections per region, the sidebar as one stop, a "next region" command (user, 2026-12-05)
 
 Closed spikes (decisions, not PR order): [`docs/deployment-plan/archive/`](../deployment-plan/archive/).

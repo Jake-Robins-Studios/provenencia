@@ -78,7 +78,7 @@ Dropping a card on the Evidence graph rebuilds no card text and no content snaps
 | `.citationsByArtifact` keys of a deleted graph (two ids, no `ownId`) | Spike 20's [S20-11](../../spike-20/deployment-plan.md#s20-11--hidden-source-pages-count-toward-the-cache-cap) (pulled in from the ideas folder, 2026-12-07) |
 | The fake composing a delete's effects | S18-38 |
 | Property usage counts as their own key | S18-11 |
-| Rows stop carrying cells; the composer awaits the positions key | [`docs/ideas/evidence-graph-followups.md`](../../../ideas/evidence-graph-followups.md#the-rows-still-read-positions) |
+| Rows stop carrying cells; the composer awaits the positions key | [Spike 19, S19-16](../../spike-19/deployment-plan.md#s19-16--observations-leave-the-composer) |
 
 ## 4. Current state
 

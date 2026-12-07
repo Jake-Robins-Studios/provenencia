@@ -1,6 +1,6 @@
 # Keyboard regions: Tab that stays in its area
 
-**Status:** idea only, not roadmapped (user, 2026-12-05). Changes how every page is reached by keyboard, so it wants a spike of its own or a batch in one, with a Claude Design brief for any visible part (a region focus ring, a shortcut in the menus).
+**Status:** design for [Spike 19](README.md). Raised 2026-12-05 as an idea; pulled into Spike 19 on 2026-12-07 so the Evidence graph's keyboard work and the window's regions are one model (user). PR order is the [map](deployment-plan.md). [Settled for Spike 19](#settled-for-spike-19) records the calls; the sections before it are the original analysis.
 
 ## The problem
 
@@ -63,16 +63,25 @@ Talked through with the user; to settle when this is implemented.
 
 Whatever the default, a command in a menu can be rebound per app in System Settings › Keyboard › Keyboard Shortcuts › App Shortcuts, so a clash with someone's own tools is fixable by them.
 
+## Settled for Spike 19
+
+Agreed with the user 2026-12-07.
+
+- **All four directions are in:** focus sections, the sidebar as one stop, a "next region" command with a visible cue, and named regions for VoiceOver.
+- **The "next region" key is ⌃` (⌃⇧` back),** as leaned above. It moves sidebar → toolbar → page and round, on every page, the Evidence graph included. A Next Region / Previous Region menu item carries it, so it is rebindable. The PR that ships it checks on a Mac that macOS doesn't take the key.
+- **Two keys, two jobs.** ⌃` moves between the window's regions. ⌃Tab keeps its macOS meaning, leaving a view that keeps Tab for itself: on the graph it leaves the cards for the page's next section (the add-card toolbar, the Citations control). Nothing else in the app rebinds ⌃Tab.
+- **The canvas is one page section whose stops are its own business.** Its cards and their parts belong to the canvas's focus model ([evidence entry §7](evidence-entry-on-cards.md#7-keyboard-and-voiceover)); the toolbar and the Citations control are focus sections around it.
+
 ## Open questions
 
-- Whether "sidebar as one stop" should wait for the sidebar to become a native `List`, or be done on `PVSidebarNav` as it is.
-- Whether a "next region" shortcut is wanted at all once regions are single Tab stops, and if so which (see "Choosing a shortcut").
+Left for the PR plans:
+
+- Whether "sidebar as one stop" is done on `PVSidebarNav` as it is or waits for a native `List` (S19-26's plan).
 - Whether the toolbar is one region (Back/Forward, breadcrumbs, omnibar) or the omnibar is its own, since ⌘K already reaches it.
-- How this meets the Evidence graph canvas, which has its own keyboard model (cards, multi-select in [`evidence-graph-followups.md`](evidence-graph-followups.md)): the canvas is probably one region whose stops are its own business.
 - Full Keyboard Access (System Settings › Keyboard › Keyboard navigation) changes whether buttons are Tab stops at all; test with it on and off.
 
 ## Related
 
-- [`macos-client-patterns.md` § 9](../macos-client-patterns.md#9-window-widths-regular-and-wide) — `FocusKeeper` and Wide rule 5, which keep the keyboard across a width change; region sections must not break that.
-- [`metadata-board-redesign.md`](metadata-board-redesign.md) — the board's own focus and keyboard bugs.
-- [`kit-layering.md`](kit-layering.md) — hand-built focus rings in the kit.
+- [`macos-client-patterns.md` § 9](../../macos-client-patterns.md#9-window-widths-regular-and-wide) — `FocusKeeper` and Wide rule 5, which keep the keyboard across a width change; region sections must not break that.
+- [`metadata-board-redesign.md`](../../ideas/metadata-board-redesign.md) — the board's own focus and keyboard bugs.
+- [`kit-layering.md`](../../ideas/kit-layering.md) — hand-built focus rings in the kit.

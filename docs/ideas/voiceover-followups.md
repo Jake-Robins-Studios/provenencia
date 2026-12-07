@@ -8,4 +8,4 @@ From the [2026-12-07 app-wide audit](../deployment-plan/spike-20/app-audit.md) (
 
 Options: say "research label" after the words, as a trait or a hint; or say it only where a title stands alone (a page header, a list row) and not inside a sentence.
 
-Related: [`keyboard-regions.md`](keyboard-regions.md) for the keyboard side.
+Related: [keyboard regions](../deployment-plan/spike-19/keyboard-regions.md), taken into Spike 19, for the keyboard side.
