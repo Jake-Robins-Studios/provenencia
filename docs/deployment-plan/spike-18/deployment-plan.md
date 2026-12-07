@@ -286,7 +286,7 @@ These are the calls for this spike. PR plans treat them as binding.
 | S18-37 | A board and its citation fill built-ins from one place | 11 | Go: one `sourcemetadata` helper fills the built-ins for boards and renders; a Citation's owners come from `catalogmodel` | — | — | [plan](prs/S18-37-one-place-fills-builtins.md) | Landed #1179 |
 | S18-38 | The fake seeds what Go composes | 11 | Swift tests: `FakeStore`'s name reconciliation, title choice (S17-16), record counts, list order, composed move effects, Property delete rules (S18-11) and invented subject type presentations (S17-02) go; tests seed values or read a Go-written fixture; one seeded read and the typed not-found code | — | S17-02, S17-16 | [plan](prs/S18-38-fake-seeds-what-go-composes.md) | Landed #1184 |
 | S18-39 | One scripting hook for the fake | 11 | Preparatory, Swift tests: an error, hold and call hook keyed by `CoreMethod`; `add-swift-test` names it | — | — | [plan](prs/S18-39-fake-script-hook.md) | Landed #1103 |
-| S18-99 | Spike close / docs | — | The ship logs' follow-ups triaged, [`archive-docs`](../../../.agents/skills/archive-docs/SKILL.md) | — | all | [plan](prs/S18-99-close-spike-18.md) | Planned |
+| S18-99 | Spike close / docs | — | The ship logs' follow-ups triaged, [`archive-docs`](../../../.agents/skills/archive-docs/SKILL.md) | — | all | [plan](prs/S18-99-close-spike-18.md) | Blocked — on #1187 |
 
 ## Design track
 
