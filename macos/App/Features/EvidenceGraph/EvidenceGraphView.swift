@@ -535,8 +535,8 @@ private struct EvidenceGraphHeader: View {
 
     private func actionCluster(iconOnly: Bool) -> some View {
         HStack(spacing: PVSpacing.space3) {
-            if !model.fileRows.isEmpty {
-                fileSelect(model.fileRows)
+            if !model.artifact.fileRows.isEmpty {
+                fileSelect(model.artifact.fileRows)
             }
             headerButtons(iconOnly: iconOnly)
         }
@@ -545,8 +545,8 @@ private struct EvidenceGraphHeader: View {
 
     private func headerButtons(iconOnly: Bool) -> some View {
         HStack(spacing: PVSpacing.space3) {
-            if !model.fileRows.isEmpty {
-                openFileButton(model.fileRows, iconOnly: iconOnly)
+            if !model.artifact.fileRows.isEmpty {
+                openFileButton(model.artifact.fileRows, iconOnly: iconOnly)
             }
             promoteAllButton(iconOnly: iconOnly)
             jumpToSourcePageButton(iconOnly: iconOnly)
@@ -554,12 +554,12 @@ private struct EvidenceGraphHeader: View {
     }
 
     private func fileSelect(_ rows: [EvidenceGraphFiles.Row]) -> some View {
-        let resolved = model.resolvedFileArtifactID
+        let resolved = model.artifact.resolvedFileArtifactID
         let projectDir = model.session.projectKey.projectDir
         return PVSelect(
             selection: Binding(
-                get: { model.resolvedFileArtifactID },
-                set: { model.selectFile($0) }
+                get: { model.artifact.resolvedFileArtifactID },
+                set: { model.artifact.selectFile($0) }
             ),
             options: rows.map { PVSelectOption(value: $0.id, label: $0.title) },
             size: .sm,
@@ -574,7 +574,7 @@ private struct EvidenceGraphHeader: View {
                 EvidenceGraphFileMenuRow(
                     row: row,
                     projectDir: projectDir,
-                    citationCount: model.citationCount(for: row.id)
+                    citationCount: model.artifact.citationCount(for: row.id)
                 )
             } else {
                 Text(verbatim: option.label)
@@ -584,21 +584,21 @@ private struct EvidenceGraphHeader: View {
     }
 
     private func openFileButton(_ rows: [EvidenceGraphFiles.Row], iconOnly: Bool) -> some View {
-        let resolved = model.resolvedFileArtifactID
+        let resolved = model.artifact.resolvedFileArtifactID
         let filename = rows.first(where: { $0.id == resolved })?.displayFilename ?? ""
         return PVButton(
             L10n.EvidenceGraph.openFile,
             variant: .secondary,
             size: .sm,
             icon: .externalLink,
-            loading: model.isOpeningFile,
+            loading: model.artifact.isOpeningFile,
             iconOnly: iconOnly
         ) {
-            Task { await model.openSelectedFile() }
+            Task { await model.artifact.openSelectedFile() }
         }
         .help(Text(L10n.EvidenceGraph.openFileHelp))
         .accessibilityLabel(Text(verbatim: L10n.EvidenceGraph.openFileAccessibility(filename: filename)))
-        .accessibilityValue(model.isOpeningFile ? Text(L10n.ObjectOpen.opening) : Text(verbatim: ""))
+        .accessibilityValue(model.artifact.isOpeningFile ? Text(L10n.ObjectOpen.opening) : Text(verbatim: ""))
         .accessibilityIdentifier("evidenceGraph.header.openFile")
     }
 

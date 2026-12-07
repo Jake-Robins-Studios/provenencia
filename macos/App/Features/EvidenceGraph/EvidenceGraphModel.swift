@@ -17,6 +17,8 @@ final class EvidenceGraphModel {
     let session: WorkspaceSession
     let store: any GenealogyStore
     let userID: String
+    /// The files row: the Artifact files the header lists and opens.
+    let artifact: EvidenceGraphArtifactModel
 
     /// The palette tool armed, if any. Holding Shift engages Select without arming it.
     var tool: EvidenceGraphTool?
@@ -59,17 +61,6 @@ final class EvidenceGraphModel {
     /// The selected cards, and the one Space or Return opened for its inner controls.
     /// A click or a rotor pick selects one; a rectangle selects several.
     var selection = GraphCanvasSelection()
-    /// The Artifact file the header select shows. May name a file that is gone;
-    /// read ``resolvedFileArtifactID``.
-    var selectedFileArtifactID = ""
-    /// Set when Open could not find the selected file. Cleared by choosing a file.
-    var fileOpenError: String?
-    /// True while Open makes the copy it hands to the file's app; a second Open waits for it.
-    private(set) var isOpeningFile = false
-    /// Replaced by tests.
-    var openObject: @MainActor (String, String) async -> ProjectFiles.ObjectRefusal? = {
-        await ProjectFiles.openObject(projectDir: $0, relPath: $1)
-    }
     /// Canvas while a drag has carried a card past the resting document.
     /// Cleared when the drop lands; the snapshot's own fit takes over.
     var liveCanvas: EvidenceGraphCanvas?
@@ -167,14 +158,6 @@ final class EvidenceGraphModel {
         CatalogQueryKey.connectRules(project: session.projectKey)
     }
 
-    private var workspaceKey: CatalogQueryKey {
-        CatalogQueryKey.sourceWorkspace(project: session.projectKey, sourceId: sourceID)
-    }
-
-    private var citationCountsKey: CatalogQueryKey {
-        CatalogQueryKey.citationCounts(project: session.projectKey, graphId: graphID)
-    }
-
     private var fieldsSnapshot: PropertiesSnapshot? {
         let handle: QueryHandle<PropertiesSnapshot>? = session.queryHandle(fieldsKey)
         return handle?.value
@@ -209,6 +192,7 @@ final class EvidenceGraphModel {
         self.session = session
         self.store = store
         self.userID = userID
+        artifact = EvidenceGraphArtifactModel(graphID: graphID, sourceID: sourceID, session: session)
     }
 
     /// Snapshot as loaded. Edges come from cited observations.
@@ -235,16 +219,14 @@ final class EvidenceGraphModel {
         let _: QueryHandle<PropertiesSnapshot> = session.query(fieldsKey)
         let _: QueryHandle<[CatalogSource]> = session.query(sourcesListKey)
         let _: QueryHandle<[CatalogEvidenceGraph]> = session.query(session.evidenceGraphsKey)
-        let _: QueryHandle<CatalogSourceWorkspace> = session.query(workspaceKey)
-        let _: QueryHandle<[String: Int]> = session.query(citationCountsKey)
+        artifact.warm()
         _ = await session.readyValue(graphKey) as EvidenceGraphRows?
         _ = await session.readyValue(positionsKey) as [String: CatalogGridCell]?
         _ = await session.readyValue(fieldsKey) as PropertiesSnapshot?
         _ = await session.readyValue(connectRulesKey) as [CatalogConnectRule]?
         _ = await session.readyValue(sourcesListKey) as [CatalogSource]?
         _ = await session.readyValue(session.evidenceGraphsKey) as [CatalogEvidenceGraph]?
-        _ = await session.readyValue(workspaceKey) as CatalogSourceWorkspace?
-        _ = await session.readyValue(citationCountsKey) as [String: Int]?
+        await artifact.ready()
         guard !Task.isCancelled else { return }
         if let message = connectRulesError {
             session.toasts.add(
@@ -278,58 +260,6 @@ final class EvidenceGraphModel {
         openingFocus = CGPoint(x: frame.midX, y: frame.midY)
     }
 
-    // MARK: Files (S10-20)
-
-    /// The Artifacts this graph links that have a file, in page order. Empty
-    /// until the workspace loads and when it fails to, and while the graph list
-    /// has no value.
-    var fileRows: [EvidenceGraphFiles.Row] {
-        guard let handle: QueryHandle<CatalogSourceWorkspace> = session.queryHandle(workspaceKey),
-              handle.status == .ready,
-              let workspace = handle.value
-        else { return [] }
-        return EvidenceGraphFiles.fileBearing(
-            session.linkedArtifacts(graphID: graphID, artifacts: workspace.artifacts) ?? [],
-            coverArtifactID: sourceRow?.coverArtifactID
-        )
-    }
-
-    /// The selected file when it is still listed, otherwise the cover or the first file.
-    var resolvedFileArtifactID: String {
-        let rows = fileRows
-        if rows.contains(where: { $0.id == selectedFileArtifactID }) {
-            return selectedFileArtifactID
-        }
-        return EvidenceGraphFiles.initialID(in: rows, coverArtifactID: sourceRow?.coverArtifactID) ?? ""
-    }
-
-    func citationCount(for artifactID: String) -> Int {
-        let handle: QueryHandle<[String: Int]>? = session.queryHandle(citationCountsKey)
-        return handle?.value?[artifactID] ?? 0
-    }
-
-    func selectFile(_ id: String) {
-        selectedFileArtifactID = id
-        fileOpenError = nil
-    }
-
-    /// Opens the selected file in its own app. Leaves the card selection and camera alone.
-    func openSelectedFile() async {
-        guard !isOpeningFile else { return }
-        let id = resolvedFileArtifactID
-        guard let row = fileRows.first(where: { $0.id == id }) else { return }
-        selectedFileArtifactID = id
-        fileOpenError = nil
-        isOpeningFile = true
-        defer { isOpeningFile = false }
-        guard let refusal = await openObject(session.projectKey.projectDir, row.relPath) else { return }
-        fileOpenError = L10n.ObjectOpen.message(
-            for: refusal,
-            filename: row.displayFilename,
-            missing: L10n.EvidenceGraph.fileNotFoundMessage(name: row.title, filename: row.displayFilename)
-        )
-    }
-
     /// The kinds the palette offers: the engine's placeable types in palette order. With
     /// no snapshot, or one that names no placeable type, every primary kind.
     var paletteKinds: [EvidencePrimaryKind] {
@@ -340,7 +270,7 @@ final class EvidenceGraphModel {
         guard canCite else { return }
         tool = .toggling(tool, to: .place(kind))
         clearHover()
-        if tool != nil { fileOpenError = nil }
+        if tool != nil { artifact.fileOpenError = nil }
     }
 
     func toggleConnect() {
@@ -355,7 +285,7 @@ final class EvidenceGraphModel {
         }
         tool = .toggling(tool, to: .connect(origin: nil))
         clearHover()
-        if tool != nil { fileOpenError = nil }
+        if tool != nil { artifact.fileOpenError = nil }
     }
 
     /// Arms or disarms Select. Available when the Source cannot be cited:
@@ -364,7 +294,7 @@ final class EvidenceGraphModel {
         tool = .toggling(tool, to: .select)
         if tool != nil {
             clearHover()
-            fileOpenError = nil
+            artifact.fileOpenError = nil
         }
     }
 

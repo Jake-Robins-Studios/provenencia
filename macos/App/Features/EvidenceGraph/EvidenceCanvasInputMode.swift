@@ -38,8 +38,8 @@ extension EvidenceGraphModel {
     /// read outranks the remaining notices because nothing on the canvas is current without the rows.
     var canvasNotice: EvidenceGraphCanvasNotice? {
         if pendingImpact == nil, let deleteError { return .deleteError(deleteError) }
-        if pendingImpact == nil, deleteError == nil, let fileOpenError,
-           resolvedFileArtifactID == selectedFileArtifactID
+        if pendingImpact == nil, deleteError == nil, let fileOpenError = artifact.fileOpenError,
+           artifact.resolvedFileArtifactID == artifact.selectedFileArtifactID
         {
             return .fileOpenFailed(fileOpenError)
         }

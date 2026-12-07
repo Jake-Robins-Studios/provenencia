@@ -1312,7 +1312,7 @@ struct EvidenceGraphModelTests {
             Issue.record("expected the delete error, got \(String(describing: failed.canvasNotice))")
         }
         failed.deleteImpact.cancel()
-        failed.fileOpenError = "File not found"
+        failed.artifact.fileOpenError = "File not found"
         if case .fileOpenFailed = failed.canvasNotice {} else {
             Issue.record("expected the file-open-failed notice, got \(String(describing: failed.canvasNotice))")
         }
@@ -1343,7 +1343,7 @@ struct EvidenceGraphModelTests {
                 credibility: nil
             )
         )
-        #expect(model.fileRows.map(\.id) == ["P3"])
+        #expect(model.artifact.fileRows.map(\.id) == ["P3"])
     }
 
     @Test func deleteUncitedSubjectSucceeds() async throws {
@@ -2559,15 +2559,15 @@ struct EvidenceGraphModelTests {
                 credibility: nil
             )
         )
-        #expect(model.fileRows.map(\.id) == ["b", "a"])
-        #expect(model.resolvedFileArtifactID == "a")
-        model.selectedFileArtifactID = "missing"
-        #expect(model.resolvedFileArtifactID == "a")
-        model.fileOpenError = "File not found"
-        model.selectFile("b")
-        #expect(model.fileOpenError == nil)
-        #expect(model.resolvedFileArtifactID == "b")
-        #expect(model.citationCount(for: "b") == 0)
+        #expect(model.artifact.fileRows.map(\.id) == ["b", "a"])
+        #expect(model.artifact.resolvedFileArtifactID == "a")
+        model.artifact.selectedFileArtifactID = "missing"
+        #expect(model.artifact.resolvedFileArtifactID == "a")
+        model.artifact.fileOpenError = "File not found"
+        model.artifact.selectFile("b")
+        #expect(model.artifact.fileOpenError == nil)
+        #expect(model.artifact.resolvedFileArtifactID == "b")
+        #expect(model.artifact.citationCount(for: "b") == 0)
     }
 
     /// A model whose Source has the given file-bearing Artifacts. The project folder does
@@ -2607,18 +2607,18 @@ struct EvidenceGraphModelTests {
 
     @Test func openSelectedFileReportsAMissingFileAndKeepsTheSelection() async {
         let model = await fileModel(artifactIDs: ["a", "b"])
-        model.selectFile("b")
-        await model.openSelectedFile()
+        model.artifact.selectFile("b")
+        await model.artifact.openSelectedFile()
         #expect(
-            model.fileOpenError
+            model.artifact.fileOpenError
                 == L10n.EvidenceGraph.fileNotFoundMessage(name: "Page b", filename: "b.jpg")
         )
-        #expect(model.selectedFileArtifactID == "b")
-        #expect(model.resolvedFileArtifactID == "b")
+        #expect(model.artifact.selectedFileArtifactID == "b")
+        #expect(model.artifact.resolvedFileArtifactID == "b")
 
-        model.selectFile("a")
-        #expect(model.fileOpenError == nil)
-        #expect(model.selectedFileArtifactID == "a")
+        model.artifact.selectFile("a")
+        #expect(model.artifact.fileOpenError == nil)
+        #expect(model.artifact.selectedFileArtifactID == "a")
     }
 
     @Test func openSelectedFileRefusesAScriptByItsTypeAndNamesTheFile() async throws {
@@ -2626,9 +2626,9 @@ struct EvidenceGraphModelTests {
         let rel = "objects/aa/bb/aabb.sh"
         try ArtifactFileFixtures.write(Data("x".utf8), projectDir: projectDir, relPath: rel, mode: 0o644)
         let model = await fileModel(artifactIDs: ["a"], relPath: rel)
-        let row = try #require(model.fileRows.first)
-        await model.openSelectedFile()
-        #expect(model.fileOpenError == L10n.ObjectOpen.refused(filename: row.displayFilename))
+        let row = try #require(model.artifact.fileRows.first)
+        await model.artifact.openSelectedFile()
+        #expect(model.artifact.fileOpenError == L10n.ObjectOpen.refused(filename: row.displayFilename))
         if case .fileOpenFailed = model.canvasNotice {} else {
             Issue.record("canvasNotice \(String(describing: model.canvasNotice)), want .fileOpenFailed")
         }
@@ -2637,39 +2637,39 @@ struct EvidenceGraphModelTests {
     @Test func openSelectedFileIgnoresASecondPressWhileOpening() async {
         let model = await fileModel(artifactIDs: ["a"])
         let opener = SuspendedOpener()
-        model.openObject = { await opener.open($0, $1) }
-        let first = Task { await model.openSelectedFile() }
+        model.artifact.openObject = { await opener.open($0, $1) }
+        let first = Task { await model.artifact.openSelectedFile() }
         await opener.untilCalled()
-        #expect(model.isOpeningFile)
-        await model.openSelectedFile()
+        #expect(model.artifact.isOpeningFile)
+        await model.artifact.openSelectedFile()
         #expect(opener.calls == 1)
         opener.resume(with: .notOpened)
         await first.value
-        #expect(!model.isOpeningFile)
-        #expect(model.fileOpenError != nil)
+        #expect(!model.artifact.isOpeningFile)
+        #expect(model.artifact.fileOpenError != nil)
     }
 
     @Test func armingAToolClearsTheMissingFileError() async {
         let model = await fileModel(artifactIDs: ["a"])
         func missingFileError() async -> String? {
-            await model.openSelectedFile()
-            return model.fileOpenError
+            await model.artifact.openSelectedFile()
+            return model.artifact.fileOpenError
         }
 
         #expect(await missingFileError() != nil)
         model.toggleArm(.person)
         #expect(model.tool == .place(.person))
-        #expect(model.fileOpenError == nil)
+        #expect(model.artifact.fileOpenError == nil)
 
         #expect(await missingFileError() != nil)
         model.toggleConnect()
         #expect(model.tool == .connect(origin: nil))
-        #expect(model.fileOpenError == nil)
+        #expect(model.artifact.fileOpenError == nil)
 
         #expect(await missingFileError() != nil)
         model.toggleSelect()
         #expect(model.tool == .select)
-        #expect(model.fileOpenError == nil)
+        #expect(model.artifact.fileOpenError == nil)
     }
 
     // MARK: Box select and group move (S10-20)
