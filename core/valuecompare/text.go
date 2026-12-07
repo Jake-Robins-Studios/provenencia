@@ -110,22 +110,65 @@ func mustKey(s string, fold bool, w WordRules) string {
 // break and which particles rejoin cannot change it. The bool is false when s
 // has no word.
 func joinedKey(s string, fold bool, w WordRules) (string, bool) {
+	spans, has := joinedKeySpans(s, fold, w, false)
+	return spans.Key, has
+}
+
+// KeySpans is a text key with, per key byte, where it came from in the text.
+type KeySpans struct {
+	Key string
+	// From[i] is the byte offset in the text of the rune key byte i came from.
+	From []int
+	// Start[i] is whether key byte i is the first of a rune that opens the text
+	// or follows a rune that breaks a word or is dropped. A rune that wordRune
+	// keeps (a letter, a digit, a mark) never makes a start of what follows it.
+	Start []bool
+}
+
+// TextKeySpans is TextKey with the offsets of KeySpans: Key is the key
+// TextKey returns, and the two run one loop. Like TextKey, a level other than
+// Same or Equivalent has no key.
+func TextKeySpans(s string, level Relation, w WordRules) (KeySpans, bool) {
+	if level != Same && level != Equivalent {
+		return KeySpans{}, false
+	}
+	return joinedKeySpans(s, level == Equivalent, w, true)
+}
+
+// joinedKeySpans is the one loop behind joinedKey and TextKeySpans; it fills
+// From and Start only when record is set.
+func joinedKeySpans(s string, fold bool, w WordRules, record bool) (KeySpans, bool) {
 	var b strings.Builder
 	b.Grow(len(s))
+	var out KeySpans
 	has := false
-	for _, r := range s {
+	atStart := true
+	for i, r := range s {
 		keep, _, ok := wordRune(r)
 		if !ok {
+			atStart = true
 			continue
 		}
 		has = true
+		before := b.Len()
 		if fold {
 			appendFolded(&b, keep, w.Folds)
 		} else {
 			b.WriteRune(keep)
 		}
+		if !record {
+			continue
+		}
+		for n := before; n < b.Len(); n++ {
+			out.From = append(out.From, i)
+			out.Start = append(out.Start, atStart && n == before)
+		}
+		if b.Len() > before {
+			atStart = false
+		}
 	}
-	return b.String(), has
+	out.Key = b.String()
+	return out, has
 }
 
 func foldWords(words []string, w WordRules) []string {

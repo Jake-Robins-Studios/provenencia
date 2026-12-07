@@ -60,6 +60,61 @@ func wordRune(r rune) (keep rune, brk, ok bool) {
 	return unicode.ToLower(r), false, true
 }
 
+// FirstLetters keeps the first n characters of s, never parting a combining
+// mark (unicode.Mn) from its letter: a cut before a mark moves back before the
+// letter. The bool says whether it cut.
+func FirstLetters(s string, n int) (string, bool) {
+	if n < 0 {
+		n = 0
+	}
+	count := 0
+	cut := len(s)
+	for i := range s {
+		if count == n {
+			cut = i
+			break
+		}
+		count++
+	}
+	if cut == len(s) {
+		return s, false
+	}
+	for cut > 0 {
+		r, _ := utf8.DecodeRuneInString(s[cut:])
+		if !unicode.Is(unicode.Mn, r) {
+			break
+		}
+		_, size := utf8.DecodeLastRuneInString(s[:cut])
+		cut -= size
+	}
+	return s[:cut], true
+}
+
+// LastLetters keeps the last n characters of s, never parting a combining
+// mark from its letter: a cut at a mark moves forward past the marks. The bool
+// says whether it cut.
+func LastLetters(s string, n int) (string, bool) {
+	if n < 0 {
+		n = 0
+	}
+	cut := len(s)
+	for count := 0; count < n && cut > 0; count++ {
+		_, size := utf8.DecodeLastRuneInString(s[:cut])
+		cut -= size
+	}
+	if cut == 0 {
+		return s, false
+	}
+	for cut < len(s) {
+		r, size := utf8.DecodeRuneInString(s[cut:])
+		if !unicode.Is(unicode.Mn, r) {
+			break
+		}
+		cut += size
+	}
+	return s[cut:], true
+}
+
 // IsInitial reports whether a word is an initial: a lone cased letter ("J").
 // A lone character in an uncased script (蒋, 王) is a whole word.
 func IsInitial(word string) bool {

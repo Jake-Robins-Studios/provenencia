@@ -162,6 +162,53 @@ func TestTextKey(t *testing.T) {
 	}
 }
 
+func TestTextKeySpans(t *testing.T) {
+	words := matchregistry.Default().Value.Words
+	decomposed := "Que\u0301bec"
+	tests := []struct {
+		in    string
+		key   string
+		from  []int
+		start []int
+	}{
+		{"Québec", "quebec", []int{0, 1, 2, 4, 5, 6}, []int{0}},
+		{"Straße", "strasse", []int{0, 1, 2, 3, 4, 4, 6}, []int{0}},
+		{"example.org", "exampleorg", []int{0, 1, 2, 3, 4, 5, 6, 8, 9, 10}, []int{0, 7}},
+		{"d'Orgeval", "dorgeval", []int{0, 2, 3, 4, 5, 6, 7, 8}, []int{0, 1}},
+		{"Æorg", "aeorg", []int{0, 0, 2, 3, 4}, []int{0}},
+		{decomposed, "quebec", []int{0, 1, 2, 5, 6, 7}, []int{0}},
+	}
+	for _, tt := range tests {
+		got, ok := valuecompare.TextKeySpans(tt.in, valuecompare.Equivalent, words)
+		if !ok {
+			t.Errorf("%q: no key", tt.in)
+			continue
+		}
+		if want, _ := valuecompare.TextKey(tt.in, valuecompare.Equivalent, words); got.Key != want || got.Key != tt.key {
+			t.Errorf("%q: key %q, TextKey %q, want %q", tt.in, got.Key, want, tt.key)
+		}
+		if len(got.From) != len(got.Key) || len(got.Start) != len(got.Key) {
+			t.Errorf("%q: lengths %d %d %d", tt.in, len(got.Key), len(got.From), len(got.Start))
+			continue
+		}
+		if !slices.Equal(got.From, tt.from) {
+			t.Errorf("%q: From %v, want %v", tt.in, got.From, tt.from)
+		}
+		var starts []int
+		for i, s := range got.Start {
+			if s {
+				starts = append(starts, i)
+			}
+		}
+		if !slices.Equal(starts, tt.start) {
+			t.Errorf("%q: Start at %v, want %v", tt.in, starts, tt.start)
+		}
+	}
+	if _, ok := valuecompare.TextKeySpans("York", valuecompare.Near, words); ok {
+		t.Error("a key at Near")
+	}
+}
+
 // TestTextBounds: the alignment is quadratic, so the registry bounds the words
 // of a text and the length of a word that may pair as a spelling variant.
 func TestTextBounds(t *testing.T) {
