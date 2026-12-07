@@ -180,11 +180,10 @@ struct SourcesOutlineHostedTests {
         let codes = [NSRightArrowFunctionKey: 124, NSLeftArrowFunctionKey: 123, NSEndFunctionKey: 119, NSHomeFunctionKey: 115]
         let character = String(Character(UnicodeScalar(key)!))
         harness.window.makeFirstResponder(harness.table)
-        harness.window.sendEvent(NSEvent.keyEvent(
-            with: .keyDown, location: .zero, modifierFlags: codes[key] == nil ? [] : [.numericPad, .function],
-            timestamp: 0, windowNumber: harness.window.windowNumber, context: nil, characters: character,
-            charactersIgnoringModifiers: character, isARepeat: false, keyCode: UInt16(codes[key] ?? 36)
-        )!)
+        pressKey(
+            character, keyCode: UInt16(codes[key] ?? 36), modifiers: codes[key] == nil ? [] : [.numericPad, .function],
+            in: harness.window
+        )
     }
 
     /// End at a large catalog reaches the last row once the rows have settled, and Home the first.

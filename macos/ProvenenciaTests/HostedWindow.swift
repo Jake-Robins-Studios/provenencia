@@ -123,3 +123,35 @@ struct HostedWindowsTrait: TestTrait, SuiteTrait, TestScoping {
 extension Trait where Self == HostedWindowsTrait {
     static var hostedWindows: Self { Self() }
 }
+
+/// Sends one `keyDown` (no `keyUp`) through `window.sendEvent`, so the key goes
+/// down the responder chain and the field editor as a researcher's does. It
+/// does not set first responder: do that first. Use it where the key path is
+/// the behavior under test. Return is `"\r"` 36, Tab `"\t"` 48, Shift-Tab
+/// `"\u{19}"` 48 with `.shift`, Escape `"\u{1b}"` 53.
+@MainActor
+func pressKey(
+    _ characters: String,
+    keyCode: UInt16,
+    modifiers: NSEvent.ModifierFlags = [],
+    in window: NSWindow
+) {
+    guard let event = NSEvent.keyEvent(
+        with: .keyDown, location: .zero, modifierFlags: modifiers, timestamp: 0,
+        windowNumber: window.windowNumber, context: nil, characters: characters,
+        charactersIgnoringModifiers: characters, isARepeat: false, keyCode: keyCode
+    )
+    else {
+        Issue.record("Could not make a key event for \(characters.debugDescription).")
+        return
+    }
+    window.sendEvent(event)
+}
+
+/// Types `text` into the window's first responder, one key per character.
+@MainActor
+func typeText(_ text: String, in window: NSWindow) {
+    for character in text {
+        pressKey(String(character), keyCode: 0, in: window)
+    }
+}

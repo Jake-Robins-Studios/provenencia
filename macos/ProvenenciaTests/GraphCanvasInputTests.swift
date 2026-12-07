@@ -1,0 +1,45 @@
+import AppKit
+import Testing
+@testable import Provenencia
+
+@Suite
+@MainActor
+struct GraphCanvasInputTests {
+    @Test func commandsMapReturnAndEscapeOnly() {
+        #expect(GraphCanvasInputCommand(selector: #selector(NSResponder.insertNewline(_:))) == .submit)
+        #expect(GraphCanvasInputCommand(selector: #selector(NSResponder.cancelOperation(_:))) == .cancel)
+        #expect(GraphCanvasInputCommand(selector: #selector(NSResponder.insertTab(_:))) == nil)
+        #expect(GraphCanvasInputCommand(selector: #selector(NSResponder.insertBacktab(_:))) == nil)
+        #expect(GraphCanvasInputCommand(selector: #selector(NSResponder.moveUp(_:))) == nil)
+    }
+
+    @Test func layoutStacksPaddingAndRing() {
+        let font = PVFont.nsBody(size: 13)
+        let layout = GraphCanvasInputLayout(width: 200, font: font)
+        let margin = GraphCanvasInputLayout.ringMargin
+        let padding = GraphCanvasInputLayout.paddingY
+        #expect(layout.size.width == 200)
+        #expect(layout.size.height == ceil(PVTextMetrics.fontLineHeight(font) + 2 * padding + 2 * margin))
+        #expect(layout.chrome == CGRect(origin: .zero, size: layout.size).insetBy(dx: margin, dy: margin))
+        #expect(layout.chrome.contains(layout.text))
+        #expect(layout.text == layout.chrome.insetBy(dx: GraphCanvasInputLayout.paddingX, dy: padding))
+
+        // The ring's stroke, half its width either side of its rect, stays inside the input.
+        let half = GraphCanvasFocusRing.width / 2
+        let stroke = layout.ring.rect.insetBy(dx: -half, dy: -half)
+        #expect(CGRect(origin: .zero, size: layout.size).contains(stroke))
+    }
+
+    @Test func focusRingStrokesOutsideItsTarget() {
+        let target = CGRect(x: 10, y: 10, width: 100, height: 30)
+        let ring = GraphCanvasFocusRing(around: target, cornerRadius: 6)
+        #expect(ring.rect == target.insetBy(dx: -GraphCanvasFocusRing.width / 2, dy: -GraphCanvasFocusRing.width / 2))
+        #expect(ring.cornerRadius == 6 + GraphCanvasFocusRing.width / 2)
+    }
+
+    @Test(arguments: [true, false], [true, false])
+    func ringShowsOnlyWhenFocusedAndEnabled(focused: Bool, enabled: Bool) {
+        let state = GraphCanvasInputState(isFocused: focused, isEnabled: enabled)
+        #expect(state.showsRing == (focused && enabled))
+    }
+}
