@@ -165,14 +165,14 @@ func TestSourceMetadata(t *testing.T) {
 				}); err != nil {
 					t.Fatal(err)
 				}
-				lowered, err := runSet(c, userID, src.ID, Input{
+				folded, err := runSet(c, userID, src.ID, Input{
 					FieldID: field.ID, ValueText: "HTTPS://Example.COM/Record",
 				})
 				if err != nil {
 					t.Fatal(err)
 				}
-				if lowered.ValueText != "https://example.com/record" {
-					t.Fatalf("canonical %q", lowered.ValueText)
+				if folded.ValueText != "https://example.com/Record" {
+					t.Fatalf("canonical %q", folded.ValueText)
 				}
 				if _, err := runSet(c, userID, src.ID, Input{
 					FieldID: field.ID, ValueText: "file:/tmp",

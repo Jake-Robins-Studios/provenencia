@@ -20,18 +20,37 @@ func Validate(s string) error {
 	return err
 }
 
-// Canonical returns the lowercase form used for catalog storage. Mixed-case
-// input is accepted when the shape is valid.
+// Canonical returns the form used for catalog storage: the typed address,
+// trimmed, with its scheme and host lower-cased. The path, query, fragment
+// and user info keep the case they were typed in, since a server may read
+// them case-sensitively (a Drive file id).
 func Canonical(s string) (string, error) {
 	typed, err := parse(s)
 	if err != nil {
 		return "", err
 	}
-	return strings.ToLower(typed), nil
+	return foldSchemeAndHost(typed), nil
+}
+
+// foldSchemeAndHost lower-cases the scheme and the host:port of an address
+// parse accepted, which is either scheme://authority… or a scheme-less
+// authority…; user info before an @ keeps its case.
+func foldSchemeAndHost(typed string) string {
+	prefix, rest := "", typed
+	if i := strings.Index(typed, "://"); i >= 0 && hasScheme(typed) {
+		prefix, rest = strings.ToLower(typed[:i+3]), typed[i+3:]
+	}
+	end := len(rest)
+	if i := strings.IndexAny(rest, "/?#"); i >= 0 {
+		end = i
+	}
+	authority := rest[:end]
+	hostStart := strings.LastIndex(authority, "@") + 1
+	return prefix + authority[:hostStart] + strings.ToLower(authority[hostStart:]) + rest[end:]
 }
 
 // OpenHref returns a browser-ready href. Scheme-less input gets an https://
-// prefix. The href is lowercased to match stored catalog values.
+// prefix. The href is Canonical's form, so it matches the stored value.
 func OpenHref(s string) (string, error) {
 	canon, err := Canonical(s)
 	if err != nil {
