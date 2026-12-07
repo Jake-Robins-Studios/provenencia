@@ -17,6 +17,7 @@ import (
 	"github.com/Jake-Robins-Studios/provenencia/core/database/conclusiondetails"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/databasetest"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/graphcache/graphcachetest"
+	"github.com/Jake-Robins-Studios/provenencia/core/database/persondetail"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/promote"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/rowchange"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/subjecttypes"
@@ -498,16 +499,39 @@ func TestGetConclusionDetailAffiliations(t *testing.T) {
 	if a.GetOrganization().GetEntity().GetId() != database.UUIDString(org) || a.GetOrganization().GetNames()[0] != "Org 00" {
 		t.Errorf("organization = %+v", a.GetOrganization())
 	}
-	if a.GetAssociation().GetId() == "" || a.GetRole().GetKey() != "member" {
-		t.Errorf("association %q, role %+v", a.GetAssociation().GetId(), a.GetRole())
+	if a.GetBlock() != engine.AffiliationBlock_AFFILIATION_BLOCK_AFFILIATIONS {
+		t.Errorf("block = %v, want affiliations", a.GetBlock())
 	}
-	if a.GetDating().GetKind() != engine.EventDatingKind_EVENT_DATING_KIND_AS_OF {
-		t.Errorf("dating = %+v, want as of", a.GetDating())
+	if len(a.GetMemberships()) != 1 {
+		t.Fatalf("%d memberships, want 1: %+v", len(a.GetMemberships()), a.GetMemberships())
+	}
+	m := a.GetMemberships()[0]
+	if m.GetAssociation().GetId() == "" || m.GetRole().GetKey() != "member" {
+		t.Errorf("association %q, role %+v", m.GetAssociation().GetId(), m.GetRole())
+	}
+	if m.GetDating().GetKind() != engine.EventDatingKind_EVENT_DATING_KIND_AS_OF {
+		t.Errorf("dating = %+v, want as of", m.GetDating())
 	}
 	for name, id := range map[string][]byte{"event": event, "place": place, "organization": org} {
 		if n := len(conclusionDetail(t, dir, id).GetAffiliations()); n != 0 {
 			t.Errorf("%s detail has %d affiliations, want none", name, n)
 		}
+	}
+}
+
+// TestAffiliationBlocksCoverEveryBlock: every block the engine has maps to its
+// own wire block.
+func TestAffiliationBlocksCoverEveryBlock(t *testing.T) {
+	seen := map[engine.AffiliationBlock]persondetail.AffiliationBlock{}
+	for _, b := range persondetail.AffiliationBlocks {
+		w := affiliationBlocks[b]
+		if w == engine.AffiliationBlock_AFFILIATION_BLOCK_UNSPECIFIED {
+			t.Errorf("no wire block for %d", b)
+		}
+		if other, dup := seen[w]; dup {
+			t.Errorf("blocks %d and %d share wire block %v", other, b, w)
+		}
+		seen[w] = b
 	}
 }
 

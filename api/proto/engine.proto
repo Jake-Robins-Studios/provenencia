@@ -2315,18 +2315,35 @@ message ConclusionDetail {
   repeated DerivedRow derived_rows = 8;
   // inputs is what this value was built from.
   PageInputs inputs = 9;
-  // affiliations are a Person's memberships, in date order. Empty for every
-  // other kind.
+  // affiliations are a Person's organizations, one per organization, in date
+  // order of their earliest membership. Empty for every other kind.
   repeated Affiliation affiliations = 10;
 }
 
-// Affiliation is one membership of a Person (S17-11): the membership's
-// association handle, its organization, its role and its dating.
+// Affiliation is one organization a Person belongs to (S17-21): the
+// organization, the Vitals block its row goes in, and the person's
+// memberships in it, in date order.
 message Affiliation {
-  CanonicalEntity association = 1;
+  reserved 1, 3, 4;
+  reserved "association", "role", "dating";
   OrganizationSummary organization = 2;
-  ConclusionTerm role = 3;   // absent when the membership has no role
-  EventDating dating = 4;    // kind UNSPECIFIED when undated
+  AffiliationBlock block = 5;
+  repeated AffiliationMembership memberships = 6;
+}
+
+// AffiliationMembership is one membership: its association handle, the
+// person's role and its dating.
+message AffiliationMembership {
+  CanonicalEntity association = 1;
+  ConclusionTerm role = 2;   // absent when the membership has no role
+  EventDating dating = 3;    // kind UNSPECIFIED when undated
+}
+
+// AffiliationBlock is the Person page Vitals block an Affiliation's row goes in.
+enum AffiliationBlock {
+  AFFILIATION_BLOCK_UNSPECIFIED = 0;
+  AFFILIATION_BLOCK_AFFILIATIONS = 1;
+  AFFILIATION_BLOCK_HOUSEHOLDS = 2;
 }
 
 // DerivedRowKind names a Person life row.

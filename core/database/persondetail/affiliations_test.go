@@ -56,6 +56,24 @@ func (w *affWorld) read() ([]persondetail.Affiliation, *graphcache.PageInputs) {
 	return rows, in
 }
 
+func (w *affWorld) rows() []persondetail.AffiliationRow {
+	w.t.Helper()
+	w.k.Commit()
+	rows, err := persondetail.AffiliationRows(w.c, w.mary, w.c.Graph().PageInputs())
+	if err != nil {
+		w.t.Fatal(err)
+	}
+	return rows
+}
+
+func rowTitles(rows []persondetail.AffiliationRow) string {
+	var out []string
+	for _, r := range rows {
+		out = append(out, r.Organization.Names[0])
+	}
+	return strings.Join(out, ",")
+}
+
 func titles(rows []persondetail.Affiliation) string {
 	var out []string
 	for _, r := range rows {
@@ -200,4 +218,94 @@ func TestAffiliationsRecordInputs(t *testing.T) {
 	if !has(m) || !has(org) || !has(w.mary) {
 		t.Errorf("recorded handles miss the membership, the organization or the person: %x", handles)
 	}
+}
+
+func TestAffiliationRows(t *testing.T) {
+	t.Run("a seeded household has the Households block", func(t *testing.T) {
+		w := newAffWorld(t)
+		home := w.k.Entity("organization")
+		w.k.Label(home, "the Smith household")
+		w.k.Term(home, "organization_type", "household")
+		w.member(home, 1911)
+		church := w.org("St Mary's Church")
+		w.k.Term(church, "organization_type", "religious")
+		w.member(church, 0)
+		rows := w.rows()
+		if len(rows) != 2 || rows[0].Block != persondetail.BlockHouseholds || rows[1].Block != persondetail.BlockAffiliations {
+			t.Fatalf("rows = %+v, want the household then the church", rows)
+		}
+	})
+	t.Run("a researcher term keyed household has the Affiliations block", func(t *testing.T) {
+		w := newAffWorld(t)
+		org := w.org("Home")
+		w.k.UserTerm(org, "organization_type", "household")
+		w.k.CommitVocabulary()
+		w.member(org, 0)
+		if rows := w.rows(); len(rows) != 1 || rows[0].Block != persondetail.BlockAffiliations {
+			t.Errorf("rows = %+v, want one Affiliations row", rows)
+		}
+	})
+	t.Run("an organization with no type has the Affiliations block", func(t *testing.T) {
+		w := newAffWorld(t)
+		w.member(w.org("A"), 0)
+		if rows := w.rows(); len(rows) != 1 || rows[0].Block != persondetail.BlockAffiliations {
+			t.Errorf("rows = %+v, want one Affiliations row", rows)
+		}
+	})
+	t.Run("two roles in one organization are one row", func(t *testing.T) {
+		w := newAffWorld(t)
+		raf := w.org("Royal Air Force")
+		private := w.member(raf, 1917)
+		sergeant := w.k.Link(vocabkey.BridgeOrganizationMembership, map[string][]byte{"person": w.mary, "organization": raf}, "", "")
+		w.k.UserTerm(sergeant, "membership_role", "sergeant")
+		w.k.Date(sergeant, vocabkey.PropertyAsOf, *datevaluetest.YMD(1918, 0, 0))
+		w.k.CommitVocabulary()
+		rows := w.rows()
+		if len(rows) != 1 || len(rows[0].Memberships) != 2 ||
+			!bytes.Equal(rows[0].Memberships[0].Association.ID, private) || !bytes.Equal(rows[0].Memberships[1].Association.ID, sergeant) {
+			t.Fatalf("rows = %+v, want one row with the 1917 then the 1918 membership", rows)
+		}
+	})
+	t.Run("an undated membership follows a dated one in its row", func(t *testing.T) {
+		w := newAffWorld(t)
+		org := w.org("Club")
+		dated := w.member(org, 1905)
+		bare := w.k.Link(vocabkey.BridgeOrganizationMembership, map[string][]byte{"person": w.mary, "organization": org}, "", "")
+		w.member(w.org("B"), 1901)
+		rows := w.rows()
+		if got := rowTitles(rows); got != "B,Club" {
+			t.Fatalf("order = %s, want B,Club", got)
+		}
+		m := rows[1].Memberships
+		if len(m) != 2 || !bytes.Equal(m[0].Association.ID, dated) || !bytes.Equal(m[1].Association.ID, bare) {
+			t.Errorf("memberships = %+v, want 1905 then undated", m)
+		}
+	})
+	t.Run("the same earliest date keeps title order", func(t *testing.T) {
+		w := newAffWorld(t)
+		w.member(w.org("Zeta Club"), 1911)
+		w.member(w.org("Alpha Club"), 1911)
+		if got := rowTitles(w.rows()); got != "Alpha Club,Zeta Club" {
+			t.Errorf("order = %s", got)
+		}
+	})
+	t.Run("retyping the organization moves its row", func(t *testing.T) {
+		w := newAffWorld(t)
+		church := w.org("St Mary's Church")
+		w.k.Term(church, "organization_type", "religious")
+		w.member(church, 0)
+		if rows := w.rows(); rows[0].Block != persondetail.BlockAffiliations {
+			t.Fatalf("block = %d, want Affiliations", rows[0].Block)
+		}
+		w.k.Retype(church, "organization_type", "household")
+		w.k.Commit(church)
+		if rows := w.rows(); rows[0].Block != persondetail.BlockHouseholds {
+			t.Errorf("block = %d, want Households", rows[0].Block)
+		}
+	})
+	t.Run("no membership is no row", func(t *testing.T) {
+		if rows := newAffWorld(t).rows(); len(rows) != 0 {
+			t.Errorf("rows = %d, want 0", len(rows))
+		}
+	})
 }

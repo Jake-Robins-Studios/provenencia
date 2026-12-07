@@ -859,22 +859,29 @@ struct PersonDetailTests {
     }
 
     private func affiliation(
-        id: String = "m1", org: String = "o1", label: String = "", names: [String] = [],
-        titleSource: CatalogTitleSource = .label, type: String? = nil, role: String? = nil, dating: CatalogEventDating = CatalogEventDating()
+        org: String = "o1", label: String = "", names: [String] = [],
+        titleSource: CatalogTitleSource = .label, type: String? = nil,
+        block: CatalogAffiliationBlock = .affiliations,
+        memberships: [(role: String?, dating: CatalogEventDating)] = [(nil, CatalogEventDating())]
     ) -> CatalogAffiliation {
         func term(_ key: String, _ label: String) -> CatalogConclusionValue {
             .term(id: "t-\(key)", key: key, label: label, origin: CatalogOrigin.provenencia)
         }
         return CatalogAffiliation(
-            association: CatalogCanonicalEntity(id: id, ref: "ORM-\(id)", subjectTypeID: "t", label: ""),
             organization: CatalogOrganizationSummary(
                 entity: CatalogCanonicalEntity(id: org, ref: "ORG-4HK2P", subjectTypeID: "t", label: label),
                 names: names,
                 type: CatalogTermFacts(term: type.map { term($0, $0.capitalized) }, count: type == nil ? 0 : 1),
                 titleSource: titleSource
             ),
-            role: role.map { term($0, $0.capitalized) },
-            dating: dating
+            block: block,
+            memberships: memberships.enumerated().map { index, m in
+                CatalogAffiliationMembership(
+                    association: CatalogCanonicalEntity(id: "m\(org)-\(index)", ref: "ORM-\(index)", subjectTypeID: "t", label: ""),
+                    role: m.role.map { term($0, $0.capitalized) },
+                    dating: m.dating
+                )
+            }
         )
     }
 
@@ -884,31 +891,59 @@ struct PersonDetailTests {
         return detail
     }
 
-    /// AC-1.1, AC-1.5, AC-1.6, D-8: the row words the type, role and dating from the summary.
-    @Test func affiliationRowsWordTypeRoleAndDating() {
-        let asOf1911 = CatalogEventDating(kind: .asOf, low: CatalogDateValueInput(kind: "point", startYear: 1911), openLow: true, openHigh: true)
-        let rows = PersonDetailContent(
-            detail: affiliationDetail([
-                affiliation(label: "the Smith household", type: "household", role: "member", dating: asOf1911),
-                affiliation(id: "m2", org: "o2", label: "", titleSource: .ref),
-            ]),
-            locale: en
-        ).affiliations
-        #expect(rows.map(\.id) == ["m1", "m2"])
-        #expect(rows[0].title == .label("the Smith household"))
-        #expect(rows[0].facts == "Household · Member · as of 1911")
-        #expect(rows[0].accessibilityLabel == "the Smith household, Household, Member, as of 1911")
-        #expect(rows[1].title == .ref("ORG-4HK2P"))
-        #expect(rows[1].facts == "")
-        #expect(rows[1].accessibilityLabel == "ORG-4HK2P")
-        #expect(PersonDetailContent(detail: detail(), locale: en).affiliations.isEmpty)
+    /// AC-1.1, AC-1.4, AC-2.1, AC-2.2, AC-2.5, D-7, D-8: households first, the type line only
+    /// under Affiliations, one line per membership.
+    @Test func affiliationBlocksGroupRowsByEngineBlock() {
+        func year(_ y: Int32) -> CatalogDateValueInput { CatalogDateValueInput(kind: "point", startYear: y) }
+        let asOf1911 = CatalogEventDating(kind: .asOf, low: year(1911), openLow: true, openHigh: true)
+        let span1 = CatalogEventDating(kind: .span, low: year(1917), high: year(1918))
+        let span2 = CatalogEventDating(kind: .span, low: year(1918), high: year(1919))
+        let household = affiliation(
+            org: "o1", label: "the Smith household", type: "household", block: .households, memberships: [("member", asOf1911)]
+        )
+        let raf = affiliation(
+            org: "o2", names: ["Royal Air Force"], titleSource: .name, type: "military",
+            memberships: [("private", span1), ("sergeant", span2)]
+        )
+        let bare = affiliation(org: "o3", titleSource: .ref)
+        // The engine's order is by date; the blocks come in draw order whatever it is.
+        let blocks = PersonDetailContent(detail: affiliationDetail([raf, household, bare]), locale: en).affiliationBlocks
+        #expect(blocks.map(\.block) == [.households, .affiliations])
+        let home = blocks[0].rows[0]
+        #expect(home.id == "o1")
+        #expect(home.title == .label("the Smith household"))
+        #expect(home.typeLine == "")
+        #expect(home.lines == ["Member · as of 1911"])
+        #expect(blocks[1].rows.map(\.id) == ["o2", "o3"])
+        let unit = blocks[1].rows[0]
+        #expect(unit.typeLine == "Military")
+        #expect(unit.lines == ["Private · 1917–1918", "Sergeant · 1918–1919"])
+        #expect(unit.accessibilityLabel == "Royal Air Force, Military, Private, 1917–1918, Sergeant, 1918–1919")
+        let ref = blocks[1].rows[1]
+        #expect(ref.title == .ref("ORG-4HK2P"))
+        #expect(ref.typeLine == "")
+        #expect(ref.lines.isEmpty)
+        #expect(ref.accessibilityLabel == "ORG-4HK2P")
+        #expect(PersonDetailContent(detail: detail(), locale: en).affiliationBlocks.isEmpty)
+        let only = PersonDetailContent(detail: affiliationDetail([household]), locale: en).affiliationBlocks
+        #expect(only.map(\.block) == [.households])
     }
 
-    /// AC-2.1: a row opens the Organization page of its organization.
+    /// AC-3.1, D-9: a row's id is its organization's, and it opens the Organization page.
     @Test func affiliationRowOpensTheOrganization() {
         let row = PersonDetailContent(
             detail: affiliationDetail([affiliation(org: "o9", names: ["Smith"], titleSource: .name)]), locale: en
-        ).affiliations[0]
+        ).affiliationBlocks[0].rows[0]
+        #expect(row.id == "o9")
         #expect(row.location == .organizationDetail(entityId: "o9", ref: "ORG-4HK2P", title: "Smith"))
+    }
+
+    /// AC-4.3: every wire block but UNSPECIFIED maps to a Swift block that sends it back.
+    @Test func affiliationBlockWireMapsEveryBlock() {
+        for wire in Provenencia_Engine_V1_AffiliationBlock.allCases where wire != .unspecified {
+            #expect(CatalogAffiliationBlock(wire: wire)?.wire == wire)
+        }
+        #expect(CatalogAffiliationBlock(wire: .unspecified) == nil)
+        #expect(CatalogAffiliationBlock(wire: .UNRECOGNIZED(9)) == nil)
     }
 }

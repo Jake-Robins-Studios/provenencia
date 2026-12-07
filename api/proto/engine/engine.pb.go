@@ -843,6 +843,56 @@ func (KinshipPattern) EnumDescriptor() ([]byte, []int) {
 	return file_engine_proto_rawDescGZIP(), []int{8}
 }
 
+// AffiliationBlock is the Person page Vitals block an Affiliation's row goes in.
+type AffiliationBlock int32
+
+const (
+	AffiliationBlock_AFFILIATION_BLOCK_UNSPECIFIED  AffiliationBlock = 0
+	AffiliationBlock_AFFILIATION_BLOCK_AFFILIATIONS AffiliationBlock = 1
+	AffiliationBlock_AFFILIATION_BLOCK_HOUSEHOLDS   AffiliationBlock = 2
+)
+
+// Enum value maps for AffiliationBlock.
+var (
+	AffiliationBlock_name = map[int32]string{
+		0: "AFFILIATION_BLOCK_UNSPECIFIED",
+		1: "AFFILIATION_BLOCK_AFFILIATIONS",
+		2: "AFFILIATION_BLOCK_HOUSEHOLDS",
+	}
+	AffiliationBlock_value = map[string]int32{
+		"AFFILIATION_BLOCK_UNSPECIFIED":  0,
+		"AFFILIATION_BLOCK_AFFILIATIONS": 1,
+		"AFFILIATION_BLOCK_HOUSEHOLDS":   2,
+	}
+)
+
+func (x AffiliationBlock) Enum() *AffiliationBlock {
+	p := new(AffiliationBlock)
+	*p = x
+	return p
+}
+
+func (x AffiliationBlock) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (AffiliationBlock) Descriptor() protoreflect.EnumDescriptor {
+	return file_engine_proto_enumTypes[9].Descriptor()
+}
+
+func (AffiliationBlock) Type() protoreflect.EnumType {
+	return &file_engine_proto_enumTypes[9]
+}
+
+func (x AffiliationBlock) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use AffiliationBlock.Descriptor instead.
+func (AffiliationBlock) EnumDescriptor() ([]byte, []int) {
+	return file_engine_proto_rawDescGZIP(), []int{9}
+}
+
 // DerivedRowKind names a Person life row.
 type DerivedRowKind int32
 
@@ -883,11 +933,11 @@ func (x DerivedRowKind) String() string {
 }
 
 func (DerivedRowKind) Descriptor() protoreflect.EnumDescriptor {
-	return file_engine_proto_enumTypes[9].Descriptor()
+	return file_engine_proto_enumTypes[10].Descriptor()
 }
 
 func (DerivedRowKind) Type() protoreflect.EnumType {
-	return &file_engine_proto_enumTypes[9]
+	return &file_engine_proto_enumTypes[10]
 }
 
 func (x DerivedRowKind) Number() protoreflect.EnumNumber {
@@ -896,7 +946,7 @@ func (x DerivedRowKind) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use DerivedRowKind.Descriptor instead.
 func (DerivedRowKind) EnumDescriptor() ([]byte, []int) {
-	return file_engine_proto_rawDescGZIP(), []int{9}
+	return file_engine_proto_rawDescGZIP(), []int{10}
 }
 
 type DeleteImpactGate int32
@@ -947,11 +997,11 @@ func (x DeleteImpactGate) String() string {
 }
 
 func (DeleteImpactGate) Descriptor() protoreflect.EnumDescriptor {
-	return file_engine_proto_enumTypes[10].Descriptor()
+	return file_engine_proto_enumTypes[11].Descriptor()
 }
 
 func (DeleteImpactGate) Type() protoreflect.EnumType {
-	return &file_engine_proto_enumTypes[10]
+	return &file_engine_proto_enumTypes[11]
 }
 
 func (x DeleteImpactGate) Number() protoreflect.EnumNumber {
@@ -960,7 +1010,7 @@ func (x DeleteImpactGate) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use DeleteImpactGate.Descriptor instead.
 func (DeleteImpactGate) EnumDescriptor() ([]byte, []int) {
-	return file_engine_proto_rawDescGZIP(), []int{10}
+	return file_engine_proto_rawDescGZIP(), []int{11}
 }
 
 // ErrorKind classifies a failure for client UX (tone, retry hints). Copy still
@@ -1004,11 +1054,11 @@ func (x ErrorKind) String() string {
 }
 
 func (ErrorKind) Descriptor() protoreflect.EnumDescriptor {
-	return file_engine_proto_enumTypes[11].Descriptor()
+	return file_engine_proto_enumTypes[12].Descriptor()
 }
 
 func (ErrorKind) Type() protoreflect.EnumType {
-	return &file_engine_proto_enumTypes[11]
+	return &file_engine_proto_enumTypes[12]
 }
 
 func (x ErrorKind) Number() protoreflect.EnumNumber {
@@ -1017,7 +1067,7 @@ func (x ErrorKind) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use ErrorKind.Descriptor instead.
 func (ErrorKind) EnumDescriptor() ([]byte, []int) {
-	return file_engine_proto_rawDescGZIP(), []int{11}
+	return file_engine_proto_rawDescGZIP(), []int{12}
 }
 
 type PingRequest struct {
@@ -16687,8 +16737,8 @@ type ConclusionDetail struct {
 	DerivedRows []*DerivedRow `protobuf:"bytes,8,rep,name=derived_rows,json=derivedRows,proto3" json:"derived_rows,omitempty"`
 	// inputs is what this value was built from.
 	Inputs *PageInputs `protobuf:"bytes,9,opt,name=inputs,proto3" json:"inputs,omitempty"`
-	// affiliations are a Person's memberships, in date order. Empty for every
-	// other kind.
+	// affiliations are a Person's organizations, one per organization, in date
+	// order of their earliest membership. Empty for every other kind.
 	Affiliations  []*Affiliation `protobuf:"bytes,10,rep,name=affiliations,proto3" json:"affiliations,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -16780,14 +16830,14 @@ func (x *ConclusionDetail) GetAffiliations() []*Affiliation {
 	return nil
 }
 
-// Affiliation is one membership of a Person (S17-11): the membership's
-// association handle, its organization, its role and its dating.
+// Affiliation is one organization a Person belongs to (S17-21): the
+// organization, the Vitals block its row goes in, and the person's
+// memberships in it, in date order.
 type Affiliation struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Association   *CanonicalEntity       `protobuf:"bytes,1,opt,name=association,proto3" json:"association,omitempty"`
-	Organization  *OrganizationSummary   `protobuf:"bytes,2,opt,name=organization,proto3" json:"organization,omitempty"`
-	Role          *ConclusionTerm        `protobuf:"bytes,3,opt,name=role,proto3" json:"role,omitempty"`     // absent when the membership has no role
-	Dating        *EventDating           `protobuf:"bytes,4,opt,name=dating,proto3" json:"dating,omitempty"` // kind UNSPECIFIED when undated
+	state         protoimpl.MessageState   `protogen:"open.v1"`
+	Organization  *OrganizationSummary     `protobuf:"bytes,2,opt,name=organization,proto3" json:"organization,omitempty"`
+	Block         AffiliationBlock         `protobuf:"varint,5,opt,name=block,proto3,enum=provenencia.engine.v1.AffiliationBlock" json:"block,omitempty"`
+	Memberships   []*AffiliationMembership `protobuf:"bytes,6,rep,name=memberships,proto3" json:"memberships,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -16822,13 +16872,6 @@ func (*Affiliation) Descriptor() ([]byte, []int) {
 	return file_engine_proto_rawDescGZIP(), []int{226}
 }
 
-func (x *Affiliation) GetAssociation() *CanonicalEntity {
-	if x != nil {
-		return x.Association
-	}
-	return nil
-}
-
 func (x *Affiliation) GetOrganization() *OrganizationSummary {
 	if x != nil {
 		return x.Organization
@@ -16836,14 +16879,76 @@ func (x *Affiliation) GetOrganization() *OrganizationSummary {
 	return nil
 }
 
-func (x *Affiliation) GetRole() *ConclusionTerm {
+func (x *Affiliation) GetBlock() AffiliationBlock {
+	if x != nil {
+		return x.Block
+	}
+	return AffiliationBlock_AFFILIATION_BLOCK_UNSPECIFIED
+}
+
+func (x *Affiliation) GetMemberships() []*AffiliationMembership {
+	if x != nil {
+		return x.Memberships
+	}
+	return nil
+}
+
+// AffiliationMembership is one membership: its association handle, the
+// person's role and its dating.
+type AffiliationMembership struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Association   *CanonicalEntity       `protobuf:"bytes,1,opt,name=association,proto3" json:"association,omitempty"`
+	Role          *ConclusionTerm        `protobuf:"bytes,2,opt,name=role,proto3" json:"role,omitempty"`     // absent when the membership has no role
+	Dating        *EventDating           `protobuf:"bytes,3,opt,name=dating,proto3" json:"dating,omitempty"` // kind UNSPECIFIED when undated
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *AffiliationMembership) Reset() {
+	*x = AffiliationMembership{}
+	mi := &file_engine_proto_msgTypes[227]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *AffiliationMembership) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*AffiliationMembership) ProtoMessage() {}
+
+func (x *AffiliationMembership) ProtoReflect() protoreflect.Message {
+	mi := &file_engine_proto_msgTypes[227]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use AffiliationMembership.ProtoReflect.Descriptor instead.
+func (*AffiliationMembership) Descriptor() ([]byte, []int) {
+	return file_engine_proto_rawDescGZIP(), []int{227}
+}
+
+func (x *AffiliationMembership) GetAssociation() *CanonicalEntity {
+	if x != nil {
+		return x.Association
+	}
+	return nil
+}
+
+func (x *AffiliationMembership) GetRole() *ConclusionTerm {
 	if x != nil {
 		return x.Role
 	}
 	return nil
 }
 
-func (x *Affiliation) GetDating() *EventDating {
+func (x *AffiliationMembership) GetDating() *EventDating {
 	if x != nil {
 		return x.Dating
 	}
@@ -16865,7 +16970,7 @@ type ConclusionOwnerField struct {
 
 func (x *ConclusionOwnerField) Reset() {
 	*x = ConclusionOwnerField{}
-	mi := &file_engine_proto_msgTypes[227]
+	mi := &file_engine_proto_msgTypes[228]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -16877,7 +16982,7 @@ func (x *ConclusionOwnerField) String() string {
 func (*ConclusionOwnerField) ProtoMessage() {}
 
 func (x *ConclusionOwnerField) ProtoReflect() protoreflect.Message {
-	mi := &file_engine_proto_msgTypes[227]
+	mi := &file_engine_proto_msgTypes[228]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -16890,7 +16995,7 @@ func (x *ConclusionOwnerField) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ConclusionOwnerField.ProtoReflect.Descriptor instead.
 func (*ConclusionOwnerField) Descriptor() ([]byte, []int) {
-	return file_engine_proto_rawDescGZIP(), []int{227}
+	return file_engine_proto_rawDescGZIP(), []int{228}
 }
 
 func (x *ConclusionOwnerField) GetEntity() *CanonicalEntity {
@@ -16933,7 +17038,7 @@ type DerivedRow struct {
 
 func (x *DerivedRow) Reset() {
 	*x = DerivedRow{}
-	mi := &file_engine_proto_msgTypes[228]
+	mi := &file_engine_proto_msgTypes[229]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -16945,7 +17050,7 @@ func (x *DerivedRow) String() string {
 func (*DerivedRow) ProtoMessage() {}
 
 func (x *DerivedRow) ProtoReflect() protoreflect.Message {
-	mi := &file_engine_proto_msgTypes[228]
+	mi := &file_engine_proto_msgTypes[229]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -16958,7 +17063,7 @@ func (x *DerivedRow) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DerivedRow.ProtoReflect.Descriptor instead.
 func (*DerivedRow) Descriptor() ([]byte, []int) {
-	return file_engine_proto_rawDescGZIP(), []int{228}
+	return file_engine_proto_rawDescGZIP(), []int{229}
 }
 
 func (x *DerivedRow) GetKind() DerivedRowKind {
@@ -16992,7 +17097,7 @@ type ProposePromoteGraphAlignmentRequest struct {
 
 func (x *ProposePromoteGraphAlignmentRequest) Reset() {
 	*x = ProposePromoteGraphAlignmentRequest{}
-	mi := &file_engine_proto_msgTypes[229]
+	mi := &file_engine_proto_msgTypes[230]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -17004,7 +17109,7 @@ func (x *ProposePromoteGraphAlignmentRequest) String() string {
 func (*ProposePromoteGraphAlignmentRequest) ProtoMessage() {}
 
 func (x *ProposePromoteGraphAlignmentRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_engine_proto_msgTypes[229]
+	mi := &file_engine_proto_msgTypes[230]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -17017,7 +17122,7 @@ func (x *ProposePromoteGraphAlignmentRequest) ProtoReflect() protoreflect.Messag
 
 // Deprecated: Use ProposePromoteGraphAlignmentRequest.ProtoReflect.Descriptor instead.
 func (*ProposePromoteGraphAlignmentRequest) Descriptor() ([]byte, []int) {
-	return file_engine_proto_rawDescGZIP(), []int{229}
+	return file_engine_proto_rawDescGZIP(), []int{230}
 }
 
 func (x *ProposePromoteGraphAlignmentRequest) GetProjectDir() string {
@@ -17061,7 +17166,7 @@ type PromoteGraphAlignmentFixed struct {
 
 func (x *PromoteGraphAlignmentFixed) Reset() {
 	*x = PromoteGraphAlignmentFixed{}
-	mi := &file_engine_proto_msgTypes[230]
+	mi := &file_engine_proto_msgTypes[231]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -17073,7 +17178,7 @@ func (x *PromoteGraphAlignmentFixed) String() string {
 func (*PromoteGraphAlignmentFixed) ProtoMessage() {}
 
 func (x *PromoteGraphAlignmentFixed) ProtoReflect() protoreflect.Message {
-	mi := &file_engine_proto_msgTypes[230]
+	mi := &file_engine_proto_msgTypes[231]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -17086,7 +17191,7 @@ func (x *PromoteGraphAlignmentFixed) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PromoteGraphAlignmentFixed.ProtoReflect.Descriptor instead.
 func (*PromoteGraphAlignmentFixed) Descriptor() ([]byte, []int) {
-	return file_engine_proto_rawDescGZIP(), []int{230}
+	return file_engine_proto_rawDescGZIP(), []int{231}
 }
 
 func (x *PromoteGraphAlignmentFixed) GetSubjectId() string {
@@ -17121,7 +17226,7 @@ type PromoteGraphAlignmentAlternative struct {
 
 func (x *PromoteGraphAlignmentAlternative) Reset() {
 	*x = PromoteGraphAlignmentAlternative{}
-	mi := &file_engine_proto_msgTypes[231]
+	mi := &file_engine_proto_msgTypes[232]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -17133,7 +17238,7 @@ func (x *PromoteGraphAlignmentAlternative) String() string {
 func (*PromoteGraphAlignmentAlternative) ProtoMessage() {}
 
 func (x *PromoteGraphAlignmentAlternative) ProtoReflect() protoreflect.Message {
-	mi := &file_engine_proto_msgTypes[231]
+	mi := &file_engine_proto_msgTypes[232]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -17146,7 +17251,7 @@ func (x *PromoteGraphAlignmentAlternative) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PromoteGraphAlignmentAlternative.ProtoReflect.Descriptor instead.
 func (*PromoteGraphAlignmentAlternative) Descriptor() ([]byte, []int) {
-	return file_engine_proto_rawDescGZIP(), []int{231}
+	return file_engine_proto_rawDescGZIP(), []int{232}
 }
 
 func (x *PromoteGraphAlignmentAlternative) GetHandleId() string {
@@ -17212,7 +17317,7 @@ type PromoteGraphAlignmentRow struct {
 
 func (x *PromoteGraphAlignmentRow) Reset() {
 	*x = PromoteGraphAlignmentRow{}
-	mi := &file_engine_proto_msgTypes[232]
+	mi := &file_engine_proto_msgTypes[233]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -17224,7 +17329,7 @@ func (x *PromoteGraphAlignmentRow) String() string {
 func (*PromoteGraphAlignmentRow) ProtoMessage() {}
 
 func (x *PromoteGraphAlignmentRow) ProtoReflect() protoreflect.Message {
-	mi := &file_engine_proto_msgTypes[232]
+	mi := &file_engine_proto_msgTypes[233]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -17237,7 +17342,7 @@ func (x *PromoteGraphAlignmentRow) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PromoteGraphAlignmentRow.ProtoReflect.Descriptor instead.
 func (*PromoteGraphAlignmentRow) Descriptor() ([]byte, []int) {
-	return file_engine_proto_rawDescGZIP(), []int{232}
+	return file_engine_proto_rawDescGZIP(), []int{233}
 }
 
 func (x *PromoteGraphAlignmentRow) GetSubjectId() string {
@@ -17366,7 +17471,7 @@ type PromoteGraphAlignmentConnection struct {
 
 func (x *PromoteGraphAlignmentConnection) Reset() {
 	*x = PromoteGraphAlignmentConnection{}
-	mi := &file_engine_proto_msgTypes[233]
+	mi := &file_engine_proto_msgTypes[234]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -17378,7 +17483,7 @@ func (x *PromoteGraphAlignmentConnection) String() string {
 func (*PromoteGraphAlignmentConnection) ProtoMessage() {}
 
 func (x *PromoteGraphAlignmentConnection) ProtoReflect() protoreflect.Message {
-	mi := &file_engine_proto_msgTypes[233]
+	mi := &file_engine_proto_msgTypes[234]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -17391,7 +17496,7 @@ func (x *PromoteGraphAlignmentConnection) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PromoteGraphAlignmentConnection.ProtoReflect.Descriptor instead.
 func (*PromoteGraphAlignmentConnection) Descriptor() ([]byte, []int) {
-	return file_engine_proto_rawDescGZIP(), []int{233}
+	return file_engine_proto_rawDescGZIP(), []int{234}
 }
 
 func (x *PromoteGraphAlignmentConnection) GetBridgeSubjectId() string {
@@ -17428,7 +17533,7 @@ type ProposePromoteGraphAlignmentResponse struct {
 
 func (x *ProposePromoteGraphAlignmentResponse) Reset() {
 	*x = ProposePromoteGraphAlignmentResponse{}
-	mi := &file_engine_proto_msgTypes[234]
+	mi := &file_engine_proto_msgTypes[235]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -17440,7 +17545,7 @@ func (x *ProposePromoteGraphAlignmentResponse) String() string {
 func (*ProposePromoteGraphAlignmentResponse) ProtoMessage() {}
 
 func (x *ProposePromoteGraphAlignmentResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_engine_proto_msgTypes[234]
+	mi := &file_engine_proto_msgTypes[235]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -17453,7 +17558,7 @@ func (x *ProposePromoteGraphAlignmentResponse) ProtoReflect() protoreflect.Messa
 
 // Deprecated: Use ProposePromoteGraphAlignmentResponse.ProtoReflect.Descriptor instead.
 func (*ProposePromoteGraphAlignmentResponse) Descriptor() ([]byte, []int) {
-	return file_engine_proto_rawDescGZIP(), []int{234}
+	return file_engine_proto_rawDescGZIP(), []int{235}
 }
 
 func (x *ProposePromoteGraphAlignmentResponse) GetRows() []*PromoteGraphAlignmentRow {
@@ -17493,7 +17598,7 @@ type ApplyPromoteGraphAlignmentRequest struct {
 
 func (x *ApplyPromoteGraphAlignmentRequest) Reset() {
 	*x = ApplyPromoteGraphAlignmentRequest{}
-	mi := &file_engine_proto_msgTypes[235]
+	mi := &file_engine_proto_msgTypes[236]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -17505,7 +17610,7 @@ func (x *ApplyPromoteGraphAlignmentRequest) String() string {
 func (*ApplyPromoteGraphAlignmentRequest) ProtoMessage() {}
 
 func (x *ApplyPromoteGraphAlignmentRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_engine_proto_msgTypes[235]
+	mi := &file_engine_proto_msgTypes[236]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -17518,7 +17623,7 @@ func (x *ApplyPromoteGraphAlignmentRequest) ProtoReflect() protoreflect.Message 
 
 // Deprecated: Use ApplyPromoteGraphAlignmentRequest.ProtoReflect.Descriptor instead.
 func (*ApplyPromoteGraphAlignmentRequest) Descriptor() ([]byte, []int) {
-	return file_engine_proto_rawDescGZIP(), []int{235}
+	return file_engine_proto_rawDescGZIP(), []int{236}
 }
 
 func (x *ApplyPromoteGraphAlignmentRequest) GetProjectDir() string {
@@ -17571,7 +17676,7 @@ type ApplyPromoteGraphAlignmentRow struct {
 
 func (x *ApplyPromoteGraphAlignmentRow) Reset() {
 	*x = ApplyPromoteGraphAlignmentRow{}
-	mi := &file_engine_proto_msgTypes[236]
+	mi := &file_engine_proto_msgTypes[237]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -17583,7 +17688,7 @@ func (x *ApplyPromoteGraphAlignmentRow) String() string {
 func (*ApplyPromoteGraphAlignmentRow) ProtoMessage() {}
 
 func (x *ApplyPromoteGraphAlignmentRow) ProtoReflect() protoreflect.Message {
-	mi := &file_engine_proto_msgTypes[236]
+	mi := &file_engine_proto_msgTypes[237]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -17596,7 +17701,7 @@ func (x *ApplyPromoteGraphAlignmentRow) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ApplyPromoteGraphAlignmentRow.ProtoReflect.Descriptor instead.
 func (*ApplyPromoteGraphAlignmentRow) Descriptor() ([]byte, []int) {
-	return file_engine_proto_rawDescGZIP(), []int{236}
+	return file_engine_proto_rawDescGZIP(), []int{237}
 }
 
 func (x *ApplyPromoteGraphAlignmentRow) GetSubjectId() string {
@@ -17636,7 +17741,7 @@ type ApplyPromoteGraphAlignmentResponse struct {
 
 func (x *ApplyPromoteGraphAlignmentResponse) Reset() {
 	*x = ApplyPromoteGraphAlignmentResponse{}
-	mi := &file_engine_proto_msgTypes[237]
+	mi := &file_engine_proto_msgTypes[238]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -17648,7 +17753,7 @@ func (x *ApplyPromoteGraphAlignmentResponse) String() string {
 func (*ApplyPromoteGraphAlignmentResponse) ProtoMessage() {}
 
 func (x *ApplyPromoteGraphAlignmentResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_engine_proto_msgTypes[237]
+	mi := &file_engine_proto_msgTypes[238]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -17661,7 +17766,7 @@ func (x *ApplyPromoteGraphAlignmentResponse) ProtoReflect() protoreflect.Message
 
 // Deprecated: Use ApplyPromoteGraphAlignmentResponse.ProtoReflect.Descriptor instead.
 func (*ApplyPromoteGraphAlignmentResponse) Descriptor() ([]byte, []int) {
-	return file_engine_proto_rawDescGZIP(), []int{237}
+	return file_engine_proto_rawDescGZIP(), []int{238}
 }
 
 func (x *ApplyPromoteGraphAlignmentResponse) GetEffects() *WriteEffects {
@@ -17681,7 +17786,7 @@ type ListSubjectsRequest struct {
 
 func (x *ListSubjectsRequest) Reset() {
 	*x = ListSubjectsRequest{}
-	mi := &file_engine_proto_msgTypes[238]
+	mi := &file_engine_proto_msgTypes[239]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -17693,7 +17798,7 @@ func (x *ListSubjectsRequest) String() string {
 func (*ListSubjectsRequest) ProtoMessage() {}
 
 func (x *ListSubjectsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_engine_proto_msgTypes[238]
+	mi := &file_engine_proto_msgTypes[239]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -17706,7 +17811,7 @@ func (x *ListSubjectsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListSubjectsRequest.ProtoReflect.Descriptor instead.
 func (*ListSubjectsRequest) Descriptor() ([]byte, []int) {
-	return file_engine_proto_rawDescGZIP(), []int{238}
+	return file_engine_proto_rawDescGZIP(), []int{239}
 }
 
 func (x *ListSubjectsRequest) GetProjectDir() string {
@@ -17732,7 +17837,7 @@ type ListSubjectsResponse struct {
 
 func (x *ListSubjectsResponse) Reset() {
 	*x = ListSubjectsResponse{}
-	mi := &file_engine_proto_msgTypes[239]
+	mi := &file_engine_proto_msgTypes[240]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -17744,7 +17849,7 @@ func (x *ListSubjectsResponse) String() string {
 func (*ListSubjectsResponse) ProtoMessage() {}
 
 func (x *ListSubjectsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_engine_proto_msgTypes[239]
+	mi := &file_engine_proto_msgTypes[240]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -17757,7 +17862,7 @@ func (x *ListSubjectsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListSubjectsResponse.ProtoReflect.Descriptor instead.
 func (*ListSubjectsResponse) Descriptor() ([]byte, []int) {
-	return file_engine_proto_rawDescGZIP(), []int{239}
+	return file_engine_proto_rawDescGZIP(), []int{240}
 }
 
 func (x *ListSubjectsResponse) GetSubjects() []*Subject {
@@ -17779,7 +17884,7 @@ type SetSubjectPositionRequest struct {
 
 func (x *SetSubjectPositionRequest) Reset() {
 	*x = SetSubjectPositionRequest{}
-	mi := &file_engine_proto_msgTypes[240]
+	mi := &file_engine_proto_msgTypes[241]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -17791,7 +17896,7 @@ func (x *SetSubjectPositionRequest) String() string {
 func (*SetSubjectPositionRequest) ProtoMessage() {}
 
 func (x *SetSubjectPositionRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_engine_proto_msgTypes[240]
+	mi := &file_engine_proto_msgTypes[241]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -17804,7 +17909,7 @@ func (x *SetSubjectPositionRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SetSubjectPositionRequest.ProtoReflect.Descriptor instead.
 func (*SetSubjectPositionRequest) Descriptor() ([]byte, []int) {
-	return file_engine_proto_rawDescGZIP(), []int{240}
+	return file_engine_proto_rawDescGZIP(), []int{241}
 }
 
 func (x *SetSubjectPositionRequest) GetProjectDir() string {
@@ -17844,7 +17949,7 @@ type SetSubjectPositionResponse struct {
 
 func (x *SetSubjectPositionResponse) Reset() {
 	*x = SetSubjectPositionResponse{}
-	mi := &file_engine_proto_msgTypes[241]
+	mi := &file_engine_proto_msgTypes[242]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -17856,7 +17961,7 @@ func (x *SetSubjectPositionResponse) String() string {
 func (*SetSubjectPositionResponse) ProtoMessage() {}
 
 func (x *SetSubjectPositionResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_engine_proto_msgTypes[241]
+	mi := &file_engine_proto_msgTypes[242]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -17869,7 +17974,7 @@ func (x *SetSubjectPositionResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SetSubjectPositionResponse.ProtoReflect.Descriptor instead.
 func (*SetSubjectPositionResponse) Descriptor() ([]byte, []int) {
-	return file_engine_proto_rawDescGZIP(), []int{241}
+	return file_engine_proto_rawDescGZIP(), []int{242}
 }
 
 func (x *SetSubjectPositionResponse) GetPosition() *SubjectPosition {
@@ -17889,7 +17994,7 @@ type ListSubjectPositionsRequest struct {
 
 func (x *ListSubjectPositionsRequest) Reset() {
 	*x = ListSubjectPositionsRequest{}
-	mi := &file_engine_proto_msgTypes[242]
+	mi := &file_engine_proto_msgTypes[243]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -17901,7 +18006,7 @@ func (x *ListSubjectPositionsRequest) String() string {
 func (*ListSubjectPositionsRequest) ProtoMessage() {}
 
 func (x *ListSubjectPositionsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_engine_proto_msgTypes[242]
+	mi := &file_engine_proto_msgTypes[243]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -17914,7 +18019,7 @@ func (x *ListSubjectPositionsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListSubjectPositionsRequest.ProtoReflect.Descriptor instead.
 func (*ListSubjectPositionsRequest) Descriptor() ([]byte, []int) {
-	return file_engine_proto_rawDescGZIP(), []int{242}
+	return file_engine_proto_rawDescGZIP(), []int{243}
 }
 
 func (x *ListSubjectPositionsRequest) GetProjectDir() string {
@@ -17940,7 +18045,7 @@ type ListSubjectPositionsResponse struct {
 
 func (x *ListSubjectPositionsResponse) Reset() {
 	*x = ListSubjectPositionsResponse{}
-	mi := &file_engine_proto_msgTypes[243]
+	mi := &file_engine_proto_msgTypes[244]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -17952,7 +18057,7 @@ func (x *ListSubjectPositionsResponse) String() string {
 func (*ListSubjectPositionsResponse) ProtoMessage() {}
 
 func (x *ListSubjectPositionsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_engine_proto_msgTypes[243]
+	mi := &file_engine_proto_msgTypes[244]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -17965,7 +18070,7 @@ func (x *ListSubjectPositionsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListSubjectPositionsResponse.ProtoReflect.Descriptor instead.
 func (*ListSubjectPositionsResponse) Descriptor() ([]byte, []int) {
-	return file_engine_proto_rawDescGZIP(), []int{243}
+	return file_engine_proto_rawDescGZIP(), []int{244}
 }
 
 func (x *ListSubjectPositionsResponse) GetPositions() []*SubjectPosition {
@@ -17991,7 +18096,7 @@ type Property struct {
 
 func (x *Property) Reset() {
 	*x = Property{}
-	mi := &file_engine_proto_msgTypes[244]
+	mi := &file_engine_proto_msgTypes[245]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -18003,7 +18108,7 @@ func (x *Property) String() string {
 func (*Property) ProtoMessage() {}
 
 func (x *Property) ProtoReflect() protoreflect.Message {
-	mi := &file_engine_proto_msgTypes[244]
+	mi := &file_engine_proto_msgTypes[245]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -18016,7 +18121,7 @@ func (x *Property) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Property.ProtoReflect.Descriptor instead.
 func (*Property) Descriptor() ([]byte, []int) {
-	return file_engine_proto_rawDescGZIP(), []int{244}
+	return file_engine_proto_rawDescGZIP(), []int{245}
 }
 
 func (x *Property) GetId() string {
@@ -18083,7 +18188,7 @@ type PropertyTerm struct {
 
 func (x *PropertyTerm) Reset() {
 	*x = PropertyTerm{}
-	mi := &file_engine_proto_msgTypes[245]
+	mi := &file_engine_proto_msgTypes[246]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -18095,7 +18200,7 @@ func (x *PropertyTerm) String() string {
 func (*PropertyTerm) ProtoMessage() {}
 
 func (x *PropertyTerm) ProtoReflect() protoreflect.Message {
-	mi := &file_engine_proto_msgTypes[245]
+	mi := &file_engine_proto_msgTypes[246]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -18108,7 +18213,7 @@ func (x *PropertyTerm) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PropertyTerm.ProtoReflect.Descriptor instead.
 func (*PropertyTerm) Descriptor() ([]byte, []int) {
-	return file_engine_proto_rawDescGZIP(), []int{245}
+	return file_engine_proto_rawDescGZIP(), []int{246}
 }
 
 func (x *PropertyTerm) GetId() string {
@@ -18164,7 +18269,7 @@ type SubjectTypeProperty struct {
 
 func (x *SubjectTypeProperty) Reset() {
 	*x = SubjectTypeProperty{}
-	mi := &file_engine_proto_msgTypes[246]
+	mi := &file_engine_proto_msgTypes[247]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -18176,7 +18281,7 @@ func (x *SubjectTypeProperty) String() string {
 func (*SubjectTypeProperty) ProtoMessage() {}
 
 func (x *SubjectTypeProperty) ProtoReflect() protoreflect.Message {
-	mi := &file_engine_proto_msgTypes[246]
+	mi := &file_engine_proto_msgTypes[247]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -18189,7 +18294,7 @@ func (x *SubjectTypeProperty) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SubjectTypeProperty.ProtoReflect.Descriptor instead.
 func (*SubjectTypeProperty) Descriptor() ([]byte, []int) {
-	return file_engine_proto_rawDescGZIP(), []int{246}
+	return file_engine_proto_rawDescGZIP(), []int{247}
 }
 
 func (x *SubjectTypeProperty) GetProperty() *Property {
@@ -18229,7 +18334,7 @@ type SubjectTypePresentation struct {
 
 func (x *SubjectTypePresentation) Reset() {
 	*x = SubjectTypePresentation{}
-	mi := &file_engine_proto_msgTypes[247]
+	mi := &file_engine_proto_msgTypes[248]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -18241,7 +18346,7 @@ func (x *SubjectTypePresentation) String() string {
 func (*SubjectTypePresentation) ProtoMessage() {}
 
 func (x *SubjectTypePresentation) ProtoReflect() protoreflect.Message {
-	mi := &file_engine_proto_msgTypes[247]
+	mi := &file_engine_proto_msgTypes[248]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -18254,7 +18359,7 @@ func (x *SubjectTypePresentation) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SubjectTypePresentation.ProtoReflect.Descriptor instead.
 func (*SubjectTypePresentation) Descriptor() ([]byte, []int) {
-	return file_engine_proto_rawDescGZIP(), []int{247}
+	return file_engine_proto_rawDescGZIP(), []int{248}
 }
 
 func (x *SubjectTypePresentation) GetTypeKey() string {
@@ -18328,7 +18433,7 @@ type ConnectRule struct {
 
 func (x *ConnectRule) Reset() {
 	*x = ConnectRule{}
-	mi := &file_engine_proto_msgTypes[248]
+	mi := &file_engine_proto_msgTypes[249]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -18340,7 +18445,7 @@ func (x *ConnectRule) String() string {
 func (*ConnectRule) ProtoMessage() {}
 
 func (x *ConnectRule) ProtoReflect() protoreflect.Message {
-	mi := &file_engine_proto_msgTypes[248]
+	mi := &file_engine_proto_msgTypes[249]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -18353,7 +18458,7 @@ func (x *ConnectRule) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ConnectRule.ProtoReflect.Descriptor instead.
 func (*ConnectRule) Descriptor() ([]byte, []int) {
-	return file_engine_proto_rawDescGZIP(), []int{248}
+	return file_engine_proto_rawDescGZIP(), []int{249}
 }
 
 func (x *ConnectRule) GetFromTypeKey() string {
@@ -18415,7 +18520,7 @@ type ConnectEdge struct {
 
 func (x *ConnectEdge) Reset() {
 	*x = ConnectEdge{}
-	mi := &file_engine_proto_msgTypes[249]
+	mi := &file_engine_proto_msgTypes[250]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -18427,7 +18532,7 @@ func (x *ConnectEdge) String() string {
 func (*ConnectEdge) ProtoMessage() {}
 
 func (x *ConnectEdge) ProtoReflect() protoreflect.Message {
-	mi := &file_engine_proto_msgTypes[249]
+	mi := &file_engine_proto_msgTypes[250]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -18440,7 +18545,7 @@ func (x *ConnectEdge) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ConnectEdge.ProtoReflect.Descriptor instead.
 func (*ConnectEdge) Descriptor() ([]byte, []int) {
-	return file_engine_proto_rawDescGZIP(), []int{249}
+	return file_engine_proto_rawDescGZIP(), []int{250}
 }
 
 func (x *ConnectEdge) GetPropertyKey() string {
@@ -18472,7 +18577,7 @@ type CreatePropertyRequest struct {
 
 func (x *CreatePropertyRequest) Reset() {
 	*x = CreatePropertyRequest{}
-	mi := &file_engine_proto_msgTypes[250]
+	mi := &file_engine_proto_msgTypes[251]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -18484,7 +18589,7 @@ func (x *CreatePropertyRequest) String() string {
 func (*CreatePropertyRequest) ProtoMessage() {}
 
 func (x *CreatePropertyRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_engine_proto_msgTypes[250]
+	mi := &file_engine_proto_msgTypes[251]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -18497,7 +18602,7 @@ func (x *CreatePropertyRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreatePropertyRequest.ProtoReflect.Descriptor instead.
 func (*CreatePropertyRequest) Descriptor() ([]byte, []int) {
-	return file_engine_proto_rawDescGZIP(), []int{250}
+	return file_engine_proto_rawDescGZIP(), []int{251}
 }
 
 func (x *CreatePropertyRequest) GetProjectDir() string {
@@ -18552,7 +18657,7 @@ type CreatePropertyResponse struct {
 
 func (x *CreatePropertyResponse) Reset() {
 	*x = CreatePropertyResponse{}
-	mi := &file_engine_proto_msgTypes[251]
+	mi := &file_engine_proto_msgTypes[252]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -18564,7 +18669,7 @@ func (x *CreatePropertyResponse) String() string {
 func (*CreatePropertyResponse) ProtoMessage() {}
 
 func (x *CreatePropertyResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_engine_proto_msgTypes[251]
+	mi := &file_engine_proto_msgTypes[252]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -18577,7 +18682,7 @@ func (x *CreatePropertyResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreatePropertyResponse.ProtoReflect.Descriptor instead.
 func (*CreatePropertyResponse) Descriptor() ([]byte, []int) {
-	return file_engine_proto_rawDescGZIP(), []int{251}
+	return file_engine_proto_rawDescGZIP(), []int{252}
 }
 
 func (x *CreatePropertyResponse) GetProperty() *Property {
@@ -18610,7 +18715,7 @@ type UpdatePropertyRequest struct {
 
 func (x *UpdatePropertyRequest) Reset() {
 	*x = UpdatePropertyRequest{}
-	mi := &file_engine_proto_msgTypes[252]
+	mi := &file_engine_proto_msgTypes[253]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -18622,7 +18727,7 @@ func (x *UpdatePropertyRequest) String() string {
 func (*UpdatePropertyRequest) ProtoMessage() {}
 
 func (x *UpdatePropertyRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_engine_proto_msgTypes[252]
+	mi := &file_engine_proto_msgTypes[253]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -18635,7 +18740,7 @@ func (x *UpdatePropertyRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdatePropertyRequest.ProtoReflect.Descriptor instead.
 func (*UpdatePropertyRequest) Descriptor() ([]byte, []int) {
-	return file_engine_proto_rawDescGZIP(), []int{252}
+	return file_engine_proto_rawDescGZIP(), []int{253}
 }
 
 func (x *UpdatePropertyRequest) GetProjectDir() string {
@@ -18697,7 +18802,7 @@ type UpdatePropertyResponse struct {
 
 func (x *UpdatePropertyResponse) Reset() {
 	*x = UpdatePropertyResponse{}
-	mi := &file_engine_proto_msgTypes[253]
+	mi := &file_engine_proto_msgTypes[254]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -18709,7 +18814,7 @@ func (x *UpdatePropertyResponse) String() string {
 func (*UpdatePropertyResponse) ProtoMessage() {}
 
 func (x *UpdatePropertyResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_engine_proto_msgTypes[253]
+	mi := &file_engine_proto_msgTypes[254]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -18722,7 +18827,7 @@ func (x *UpdatePropertyResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdatePropertyResponse.ProtoReflect.Descriptor instead.
 func (*UpdatePropertyResponse) Descriptor() ([]byte, []int) {
-	return file_engine_proto_rawDescGZIP(), []int{253}
+	return file_engine_proto_rawDescGZIP(), []int{254}
 }
 
 func (x *UpdatePropertyResponse) GetProperty() *Property {
@@ -18750,7 +18855,7 @@ type DeletePropertyRequest struct {
 
 func (x *DeletePropertyRequest) Reset() {
 	*x = DeletePropertyRequest{}
-	mi := &file_engine_proto_msgTypes[254]
+	mi := &file_engine_proto_msgTypes[255]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -18762,7 +18867,7 @@ func (x *DeletePropertyRequest) String() string {
 func (*DeletePropertyRequest) ProtoMessage() {}
 
 func (x *DeletePropertyRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_engine_proto_msgTypes[254]
+	mi := &file_engine_proto_msgTypes[255]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -18775,7 +18880,7 @@ func (x *DeletePropertyRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeletePropertyRequest.ProtoReflect.Descriptor instead.
 func (*DeletePropertyRequest) Descriptor() ([]byte, []int) {
-	return file_engine_proto_rawDescGZIP(), []int{254}
+	return file_engine_proto_rawDescGZIP(), []int{255}
 }
 
 func (x *DeletePropertyRequest) GetProjectDir() string {
@@ -18808,7 +18913,7 @@ type DeletePropertyResponse struct {
 
 func (x *DeletePropertyResponse) Reset() {
 	*x = DeletePropertyResponse{}
-	mi := &file_engine_proto_msgTypes[255]
+	mi := &file_engine_proto_msgTypes[256]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -18820,7 +18925,7 @@ func (x *DeletePropertyResponse) String() string {
 func (*DeletePropertyResponse) ProtoMessage() {}
 
 func (x *DeletePropertyResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_engine_proto_msgTypes[255]
+	mi := &file_engine_proto_msgTypes[256]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -18833,7 +18938,7 @@ func (x *DeletePropertyResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeletePropertyResponse.ProtoReflect.Descriptor instead.
 func (*DeletePropertyResponse) Descriptor() ([]byte, []int) {
-	return file_engine_proto_rawDescGZIP(), []int{255}
+	return file_engine_proto_rawDescGZIP(), []int{256}
 }
 
 func (x *DeletePropertyResponse) GetEffects() *WriteEffects {
@@ -18855,7 +18960,7 @@ type AssignSubjectTypePropertyRequest struct {
 
 func (x *AssignSubjectTypePropertyRequest) Reset() {
 	*x = AssignSubjectTypePropertyRequest{}
-	mi := &file_engine_proto_msgTypes[256]
+	mi := &file_engine_proto_msgTypes[257]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -18867,7 +18972,7 @@ func (x *AssignSubjectTypePropertyRequest) String() string {
 func (*AssignSubjectTypePropertyRequest) ProtoMessage() {}
 
 func (x *AssignSubjectTypePropertyRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_engine_proto_msgTypes[256]
+	mi := &file_engine_proto_msgTypes[257]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -18880,7 +18985,7 @@ func (x *AssignSubjectTypePropertyRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AssignSubjectTypePropertyRequest.ProtoReflect.Descriptor instead.
 func (*AssignSubjectTypePropertyRequest) Descriptor() ([]byte, []int) {
-	return file_engine_proto_rawDescGZIP(), []int{256}
+	return file_engine_proto_rawDescGZIP(), []int{257}
 }
 
 func (x *AssignSubjectTypePropertyRequest) GetProjectDir() string {
@@ -18920,7 +19025,7 @@ type AssignSubjectTypePropertyResponse struct {
 
 func (x *AssignSubjectTypePropertyResponse) Reset() {
 	*x = AssignSubjectTypePropertyResponse{}
-	mi := &file_engine_proto_msgTypes[257]
+	mi := &file_engine_proto_msgTypes[258]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -18932,7 +19037,7 @@ func (x *AssignSubjectTypePropertyResponse) String() string {
 func (*AssignSubjectTypePropertyResponse) ProtoMessage() {}
 
 func (x *AssignSubjectTypePropertyResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_engine_proto_msgTypes[257]
+	mi := &file_engine_proto_msgTypes[258]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -18945,7 +19050,7 @@ func (x *AssignSubjectTypePropertyResponse) ProtoReflect() protoreflect.Message 
 
 // Deprecated: Use AssignSubjectTypePropertyResponse.ProtoReflect.Descriptor instead.
 func (*AssignSubjectTypePropertyResponse) Descriptor() ([]byte, []int) {
-	return file_engine_proto_rawDescGZIP(), []int{257}
+	return file_engine_proto_rawDescGZIP(), []int{258}
 }
 
 func (x *AssignSubjectTypePropertyResponse) GetEffects() *WriteEffects {
@@ -18967,7 +19072,7 @@ type RemoveSubjectTypePropertyRequest struct {
 
 func (x *RemoveSubjectTypePropertyRequest) Reset() {
 	*x = RemoveSubjectTypePropertyRequest{}
-	mi := &file_engine_proto_msgTypes[258]
+	mi := &file_engine_proto_msgTypes[259]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -18979,7 +19084,7 @@ func (x *RemoveSubjectTypePropertyRequest) String() string {
 func (*RemoveSubjectTypePropertyRequest) ProtoMessage() {}
 
 func (x *RemoveSubjectTypePropertyRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_engine_proto_msgTypes[258]
+	mi := &file_engine_proto_msgTypes[259]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -18992,7 +19097,7 @@ func (x *RemoveSubjectTypePropertyRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RemoveSubjectTypePropertyRequest.ProtoReflect.Descriptor instead.
 func (*RemoveSubjectTypePropertyRequest) Descriptor() ([]byte, []int) {
-	return file_engine_proto_rawDescGZIP(), []int{258}
+	return file_engine_proto_rawDescGZIP(), []int{259}
 }
 
 func (x *RemoveSubjectTypePropertyRequest) GetProjectDir() string {
@@ -19032,7 +19137,7 @@ type RemoveSubjectTypePropertyResponse struct {
 
 func (x *RemoveSubjectTypePropertyResponse) Reset() {
 	*x = RemoveSubjectTypePropertyResponse{}
-	mi := &file_engine_proto_msgTypes[259]
+	mi := &file_engine_proto_msgTypes[260]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -19044,7 +19149,7 @@ func (x *RemoveSubjectTypePropertyResponse) String() string {
 func (*RemoveSubjectTypePropertyResponse) ProtoMessage() {}
 
 func (x *RemoveSubjectTypePropertyResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_engine_proto_msgTypes[259]
+	mi := &file_engine_proto_msgTypes[260]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -19057,7 +19162,7 @@ func (x *RemoveSubjectTypePropertyResponse) ProtoReflect() protoreflect.Message 
 
 // Deprecated: Use RemoveSubjectTypePropertyResponse.ProtoReflect.Descriptor instead.
 func (*RemoveSubjectTypePropertyResponse) Descriptor() ([]byte, []int) {
-	return file_engine_proto_rawDescGZIP(), []int{259}
+	return file_engine_proto_rawDescGZIP(), []int{260}
 }
 
 func (x *RemoveSubjectTypePropertyResponse) GetEffects() *WriteEffects {
@@ -19081,7 +19186,7 @@ type ReorderSubjectTypePropertiesRequest struct {
 
 func (x *ReorderSubjectTypePropertiesRequest) Reset() {
 	*x = ReorderSubjectTypePropertiesRequest{}
-	mi := &file_engine_proto_msgTypes[260]
+	mi := &file_engine_proto_msgTypes[261]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -19093,7 +19198,7 @@ func (x *ReorderSubjectTypePropertiesRequest) String() string {
 func (*ReorderSubjectTypePropertiesRequest) ProtoMessage() {}
 
 func (x *ReorderSubjectTypePropertiesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_engine_proto_msgTypes[260]
+	mi := &file_engine_proto_msgTypes[261]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -19106,7 +19211,7 @@ func (x *ReorderSubjectTypePropertiesRequest) ProtoReflect() protoreflect.Messag
 
 // Deprecated: Use ReorderSubjectTypePropertiesRequest.ProtoReflect.Descriptor instead.
 func (*ReorderSubjectTypePropertiesRequest) Descriptor() ([]byte, []int) {
-	return file_engine_proto_rawDescGZIP(), []int{260}
+	return file_engine_proto_rawDescGZIP(), []int{261}
 }
 
 func (x *ReorderSubjectTypePropertiesRequest) GetProjectDir() string {
@@ -19147,7 +19252,7 @@ type ReorderSubjectTypePropertiesResponse struct {
 
 func (x *ReorderSubjectTypePropertiesResponse) Reset() {
 	*x = ReorderSubjectTypePropertiesResponse{}
-	mi := &file_engine_proto_msgTypes[261]
+	mi := &file_engine_proto_msgTypes[262]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -19159,7 +19264,7 @@ func (x *ReorderSubjectTypePropertiesResponse) String() string {
 func (*ReorderSubjectTypePropertiesResponse) ProtoMessage() {}
 
 func (x *ReorderSubjectTypePropertiesResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_engine_proto_msgTypes[261]
+	mi := &file_engine_proto_msgTypes[262]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -19172,7 +19277,7 @@ func (x *ReorderSubjectTypePropertiesResponse) ProtoReflect() protoreflect.Messa
 
 // Deprecated: Use ReorderSubjectTypePropertiesResponse.ProtoReflect.Descriptor instead.
 func (*ReorderSubjectTypePropertiesResponse) Descriptor() ([]byte, []int) {
-	return file_engine_proto_rawDescGZIP(), []int{261}
+	return file_engine_proto_rawDescGZIP(), []int{262}
 }
 
 func (x *ReorderSubjectTypePropertiesResponse) GetProperties() []*SubjectTypeProperty {
@@ -19197,7 +19302,7 @@ type ListConnectRulesRequest struct {
 
 func (x *ListConnectRulesRequest) Reset() {
 	*x = ListConnectRulesRequest{}
-	mi := &file_engine_proto_msgTypes[262]
+	mi := &file_engine_proto_msgTypes[263]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -19209,7 +19314,7 @@ func (x *ListConnectRulesRequest) String() string {
 func (*ListConnectRulesRequest) ProtoMessage() {}
 
 func (x *ListConnectRulesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_engine_proto_msgTypes[262]
+	mi := &file_engine_proto_msgTypes[263]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -19222,7 +19327,7 @@ func (x *ListConnectRulesRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListConnectRulesRequest.ProtoReflect.Descriptor instead.
 func (*ListConnectRulesRequest) Descriptor() ([]byte, []int) {
-	return file_engine_proto_rawDescGZIP(), []int{262}
+	return file_engine_proto_rawDescGZIP(), []int{263}
 }
 
 type ListConnectRulesResponse struct {
@@ -19234,7 +19339,7 @@ type ListConnectRulesResponse struct {
 
 func (x *ListConnectRulesResponse) Reset() {
 	*x = ListConnectRulesResponse{}
-	mi := &file_engine_proto_msgTypes[263]
+	mi := &file_engine_proto_msgTypes[264]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -19246,7 +19351,7 @@ func (x *ListConnectRulesResponse) String() string {
 func (*ListConnectRulesResponse) ProtoMessage() {}
 
 func (x *ListConnectRulesResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_engine_proto_msgTypes[263]
+	mi := &file_engine_proto_msgTypes[264]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -19259,7 +19364,7 @@ func (x *ListConnectRulesResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListConnectRulesResponse.ProtoReflect.Descriptor instead.
 func (*ListConnectRulesResponse) Descriptor() ([]byte, []int) {
-	return file_engine_proto_rawDescGZIP(), []int{263}
+	return file_engine_proto_rawDescGZIP(), []int{264}
 }
 
 func (x *ListConnectRulesResponse) GetRules() []*ConnectRule {
@@ -19279,7 +19384,7 @@ type ListPropertyTermsRequest struct {
 
 func (x *ListPropertyTermsRequest) Reset() {
 	*x = ListPropertyTermsRequest{}
-	mi := &file_engine_proto_msgTypes[264]
+	mi := &file_engine_proto_msgTypes[265]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -19291,7 +19396,7 @@ func (x *ListPropertyTermsRequest) String() string {
 func (*ListPropertyTermsRequest) ProtoMessage() {}
 
 func (x *ListPropertyTermsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_engine_proto_msgTypes[264]
+	mi := &file_engine_proto_msgTypes[265]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -19304,7 +19409,7 @@ func (x *ListPropertyTermsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListPropertyTermsRequest.ProtoReflect.Descriptor instead.
 func (*ListPropertyTermsRequest) Descriptor() ([]byte, []int) {
-	return file_engine_proto_rawDescGZIP(), []int{264}
+	return file_engine_proto_rawDescGZIP(), []int{265}
 }
 
 func (x *ListPropertyTermsRequest) GetProjectDir() string {
@@ -19330,7 +19435,7 @@ type ListPropertyTermsResponse struct {
 
 func (x *ListPropertyTermsResponse) Reset() {
 	*x = ListPropertyTermsResponse{}
-	mi := &file_engine_proto_msgTypes[265]
+	mi := &file_engine_proto_msgTypes[266]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -19342,7 +19447,7 @@ func (x *ListPropertyTermsResponse) String() string {
 func (*ListPropertyTermsResponse) ProtoMessage() {}
 
 func (x *ListPropertyTermsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_engine_proto_msgTypes[265]
+	mi := &file_engine_proto_msgTypes[266]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -19355,7 +19460,7 @@ func (x *ListPropertyTermsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListPropertyTermsResponse.ProtoReflect.Descriptor instead.
 func (*ListPropertyTermsResponse) Descriptor() ([]byte, []int) {
-	return file_engine_proto_rawDescGZIP(), []int{265}
+	return file_engine_proto_rawDescGZIP(), []int{266}
 }
 
 func (x *ListPropertyTermsResponse) GetTerms() []*PropertyTerm {
@@ -19378,7 +19483,7 @@ type CreatePropertyTermRequest struct {
 
 func (x *CreatePropertyTermRequest) Reset() {
 	*x = CreatePropertyTermRequest{}
-	mi := &file_engine_proto_msgTypes[266]
+	mi := &file_engine_proto_msgTypes[267]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -19390,7 +19495,7 @@ func (x *CreatePropertyTermRequest) String() string {
 func (*CreatePropertyTermRequest) ProtoMessage() {}
 
 func (x *CreatePropertyTermRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_engine_proto_msgTypes[266]
+	mi := &file_engine_proto_msgTypes[267]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -19403,7 +19508,7 @@ func (x *CreatePropertyTermRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreatePropertyTermRequest.ProtoReflect.Descriptor instead.
 func (*CreatePropertyTermRequest) Descriptor() ([]byte, []int) {
-	return file_engine_proto_rawDescGZIP(), []int{266}
+	return file_engine_proto_rawDescGZIP(), []int{267}
 }
 
 func (x *CreatePropertyTermRequest) GetProjectDir() string {
@@ -19451,7 +19556,7 @@ type CreatePropertyTermResponse struct {
 
 func (x *CreatePropertyTermResponse) Reset() {
 	*x = CreatePropertyTermResponse{}
-	mi := &file_engine_proto_msgTypes[267]
+	mi := &file_engine_proto_msgTypes[268]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -19463,7 +19568,7 @@ func (x *CreatePropertyTermResponse) String() string {
 func (*CreatePropertyTermResponse) ProtoMessage() {}
 
 func (x *CreatePropertyTermResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_engine_proto_msgTypes[267]
+	mi := &file_engine_proto_msgTypes[268]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -19476,7 +19581,7 @@ func (x *CreatePropertyTermResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreatePropertyTermResponse.ProtoReflect.Descriptor instead.
 func (*CreatePropertyTermResponse) Descriptor() ([]byte, []int) {
-	return file_engine_proto_rawDescGZIP(), []int{267}
+	return file_engine_proto_rawDescGZIP(), []int{268}
 }
 
 func (x *CreatePropertyTermResponse) GetTerm() *PropertyTerm {
@@ -19506,7 +19611,7 @@ type UpdatePropertyTermRequest struct {
 
 func (x *UpdatePropertyTermRequest) Reset() {
 	*x = UpdatePropertyTermRequest{}
-	mi := &file_engine_proto_msgTypes[268]
+	mi := &file_engine_proto_msgTypes[269]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -19518,7 +19623,7 @@ func (x *UpdatePropertyTermRequest) String() string {
 func (*UpdatePropertyTermRequest) ProtoMessage() {}
 
 func (x *UpdatePropertyTermRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_engine_proto_msgTypes[268]
+	mi := &file_engine_proto_msgTypes[269]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -19531,7 +19636,7 @@ func (x *UpdatePropertyTermRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdatePropertyTermRequest.ProtoReflect.Descriptor instead.
 func (*UpdatePropertyTermRequest) Descriptor() ([]byte, []int) {
-	return file_engine_proto_rawDescGZIP(), []int{268}
+	return file_engine_proto_rawDescGZIP(), []int{269}
 }
 
 func (x *UpdatePropertyTermRequest) GetProjectDir() string {
@@ -19579,7 +19684,7 @@ type UpdatePropertyTermResponse struct {
 
 func (x *UpdatePropertyTermResponse) Reset() {
 	*x = UpdatePropertyTermResponse{}
-	mi := &file_engine_proto_msgTypes[269]
+	mi := &file_engine_proto_msgTypes[270]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -19591,7 +19696,7 @@ func (x *UpdatePropertyTermResponse) String() string {
 func (*UpdatePropertyTermResponse) ProtoMessage() {}
 
 func (x *UpdatePropertyTermResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_engine_proto_msgTypes[269]
+	mi := &file_engine_proto_msgTypes[270]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -19604,7 +19709,7 @@ func (x *UpdatePropertyTermResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdatePropertyTermResponse.ProtoReflect.Descriptor instead.
 func (*UpdatePropertyTermResponse) Descriptor() ([]byte, []int) {
-	return file_engine_proto_rawDescGZIP(), []int{269}
+	return file_engine_proto_rawDescGZIP(), []int{270}
 }
 
 func (x *UpdatePropertyTermResponse) GetTerm() *PropertyTerm {
@@ -19632,7 +19737,7 @@ type DeletePropertyTermRequest struct {
 
 func (x *DeletePropertyTermRequest) Reset() {
 	*x = DeletePropertyTermRequest{}
-	mi := &file_engine_proto_msgTypes[270]
+	mi := &file_engine_proto_msgTypes[271]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -19644,7 +19749,7 @@ func (x *DeletePropertyTermRequest) String() string {
 func (*DeletePropertyTermRequest) ProtoMessage() {}
 
 func (x *DeletePropertyTermRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_engine_proto_msgTypes[270]
+	mi := &file_engine_proto_msgTypes[271]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -19657,7 +19762,7 @@ func (x *DeletePropertyTermRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeletePropertyTermRequest.ProtoReflect.Descriptor instead.
 func (*DeletePropertyTermRequest) Descriptor() ([]byte, []int) {
-	return file_engine_proto_rawDescGZIP(), []int{270}
+	return file_engine_proto_rawDescGZIP(), []int{271}
 }
 
 func (x *DeletePropertyTermRequest) GetProjectDir() string {
@@ -19690,7 +19795,7 @@ type DeletePropertyTermResponse struct {
 
 func (x *DeletePropertyTermResponse) Reset() {
 	*x = DeletePropertyTermResponse{}
-	mi := &file_engine_proto_msgTypes[271]
+	mi := &file_engine_proto_msgTypes[272]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -19702,7 +19807,7 @@ func (x *DeletePropertyTermResponse) String() string {
 func (*DeletePropertyTermResponse) ProtoMessage() {}
 
 func (x *DeletePropertyTermResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_engine_proto_msgTypes[271]
+	mi := &file_engine_proto_msgTypes[272]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -19715,7 +19820,7 @@ func (x *DeletePropertyTermResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeletePropertyTermResponse.ProtoReflect.Descriptor instead.
 func (*DeletePropertyTermResponse) Descriptor() ([]byte, []int) {
-	return file_engine_proto_rawDescGZIP(), []int{271}
+	return file_engine_proto_rawDescGZIP(), []int{272}
 }
 
 func (x *DeletePropertyTermResponse) GetEffects() *WriteEffects {
@@ -19736,7 +19841,7 @@ type NameValuePartInput struct {
 
 func (x *NameValuePartInput) Reset() {
 	*x = NameValuePartInput{}
-	mi := &file_engine_proto_msgTypes[272]
+	mi := &file_engine_proto_msgTypes[273]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -19748,7 +19853,7 @@ func (x *NameValuePartInput) String() string {
 func (*NameValuePartInput) ProtoMessage() {}
 
 func (x *NameValuePartInput) ProtoReflect() protoreflect.Message {
-	mi := &file_engine_proto_msgTypes[272]
+	mi := &file_engine_proto_msgTypes[273]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -19761,7 +19866,7 @@ func (x *NameValuePartInput) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use NameValuePartInput.ProtoReflect.Descriptor instead.
 func (*NameValuePartInput) Descriptor() ([]byte, []int) {
-	return file_engine_proto_rawDescGZIP(), []int{272}
+	return file_engine_proto_rawDescGZIP(), []int{273}
 }
 
 func (x *NameValuePartInput) GetValue() string {
@@ -19789,7 +19894,7 @@ type NameValueInput struct {
 
 func (x *NameValueInput) Reset() {
 	*x = NameValueInput{}
-	mi := &file_engine_proto_msgTypes[273]
+	mi := &file_engine_proto_msgTypes[274]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -19801,7 +19906,7 @@ func (x *NameValueInput) String() string {
 func (*NameValueInput) ProtoMessage() {}
 
 func (x *NameValueInput) ProtoReflect() protoreflect.Message {
-	mi := &file_engine_proto_msgTypes[273]
+	mi := &file_engine_proto_msgTypes[274]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -19814,7 +19919,7 @@ func (x *NameValueInput) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use NameValueInput.ProtoReflect.Descriptor instead.
 func (*NameValueInput) Descriptor() ([]byte, []int) {
-	return file_engine_proto_rawDescGZIP(), []int{273}
+	return file_engine_proto_rawDescGZIP(), []int{274}
 }
 
 func (x *NameValueInput) GetForm() string {
@@ -19845,7 +19950,7 @@ type DepictionValueInput struct {
 
 func (x *DepictionValueInput) Reset() {
 	*x = DepictionValueInput{}
-	mi := &file_engine_proto_msgTypes[274]
+	mi := &file_engine_proto_msgTypes[275]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -19857,7 +19962,7 @@ func (x *DepictionValueInput) String() string {
 func (*DepictionValueInput) ProtoMessage() {}
 
 func (x *DepictionValueInput) ProtoReflect() protoreflect.Message {
-	mi := &file_engine_proto_msgTypes[274]
+	mi := &file_engine_proto_msgTypes[275]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -19870,7 +19975,7 @@ func (x *DepictionValueInput) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DepictionValueInput.ProtoReflect.Descriptor instead.
 func (*DepictionValueInput) Descriptor() ([]byte, []int) {
-	return file_engine_proto_rawDescGZIP(), []int{274}
+	return file_engine_proto_rawDescGZIP(), []int{275}
 }
 
 func (x *DepictionValueInput) GetRegionJson() string {
@@ -19901,7 +20006,7 @@ type DepictionValue struct {
 
 func (x *DepictionValue) Reset() {
 	*x = DepictionValue{}
-	mi := &file_engine_proto_msgTypes[275]
+	mi := &file_engine_proto_msgTypes[276]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -19913,7 +20018,7 @@ func (x *DepictionValue) String() string {
 func (*DepictionValue) ProtoMessage() {}
 
 func (x *DepictionValue) ProtoReflect() protoreflect.Message {
-	mi := &file_engine_proto_msgTypes[275]
+	mi := &file_engine_proto_msgTypes[276]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -19926,7 +20031,7 @@ func (x *DepictionValue) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DepictionValue.ProtoReflect.Descriptor instead.
 func (*DepictionValue) Descriptor() ([]byte, []int) {
-	return file_engine_proto_rawDescGZIP(), []int{275}
+	return file_engine_proto_rawDescGZIP(), []int{276}
 }
 
 func (x *DepictionValue) GetRegionJson() string {
@@ -19960,7 +20065,7 @@ type Citation struct {
 
 func (x *Citation) Reset() {
 	*x = Citation{}
-	mi := &file_engine_proto_msgTypes[276]
+	mi := &file_engine_proto_msgTypes[277]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -19972,7 +20077,7 @@ func (x *Citation) String() string {
 func (*Citation) ProtoMessage() {}
 
 func (x *Citation) ProtoReflect() protoreflect.Message {
-	mi := &file_engine_proto_msgTypes[276]
+	mi := &file_engine_proto_msgTypes[277]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -19985,7 +20090,7 @@ func (x *Citation) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Citation.ProtoReflect.Descriptor instead.
 func (*Citation) Descriptor() ([]byte, []int) {
-	return file_engine_proto_rawDescGZIP(), []int{276}
+	return file_engine_proto_rawDescGZIP(), []int{277}
 }
 
 func (x *Citation) GetId() string {
@@ -20079,7 +20184,7 @@ type Observation struct {
 
 func (x *Observation) Reset() {
 	*x = Observation{}
-	mi := &file_engine_proto_msgTypes[277]
+	mi := &file_engine_proto_msgTypes[278]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -20091,7 +20196,7 @@ func (x *Observation) String() string {
 func (*Observation) ProtoMessage() {}
 
 func (x *Observation) ProtoReflect() protoreflect.Message {
-	mi := &file_engine_proto_msgTypes[277]
+	mi := &file_engine_proto_msgTypes[278]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -20104,7 +20209,7 @@ func (x *Observation) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Observation.ProtoReflect.Descriptor instead.
 func (*Observation) Descriptor() ([]byte, []int) {
-	return file_engine_proto_rawDescGZIP(), []int{277}
+	return file_engine_proto_rawDescGZIP(), []int{278}
 }
 
 func (x *Observation) GetId() string {
@@ -20285,7 +20390,7 @@ type ObservationDraft struct {
 
 func (x *ObservationDraft) Reset() {
 	*x = ObservationDraft{}
-	mi := &file_engine_proto_msgTypes[278]
+	mi := &file_engine_proto_msgTypes[279]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -20297,7 +20402,7 @@ func (x *ObservationDraft) String() string {
 func (*ObservationDraft) ProtoMessage() {}
 
 func (x *ObservationDraft) ProtoReflect() protoreflect.Message {
-	mi := &file_engine_proto_msgTypes[278]
+	mi := &file_engine_proto_msgTypes[279]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -20310,7 +20415,7 @@ func (x *ObservationDraft) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ObservationDraft.ProtoReflect.Descriptor instead.
 func (*ObservationDraft) Descriptor() ([]byte, []int) {
-	return file_engine_proto_rawDescGZIP(), []int{278}
+	return file_engine_proto_rawDescGZIP(), []int{279}
 }
 
 func (x *ObservationDraft) GetSubjectId() string {
@@ -20431,7 +20536,7 @@ type CreateCitationWithObservationsRequest struct {
 
 func (x *CreateCitationWithObservationsRequest) Reset() {
 	*x = CreateCitationWithObservationsRequest{}
-	mi := &file_engine_proto_msgTypes[279]
+	mi := &file_engine_proto_msgTypes[280]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -20443,7 +20548,7 @@ func (x *CreateCitationWithObservationsRequest) String() string {
 func (*CreateCitationWithObservationsRequest) ProtoMessage() {}
 
 func (x *CreateCitationWithObservationsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_engine_proto_msgTypes[279]
+	mi := &file_engine_proto_msgTypes[280]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -20456,7 +20561,7 @@ func (x *CreateCitationWithObservationsRequest) ProtoReflect() protoreflect.Mess
 
 // Deprecated: Use CreateCitationWithObservationsRequest.ProtoReflect.Descriptor instead.
 func (*CreateCitationWithObservationsRequest) Descriptor() ([]byte, []int) {
-	return file_engine_proto_rawDescGZIP(), []int{279}
+	return file_engine_proto_rawDescGZIP(), []int{280}
 }
 
 func (x *CreateCitationWithObservationsRequest) GetProjectDir() string {
@@ -20556,7 +20661,7 @@ type CreateCitationWithObservationsResponse struct {
 
 func (x *CreateCitationWithObservationsResponse) Reset() {
 	*x = CreateCitationWithObservationsResponse{}
-	mi := &file_engine_proto_msgTypes[280]
+	mi := &file_engine_proto_msgTypes[281]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -20568,7 +20673,7 @@ func (x *CreateCitationWithObservationsResponse) String() string {
 func (*CreateCitationWithObservationsResponse) ProtoMessage() {}
 
 func (x *CreateCitationWithObservationsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_engine_proto_msgTypes[280]
+	mi := &file_engine_proto_msgTypes[281]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -20581,7 +20686,7 @@ func (x *CreateCitationWithObservationsResponse) ProtoReflect() protoreflect.Mes
 
 // Deprecated: Use CreateCitationWithObservationsResponse.ProtoReflect.Descriptor instead.
 func (*CreateCitationWithObservationsResponse) Descriptor() ([]byte, []int) {
-	return file_engine_proto_rawDescGZIP(), []int{280}
+	return file_engine_proto_rawDescGZIP(), []int{281}
 }
 
 func (x *CreateCitationWithObservationsResponse) GetCitation() *Citation {
@@ -20624,7 +20729,7 @@ type AddObservationsToCitationRequest struct {
 
 func (x *AddObservationsToCitationRequest) Reset() {
 	*x = AddObservationsToCitationRequest{}
-	mi := &file_engine_proto_msgTypes[281]
+	mi := &file_engine_proto_msgTypes[282]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -20636,7 +20741,7 @@ func (x *AddObservationsToCitationRequest) String() string {
 func (*AddObservationsToCitationRequest) ProtoMessage() {}
 
 func (x *AddObservationsToCitationRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_engine_proto_msgTypes[281]
+	mi := &file_engine_proto_msgTypes[282]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -20649,7 +20754,7 @@ func (x *AddObservationsToCitationRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AddObservationsToCitationRequest.ProtoReflect.Descriptor instead.
 func (*AddObservationsToCitationRequest) Descriptor() ([]byte, []int) {
-	return file_engine_proto_rawDescGZIP(), []int{281}
+	return file_engine_proto_rawDescGZIP(), []int{282}
 }
 
 func (x *AddObservationsToCitationRequest) GetProjectDir() string {
@@ -20690,7 +20795,7 @@ type AddObservationsToCitationResponse struct {
 
 func (x *AddObservationsToCitationResponse) Reset() {
 	*x = AddObservationsToCitationResponse{}
-	mi := &file_engine_proto_msgTypes[282]
+	mi := &file_engine_proto_msgTypes[283]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -20702,7 +20807,7 @@ func (x *AddObservationsToCitationResponse) String() string {
 func (*AddObservationsToCitationResponse) ProtoMessage() {}
 
 func (x *AddObservationsToCitationResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_engine_proto_msgTypes[282]
+	mi := &file_engine_proto_msgTypes[283]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -20715,7 +20820,7 @@ func (x *AddObservationsToCitationResponse) ProtoReflect() protoreflect.Message 
 
 // Deprecated: Use AddObservationsToCitationResponse.ProtoReflect.Descriptor instead.
 func (*AddObservationsToCitationResponse) Descriptor() ([]byte, []int) {
-	return file_engine_proto_rawDescGZIP(), []int{282}
+	return file_engine_proto_rawDescGZIP(), []int{283}
 }
 
 func (x *AddObservationsToCitationResponse) GetObservations() []*Observation {
@@ -20742,7 +20847,7 @@ type ListObservationsByEvidenceGraphRequest struct {
 
 func (x *ListObservationsByEvidenceGraphRequest) Reset() {
 	*x = ListObservationsByEvidenceGraphRequest{}
-	mi := &file_engine_proto_msgTypes[283]
+	mi := &file_engine_proto_msgTypes[284]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -20754,7 +20859,7 @@ func (x *ListObservationsByEvidenceGraphRequest) String() string {
 func (*ListObservationsByEvidenceGraphRequest) ProtoMessage() {}
 
 func (x *ListObservationsByEvidenceGraphRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_engine_proto_msgTypes[283]
+	mi := &file_engine_proto_msgTypes[284]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -20767,7 +20872,7 @@ func (x *ListObservationsByEvidenceGraphRequest) ProtoReflect() protoreflect.Mes
 
 // Deprecated: Use ListObservationsByEvidenceGraphRequest.ProtoReflect.Descriptor instead.
 func (*ListObservationsByEvidenceGraphRequest) Descriptor() ([]byte, []int) {
-	return file_engine_proto_rawDescGZIP(), []int{283}
+	return file_engine_proto_rawDescGZIP(), []int{284}
 }
 
 func (x *ListObservationsByEvidenceGraphRequest) GetProjectDir() string {
@@ -20793,7 +20898,7 @@ type ListObservationsByEvidenceGraphResponse struct {
 
 func (x *ListObservationsByEvidenceGraphResponse) Reset() {
 	*x = ListObservationsByEvidenceGraphResponse{}
-	mi := &file_engine_proto_msgTypes[284]
+	mi := &file_engine_proto_msgTypes[285]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -20805,7 +20910,7 @@ func (x *ListObservationsByEvidenceGraphResponse) String() string {
 func (*ListObservationsByEvidenceGraphResponse) ProtoMessage() {}
 
 func (x *ListObservationsByEvidenceGraphResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_engine_proto_msgTypes[284]
+	mi := &file_engine_proto_msgTypes[285]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -20818,7 +20923,7 @@ func (x *ListObservationsByEvidenceGraphResponse) ProtoReflect() protoreflect.Me
 
 // Deprecated: Use ListObservationsByEvidenceGraphResponse.ProtoReflect.Descriptor instead.
 func (*ListObservationsByEvidenceGraphResponse) Descriptor() ([]byte, []int) {
-	return file_engine_proto_rawDescGZIP(), []int{284}
+	return file_engine_proto_rawDescGZIP(), []int{285}
 }
 
 func (x *ListObservationsByEvidenceGraphResponse) GetObservations() []*Observation {
@@ -20838,7 +20943,7 @@ type CitationCountsByEvidenceGraphRequest struct {
 
 func (x *CitationCountsByEvidenceGraphRequest) Reset() {
 	*x = CitationCountsByEvidenceGraphRequest{}
-	mi := &file_engine_proto_msgTypes[285]
+	mi := &file_engine_proto_msgTypes[286]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -20850,7 +20955,7 @@ func (x *CitationCountsByEvidenceGraphRequest) String() string {
 func (*CitationCountsByEvidenceGraphRequest) ProtoMessage() {}
 
 func (x *CitationCountsByEvidenceGraphRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_engine_proto_msgTypes[285]
+	mi := &file_engine_proto_msgTypes[286]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -20863,7 +20968,7 @@ func (x *CitationCountsByEvidenceGraphRequest) ProtoReflect() protoreflect.Messa
 
 // Deprecated: Use CitationCountsByEvidenceGraphRequest.ProtoReflect.Descriptor instead.
 func (*CitationCountsByEvidenceGraphRequest) Descriptor() ([]byte, []int) {
-	return file_engine_proto_rawDescGZIP(), []int{285}
+	return file_engine_proto_rawDescGZIP(), []int{286}
 }
 
 func (x *CitationCountsByEvidenceGraphRequest) GetProjectDir() string {
@@ -20890,7 +20995,7 @@ type ArtifactCitationCount struct {
 
 func (x *ArtifactCitationCount) Reset() {
 	*x = ArtifactCitationCount{}
-	mi := &file_engine_proto_msgTypes[286]
+	mi := &file_engine_proto_msgTypes[287]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -20902,7 +21007,7 @@ func (x *ArtifactCitationCount) String() string {
 func (*ArtifactCitationCount) ProtoMessage() {}
 
 func (x *ArtifactCitationCount) ProtoReflect() protoreflect.Message {
-	mi := &file_engine_proto_msgTypes[286]
+	mi := &file_engine_proto_msgTypes[287]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -20915,7 +21020,7 @@ func (x *ArtifactCitationCount) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ArtifactCitationCount.ProtoReflect.Descriptor instead.
 func (*ArtifactCitationCount) Descriptor() ([]byte, []int) {
-	return file_engine_proto_rawDescGZIP(), []int{286}
+	return file_engine_proto_rawDescGZIP(), []int{287}
 }
 
 func (x *ArtifactCitationCount) GetArtifactId() string {
@@ -20941,7 +21046,7 @@ type CitationCountsByEvidenceGraphResponse struct {
 
 func (x *CitationCountsByEvidenceGraphResponse) Reset() {
 	*x = CitationCountsByEvidenceGraphResponse{}
-	mi := &file_engine_proto_msgTypes[287]
+	mi := &file_engine_proto_msgTypes[288]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -20953,7 +21058,7 @@ func (x *CitationCountsByEvidenceGraphResponse) String() string {
 func (*CitationCountsByEvidenceGraphResponse) ProtoMessage() {}
 
 func (x *CitationCountsByEvidenceGraphResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_engine_proto_msgTypes[287]
+	mi := &file_engine_proto_msgTypes[288]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -20966,7 +21071,7 @@ func (x *CitationCountsByEvidenceGraphResponse) ProtoReflect() protoreflect.Mess
 
 // Deprecated: Use CitationCountsByEvidenceGraphResponse.ProtoReflect.Descriptor instead.
 func (*CitationCountsByEvidenceGraphResponse) Descriptor() ([]byte, []int) {
-	return file_engine_proto_rawDescGZIP(), []int{287}
+	return file_engine_proto_rawDescGZIP(), []int{288}
 }
 
 func (x *CitationCountsByEvidenceGraphResponse) GetCounts() []*ArtifactCitationCount {
@@ -20994,7 +21099,7 @@ type ListedCitation struct {
 
 func (x *ListedCitation) Reset() {
 	*x = ListedCitation{}
-	mi := &file_engine_proto_msgTypes[288]
+	mi := &file_engine_proto_msgTypes[289]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -21006,7 +21111,7 @@ func (x *ListedCitation) String() string {
 func (*ListedCitation) ProtoMessage() {}
 
 func (x *ListedCitation) ProtoReflect() protoreflect.Message {
-	mi := &file_engine_proto_msgTypes[288]
+	mi := &file_engine_proto_msgTypes[289]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -21019,7 +21124,7 @@ func (x *ListedCitation) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListedCitation.ProtoReflect.Descriptor instead.
 func (*ListedCitation) Descriptor() ([]byte, []int) {
-	return file_engine_proto_rawDescGZIP(), []int{288}
+	return file_engine_proto_rawDescGZIP(), []int{289}
 }
 
 func (x *ListedCitation) GetCitation() *Citation {
@@ -21068,7 +21173,7 @@ type ListCitationsByArtifactRequest struct {
 
 func (x *ListCitationsByArtifactRequest) Reset() {
 	*x = ListCitationsByArtifactRequest{}
-	mi := &file_engine_proto_msgTypes[289]
+	mi := &file_engine_proto_msgTypes[290]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -21080,7 +21185,7 @@ func (x *ListCitationsByArtifactRequest) String() string {
 func (*ListCitationsByArtifactRequest) ProtoMessage() {}
 
 func (x *ListCitationsByArtifactRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_engine_proto_msgTypes[289]
+	mi := &file_engine_proto_msgTypes[290]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -21093,7 +21198,7 @@ func (x *ListCitationsByArtifactRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListCitationsByArtifactRequest.ProtoReflect.Descriptor instead.
 func (*ListCitationsByArtifactRequest) Descriptor() ([]byte, []int) {
-	return file_engine_proto_rawDescGZIP(), []int{289}
+	return file_engine_proto_rawDescGZIP(), []int{290}
 }
 
 func (x *ListCitationsByArtifactRequest) GetProjectDir() string {
@@ -21126,7 +21231,7 @@ type ListCitationsByArtifactResponse struct {
 
 func (x *ListCitationsByArtifactResponse) Reset() {
 	*x = ListCitationsByArtifactResponse{}
-	mi := &file_engine_proto_msgTypes[290]
+	mi := &file_engine_proto_msgTypes[291]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -21138,7 +21243,7 @@ func (x *ListCitationsByArtifactResponse) String() string {
 func (*ListCitationsByArtifactResponse) ProtoMessage() {}
 
 func (x *ListCitationsByArtifactResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_engine_proto_msgTypes[290]
+	mi := &file_engine_proto_msgTypes[291]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -21151,7 +21256,7 @@ func (x *ListCitationsByArtifactResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListCitationsByArtifactResponse.ProtoReflect.Descriptor instead.
 func (*ListCitationsByArtifactResponse) Descriptor() ([]byte, []int) {
-	return file_engine_proto_rawDescGZIP(), []int{290}
+	return file_engine_proto_rawDescGZIP(), []int{291}
 }
 
 func (x *ListCitationsByArtifactResponse) GetCitations() []*ListedCitation {
@@ -21172,7 +21277,7 @@ type GetCitationRequest struct {
 
 func (x *GetCitationRequest) Reset() {
 	*x = GetCitationRequest{}
-	mi := &file_engine_proto_msgTypes[291]
+	mi := &file_engine_proto_msgTypes[292]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -21184,7 +21289,7 @@ func (x *GetCitationRequest) String() string {
 func (*GetCitationRequest) ProtoMessage() {}
 
 func (x *GetCitationRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_engine_proto_msgTypes[291]
+	mi := &file_engine_proto_msgTypes[292]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -21197,7 +21302,7 @@ func (x *GetCitationRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetCitationRequest.ProtoReflect.Descriptor instead.
 func (*GetCitationRequest) Descriptor() ([]byte, []int) {
-	return file_engine_proto_rawDescGZIP(), []int{291}
+	return file_engine_proto_rawDescGZIP(), []int{292}
 }
 
 func (x *GetCitationRequest) GetProjectDir() string {
@@ -21232,7 +21337,7 @@ type GetCitationResponse struct {
 
 func (x *GetCitationResponse) Reset() {
 	*x = GetCitationResponse{}
-	mi := &file_engine_proto_msgTypes[292]
+	mi := &file_engine_proto_msgTypes[293]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -21244,7 +21349,7 @@ func (x *GetCitationResponse) String() string {
 func (*GetCitationResponse) ProtoMessage() {}
 
 func (x *GetCitationResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_engine_proto_msgTypes[292]
+	mi := &file_engine_proto_msgTypes[293]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -21257,7 +21362,7 @@ func (x *GetCitationResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetCitationResponse.ProtoReflect.Descriptor instead.
 func (*GetCitationResponse) Descriptor() ([]byte, []int) {
-	return file_engine_proto_rawDescGZIP(), []int{292}
+	return file_engine_proto_rawDescGZIP(), []int{293}
 }
 
 func (x *GetCitationResponse) GetCitation() *Citation {
@@ -21304,7 +21409,7 @@ type CreateCitedBridgeRequest struct {
 
 func (x *CreateCitedBridgeRequest) Reset() {
 	*x = CreateCitedBridgeRequest{}
-	mi := &file_engine_proto_msgTypes[293]
+	mi := &file_engine_proto_msgTypes[294]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -21316,7 +21421,7 @@ func (x *CreateCitedBridgeRequest) String() string {
 func (*CreateCitedBridgeRequest) ProtoMessage() {}
 
 func (x *CreateCitedBridgeRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_engine_proto_msgTypes[293]
+	mi := &file_engine_proto_msgTypes[294]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -21329,7 +21434,7 @@ func (x *CreateCitedBridgeRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateCitedBridgeRequest.ProtoReflect.Descriptor instead.
 func (*CreateCitedBridgeRequest) Descriptor() ([]byte, []int) {
-	return file_engine_proto_rawDescGZIP(), []int{293}
+	return file_engine_proto_rawDescGZIP(), []int{294}
 }
 
 func (x *CreateCitedBridgeRequest) GetProjectDir() string {
@@ -21449,7 +21554,7 @@ type CreateCitedBridgeResponse struct {
 
 func (x *CreateCitedBridgeResponse) Reset() {
 	*x = CreateCitedBridgeResponse{}
-	mi := &file_engine_proto_msgTypes[294]
+	mi := &file_engine_proto_msgTypes[295]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -21461,7 +21566,7 @@ func (x *CreateCitedBridgeResponse) String() string {
 func (*CreateCitedBridgeResponse) ProtoMessage() {}
 
 func (x *CreateCitedBridgeResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_engine_proto_msgTypes[294]
+	mi := &file_engine_proto_msgTypes[295]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -21474,7 +21579,7 @@ func (x *CreateCitedBridgeResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateCitedBridgeResponse.ProtoReflect.Descriptor instead.
 func (*CreateCitedBridgeResponse) Descriptor() ([]byte, []int) {
-	return file_engine_proto_rawDescGZIP(), []int{294}
+	return file_engine_proto_rawDescGZIP(), []int{295}
 }
 
 func (x *CreateCitedBridgeResponse) GetSubject() *Subject {
@@ -21522,7 +21627,7 @@ type UpdateCitationRequest struct {
 
 func (x *UpdateCitationRequest) Reset() {
 	*x = UpdateCitationRequest{}
-	mi := &file_engine_proto_msgTypes[295]
+	mi := &file_engine_proto_msgTypes[296]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -21534,7 +21639,7 @@ func (x *UpdateCitationRequest) String() string {
 func (*UpdateCitationRequest) ProtoMessage() {}
 
 func (x *UpdateCitationRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_engine_proto_msgTypes[295]
+	mi := &file_engine_proto_msgTypes[296]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -21547,7 +21652,7 @@ func (x *UpdateCitationRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdateCitationRequest.ProtoReflect.Descriptor instead.
 func (*UpdateCitationRequest) Descriptor() ([]byte, []int) {
-	return file_engine_proto_rawDescGZIP(), []int{295}
+	return file_engine_proto_rawDescGZIP(), []int{296}
 }
 
 func (x *UpdateCitationRequest) GetProjectDir() string {
@@ -21625,7 +21730,7 @@ type UpdateCitationResponse struct {
 
 func (x *UpdateCitationResponse) Reset() {
 	*x = UpdateCitationResponse{}
-	mi := &file_engine_proto_msgTypes[296]
+	mi := &file_engine_proto_msgTypes[297]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -21637,7 +21742,7 @@ func (x *UpdateCitationResponse) String() string {
 func (*UpdateCitationResponse) ProtoMessage() {}
 
 func (x *UpdateCitationResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_engine_proto_msgTypes[296]
+	mi := &file_engine_proto_msgTypes[297]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -21650,7 +21755,7 @@ func (x *UpdateCitationResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdateCitationResponse.ProtoReflect.Descriptor instead.
 func (*UpdateCitationResponse) Descriptor() ([]byte, []int) {
-	return file_engine_proto_rawDescGZIP(), []int{296}
+	return file_engine_proto_rawDescGZIP(), []int{297}
 }
 
 func (x *UpdateCitationResponse) GetCitation() *Citation {
@@ -21688,7 +21793,7 @@ type UpdateObservationRequest struct {
 
 func (x *UpdateObservationRequest) Reset() {
 	*x = UpdateObservationRequest{}
-	mi := &file_engine_proto_msgTypes[297]
+	mi := &file_engine_proto_msgTypes[298]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -21700,7 +21805,7 @@ func (x *UpdateObservationRequest) String() string {
 func (*UpdateObservationRequest) ProtoMessage() {}
 
 func (x *UpdateObservationRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_engine_proto_msgTypes[297]
+	mi := &file_engine_proto_msgTypes[298]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -21713,7 +21818,7 @@ func (x *UpdateObservationRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdateObservationRequest.ProtoReflect.Descriptor instead.
 func (*UpdateObservationRequest) Descriptor() ([]byte, []int) {
-	return file_engine_proto_rawDescGZIP(), []int{297}
+	return file_engine_proto_rawDescGZIP(), []int{298}
 }
 
 func (x *UpdateObservationRequest) GetProjectDir() string {
@@ -21754,7 +21859,7 @@ type UpdateObservationResponse struct {
 
 func (x *UpdateObservationResponse) Reset() {
 	*x = UpdateObservationResponse{}
-	mi := &file_engine_proto_msgTypes[298]
+	mi := &file_engine_proto_msgTypes[299]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -21766,7 +21871,7 @@ func (x *UpdateObservationResponse) String() string {
 func (*UpdateObservationResponse) ProtoMessage() {}
 
 func (x *UpdateObservationResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_engine_proto_msgTypes[298]
+	mi := &file_engine_proto_msgTypes[299]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -21779,7 +21884,7 @@ func (x *UpdateObservationResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdateObservationResponse.ProtoReflect.Descriptor instead.
 func (*UpdateObservationResponse) Descriptor() ([]byte, []int) {
-	return file_engine_proto_rawDescGZIP(), []int{298}
+	return file_engine_proto_rawDescGZIP(), []int{299}
 }
 
 func (x *UpdateObservationResponse) GetObservation() *Observation {
@@ -21807,7 +21912,7 @@ type DeleteObservationRequest struct {
 
 func (x *DeleteObservationRequest) Reset() {
 	*x = DeleteObservationRequest{}
-	mi := &file_engine_proto_msgTypes[299]
+	mi := &file_engine_proto_msgTypes[300]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -21819,7 +21924,7 @@ func (x *DeleteObservationRequest) String() string {
 func (*DeleteObservationRequest) ProtoMessage() {}
 
 func (x *DeleteObservationRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_engine_proto_msgTypes[299]
+	mi := &file_engine_proto_msgTypes[300]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -21832,7 +21937,7 @@ func (x *DeleteObservationRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteObservationRequest.ProtoReflect.Descriptor instead.
 func (*DeleteObservationRequest) Descriptor() ([]byte, []int) {
-	return file_engine_proto_rawDescGZIP(), []int{299}
+	return file_engine_proto_rawDescGZIP(), []int{300}
 }
 
 func (x *DeleteObservationRequest) GetProjectDir() string {
@@ -21865,7 +21970,7 @@ type DeleteObservationResponse struct {
 
 func (x *DeleteObservationResponse) Reset() {
 	*x = DeleteObservationResponse{}
-	mi := &file_engine_proto_msgTypes[300]
+	mi := &file_engine_proto_msgTypes[301]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -21877,7 +21982,7 @@ func (x *DeleteObservationResponse) String() string {
 func (*DeleteObservationResponse) ProtoMessage() {}
 
 func (x *DeleteObservationResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_engine_proto_msgTypes[300]
+	mi := &file_engine_proto_msgTypes[301]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -21890,7 +21995,7 @@ func (x *DeleteObservationResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteObservationResponse.ProtoReflect.Descriptor instead.
 func (*DeleteObservationResponse) Descriptor() ([]byte, []int) {
-	return file_engine_proto_rawDescGZIP(), []int{300}
+	return file_engine_proto_rawDescGZIP(), []int{301}
 }
 
 func (x *DeleteObservationResponse) GetEffects() *WriteEffects {
@@ -21909,7 +22014,7 @@ type GetPropertiesWorkspaceRequest struct {
 
 func (x *GetPropertiesWorkspaceRequest) Reset() {
 	*x = GetPropertiesWorkspaceRequest{}
-	mi := &file_engine_proto_msgTypes[301]
+	mi := &file_engine_proto_msgTypes[302]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -21921,7 +22026,7 @@ func (x *GetPropertiesWorkspaceRequest) String() string {
 func (*GetPropertiesWorkspaceRequest) ProtoMessage() {}
 
 func (x *GetPropertiesWorkspaceRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_engine_proto_msgTypes[301]
+	mi := &file_engine_proto_msgTypes[302]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -21934,7 +22039,7 @@ func (x *GetPropertiesWorkspaceRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetPropertiesWorkspaceRequest.ProtoReflect.Descriptor instead.
 func (*GetPropertiesWorkspaceRequest) Descriptor() ([]byte, []int) {
-	return file_engine_proto_rawDescGZIP(), []int{301}
+	return file_engine_proto_rawDescGZIP(), []int{302}
 }
 
 func (x *GetPropertiesWorkspaceRequest) GetProjectDir() string {
@@ -21955,7 +22060,7 @@ type SubjectTypePropertiesGroup struct {
 
 func (x *SubjectTypePropertiesGroup) Reset() {
 	*x = SubjectTypePropertiesGroup{}
-	mi := &file_engine_proto_msgTypes[302]
+	mi := &file_engine_proto_msgTypes[303]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -21967,7 +22072,7 @@ func (x *SubjectTypePropertiesGroup) String() string {
 func (*SubjectTypePropertiesGroup) ProtoMessage() {}
 
 func (x *SubjectTypePropertiesGroup) ProtoReflect() protoreflect.Message {
-	mi := &file_engine_proto_msgTypes[302]
+	mi := &file_engine_proto_msgTypes[303]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -21980,7 +22085,7 @@ func (x *SubjectTypePropertiesGroup) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SubjectTypePropertiesGroup.ProtoReflect.Descriptor instead.
 func (*SubjectTypePropertiesGroup) Descriptor() ([]byte, []int) {
-	return file_engine_proto_rawDescGZIP(), []int{302}
+	return file_engine_proto_rawDescGZIP(), []int{303}
 }
 
 func (x *SubjectTypePropertiesGroup) GetSubjectTypeId() string {
@@ -22017,7 +22122,7 @@ type PropertyValueTypeRule struct {
 
 func (x *PropertyValueTypeRule) Reset() {
 	*x = PropertyValueTypeRule{}
-	mi := &file_engine_proto_msgTypes[303]
+	mi := &file_engine_proto_msgTypes[304]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -22029,7 +22134,7 @@ func (x *PropertyValueTypeRule) String() string {
 func (*PropertyValueTypeRule) ProtoMessage() {}
 
 func (x *PropertyValueTypeRule) ProtoReflect() protoreflect.Message {
-	mi := &file_engine_proto_msgTypes[303]
+	mi := &file_engine_proto_msgTypes[304]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -22042,7 +22147,7 @@ func (x *PropertyValueTypeRule) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PropertyValueTypeRule.ProtoReflect.Descriptor instead.
 func (*PropertyValueTypeRule) Descriptor() ([]byte, []int) {
-	return file_engine_proto_rawDescGZIP(), []int{303}
+	return file_engine_proto_rawDescGZIP(), []int{304}
 }
 
 func (x *PropertyValueTypeRule) GetValueType() string {
@@ -22085,7 +22190,7 @@ type GetPropertiesWorkspaceResponse struct {
 
 func (x *GetPropertiesWorkspaceResponse) Reset() {
 	*x = GetPropertiesWorkspaceResponse{}
-	mi := &file_engine_proto_msgTypes[304]
+	mi := &file_engine_proto_msgTypes[305]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -22097,7 +22202,7 @@ func (x *GetPropertiesWorkspaceResponse) String() string {
 func (*GetPropertiesWorkspaceResponse) ProtoMessage() {}
 
 func (x *GetPropertiesWorkspaceResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_engine_proto_msgTypes[304]
+	mi := &file_engine_proto_msgTypes[305]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -22110,7 +22215,7 @@ func (x *GetPropertiesWorkspaceResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetPropertiesWorkspaceResponse.ProtoReflect.Descriptor instead.
 func (*GetPropertiesWorkspaceResponse) Descriptor() ([]byte, []int) {
-	return file_engine_proto_rawDescGZIP(), []int{304}
+	return file_engine_proto_rawDescGZIP(), []int{305}
 }
 
 func (x *GetPropertiesWorkspaceResponse) GetProperties() []*Property {
@@ -22153,7 +22258,7 @@ type EvidenceGraphProgress struct {
 
 func (x *EvidenceGraphProgress) Reset() {
 	*x = EvidenceGraphProgress{}
-	mi := &file_engine_proto_msgTypes[305]
+	mi := &file_engine_proto_msgTypes[306]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -22165,7 +22270,7 @@ func (x *EvidenceGraphProgress) String() string {
 func (*EvidenceGraphProgress) ProtoMessage() {}
 
 func (x *EvidenceGraphProgress) ProtoReflect() protoreflect.Message {
-	mi := &file_engine_proto_msgTypes[305]
+	mi := &file_engine_proto_msgTypes[306]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -22178,7 +22283,7 @@ func (x *EvidenceGraphProgress) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use EvidenceGraphProgress.ProtoReflect.Descriptor instead.
 func (*EvidenceGraphProgress) Descriptor() ([]byte, []int) {
-	return file_engine_proto_rawDescGZIP(), []int{305}
+	return file_engine_proto_rawDescGZIP(), []int{306}
 }
 
 func (x *EvidenceGraphProgress) GetSubjectCount() int32 {
@@ -22218,7 +22323,7 @@ type ListEvidenceGraphProgressRequest struct {
 
 func (x *ListEvidenceGraphProgressRequest) Reset() {
 	*x = ListEvidenceGraphProgressRequest{}
-	mi := &file_engine_proto_msgTypes[306]
+	mi := &file_engine_proto_msgTypes[307]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -22230,7 +22335,7 @@ func (x *ListEvidenceGraphProgressRequest) String() string {
 func (*ListEvidenceGraphProgressRequest) ProtoMessage() {}
 
 func (x *ListEvidenceGraphProgressRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_engine_proto_msgTypes[306]
+	mi := &file_engine_proto_msgTypes[307]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -22243,7 +22348,7 @@ func (x *ListEvidenceGraphProgressRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListEvidenceGraphProgressRequest.ProtoReflect.Descriptor instead.
 func (*ListEvidenceGraphProgressRequest) Descriptor() ([]byte, []int) {
-	return file_engine_proto_rawDescGZIP(), []int{306}
+	return file_engine_proto_rawDescGZIP(), []int{307}
 }
 
 func (x *ListEvidenceGraphProgressRequest) GetProjectDir() string {
@@ -22262,7 +22367,7 @@ type ListEvidenceGraphProgressResponse struct {
 
 func (x *ListEvidenceGraphProgressResponse) Reset() {
 	*x = ListEvidenceGraphProgressResponse{}
-	mi := &file_engine_proto_msgTypes[307]
+	mi := &file_engine_proto_msgTypes[308]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -22274,7 +22379,7 @@ func (x *ListEvidenceGraphProgressResponse) String() string {
 func (*ListEvidenceGraphProgressResponse) ProtoMessage() {}
 
 func (x *ListEvidenceGraphProgressResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_engine_proto_msgTypes[307]
+	mi := &file_engine_proto_msgTypes[308]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -22287,7 +22392,7 @@ func (x *ListEvidenceGraphProgressResponse) ProtoReflect() protoreflect.Message 
 
 // Deprecated: Use ListEvidenceGraphProgressResponse.ProtoReflect.Descriptor instead.
 func (*ListEvidenceGraphProgressResponse) Descriptor() ([]byte, []int) {
-	return file_engine_proto_rawDescGZIP(), []int{307}
+	return file_engine_proto_rawDescGZIP(), []int{308}
 }
 
 func (x *ListEvidenceGraphProgressResponse) GetRows() []*EvidenceGraphProgress {
@@ -22307,7 +22412,7 @@ type GetEvidenceGraphProgressRequest struct {
 
 func (x *GetEvidenceGraphProgressRequest) Reset() {
 	*x = GetEvidenceGraphProgressRequest{}
-	mi := &file_engine_proto_msgTypes[308]
+	mi := &file_engine_proto_msgTypes[309]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -22319,7 +22424,7 @@ func (x *GetEvidenceGraphProgressRequest) String() string {
 func (*GetEvidenceGraphProgressRequest) ProtoMessage() {}
 
 func (x *GetEvidenceGraphProgressRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_engine_proto_msgTypes[308]
+	mi := &file_engine_proto_msgTypes[309]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -22332,7 +22437,7 @@ func (x *GetEvidenceGraphProgressRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetEvidenceGraphProgressRequest.ProtoReflect.Descriptor instead.
 func (*GetEvidenceGraphProgressRequest) Descriptor() ([]byte, []int) {
-	return file_engine_proto_rawDescGZIP(), []int{308}
+	return file_engine_proto_rawDescGZIP(), []int{309}
 }
 
 func (x *GetEvidenceGraphProgressRequest) GetProjectDir() string {
@@ -22358,7 +22463,7 @@ type GetEvidenceGraphProgressResponse struct {
 
 func (x *GetEvidenceGraphProgressResponse) Reset() {
 	*x = GetEvidenceGraphProgressResponse{}
-	mi := &file_engine_proto_msgTypes[309]
+	mi := &file_engine_proto_msgTypes[310]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -22370,7 +22475,7 @@ func (x *GetEvidenceGraphProgressResponse) String() string {
 func (*GetEvidenceGraphProgressResponse) ProtoMessage() {}
 
 func (x *GetEvidenceGraphProgressResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_engine_proto_msgTypes[309]
+	mi := &file_engine_proto_msgTypes[310]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -22383,7 +22488,7 @@ func (x *GetEvidenceGraphProgressResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetEvidenceGraphProgressResponse.ProtoReflect.Descriptor instead.
 func (*GetEvidenceGraphProgressResponse) Descriptor() ([]byte, []int) {
-	return file_engine_proto_rawDescGZIP(), []int{309}
+	return file_engine_proto_rawDescGZIP(), []int{310}
 }
 
 func (x *GetEvidenceGraphProgressResponse) GetProgress() *EvidenceGraphProgress {
@@ -22404,7 +22509,7 @@ type GetDeleteImpactRequest struct {
 
 func (x *GetDeleteImpactRequest) Reset() {
 	*x = GetDeleteImpactRequest{}
-	mi := &file_engine_proto_msgTypes[310]
+	mi := &file_engine_proto_msgTypes[311]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -22416,7 +22521,7 @@ func (x *GetDeleteImpactRequest) String() string {
 func (*GetDeleteImpactRequest) ProtoMessage() {}
 
 func (x *GetDeleteImpactRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_engine_proto_msgTypes[310]
+	mi := &file_engine_proto_msgTypes[311]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -22429,7 +22534,7 @@ func (x *GetDeleteImpactRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetDeleteImpactRequest.ProtoReflect.Descriptor instead.
 func (*GetDeleteImpactRequest) Descriptor() ([]byte, []int) {
-	return file_engine_proto_rawDescGZIP(), []int{310}
+	return file_engine_proto_rawDescGZIP(), []int{311}
 }
 
 func (x *GetDeleteImpactRequest) GetProjectDir() string {
@@ -22465,7 +22570,7 @@ type GetUsedByRequest struct {
 
 func (x *GetUsedByRequest) Reset() {
 	*x = GetUsedByRequest{}
-	mi := &file_engine_proto_msgTypes[311]
+	mi := &file_engine_proto_msgTypes[312]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -22477,7 +22582,7 @@ func (x *GetUsedByRequest) String() string {
 func (*GetUsedByRequest) ProtoMessage() {}
 
 func (x *GetUsedByRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_engine_proto_msgTypes[311]
+	mi := &file_engine_proto_msgTypes[312]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -22490,7 +22595,7 @@ func (x *GetUsedByRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetUsedByRequest.ProtoReflect.Descriptor instead.
 func (*GetUsedByRequest) Descriptor() ([]byte, []int) {
-	return file_engine_proto_rawDescGZIP(), []int{311}
+	return file_engine_proto_rawDescGZIP(), []int{312}
 }
 
 func (x *GetUsedByRequest) GetProjectDir() string {
@@ -22517,7 +22622,7 @@ type UsedByCount struct {
 
 func (x *UsedByCount) Reset() {
 	*x = UsedByCount{}
-	mi := &file_engine_proto_msgTypes[312]
+	mi := &file_engine_proto_msgTypes[313]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -22529,7 +22634,7 @@ func (x *UsedByCount) String() string {
 func (*UsedByCount) ProtoMessage() {}
 
 func (x *UsedByCount) ProtoReflect() protoreflect.Message {
-	mi := &file_engine_proto_msgTypes[312]
+	mi := &file_engine_proto_msgTypes[313]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -22542,7 +22647,7 @@ func (x *UsedByCount) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UsedByCount.ProtoReflect.Descriptor instead.
 func (*UsedByCount) Descriptor() ([]byte, []int) {
-	return file_engine_proto_rawDescGZIP(), []int{312}
+	return file_engine_proto_rawDescGZIP(), []int{313}
 }
 
 func (x *UsedByCount) GetId() string {
@@ -22568,7 +22673,7 @@ type GetUsedByResponse struct {
 
 func (x *GetUsedByResponse) Reset() {
 	*x = GetUsedByResponse{}
-	mi := &file_engine_proto_msgTypes[313]
+	mi := &file_engine_proto_msgTypes[314]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -22580,7 +22685,7 @@ func (x *GetUsedByResponse) String() string {
 func (*GetUsedByResponse) ProtoMessage() {}
 
 func (x *GetUsedByResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_engine_proto_msgTypes[313]
+	mi := &file_engine_proto_msgTypes[314]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -22593,7 +22698,7 @@ func (x *GetUsedByResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetUsedByResponse.ProtoReflect.Descriptor instead.
 func (*GetUsedByResponse) Descriptor() ([]byte, []int) {
-	return file_engine_proto_rawDescGZIP(), []int{313}
+	return file_engine_proto_rawDescGZIP(), []int{314}
 }
 
 func (x *GetUsedByResponse) GetCounts() []*UsedByCount {
@@ -22616,7 +22721,7 @@ type GetDeleteImpactResponse struct {
 
 func (x *GetDeleteImpactResponse) Reset() {
 	*x = GetDeleteImpactResponse{}
-	mi := &file_engine_proto_msgTypes[314]
+	mi := &file_engine_proto_msgTypes[315]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -22628,7 +22733,7 @@ func (x *GetDeleteImpactResponse) String() string {
 func (*GetDeleteImpactResponse) ProtoMessage() {}
 
 func (x *GetDeleteImpactResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_engine_proto_msgTypes[314]
+	mi := &file_engine_proto_msgTypes[315]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -22641,7 +22746,7 @@ func (x *GetDeleteImpactResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetDeleteImpactResponse.ProtoReflect.Descriptor instead.
 func (*GetDeleteImpactResponse) Descriptor() ([]byte, []int) {
-	return file_engine_proto_rawDescGZIP(), []int{314}
+	return file_engine_proto_rawDescGZIP(), []int{315}
 }
 
 func (x *GetDeleteImpactResponse) GetAllowed() bool {
@@ -22684,7 +22789,7 @@ type DeleteImpactGroup struct {
 
 func (x *DeleteImpactGroup) Reset() {
 	*x = DeleteImpactGroup{}
-	mi := &file_engine_proto_msgTypes[315]
+	mi := &file_engine_proto_msgTypes[316]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -22696,7 +22801,7 @@ func (x *DeleteImpactGroup) String() string {
 func (*DeleteImpactGroup) ProtoMessage() {}
 
 func (x *DeleteImpactGroup) ProtoReflect() protoreflect.Message {
-	mi := &file_engine_proto_msgTypes[315]
+	mi := &file_engine_proto_msgTypes[316]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -22709,7 +22814,7 @@ func (x *DeleteImpactGroup) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteImpactGroup.ProtoReflect.Descriptor instead.
 func (*DeleteImpactGroup) Descriptor() ([]byte, []int) {
-	return file_engine_proto_rawDescGZIP(), []int{315}
+	return file_engine_proto_rawDescGZIP(), []int{316}
 }
 
 func (x *DeleteImpactGroup) GetVia() string {
@@ -22755,7 +22860,7 @@ type DeleteImpactListed struct {
 
 func (x *DeleteImpactListed) Reset() {
 	*x = DeleteImpactListed{}
-	mi := &file_engine_proto_msgTypes[316]
+	mi := &file_engine_proto_msgTypes[317]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -22767,7 +22872,7 @@ func (x *DeleteImpactListed) String() string {
 func (*DeleteImpactListed) ProtoMessage() {}
 
 func (x *DeleteImpactListed) ProtoReflect() protoreflect.Message {
-	mi := &file_engine_proto_msgTypes[316]
+	mi := &file_engine_proto_msgTypes[317]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -22780,7 +22885,7 @@ func (x *DeleteImpactListed) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteImpactListed.ProtoReflect.Descriptor instead.
 func (*DeleteImpactListed) Descriptor() ([]byte, []int) {
-	return file_engine_proto_rawDescGZIP(), []int{316}
+	return file_engine_proto_rawDescGZIP(), []int{317}
 }
 
 func (x *DeleteImpactListed) GetId() string {
@@ -22829,7 +22934,7 @@ type CitationRun struct {
 
 func (x *CitationRun) Reset() {
 	*x = CitationRun{}
-	mi := &file_engine_proto_msgTypes[317]
+	mi := &file_engine_proto_msgTypes[318]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -22841,7 +22946,7 @@ func (x *CitationRun) String() string {
 func (*CitationRun) ProtoMessage() {}
 
 func (x *CitationRun) ProtoReflect() protoreflect.Message {
-	mi := &file_engine_proto_msgTypes[317]
+	mi := &file_engine_proto_msgTypes[318]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -22854,7 +22959,7 @@ func (x *CitationRun) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CitationRun.ProtoReflect.Descriptor instead.
 func (*CitationRun) Descriptor() ([]byte, []int) {
-	return file_engine_proto_rawDescGZIP(), []int{317}
+	return file_engine_proto_rawDescGZIP(), []int{318}
 }
 
 func (x *CitationRun) GetText() string {
@@ -22883,7 +22988,7 @@ type CitationRender struct {
 
 func (x *CitationRender) Reset() {
 	*x = CitationRender{}
-	mi := &file_engine_proto_msgTypes[318]
+	mi := &file_engine_proto_msgTypes[319]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -22895,7 +23000,7 @@ func (x *CitationRender) String() string {
 func (*CitationRender) ProtoMessage() {}
 
 func (x *CitationRender) ProtoReflect() protoreflect.Message {
-	mi := &file_engine_proto_msgTypes[318]
+	mi := &file_engine_proto_msgTypes[319]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -22908,7 +23013,7 @@ func (x *CitationRender) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CitationRender.ProtoReflect.Descriptor instead.
 func (*CitationRender) Descriptor() ([]byte, []int) {
-	return file_engine_proto_rawDescGZIP(), []int{318}
+	return file_engine_proto_rawDescGZIP(), []int{319}
 }
 
 func (x *CitationRender) GetRuns() []*CitationRun {
@@ -22936,7 +23041,7 @@ type RenderedCitation struct {
 
 func (x *RenderedCitation) Reset() {
 	*x = RenderedCitation{}
-	mi := &file_engine_proto_msgTypes[319]
+	mi := &file_engine_proto_msgTypes[320]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -22948,7 +23053,7 @@ func (x *RenderedCitation) String() string {
 func (*RenderedCitation) ProtoMessage() {}
 
 func (x *RenderedCitation) ProtoReflect() protoreflect.Message {
-	mi := &file_engine_proto_msgTypes[319]
+	mi := &file_engine_proto_msgTypes[320]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -22961,7 +23066,7 @@ func (x *RenderedCitation) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RenderedCitation.ProtoReflect.Descriptor instead.
 func (*RenderedCitation) Descriptor() ([]byte, []int) {
-	return file_engine_proto_rawDescGZIP(), []int{319}
+	return file_engine_proto_rawDescGZIP(), []int{320}
 }
 
 func (x *RenderedCitation) GetCitationId() string {
@@ -22995,7 +23100,7 @@ type ProvenancePair struct {
 
 func (x *ProvenancePair) Reset() {
 	*x = ProvenancePair{}
-	mi := &file_engine_proto_msgTypes[320]
+	mi := &file_engine_proto_msgTypes[321]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -23007,7 +23112,7 @@ func (x *ProvenancePair) String() string {
 func (*ProvenancePair) ProtoMessage() {}
 
 func (x *ProvenancePair) ProtoReflect() protoreflect.Message {
-	mi := &file_engine_proto_msgTypes[320]
+	mi := &file_engine_proto_msgTypes[321]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -23020,7 +23125,7 @@ func (x *ProvenancePair) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ProvenancePair.ProtoReflect.Descriptor instead.
 func (*ProvenancePair) Descriptor() ([]byte, []int) {
-	return file_engine_proto_rawDescGZIP(), []int{320}
+	return file_engine_proto_rawDescGZIP(), []int{321}
 }
 
 func (x *ProvenancePair) GetOwnerId() string {
@@ -23046,7 +23151,7 @@ type ProvenancePairs struct {
 
 func (x *ProvenancePairs) Reset() {
 	*x = ProvenancePairs{}
-	mi := &file_engine_proto_msgTypes[321]
+	mi := &file_engine_proto_msgTypes[322]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -23058,7 +23163,7 @@ func (x *ProvenancePairs) String() string {
 func (*ProvenancePairs) ProtoMessage() {}
 
 func (x *ProvenancePairs) ProtoReflect() protoreflect.Message {
-	mi := &file_engine_proto_msgTypes[321]
+	mi := &file_engine_proto_msgTypes[322]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -23071,7 +23176,7 @@ func (x *ProvenancePairs) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ProvenancePairs.ProtoReflect.Descriptor instead.
 func (*ProvenancePairs) Descriptor() ([]byte, []int) {
-	return file_engine_proto_rawDescGZIP(), []int{321}
+	return file_engine_proto_rawDescGZIP(), []int{322}
 }
 
 func (x *ProvenancePairs) GetPairs() []*ProvenancePair {
@@ -23091,7 +23196,7 @@ type ProvenanceDerivedRow struct {
 
 func (x *ProvenanceDerivedRow) Reset() {
 	*x = ProvenanceDerivedRow{}
-	mi := &file_engine_proto_msgTypes[322]
+	mi := &file_engine_proto_msgTypes[323]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -23103,7 +23208,7 @@ func (x *ProvenanceDerivedRow) String() string {
 func (*ProvenanceDerivedRow) ProtoMessage() {}
 
 func (x *ProvenanceDerivedRow) ProtoReflect() protoreflect.Message {
-	mi := &file_engine_proto_msgTypes[322]
+	mi := &file_engine_proto_msgTypes[323]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -23116,7 +23221,7 @@ func (x *ProvenanceDerivedRow) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ProvenanceDerivedRow.ProtoReflect.Descriptor instead.
 func (*ProvenanceDerivedRow) Descriptor() ([]byte, []int) {
-	return file_engine_proto_rawDescGZIP(), []int{322}
+	return file_engine_proto_rawDescGZIP(), []int{323}
 }
 
 func (x *ProvenanceDerivedRow) GetPersonId() string {
@@ -23149,7 +23254,7 @@ type GetProvenanceRecordsRequest struct {
 
 func (x *GetProvenanceRecordsRequest) Reset() {
 	*x = GetProvenanceRecordsRequest{}
-	mi := &file_engine_proto_msgTypes[323]
+	mi := &file_engine_proto_msgTypes[324]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -23161,7 +23266,7 @@ func (x *GetProvenanceRecordsRequest) String() string {
 func (*GetProvenanceRecordsRequest) ProtoMessage() {}
 
 func (x *GetProvenanceRecordsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_engine_proto_msgTypes[323]
+	mi := &file_engine_proto_msgTypes[324]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -23174,7 +23279,7 @@ func (x *GetProvenanceRecordsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetProvenanceRecordsRequest.ProtoReflect.Descriptor instead.
 func (*GetProvenanceRecordsRequest) Descriptor() ([]byte, []int) {
-	return file_engine_proto_rawDescGZIP(), []int{323}
+	return file_engine_proto_rawDescGZIP(), []int{324}
 }
 
 func (x *GetProvenanceRecordsRequest) GetProjectDir() string {
@@ -23237,7 +23342,7 @@ type GetProvenanceRecordsResponse struct {
 
 func (x *GetProvenanceRecordsResponse) Reset() {
 	*x = GetProvenanceRecordsResponse{}
-	mi := &file_engine_proto_msgTypes[324]
+	mi := &file_engine_proto_msgTypes[325]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -23249,7 +23354,7 @@ func (x *GetProvenanceRecordsResponse) String() string {
 func (*GetProvenanceRecordsResponse) ProtoMessage() {}
 
 func (x *GetProvenanceRecordsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_engine_proto_msgTypes[324]
+	mi := &file_engine_proto_msgTypes[325]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -23262,7 +23367,7 @@ func (x *GetProvenanceRecordsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetProvenanceRecordsResponse.ProtoReflect.Descriptor instead.
 func (*GetProvenanceRecordsResponse) Descriptor() ([]byte, []int) {
-	return file_engine_proto_rawDescGZIP(), []int{324}
+	return file_engine_proto_rawDescGZIP(), []int{325}
 }
 
 func (x *GetProvenanceRecordsResponse) GetOwners() []*ConclusionOwnerField {
@@ -23308,7 +23413,7 @@ type RenderCitationPreviewRequest struct {
 
 func (x *RenderCitationPreviewRequest) Reset() {
 	*x = RenderCitationPreviewRequest{}
-	mi := &file_engine_proto_msgTypes[325]
+	mi := &file_engine_proto_msgTypes[326]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -23320,7 +23425,7 @@ func (x *RenderCitationPreviewRequest) String() string {
 func (*RenderCitationPreviewRequest) ProtoMessage() {}
 
 func (x *RenderCitationPreviewRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_engine_proto_msgTypes[325]
+	mi := &file_engine_proto_msgTypes[326]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -23333,7 +23438,7 @@ func (x *RenderCitationPreviewRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RenderCitationPreviewRequest.ProtoReflect.Descriptor instead.
 func (*RenderCitationPreviewRequest) Descriptor() ([]byte, []int) {
-	return file_engine_proto_rawDescGZIP(), []int{325}
+	return file_engine_proto_rawDescGZIP(), []int{326}
 }
 
 func (x *RenderCitationPreviewRequest) GetProjectDir() string {
@@ -23415,7 +23520,7 @@ type CitationMissing struct {
 
 func (x *CitationMissing) Reset() {
 	*x = CitationMissing{}
-	mi := &file_engine_proto_msgTypes[326]
+	mi := &file_engine_proto_msgTypes[327]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -23427,7 +23532,7 @@ func (x *CitationMissing) String() string {
 func (*CitationMissing) ProtoMessage() {}
 
 func (x *CitationMissing) ProtoReflect() protoreflect.Message {
-	mi := &file_engine_proto_msgTypes[326]
+	mi := &file_engine_proto_msgTypes[327]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -23440,7 +23545,7 @@ func (x *CitationMissing) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CitationMissing.ProtoReflect.Descriptor instead.
 func (*CitationMissing) Descriptor() ([]byte, []int) {
-	return file_engine_proto_rawDescGZIP(), []int{326}
+	return file_engine_proto_rawDescGZIP(), []int{327}
 }
 
 func (x *CitationMissing) GetOptions() []*CitationRequirementOption {
@@ -23462,7 +23567,7 @@ type RenderCitationPreviewResponse struct {
 
 func (x *RenderCitationPreviewResponse) Reset() {
 	*x = RenderCitationPreviewResponse{}
-	mi := &file_engine_proto_msgTypes[327]
+	mi := &file_engine_proto_msgTypes[328]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -23474,7 +23579,7 @@ func (x *RenderCitationPreviewResponse) String() string {
 func (*RenderCitationPreviewResponse) ProtoMessage() {}
 
 func (x *RenderCitationPreviewResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_engine_proto_msgTypes[327]
+	mi := &file_engine_proto_msgTypes[328]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -23487,7 +23592,7 @@ func (x *RenderCitationPreviewResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RenderCitationPreviewResponse.ProtoReflect.Descriptor instead.
 func (*RenderCitationPreviewResponse) Descriptor() ([]byte, []int) {
-	return file_engine_proto_rawDescGZIP(), []int{327}
+	return file_engine_proto_rawDescGZIP(), []int{328}
 }
 
 func (x *RenderCitationPreviewResponse) GetRender() *CitationRender {
@@ -23521,7 +23626,7 @@ type ListCitationPlaceholdersRequest struct {
 
 func (x *ListCitationPlaceholdersRequest) Reset() {
 	*x = ListCitationPlaceholdersRequest{}
-	mi := &file_engine_proto_msgTypes[328]
+	mi := &file_engine_proto_msgTypes[329]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -23533,7 +23638,7 @@ func (x *ListCitationPlaceholdersRequest) String() string {
 func (*ListCitationPlaceholdersRequest) ProtoMessage() {}
 
 func (x *ListCitationPlaceholdersRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_engine_proto_msgTypes[328]
+	mi := &file_engine_proto_msgTypes[329]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -23546,7 +23651,7 @@ func (x *ListCitationPlaceholdersRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListCitationPlaceholdersRequest.ProtoReflect.Descriptor instead.
 func (*ListCitationPlaceholdersRequest) Descriptor() ([]byte, []int) {
-	return file_engine_proto_rawDescGZIP(), []int{328}
+	return file_engine_proto_rawDescGZIP(), []int{329}
 }
 
 func (x *ListCitationPlaceholdersRequest) GetProjectDir() string {
@@ -23580,7 +23685,7 @@ type CitationPlaceholder struct {
 
 func (x *CitationPlaceholder) Reset() {
 	*x = CitationPlaceholder{}
-	mi := &file_engine_proto_msgTypes[329]
+	mi := &file_engine_proto_msgTypes[330]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -23592,7 +23697,7 @@ func (x *CitationPlaceholder) String() string {
 func (*CitationPlaceholder) ProtoMessage() {}
 
 func (x *CitationPlaceholder) ProtoReflect() protoreflect.Message {
-	mi := &file_engine_proto_msgTypes[329]
+	mi := &file_engine_proto_msgTypes[330]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -23605,7 +23710,7 @@ func (x *CitationPlaceholder) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CitationPlaceholder.ProtoReflect.Descriptor instead.
 func (*CitationPlaceholder) Descriptor() ([]byte, []int) {
-	return file_engine_proto_rawDescGZIP(), []int{329}
+	return file_engine_proto_rawDescGZIP(), []int{330}
 }
 
 func (x *CitationPlaceholder) GetLevel() string {
@@ -23659,7 +23764,7 @@ type ListCitationPlaceholdersResponse struct {
 
 func (x *ListCitationPlaceholdersResponse) Reset() {
 	*x = ListCitationPlaceholdersResponse{}
-	mi := &file_engine_proto_msgTypes[330]
+	mi := &file_engine_proto_msgTypes[331]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -23671,7 +23776,7 @@ func (x *ListCitationPlaceholdersResponse) String() string {
 func (*ListCitationPlaceholdersResponse) ProtoMessage() {}
 
 func (x *ListCitationPlaceholdersResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_engine_proto_msgTypes[330]
+	mi := &file_engine_proto_msgTypes[331]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -23684,7 +23789,7 @@ func (x *ListCitationPlaceholdersResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListCitationPlaceholdersResponse.ProtoReflect.Descriptor instead.
 func (*ListCitationPlaceholdersResponse) Descriptor() ([]byte, []int) {
-	return file_engine_proto_rawDescGZIP(), []int{330}
+	return file_engine_proto_rawDescGZIP(), []int{331}
 }
 
 func (x *ListCitationPlaceholdersResponse) GetPlaceholders() []*CitationPlaceholder {
@@ -23703,7 +23808,7 @@ type GetNameFormatRequest struct {
 
 func (x *GetNameFormatRequest) Reset() {
 	*x = GetNameFormatRequest{}
-	mi := &file_engine_proto_msgTypes[331]
+	mi := &file_engine_proto_msgTypes[332]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -23715,7 +23820,7 @@ func (x *GetNameFormatRequest) String() string {
 func (*GetNameFormatRequest) ProtoMessage() {}
 
 func (x *GetNameFormatRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_engine_proto_msgTypes[331]
+	mi := &file_engine_proto_msgTypes[332]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -23728,7 +23833,7 @@ func (x *GetNameFormatRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetNameFormatRequest.ProtoReflect.Descriptor instead.
 func (*GetNameFormatRequest) Descriptor() ([]byte, []int) {
-	return file_engine_proto_rawDescGZIP(), []int{331}
+	return file_engine_proto_rawDescGZIP(), []int{332}
 }
 
 func (x *GetNameFormatRequest) GetProjectDir() string {
@@ -23748,7 +23853,7 @@ type NameFormatPart struct {
 
 func (x *NameFormatPart) Reset() {
 	*x = NameFormatPart{}
-	mi := &file_engine_proto_msgTypes[332]
+	mi := &file_engine_proto_msgTypes[333]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -23760,7 +23865,7 @@ func (x *NameFormatPart) String() string {
 func (*NameFormatPart) ProtoMessage() {}
 
 func (x *NameFormatPart) ProtoReflect() protoreflect.Message {
-	mi := &file_engine_proto_msgTypes[332]
+	mi := &file_engine_proto_msgTypes[333]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -23773,7 +23878,7 @@ func (x *NameFormatPart) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use NameFormatPart.ProtoReflect.Descriptor instead.
 func (*NameFormatPart) Descriptor() ([]byte, []int) {
-	return file_engine_proto_rawDescGZIP(), []int{332}
+	return file_engine_proto_rawDescGZIP(), []int{333}
 }
 
 func (x *NameFormatPart) GetPartType() string {
@@ -23800,7 +23905,7 @@ type GetNameFormatResponse struct {
 
 func (x *GetNameFormatResponse) Reset() {
 	*x = GetNameFormatResponse{}
-	mi := &file_engine_proto_msgTypes[333]
+	mi := &file_engine_proto_msgTypes[334]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -23812,7 +23917,7 @@ func (x *GetNameFormatResponse) String() string {
 func (*GetNameFormatResponse) ProtoMessage() {}
 
 func (x *GetNameFormatResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_engine_proto_msgTypes[333]
+	mi := &file_engine_proto_msgTypes[334]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -23825,7 +23930,7 @@ func (x *GetNameFormatResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetNameFormatResponse.ProtoReflect.Descriptor instead.
 func (*GetNameFormatResponse) Descriptor() ([]byte, []int) {
-	return file_engine_proto_rawDescGZIP(), []int{333}
+	return file_engine_proto_rawDescGZIP(), []int{334}
 }
 
 func (x *GetNameFormatResponse) GetNatural() []*NameFormatPart {
@@ -23855,7 +23960,7 @@ type Error struct {
 
 func (x *Error) Reset() {
 	*x = Error{}
-	mi := &file_engine_proto_msgTypes[334]
+	mi := &file_engine_proto_msgTypes[335]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -23867,7 +23972,7 @@ func (x *Error) String() string {
 func (*Error) ProtoMessage() {}
 
 func (x *Error) ProtoReflect() protoreflect.Message {
-	mi := &file_engine_proto_msgTypes[334]
+	mi := &file_engine_proto_msgTypes[335]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -23880,7 +23985,7 @@ func (x *Error) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Error.ProtoReflect.Descriptor instead.
 func (*Error) Descriptor() ([]byte, []int) {
-	return file_engine_proto_rawDescGZIP(), []int{334}
+	return file_engine_proto_rawDescGZIP(), []int{335}
 }
 
 func (x *Error) GetCode() string {
@@ -25224,12 +25329,15 @@ const file_engine_proto_rawDesc = "" +
 	"\fderived_rows\x18\b \x03(\v2!.provenencia.engine.v1.DerivedRowR\vderivedRows\x129\n" +
 	"\x06inputs\x18\t \x01(\v2!.provenencia.engine.v1.PageInputsR\x06inputs\x12F\n" +
 	"\faffiliations\x18\n" +
-	" \x03(\v2\".provenencia.engine.v1.AffiliationR\faffiliationsJ\x04\b\x05\x10\x06J\x04\b\x06\x10\aR\x06personR\x05eventR\x05place\"\x9e\x02\n" +
-	"\vAffiliation\x12H\n" +
-	"\vassociation\x18\x01 \x01(\v2&.provenencia.engine.v1.CanonicalEntityR\vassociation\x12N\n" +
-	"\forganization\x18\x02 \x01(\v2*.provenencia.engine.v1.OrganizationSummaryR\forganization\x129\n" +
-	"\x04role\x18\x03 \x01(\v2%.provenencia.engine.v1.ConclusionTermR\x04role\x12:\n" +
-	"\x06dating\x18\x04 \x01(\v2\".provenencia.engine.v1.EventDatingR\x06dating\"\x8a\x02\n" +
+	" \x03(\v2\".provenencia.engine.v1.AffiliationR\faffiliationsJ\x04\b\x05\x10\x06J\x04\b\x06\x10\aR\x06personR\x05eventR\x05place\"\x99\x02\n" +
+	"\vAffiliation\x12N\n" +
+	"\forganization\x18\x02 \x01(\v2*.provenencia.engine.v1.OrganizationSummaryR\forganization\x12=\n" +
+	"\x05block\x18\x05 \x01(\x0e2'.provenencia.engine.v1.AffiliationBlockR\x05block\x12N\n" +
+	"\vmemberships\x18\x06 \x03(\v2,.provenencia.engine.v1.AffiliationMembershipR\vmembershipsJ\x04\b\x01\x10\x02J\x04\b\x03\x10\x04J\x04\b\x04\x10\x05R\vassociationR\x04roleR\x06dating\"\xd8\x01\n" +
+	"\x15AffiliationMembership\x12H\n" +
+	"\vassociation\x18\x01 \x01(\v2&.provenencia.engine.v1.CanonicalEntityR\vassociation\x129\n" +
+	"\x04role\x18\x02 \x01(\v2%.provenencia.engine.v1.ConclusionTermR\x04role\x12:\n" +
+	"\x06dating\x18\x03 \x01(\v2\".provenencia.engine.v1.EventDatingR\x06dating\"\x8a\x02\n" +
 	"\x14ConclusionOwnerField\x12>\n" +
 	"\x06entity\x18\x01 \x01(\v2&.provenencia.engine.v1.CanonicalEntityR\x06entity\x12<\n" +
 	"\x05field\x18\x02 \x01(\v2&.provenencia.engine.v1.ConclusionFieldR\x05field\x129\n" +
@@ -25982,7 +26090,11 @@ const file_engine_proto_rawDesc = "" +
 	" KINSHIP_PATTERN_MARRIAGE_SPOUSES\x10\x01\x12!\n" +
 	"\x1dKINSHIP_PATTERN_BIRTH_PARENTS\x10\x02\x12!\n" +
 	"\x1dKINSHIP_PATTERN_SHARED_PARENT\x10\x03\x12$\n" +
-	" KINSHIP_PATTERN_PARENT_OF_PARENT\x10\x04*\xb8\x01\n" +
+	" KINSHIP_PATTERN_PARENT_OF_PARENT\x10\x04*{\n" +
+	"\x10AffiliationBlock\x12!\n" +
+	"\x1dAFFILIATION_BLOCK_UNSPECIFIED\x10\x00\x12\"\n" +
+	"\x1eAFFILIATION_BLOCK_AFFILIATIONS\x10\x01\x12 \n" +
+	"\x1cAFFILIATION_BLOCK_HOUSEHOLDS\x10\x02*\xb8\x01\n" +
 	"\x0eDerivedRowKind\x12 \n" +
 	"\x1cDERIVED_ROW_KIND_UNSPECIFIED\x10\x00\x12\x1f\n" +
 	"\x1bDERIVED_ROW_KIND_BIRTH_DATE\x10\x01\x12 \n" +
@@ -26017,8 +26129,8 @@ func file_engine_proto_rawDescGZIP() []byte {
 	return file_engine_proto_rawDescData
 }
 
-var file_engine_proto_enumTypes = make([]protoimpl.EnumInfo, 12)
-var file_engine_proto_msgTypes = make([]protoimpl.MessageInfo, 335)
+var file_engine_proto_enumTypes = make([]protoimpl.EnumInfo, 13)
+var file_engine_proto_msgTypes = make([]protoimpl.MessageInfo, 336)
 var file_engine_proto_goTypes = []any{
 	(Method)(0),                                       // 0: provenencia.engine.v1.Method
 	(CitationNeed)(0),                                 // 1: provenencia.engine.v1.CitationNeed
@@ -26029,726 +26141,730 @@ var file_engine_proto_goTypes = []any{
 	(RecordLinkStrength)(0),                           // 6: provenencia.engine.v1.RecordLinkStrength
 	(FamilyUnitKind)(0),                               // 7: provenencia.engine.v1.FamilyUnitKind
 	(KinshipPattern)(0),                               // 8: provenencia.engine.v1.KinshipPattern
-	(DerivedRowKind)(0),                               // 9: provenencia.engine.v1.DerivedRowKind
-	(DeleteImpactGate)(0),                             // 10: provenencia.engine.v1.DeleteImpactGate
-	(ErrorKind)(0),                                    // 11: provenencia.engine.v1.ErrorKind
-	(*PingRequest)(nil),                               // 12: provenencia.engine.v1.PingRequest
-	(*PingResponse)(nil),                              // 13: provenencia.engine.v1.PingResponse
-	(*GetVersionRequest)(nil),                         // 14: provenencia.engine.v1.GetVersionRequest
-	(*GetVersionResponse)(nil),                        // 15: provenencia.engine.v1.GetVersionResponse
-	(*GetInstallIdentityRequest)(nil),                 // 16: provenencia.engine.v1.GetInstallIdentityRequest
-	(*GetInstallIdentityResponse)(nil),                // 17: provenencia.engine.v1.GetInstallIdentityResponse
-	(*CompleteOnboardingRequest)(nil),                 // 18: provenencia.engine.v1.CompleteOnboardingRequest
-	(*CompleteOnboardingResponse)(nil),                // 19: provenencia.engine.v1.CompleteOnboardingResponse
-	(*GetActiveProjectRequest)(nil),                   // 20: provenencia.engine.v1.GetActiveProjectRequest
-	(*GetActiveProjectResponse)(nil),                  // 21: provenencia.engine.v1.GetActiveProjectResponse
-	(*OpenProjectRequest)(nil),                        // 22: provenencia.engine.v1.OpenProjectRequest
-	(*OpenProjectResponse)(nil),                       // 23: provenencia.engine.v1.OpenProjectResponse
-	(*RemoveActiveProjectRequest)(nil),                // 24: provenencia.engine.v1.RemoveActiveProjectRequest
-	(*RemoveActiveProjectResponse)(nil),               // 25: provenencia.engine.v1.RemoveActiveProjectResponse
-	(*ListProjectUsersRequest)(nil),                   // 26: provenencia.engine.v1.ListProjectUsersRequest
-	(*ProjectUser)(nil),                               // 27: provenencia.engine.v1.ProjectUser
-	(*ListProjectUsersResponse)(nil),                  // 28: provenencia.engine.v1.ListProjectUsersResponse
-	(*SignOutRequest)(nil),                            // 29: provenencia.engine.v1.SignOutRequest
-	(*SignOutResponse)(nil),                           // 30: provenencia.engine.v1.SignOutResponse
-	(*GetProjectInfoRequest)(nil),                     // 31: provenencia.engine.v1.GetProjectInfoRequest
-	(*ProjectInfo)(nil),                               // 32: provenencia.engine.v1.ProjectInfo
-	(*GetProjectInfoResponse)(nil),                    // 33: provenencia.engine.v1.GetProjectInfoResponse
-	(*Source)(nil),                                    // 34: provenencia.engine.v1.Source
-	(*SourceNote)(nil),                                // 35: provenencia.engine.v1.SourceNote
-	(*SourceFileRef)(nil),                             // 36: provenencia.engine.v1.SourceFileRef
-	(*Artifact)(nil),                                  // 37: provenencia.engine.v1.Artifact
-	(*SourceCredibilityGrade)(nil),                    // 38: provenencia.engine.v1.SourceCredibilityGrade
-	(*SourceCredibilityAssessment)(nil),               // 39: provenencia.engine.v1.SourceCredibilityAssessment
-	(*SourceType)(nil),                                // 40: provenencia.engine.v1.SourceType
-	(*TypeSuggestion)(nil),                            // 41: provenencia.engine.v1.TypeSuggestion
-	(*MetadataField)(nil),                             // 42: provenencia.engine.v1.MetadataField
-	(*MetadataWorkspaceEntry)(nil),                    // 43: provenencia.engine.v1.MetadataWorkspaceEntry
-	(*InheritedMetadataValue)(nil),                    // 44: provenencia.engine.v1.InheritedMetadataValue
-	(*CitationRequirement)(nil),                       // 45: provenencia.engine.v1.CitationRequirement
-	(*CitationRequirementOption)(nil),                 // 46: provenencia.engine.v1.CitationRequirementOption
-	(*DateValueInput)(nil),                            // 47: provenencia.engine.v1.DateValueInput
-	(*ListSourcesRequest)(nil),                        // 48: provenencia.engine.v1.ListSourcesRequest
-	(*ListSourcesResponse)(nil),                       // 49: provenencia.engine.v1.ListSourcesResponse
-	(*GetSourceWorkspaceRequest)(nil),                 // 50: provenencia.engine.v1.GetSourceWorkspaceRequest
-	(*GetSourceWorkspaceResponse)(nil),                // 51: provenencia.engine.v1.GetSourceWorkspaceResponse
-	(*CreateSourceRequest)(nil),                       // 52: provenencia.engine.v1.CreateSourceRequest
-	(*CreateSourceResponse)(nil),                      // 53: provenencia.engine.v1.CreateSourceResponse
-	(*CopySourceRequest)(nil),                         // 54: provenencia.engine.v1.CopySourceRequest
-	(*CopySourceResponse)(nil),                        // 55: provenencia.engine.v1.CopySourceResponse
-	(*EvidenceGraph)(nil),                             // 56: provenencia.engine.v1.EvidenceGraph
-	(*ListEvidenceGraphsRequest)(nil),                 // 57: provenencia.engine.v1.ListEvidenceGraphsRequest
-	(*ListEvidenceGraphsResponse)(nil),                // 58: provenencia.engine.v1.ListEvidenceGraphsResponse
-	(*CreateEvidenceGraphRequest)(nil),                // 59: provenencia.engine.v1.CreateEvidenceGraphRequest
-	(*CreateEvidenceGraphResponse)(nil),               // 60: provenencia.engine.v1.CreateEvidenceGraphResponse
-	(*UpdateEvidenceGraphRequest)(nil),                // 61: provenencia.engine.v1.UpdateEvidenceGraphRequest
-	(*UpdateEvidenceGraphResponse)(nil),               // 62: provenencia.engine.v1.UpdateEvidenceGraphResponse
-	(*DeleteEvidenceGraphRequest)(nil),                // 63: provenencia.engine.v1.DeleteEvidenceGraphRequest
-	(*DeleteEvidenceGraphResponse)(nil),               // 64: provenencia.engine.v1.DeleteEvidenceGraphResponse
-	(*EvidenceGraphArtifactPair)(nil),                 // 65: provenencia.engine.v1.EvidenceGraphArtifactPair
-	(*GetEvidenceGraphUnlinkImpactRequest)(nil),       // 66: provenencia.engine.v1.GetEvidenceGraphUnlinkImpactRequest
-	(*EvidenceGraphUnlinkBlock)(nil),                  // 67: provenencia.engine.v1.EvidenceGraphUnlinkBlock
-	(*GetEvidenceGraphUnlinkImpactResponse)(nil),      // 68: provenencia.engine.v1.GetEvidenceGraphUnlinkImpactResponse
-	(*GetSourceMoveImpactRequest)(nil),                // 69: provenencia.engine.v1.GetSourceMoveImpactRequest
-	(*GetSourceMoveImpactResponse)(nil),               // 70: provenencia.engine.v1.GetSourceMoveImpactResponse
-	(*MoveToSourceRequest)(nil),                       // 71: provenencia.engine.v1.MoveToSourceRequest
-	(*MoveToSourceResponse)(nil),                      // 72: provenencia.engine.v1.MoveToSourceResponse
-	(*UpdateSourceRequest)(nil),                       // 73: provenencia.engine.v1.UpdateSourceRequest
-	(*UpdateSourceResponse)(nil),                      // 74: provenencia.engine.v1.UpdateSourceResponse
-	(*DeleteSourceRequest)(nil),                       // 75: provenencia.engine.v1.DeleteSourceRequest
-	(*DeleteSourceResponse)(nil),                      // 76: provenencia.engine.v1.DeleteSourceResponse
-	(*SetSourceCoverRequest)(nil),                     // 77: provenencia.engine.v1.SetSourceCoverRequest
-	(*SetSourceCoverResponse)(nil),                    // 78: provenencia.engine.v1.SetSourceCoverResponse
-	(*SetSourceDateRequest)(nil),                      // 79: provenencia.engine.v1.SetSourceDateRequest
-	(*SetSourceDateResponse)(nil),                     // 80: provenencia.engine.v1.SetSourceDateResponse
-	(*SetSourcePublicRequest)(nil),                    // 81: provenencia.engine.v1.SetSourcePublicRequest
-	(*SetSourcePublicResponse)(nil),                   // 82: provenencia.engine.v1.SetSourcePublicResponse
-	(*AddSourceNoteRequest)(nil),                      // 83: provenencia.engine.v1.AddSourceNoteRequest
-	(*AddSourceNoteResponse)(nil),                     // 84: provenencia.engine.v1.AddSourceNoteResponse
-	(*UpdateSourceNoteRequest)(nil),                   // 85: provenencia.engine.v1.UpdateSourceNoteRequest
-	(*UpdateSourceNoteResponse)(nil),                  // 86: provenencia.engine.v1.UpdateSourceNoteResponse
-	(*DeleteSourceNoteRequest)(nil),                   // 87: provenencia.engine.v1.DeleteSourceNoteRequest
-	(*DeleteSourceNoteResponse)(nil),                  // 88: provenencia.engine.v1.DeleteSourceNoteResponse
-	(*MetadataOwner)(nil),                             // 89: provenencia.engine.v1.MetadataOwner
-	(*ValueMark)(nil),                                 // 90: provenencia.engine.v1.ValueMark
-	(*SetMetadataRequest)(nil),                        // 91: provenencia.engine.v1.SetMetadataRequest
-	(*SetMetadataResponse)(nil),                       // 92: provenencia.engine.v1.SetMetadataResponse
-	(*ClearMetadataRequest)(nil),                      // 93: provenencia.engine.v1.ClearMetadataRequest
-	(*ClearMetadataResponse)(nil),                     // 94: provenencia.engine.v1.ClearMetadataResponse
-	(*DismissMetadataSuggestionRequest)(nil),          // 95: provenencia.engine.v1.DismissMetadataSuggestionRequest
-	(*DismissMetadataSuggestionResponse)(nil),         // 96: provenencia.engine.v1.DismissMetadataSuggestionResponse
-	(*ReorderMetadataRequest)(nil),                    // 97: provenencia.engine.v1.ReorderMetadataRequest
-	(*ReorderMetadataResponse)(nil),                   // 98: provenencia.engine.v1.ReorderMetadataResponse
-	(*MetadataDraft)(nil),                             // 99: provenencia.engine.v1.MetadataDraft
-	(*MetadataValue)(nil),                             // 100: provenencia.engine.v1.MetadataValue
-	(*MetadataLayoutRow)(nil),                         // 101: provenencia.engine.v1.MetadataLayoutRow
-	(*MetadataBoard)(nil),                             // 102: provenencia.engine.v1.MetadataBoard
-	(*GetMetadataBoardRequest)(nil),                   // 103: provenencia.engine.v1.GetMetadataBoardRequest
-	(*GetMetadataBoardResponse)(nil),                  // 104: provenencia.engine.v1.GetMetadataBoardResponse
-	(*GetDraftMetadataBoardRequest)(nil),              // 105: provenencia.engine.v1.GetDraftMetadataBoardRequest
-	(*GetDraftMetadataBoardResponse)(nil),             // 106: provenencia.engine.v1.GetDraftMetadataBoardResponse
-	(*CreateArtifactRequest)(nil),                     // 107: provenencia.engine.v1.CreateArtifactRequest
-	(*GraphLinks)(nil),                                // 108: provenencia.engine.v1.GraphLinks
-	(*CreateArtifactResponse)(nil),                    // 109: provenencia.engine.v1.CreateArtifactResponse
-	(*UpdateArtifactRequest)(nil),                     // 110: provenencia.engine.v1.UpdateArtifactRequest
-	(*UpdateArtifactResponse)(nil),                    // 111: provenencia.engine.v1.UpdateArtifactResponse
-	(*DeleteArtifactRequest)(nil),                     // 112: provenencia.engine.v1.DeleteArtifactRequest
-	(*DeleteArtifactResponse)(nil),                    // 113: provenencia.engine.v1.DeleteArtifactResponse
-	(*DeleteCitationRequest)(nil),                     // 114: provenencia.engine.v1.DeleteCitationRequest
-	(*DeleteCitationResponse)(nil),                    // 115: provenencia.engine.v1.DeleteCitationResponse
-	(*WriteEffects)(nil),                              // 116: provenencia.engine.v1.WriteEffects
-	(*PageInputs)(nil),                                // 117: provenencia.engine.v1.PageInputs
-	(*WriteEffectsDeleted)(nil),                       // 118: provenencia.engine.v1.WriteEffectsDeleted
-	(*WriteEffectsRead)(nil),                          // 119: provenencia.engine.v1.WriteEffectsRead
-	(*IngestArtifactFileRequest)(nil),                 // 120: provenencia.engine.v1.IngestArtifactFileRequest
-	(*IngestArtifactFileResponse)(nil),                // 121: provenencia.engine.v1.IngestArtifactFileResponse
-	(*ListSourceCredibilityGradesRequest)(nil),        // 122: provenencia.engine.v1.ListSourceCredibilityGradesRequest
-	(*ListSourceCredibilityGradesResponse)(nil),       // 123: provenencia.engine.v1.ListSourceCredibilityGradesResponse
-	(*UpsertSourceCredibilityAssessmentRequest)(nil),  // 124: provenencia.engine.v1.UpsertSourceCredibilityAssessmentRequest
-	(*UpsertSourceCredibilityAssessmentResponse)(nil), // 125: provenencia.engine.v1.UpsertSourceCredibilityAssessmentResponse
-	(*ListSourceTypesRequest)(nil),                    // 126: provenencia.engine.v1.ListSourceTypesRequest
-	(*ListSourceTypesResponse)(nil),                   // 127: provenencia.engine.v1.ListSourceTypesResponse
-	(*CreateSourceTypeRequest)(nil),                   // 128: provenencia.engine.v1.CreateSourceTypeRequest
-	(*CreateSourceTypeResponse)(nil),                  // 129: provenencia.engine.v1.CreateSourceTypeResponse
-	(*CopySourceTypeRequest)(nil),                     // 130: provenencia.engine.v1.CopySourceTypeRequest
-	(*CopySourceTypeResponse)(nil),                    // 131: provenencia.engine.v1.CopySourceTypeResponse
-	(*ListMetadataFieldsRequest)(nil),                 // 132: provenencia.engine.v1.ListMetadataFieldsRequest
-	(*ListMetadataFieldsResponse)(nil),                // 133: provenencia.engine.v1.ListMetadataFieldsResponse
-	(*CreateMetadataFieldRequest)(nil),                // 134: provenencia.engine.v1.CreateMetadataFieldRequest
-	(*CreateMetadataFieldResponse)(nil),               // 135: provenencia.engine.v1.CreateMetadataFieldResponse
-	(*UpdateMetadataFieldRequest)(nil),                // 136: provenencia.engine.v1.UpdateMetadataFieldRequest
-	(*UpdateMetadataFieldResponse)(nil),               // 137: provenencia.engine.v1.UpdateMetadataFieldResponse
-	(*UpdateSourceTypeRequest)(nil),                   // 138: provenencia.engine.v1.UpdateSourceTypeRequest
-	(*UpdateSourceTypeResponse)(nil),                  // 139: provenencia.engine.v1.UpdateSourceTypeResponse
-	(*CitationFormats)(nil),                           // 140: provenencia.engine.v1.CitationFormats
-	(*CitationFieldChoice)(nil),                       // 141: provenencia.engine.v1.CitationFieldChoice
-	(*CitationFormatDiagnostic)(nil),                  // 142: provenencia.engine.v1.CitationFormatDiagnostic
-	(*GetCitationFormatsRequest)(nil),                 // 143: provenencia.engine.v1.GetCitationFormatsRequest
-	(*GetCitationFormatsResponse)(nil),                // 144: provenencia.engine.v1.GetCitationFormatsResponse
-	(*ListTypeSuggestionsRequest)(nil),                // 145: provenencia.engine.v1.ListTypeSuggestionsRequest
-	(*ListTypeSuggestionsResponse)(nil),               // 146: provenencia.engine.v1.ListTypeSuggestionsResponse
-	(*AssignTypeFieldRequest)(nil),                    // 147: provenencia.engine.v1.AssignTypeFieldRequest
-	(*AssignTypeFieldResponse)(nil),                   // 148: provenencia.engine.v1.AssignTypeFieldResponse
-	(*RemoveTypeFieldRequest)(nil),                    // 149: provenencia.engine.v1.RemoveTypeFieldRequest
-	(*RemoveTypeFieldResponse)(nil),                   // 150: provenencia.engine.v1.RemoveTypeFieldResponse
-	(*DeleteSourceTypeRequest)(nil),                   // 151: provenencia.engine.v1.DeleteSourceTypeRequest
-	(*DeleteSourceTypeResponse)(nil),                  // 152: provenencia.engine.v1.DeleteSourceTypeResponse
-	(*DeleteMetadataFieldRequest)(nil),                // 153: provenencia.engine.v1.DeleteMetadataFieldRequest
-	(*DeleteMetadataFieldResponse)(nil),               // 154: provenencia.engine.v1.DeleteMetadataFieldResponse
-	(*GetWorkspaceNavCountsRequest)(nil),              // 155: provenencia.engine.v1.GetWorkspaceNavCountsRequest
-	(*ConclusionCount)(nil),                           // 156: provenencia.engine.v1.ConclusionCount
-	(*GetWorkspaceNavCountsResponse)(nil),             // 157: provenencia.engine.v1.GetWorkspaceNavCountsResponse
-	(*CloseCatalogSessionRequest)(nil),                // 158: provenencia.engine.v1.CloseCatalogSessionRequest
-	(*CloseCatalogSessionResponse)(nil),               // 159: provenencia.engine.v1.CloseCatalogSessionResponse
-	(*WorkspaceLocation)(nil),                         // 160: provenencia.engine.v1.WorkspaceLocation
-	(*SearchCatalogRequest)(nil),                      // 161: provenencia.engine.v1.SearchCatalogRequest
-	(*SearchHit)(nil),                                 // 162: provenencia.engine.v1.SearchHit
-	(*SearchCatalogResponse)(nil),                     // 163: provenencia.engine.v1.SearchCatalogResponse
-	(*SubjectType)(nil),                               // 164: provenencia.engine.v1.SubjectType
-	(*Subject)(nil),                                   // 165: provenencia.engine.v1.Subject
-	(*SubjectPosition)(nil),                           // 166: provenencia.engine.v1.SubjectPosition
-	(*CreateSubjectRequest)(nil),                      // 167: provenencia.engine.v1.CreateSubjectRequest
-	(*CreateSubjectResponse)(nil),                     // 168: provenencia.engine.v1.CreateSubjectResponse
-	(*UpdateSubjectRequest)(nil),                      // 169: provenencia.engine.v1.UpdateSubjectRequest
-	(*UpdateSubjectResponse)(nil),                     // 170: provenencia.engine.v1.UpdateSubjectResponse
-	(*DeleteSubjectRequest)(nil),                      // 171: provenencia.engine.v1.DeleteSubjectRequest
-	(*DeleteSubjectResponse)(nil),                     // 172: provenencia.engine.v1.DeleteSubjectResponse
-	(*CanonicalEntity)(nil),                           // 173: provenencia.engine.v1.CanonicalEntity
-	(*UnpromoteSubjectRequest)(nil),                   // 174: provenencia.engine.v1.UnpromoteSubjectRequest
-	(*UnpromoteSubjectResponse)(nil),                  // 175: provenencia.engine.v1.UnpromoteSubjectResponse
-	(*GetUnpromoteImpactRequest)(nil),                 // 176: provenencia.engine.v1.GetUnpromoteImpactRequest
-	(*GetUnpromoteImpactResponse)(nil),                // 177: provenencia.engine.v1.GetUnpromoteImpactResponse
-	(*SetPreferredLikenessRequest)(nil),               // 178: provenencia.engine.v1.SetPreferredLikenessRequest
-	(*SetPreferredLikenessResponse)(nil),              // 179: provenencia.engine.v1.SetPreferredLikenessResponse
-	(*SetResearchLabelRequest)(nil),                   // 180: provenencia.engine.v1.SetResearchLabelRequest
-	(*SetResearchLabelResponse)(nil),                  // 181: provenencia.engine.v1.SetResearchLabelResponse
-	(*SubjectMembership)(nil),                         // 182: provenencia.engine.v1.SubjectMembership
-	(*EventTitleSubject)(nil),                         // 183: provenencia.engine.v1.EventTitleSubject
-	(*EventTitle)(nil),                                // 184: provenencia.engine.v1.EventTitle
-	(*ListEvidenceGraphEventTitlesRequest)(nil),       // 185: provenencia.engine.v1.ListEvidenceGraphEventTitlesRequest
-	(*SourceEventTitle)(nil),                          // 186: provenencia.engine.v1.SourceEventTitle
-	(*ListEvidenceGraphEventTitlesResponse)(nil),      // 187: provenencia.engine.v1.ListEvidenceGraphEventTitlesResponse
-	(*ListSubjectMembershipsRequest)(nil),             // 188: provenencia.engine.v1.ListSubjectMembershipsRequest
-	(*ListSubjectMembershipsResponse)(nil),            // 189: provenencia.engine.v1.ListSubjectMembershipsResponse
-	(*ChainedPlace)(nil),                              // 190: provenencia.engine.v1.ChainedPlace
-	(*LifeFacts)(nil),                                 // 191: provenencia.engine.v1.LifeFacts
-	(*EventSubject)(nil),                              // 192: provenencia.engine.v1.EventSubject
-	(*TermFacts)(nil),                                 // 193: provenencia.engine.v1.TermFacts
-	(*ListKey)(nil),                                   // 194: provenencia.engine.v1.ListKey
-	(*PersonSummary)(nil),                             // 195: provenencia.engine.v1.PersonSummary
-	(*EventSummary)(nil),                              // 196: provenencia.engine.v1.EventSummary
-	(*EventDatingProperty)(nil),                       // 197: provenencia.engine.v1.EventDatingProperty
-	(*EventDating)(nil),                               // 198: provenencia.engine.v1.EventDating
-	(*PlaceRelationship)(nil),                         // 199: provenencia.engine.v1.PlaceRelationship
-	(*PlaceSummary)(nil),                              // 200: provenencia.engine.v1.PlaceSummary
-	(*OrganizationSummary)(nil),                       // 201: provenencia.engine.v1.OrganizationSummary
-	(*ListConclusionSummariesRequest)(nil),            // 202: provenencia.engine.v1.ListConclusionSummariesRequest
-	(*ListConclusionSummariesResponse)(nil),           // 203: provenencia.engine.v1.ListConclusionSummariesResponse
-	(*ConclusionSummary)(nil),                         // 204: provenencia.engine.v1.ConclusionSummary
-	(*ConclusionValue)(nil),                           // 205: provenencia.engine.v1.ConclusionValue
-	(*ConclusionTerm)(nil),                            // 206: provenencia.engine.v1.ConclusionTerm
-	(*ReconciledValueDetail)(nil),                     // 207: provenencia.engine.v1.ReconciledValueDetail
-	(*ReconcilerOutcomeDetail)(nil),                   // 208: provenencia.engine.v1.ReconcilerOutcomeDetail
-	(*ConclusionField)(nil),                           // 209: provenencia.engine.v1.ConclusionField
-	(*FieldRecordCounts)(nil),                         // 210: provenencia.engine.v1.FieldRecordCounts
-	(*GetConclusionDetailRequest)(nil),                // 211: provenencia.engine.v1.GetConclusionDetailRequest
-	(*ListPersonClaimsRequest)(nil),                   // 212: provenencia.engine.v1.ListPersonClaimsRequest
-	(*ListPersonClaimsResponse)(nil),                  // 213: provenencia.engine.v1.ListPersonClaimsResponse
-	(*PersonClaimGroup)(nil),                          // 214: provenencia.engine.v1.PersonClaimGroup
-	(*PersonClaim)(nil),                               // 215: provenencia.engine.v1.PersonClaim
-	(*GetPersonFamilyRequest)(nil),                    // 216: provenencia.engine.v1.GetPersonFamilyRequest
-	(*GetPersonFamilyResponse)(nil),                   // 217: provenencia.engine.v1.GetPersonFamilyResponse
-	(*ListPersonEventsRequest)(nil),                   // 218: provenencia.engine.v1.ListPersonEventsRequest
-	(*ListPersonEventsResponse)(nil),                  // 219: provenencia.engine.v1.ListPersonEventsResponse
-	(*LifeMarker)(nil),                                // 220: provenencia.engine.v1.LifeMarker
-	(*TimelineSpan)(nil),                              // 221: provenencia.engine.v1.TimelineSpan
-	(*AgeRange)(nil),                                  // 222: provenencia.engine.v1.AgeRange
-	(*PersonEvent)(nil),                               // 223: provenencia.engine.v1.PersonEvent
-	(*GetPersonRecordLinksRequest)(nil),               // 224: provenencia.engine.v1.GetPersonRecordLinksRequest
-	(*GetPersonRecordLinksResponse)(nil),              // 225: provenencia.engine.v1.GetPersonRecordLinksResponse
-	(*RecordLinksGraph)(nil),                          // 226: provenencia.engine.v1.RecordLinksGraph
-	(*RecordLinksPair)(nil),                           // 227: provenencia.engine.v1.RecordLinksPair
-	(*RecordLink)(nil),                                // 228: provenencia.engine.v1.RecordLink
-	(*EventParticipant)(nil),                          // 229: provenencia.engine.v1.EventParticipant
-	(*FamilyUnit)(nil),                                // 230: provenencia.engine.v1.FamilyUnit
-	(*SiblingGroup)(nil),                              // 231: provenencia.engine.v1.SiblingGroup
-	(*FamilyCouple)(nil),                              // 232: provenencia.engine.v1.FamilyCouple
-	(*FamilyMember)(nil),                              // 233: provenencia.engine.v1.FamilyMember
-	(*FamilyLink)(nil),                                // 234: provenencia.engine.v1.FamilyLink
-	(*KinshipShape)(nil),                              // 235: provenencia.engine.v1.KinshipShape
-	(*PictureDetail)(nil),                             // 236: provenencia.engine.v1.PictureDetail
-	(*ConclusionDetail)(nil),                          // 237: provenencia.engine.v1.ConclusionDetail
-	(*Affiliation)(nil),                               // 238: provenencia.engine.v1.Affiliation
-	(*ConclusionOwnerField)(nil),                      // 239: provenencia.engine.v1.ConclusionOwnerField
-	(*DerivedRow)(nil),                                // 240: provenencia.engine.v1.DerivedRow
-	(*ProposePromoteGraphAlignmentRequest)(nil),       // 241: provenencia.engine.v1.ProposePromoteGraphAlignmentRequest
-	(*PromoteGraphAlignmentFixed)(nil),                // 242: provenencia.engine.v1.PromoteGraphAlignmentFixed
-	(*PromoteGraphAlignmentAlternative)(nil),          // 243: provenencia.engine.v1.PromoteGraphAlignmentAlternative
-	(*PromoteGraphAlignmentRow)(nil),                  // 244: provenencia.engine.v1.PromoteGraphAlignmentRow
-	(*PromoteGraphAlignmentConnection)(nil),           // 245: provenencia.engine.v1.PromoteGraphAlignmentConnection
-	(*ProposePromoteGraphAlignmentResponse)(nil),      // 246: provenencia.engine.v1.ProposePromoteGraphAlignmentResponse
-	(*ApplyPromoteGraphAlignmentRequest)(nil),         // 247: provenencia.engine.v1.ApplyPromoteGraphAlignmentRequest
-	(*ApplyPromoteGraphAlignmentRow)(nil),             // 248: provenencia.engine.v1.ApplyPromoteGraphAlignmentRow
-	(*ApplyPromoteGraphAlignmentResponse)(nil),        // 249: provenencia.engine.v1.ApplyPromoteGraphAlignmentResponse
-	(*ListSubjectsRequest)(nil),                       // 250: provenencia.engine.v1.ListSubjectsRequest
-	(*ListSubjectsResponse)(nil),                      // 251: provenencia.engine.v1.ListSubjectsResponse
-	(*SetSubjectPositionRequest)(nil),                 // 252: provenencia.engine.v1.SetSubjectPositionRequest
-	(*SetSubjectPositionResponse)(nil),                // 253: provenencia.engine.v1.SetSubjectPositionResponse
-	(*ListSubjectPositionsRequest)(nil),               // 254: provenencia.engine.v1.ListSubjectPositionsRequest
-	(*ListSubjectPositionsResponse)(nil),              // 255: provenencia.engine.v1.ListSubjectPositionsResponse
-	(*Property)(nil),                                  // 256: provenencia.engine.v1.Property
-	(*PropertyTerm)(nil),                              // 257: provenencia.engine.v1.PropertyTerm
-	(*SubjectTypeProperty)(nil),                       // 258: provenencia.engine.v1.SubjectTypeProperty
-	(*SubjectTypePresentation)(nil),                   // 259: provenencia.engine.v1.SubjectTypePresentation
-	(*ConnectRule)(nil),                               // 260: provenencia.engine.v1.ConnectRule
-	(*ConnectEdge)(nil),                               // 261: provenencia.engine.v1.ConnectEdge
-	(*CreatePropertyRequest)(nil),                     // 262: provenencia.engine.v1.CreatePropertyRequest
-	(*CreatePropertyResponse)(nil),                    // 263: provenencia.engine.v1.CreatePropertyResponse
-	(*UpdatePropertyRequest)(nil),                     // 264: provenencia.engine.v1.UpdatePropertyRequest
-	(*UpdatePropertyResponse)(nil),                    // 265: provenencia.engine.v1.UpdatePropertyResponse
-	(*DeletePropertyRequest)(nil),                     // 266: provenencia.engine.v1.DeletePropertyRequest
-	(*DeletePropertyResponse)(nil),                    // 267: provenencia.engine.v1.DeletePropertyResponse
-	(*AssignSubjectTypePropertyRequest)(nil),          // 268: provenencia.engine.v1.AssignSubjectTypePropertyRequest
-	(*AssignSubjectTypePropertyResponse)(nil),         // 269: provenencia.engine.v1.AssignSubjectTypePropertyResponse
-	(*RemoveSubjectTypePropertyRequest)(nil),          // 270: provenencia.engine.v1.RemoveSubjectTypePropertyRequest
-	(*RemoveSubjectTypePropertyResponse)(nil),         // 271: provenencia.engine.v1.RemoveSubjectTypePropertyResponse
-	(*ReorderSubjectTypePropertiesRequest)(nil),       // 272: provenencia.engine.v1.ReorderSubjectTypePropertiesRequest
-	(*ReorderSubjectTypePropertiesResponse)(nil),      // 273: provenencia.engine.v1.ReorderSubjectTypePropertiesResponse
-	(*ListConnectRulesRequest)(nil),                   // 274: provenencia.engine.v1.ListConnectRulesRequest
-	(*ListConnectRulesResponse)(nil),                  // 275: provenencia.engine.v1.ListConnectRulesResponse
-	(*ListPropertyTermsRequest)(nil),                  // 276: provenencia.engine.v1.ListPropertyTermsRequest
-	(*ListPropertyTermsResponse)(nil),                 // 277: provenencia.engine.v1.ListPropertyTermsResponse
-	(*CreatePropertyTermRequest)(nil),                 // 278: provenencia.engine.v1.CreatePropertyTermRequest
-	(*CreatePropertyTermResponse)(nil),                // 279: provenencia.engine.v1.CreatePropertyTermResponse
-	(*UpdatePropertyTermRequest)(nil),                 // 280: provenencia.engine.v1.UpdatePropertyTermRequest
-	(*UpdatePropertyTermResponse)(nil),                // 281: provenencia.engine.v1.UpdatePropertyTermResponse
-	(*DeletePropertyTermRequest)(nil),                 // 282: provenencia.engine.v1.DeletePropertyTermRequest
-	(*DeletePropertyTermResponse)(nil),                // 283: provenencia.engine.v1.DeletePropertyTermResponse
-	(*NameValuePartInput)(nil),                        // 284: provenencia.engine.v1.NameValuePartInput
-	(*NameValueInput)(nil),                            // 285: provenencia.engine.v1.NameValueInput
-	(*DepictionValueInput)(nil),                       // 286: provenencia.engine.v1.DepictionValueInput
-	(*DepictionValue)(nil),                            // 287: provenencia.engine.v1.DepictionValue
-	(*Citation)(nil),                                  // 288: provenencia.engine.v1.Citation
-	(*Observation)(nil),                               // 289: provenencia.engine.v1.Observation
-	(*ObservationDraft)(nil),                          // 290: provenencia.engine.v1.ObservationDraft
-	(*CreateCitationWithObservationsRequest)(nil),     // 291: provenencia.engine.v1.CreateCitationWithObservationsRequest
-	(*CreateCitationWithObservationsResponse)(nil),    // 292: provenencia.engine.v1.CreateCitationWithObservationsResponse
-	(*AddObservationsToCitationRequest)(nil),          // 293: provenencia.engine.v1.AddObservationsToCitationRequest
-	(*AddObservationsToCitationResponse)(nil),         // 294: provenencia.engine.v1.AddObservationsToCitationResponse
-	(*ListObservationsByEvidenceGraphRequest)(nil),    // 295: provenencia.engine.v1.ListObservationsByEvidenceGraphRequest
-	(*ListObservationsByEvidenceGraphResponse)(nil),   // 296: provenencia.engine.v1.ListObservationsByEvidenceGraphResponse
-	(*CitationCountsByEvidenceGraphRequest)(nil),      // 297: provenencia.engine.v1.CitationCountsByEvidenceGraphRequest
-	(*ArtifactCitationCount)(nil),                     // 298: provenencia.engine.v1.ArtifactCitationCount
-	(*CitationCountsByEvidenceGraphResponse)(nil),     // 299: provenencia.engine.v1.CitationCountsByEvidenceGraphResponse
-	(*ListedCitation)(nil),                            // 300: provenencia.engine.v1.ListedCitation
-	(*ListCitationsByArtifactRequest)(nil),            // 301: provenencia.engine.v1.ListCitationsByArtifactRequest
-	(*ListCitationsByArtifactResponse)(nil),           // 302: provenencia.engine.v1.ListCitationsByArtifactResponse
-	(*GetCitationRequest)(nil),                        // 303: provenencia.engine.v1.GetCitationRequest
-	(*GetCitationResponse)(nil),                       // 304: provenencia.engine.v1.GetCitationResponse
-	(*CreateCitedBridgeRequest)(nil),                  // 305: provenencia.engine.v1.CreateCitedBridgeRequest
-	(*CreateCitedBridgeResponse)(nil),                 // 306: provenencia.engine.v1.CreateCitedBridgeResponse
-	(*UpdateCitationRequest)(nil),                     // 307: provenencia.engine.v1.UpdateCitationRequest
-	(*UpdateCitationResponse)(nil),                    // 308: provenencia.engine.v1.UpdateCitationResponse
-	(*UpdateObservationRequest)(nil),                  // 309: provenencia.engine.v1.UpdateObservationRequest
-	(*UpdateObservationResponse)(nil),                 // 310: provenencia.engine.v1.UpdateObservationResponse
-	(*DeleteObservationRequest)(nil),                  // 311: provenencia.engine.v1.DeleteObservationRequest
-	(*DeleteObservationResponse)(nil),                 // 312: provenencia.engine.v1.DeleteObservationResponse
-	(*GetPropertiesWorkspaceRequest)(nil),             // 313: provenencia.engine.v1.GetPropertiesWorkspaceRequest
-	(*SubjectTypePropertiesGroup)(nil),                // 314: provenencia.engine.v1.SubjectTypePropertiesGroup
-	(*PropertyValueTypeRule)(nil),                     // 315: provenencia.engine.v1.PropertyValueTypeRule
-	(*GetPropertiesWorkspaceResponse)(nil),            // 316: provenencia.engine.v1.GetPropertiesWorkspaceResponse
-	(*EvidenceGraphProgress)(nil),                     // 317: provenencia.engine.v1.EvidenceGraphProgress
-	(*ListEvidenceGraphProgressRequest)(nil),          // 318: provenencia.engine.v1.ListEvidenceGraphProgressRequest
-	(*ListEvidenceGraphProgressResponse)(nil),         // 319: provenencia.engine.v1.ListEvidenceGraphProgressResponse
-	(*GetEvidenceGraphProgressRequest)(nil),           // 320: provenencia.engine.v1.GetEvidenceGraphProgressRequest
-	(*GetEvidenceGraphProgressResponse)(nil),          // 321: provenencia.engine.v1.GetEvidenceGraphProgressResponse
-	(*GetDeleteImpactRequest)(nil),                    // 322: provenencia.engine.v1.GetDeleteImpactRequest
-	(*GetUsedByRequest)(nil),                          // 323: provenencia.engine.v1.GetUsedByRequest
-	(*UsedByCount)(nil),                               // 324: provenencia.engine.v1.UsedByCount
-	(*GetUsedByResponse)(nil),                         // 325: provenencia.engine.v1.GetUsedByResponse
-	(*GetDeleteImpactResponse)(nil),                   // 326: provenencia.engine.v1.GetDeleteImpactResponse
-	(*DeleteImpactGroup)(nil),                         // 327: provenencia.engine.v1.DeleteImpactGroup
-	(*DeleteImpactListed)(nil),                        // 328: provenencia.engine.v1.DeleteImpactListed
-	(*CitationRun)(nil),                               // 329: provenencia.engine.v1.CitationRun
-	(*CitationRender)(nil),                            // 330: provenencia.engine.v1.CitationRender
-	(*RenderedCitation)(nil),                          // 331: provenencia.engine.v1.RenderedCitation
-	(*ProvenancePair)(nil),                            // 332: provenencia.engine.v1.ProvenancePair
-	(*ProvenancePairs)(nil),                           // 333: provenencia.engine.v1.ProvenancePairs
-	(*ProvenanceDerivedRow)(nil),                      // 334: provenencia.engine.v1.ProvenanceDerivedRow
-	(*GetProvenanceRecordsRequest)(nil),               // 335: provenencia.engine.v1.GetProvenanceRecordsRequest
-	(*GetProvenanceRecordsResponse)(nil),              // 336: provenencia.engine.v1.GetProvenanceRecordsResponse
-	(*RenderCitationPreviewRequest)(nil),              // 337: provenencia.engine.v1.RenderCitationPreviewRequest
-	(*CitationMissing)(nil),                           // 338: provenencia.engine.v1.CitationMissing
-	(*RenderCitationPreviewResponse)(nil),             // 339: provenencia.engine.v1.RenderCitationPreviewResponse
-	(*ListCitationPlaceholdersRequest)(nil),           // 340: provenencia.engine.v1.ListCitationPlaceholdersRequest
-	(*CitationPlaceholder)(nil),                       // 341: provenencia.engine.v1.CitationPlaceholder
-	(*ListCitationPlaceholdersResponse)(nil),          // 342: provenencia.engine.v1.ListCitationPlaceholdersResponse
-	(*GetNameFormatRequest)(nil),                      // 343: provenencia.engine.v1.GetNameFormatRequest
-	(*NameFormatPart)(nil),                            // 344: provenencia.engine.v1.NameFormatPart
-	(*GetNameFormatResponse)(nil),                     // 345: provenencia.engine.v1.GetNameFormatResponse
-	(*Error)(nil),                                     // 346: provenencia.engine.v1.Error
+	(AffiliationBlock)(0),                             // 9: provenencia.engine.v1.AffiliationBlock
+	(DerivedRowKind)(0),                               // 10: provenencia.engine.v1.DerivedRowKind
+	(DeleteImpactGate)(0),                             // 11: provenencia.engine.v1.DeleteImpactGate
+	(ErrorKind)(0),                                    // 12: provenencia.engine.v1.ErrorKind
+	(*PingRequest)(nil),                               // 13: provenencia.engine.v1.PingRequest
+	(*PingResponse)(nil),                              // 14: provenencia.engine.v1.PingResponse
+	(*GetVersionRequest)(nil),                         // 15: provenencia.engine.v1.GetVersionRequest
+	(*GetVersionResponse)(nil),                        // 16: provenencia.engine.v1.GetVersionResponse
+	(*GetInstallIdentityRequest)(nil),                 // 17: provenencia.engine.v1.GetInstallIdentityRequest
+	(*GetInstallIdentityResponse)(nil),                // 18: provenencia.engine.v1.GetInstallIdentityResponse
+	(*CompleteOnboardingRequest)(nil),                 // 19: provenencia.engine.v1.CompleteOnboardingRequest
+	(*CompleteOnboardingResponse)(nil),                // 20: provenencia.engine.v1.CompleteOnboardingResponse
+	(*GetActiveProjectRequest)(nil),                   // 21: provenencia.engine.v1.GetActiveProjectRequest
+	(*GetActiveProjectResponse)(nil),                  // 22: provenencia.engine.v1.GetActiveProjectResponse
+	(*OpenProjectRequest)(nil),                        // 23: provenencia.engine.v1.OpenProjectRequest
+	(*OpenProjectResponse)(nil),                       // 24: provenencia.engine.v1.OpenProjectResponse
+	(*RemoveActiveProjectRequest)(nil),                // 25: provenencia.engine.v1.RemoveActiveProjectRequest
+	(*RemoveActiveProjectResponse)(nil),               // 26: provenencia.engine.v1.RemoveActiveProjectResponse
+	(*ListProjectUsersRequest)(nil),                   // 27: provenencia.engine.v1.ListProjectUsersRequest
+	(*ProjectUser)(nil),                               // 28: provenencia.engine.v1.ProjectUser
+	(*ListProjectUsersResponse)(nil),                  // 29: provenencia.engine.v1.ListProjectUsersResponse
+	(*SignOutRequest)(nil),                            // 30: provenencia.engine.v1.SignOutRequest
+	(*SignOutResponse)(nil),                           // 31: provenencia.engine.v1.SignOutResponse
+	(*GetProjectInfoRequest)(nil),                     // 32: provenencia.engine.v1.GetProjectInfoRequest
+	(*ProjectInfo)(nil),                               // 33: provenencia.engine.v1.ProjectInfo
+	(*GetProjectInfoResponse)(nil),                    // 34: provenencia.engine.v1.GetProjectInfoResponse
+	(*Source)(nil),                                    // 35: provenencia.engine.v1.Source
+	(*SourceNote)(nil),                                // 36: provenencia.engine.v1.SourceNote
+	(*SourceFileRef)(nil),                             // 37: provenencia.engine.v1.SourceFileRef
+	(*Artifact)(nil),                                  // 38: provenencia.engine.v1.Artifact
+	(*SourceCredibilityGrade)(nil),                    // 39: provenencia.engine.v1.SourceCredibilityGrade
+	(*SourceCredibilityAssessment)(nil),               // 40: provenencia.engine.v1.SourceCredibilityAssessment
+	(*SourceType)(nil),                                // 41: provenencia.engine.v1.SourceType
+	(*TypeSuggestion)(nil),                            // 42: provenencia.engine.v1.TypeSuggestion
+	(*MetadataField)(nil),                             // 43: provenencia.engine.v1.MetadataField
+	(*MetadataWorkspaceEntry)(nil),                    // 44: provenencia.engine.v1.MetadataWorkspaceEntry
+	(*InheritedMetadataValue)(nil),                    // 45: provenencia.engine.v1.InheritedMetadataValue
+	(*CitationRequirement)(nil),                       // 46: provenencia.engine.v1.CitationRequirement
+	(*CitationRequirementOption)(nil),                 // 47: provenencia.engine.v1.CitationRequirementOption
+	(*DateValueInput)(nil),                            // 48: provenencia.engine.v1.DateValueInput
+	(*ListSourcesRequest)(nil),                        // 49: provenencia.engine.v1.ListSourcesRequest
+	(*ListSourcesResponse)(nil),                       // 50: provenencia.engine.v1.ListSourcesResponse
+	(*GetSourceWorkspaceRequest)(nil),                 // 51: provenencia.engine.v1.GetSourceWorkspaceRequest
+	(*GetSourceWorkspaceResponse)(nil),                // 52: provenencia.engine.v1.GetSourceWorkspaceResponse
+	(*CreateSourceRequest)(nil),                       // 53: provenencia.engine.v1.CreateSourceRequest
+	(*CreateSourceResponse)(nil),                      // 54: provenencia.engine.v1.CreateSourceResponse
+	(*CopySourceRequest)(nil),                         // 55: provenencia.engine.v1.CopySourceRequest
+	(*CopySourceResponse)(nil),                        // 56: provenencia.engine.v1.CopySourceResponse
+	(*EvidenceGraph)(nil),                             // 57: provenencia.engine.v1.EvidenceGraph
+	(*ListEvidenceGraphsRequest)(nil),                 // 58: provenencia.engine.v1.ListEvidenceGraphsRequest
+	(*ListEvidenceGraphsResponse)(nil),                // 59: provenencia.engine.v1.ListEvidenceGraphsResponse
+	(*CreateEvidenceGraphRequest)(nil),                // 60: provenencia.engine.v1.CreateEvidenceGraphRequest
+	(*CreateEvidenceGraphResponse)(nil),               // 61: provenencia.engine.v1.CreateEvidenceGraphResponse
+	(*UpdateEvidenceGraphRequest)(nil),                // 62: provenencia.engine.v1.UpdateEvidenceGraphRequest
+	(*UpdateEvidenceGraphResponse)(nil),               // 63: provenencia.engine.v1.UpdateEvidenceGraphResponse
+	(*DeleteEvidenceGraphRequest)(nil),                // 64: provenencia.engine.v1.DeleteEvidenceGraphRequest
+	(*DeleteEvidenceGraphResponse)(nil),               // 65: provenencia.engine.v1.DeleteEvidenceGraphResponse
+	(*EvidenceGraphArtifactPair)(nil),                 // 66: provenencia.engine.v1.EvidenceGraphArtifactPair
+	(*GetEvidenceGraphUnlinkImpactRequest)(nil),       // 67: provenencia.engine.v1.GetEvidenceGraphUnlinkImpactRequest
+	(*EvidenceGraphUnlinkBlock)(nil),                  // 68: provenencia.engine.v1.EvidenceGraphUnlinkBlock
+	(*GetEvidenceGraphUnlinkImpactResponse)(nil),      // 69: provenencia.engine.v1.GetEvidenceGraphUnlinkImpactResponse
+	(*GetSourceMoveImpactRequest)(nil),                // 70: provenencia.engine.v1.GetSourceMoveImpactRequest
+	(*GetSourceMoveImpactResponse)(nil),               // 71: provenencia.engine.v1.GetSourceMoveImpactResponse
+	(*MoveToSourceRequest)(nil),                       // 72: provenencia.engine.v1.MoveToSourceRequest
+	(*MoveToSourceResponse)(nil),                      // 73: provenencia.engine.v1.MoveToSourceResponse
+	(*UpdateSourceRequest)(nil),                       // 74: provenencia.engine.v1.UpdateSourceRequest
+	(*UpdateSourceResponse)(nil),                      // 75: provenencia.engine.v1.UpdateSourceResponse
+	(*DeleteSourceRequest)(nil),                       // 76: provenencia.engine.v1.DeleteSourceRequest
+	(*DeleteSourceResponse)(nil),                      // 77: provenencia.engine.v1.DeleteSourceResponse
+	(*SetSourceCoverRequest)(nil),                     // 78: provenencia.engine.v1.SetSourceCoverRequest
+	(*SetSourceCoverResponse)(nil),                    // 79: provenencia.engine.v1.SetSourceCoverResponse
+	(*SetSourceDateRequest)(nil),                      // 80: provenencia.engine.v1.SetSourceDateRequest
+	(*SetSourceDateResponse)(nil),                     // 81: provenencia.engine.v1.SetSourceDateResponse
+	(*SetSourcePublicRequest)(nil),                    // 82: provenencia.engine.v1.SetSourcePublicRequest
+	(*SetSourcePublicResponse)(nil),                   // 83: provenencia.engine.v1.SetSourcePublicResponse
+	(*AddSourceNoteRequest)(nil),                      // 84: provenencia.engine.v1.AddSourceNoteRequest
+	(*AddSourceNoteResponse)(nil),                     // 85: provenencia.engine.v1.AddSourceNoteResponse
+	(*UpdateSourceNoteRequest)(nil),                   // 86: provenencia.engine.v1.UpdateSourceNoteRequest
+	(*UpdateSourceNoteResponse)(nil),                  // 87: provenencia.engine.v1.UpdateSourceNoteResponse
+	(*DeleteSourceNoteRequest)(nil),                   // 88: provenencia.engine.v1.DeleteSourceNoteRequest
+	(*DeleteSourceNoteResponse)(nil),                  // 89: provenencia.engine.v1.DeleteSourceNoteResponse
+	(*MetadataOwner)(nil),                             // 90: provenencia.engine.v1.MetadataOwner
+	(*ValueMark)(nil),                                 // 91: provenencia.engine.v1.ValueMark
+	(*SetMetadataRequest)(nil),                        // 92: provenencia.engine.v1.SetMetadataRequest
+	(*SetMetadataResponse)(nil),                       // 93: provenencia.engine.v1.SetMetadataResponse
+	(*ClearMetadataRequest)(nil),                      // 94: provenencia.engine.v1.ClearMetadataRequest
+	(*ClearMetadataResponse)(nil),                     // 95: provenencia.engine.v1.ClearMetadataResponse
+	(*DismissMetadataSuggestionRequest)(nil),          // 96: provenencia.engine.v1.DismissMetadataSuggestionRequest
+	(*DismissMetadataSuggestionResponse)(nil),         // 97: provenencia.engine.v1.DismissMetadataSuggestionResponse
+	(*ReorderMetadataRequest)(nil),                    // 98: provenencia.engine.v1.ReorderMetadataRequest
+	(*ReorderMetadataResponse)(nil),                   // 99: provenencia.engine.v1.ReorderMetadataResponse
+	(*MetadataDraft)(nil),                             // 100: provenencia.engine.v1.MetadataDraft
+	(*MetadataValue)(nil),                             // 101: provenencia.engine.v1.MetadataValue
+	(*MetadataLayoutRow)(nil),                         // 102: provenencia.engine.v1.MetadataLayoutRow
+	(*MetadataBoard)(nil),                             // 103: provenencia.engine.v1.MetadataBoard
+	(*GetMetadataBoardRequest)(nil),                   // 104: provenencia.engine.v1.GetMetadataBoardRequest
+	(*GetMetadataBoardResponse)(nil),                  // 105: provenencia.engine.v1.GetMetadataBoardResponse
+	(*GetDraftMetadataBoardRequest)(nil),              // 106: provenencia.engine.v1.GetDraftMetadataBoardRequest
+	(*GetDraftMetadataBoardResponse)(nil),             // 107: provenencia.engine.v1.GetDraftMetadataBoardResponse
+	(*CreateArtifactRequest)(nil),                     // 108: provenencia.engine.v1.CreateArtifactRequest
+	(*GraphLinks)(nil),                                // 109: provenencia.engine.v1.GraphLinks
+	(*CreateArtifactResponse)(nil),                    // 110: provenencia.engine.v1.CreateArtifactResponse
+	(*UpdateArtifactRequest)(nil),                     // 111: provenencia.engine.v1.UpdateArtifactRequest
+	(*UpdateArtifactResponse)(nil),                    // 112: provenencia.engine.v1.UpdateArtifactResponse
+	(*DeleteArtifactRequest)(nil),                     // 113: provenencia.engine.v1.DeleteArtifactRequest
+	(*DeleteArtifactResponse)(nil),                    // 114: provenencia.engine.v1.DeleteArtifactResponse
+	(*DeleteCitationRequest)(nil),                     // 115: provenencia.engine.v1.DeleteCitationRequest
+	(*DeleteCitationResponse)(nil),                    // 116: provenencia.engine.v1.DeleteCitationResponse
+	(*WriteEffects)(nil),                              // 117: provenencia.engine.v1.WriteEffects
+	(*PageInputs)(nil),                                // 118: provenencia.engine.v1.PageInputs
+	(*WriteEffectsDeleted)(nil),                       // 119: provenencia.engine.v1.WriteEffectsDeleted
+	(*WriteEffectsRead)(nil),                          // 120: provenencia.engine.v1.WriteEffectsRead
+	(*IngestArtifactFileRequest)(nil),                 // 121: provenencia.engine.v1.IngestArtifactFileRequest
+	(*IngestArtifactFileResponse)(nil),                // 122: provenencia.engine.v1.IngestArtifactFileResponse
+	(*ListSourceCredibilityGradesRequest)(nil),        // 123: provenencia.engine.v1.ListSourceCredibilityGradesRequest
+	(*ListSourceCredibilityGradesResponse)(nil),       // 124: provenencia.engine.v1.ListSourceCredibilityGradesResponse
+	(*UpsertSourceCredibilityAssessmentRequest)(nil),  // 125: provenencia.engine.v1.UpsertSourceCredibilityAssessmentRequest
+	(*UpsertSourceCredibilityAssessmentResponse)(nil), // 126: provenencia.engine.v1.UpsertSourceCredibilityAssessmentResponse
+	(*ListSourceTypesRequest)(nil),                    // 127: provenencia.engine.v1.ListSourceTypesRequest
+	(*ListSourceTypesResponse)(nil),                   // 128: provenencia.engine.v1.ListSourceTypesResponse
+	(*CreateSourceTypeRequest)(nil),                   // 129: provenencia.engine.v1.CreateSourceTypeRequest
+	(*CreateSourceTypeResponse)(nil),                  // 130: provenencia.engine.v1.CreateSourceTypeResponse
+	(*CopySourceTypeRequest)(nil),                     // 131: provenencia.engine.v1.CopySourceTypeRequest
+	(*CopySourceTypeResponse)(nil),                    // 132: provenencia.engine.v1.CopySourceTypeResponse
+	(*ListMetadataFieldsRequest)(nil),                 // 133: provenencia.engine.v1.ListMetadataFieldsRequest
+	(*ListMetadataFieldsResponse)(nil),                // 134: provenencia.engine.v1.ListMetadataFieldsResponse
+	(*CreateMetadataFieldRequest)(nil),                // 135: provenencia.engine.v1.CreateMetadataFieldRequest
+	(*CreateMetadataFieldResponse)(nil),               // 136: provenencia.engine.v1.CreateMetadataFieldResponse
+	(*UpdateMetadataFieldRequest)(nil),                // 137: provenencia.engine.v1.UpdateMetadataFieldRequest
+	(*UpdateMetadataFieldResponse)(nil),               // 138: provenencia.engine.v1.UpdateMetadataFieldResponse
+	(*UpdateSourceTypeRequest)(nil),                   // 139: provenencia.engine.v1.UpdateSourceTypeRequest
+	(*UpdateSourceTypeResponse)(nil),                  // 140: provenencia.engine.v1.UpdateSourceTypeResponse
+	(*CitationFormats)(nil),                           // 141: provenencia.engine.v1.CitationFormats
+	(*CitationFieldChoice)(nil),                       // 142: provenencia.engine.v1.CitationFieldChoice
+	(*CitationFormatDiagnostic)(nil),                  // 143: provenencia.engine.v1.CitationFormatDiagnostic
+	(*GetCitationFormatsRequest)(nil),                 // 144: provenencia.engine.v1.GetCitationFormatsRequest
+	(*GetCitationFormatsResponse)(nil),                // 145: provenencia.engine.v1.GetCitationFormatsResponse
+	(*ListTypeSuggestionsRequest)(nil),                // 146: provenencia.engine.v1.ListTypeSuggestionsRequest
+	(*ListTypeSuggestionsResponse)(nil),               // 147: provenencia.engine.v1.ListTypeSuggestionsResponse
+	(*AssignTypeFieldRequest)(nil),                    // 148: provenencia.engine.v1.AssignTypeFieldRequest
+	(*AssignTypeFieldResponse)(nil),                   // 149: provenencia.engine.v1.AssignTypeFieldResponse
+	(*RemoveTypeFieldRequest)(nil),                    // 150: provenencia.engine.v1.RemoveTypeFieldRequest
+	(*RemoveTypeFieldResponse)(nil),                   // 151: provenencia.engine.v1.RemoveTypeFieldResponse
+	(*DeleteSourceTypeRequest)(nil),                   // 152: provenencia.engine.v1.DeleteSourceTypeRequest
+	(*DeleteSourceTypeResponse)(nil),                  // 153: provenencia.engine.v1.DeleteSourceTypeResponse
+	(*DeleteMetadataFieldRequest)(nil),                // 154: provenencia.engine.v1.DeleteMetadataFieldRequest
+	(*DeleteMetadataFieldResponse)(nil),               // 155: provenencia.engine.v1.DeleteMetadataFieldResponse
+	(*GetWorkspaceNavCountsRequest)(nil),              // 156: provenencia.engine.v1.GetWorkspaceNavCountsRequest
+	(*ConclusionCount)(nil),                           // 157: provenencia.engine.v1.ConclusionCount
+	(*GetWorkspaceNavCountsResponse)(nil),             // 158: provenencia.engine.v1.GetWorkspaceNavCountsResponse
+	(*CloseCatalogSessionRequest)(nil),                // 159: provenencia.engine.v1.CloseCatalogSessionRequest
+	(*CloseCatalogSessionResponse)(nil),               // 160: provenencia.engine.v1.CloseCatalogSessionResponse
+	(*WorkspaceLocation)(nil),                         // 161: provenencia.engine.v1.WorkspaceLocation
+	(*SearchCatalogRequest)(nil),                      // 162: provenencia.engine.v1.SearchCatalogRequest
+	(*SearchHit)(nil),                                 // 163: provenencia.engine.v1.SearchHit
+	(*SearchCatalogResponse)(nil),                     // 164: provenencia.engine.v1.SearchCatalogResponse
+	(*SubjectType)(nil),                               // 165: provenencia.engine.v1.SubjectType
+	(*Subject)(nil),                                   // 166: provenencia.engine.v1.Subject
+	(*SubjectPosition)(nil),                           // 167: provenencia.engine.v1.SubjectPosition
+	(*CreateSubjectRequest)(nil),                      // 168: provenencia.engine.v1.CreateSubjectRequest
+	(*CreateSubjectResponse)(nil),                     // 169: provenencia.engine.v1.CreateSubjectResponse
+	(*UpdateSubjectRequest)(nil),                      // 170: provenencia.engine.v1.UpdateSubjectRequest
+	(*UpdateSubjectResponse)(nil),                     // 171: provenencia.engine.v1.UpdateSubjectResponse
+	(*DeleteSubjectRequest)(nil),                      // 172: provenencia.engine.v1.DeleteSubjectRequest
+	(*DeleteSubjectResponse)(nil),                     // 173: provenencia.engine.v1.DeleteSubjectResponse
+	(*CanonicalEntity)(nil),                           // 174: provenencia.engine.v1.CanonicalEntity
+	(*UnpromoteSubjectRequest)(nil),                   // 175: provenencia.engine.v1.UnpromoteSubjectRequest
+	(*UnpromoteSubjectResponse)(nil),                  // 176: provenencia.engine.v1.UnpromoteSubjectResponse
+	(*GetUnpromoteImpactRequest)(nil),                 // 177: provenencia.engine.v1.GetUnpromoteImpactRequest
+	(*GetUnpromoteImpactResponse)(nil),                // 178: provenencia.engine.v1.GetUnpromoteImpactResponse
+	(*SetPreferredLikenessRequest)(nil),               // 179: provenencia.engine.v1.SetPreferredLikenessRequest
+	(*SetPreferredLikenessResponse)(nil),              // 180: provenencia.engine.v1.SetPreferredLikenessResponse
+	(*SetResearchLabelRequest)(nil),                   // 181: provenencia.engine.v1.SetResearchLabelRequest
+	(*SetResearchLabelResponse)(nil),                  // 182: provenencia.engine.v1.SetResearchLabelResponse
+	(*SubjectMembership)(nil),                         // 183: provenencia.engine.v1.SubjectMembership
+	(*EventTitleSubject)(nil),                         // 184: provenencia.engine.v1.EventTitleSubject
+	(*EventTitle)(nil),                                // 185: provenencia.engine.v1.EventTitle
+	(*ListEvidenceGraphEventTitlesRequest)(nil),       // 186: provenencia.engine.v1.ListEvidenceGraphEventTitlesRequest
+	(*SourceEventTitle)(nil),                          // 187: provenencia.engine.v1.SourceEventTitle
+	(*ListEvidenceGraphEventTitlesResponse)(nil),      // 188: provenencia.engine.v1.ListEvidenceGraphEventTitlesResponse
+	(*ListSubjectMembershipsRequest)(nil),             // 189: provenencia.engine.v1.ListSubjectMembershipsRequest
+	(*ListSubjectMembershipsResponse)(nil),            // 190: provenencia.engine.v1.ListSubjectMembershipsResponse
+	(*ChainedPlace)(nil),                              // 191: provenencia.engine.v1.ChainedPlace
+	(*LifeFacts)(nil),                                 // 192: provenencia.engine.v1.LifeFacts
+	(*EventSubject)(nil),                              // 193: provenencia.engine.v1.EventSubject
+	(*TermFacts)(nil),                                 // 194: provenencia.engine.v1.TermFacts
+	(*ListKey)(nil),                                   // 195: provenencia.engine.v1.ListKey
+	(*PersonSummary)(nil),                             // 196: provenencia.engine.v1.PersonSummary
+	(*EventSummary)(nil),                              // 197: provenencia.engine.v1.EventSummary
+	(*EventDatingProperty)(nil),                       // 198: provenencia.engine.v1.EventDatingProperty
+	(*EventDating)(nil),                               // 199: provenencia.engine.v1.EventDating
+	(*PlaceRelationship)(nil),                         // 200: provenencia.engine.v1.PlaceRelationship
+	(*PlaceSummary)(nil),                              // 201: provenencia.engine.v1.PlaceSummary
+	(*OrganizationSummary)(nil),                       // 202: provenencia.engine.v1.OrganizationSummary
+	(*ListConclusionSummariesRequest)(nil),            // 203: provenencia.engine.v1.ListConclusionSummariesRequest
+	(*ListConclusionSummariesResponse)(nil),           // 204: provenencia.engine.v1.ListConclusionSummariesResponse
+	(*ConclusionSummary)(nil),                         // 205: provenencia.engine.v1.ConclusionSummary
+	(*ConclusionValue)(nil),                           // 206: provenencia.engine.v1.ConclusionValue
+	(*ConclusionTerm)(nil),                            // 207: provenencia.engine.v1.ConclusionTerm
+	(*ReconciledValueDetail)(nil),                     // 208: provenencia.engine.v1.ReconciledValueDetail
+	(*ReconcilerOutcomeDetail)(nil),                   // 209: provenencia.engine.v1.ReconcilerOutcomeDetail
+	(*ConclusionField)(nil),                           // 210: provenencia.engine.v1.ConclusionField
+	(*FieldRecordCounts)(nil),                         // 211: provenencia.engine.v1.FieldRecordCounts
+	(*GetConclusionDetailRequest)(nil),                // 212: provenencia.engine.v1.GetConclusionDetailRequest
+	(*ListPersonClaimsRequest)(nil),                   // 213: provenencia.engine.v1.ListPersonClaimsRequest
+	(*ListPersonClaimsResponse)(nil),                  // 214: provenencia.engine.v1.ListPersonClaimsResponse
+	(*PersonClaimGroup)(nil),                          // 215: provenencia.engine.v1.PersonClaimGroup
+	(*PersonClaim)(nil),                               // 216: provenencia.engine.v1.PersonClaim
+	(*GetPersonFamilyRequest)(nil),                    // 217: provenencia.engine.v1.GetPersonFamilyRequest
+	(*GetPersonFamilyResponse)(nil),                   // 218: provenencia.engine.v1.GetPersonFamilyResponse
+	(*ListPersonEventsRequest)(nil),                   // 219: provenencia.engine.v1.ListPersonEventsRequest
+	(*ListPersonEventsResponse)(nil),                  // 220: provenencia.engine.v1.ListPersonEventsResponse
+	(*LifeMarker)(nil),                                // 221: provenencia.engine.v1.LifeMarker
+	(*TimelineSpan)(nil),                              // 222: provenencia.engine.v1.TimelineSpan
+	(*AgeRange)(nil),                                  // 223: provenencia.engine.v1.AgeRange
+	(*PersonEvent)(nil),                               // 224: provenencia.engine.v1.PersonEvent
+	(*GetPersonRecordLinksRequest)(nil),               // 225: provenencia.engine.v1.GetPersonRecordLinksRequest
+	(*GetPersonRecordLinksResponse)(nil),              // 226: provenencia.engine.v1.GetPersonRecordLinksResponse
+	(*RecordLinksGraph)(nil),                          // 227: provenencia.engine.v1.RecordLinksGraph
+	(*RecordLinksPair)(nil),                           // 228: provenencia.engine.v1.RecordLinksPair
+	(*RecordLink)(nil),                                // 229: provenencia.engine.v1.RecordLink
+	(*EventParticipant)(nil),                          // 230: provenencia.engine.v1.EventParticipant
+	(*FamilyUnit)(nil),                                // 231: provenencia.engine.v1.FamilyUnit
+	(*SiblingGroup)(nil),                              // 232: provenencia.engine.v1.SiblingGroup
+	(*FamilyCouple)(nil),                              // 233: provenencia.engine.v1.FamilyCouple
+	(*FamilyMember)(nil),                              // 234: provenencia.engine.v1.FamilyMember
+	(*FamilyLink)(nil),                                // 235: provenencia.engine.v1.FamilyLink
+	(*KinshipShape)(nil),                              // 236: provenencia.engine.v1.KinshipShape
+	(*PictureDetail)(nil),                             // 237: provenencia.engine.v1.PictureDetail
+	(*ConclusionDetail)(nil),                          // 238: provenencia.engine.v1.ConclusionDetail
+	(*Affiliation)(nil),                               // 239: provenencia.engine.v1.Affiliation
+	(*AffiliationMembership)(nil),                     // 240: provenencia.engine.v1.AffiliationMembership
+	(*ConclusionOwnerField)(nil),                      // 241: provenencia.engine.v1.ConclusionOwnerField
+	(*DerivedRow)(nil),                                // 242: provenencia.engine.v1.DerivedRow
+	(*ProposePromoteGraphAlignmentRequest)(nil),       // 243: provenencia.engine.v1.ProposePromoteGraphAlignmentRequest
+	(*PromoteGraphAlignmentFixed)(nil),                // 244: provenencia.engine.v1.PromoteGraphAlignmentFixed
+	(*PromoteGraphAlignmentAlternative)(nil),          // 245: provenencia.engine.v1.PromoteGraphAlignmentAlternative
+	(*PromoteGraphAlignmentRow)(nil),                  // 246: provenencia.engine.v1.PromoteGraphAlignmentRow
+	(*PromoteGraphAlignmentConnection)(nil),           // 247: provenencia.engine.v1.PromoteGraphAlignmentConnection
+	(*ProposePromoteGraphAlignmentResponse)(nil),      // 248: provenencia.engine.v1.ProposePromoteGraphAlignmentResponse
+	(*ApplyPromoteGraphAlignmentRequest)(nil),         // 249: provenencia.engine.v1.ApplyPromoteGraphAlignmentRequest
+	(*ApplyPromoteGraphAlignmentRow)(nil),             // 250: provenencia.engine.v1.ApplyPromoteGraphAlignmentRow
+	(*ApplyPromoteGraphAlignmentResponse)(nil),        // 251: provenencia.engine.v1.ApplyPromoteGraphAlignmentResponse
+	(*ListSubjectsRequest)(nil),                       // 252: provenencia.engine.v1.ListSubjectsRequest
+	(*ListSubjectsResponse)(nil),                      // 253: provenencia.engine.v1.ListSubjectsResponse
+	(*SetSubjectPositionRequest)(nil),                 // 254: provenencia.engine.v1.SetSubjectPositionRequest
+	(*SetSubjectPositionResponse)(nil),                // 255: provenencia.engine.v1.SetSubjectPositionResponse
+	(*ListSubjectPositionsRequest)(nil),               // 256: provenencia.engine.v1.ListSubjectPositionsRequest
+	(*ListSubjectPositionsResponse)(nil),              // 257: provenencia.engine.v1.ListSubjectPositionsResponse
+	(*Property)(nil),                                  // 258: provenencia.engine.v1.Property
+	(*PropertyTerm)(nil),                              // 259: provenencia.engine.v1.PropertyTerm
+	(*SubjectTypeProperty)(nil),                       // 260: provenencia.engine.v1.SubjectTypeProperty
+	(*SubjectTypePresentation)(nil),                   // 261: provenencia.engine.v1.SubjectTypePresentation
+	(*ConnectRule)(nil),                               // 262: provenencia.engine.v1.ConnectRule
+	(*ConnectEdge)(nil),                               // 263: provenencia.engine.v1.ConnectEdge
+	(*CreatePropertyRequest)(nil),                     // 264: provenencia.engine.v1.CreatePropertyRequest
+	(*CreatePropertyResponse)(nil),                    // 265: provenencia.engine.v1.CreatePropertyResponse
+	(*UpdatePropertyRequest)(nil),                     // 266: provenencia.engine.v1.UpdatePropertyRequest
+	(*UpdatePropertyResponse)(nil),                    // 267: provenencia.engine.v1.UpdatePropertyResponse
+	(*DeletePropertyRequest)(nil),                     // 268: provenencia.engine.v1.DeletePropertyRequest
+	(*DeletePropertyResponse)(nil),                    // 269: provenencia.engine.v1.DeletePropertyResponse
+	(*AssignSubjectTypePropertyRequest)(nil),          // 270: provenencia.engine.v1.AssignSubjectTypePropertyRequest
+	(*AssignSubjectTypePropertyResponse)(nil),         // 271: provenencia.engine.v1.AssignSubjectTypePropertyResponse
+	(*RemoveSubjectTypePropertyRequest)(nil),          // 272: provenencia.engine.v1.RemoveSubjectTypePropertyRequest
+	(*RemoveSubjectTypePropertyResponse)(nil),         // 273: provenencia.engine.v1.RemoveSubjectTypePropertyResponse
+	(*ReorderSubjectTypePropertiesRequest)(nil),       // 274: provenencia.engine.v1.ReorderSubjectTypePropertiesRequest
+	(*ReorderSubjectTypePropertiesResponse)(nil),      // 275: provenencia.engine.v1.ReorderSubjectTypePropertiesResponse
+	(*ListConnectRulesRequest)(nil),                   // 276: provenencia.engine.v1.ListConnectRulesRequest
+	(*ListConnectRulesResponse)(nil),                  // 277: provenencia.engine.v1.ListConnectRulesResponse
+	(*ListPropertyTermsRequest)(nil),                  // 278: provenencia.engine.v1.ListPropertyTermsRequest
+	(*ListPropertyTermsResponse)(nil),                 // 279: provenencia.engine.v1.ListPropertyTermsResponse
+	(*CreatePropertyTermRequest)(nil),                 // 280: provenencia.engine.v1.CreatePropertyTermRequest
+	(*CreatePropertyTermResponse)(nil),                // 281: provenencia.engine.v1.CreatePropertyTermResponse
+	(*UpdatePropertyTermRequest)(nil),                 // 282: provenencia.engine.v1.UpdatePropertyTermRequest
+	(*UpdatePropertyTermResponse)(nil),                // 283: provenencia.engine.v1.UpdatePropertyTermResponse
+	(*DeletePropertyTermRequest)(nil),                 // 284: provenencia.engine.v1.DeletePropertyTermRequest
+	(*DeletePropertyTermResponse)(nil),                // 285: provenencia.engine.v1.DeletePropertyTermResponse
+	(*NameValuePartInput)(nil),                        // 286: provenencia.engine.v1.NameValuePartInput
+	(*NameValueInput)(nil),                            // 287: provenencia.engine.v1.NameValueInput
+	(*DepictionValueInput)(nil),                       // 288: provenencia.engine.v1.DepictionValueInput
+	(*DepictionValue)(nil),                            // 289: provenencia.engine.v1.DepictionValue
+	(*Citation)(nil),                                  // 290: provenencia.engine.v1.Citation
+	(*Observation)(nil),                               // 291: provenencia.engine.v1.Observation
+	(*ObservationDraft)(nil),                          // 292: provenencia.engine.v1.ObservationDraft
+	(*CreateCitationWithObservationsRequest)(nil),     // 293: provenencia.engine.v1.CreateCitationWithObservationsRequest
+	(*CreateCitationWithObservationsResponse)(nil),    // 294: provenencia.engine.v1.CreateCitationWithObservationsResponse
+	(*AddObservationsToCitationRequest)(nil),          // 295: provenencia.engine.v1.AddObservationsToCitationRequest
+	(*AddObservationsToCitationResponse)(nil),         // 296: provenencia.engine.v1.AddObservationsToCitationResponse
+	(*ListObservationsByEvidenceGraphRequest)(nil),    // 297: provenencia.engine.v1.ListObservationsByEvidenceGraphRequest
+	(*ListObservationsByEvidenceGraphResponse)(nil),   // 298: provenencia.engine.v1.ListObservationsByEvidenceGraphResponse
+	(*CitationCountsByEvidenceGraphRequest)(nil),      // 299: provenencia.engine.v1.CitationCountsByEvidenceGraphRequest
+	(*ArtifactCitationCount)(nil),                     // 300: provenencia.engine.v1.ArtifactCitationCount
+	(*CitationCountsByEvidenceGraphResponse)(nil),     // 301: provenencia.engine.v1.CitationCountsByEvidenceGraphResponse
+	(*ListedCitation)(nil),                            // 302: provenencia.engine.v1.ListedCitation
+	(*ListCitationsByArtifactRequest)(nil),            // 303: provenencia.engine.v1.ListCitationsByArtifactRequest
+	(*ListCitationsByArtifactResponse)(nil),           // 304: provenencia.engine.v1.ListCitationsByArtifactResponse
+	(*GetCitationRequest)(nil),                        // 305: provenencia.engine.v1.GetCitationRequest
+	(*GetCitationResponse)(nil),                       // 306: provenencia.engine.v1.GetCitationResponse
+	(*CreateCitedBridgeRequest)(nil),                  // 307: provenencia.engine.v1.CreateCitedBridgeRequest
+	(*CreateCitedBridgeResponse)(nil),                 // 308: provenencia.engine.v1.CreateCitedBridgeResponse
+	(*UpdateCitationRequest)(nil),                     // 309: provenencia.engine.v1.UpdateCitationRequest
+	(*UpdateCitationResponse)(nil),                    // 310: provenencia.engine.v1.UpdateCitationResponse
+	(*UpdateObservationRequest)(nil),                  // 311: provenencia.engine.v1.UpdateObservationRequest
+	(*UpdateObservationResponse)(nil),                 // 312: provenencia.engine.v1.UpdateObservationResponse
+	(*DeleteObservationRequest)(nil),                  // 313: provenencia.engine.v1.DeleteObservationRequest
+	(*DeleteObservationResponse)(nil),                 // 314: provenencia.engine.v1.DeleteObservationResponse
+	(*GetPropertiesWorkspaceRequest)(nil),             // 315: provenencia.engine.v1.GetPropertiesWorkspaceRequest
+	(*SubjectTypePropertiesGroup)(nil),                // 316: provenencia.engine.v1.SubjectTypePropertiesGroup
+	(*PropertyValueTypeRule)(nil),                     // 317: provenencia.engine.v1.PropertyValueTypeRule
+	(*GetPropertiesWorkspaceResponse)(nil),            // 318: provenencia.engine.v1.GetPropertiesWorkspaceResponse
+	(*EvidenceGraphProgress)(nil),                     // 319: provenencia.engine.v1.EvidenceGraphProgress
+	(*ListEvidenceGraphProgressRequest)(nil),          // 320: provenencia.engine.v1.ListEvidenceGraphProgressRequest
+	(*ListEvidenceGraphProgressResponse)(nil),         // 321: provenencia.engine.v1.ListEvidenceGraphProgressResponse
+	(*GetEvidenceGraphProgressRequest)(nil),           // 322: provenencia.engine.v1.GetEvidenceGraphProgressRequest
+	(*GetEvidenceGraphProgressResponse)(nil),          // 323: provenencia.engine.v1.GetEvidenceGraphProgressResponse
+	(*GetDeleteImpactRequest)(nil),                    // 324: provenencia.engine.v1.GetDeleteImpactRequest
+	(*GetUsedByRequest)(nil),                          // 325: provenencia.engine.v1.GetUsedByRequest
+	(*UsedByCount)(nil),                               // 326: provenencia.engine.v1.UsedByCount
+	(*GetUsedByResponse)(nil),                         // 327: provenencia.engine.v1.GetUsedByResponse
+	(*GetDeleteImpactResponse)(nil),                   // 328: provenencia.engine.v1.GetDeleteImpactResponse
+	(*DeleteImpactGroup)(nil),                         // 329: provenencia.engine.v1.DeleteImpactGroup
+	(*DeleteImpactListed)(nil),                        // 330: provenencia.engine.v1.DeleteImpactListed
+	(*CitationRun)(nil),                               // 331: provenencia.engine.v1.CitationRun
+	(*CitationRender)(nil),                            // 332: provenencia.engine.v1.CitationRender
+	(*RenderedCitation)(nil),                          // 333: provenencia.engine.v1.RenderedCitation
+	(*ProvenancePair)(nil),                            // 334: provenencia.engine.v1.ProvenancePair
+	(*ProvenancePairs)(nil),                           // 335: provenencia.engine.v1.ProvenancePairs
+	(*ProvenanceDerivedRow)(nil),                      // 336: provenencia.engine.v1.ProvenanceDerivedRow
+	(*GetProvenanceRecordsRequest)(nil),               // 337: provenencia.engine.v1.GetProvenanceRecordsRequest
+	(*GetProvenanceRecordsResponse)(nil),              // 338: provenencia.engine.v1.GetProvenanceRecordsResponse
+	(*RenderCitationPreviewRequest)(nil),              // 339: provenencia.engine.v1.RenderCitationPreviewRequest
+	(*CitationMissing)(nil),                           // 340: provenencia.engine.v1.CitationMissing
+	(*RenderCitationPreviewResponse)(nil),             // 341: provenencia.engine.v1.RenderCitationPreviewResponse
+	(*ListCitationPlaceholdersRequest)(nil),           // 342: provenencia.engine.v1.ListCitationPlaceholdersRequest
+	(*CitationPlaceholder)(nil),                       // 343: provenencia.engine.v1.CitationPlaceholder
+	(*ListCitationPlaceholdersResponse)(nil),          // 344: provenencia.engine.v1.ListCitationPlaceholdersResponse
+	(*GetNameFormatRequest)(nil),                      // 345: provenencia.engine.v1.GetNameFormatRequest
+	(*NameFormatPart)(nil),                            // 346: provenencia.engine.v1.NameFormatPart
+	(*GetNameFormatResponse)(nil),                     // 347: provenencia.engine.v1.GetNameFormatResponse
+	(*Error)(nil),                                     // 348: provenencia.engine.v1.Error
 }
 var file_engine_proto_depIdxs = []int32{
-	32,  // 0: provenencia.engine.v1.CompleteOnboardingResponse.project:type_name -> provenencia.engine.v1.ProjectInfo
-	32,  // 1: provenencia.engine.v1.OpenProjectResponse.project:type_name -> provenencia.engine.v1.ProjectInfo
-	27,  // 2: provenencia.engine.v1.ListProjectUsersResponse.users:type_name -> provenencia.engine.v1.ProjectUser
-	32,  // 3: provenencia.engine.v1.GetProjectInfoResponse.project:type_name -> provenencia.engine.v1.ProjectInfo
-	47,  // 4: provenencia.engine.v1.Source.date:type_name -> provenencia.engine.v1.DateValueInput
-	90,  // 5: provenencia.engine.v1.Source.date_mark:type_name -> provenencia.engine.v1.ValueMark
-	36,  // 6: provenencia.engine.v1.Artifact.file:type_name -> provenencia.engine.v1.SourceFileRef
-	42,  // 7: provenencia.engine.v1.TypeSuggestion.field:type_name -> provenencia.engine.v1.MetadataField
-	42,  // 8: provenencia.engine.v1.MetadataWorkspaceEntry.field:type_name -> provenencia.engine.v1.MetadataField
-	90,  // 9: provenencia.engine.v1.MetadataWorkspaceEntry.mark:type_name -> provenencia.engine.v1.ValueMark
-	45,  // 10: provenencia.engine.v1.MetadataWorkspaceEntry.requirement:type_name -> provenencia.engine.v1.CitationRequirement
-	44,  // 11: provenencia.engine.v1.MetadataWorkspaceEntry.inherited:type_name -> provenencia.engine.v1.InheritedMetadataValue
-	90,  // 12: provenencia.engine.v1.InheritedMetadataValue.mark:type_name -> provenencia.engine.v1.ValueMark
-	89,  // 13: provenencia.engine.v1.InheritedMetadataValue.owner:type_name -> provenencia.engine.v1.MetadataOwner
+	33,  // 0: provenencia.engine.v1.CompleteOnboardingResponse.project:type_name -> provenencia.engine.v1.ProjectInfo
+	33,  // 1: provenencia.engine.v1.OpenProjectResponse.project:type_name -> provenencia.engine.v1.ProjectInfo
+	28,  // 2: provenencia.engine.v1.ListProjectUsersResponse.users:type_name -> provenencia.engine.v1.ProjectUser
+	33,  // 3: provenencia.engine.v1.GetProjectInfoResponse.project:type_name -> provenencia.engine.v1.ProjectInfo
+	48,  // 4: provenencia.engine.v1.Source.date:type_name -> provenencia.engine.v1.DateValueInput
+	91,  // 5: provenencia.engine.v1.Source.date_mark:type_name -> provenencia.engine.v1.ValueMark
+	37,  // 6: provenencia.engine.v1.Artifact.file:type_name -> provenencia.engine.v1.SourceFileRef
+	43,  // 7: provenencia.engine.v1.TypeSuggestion.field:type_name -> provenencia.engine.v1.MetadataField
+	43,  // 8: provenencia.engine.v1.MetadataWorkspaceEntry.field:type_name -> provenencia.engine.v1.MetadataField
+	91,  // 9: provenencia.engine.v1.MetadataWorkspaceEntry.mark:type_name -> provenencia.engine.v1.ValueMark
+	46,  // 10: provenencia.engine.v1.MetadataWorkspaceEntry.requirement:type_name -> provenencia.engine.v1.CitationRequirement
+	45,  // 11: provenencia.engine.v1.MetadataWorkspaceEntry.inherited:type_name -> provenencia.engine.v1.InheritedMetadataValue
+	91,  // 12: provenencia.engine.v1.InheritedMetadataValue.mark:type_name -> provenencia.engine.v1.ValueMark
+	90,  // 13: provenencia.engine.v1.InheritedMetadataValue.owner:type_name -> provenencia.engine.v1.MetadataOwner
 	1,   // 14: provenencia.engine.v1.CitationRequirement.need:type_name -> provenencia.engine.v1.CitationNeed
-	46,  // 15: provenencia.engine.v1.CitationRequirement.alternatives:type_name -> provenencia.engine.v1.CitationRequirementOption
-	42,  // 16: provenencia.engine.v1.CitationRequirementOption.field:type_name -> provenencia.engine.v1.MetadataField
-	34,  // 17: provenencia.engine.v1.ListSourcesResponse.sources:type_name -> provenencia.engine.v1.Source
-	34,  // 18: provenencia.engine.v1.GetSourceWorkspaceResponse.source:type_name -> provenencia.engine.v1.Source
-	35,  // 19: provenencia.engine.v1.GetSourceWorkspaceResponse.notes:type_name -> provenencia.engine.v1.SourceNote
-	43,  // 20: provenencia.engine.v1.GetSourceWorkspaceResponse.metadata:type_name -> provenencia.engine.v1.MetadataWorkspaceEntry
-	37,  // 21: provenencia.engine.v1.GetSourceWorkspaceResponse.artifacts:type_name -> provenencia.engine.v1.Artifact
-	39,  // 22: provenencia.engine.v1.GetSourceWorkspaceResponse.credibility:type_name -> provenencia.engine.v1.SourceCredibilityAssessment
-	102, // 23: provenencia.engine.v1.GetSourceWorkspaceResponse.artifact_metadata:type_name -> provenencia.engine.v1.MetadataBoard
-	102, // 24: provenencia.engine.v1.GetSourceWorkspaceResponse.graph_metadata:type_name -> provenencia.engine.v1.MetadataBoard
-	45,  // 25: provenencia.engine.v1.GetSourceWorkspaceResponse.date_requirement:type_name -> provenencia.engine.v1.CitationRequirement
-	47,  // 26: provenencia.engine.v1.CreateSourceRequest.date:type_name -> provenencia.engine.v1.DateValueInput
-	90,  // 27: provenencia.engine.v1.CreateSourceRequest.date_mark:type_name -> provenencia.engine.v1.ValueMark
-	34,  // 28: provenencia.engine.v1.CreateSourceResponse.source:type_name -> provenencia.engine.v1.Source
-	116, // 29: provenencia.engine.v1.CreateSourceResponse.effects:type_name -> provenencia.engine.v1.WriteEffects
-	47,  // 30: provenencia.engine.v1.CopySourceRequest.date:type_name -> provenencia.engine.v1.DateValueInput
-	90,  // 31: provenencia.engine.v1.CopySourceRequest.date_mark:type_name -> provenencia.engine.v1.ValueMark
-	99,  // 32: provenencia.engine.v1.CopySourceRequest.metadata:type_name -> provenencia.engine.v1.MetadataDraft
-	34,  // 33: provenencia.engine.v1.CopySourceResponse.source:type_name -> provenencia.engine.v1.Source
-	116, // 34: provenencia.engine.v1.CopySourceResponse.effects:type_name -> provenencia.engine.v1.WriteEffects
-	56,  // 35: provenencia.engine.v1.ListEvidenceGraphsResponse.graphs:type_name -> provenencia.engine.v1.EvidenceGraph
-	99,  // 36: provenencia.engine.v1.CreateEvidenceGraphRequest.metadata:type_name -> provenencia.engine.v1.MetadataDraft
-	56,  // 37: provenencia.engine.v1.CreateEvidenceGraphResponse.graph:type_name -> provenencia.engine.v1.EvidenceGraph
-	116, // 38: provenencia.engine.v1.CreateEvidenceGraphResponse.effects:type_name -> provenencia.engine.v1.WriteEffects
-	43,  // 39: provenencia.engine.v1.CreateEvidenceGraphResponse.metadata:type_name -> provenencia.engine.v1.MetadataWorkspaceEntry
-	99,  // 40: provenencia.engine.v1.UpdateEvidenceGraphRequest.metadata:type_name -> provenencia.engine.v1.MetadataDraft
-	116, // 41: provenencia.engine.v1.UpdateEvidenceGraphResponse.effects:type_name -> provenencia.engine.v1.WriteEffects
-	43,  // 42: provenencia.engine.v1.UpdateEvidenceGraphResponse.metadata:type_name -> provenencia.engine.v1.MetadataWorkspaceEntry
-	116, // 43: provenencia.engine.v1.DeleteEvidenceGraphResponse.effects:type_name -> provenencia.engine.v1.WriteEffects
-	65,  // 44: provenencia.engine.v1.GetEvidenceGraphUnlinkImpactRequest.pairs:type_name -> provenencia.engine.v1.EvidenceGraphArtifactPair
-	67,  // 45: provenencia.engine.v1.GetEvidenceGraphUnlinkImpactResponse.blocked:type_name -> provenencia.engine.v1.EvidenceGraphUnlinkBlock
-	37,  // 46: provenencia.engine.v1.GetSourceMoveImpactResponse.artifacts:type_name -> provenencia.engine.v1.Artifact
-	56,  // 47: provenencia.engine.v1.GetSourceMoveImpactResponse.graphs:type_name -> provenencia.engine.v1.EvidenceGraph
-	317, // 48: provenencia.engine.v1.GetSourceMoveImpactResponse.progress:type_name -> provenencia.engine.v1.EvidenceGraphProgress
-	116, // 49: provenencia.engine.v1.MoveToSourceResponse.effects:type_name -> provenencia.engine.v1.WriteEffects
-	34,  // 50: provenencia.engine.v1.UpdateSourceResponse.source:type_name -> provenencia.engine.v1.Source
-	116, // 51: provenencia.engine.v1.UpdateSourceResponse.effects:type_name -> provenencia.engine.v1.WriteEffects
-	116, // 52: provenencia.engine.v1.DeleteSourceResponse.effects:type_name -> provenencia.engine.v1.WriteEffects
-	34,  // 53: provenencia.engine.v1.SetSourceCoverResponse.source:type_name -> provenencia.engine.v1.Source
-	116, // 54: provenencia.engine.v1.SetSourceCoverResponse.effects:type_name -> provenencia.engine.v1.WriteEffects
-	47,  // 55: provenencia.engine.v1.SetSourceDateRequest.date:type_name -> provenencia.engine.v1.DateValueInput
-	90,  // 56: provenencia.engine.v1.SetSourceDateRequest.mark:type_name -> provenencia.engine.v1.ValueMark
-	34,  // 57: provenencia.engine.v1.SetSourceDateResponse.source:type_name -> provenencia.engine.v1.Source
-	116, // 58: provenencia.engine.v1.SetSourceDateResponse.effects:type_name -> provenencia.engine.v1.WriteEffects
-	34,  // 59: provenencia.engine.v1.SetSourcePublicResponse.source:type_name -> provenencia.engine.v1.Source
-	116, // 60: provenencia.engine.v1.SetSourcePublicResponse.effects:type_name -> provenencia.engine.v1.WriteEffects
-	35,  // 61: provenencia.engine.v1.AddSourceNoteResponse.note:type_name -> provenencia.engine.v1.SourceNote
-	116, // 62: provenencia.engine.v1.AddSourceNoteResponse.effects:type_name -> provenencia.engine.v1.WriteEffects
-	35,  // 63: provenencia.engine.v1.UpdateSourceNoteResponse.note:type_name -> provenencia.engine.v1.SourceNote
-	116, // 64: provenencia.engine.v1.UpdateSourceNoteResponse.effects:type_name -> provenencia.engine.v1.WriteEffects
-	116, // 65: provenencia.engine.v1.DeleteSourceNoteResponse.effects:type_name -> provenencia.engine.v1.WriteEffects
-	89,  // 66: provenencia.engine.v1.SetMetadataRequest.owner:type_name -> provenencia.engine.v1.MetadataOwner
-	90,  // 67: provenencia.engine.v1.SetMetadataRequest.mark:type_name -> provenencia.engine.v1.ValueMark
-	116, // 68: provenencia.engine.v1.SetMetadataResponse.effects:type_name -> provenencia.engine.v1.WriteEffects
-	43,  // 69: provenencia.engine.v1.SetMetadataResponse.metadata:type_name -> provenencia.engine.v1.MetadataWorkspaceEntry
-	89,  // 70: provenencia.engine.v1.ClearMetadataRequest.owner:type_name -> provenencia.engine.v1.MetadataOwner
-	116, // 71: provenencia.engine.v1.ClearMetadataResponse.effects:type_name -> provenencia.engine.v1.WriteEffects
-	43,  // 72: provenencia.engine.v1.ClearMetadataResponse.metadata:type_name -> provenencia.engine.v1.MetadataWorkspaceEntry
-	89,  // 73: provenencia.engine.v1.DismissMetadataSuggestionRequest.owner:type_name -> provenencia.engine.v1.MetadataOwner
-	43,  // 74: provenencia.engine.v1.DismissMetadataSuggestionResponse.metadata:type_name -> provenencia.engine.v1.MetadataWorkspaceEntry
-	116, // 75: provenencia.engine.v1.DismissMetadataSuggestionResponse.effects:type_name -> provenencia.engine.v1.WriteEffects
-	89,  // 76: provenencia.engine.v1.ReorderMetadataRequest.owner:type_name -> provenencia.engine.v1.MetadataOwner
-	43,  // 77: provenencia.engine.v1.ReorderMetadataResponse.metadata:type_name -> provenencia.engine.v1.MetadataWorkspaceEntry
-	116, // 78: provenencia.engine.v1.ReorderMetadataResponse.effects:type_name -> provenencia.engine.v1.WriteEffects
-	100, // 79: provenencia.engine.v1.MetadataDraft.values:type_name -> provenencia.engine.v1.MetadataValue
-	101, // 80: provenencia.engine.v1.MetadataDraft.layout:type_name -> provenencia.engine.v1.MetadataLayoutRow
-	90,  // 81: provenencia.engine.v1.MetadataValue.mark:type_name -> provenencia.engine.v1.ValueMark
-	43,  // 82: provenencia.engine.v1.MetadataBoard.entries:type_name -> provenencia.engine.v1.MetadataWorkspaceEntry
-	89,  // 83: provenencia.engine.v1.GetMetadataBoardRequest.owner:type_name -> provenencia.engine.v1.MetadataOwner
-	102, // 84: provenencia.engine.v1.GetMetadataBoardResponse.board:type_name -> provenencia.engine.v1.MetadataBoard
-	89,  // 85: provenencia.engine.v1.GetDraftMetadataBoardRequest.parents:type_name -> provenencia.engine.v1.MetadataOwner
-	89,  // 86: provenencia.engine.v1.GetDraftMetadataBoardRequest.owner:type_name -> provenencia.engine.v1.MetadataOwner
-	99,  // 87: provenencia.engine.v1.GetDraftMetadataBoardRequest.metadata:type_name -> provenencia.engine.v1.MetadataDraft
-	47,  // 88: provenencia.engine.v1.GetDraftMetadataBoardRequest.date:type_name -> provenencia.engine.v1.DateValueInput
-	90,  // 89: provenencia.engine.v1.GetDraftMetadataBoardRequest.date_mark:type_name -> provenencia.engine.v1.ValueMark
-	43,  // 90: provenencia.engine.v1.GetDraftMetadataBoardResponse.entries:type_name -> provenencia.engine.v1.MetadataWorkspaceEntry
-	45,  // 91: provenencia.engine.v1.GetDraftMetadataBoardResponse.date_requirement:type_name -> provenencia.engine.v1.CitationRequirement
-	108, // 92: provenencia.engine.v1.CreateArtifactRequest.graph_links:type_name -> provenencia.engine.v1.GraphLinks
-	99,  // 93: provenencia.engine.v1.CreateArtifactRequest.metadata:type_name -> provenencia.engine.v1.MetadataDraft
-	37,  // 94: provenencia.engine.v1.CreateArtifactResponse.artifact:type_name -> provenencia.engine.v1.Artifact
-	116, // 95: provenencia.engine.v1.CreateArtifactResponse.effects:type_name -> provenencia.engine.v1.WriteEffects
-	43,  // 96: provenencia.engine.v1.CreateArtifactResponse.metadata:type_name -> provenencia.engine.v1.MetadataWorkspaceEntry
-	108, // 97: provenencia.engine.v1.UpdateArtifactRequest.graph_links:type_name -> provenencia.engine.v1.GraphLinks
-	99,  // 98: provenencia.engine.v1.UpdateArtifactRequest.metadata:type_name -> provenencia.engine.v1.MetadataDraft
-	37,  // 99: provenencia.engine.v1.UpdateArtifactResponse.artifact:type_name -> provenencia.engine.v1.Artifact
-	116, // 100: provenencia.engine.v1.UpdateArtifactResponse.effects:type_name -> provenencia.engine.v1.WriteEffects
-	43,  // 101: provenencia.engine.v1.UpdateArtifactResponse.metadata:type_name -> provenencia.engine.v1.MetadataWorkspaceEntry
-	116, // 102: provenencia.engine.v1.DeleteArtifactResponse.effects:type_name -> provenencia.engine.v1.WriteEffects
-	116, // 103: provenencia.engine.v1.DeleteCitationResponse.effects:type_name -> provenencia.engine.v1.WriteEffects
-	119, // 104: provenencia.engine.v1.WriteEffects.reads:type_name -> provenencia.engine.v1.WriteEffectsRead
-	118, // 105: provenencia.engine.v1.WriteEffects.deleted:type_name -> provenencia.engine.v1.WriteEffectsDeleted
-	37,  // 106: provenencia.engine.v1.IngestArtifactFileResponse.artifact:type_name -> provenencia.engine.v1.Artifact
-	36,  // 107: provenencia.engine.v1.IngestArtifactFileResponse.file:type_name -> provenencia.engine.v1.SourceFileRef
-	116, // 108: provenencia.engine.v1.IngestArtifactFileResponse.effects:type_name -> provenencia.engine.v1.WriteEffects
-	38,  // 109: provenencia.engine.v1.ListSourceCredibilityGradesResponse.grades:type_name -> provenencia.engine.v1.SourceCredibilityGrade
-	39,  // 110: provenencia.engine.v1.UpsertSourceCredibilityAssessmentResponse.assessment:type_name -> provenencia.engine.v1.SourceCredibilityAssessment
-	116, // 111: provenencia.engine.v1.UpsertSourceCredibilityAssessmentResponse.effects:type_name -> provenencia.engine.v1.WriteEffects
-	40,  // 112: provenencia.engine.v1.ListSourceTypesResponse.types:type_name -> provenencia.engine.v1.SourceType
-	40,  // 113: provenencia.engine.v1.CreateSourceTypeResponse.type:type_name -> provenencia.engine.v1.SourceType
-	116, // 114: provenencia.engine.v1.CreateSourceTypeResponse.effects:type_name -> provenencia.engine.v1.WriteEffects
-	40,  // 115: provenencia.engine.v1.CopySourceTypeResponse.type:type_name -> provenencia.engine.v1.SourceType
-	116, // 116: provenencia.engine.v1.CopySourceTypeResponse.effects:type_name -> provenencia.engine.v1.WriteEffects
-	42,  // 117: provenencia.engine.v1.ListMetadataFieldsResponse.fields:type_name -> provenencia.engine.v1.MetadataField
-	42,  // 118: provenencia.engine.v1.CreateMetadataFieldResponse.field:type_name -> provenencia.engine.v1.MetadataField
-	116, // 119: provenencia.engine.v1.CreateMetadataFieldResponse.effects:type_name -> provenencia.engine.v1.WriteEffects
-	42,  // 120: provenencia.engine.v1.UpdateMetadataFieldResponse.field:type_name -> provenencia.engine.v1.MetadataField
-	116, // 121: provenencia.engine.v1.UpdateMetadataFieldResponse.effects:type_name -> provenencia.engine.v1.WriteEffects
-	140, // 122: provenencia.engine.v1.UpdateSourceTypeRequest.formats:type_name -> provenencia.engine.v1.CitationFormats
-	40,  // 123: provenencia.engine.v1.UpdateSourceTypeResponse.type:type_name -> provenencia.engine.v1.SourceType
-	116, // 124: provenencia.engine.v1.UpdateSourceTypeResponse.effects:type_name -> provenencia.engine.v1.WriteEffects
-	140, // 125: provenencia.engine.v1.UpdateSourceTypeResponse.formats:type_name -> provenencia.engine.v1.CitationFormats
-	142, // 126: provenencia.engine.v1.UpdateSourceTypeResponse.diagnostics:type_name -> provenencia.engine.v1.CitationFormatDiagnostic
-	141, // 127: provenencia.engine.v1.CitationFormats.field_choices:type_name -> provenencia.engine.v1.CitationFieldChoice
-	140, // 128: provenencia.engine.v1.GetCitationFormatsResponse.formats:type_name -> provenencia.engine.v1.CitationFormats
-	142, // 129: provenencia.engine.v1.GetCitationFormatsResponse.diagnostics:type_name -> provenencia.engine.v1.CitationFormatDiagnostic
-	41,  // 130: provenencia.engine.v1.ListTypeSuggestionsResponse.suggestions:type_name -> provenencia.engine.v1.TypeSuggestion
-	41,  // 131: provenencia.engine.v1.AssignTypeFieldResponse.suggestions:type_name -> provenencia.engine.v1.TypeSuggestion
-	41,  // 132: provenencia.engine.v1.RemoveTypeFieldResponse.suggestions:type_name -> provenencia.engine.v1.TypeSuggestion
-	116, // 133: provenencia.engine.v1.DeleteSourceTypeResponse.effects:type_name -> provenencia.engine.v1.WriteEffects
-	116, // 134: provenencia.engine.v1.DeleteMetadataFieldResponse.effects:type_name -> provenencia.engine.v1.WriteEffects
-	156, // 135: provenencia.engine.v1.GetWorkspaceNavCountsResponse.conclusions:type_name -> provenencia.engine.v1.ConclusionCount
-	160, // 136: provenencia.engine.v1.SearchCatalogRequest.location:type_name -> provenencia.engine.v1.WorkspaceLocation
-	160, // 137: provenencia.engine.v1.SearchHit.location:type_name -> provenencia.engine.v1.WorkspaceLocation
-	204, // 138: provenencia.engine.v1.SearchHit.summary:type_name -> provenencia.engine.v1.ConclusionSummary
-	162, // 139: provenencia.engine.v1.SearchCatalogResponse.hits:type_name -> provenencia.engine.v1.SearchHit
-	165, // 140: provenencia.engine.v1.CreateSubjectResponse.subject:type_name -> provenencia.engine.v1.Subject
-	116, // 141: provenencia.engine.v1.CreateSubjectResponse.effects:type_name -> provenencia.engine.v1.WriteEffects
-	165, // 142: provenencia.engine.v1.UpdateSubjectResponse.subject:type_name -> provenencia.engine.v1.Subject
-	116, // 143: provenencia.engine.v1.UpdateSubjectResponse.effects:type_name -> provenencia.engine.v1.WriteEffects
-	116, // 144: provenencia.engine.v1.DeleteSubjectResponse.effects:type_name -> provenencia.engine.v1.WriteEffects
-	116, // 145: provenencia.engine.v1.UnpromoteSubjectResponse.effects:type_name -> provenencia.engine.v1.WriteEffects
-	327, // 146: provenencia.engine.v1.GetUnpromoteImpactResponse.deletes:type_name -> provenencia.engine.v1.DeleteImpactGroup
-	116, // 147: provenencia.engine.v1.SetPreferredLikenessResponse.effects:type_name -> provenencia.engine.v1.WriteEffects
-	116, // 148: provenencia.engine.v1.SetResearchLabelResponse.effects:type_name -> provenencia.engine.v1.WriteEffects
-	173, // 149: provenencia.engine.v1.SubjectMembership.entity:type_name -> provenencia.engine.v1.CanonicalEntity
-	204, // 150: provenencia.engine.v1.SubjectMembership.summary:type_name -> provenencia.engine.v1.ConclusionSummary
-	160, // 151: provenencia.engine.v1.SubjectMembership.location:type_name -> provenencia.engine.v1.WorkspaceLocation
-	285, // 152: provenencia.engine.v1.EventTitleSubject.name:type_name -> provenencia.engine.v1.NameValueInput
+	47,  // 15: provenencia.engine.v1.CitationRequirement.alternatives:type_name -> provenencia.engine.v1.CitationRequirementOption
+	43,  // 16: provenencia.engine.v1.CitationRequirementOption.field:type_name -> provenencia.engine.v1.MetadataField
+	35,  // 17: provenencia.engine.v1.ListSourcesResponse.sources:type_name -> provenencia.engine.v1.Source
+	35,  // 18: provenencia.engine.v1.GetSourceWorkspaceResponse.source:type_name -> provenencia.engine.v1.Source
+	36,  // 19: provenencia.engine.v1.GetSourceWorkspaceResponse.notes:type_name -> provenencia.engine.v1.SourceNote
+	44,  // 20: provenencia.engine.v1.GetSourceWorkspaceResponse.metadata:type_name -> provenencia.engine.v1.MetadataWorkspaceEntry
+	38,  // 21: provenencia.engine.v1.GetSourceWorkspaceResponse.artifacts:type_name -> provenencia.engine.v1.Artifact
+	40,  // 22: provenencia.engine.v1.GetSourceWorkspaceResponse.credibility:type_name -> provenencia.engine.v1.SourceCredibilityAssessment
+	103, // 23: provenencia.engine.v1.GetSourceWorkspaceResponse.artifact_metadata:type_name -> provenencia.engine.v1.MetadataBoard
+	103, // 24: provenencia.engine.v1.GetSourceWorkspaceResponse.graph_metadata:type_name -> provenencia.engine.v1.MetadataBoard
+	46,  // 25: provenencia.engine.v1.GetSourceWorkspaceResponse.date_requirement:type_name -> provenencia.engine.v1.CitationRequirement
+	48,  // 26: provenencia.engine.v1.CreateSourceRequest.date:type_name -> provenencia.engine.v1.DateValueInput
+	91,  // 27: provenencia.engine.v1.CreateSourceRequest.date_mark:type_name -> provenencia.engine.v1.ValueMark
+	35,  // 28: provenencia.engine.v1.CreateSourceResponse.source:type_name -> provenencia.engine.v1.Source
+	117, // 29: provenencia.engine.v1.CreateSourceResponse.effects:type_name -> provenencia.engine.v1.WriteEffects
+	48,  // 30: provenencia.engine.v1.CopySourceRequest.date:type_name -> provenencia.engine.v1.DateValueInput
+	91,  // 31: provenencia.engine.v1.CopySourceRequest.date_mark:type_name -> provenencia.engine.v1.ValueMark
+	100, // 32: provenencia.engine.v1.CopySourceRequest.metadata:type_name -> provenencia.engine.v1.MetadataDraft
+	35,  // 33: provenencia.engine.v1.CopySourceResponse.source:type_name -> provenencia.engine.v1.Source
+	117, // 34: provenencia.engine.v1.CopySourceResponse.effects:type_name -> provenencia.engine.v1.WriteEffects
+	57,  // 35: provenencia.engine.v1.ListEvidenceGraphsResponse.graphs:type_name -> provenencia.engine.v1.EvidenceGraph
+	100, // 36: provenencia.engine.v1.CreateEvidenceGraphRequest.metadata:type_name -> provenencia.engine.v1.MetadataDraft
+	57,  // 37: provenencia.engine.v1.CreateEvidenceGraphResponse.graph:type_name -> provenencia.engine.v1.EvidenceGraph
+	117, // 38: provenencia.engine.v1.CreateEvidenceGraphResponse.effects:type_name -> provenencia.engine.v1.WriteEffects
+	44,  // 39: provenencia.engine.v1.CreateEvidenceGraphResponse.metadata:type_name -> provenencia.engine.v1.MetadataWorkspaceEntry
+	100, // 40: provenencia.engine.v1.UpdateEvidenceGraphRequest.metadata:type_name -> provenencia.engine.v1.MetadataDraft
+	117, // 41: provenencia.engine.v1.UpdateEvidenceGraphResponse.effects:type_name -> provenencia.engine.v1.WriteEffects
+	44,  // 42: provenencia.engine.v1.UpdateEvidenceGraphResponse.metadata:type_name -> provenencia.engine.v1.MetadataWorkspaceEntry
+	117, // 43: provenencia.engine.v1.DeleteEvidenceGraphResponse.effects:type_name -> provenencia.engine.v1.WriteEffects
+	66,  // 44: provenencia.engine.v1.GetEvidenceGraphUnlinkImpactRequest.pairs:type_name -> provenencia.engine.v1.EvidenceGraphArtifactPair
+	68,  // 45: provenencia.engine.v1.GetEvidenceGraphUnlinkImpactResponse.blocked:type_name -> provenencia.engine.v1.EvidenceGraphUnlinkBlock
+	38,  // 46: provenencia.engine.v1.GetSourceMoveImpactResponse.artifacts:type_name -> provenencia.engine.v1.Artifact
+	57,  // 47: provenencia.engine.v1.GetSourceMoveImpactResponse.graphs:type_name -> provenencia.engine.v1.EvidenceGraph
+	319, // 48: provenencia.engine.v1.GetSourceMoveImpactResponse.progress:type_name -> provenencia.engine.v1.EvidenceGraphProgress
+	117, // 49: provenencia.engine.v1.MoveToSourceResponse.effects:type_name -> provenencia.engine.v1.WriteEffects
+	35,  // 50: provenencia.engine.v1.UpdateSourceResponse.source:type_name -> provenencia.engine.v1.Source
+	117, // 51: provenencia.engine.v1.UpdateSourceResponse.effects:type_name -> provenencia.engine.v1.WriteEffects
+	117, // 52: provenencia.engine.v1.DeleteSourceResponse.effects:type_name -> provenencia.engine.v1.WriteEffects
+	35,  // 53: provenencia.engine.v1.SetSourceCoverResponse.source:type_name -> provenencia.engine.v1.Source
+	117, // 54: provenencia.engine.v1.SetSourceCoverResponse.effects:type_name -> provenencia.engine.v1.WriteEffects
+	48,  // 55: provenencia.engine.v1.SetSourceDateRequest.date:type_name -> provenencia.engine.v1.DateValueInput
+	91,  // 56: provenencia.engine.v1.SetSourceDateRequest.mark:type_name -> provenencia.engine.v1.ValueMark
+	35,  // 57: provenencia.engine.v1.SetSourceDateResponse.source:type_name -> provenencia.engine.v1.Source
+	117, // 58: provenencia.engine.v1.SetSourceDateResponse.effects:type_name -> provenencia.engine.v1.WriteEffects
+	35,  // 59: provenencia.engine.v1.SetSourcePublicResponse.source:type_name -> provenencia.engine.v1.Source
+	117, // 60: provenencia.engine.v1.SetSourcePublicResponse.effects:type_name -> provenencia.engine.v1.WriteEffects
+	36,  // 61: provenencia.engine.v1.AddSourceNoteResponse.note:type_name -> provenencia.engine.v1.SourceNote
+	117, // 62: provenencia.engine.v1.AddSourceNoteResponse.effects:type_name -> provenencia.engine.v1.WriteEffects
+	36,  // 63: provenencia.engine.v1.UpdateSourceNoteResponse.note:type_name -> provenencia.engine.v1.SourceNote
+	117, // 64: provenencia.engine.v1.UpdateSourceNoteResponse.effects:type_name -> provenencia.engine.v1.WriteEffects
+	117, // 65: provenencia.engine.v1.DeleteSourceNoteResponse.effects:type_name -> provenencia.engine.v1.WriteEffects
+	90,  // 66: provenencia.engine.v1.SetMetadataRequest.owner:type_name -> provenencia.engine.v1.MetadataOwner
+	91,  // 67: provenencia.engine.v1.SetMetadataRequest.mark:type_name -> provenencia.engine.v1.ValueMark
+	117, // 68: provenencia.engine.v1.SetMetadataResponse.effects:type_name -> provenencia.engine.v1.WriteEffects
+	44,  // 69: provenencia.engine.v1.SetMetadataResponse.metadata:type_name -> provenencia.engine.v1.MetadataWorkspaceEntry
+	90,  // 70: provenencia.engine.v1.ClearMetadataRequest.owner:type_name -> provenencia.engine.v1.MetadataOwner
+	117, // 71: provenencia.engine.v1.ClearMetadataResponse.effects:type_name -> provenencia.engine.v1.WriteEffects
+	44,  // 72: provenencia.engine.v1.ClearMetadataResponse.metadata:type_name -> provenencia.engine.v1.MetadataWorkspaceEntry
+	90,  // 73: provenencia.engine.v1.DismissMetadataSuggestionRequest.owner:type_name -> provenencia.engine.v1.MetadataOwner
+	44,  // 74: provenencia.engine.v1.DismissMetadataSuggestionResponse.metadata:type_name -> provenencia.engine.v1.MetadataWorkspaceEntry
+	117, // 75: provenencia.engine.v1.DismissMetadataSuggestionResponse.effects:type_name -> provenencia.engine.v1.WriteEffects
+	90,  // 76: provenencia.engine.v1.ReorderMetadataRequest.owner:type_name -> provenencia.engine.v1.MetadataOwner
+	44,  // 77: provenencia.engine.v1.ReorderMetadataResponse.metadata:type_name -> provenencia.engine.v1.MetadataWorkspaceEntry
+	117, // 78: provenencia.engine.v1.ReorderMetadataResponse.effects:type_name -> provenencia.engine.v1.WriteEffects
+	101, // 79: provenencia.engine.v1.MetadataDraft.values:type_name -> provenencia.engine.v1.MetadataValue
+	102, // 80: provenencia.engine.v1.MetadataDraft.layout:type_name -> provenencia.engine.v1.MetadataLayoutRow
+	91,  // 81: provenencia.engine.v1.MetadataValue.mark:type_name -> provenencia.engine.v1.ValueMark
+	44,  // 82: provenencia.engine.v1.MetadataBoard.entries:type_name -> provenencia.engine.v1.MetadataWorkspaceEntry
+	90,  // 83: provenencia.engine.v1.GetMetadataBoardRequest.owner:type_name -> provenencia.engine.v1.MetadataOwner
+	103, // 84: provenencia.engine.v1.GetMetadataBoardResponse.board:type_name -> provenencia.engine.v1.MetadataBoard
+	90,  // 85: provenencia.engine.v1.GetDraftMetadataBoardRequest.parents:type_name -> provenencia.engine.v1.MetadataOwner
+	90,  // 86: provenencia.engine.v1.GetDraftMetadataBoardRequest.owner:type_name -> provenencia.engine.v1.MetadataOwner
+	100, // 87: provenencia.engine.v1.GetDraftMetadataBoardRequest.metadata:type_name -> provenencia.engine.v1.MetadataDraft
+	48,  // 88: provenencia.engine.v1.GetDraftMetadataBoardRequest.date:type_name -> provenencia.engine.v1.DateValueInput
+	91,  // 89: provenencia.engine.v1.GetDraftMetadataBoardRequest.date_mark:type_name -> provenencia.engine.v1.ValueMark
+	44,  // 90: provenencia.engine.v1.GetDraftMetadataBoardResponse.entries:type_name -> provenencia.engine.v1.MetadataWorkspaceEntry
+	46,  // 91: provenencia.engine.v1.GetDraftMetadataBoardResponse.date_requirement:type_name -> provenencia.engine.v1.CitationRequirement
+	109, // 92: provenencia.engine.v1.CreateArtifactRequest.graph_links:type_name -> provenencia.engine.v1.GraphLinks
+	100, // 93: provenencia.engine.v1.CreateArtifactRequest.metadata:type_name -> provenencia.engine.v1.MetadataDraft
+	38,  // 94: provenencia.engine.v1.CreateArtifactResponse.artifact:type_name -> provenencia.engine.v1.Artifact
+	117, // 95: provenencia.engine.v1.CreateArtifactResponse.effects:type_name -> provenencia.engine.v1.WriteEffects
+	44,  // 96: provenencia.engine.v1.CreateArtifactResponse.metadata:type_name -> provenencia.engine.v1.MetadataWorkspaceEntry
+	109, // 97: provenencia.engine.v1.UpdateArtifactRequest.graph_links:type_name -> provenencia.engine.v1.GraphLinks
+	100, // 98: provenencia.engine.v1.UpdateArtifactRequest.metadata:type_name -> provenencia.engine.v1.MetadataDraft
+	38,  // 99: provenencia.engine.v1.UpdateArtifactResponse.artifact:type_name -> provenencia.engine.v1.Artifact
+	117, // 100: provenencia.engine.v1.UpdateArtifactResponse.effects:type_name -> provenencia.engine.v1.WriteEffects
+	44,  // 101: provenencia.engine.v1.UpdateArtifactResponse.metadata:type_name -> provenencia.engine.v1.MetadataWorkspaceEntry
+	117, // 102: provenencia.engine.v1.DeleteArtifactResponse.effects:type_name -> provenencia.engine.v1.WriteEffects
+	117, // 103: provenencia.engine.v1.DeleteCitationResponse.effects:type_name -> provenencia.engine.v1.WriteEffects
+	120, // 104: provenencia.engine.v1.WriteEffects.reads:type_name -> provenencia.engine.v1.WriteEffectsRead
+	119, // 105: provenencia.engine.v1.WriteEffects.deleted:type_name -> provenencia.engine.v1.WriteEffectsDeleted
+	38,  // 106: provenencia.engine.v1.IngestArtifactFileResponse.artifact:type_name -> provenencia.engine.v1.Artifact
+	37,  // 107: provenencia.engine.v1.IngestArtifactFileResponse.file:type_name -> provenencia.engine.v1.SourceFileRef
+	117, // 108: provenencia.engine.v1.IngestArtifactFileResponse.effects:type_name -> provenencia.engine.v1.WriteEffects
+	39,  // 109: provenencia.engine.v1.ListSourceCredibilityGradesResponse.grades:type_name -> provenencia.engine.v1.SourceCredibilityGrade
+	40,  // 110: provenencia.engine.v1.UpsertSourceCredibilityAssessmentResponse.assessment:type_name -> provenencia.engine.v1.SourceCredibilityAssessment
+	117, // 111: provenencia.engine.v1.UpsertSourceCredibilityAssessmentResponse.effects:type_name -> provenencia.engine.v1.WriteEffects
+	41,  // 112: provenencia.engine.v1.ListSourceTypesResponse.types:type_name -> provenencia.engine.v1.SourceType
+	41,  // 113: provenencia.engine.v1.CreateSourceTypeResponse.type:type_name -> provenencia.engine.v1.SourceType
+	117, // 114: provenencia.engine.v1.CreateSourceTypeResponse.effects:type_name -> provenencia.engine.v1.WriteEffects
+	41,  // 115: provenencia.engine.v1.CopySourceTypeResponse.type:type_name -> provenencia.engine.v1.SourceType
+	117, // 116: provenencia.engine.v1.CopySourceTypeResponse.effects:type_name -> provenencia.engine.v1.WriteEffects
+	43,  // 117: provenencia.engine.v1.ListMetadataFieldsResponse.fields:type_name -> provenencia.engine.v1.MetadataField
+	43,  // 118: provenencia.engine.v1.CreateMetadataFieldResponse.field:type_name -> provenencia.engine.v1.MetadataField
+	117, // 119: provenencia.engine.v1.CreateMetadataFieldResponse.effects:type_name -> provenencia.engine.v1.WriteEffects
+	43,  // 120: provenencia.engine.v1.UpdateMetadataFieldResponse.field:type_name -> provenencia.engine.v1.MetadataField
+	117, // 121: provenencia.engine.v1.UpdateMetadataFieldResponse.effects:type_name -> provenencia.engine.v1.WriteEffects
+	141, // 122: provenencia.engine.v1.UpdateSourceTypeRequest.formats:type_name -> provenencia.engine.v1.CitationFormats
+	41,  // 123: provenencia.engine.v1.UpdateSourceTypeResponse.type:type_name -> provenencia.engine.v1.SourceType
+	117, // 124: provenencia.engine.v1.UpdateSourceTypeResponse.effects:type_name -> provenencia.engine.v1.WriteEffects
+	141, // 125: provenencia.engine.v1.UpdateSourceTypeResponse.formats:type_name -> provenencia.engine.v1.CitationFormats
+	143, // 126: provenencia.engine.v1.UpdateSourceTypeResponse.diagnostics:type_name -> provenencia.engine.v1.CitationFormatDiagnostic
+	142, // 127: provenencia.engine.v1.CitationFormats.field_choices:type_name -> provenencia.engine.v1.CitationFieldChoice
+	141, // 128: provenencia.engine.v1.GetCitationFormatsResponse.formats:type_name -> provenencia.engine.v1.CitationFormats
+	143, // 129: provenencia.engine.v1.GetCitationFormatsResponse.diagnostics:type_name -> provenencia.engine.v1.CitationFormatDiagnostic
+	42,  // 130: provenencia.engine.v1.ListTypeSuggestionsResponse.suggestions:type_name -> provenencia.engine.v1.TypeSuggestion
+	42,  // 131: provenencia.engine.v1.AssignTypeFieldResponse.suggestions:type_name -> provenencia.engine.v1.TypeSuggestion
+	42,  // 132: provenencia.engine.v1.RemoveTypeFieldResponse.suggestions:type_name -> provenencia.engine.v1.TypeSuggestion
+	117, // 133: provenencia.engine.v1.DeleteSourceTypeResponse.effects:type_name -> provenencia.engine.v1.WriteEffects
+	117, // 134: provenencia.engine.v1.DeleteMetadataFieldResponse.effects:type_name -> provenencia.engine.v1.WriteEffects
+	157, // 135: provenencia.engine.v1.GetWorkspaceNavCountsResponse.conclusions:type_name -> provenencia.engine.v1.ConclusionCount
+	161, // 136: provenencia.engine.v1.SearchCatalogRequest.location:type_name -> provenencia.engine.v1.WorkspaceLocation
+	161, // 137: provenencia.engine.v1.SearchHit.location:type_name -> provenencia.engine.v1.WorkspaceLocation
+	205, // 138: provenencia.engine.v1.SearchHit.summary:type_name -> provenencia.engine.v1.ConclusionSummary
+	163, // 139: provenencia.engine.v1.SearchCatalogResponse.hits:type_name -> provenencia.engine.v1.SearchHit
+	166, // 140: provenencia.engine.v1.CreateSubjectResponse.subject:type_name -> provenencia.engine.v1.Subject
+	117, // 141: provenencia.engine.v1.CreateSubjectResponse.effects:type_name -> provenencia.engine.v1.WriteEffects
+	166, // 142: provenencia.engine.v1.UpdateSubjectResponse.subject:type_name -> provenencia.engine.v1.Subject
+	117, // 143: provenencia.engine.v1.UpdateSubjectResponse.effects:type_name -> provenencia.engine.v1.WriteEffects
+	117, // 144: provenencia.engine.v1.DeleteSubjectResponse.effects:type_name -> provenencia.engine.v1.WriteEffects
+	117, // 145: provenencia.engine.v1.UnpromoteSubjectResponse.effects:type_name -> provenencia.engine.v1.WriteEffects
+	329, // 146: provenencia.engine.v1.GetUnpromoteImpactResponse.deletes:type_name -> provenencia.engine.v1.DeleteImpactGroup
+	117, // 147: provenencia.engine.v1.SetPreferredLikenessResponse.effects:type_name -> provenencia.engine.v1.WriteEffects
+	117, // 148: provenencia.engine.v1.SetResearchLabelResponse.effects:type_name -> provenencia.engine.v1.WriteEffects
+	174, // 149: provenencia.engine.v1.SubjectMembership.entity:type_name -> provenencia.engine.v1.CanonicalEntity
+	205, // 150: provenencia.engine.v1.SubjectMembership.summary:type_name -> provenencia.engine.v1.ConclusionSummary
+	161, // 151: provenencia.engine.v1.SubjectMembership.location:type_name -> provenencia.engine.v1.WorkspaceLocation
+	287, // 152: provenencia.engine.v1.EventTitleSubject.name:type_name -> provenencia.engine.v1.NameValueInput
 	3,   // 153: provenencia.engine.v1.EventTitle.rule:type_name -> provenencia.engine.v1.EventTitleRule
-	183, // 154: provenencia.engine.v1.EventTitle.subjects:type_name -> provenencia.engine.v1.EventTitleSubject
-	184, // 155: provenencia.engine.v1.SourceEventTitle.title:type_name -> provenencia.engine.v1.EventTitle
-	198, // 156: provenencia.engine.v1.SourceEventTitle.dating:type_name -> provenencia.engine.v1.EventDating
-	186, // 157: provenencia.engine.v1.ListEvidenceGraphEventTitlesResponse.titles:type_name -> provenencia.engine.v1.SourceEventTitle
-	182, // 158: provenencia.engine.v1.ListSubjectMembershipsResponse.memberships:type_name -> provenencia.engine.v1.SubjectMembership
-	173, // 159: provenencia.engine.v1.ChainedPlace.entity:type_name -> provenencia.engine.v1.CanonicalEntity
+	184, // 154: provenencia.engine.v1.EventTitle.subjects:type_name -> provenencia.engine.v1.EventTitleSubject
+	185, // 155: provenencia.engine.v1.SourceEventTitle.title:type_name -> provenencia.engine.v1.EventTitle
+	199, // 156: provenencia.engine.v1.SourceEventTitle.dating:type_name -> provenencia.engine.v1.EventDating
+	187, // 157: provenencia.engine.v1.ListEvidenceGraphEventTitlesResponse.titles:type_name -> provenencia.engine.v1.SourceEventTitle
+	183, // 158: provenencia.engine.v1.ListSubjectMembershipsResponse.memberships:type_name -> provenencia.engine.v1.SubjectMembership
+	174, // 159: provenencia.engine.v1.ChainedPlace.entity:type_name -> provenencia.engine.v1.CanonicalEntity
 	2,   // 160: provenencia.engine.v1.ChainedPlace.title_source:type_name -> provenencia.engine.v1.ConclusionTitleSource
-	47,  // 161: provenencia.engine.v1.LifeFacts.date:type_name -> provenencia.engine.v1.DateValueInput
-	190, // 162: provenencia.engine.v1.LifeFacts.places:type_name -> provenencia.engine.v1.ChainedPlace
-	173, // 163: provenencia.engine.v1.LifeFacts.event:type_name -> provenencia.engine.v1.CanonicalEntity
-	173, // 164: provenencia.engine.v1.EventSubject.entity:type_name -> provenencia.engine.v1.CanonicalEntity
-	285, // 165: provenencia.engine.v1.EventSubject.name:type_name -> provenencia.engine.v1.NameValueInput
-	206, // 166: provenencia.engine.v1.TermFacts.term:type_name -> provenencia.engine.v1.ConclusionTerm
-	173, // 167: provenencia.engine.v1.PersonSummary.entity:type_name -> provenencia.engine.v1.CanonicalEntity
-	285, // 168: provenencia.engine.v1.PersonSummary.name:type_name -> provenencia.engine.v1.NameValueInput
-	191, // 169: provenencia.engine.v1.PersonSummary.birth:type_name -> provenencia.engine.v1.LifeFacts
-	191, // 170: provenencia.engine.v1.PersonSummary.death:type_name -> provenencia.engine.v1.LifeFacts
-	193, // 171: provenencia.engine.v1.PersonSummary.gender:type_name -> provenencia.engine.v1.TermFacts
-	193, // 172: provenencia.engine.v1.PersonSummary.sex_at_birth:type_name -> provenencia.engine.v1.TermFacts
-	194, // 173: provenencia.engine.v1.PersonSummary.list_key:type_name -> provenencia.engine.v1.ListKey
+	48,  // 161: provenencia.engine.v1.LifeFacts.date:type_name -> provenencia.engine.v1.DateValueInput
+	191, // 162: provenencia.engine.v1.LifeFacts.places:type_name -> provenencia.engine.v1.ChainedPlace
+	174, // 163: provenencia.engine.v1.LifeFacts.event:type_name -> provenencia.engine.v1.CanonicalEntity
+	174, // 164: provenencia.engine.v1.EventSubject.entity:type_name -> provenencia.engine.v1.CanonicalEntity
+	287, // 165: provenencia.engine.v1.EventSubject.name:type_name -> provenencia.engine.v1.NameValueInput
+	207, // 166: provenencia.engine.v1.TermFacts.term:type_name -> provenencia.engine.v1.ConclusionTerm
+	174, // 167: provenencia.engine.v1.PersonSummary.entity:type_name -> provenencia.engine.v1.CanonicalEntity
+	287, // 168: provenencia.engine.v1.PersonSummary.name:type_name -> provenencia.engine.v1.NameValueInput
+	192, // 169: provenencia.engine.v1.PersonSummary.birth:type_name -> provenencia.engine.v1.LifeFacts
+	192, // 170: provenencia.engine.v1.PersonSummary.death:type_name -> provenencia.engine.v1.LifeFacts
+	194, // 171: provenencia.engine.v1.PersonSummary.gender:type_name -> provenencia.engine.v1.TermFacts
+	194, // 172: provenencia.engine.v1.PersonSummary.sex_at_birth:type_name -> provenencia.engine.v1.TermFacts
+	195, // 173: provenencia.engine.v1.PersonSummary.list_key:type_name -> provenencia.engine.v1.ListKey
 	2,   // 174: provenencia.engine.v1.PersonSummary.title_source:type_name -> provenencia.engine.v1.ConclusionTitleSource
-	173, // 175: provenencia.engine.v1.EventSummary.entity:type_name -> provenencia.engine.v1.CanonicalEntity
-	206, // 176: provenencia.engine.v1.EventSummary.event_type:type_name -> provenencia.engine.v1.ConclusionTerm
-	192, // 177: provenencia.engine.v1.EventSummary.subjects:type_name -> provenencia.engine.v1.EventSubject
-	190, // 178: provenencia.engine.v1.EventSummary.places:type_name -> provenencia.engine.v1.ChainedPlace
-	184, // 179: provenencia.engine.v1.EventSummary.title:type_name -> provenencia.engine.v1.EventTitle
-	194, // 180: provenencia.engine.v1.EventSummary.list_key:type_name -> provenencia.engine.v1.ListKey
-	198, // 181: provenencia.engine.v1.EventSummary.dating:type_name -> provenencia.engine.v1.EventDating
-	197, // 182: provenencia.engine.v1.EventSummary.dating_properties:type_name -> provenencia.engine.v1.EventDatingProperty
+	174, // 175: provenencia.engine.v1.EventSummary.entity:type_name -> provenencia.engine.v1.CanonicalEntity
+	207, // 176: provenencia.engine.v1.EventSummary.event_type:type_name -> provenencia.engine.v1.ConclusionTerm
+	193, // 177: provenencia.engine.v1.EventSummary.subjects:type_name -> provenencia.engine.v1.EventSubject
+	191, // 178: provenencia.engine.v1.EventSummary.places:type_name -> provenencia.engine.v1.ChainedPlace
+	185, // 179: provenencia.engine.v1.EventSummary.title:type_name -> provenencia.engine.v1.EventTitle
+	195, // 180: provenencia.engine.v1.EventSummary.list_key:type_name -> provenencia.engine.v1.ListKey
+	199, // 181: provenencia.engine.v1.EventSummary.dating:type_name -> provenencia.engine.v1.EventDating
+	198, // 182: provenencia.engine.v1.EventSummary.dating_properties:type_name -> provenencia.engine.v1.EventDatingProperty
 	2,   // 183: provenencia.engine.v1.EventSummary.title_source:type_name -> provenencia.engine.v1.ConclusionTitleSource
 	4,   // 184: provenencia.engine.v1.EventDatingProperty.role:type_name -> provenencia.engine.v1.EventDatingRole
 	5,   // 185: provenencia.engine.v1.EventDating.kind:type_name -> provenencia.engine.v1.EventDatingKind
-	47,  // 186: provenencia.engine.v1.EventDating.low:type_name -> provenencia.engine.v1.DateValueInput
-	47,  // 187: provenencia.engine.v1.EventDating.high:type_name -> provenencia.engine.v1.DateValueInput
-	173, // 188: provenencia.engine.v1.PlaceRelationship.entity:type_name -> provenencia.engine.v1.CanonicalEntity
-	47,  // 189: provenencia.engine.v1.PlaceRelationship.start_date:type_name -> provenencia.engine.v1.DateValueInput
-	47,  // 190: provenencia.engine.v1.PlaceRelationship.end_date:type_name -> provenencia.engine.v1.DateValueInput
-	173, // 191: provenencia.engine.v1.PlaceSummary.entity:type_name -> provenencia.engine.v1.CanonicalEntity
-	47,  // 192: provenencia.engine.v1.PlaceSummary.start_date:type_name -> provenencia.engine.v1.DateValueInput
-	47,  // 193: provenencia.engine.v1.PlaceSummary.end_date:type_name -> provenencia.engine.v1.DateValueInput
-	199, // 194: provenencia.engine.v1.PlaceSummary.part_of:type_name -> provenencia.engine.v1.PlaceRelationship
-	199, // 195: provenencia.engine.v1.PlaceSummary.contains:type_name -> provenencia.engine.v1.PlaceRelationship
-	199, // 196: provenencia.engine.v1.PlaceSummary.predecessors:type_name -> provenencia.engine.v1.PlaceRelationship
-	199, // 197: provenencia.engine.v1.PlaceSummary.successors:type_name -> provenencia.engine.v1.PlaceRelationship
-	194, // 198: provenencia.engine.v1.PlaceSummary.list_key:type_name -> provenencia.engine.v1.ListKey
+	48,  // 186: provenencia.engine.v1.EventDating.low:type_name -> provenencia.engine.v1.DateValueInput
+	48,  // 187: provenencia.engine.v1.EventDating.high:type_name -> provenencia.engine.v1.DateValueInput
+	174, // 188: provenencia.engine.v1.PlaceRelationship.entity:type_name -> provenencia.engine.v1.CanonicalEntity
+	48,  // 189: provenencia.engine.v1.PlaceRelationship.start_date:type_name -> provenencia.engine.v1.DateValueInput
+	48,  // 190: provenencia.engine.v1.PlaceRelationship.end_date:type_name -> provenencia.engine.v1.DateValueInput
+	174, // 191: provenencia.engine.v1.PlaceSummary.entity:type_name -> provenencia.engine.v1.CanonicalEntity
+	48,  // 192: provenencia.engine.v1.PlaceSummary.start_date:type_name -> provenencia.engine.v1.DateValueInput
+	48,  // 193: provenencia.engine.v1.PlaceSummary.end_date:type_name -> provenencia.engine.v1.DateValueInput
+	200, // 194: provenencia.engine.v1.PlaceSummary.part_of:type_name -> provenencia.engine.v1.PlaceRelationship
+	200, // 195: provenencia.engine.v1.PlaceSummary.contains:type_name -> provenencia.engine.v1.PlaceRelationship
+	200, // 196: provenencia.engine.v1.PlaceSummary.predecessors:type_name -> provenencia.engine.v1.PlaceRelationship
+	200, // 197: provenencia.engine.v1.PlaceSummary.successors:type_name -> provenencia.engine.v1.PlaceRelationship
+	195, // 198: provenencia.engine.v1.PlaceSummary.list_key:type_name -> provenencia.engine.v1.ListKey
 	2,   // 199: provenencia.engine.v1.PlaceSummary.title_source:type_name -> provenencia.engine.v1.ConclusionTitleSource
-	173, // 200: provenencia.engine.v1.OrganizationSummary.entity:type_name -> provenencia.engine.v1.CanonicalEntity
-	193, // 201: provenencia.engine.v1.OrganizationSummary.type:type_name -> provenencia.engine.v1.TermFacts
-	194, // 202: provenencia.engine.v1.OrganizationSummary.list_key:type_name -> provenencia.engine.v1.ListKey
+	174, // 200: provenencia.engine.v1.OrganizationSummary.entity:type_name -> provenencia.engine.v1.CanonicalEntity
+	194, // 201: provenencia.engine.v1.OrganizationSummary.type:type_name -> provenencia.engine.v1.TermFacts
+	195, // 202: provenencia.engine.v1.OrganizationSummary.list_key:type_name -> provenencia.engine.v1.ListKey
 	2,   // 203: provenencia.engine.v1.OrganizationSummary.title_source:type_name -> provenencia.engine.v1.ConclusionTitleSource
-	204, // 204: provenencia.engine.v1.ListConclusionSummariesResponse.summaries:type_name -> provenencia.engine.v1.ConclusionSummary
-	195, // 205: provenencia.engine.v1.ConclusionSummary.person:type_name -> provenencia.engine.v1.PersonSummary
-	196, // 206: provenencia.engine.v1.ConclusionSummary.event:type_name -> provenencia.engine.v1.EventSummary
-	200, // 207: provenencia.engine.v1.ConclusionSummary.place:type_name -> provenencia.engine.v1.PlaceSummary
-	201, // 208: provenencia.engine.v1.ConclusionSummary.organization:type_name -> provenencia.engine.v1.OrganizationSummary
-	206, // 209: provenencia.engine.v1.ConclusionValue.term:type_name -> provenencia.engine.v1.ConclusionTerm
-	47,  // 210: provenencia.engine.v1.ConclusionValue.date:type_name -> provenencia.engine.v1.DateValueInput
-	285, // 211: provenencia.engine.v1.ConclusionValue.name:type_name -> provenencia.engine.v1.NameValueInput
-	287, // 212: provenencia.engine.v1.ConclusionValue.depiction:type_name -> provenencia.engine.v1.DepictionValue
-	205, // 213: provenencia.engine.v1.ReconciledValueDetail.value:type_name -> provenencia.engine.v1.ConclusionValue
-	205, // 214: provenencia.engine.v1.ReconcilerOutcomeDetail.recorded:type_name -> provenencia.engine.v1.ConclusionValue
-	207, // 215: provenencia.engine.v1.ConclusionField.values:type_name -> provenencia.engine.v1.ReconciledValueDetail
-	208, // 216: provenencia.engine.v1.ConclusionField.outcomes:type_name -> provenencia.engine.v1.ReconcilerOutcomeDetail
-	210, // 217: provenencia.engine.v1.ConclusionField.record_counts:type_name -> provenencia.engine.v1.FieldRecordCounts
-	214, // 218: provenencia.engine.v1.ListPersonClaimsResponse.groups:type_name -> provenencia.engine.v1.PersonClaimGroup
-	117, // 219: provenencia.engine.v1.ListPersonClaimsResponse.inputs:type_name -> provenencia.engine.v1.PageInputs
-	215, // 220: provenencia.engine.v1.PersonClaimGroup.claims:type_name -> provenencia.engine.v1.PersonClaim
-	47,  // 221: provenencia.engine.v1.PersonClaimGroup.source_date:type_name -> provenencia.engine.v1.DateValueInput
-	165, // 222: provenencia.engine.v1.PersonClaim.subject:type_name -> provenencia.engine.v1.Subject
-	289, // 223: provenencia.engine.v1.PersonClaim.observations:type_name -> provenencia.engine.v1.Observation
-	230, // 224: provenencia.engine.v1.GetPersonFamilyResponse.units:type_name -> provenencia.engine.v1.FamilyUnit
-	195, // 225: provenencia.engine.v1.GetPersonFamilyResponse.person:type_name -> provenencia.engine.v1.PersonSummary
-	117, // 226: provenencia.engine.v1.GetPersonFamilyResponse.inputs:type_name -> provenencia.engine.v1.PageInputs
-	231, // 227: provenencia.engine.v1.GetPersonFamilyResponse.sibling_groups:type_name -> provenencia.engine.v1.SiblingGroup
-	232, // 228: provenencia.engine.v1.GetPersonFamilyResponse.couples:type_name -> provenencia.engine.v1.FamilyCouple
-	223, // 229: provenencia.engine.v1.ListPersonEventsResponse.events:type_name -> provenencia.engine.v1.PersonEvent
-	220, // 230: provenencia.engine.v1.ListPersonEventsResponse.birth:type_name -> provenencia.engine.v1.LifeMarker
-	220, // 231: provenencia.engine.v1.ListPersonEventsResponse.death:type_name -> provenencia.engine.v1.LifeMarker
-	117, // 232: provenencia.engine.v1.ListPersonEventsResponse.inputs:type_name -> provenencia.engine.v1.PageInputs
-	196, // 233: provenencia.engine.v1.PersonEvent.event:type_name -> provenencia.engine.v1.EventSummary
-	206, // 234: provenencia.engine.v1.PersonEvent.roles:type_name -> provenencia.engine.v1.ConclusionTerm
-	229, // 235: provenencia.engine.v1.PersonEvent.participants:type_name -> provenencia.engine.v1.EventParticipant
-	221, // 236: provenencia.engine.v1.PersonEvent.span:type_name -> provenencia.engine.v1.TimelineSpan
-	222, // 237: provenencia.engine.v1.PersonEvent.age:type_name -> provenencia.engine.v1.AgeRange
-	201, // 238: provenencia.engine.v1.PersonEvent.via:type_name -> provenencia.engine.v1.OrganizationSummary
-	226, // 239: provenencia.engine.v1.GetPersonRecordLinksResponse.graphs:type_name -> provenencia.engine.v1.RecordLinksGraph
-	227, // 240: provenencia.engine.v1.GetPersonRecordLinksResponse.pairs:type_name -> provenencia.engine.v1.RecordLinksPair
-	117, // 241: provenencia.engine.v1.GetPersonRecordLinksResponse.inputs:type_name -> provenencia.engine.v1.PageInputs
-	228, // 242: provenencia.engine.v1.RecordLinksPair.lines:type_name -> provenencia.engine.v1.RecordLink
+	205, // 204: provenencia.engine.v1.ListConclusionSummariesResponse.summaries:type_name -> provenencia.engine.v1.ConclusionSummary
+	196, // 205: provenencia.engine.v1.ConclusionSummary.person:type_name -> provenencia.engine.v1.PersonSummary
+	197, // 206: provenencia.engine.v1.ConclusionSummary.event:type_name -> provenencia.engine.v1.EventSummary
+	201, // 207: provenencia.engine.v1.ConclusionSummary.place:type_name -> provenencia.engine.v1.PlaceSummary
+	202, // 208: provenencia.engine.v1.ConclusionSummary.organization:type_name -> provenencia.engine.v1.OrganizationSummary
+	207, // 209: provenencia.engine.v1.ConclusionValue.term:type_name -> provenencia.engine.v1.ConclusionTerm
+	48,  // 210: provenencia.engine.v1.ConclusionValue.date:type_name -> provenencia.engine.v1.DateValueInput
+	287, // 211: provenencia.engine.v1.ConclusionValue.name:type_name -> provenencia.engine.v1.NameValueInput
+	289, // 212: provenencia.engine.v1.ConclusionValue.depiction:type_name -> provenencia.engine.v1.DepictionValue
+	206, // 213: provenencia.engine.v1.ReconciledValueDetail.value:type_name -> provenencia.engine.v1.ConclusionValue
+	206, // 214: provenencia.engine.v1.ReconcilerOutcomeDetail.recorded:type_name -> provenencia.engine.v1.ConclusionValue
+	208, // 215: provenencia.engine.v1.ConclusionField.values:type_name -> provenencia.engine.v1.ReconciledValueDetail
+	209, // 216: provenencia.engine.v1.ConclusionField.outcomes:type_name -> provenencia.engine.v1.ReconcilerOutcomeDetail
+	211, // 217: provenencia.engine.v1.ConclusionField.record_counts:type_name -> provenencia.engine.v1.FieldRecordCounts
+	215, // 218: provenencia.engine.v1.ListPersonClaimsResponse.groups:type_name -> provenencia.engine.v1.PersonClaimGroup
+	118, // 219: provenencia.engine.v1.ListPersonClaimsResponse.inputs:type_name -> provenencia.engine.v1.PageInputs
+	216, // 220: provenencia.engine.v1.PersonClaimGroup.claims:type_name -> provenencia.engine.v1.PersonClaim
+	48,  // 221: provenencia.engine.v1.PersonClaimGroup.source_date:type_name -> provenencia.engine.v1.DateValueInput
+	166, // 222: provenencia.engine.v1.PersonClaim.subject:type_name -> provenencia.engine.v1.Subject
+	291, // 223: provenencia.engine.v1.PersonClaim.observations:type_name -> provenencia.engine.v1.Observation
+	231, // 224: provenencia.engine.v1.GetPersonFamilyResponse.units:type_name -> provenencia.engine.v1.FamilyUnit
+	196, // 225: provenencia.engine.v1.GetPersonFamilyResponse.person:type_name -> provenencia.engine.v1.PersonSummary
+	118, // 226: provenencia.engine.v1.GetPersonFamilyResponse.inputs:type_name -> provenencia.engine.v1.PageInputs
+	232, // 227: provenencia.engine.v1.GetPersonFamilyResponse.sibling_groups:type_name -> provenencia.engine.v1.SiblingGroup
+	233, // 228: provenencia.engine.v1.GetPersonFamilyResponse.couples:type_name -> provenencia.engine.v1.FamilyCouple
+	224, // 229: provenencia.engine.v1.ListPersonEventsResponse.events:type_name -> provenencia.engine.v1.PersonEvent
+	221, // 230: provenencia.engine.v1.ListPersonEventsResponse.birth:type_name -> provenencia.engine.v1.LifeMarker
+	221, // 231: provenencia.engine.v1.ListPersonEventsResponse.death:type_name -> provenencia.engine.v1.LifeMarker
+	118, // 232: provenencia.engine.v1.ListPersonEventsResponse.inputs:type_name -> provenencia.engine.v1.PageInputs
+	197, // 233: provenencia.engine.v1.PersonEvent.event:type_name -> provenencia.engine.v1.EventSummary
+	207, // 234: provenencia.engine.v1.PersonEvent.roles:type_name -> provenencia.engine.v1.ConclusionTerm
+	230, // 235: provenencia.engine.v1.PersonEvent.participants:type_name -> provenencia.engine.v1.EventParticipant
+	222, // 236: provenencia.engine.v1.PersonEvent.span:type_name -> provenencia.engine.v1.TimelineSpan
+	223, // 237: provenencia.engine.v1.PersonEvent.age:type_name -> provenencia.engine.v1.AgeRange
+	202, // 238: provenencia.engine.v1.PersonEvent.via:type_name -> provenencia.engine.v1.OrganizationSummary
+	227, // 239: provenencia.engine.v1.GetPersonRecordLinksResponse.graphs:type_name -> provenencia.engine.v1.RecordLinksGraph
+	228, // 240: provenencia.engine.v1.GetPersonRecordLinksResponse.pairs:type_name -> provenencia.engine.v1.RecordLinksPair
+	118, // 241: provenencia.engine.v1.GetPersonRecordLinksResponse.inputs:type_name -> provenencia.engine.v1.PageInputs
+	229, // 242: provenencia.engine.v1.RecordLinksPair.lines:type_name -> provenencia.engine.v1.RecordLink
 	6,   // 243: provenencia.engine.v1.RecordLink.strength:type_name -> provenencia.engine.v1.RecordLinkStrength
-	195, // 244: provenencia.engine.v1.EventParticipant.person:type_name -> provenencia.engine.v1.PersonSummary
-	206, // 245: provenencia.engine.v1.EventParticipant.roles:type_name -> provenencia.engine.v1.ConclusionTerm
+	196, // 244: provenencia.engine.v1.EventParticipant.person:type_name -> provenencia.engine.v1.PersonSummary
+	207, // 245: provenencia.engine.v1.EventParticipant.roles:type_name -> provenencia.engine.v1.ConclusionTerm
 	7,   // 246: provenencia.engine.v1.FamilyUnit.kind:type_name -> provenencia.engine.v1.FamilyUnitKind
-	233, // 247: provenencia.engine.v1.FamilyUnit.partners:type_name -> provenencia.engine.v1.FamilyMember
-	233, // 248: provenencia.engine.v1.FamilyUnit.children:type_name -> provenencia.engine.v1.FamilyMember
-	233, // 249: provenencia.engine.v1.SiblingGroup.parents:type_name -> provenencia.engine.v1.FamilyMember
-	233, // 250: provenencia.engine.v1.SiblingGroup.children:type_name -> provenencia.engine.v1.FamilyMember
-	196, // 251: provenencia.engine.v1.FamilyCouple.marriages:type_name -> provenencia.engine.v1.EventSummary
-	195, // 252: provenencia.engine.v1.FamilyMember.person:type_name -> provenencia.engine.v1.PersonSummary
-	234, // 253: provenencia.engine.v1.FamilyMember.link:type_name -> provenencia.engine.v1.FamilyLink
-	235, // 254: provenencia.engine.v1.FamilyLink.implied:type_name -> provenencia.engine.v1.KinshipShape
+	234, // 247: provenencia.engine.v1.FamilyUnit.partners:type_name -> provenencia.engine.v1.FamilyMember
+	234, // 248: provenencia.engine.v1.FamilyUnit.children:type_name -> provenencia.engine.v1.FamilyMember
+	234, // 249: provenencia.engine.v1.SiblingGroup.parents:type_name -> provenencia.engine.v1.FamilyMember
+	234, // 250: provenencia.engine.v1.SiblingGroup.children:type_name -> provenencia.engine.v1.FamilyMember
+	197, // 251: provenencia.engine.v1.FamilyCouple.marriages:type_name -> provenencia.engine.v1.EventSummary
+	196, // 252: provenencia.engine.v1.FamilyMember.person:type_name -> provenencia.engine.v1.PersonSummary
+	235, // 253: provenencia.engine.v1.FamilyMember.link:type_name -> provenencia.engine.v1.FamilyLink
+	236, // 254: provenencia.engine.v1.FamilyLink.implied:type_name -> provenencia.engine.v1.KinshipShape
 	8,   // 255: provenencia.engine.v1.KinshipShape.pattern:type_name -> provenencia.engine.v1.KinshipPattern
-	208, // 256: provenencia.engine.v1.PictureDetail.record:type_name -> provenencia.engine.v1.ReconcilerOutcomeDetail
-	173, // 257: provenencia.engine.v1.ConclusionDetail.entity:type_name -> provenencia.engine.v1.CanonicalEntity
-	209, // 258: provenencia.engine.v1.ConclusionDetail.fields:type_name -> provenencia.engine.v1.ConclusionField
-	204, // 259: provenencia.engine.v1.ConclusionDetail.summary:type_name -> provenencia.engine.v1.ConclusionSummary
-	236, // 260: provenencia.engine.v1.ConclusionDetail.pictures:type_name -> provenencia.engine.v1.PictureDetail
-	240, // 261: provenencia.engine.v1.ConclusionDetail.derived_rows:type_name -> provenencia.engine.v1.DerivedRow
-	117, // 262: provenencia.engine.v1.ConclusionDetail.inputs:type_name -> provenencia.engine.v1.PageInputs
-	238, // 263: provenencia.engine.v1.ConclusionDetail.affiliations:type_name -> provenencia.engine.v1.Affiliation
-	173, // 264: provenencia.engine.v1.Affiliation.association:type_name -> provenencia.engine.v1.CanonicalEntity
-	201, // 265: provenencia.engine.v1.Affiliation.organization:type_name -> provenencia.engine.v1.OrganizationSummary
-	206, // 266: provenencia.engine.v1.Affiliation.role:type_name -> provenencia.engine.v1.ConclusionTerm
-	198, // 267: provenencia.engine.v1.Affiliation.dating:type_name -> provenencia.engine.v1.EventDating
-	173, // 268: provenencia.engine.v1.ConclusionOwnerField.entity:type_name -> provenencia.engine.v1.CanonicalEntity
-	209, // 269: provenencia.engine.v1.ConclusionOwnerField.field:type_name -> provenencia.engine.v1.ConclusionField
-	196, // 270: provenencia.engine.v1.ConclusionOwnerField.event:type_name -> provenencia.engine.v1.EventSummary
-	190, // 271: provenencia.engine.v1.ConclusionOwnerField.place:type_name -> provenencia.engine.v1.ChainedPlace
-	9,   // 272: provenencia.engine.v1.DerivedRow.kind:type_name -> provenencia.engine.v1.DerivedRowKind
-	239, // 273: provenencia.engine.v1.DerivedRow.owners:type_name -> provenencia.engine.v1.ConclusionOwnerField
-	242, // 274: provenencia.engine.v1.ProposePromoteGraphAlignmentRequest.fixed:type_name -> provenencia.engine.v1.PromoteGraphAlignmentFixed
-	204, // 275: provenencia.engine.v1.PromoteGraphAlignmentAlternative.summary:type_name -> provenencia.engine.v1.ConclusionSummary
-	243, // 276: provenencia.engine.v1.PromoteGraphAlignmentRow.alternatives:type_name -> provenencia.engine.v1.PromoteGraphAlignmentAlternative
-	204, // 277: provenencia.engine.v1.PromoteGraphAlignmentRow.summary:type_name -> provenencia.engine.v1.ConclusionSummary
-	244, // 278: provenencia.engine.v1.ProposePromoteGraphAlignmentResponse.rows:type_name -> provenencia.engine.v1.PromoteGraphAlignmentRow
-	245, // 279: provenencia.engine.v1.ProposePromoteGraphAlignmentResponse.connections:type_name -> provenencia.engine.v1.PromoteGraphAlignmentConnection
-	248, // 280: provenencia.engine.v1.ApplyPromoteGraphAlignmentRequest.rows:type_name -> provenencia.engine.v1.ApplyPromoteGraphAlignmentRow
-	116, // 281: provenencia.engine.v1.ApplyPromoteGraphAlignmentResponse.effects:type_name -> provenencia.engine.v1.WriteEffects
-	165, // 282: provenencia.engine.v1.ListSubjectsResponse.subjects:type_name -> provenencia.engine.v1.Subject
-	166, // 283: provenencia.engine.v1.SetSubjectPositionResponse.position:type_name -> provenencia.engine.v1.SubjectPosition
-	166, // 284: provenencia.engine.v1.ListSubjectPositionsResponse.positions:type_name -> provenencia.engine.v1.SubjectPosition
-	256, // 285: provenencia.engine.v1.SubjectTypeProperty.property:type_name -> provenencia.engine.v1.Property
-	261, // 286: provenencia.engine.v1.ConnectRule.edges:type_name -> provenencia.engine.v1.ConnectEdge
-	256, // 287: provenencia.engine.v1.CreatePropertyResponse.property:type_name -> provenencia.engine.v1.Property
-	116, // 288: provenencia.engine.v1.CreatePropertyResponse.effects:type_name -> provenencia.engine.v1.WriteEffects
-	256, // 289: provenencia.engine.v1.UpdatePropertyResponse.property:type_name -> provenencia.engine.v1.Property
-	116, // 290: provenencia.engine.v1.UpdatePropertyResponse.effects:type_name -> provenencia.engine.v1.WriteEffects
-	116, // 291: provenencia.engine.v1.DeletePropertyResponse.effects:type_name -> provenencia.engine.v1.WriteEffects
-	116, // 292: provenencia.engine.v1.AssignSubjectTypePropertyResponse.effects:type_name -> provenencia.engine.v1.WriteEffects
-	116, // 293: provenencia.engine.v1.RemoveSubjectTypePropertyResponse.effects:type_name -> provenencia.engine.v1.WriteEffects
-	258, // 294: provenencia.engine.v1.ReorderSubjectTypePropertiesResponse.properties:type_name -> provenencia.engine.v1.SubjectTypeProperty
-	116, // 295: provenencia.engine.v1.ReorderSubjectTypePropertiesResponse.effects:type_name -> provenencia.engine.v1.WriteEffects
-	260, // 296: provenencia.engine.v1.ListConnectRulesResponse.rules:type_name -> provenencia.engine.v1.ConnectRule
-	257, // 297: provenencia.engine.v1.ListPropertyTermsResponse.terms:type_name -> provenencia.engine.v1.PropertyTerm
-	257, // 298: provenencia.engine.v1.CreatePropertyTermResponse.term:type_name -> provenencia.engine.v1.PropertyTerm
-	116, // 299: provenencia.engine.v1.CreatePropertyTermResponse.effects:type_name -> provenencia.engine.v1.WriteEffects
-	257, // 300: provenencia.engine.v1.UpdatePropertyTermResponse.term:type_name -> provenencia.engine.v1.PropertyTerm
-	116, // 301: provenencia.engine.v1.UpdatePropertyTermResponse.effects:type_name -> provenencia.engine.v1.WriteEffects
-	116, // 302: provenencia.engine.v1.DeletePropertyTermResponse.effects:type_name -> provenencia.engine.v1.WriteEffects
-	284, // 303: provenencia.engine.v1.NameValueInput.parts:type_name -> provenencia.engine.v1.NameValuePartInput
-	47,  // 304: provenencia.engine.v1.Observation.date:type_name -> provenencia.engine.v1.DateValueInput
-	285, // 305: provenencia.engine.v1.Observation.name:type_name -> provenencia.engine.v1.NameValueInput
-	287, // 306: provenencia.engine.v1.Observation.depiction:type_name -> provenencia.engine.v1.DepictionValue
-	47,  // 307: provenencia.engine.v1.ObservationDraft.date:type_name -> provenencia.engine.v1.DateValueInput
-	285, // 308: provenencia.engine.v1.ObservationDraft.name:type_name -> provenencia.engine.v1.NameValueInput
-	286, // 309: provenencia.engine.v1.ObservationDraft.depiction:type_name -> provenencia.engine.v1.DepictionValueInput
-	290, // 310: provenencia.engine.v1.CreateCitationWithObservationsRequest.observations:type_name -> provenencia.engine.v1.ObservationDraft
-	99,  // 311: provenencia.engine.v1.CreateCitationWithObservationsRequest.metadata:type_name -> provenencia.engine.v1.MetadataDraft
-	288, // 312: provenencia.engine.v1.CreateCitationWithObservationsResponse.citation:type_name -> provenencia.engine.v1.Citation
-	289, // 313: provenencia.engine.v1.CreateCitationWithObservationsResponse.observations:type_name -> provenencia.engine.v1.Observation
-	116, // 314: provenencia.engine.v1.CreateCitationWithObservationsResponse.effects:type_name -> provenencia.engine.v1.WriteEffects
-	43,  // 315: provenencia.engine.v1.CreateCitationWithObservationsResponse.metadata:type_name -> provenencia.engine.v1.MetadataWorkspaceEntry
-	290, // 316: provenencia.engine.v1.AddObservationsToCitationRequest.observations:type_name -> provenencia.engine.v1.ObservationDraft
-	289, // 317: provenencia.engine.v1.AddObservationsToCitationResponse.observations:type_name -> provenencia.engine.v1.Observation
-	116, // 318: provenencia.engine.v1.AddObservationsToCitationResponse.effects:type_name -> provenencia.engine.v1.WriteEffects
-	289, // 319: provenencia.engine.v1.ListObservationsByEvidenceGraphResponse.observations:type_name -> provenencia.engine.v1.Observation
-	298, // 320: provenencia.engine.v1.CitationCountsByEvidenceGraphResponse.counts:type_name -> provenencia.engine.v1.ArtifactCitationCount
-	288, // 321: provenencia.engine.v1.ListedCitation.citation:type_name -> provenencia.engine.v1.Citation
-	43,  // 322: provenencia.engine.v1.ListedCitation.metadata:type_name -> provenencia.engine.v1.MetadataWorkspaceEntry
-	300, // 323: provenencia.engine.v1.ListCitationsByArtifactResponse.citations:type_name -> provenencia.engine.v1.ListedCitation
-	288, // 324: provenencia.engine.v1.GetCitationResponse.citation:type_name -> provenencia.engine.v1.Citation
-	289, // 325: provenencia.engine.v1.GetCitationResponse.observations:type_name -> provenencia.engine.v1.Observation
-	290, // 326: provenencia.engine.v1.CreateCitedBridgeRequest.observations:type_name -> provenencia.engine.v1.ObservationDraft
-	165, // 327: provenencia.engine.v1.CreateCitedBridgeResponse.subject:type_name -> provenencia.engine.v1.Subject
-	288, // 328: provenencia.engine.v1.CreateCitedBridgeResponse.citation:type_name -> provenencia.engine.v1.Citation
-	289, // 329: provenencia.engine.v1.CreateCitedBridgeResponse.observations:type_name -> provenencia.engine.v1.Observation
-	116, // 330: provenencia.engine.v1.CreateCitedBridgeResponse.effects:type_name -> provenencia.engine.v1.WriteEffects
-	99,  // 331: provenencia.engine.v1.UpdateCitationRequest.metadata:type_name -> provenencia.engine.v1.MetadataDraft
-	288, // 332: provenencia.engine.v1.UpdateCitationResponse.citation:type_name -> provenencia.engine.v1.Citation
-	116, // 333: provenencia.engine.v1.UpdateCitationResponse.effects:type_name -> provenencia.engine.v1.WriteEffects
-	43,  // 334: provenencia.engine.v1.UpdateCitationResponse.metadata:type_name -> provenencia.engine.v1.MetadataWorkspaceEntry
-	289, // 335: provenencia.engine.v1.UpdateObservationRequest.observation:type_name -> provenencia.engine.v1.Observation
-	286, // 336: provenencia.engine.v1.UpdateObservationRequest.depiction_input:type_name -> provenencia.engine.v1.DepictionValueInput
-	289, // 337: provenencia.engine.v1.UpdateObservationResponse.observation:type_name -> provenencia.engine.v1.Observation
-	116, // 338: provenencia.engine.v1.UpdateObservationResponse.effects:type_name -> provenencia.engine.v1.WriteEffects
-	116, // 339: provenencia.engine.v1.DeleteObservationResponse.effects:type_name -> provenencia.engine.v1.WriteEffects
-	258, // 340: provenencia.engine.v1.SubjectTypePropertiesGroup.properties:type_name -> provenencia.engine.v1.SubjectTypeProperty
-	259, // 341: provenencia.engine.v1.SubjectTypePropertiesGroup.presentation:type_name -> provenencia.engine.v1.SubjectTypePresentation
-	256, // 342: provenencia.engine.v1.GetPropertiesWorkspaceResponse.properties:type_name -> provenencia.engine.v1.Property
-	164, // 343: provenencia.engine.v1.GetPropertiesWorkspaceResponse.types:type_name -> provenencia.engine.v1.SubjectType
-	314, // 344: provenencia.engine.v1.GetPropertiesWorkspaceResponse.groups:type_name -> provenencia.engine.v1.SubjectTypePropertiesGroup
-	315, // 345: provenencia.engine.v1.GetPropertiesWorkspaceResponse.value_types:type_name -> provenencia.engine.v1.PropertyValueTypeRule
-	317, // 346: provenencia.engine.v1.ListEvidenceGraphProgressResponse.rows:type_name -> provenencia.engine.v1.EvidenceGraphProgress
-	317, // 347: provenencia.engine.v1.GetEvidenceGraphProgressResponse.progress:type_name -> provenencia.engine.v1.EvidenceGraphProgress
-	324, // 348: provenencia.engine.v1.GetUsedByResponse.counts:type_name -> provenencia.engine.v1.UsedByCount
-	10,  // 349: provenencia.engine.v1.GetDeleteImpactResponse.gate:type_name -> provenencia.engine.v1.DeleteImpactGate
-	327, // 350: provenencia.engine.v1.GetDeleteImpactResponse.groups:type_name -> provenencia.engine.v1.DeleteImpactGroup
-	327, // 351: provenencia.engine.v1.GetDeleteImpactResponse.cascades:type_name -> provenencia.engine.v1.DeleteImpactGroup
-	328, // 352: provenencia.engine.v1.DeleteImpactGroup.listed:type_name -> provenencia.engine.v1.DeleteImpactListed
-	160, // 353: provenencia.engine.v1.DeleteImpactListed.location:type_name -> provenencia.engine.v1.WorkspaceLocation
-	204, // 354: provenencia.engine.v1.DeleteImpactListed.summary:type_name -> provenencia.engine.v1.ConclusionSummary
-	329, // 355: provenencia.engine.v1.CitationRender.runs:type_name -> provenencia.engine.v1.CitationRun
-	330, // 356: provenencia.engine.v1.RenderedCitation.full:type_name -> provenencia.engine.v1.CitationRender
-	330, // 357: provenencia.engine.v1.RenderedCitation.short:type_name -> provenencia.engine.v1.CitationRender
-	332, // 358: provenencia.engine.v1.ProvenancePairs.pairs:type_name -> provenencia.engine.v1.ProvenancePair
-	9,   // 359: provenencia.engine.v1.ProvenanceDerivedRow.kind:type_name -> provenencia.engine.v1.DerivedRowKind
-	333, // 360: provenencia.engine.v1.GetProvenanceRecordsRequest.fields:type_name -> provenencia.engine.v1.ProvenancePairs
-	334, // 361: provenencia.engine.v1.GetProvenanceRecordsRequest.derived:type_name -> provenencia.engine.v1.ProvenanceDerivedRow
-	239, // 362: provenencia.engine.v1.GetProvenanceRecordsResponse.owners:type_name -> provenencia.engine.v1.ConclusionOwnerField
-	331, // 363: provenencia.engine.v1.GetProvenanceRecordsResponse.citations:type_name -> provenencia.engine.v1.RenderedCitation
-	117, // 364: provenencia.engine.v1.GetProvenanceRecordsResponse.inputs:type_name -> provenencia.engine.v1.PageInputs
-	141, // 365: provenencia.engine.v1.RenderCitationPreviewRequest.field_choices:type_name -> provenencia.engine.v1.CitationFieldChoice
-	46,  // 366: provenencia.engine.v1.CitationMissing.options:type_name -> provenencia.engine.v1.CitationRequirementOption
-	330, // 367: provenencia.engine.v1.RenderCitationPreviewResponse.render:type_name -> provenencia.engine.v1.CitationRender
-	338, // 368: provenencia.engine.v1.RenderCitationPreviewResponse.missing:type_name -> provenencia.engine.v1.CitationMissing
-	142, // 369: provenencia.engine.v1.RenderCitationPreviewResponse.diagnostics:type_name -> provenencia.engine.v1.CitationFormatDiagnostic
-	42,  // 370: provenencia.engine.v1.CitationPlaceholder.field:type_name -> provenencia.engine.v1.MetadataField
-	341, // 371: provenencia.engine.v1.ListCitationPlaceholdersResponse.placeholders:type_name -> provenencia.engine.v1.CitationPlaceholder
-	344, // 372: provenencia.engine.v1.GetNameFormatResponse.natural:type_name -> provenencia.engine.v1.NameFormatPart
-	344, // 373: provenencia.engine.v1.GetNameFormatResponse.sorted:type_name -> provenencia.engine.v1.NameFormatPart
-	11,  // 374: provenencia.engine.v1.Error.kind:type_name -> provenencia.engine.v1.ErrorKind
-	375, // [375:375] is the sub-list for method output_type
-	375, // [375:375] is the sub-list for method input_type
-	375, // [375:375] is the sub-list for extension type_name
-	375, // [375:375] is the sub-list for extension extendee
-	0,   // [0:375] is the sub-list for field type_name
+	209, // 256: provenencia.engine.v1.PictureDetail.record:type_name -> provenencia.engine.v1.ReconcilerOutcomeDetail
+	174, // 257: provenencia.engine.v1.ConclusionDetail.entity:type_name -> provenencia.engine.v1.CanonicalEntity
+	210, // 258: provenencia.engine.v1.ConclusionDetail.fields:type_name -> provenencia.engine.v1.ConclusionField
+	205, // 259: provenencia.engine.v1.ConclusionDetail.summary:type_name -> provenencia.engine.v1.ConclusionSummary
+	237, // 260: provenencia.engine.v1.ConclusionDetail.pictures:type_name -> provenencia.engine.v1.PictureDetail
+	242, // 261: provenencia.engine.v1.ConclusionDetail.derived_rows:type_name -> provenencia.engine.v1.DerivedRow
+	118, // 262: provenencia.engine.v1.ConclusionDetail.inputs:type_name -> provenencia.engine.v1.PageInputs
+	239, // 263: provenencia.engine.v1.ConclusionDetail.affiliations:type_name -> provenencia.engine.v1.Affiliation
+	202, // 264: provenencia.engine.v1.Affiliation.organization:type_name -> provenencia.engine.v1.OrganizationSummary
+	9,   // 265: provenencia.engine.v1.Affiliation.block:type_name -> provenencia.engine.v1.AffiliationBlock
+	240, // 266: provenencia.engine.v1.Affiliation.memberships:type_name -> provenencia.engine.v1.AffiliationMembership
+	174, // 267: provenencia.engine.v1.AffiliationMembership.association:type_name -> provenencia.engine.v1.CanonicalEntity
+	207, // 268: provenencia.engine.v1.AffiliationMembership.role:type_name -> provenencia.engine.v1.ConclusionTerm
+	199, // 269: provenencia.engine.v1.AffiliationMembership.dating:type_name -> provenencia.engine.v1.EventDating
+	174, // 270: provenencia.engine.v1.ConclusionOwnerField.entity:type_name -> provenencia.engine.v1.CanonicalEntity
+	210, // 271: provenencia.engine.v1.ConclusionOwnerField.field:type_name -> provenencia.engine.v1.ConclusionField
+	197, // 272: provenencia.engine.v1.ConclusionOwnerField.event:type_name -> provenencia.engine.v1.EventSummary
+	191, // 273: provenencia.engine.v1.ConclusionOwnerField.place:type_name -> provenencia.engine.v1.ChainedPlace
+	10,  // 274: provenencia.engine.v1.DerivedRow.kind:type_name -> provenencia.engine.v1.DerivedRowKind
+	241, // 275: provenencia.engine.v1.DerivedRow.owners:type_name -> provenencia.engine.v1.ConclusionOwnerField
+	244, // 276: provenencia.engine.v1.ProposePromoteGraphAlignmentRequest.fixed:type_name -> provenencia.engine.v1.PromoteGraphAlignmentFixed
+	205, // 277: provenencia.engine.v1.PromoteGraphAlignmentAlternative.summary:type_name -> provenencia.engine.v1.ConclusionSummary
+	245, // 278: provenencia.engine.v1.PromoteGraphAlignmentRow.alternatives:type_name -> provenencia.engine.v1.PromoteGraphAlignmentAlternative
+	205, // 279: provenencia.engine.v1.PromoteGraphAlignmentRow.summary:type_name -> provenencia.engine.v1.ConclusionSummary
+	246, // 280: provenencia.engine.v1.ProposePromoteGraphAlignmentResponse.rows:type_name -> provenencia.engine.v1.PromoteGraphAlignmentRow
+	247, // 281: provenencia.engine.v1.ProposePromoteGraphAlignmentResponse.connections:type_name -> provenencia.engine.v1.PromoteGraphAlignmentConnection
+	250, // 282: provenencia.engine.v1.ApplyPromoteGraphAlignmentRequest.rows:type_name -> provenencia.engine.v1.ApplyPromoteGraphAlignmentRow
+	117, // 283: provenencia.engine.v1.ApplyPromoteGraphAlignmentResponse.effects:type_name -> provenencia.engine.v1.WriteEffects
+	166, // 284: provenencia.engine.v1.ListSubjectsResponse.subjects:type_name -> provenencia.engine.v1.Subject
+	167, // 285: provenencia.engine.v1.SetSubjectPositionResponse.position:type_name -> provenencia.engine.v1.SubjectPosition
+	167, // 286: provenencia.engine.v1.ListSubjectPositionsResponse.positions:type_name -> provenencia.engine.v1.SubjectPosition
+	258, // 287: provenencia.engine.v1.SubjectTypeProperty.property:type_name -> provenencia.engine.v1.Property
+	263, // 288: provenencia.engine.v1.ConnectRule.edges:type_name -> provenencia.engine.v1.ConnectEdge
+	258, // 289: provenencia.engine.v1.CreatePropertyResponse.property:type_name -> provenencia.engine.v1.Property
+	117, // 290: provenencia.engine.v1.CreatePropertyResponse.effects:type_name -> provenencia.engine.v1.WriteEffects
+	258, // 291: provenencia.engine.v1.UpdatePropertyResponse.property:type_name -> provenencia.engine.v1.Property
+	117, // 292: provenencia.engine.v1.UpdatePropertyResponse.effects:type_name -> provenencia.engine.v1.WriteEffects
+	117, // 293: provenencia.engine.v1.DeletePropertyResponse.effects:type_name -> provenencia.engine.v1.WriteEffects
+	117, // 294: provenencia.engine.v1.AssignSubjectTypePropertyResponse.effects:type_name -> provenencia.engine.v1.WriteEffects
+	117, // 295: provenencia.engine.v1.RemoveSubjectTypePropertyResponse.effects:type_name -> provenencia.engine.v1.WriteEffects
+	260, // 296: provenencia.engine.v1.ReorderSubjectTypePropertiesResponse.properties:type_name -> provenencia.engine.v1.SubjectTypeProperty
+	117, // 297: provenencia.engine.v1.ReorderSubjectTypePropertiesResponse.effects:type_name -> provenencia.engine.v1.WriteEffects
+	262, // 298: provenencia.engine.v1.ListConnectRulesResponse.rules:type_name -> provenencia.engine.v1.ConnectRule
+	259, // 299: provenencia.engine.v1.ListPropertyTermsResponse.terms:type_name -> provenencia.engine.v1.PropertyTerm
+	259, // 300: provenencia.engine.v1.CreatePropertyTermResponse.term:type_name -> provenencia.engine.v1.PropertyTerm
+	117, // 301: provenencia.engine.v1.CreatePropertyTermResponse.effects:type_name -> provenencia.engine.v1.WriteEffects
+	259, // 302: provenencia.engine.v1.UpdatePropertyTermResponse.term:type_name -> provenencia.engine.v1.PropertyTerm
+	117, // 303: provenencia.engine.v1.UpdatePropertyTermResponse.effects:type_name -> provenencia.engine.v1.WriteEffects
+	117, // 304: provenencia.engine.v1.DeletePropertyTermResponse.effects:type_name -> provenencia.engine.v1.WriteEffects
+	286, // 305: provenencia.engine.v1.NameValueInput.parts:type_name -> provenencia.engine.v1.NameValuePartInput
+	48,  // 306: provenencia.engine.v1.Observation.date:type_name -> provenencia.engine.v1.DateValueInput
+	287, // 307: provenencia.engine.v1.Observation.name:type_name -> provenencia.engine.v1.NameValueInput
+	289, // 308: provenencia.engine.v1.Observation.depiction:type_name -> provenencia.engine.v1.DepictionValue
+	48,  // 309: provenencia.engine.v1.ObservationDraft.date:type_name -> provenencia.engine.v1.DateValueInput
+	287, // 310: provenencia.engine.v1.ObservationDraft.name:type_name -> provenencia.engine.v1.NameValueInput
+	288, // 311: provenencia.engine.v1.ObservationDraft.depiction:type_name -> provenencia.engine.v1.DepictionValueInput
+	292, // 312: provenencia.engine.v1.CreateCitationWithObservationsRequest.observations:type_name -> provenencia.engine.v1.ObservationDraft
+	100, // 313: provenencia.engine.v1.CreateCitationWithObservationsRequest.metadata:type_name -> provenencia.engine.v1.MetadataDraft
+	290, // 314: provenencia.engine.v1.CreateCitationWithObservationsResponse.citation:type_name -> provenencia.engine.v1.Citation
+	291, // 315: provenencia.engine.v1.CreateCitationWithObservationsResponse.observations:type_name -> provenencia.engine.v1.Observation
+	117, // 316: provenencia.engine.v1.CreateCitationWithObservationsResponse.effects:type_name -> provenencia.engine.v1.WriteEffects
+	44,  // 317: provenencia.engine.v1.CreateCitationWithObservationsResponse.metadata:type_name -> provenencia.engine.v1.MetadataWorkspaceEntry
+	292, // 318: provenencia.engine.v1.AddObservationsToCitationRequest.observations:type_name -> provenencia.engine.v1.ObservationDraft
+	291, // 319: provenencia.engine.v1.AddObservationsToCitationResponse.observations:type_name -> provenencia.engine.v1.Observation
+	117, // 320: provenencia.engine.v1.AddObservationsToCitationResponse.effects:type_name -> provenencia.engine.v1.WriteEffects
+	291, // 321: provenencia.engine.v1.ListObservationsByEvidenceGraphResponse.observations:type_name -> provenencia.engine.v1.Observation
+	300, // 322: provenencia.engine.v1.CitationCountsByEvidenceGraphResponse.counts:type_name -> provenencia.engine.v1.ArtifactCitationCount
+	290, // 323: provenencia.engine.v1.ListedCitation.citation:type_name -> provenencia.engine.v1.Citation
+	44,  // 324: provenencia.engine.v1.ListedCitation.metadata:type_name -> provenencia.engine.v1.MetadataWorkspaceEntry
+	302, // 325: provenencia.engine.v1.ListCitationsByArtifactResponse.citations:type_name -> provenencia.engine.v1.ListedCitation
+	290, // 326: provenencia.engine.v1.GetCitationResponse.citation:type_name -> provenencia.engine.v1.Citation
+	291, // 327: provenencia.engine.v1.GetCitationResponse.observations:type_name -> provenencia.engine.v1.Observation
+	292, // 328: provenencia.engine.v1.CreateCitedBridgeRequest.observations:type_name -> provenencia.engine.v1.ObservationDraft
+	166, // 329: provenencia.engine.v1.CreateCitedBridgeResponse.subject:type_name -> provenencia.engine.v1.Subject
+	290, // 330: provenencia.engine.v1.CreateCitedBridgeResponse.citation:type_name -> provenencia.engine.v1.Citation
+	291, // 331: provenencia.engine.v1.CreateCitedBridgeResponse.observations:type_name -> provenencia.engine.v1.Observation
+	117, // 332: provenencia.engine.v1.CreateCitedBridgeResponse.effects:type_name -> provenencia.engine.v1.WriteEffects
+	100, // 333: provenencia.engine.v1.UpdateCitationRequest.metadata:type_name -> provenencia.engine.v1.MetadataDraft
+	290, // 334: provenencia.engine.v1.UpdateCitationResponse.citation:type_name -> provenencia.engine.v1.Citation
+	117, // 335: provenencia.engine.v1.UpdateCitationResponse.effects:type_name -> provenencia.engine.v1.WriteEffects
+	44,  // 336: provenencia.engine.v1.UpdateCitationResponse.metadata:type_name -> provenencia.engine.v1.MetadataWorkspaceEntry
+	291, // 337: provenencia.engine.v1.UpdateObservationRequest.observation:type_name -> provenencia.engine.v1.Observation
+	288, // 338: provenencia.engine.v1.UpdateObservationRequest.depiction_input:type_name -> provenencia.engine.v1.DepictionValueInput
+	291, // 339: provenencia.engine.v1.UpdateObservationResponse.observation:type_name -> provenencia.engine.v1.Observation
+	117, // 340: provenencia.engine.v1.UpdateObservationResponse.effects:type_name -> provenencia.engine.v1.WriteEffects
+	117, // 341: provenencia.engine.v1.DeleteObservationResponse.effects:type_name -> provenencia.engine.v1.WriteEffects
+	260, // 342: provenencia.engine.v1.SubjectTypePropertiesGroup.properties:type_name -> provenencia.engine.v1.SubjectTypeProperty
+	261, // 343: provenencia.engine.v1.SubjectTypePropertiesGroup.presentation:type_name -> provenencia.engine.v1.SubjectTypePresentation
+	258, // 344: provenencia.engine.v1.GetPropertiesWorkspaceResponse.properties:type_name -> provenencia.engine.v1.Property
+	165, // 345: provenencia.engine.v1.GetPropertiesWorkspaceResponse.types:type_name -> provenencia.engine.v1.SubjectType
+	316, // 346: provenencia.engine.v1.GetPropertiesWorkspaceResponse.groups:type_name -> provenencia.engine.v1.SubjectTypePropertiesGroup
+	317, // 347: provenencia.engine.v1.GetPropertiesWorkspaceResponse.value_types:type_name -> provenencia.engine.v1.PropertyValueTypeRule
+	319, // 348: provenencia.engine.v1.ListEvidenceGraphProgressResponse.rows:type_name -> provenencia.engine.v1.EvidenceGraphProgress
+	319, // 349: provenencia.engine.v1.GetEvidenceGraphProgressResponse.progress:type_name -> provenencia.engine.v1.EvidenceGraphProgress
+	326, // 350: provenencia.engine.v1.GetUsedByResponse.counts:type_name -> provenencia.engine.v1.UsedByCount
+	11,  // 351: provenencia.engine.v1.GetDeleteImpactResponse.gate:type_name -> provenencia.engine.v1.DeleteImpactGate
+	329, // 352: provenencia.engine.v1.GetDeleteImpactResponse.groups:type_name -> provenencia.engine.v1.DeleteImpactGroup
+	329, // 353: provenencia.engine.v1.GetDeleteImpactResponse.cascades:type_name -> provenencia.engine.v1.DeleteImpactGroup
+	330, // 354: provenencia.engine.v1.DeleteImpactGroup.listed:type_name -> provenencia.engine.v1.DeleteImpactListed
+	161, // 355: provenencia.engine.v1.DeleteImpactListed.location:type_name -> provenencia.engine.v1.WorkspaceLocation
+	205, // 356: provenencia.engine.v1.DeleteImpactListed.summary:type_name -> provenencia.engine.v1.ConclusionSummary
+	331, // 357: provenencia.engine.v1.CitationRender.runs:type_name -> provenencia.engine.v1.CitationRun
+	332, // 358: provenencia.engine.v1.RenderedCitation.full:type_name -> provenencia.engine.v1.CitationRender
+	332, // 359: provenencia.engine.v1.RenderedCitation.short:type_name -> provenencia.engine.v1.CitationRender
+	334, // 360: provenencia.engine.v1.ProvenancePairs.pairs:type_name -> provenencia.engine.v1.ProvenancePair
+	10,  // 361: provenencia.engine.v1.ProvenanceDerivedRow.kind:type_name -> provenencia.engine.v1.DerivedRowKind
+	335, // 362: provenencia.engine.v1.GetProvenanceRecordsRequest.fields:type_name -> provenencia.engine.v1.ProvenancePairs
+	336, // 363: provenencia.engine.v1.GetProvenanceRecordsRequest.derived:type_name -> provenencia.engine.v1.ProvenanceDerivedRow
+	241, // 364: provenencia.engine.v1.GetProvenanceRecordsResponse.owners:type_name -> provenencia.engine.v1.ConclusionOwnerField
+	333, // 365: provenencia.engine.v1.GetProvenanceRecordsResponse.citations:type_name -> provenencia.engine.v1.RenderedCitation
+	118, // 366: provenencia.engine.v1.GetProvenanceRecordsResponse.inputs:type_name -> provenencia.engine.v1.PageInputs
+	142, // 367: provenencia.engine.v1.RenderCitationPreviewRequest.field_choices:type_name -> provenencia.engine.v1.CitationFieldChoice
+	47,  // 368: provenencia.engine.v1.CitationMissing.options:type_name -> provenencia.engine.v1.CitationRequirementOption
+	332, // 369: provenencia.engine.v1.RenderCitationPreviewResponse.render:type_name -> provenencia.engine.v1.CitationRender
+	340, // 370: provenencia.engine.v1.RenderCitationPreviewResponse.missing:type_name -> provenencia.engine.v1.CitationMissing
+	143, // 371: provenencia.engine.v1.RenderCitationPreviewResponse.diagnostics:type_name -> provenencia.engine.v1.CitationFormatDiagnostic
+	43,  // 372: provenencia.engine.v1.CitationPlaceholder.field:type_name -> provenencia.engine.v1.MetadataField
+	343, // 373: provenencia.engine.v1.ListCitationPlaceholdersResponse.placeholders:type_name -> provenencia.engine.v1.CitationPlaceholder
+	346, // 374: provenencia.engine.v1.GetNameFormatResponse.natural:type_name -> provenencia.engine.v1.NameFormatPart
+	346, // 375: provenencia.engine.v1.GetNameFormatResponse.sorted:type_name -> provenencia.engine.v1.NameFormatPart
+	12,  // 376: provenencia.engine.v1.Error.kind:type_name -> provenencia.engine.v1.ErrorKind
+	377, // [377:377] is the sub-list for method output_type
+	377, // [377:377] is the sub-list for method input_type
+	377, // [377:377] is the sub-list for extension type_name
+	377, // [377:377] is the sub-list for extension extendee
+	0,   // [0:377] is the sub-list for field type_name
 }
 
 func init() { file_engine_proto_init() }
@@ -26778,13 +26894,13 @@ func file_engine_proto_init() {
 		(*LifeMarker_AfterEventId)(nil),
 		(*LifeMarker_BeforeEventId)(nil),
 	}
-	file_engine_proto_msgTypes[277].OneofWrappers = []any{}
 	file_engine_proto_msgTypes[278].OneofWrappers = []any{}
-	file_engine_proto_msgTypes[323].OneofWrappers = []any{
+	file_engine_proto_msgTypes[279].OneofWrappers = []any{}
+	file_engine_proto_msgTypes[324].OneofWrappers = []any{
 		(*GetProvenanceRecordsRequest_Fields)(nil),
 		(*GetProvenanceRecordsRequest_Derived)(nil),
 	}
-	file_engine_proto_msgTypes[325].OneofWrappers = []any{
+	file_engine_proto_msgTypes[326].OneofWrappers = []any{
 		(*RenderCitationPreviewRequest_CitationId)(nil),
 		(*RenderCitationPreviewRequest_SourceId)(nil),
 	}
@@ -26793,8 +26909,8 @@ func file_engine_proto_init() {
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_engine_proto_rawDesc), len(file_engine_proto_rawDesc)),
-			NumEnums:      12,
-			NumMessages:   335,
+			NumEnums:      13,
+			NumMessages:   336,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

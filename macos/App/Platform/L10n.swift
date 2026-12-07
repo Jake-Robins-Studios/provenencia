@@ -11460,14 +11460,20 @@ enum L10n {
         static let affiliationsSection = LocalizedStringResource(
             "conclusions.detail.affiliations",
             defaultValue: "Affiliations",
-            comment: "Section heading over a Person's memberships in organizations"
+            comment: "Section heading over the organizations a Person belongs to, other than households"
         )
 
-        static func affiliationsCount(_ count: Int) -> String {
+        static let householdsSection = LocalizedStringResource(
+            "conclusions.detail.households",
+            defaultValue: "Households",
+            comment: "Section heading over a Person's households"
+        )
+
+        static func organizationRowsCount(_ count: Int) -> String {
             return L10n.format(LocalizedStringResource(
-                "conclusions.detail.affiliationsCount",
+                "conclusions.detail.organizationRowsCount",
                 defaultValue: "%lld",
-                comment: "Affiliations section count on a Person page; argument is membership count"
+                comment: "Rows in an Affiliations or Households block on a Person page; argument is organization count"
             ), count)
         }
 

@@ -134,6 +134,9 @@ type EventType string
 // Role is a participation role term key, typed for registry rules.
 type Role string
 
+// OrganizationType is an organization_type term key, typed for registry rules.
+type OrganizationType string
+
 // Seeded term keys matching reads by name.
 const (
 	EventBirth     EventType = "birth"
@@ -148,6 +151,8 @@ const (
 	RoleWitness    Role      = "witness"
 	RoleInformant  Role      = "informant"
 	RolePallbearer Role      = "pallbearer"
+
+	OrganizationHousehold OrganizationType = "household"
 
 	SexMale     = "male"   // sex_at_birth
 	SexFemale   = "female" // sex_at_birth

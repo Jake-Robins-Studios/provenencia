@@ -90,7 +90,7 @@ var summaryByKind = map[string]conclusionKind{
 				return nil, err
 			}
 			out.DerivedRows = derivedRowsProto(rows)
-			affiliations, err := persondetail.Affiliations(c, d.Entity.ID, inputs)
+			affiliations, err := persondetail.AffiliationRows(c, d.Entity.ID, inputs)
 			if err != nil {
 				return nil, err
 			}

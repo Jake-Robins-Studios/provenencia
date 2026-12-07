@@ -896,6 +896,45 @@ public nonisolated enum Provenencia_Engine_V1_KinshipPattern: SwiftProtobuf.Enum
 
 }
 
+/// AffiliationBlock is the Person page Vitals block an Affiliation's row goes in.
+public nonisolated enum Provenencia_Engine_V1_AffiliationBlock: SwiftProtobuf.Enum, Swift.CaseIterable {
+  public typealias RawValue = Int
+  case unspecified // = 0
+  case affiliations // = 1
+  case households // = 2
+  case UNRECOGNIZED(Int)
+
+  public init() {
+    self = .unspecified
+  }
+
+  public init?(rawValue: Int) {
+    switch rawValue {
+    case 0: self = .unspecified
+    case 1: self = .affiliations
+    case 2: self = .households
+    default: self = .UNRECOGNIZED(rawValue)
+    }
+  }
+
+  public var rawValue: Int {
+    switch self {
+    case .unspecified: return 0
+    case .affiliations: return 1
+    case .households: return 2
+    case .UNRECOGNIZED(let i): return i
+    }
+  }
+
+  // The compiler won't synthesize support with the UNRECOGNIZED case.
+  public static let allCases: [Provenencia_Engine_V1_AffiliationBlock] = [
+    .unspecified,
+    .affiliations,
+    .households,
+  ]
+
+}
+
 /// DerivedRowKind names a Person life row.
 public nonisolated enum Provenencia_Engine_V1_DerivedRowKind: SwiftProtobuf.Enum, Swift.CaseIterable {
   public typealias RawValue = Int
@@ -7549,8 +7588,8 @@ public nonisolated struct Provenencia_Engine_V1_ConclusionDetail: Sendable {
   /// Clears the value of `inputs`. Subsequent reads from it will return its default value.
   public mutating func clearInputs() {self._inputs = nil}
 
-  /// affiliations are a Person's memberships, in date order. Empty for every
-  /// other kind.
+  /// affiliations are a Person's organizations, one per organization, in date
+  /// order of their earliest membership. Empty for every other kind.
   public var affiliations: [Provenencia_Engine_V1_Affiliation] = []
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()
@@ -7562,9 +7601,37 @@ public nonisolated struct Provenencia_Engine_V1_ConclusionDetail: Sendable {
   fileprivate var _inputs: Provenencia_Engine_V1_PageInputs? = nil
 }
 
-/// Affiliation is one membership of a Person (S17-11): the membership's
-/// association handle, its organization, its role and its dating.
+/// Affiliation is one organization a Person belongs to (S17-21): the
+/// organization, the Vitals block its row goes in, and the person's
+/// memberships in it, in date order.
 public nonisolated struct Provenencia_Engine_V1_Affiliation: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  public var organization: Provenencia_Engine_V1_OrganizationSummary {
+    get {_organization ?? Provenencia_Engine_V1_OrganizationSummary()}
+    set {_organization = newValue}
+  }
+  /// Returns true if `organization` has been explicitly set.
+  public var hasOrganization: Bool {self._organization != nil}
+  /// Clears the value of `organization`. Subsequent reads from it will return its default value.
+  public mutating func clearOrganization() {self._organization = nil}
+
+  public var block: Provenencia_Engine_V1_AffiliationBlock = .unspecified
+
+  public var memberships: [Provenencia_Engine_V1_AffiliationMembership] = []
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public init() {}
+
+  fileprivate var _organization: Provenencia_Engine_V1_OrganizationSummary? = nil
+}
+
+/// AffiliationMembership is one membership: its association handle, the
+/// person's role and its dating.
+public nonisolated struct Provenencia_Engine_V1_AffiliationMembership: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
@@ -7577,15 +7644,6 @@ public nonisolated struct Provenencia_Engine_V1_Affiliation: Sendable {
   public var hasAssociation: Bool {self._association != nil}
   /// Clears the value of `association`. Subsequent reads from it will return its default value.
   public mutating func clearAssociation() {self._association = nil}
-
-  public var organization: Provenencia_Engine_V1_OrganizationSummary {
-    get {_organization ?? Provenencia_Engine_V1_OrganizationSummary()}
-    set {_organization = newValue}
-  }
-  /// Returns true if `organization` has been explicitly set.
-  public var hasOrganization: Bool {self._organization != nil}
-  /// Clears the value of `organization`. Subsequent reads from it will return its default value.
-  public mutating func clearOrganization() {self._organization = nil}
 
   /// absent when the membership has no role
   public var role: Provenencia_Engine_V1_ConclusionTerm {
@@ -7612,7 +7670,6 @@ public nonisolated struct Provenencia_Engine_V1_Affiliation: Sendable {
   public init() {}
 
   fileprivate var _association: Provenencia_Engine_V1_CanonicalEntity? = nil
-  fileprivate var _organization: Provenencia_Engine_V1_OrganizationSummary? = nil
   fileprivate var _role: Provenencia_Engine_V1_ConclusionTerm? = nil
   fileprivate var _dating: Provenencia_Engine_V1_EventDating? = nil
 }
@@ -10202,6 +10259,10 @@ nonisolated extension Provenencia_Engine_V1_FamilyUnitKind: SwiftProtobuf._Proto
 
 nonisolated extension Provenencia_Engine_V1_KinshipPattern: SwiftProtobuf._ProtoNameProviding {
   public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0KINSHIP_PATTERN_UNSPECIFIED\0\u{1}KINSHIP_PATTERN_MARRIAGE_SPOUSES\0\u{1}KINSHIP_PATTERN_BIRTH_PARENTS\0\u{1}KINSHIP_PATTERN_SHARED_PARENT\0\u{1}KINSHIP_PATTERN_PARENT_OF_PARENT\0")
+}
+
+nonisolated extension Provenencia_Engine_V1_AffiliationBlock: SwiftProtobuf._ProtoNameProviding {
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0AFFILIATION_BLOCK_UNSPECIFIED\0\u{1}AFFILIATION_BLOCK_AFFILIATIONS\0\u{1}AFFILIATION_BLOCK_HOUSEHOLDS\0")
 }
 
 nonisolated extension Provenencia_Engine_V1_DerivedRowKind: SwiftProtobuf._ProtoNameProviding {
@@ -21846,7 +21907,51 @@ nonisolated extension Provenencia_Engine_V1_ConclusionDetail: SwiftProtobuf.Mess
 
 nonisolated extension Provenencia_Engine_V1_Affiliation: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".Affiliation"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}association\0\u{1}organization\0\u{1}role\0\u{1}dating\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\u{2}organization\0\u{2}\u{3}block\0\u{1}memberships\0\u{b}association\0\u{b}role\0\u{b}dating\0\u{c}\u{1}\u{1}\u{c}\u{3}\u{1}\u{c}\u{4}\u{1}")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 2: try { try decoder.decodeSingularMessageField(value: &self._organization) }()
+      case 5: try { try decoder.decodeSingularEnumField(value: &self.block) }()
+      case 6: try { try decoder.decodeRepeatedMessageField(value: &self.memberships) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    // The use of inline closures is to circumvent an issue where the compiler
+    // allocates stack space for every if/case branch local when no optimizations
+    // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
+    // https://github.com/apple/swift-protobuf/issues/1182
+    try { if let v = self._organization {
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 2)
+    } }()
+    if self.block != .unspecified {
+      try visitor.visitSingularEnumField(value: self.block, fieldNumber: 5)
+    }
+    if !self.memberships.isEmpty {
+      try visitor.visitRepeatedMessageField(value: self.memberships, fieldNumber: 6)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: Provenencia_Engine_V1_Affiliation, rhs: Provenencia_Engine_V1_Affiliation) -> Bool {
+    if lhs._organization != rhs._organization {return false}
+    if lhs.block != rhs.block {return false}
+    if lhs.memberships != rhs.memberships {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+nonisolated extension Provenencia_Engine_V1_AffiliationMembership: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".AffiliationMembership"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}association\0\u{1}role\0\u{1}dating\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -21855,9 +21960,8 @@ nonisolated extension Provenencia_Engine_V1_Affiliation: SwiftProtobuf.Message, 
       // enabled. https://github.com/apple/swift-protobuf/issues/1034
       switch fieldNumber {
       case 1: try { try decoder.decodeSingularMessageField(value: &self._association) }()
-      case 2: try { try decoder.decodeSingularMessageField(value: &self._organization) }()
-      case 3: try { try decoder.decodeSingularMessageField(value: &self._role) }()
-      case 4: try { try decoder.decodeSingularMessageField(value: &self._dating) }()
+      case 2: try { try decoder.decodeSingularMessageField(value: &self._role) }()
+      case 3: try { try decoder.decodeSingularMessageField(value: &self._dating) }()
       default: break
       }
     }
@@ -21871,21 +21975,17 @@ nonisolated extension Provenencia_Engine_V1_Affiliation: SwiftProtobuf.Message, 
     try { if let v = self._association {
       try visitor.visitSingularMessageField(value: v, fieldNumber: 1)
     } }()
-    try { if let v = self._organization {
+    try { if let v = self._role {
       try visitor.visitSingularMessageField(value: v, fieldNumber: 2)
     } }()
-    try { if let v = self._role {
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 3)
-    } }()
     try { if let v = self._dating {
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 4)
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 3)
     } }()
     try unknownFields.traverse(visitor: &visitor)
   }
 
-  public static func ==(lhs: Provenencia_Engine_V1_Affiliation, rhs: Provenencia_Engine_V1_Affiliation) -> Bool {
+  public static func ==(lhs: Provenencia_Engine_V1_AffiliationMembership, rhs: Provenencia_Engine_V1_AffiliationMembership) -> Bool {
     if lhs._association != rhs._association {return false}
-    if lhs._organization != rhs._organization {return false}
     if lhs._role != rhs._role {return false}
     if lhs._dating != rhs._dating {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}

@@ -187,17 +187,27 @@ func derivedRowsProto(rows []conclusiondetails.DerivedRow) []*engine.DerivedRow 
 	return out
 }
 
-// affiliationsProto maps a Person's memberships in the order given: the
-// association's entity, its organization, its role and its dating.
-func affiliationsProto(rows []persondetail.Affiliation) []*engine.Affiliation {
+// affiliationBlocks maps a Vitals block to its wire block.
+var affiliationBlocks = map[persondetail.AffiliationBlock]engine.AffiliationBlock{
+	persondetail.BlockAffiliations: engine.AffiliationBlock_AFFILIATION_BLOCK_AFFILIATIONS,
+	persondetail.BlockHouseholds:   engine.AffiliationBlock_AFFILIATION_BLOCK_HOUSEHOLDS,
+}
+
+// affiliationsProto maps a Person's organizations in the order given: each
+// organization, its block, and its memberships' association entity, role and
+// dating.
+func affiliationsProto(rows []persondetail.AffiliationRow) []*engine.Affiliation {
 	var out []*engine.Affiliation
 	for _, r := range rows {
-		out = append(out, &engine.Affiliation{
-			Association:  canonicalEntityProto(r.Association),
-			Organization: organizationSummaryProto(r.Organization),
-			Role:         termProto(r.Role),
-			Dating:       eventDatingProto(r.Dating),
-		})
+		pa := &engine.Affiliation{Organization: organizationSummaryProto(r.Organization), Block: affiliationBlocks[r.Block]}
+		for _, m := range r.Memberships {
+			pa.Memberships = append(pa.Memberships, &engine.AffiliationMembership{
+				Association: canonicalEntityProto(m.Association),
+				Role:        termProto(m.Role),
+				Dating:      eventDatingProto(m.Dating),
+			})
+		}
+		out = append(out, pa)
 	}
 	return out
 }

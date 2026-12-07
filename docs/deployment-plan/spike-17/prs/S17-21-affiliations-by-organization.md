@@ -1,9 +1,9 @@
 # S17-21 — Affiliations by organization; Households block
 
-**Status:** Planned
+**Status:** Landed in [#1180](https://github.com/Jake-Robins-Studios/provenencia/pull/1180) (2026-12-06)
 **Spike / slice:** Spike 17 · Slice 5 — Organizations on the Person page
 **Map row:** [`../deployment-plan.md`](../deployment-plan.md#pr-map)
-**Brief:** [S17-D11](../design/S17-D11-affiliations-by-organization.md), board agreed 2026-12-06
+**Brief:** [S17-D11](../design/archive/S17-D11-affiliations-by-organization.md), board agreed 2026-12-06
 **Board:** the Person board [N9V52ewQjxeNvh3Az3YkXQ](https://claude.ai/artifact/N9V52ewQjxeNvh3Az3YkXQ), file `Person Detail - Vitals`, frames `ab-1a`, `ab-1b`, `ab-2`, `ab-3`, `ab-4` and `af-4` (row states), agreed 2026-12-06; the implementer runs locally and opens it, as for S17-11 and S17-12
 **Depends on:** S17-11 (landed [#1167](https://github.com/Jake-Robins-Studios/provenencia/pull/1167)), S17-D11 (board agreed 2026-12-06)
 **Blocks:** S17-13
@@ -27,6 +27,11 @@
 8. **Docs-only lines in the DoD are part of the PR.** Do not skip them.
 
 ---
+
+## Landed
+
+- `main` was 0.74.2 at implementation, not 0.74.0; the minor bump is 0.74.2 to 0.75.0.
+- `PersonAffiliationRowModel` gains a computed `textLines` (the type line when not empty, then `lines`), which the row draws; the plan's macOS table named the same list inline.
 
 ## 1. Objective
 

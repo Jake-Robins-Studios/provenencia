@@ -93,6 +93,7 @@ func TestVocabKeysMatchSeed(t *testing.T) {
 		{"role", string(vocabkey.RoleWitness)},
 		{"role", string(vocabkey.RoleInformant)},
 		{"role", string(vocabkey.RolePallbearer)},
+		{vocabkey.PropertyOrganizationType, string(vocabkey.OrganizationHousehold)},
 		{"relationship_type", string(vocabkey.TermSpouse)},
 		{"relationship_type", string(vocabkey.TermParent)},
 		{"relationship_type", string(vocabkey.TermGrandparent)},
