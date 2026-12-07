@@ -255,12 +255,12 @@ S20-99 — Spike close / docs
 
 Which PRs can run in parallel: the batches are independent of each other, and so are the PRs inside one, except for five links. S20-06 waits on S20-02Q, because a PDF's link opens through `OpenHref` and must keep its case; S20-18 waits on S20-04, whose changes its check counts; S20-19 waits on S20-03, which changes `UpdateArtifact`'s read first; S20-20 waits on S20-10, which changes how the Property create sheet saves; S20-21Q waits on S20-07Q, which changes the same label rule. Six of the seven quick PRs (S20-02Q, S20-07Q, S20-09Q, S20-15Q, S20-16Q, S20-17Q) can ship at once. No PR waits on an answer from the user. Files two PRs edit, where whichever lands second rebases: `macos/App/Platform/L10n.swift` and the string catalog (S20-08, S20-09Q, S20-12); `docs/catalog-caches.md` (S20-11, S20-15Q); `add-workspace-place` (S20-11, S20-12); `add-seeded-vocabulary`'s kind table (S20-12, S20-14, S20-15Q, S20-17Q); `WorkspaceLocationLabels.swift` (S20-07Q, S20-12, S20-21Q); `WorkspaceToolbar.swift` (S20-07Q, S20-21Q); `PropertiesModel.swift` and `PropertiesModelTests` (S20-10, S20-20); `conclusionsummaries`' `compose.go` and `events.go` (S20-13, S20-14).
 
-**Spike 18 closed on 2026-12-07 and Spike 17 on 2026-12-07** ([Spike 18's decisions](../archive/spike-18/README.md#decisions), [Spike 17's decisions](../archive/spike-17/README.md#decisions)).
+**Spikes 18 and 17 closed on 2026-12-07** ([Spike 18's decisions](../archive/spike-18/README.md#decisions), [Spike 17's decisions](../archive/spike-17/README.md#decisions)).
 
 - Spike 17's close wrote "Organizations and households" in the conclusion layer document, corrected its kinds list and deleted the spike's folder. S20-15Q links to that section and adds only what the other two documents lack.
 - The close also added, to the builder question in [`ideas/event-titles-review.md`](../../ideas/event-titles-review.md), two readers that title an Event outside the rule. S20-14 takes the builder and leaves the two readers there.
 - A Context line that names a Spike 17 plan or decision (S17-07's D-5, S17-08's D-12) means that plan in git history before `973812f`, or the decision as Spike 17's decisions note records it.
-- No open Spike 18 PR shares a file with a PR here. S18-33 and S18-38 landed on 2026-12-07; S18-36 changes the kit's text controls, which no PR here edits.
+- Spike 18 closed with every row landed or descoped, so no Spike 18 PR shares a file with a PR here.
 
 **Spike 19 opened on 2026-12-07, after this map was reviewed** ([Spike 19's map](../spike-19/deployment-plan.md)). It puts Observation entry on the Evidence graph's cards and makes the Citation composer a Citation editor, so it is the composer redesign the spike-wide rule waits for. No PR here waits on one of its PRs. These rows share a file with one, and whichever lands second rebases:
 
