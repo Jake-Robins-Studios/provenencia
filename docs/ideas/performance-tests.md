@@ -1,6 +1,51 @@
 # Performance tests
 
-**Status:** idea only, not on the roadmap. Raised by the user on 2026-12-03, after S17-07's CI run failed `TestSameGraphBudgets/persons=4000`. The check "proposal after a promote on its graph, against 1.75 times a warm one" took 56.1 ms against a budget of 55.9 ms. In the same run, the second ratio check used 31.2 ms of a 72.6 ms budget. On the user's Mac both ratios sit near 1.2. The question: should time budgets have shared test infrastructure, so that one noisy sample on a CI runner cannot fail a PR, and a real slowdown still does?
+**Status:** idea, not on the roadmap. The direction is chosen (user, 2026-12-07; see [Direction](#direction-user-2026-12-07)); it waits to be pulled into a spike. Raised by the user on 2026-12-03, after S17-07's CI run failed `TestSameGraphBudgets/persons=4000`. The check "proposal after a promote on its graph, against 1.75 times a warm one" took 56.1 ms against a budget of 55.9 ms. In the same run, the second ratio check used 31.2 ms of a 72.6 ms budget. On the user's Mac both ratios sit near 1.2. The question: should time budgets have shared test infrastructure, so that one noisy sample on a CI runner cannot fail a PR, and a real slowdown still does?
+
+## Direction (user, 2026-12-07)
+
+The full performance check runs on the user's MacBook, in `scripts/check-pr.sh`. CI runs a smaller check that cannot fail on timing. This holds for now, while every PR passes `check-pr` on the Mac before merge, as it already must for the Xcode tests. The Mac is the hardware the app ships on, so its figures are the honest ones, and moving the slow timing tests off CI saves runner time.
+
+The plan has four parts. They can land in this order, each one useful on its own.
+
+### 1. Mark timing tests and give them their own step
+
+- A small shared package, for example `core/internal/perftest`, with no cgo, so packages without SQLite can use it. `databasetest/budget.go` moves into it or calls it.
+- A test that times something, or builds a fixture at the map's Scale, calls `perftest.Budget(t)` first. It does not pick its own sample count or statistic.
+- What the mark does depends on the run:
+  - **Ordinary run, CI and Mac** (`PROVENENCIA_PERF` unset): the test runs at a small scale and checks no budget. This is the same as what verify mode already does at 500 persons, so the code paths keep their correctness coverage everywhere. Budgets never fail here.
+  - **Perf step, Mac only** (`PROVENENCIA_PERF=1`): the test runs at full scale and checks its budget.
+- `check-pr.sh` gains a `go-perf` step. It runs only the marked tests (`go test -run` with the mark's naming, or a skip for unmarked tests), with `-p 1 -parallel 1`, so a budget never shares the cores with another package's tests. It runs after `xcode-test`, last, and has an explicit `-timeout` sized to the slow scale tests. The ordinary `go-test` and `go-verify` steps then finish sooner, because the minutes-long scale fixtures run only once, at full scale, in `go-perf`.
+- `go-perf` runs only on macOS, like `xcode-test`. Anywhere else it is a SKIP.
+- CI does not run `go-perf`. Its two `go test` runs stay as they are and now see only the small-scale, no-budget form of the marked tests.
+
+### 2. Count work where a budget holds "does not touch N rows"
+
+Most of today's budgets guard an algorithm, not a latency. `budgetLocateAtCity` says the write "moves no row of the city's other 2,000 events". `ceilingEditFatherOf2000` "catches only a quadratic slip". `budgetComposeAll` "fails a per-row place graph".
+
+- Add counters the engine can report to a test: rows reprojected, profiles composed, statements run, graph nodes loaded. The S18-41 notes already quote rows touched ("touching 40,282 rows"), so part of this exists.
+- Such a test asserts the count, for example "locating at the city reprojects at most 3 rows". A count does not depend on the machine, so it runs in the ordinary suite, on CI and on the Mac, at the small scale. It is the one performance gate CI keeps.
+- A count does not replace a time budget where the risk is a slower query on the same rows. Those budgets stay, in `go-perf`.
+
+### 3. One decision rule for every time budget, in the helper
+
+- The helper owns the statistic: the median of 7 runs, with a GC before each, in place of each test's own `Fastest(5, …)`.
+- A run over budget measures again with three times as many runs, and fails only if that is over too. This is written into the helper and applies to every budget, so it is a rule of the measurement, not "run it again and hope".
+- `WithinRatio` holds the interleaving that `sameGraphBudget` does by hand.
+- Before `go-perf` starts, `check-pr` reads the Mac's load average (`sysctl -n vm.loadavg`). If the machine is busy, for example with another agent's test run, a budget failure is reported as "machine busy (load X): run check-pr again on an idle machine", not as a slowdown. The gate still answers no. The message says why, so a busy Mac is not mistaken for a regression. Cases two and three above were exactly this.
+- Since the budgets are now measured on the Mac alone, at `-p 1`, each budget is set again from Mac figures, with the history in its comment kept short. The raises made for the CI runner (`budgetWarm`, `budgetComposeAll` and others) can come down.
+
+### 4. Record each figure, to see a slow creep
+
+- `go-perf` writes each budget's figure, with the commit and the date, to a file outside the repo (for example under `~/Library/Application Support/Provenencia/perf-history.jsonl`, or a git-ignored folder).
+- `check-pr` prints, for each budget, the figure, the budget and the last figure recorded on `main`. A budget that has crept 30% shows in the log well before it fails.
+- Later, if wanted: change-point detection over the file, or an A/B run of the base commit and the branch with `benchstat` for a PR that touches a hot path.
+
+### What CI keeps, and what it gives up
+
+- **Keeps:** vet, both `go test` runs, the localizable lint, and the count checks from part 2. Every marked test still runs, at small scale, with no budget. No CI run can fail on timing.
+- **Gives up:** time budgets and full-scale fixtures. A PR merged without a `check-pr` run on the Mac would not be timed. This is the same rule as for the Xcode tests today: `check-pr` on the Mac is the only gate for them.
+- **When this should change:** if a PR is ever merged without the Mac (a second contributor, a phone-only fix, agents in the cloud), the honest move is a self-hosted Mac runner (a Mac mini) that runs `go-perf` and `xcode-test`, not time budgets on the Linux runner.
 
 ## What exists today
 
@@ -55,7 +100,8 @@ They fit the shared fixture at a map's Scale described above.
 
 ## Open questions
 
-- Is a retry an honest test, or does it hide a real regression that is intermittent? Using more samples, not the same count again, is what makes it a measurement and not "run it again and hope". It fits the rule against repeat runs for flaky tests only if the retry rule is written into the helper and applies to every budget.
-- Should absolute budgets run on CI at all, or only in `check-pr` on the Mac, where the Swift side is already gated?
-- Does anything on the Swift side need budgets? `macos/ProvenenciaTests` has none today.
-- How far to migrate: move every existing budget test onto the helpers in one pass (a same-pass cleanup), or only the ratio tests?
+- Is a retry an honest test? Settled by part 3: a retry measures with more runs, the rule lives in the helper, and it applies to every budget.
+- Should absolute budgets run on CI? Settled: no. They run only in `go-perf` on the Mac (user, 2026-12-07).
+- Does anything on the Swift side need budgets? `macos/ProvenenciaTests` has none today. If one is added, it should follow the same rule: marked, skipped in the ordinary run, timed only in a perf step.
+- How far to migrate: move every existing budget test onto the helpers in one pass (a same-pass cleanup), or only the ratio tests? With the mark from part 1, every test that times something has to carry the mark, so the first PR at least touches all of them.
+- Which counters does the engine expose for part 2, and through what: a test-only hook on the commit, or the effect report the writes already return?

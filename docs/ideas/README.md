@@ -69,7 +69,7 @@ Use this folder when something useful pops up mid-work and would otherwise get l
 ### Kit, tooling and refactors
 
 - [`performance-possibilities.md`](performance-possibilities.md) — small speed-ups reviews found in untouched code: the formats preview picker's options rebuilt on every redraw; a depiction's locator parsed per Observation; un-promoting a hub, and a new spelling on a busy organization; a cancelled search still running in Go
-- [`performance-tests.md`](performance-tests.md) — shared timing-test utilities: retry a fail with more samples, a ratio helper, medians, timing tests in their own CI step, fixtures at the map's Scale (user, 2026-12-03); the budgets the organization work has none of
+- [`performance-tests.md`](performance-tests.md) — direction chosen 2026-12-07: full timing checks in `check-pr` on the Mac, CI keeps no time budgets; shared timing-test utilities: retry a fail with more samples, a ratio helper, medians, timing tests in their own CI step, fixtures at the map's Scale (user, 2026-12-03); the budgets the organization work has none of
 - [`kit-layering.md`](kit-layering.md) — the kit's delete impact taking a Features type, one hand-built hover focus ring, page-column metrics and diagram options with one caller, the focus-ring button's pressed dim, a successful Try again dropping the keyboard
 - [`value-formatting.md`](value-formatting.md) — two date formatters, an editor flag in the date draft, integer text, the Timeline reading the Events list's formatting, a Platform formatter importing SwiftUI
 - [`catalog-query-layer.md`](catalog-query-layer.md) — Swift mutations still sent beside a write's effects (Source create and retype, field relabel, Artifact delete); the rest went to Spike 16 slice 6g and Spike 18
