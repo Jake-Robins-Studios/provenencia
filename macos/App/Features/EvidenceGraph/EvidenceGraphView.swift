@@ -795,8 +795,8 @@ private struct EvidenceGraphDocumentBody: View {
     }
 
     private var selectedBridgeID: String? {
-        bridges.contains(where: { $0.id == model.selectedSubjectID })
-            ? model.selectedSubjectID
+        bridges.contains(where: { $0.id == model.selection.single })
+            ? model.selection.single
             : nil
     }
 
@@ -1001,8 +1001,8 @@ private struct EvidenceGraphDocumentBody: View {
         let pressed = pointer.pressedItemAction
         func state(_ id: String) -> EvidenceCanvasCard.State {
             EvidenceCanvasCard.State(
-                isSelected: model.selectedSubjectIDs.contains(id),
-                isActivated: model.activatedSubjectID == id,
+                isSelected: model.selection.ids.contains(id),
+                isActivated: model.selection.activated == id,
                 isConnectingFrom: model.tool?.connectOrigin == id,
                 isDragging: pointer.draggingItemID == id || pointer.draggingPeerIDs.contains(id),
                 canCite: model.canCite,

@@ -65,15 +65,9 @@ final class EvidenceGraphModel {
     var hoverGridY: Int64?
     /// Grid-space point for the connect rubber-band (under cursor).
     var connectHoverPoint: CGPoint?
-    /// Selected cards. A click or a rotor pick holds one; a rectangle holds several.
-    private(set) var selectedSubjectIDs: Set<String> = []
-    /// The only selected card, or nil when none or several are selected. Return,
-    /// Space, and the bridge highlight read this.
-    var selectedSubjectID: String? {
-        selectedSubjectIDs.count == 1 ? selectedSubjectIDs.first : nil
-    }
-    /// Space/Return opened this card for inner controls (cleared on Esc / other select).
-    var activatedSubjectID: String?
+    /// The selected cards, and the one Space or Return opened for its inner controls.
+    /// A click or a rotor pick selects one; a rectangle selects several.
+    var selection = GraphCanvasSelection()
     /// The Artifact file the header select shows. May name a file that is gone;
     /// read ``resolvedFileArtifactID``.
     var selectedFileArtifactID = ""
@@ -404,23 +398,19 @@ final class EvidenceGraphModel {
     /// Replaces the selection with one card (a bridge is allowed), or empties it.
     /// Leaves the Select tool as it was.
     func selectSubject(id: String?) {
-        selectedSubjectIDs = id.map { [$0] } ?? []
-        if activatedSubjectID != id {
-            activatedSubjectID = nil
-        }
+        selection.select(id)
     }
 
     /// Replaces the selection with the cards among `ids` that are on this graph,
     /// including relationship bridges.
     func replacePrimarySelection(_ ids: Set<String>) {
+        selection.replace(ids, within: cardIDs)
+    }
+
+    /// The ids of every card on the graph, bridges included.
+    private var cardIDs: Set<String> {
         let snapshot = currentSnapshot()
-        let cardIDs = Set(
-            (snapshot?.subjects ?? []).map(\.id) + (snapshot?.bridges ?? []).map(\.id)
-        )
-        selectedSubjectIDs = ids.intersection(cardIDs)
-        if let activated = activatedSubjectID, !selectedSubjectIDs.contains(activated) {
-            activatedSubjectID = nil
-        }
+        return Set((snapshot?.subjects ?? []).map(\.id) + (snapshot?.bridges ?? []).map(\.id))
     }
 
     func setShiftSelectHeld(_ held: Bool) {
@@ -429,29 +419,22 @@ final class EvidenceGraphModel {
 
     /// Shift-click: adds a card (a bridge is allowed) to the selection, or removes it.
     func toggleSubjectInSelection(id: String) {
-        var next = selectedSubjectIDs
-        if next.contains(id) {
-            next.remove(id)
-        } else {
-            next.insert(id)
-        }
-        replacePrimarySelection(next)
+        selection.toggle(id, within: cardIDs)
     }
 
     /// A rectangle was released: replaces the selection with its cards, or adds
     /// them when Shift was down. One rectangle per arm, even one that caught nothing.
     func finishRectangleSelection(_ ids: Set<String>, additive: Bool) {
-        replacePrimarySelection(additive ? selectedSubjectIDs.union(ids) : ids)
+        selection.finishMarquee(ids, additive: additive, within: cardIDs)
         if tool == .select { tool = nil }
     }
 
     func activateSubject(id: String) {
-        selectedSubjectIDs = [id]
-        activatedSubjectID = id
+        selection.activate(id)
     }
 
     func deactivateSubject() {
-        activatedSubjectID = nil
+        selection.deactivate()
     }
 
     enum Key: Equatable {
@@ -489,17 +472,17 @@ final class EvidenceGraphModel {
                 tool = nil
                 return KeyEffect(handled: true)
             }
-            if activatedSubjectID != nil {
+            if selection.activated != nil {
                 deactivateSubject()
                 return KeyEffect(handled: true)
             }
-            if !selectedSubjectIDs.isEmpty || hasFocus {
+            if !selection.ids.isEmpty || hasFocus {
                 selectSubject(id: nil)
                 return KeyEffect(handled: true, clearFocus: true)
             }
             return KeyEffect()
         case .return, .space:
-            guard inputMode == .idle, let selectedID = selectedSubjectID else {
+            guard inputMode == .idle, let selectedID = selection.single else {
                 return KeyEffect()
             }
             if key == .return {
@@ -511,7 +494,7 @@ final class EvidenceGraphModel {
         case .arrow(let dx, let dy):
             guard allowsCardMoves, let snapshot = currentSnapshot() else { return KeyEffect() }
             // Subjects first, then bridges, in snapshot order.
-            let selected = selectedSubjectIDs
+            let selected = selection.ids
             var moves = snapshot.subjects
                 .filter { selected.contains($0.id) }
                 .map {
@@ -956,10 +939,7 @@ final class EvidenceGraphModel {
                 subjectID: target.id
             )
             session.apply(effects)
-            selectedSubjectIDs.remove(target.id)
-            if activatedSubjectID == target.id {
-                activatedSubjectID = nil
-            }
+            selection.remove(target.id)
         }
     }
 
@@ -1053,15 +1033,10 @@ final class EvidenceGraphModel {
             groupDragIDs = [anchor]
             return [anchor]
         }
-        let cardIDs = snapshot.subjects.map(\.id) + snapshot.bridges.map(\.id)
-        if cardIDs.contains(anchor), selectedSubjectIDs.contains(anchor) {
-            groupDragIDs = [anchor] + cardIDs.filter {
-                $0 != anchor && selectedSubjectIDs.contains($0)
-            }
-        } else {
-            selectSubject(id: anchor)
-            groupDragIDs = [anchor]
-        }
+        groupDragIDs = selection.dragSet(
+            anchor: anchor,
+            order: snapshot.subjects.map(\.id) + snapshot.bridges.map(\.id)
+        )
         return Set(groupDragIDs)
     }
 

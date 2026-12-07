@@ -335,15 +335,15 @@ struct EvidenceGraphModelTests {
         let store = makeStore()
         let model = makeModel(store: store)
         model.activateSubject(id: "a")
-        #expect(model.selectedSubjectID == "a")
-        #expect(model.activatedSubjectID == "a")
+        #expect(model.selection.single == "a")
+        #expect(model.selection.activated == "a")
         model.selectSubject(id: "b")
-        #expect(model.selectedSubjectID == "b")
-        #expect(model.activatedSubjectID == nil)
+        #expect(model.selection.single == "b")
+        #expect(model.selection.activated == nil)
         model.activateSubject(id: "b")
         model.deactivateSubject()
-        #expect(model.activatedSubjectID == nil)
-        #expect(model.selectedSubjectID == "b")
+        #expect(model.selection.activated == nil)
+        #expect(model.selection.single == "b")
     }
 
     @Test func moveSubjectPersistFailureRevertsAndToasts() async {
@@ -411,7 +411,7 @@ struct EvidenceGraphModelTests {
         let (store, _) = seeded()
         let model = makeModel(store: store, openingSubjectID: "s2")
         await model.prepare()
-        #expect(model.selectedSubjectID == "s2")
+        #expect(model.selection.single == "s2")
         let key = CatalogQueryKey.evidenceGraph(project: model.session.projectKey, graphId: graphID)
         let handle: QueryHandle<EvidenceGraphRows>? = model.session.queryHandle(key)
         let types = model.session.queryHandle(CatalogQueryKey.propertiesWorkspace(project: model.session.projectKey)) as QueryHandle<PropertiesSnapshot>?
@@ -426,12 +426,12 @@ struct EvidenceGraphModelTests {
         // The user selects s1; running prepare() again leaves it.
         model.selectSubject(id: "s1")
         await model.prepare()
-        #expect(model.selectedSubjectID == "s1")
+        #expect(model.selection.single == "s1")
 
         let (bridgeStore, _) = seeded()
         let bridgeModel = makeModel(store: bridgeStore, openingSubjectID: "b1")
         await bridgeModel.prepare()
-        #expect(bridgeModel.selectedSubjectID == "b1")
+        #expect(bridgeModel.selection.single == "b1")
         let bridgeHandle: QueryHandle<EvidenceGraphRows>? = bridgeModel.session.queryHandle(key)
         let bridgeSnapshot = EvidenceGraphSnapshot.build(
             rows: bridgeHandle?.value ?? EvidenceGraphRows(graphId: graphID), types: types?.value?.types ?? [], rules: []
@@ -444,13 +444,13 @@ struct EvidenceGraphModelTests {
         let (goneStore, _) = seeded()
         let goneModel = makeModel(store: goneStore, openingSubjectID: "gone")
         await goneModel.prepare()
-        #expect(goneModel.selectedSubjectID == nil)
+        #expect(goneModel.selection.single == nil)
         #expect(goneModel.openingFocus == nil)
 
         let (plainStore, _) = seeded()
         let plainModel = makeModel(store: plainStore)
         await plainModel.prepare()
-        #expect(plainModel.selectedSubjectID == nil)
+        #expect(plainModel.selection.single == nil)
         #expect(plainModel.openingFocus == nil)
     }
 
@@ -1335,6 +1335,7 @@ struct EvidenceGraphModelTests {
                 positions: [CatalogSubjectPosition(subjectID: "s-uncited", gridX: 0, gridY: 0)]
             )
         )
+        model.activateSubject(id: "s-uncited")
         await model.beginDelete(subjectID: "s-uncited")
         #expect(model.pendingImpact?.target.kind == "subject")
         #expect(model.pendingImpact?.target.ref == "CPR-1")
@@ -1343,6 +1344,8 @@ struct EvidenceGraphModelTests {
         let ok = await model.confirmPendingImpact()
         #expect(ok)
         #expect(model.pendingImpact == nil)
+        #expect(model.selection.ids.contains("s-uncited") == false)
+        #expect(model.selection.activated == nil)
         #expect(store.subjectsByGraph[graphID]?.isEmpty == true)
         // Wait for the invalidated evidenceGraph query to finish reloading.
         let handle: QueryHandle<EvidenceGraphRows>? = model.session.queryHandle(
@@ -2666,17 +2669,17 @@ struct EvidenceGraphModelTests {
         let (_, model) = groupModel()
         model.selectSubject(id: "p1")
         model.toggleSubjectInSelection(id: "p2")
-        #expect(model.selectedSubjectIDs == ["p1", "p2"])
+        #expect(model.selection.ids == ["p1", "p2"])
         model.toggleSubjectInSelection(id: "b1")
-        #expect(model.selectedSubjectIDs == ["p1", "p2", "b1"])
+        #expect(model.selection.ids == ["p1", "p2", "b1"])
         model.toggleSubjectInSelection(id: "p1")
-        #expect(model.selectedSubjectIDs == ["p2", "b1"])
+        #expect(model.selection.ids == ["p2", "b1"])
         model.toggleSubjectInSelection(id: "ghost")
-        #expect(model.selectedSubjectIDs == ["p2", "b1"])
+        #expect(model.selection.ids == ["p2", "b1"])
         model.activateSubject(id: "p3")
         model.toggleSubjectInSelection(id: "p3")
-        #expect(model.selectedSubjectIDs.isEmpty)
-        #expect(model.activatedSubjectID == nil)
+        #expect(model.selection.ids.isEmpty)
+        #expect(model.selection.activated == nil)
         model.replacePrimarySelection(["p1", "p2"])
         #expect(model.beginGroupDrag(anchor: "p1") == ["p1", "p2"])
     }
@@ -2685,14 +2688,14 @@ struct EvidenceGraphModelTests {
         let (_, model) = groupModel()
         model.toggleSelect()
         model.finishRectangleSelection(["p1", "p2"], additive: false)
-        #expect(model.selectedSubjectIDs == ["p1", "p2"])
+        #expect(model.selection.ids == ["p1", "p2"])
         #expect(model.tool == nil)
         model.selectSubject(id: "p3")
         model.finishRectangleSelection(["p1"], additive: true)
-        #expect(model.selectedSubjectIDs == ["p1", "p3"])
+        #expect(model.selection.ids == ["p1", "p3"])
         model.toggleSelect()
         model.finishRectangleSelection([], additive: false)
-        #expect(model.selectedSubjectIDs.isEmpty)
+        #expect(model.selection.ids.isEmpty)
         #expect(model.tool == nil)
         model.toggleSelect()
         model.selectSubject(id: "p1")
@@ -2703,15 +2706,15 @@ struct EvidenceGraphModelTests {
     @Test func rectangleSelectionKeepsBridges() {
         let (_, model) = groupModel()
         model.replacePrimarySelection(["p1", "b1"])
-        #expect(model.selectedSubjectIDs == ["p1", "b1"])
+        #expect(model.selection.ids == ["p1", "b1"])
         model.selectSubject(id: "b1")
-        #expect(model.selectedSubjectID == "b1")
+        #expect(model.selection.single == "b1")
         model.replacePrimarySelection(["p1", "p2"])
-        #expect(model.selectedSubjectID == nil)
+        #expect(model.selection.single == nil)
         model.tool = .select
         model.selectSubject(id: nil)
         #expect(model.tool == .select)
-        #expect(model.selectedSubjectIDs.isEmpty)
+        #expect(model.selection.ids.isEmpty)
     }
 
     @Test func groupDragKeepsTheSet() {
@@ -2719,14 +2722,14 @@ struct EvidenceGraphModelTests {
         model.replacePrimarySelection(["p1", "p2"])
         #expect(model.beginGroupDrag(anchor: "p1") == ["p1", "p2"])
         #expect(model.groupDragIDs == ["p1", "p2"])
-        #expect(model.selectedSubjectIDs == ["p1", "p2"])
+        #expect(model.selection.ids == ["p1", "p2"])
         model.replacePrimarySelection(["p1", "b1"])
         #expect(model.beginGroupDrag(anchor: "b1") == ["b1", "p1"])
         #expect(model.groupDragIDs == ["b1", "p1"])
-        #expect(model.selectedSubjectIDs == ["b1", "p1"])
+        #expect(model.selection.ids == ["b1", "p1"])
         #expect(model.beginGroupDrag(anchor: "p3") == ["p3"])
         #expect(model.groupDragIDs == ["p3"])
-        #expect(model.selectedSubjectIDs == ["p3"])
+        #expect(model.selection.ids == ["p3"])
     }
 
     @Test func arrowMovesEachSelectedSubject() {
@@ -2813,7 +2816,7 @@ struct EvidenceGraphModelTests {
         let effect = grouped.handleKey(.escape, hasFocus: false)
         #expect(effect.handled)
         #expect(grouped.tool == nil)
-        #expect(grouped.selectedSubjectIDs == ["p1", "p2"])
+        #expect(grouped.selection.ids == ["p1", "p2"])
         #expect(L10n.string(L10n.EvidenceGraph.toolSelectHelp) == "Hold Shift to select")
     }
 
