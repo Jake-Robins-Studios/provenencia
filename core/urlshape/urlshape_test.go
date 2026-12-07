@@ -71,28 +71,48 @@ func TestOpenHref(t *testing.T) {
 			t.Fatalf("OpenHref(%q) = %v, want ErrInvalid", s, err)
 		}
 	}
-	href, err = OpenHref("HTTPS://Example.COM/Record")
-	if err != nil {
-		t.Fatal(err)
-	}
-	if href != "https://example.com/record" {
-		t.Fatalf("OpenHref mixed case = %q", href)
+	for in, want := range map[string]string{
+		"HTTPS://Example.COM/Record":                        "https://example.com/Record",
+		"https://drive.google.com/file/d/1AbCdEfGhIjK/view": "https://drive.google.com/file/d/1AbCdEfGhIjK/view",
+		"Archives.Norfolk.gov.uk/Catalogue/PD28-47":         "https://archives.norfolk.gov.uk/Catalogue/PD28-47",
+	} {
+		href, err := OpenHref(in)
+		if err != nil {
+			t.Fatalf("OpenHref(%q) = %v", in, err)
+		}
+		if href != want {
+			t.Fatalf("OpenHref(%q) = %q, want %q", in, href, want)
+		}
 	}
 }
 
-func TestCanonicalLowercases(t *testing.T) {
-	got, err := Canonical("HTTPS://Example.COM/Record")
-	if err != nil {
-		t.Fatal(err)
+// TestCanonical holds the rule that only the scheme and the host are folded:
+// a path, a query, a fragment or user info keeps the case it was typed in.
+func TestCanonical(t *testing.T) {
+	tests := []struct {
+		name string
+		in   string
+		want string
+	}{
+		{name: "scheme and host fold, path keeps case", in: "HTTPS://Example.COM/Record", want: "https://example.com/Record"},
+		{name: "drive file id keeps case", in: "https://drive.google.com/file/d/1AbCdEfGhIjK/view", want: "https://drive.google.com/file/d/1AbCdEfGhIjK/view"},
+		{name: "query and fragment keep case", in: "https://Example.org/Search?Surname=McLeod#Top", want: "https://example.org/Search?Surname=McLeod#Top"},
+		{name: "query with no path", in: "HTTP://Example.org?Id=AbC", want: "http://example.org?Id=AbC"},
+		{name: "port", in: "https://Example.org:8443/A", want: "https://example.org:8443/A"},
+		{name: "user info keeps case", in: "https://Ann@Example.org/A", want: "https://Ann@example.org/A"},
+		{name: "scheme-less host", in: "WWW.URL.COM", want: "www.url.com"},
+		{name: "scheme-less host and path", in: "Archives.Norfolk.gov.uk/Catalogue/PD28-47", want: "archives.norfolk.gov.uk/Catalogue/PD28-47"},
+		{name: "surrounding space trimmed", in: "  https://Example.org/A  ", want: "https://example.org/A"},
 	}
-	if got != "https://example.com/record" {
-		t.Fatalf("Canonical = %q", got)
-	}
-	got, err = Canonical("WWW.URL.COM")
-	if err != nil {
-		t.Fatal(err)
-	}
-	if got != "www.url.com" {
-		t.Fatalf("Canonical scheme-less = %q", got)
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got, err := Canonical(tt.in)
+			if err != nil {
+				t.Fatalf("Canonical(%q) = %v", tt.in, err)
+			}
+			if got != tt.want {
+				t.Fatalf("Canonical(%q) = %q, want %q", tt.in, got, tt.want)
+			}
+		})
 	}
 }
