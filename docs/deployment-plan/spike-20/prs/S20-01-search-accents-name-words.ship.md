@@ -75,7 +75,7 @@ Head `3a23c0de6`. Gate PASS. F-6 done: corpus seed `testdata/fuzz/FuzzSnippetAro
 Merged `origin/main` (`b200c8bff`, S19-02 plan docs only) → `e3387db0c`; gate PASS.
 
 ## Result
-Gate PASS · open: none · follow-ups: stored comparison keys in the search index (pre-existing per-keystroke re-fold; home to the user) · to user: —
+Gate PASS · open: none · follow-ups: stored comparison keys in the search index → S20-22 on the map (user, 2026-12-07) · to user: —
 
 ## Cost
 Plan: 4,555 words (check-plan-docs info line).
@@ -90,4 +90,4 @@ Plan: 4,555 words (check-plan-docs info line).
 | 2 | MNT | opus | 50k |
 | 2 | SEC+PRF | opus | 53k |
 | 2F | implementer | sonnet | 77k |
-| | **Total** | | **757k** |
+| | **Total** | | **738k** |

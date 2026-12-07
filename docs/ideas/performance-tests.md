@@ -20,6 +20,8 @@ It happened again on the Mac on 2026-12-04, during S17-19's first fix round (#11
 
 A third case came up on 2026-12-06, during S18-30 (#1175), which does not touch `conclusionsummaries`. `TestCraftedEventPlaces/4,000_places` takes about 323 s by itself on `main`, more than half of Go's default 600 s per-package timeout. A `check-pr` run that shared the Mac with other test runs went over that timeout and failed both `go-test` and `go-verify`. The next run, on an idle machine, passed. This is not a budget miss. One test's own running time leaves the package so little headroom that machine load decides whether the gate passes. `check-pr.sh` runs `go test` with no `-timeout`, so it gets the default.
 
+A fourth Go case came up on 2026-12-07, in CI for S20-01 (#1195), which does not touch `persondetail`. `TestTimelineBudgets/warm` took 66.3 ms against its 50 ms absolute budget on the runner. On the user's Mac it reads in about 19 ms on both the branch and `main` (three runs each), so the runner, not the code, missed the budget. It is the case the open question "should absolute budgets run on CI at all" is about.
+
 A Swift case came up on 2026-12-03, during S18-12 (#1113), which does not touch list merging: `CatalogListMergeTests.listRowsLargeWriteTakesTheOnePass` failed once on the gate and passed on the next run.
 
 ## Possible shape
