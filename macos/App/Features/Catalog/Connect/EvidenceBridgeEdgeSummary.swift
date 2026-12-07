@@ -47,7 +47,7 @@ enum EvidenceBridgeEdgeSummary {
         var endpointAID = bridge.endpointAID
         var endpointBID = bridge.endpointBID
         if endpointAID == nil || endpointBID == nil,
-           let resolved = bridges.map({ $0[bridge.id] }) ?? snapshot.bridges.first(where: { $0.id == bridge.id }) {
+           let resolved = bridges.map({ $0[bridge.id] }) ?? snapshot.bridge(id: bridge.id) {
             endpointAID = endpointAID ?? resolved.endpointAID
             endpointBID = endpointBID ?? resolved.endpointBID
         }
