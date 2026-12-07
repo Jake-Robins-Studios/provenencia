@@ -1,6 +1,7 @@
 # S18-38 — The fake seeds what Go composes
 
-**Status:** Planned
+**Status:** Landed in #1184 (2026-12-06)
+**Landed:** The fake's changes are one commit, since the steps edit the same functions. `conclusionDetailLoadsAPersonsNameValuesAndOutcomes` became `conclusionDetailLoadsWhatTheStoreSeeds` (the reconciliation half went, D-13), and T-1 also asserts `conclusionNotFound`'s message. `multiDateField` and `typeField` take the `counts:` their callers mean, and `dateField` states its own. `releaseDuringALoadNeverLandsOnTheNewHandle` sees the released load answer through `heldCatalogProjectDir` (the call holds the session as it reads), since a held call now records before it waits. `getPropertiesWorkspace` and `moveToSource` lost an unneeded `try`. Built on `c80606357`, with the §4 rows still true.
 **Spike / slice:** Spike 18 · Batch 11 — Boards and the test fake
 **Map row:** [`../deployment-plan.md`](../deployment-plan.md#pr-map)
 **Brief:** — (no chrome change: the PR changes the DEBUG-only test fake, its tests, one Go test and its testdata; no view is touched)
