@@ -249,7 +249,7 @@ Decided 2026-12-01. **The card's AppKit pieces are built as a small, contained c
 | **Canvas kit** (content-agnostic, beside `GraphCanvas`) | The field, the type-ahead picker, the toggle, the button, the focus ring, the live-item host (swapping a painted item for live controls and back), the focus model ([section 7](#7-keyboard-and-voiceover)) | No Evidence, catalog or store types, like `GraphCanvas` today |
 | **Evidence card** (in `EvidenceGraph`) | The card's layout, the row (saved, open, editing, saving, error), the add-row form, the footer, the bridge card | Composes the canvas kit. Knows about Observations; never talks to the store directly |
 
-Both layers use the kit's tokens (`PVColor`, `PVSpacing`, type styles) and paint through `PVPainter`. Where a piece looks like an existing `PV*` component, it looks the same: the AppKit version is a second implementation of the same design, not a new design.
+Both layers use the kit's tokens (`PVColor`, `PVSpacing`, type styles) and paint through `PVPainter`. **The pieces may diverge from the `PV*` controls** (user, 2026-12-07): the card has its own visual style and key path, so these controls will likely be more bespoke than the rest of the app's, and today's combo box and field are not constraints. What they share is the pure rules underneath (matching, highlight, spoken text) where those fit.
 
 **Each component splits the same way:**
 

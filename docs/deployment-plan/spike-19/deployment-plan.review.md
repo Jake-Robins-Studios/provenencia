@@ -10,7 +10,6 @@
 
 ## Writer's own calls
 
-- S19-08 waits on Spike 18's S18-36 (the kit's invalid mark), so the canvas row's error matches the kit. If S18-36 stalls on its brief, the dependency can drop and the row adopt the mark later.
 - The canvas kit lives in `macos/App/Features/GraphCanvas/Kit/`, and the cards' focus model is part of it.
 
 ## Round 1
@@ -24,7 +23,7 @@ Every Observation write reloads the whole graph today: the `observations` effect
 **Answer:** Fixed — the working rule is now "The canvas's focus model owns the cards; the floats are SwiftUI focus sections". S19-19 links the regions idea. The Control-Tab choice is To user.
 
 ### K-3 · blocker · The canvas type-ahead picker re-solves `PVComboBox`'s rules
-**Answer:** Fixed — S19-04 calls `PVComboBoxMatch.filter` and `.returnAction`, `PVComboBoxHighlight`, `PVPopupListHighlight` / `PVPopupListSpeech`, and presents through `pvPopupList` where the anchor allows.
+**Answer:** Fixed in part — S19-04 reuses the pure matching, highlight and speech rules where they fit. The user (2026-12-07) does not want the kit combo box's look or behavior to constrain the canvas picker, so its look, its key path and how its list presents are the card's; a rule it does not reuse is named in its plan.
 
 ### K-4 · blocker · S19-05 extracts only the property half
 **Answer:** Fixed — S19-05 takes the bridge drafts and `connectRules` too; S19-12 first moves the depiction draft out of `CitationComposerModel+Depiction` into a model the sheet hosts. The working rule says no sheet hosts a `CitationComposerModel`.
@@ -42,7 +41,7 @@ Every Observation write reloads the whole graph today: the `observations` effect
 **Answer:** Fixed — working rule "What a place remembers on Back has one shape"; S19-06 settles it and updates `add-workspace-location` and `PVScrollMemory`; S19-17 uses it.
 
 ### K-9 · major · Spike 18 overlap: S18-36 changes the kit's invalid look
-**Answer:** Fixed — working rule "The canvas kit draws errors the way the kit does"; S19-08 depends on S18-36, and Spike 18's S18-36 scope entry names S19-08.
+**Answer:** Moot — the user is descoping S18-36 (2026-12-07). The working rule "The canvas controls are bespoke where the card needs them" has S19-D3 draw a row's error with a mark that is not colour alone, and spoken; no dependency on Spike 18.
 
 ### K-10 · major · Docs each PR makes false are not named
 **Answer:** Fixed — S19-12 names `add-depiction-value` and `docs/catalog-caches.md`; S19-03 names `GraphCanvas/README.md`'s item contract; S19-01 names the `docs/` EvidenceGraph names; S19-23 names `add-workspace-place` and `docs/catalog-caches.md`.

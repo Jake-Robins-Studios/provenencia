@@ -70,7 +70,7 @@ These are the calls for this spike. PR plans treat them as binding.
 - **The Citation editor keeps two columns beside the viewer at every width.** The Citation's fields and the metadata board, which replaces `CitationMetadataSheet`. The board column collapses (an accordion if the board says so). `CitationComposerColumnLayout.panel` goes. The S19-D9 board's small changes (buttons moved, column widths) are in S19-17's scope once agreed (user, 2026-12-07). The board's own UI is hosted as it is. Binds S19-17.
 - **The canvas's focus model owns the cards; the floats are SwiftUI focus sections.** A plain Swift type in the canvas kit holds the cards region (cards, then each card's parts) with pure key rules; views draw the ring where it says; VoiceOver groups for the cards come from the same tree. The add-card toolbar (whose focus `EvidenceGraphPalette` already owns through `FocusState<EvidenceGraphFocus?>`) and the Citations control are `.focusSection()` regions, the mechanism [`ideas/keyboard-regions.md`](../../ideas/keyboard-regions.md) plans for the whole window, so the app gets one region mechanism and the canvas is "one region whose stops are its own business". Keyboard navigation follows `NSApp.isFullKeyboardAccessEnabled`. Return goes down a level, Escape up ([feature §7](evidence-entry-on-cards.md#7-keyboard-and-voiceover)). The key that leaves the graph, which keeps Tab for its cards, is open (see the [review log](deployment-plan.review.md#to-user)). Binds S19-18 to S19-21.
 - **Every graph shortcut is a Graph menu item first.** The menu reads the graph's model through focused scene values (as `ConclusionSectionsFocusedKey` does), not a shared coordinator, and S19-22 records this in `docs/macos-client-patterns.md` as the pattern for page-scoped commands, beside the window-wide `WindowCoordinators` one. Add-card items come from `EvidencePrimaryKind`, so a new kind adds its item. S19-22 checks the proposed keys against the app's menus and macOS's list. Binds S19-22.
-- **The canvas kit draws errors the way the kit does.** S18-36 (Spike 18, brief S18-D2) gives `PVInput` and `PVComboBox` an invalid mark that is not colour and speaks the error. The canvas field and picker adopt that mark, and S19-D3's row with an error draws it. S19-08 depends on S18-36; Spike 18's map names it. Binds S19-08.
+- **The canvas controls are bespoke where the card needs them.** The card has its own visual style and its own key path, so the canvas field, picker and toggle may look and behave differently from `PVInput`, `PVComboBox` and the kit's toggle; today's kit controls are not a constraint (user, 2026-12-07). They still use the kit's tokens and `PVPainter`, and they reuse the kit's pure rules where those fit (the combo box's matching and the popup list's speech), so a matching or speech fix reaches both. A row's error shows a mark that is not colour alone and is spoken; S19-D3 draws it. Binds S19-03, S19-04, S19-08.
 - **No Citation window.** Open in new window is out (user, 2026-12-07) → [`ideas/citation-window.md`](../../ideas/citation-window.md).
 - **No structure shortcuts.** Placing or pasting a cluster is Spike 21 (user, 2026-12-07).
 
@@ -87,7 +87,7 @@ These are the calls for this spike. PR plans treat them as binding.
 | S19-24Q | Citations listed oldest first | 2 | Go: `sqlListByArtifact` orders by `c.id`; the composer's pickers follow | — | — | `quick-pr` | Scoped |
 | S19-06 | The Citations control | 2 | Swift: floating control with Artifact switcher, Open, Citations, selection per Artifact, collapse; Add property opens the composer on the selected Citation | S19-D1 | S19-01, S19-24Q, S19-D1 | — | Scoped |
 | S19-07 | New, Edit and Delete Citation from the control | 2 | Swift: New Citation and the context menu; composer entries for a new and an edited Citation; Save returns with it selected | S19-D2 | S19-06, S19-D2 | — | Scoped |
-| S19-08 | Add property on the card | 3 | Swift: the new card and the live row for text, integer, term and boolean; Enter, Escape, click-off and the fresh row | S19-D3 | S19-02, S19-04, S19-05, S19-06, S19-23, S18-36, S19-D3 | — | Scoped |
+| S19-08 | Add property on the card | 3 | Swift: the new card and the live row for text, integer, term and boolean; Enter, Escape, click-off and the fresh row | S19-D3 | S19-02, S19-04, S19-05, S19-06, S19-23, S19-D3 | — | Scoped |
 | S19-09 | A negative row | 3 | Swift: the polarity toggle on the open row, and how a negative row reads | S19-D3 | S19-08 | — | Scoped |
 | S19-10 | Edit a saved row on the card | 3 | Swift: clicking a value opens the row inline; the pencil-to-composer path goes | S19-D3 | S19-08 | — | Scoped |
 | S19-11 | Name, date and structured values in a sheet | 3 | Swift: the row opens a sheet with the existing editor; saving finishes the row | S19-D4 | S19-08, S19-D4 | — | Scoped |
@@ -177,7 +177,6 @@ Which PRs can run in parallel: S19-05, S19-23 and S19-24Q beside S19-01 to S19-0
 S19-01 ──▶ S19-02 ──▶ S19-03 ──▶ S19-04 ──┐
 S19-05 ───────────────────────────────────┤
 S19-23 ───────────────────────────────────┤
-S18-36 (Spike 18) ────────────────────────┤
 S19-24Q ─▶ S19-06
 S19-01 ──▶ S19-06 ──▶ S19-07              │
            S19-06 ────────────────────────┴──▶ S19-08
@@ -222,7 +221,7 @@ Input to [`plan-pr`](../../../.agents/skills/plan-pr/SKILL.md). Link, do not res
 
 #### S19-04 — Canvas kit: type-ahead picker and toggle
 
-**Ships.** A type-ahead picker (typing filters, arrows move, Enter picks, Escape clears then leaves) and a toggle, in the kit with layout, state, view and hosted-window tests, and in the gallery. The picker calls the kit's pure rules rather than re-solving them: `PVComboBoxMatch.filter` and `.returnAction`, `PVComboBoxHighlight`, and `PVPopupListHighlight` / `PVPopupListSpeech`; its list presents through `pvPopupList` with an `anchorRect` where that fits. Only the field is new.
+**Ships.** A type-ahead picker (typing filters, arrows move, Enter picks, Escape clears then leaves) and a toggle, in the kit with layout, state, view and hosted-window tests, and in the gallery. Its look and its key path are the card's, not `PVComboBox`'s. It calls the kit's pure rules where they fit rather than re-solving them: `PVComboBoxMatch.filter`, `PVComboBoxHighlight`, and `PVPopupListHighlight` / `PVPopupListSpeech`. Where the card's path needs a different rule, the plan says which and why. Whether its list presents through `pvPopupList` is the plan's call.
 **Not this PR.** Property lists or any Evidence type (S19-08).
 **Check.** In the gallery, type to filter a list of 300 items, pick with Enter, clear with Escape, and flip the toggle with Space; the README lists both.
 **Context.** Same as S19-03; `PVComboBox.swift`, `PVPopupList.swift`.
@@ -269,7 +268,7 @@ Input to [`plan-pr`](../../../.agents/skills/plan-pr/SKILL.md). Link, do not res
 
 #### S19-08 — Add property on the card
 
-**Ships.** The card from S19-D3, painted from S19-02's layout, with shadows falling downward and cached images in the live views' color space. Add property makes the card live: the property picker, then the value field for text, integer, term and boolean, through the S19-05 model onto the selected Citation. Enter saves and opens a fresh row; Escape steps back; a click off the card closes the row. The open row's draft is a `PVInlineDraft` held by the card controller, so it joins the unsaved-work check. A save goes through S19-23's patch. A row's error draws S18-36's mark.
+**Ships.** The card from S19-D3, painted from S19-02's layout, with shadows falling downward and cached images in the live views' color space. Add property makes the card live: the property picker, then the value field for text, integer, term and boolean, through the S19-05 model onto the selected Citation. Enter saves and opens a fresh row; Escape steps back; a click off the card closes the row. The open row's draft is a `PVInlineDraft` held by the card controller, so it joins the unsaved-work check. A save goes through S19-23's patch. A row's error shows S19-D3's mark, which is not colour alone, and is spoken.
 **Not this PR.** Polarity (S19-09), editing (S19-10), sheets (S19-11, S19-12), the context menu (S19-13).
 **Check.** Bar 3 on the 110-Subject Source; with no Citation, Add property points at New Citation.
 **Context.** Working rules "The row's key flow", "The canvas form is hand-built AppKit", "Refactor before building"; [feature §3, §3a](evidence-entry-on-cards.md#3-entry-on-the-subject-card); [`unsaved-work.md`](../spike-18/unsaved-work.md).
