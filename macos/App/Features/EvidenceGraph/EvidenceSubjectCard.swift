@@ -57,7 +57,7 @@ enum EvidenceSubjectCard {
         let origin = origin(for: placed, dragOffset: dragOffset)
         var actions: [GraphCanvasActionTarget] = []
         for id in [editActionID, deleteActionID] {
-            if let hit = layout.centeredHit(id, origin: origin, minSize: 0) {
+            if let hit = layout.hit(id, origin: origin) {
                 actions.append(GraphCanvasActionTarget(id: id, frame: hit))
             }
         }
@@ -78,10 +78,10 @@ enum EvidenceSubjectCard {
             }
         } else {
             // The handle row and the Unpromote square are the painted rects, not the full-width band.
-            if let handle = layout.centeredHit(openHandleActionID, origin: origin, minSize: 0) {
+            if let handle = layout.hit(openHandleActionID, origin: origin) {
                 actions.append(GraphCanvasActionTarget(id: openHandleActionID, frame: handle))
             }
-            if let slot = layout.centeredHit(unpromoteActionID, origin: origin, minSize: 0) {
+            if let slot = layout.hit(unpromoteActionID, origin: origin) {
                 actions.append(unpromoteTarget(frame: slot))
             }
         }

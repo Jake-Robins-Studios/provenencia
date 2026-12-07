@@ -7,11 +7,7 @@ import Testing
 @MainActor
 struct EvidenceCardPartLayoutTests {
     private func row(_ observation: CatalogObservation) -> EvidenceCardRowLayout {
-        let leading = EvidenceCitedPropertyMarks.leadingInset(shell: 13)
-        return EvidenceCardRowLayout(
-            observation: observation, width: 264, leading: leading, trailing: 13,
-            valueWidth: 264 - leading - 13 - 20, orders: NameFormatOrders()
-        )
+        EvidenceCardRowLayout(observation: observation, width: 264, paddingX: 13, orders: NameFormatOrders())
     }
 
     @Test func rowHeightFollowsItsValue() throws {
@@ -47,6 +43,19 @@ struct EvidenceCardPartLayoutTests {
         #expect(row(likeness).height >= 60)
     }
 
+    @Test func growingARowMovesItsPartsTogether() throws {
+        let short = row(observation(0))
+        let grown = short.grown(by: 20)
+        #expect(grown.height == short.height + 20)
+        #expect(grown.rect.height == grown.height)
+        #expect(grown.pencil.midY == grown.height / 2)
+        guard case .text(let slot) = grown.value else {
+            Issue.record("a text row holds a text value")
+            return
+        }
+        #expect(slot.rect.height == grown.height - 30)
+    }
+
     @Test func headerHitsCentreOnIcons() {
         let subject = EvidenceCardHeaderLayout(
             title: "James Robins", typeLine: "Person", style: .subject, width: 264, paddingX: 13, minHeight: 28
@@ -73,13 +82,16 @@ struct EvidenceCardPartLayoutTests {
 
     @Test func footerPartsSplitHandleAndSlot() throws {
         let promoted = EvidenceCardFooterLayout(promoted: true, width: 264, paddingX: 13)
-        guard case .promoted(let handle, let hairline, let slot) = promoted.content else {
+        guard case .promoted(let handle, let hairline, let slot, let ref, let name, let chevron) = promoted.content else {
             Issue.record("a promoted footer holds a handle and a slot")
             return
         }
         #expect(slot == CGRect(x: 264 - 36, y: 0, width: 36, height: 36))
         #expect(hairline.maxX == slot.minX)
         #expect(handle.maxX == hairline.minX)
+        #expect(ref.minX == 13 && ref.midY == 18)
+        #expect(name.minX > ref.maxX && name.maxX <= chevron.minX)
+        #expect(chevron.maxX < handle.maxX)
         #expect(promoted.height == 36)
 
         let promote = EvidenceCardFooterLayout(promoted: false, width: 264, paddingX: 13)

@@ -70,7 +70,7 @@ struct EvidenceCardLayoutTests {
             #expect(abs(slot.maxY - layout.size.height) < 0.5)
             let handle = try #require(layout.regions[EvidenceSubjectCard.openHandleActionID])
             let footer = EvidenceCardFooterLayout(promoted: true, width: layout.size.width, paddingX: EvidenceSubjectCardLayout.paddingX)
-            guard case .promoted(let part, _, _) = footer.content else {
+            guard case .promoted(let part, _, _, _, _, _) = footer.content else {
                 Issue.record("a promoted footer holds a handle")
                 return
             }

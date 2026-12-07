@@ -154,7 +154,7 @@ private extension EvidenceCardView {
         }
         paintSubjectShell(
             placed: placed, style: style, selected: selected, dragging: state.isDragging,
-            height: layout.size.height, painter: painter
+            width: layout.size.width, height: layout.size.height, painter: painter
         )
         let cardRect = CGRect(origin: .zero, size: layout.size)
         painter.beginClip(cardRect, radius: PVRadius.md)
@@ -254,10 +254,11 @@ private extension EvidenceCardView {
         style: PVKindColors,
         selected: Bool,
         dragging: Bool,
+        width: CGFloat,
         height: CGFloat,
         painter: PVPainter
     ) {
-        let rect = CGRect(x: 0, y: 0, width: EvidenceSubjectCard.width, height: height)
+        let rect = CGRect(x: 0, y: 0, width: width, height: height)
         if selected {
             painter.fillRound(rect.insetBy(dx: -3, dy: -3), radius: PVRadius.md + 2, PVColor.graphRing)
         }
@@ -433,7 +434,7 @@ private extension EvidenceCardView {
         let rect = footer.frame(footer.part.rect)
         painter.fill(rect, style.band)
         switch footer.part.content {
-        case .promoted(let handleLocal, let hairline, let slotLocal):
+        case .promoted(let handleLocal, let hairline, let slotLocal, let refLocal, let nameLocal, let chevronLocal):
             guard let membership = subject.membership else { return }
             let handle = footer.frame(handleLocal)
             let slot = footer.frame(slotLocal)
@@ -442,7 +443,7 @@ private extension EvidenceCardView {
             if hot || down { painter.fill(handle, style.ink.opacity(down ? 0.18 : 0.10)) }
             painter.text(
                 membership.entity.ref,
-                in: CGRect(x: EvidenceSubjectCardLayout.paddingX, y: rect.midY - 7, width: 72, height: 14),
+                in: footer.frame(refLocal),
                 font: EvidenceCardFonts.footerRef, color: style.ink, lines: 1
             )
             let stored = ConclusionSummaryDisplay.namedTitle(membership: membership, orders: orders)
@@ -454,10 +455,10 @@ private extension EvidenceCardView {
             }
             painter.text(
                 name,
-                in: CGRect(x: EvidenceSubjectCardLayout.paddingX + 78, y: rect.midY - 8, width: handle.width - 120, height: 16),
+                in: footer.frame(nameLocal),
                 font: EvidenceCardFonts.footerName(italic: italic), color: style.ink, lines: 1
             )
-            painter.symbol(PVSymbol.chevronForward, in: CGRect(x: handle.maxX - 27, y: rect.midY - 7, width: 14, height: 14), style.ink)
+            painter.symbol(PVSymbol.chevronForward, in: footer.frame(chevronLocal), style.ink)
             painter.fill(footer.frame(hairline), style.line)
             let unpromoteDown = pressed == EvidenceSubjectCard.unpromoteActionID
             if unpromoteDown || hovered == EvidenceSubjectCard.unpromoteActionID {

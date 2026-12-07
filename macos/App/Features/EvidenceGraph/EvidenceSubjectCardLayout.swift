@@ -68,14 +68,9 @@ struct EvidenceSubjectCardLayout: Equatable, Sendable {
         }
         bodyEnd = y
 
-        let leading = EvidenceCitedPropertyMarks.leadingInset(shell: Self.paddingX)
-        let valueWidth = width - leading - Self.paddingX - 20
         let rowParts = placed.isCited
             ? placed.observations.map {
-                EvidenceCardRowLayout(
-                    observation: $0, width: width, leading: leading, trailing: Self.paddingX,
-                    valueWidth: valueWidth, orders: orders
-                )
+                EvidenceCardRowLayout(observation: $0, width: width, paddingX: Self.paddingX, orders: orders)
             }
             : []
         let addPart = EvidenceCardAddRowLayout(quiet: !placed.isCited, width: width, paddingX: Self.paddingX)
@@ -101,11 +96,7 @@ struct EvidenceSubjectCardLayout: Equatable, Sendable {
         var y = bodyEnd
         rows = []
         if isCited {
-            y += Self.bodyGap + EvidenceCardRowLayout.hairline
-            for part in parts {
-                rows.append(EvidenceCardPlaced(origin: CGPoint(x: 0, y: y), part: part))
-                y += part.height + EvidenceCardRowLayout.hairline
-            }
+            (rows, y) = EvidenceCardRowLayout.stacked(parts, from: y + Self.bodyGap + EvidenceCardRowLayout.hairline)
             add = EvidenceCardPlaced(origin: CGPoint(x: 0, y: y), part: addPart)
             y += addPart.height + EvidenceCardRowLayout.hairline
             footer.origin = CGPoint(x: 0, y: y)
@@ -132,14 +123,11 @@ struct EvidenceSubjectCardLayout: Equatable, Sendable {
             EvidenceSubjectCard.editActionID: header.frame(header.part.editHit),
             EvidenceSubjectCard.deleteActionID: header.frame(header.part.deleteHit),
             EvidenceSubjectCard.addPropertyActionID: add.frame(add.part.rect),
-        ]
-        for row in rows {
-            regions[EvidenceSubjectCard.editPropertyActionID(observationID: row.part.observationID)] = row.frame(row.part.rect)
-        }
+        ].merging(EvidenceCardRowLayout.regions(of: rows)) { $1 }
         switch footer.part.content {
         case .promote:
             regions[EvidenceSubjectCard.promoteActionID] = footer.frame(footer.part.rect)
-        case .promoted(let handle, _, let slot):
+        case .promoted(let handle, _, let slot, _, _, _):
             regions[EvidenceSubjectCard.openHandleActionID] = footer.frame(handle)
             regions[EvidenceSubjectCard.unpromoteActionID] = footer.frame(slot)
         }

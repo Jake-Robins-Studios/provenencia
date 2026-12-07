@@ -20,7 +20,27 @@ struct EvidenceBridgeCardLayoutTests {
         #expect(card.editCitationIcon.size == CGSize(width: 12, height: 12))
         #expect(card.editCitationIcon.maxX == card.size.width - EvidenceBridgeCardLayout.paddingX)
         #expect(card.header.part.height == EvidenceBridgeCardLayout.headerHeightCited)
-        #expect(card.hitMap.regions[EvidenceBridgeCard.editCitationActionID] == card.editCitationIcon)
+        let hit = card.hitMap.regions[EvidenceBridgeCard.editCitationActionID]
+        #expect(hit == card.editCitationHit)
+        #expect(hit?.size == CGSize(width: EvidenceCardHeaderLayout.hitSize, height: EvidenceCardHeaderLayout.hitSize))
+        #expect(hit?.midX == card.editCitationIcon.midX && hit?.midY == card.editCitationIcon.midY)
+    }
+
+    @Test func restackedRowPaintsAndHitsItsNewHeight() throws {
+        let card = layout(placedBridge(extraRows: 2))
+        let grown = card.restacked(rows: [card.rows[0].part.grown(by: 20), card.rows[1].part], add: card.add.part)
+        let first = grown.rows[0]
+        let hit = try #require(grown.hitMap.regions[EvidenceSubjectCard.editPropertyActionID(observationID: first.part.observationID)])
+        #expect(hit.height == first.part.height)
+        #expect(hit.maxY == grown.rows[1].origin.y - 1)
+    }
+
+    @Test func restackedAddRowPaintsAndHitsItsNewHeight() throws {
+        let card = layout(placedBridge(extraRows: 2))
+        let grown = card.restacked(rows: card.rows.map(\.part), add: card.add.part.grown(by: 20))
+        let hit = try #require(grown.hitMap.regions[EvidenceSubjectCard.addPropertyActionID])
+        #expect(hit.height == grown.add.part.height)
+        #expect(grown.size.height == grown.add.origin.y + grown.add.part.height)
     }
 
     @Test func uncitedBridgeHasQuietAdd() {
@@ -37,14 +57,13 @@ struct EvidenceBridgeCardLayoutTests {
     @Test func restackingMovesThePartsBelow() {
         let card = layout(placedBridge(extraRows: 2))
         var rows = card.rows.map(\.part)
-        rows[0].height += 20
+        rows[0] = rows[0].grown(by: 20)
         let grown = card.restacked(rows: rows, add: card.add.part)
         #expect(abs(grown.rows[1].origin.y - (card.rows[1].origin.y + 20)) < 1e-9)
         #expect(abs(grown.add.origin.y - (card.add.origin.y + 20)) < 1e-9)
         #expect(abs(grown.size.height - (card.size.height + 20)) < 1e-9)
 
-        var add = card.add.part
-        add.height += 20
+        let add = card.add.part.grown(by: 20)
         let taller = card.restacked(rows: card.rows.map(\.part), add: add)
         #expect(taller.rows == card.rows)
         #expect(abs(taller.size.height - (card.size.height + 20)) < 1e-9)

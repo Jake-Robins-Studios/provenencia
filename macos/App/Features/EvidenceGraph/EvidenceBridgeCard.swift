@@ -60,14 +60,10 @@ enum EvidenceBridgeCard {
     ) -> [GraphCanvasActionTarget] {
         let origin = origin(for: placed, dragOffset: dragOffset)
         var actions: [GraphCanvasActionTarget] = []
-        if let hit = layout.centeredHit(editActionID, origin: origin, minSize: 0) {
+        if let hit = layout.hit(editActionID, origin: origin) {
             actions.append(GraphCanvasActionTarget(id: editActionID, frame: hit))
         }
-        if canCite, let pencil = layout.centeredHit(
-            editCitationActionID,
-            origin: origin,
-            minSize: EvidenceCardHeaderLayout.hitSize
-        ) {
+        if canCite, let pencil = layout.hit(editCitationActionID, origin: origin) {
             actions.append(GraphCanvasActionTarget(id: editCitationActionID, frame: pencil))
         }
         if placed.isCited {
@@ -81,7 +77,7 @@ enum EvidenceBridgeCard {
         if canCite, let band = layout.band(EvidenceSubjectCard.addPropertyActionID, origin: origin) {
             actions.append(GraphCanvasActionTarget(id: EvidenceSubjectCard.addPropertyActionID, frame: band))
         }
-        if let hit = layout.centeredHit(deleteActionID, origin: origin, minSize: 0) {
+        if let hit = layout.hit(deleteActionID, origin: origin) {
             actions.append(GraphCanvasActionTarget(id: deleteActionID, frame: hit))
         }
         return actions

@@ -117,7 +117,7 @@ struct EvidenceCardHeaderLayout: Equatable, Sendable {
             )
         }
         let deleteX = width - paddingX - Self.iconSize
-        editIcon = CGRect(x: deleteX - 18, y: 2, width: Self.iconSize, height: Self.iconSize)
+        editIcon = CGRect(x: deleteX - (Self.iconSize + Self.iconSpacing), y: 2, width: Self.iconSize, height: Self.iconSize)
         deleteIcon = CGRect(x: deleteX, y: 2, width: Self.iconSize, height: Self.iconSize)
         editHit = Self.hit(on: editIcon)
         deleteHit = Self.hit(on: deleteIcon)
@@ -152,25 +152,24 @@ struct EvidenceCardRowLayout: Equatable, Sendable {
     /// Side of a likeness row's image tile.
     nonisolated static let likenessTile: CGFloat = 32
 
-    var observationID: String
-    var height: CGFloat
-    /// The whole row: the card's width by `height`.
-    var rect: CGRect
-    var label: EvidenceCardTextSlot
-    var negatedTag: EvidenceCardTextSlot?
-    var isNegated: Bool
-    var value: Value
-    var pencil: CGRect
+    private(set) var observationID: String
+    /// The whole row: the card's width by its height. The one stored fact of the row's height.
+    private(set) var rect: CGRect
+    private(set) var label: EvidenceCardTextSlot
+    private(set) var negatedTag: EvidenceCardTextSlot?
+    private(set) var isNegated: Bool
+    private(set) var value: Value
+    private(set) var pencil: CGRect
 
+    var height: CGFloat { rect.height }
+
+    /// The row of one observation in a card `width` wide whose content starts `paddingX`
+    /// in: the one way a card builds a row, so both kinds and the tests lay out the same.
     @MainActor
-    init(
-        observation: CatalogObservation,
-        width: CGFloat,
-        leading: CGFloat,
-        trailing: CGFloat,
-        valueWidth: CGFloat,
-        orders: NameFormatOrders
-    ) {
+    init(observation: CatalogObservation, width: CGFloat, paddingX: CGFloat, orders: NameFormatOrders) {
+        let leading = EvidenceCitedPropertyMarks.leadingInset(shell: paddingX)
+        let trailing = paddingX
+        let valueWidth = width - leading - paddingX - 20
         observationID = observation.id
         let label = observation.propertyLabel.trimmingCharacters(in: .whitespacesAndNewlines)
         isNegated = EvidenceCitedPropertyMarks.isNegated(observation)
@@ -183,6 +182,7 @@ struct EvidenceCardRowLayout: Equatable, Sendable {
         let valueFont = EvidenceCardFonts.value(negated: isNegated)
         let relPath = Self.likenessRelPath(observation)
         let text = relPath == nil ? ObservationValueDisplay.string(for: observation, orders: orders) : ""
+        let height: CGFloat
         if relPath != nil {
             height = max(Self.minHeight, labelLine + 3 + Self.likenessTile + 16)
         } else {
@@ -215,6 +215,38 @@ struct EvidenceCardRowLayout: Equatable, Sendable {
         pencil = CGRect(x: width - trailing - 12, y: height / 2 - 6, width: 12, height: 12)
     }
 
+    /// This row `delta` taller: its rect, its text value's slot and its pencil move together.
+    func grown(by delta: CGFloat) -> EvidenceCardRowLayout {
+        var row = self
+        row.rect.size.height += delta
+        if case .text(var slot) = value {
+            slot.rect.size.height += delta
+            row.value = .text(slot)
+        }
+        row.pencil.origin.y += delta / 2
+        return row
+    }
+
+    /// Stacks `parts` from `y`, each on the hairline under the last. Returns them placed
+    /// and the y under the last one's hairline.
+    static func stacked(_ parts: [EvidenceCardRowLayout], from y: CGFloat) -> (rows: [EvidenceCardPlaced<EvidenceCardRowLayout>], end: CGFloat) {
+        var y = y
+        var rows: [EvidenceCardPlaced<EvidenceCardRowLayout>] = []
+        for part in parts {
+            rows.append(EvidenceCardPlaced(origin: CGPoint(x: 0, y: y), part: part))
+            y += part.height + hairline
+        }
+        return (rows, y)
+    }
+
+    /// The hit-map region of each placed row, by its edit-property action id.
+    @MainActor
+    static func regions(of rows: [EvidenceCardPlaced<EvidenceCardRowLayout>]) -> [String: CGRect] {
+        Dictionary(uniqueKeysWithValues: rows.map {
+            (EvidenceSubjectCard.editPropertyActionID(observationID: $0.part.observationID), $0.frame($0.part.rect))
+        })
+    }
+
     /// The image path when the row holds a depiction, else nil.
     static func likenessRelPath(_ observation: CatalogObservation) -> String? {
         guard let path = observation.depiction?.imageRelPath.trimmingCharacters(in: .whitespacesAndNewlines),
@@ -234,21 +266,31 @@ struct EvidenceCardAddRowLayout: Equatable, Sendable {
     /// Height of the row in a cited stack: its line and a padding of 10 on each side.
     static var inStackHeight: CGFloat { PVTextMetrics.fontLineHeight(EvidenceCardFonts.add) + 20 }
 
-    var height: CGFloat
-    var isQuiet: Bool
-    /// The whole row: the card's width by `height`.
-    var rect: CGRect
-    var icon: CGRect
-    var label: CGRect
+    private(set) var isQuiet: Bool
+    /// The whole row: the card's width by its height. The one stored fact of the row's height.
+    private(set) var rect: CGRect
+    private(set) var icon: CGRect
+    private(set) var label: CGRect
+
+    var height: CGFloat { rect.height }
 
     @MainActor
     init(quiet: Bool, width: CGFloat, paddingX: CGFloat) {
         isQuiet = quiet
-        height = quiet ? Self.quietHeight : Self.inStackHeight
-        rect = CGRect(x: 0, y: 0, width: width, height: height)
+        rect = CGRect(x: 0, y: 0, width: width, height: quiet ? Self.quietHeight : Self.inStackHeight)
         let y: CGFloat = quiet ? 4 : 9
-        icon = CGRect(x: paddingX, y: y, width: 12, height: 12)
-        label = CGRect(x: paddingX + 18, y: y - 1, width: width - paddingX - 24, height: 16)
+        icon = CGRect(x: paddingX, y: y, width: EvidenceCardHeaderLayout.iconSize, height: EvidenceCardHeaderLayout.iconSize)
+        label = CGRect(
+            x: paddingX + EvidenceCardHeaderLayout.iconSize + EvidenceCardHeaderLayout.iconSpacing,
+            y: y - 1, width: width - paddingX - 24, height: 16
+        )
+    }
+
+    /// This row `delta` taller; its icon and label stay at the top.
+    func grown(by delta: CGFloat) -> EvidenceCardAddRowLayout {
+        var row = self
+        row.rect.size.height += delta
+        return row
     }
 }
 
@@ -259,7 +301,8 @@ struct EvidenceCardAddRowLayout: Equatable, Sendable {
 struct EvidenceCardFooterLayout: Equatable, Sendable {
     enum Content: Equatable, Sendable {
         case promote(icon: CGRect, label: CGRect)
-        case promoted(handle: CGRect, hairline: CGRect, slot: CGRect)
+        /// The handle row (its ref, name and chevron) beside the Unpromote slot.
+        case promoted(handle: CGRect, hairline: CGRect, slot: CGRect, ref: CGRect, name: CGRect, chevron: CGRect)
     }
 
     /// Promote (unpromoted) and the membership row (promoted) are this high, so promoting never moves an edge.
@@ -280,7 +323,12 @@ struct EvidenceCardFooterLayout: Equatable, Sendable {
             let slot = CGRect(x: width - Self.unpromoteSlotWidth, y: 0, width: Self.unpromoteSlotWidth, height: Self.height)
             let hairline = CGRect(x: slot.minX - 1, y: 8, width: 1, height: Self.height - 16)
             let handle = CGRect(x: 0, y: 0, width: hairline.minX, height: Self.height)
-            content = .promoted(handle: handle, hairline: hairline, slot: slot)
+            content = .promoted(
+                handle: handle, hairline: hairline, slot: slot,
+                ref: CGRect(x: paddingX, y: rect.midY - 7, width: 72, height: 14),
+                name: CGRect(x: paddingX + 78, y: rect.midY - 8, width: handle.width - 120, height: 16),
+                chevron: CGRect(x: handle.maxX - 27, y: rect.midY - 7, width: 14, height: 14)
+            )
         } else {
             let line = PVTextMetrics.fontLineHeight(EvidenceCardFonts.promote)
             let icon: CGFloat = 13

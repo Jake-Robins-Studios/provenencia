@@ -19,6 +19,8 @@ struct EvidenceBridgeCardLayout: Equatable, Sendable {
     var body: EvidenceCardTextSlot
     /// The citation pencil in the body's trailing column. Always held; drawn and hit only when the card can cite.
     var editCitationIcon: CGRect
+    /// The citation pencil's hit: ``EvidenceCardHeaderLayout/hitSize`` square, centred on the icon.
+    var editCitationHit: CGRect
     var rows: [EvidenceCardPlaced<EvidenceCardRowLayout>] = []
     /// The line color behind the rows and the gap above Add property, so each reads as a hairline.
     var stackFill: CGRect?
@@ -55,19 +57,21 @@ struct EvidenceBridgeCardLayout: Equatable, Sendable {
         self.header = EvidenceCardPlaced(origin: CGPoint(x: 0, y: y), part: header)
         y += header.height + Self.bodyGap
         body = EvidenceCardTextSlot(text: text, rect: CGRect(x: Self.paddingX, y: y, width: bodyWidth, height: bodyHeight))
-        let iconX = width - Self.paddingX - 12 - (placed.isCited ? 0 : 18)
-        editCitationIcon = CGRect(x: iconX, y: y + 2, width: 12, height: 12)
+        let iconSize = EvidenceCardHeaderLayout.iconSize
+        let iconX = width - Self.paddingX - iconSize
+            - (placed.isCited ? 0 : iconSize + EvidenceCardHeaderLayout.iconSpacing)
+        editCitationIcon = CGRect(x: iconX, y: y + 2, width: iconSize, height: iconSize)
+        let hitSize = EvidenceCardHeaderLayout.hitSize
+        editCitationHit = CGRect(
+            x: editCitationIcon.midX - hitSize / 2, y: editCitationIcon.midY - hitSize / 2,
+            width: hitSize, height: hitSize
+        )
         y += bodyHeight + Self.bodyGap
         bodyEnd = y
 
-        let leading = EvidenceCitedPropertyMarks.leadingInset(shell: Self.paddingX)
-        let valueWidth = width - leading - Self.paddingX - 20
         let rowParts = placed.isCited
             ? EvidenceBridgeCard.extraObservations(for: placed).map {
-                EvidenceCardRowLayout(
-                    observation: $0, width: width, leading: leading, trailing: Self.paddingX,
-                    valueWidth: valueWidth, orders: orders
-                )
+                EvidenceCardRowLayout(observation: $0, width: width, paddingX: Self.paddingX, orders: orders)
             }
             : []
         let addPart = EvidenceCardAddRowLayout(quiet: !placed.isCited, width: width, paddingX: Self.paddingX)
@@ -89,11 +93,7 @@ struct EvidenceBridgeCardLayout: Equatable, Sendable {
         var y = bodyEnd
         rows = []
         if isCited {
-            y += EvidenceCardRowLayout.hairline
-            for part in parts {
-                rows.append(EvidenceCardPlaced(origin: CGPoint(x: 0, y: y), part: part))
-                y += part.height + EvidenceCardRowLayout.hairline
-            }
+            (rows, y) = EvidenceCardRowLayout.stacked(parts, from: y + EvidenceCardRowLayout.hairline)
             add = EvidenceCardPlaced(origin: CGPoint(x: 0, y: y), part: addPart)
             stackFill = rows.first.map {
                 CGRect(x: 0, y: $0.origin.y - 1, width: width, height: add.origin.y - $0.origin.y + 1)
@@ -110,15 +110,12 @@ struct EvidenceBridgeCardLayout: Equatable, Sendable {
     /// The hit map the pointer, edges and hit targets read.
     @MainActor
     var hitMap: EvidenceCardLayout {
-        var regions: [String: CGRect] = [
+        let regions: [String: CGRect] = [
             EvidenceBridgeCard.editActionID: header.frame(header.part.editHit),
             EvidenceBridgeCard.deleteActionID: header.frame(header.part.deleteHit),
-            EvidenceBridgeCard.editCitationActionID: editCitationIcon,
+            EvidenceBridgeCard.editCitationActionID: editCitationHit,
             EvidenceSubjectCard.addPropertyActionID: add.frame(add.part.rect),
-        ]
-        for row in rows {
-            regions[EvidenceSubjectCard.editPropertyActionID(observationID: row.part.observationID)] = row.frame(row.part.rect)
-        }
+        ].merging(EvidenceCardRowLayout.regions(of: rows)) { $1 }
         return EvidenceCardLayout(size: size, regions: regions)
     }
 }

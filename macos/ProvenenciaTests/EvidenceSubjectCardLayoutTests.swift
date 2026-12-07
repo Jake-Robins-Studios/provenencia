@@ -65,7 +65,7 @@ struct EvidenceSubjectCardLayoutTests {
     @Test func restackingMovesThePartsBelow() {
         let card = layout(placedSubject(rows: 3))
         var rows = card.rows.map(\.part)
-        rows[0].height += 20
+        rows[0] = rows[0].grown(by: 20)
         let grown = card.restacked(rows: rows, add: card.add.part)
         #expect(grown.rows[0].origin == card.rows[0].origin)
         for index in 1..<3 {
@@ -75,13 +75,31 @@ struct EvidenceSubjectCardLayoutTests {
         #expect(abs(grown.footer.origin.y - (card.footer.origin.y + 20)) < 1e-9)
         #expect(abs(grown.size.height - (card.size.height + 20)) < 1e-9)
 
-        var add = card.add.part
-        add.height += 20
+        let add = card.add.part.grown(by: 20)
         let taller = card.restacked(rows: card.rows.map(\.part), add: add)
         #expect(taller.rows == card.rows)
         #expect(taller.add.origin == card.add.origin)
         #expect(abs(taller.footer.origin.y - (card.footer.origin.y + 20)) < 1e-9)
         #expect(abs(taller.size.height - (card.size.height + 20)) < 1e-9)
+    }
+
+    @Test func restackedRowPaintsAndHitsItsNewHeight() throws {
+        let card = layout(placedSubject(rows: 2))
+        let grown = card.restacked(rows: [card.rows[0].part.grown(by: 20), card.rows[1].part], add: card.add.part)
+        let first = grown.rows[0]
+        #expect(first.part.height == card.rows[0].part.height + 20)
+        #expect(first.part.rect.height == first.part.height)
+        let hit = try #require(grown.hitMap.regions[EvidenceSubjectCard.editPropertyActionID(observationID: first.part.observationID)])
+        #expect(hit.height == first.part.height)
+        #expect(hit.maxY == grown.rows[1].origin.y - 1)
+    }
+
+    @Test func restackedAddRowPaintsAndHitsItsNewHeight() throws {
+        let card = layout(placedSubject(rows: 2))
+        let grown = card.restacked(rows: card.rows.map(\.part), add: card.add.part.grown(by: 20))
+        let hit = try #require(grown.hitMap.regions[EvidenceSubjectCard.addPropertyActionID])
+        #expect(hit.height == grown.add.part.height)
+        #expect(hit.maxY == grown.footer.origin.y - 1)
     }
 
     @Test func restackingUnchangedPartsIsIdentity() {
