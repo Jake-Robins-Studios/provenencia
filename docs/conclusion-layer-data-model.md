@@ -309,7 +309,7 @@ Rules:
 - `ref` is the stable short public reference, assigned on insert as `{ref_prefix}-{token}`. After merge, old refs keep resolving to the surviving entity.
 - Members are accepted Identity Claims. Do not list member Subjects on the entity row.
 - Creating one handle does not auto-create related kinds. Reification `source` subjects are not typically given canonical rows.
-- Primary kinds (`person`, `event`, `place`, `organization`) may be created with no Identity Claims, no `argument`, and no Reconciliations (stubs). Association kinds (`location`, `participation`, `relationship`) are edges: **conventionally** they are not shown as complete until endpoint Properties are known (see §7.3). Incomplete Location handles still persist.
+- Primary kinds (`person`, `event`, `place`, `organization`) may be created with no Identity Claims, no `argument`, and no Reconciliations (stubs). Association kinds (`location`, `participation`, `relationship`, `place_relationship`, `organization_membership`, `organization_participation`; the bridge types in `core/vocabkey`, see §9.1) are edges: **conventionally** they are not shown as complete until endpoint Properties are known (see §7.3). Incomplete Location handles still persist.
 
 ```sql
 CREATE TABLE canonical_entity_notes (
@@ -525,7 +525,7 @@ An extra Observation on the original York Citation that asserts Upper Canada **w
 
 # 9. Organizations and households
 
-An organization is a body a person belonged to: a regiment, an employer, a congregation, a school, a household. It is a fourth primary kind beside person, event and place, and is promoted, listed, searched and opened like them. Its Properties, bridges and terms are in [`seeded-vocabulary.md`](seeded-vocabulary.md) §3.12 – §3.13.
+An organization is a body a person belonged to: a regiment, an employer, a congregation, a school, a household. It is a fourth primary kind beside person, event and place, and is promoted, listed, searched and opened like them. Its bridges are in [`seeded-vocabulary.md`](seeded-vocabulary.md) §3.1, its Properties in §3.2 – §3.3, and its terms in §3.12 – §3.13.
 
 ## 9.1 Shape
 
