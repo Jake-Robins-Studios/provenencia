@@ -77,14 +77,14 @@
 
 | In | Covered by |
 | --- | --- |
-| `personSummaries()`, `nameField`, `nameKey`, `recordCounts(of:)`, `titleSource(named:label:)`, `conclusionDetail(projectDir:entityID:)` go; the Persons list, the detail, the provenance read and the memberships return only what is seeded | STEP-3, AC-1.1, AC-1.2, AC-1.3, AC-1.4, AC-1.5 |
+| `personSummaries()`, `nameField`, `nameKey`, `recordCounts(of:)`, `titleSource(named:label:)`, `conclusionDetail(projectDir:entityID:)` go; the Persons list, the detail, the provenance read and the memberships return only what is seeded | STEP-4, AC-1.1, AC-1.2, AC-1.3, AC-1.4, AC-1.5 |
 | `seededRead(_:entityID:)` and `FakeStore.conclusionNotFound`; the thirteen raw `"conclusiondetails.not_found"` strings in the fake and its tests go | STEP-2, AC-2.1, AC-2.2 |
 | The per-key load and revalidate tests in `CatalogQueryRegistryTests` become one test each over (key, value) | STEP-2, T-1, T-2 |
-| `ReconciledValueDisplayTests.withEngineCounts` goes; its callers pass the counts they mean | STEP-4 |
+| `ReconciledValueDisplayTests.withEngineCounts` goes; its callers pass the counts they mean | STEP-3 |
 | `moveToSource` composes no effects | STEP-5, AC-3.1 |
 | The fake's Property delete rules go: `deleteProperty`'s origin and in-use refusals, `propertyDeleteImpact`, `observationsHoldingProperty` (S18-11's Out row; user, 2026-12-07) | STEP-6, AC-3.2, AC-3.3, AC-3.4 |
 | `syntheticPresentation` goes; `subject_type_presentations.json` written by Go, read by a Swift fixture helper (S17-02's Out row; user, 2026-12-07) | STEP-1, STEP-7, AC-4.1, AC-4.2, AC-4.3 |
-| Every fake method this PR changes moves to `FakeStore.script` (D-7) | STEP-2, 3, 5, 6, 7, AC-2.3 |
+| Every fake method this PR changes moves to `FakeStore.script` (D-7) | STEP-2, STEP-4, STEP-5, STEP-6, STEP-7, AC-2.3 |
 | Guidance names the new seeds; the fake's remaining rules get an idea entry | STEP-8 |
 
 | Out | Home |
@@ -132,13 +132,13 @@
 | D-5 | `ReconciledValueDisplayTests` keeps no counts rule: each caller passes `counts:` with the numbers it means; Go's `TestRecordCounts` owns the rule | No Swift test needs the rule itself | A Go-written counts fixture — no Swift consumer of the rule |
 | D-6 | `moveToSourceEffects` becomes non-optional, default `.empty` | Answers stay seeded properties | Keeping the optional with no default — the `??` was the composition |
 | D-7 | These methods move to `FakeStore.script` because this PR changes their bodies: `listConclusionSummaries`, `getConclusionDetail`, `listPersonClaims`, `getPersonFamily`, `getPersonRecordLinks`, `listPersonEvents`, `getProvenanceRecords`, `listSubjectMemberships`, `moveToSource`, `deleteProperty`, `getDeleteImpact`, `getPropertiesWorkspace`. Their `…Error` vars, `…Calls`, holds and the delay go | `swift-tests.mdc` "An existing method moves to the hook when a PR next touches it" | Leaving them — the rule binds |
-| D-8 | Hook arguments: `listConclusionSummaries` `(kind: EvidencePrimaryKind, ids: [String]?)`; `moveToSource` `(seed: CatalogSourceMoveSeed, target: String)`; `getDeleteImpact` `(kind: String, id: String)`; `getProvenanceRecords` the `CatalogProvenanceRequest`; `getPropertiesWorkspace` the `projectDir`; `listSubjectMemberships` the `graphID`; `deleteProperty` the `propertyID`; the five per-Person reads the `entityID` | The labels the old `…Calls` arrays used, so readers change only their source | New argument structs — no second user |
-| D-9 | A per-kind failure of `listConclusionSummaries` becomes `script.fail(CoreMethod.listConclusionSummaries, …)`, which fails every kind | The tests that set it read only the Persons list | A per-argument failure in `FakeScript` — no other user; Stop condition if a test needs one kind to fail beside a loading kind |
+| D-8 | Hook arguments, each passed to `enter` and cast back with the same type: `listConclusionSummaries` `(kind: EvidencePrimaryKind, ids: [String]?)`; `moveToSource` `(seed: CatalogSourceMoveSeed, target: String)`; `getDeleteImpact` `(kind: String, id: String)`; `getProvenanceRecords` `CatalogProvenanceRequest`; `getPropertiesWorkspace`, `listSubjectMemberships`, `deleteProperty` and the five per-Person reads `String` (the `projectDir`, `graphID`, `propertyID`, `entityID`). Readers: `store.script.calls(CoreMethod.x).map { $0.arguments(as: T.self) }`; a count is `.count`; `listCalls` filters `(kind:ids:)` by `kind` and maps `ids` | The labels the old `…Calls` arrays used | New argument structs — no second user |
+| D-9 | A per-kind failure of `listConclusionSummaries` becomes `script.fail(CoreMethod.listConclusionSummaries, …)`, which fails every kind | Its only setters, in `WorkspaceSessionTests` (~1330–1380), read only the Persons list | A per-argument failure in `FakeScript` — no other user; Stop condition if a test needs one kind to fail beside a loading kind |
 | D-10 | `deleteProperty` keeps only the "fake holds no such Property" guard (`properties.invalid`); `getDeleteImpact(kind: "property")` answers `deleteImpactByID[id]`, else the shared default (`fixtureContains`: `.ok`, else `.notFound`). A refusal is `script.fail(CoreMethod.deleteProperty, …)` | Origin and in-use refusals are Go's (`deleteimpact` register); the origin lock goes with the in-use check because both live in the same two fake functions (user, 2026-12-07, folded S18-11's row) | Keeping the origin lock — half a rule left |
 | D-11 | `subject_type_presentations.json` lives at `api/ffi/handlers/testdata/` *(new)*, written from `subjectvocab.AllTypes()` through `subjectTypePresentationProto`, sorted by `PaletteSort` then key; `TestSubjectTypePresentationsFile` fails on a mismatch and prints the file's new content | The handler owns the wire mapping the app reads; `TestListKeysFile` precedent | `core/database/subjectvocab/testdata` — would skip the mapping the client sees |
 | D-12 | `getPropertiesWorkspace` copies `subjectTypePresentations[type.key]` only; a test that needs a palette, a placeable type or a role seeds `try goSubjectTypePresentations()` | Data, not rules; S17-02 made an absent presentation draw neutral | Loading the Go file inside `FakeStore` — the App target must not read repo paths; previews use none |
 | D-13 | The composer-only tests go, not re-seeded: `personsListKeepsAccentVariantsApart` and the reconciliation half of `conclusionDetailLoadsAPersonsNameValuesAndOutcomes` (Go's `names_test.go` "accented and plain spellings", `conclusiondetails` tests own them). The other tests in §4's composer row re-seed what they assert | A seeded copy of the answer tests nothing | Seeding them — tautologies |
-| D-14 | The per-key tests in §4 become T-1 (load through the store, not found for `"e9"`) and T-2 (revalidate on the own handle, hidden policy, `refreshes`) over the five per-Person keys plus `.personsList` in T-1; `personRecordLinksRevalidate` stays (it checks more than the shared shape) | One test per shape (the map's scope entry) | One test for both shapes — load is async, revalidate is not |
+| D-14 | The per-key tests in §4 become T-1 (load through the store) and T-2 (revalidate on the own handle) over the five per-entity keys (detail, claims, family, events, record links), with `.personsList` added to T-1; each test runs a local generic `check<Value: Equatable & Sendable>` per key, as the precedent does; `personRecordLinksRevalidate` stays (it checks more than the shared shape) | One test per shape (the map's scope entry) | One test for both shapes — load is async, revalidate is not |
 
 **Rules this plan bends.** None. D-10 and D-12 follow the user's fold-in answer (2026-12-07); `swift-tests.mdc` already forbids the fake's rules they delete.
 
@@ -151,8 +151,8 @@
 | `FakeStore.conclusionNotFound` *(new)* | static | `FakeStore.sourceNotFound` | Same shape, other code |
 | `FakeStore.seededRead(_:entityID:)` *(new)* | func, private | the five seed-or-throw bodies | Replaces them |
 | `api/ffi/handlers/testdata/subject_type_presentations.json` *(new)* | testdata | `conclusionsummaries/testdata/list_keys.json` | Another package's data |
-| `TestSubjectTypePresentationsFile` *(new)* in `api/ffi/handlers/subject_defs_test.go` | Go test | `TestListKeysFile` | Same shape, this package |
-| `repoFileURL(_:)` *(new)* and `goSubjectTypePresentations() throws -> [String: CatalogSubjectTypePresentation]` *(new)* in `macos/ProvenenciaTests/CatalogFixtures.swift` | test helpers | `catalogSubjectTypePresentation(_:role:sort:)` (same file); the private `load()` in `MetadataDraftHostParityTests` and the URL in `CatalogListMergeTests` | The first shared repo-path helper; the two old copies move when next touched (Out). A private `Decodable` row maps to `CatalogSubjectTypePresentation` |
+| `TestSubjectTypePresentationsFile` *(new)* and `presentationRow` *(new, a private struct with the JSON tags below)* in `api/ffi/handlers/subject_defs_test.go` | Go test | `TestListKeysFile`, `listKeyRow` | Same shape, this package; the proto's own JSON names differ |
+| `repoFileURL(_ path: String) -> URL` *(new; the repo root is two levels above `CatalogFixtures.swift`'s own `#filePath`)* and `goSubjectTypePresentations() throws -> [String: CatalogSubjectTypePresentation]` *(new; rethrows the read or decode error)* in `macos/ProvenenciaTests/CatalogFixtures.swift` | test helpers | `catalogSubjectTypePresentation(_:role:sort:)` (same file); the private `load()` in `MetadataDraftHostParityTests` and the URL in `CatalogListMergeTests` | The first shared repo-path helper; the two old copies move when next touched (Out). A private `Decodable` row maps to `CatalogSubjectTypePresentation` |
 | `personKeysLoadWhatTheStoreSeeds` *(new)*, `personKeysFollowTheirOwnHandle` *(new)* in `CatalogQueryRegistryTests` | tests | `anEntityKeyFollowsItsOwnIdAndAnyIdUntilLoaded` | Its shape, these assertions |
 
 JSON row (D-11), the order Swift's `CatalogSubjectTypePresentation` init takes:
@@ -162,10 +162,10 @@ JSON row (D-11), the order Swift's `CatalogSubjectTypePresentation` init takes:
  "placeable": true, "paletteSort": 0, "requiresCitationAtCreate": false, "label": "Person"}
 ```
 
-The file is `{"types": [row, …]}`; Go marshals with `json.MarshalIndent(_, "", "  ")` and a trailing newline.
+The file is `{"types": [row, …]}`, rows sorted by `paletteSort` then `typeKey`; Go marshals with `json.MarshalIndent(_, "", "  ")` plus a trailing newline, and on a mismatch `t.Fatalf` prints that whole text so it can be pasted as the file. The test adds the imports `encoding/json`, `os` and `core/database/subjectvocab`.
 
 **Builds on.** `FakeScript` (S18-39); the seeded-property pattern; Go-written testdata read by Swift (`list_keys.json`).
-**Deletes.** In `FakeStore.swift`: `personSummaries()`, `titleSource(named:label:)`, `conclusionDetail(projectDir:entityID:)`, `nameField(memberIDs:sources:)`, `recordCounts(of:)`, `lastIfNone(_:)`, `nameKey(_:)`, `syntheticPresentation(typeKey:)`, `propertyDeleteImpact(projectDir:id:)`, `observationsHoldingProperty(propertyID:)`; vars `listConclusionSummariesError`, `listConclusionSummariesCalls`, `getConclusionDetailError`, `getConclusionDetailHold`, `listPersonClaimsError`, `getPersonFamilyError`, `getPersonRecordLinksError`, `personRecordLinksDelayNanoseconds`, `provenanceRecordsError`, `provenanceRecordsCalls`, `provenanceRecordsHold`, `moveToSourceError`, `moveToSourceCalls`, `getPropertiesWorkspaceCalls`, `getPropertiesWorkspaceError`; the stale doc comments on `seededConclusionSummaries`, `seededConclusionDetails` and the three per-Person seeds. In tests: `ReconciledValueDisplayTests.withEngineCounts`, `CatalogQueryRegistryTests.nameObservation` and `part` if no test calls them after STEP-3, the tests D-13 and D-14 replace. Any `TextMatch` import or helper only `nameKey` used (`rg -n "TextMatch" macos/App/Platform/FakeStore.swift` after STEP-3).
+**Deletes.** In `FakeStore.swift`: `personSummaries()`, `titleSource(named:label:)`, `conclusionDetail(projectDir:entityID:)`, `nameField(memberIDs:sources:)`, `recordCounts(of:)`, `lastIfNone(_:)`, `nameKey(_:)`, `syntheticPresentation(typeKey:)`, `propertyDeleteImpact(projectDir:id:)`, `observationsHoldingProperty(propertyID:)` (`observationImpactGroup` stays: three other kinds call it); vars `listConclusionSummariesError`, `listConclusionSummariesCalls`, `getConclusionDetailError`, `getConclusionDetailHold`, `listPersonClaimsError`, `getPersonFamilyError`, `getPersonRecordLinksError`, `personRecordLinksDelayNanoseconds`, `provenanceRecordsError`, `provenanceRecordsCalls`, `provenanceRecordsHold`, `moveToSourceError`, `moveToSourceCalls`, `getPropertiesWorkspaceCalls`, `getPropertiesWorkspaceError`; the stale doc comments on `seededConclusionSummaries`, `seededConclusionDetails` and the three per-Person seeds. In tests: `ReconciledValueDisplayTests.withEngineCounts`, `CatalogQueryRegistryTests.nameObservation` and `part` when `rg` finds no caller after STEP-4, the tests D-13 and D-14 replace. Any `TextMatch` import or helper only `nameKey` used (`rg -n "TextMatch" macos/App/Platform/FakeStore.swift` after STEP-4).
 **Next adds.** The fake's remaining delete-impact composers follow STEP-6's shape (seed `deleteImpactByID`, drop the branch) from the idea entry STEP-8 adds. A new Go-composed reply a test needs reads a `testdata` file through `repoFileURL(_:)`.
 
 ### Reach
@@ -178,7 +178,7 @@ None — test fake and one Go test; no write, list or loop in the app changes.
 
 ### Edges
 
-- **Assumptions.** `FakeScript.enter` records, holds, then throws, before `markCatalogSessionHeld`: a scripted failure no longer marks the session held, and a hold now records before it waits (`add-swift-test`: "recheck counts read while the call is held"). `WorkspaceSessionTests`' provenance tests (~2940–3046) read calls while held; they read `script.calls(CoreMethod.getProvenanceRecords)` and their counts are rechecked in STEP-3.
+- **Assumptions.** `FakeScript.enter` records, holds, then throws, before `markCatalogSessionHeld`: a scripted failure no longer marks the session held, and a hold now records before it waits (`add-swift-test`: "recheck counts read while the call is held"). `WorkspaceSessionTests`' provenance tests (~2940–3046) read calls while held; they read `script.calls(CoreMethod.getProvenanceRecords)`, and a count read while held is adjusted to the record-first order (not a Stop).
 - **Neighbors.** A read by `entityIDs` still filters the seeded rows in seeded order (`filtered(_:to:)` stays). `setResearchLabel` still edits `seededConclusionDetails[id]?.entity.label` (a seeded value).
 - **Removed inputs.** A test that seeded memberships and Observations and read a name now reads `[]` or not-found: each listed in §4 re-seeds (D-13 lists what goes).
 - **Real data.** The JSON is the whole of `subjectvocab.AllTypes()` (11 types at the planning base).
@@ -216,17 +216,17 @@ Check: `CGO_ENABLED=1 go test -tags fts5 ./api/ffi/handlers -run TestSubjectType
 **STEP-2 — One seeded read and the typed not-found**
 Files: `FakeStore.swift`, `PersonDetailNoticePreviews.swift`, `PersonSourcesPreviewData.swift`, `PersonSourcesSection.swift`, `CatalogQueryRegistryTests.swift`, `PersonDetailTests.swift`, `WorkspaceSessionTests.swift`. Skill: `add-swift-test`.
 Do: D-3, D-4; the five per-Person reads join the hook (D-7, D-8), their vars and the delay go and their readers move; replace the raw strings (§4); T-1, T-2 replace the tests D-14 names.
-Check: `rg -n '"conclusiondetails.not_found"' macos/App/Platform/FakeStore.swift macos/ProvenenciaTests` shows only the one line inside `conclusionNotFound`; `xcodebuild test` on the touched suites passes.
+Check: `rg -n '"conclusiondetails.not_found"' macos/App/Platform/FakeStore.swift macos/ProvenenciaTests` shows only the one line inside `conclusionNotFound`; `xcodebuild test -project macos/Provenencia.xcodeproj -scheme Provenencia -destination 'platform=macOS' -only-testing:ProvenenciaTests/<Suite>` passes for each touched suite (Swift checks need the Mac; every later "suite passes" uses this line).
 
-**STEP-3 — The Person composer goes**
-Files: `FakeStore.swift`, `CatalogQueryRegistryTests.swift`, `WorkspaceSessionTests.swift`, `EvidenceGraphModelTests.swift`.
+**STEP-3 — Display tests pass their own counts**
+Files: `ReconciledValueDisplayTests.swift`, `EventDetailTests.swift`, `OrganizationDetailTests.swift`.
+Do: D-5. Before deleting anything, print the counts `withEngineCounts` gives each of the nine calls today (a temporary `print` in a test run, not committed); each call becomes `D.field(…, counts: .init(records: R, sources: S))` with those numbers. `FakeStore.recordCounts(of:)` stays until STEP-4 deletes it.
+Check: `rg -n "withEngineCounts|FakeStore.recordCounts" macos` is empty; the three suites pass unchanged in assertions.
+
+**STEP-4 — The Person composer goes**
+Files: `FakeStore.swift`, `CatalogQueryRegistryTests.swift`, `WorkspaceSessionTests.swift`, `EvidenceGraphModelTests.swift`, `CatalogSessionStoreTests.swift`.
 Do: delete the composer (Deletes); `listConclusionSummaries`, `getConclusionDetail`'s fallback, `getProvenanceRecords` and `listSubjectMemberships` answer only seeds (D-1, D-2) and join the hook (D-7–D-9); re-seed the §4 composer tests and delete what D-13 names. `applyTriggerStales…` seeds both details (second with an empty name field), then a second detail with a `.single` name field and a `[.person]` list where the second Person is "Jim Robins" and sorts first, before it applies the effects. `promotedPersonOpensItsPage…` sets `membershipBySubject["s-james"]?.summary` as `openHandleReadsTheEngineLocation` does. `listCalls` reads `script.calls`.
 Check: `rg -n "personSummaries|nameField|nameKey|recordCounts\(of|titleSource\(named" macos/App/Platform/FakeStore.swift` is empty; T-3; suites pass.
-
-**STEP-4 — Display tests pass their own counts**
-Files: `ReconciledValueDisplayTests.swift`, `EventDetailTests.swift`, `OrganizationDetailTests.swift`.
-Do: D-5. Each of the nine `withEngineCounts` calls becomes `D.field(…, counts: .init(records: R, sources: S))` with the `R`, `S` that call gets today (read them off the fixture by Go's rule in `conclusiondetails.go` `recordCounts`).
-Check: `rg -n "withEngineCounts|FakeStore.recordCounts" macos` is empty; the three suites pass unchanged in assertions.
 
 **STEP-5 — A move returns the seeded effects**
 Files: `FakeStore.swift`, `SourceMoveModelTests.swift`.
@@ -235,7 +235,7 @@ Check: `SourceMoveModelTests` passes.
 
 **STEP-6 — The Property delete rules go**
 Files: `FakeStore.swift`, `PropertiesModelTests.swift`.
-Do: D-10; `deleteProperty` and `getDeleteImpact` join the hook. The four §4 Property-delete tests seed `deleteImpactByID[property.id]` with the report they assert (gate, via, totals, listed refs); `unusedTermsShowInboundNotice` loses its location line (Go's `deleteimpact` tests own the projector). T-5.
+Do: D-10; `deleteProperty` and `getDeleteImpact` join the hook. The four §4 Property-delete tests seed `deleteImpactByID[property.id]` with a literal of the report `propertyDeleteImpact` builds for them today (gate, groups' `via`, `kind`, `total`, `listed`); `unusedTermsShowInboundNotice` loses its location line (Go's `deleteimpact` tests own the projector). T-5.
 Check: `PropertiesModelTests` passes; `rg -n "properties.in_use|properties.origin_locked" macos/App/Platform/FakeStore.swift` is empty.
 
 **STEP-7 — Presentations come from Go**
@@ -245,13 +245,13 @@ Check: `scripts/check-pr.sh` Swift tests pass.
 
 **STEP-8 — Guidance and the idea entry**
 Files: `.cursor/rules/swift-tests.mdc`, `.agents/skills/add-swift-test/SKILL.md`, `docs/ideas/swift-test-fixtures.md`.
-Do: `swift-tests.mdc`'s seed list adds `seededConclusionSummaries[.person]`, `provenanceRecordsReplies`, `deleteImpactByID` for Properties, `subjectTypePresentations` from `goSubjectTypePresentations()`, and "an unknown per-Person id throws `FakeStore.conclusionNotFound`"; it drops the Persons exception. `add-swift-test`'s FakeStore bullet names `repoFileURL(_:)` for reading Go-written `testdata`. The idea file gains "## The fake's remaining engine rules" with the first Out row's items.
+Do: `swift-tests.mdc`'s seed list adds `seededConclusionSummaries[.person]`, `provenanceRecordsReplies`, `deleteImpactByID` for Properties, `subjectTypePresentations` from `goSubjectTypePresentations()`, and "an unknown per-Person id throws `FakeStore.conclusionNotFound`". `add-swift-test`'s FakeStore bullet names `repoFileURL(_:)` for reading Go-written `testdata`. The idea file gains "## The fake's remaining engine rules" with the first Out row's items.
 Check: `python3 scripts/check-guidance-names.py` passes.
 
 **STEP-9 — Docs**
 Files: `docs/deployment-plan/spike-18/completed.md`, `deployment-plan.md` (map row), this plan.
-Do: per the Definition of done.
-Check: links resolve.
+Do: per the Definition of done; the audit rows are not edited.
+Check: `python3 scripts/check-plan-docs.py` on this plan passes.
 
 Commits: one per behavior. The subject is one full imperative sentence ending in a period ("Seed the fake's Persons instead of reconciling them.").
 
@@ -260,7 +260,7 @@ Commits: one per behavior. The subject is one full imperative sentence ending in
 | ID | Layer | File · test | Case: input → expected | Covers |
 | --- | --- | --- | --- | --- |
 | T-1 | Swift | `CatalogQueryRegistryTests` `personKeysLoadWhatTheStoreSeeds` *(new)* | For `.personsList`, `.conclusionDetail`, `.personClaims`, `.personFamily`, `.personEvents`, `.personRecordLinks`: seed a value (the fixtures of the tests D-14 replaces), query → `handle.value ==` seed; for each per-entity key the store's read of `"e9"` throws with `engineCode == .conclusionNotFound`; `heldCatalogProjectDir == projectDir` | AC-1.2, AC-2.1, AC-2.2, D-14 |
-| T-2 | Swift | same file `personKeysFollowTheirOwnHandle` *(new)* | For the five per-entity keys: `setQueryValue(empty)` → `revalidatedKeys(handles: ["e1"]) == [key]`, hidden policy `.markStale`, `refreshes.map(\.follows) == [.touchedHandles, .evidenceGraphs, .reads(.sourceRecords), .touchedHandles, .list(.propertyVocabulary)]` for family, events and record links | D-14 |
+| T-2 | Swift | same file `personKeysFollowTheirOwnHandle` *(new)* | For each of the five per-entity keys (all built by `.entityPage`): `setQueryValue(empty)` → `revalidatedKeys(handles: ["e1"]) == [key]`, hidden policy `.markStale`, `refreshes.map(\.follows) == [.touchedHandles, .evidenceGraphs, .reads(.sourceRecords), .touchedHandles, .list(.propertyVocabulary)]` | D-14 |
 | T-3 | Swift | same file `personReadsComposeNothing` *(new)* | Promoted Person with name Observations, nothing seeded → Persons list `[]`; detail throws `.conclusionNotFound`; `.fields` provenance read → empty; memberships' `summary == nil`; `script.fail(CoreMethod.getPersonFamily, with: E)` → throws `E` | AC-1.1, AC-1.3, AC-1.4, AC-1.5, AC-2.3 |
 | T-4 | Swift | `SourceMoveModelTests` `aMoveComposesNoEffects` *(new)* | `moveToSource` unseeded → `effects == .empty` | AC-3.1, D-6 |
 | T-5 | Swift | `PropertiesModelTests` `theFakeHoldsNoPropertyDeleteRule` *(new)* | User Property on two Observations, unseeded → impact `.ok` and `deleteProperty` deletes it; seeded Property → `deleteProperty` deletes it | AC-3.2, AC-3.3, AC-3.4, D-10 |
@@ -283,7 +283,7 @@ Must stay green: everything `scripts/check-pr.sh` runs. Most likely to break: `W
 - [ ] Version bump: none
 - [ ] This plan: Status → Landed in #N (date); a Landed note lists every difference from the plan
 - [ ] deployment-plan.md: map row status; completed.md: one short paragraph of what shipped
-- [ ] Brief moved to design/archive/ and design/README.md updated (not gated)
+- [ ] Brief moved to design/archive/ and design/README.md updated — none (not gated)
 - [ ] Domain doc: none; swift-tests.mdc, add-swift-test and ideas/swift-test-fixtures.md per STEP-8
 - [ ] PR description: what shipped, AC evidence, deviations, the STEP-7 list of tests that gained a presentation seed
 ```
@@ -298,7 +298,7 @@ Must stay green: everything `scripts/check-pr.sh` runs. Most likely to break: `W
 
 | Risk | Mitigation |
 | --- | --- |
-| A test passed only through a composed answer and now reads nothing | STEP-3 and STEP-7 run the suite; each failure re-seeds what it asserts |
+| A test passed only through a composed answer and now reads nothing | STEP-4 and STEP-7 run the suite; each failure re-seeds what it asserts |
 | A hold now records before waiting | Edges: recheck call counts read while held |
 | A scripted failure no longer marks the session held | A test that asserts `heldCatalogProjectDir` after a scripted failure is a Stop condition |
 
@@ -307,7 +307,7 @@ Must stay green: everything `scripts/check-pr.sh` runs. Most likely to break: `W
 - A test needs one `EvidencePrimaryKind` to fail while another kind's list loads (D-9).
 - A test asserts `heldCatalogProjectDir` after a scripted failure of a method D-7 moves.
 - More than 20 tests fail in STEP-7 for a missing presentation (the default is wrong for the suite; report the list).
-- A failing test in STEP-3 asserts something only a reconciliation rule can answer and is not in D-13 (name it; do not seed a computed answer you cannot read off the test).
+- A failing test in STEP-4 asserts something only a reconciliation rule can answer and is not in D-13 (name it; do not seed a computed answer you cannot read off the test).
 - A §4 row's symbol is not where the row says.
 
 ## 12. Open questions
