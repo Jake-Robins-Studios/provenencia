@@ -172,6 +172,20 @@ struct EvidenceGraphModelTests {
         )
     }
 
+    /// One card's move by `dx`, `dy` cells from its cell.
+    private func cellMove(
+        _ id: String, _ gridX: Int64, _ gridY: Int64, by dx: Int64, _ dy: Int64
+    ) -> EvidenceGraphPositionWriter.Move {
+        EvidenceGraphPositionWriter.Move(
+            subjectID: id,
+            from: CatalogGridCell(gridX: gridX, gridY: gridY),
+            to: CatalogGridCell(
+                gridX: EvidenceGraphPlacement.offsetCell(gridX, by: dx),
+                gridY: EvidenceGraphPlacement.offsetCell(gridY, by: dy)
+            )
+        )
+    }
+
     private func isCreating(_ model: EvidenceGraphModel) -> Bool {
         if case .create = model.sheet { true } else { false }
     }
@@ -425,14 +439,8 @@ struct EvidenceGraphModelTests {
         store.setSubjectPositionError = CoreInvokeError.coded(
             status: 1, code: "internal.unknown", kind: .internal, params: []
         )
-        let result = await model.moveSubject(
-            subjectID: "s1",
-            fromGridX: 1,
-            fromGridY: 2,
-            deltaX: 1,
-            deltaY: 0
-        )
-        #expect(result == nil)
+        model.moveSubjects([cellMove("s1", 1, 2, by: 1, 0)])
+        await model.positions.lastWrite?.value
         #expect(model.displaySnapshot.subjects.first?.gridX == 1)
         #expect(model.displaySnapshot.subjects.first?.gridY == 2)
         #expect(model.session.toasts.cards.first?.tone == .danger)
@@ -522,19 +530,13 @@ struct EvidenceGraphModelTests {
                 positions: [CatalogSubjectPosition(subjectID: "s1", gridX: limit, gridY: 2)]
             )
         )
-        let result = await model.moveSubject(
-            subjectID: "s1", fromGridX: limit, fromGridY: 2, deltaX: 1, deltaY: 0
-        )
-        #expect(result?.gridX == limit)
+        model.moveSubjects([cellMove("s1", limit, 2, by: 1, 0)])
+        await model.positions.lastWrite?.value
         #expect(model.displaySnapshot.subjects.first?.gridX == limit)
         #expect(store.subjectPositionsBySubject["s1"]?.gridX == limit)
         #expect(model.session.toasts.cards.isEmpty)
 
-        model.moveSubjects([
-            EvidenceGraphModel.KeyEffect.SubjectMove(
-                subjectID: "s1", fromX: Int64.max, fromY: Int64.min, deltaX: 1, deltaY: -1
-            ),
-        ])
+        model.moveSubjects([cellMove("s1", Int64.max, Int64.min, by: 1, -1)])
         #expect(model.displaySnapshot.subjects.first?.gridX == limit)
         #expect(model.displaySnapshot.subjects.first?.gridY == -limit)
     }
@@ -564,9 +566,9 @@ struct EvidenceGraphModelTests {
 
         _ = model.displayText
         _ = model.displaySnapshot
-        _ = model.commitDrag(subjectID: "s1", originGridX: 0, originGridY: 0, delta: CGSize(width: 120, height: 40))
+        _ = model.commitGroupDrag(anchor: "s1", delta: CGSize(width: 120, height: 40))
         _ = model.displayText
-        await model.lastPositionWrite?.value
+        await model.positions.lastWrite?.value
         _ = model.displayText
         let moved = try #require(model.displaySnapshot.subjects.first { $0.id == "s1" })
         #expect(moved.gridX == 3 && moved.gridY == 1)
@@ -578,7 +580,7 @@ struct EvidenceGraphModelTests {
         _ = model.beginGroupDrag(anchor: "s1")
         store.recordedCalls = []
         _ = model.commitGroupDrag(anchor: "s1", delta: CGSize(width: 40, height: 0))
-        await model.lastPositionWrite?.value
+        await model.positions.lastWrite?.value
         _ = model.displayText
         #expect(store.recordedCalls.filter { $0.hasPrefix("setSubjectPosition") }.count == 2)
         #expect(session.derivedBuildCount(text) == 1)
@@ -602,11 +604,9 @@ struct EvidenceGraphModelTests {
                 positions: [CatalogSubjectPosition(subjectID: "s1", gridX: 0, gridY: 0)]
             )
         )
-        let result = model.commitDrag(
-            subjectID: "s1", originGridX: 0, originGridY: 0, delta: CGSize(width: 120, height: 40)
-        )
-        #expect(result == nil)
-        #expect(model.lastPositionWrite == nil)
+        let moves = model.commitGroupDrag(anchor: "s1", delta: CGSize(width: 120, height: 40))
+        #expect(moves.isEmpty)
+        #expect(model.positions.lastWrite == nil)
         #expect(store.recordedCalls.filter { $0.hasPrefix("setSubjectPosition") }.isEmpty)
         #expect(model.displaySnapshot.subjects.first?.gridX == 0)
     }
@@ -1008,21 +1008,11 @@ struct EvidenceGraphModelTests {
             nil,
         ]
         store.setSubjectPositionHold.isOn = true
-        _ = model.commitDrag(
-            subjectID: "s1",
-            originGridX: 1,
-            originGridY: 2,
-            delta: CGSize(width: 160, height: 0)
-        )
-        let olderWrite = model.lastPositionWrite
+        _ = model.commitGroupDrag(anchor: "s1", delta: CGSize(width: 160, height: 0))
+        let olderWrite = model.positions.lastWrite
         await store.setSubjectPositionHold.untilSuspended(1)
-        _ = model.commitDrag(
-            subjectID: "s1",
-            originGridX: 5,
-            originGridY: 2,
-            delta: CGSize(width: 160, height: 0)
-        )
-        let newerWrite = model.lastPositionWrite
+        _ = model.commitGroupDrag(anchor: "s1", delta: CGSize(width: 160, height: 0))
+        let newerWrite = model.positions.lastWrite
         await store.setSubjectPositionHold.untilSuspended(2)
         // Settle the older write (fails) before the newer one (succeeds).
         store.setSubjectPositionHold.release()
@@ -1064,21 +1054,11 @@ struct EvidenceGraphModelTests {
             CoreInvokeError.coded(status: 1, code: "internal.unknown", kind: .internal, params: []),
         ]
         store.setSubjectPositionHold.isOn = true
-        _ = model.commitDrag(
-            subjectID: "s1",
-            originGridX: 1,
-            originGridY: 2,
-            delta: CGSize(width: 160, height: 0)
-        )
-        let olderWrite = model.lastPositionWrite
+        _ = model.commitGroupDrag(anchor: "s1", delta: CGSize(width: 160, height: 0))
+        let olderWrite = model.positions.lastWrite
         await store.setSubjectPositionHold.untilSuspended(1)
-        _ = model.commitDrag(
-            subjectID: "s1",
-            originGridX: 5,
-            originGridY: 2,
-            delta: CGSize(width: 160, height: 0)
-        )
-        let newerWrite = model.lastPositionWrite
+        _ = model.commitGroupDrag(anchor: "s1", delta: CGSize(width: 160, height: 0))
+        let newerWrite = model.positions.lastWrite
         await store.setSubjectPositionHold.untilSuspended(2)
         // Settle the older write (succeeds) before the newer one (fails).
         store.setSubjectPositionHold.release()
@@ -1920,9 +1900,7 @@ struct EvidenceGraphModelTests {
         let effect = model.handleKey(.arrow(dx: 1, dy: 0), hasFocus: false)
         #expect(effect.handled)
         #expect(effect.moves == [
-            EvidenceGraphModel.KeyEffect.SubjectMove(
-                subjectID: "p1", fromX: 2, fromY: 3, deltaX: 1, deltaY: 0
-            ),
+            cellMove("p1", 2, 3, by: 1, 0),
         ])
     }
 
@@ -2787,9 +2765,9 @@ struct EvidenceGraphModelTests {
         let effect = model.handleKey(.arrow(dx: 1, dy: 0), hasFocus: false)
         #expect(effect.handled)
         #expect(effect.moves == [
-            EvidenceGraphModel.KeyEffect.SubjectMove(subjectID: "p1", fromX: 2, fromY: 3, deltaX: 1, deltaY: 0),
-            EvidenceGraphModel.KeyEffect.SubjectMove(subjectID: "p2", fromX: 4, fromY: 3, deltaX: 1, deltaY: 0),
-            EvidenceGraphModel.KeyEffect.SubjectMove(subjectID: "b1", fromX: 3, fromY: 3, deltaX: 1, deltaY: 0),
+            cellMove("p1", 2, 3, by: 1, 0),
+            cellMove("p2", 4, 3, by: 1, 0),
+            cellMove("b1", 3, 3, by: 1, 0),
         ])
         // Return and Space do nothing while Select is armed or several are selected.
         #expect(model.handleKey(.return, hasFocus: false) == EvidenceGraphModel.KeyEffect())
@@ -2801,10 +2779,10 @@ struct EvidenceGraphModelTests {
         model.replacePrimarySelection(["p1", "p2"])
         let effect = model.handleKey(.arrow(dx: 1, dy: 0), hasFocus: false)
         model.moveSubjects(effect.moves)
-        await model.lastPositionWrite?.value
-        #expect(model.gridCell(for: "p1")?.x == 3)
-        #expect(model.gridCell(for: "p2")?.x == 5)
-        #expect(model.gridCell(for: "p3")?.x == 8)
+        await model.positions.lastWrite?.value
+        #expect(model.gridCell(for: "p1")?.gridX == 3)
+        #expect(model.gridCell(for: "p2")?.gridX == 5)
+        #expect(model.gridCell(for: "p3")?.gridX == 8)
         #expect(store.subjectPositionsBySubject["p1"]?.gridX == 3)
         #expect(store.subjectPositionsBySubject["p2"]?.gridX == 5)
     }
@@ -2815,15 +2793,15 @@ struct EvidenceGraphModelTests {
         _ = model.beginGroupDrag(anchor: "p1")
         let moved = model.commitGroupDrag(anchor: "p1", delta: CGSize(width: 40, height: 0))
         #expect(moved.map(\.subjectID) == ["p1", "p2"])
-        #expect(moved.map(\.gridX) == [3, 5])
-        #expect(moved.map(\.gridY) == [3, 3])
-        #expect(model.lastPositionWrite != nil)
+        #expect(moved.map(\.to.gridX) == [3, 5])
+        #expect(moved.map(\.to.gridY) == [3, 3])
+        #expect(model.positions.lastWrite != nil)
         #expect(model.groupDragIDs.isEmpty)
-        await model.lastPositionWrite?.value
+        await model.positions.lastWrite?.value
         #expect(store.subjectPositionsBySubject["p1"]?.gridX == 3)
         #expect(store.subjectPositionsBySubject["p2"]?.gridX == 5)
         // b1 was not selected, so the relationship stays on its cell.
-        #expect(model.gridCell(for: "b1")?.x == 3)
+        #expect(model.gridCell(for: "b1")?.gridX == 3)
         #expect(store.subjectPositionsBySubject["b1"]?.gridX == 3)
     }
 
@@ -2833,8 +2811,8 @@ struct EvidenceGraphModelTests {
         _ = model.beginGroupDrag(anchor: "p1")
         let moved = model.commitGroupDrag(anchor: "p1", delta: CGSize(width: 40, height: 0))
         #expect(moved.map(\.subjectID) == ["p1", "b1"])
-        #expect(moved.map(\.gridX) == [3, 4])
-        await model.lastPositionWrite?.value
+        #expect(moved.map(\.to.gridX) == [3, 4])
+        await model.positions.lastWrite?.value
         #expect(store.subjectPositionsBySubject["p1"]?.gridX == 3)
         #expect(store.subjectPositionsBySubject["b1"]?.gridX == 4)
         #expect(store.subjectPositionsBySubject["p2"]?.gridX == 4)

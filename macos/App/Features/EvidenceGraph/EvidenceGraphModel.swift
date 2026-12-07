@@ -19,6 +19,8 @@ final class EvidenceGraphModel {
     let userID: String
     /// The files row: the Artifact files the header lists and opens.
     let artifact: EvidenceGraphArtifactModel
+    /// Writes the cells cards move to.
+    let positions: EvidenceGraphPositionWriter
 
     /// The palette tool armed, if any. Holding Shift engages Select without arming it.
     var tool: EvidenceGraphTool?
@@ -29,11 +31,6 @@ final class EvidenceGraphModel {
     var sheet: EvidenceGraphSheet?
     /// After a valid pair, consumed once to open the composer.
     private(set) var pendingComposerHandoff: WorkspaceLocation?
-    private var positionGeneration: [String: Int] = [:]
-    private var confirmedPositions: [String: CatalogGridCell] = [:]
-    /// Store write started by the latest `commitDrag`; tests await it instead of sleeping.
-    @ObservationIgnored
-    private(set) var lastPositionWrite: Task<Void, Never>?
     /// Cards a drag in flight moves: the anchor first, then the other selected
     /// subjects in snapshot order. Cleared when the drop commits.
     private(set) var groupDragIDs: [String] = []
@@ -193,6 +190,11 @@ final class EvidenceGraphModel {
         self.store = store
         self.userID = userID
         artifact = EvidenceGraphArtifactModel(graphID: graphID, sourceID: sourceID, session: session)
+        positions = EvidenceGraphPositionWriter(
+            session: session,
+            store: store,
+            positionsKey: EvidenceGraphSnapshotKeys(project: session.projectKey, graphId: graphID).positions
+        )
     }
 
     /// Snapshot as loaded. Edges come from cited observations.
@@ -363,15 +365,7 @@ final class EvidenceGraphModel {
         var handled = false
         var clearFocus = false
         /// Cells to move, in snapshot subject order. Empty when nothing moves.
-        var moves: [SubjectMove] = []
-
-        struct SubjectMove: Equatable {
-            var subjectID: String
-            var fromX: Int64
-            var fromY: Int64
-            var deltaX: Int64
-            var deltaY: Int64
-        }
+        var moves: [EvidenceGraphPositionWriter.Move] = []
     }
 
     /// Keyboard policy for the graph. The view forwards `KeyPress` and applies focus.
@@ -410,20 +404,22 @@ final class EvidenceGraphModel {
             guard allowsCardMoves, let snapshot = currentSnapshot() else { return KeyEffect() }
             // Subjects first, then bridges, in snapshot order.
             let selected = selection.ids
+            func move(_ id: String, _ gridX: Int64, _ gridY: Int64) -> EvidenceGraphPositionWriter.Move {
+                EvidenceGraphPositionWriter.Move(
+                    subjectID: id,
+                    from: CatalogGridCell(gridX: gridX, gridY: gridY),
+                    to: CatalogGridCell(
+                        gridX: EvidenceGraphPlacement.offsetCell(gridX, by: dx),
+                        gridY: EvidenceGraphPlacement.offsetCell(gridY, by: dy)
+                    )
+                )
+            }
             var moves = snapshot.subjects
                 .filter { selected.contains($0.id) }
-                .map {
-                    KeyEffect.SubjectMove(
-                        subjectID: $0.id, fromX: $0.gridX, fromY: $0.gridY, deltaX: dx, deltaY: dy
-                    )
-                }
+                .map { move($0.id, $0.gridX, $0.gridY) }
             moves += snapshot.bridges
                 .filter { selected.contains($0.id) }
-                .map {
-                    KeyEffect.SubjectMove(
-                        subjectID: $0.id, fromX: $0.gridX, fromY: $0.gridY, deltaX: dx, deltaY: dy
-                    )
-                }
+                .map { move($0.id, $0.gridX, $0.gridY) }
             guard !moves.isEmpty else { return KeyEffect() }
             return KeyEffect(handled: true, moves: moves)
         }
@@ -456,13 +452,13 @@ final class EvidenceGraphModel {
         }
     }
 
-    func gridCell(for subjectID: String) -> (x: Int64, y: Int64)? {
+    func gridCell(for subjectID: String) -> CatalogGridCell? {
         let snapshot = currentSnapshot()
         if let placed = snapshot?.subjects.first(where: { $0.id == subjectID }) {
-            return (placed.gridX, placed.gridY)
+            return CatalogGridCell(gridX: placed.gridX, gridY: placed.gridY)
         }
         if let bridge = snapshot?.bridges.first(where: { $0.id == subjectID }) {
-            return (bridge.gridX, bridge.gridY)
+            return CatalogGridCell(gridX: bridge.gridX, gridY: bridge.gridY)
         }
         return nil
     }
@@ -944,33 +940,6 @@ final class EvidenceGraphModel {
         return Set(groupDragIDs)
     }
 
-    /// Snaps a completed card drag. Patches the session cache **synchronously**
-    /// so `@GestureState` can clear onto the new cell, then writes the store.
-    @discardableResult
-    func commitDrag(
-        subjectID: String,
-        originGridX: Int64,
-        originGridY: Int64,
-        delta: CGSize
-    ) -> (gridX: Int64, gridY: Int64)? {
-        guard allowsCardMoves else { return nil }
-        let snapped = snapAndPatch(
-            subjectID: subjectID,
-            originGridX: originGridX,
-            originGridY: originGridY,
-            delta: delta
-        )
-        persistPositions([
-            PositionWrite(
-                subjectID: subjectID,
-                generation: snapped.generation,
-                gridX: snapped.gridX,
-                gridY: snapped.gridY
-            ),
-        ])
-        return (snapped.gridX, snapped.gridY)
-    }
-
     /// Snaps a completed drag of the anchor and every card that moved with it,
     /// each from its own cell by the same document delta. One write task
     /// persists them in ``groupDragIDs`` order.
@@ -978,74 +947,35 @@ final class EvidenceGraphModel {
     func commitGroupDrag(
         anchor: String,
         delta: CGSize
-    ) -> [(subjectID: String, gridX: Int64, gridY: Int64)] {
+    ) -> [EvidenceGraphPositionWriter.Move] {
         let ids = groupDragIDs.isEmpty ? [anchor] : groupDragIDs
         groupDragIDs = []
         guard allowsCardMoves else { return [] }
-        var writes: [PositionWrite] = []
+        var moves: [EvidenceGraphPositionWriter.Move] = []
         for id in ids {
-            guard let cell = gridCell(for: id) else { continue }
-            let snapped = snapAndPatch(
-                subjectID: id,
-                originGridX: cell.x,
-                originGridY: cell.y,
-                delta: delta
+            guard let from = gridCell(for: id) else { continue }
+            // Drops the card at `from + delta`, snapped to the grid.
+            let origin = GraphCanvasGridMapping.gridPoint(gridX: from.gridX, gridY: from.gridY)
+            let snapped = EvidenceGraphPlacement.cell(
+                at: CGPoint(x: origin.x + delta.width, y: origin.y + delta.height)
             )
-            writes.append(
-                PositionWrite(
+            moves.append(
+                EvidenceGraphPositionWriter.Move(
                     subjectID: id,
-                    generation: snapped.generation,
-                    gridX: snapped.gridX,
-                    gridY: snapped.gridY
+                    from: from,
+                    to: CatalogGridCell(gridX: snapped.gridX, gridY: snapped.gridY)
                 )
             )
         }
-        persistPositions(writes)
-        return writes.map { ($0.subjectID, $0.gridX, $0.gridY) }
-    }
-
-    @discardableResult
-    func moveSubject(
-        subjectID: String,
-        fromGridX: Int64,
-        fromGridY: Int64,
-        deltaX: Int64,
-        deltaY: Int64
-    ) async -> (gridX: Int64, gridY: Int64)? {
-        guard allowsCardMoves else { return nil }
-        let nextX = EvidenceGraphPlacement.offsetCell(fromGridX, by: deltaX)
-        let nextY = EvidenceGraphPlacement.offsetCell(fromGridY, by: deltaY)
-        let generation = bumpPositionGeneration(subjectID: subjectID)
-        applyPositionPatch(subjectID: subjectID, gridX: nextX, gridY: nextY)
-        let ok = await persistPositionOrRevert(
-            subjectID: subjectID,
-            generation: generation,
-            gridX: nextX,
-            gridY: nextY
-        )
-        return ok ? (nextX, nextY) : nil
+        positions.patchAndPersist(moves)
+        return moves
     }
 
     /// Arrow-key move of every selected card by one cell step. Patches each
     /// cell synchronously, then one task persists them in order.
-    func moveSubjects(_ moves: [KeyEffect.SubjectMove]) {
+    func moveSubjects(_ moves: [EvidenceGraphPositionWriter.Move]) {
         guard allowsCardMoves else { return }
-        var writes: [PositionWrite] = []
-        for move in moves {
-            let nextX = EvidenceGraphPlacement.offsetCell(move.fromX, by: move.deltaX)
-            let nextY = EvidenceGraphPlacement.offsetCell(move.fromY, by: move.deltaY)
-            let generation = bumpPositionGeneration(subjectID: move.subjectID)
-            applyPositionPatch(subjectID: move.subjectID, gridX: nextX, gridY: nextY)
-            writes.append(
-                PositionWrite(
-                    subjectID: move.subjectID,
-                    generation: generation,
-                    gridX: nextX,
-                    gridY: nextY
-                )
-            )
-        }
-        persistPositions(writes)
+        positions.patchAndPersist(moves)
     }
 
     func ghostPlacedSubject() -> EvidenceGraphPlacedSubject? {
@@ -1107,102 +1037,5 @@ final class EvidenceGraphModel {
 
     private func primary(in snapshot: EvidenceGraphSnapshot?, id: String) -> EvidenceGraphPlacedSubject? {
         snapshot?.subjects.first { $0.id == id }
-    }
-
-    private struct PositionWrite {
-        var subjectID: String
-        var generation: Int
-        var gridX: Int64
-        var gridY: Int64
-    }
-
-    /// Drops a card at `origin + delta`, snapped to the grid, and patches
-    /// the session cache. The store write is the caller's.
-    private func snapAndPatch(
-        subjectID: String,
-        originGridX: Int64,
-        originGridY: Int64,
-        delta: CGSize
-    ) -> (gridX: Int64, gridY: Int64, generation: Int) {
-        let origin = GraphCanvasGridMapping.gridPoint(gridX: originGridX, gridY: originGridY)
-        let dropped = CGPoint(
-            x: origin.x + delta.width,
-            y: origin.y + delta.height
-        )
-        let cell = EvidenceGraphPlacement.cell(at: dropped)
-        let generation = bumpPositionGeneration(subjectID: subjectID)
-        applyPositionPatch(subjectID: subjectID, gridX: cell.gridX, gridY: cell.gridY)
-        return (cell.gridX, cell.gridY, generation)
-    }
-
-    /// One store task for a move: the writes persist in order.
-    private func persistPositions(_ writes: [PositionWrite]) {
-        lastPositionWrite = Task {
-            for write in writes {
-                _ = await persistPositionOrRevert(
-                    subjectID: write.subjectID,
-                    generation: write.generation,
-                    gridX: write.gridX,
-                    gridY: write.gridY
-                )
-            }
-        }
-    }
-
-    private func bumpPositionGeneration(subjectID: String) -> Int {
-        if confirmedPositions[subjectID] == nil, let cell = gridCell(for: subjectID) {
-            confirmedPositions[subjectID] = CatalogGridCell(gridX: cell.x, gridY: cell.y)
-        }
-        let next = (positionGeneration[subjectID] ?? 0) + 1
-        positionGeneration[subjectID] = next
-        return next
-    }
-
-    /// Puts one card's cell in the positions key; a cell it already holds bumps nothing.
-    private func applyPositionPatch(subjectID: String, gridX: Int64, gridY: Int64) {
-        let cell = CatalogGridCell(gridX: gridX, gridY: gridY)
-        _ = session.patchCached(positionsKey, as: [String: CatalogGridCell].self) { cells in
-            guard cells[subjectID] != cell else { return false }
-            cells[subjectID] = cell
-            return true
-        }
-    }
-
-    @discardableResult
-    private func persistPositionOrRevert(
-        subjectID: String,
-        generation: Int,
-        gridX: Int64,
-        gridY: Int64
-    ) async -> Bool {
-        do {
-            _ = try await store.setSubjectPosition(
-                projectDir: session.projectKey.projectDir,
-                subjectID: subjectID,
-                gridX: gridX,
-                gridY: gridY
-            )
-            confirmedPositions[subjectID] = CatalogGridCell(gridX: gridX, gridY: gridY)
-            if positionGeneration[subjectID] == generation {
-                applyPositionPatch(subjectID: subjectID, gridX: gridX, gridY: gridY)
-            }
-            return true
-        } catch {
-            if positionGeneration[subjectID] == generation,
-               let confirmed = confirmedPositions[subjectID]
-            {
-                applyPositionPatch(
-                    subjectID: subjectID,
-                    gridX: confirmed.gridX,
-                    gridY: confirmed.gridY
-                )
-                session.toasts.add(
-                    tone: .danger,
-                    title: L10n.string(L10n.EvidenceGraph.positionPersistFailedTitle),
-                    message: L10n.Errors.message(for: error)
-                )
-            }
-            return false
-        }
     }
 }
