@@ -384,7 +384,7 @@ S18-99 — Spike close / docs
 
 Which PRs can run in parallel: the batches are independent of each other except for these links. S18-06 waits on S18-02, since the page's resets must be gone before its saves patch the cache. S18-14 waits on S18-01 and S18-03, whose check and non-navigation leave it uses. S18-04, S18-08 and S18-13 wait on S18-34, so none adds an announce opt-in that S18-34 then deletes. S18-13 waits on S18-39, so its fake error uses the hook. S18-34 and S18-39 are small and land first. Inside Batch 1, S18-03 and S18-04 can run side by side once S18-01 lands. The four quick PRs (S18-20Q, S18-21Q, S18-24Q, S18-26Q) can ship at once. Files two PRs edit, where whichever lands second rebases: `core/database/effects/registry.go` (S18-24Q, S18-25, S18-26Q), `docs/catalog-caches.md` (S18-27, S18-30), `WorkspaceView`'s close path (S18-14, S18-15), `MetadataModel.swift` (S18-05, S18-09).
 
-**Spike 17 is open beside this one** ([map](../spike-17/deployment-plan.md)). Overlapping PRs, ordered in both maps:
+**Spike 17 ran beside this one** ([decisions](../archive/spike-17/README.md#decisions)); these overlaps were ordered while both were open:
 - S18-25 after S17-01, because both change `searchindex` `handles.go`.
 - S18-21Q and S17-20 both change `FTSSearcher.Search` in `core/search/fts.go`; neither needs the other, and the second to land rebases.
 - S18-38 after S17-02 and S17-16, because both change what `FakeStore` composes.
