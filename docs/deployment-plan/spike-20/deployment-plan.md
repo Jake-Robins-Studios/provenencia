@@ -1,6 +1,6 @@
 # Deployment plan — Spike 20
 
-Spike 20 is an odds-and-ends spike ([odd and even spikes](../README.md#odd-and-even-spikes)): fixes and refactors in batches, each a slice with its own Check. Batches 1 to 7 (2026-12-07) take the [app-wide audit](app-audit.md) of the same day: an area audit of the whole app through the five [`review-pr`](../../../.agents/skills/review-pr/SKILL.md) lenses, weighted toward Spike 17's organizations. The user's triage (2026-12-07): every high and medium item gets a PR except H4, which waits for the metadata board's redesign; items that share files or one concern are one PR; a low item ships only inside a PR it overlaps; every other low item is parked in an idea file of its own theme. The map review's findings and answers are in [the review](deployment-plan.review.md).
+Spike 20 is an odds-and-ends spike ([odd and even spikes](../README.md#odd-and-even-spikes)): fixes and refactors in batches, each a slice with its own Check. Batches 1 to 7 (2026-12-07) take the [app-wide audit](app-audit.md) of the same day: an area audit of the whole app through the five [`review-pr`](../../../.agents/skills/review-pr/SKILL.md) lenses, weighted toward Spike 17's organizations. The user's triage (2026-12-07): every high and medium item gets a PR except H4, which waits for the metadata board's redesign, and M1, which the user left as it is after the map review; items that share files or one concern are one PR; a low item ships only inside a PR it overlaps; every other low item is parked in an idea file of its own theme. The map review's findings and answers are in [the review](deployment-plan.review.md).
 
 **A brief covers one view.** A PR that adds, changes or removes chrome waits on a brief for each view it touches; a removal is gated too. Briefs and PR plans are written just before the PR ([`add-design-brief`](../../../.agents/skills/add-design-brief/SKILL.md), [`plan-pr`](../../../.agents/skills/plan-pr/SKILL.md)). A bugfix or a behavior change with no new chrome is not gated. No PR in this map is gated ([Design track](#design-track)).
 
@@ -31,7 +31,7 @@ Spike 20 is an odds-and-ends spike ([odd and even spikes](../README.md#odd-and-e
 
 **Batch 3 — Organizations in Promote** (user, 2026-12-07):
 
-6. **Promote picks a household on two shared people, and no organization on its name alone.** On the Promote page, a 1911 household that shares one person with a household already in the project, recorded there as both member and head, lists that household among the row's choices and leaves the row on "Select where this promotes". Two organizations that share only a name are not filled in as each other's target; the researcher can still pick it.
+6. **Promote auto-selects a household on two shared people, not on one.** On the Promote page, a 1911 household that shares one person with a household already in the project, recorded there as both member and head, lists that household among the row's choices and leaves the row on "Select where this promotes".
 
 **Batch 4 — PDF viewer** (user, 2026-12-07):
 
@@ -67,7 +67,7 @@ Labels are the audit's ([`app-audit.md`](app-audit.md)).
 | H3 One shared person with two roles counts as two members | S20-05 | — |
 | H5 A link inside a PDF opens with no check | S20-06 | — |
 | H6 The domain documents do not know organizations | Landed with Spike 17's close (the conclusion layer document's section, [#1186](https://github.com/Jake-Robins-Studios/provenencia/pull/1186)); S20-15Q (the interpretation layer document and the caches document) | — |
-| M1 Two organizations with the same name merge at the strong band | S20-05 | — |
+| M1 Two organizations with the same name merge at the strong band | Left as it is (user, 2026-12-07); parked in [`ideas/organizations-later.md`](../../ideas/organizations-later.md#a-name-alone-auto-selects-an-organization-audit-m1) | — |
 | M2 A typed name that starts like a kind word is not searched | S20-01 | — |
 | M3 The breadcrumb and the history menu keep an old title | S20-07Q | — |
 | M4 A membership with one known end shows a bare year | S20-08 | — |
@@ -105,7 +105,7 @@ These are the calls for this spike. PR plans treat them as binding.
 
 ### Spike-wide
 
-- **Every high and medium item ships, less H4; a low item rides or is parked** (user, 2026-12-07). Items that share files or one concern are one PR. A PR that finds a parked item in its way says so in its ship log and leaves it.
+- **Every high and medium item ships, less H4 and M1; a low item rides or is parked** (user, 2026-12-07). M1 left the spike after the map review (Batch 3's rule). Items that share files or one concern are one PR. A PR that finds a parked item in its way says so in its ship log and leaves it.
 - **The Citation composer gets no new work** (user, 2026-12-01, Spike 18's rule, in force until the composer's redesign). L14's composer part is parked, and no PR here changes a file under `Features/CitationComposer` except where its own work needs it.
 - **The metadata board's UI is not changed** (user, 2026-12-07: H4 waits for the redesign). S20-10's rule about open drafts binds the Metadata fields page, the Properties page and the omnibar, not `Features/MetadataBoard`.
 - **No migration carries stored data** (user, 2026-11-22). S20-02Q changes what is stored from now on: an address already stored in lower case stays as it is, since its typed case is gone. S20-04 writes no audit rows for deletes made before it.
@@ -126,7 +126,8 @@ These are the calls for this spike. PR plans treat them as binding.
 ### Batch 3 — Organizations in Promote
 
 - **(Batch 3) Evidence is counted once for each neighbour.** However many links join a Subject to one neighbour, that neighbour adds its best result once. It holds for every kind and every bridge, not only memberships: it is what S17-07's D-5 says ("each shared member earns 1.375, so two place it and one only offers it"), written as a rule of `graphalign` instead of a case for roles. `segments` reads the groups `groupLinks` already builds in `layerAdj`; no second grouping is added. [`matching-model.md`](../../matching-model.md) states it. Binds S20-05.
-- **(Batch 3) "Places" and "offers" are what the Promote page shows.** Promote places a row when it fills in the row's target with a record already in the project. It offers a record when it lists it among the row's choices and leaves the row on "Select where this promotes". The user's words for the two are an auto-selection and a suggestion (2026-12-07). "Places" and "offers" are the words of [`promote-graph-alignment.md`](../../promote-graph-alignment.md); a question to the user uses the user's words and says what the page shows. How a shared name stops placing two organizations is not decided ([the review](deployment-plan.review.md#to-user)), so S20-05 stays `Scoped`.
+- **(Batch 3) "Places" and "offers" are what the Promote page shows.** Promote places a row when it fills in the row's target with a record already in the project. It offers a record when it lists it among the row's choices and leaves the row on "Select where this promotes". The user's words for the two are an auto-selection and a suggestion (2026-12-07). "Places" and "offers" are the words of [`promote-graph-alignment.md`](../../promote-graph-alignment.md); a question to the user uses the user's words and says what the page shows.
+- **(Batch 3) A matching name alone still auto-selects an organization** (user, 2026-12-07: "leave it for now"). S17-07's AC-1.5 stands: an organization card whose cited name matches one in the project gets it as its target with no member in common. Two changes were weighed and not taken: a name that is only a suggestion until something else agrees, and members that can veto the name. The case and both changes are parked in [`ideas/organizations-later.md`](../../ideas/organizations-later.md#a-name-alone-auto-selects-an-organization-audit-m1). S20-05 changes no name weight, and every AC-1 row keeps its score.
 
 ### Batch 4 — PDF viewer
 
@@ -160,7 +161,7 @@ These are the calls for this spike. PR plans treat them as binding.
 | S20-02Q | A web address keeps the case it was typed in | 1 | `https://…/1AbCdEf/view` is stored and opened as `…/1abcdef/view`, because `urlshape.Canonical` lower-cases the whole address; lower-case the scheme and host only | — | — | `quick-pr` | Scoped |
 | S20-03 | A damaged File row never hides a page | 2 | Go: one read in `files` gives a missing or unparsable File row no path and no error, and every reader of a File's path uses it; an attach is one commit | — | — | — | Scoped |
 | S20-04 | A delete records every row it removes | 2 | Go: `ReleaseSnapshot` and `ReleaseReplaced` return a change for each child row and File, from one declaration of the owned tables; the first metadata value's layout row is audited; `ReleaseOwned` goes; the delete and value guides are corrected | — | — | — | Scoped |
-| S20-05 | An organization merges on its members | 3 | Go: a neighbour adds its best result once, so one person in two roles is one member; Promote no longer fills in a row's target with an organization that shares only its name; the matching document states both | — | — | — | Scoped |
+| S20-05 | A shared member counts once, whatever their roles | 3 | Go: a neighbour adds its best result once, so one person in two roles is one member; the matching document states the rule and that it does not weigh an organization's size | — | — | — | Scoped |
 | S20-06 | A PDF's links are checked and its text is read off the main thread | 4 | Swift: a `PDFViewDelegate` takes link clicks, opens a web address through the engine's href and drops the rest; the text-layer question leaves the main actor | — | S20-02Q | — | Scoped |
 | S20-07Q | The crumbs and history read a record's live title | 5 | After a research label is saved, the breadcrumb and the Back menu still read the old title, because `LocationNames` has no slot for a person, event, place or organization; add one that reads the cached page summary | — | — | `quick-pr` | Scoped |
 | S20-08 | Organization lines say what they mean | 5 | Swift: a membership or an Event with one known end reads "from 1985" or "until 2015"; the Timeline's via line, Promote's unnamed organization and hints become whole strings | — | — | — | Scoped |
@@ -207,7 +208,7 @@ BATCH 2 — File rows and the audit trail
   Check: bar 4, 5 and 16.
 
 BATCH 3 — Organizations in Promote
-  S20-05  An organization merges on its members
+  S20-05  A shared member counts once, whatever their roles
   Check: bar 6.
 
 BATCH 4 — PDF viewer
@@ -237,7 +238,7 @@ BATCH 7 — Guidance and gates
 S20-99 — Spike close / docs
 ```
 
-Which PRs can run in parallel: the batches are independent of each other, and so are the PRs inside one, except for three links. S20-06 waits on S20-02Q, because a PDF's link opens through `OpenHref` and must keep its case; S20-18 waits on S20-04, whose changes its check counts; S20-19 waits on S20-03, which changes `UpdateArtifact`'s read first. The six quick PRs (S20-02Q, S20-07Q, S20-09Q, S20-15Q, S20-16Q, S20-17Q) can ship at once. One PR waits on an answer from the user before it is planned: S20-05 (what Promote does when two organizations share only a name). Files two PRs edit, where whichever lands second rebases: `macos/App/Platform/L10n.swift` and the string catalog (S20-08, S20-09Q, S20-12); `docs/catalog-caches.md` (S20-11, S20-15Q); `add-workspace-place` (S20-11, S20-12); `add-seeded-vocabulary`'s kind table (S20-12, S20-14, S20-15Q, S20-17Q); `WorkspaceLocationLabels.swift` (S20-07Q, S20-12); `conclusionsummaries`' `compose.go` and `events.go` (S20-13, S20-14).
+Which PRs can run in parallel: the batches are independent of each other, and so are the PRs inside one, except for three links. S20-06 waits on S20-02Q, because a PDF's link opens through `OpenHref` and must keep its case; S20-18 waits on S20-04, whose changes its check counts; S20-19 waits on S20-03, which changes `UpdateArtifact`'s read first. The six quick PRs (S20-02Q, S20-07Q, S20-09Q, S20-15Q, S20-16Q, S20-17Q) can ship at once. No PR waits on an answer from the user. Files two PRs edit, where whichever lands second rebases: `macos/App/Platform/L10n.swift` and the string catalog (S20-08, S20-09Q, S20-12); `docs/catalog-caches.md` (S20-11, S20-15Q); `add-workspace-place` (S20-11, S20-12); `add-seeded-vocabulary`'s kind table (S20-12, S20-14, S20-15Q, S20-17Q); `WorkspaceLocationLabels.swift` (S20-07Q, S20-12); `conclusionsummaries`' `compose.go` and `events.go` (S20-13, S20-14).
 
 **Spike 18 is open beside this one; Spike 17 closed on 2026-12-07** ([Spike 18's map](../spike-18/deployment-plan.md), [Spike 17's decisions](../archive/spike-17/README.md#decisions)).
 
@@ -313,13 +314,13 @@ Input to [`plan-pr`](../../../.agents/skills/plan-pr/SKILL.md). Each names its a
 
 ### Batch 3 — Organizations in Promote
 
-#### S20-05 — An organization merges on its members
+#### S20-05 — A shared member counts once, whatever their roles
 
-**Ships.** `graphalign` `segments` adds one result for each neighbour, the best of its links, reading the groups `groupLinks` already builds in `layerAdj`, so a person recorded in a household under two roles counts as one shared member: the household is offered at 1.875 and not placed. Promote stops filling in a row's target with an organization that shares only its name. How is the user's choice: a member matched to a person outside the other organization counts against the pair, or a name alone is only listed as a choice. `matching-model.md` states the per-neighbour rule, the choice, and that the member rule does not weigh an organization's size.
-**Not this PR.** A bar for each kind, and label matching (refused in S17-07 D-5); ranking quality ([idea](../../ideas/promote-ranking.md)).
-**Check.** Bar 6; the audit's row "one shared member in two roles offers it" passes in `TestOrganizationsPromote`; S17-07's AC-1 rows keep their scores except where the user's choice moves AC-1.5; `TestAlignInvariants` passes.
-**Context.** Audit H3, M1, L5; rule "Evidence is counted once for each neighbour"; S17-07's plan, D-4 and D-5; [`matching-model.md`](../../matching-model.md); [`promote-graph-alignment.md`](../../promote-graph-alignment.md) §5; [`add-match-rule`](../../../.agents/skills/add-match-rule/SKILL.md); `evidencelayertest` `Membership(src, art, person, org, role)`, which already takes a role. Open question for the user: the choice above ([the review](deployment-plan.review.md#to-user)). The grouping adds no comparison: at 60 household graphs of 6 members it compares the same links and keeps fewer results.
-**Changes.** `segments` in `core/graphalign/align.go` (`:640`), over `layerAdj` (`:154`); for the name, either the segment section of `core/matchregistry` and `core/segmentcompare`, or the organization entry in `core/matchregistry/subject.go`; rows in `TestOrganizationsPromote`. Left planned: the per-neighbour rule is read by every kind, so the ranking tables of `promotealign` and `graphalign` are re-run (more than "two or three tests"), and the name rule is an open product call.
+**Ships.** `graphalign` `segments` adds one result for each neighbour, the best of its links, reading the groups `groupLinks` already builds in `layerAdj`, so a person recorded in a household under two roles counts as one shared member: the household is offered at 1.875 and not placed. `matching-model.md` states the per-neighbour rule, and that the member rule does not weigh an organization's size.
+**Not this PR.** A name alone auto-selecting an organization, which stays as it is (audit M1; [idea](../../ideas/organizations-later.md#a-name-alone-auto-selects-an-organization-audit-m1)); a bar for each kind, and label matching (refused in S17-07 D-5); ranking quality ([idea](../../ideas/promote-ranking.md)).
+**Check.** Bar 6; the audit's row "one shared member in two roles offers it" passes in `TestOrganizationsPromote`; S17-07's AC-1 rows keep their scores; `TestAlignInvariants` passes.
+**Context.** Audit H3, L5; rules "Evidence is counted once for each neighbour" and "A matching name alone still auto-selects an organization"; S17-07's plan, D-4 and D-5; [`matching-model.md`](../../matching-model.md); [`promote-graph-alignment.md`](../../promote-graph-alignment.md) §5; [`add-match-rule`](../../../.agents/skills/add-match-rule/SKILL.md); `evidencelayertest` `Membership(src, art, person, org, role)`, which already takes a role. The grouping adds no comparison: at 60 household graphs of 6 members it compares the same links and keeps fewer results.
+**Changes.** `segments` in `core/graphalign/align.go` (`:640`), over `layerAdj` (`:154`); rows in `TestOrganizationsPromote`. Left planned: the per-neighbour rule is read by every kind, so the ranking tables of `promotealign` and `graphalign` are re-run (more than "two or three tests").
 
 ### Batch 4 — PDF viewer
 

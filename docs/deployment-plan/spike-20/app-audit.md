@@ -2,7 +2,7 @@
 
 The findings behind Spike 20. An area audit of the whole app through the five [`review-pr`](../../../.agents/skills/review-pr/SKILL.md) lenses, with most weight on Spike 17's organizations: the organization kind, memberships, Promote, the Organization page and list, search, working labels, and the Person page's Affiliations and Timeline rows. Twelve fresh read-only reviewers each took one slice; the session that ran the audit then checked every high and medium item again, by reading the code or re-running the proof. A finding marked **proved** was shown with a throwaway test or command kept outside the repo; **traced** means a path read through the code; **verified** means the named lines were read and say what the item says. Line numbers are as of `97fae4f`.
 
-Items keep the audit's labels: `H` high, `M` medium, `L` low. The user triaged them the same day: every high and medium item gets a PR except H4; a low item ships only inside a PR it shares files or a concern with; the rest are [parked](#parked) in idea files. The PR for each kept item is in the map's [Where the notes went](deployment-plan.md#where-the-notes-went).
+Items keep the audit's labels: `H` high, `M` medium, `L` low. The user triaged them the same day: every high and medium item gets a PR except H4, and M1, which the user left as it is after the map review; a low item ships only inside a PR it shares files or a concern with; the rest are [parked](#parked) in idea files. The PR for each kept item is in the map's [Where the notes went](deployment-plan.md#where-the-notes-went).
 
 **What held.** The mechanical checks pass on `97fae4f`: the strings lint (2,129 keys), the guidance-names check, `go vet -tags fts5` and `gofmt`. Two membership links of the same role between one person and one organization count once (1.875), as S17-07's D-5 says.
 
@@ -53,7 +53,7 @@ Items keep the audit's labels: `H` high, `M` medium, `L` low. The user triaged t
 - **Where.** `core/matchregistry/subject.go:26` (an organization's name agrees at 3, its type at 0.5); `core/graphalign/align.go:670` (a membership whose person is placed elsewhere adds no conflict).
 - **Wrong result.** Two unrelated graphs that each record a "Royal Air Force", or a "Smith household", are proposed as one at 4.875, strong, with no member in common, and a membership whose person is known to be someone else does not count against it. S17-07's AC-1.5 chose "one name places it" before households had names.
 - **Proof.** Proved: 4.875 with no shared member.
-- **Fix.** A product decision, listed in the map's report. Either (a) a knob in the segment section of the registry that gives a membership link a conflict when its person is placed apart, or (b) an organization name that agrees below the accept bar, so a name alone only offers. `docs/matching-model.md` records the choice.
+- **Fix.** None in this spike. Left as it is (user, 2026-12-07): a matching name alone still auto-selects an organization, as S17-07's AC-1.5 chose. The two changes weighed, a name that is only a suggestion and members that can veto it, are [parked](#parked) with the case. A household meets this only when its name is cited as an organization name; typed as a research label, as the conclusion layer document says, it is not compared.
 - **Origin.** S17-07 (AC-1.5, D-4).
 
 ### M2 — A typed name that starts like a kind word is not searched
@@ -184,6 +184,7 @@ Parked by the user's rule, 2026-12-07: an item no Spike 20 PR overlaps goes to a
 
 | Item | What | Idea file |
 | --- | --- | --- |
+| M1 | A matching name alone auto-selects an organization, and nothing can count against the name (user, 2026-12-07: left as it is for now) | [`organizations-later.md`](../../ideas/organizations-later.md#a-name-alone-auto-selects-an-organization-audit-m1) |
 | H4 | The metadata board discards typed text when another row is opened (user: deferred to the board's redesign) | [`metadata-board-redesign.md`](../../ideas/metadata-board-redesign.md) |
 | L2 | A membership window whose start is after its end still overlaps an event that spans it | [`organizations-later.md`](../../ideas/organizations-later.md) |
 | L3 | The Timeline reads about twelve queries for each organization, and a via row repeats every member | [`person-page-performance.md`](../../ideas/person-page-performance.md) |

@@ -100,6 +100,19 @@ Fix shape: a `Window.Intersect` that answers "empty" for an inverted window, use
 
 From the [2026-12-07 app-wide audit](../deployment-plan/spike-20/app-audit.md), parked 2026-12-07. No Go test drives `CreateCitedBridge` through a Membership or an Organization participation, or through the refusals those bridges have (a membership between two persons, a participation from a person). The bridges are covered where they are read (`TestLoadCoversEveryConnectRule`, `TestOrganizationsPromote`), not where the composer writes them. Add rows to the cited-bridge handler tests when that handler is next changed. The missing timing budgets are in [`performance-tests.md`](performance-tests.md).
 
+## A name alone auto-selects an organization (audit M1)
+
+From the [2026-12-07 app-wide audit](../deployment-plan/spike-20/app-audit.md), left as it is by the user on 2026-12-07 ("leave it for now"). On the Promote page, an organization card whose cited name matches an organization already in the project gets that organization auto-selected as its target, with no member in common. The name agrees at 3, over the accept bar of 2 (`core/matchregistry/subject.go:26`; S17-07's AC-1.5). A card for "St Mary's Church" in Bristol gets the project's "St Mary's Church" in Leeds, and Done joins the two unless the researcher changes the row.
+
+A person and a place are auto-selected on a name alone too, but a person's dates and a place's parent can contradict the name. An organization has only its type. A membership is a link an organization has many of, so members that differ say nothing ([edge comparisons](../promote-graph-alignment.md)). A household is not affected: its name is a research label, which Promote does not compare, so it is auto-selected only through shared members.
+
+Two changes were weighed:
+
+- **A name alone is only a suggestion.** The name agrees below the accept bar, and the organization is auto-selected when something else agrees, such as one shared member (1.375). The audit's recommendation. It costs one pick each time an organization recurs with no member in common.
+- **Members can veto.** A membership whose person is matched to someone outside the other organization counts against the pair. Wrong for a regiment or an employer, whose records list different people.
+
+Reopen this if dogfood joins two organizations of one name by mistake. The rows that hold today's numbers are AC-1.5 to AC-1.7 in `TestOrganizationsPromote`.
+
 ## Refused
 
 - **A "passes to members" flag on event types** (2026-12-01). Spike 17's membership window filters an organization's events for every type.

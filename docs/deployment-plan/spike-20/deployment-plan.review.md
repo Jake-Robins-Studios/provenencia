@@ -1,22 +1,22 @@
 # Review — Spike 20 PR map
 
-**Verdict:** Fits with changes. No blocker is open; one question is with the user.
+**Verdict:** Fits with changes. No blocker is open, and no question is with the user.
 **Rounds:** 2. **Reviewers:** maintainability, a fresh one each round
 
 ## To user
 
-One product question is open, and S20-05 stays `Scoped` until it is answered. The other three were answered on 2026-12-07.
+No question is open. The review left four with the user, and all were answered on 2026-12-07.
 
-- **S20-05: when an organization card matches one in the project by its name alone, is that an auto-selection or only a suggestion?** For each row, Promote suggests matches and auto-selects one as the row's target when it is sure enough. Today a matching organization name is auto-selected with no member in common: a card for "St Mary's Church" in Bristol gets the project's "St Mary's Church" in Leeds as its target, and Done joins the two unless the researcher changes the row. Nothing can count against the name. A person's dates and a place's parent can contradict a matching name; an organization has only its type, and members that differ say nothing, because two records of one regiment list different people. Choices: (a) members can veto: the name is still auto-selected, unless the card's members are matched to people who are not in the existing organization; (b) a name alone is a suggestion, and it is auto-selected when something else agrees, such as one shared member; (c) leave it: a name alone stays auto-selected, as S17-07's AC-1.5 chose for "Royal Air Force". Recommendation: (b). (a) is wrong for a regiment or an employer. A household is not part of this question: its name is a research label, which Promote does not compare, so it is auto-selected only through shared members. An earlier wording of this question used two "Smith household"s as its example; that happens only when the name is cited as an organization name and not typed as the label.
-- **S20-01: how is a kind word in a search read?** **Answered** (user, 2026-12-07): the word stays text as well as a hint, and the start of a kind word keeps working. It is the Batch 1 rule "A kind word is a hint, and it is still searched as text".
-- **S20-08: does an Event's row with one known end change too?** **Answered** (user, 2026-12-07): yes. It is the Batch 5 rule "A date range with one known end says which end, on every row".
-- **K-11: should a planned row give every write handler that reads after its commit one helper?** **Answered** (user, 2026-12-07): yes. It is S20-19, with the Batch 2 rule "A write that saved is never reported as failed" and bar 16.
+- **S20-01: how is a kind word in a search read?** **Answered:** the word stays text as well as a hint, and the start of a kind word keeps working. It is the Batch 1 rule "A kind word is a hint, and it is still searched as text".
+- **S20-05: when an organization card matches one in the project by its name alone, is that an auto-selection or only a suggestion?** **Answered:** "leave it for now". A name alone stays auto-selected, as S17-07's AC-1.5 chose. It is the Batch 3 rule "A matching name alone still auto-selects an organization"; the case and the two changes weighed are in [`ideas/organizations-later.md`](../../ideas/organizations-later.md#a-name-alone-auto-selects-an-organization-audit-m1). The question was asked three times: its first wording used the matching documents' "placed", which the user could not read, and its second used two households as its example, which a household's label does not produce.
+- **S20-08: does an Event's row with one known end change too?** **Answered:** yes. It is the Batch 5 rule "A date range with one known end says which end, on every row".
+- **K-11: should a planned row give every write handler that reads after its commit one helper?** **Answered:** yes. It is S20-19, with the Batch 2 rule "A write that saved is never reported as failed" and bar 16.
 
 ## Writer's own calls
 
 Decisions the writer made that no source dictated, so the user can veto them.
 
-- **What was combined.** H1 with M2 and L6's NUL in S20-01 (all three edit `core/search/registry.go`); H3 with M1 and L5 in S20-05 (one comparer); H5 with M10 in S20-06 (one viewer); M6 with M7 and three L17 parts in S20-10 (one rule about typed work); M8 with L9 (a) and L15's `ReleaseOwned` in S20-04; M9 with L9 (b) in S20-03.
+- **What was combined.** H1 with M2 and L6's NUL in S20-01 (all three edit `core/search/registry.go`); H3 with L5 in S20-05 (one comparer; M1 was with them until the user left it as it is); H5 with M10 in S20-06 (one viewer); M6 with M7 and three L17 parts in S20-10 (one rule about typed work); M8 with L9 (a) and L15's `ReleaseOwned` in S20-04; M9 with L9 (b) in S20-03.
 - **Where a quick fix rides a planned PR.** H1 alone would pass the quick fit list. It rides S20-01 because the user asked for items that share files to be one PR; `quick-pr` says not to merge a quick fix into a planned PR, and the user's instruction wins. The same for M9 with L9 (b).
 - **What was not combined.** M12 is three rows (S20-12, S20-13, S20-14): its parts share no file. M3 and M5 are separate quick rows in Batch 5: they share no file, and merged they would need a plan.
 - **M13 is in two rows.** The guides are in S20-15Q with H6; the guard tests are S20-17Q, a row the review added (K-7).
@@ -190,12 +190,12 @@ The user answered three of the four questions, and Spike 17 closed ([#1186](http
 - **S20-01 and S20-08 carry their answers as rules,** and their scope entries no longer hold a question. S20-08's row, Ships and Check include an Event's row.
 - **S20-19 is a new planned row** in Batch 2 with its rule, bar 16, a scope entry and a line in "Where the notes went". It is K-11's proposal as the reviewer wrote it; its Context names the code read for it.
 - **S20-15Q waits on nothing.** The conclusion layer document's section is on `main`, and the row, bar 15, the Batch 7 rule and the audit's H6 Fix line say so. Its scope did not grow or shrink: the interpretation layer document's passage and the caches document's rows were already all it kept.
-- **S20-05's question is rewritten** in the Promote page's words, and bar 6, the row and the scope entry with it. The choice itself is unchanged.
+- **M1 left the spike.** The user's answer to S20-05's question was to leave a name alone auto-selecting an organization. S20-05 keeps H3 and L5 and is retitled "A shared member counts once, whatever their roles"; bar 6 lost its sentence about names; a Batch 3 rule records the answer; the audit's Parked table and the organizations idea file hold the case. Every high and medium item now has a PR except H4 and M1.
 - **The paragraph on other spikes** points at Spike 17's decisions note instead of its deleted folder.
 
 ## Cost
 
-Map: 7,179 words at round 1, 9,229 at the verdict, 10,079 after the user's answers (S20-19 with its scope entry, and four rules). The growth is two new rows with their scope entries (S20-17Q, S20-18), the caller and guide lines the reviewers asked the Changes and Context lines to name, and the verify rule. It was not trimmed.
+Map: 7,179 words at round 1, 9,229 at the verdict, 10,096 after the user's answers (S20-19 with its scope entry, and five rules). The growth is two new rows with their scope entries (S20-17Q, S20-18), the caller and guide lines the reviewers asked the Changes and Context lines to name, and the verify rule. It was not trimmed.
 
 | Round | Reviewer | Model | Tokens |
 | --- | --- | --- | --- |
