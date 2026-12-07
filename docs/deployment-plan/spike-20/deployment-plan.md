@@ -54,6 +54,10 @@ Spike 20 is an odds-and-ends spike ([odd and even spikes](../README.md#odd-and-e
 
 15. **The documents, guides and gates know organizations.** The interpretation layer document and the caches document name organizations, as the conclusion layer document does since Spike 17 closed; `add-seeded-vocabulary` lists every registry a kind joins; `route-reviewers.py` sends `core/writes`, `core/connectrules`, `core/eventtitle`, `core/onboarding` and `api/libprovenencia` to a security or performance reviewer; a new folder under `core/` or `api/` that no reviewer route names fails the gate.
 
+**Batch 8 — Timing tests** (user, 2026-12-07):
+
+17. **CI never fails on time, and the Mac times every budget alone.** CI's two `go test` steps run every timing test on a small fixture and check no time. `scripts/check-pr.sh` on the Mac runs a `go-perf` step that times every budget at full size, one package at a time, and prints each figure beside its last figure on `main`. A guard on an algorithm, such as locating an event at a busy place, fails on a count of rows reprojected on any machine.
+
 **Scale.** 16,000 persons; 3,000 Sources; a census Source with 60 household graphs of about 6 members each; an organization with 500 members and 300 events; a person in 20 organizations; a Source page with 500 Artifacts and 300 Citations; a PDF of 2,000 pages; a note of 10,000 characters. Plans write their fan-out against it.
 
 ## Where the notes went
@@ -162,6 +166,12 @@ These are the calls for this spike. PR plans treat them as binding.
 - **(Batch 7) A domain rule lives in the domain document, written once.** Spike 17's close moved the organization model into the conclusion layer document ([§9](../../conclusion-layer-data-model.md#9-organizations-and-households): the shape, the membership window, households and the type registry). S20-15Q does not write it again. It corrects the two documents the close left, the interpretation layer document and the caches document, and links them to that section. Binds S20-15Q.
 - **(Batch 7) An unrouted folder is a finding against the table** (S18-32). S20-16Q routes the folders the audit found, makes the script hold the rule (every folder with Go code under `core/` and `api/` is routed or on an exempt list, checked by the gate), and writes each of the audit's [review classes](app-audit.md#review-classes) into its lens's Known traps.
 
+### Batch 8 — Timing tests
+
+- **(Batch 8) Time is checked on the Mac, once, alone** (user, 2026-12-07). A time budget is checked only in `check-pr`'s `go-perf` step, on the user's Mac, with `-p 1`; CI and the ordinary steps run the same tests on a small fixture and check no time. This holds while every PR passes `check-pr` on the Mac before merge, as the Xcode tests already require ([idea file](../../ideas/performance-tests.md#direction-user-2026-12-07)). Binds S20-23.
+- **(Batch 8) A guard on an algorithm counts, it does not time.** A budget whose comment says what work it rules out ("does not reproject the city's 2,000 events") asserts a count of that work, kept by a `workcount` counter in the package that does it, in every run. Binds S20-23.
+- **(Batch 8) One decision rule for every budget, in one helper.** `core/perftest` owns the statistic (the median of 7, then of 21 when over), the ratio's interleaving, the small fixture size and the record; no test picks its own. Budgets are re-set from Mac figures (user, 2026-12-07). Binds S20-23.
+
 ## PR map
 
 | PR | Title | Slice | Scope | Brief | Depends on | Plan | Status |
@@ -188,6 +198,7 @@ These are the calls for this spike. PR plans treat them as binding.
 | S20-19 | A write that saved is never reported as failed | 2 | Go, proto and Swift: one helper makes a write handler's read after its commit; when that read fails the reply still carries the write's effects and says the row was not read, and the client handles it in one place: it applies the effects and reloads instead of showing a failed save | — | S20-03 | — | Scoped |
 | S20-20 | A new Property and its types are one save | 5 | Go, proto and Swift: `CreateProperty` takes the types to add the Property to and writes them in the create's transaction, so a failed bind leaves no Property behind and Retry is the same save; the sheet's loop of writes goes | — | S20-10 | — | Scoped |
 | S20-21Q | A graph's row in the Back menu names its Source | 5 | Two Sources whose graphs are both "Default" give Back menu rows that read the same, because a graph's row is built from the graph's name and the surface alone; put the Source's title first, from the label the breadcrumb reads | — | S20-07Q | `quick-pr` | Scoped |
+| S20-23 | Timing tests run on the Mac, and CI checks no time | 8 | Go and scripts: `core/perftest` (median of 7, retry with 21, a `Perf` name, a small fixture outside `go-perf`, a history file) and `core/workcount`; every Go timing check moves onto them; ten algorithm guards become counts; `check-pr` gains a Mac-only `go-perf` step with a load check and a figure report; budgets re-set from Mac medians | — | — | [Plan](prs/S20-23-timing-tests-on-the-mac.md) | Draft |
 | S20-99 | Spike close / docs | — | The ship logs' follow-ups triaged, [`archive-docs`](../../../.agents/skills/archive-docs/SKILL.md) | — | all | — | Scoped |
 
 ## Design track
@@ -252,10 +263,14 @@ BATCH 7 — Guidance and gates
   S20-16Q Reviewer routing and the lenses learn from the audit         (quick-pr)
   Check: bar 15.
 
+BATCH 8 — Timing tests
+  S20-23  Timing tests run on the Mac, and CI checks no time
+  Check: bar 17.
+
 S20-99 — Spike close / docs
 ```
 
-Which PRs can run in parallel: the batches are independent of each other, and so are the PRs inside one, except for five links. S20-06 waits on S20-02Q, because a PDF's link opens through `OpenHref` and must keep its case; S20-18 waits on S20-04, whose changes its check counts; S20-19 waits on S20-03, which changes `UpdateArtifact`'s read first; S20-20 waits on S20-10, which changes how the Property create sheet saves; S20-21Q waits on S20-07Q, which changes the same label rule. Six of the seven quick PRs (S20-02Q, S20-07Q, S20-09Q, S20-15Q, S20-16Q, S20-17Q) can ship at once. No PR waits on an answer from the user. Files two PRs edit, where whichever lands second rebases: `macos/App/Platform/L10n.swift` and the string catalog (S20-08, S20-09Q, S20-12); `docs/catalog-caches.md` (S20-11, S20-15Q); `add-workspace-place` (S20-11, S20-12); `add-seeded-vocabulary`'s kind table (S20-12, S20-14, S20-15Q, S20-17Q); `WorkspaceLocationLabels.swift` (S20-07Q, S20-12, S20-21Q); `WorkspaceToolbar.swift` (S20-07Q, S20-21Q); `PropertiesModel.swift` and `PropertiesModelTests` (S20-10, S20-20); `conclusionsummaries`' `compose.go` and `events.go` (S20-13, S20-14); `core/database/searchindex` (S20-14, S20-22).
+Which PRs can run in parallel: the batches are independent of each other, and so are the PRs inside one, except for five links. S20-23 renames timing tests and moves their helpers: a PR that adds or edits a timing test and lands after it uses `core/perftest`. S20-06 waits on S20-02Q, because a PDF's link opens through `OpenHref` and must keep its case; S20-18 waits on S20-04, whose changes its check counts; S20-19 waits on S20-03, which changes `UpdateArtifact`'s read first; S20-20 waits on S20-10, which changes how the Property create sheet saves; S20-21Q waits on S20-07Q, which changes the same label rule. Six of the seven quick PRs (S20-02Q, S20-07Q, S20-09Q, S20-15Q, S20-16Q, S20-17Q) can ship at once. No PR waits on an answer from the user. Files two PRs edit, where whichever lands second rebases: `macos/App/Platform/L10n.swift` and the string catalog (S20-08, S20-09Q, S20-12); `docs/catalog-caches.md` (S20-11, S20-15Q); `add-workspace-place` (S20-11, S20-12); `add-seeded-vocabulary`'s kind table (S20-12, S20-14, S20-15Q, S20-17Q); `WorkspaceLocationLabels.swift` (S20-07Q, S20-12, S20-21Q); `WorkspaceToolbar.swift` (S20-07Q, S20-21Q); `PropertiesModel.swift` and `PropertiesModelTests` (S20-10, S20-20); `conclusionsummaries`' `compose.go` and `events.go` (S20-13, S20-14); `core/database/searchindex` (S20-14, S20-22).
 
 **Spikes 18 and 17 closed on 2026-12-07** ([Spike 18's decisions](../archive/spike-18/README.md#decisions), [Spike 17's decisions](../archive/spike-17/README.md#decisions)).
 
@@ -470,3 +485,13 @@ Input to [`plan-pr`](../../../.agents/skills/plan-pr/SKILL.md). Each names its a
 **Check.** Bar 15's last two clauses, by running the script's `path_hits` over the named folders and its new check with a folder added under `core/`.
 **Context.** Audit M14 and the review classes; rule "An unrouted folder is a finding against the table"; S18-32's PR as the pattern (`eca6793`, which touched `review-plan/SKILL.md` and four lenses); [`review-pr`](../../../.agents/skills/review-pr/SKILL.md) lenses; [`workflow-token-reduction.md`](../../ideas/workflow-token-reduction.md) for more trap shapes, which stay there.
 **Changes.** `SECURITY_PATHS`, `PERFORMANCE_PATHS`, the exempt list and the check in `scripts/route-reviewers.py`; one line in `scripts/check-pr.sh`; the lens files and `.agents/skills/review-plan/SKILL.md`. Running the script is the look.
+
+### Batch 8 — Timing tests
+
+#### S20-23 — Timing tests run on the Mac, and CI checks no time
+
+**Ships.** The four parts of the [idea file's direction](../../ideas/performance-tests.md#direction-user-2026-12-07) in one PR (user, 2026-12-07). `core/perftest` holds the one decision rule, the `Perf` name check, `Size` for the small fixture and the history record; `core/workcount` holds counters the engine keeps where it does the work. Every Go timing check moves onto them (the Swift ones stay, user 2026-12-07). Ten algorithm guards become counts. `check-pr.sh` gains `go-perf` and `perf-report.py`. Budgets are re-set from Mac medians.
+**Check.** Bar 17: CI passes with no time checked; `check-pr` on the Mac prints `go-perf` and its report; a throwaway change that reprojects every event at a busy place fails a test in the ordinary run.
+**Context.** [`ideas/performance-tests.md`](../../ideas/performance-tests.md); Batch 8's working rules; `core/database/databasetest/budget.go`; `promotealign/perf_test.go`.
+**Changes.** Two new packages, counters in five engine packages and `identityclaims`, about 25 test files, `check-pr.sh`, one new script, `check-patterns.py`, the go-tests rule, the performance lens and the idea file.
+
