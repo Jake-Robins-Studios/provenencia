@@ -260,8 +260,8 @@ None —
 **The gallery window** (`Window` id `canvasKitGallery`, title "Canvas Kit Gallery", standard title bar, default size 900×760, content in a vertical `ScrollView`). It needs no app environment. Closing it leaves the app running while the workspace window is open (`applicationShouldTerminateAfterLastWindowClosed` stays as is). Sections, top to bottom, each under a `Text(verbatim:)` heading:
 
 1. **Appearance**: a segmented `Picker` System / Light / Dark setting `.preferredColorScheme` (nil, `.light`, `.dark`) on the window's root view; AppKit items follow through their effective appearance.
-2. **Input**: an `NSViewRepresentable` holding one `GraphCanvasLiveContentView` (560×220) with four inputs at x 0, a mono 11pt caption painted 16pt above each: "Empty" (240pt, placeholder "Placeholder"), "Filled" (240pt, "Farmer"), "Long text in 120pt" (120pt, "Occupation of the head of household"), "Disabled" (240pt, "Farmer", disabled). Stops are the first three.
-3. **Focus ring**: an `NSView` painting three targets (`borderDefault` stroke) and their rings: 240×30 at `PVRadius.sm`, 220×120 at radius 10, 24×24 at radius 12.
+2. **Input**: an `NSViewRepresentable` holding a file-private subclass of `GraphCanvasLiveContentView` (560×260) that paints, accessibility-hidden, a `PVFont.nsMono(size: 11)` caption in `textMuted` 16pt above each of four inputs at x 0, the first caption at y 0 and each next one an input height + 26 lower. Inputs, each labelled by its caption: "Empty" (240pt, placeholder "Placeholder"), "Filled" (240pt, "Farmer"), "Long text in 120pt" (120pt, "Occupation of the head of household"), "Disabled" (240pt, "Farmer", disabled). Stops are the first three.
+3. **Focus ring**: a flipped 300×240 `NSView` painting three targets (`borderDefault` stroke) and their rings, at x 8 from y 8 with 24pt gaps: 240×30 at `PVRadius.sm`, 220×120 at radius 10, 24×24 at radius 12.
 4. **Live item**: `GraphCanvasKitGalleryCanvas`, a `GraphCanvasScrollView` (`contentSize` 1000×600, `contentID` "canvasKitGallery", `accessibilityLabel` "Gallery canvas") 700×360, and under it a caption "Live: Test item" or "Live: none" read from the model.
 
 **The live item section** (`GraphCanvasKitGalleryCanvas.swift`):
@@ -269,9 +269,9 @@ None —
 - `GraphCanvasKitGalleryModel` (`@MainActor @Observable`): `lines: [String]` (empty at start), `liveInputs: [GraphCanvasInputView]` (empty when not live), `content: GraphCanvasLiveContentView`, `sizes: [String: CGSize]`.
 - Items `"test"` at grid (40, 40) and `"anchor"` at (400, 200), both 220 wide. `GraphCanvasKitGalleryItemView` paints a card: `fillRound` `surfaceRaised` radius 10, a 1pt `borderDefault` stroke, the title ("Test item" / "Anchor") in `PVFont.nsDisplay(size: 14)` at (12, 10), and, unless `isLive`, each line in `PVFont.nsBody(size: 13)` 20pt apart from y 36. Built height: `max(64, 36 + 20 × lines.count + 12)`. Model: `[title] + lines`.
 - Live content: inputs 196 wide at x 12, from y 36, each `GraphCanvasInputLayout.size.height + 6` apart; `live.height` = 36 + that stack + 6. Stops are the inputs in order.
-- The base layer (`GraphCanvasKitGalleryEdge`, SwiftUI `Canvas`) draws one edge between the items' grid frames (`origin` + `sizes[id]`, else the built size): `GraphCanvasEdgeGeometry.attachmentPoint`, `tuckInside`, `cubicPath`, converted with `GraphCanvasCoordinates.documentRect(_:origin:)`, stroked `PVColor.borderDefault` at 1.5. It pushes the items in `.onChange(of:initial:)` on the model's lines and sets `items.live` from the model; it wires the pointer on appear.
+- The base layer (`GraphCanvasKitGalleryEdge`, SwiftUI `Canvas`) draws one edge between the items' grid frames (`origin` + `sizes[id]`, else the built size): `GraphCanvasEdgeGeometry.attachmentPoint`, `tuckInside`, `cubicPath`, converted with `GraphCanvasCoordinates.documentRect(_:origin:)`, stroked `PVColor.borderDefault` at 1.5. The canvas content view reads `pointer` and `items` from `@Environment(\.graphCanvasPointer)` and `@Environment(\.graphCanvasItems)`, draws `GraphCanvasKitGalleryEdge`, pushes the items in `.onChange(of:initial:)` on the model's lines, sets `items.live` from the model, and wires the pointer on appear.
 - `pointer.hitTargets`: both items' grid frames from the same sizes, `acceptsConnect: false`, republished on every `onItemContentSizeChange`. No `onDragBegan`/`onDragEnded`: a drag moves an item until release, then it returns.
-- `onSelect("test")` when not live: two empty inputs, `live` set, focus stop 0. When live, or `onSelect("anchor")`: nothing.
+- `onSelect("test")` when not live: two empty inputs (placeholder "Line", accessibility label "Line N" for the Nth), `live` set, focus stop 0. When live, or `onSelect("anchor")`: nothing.
 - An input's `.submit`: with fewer than 5 inputs, append one, raise `live.height`, focus it; at 5, nothing. `.cancel`, or `onDeselect`: `lines` = the non-empty input texts, push the items (held while live), then `live = nil` (rebuilt from the held item).
 
 **`GraphCanvasKitGalleryCommands`**: a `Commands` struct with `@Environment(\.openWindow)` and `CommandGroup(after: .windowList)` holding a button `Text(verbatim: "Canvas Kit Gallery")` that calls `openWindow(id: "canvasKitGallery")`.
@@ -299,7 +299,7 @@ Check: T-5 passes.
 
 **STEP-4 — The input view and the shared key sender**
 Files: `GraphCanvas/Kit/GraphCanvasInputView.swift` *(new)*, `macos/ProvenenciaTests/HostedWindow.swift`, `SourcesOutlineHostedTests.swift`, `ConclusionAnchorRestoreTests.swift`, `macos/ProvenenciaTests/GraphCanvasInputHostedTests.swift` *(new)*.
-Do: the view per D-7 and §6 macOS: the text field at `layout.text`; `draw(_:)` builds a `PVPainter()` and paints; a focus change updates `state` and sets `needsDisplay`; `control(_:textView:doCommandBy:)` returns true only for a `GraphCanvasInputCommand`; `controlTextDidChange` calls `onTextChange`. In `HostedWindow.swift`: `pressKey(_ characters: String, keyCode: UInt16, modifiers: NSEvent.ModifierFlags = [], in window: NSWindow)` sends one `keyDown` (no `keyUp`) through `window.sendEvent` with `characters` and `charactersIgnoringModifiers` both `characters`, and does not set first responder; `typeText(_ text: String, in window: NSWindow)` sends `pressKey(String(c), keyCode: 0, in:)` per character. Keys: Return `"\r"` 36, Tab `"\t"` 48, Shift-Tab `"\u{19}"` 48 `.shift`, Escape `"\u{1b}"` 53. `SourcesOutlineHostedTests.press` keeps its first-responder line and key-code map and calls `pressKey`; `ConclusionAnchorRestoreTests` calls `pressKey("\r", keyCode: 36, in: window)`.
+Do: the view per D-7 and §6 macOS: the text field at `layout.text`; `draw(_:)` builds a `PVPainter()` and paints; a focus change updates `state` and sets `needsDisplay`; `control(_:textView:doCommandBy:)` returns true only for a `GraphCanvasInputCommand`; `controlTextDidChange` calls `onTextChange`. In `HostedWindow.swift`: `pressKey(_ characters: String, keyCode: UInt16, modifiers: NSEvent.ModifierFlags = [], in window: NSWindow)` sends one `keyDown` (no `keyUp`) through `window.sendEvent` with `characters` and `charactersIgnoringModifiers` both `characters`, and does not set first responder; `typeText(_ text: String, in window: NSWindow)` sends `pressKey(String(c), keyCode: 0, in:)` per character. Keys: The test sets focus with `window.makeFirstResponder(input.keyView)` first. Return `"\r"` 36, Tab `"\t"` 48, Shift-Tab `"\u{19}"` 48 `.shift`, Escape `"\u{1b}"` 53. `SourcesOutlineHostedTests.press` keeps its first-responder line and key-code map and calls `pressKey`; `ConclusionAnchorRestoreTests` calls `pressKey("\r", keyCode: 36, in: window)`.
 Check: T-6 passes; `SourcesOutlineHostedTests` and `ConclusionAnchorRestoreTests` stay green.
 
 **STEP-5 — The live content view**
@@ -325,7 +325,7 @@ Do:
 Check: `python3 scripts/check-guidance-names.py` passes; links resolve.
 
 **STEP-8 — Close out**
-Files: `VERSION`, `core/version.go`, `MARKETING_VERSION` (Debug and Release), `completed.md`, `deployment-plan.md` (map row), this plan (status, Landed note).
+Files: `VERSION`, `core/version.go`, all three `MARKETING_VERSION` lines in `macos/Provenencia.xcodeproj/project.pbxproj`, `docs/deployment-plan/spike-19/completed.md`, `docs/deployment-plan/spike-19/deployment-plan.md` (map row), this plan (status, Landed note).
 Do: bump to 0.75.4; per the Definition of done.
 Check: `scripts/check-pr.sh` prints `check-pr: PASS`.
 
@@ -390,7 +390,7 @@ Debug build. Do 1 to 3 in light and dark (the gallery's Appearance control).
 - `typeText` into an input in a `hostInBorderlessWindow(nsView:size:)` window does not change its text, or Escape arrives at `doCommandBy` as a selector other than `cancelOperation:` (D-8, D-13).
 - Tab from the last stop leaves the live content in the gallery window although `stops` closed the loop (D-9): report `window.autorecalculatesKeyViewLoop` there.
 - An Evidence graph test or manual check 5 changes behavior.
-- A Release build fails on a gallery type (D-12).
+- A Release build fails on a gallery type (D-12), or the gallery window opens at launch (it is declared after the workspace scene).
 
 ## 12. Open questions
 

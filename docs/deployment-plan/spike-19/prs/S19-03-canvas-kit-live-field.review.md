@@ -33,3 +33,17 @@ Verdicts: maintainability **Fits with changes**; executability **Not ready**.
 | X-11 | minor | `isLive` had no user; accessibility children | **Fixed** — the gallery item leaves its lines out while live; a live item's own accessibility children → Out (S19-19) |
 
 Cost: the plan grew from 5,149 to about 6,000 words answering X-1 to X-6; trimmed before round 2 (below).
+
+## Round 2 — 2026-12-07
+
+Executability: **Ready with changes**. No round-1 blocker open; every Current state row true.
+
+| ID | Sev | Finding | Answer |
+| --- | --- | --- | --- |
+| X-12 | major | Input section layout and who paints captions | **Fixed** — a file-private subclass paints accessibility-hidden mono captions in `textMuted`; positions given |
+| X-13 | major | Gallery input strings | **Fixed** — captions label the Input section's inputs; live inputs: placeholder "Line", label "Line N" |
+| X-14 | minor | Focus ring section geometry | **Fixed** — flipped 300×240, x 8, 24pt gaps |
+| X-15 | minor | How the gallery gets `pointer` and `items` | **Fixed** — from the `graphCanvasPointer` / `graphCanvasItems` environment values |
+| X-16 | minor | Second `Window` scene at launch | **Fixed** — declared after the workspace scene; opening at launch is a Stop condition |
+| X-17 | minor | STEP-8 paths; three `MARKETING_VERSION` lines | **Fixed** |
+| X-18 | nit | Tests set first responder themselves | **Fixed** — STEP-4 says so |
