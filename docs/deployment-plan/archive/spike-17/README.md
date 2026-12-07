@@ -26,7 +26,7 @@ A "passes to members" flag on event types. Census household roles. The household
 | Search and delete impact titling an Event outside the rule | [`event-titles-review.md`](../../../ideas/event-titles-review.md) "Two builders" |
 | A review of the whole event title rule | Already in [`event-titles-review.md`](../../../ideas/event-titles-review.md) |
 | Organization structure, members on the Organization page, institutions, household entry shortcuts, entering Reconciliation Claims, life bounds, `place_type` and `address` | Already in [`organizations-later.md`](../../../ideas/organizations-later.md) |
-| A long title cut off in a card footer | Already in [`evidence-entry-on-cards.md`](../../../ideas/evidence-entry-on-cards.md) |
+| A long title cut off in a card footer | Already in [`evidence-entry-on-cards.md`](../../spike-19/evidence-entry-on-cards.md) |
 | Timing tests that fail on one noisy sample | Already in [`performance-tests.md`](../../../ideas/performance-tests.md) |
 | Dropped by the user: a 5,000-member organization over its Promote budget, ten times the map's Scale (2026-12-03); an alternate-name match line in search, searchable place types (2026-12-04) | Dropped (user, dates given) |
 | Dropped: the failed-fields notice, moot once colors left the wire; composer-namespaced strings the graph reads; `BridgeKindDescriptor` naming the composer's `Piece`; a `TestCraftedLifeOwners` timeout under parallel load; code, comment and test nits | Not worth a PR; no behavior change (2026-12-07) |
