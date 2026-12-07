@@ -8,6 +8,7 @@ import (
 
 	"github.com/Jake-Robins-Studios/provenencia/core/database"
 	"github.com/Jake-Robins-Studios/provenencia/core/database/catalogmodel"
+	"github.com/Jake-Robins-Studios/provenencia/core/valuecompare"
 	"github.com/Jake-Robins-Studios/provenencia/core/vocabkey"
 	"github.com/Jake-Robins-Studios/provenencia/core/workspacelocation"
 )
@@ -226,11 +227,11 @@ func listedSnippet(s string, maxRunes int) string {
 	if s == "" || maxRunes <= 0 {
 		return ""
 	}
-	runes := []rune(s)
-	if len(runes) <= maxRunes {
-		return s
+	out, cut := valuecompare.FirstLetters(s, maxRunes)
+	if cut {
+		out += "…"
 	}
-	return string(runes[:maxRunes]) + "…"
+	return out
 }
 
 func projectArtifact(tx *sql.Tx, id []byte, ref string) (string, workspacelocation.Location, error) {
