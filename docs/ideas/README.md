@@ -18,7 +18,7 @@ Use this folder when something useful pops up mid-work and would otherwise get l
 
 ### Evidence graph and canvas
 
-- [`evidence-graph-followups.md`](evidence-graph-followups.md) — card image memory, upward shadows, P3 color drift, keyboard multi-select, reloading sign, a deleted graph's cached citation lists and camera, a deleted graph's notice naming it and leaving to its Source
+- [`evidence-graph-followups.md`](evidence-graph-followups.md) — card image memory, upward shadows, P3 color drift, keyboard multi-select, reloading sign, a deleted graph's notice naming it and leaving to its Source
 - [`evidence-graph-structure-shortcuts.md`](evidence-graph-structure-shortcuts.md) — place or paste a common cluster; field hints from transcription
 - [`graph-canvas-second-host.md`](graph-canvas-second-host.md) — what a family-tree canvas host still needs from GraphCanvas
 
@@ -38,7 +38,7 @@ Use this folder when something useful pops up mid-work and would otherwise get l
 - [`matching-test-suite.md`](matching-test-suite.md) — scenario goldens, invariants, simulated world, scoreboard, labeler; remember researcher decisions
 - [`international-names.md`](international-names.md) — other name patterns, transliteration, calendars, impossible dates, Daitch–Mokotoff
 - [`kinship-view.md`](kinship-view.md) — family trees reading every kinship shape as one fact, and patterns beyond spouse, parent and grandparent
-- [`organizations-later.md`](organizations-later.md) — what Spike 17 left out: organization structure, members on the Organization page, institutions, household entry shortcuts, entering Reconciliation Claims, life bounds, `place_type` and `address`; an inverted membership window, the bridge tests Spike 17 did not write, and a name alone auto-selecting an organization (2026-12-07 audit)
+- [`organizations-later.md`](organizations-later.md) — what Spike 17 left out: organization structure, members on the Organization page, institutions, household entry shortcuts, entering Reconciliation Claims, life bounds, `place_type` and `address`; an inverted membership window, and a name alone auto-selecting an organization (2026-12-07 audit)
 - [`one-bridge-cardinality.md`](one-bridge-cardinality.md) — one declaration of "one per bridge" that matching and reconciliation both read, once matching knows place containment (from S16-80)
 - [`place-gazetteer-service.md`](place-gazetteer-service.md)
 
@@ -58,7 +58,7 @@ Use this folder when something useful pops up mid-work and would otherwise get l
 - [`source-type-packages.md`](source-type-packages.md) — citation styles as installable packages of types, fields and formats; raised in Spike 15, which seeds the *Evidence Explained*-style set as the product default
 - [`citation-formats-apart-from-types.md`](citation-formats-apart-from-types.md) — formats as their own vocabulary: shared formats, a type's default, a Source's own choice (Spike 15 slice 12, descoped 2026-11-26)
 - [`event-as-of-followups.md`](event-as-of-followups.md) — Spike 16 Batch 5 leftovers: as-of on a Place, hide as-of on instantaneous event types
-- [`properties-and-terms.md`](properties-and-terms.md) — binding order, event-type-scoped properties, term management (direction / inverses), failed bind after create, a silent failed "Used on" read
+- [`properties-and-terms.md`](properties-and-terms.md) — binding order, event-type-scoped properties, term management (direction / inverses), a silent failed "Used on" read
 - [`source-to-source-relationships.md`](source-to-source-relationships.md)
 - [`registry-source-import.md`](registry-source-import.md) — paste a record URL from Ancestry, FamilySearch and similar; access unproven
 - [`source-structure-later.md`](source-structure-later.md) — what Spike 12 parked: nested Sources, derivation links, named templates, per-graph credibility
@@ -75,10 +75,10 @@ Use this folder when something useful pops up mid-work and would otherwise get l
 - [`catalog-query-layer.md`](catalog-query-layer.md) — Swift mutations still sent beside a write's effects (Source create and retype, field relabel, Artifact delete); the rest went to Spike 16 slice 6g and Spike 18
 - [`graph-cache-followups.md`](graph-cache-followups.md) — kinship pivots on `deps`, value columns repeated across readers, two toponym readers, filed-link reads, the graph index's read-only rule
 - [`search-index-followups.md`](search-index-followups.md) — search kinds owning their columns
-- [`swift-test-fixtures.md`](swift-test-fixtures.md) — Artifact file fixtures, the fake's saved observations, a copied test helper, unchecked bridge toast words
+- [`swift-test-fixtures.md`](swift-test-fixtures.md) — the composer tests' Artifact fixture, the fake's saved observations, a copied test helper, unchecked bridge toast words
 - [`plan-docs-tooling.md`](plan-docs-tooling.md) — the spike-close link comparison as a script; anchors and a gate over every doc
 - [`workflow-token-reduction.md`](workflow-token-reduction.md) — per-lens plan slices, a middle review tier, more of the plan gate and the ship log as scripts
-- [`history-menu-labels.md`](history-menu-labels.md) — the Back/Forward history menu's rows: a long name loses its section, graph rows do not name their Source
+- [`history-menu-labels.md`](history-menu-labels.md) — the Back/Forward history menu's rows: a long name loses its section, and a person's sections share one ref
 - [`unknown-wire-values.md`](unknown-wire-values.md) — a delete gate, a section or a hit kind the client does not know reads as a safe default (2026-12-07 audit)
 - [`value-row-owner-check.md`](value-row-owner-check.md) — a date or name row shared by two owners in a crafted catalog; `PutTx` edits it in place for both
 

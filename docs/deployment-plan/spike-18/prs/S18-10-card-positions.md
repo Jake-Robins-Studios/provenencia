@@ -75,7 +75,7 @@ Dropping a card on the Evidence graph rebuilds no card text and no content snaps
 | Drag performance inside `GraphCanvas` | not planned (dropped, user 2026-12-01) |
 | A keyboard model for the canvas | not planned (dropped, user 2026-12-01) |
 | A Property rename reaching a visited canvas | [`docs/ideas/evidence-graph-followups.md`](../../../ideas/evidence-graph-followups.md#a-property-rename-leaves-a-visited-canvas-on-the-old-label) |
-| `.citationsByArtifact` keys of a deleted graph (two ids, no `ownId`) | [`docs/ideas/evidence-graph-followups.md`](../../../ideas/evidence-graph-followups.md#a-deleted-graphs-citation-lists-stay-cached) |
+| `.citationsByArtifact` keys of a deleted graph (two ids, no `ownId`) | Spike 20's [S20-11](../../spike-20/deployment-plan.md#s20-11--hidden-source-pages-count-toward-the-cache-cap) (pulled in from the ideas folder, 2026-12-07) |
 | The fake composing a delete's effects | S18-38 |
 | Property usage counts as their own key | S18-11 |
 | Rows stop carrying cells; the composer awaits the positions key | [`docs/ideas/evidence-graph-followups.md`](../../../ideas/evidence-graph-followups.md#the-rows-still-read-positions) |
@@ -158,7 +158,7 @@ At the map's Scale (100 Subjects on a graph, 60 graphs on a census Source):
 
 - **Assumptions.** The placed snapshot holds the content's cards and differs in cells alone, so a reader of cards that is keyed on the content stays right. T-4 asserts equal ids; `placed(at:)` adds and drops nothing.
 - **Neighbors.** A created Subject: the rows reload brings its cell; until the positions reload, it takes that cell (T-4). A deleted Subject: the content drops it; a position left for it is ignored. A create before the positions load patches nothing, and the content's cell stands. A write that fails reverts the position; the content is untouched (AC-1.3).
-- **Removed inputs.** A deleted graph: its hidden keys and derived values go (T-6); a visible one stays and reads gone on reload. A Source delete names each of its graphs (T-2, T-7). The graph's canvas camera (`WorkspaceSession.graphCameras`) stays until quit ([idea](../../../ideas/evidence-graph-followups.md#a-deleted-graphs-camera-stays)).
+- **Removed inputs.** A deleted graph: its hidden keys and derived values go (T-6); a visible one stays and reads gone on reload. A Source delete names each of its graphs (T-2, T-7). The graph's canvas camera (`WorkspaceSession.graphCameras`) stays until quit (Spike 20's [S20-11](../../spike-20/deployment-plan.md#s20-11--hidden-source-pages-count-toward-the-cache-cap)).
 - **Real data.** None — no table-driven rule.
 - **Untrusted size.** None — no input the app did not write.
 

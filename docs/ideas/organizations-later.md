@@ -96,10 +96,6 @@ From the [2026-12-07 app-wide audit](../deployment-plan/spike-20/app-audit.md), 
 
 Fix shape: `membershipWindow` reports an inverted window as empty, or both readers call `Window.Intersect` (`core/valuecompare/datewindow.go`), which already answers "empty" for one. The function's comment says contradictory life dates overlap nothing; that is the behavior to make true. Failing subtest, written against the window tests: "a membership after the death reaches nothing". Pull this in with [life bounds](#life-bounds-beyond-the-membership-window).
 
-## Tests Spike 17 did not write (audit L16)
-
-From the [2026-12-07 app-wide audit](../deployment-plan/spike-20/app-audit.md), parked 2026-12-07. No Go test drives `CreateCitedBridge` through a Membership or an Organization participation, or through the refusals those bridges have (a membership between two persons, a participation from a person). The bridges are covered where they are read (`TestLoadCoversEveryConnectRule`, `TestOrganizationsPromote`), not where the composer writes them. Add rows to the cited-bridge handler tests when that handler is next changed. The missing timing budgets are in [`performance-tests.md`](performance-tests.md).
-
 ## A name alone auto-selects an organization (audit M1)
 
 From the [2026-12-07 app-wide audit](../deployment-plan/spike-20/app-audit.md), left as it is by the user on 2026-12-07 ("leave it for now"). On the Promote page, an organization card whose cited name matches an organization already in the project gets that organization auto-selected as its target, with no member in common. The name agrees at 3, over the accept bar of 2 (`core/matchregistry/subject.go:27`; S17-07's AC-1.5). A card for "St Mary's Church" in Bristol gets the project's "St Mary's Church" in Leeds, and Done joins the two unless the researcher changes the row.

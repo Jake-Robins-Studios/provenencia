@@ -53,12 +53,6 @@ The composer dialog stays as the quick path while transcribing. Terms made there
 
 **What it would touch:** Go `propertyterms.Create` / `Update` accept `directed` and `inverse_key`; FFI term messages carry both; Swift store methods, a term list and editor, the `propertyTerms` query key, and L10n.
 
-## A failed bind after a Property create
-
-When the bind after a Property create fails, the dialog stays open and Retry calls `createProperty` again, which fails on the duplicate key (`PropertiesModel.submitCreate`).
-
-**Shape:** Retry binds the Property already made instead of creating it again.
-
 ## A failed "Used on" read is silent
 
 Since S18-11 the inspector's "Used on" count comes from its own read (`.usedBy(kind: .property)`). If that read fails while the Property list loads, `PropertiesModel.usedBy(propertyID:)` returns nil and the row shows the label with no value and no notice; VoiceOver reads "Used on" alone. The page's `loadError` callout covers only the workspace read. S18-11 left loading and error states out on purpose (plan D-6).

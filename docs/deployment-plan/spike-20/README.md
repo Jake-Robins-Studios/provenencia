@@ -2,7 +2,7 @@
 
 ## Status
 
-**Open.** Batches 1 to 7 are cut (2026-12-07) from the app-wide audit of the same day; no PR is planned yet. PR map: [`deployment-plan.md`](deployment-plan.md). Finished steps: [`completed.md`](completed.md).
+**Open.** Batches 1 to 7 are cut (2026-12-07) from the app-wide audit of the same day, with six items pulled in from the ideas folder that share a function with a PR here; no PR is planned yet. PR map: [`deployment-plan.md`](deployment-plan.md). Finished steps: [`completed.md`](completed.md).
 
 The fourth odds-and-ends spike ([odd and even spikes](../README.md#odd-and-even-spikes)). Spike 17 added organizations, memberships and working labels; Spike 18 fixed what its own audit found in unsaved work, the Source page cache and project open. An audit of the whole app after both found search failing on accented notes, web addresses stored in lower case, households joined in Promote on one shared person, PDF links opened unchecked, deletes that leave no record of the rows they remove, typed work lost on two vocabulary pages, and kinds still listed by hand in three places. This spike fixes every high and medium item the user kept.
 
@@ -21,7 +21,7 @@ The fourth odds-and-ends spike ([odd and even spikes](../README.md#odd-and-even-
 
 - **The metadata board's UI.** H4, the board discarding typed text, waits for its redesign: [`ideas/metadata-board-redesign.md`](../../ideas/metadata-board-redesign.md) (user, 2026-12-07).
 - **A name alone auto-selecting an organization.** M1 is left as it is (user, 2026-12-07); the case and the changes weighed are in [`ideas/organizations-later.md`](../../ideas/organizations-later.md#a-name-alone-auto-selects-an-organization-audit-m1).
-- **The Citation composer.** It is redesigned in a later spike (user, 2026-12-01); its one item here is parked in [`ideas/citation-composer-followups.md`](../../ideas/citation-composer-followups.md).
+- **The Citation composer.** It is redesigned in a later spike (user, 2026-12-01), and no PR here changes it; its ideas wait in [`ideas/citation-composer-followups.md`](../../ideas/citation-composer-followups.md).
 - **The event title rule's wording.** S20-14 builds titles in one place and changes none; the questions about what a title should say are in [`ideas/event-titles-review.md`](../../ideas/event-titles-review.md).
 - **Low audit items no PR here overlaps.** Each is parked in an idea file of its theme, listed in [the audit](app-audit.md#parked).
 - **Large new features.** Those go to the next odd-numbered spike.

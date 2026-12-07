@@ -57,17 +57,9 @@ The Evidence graph canvas keeps its tool and sheet state as loose flags; one too
 
 A Property rename leaves a visited Evidence graph canvas and its citations by Artifact on the old label: `evidenceGraph` and `citationsByArtifact` rows carry `propertyLabel` and follow no vocabulary list, because following `property_vocabulary` would reload the on-screen graph on every composer custom term (S14-17). (S14-17 plan)
 
-## A deleted graph's citation lists stay cached
-
-`.citationsByArtifact` keys carry a graph id and an Artifact id, so they have no `ownId` and declare no `deletedWith`: a deleted graph's hidden citation lists stay until the window closes. S18-10 evicts the graph's one-id keys only. Evicting these needs `deletedWith` to name which id of a two-id key is the entity's. (S18-10 plan)
-
 ## The rows still read positions
 
 S18-10 keeps `EvidenceGraphRows.positions` as the cells read with the content, a fallback beside the `.evidenceGraphPositions` key, because the composer awaits only the rows key (`CitationComposerContext.waitForGraph`, `CitationComposerModel.warmCatalogHandles`). So each graph reload reads positions twice. In the composer redesign: the composer awaits the positions key and the rows stop reading positions. (S18-10 plan)
-
-## A deleted graph's camera stays
-
-`WorkspaceSession.graphCameras` is keyed by graph id and dropped only at quit, so a deleted graph's pan and zoom stay for the window. It is view state of a few bytes per graph. (S18-10 review)
 
 ## Drop the bridge edit sheet
 
