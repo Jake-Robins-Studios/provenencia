@@ -8,15 +8,15 @@
 
 ## The date draft carries editor flags
 
-`DateValueDraft` carries three editor flags (`showStartTime`, `showEndTime`, `showAdvanced`) set from the input and toggled inside the draft, so the draft is not pure formatting input; split them into the editor's own state. (A-36, S13-34)
+`DateValueDraft` still carries one editor flag, `showAdvanced`, set from the input and toggled by the editor, so the draft is not pure formatting input; move it into the editor's own state. The two time flags it once carried are gone. (A-36, S13-34)
 
 ## Integer text differs between two displays
 
 Integer text differs between `ReconciledValueDisplay` (grouping never, locale) and `ObservationValueDisplay`; unify them behind one formatter. (S14-36 review M-5)
 
-## Event and summary formatting live in Features
+## The Timeline reads the Events list's formatting
 
-`ConclusionSummaryDisplay` is value formatting left in `Features/Conclusions` after S13-36 moved the event and place titles to `Platform/` (`EventSecondaryDisplay` moved to `Platform/` in S16-81), and the Timeline reads `EventsList.spokenLine` and `.location`; move them together. Spike 16's S16-42 (landed #876) reshaped `DateRowDisplay` (one date, one span, a dating) and `EventSecondaryDisplay.content`; `ConclusionSummaryDisplay` still lives in `Features/`. (P-26, Person page audit)
+The Timeline reads `EventsList.spokenLine` and `EventsList.location` from `Features/Conclusions/EventsListView.swift`; move the two to `Platform/`, beside `ConclusionSummaryDisplay` and `EventSecondaryDisplay`, which already moved. (P-26, Person page audit)
 
 ## A Platform formatter imports SwiftUI
 

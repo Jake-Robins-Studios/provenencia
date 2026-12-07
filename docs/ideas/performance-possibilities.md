@@ -12,7 +12,7 @@ Fix shape: the one S15-25 used for the Move dialog's target picker (PRF-1). Buil
 
 ## A depiction's Citation locator is parsed per Observation
 
-`depictionvalues.FromJoin` calls `depictionvalue.Readable`, which validates the Citation's locator JSON once for every depiction Observation (locator bytes × depictions), from `graphfill`, `observations`, `autoreconciler` and `api/ffi/handlers/source_read.go`. `graphfill/load.go` already parses each Citation's locator once (`locator.ArtifactPage`, the `citationWords` cache); the depiction read can take its region from there.
+`depictionvalues.FromJoin` calls `depictionvalue.Readable`, which validates the Citation's locator JSON once for every depiction Observation (locator bytes × depictions), from `graphfill`, `observations` and `autoreconciler`. `graphfill/load.go` already parses each Citation's locator once (`locator.ArtifactPage`, the `citationWords` cache); the depiction read can take its region from there.
 
 ## A new name at the top of a place tree re-reads everything below it
 

@@ -4,7 +4,7 @@
 
 ## Progressive enhancement
 
-- **The hard way (ships first, free):** the researcher builds place hierarchies by hand, like any other evidence. "Alberta is part of Canada" needs a cited Source that says so. It works, but it's slow for the common chains everyone knows (city → province → country).
+- **The hard way (shipped, free):** the researcher builds place hierarchies by hand, like any other evidence. "Alberta is part of Canada" needs a cited Source that says so. It works, but it's slow for the common chains everyone knows (city → province → country).
 - **The easy way (this idea, paid):** the app looks a place up in a Provenencia places service. It offers the place's chain and periods, and on accept writes the same evidence the hard way would: a gazetteer Source and Citation with the retrieval date, the places, and their "part of" links. Nothing in the data model changes; the service only saves typing.
 
 Both paths produce the same rows, so a project built the easy way is still fully evidenced, portable and usable offline.

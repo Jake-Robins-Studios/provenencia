@@ -192,10 +192,11 @@ The user answered three of the four questions, and Spike 17 closed ([#1186](http
 - **S20-15Q waits on nothing.** The conclusion layer document's section is on `main`, and the row, bar 15, the Batch 7 rule and the audit's H6 Fix line say so. Its scope did not grow or shrink: the interpretation layer document's passage and the caches document's rows were already all it kept.
 - **M1 left the spike.** The user's answer to S20-05's question was to leave a name alone auto-selecting an organization. S20-05 keeps H3 and L5 and is retitled "A shared member counts once, whatever their roles"; bar 6 lost its sentence about names; a Batch 3 rule records the answer; the audit's Parked table and the organizations idea file hold the case. Every high and medium item now has a PR except H4 and M1.
 - **The paragraph on other spikes** points at Spike 17's decisions note instead of its deleted folder.
+- **Two audit items were already true on `main`,** found when the ideas folder was checked against the code (2026-12-07). L19: `c13f37d` (S18-33) had removed the tracked `.pyc` and ignores `__pycache__/`, so S20-16Q lost that clause and its `.gitignore` change. L14's composer part: `CitationComposerAuthoring.typeRank` already reads `EvidencePrimaryKind.allCases`, so the parked idea section was deleted and S20-12's Not-this-PR line no longer names it.
 
 ## Cost
 
-Map: 7,179 words at round 1, 9,229 at the verdict, 10,096 after the user's answers (S20-19 with its scope entry, and five rules). The growth is two new rows with their scope entries (S20-17Q, S20-18), the caller and guide lines the reviewers asked the Changes and Context lines to name, and the verify rule. It was not trimmed.
+Map: 7,179 words at round 1, 9,229 at the verdict, 10,096 after the user's answers (S20-19 with its scope entry, and five rules), 10,072 after the two audit items that were already true came out. The growth is two new rows with their scope entries (S20-17Q, S20-18), the caller and guide lines the reviewers asked the Changes and Context lines to name, and the verify rule. It was not trimmed.
 
 | Round | Reviewer | Model | Tokens |
 | --- | --- | --- | --- |

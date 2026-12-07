@@ -8,10 +8,7 @@ Dogfood 2026-10-29:
 
 > "The drop-down menu for the navigation bar's back and forward needs to be wider because they're truncating the last part of the breadcrumb and so all the entries look the same."
 
-## What is already fixed
-
-- **Width.** S14-35 widened the panel to 600 pt (`HistoryJumpMenuHost.panelWidth`), narrowed only to stay inside the content column (`PVPopupListPlacement.fittedWidth`).
-- **The open section is named.** A record page's row reads "Ada Robins · Timeline": the row builder joins the leaf from `WorkspaceLocationLabels.labels(for:names:)` to its section with `L10n.Conclusions.pageSectionLeaf` (`WorkspaceToolbar.swift`, `HistoryJumpMenuHost.rows(_:names:)`).
+The width was fixed in S14-35, and a record page's row now names its open section ("Ada Robins · Timeline"). The rows can still read alike, for the reasons below.
 
 ## What is still wrong (checked in the code, 2026-11-17)
 

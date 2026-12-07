@@ -18,14 +18,14 @@ Use this folder when something useful pops up mid-work and would otherwise get l
 
 ### Evidence graph and canvas
 
-- [`evidence-graph-followups.md`](evidence-graph-followups.md) — card image memory, upward shadows, P3 color drift, keyboard multi-select, reloading sign, a deleted graph's notice naming it and leaving to its Source
+- [`evidence-graph-followups.md`](evidence-graph-followups.md) — card image memory, upward shadows, P3 color drift, keyboard multi-select, reloading sign, a deleted graph's cached citation lists and camera, a deleted graph's notice naming it and leaving to its Source
 - [`evidence-graph-structure-shortcuts.md`](evidence-graph-structure-shortcuts.md) — place or paste a common cluster; field hints from transcription
 - [`graph-canvas-second-host.md`](graph-canvas-second-host.md) — what a family-tree canvas host still needs from GraphCanvas
 
 ### Citation composer and media
 
 - [`evidence-entry-on-cards.md`](evidence-entry-on-cards.md) — arm a Citation on the graph and type Observations into the Subject cards; the composer shrinks to a Citation editor (dogfood 2026-12-01)
-- [`citation-composer-followups.md`](citation-composer-followups.md) — bridge-mode subject filter; cropped citation preview; a citation preview beside each metadata board (from S15-65); Subject types ordered by a hand-kept rank
+- [`citation-composer-followups.md`](citation-composer-followups.md) — bridge-mode subject filter; cropped citation preview; a citation preview beside each metadata board (from S15-65); the composer's two columns remembering their scroll
 - [`depictions-and-likenesses.md`](depictions-and-likenesses.md) — Spike 10 / 14 leftovers (page-change confirm, PDF Artifact thumbnails, audit items)
 - [`gallery-viewer-whole-image.md`](gallery-viewer-whole-image.md) — the picture viewer shows the whole source image with the likeness outlined on hover; PDF pages through the crop code (user, 2026-12-03)
 - [`audio-video-sources.md`](audio-video-sources.md)
@@ -33,7 +33,7 @@ Use this folder when something useful pops up mid-work and would otherwise get l
 
 ### Promote, matching, names
 
-- [`promote-ranking.md`](promote-ranking.md) — rebuild Promote's ranking on Evidence graph scoring; coverage-aware similarity; alike-pair memo (name index on commit and the narrower canon walk went to Spike 16 Batch 2)
+- [`promote-ranking.md`](promote-ranking.md) — rebuild Promote's ranking on Evidence graph scoring; coverage-aware similarity; alike-pair memo; a person's composed kinship memoised
 - [`provisional-identity-claims.md`](provisional-identity-claims.md) — Promote Accepted / Provisional status; possible values from provisional members on conclusion pages
 - [`matching-test-suite.md`](matching-test-suite.md) — scenario goldens, invariants, simulated world, scoreboard, labeler; remember researcher decisions
 - [`international-names.md`](international-names.md) — other name patterns, transliteration, calendars, impossible dates, Daitch–Mokotoff
@@ -46,9 +46,9 @@ Use this folder when something useful pops up mid-work and would otherwise get l
 
 - [`person-page-performance.md`](person-page-performance.md) — record links memo and a household-sized budget, Timeline participants sent once, lazy Timeline cards, siblings sent once, the Timeline's reads for each organization
 - [`person-page-followups.md`](person-page-followups.md) — the Conclusion lists' silent refresh failure, partial record-links lines, a cap on graphs per person, the Family content's inline groups, a value row's unnamed Show more
-- [`event-titles-review.md`](event-titles-review.md) — the whole event title rule after S17-12's organizations and labels: a shorter Timeline title than the Event page's and search's, wordy names, roles, people and organizations together, one builder for graph and summary; two readers that title an Event outside the rule (user, 2026-12-06)
+- [`event-titles-review.md`](event-titles-review.md) — the whole event title rule after S17-12's organizations and labels: a shorter Timeline title than the Event page's and search's, wordy names, roles, people and organizations together, participant order, one builder for graph and summary (scheduled as Spike 20's S20-14); two readers that title an Event outside the rule (user, 2026-12-06)
 - [`conclusion-list-name-badge.md`](conclusion-list-name-badge.md) — drop the +N badges from Conclusion list rows (other names on Places and Organizations, competing places on People and Events); a row shows only what the reconciler chose (user, 2026-12-06)
-- [`wide-layout.md`](wide-layout.md) — pages still waiting for a Wide frame (the Persons, Events and Places lists, Properties, Metadata, Event and Place pages) and the Person Sources rows at narrow widths
+- [`wide-layout.md`](wide-layout.md) — pages still waiting for a Wide frame (Properties, Metadata, the Event, Place and Organization pages) and the Person Sources rows at narrow widths
 
 ### Properties, vocabulary, Sources
 
@@ -58,7 +58,7 @@ Use this folder when something useful pops up mid-work and would otherwise get l
 - [`source-type-packages.md`](source-type-packages.md) — citation styles as installable packages of types, fields and formats; raised in Spike 15, which seeds the *Evidence Explained*-style set as the product default
 - [`citation-formats-apart-from-types.md`](citation-formats-apart-from-types.md) — formats as their own vocabulary: shared formats, a type's default, a Source's own choice (Spike 15 slice 12, descoped 2026-11-26)
 - [`event-as-of-followups.md`](event-as-of-followups.md) — Spike 16 Batch 5 leftovers: as-of on a Place, hide as-of on instantaneous event types
-- [`properties-and-terms.md`](properties-and-terms.md) — binding order, event-type-scoped properties, term management (direction / inverses), failed bind after create
+- [`properties-and-terms.md`](properties-and-terms.md) — binding order, event-type-scoped properties, term management (direction / inverses), failed bind after create, a silent failed "Used on" read
 - [`source-to-source-relationships.md`](source-to-source-relationships.md)
 - [`registry-source-import.md`](registry-source-import.md) — paste a record URL from Ancestry, FamilySearch and similar; access unproven
 - [`source-structure-later.md`](source-structure-later.md) — what Spike 12 parked: nested Sources, derivation links, named templates, per-graph credibility
@@ -70,9 +70,9 @@ Use this folder when something useful pops up mid-work and would otherwise get l
 
 - [`performance-possibilities.md`](performance-possibilities.md) — small speed-ups reviews found in untouched code: the formats preview picker's options rebuilt on every redraw; a depiction's locator parsed per Observation; un-promoting a hub, and a new spelling on a busy organization
 - [`performance-tests.md`](performance-tests.md) — shared timing-test utilities: retry a fail with more samples, a ratio helper, medians, timing tests in their own CI step, fixtures at the map's Scale (user, 2026-12-03); the budgets the organization work has none of
-- [`kit-layering.md`](kit-layering.md) — the kit's delete impact taking a Features type, hand-built hover focus rings, page-column metrics and diagram options with one caller, the focus-ring button's pressed dim, a successful Try again dropping the keyboard
-- [`value-formatting.md`](value-formatting.md) — two date formatters, editor flags in the date draft, integer text, event formatting in Features, a Platform formatter importing SwiftUI
-- [`catalog-query-layer.md`](catalog-query-layer.md) — Swift mutations still sent beside a write's effects (Source create and retype, field relabel and delete); the rest went to Spike 16 slice 6g and Spike 18
+- [`kit-layering.md`](kit-layering.md) — the kit's delete impact taking a Features type, one hand-built hover focus ring, page-column metrics and diagram options with one caller, the focus-ring button's pressed dim, a successful Try again dropping the keyboard
+- [`value-formatting.md`](value-formatting.md) — two date formatters, an editor flag in the date draft, integer text, the Timeline reading the Events list's formatting, a Platform formatter importing SwiftUI
+- [`catalog-query-layer.md`](catalog-query-layer.md) — Swift mutations still sent beside a write's effects (Source create and retype, field relabel, Artifact delete); the rest went to Spike 16 slice 6g and Spike 18
 - [`graph-cache-followups.md`](graph-cache-followups.md) — kinship pivots on `deps`, value columns repeated across readers, two toponym readers, filed-link reads, the graph index's read-only rule
 - [`search-index-followups.md`](search-index-followups.md) — search kinds owning their columns
 - [`swift-test-fixtures.md`](swift-test-fixtures.md) — Artifact file fixtures, the fake's saved observations, a copied test helper, unchecked bridge toast words

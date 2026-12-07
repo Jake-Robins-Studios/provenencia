@@ -26,11 +26,11 @@ The citation preview under the citation picker is cropped after roughly eight li
 
 - `CitationComposerAuthoringBox.citationReading` renders `model.transcription` as `Text` with `.lineLimit(8)` and `.fixedSize(horizontal: false, vertical: true)` inside a sunken bordered box — the eight-line cap is the crop.
 - The block sits under the citation `PVSelect` in a `.pvFormDialog(width: 520, …)`.
-- `PVFormDialogContent` wraps the form in a `PVPanel` with no internal scroll; check panel behavior when the form outgrows the window before choosing expand vs scroll.
+- `PVFormDialogContent` wraps the form in a `PVPanel`; the dialog's opt-in `scrollsBody` scrolls the body between the title and the footer, which this dialog does not use. Decide between a scroll inside the preview box, expand, and `scrollsBody` for the whole form.
 
 ## Saved lines rebuild on every keystroke
 
-`CitationComposerSubjectGroups`' body reads the computed `subjectGroups` twice and also reads `model.authoring`, so every keystroke in a new-observation dialog rebuilds the saved lines and calls `ObservationValueDisplay.string` per row twice; a date row builds `DateFormatter`s on each call. Move the list into a child view that reads only `model.subjectGroups`, and bind the value once per body. No worse than before S14-37; untimed. Touch it when a composer list change next opens that file. (S14-37 review PRF-1)
+`CitationComposerObservationsColumn`'s body (`CitationComposerSubjectGroups.swift`) reads the computed `subjectGroups` twice and also reads `model.authoring`, so every keystroke in a new-observation dialog rebuilds the saved lines and calls `ObservationValueDisplay.string` per row twice; a date row builds `DateFormatter`s on each call. Move the list into a child view that reads only `model.subjectGroups`, and bind the value once per body. No worse than before S14-37; untimed. Touch it when a composer list change next opens that file. (S14-37 review PRF-1)
 
 ## Observation rows keep a draft state only one throwaway row uses
 
@@ -45,7 +45,3 @@ Parked from Spike 15 (S15-65, descoped 2026-11-22: "skip the previews for now").
 ## The composer's two scrolling columns remember their scroll
 
 S16-72 made every main page's one scroll view remember its y on Back (`pvRemembersScroll`, `WorkspaceRevisit.scrollOffset`). The composer has two scrolling columns, so it needs a second y on the entry. Pull it in when the composer's layout next changes.
-
-## Subject types are ordered by a hand-kept rank
-
-From the [2026-12-07 app-wide audit](../deployment-plan/spike-20/app-audit.md) (L14), parked 2026-12-07 because the composer gets no new work until its redesign. `CitationComposerAuthoring.swift:439` orders Subject types with a `typeRank` that names each kind. Spike 20's S20-12 moves the other per-kind lists in Swift onto the kind descriptors; the redesigned composer should read its order from the same place.

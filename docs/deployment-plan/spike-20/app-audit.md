@@ -176,7 +176,7 @@ Spike 17's rule is that kinds are data. Three parts of the code still list them 
 | L14, in part | One-off kind checks: `grapheventtitles.go:96` and `:136` special-case a place; `promotealign/titledbyref.go:76` asserts an event's row type; `ConclusionPageSection.swift:48` compares to `.person`; `L10n.swift:10735` `goneNotice(section:)` switches on the section | S20-14, S20-13, S20-12, S20-12 |
 | L15 | Dead code and stale comments: `deleteimpact.ReleaseOwned` (`release.go:84`), taught by `add-catalog-delete/SKILL.md:90`, `.cursor/rules/catalog-deletes.mdc:11` and `docs/catalog-deletes.md:10`; `conclusionsummaries.PlacesByIDs` (`compose.go:622`), which only tests call; `invalidateAll(matching:)`, which nothing calls, and `resetForInvalidation()`, which only three tests call (`WorkspaceSession.swift:667`, `QueryHandle.swift:205`); comments that leave out `membership_role` (`connectrules/filing.go:56`, `connectrules.go:333` and `:366`); comments that say three kinds (`workspacelocation.go:45`, `add-audit-scope/SKILL.md:28`, `ConclusionDetailPage.swift:84`, `CatalogQueryFollows.swift:7`, `GenealogyStore.swift:1128`); `use-catalog-session/SKILL.md:62` | S20-04, S20-13, S20-11, S20-15Q |
 | L17, in part | The omnibar clears its query after Keep editing (`OmnibarResultsModel.swift:79`); a failed Property create is announced twice (`PropertiesView.swift:486` and `:831`); deleting a note while another is being added does nothing and says nothing (`SourceNotesSection.swift:151`); the Move dialog's target memo is kept for each origin Source (`SourceMoveModel.swift:71`, `WorkspaceSession+Derived.swift:21` and `:149`) | S20-10, S20-10, S20-10, S20-11 |
-| L19 | `scripts/__pycache__/route-reviewers.cpython-39.pyc` is tracked, and nothing ignores `__pycache__/` | S20-16Q |
+| L19 | `scripts/__pycache__/route-reviewers.cpython-39.pyc` is tracked, and nothing ignores `__pycache__/` | None. `c13f37d` (S18-33, 2026-12-06) removed the file and ignores the folder; it reached this branch when `main` was merged |
 
 ## Parked
 
@@ -195,7 +195,7 @@ Parked by the user's rule, 2026-12-07: an item no Spike 20 PR overlaps goes to a
 | L9 (c), L11, L18 | The thumbnail pass reopens a closed project; an identity file that cannot be read still locks the researcher out; `database.Open` migrates before it locks and verifies | [`project-open-and-close.md`](../../ideas/project-open-and-close.md) |
 | L10 | A file's quarantine mark is dropped on ingest and on Open | [`file-quarantine.md`](../../ideas/file-quarantine.md) |
 | L12 | A value the client does not know reads as a safe default: an unknown delete gate as "ok", an unknown section as Sources, an unknown hit kind as "Source" | [`unknown-wire-values.md`](../../ideas/unknown-wire-values.md) |
-| L14, the composer's part | The Citation composer orders Subject types by a hand-kept rank | [`citation-composer-followups.md`](../../ideas/citation-composer-followups.md) |
+| L14, the composer's part | Withdrawn 2026-12-07: not a finding. `CitationComposerAuthoring.typeRank` reads its order from `EvidencePrimaryKind.allCases`, so no rank is kept by hand | None |
 | L16 | No Go test drives a cited bridge through a membership; no budget for the Organizations list, a 60-graph Done or a hub un-promote | [`organizations-later.md`](../../ideas/organizations-later.md), [`performance-tests.md`](../../ideas/performance-tests.md) |
 | L17, the rest | Saving a credibility assessment with no grades says nothing | [`source-page-followups.md`](../../ideas/source-page-followups.md) |
 

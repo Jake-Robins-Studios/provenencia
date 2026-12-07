@@ -11,7 +11,7 @@ The schema already holds provisional claims, and it stays as it is: `identity_cl
 - matching's profile leaves provisional values out ([`matching-model.md`](../matching-model.md));
 - a merge keeps an accepted claim over a provisional one for the same pair (conclusion §2.3).
 
-What is missing is a way to write one: no screen offers Provisional, and Promote writes `accepted` (`core/database/promote/batch.go`).
+What is missing is a way to write one: no screen offers Provisional, and Promote writes `accepted` (`fileSubject` in `core/database/promote/promote.go`).
 
 ## The idea
 
@@ -29,7 +29,7 @@ Each promoted row on the Promote page gets a **status**, **Accepted** (the defau
 
 - **Apply:** `ApplyPromoteGraphAlignmentRow` gains `status` (`accepted` or `provisional`; empty reads as accepted; anything else is `promote.invalid`), and `promote.BatchRow` carries it. Filing runs on the status change as well as on create (`identityclaims.Create` / `AppendFiling`).
 - **Reads:** a provisional-only Subject counts as unpromoted wherever "promoted" is read: the Evidence graph card's membership, the graph's status and progress counts, and Promote's anchors.
-- **Proposal:** it returns a provisional Subject's record as the row's target with its status, so the page preselects it. After S13-24 this is one more field on `graphalign.RowStart` (`Status`) and one more branch in `Row.Start`.
+- **Proposal:** it returns a provisional Subject's record as the row's target with its status, so the page preselects it. This is one more field on `graphalign.RowStart` (`Status`) and one more branch in `Row.Start`.
 - **Swift:** the row's status control, Accepted by default; Done sends the status; a provisional end is a connection's "waits for a named end" state; the proposal's provisional preselect maps onto the row.
 - **Ordering with Spike 14:** S14-16 (landed) rewrote `ApplyPromoteGraphAlignment`'s handler and Swift mapping; this work carries the `status` field through the rewritten code.
 
@@ -48,7 +48,7 @@ Drawn on the [Promote flow board](https://claude.ai/design/p/bc84685e-bbc3-4053-
 | PS-5 | The footer counts a Provisional row as promoted, and the board adds an optional "1 provisional" part to the summary. |
 | PS-6 | VoiceOver reads the control as "Status for Mary Smith, Accepted" (or Provisional), and a waiting subrow as today. |
 
-The slot PS-1 uses is still on every Promote row: empty on a working row, holding "Promoted from this Source earlier" on an Already promoted row (`macos/App/Features/Promote/PromoteView.swift`, the `freed:` slot). S14-22 (landed) left the slot as it was; if it is reclaimed first, the board's placement needs redrawing.
+The slot PS-1 uses is no longer free. Since S17-15 a working row whose record would be titled by its ref shows the research label field there (`macos/App/Features/Promote/PromoteView.swift`, the `freed:` slot, `offersLabel`), and an Already promoted row holds its caption. PS-1's placement needs redrawing before this is scheduled.
 
 ## Open questions
 

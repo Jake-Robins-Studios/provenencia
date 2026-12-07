@@ -1,10 +1,10 @@
 # Properties page and terms — later
 
-**Status:** idea, not scheduled. Binding order from S11-32 (D-22); term management from 2026-10-09; event-type scoping and the withdrawn Employment seed from dogfood 2026-10-15 / 2026-10-25. Placement of a terms view (panel vs page) is undecided.
+**Status:** idea, not scheduled. Binding order from S11-32 (D-22); term management from 2026-10-09; event-type scoping from dogfood 2026-10-15 / 2026-10-25. Placement of a terms view (panel vs page) is undecided.
 
 ## Editing a type's property order
 
-The order of a subject type's properties (`subject_type_properties.sort_order`) sets the conclusion page's fields. S11-32 added the engine side: `ReorderSubjectTypeProperties` takes a type and every bound property in the new order, audits the move, and drops the cached vocabulary. No screen calls it. The Properties page is property-centric: a type's bindings are toggles on a property (`PropertiesView.swift`), so there is no ordered list per type to drag.
+The order of a subject type's properties (`subject_type_properties.sort_order`) sets the conclusion page's fields. S11-32 added the engine side: `ReorderSubjectTypeProperties` takes a type and every bound property in the new order, audits the move, and drops the cached vocabulary. No screen calls it. The Properties page can filter its list to one type, but it sorts that list by label (`PropertiesModel.visibleProperties`), and a type's bindings are toggles on a property (`PropertiesView.swift`). Nothing shows a type's order, so there is nothing to drag.
 
 **Shape:** On the Properties page, an ordered list of a type's bound properties, reorderable by drag, calling `ReorderSubjectTypeProperties` through one new `GenealogyStore` method. Existing catalogs keep their seeded order (likeness last on a person) until the researcher changes it here.
 
@@ -25,10 +25,6 @@ Today a Property bound to `event` is offered on every event, whatever its `event
 - **UI.** Natural slot: a secondary picker under the `event` checkbox that lists `event_type` terms (all / selected).
 - **Where they are offered.** `CitationComposerVocabulary.propertyOptions` filters by subject type, connect rules, and locator capabilities — not by the event's current `event_type` observation.
 - **Other readers.** Conclusion detail and reconciliation list values by Properties actually observed; a scoped-out Property that already has values would still display. [`seeded-vocabulary.md`](../seeded-vocabulary.md) §3.3 would need the new concept.
-
-## Seed an Employment event type (withdrawn)
-
-Withdrawn 2026-11-29: an employment is a membership in the employer, not an event. See `occupation` in [`seeded-vocabulary.md`](../seeded-vocabulary.md) §3.2.
 
 ## A place to manage terms
 
@@ -59,7 +55,9 @@ The composer dialog stays as the quick path while transcribing. Terms made there
 
 ## A failed bind after a Property create
 
-When the bind after a Property create fails, the dialog stays open and Retry calls `createProperty` again, which fails on the duplicate key (`PropertiesModel.swift`). Retry binds the Property already made.
+When the bind after a Property create fails, the dialog stays open and Retry calls `createProperty` again, which fails on the duplicate key (`PropertiesModel.submitCreate`).
+
+**Shape:** Retry binds the Property already made instead of creating it again.
 
 ## A failed "Used on" read is silent
 

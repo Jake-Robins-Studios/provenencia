@@ -1,6 +1,6 @@
 # Evidence graph follow-ups
 
-**Status:** idea only — not roadmapped. Paint, memory, and selection leftovers from the Evidence graph / GraphCanvas. A family-tree second host is separate ([`graph-canvas-second-host.md`](graph-canvas-second-host.md)); placing common card clusters is separate ([`evidence-graph-structure-shortcuts.md`](evidence-graph-structure-shortcuts.md)).
+**Status:** idea only — not roadmapped. Paint, memory, selection, cache and chrome leftovers from the Evidence graph / GraphCanvas. A family-tree second host is separate ([`graph-canvas-second-host.md`](graph-canvas-second-host.md)); placing common card clusters is separate ([`evidence-graph-structure-shortcuts.md`](evidence-graph-structure-shortcuts.md)).
 
 ## Card image memory
 
@@ -75,7 +75,7 @@ Raised at the S17-D2 board review (user, 2026-12-02). A bridge card's Edit opens
 
 ## A deleted graph's notice names no graph, and leaves to the Sources list
 
-Spike 20's S20-09Q gives a deleted graph's page and its Promote page a notice and leaves to the section root, the Sources list, as every gone record does. Two things would make it better ([2026-12-07 app-wide audit](../deployment-plan/spike-20/app-audit.md), M5):
+Spike 20's S20-09Q (scoped, not landed yet) gives a deleted graph's page and its Promote page a notice and leaves to the section root, the Sources list, as every gone record does. Two things would make it better once it has landed ([2026-12-07 app-wide audit](../deployment-plan/spike-20/app-audit.md), M5):
 
 - **A notice that names the graph.** The notice says an Evidence graph was deleted and not which. A page reached by Back is built new, the graph's name is read from the session and is gone with the graph, and the stored location carries the Source's label, not the graph's. Naming it needs the graph's name on the stored location.
 - **Leaving to the graph's Source page.** It is where the graph was deleted from, and it lists the Source's other graphs. It needs the Source's id on the gone path (the graph's cached value is already dropped) and a second kind of leave beside `leavesForSectionRoot`.
