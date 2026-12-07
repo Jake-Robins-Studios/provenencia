@@ -83,3 +83,17 @@ None.
 ## Cost
 
 Plan: 4,422 words at round 1, 4,663 after the answers (+5%).
+
+## Round 2
+
+### X-19 · major · `applyTriggerStales…` seed order
+**Answer:** Fixed — STEP-4 says what is seeded before the first load and what is replaced before `session.apply`.
+
+### X-20 · minor · STEP-1 has no Swift check
+**Answer:** Fixed — STEP-1's check runs the five touched suites; an icon or label assertion takes Go's value.
+
+### X-21 · minor · `wired`
+**Answer:** Fixed — D-7: each method joins `wired`.
+
+### X-22 · minor · `String` payloads per method; repo-root depth
+**Answer:** Fixed — D-8 maps each method; Codebase fit gives the `deletingLastPathComponent` count.
