@@ -2055,6 +2055,7 @@ struct CatalogQueryRegistryTests {
         )
         store.seededPersonEvents["e1"] = timeline
         await check(.personEvents(project: project, entityId: "e1"), timeline)
+        #expect(timeline.events.map(\.dated) == [true, false])
         #expect(CatalogPersonTimeline().birth == CatalogLifeMarker(eventId: nil, place: nil))
         #expect(CatalogPersonTimeline().death == CatalogLifeMarker(eventId: nil, place: nil))
 
