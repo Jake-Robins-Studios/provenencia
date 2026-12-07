@@ -1,6 +1,6 @@
 # S19-03 — Canvas kit: live-item host, field and focus ring
 
-**Status:** Landed #1200
+**Status:** Landed in #1200 (2026-12-07)
 **Spike / slice:** Spike 19 · Slice 1 — Foundations
 **Map row:** [`../deployment-plan.md`](../deployment-plan.md#pr-map)
 **Brief:** — (no chrome change: nothing a researcher sees changes; the canvas kit is drawn only in a Debug-build gallery window, per the map)
