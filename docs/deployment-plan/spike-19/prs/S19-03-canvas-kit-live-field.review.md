@@ -47,3 +47,16 @@ Executability: **Ready with changes**. No round-1 blocker open; every Current st
 | X-16 | minor | Second `Window` scene at launch | **Fixed** — declared after the workspace scene; opening at launch is a Stop condition |
 | X-17 | minor | STEP-8 paths; three `MARKETING_VERSION` lines | **Fixed** |
 | X-18 | nit | Tests set first responder themselves | **Fixed** — STEP-4 says so |
+
+Maintainability: **Fits with changes**. Every round-1 answer checked against the code and holds, except "size lives only in the view", which M-12 completes.
+
+| ID | Sev | Finding | Answer |
+| --- | --- | --- | --- |
+| M-12 | blocker | `onItemContentSizeChange` echoed back sizes the host sets, and the gallery kept a second copy of them | **Fixed** — callback removed; the host derives a live size with `GraphCanvasItemView.liveContentSize(height:built:)`; the gallery's `sizes` became `size(of:)`; AC-1.2, AC-1.4, T-3 and Next adds updated |
+| M-13 | nit | The gallery edge rebuilt `GraphCanvasEdgeGeometry.segment(fromRect:toRect:)` by hand | **Fixed** — uses `segment` |
+
+## Verdict
+
+Maintainability **Fits with changes**, executability **Ready with changes**, two rounds; every finding Fixed except X-7 (Declined: macOS-only checks) and the `Kit/` folder rename in M-7 (Declined: the map's working rule names it). No open blocker.
+
+Cost: the plan grew from 5,149 words (round 1) to about 5,750, past the 10% the loop allows, almost all of it the gallery and key-sender detail the dry run asked for; trimmed once, the user accepted the overage (2026-12-07). Status Planned.

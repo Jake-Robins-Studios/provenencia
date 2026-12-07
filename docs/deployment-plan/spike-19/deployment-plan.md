@@ -85,7 +85,7 @@ These are the calls for this spike. PR plans treat them as binding.
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | S19-01 | The graph model and view split by concern | 1 | Swift refactor: `EvidenceGraphModel` and `EvidenceGraphView` split by job; one tool enum and one sheet enum replace the loose flags | — | — | [Plan](prs/S19-01-graph-model-split.md) | Landed #1193 |
 | S19-02 | A card's layout apart from its paint | 1 | Swift refactor: one layout value per card kind owns its geometry; the painter reads it | — | S19-01 | [Plan](prs/S19-02-card-layout-split.md) | Landed #1196 |
-| S19-03 | Canvas kit: live-item host, field and focus ring | 1 | Swift: the kit's first pieces, the gallery window and the README | — | S19-02 | [Plan](prs/S19-03-canvas-kit-live-field.md) | Draft |
+| S19-03 | Canvas kit: live-item host, field and focus ring | 1 | Swift: the kit's first pieces, the gallery window and the README | — | S19-02 | [Plan](prs/S19-03-canvas-kit-live-field.md) | Planned |
 | S19-04 | Canvas kit: type-ahead picker and toggle | 1 | Swift: two more kit pieces, in the gallery | — | S19-03 | — | Scoped |
 | S19-05 | One Observation entry model | 1 | Swift refactor: the composer's authoring logic moves to a model the card can host | — | — | — | Scoped |
 | S19-23 | An Observation write patches its graph | 1 | Go and Swift: the Observation effect stops reloading the graph; one declared patch on `.evidenceGraph` applies the written rows; the composer's saves use it | — | — | — | Scoped |

@@ -1,6 +1,6 @@
 # S19-03 — Canvas kit: live-item host, field and focus ring
 
-**Status:** Draft
+**Status:** Planned
 **Spike / slice:** Spike 19 · Slice 1 — Foundations
 **Map row:** [`../deployment-plan.md`](../deployment-plan.md#pr-map)
 **Brief:** — (no chrome change: nothing a researcher sees changes; the canvas kit is drawn only in a Debug-build gallery window, per the map)
@@ -13,7 +13,7 @@
 **Rules that bind:** `.cursor/rules/macos-client.mdc`, `.cursor/rules/swift-tests.mdc`, `.cursor/rules/design-system-layers.mdc`, `.cursor/rules/macos-l10n.mdc`
 **Context:** [feature §3 "Built in AppKit, by hand"](../evidence-entry-on-cards.md#built-in-appkit-by-hand), [feature §7](../evidence-entry-on-cards.md#7-keyboard-and-voiceover), [feature §8](../evidence-entry-on-cards.md#8-an-appkit-component-library-for-the-canvas), [`GraphCanvas/README.md`](../../../../macos/App/Features/GraphCanvas/README.md); working rules: "The canvas form is hand-built AppKit", "The canvas controls are bespoke where the card needs them"
 **Planned:** 2026-12-07 against `main` @ `1276d2f`
-**Review:** [`S19-03-canvas-kit-live-field.review.md`](S19-03-canvas-kit-live-field.review.md) — in progress
+**Review:** [`S19-03-canvas-kit-live-field.review.md`](S19-03-canvas-kit-live-field.review.md) — Fits with changes / Ready with changes, 2 rounds, no open blocker; 5,778 words, over budget with the user's agreement (2026-12-07)
 
 ### Implementer — read this first
 
@@ -43,9 +43,9 @@ The canvas gets the first pieces of the **canvas kit** (`Features/GraphCanvas/Ki
 | AC | Given / when | Then |
 | --- | --- | --- |
 | AC-1.1 | Item `a` (content 100×80); set `live = GraphCanvasLive(id: "a", content: v)` | `v` is a subview of `a`'s view at (24, 24, 100, 80) and fills it as the item grows |
-| AC-1.2 | Set `live` with `height: 140`, then `height: 60` | Content size 100×140 with the view's top-left unmoved and `onItemContentSizeChange("a", 100×140)`; then 100×80, reported |
+| AC-1.2 | Set `live` with `height: 140`, then `height: 60` | Content size 100×140 with the view's top-left unmoved; then 100×80 |
 | AC-1.3 | `update` pushes `a` with a changed model while live | `a`'s view is not rebuilt and `v` keeps first responder; setting `live = nil` rebuilds it once from the latest item |
-| AC-1.4 | `live = nil` with no model change, or with a model pushed A → B → A | `a`'s view has no subviews, is not rebuilt, its content size is back to 100×80 (reported) and its image repainted |
+| AC-1.4 | `live = nil` with no model change, or with a model pushed A → B → A | `a`'s view has no subviews, is not rebuilt, its content size is back to 100×80 and its image repainted |
 | AC-1.5 | `update` without `a` while `live.id == "a"` | `a`'s view and `v` leave the canvas; `live` is unchanged; pushing `a` again hosts `v` in the new view |
 | AC-1.6 | `live` moves from `a` to `b`; `live.id` names an id with no item | `a` ends as AC-1.4 and `b` hosts its content; the unknown id hosts nothing until an item with that id is pushed |
 | AC-1.7 | `GraphCanvasDocumentView.hitTest` at a point over a live input, over the live content's background, and over a non-live item, at magnification 1 and 0.5 | The input's text field; the document view; the document view |
@@ -145,7 +145,7 @@ The canvas gets the first pieces of the **canvas kit** (`Features/GraphCanvas/Ki
 
 | New *(this PR adds)* | Kind | Closest existing | Why not reuse or extend it |
 | --- | --- | --- | --- |
-| `GraphCanvasLive` *(new)* and `GraphCanvasItemLayer.live`, `onItemContentSizeChange`, `liveHitView(atDocumentPoint:)` *(new)*, in `GraphCanvasItemLayer.swift` | type / func | `GraphCanvasItemLayer.preview` | Same declarative shape; the preview has no id, live is an item's own view |
+| `GraphCanvasLive` *(new)* and `GraphCanvasItemLayer.live`, `liveHitView(atDocumentPoint:)` *(new)*, in `GraphCanvasItemLayer.swift` | type / func | `GraphCanvasItemLayer.preview` | Same declarative shape; the preview has no id, live is an item's own view |
 | `GraphCanvasItemView` `builtContentSize`, `resizeContent(to:)`, `hostLive(_:)`, `removeLive()`, `liveContent`, `isLive`, `static liveContentFrame(contentSize:)`, `static liveContentSize(height:built:)` *(new)*; `contentSize` becomes `private(set) var`, `frameSize(for:)` internal | func | — | Extends the base every item uses |
 | `Kit/GraphCanvasInput.swift`: `GraphCanvasInputCommand`, `GraphCanvasInputState`, `GraphCanvasInputLayout` *(new)* | type | `PVTextAreaTabRouting`, `PVInputChrome` | Text-area and SwiftUI specific |
 | `Kit/GraphCanvasInputView.swift` `GraphCanvasInputView`, private `GraphCanvasInputTextField` *(new)* | component | `PVInput` | SwiftUI; the canvas needs AppKit and its own key path (working rule) |
@@ -159,7 +159,7 @@ Paths in this table are under `macos/App/Features/GraphCanvas/`, except `HostedW
 
 **Builds on.** `GraphCanvasItemLayer.preview`'s shape, `PVPainter`, `PVTextMetrics`, `hostInBorderlessWindow(nsView:size:)`.
 **Deletes.** The two private key senders (moved onto `pressKey`). The comments and README lines the live path makes false are rewritten: `GraphCanvasItemView.displayIgnoringOpacity`, `GraphCanvasItem` and `GraphCanvasItemLayer` "rebuilt only when `model` changes", `GraphCanvasDocumentView` type doc and `syncToolTip`, README "Add no subviews" and "Pointer ownership".
-**Next adds.** S19-04's picker and toggle: canvas kit pieces with the same split, stops of `GraphCanvasLiveContentView`, gallery sections. S19-08: the card controller derives `live` from its open row, records each grown layout from `onItemContentSizeChange`, republishes hit targets, restyles the input from S19-D3. S19-18: its focus model orders a live card's `stops` and paints `GraphCanvasFocusRing` on a focused card.
+**Next adds.** S19-04's picker and toggle: canvas kit pieces with the same split, stops of `GraphCanvasLiveContentView`, gallery sections. S19-08: the card controller derives `live` from its open row, records the grown layout it sets `live.height` from (its size by `GraphCanvasItemView.liveContentSize(height:built:)`) and republishes hit targets from it, restyles the input from S19-D3. S19-18: its focus model orders a live card's `stops` and paints `GraphCanvasFocusRing` on a focused card.
 
 Signatures that cross files:
 
@@ -171,7 +171,6 @@ struct GraphCanvasLive {
 }
 // GraphCanvasItemLayer
 var live: GraphCanvasLive? { didSet { applyLive(replacing: oldValue) } }
-var onItemContentSizeChange: ((String, CGSize) -> Void)?   // a live item's size changed: grown, back to built, or rebuilt
 func liveHitView(atDocumentPoint point: CGPoint) -> NSView?
 
 enum GraphCanvasInputCommand: Equatable { case submit, cancel
@@ -216,10 +215,10 @@ final class GraphCanvasLiveContentView: NSView {             // flipped
 **`live` rules** (STEP-2, T-3):
 
 - Setting `live` to its current id and the same `content` object with another `height` only resizes. The same id with another `content` swaps the content.
-- Leaving an item (nil, or another id): `removeLive()`; then rebuild per D-3 or `resizeContent(to: builtContentSize)`; report the size if it changed.
-- Entering an item whose view exists: `hostLive(content)`, then size per D-4, reported if changed. No view for the id: nothing is hosted; the next `update` that builds that view hosts it.
+- Leaving an item (nil, or another id): `removeLive()`; then rebuild per D-3 or `resizeContent(to: builtContentSize)`.
+- Entering an item whose view exists: `hostLive(content)`, then size per D-4. No view for the id: nothing is hosted; the next `update` that builds that view hosts it.
 - `update` while live: a removed live id removes its view (the content goes with it), `live` is left as the host set it; a pushed live id is held, not rebuilt.
-- `onItemContentSizeChange` fires only when a size changes; setting `live` to what it already is does nothing.
+- Setting `live` to what it already is does nothing. The layer reports no sizes: the host knows each from `liveContentSize(height:built:)`, as hosts record layouts at build time (`EvidenceCanvasCard.cardView(for:)`).
 
 ### Reach
 
@@ -266,11 +265,11 @@ None —
 
 **The live item section** (`GraphCanvasKitGalleryCanvas.swift`):
 
-- `GraphCanvasKitGalleryModel` (`@MainActor @Observable`): `lines: [String]` (empty at start), `liveInputs: [GraphCanvasInputView]` (empty when not live), `content: GraphCanvasLiveContentView`, `sizes: [String: CGSize]`.
+- `GraphCanvasKitGalleryModel` (`@MainActor @Observable`): `lines: [String]` (empty at start), `liveInputs: [GraphCanvasInputView]` (empty when not live), `content: GraphCanvasLiveContentView`, and `size(of id)`: the built size from `lines` for "anchor" and a test item at rest, `GraphCanvasItemView.liveContentSize(height:built:)` of the live height while live.
 - Items `"test"` at grid (40, 40) and `"anchor"` at (400, 200), both 220 wide. `GraphCanvasKitGalleryItemView` paints a card: `fillRound` `surfaceRaised` radius 10, a 1pt `borderDefault` stroke, the title ("Test item" / "Anchor") in `PVFont.nsDisplay(size: 14)` at (12, 10), and, unless `isLive`, each line in `PVFont.nsBody(size: 13)` 20pt apart from y 36. Built height: `max(64, 36 + 20 × lines.count + 12)`. Model: `[title] + lines`.
 - Live content: inputs 196 wide at x 12, from y 36, each `GraphCanvasInputLayout.size.height + 6` apart; `live.height` = 36 + that stack + 6. Stops are the inputs in order.
-- The base layer (`GraphCanvasKitGalleryEdge`, SwiftUI `Canvas`) draws one edge between the items' grid frames (`origin` + `sizes[id]`, else the built size): `GraphCanvasEdgeGeometry.attachmentPoint`, `tuckInside`, `cubicPath`, converted with `GraphCanvasCoordinates.documentRect(_:origin:)`, stroked `PVColor.borderDefault` at 1.5. The canvas content view reads `pointer` and `items` from `@Environment(\.graphCanvasPointer)` and `@Environment(\.graphCanvasItems)`, draws `GraphCanvasKitGalleryEdge`, pushes the items in `.onChange(of:initial:)` on the model's lines, sets `items.live` from the model, and wires the pointer on appear.
-- `pointer.hitTargets`: both items' grid frames from the same sizes, `acceptsConnect: false`, republished on every `onItemContentSizeChange`. No `onDragBegan`/`onDragEnded`: a drag moves an item until release, then it returns.
+- The base layer (`GraphCanvasKitGalleryEdge`, SwiftUI `Canvas`) draws one edge between the items' grid frames (`origin` + `size(of:)`) with `GraphCanvasEdgeGeometry.segment(fromRect:toRect:)`, converted with `GraphCanvasCoordinates.documentRect(_:origin:)`, stroked `PVColor.borderDefault` at 1.5. The canvas content view reads `pointer` and `items` from `@Environment(\.graphCanvasPointer)` and `@Environment(\.graphCanvasItems)`, draws `GraphCanvasKitGalleryEdge`, pushes the items in `.onChange(of:initial:)` on the model's lines, sets `items.live` from the model, and wires the pointer on appear.
+- `pointer.hitTargets`: both items' grid frames from `size(of:)`, `acceptsConnect: false`, republished when `lines` or `liveInputs.count` changes. No `onDragBegan`/`onDragEnded`: a drag moves an item until release, then it returns.
 - `onSelect("test")` when not live: two empty inputs (placeholder "Line", accessibility label "Line N" for the Nth), `live` set, focus stop 0. When live, or `onSelect("anchor")`: nothing.
 - An input's `.submit`: with fewer than 5 inputs, append one, raise `live.height`, focus it; at 5, nothing. `.cancel`, or `onDeselect`: `lines` = the non-empty input texts, push the items (held while live), then `live = nil` (rebuilt from the held item).
 
@@ -337,7 +336,7 @@ Commits: one per behavior, each subject one full imperative sentence ending in a
 | --- | --- | --- | --- | --- |
 | T-1 | Swift | `GraphCanvasItemViewTests` `liveContentSizeKeepsWidthAndBuiltHeight` *(new)* | Built 100×80: height 140 → 100×140; 60 → 100×80; nil → 100×80 | AC-1.2, D-4 |
 | T-2 | Swift | `GraphCanvasItemViewTests` `resizeKeepsTheTopLeft`, `hostLiveAddsTheContentAtTheContentFrame`, `liveControlsAreNotInTheImage` *(new)* | Frame at (10, 10), resize to 100×140 → origin (10, 10), size 148×188, paint count +1. `hostLive` → subview frame (24, 24, 100, 80), then (24, 24, 100, 140) after the resize. A file-private `DrawCounter: NSView` subview → `renderImage(scale: 1)` leaves its count at 0 | AC-1.1, D-5 |
-| T-3 | Swift | `GraphCanvasItemLayerTests` `liveHostsTheContent`, `liveHeightResizesAndReports`, `liveHoldsAModelChangeUntilItLeaves`, `liveABAIsNotRebuilt`, `leavingLiveReturnsToBuiltSize`, `removingTheLiveItemDropsItsView`, `liveMovesToAnotherItem`, `liveForAnUnknownIDHostsOnPush`, `liveMovesWithTheContentOrigin` *(new)* | AC-1.1 to AC-1.6, builds counted with `BuildCounter`; `contentOrigin` moved by (50, 0) → the live view and its content move 50 | AC-1.1, AC-1.2, AC-1.3, AC-1.4, AC-1.5, AC-1.6 |
+| T-3 | Swift | `GraphCanvasItemLayerTests` `liveHostsTheContent`, `liveHeightResizes`, `liveHoldsAModelChangeUntilItLeaves`, `liveABAIsNotRebuilt`, `leavingLiveReturnsToBuiltSize`, `removingTheLiveItemDropsItsView`, `liveMovesToAnotherItem`, `liveForAnUnknownIDHostsOnPush`, `liveMovesWithTheContentOrigin` *(new)* | AC-1.1 to AC-1.6, builds counted with `BuildCounter`; `contentOrigin` moved by (50, 0) → the live view and its content move 50 | AC-1.1, AC-1.2, AC-1.3, AC-1.4, AC-1.5, AC-1.6 |
 | T-4 | Swift | `GraphCanvasLiveItemHostedTests` *(new)* `hitTestReturnsALiveControl`, `aModelChangeKeepsTheInputFocused` | A `GraphCanvasDocumentView` as the document view of a `GraphCanvasNSScrollView` in a hosted window, item `a` live with an input; at magnification 1 and 0.5: hit over the input → its text field; over the background and over a non-live item → the document. Input focused, `update` with a new model → still first responder | AC-1.3, AC-1.7, D-6 |
 | T-5 | Swift | `GraphCanvasInputTests` *(new)* `commandsMapReturnAndEscapeOnly`, `layoutStacksPaddingAndRing`, `ringShowsOnlyWhenFocusedAndEnabled` | `insertNewline:` → submit, `cancelOperation:` → cancel; `insertTab:`, `insertBacktab:`, `moveUp:` → nil. Width 200, `PVFont.nsBody(size: 13)` → AC-2.4. Focused × enabled → `showsRing` only for true × true | AC-2.3, AC-2.4, D-8, D-10 |
 | T-6 | Swift | `GraphCanvasInputHostedTests` *(new)* `typingReachesTheInput`, `returnSubmitsAndEscapeCancels`, `focusShowsTheRing`, `aDisabledInputRefusesFocus`, `theLabelIsSpoken` | AC-2.1, AC-2.2, AC-2.3, AC-2.5 through `typeText` / `pressKey` on a `.hostedWindows` suite | AC-2.1, AC-2.2, AC-2.3, AC-2.5, D-13 |
