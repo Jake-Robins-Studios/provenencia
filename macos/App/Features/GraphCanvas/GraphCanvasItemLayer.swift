@@ -6,7 +6,8 @@
 /// `contentSize` plus ``GraphCanvasItemView/paintOutset`` on every side,
 /// and a subview of ``GraphCanvasDocumentView`` above the host's base SwiftUI
 /// layer. AppKit owns where items are: a drag moves one view's frame. A view is
-/// rebuilt only when ``model`` changes.
+/// rebuilt only when ``model`` changes, and not while it is live (see
+/// ``GraphCanvasItemLayer/live``).
 struct GraphCanvasItem {
     let id: String
     /// Grid-space top-leading corner of the item's content.

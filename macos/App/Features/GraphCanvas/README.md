@@ -54,7 +54,7 @@ Items (the Evidence graph's cards) are not part of the host's SwiftUI document. 
 `graphCanvasItems` environment value (`GraphCanvasItemLayer.update(_:)`), and
 each becomes its own `GraphCanvasItemView` above the base layer. An item drag moves that
 one view's frame from `GraphCanvasDocumentView.mouseDragged` — no SwiftUI runs per
-pointer event. An item's view is rebuilt only when its `model` changes, so push
+pointer event. An item's view is rebuilt only when its `model` changes (and not while it is live), so push
 every item whenever anything they draw changes (selection, hover, data, drag
 start/end), never per drag frame.
 
