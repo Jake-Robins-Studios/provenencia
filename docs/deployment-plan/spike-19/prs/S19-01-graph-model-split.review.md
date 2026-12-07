@@ -1,7 +1,7 @@
 # Review — S19-01 The graph model and view split by concern
 
-**Verdict:** Fits with changes — Not ready → all findings fixed or declined in the plan
-**Rounds:** 1. **Reviewers:** maintainability (opus), executability (sonnet)
+**Verdict:** Fits with changes — Ready with changes (round 2's blockers fixed in the plan)
+**Rounds:** 2. **Reviewers:** maintainability (opus), executability (sonnet)
 
 ## To user
 
@@ -78,10 +78,37 @@ None.
 ### M-11 · nit · `showsCrosshair` duplicated `isCiteTool`
 **Answer:** Fixed — `showsCrosshair` dropped.
 
+## Round 2
+
+### M-12 · blocker · Map lines 218 and 335 still name deleted members; line 218 contradicts D-6; `selectedSubjectID` missing from the sweep
+**Answer:** Fixed — STEP-9 rewrites line 218 (names the three values, drops "Delete confirm") and line 335 (`EvidenceGraphSheet.CardKind.bridge`); sweep adds `selectedSubjectID`.
+
+### X-10 · blocker · Same two map lines (duplicate of M-12)
+**Answer:** Fixed — as M-12.
+
+### X-11 · blocker · `primary(in:id:)`, `shiftSelectHeld`'s setter and `sourceRow` cross files but D-13 did not list them
+**Answer:** Fixed — D-13 lists them.
+
+### X-12 · major · Who warms and awaits the Artifact model's keys
+**Answer:** Fixed — D-8: `artifact.warm()` and `await artifact.ready()` at today's places in `prepare()`.
+
+### X-13 · major · Clearing of hover, `connectHoverPoint`, `fileOpenError` per toggle
+**Answer:** Fixed — D-2: each toggle and disarm clears exactly what today's function does.
+
+### X-14 · major · Who computes a move's `to`; `moveSubjects`'s signature; how rewritten tests assert
+**Answer:** Fixed — D-10.
+
+### X-15 · minor · Smaller gaps
+**Answer:** Declined — each is covered by an existing line (STEP-1's test mapping, the `onDisarm` closure, the Stop condition's line count); no change.
+
+Also from round 2's maintainability notes: Codebase fit now names `GraphCanvasPointerToolMode` beside `EvidenceGraphTool`.
+
 ## Cost
-Plan: 4,060 words at round 1, see check-plan-docs at the verdict (grew to answer two blockers' worth of missing decisions and the selection value).
+Plan: 4,060 words at round 1, 4,816 after round 2's fixes, trimmed to 4,550 at the verdict (12% over round 1: the two enums' and the selection value's decisions are new content; repeated symbol lists in Scope and Current state were cut).
 
 | Round | Reviewer | Model | Tokens |
 | --- | --- | --- | --- |
 | 1 | maintainability | opus | 190k |
 | 1 | executability | sonnet | 146k |
+| 2 | maintainability | opus | 128k |
+| 2 | executability | sonnet | 151k |
