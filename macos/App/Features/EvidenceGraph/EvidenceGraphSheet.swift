@@ -56,10 +56,25 @@ enum EvidenceGraphSheet: Equatable {
         return false
     }
 
+    /// The fields of a card that carries its own label, in Tab order.
+    static let primaryFields: [Field] = [.label, .description]
+
     /// A bridge keeps its stored label: its sheet edits the description alone.
     var fields: [Field] {
-        isBridge ? [.description] : [.label, .description]
+        isBridge ? [.description] : Self.primaryFields
     }
+
+    /// Save is open unless a primary card's label is blank.
+    var canConfirm: Bool {
+        guard fields.contains(.label) else { return true }
+        return form?.draft.label.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false
+    }
+
+    /// What the dialog reads while no sheet is open.
+    static let noSheetTitle = EvidencePrimaryKind.person.descriptor.copy.graphAddTitle
+    static let noSheetConfirmLabel = L10n.EvidenceGraph.createConfirm
+    static let noSheetIdentifierPrefix = createIdentifierPrefix
+    private static let createIdentifierPrefix = "evidenceGraph.create"
 
     var title: LocalizedStringResource {
         switch self {
@@ -70,11 +85,11 @@ enum EvidenceGraphSheet: Equatable {
     }
 
     var confirmLabel: LocalizedStringResource {
-        editingSubjectID != nil ? L10n.EvidenceGraph.editConfirm : L10n.EvidenceGraph.createConfirm
+        editingSubjectID != nil ? L10n.EvidenceGraph.editConfirm : Self.noSheetConfirmLabel
     }
 
     var identifierPrefix: String {
-        editingSubjectID != nil ? "evidenceGraph.edit" : "evidenceGraph.create"
+        editingSubjectID != nil ? "evidenceGraph.edit" : Self.createIdentifierPrefix
     }
 }
 

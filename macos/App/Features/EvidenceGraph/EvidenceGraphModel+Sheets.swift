@@ -2,12 +2,6 @@ import Foundation
 
 /// The create and edit sheet: opening it, cancelling it, saving it.
 extension EvidenceGraphModel {
-    /// Differs from the seed: the default create label, or the subject as it
-    /// was when Edit opened. An untouched sheet is clean.
-    var formSheetIsDirty: Bool {
-        sheet?.form?.isDirty ?? false
-    }
-
     /// Opens the create dialog at the snapped cell (tool must be armed).
     func beginCreate(at gridPoint: CGPoint) {
         guard canCite, let kind = tool?.placingKind, sheet == nil, !isSaving else { return }
@@ -30,13 +24,13 @@ extension EvidenceGraphModel {
         let snapshot = currentSnapshot()
         let kind: EvidenceGraphSheet.CardKind
         let draft: CreateDraft
-        if let primary = primary(in: snapshot, id: subjectID) {
+        if let primary = snapshot?.primary(id: subjectID) {
             kind = .primary(primary.kind)
             draft = CreateDraft(
                 label: primary.subject.label,
                 description: primary.subject.description
             )
-        } else if let bridge = snapshot?.bridges.first(where: { $0.id == subjectID }) {
+        } else if let bridge = snapshot?.bridge(id: subjectID) {
             kind = .bridge(bridge.kind)
             draft = CreateDraft(
                 label: bridge.subject.label,
@@ -69,20 +63,14 @@ extension EvidenceGraphModel {
         disarm()
     }
 
-    /// Creates a primary subject + position.
-    @discardableResult
-    func confirmCreate() async -> String? {
-        await confirmPrimaryCreate()
-    }
-
     @discardableResult
     func confirmEdit() async -> String? {
-        guard case .edit(let subjectID, _, let form) = sheet, !isSaving else { return nil }
-        let snapshot = currentSnapshot()
+        guard case .edit(let subjectID, let kind, let form) = sheet, !isSaving else { return nil }
         let storedLabel: String
-        if let bridge = snapshot?.bridges.first(where: { $0.id == subjectID }) {
-            storedLabel = bridge.subject.label
-        } else {
+        switch kind {
+        case .bridge:
+            storedLabel = form.baseline.label
+        case .primary:
             let trimmed = form.draft.label.trimmingCharacters(in: .whitespacesAndNewlines)
             if trimmed.isEmpty {
                 sheet?.form?.labelError = L10n.string(L10n.EvidenceGraph.labelRequired)
@@ -113,8 +101,9 @@ extension EvidenceGraphModel {
         }
     }
 
+    /// Creates a primary subject + position.
     @discardableResult
-    private func confirmPrimaryCreate() async -> String? {
+    func confirmCreate() async -> String? {
         guard case .create(let kind, let cell, let form) = sheet, !isSaving else { return nil }
         let trimmed = form.draft.label.trimmingCharacters(in: .whitespacesAndNewlines)
         if trimmed.isEmpty {

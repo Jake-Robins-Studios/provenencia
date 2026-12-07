@@ -16,10 +16,6 @@ struct EvidenceGraphView: View {
     @Environment(WorkspaceNavigation.self) private var navigation
     @State private var model: EvidenceGraphModel
 
-    private var graphKey: CatalogQueryKey {
-        CatalogQueryKey.evidenceGraph(project: session.projectKey, graphId: graphID)
-    }
-
     private var fieldsKey: CatalogQueryKey {
         CatalogQueryKey.propertiesWorkspace(project: session.projectKey)
     }
@@ -51,7 +47,7 @@ struct EvidenceGraphView: View {
 
     var body: some View {
         Group {
-            if let graphHandle: QueryHandle<EvidenceGraphRows> = session.queryHandle(graphKey),
+            if let graphHandle: QueryHandle<EvidenceGraphRows> = session.queryHandle(model.graphKey),
                let fieldsHandle: QueryHandle<PropertiesSnapshot> = session.queryHandle(fieldsKey)
             {
                 EvidenceGraphContent(
@@ -91,6 +87,7 @@ struct EvidenceGraphView: View {
         }
     }
 }
+
 // MARK: - Content
 
 private struct EvidenceGraphContent: View {
@@ -102,6 +99,8 @@ private struct EvidenceGraphContent: View {
     let sourceRef: String?
     let navigation: WorkspaceNavigation
     @FocusState private var focus: EvidenceGraphFocus?
+    /// The last sheet that was open, so the dialog keeps its text while it closes.
+    @State private var lastSheet: EvidenceGraphSheet?
 
     private var snapshot: EvidenceGraphSnapshot {
         model.displaySnapshot
@@ -132,6 +131,8 @@ private struct EvidenceGraphContent: View {
 
     private var contentSize: CGSize { canvas.size }
 
+    private var shownSheet: EvidenceGraphSheet? { model.sheet ?? lastSheet }
+
     private var sheetPresented: Binding<Bool> {
         Binding(
             get: { model.sheet != nil },
@@ -153,22 +154,23 @@ private struct EvidenceGraphContent: View {
         }
         .accessibilityElement(children: .contain)
         .accessibilityLabel(Text(verbatim: model.canvasAccessibilityLabel))
+        .onChange(of: model.sheet) { _, sheet in
+            if let sheet { lastSheet = sheet }
+        }
         .pvFormDialog(
             isPresented: sheetPresented,
             copy: PVFormDialogCopy(
-                title: model.sheet?.title ?? EvidencePrimaryKind.person.descriptor.copy.graphAddTitle,
-                confirm: model.sheet?.confirmLabel ?? L10n.EvidenceGraph.createConfirm,
+                title: shownSheet?.title ?? EvidenceGraphSheet.noSheetTitle,
+                confirm: shownSheet?.confirmLabel ?? EvidenceGraphSheet.noSheetConfirmLabel,
                 cancel: L10n.EvidenceGraph.createCancel
             ),
             isRunning: model.isSaving,
-            isDirty: model.formSheetIsDirty,
-            confirmDisabled: model.sheet.map {
-                !$0.isBridge && ($0.form?.draft.label ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-            } ?? false,
-            accessibilityIdentifierPrefix: model.sheet?.identifierPrefix ?? "evidenceGraph.create",
+            isDirty: model.sheet?.form?.isDirty ?? false,
+            confirmDisabled: !(model.sheet?.canConfirm ?? true),
+            accessibilityIdentifierPrefix: shownSheet?.identifierPrefix ?? EvidenceGraphSheet.noSheetIdentifierPrefix,
             onSave: { await saveSheet() }
         ) {
-            EvidenceGraphCreateForm(model: model)
+            EvidenceGraphCreateForm(model: model, shown: shownSheet)
         }
         .pvDeleteImpact(
             flow: model.deleteImpact,

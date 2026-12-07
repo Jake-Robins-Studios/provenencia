@@ -40,4 +40,26 @@ struct EvidenceGraphSheetTests {
         sheet.form?.draft.label = "Person"
         #expect(sheet.form?.isDirty == false)
     }
+
+    @Test func confirmIsOpenUnlessAPrimaryLabelIsBlank() {
+        let cell = CatalogGridCell(gridX: 0, gridY: 0)
+        for (label, open) in [("", false), ("   ", false), ("Alice", true)] {
+            #expect(EvidenceGraphSheet.create(.person, at: cell, form: form(label)).canConfirm == open)
+            #expect(
+                EvidenceGraphSheet.edit(subjectID: "p1", kind: .primary(.person), form: form(label)).canConfirm == open
+            )
+        }
+        #expect(EvidenceGraphSheet.edit(subjectID: "b1", kind: .bridge(.relationship), form: form("")).canConfirm)
+    }
+
+    @Test func noSheetCopyIsTheCreateDialogs() {
+        #expect(
+            L10n.string(EvidenceGraphSheet.noSheetTitle)
+                == L10n.string(EvidencePrimaryKind.person.descriptor.copy.graphAddTitle)
+        )
+        #expect(L10n.string(EvidenceGraphSheet.noSheetConfirmLabel) == L10n.string(L10n.EvidenceGraph.createConfirm))
+        let create = EvidenceGraphSheet.create(.person, at: CatalogGridCell(gridX: 0, gridY: 0), form: form())
+        #expect(EvidenceGraphSheet.noSheetIdentifierPrefix == create.identifierPrefix)
+        #expect(EvidenceGraphSheet.primaryFields == create.fields)
+    }
 }

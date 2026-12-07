@@ -15,7 +15,6 @@ struct EvidenceGraphArtifactPicker: View {
     }
 
     private func fileSelect(_ rows: [EvidenceGraphFiles.Row]) -> some View {
-        let resolved = artifact.resolvedFileArtifactID
         let projectDir = artifact.projectDir
         return PVSelect(
             selection: Binding(
@@ -29,7 +28,7 @@ struct EvidenceGraphArtifactPicker: View {
             rowHeight: 64,
             accessibilityLabel: L10n.EvidenceGraph.artifactFile,
             accessibilityIdentifier: "evidenceGraph.header.fileSelect",
-            closedHelp: rows.first(where: { $0.id == resolved })?.displayFilename
+            closedHelp: artifact.resolvedRow?.displayFilename
         ) { option in
             if let row = rows.first(where: { $0.id == option.id }) {
                 EvidenceGraphFileMenuRow(
@@ -45,8 +44,7 @@ struct EvidenceGraphArtifactPicker: View {
     }
 
     private func openFileButton(_ rows: [EvidenceGraphFiles.Row]) -> some View {
-        let resolved = artifact.resolvedFileArtifactID
-        let filename = rows.first(where: { $0.id == resolved })?.displayFilename ?? ""
+        let filename = artifact.resolvedRow?.displayFilename ?? ""
         return PVButton(
             L10n.EvidenceGraph.openFile,
             variant: .secondary,

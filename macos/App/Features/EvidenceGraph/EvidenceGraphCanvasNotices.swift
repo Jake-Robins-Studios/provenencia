@@ -96,6 +96,7 @@ struct EvidenceGraphCanvasNotices: View {
         }
         .accessibilityIdentifier("evidenceGraph.noArtifact.callout")
     }
+
     private func armedBanner(_ hint: Text) -> some View {
         HStack(spacing: 12) {
             hint

@@ -79,6 +79,12 @@ final class EvidenceGraphArtifactModel {
         return EvidenceGraphFiles.initialID(in: rows, coverArtifactID: coverArtifactID) ?? ""
     }
 
+    /// The row ``resolvedFileArtifactID`` names, or nil with no files.
+    var resolvedRow: EvidenceGraphFiles.Row? {
+        let id = resolvedFileArtifactID
+        return fileRows.first { $0.id == id }
+    }
+
     func citationCount(for artifactID: String) -> Int {
         let handle: QueryHandle<[String: Int]>? = session.queryHandle(citationCountsKey)
         return handle?.value?[artifactID] ?? 0
@@ -92,13 +98,12 @@ final class EvidenceGraphArtifactModel {
     /// Opens the selected file in its own app. Leaves the card selection and camera alone.
     func openSelectedFile() async {
         guard !isOpeningFile else { return }
-        let id = resolvedFileArtifactID
-        guard let row = fileRows.first(where: { $0.id == id }) else { return }
-        selectedFileArtifactID = id
+        guard let row = resolvedRow else { return }
+        selectedFileArtifactID = row.id
         fileOpenError = nil
         isOpeningFile = true
         defer { isOpeningFile = false }
-        guard let refusal = await openObject(session.projectKey.projectDir, row.relPath) else { return }
+        guard let refusal = await openObject(projectDir, row.relPath) else { return }
         fileOpenError = L10n.ObjectOpen.message(
             for: refusal,
             filename: row.displayFilename,
