@@ -45,10 +45,9 @@ Raised in Spike 15 (2026-11-09). A toggle on a Subject card marking it as the Ev
 
 A Property rename leaves a visited Evidence graph canvas and its citations by Artifact on the old label: `evidenceGraph` and `citationsByArtifact` rows carry `propertyLabel` and follow no vocabulary list, because following `property_vocabulary` would reload the on-screen graph on every composer custom term (S14-17). (S14-17 plan)
 
-## A deleted graph's citation lists stay cached
+## A deleted graph's notice names no graph, and leaves to the Sources list
 
-`.citationsByArtifact` keys carry a graph id and an Artifact id, so they have no `ownId` and declare no `deletedWith`: a deleted graph's hidden citation lists stay until the window closes. S18-10 evicts the graph's one-id keys only. Evicting these needs `deletedWith` to name which id of a two-id key is the entity's. (S18-10 plan)
+Spike 20's S20-09Q (scoped, not landed yet) gives a deleted graph's page and its Promote page a notice and leaves to the section root, the Sources list, as every gone record does. Two things would make it better once it has landed ([2026-12-07 app-wide audit](../deployment-plan/spike-20/app-audit.md), M5):
 
-## A deleted graph's camera stays
-
-`WorkspaceSession.graphCameras` is keyed by graph id and dropped only at quit, so a deleted graph's pan and zoom stay for the window. It is view state of a few bytes per graph. (S18-10 review)
+- **A notice that names the graph.** The notice says an Evidence graph was deleted and not which. A page reached by Back is built new, the graph's name is read from the session and is gone with the graph, and the stored location carries the Source's label, not the graph's. Naming it needs the graph's name on the stored location.
+- **Leaving to the graph's Source page.** It is where the graph was deleted from, and it lists the Source's other graphs. It needs the Source's id on the gone path (the graph's cached value is already dropped) and a second kind of leave beside `leavesForSectionRoot`.

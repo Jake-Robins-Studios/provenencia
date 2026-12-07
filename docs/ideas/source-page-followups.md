@@ -12,7 +12,7 @@ Delete from the Source page after the Source was deleted in another window: `Del
 
 ## A far Sources position opens at the top
 
-The Sources table reports a document shorter than its rows until they are drawn, so a far position opens at the top on Back (S16-72; accepted by the user to try in practice, 2026-11-25). Two ways out: keep the page alive while another place is shown, or give the table its row heights so it reports its full height.
+The Sources table reports a document shorter than its rows until they are drawn, so a far position opens at the top on Back (S16-72; accepted by the user to try in practice, 2026-11-25). One way out is left: keep the page alive while another place is shown. Giving the table its row heights (an AppKit table for exact heights, or a height estimate) was dropped by the user, 2026-11-25.
 
 ## The Add and Copy sheets flag an empty needed date
 
@@ -25,3 +25,9 @@ After S15-42 the Source page header reads a marked date as the citation prints i
 ## The Copy sheet's board stops
 
 Four sheet models copy the board's pre-save guard (`unconfirmedInputMessage` → error, scroll to top, return): `ArtifactSheetModel.save`, `SourceGraphFormModel`, `CitationMetadataSheetModel` and `SourceCopyModel.copy()`; only the Copy sheet puts the stop under the save-failure prefix (`copySourceSaveErrorMessage`). One shared board guard would fix it for all. The Copy sheet's type-change re-read also dims the board (`SourceCopyDialog`, `.disabled(model.isReadingBoard …)`) with nothing for VoiceOver.
+
+## A credibility save with no grades says nothing
+
+From the [2026-12-07 app-wide audit](../deployment-plan/spike-20/app-audit.md) (L17), parked 2026-12-07. Save returns without a word (`SourceCredibilitySection.save`, `.kept(error: nil)`) when no grade resolves: the draft's key matches none and the grade list is empty, as when it has not loaded. A chosen or default grade never reaches it. Either disable Save until the grades are loaded, or say what is missing. It is small; pull it in when the section is next touched.
+
+The audit's other silent action, a note delete during an add, ships in Spike 20's S20-10 with the draft refusal `PVInlineDraft` gains.

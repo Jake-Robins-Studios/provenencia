@@ -28,7 +28,7 @@ Image Vision and PDF Find do not apply. Speech-to-text, if we ever want it, is a
 2. **`time_range` writer** — mark in / mark out (or drag on a timeline) → append the selector. Reopen a Citation and seek to that interval.
 3. **Video frame + region** — optional: pause, draw a polygon on the current frame, store `time_range` + `region` as the model already allows.
 4. **Transcription** — the Citation reading may be a spoken excerpt. Manual type-in first. Dictation / speech-to-text later, not Vision OCR, not Spike 8 Auto Transcribe.
-5. **Thumbnails / cover** — a video poster or audio glyph that is not a blank `PVThumbnail`. User-picked poster frame is a sub-item (PDF cover page has the same shape).
+5. **Thumbnails / cover** — a video poster frame in place of the type mark. Audio and video already draw a type mark, not a blank thumbnail (`PVMark.fileAudio`, `.fileVideo`). User-picked poster frame is a sub-item (PDF cover page has the same shape).
 6. **Source-page playback** — whether filing can play the Artifact without opening the composer. Nice; not required to cite.
 7. **Locator validation** — teach `core/locator` `time_range` when the client first writes it.
 

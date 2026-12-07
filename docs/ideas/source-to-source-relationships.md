@@ -31,7 +31,7 @@ Authoritative reasoning is [`interpretation-layer-data-model.md`](../interpretat
 | **Do not give Sources a `canonical_entities` row** | That would be a second canonical handle for a row that already has one. |
 | **Home the UI on the Source page** | A “what other Sources say about this one” section — inbound commentary *and* outbound mentions from this Source. |
 
-Cross-Source `remark` Observations are not supported under graph isolation (S12-06); this idea is preliminary. Person reuse across Sources stays forbidden on the canvas (Identity Claims later). Those two facts are independent.
+Cross-Source `remark` Observations are not supported under graph isolation (S12-06); this idea is preliminary. Person reuse across Sources stays forbidden on the canvas (Promote's Identity Claims say two records are one person). Those two facts are independent.
 
 ## What this idea still owns
 
@@ -66,7 +66,7 @@ The graph slices therefore query `source_id = ?` and omit `source`-type subjects
 - Spike 8 **S8-D4** / **S8-07** (Open Evidence graph on the Source page — navigation only)
 - Putting `source` bubbles back on the Evidence graph
 - Composer rethink / pinning ([Spike 8](../deployment-plan/archive/spike-8/))
-- Schema work unless a future spike deliberately reopens §4.6
+- Schema work unless a future spike deliberately reopens the `source` subject rule ([`interpretation-layer-data-model.md`](../interpretation-layer-data-model.md) §4.2)
 
 ## Related docs
 

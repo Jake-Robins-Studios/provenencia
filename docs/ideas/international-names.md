@@ -8,7 +8,6 @@
 - **Beider–Morse.** Language-aware phonetics. More precise than Daitch–Mokotoff, and a larger rule set. Still later than the Daitch–Mokotoff section below.
 - **Calendars and double dating.** Julian vs Gregorian (the 1752 switch in Britain and its colonies, at different times elsewhere) and "1717/18" double dating. Matching ignores both today. They vary by place and church.
 - **Impossible calendar days.** Date validation accepts day 31 in any month (`datevalue` `dayOK`), so 30 February saves, but value compare finds no usable bound for it and matching silently ignores the date (Spike 11 S11-04 ship log; dogfood 2026-10-29). Refuse a day past the month's length when the date is entered.
-- **Hyphenated folded spellings.** "Soby-Kirke" (hyphen, no ø) does not find "Søby Kirke register": the search document's folded phrases split on spaces only.
 
 ## Names this product does not pattern yet
 
@@ -40,8 +39,7 @@ A `generation` weight slot, and one declared slot list read by both `nameformats
 ## Format and sort, beyond the project default
 
 - **Per-person name format.** A Reconciliation Claim on `name_format`. Until that exists, every name uses the project default profile. Each name already may carry its own pattern once a loader sets `Value.NamePattern`.
-- **Accent merging on the Person page** — decided 2026-10-17 (S11-06): an accent fold is value compare's `Equivalent`, which never groups or folds, so *José* and *Jose* show as two values.
-- **Collation locale.** A project setting (default `en`) whose locale orders name lists through `golang.org/x/text/collate`, so accented and unaccented names sort in that locale's order. Comparison fold is not the sort, and the match score does not change. Descoped from S10-37 (2026-10-16); nothing stores a locale today.
+- **Collation locale.** Lists already sort through `golang.org/x/text/collate` in the root locale, ignoring case and accents (`titleCollator` in `conclusionsummaries/order.go`). Still wanted: a project setting (default `en`) whose locale orders them, so names sort in that locale's order. Comparison fold is not the sort, and the match score does not change. Descoped from S10-37 (2026-10-16); nothing stores a locale today.
 - **Collation picker.** A control for that setting. A viewer who wants a locale other than the project's (a shared tree read abroad) is the same gap.
 
 ## Whole-phrase copy, app-wide

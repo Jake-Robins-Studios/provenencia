@@ -22,7 +22,7 @@ If time follows work, the richer shapes take about 185–440 ms a read, with eve
 
 ## Timeline participants are sent once per event (P-8)
 
-`api/ffi/handlers/person_detail.go` (281–287) copies a participant's whole `PersonSummary` into every `EventParticipant`, although Go composes each one once (`timeline.go`). A household that repeats across 200 census events is about 50 people sent 2,000 times, then formatted again per copy on the main thread. A crafted name of 256 KB on 2,000 events is 512 MB on the wire.
+`api/ffi/handlers/person_detail.go` (329–335) copies a participant's whole `PersonSummary` into every `EventParticipant`, although Go composes each one once (`timeline.go`). A household that repeats across 200 census events is about 50 people sent 2,000 times, then formatted again per copy on the main thread. A crafted name of 256 KB on 2,000 events is 512 MB on the wire.
 
 **Shape.** Send each distinct person once on `ListPersonEventsResponse` and give `EventParticipant` a person id and roles; Swift builds one card content per person. Pull it in with the next Timeline wire change.
 
@@ -47,3 +47,11 @@ Spike 16 scoped a prefetch and then descoped it (user, 2026-11-16: optimizing be
 ## A person past 64 graphs cycles the graph cache
 
 A person past 64 graphs cycles the `graphfill` loaded-graph and `evidencelayer.Layers` entries, so every record-links read reloads all of their graphs and rebuilds their layers; the claims read no longer loads graphs (S16-13). A batch read of the loaded graphs would mark its graphs as used first, then load the missing ones and keep them while there is room, never evicting a graph of the same batch (graphs past the cap go to the caller uncached); `GetPersonRecordLinks` would move onto it, loading layers as well. Check: with a cap of N and N + 1 graphs in a batch, a repeat read loads one graph; time cold and repeat reads at 50 and 65 graphs. Spike 13's budget is 50 graphs, under the cap. (S13-16 PRF-2 (moved out of S13-27, 2026-11-07))
+
+## The Timeline reads each organization apart (audit L3)
+
+From the [2026-12-07 app-wide audit](../deployment-plan/spike-20/app-audit.md), parked 2026-12-07. Not measured as slow today.
+
+- **About twelve queries for each organization.** `orgEvents` (`core/database/persondetail/timeline.go:254`) and `orgMembers` (`members.go:35`) run once for each organization the person belongs to: 263 queries and 55 ms for a person in 20 organizations. One read for all of a person's organizations would make it a handful.
+- **The budget does not show it.** The timing fixture gives 19 of its 20 organizations no event that passes the membership window, so the costly branch runs once. A fixture where every organization has passing events would hold the real cost (see [`performance-tests.md`](performance-tests.md)).
+- **A via row repeats every member.** Each Timeline row reached through an organization carries the organization's whole member list (`api/ffi/handlers/person_detail.go:329`): 7.4 MB for a person whose organization has 500 members and 300 events. Send the members once for each organization, as the participants idea above does for events (P-8).

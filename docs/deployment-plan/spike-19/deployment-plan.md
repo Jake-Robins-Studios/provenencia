@@ -183,6 +183,8 @@ S19-99 — Spike close / docs
 
 Which PRs can run in parallel: S19-05, S19-23 and S19-24Q beside S19-01 to S19-04; S19-25 to S19-27 at any time, since they touch no graph code; slice 2 beside S19-02 to S19-05 once S19-01 lands; in slice 3, S19-09 to S19-13 beside each other once S19-08 lands; slices 4 and 5 beside each other.
 
+**Spike 20 is open beside this one.** Its map lists the files the two spikes share and which row rebases ([Spike 20's map](../spike-20/deployment-plan.md#slices)): S19-23 with S20-11 and S20-04, S19-01 with S20-09Q, S19-08 with S20-10, S19-25 with S20-07Q and S20-21Q, S19-14 with S20-19. No PR here waits on one of its PRs.
+
 ### Dependencies at a glance
 
 ```text

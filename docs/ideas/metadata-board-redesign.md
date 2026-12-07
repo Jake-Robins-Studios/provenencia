@@ -42,7 +42,7 @@ A board row's value is typed in one of four ways, each with its own draft, Escap
 - **Suggested row:** an input that is always open, with a Save button and Escape to clear it.
 - **Add row:** a field picker and an input, with ✓ and ✕; the sheet's Escape steps aside while it is open.
 
-The state behind those four (`drafts`, `typedFieldIDs`, `markDrafts`, `editingFieldID`, `savingFieldID`, `addRow`, "Supplied waits for text", and `pvSheetInnerEdit` per row type) is where much of `MetadataBoardModel` (537 lines) and `MetadataBoardView` (948 lines) goes.
+The state behind those four (`drafts`, `typedFieldIDs`, `markDrafts`, `editingFieldID`, `savingFieldID`, `addRow`, "Supplied waits for text", and `pvSheetInnerEdit` per row type) is where much of `MetadataBoardModel` (about 520 lines) and `MetadataBoardView` (about 950 lines) goes.
 
 ## Process
 
@@ -131,3 +131,11 @@ Moved out of Spike 15 on 2026-12-01 (user), with its brief S15-D40 (not written)
 - Return saves a saved value's edit, and ⌥Return types a line break there.
 - The Source description and credibility areas still take Return as a newline.
 - The same holds on the Artifact sheet, the graph form and the composer's Citation board.
+
+## Parked scope: opening another row discards typed text (audit H4)
+
+Found by the [2026-12-07 app-wide audit](../deployment-plan/spike-20/app-audit.md) as its H4, and deferred to this redesign by the user the same day; Spike 20 does not change the board.
+
+On any metadata board, start typing a value in one row or in the add row, then begin editing another row: the typed text is gone with no question. `MetadataBoardModel.beginEdit` (`macos/App/Features/MetadataBoard/MetadataBoardModel.swift:175`) calls `closeAddRow()` and then `cancelEdit()` before it opens the new editor; the add row's opener (`openAddRow`, `:350`) calls `cancelEdit()` in the other direction. The board's unsaved-work entry (Spike 18, S18-02) guards leaving the page, not an action inside it.
+
+A redesigned board should meet the rule Spike 20 gives the other pages: an action inside a page never replaces an open draft. `SourceNotesSection.beginEdit` (`SourceNotesSection.swift:98`) is the pattern: refuse, show the editor that is open, announce why. The audit proved it with a test that was not kept (it would go in `MetadataBoardModelTests`): type into the add row, call `beginEdit` on a saved row, and expect the add row still open with its text.

@@ -1,31 +1,23 @@
 # Matching test suite and labelled calibration
 
-**Status:** idea, not scheduled; likely the core of **Spike 11**, a large-scale matching refinement. Captured 2026-10-16 from a design conversation (Calibration leftover from Spike 10's matcher). Model: [`promote-graph-alignment.md`](../promote-graph-alignment.md), [`matching.md`](../matching.md).
+**Status:** idea, not scheduled. Captured 2026-10-16 from a design conversation (Calibration leftover from Spike 10's matcher). Spike 11 (closed 2026-10-29) rebuilt matching in layers and wrote the one-page model, the glossary and the knob inventory in [`matching-model.md`](../matching-model.md); it left the tooling below here ([leftovers](../deployment-plan/archive/spike-11/README.md#leftovers)). Model: [`promote-graph-alignment.md`](../promote-graph-alignment.md), [`matching.md`](../matching.md).
 
-"Make the algorithm graspable" is in Spike 11: the design is [`deployment-plan/spike-11/comparison-layers.md`](../deployment-plan/archive/spike-11/comparison-layers.md), and S11-01 writes the one-page model, glossary and knob inventory. Pieces 1–7 and the labeler wait until the re-implementation lands; whether they join Spike 11 is decided then.
+Read before scheduling: a row's band has not been shown on the Promote page since 2026-10-29 (it still ranks suggestions), and [`promote-ranking.md`](promote-ranking.md) proposes to replace the score. The simulator, scoreboard, labeler and fit (pieces 3 and 4, and the two sections after piece 5) are written against today's bands.
 
 ## The problem
 
-Promote graph alignment works reasonably well, but the space of layouts is far too large for manual QA. One change to the walk or to a registry number can move rows anywhere: names against dates, edge fan-outs, directed signatures, orphans, contested handles, decided rows. We need to change the algorithm with confidence, and to tune its numbers from evidence rather than by hand.
+Promote graph alignment works reasonably well, but the space of layouts is far too large for manual QA. One change to the walk or to a registry number can move rows anywhere: names against dates, links one-per-bridge, bridge keys, orphans, contested handles, decided rows. We need to change the algorithm with confidence, and to tune its numbers from evidence rather than by hand.
 
-What makes this tractable is that `graphalign.Align(layer, canon, stats, fixed, cfg)` is pure and deterministic over plain structs. Almost all of the hard testing can happen without SQLite or the app.
+What makes this tractable is that `graphalign.Align(layer, canon, fixed, cfg)` is pure and deterministic over plain structs. Almost all of the hard testing can happen without SQLite or the app.
 
 Today's tests are good but expensive. Each scenario is 50–120 lines of hand-built Go (`TestGracieObituaryGolden`), and most assert only a few targets. That cost per scenario is why coverage stays thin.
 
-## First: make the algorithm graspable
+## Left from "make the algorithm graspable"
 
-Before building any of the tooling below, the algorithm itself has to be structurally sound and understood. Today it is too complex to hold on one page, and there is no shared abstraction to talk about it with. The test suite and the labeler only pay off if there are clear levers to pull, and if everyone means the same thing by "score", "support" or "band".
+Spike 11 did the refinement pass: the model, the glossary, the knob inventory (`TestKnobInventoryMatchesRegistry`, and `TestLayerPackages` keeps numbers in the registry) and the lever review. Two items are left:
 
-This is a refinement pass. It may be only documentation and renames, or it may need code changes. To do:
-
-- **One-page model.** A single diagram and page covering the whole pipeline: pairwise comparison → property-only `Rank` → seed → best-first walk → one-hop refinement → bands and flags. Each stage gets one sentence on its input, its output, and the knobs that affect it.
-- **A shared vocabulary.** One glossary (similarity, points, weight, scale, support, credit, signature, fan-out, band, margin, anchor, …), with code, docs and UI copy renamed to match. Where two names mean one thing, or one name means two, fix it.
-- **A knob inventory.** Every tunable, its default, what it changes, and which tests pin it, across `core/match/registry.go`, `core/match/profiles.go`, `core/graphalign/registry.go` and `core/autoreconcile`. Find magic numbers living outside the registries and move them in.
-- **Are the levers right?** Check that the knobs are independent and cover the behaviors we actually want to tune. The learning step needs each row's score to break down cleanly into parts, each one a weight times an observed feature. If a stage can't be expressed that way, decide whether to restructure it or tune it by search.
-- **Researcher-defined properties.** Default profiles list product properties only. A user property (occupation, residence text) could join matching at a modest weight, or a project could opt it in. In Spike 11 that would be a subject registry entry, but the registry is checked against seeded properties. (Moved from the archived name-matching note.)
-- **Known gaps.** List where the algorithm is "not quite there" today, from dogfood, so the refinement and the test suite aim at the same problems. One known: `neighborTypeProperty` (`core/database/evidencelayer/evidencelayer.go`) names the Property whose term types an event on a bridge key in the loader; it belongs in the registry's segment section, beside the keys it types (S11-19 review M-6).
-
-Pieces 1 and 2 below can start alongside this, since goldens and invariants protect the refactor. Pieces 3–7 wait until the model and the knobs settle.
+- **Researcher-defined properties.** The subject registry weighs product properties only. A user property (occupation, residence text) could join matching at a modest weight, or a project could opt it in. That would be a subject registry entry, but the registry is checked against seeded properties. (Moved from the archived name-matching note.)
+- **A known gap.** `neighborTypeProperty` (`core/database/evidencelayer/evidencelayer.go`) names the Property whose term types an event on a bridge key in the loader; it belongs in the registry's segment section, beside the keys it types (S11-19 review M-6).
 
 ## Five pieces
 
@@ -45,8 +37,6 @@ canon:
   PER-Z  person  name="Gracie Gray Gates"
   EVT-B1 event   event_type=birth
   PER-Z -[subject@birth]-> EVT-B1
-stats:
-  fanout subject@birth=1 parent=3
 expect:
   EVT-B  -> EVT-B1 strong
   PER-C1 -> new|skip
@@ -61,13 +51,13 @@ Adding a case should take a couple of minutes. Pieces 3–5 all produce scenario
 
 ### 2. Invariant tests over random graphs
 
-Generate small random layers and canons, and check rules that must always hold. [`pgregory.net/rapid`](https://github.com/flyingmutant/rapid) shrinks a failure to a minimal graph. Most rules come straight from the design principles:
+`TestAlignInvariants` (`core/graphalign/invariants_test.go`) already checks three rules over eight hand-built fixtures: the order of the input lists does not matter, a second run is identical, and a fixed handle row stays where it was fixed and moves no other row. Layer 3 has monotone evidence (`core/subjectcompare/invariants_test.go`).
 
-- **Order doesn't matter.** Shuffling subjects, bridges, handles or edges gives the same proposal.
+Still open: generate small random layers and canons, so a failure shrinks to a minimal graph ([`pgregory.net/rapid`](https://github.com/flyingmutant/rapid)), and add the rules not checked yet:
+
 - **One-to-one.** Within a layer, no handle is assigned twice.
-- **Decided rows don't move.** Every `fixed` row comes back as given, including New and Skip.
-- **Stable on re-run.** Re-running with the accepted rows added as `fixed` changes no other row.
-- **Monotone evidence.** An added agreeing property or matching neighbor never lowers a candidate's score. An added conflict never raises it.
+- **Decided New and Skip rows don't move.** The fixtures fix handle rows only.
+- **Monotone evidence, for a whole row.** An added agreeing property or matching neighbor never lowers a candidate's score. An added conflict never raises it.
 - **Unrelated data doesn't interfere.** Handles that share no values or edges with the layer don't change a strong match.
 - **Ambiguity is never strong.** Two identical handles in canon: neither is proposed at the strong band.
 
@@ -89,7 +79,7 @@ The standard way to evaluate entity resolution:
 This gives real metrics: false-merge rate (the one that matters most, principle 5), false-split rate, and calibration per band (what fraction of strong proposals are right). It also allows:
 
 - **Order independence.** Promoting A then B should cluster the same as B then A, or at least never falsely merge.
-- **Scale.** A few thousand people catches frequency and fan-out statistics behaving differently than at fixture size.
+- **Scale.** A few thousand people catches behaviour that differs from fixture size.
 
 The noise settings are the knobs for covering permutations. Coverage grows by turning them, not by writing scenarios by hand.
 
@@ -104,17 +94,17 @@ An evaluation run (`go test -run TestEval` or a small command) over pieces 1, 3 
 
 ### 5. Dogfood sessions become cases
 
-Every Promote session already produces labelled data: the researcher's Done is the truth, and every overridden suggestion is a disagreement. A debug export (FFI call or hidden menu item) writes that session's `Layer`, `Canon`, `Stats`, `fixed` and final decisions as a scenario file. Manual QA stops being repeated work and becomes a source of regression cases.
+Every Promote session already produces labelled data: the researcher's Done is the truth, and every overridden suggestion is a disagreement. A debug export (FFI call or hidden menu item) writes that session's `Layer`, `Canon`, `fixed` and final decisions as a scenario file. Manual QA stops being repeated work and becomes a source of regression cases.
 
 Pair it with a few **adapter equivalence** tests in `promotealign`: build a small catalog, and check that the loaded `Layer` and `Canon` equal a hand-written struct. That keeps scenarios tested at the pure level honest about the real loader.
 
 ## The labeler
 
-A small standalone tool that shows generated cases and asks the researcher for a band. A thousand answers become training data for the registry and regression cases at once. This is the "learned weights" of [`promote-graph-alignment.md`](../promote-graph-alignment.md) §4.1, reached long before real accept/reject history exists.
+A small standalone tool that shows generated cases and asks the researcher for a band. A thousand answers become training data for the registry and regression cases at once. This is the "learned weights" of [`promote-graph-alignment.md`](../promote-graph-alignment.md) §10, reached long before real accept/reject history exists.
 
 ### Shape
 
-- **`cmd/labeler`,** a Go program in the repo. A small local web server with one HTML page. It reuses `graphalign`, `match` and the simulator directly, and appends answers to a JSONL file under `testdata/`. No Swift, FFI or catalog.
+- **`cmd/labeler`,** a Go program in the repo. A small local web server with one HTML page. It reuses `graphalign`, the registry and the simulator directly, and appends answers to a JSONL file under `testdata/`. No Swift, FFI or catalog.
 - **Cases come from the simulated world (piece 3), not uniform random graphs.** Random graphs are mostly obvious (unrelated or identical) and teach nothing. Pick a person in the world, generate a noisy Source mentioning them, and pair that Subject with either the true handle or a deliberate look-alike. Cases look like genealogy, and the generator knows the truth.
 - **Active sampling.** After the first ~100 labels, favor cases near a band edge, cases where a first fit disagrees with the current registry, and noise patterns with few labels so far (a nickname plus an imprecise date). Well-chosen labels teach far more than random ones.
 
@@ -139,7 +129,7 @@ The labeler does not work out why one answer differs from the algorithm. One dis
 
 ### What gets fitted
 
-A row's score is already a sum of parts: name points, date points, sex points, edge support per signature, minus conflict penalties. Each part is a registry **weight** times **what this case observed**. The band is a cutoff on the total. So each labelled case stores:
+A row's score is already a sum of parts: name points, date points, sex points, link support per bridge key, minus conflict penalties. Each part is a registry **weight** times **what this case observed**. The band is a cutoff on the total. So each labelled case stores:
 
 - the observed parts, as a feature vector;
 - the label, and the generator's truth (same entity or not).
@@ -159,7 +149,7 @@ The output is a proposed diff to the registry files:
 ```
 birth-edge support   1.5 → 2.1
 name weight          2.5 → 2.3
-strong cutoff        6.0 → 5.4
+strong cutoff        4.0 → 3.6
 ```
 
 A human reviews it, runs the scoreboard and goldens, and commits it or doesn't. Nothing changes the shipped algorithm by itself.
@@ -193,9 +183,8 @@ The loop: label → fit proposes numbers → leftovers point at missing features
 
 Each phase is usable on its own. Rough sizes, not commitments.
 
-0. **Make the algorithm graspable** (docs first, then whatever code changes it turns up). The one-page model, glossary and renames, knob inventory, and lever review above. Phases 1–2 can run alongside it; the rest waits for it.
-1. **Scenario format and golden runner** (one PR). Parser for the text format into `Layer` / `Canon` / `Stats` / `fixed`, the table-driven test, `-update`. Port the obituary golden and a handful of `align_test.go` cases as proof. Leave the rest of the Go tests in place.
-2. **Invariant tests** (one PR). A random small-graph generator under `rapid`, plus the invariants in piece 2. Expect it to find a few real bugs; fix them in their own PRs.
+1. **Scenario format and golden runner** (one PR). Parser for the text format into `Layer` / `Canon` / `fixed`, the table-driven test, `-update`. Port the obituary golden and a handful of `align_test.go` cases as proof. Leave the rest of the Go tests in place.
+2. **Invariant tests** (one PR). A random small-graph generator under `rapid`, plus the rules in piece 2 that are not checked yet. Expect it to find a few real bugs; fix them in their own PRs.
 3. **World simulator** (one or two PRs). Truth generator (families, events, place hierarchy), Source renderer with noise knobs, and a writer to scenario files. The hard part; everything after it depends on it.
 4. **Scoreboard** (one PR). Evaluation run over the corpus and the simulator: confusion matrix, margins, baseline file, a gate in `check-pr.sh`. Start with false merges only, add recall once the baseline is stable.
 5. **Labeler** (one PR). `cmd/labeler` web page, case selection from the simulator, JSONL answers, repeats for self-consistency, scenario export. Label the first few hundred cases.
@@ -208,12 +197,11 @@ Later: once the app remembers researcher match decisions (below), real accepts a
 
 Still open (was parked with the old Identity Claim review idea). A handle the researcher rejected for a Subject is suggested again, and merge hints have no memory of "not the same person". Matching should exclude or flag rejected handles, and merge hints need a stored "distinct" decision. When that ships, the labeler above can read those decisions as labels.
 
-Claim editing after Promote (confidence, argument, reject) is not scheduled; Promote files Accepted only ([`provisional-identity-claims.md`](provisional-identity-claims.md)).
+Rejecting a claim after Promote is not scheduled (an Identity Claim no longer carries a confidence or an argument); Promote files Accepted only ([`provisional-identity-claims.md`](provisional-identity-claims.md)).
 
 ## Open
 
 - Where the labels live: committed under `testdata/` (reviewable, grows the repo) or outside the repo.
 - Whether the fit runs in Go or Python. Go keeps one toolchain; Python has ordinal regression ready-made.
 - How much of the simulator should model real record types (census columns, obituary phrasing) versus abstract noise.
-- Whether pairwise `Rank` tuning ([`matching.md`](../matching.md) registry) uses the same labels, or only the promote scale.
 - An age converted to a birth year as a matching signal (dropped from Spike 10; rethink later if dogfood needs it).
