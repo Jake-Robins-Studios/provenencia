@@ -688,6 +688,7 @@ Design: [`unsaved-work.md`](unsaved-work.md#4-a-pages-own-save-changes-its-rows-
 
 **Ships.** `PVField` passes its error down as it passes `pvFieldLabel`; `PVInput`, `PVTextArea`, `PVSelect` and `PVComboBox` expose it to VoiceOver when invalid and draw the mark of brief S18-D2.
 **Not this PR.** The inline name editor's one-off hint, which the composer hosts (composer: no new work).
+**Depended on by.** Spike 19's S19-08: the canvas kit's field and picker adopt the S18-D2 mark, so S19-08 waits on this PR.
 **Check.** Bar 18's last clause.
 **Context.** Audit M26; rule as S18-34; `macos/App/DesignSystem/Components/Input/PVInput.swift`, `Field/PVField.swift`.
 

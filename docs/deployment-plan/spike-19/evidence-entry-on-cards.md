@@ -195,11 +195,11 @@ Today none of this exists. The canvas turns down keyboard focus (`GraphCanvasDoc
 
 **Three levels.** macOS has no ARIA-style landmarks. The same shape is built from AppKit's Tab order (the key view loop), views that handle their own keys once focused, and VoiceOver groups: one stop per group, and keys move inside it.
 
-1. **Regions.** The add-card toolbar (top left), the Citations control, and the cards. Control-Tab and Control-Shift-Tab move between regions; Tab does too outside the graph. Each region remembers its last focused item.
+1. **Regions.** The add-card toolbar (top left), the Citations control, and the cards. The toolbar and the control are SwiftUI focus sections, the mechanism [`keyboard-regions.md`](../../ideas/keyboard-regions.md) plans for the whole window; the cards are the canvas's own region. Each region remembers its last focused item. The key that leaves the cards for the next region is open: this file proposed Control-Tab (the macOS convention for leaving a view that keeps Tab), and `keyboard-regions.md` (2026-12-05) lists Control-Tab as ruled out for a window-wide region key.
 2. **Items in a region.**
    - In the toolbar, Left and Right move between buttons; Space or Return arms the tool.
    - In the Citations control, Up and Down move between Citations; Space or Return selects the Citation.
-   - On the graph, **Tab and Shift-Tab move between cards** (top to bottom, then left to right). **Arrows move the focused card** on the grid. Because the graph keeps Tab, **Control-Tab** leaves it for the next region, the macOS convention for views that use Tab.
+   - On the graph, **Tab and Shift-Tab move between cards** (top to bottom, then left to right). **Arrows move the focused card** on the grid. Because the graph keeps Tab, another key leaves it for the next region (open, above).
 3. **Inside a card.** Return enters the focused card. Tab and Shift-Tab then cycle inside it: the saved rows, the Add property row, then Delete, Promote and Unpromote. Return on a saved row opens it for editing.
 
 **Escape always goes up one level:** value step to property step, an empty open row to the card, the card back to the graph with the card still focused.
@@ -231,7 +231,7 @@ Kept clear: the standard menus' ⌘ keys; ⌥⌘ with C, V, F, T, H, M, W, D, 8,
 
 **VoiceOver reads the same structure.** Each region is an accessibility group with a label ("Add cards", "Citations", "Evidence graph"). A card is a group whose children are its rows and controls. The live card reads as a form. Keep the existing rotors. The floating control and the sheets need labels and a sensible reading order too.
 
-**One focus model.** The levels are one plain Swift type in `GraphCanvas`, separate from any view: regions contain items, items contain parts, and the rules above say where each key goes.
+**One focus model for the cards.** The cards' levels are one plain Swift type in the canvas kit (`GraphCanvas/Kit/`), separate from any view: the cards region contains cards, cards contain parts, and the rules above say where each key goes. The floats around the canvas are SwiftUI focus sections, not part of this model.
 
 - Key moves are pure functions ("from card A, Tab goes to card B") with unit tests.
 - The AppKit views draw the focus ring where the model says and pass keys to it.

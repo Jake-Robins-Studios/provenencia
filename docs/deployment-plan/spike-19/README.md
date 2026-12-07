@@ -12,6 +12,7 @@ Spikes 7 and 8 built a Citation composer where every Observation was entered in 
 | --- | --- |
 | [**Deployment plan**](deployment-plan.md) | Goal, working rules, PR map, order |
 | [**Evidence entry on the cards**](evidence-entry-on-cards.md) | Design: the Citations control, the row's key flow, Move to Citation, Connect, the Citation editor, keyboard and VoiceOver, the canvas kit |
+| [Map review](deployment-plan.review.md) | The map review's findings and answers; what is left for the user |
 | [**Completed**](completed.md) | Finished steps |
 | [**Design briefs**](design/README.md) | Claude Design briefs, written just before the PR they gate |
 | PR plans (`prs/`) | One per PR, written just before the PR |
