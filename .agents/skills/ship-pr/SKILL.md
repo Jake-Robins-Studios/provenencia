@@ -141,7 +141,10 @@ It prints RUN or SKIP for each reviewer with the files that matched, and a
 path list cannot see "loads a stored weight". Code that loops over, keys,
 joins or derives from data the app did not write gets the security and
 performance reviewer wherever its package is, and a PR that adds such a
-package adds it to the script's `SECURITY_PATHS`. When you are unsure,
+package adds it to the script's `SECURITY_PATHS`. The table routes by folder
+where a concern lives in one: a folder a lens should read that no entry
+matches is a finding against the table, fixed in the script in this PR, not a
+skip. When you are unsure,
 dispatch the reviewer. A skipped reviewer is cheap to add and a missed
 blocker is not. A reviewer you add by reading the diff goes in the ship-log
 line with its reason. The user can ask for every reviewer on a PR.
