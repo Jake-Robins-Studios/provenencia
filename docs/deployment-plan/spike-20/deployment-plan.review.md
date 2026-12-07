@@ -1,6 +1,6 @@
 # Review — Spike 20 PR map
 
-**Verdict:** Round 2 is running.
+**Verdict:** Fits with changes. No blocker is open; four questions are with the user.
 **Rounds:** 2. **Reviewers:** maintainability, a fresh one each round
 
 ## To user
@@ -20,11 +20,13 @@ Decisions the writer made that no source dictated, so the user can veto them.
 - **Where a quick fix rides a planned PR.** H1 alone would pass the quick fit list. It rides S20-01 because the user asked for items that share files to be one PR; `quick-pr` says not to merge a quick fix into a planned PR, and the user's instruction wins. The same for M9 with L9 (b).
 - **What was not combined.** M12 is three rows (S20-12, S20-13, S20-14): its parts share no file. M3 and M5 are separate quick rows in Batch 5: they share no file, and merged they would need a plan.
 - **M13 is in two rows.** The guides are in S20-15Q with H6; the guard tests are S20-17Q, a row the review added (K-7).
+- **M8 is in two rows.** S20-04 records the changes; S20-18 adds the verify check (K-17). The check was split off because what it finds in other suites is not known until it runs, and S20-04 was already the largest row.
+- **The verify check counts rows** instead of matching each by its id (K-17). Matching needs SQLite's pre-update hook, which is compiled only under a build tag, so the verify leg would build SQLite a second way. The count misses one case: a write that leaves one row unrecorded and records another it did not touch.
 - **S20-15Q is quick** though it writes a section of a domain document: it changes no code, and its rules were decided in Spike 17.
 - **The per-neighbour rule binds every kind,** not only organizations (S20-05).
 - **A PDF's link.** A link that is not a web address is dropped with no prompt, and a web address opens with no confirm (S20-06).
 - **A deleted graph** leaves to the Sources list, with a notice that names no graph (S20-09Q, K-5).
-- **A derived File stays unaudited,** on create and on delete, as an exemption the new verify check reads (S20-04, K-2).
+- **A derived File stays unaudited,** on create and on delete; the code that writes one marks its change, and the verify check counts the mark (S20-18, K-2, K-17).
 - **Stored addresses are not repaired.** An address already stored in lower case stays so (S20-02Q).
 - **S20-14 takes one question** from the user's event title review, the two builders, and leaves the rest there.
 - **Six new idea files,** one for each theme with no existing file: `text-input-rules.md`, `voiceover-followups.md`, `unsaved-work-followups.md`, `project-open-and-close.md`, `file-quarantine.md`, `unknown-wire-values.md`.
@@ -149,6 +151,24 @@ Verdict: Fits with changes; four blockers (K-1 to K-4). Each finding is as the r
 
 The reviewer's notes with no finding: the Scale line is present and the rows that add a write or a list state their fan-out; every batch has a Check and no row leaves an engine rule in the client; no brief gates two PRs; S20-02Q, S20-07Q and S20-15Q pass the quick fit list, S20-09Q passes once K-5 is fixed and S20-16Q once K-7 is.
 
+## Round 2
+
+A fresh reviewer checked each round-1 answer against the map and the code, before `main` was merged in. K-1, K-5, K-6, K-8, K-10, K-12, K-13 and K-16 are resolved as written, and the decline in K-14 holds: `firstChars` slices only where a character starts. None of the four questions for the user is misdescribed. Six answers came back with a note, each fixed in place:
+
+- **K-3:** the readers are the four callers of `files.ReadRelPath`, not five: the thumbnail pass and `existingThumbnailRelPath` read through `derivedRelPath`. `existingSourceCoverThumb` holds columns from a join and no File id, so the rule is a tolerant parse, not a read by id. The Batch 2 rule and S20-03 say so.
+- **K-4:** S20-10's Changes now name the dropped counter's two readers, `SourcePageNotesView.swift:41` and `SourcePageModelTests.swift:3853`.
+- **K-7:** `vocabkey.GalleryKeys` is a list of Property keys, and an organization has no picture Property by decision (S17-08 D-6), so it is no per-kind table. It is gone from bar 14 and S20-17Q, which now names two tables, with their line numbers corrected (`alignment.go:13`, `productBridges` at `connectrules.go:65`).
+- **K-9:** S20-11's Changes now name the two expectations that flip, in `CatalogQueryRegistryTests.swift`.
+- **K-11:** both commit paths install the object the same way, so `InsertTx` lacks only the reuse's change and `Reused`. S20-03 now says a new or reused File is a change in the attach's revision, `CommitFile` and the separate `reuse_file` revision go, and `ingest.File`, which tests and fixtures call, uses the same path.
+- **K-15:** `add-catalog-delete` line 106 also teaches `ReleaseReplaced`'s signature; S20-04 names it.
+
+### K-17 · blocker · S20-04's verify check cannot match a deleted row to its change, and its derived-File exemption has nothing to read
+
+**Plan:** Rule "The audit gate is verify mode" and S20-04: "An update hook set in `setUpConn` notes the rows a write changes, and `writes.RunChanges` fails when an audited table changed with no change recorded for that row". The derived File is an exemption "declared in the one place the check reads".
+**Codebase:** The repo uses `github.com/mattn/go-sqlite3` v1.14.50, whose `RegisterUpdateHook` reports the rowid only (`sqlite3.go:686`). Catalog rows are keyed `id BLOB PRIMARY KEY`, and `rowchange.Change.EntityID` is that id, so a deleted row's rowid cannot be mapped to the id a change names. Old values need `RegisterPreUpdateHook`, compiled only under the build tag `sqlite_preupdate_hook`; no build line sets it. The derived File is a row in `files`, an audited table, and `effects`' `Unaudited` is per table. `releaseFile` deletes the `file_derivatives` link before the derived `files` row, so nothing in the catalog says the deleted row was derived.
+**Better shape:** The map makes two calls: (a) how the check identifies a row, either the pre-update hook with its build tag on the `go-verify` leg, or a count for each table and action compared with the change list; (b) where a derived File's exemption comes from: `releaseFile` and `derivatives.Commit` report the derived Files they write as rows written unaudited, and the check reads that beside `effects.Unaudited`.
+**Answer:** Fixed — (a) counts, with the plain update hook: for each audited table, the rows a write added and removed against its created and deleted changes. Updates are left out, because the hook fires for an UPDATE that changes no value and `rowchange.Updated` records none (`core/database/rowchange/change.go:73`). (b) The code that writes a derived File returns its change marked unaudited; the check counts it, and the audit and `effects.Resolve` skip it. The rule is rewritten as "The audit gate is verify mode, and it counts rows". The check is now its own row, S20-18, after S20-04; its scope names how a write reads its connection's counts (a function registered beside `uuid7` in `setUpConn`). Both are writer's calls, listed above. The split and this answer were not sent through a third round.
+
 ## After round 1 (2026-12-07)
 
 `main` moved while the review ran: S18-33 and S18-38 landed, S17-13 was descoped, and S17-99 was planned with its PR open. S17-99 moves the organization model into the conclusion layer document as "Organizations and households", corrects that document's kinds list, and deletes Spike 17's folder. The map follows, and these changes were not sent through a review round:
@@ -161,8 +181,9 @@ The reviewer's notes with no finding: the Scale line is present and the rows tha
 
 ## Cost
 
-Map: 7,179 words at round 1.
+Map: 7,179 words at round 1, 9,229 at the verdict. The growth is two new rows with their scope entries (S20-17Q, S20-18), the caller and guide lines the reviewers asked the Changes and Context lines to name, and the verify rule. It was not trimmed.
 
 | Round | Reviewer | Model | Tokens |
 | --- | --- | --- | --- |
 | 1 | maintainability | as the `pr-reviewer` agent defines | 131k |
+| 2 | maintainability | as the `pr-reviewer` agent defines | 156k |
