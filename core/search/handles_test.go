@@ -414,8 +414,9 @@ func TestHandleSearchSkipsTheRefPrefix(t *testing.T) {
 	})
 }
 
-// A kind word beside another word sorts that kind's hits first. It never finds
-// a record by itself, and it drops no hit.
+// A kind word beside another word sorts that kind's hits first, and it is also
+// text, held only where a word starts. It never finds a record by itself, and
+// it drops no hit.
 func TestHandleSearchReadsTheKindWord(t *testing.T) {
 	f := newHandleFixture(t)
 	household := f.promote(f.organization("Robins"), nil)
@@ -434,15 +435,46 @@ func TestHandleSearchReadsTheKindWord(t *testing.T) {
 		})
 	}
 
-	t.Run("beside another word it is no text", func(t *testing.T) {
+	t.Run("beside another word it is also text", func(t *testing.T) {
 		orgreave := f.promote(f.place("Orgreave"), nil)
-		for _, h := range f.search("Robins org") {
-			if h.Ref == orgreave.Entity.Ref {
-				t.Fatalf("found %s by the kind word as text", h.Ref)
-			}
+		hits := f.search("Robins org")
+		if len(hits) != 3 || hits[0].Ref != household.Entity.Ref || hits[1].Ref != person.Entity.Ref || hits[2].Ref != orgreave.Entity.Ref {
+			t.Fatalf("want the organization, the person, Orgreave: %+v", hits)
 		}
 		if hits := f.search("Orgreave"); len(hits) != 1 || hits[0].Ref != orgreave.Entity.Ref {
 			t.Fatalf("alone: %+v", hits)
+		}
+	})
+
+	t.Run("a name that starts like a kind word is found first", func(t *testing.T) {
+		even := f.promote(f.person("Even Hansen"), nil)
+		ada := f.promote(f.person("Ada Hansen"), nil)
+		hits := f.search("Even Hansen")
+		if len(hits) < 2 || hits[0].Ref != even.Entity.Ref || hits[1].Ref != ada.Entity.Ref {
+			t.Fatalf("Even Hansen: %+v", hits)
+		}
+		mary := f.promote(f.person("Mary Place"), nil)
+		smith := f.promote(f.person("Mary Smith"), nil)
+		hits = f.search("Mary Place")
+		if len(hits) < 2 || hits[0].Ref != mary.Entity.Ref || hits[1].Ref != smith.Entity.Ref {
+			t.Fatalf("Mary Place: %+v", hits)
+		}
+	})
+
+	t.Run("a kind word is held at a word start, not inside a word", func(t *testing.T) {
+		smithOrg := f.promote(f.organization("Smith"), nil)
+		george := f.promote(f.person("George Smith"), nil)
+		adaSmith := f.promote(f.person("Ada Smith"), nil)
+		hits := f.search("org smith")
+		if len(hits) < 3 || hits[0].Ref != smithOrg.Entity.Ref {
+			t.Fatalf("want the organization first: %+v", hits)
+		}
+		ranks := map[string]rankKey{}
+		for _, h := range hits {
+			ranks[h.Ref] = h.rank
+		}
+		if ranks[george.Entity.Ref].share != 0.5 || ranks[george.Entity.Ref].share != ranks[adaSmith.Entity.Ref].share {
+			t.Fatalf("org inside George holds a word: George %+v, Ada %+v", ranks[george.Entity.Ref], ranks[adaSmith.Entity.Ref])
 		}
 	})
 
@@ -461,6 +493,7 @@ func TestHandleSearchReadsTheKindWord(t *testing.T) {
 	})
 
 	t.Run("the kind word alone finds no record by its kind", func(t *testing.T) {
+		// AC-2.5: names no kind; searched as plain text.
 		for _, h := range f.search("organization") {
 			if h.Ref == other.Entity.Ref || h.Ref == household.Entity.Ref {
 				t.Fatalf("found %s by its kind", h.Ref)
@@ -756,7 +789,7 @@ func TestDogfoodQueriesRank(t *testing.T) {
 		want  []string
 	}{
 		{"Robins", []string{"Mary Robins", "James Robins", "Robins (organization)", "Robins Family Bible", "Letters to James"}},
-		{"Robins org", []string{"Robins (organization)", "Mary Robins", "James Robins", "Robins Family Bible", "Letters to James"}},
+		{"Robins org", []string{"Robins (organization)", "Mary Robins", "James Robins", "Robins Family Bible", "Letters to James", "Homepage"}},
 		{"James Robins", []string{"James Robins", "Letters to James", "Mary Robins", "Robins (organization)", "Robins Family Bible"}},
 		{"Robins Family Bible", []string{"Robins Family Bible", "Mary Robins", "James Robins", "Robins (organization)", "Letters to James", "Homepage"}},
 		{"Homepage", []string{"Homepage"}},

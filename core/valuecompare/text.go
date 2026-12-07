@@ -141,6 +141,10 @@ func joinedKeySpans(s string, fold bool, w WordRules, record bool) (KeySpans, bo
 	var b strings.Builder
 	b.Grow(len(s))
 	var out KeySpans
+	if record {
+		out.From = make([]int, 0, len(s))
+		out.Start = make([]bool, 0, len(s))
+	}
 	has := false
 	atStart := true
 	for i, r := range s {

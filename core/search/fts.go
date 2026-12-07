@@ -70,25 +70,15 @@ const (
 	maxQueryChars = 512
 )
 
-// firstChars keeps the first n characters of s.
-func firstChars(s string, n int) string {
-	count := 0
-	for i := range s {
-		if count == n {
-			return s[:i]
-		}
-		count++
-	}
-	return s
-}
-
 // Search implements Searcher.
 func (f *FTSSearcher) Search(ctx context.Context, c *database.Catalog, q Query) ([]Hit, error) {
 	if err := errIfCancelled(ctx); err != nil {
 		return nil, err
 	}
-	raw := strings.TrimSpace(firstChars(strings.TrimSpace(q.Text), maxQueryChars))
-	named, tokens := readKindWords(tokenize(raw))
+	head, _ := valuecompare.FirstLetters(strings.TrimSpace(q.Text), maxQueryChars)
+	raw := strings.TrimSpace(head)
+	tokens := tokenize(raw)
+	named, kindWord := readKindWords(tokens)
 	limit := q.Limit
 	if limit <= 0 {
 		limit = DefaultHitLimit
@@ -147,7 +137,7 @@ func (f *FTSSearcher) Search(ctx context.Context, c *database.Catalog, q Query) 
 		return nil, nil
 	}
 
-	qtoks := newQueryTokens(tokens)
+	qtoks := newQueryTokens(tokens, kindWord)
 
 	var hits []Hit
 	for _, d := range byKey {
@@ -569,7 +559,8 @@ func buildMatchQuery(tokens []string, orJoin bool) string {
 }
 
 // matchTerm is one sanitized token as an FTS term, starred when it is the
-// typeahead token.
+// typeahead token. A token of two or more parts (a hyphen or slash) or with a
+// fold letter also matches as its parts.
 func matchTerm(tok string, star bool) string {
 	quote := func(s string, star bool) string {
 		if star {
@@ -587,7 +578,7 @@ func matchTerm(tok string, star bool) string {
 			alt = append(alt, spelling)
 		}
 	}
-	if !anyFolded || len(alt) == 0 {
+	if (!anyFolded && len(words) < 2) || len(alt) == 0 {
 		return quote(tok, star)
 	}
 	quoted := make([]string, len(alt))

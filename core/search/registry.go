@@ -3,6 +3,7 @@ package search
 import (
 	"slices"
 	"strings"
+	"unicode"
 	"unicode/utf8"
 
 	"github.com/Jake-Robins-Studios/provenencia/core/database/searchindex"
@@ -68,8 +69,8 @@ type KindSpec struct {
 	// carry member counts and read the handle field map.
 	Handle bool
 	// Words name the kind in a query ("person", "org"). Beside another word,
-	// one sorts the kind's hits first and is not searched as text
-	// (readKindWords).
+	// one sorts the kind's hits first, and it is still searched as text, held
+	// only where a word starts (readKindWords).
 	Words []string
 }
 
@@ -149,12 +150,14 @@ func init() {
 // while it is typed ("orga"); a shorter one ("eve", "or") is only text.
 const kindWordMinPrefix = 4
 
-// readKindWords splits a query's tokens into the kinds its kind words name and
-// the tokens left to search as text. A kind word beside another word is only a
-// hint: its kind's hits sort first, and it matches no text. A query of kind
-// words alone names no kind and keeps them all as text.
-func readKindWords(tokens []string) (named map[string]bool, text []string) {
-	for _, tok := range tokens {
+// readKindWords reads which of a query's tokens are kind words and the kinds
+// they name. A kind word beside another word is a hint, and its kind's hits
+// sort first; every token is still searched as text. A query of kind words
+// alone names no kind and marks no token.
+func readKindWords(tokens []string) (named map[string]bool, kindWord []bool) {
+	kindWord = make([]bool, len(tokens))
+	some, all := false, true
+	for i, tok := range tokens {
 		kind := ""
 		for _, spec := range Registry {
 			for _, w := range spec.Words {
@@ -164,18 +167,20 @@ func readKindWords(tokens []string) (named map[string]bool, text []string) {
 			}
 		}
 		if kind == "" {
-			text = append(text, tok)
+			all = false
 			continue
 		}
+		some = true
+		kindWord[i] = true
 		if named == nil {
 			named = map[string]bool{}
 		}
 		named[kind] = true
 	}
-	if len(text) == 0 {
-		return nil, tokens
+	if !some || all {
+		return nil, nil
 	}
-	return named, text
+	return named, kindWord
 }
 
 // effectiveKinds is the kinds a query may return: q.Kinds that the registry
@@ -236,22 +241,58 @@ func inSection(spec KindSpec, section string) bool {
 // key reads nothing else.
 var valueWords = matchregistry.Default().Value.Words
 
-// queryTokens are a query's tokens twice: raw for snippets, and keys for
-// matching a field once accents and punctuation are folded.
+// queryKey is one query token as a key: its letters once accents and
+// punctuation are folded, and whether it is a kind word beside another word.
+type queryKey struct {
+	key      string
+	kindWord bool
+}
+
+// queryTokens are a query's keys, in query order.
 type queryTokens struct {
-	raw, keys []string
+	keys []queryKey
 }
 
 // newQueryTokens keys each token at Equivalent, the level FTS retrieves at,
-// and drops a token with no key.
-func newQueryTokens(raw []string) queryTokens {
-	q := queryTokens{raw: raw}
-	for _, tok := range raw {
-		if k, ok := valuecompare.TextKey(tok, valuecompare.Equivalent, valueWords); ok {
-			q.keys = append(q.keys, k)
+// and drops a token with no key. kindWord marks the tokens that are kind
+// words (readKindWords); nil marks none.
+func newQueryTokens(tokens []string, kindWord []bool) queryTokens {
+	var q queryTokens
+	for i, tok := range tokens {
+		if k, ok := valuecompare.TextKey(tok, valuecompare.Equivalent, valueWords); ok && k != "" {
+			q.keys = append(q.keys, queryKey{key: k, kindWord: i < len(kindWord) && kindWord[i]})
 		}
 	}
 	return q
+}
+
+// heldAtWordStart reports whether key occurs in spans.Key at a byte that
+// starts a word. Every occurrence is checked.
+func heldAtWordStart(spans valuecompare.KeySpans, key string) bool {
+	return keyAt(spans, key, true) >= 0
+}
+
+// keyedField is one field's text and its key. spans is built the first time a
+// kind key needs a word start.
+type keyedField struct {
+	text, key string
+	spans     *valuecompare.KeySpans
+}
+
+// holds reports whether the field holds k: a plain key anywhere in the field's
+// letters, a kind key only where a word starts.
+func (f *keyedField) holds(k queryKey) bool {
+	if f.key == "" || !strings.Contains(f.key, k.key) {
+		return false
+	}
+	if !k.kindWord {
+		return true
+	}
+	if f.spans == nil {
+		spans, _ := valuecompare.TextKeySpans(f.text, valuecompare.Equivalent, valueWords)
+		f.spans = &spans
+	}
+	return heldAtWordStart(*f.spans, k.key)
 }
 
 // fieldMatch is what a kind's fields say about a query: the share of its
@@ -264,17 +305,18 @@ type fieldMatch struct {
 
 // matchFields measures q against a kind's fields: the match, whose role is the
 // best role every matched word reaches, the first declared field at that role
-// that holds a word, and a raw snippet when that role
+// that holds a word, and a snippet when that role
 // is body (notes, metadata, filename). Cover is the letters of the distinct
 // query keys a field contains over the letters of the field, at most 1.
 func matchFields(spec KindSpec, values map[string]string, q queryTokens) (m fieldMatch, field, snippet string) {
 	if len(q.keys) == 0 {
 		return fieldMatch{}, "", ""
 	}
-	fieldKeys := make([]string, len(spec.Fields))
+	fields := make([]keyedField, len(spec.Fields))
 	for i, f := range spec.Fields {
 		if values[f.Name] != "" {
-			fieldKeys[i], _ = valuecompare.TextKey(values[f.Name], valuecompare.Equivalent, valueWords)
+			fields[i].text = values[f.Name]
+			fields[i].key, _ = valuecompare.TextKey(values[f.Name], valuecompare.Equivalent, valueWords)
 		}
 	}
 	held := make([]bool, len(spec.Fields))
@@ -288,13 +330,13 @@ func matchFields(spec KindSpec, values map[string]string, q queryTokens) (m fiel
 		var wordRole FieldRole
 		repeat := slices.Contains(q.keys[:k], key)
 		for i, f := range spec.Fields {
-			if fieldKeys[i] == "" || !strings.Contains(fieldKeys[i], key) {
+			if !fields[i].holds(key) {
 				continue
 			}
 			wordRole = max(wordRole, f.Role)
 			held[i] = true
 			if !repeat {
-				covered[i] += utf8.RuneCountInString(key)
+				covered[i] += utf8.RuneCountInString(key.key)
 			}
 		}
 		if wordRole == 0 {
@@ -311,17 +353,19 @@ func matchFields(spec KindSpec, values map[string]string, q queryTokens) (m fiel
 		return fieldMatch{}, "", ""
 	}
 	m = fieldMatch{share: float64(matchedWords) / float64(len(q.keys)), role: role}
+	fieldAt := -1
 	for i, f := range spec.Fields {
 		if !held[i] || f.Role != role {
 			continue
 		}
 		if field == "" {
 			field = f.Name
+			fieldAt = i
 		}
-		m.cover = max(m.cover, min(1, float64(covered[i])/float64(utf8.RuneCountInString(fieldKeys[i]))))
+		m.cover = max(m.cover, min(1, float64(covered[i])/float64(utf8.RuneCountInString(fields[i].key))))
 	}
 	if role == RoleBody {
-		snippet = snippetAround(values[field], q.raw, 48)
+		snippet = snippetAround(values[field], q.keys, fields[fieldAt].spans, 48)
 	}
 	return m, field, snippet
 }
@@ -343,8 +387,9 @@ func alternateMatch(secondary string, q queryTokens) (field, snippet string) {
 		if !ok {
 			continue
 		}
+		f := keyedField{text: text, key: key}
 		for _, tok := range q.keys {
-			if strings.Contains(key, tok) {
+			if f.holds(tok) {
 				return kind, text
 			}
 		}
@@ -352,56 +397,98 @@ func alternateMatch(secondary string, q queryTokens) (field, snippet string) {
 	return "", ""
 }
 
-func snippetAround(value string, tokens []string, maxLen int) string {
-	value = strings.TrimSpace(value)
-	if value == "" {
+// snippetAround is the part of value around the first query key it holds,
+// cut between letters from the original text: the key's own fold finds the
+// match, so a snippet never reads a byte of the text as another. A plain key
+// is found anywhere, else a kind key at a word start. spans are value's
+// spans when the caller has them; nil builds them. The snippet is at most
+// maxLen characters besides an ellipsis on each side that was cut.
+func snippetAround(value string, keys []queryKey, spans *valuecompare.KeySpans, maxLen int) string {
+	if spans == nil {
+		built, _ := valuecompare.TextKeySpans(value, valuecompare.Equivalent, valueWords)
+		spans = &built
+	}
+	lo := len(value) - len(strings.TrimLeftFunc(value, unicode.IsSpace))
+	hi := len(strings.TrimRightFunc(value, unicode.IsSpace))
+	if lo >= hi {
 		return ""
 	}
-	lower := strings.ToLower(value)
-	idx := -1
-	tokLen := 0
-	for _, tok := range tokens {
-		if i := strings.Index(lower, tok); i >= 0 {
-			idx = i
-			tokLen = len(tok)
+	start, end := -1, 0
+	for _, wantKind := range []bool{false, true} {
+		for _, k := range keys {
+			if k.kindWord != wantKind {
+				continue
+			}
+			if at := keyAt(*spans, k.key, k.kindWord); at >= 0 {
+				start = spans.From[at]
+				last := spans.From[at+len(k.key)-1]
+				_, size := utf8.DecodeRuneInString(value[last:])
+				end = last + size
+				for end < hi {
+					r, size := utf8.DecodeRuneInString(value[end:])
+					if !unicode.Is(unicode.Mn, r) {
+						break
+					}
+					end += size
+				}
+				break
+			}
+		}
+		if start >= 0 {
 			break
 		}
 	}
-	if idx < 0 {
-		if len(value) <= maxLen {
-			return value
-		}
-		return value[:maxLen] + "…"
-	}
-	start := idx - 8
 	if start < 0 {
-		start = 0
+		out, cut := valuecompare.FirstLetters(value[lo:hi], maxLen)
+		if cut {
+			out += "…"
+		}
+		return out
 	}
-	end := idx + tokLen + 24
-	if end > len(value) {
-		end = len(value)
+	end = min(end, hi)
+	before, cutBefore := valuecompare.LastLetters(value[lo:start], 8)
+	after, cutAfter := valuecompare.FirstLetters(value[end:hi], 24)
+	out, cutOut := valuecompare.FirstLetters(before+value[start:end]+after, maxLen)
+	if cutOut {
+		cutAfter = true
 	}
-	out := value[start:end]
-	if start > 0 {
+	if cutBefore {
 		out = "…" + out
 	}
-	if end < len(value) {
+	if cutAfter {
 		out += "…"
-	}
-	if len(out) > maxLen+1 {
-		out = out[:maxLen] + "…"
 	}
 	return out
 }
 
-// tokenize reads q's first maxQueryWords words.
+// keyAt is the first byte of spans.Key where key occurs (at a word start when
+// atWordStart is set), or -1. An empty key occurs nowhere.
+func keyAt(spans valuecompare.KeySpans, key string, atWordStart bool) int {
+	if key == "" {
+		return -1
+	}
+	for from := 0; from < len(spans.Key); {
+		j := strings.Index(spans.Key[from:], key)
+		if j < 0 {
+			return -1
+		}
+		if !atWordStart || spans.Start[from+j] {
+			return from + j
+		}
+		from += j + 1
+	}
+	return -1
+}
+
+// tokenize reads q's first maxQueryWords words. A control character breaks
+// words like a space, and is never part of one.
 func tokenize(q string) []string {
 	q = strings.ToLower(strings.TrimSpace(q))
 	if q == "" {
 		return nil
 	}
 	var out []string
-	for _, p := range strings.Fields(q) {
+	for _, p := range strings.FieldsFunc(q, func(r rune) bool { return unicode.IsSpace(r) || unicode.IsControl(r) }) {
 		p = strings.Trim(p, `"'.,;:!?()[]{}`)
 		if p != "" {
 			out = append(out, p)
