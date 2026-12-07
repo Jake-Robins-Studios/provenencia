@@ -20,6 +20,10 @@ list can see that.
 
 When a PR adds a package that loops over, keys, joins or derives from data
 the app did not write, the same PR adds it to SECURITY_PATHS below.
+
+Route by folder where a concern lives in one: a folder whose code a lens
+should read and that no entry matches is a finding against this table, not
+a reason to skip the reviewer (ship-pr §3).
 """
 from __future__ import annotations
 
@@ -48,9 +52,15 @@ SECURITY_PATHS = [
     # Swift reads of project files
     "macos/App/Platform/ProjectFiles.swift",
     "macos/App/Platform/ThumbnailCache.swift",
+    # Swift image decoders: bytes from a project file
+    "macos/App/Platform/BoundedImageDecode.swift",
+    "macos/App/Platform/ImageHeaderDecode.swift",
+    "macos/App/Platform/CachedThumbnail.swift",
     "*.entitlements",
     # URL and locator code
     "core/urlshape/", "core/locator/", "core/valuecodec/",
+    # Citation formats: a stored template parsed and rendered on every page
+    "core/citationformat/",
     # Matching layers: stored numbers, weights and lists the code trusts
     "core/matchregistry/", "core/valuecompare/", "core/propertycompare/",
     "core/subjectcompare/", "core/subjectprofile/", "core/segmentcompare/",
@@ -64,6 +74,8 @@ PERFORMANCE_PATHS = [
     "*graph*", "*Graph*", "*cache*", "*Cache*", "*List*.swift",
     # Feature models
     "macos/App/Features/*Model.swift", "macos/App/Features/*Models.swift",
+    # The workspace session's query cache, and the memo it builds on
+    "macos/App/Features/Workspace/Session/", "macos/App/Platform/Memo.swift",
 ]
 
 # Added lines that call for a lens wherever the file lives.

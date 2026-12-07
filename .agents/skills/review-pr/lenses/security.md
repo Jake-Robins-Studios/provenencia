@@ -147,6 +147,10 @@ lens ([`review-pr`](../SKILL.md) "Close the loop").
 - **Few queries is not little work.** The Family read ran few queries, but each
   relative's walk re-read the person's whole link list: children × links. Count
   a per-item step that walks a shared node's list as items × that list.
+- **An error path fixed, its panic path not.** `RunChanges` turned an error
+  after commit into success, but a panic in the same step escaped, closed the
+  session and told Swift the saved write failed (S18-19). For each path a PR
+  makes safe on error, ask what a panic at the same point does.
 
 ## Good finding shape
 

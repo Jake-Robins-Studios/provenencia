@@ -190,6 +190,21 @@ lens ([`review-pr`](../SKILL.md) "Close the loop").
   own handle, so a Source rename never reached Vitals. For each field a PR adds
   to a cached value, name the write that changes it and check that its effects
   reach the key.
+- **A read signal added after the write that changes it.** The
+  `citation_boards` read came after the move, and a move never reported it:
+  a composer opened before the move kept the old Source's inherited values
+  (S18-24Q). For each read signal a PR adds, list every write that changes
+  what the read shows, not only the one the PR is about, and check each
+  reports it.
+- **A comment that says one side mirrors the other.** Swift's decode budget
+  learned bit depth and said it shared `raster`'s budget; Go's never did, and
+  a 16-bit PNG allocated eight times the plan (S18-20Q). When a PR changes a
+  rule a Swift or Go comment says is mirrored, `rg` the other side and change
+  and test it too.
+- **Two resolvers said to agree, tested with the seed.** A Citation's board
+  and its rendered citation filled built-ins in two places, and the seed never
+  used a built-in that only one filled (S18-37). Test the pair with a format
+  that uses each built-in.
 
 ## Good finding shape
 
