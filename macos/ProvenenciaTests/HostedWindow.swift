@@ -148,6 +148,45 @@ func pressKey(
     window.sendEvent(event)
 }
 
+/// A key `pressKey(_:in:)` sends, with its characters, key code and modifiers.
+enum TestKey {
+    case `return`, tab, shiftTab, escape
+
+    var characters: String {
+        switch self {
+        case .return: "\r"
+        case .tab: "\t"
+        case .shiftTab: "\u{19}"
+        case .escape: "\u{1b}"
+        }
+    }
+
+    var keyCode: UInt16 {
+        switch self {
+        case .return: 36
+        case .tab, .shiftTab: 48
+        case .escape: 53
+        }
+    }
+
+    var modifiers: NSEvent.ModifierFlags { self == .shiftTab ? .shift : [] }
+}
+
+@MainActor
+func pressKey(_ key: TestKey, in window: NSWindow) {
+    pressKey(key.characters, keyCode: key.keyCode, modifiers: key.modifiers, in: window)
+}
+
+/// A canvas input at `width` for the hosted canvas tests.
+@MainActor
+func makeCanvasInput(label: String, width: CGFloat = 200) -> GraphCanvasInputView {
+    let font = PVFont.nsBody(size: 13)
+    return GraphCanvasInputView(
+        layout: GraphCanvasInputLayout(width: width, font: font),
+        font: font, text: "", placeholder: "", accessibilityLabel: label
+    )
+}
+
 /// Types `text` into the window's first responder, one key per character.
 @MainActor
 func typeText(_ text: String, in window: NSWindow) {

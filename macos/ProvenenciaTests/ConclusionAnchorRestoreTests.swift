@@ -60,7 +60,7 @@ struct ConclusionAnchorRestoreTests {
         // The platform gives a button the keyboard only with Keyboard navigation on (System Settings).
         guard NSApplication.shared.isFullKeyboardAccessEnabled else { return }
         #expect(await eventually(host) {
-            pressKey("\r", keyCode: 36, in: window)
+            pressKey(.return, in: window)
             return navigation.currentLocation != person
         })
         #expect(navigation.currentLocation.entityId == anchor?.id)

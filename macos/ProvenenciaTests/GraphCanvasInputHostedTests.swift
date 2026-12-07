@@ -21,11 +21,7 @@ struct GraphCanvasInputHostedTests {
     }
 
     private func rig(label: String = "Line", enabled: Bool = true) -> Rig {
-        let font = PVFont.nsBody(size: 13)
-        let input = GraphCanvasInputView(
-            layout: GraphCanvasInputLayout(width: 200, font: font),
-            font: font, text: "", placeholder: "Placeholder", accessibilityLabel: label
-        )
+        let input = makeCanvasInput(label: label)
         let commands = CommandLog()
         let changes = ChangeLog()
         input.onCommand = { commands.commands.append($0) }
@@ -51,12 +47,12 @@ struct GraphCanvasInputHostedTests {
         rig.window.makeFirstResponder(rig.input.keyView)
         typeText("ab", in: rig.window)
 
-        pressKey("\r", keyCode: 36, in: rig.window)
+        pressKey(.return, in: rig.window)
         #expect(rig.commands.commands == [.submit])
         #expect(rig.input.text == "ab")
         #expect(rig.input.state.isFocused)
 
-        pressKey("\u{1b}", keyCode: 53, in: rig.window)
+        pressKey(.escape, in: rig.window)
         #expect(rig.commands.commands == [.submit, .cancel])
     }
 

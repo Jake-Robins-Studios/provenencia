@@ -6,13 +6,9 @@ import Testing
 @MainActor
 struct GraphCanvasLiveContentHostedTests {
     private func rig() -> (window: NSWindow, content: GraphCanvasLiveContentView, inputs: [GraphCanvasInputView]) {
-        let font = PVFont.nsBody(size: 13)
         let content = GraphCanvasLiveContentView(frame: CGRect(x: 0, y: 0, width: 240, height: 200))
         let inputs = (0..<3).map { index in
-            let input = GraphCanvasInputView(
-                layout: GraphCanvasInputLayout(width: 200, font: font),
-                font: font, text: "", placeholder: "", accessibilityLabel: "Line \(index + 1)"
-            )
+            let input = makeCanvasInput(label: "Line \(index + 1)")
             input.frame.origin = CGPoint(x: 12, y: 12 + 40 * CGFloat(index))
             content.addSubview(input)
             return input
@@ -34,25 +30,21 @@ struct GraphCanvasLiveContentHostedTests {
         #expect(focused(rig) == 0)
         var seen: [Int?] = []
         for _ in 0..<3 {
-            pressKey("\t", keyCode: 48, in: rig.window)
+            pressKey(.tab, in: rig.window)
             seen.append(focused(rig))
         }
         #expect(seen == [1, 2, 0])
     }
 
     @Test func tabWithOneStopStaysInTheContent() {
-        let font = PVFont.nsBody(size: 13)
         let content = GraphCanvasLiveContentView(frame: CGRect(x: 0, y: 0, width: 240, height: 60))
-        let input = GraphCanvasInputView(
-            layout: GraphCanvasInputLayout(width: 200, font: font),
-            font: font, text: "", placeholder: "", accessibilityLabel: "Only line"
-        )
+        let input = makeCanvasInput(label: "Only line")
         input.frame.origin = CGPoint(x: 12, y: 12)
         content.addSubview(input)
         content.stops = [input.keyView]
         let window = hostInBorderlessWindow(nsView: content, size: content.frame.size)
         content.focus(stopAt: 0)
-        pressKey("\t", keyCode: 48, in: window)
+        pressKey(.tab, in: window)
         let editor = window.firstResponder as? NSText
         #expect(editor?.delegate as? NSView === input.keyView)
         #expect(input.state.isFocused)
@@ -62,7 +54,7 @@ struct GraphCanvasLiveContentHostedTests {
     @Test func shiftTabGoesBack() {
         let rig = rig()
         rig.content.focus(stopAt: 0)
-        pressKey("\u{19}", keyCode: 48, modifiers: .shift, in: rig.window)
+        pressKey(.shiftTab, in: rig.window)
         #expect(focused(rig) == 2)
     }
 

@@ -36,12 +36,8 @@ struct GraphCanvasLiveItemHostedTests {
         scroll.documentView = document
         let window = hostInBorderlessWindow(nsView: scroll, size: scroll.frame.size)
 
-        let font = PVFont.nsBody(size: 13)
         let content = GraphCanvasLiveContentView()
-        let input = GraphCanvasInputView(
-            layout: GraphCanvasInputLayout(width: 196, font: font),
-            font: font, text: "", placeholder: "Line", accessibilityLabel: "Line 1"
-        )
+        let input = makeCanvasInput(label: "Line 1", width: 196)
         input.frame.origin = CGPoint(x: 12, y: 36)
         content.addSubview(input)
         content.stops = [input.keyView]
@@ -92,7 +88,7 @@ struct GraphCanvasLiveItemHostedTests {
         typeText("abc", in: rig.window)
         #expect(rig.input.text == "abc")
 
-        pressKey("\u{1b}", keyCode: 53, in: rig.window)
+        pressKey(.escape, in: rig.window)
         #expect(view.subviews.isEmpty)
         let responder = rig.window.firstResponder as? NSView
         #expect(responder == nil || !responder!.isDescendant(of: view))
