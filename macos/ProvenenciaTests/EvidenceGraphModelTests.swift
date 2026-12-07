@@ -636,9 +636,9 @@ struct EvidenceGraphModelTests {
     /// T-17 (AC-1.4): every location the canvas builds names its graph and its Source.
     @Test func graphLocationsCarryTheGraph() async {
         let (_, model) = await promotableModel()
-        let card = model.promoteLocation(for: "s-james")
-        let all = model.promoteAllLocation()
-        let composer = model.composerLocation(for: "s-james")
+        let card = model.locations.promoteLocation(for: "s-james")
+        let all = model.locations.promoteAllLocation()
+        let composer = model.locations.composerLocation(for: "s-james")
         for location in [card, all, composer] {
             #expect(location?.graphId == graphID)
             #expect(location?.sourceId == sourceID)
@@ -1082,7 +1082,7 @@ struct EvidenceGraphModelTests {
         #expect(model.canCite == false)
         model.toggleArm(.person)
         #expect(model.tool == nil)
-        #expect(model.composerLocation(for: "p1") == nil)
+        #expect(model.locations.composerLocation(for: "p1") == nil)
     }
 
     @Test func canCiteNeedsALinkedArtifact() async {
@@ -1751,15 +1751,15 @@ struct EvidenceGraphModelTests {
                 observations: [obsA, obsB]
             )
         )
-        let locA = model.composerLocation(forObservationID: "obs-a", subjectID: "s1")
-        let locB = model.composerLocation(forObservationID: "obs-b", subjectID: "s1")
+        let locA = model.locations.composerLocation(forObservationID: "obs-a", subjectID: "s1")
+        let locB = model.locations.composerLocation(forObservationID: "obs-b", subjectID: "s1")
         #expect(locA != locB)
         #expect(locA?.citationId == "cit-shared")
         #expect(locB?.citationId == "cit-shared")
         #expect(locA?.observationId == "obs-a")
         #expect(locB?.observationId == "obs-b")
         #expect(locA?.subjectId == "s1")
-        #expect(model.composerLocation(for: "s1")?.citationId == nil)
+        #expect(model.locations.composerLocation(for: "s1")?.citationId == nil)
     }
 
     @Test func bridgeCitationEditOpensExistingCitation() async {
@@ -1823,17 +1823,17 @@ struct EvidenceGraphModelTests {
                 observations: [observation]
             )
         )
-        let location = model.composerLocationForBridgeCitation(subjectID: "b1")
+        let location = model.locations.composerLocationForBridgeCitation(subjectID: "b1")
         #expect(location?.citationId == "cit-bridge")
         #expect(location?.subjectId == "b1")
         #expect(location?.observationId == "obs-edge")
-        #expect(model.composerLocation(for: "b1")?.citationId == nil)
+        #expect(model.locations.composerLocation(for: "b1")?.citationId == nil)
         #expect(
-            model.composerLocation(forObservationID: "obs-edge", subjectID: "b1")?.citationId
+            model.locations.composerLocation(forObservationID: "obs-edge", subjectID: "b1")?.citationId
                 == "cit-bridge"
         )
         #expect(
-            model.composerLocation(forObservationID: "obs-edge", subjectID: "b1")?.observationId
+            model.locations.composerLocation(forObservationID: "obs-edge", subjectID: "b1")?.observationId
                 == "obs-edge"
         )
     }
@@ -1933,17 +1933,6 @@ struct EvidenceGraphModelTests {
         #expect(model.sheet?.editingSubjectID == "p1")
     }
 
-    @Test func sourcePageLocationUsesSameSourceAndPageSurface() {
-        let model = makeModel(store: makeStore())
-        let location = model.sourcePageLocation(title: "1851 England Census", ref: "SRC-1")
-        #expect(location.section == .sources)
-        #expect(location.sourceId == sourceID)
-        #expect(location.sourceSurface == .page)
-        #expect(location.title == "1851 England Census")
-        #expect(location.ref == "SRC-1")
-        #expect(location.sourceSurface != .graph)
-    }
-
     // MARK: Promote (S9-04)
 
     private func promotableModel() async -> (FakeStore, EvidenceGraphModel) {
@@ -1986,8 +1975,8 @@ struct EvidenceGraphModelTests {
     /// when the card itself is already filed.
     @Test func promoteAllOpensTheExpandedPromotePlace() async {
         let (_, model) = await promotableModel()
-        let card = model.promoteLocation(for: "s-james")
-        let location = model.promoteAllLocation()
+        let card = model.locations.promoteLocation(for: "s-james")
+        let location = model.locations.promoteAllLocation()
         #expect(location?.promoteAll == true)
         #expect(location?.sourceSurface == .promote)
         #expect(location?.sourceId == sourceID)
@@ -2024,8 +2013,8 @@ struct EvidenceGraphModelTests {
                 ]
             )
         )
-        #expect(model.promoteLocation(for: "s-james") == nil)
-        let location = model.promoteAllLocation()
+        #expect(model.locations.promoteLocation(for: "s-james") == nil)
+        let location = model.locations.promoteAllLocation()
         #expect(location?.promoteAll == true)
         #expect(location?.subjectId == "s-james")
     }
@@ -2058,7 +2047,7 @@ struct EvidenceGraphModelTests {
                     observations: observations
                 )
             )
-            return model.promoteLocation(for: "s-james")?.title
+            return model.locations.promoteLocation(for: "s-james")?.title
         }
         #expect(title(label: "James", observations: [name("o1", form: "James Henry Robins")]) == "James Henry Robins")
         #expect(title(label: "James", observations: [name("o1", form: "Not James", polarity: "negative")]) == "James")
@@ -2331,7 +2320,7 @@ struct EvidenceGraphModelTests {
     /// and shows the handle's auto-reconciled name.
     @Test func promotedPersonOpensItsPageAndShowsItsName() async {
         let (store, model) = await promotableModel()
-        #expect(model.openHandle(subjectID: "s-james") == nil)
+        #expect(model.locations.openHandle(subjectID: "s-james") == nil)
         try? await promoteJames(store, model)
         // The summary Go would send with the membership: the Person named James Robins.
         let james = store.membershipBySubject["s-james"]
@@ -2356,7 +2345,7 @@ struct EvidenceGraphModelTests {
         let membership = handle?.value?.memberships.first
         #expect(membership.flatMap { ConclusionSummaryDisplay.namedTitle(membership: $0)?.text } == "James Robins")
 
-        let location = model.openHandle(subjectID: "s-james")
+        let location = model.locations.openHandle(subjectID: "s-james")
         #expect(location?.section == .persons)
         #expect(location?.entityId == membership?.entity.id)
         #expect(location?.ref == membership?.entity.ref)
@@ -2379,7 +2368,7 @@ struct EvidenceGraphModelTests {
         store.subjectPositionsBySubject["s-york"] = CatalogSubjectPosition(subjectID: "s-york", gridX: 4, gridY: 1)
         let model = makeModel(store: store)
         await model.prepare()
-        #expect(model.openHandle(subjectID: "s-fire") == nil)
+        #expect(model.locations.openHandle(subjectID: "s-fire") == nil)
 
         store.seedPromotion(projectDir: projectDir, subjectID: "s-fire", pageSection: .events)
         store.seedPromotion(projectDir: projectDir, subjectID: "s-york", pageSection: .places)
@@ -2392,12 +2381,12 @@ struct EvidenceGraphModelTests {
         #expect(loaded)
         let handle: QueryHandle<EvidenceGraphRows>? = model.session.queryHandle(key)
         let membership = handle?.value?.memberships.first { $0.subjectID == "s-fire" }
-        let location = model.openHandle(subjectID: "s-fire")
+        let location = model.locations.openHandle(subjectID: "s-fire")
         #expect(location?.section == .events)
         #expect(location?.entityId == membership?.entity.id)
         #expect(location?.title == "Fire at York")
         let york = handle?.value?.memberships.first { $0.subjectID == "s-york" }
-        let yorkPage = model.openHandle(subjectID: "s-york")
+        let yorkPage = model.locations.openHandle(subjectID: "s-york")
         #expect(yorkPage?.section == .places)
         #expect(yorkPage?.entityId == york?.entity.id)
         #expect(yorkPage?.title == "York")
@@ -2435,12 +2424,12 @@ struct EvidenceGraphModelTests {
             return handle?.value?.memberships.count == 2
         }
         #expect(loaded)
-        let location = model.openHandle(subjectID: "s-fire")
+        let location = model.locations.openHandle(subjectID: "s-fire")
         #expect(location?.section == .events)
         #expect(location?.entityId == fire.entity.id)
         #expect(location?.ref == fire.entity.ref)
         #expect(location?.title == "The Great Fire")
-        #expect(model.openHandle(subjectID: "s-bare") == nil)
+        #expect(model.locations.openHandle(subjectID: "s-bare") == nil)
     }
 
     @Test func promotedCardShowsMembershipAndNoLongerOffersPromote() async throws {
@@ -2463,7 +2452,7 @@ struct EvidenceGraphModelTests {
         let ids = card.map { EvidenceSubjectCard.actionTargets(for: $0, canCite: true).map(\.id) } ?? []
         #expect(ids.contains(EvidenceSubjectCard.openHandleActionID))
         // Promote is not offered again.
-        #expect(model.promoteLocation(for: "s-james") == nil)
+        #expect(model.locations.promoteLocation(for: "s-james") == nil)
     }
 
     @Test func openHandleHasNoPageYet() async {

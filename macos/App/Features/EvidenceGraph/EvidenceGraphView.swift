@@ -307,7 +307,7 @@ private struct EvidenceGraphContent: View {
         ) {
             PVButton(L10n.EvidenceGraph.noArtifactAction, variant: .secondary, size: .sm) {
                 navigation.go(
-                    to: model.sourcePageLocation(title: sourceTitle, ref: sourceRef)
+                    to: .sourcePage(sourceId: model.sourceID, ref: sourceRef, title: sourceTitle)
                 )
             }
         }
@@ -610,11 +610,11 @@ private struct EvidenceGraphHeader: View {
             icon: .promote,
             iconOnly: iconOnly
         ) {
-            if let location = model.promoteAllLocation() {
+            if let location = model.locations.promoteAllLocation() {
                 navigation.go(to: location)
             }
         }
-        .disabled(model.promoteAllLocation() == nil)
+        .disabled(model.locations.promoteAllLocation() == nil)
         .accessibilityIdentifier("evidenceGraph.header.promoteAll")
     }
 
@@ -627,7 +627,7 @@ private struct EvidenceGraphHeader: View {
             icon: .library,
             iconOnly: iconOnly
         ) {
-            navigation.go(to: model.sourcePageLocation(title: sourceTitle, ref: sourceRef))
+            navigation.go(to: .sourcePage(sourceId: model.sourceID, ref: sourceRef, title: sourceTitle))
         }
         .accessibilityLabel(
             title.isEmpty

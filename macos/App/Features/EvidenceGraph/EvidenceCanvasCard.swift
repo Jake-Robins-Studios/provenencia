@@ -116,13 +116,13 @@ struct EvidenceCanvasCardContent {
                 model.beginEdit(subjectID: placed.id)
             }))
             named.append((L10n.string(Self.addPropertyActionName(canCite: card.state.canCite)), {
-                go(model.composerLocation(for: placed.id))
+                go(model.locations.composerLocation(for: placed.id))
             }))
             if let name = card.text.footerActionName {
                 named.append((name, {
                     go(placed.membership == nil
-                        ? model.promoteLocation(for: placed.id)
-                        : model.openHandle(subjectID: placed.id))
+                        ? model.locations.promoteLocation(for: placed.id)
+                        : model.locations.openHandle(subjectID: placed.id))
                 }))
             }
             if placed.membership != nil {
@@ -135,7 +135,7 @@ struct EvidenceCanvasCardContent {
             }))
             named.append((L10n.string(L10n.EvidenceGraph.editPropertyAccessibility), {
                 if let observation = placed.observations.first {
-                    go(model.composerLocation(forObservationID: observation.id, subjectID: placed.id))
+                    go(model.locations.composerLocation(forObservationID: observation.id, subjectID: placed.id))
                 }
             }))
         case .bridge(let placed):
@@ -143,10 +143,10 @@ struct EvidenceCanvasCardContent {
                 model.beginEdit(subjectID: placed.id)
             }))
             named.append((L10n.string(L10n.EvidenceGraph.editCitationAccessibility), {
-                go(model.composerLocationForBridgeCitation(subjectID: placed.id))
+                go(model.locations.composerLocationForBridgeCitation(subjectID: placed.id))
             }))
             named.append((L10n.string(Self.addPropertyActionName(canCite: card.state.canCite)), {
-                go(model.composerLocation(for: placed.id))
+                go(model.locations.composerLocation(for: placed.id))
             }))
             named.append((card.text.deleteActionName, {
                 Task { await model.beginDelete(subjectID: placed.id) }
