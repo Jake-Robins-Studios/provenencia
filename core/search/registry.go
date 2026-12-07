@@ -266,12 +266,6 @@ func newQueryTokens(tokens []string, kindWord []bool) queryTokens {
 	return q
 }
 
-// heldAtWordStart reports whether key occurs in spans.Key at a byte that
-// starts a word. Every occurrence is checked.
-func heldAtWordStart(spans valuecompare.KeySpans, key string) bool {
-	return keyAt(spans, key, true) >= 0
-}
-
 // keyedField is one field's text and its key. spans is built the first time a
 // kind key needs a word start.
 type keyedField struct {
@@ -292,7 +286,7 @@ func (f *keyedField) holds(k queryKey) bool {
 		spans, _ := valuecompare.TextKeySpans(f.text, valuecompare.Equivalent, valueWords)
 		f.spans = &spans
 	}
-	return heldAtWordStart(*f.spans, k.key)
+	return f.spans.Index(k.key, true) >= 0
 }
 
 // fieldMatch is what a kind's fields say about a query: the share of its
@@ -308,9 +302,10 @@ type fieldMatch struct {
 // that holds a word, and a snippet when that role
 // is body (notes, metadata, filename). Cover is the letters of the distinct
 // query keys a field contains over the letters of the field, at most 1.
-func matchFields(spec KindSpec, values map[string]string, q queryTokens) (m fieldMatch, field, snippet string) {
+// Ranking builds no snippet; the page does (snippetAround).
+func matchFields(spec KindSpec, values map[string]string, q queryTokens) (m fieldMatch, field string) {
 	if len(q.keys) == 0 {
-		return fieldMatch{}, "", ""
+		return fieldMatch{}, ""
 	}
 	fields := make([]keyedField, len(spec.Fields))
 	for i, f := range spec.Fields {
@@ -328,7 +323,7 @@ func matchFields(spec KindSpec, values map[string]string, q queryTokens) (m fiel
 	matchedWords := 0
 	for k, key := range q.keys {
 		var wordRole FieldRole
-		repeat := slices.Contains(q.keys[:k], key)
+		repeat := slices.ContainsFunc(q.keys[:k], func(o queryKey) bool { return o.key == key.key })
 		for i, f := range spec.Fields {
 			if !fields[i].holds(key) {
 				continue
@@ -350,24 +345,19 @@ func matchFields(spec KindSpec, values map[string]string, q queryTokens) (m fiel
 		}
 	}
 	if matchedWords == 0 {
-		return fieldMatch{}, "", ""
+		return fieldMatch{}, ""
 	}
 	m = fieldMatch{share: float64(matchedWords) / float64(len(q.keys)), role: role}
-	fieldAt := -1
 	for i, f := range spec.Fields {
 		if !held[i] || f.Role != role {
 			continue
 		}
 		if field == "" {
 			field = f.Name
-			fieldAt = i
 		}
 		m.cover = max(m.cover, min(1, float64(covered[i])/float64(utf8.RuneCountInString(fields[i].key))))
 	}
-	if role == RoleBody {
-		snippet = snippetAround(values[field], q.keys, fields[fieldAt].spans, 48)
-	}
-	return m, field, snippet
+	return m, field
 }
 
 // alternateMatch is the name or toponym line that matched when the title did not.
@@ -400,14 +390,10 @@ func alternateMatch(secondary string, q queryTokens) (field, snippet string) {
 // snippetAround is the part of value around the first query key it holds,
 // cut between letters from the original text: the key's own fold finds the
 // match, so a snippet never reads a byte of the text as another. A plain key
-// is found anywhere, else a kind key at a word start. spans are value's
-// spans when the caller has them; nil builds them. The snippet is at most
+// is found anywhere, else a kind key at a word start. The snippet is at most
 // maxLen characters besides an ellipsis on each side that was cut.
-func snippetAround(value string, keys []queryKey, spans *valuecompare.KeySpans, maxLen int) string {
-	if spans == nil {
-		built, _ := valuecompare.TextKeySpans(value, valuecompare.Equivalent, valueWords)
-		spans = &built
-	}
+func snippetAround(value string, keys []queryKey, maxLen int) string {
+	spans, _ := valuecompare.TextKeySpans(value, valuecompare.Equivalent, valueWords)
 	lo := len(value) - len(strings.TrimLeftFunc(value, unicode.IsSpace))
 	hi := len(strings.TrimRightFunc(value, unicode.IsSpace))
 	if lo >= hi {
@@ -419,18 +405,8 @@ func snippetAround(value string, keys []queryKey, spans *valuecompare.KeySpans, 
 			if k.kindWord != wantKind {
 				continue
 			}
-			if at := keyAt(*spans, k.key, k.kindWord); at >= 0 {
-				start = spans.From[at]
-				last := spans.From[at+len(k.key)-1]
-				_, size := utf8.DecodeRuneInString(value[last:])
-				end = last + size
-				for end < hi {
-					r, size := utf8.DecodeRuneInString(value[end:])
-					if !unicode.Is(unicode.Mn, r) {
-						break
-					}
-					end += size
-				}
+			if at := spans.Index(k.key, k.kindWord); at >= 0 {
+				start, end = spans.TextRange(value, at, len(k.key))
 				break
 			}
 		}
@@ -459,25 +435,6 @@ func snippetAround(value string, keys []queryKey, spans *valuecompare.KeySpans, 
 		out += "…"
 	}
 	return out
-}
-
-// keyAt is the first byte of spans.Key where key occurs (at a word start when
-// atWordStart is set), or -1. An empty key occurs nowhere.
-func keyAt(spans valuecompare.KeySpans, key string, atWordStart bool) int {
-	if key == "" {
-		return -1
-	}
-	for from := 0; from < len(spans.Key); {
-		j := strings.Index(spans.Key[from:], key)
-		if j < 0 {
-			return -1
-		}
-		if !atWordStart || spans.Start[from+j] {
-			return from + j
-		}
-		from += j + 1
-	}
-	return -1
 }
 
 // tokenize reads q's first maxQueryWords words. A control character breaks

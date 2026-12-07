@@ -3,6 +3,7 @@ package valuecompare
 import (
 	"slices"
 	"strings"
+	"unicode/utf8"
 
 	"github.com/Jake-Robins-Studios/provenencia/core/propertymeta"
 )
@@ -123,6 +124,36 @@ type KeySpans struct {
 	// or follows a rune that breaks a word or is dropped. A rune that wordRune
 	// keeps (a letter, a digit, a mark) never makes a start of what follows it.
 	Start []bool
+}
+
+// Index is the first byte of Key where key occurs (at a word start when
+// atWordStart is set), or -1. Every occurrence is checked. An empty key occurs
+// nowhere.
+func (k KeySpans) Index(key string, atWordStart bool) int {
+	if key == "" {
+		return -1
+	}
+	for from := 0; from < len(k.Key); {
+		j := strings.Index(k.Key[from:], key)
+		if j < 0 {
+			return -1
+		}
+		if !atWordStart || k.Start[from+j] {
+			return from + j
+		}
+		from += j + 1
+	}
+	return -1
+}
+
+// TextRange is the range [from, to) of text the n key bytes from at came
+// from: the first rune's start to the end of the last rune and the combining
+// marks that follow it. text is the string the spans were built from.
+func (k KeySpans) TextRange(text string, at, n int) (from, to int) {
+	from = k.From[at]
+	last := k.From[at+n-1]
+	_, size := utf8.DecodeRuneInString(text[last:])
+	return from, markEnd(text, last+size)
 }
 
 // TextKeySpans is TextKey with the offsets of KeySpans: Key is the key

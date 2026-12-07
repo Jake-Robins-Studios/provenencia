@@ -315,3 +315,38 @@ func TestTextKeyMatchesWordsEveryRune(t *testing.T) {
 		}
 	}
 }
+
+// TestKeySpansIndexAndTextRange: Index finds a key anywhere or only at a word
+// start; TextRange is the text the key came from, with the last rune's marks.
+func TestKeySpansIndexAndTextRange(t *testing.T) {
+	w := matchregistry.Default().Value.Words
+	tests := []struct {
+		name, text, key string
+		atWordStart     bool
+		wantAt          int
+		wantText        string
+	}{
+		{"anywhere", "Québec", "ebec", false, 2, "ébec"},
+		{"not at a word start", "Québec", "ebec", true, -1, ""},
+		{"at a word start after a later occurrence", "meorg example.org", "org", true, 12, "org"},
+		{"a decomposed mark stays with its letter", "Que\u0301bec", "quebec", false, 0, "Que\u0301bec"},
+		{"a decomposed mark after the last letter", "Cafe\u0301 ", "cafe", false, 0, "Cafe\u0301"},
+		{"an empty key", "Robins", "", false, -1, ""},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			spans, _ := valuecompare.TextKeySpans(tt.text, valuecompare.Equivalent, w)
+			at := spans.Index(tt.key, tt.atWordStart)
+			if at != tt.wantAt {
+				t.Fatalf("Index %d, want %d", at, tt.wantAt)
+			}
+			if at < 0 {
+				return
+			}
+			from, to := spans.TextRange(tt.text, at, len(tt.key))
+			if got := tt.text[from:to]; got != tt.wantText {
+				t.Fatalf("TextRange %q, want %q", got, tt.wantText)
+			}
+		})
+	}
+}

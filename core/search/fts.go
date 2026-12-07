@@ -151,6 +151,7 @@ func (f *FTSSearcher) Search(ctx context.Context, c *database.Catalog, q Query) 
 		var (
 			m               fieldMatch
 			reason, snippet string
+			body            string // the matched body field, whose snippet the page builds
 		)
 		if d.fromRef {
 			// A ref-path document matches by its ref, the one thing a ref-shaped
@@ -159,12 +160,14 @@ func (f *FTSSearcher) Search(ctx context.Context, c *database.Catalog, q Query) 
 			reason = "ref"
 		} else {
 			values := fieldValuesForKind(d.kind, d.title, searchindex.RefMatchText(d.ref), d.secondary, d.body)
-			m, reason, snippet = matchFields(spec, values, qtoks)
+			m, reason = matchFields(spec, values, qtoks)
 			switch {
 			case m.share > 0:
 				if field, line := alternateMatch(d.secondary, qtoks); reason == "other" && field != "" {
 					reason = field
 					snippet = line
+				} else if m.role == RoleBody {
+					body = values[reason]
 				}
 			case d.fromFuzzy && d.fuzzySim >= FuzzyShortlist.JaroWinklerMin:
 				// The matcher saw no word (a typo): the hit ranks below every hit
@@ -191,6 +194,7 @@ func (f *FTSSearcher) Search(ctx context.Context, c *database.Catalog, q Query) 
 			Subtitle:         d.displaySubtitle,
 			MatchReason:      reason,
 			MatchSnippet:     snippet,
+			snippetOf:        body,
 			Location:         locationFor(d),
 			ThumbnailRelPath: d.displayThumbnailRelPath,
 			IconKey:          d.displayIconKey,
@@ -206,6 +210,12 @@ func (f *FTSSearcher) Search(ctx context.Context, c *database.Catalog, q Query) 
 	sortHits(hits, limit)
 	if len(hits) > limit {
 		hits = hits[:limit]
+	}
+	// Ranking built no snippet: the page's hits present theirs.
+	for i := range hits {
+		if hits[i].snippetOf != "" {
+			hits[i].MatchSnippet = snippetAround(hits[i].snippetOf, qtoks.keys, 48)
+		}
 	}
 	if err := fillMemberCounts(ctx, db, hits); err != nil {
 		return nil, err

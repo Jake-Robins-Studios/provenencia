@@ -105,14 +105,20 @@ func LastLetters(s string, n int) (string, bool) {
 	if cut == 0 {
 		return s, false
 	}
-	for cut < len(s) {
-		r, size := utf8.DecodeRuneInString(s[cut:])
+	return s[markEnd(s, cut):], true
+}
+
+// markEnd is the first byte at or after i of s that is not a combining mark
+// (unicode.Mn): the end of the marks that follow a letter.
+func markEnd(s string, i int) int {
+	for i < len(s) {
+		r, size := utf8.DecodeRuneInString(s[i:])
 		if !unicode.Is(unicode.Mn, r) {
 			break
 		}
-		cut += size
+		i += size
 	}
-	return s[cut:], true
+	return i
 }
 
 // IsInitial reports whether a word is an initial: a lone cased letter ("J").

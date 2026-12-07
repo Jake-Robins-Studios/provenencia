@@ -54,6 +54,9 @@ type Hit struct {
 	IconKey          string  // Type icon (source type, or source's type)
 	MemberCount      int     // accepted members, for handle kinds
 	rank             rankKey // internal; not exposed on the wire
+	// snippetOf is the matched body field's text; Search cuts the snippet from
+	// it for the hits on the page only.
+	snippetOf string
 	// titleKey is the title's place in a list's order, built once: the tie key.
 	titleKey conclusionsummaries.ListKey
 }
