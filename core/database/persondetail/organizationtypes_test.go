@@ -48,8 +48,10 @@ func TestByOrganization(t *testing.T) {
 	asOf := valuecompare.Dating{Kind: valuecompare.DatingAsOf}
 	a, b, c := orgOf(1, "", ""), orgOf(2, "", ""), orgOf(3, "", "")
 	in := []Affiliation{
-		{Organization: a, Dating: asOf}, {Organization: b, Dating: asOf},
-		{Organization: a}, {Organization: c},
+		{Association: canonicalentities.Entity{ID: []byte{1}}, Organization: a, Dating: asOf},
+		{Association: canonicalentities.Entity{ID: []byte{2}}, Organization: b, Dating: asOf},
+		{Association: canonicalentities.Entity{ID: []byte{3}}, Organization: a},
+		{Association: canonicalentities.Entity{ID: []byte{4}}, Organization: c},
 	}
 	rows := byOrganization(in)
 	if len(rows) != 3 || !bytes.Equal(rows[0].Organization.Entity.ID, a.Entity.ID) ||
@@ -59,8 +61,17 @@ func TestByOrganization(t *testing.T) {
 	if len(rows[0].Memberships) != 2 || len(rows[1].Memberships) != 1 || len(rows[2].Memberships) != 1 {
 		t.Errorf("memberships = %d, %d, %d, want 2, 1, 1", len(rows[0].Memberships), len(rows[1].Memberships), len(rows[2].Memberships))
 	}
-	if rows[0].Memberships[0].Dating.Kind != valuecompare.DatingAsOf || rows[0].Block != 0 {
-		t.Errorf("row A = %+v, want its memberships in the order given and no block", rows[0])
+	ids := func(r AffiliationRow) (got []byte) {
+		for _, m := range r.Memberships {
+			got = append(got, m.Association.ID...)
+		}
+		return got
+	}
+	if !bytes.Equal(ids(rows[0]), []byte{1, 3}) || !bytes.Equal(ids(rows[1]), []byte{2}) || !bytes.Equal(ids(rows[2]), []byte{4}) {
+		t.Errorf("membership ids = %v, %v, %v, want [1 3], [2], [4]", ids(rows[0]), ids(rows[1]), ids(rows[2]))
+	}
+	if rows[0].Block != 0 {
+		t.Errorf("row A block = %d, want none", rows[0].Block)
 	}
 	if got := byOrganization(nil); got != nil {
 		t.Errorf("no entries = %v, want nil", got)
