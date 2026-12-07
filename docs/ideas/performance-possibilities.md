@@ -36,3 +36,7 @@ From the [2026-12-07 app-wide audit](../deployment-plan/spike-20/app-audit.md) (
 ## A cancelled omnibar search still runs in Go
 
 A Find query the researcher has typed past is cancelled in Swift, but its `SearchCatalog` call still runs to the end in Go and holds the catalog session meanwhile. The 16-word cap bounds each call; cancelling would also drop the stale ones. (S18-21Q)
+
+## A Source page reads one File row per Artifact
+
+`listArtifactsProto` (`api/ffi/handlers/artifacts.go`) builds each Artifact through `artifactProto`, which reads its File row on its own (`files.LookupWithPath` after S20-03), and `thumbnailPass.need` adds two more reads per Artifact through `derivatives.Plan`. A page of 500 Artifacts makes about 1,500 single-row reads. `files.LookupMany` and `RelPaths` already batch by id, and `sourceCoverThumbnails` (`thumbnails.go`) shows the batched shape: a many-row reader that returns each File with its path would let the page read once, with `RelPaths` as its projection. (S20-03 plan review, 2026-12-07)
