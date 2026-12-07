@@ -13,7 +13,7 @@
 **Rules that bind:** `.cursor/rules/swift-tests.mdc`, `.cursor/rules/go-tests.mdc`
 **Context:** [audit M28](../app-audit.md#m28--the-test-fake-re-implements-engine-rules), [audit H13](../app-audit.md#h13--a-move-does-not-report-the-citation-boards-it-changes) (the fake's half); working rule "(Batch 11) The fake holds data, not rules"; the map's scope entry for S18-38; bar 20's first clause; the Out rows S18-11, S17-02 and S17-16 sent here
 **Planned:** 2026-12-07 against `main` @ `fbc7f44`
-**Review:** — (not reviewed yet)
+**Review:** [`S18-38-fake-seeds-what-go-composes.review.md`](S18-38-fake-seeds-what-go-composes.review.md) — round 2 pending
 
 ### Implementer — read this first
 
@@ -89,9 +89,8 @@
 
 | Out | Home |
 | --- | --- |
-| The fake's other delete-impact composers (source, artifact, subject, citation, observation, source type, metadata field), `unpromoteSubject`'s bridge-end rule, `moveToSource`'s Default-graph creation, `workspaceNavCounts`' handle count | [`docs/ideas/swift-test-fixtures.md`](../../../ideas/swift-test-fixtures.md) (STEP-8 adds the section) |
+| The fake's other delete-impact composers (source, artifact, subject, citation, observation, source type, metadata field), `unpromoteSubject`'s bridge-end rule, `moveToSource`'s Default-graph creation, `workspaceNavCounts`' handle count; `CatalogConnectRule.productMatrix` | [`docs/ideas/swift-test-fixtures.md`](../../../ideas/swift-test-fixtures.md) (STEP-8 adds the section) |
 | Coded not-found errors across the rest of the fake | not planned (dropped in the map) |
-| Moving `MetadataDraftHostParityTests` and `CatalogListMergeTests` onto `repoFileURL(_:)` | when next touched (the helper's doc comment says so) |
 | Moving fake methods this PR does not change to the hook | when next touched (`swift-tests.mdc`) |
 | "The fake composing a delete's effects" (S18-10's Out row) | none needed: no fake write composes effects once STEP-5 lands (`rg -n "CatalogWriteEffects\(\)" macos/App/Platform/FakeStore.swift` finds none) |
 
@@ -138,7 +137,8 @@
 | D-11 | `subject_type_presentations.json` lives at `api/ffi/handlers/testdata/` *(new)*, written from `subjectvocab.AllTypes()` through `subjectTypePresentationProto`, sorted by `PaletteSort` then key; `TestSubjectTypePresentationsFile` fails on a mismatch and prints the file's new content | The handler owns the wire mapping the app reads; `TestListKeysFile` precedent | `core/database/subjectvocab/testdata` — would skip the mapping the client sees |
 | D-12 | `getPropertiesWorkspace` copies `subjectTypePresentations[type.key]` only; a test that needs a palette, a placeable type or a role seeds `try goSubjectTypePresentations()` | Data, not rules; S17-02 made an absent presentation draw neutral | Loading the Go file inside `FakeStore` — the App target must not read repo paths; previews use none |
 | D-13 | The composer-only tests go, not re-seeded: `personsListKeepsAccentVariantsApart` and the reconciliation half of `conclusionDetailLoadsAPersonsNameValuesAndOutcomes` (Go's `names_test.go` "accented and plain spellings", `conclusiondetails` tests own them). The other tests in §4's composer row re-seed what they assert | A seeded copy of the answer tests nothing | Seeding them — tautologies |
-| D-14 | The per-key tests in §4 become T-1 (load through the store) and T-2 (revalidate on the own handle) over the five per-entity keys (detail, claims, family, events, record links), with `.personsList` added to T-1; each test runs a local generic `check<Value: Equatable & Sendable>` per key, as the precedent does; `personRecordLinksRevalidate` stays (it checks more than the shared shape) | One test per shape (the map's scope entry) | One test for both shapes — load is async, revalidate is not |
+| D-14 | The per-key tests in §4 become T-1 and T-2, each a local generic `check<Value: Equatable & Sendable>` per key as the precedent does; `personRecordLinksRevalidate` stays (it checks more than the shared shape) | One test per shape (the map's scope entry) | One test for both shapes — load is async, revalidate is not |
+| D-15 | `catalogSubjectTypePresentation(_ key: String, sort: Int)` in `CatalogFixtures.swift` starts from `goSubjectTypePresentations()[key]` and overrides only `paletteSort`; its `role:` argument goes, since every caller passes Go's role for the key | Swift keeps no role → placeable or citation rule; icons and labels come from Go | Explicit `placeable:`/`requiresCitationAtCreate:` arguments — still hand-kept values |
 
 **Rules this plan bends.** None. D-10 and D-12 follow the user's fold-in answer (2026-12-07); `swift-tests.mdc` already forbids the fake's rules they delete.
 
@@ -152,7 +152,7 @@
 | `FakeStore.seededRead(_:entityID:)` *(new)* | func, private | the five seed-or-throw bodies | Replaces them |
 | `api/ffi/handlers/testdata/subject_type_presentations.json` *(new)* | testdata | `conclusionsummaries/testdata/list_keys.json` | Another package's data |
 | `TestSubjectTypePresentationsFile` *(new)* and `presentationRow` *(new, a private struct with the JSON tags below)* in `api/ffi/handlers/subject_defs_test.go` | Go test | `TestListKeysFile`, `listKeyRow` | Same shape, this package; the proto's own JSON names differ |
-| `repoFileURL(_ path: String) -> URL` *(new; the repo root is two levels above `CatalogFixtures.swift`'s own `#filePath`)* and `goSubjectTypePresentations() throws -> [String: CatalogSubjectTypePresentation]` *(new; rethrows the read or decode error)* in `macos/ProvenenciaTests/CatalogFixtures.swift` | test helpers | `catalogSubjectTypePresentation(_:role:sort:)` (same file); the private `load()` in `MetadataDraftHostParityTests` and the URL in `CatalogListMergeTests` | The first shared repo-path helper; the two old copies move when next touched (Out). A private `Decodable` row maps to `CatalogSubjectTypePresentation` |
+| `macos/ProvenenciaTests/GoFixtures.swift` *(new)*: `repoFileURL(_ path: String) -> URL` (the repo root is two levels above the file's own `#filePath`) and `goSubjectTypePresentations() throws -> [String: CatalogSubjectTypePresentation]` (rethrows the read or decode error; a private `Decodable` row maps to the struct) | test helpers | the private `load()` in `MetadataDraftHostParityTests` and the root chain in `CatalogListMergeTests.listKeyOrderMatchesGo` | Those two move onto `repoFileURL(_:)` in STEP-1, so one way reaches Go-written `testdata` |
 | `personKeysLoadWhatTheStoreSeeds` *(new)*, `personKeysFollowTheirOwnHandle` *(new)* in `CatalogQueryRegistryTests` | tests | `anEntityKeyFollowsItsOwnIdAndAnyIdUntilLoaded` | Its shape, these assertions |
 
 JSON row (D-11), the order Swift's `CatalogSubjectTypePresentation` init takes:
@@ -209,8 +209,8 @@ None — no copy changes.
 ## 7. Steps
 
 **STEP-1 — Go writes the presentation file**
-Files: `api/ffi/handlers/subject_defs_test.go`, `api/ffi/handlers/testdata/subject_type_presentations.json` *(new)*, `macos/ProvenenciaTests/CatalogFixtures.swift`. Rules: `go-tests.mdc`.
-Do: per D-11 and Go core; write the file from the test's own failure output; add `repoFileURL(_:)` and `goSubjectTypePresentations()`; T-6, T-7.
+Files: `api/ffi/handlers/subject_defs_test.go`, `api/ffi/handlers/testdata/subject_type_presentations.json` *(new)*, `macos/ProvenenciaTests/GoFixtures.swift` *(new)*, `CatalogFixtures.swift`, `MetadataDraftHostParityTests.swift`, `CatalogListMergeTests.swift`, `EvidenceGraphModelTests.swift`, `PromoteModelTests.swift`, `PropertiesModelTests.swift`. Rules: `go-tests.mdc`.
+Do: per D-11 and Go core; write the file from the test's own failure output; add `GoFixtures.swift`; move the two existing repo-root lookups onto `repoFileURL(_:)`; D-15, dropping `role:` at every call; T-6, T-7.
 Check: `CGO_ENABLED=1 go test -tags fts5 ./api/ffi/handlers -run TestSubjectTypePresentationsFile` passes; with one `paletteSort` edited by hand in the file it fails and prints the right content (revert).
 
 **STEP-2 — One seeded read and the typed not-found**
@@ -245,7 +245,7 @@ Check: `scripts/check-pr.sh` Swift tests pass.
 
 **STEP-8 — Guidance and the idea entry**
 Files: `.cursor/rules/swift-tests.mdc`, `.agents/skills/add-swift-test/SKILL.md`, `docs/ideas/swift-test-fixtures.md`.
-Do: `swift-tests.mdc`'s seed list adds `seededConclusionSummaries[.person]`, `provenanceRecordsReplies`, `deleteImpactByID` for Properties, `subjectTypePresentations` from `goSubjectTypePresentations()`, and "an unknown per-Person id throws `FakeStore.conclusionNotFound`". `add-swift-test`'s FakeStore bullet names `repoFileURL(_:)` for reading Go-written `testdata`. The idea file gains "## The fake's remaining engine rules" with the first Out row's items.
+Do: `swift-tests.mdc`'s seed list adds `seededConclusionSummaries[.person]`, `provenanceRecordsReplies`, `deleteImpactByID` for Properties, `subjectTypePresentations` from `goSubjectTypePresentations()`, and "an unknown per-Person id throws `FakeStore.conclusionNotFound`". `add-swift-test`'s FakeStore bullet names `repoFileURL(_:)` for reading Go-written `testdata`. The idea file gains "## The fake's remaining engine rules" with the first Out row's items, and a line that `CatalogConnectRule.productMatrix` (the fake's default `connectRules`) moves to a Go-written `testdata` file read through `repoFileURL(_:)`, retiring its regex parity check in `api/ffi/swift_vocabulary_test.go`.
 Check: `python3 scripts/check-guidance-names.py` passes.
 
 **STEP-9 — Docs**
@@ -261,10 +261,10 @@ Commits: one per behavior. The subject is one full imperative sentence ending in
 | --- | --- | --- | --- | --- |
 | T-1 | Swift | `CatalogQueryRegistryTests` `personKeysLoadWhatTheStoreSeeds` *(new)* | For `.personsList`, `.conclusionDetail`, `.personClaims`, `.personFamily`, `.personEvents`, `.personRecordLinks`: seed a value (the fixtures of the tests D-14 replaces), query → `handle.value ==` seed; for each per-entity key the store's read of `"e9"` throws with `engineCode == .conclusionNotFound`; `heldCatalogProjectDir == projectDir` | AC-1.2, AC-2.1, AC-2.2, D-14 |
 | T-2 | Swift | same file `personKeysFollowTheirOwnHandle` *(new)* | For each of the five per-entity keys (all built by `.entityPage`): `setQueryValue(empty)` → `revalidatedKeys(handles: ["e1"]) == [key]`, hidden policy `.markStale`, `refreshes.map(\.follows) == [.touchedHandles, .evidenceGraphs, .reads(.sourceRecords), .touchedHandles, .list(.propertyVocabulary)]` | D-14 |
-| T-3 | Swift | same file `personReadsComposeNothing` *(new)* | Promoted Person with name Observations, nothing seeded → Persons list `[]`; detail throws `.conclusionNotFound`; `.fields` provenance read → empty; memberships' `summary == nil`; `script.fail(CoreMethod.getPersonFamily, with: E)` → throws `E` | AC-1.1, AC-1.3, AC-1.4, AC-1.5, AC-2.3 |
+| T-3 | Swift | same file `personReadsComposeNothing` *(new)* | Promoted Person with name Observations, nothing seeded → Persons list `[]`; detail throws `.conclusionNotFound`; `.fields` provenance read → empty; memberships' `summary == nil`; `getPropertiesWorkspace` with types and nothing seeded → `presentationsByKey.isEmpty`; `script.fail(CoreMethod.getPersonFamily, with: E)` → throws `E` | AC-1.1, AC-1.3, AC-1.4, AC-1.5, AC-2.3, AC-4.1 |
 | T-4 | Swift | `SourceMoveModelTests` `aMoveComposesNoEffects` *(new)* | `moveToSource` unseeded → `effects == .empty` | AC-3.1, D-6 |
 | T-5 | Swift | `PropertiesModelTests` `theFakeHoldsNoPropertyDeleteRule` *(new)* | User Property on two Observations, unseeded → impact `.ok` and `deleteProperty` deletes it; seeded Property → `deleteProperty` deletes it | AC-3.2, AC-3.3, AC-3.4, D-10 |
-| T-6 | Swift | `KindColorsTests` `goPresentationsLoad` *(new)* | `goSubjectTypePresentations()` → person root, placeable, sort 0; participation bridge, not placeable; a `getPropertiesWorkspace` with nothing seeded → `presentationsByKey.isEmpty` | AC-4.1, AC-4.2, D-12 |
+| T-6 | Swift | `PropertiesModelTests` `goPresentationsLoadEveryRow` *(new)* | `goSubjectTypePresentations()` → its keys are the file's `typeKey`s, and one row (person) equals the struct built field by field from the file's row; `catalogSubjectTypePresentation("person", sort: 9)` equals that row with `paletteSort` 9 | AC-4.2, D-12, D-15 |
 | T-7 | Go | `api/ffi/handlers/subject_defs_test.go` `TestSubjectTypePresentationsFile` *(new)* | File equals the rows from `AllTypes()` → pass; differs → fail with the wanted JSON | AC-4.3, D-11 |
 
 Must stay green: everything `scripts/check-pr.sh` runs. Most likely to break: `WorkspaceSessionTests` (provenance holds, Persons list), `PersonDetailTests`, `CitationComposerModelTests` and `EvidenceGraphModelTests` (presentations).
