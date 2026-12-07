@@ -108,6 +108,16 @@ Batch: USR-1, USR-2 (user, 2026-12-07). The user asked for both to be fixed now,
 
 S19-08 scope sentence about the two quirks removed. Gate PASS at `c10c1264d`.
 
+## User round 2 — quick fix
+Batch: USR-3, USR-4 (user, 2026-12-07). Path chosen by the user: quick fix.
+
+| ID | Note | Decision |
+| --- | --- | --- |
+| USR-3 | Purely visual checks are manual checks with sign-off, not committed tests; throwaway ones while building are fine | Rule added to `add-swift-test`, `plan-pr` and the conformance lens in `9741900f8` |
+| USR-4 | Manual check passed ("it looks great"); drop the look tests | Removed in `08529de35`: `KindColorsTests`, `PVPainterTests.colorResolvesPerAppearance`, five `EvidenceCardLayoutTests` (likeness thumbnail height, negated tag ink, both hairline gaps, ghost opacity), and exact-size asserts in `EvidenceCardPartLayoutTests` |
+
+Gate PASS at `08529de35`.
+
 ## Cost
 Plan: 4,652 words (check-plan-docs info line).
 
@@ -122,4 +132,5 @@ Plan: 4,652 words (check-plan-docs info line).
 | 2 | CON | opus | 55k |
 | 2 | MNT | opus | 57k |
 | U1 | orchestrator (quick fix) | — | — |
+| U2 | orchestrator (quick fix) | — | — |
 | | **Total** | | **973k** |
