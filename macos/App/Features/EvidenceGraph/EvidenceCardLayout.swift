@@ -49,6 +49,44 @@ struct EvidenceCardLayout: Equatable, Sendable {
     }
 }
 
+/// A card's layout, by kind: the one way from an ``EvidenceCanvasCard`` to its
+/// laid-out parts. ``EvidenceCardView`` paints it, and its ``hitMap`` is what hit
+/// targets, edges and the pointer read.
+enum EvidenceCardShape: Equatable, Sendable {
+    case subject(EvidenceSubjectCardLayout)
+    case bridge(EvidenceBridgeCardLayout)
+
+    @MainActor
+    init(card: EvidenceCanvasCard) {
+        switch card.placed {
+        case .subject(let placed):
+            self = .subject(EvidenceSubjectCardLayout(
+                placed: placed, connectingFrom: card.state.isConnectingFrom, orders: card.nameOrders
+            ))
+        case .bridge(let placed):
+            self = .bridge(EvidenceBridgeCardLayout(
+                placed: placed, summary: card.text.summary ?? "", orders: card.nameOrders
+            ))
+        }
+    }
+
+    /// The property rows of the card, in order.
+    var rows: [EvidenceCardPlaced<EvidenceCardRowLayout>] {
+        switch self {
+        case .subject(let layout): layout.rows
+        case .bridge(let layout): layout.rows
+        }
+    }
+
+    @MainActor
+    var hitMap: EvidenceCardLayout {
+        switch self {
+        case .subject(let layout): layout.hitMap
+        case .bridge(let layout): layout.hitMap
+        }
+    }
+}
+
 /// Latest measured layout per card id for one graph. Hit targets, edges and
 /// the connect rubber band read it; the row-height constants are only the
 /// first-frame fallback before its view is built.

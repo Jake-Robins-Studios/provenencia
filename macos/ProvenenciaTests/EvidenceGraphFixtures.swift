@@ -90,3 +90,17 @@ func placedBridge(extraRows: Int = 2, cited: Bool = true) -> EvidenceGraphPlaced
         rule: CatalogConnectRule.bridge(EvidenceBridgeKind.participation.rawValue, in: CatalogConnectRule.productMatrix)
     )
 }
+
+/// The hit map of `placed` as a resting card with default name orders.
+@MainActor
+func restingHitMap(_ placed: EvidenceGraphPlacedSubject) -> EvidenceCardLayout {
+    EvidenceCardShape(card: EvidenceCanvasCard(placed: .subject(placed), text: EvidenceCardText(subject: placed), state: .resting)).hitMap
+}
+
+/// The hit map of `placed` as a resting card in `snapshot`, with default name orders.
+@MainActor
+func restingHitMap(_ placed: EvidenceGraphPlacedBridge, in snapshot: EvidenceGraphSnapshot) -> EvidenceCardLayout {
+    EvidenceCardShape(
+        card: EvidenceCanvasCard(placed: .bridge(placed), text: EvidenceCardText(bridge: placed, in: snapshot), state: .resting)
+    ).hitMap
+}
