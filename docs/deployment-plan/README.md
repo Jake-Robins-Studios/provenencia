@@ -50,8 +50,6 @@ Spike 10 and earlier cut each PR as an In / Out / Testable table inside `deploym
 
 ## Current
 
-[Spike 17 — Organizations and households](spike-17/) is open: [PR map](spike-17/deployment-plan.md).
-
 [Spike 18 — Odds and ends](spike-18/) is open: [PR map](spike-18/deployment-plan.md). Batches 1 to 11 take what the user kept from the 2026-12-01 [app-wide audit](spike-18/app-audit.md). A one-off PR goes to it as a new batch or into an open one; a small fix that passes the [`quick-pr`](../../.agents/skills/quick-pr/SKILL.md#fits-a-quick-pr) fit list needs no map row.
 
 [Spike 20 — Odds and ends](spike-20/) is open: [PR map](spike-20/deployment-plan.md). Batches 1 to 7 take the 2026-12-07 [app-wide audit](spike-20/app-audit.md): every high and medium item but one, with the low items that overlap them.
@@ -62,6 +60,7 @@ Ideas: [`ideas/`](../ideas/). Claude Design briefs: [`add-design-brief`](../../.
 
 | Spike | What we decided |
 | --- | --- |
+| [Spike 17](archive/spike-17/) | Organizations are a fourth Conclusion kind: memberships, a membership window onto the Timeline, households in their own block. Kinds are data in Go and Swift; four colorblind-safe kind colors; research labels on every handle. |
 | [Spike 15](archive/spike-15/) | Sources carry a date and metadata at four levels; citation formats are data on Source types, read nearest-first and seeded in the *Evidence Explained* style; unknown and supplied values; Artifacts move between Sources; provenance records load when the sheet opens. |
 | [Spike 16](archive/spike-16/) | Odds and ends in batches: Person page audit fixes, caches updated exactly on commit, an event's As of date, one window, native lists, the Add and Copy Source sheets, a smaller date form. |
 | [Spike 14](archive/spike-14/) | Odds and ends in batches: Event and Place pictures, effects on every write, a boolean value type. Summary rows record their inputs. |
