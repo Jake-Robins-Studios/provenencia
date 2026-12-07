@@ -1,7 +1,7 @@
 # Review — S18-38 The fake seeds what Go composes
 
-**Verdict:** (round 2 pending)
-**Rounds:** 1. **Reviewers:** maintainability (opus), executability (sonnet)
+**Verdict:** Fits (maintainability) — Ready with changes (executability)
+**Rounds:** 2. **Reviewers:** maintainability (opus), executability (sonnet)
 
 ## To user
 
@@ -80,9 +80,12 @@ None.
 ### Written once · minor
 **Answer:** Fixed in part — D-14 now points at T-1/T-2. D-7 lists methods, Deletes lists vars; the Precedent paragraph says which part to copy.
 
+### Maintainability round 2 · Fits
+No new blockers. Wording: the root depth was already corrected in X-22; D-15 now says the helper stays non-throwing.
+
 ## Cost
 
-Plan: 4,422 words at round 1, 4,663 after the answers (+5%).
+Plan: 4,422 words at round 1, about 4,750 at the verdict (+7%).
 
 ## Round 2
 

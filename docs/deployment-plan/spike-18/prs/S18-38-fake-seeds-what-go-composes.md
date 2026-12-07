@@ -1,6 +1,6 @@
 # S18-38 — The fake seeds what Go composes
 
-**Status:** Draft
+**Status:** Planned
 **Spike / slice:** Spike 18 · Batch 11 — Boards and the test fake
 **Map row:** [`../deployment-plan.md`](../deployment-plan.md#pr-map)
 **Brief:** — (no chrome change: the PR changes the DEBUG-only test fake, its tests, one Go test and its testdata; no view is touched)
@@ -13,7 +13,7 @@
 **Rules that bind:** `.cursor/rules/swift-tests.mdc`, `.cursor/rules/go-tests.mdc`
 **Context:** [audit M28](../app-audit.md#m28--the-test-fake-re-implements-engine-rules), [audit H13](../app-audit.md#h13--a-move-does-not-report-the-citation-boards-it-changes) (the fake's half); working rule "(Batch 11) The fake holds data, not rules"; the map's scope entry for S18-38; bar 20's first clause; the Out rows S18-11, S17-02 and S17-16 sent here
 **Planned:** 2026-12-07 against `main` @ `fbc7f44`
-**Review:** [`S18-38-fake-seeds-what-go-composes.review.md`](S18-38-fake-seeds-what-go-composes.review.md) — round 2 pending
+**Review:** [`S18-38-fake-seeds-what-go-composes.review.md`](S18-38-fake-seeds-what-go-composes.review.md) — Fits / Ready with changes, 2 rounds
 
 ### Implementer — read this first
 
@@ -138,7 +138,7 @@
 | D-12 | `getPropertiesWorkspace` copies `subjectTypePresentations[type.key]` only; a test that needs a palette, a placeable type or a role seeds `try goSubjectTypePresentations()` | Data, not rules; S17-02 made an absent presentation draw neutral | Loading the Go file inside `FakeStore` — the App target must not read repo paths; previews use none |
 | D-13 | The composer-only tests go, not re-seeded: `personsListKeepsAccentVariantsApart` and the reconciliation half of `conclusionDetailLoadsAPersonsNameValuesAndOutcomes` (Go's `names_test.go` "accented and plain spellings", `conclusiondetails` tests own them). The other tests in §4's composer row re-seed what they assert | A seeded copy of the answer tests nothing | Seeding them — tautologies |
 | D-14 | The per-key tests in §4 become T-1 and T-2, each a local generic `check<Value: Equatable & Sendable>` per key as the precedent does; `personRecordLinksRevalidate` stays (it checks more than the shared shape) | One test per shape (the map's scope entry) | One test for both shapes — load is async, revalidate is not |
-| D-15 | `catalogSubjectTypePresentation(_ key: String, sort: Int)` in `CatalogFixtures.swift` starts from `goSubjectTypePresentations()[key]` and overrides only `paletteSort`; its `role:` argument goes, since every caller passes Go's role for the key | Swift keeps no role → placeable or citation rule; icons and labels come from Go | Explicit `placeable:`/`requiresCitationAtCreate:` arguments — still hand-kept values |
+| D-15 | `catalogSubjectTypePresentation(_ key: String, sort: Int)` in `CatalogFixtures.swift` stays non-throwing: it starts from Go's row for `key` (loaded once into a private static that calls `preconditionFailure` naming the path when the file cannot be read) and overrides only `paletteSort`; its `role:` argument goes, since every caller passes Go's role for the key | Swift keeps no role → placeable or citation rule; icons and labels come from Go | Explicit `placeable:`/`requiresCitationAtCreate:` arguments — still hand-kept values |
 
 **Rules this plan bends.** None. D-10 and D-12 follow the user's fold-in answer (2026-12-07); `swift-tests.mdc` already forbids the fake's rules they delete.
 
