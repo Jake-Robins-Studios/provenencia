@@ -220,6 +220,7 @@ Writing rules:
   codes, test names. Mark new ones *(new)*.
 - **Short code sketches are allowed** in Design for signatures, DDL, and proto
   messages. Do not write the implementation in the plan.
+- **The look is a manual check, not a test.** Colour, style, opacity, font, exact sizes and rendered images go in **Manual check** for the user to sign off. No T-# asserts them ([`add-swift-test`](../add-swift-test/SKILL.md) "No committed look tests"). A Step may use a throwaway capture to prove a refactor or a new look, deleted before commit. When the PR touches code with existing look tests, Scope removes them.
 - **Out has a home.** Every Out line says where it goes: a later PR id, an idea
   file, or "not planned". When none of those is clearly right, ask the user. The
   dogfood log is never a home: `docs/dogfood/` holds feedback from people using
@@ -290,6 +291,7 @@ Do not mark a plan `Planned` until each line is true. Fix the plan, not the gate
 - [ ] Every symbol named exists at the planning base, or is marked (new)
 - [ ] Every In line is covered by at least one Step
 - [ ] Every AC has a test (T-#) or a manual check line; every test cites an AC or a Decision
+- [ ] No T-# asserts colour, style, opacity, font, an exact size or a rendered image; those ACs are manual check lines
 - [ ] Every Out line has a home
 - [ ] Every Step names files, the skill to load if any, and a check command or observable result
 - [ ] Commands are the repo's real ones (README, skills): go test -tags fts5, xcodebuild test, generate-proto.sh
